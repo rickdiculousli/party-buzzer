@@ -6,7 +6,8 @@ import { decodeWav, encodeWav, trim } from './bench/audio.ts'
 import { type Pcm, mono, noteOf, truePeak } from './bench/dsp.ts'
 import { picture, thumb } from './bench/picture.ts'
 import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
-import { type Rules, check, describe, judge, judgeFamily, lineOf, loadRules, motif, scoreOf, takeScore } from './bench/rules.ts'
+import { type Rules, check, describe, entryFor, judge, judgeFamily, lineOf, loadRules, motif, scoreOf, takeScore } from './bench/rules.ts'
+import { judgeOverlap } from './bench/overlaps.ts'
 import { takeFile } from './bench/serve.ts'
 
 const RATE = 48_000
@@ -455,6 +456,30 @@ test('a cue centred by design skips the width rules and fails if it is wide', ()
   assert.ok(ids(true, -10).includes('centred fail'))
 })
 
+test('sounds that play together are judged for clashes, landing together, peak and audibility', () => {
+  const note = (hz: number, amp = 0.2, at = 0.02) => {
+    const x = new Float32Array(Math.round(0.6 * RATE))
+    x.set(make(0.4, (t) => amp * Math.sin(TAU * hz * t) * Math.min(1, t / 0.003) * Math.exp(-t / 0.3)), Math.round(at * RATE))
+    const pcm = mono(x, RATE)
+    return { pcm, metrics: analyze(pcm, 20).metrics, leadMs: 20 }
+  }
+  const rules = { ...RULES, overlapRules: loadRules().overlapRules }
+  const pair = (b: string, at = 0, on?: string) => ({ id: 'x', members: [{ sound: 'a' }, { sound: b, at, on }], land: [[b, 'a']] as [string, string][] })
+  const sounds = { a: note(440), semitone: note(466.16), fifth: note(659.26), loud: note(659.26, 0.9), faint: note(659.26, 0.002) }
+  const status = (o: ReturnType<typeof pair>, id: string) => judgeOverlap(rules, o, sounds).results.find((r) => r.id === id)?.status
+  assert.equal(status(pair('semitone'), 'clash'), 'fail')
+  assert.equal(status(pair('fifth'), 'clash'), 'pass')
+  assert.equal(status(pair('fifth', 500), 'clash'), 'pass', 'notes that do not sound together cannot clash')
+  assert.equal(status(pair('fifth'), 'land fifth>a'), 'pass')
+  assert.equal(status(pair('fifth', 40), 'land fifth>a'), 'fail', 'one note 40 ms late')
+  assert.equal(status(pair('loud'), 'peak'), 'fail', 'two loud notes together reach the limiter')
+  assert.equal(status(pair('fifth'), 'peak'), 'pass')
+  assert.equal(status(pair('faint'), 'heard faint'), 'fail', 'a note 40 dB under the other is buried')
+  assert.equal(status(pair('loud', 0, 'phone'), 'peak'), undefined, 'a phone and the board do not mix electrically')
+  assert.equal(status(pair('faint', 0, 'phone'), 'heard faint'), undefined)
+  assert.equal(judgeOverlap(rules, pair('gone'), sounds).results[0].status, 'skip')
+})
+
 test('rules.json is whole: every role, tier and family member it names exists', () => {
   const rules = loadRules()
   for (const [name, entry] of Object.entries(rules.sounds)) {
@@ -465,6 +490,10 @@ test('rules.json is whole: every role, tier and family member it names exists', 
     for (const m of f.members) assert.ok(rules.sounds[m], `family ${f.id} names ${m}`)
     for (const p of f.pairs ?? []) assert.ok(f.members.includes(p.call) && f.members.includes(p.response), `family ${f.id} pairs ${p.call} and ${p.response}`)
     if (f.key && typeof f.key.scale === 'string') assert.ok(rules.scales[f.key.scale], `family ${f.id} scale`)
+  }
+  for (const o of rules.overlaps ?? []) {
+    for (const m of o.members) assert.ok(entryFor(rules, m.sound).role, `overlap ${o.id} names ${m.sound}`)
+    for (const [a, b] of o.land ?? []) assert.ok(o.members.some((m) => m.sound === a) && o.members.some((m) => m.sound === b), `overlap ${o.id} lands ${a} on ${b}`)
   }
   for (const rule of [...rules.every, ...(rules.centred ?? []), ...Object.values(rules.roles).flatMap((r) => r.rules)]) assert.ok(rule.pass || rule.in, `rule ${rule.id} has a target`)
 })

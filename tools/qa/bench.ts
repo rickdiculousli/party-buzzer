@@ -150,14 +150,14 @@ try {
       slug: rest[0], why: flag('why')!, ref: flag('at'), recipes: flag('recipes'), only,
       number: flag('number') === undefined ? undefined : Number(flag('number')), replace: has('replace'), log: (l) => console.log(l),
     })
-    console.log(`\ntake ${take.id}: score ${take.score} (cues ${take.scores.cues}, beds ${take.scores.beds}, scenes ${take.scores.scenes}, families ${take.scores.families}) at ${take.commit.slice(0, 7)}${take.dirty ? ' with uncommitted engine changes' : ''}`)
+    console.log(`\ntake ${take.id}: score ${take.score} (cues ${take.scores.cues}, beds ${take.scores.beds}, scenes ${take.scores.scenes}, families ${take.scores.families}, overlaps ${take.scores.overlaps ?? '-'}) at ${take.commit.slice(0, 7)}${take.dirty ? ' with uncommitted engine changes' : ''}`)
     for (const note of take.notes) console.log(`  note: ${note}`)
     console.log(`  ${join(TAKES, take.id)}`)
   } else if (command === 'ledger') {
     const takes = list()
     if (!takes.length) console.log('no takes yet')
     for (const t of takes)
-      console.log(`${t.id.padEnd(26)} ${String(t.score).padStart(5)}  cues ${String(t.scores.cues ?? '-').padStart(5)}  beds ${String(t.scores.beds ?? '-').padStart(5)}  scenes ${String(t.scores.scenes ?? '-').padStart(5)}  families ${String(t.scores.families ?? '-').padStart(5)}  ${t.commit.slice(0, 7)}${t.dirty ? '+' : ' '} ${t.created.slice(0, 16)}  ${t.why}`)
+      console.log(`${t.id.padEnd(26)} ${String(t.score).padStart(5)}  cues ${String(t.scores.cues ?? '-').padStart(5)}  beds ${String(t.scores.beds ?? '-').padStart(5)}  scenes ${String(t.scores.scenes ?? '-').padStart(5)}  families ${String(t.scores.families ?? '-').padStart(5)}  overlaps ${String(t.scores.overlaps ?? '-').padStart(5)}  ${t.commit.slice(0, 7)}${t.dirty ? '+' : ' '} ${t.created.slice(0, 16)}  ${t.why}`)
   } else if (command === 'compare') {
     if (rest.length < 2) throw new Error('usage: compare <take> <take>')
     const sound = flag('trace')
@@ -174,7 +174,7 @@ try {
     } else console.log(`side-by-sides in ${compare(rest[0], rest[1], only)}`)
   } else if (command === 'rescore' || command === 'reanalyse') {
     const take = rescore(rest[0] ?? 'latest', (l) => console.log(l), command === 'reanalyse')
-    console.log(`take ${take.id}: score ${take.score}`)
+    console.log(`take ${take.id}: score ${take.score} (cues ${take.scores.cues}, beds ${take.scores.beds}, scenes ${take.scores.scenes}, families ${take.scores.families}, overlaps ${take.scores.overlaps ?? '-'})`)
   } else if (command === 'trace') {
     if (rest.length < 2) throw new Error('usage: trace <take> <sound> [--bands] [--step <ms>]')
     const t = traced(rest[0], rest[1])

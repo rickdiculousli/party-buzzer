@@ -1,5 +1,5 @@
 {
-  "about": "The sound bench's judgement, as data. A rule reads one metric (a dotted path into a sound's metrics, see tools/README.md) and yields pass inside `pass`, warn inside `warn`, fail outside both; `low` and `high` are the advice when the value is under or over. `relativeTo: tier` shifts both ranges by the sound's tier level. `when` skips a rule that does not apply. `needs` holds a second metric the rule must also satisfy, with its own ranges and advice; the worse of the two verdicts stands. `weight` is how much a rule counts in the score. Role thresholds sit near the quartiles of produced reference sounds (`npm run bench -- calibrate`): pass from about the 25th percentile, warn from about the 10th. `sounds` gives each cue its role and tier and the bed it plays over, and marks a cue `centred` by design (a phone cue, a tick): the `centred` rules replace any rule on the same metric for it; `families` relates cues.",
+  "about": "The sound bench's judgement, as data. A rule reads one metric (a dotted path into a sound's metrics, see tools/README.md) and yields pass inside `pass`, warn inside `warn`, fail outside both; `low` and `high` are the advice when the value is under or over. `relativeTo: tier` shifts both ranges by the sound's tier level. `when` skips a rule that does not apply. `needs` holds a second metric the rule must also satisfy, with its own ranges and advice; the worse of the two verdicts stands. `weight` is how much a rule counts in the score. Role thresholds sit near the quartiles of produced reference sounds (`npm run bench -- calibrate`): pass from about the 25th percentile, warn from about the 10th. `sounds` gives each cue its role and tier and the bed it plays over, and marks a cue `centred` by design (a phone cue, a tick): the `centred` rules replace any rule on the same metric for it; `families` relates cues; `overlaps` lists the sounds that play together in a game, with their offsets in milliseconds and the device each plays on, and `overlapRules` judges them from the take's stored audio.",
   "tiers": {"hero": -14, "event": -20, "signal": -26, "foley": -32, "air": -40},
   "credit": {"pass": 1, "warn": 0.5, "fail": 0},
   "take": {"sounds": 0.75, "families": 0.25},
@@ -235,6 +235,26 @@
     "distinct": {"warnAt": 0.9, "failAt": 0.96, "weight": 2},
     "tierStep": {"metric": "loudness.perceived", "pass": [4, 8], "warn": [2.5, 10], "weight": 1}
   },
+
+  "overlapRules": {
+    "clash": {"intervals": [1, 6, 11], "minMs": 20, "passMs": 40, "warnMs": 100, "withinDb": 15, "weight": 2},
+    "land": {"passMs": 15, "warnMs": 30, "weight": 1},
+    "peak": {"pass": -1.5, "warn": -0.5, "weight": 1},
+    "heard": {"weight": 1},
+    "bed": {"fadeMs": 300, "aheadMs": 150}
+  },
+
+  "overlaps": [
+    {"id": "open+phone-open", "about": "The buzzers open: the board's call and every phone's at once.", "members": [{"sound": "open"}, {"sound": "phone-open", "on": "phone"}]},
+    {"id": "leader>phone-up", "about": "The first buzz slams on the board; the winner's phone says you are up when the buzz window closes, a second later.", "members": [{"sound": "leader"}, {"sound": "phone-up", "at": 1000, "on": "phone"}]},
+    {"id": "penalty+phone-out", "about": "A wrong answer: the board's verdict, and the player's phone played late so its first note lands on the board's first reed note.", "members": [{"sound": "penalty"}, {"sound": "phone-out", "at": 260, "on": "phone"}], "land": [["phone-out", "penalty"]]},
+    {"id": "award+phone-award", "about": "A right answer: the board's verdict, and the player's phone played late so its first note lands on the board's first bell.", "members": [{"sound": "award"}, {"sound": "phone-award", "at": 260, "on": "phone"}], "land": [["phone-award", "award"]]},
+    {"id": "award+climb", "about": "A right answer that moves a row up the standings: the climb plays in the same frame as the award.", "members": [{"sound": "award"}, {"sound": "climb"}]},
+    {"id": "leader+stamp", "about": "The first buzz slams and two late buzzers stamp under it, spaced as the board spaces marks (100 ms apart at least).", "members": [{"sound": "leader"}, {"sound": "stamp", "at": 100}, {"sound": "stamp", "at": 200}]},
+    {"id": "time-up", "about": "The countdown reaches zero: the tension bed's cycle restarts there and the bed stops as time-up plays.", "members": [{"sound": "bed-tension-1", "stopMs": 4000}, {"sound": "time-up", "at": 4000}]},
+    {"id": "tick-last", "about": "The last three seconds of the countdown, a heavy tick each second over the tension bed, which reaches zero at 4000 ms.", "members": [{"sound": "bed-tension-1"}, {"sound": "tick-last", "at": 1000}, {"sound": "tick-last", "at": 2000}, {"sound": "tick-last", "at": 3000}]},
+    {"id": "finale", "about": "Third place, second place a tone higher, then the winner, as the finale plays them.", "members": [{"sound": "podium"}, {"sound": "podium-2nd", "at": 2500}, {"sound": "fanfare", "at": 5000}]}
+  ],
 
   "families": [
     {

@@ -7,6 +7,7 @@ import type { Pcm } from './dsp.ts'
 import { type Action, type Layers, cut, open, ROOT } from './engine.ts'
 import { type Finding, type Shown, pair, picture, sheet, thumb } from './picture.ts'
 import { png } from './png.ts'
+import { type OverlapVerdict, judgeOverlap } from './overlaps.ts'
 import { type FamilyVerdict, type Rules, type Verdict, entryFor, judge, judgeFamily, loadRules, RULES_PATH, takeScore } from './rules.ts'
 
 export const TAKES = join(ROOT, '.qa', 'sound', 'takes')
@@ -44,16 +45,18 @@ export type Take = {
   dirty: boolean
   recipes: string | null
   score: number
-  scores: { cues: number | null; beds: number | null; scenes: number | null; families: number | null }
+  scores: { cues: number | null; beds: number | null; scenes: number | null; families: number | null; overlaps?: number | null }
   notes: string[]
   sounds: Row[]
   families: { id: string; score: number }[]
+  overlaps?: { id: string; score: number }[]
 }
 export type Card = {
   take: string
   score: number
   sounds: Record<string, { kind: Kind; verdict: Verdict; metrics: Metrics }>
   families: FamilyVerdict[]
+  overlaps?: OverlapVerdict[]
 }
 
 export type Sound = { name: string; kind: Kind; about?: string; pcm: Pcm; metrics: Metrics }
@@ -94,7 +97,7 @@ export function shownOf(take: string, s: Sound, v: Verdict, commit: string): Sho
   }
 }
 
-export function write(dir: string, meta: Omit<Take, 'score' | 'scores' | 'sounds' | 'families'>, sounds: Sound[], rules: Rules, log: (line: string) => void = () => {}): Take {
+export function write(dir: string, meta: Omit<Take, 'score' | 'scores' | 'sounds' | 'families' | 'overlaps'>, sounds: Sound[], rules: Rules, log: (line: string) => void = () => {}): Take {
   for (const sub of ['wav', 'png', 'thumb']) mkdirSync(join(dir, sub), { recursive: true })
   const byName: Record<string, Metrics> = Object.fromEntries(sounds.map((s) => [s.name, s.metrics]))
   for (const s of sounds) {
@@ -109,6 +112,9 @@ export function write(dir: string, meta: Omit<Take, 'score' | 'scores' | 'sounds
   sounds = sounds.map((s, i) => ({ s, i, at: place(s) })).sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1] || a.i - b.i).map((x) => x.s)
   const verdicts = new Map(sounds.map((s) => [s.name, judge(rules, entryFor(rules, s.name), s.metrics)]))
   const families = rules.families.map((f) => judgeFamily(rules, f, byName)).filter((f) => f.results.some((r) => r.status !== 'skip'))
+  const heard = Object.fromEntries(sounds.map((s) => [s.name, { pcm: s.pcm, metrics: s.metrics, leadMs: s.kind === 'cue' ? PRE * 1000 : 0, bed: s.kind === 'bed' }]))
+  const overlaps = (rules.overlaps ?? []).map((o) => judgeOverlap(rules, o, heard)).filter((o) => o.results.some((r) => r.status !== 'skip'))
+  for (const o of overlaps) log(`  overlap ${o.id.padEnd(16)} ${String(o.score).padStart(5)}  ${o.results.filter((r) => r.status === 'fail' || r.status === 'warn').map((r) => r.text).join(' | ')}`)
   const rows: Row[] = []
   const thumbs: ReturnType<typeof thumb>[] = []
   for (const s of sounds) {
@@ -126,11 +132,11 @@ export function write(dir: string, meta: Omit<Take, 'score' | 'scores' | 'sounds
     log(`  ${s.name.padEnd(22)} ${String(v.score).padStart(5)}  ${v.results.filter((r) => r.status === 'fail').map((r) => r.id).join(' ')}`)
   }
   const of = (kind: Kind) => mean(rows.filter((r) => r.kind === kind).map((r) => r.score))
-  const score = takeScore(rules, rows.map((r) => r.score), families.map((f) => f.score))
+  const score = takeScore(rules, rows.map((r) => r.score), [...families, ...overlaps].map((f) => f.score))
   const take: Take = {
     ...meta, score,
-    scores: { cues: of('cue'), beds: of('bed'), scenes: of('scene'), families: mean(families.map((f) => f.score)) },
-    sounds: rows, families: families.map((f) => ({ id: f.id, score: f.score })),
+    scores: { cues: of('cue'), beds: of('bed'), scenes: of('scene'), families: mean(families.map((f) => f.score)), overlaps: mean(overlaps.map((o) => o.score)) },
+    sounds: rows, families: families.map((f) => ({ id: f.id, score: f.score })), overlaps: overlaps.map((o) => ({ id: o.id, score: o.score })),
   }
   const PER = 24
   for (let i = 0; i < thumbs.length; i += PER)
@@ -139,6 +145,7 @@ export function write(dir: string, meta: Omit<Take, 'score' | 'scores' | 'sounds
     take: meta.id, score,
     sounds: Object.fromEntries(sounds.map((s) => [s.name, { kind: s.kind, verdict: verdicts.get(s.name)!, metrics: s.metrics }])),
     families,
+    overlaps,
   }
   writeFileSync(join(dir, 'scorecard.json'), oneLine(JSON.stringify(scorecard, null, 1)))
   writeFileSync(join(dir, 'take.json'), JSON.stringify(take, null, 2))
@@ -223,7 +230,7 @@ export function rescore(word: string, log: (line: string) => void = () => {}, fr
     const metrics = fresh ? { ...analyze(pcm, row.kind === 'cue' ? PRE * 1000 : 0).metrics, ...(kept.mixer ? { mixer: kept.mixer } : {}) } : kept
     return { name: row.name, kind: row.kind, about: row.about, pcm, metrics }
   })
-  const { score: _s, scores: _c, sounds: _r, families: _f, ...meta } = take
+  const { score: _s, scores: _c, sounds: _r, families: _f, overlaps: _o, ...meta } = take
   return write(join(TAKES, take.id), meta, sounds, loadRules(), log)
 }
 
@@ -264,9 +271,12 @@ export function compare(a: string, b: string, only: string[] = [], log: (line: s
     writeFileSync(join(out, `${row.name}.png`), png(pair(show(ta, ca), show(tb, cb))))
   }
   for (const row of ta.sounds) if (!cb.sounds[row.name] && (!only.length || only.some((w) => row.name.includes(w)))) log(`${row.name.padEnd(22)} gone from ${tb.id}`)
-  for (const f of cb.families) {
-    const before = ca.families.find((x) => x.id === f.id)
-    log(`family ${f.id.padEnd(15)} ${before ? `${before.score}>` : ''}${f.score}`)
+  for (const [kind, now, was] of [['family', cb.families, ca.families], ['overlap', cb.overlaps ?? [], ca.overlaps ?? []]] as const) for (const f of now) {
+    const before = was.find((x) => x.id === f.id)
+    const had = new Map(before?.results.map((r) => [r.id, r.status]))
+    const changed = before ? f.results.filter((r) => had.get(r.id) !== r.status).map((r) => `${r.id} ${had.get(r.id) ?? 'new'}>${r.status}`) : []
+    log(`${kind} ${f.id.padEnd(18)} ${before ? `${before.score}>` : ''}${f.score}  ${changed.join(', ')}`)
+    if (kind === 'overlap') for (const r of f.results) if (r.status === 'fail' || r.status === 'warn') log(`    ${r.status.toUpperCase().padEnd(4)} ${r.text}`)
   }
   return out
 }

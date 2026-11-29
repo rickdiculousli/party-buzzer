@@ -642,7 +642,8 @@ export function roughness(x: Float32Array, rate: number): Roughness {
     const kept = found.sort((a, b) => b.e - a.e).slice(0, ROUGH.most)
     let pitched = 0, heard = 0, rough = 0
     let worst: Frame['worst'] = null
-    kept.forEach((p, i) => {
+    for (let i = 0; i < kept.length; i++) {
+      const p = kept[i]
       pitched += p.e
       heard += p.amp * p.amp
       for (const q of kept.slice(i + 1)) {
@@ -652,7 +653,7 @@ export function roughness(x: Float32Array, rate: number): Roughness {
         rough += d
         if (!worst || d > worst.d) worst = { lo: Math.min(p.hz, q.hz), hi: Math.max(p.hz, q.hz), d }
       }
-    })
+    }
     frames.push({ e, share: Math.min(1, pitched / e), rough: heard > 0 ? rough / heard : 0, worst: worst && heard > 0 ? { ...worst, d: worst.d / heard } : null })
   }
   const loudest = Math.max(0, ...frames.map((f) => f.e))

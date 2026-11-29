@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { lookup, type Metrics, similarity } from './analysis.ts'
 import { noteOf, percentile, pitchClass, round } from './dsp.ts'
+import type { Overlap, OverlapRules } from './overlaps.ts'
 
 export type Range = [number | null, number | null]
 export type Status = 'pass' | 'warn' | 'fail' | 'skip'
@@ -62,6 +63,8 @@ export type Rules = {
   sounds: Record<string, Entry>
   familyRules: FamilyRules
   families: Family[]
+  overlapRules?: OverlapRules
+  overlaps?: Overlap[]
 }
 
 export const RULES_PATH = fileURLToPath(new URL('./rules.json', import.meta.url))

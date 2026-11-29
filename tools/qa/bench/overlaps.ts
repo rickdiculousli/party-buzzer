@@ -1,0 +1,145 @@
+import { masking, type Metrics } from './analysis.ts'
+import { type Pcm, db20, noteOf, round, truePeak } from './dsp.ts'
+import { type Result, type Rules, type Status, entryFor, scoreOf } from './rules.ts'
+
+export type Member = { sound: string; at?: number; on?: string; stopMs?: number }
+export type Overlap = { id: string; about?: string; members: Member[]; land?: [string, string][] }
+export type OverlapRules = {
+  clash: { intervals: number[]; minMs: number; passMs: number; warnMs: number; withinDb: number; weight: number }
+  land: { passMs: number; warnMs: number; weight: number }
+  peak: { pass: number; warn: number; weight: number }
+  heard: { weight: number }
+  bed: { fadeMs: number; aheadMs: number }
+}
+export type Heard = { pcm: Pcm; metrics: Metrics; leadMs: number; bed?: boolean }
+export type OverlapVerdict = { id: string; score: number; results: Result[] }
+
+const BOARD = 'board'
+
+type Placed = { name: string; label: string; at: number; on: string; stopMs: number | null; heard: Heard }
+type Held = { midi: number; from: number; to: number; who: string }
+
+function notesOf(p: Placed, rules: Rules, fade: OverlapRules['bed']): Held[] {
+  const lr = rules.familyRules.line
+  const steady = p.heard.metrics.melody.notes.filter((n) => n.lengthMs >= lr.minMs && Math.abs(n.endMidi - n.startMidi) < lr.glide)
+  const loud = Math.max(...steady.map((n) => n.db))
+  return steady.filter((n) => n.db >= loud - rules.overlapRules!.clash.withinDb).flatMap((n) => {
+    const from = p.at + n.ms - p.heard.leadMs
+    let to = from + n.lengthMs
+    if (p.stopMs !== null) {
+      if (from > p.stopMs + fade.aheadMs) return []
+      to = Math.min(to, p.stopMs + 2 * fade.fadeMs)
+    }
+    return [{ midi: Math.round(n.midi), from, to, who: p.label }]
+  })
+}
+
+const spanOf = (p: Placed, fade: OverlapRules['bed']) => {
+  const a = p.heard.metrics.anatomy
+  const from = p.at + a.onsetMs - p.heard.leadMs
+  return { from, to: p.stopMs === null ? from + a.durationMs : Math.min(from + a.durationMs, p.stopMs + 2 * fade.fadeMs) }
+}
+
+function placed(p: Placed, fade: OverlapRules['bed'], gain = 1): (i: number, rate: number, channel: 'left' | 'right') => number {
+  const x = p.heard.pcm
+  return (i, rate, channel) => {
+    const ms = (i / rate) * 1000
+    const j = Math.round(((ms - p.at + p.heard.leadMs) / 1000) * x.rate)
+    if (j < 0 || j >= x[channel].length) return 0
+    const fall = p.stopMs !== null && ms > p.stopMs ? Math.exp(-(ms - p.stopMs) / fade.fadeMs) : 1
+    return x[channel][j] * gain * fall
+  }
+}
+
+function mix(group: Placed[], fade: OverlapRules['bed'], gains: Map<Placed, number>, fromMs = 0, toMs?: number): Pcm {
+  const rate = group[0].heard.pcm.rate
+  const end = toMs ?? Math.max(...group.map((p) => p.at - p.heard.leadMs + (p.heard.pcm.left.length / p.heard.pcm.rate) * 1000))
+  const start = Math.round((fromMs / 1000) * rate), n = Math.max(1, Math.round((end / 1000) * rate) - start)
+  const left = new Float32Array(n), right = new Float32Array(n)
+  for (const p of group) {
+    const at = placed(p, fade, gains.get(p) ?? 1)
+    for (let i = 0; i < n; i++) { left[i] += at(start + i, rate, 'left'); right[i] += at(start + i, rate, 'right') }
+  }
+  return { rate, left, right }
+}
+
+export function judgeOverlap(rules: Rules, overlap: Overlap, all: Record<string, Heard>): OverlapVerdict {
+  const or = rules.overlapRules!
+  const results: Result[] = []
+  const add = (id: string, status: Status, value: number | string | null, target: string, weight: number, text: string) =>
+    results.push({ id, status, value, target, weight, text: `${id}: ${text}` })
+  const gone = [...new Set(overlap.members.filter((m) => !all[m.sound]).map((m) => m.sound))]
+  if (gone.length) {
+    add('overlap', 'skip', null, '', 1, `${gone.join(', ')} not in this take`)
+    return { id: overlap.id, score: scoreOf(results, rules.credit), results }
+  }
+  const members: Placed[] = overlap.members.map((m) => ({
+    name: m.sound, at: m.at ?? 0, on: m.on ?? BOARD, stopMs: m.stopMs ?? null, heard: all[m.sound],
+    label: overlap.members.filter((o) => o.sound === m.sound).length > 1 ? `${m.sound}@${m.at ?? 0}` : m.sound,
+  })).map((p, i, list) => (list.findIndex((q) => q.label === p.label) < i ? { ...p, label: `${p.label}#${i}` } : p))
+
+  const cr = or.clash
+  const held = members.map((p) => notesOf(p, rules, or.bed))
+  let longest = 0, total = 0, worst = ''
+  for (let i = 0; i < members.length; i++) for (let j = i + 1; j < members.length; j++) for (const a of held[i]) for (const b of held[j]) {
+    const both = Math.min(a.to, b.to) - Math.max(a.from, b.from)
+    if (both < cr.minMs || !cr.intervals.includes(Math.abs(a.midi - b.midi) % 12)) continue
+    total += both
+    if (both > longest) {
+      longest = both
+      const name = (midi: number) => noteOf(440 * 2 ** ((midi - 69) / 12)).note
+      worst = `${a.who}'s ${name(a.midi)} against ${b.who}'s ${name(b.midi)} for ${Math.round(both)} ms from ${Math.round(Math.max(a.from, b.from))} ms`
+    }
+  }
+  const pitched = held.filter((h) => h.length).length
+  if (pitched < 2) add('clash', 'skip', null, '', cr.weight, 'fewer than two members hold steady notes')
+  else {
+    const status: Status = longest < cr.passMs ? 'pass' : longest < cr.warnMs ? 'warn' : 'fail'
+    add('clash', status, round(longest, 0), `under ${cr.passMs} ms`, cr.weight,
+      status === 'pass' ? 'no semitone, tritone or major seventh between notes that sound together'
+        : `${worst}${total > longest + 1 ? ` (${Math.round(total)} ms of clashes in all)` : ''}; notes that sound together keep off a semitone, a tritone and a major seventh`)
+  }
+
+  for (const [a, b] of overlap.land ?? []) {
+    const pa = members.find((p) => p.name === a), pb = members.find((p) => p.name === b)
+    if (!pa || !pb) { add(`land ${a}>${b}`, 'skip', null, '', or.land.weight, `${!pa ? a : b} is not a member`); continue }
+    const when = (p: Placed, ms: number) => p.at + ms - p.heard.leadMs
+    const first = when(pa, pa.heard.metrics.anatomy.eventsMs[0] ?? pa.heard.metrics.anatomy.onsetMs)
+    const near = pb.heard.metrics.anatomy.eventsMs.map((ms) => when(pb, ms)).reduce((best, t) => (Math.abs(t - first) < Math.abs(best - first) ? t : best), Infinity)
+    const off = round(first - near, 0)
+    const status: Status = Math.abs(off) <= or.land.passMs ? 'pass' : Math.abs(off) <= or.land.warnMs ? 'warn' : 'fail'
+    add(`land ${a}>${b}`, status, off, `within ${or.land.passMs} ms`, or.land.weight,
+      status === 'pass' ? `${a}'s first note lands on ${b}'s, ${Math.abs(off)} ms apart` : `${a}'s first note lands ${Math.abs(off)} ms ${off > 0 ? 'after' : 'before'} ${b}'s nearest note; they should strike together (within ${or.land.passMs} ms)`)
+  }
+
+  for (const device of [...new Set(members.map((p) => p.on))]) {
+    const group = members.filter((p) => p.on === device)
+    if (group.length < 2) continue
+    const gains = new Map(group.map((p) => {
+      const ducks = group.map((q) => entryFor(rules, q.name)).filter((e) => e.over === p.name && e.duckDb !== undefined).map((e) => e.duckDb!)
+      return [p, ducks.length ? 10 ** (Math.min(...ducks) / 20) : 1] as const
+    }))
+    const together = mix(group, or.bed, gains)
+    const peak = round(db20(Math.max(truePeak(together.left), truePeak(together.right))), 1)
+    const where = device === BOARD ? '' : ` on the ${device}`
+    const status: Status = peak <= or.peak.pass ? 'pass' : peak <= or.peak.warn ? 'warn' : 'fail'
+    add(`peak${where ? ` ${device}` : ''}`, status, peak, `at most ${or.peak.pass} dBTP`, or.peak.weight,
+      status === 'pass' ? `together they peak at ${peak} dBTP${where}` : `together they peak at ${peak} dBTP${where}, into the limiter; wants ${or.peak.pass} or under`)
+    for (let i = 0; i < group.length; i++) for (let j = i + 1; j < group.length; j++) {
+      const x = group[i], y = group[j]
+      if (x.name === y.name) continue
+      const sx = spanOf(x, or.bed), sy = spanOf(y, or.bed)
+      if (Math.min(sx.to, sy.to) <= Math.max(sx.from, sy.from)) continue
+      if (x.heard.bed && y.heard.bed) continue
+      const [quiet, loud] = y.heard.bed || (!x.heard.bed && x.heard.metrics.loudness.lufs100 <= y.heard.metrics.loudness.lufs100) ? [x, y] : [y, x]
+      const span = spanOf(quiet, or.bed)
+      const own = mix([quiet], or.bed, gains, span.from, span.to), other = mix([loud], or.bed, gains, span.from, span.to)
+      const m = masking(own, other)
+      const status: Status = m.audibleBands >= 1 ? 'pass' : m.worstDb >= -6 ? 'warn' : 'fail'
+      add(`heard ${quiet.label}`, status, m.audibleBands, `at least 1 band clear by 6 dB`, or.heard.weight,
+        status === 'pass' ? `${quiet.label} clears ${loud.label} by 6 dB in ${m.audibleBands} of the ${m.realBands} bands that carry it`
+          : `${quiet.label} is buried under ${loud.label}: of the ${m.realBands} bands that carry it none clears by 6 dB, and its main band sits ${m.worstDb} dB against it`)
+    }
+  }
+  return { id: overlap.id, score: scoreOf(results, rules.credit), results }
+}
