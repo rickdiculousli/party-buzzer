@@ -7,8 +7,8 @@ export type Hit = { part: Part; layers: Recipe }
 export type Note = Hit & { t: number }
 
 export const BEDS = {
-  groove: { bpm: 90, bars: 8, latch: 16, level: 0.243 },
-  tension: { bpm: 120, bars: 2, latch: 1, level: 0.341 },
+  groove: { bpm: 90, bars: 8, latch: 16, level: 0.227 },
+  tension: { bpm: 120, bars: 2, latch: 1, level: 0.324 },
 } as const
 
 export const GROOVE = { bass: 0.2, drums: 0.5, full: 0.8 }
@@ -24,39 +24,42 @@ export const sixteenthOf = (bed: Bed) => 15 / BEDS[bed].bpm
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
 
-const keys = (midi: number, gain: number, ms: number): Hit => ({ part: 'keys', layers: [
-  { source: 'triangle', freq: hz(midi), attack: 8, decay: 600, level: 0.65, sustain: ms, release: 350, gain },
+const keys = (midi: number, gain: number, ms: number, pan: number): Hit => ({ part: 'keys', layers: [
+  { source: 'triangle', freq: hz(midi), attack: 8, decay: 600, level: 0.65, sustain: ms, release: 350, gain, pan, room: 0.2 },
 ] })
 const tine = (midi: number, gain: number): Hit => ({ part: 'tine', layers: [
-  { source: 'sine', freq: hz(midi) * 4, attack: 1, decay: 220, level: 0, release: 40, gain },
+  { source: 'sine', freq: hz(midi) * 4, attack: 1, decay: 220, level: 0, release: 40, gain, pan: 0.5, hall: 0.25, fm: { ratio: 3.5, index: 0.8, decay: 120 } },
 ] })
-const mallet = (midi: number, gain: number): Hit => ({ part: 'mallet', layers: [
-  { source: 'sine', freq: hz(midi), attack: 2, decay: 360, level: 0, release: 60, gain },
-  { source: 'sine', freq: hz(midi) * 4, attack: 1, decay: 50, level: 0, release: 15, gain: gain * 0.22 },
-] })
+const mallet = (midi: number, gain: number): Hit => {
+  const pan = Math.max(-0.4, Math.min(0.4, (midi - 75) / 22))
+  return { part: 'mallet', layers: [
+    { source: 'sine', freq: hz(midi), attack: 2, decay: 360, level: 0, release: 60, gain, pan, room: 0.25, fm: { ratio: 4, index: 1.1, decay: 55 } },
+    { source: 'sine', freq: hz(midi) * 4, attack: 1, decay: 50, level: 0, release: 15, gain: gain * 0.22, pan },
+  ] }
+}
 const bass = (midi: number, gain: number, ms: number): Hit => ({ part: 'bass', layers: [
-  { source: 'sawtooth', freq: hz(midi), attack: 6, decay: 160, level: 0.7, sustain: ms, release: 90, gain, filter: { type: 'lowpass', freq: 420 } },
+  { source: 'sawtooth', freq: hz(midi), attack: 6, decay: 160, level: 0.7, sustain: ms, release: 90, gain, drive: 1.5, filter: { type: 'lowpass', freq: 420 } },
 ] })
 const kick = (gain: number): Hit => ({ part: 'kick', layers: [
-  { source: 'sine', freq: 140, freqTo: 55, glide: 'exp', attack: 2, decay: 130, level: 0, release: 40, gain },
+  { source: 'sine', freq: 140, freqTo: 55, glide: 'exp', attack: 2, decay: 130, level: 0, release: 40, gain, drive: 2 },
 ] })
-const hat = (gain: number, ms: number): Hit => ({ part: 'hat', layers: [
-  { source: 'noise', attack: 6, decay: ms, level: 0, release: 12, gain, filter: { type: 'bandpass', freq: 8000, q: 1 } },
+const hat = (gain: number, ms: number, pan: number): Hit => ({ part: 'hat', layers: [
+  { source: 'noise', attack: 6, decay: ms, level: 0, release: 12, gain, pan, room: 0.1, filter: { type: 'bandpass', freq: 8000, q: 1 } },
 ] })
 const rim = (gain: number): Hit => ({ part: 'rim', layers: [
-  { source: 'sine', freq: 1046.5, freqTo: 783.99, glide: 'exp', attack: 1, decay: 30, level: 0, release: 12, gain },
-  { source: 'noise', attack: 1, decay: 9, level: 0, release: 4, gain: gain * 2, filter: { type: 'bandpass', freq: 2200, q: 1.2 } },
+  { source: 'sine', freq: 1046.5, freqTo: 783.99, glide: 'exp', attack: 1, decay: 30, level: 0, release: 12, gain, pan: -0.3, room: 0.2 },
+  { source: 'noise', attack: 1, decay: 9, level: 0, release: 4, gain: gain * 2, pan: -0.3, room: 0.2, filter: { type: 'bandpass', freq: 2200, q: 1.2 } },
 ] })
-const pulse = (midi: number, gain: number, cutoff: number): Hit => ({ part: 'pulse', layers: [
-  { source: 'sawtooth', freq: hz(midi), attack: 4, decay: 120, level: 0.25, sustain: 60, release: 60, gain, filter: { type: 'lowpass', freq: cutoff, q: 3 } },
+const pulse = (midi: number, gain: number, cutoff: number, pan = 0): Hit => ({ part: 'pulse', layers: [
+  { source: 'sawtooth', freq: hz(midi), attack: 4, decay: 120, level: 0.25, sustain: 60, release: 60, gain, pan, room: 0.15, ...(!pan && { drive: 1 }), filter: { type: 'lowpass', freq: cutoff, q: 3 } },
 ] })
-const tic = (gain: number): Hit => ({ part: 'tic', layers: [
-  { source: 'noise', attack: 1, decay: 10, level: 0, release: 5, gain, filter: { type: 'bandpass', freq: 5000, q: 2 } },
+const tic = (gain: number, pan: number): Hit => ({ part: 'tic', layers: [
+  { source: 'noise', attack: 1, decay: 10, level: 0, release: 5, gain, pan, room: 0.12, filter: { type: 'bandpass', freq: 5000, q: 2 } },
 ] })
 const CLIMB = [69, 72, 74, 76, 79, 81]
 const riser = (r: number, gain: number, ms: number): Hit => ({ part: 'riser', layers: [
   { source: 'sine', freq: hz(CLIMB[Math.min(5, Math.floor(r * 6 + 1e-9))]), attack: 20, decay: ms / 2, level: 0.3, sustain: ms / 4, release: 40, gain: gain * (0.4 + 0.6 * r) },
-  { source: 'noise', attack: ms / 2, decay: ms / 2, level: 0, release: 20, gain: gain * (0.5 + 1.5 * r), filter: { type: 'bandpass', freq: 500 * 2 ** (3 * r), freqTo: 560 * 2 ** (3 * r), q: 2 } },
+  { source: 'noise', attack: ms / 2, decay: ms / 2, level: 0, release: 20, gain: gain * (0.5 + 1.5 * r), pan: 0.6 * r - 0.3, hall: 0.3, filter: { type: 'bandpass', freq: 500 * 2 ** (3 * r), freqTo: 560 * 2 ** (3 * r), q: 2 } },
 ] })
 
 const CHORDS = [
@@ -96,10 +99,10 @@ function groove(n: number, i: number, seed: number): Hit[] {
   const out: Hit[] = []
 
   if (s === 0) {
-    for (const t of chord.tones) out.push(keys(t, 0.1, 1950))
+    chord.tones.forEach((t, k) => out.push(keys(t, 0.1, 1950, 0.4 * (k - 1))))
     out.push(tine(chord.tones[2], 0.1))
   }
-  if (s === 10 && full && push) for (const t of chord.tones.slice(1)) out.push(keys(t, 0.06, 0))
+  if (s === 10 && full && push) chord.tones.slice(1).forEach((t, k) => out.push(keys(t, 0.06, 0, 0.4 * k)))
 
   const keep = full ? (bar % 2 ? 2 : 1) : i >= GROOVE.drums ? 2 : 3
   if (full && last && s >= 12) out.push(mallet(PENTA[fill + s - 12], 0.14 + 0.02 * (s - 12)))
@@ -117,8 +120,8 @@ function groove(n: number, i: number, seed: number): Hit[] {
   if (i >= GROOVE.drums) {
     if (s === 0 || s === 8) out.push(kick(0.24))
     if (full && ((s === 10 && extra < 0.5) || (s === 7 && extra >= 0.75) || (last && s === 14))) out.push(kick(0.24))
-    if (s % 2 === 0) out.push(hat(s % 4 === 2 ? 0.48 : 0.27, s % 4 === 2 ? 45 : 28))
-    if (s % 4 === 3 && (ghosts[(s - 3) / 4] < (full ? 0.75 : 0.5) || (full && last && s > 8))) out.push(hat(0.18, 20))
+    if (s % 2 === 0) out.push(hat(s % 4 === 2 ? 0.48 : 0.27, s % 4 === 2 ? 45 : 28, s % 4 === 2 ? 0.35 : -0.25))
+    if (s % 4 === 3 && (ghosts[(s - 3) / 4] < (full ? 0.75 : 0.5) || (full && last && s > 8))) out.push(hat(0.18, 20, 0.1))
     if (full && (s === 4 || s === 12)) out.push(rim(0.25))
   }
   return out
@@ -136,10 +139,10 @@ function tension(n: number, i: number): Hit[] {
     const cutoff = TENSION.dark * (TENSION.bright / TENSION.dark) ** i
     const swell = 0.7 + 0.5 * i
     out.push(pulse(OSTINATO[e], 0.3 * accent * swell, cutoff))
-    if (i >= TENSION.octave && e % 2 === 1) out.push(pulse(OSTINATO[e] + 12, 0.16 * swell, cutoff))
+    if (i >= TENSION.octave && e % 2 === 1) out.push(pulse(OSTINATO[e] + 12, 0.16 * swell, cutoff, e % 4 === 1 ? -0.35 : 0.35))
     if (i > TENSION.riser) out.push(riser((i - TENSION.riser) / (1 - TENSION.riser), 0.15, eighth))
   }
-  if (s % 8 === 4 || (i >= TENSION.double && s % 4 === 2)) out.push(tic(0.9))
+  if (s % 8 === 4 || (i >= TENSION.double && s % 4 === 2)) out.push(tic(0.9, s % 8 === 4 ? 0.3 : -0.3))
   return out
 }
 

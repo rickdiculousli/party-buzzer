@@ -3,7 +3,7 @@ import { createPortal } from 'preact/compat'
 import type { RefObject } from 'preact'
 import { useFinale, useOpen, useSocket, type SocketFixture } from './useSocket.ts'
 import { colorForPlayer, lockedNames, ordinal, setlistPosition, standings, willSeat, type Standing } from './ui.ts'
-import { bedIntensity, markGap, onGesture, play, playSpaced, setMix, startBed, stopBed } from './sound.ts'
+import { bedIntensity, markGap, onGesture, play, playSpaced, prime, setMix, startBed, stopBed } from './sound.ts'
 import { JOIN_GAP_MS, arrivals, finaleCue, joinRate, type FinaleSeen } from './board-cues.ts'
 import { Stage, useShake } from './Stage.tsx'
 import { Votes } from './Votes.tsx'
@@ -510,7 +510,10 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const live = audible && !preview
   const heard = useRef(live)
   heard.current = live
-  useEffect(() => (preview ? undefined : onGesture(() => setAudible(true))), [preview])
+  useEffect(() => (preview ? undefined : onGesture(() => {
+    prime('open', 'leader', 'award', 'penalty', 'time-up', 'podium', 'fanfare')
+    setAudible(true)
+  })), [preview])
 
   const sound = state?.sound
   useEffect(() => {

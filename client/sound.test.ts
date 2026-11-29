@@ -85,7 +85,7 @@ class Param {
   cancelScheduledValues(t: number) { this.log.push(['cancel', 0, t]) }
 }
 class FakeNode {
-  gain = new Param(); frequency = new Param(); Q = new Param(); offset = new Param(); playbackRate = new Param()
+  gain = new Param(); frequency = new Param(); Q = new Param(); offset = new Param(); playbackRate = new Param(); pan = new Param()
   threshold = new Param(); knee = new Param(); ratio = new Param(); attack = new Param(); release = new Param()
   to: FakeNode[] = []
   started = 0
@@ -95,6 +95,7 @@ class FakeNode {
   stop() {}
 }
 class FakeSource extends FakeNode {}
+class FakeSpace extends FakeNode {}
 class FakeContext {
   static made: FakeContext[] = []
   state = 'suspended'
@@ -111,8 +112,11 @@ class FakeContext {
   createBiquadFilter = this.node
   createDynamicsCompressor = this.node
   createConstantSource = this.node
+  createWaveShaper = this.node
+  createStereoPanner = this.node
+  createConvolver = () => { const n = new FakeSpace(); this.nodes.push(n); return n }
   createBufferSource = () => { const n = new FakeSource(); this.nodes.push(n); return n }
-  createBuffer = (_: number, length: number) => ({ sampleRate: 48000, getChannelData: () => new Float32Array(length) })
+  createBuffer = (_: number, length: number) => ({ sampleRate: 48000, getChannelData: () => new Float32Array(length), copyToChannel: () => {} })
 }
 const page = Object.assign(new EventTarget(), { visibilityState: 'visible' })
 Object.assign(globalThis, { AudioContext: FakeContext, AudioBufferSourceNode: FakeSource, document: page })
@@ -201,7 +205,7 @@ test('a hero cue dips the music bus and lets it back after the cue', () => {
 
 test('a bed starts once, follows the music switch, and stops doing work when it is off', () => {
   const { ac, music } = graph()
-  const beds = () => ac.nodes.filter((n) => n.to.includes(music))
+  const beds = () => ac.nodes.filter((n) => n.to.includes(music) && !(n instanceof FakeSpace))
   const before = beds().length
   bedIntensity(1)
   startBed('groove')

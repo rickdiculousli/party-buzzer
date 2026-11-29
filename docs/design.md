@@ -431,9 +431,10 @@ score and flashes brass going up, tally going down; still on first render.
 
 ### Sound
 
-One family: warm studio hardware. Mallets (a sine with a quick upper partial
-two octaves up), wood and relay ticks, felt thuds, reeds and brass made of
-detuned saws through a lowpass. Everything pitched sits in C major and its
+One family: warm studio hardware. Mallets (a sine with a short FM strike and a
+quick upper partial two octaves up), bells (the same, struck off the whole
+numbers, with bar partials), wood and relay ticks, felt thuds, reeds and brass
+made of detuned saws through a lowpass. Everything pitched sits in C major and its
 relative A minor, so any two cues that overlap, and any cue over either bed,
 are consonant. Short and high means go; low and long means bad news.
 
@@ -480,6 +481,43 @@ partners a little above and below its pitch. Only bad news is rough: the
 slam's chord keeps G, C and F apart and puts its D an octave up, so no two of
 its notes beat, and the penalty states its minor with a quiet C over the A.
 
+The board's cues sit in a room, and the stereo field tells direction. A phrase
+that rises moves left to right and one that falls moves right to left: `open`'s
+C sits left of its G, the award's first bell left of its second, the fanfare's
+pickup left of its last lead note, `time-up`'s E right of its A, and an
+overtake swishes in from the left to a note on the right. The note that
+carries a cue stays in the centre and what surrounds it spreads: the slam's G
+and C are centred, with their bright edges and the D and F either side; each
+penalty reed is centred and its detuned partners lean it, the first
+note to the right and the second to the left; the podium's detuned pair sits
+either side of its stab. Air sits widest, as two noise layers far left and far
+right. Everything under 150 Hz (subs, kicks, thuds, low notes) is centred and
+dry, so the low end folds to one speaker whole and no reverb smears it.
+
+The room grows with the event. Foley (`stamp`, `climb`) has a small room
+(a send of 0.15), signals (`open`, `join`) a little more (0.2 to 0.25), and the
+body of a hero or an event has the room and a hall where its phrase lands:
+0.12 on the slam's chord, 0.15 on `time-up`'s last note, 0.2 on the podium's
+stab, 0.3 on the award's second bell and on the fanfare's arrival chord. The
+award's first bell takes a trace of hall (0.08), because more rings its G
+under the second strike, and the fanfare's pickup notes have the room alone.
+`penalty` has the room and no hall: bad news is short and close beside an
+award that rings. A cue that repeats inside a second (`tick`, `tick-last`,
+`type`) is dry and centred, because a tail on a tick reads as a longer tick.
+Phone cues are centred with a trace of room (0.06). The board builds both
+reverbs on its first gesture, so the first slam already has its hall.
+
+Drive is for the low hits: the slam's and the podium's kicks, the thud under
+`award` and `penalty`, the award's low C and `time-up`'s thumps, so a small
+speaker plays their third harmonic where it cannot play the note. A driven
+layer stays near its peak for longer, so the slam's kick rises more slowly
+than an undriven one to stay clear of the crack. Reeds and brass are not
+driven: drive moves a filtered saw's energy down to its fundamental and dulls
+it. A struck note has an FM strike where a bare sine would be: mallets at
+ratio 4, index 1.1, gone in 55 ms; bells at ratio 3.5, index 0.8, gone in 150
+to 170 ms. `time-up`'s stacked octaves are plain sines, so its fall reads, and
+brass is saws.
+
 Loudness is a tier, not a taste: hero for the three moments a question turns on
 and the winner, event for a result, signal for information, foley for anything
 that repeats, air for cards in flight. A cue that fires on every question is
@@ -516,10 +554,14 @@ the centre.
 | `pan` | -1 to 1 | Width. Spread pairs (two detuned saws, the two bells of a sting) and scatter small hits; keep a cue's low layers and its main note centred. |
 | `room` | 0 to 1 | A short bright room, 0.35 s. Glue and size for ticks, knocks and mallets, at 0.1 to 0.3. |
 | `hall` | 0 to 1 | A long dark hall, 1.5 s. For a moment that should hang: a sting's bell, a fanfare's last chord. Not on a cue that repeats, and not on a sub: the hall plays little under 180 Hz. |
-| `fm` | `ratio` 0.25 to 16, `index` 0 to 24, `decay` in ms | A sine layer only. Bells and mallets: a ratio off the whole numbers (1.41, 3.5), index 2 to 6, a decay shorter than the layer so the strike is bright and the ring is pure. Brass and growl: ratio 1 or 2, index 3 to 8, a decay near the note's length. Without `decay` the index holds. |
+| `fm` | `ratio` 0.25 to 16, `index` 0 to 24, `decay` in ms | A sine layer only. Bells and mallets: ratio 3.5 or 4, index about 1, a decay shorter than the layer so the strike is bright and the ring is pure; from an index of about 1.4 the note itself drops 5 dB under its strike. Growl: ratio 2, index 3 to 8. At ratio 1 one sideband lands on 0 Hz, a thump under every note, and an index of 3 or more leaves the third harmonic louder than the note. `decay` is the time the index takes to fall 80 dB, so it is a tenth of its start after a quarter of it. Without `decay` the index holds. |
 
 `drive` keeps a tone within about 2 dB of its clean level up to 4 and 4 dB at
-any setting, and never raises its peak. A filtered noise layer sits far under
+any setting, and never raises its peak. It flattens the envelope's top, so a
+driven hit holds its level for longer and can stack on a layer it used to
+clear. `pan` raises a layer in its near channel, 0.9 dB at 0.15, 1.6 dB at 0.3
+and 3 dB at 1, so a panned stack peaks higher than the same stack centred. A
+filtered noise layer sits far under
 full scale, so drive raises it before it bends it: bring its `gain` down after.
 The shaper is not oversampled, so a driven tone above about 2 kHz folds
 harmonics back as hiss; drive is for the low and middle layers. A send of 1
@@ -549,7 +591,13 @@ its intensity is time running out: the pulse swells and its filter opens the
 whole way down, an octave joins the off-beats from a quarter in, the tic
 doubles, and a riser climbs the A minor pentatonic over the last tenth. The
 pulse sits on the A below middle C, not an octave lower, because a television
-speaker plays little under 150 Hz and the rise has to be heard on one. Music is
+speaker plays little under 150 Hz and the rise has to be heard on one. Both
+beds are spread around a centred low end. In the groove the three chord tones
+sit left, centre and right, the marimba runs left to right by pitch, the hats
+alternate sides, and the bass and kick are centred and lightly driven. In the
+countdown the pulse is centred and its octave, the tics and the riser move
+either side of it. Keys, marimba, rim, pulse and tics share the cues' small
+room, and the tine and the riser have the hall. Music is
 levelled by what it holds, not by its loudest hit (the median of its 400ms
 windows): the full groove holds about -33 LUFS, just under the foley tier so
 it sits under speech, and a countdown climbs from about -38 to -31. A bed's
