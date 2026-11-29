@@ -445,8 +445,11 @@ relative minor in the bells' rhythm. `time-up` is the penalty's cousin, the
 same fall struck instead of buzzed, landing on the countdown bed's A. The
 phone plays the phrase small and an octave up: `phone-open` is the G the
 board's call lands on, `phone-up` rises to it while the slam plays, and
-`phone-out` is the penalty's fall. The finale is a second phrase, F, G, then
-the fanfare's C. No cue is a bare square blip, and none
+`phone-out` is the penalty's fall. Every two-note cue in the phrase keeps one
+rhythm, the second note 110 ms after the first, so a call and its answers are
+heard as the same gesture. The finale is a second phrase, F, G, then the
+fanfare's C, and each podium step quotes the fanfare's pickup: two short
+notes, then the stab. No cue is a bare square blip, and none
 plays a file.
 
 Loudness is a tier, not a taste: hero for the three moments a question turns on
@@ -460,7 +463,7 @@ plainer and quieter than one that fires once a night.
 | `award` | A right answer is scored: a thud, then a struck bell rising G to C | hero |
 | `penalty` | A wrong answer is scored: the same thud, then a low reed stepping down E to A | hero |
 | `fanfare` | The winner is named: a brass call up the C chord, held | hero |
-| `podium` | A finale step (3rd, then 2nd): a drum and a brass stab on F | event |
+| `podium` | A finale step (3rd, then 2nd): two pickup notes on C, then a drum and a brass stab with F on top | event |
 | `time-up` | A countdown reaches zero: two low struck notes, E then A | event |
 | `join` | A player joins the room: one mallet note on C | signal |
 | `open` | The buzzers open: two quick mallet notes, C to G, the second left ringing | signal |
@@ -472,7 +475,7 @@ plainer and quieter than one that fires once a night.
 | `phone-up` | Your phone, when you win the buzz: two rising notes, D to G | event |
 | `phone-open` | Your phone, when the buzzers open: one note, where `phone-up` is two | signal |
 | `phone-press` | Your phone, when your press registers | signal |
-| `phone-out` | Your phone, when you are locked out: a small reed stepping down E to A | signal |
+| `phone-out` | Your phone, when you are locked out: a small reed stepping down E to A, a plain note over it so a phone speaker carries the fall | signal |
 | `phone-refuse` | Your phone, when you press a buzzer that is not open: a dull tick | foley |
 
 A layer can be produced four ways. A layer that uses none is one dry voice in

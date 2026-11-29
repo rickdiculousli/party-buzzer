@@ -519,13 +519,20 @@ where. `compare` stacks the two takes of a sound on one time axis.
 - `sounds`: each cue's `role`, `tier` and the bed it plays `over` (with
   `duckDb`). A name ending in `*` matches by prefix (`bed-*`, `scene-*`).
 - `familyRules` and `families`: relations across cues. A family has
-  `members`, a `key`, call-and-answer `pairs` and the pairs allowed to be
-  `alike`. Each member's pitched energy is checked against the key; a call
-  must rise or end off the tonic chord; a positive answer must hold or rise
-  and end on it, a negative one must fall; an answer must share the call's
-  intervals and rhythm (a negative answer mirrors the intervals); call and
-  answer must sit a register apart; no two members may be confusable (the
-  fingerprints' cosine); and each tier must sit a step above the next.
+  `members`, a `key`, `pairs` and the pairs allowed to be `alike`. Each
+  member's pitched energy is checked against the key. A cue's phrase is its
+  line: the steady notes a listener follows. A drum that drops in pitch, a
+  passing glide and a partial the tracker flips to in the middle of a note are
+  left out; a note struck again counts again. A pair is `positive`,
+  `negative` or `mirror`. A call must rise or end off the tonic; a positive
+  answer must hold or rise, end on the tonic chord and touch the note the call
+  ended on; a negative one must fall; an answer must quote the call's
+  intervals and rhythm somewhere in its line (a negative answer turns the
+  intervals over); call and answer must sit within a few octaves. A mirrored
+  pair, such as right and wrong, must turn the interval over in one rhythm
+  and match in length and in level against their tiers. No two members may be
+  confusable (the fingerprints' cosine), and each tier must sit a step above
+  the next.
 - A sound's score is the weighted share of its rules that pass (a warn counts
   half), out of 100. A take's score weighs the mean sound score against the
   mean family score (`take`).

@@ -210,9 +210,12 @@
 
   "familyRules": {
     "key": {"cents": 35, "minTonality": 0.5, "floorDb": -20, "pass": 0.85, "warn": 0.65, "weight": 2},
-    "contour": {"callRise": 1, "positiveHold": -0.5, "negativeFall": -1, "resolveOn": [0, 4, 7, 9], "weight": 2},
+    "line": {"minMs": 50, "glide": 0.5, "withinDb": 15, "joinMs": 30, "strikeMs": 30},
+    "contour": {"callRise": 1, "positiveHold": -0.5, "negativeFall": -1, "home": [0], "resolveOn": [0, 4, 7], "weight": 2},
     "motif": {"pass": 0.6, "warn": 0.4, "weight": 2},
-    "register": {"minOct": 0.2, "maxOct": 2.5, "weight": 1},
+    "link": {"weight": 1},
+    "twin": {"length": [0.6, 1.6], "levelDb": 2.5, "weight": 1},
+    "register": {"maxOct": 2.5, "weight": 1},
     "distinct": {"warnAt": 0.9, "failAt": 0.96, "weight": 2},
     "tierStep": {"metric": "loudness.perceived", "pass": [4, 8], "warn": [2.5, 10], "weight": 1}
   },
@@ -220,13 +223,13 @@
   "families": [
     {
       "id": "question",
-      "about": "The board through one question: the buzzers open (the call), a player buzzes, the verdict answers.",
+      "about": "The board through one question: the buzzers open (the call), a player buzzes and the slam holds the suspense, the verdict answers. Right and wrong are a mirrored pair.",
       "members": ["open", "leader", "stamp", "award", "penalty", "type", "climb"],
       "key": {"tonic": "C", "scale": "major"},
       "pairs": [
-        {"call": "open", "response": "leader", "kind": "positive"},
         {"call": "open", "response": "award", "kind": "positive"},
-        {"call": "open", "response": "penalty", "kind": "negative"}
+        {"call": "open", "response": "penalty", "kind": "negative"},
+        {"call": "award", "response": "penalty", "kind": "mirror"}
       ],
       "alike": [["award", "penalty"]]
     },
@@ -255,7 +258,8 @@
       "key": {"tonic": "C", "scale": "major"},
       "pairs": [
         {"call": "phone-open", "response": "phone-up", "kind": "positive"},
-        {"call": "phone-open", "response": "phone-out", "kind": "negative"}
+        {"call": "phone-open", "response": "phone-out", "kind": "negative"},
+        {"call": "phone-up", "response": "phone-out", "kind": "mirror"}
       ]
     },
     {

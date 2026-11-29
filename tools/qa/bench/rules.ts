@@ -24,7 +24,7 @@ export type Rule = {
 
 export type Entry = { role?: string; tier?: string; over?: string; duckDb?: number }
 
-export type Pair = { call: string; response: string; kind: 'positive' | 'negative' }
+export type Pair = { call: string; response: string; kind: 'positive' | 'negative' | 'mirror' }
 export type Family = {
   id: string
   about?: string
@@ -36,9 +36,12 @@ export type Family = {
 
 export type FamilyRules = {
   key: { cents: number; minTonality: number; floorDb: number; pass: number; warn: number; weight: number }
-  contour: { callRise: number; positiveHold: number; negativeFall: number; resolveOn: number[]; weight: number }
+  line: { minMs: number; glide: number; withinDb: number; joinMs: number; strikeMs: number }
+  contour: { callRise: number; positiveHold: number; negativeFall: number; home: number[]; resolveOn: number[]; weight: number }
   motif: { pass: number; warn: number; weight: number }
-  register: { minOct: number; maxOct: number; weight: number }
+  link: { weight: number }
+  twin: { length: Range; levelDb: number; weight: number }
+  register: { maxOct: number; weight: number }
   distinct: { warnAt: number; failAt: number; weight: number }
   tierStep: { metric: string; pass: Range; warn: Range; weight: number }
 }
@@ -170,19 +173,48 @@ export function inKey(m: Metrics, scale: Set<number>, cents: number, floorDb: nu
   return { share: round(share, 3), off: [...new Set(off)].slice(0, 4) }
 }
 
-export function motif(a: Metrics, b: Metrics, mirrored = false): number | null {
-  const ia = a.melody.intervals, ib = mirrored ? b.melody.intervals.map((v) => -v) : b.melody.intervals
-  if (!ia.length || !ib.length) return null
-  const n = Math.min(ia.length, ib.length)
-  let pitch = 0, rhythm = 0
-  for (let i = 0; i < n; i++) {
-    pitch += Math.max(0, 1 - Math.abs(ia[i] - ib[i]) / 5)
-    rhythm += Math.max(0, 1 - Math.abs(Math.log2(Math.max(1, a.melody.ioisMs[i]) / Math.max(1, b.melody.ioisMs[i]))))
+export type Line = { midi: number[]; ms: number[] }
+
+export function lineOf(m: Metrics, lr: FamilyRules['line']): Line {
+  const steady = m.melody.notes.filter((n) => n.lengthMs >= lr.minMs && Math.abs(n.endMidi - n.startMidi) < lr.glide)
+  const loud = Math.max(...steady.map((n) => n.db))
+  const struck = (ms: number) => m.anatomy.eventsMs.some((e) => Math.abs(e - ms) <= lr.strikeMs)
+  const out: Line = { midi: [], ms: [] }
+  let end = -Infinity
+  for (const n of steady) {
+    if (n.db < loud - lr.withinDb) continue
+    const last = out.midi.at(-1)
+    const octaves = last === undefined ? NaN : (n.midi - last) / 12
+    const same = Math.abs(octaves - Math.round(octaves)) * 12 < 0.5
+    if (!(same && n.ms - end <= lr.joinMs && !struck(n.ms))) {
+      out.midi.push(n.midi)
+      out.ms.push(n.ms)
+    }
+    end = n.ms + n.lengthMs
   }
-  return round(((0.6 * pitch + 0.4 * rhythm) / n) * Math.sqrt(n / Math.max(ia.length, ib.length)), 3)
+  return out
 }
 
-const contourOf = (m: Metrics) => (m.melody.notes.length ? m.melody.contour : round(m.spectrum.centroidMoveOct * 12, 1))
+const steps = (l: Line) => l.midi.slice(1).map((v, i) => v - l.midi[i])
+const gaps = (l: Line) => l.ms.slice(1).map((v, i) => v - l.ms[i])
+
+export function motif(a: Line, b: Line, mirrored = false): number | null {
+  const ia = steps(a), ib = mirrored ? steps(b).map((v) => -v) : steps(b)
+  if (!ia.length || !ib.length) return null
+  const [short, long, gs, gl] = ia.length <= ib.length ? [ia, ib, gaps(a), gaps(b)] : [ib, ia, gaps(b), gaps(a)]
+  let best = 0
+  for (let at = 0; at + short.length <= long.length; at++) {
+    let pitch = 0, rhythm = 0
+    for (let i = 0; i < short.length; i++) {
+      pitch += Math.max(0, 1 - Math.abs(short[i] - long[at + i]) / 5)
+      rhythm += Math.max(0, 1 - Math.abs(Math.log2(Math.max(1, gs[i]) / Math.max(1, gl[at + i]))))
+    }
+    best = Math.max(best, (0.6 * pitch + 0.4 * rhythm) / short.length)
+  }
+  return round(best, 3)
+}
+
+const contourOf = (m: Metrics, l: Line) => (l.midi.length > 1 ? round(l.midi.at(-1)! - l.midi[0], 1) : m.melody.notes.length ? m.melody.contour : round(m.spectrum.centroidMoveOct * 12, 1))
 const registerOf = (m: Metrics) => (m.melody.pitchMidi !== null ? m.melody.pitchMidi / 12 : Math.log2(Math.max(20, m.spectrum.centroidHz) / 440) + 69 / 12)
 
 export type FamilyVerdict = { id: string; score: number; results: Result[] }
@@ -213,42 +245,63 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
     }
   }
 
+  const tonic = pitchClass(family.key?.tonic ?? 'C')
+  const degree = (midi: number) => (((Math.round(midi) - tonic) % 12) + 12) % 12
+  const lines = Object.fromEntries(members.map((name) => [name, lineOf(all[name], fr.line)]))
+  const endOf = (name: string) => lines[name].midi.at(-1) ?? all[name].melody.lastMidi
   const calls = new Set<string>()
   for (const p of family.pairs ?? []) {
     const tag = `${p.call}>${p.response}`
     if (missing(`pair ${tag}`, [p.call, p.response], fr.contour.weight)) continue
     const call = all[p.call], resp = all[p.response]
+    const shared = motif(lines[p.call], lines[p.response], p.kind !== 'positive')
+    const quote = (wants: string) => {
+      if (shared === null) return add(`motif ${tag}`, 'skip', null, `at least ${fr.motif.pass}`, fr.motif.weight, `no motif to compare: ${lines[p.call].midi.length > 1 ? p.response : p.call} holds fewer than two notes`)
+      add(`motif ${tag}`, shared >= fr.motif.pass ? 'pass' : shared >= fr.motif.warn ? 'warn' : 'fail', shared, `at least ${fr.motif.pass}`, fr.motif.weight,
+        shared >= fr.motif.pass ? `${p.kind === 'positive' ? 'shares' : 'mirrors'} the ${p.kind === 'mirror' ? "other's" : "call's"} interval and rhythm (${shared})` : `interval and rhythm similarity ${shared}; ${wants} (at least ${fr.motif.pass})`)
+    }
+    if (p.kind === 'mirror') {
+      quote('a mirrored pair keeps the rhythm and turns the interval over')
+      const length = round(resp.anatomy.bodyMs / Math.max(1, call.anatomy.bodyMs), 2)
+      const over = (name: string) => all[name].loudness.perceived - (rules.tiers[entryFor(rules, name).tier ?? ''] ?? 0)
+      const level = round(over(p.response) - over(p.call), 1)
+      const ok = inside(length, fr.twin.length) && Math.abs(level) <= fr.twin.levelDb
+      add(`twin ${tag}`, ok ? 'pass' : 'warn', length, `${describe(fr.twin.length, 'x')} as long, within ${fr.twin.levelDb} dB`, fr.twin.weight,
+        ok ? `the same weight: ${length} times as long, ${level} dB apart against their tiers` : `${length} times as long and ${level} dB apart against their tiers; a mirrored pair differs in direction, not in length or loudness`)
+      continue
+    }
     if (!calls.has(p.call)) {
       calls.add(p.call)
-      const rise = contourOf(call)
-      const last = call.melody.lastMidi
-      const open = last !== null && !fr.contour.resolveOn.includes((((Math.round(last) - pitchClass(family.key?.tonic ?? 'C')) % 12) + 12) % 12)
+      const rise = contourOf(call, lines[p.call])
+      const last = endOf(p.call)
+      const open = last !== null && !fr.contour.home.includes(degree(last))
       const ok = rise >= fr.contour.callRise || open
-      add(`call ${p.call}`, ok ? 'pass' : 'fail', rise, `rises ${fr.contour.callRise} semitones or ends off the tonic chord`, fr.contour.weight,
-        ok ? `asks a question: ${rise >= fr.contour.callRise ? `rises ${rise} semitones` : 'ends unresolved'}`
-          : `does not ask: it moves ${rise} semitones and ends resolved; a call rises or ends off the tonic chord`)
+      add(`call ${p.call}`, ok ? 'pass' : 'fail', rise, `rises ${fr.contour.callRise} semitones or ends off the tonic`, fr.contour.weight,
+        ok ? `asks a question: ${rise >= fr.contour.callRise ? `rises ${rise} semitones` : 'ends off the tonic'}`
+          : `does not ask: it moves ${rise} semitones and ends on the tonic; a call rises or ends off it`)
     }
-    const move = contourOf(resp)
+    const move = contourOf(resp, lines[p.response])
     if (p.kind === 'positive') {
-      const last = resp.melody.lastMidi
-      const home = last === null || fr.contour.resolveOn.includes((((Math.round(last) - pitchClass(family.key?.tonic ?? 'C')) % 12) + 12) % 12)
+      const last = endOf(p.response)
+      const home = last === null || fr.contour.resolveOn.includes(degree(last))
       const ok = move >= fr.contour.positiveHold && home
       add(`answer ${tag}`, ok ? 'pass' : move >= fr.contour.positiveHold || home ? 'warn' : 'fail', move, `holds or rises, and ends on the tonic chord`, fr.contour.weight,
         ok ? `resolves: moves ${move} semitones and ends on the tonic chord` : `${move < fr.contour.positiveHold ? `falls ${move} semitones` : `moves ${move} semitones`}${home ? '' : ' and ends off the tonic chord'}; a positive answer resolves upward`)
+      const asked = endOf(p.call)
+      const picks = asked !== null && lines[p.response].midi.some((v) => degree(v) === degree(asked))
+      add(`link ${tag}`, picks ? 'pass' : 'warn', null, `holds the call's last note`, fr.link.weight,
+        picks ? `picks up the note the call ended on` : `never touches the note the call ended on; an answer starts from or arrives at it`)
     } else {
       const fall = Math.min(move, resp.melody.lastGlide)
       const ok = fall <= fr.contour.negativeFall
       add(`answer ${tag}`, ok ? 'pass' : fall <= 0 ? 'warn' : 'fail', fall, `falls at least ${-fr.contour.negativeFall} semitones`, fr.contour.weight,
         ok ? `falls ${fall} semitones` : `moves ${fall} semitones; a negative answer falls`)
     }
-    const shared = motif(call, resp, p.kind === 'negative')
-    if (shared === null) add(`motif ${tag}`, 'warn', null, `at least ${fr.motif.pass}`, fr.motif.weight, `no shared motif to compare: ${call.melody.intervals.length ? p.response : p.call} is one note or unpitched`)
-    else add(`motif ${tag}`, shared >= fr.motif.pass ? 'pass' : shared >= fr.motif.warn ? 'warn' : 'fail', shared, `at least ${fr.motif.pass}`, fr.motif.weight,
-      shared >= fr.motif.pass ? `${p.kind === 'negative' ? 'mirrors' : 'shares'} the call's interval and rhythm (${shared})` : `interval and rhythm similarity ${shared}; ${p.kind === 'negative' ? 'a negative answer should mirror the call: its rhythm, its interval turned down' : 'the answer should quote the call'} (at least ${fr.motif.pass})`)
+    quote(p.kind === 'negative' ? 'a negative answer should mirror the call: its rhythm, its interval turned down' : 'the answer should quote the call')
     const apart = round(Math.abs(registerOf(call) - registerOf(resp)), 2)
-    const fits = apart >= fr.register.minOct && apart <= fr.register.maxOct
-    add(`register ${tag}`, fits ? 'pass' : 'warn', apart, `${fr.register.minOct} to ${fr.register.maxOct} octaves apart`, fr.register.weight,
-      fits ? `${apart} octaves apart` : `${apart} octaves apart; call and answer want ${fr.register.minOct} to ${fr.register.maxOct}`)
+    const fits = apart <= fr.register.maxOct
+    add(`register ${tag}`, fits ? 'pass' : 'warn', apart, `within ${fr.register.maxOct} octaves`, fr.register.weight,
+      fits ? `${apart} octaves apart` : `${apart} octaves apart; past ${fr.register.maxOct} a call and its answer stop reading as one phrase`)
   }
 
   const alike = new Set((family.alike ?? []).flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`]))

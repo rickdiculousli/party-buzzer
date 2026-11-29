@@ -6,7 +6,7 @@ import { decodeWav, encodeWav, trim } from './bench/audio.ts'
 import { type Pcm, mono, noteOf, truePeak } from './bench/dsp.ts'
 import { picture, thumb } from './bench/picture.ts'
 import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
-import { type Rules, check, describe, judge, judgeFamily, loadRules, motif, scoreOf, takeScore } from './bench/rules.ts'
+import { type Rules, check, describe, judge, judgeFamily, lineOf, loadRules, motif, scoreOf, takeScore } from './bench/rules.ts'
 import { takeFile } from './bench/serve.ts'
 
 const RATE = 48_000
@@ -205,9 +205,12 @@ const RULES: Rules = {
   sounds: { 'bed-*': { role: 'bed' }, hit: { role: 'impact', tier: 'hero' } },
   familyRules: {
     key: { cents: 35, minTonality: 0.5, floorDb: -20, pass: 0.85, warn: 0.65, weight: 2 },
-    contour: { callRise: 1, positiveHold: -0.5, negativeFall: -1, resolveOn: [0, 4, 7, 9], weight: 2 },
+    line: { minMs: 50, glide: 0.5, withinDb: 15, joinMs: 30, strikeMs: 30 },
+    contour: { callRise: 1, positiveHold: -0.5, negativeFall: -1, home: [0], resolveOn: [0, 4, 7], weight: 2 },
     motif: { pass: 0.6, warn: 0.4, weight: 2 },
-    register: { minOct: 0.2, maxOct: 2.5, weight: 1 },
+    link: { weight: 1 },
+    twin: { length: [0.6, 1.6], levelDb: 2.5, weight: 1 },
+    register: { maxOct: 2.5, weight: 1 },
     distinct: { warnAt: 0.9, failAt: 0.96, weight: 2 },
     tierStep: { metric: 'loudness.perceived', pass: [4, 8], warn: [2.5, 10], weight: 1 },
   },
@@ -260,12 +263,21 @@ test('a family is judged on key, call and answer, motif, distinctness and tier s
     return analyze(mono(x, RATE)).metrics
   }
   const call = tune([[392, 0], [523.25, 0.2]]), echo = tune([[784, 0], [1046.5, 0.2]], 0.1), down = tune([[523.25, 0], [392, 0.2]]), sour = tune([[415.3, 0], [554.37, 0.2]])
-  near(motif(call, echo)!, 1, 0.05, 'the same motif an octave up')
-  assert.ok(motif(call, down)! < 0.5, 'the motif inverted')
-  near(motif(call, down, true)!, 1, 0.05, 'the motif inverted, read as a mirror')
+  const heard = (m: Metrics) => lineOf(m, RULES.familyRules.line)
+  near(motif(heard(call), heard(echo))!, 1, 0.05, 'the same motif an octave up')
+  assert.ok(motif(heard(call), heard(down))! < 0.5, 'the motif inverted')
+  near(motif(heard(call), heard(down), true)!, 1, 0.05, 'the motif inverted, read as a mirror')
+  const drummed = new Float32Array(RATE)
+  drummed.set(make(0.12, (t) => 0.5 * Math.sin(TAU * 60 * (Math.exp(-t / 0.04) * 6 + t)) * Math.exp(-t / 0.03)), 2400)
+  for (const [hz, at] of [[784, 0.25], [1046.5, 0.45]]) drummed.set(make(0.2, (t) => 0.3 * Math.sin(TAU * hz * t) * Math.exp(-t / 0.05)), Math.round(at * RATE) + 2400)
+  const thudded = heard(analyze(mono(drummed, RATE)).metrics)
+  assert.deepEqual(thudded.midi.map(Math.round), [79, 84], 'a drum that drops in pitch before the notes is no part of the phrase')
   const family = {
     id: 'q', members: ['call', 'echo', 'down', 'sour'], key: { tonic: 'C', scale: 'major' },
-    pairs: [{ call: 'call', response: 'echo', kind: 'positive' as const }, { call: 'call', response: 'down', kind: 'negative' as const }],
+    pairs: [
+      { call: 'call', response: 'echo', kind: 'positive' as const }, { call: 'call', response: 'down', kind: 'negative' as const },
+      { call: 'echo', response: 'down', kind: 'mirror' as const },
+    ],
   }
   const rules = { ...RULES, sounds: { call: { tier: 'hero' }, echo: { tier: 'signal' }, down: { tier: 'hero' }, sour: { tier: 'hero' } } }
   const verdict = judgeFamily(rules, family, { call, echo, down, sour })
@@ -278,6 +290,10 @@ test('a family is judged on key, call and answer, motif, distinctness and tier s
   assert.equal(status('answer call>down'), 'pass')
   assert.equal(status('motif call>down'), 'pass')
   assert.equal(status('register call>echo'), 'pass')
+  assert.equal(status('link call>echo'), 'pass')
+  assert.equal(status('motif echo>down'), 'pass')
+  assert.equal(status('twin echo>down'), 'warn')
+  assert.equal(status('call echo'), undefined)
   assert.ok(verdict.results.some((r) => r.id.startsWith('step hero>signal')), 'the tier step is judged')
   assert.ok(verdict.score > 0 && verdict.score < 100)
   const twins = judgeFamily(rules, { id: 't', members: ['call', 'again'] }, { call, again: call })
