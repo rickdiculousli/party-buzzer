@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bar, due, flatten, rampAt, sixteenth, sixteenthOf, GROOVE, TENSION, type Bed, type Note } from './music.ts'
+import { bar, due, firstStep, flatten, rampAt, sixteenth, sixteenthOf, GROOVE, TENSION, type Bed, type Note } from './music.ts'
 
 const parts = (notes: Note[]) => [...new Set(notes.map((n) => n.part))].sort()
 const of = (notes: Note[], part: string) => notes.filter((n) => n.part === part)
@@ -129,4 +129,18 @@ test('intensity ramps in a straight line and lands exactly on its target', () =>
   assert.equal(rampAt(r, 12), 0.5)
   assert.equal(rampAt(r, 99), 0.5)
   assert.equal(rampAt({ from: 0, to: 1, t0: 5, t1: 5 }, 5), 1)
+})
+
+test('a countdown bed starts on the step that ends its pattern at zero, so the last second is always F F G G', () => {
+  assert.equal(firstStep('tension', 15_000), 8)
+  assert.equal(firstStep('tension', 8_000), 0)
+  assert.equal(firstStep('tension', 10_000), 16)
+  assert.equal(firstStep('tension', 1_000), 24)
+  assert.equal(firstStep('tension', -40), 0, 'a countdown already over')
+  const pulse = (step: number) => Math.round(sixteenth('tension', step, 0, 1).find((n) => n.part === 'pulse')!.layers[0].freq!)
+  for (const seconds of [3, 5, 8, 10, 12, 15, 20, 30]) {
+    const zero = firstStep('tension', seconds * 1000) + seconds * 8
+    assert.deepEqual([8, 6, 4, 2].map((back) => pulse(zero - back)), [175, 175, 196, 196], `${seconds} s`)
+    assert.equal(pulse(zero), 220, `${seconds} s lands on A`)
+  }
 })

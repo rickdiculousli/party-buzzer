@@ -1,15 +1,18 @@
 {
-  "about": "What a take renders besides every cue: each bed at a few intensities, and scenes. A scene is a timed script through the real mixer. An action is `at` seconds plus any of: `cue` (with `rateScale`, `offsetMs`, or `spaced` to queue it as the board queues buzzes), `recipe` (layers, played as given), `bed` (starts it; `intensity` with it sets where it starts), `intensity` with `overMs` (a ramp), `stopBed`, `surfaceGain`, `mix`.",
+  "about": "What a take renders besides every cue: each bed at a few intensities, variants (a cue at another rate, judged as a sound of its own), and scenes. A scene is a timed script through the real mixer. An action is `at` seconds plus any of: `cue` (with `rateScale`, `offsetMs`, or `spaced` to queue it as the board queues buzzes), `recipe` (layers, played as given), `bed` (starts it; `intensity` with it sets where it starts, `endsInMs` says when its countdown reaches zero), `intensity` with `overMs` (a ramp), `stopBed`, `surfaceGain`, `mix`.",
   "beds": [
     { "bed": "groove", "intensities": [0, 0.5, 1], "bars": 8 },
     { "bed": "tension", "intensities": [0, 0.5, 1], "bars": 4 }
   ],
+  "variants": {
+    "podium-2nd": { "cue": "podium", "rateScale": 1.122, "about": "podium as second place plays it, a tone up" }
+  },
   "scenes": {
     "question": {
       "about": "A countdown starts and the buzzers open; a player buzzes in first, two more land behind; a right answer is scored and the standings move.",
       "seconds": 8,
       "actions": [
-        { "at": 0.5, "bed": "tension", "intensity": 0 },
+        { "at": 0.5, "bed": "tension", "intensity": 0, "endsInMs": 12000 },
         { "at": 0.5, "intensity": 1, "overMs": 12000 },
         { "at": 0.5, "cue": "open" },
         { "at": 3.2, "stopBed": true },
@@ -24,7 +27,7 @@
       "about": "A buzz, a wrong answer, the buzzers open again for the rest, a second buzz, a right answer.",
       "seconds": 10,
       "actions": [
-        { "at": 0, "bed": "tension", "intensity": 0.3 },
+        { "at": 0, "bed": "tension", "intensity": 0.3, "endsInMs": 8000 },
         { "at": 0, "intensity": 1, "overMs": 8000 },
         { "at": 1, "stopBed": true },
         { "at": 1, "cue": "leader", "spaced": true },
@@ -40,7 +43,7 @@
       "about": "A 15 second countdown as the board runs it: the tension bed ramps to full, a tick each second from 10, the last three heavier, then time-up as the bed stops.",
       "seconds": 18,
       "actions": [
-        { "at": 1, "bed": "tension", "intensity": 0 },
+        { "at": 1, "bed": "tension", "intensity": 0, "endsInMs": 15000 },
         { "at": 1, "intensity": 1, "overMs": 15000 },
         { "at": 6, "cue": "tick" },
         { "at": 7, "cue": "tick" },

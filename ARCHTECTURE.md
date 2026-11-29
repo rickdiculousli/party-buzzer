@@ -654,7 +654,9 @@ audio clock from a 25ms timer and skips a sixteenth already past, so a
 throttled tab never bursts. `bedIntensity(x, overMs)` is a ramp on the audio
 clock, read at each note's own time: it fills the `groove` at bar lines as the
 room fills and tightens `tension` as time runs out, and `startBed(bed,
-offsetMs)` puts a bed's first beat on a moment the surface names. Levels follow one
+offsetMs, endsInMs)` puts a bed's first beat on a moment the surface names and,
+given when a countdown ends, starts the pattern on the step (`firstStep`) that
+finishes its cycle at zero. Levels follow one
 standard: `tools/loudness.ts` renders each recipe offline in stereo, measures
 its loudest 100ms (K-weighted LUFS, the mean power of the two channels) and
 holds every cue to a tier (hero, event,

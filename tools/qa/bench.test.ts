@@ -6,7 +6,7 @@ import { decodeWav, encodeWav, trim } from './bench/audio.ts'
 import { type Pcm, mono, noteOf, truePeak } from './bench/dsp.ts'
 import { picture, thumb } from './bench/picture.ts'
 import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
-import { type Rules, check, describe, judge, judgeFamily, lineOf, loadRules, motif, scoreOf, takeScore } from './bench/rules.ts'
+import { type Rules, check, describe, judge, judgeFamily, lineOf, loadRules, motif, roughnessOf, scoreOf, takeScore } from './bench/rules.ts'
 import { takeFile } from './bench/serve.ts'
 
 const RATE = 48_000
@@ -206,11 +206,12 @@ const RULES: Rules = {
   familyRules: {
     key: { cents: 35, minHz: 70, minTonality: 0.5, floorDb: -20, pass: 0.85, warn: 0.65, weight: 2 },
     line: { minMs: 50, glide: 0.5, withinDb: 15, joinMs: 60, strikeMs: 30 },
-    contour: { callRise: 1, positiveHold: -0.5, negativeFall: -1, home: [0], resolveOn: [0, 4, 7], weight: 2 },
+    contour: { positiveHold: -0.5, negativeFall: -1, home: [0], resolveOn: [0, 4], weight: 2 },
     motif: { pass: 0.6, warn: 0.4, weight: 2 },
     link: { weight: 1 },
     twin: { length: [0.6, 1.6], levelDb: 2.5, weight: 1 },
-    register: { maxOct: 2.5, weight: 1 },
+    register: { maxOct: 1.5, weight: 1 },
+    rough: { weight: 1 },
     distinct: { warnAt: 0.9, failAt: 0.96, weight: 2 },
     tierStep: { metric: 'loudness.perceived', pass: [4, 8], warn: [2.5, 10], weight: 1 },
   },
@@ -256,48 +257,76 @@ test('a sound is scored by weight over the rules that applied', () => {
   assert.equal(takeScore(RULES, [80, 60], [40]), 62.5)
 })
 
-test('a family is judged on key, call and answer, motif, distinctness and tier steps', () => {
+test('a family is judged on key, call and answer, motif, register, distinctness and tier steps', () => {
   const tune = (notes: [hz: number, at: number][], amp = 0.3) => {
     const x = new Float32Array(RATE)
     for (const [hz, at] of notes) x.set(make(0.2, (t) => amp * Math.sin(TAU * hz * t) * Math.exp(-t / 0.05)), Math.round(at * RATE) + 2400)
     return analyze(mono(x, RATE)).metrics
   }
-  const call = tune([[392, 0], [523.25, 0.2]]), echo = tune([[784, 0], [1046.5, 0.2]], 0.1), down = tune([[523.25, 0], [392, 0.2]]), sour = tune([[415.3, 0], [554.37, 0.2]])
   const heard = (m: Metrics) => lineOf(m, RULES.familyRules.line)
-  near(motif(heard(call), heard(echo))!, 1, 0.05, 'the same motif an octave up')
-  assert.ok(motif(heard(call), heard(down))! < 0.5, 'the motif inverted')
-  near(motif(heard(call), heard(down), true)!, 1, 0.05, 'the motif inverted, read as a mirror')
+  const fourth = tune([[392, 0], [523.25, 0.2]]), fourthUp = tune([[784, 0], [1046.5, 0.2]], 0.1), fourthDown = tune([[523.25, 0], [392, 0.2]]), fifth = tune([[392, 0], [587.33, 0.2]])
+  near(motif(heard(fourth), heard(fourthUp))!, 1, 0.05, 'the same motif an octave up')
+  assert.ok(motif(heard(fourth), heard(fourthDown))! < 0.5, 'the motif inverted')
+  near(motif(heard(fourth), heard(fourthDown), true)!, 1, 0.05, 'the motif inverted, read as a mirror')
+  near(motif(heard(fourth), heard(fifth))!, 0.7, 0.03, 'a fifth for a fourth: two semitones out of four, the rhythm kept')
   const drummed = new Float32Array(RATE)
   drummed.set(make(0.12, (t) => 0.5 * Math.sin(TAU * 60 * (Math.exp(-t / 0.04) * 6 + t)) * Math.exp(-t / 0.03)), 2400)
   for (const [hz, at] of [[784, 0.25], [1046.5, 0.45]]) drummed.set(make(0.2, (t) => 0.3 * Math.sin(TAU * hz * t) * Math.exp(-t / 0.05)), Math.round(at * RATE) + 2400)
   const thudded = heard(analyze(mono(drummed, RATE)).metrics)
   assert.deepEqual(thudded.midi.map(Math.round), [79, 84], 'a drum that drops in pitch before the notes is no part of the phrase')
+
+  const call = tune([[523.25, 0], [783.99, 0.2]]), home = fourthUp, down = tune([[783.99, 0], [523.25, 0.2]]), sour = tune([[415.3, 0], [554.37, 0.2]])
+  const far = tune([[196, 0], [261.63, 0.2]])
   const family = {
-    id: 'q', members: ['call', 'echo', 'down', 'sour'], key: { tonic: 'C', scale: 'major' },
+    id: 'q', members: ['call', 'home', 'down', 'sour', 'far', 'fourth'], key: { tonic: 'C', scale: 'major' },
     pairs: [
-      { call: 'call', response: 'echo', kind: 'positive' as const }, { call: 'call', response: 'down', kind: 'negative' as const },
-      { call: 'echo', response: 'down', kind: 'mirror' as const },
+      { call: 'call', response: 'home', kind: 'positive' as const }, { call: 'call', response: 'down', kind: 'negative' as const },
+      { call: 'home', response: 'down', kind: 'mirror' as const },
+      { call: 'call', response: 'far', kind: 'positive' as const },
+      { call: 'fourth', response: 'call', kind: 'positive' as const },
     ],
   }
-  const rules = { ...RULES, sounds: { call: { tier: 'hero' }, echo: { tier: 'signal' }, down: { tier: 'hero' }, sour: { tier: 'hero' } } }
-  const verdict = judgeFamily(rules, family, { call, echo, down, sour })
+  const rules = { ...RULES, sounds: { call: { tier: 'hero' }, home: { tier: 'signal' }, down: { tier: 'hero' }, sour: { tier: 'hero' } } }
+  const sounds = { call, home, down, sour, far, fourth }
+  const verdict = judgeFamily(rules, family, sounds)
   const status = (id: string) => verdict.results.find((r) => r.id === id)?.status
   assert.equal(status('key call'), 'pass')
   assert.equal(status('key sour'), 'fail')
-  assert.equal(status('call call'), 'pass')
-  assert.equal(status('answer call>echo'), 'pass')
-  assert.equal(status('motif call>echo'), 'pass')
+  assert.equal(status('call call'), 'pass', 'C up to G ends off the tonic')
+  assert.equal(status('call fourth'), 'fail', 'G up to C rises and still ends at home: it does not ask')
+  assert.equal(status('answer call>home'), 'pass')
+  assert.equal(status('answer fourth>call'), 'warn', 'an answer that ends on the fifth has not resolved')
+  assert.equal(status('motif call>home'), 'pass')
   assert.equal(status('answer call>down'), 'pass')
   assert.equal(status('motif call>down'), 'pass')
-  assert.equal(status('register call>echo'), 'pass')
-  assert.equal(status('link call>echo'), 'pass')
-  assert.equal(status('motif echo>down'), 'pass')
-  assert.equal(status('twin echo>down'), 'warn')
-  assert.equal(status('call echo'), undefined)
+  assert.equal(status('register call>home'), 'pass')
+  assert.equal(status('register call>far'), 'warn', 'the answer starts two octaves under the note the call ended on')
+  assert.equal(status('link call>home'), 'pass')
+  assert.equal(status('motif home>down'), 'pass')
+  assert.equal(status('twin home>down'), 'warn')
+  assert.equal(status('call home'), undefined)
   assert.ok(verdict.results.some((r) => r.id.startsWith('step hero>signal')), 'the tier step is judged')
   assert.ok(verdict.score > 0 && verdict.score < 100)
+  assert.ok(!judgeFamily(rules, { ...family, steps: false }, sounds).results.some((r) => r.id.startsWith('step')), 'a family can leave its tier steps unjudged')
   const twins = judgeFamily(rules, { id: 't', members: ['call', 'again'] }, { call, again: call })
   assert.equal(twins.results.find((r) => r.id === 'distinct call|again')?.status, 'fail')
+})
+
+test('roughness is partials inside one critical band, and only bad news may carry it', () => {
+  const partials = (...hz: number[]) => {
+    const m = fixture()
+    return { ...m, spectrum: { ...m.spectrum, tonality: 0.9, partials: hz.map((f) => ({ hz: f, db: 0, note: '', cents: 0 })) } } as Metrics
+  }
+  const octave = partials(440, 880), second = partials(440, 494), beating = partials(440, 466)
+  assert.equal(roughnessOf(partials(440)), 0)
+  assert.ok(roughnessOf(octave) < 0.01, `an octave ${roughnessOf(octave)}`)
+  assert.ok(roughnessOf(beating) > roughnessOf(second) && roughnessOf(second) > 5 * roughnessOf(octave), 'a semitone is rougher than a tone, a tone than an octave')
+  const family = { id: 'r', members: ['octave', 'second', 'beating'], rough: ['second'] }
+  const result = (sounds: Record<string, Metrics>) => judgeFamily(RULES, family, sounds).results.find((r) => r.id === 'rough')
+  assert.equal(result({ octave, second })?.status, 'pass')
+  assert.equal(result({ octave, second, beating })?.status, 'warn')
+  assert.match(result({ octave, second, beating })!.text, /beating/)
+  assert.equal(result({ octave, beating }), undefined, 'no bad news in the take, no judgement')
 })
 
 test('rules.json is whole: every role, tier and family member it names exists', () => {

@@ -14,6 +14,8 @@ export function arrivals(known: ReadonlySet<string> | null, ids: readonly string
   return known ? ids.filter((id) => !known.has(id)) : []
 }
 
+export const VERDICT_NOTE_MS = 260
+
 export const TICKS_FROM = 10
 
 export function tickCue(second: number): Cue | null {

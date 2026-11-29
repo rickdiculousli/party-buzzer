@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrivals, finaleCue, joinRate, nextTick, tickCue } from './board-cues.ts'
+import { arrivals, finaleCue, joinRate, nextTick, tickCue, VERDICT_NOTE_MS } from './board-cues.ts'
+import { RECIPES } from './cues.ts'
+import type { Recipe } from './synth.ts'
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.002, `${a} is not ${b}`)
 
@@ -39,4 +41,10 @@ test('the finale sounds a step only when the board watched it change', () => {
   near(finaleCue({ key: 5, step: 3 }, 5, 2)!.rateScale, 1.122)
   assert.equal(finaleCue({ key: 5, step: 2 }, 5, 1)?.cue, 'fanfare')
   assert.equal(finaleCue({ key: 4, step: 2 }, 5, 1), null, 'a replayed finale starts over')
+})
+
+test("a phone's verdict waits for the board's first verdict note: the bell of a right answer, the reed of a wrong one", () => {
+  const first = (cue: string, hz: number) => (RECIPES as Record<string, Recipe>)[cue].find((l) => l.freq === hz)?.delay
+  assert.equal(first('award', 783.99), VERDICT_NOTE_MS)
+  assert.equal(first('penalty', 329.63), VERDICT_NOTE_MS)
 })

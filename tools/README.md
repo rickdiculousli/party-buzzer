@@ -420,8 +420,10 @@ commit can be re-rendered beside today's.
 `bedIntensity`, the real limiter, ducking and master trim, in stereo at 48 kHz,
 faster than real time. `Math.random` is seeded and the engine's timers run on
 the audio clock, so a bed plays the same notes every time. A cue starts half a
-second into its render and the WAV keeps 20 ms before it. Beds and scenes are
-listed in `bench/program.json`: a scene is a timed script of cue plays, bed
+second into its render and the WAV keeps 20 ms before it. Beds, variants and
+scenes are listed in `bench/program.json`: a variant is a cue at another rate,
+rendered and judged as a sound of its own (`podium-2nd` is the podium as
+second place plays it); a scene is a timed script of cue plays, bed
 starts, intensity ramps and mix changes, written the way the board calls them.
 
 **A take** holds, under `.qa/sound/takes/<nn>-<slug>/`: `wav/` (16-bit
@@ -530,15 +532,23 @@ where. `compare` stacks the two takes of a sound on one time axis.
   its onset a sound stays within 10 dB of its peak (`anatomy.bodyMs` counts
   only the frames above that line, so a sound riding the line reads short).
   A pair is `positive`,
-  `negative` or `mirror`. A call must rise or end off the tonic; a positive
-  answer must hold or rise, end on the tonic chord and touch the note the call
-  ended on; a negative one must fall; an answer must quote the call's
-  intervals and rhythm somewhere in its line (a negative answer turns the
-  intervals over); call and answer must sit within a few octaves. A mirrored
+  `negative` or `mirror`. A call must end off the tonic, however it moves; a
+  positive answer must hold or rise, end on the tonic or its third and touch
+  the note the call ended on; a negative one must fall; an answer must quote
+  the call's intervals and rhythm somewhere in its line (a negative answer
+  turns the intervals over, and an interval four semitones out counts as
+  another interval); an answer must start within an octave and a half of the
+  note the call ended on. A mirrored
   pair, such as right and wrong, must turn the interval over in one rhythm
-  and match in length and in level against their tiers. No two members may be
+  and match in length and in level against their tiers. In a family that
+  lists `rough` members, every other pitched member must read less rough than
+  the least rough of them: roughness sums Plomp and Levelt's curve, as
+  Sethares fitted it, over every pair of a sound's stored partials, weighted
+  by their amplitudes. No two members may be
   confusable (the fingerprints' cosine), and each tier must sit a step above
-  the next.
+  the next; a family with `steps: false` skips the tier steps. A family may
+  list members alone: `apart` holds cues of different families that one room
+  hears in one question, and judges only that they cannot be confused.
 - A sound's score is the weighted share of its rules that pass (a warn counts
   half), out of 100. A take's score weighs the mean sound score against the
   mean family score (`take`).
@@ -573,6 +583,9 @@ Limits:
   pair, a filtered saw or a fast drop it can name a harmonic or a passing
   pitch, so a key or contour finding on such a cue is a lead to check in the
   picture. Glides are judged by where they start.
+- Roughness reads the eight stored partials, which sit at least 40 Hz apart:
+  it hears two chord notes a tone apart and not a reed's partners a few hertz
+  off its pitch, so a `rough` finding is a lead to check against the recipe.
 - `impliedDb` needs a steady low note; a fast pitch drop reads as having no
   harmonics.
 - The speaker models are highpass filters, not measurements of a phone or a

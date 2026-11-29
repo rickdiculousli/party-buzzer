@@ -15,6 +15,7 @@ export const PRE = 0.02
 
 export type Program = {
   beds: { bed: string; intensities: number[]; bars: number }[]
+  variants?: Record<string, { cue: string; rateScale: number; about?: string }>
   scenes: Record<string, { about: string; seconds: number; actions: Action[] }>
 }
 export const loadProgram = (): Program => JSON.parse(readFileSync(fileURLToPath(new URL('./program.json', import.meta.url)), 'utf8')) as Program
@@ -171,11 +172,12 @@ export async function make(o: TakeOptions): Promise<Take> {
       const tier = engine.standard[cue]
       if (tier && tier !== 'exempt' && entry.tier !== tier) notes.push(`${cue} is ${tier} in the engine's STANDARD and ${entry.tier ?? 'untiered'} in rules.json`)
     }
-    for (const cue of cues.filter(wanted)) {
-      const r = await session.render({ actions: [{ at: LEAD, cue }], recipes: dialled })
+    const variants = Object.entries(program.variants ?? {}).filter(([, v]) => cues.includes(v.cue)).map(([name, v]) => ({ name, ...v }))
+    for (const { name, cue, rateScale, about } of [...cues.map((cue) => ({ name: cue, cue, rateScale: 1, about: undefined })), ...variants].filter((s) => wanted(s.name))) {
+      const r = await session.render({ actions: [{ at: LEAD, cue, rateScale }], recipes: dialled })
       const pcm = trim(cut(r.pcm, LEAD - PRE))
-      sounds.push({ name: cue, kind: 'cue', pcm, metrics: analyze(pcm, PRE * 1000).metrics })
-      log(`rendered ${cue}`)
+      sounds.push({ name, kind: 'cue', about, pcm, metrics: analyze(pcm, PRE * 1000).metrics })
+      log(`rendered ${name}`)
     }
     for (const b of program.beds) for (const intensity of b.intensities) {
       const name = `bed-${b.bed}-${intensity}`
