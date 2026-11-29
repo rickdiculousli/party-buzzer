@@ -204,8 +204,8 @@ const RULES: Rules = {
   },
   sounds: { 'bed-*': { role: 'bed' }, hit: { role: 'impact', tier: 'hero' } },
   familyRules: {
-    key: { cents: 35, minTonality: 0.5, floorDb: -20, pass: 0.85, warn: 0.65, weight: 2 },
-    line: { minMs: 50, glide: 0.5, withinDb: 15, joinMs: 30, strikeMs: 30 },
+    key: { cents: 35, minHz: 70, minTonality: 0.5, floorDb: -20, pass: 0.85, warn: 0.65, weight: 2 },
+    line: { minMs: 50, glide: 0.5, withinDb: 15, joinMs: 40, strikeMs: 30 },
     contour: { callRise: 1, positiveHold: -0.5, negativeFall: -1, home: [0], resolveOn: [0, 4, 7], weight: 2 },
     motif: { pass: 0.6, warn: 0.4, weight: 2 },
     link: { weight: 1 },

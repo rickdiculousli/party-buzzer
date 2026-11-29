@@ -520,10 +520,13 @@ where. `compare` stacks the two takes of a sound on one time axis.
   `duckDb`). A name ending in `*` matches by prefix (`bed-*`, `scene-*`).
 - `familyRules` and `families`: relations across cues. A family has
   `members`, a `key`, `pairs` and the pairs allowed to be `alike`. Each
-  member's pitched energy is checked against the key. A cue's phrase is its
+  member's pitched energy is checked against the key, above `minHz` (a sub
+  is felt, not heard as a note); a member the family lists as `rough` is not
+  (a buzzer's detuned partners are off pitch on purpose). A cue's phrase is its
   line: the steady notes a listener follows. A drum that drops in pitch, a
   passing glide and a partial the tracker flips to in the middle of a note are
-  left out; a note struck again counts again. A pair is `positive`,
+  left out; a note struck again counts again. A role rule reads it as
+  `line.contour` and `line.notes`. A pair is `positive`,
   `negative` or `mirror`. A call must rise or end off the tonic; a positive
   answer must hold or rise, end on the tonic chord and touch the note the call
   ended on; a negative one must fall; an answer must quote the call's

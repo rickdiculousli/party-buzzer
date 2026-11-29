@@ -45,7 +45,7 @@
       "rules": [
         {"id": "pitched", "metric": "spectrum.tonality", "pass": [0.7, null], "warn": [0.5, null], "low": "not clearly pitched: tonality {value}; a sting wants {target}"},
         {"id": "gesture", "metric": "anatomy.events", "pass": [2, null], "warn": [1, null], "unit": "events", "low": "a single gesture ({value}); an answer wants two notes or more ({target})"},
-        {"id": "rises", "metric": "melody.contour", "pass": [3, null], "warn": [0, null], "unit": "semitones", "weight": 2, "low": "moves {value}; good news rises ({target})"},
+        {"id": "rises", "metric": "line.contour", "pass": [3, null], "warn": [0, null], "unit": "semitones", "weight": 2, "low": "moves {value}; good news rises ({target})"},
         {"id": "layers", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "low": "thin: {value} of 6 carry energy; wants {target}"},
         {"id": "attack", "metric": "anatomy.riseMs", "pass": [null, 22], "warn": [null, 35], "unit": "ms", "high": "soft attack: {value}; wants {target}"},
         {"id": "tail", "metric": "anatomy.t60Ms", "pass": [150, 3000], "warn": [100, 4500], "unit": "ms", "weight": 2, "low": "cut short: decays 60 dB in {value}; a sting rings {target}", "high": "rings {value}; wants {target}"},
@@ -59,7 +59,7 @@
       "about": "A short pitched answer that falls: bad news, low and longer.",
       "rules": [
         {"id": "pitched", "metric": "spectrum.tonality", "pass": [0.45, null], "warn": [0.3, null], "low": "not pitched: tonality {value}; wants {target}"},
-        {"id": "falls", "metric": "melody.contour", "pass": [null, -2], "warn": [null, 0], "unit": "semitones", "weight": 2, "high": "does not fall: moves {value}; bad news falls ({target})"},
+        {"id": "falls", "metric": "line.contour", "pass": [null, -2], "warn": [null, 0], "unit": "semitones", "weight": 2, "high": "does not fall: moves {value}; bad news falls ({target})"},
         {"id": "low", "metric": "spectrum.centroidHz", "pass": [null, 1100], "warn": [null, 2700], "unit": "Hz", "high": "bright for bad news: centroid {value}; wants {target}"},
         {"id": "length", "metric": "anatomy.durationMs", "pass": [200, 1500], "warn": [120, 2500], "unit": "ms", "low": "too short to read as a verdict: {value}; wants {target}", "high": "long: {value}; wants {target}"},
         {"id": "layers", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "low": "thin: {value} of 6 carry energy; wants {target}"},
@@ -113,7 +113,7 @@
         {"id": "notes", "metric": "anatomy.events", "pass": [3, null], "warn": [2, null], "unit": "events", "weight": 2, "low": "{value}: a fanfare is a phrase ({target})"},
         {"id": "length", "metric": "anatomy.durationMs", "pass": [1000, 5000], "warn": [700, 8000], "unit": "ms", "low": "short: {value}; wants {target}", "high": "long: {value}; wants {target}"},
         {"id": "pitched", "metric": "spectrum.tonality", "pass": [0.6, null], "warn": [0.4, null], "low": "not clearly pitched: tonality {value}; wants {target}"},
-        {"id": "rises", "metric": "melody.contour", "pass": [0, null], "warn": [-5, null], "unit": "semitones", "weight": 1, "low": "ends {value} from where it began; a fanfare arrives at or above its start ({target})"},
+        {"id": "rises", "metric": "line.contour", "pass": [0, null], "warn": [-5, null], "unit": "semitones", "weight": 1, "low": "ends {value} from where it began; a fanfare arrives at or above its start ({target})"},
         {"id": "layers", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "weight": 2, "low": "thin: {value} of 6 carry energy; wants {target}"},
         {"id": "support", "metric": "spectrum.weightDb", "pass": [-24, null], "warn": [-45, null], "unit": "dB", "weight": 1, "low": "nothing under it: {value} below 120 Hz; a full arrival wants {target}"},
         {"id": "tail", "metric": "anatomy.t60Ms", "pass": [700, 4000], "warn": [300, 6000], "unit": "ms", "low": "cut short: decays 60 dB in {value}; wants {target}", "high": "rings {value}; wants {target}", "weight": 2},
@@ -159,7 +159,7 @@
     "penalty": {"role": "negative-sting", "tier": "hero", "over": "bed-groove-1", "duckDb": -6},
     "fanfare": {"role": "fanfare", "tier": "hero", "over": "bed-groove-1", "duckDb": -6},
     "time-up": {"role": "negative-sting", "tier": "event", "over": "bed-tension-1", "duckDb": -4},
-    "podium": {"role": "impact", "tier": "event", "over": "bed-groove-1", "duckDb": -4},
+    "podium": {"role": "positive-sting", "tier": "event", "over": "bed-groove-1", "duckDb": -4},
     "join": {"role": "chime", "tier": "signal", "over": "bed-groove-0.5"},
     "open": {"role": "chime", "tier": "signal", "over": "bed-groove-1"},
     "tick": {"role": "tick", "tier": "foley", "over": "bed-tension-0.5"},
@@ -209,8 +209,8 @@
   },
 
   "familyRules": {
-    "key": {"cents": 35, "minTonality": 0.5, "floorDb": -20, "pass": 0.85, "warn": 0.65, "weight": 2},
-    "line": {"minMs": 50, "glide": 0.5, "withinDb": 15, "joinMs": 30, "strikeMs": 30},
+    "key": {"cents": 35, "minHz": 70, "minTonality": 0.5, "floorDb": -20, "pass": 0.85, "warn": 0.65, "weight": 2},
+    "line": {"minMs": 50, "glide": 0.5, "withinDb": 15, "joinMs": 40, "strikeMs": 30},
     "contour": {"callRise": 1, "positiveHold": -0.5, "negativeFall": -1, "home": [0], "resolveOn": [0, 4, 7], "weight": 2},
     "motif": {"pass": 0.6, "warn": 0.4, "weight": 2},
     "link": {"weight": 1},
@@ -231,7 +231,8 @@
         {"call": "open", "response": "penalty", "kind": "negative"},
         {"call": "award", "response": "penalty", "kind": "mirror"}
       ],
-      "alike": [["award", "penalty"]]
+      "alike": [["award", "penalty"]],
+      "rough": ["penalty"]
     },
     {
       "id": "countdown",
@@ -260,7 +261,8 @@
         {"call": "phone-open", "response": "phone-up", "kind": "positive"},
         {"call": "phone-open", "response": "phone-out", "kind": "negative"},
         {"call": "phone-up", "response": "phone-out", "kind": "mirror"}
-      ]
+      ],
+      "rough": ["phone-out"]
     },
     {
       "id": "sketch",

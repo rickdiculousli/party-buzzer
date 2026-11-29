@@ -32,10 +32,11 @@ export type Family = {
   key?: { tonic: string; scale: string | number[] }
   pairs?: Pair[]
   alike?: [string, string][]
+  rough?: string[]
 }
 
 export type FamilyRules = {
-  key: { cents: number; minTonality: number; floorDb: number; pass: number; warn: number; weight: number }
+  key: { cents: number; minHz: number; minTonality: number; floorDb: number; pass: number; warn: number; weight: number }
   line: { minMs: number; glide: number; withinDb: number; joinMs: number; strikeMs: number }
   contour: { callRise: number; positiveHold: number; negativeFall: number; home: number[]; resolveOn: number[]; weight: number }
   motif: { pass: number; warn: number; weight: number }
@@ -121,7 +122,9 @@ export function scoreOf(results: Result[], credit: Rules['credit']): number {
 export function judge(rules: Rules, entry: Entry, metrics: Metrics): Verdict {
   const role = entry.role && rules.roles[entry.role] ? entry.role : null
   const tierDb = entry.tier !== undefined && entry.tier in rules.tiers ? rules.tiers[entry.tier] : null
-  const results = [...rules.every, ...(role ? rules.roles[role].rules : [])].map((rule) => check(rule, metrics, tierDb))
+  const heard = lineOf(metrics, rules.familyRules.line)
+  const line = { notes: heard.midi.length, contour: heard.midi.length > 1 ? round(heard.midi.at(-1)! - heard.midi[0], 1) : metrics.melody.contour }
+  const results = [...rules.every, ...(role ? rules.roles[role].rules : [])].map((rule) => check(rule, { ...metrics, line } as Metrics, tierDb))
   return { role, tier: entry.tier ?? null, score: scoreOf(results, rules.credit), results }
 }
 
@@ -137,8 +140,9 @@ function inScale(midi: number, scale: Set<number>, cents: number): boolean {
   return Math.abs(midi - near) * 100 <= cents && scale.has(((near % 12) + 12) % 12)
 }
 
-export function inKey(m: Metrics, scale: Set<number>, cents: number, floorDb: number): { share: number; off: string[] } | null {
-  const notes = m.melody.notes
+export function inKey(m: Metrics, scale: Set<number>, cents: number, floorDb: number, minHz = 0): { share: number; off: string[] } | null {
+  const lowest = 69 + 12 * Math.log2(Math.max(minHz, 1) / 440)
+  const notes = m.melody.notes.filter((n) => n.midi >= lowest)
   if (!notes.length) return null
   let good = 0, all = 0
   const off: string[] = []
@@ -162,7 +166,7 @@ export function inKey(m: Metrics, scale: Set<number>, cents: number, floorDb: nu
   if (notes.every((n) => Math.abs(n.endMidi - n.startMidi) < 0.5)) {
     let pg = 0, pa = 0
     for (const p of m.spectrum.partials) {
-      if (p.db < floorDb) continue
+      if (p.db < floorDb || p.hz < minHz) continue
       const w = 10 ** (p.db / 10)
       pa += w
       if (inScale(69 + 12 * Math.log2(p.hz / 440), scale, cents)) pg += w
@@ -176,23 +180,29 @@ export function inKey(m: Metrics, scale: Set<number>, cents: number, floorDb: nu
 export type Line = { midi: number[]; ms: number[] }
 
 export function lineOf(m: Metrics, lr: FamilyRules['line']): Line {
-  const steady = m.melody.notes.filter((n) => n.lengthMs >= lr.minMs && Math.abs(n.endMidi - n.startMidi) < lr.glide)
-  const loud = Math.max(...steady.map((n) => n.db))
-  const struck = (ms: number) => m.anatomy.eventsMs.some((e) => Math.abs(e - ms) <= lr.strikeMs)
-  const out: Line = { midi: [], ms: [] }
-  let end = -Infinity
-  for (const n of steady) {
-    if (n.db < loud - lr.withinDb) continue
-    const last = out.midi.at(-1)
-    const octaves = last === undefined ? NaN : (n.midi - last) / 12
-    const same = Math.abs(octaves - Math.round(octaves)) * 12 < 0.5
-    if (!(same && n.ms - end <= lr.joinMs && !struck(n.ms))) {
-      out.midi.push(n.midi)
-      out.ms.push(n.ms)
+  const struck = (ms: number, since: number) => m.anatomy.eventsMs.some((e) => e > since + lr.strikeMs && Math.abs(e - ms) <= lr.strikeMs)
+  const whole: Metrics['melody']['notes'] = []
+  let joined = false
+  for (const n of m.melody.notes) {
+    const last = whole.at(-1)
+    const octaves = last ? Math.round((n.midi - last.midi) / 12) : 0
+    const same = last !== undefined && Math.abs(n.midi - last.midi - octaves * 12) < lr.glide
+    if (!last || !same || n.ms - (last.ms + last.lengthMs) > lr.joinMs || struck(n.ms, last.ms)) {
+      whole.push(n)
+      joined = false
+      continue
     }
-    end = n.ms + n.lengthMs
+    const from = joined ? last.startMidi : last.midi
+    const lengthMs = n.ms + n.lengthMs - last.ms
+    whole[whole.length - 1] = n.db > last.db
+      ? { ...n, ms: last.ms, lengthMs, startMidi: from + octaves * 12, endMidi: n.midi }
+      : { ...last, lengthMs, startMidi: from, endMidi: n.midi - octaves * 12 }
+    joined = true
   }
-  return out
+  const steady = whole.filter((n) => n.lengthMs >= lr.minMs && Math.abs(n.endMidi - n.startMidi) < lr.glide)
+  const loud = Math.max(...steady.map((n) => n.db))
+  const heard = steady.filter((n) => n.db >= loud - lr.withinDb)
+  return { midi: heard.map((n) => n.midi), ms: heard.map((n) => n.ms) }
 }
 
 const steps = (l: Line) => l.midi.slice(1).map((v, i) => v - l.midi[i])
@@ -236,7 +246,8 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
     for (const name of members) {
       const m = all[name]
       if (m.spectrum.tonality < fr.key.minTonality) continue
-      const k = inKey(m, scale, fr.key.cents, fr.key.floorDb)
+      if (family.rough?.includes(name)) continue
+      const k = inKey(m, scale, fr.key.cents, fr.key.floorDb, fr.key.minHz)
       if (!k) continue
       const status: Status = k.share >= fr.key.pass ? 'pass' : k.share >= fr.key.warn ? 'warn' : 'fail'
       add(`key ${name}`, status, k.share, `at least ${fr.key.pass}`, fr.key.weight,

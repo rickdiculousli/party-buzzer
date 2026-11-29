@@ -452,6 +452,17 @@ fanfare's C, and each podium step quotes the fanfare's pickup: two short
 notes, then the stab. No cue is a bare square blip, and none
 plays a file.
 
+A hero is built in layers, each in its own band with its own envelope, so the
+ear hears a sequence and not one block: a crack above 2 kHz that is gone in
+20 ms, a kick near 100 Hz, a sub under 60 Hz that holds after the hit, the
+body that names the cue (a chord, a bell, a reed), a tail, and a little air
+over the top. The buzz-in slam has no lead-in: the wall flashes on its first
+frame, so the crack lands on it. A cue made of one layer that fills every
+band for its whole length reads as a buzzer. Bad news stays rough but keeps
+its energy above 150 Hz, where a television speaker can play it, so wrong
+sounds as loud as right on any speaker; the roughness is a reed with
+partners a little above and below its pitch.
+
 Loudness is a tier, not a taste: hero for the three moments a question turns on
 and the winner, event for a result, signal for information, foley for anything
 that repeats, air for cards in flight. A cue that fires on every question is
@@ -459,11 +470,11 @@ plainer and quieter than one that fires once a night.
 
 | Cue | Plays when | Tier |
 |---|---|---|
-| `leader` | A player buzzes in first: a knock, a rough reed cluster on G, C, D and F, a sub drop | hero |
-| `award` | A right answer is scored: a thud, then a struck bell rising G to C | hero |
-| `penalty` | A wrong answer is scored: the same thud, then a low reed stepping down E to A | hero |
-| `fanfare` | The winner is named: a brass call up the C chord, held | hero |
-| `podium` | A finale step (3rd, then 2nd): two pickup notes on C, then a drum and a brass stab with F on top | event |
+| `leader` | A player buzzes in first: a crack, a kick with a sub under it, then a rough reed chord on G, C, D and F fading into a soft held tone | hero |
+| `award` | A right answer is scored: a thud, then a struck bell rising G to C, each strike with its upper partials and a tick of air | hero |
+| `penalty` | A wrong answer is scored: the same thud, then a rough reed stepping down E to A | hero |
+| `fanfare` | The winner is named: a brass call up the C chord, held over a timpani note and a wash of air | hero |
+| `podium` | A finale step (3rd, then 2nd): two pickup notes on C, then a kick and a brass stab with F on top | event |
 | `time-up` | A countdown reaches zero: two low struck notes, E then A | event |
 | `join` | A player joins the room: one mallet note on C | signal |
 | `open` | The buzzers open: two quick mallet notes, C to G, the second left ringing | signal |
