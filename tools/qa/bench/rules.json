@@ -225,11 +225,11 @@
 
   "familyRules": {
     "key": {"cents": 35, "minHz": 70, "minTonality": 0.5, "floorDb": -20, "pass": 0.85, "warn": 0.65, "weight": 2},
-    "line": {"minMs": 50, "glide": 0.5, "withinDb": 15, "joinMs": 60, "strikeMs": 30},
+    "line": {"minMs": 50, "glide": 0.5, "withinDb": 15, "joinMs": 60, "joinOctaves": 1, "strikeMs": 30},
     "contour": {"positiveHold": -0.5, "negativeFall": -1, "home": [0], "resolveOn": [0, 4], "weight": 2},
     "motif": {"pass": 0.6, "warn": 0.4, "weight": 2},
     "link": {"weight": 1},
-    "twin": {"length": [0.6, 1.6], "levelDb": 2.5, "weight": 1},
+    "twin": {"length": [0.6, 1.6], "levelDb": 2.5, "floorDb": -43, "noFloorDb": -53, "weight": 1},
     "register": {"maxOct": 1.5, "weight": 1},
     "rough": {"atLeast": 0.026, "warnAtLeast": 0.0135, "apart": 2, "weight": 1},
     "distinct": {"warnAt": 0.9, "failAt": 0.96, "weight": 2},

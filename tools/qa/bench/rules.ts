@@ -40,11 +40,11 @@ export type Family = {
 
 export type FamilyRules = {
   key: { cents: number; minHz: number; minTonality: number; floorDb: number; pass: number; warn: number; weight: number }
-  line: { minMs: number; glide: number; withinDb: number; joinMs: number; strikeMs: number }
+  line: { minMs: number; glide: number; withinDb: number; joinMs: number; joinOctaves: number; strikeMs: number }
   contour: { positiveHold: number; negativeFall: number; home: number[]; resolveOn: number[]; weight: number }
   motif: { pass: number; warn: number; weight: number }
   link: { weight: number }
-  twin: { length: Range; levelDb: number; weight: number }
+  twin: { length: Range; levelDb: number; floorDb: number; noFloorDb: number; weight: number }
   register: { maxOct: number; weight: number }
   rough: { atLeast: number; warnAtLeast: number; apart: number; weight: number }
   distinct: { warnAt: number; failAt: number; weight: number }
@@ -215,7 +215,7 @@ export function lineOf(m: Metrics, lr: FamilyRules['line']): Line {
   for (const n of m.melody.notes) {
     const last = whole.at(-1)
     const octaves = last ? Math.round((n.midi - last.midi) / 12) : 0
-    const same = last !== undefined && Math.abs(n.midi - last.midi - octaves * 12) < lr.glide
+    const same = last !== undefined && Math.abs(octaves) <= lr.joinOctaves && Math.abs(n.midi - last.midi - octaves * 12) < lr.glide
     if (!last || !same || n.ms - (last.ms + last.lengthMs) > lr.joinMs || struck(n.ms, last.ms)) {
       whole.push(n)
       joined = false
@@ -311,6 +311,15 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
       const ok = inside(length, fr.twin.length) && Math.abs(level) <= fr.twin.levelDb
       add(`twin ${tag}`, ok ? 'pass' : 'warn', length, `${describe(fr.twin.length, 'x')} as long, within ${fr.twin.levelDb} dB`, fr.twin.weight,
         ok ? `the same weight: ${length} times as long, ${level} dB apart against their tiers` : `${length} times as long and ${level} dB apart against their tiers; a mirrored pair differs in direction, not in length or loudness`)
+      const under = (name: string) => all[name].shape?.underDb
+      const [a, b] = [under(p.call), under(p.response)]
+      if (typeof a === 'number' && typeof b === 'number') {
+        const has = (v: number) => v >= fr.twin.floorDb, lacks = (v: number) => v < fr.twin.noFloorDb
+        const odd = has(a) && lacks(b) ? [p.call, p.response] : has(b) && lacks(a) ? [p.response, p.call] : null
+        add(`floor ${tag}`, odd ? 'warn' : 'pass', round(a - b, 1), `both or neither at ${fr.twin.floorDb} dB or more below 250 Hz`, fr.twin.weight,
+          odd ? `${odd[0]} lands its last strike on a floor (${under(odd[0])} dB below 250 Hz) that ${odd[1]} lacks (${under(odd[1])} dB); a mirrored pair carries the same weight under it`
+            : `the same floor under their last strikes (${a} and ${b} dB below 250 Hz)`)
+      }
       continue
     }
     if (!calls.has(p.call)) {

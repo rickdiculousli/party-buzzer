@@ -300,11 +300,11 @@ const RULES: Rules = {
   sounds: { 'bed-*': { role: 'bed' }, hit: { role: 'impact', tier: 'hero' } },
   familyRules: {
     key: { cents: 35, minHz: 70, minTonality: 0.5, floorDb: -20, pass: 0.85, warn: 0.65, weight: 2 },
-    line: { minMs: 50, glide: 0.5, withinDb: 15, joinMs: 60, strikeMs: 30 },
+    line: { minMs: 50, glide: 0.5, withinDb: 15, joinMs: 60, joinOctaves: 1, strikeMs: 30 },
     contour: { positiveHold: -0.5, negativeFall: -1, home: [0], resolveOn: [0, 4], weight: 2 },
     motif: { pass: 0.6, warn: 0.4, weight: 2 },
     link: { weight: 1 },
-    twin: { length: [0.6, 1.6], levelDb: 2.5, weight: 1 },
+    twin: { length: [0.6, 1.6], levelDb: 2.5, floorDb: -43, noFloorDb: -53, weight: 1 },
     register: { maxOct: 1.5, weight: 1 },
     rough: { atLeast: 0.026, warnAtLeast: 0.0135, apart: 2, weight: 1 },
     distinct: { warnAt: 0.9, failAt: 0.96, weight: 2 },
@@ -406,12 +406,25 @@ test('a family is judged on key, call and answer, motif, register, distinctness 
   assert.equal(status('link call>home'), 'pass')
   assert.equal(status('motif home>down'), 'pass')
   assert.equal(status('twin home>down'), 'warn')
+  const floor = (m: Metrics, underDb: number) => ({ ...m, shape: { ...m.shape, underDb } })
+  assert.equal(judgeFamily(rules, family, { ...sounds, home: floor(home, -20), down: floor(down, -12) }).results.find((r) => r.id === 'floor home>down')?.status, 'pass', 'both land on a floor')
+  assert.equal(judgeFamily(rules, family, { ...sounds, home: floor(home, -60), down: floor(down, -12) }).results.find((r) => r.id === 'floor home>down')?.status, 'warn', 'one lands on a floor the other lacks')
   assert.equal(status('call home'), undefined)
   assert.ok(verdict.results.some((r) => r.id.startsWith('step hero>signal')), 'the tier step is judged')
   assert.ok(verdict.score > 0 && verdict.score < 100)
   assert.ok(!judgeFamily(rules, { ...family, steps: false }, sounds).results.some((r) => r.id.startsWith('step')), 'a family can leave its tier steps unjudged')
   const twins = judgeFamily(rules, { id: 't', members: ['call', 'again'] }, { call, again: call })
   assert.equal(twins.results.find((r) => r.id === 'distinct call|again')?.status, 'fail')
+})
+
+test('the line joins a note the tracker flips an octave, never a thud and a stab octaves apart', () => {
+  const withNotes = (notes: [ms: number, lengthMs: number, midi: number][]) => {
+    const m = fixture()
+    return { ...m, anatomy: { ...m.anatomy, eventsMs: [0] }, melody: { ...m.melody, notes: notes.map(([ms, lengthMs, midi]) => ({ ms, lengthMs, midi, startMidi: midi, endMidi: midi, db: -20 })) } } as Metrics
+  }
+  const line = (m: Metrics) => lineOf(m, RULES.familyRules.line).midi
+  assert.deepEqual(line(withNotes([[0, 80, 64], [85, 120, 76]])), [64], 'an octave flip inside one note')
+  assert.deepEqual(line(withNotes([[0, 60, 48], [65, 300, 84]])), [48, 84], 'three octaves apart: two notes')
 })
 
 test('roughness is beating partials by the Plomp and Levelt curve; noise and clicks have none', () => {
