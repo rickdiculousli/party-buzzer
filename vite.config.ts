@@ -8,6 +8,7 @@ import { defineConfig, type Plugin } from 'vite'
 import preact from '@preact/preset-vite'
 import { ffmpegArgs, creditsRow, safeOut, safeRaw } from './tools/sndlib.ts'
 import { setConstant } from './tools/tunables.ts'
+import { takeFile } from './tools/qa/bench/serve.ts'
 
 const run = promisify(execFile)
 
@@ -24,6 +25,7 @@ const MOTION = fileURLToPath(new URL('./client/toss.ts', import.meta.url))
 const RAW = fileURLToPath(new URL('./sounds/raw', import.meta.url))
 const OUT = fileURLToPath(new URL('./client/public/sounds', import.meta.url))
 const CREDITS = fileURLToPath(new URL('./client/public/sounds/CREDITS.md', import.meta.url))
+const TAKES = fileURLToPath(new URL('./.qa/sound/takes', import.meta.url))
 
 function animSave(): Plugin {
   return {
@@ -209,9 +211,45 @@ function sndLibrary(): Plugin {
   }
 }
 
+function benchTakes(): Plugin {
+  return {
+    name: 'bench-takes',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__bench/takes', async (_req, res) => {
+        res.setHeader('content-type', 'application/json')
+        res.setHeader('cache-control', 'no-cache')
+        const takes: unknown[] = []
+        for (const dir of (await readdir(TAKES).catch(() => [] as string[])).sort()) {
+          try {
+            takes.push(JSON.parse(await readFile(resolve(TAKES, dir, 'take.json'), 'utf8')))
+          } catch {}
+        }
+        res.end(JSON.stringify({ takes }))
+      })
+
+      server.middlewares.use('/__bench/file', (req, res) => {
+        const file = takeFile(req.url ?? '')
+        if (!file) {
+          res.statusCode = 400
+          return res.end('bad path')
+        }
+        res.setHeader('content-type', file.type)
+        res.setHeader('cache-control', 'no-cache')
+        createReadStream(resolve(TAKES, file.take, file.path))
+          .on('error', () => {
+            res.statusCode = 404
+            res.end('not found')
+          })
+          .pipe(res)
+      })
+    },
+  }
+}
+
 export default defineConfig({
   root: 'client',
-  plugins: [preact(), animSave(), sndLibrary()],
+  plugins: [preact(), animSave(), sndLibrary(), benchTakes()],
   build: {
     outDir: '../dist',
     emptyOutDir: true,

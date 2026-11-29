@@ -54,7 +54,7 @@ are objects in the same process as `Hub`. The composition root is
 | Shared presentation | `shared/wall.ts` | Pure semantic moments and wall/phone projections |
 | Browser runtime | `client/useSocket.ts`, `link.ts`, `useReveal.ts`, `sound.ts` | Connection/clock lifecycle, reveal timing and browser audio |
 | Browser surfaces | `client/Host.tsx`, `Player.tsx`, `Board.tsx` | Role-specific controls and rendering |
-| Local instruments | `tools/`, `client/anim/`, `client/review/`, `vite.config.ts`, `vite.review.config.ts` | Simulations, trace analysis, visual/audio tuning, loudness standard, QA evidence (`tools/qa/`: kinematics, sound character, filmstrips, the link check), frozen-state review and Codex delivery |
+| Local instruments | `tools/`, `client/anim/`, `client/bench/`, `client/review/`, `vite.config.ts`, `vite.review.config.ts` | Simulations, trace analysis, visual/audio tuning, loudness standard, QA evidence (`tools/qa/`: kinematics, sound character, filmstrips, the link check), the sound bench (`tools/qa/bench.ts`: real-engine renders, metrics, pictures, rules and takes, auditioned at `/bench.html`), frozen-state review and Codex delivery |
 
 ## Startup and change propagation
 
@@ -746,6 +746,14 @@ The sound-library endpoints inspect local raw audio and adopt processed clips
 using a locally installed `ffmpeg`, writing assets and credits. Those development
 endpoints and `anim.html` do not ship in the production build.
 
+`npm run bench` renders the real audio engine offline in headless Chromium and
+keeps each run as a take under `.qa/sound/takes/`: WAVs, pictures and a
+scorecard judged by `tools/qa/bench/rules.json`. Its analysis takes PCM and
+imports no engine code; only `bench/engine.ts` bundles `client/sound.ts`,
+and it can bundle any commit's. `npm run bench:audition` serves `bench.html`,
+which lists and plays the takes through a read-only development middleware;
+neither ships in the production build.
+
 `npm run review` uses a separate loopback Vite configuration. It serves
 role-projected scenarios generated through `Hub.viewFor`, then mounts the real
 board and player components with an explicit frozen socket fixture. In preview
@@ -775,6 +783,7 @@ whole sweep crashes Chromium after about five hundred loads.
 | Mode boundaries and composed rules | `server/modes/*.test.ts`, `server/game-modes.integration.test.ts`, duel/setlist integration tests |
 | Presentation and scoring | `shared/wall.test.ts`, `shared/scoring.test.ts`, `client/*.test.ts` |
 | Tooling, audio asset processing, loudness tiers and QA probes | `tools/*.test.ts`, `tools/qa/*.test.ts` |
+| How the synthesized cues and beds sound through the real mixer (level, anatomy, spectrum, stereo, small speakers, call and answer) | `npm run bench -- take <slug> --why "…"`, then `compare` and `/bench.html` (`tools/qa/bench.ts`); its analysis, pictures and rules are tested in `tools/qa/bench.test.ts` |
 | Frozen preview isolation, annotations and delivery bundles | `client/review.test.ts`, `tools/review.test.ts`, `npm run test:review` |
 | Physical phones, microphones and room audio | `docs/manual-checklist.md` |
 

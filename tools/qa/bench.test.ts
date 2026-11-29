@@ -1,0 +1,308 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { crc32, inflateSync } from 'node:zlib'
+import { analyze, implied, loudness, masking, similarity, stereo, tonality, translation, type Metrics } from './bench/analysis.ts'
+import { decodeWav, encodeWav, trim } from './bench/audio.ts'
+import { type Pcm, mono, noteOf, truePeak } from './bench/dsp.ts'
+import { picture, thumb } from './bench/picture.ts'
+import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
+import { type Rules, check, describe, judge, judgeFamily, loadRules, motif, scoreOf, takeScore } from './bench/rules.ts'
+import { takeFile } from './bench/serve.ts'
+
+const RATE = 48_000
+const TAU = 2 * Math.PI
+
+function noise(seed: number): () => number {
+  let s = seed >>> 0
+  return () => {
+    s = (s + 0x6d2b79f5) | 0
+    let t = Math.imul(s ^ (s >>> 15), 1 | s)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return (((t ^ (t >>> 14)) >>> 0) / 4294967296) * 2 - 1
+  }
+}
+
+const make = (seconds: number, fn: (t: number, i: number) => number) => Float32Array.from({ length: Math.round(seconds * RATE) }, (_, i) => fn(i / RATE, i))
+const sine = (hz: number, amp: number, seconds = 1) => make(seconds, (t) => amp * Math.sin(TAU * hz * t) * Math.min(1, t / 0.005, (seconds - t) / 0.005))
+const near = (actual: number, wanted: number, slack: number, what: string) => assert.ok(Math.abs(actual - wanted) <= slack, `${what}: ${actual}, wanted ${wanted} within ${slack}`)
+
+test('a sine lands in its band, on its note, at its loudness', () => {
+  const { metrics: m } = analyze(mono(sine(440, 0.1), RATE))
+  near(m.loudness.lufs100, -23.4, 0.4, 'a 440 Hz sine at -20 dBFS, K-weighted')
+  near(m.loudness.truePeakDb, -20, 0.1, 'true peak')
+  assert.ok(m.spectrum.share.lowMid > 0.99, `low-mid share ${m.spectrum.share.lowMid}`)
+  assert.equal(m.spectrum.occupied, 1)
+  const top = m.spectrum.partials.find((p) => p.db === 0)!
+  assert.equal(top.note, 'A4')
+  assert.ok(Math.abs(top.cents) <= 3, `cents ${top.cents}`)
+  assert.ok(m.spectrum.tonality > 0.9, `tonality ${m.spectrum.tonality}`)
+  assert.equal(m.anatomy.events, 1)
+  assert.equal(m.stereo.widthDb, -80)
+})
+
+test('loudness follows BS.1770 at 1 kHz and gates the integrated value', () => {
+  const tone = loudness(mono(sine(1000, 0.1, 3), RATE))
+  near(tone.lufs100, -23.0, 0.15, 'loudest 100 ms')
+  near(tone.momentary, -23.0, 0.15, 'momentary')
+  near(tone.integrated!, -23.0, 0.15, 'integrated')
+  const gapped = new Float32Array(RATE * 6)
+  gapped.set(sine(1000, 0.1, 3))
+  near(loudness(mono(gapped, RATE)).integrated!, -23.0, 0.3, 'integrated with three silent seconds gated out')
+  assert.equal(loudness(mono(sine(1000, 0.1, 0.2), RATE)).integrated, null)
+})
+
+test('the perceived estimate counts a short burst as quieter than a held tone at the same level', () => {
+  const held = loudness(mono(sine(1000, 0.1, 1), RATE))
+  const burst = loudness(mono(sine(1000, 0.1, 0.02), RATE))
+  near(held.perceived, held.lufs100, 0.3, 'a held tone')
+  near(burst.perceived - held.perceived, -7.9, 1.5, 'a 20 ms burst against the held tone')
+  near(burst.exposure - held.exposure, -17.6, 1.5, 'exposure of 20 ms against one second')
+})
+
+test('true peak sees between the samples', () => {
+  const x = make(0.1, (_, i) => Math.sin((TAU * i) / 4 + Math.PI / 4))
+  let sample = 0
+  for (const v of x) sample = Math.max(sample, Math.abs(v))
+  near(sample, Math.SQRT1_2, 0.001, 'sample peak')
+  near(truePeak(x), 1, 0.03, 'true peak')
+})
+
+test('a click reads as a transient, noise as noise', () => {
+  const click = make(0.2, (_, i) => (i >= 480 && i < 492 ? (i % 2 ? -0.8 : 0.8) : 0))
+  const { metrics: m } = analyze(mono(click, RATE))
+  assert.ok(m.anatomy.riseMs < 1, `rise ${m.anatomy.riseMs}`)
+  assert.ok(m.anatomy.durationMs < 20, `length ${m.anatomy.durationMs}`)
+  assert.equal(m.anatomy.events, 1)
+  assert.ok(m.spectrum.tonality < 0.3, `tonality ${m.spectrum.tonality}`)
+  assert.ok(m.spectrum.share.air > 0.5, `air share ${m.spectrum.share.air}`)
+  const r = noise(3)
+  assert.ok(tonality(make(0.5, () => 0.3 * r()), RATE) < 0.3)
+  assert.ok(tonality(make(0.5, (t) => 0.3 * Math.sin(TAU * 440 * 2 ** (-2 * t / 0.5) * t)), RATE) > 0.6)
+})
+
+test('decaying noise gives its T60 and its decay points', () => {
+  const r = noise(7)
+  const t60 = 0.4
+  const { metrics: m } = analyze(mono(make(1, (t) => 0.5 * r() * 10 ** ((-3 * t) / t60)), RATE))
+  near(m.anatomy.t60Ms!, 400, 48, 'T60')
+  near(m.anatomy.decay20Ms!, 133, 40, '-20 dB point')
+  assert.ok(m.anatomy.punchDb > 3, `punch ${m.anatomy.punchDb}`)
+})
+
+test('two notes are two events, a rising fifth, and in key', () => {
+  const x = new Float32Array(RATE)
+  x.set(make(0.25, (t) => 0.3 * Math.sin(TAU * 440 * t) * Math.exp(-t / 0.05)), 2400)
+  x.set(make(0.25, (t) => 0.3 * Math.sin(TAU * 659.26 * t) * Math.exp(-t / 0.05)), 2400 + 0.3 * RATE)
+  const { metrics: m } = analyze(mono(x, RATE))
+  assert.equal(m.anatomy.events, 2)
+  near(m.anatomy.eventsMs[1] - m.anatomy.eventsMs[0], 300, 15, 'gap between events')
+  assert.deepEqual(m.melody.notes.map((n) => noteOf(440 * 2 ** ((n.midi - 69) / 12)).note), ['A4', 'E5'])
+  near(m.melody.intervals[0], 7, 0.2, 'interval')
+  near(m.melody.contour, 7, 0.3, 'contour')
+})
+
+test('a panned signal gives its width, and out-of-phase channels lose the mono fold-down', () => {
+  const s = sine(500, 0.3, 0.5)
+  const half = s.map((v) => v / 2), flipped = s.map((v) => -v)
+  near(stereo({ rate: RATE, left: s, right: half }).widthDb, 20 * Math.log10(1 / 3), 0.2, 'left at full, right at half')
+  assert.equal(stereo(mono(s, RATE)).widthDb, -80)
+  const out = stereo({ rate: RATE, left: s, right: flipped })
+  near(out.correlation, -1, 0.01, 'correlation')
+  assert.ok(out.monoLossDb < -40, `mono loss ${out.monoLossDb}`)
+  const a = noise(1), b = noise(2)
+  const wide = stereo({ rate: RATE, left: make(1, () => 0.2 * a()), right: make(1, () => 0.2 * b()) })
+  near(wide.correlation, 0, 0.05, 'independent noise')
+  near(wide.monoLossDb, -3, 0.4, 'mono loss of independent channels')
+  near(wide.widthDb, 0, 0.5, 'width of independent channels')
+})
+
+test('small speakers drop a bare sub and keep one whose harmonics sit above the cutoff', () => {
+  const bare = translation(mono(sine(60, 0.5), RATE))
+  assert.ok(bare.phone.lostDb < -30, `phone ${bare.phone.lostDb}`)
+  assert.equal(bare.laptop.weight, 'lost')
+  assert.equal(bare.tv.weight, 'lost')
+  const rich = make(1, (t) => 0.4 * Math.sin(TAU * 60 * t) + 0.2 * Math.sin(TAU * 180 * t) + 0.2 * Math.sin(TAU * 240 * t) + 0.2 * Math.sin(TAU * 300 * t))
+  near(implied(rich, RATE, 170)!, -1.25, 0.5, 'harmonics above 170 Hz against the 60 Hz fundamental')
+  assert.equal(translation(mono(rich, RATE)).laptop.weight, 'implied')
+  assert.equal(translation(mono(sine(1000, 0.3), RATE)).phone.weight, 'none')
+  assert.equal(translation(mono(sine(150, 0.3), RATE)).tv.weight, 'kept')
+})
+
+test('masking is the margin of a cue over its bed, band by band', () => {
+  const cue = mono(sine(1000, 0.1), RATE)
+  const quiet = masking(cue, mono(sine(1100, 0.01), RATE))
+  near(quiet.marginDb.mid, 20, 1, 'a cue 20 dB over the bed in its band')
+  assert.equal(quiet.audibleBands, 1)
+  const loud = masking(cue, mono(sine(1100, 0.3), RATE))
+  assert.ok(loud.worstDb < -8, `worst ${loud.worstDb}`)
+  near(masking(cue, mono(sine(1100, 0.3), RATE), -6).marginDb.mid - loud.marginDb.mid, 6, 0.01, 'a ducked bed')
+})
+
+test('the fingerprint tells a low thud from a high tick and matches a sound with itself', () => {
+  const thud = analyze(mono(make(0.4, (t) => 0.5 * Math.sin(TAU * 80 * t) * Math.exp(-t / 0.06)), RATE)).metrics
+  const tick = analyze(mono(make(0.4, (t) => 0.5 * Math.sin(TAU * 3000 * t) * Math.exp(-t / 0.004)), RATE)).metrics
+  assert.equal(similarity(thud.fingerprint, thud.fingerprint), 1)
+  assert.ok(similarity(thud.fingerprint, tick.fingerprint) < 0.5)
+})
+
+test('a WAV survives the round trip and trim cuts trailing silence', () => {
+  const left = sine(440, 0.5, 0.1), right = sine(660, 0.25, 0.1)
+  const back = decodeWav(encodeWav({ rate: RATE, left, right }))
+  assert.equal(back.rate, RATE)
+  assert.equal(back.left.length, left.length)
+  near(back.left[1000], left[1000], 1 / 32000, 'left sample')
+  near(back.right[1000], right[1000], 1 / 32000, 'right sample')
+  const padded = new Float32Array(RATE)
+  padded.set(left)
+  near(trim(mono(padded, RATE)).left.length, left.length + 0.05 * RATE, 300, 'trimmed length')
+})
+
+test('the PNG writer emits a valid signature, chunks and checksums', () => {
+  const c = canvas(40, 20, [1, 2, 3])
+  text(c, 2, 2, 'Ag', [255, 255, 255], 2)
+  const file = png(c)
+  assert.deepEqual([...file.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+  const chunks = chunksOf(file)
+  assert.deepEqual(chunks.map((k) => k.type), ['IHDR', 'IDAT', 'IEND'])
+  for (const k of chunks) assert.equal(k.crc, crc32(Buffer.concat([Buffer.from(k.type, 'ascii'), k.data])), `${k.type} crc`)
+  assert.equal(chunks[0].data.readUInt32BE(0), 40)
+  assert.equal(chunks[0].data.readUInt32BE(4), 20)
+  assert.deepEqual([...chunks[0].data.subarray(8)], [8, 2, 0, 0, 0])
+  const raw = inflateSync(chunks[1].data)
+  assert.equal(raw.length, 20 * (40 * 3 + 1))
+  assert.deepEqual([...raw.subarray(0, 4)], [0, 1, 2, 3])
+  assert.ok(raw.includes(255), 'the text drew')
+  assert.throws(() => encodePng(2, 2, new Uint8Array(5)))
+})
+
+test('a picture and a thumb draw from a sound', () => {
+  const pcm = mono(sine(440, 0.3, 0.3), RATE)
+  const shown = { name: 'test', caption: 'a test', pcm, metrics: analyze(pcm).metrics, score: 50, findings: [{ status: 'fail' as const, text: 'weight: none' }] }
+  const big = picture(shown)
+  assert.equal(big.w, 1500)
+  assert.ok(new Set(big.rgb).size > 40, 'the picture has a range of colour')
+  assert.equal(thumb(shown).w, 372)
+})
+
+const fixture = (over: Record<string, unknown> = {}): Metrics => {
+  const base = analyze(mono(sine(440, 0.1, 0.3), RATE)).metrics
+  return { ...base, ...over } as Metrics
+}
+
+const RULES: Rules = {
+  tiers: { hero: -14, signal: -26 },
+  credit: { pass: 1, warn: 0.5, fail: 0 },
+  take: { sounds: 0.75, families: 0.25 },
+  scales: { major: [0, 2, 4, 5, 7, 9, 11] },
+  every: [{ id: 'level', metric: 'loudness.lufs100', relativeTo: 'tier', pass: [-1.5, 1.5], warn: [-3, 3], unit: 'LUFS', weight: 2, low: 'quiet: {value}; wants {target}' }],
+  roles: {
+    impact: { rules: [
+      { id: 'weight', metric: 'spectrum.weightDb', pass: [-12, null], warn: [-18, null], unit: 'dB', low: 'no weight: {value} below 120 Hz; an impact wants {target}' },
+      { id: 'small', metric: 'translation.laptop.weight', in: ['kept', 'implied'], warnIn: ['none'] },
+      { id: 'tonal-only', metric: 'anatomy.t60Ms', pass: [100, null], when: { metric: 'spectrum.tonality', atMost: 0.2 } },
+    ] },
+  },
+  sounds: { 'bed-*': { role: 'bed' }, hit: { role: 'impact', tier: 'hero' } },
+  familyRules: {
+    key: { cents: 35, minTonality: 0.5, floorDb: -20, pass: 0.85, warn: 0.65, weight: 2 },
+    contour: { callRise: 1, positiveHold: -0.5, negativeFall: -1, resolveOn: [0, 4, 7, 9], weight: 2 },
+    motif: { pass: 0.6, warn: 0.4, weight: 2 },
+    register: { minOct: 0.2, maxOct: 2.5, weight: 1 },
+    distinct: { warnAt: 0.9, failAt: 0.96, weight: 2 },
+    tierStep: { metric: 'loudness.perceived', pass: [4, 8], warn: [2.5, 10], weight: 1 },
+  },
+  families: [],
+}
+
+test('a rule yields pass, warn or fail with its value, target and advice', () => {
+  const rule = RULES.roles.impact.rules[0]
+  const at = (weightDb: number) => check(rule, { spectrum: { weightDb } }, null)
+  assert.equal(at(-10).status, 'pass')
+  assert.equal(at(-15).status, 'warn')
+  const fail = at(-38)
+  assert.equal(fail.status, 'fail')
+  assert.equal(fail.value, -38)
+  assert.equal(fail.target, 'at least -12 dB')
+  assert.equal(fail.text, 'weight: no weight: -38 dB below 120 Hz; an impact wants at least -12 dB')
+  assert.equal(check(rule, { spectrum: {} }, null).status, 'skip')
+  assert.equal(describe([250, 2500], 'ms'), '250 to 2500 ms')
+})
+
+test('a tier rule moves with the tier, and a gated or string rule judges as written', () => {
+  const level = RULES.every[0]
+  assert.equal(check(level, { loudness: { lufs100: -14.5 } }, -14).status, 'pass')
+  assert.equal(check(level, { loudness: { lufs100: -14.5 } }, -26).status, 'fail')
+  assert.equal(check(level, { loudness: { lufs100: -28 } }, -26).text, 'level: quiet: -28 LUFS; wants -27.5 to -24.5 LUFS')
+  assert.equal(check(level, { loudness: { lufs100: -14.5 } }, null).status, 'skip')
+  const small = RULES.roles.impact.rules[1], gated = RULES.roles.impact.rules[2]
+  assert.equal(check(small, { translation: { laptop: { weight: 'implied' } } }, null).status, 'pass')
+  assert.equal(check(small, { translation: { laptop: { weight: 'none' } } }, null).status, 'warn')
+  assert.equal(check(small, { translation: { laptop: { weight: 'lost' } } }, null).status, 'fail')
+  assert.equal(check(gated, { anatomy: { t60Ms: 10 }, spectrum: { tonality: 0.9 } }, null).status, 'skip')
+  assert.equal(check(gated, { anatomy: { t60Ms: 10 }, spectrum: { tonality: 0.1 } }, null).status, 'fail')
+})
+
+test('a sound is scored by weight over the rules that applied', () => {
+  const m = fixture()
+  const v = judge(RULES, { role: 'impact', tier: 'hero' }, m)
+  assert.equal(v.role, 'impact')
+  assert.deepEqual(v.results.map((r) => r.status), ['fail', 'fail', 'warn', 'skip'])
+  assert.equal(v.score, 12.5)
+  assert.equal(judge(RULES, {}, m).results.every((r) => r.status === 'skip'), true)
+  assert.equal(scoreOf([], RULES.credit), 100)
+  assert.equal(takeScore(RULES, [80, 60], [40]), 62.5)
+})
+
+test('a family is judged on key, call and answer, motif, distinctness and tier steps', () => {
+  const tune = (notes: [hz: number, at: number][], amp = 0.3) => {
+    const x = new Float32Array(RATE)
+    for (const [hz, at] of notes) x.set(make(0.2, (t) => amp * Math.sin(TAU * hz * t) * Math.exp(-t / 0.05)), Math.round(at * RATE) + 2400)
+    return analyze(mono(x, RATE)).metrics
+  }
+  const call = tune([[392, 0], [523.25, 0.2]]), echo = tune([[784, 0], [1046.5, 0.2]], 0.1), down = tune([[523.25, 0], [392, 0.2]]), sour = tune([[415.3, 0], [554.37, 0.2]])
+  near(motif(call, echo)!, 1, 0.05, 'the same motif an octave up')
+  assert.ok(motif(call, down)! < 0.5, 'the motif inverted')
+  near(motif(call, down, true)!, 1, 0.05, 'the motif inverted, read as a mirror')
+  const family = {
+    id: 'q', members: ['call', 'echo', 'down', 'sour'], key: { tonic: 'C', scale: 'major' },
+    pairs: [{ call: 'call', response: 'echo', kind: 'positive' as const }, { call: 'call', response: 'down', kind: 'negative' as const }],
+  }
+  const rules = { ...RULES, sounds: { call: { tier: 'hero' }, echo: { tier: 'signal' }, down: { tier: 'hero' }, sour: { tier: 'hero' } } }
+  const verdict = judgeFamily(rules, family, { call, echo, down, sour })
+  const status = (id: string) => verdict.results.find((r) => r.id === id)?.status
+  assert.equal(status('key call'), 'pass')
+  assert.equal(status('key sour'), 'fail')
+  assert.equal(status('call call'), 'pass')
+  assert.equal(status('answer call>echo'), 'pass')
+  assert.equal(status('motif call>echo'), 'pass')
+  assert.equal(status('answer call>down'), 'pass')
+  assert.equal(status('motif call>down'), 'pass')
+  assert.equal(status('register call>echo'), 'pass')
+  assert.ok(verdict.results.some((r) => r.id.startsWith('step hero>signal')), 'the tier step is judged')
+  assert.ok(verdict.score > 0 && verdict.score < 100)
+  const twins = judgeFamily(rules, { id: 't', members: ['call', 'again'] }, { call, again: call })
+  assert.equal(twins.results.find((r) => r.id === 'distinct call|again')?.status, 'fail')
+})
+
+test('rules.json is whole: every role, tier and family member it names exists', () => {
+  const rules = loadRules()
+  for (const [name, entry] of Object.entries(rules.sounds)) {
+    if (entry.role) assert.ok(rules.roles[entry.role], `${name} has role ${entry.role}`)
+    if (entry.tier) assert.ok(entry.tier in rules.tiers, `${name} has tier ${entry.tier}`)
+  }
+  for (const f of rules.families) {
+    for (const m of f.members) assert.ok(rules.sounds[m], `family ${f.id} names ${m}`)
+    for (const p of f.pairs ?? []) assert.ok(f.members.includes(p.call) && f.members.includes(p.response), `family ${f.id} pairs ${p.call} and ${p.response}`)
+    if (f.key && typeof f.key.scale === 'string') assert.ok(rules.scales[f.key.scale], `family ${f.id} scale`)
+  }
+  for (const rule of [...rules.every, ...Object.values(rules.roles).flatMap((r) => r.rules)]) assert.ok(rule.pass || rule.in, `rule ${rule.id} has a target`)
+})
+
+test('the audition server only serves files inside a take', () => {
+  assert.deepEqual(takeFile('/00-baseline/wav/leader.wav'), { take: '00-baseline', path: 'wav/leader.wav', type: 'audio/wav' })
+  assert.equal(takeFile('/00-baseline/thumb/bed-groove-0.5.png?x=1')?.type, 'image/png')
+  assert.equal(takeFile('/00-baseline/sheet-2.png')?.path, 'sheet-2.png')
+  assert.equal(takeFile('/00-baseline/take.json')?.type, 'application/json')
+  for (const bad of ['/../takes/00-baseline/take.json', '/00-baseline/wav/../../x.wav', '/00-baseline/wav/..%2f..%2fx.wav', '/00-baseline/wav/a..wav', '/00-baseline/notes.txt', '/00-baseline/wav/x.mp3'])
+    assert.equal(takeFile(bad), null, bad)
+})

@@ -384,6 +384,188 @@ notes by sixteenth, bar by bar. `--wav` writes every sound it reported as a 48kH
 
 Limit: the render is the offline meter's, not a browser's (see
 `tools/loudness.ts`), and a bed's WAV is one seed of a loop that varies.
+For the real engine's output, pictures and rules, use the sound bench below.
+
+## tools/qa/bench.ts
+
+The sound bench: every cue, bed and scene rendered through the real engine,
+measured, drawn and judged, so someone who cannot hear can see what a sound
+is made of and climb it from take to take.
+
+  npm run bench -- take <slug> --why "<rationale>"      # every cue, each bed, every scene, into .qa/sound/takes/<nn>-<slug>/
+  npm run bench -- take <slug> --why "…" --at <git-ref>  # the same, from that commit's engine and recipes
+  npm run bench -- take <slug> --why "…" --recipes candidate.json   # with these recipes over the engine's
+  npm run bench -- take <slug> --why "…" --only leader,award        # only sounds whose name contains a word
+  npm run bench -- take <slug> --why "…" --number 3 --replace       # render over take 03
+  npm run bench -- ledger                               # the takes and their scores
+  npm run bench -- compare 00 latest [--only leader]    # deltas per sound; side-by-sides into .qa/sound/compare/
+  npm run bench -- rescore 00                           # judge a take's stored metrics against today's rules.json and redraw it
+  npm run bench -- look cue:leader [--rate 1.122]       # one sound: metrics, verdict, a WAV and a picture in .qa/sound/look/
+  npm run bench -- look recipe:candidate.json#leader    # a recipe from a JSON file (an array of layers, or a map of them)
+  npm run bench -- look bed:groove@0.5 --bars 8         # a bed at an intensity
+  npm run bench -- look scene:question                  # a scene
+  npm run bench -- look some/file.mp3 --role impact --tier hero   # any audio file (WAV read directly, the rest through ffmpeg)
+  npm run bench -- calibrate [dir] [--role impact]      # reference sounds' metrics per role, beside today's thresholds
+  npm run bench -- scenes                               # what a take renders besides the cues
+  npm run bench:audition                                # the audition page, at /bench.html on the dev server
+
+A take is named by its id (`00-baseline`), its slug, its number or `latest`.
+`--at` works on `take` and `look`: it exports that commit's `client/` and
+`shared/` into a temp directory and bundles the engine from there, so any past
+commit can be re-rendered beside today's.
+
+**Rendering.** `bench/engine.ts` bundles `client/sound.ts`, `music.ts` and
+`cues.ts` with esbuild and runs them in headless Chromium against an
+`OfflineAudioContext`: the real `play`, `playSpaced`, `startBed` and
+`bedIntensity`, the real limiter, ducking and master trim, in stereo at 48 kHz,
+faster than real time. `Math.random` is seeded and the engine's timers run on
+the audio clock, so a bed plays the same notes every time. A cue starts half a
+second into its render and the WAV keeps 20 ms before it. Beds and scenes are
+listed in `bench/program.json`: a scene is a timed script of cue plays, bed
+starts, intensity ramps and mix changes, written the way the board calls them.
+
+**A take** holds, under `.qa/sound/takes/<nn>-<slug>/`: `wav/` (16-bit
+stereo), `png/` (a picture per sound), `thumb/`, `sheet-<n>.png` (contact
+sheets, 24 sounds each), `scorecard.json` (every metric and rule result),
+`recipes.json` (the recipes, tiers and bed tempos that were rendered),
+`rules.json` (the rules it was judged by), `take.json` (the commit, the
+rationale, the scores, and a note for each cue whose tier or role in the rules
+disagrees with the engine) and `why.txt`.
+
+**Metrics.** `bench/analysis.ts` takes PCM and knows no party-buzzer code, so
+the same numbers judge a reference file or another project's sound. Paths
+below are the ones a rule names.
+
+- `loudness`: `lufs100`, the loudest 100 ms, K-weighted as BS.1770 (the tier
+  standard, and the number `tools/loudness.ts` prints); `momentary`, the
+  loudest 400 ms; `integrated`, gated as BS.1770, for material of 400 ms or
+  more; `perceived`; `exposure`, the whole sound's K-weighted energy against
+  one second; `peakDb`; `truePeakDb`, four times oversampled; `crestDb`.
+  Channel powers are averaged, so a centred mono cue reads what the mono meter
+  reads; a stereo file reads 3.01 dB under ffmpeg's `ebur128`.
+- `loudness.perceived` is the duration-aware estimate: the peak of the
+  K-weighted power through a leaky integrator with a 100 ms time constant.
+  The ear sums energy for about that long, which is why a burst loses about
+  10 dB for each tenfold cut in length under 100 to 200 ms. A held sound reads
+  its LUFS; a 20 ms tick at the same level reads about 8 dB under it; a 100 ms
+  sound reads 2 dB under what the 100 ms window says. It is a level estimate,
+  not a loudness model: it knows no spectral summation and no masking.
+- `anatomy`: `onsetMs` (first point within 40 dB of the peak) and `preRollMs`
+  (onset after the play call); `riseMs` (10% to 90% of the first peak);
+  `punchDb` (the peak of the first 20 ms over the level of the next 100 ms);
+  `headHfShare` (the share of the first 15 ms above 2 kHz) and `burstDb` (that
+  share against the rest); `bodyMs` (time within 10 dB of the peak);
+  `tailMs`, `decay20Ms`, `decay40Ms` and `t60Ms` (Schroeder integration from
+  the end of the body, fitted from -5 to -25 dB); `events` and `eventsMs`
+  (onsets: a band-energy rise of 6 dB or more, 40 ms apart at least), which
+  tell a single gesture from a composite one.
+- `spectrum`: `share` and `db` per band (sub 20-60 Hz, bass 60-250, lowMid
+  250-500, mid 500-2k, presence 2k-6k, air 6k+); `weightDb` (energy below
+  120 Hz against the whole); `occupied` (bands within 18 dB of the strongest);
+  `tiltDbPerOct` (third-octave levels: pink noise reads 0, white +3);
+  `centroidHz` and its movement (`centroidStartHz`, `centroidEndHz`,
+  `centroidMoveOct`, `centroidRangeOct`); `harshDb` (the strongest
+  third-octave between 2 and 5 kHz over the bands either side); `mudDb`
+  (200-500 Hz per octave over the bass and mid around it); `tonality` (the
+  share of energy whose phase advances like a sinusoid's, the best of six
+  window lengths: a tone reads near 1, noise near 0.1, and a blip shorter
+  than about 30 ms reads low whatever it is); `flatness`; `partials` (the
+  eight strongest, as note names with cents); `fundamentalHz`,
+  `harmonicShare` and `inharmonicity` (a chord reads inharmonic).
+- `melody`: `notes` (runs of the strongest partial, with start and end
+  pitch), `intervals`, `ioisMs`, `contour` (last note's end minus first
+  note's start, in semitones) and `lastGlide`.
+- `stereo`: `widthDb` (side against mid; -80 is mono), `correlation`,
+  `monoLossDb` (loudness lost folding to mono), `balanceDb`.
+- `translation.phone|laptop|tv`: the sound through a speaker model (a
+  fourth-order highpass at 450, 180 and 90 Hz): `lostDb` (perceived loudness
+  lost), `lowShare` (energy under the cutoff), `impliedDb` (harmonics of the
+  lost fundamental that sit above the cutoff, against that fundamental) and
+  `weight`: `none` (no lows to lose), `kept`, `implied` or `lost`.
+- `masking`, for a cue the rules place over a bed: `marginDb` per band (the
+  cue's loudest 100 ms over the bed's 90th-percentile 100 ms, the bed ducked
+  as the mixer ducks it), `audibleBands` and `worstDb`.
+- `mixer.limiterDb`, for a scene: the limiter's deepest gain reduction.
+- `fingerprint`: third-octave levels in eight time slots, for telling two
+  cues apart.
+
+**A picture** (1500 px wide) reads top to bottom. The header carries the
+score and the main numbers. The waveform is scaled to its own peak (the
+factor is at its left), with markers for the onset, the last point within
+10 dB of the peak, the -20 and -40 dB decay points and the -60 dB end; white
+ticks under it are the events. The spectrogram runs 20 Hz to 20 kHz on a log
+axis, twelve rows to the octave, on a fixed colour scale from -90 to -10 dBFS
+(the legend is at its right), so two takes compare by colour; the faint lines
+are the band boundaries. The six strips are each band's level over time on
+the same scale, with its share of the energy at the right. The time axis is
+in milliseconds. Failing and warning rules are printed underneath. Low rows
+are blurred in time by their window: about 40 ms either side under 110 Hz, 20
+under 250 Hz, 10 under 2 kHz and 5 above, so a low layer appears to start
+before the onset marker; trust the waveform for when, the spectrogram for
+where. `compare` stacks the two takes of a sound on one time axis.
+
+**Rules** are data, in `bench/rules.json`:
+
+- `tiers`: the level of each tier.
+- `every`: rules for every sound (level against its tier, true peak, mono
+  fold-down, clearance over its bed).
+- `roles`: the rules for an impact, a positive or negative sting, a chime, a
+  tick, a tap, a fanfare, a whoosh, a bed and a scene. A rule names a
+  `metric`, a `pass` range and a wider `warn` range (`null` leaves an end
+  open), a `weight`, and the advice to print when the value is `low` or
+  `high`; `relativeTo: "tier"` shifts the ranges by the sound's tier,
+  `in`/`warnIn` judge a word, `when` skips the rule when a gate metric is out
+  of range.
+- `sounds`: each cue's `role`, `tier` and the bed it plays `over` (with
+  `duckDb`). A name ending in `*` matches by prefix (`bed-*`, `scene-*`).
+- `familyRules` and `families`: relations across cues. A family has
+  `members`, a `key`, call-and-answer `pairs` and the pairs allowed to be
+  `alike`. Each member's pitched energy is checked against the key; a call
+  must rise or end off the tonic chord; a positive answer must hold or rise
+  and end on it, a negative one must fall; an answer must share the call's
+  intervals and rhythm (a negative answer mirrors the intervals); call and
+  answer must sit a register apart; no two members may be confusable (the
+  fingerprints' cosine); and each tier must sit a step above the next.
+- A sound's score is the weighted share of its rules that pass (a warn counts
+  half), out of 100. A take's score weighs the mean sound score against the
+  mean family score (`take`).
+
+`calibrate` reads a folder of reference sounds whose `index.json` gives each
+file a `role` (`.qa/sound/refs/` by default) and prints, per role, the 10th,
+25th, 50th, 75th and 90th percentile of every metric that role's rules read,
+beside the pass range. Role thresholds were set from that table: pass from
+about the 25th percentile, warn from about the 10th. Change a threshold in
+`rules.json`, then `rescore` a take to see what it does without rendering.
+
+**The audition page** (`client/bench.html`, dev server only) lists
+`.qa/sound/takes/*` through a middleware in `vite.config.ts`. Rows are sounds,
+grouped by family, then beds and scenes; columns are takes, oldest first,
+each headed by its score and rationale. A cell plays that take's WAV as
+rendered. Left and right switch take for the same sound and replay, up and
+down move between sounds, space replays, escape stops, `p` shows the
+picture. `npm run bench:audition` serves it on every interface and allows
+this machine's hostname, so another machine opens `http://<host>:5173/bench.html`.
+
+Limits:
+
+- Renders repeat to about 1e-7: Chromium does not fix the order it sums a
+  node's inputs in. Metrics agree to the digits printed; a 16-bit WAV can
+  differ by one step on some samples.
+- A cue that plays a file renders as silence: the render page is blank and
+  fetches no files.
+- The limiter's meter reads a false reduction for the first two seconds of a
+  context, so `mixer.limiterDb` covers a scene from 2.5 s on and a single cue
+  has none; a cue near the limiter shows in `truePeakDb`.
+- The pitch tracker follows the strongest partial. On a chord, a detuned
+  pair, a filtered saw or a fast drop it can name a harmonic or a passing
+  pitch, so a key or contour finding on such a cue is a lead to check in the
+  picture. Glides are judged by where they start.
+- `impliedDb` needs a steady low note; a fast pitch drop reads as having no
+  harmonics.
+- The speaker models are highpass filters, not measurements of a phone or a
+  television.
+- Reference packs are normalized near full scale, so calibration is not
+  evidence about a tier's level; tier levels stay the loudness standard's.
 
 ## tools/qa/filmstrip.ts
 

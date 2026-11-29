@@ -1,0 +1,283 @@
+{
+  "about": "The sound bench's judgement, as data. A rule reads one metric (a dotted path into a sound's metrics, see tools/README.md) and yields pass inside `pass`, warn inside `warn`, fail outside both; `low` and `high` are the advice when the value is under or over. `relativeTo: tier` shifts both ranges by the sound's tier level. `when` skips a rule that does not apply. `weight` is how much a rule counts in the score. Role thresholds sit near the quartiles of produced reference sounds (`npm run bench -- calibrate`): pass from about the 25th percentile, warn from about the 10th. `sounds` gives each cue its role and tier and the bed it plays over; `families` relates cues.",
+  "tiers": {"hero": -14, "event": -20, "signal": -26, "foley": -32, "air": -40},
+  "credit": {"pass": 1, "warn": 0.5, "fail": 0},
+  "take": {"sounds": 0.75, "families": 0.25},
+  "scales": {
+    "major": [0, 2, 4, 5, 7, 9, 11],
+    "minor": [0, 2, 3, 5, 7, 8, 10],
+    "major-pentatonic": [0, 2, 4, 7, 9],
+    "minor-pentatonic": [0, 3, 5, 7, 10],
+    "chromatic": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+  },
+
+  "every": [
+    {"id": "level", "metric": "loudness.lufs100", "relativeTo": "tier", "pass": [-1.5, 1.5], "warn": [-3, 3], "unit": "LUFS", "weight": 2, "low": "quiet for its tier: loudest 100 ms is {value}; the tier wants {target}", "high": "loud for its tier: loudest 100 ms is {value}; the tier wants {target}"},
+    {"id": "felt-level", "metric": "loudness.perceived", "relativeTo": "tier", "pass": [-4, 1.5], "warn": [-6, 3], "unit": "LUFS", "low": "feels quieter than its tier: perceived {value} once its shortness is counted; wants {target}", "high": "feels louder than its tier: perceived {value}; wants {target}"},
+    {"id": "peak", "metric": "loudness.truePeakDb", "pass": [null, -1.5], "warn": [null, -0.5], "unit": "dBTP", "weight": 2, "high": "true peak {value} reaches the limiter; keep it {target}"},
+    {"id": "mono", "metric": "stereo.monoLossDb", "pass": [-2, null], "warn": [-4, null], "unit": "dB", "low": "loses {value} folded to mono (one phone speaker); keep the loss {target}"},
+    {"id": "over-bed", "metric": "masking.audibleBands", "pass": [2, null], "warn": [1, null], "unit": "bands", "low": "buried by its bed: only {value} clear the bed by 6 dB; wants {target}"},
+    {"id": "over-bed-core", "metric": "masking.worstDb", "pass": [0, null], "warn": [-6, null], "unit": "dB", "low": "its main band sits {value} against the bed; wants {target}"}
+  ],
+
+  "roles": {
+    "impact": {
+      "about": "A hit: a sub or bass weight layer, a body that says what it is, a transient or detail layer that leads, and a tail that places it in a room.",
+      "rules": [
+        {"id": "weight", "metric": "spectrum.weightDb", "pass": [-8, null], "warn": [-14, null], "unit": "dB", "weight": 3, "low": "no weight: {value} below 120 Hz against the whole sound; an impact wants {target}"},
+        {"id": "sub", "metric": "spectrum.db.sub", "pass": [-14, null], "warn": [-21, null], "unit": "dB", "weight": 3, "low": "no sub layer: 20 to 60 Hz holds {value}; a full hit wants {target}"},
+        {"id": "layers", "metric": "spectrum.occupied", "pass": [4, null], "warn": [3, null], "unit": "bands", "weight": 2, "low": "thin: {value} of 6 carry energy; a layered hit fills {target}"},
+        {"id": "attack", "metric": "anatomy.riseMs", "pass": [null, 4], "warn": [null, 11], "unit": "ms", "high": "soft attack: {value} to rise; a hit lands in {target}"},
+        {"id": "punch", "metric": "anatomy.punchDb", "pass": [12, null], "warn": [4, null], "unit": "dB", "weight": 2, "low": "the hit does not stand above its body: first 20 ms is only {value} over the next 100 ms; wants {target}"},
+        {"id": "detail", "metric": "anatomy.headHfShare", "pass": [0.01, null], "warn": [0.002, null], "low": "no detail layer leading: {value} of the first 15 ms is above 2 kHz; wants {target}"},
+        {"id": "body", "metric": "anatomy.bodyMs", "pass": [8, 270], "warn": [5, 450], "unit": "ms", "weight": 3, "low": "no body: within 10 dB of its peak for {value}; wants {target}", "high": "held flat for {value} within 10 dB of its peak: reads as a buzzer, not a hit; wants {target}"},
+        {"id": "tail", "metric": "anatomy.t60Ms", "pass": [280, 1900], "warn": [180, 3000], "unit": "ms", "weight": 2, "low": "no tail: decays 60 dB in {value}, so it sits in no room; wants {target}", "high": "tail rings {value}; wants {target}"},
+        {"id": "width", "metric": "stereo.widthDb", "pass": [-24, null], "warn": [-81, null], "unit": "dB", "low": "mono: side is {value} against mid; a tail in a room has width ({target})"},
+        {"id": "tv", "metric": "translation.tv.lostDb", "pass": [-2.5, null], "warn": [-4.5, null], "unit": "dB", "low": "a TV speaker drops {value} of it; wants {target}"},
+        {"id": "small-speaker", "metric": "translation.laptop.weight", "in": ["kept", "implied"], "warnIn": ["none", "lost"], "low": "its low weight is {value} on a small speaker: no harmonics above the cutoff imply the bass"},
+        {"id": "harsh", "metric": "spectrum.harshDb", "pass": [null, 6], "warn": [null, 10], "unit": "dB", "high": "harsh: a 2 to 5 kHz band stands {value} over its neighbours; wants {target}"},
+        {"id": "mud", "metric": "spectrum.mudDb", "pass": [null, 6], "warn": [null, 10], "unit": "dB", "high": "muddy: 200 to 500 Hz stands {value} over the bass and mid around it; wants {target}"},
+        {"id": "on-time", "metric": "anatomy.preRollMs", "pass": [null, 12], "warn": [null, 25], "unit": "ms", "high": "late: {value} of silence before it sounds; wants {target}"}
+      ]
+    },
+    "positive-sting": {
+      "about": "A short pitched answer that resolves: good news.",
+      "rules": [
+        {"id": "pitched", "metric": "spectrum.tonality", "pass": [0.7, null], "warn": [0.5, null], "low": "not clearly pitched: tonality {value}; a sting wants {target}"},
+        {"id": "gesture", "metric": "anatomy.events", "pass": [2, null], "warn": [1, null], "unit": "events", "low": "a single gesture ({value}); an answer wants two notes or more ({target})"},
+        {"id": "rises", "metric": "melody.contour", "pass": [3, null], "warn": [0, null], "unit": "semitones", "weight": 2, "low": "moves {value}; good news rises ({target})"},
+        {"id": "layers", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "low": "thin: {value} of 6 carry energy; wants {target}"},
+        {"id": "attack", "metric": "anatomy.riseMs", "pass": [null, 22], "warn": [null, 35], "unit": "ms", "high": "soft attack: {value}; wants {target}"},
+        {"id": "tail", "metric": "anatomy.t60Ms", "pass": [150, 3000], "warn": [100, 4500], "unit": "ms", "weight": 2, "low": "cut short: decays 60 dB in {value}; a sting rings {target}", "high": "rings {value}; wants {target}"},
+        {"id": "width", "metric": "stereo.widthDb", "pass": [-24, null], "warn": [-81, null], "unit": "dB", "low": "mono: side is {value} against mid; wants {target}"},
+        {"id": "phone", "metric": "translation.phone.lostDb", "pass": [-4.5, null], "warn": [-7, null], "unit": "dB", "low": "a phone speaker drops {value} of it; wants {target}"},
+        {"id": "harsh", "metric": "spectrum.harshDb", "pass": [null, 4], "warn": [null, 8], "unit": "dB", "high": "harsh: a 2 to 5 kHz band stands {value} over its neighbours; wants {target}"},
+        {"id": "on-time", "metric": "anatomy.preRollMs", "pass": [null, 12], "warn": [null, 25], "unit": "ms", "high": "late: {value} of silence before it sounds; wants {target}"}
+      ]
+    },
+    "negative-sting": {
+      "about": "A short pitched answer that falls: bad news, low and longer.",
+      "rules": [
+        {"id": "pitched", "metric": "spectrum.tonality", "pass": [0.45, null], "warn": [0.3, null], "low": "not pitched: tonality {value}; wants {target}"},
+        {"id": "falls", "metric": "melody.contour", "pass": [null, -2], "warn": [null, 0], "unit": "semitones", "weight": 2, "high": "does not fall: moves {value}; bad news falls ({target})"},
+        {"id": "low", "metric": "spectrum.centroidHz", "pass": [null, 1100], "warn": [null, 2700], "unit": "Hz", "high": "bright for bad news: centroid {value}; wants {target}"},
+        {"id": "length", "metric": "anatomy.durationMs", "pass": [200, 1500], "warn": [120, 2500], "unit": "ms", "low": "too short to read as a verdict: {value}; wants {target}", "high": "long: {value}; wants {target}"},
+        {"id": "layers", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "low": "thin: {value} of 6 carry energy; wants {target}"},
+        {"id": "tail", "metric": "anatomy.t60Ms", "pass": [130, 3000], "warn": [90, 4500], "unit": "ms", "low": "cut short: decays 60 dB in {value}; wants {target}", "high": "rings {value}; wants {target}"},
+        {"id": "width", "metric": "stereo.widthDb", "pass": [-24, null], "warn": [-81, null], "unit": "dB", "low": "mono: side is {value} against mid; wants {target}"},
+        {"id": "phone", "metric": "translation.phone.lostDb", "pass": [-7, null], "warn": [-12, null], "unit": "dB", "low": "a phone speaker drops {value} of it; wants {target}"},
+        {"id": "mud", "metric": "spectrum.mudDb", "pass": [null, 7], "warn": [null, 11], "unit": "dB", "high": "muddy: 200 to 500 Hz stands {value} over the bass and mid around it; wants {target}"},
+        {"id": "on-time", "metric": "anatomy.preRollMs", "pass": [null, 12], "warn": [null, 25], "unit": "ms", "high": "late: {value} of silence before it sounds; wants {target}"}
+      ]
+    },
+    "chime": {
+      "about": "A struck, pitched signal: a mallet or a bell with a strike partial and a ring.",
+      "rules": [
+        {"id": "pitched", "metric": "spectrum.tonality", "pass": [0.75, null], "warn": [0.55, null], "low": "not clearly pitched: tonality {value}; a chime wants {target}"},
+        {"id": "strike", "metric": "anatomy.riseMs", "pass": [null, 10], "warn": [null, 20], "unit": "ms", "high": "not struck: {value} to rise; wants {target}"},
+        {"id": "partials", "metric": "spectrum.occupied", "pass": [2, null], "warn": [1, null], "unit": "bands", "low": "a bare tone: energy in {value} only; a struck note has an upper partial ({target})"},
+        {"id": "ring", "metric": "anatomy.t60Ms", "pass": [120, 3000], "warn": [70, 4500], "unit": "ms", "low": "a blip: decays 60 dB in {value}; a chime rings {target}", "high": "rings {value}; wants {target}", "weight": 2},
+        {"id": "length", "metric": "anatomy.durationMs", "pass": [150, 2000], "warn": [60, 4000], "unit": "ms", "low": "too short to carry a pitch: {value}; wants {target}", "high": "long for a signal: {value}; wants {target}"},
+        {"id": "phone", "metric": "translation.phone.lostDb", "pass": [-3, null], "warn": [-7, null], "unit": "dB", "low": "a phone speaker drops {value} of it; wants {target}"},
+        {"id": "harsh", "metric": "spectrum.harshDb", "pass": [null, 7], "warn": [null, 12], "unit": "dB", "high": "piercing: a 2 to 5 kHz band stands {value} over its neighbours; wants {target}"},
+        {"id": "on-time", "metric": "anatomy.preRollMs", "pass": [null, 12], "warn": [null, 25], "unit": "ms", "high": "late: {value} of silence before it sounds; wants {target}"}
+      ]
+    },
+    "tick": {
+      "about": "A repeating clock or key tick: tiny, dry, bright enough for any speaker.",
+      "rules": [
+        {"id": "length", "metric": "anatomy.durationMs", "pass": [null, 80], "warn": [null, 150], "unit": "ms", "weight": 2, "high": "long for a tick: {value}; wants {target}"},
+        {"id": "attack", "metric": "anatomy.riseMs", "pass": [null, 4], "warn": [null, 8], "unit": "ms", "high": "soft: {value} to rise; a tick wants {target}"},
+        {"id": "dry", "metric": "anatomy.t60Ms", "pass": [null, 90], "warn": [null, 160], "unit": "ms", "high": "rings {value}; a tick is dry ({target})"},
+        {"id": "register", "metric": "spectrum.centroidHz", "pass": [800, 6000], "warn": [500, 9000], "unit": "Hz", "low": "dull: centroid {value}; wants {target}", "high": "thin and sharp: centroid {value}; wants {target}"},
+        {"id": "phone", "metric": "translation.phone.lostDb", "pass": [-3, null], "warn": [-6, null], "unit": "dB", "low": "a phone speaker drops {value} of it; wants {target}"},
+        {"id": "harsh", "metric": "spectrum.harshDb", "pass": [null, 12], "warn": [null, 18], "unit": "dB", "high": "piercing: a 2 to 5 kHz band stands {value} over its neighbours; wants {target}"},
+        {"id": "on-time", "metric": "anatomy.preRollMs", "pass": [null, 10], "warn": [null, 20], "unit": "ms", "high": "late: {value} of silence before it sounds; wants {target}"}
+      ]
+    },
+    "tap": {
+      "about": "A knock, press or chip: one short contact with a body.",
+      "rules": [
+        {"id": "length", "metric": "anatomy.durationMs", "pass": [null, 270], "warn": [null, 400], "unit": "ms", "high": "long for a tap: {value}; wants {target}"},
+        {"id": "attack", "metric": "anatomy.riseMs", "pass": [null, 5], "warn": [null, 10], "unit": "ms", "high": "soft: {value} to rise; a contact wants {target}"},
+        {"id": "punch", "metric": "anatomy.punchDb", "pass": [7, null], "warn": [3, null], "unit": "dB", "low": "no contact: first 20 ms is only {value} over what follows; wants {target}"},
+        {"id": "body", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "low": "thin: {value} carry energy; a contact has a click and a body ({target})"},
+        {"id": "phone", "metric": "translation.phone.lostDb", "pass": [-5.5, null], "warn": [-10, null], "unit": "dB", "low": "a phone speaker drops {value} of it; wants {target}"},
+        {"id": "harsh", "metric": "spectrum.harshDb", "pass": [null, 10], "warn": [null, 15], "unit": "dB", "high": "piercing: a 2 to 5 kHz band stands {value} over its neighbours; wants {target}"},
+        {"id": "on-time", "metric": "anatomy.preRollMs", "pass": [null, 12], "warn": [null, 25], "unit": "ms", "high": "late: {value} of silence before it sounds; wants {target}"}
+      ]
+    },
+    "fanfare": {
+      "about": "A melodic call of several notes that arrives on a held chord with support under it.",
+      "rules": [
+        {"id": "notes", "metric": "anatomy.events", "pass": [3, null], "warn": [2, null], "unit": "events", "weight": 2, "low": "{value}: a fanfare is a phrase ({target})"},
+        {"id": "length", "metric": "anatomy.durationMs", "pass": [1000, 5000], "warn": [700, 8000], "unit": "ms", "low": "short: {value}; wants {target}", "high": "long: {value}; wants {target}"},
+        {"id": "pitched", "metric": "spectrum.tonality", "pass": [0.6, null], "warn": [0.4, null], "low": "not clearly pitched: tonality {value}; wants {target}"},
+        {"id": "rises", "metric": "melody.contour", "pass": [0, null], "warn": [-5, null], "unit": "semitones", "weight": 1, "low": "ends {value} from where it began; a fanfare arrives at or above its start ({target})"},
+        {"id": "layers", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "weight": 2, "low": "thin: {value} of 6 carry energy; wants {target}"},
+        {"id": "support", "metric": "spectrum.weightDb", "pass": [-24, null], "warn": [-45, null], "unit": "dB", "weight": 1, "low": "nothing under it: {value} below 120 Hz; a full arrival wants {target}"},
+        {"id": "tail", "metric": "anatomy.t60Ms", "pass": [700, 4000], "warn": [300, 6000], "unit": "ms", "low": "cut short: decays 60 dB in {value}; wants {target}", "high": "rings {value}; wants {target}", "weight": 2},
+        {"id": "width", "metric": "stereo.widthDb", "pass": [-20, null], "warn": [-30, null], "unit": "dB", "low": "mono: side is {value} against mid; an arrival fills the room ({target})", "weight": 2},
+        {"id": "tv", "metric": "translation.tv.lostDb", "pass": [-2, null], "warn": [-4, null], "unit": "dB", "low": "a TV speaker drops {value} of it; wants {target}"},
+        {"id": "harsh", "metric": "spectrum.harshDb", "pass": [null, 8], "warn": [null, 12], "unit": "dB", "high": "harsh: a 2 to 5 kHz band stands {value} over its neighbours; wants {target}"}
+      ]
+    },
+    "whoosh": {
+      "about": "Air or a swell: noise that moves, with no click.",
+      "rules": [
+        {"id": "swell", "metric": "anatomy.riseMs", "pass": [3, null], "warn": [0.5, null], "unit": "ms", "low": "clicks in: rises in {value}; air swells ({target})"},
+        {"id": "moves", "metric": "spectrum.centroidRangeOct", "pass": [0.5, null], "warn": [0.25, null], "unit": "octaves", "low": "static: its spectrum moves {value}; a pass moves ({target})", "weight": 2},
+        {"id": "phone", "metric": "translation.phone.lostDb", "pass": [-8.5, null], "warn": [-14, null], "unit": "dB", "low": "nearly silent on a phone: the speaker drops {value}; wants {target}", "weight": 2},
+        {"id": "harsh", "metric": "spectrum.harshDb", "pass": [null, 9], "warn": [null, 13], "unit": "dB", "high": "hissy: a 2 to 5 kHz band stands {value} over its neighbours; wants {target}"}
+      ]
+    },
+    "bed": {
+      "about": "Music under the room: it holds a level, fills the spectrum and leaves the cues their space.",
+      "rules": [
+        {"id": "ceiling", "metric": "loudness.lufs100", "pass": [null, -26], "warn": [null, -24], "unit": "LUFS", "weight": 2, "high": "its loudest 100 ms is {value}, over the signal cues that play on it; wants {target}"},
+        {"id": "holds", "metric": "loudness.integrated", "pass": [-40, -29], "warn": [-44, -27], "unit": "LUFS", "low": "barely there: holds {value}; wants {target}", "high": "holds {value}, into the foley tier; wants {target}"},
+        {"id": "layers", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "low": "thin: {value} of 6 carry energy; wants {target}"},
+        {"id": "width", "metric": "stereo.widthDb", "pass": [-20, null], "warn": [-40, null], "unit": "dB", "low": "flat mono: side is {value} against mid; music wants {target}", "weight": 2},
+        {"id": "tv", "metric": "translation.tv.lostDb", "pass": [-3, null], "warn": [-6, null], "unit": "dB", "low": "a TV speaker drops {value} of it; wants {target}"},
+        {"id": "mud", "metric": "spectrum.mudDb", "pass": [null, 8], "warn": [null, 12], "unit": "dB", "high": "muddy: 200 to 500 Hz stands {value} over the bass and mid around it; wants {target}"}
+      ]
+    },
+    "scene": {
+      "about": "A stretch of a game through the whole mixer: the limiter stays out of it and the hero moment is the loudest thing.",
+      "rules": [
+        {"id": "limiter", "metric": "mixer.limiterDb", "pass": [-1, null], "warn": [-3, null], "unit": "dB", "weight": 2, "low": "the limiter pulls {value}; cues should not reach it ({target})"},
+        {"id": "top", "metric": "loudness.momentary", "pass": [null, -12], "warn": [null, -10], "unit": "LUFS", "high": "its loudest 400 ms is {value}; wants {target}"}
+      ]
+    }
+  },
+
+  "sounds": {
+    "bed-*": {"role": "bed"},
+    "scene-*": {"role": "scene"},
+    "leader": {"role": "impact", "tier": "hero", "over": "bed-tension-1", "duckDb": -6},
+    "award": {"role": "positive-sting", "tier": "hero", "over": "bed-groove-1", "duckDb": -6},
+    "penalty": {"role": "negative-sting", "tier": "hero", "over": "bed-groove-1", "duckDb": -6},
+    "fanfare": {"role": "fanfare", "tier": "hero", "over": "bed-groove-1", "duckDb": -6},
+    "time-up": {"role": "negative-sting", "tier": "event", "over": "bed-tension-1", "duckDb": -4},
+    "podium": {"role": "impact", "tier": "event", "over": "bed-groove-1", "duckDb": -4},
+    "join": {"role": "chime", "tier": "signal", "over": "bed-groove-0.5"},
+    "open": {"role": "chime", "tier": "signal", "over": "bed-groove-1"},
+    "tick": {"role": "tick", "tier": "foley", "over": "bed-tension-0.5"},
+    "tick-last": {"role": "tick", "tier": "signal", "over": "bed-tension-1"},
+    "stamp": {"role": "tap", "tier": "foley", "over": "bed-tension-1"},
+    "type": {"role": "tick", "tier": "foley"},
+    "climb": {"role": "whoosh", "tier": "foley", "over": "bed-groove-1"},
+    "phone-up": {"role": "positive-sting", "tier": "event"},
+    "phone-open": {"role": "chime", "tier": "signal"},
+    "phone-press": {"role": "tap", "tier": "signal"},
+    "phone-out": {"role": "negative-sting", "tier": "signal"},
+    "phone-refuse": {"role": "tap", "tier": "foley"},
+    "sketch-over": {"role": "positive-sting", "tier": "event"},
+    "sketch-right": {"role": "positive-sting", "tier": "event"},
+    "sketch-all": {"role": "positive-sting", "tier": "event"},
+    "sketch-timeup": {"role": "negative-sting", "tier": "event"},
+    "sketch-turn": {"role": "chime", "tier": "signal"},
+    "sketch-yours": {"role": "chime", "tier": "signal"},
+    "sketch-got": {"role": "chime", "tier": "signal"},
+    "sketch-close": {"role": "chime", "tier": "signal"},
+    "sketch-go": {"role": "chime", "tier": "signal"},
+    "sketch-hint": {"role": "chime", "tier": "signal"},
+    "sketch-pass": {"role": "negative-sting", "tier": "signal"},
+    "sketch-miss": {"role": "tap", "tier": "signal"},
+    "sketch-tick": {"role": "tick", "tier": "foley"},
+    "poker-win": {"role": "positive-sting", "tier": "event"},
+    "poker-allin": {"role": "impact", "tier": "event"},
+    "poker-bust": {"role": "negative-sting", "tier": "event"},
+    "poker-level": {"role": "chime", "tier": "event"},
+    "poker-drumroll": {"role": "whoosh", "tier": "event"},
+    "poker-check": {"role": "tap", "tier": "signal"},
+    "poker-auto": {"role": "negative-sting", "tier": "signal"},
+    "poker-puck": {"role": "tap", "tier": "signal"},
+    "poker-react": {"role": "chime", "tier": "signal"},
+    "poker-nope": {"role": "negative-sting", "tier": "signal"},
+    "poker-tick": {"role": "tick", "tier": "foley"},
+    "poker-chips": {"role": "tap", "tier": "foley"},
+    "poker-push": {"role": "tap", "tier": "foley"},
+    "poker-sweep": {"role": "whoosh", "tier": "foley"},
+    "poker-tap": {"role": "tap", "tier": "foley"},
+    "poker-poof": {"role": "tap", "tier": "foley"},
+    "poker-detent": {"role": "tick", "tier": "foley"},
+    "poker-deal": {"role": "whoosh", "tier": "air"},
+    "poker-fold": {"role": "whoosh", "tier": "air"},
+    "poker-flip": {"role": "whoosh", "tier": "air"},
+    "poker-puft": {"role": "whoosh"}
+  },
+
+  "familyRules": {
+    "key": {"cents": 35, "minTonality": 0.5, "floorDb": -20, "pass": 0.85, "warn": 0.65, "weight": 2},
+    "contour": {"callRise": 1, "positiveHold": -0.5, "negativeFall": -1, "resolveOn": [0, 4, 7, 9], "weight": 2},
+    "motif": {"pass": 0.6, "warn": 0.4, "weight": 2},
+    "register": {"minOct": 0.2, "maxOct": 2.5, "weight": 1},
+    "distinct": {"warnAt": 0.9, "failAt": 0.96, "weight": 2},
+    "tierStep": {"metric": "loudness.perceived", "pass": [4, 8], "warn": [2.5, 10], "weight": 1}
+  },
+
+  "families": [
+    {
+      "id": "question",
+      "about": "The board through one question: the buzzers open (the call), a player buzzes, the verdict answers.",
+      "members": ["open", "leader", "stamp", "award", "penalty", "type", "climb"],
+      "key": {"tonic": "C", "scale": "major"},
+      "pairs": [
+        {"call": "open", "response": "leader", "kind": "positive"},
+        {"call": "open", "response": "award", "kind": "positive"},
+        {"call": "open", "response": "penalty", "kind": "negative"}
+      ],
+      "alike": [["award", "penalty"]]
+    },
+    {
+      "id": "countdown",
+      "about": "A clock that tightens, then runs out.",
+      "members": ["tick", "tick-last", "time-up"],
+      "key": {"tonic": "C", "scale": "major"},
+      "pairs": [
+        {"call": "tick-last", "response": "time-up", "kind": "negative"}
+      ]
+    },
+    {
+      "id": "room",
+      "about": "The lobby and the finale: joins, the podium steps, the winner.",
+      "members": ["join", "podium", "fanfare"],
+      "key": {"tonic": "C", "scale": "major"},
+      "pairs": [
+        {"call": "podium", "response": "fanfare", "kind": "positive"}
+      ]
+    },
+    {
+      "id": "phone",
+      "about": "One player's phone: it opens (the call), the press lands, and the phone says you are up or out.",
+      "members": ["phone-open", "phone-press", "phone-up", "phone-out", "phone-refuse"],
+      "key": {"tonic": "C", "scale": "major"},
+      "pairs": [
+        {"call": "phone-open", "response": "phone-up", "kind": "positive"},
+        {"call": "phone-open", "response": "phone-out", "kind": "negative"}
+      ]
+    },
+    {
+      "id": "sketch",
+      "about": "The drawing game.",
+      "members": ["sketch-turn", "sketch-yours", "sketch-go", "sketch-miss", "sketch-close", "sketch-got", "sketch-right", "sketch-hint", "sketch-tick", "sketch-all", "sketch-timeup", "sketch-pass", "sketch-over"],
+      "key": {"tonic": "C", "scale": "major"},
+      "pairs": [
+        {"call": "sketch-go", "response": "sketch-right", "kind": "positive"},
+        {"call": "sketch-go", "response": "sketch-timeup", "kind": "negative"}
+      ]
+    },
+    {
+      "id": "poker",
+      "about": "The card table: mostly foley, with a win, a bust and a level bell.",
+      "members": ["poker-deal", "poker-tap", "poker-flip", "poker-chips", "poker-sweep", "poker-push", "poker-fold", "poker-poof", "poker-puft", "poker-check", "poker-allin", "poker-drumroll", "poker-win", "poker-bust", "poker-level", "poker-tick", "poker-auto", "poker-nope", "poker-detent", "poker-react", "poker-puck"],
+      "key": {"tonic": "C", "scale": "major"},
+      "pairs": [
+        {"call": "poker-allin", "response": "poker-win", "kind": "positive"},
+        {"call": "poker-allin", "response": "poker-bust", "kind": "negative"}
+      ],
+      "alike": [["poker-chips", "poker-push"], ["poker-deal", "poker-flip"], ["poker-deal", "poker-fold"], ["poker-flip", "poker-fold"], ["poker-fold", "poker-puft"], ["poker-deal", "poker-puft"], ["poker-flip", "poker-puft"]]
+    }
+  ]
+}
