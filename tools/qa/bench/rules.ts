@@ -45,7 +45,7 @@ export type FamilyRules = {
   link: { weight: number }
   twin: { length: Range; levelDb: number; weight: number }
   register: { maxOct: number; weight: number }
-  rough: { weight: number }
+  rough: { atLeast: number; warnAtLeast: number; apart: number; weight: number }
   distinct: { warnAt: number; failAt: number; weight: number }
   tierStep: { metric: string; pass: Range; warn: Range; weight: number }
 }
@@ -245,18 +245,7 @@ export function motif(a: Line, b: Line, mirrored = false): number | null {
 const contourOf = (m: Metrics, l: Line) => (l.midi.length > 1 ? round(l.midi.at(-1)! - l.midi[0], 1) : m.melody.notes.length ? m.melody.contour : round(m.spectrum.centroidMoveOct * 12, 1))
 const registerOf = (m: Metrics) => (m.melody.pitchMidi !== null ? m.melody.pitchMidi / 12 : Math.log2(Math.max(20, m.spectrum.centroidHz) / 440) + 69 / 12)
 
-export function roughnessOf(m: Metrics): number {
-  const heard = m.spectrum.partials.map((p) => ({ hz: p.hz, amp: 10 ** (p.db / 20) }))
-  let rough = 0, all = 0
-  heard.forEach((p, i) => {
-    all += p.amp * p.amp
-    for (const q of heard.slice(i + 1)) {
-      const apart = (0.24 / (0.021 * Math.min(p.hz, q.hz) + 19)) * Math.abs(p.hz - q.hz)
-      rough += p.amp * q.amp * (Math.exp(-3.5 * apart) - Math.exp(-5.75 * apart))
-    }
-  })
-  return all > 0 ? round(rough / all, 3) : 0
-}
+export const roughnessOf = (m: Metrics): number | null | undefined => m.roughness?.value
 
 export type FamilyVerdict = { id: string; score: number; results: Result[] }
 
@@ -348,11 +337,29 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
 
   const bad = (family.rough ?? []).filter((name) => all[name])
   if (bad.length) {
-    const least = Math.min(...bad.map((name) => roughnessOf(all[name])))
-    const rougher = members.filter((name) => !bad.includes(name) && all[name].spectrum.tonality >= fr.key.minTonality && roughnessOf(all[name]) >= least)
-    add('rough', rougher.length ? 'warn' : 'pass', least, `every other pitched cue under ${least}`, fr.rough.weight,
-      rougher.length ? `${rougher.map((name) => `${name} (${roughnessOf(all[name])})`).join(', ')} as rough as the bad news (${bad.join(', ')} ${least}); only bad news is rough`
-        : `only the bad news is rough (${bad.join(', ')} ${least})`)
+    const rr = fr.rough
+    const unmeasured = members.filter((name) => roughnessOf(all[name]) === undefined)
+    if (unmeasured.length) add('rough', 'skip', null, '', rr.weight, `roughness not measured for ${unmeasured.join(', ')}; reanalyse the take`)
+    else {
+      const read = (name: string) => roughnessOf(all[name]) ?? null
+      for (const name of bad) {
+        const v = read(name)
+        const status: Status = v === null ? 'skip' : v >= rr.atLeast ? 'pass' : v >= rr.warnAtLeast ? 'warn' : 'fail'
+        add(`rough ${name}`, status, v, `at least ${rr.atLeast}`, rr.weight,
+          v === null ? 'no steady pitched stretch to judge' : status === 'pass' ? `rough, as bad news is (${v}, ${all[name].roughness.worst})` : `roughness ${v}: bad news beats (two tones about 20 Hz apart); wants ${rr.atLeast}`)
+      }
+      const heard = bad.map(read).filter((v): v is number => v !== null)
+      const clean = members.filter((name) => !bad.includes(name) && read(name) !== null)
+      if (heard.length && clean.length) {
+        const least = Math.min(...heard)
+        const roughest = clean.reduce((a, b) => (read(b)! > read(a)! ? b : a))
+        const most = read(roughest)!
+        const status: Status = most * rr.apart <= least ? 'pass' : most < least ? 'warn' : 'fail'
+        add('rough', status, most, `under ${round(least / rr.apart, 4)}`, rr.weight,
+          status === 'pass' ? `only the bad news is rough: ${bad.join(', ')} at least ${least}, the roughest other cue ${roughest} ${most}`
+            : `${roughest} reads ${most} (${all[roughest].roughness.worst}) against the bad news's ${least}; only bad news is rough, by ${rr.apart} times`)
+      }
+    }
   }
 
   const alike = new Set((family.alike ?? []).flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`]))

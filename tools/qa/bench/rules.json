@@ -227,7 +227,7 @@
     "link": {"weight": 1},
     "twin": {"length": [0.6, 1.6], "levelDb": 2.5, "weight": 1},
     "register": {"maxOct": 1.5, "weight": 1},
-    "rough": {"weight": 1},
+    "rough": {"atLeast": 0.026, "warnAtLeast": 0.0135, "apart": 2, "weight": 1},
     "distinct": {"warnAt": 0.9, "failAt": 0.96, "weight": 2},
     "tierStep": {"metric": "loudness.perceived", "pass": [4, 8], "warn": [2.5, 10], "weight": 1}
   },

@@ -1,12 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { crc32, inflateSync } from 'node:zlib'
-import { analyze, implied, levels, loudness, masking, oneLine, similarity, stereo, storedStep, tonality, translation, type Metrics } from './bench/analysis.ts'
+import { analyze, implied, levels, loudness, masking, oneLine, roughness, similarity, stereo, storedStep, tonality, translation, type Metrics } from './bench/analysis.ts'
 import { decodeWav, encodeWav, trim } from './bench/audio.ts'
 import { type Pcm, mono, noteOf, truePeak } from './bench/dsp.ts'
 import { picture, thumb } from './bench/picture.ts'
 import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
-import { type Rules, check, describe, judge, judgeFamily, lineOf, loadRules, motif, roughnessOf, scoreOf, takeScore } from './bench/rules.ts'
+import { type Rules, check, describe, judge, judgeFamily, lineOf, loadRules, motif, scoreOf, takeScore } from './bench/rules.ts'
 import { takeFile } from './bench/serve.ts'
 
 const RATE = 48_000
@@ -305,7 +305,7 @@ const RULES: Rules = {
     link: { weight: 1 },
     twin: { length: [0.6, 1.6], levelDb: 2.5, weight: 1 },
     register: { maxOct: 1.5, weight: 1 },
-    rough: { weight: 1 },
+    rough: { atLeast: 0.026, warnAtLeast: 0.0135, apart: 2, weight: 1 },
     distinct: { warnAt: 0.9, failAt: 0.96, weight: 2 },
     tierStep: { metric: 'loudness.perceived', pass: [4, 8], warn: [2.5, 10], weight: 1 },
   },
@@ -413,21 +413,36 @@ test('a family is judged on key, call and answer, motif, register, distinctness 
   assert.equal(twins.results.find((r) => r.id === 'distinct call|again')?.status, 'fail')
 })
 
-test('roughness is partials inside one critical band, and only bad news may carry it', () => {
-  const partials = (...hz: number[]) => {
-    const m = fixture()
-    return { ...m, spectrum: { ...m.spectrum, tonality: 0.9, partials: hz.map((f) => ({ hz: f, db: 0, note: '', cents: 0 })) } } as Metrics
-  }
-  const octave = partials(440, 880), second = partials(440, 494), beating = partials(440, 466)
-  assert.equal(roughnessOf(partials(440)), 0)
-  assert.ok(roughnessOf(octave) < 0.01, `an octave ${roughnessOf(octave)}`)
-  assert.ok(roughnessOf(beating) > roughnessOf(second) && roughnessOf(second) > 5 * roughnessOf(octave), 'a semitone is rougher than a tone, a tone than an octave')
-  const family = { id: 'r', members: ['octave', 'second', 'beating'], rough: ['second'] }
-  const result = (sounds: Record<string, Metrics>) => judgeFamily(RULES, family, sounds).results.find((r) => r.id === 'rough')
-  assert.equal(result({ octave, second })?.status, 'pass')
-  assert.equal(result({ octave, second, beating })?.status, 'warn')
-  assert.match(result({ octave, second, beating })!.text, /beating/)
-  assert.equal(result({ octave, beating }), undefined, 'no bad news in the take, no judgement')
+test('roughness is beating partials by the Plomp and Levelt curve; noise and clicks have none', () => {
+  const tones = (hz: number[], seconds = 0.6) => make(seconds, (t) => hz.reduce((sum, f) => sum + 0.1 * Math.sin(TAU * f * t), 0) * Math.min(1, t / 0.01, (seconds - t) / 0.01))
+  const of = (x: Float32Array) => roughness(x, RATE).value
+  const single = of(tones([440])), octave = of(tones([440, 880])), fifth = of(tones([440, 660])), tone = of(tones([440, 494])), beating = of(tones([440, 455]))
+  assert.equal(single, 0)
+  assert.ok(octave! < 0.002 && fifth! < 0.01, `an octave ${octave}, a fifth ${fifth}`)
+  assert.ok(beating! > tone! && tone! > 10 * fifth!, `15 Hz apart ${beating}, a tone ${tone}, a fifth ${fifth}`)
+  assert.ok(beating! >= 0.05, `two equal tones 15 Hz apart beat: ${beating}`)
+  assert.ok(of(tones([440, 452], 0.25))! > 0.03, 'partials 12 Hz apart are told apart in a quarter second')
+  const quiet = make(0.6, (t) => 0.1 * Math.sin(TAU * 440 * t) + 0.01 * Math.sin(TAU * 455 * t))
+  assert.ok(of(quiet)! < beating! / 4, 'a faint partner beats shallowly')
+  const r = noise(5)
+  assert.equal(of(make(0.6, () => 0.3 * r())), null, 'noise has no steady partials')
+  assert.equal(of(make(0.2, (_, i) => (i >= 480 && i < 492 ? (i % 2 ? -0.8 : 0.8) : 0))), null, 'a click has none')
+  const glide = of(make(0.4, (t) => 0.3 * Math.sin(TAU * 400 * 2 ** (3 * t) * t)))
+  assert.ok(glide === null || glide < 0.01, `a fast glide ${glide}`)
+})
+
+test('only bad news is rough: the family rule reads each member\'s roughness', () => {
+  const at = (value: number | null) => ({ ...fixture(), roughness: { value, steadyMs: 200, worst: 'A4+0c against A4+60c' } }) as Metrics
+  const family = { id: 'r', members: ['wrong', 'right', 'swish'], rough: ['wrong'] }
+  const results = (sounds: Record<string, Metrics>) => judgeFamily(RULES, family, sounds).results
+  const status = (sounds: Record<string, Metrics>, id: string) => results(sounds).find((r) => r.id === id)?.status
+  assert.equal(status({ wrong: at(0.05), right: at(0.004), swish: at(null) }, 'rough'), 'pass')
+  assert.equal(status({ wrong: at(0.05), right: at(0.004) }, 'rough wrong'), 'pass')
+  assert.equal(status({ wrong: at(0.05), right: at(0.03) }, 'rough'), 'warn', 'cleaner, but not by half')
+  assert.equal(status({ wrong: at(0.05), right: at(0.06) }, 'rough'), 'fail')
+  assert.equal(status({ wrong: at(0.01), right: at(0.001) }, 'rough wrong'), 'fail', 'bad news that does not beat')
+  assert.equal(status({ wrong: { ...at(0.05), roughness: undefined } as unknown as Metrics, right: at(0.001) }, 'rough'), 'skip', 'a stored take from before the metric')
+  assert.equal(results({ right: at(0.06) }).some((r) => r.id.startsWith('rough')), false, 'no bad news in the take, no judgement')
 })
 
 test('rules.json is whole: every role, tier and family member it names exists', () => {

@@ -597,6 +597,78 @@ export function melody(x: Float32Array, rate: number, events: Onset[] = [], hop 
   }
 }
 
+export type Roughness = { value: number | null; steadyMs: number; worst: string | null }
+
+export const ROUGH = { seconds: 0.34, hopSeconds: 0.04, loHz: 40, hiHz: 6000, minApartHz: 8, framesDb: 20, prominenceDb: 15, partialsDb: 40, lobe: 3, steady: 0.5, most: 40 }
+
+export function dissonance(f1: number, f2: number): number {
+  const apart = (0.24 / (0.021 * Math.min(f1, f2) + 19)) * Math.abs(f1 - f2)
+  return Math.exp(-3.5 * apart) - Math.exp(-5.75 * apart)
+}
+
+export function aWeight(hz: number): number {
+  const f2 = hz * hz
+  const ra = (12194 ** 2 * f2 * f2) / ((f2 + 20.6 ** 2) * Math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2))
+  return ra * ra * 1.585
+}
+
+export function roughness(x: Float32Array, rate: number): Roughness {
+  const n = pow2(Math.round(ROUGH.seconds * rate)), df = rate / n, hop = Math.round(ROUGH.hopSeconds * rate)
+  const head = x.subarray(0, Math.min(x.length, 8 * rate))
+  const re = new Float64Array(n), im = new Float64Array(n)
+  const lo = Math.max(4, Math.ceil(ROUGH.loHz / df)), hi = Math.min(n / 2 - 5, Math.floor(ROUGH.hiHz / df))
+  const prominent = 10 ** (ROUGH.prominenceDb / 10)
+  type Frame = { e: number; share: number; rough: number; worst: { lo: number; hi: number; d: number } | null }
+  const frames: Frame[] = []
+  for (let c = 0; c < head.length + hop; c += hop) {
+    framePower(head, c, n, re, im)
+    let e = 0, peak = 0
+    for (let k = 1; k < n / 2; k++) e += re[k]
+    for (let k = lo; k <= hi; k++) if (re[k] > peak) peak = re[k]
+    if (e <= 0) continue
+    const floor = peak * 10 ** (-ROUGH.partialsDb / 10)
+    const found: { hz: number; e: number; amp: number }[] = []
+    for (let k = lo; k <= hi; k++) {
+      const v = re[k]
+      if (v < floor || v < re[k - 1] || v < re[k + 1] || v < re[k - 2] || v < re[k + 2]) continue
+      const reach = Math.max(10, Math.round(k * 0.1))
+      const around = Array.from(re.subarray(k - reach, Math.min(n / 2, k + reach + 1))).sort((a, b) => a - b)
+      if (v < around[around.length >> 1] * prominent) continue
+      let lobe = 0
+      for (let j = k - ROUGH.lobe; j <= k + ROUGH.lobe; j++) lobe += re[j]
+      const hz = peakBin(re, k) * df
+      found.push({ hz, e: lobe, amp: Math.sqrt(lobe * aWeight(hz)) })
+    }
+    const kept = found.sort((a, b) => b.e - a.e).slice(0, ROUGH.most)
+    let pitched = 0, heard = 0, rough = 0
+    let worst: Frame['worst'] = null
+    kept.forEach((p, i) => {
+      pitched += p.e
+      heard += p.amp * p.amp
+      for (const q of kept.slice(i + 1)) {
+        if (Math.abs(p.hz - q.hz) < ROUGH.minApartHz) continue
+        const low = Math.min(p.amp, q.amp)
+        const d = p.amp * q.amp * ((2 * low) / (p.amp + q.amp)) ** 3.11 * dissonance(p.hz, q.hz)
+        rough += d
+        if (!worst || d > worst.d) worst = { lo: Math.min(p.hz, q.hz), hi: Math.max(p.hz, q.hz), d }
+      }
+    })
+    frames.push({ e, share: Math.min(1, pitched / e), rough: heard > 0 ? rough / heard : 0, worst: worst && heard > 0 ? { ...worst, d: worst.d / heard } : null })
+  }
+  const loudest = Math.max(0, ...frames.map((f) => f.e))
+  const steady = frames.filter((f) => f.e >= loudest * 10 ** (-ROUGH.framesDb / 10) && f.share >= ROUGH.steady)
+  if (!steady.length) return { value: null, steadyMs: 0, worst: null }
+  let weights = 0, sum = 0
+  let worst: Frame['worst'] = null, most = 0
+  for (const f of steady) {
+    weights += f.e * f.share
+    sum += f.e * f.share * f.rough
+    if (f.worst && f.worst.d * f.e > most) { most = f.worst.d * f.e; worst = f.worst }
+  }
+  const name = (hz: number) => { const p = noteOf(hz); return `${p.note}${p.cents >= 0 ? '+' : ''}${p.cents}c` }
+  return { value: round(sum / weights, 4), steadyMs: steady.length * ROUGH.hopSeconds * 1000, worst: worst ? `${name(worst.lo)} against ${name(worst.hi)}` : null }
+}
+
 export type Stereo = { widthDb: number; width: number; correlation: number; monoLossDb: number; balanceDb: number }
 
 export function stereo(p: Pcm): Stereo {
@@ -951,6 +1023,7 @@ export type Metrics = {
   anatomy: Anatomy
   spectrum: Spectrum
   melody: Melody
+  roughness: Roughness
   stereo: Stereo
   translation: Record<Speaker, Translated>
   masking?: Masking & { over: string }
@@ -984,6 +1057,7 @@ export function analyze(p: Pcm, triggerMs = 0): Analysis {
       anatomy: shape,
       spectrum: tone,
       melody: tone.tonality >= 0.3 ? tune : { ...tune, notes: [], intervals: [], ioisMs: [], contour: 0, lastGlide: 0, firstMidi: null, lastMidi: null, pitchMidi: null },
+      roughness: roughness(m, p.rate),
       stereo: stereo(p),
       translation: translation(p),
       fingerprint: fingerprint(thirds, shape.onsetMs),
