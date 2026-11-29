@@ -2,6 +2,7 @@ export const PATTERNS = {
   open: [40, 40, 40],
   press: [60],
   up: [30, 50, 90],
+  award: [30, 50, 30, 50, 90],
   out: [120, 60, 120],
   refuse: [12],
   verdict: [20, 70, 20, 70, 20],

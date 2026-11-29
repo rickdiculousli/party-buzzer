@@ -21,6 +21,7 @@ export type Action = {
   offsetMs?: number
   spaced?: boolean
   bed?: string
+  endsInMs?: number
   intensity?: number
   overMs?: number
   stopBed?: boolean
@@ -169,7 +170,7 @@ export async function open(ref?: string): Promise<Session> {
           if (a.mix) need('setMix')(a.mix)
           if (a.stopBed) need('stopBed')()
           if (a.intensity !== undefined && a.bed) need('bedIntensity')(a.intensity, 0)
-          if (a.bed) need('startBed')(a.bed, a.offsetMs ?? 0)
+          if (a.bed) need('startBed')(a.bed, a.offsetMs ?? 0, a.endsInMs)
           if (a.intensity !== undefined && !a.bed) need('bedIntensity')(a.intensity, a.overMs ?? 500)
           const opts = { rateScale: a.rateScale ?? 1, offsetMs: a.bed ? 0 : a.offsetMs ?? 0 }
           if (a.recipe && a.cue) need('play')(a.cue, { ...opts, recipe: a.recipe })

@@ -1,12 +1,12 @@
 import { recipeFor, span, STANDARD } from './cues.ts'
-import { BEDS, playBed, rampAt, type Bed, type Ramp } from './music.ts'
+import { BEDS, firstStep, playBed, rampAt, type Bed, type Ramp } from './music.ts'
 import { impulse, onset, render, schedule, SENDS, type Recipe, type Send } from './synth.ts'
 
 export type { Bed }
 
 export type Cue = 'stamp' | 'leader' | 'type' | 'award' | 'penalty'
   | 'join' | 'open' | 'tick' | 'tick-last' | 'time-up' | 'podium' | 'fanfare' | 'climb'
-  | 'phone-open' | 'phone-press' | 'phone-up' | 'phone-out' | 'phone-refuse'
+  | 'phone-open' | 'phone-press' | 'phone-up' | 'phone-award' | 'phone-out' | 'phone-refuse'
   | 'sketch-turn' | 'sketch-yours' | 'sketch-go' | 'sketch-miss' | 'sketch-close' | 'sketch-got'
   | 'sketch-right' | 'sketch-hint' | 'sketch-tick' | 'sketch-all' | 'sketch-timeup' | 'sketch-pass' | 'sketch-over'
   | 'poker-deal' | 'poker-tap' | 'poker-flip' | 'poker-chips' | 'poker-sweep' | 'poker-push' | 'poker-fold' | 'poker-poof' | 'poker-puft' | 'poker-check' | 'poker-allin' | 'poker-drumroll' | 'poker-win' | 'poker-bust' | 'poker-level' | 'poker-tick' | 'poker-auto' | 'poker-nope' | 'poker-detent' | 'poker-react' | 'poker-puck'
@@ -131,7 +131,10 @@ export function setMix(next: Mix): void {
     bus.master.gain.setTargetAtTime(masterGain(mix), ctx.currentTime, GLIDE)
   }
   if (!mix.music) halt()
-  else if (wanted) startBed(wanted)
+  else if (wanted) {
+    const left = ends === null ? undefined : Math.max(0, ends - performance.now())
+    startBed(wanted, left === undefined ? 0 : left % 1000, left)
+  }
 }
 
 export function prime(...cues: Cue[]): void {
@@ -262,6 +265,7 @@ export function playSpaced(cue: Cue | Cue[], scope?: Element): void {
 }
 
 let wanted: Bed | null = null
+let ends: number | null = null
 let bed: { name: Bed; stop: () => void } | null = null
 let intensity: Ramp = { from: 0, to: 0, t0: 0, t1: 0 }
 
@@ -270,18 +274,22 @@ function halt(): void {
   bed = null
 }
 
-export function startBed(name: Bed, offsetMs = 0): void {
+export function startBed(name: Bed, offsetMs = 0, endsInMs?: number): void {
   wanted = name
+  ends = endsInMs === undefined ? null : performance.now() + endsInMs
   if (!mix.music || bed?.name === name) return
   const fade = !!bed
   halt()
   const ac = unlock()
   const at = BEDS[name].latch > 1 ? () => intensity.to : (t: number) => rampAt(intensity, t)
-  bed = { name, stop: playBed(ac, bus!.music, name, at, ac.currentTime + Math.max(0, offsetMs) / 1000, fade, undefined, sendTo('music')) }
+  const wait = Math.max(0, offsetMs)
+  const first = endsInMs === undefined ? 0 : firstStep(name, endsInMs - wait)
+  bed = { name, stop: playBed(ac, bus!.music, name, at, ac.currentTime + wait / 1000, fade, undefined, sendTo('music'), first) }
 }
 
 export function stopBed(): void {
   wanted = null
+  ends = null
   halt()
 }
 

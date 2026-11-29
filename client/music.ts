@@ -175,6 +175,12 @@ export function due(origin: number, len: number, next: number, now: number, ahea
   return { from, to: Math.max(from, Math.floor((now + ahead - origin) / len) + 1) }
 }
 
+export function firstStep(bed: Bed, msToEnd: number): number {
+  const cycle = BEDS[bed].bars * 16
+  const steps = Math.round(Math.max(0, msToEnd) / (sixteenthOf(bed) * 1000))
+  return (cycle - (steps % cycle)) % cycle
+}
+
 export type Ramp = { from: number; to: number; t0: number; t1: number }
 
 export function rampAt(r: Ramp, t: number): number {
@@ -191,6 +197,7 @@ export function playBed(
   fade = false,
   seed = Math.floor(Math.random() * 2 ** 31),
   send?: (kind: Send) => AudioNode,
+  first = 0,
 ): () => void {
   const len = sixteenthOf(bed)
   const { latch } = BEDS[bed]
@@ -218,11 +225,12 @@ export function playBed(
     const { from, to } = due(origin, len, next, ac.currentTime)
     for (let n = from; n < to; n++) {
       const t = origin + n * len
-      if (Math.floor(n / latch) !== held) {
-        held = Math.floor(n / latch)
+      const step = n + first
+      if (Math.floor(step / latch) !== held) {
+        held = Math.floor(step / latch)
         heard = intensity(t)
       }
-      for (const note of sixteenth(bed, n, heard, seed)) render(ac, schedule(note.layers), Math.max(t + note.t, ac.currentTime), 1, undefined, amp, tap)
+      for (const note of sixteenth(bed, step, heard, seed)) render(ac, schedule(note.layers), Math.max(t + note.t, ac.currentTime), 1, undefined, amp, tap)
     }
     next = to
   }

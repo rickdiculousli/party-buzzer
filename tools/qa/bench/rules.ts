@@ -34,16 +34,18 @@ export type Family = {
   pairs?: Pair[]
   alike?: [string, string][]
   rough?: string[]
+  steps?: boolean
 }
 
 export type FamilyRules = {
   key: { cents: number; minHz: number; minTonality: number; floorDb: number; pass: number; warn: number; weight: number }
   line: { minMs: number; glide: number; withinDb: number; joinMs: number; strikeMs: number }
-  contour: { callRise: number; positiveHold: number; negativeFall: number; home: number[]; resolveOn: number[]; weight: number }
+  contour: { positiveHold: number; negativeFall: number; home: number[]; resolveOn: number[]; weight: number }
   motif: { pass: number; warn: number; weight: number }
   link: { weight: number }
   twin: { length: Range; levelDb: number; weight: number }
   register: { maxOct: number; weight: number }
+  rough: { weight: number }
   distinct: { warnAt: number; failAt: number; weight: number }
   tierStep: { metric: string; pass: Range; warn: Range; weight: number }
 }
@@ -232,7 +234,7 @@ export function motif(a: Line, b: Line, mirrored = false): number | null {
   for (let at = 0; at + short.length <= long.length; at++) {
     let pitch = 0, rhythm = 0
     for (let i = 0; i < short.length; i++) {
-      pitch += Math.max(0, 1 - Math.abs(short[i] - long[at + i]) / 5)
+      pitch += Math.max(0, 1 - Math.abs(short[i] - long[at + i]) / 4)
       rhythm += Math.max(0, 1 - Math.abs(Math.log2(Math.max(1, gs[i]) / Math.max(1, gl[at + i]))))
     }
     best = Math.max(best, (0.6 * pitch + 0.4 * rhythm) / short.length)
@@ -242,6 +244,19 @@ export function motif(a: Line, b: Line, mirrored = false): number | null {
 
 const contourOf = (m: Metrics, l: Line) => (l.midi.length > 1 ? round(l.midi.at(-1)! - l.midi[0], 1) : m.melody.notes.length ? m.melody.contour : round(m.spectrum.centroidMoveOct * 12, 1))
 const registerOf = (m: Metrics) => (m.melody.pitchMidi !== null ? m.melody.pitchMidi / 12 : Math.log2(Math.max(20, m.spectrum.centroidHz) / 440) + 69 / 12)
+
+export function roughnessOf(m: Metrics): number {
+  const heard = m.spectrum.partials.map((p) => ({ hz: p.hz, amp: 10 ** (p.db / 20) }))
+  let rough = 0, all = 0
+  heard.forEach((p, i) => {
+    all += p.amp * p.amp
+    for (const q of heard.slice(i + 1)) {
+      const apart = (0.24 / (0.021 * Math.min(p.hz, q.hz) + 19)) * Math.abs(p.hz - q.hz)
+      rough += p.amp * q.amp * (Math.exp(-3.5 * apart) - Math.exp(-5.75 * apart))
+    }
+  })
+  return all > 0 ? round(rough / all, 3) : 0
+}
 
 export type FamilyVerdict = { id: string; score: number; results: Result[] }
 
@@ -276,6 +291,7 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
   const degree = (midi: number) => (((Math.round(midi) - tonic) % 12) + 12) % 12
   const lines = Object.fromEntries(members.map((name) => [name, lineOf(all[name], fr.line)]))
   const endOf = (name: string) => lines[name].midi.at(-1) ?? all[name].melody.lastMidi
+  const startOf = (name: string) => lines[name].midi[0] ?? all[name].melody.firstMidi
   const calls = new Set<string>()
   for (const p of family.pairs ?? []) {
     const tag = `${p.call}>${p.response}`
@@ -299,21 +315,19 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
     }
     if (!calls.has(p.call)) {
       calls.add(p.call)
-      const rise = contourOf(call, lines[p.call])
       const last = endOf(p.call)
       const open = last !== null && !fr.contour.home.includes(degree(last))
-      const ok = rise >= fr.contour.callRise || open
-      add(`call ${p.call}`, ok ? 'pass' : 'fail', rise, `rises ${fr.contour.callRise} semitones or ends off the tonic`, fr.contour.weight,
-        ok ? `asks a question: ${rise >= fr.contour.callRise ? `rises ${rise} semitones` : 'ends off the tonic'}`
-          : `does not ask: it moves ${rise} semitones and ends on the tonic; a call rises or ends off it`)
+      add(`call ${p.call}`, last === null ? 'skip' : open ? 'pass' : 'fail', last === null ? null : degree(last), `ends off the tonic`, fr.contour.weight,
+        last === null ? `no pitch to end on` : open ? `asks a question: ends ${degree(last)} semitones above the tonic`
+          : `does not ask: it ends on the tonic; a call ends off it, however it moves`)
     }
     const move = contourOf(resp, lines[p.response])
     if (p.kind === 'positive') {
       const last = endOf(p.response)
       const home = last === null || fr.contour.resolveOn.includes(degree(last))
       const ok = move >= fr.contour.positiveHold && home
-      add(`answer ${tag}`, ok ? 'pass' : move >= fr.contour.positiveHold || home ? 'warn' : 'fail', move, `holds or rises, and ends on the tonic chord`, fr.contour.weight,
-        ok ? `resolves: moves ${move} semitones and ends on the tonic chord` : `${move < fr.contour.positiveHold ? `falls ${move} semitones` : `moves ${move} semitones`}${home ? '' : ' and ends off the tonic chord'}; a positive answer resolves upward`)
+      add(`answer ${tag}`, ok ? 'pass' : move >= fr.contour.positiveHold || home ? 'warn' : 'fail', move, `holds or rises, and ends on the tonic or its third`, fr.contour.weight,
+        ok ? `resolves: moves ${move} semitones and ends at home` : `${move < fr.contour.positiveHold ? `falls ${move} semitones` : `moves ${move} semitones`}${home ? '' : ' and ends off the tonic and its third'}; a positive answer resolves upward`)
       const asked = endOf(p.call)
       const picks = asked !== null && lines[p.response].midi.some((v) => degree(v) === degree(asked))
       add(`link ${tag}`, picks ? 'pass' : 'warn', null, `holds the call's last note`, fr.link.weight,
@@ -325,10 +339,20 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
         ok ? `falls ${fall} semitones` : `moves ${fall} semitones; a negative answer falls`)
     }
     quote(p.kind === 'negative' ? 'a negative answer should mirror the call: its rhythm, its interval turned down' : 'the answer should quote the call')
-    const apart = round(Math.abs(registerOf(call) - registerOf(resp)), 2)
+    const from = endOf(p.call), to = startOf(p.response)
+    const apart = round(from !== null && to !== null ? Math.abs(to - from) / 12 : Math.abs(registerOf(call) - registerOf(resp)), 2)
     const fits = apart <= fr.register.maxOct
     add(`register ${tag}`, fits ? 'pass' : 'warn', apart, `within ${fr.register.maxOct} octaves`, fr.register.weight,
-      fits ? `${apart} octaves apart` : `${apart} octaves apart; past ${fr.register.maxOct} a call and its answer stop reading as one phrase`)
+      fits ? `the answer starts ${apart} octaves from where the call ended` : `the answer starts ${apart} octaves from where the call ended; past ${fr.register.maxOct} they stop reading as one phrase`)
+  }
+
+  const bad = (family.rough ?? []).filter((name) => all[name])
+  if (bad.length) {
+    const least = Math.min(...bad.map((name) => roughnessOf(all[name])))
+    const rougher = members.filter((name) => !bad.includes(name) && all[name].spectrum.tonality >= fr.key.minTonality && roughnessOf(all[name]) >= least)
+    add('rough', rougher.length ? 'warn' : 'pass', least, `every other pitched cue under ${least}`, fr.rough.weight,
+      rougher.length ? `${rougher.map((name) => `${name} (${roughnessOf(all[name])})`).join(', ')} as rough as the bad news (${bad.join(', ')} ${least}); only bad news is rough`
+        : `only the bad news is rough (${bad.join(', ')} ${least})`)
   }
 
   const alike = new Set((family.alike ?? []).flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`]))
@@ -348,7 +372,7 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
     const vs = members.filter((name) => entryFor(rules, name).tier === tier).map((name) => lookup(all[name], fr.tierStep.metric)).filter((v): v is number => typeof v === 'number')
     return { tier, level: vs.length ? percentile(vs, 0.5) : null }
   }).filter((t): t is { tier: string; level: number } => t.level !== null)
-  for (let i = 1; i < levels.length; i++) {
+  for (let i = 1; family.steps !== false && i < levels.length; i++) {
     const tiersApart = order.indexOf(levels[i].tier) - order.indexOf(levels[i - 1].tier)
     const step = round((levels[i - 1].level - levels[i].level) / tiersApart, 1)
     const status: Status = inside(step, fr.tierStep.pass) ? 'pass' : inside(step, fr.tierStep.warn) ? 'warn' : 'fail'

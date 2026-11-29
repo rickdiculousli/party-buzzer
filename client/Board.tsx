@@ -621,7 +621,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
       const left = Math.max(0, countdown.until - now())
       stopBed()
       bedIntensity(0, 0)
-      startBed('tension', left % 1000)
+      startBed('tension', left % 1000, left)
       bedIntensity(1, left)
     } else if (grooving) {
       bedIntensity(Math.min(1, here / GROOVE_FULL))

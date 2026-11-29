@@ -169,6 +169,7 @@
     "fanfare": {"role": "fanfare", "tier": "hero", "over": "bed-groove-1", "duckDb": -6},
     "time-up": {"role": "negative-sting", "tier": "event", "over": "bed-tension-1", "duckDb": -4},
     "podium": {"role": "positive-sting", "tier": "event", "over": "bed-groove-1", "duckDb": -4},
+    "podium-2nd": {"role": "positive-sting", "tier": "event", "over": "bed-groove-1", "duckDb": -4},
     "join": {"role": "chime", "tier": "signal", "over": "bed-groove-0.5"},
     "open": {"role": "chime", "tier": "signal", "over": "bed-groove-1"},
     "tick": {"role": "tick", "tier": "foley", "over": "bed-tension-0.5"},
@@ -176,7 +177,8 @@
     "stamp": {"role": "tap", "tier": "foley", "over": "bed-tension-1"},
     "type": {"role": "tick", "tier": "foley"},
     "climb": {"role": "whoosh", "tier": "foley", "over": "bed-groove-1"},
-    "phone-up": {"role": "positive-sting", "tier": "event"},
+    "phone-up": {"role": "chime", "tier": "event"},
+    "phone-award": {"role": "positive-sting", "tier": "signal"},
     "phone-open": {"role": "chime", "tier": "signal"},
     "phone-press": {"role": "tap", "tier": "signal"},
     "phone-out": {"role": "negative-sting", "tier": "signal"},
@@ -220,11 +222,12 @@
   "familyRules": {
     "key": {"cents": 35, "minHz": 70, "minTonality": 0.5, "floorDb": -20, "pass": 0.85, "warn": 0.65, "weight": 2},
     "line": {"minMs": 50, "glide": 0.5, "withinDb": 15, "joinMs": 60, "strikeMs": 30},
-    "contour": {"callRise": 1, "positiveHold": -0.5, "negativeFall": -1, "home": [0], "resolveOn": [0, 4, 7], "weight": 2},
+    "contour": {"positiveHold": -0.5, "negativeFall": -1, "home": [0], "resolveOn": [0, 4], "weight": 2},
     "motif": {"pass": 0.6, "warn": 0.4, "weight": 2},
     "link": {"weight": 1},
     "twin": {"length": [0.6, 1.6], "levelDb": 2.5, "weight": 1},
-    "register": {"maxOct": 2.5, "weight": 1},
+    "register": {"maxOct": 1.5, "weight": 1},
+    "rough": {"weight": 1},
     "distinct": {"warnAt": 0.9, "failAt": 0.96, "weight": 2},
     "tierStep": {"metric": "loudness.perceived", "pass": [4, 8], "warn": [2.5, 10], "weight": 1}
   },
@@ -245,31 +248,32 @@
     },
     {
       "id": "countdown",
-      "about": "A clock that tightens, then runs out.",
+      "about": "A clock that tightens, then runs out, over a bed in A minor.",
       "members": ["tick", "tick-last", "time-up"],
-      "key": {"tonic": "C", "scale": "major"},
+      "key": {"tonic": "A", "scale": "minor"},
       "pairs": [
         {"call": "tick-last", "response": "time-up", "kind": "negative"}
       ]
     },
     {
       "id": "room",
-      "about": "The lobby and the finale: joins, the podium steps, the winner.",
-      "members": ["join", "podium", "fanfare"],
+      "about": "The lobby and the finale: joins, the podium steps, the winner. Second place plays the podium a tone up, and that step is the call the fanfare answers.",
+      "members": ["join", "podium", "podium-2nd", "fanfare"],
       "key": {"tonic": "C", "scale": "major"},
       "pairs": [
-        {"call": "podium", "response": "fanfare", "kind": "positive"}
-      ]
+        {"call": "podium-2nd", "response": "fanfare", "kind": "positive"}
+      ],
+      "alike": [["podium", "podium-2nd"]]
     },
     {
       "id": "phone",
-      "about": "One player's phone: it opens (the call), the press lands, and the phone says you are up or out.",
-      "members": ["phone-open", "phone-press", "phone-up", "phone-out", "phone-refuse"],
+      "about": "One player's phone: it opens, the press lands, you are up (the call), and the verdict answers it. Right and wrong are a mirrored pair.",
+      "members": ["phone-open", "phone-press", "phone-up", "phone-award", "phone-out", "phone-refuse"],
       "key": {"tonic": "C", "scale": "major"},
       "pairs": [
-        {"call": "phone-open", "response": "phone-up", "kind": "positive"},
-        {"call": "phone-open", "response": "phone-out", "kind": "negative"},
-        {"call": "phone-up", "response": "phone-out", "kind": "mirror"}
+        {"call": "phone-up", "response": "phone-award", "kind": "positive"},
+        {"call": "phone-up", "response": "phone-out", "kind": "negative"},
+        {"call": "phone-award", "response": "phone-out", "kind": "mirror"}
       ],
       "rough": ["phone-out"]
     },
@@ -293,6 +297,13 @@
         {"call": "poker-allin", "response": "poker-bust", "kind": "negative"}
       ],
       "alike": [["poker-chips", "poker-push"], ["poker-deal", "poker-flip"], ["poker-deal", "poker-fold"], ["poker-flip", "poker-fold"], ["poker-fold", "poker-puft"], ["poker-deal", "poker-puft"], ["poker-flip", "poker-puft"]]
+    },
+    {
+      "id": "apart",
+      "about": "Cues of different families that one room hears in one question and must tell apart. Only their likeness is judged here.",
+      "members": ["open", "phone-open", "phone-up", "phone-award", "award", "penalty", "phone-out", "join", "climb", "tick", "tick-last", "time-up"],
+      "alike": [["award", "penalty"]],
+      "steps": false
     }
   ]
 }

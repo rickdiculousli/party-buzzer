@@ -6,7 +6,7 @@ import { settleMs } from './Spoken.tsx'
 import { PlayerDuel } from './PlayerDuel.tsx'
 import { PlayerItems } from './PlayerItems.tsx'
 import { finaleCalled, lastUp, momentOf, phoneOf } from '../shared/wall.ts'
-import { QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type Award, type QuizReactKind, type State } from '../shared/protocol.ts'
+import { isPenalty, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type Award, type QuizReactKind, type State } from '../shared/protocol.ts'
 import { scoreKey } from '../shared/scoring.ts'
 import { MINIGAMES } from './minigames.tsx'
 import { MinigameReady, readyShown } from './MinigameReady.tsx'
@@ -24,6 +24,7 @@ import { LinkContext, Lamp } from './PlayerBar.tsx'
 import { haptic } from './haptics.ts'
 import { play, prime, setMix, unlock } from './sound.ts'
 import { pressLag } from './link.ts'
+import { VERDICT_NOTE_MS } from './board-cues.ts'
 
 const SHORT_PX = 420
 
@@ -155,14 +156,23 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   }, !preview)
   const open = preview?.open ?? opening.open
 
+  const out = barred && (!round?.award || !!told)
+  const outHeard = useRef(false)
   useEffect(() => {
-    if (preview) return
-    if (!ready || !barred) return
+    if (!barred) outHeard.current = false
+    if (preview || !ready || !out || outHeard.current) return
+    outHeard.current = true
     haptic('out')
-    play('phone-out')
-  }, [barred, ready, preview])
+    play('phone-out', { offsetMs: VERDICT_NOTE_MS })
+  }, [barred, out, ready, preview])
 
   const won = mine?.leader === true
+  const right = won && !!told && !isPenalty(told)
+  useEffect(() => {
+    if (preview || !ready || !right) return
+    haptic('award')
+    play('phone-award', { offsetMs: VERDICT_NOTE_MS })
+  }, [right, ready, preview])
   const up = won && round?.phase === 'LOCKED'
   useEffect(() => {
     if (preview || !ready || !up) return
@@ -180,7 +190,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     if (!trimmed) return
     localStorage.setItem('playerName', trimmed)
     audio.current = unlock()
-    prime('phone-open', 'phone-press', 'phone-up', 'phone-out', 'phone-refuse')
+    prime('phone-open', 'phone-press', 'phone-up', 'phone-award', 'phone-out', 'phone-refuse')
     play('phone-press')
     haptic('press')
     void navigator.mediaDevices

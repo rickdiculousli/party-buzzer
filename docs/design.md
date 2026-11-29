@@ -443,13 +443,21 @@ holds a suspended chord on G. `award` finishes the climb, G up to C, and
 `penalty` answers the same call the other way, stepping down E to A onto the
 relative minor in the bells' rhythm. `time-up` is the penalty's cousin, the
 same fall struck instead of buzzed, landing on the countdown bed's A. The
-phone plays the phrase small and an octave up: `phone-open` is the G the
-board's call lands on, `phone-up` rises to it while the slam plays, and
-`phone-out` is the penalty's fall. Every two-note cue in the phrase keeps one
+phone plays the phrase small and an octave up: `phone-open` is the C the
+board's call starts on, `phone-up` is the whole call, C to G, when the round
+locks to you, about a second after the slam, and the verdict answers it as the
+board does: `phone-award` finishes G up to C and `phone-out` steps down E to A.
+A phone's verdict waits until the board has told it and lands on the board's
+first verdict note (`VERDICT_NOTE_MS` after the thud), so a phone doubles the
+room and never runs ahead of it. Timbre carries meaning across surfaces: a
+bell with bar partials means right, a rough reed means wrong, and a call is a
+plain mallet. Every two-note cue in the phrase keeps one
 rhythm, the second note 110 ms after the first, so a call and its answers are
-heard as the same gesture. The finale is a second phrase, F, G, then the
-fanfare's C, and each podium step quotes the fanfare's pickup: two short
-notes, then the stab. No cue is a bare square blip, and none
+heard as the same gesture. A cue that can sound inside another takes a note of
+the other's chord: an overtake's mallet is the E of the award it lands in, and
+a late buzz's knock falls G to C under the slam. The finale is a second phrase, F, G, then the
+fanfare's C with C as its top note, and each podium step quotes the fanfare's
+pickup: two short notes, then the stab. No cue is a bare square blip, and none
 plays a file.
 
 A hero is built in layers, each in its own band with its own envelope, so the
@@ -468,7 +476,9 @@ a television, which plays little under 100 Hz, loses nothing it needs: the
 weight a small speaker hears is the octave above it. Bad news stays rough but keeps
 its energy above 150 Hz, where a television speaker can play it, so wrong
 sounds as loud as right on any speaker; the roughness is a reed with
-partners a little above and below its pitch.
+partners a little above and below its pitch. Only bad news is rough: the
+slam's chord keeps G, C and F apart and puts its D an octave up, so no two of
+its notes beat, and the penalty states its minor with a quiet C over the A.
 
 Loudness is a tier, not a taste: hero for the three moments a question turns on
 and the winner, event for a result, signal for information, foley for anything
@@ -477,23 +487,24 @@ plainer and quieter than one that fires once a night.
 
 | Cue | Plays when | Tier |
 |---|---|---|
-| `leader` | A player buzzes in first: a crack, a kick with a sub under it, and a reed chord on G, C, D and F that dies away like a struck note | hero |
+| `leader` | A player buzzes in first: a crack, a kick with a sub under it, and a reed chord on G, C and F with D above them, dying away like a struck note | hero |
 | `award` | A right answer is scored: a thud, then a struck bell rising G to C over a low C, each strike with its upper partials and a tick of air | hero |
-| `penalty` | A wrong answer is scored: the same thud, then a rough reed stepping down E to A | hero |
-| `fanfare` | The winner is named: a brass call up the C chord, held over a timpani note and a wash of air | hero |
+| `penalty` | A wrong answer is scored: the same thud, then a rough reed stepping down E to A, a quiet C over the A | hero |
+| `fanfare` | The winner is named: a brass call up the C chord to C on top, held over a timpani note and a wash of air | hero |
 | `podium` | A finale step (3rd, then 2nd): two pickup notes on C, then a kick and a brass stab with F on top | event |
 | `time-up` | A countdown reaches zero: two low struck notes, E then A | event |
 | `join` | A player joins the room: one mallet note on C | signal |
 | `open` | The buzzers open: two quick mallet notes, C to G, the second left ringing | signal |
-| `tick-last` | Seconds 3, 2 and 1 of a countdown: the tick, a third higher, with weight | signal |
-| `stamp` | A mark lands on the timeline: a dry key click with a small thud under it | foley |
+| `tick-last` | Seconds 3, 2 and 1 of a countdown: the tick, a third higher, falling E to A, with weight | signal |
+| `stamp` | A mark lands on the timeline: a dry key click with a small thud under it, falling G to C | foley |
 | `type` | The spoken line types a chunk | foley |
 | `tick` | Seconds 10 to 4 of a countdown: a wood tick | foley |
-| `climb` | A standings row overtakes another: a swish and a mallet note | foley |
-| `phone-up` | Your phone, when you win the buzz: two rising notes, D to G | event |
-| `phone-open` | Your phone, when the buzzers open: one note, where `phone-up` is two | signal |
+| `climb` | A standings row overtakes another: a swish and a mallet note on E | foley |
+| `phone-up` | Your phone, when you won the buzz and the round locks: the board's call an octave up, two mallet notes, C to G | event |
+| `phone-award` | Your phone, when your answer is told right: the award's bell, small, G to C, on the board's bells | signal |
+| `phone-open` | Your phone, when the buzzers open: one mallet note on C, where `phone-up` is two | signal |
 | `phone-press` | Your phone, when your press registers | signal |
-| `phone-out` | Your phone, when you are locked out: a small reed stepping down E to A, a plain note over it so a phone speaker carries the fall | signal |
+| `phone-out` | Your phone, when your wrong answer is told, or at once when you are locked out with no verdict: a small reed stepping down E to A on the board's reed, a plain note over it so a phone speaker carries the fall | signal |
 | `phone-refuse` | Your phone, when you press a buzzer that is not open: a dull tick | foley |
 
 A layer can be produced four ways. A layer that uses none is one dry voice in
@@ -532,7 +543,8 @@ kick, brushed hats with a little swing and a marimba hook that comes back every
 four bars while the answers between are new each pass. Its intensity is how
 full the room is: mallet and chords for an empty room, then the bass, then the
 drums, then the whole pattern, changing only at a bar line. `tension` is a
-countdown: a pulse on A at 120 BPM with a clock tic on the backbeat, and
+countdown: a pulse at 120 BPM with a clock tic on the backbeat, three seconds
+on A and a fourth walking F, F, G, G back to it, and
 its intensity is time running out: the pulse swells and its filter opens the
 whole way down, an octave joins the off-beats from a quarter in, the tic
 doubles, and a riser climbs the A minor pentatonic over the last tenth. The
@@ -542,9 +554,11 @@ levelled by what it holds, not by its loudest hit (the median of its 400ms
 windows): the full groove holds about -33 LUFS, just under the foley tier so
 it sits under speech, and a countdown climbs from about -38 to -31. A bed's
 loudest moment stays under the signal cues that play over it. A hero or event cue ducks it for its
-own length. A countdown hands `tension` its whole length once, as a ramp, and
+own length. A countdown hands `tension` its whole length once, as a ramp,
 starts it on a second, so the bed's pulse and the countdown's ticks share one
-clock.
+clock, and starts it on the step of its four-second pattern that ends the
+pattern at zero: the last second is always F, F, G, G, `time-up`'s A resolves
+it, and the last `tick-last` falls to A over the F.
 
 The room's mix is one volume, a music switch and a mute. A limiter guards the
 master and no cue reaches it alone.
@@ -1597,8 +1611,9 @@ waiting, as `navigator.vibrate` replaces a pattern.
 | Buzzers open | `open` `[40, 40, 40]` | `phone-open`: one high mallet note |
 | You buzzed, joined, or tested | `press` `[60]` | `phone-press`: a plunger thock with a bright edge |
 | You picked, guessed, or reacted | `pick` `[30]` | `phone-press` for a pick or a guess |
-| You are the leader and the round locks | `up` `[30, 50, 90]` | `phone-up` |
-| Locked out | `out` `[120, 60, 120]` | `phone-out`: a low reed falling a fourth, the longest of the set |
+| You are the leader and the round locks | `up` `[30, 50, 90]` | `phone-up`: the call, two mallet notes |
+| Your answer is told right | `award` `[30, 50, 30, 50, 90]` | `phone-award`: the award's bell, small |
+| Your wrong answer is told, or you are locked out with no verdict | `out` `[120, 60, 120]` | `phone-out`: a reed stepping down a fifth |
 | A press on a buzzer that is not open | `refuse` `[12]` | `phone-refuse`: a dull tick |
 | Someone else's verdict | `verdict` `[20, 70, 20, 70, 20]` | — (the room hears the board) |
 

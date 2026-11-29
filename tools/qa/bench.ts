@@ -186,6 +186,7 @@ try {
   } else if (command === 'scenes') {
     const program = loadProgram()
     for (const b of program.beds) console.log(`bed ${b.bed}: ${b.bars} bars at intensity ${b.intensities.join(', ')}`)
+    for (const [name, v] of Object.entries(program.variants ?? {})) console.log(`variant ${name}: ${v.cue} at rate ${v.rateScale}`)
     for (const [name, s] of Object.entries(program.scenes)) console.log(`scene ${name} (${s.seconds} s): ${s.about}`)
   } else if (command === 'look') {
     if (!rest[0]) throw new Error('usage: look <file | cue:name | recipe:file.json | bed:name@intensity | scene:name>')
