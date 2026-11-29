@@ -446,6 +446,16 @@ function bandEnergy(power: Float64Array, hz: number, lo: number, hi: number): nu
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
+function flatnessOf(power: Float64Array, hz: number): number {
+  let logSum = 0, linSum = 0, count = 0
+  for (let k = Math.max(1, Math.ceil(100 / hz)); k <= Math.min(power.length - 1, Math.floor(8000 / hz)); k++) {
+    logSum += Math.log(power[k] + 1e-30)
+    linSum += power[k]
+    count++
+  }
+  return count && linSum > 0 ? Math.exp(logSum / count) / (linSum / count) : 0
+}
+
 export function spectrum(x: Float32Array, rate: number, fine: Stft): Spectrum {
   const { power, hz } = energySpectrum(x, rate)
   const total = bandEnergy(power, hz, 20, 20000) || FLOOR_E
@@ -460,11 +470,8 @@ export function spectrum(x: Float32Array, rate: number, fine: Stft): Spectrum {
     const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length
     tilt = xs.reduce((a, v, i) => a + (v - mx) * (ys[i] - my), 0) / (xs.reduce((a, v) => a + (v - mx) ** 2, 0) || 1)
   }
-  let weighted = 0, logSum = 0, linSum = 0, count = 0
-  for (let k = Math.max(1, Math.ceil(20 / hz)); k < Math.min(power.length, Math.ceil(20000 / hz)); k++) {
-    weighted += power[k] * k * hz
-    if (k * hz >= 100 && k * hz <= 8000) { logSum += Math.log(power[k] + 1e-30); linSum += power[k]; count++ }
-  }
+  let weighted = 0
+  for (let k = Math.max(1, Math.ceil(20 / hz)); k < Math.min(power.length, Math.ceil(20000 / hz)); k++) weighted += power[k] * k * hz
   const nb = fine.bands.length
   const tracks: number[] = []
   let most = 0
@@ -501,11 +508,16 @@ export function spectrum(x: Float32Array, rate: number, fine: Stft): Spectrum {
     centroidRangeOct: round(tracks.length ? percentile(tracks, 0.95) - percentile(tracks, 0.05) : 0, 2),
     harshDb: round(clamp(db10(Math.max(peakBand, total * 1e-8)) - db10(Math.max(around, total * 1e-8)), -40, 40), 1),
     mudDb: round(clamp(db10(Math.max(mud, total * 1e-8)) - db10(Math.max(beside, total * 1e-8)), -40, 40), 1),
-    flatness: round(count ? Math.exp(logSum / count) / (linSum / count || 1) : 0, 3),
+    flatness: round(flatnessOf(power, hz), 3),
     tonality: tonality(x, rate),
     partials: found,
     ...harmonicity(found),
   }
+}
+
+function peakBin(power: Float64Array, k: number): number {
+  const a = Math.log(power[k - 1] + 1e-30), b = Math.log(power[k] + 1e-30), c = Math.log(power[k + 1] + 1e-30)
+  return k + (a - 2 * b + c === 0 ? 0 : clamp((0.5 * (a - c)) / (a - 2 * b + c), -0.5, 0.5))
 }
 
 export type Note = { ms: number; lengthMs: number; midi: number; startMidi: number; endMidi: number; db: number }
@@ -541,9 +553,7 @@ export function melody(x: Float32Array, rate: number, events: Onset[] = [], hop 
     }
     const lobe = re[k - 2] + re[k - 1] + re[k] + re[k + 1] + re[k + 2]
     if (total <= 0 || lobe < total * 0.25 || k <= lo) continue
-    const a = Math.log(re[k - 1] + 1e-30), b = Math.log(re[k] + 1e-30), c = Math.log(re[k + 1] + 1e-30)
-    const shift = a - 2 * b + c === 0 ? 0 : (0.5 * (a - c)) / (a - 2 * b + c)
-    pitch[f] = midiOf((k + clamp(shift, -0.5, 0.5)) * df)
+    pitch[f] = midiOf(peakBin(re, k) * df)
   }
   const top = Math.max(...energy, 0)
   const starts = new Set(events.map((o) => Math.round(o.ms / 1000 / hop)))
@@ -644,18 +654,21 @@ export function implied(x: Float32Array, rate: number, cutoff: number): number |
     for (let k = a; k <= Math.floor(cutoff / df); k++) below += p[k]
     if (below < e * 0.05) continue
     for (let k = a; k <= b; k++) if (p[k] > p[k0]) k0 = k
-    if (lobe(p, k0) < below * 0.2) continue
+    if (lobe(p, k0) < below * 0.2 || p[k0] < p[k0 - 1] || p[k0] < p[k0 + 1]) continue
+    const f0 = peakBin(p, k0)
     low += lobe(p, k0)
+    const found = new Float64Array(12)
     for (let h = 2; h <= 10; h++) {
-      const centre = h * k0
+      const centre = h * f0, slack = 0.1 + centre * 0.006
       if (centre * df < cutoff || centre >= n / 2 - 3) continue
-      const reach = Math.max(2, Math.round(centre * 0.02))
-      let km = centre - reach
-      for (let k = centre - reach; k <= centre + reach; k++) if (p[k] > p[km]) km = k
-      if (p[km] <= p[km - 1] || p[km] <= p[km + 1]) continue
+      let km = Math.floor(centre - slack)
+      for (let k = km; k <= Math.ceil(centre + slack); k++) if (p[k] > p[km]) km = k
+      if (p[km] <= p[km - 1] || p[km] <= p[km + 1] || Math.abs(peakBin(p, km) - centre) > slack) continue
       const span = p.slice(Math.floor(centre * 0.8), Math.min(n / 2, Math.ceil(centre * 1.25)))
-      if (p[km] >= 4 * percentile(span, 0.5)) harm += lobe(p, km)
+      if (p[km] >= 4 * percentile(span, 0.5)) found[h] = lobe(p, km)
     }
+    const common = (x: number, y: number): number => (y ? common(y, x % y) : x)
+    if (found.reduce((g, e, h) => (e > 0 ? common(g, h) : g), 0) === 1) for (const e of found) harm += e
   }
   return low > 0 ? round(Math.max(-60, db10(harm / low)), 1) : null
 }
@@ -678,7 +691,9 @@ export function translation(p: Pcm): Record<Speaker, Translated> {
   })) as Record<Speaker, Translated>
 }
 
-export type Masking = { marginDb: Record<BandName, number>; audibleBands: number; bestDb: number; worstDb: number }
+export type Masking = { marginDb: Record<BandName, number>; realBands: number; audibleBands: number; bestDb: number; worstDb: number }
+
+export const REAL_SHARE = 0.05
 
 function smoothed(st: Stft, seconds: number): Float64Array[] {
   const nb = st.bands.length, span = Math.max(1, Math.round(seconds / st.hop))
@@ -704,9 +719,13 @@ export function masking(cue: Pcm, bed: Pcm, duckDb = 0): Masking {
   const margin = cueDb.map((v, i) => clamp(v - bedDb[i], -60, 60))
   const heard = margin.filter((_, i) => cueDb[i] >= top - 30)
   const main = margin.filter((_, i) => cueDb[i] >= top - 12)
+  const energy = a.map((v) => v.reduce((sum, e) => sum + e, 0))
+  const whole = energy.reduce((sum, e) => sum + e, 0)
+  const real = margin.filter((_, i) => whole > 0 && energy[i] >= whole * REAL_SHARE)
   return {
     marginDb: Object.fromEntries(BANDS.map((band, i) => [band.name, round(margin[i], 1)])) as Record<BandName, number>,
-    audibleBands: heard.filter((v) => v >= 6).length,
+    realBands: real.length,
+    audibleBands: real.filter((v) => v >= 6).length,
     bestDb: round(Math.max(...heard), 1),
     worstDb: round(Math.min(...main), 1),
   }
@@ -738,6 +757,193 @@ export function similarity(a: number[], b: number[]): number {
   return aa > 0 && bb > 0 ? round(ab / Math.sqrt(aa * bb), 3) : 0
 }
 
+export const STEP_MS = 10
+const SMOOTH_MS = 5
+const MAX_POINTS = 300
+
+export function levels(x: Float32Array, rate: number, stepMs = STEP_MS): Float64Array {
+  const a = 1 - Math.exp(-1000 / (SMOOTH_MS * rate))
+  const y = new Float64Array(x.length), cum = new Float64Array(x.length + 1)
+  let acc = 0
+  for (let i = 0; i < x.length; i++) { acc += (x[i] * x[i] - acc) * a; y[i] = acc }
+  acc = 0
+  for (let i = x.length - 1; i >= 0; i--) { acc += (y[i] - acc) * a; y[i] = acc }
+  for (let i = 0; i < x.length; i++) cum[i + 1] = cum[i] + y[i]
+  const per = (stepMs * rate) / 1000
+  const out = new Float64Array(Math.max(1, Math.ceil(x.length / per)))
+  for (let f = 0; f < out.length; f++) {
+    const lo = Math.max(0, Math.round((f - 0.5) * per)), hi = Math.min(x.length, Math.round((f + 0.5) * per))
+    out[f] = hi > lo ? (cum[hi] - cum[lo]) / (hi - lo) : 0
+  }
+  return out
+}
+
+export type Series = { stepMs: number; level: Float64Array; bands: Float64Array[] }
+
+export function series(x: Float32Array, rate: number, stepMs = STEP_MS, named: Stft = stft(x, rate, BANDS)): Series {
+  const level = levels(x, rate, stepMs)
+  const nb = named.bands.length, reach = Math.max(1, stepMs / (named.hop * 1000))
+  const bands = Array.from({ length: nb }, (_, b) => {
+    const out = new Float64Array(level.length)
+    for (let f = 0; f < out.length; f++) {
+      const centre = (f * stepMs) / (named.hop * 1000)
+      let sum = 0, weights = 0
+      for (let g = Math.max(0, Math.ceil(centre - reach)); g <= Math.min(named.frames - 1, Math.floor(centre + reach)); g++) {
+        const w = 1 - Math.abs(g - centre) / reach
+        sum += w * named.power[g * nb + b]
+        weights += w
+      }
+      out[f] = weights > 0 ? sum / weights : 0
+    }
+    return out
+  })
+  return { stepMs, level, bands }
+}
+
+export type Telemetry = { stepMs: number; db: number[]; bands: Record<BandName, number[]> }
+
+export const TELEMETRY_FLOOR = -90
+export const storedStep = (seconds: number): number => {
+  let step = STEP_MS
+  while ((seconds * 1000) / step > MAX_POINTS) step *= 2
+  return step
+}
+
+export const oneLine = (json: string): string => json.replace(/\[\n[\s\d.,eE+-]*\]/g, (list) => list.replace(/\s+/g, ''))
+
+export function telemetry(s: Series): Telemetry {
+  const whole = (v: Float64Array) => Array.from(v, (e) => Math.max(TELEMETRY_FLOOR, Math.round(db10(e))) + 0)
+  return { stepMs: s.stepMs, db: whole(s.level), bands: Object.fromEntries(BANDS.map((b, i) => [b.name, whole(s.bands[i])])) as Record<BandName, number[]> }
+}
+
+export type Shape = {
+  eventMs: number
+  peakMs: number
+  within3Ms: number
+  within6Ms: number
+  decay: { first10Ms: number | null; next10Ms: number | null; to20Ms: number | null; earlyDbPer100: number | null; lateDbPer100: number | null; ratio: number | null }
+  cliff: { db: number; atMs: number; fromDb: number; overDb: number }
+  underDb: number
+  bands: { peakMs: Record<BandName, number | null>; downMs: Record<BandName, number | null>; alike: number | null }
+  tail: { fromMs: number | null; lengthMs: number; tonality: number | null; flatness: number | null; widthDb: number | null }
+  events: { peakDb: number[]; dipDb: number[]; fallDbPer100: number[] }
+  dipDb: number | null
+}
+
+const NO_BANDS = Object.fromEntries(BANDS.map((b) => [b.name, null])) as Record<BandName, number | null>
+const NO_DECAY: Shape['decay'] = { first10Ms: null, next10Ms: null, to20Ms: null, earlyDbPer100: null, lateDbPer100: null, ratio: null }
+const NO_TAIL: Shape['tail'] = { fromMs: null, lengthMs: 0, tonality: null, flatness: null, widthDb: null }
+
+function crossing(db: ArrayLike<number>, from: number, to: number, floor: number): number {
+  let k = from
+  for (let i = from; i < to; i++) if (db[i] >= floor) k = i
+  return k + 1 < to && db[k] > db[k + 1] ? k + Math.min(1, (db[k] - floor) / (db[k] - db[k + 1])) : k
+}
+
+const FALL_DB = 20
+const TAIL_DB = [30, 50]
+
+export function shapeOf(p: Pcm, s: Series, a: Anatomy): Shape {
+  const n = s.level.length, step = s.stepMs, per100 = 100 / step
+  if (a.durationMs <= 0)
+    return {
+      eventMs: 0, peakMs: 0, within3Ms: 0, within6Ms: 0, decay: NO_DECAY,
+      cliff: { db: 0, atMs: 0, fromDb: 0, overDb: 0 }, underDb: -60, bands: { peakMs: NO_BANDS, downMs: NO_BANDS, alike: null }, tail: NO_TAIL,
+      events: { peakDb: [], dipDb: [], fallDbPer100: [] }, dipDb: null,
+    }
+  const db = Float64Array.from(s.level, (v) => db10(v))
+  const frame = (ms: number) => Math.min(n - 1, Math.max(0, Math.round(ms / step)))
+  const eventsMs = a.eventsMs.length ? a.eventsMs : [a.onsetMs]
+  const starts = eventsMs.map(frame)
+  const ends = starts.map((_, k) => Math.max(starts[k] + 1, starts[k + 1] ?? n))
+  const peaks = starts.map((from, k) => {
+    let top = from
+    for (let i = from; i < ends[k]; i++) if (db[i] > db[top]) top = i
+    return top
+  })
+  const loudest = peaks.reduce((best, i) => (db[i] > db[best] ? i : best))
+  const top = db[loudest]
+  const last = peaks.findLastIndex((i) => db[i] >= top - 12)
+  const pk = peaks[last], peak = db[pk]
+
+  const down = (by: number) => crossing(db, pk, n, peak - by)
+  const c3 = down(3), c6 = down(6), c10 = down(FALL_DB / 2), c20 = down(FALL_DB)
+  const fell = c20 < n - 1
+  const reach = (by: number) => {
+    let i = starts[last]
+    while (db[i] < peak - by) i++
+    return i > starts[last] ? i - (db[i] - (peak - by)) / (db[i] - db[i - 1]) : i
+  }
+  const first10 = Math.max(1, (c10 - reach(3)) * step), next10 = Math.max(1, (c20 - c10) * step)
+
+  const held = Float64Array.from(db, (v) => Math.max(v, peak - FALL_DB))
+  const drops = held.map((v, i) => (i < pk ? 0 : v - held[Math.min(n - 1, i + per100)]))
+  const drop = drops.reduce((most, d) => Math.max(most, d), 0)
+  const at = drop > 0 ? drops.findLastIndex((d) => d >= drop - 1) : pk
+  const before = at - per100 >= reach(3) ? Math.max(0, held[at - per100] - held[at]) : drop
+
+  let low = 0, all = 0
+  for (let f = starts[last]; f < n; f++) {
+    if (db[f] < peak - 10) continue
+    low += s.bands[0][f] + s.bands[1][f]
+    for (const band of s.bands) all += band[f]
+  }
+
+  const bandDb = s.bands.map((band) => Float64Array.from(band, (v) => db10(v)))
+  const tops = bandDb.map((band) => band.reduce((best, v, i) => (v > band[best] ? i : best), 0))
+  const strongest = Math.max(...tops.map((k, i) => bandDb[i][k]))
+  const active = tops.map((k, i) => bandDb[i][k] >= strongest - 24)
+  const named = (of: (i: number) => number) => Object.fromEntries(BANDS.map((b, i) => [b.name, active[i] ? round(of(i), 0) : null])) as Record<BandName, number | null>
+  const downs = tops.map((k, i) => crossing(bandDb[i], k, n, bandDb[i][k] - FALL_DB) * step)
+  const energy = s.bands.map((band) => band.reduce((sum, v) => sum + v, 0))
+  const whole = energy.reduce((sum, e) => sum + e, 0)
+  const lasting = downs.filter((_, i) => energy[i] >= whole * REAL_SHARE).map((ms) => Math.max(step, ms - a.onsetMs))
+  let together = 0, pairs = 0
+  for (let i = 0; i < lasting.length; i++) for (let j = i + 1; j < lasting.length; j++) {
+    together += Math.min(lasting[i], lasting[j]) / Math.max(lasting[i], lasting[j])
+    pairs++
+  }
+
+  const t0 = Math.ceil(down(TAIL_DB[0])), t1 = Math.floor(down(TAIL_DB[1]))
+  let tail = NO_TAIL
+  if (fell && t1 - t0 >= 3) {
+    const from = Math.round((t0 * step * p.rate) / 1000), length = Math.min(p.left.length, Math.round((t1 * step * p.rate) / 1000)) - from
+    const cut = (x: Float32Array) => x.slice(from, from + length).map((v, i) => v * (0.5 - 0.5 * Math.cos((2 * Math.PI * (i + 0.5)) / length)))
+    const left = cut(p.left)
+    const piece: Pcm = { rate: p.rate, left, right: p.left === p.right ? left : cut(p.right) }
+    const m = mid(piece), spec = energySpectrum(m, p.rate)
+    tail = { fromMs: t0 * step, lengthMs: (t1 - t0) * step, tonality: tonality(m, p.rate), flatness: round(flatnessOf(spec.power, spec.hz), 3), widthDb: stereo(piece).widthDb }
+  }
+
+  const floor = top - 60
+  const dips = peaks.slice(1).map((next, k) => {
+    let lowest = Infinity
+    for (let i = peaks[k]; i <= next; i++) if (db[i] < lowest) lowest = db[i]
+    return round(Math.min(db[peaks[k]], db[next]) - Math.max(lowest, floor), 1)
+  })
+  const falls = peaks.map((from, k) => {
+    let to = from
+    while (to < ends[k] - 1 && db[to] >= db[from] - 10) to++
+    return to > from ? round(((db[from] - Math.max(db[to], floor)) * per100) / (to - from), 1) : 0
+  })
+
+  return {
+    eventMs: eventsMs[last],
+    peakMs: pk * step,
+    within3Ms: round((c3 - reach(3)) * step, 0),
+    within6Ms: round((c6 - reach(6)) * step, 0),
+    decay: fell
+      ? { first10Ms: round(first10, 0), next10Ms: round(next10, 0), to20Ms: round(first10 + next10, 0), earlyDbPer100: round(1000 / first10, 1), lateDbPer100: round(1000 / next10, 1), ratio: round(first10 / next10, 2) }
+      : NO_DECAY,
+    cliff: { db: round(drop, 1), atMs: at * step, fromDb: round(held[at] - peak, 1), overDb: round(drop - before, 1) },
+    underDb: round(Math.max(-60, db10(all > 0 ? low / all : 0)), 1),
+    bands: { peakMs: named((i) => tops[i] * step), downMs: named((i) => downs[i]), alike: pairs ? round(together / pairs, 2) : null },
+    tail,
+    events: { peakDb: peaks.map((i) => round(db[i] - top, 1)), dipDb: dips, fallDbPer100: falls },
+    dipDb: dips.length ? round(percentile(dips, 0.5), 1) : null,
+  }
+}
+
 export type Metrics = {
   seconds: number
   silent: boolean
@@ -750,6 +956,8 @@ export type Metrics = {
   masking?: Masking & { over: string }
   mixer?: { limiterDb: number | null }
   fingerprint: number[]
+  shape: Shape
+  telemetry: Telemetry
 }
 
 export type Analysis = { metrics: Metrics; onsets: Onset[] }
@@ -765,6 +973,8 @@ export function analyze(p: Pcm, triggerMs = 0): Analysis {
   const loud = loudness(p)
   const tone = spectrum(m, p.rate, fine)
   const tune = melody(m, p.rate, found)
+  const traced = series(m, p.rate, STEP_MS, named)
+  const kept = storedStep(m.length / p.rate)
   return {
     onsets: found.map((o) => ({ ...o, ms: Math.max(o.ms, shape.onsetMs) })),
     metrics: {
@@ -777,6 +987,8 @@ export function analyze(p: Pcm, triggerMs = 0): Analysis {
       stereo: stereo(p),
       translation: translation(p),
       fingerprint: fingerprint(thirds, shape.onsetMs),
+      shape: shapeOf(p, traced, shape),
+      telemetry: telemetry(kept === STEP_MS ? traced : series(m, p.rate, kept, named)),
     },
   }
 }

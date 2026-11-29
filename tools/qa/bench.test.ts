@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { crc32, inflateSync } from 'node:zlib'
-import { analyze, implied, loudness, masking, similarity, stereo, tonality, translation, type Metrics } from './bench/analysis.ts'
+import { analyze, implied, levels, loudness, masking, oneLine, similarity, stereo, storedStep, tonality, translation, type Metrics } from './bench/analysis.ts'
 import { decodeWav, encodeWav, trim } from './bench/audio.ts'
 import { type Pcm, mono, noteOf, truePeak } from './bench/dsp.ts'
 import { picture, thumb } from './bench/picture.ts'
@@ -126,6 +126,10 @@ test('small speakers drop a bare sub and keep one whose harmonics sit above the 
   assert.equal(translation(mono(rich, RATE)).laptop.weight, 'implied')
   assert.equal(translation(mono(sine(1000, 0.3), RATE)).phone.weight, 'none')
   assert.equal(translation(mono(sine(150, 0.3), RATE)).tv.weight, 'kept')
+  const tones = (...hz: number[]) => make(1, (t) => hz.reduce((sum, f, i) => sum + (i ? 0.2 : 0.4) * Math.sin(TAU * f * t), 0))
+  assert.ok(implied(tones(62, 261.63, 392, 523.25), RATE, 170)! < -30, 'a chord over a sub it is no harmonic of implies no bass')
+  assert.ok(implied(tones(60, 180, 300), RATE, 170)! > -12, 'odd harmonics alone imply their fundamental')
+  assert.ok(implied(tones(60, 300, 600), RATE, 170)! < -30, 'a harmonic and its octave imply a fifth harmonic, not the fundamental')
 })
 
 test('masking is the margin of a cue over its bed, band by band', () => {
@@ -136,6 +140,96 @@ test('masking is the margin of a cue over its bed, band by band', () => {
   const loud = masking(cue, mono(sine(1100, 0.3), RATE))
   assert.ok(loud.worstDb < -8, `worst ${loud.worstDb}`)
   near(masking(cue, mono(sine(1100, 0.3), RATE), -6).marginDb.mid - loud.marginDb.mid, 6, 0.01, 'a ducked bed')
+  const trace = masking(mono(make(1, (t) => 0.1 * Math.sin(TAU * 1000 * t) + 0.005 * Math.sin(TAU * 40 * t)), RATE), mono(sine(1100, 0.3), RATE))
+  assert.ok(trace.marginDb.sub > 6, `a sub the bed leaves clear: ${trace.marginDb.sub}`)
+  assert.equal(trace.realBands, 1)
+  assert.equal(trace.audibleBands, 0, 'a band holding under a twentieth of the cue is not what makes it audible')
+})
+
+const shapeOf = (left: Float32Array, right = left) => analyze({ rate: RATE, left, right }).metrics.shape
+const fading = (t60: number) => (t: number) => 10 ** ((-3 * t) / t60)
+const lead = (x: Float32Array, seconds = 0.02) => { const out = new Float32Array(x.length + Math.round(seconds * RATE)); out.set(x, out.length - x.length); return out }
+
+test('telemetry is level over time in whole dB, a step no coarser than a sound needs', () => {
+  near(10 * Math.log10(levels(sine(1000, 0.5, 0.5), RATE)[25]), -9.03, 0.05, 'a held sine at half scale')
+  const click = levels(make(0.3, (_, i) => (i === 4800 ? 1 : 0)), RATE)
+  near(10 * Math.log10(click[11] / click[14]), 26, 3, 'an impulse falls at the smoother\'s 87 dB per 100 ms')
+  const { telemetry: t } = analyze(mono(lead(make(0.5, (s) => 0.5 * Math.sin(TAU * 1000 * s) * fading(0.6)(s)), 0.1), RATE)).metrics
+  assert.equal(t.stepMs, 10)
+  assert.equal(t.db.length, 60)
+  assert.equal(t.db[0], -90)
+  near(t.db[12], -11, 1, 'level 20 ms into the tone')
+  near(t.db[12] - t.db[22], 10, 1, 'a T60 of 600 ms loses 10 dB in 100 ms')
+  near(t.bands.mid[22], t.db[22], 1, 'a 1 kHz tone is all in the mid band')
+  assert.ok(t.bands.sub[22] < -60, `sub ${t.bands.sub[22]}`)
+  assert.deepEqual([2.9, 8, 21.3].map(storedStep), [10, 40, 80])
+  const card = { name: 'x [1, 2]', db: [-1, -2.5, 3e-7], range: [null, 4], bands: { sub: [], mid: [-90, 0] } }
+  const stored = oneLine(JSON.stringify(card, null, 1))
+  assert.deepEqual(JSON.parse(stored), card)
+  assert.ok(stored.includes('"db": [-1,-2.5,3e-7]') && stored.includes('"mid": [-90,0]'), stored)
+})
+
+test('a decaying burst falls evenly; a held block with a gated end holds, then steps', () => {
+  const r = noise(11)
+  const burst = shapeOf(lead(make(0.7, (t) => 0.5 * r() * fading(0.6)(t))))
+  near(burst.decay.earlyDbPer100!, 10, 2, 'early slope of a T60 of 600 ms')
+  near(burst.decay.lateDbPer100!, 10, 2, 'late slope')
+  near(burst.decay.ratio!, 1, 0.3, 'late over early')
+  near(burst.decay.to20Ms!, 200, 30, 'time to fall 20 dB')
+  near(burst.within6Ms, 70, 35, 'within 6 dB')
+  assert.ok(Math.abs(burst.cliff.overDb) < 4, `no step: ${burst.cliff.overDb}`)
+  const block = shapeOf(lead(make(0.6, (t) => 0.5 * r() * Math.min(1, Math.max(0, (0.42 - t) / 0.02)))))
+  near(block.within3Ms, 405, 25, 'a 400 ms block stays within 3 dB')
+  near(block.within6Ms, 410, 25, 'and within 6 dB')
+  assert.ok(block.decay.ratio! > 6, `late over early ${block.decay.ratio}`)
+  assert.ok(block.decay.earlyDbPer100! < 3 && block.decay.lateDbPer100! > 20, `slopes ${block.decay.earlyDbPer100}, ${block.decay.lateDbPer100}`)
+  near(block.cliff.atMs, 420, 20, 'where the gate begins')
+  assert.ok(block.cliff.overDb > 12 && block.cliff.fromDb > -3, `a step of ${block.cliff.db} dB, ${block.cliff.overDb} over, from ${block.cliff.fromDb}`)
+  assert.ok(block.bands.alike! > 0.9, `a block's bands end together: ${block.bands.alike}`)
+  const layered = shapeOf(lead(make(0.8, (t) => 0.3 * (Math.sin(TAU * 100 * t) * fading(0.9)(t) + Math.sin(TAU * 1000 * t) * fading(0.3)(t) + Math.sin(TAU * 4000 * t) * fading(0.1)(t)))))
+  near(layered.bands.downMs.presence!, 55, 20, 'the high layer is 20 dB down first')
+  near(layered.bands.downMs.mid!, 120, 25, 'the middle one next')
+  near(layered.bands.downMs.bass!, 320, 45, 'the low one last')
+  assert.equal(layered.bands.downMs.air, null)
+  assert.ok(layered.bands.alike! < 0.5, `three layers that end in turn: ${layered.bands.alike}`)
+  assert.ok(layered.underDb > -4 && layered.underDb < -1, `the low layer is part of the strike's top 10 dB: ${layered.underDb}`)
+  const bare = shapeOf(lead(sine(1000, 0.3, 0.3)))
+  assert.equal(bare.bands.alike, null, 'one band has no other to be like')
+  assert.ok(bare.underDb < -40, `a 1 kHz tone has no lows under it: ${bare.underDb}`)
+})
+
+test('a tail is told by what it is made of: a bare tone, or noise with width', () => {
+  const r = noise(5), a = noise(6), b = noise(7)
+  const hit = () => make(0.6, (t) => 0.5 * r() * fading(0.12)(t))
+  const toned = shapeOf(lead(hit().map((v, i) => v + 0.012 * Math.sin((TAU * 440 * i) / RATE) * fading(1.2)(i / RATE))))
+  assert.ok(toned.tail.tonality! > 0.9, `a sine release reads tonal: ${toned.tail.tonality}`)
+  assert.equal(toned.tail.widthDb, -80)
+  assert.ok(toned.tail.lengthMs > 150, `tail of ${toned.tail.lengthMs} ms`)
+  const room = (side: () => number) => lead(hit().map((v, i) => v + 0.012 * side() * fading(1.2)(i / RATE)))
+  const roomy = shapeOf(room(a), room(b))
+  assert.ok(roomy.tail.tonality! < 0.4, `a noise tail: ${roomy.tail.tonality}`)
+  assert.ok(roomy.tail.widthDb! > -10, `two channels of their own noise are wide: ${roomy.tail.widthDb}`)
+  assert.ok(roomy.tail.flatness! > toned.tail.flatness!)
+  assert.equal(shapeOf(lead(make(0.2, (t) => 0.5 * Math.sin(TAU * 1000 * t) * Math.min(1, t / 0.005)))).tail.fromMs, null, 'a sound that never falls has no tail')
+})
+
+test('two strikes give a dip between them and a decay each; the last one is the sound\'s fall', () => {
+  const strikes = (gap: number, second = 0.3) => {
+    const x = new Float32Array(RATE)
+    x.set(make(0.4, (t) => 0.3 * Math.sin(TAU * 440 * t) * Math.exp(-t / 0.05)), 2400)
+    x.set(make(0.4, (t) => second * Math.sin(TAU * 659.26 * t) * Math.exp(-t / 0.05)).map((v, i) => v + x[2400 + gap * RATE + i]), 2400 + gap * RATE)
+    return shapeOf(x)
+  }
+  const apart = strikes(0.3)
+  assert.equal(apart.events.peakDb.length, 2)
+  near(apart.eventMs, 350, 15, 'the last strike')
+  near(apart.events.dipDb[0], 45, 8, 'a note left to ring 300 ms at 17 dB per 100 ms')
+  near(apart.dipDb!, apart.events.dipDb[0], 0.01, 'the median of one dip')
+  for (const fall of apart.events.fallDbPer100) near(fall, 17.4, 2.5, 'each strike falls at its own rate')
+  near(apart.decay.earlyDbPer100!, 17.4, 2.5, 'the fall is the last strike\'s')
+  near(apart.decay.ratio!, 1, 0.2, 'an even decay')
+  near(strikes(0.1).events.dipDb[0], 12, 4, 'a second strike 100 ms on, before the first has gone')
+  near(strikes(0.3, 0.02).eventMs, 50, 15, 'a strike 12 dB or more under the loudest is not the last')
 })
 
 test('the fingerprint tells a low thud from a high tick and matches a sound with itself', () => {
@@ -243,6 +337,13 @@ test('a tier rule moves with the tier, and a gated or string rule judges as writ
   assert.equal(check(small, { translation: { laptop: { weight: 'lost' } } }, null).status, 'fail')
   assert.equal(check(gated, { anatomy: { t60Ms: 10 }, spectrum: { tonality: 0.9 } }, null).status, 'skip')
   assert.equal(check(gated, { anatomy: { t60Ms: 10 }, spectrum: { tonality: 0.1 } }, null).status, 'fail')
+  const tail = { id: 'tail', metric: 'anatomy.t60Ms', pass: [280, 1900] as [number, number], needs: { metric: 'shape.tail.tonality', pass: [null, 0.86] as [null, number], warn: [null, 0.97] as [null, number], high: 'a bare tone: {value}' } }
+  const rung = (t60Ms: number, tonality: number | null) => check(tail, { anatomy: { t60Ms }, shape: { tail: { tonality } } }, null)
+  assert.equal(rung(400, 0.3).status, 'pass')
+  assert.deepEqual([rung(400, 0.93).status, rung(400, 0.93).text], ['warn', 'tail: a bare tone: 0.93'])
+  assert.equal(rung(400, 0.99).status, 'fail')
+  assert.equal(rung(100, 0.93).status, 'fail', 'a rule keeps the worse of its own verdict and its need')
+  assert.equal(rung(400, null).status, 'pass', 'an unmeasured need does not judge')
 })
 
 test('a sound is scored by weight over the rules that applied', () => {

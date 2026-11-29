@@ -16,6 +16,7 @@ export type Rule = {
   warnIn?: string[]
   relativeTo?: 'tier'
   when?: { metric: string; atLeast?: number; atMost?: number }
+  needs?: Omit<Rule, 'id' | 'weight' | 'needs'>
   unit?: string
   weight?: number
   low?: string
@@ -86,7 +87,16 @@ export function describe([lo, hi]: Range, unit = ''): string {
 
 const fill = (template: string, value: string, target: string) => template.replaceAll('{value}', value).replaceAll('{target}', target)
 
+const WORSE: Status[] = ['skip', 'pass', 'warn', 'fail']
+
 export function check(rule: Rule, metrics: unknown, tierDb: number | null): Result {
+  const own = verdictOf(rule, metrics, tierDb)
+  if (!rule.needs || own.status === 'skip') return own
+  const also = verdictOf({ ...rule.needs, id: rule.id, weight: rule.weight }, metrics, tierDb)
+  return WORSE.indexOf(also.status) > WORSE.indexOf(own.status) ? also : own
+}
+
+function verdictOf(rule: Rule, metrics: unknown, tierDb: number | null): Result {
   const weight = rule.weight ?? 1, unit = rule.unit ?? ''
   const skip = (why: string): Result => ({ id: rule.id, status: 'skip', value: null, target: '', weight, text: `${rule.id}: ${why}` })
   if (rule.when) {
@@ -119,13 +129,18 @@ export function scoreOf(results: Result[], credit: Rules['credit']): number {
   return all > 0 ? round((100 * got) / all, 1) : 100
 }
 
-export function judge(rules: Rules, entry: Entry, metrics: Metrics): Verdict {
-  const role = entry.role && rules.roles[entry.role] ? entry.role : null
-  const tierDb = entry.tier !== undefined && entry.tier in rules.tiers ? rules.tiers[entry.tier] : null
+export function judged(rules: Rules, metrics: Metrics): Metrics {
   const heard = lineOf(metrics, rules.familyRules.line)
   const line = { notes: heard.midi.length, contour: heard.midi.length > 1 ? round(heard.midi.at(-1)! - heard.midi[0], 1) : metrics.melody.contour }
   const span = { bodyMs: Math.max(0, metrics.anatomy.bodyEndMs - metrics.anatomy.onsetMs) }
-  const results = [...rules.every, ...(role ? rules.roles[role].rules : [])].map((rule) => check(rule, { ...metrics, line, span } as Metrics, tierDb))
+  return { ...metrics, line, span } as Metrics
+}
+
+export function judge(rules: Rules, entry: Entry, metrics: Metrics): Verdict {
+  const role = entry.role && rules.roles[entry.role] ? entry.role : null
+  const tierDb = entry.tier !== undefined && entry.tier in rules.tiers ? rules.tiers[entry.tier] : null
+  const read = judged(rules, metrics)
+  const results = [...rules.every, ...(role ? rules.roles[role].rules : [])].map((rule) => check(rule, read, tierDb))
   return { role, tier: entry.tier ?? null, score: scoreOf(results, rules.credit), results }
 }
 
@@ -351,6 +366,8 @@ export function takeScore(rules: Rules, sounds: number[], families: number[]): n
   return round((s * rules.take.sounds + f * rules.take.families) / (rules.take.sounds + rules.take.families), 1)
 }
 
-export function metricsOf(rules: Rules, role: string | null): string[] {
-  return [...new Set([...rules.every, ...(role && rules.roles[role] ? rules.roles[role].rules : [])].map((r) => r.metric))]
+export function rulesOf(rules: Rules, role: string | null): Omit<Rule, 'id'>[] {
+  return [...rules.every, ...(role && rules.roles[role] ? rules.roles[role].rules : [])].flatMap((r) => (r.needs ? [r, r.needs] : [r]))
 }
+
+export const metricsOf = (rules: Rules, role: string | null): string[] => [...new Set(rulesOf(rules, role).map((r) => r.metric))]

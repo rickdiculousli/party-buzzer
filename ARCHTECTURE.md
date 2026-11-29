@@ -748,7 +748,9 @@ endpoints and `anim.html` do not ship in the production build.
 
 `npm run bench` renders the real audio engine offline in headless Chromium and
 keeps each run as a take under `.qa/sound/takes/`: WAVs, pictures and a
-scorecard judged by `tools/qa/bench/rules.json`. Its analysis takes PCM and
+scorecard judged by `tools/qa/bench/rules.json`. The scorecard holds each
+sound's level over time beside its metrics, and a take's WAVs can be measured
+again without rendering. Its analysis takes PCM and
 imports no engine code; only `bench/engine.ts` bundles `client/sound.ts`,
 and it can bundle any commit's. `npm run bench:audition` serves `bench.html`,
 which lists and plays the takes through a read-only development middleware;

@@ -399,13 +399,16 @@ is made of and climb it from take to take.
   npm run bench -- take <slug> --why "…" --number 3 --replace       # render over take 03
   npm run bench -- ledger                               # the takes and their scores
   npm run bench -- compare 00 latest [--only leader]    # deltas per sound; side-by-sides into .qa/sound/compare/
+  npm run bench -- compare 00 latest --trace leader [--bands] [--step 25]   # one sound's level over time in both takes, side by side
+  npm run bench -- trace latest leader [--bands] [--step 25]   # one sound's level over time as a table, under its shape figures
   npm run bench -- rescore 00                           # judge a take's stored metrics against today's rules.json and redraw it
+  npm run bench -- reanalyse 00                         # measure a take's stored WAVs again, then judge and redraw it
   npm run bench -- look cue:leader [--rate 1.122]       # one sound: metrics, verdict, a WAV and a picture in .qa/sound/look/
   npm run bench -- look recipe:candidate.json#leader    # a recipe from a JSON file (an array of layers, or a map of them)
   npm run bench -- look bed:groove@0.5 --bars 8         # a bed at an intensity
   npm run bench -- look scene:question                  # a scene
   npm run bench -- look some/file.mp3 --role impact --tier hero   # any audio file (WAV read directly, the rest through ffmpeg)
-  npm run bench -- calibrate [dir] [--role impact]      # reference sounds' metrics per role, beside today's thresholds
+  npm run bench -- calibrate [dir] [--role impact] [--metric shape.cliff.db,anatomy.tailMs]   # reference sounds' metrics per role, beside today's thresholds
   npm run bench -- scenes                               # what a take renders besides the cues
   npm run bench:audition                                # the audition page, at /bench.html on the dev server
 
@@ -426,7 +429,8 @@ starts, intensity ramps and mix changes, written the way the board calls them.
 
 **A take** holds, under `.qa/sound/takes/<nn>-<slug>/`: `wav/` (16-bit
 stereo), `png/` (a picture per sound), `thumb/`, `sheet-<n>.png` (contact
-sheets, 24 sounds each), `scorecard.json` (every metric and rule result),
+sheets, 24 sounds each), `scorecard.json` (every metric and rule result, and
+each sound's level over time, a list of numbers to a line),
 `recipes.json` (the recipes, tiers and bed tempos that were rendered),
 `rules.json` (the rules it was judged by), `take.json` (the commit, the
 rationale, the scores, and a note for each cue whose tier or role in the rules
@@ -480,17 +484,78 @@ below are the ones a rule names.
 - `translation.phone|laptop|tv`: the sound through a speaker model (a
   fourth-order highpass at 450, 180 and 90 Hz): `lostDb` (perceived loudness
   lost), `lowShare` (energy under the cutoff), `impliedDb` (harmonics of the
-  lost fundamental that sit above the cutoff, against that fundamental) and
-  `weight`: `none` (no lows to lose), `kept`, `implied` or `lost`.
+  strongest low partial the speaker loses, against that partial) and
+  `weight`: `none` (no lows to lose), `kept`, `implied` or `lost`. A harmonic
+  is a spectral peak within about 10 cents of a multiple of that partial, and
+  the multiples found must share no factor: a lone harmonic, or one and its
+  octave, implies some other note.
 - `masking`, for a cue the rules place over a bed: `marginDb` per band (the
   cue's loudest 100 ms over the bed's 90th-percentile 100 ms, the bed ducked
-  as the mixer ducks it), `audibleBands` and `worstDb`.
+  as the mixer ducks it), `realBands` (the bands holding a twentieth or more
+  of the cue's energy), `audibleBands` (how many of those clear the bed by
+  6 dB) and `worstDb`.
 - `mixer.limiterDb`, for a scene: the limiter's deepest gain reduction.
 - `fingerprint`: third-octave levels in eight time slots, for telling two
   cues apart.
+- `telemetry`: level over time as numbers. `db` is the whole sound and
+  `bands` each of the six, in whole dBFS from -90, one value every `stepMs`
+  from the start of the file. The step is 10 ms, doubled for a longer sound
+  until the series fits 300 points: every cue reads at 10 ms, an 8 s bed at
+  40, a 21 s bed at 80. The level is the mean square through a smoother that
+  looks 5 ms each way, averaged over the step, which shows a 20 ms transient
+  and a 100 ms cliff. The band levels are the picture's strips.
+- `shape`: figures read from that series at 10 ms. They describe the sound's
+  last strike: the last event whose peak is within 12 dB of the loudest
+  (`eventMs`; in a single gesture, the whole sound). `peakMs`, `cliff.atMs`,
+  `tail.fromMs` and the band times are positions, in milliseconds from the
+  start of the file, the axis of `trace` and of the picture; the others are
+  lengths.
+  - `within3Ms` and `within6Ms`: the plateau, from the first point within 3
+    (or 6) dB of the strike's peak to the last.
+  - `decay`: the fall through the strike's top 20 dB. `first10Ms` runs from
+    the first point within 3 dB of the peak to the last point within 10 dB,
+    `next10Ms` from there to the last point within 20 dB, and `to20Ms` is
+    both. `earlyDbPer100` and `lateDbPer100` are the same two as slopes, and
+    `ratio` is late over early: 1 for an even decay, under 1 for a hit that
+    drops and then rings, far over 1 for a sound that holds and is then let
+    go. All are null for a sound that ends before it has fallen 20 dB.
+  - `cliff`: the steepest 100 ms of that fall. `db` is the drop (levels are
+    held at 20 dB under the peak, so 20 is the most), `atMs` the latest start
+    that gives it, `fromDb` the level there against the peak, and `overDb`
+    the drop less the drop over the 100 ms before it: a gate after a held
+    level reads high, an even decay near 0. A step that starts within 100 ms
+    of the top is the fall itself and reads 0.
+  - `bands`: per band, `peakMs` and `downMs` (its last point within 20 dB of
+    its own peak), null where the band's peak is more than 24 dB under the
+    strongest band's. `alike` says whether the bands move as one block or in
+    turn: over the bands holding a twentieth or more of the energy, the mean
+    over pairs of the shorter time from the onset to `downMs` against the
+    longer. A block reads near 1, a transient over a long low layer near 0;
+    null with fewer than two such bands.
+  - `tail`: the stretch between 30 and 50 dB under the strike's peak:
+    `fromMs`, `lengthMs`, and what it is made of, measured on that stretch
+    alone: `tonality`, `flatness` and `widthDb`. A bare sine release reads a
+    tonality near 1 at a width of -80; a room reads a low tonality, or a real
+    width. Null where the stretch is under 30 ms.
+  - `underDb`: energy below 250 Hz against the whole, over the strike's top
+    10 dB: the weight under the notes.
+  - `events`: for each event, `peakDb` (against the loudest), `dipDb` (how
+    far the level falls between its peak and the next one's, under the
+    quieter of the two) and `fallDbPer100` (its own decay, over its first
+    10 dB or until the next event). `shape.dipDb` is the median dip.
+
+`trace` prints a sound's series as a table, one row a step, with `--bands`
+for the six bands and `--step` for another step in milliseconds, under the
+sound's shape figures; `compare --trace` prints two takes' series side by
+side with the change. Both read the take's WAV, so they work on any take and
+at any step.
 
 **A picture** (1500 px wide) reads top to bottom. The header carries the
-score and the main numbers. The waveform is scaled to its own peak (the
+score and the main numbers. Its last line is the shape: the time within 6 dB
+of the peak, the fall's early and late slope and their ratio, the steepest
+step with where it starts and how far it stands over the 100 ms before, how
+alike the bands are, the tail's tonality and the lows under the last strike.
+The waveform is scaled to its own peak (the
 factor is at its left), with markers for the onset, the last point within
 10 dB of the peak, the -20 and -40 dB decay points and the -60 dB end; white
 ticks under it are the events. The spectrogram runs 20 Hz to 20 kHz on a log
@@ -515,7 +580,9 @@ where. `compare` stacks the two takes of a sound on one time axis.
   open), a `weight`, and the advice to print when the value is `low` or
   `high`; `relativeTo: "tier"` shifts the ranges by the sound's tier,
   `in`/`warnIn` judge a word, `when` skips the rule when a gate metric is out
-  of range.
+  of range, and `needs` holds a second metric with ranges and advice of its
+  own: the rule takes the worse of the two verdicts (an impact's tail must
+  ring long enough, and must not be a bare tone).
 - `sounds`: each cue's `role`, `tier` and the bed it plays `over` (with
   `duckDb`). A name ending in `*` matches by prefix (`bed-*`, `scene-*`).
 - `familyRules` and `families`: relations across cues. A family has
@@ -546,9 +613,15 @@ where. `compare` stacks the two takes of a sound on one time axis.
 `calibrate` reads a folder of reference sounds whose `index.json` gives each
 file a `role` (`.qa/sound/refs/` by default) and prints, per role, the 10th,
 25th, 50th, 75th and 90th percentile of every metric that role's rules read,
-beside the pass range. Role thresholds were set from that table: pass from
-about the 25th percentile, warn from about the 10th. Change a threshold in
+beside the pass range; `--metric` adds any other metric to the table, to see
+a figure's spread before a rule reads it. Role thresholds were set from that
+table: pass from about the 25th percentile and warn from about the 10th for a
+floor, the 75th and the 90th for a ceiling. Change a threshold in
 `rules.json`, then `rescore` a take to see what it does without rendering.
+`rescore` judges the metrics a take stored. A take made before a metric
+existed, or before one changed, gets it from `reanalyse`, which measures the
+take's WAVs again (about a minute and a half) and then judges and redraws;
+neither renders.
 
 **The audition page** (`client/bench.html`, dev server only) lists
 `.qa/sound/takes/*` through a middleware in `vite.config.ts`. Rows are sounds,
@@ -579,6 +652,18 @@ Limits:
   television.
 - Reference packs are normalized near full scale, so calibration is not
   evidence about a tier's level; tier levels stay the loudness standard's.
+- The level smoother reads a fall faster than about 87 dB per 100 ms as 87,
+  and shows a hard onset as a rise over the 20 ms before it. A tick's shape
+  figures sit near that floor: its `to20Ms` reads about 25 ms however short
+  it is.
+- Band levels carry the blur of their windows, as the picture's strips do: a
+  low band's `peakMs` and `downMs` are good to about 40 ms under 110 Hz and
+  20 ms under 250 Hz, so a sound of 50 ms reads as layers ending in turn.
+- Shape figures are read against the strike's peak. A head that stands 10 dB
+  or more over what follows makes the rest read as tail, so a held body
+  under it shows in the trace and not in `decay` or `cliff`.
+- `reanalyse` measures 16-bit WAVs. A figure that reads a sound's quietest
+  part, such as the `burstDb` of a 30 ms tick, can differ from the render's.
 
 ## tools/qa/filmstrip.ts
 

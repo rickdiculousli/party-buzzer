@@ -1,13 +1,13 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, resolve } from 'node:path'
-import { analyze, lookup, type Metrics } from './bench/analysis.ts'
+import { analyze, BANDS, lookup, type Metrics, series, type Series, type Shape, storedStep, TELEMETRY_FLOOR } from './bench/analysis.ts'
 import { encodeWav, load, trim } from './bench/audio.ts'
-import { type Pcm, percentile } from './bench/dsp.ts'
+import { type Pcm, db10, mid, percentile } from './bench/dsp.ts'
 import { type Layers, cut, open, ROOT } from './bench/engine.ts'
 import { picture } from './bench/picture.ts'
 import { png } from './bench/png.ts'
-import { type Entry, entryFor, judge, loadRules, metricsOf } from './bench/rules.ts'
-import { compare, LEAD, list, loadProgram, make, PRE, rescore, shownOf, TAKES } from './bench/takes.ts'
+import { type Entry, entryFor, judge, judged, loadRules, metricsOf, rulesOf } from './bench/rules.ts'
+import { compare, find, LEAD, list, loadProgram, make, PRE, rescore, shownOf, TAKES, wavOf } from './bench/takes.ts'
 
 const USAGE = `sound bench: render through the real engine, measure, picture, judge, and keep takes.
 
@@ -16,12 +16,18 @@ const USAGE = `sound bench: render through the real engine, measure, picture, ju
   ledger                          list the takes with their scores
   compare <take> <take> [--only <word,word>]
       metric and score deltas per sound; side-by-sides into .qa/sound/compare/
+  compare <take> <take> --trace <sound> [--bands] [--step <ms>]
+      one sound's level over time in both takes, side by side
+  trace <take> <sound> [--bands] [--step <ms>]
+      one sound's level over time as a table, with its shape figures
   rescore <take>                  judge a take's stored metrics against today's rules.json and redraw it
+  reanalyse <take>                measure a take's stored WAVs again with today's analysis, then judge and redraw it
   look <target> [--role <role>] [--tier <tier>] [--at <git-ref>] [--rate <x>] [--bars <n>] [--out <dir>] [--json]
       one sound: metrics, verdict, a WAV and a picture. A target is an audio file,
       cue:<name>, recipe:<file.json>[#<name>], bed:<bed>@<intensity> or scene:<name>
-  calibrate [<dir>] [--role <role>]
-      measure a folder of reference sounds (roles in its index.json) and print each rule metric's spread per role
+  calibrate [<dir>] [--role <role>] [--metric <path,path>]
+      measure a folder of reference sounds (roles in its index.json) and print each rule metric's spread per role,
+      and the spread of any other metric named
   scenes                          list the scenes and beds a take renders
 
 A take is named by its id (00-baseline), its slug, its number, or "latest".`
@@ -29,9 +35,31 @@ A take is named by its id (00-baseline), its slug, its number, or "latest".`
 const args = process.argv.slice(2)
 const flag = (name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined }
 const has = (name: string) => args.includes(`--${name}`)
-const VALUED = new Set(['why', 'at', 'recipes', 'only', 'number', 'role', 'tier', 'rate', 'bars', 'out'])
+const VALUED = new Set(['why', 'at', 'recipes', 'only', 'number', 'role', 'tier', 'rate', 'bars', 'out', 'metric', 'step', 'trace'])
 const words = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1]?.startsWith('--') && VALUED.has(args[i - 1].slice(2))))
 const only = flag('only')?.split(',').filter(Boolean)
+
+function shapeLines(s: Shape): string[] {
+  const d = s.decay, c = s.cliff, t = s.tail
+  const perBand = (of: Shape['bands']['peakMs']) => BANDS.map((b) => `${b.name} ${of[b.name] ?? '-'}`).join(' ')
+  return [
+    `  shape      last strike at ${s.eventMs} ms, level peak at ${s.peakMs} | within 3 dB of it for ${s.within3Ms} ms, within 6 dB for ${s.within6Ms} | ${d.ratio === null ? 'never falls 20 dB' : `falls 10 dB in ${d.first10Ms} ms (${d.earlyDbPer100} dB per 100 ms), the next 10 in ${d.next10Ms} ms (${d.lateDbPer100}): ${d.ratio} times as fast`} | steepest 100 ms of the fall ${c.db} dB, at ${c.atMs} ms from ${c.fromDb} dB, ${c.overDb} dB more than the 100 ms before`,
+    `  bands      peak at ${perBand(s.bands.peakMs)} ms | 20 dB down at ${perBand(s.bands.downMs)} ms | alike ${s.bands.alike ?? '-'}`,
+    `  tail       ${t.fromMs === null ? 'none between 30 and 50 dB under the peak' : `${t.lengthMs} ms from ${t.fromMs} ms: tonality ${t.tonality}, flatness ${t.flatness}, width ${t.widthDb} dB`} | lows under the last strike ${s.underDb} dB`,
+    ...(s.events.peakDb.length > 1 ? [`  strikes    peaks ${s.events.peakDb.join(', ')} dB | dips between ${s.events.dipDb.join(', ')} dB (median ${s.dipDb}) | each falls ${s.events.fallDbPer100.join(', ')} dB per 100 ms`] : []),
+  ]
+}
+
+function traced(word: string, sound: string): { id: string; pcm: Pcm; series: Series; shape: Shape } {
+  const take = find(word)
+  if (!take.sounds.some((row) => row.name === sound)) throw new Error(`take ${take.id} has no sound ${sound}; it has ${take.sounds.map((row) => row.name).join(', ')}`)
+  const pcm = wavOf(take, sound)
+  const step = Math.max(5, Number(flag('step') ?? storedStep(pcm.left.length / pcm.rate)))
+  return { id: take.id, pcm, series: series(mid(pcm), pcm.rate, step), shape: analyze(pcm).metrics.shape }
+}
+
+const dbOf = (power: number | undefined) => (power === undefined ? null : Math.max(TELEMETRY_FLOOR, db10(power)))
+const cell = (v: number | null, places = 1) => (v === null ? '-' : v.toFixed(places))
 
 function report(name: string, m: Metrics): string[] {
   const l = m.loudness, a = m.anatomy, s = m.spectrum, t = m.translation
@@ -46,7 +74,8 @@ function report(name: string, m: Metrics): string[] {
     `  melody     ${m.melody.notes.map((n) => `${Math.round(n.midi * 10) / 10}@${n.ms}ms`).join(' ') || 'no notes'} | contour ${m.melody.contour} semitones, last glide ${m.melody.lastGlide}`,
     `  stereo     width ${m.stereo.widthDb} dB (side against mid) | correlation ${m.stereo.correlation} | mono fold-down ${m.stereo.monoLossDb} dB | balance ${m.stereo.balanceDb} dB`,
     `  speakers   ${(['phone', 'laptop', 'tv'] as const).map((k) => `${k} ${t[k].lostDb} dB, weight ${t[k].weight}${t[k].impliedDb === null ? '' : ` (harmonics ${t[k].impliedDb} dB)`}`).join(' | ')}`,
-    ...(m.masking ? [`  over bed   ${m.masking.over}: ${Object.entries(m.masking.marginDb).map(([k, v]) => `${k} ${v}`).join(' ')} dB | ${m.masking.audibleBands} bands clear it by 6 dB | main band ${m.masking.worstDb} dB`] : []),
+    ...shapeLines(m.shape),
+    ...(m.masking ? [`  over bed   ${m.masking.over}: ${Object.entries(m.masking.marginDb).map(([k, v]) => `${k} ${v}`).join(' ')} dB | ${m.masking.audibleBands} of the ${m.masking.realBands} bands that carry it clear the bed by 6 dB | main band ${m.masking.worstDb} dB`] : []),
     ...(m.mixer ? [`  mixer      limiter ${m.mixer.limiterDb ?? '-'} dB`] : []),
   ]
 }
@@ -131,10 +160,29 @@ try {
       console.log(`${t.id.padEnd(26)} ${String(t.score).padStart(5)}  cues ${String(t.scores.cues ?? '-').padStart(5)}  beds ${String(t.scores.beds ?? '-').padStart(5)}  scenes ${String(t.scores.scenes ?? '-').padStart(5)}  families ${String(t.scores.families ?? '-').padStart(5)}  ${t.commit.slice(0, 7)}${t.dirty ? '+' : ' '} ${t.created.slice(0, 16)}  ${t.why}`)
   } else if (command === 'compare') {
     if (rest.length < 2) throw new Error('usage: compare <take> <take>')
-    console.log(`side-by-sides in ${compare(rest[0], rest[1], only)}`)
-  } else if (command === 'rescore') {
-    const take = rescore(rest[0] ?? 'latest', (l) => console.log(l))
+    const sound = flag('trace')
+    if (sound) {
+      const a = traced(rest[0], sound), b = traced(rest[1], sound)
+      for (const t of [a, b]) console.log(`${sound} in take ${t.id}\n${shapeLines(t.shape).join('\n')}`)
+      const pair = (x: number | null, y: number | null) => `${cell(x, 0)}/${cell(y, 0)}`
+      console.log(`level every ${a.series.stepMs} ms in dBFS: ${a.id}, ${b.id}, and the second less the first${has('bands') ? '; bands as first/second' : ''}`)
+      console.log(`${'ms'.padStart(7)}${a.id.slice(0, 13).padStart(14)}${b.id.slice(0, 13).padStart(14)}${'change'.padStart(8)}${has('bands') ? BANDS.map((band) => band.name.padStart(10)).join('') : ''}`)
+      for (let f = 0; f < Math.max(a.series.level.length, b.series.level.length); f++) {
+        const x = dbOf(a.series.level[f]), y = dbOf(b.series.level[f])
+        console.log(`${String(f * a.series.stepMs).padStart(7)}${cell(x).padStart(14)}${cell(y).padStart(14)}${cell(x === null || y === null ? null : y - x).padStart(8)}${has('bands') ? BANDS.map((_, i) => pair(dbOf(a.series.bands[i][f]), dbOf(b.series.bands[i][f])).padStart(10)).join('') : ''}`)
+      }
+    } else console.log(`side-by-sides in ${compare(rest[0], rest[1], only)}`)
+  } else if (command === 'rescore' || command === 'reanalyse') {
+    const take = rescore(rest[0] ?? 'latest', (l) => console.log(l), command === 'reanalyse')
     console.log(`take ${take.id}: score ${take.score}`)
+  } else if (command === 'trace') {
+    if (rest.length < 2) throw new Error('usage: trace <take> <sound> [--bands] [--step <ms>]')
+    const t = traced(rest[0], rest[1])
+    const top = Math.max(...Array.from(t.series.level, (v) => dbOf(v)!))
+    console.log(`${rest[1]} in take ${t.id}: ${Math.round((t.pcm.left.length / t.pcm.rate) * 1000)} ms, level every ${t.series.stepMs} ms in dBFS, peak ${cell(top)}`)
+    console.log(shapeLines(t.shape).join('\n'))
+    console.log(`${'ms'.padStart(7)}${'level'.padStart(8)}${'re peak'.padStart(9)}${has('bands') ? BANDS.map((b) => b.name.padStart(9)).join('') : ''}`)
+    t.series.level.forEach((v, f) => console.log(`${String(f * t.series.stepMs).padStart(7)}${cell(dbOf(v)).padStart(8)}${cell(dbOf(v)! - top).padStart(9)}${has('bands') ? t.series.bands.map((band) => cell(dbOf(band[f])).padStart(9)).join('') : ''}`))
   } else if (command === 'scenes') {
     const program = loadProgram()
     for (const b of program.beds) console.log(`bed ${b.bed}: ${b.bars} bars at intensity ${b.intensities.join(', ')}`)
@@ -165,7 +213,7 @@ try {
     for (const ref of refs(dir)) {
       if (flag('role') && ref.role !== flag('role')) continue
       try {
-        byRole.set(ref.role, [...(byRole.get(ref.role) ?? []), analyze(load(ref.file)).metrics])
+        byRole.set(ref.role, [...(byRole.get(ref.role) ?? []), judged(rules, analyze(load(ref.file)).metrics)])
       } catch (err) {
         console.log(`skipped ${ref.file}: ${(err as Error).message.split('\n')[0]}`)
       }
@@ -174,15 +222,16 @@ try {
     for (const [role, all] of byRole) {
       console.log(`\n${role}: ${all.length} reference sound${all.length === 1 ? '' : 's'}${rules.roles[role] ? '' : ' (no such role in rules.json: every-sound rules only)'}`)
       console.log(`  ${'metric'.padEnd(30)} ${['p10', 'p25', 'p50', 'p75', 'p90'].map((p) => p.padStart(8)).join('')}   today's pass range`)
-      for (const metric of metricsOf(rules, role)) {
+      for (const metric of new Set([...metricsOf(rules, role), ...(flag('metric')?.split(',').filter(Boolean) ?? [])])) {
         const values = all.map((m) => lookup(m, metric))
         const numbers = values.filter((v): v is number => typeof v === 'number')
-        const rule = [...rules.every, ...(rules.roles[role]?.rules ?? [])].find((r) => r.metric === metric)!
-        if (numbers.length) console.log(`  ${metric.padEnd(30)} ${[0.1, 0.25, 0.5, 0.75, 0.9].map((p) => String(Math.round(percentile(numbers, p) * 100) / 100).padStart(8)).join('')}   ${rule.relativeTo ? 'tier ' : ''}${JSON.stringify(rule.pass ?? rule.in)}`)
+        const rule = rulesOf(rules, role).find((r) => r.metric === metric)
+        const today = rule ? `${rule.relativeTo ? 'tier ' : ''}${JSON.stringify(rule.pass ?? rule.in)}` : 'no rule'
+        if (numbers.length) console.log(`  ${metric.padEnd(30)} ${[0.1, 0.25, 0.5, 0.75, 0.9].map((p) => String(Math.round(percentile(numbers, p) * 100) / 100).padStart(8)).join('')}   ${today}${numbers.length < all.length ? ` (measured on ${numbers.length})` : ''}`)
         else {
           const counts = new Map<string, number>()
           for (const v of values) if (v !== null && v !== undefined) counts.set(String(v), (counts.get(String(v)) ?? 0) + 1)
-          if (counts.size) console.log(`  ${metric.padEnd(30)} ${[...counts].map(([k, n]) => `${k} x${n}`).join(', ')}   ${JSON.stringify(rule.in ?? rule.pass)}`)
+          if (counts.size) console.log(`  ${metric.padEnd(30)} ${[...counts].map(([k, n]) => `${k} x${n}`).join(', ')}   ${today}`)
         }
       }
     }

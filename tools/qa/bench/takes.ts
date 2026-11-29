@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { analyze, masking, type Metrics } from './analysis.ts'
+import { analyze, masking, type Metrics, oneLine } from './analysis.ts'
 import { decodeWav, encodeWav, trim } from './audio.ts'
 import type { Pcm } from './dsp.ts'
 import { type Action, type Layers, cut, open, ROOT } from './engine.ts'
@@ -139,7 +139,7 @@ export function write(dir: string, meta: Omit<Take, 'score' | 'scores' | 'sounds
     sounds: Object.fromEntries(sounds.map((s) => [s.name, { kind: s.kind, verdict: verdicts.get(s.name)!, metrics: s.metrics }])),
     families,
   }
-  writeFileSync(join(dir, 'scorecard.json'), JSON.stringify(scorecard, null, 1))
+  writeFileSync(join(dir, 'scorecard.json'), oneLine(JSON.stringify(scorecard, null, 1)))
   writeFileSync(join(dir, 'take.json'), JSON.stringify(take, null, 2))
   copyFileSync(RULES_PATH, join(dir, 'rules.json'))
   return take
@@ -213,11 +213,13 @@ export async function make(o: TakeOptions): Promise<Take> {
   }
 }
 
-export function rescore(word: string, log: (line: string) => void = () => {}): Take {
+export function rescore(word: string, log: (line: string) => void = () => {}, fresh = false): Take {
   const take = find(word), old = card(take)
   const sounds: Sound[] = take.sounds.map((row) => {
-    const { masking: _dropped, ...metrics } = old.sounds[row.name].metrics
-    return { name: row.name, kind: row.kind, about: row.about, pcm: wavOf(take, row.name), metrics }
+    const { masking: _dropped, ...kept } = old.sounds[row.name].metrics
+    const pcm = wavOf(take, row.name)
+    const metrics = fresh ? { ...analyze(pcm, row.kind === 'cue' ? PRE * 1000 : 0).metrics, ...(kept.mixer ? { mixer: kept.mixer } : {}) } : kept
+    return { name: row.name, kind: row.kind, about: row.about, pcm, metrics }
   })
   const { score: _s, scores: _c, sounds: _r, families: _f, ...meta } = take
   return write(join(TAKES, take.id), meta, sounds, loadRules(), log)
@@ -232,6 +234,8 @@ const DELTAS: [label: string, path: (m: Metrics) => number | null][] = [
   ['bands', (m) => m.spectrum.occupied],
   ['punch', (m) => m.anatomy.punchDb],
   ['T60', (m) => m.anatomy.t60Ms],
+  ['in6dB', (m) => m.shape?.within6Ms ?? null],
+  ['late/early', (m) => m.shape?.decay.ratio ?? null],
   ['width', (m) => m.stereo.widthDb],
   ['phone', (m) => m.translation.phone.lostDb],
 ]
@@ -242,14 +246,14 @@ export function compare(a: string, b: string, only: string[] = [], log: (line: s
   mkdirSync(out, { recursive: true })
   const signed = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 10) / 10}`
   log(`${ta.id} (${ta.score}) -> ${tb.id} (${tb.score}): ${signed(tb.score - ta.score)}`)
-  log(`${'sound'.padEnd(22)} ${'score'.padStart(13)}  ${DELTAS.map(([label]) => label.padStart(7)).join(' ')}  rules that changed`)
+  log(`${'sound'.padEnd(22)} ${'score'.padStart(13)}  ${DELTAS.map(([label]) => label.padStart(10)).join(' ')}  rules that changed`)
   for (const row of tb.sounds) {
     if (only.length && !only.some((w) => row.name.includes(w))) continue
     const x = ca.sounds[row.name], y = cb.sounds[row.name]
     if (!x) { log(`${row.name.padEnd(22)} new in ${tb.id}: ${y.verdict.score}`); continue }
     const deltas = DELTAS.map(([, path]) => {
       const p = path(x.metrics), q = path(y.metrics)
-      return (p === null || q === null ? '-' : Math.abs(q - p) < 0.05 ? '.' : signed(q - p)).padStart(7)
+      return (p === null || q === null ? '-' : Math.abs(q - p) < 0.05 ? '.' : signed(q - p)).padStart(10)
     })
     const was = new Map(x.verdict.results.map((r) => [r.id, r.status]))
     const changed = y.verdict.results.filter((r) => was.get(r.id) !== r.status).map((r) => `${r.id} ${was.get(r.id) ?? 'new'}>${r.status}`)
