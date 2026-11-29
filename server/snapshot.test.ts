@@ -210,6 +210,49 @@ test('a version 2 file round-trips the ledger, and a version 1 file loads with a
   assert.deepEqual(loadState(file).night, { facts: [] })
 })
 
+test('sound settings round-trip the disk; a file without them loads the default and junk is clamped', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'buzzer-snapshot-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const state = newState()
+  state.sound = { volume: 0.3, music: false, muted: true }
+  const file = join(dir, 'state.json')
+  saveState(file, state)
+  flushSave()
+  assert.deepEqual(loadState(file).sound, state.sound)
+
+  const { sound, ...older } = persistedSnapshot(state).state
+  writeFileSync(file, JSON.stringify({ version: 2, state: older }))
+  assert.deepEqual(loadState(file).sound, { volume: 1, music: true, muted: false })
+  writeFileSync(file, JSON.stringify({ version: 2, state: { ...older, sound: { volume: -2, music: 'no' } } }))
+  assert.deepEqual(loadState(file).sound, { volume: 0, music: true, muted: false })
+})
+
+test('a night that has begun stays begun across questions, undo and a restart, until the standings are wiped', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'buzzer-snapshot-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const state = newState()
+  const hub = new Hub(state)
+  const before = gameSnapshot(state)
+  hub.handle(host, { t: 'host', action: { a: 'arm' } })
+  hub.handle(host, { t: 'host', action: { a: 'next' } })
+  assert.equal(state.round.armedAt, 0)
+  assert.equal(state.round.played, true)
+
+  const file = join(dir, 'state.json')
+  saveState(file, state)
+  flushSave()
+  assert.equal(loadState(file).round.played, true)
+
+  hub.handle(host, { t: 'host', action: { a: 'setMode', id: 'quizbowl', options: {}, keepScores: true } })
+  assert.equal(state.round.played, true)
+  hub.handle(host, { t: 'host', action: { a: 'setMode', id: 'trivia', options: {} } })
+  assert.equal(state.round.played, undefined)
+
+  state.round.played = true
+  restoreGame(state, before)
+  assert.equal(state.round.played, undefined)
+})
+
 test('undo into a collecting picture reveal resumes it from the press, not from the clock', () => {
   const state = newState()
   state.round = { ...state.round, questionId: 'q', attemptId: 'a', phase: 'COLLECTING', armedAt: 1000, kind: 'reveal', reveal: { from: 1000, until: 11_000 },

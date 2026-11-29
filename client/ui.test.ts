@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { State } from '../shared/protocol.ts'
-import { actionFeedback, chunks, standings, setlistPosition, sortHostRows } from './ui.ts'
+import { actionFeedback, chunks, standings, setlistPosition, sortHostRows, windowAround } from './ui.ts'
 
 test('board setlist position names the mode, block, and question', () => {
   const state = {
@@ -63,4 +63,14 @@ test('standings flag a disconnected player away and keep their rank', () => {
     scores: { a: 5, b: 1 },
   } as unknown as State
   assert.deepEqual(standings(state).map((r) => [r.label, r.away]), [['Ada', true], ['Bo', false]])
+})
+
+test('the standings window keeps three rows around a player, clamped at both ends', () => {
+  const rows = ['a', 'b', 'c', 'd', 'e']
+  assert.deepEqual(windowAround(rows, 2), { start: 1, rows: ['b', 'c', 'd'] })
+  assert.deepEqual(windowAround(rows, 0), { start: 0, rows: ['a', 'b', 'c'] })
+  assert.deepEqual(windowAround(rows, 4), { start: 2, rows: ['c', 'd', 'e'] })
+  assert.deepEqual(windowAround(rows, -1), { start: 0, rows: ['a', 'b', 'c'] })
+  assert.deepEqual(windowAround(['a', 'b'], 1), { start: 0, rows: ['a', 'b'] })
+  assert.deepEqual(windowAround([], -1), { start: 0, rows: [] })
 })

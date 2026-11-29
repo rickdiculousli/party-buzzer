@@ -11,9 +11,12 @@ export type Reveal = {
 
 export function useReveal(round?: State['round'], active = true): Reveal {
   const spoken = round?.spoken
-  const spokenKey = spoken ? `${spoken.name}:${spoken.hit}:${spoken.transcript}` : ''
+  const spokenKey = spoken ? `${round.questionId}:${spoken.name}:${spoken.hit}:${spoken.transcript}` : ''
   const [settledKey, setSettledKey] = useState('')
   const settled = !spokenKey || settledKey === spokenKey
+  useEffect(() => {
+    if (!spokenKey) setSettledKey('')
+  }, [spokenKey])
 
   const award = round?.award
   const awardKey = award ? `${award.name}:${award.points}:${isPenalty(award) ? 'p' : 'a'}` : ''

@@ -166,6 +166,7 @@ test('review scenarios cover the main board and phone moments', async () => {
   const { makeReviewScenarios } = await import('./review/fixtures.ts')
   assert.deepEqual(makeReviewScenarios().map((scenario) => scenario.id), [
     'welcome',
+    'welcome-empty',
     'waiting',
     'setlist-trivia',
     'delay',
@@ -188,6 +189,7 @@ test('review scenarios cover the main board and phone moments', async () => {
     'finale-third',
     'finale-second',
     'choice-picking',
+    'choice-closing',
     'choice-reveal',
     'closest-guessing',
     'closest-reveal',
@@ -227,6 +229,8 @@ test('review scenarios cover the main board and phone moments', async () => {
     'lobby-simultaneous',
     'lobby-tested-reconnected',
     'lobby-disconnected',
+    'phone-reconnecting',
+    'phone-reconnecting-pressed',
     'intro-trivia',
     'intro-minigame',
     'intro-over-verdict',

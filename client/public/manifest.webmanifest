@@ -2,7 +2,8 @@
   "name": "Party Buzzer",
   "short_name": "Buzzer",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#14141b",
-  "theme_color": "#14141b"
+  "background_color": "#0b0a08",
+  "theme_color": "#0b0a08"
 }

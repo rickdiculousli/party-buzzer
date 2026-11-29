@@ -91,6 +91,7 @@ async function start() {
           state: phone.state,
           playerId: phone.playerId,
           connected: phone.connected ?? true,
+          link: phone.link,
           now: presentation.now,
           frame: phone.frame,
           practice: scenario.practice,

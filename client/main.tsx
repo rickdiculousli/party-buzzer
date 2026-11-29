@@ -5,6 +5,14 @@ import { Board } from './Board.tsx'
 import { Recap } from './Recap.tsx'
 import { setSurfaceGain } from './sound.ts'
 
+function harden() {
+  document.documentElement.classList.add('phone')
+  const typing = (e: Event) => e.target instanceof Element && !!e.target.closest('input, textarea')
+  for (const type of ['gesturestart', 'gesturechange', 'gestureend'])
+    document.addEventListener(type, (e) => e.preventDefault(), { passive: false })
+  document.addEventListener('contextmenu', (e) => { if (!typing(e)) e.preventDefault() })
+}
+
 function App() {
   const path = location.pathname
   if (path === '/host') return <Host />
@@ -14,4 +22,5 @@ function App() {
   return <Player />
 }
 
+if (!['/host', '/board', '/recap'].includes(location.pathname)) harden()
 render(<App />, document.getElementById('app')!)

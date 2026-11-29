@@ -3,7 +3,7 @@ import type { State } from '../shared/protocol.ts'
 import { resumeReveal, revealHeldAt } from '../shared/scoring.ts'
 
 export function gameSnapshot(state: State) {
-  const { reading, readingActive, typed, games, duelRules, packs, packSizes, packCost, setlists, ...game } = state
+  const { reading, readingActive, typed, games, duelRules, packs, packSizes, packCost, setlists, sound, ...game } = state
   const snapshot = structuredClone(game)
   delete snapshot.round.judge
   if (snapshot.arrival?.kind === 'lobby') delete snapshot.arrival
@@ -20,7 +20,7 @@ export function restoreGame(state: State, snapshot: GameSnapshot): void {
   const joined = state.players.filter((p) => !snapshot.players.some((old) => old.id === p.id))
   const scores = Object.fromEntries(joined.map((p) => [p.id, state.scores[p.id] ?? 0]))
   const restored = structuredClone(snapshot)
-  const runtime = new Set(['games', 'duelRules', 'packs', 'packSizes', 'packCost', 'setlists', 'typed'])
+  const runtime = new Set(['games', 'duelRules', 'packs', 'packSizes', 'packCost', 'setlists', 'typed', 'sound'])
   for (const key of Object.keys(state)) {
     if (!runtime.has(key)) Reflect.deleteProperty(state, key)
   }
@@ -73,12 +73,13 @@ export function persistedSnapshot(state: State) {
       items: state.items,
       effects: state.effects.filter((e) => e.attemptId === undefined),
       setlist: state.setlist,
-      round: { value: state.round.value },
+      round: { value: state.round.value, played: state.round.played },
       mirrorFragments: state.mirrorFragments,
       answerWindowSec: state.answerWindowSec,
       choiceSec: state.choiceSec,
       revealSec: state.revealSec,
       autoplay: state.autoplay,
+      sound: state.sound,
       minigame: state.minigame && (state.minigame.phase === 'ready' || state.minigame.phase === 'results')
         ? state.minigame
         : state.minigame

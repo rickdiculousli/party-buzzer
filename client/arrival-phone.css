@@ -6,13 +6,6 @@
   gap: var(--s3);
   overflow: hidden;
 }
-.arrival-phone .arrival-phone__test {
-  font-size: min(clamp(2rem, 11vw, 4.5rem), 8vh);
-  padding: var(--s3);
-  overflow-wrap: anywhere;
-}
-.arrival-phone .arrival-phone__test:active:not(:disabled) { filter: brightness(0.9); }
-.arrival-phone .arrival-phone__test:disabled { opacity: 0.6; }
 .arrival-phone__status { align-self: center; flex: none; margin: 0; }
 
 .arrival-phone__title {

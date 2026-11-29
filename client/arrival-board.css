@@ -7,7 +7,7 @@
   justify-items: center;
   gap: var(--s4);
 }
-.arrival-board__label { width: min(100%, 24rem); justify-content: center; margin: 0; }
+.arrival-board__label { width: min(100%, 24rem); justify-content: center; margin: 0; font-size: var(--t-chip-board); }
 .arrival-board__title {
   margin: 0;
   max-width: 100%;
@@ -20,7 +20,17 @@
   color: var(--chalk);
   overflow-wrap: anywhere;
 }
-.arrival-board__goal { margin: 0; font-size: var(--t-xl); color: var(--dim); text-wrap: balance; }
+.arrival-board__goal {
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--t-xl);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  color: var(--chalk);
+  opacity: 0.82;
+  text-wrap: balance;
+}
 
 .arrival-board__roster {
   list-style: none;
@@ -44,6 +54,8 @@
   transition: background var(--fast) var(--ease);
 }
 .arrival-board__player.is-lit { background: var(--raise); }
+.arrival-board__player > .fx-burst { --fx-amp: 2.2em; font-size: var(--t-lg); }
+.arrival-board .arrival-board__ring { position: absolute; inset: 0; --fx-amp: 1.12; --fx-dur: 520ms; pointer-events: none; }
 .arrival-board__name {
   flex: 1 1 auto;
   min-width: 0;

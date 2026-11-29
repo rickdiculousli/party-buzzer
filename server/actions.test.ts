@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Hub, type Conn } from './hub.ts'
 import { applyHostAction, newState } from './state.ts'
+import { buzz } from './e2e.ts'
 import type { ServerMsg } from '../shared/protocol.ts'
 
 function rig() {
@@ -51,7 +52,7 @@ test('an empty undo and a premature verdict leave collection timers running', as
   hub.handle(phone, { t: 'hello', role: 'player', name: 'Ada', playerId: 'ada' })
   state.round.phase = 'ARMED'
   state.round.armedAt = Date.now() - 10
-  hub.handle(phone, { t: 'buzz', at: Date.now() })
+  buzz(hub, phone)
   assert.equal(state.round.phase, 'COLLECTING')
   assert.deepEqual(hub.dispatch({ a: 'undo' }), { status: 'unchanged' })
   assert.deepEqual(hub.dispatch({ a: 'correct' }), { status: 'refused', reason: 'no-leader' })

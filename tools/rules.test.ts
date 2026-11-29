@@ -140,6 +140,7 @@ test('RULES: voice ends at the buzz — a say window outliving it fires', () => 
 import { Hub, type Conn } from '../server/hub.ts'
 import { newState } from '../server/state.ts'
 import { Reader } from '../server/reader.ts'
+import { buzz } from '../server/e2e.ts'
 import type { Speech } from '../server/speech.ts'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -186,8 +187,8 @@ mockClockTest('integration: photo finish, correct, next — zero violations', as
   const ada = player('Ada', 'p1'), bo = player('Bo', 'p2')
   hub.handle(host, { t: 'host', action: { a: 'arm' } })
   await sleep(350)
-  hub.handle(ada, { t: 'buzz', at: Date.now() })
-  hub.handle(bo, { t: 'buzz', at: Date.now() + 40 })
+  buzz(hub, ada)
+  buzz(hub, bo, Date.now() + 40)
   await sleep(1100)
   hub.handle(host, { t: 'host', action: { a: 'correct' } })
   hub.handle(host, { t: 'host', action: { a: 'next' } })
@@ -199,11 +200,11 @@ mockClockTest('integration: wrong answer then rebound — zero violations', asyn
   const ada = player('Ada', 'p1'), bo = player('Bo', 'p2')
   hub.handle(host, { t: 'host', action: { a: 'arm' } })
   await sleep(350)
-  hub.handle(ada, { t: 'buzz', at: Date.now() })
+  buzz(hub, ada)
   await sleep(1100)
   hub.handle(host, { t: 'host', action: { a: 'wrong', neg: 50 } })
   await sleep(350)
-  hub.handle(bo, { t: 'buzz', at: Date.now() })
+  buzz(hub, bo)
   await sleep(1100)
   hub.handle(host, { t: 'host', action: { a: 'correct' } })
   assert.deepEqual(check(frames, RULES, {}), [])
@@ -256,7 +257,7 @@ mockClockTest('integration: a buzz cuts the voice, so say and cue never overlap'
   await sleep(350)
   const instant = Date.now()
   const clock = t.mock.method(Date, 'now', () => instant)
-  hub.handle(ada, { t: 'buzz', at: Date.now() })
+  buzz(hub, ada)
   clock.mock.restore()
   assert.equal(open, undefined, 'the clip stops before dispatch returns')
   await sleep(1100)

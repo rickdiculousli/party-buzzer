@@ -14,7 +14,6 @@ export function PlayerDuel({
   const duel = state.duel
   if (!duel) return null
 
-  const round = state.round
   const duelRule = state.duelRules.find((r) => r.id === duel.rule)
   const myDuelEntry = duel.pool.find((e) => e.playerId === playerId)
   const myVoteFor = duel.pool.find((e) => e.votes.includes(playerId ?? ''))?.playerId
@@ -30,17 +29,13 @@ export function PlayerDuel({
 
   return (
     <>
-      {duel.seated && !round.buzzable && (
-        <div class={duel.seated.includes(playerId ?? '') ? 'player__duel fx-tada' : 'player__duel'}>
+      {duel.seated?.includes(playerId ?? '') && (
+        <div class="player__duel fx-tada">
           <p class="eyebrow">Heads-up</p>
           <p class="player__faceoff">
             {seatedNames?.[0]} <span class="muted">vs</span> {seatedNames?.[1]}
           </p>
-          <p class="muted">
-            {duel.seated.includes(playerId ?? '')
-              ? 'You’re one of them — your buzzer opens when the host arms'
-              : 'You sit this one out'}
-          </p>
+          <p class="muted">You’re one of them</p>
         </div>
       )}
 

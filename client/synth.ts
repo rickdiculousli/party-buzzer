@@ -100,6 +100,7 @@ function noiseBuffer(ctx: AudioContext): AudioBuffer {
 }
 
 function apply(param: AudioParam, steps: Step[], t0: number): void {
+  if (steps[0]?.curve === 'set') param.value = steps[0].value
   for (const s of steps) {
     const t = t0 + s.t
     if (s.curve === 'set') param.setValueAtTime(s.value, t)
@@ -114,6 +115,7 @@ export function render(
   t0: number,
   gain: number,
   buffers?: Map<string, AudioBuffer>,
+  to: AudioNode = ctx.destination,
 ): () => void {
   const started: (OscillatorNode | AudioBufferSourceNode)[] = []
   for (const v of voices) {
@@ -138,8 +140,8 @@ export function render(
     }
 
     const amp = ctx.createGain()
-    amp.gain.setValueAtTime(GAIN_FLOOR, t0 + v.start)
     apply(amp.gain, v.gain, t0)
+    amp.gain.value = 0
 
     let tail: AudioNode = amp
     if (v.filter) {
@@ -151,13 +153,16 @@ export function render(
       tail = biq
     }
 
-    const out = ctx.createGain()
-    out.gain.value = gain
+    if (gain !== 1) {
+      const out = ctx.createGain()
+      out.gain.value = gain
+      tail = tail.connect(out)
+    }
     node.connect(amp)
-    tail.connect(out).connect(ctx.destination)
+    tail.connect(to)
 
-    if (node instanceof AudioBufferSourceNode) node.start(t0 + v.start, v.head)
-    else node.start(t0 + v.start)
+    if (!(node instanceof AudioBufferSourceNode)) node.start(t0 + v.start)
+    else node.start(t0 + v.start, v.source === 'noise' ? Math.random() : v.head)
     node.stop(t0 + v.stop)
     started.push(node)
   }

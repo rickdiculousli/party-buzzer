@@ -11,6 +11,8 @@ import { isMinigameId, isPenalty } from '../shared/protocol.ts'
 import type { HostAction, HostRow, MinigameFrame, MinigameId, State } from '../shared/protocol.ts'
 import { MINIGAMES } from './minigames.tsx'
 import { MINIGAME_CATALOG } from './minigame-info.ts'
+import { HostSound } from './HostSound.tsx'
+import { setMix } from './sound.ts'
 
 const TABS = ['play', 'games', 'players'] as const
 type Tab = (typeof TABS)[number]
@@ -90,6 +92,8 @@ function MatchDesk({ state, act, now, frame }: {
   </>
 }
 
+const LINK_TEXT = { connecting: 'Connecting', online: 'Connected', reconnecting: 'Reconnecting' } as const
+
 const KEYS: Record<string, HostAction> = {
   c: { a: 'correct' },
   n: { a: 'next' },
@@ -165,7 +169,7 @@ function notesFor(
 }
 
 export function Host() {
-  const { state, connected, send, now, actionMessage, minigameFrame } = useSocket('host')
+  const { state, link, send, now, actionMessage, minigameFrame } = useSocket('host')
   const act = (action: HostAction) => send({ t: 'host', action })
   const fire = (a: string, data?: unknown) => send({ t: 'act', act: a, data })
   const { open } = useOpen(state?.round, now)
@@ -189,13 +193,28 @@ export function Host() {
   const reopenableRef = useRef(false)
   const keysOffRef = useRef(false)
   keysOffRef.current = !!state?.minigame || !!upNext || tab !== 'play'
+  const mutedRef = useRef(false)
+  mutedRef.current = !!state?.sound.muted
+  const sound = state?.sound
+  useEffect(() => {
+    if (sound) setMix(sound)
+  }, [sound?.volume, sound?.music, sound?.muted])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (keysOffRef.current) return
       const el = e.target as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.isContentEditable)) return
+      const typing = !!el && (el.tagName === 'SELECT' || el.isContentEditable || (el.tagName === 'INPUT' && !['range', 'checkbox'].includes((el as HTMLInputElement).type)))
+      if (typing) return
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.key.toLowerCase() === 'm') {
+        e.preventDefault()
+        if (e.repeat) return
+        mutedRef.current = !mutedRef.current
+        fire('sound', { muted: mutedRef.current })
+        return
+      }
+      if (keysOffRef.current) return
+      if (el && el.tagName === 'INPUT') return
 
       if (e.key === ' ') {
         e.preventDefault()
@@ -244,11 +263,12 @@ export function Host() {
       <div class="host__bar">
         <span class="host__title">Host</span>
         <span class="lamp">
-          <span class={connected ? 'lamp-dot is-on' : 'lamp-dot is-off'} />
-          {connected ? 'Connected' : 'Disconnected'}
+          <span class={link === 'online' ? 'lamp-dot is-on' : 'lamp-dot is-off'} />
+          {LINK_TEXT[link]}
         </span>
         <span class="chip">{nowLabel}</span>
         <span class="host__spacer" />
+        <HostSound sound={state.sound} fire={fire} />
         <button class="btn btn--ghost" onClick={() => act({ a: 'undo' })}>
           Undo<span class="key">Z</span>
         </button>

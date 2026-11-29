@@ -4,12 +4,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { startServer } from './index.ts'
-import type { ActionResult, ClientMsg, Role, ServerMsg, State } from '../shared/protocol.ts'
+import type { Conn, Hub } from './hub.ts'
+import type { ActionResult, ClientMsg, Night, Role, ServerMsg, State } from '../shared/protocol.ts'
 
 export const REVEAL = 120
 export const COLLECT = 400
 export const SETTLE = COLLECT + 150
 const WAIT_MS = 5_000
+
+export function buzz(hub: Hub, conn: Conn, at: number = Date.now()): void {
+  hub.handle(conn, { t: 'buzz', at, attemptId: hub.state.round.attemptId })
+}
 
 export class FakeClient {
   ws!: WebSocket
@@ -19,6 +24,7 @@ export class FakeClient {
   minigameFrames: Extract<ServerMsg, { t: 'minigameFrame' }>[] = []
   minigameAcks: Extract<ServerMsg, { t: 'minigameAck' }>[] = []
   offset = 0
+  private night: Night | undefined
   private pongs = 0
   private waiters = new Set<() => void>()
   private url: string
@@ -39,7 +45,8 @@ export class FakeClient {
     })
     this.ws.onmessage = (ev) => {
       const msg = JSON.parse(ev.data as string) as ServerMsg
-      if (msg.t === 'state') this.states.push(msg.state)
+      if (msg.t === 'night') this.night = msg.night
+      else if (msg.t === 'state') this.states.push(this.night ? { ...msg.state, night: this.night } : msg.state)
       else if (msg.t === 'actionResult') this.results.push(msg)
       else if (msg.t === 'minigameFrame') this.minigameFrames.push(msg)
       else if (msg.t === 'minigameAck') this.minigameAcks.push(msg)
@@ -98,6 +105,10 @@ export class FakeClient {
     const fire = () => this.ws.send(JSON.stringify(msg))
     if (this.lagMs) setTimeout(fire, this.lagMs)
     else fire()
+  }
+
+  buzz(shiftMs = 0): void {
+    this.send({ t: 'buzz', at: performance.now() + this.offset + shiftMs, attemptId: this.last.round.attemptId })
   }
 
   async sync(): Promise<void> {

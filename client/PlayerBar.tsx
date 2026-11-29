@@ -1,7 +1,17 @@
-import type { ComponentChildren } from 'preact'
+import { createContext, type ComponentChildren } from 'preact'
+import { useContext } from 'preact/hooks'
 import type { State } from '../shared/protocol.ts'
 import { ScoreChange } from './fx.tsx'
+import type { Link } from './link.ts'
 import { colorForPlayer, playerName } from './ui.ts'
+
+export const LinkContext = createContext<Link | undefined>(undefined)
+
+const LINK_WORD: Record<Link, string> = {
+  online: 'Connected',
+  connecting: 'Connecting',
+  reconnecting: 'Reconnecting',
+}
 
 export function PlayerBar({ state, playerId, connected, score, children }: {
   state: State
@@ -19,8 +29,9 @@ export function PlayerBar({ state, playerId, connected, score, children }: {
 }
 
 export function Lamp({ connected }: { connected?: boolean }) {
-  return <span class="lamp">
-    <span class={connected ? 'lamp-dot is-on' : 'lamp-dot is-off'} />
-    {connected ? 'Connected' : 'Disconnected'}
+  const link = useContext(LinkContext) ?? (connected ? 'online' : 'reconnecting')
+  return <span class="player__lamp" data-link={link} role="status">
+    <span class="player__lamp-dot" aria-hidden="true" />
+    {LINK_WORD[link]}
   </span>
 }

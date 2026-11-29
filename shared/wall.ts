@@ -1,7 +1,7 @@
 import { isPenalty } from './protocol.ts'
 import { milestoneFor, setlistSpent } from './recap.ts'
-import { pickers } from './choice.ts'
-import { formatNumber, lineScale, placeOn } from './closest.ts'
+import { allPicked, pickers } from './choice.ts'
+import { allGuessed, formatNumber, lineScale, placeOn } from './closest.ts'
 import { closestOff, revealHeldAt } from './scoring.ts'
 import { arrivalPresentation, type ArrivalPresentation } from './arrival.ts'
 import type { Award, State } from './protocol.ts'
@@ -31,7 +31,7 @@ export type Moment =
   | 'idle:ready'
   | 'idle:welcome'
 
-export type Local = { open: boolean; settled: boolean; retired: boolean }
+export type Local = { open: boolean; settled: boolean; retired: boolean; revealing?: boolean }
 
 export type Family = 'arrival' | 'choice' | 'closest' | 'answer' | 'verdict' | 'duel' | 'buzz' | 'idle'
 export function isFamily<F extends Family>(m: Moment, f: F): m is Extract<Moment, `${F}:${string}`> {
@@ -74,19 +74,48 @@ export function momentOf(state: State, local: Local): Moment {
 
   if (setlistSpent(state)) return 'idle:finale'
 
-  const started = r.armedAt > 0 || Object.values(state.scores).some((n) => n !== 0)
+  const started = !!r.played || r.armedAt > 0 || Object.values(state.scores).some((n) => n !== 0)
   return started ? 'idle:ready' : 'idle:welcome'
 }
 
 export type HeroTone = 'answering' | 'awarded' | 'penalised'
 
+export type Light = 'house' | 'standby' | 'open' | 'spot' | 'gold' | 'red' | 'clock' | 'show'
+
+export function lightOf(
+  w: Pick<Wall, 'moment' | 'hero' | 'choices' | 'closest'>,
+  local: Pick<Local, 'open' | 'retired' | 'revealing'>,
+): Light {
+  const m = w.moment
+  if (m === 'idle:finale') return 'show'
+  if (reopened(m, local)) return 'open'
+  if (isFamily(m, 'arrival') || m === 'idle:welcome' || m === 'duel:nominating') return 'house'
+  if (m === 'choice:picking' || m === 'closest:guessing') return 'clock'
+  if (m === 'choice:reveal') return w.choices?.winners?.length ? 'gold' : 'standby'
+  if (m === 'closest:reveal') return !local.revealing && w.closest?.winners?.length ? 'gold' : 'standby'
+  if (w.hero) return w.hero.tone === 'awarded' ? 'gold' : w.hero.tone === 'penalised' ? 'red' : 'spot'
+  if (m === 'verdict:award') return 'gold'
+  if (m === 'verdict:penalty' || m === 'verdict:hold') return 'red'
+  if (m === 'buzz:open' || m === 'buzz:collecting' || (m === 'duel:faceoff' && local.open)) return 'open'
+  return 'standby'
+}
+
+function reopened(m: Moment, local: Pick<Local, 'open' | 'retired'>): boolean {
+  return m === 'verdict:penalty' && local.open && local.retired
+}
+
+export function groovesAt(m: Moment): boolean {
+  return isFamily(m, 'arrival') || m === 'idle:welcome'
+}
+
 export type Wall = {
   moment: Moment
+  light: Light
   hero: { name: string; tone: HeroTone } | null
   clue: { whole?: string; shown: string; image?: string } | null
   nominations: 'solo' | 'teams' | null
   faceoff: [string, string] | null
-  call: 'buzz' | 'ready' | 'dead' | null
+  call: 'buzz' | 'ready' | 'dead' | 'welcome' | null
   finale: Tier[] | null
   next: number | null
   unanswered: { answer?: string } | null
@@ -100,6 +129,8 @@ export type Wall = {
   arrival: ArrivalPresentation | null
   milestone: string | null
   reveal: RevealWall | null
+  countdown: { until: number; early: boolean } | null
+  takeover: string | null
 }
 
 export type RevealWall = { from: number; until: number; heldAt?: number; live: boolean; sharp: boolean; opensAt: number }
@@ -259,7 +290,7 @@ function middleOf(state: State, m: Moment): Middle {
     case 'idle:ready':
       return or(r.fragments?.length || state.typed ? clue : null, { next: r.value })
     case 'idle:welcome':
-      return or(clue, { call: 'ready' })
+      return or(clue, { call: 'welcome' })
   }
 }
 
@@ -355,6 +386,7 @@ export function wallOf(state: State, local: Local): Wall {
   if (isFamily(m, 'arrival')) {
     return {
       moment: m,
+      light: 'house',
       ...EMPTY_MIDDLE,
       unanswered: null,
       transcript: null,
@@ -366,6 +398,8 @@ export function wallOf(state: State, local: Local): Wall {
       arrival: arrivalPresentation(state),
       milestone: null,
       reveal: null,
+      countdown: null,
+      takeover: null,
     }
   }
 
@@ -377,7 +411,7 @@ export function wallOf(state: State, local: Local): Wall {
   const full = middleOf(state, m)
   const middle = scoreless && ('call' in full || 'next' in full) ? {} : full
 
-  return {
+  const wall = {
     moment: m,
     ...EMPTY_MIDDLE,
     ...middle,
@@ -400,7 +434,19 @@ export function wallOf(state: State, local: Local): Wall {
             matchId: state.minigame?.phase === 'results' ? state.minigame.matchId : undefined,
           })
         : null,
+    countdown: countdownOf(state, m, local),
+    takeover: 'hero' in full && full.hero.tone === 'answering' && r.order.length > 0 ? r.attemptId : null,
   }
+  return { ...wall, light: lightOf(wall, local) }
+}
+
+function countdownOf(state: State, m: Moment, local: Local): Wall['countdown'] {
+  const r = state.round
+  if (m === 'closest:guessing' && r.guessing) return { until: r.guessing.closesAt, early: allGuessed(state) }
+  if (r.closesAt === undefined) return null
+  if (m === 'choice:picking') return { until: r.closesAt, early: allPicked(state) }
+  const waiting = m === 'buzz:open' || reopened(m, local) || (m === 'buzz:collecting' && r.order.length === 0)
+  return waiting ? { until: r.closesAt, early: false } : null
 }
 
 export type Mood = 'waiting' | 'open' | 'placed' | 'first' | 'barred' | 'verdict'

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { play, tune, unlock } from './sound.ts'
+import { onGesture, play, tune } from './sound.ts'
 import { chunks } from './ui.ts'
 
 const partsOf = (transcript: string) => chunks(transcript || 'no answer')
@@ -29,12 +29,7 @@ export function Spoken({
   const fire = useRef(onSettled)
   fire.current = onSettled
 
-  useEffect(() => {
-    if (instant) return
-    const go = () => unlock()
-    document.addEventListener('pointerdown', go, { once: true })
-    return () => document.removeEventListener('pointerdown', go)
-  }, [instant])
+  useEffect(() => (instant ? undefined : onGesture(() => {})), [instant])
 
   useEffect(() => {
     if (instant) {

@@ -74,6 +74,9 @@ export function makeReviewScenarios(): ReviewScenario[] {
 
   const welcome = base()
   welcome.scores = { ada: 0, bo: 0, cy: 0 }
+  const empty = base()
+  empty.players = []
+  empty.scores = {}
 
   const waiting = base()
   const setlistBlocks = [
@@ -194,6 +197,9 @@ export function makeReviewScenarios(): ReviewScenario[] {
   picking.round.choices = ['Mars', 'Venus', 'Saturn', 'Jupiter']
   picking.round.picks = { ada: 2, cy: 2, bo: 3 }
   picking.round.closesAt = NOW + 12_000
+
+  const closing = structuredClone(picking)
+  closing.round.closesAt = NOW + 2_400
 
   const revealed = structuredClone(picking)
   revealed.round.correct = 2
@@ -380,11 +386,15 @@ export function makeReviewScenarios(): ReviewScenario[] {
     }],
   })
   const disconnectedLobby = lobby(base().players, ['ada'])
-  const disconnectedScenario = arrivalScenario('lobby-disconnected', 'Arrival lobby, phone disconnected', disconnectedLobby)
-  disconnectedScenario.phones = disconnectedScenario.phones.map((phone) => ({ ...phone, connected: false }))
+  const cut = (scenario: ReviewScenario): ReviewScenario => ({
+    ...scenario,
+    phones: scenario.phones.map((phone) => ({ ...phone, connected: false, link: 'reconnecting' as const })),
+  })
+  const disconnectedScenario = cut(arrivalScenario('lobby-disconnected', 'Arrival lobby, phone reconnecting', disconnectedLobby))
 
   return [
     build('welcome', 'Welcome', welcome, at()),
+    build('welcome-empty', 'Welcome, nobody joined', empty, at()),
     build('waiting', 'Waiting between questions', waiting, at()),
     build('setlist-trivia', 'Setlist: Trivia, question 2 of 3', setlistTrivia, at()),
     build('delay', 'Arm delay', delay, at()),
@@ -407,6 +417,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     build('finale-third', 'Finale, 3rd called', third, at()),
     build('finale-second', 'Finale, 2nd called', second, at()),
     build('choice-picking', 'Choice question, picking', picking, at({ open: true })),
+    build('choice-closing', 'Choice question, last three seconds', closing, at({ open: true })),
     build('choice-reveal', 'Choice question, revealed', revealed, at()),
     build('closest-guessing', 'Closest question, guessing', guessing, at({ open: true })),
     build('closest-reveal', 'Closest question, revealed', lined, at()),
@@ -505,6 +516,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
       practice: pulses(), practiceNow: PULSE_NOW,
     }),
     disconnectedScenario,
+    cut(build('phone-reconnecting', 'Question open, phones reconnecting', open, at({ open: true }))),
+    cut(build('phone-reconnecting-pressed', 'Collecting, phones reconnecting with a press held', collecting, at({ open: true }))),
     arrivalScenario('intro-trivia', 'Introduction, Trivia first block', introTrivia),
     arrivalScenario('intro-minigame', 'Introduction, minigame first block', introMinigame),
     arrivalScenario('intro-over-verdict', 'Introduction over a retained verdict', introOverVerdict),

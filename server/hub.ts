@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { resolveBuzzes, type RawBuzz, type Resolved } from './resolve.ts'
-import { applyHostAction } from './state.ts'
+import { applyHostAction, mergeSound } from './state.ts'
 import { buzzBlockReason, guessBlockReason, pickBlockReason, reactBlockReason } from './eligibility.ts'
 import { bump, lockedPlayerIds, scoreKey } from '../shared/scoring.ts'
 import { catalog, moduleFor } from './modes/index.ts'
@@ -17,15 +18,18 @@ import { gameSnapshot, restoreGame, type GameSnapshot } from './snapshot.ts'
 import { nightFacts } from './ledger.ts'
 import type { MinigameRuntime } from './minigames/runtime.ts'
 import type {
-  ClientMsg, PlayerId, Role, ServerMsg, State, ReadingUpdate, HostAction, ActionResult,
+  ClientMsg, NightFact, PlayerId, Role, ServerMsg, State, ReadingUpdate, HostAction, ActionResult,
 } from '../shared/protocol.ts'
 
 export type Conn = {
   id: string
-  role: Role
+  role?: Role
   playerId?: PlayerId
-  send: (msg: ServerMsg) => void
+  send: (msg: ServerMsg, json?: string) => void
 }
+
+type Encoded = [ServerMsg, string]
+const encode = (msg: ServerMsg): Encoded => [msg, JSON.stringify(msg)]
 
 const UNDO_DEPTH = 20
 
@@ -79,6 +83,7 @@ export class Hub {
   private nightMatch: string | undefined
   private nightBusy = false
   private nightDirty = false
+  private ledgerSent = new WeakMap<Conn, { facts: NightFact[] | undefined; length: number | undefined }>()
 
   constructor(state: State, opts: HubOpts = {}) {
     this.state = state
@@ -100,7 +105,7 @@ export class Hub {
   }
 
   remove(conn: Conn): void {
-    this.conns.delete(conn)
+    if (!this.conns.delete(conn)) return
     const player = this.state.players.find((p) => p.id === conn.playerId)
     if (player && ![...this.conns].some((c) => c.playerId === player.id)) player.connected = false
     this.changed('leave')
@@ -125,11 +130,15 @@ export class Hub {
   handle(conn: Conn, msg: ClientMsg): void {
     switch (msg.t) {
       case 'hello':
+        if (msg.role !== 'player' && msg.role !== 'host' && msg.role !== 'board') return
         conn.role = msg.role
         if (msg.role === 'player') this.join(conn, msg.playerId, msg.name)
-        else conn.send({ t: 'state', state: this.viewFor(conn) })
+        else {
+          this.ledgerSent.delete(conn)
+          this.sendState([conn])
+        }
         if (this.minigame) {
-          const frame = this.minigame.frameFor(conn.role, conn.playerId)
+          const frame = this.minigame.frameFor(msg.role, conn.playerId)
           if (frame) conn.send({ t: 'minigameFrame', frame })
         }
         return
@@ -139,7 +148,7 @@ export class Hub {
         return
 
       case 'buzz':
-        this.buzz(conn, msg.at)
+        this.buzz(conn, msg.at, msg.attemptId)
         return
 
       case 'host':
@@ -301,6 +310,14 @@ export class Hub {
       this.changed('guess')
       return
     }
+    if (name === 'sound') {
+      if (conn.role !== 'host' && conn.role !== 'board') return
+      const sound = mergeSound(this.state.sound, data)
+      if (isDeepStrictEqual(sound, this.state.sound)) return
+      this.state.sound = sound
+      this.changed('act:sound')
+      return
+    }
     if (conn.role !== 'host') return
     const round = this.state.round
     if (name === 'fragment' && typeof data === 'string') {
@@ -409,7 +426,7 @@ export class Hub {
       this.broadcast()
     }
     const out: ServerMsg = { t: 'practiceBuzz', receipt: { lobbyId, seq: ++this.practiceSeq, playerId } }
-    for (const other of this.conns) other.send(out)
+    for (const other of this.conns) if (other.role) other.send(out)
   }
 
   private react(conn: Conn, kind: unknown): void {
@@ -462,10 +479,11 @@ export class Hub {
     this.changed('join')
   }
 
-  private buzz(conn: Conn, at: number): void {
+  private buzz(conn: Conn, at: number, attemptId: string): void {
     const round = this.state.round
     if (!conn.playerId) return
     if (round.phase !== 'ARMED' && round.phase !== 'COLLECTING') return
+    if (attemptId !== round.attemptId) return
 
     const arrivedAt = Date.now()
     if (arrivedAt < round.armedAt) return
@@ -476,7 +494,7 @@ export class Hub {
 
     if (buzzBlockReason(this.state, conn.playerId)) return
 
-    this.pending.push({ playerId: conn.playerId, at, arrivedAt })
+    this.pending.push({ playerId: conn.playerId, at: Number.isFinite(at) ? at : arrivedAt, arrivedAt })
 
     if (round.phase === 'ARMED') {
       round.phase = 'COLLECTING'
@@ -584,7 +602,7 @@ export class Hub {
       status: conn.role === 'host' ? mod.hostStatus?.(this.state) : undefined,
     }
     if (mod.viewModuleState) {
-      const viewer = conn.role === 'player' ? (conn.playerId ?? '') : conn.role
+      const viewer = conn.role === 'player' ? (conn.playerId ?? '') : conn.role ?? 'board'
       game = { ...game, moduleState: mod.viewModuleState(this.state, viewer) }
     } else if (conn.role === 'player') {
       game = { ...game, moduleState: undefined }
@@ -625,9 +643,37 @@ export class Hub {
   }
 
   broadcast(): void {
-    for (const conn of this.conns) {
-      conn.send({ t: 'state', state: this.viewFor(conn) })
+    this.sendState(this.conns)
+  }
+
+  private sendState(conns: Iterable<Conn>): void {
+    const views = new Map<Role, Encoded>()
+    let ledger: Encoded | undefined
+    for (const conn of conns) {
+      if (!conn.role) continue
+      if (conn.role === 'player') {
+        conn.send({ t: 'state', state: this.viewFor(conn) })
+        continue
+      }
+      if (this.ledgerDue(conn)) {
+        ledger ??= encode({ t: 'night', night: this.state.night })
+        conn.send(...ledger)
+      }
+      let view = views.get(conn.role)
+      if (!view) {
+        view = encode({ t: 'state', state: { ...this.viewFor(conn), night: undefined } })
+        views.set(conn.role, view)
+      }
+      conn.send(...view)
     }
+  }
+
+  private ledgerDue(conn: Conn): boolean {
+    const facts = this.state.night?.facts
+    const sent = this.ledgerSent.get(conn)
+    if (sent && sent.facts === facts && sent.length === facts?.length) return false
+    this.ledgerSent.set(conn, { facts, length: facts?.length })
+    return true
   }
 
   minigameChanged(cause: string): void {
@@ -637,6 +683,7 @@ export class Hub {
   broadcastMinigame(): void {
     if (!this.minigame) return
     for (const conn of this.conns) {
+      if (!conn.role) continue
       const frame = this.minigame.frameFor(conn.role, conn.playerId)
       if (frame) conn.send({ t: 'minigameFrame', frame })
     }

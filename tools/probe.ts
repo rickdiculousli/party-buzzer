@@ -158,7 +158,7 @@ async function main() {
         }
 
         case 'buzz': {
-          const armedAt = host.state()?.round.armedAt ?? 0
+          const { armedAt = 0, attemptId = '' } = host.state()?.round ?? {}
           if (!armedAt) throw new Error('buzz before arm — nothing is open')
           let last = 0
           for (const spec of arg.split(',').filter(Boolean)) {
@@ -167,7 +167,7 @@ async function main() {
             const pressAt = armedAt + Number(offset)
             last = Math.max(last, Number(offset))
             void sleep(Math.max(0, pressAt - conn.now())).then(() =>
-              conn.send({ t: 'buzz', at: pressAt }),
+              conn.send({ t: 'buzz', at: pressAt, attemptId }),
             )
           }
           const settle = last + COLLECT_MS + ARM_DELAY_MS

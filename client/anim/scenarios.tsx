@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { PokerStress } from './PokerStress.tsx'
 import { TugReplay } from './TugReplay.tsx'
 import { COLLECT_MS, QUIZ_REACT_LABEL } from '../../shared/protocol.ts'
-import type { Cue } from '../sound.ts'
+import { bedIntensity, startBed, stopBed, type Bed, type Cue } from '../sound.ts'
 import { NUMERIC, type NumericField } from '../cues.ts'
 import { Votes } from '../Votes.tsx'
 import { Spoken } from '../Spoken.tsx'
@@ -21,6 +21,8 @@ import type { Recipe } from '../synth.ts'
 import { RevealPicture, RevealStakes } from '../RevealPicture.tsx'
 import type { RevealWall } from '../../shared/wall.ts'
 import { LIFTS, PILL_CAP } from '../reactions.ts'
+import { PHONE_SCENARIOS } from './phone-scenarios.tsx'
+import { STAGE_SCENARIOS } from './stage-scenarios.tsx'
 
 export type Dial =
   | { var: string; label: string; min: number; max: number; step: number; unit: string }
@@ -239,7 +241,7 @@ const NIGHT = [
 
 function MatchCloseScene({ paid }: { paid: boolean }) {
   const list = useRef<HTMLOListElement>(null)
-  useFlip(list)
+  useFlip(list, () => {})
   const rows = NIGHT.map((r) => ({ key: r.key, label: r.label, color: r.color, score: paid ? r.after : r.before })).sort((a, b) => b.score - a.score)
   return (
     <aside class="board__side" style={{ width: '22rem' }}>
@@ -662,6 +664,33 @@ const showdownScenario: Scenario = {
   },
 }
 
+function BedDesk({ bed, lead }: { bed: Bed; lead: boolean }) {
+  const [intensity, setIntensity] = useState(bed === 'groove' ? 1 : 0)
+  useEffect(() => {
+    if (lead) return
+    bedIntensity(intensity, 0)
+    startBed(bed)
+    return stopBed
+  }, [bed, lead])
+  useEffect(() => bedIntensity(intensity), [intensity])
+  return (
+    <Stage
+      mid={<p class="board__hero">{bed}</p>}
+      below={
+        <label class="field">
+          Intensity {intensity.toFixed(2)}
+          <input type="range" min="0" max="1" step="0.05" value={intensity} onInput={(e) => setIntensity(Number(e.currentTarget.value))} />
+        </label>
+      }
+    />
+  )
+}
+
+const cueScenario = (id: string, cue: Cue, label: string, note: string): Scenario => ({
+  id, family: 'Sound', label, note, subject: '.board__hero', dials: [], sound: cue,
+  render: (lead) => <Stage mid={<p class="board__hero">{lead ? '' : label}</p>} below={<Timeline />} />,
+})
+
 export const SCENARIOS: Scenario[] = [
   {
     id: 'mark',
@@ -785,30 +814,8 @@ export const SCENARIOS: Scenario[] = [
       />
     ),
   },
-  {
-    id: 'press',
-    family: 'Signature',
-    label: 'Your press registers',
-    note: 'The buzzer is open under your thumb, then the press lands. A class change on the same button, as on the phone.',
-    subject: '.buzzer',
-    dials: [{ var: '--land-dur', label: 'Land', min: 60, max: 900, step: 10, unit: 'ms' }],
-    render: (lead) => (
-      <main class="player" style={{ height: '30rem', maxWidth: '22rem', margin: '0 auto' }}>
-        <div class="player__bar">
-          <span class="player__name" style={{ '--id': 'var(--id-1)' }}>Ada</span>
-          <span class="lamp">
-            <span class="lamp-dot is-on" />
-            Connected
-          </span>
-          <span class="player__score readout">400</span>
-        </div>
-        <button class={lead ? 'buzzer is-open' : 'buzzer is-placed'}>
-          {lead ? 'Buzz' : 'In'}
-          {!lead && <span class="buzzer__sub">Counting the rest of the field</span>}
-        </button>
-      </main>
-    ),
-  },
+  ...STAGE_SCENARIOS,
+  ...PHONE_SCENARIOS,
   {
     id: 'vote',
     family: 'Signature',
@@ -919,9 +926,15 @@ export const SCENARIOS: Scenario[] = [
     id: 'match-close',
     label: 'The night after a match',
     family: 'Quiz',
-    note: 'A tug of war closed and gave the board back. The standings held the night as it stood before the match; now its points land on the winning side: Nia and Bo count up in brass; Nia slides from 4th to 2nd and Bo from 5th to 4th, and the rows they pass give way without popping.',
+    note: 'A tug of war closed and gave the board back. The standings held the night as it stood before the match; now its points land on the winning side: Nia and Bo count up in brass with their deltas stamped beside the score; Nia slides from 4th to 2nd and Bo from 5th to 4th, each lifted with a rank chip for the length of the slide, and the rows they pass give way without popping.',
     subject: '.row',
-    dials: [ms('--rank-slide-dur', 1500, 'Slide'), ms('--fx-flash-dur', 1200, 'Flash')],
+    dials: [
+      ms('--rank-slide-dur', 1500, 'Slide'),
+      ms('--fx-flash-dur', 1200, 'Flash'),
+      amount('--rank-lift', 1, 1.2, 0.01, '', 'Lift'),
+      ms('--rank-chip-dur', 3000, 'Rank chip'),
+      ms('--fx-delta-dur', 3000, 'Delta'),
+    ],
     render: (lead) => <MatchCloseScene paid={!lead} />,
   },
   {
@@ -984,4 +997,23 @@ export const SCENARIOS: Scenario[] = [
   foldScenario('poker-fold-hard', 'Fold, hard flick, one card gets away', { dx: 0.2, dy: -0.98, speed: 1 }, 1),
   foldScenario('poker-fold-soft', 'Fold, soft flick', { dx: -0.3, dy: -0.95, speed: 0.2 }),
   foldScenario('poker-fold-timeout', 'Fold, timed out', null),
+  cueScenario('cue-join', 'join', 'A player joins', 'One mallet note. The board climbs the C pentatonic with rate for each join after it.'),
+  cueScenario('cue-open', 'open', 'Buzzers open', 'Two quick mallet notes, on every question and every rebound.'),
+  cueScenario('cue-tick', 'tick', 'Countdown tick', 'Seconds 10 to 4.'),
+  cueScenario('cue-tick-last', 'tick-last', 'Last three ticks', 'Seconds 3, 2 and 1: the tick a third higher, with weight.'),
+  cueScenario('cue-time-up', 'time-up', 'Time is up', 'The countdown reaches zero.'),
+  cueScenario('cue-podium', 'podium', 'A podium step', '3rd place. The board plays 2nd at rate 1.122, a tone higher.'),
+  cueScenario('cue-fanfare', 'fanfare', 'The winner', 'The biggest sound of the night.'),
+  cueScenario('cue-climb', 'climb', 'A row overtakes', 'A standings row passes another.'),
+  cueScenario('cue-phone-open', 'phone-open', 'Phone: buzzers open', 'Phone cues play here at full level; a phone plays them 6dB down.'),
+  cueScenario('cue-phone-press', 'phone-press', 'Phone: press registered', 'A plunger thock with a bright edge.'),
+  cueScenario('cue-phone-up', 'phone-up', 'Phone: you are up', 'You won the buzz.'),
+  cueScenario('cue-phone-out', 'phone-out', 'Phone: locked out', 'Low and long against the others.'),
+  cueScenario('cue-phone-refuse', 'phone-refuse', 'Phone: buzzer not open', 'A tiny dull tick.'),
+  { id: 'bed-groove', family: 'Sound', label: 'Groove bed', subject: '.board__hero', dials: [],
+    note: 'The lobby groove. Intensity is how full the room is; a change lands on the next bar line. Retrigger to restart with a new seed.',
+    render: (lead) => <BedDesk bed="groove" lead={lead} /> },
+  { id: 'bed-tension', family: 'Sound', label: 'Tension bed', subject: '.board__hero', dials: [],
+    note: 'The countdown bed. Slide intensity from 0 to 1 as a countdown would: the filter opens, an octave joins, the tic doubles, a riser comes in above 0.9.',
+    render: (lead) => <BedDesk bed="tension" lead={lead} /> },
 ]

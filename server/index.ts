@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { createServer as createSecureServer } from 'node:https'
 import { readFile } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join, extname, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
@@ -20,12 +20,12 @@ import { synthesize, timedFor, folds, takePath, HOUSE_VOICE } from './eleven.ts'
 import { parsePools } from './quips.ts'
 import { lanAddresses, pickAddress, banner, link, qrFor, qrSvg } from './net.ts'
 import { PROVIDERS, certHost, ensureCert, type Tls } from './cert.ts'
-import { BEAT_MISSES, BEAT_MS, type ClientMsg } from '../shared/protocol.ts'
+import { BEAT_MISSES, BEAT_MS, type ClientMsg, type ServerMsg } from '../shared/protocol.ts'
 import { MinigameRuntime } from './minigames/runtime.ts'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
-const BEAT = JSON.stringify({ t: 'beat' })
 const DIST = join(ROOT, 'dist')
+const WEDGED_BYTES = 1_000_000
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -47,7 +47,11 @@ const ROUTES = new Set(['/', '/host', '/board', '/recap'])
 
 const PACK_MEDIA = '/pack-media/'
 
-async function serveStatic(req: IncomingMessage, res: ServerResponse, packDir: string): Promise<void> {
+export function entryScript(html: string): string | undefined {
+  return /<script\b[^>]*\bsrc="(\/assets\/[^"]+)"/.exec(html)?.[1]
+}
+
+async function serveStatic(req: IncomingMessage, res: ServerResponse, packDir: string, dist: string): Promise<void> {
   let path: string
   try {
     path = decodeURIComponent((req.url ?? '/').split('?')[0])
@@ -55,12 +59,12 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, packDir: s
     res.writeHead(400).end('bad path')
     return
   }
-  let root = DIST
+  let root = dist
   if (path.startsWith(PACK_MEDIA)) {
     root = packDir
     path = path.slice(PACK_MEDIA.length - 1)
   }
-  const file = ROUTES.has(path) && root === DIST ? 'index.html' : normalize(path).replace(/^(\.\.[/\\])+/, '')
+  const file = ROUTES.has(path) && root === dist ? 'index.html' : normalize(path).replace(/^(\.\.[/\\])+/, '')
   const full = join(root, file)
 
   if (!full.startsWith(root)) {
@@ -93,6 +97,7 @@ export async function startServer(opts: {
   setlistDir?: string
   tls?: boolean
   nightsDir?: string
+  distDir?: string
 } = {}) {
   const port = opts.port ?? Number(process.env.PORT ?? 8080)
   const statePath = opts.statePath ?? join(ROOT, 'state.json')
@@ -100,6 +105,7 @@ export async function startServer(opts: {
   const packDir = opts.packDir ?? join(ROOT, 'packs')
   const setlistDir = opts.setlistDir ?? join(ROOT, 'setlists')
   const nightsDir = opts.nightsDir ?? join(ROOT, 'nights')
+  const distDir = opts.distDir ?? DIST
   const state = loadState(statePath)
   const hub = new Hub(state, {
     revealMs: opts.revealMs,
@@ -251,7 +257,7 @@ export async function startServer(opts: {
       })
       return
     }
-    void serveStatic(req, res, packDir)
+    void serveStatic(req, res, packDir, distDir)
   }
 
   const listen = async () => {
@@ -290,30 +296,44 @@ export async function startServer(opts: {
   const wss = new WebSocketServer({ server: http, path: '/ws' })
 
   const missed = new WeakMap<object, number>()
+  const backedUp = new WeakSet<object>()
   const heartbeat = setInterval(() => {
+    const beat = JSON.stringify({ t: 'beat', now: Date.now() } satisfies ServerMsg)
     for (const socket of wss.clients) {
       const count = missed.get(socket) ?? 0
-      if (count >= BEAT_MISSES) {
+      const over = socket.bufferedAmount > WEDGED_BYTES
+      if (count >= BEAT_MISSES || (over && backedUp.has(socket))) {
         socket.terminate()
         continue
       }
+      if (over) backedUp.add(socket)
+      else backedUp.delete(socket)
       missed.set(socket, count + 1)
       if (socket.readyState !== socket.OPEN) continue
       socket.ping()
-      socket.send(BEAT)
+      socket.send(beat)
     }
   }, opts.beatMs ?? BEAT_MS)
+
+  const build = (): string | undefined => {
+    try {
+      return entryScript(readFileSync(join(distDir, 'index.html'), 'utf8'))
+    } catch {
+      return undefined
+    }
+  }
 
   wss.on('connection', (socket) => {
     socket.on('pong', () => missed.set(socket, 0))
     const conn: Conn = {
       id: crypto.randomUUID(),
-      role: 'board',
-      send: (msg) => {
-        if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(msg))
+      send: (msg, json) => {
+        if (socket.readyState === socket.OPEN) socket.send(json ?? JSON.stringify(msg))
       },
     }
     hub.add(conn)
+    const entry = build()
+    if (entry) conn.send({ t: 'build', entry })
 
     socket.on('message', (raw) => {
       let msg: ClientMsg

@@ -7,7 +7,7 @@ These need real hardware — run them once before a real game night.
 
 - [ ] `npm run review` opens both a board and phone preview without a game server
 - [ ] Switching scenarios and phone identities updates both frozen previews
-- [ ] Clicking a disabled buzzer creates an editable note and does not activate it
+- [ ] Clicking a buzzer that is not live creates an editable note and does not activate it
 - [ ] Reloading retains draft notes; **Refresh previews** retains them while remounting frames
 - [ ] Sending to a disposable Codex conversation creates captures in `.review/batches/`
       and progresses from submitted to acknowledged and then ready or blocked
@@ -18,20 +18,51 @@ These need real hardware — run them once before a real game night.
 
 - [ ] Scanning the QR from the camera app opens the join page
 - [ ] Scanning the QR shown on `/board` works from across the room
-- [ ] After joining, the buzzer fills the screen with no scroll or bounce
-- [ ] Pressing the buzzer vibrates
+- [ ] The join screen holds with the keyboard open: the sign, the name field
+      and the join plunger are all on screen, and nothing scrolls
+- [ ] After joining, the plunger housing fills the screen below the standings
+      with no scroll, bounce or pull-to-refresh
+- [ ] Pinch, double tap and long press do nothing on the phone: no zoom, no
+      text selection, no callout or menu
+- [ ] The dome sinks the instant a thumb lands, anywhere on the housing, and
+      an accepted press stays down with "In" while the ring fills
+- [ ] Pressing the buzzer vibrates (Android)
+- [ ] **iPhone, iOS 17.4 or later**: the join tap, a buzz and a press on a shut
+      buzzer each give a system tick (the hidden switch fallback in
+      `client/haptics.ts`); iOS has no vibration, so opens, lockouts and
+      verdicts that arrive outside a tap give none
+- [ ] A press on a buzzer that is not open gives a small shake, a dull tick and
+      a short haptic; mashing it does not machine-gun
+- [ ] Each state reads from the corner of an eye by the screen's colour alone:
+      red open, brass You're up, dark hatched Out
 - [ ] Pressing the buzzer makes a sound — **the iOS case**: audio must work on
       the first buzz of the night, proving the join tap unlocked the audio
       context
 - [ ] The screen does not dim or sleep while the buzzer page is open
 - [ ] Locking and unlocking the phone returns to a working buzzer within a
       second or two
-- [ ] A phone switched to airplane mode shows away on the board, and Disconnected
-      on the phone, within about six seconds; a buzz meanwhile stays on BUZZ
+- [ ] Lock the phone for a minute with a question open, unlock and press at
+      once: the board shows the press at its real margin behind an earlier
+      buzz, never ahead of it at 0 ms (a stale clock would stamp it early)
+- [ ] Lock the phone for a minute, unlock, then switch to another app and
+      back: each return shows Connected within about two seconds
+- [ ] A phone switched to airplane mode shows away on the board, and Reconnecting
+      on the phone's lamp and plunger, within about six seconds; a buzz meanwhile
+      shows as taken at once, with "your press is saved"
+- [ ] Airplane mode off while that question is still open: the held buzz lands
+      on the board with the time it was pressed, not the time it arrived
+- [ ] Airplane mode off after the host has moved on (a rebound or the next
+      question): the held buzz does not appear and the phone is back on BUZZ
 - [ ] Walking out of WiFi range and back reconnects automatically, keeping the
       same name and score
 - [ ] Reloading the page keeps the same identity
-- [ ] "Add to Home Screen" produces a working full-screen app
+- [ ] With phones, the board and the host connected, stop the server, change
+      client code, `npm run build`, start it again: every surface reloads once
+      on its own. Phones return to "Play as <name>" and keep name and score
+      after the tap; the board shows "Press any key for sound" until a key
+      press, click or touch
+- [ ] "Add to Home Screen" produces a working full-screen app with a black
+      status bar and no white flash on launch
 
 ## Arrival (iPhone and Android)
 
@@ -40,7 +71,7 @@ These need real hardware — run them once before a real game night.
 - [ ] Pressing Test buzzer vibrates, plays the press sound, and shows "Buzzer
       tested" only after the server confirms it
 - [ ] Two or three phones pressing at once all light their names on the board
-- [ ] A phone that loses WiFi shows Disconnected and cannot test; reconnecting
+- [ ] A phone that loses WiFi shows Reconnecting and cannot test; reconnecting
       keeps it marked tested and replays no old pulse
 - [ ] Renaming or removing a player updates the roster and tested count
 - [ ] Arm, or Close lobby, works with players who never tested
@@ -96,7 +127,7 @@ The arc is three lead changes: Bo takes an early three, Fen catches him, then
 two of Bo's backers cross to Gus and Bo drops out of contention entirely. His
 last backer withdraws and he sits at zero with his name still on the board.
 Gus then overtakes Fen outright. The seat goes to Gus and Fen; a spectator
-presses and nothing happens; Fen answers wrong and Gus takes the rebound.
+presses and only their own phone answers, with the refuse shake; Fen answers wrong and Gus takes the rebound.
 
 - [ ] Votes land one at a time on both the board and your phone, never in a lump
 - [ ] The board's brass rail follows the lead as it changes hands
@@ -105,8 +136,8 @@ presses and nothing happens; Fen answers wrong and Gus takes the rebound.
 - [ ] You can vote from your phone and take it back by tapping the same name
 - [ ] Your phone shows the seated pair, and says you sit this one out, before
       the host arms
-- [ ] Arming opens only the seated pair's buzzers — your press does nothing at
-      all, not even a timeline mark
+- [ ] Arming opens only the seated pair's buzzers — your press leaves no mark on
+      the board, and your phone answers with the refuse shake and tick
 - [ ] A wrong answer hands the rebound to the other seated player alone, and the one
       who missed is dead-thumbed for the rest of the question
 
@@ -140,7 +171,8 @@ Eve, then both drop back. The names slide, and the heads stay where they are.
       and dark, which is the seat reaching past him made visible
 - [ ] `unvote:Gus` drops Eve to one, and the pair that gets seated changes with it
 - [ ] Closing seats Ada and Eve; the host panel shows the pair and a Cancel
-- [ ] Cy's press does nothing — he is Ada's teammate, not her second
+- [ ] Cy's press leaves no mark on the board (his phone gives the refuse shake) —
+      he is Ada's teammate, not her second
 - [ ] Eve answering wrong locks out **all of Blue**, not just Eve, and narrows
       the question to Ada alone
 - [ ] Red's score moves, not Ada's

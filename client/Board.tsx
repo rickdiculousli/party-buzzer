@@ -3,10 +3,12 @@ import { createPortal } from 'preact/compat'
 import type { RefObject } from 'preact'
 import { useFinale, useOpen, useSocket, type SocketFixture } from './useSocket.ts'
 import { colorForPlayer, lockedNames, ordinal, setlistPosition, standings, willSeat, type Standing } from './ui.ts'
-import { markGap, play, playSpaced, prime, startBed, stopBed, unlock } from './sound.ts'
+import { bedIntensity, markGap, onGesture, play, playSpaced, setMix, startBed, stopBed } from './sound.ts'
+import { JOIN_GAP_MS, arrivals, finaleCue, joinRate, type FinaleSeen } from './board-cues.ts'
+import { Stage, useShake } from './Stage.tsx'
 import { Votes } from './Votes.tsx'
 import { Spoken } from './Spoken.tsx'
-import { lastUp, wallOf, type ChoiceWall, type FinaleStep, type RevealWall, type Tier, type Wall } from '../shared/wall.ts'
+import { groovesAt, lastUp, wallOf, type ChoiceWall, type FinaleStep, type RevealWall, type Tier, type Wall } from '../shared/wall.ts'
 import { LETTERS } from '../shared/choice.ts'
 import { recapCards, type RecapCard } from '../shared/recap.ts'
 import { isPenalty } from '../shared/protocol.ts'
@@ -19,7 +21,7 @@ import { ArrivalBoard } from './ArrivalBoard.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { useLitTime, usePracticeTime } from './usePractice.ts'
 import { LIFTS, PILL_CAP, PILL_FADE_MS, PILL_MS, freshReactions, shownPills, type Pill } from './reactions.ts'
-import { Burst, Letters, ScoreChange, useFlip } from './fx.tsx'
+import { Burst, Letters, ScoreChange, useDelta, useFlip } from './fx.tsx'
 import { Countdown } from './Countdown.tsx'
 import { ClosestLine, closestStamp, closestStampDelay, useClosestHold } from './ClosestLine.tsx'
 import { allGuessed, scoresBeforeClosest } from '../shared/closest.ts'
@@ -27,16 +29,19 @@ import { RevealPicture, RevealStakes } from './RevealPicture.tsx'
 
 type Mark = BuzzEntry & { lane: number }
 
-function Hero({ name, tone }: NonNullable<Wall['hero']>) {
+export function Hero({ name, tone, color }: NonNullable<Wall['hero']> & { color?: string }) {
   return (
     <p
       data-review-id="board:hero"
       key={name}
       class={`board__hero board__hero--toned fx-anchor${tone === 'answering' ? '' : ` is-${tone}`}`}
+      style={{ '--id': color }}
     >
       <span key={tone} class="board__hero-tone">
         {tone === 'penalised' ? <span class="board__hero-hit fx-shake">{name}</span> : name}
       </span>
+      <span class="board__plate" aria-hidden="true" />
+      {tone === 'answering' && <Burst kind="sparks" from={['left', 'top', 'right', 'bottom']} />}
     </p>
   )
 }
@@ -103,7 +108,7 @@ function FinaleShow({ names, cards, settled }: { names: string[]; cards: RecapCa
   }, [])
   return (
     <div class="board__finale-stack">
-      <p ref={name} class={`board__hero board__finale fx-anchor${settled ? ' is-settled' : ''}`} data-review-id="board:finale">
+      <p ref={name} class={`board__hero board__finale fx-anchor${settled ? ' is-settled' : ''}`} data-review-id="board:finale" style={{ '--tie': names.length }}>
         <Letters text={names.join(' & ')} class="fx-rainbow" />
         {!settled && <Burst kind="confetti" from="top" />}
         {again && <Burst kind="confetti" from="top" />}
@@ -178,11 +183,17 @@ function Held({ class: cls }: { class: string }) {
   return <p class={cls} style={{ visibility: 'hidden' }} aria-hidden="true">{'\u00a0'}</p>
 }
 
-const CALL_TEXT: Record<NonNullable<Wall['call']>, string> = {
+const CALL_TEXT: Record<Exclude<NonNullable<Wall['call']>, 'welcome'>, string> = {
   buzz: 'Buzz',
   ready: 'Ready',
   dead: 'Both missed — waiting for the host',
 }
+
+const LINK_WORD = { connecting: 'Connecting', online: 'Connected', reconnecting: 'Reconnecting' } as const
+const JOIN_FRESH_MS = 1500
+const GROOVE_FULL = 6
+
+export type Joins = { fresh: (id: string) => boolean; landed: Set<string> }
 
 function labelWidth(name: string): number {
   const rem = Math.max(5.5, name.length * 1.5)
@@ -455,63 +466,71 @@ function useMatchHold(state: State | null, shown: State['scores'], active: boole
   return scores
 }
 
-export function Standings({ rows, list }: { rows: Standing[]; list: RefObject<HTMLOListElement> }) {
+function StandingRow({ r, i, top, popped, joins }: { r: Standing; i: number; top: boolean; popped: Set<string>; joins?: Joins }) {
+  const d = useDelta(r.score)
+  const fresh = !!joins?.fresh(r.key)
+  const enter = popped.has(r.key) ? '' : fresh ? ' fx-drop' : ' fx-pop'
+  return (
+    <li
+      data-key={r.key}
+      data-score={r.score}
+      data-review-id={`board:standing:${r.key}`}
+      class={`row fx-anchor${enter}${r.away ? ' is-away' : ''}${top ? ' is-top' : ''}`}
+      style={{ '--id': r.color }}
+      onAnimationEnd={(e) => { if (e.target === e.currentTarget && (e.animationName === 'fx-pop' || e.animationName === 'fx-drop')) popped.add(r.key) }}
+    >
+      {d.n > 0 && <span key={d.n} class={d.up ? 'row__flash' : 'row__flash is-down'} aria-hidden="true" />}
+      <span class={i < 3 ? `rank rank--${i + 1}` : 'rank'}>
+        {i < 3 ? ['1st', '2nd', '3rd'][i] : ''}
+      </span>
+      <span class="row__label">{r.label}</span>
+      {r.away && <span class="chip chip--away">away</span>}
+      <ScoreChange class="row__score readout" score={r.score} delta />
+      {fresh && <Burst kind="sparkle" count={8} tint={r.color} />}
+    </li>
+  )
+}
+
+export function Standings({ rows, list, joins }: { rows: Standing[]; list: RefObject<HTMLOListElement>; joins?: Joins }) {
   const popped = useRef(new Set<string>())
   return (
-    <ol class="stack" ref={list}>
-      {rows.map((r, i) => (
-        <li
-          key={r.key}
-          data-key={r.key}
-          data-review-id={`board:standing:${r.key}`}
-          class={`row${popped.current.has(r.key) ? '' : ' fx-pop'}${r.away ? ' is-away' : ''}`}
-          style={{ '--id': r.color }}
-          onAnimationEnd={(e) => { if (e.target === e.currentTarget && e.animationName === 'fx-pop') popped.current.add(r.key) }}
-        >
-          <span class={i < 3 ? `rank rank--${i + 1}` : 'rank'}>
-            {i < 3 ? ['1st', '2nd', '3rd'][i] : ''}
-          </span>
-          <span class="row__label">{r.label}</span>
-          {r.away && <span class="chip chip--away">away</span>}
-          <ScoreChange class="row__score readout" score={r.score} />
-        </li>
-      ))}
+    <ol class="stack" ref={list} style={{ '--n': rows.length }}>
+      {rows.map((r, i) => <StandingRow key={r.key} r={r} i={i} top={r.score > 0 && r.score === rows[0].score} popped={popped.current} joins={joins} />)}
     </ol>
   )
 }
 
 export function Board({ preview }: { preview?: BoardPreview } = {}) {
-  const { state, now, connected, minigameFrame, minigameTouches, practice, reactions } = useSocket('board', preview?.socket)
+  const { state, now, link, send, minigameFrame, minigameTouches, practice, reactions } = useSocket('board', preview?.socket)
   const pulseNow = usePracticeTime(practice, practiceLobbyId(state), preview?.practiceNow)
   const pillNow = useLitTime(freshReactions(reactions, preview?.practiceNow ?? performance.now()).length > 0, preview?.practiceNow)
   const reacted = shownPills(reactions, state?.round.questionId, pillNow)
-  const opening = useOpen(state?.round, now, undefined, !preview)
-  const open = preview?.open ?? opening.open
 
   const [audible, setAudible] = useState(!!preview)
+  const live = audible && !preview
+  const heard = useRef(live)
+  heard.current = live
+  useEffect(() => (preview ? undefined : onGesture(() => setAudible(true))), [preview])
+
+  const sound = state?.sound
+  useEffect(() => {
+    if (!preview && sound) setMix(sound)
+  }, [sound?.volume, sound?.music, sound?.muted, preview])
+  const toggleMute = useRef(() => {})
+  toggleMute.current = () => void send({ t: 'act', act: 'sound', data: { muted: !sound?.muted } })
   useEffect(() => {
     if (preview) return
-    const go = () => {
-      unlock()
-      prime('stamp', 'leader', 'award', 'penalty')
-      setAudible(true)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.key.toLowerCase() !== 'm') return
+      if (!heard.current) return
+      toggleMute.current()
     }
-    document.addEventListener('pointerdown', go, { once: true })
-    return () => document.removeEventListener('pointerdown', go)
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
   }, [preview])
 
-  const welcoming =
-    !!state &&
-    !state.minigame &&
-    state.round.phase === 'IDLE' &&
-    state.round.order.length === 0 &&
-    Object.values(state.scores).every((s) => s === 0)
-  useEffect(() => {
-    if (preview) return
-    if (!audible) return
-    if (welcoming) startBed('welcome')
-    else stopBed()
-  }, [welcoming, audible, preview])
+  const opening = useOpen(state?.round, now, undefined, !preview)
+  const open = preview?.open ?? opening.open
 
   const enter = useRef(new Map<string, number>())
   const nextSlot = useRef(0)
@@ -532,26 +551,107 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     nextSlot.current = at + gap
   }
 
+  const joined = useRef({ known: null as Set<string> | null, stale: state, at: new Map<string, number>(), landed: new Set<string>(), chime: [] as string[] })
+  if (link !== 'online') {
+    joined.current.known = null
+    joined.current.stale = state
+  } else if (state && !preview && state !== joined.current.stale) {
+    const ids = state.players.map((p) => p.id)
+    for (const id of arrivals(joined.current.known, ids)) {
+      joined.current.at.set(id, nowMs)
+      joined.current.chime.push(id)
+    }
+    joined.current.known = new Set(ids)
+  }
+  const joins: Joins = {
+    fresh: (id) => nowMs - (joined.current.at.get(id) ?? -Infinity) < JOIN_FRESH_MS,
+    landed: joined.current.landed,
+  }
+  useEffect(() => {
+    const ids = joined.current.chime.splice(0)
+    if (!live || !state) return
+    ids.forEach((id, i) => {
+      const already = Math.max(0, state.players.findIndex((p) => p.id === id))
+      play('join', { rateScale: joinRate(already), offsetMs: i * JOIN_GAP_MS })
+    })
+  })
+
+  const pressed = useRef<Record<string, number>>({})
+  useEffect(() => {
+    const was = pressed.current
+    pressed.current = Object.fromEntries(Object.entries(practice.pulses).map(([id, p]) => [id, p.seq]))
+    if (!live) return
+    for (const [id, seq] of Object.entries(pressed.current)) if (seq > (was[id] ?? 0)) playSpaced('stamp')
+  }, [practice])
+
   const standingsList = useRef<HTMLOListElement>(null)
-  useFlip(standingsList)
+  useFlip(standingsList, () => { if (heard.current) play('climb') })
 
   const seen = useRef(0)
   useEffect(() => {
-    if (preview) return
     const was = seen.current
     seen.current = buzzes
-    if (buzzes <= was) return
+    if (!live || buzzes <= was) return
     for (let i = was; i < buzzes; i++)
       playSpaced(i === 0 ? 'leader' : 'stamp')
-  }, [buzzes, preview])
+  }, [buzzes, live])
 
   const reveal = useReveal(state?.round, !preview)
   const settled = preview?.settled ?? reveal.settled
   const retired = preview?.retired ?? reveal.retired
   const onSettled = preview ? undefined : reveal.onSettled
   const holding = useClosestHold(state?.round, !preview)
-  const scoresShown = useMatchHold(state, state ? (holding ? scoresBeforeClosest(state) : state.scores) : {}, !preview)
+  const scoresNow = state ? (holding ? scoresBeforeClosest(state) : state.scores) : {}
+  const judged = useRef<State['scores'] | null>(null)
+  if (settled || !judged.current) judged.current = scoresNow
+  const scoresShown = useMatchHold(state, judged.current, !preview)
   const finale = useFinale(state, now, !preview)
+
+  const wall = state && !state.minigame ? wallOf(state, { open, settled, retired, revealing: holding }) : null
+
+  const here = state?.players.filter((p) => p.connected).length ?? 0
+  const grooving = !!state && (state.minigame ? state.minigame.phase === 'ready' : groovesAt(wall!.moment))
+  const countdown = wall?.countdown ?? null
+  const [spent, setSpent] = useState(0)
+  const counting = !!countdown && !countdown.early && spent !== countdown.until
+  const bed = counting ? `tension:${countdown.until}` : grooving ? 'groove' : ''
+  useEffect(() => {
+    if (!live) return
+    if (counting) {
+      const left = Math.max(0, countdown.until - now())
+      stopBed()
+      bedIntensity(0, 0)
+      startBed('tension', left % 1000)
+      bedIntensity(1, left)
+    } else if (grooving) {
+      bedIntensity(Math.min(1, here / GROOVE_FULL))
+      startBed('groove')
+    } else stopBed()
+  }, [bed, live])
+  useEffect(() => {
+    if (live && bed === 'groove') bedIntensity(Math.min(1, here / GROOVE_FULL))
+  }, [here])
+
+  const called = useRef<FinaleSeen>(null)
+  const spentAt = wall?.finale ? state?.setlist?.spentAt : undefined
+  useEffect(() => {
+    if (spentAt === undefined) return void (called.current = null)
+    const cue = finaleCue(called.current, spentAt, finale.step)
+    called.current = { key: spentAt, step: finale.step }
+    if (cue && live) play(cue.cue, { rateScale: cue.rateScale })
+  }, [spentAt, finale.step])
+
+  const lit = wall?.light === 'open'
+  useEffect(() => {
+    if (lit && heard.current) play('open')
+  }, [lit])
+
+  const takeover = useRef('')
+  const missed = useRef('')
+  if (wall?.takeover) takeover.current = wall.takeover
+  if (state && wall?.hero?.tone === 'penalised') missed.current = `${state.round.questionId}:${wall.hero.name}`
+  const wallEl = useRef<HTMLElement>(null)
+  useShake(wallEl, takeover.current, !!state)
 
   if (!state) return <main class="board"><p class="board__idle">Connecting</p></main>
   if (state.minigame) {
@@ -560,10 +660,10 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   }
 
   const { round } = state
-  const w = wallOf(state, { open, settled, retired })
-  const leader = round.order[0]
+  const w = wall!
+  const heroId = w.hero && (round.order.find((b) => b.name === w.hero!.name)?.playerId ?? state.players.find((p) => p.name === w.hero!.name)?.id)
+  const heroColor = heroId ? colorForPlayer(state, heroId) : undefined
   const armed = round.phase === 'ARMED' || round.phase === 'COLLECTING'
-  const here = state.players.filter((p) => p.connected).length
   const total = state.players.length
   const barred = lockedNames(state)
   const seating = willSeat(state)
@@ -571,13 +671,25 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby' || state.arrival?.kind === 'introduction'
 
   return (
-    <main class="board" data-review-id="board:root">
-      <section class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') ? 'board__wall is-choice' : 'board__wall'}>
-        {round.closesAt !== undefined && (w.moment === 'choice:picking' || w.moment === 'buzz:open') && (
-          <Countdown until={round.closesAt} now={now} />
+    <main class="board" data-review-id="board:root" data-light={w.light} style={{ '--rig-id': heroColor }}>
+      <Stage flash={takeover.current} miss={missed.current} />
+      <section ref={wallEl} class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') ? 'board__wall is-choice' : 'board__wall'}>
+        {w.countdown && (
+          <Countdown
+            until={w.countdown.until}
+            now={now}
+            tense
+            frozen={!!preview}
+            sound={live}
+            early={w.countdown.early}
+            onZero={() => setSpent(w.countdown!.until)}
+          />
         )}
-        {w.moment === 'closest:guessing' && w.closest?.closesAt !== undefined && (
-          <Countdown until={w.closest.closesAt} now={now} />
+        {w.light === 'gold' && (
+          <span key={`${round.questionId}:${w.hero?.name ?? ''}`} class="board__cannons board__cannons--award" aria-hidden="true">
+            <Burst kind="confetti" count={22} from="left" angle={-62} spread={30} />
+            <Burst kind="confetti" count={22} from="right" angle={-118} spread={30} />
+          </span>
         )}
         <div class="board__status" data-review-id="board:status">
           {open && <span class="chip chip--open">Open</span>}
@@ -590,11 +702,11 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
               {setlistLabel}
             </span>
           )}
-          {!audible && <span class="chip">Click for sound</span>}
+          {!audible && <span class="chip">Press any key for sound</span>}
         </div>
 
         {w.arrival ? (
-          <ArrivalBoard state={state} arrival={w.arrival} feedback={practice} pulseNow={pulseNow} />
+          <ArrivalBoard state={state} arrival={w.arrival} feedback={practice} pulseNow={pulseNow} joins={joins} />
         ) : (<>
         <div class="board__above">
           {(w.transcript || w.award) ? (
@@ -615,7 +727,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
                   {w.award.scoreless
                     ? (isPenalty(w.award) ? 'Wrong!' : 'Correct!')
                     : `${w.award.points > 0 ? '+' : ''}${w.award.points}`}
-                  <Burst kind="dust" from={['left', 'bottom', 'right']} />
+                  <Burst kind={isPenalty(w.award) ? 'dust' : 'stars'} from={['left', 'bottom', 'right']} />
                 </p>
               ) : (
                 <Held class="board__award" />
@@ -638,7 +750,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           ) : w.choices?.correct !== undefined ? (
             <p data-review-id="board:award" class="board__award fx-anchor">
               {w.choices.winners?.length ? `+${w.choices.points} · ${w.choices.winners.length} right` : 'Nobody'}
-              {!!w.choices.winners?.length && <Burst kind="dust" from={['left', 'bottom', 'right']} />}
+              {!!w.choices.winners?.length && <Burst kind="stars" from={['left', 'bottom', 'right']} />}
             </p>
           ) : w.closest?.truth ? (
             <p
@@ -647,13 +759,13 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
               style={{ animationDelay: closestStampDelay(w.closest), '--stamp-at': closestStampDelay(w.closest) }}
             >
               {closestStamp(w.closest)}
-              {!!w.closest.winners?.length && <Burst kind="dust" from={['left', 'bottom', 'right']} />}
+              {!!w.closest.winners?.length && <Burst kind="stars" from={['left', 'bottom', 'right']} />}
             </p>
           ) : null}
         </div>
 
         <div class="board__mid">
-          {w.hero && <Hero {...w.hero} />}
+          {w.hero && <Hero {...w.hero} color={heroColor} />}
           {w.finale && (
             <Finale key={state.setlist?.spentAt} tiers={w.finale} step={finale.step} elapsedMs={finale.elapsed} cards={state.night ? recapCards(state.night, state) : []} />
           )}
@@ -700,12 +812,15 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           )}
           {w.clue && <Question {...w.clue} reveal={w.reveal} now={now} />}
           {w.faceoff && <FaceOff pair={w.faceoff} />}
-          {w.call && (
+          {w.call === 'welcome' ? (
+            <p data-review-id="board:call" class="board__sign fx-neon">Party Buzzer</p>
+          ) : w.call && (
             <p data-review-id="board:call" class={w.call === 'buzz' ? 'board__call' : 'board__idle'}>{CALL_TEXT[w.call]}</p>
           )}
         </div>
 
         <div class="board__below">
+          {w.call === 'welcome' && <p class="board__lead fx-rise" data-review-id="board:lead">Scan to join · your phone is the buzzer</p>}
           {w.choices && <Choices c={w.choices} now={now} colorOf={(id) => colorForPlayer(state, id)} />}
           {w.closest && (
             <ClosestLine
@@ -745,15 +860,20 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
       <aside class="board__side">
         <div class="board__standings" data-review-id="board:standings">
           <p class="eyebrow">Standings</p>
-          <Standings list={standingsList} rows={standings({ ...state, scores: scoresShown })} />
+          <Standings list={standingsList} rows={standings({ ...state, scores: scoresShown })} joins={joins} />
         </div>
 
         <JoinCode small={!qrBig} finale={!!w.finale} />
 
-        <span class="lamp">
-          <span class={connected ? 'lamp-dot is-on' : 'lamp-dot is-off'} />
-          {connected ? 'Connected' : 'Disconnected'}
-        </span>
+        <div class="board__foot">
+          <span class="lamp" data-link={link} role="status">
+            <span class={link === 'online' ? 'lamp-dot is-on' : 'lamp-dot is-off'} aria-hidden="true" />
+            {LINK_WORD[link]}
+          </span>
+          <button class="board__mute" aria-pressed={state.sound.muted} data-review-id="board:mute" onClick={() => toggleMute.current()}>
+            {state.sound.muted ? 'Muted' : 'Sound'}<span class="key">M</span>
+          </button>
+        </div>
       </aside>
     </main>
   )

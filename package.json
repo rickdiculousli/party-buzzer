@@ -27,6 +27,8 @@
     "qa:motion": "node tools/qa/kinematics.ts",
     "qa:sound": "node tools/qa/sound.ts",
     "qa:film": "node tools/qa/filmstrip.ts",
+    "qa:tour": "node tools/qa/tour.ts",
+    "qa:link": "node tools/qa/link.ts",
     "review": "BROWSER='Google Chrome.app' vite --config vite.review.config.ts --open /review.html",
     "review:serve": "vite --config vite.review.config.ts --host 127.0.0.1 --port 4174",
     "test:review": "playwright test --config playwright.review.config.ts",

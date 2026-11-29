@@ -39,7 +39,7 @@ test('a quizbowl round: power bonus, fragments on the board but never on phones'
     await amy.flush()
     assert.equal(amy.last.round.fragments, undefined, 'phones never see the text early')
 
-    amy.send({ t: 'buzz', at: performance.now() + amy.offset })
+    amy.buzz()
     await host.until((s) => s.round.phase === 'COLLECTING', 'Amy’s buzz')
     host.send({ t: 'act', act: 'powerEnds' })
     await host.until((s) => s.game.status?.label === 'Power ended', 'power to end')
@@ -84,7 +84,7 @@ test('quizbowl wrong: configured neg, lockout, and an unpowered rebound', async 
     await host.request({ t: 'host', action: { a: 'arm' } })
     await host.untilOpen()
 
-    amy.send({ t: 'buzz', at: performance.now() + amy.offset })
+    amy.buzz()
     await host.until((s) => s.round.phase === 'COLLECTING', 'Amy’s buzz')
     host.send({ t: 'act', act: 'powerEnds' })
     await host.until((s) => s.game.status?.label === 'Power ended', 'power to end')
@@ -97,7 +97,7 @@ test('quizbowl wrong: configured neg, lockout, and an unpowered rebound', async 
     assert.deepEqual(host.last.round.award, { name: 'Amy', points: -50, penalty: true })
 
     await host.untilOpen()
-    bo.send({ t: 'buzz', at: performance.now() + bo.offset })
+    bo.buzz()
     await host.until((s) => s.round.phase === 'LOCKED', 'Bo’s buzz to lock the rebound')
     await host.request({ t: 'host', action: { a: 'correct' } })
     assert.equal(host.last.scores[bo.playerId], 200, 'no power on a rebound')

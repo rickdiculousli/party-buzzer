@@ -30,6 +30,7 @@ const lifetimes = {
   choiceSec: { undo: 'yes', disk: 'yes', phone: 'full' },
   revealSec: { undo: 'yes', disk: 'yes', phone: 'full' },
   autoplay: { undo: 'yes', disk: 'yes', phone: 'full' },
+  sound: { undo: 'live', disk: 'yes', phone: 'full' },
   readingActive: { undo: 'no', disk: 'no', phone: 'full' },
   reading: { undo: 'no', disk: 'no', phone: 'none' },
   typed: { undo: 'live', disk: 'no', phone: 'none' },
@@ -50,6 +51,7 @@ function everyField(): State {
   state.packSizes = { 'one.txt': 3 }
   state.packCost = { 'one.txt': 0 }
   state.setlists = ['night.json']
+  state.sound = { volume: 0.4, music: false, muted: true }
   state.round = {
     ...state.round,
     questionId: 'q',

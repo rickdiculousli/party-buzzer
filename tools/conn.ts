@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises'
-import type { ClientMsg, MinigameFrame, ServerMsg, State } from '../shared/protocol.ts'
+import type { ClientMsg, MinigameFrame, Night, ServerMsg, State } from '../shared/protocol.ts'
 
 export const URLS = [
   'https://127-0-0-1.local-ip.sh:8080',
@@ -45,6 +45,7 @@ export async function connect(
   })
 
   let state: State | null = null
+  let night: Night | undefined
   let frame: MinigameFrame | null = null
   let offset = 0
   let best = Infinity
@@ -61,10 +62,12 @@ export async function connect(
         best = rtt
         offset = msg.serverTime - (msg.t0 + t1) / 2
       }
-    } else if (msg.t === 'state') {
-      state = msg.state
+    } else if (msg.t === 'night') night = msg.night
+    else if (msg.t === 'state') {
+      const now = night ? { ...msg.state, night } : msg.state
+      state = now
       for (let i = waiters.length - 1; i >= 0; i--) {
-        if (waiters[i].pred(msg.state)) waiters.splice(i, 1)[0].resolve(msg.state)
+        if (waiters[i].pred(now)) waiters.splice(i, 1)[0].resolve(now)
       }
     } else if (msg.t === 'minigameFrame') {
       const prev = frame

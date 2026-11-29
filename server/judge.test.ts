@@ -8,6 +8,7 @@ import { Hub, type Conn } from './hub.ts'
 import { newState } from './state.ts'
 import { Judge, type Transcribe } from './judge.ts'
 import { Reader } from './reader.ts'
+import { buzz } from './e2e.ts'
 import type { Speech } from './speech.ts'
 import { ARM_DELAY_MS } from '../shared/protocol.ts'
 
@@ -48,7 +49,7 @@ async function lockIn(hub: Hub, ada: Conn): Promise<void> {
   hub.handle(hostConn, { t: 'host', action: { a: 'arm' } })
   const armedAt = hub.state.round.armedAt
   await sleep(armedAt - Date.now() + 5)
-  hub.handle(ada, { t: 'buzz', at: armedAt })
+  buzz(hub, ada, armedAt)
   await sleep(80)
   assert.equal(hub.state.round.phase, 'LOCKED')
 }
@@ -116,7 +117,7 @@ test('with the box driving, a miss holds the rebound shut until it is opened', a
 
   const bo: Conn = { id: 'b', role: 'player', send: () => {} }
   hub.handle(bo, { t: 'hello', role: 'player', name: 'Bo' })
-  hub.handle(bo, { t: 'buzz', at: Date.now() })
+  buzz(hub, bo)
   assert.equal(state.round.order.length, 0, 'the buzz is refused')
 
   assert.deepEqual(
@@ -142,7 +143,7 @@ test('a rebound nobody held keeps the transcript until someone takes the questio
   const bo: Conn = { id: 'b', role: 'player', send: () => {} }
   hub.handle(bo, { t: 'hello', role: 'player', name: 'Bo' })
   await sleep(ARM_DELAY_MS + 5)
-  hub.handle(bo, { t: 'buzz', at: Date.now() })
+  buzz(hub, bo)
   assert.equal(state.round.phase, 'COLLECTING', 'Bo is in')
   assert.equal(state.round.spoken, undefined, 'and the miss goes with the handover')
 })
@@ -263,7 +264,7 @@ test('a transcription slower than the rebound does not score the new leader', as
   assert.equal(state.round.phase, 'ARMED')
   const armedAt = state.round.armedAt
   await sleep(armedAt - Date.now() + 5)
-  hub.handle(bo, { t: 'buzz', at: armedAt })
+  buzz(hub, bo, armedAt)
   await sleep(80)
   assert.equal(state.round.phase, 'LOCKED')
   assert.equal(state.round.order[0]?.playerId, bo.playerId)
@@ -301,7 +302,7 @@ test('the reader primes at arm and unprimes at stop — the full loop in-process
   await reader.select('one.txt')
   reader.start()
   await sleep(ARM_DELAY_MS + 30)
-  hub.handle(ada, { t: 'buzz', at: state.round.armedAt })
+  buzz(hub, ada, state.round.armedAt)
   await sleep(80)
   assert.ok(state.round.judge !== undefined, 'primed at arm, the window opened')
 

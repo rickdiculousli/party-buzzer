@@ -14,7 +14,7 @@ import { arrivalBlocksPlay, endLobby } from '../shared/arrival.ts'
 export { bump, scoreKey, lockedPlayerIds } from '../shared/scoring.ts'
 export { buzzBlockReason } from './eligibility.ts'
 import type {
-  SetlistBlock, HostAction, State, ActionResult,
+  SetlistBlock, HostAction, State, ActionResult, SoundSettings,
 } from '../shared/protocol.ts'
 
 export { ARM_DELAY_MS }
@@ -23,6 +23,15 @@ const knownGame = (id: string) => knownModule(id) || isMinigameId(id)
 
 const secs = (n: number, fallback: number): number =>
   Number.isFinite(n) ? Math.min(60, Math.max(0, Math.round(n * 10) / 10)) : fallback
+
+export function mergeSound(current: SoundSettings, change: unknown): SoundSettings {
+  const c = (change && typeof change === 'object' ? change : {}) as Record<string, unknown>
+  return {
+    volume: typeof c.volume === 'number' && Number.isFinite(c.volume) ? Math.min(1, Math.max(0, c.volume)) : current.volume,
+    music: typeof c.music === 'boolean' ? c.music : current.music,
+    muted: typeof c.muted === 'boolean' ? c.muted : current.muted,
+  }
+}
 
 export function newState(): State {
   return {
@@ -46,6 +55,7 @@ export function newState(): State {
     choiceSec: 20,
     revealSec: 10,
     autoplay: { on: false, nextSec: 5, buzzSec: 10, reboundSec: 4, introSec: 12 },
+    sound: { volume: 1, music: true, muted: false },
     round: {
       questionId: '',
       attemptId: '',
@@ -145,6 +155,7 @@ function mutateHostAction(state: State, action: HostAction): void {
     case 'arm': {
       round.questionId = randomUUID()
       round.attemptId = randomUUID()
+      round.played = true
       round.phase = 'ARMED'
       round.armedAt = Date.now() + ARM_DELAY_MS
       round.order = []
@@ -250,7 +261,10 @@ function mutateHostAction(state: State, action: HostAction): void {
         return
       }
       state.game = { id: mod.id, options, moduleState: mod.init(options) }
-      if (!action.keepScores) state.scores = {}
+      if (!action.keepScores) {
+        state.scores = {}
+        delete round.played
+      }
       state.items = {}
       state.effects = []
       forgetQuestion(round)
@@ -493,6 +507,7 @@ export function loadState(path: string): State {
       reboundSec: secs(Number(auto?.reboundSec), 4),
       introSec: secs(Number(auto?.introSec), 12),
     }
+    loaded.sound = mergeSound(newState().sound, loaded.sound)
     loaded.game ??= { id: 'trivia', options: {}, moduleState: {} }
     if (!knownModule(loaded.game.id)) {
       console.error(
@@ -501,7 +516,7 @@ export function loadState(path: string): State {
       loaded.game = { id: 'trivia', options: {}, moduleState: {} }
     }
     for (const p of loaded.players) p.connected = false
-    loaded.round = { ...newState().round, value: loaded.round.value }
+    loaded.round = { ...newState().round, value: loaded.round.value, ...(loaded.round.played === true && { played: true as const }) }
     loaded.effects = loaded.effects.filter((e) => e.attemptId === undefined && !('roundArmedAt' in e))
     const mod = moduleFor(loaded.game.id)
     loaded.game.options = sanitizeOptions(mod.options, loaded.game.options)

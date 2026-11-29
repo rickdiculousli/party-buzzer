@@ -18,12 +18,12 @@ test('the player who pressed first wins despite arriving last', async () => {
     host.send({ t: 'host', action: { a: 'arm' } })
     await sleep(30)
 
-    amy.send({ t: 'buzz', at: performance.now() + amy.offset })
+    amy.buzz()
     await sleep(ARM_DELAY_MS)
 
-    bea.send({ t: 'buzz', at: performance.now() + bea.offset })
+    bea.buzz()
     await sleep(20)
-    amy.send({ t: 'buzz', at: performance.now() + amy.offset })
+    amy.buzz()
 
     await sleep(SETTLE)
 
@@ -54,7 +54,7 @@ test('the leader shows early, and a slow packet with an early stamp takes the le
     host.send({ t: 'host', action: { a: 'arm' } })
     await sleep(ARM_DELAY_MS + 20)
 
-    amy.send({ t: 'buzz', at: performance.now() + amy.offset })
+    amy.buzz()
 
     await sleep(60)
     assert.equal(host.last.round.order.length, 0, 'the room waits a beat')
@@ -64,7 +64,7 @@ test('the leader shows early, and a slow packet with an early stamp takes the le
     assert.equal(host.last.round.phase, 'COLLECTING', 'the window is still open')
     assert.equal(host.last.round.order[0]?.name, 'Amy', 'the leader shows early')
 
-    bea.send({ t: 'buzz', at: performance.now() + bea.offset - 400 })
+    bea.buzz(-400)
     await sleep(80)
     assert.equal(host.last.round.phase, 'COLLECTING')
     assert.equal(host.last.round.order[0]?.name, 'Bea', 'the trickle can take the lead')
@@ -127,7 +127,7 @@ test('undo takes back an award, including the one before it', async () => {
     const award = async () => {
       host.send({ t: 'host', action: { a: 'arm' } })
       await sleep(ARM_DELAY_MS + 20)
-      amy.send({ t: 'buzz', at: performance.now() + amy.offset })
+      amy.buzz()
       await sleep(SETTLE)
       host.send({ t: 'host', action: { a: 'correct' } })
       await sleep(50)
@@ -175,5 +175,39 @@ test('a player reconnects with the same identity and score', async () => {
 
     again.close()
     host.close()
+  })
+})
+
+test('a socket that never says hello hears no state, and the ledger reaches the host with its state and a board that joins later', async () => {
+  await withServer(async (url) => {
+    const host = new FakeClient(url, 'host')
+    const amy = new FakeClient(url, 'player')
+    await host.open()
+    await amy.open('Amy')
+    const silent = new WebSocket(`${url.replace('http', 'ws')}/ws`)
+    const heard: string[] = []
+    silent.onmessage = (ev) => heard.push(JSON.parse(ev.data as string).t)
+    await new Promise((resolve) => { silent.onopen = resolve })
+
+    await host.request({ t: 'host', action: { a: 'arm' } })
+    host.send({ t: 'act', act: 'whole', data: 'The unread remainder of the question.' })
+    await host.until((s) => s.round.whole !== undefined, 'the whole question on the host')
+    await host.untilOpen()
+    amy.buzz()
+    await host.until((s) => s.round.phase === 'LOCKED', 'the lock')
+    await host.request({ t: 'host', action: { a: 'correct' } })
+    assert.ok(host.last.night?.facts.some((f) => f.kind === 'verdict'), 'the verdict is in the ledger the host holds with that state')
+    assert.equal(amy.last.night, undefined, 'a phone is never sent it')
+
+    silent.send(JSON.stringify({ t: 'ping', t0: 0 }))
+    while (!heard.includes('pong')) await sleep(5)
+    assert.deepEqual(heard.filter((t) => t !== 'beat' && t !== 'build'), ['pong'], 'only its own pong')
+
+    const late = new FakeClient(url, 'board')
+    await late.open()
+    assert.deepEqual(late.last.night, host.last.night, 'a board that joins later has the ledger with its first state')
+
+    for (const c of [host, amy, late]) c.close()
+    silent.close()
   })
 })

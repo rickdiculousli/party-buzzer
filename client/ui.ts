@@ -66,6 +66,11 @@ export function standings(state: State, sorted = true): Standing[] {
   return sorted ? withScores.sort((a, b) => b.score - a.score) : withScores
 }
 
+export function windowAround<T>(rows: readonly T[], at: number, size = 3): { start: number; rows: T[] } {
+  const start = Math.max(0, Math.min(Math.max(0, at) - Math.floor(size / 2), rows.length - size))
+  return { start, rows: rows.slice(start, start + size) }
+}
+
 export function setlistPosition(state: Pick<State, 'setlist' | 'games'>): string | null {
   const list = state.setlist
   const block = list?.blocks[list.at]

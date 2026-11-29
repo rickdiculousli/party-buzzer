@@ -1,6 +1,6 @@
 import { Fragment, type RefObject } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { BURST_COUNT, countAt, flashTimes, flipDeltas, glitchCut, particles, words, type Aim, type BurstKind, type Particle } from './fx.ts'
+import { BURST_COUNT, countAt, flashTimes, flipDeltas, glitchCut, particles, rankMoves, words, type Aim, type BurstKind, type Particle } from './fx.ts'
 import { parseTune } from './sound.ts'
 
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -50,10 +50,11 @@ export function Burst({
   kind,
   glyph,
   count,
+  tint,
   from,
   angle,
   spread,
-}: { kind: BurstKind; glyph?: string; count?: number } & Omit<Aim, 'aspect'>) {
+}: { kind: BurstKind; glyph?: string; count?: number; tint?: string } & Omit<Aim, 'aspect'>) {
   const box = useRef<HTMLSpanElement>(null)
   const [bits, setBits] = useState<Particle[] | null>(null)
   const left = useRef(0)
@@ -80,7 +81,7 @@ export function Burst({
           key={i}
           style={
             `--x:${p.x};--y:${p.y};--sx:${p.sx};--sy:${p.sy};--rot:${p.rot}deg;--delay:${p.delay}ms;--size:${p.size}` +
-            (p.color ? `;color:${p.color}` : '')
+            (tint && i % 3 ? `;color:${tint}` : p.color ? `;color:${p.color}` : '')
           }
         >
           {p.glyph}
@@ -145,8 +146,12 @@ export function Glitch({ text, class: cls = '' }: { text: string; class?: string
   )
 }
 
-export function useFlip(list: RefObject<HTMLElement>) {
+export function useFlip(list: RefObject<HTMLElement>, onClimb?: () => void) {
   const last = useRef(new Map<string, number>())
+  const order = useRef<string[]>([])
+  const scores = useRef(new Map<string, number>())
+  const climbed = useRef(onClimb)
+  climbed.current = onClimb
   useLayoutEffect(() => {
     const el = list.current
     if (!el) return
@@ -154,16 +159,27 @@ export function useFlip(list: RefObject<HTMLElement>) {
     const now = new Map(rows.filter((r) => r.dataset.key).map((r) => [r.dataset.key!, r.offsetTop]))
     const moves = flipDeltas(last.current, now)
     last.current = now
+    const ranked = [...now].sort((a, b) => a[1] - b[1]).map(([key]) => key)
+    const scored = new Map(rows.filter((r) => r.dataset.key && r.dataset.score).map((r) => [r.dataset.key!, Number(r.dataset.score)]))
+    const rose = (key: string) => !scored.has(key) || scored.get(key)! > (scores.current.get(key) ?? Infinity)
+    const moved = climbed.current ? rankMoves(order.current, ranked) : new Map<string, number>()
+    const gains = new Map([...moved].filter(([key, n]) => n > 0 && rose(key)))
+    order.current = ranked
+    scores.current = scored
+    if (gains.size) climbed.current?.()
     if (reduced()) return
     for (const r of rows) {
       const dy = moves.get(r.dataset.key ?? '')
       if (!dy) continue
+      const gain = gains.get(r.dataset.key ?? '') ?? 0
       r.style.transition = 'none'
       r.style.translate = `0 ${dy}px`
       r.style.zIndex = dy > 0 ? '1' : ''
+      delete r.dataset.climb
       void r.offsetWidth
       r.style.transition = 'translate var(--rank-slide-dur) var(--rate-even)'
       r.style.translate = ''
+      if (gain > 0) r.dataset.climb = String(gain)
     }
   })
 }
@@ -174,7 +190,7 @@ export function useDelta(value: number) {
   return { from: r.current.from, up: value >= r.current.from, n: r.current.n }
 }
 
-export function ScoreChange({ score, class: cls = '' }: { score: number; class?: string }) {
+export function ScoreChange({ score, class: cls = '', delta = false }: { score: number; class?: string; delta?: boolean }) {
   const d = useDelta(score)
   return (
     <span
@@ -183,6 +199,11 @@ export function ScoreChange({ score, class: cls = '' }: { score: number; class?:
       style={d.n ? { '--fx-color': d.up ? 'var(--brass)' : 'var(--tally)' } : undefined}
     >
       <CountUp from={d.from} to={score} />
+      {delta && d.n > 0 && (
+        <span class={d.up ? 'fx-delta' : 'fx-delta is-down'} aria-hidden="true">
+          {d.up ? '+' : '−'}{Math.abs(score - d.from)}
+        </span>
+      )}
     </span>
   )
 }

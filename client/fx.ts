@@ -8,7 +8,7 @@ export function words(text: string): string[][] {
   return text.split(/\s+/).filter(Boolean).map(graphemes)
 }
 
-export type BurstKind = 'sparkle' | 'dust' | 'confetti' | 'embers' | 'stars' | 'emoji'
+export type BurstKind = 'sparkle' | 'dust' | 'confetti' | 'embers' | 'stars' | 'sparks' | 'emoji'
 
 export type Particle = {
   x: number
@@ -28,6 +28,7 @@ export const BURST_COUNT: Record<BurstKind, number> = {
   confetti: 24,
   embers: 14,
   stars: 10,
+  sparks: 18,
   emoji: 8,
 }
 
@@ -66,6 +67,8 @@ export function particles(
         return { x: r(-0.3, 0.3), y: r(-0.95, -0.6), rot: 0, delay: r(0, 400), size: r(0.4, 0.9), color: pick(['var(--tungsten)', 'var(--tally)']), glyph: '' }
       case 'stars':
         return { ...at(r(0, 360), r(0.7, 1)), rot: r(-180, 180), delay: r(0, 60), size: r(0.7, 1.2), color: pick(['var(--brass)', 'var(--hot)']), glyph: '★' }
+      case 'sparks':
+        return { ...at(r(0, 360), r(0.45, 1)), rot: 0, delay: r(0, 90), size: r(0.5, 1.3), color: pick(['var(--hot)', 'var(--tungsten)', 'var(--id, var(--tungsten))']), glyph: '' }
       case 'emoji':
         return { ...at(r(200, 340), r(0.6, 1)), rot: r(-30, 30), delay: r(0, 80), size: r(0.8, 1.3), color: '', glyph }
     }
@@ -149,5 +152,14 @@ export function flipDeltas(before: Map<string, number>, after: Map<string, numbe
     const was = before.get(key)
     if (was !== undefined && was !== top) out.set(key, was - top)
   }
+  return out
+}
+
+export function rankMoves(before: readonly string[], after: readonly string[]): Map<string, number> {
+  const was = before.filter((key) => after.includes(key))
+  const out = new Map<string, number>()
+  after.filter((key) => before.includes(key)).forEach((key, now) => {
+    if (was[now] !== key) out.set(key, was.indexOf(key) - now)
+  })
   return out
 }

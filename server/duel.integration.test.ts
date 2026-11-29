@@ -32,17 +32,17 @@ test('a duel: vote, seat, the seated only, exclusive rebound', async () => {
     assert.deepEqual(host.last.round.buzzable, [bo.playerId, ada.playerId])
     await host.untilOpen()
 
-    cy.send({ t: 'buzz', at: performance.now() })
-    bo.send({ t: 'buzz', at: performance.now() + bo.offset })
+    cy.buzz()
+    bo.buzz()
     await host.until((s) => s.round.phase === 'LOCKED', 'Bo’s buzz to lock the round')
     assert.deepEqual(host.last.round.order.map((b) => b.playerId), [bo.playerId], 'Cy never joined')
     await host.request({ t: 'host', action: { a: 'wrong', neg: 0 } })
     assert.deepEqual(host.last.round.buzzable, [ada.playerId], 'the rebound is Ada’s alone')
 
     await host.untilOpen()
-    bo.send({ t: 'buzz', at: performance.now() + bo.offset })
+    bo.buzz()
     await ada.sync()
-    ada.send({ t: 'buzz', at: performance.now() + ada.offset })
+    ada.buzz()
     await host.until((s) => s.round.phase === 'LOCKED', 'Ada’s buzz to lock the rebound')
     assert.equal(host.last.round.order[0]?.playerId, ada.playerId)
 

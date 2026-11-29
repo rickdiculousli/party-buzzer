@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { addLayer, clampField, getPath, RECIPES, removeLayer, setPath, span } from './cues.ts'
-import { schedule, type Recipe, type Step } from './synth.ts'
+import type { Recipe } from './synth.ts'
 
 const SAMPLE: Record<string, Recipe> = {
   stamp: [{ source: 'noise', decay: 60 }, { source: 'sine', freq: 900, decay: 40 }],
@@ -18,64 +18,9 @@ test('every shipped recipe is non-empty', () => {
   for (const [cue, r] of Object.entries(RECIPES)) assert.ok(r.length > 0, `${cue} is empty`)
 })
 
-const FILE_LAYERS: Record<string, { file: string; ms: number }[]> = {
-  stamp: [{ file: '/sounds/stamp.wav', ms: 216 }],
-  leader: [
-    { file: '/sounds/leader.wav', ms: 841 },
-    { file: '/sounds/leader2.wav', ms: 3040 },
-  ],
-}
-
-function gainAt(steps: Step[], t: number): number {
-  let prev = steps[0]
-  for (const s of steps) {
-    if (s.t > t) {
-      if (s.curve === 'set') return prev.value
-      const span = s.t - prev.t
-      const k = span <= 0 ? 1 : (t - prev.t) / span
-      return s.curve === 'lin'
-        ? prev.value + (s.value - prev.value) * k
-        : prev.value * (s.value / prev.value) ** k
-    }
-    prev = s
-  }
-  return prev.value
-}
-
-test('every anchor layer still plays its own WAV, in order', () => {
-  for (const [cue, layers] of Object.entries(FILE_LAYERS)) {
-    const r = RECIPES[cue as keyof typeof RECIPES]
-    assert.equal(r.length, layers.length, `${cue} has the wrong number of layers`)
-    layers.forEach((l, i) => assert.deepEqual(r[i].source, { file: l.file }))
-  }
-})
-
-const LEVEL = 0.8
-
-test('the file envelope holds its level for the whole file and outlives it', () => {
-  for (const [cue, layers] of Object.entries(FILE_LAYERS)) {
-    const voices = schedule(RECIPES[cue as keyof typeof RECIPES])
-    layers.forEach((l, i) => {
-      const v = voices[i]
-      const dur = l.ms / 1000
-      assert.ok(v.stop > dur, `${l.file} stops at ${v.stop}s, before its ${dur}s of audio`)
-      for (let n = 0; n <= 40; n++) {
-        const t = (dur * n) / 40
-        assert.ok(
-          Math.abs(gainAt(v.gain, t) - LEVEL) < 0.001,
-          `${l.file} is at ${gainAt(v.gain, t)} rather than ${LEVEL} at ${t}s`,
-        )
-      }
-    })
-  }
-})
-
-test('the leader drop and its buzzer still start together', () => {
-  const [drop, buzzer] = schedule(RECIPES.leader)
-  assert.equal(drop.start, 0)
-  assert.equal(buzzer.start, 0)
-  assert.ok(drop.stop > 0.841, 'the drop is truncated')
-  assert.ok(buzzer.stop > 3.04, 'the buzzer is truncated')
+test('no shipped recipe plays a file', () => {
+  for (const [cue, r] of Object.entries(RECIPES as Record<string, Recipe>))
+    for (const l of r) assert.equal(typeof l.source, 'string', `${cue} plays ${JSON.stringify(l.source)}`)
 })
 
 test('setPath writes one field and leaves the source table alone', () => {

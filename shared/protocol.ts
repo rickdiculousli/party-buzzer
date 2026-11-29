@@ -49,6 +49,7 @@ export type Round = {
   value: number
   phase: Phase
   armedAt: number
+  played?: true
   order: BuzzEntry[]
   total: number
   lockedOut: ScoreKey[]
@@ -549,6 +550,8 @@ export type NightFact =
 
 export type Night = { facts: NightFact[] }
 
+export type SoundSettings = { volume: number; music: boolean; muted: boolean }
+
 export type State = {
   grouping: Grouping
   players: Player[]
@@ -571,6 +574,7 @@ export type State = {
   choiceSec: number
   revealSec: number
   autoplay: Autoplay
+  sound: SoundSettings
   readingActive: boolean
   reading?: ReadingState
   typed?: string
@@ -620,7 +624,7 @@ export type HostAction =
 export type ClientMsg =
   | { t: 'hello'; role: Role; playerId?: PlayerId; name?: string }
   | { t: 'ping'; t0: number }
-  | { t: 'buzz'; at: number }
+  | { t: 'buzz'; at: number; attemptId: string }
   | { t: 'host'; action: HostAction }
   | { t: 'act'; act: string; data?: unknown }
   | MinigameInputMsg
@@ -632,8 +636,10 @@ export type ClientMsg =
 export type ServerMsg =
   | { t: 'welcome'; playerId: PlayerId; serverTime: number }
   | { t: 'pong'; t0: number; serverTime: number }
-  | { t: 'beat' }
+  | { t: 'beat'; now: number }
+  | { t: 'build'; entry: string }
   | { t: 'state'; state: State }
+  | { t: 'night'; night: Night | undefined }
   | { t: 'actionResult'; action: HostAction['a'] | 'loadSetlist'; result: ActionResult }
   | { t: 'minigameFrame'; frame: MinigameFrame }
   | { t: 'minigameAck'; ack: MinigameInputAck }

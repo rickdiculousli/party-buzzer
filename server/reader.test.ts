@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { Hub } from './hub.ts'
 import { newState } from './state.ts'
 import { Reader } from './reader.ts'
+import { buzz } from './e2e.ts'
 import type { Speech } from './speech.ts'
 import { ARM_DELAY_MS, COLLECT_MS } from '../shared/protocol.ts'
 
@@ -240,7 +241,7 @@ test('a buzz cuts the clip at once, and the rest of the clue is never read', asy
   const host = { id: 'h', role: 'host' as const, send: () => {} }
   hub.handle({ id: 'p', role: 'player', playerId: 'p1', send: () => {} }, { t: 'hello', role: 'player', name: 'Ada', playerId: 'p1' })
   await wait(ARM_DELAY_MS + 20)
-  hub.handle({ id: 'p', role: 'player', playerId: 'p1', send: () => {} }, { t: 'buzz', at: Date.now() })
+  buzz(hub, { id: 'p', role: 'player', playerId: 'p1', send: () => {} })
   assert.equal(stopped, 1, 'the voice is killed on the buzz itself, not a tick later')
 
   await wait(40)
@@ -267,7 +268,7 @@ test('a wrong answer rebounds and the interrupted fragment is re-read', async ()
   const ada = { id: 'p', role: 'player' as const, playerId: 'p1', send: () => {} }
   hub.handle(ada, { t: 'hello', role: 'player', name: 'Ada', playerId: 'p1' })
   await wait(ARM_DELAY_MS + 20)
-  hub.handle(ada, { t: 'buzz', at: Date.now() })
+  buzz(hub, ada)
   await wait(COLLECT_MS + 30)
   hub.handle(host, { t: 'host', action: { a: 'wrong', neg: 0 } })
 
@@ -296,7 +297,7 @@ test('autoplay presses N itself: the payoff sits, then the next question arms', 
   const ada = { id: 'p', role: 'player' as const, playerId: 'p1', send: () => {} }
   hub.handle(ada, { t: 'hello', role: 'player', name: 'Ada', playerId: 'p1' })
   await wait(ARM_DELAY_MS + 30)
-  hub.handle(ada, { t: 'buzz', at: Date.now() })
+  buzz(hub, ada)
   await wait(COLLECT_MS + 30)
   hub.handle(host, { t: 'host', action: { a: 'correct' } })
   assert.ok(state.round.award, 'the payoff is on the wall')
@@ -348,7 +349,7 @@ test('autoplay pauses before the clue picks up on a rebound', async () => {
   const ada = { id: 'p', role: 'player' as const, playerId: 'p1', send: () => {} }
   hub.handle(ada, { t: 'hello', role: 'player', name: 'Ada', playerId: 'p1' })
   await wait(ARM_DELAY_MS + 20)
-  hub.handle(ada, { t: 'buzz', at: Date.now() })
+  buzz(hub, ada)
   await wait(COLLECT_MS + 30)
   hub.handle(host, { t: 'host', action: { a: 'wrong', neg: 0 } })
 
@@ -376,7 +377,7 @@ test('a penalty rides the rebound without the reader calling the question over',
   const ada = { id: 'p', role: 'player' as const, playerId: 'p1', send: () => {} }
   hub.handle(ada, { t: 'hello', role: 'player', name: 'Ada', playerId: 'p1' })
   await wait(ARM_DELAY_MS + 20)
-  hub.handle(ada, { t: 'buzz', at: Date.now() })
+  buzz(hub, ada)
   await wait(COLLECT_MS + 30)
   hub.handle(host, { t: 'host', action: { a: 'wrong', neg: 10 } })
 
@@ -652,7 +653,7 @@ test('Stop then Read while the old loop waits out its quip leaves one loop', asy
   reader.start()
   const [ada] = withPhones(hub, ['ada'])
   await wait(ARM_DELAY_MS + 30)
-  hub.handle(ada, { t: 'buzz', at: Date.now() })
+  buzz(hub, ada)
   await wait(COLLECT_MS + 30)
   hub.dispatch({ a: 'correct' })
   await wait(50)
@@ -704,7 +705,7 @@ test('Next during a held miss\'s quip moves on to the next question', { timeout:
   reader.start()
   const [ada] = withPhones(hub, ['ada'])
   await wait(ARM_DELAY_MS + 30)
-  hub.handle(ada, { t: 'buzz', at: Date.now() })
+  buzz(hub, ada)
   await wait(COLLECT_MS + 30)
   hub.dispatch({ a: 'wrong', neg: 0 })
   await wait(50)
@@ -810,7 +811,7 @@ test('a quip on a right answer does not stall autoplay', { timeout: 5000 }, asyn
   const ada = { id: 'p', role: 'player' as const, playerId: 'p1', send: () => {} }
   hub.handle(ada, { t: 'hello', role: 'player', name: 'Ada', playerId: 'p1' })
   await wait(ARM_DELAY_MS + 30)
-  hub.handle(ada, { t: 'buzz', at: Date.now() })
+  buzz(hub, ada)
   await wait(COLLECT_MS + 30)
   hub.handle(host, { t: 'host', action: { a: 'correct' } })
 
@@ -844,7 +845,7 @@ test('a pool quip plays its own whole take, not a cut of the pool', { timeout: 5
   const ada = { id: 'p', role: 'player' as const, playerId: 'p1', send: () => {} }
   hub.handle(ada, { t: 'hello', role: 'player', name: 'Ada', playerId: 'p1' })
   await wait(ARM_DELAY_MS + 30)
-  hub.handle(ada, { t: 'buzz', at: Date.now() })
+  buzz(hub, ada)
   await wait(COLLECT_MS + 30)
   hub.handle(host, { t: 'host', action: { a: 'correct' } })
 
@@ -990,7 +991,7 @@ test('a picture reveal holds on a miss, resumes for the rebound, and pays by whe
 
   await wait(first.from + 1500 - Date.now())
   assert.equal(state.round.image, '/pack-media/images/camel.svg')
-  hub.handle(ada, { t: 'buzz', at: Date.now() })
+  buzz(hub, ada)
   await wait(COLLECT_MS + 30)
   const heldAt = state.round.order[0].at
   hub.handle(host, { t: 'host', action: { a: 'wrong', neg: 0 } })
@@ -1005,7 +1006,7 @@ test('a picture reveal holds on a miss, resumes for the rebound, and pays by whe
   assert.equal(state.round.armedAt - resumed.from, heldAt - first.from, 'carried on from where it stood, as the buzzers open')
 
   await wait(state.round.armedAt + 1000 - Date.now())
-  hub.handle(bo, { t: 'buzz', at: Date.now() })
+  buzz(hub, bo)
   await wait(COLLECT_MS + 30)
   hub.handle(host, { t: 'host', action: { a: 'correct' } })
   assert.deepEqual(state.round.award, { name: 'bo', points: 300 })

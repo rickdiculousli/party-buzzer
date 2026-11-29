@@ -2,32 +2,45 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { ARM_DELAY_MS, BEAT_MISSES, BEAT_MS } from '../shared/protocol.ts'
 import { finaleStep, finaleTiers, type FinaleStep } from '../shared/wall.ts'
 import { setlistSpent } from '../shared/recap.ts'
-import type { MinigameInputAck, ClientMsg, MinigameFrame, Role, ServerMsg, State } from '../shared/protocol.ts'
+import type { MinigameInputAck, ClientMsg, MinigameFrame, Night, Role, ServerMsg, State } from '../shared/protocol.ts'
 import { actionFeedback } from './ui.ts'
 import { freshTouches, type TimedTouch } from './ink.ts'
 import { emptyPractice, practiceLobbyId, prunePractice, recordPractice, type PracticeFeedback } from './arrival-feedback.ts'
 import { recordReaction, type TimedReaction } from './reactions.ts'
+import { DRIFT_RESYNC_MS, PROBE_MS, adopt, backoff, drifted, heldBuzz, staleBuild, stalled, type Buzz, type Link, type Mark, type Sync } from './link.ts'
 
 const SAMPLES = 7
 const RESYNC_MS = 30_000
+const RELOADED_FOR = 'reloadedFor'
 
 export type SocketFixture = {
   state: State
   playerId?: string
   connected?: boolean
+  link?: Link
   now: number
   frame?: MinigameFrame
   practice?: PracticeFeedback
   reactions?: TimedReaction[]
 }
 
-function medianOffset(samples: { rtt: number; offset: number }[]): number {
+function estimate(samples: Sync[]): Sync {
   const best = [...samples]
     .sort((a, b) => a.rtt - b.rtt)
     .slice(0, Math.max(1, Math.ceil(samples.length / 2)))
-    .map((s) => s.offset)
-    .sort((a, b) => a - b)
-  return best[Math.floor(best.length / 2)]
+  const offsets = best.map((s) => s.offset).sort((a, b) => a - b)
+  return { offset: offsets[Math.floor(offsets.length / 2)], rtt: best[best.length - 1].rtt }
+}
+
+function reloadIfStale(serving: string): void {
+  const own = document.querySelector('script[src^="/assets/"]')?.getAttribute('src')
+  try {
+    if (!staleBuild(own, serving, sessionStorage.getItem(RELOADED_FOR))) return
+    sessionStorage.setItem(RELOADED_FOR, serving)
+  } catch {
+    return
+  }
+  location.reload()
 }
 
 export function useSecondsLeft(until: number, now: () => number): number {
@@ -91,7 +104,7 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
   const [playerId, setPlayerId] = useState<string | null>(
     () => fixture?.playerId ?? localStorage.getItem('playerId'),
   )
-  const [connected, setConnected] = useState(fixture?.connected ?? false)
+  const [link, setLink] = useState<Link>(fixture?.link ?? (fixture?.connected ? 'online' : 'connecting'))
   const [actionMessage, setActionMessage] = useState<string | null>(null)
   const [minigameFrame, setMinigameFrame] = useState<MinigameFrame | null>(fixture?.frame ?? null)
   const [minigameAck, setMinigameAck] = useState<MinigameInputAck | null>(null)
@@ -102,14 +115,26 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
   const questionId = useRef<string | undefined>(undefined)
 
   const socket = useRef<WebSocket | null>(null)
-  const offset = useRef(Date.now() - performance.now())
-  const samples = useRef<{ rtt: number; offset: number }[]>([])
+  const clock = useRef<Sync>({ offset: Date.now() - performance.now(), rtt: Infinity })
+  const ticked = useRef<Mark>({ at: performance.now(), wall: Date.now() })
+  const now = (): number => {
+    const at = performance.now()
+    const wall = Date.now()
+    const gap = stalled(ticked.current, at, wall)
+    if (gap) clock.current = { ...clock.current, offset: clock.current.offset + gap }
+    ticked.current = { at, wall }
+    return at + clock.current.offset
+  }
+  const samples = useRef<Sync[]>([])
+  const held = useRef<Buzz | null>(null)
+  const night = useRef<Night | undefined>(undefined)
 
   const send = (msg: ClientMsg): boolean => {
     if (fixture) return false
     if (msg.t === 'host' || msg.t === 'act') setActionMessage(null)
+    if (msg.t === 'buzz') held.current = msg
     const s = socket.current
-    if (!s || s.readyState !== WebSocket.OPEN) return false
+    if (!s || s.readyState !== WebSocket.OPEN) return msg.t === 'buzz'
     s.send(JSON.stringify(msg))
     return true
   }
@@ -117,14 +142,48 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
   useEffect(() => {
     if (fixture) return
     let closed = false
-    let retry = 500
+    let attempt = 0
+    let wasOnline = false
+    const mark = () => ({ at: performance.now(), wall: Date.now() })
+    const since = (m: { at: number; wall: number }) => Math.max(performance.now() - m.at, Date.now() - m.wall)
+    let synced = { at: -Infinity, wall: -Infinity }
+    let heard = mark()
+    let retry: ReturnType<typeof setTimeout> | undefined
+    let probe: ReturnType<typeof setTimeout> | undefined
     let resync: ReturnType<typeof setInterval> | undefined
     let watchdog: ReturnType<typeof setInterval> | undefined
 
     const ping = () => {
+      synced = mark()
       samples.current = []
       for (let i = 0; i < SAMPLES; i++) {
         setTimeout(() => send({ t: 'ping', t0: performance.now() }), i * 30)
+      }
+    }
+
+    const drop = (now: boolean) => {
+      const ws = socket.current
+      socket.current = null
+      if (ws) {
+        ws.onclose = ws.onerror = ws.onmessage = ws.onopen = null
+        ws.close()
+      }
+      clearInterval(resync)
+      clearInterval(watchdog)
+      clearTimeout(probe)
+      clearTimeout(retry)
+      probe = undefined
+      if (closed) return
+      setLink(wasOnline ? 'reconnecting' : 'connecting')
+      lobbyId.current = undefined
+      setPractice(emptyPractice())
+      questionId.current = undefined
+      setReactions([])
+      if (now) {
+        attempt = 0
+        connect()
+      } else {
+        retry = setTimeout(connect, backoff(attempt++))
       }
     }
 
@@ -133,12 +192,13 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
       const ws = new WebSocket(`${proto}//${location.host}/ws`)
       socket.current = ws
-      let heard = performance.now()
+      heard = mark()
 
       ws.onopen = () => {
-        heard = performance.now()
-        retry = 500
-        setConnected(true)
+        heard = mark()
+        attempt = 0
+        wasOnline = true
+        setLink('online')
         const stored = localStorage.getItem('playerId')
         if (role !== 'player' || stored) {
           send({
@@ -147,16 +207,19 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
             playerId: stored ?? undefined,
             name: localStorage.getItem('playerName') ?? undefined,
           })
+          if (held.current) send(held.current)
         }
         ping()
         resync = setInterval(ping, RESYNC_MS)
       }
 
       ws.onmessage = (ev) => {
-        heard = performance.now()
+        heard = mark()
         const msg = JSON.parse(ev.data as string) as ServerMsg
-        if (msg.t === 'state') {
-          setState(msg.state)
+        if (msg.t === 'night') night.current = msg.night
+        else if (msg.t === 'state') {
+          held.current = heldBuzz(held.current, msg.state.round.attemptId)
+          setState({ ...msg.state, night: night.current })
           if (!msg.state.minigame) setMinigameFrame(null)
           lobbyId.current = practiceLobbyId(msg.state)
           questionId.current = msg.state.round.questionId
@@ -188,54 +251,68 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
             offset: msg.serverTime - (msg.t0 + t1) / 2,
           })
           if (samples.current.length >= SAMPLES) {
-            offset.current = medianOffset(samples.current)
+            now()
+            clock.current = adopt(clock.current, estimate(samples.current))
           }
-        }
+        } else if (msg.t === 'beat') {
+          if (drifted(now() - msg.now) && since(synced) >= DRIFT_RESYNC_MS) ping()
+        } else if (msg.t === 'build') reloadIfStale(msg.entry)
       }
 
-      const reconnect = () => {
-        setConnected(false)
-        lobbyId.current = undefined
-        setPractice(emptyPractice())
-        questionId.current = undefined
-        setReactions([])
-        clearInterval(resync)
-        clearInterval(watchdog)
-        if (closed) return
-        setTimeout(connect, retry)
-        retry = Math.min(retry * 2, 5000)
-      }
-
-      ws.onclose = reconnect
+      ws.onclose = () => drop(false)
       ws.onerror = () => ws.close()
       watchdog = setInterval(() => {
-        if (performance.now() - heard < BEAT_MS * BEAT_MISSES) return
-        ws.onclose = ws.onerror = ws.onmessage = ws.onopen = null
-        ws.close()
-        reconnect()
+        if (since(heard) >= BEAT_MS * BEAT_MISSES) drop(false)
       }, 1000)
     }
 
+    const resume = () => {
+      if (closed) return
+      const ws = socket.current
+      if (ws?.readyState !== WebSocket.OPEN) {
+        if (ws?.readyState === WebSocket.CONNECTING && since(heard) < PROBE_MS) attempt = 0
+        else drop(true)
+        return
+      }
+      if (probe) return
+      const before = heard
+      ping()
+      probe = setTimeout(() => {
+        probe = undefined
+        if (heard === before) drop(true)
+      }, PROBE_MS)
+    }
+    const shown = () => {
+      if (document.visibilityState === 'visible') resume()
+    }
+
+    document.addEventListener('visibilitychange', shown)
+    window.addEventListener('pageshow', resume)
+    window.addEventListener('online', resume)
+    window.addEventListener('focus', resume)
     connect()
     return () => {
       closed = true
-      clearInterval(resync)
-      clearInterval(watchdog)
-      socket.current?.close()
+      document.removeEventListener('visibilitychange', shown)
+      window.removeEventListener('pageshow', resume)
+      window.removeEventListener('online', resume)
+      window.removeEventListener('focus', resume)
+      drop(false)
     }
   }, [role, fixture])
 
   return {
     state,
     playerId,
-    connected,
+    connected: link === 'online',
+    link,
     actionMessage,
     minigameFrame,
     minigameAck,
     minigameTouches,
     practice,
     reactions,
-    now: () => fixture?.now ?? performance.now() + offset.current,
+    now: () => fixture?.now ?? now(),
     send,
   }
 }

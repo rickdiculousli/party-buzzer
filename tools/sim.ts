@@ -40,7 +40,7 @@ const gauss = () => {
 const log = (s = '') => console.log(s)
 const pad = (s: string, n: number) => s.padEnd(n)
 
-function attempt(bots: Bot[], armedAt: number, difficulty: number, barred: Set<string>): void {
+function attempt(bots: Bot[], { armedAt, attemptId }: State['round'], difficulty: number, barred: Set<string>): void {
   for (const bot of bots) {
     const conn = bot.conn
     if (!conn || barred.has(conn.playerId)) continue
@@ -52,7 +52,7 @@ function attempt(bots: Bot[], armedAt: number, difficulty: number, barred: Set<s
     const pressAt = armedAt + Math.max(30, reaction)
 
     setTimeout(
-      () => conn.send({ t: 'buzz', at: pressAt }),
+      () => conn.send({ t: 'buzz', at: pressAt, attemptId }),
       Math.max(0, pressAt - conn.now()) + bot.lag,
     )
   }
@@ -105,9 +105,8 @@ async function main() {
     for (let pass = 0; pass < 3 && !resolved; pass++) {
       host.send({ t: 'host', action: { a: pass === 0 ? 'arm' : 'wrong', neg: value } })
       const armedState = await host.waitFor((s) => s.round.phase === 'ARMED')
-      const armedAt = armedState.round.armedAt
 
-      attempt(bots, armedAt, difficulty - pass * 0.25, barred)
+      attempt(bots, armedState.round, difficulty - pass * 0.25, barred)
 
       let locked: State
       try {

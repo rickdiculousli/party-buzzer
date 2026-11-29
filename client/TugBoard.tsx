@@ -92,7 +92,7 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
     if (phase === 'playing') play('stamp')
     if (phase === 'results' && session.results?.some((r) => r.points > 0)) play('award')
   })
-  useOnChange(winner, (w) => { if (w === 0 || w === 1) play('leader') }, board?.winner)
+  useOnChange(winner, (w) => { if (w === 0 || w === 1) play('podium') }, board?.winner)
 
   if (session.phase === 'results') {
     const results = session.results ?? []

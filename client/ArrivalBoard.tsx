@@ -3,12 +3,14 @@ import { activePracticePlayers, practiceLobbyId, type PracticeFeedback } from '.
 import { colorForPlayer } from './ui.ts'
 import { NEXT_LABEL, type ArrivalPresentation } from '../shared/arrival.ts'
 import type { State } from '../shared/protocol.ts'
+import { Burst } from './fx.tsx'
 
-export function ArrivalBoard({ state, arrival, feedback, pulseNow }: {
+export function ArrivalBoard({ state, arrival, feedback, pulseNow, joins }: {
   state: State
   arrival: ArrivalPresentation
   feedback: PracticeFeedback
   pulseNow: number
+  joins?: { fresh: (id: string) => boolean; landed: Set<string> }
 }) {
   if (arrival.kind === 'introduction') {
     return (
@@ -32,12 +34,16 @@ export function ArrivalBoard({ state, arrival, feedback, pulseNow }: {
         {[...state.players].sort((a, b) => Number(b.connected) - Number(a.connected)).map((p) => {
           const on = lit.includes(p.id)
           const seq = feedback.pulses[p.id]?.seq ?? 0
+          const fresh = !!joins?.fresh(p.id)
           return (
             <li
               key={p.id}
-              class={`arrival-board__player${on ? ' is-lit' : ''}${p.connected ? '' : ' is-away'}`}
+              class={`arrival-board__player fx-anchor${on ? ' is-lit' : ''}${p.connected ? '' : ' is-away'}${fresh && !joins!.landed.has(p.id) ? ' fx-drop' : ''}`}
               style={{ '--id': colorForPlayer(state, p.id), '--fx-color': colorForPlayer(state, p.id) }}
+              onAnimationEnd={(e) => { if (e.target === e.currentTarget && e.animationName === 'fx-drop') joins?.landed.add(p.id) }}
             >
+              {on && <span key={seq} class="arrival-board__ring fx-ripple" aria-hidden="true" />}
+              {fresh && <Burst kind="sparkle" tint={colorForPlayer(state, p.id)} />}
               <span key={on ? seq : 0} class={on ? 'arrival-board__name fx-flash fx-flash--tint' : 'arrival-board__name'}>
                 {p.name}
               </span>

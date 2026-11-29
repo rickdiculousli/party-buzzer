@@ -79,8 +79,28 @@ off cancels whatever was pending.
 
 Phones estimate server time and timestamp the press locally. The server clamps
 that timestamp between opening and arrival, then ranks presses. This reduces
-network-jitter effects; it assumes honest clients. Phones receive their own
-placement and the total buzz count, rather than everyone's timing.
+network-jitter effects; it assumes honest clients. A timestamp from more than a
+second before the opening is taken as a stalled clock and ranked by arrival. A
+tie goes to the press that reached the server first. Phones receive their own placement and the total buzz
+count, rather than everyone's timing.
+
+A phone that loses the server says **Reconnecting** on its lamp and its buzzer
+at once, and reconnects by itself: straight away when the page comes back into
+view or the network returns, otherwise after a short, growing wait. A press
+made while the link is down sinks the buzzer as usual, is held, and is sent on
+reconnect if the same attempt is still open. Name, score and place survive the
+drop. When the server restarts onto a new build, every open page reloads once.
+
+**Sound.** Every cue and both music beds are synthesized in the browser; no
+audio file ships. The board is the room's speaker. A browser plays no sound
+before the page's first key press or click, so the board asks for one and stays
+silent until it gets it. The host desk's top bar has **Mute** (or the M key),
+**Volume** and **Music**: Mute silences the board and every phone, Volume and
+Music set the board. The three are saved with the room and are not part of
+undo. Music is a lobby groove that fills out as players join and a tension bed
+under each countdown, with ticks for the last ten seconds. Phones play their
+own quieter cues (open, press, you're up, out) and vibrate; a phone's sound
+starts with its join tap.
 
 **Trivia** provides ordinary scoring. **Quizbowl-lite** adds configurable powers,
 negs, bouncebacks, and optional item drops. **Pure buzzer** is only arm, correct,
@@ -389,6 +409,8 @@ npm run loudness       # every cue against the loudness tiers; -- --apply rescal
 npm run qa:motion      # Poker moves as numbers (card widths/s, spin, air time) with physics flags
 npm run qa:sound       # each cue's loudness, envelope, spectrum and phone-speaker share
 npm run qa:film -- poker-flop   # motion-harness scenario as a contact sheet in .qa/ (--list for ids)
+npm run qa:tour        # a scripted night on the real board, phone and host, shot at every key state into .qa/tour/
+npm run qa:link        # the phone's and board's connection, cut and restored in a real browser
 npm run dev            # Vite HMR; see proxy limitation below
 ```
 

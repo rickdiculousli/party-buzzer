@@ -1,12 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { useFinale, useOpen, useSecondsLeft, useSocket, type SocketFixture } from './useSocket.ts'
 import { Talk } from './Talk.tsx'
-import { colorForPlayer, standings } from './ui.ts'
+import { colorForPlayer, ordinal, standings, windowAround } from './ui.ts'
 import { settleMs } from './Spoken.tsx'
 import { PlayerDuel } from './PlayerDuel.tsx'
 import { PlayerItems } from './PlayerItems.tsx'
 import { finaleCalled, lastUp, momentOf, phoneOf } from '../shared/wall.ts'
-import type { Mood } from '../shared/wall.ts'
 import { QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type Award, type QuizReactKind, type State } from '../shared/protocol.ts'
 import { scoreKey } from '../shared/scoring.ts'
 import { MINIGAMES } from './minigames.tsx'
@@ -19,16 +18,14 @@ import { ArrivalPhone } from './ArrivalPhone.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { usePracticeTime } from './usePractice.ts'
 import { arrivalPresentation } from '../shared/arrival.ts'
-import { Letters, ScoreChange, useFlip } from './fx.tsx'
+import { ScoreChange, useFlip } from './fx.tsx'
+import { Buzzer, lostWhy } from './Buzzer.tsx'
+import { LinkContext, Lamp } from './PlayerBar.tsx'
+import { haptic } from './haptics.ts'
+import { play, prime, setMix, unlock } from './sound.ts'
+import { pressLag } from './link.ts'
 
-const MOOD_CLASS: Record<Mood, string> = {
-  waiting: 'is-waiting',
-  open: 'is-open',
-  placed: 'is-placed',
-  first: 'is-first',
-  barred: 'is-barred',
-  verdict: 'is-verdict',
-}
+const SHORT_PX = 420
 
 function useTold(round: State['round'] | undefined, instant: boolean): Award | undefined {
   const spoken = round?.spoken
@@ -42,45 +39,20 @@ function useTold(round: State['round'] | undefined, instant: boolean): Award | u
   return !spokenKey || instant || toldKey === spokenKey ? round?.award : undefined
 }
 
-function blip(ctx: AudioContext | null, hz = 660, ms = 150) {
-  if (!ctx) return
-  if (ctx.state === 'suspended') void ctx.resume()
-  const osc = ctx.createOscillator()
-  const gain = ctx.createGain()
-  osc.type = 'square'
-  osc.frequency.value = hz
-  gain.gain.setValueAtTime(0.25, ctx.currentTime)
-  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + ms / 1000)
-  osc.connect(gain).connect(ctx.destination)
-  osc.start()
-  osc.stop(ctx.currentTime + ms / 1000)
-}
-
 export function StandingsDial({ state, playerId, held = false }: { state: State; playerId?: string | null; held?: boolean }) {
-  const rows = standings(state)
+  const all = standings(state)
   const list = useRef<HTMLOListElement>(null)
-  const touched = useRef(-Infinity)
   useFlip(list)
   const mine = playerId ? scoreKey(state, playerId) : undefined
-  const at = rows.findIndex((r) => r.key === mine)
-  const order = rows.map((r) => r.key).join('|')
-  useLayoutEffect(() => {
-    const el = list.current
-    if (!el || at < 0 || Date.now() - touched.current < 1000) return
-    const row = el.children[at] as HTMLElement | undefined
-    if (!row) return
-    el.scrollTop = Math.max(0, row.offsetTop + row.offsetHeight / 2 - el.clientHeight / 2)
-  }, [order, at])
-  const ordinal = (i: number) =>
-    i === 0 ? '1st' : i === 1 ? '2nd' : i === 2 ? '3rd' : `${i + 1}th`
+  const { start, rows } = windowAround(all, all.findIndex((r) => r.key === mine))
 
   return (
     <div class={held ? 'dial is-held' : 'dial'} aria-label="Standings" data-review-id="phone:standings">
-      <ol class="dial__list" ref={list} onPointerDown={() => { touched.current = Date.now() }}>
+      <ol class="dial__list" ref={list}>
         {rows.map((r, i) => (
-          <li key={r.key} data-key={r.key} data-review-id={`phone:standing:${r.key}`} class={r.away ? 'dial__row fx-pop is-away' : 'dial__row fx-pop'} style={{ '--id': r.color }}>
-            <span class={i < 3 ? `dial__rank rank rank--${i + 1}` : 'dial__rank rank'}>
-              {ordinal(i)}
+          <li key={r.key} data-key={r.key} data-review-id={`phone:standing:${r.key}`} class={`dial__row fx-pop${r.away ? ' is-away' : ''}${r.key === mine ? ' is-mine' : ''}`} style={{ '--id': r.color }}>
+            <span class={start + i < 3 ? `dial__rank rank rank--${start + i + 1}` : 'dial__rank rank'}>
+              {ordinal(start + i + 1)}
             </span>
             <span class="dial__name">{r.label}</span>
             {r.away && <span class="chip chip--away">away</span>}
@@ -88,13 +60,12 @@ export function StandingsDial({ state, playerId, held = false }: { state: State;
           </li>
         ))}
       </ol>
-      <div class="dial__glass" aria-hidden="true" />
     </div>
   )
 }
 
 function VerdictTap() {
-  useEffect(() => { navigator.vibrate?.([20, 70, 20, 70, 20]) }, [])
+  useEffect(() => { haptic('verdict') }, [])
   return null
 }
 
@@ -107,11 +78,11 @@ export type PlayerPreview = {
 
 function PickCountdown({ until, now }: { until: number; now: () => number }) {
   const left = useSecondsLeft(until, now)
-  return <p class="player__countdown" data-review-id="phone:countdown" aria-label={`${left} seconds`}>{left}</p>
+  return <p class="player__countdown" data-review-id="phone:countdown" data-left={Math.min(left, 4)} aria-label={`${left} seconds`}>{left}</p>
 }
 
 export function Player({ preview }: { preview?: PlayerPreview } = {}) {
-  const { state, playerId, connected, now, send, minigameFrame, minigameAck, minigameTouches, practice } = useSocket('player', preview?.socket)
+  const { state, playerId, connected, link, now, send, minigameFrame, minigameAck, minigameTouches, practice } = useSocket('player', preview?.socket)
   const pulseNow = usePracticeTime(practice, practiceLobbyId(state), preview?.practiceNow)
   const [name, setName] = useState(() => localStorage.getItem('playerName') ?? '')
   const [ready, setReady] = useState(!!preview)
@@ -119,6 +90,12 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const audio = useRef<AudioContext | null>(null)
   const wakeLock = useRef<WakeLockSentinel | null>(null)
   const micOk = useRef(false)
+  const pressedAt = useRef(0)
+  const collecting = useRef({ attemptId: '', at: 0 })
+  const muted = !!state?.sound.muted
+  useEffect(() => {
+    if (!preview) setMix({ volume: 1, music: false, muted })
+  }, [muted, preview])
 
   useEffect(() => {
     if (preview) return
@@ -133,7 +110,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
       void acquire()
-      void audio.current?.resume()
+      unlock()
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => {
@@ -158,10 +135,10 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
         e.playerId === playerId &&
         e.attemptId === state.round.attemptId,
     )
-  const buzzable = !!playerId && !!round?.buzzable?.includes(playerId)
-  const spectator = !!round?.buzzable && !buzzable && !!playerId
+  const seats = round?.buzzable ?? state?.duel?.seated
+  const spectator = !!seats && !!playerId && !seats.includes(playerId)
   const nameOf = (id: string) => state?.players.find((p) => p.id === id)?.name ?? '?'
-  const buzzableNames = round?.buzzable?.map(nameOf)
+  const buzzableNames = seats?.map(nameOf)
 
   const holding = useClosestHold(round, !preview)
   const told = useTold(round, !!preview)
@@ -171,19 +148,27 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const pressed = !!round && pressedFor === round.attemptId && !!round.attemptId
 
   const opening = useOpen(round, now, () => {
-    if (preview) return
-    if (barred || frozen || spectator) return
-    navigator.vibrate?.([40, 40, 40])
-    blip(audio.current, 440)
+    if (preview || !ready) return
+    if (barred || frozen || spectator || round?.kind === 'choice' || round?.kind === 'closest') return
+    haptic('open')
+    play('phone-open')
   }, !preview)
   const open = preview?.open ?? opening.open
 
   useEffect(() => {
     if (preview) return
     if (!ready || !barred) return
-    navigator.vibrate?.([120, 60, 120])
-    blip(audio.current, 180, 260)
+    haptic('out')
+    play('phone-out')
   }, [barred, ready, preview])
+
+  const won = mine?.leader === true
+  const up = won && round?.phase === 'LOCKED'
+  useEffect(() => {
+    if (preview || !ready || !up) return
+    haptic('up')
+    play('phone-up')
+  }, [up, round?.attemptId, ready, preview])
 
   useEffect(() => {
     if (preview || !ready || !connected || playerId) return
@@ -194,8 +179,10 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     const trimmed = name.trim()
     if (!trimmed) return
     localStorage.setItem('playerName', trimmed)
-    audio.current = new AudioContext()
-    void audio.current.resume()
+    audio.current = unlock()
+    prime('phone-open', 'phone-press', 'phone-up', 'phone-out', 'phone-refuse')
+    play('phone-press')
+    haptic('press')
     void navigator.mediaDevices
       ?.getUserMedia({ audio: true })
       .then((s) => {
@@ -207,61 +194,81 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     setReady(true)
   }
 
+  const sheet = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    const view = window.visualViewport
+    if (preview || ready || !view) return
+    const fit = () => {
+      if (view.height > 0) sheet.current?.style.setProperty('--vvh', `${view.height}px`)
+      sheet.current?.toggleAttribute('data-short', view.height < SHORT_PX)
+    }
+    fit()
+    view.addEventListener('resize', fit)
+    return () => view.removeEventListener('resize', fit)
+  }, [ready, preview])
+
   if (!ready) {
+    const typed = name.trim()
     return (
-      <main class="join">
-        <h1 class="join__mark">
-          <Letters text="Party" class="fx-wave" />
-          <br />
-          <Letters text="Buzzer" class="fx-wave" />
-        </h1>
+      <form class="join" ref={sheet} onSubmit={(e) => { e.preventDefault(); join() }}>
+        <h1 class="join__sign fx-neon">Party<br /><span>Buzzer</span></h1>
         <input
-          class="input"
+          class="input join__name"
           placeholder="Your name"
+          aria-label="Your name"
           value={name}
           maxLength={20}
+          autocomplete="off"
+          autocapitalize="words"
+          enterkeyhint="go"
           onInput={(e) => setName((e.target as HTMLInputElement).value)}
         />
-        <button class="btn btn--primary join__go" onClick={join} disabled={!name.trim()}>
-          {returning && name.trim() ? `Play as ${name.trim()}` : 'Join the game'}
-        </button>
-        <p class="join__hint">
-          {returning
-            ? 'Your score is waiting. Tapping turns the buzzer sound back on.'
-            : 'Tapping also turns on the buzzer sound.'}
-        </p>
-      </main>
+        <Buzzer
+          id="phone:join"
+          look={typed ? 'primary' : 'waiting'}
+          label={returning && typed ? `Play as ${typed}` : 'Join the game'}
+          sub={!typed ? 'Type your name to join' : returning ? 'Your score is waiting. Tap to turn the sound on' : 'Tap to join and turn the sound on'}
+          live={!!typed}
+          quiet
+          submit
+        />
+      </form>
     )
   }
 
   if (state?.minigame) {
     const Surface = MINIGAMES[state.minigame.id].player
-    return <div class={readyShown(state, playerId) ? 'minigame-stage minigame-stage--ready' : 'minigame-stage'}>
-      <Surface key={state.minigame.matchId} state={state} playerId={playerId} connected={connected} frame={minigameFrame} now={now} send={send} ack={minigameAck} touches={minigameTouches} />
-      <MinigameReady state={state} playerId={playerId} send={send} />
-    </div>
+    return <LinkContext.Provider value={link}>
+      <div class={readyShown(state, playerId) ? 'minigame-stage minigame-stage--ready' : 'minigame-stage'}>
+        <Surface key={state.minigame.matchId} state={state} playerId={playerId} connected={connected} frame={minigameFrame} now={now} send={send} ack={minigameAck} touches={minigameTouches} />
+        <MinigameReady state={state} playerId={playerId} send={send} />
+      </div>
+    </LinkContext.Provider>
   }
 
   const choice = round?.kind === 'choice' || round?.kind === 'closest'
   const myPick = playerId ? round?.picks?.[playerId] : undefined
   const pick = (i: number) => {
     if (preview) return
-    send({ t: 'act', act: 'pick', data: i })
-    navigator.vibrate?.(30)
+    const shut = round?.closesAt !== undefined && now() >= round.closesAt
+    haptic(shut ? 'refuse' : 'pick')
+    play(shut ? 'phone-refuse' : 'phone-press')
+    if (!shut) send({ t: 'act', act: 'pick', data: i })
   }
   const myGuess = playerId ? round?.guesses?.[playerId] : undefined
   const guess = (n: number) => {
     if (preview) return
     send({ t: 'act', act: 'guess', data: n })
-    navigator.vibrate?.(30)
+    haptic('pick')
+    play('phone-press')
   }
 
   const practiceBuzz = () => {
     const lobbyId = practiceLobbyId(state)
     if (preview || !connected || lobbyId === undefined) return
     send({ t: 'practiceBuzz', lobbyId })
-    navigator.vibrate?.(60)
-    blip(audio.current)
+    haptic('press')
+    play('phone-press')
   }
 
   const [coolingUntil, setCoolingUntil] = useState(0)
@@ -275,19 +282,19 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     if (preview || !connected || cooling) return
     send({ t: 'react', kind })
     setCoolingUntil(now() + REACT_COOLDOWN_MS + 250)
-    navigator.vibrate?.(20)
+    haptic('pick')
   }
 
-  const buzz = () => {
+  const buzz = (e?: { timeStamp: number }) => {
     if (preview) return
     if (!open || barred || pressed || frozen || spectator || choice) return
-    if (!send({ t: 'buzz', at: now() })) return
+    const lag = pressLag(performance.now(), e?.timeStamp)
+    if (!send({ t: 'buzz', at: now() - lag, attemptId: round?.attemptId ?? '' })) return
+    pressedAt.current = performance.now() - lag
     setPressedFor(round?.attemptId ?? '')
-    navigator.vibrate?.(60)
-    blip(audio.current)
+    haptic('press')
+    play('phone-press')
   }
-
-  const won = mine?.leader === true
 
   const reached = state
     ? momentOf(state, { open, settled: true, retired: true })
@@ -333,29 +340,45 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   })
 
   const arrival = state ? arrivalPresentation(state) : null
+  const question = round?.fragments?.join(' ') || state?.typed
+  const can = open && !barred && !pressed && !frozen && !spectator && !choice
+  const dead = round?.buzzable?.length === 0
+  const racing = armed && !barred && !frozen && !spectator && !choice
+  const picking = (moment === 'choice:picking' || moment === 'closest:guessing') && !frozen && !spectator
+  useEffect(() => {
+    if (preview || !picking) return
+    haptic('open')
+    play('phone-open')
+  }, [picking, round?.questionId, preview])
+  const look = mood === 'barred' && !barred && !frozen && !spectator && !dead && !choice ? 'waiting' : mood
+  if (round?.phase === 'COLLECTING' && collecting.current.attemptId !== round.attemptId)
+    collecting.current = { attemptId: round.attemptId, at: performance.now() }
+  const counted = collecting.current.attemptId === round?.attemptId ? collecting.current.at : Infinity
+  const since = !pressed || !armed ? undefined : Math.min(pressedAt.current, counted)
 
   return (
-    <main class="player" data-review-id="phone:root">
+    <LinkContext.Provider value={link}>
+    <main class="player" data-review-id="phone:root" data-mood={look} data-tone={tone} data-link={link}>
       <div class="player__bar" data-review-id="phone:identity">
         <span
           class="player__name"
           style={{ '--id': state && playerId ? colorForPlayer(state, playerId) : undefined }}
         >
-          {me?.name}
+          {me?.name ?? name.trim()}
         </span>
-        <span class="lamp">
-          <span class={connected ? 'lamp-dot is-on' : 'lamp-dot is-off'} />
-          {connected ? 'Connected' : 'Disconnected'}
-        </span>
+        <Lamp />
         <ScoreChange class="player__score readout" score={score} />
       </div>
+
+      {shownState && <StandingsDial state={shownState} playerId={playerId} held={dialHeld} />}
 
       {arrival && state ? (
         <ArrivalPhone
           state={state}
           arrival={arrival}
           playerId={playerId}
-          connected={connected}
+          link={link}
+          still={!!preview}
           feedback={practice}
           pulseNow={pulseNow}
           onPractice={practiceBuzz}
@@ -363,15 +386,15 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
       ) : (
         <>
         {round?.image && <img class="player__image" data-review-id="phone:image" src={round.image} alt="" />}
-        {(round?.fragments?.length || state?.typed) && (
-          <p class="player__question" data-review-id="phone:question">{round?.fragments?.join(' ') || state?.typed}</p>
+        {(state?.mirrorFragments || question) && (
+          <p class="player__question" data-review-id="phone:question"><span>{question}</span></p>
         )}
 
         {state && <PlayerDuel state={state} playerId={playerId} send={send} />}
 
-        {moment === 'choice:picking' && round?.closesAt !== undefined && (
-          <PickCountdown until={round.closesAt} now={now} />
-        )}
+        {moment === 'choice:picking' && (round?.closesAt !== undefined
+          ? <PickCountdown until={round.closesAt} now={now} />
+          : <p class="player__countdown is-stowed" aria-hidden="true">0</p>)}
         {moment === 'closest:guessing' && round?.guessing && (
           <PickCountdown until={round.guessing.closesAt} now={now} />
         )}
@@ -395,23 +418,27 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
             now={now}
             ctx={audio.current}
             micOk={micOk.current}
+            lost={lostWhy(link)}
           />
         ) : (
-          <button
-            data-review-id="phone:buzzer"
-            class={`buzzer ${MOOD_CLASS[mood]}${tone ? ` is-${tone}` : ''}`}
-            onPointerDown={buzz}
-            disabled={!open || barred || pressed || frozen || spectator || choice}
-          >
-            {mood === 'verdict' ? <span class="buzzer__name" style={{ '--len': Math.max(5, label.length) }}>{label}</span>
-              : frozen ? <span class="buzzer__hit fx-wobble">{label}</span>
-              : label}
-            {sub && <span class="buzzer__sub">{sub}</span>}
-          </button>
+          <Buzzer
+            id="phone:buzzer"
+            look={look}
+            tone={tone}
+            label={label}
+            sub={sub}
+            lost={lostWhy(link, pressed)}
+            live={can}
+            latched={pressed && armed}
+            since={since}
+            wobble={frozen}
+            still={!!preview}
+            onPress={buzz}
+          />
         )}
 
-        {react && (
-          <div class="react-row" data-review-id="phone:reactions">
+        {(!choice || react) && (
+          <div class={react && !racing ? 'react-row' : 'react-row is-stowed'} data-review-id="phone:reactions">
             {(Object.keys(QUIZ_REACT_LABEL) as QuizReactKind[]).map((kind) => (
               <button key={kind} class="btn" disabled={cooling} onClick={() => reactWith(kind)}>
                 {QUIZ_REACT_LABEL[kind]}
@@ -425,8 +452,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
         {state && <PlayerItems state={state} playerId={playerId} send={send} />}
         </>
       )}
-
-      {shownState && <StandingsDial state={shownState} playerId={playerId} held={dialHeld} />}
     </main>
+    </LinkContext.Provider>
   )
 }

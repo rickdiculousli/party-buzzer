@@ -1,27 +1,18 @@
-import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { RECIPES } from '../client/cues.ts'
+import { RECIPES, STANDARD } from '../client/cues.ts'
+import { flatten, type Bed } from '../client/music.ts'
 import { schedule, GAIN_FLOOR, type Recipe, type Step } from '../client/synth.ts'
 import { mulberry32 } from '../shared/random.ts'
 
 export const TIERS = { hero: -14, event: -20, signal: -26, foley: -32, air: -40 } as const
-export const STANDARD: Record<string, keyof typeof TIERS | 'exempt'> = {
-  leader: 'exempt', stamp: 'exempt', type: 'exempt', award: 'exempt', penalty: 'exempt',
-  'poker-puft': 'exempt',
-  'sketch-over': 'event', 'sketch-right': 'event', 'sketch-all': 'event', 'sketch-timeup': 'event',
-  'poker-win': 'event', 'poker-allin': 'event', 'poker-bust': 'event', 'poker-level': 'event', 'poker-drumroll': 'event',
-  'sketch-turn': 'signal', 'sketch-yours': 'signal', 'sketch-got': 'signal', 'sketch-close': 'signal', 'sketch-go': 'signal',
-  'sketch-pass': 'signal', 'sketch-hint': 'signal', 'sketch-miss': 'signal',
-  'poker-check': 'signal', 'poker-auto': 'signal', 'poker-puck': 'signal', 'poker-react': 'signal', 'poker-nope': 'signal',
-  'sketch-tick': 'foley', 'poker-tick': 'foley', 'poker-chips': 'foley', 'poker-push': 'foley', 'poker-sweep': 'foley',
-  'poker-tap': 'foley', 'poker-poof': 'foley', 'poker-detent': 'foley',
-  'poker-deal': 'air', 'poker-fold': 'air', 'poker-flip': 'air',
-}
-const SLACK = 1.5
+export { STANDARD }
+export const SLACK = 1.5
+export const BED_LEVELS: Record<Bed, [empty: number, full: number]> = { groove: [-36.5, -33], tension: [-38, -31] }
+export const BED_CEILING = TIERS.signal
 
-const RATE = 48_000
-const PUBLIC = fileURLToPath(new URL('../client/public', import.meta.url))
+export const RATE = 48_000
+const WAVETABLE = 0.848
 
 export function paramAt(steps: Step[], t: number, initial = GAIN_FLOOR): number {
   let value = initial, at = 0
@@ -35,17 +26,6 @@ export function paramAt(steps: Step[], t: number, initial = GAIN_FLOOR): number 
     at = s.t
   }
   return value
-}
-
-const files = new Map<string, Float32Array>()
-function decode(url: string): Float32Array {
-  let data = files.get(url)
-  if (!data) {
-    const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', `${PUBLIC}${url}`, '-f', 'f32le', '-ac', '1', '-ar', String(RATE), '-'], { maxBuffer: 1 << 28 })
-    data = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4)
-    files.set(url, data)
-  }
-  return data
 }
 
 type Biquad = { b0: number; b1: number; b2: number; a1: number; a2: number }
@@ -67,21 +47,20 @@ export function render(recipe: Recipe, seed = 1): Float32Array {
   const voices = schedule(recipe)
   const out = new Float32Array(Math.ceil(Math.max(...voices.map((v) => v.stop)) * RATE) + 1)
   for (const v of voices) {
+    if (typeof v.source === 'object') continue
     const from = Math.floor(v.start * RATE), to = Math.min(out.length, Math.ceil(v.stop * RATE))
-    const file = typeof v.source === 'object' ? decode(v.source.file) : null
     let phase = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0
     let c: Biquad | null = null
     for (let i = from; i < to; i++) {
       const t = i / RATE
       let s: number
-      if (file) s = file[Math.floor((v.head + (t - v.start) * v.rate) * RATE)] ?? 0
-      else if (v.source === 'noise') s = random() * 2 - 1
+      if (v.source === 'noise') s = random() * 2 - 1
       else {
         phase = (phase + paramAt(v.freq, t, 440) / RATE) % 1
         s = v.source === 'sine' ? Math.sin(2 * Math.PI * phase)
-          : v.source === 'square' ? (phase < 0.5 ? 1 : -1)
-          : v.source === 'sawtooth' ? 2 * phase - 1
-          : 1 - 4 * Math.abs(phase - 0.5)
+          : v.source === 'square' ? (phase < 0.5 ? WAVETABLE : -WAVETABLE)
+          : v.source === 'sawtooth' ? WAVETABLE * (2 * ((phase + 0.5) % 1) - 1)
+          : 1 - 4 * Math.abs((phase + 0.25) % 1 - 0.5)
       }
       s *= paramAt(v.gain, t)
       if (v.filter) {
@@ -96,7 +75,7 @@ export function render(recipe: Recipe, seed = 1): Float32Array {
   return out
 }
 
-function kWeight(x: Float32Array): Float32Array {
+export function kWeight(x: Float32Array): Float32Array {
   const stages = [
     { b: [1.53512485958697, -2.69169618940638, 1.19839281085285], a: [-1.69065929318241, 0.73248077421585] },
     { b: [1, -2, 1], a: [-1.99004745483398, 0.99007225036621] },
@@ -113,6 +92,34 @@ function kWeight(x: Float32Array): Float32Array {
     y = out
   }
   return y
+}
+
+export function renderBed(bed: Bed, intensity: number, bars = 16, seed = 1): Float32Array {
+  return render(flatten(bed, bars, intensity, seed), seed)
+}
+
+export function highpass(x: Float32Array, hz: number): Float32Array {
+  const c = coefficients('highpass', hz, -3)
+  const out = new Float32Array(x.length)
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0
+  for (let i = 0; i < x.length; i++) {
+    const y = c.b0 * x[i] + c.b1 * x1 + c.b2 * x2 - c.a1 * y1 - c.a2 * y2
+    x2 = x1; x1 = x[i]; y2 = y1; y1 = y
+    out[i] = y
+  }
+  return out
+}
+
+export function sustained(samples: Float32Array, seconds = 0.4): number {
+  const k = kWeight(samples)
+  const win = Math.round(seconds * RATE)
+  const out: number[] = []
+  for (let i = 0; i + win <= k.length; i += win / 4) {
+    let sum = 0
+    for (let j = i; j < i + win; j++) sum += k[j] * k[j]
+    out.push(-0.691 + 10 * Math.log10(sum / win + 1e-12))
+  }
+  return out.sort((a, b) => a - b)[Math.floor(out.length / 2)]
 }
 
 export function level(recipe: Recipe): { lufs: number; peak: number } {
@@ -153,6 +160,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const layers = (JSON.parse(m[1]) as Recipe).map((l) => ({ ...l, gain: Number(((l.gain ?? 1) * scale).toPrecision(3)) }))
     source = source.replace(line, `  "${cue}": ${JSON.stringify(layers).replace(/,"/g, ', "').replace(/":/g, '": ')},`)
   }
+  for (const [bed, levels] of Object.entries(BED_LEVELS) as [Bed, number[]][]) levels.forEach((target, intensity) => {
+    const samples = renderBed(bed, intensity)
+    const { lufs, peak } = measure(samples)
+    const held = sustained(samples)
+    const delta = target - held
+    const bad = Math.abs(delta) > SLACK || lufs > BED_CEILING
+    if (bad) off++
+    console.log(`${bad ? '✗' : ' '} ${`bed:${bed}@${intensity}`.padEnd(16)} ${'bed'.padEnd(7)} ${held.toFixed(1).padStart(6)} LUFS  ${`${delta >= 0 ? '+' : ''}${delta.toFixed(1)} dB`.padEnd(9)} peak ${peak.toFixed(1)} dBFS, sustained (median 400ms); loudest 100ms ${lufs.toFixed(1)}`)
+  })
   if (apply) writeFileSync(CUES, source)
-  else if (off) { console.log(`${off} cue(s) off the standard`); process.exitCode = 1 }
+  else if (off) { console.log(`${off} off the standard`); process.exitCode = 1 }
 }

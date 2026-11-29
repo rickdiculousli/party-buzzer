@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FINALE_SCHEDULE, finaleCalled, finaleStep, finaleTiers, lastUp, momentOf, phoneOf, wallOf, type Local, type Wall } from './wall.ts'
+import { FINALE_SCHEDULE, finaleCalled, finaleStep, finaleTiers, groovesAt, lastUp, momentOf, phoneOf, wallOf, type Local, type Wall } from './wall.ts'
 import type { State } from './protocol.ts'
 
 const LOCAL: Local = { open: false, settled: true, retired: false }
@@ -30,6 +30,7 @@ function room(): State {
     choiceSec: 20,
     revealSec: 10,
     autoplay: { on: false, nextSec: 4, buzzSec: 4, reboundSec: 3, introSec: 12 },
+    sound: { volume: 1, music: true, muted: false },
   }
 }
 
@@ -47,7 +48,7 @@ test('a question end to end, one occupant the whole way', () => {
   }
 
   assert.equal(at().moment, 'idle:welcome')
-  assert.ok(at().call === 'ready')
+  assert.ok(at().call === 'welcome')
 
   s.round.phase = 'ARMED'
   s.round.armedAt = 1000
@@ -192,6 +193,14 @@ test('idle:welcome ends at the first arm, not at the first buzz', () => {
   const t = room()
   t.scores.a = 200
   assert.equal(momentOf(t, LOCAL), 'idle:ready')
+})
+
+test('the welcome wall does not come back between questions while every score is still zero', () => {
+  const s = room()
+  s.round.played = true
+  assert.equal(momentOf(s, LOCAL), 'idle:ready')
+  assert.equal(groovesAt(momentOf(s, LOCAL)), false)
+  assert.equal(wallOf(s, LOCAL).light, 'standby')
 })
 
 test('the phone: a question from second place, and the rebound', () => {
@@ -552,7 +561,7 @@ test('between questions the stage names the next one and what it is worth', () =
   const s = room()
   assert.equal(wallOf(s, LOCAL).moment, 'idle:welcome')
   assert.equal(wallOf(s, LOCAL).next, null)
-  assert.equal(wallOf(s, LOCAL).call, 'ready')
+  assert.equal(wallOf(s, LOCAL).call, 'welcome', 'the sign, not a dim Ready')
   s.scores = { a: 200, b: 0 }
   const ready = wallOf(s, LOCAL)
   oneOf(ready, 'ready')
@@ -761,4 +770,143 @@ test('the reaction row shows while locked out behind the leader or with a verdic
   assert.equal(phoneOf('verdict:award', { ...mine, scored: true, told: { name: 'Ada', points: 400 } }).mood, 'verdict', 'the flag composes with the verdict mood')
   assert.equal(phoneOf('verdict:award', { ...mine, scored: true, told: { name: 'Ada', points: 400 } }).react, true)
   assert.equal(phoneOf('arrival:lobby', { ...mine, locked: true, scored: true }).react, false)
+})
+
+test('the light follows the moment: house, standby, open, spot, then gold or red', () => {
+  const s = room()
+  const light = (l: Partial<Local> = {}) => wallOf(s, { ...LOCAL, ...l }).light
+
+  assert.equal(light(), 'house', 'nobody has played yet')
+  s.round = { ...s.round, questionId: 'q', attemptId: 'a1', phase: 'ARMED', armedAt: 1000 }
+  assert.equal(light(), 'standby', 'armed and not yet open')
+  assert.equal(light({ open: true }), 'open')
+
+  s.round.phase = 'COLLECTING'
+  assert.equal(light({ open: true }), 'open', 'pressed, and nobody shown yet')
+  s.round.order = [{ playerId: 'a', name: 'Ada', at: 1100, deltaMs: 0 }]
+  assert.equal(light({ open: true }), 'spot')
+  s.round.phase = 'LOCKED'
+  assert.equal(light(), 'spot')
+
+  s.round.award = { name: 'Ada', points: 200 }
+  s.round.phase = 'IDLE'
+  assert.equal(light(), 'gold')
+  s.round.award = { name: 'Ada', points: -200, penalty: true }
+  assert.equal(light(), 'red')
+
+  delete s.round.award
+  s.round.order = []
+  assert.equal(light(), 'standby', 'nobody answered')
+
+  s.arrival = { kind: 'lobby', id: 'l', testedPlayerIds: [] }
+  assert.equal(light(), 'house')
+})
+
+test('a choice question lights the clock, then gold only when someone was right', () => {
+  const s = room()
+  const light = () => wallOf(s, LOCAL).light
+  s.round = { ...s.round, questionId: 'q', attemptId: 'a1', phase: 'ARMED', armedAt: 1000, kind: 'choice' }
+  assert.equal(light(), 'standby', 'listening')
+  s.round.choices = ['Mercury', 'Jupiter']
+  assert.equal(light(), 'clock')
+  s.round.picks = { a: 0 }
+  s.round.correct = 1
+  assert.equal(light(), 'standby', 'nobody right')
+  s.round.picks = { a: 1 }
+  assert.equal(light(), 'gold')
+})
+
+test('a closest reveal keeps the lights down until it has played, then gold for a winner', () => {
+  const s = room()
+  s.round = { ...s.round, questionId: 'q', attemptId: 'a1', phase: 'IDLE', kind: 'closest', guessing: { closesAt: 1 }, truth: 10, guesses: { a: 9 }, paid: { a: 200 } }
+  assert.equal(wallOf(s, { ...LOCAL, revealing: true }).light, 'standby', 'the line is still playing')
+  assert.equal(wallOf(s, LOCAL).light, 'gold')
+  s.round.guesses = {}
+  s.round.paid = {}
+  assert.equal(wallOf(s, LOCAL).light, 'standby', 'nobody guessed')
+})
+
+test('a countdown is up for picking, guessing and a timed buzz window, and knows when everyone is in', () => {
+  const s = room()
+  const up = (l: Partial<Local> = {}) => wallOf(s, { ...LOCAL, ...l }).countdown
+  s.round = { ...s.round, questionId: 'q', attemptId: 'a1', phase: 'ARMED', armedAt: 1, closesAt: 9000 }
+  assert.equal(up(), null, 'arming')
+  assert.deepEqual(up({ open: true }), { until: 9000, early: false }, 'an autoplay buzz window')
+
+  s.round.kind = 'choice'
+  assert.equal(up({ open: true }), null, 'listening')
+  s.round.choices = ['Mercury', 'Jupiter']
+  s.round.picks = { a: 0 }
+  assert.deepEqual(up(), { until: 9000, early: false })
+  s.round.picks = { a: 0, b: 1 }
+  assert.deepEqual(up(), { until: 9000, early: true })
+  s.round.correct = 1
+  assert.equal(up(), null, 'revealed')
+
+  s.round = { ...s.round, kind: 'closest', choices: undefined, picks: undefined, correct: undefined, closesAt: undefined, guessing: { closesAt: 7000 }, guesses: { a: 3 } }
+  assert.deepEqual(up(), { until: 7000, early: false })
+  s.round.guesses = { a: 3, b: 4 }
+  assert.deepEqual(up(), { until: 7000, early: true })
+})
+
+test('the groove plays while the room arrives and never between questions', () => {
+  assert.deepEqual(
+    (['idle:welcome', 'arrival:lobby', 'arrival:introduction'] as const).map(groovesAt),
+    [true, true, true],
+  )
+  assert.deepEqual(
+    (['idle:ready', 'buzz:arming', 'buzz:open', 'verdict:award', 'duel:nominating', 'idle:finale'] as const).map(groovesAt),
+    [false, false, false, false, false, false],
+  )
+})
+
+test('a spent setlist puts the show light up', () => {
+  const s = room()
+  s.scores = { a: 200, b: 0 }
+  s.setlist = { blocks: [{ game: 'trivia', options: {}, count: 1 }], at: 1, done: 0, spentAt: 5 }
+  assert.equal(wallOf(s, LOCAL).light, 'show')
+})
+
+test('the takeover belongs to the attempt a leader buzzed in, never to a rebound that nobody has taken', () => {
+  const s = room()
+  s.round = { ...s.round, questionId: 'q', attemptId: 'a1', phase: 'ARMED', armedAt: 1000 }
+  assert.equal(wallOf(s, { ...LOCAL, open: true }).takeover, null, 'open, nobody up')
+
+  s.round.phase = 'LOCKED'
+  s.round.order = [{ playerId: 'a', name: 'Ada', at: 1100, deltaMs: 0 }]
+  assert.equal(wallOf(s, LOCAL).takeover, 'a1')
+  s.round.spoken = { name: 'Ada', transcript: 'the Atlantic Ocean', hit: false }
+  assert.equal(wallOf(s, { ...LOCAL, settled: false }).takeover, 'a1', 'the same attempt while the line types')
+
+  s.round = { ...s.round, attemptId: 'a2', phase: 'ARMED', order: [], lockedOut: ['a'], award: { name: 'Ada', points: -200, penalty: true } }
+  const typing = wallOf(s, { ...LOCAL, settled: false })
+  assert.deepEqual(typing.hero, { name: 'Ada', tone: 'answering' }, 'the miss waits for the sentence')
+  assert.equal(typing.takeover, null, 'and the rebound has not been taken')
+  assert.equal(wallOf(s, LOCAL).takeover, null, 'nor once the miss is up')
+
+  s.round.phase = 'COLLECTING'
+  s.round.order = [{ playerId: 'b', name: 'Bo', at: 1400, deltaMs: 0 }]
+  assert.equal(wallOf(s, { ...LOCAL, open: true }).takeover, 'a2')
+})
+
+test('a rebound that keeps its miss on the wall still opens once the miss has had its dwell', () => {
+  const s = room()
+  s.round = { ...s.round, questionId: 'q', attemptId: 'a2', phase: 'ARMED', armedAt: 1000, closesAt: 9000, buzzable: ['b'], lockedOut: ['a'], award: { name: 'Ada', points: -200, penalty: true } }
+  const dwelling = wallOf(s, { ...LOCAL, open: true })
+  assert.equal(dwelling.moment, 'verdict:penalty')
+  assert.equal(dwelling.light, 'red')
+  assert.equal(dwelling.countdown, null)
+
+  const after = wallOf(s, { ...LOCAL, open: true, retired: true })
+  assert.equal(after.moment, 'verdict:penalty', 'the miss stays up for a one-player rebound')
+  assert.equal(after.light, 'open')
+  assert.deepEqual(after.countdown, { until: 9000, early: false })
+})
+
+test('a timed buzz window keeps its countdown through the beat between the first press and the leader showing', () => {
+  const s = room()
+  s.round = { ...s.round, questionId: 'q', attemptId: 'a1', phase: 'COLLECTING', armedAt: 1000, closesAt: 9000 }
+  assert.deepEqual(wallOf(s, { ...LOCAL, open: true }).countdown, { until: 9000, early: false })
+  s.round.order = [{ playerId: 'a', name: 'Ada', at: 1100, deltaMs: 0 }]
+  assert.equal(wallOf(s, { ...LOCAL, open: true }).countdown, null)
 })

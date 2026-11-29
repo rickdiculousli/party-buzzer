@@ -52,7 +52,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   usePokerCues(poker, 'board')
   const shownPhase = useRef(session.phase)
   useEffect(() => {
-    if (session.phase === 'results' && shownPhase.current !== 'results') play('leader')
+    if (session.phase === 'results' && shownPhase.current !== 'results') play('fanfare')
     shownPhase.current = session.phase
   }, [session.phase])
   const nameOf = (id: PlayerId) => playerName(state, id)

@@ -1,0 +1,202 @@
+@property --rig-key { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --rig-beam { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --rig-floor { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --rig-sweep { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+
+.rig {
+  position: relative;
+  container-type: size;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  --rig-aim: 42deg;
+  --rig-gold: color-mix(in oklab, var(--brass) 60%, var(--tungsten));
+  --rig-key: color-mix(in oklab, var(--tungsten) 9%, transparent);
+  --rig-beam: color-mix(in oklab, var(--tungsten) 7%, transparent);
+  --rig-floor: color-mix(in oklab, var(--tungsten) 7%, transparent);
+  --rig-splay: 30deg;
+  --rig-spread: 0.75;
+  --rig-pool-w: 0.8;
+  --rig-pool-h: 0.7;
+  --rig-sweep: 0deg;
+  transition:
+    --rig-key var(--rig-wash-dur) var(--ease),
+    --rig-beam var(--rig-wash-dur) var(--ease),
+    --rig-floor var(--rig-wash-dur) var(--ease),
+    --rig-sweep var(--rig-settle-dur) var(--ease),
+    translate var(--finale-side-dur, 700ms) var(--ease) var(--finale-side-wait, 0s);
+}
+@supports (rotate: atan2(1px, 1px)) {
+  .rig { --rig-aim: atan2(38cqw, 58cqh); }
+}
+.rig > * { position: absolute; inset: 0; }
+
+.board[data-light='house'] > .rig {
+  --rig-key: color-mix(in oklab, var(--tungsten) 22%, transparent);
+  --rig-beam: color-mix(in oklab, var(--tungsten) 24%, transparent);
+  --rig-floor: color-mix(in oklab, var(--tungsten) 16%, transparent);
+  --rig-splay: 20deg;
+  --rig-spread: 1.15;
+  --rig-pool-w: 1.24;
+  --rig-pool-h: 1;
+  --rig-sweep: var(--rig-sweep-amp);
+}
+.board[data-light='standby'] > .rig {
+  --rig-key: color-mix(in oklab, var(--tungsten) 13%, transparent);
+  --rig-beam: color-mix(in oklab, var(--tungsten) 11%, transparent);
+  --rig-floor: color-mix(in oklab, var(--tungsten) 9%, transparent);
+  --rig-splay: 32deg;
+  --rig-spread: 0.7;
+  --rig-pool-w: 0.8;
+  --rig-pool-h: 0.7;
+}
+.board[data-light='open'] > .rig {
+  --rig-key: color-mix(in oklab, var(--tally) 28%, transparent);
+  --rig-beam: color-mix(in oklab, var(--tally) 30%, transparent);
+  --rig-floor: color-mix(in oklab, var(--tally) 20%, transparent);
+  --rig-splay: 14deg;
+  --rig-spread: 1.3;
+  --rig-pool-w: 1.16;
+  --rig-pool-h: 1;
+}
+.board[data-light='spot'] > .rig {
+  --rig-key: color-mix(in oklab, var(--tungsten) 28%, transparent);
+  --rig-beam: color-mix(in oklab, var(--rig-id, var(--tungsten)) 60%, transparent);
+  --rig-floor: color-mix(in oklab, var(--tungsten) 20%, transparent);
+  --rig-splay: 0deg;
+  --rig-spread: 0.8;
+  --rig-pool-w: 0.86;
+  --rig-pool-h: 0.86;
+}
+.board[data-light='gold'] > .rig {
+  --rig-key: color-mix(in oklab, var(--rig-gold) 16%, transparent);
+  --rig-beam: color-mix(in oklab, var(--rig-gold) 46%, transparent);
+  --rig-floor: color-mix(in oklab, var(--rig-gold) 28%, transparent);
+  --rig-splay: 3deg;
+  --rig-spread: 1.4;
+  --rig-pool-w: 1.3;
+  --rig-pool-h: 1.16;
+}
+.board[data-light='red'] > .rig {
+  --rig-key: color-mix(in oklab, var(--tally) 30%, transparent);
+  --rig-beam: color-mix(in oklab, var(--tally) 12%, transparent);
+  --rig-floor: color-mix(in oklab, var(--tally) 12%, transparent);
+  --rig-splay: 54deg;
+  --rig-spread: 0.55;
+  --rig-pool-w: 0.8;
+  --rig-pool-h: 0.76;
+}
+.board[data-light='clock'] > .rig {
+  --rig-key: color-mix(in oklab, var(--tungsten) 11%, transparent);
+  --rig-beam: color-mix(in oklab, var(--tungsten) 9%, transparent);
+  --rig-floor: color-mix(in oklab, var(--tungsten) 8%, transparent);
+  --rig-splay: 24deg;
+  --rig-spread: 0.9;
+  --rig-pool-w: 1.32;
+  --rig-pool-h: 1.24;
+}
+.board[data-light='show'] > .rig {
+  --rig-key: color-mix(in oklab, var(--rig-gold) 28%, transparent);
+  --rig-beam: color-mix(in oklab, color-mix(in oklab, var(--hot) 75%, var(--tungsten)) 42%, transparent);
+  --rig-floor: color-mix(in oklab, var(--rig-gold) 24%, transparent);
+  --rig-splay: 8deg;
+  --rig-spread: 1.1;
+  --rig-pool-w: 1.24;
+  --rig-pool-h: 1.12;
+  --rig-sweep: calc(var(--rig-sweep-amp) * 1.4);
+}
+
+@supports (color: oklch(from red l c h)) {
+  .board[data-light='spot'] > .rig { --rig-beam: oklch(from var(--rig-id, var(--tungsten)) calc(l + 0.05) c h / 0.62); }
+}
+
+.rig__key {
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    var(--rig-key),
+    color-mix(in oklab, var(--rig-key) 40%, transparent) 45%,
+    transparent 80%
+  );
+  transform: scale(var(--rig-pool-w), var(--rig-pool-h));
+  transition: transform var(--rig-wash-dur) var(--ease);
+}
+.rig__floor { background: radial-gradient(ellipse 85% 30% at 50% 106%, var(--rig-floor), transparent 75%); }
+.rig__lamps {
+  background:
+    radial-gradient(circle 9cqmax at 12% 0, var(--rig-beam), transparent),
+    radial-gradient(circle 9cqmax at 88% 0, var(--rig-beam), transparent);
+}
+.rig__vignette { background: radial-gradient(ellipse 80% 80% at 50% 48%, transparent 50%, rgb(0 0 0 / 0.6)); }
+.rig__grain { background-image: var(--rig-grain); opacity: 0.07; }
+
+.rig > .rig__beam {
+  inset: -8cqh auto auto 0;
+  width: 50cqmax;
+  height: 118cqmax;
+  transform-origin: 50% 0;
+  background: conic-gradient(
+    from 168deg at 50% 0,
+    transparent 0deg,
+    var(--rig-beam) 10.5deg,
+    var(--rig-beam) 13.5deg,
+    transparent 24deg,
+    transparent 360deg
+  );
+  -webkit-mask-image: radial-gradient(circle 118cqmax at 50% 0, #000 0, rgb(0 0 0 / 0.8) 34%, rgb(0 0 0 / 0.5) 50%, transparent 74%);
+  mask-image: radial-gradient(circle 118cqmax at 50% 0, #000 0, rgb(0 0 0 / 0.8) 34%, rgb(0 0 0 / 0.5) 50%, transparent 74%);
+  will-change: transform;
+  transition: transform var(--rig-aim-dur) var(--slam);
+  animation: rig-sweep var(--rig-sweep-dur) ease-in-out infinite alternate paused;
+}
+.rig > .rig__beam--l {
+  left: calc(12cqw - 25cqmax);
+  transform: rotate(calc(var(--rig-splay) - var(--rig-aim))) scaleX(var(--rig-spread));
+}
+.rig > .rig__beam--r {
+  left: calc(88cqw - 25cqmax);
+  transform: rotate(calc(var(--rig-aim) - var(--rig-splay))) scaleX(var(--rig-spread));
+  animation-duration: calc(var(--rig-sweep-dur) * 1.3);
+  animation-direction: alternate-reverse;
+}
+.board:is([data-light='house'], [data-light='show']) > .rig > .rig__beam { animation-play-state: running; }
+@keyframes rig-sweep {
+  from { rotate: calc(var(--rig-sweep) * -1); }
+  to { rotate: var(--rig-sweep); }
+}
+
+.board[data-light='open'] > .rig > :is(.rig__key, .rig__floor) {
+  animation: rig-breathe var(--rig-breathe-dur) ease-in-out infinite;
+}
+@keyframes rig-breathe { 50% { opacity: var(--rig-breathe-low); } }
+
+.rig-flash {
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse 75% 75% at 50% 50%, var(--hot), color-mix(in oklab, var(--hot) 60%, transparent));
+  animation: rig-flash var(--rig-flash-dur) linear;
+}
+.rig-flash--miss {
+  --rig-flash-peak: var(--rig-miss-peak);
+  background: radial-gradient(ellipse 75% 75% at 50% 50%, var(--tally), color-mix(in oklab, var(--tally) 35%, transparent));
+  animation-duration: var(--rig-miss-dur);
+}
+@keyframes rig-flash { from { opacity: var(--rig-flash-peak); } }
+
+.board__wall[data-shake] { animation: rig-shake var(--rig-shake-dur) linear; }
+@keyframes rig-shake {
+  0% { transform: translate(calc(var(--rig-shake-amp) * -1), calc(var(--rig-shake-amp) * 0.6)); }
+  14% { transform: translate(var(--rig-shake-amp), calc(var(--rig-shake-amp) * -0.5)); }
+  28% { transform: translate(calc(var(--rig-shake-amp) * -0.7), calc(var(--rig-shake-amp) * -0.3)); }
+  42% { transform: translate(calc(var(--rig-shake-amp) * 0.5), calc(var(--rig-shake-amp) * 0.35)); }
+  57% { transform: translate(calc(var(--rig-shake-amp) * -0.35), calc(var(--rig-shake-amp) * 0.1)); }
+  71% { transform: translate(calc(var(--rig-shake-amp) * 0.2), calc(var(--rig-shake-amp) * -0.1)); }
+  85% { transform: translate(calc(var(--rig-shake-amp) * -0.1), 0); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rig-flash { display: none; }
+  .board__wall[data-shake] { animation: none; }
+}

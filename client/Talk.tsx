@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { JSX } from 'preact'
 import { Recorder } from './recorder.ts'
 import { encodeWav } from './wav.ts'
+import { Buzzer } from './Buzzer.tsx'
 
 const MAX_ANSWER_MS = 6000
 
@@ -31,6 +32,7 @@ export function Talk({
   now,
   ctx,
   micOk,
+  lost,
 }: {
   playerId: string | null
   until?: number
@@ -38,6 +40,7 @@ export function Talk({
   now: () => number
   ctx: AudioContext | null
   micOk: boolean
+  lost?: string
 }) {
   const micStream = useRef<MediaStream | null>(null)
   const recorder = useRef<Recorder | null>(null)
@@ -86,8 +89,8 @@ export function Talk({
     })
   }
 
-  const talkDown = (e: JSX.TargetedPointerEvent<HTMLButtonElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId)
+  const talkDown = (e?: JSX.TargetedPointerEvent<HTMLElement>) => {
+    if (!e) return
     dragY.current = e.clientY
     recorder.current?.mark()
     setTalking(true)
@@ -101,7 +104,7 @@ export function Talk({
     }, MAX_ANSWER_MS)
   }
 
-  const talkMove = (e: JSX.TargetedPointerEvent<HTMLButtonElement>) => {
+  const talkMove = (e: JSX.TargetedPointerEvent<HTMLElement>) => {
     if (talking) setCancelling(e.clientY - dragY.current > 60)
   }
 
@@ -119,33 +122,28 @@ export function Talk({
   const countdown = until ? <TalkCountdown until={until} capSec={capSec} now={now} /> : null
 
   if (!micOk) {
-    return (
-      <div class="buzzer is-first buzzer--say" data-review-id="phone:answer">
-        Say it out loud
-        <span class="buzzer__sub">{countdown ?? 'the host is judging this one'}</span>
-      </div>
-    )
+    return <Buzzer id="phone:answer" look="first" inert live={false} label="Say it out loud" sub={countdown ?? 'The host is judging this one'} lost={lost} />
   }
 
   return (
-    <button
-      data-review-id="phone:answer"
-      class={`buzzer is-first buzzer--talk${talking ? ' is-talking' : ''}${cancelling ? ' is-cancelling' : ''}`}
-      onPointerDown={talkDown}
-      onPointerMove={talkMove}
-      onPointerUp={talkUp}
-      onPointerCancel={talkUp}
-    >
-      {talking
+    <Buzzer
+      id="phone:answer"
+      look="first"
+      tone={cancelling ? 'cancelling' : undefined}
+      live
+      latched={talking}
+      label={talking
         ? (cancelling ? 'Let go to cancel' : 'Let go to send')
         : (tooShort ? 'Hold a little longer' : 'Hold to answer')}
-      <span class="buzzer__sub">
-        {talking && !cancelling
-          ? 'drag down to cancel'
-          : tooShort
-            ? 'that was too short to hear'
-            : countdown ?? 'answer when ready'}
-      </span>
-    </button>
+      sub={talking
+        ? (cancelling ? 'This answer will not be sent' : <>{countdown}{countdown && ' · '}Drag down to cancel</>)
+        : tooShort
+          ? 'That was too short to hear'
+          : countdown ?? 'Answer when ready'}
+      lost={lost}
+      onPress={talkDown}
+      onMove={talkMove}
+      onRelease={talkUp}
+    />
   )
 }

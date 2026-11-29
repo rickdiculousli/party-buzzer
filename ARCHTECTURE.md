@@ -52,9 +52,9 @@ are objects in the same process as `Hub`. The composition root is
 | Spoken judging | `server/judge.ts`, `stt.ts`, `match.ts` | Attempt-scoped answers, local transcription, matching and verdict |
 | Shared contracts | `shared/protocol.ts`, `legality.ts`, `scoring.ts`, `modes/types.ts` | Messages, state types, host legality and reusable rule primitives |
 | Shared presentation | `shared/wall.ts` | Pure semantic moments and wall/phone projections |
-| Browser runtime | `client/useSocket.ts`, `useReveal.ts`, `sound.ts` | Connection/clock lifecycle, reveal timing and browser audio |
+| Browser runtime | `client/useSocket.ts`, `link.ts`, `useReveal.ts`, `sound.ts` | Connection/clock lifecycle, reveal timing and browser audio |
 | Browser surfaces | `client/Host.tsx`, `Player.tsx`, `Board.tsx` | Role-specific controls and rendering |
-| Local instruments | `tools/`, `client/anim/`, `client/review/`, `vite.config.ts`, `vite.review.config.ts` | Simulations, trace analysis, visual/audio tuning, loudness standard, QA evidence (`tools/qa/`: kinematics, sound character, filmstrips), frozen-state review and Codex delivery |
+| Local instruments | `tools/`, `client/anim/`, `client/review/`, `vite.config.ts`, `vite.review.config.ts` | Simulations, trace analysis, visual/audio tuning, loudness standard, QA evidence (`tools/qa/`: kinematics, sound character, filmstrips, the link check), frozen-state review and Codex delivery |
 
 ## Startup and change propagation
 
@@ -91,11 +91,28 @@ joining devices. A raw HTTPS IP address does not match the wildcard certificate.
 Closing the server disconnects sockets, closes HTTP connections, and flushes
 pending saves.
 
-Every `BEAT_MS` the server pings each socket and sends it a `beat` message.
-A socket that misses `BEAT_MISSES` pings is terminated, which marks its player
-away, and a browser that hears nothing for the same span reconnects. So a
-phone that vanished shows as away, and so gets Poker's short away shot clock,
-within about six seconds.
+Every `BEAT_MS` the server pings each socket and sends it a `beat` message
+stamped with the server clock. A socket that misses `BEAT_MISSES` pings is
+terminated, which marks its player away, and a browser that hears nothing for
+the same span reconnects. So a phone that vanished shows as away, and so gets
+Poker's short away shot clock, within about six seconds. A socket holding more
+than about 1 MB unsent at two beats running is terminated too: every state is a
+whole snapshot, so a reconnect catches up sooner than the backlog would drain.
+
+The first message on every socket is `build`, the entry script named by the
+`dist/index.html` being served at that moment (read per socket; no message
+without a build). A page running a different hashed bundle reloads once, so a
+server restarted onto a rebuilt `dist/` does not leave the room on old code. A
+reloaded phone is back on the join screen and a reloaded board needs its click
+for sound. Server sockets rely on two `ws` defaults: Nagle is off
+(`setNoDelay`) and `perMessageDeflate` is not negotiated, so a small frame
+leaves at once and uncompressed.
+
+A socket has no role until its `hello`, and a `hello` naming no known role is
+ignored. The Hub sends a roleless socket no state, minigame frame, practice
+receipt, reaction or touch; it hears only `build`, beats and its own pongs. A
+phone on the join screen is such a socket, so the unread question
+(`round.whole`) and the full order never reach it.
 
 ## Commands, commits, and runtime publications
 
@@ -131,7 +148,11 @@ Items, duel entry, picks and guesses are the only acts a player may send; every
 other act is host-scoped (the Reader and Judge connect as host), so a phone can
 never reveal a fragment or close a window for itself. A compound setting
 (`setSetlist`, `setAutoplay`) is always sent whole, so one edit is one undo
-step and the server merges nothing.
+step and the server merges nothing. The `sound` act is the exception on both
+counts: the host and the board may send it, and it carries a partial
+`SoundSettings` that the server sanitises (volume clamped to 0..1) and merges
+into `State.sound`. An unchanged result is not published, and the act is
+never an undo step.
 Reader/Judge runtime publications use in-process connection objects, not an
 extra network socket.
 
@@ -259,8 +280,9 @@ hold a wrong verdict in `LOCKED` before a delayed rebound.
 | Identity or timing | Meaning |
 | --- | --- |
 | `questionId` | Fresh on arm; stable across rebounds of the same question |
-| `attemptId` | Fresh on arm, rebound, and active-question undo restoration |
+| `attemptId` | Fresh on arm, rebound, and active-question undo restoration; a buzz names the attempt it was pressed for |
 | `armedAt` | Scheduled opening time, normally 300 ms after arming |
+| `played` | A question has been armed since the standings were last wiped. Outlives the question, follows undo, and is saved, so the welcome wall does not return between questions |
 | Collection timers | Hub-owned provisional reveal at 150 ms and lock at 1000 ms after first buzz |
 | Reader session/cancellation | Controls pending preparation, playback and dwell work |
 | Judge attempt/leader key | Rejects answers or transcription results belonging to an old opportunity |
@@ -277,10 +299,16 @@ phase stays `LOCKED` and `order` is emptied, so nobody may buzz and the Judge
 has no leader to offer a window to. `correct` (choice) and `truth` (closest)
 are what "revealed" means.
 
-Press resolution clamps client time to `[armedAt, arrivedAt]`, takes the
-earliest press per player, and sorts with deterministic tie-breaking. This is
-jitter accommodation for trusted clients. Lockouts use shared player/team
-score keys; effects and mode eligibility are checked through `eligibility.ts`.
+The Hub drops a buzz that names any attempt but the current one, so a packet
+that outlives its attempt cannot open the next, and counts a stamp that is not
+a finite number as the arrival. Press resolution clamps client time to
+`[armedAt, arrivedAt]`, except that a stamp more than `STALE_STAMP_MS` before
+the opening is a stalled clock, not an early press, and counts as its arrival.
+It takes the earliest press per player, and breaks equal
+stamps by the arrival of the buzz that set the stamp, then by arrival order,
+never by player id. This is jitter accommodation for trusted clients. Lockouts
+use shared player/team score keys; effects and mode eligibility are checked
+through `eligibility.ts`.
 
 Effects assigned to an attempt follow its identity: an arm drops effects
 stamped with the previous attempt and stamps unstamped ones with its own, so a
@@ -296,7 +324,10 @@ identity and cancellation; Judge work checks attempt, leader, and primed answers
 The authoritative `State` includes gameplay plus selected runtime facts and
 catalogs. It is not sent unchanged to every role and is not saved wholesale.
 
-`Hub.viewFor` projects each broadcast:
+`Hub.viewFor` projects a role's view. Where the Hub sends one (every broadcast,
+and the reply to a host or board `hello`), the host view and the board view are
+built and serialised once, however many sockets hold the role, and leave
+without the ledger; every phone gets its own:
 
 - Host and board receive the full buzz order and reader progress. Only the host
   receives computed `game.status` from the current mode's `hostStatus` hook.
@@ -312,13 +343,29 @@ catalogs. It is not sent unchanged to every role and is not saved wholesale.
 - `readingActive` is public so all surfaces can select the same semantic moment
   without needing private playback progress.
 
+The night's ledger is most of a host or board view by weight and changes only
+at a verdict, a finished match, an item, an undo or a clear, so it rides its
+own `night` message: to a host or board connection once after its `hello`, then
+only when it differs from what that connection was last sent. The Hub reads
+that from the ledger itself, by the identity and length of `night.facts`, never
+by serialising it. The ledger is only ever appended to in place (the length
+grows) or replaced whole (a new array: undo's `restoreGame`, `clearNight`, a
+load), so every change moves one of the two. Editing a fact in place would move
+neither; keep the ledger append-or-replace. The `night` message goes just
+before the state of the same broadcast. `useSocket` keeps the latest ledger and
+merges it into each state as `state.night` (`tools/conn.ts` and `FakeClient` do
+the same), so the surfaces and `shared/wall.ts` read it as before, and it keeps
+that ledger across a reconnect until the new socket's arrives, so a milestone
+or recap stays on the wall in between.
+
 The whole question **can be present in State** for board layout before it is
 spoken. Phone redaction prevents reading ahead. Unrevealed accepted answers
 remain private in Reader/Judge memory; the display answer enters State when
 revealed. Keep those separate when adding content or projections.
 
 `shared/wall.ts` chooses a semantic moment from public gameplay facts plus local
-presentation inputs (`open`, `settled`, `retired`). Its 23 moments belong to eight
+presentation inputs (`open`, `settled`, `retired`, and `revealing` while a closest
+reveal is still playing out). Its 23 moments belong to eight
 families; the `arrival` family (lobby, introduction) ranks above everything and, while
 it is up, empties every other wall lane so retained verdicts and choices cannot show through; the `choice` family ranks first while a choice question is up, and the `closest` family likewise for a closest question.
 A choice question keeps the clue in the middle band and puts `Wall.choices`, a
@@ -333,11 +380,21 @@ shows no other name than the award's, which the wall shows too. The host desk's
 notes (`notesFor`) are a lookup on the moment, not on `refuses`, because the
 table cannot read the board's `settled` and `retired`.
 
+The wall also carries what the board's lighting and clock need, so the board
+never branches on moments for them: `Wall.light` (`lightOf`) is one of eight
+light cues, `Wall.countdown` is the deadline a countdown runs to and whether
+everyone answered early, `Wall.takeover` is the attempt a leader buzzed in
+(what the buzz-in flash and shake are keyed on), and `groovesAt` says whether a
+moment plays the lobby bed. `client/Stage.tsx` renders the rig from `data-light` on the board;
+`client/board-cues.ts` holds the pure rules for what the board plays (join
+pitches, countdown ticks, finale steps), and `client/Board.tsx` supplies the
+clocks and calls `client/sound.ts`.
+
 Arrival state (`State.arrival`: an open lobby or a block introduction) is public
 to every role, so `arrivalPresentation` in `shared/arrival.ts` serves the board and
 phone alike. The Hub owns a lobby directly: `openLobby`/`closeArrival` for a lobby bypass
 history and `onChange`, and `practiceBuzz` marks a player tested in State, then relays a
-`PracticeReceipt` (lobby id, per-lobby `practiceSeq`, player) to every connection. The
+`PracticeReceipt` (lobby id, per-lobby `practiceSeq`, player) to every connection that has said hello. The
 sequence counter and pulses are private runtime. Browsers keep the latest receipt per
 player with local receipt time (`client/arrival-feedback.ts`, `usePracticeTime`); the
 pulse lasts `PRACTICE_PULSE_MS` and is lobby-scoped, so a stale lobby's receipt is ignored.
@@ -364,11 +421,41 @@ for its own connection. That hook handles reconnection, stored player identity,
 clock-offset sampling, and scheduled opening. Its clock is `performance.now()`
 plus an offset, so a wall-clock jump cannot corrupt it; the offset is the median
 of the fastest half of ping samples, because slow round trips are the ones WiFi
-jitter distorts. A message sent while the socket is down is dropped, never
-queued, and local receipts (practice pulses, reactions) are not replayed after
-a reconnect. Host controls use shared legality;
+jitter distorts. A round trip bounds an offset's error at half its length, so a
+resync replaces the offset only when its round trips were at least as fast or
+its answer lies outside both bounds (`adopt`): samples taken through a stall
+cannot loosen a good clock, and a clock that really moved is always taken. A
+message sent while the socket is down is dropped, never
+queued, with one exception: the latest buzz is kept until a state names another
+attempt and is sent again after the hello on every new socket. A press during a
+blip, or one written to a socket that was already dead, so still counts with
+its own press stamp; `send` reports it accepted and the phone shows it taken at
+once. The Hub drops it when its attempt has passed and keeps the earliest stamp
+when it arrives twice. Local receipts (practice pulses, reactions) are not
+replayed after a reconnect. Host controls use shared legality;
 phone behavior uses the redacted view and phone projection rather than applying
 full-state host rules.
+
+The hook reports the link as `connecting`, `online` or `reconnecting` (online
+earlier on this page); `connected` means `online`. `client/link.ts` holds the
+pure decisions. Reconnects back off from half a second to five, each wait cut
+by a random share so phones dropped together do not return in step. A phone
+that slept can hold a socket that is open and dead, and its `performance.now()`
+may not have advanced while it slept, so silence and the resync limit are
+measured on the monotonic and the wall clock together, taking the longer. On
+`visibilitychange` to visible, `pageshow`, `online` and `focus` a closed socket
+reconnects at once with the backoff reset, and an open one resamples the clock
+and is cut when no message arrives within `PROBE_MS`. Every beat is a clock
+check too (`drifted`): a beat cannot arrive before it was sent, so a clock more
+than `EARLY_MS` behind the stamp has a stale offset, the direction that stamps
+presses early and wins. More than `LATE_MS` ahead counts as well; that bound is
+loose because an idle phone's radio can hold a beat for a few hundred
+milliseconds, and a stamp that runs late is already clamped to its arrival.
+Either resamples the offset, at most once per `DRIFT_RESYNC_MS`. A press can
+come before any of that: the phone wakes, the socket is still reconnecting, and
+the held buzz carries a stamp. So `now()` itself compares the two clocks since
+its last reading and adds a gap over `STALL_MS` to the offset at once
+(`stalled`); the resample that follows refines it.
 
 ## Modes and composable rules
 
@@ -525,17 +612,36 @@ another submission for the same opportunity. Late results after re-prime,
 rebound, undo, or another question are discarded.
 
 Question voice comes from the server machine. Browser cue audio is a separate
-system: `cues.ts` defines recipes, `sound.ts` schedules them and reads scoped
-tunables, and `synth.ts` supplies synthesis primitives, split into a pure
-`schedule` tested in Node and a `render` that only walks its steps on WebAudio.
-A missing sound is silence, never an exception, and sample files load on first
-use, so a phone never downloads the welcome bed. Cue levels follow one
-standard: `tools/loudness.ts` renders each recipe offline, measures its loudest
-100ms (K-weighted LUFS) and holds it to a tier (hero, event, signal, foley,
-air), with the hand-tuned anchors as fixed points that are never rescaled;
-`npm run loudness -- --apply` rescales a cue onto its tier. Levels are set
-for the board; the phone surface plays everything 6dB down. Browser microphone
-recording is handled by `Talk.tsx`, `recorder.ts`, and `wav.ts`.
+system, and all of it is synthesized: no surface downloads a sound. `cues.ts`
+defines each cue's recipe and loudness tier, `sound.ts` schedules cues, owns
+the mixer and reads scoped tunables, `music.ts` generates the beds, and
+`synth.ts` supplies synthesis primitives, split into a pure `schedule` tested
+in Node and a `render` that only walks its steps on WebAudio.
+A missing sound is silence, never an exception. The mixer is one graph per
+page: cue voices into an sfx bus, beds into a music bus, both through a safety
+limiter, then a master gain that `setMix` glides to the room's volume, or to
+zero when muted; `music: false` stops the beds and their scheduler. The board
+and the host desk hand it `state.sound` whole; a phone hands it only the mute,
+at full volume with no music, so the host's Mute silences the room and a
+phone's loudness stays its owner's. `play` drops a cue it cannot sound now
+(`cold`: no gesture yet, a hidden page with a stopped context, an interrupted
+context) instead of queueing it for the moment the context wakes. A hero or
+event cue ducks the music bus for its own length. `unlock` is the only place a
+context is made or resumed; `onGesture` runs a surface's first-gesture work
+after it, and any later gesture or return to view resumes a suspended or
+interrupted context. A bed is a pure function from bed, sixteenth, intensity
+and seed to notes, tested in Node; its player schedules 150ms ahead on the
+audio clock from a 25ms timer and skips a sixteenth already past, so a
+throttled tab never bursts. `bedIntensity(x, overMs)` is a ramp on the audio
+clock, read at each note's own time: it fills the `groove` at bar lines as the
+room fills and tightens `tension` as time runs out, and `startBed(bed,
+offsetMs)` puts a bed's first beat on a moment the surface names. Levels follow one
+standard: `tools/loudness.ts` renders each recipe offline, measures its
+loudest 100ms (K-weighted LUFS) and holds every cue to a tier (hero, event,
+signal, foley, air), each bed to the level it holds (the median of its 400ms
+windows) and every peak under the limiter; `npm run loudness -- --apply` rescales a cue onto its tier. Levels
+are set for the board; the phone surface plays everything 6dB down. Browser
+microphone recording is handled by `Talk.tsx`, `recorder.ts`, and `wav.ts`.
 
 ## Undo versus restart
 
@@ -545,6 +651,7 @@ recording is handled by `Talk.tsx`, `recorder.ts`, and `wav.ts`.
 | --- | --- | --- |
 | Players, teams, scores, settings, inventories | Yes | Yes |
 | Connection flags and catalogs | Preserve live values | Rebuilt; players start disconnected |
+| Board sound settings (`sound`) | Preserve live values; Undo never moves the volume | Yes; a file without them loads the defaults |
 | Current round/question and mode memory | Yes, with restore rules | No; retain round value and mode configuration |
 | Playback state and judge window | No | No |
 | Setlist position | Yes | Yes |
@@ -641,7 +748,8 @@ whole sweep crashes Chromium after about five hundred loads.
 | Validation area | Where to look |
 | --- | --- |
 | Actions, legality, history, persistence | `server/actions.test.ts`, `server/snapshot.test.ts`, `shared/legality.test.ts` |
-| Ranking and WebSocket behavior | `server/resolve.test.ts`, `server/hub.test.ts`, `server/integration.test.ts` |
+| Ranking and WebSocket behavior | `server/resolve.test.ts`, `server/hub.test.ts`, `server/integration.test.ts`, `server/heartbeat.integration.test.ts`, `client/link.test.ts` |
+| The phone's and board's link in a real browser (held buzz, resume, clock drift, ledger, build reload) | `npm run qa:link` (`tools/qa/link.ts`) |
 | Reader cancellation, timing and reveal | `server/reader.test.ts`, `server/reader.joined.test.ts` |
 | Judging and stale answers | `server/judge.test.ts` |
 | Mode boundaries and composed rules | `server/modes/*.test.ts`, `server/game-modes.integration.test.ts`, duel/setlist integration tests |
@@ -652,9 +760,9 @@ whole sweep crashes Chromium after about five hundred loads.
 
 `server/e2e.ts` provides real WebSocket clients and isolated server fixtures.
 Its `FakeClient` waits on the Hub's message order rather than on timers: a
-`welcome` before the join broadcast, state before `actionResult`, and a `pong`
-after every earlier frame, so reordering those in the Hub breaks the
-integration tests.
+`welcome` before the join broadcast, the ledger before the state it belongs to,
+state before `actionResult`, and a `pong` after every earlier frame, so
+reordering those in the Hub breaks the integration tests.
 Logic tests inject speech/transcription/alignment capabilities. `npm test`
 collects all five test locations; `npm run typecheck` and `npm run build` cover
 compilation and bundling. Native speech capability and real devices still need

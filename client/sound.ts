@@ -1,54 +1,114 @@
-import { recipeFor } from './cues.ts'
+import { recipeFor, span, STANDARD } from './cues.ts'
+import { BEDS, playBed, rampAt, type Bed, type Ramp } from './music.ts'
 import { onset, render, schedule, type Recipe } from './synth.ts'
 
-export type Cue = 'stamp' | 'leader' | 'welcome' | 'type' | 'award' | 'penalty'
+export type { Bed }
+
+export type Cue = 'stamp' | 'leader' | 'type' | 'award' | 'penalty'
+  | 'join' | 'open' | 'tick' | 'tick-last' | 'time-up' | 'podium' | 'fanfare' | 'climb'
+  | 'phone-open' | 'phone-press' | 'phone-up' | 'phone-out' | 'phone-refuse'
   | 'sketch-turn' | 'sketch-yours' | 'sketch-go' | 'sketch-miss' | 'sketch-close' | 'sketch-got'
   | 'sketch-right' | 'sketch-hint' | 'sketch-tick' | 'sketch-all' | 'sketch-timeup' | 'sketch-pass' | 'sketch-over'
   | 'poker-deal' | 'poker-tap' | 'poker-flip' | 'poker-chips' | 'poker-sweep' | 'poker-push' | 'poker-fold' | 'poker-poof' | 'poker-puft' | 'poker-check' | 'poker-allin' | 'poker-drumroll' | 'poker-win' | 'poker-bust' | 'poker-level' | 'poker-tick' | 'poker-auto' | 'poker-nope' | 'poker-detent' | 'poker-react' | 'poker-puck'
 
-const FILES: Partial<Record<Cue, string>> = {
-  stamp: '/sounds/stamp.wav',
-  leader: '/sounds/leader.wav',
-  welcome: '/sounds/welcome.ogg',
-}
+export type Mix = { volume: number; music: boolean; muted: boolean }
 
-const RELEASE_MS = 40
+export const LIMITER = { threshold: -1, knee: 0, ratio: 20, attack: 0.002, release: 0.1 }
+const DUCK: Record<string, number> = { hero: 0.5, event: 0.63 }
+const DUCK_DOWN = 0.015
+const DUCK_BACK = 0.3
+const GLIDE = 0.015
+const WARM = 0.2
+const GESTURES = ['pointerdown', 'keydown', 'touchend'] as const
 
 let ctx: AudioContext | null = null
-const buffers = new Map<Cue, AudioBuffer>()
-const loading = new Map<Cue, Promise<AudioBuffer>>()
+let bus: { sfx: GainNode; music: GainNode; master: GainNode } | null = null
+let mix: Mix = { volume: 1, music: true, muted: false }
+
+export function limiterTrim({ threshold, ratio }: { threshold: number; ratio: number } = LIMITER): number {
+  return 10 ** ((0.6 * threshold * (1 - 1 / ratio)) / 20)
+}
+
+export function masterGain({ volume, muted }: Mix): number {
+  return muted || !(volume > 0) ? 0 : Math.min(1, volume) * limiterTrim()
+}
+
+export function duckOf(cue: string): number {
+  return DUCK[STANDARD[cue]] ?? 1
+}
+
+function wire(ac: AudioContext): NonNullable<typeof bus> {
+  const limiter = ac.createDynamicsCompressor()
+  limiter.threshold.value = LIMITER.threshold
+  limiter.knee.value = LIMITER.knee
+  limiter.ratio.value = LIMITER.ratio
+  limiter.attack.value = LIMITER.attack
+  limiter.release.value = LIMITER.release
+  const master = ac.createGain()
+  master.gain.value = masterGain(mix)
+  limiter.connect(master).connect(ac.destination)
+  const sfx = ac.createGain()
+  const music = ac.createGain()
+  sfx.connect(limiter)
+  music.connect(limiter)
+  const warm = ac.createConstantSource?.()
+  if (warm) {
+    warm.offset.value = 1e-4
+    warm.connect(limiter)
+    warm.start()
+    warm.stop(ac.currentTime + WARM)
+  }
+  return { sfx, music, master }
+}
+
+function wake(): void {
+  if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {})
+}
+
+function cold(): boolean {
+  const active = navigator.userActivation?.hasBeenActive
+  if (!ctx) return active !== true
+  if (ctx.state === 'running') return false
+  return active === false || document.visibilityState === 'hidden' || (ctx.state as string) === 'interrupted'
+}
 
 export function unlock(): AudioContext {
-  ctx ??= new AudioContext()
-  if (ctx.state === 'suspended') void ctx.resume()
+  if (!ctx) {
+    ctx = new AudioContext()
+    bus = wire(ctx)
+    for (const g of GESTURES) document.addEventListener(g, wake, true)
+    document.addEventListener('visibilitychange', wake)
+  }
+  wake()
   return ctx
 }
 
-function load(cue: Cue): Promise<AudioBuffer> {
-  const held = loading.get(cue)
-  if (held) return held
-  const url = FILES[cue]
-  if (!url) return Promise.reject(new Error(`${cue} has no file`))
-  const job = fetch(url)
-    .then((r) => r.arrayBuffer())
-    .then((b) => unlock().decodeAudioData(b))
-    .then((buf) => {
-      buffers.set(cue, buf)
-      return buf
-    })
-  loading.set(cue, job)
-  return job
+export function onGesture(fn: () => void): () => void {
+  const off = () => {
+    for (const g of GESTURES) document.removeEventListener(g, go, true)
+  }
+  const go = () => {
+    off()
+    unlock()
+    fn()
+  }
+  for (const g of GESTURES) document.addEventListener(g, go, true)
+  return off
+}
+
+export function setMix(next: Mix): void {
+  mix = { ...next }
+  if (ctx && bus) {
+    bus.master.gain.cancelScheduledValues(ctx.currentTime)
+    bus.master.gain.setTargetAtTime(masterGain(mix), ctx.currentTime, GLIDE)
+  }
+  if (!mix.music) halt()
+  else if (wanted) startBed(wanted)
 }
 
 export function prime(...cues: Cue[]): void {
-  for (const c of cues) {
-    const r = recipeFor(c)
-    if (!r) {
-      void load(c).catch(() => {})
-      continue
-    }
-    for (const l of r) if (typeof l.source === 'object') void primeFile(l.source.file)
-  }
+  for (const c of cues)
+    for (const l of recipeFor(c) ?? []) if (typeof l.source === 'object') void primeFile(l.source.file)
 }
 
 const files = new Map<string, AudioBuffer>()
@@ -89,8 +149,6 @@ export function parseTune(raw: string, fallback: number): number {
   return /[^m]s$/.test(v) ? n * 1000 : n
 }
 
-const BED = { gain: 0.35, head: 0, cut: 0, rate: 1 }
-
 export type PlayOpts = {
   rateScale?: number
   offsetMs?: number
@@ -100,7 +158,7 @@ export type PlayOpts = {
 export function playRecipe(recipe: Recipe, rateScale = 1, offsetMs = 0): () => void {
   const ac = unlock()
   const t0 = Math.max(ac.currentTime, ac.currentTime + offsetMs / 1000)
-  const stop = render(ac, schedule(recipe, Math.max(0.05, rateScale)), t0, surfaceGain, files)
+  const stop = render(ac, schedule(recipe, Math.max(0.05, rateScale)), t0, surfaceGain, files, bus!.sfx)
   for (const l of recipe)
     if (typeof l.source === 'object' && !files.has(l.source.file)) void primeFile(l.source.file)
   return stop
@@ -116,39 +174,26 @@ export function setDialled(recipes: Record<string, Recipe> | null): void {
   dialled = recipes
 }
 
+let ducked = 0
+let deep = 1
+
+function duck(depth: number, from: number, to: number): void {
+  const gain = bus!.music.gain
+  deep = from < ducked ? Math.min(deep, depth) : depth
+  ducked = Math.max(ducked, to)
+  gain.cancelScheduledValues(from)
+  gain.setTargetAtTime(deep, from, DUCK_DOWN)
+  gain.setTargetAtTime(1, ducked, DUCK_BACK)
+}
+
 export function play(cue: Cue, { rateScale = 1, offsetMs = 0, recipe }: PlayOpts = {}): void {
   const r = recipe ?? dialled?.[cue] ?? recipeFor(cue)
-  if (r) {
-    playRecipe(r, rateScale, offsetMs)
-    return
-  }
-
-  const buf = buffers.get(cue)
-  if (!buf) {
-    void load(cue).catch(() => {})
-    return
-  }
-  const ac = unlock()
-  const { head, cut, gain } = BED
-  const rate = BED.rate * rateScale
-
-  const src = ac.createBufferSource()
-  src.buffer = buf
-  src.playbackRate.value = Math.max(0.05, rate)
-
-  const amp = ac.createGain()
-  amp.gain.value = gain
-  src.connect(amp).connect(ac.destination)
-
-  const t0 = Math.max(ac.currentTime, ac.currentTime + offsetMs / 1000)
-  src.start(t0, Math.max(0, head / 1000))
-
-  if (cut > 0) {
-    const end = t0 + cut / 1000
-    amp.gain.setValueAtTime(gain, end)
-    amp.gain.linearRampToValueAtTime(0, end + RELEASE_MS / 1000)
-    src.stop(end + RELEASE_MS / 1000)
-  }
+  if (!r || cold()) return
+  playRecipe(r, rateScale, offsetMs)
+  const depth = duckOf(cue)
+  if (depth === 1) return
+  const from = unlock().currentTime + Math.max(0, offsetMs) / 1000
+  duck(depth, from, from + span(r) / 1000 / Math.max(0.05, rateScale))
 }
 
 export function markGap(scope?: Element): number {
@@ -171,6 +216,7 @@ export function spacedPlan(
 }
 
 export function playSpaced(cue: Cue | Cue[], scope?: Element): void {
+  if (cold()) return
   const ac = unlock()
   const cues = [cue].flat()
   const now = ac.currentTime * 1000
@@ -184,54 +230,32 @@ export function playSpaced(cue: Cue | Cue[], scope?: Element): void {
   cues.forEach((c, i) => play(c, { offsetMs: plan.offsets[i] }))
 }
 
-let bed: { cue: Cue; amp: GainNode; src: AudioBufferSourceNode } | null = null
-let wanted: Cue | null = null
+let wanted: Bed | null = null
+let bed: { name: Bed; stop: () => void } | null = null
+let intensity: Ramp = { from: 0, to: 0, t0: 0, t1: 0 }
 
-const FADE_MS = 900
+function halt(): void {
+  bed?.stop()
+  bed = null
+}
 
-export function startBed(cue: Cue): void {
-  if (bed?.cue === cue) return
-  wanted = cue
-  const buf = buffers.get(cue)
-  if (!buf) {
-    void load(cue)
-      .then(() => wanted === cue && startBed(cue))
-      .catch(() => {})
-    return
-  }
-  stopBed()
-  wanted = cue
-
+export function startBed(name: Bed, offsetMs = 0): void {
+  wanted = name
+  if (!mix.music || bed?.name === name) return
+  const fade = !!bed
+  halt()
   const ac = unlock()
-  const { gain } = BED
-  const head = BED.head / 1000
-  const cut = BED.cut / 1000
-
-  const src = ac.createBufferSource()
-  src.buffer = buf
-  src.loop = true
-  src.loopStart = Math.max(0, head)
-  src.loopEnd = cut > head ? cut : buf.duration
-  src.playbackRate.value = Math.max(0.05, BED.rate)
-
-  const amp = ac.createGain()
-  amp.gain.setValueAtTime(0, ac.currentTime)
-  amp.gain.linearRampToValueAtTime(gain, ac.currentTime + FADE_MS / 1000)
-  src.connect(amp).connect(ac.destination)
-  src.start(ac.currentTime, src.loopStart)
-
-  bed = { cue, amp, src }
+  const at = BEDS[name].latch > 1 ? () => intensity.to : (t: number) => rampAt(intensity, t)
+  bed = { name, stop: playBed(ac, bus!.music, name, at, ac.currentTime + Math.max(0, offsetMs) / 1000, fade) }
 }
 
 export function stopBed(): void {
   wanted = null
-  if (!bed) return
-  const { amp, src } = bed
-  bed = null
-  const ac = unlock()
-  const end = ac.currentTime + FADE_MS / 1000
-  amp.gain.cancelScheduledValues(ac.currentTime)
-  amp.gain.setValueAtTime(amp.gain.value, ac.currentTime)
-  amp.gain.linearRampToValueAtTime(0, end)
-  src.stop(end)
+  halt()
+}
+
+export function bedIntensity(x: number, overMs = 500): void {
+  const now = ctx?.currentTime ?? 0
+  const to = Math.min(1, Math.max(0, x)) || 0
+  intensity = { from: wanted ? rampAt(intensity, now) : to, to, t0: now, t1: now + Math.max(0, overMs) / 1000 }
 }

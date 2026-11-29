@@ -2,6 +2,7 @@ import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { Hub, type Conn } from './hub.ts'
 import { newState } from './state.ts'
+import { buzz } from './e2e.ts'
 import { MinigameRuntime } from './minigames/runtime.ts'
 import { ARM_DELAY_MS, COLLECT_MS, type Role, type ServerMsg, type State } from '../shared/protocol.ts'
 import { momentOf, wallOf, type Local } from '../shared/wall.ts'
@@ -80,7 +81,7 @@ test('a frozen player\'s buzz never enters the window', () => {
   state.round.phase = 'ARMED'
   state.round.armedAt = Date.now() - 10
   state.effects = [{ kind: 'frozen', playerId, attemptId: state.round.attemptId }]
-  hub.handle(phone, { t: 'buzz', at: Date.now() })
+  buzz(hub, phone)
   assert.equal(state.round.phase, 'ARMED', 'the window never opened')
   assert.equal(state.round.total, 0)
 })
@@ -92,7 +93,7 @@ test('a locked-out buzz never opens the window', () => {
   state.round.phase = 'ARMED'
   state.round.armedAt = Date.now() - 10
   state.round.lockedOut = [phone.playerId!]
-  hub.handle(phone, { t: 'buzz', at: Date.now() })
+  buzz(hub, phone)
   assert.equal(state.round.phase, 'ARMED')
 })
 
@@ -334,9 +335,9 @@ test('a duel narrows the window to the seated pair', () => {
   state.round.buzzable = [a.playerId!, b.playerId!]
   state.round.phase = 'ARMED'
   state.round.armedAt = Date.now() - 10
-  hub.handle(c, { t: 'buzz', at: Date.now() })
+  buzz(hub, c)
   assert.equal(state.round.phase, 'ARMED', 'a spectator never opens the window')
-  hub.handle(a, { t: 'buzz', at: Date.now() })
+  buzz(hub, a)
   assert.equal(state.round.phase, 'COLLECTING', 'a seated player buzzes through')
 })
 
@@ -387,7 +388,7 @@ test('the wall and the phones never disagree about the moment', async () => {
   hub.handle(host, { t: 'host', action: { a: 'arm' } })
   agree('armed')
   await new Promise((r) => setTimeout(r, ARM_DELAY_MS + 5))
-  hub.handle(ada, { t: 'buzz', at: Date.now() })
+  buzz(hub, ada)
   agree('collecting, before the reveal')
   await new Promise((r) => setTimeout(r, COLLECT_MS + 60))
   agree('locked, with an order only the wall sees whole')
@@ -455,7 +456,7 @@ test('a pick is taken once, only while picking is open, and a buzz is refused', 
   hub.handle(ada, { t: 'act', act: 'pick', data: 0 })
   hub.handle(bo, { t: 'act', act: 'pick', data: 7 })
   assert.deepEqual(state.round.picks, { ada: 1 }, 'locked in; out of range ignored')
-  hub.handle(bo, { t: 'buzz', at: Date.now() })
+  buzz(hub, bo)
   assert.equal(state.round.phase, 'ARMED', 'nobody buzzes a choice question')
   hub.handle(host, { t: 'act', act: 'closesAt', data: Date.now() - 1 })
   hub.handle(bo, { t: 'act', act: 'pick', data: 0 })
@@ -499,7 +500,7 @@ test('a guess is a number, taken once, only while guessing is open, and a buzz i
   hub.handle(ada, { t: 'act', act: 'guess', data: 1700 })
   hub.handle(ada, { t: 'act', act: 'guess', data: 1665 })
   assert.deepEqual(state.round.guesses, { ada: 1700 }, 'locked in')
-  hub.handle(bo, { t: 'buzz', at: Date.now() })
+  buzz(hub, bo)
   assert.equal(state.round.phase, 'ARMED', 'nobody buzzes a closest question')
   hub.handle(host, { t: 'act', act: 'guessing', data: { closesAt: Date.now() - 1 } })
   hub.handle(bo, { t: 'act', act: 'guess', data: 1200 })
@@ -805,9 +806,9 @@ test('a steal on a picture reveal takes first place but keeps its own press, so 
     const armedAt = state.round.armedAt
     state.effects.push({ kind: 'steal', playerId: bo.playerId!, attemptId: state.round.attemptId })
     mock.timers.tick(ARM_DELAY_MS + 6000)
-    hub.handle(ada, { t: 'buzz', at: Date.now() })
+    buzz(hub, ada)
     mock.timers.tick(100)
-    hub.handle(bo, { t: 'buzz', at: Date.now() })
+    buzz(hub, bo)
     mock.timers.tick(COLLECT_MS)
     assert.equal(state.round.order[0].playerId, bo.playerId, 'the steal still jumps the queue')
     assert.equal(state.round.order[0].at, armedAt + 6100, 'at its own press, not the arm')
@@ -938,4 +939,259 @@ test('a reaction is checked, rate-limited per player on the clock, relayed to bo
   } finally {
     mock.timers.reset()
   }
+})
+
+test('a buzz names its attempt: one made for the last attempt is dropped after the rebound, one for this attempt lands', () => {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 })
+  try {
+    const { state, hub, conn } = rig()
+    const ada = conn('player')
+    const bo = conn('player')
+    joinAs(hub, ada, 'Ada')
+    joinAs(hub, bo, 'Bo')
+    hub.dispatch({ a: 'arm' })
+    const first = state.round.attemptId
+    const stalled = state.round.armedAt + 50
+    mock.timers.tick(ARM_DELAY_MS + 80)
+    buzz(hub, ada)
+    mock.timers.tick(COLLECT_MS)
+    hub.dispatch({ a: 'wrong', neg: 0 })
+    assert.notEqual(state.round.attemptId, first, 'the rebound is a new attempt')
+    mock.timers.tick(ARM_DELAY_MS + 20)
+
+    hub.handle(bo, { t: 'buzz', at: stalled, attemptId: first })
+    hub.handle(bo, { t: 'buzz', at: stalled } as never)
+    assert.equal(state.round.phase, 'ARMED', 'a late packet from the last attempt does not open this one')
+
+    buzz(hub, bo)
+    mock.timers.tick(COLLECT_MS)
+    assert.deepEqual(state.round.order.map((b) => [b.playerId, b.at]), [[bo.playerId, state.round.armedAt + 20]])
+  } finally {
+    mock.timers.reset()
+  }
+})
+
+test('a buzz with no finite stamp counts from its arrival', () => {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 })
+  try {
+    const { state, hub, conn } = rig()
+    const ada = conn('player')
+    const bo = conn('player')
+    const cy = conn('player')
+    joinAs(hub, ada, 'Ada')
+    joinAs(hub, bo, 'Bo')
+    joinAs(hub, cy, 'Cy')
+    hub.dispatch({ a: 'arm' })
+    const { armedAt, attemptId } = state.round
+    mock.timers.tick(ARM_DELAY_MS + 40)
+    hub.handle(ada, { t: 'buzz', at: NaN, attemptId })
+    mock.timers.tick(15)
+    hub.handle(bo, { t: 'buzz', attemptId } as never)
+    mock.timers.tick(15)
+    hub.handle(cy, { t: 'buzz', at: armedAt + 45, attemptId })
+    mock.timers.tick(COLLECT_MS)
+    assert.deepEqual(
+      state.round.order.map((b) => [b.name, b.at - armedAt, b.deltaMs]),
+      [['Ada', 40, 0], ['Cy', 45, 5], ['Bo', 55, 15]],
+    )
+  } finally {
+    mock.timers.reset()
+  }
+})
+
+test('a connection removed twice publishes its leaving once', () => {
+  const { state, hub, conn } = rig()
+  const ada = conn('player')
+  joinAs(hub, ada, 'Ada')
+  let changes = 0
+  hub.setOnChange(() => changes++)
+  hub.remove(ada)
+  hub.remove(ada)
+  assert.equal(changes, 1)
+  assert.equal(state.players[0].connected, false)
+})
+
+test('the sound act: host and board set it, a player cannot, it clamps, an unchanged result is silent, and Undo leaves it', () => {
+  const { state, hub, conn, lastState } = rig()
+  const host = conn('host')
+  const board = conn('board')
+  const phone = conn('player')
+  joinAs(hub, phone, 'Ada')
+  const sound = (from: Conn, data?: unknown) => hub.handle(from, { t: 'act', act: 'sound', data })
+  let changes = 0
+  hub.setOnChange(() => changes++)
+
+  sound(host, { volume: 0.5 })
+  assert.deepEqual(state.sound, { volume: 0.5, music: true, muted: false })
+  sound(board, { music: false, muted: true })
+  assert.deepEqual(state.sound, { volume: 0.5, music: false, muted: true })
+  assert.deepEqual(lastState(2).sound, state.sound, 'a phone is told')
+  assert.equal(changes, 2)
+
+  sound(phone, { volume: 0 })
+  assert.equal(state.sound.volume, 0.5, 'never from a player')
+  sound(host, { volume: 7, music: 'yes', muted: null })
+  assert.deepEqual(state.sound, { volume: 1, music: false, muted: true }, 'volume clamps; a value of the wrong type is ignored')
+  sound(host, { volume: -3 })
+  assert.equal(state.sound.volume, 0)
+
+  const before = changes
+  sound(host, { volume: 0 })
+  sound(host, { volume: NaN })
+  sound(host, 'loud')
+  sound(host)
+  assert.equal(changes, before, 'an unchanged result publishes nothing')
+
+  hub.dispatch({ a: 'setValue', value: 400 })
+  sound(host, { volume: 0.25 })
+  assert.equal(hub.dispatch({ a: 'undo' }).status, 'applied')
+  assert.equal(state.round.value, 100)
+  assert.deepEqual(state.sound, { volume: 0.25, music: false, muted: true }, 'Undo never moves the volume')
+  assert.equal(hub.dispatch({ a: 'undo' }).status, 'unchanged', 'and the sound act was never an undo step')
+})
+
+function wired(hub: Hub) {
+  const wire: Record<string, ServerMsg[]> = {}
+  const open = (name: string): Conn => {
+    wire[name] = []
+    const c: Conn = { id: name, send: (m, json) => wire[name].push(json ? JSON.parse(json) : structuredClone(m)) }
+    hub.add(c)
+    return c
+  }
+  const ledgers = (name: string) => wire[name].flatMap((m) => (m.t === 'night' ? [m.night] : []))
+  return { wire, open, ledgers }
+}
+
+test('the ledger rides its own message: once after a hello, then only when it changed; an append from each source, an undo and a clear all reach the board', () => {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 })
+  try {
+    const state = newState()
+    const hub = new Hub(state)
+    const runtime = new MinigameRuntime(state, {
+      onState: (cause) => hub.minigameChanged(cause), onFrame() {}, onAck() {},
+      onComplete: (matchId, results) => hub.completeMinigame(matchId, results),
+    })
+    hub.setMinigameRuntime(runtime)
+    const { wire, open, ledgers } = wired(hub)
+    const board = open('board')
+    const host = open('host')
+    const ada = open('ada')
+    const bo = open('bo')
+    hub.handle(board, { t: 'hello', role: 'board' })
+    hub.handle(host, { t: 'hello', role: 'host' })
+    joinAs(hub, ada, 'Ada')
+    joinAs(hub, bo, 'Bo')
+    const must = (action: Parameters<Hub['dispatch']>[0]) => assert.equal(hub.dispatch(action).status, 'applied', action.a)
+    const facts = () => state.night!.facts.length
+    const held = (name: string) => ledgers(name).at(-1)
+    const step = (why: string, expect: 'told' | 'quiet', run: () => void) => {
+      const before = JSON.stringify(state.night)
+      const sent = { board: ledgers('board').length, host: ledgers('host').length }
+      run()
+      assert.equal(JSON.stringify(state.night) !== before, expect === 'told', `${why}: the ledger ${expect === 'told' ? 'changed' : 'did not change'}`)
+      for (const name of ['board', 'host'] as const) {
+        assert.equal(ledgers(name).length - sent[name], expect === 'told' ? 1 : 0, `${why}: ledger messages to the ${name}`)
+        assert.deepEqual(held(name), JSON.parse(JSON.stringify(state.night)), `${why}: what the ${name} holds`)
+      }
+    }
+
+    assert.deepEqual(wire.board.slice(0, 2).map((m) => m.t), ['night', 'state'], 'the ledger comes before the state it belongs to')
+    assert.deepEqual([ledgers('board'), ledgers('host')], [[{ facts: [] }], [{ facts: [] }]], 'each is told once after its hello')
+
+    step('the first standings', 'told', () => must({ a: 'setValue', value: 200 }))
+    step('an arm, a buzz and the lock', 'quiet', () => {
+      must({ a: 'arm' })
+      mock.timers.tick(ARM_DELAY_MS + 50)
+      buzz(hub, ada)
+      mock.timers.tick(COLLECT_MS)
+      assert.equal(state.round.phase, 'LOCKED')
+    })
+    const beforeVerdict = facts()
+    step('a verdict appends', 'told', () => must({ a: 'correct' }))
+    const afterVerdict = facts()
+    step('undo replaces the ledger', 'told', () => must({ a: 'undo' }))
+    assert.equal(facts(), beforeVerdict)
+    step('an append after an undo, to the length the board held before it', 'told', () => must({ a: 'correct' }))
+    assert.equal(facts(), afterVerdict)
+
+    step('an item appends', 'told', () => {
+      state.items[ada.playerId!] = ['freeze']
+      hub.handle(ada, { t: 'act', act: 'useItem', data: { itemId: 'freeze', targetId: bo.playerId } })
+    })
+    assert.equal(state.night!.facts.at(-1)?.kind, 'item')
+
+    step('opening a match', 'quiet', () => {
+      must({ a: 'next' })
+      must({ a: 'prepareMinigame', id: 'bow', options: { durationSec: 5 } })
+      must({ a: 'startMinigame' })
+    })
+    step('a finished match appends', 'told', () => {
+      mock.timers.tick(3_100)
+      runtime.pump()
+      mock.timers.tick(5_000 + 3_100)
+      runtime.pump()
+      assert.equal(state.minigame?.phase, 'results')
+    })
+    assert.ok(state.night!.facts.some((f) => f.kind === 'minigame'))
+
+    step('closing the match', 'quiet', () => must({ a: 'closeMinigame' }))
+    step('a ledger replaced whole at the same length', 'told', () => {
+      state.night = { facts: state.night!.facts.map((f) => ({ ...f, at: f.at + 1 })) }
+      hub.broadcast()
+    })
+    step('a cleared night', 'told', () => must({ a: 'clearNight' }))
+    assert.equal(facts(), 0)
+
+    const late = open('late')
+    step('another board joining', 'quiet', () => hub.handle(late, { t: 'hello', role: 'board' }))
+    assert.deepEqual(ledgers('late'), [{ facts: [] }], 'a board that joins late is told once')
+
+    for (const name of ['board', 'host', 'late']) {
+      assert.ok(wire[name].every((m) => m.t !== 'state' || !('night' in m.state)), `no state to the ${name} carries the ledger`)
+    }
+    for (const name of ['ada', 'bo']) assert.deepEqual(ledgers(name), [], 'a phone is never sent the ledger')
+    assert.ok(hub.viewFor(host).night, 'the projection itself still holds it')
+  } finally {
+    mock.timers.reset()
+  }
+})
+
+test('a socket that never says hello is sent no state, frame or receipt, and cannot set the sound', () => {
+  const state = newState()
+  const hub = new Hub(state)
+  const runtime = new MinigameRuntime(state, {
+    onState: (cause) => hub.minigameChanged(cause), onFrame: () => hub.broadcastMinigame(), onAck() {},
+    onComplete: (matchId, results) => hub.completeMinigame(matchId, results),
+  })
+  hub.setMinigameRuntime(runtime)
+  const { wire, open } = wired(hub)
+  const silent = open('silent')
+  const host = open('host')
+  const board = open('board')
+  const ada = open('ada')
+  hub.handle(host, { t: 'hello', role: 'host' })
+  hub.handle(board, { t: 'hello', role: 'board' })
+  joinAs(hub, ada, 'Ada')
+
+  hub.handle(host, { t: 'host', action: { a: 'openLobby' } })
+  hub.handle(ada, { t: 'practiceBuzz', lobbyId: state.arrival!.id })
+  hub.handle(host, { t: 'host', action: { a: 'arm' } })
+  hub.handle(host, { t: 'act', act: 'whole', data: 'The unread remainder of the question.' })
+  hub.handle(host, { t: 'act', act: 'fragment', data: 'The unread' })
+  hub.handle(silent, { t: 'act', act: 'sound', data: { volume: 0 } })
+  hub.handle(silent, { t: 'hello', role: 'referee' as never })
+  hub.handle(host, { t: 'host', action: { a: 'resetRound' } })
+  hub.handle(host, { t: 'host', action: { a: 'prepareMinigame', id: 'bow', options: {} } })
+  hub.handle(host, { t: 'host', action: { a: 'startMinigame' } })
+  hub.broadcastMinigame()
+
+  assert.ok(wire.board.some((m) => m.t === 'state' && m.state.round.whole), 'the board held the whole question')
+  assert.ok(wire.board.some((m) => m.t === 'practiceBuzz') && wire.board.some((m) => m.t === 'minigameFrame'), 'and the relays ran')
+  const heard = () => wire.silent.map((m) => m.t)
+  assert.deepEqual(heard(), [], 'the silent socket heard none of it')
+  assert.equal(state.sound.volume, 1)
+
+  hub.handle(silent, { t: 'ping', t0: 5 })
+  assert.deepEqual(heard(), ['pong'], 'it may still sync its clock')
+  runtime.stop()
 })

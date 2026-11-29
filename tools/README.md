@@ -268,20 +268,34 @@ already.
 
 ## tools/loudness.ts
 
-How loud each cue is, measured rather than guessed.
+How loud each cue and bed is, measured rather than guessed.
 
-  npm run loudness           # every cue against the standard; fails if one is off
+  npm run loudness           # every cue and bed against the standard; fails if one is off
   npm run loudness -- --apply   # scale each off-standard cue's gains onto it
 
 Renders each recipe offline the way `synth.ts` plays it (source → envelope →
 biquad, WebAudio's own filter formulas), then K-weights it as BS.1770 does
 and reports the loudest 100ms window in LUFS. 100ms rather than the
 standard's 400ms because most cues are shorter than 400ms, and a window
-longer than the sound averages silence into it.
+longer than the sound averages silence into it. A cue's tier is in
+`STANDARD` in `client/cues.ts`, where the mixer reads it too; the tier levels
+and each bed's level, empty and full, are here (`TIERS`, `BED_LEVELS`). Music
+is levelled by what it holds: a bed's level is the median of its 400ms
+windows over 16 bars at intensity 0 and 1, because the loudest 100ms of a bed
+is one downbeat and reads 6 to 8dB over the music; that loudest window only
+has to stay under the signal tier (`BED_CEILING`). The peak column is what
+the master limiter would see: the test beside this file keeps every cue a
+decibel and a half under its threshold, because an unfiltered saw or square
+peaks about a decibel higher in a browser than here.
 
 Limit: oscillators are naive (not band-limited) and filters update once
-per 128-sample block like WebAudio's k-rate path. Close enough to rank and
-level cues to a dB or so; not a mastering meter.
+per 128-sample block like WebAudio's k-rate path. Saw and square are scaled
+by 0.848, as Chromium and Safari normalize their wavetables, so they read
+1.4dB quieter than a full-scale wave; a browser that does not normalize plays
+them that much louder. Against Chromium's own render the loudness agrees to
+about half a decibel and a peak to about one; a cue made of noise varies a
+decibel or two from play to play, so its level is the median of seven. Not a
+mastering meter. `--apply` rescales a cue only when its recipe is one line.
 
 ## tools/poker-prints.ts
 
@@ -307,20 +321,41 @@ builds motion from frame lists.
 
 ## tools/qa/sound.ts
 
-What a cue sounds like, as numbers, for a critic who cannot hear it.
+What a cue or a bed sounds like, as numbers, for a critic who cannot hear it.
 
-  node tools/qa/sound.ts               # every cue
-  node tools/qa/sound.ts poker-deal    # cues whose name contains a word
+  node tools/qa/sound.ts                 # every cue
+  node tools/qa/sound.ts poker-deal      # cues whose name contains a word
+  node tools/qa/sound.ts bed             # both beds at intensity 0, 0.5 and 1
+  node tools/qa/sound.ts bed:groove      # one bed at 0, 0.5 and 1
+  node tools/qa/sound.ts bed:tension@0.8 # one bed at one intensity
+  node tools/qa/sound.ts leader --detail # add partials and an envelope strip
+  node tools/qa/sound.ts leader bed:groove@1 --wav       # also write WAVs to .qa/sound/
+  node tools/qa/sound.ts leader --wav=some/dir           # or to a directory you name
 
 Renders each recipe with `tools/loudness.ts` and reports:
 - loudness against its tier in the standard;
-- shape: onset, attack (to 90% of the envelope's peak), how long it lasts,
-  and how much of that it spends within 10dB of its peak (`held`: a short
-  hit is near 0; a held, steady noise is the TV-static shape);
+- shape: onset, attack (to 90% of the envelope's peak), how long it lasts
+  down to -60dB (`length`) and within 20dB of its peak (`audible`: a layer
+  that decays to level 0 is 20dB down after a third of its written decay),
+  and how much of its length it spends within 10dB of its peak (`held`: a
+  short hit is near 0; a held, steady noise is the TV-static shape);
 - spectrum: energy share per band, centroid, and flatness (1 is white
   noise, near 0 a pure tone);
 - `phone`: the share of energy above 400Hz, which is roughly what a phone
   speaker can play at all. Below about 30% a cue is mostly inaudible there.
+
+`--detail` adds the loudness a TV keeps (a 120Hz highpass) and a phone keeps
+(400Hz), the share between 600Hz and 4kHz (where a phone speaker is flat),
+the strongest partials, the K-weighted loudness of each 50ms in turn (where a
+hole or a swell shows that the envelope strip's 6dB steps hide), and the
+envelope as a strip of blocks. A bed renders 16 bars and adds the level it
+holds (the median of its 400ms windows), the most voices and audio nodes
+sounding at once, and with `--detail` its first loop as a score: each part's
+notes by sixteenth, bar by bar. `--wav` writes every sound it reported as a 48kHz mono WAV named for it
+(`leader.wav`, `bed-groove-1.wav`), so a cue can be auditioned without a game.
+
+Limit: the render is the offline meter's, not a browser's (see
+`tools/loudness.ts`), and a bed's WAV is one seed of a loop that varies.
 
 ## tools/qa/filmstrip.ts
 
@@ -340,4 +375,69 @@ frame is exactly what the room sees at that instant. Writes `sheet.png`
 
 The harness stage is a patch of felt, not the whole board, and sound is not
 captured. Timing, audio and touch feel still need a person.
+
+## tools/qa/tour.ts
+
+A scripted night on the real surfaces, shot at every key state, for a critic
+who cannot sit in the room.
+
+  npm run qa:tour                                  # every stage, into .qa/tour/
+  npm run qa:tour -- --out .qa/after --only open,race,correct
+  npm run qa:tour -- --board 1280x720 --phone 360x560 --host 1280x800
+
+Builds the client into a private directory (`--no-build` serves `dist/`
+instead), starts its own server on a spare port with a throwaway state file,
+opens a board, a phone and a host desk in headless Chromium, and
+plays a night through real sockets: five bot players and a bot host beside the
+phone page, which joins and presses like a guest. It writes numbered PNGs per
+surface (`05-lobby.board.png`, `05-lobby.phone.png`) and a film per transition
+(`09-race.board.film.png`): a contact sheet of screenshots taken in real time,
+each captioned with its millisecond, so timing can be judged from a still.
+
+Stages, for `--only`: `empty`, `join`, `lobby`, `idle`, `open`, `race`,
+`correct`, `mine` (the phone wins the buzz), `wrong` (a miss and its rebound),
+`choice` (a multiple-choice countdown and reveal), `reconnect` (the phone's
+socket is cut, then restored) and `finale`. Every stage still plays; `--only`
+picks what is shot. It exits 1 if any page logged an error.
+
+Each line of its log also says how many synth voices the board and the phone
+started since the last capture (`voices started: board +25, phone +3`). Sound
+is not recorded, but a cue that never fires, or fires at the wrong stage, shows
+up as a count.
+
+A film samples about nine frames a second, so it shows the order and rough
+length of a transition, not a single dropped frame. Sound, haptics and feel
+under a thumb are not captured.
+
+## tools/qa/link.ts
+
+The phone's and board's connection to the server, checked in a real browser.
+
+  npm run qa:link        # about 90 seconds; exit code 1 on any FAIL
+
+Builds the client into a private temp directory (never `dist/`), starts its
+own server on a spare port with `distDir` pointing there, and drives a phone
+page and a board page in headless Chromium through a TCP proxy it can cut
+(connection refused) or black-hole (open and silent). A bot host connects
+straight to the server. Prints one `PASS` or `FAIL` line per check:
+
+- an unjoined phone is sent the build and no state;
+- a buzz names its attempt; one pressed while the socket is down, or written
+  to a socket that was already dead, lands after the reconnect with its own
+  press time; one held for a past attempt is dropped;
+- the ledger reaches the board once per change, shows its milestone, and
+  stays on the wall through a board reconnect;
+- a silent socket is cut after a resume event and by the watchdog, and an
+  `online` event skips the backoff;
+- a clock pushed behind or ahead is resynced on the next beat;
+- a rebuilt `dist/` reloads the phone and the board once, and a page that
+  cannot get the new build does not loop.
+
+It finds the buzzer by `[data-review-id="phone:buzzer"]`, the name field by
+its "Your name" placeholder, and the join control as a button named
+`/join|play as/i`; the board check reads the milestone text. Keep those when
+rebuilding the phone.
+
+Limit: Chromium on loopback. Phone sleep, a real radio, iOS Safari and TLS
+are not covered; `docs/manual-checklist.md` has those.
 

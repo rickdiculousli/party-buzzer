@@ -20,9 +20,11 @@ a review, add it here, dated, with the reason he gave.
 - **Loudness follows the tiers in `tools/loudness.ts`.** Hero −14, event −20,
   signal −26, foley −32, air −40 LUFS (loudest 100ms, K-weighted), set for the
   board; the phone plays everything 6dB down. (2026-10-01)
-- **Hand-tuned anchors are never replaced or rescaled**: `stamp`, `type`,
-  `award`, `penalty`, `leader`, `welcome`. New work wraps them. `leader` clips
-  (+3dBFS peak); that is Rick's to decide.
+- **Every cue and bed is synthesized from recipes.** No shipped cue plays an
+  audio file, every cue sits on a tier, and nothing peaks over full scale; the
+  buzz-in (`leader`) is the hero cue. Music is two procedural beds, `groove`
+  and `tension`. Rick asked for a zero-dependency procedural sound and music
+  engine. (2026-11-28)
 
 ## Look and motion
 

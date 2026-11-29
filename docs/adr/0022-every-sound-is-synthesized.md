@@ -1,0 +1,5 @@
+# Every shipped sound is synthesized, in one key
+
+The board once played hand-tuned WAVs for the buzz-in and the mark and looped a 93-second marimba file on the welcome screen, with synthesized cues beside them. Every cue is now a recipe and both beds are generated, so no surface downloads audio and nothing shipped names a file; the `{ file }` layer stays only so the motion harness can audition adopted clips. The trade was hand-tuned samples against a sound that is one family: everything pitched sits in C major and its relative A minor (the correct sting's bell is A and E, the buzz-in slam is on A, the fanfare and the groove are in C, the countdown bed is in A minor), every cue sits on a loudness tier with its peak under full scale, and a bed can follow the room, which a file cannot. Going back means re-recording and re-levelling against the tiers, so `client/cues.test.ts` holds the rule and `client/music.test.ts` holds the key.
+
+Where: `client/cues.ts` (`RECIPES`, `STANDARD`), `client/music.ts` (`sixteenth`), `client/cues.test.ts`, `client/music.test.ts`, `tools/loudness.ts`

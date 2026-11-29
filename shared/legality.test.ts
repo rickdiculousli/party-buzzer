@@ -28,6 +28,7 @@ function room(): State {
     choiceSec: 20,
     revealSec: 10,
     autoplay: { on: false, nextSec: 4, buzzSec: 4, reboundSec: 3, introSec: 12 },
+    sound: { volume: 1, music: true, muted: false },
   }
 }
 

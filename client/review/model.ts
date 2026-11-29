@@ -1,6 +1,7 @@
 import type { PracticeFeedback } from '../arrival-feedback.ts'
 import type { TimedReaction } from '../reactions.ts'
 import type { MinigameFrame, State } from '../../shared/protocol.ts'
+import type { Link } from '../link.ts'
 
 export type ReviewPhone = {
   playerId: string
@@ -9,6 +10,7 @@ export type ReviewPhone = {
   pressed: boolean
   frame?: MinigameFrame
   connected?: boolean
+  link?: Link
 }
 
 export type ReviewPresentation = {

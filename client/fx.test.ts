@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BURST_COUNT, countAt, flashTimes, flipDeltas, glitchCut, graphemes, particles, words, type BurstKind } from './fx.ts'
+import { BURST_COUNT, countAt, flashTimes, flipDeltas, glitchCut, graphemes, particles, rankMoves, words, type BurstKind } from './fx.ts'
 
 function seeded(seed = 1) {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -162,4 +162,17 @@ test('a list of sides starts only on those, flying outward', () => {
     assert.ok(side === 'bottom' ? p.y > 0 : Math.sign(p.x) === p.sx, `inward from ${side}`)
   }
   assert.deepEqual([...seen].sort(), ['bottom', 'left', 'right'])
+})
+
+test('rank moves count places gained, and a newcomer or a still row is not a move', () => {
+  const moves = rankMoves(['ada', 'bo', 'cy', 'dee'], ['cy', 'ada', 'bo', 'dee', 'eve'])
+  assert.deepEqual([...moves], [['cy', 2], ['ada', -1], ['bo', -1]])
+  assert.equal(rankMoves([], ['ada', 'bo']).size, 0, 'the first layout moves nobody')
+  assert.equal(rankMoves(['ada', 'bo', 'cy'], ['ada', 'cy']).size, 0, 'a row leaving lifts nobody')
+})
+
+test('sparks fly every way from the name, in warm tones or its player colour', () => {
+  const ps = particles('sparks', 60, seeded(7), undefined, { from: 'edge' })
+  assert.ok(ps.some((p) => p.y < 0) && ps.some((p) => p.y > 0) && ps.some((p) => p.x < 0) && ps.some((p) => p.x > 0))
+  for (const p of ps) assert.match(p.color, /^var\(--(hot|tungsten|id, var\(--tungsten\))\)$/)
 })
