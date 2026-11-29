@@ -1,5 +1,5 @@
 {
-  "about": "The sound bench's judgement, as data. A rule reads one metric (a dotted path into a sound's metrics, see tools/README.md) and yields pass inside `pass`, warn inside `warn`, fail outside both; `low` and `high` are the advice when the value is under or over. `relativeTo: tier` shifts both ranges by the sound's tier level. `when` skips a rule that does not apply. `needs` holds a second metric the rule must also satisfy, with its own ranges and advice; the worse of the two verdicts stands. `weight` is how much a rule counts in the score. Role thresholds sit near the quartiles of produced reference sounds (`npm run bench -- calibrate`): pass from about the 25th percentile, warn from about the 10th. `sounds` gives each cue its role and tier and the bed it plays over; `families` relates cues.",
+  "about": "The sound bench's judgement, as data. A rule reads one metric (a dotted path into a sound's metrics, see tools/README.md) and yields pass inside `pass`, warn inside `warn`, fail outside both; `low` and `high` are the advice when the value is under or over. `relativeTo: tier` shifts both ranges by the sound's tier level. `when` skips a rule that does not apply. `needs` holds a second metric the rule must also satisfy, with its own ranges and advice; the worse of the two verdicts stands. `weight` is how much a rule counts in the score. Role thresholds sit near the quartiles of produced reference sounds (`npm run bench -- calibrate`): pass from about the 25th percentile, warn from about the 10th. `sounds` gives each cue its role and tier and the bed it plays over, and marks a cue `centred` by design (a phone cue, a tick): the `centred` rules replace any rule on the same metric for it; `families` relates cues.",
   "tiers": {"hero": -14, "event": -20, "signal": -26, "foley": -32, "air": -40},
   "credit": {"pass": 1, "warn": 0.5, "fail": 0},
   "take": {"sounds": 0.75, "families": 0.25},
@@ -18,6 +18,10 @@
     {"id": "mono", "metric": "stereo.monoLossDb", "pass": [-2, null], "warn": [-4, null], "unit": "dB", "low": "loses {value} folded to mono (one phone speaker); keep the loss {target}"},
     {"id": "over-bed", "metric": "masking.audibleBands", "pass": [2, null], "warn": [1, null], "unit": "bands", "low": "buried by its bed: of the bands that carry it, only {value} clear the bed by 6 dB; wants {target}"},
     {"id": "over-bed-core", "metric": "masking.worstDb", "pass": [0, null], "warn": [-6, null], "unit": "dB", "low": "its main band sits {value} against the bed; wants {target}"}
+  ],
+
+  "centred": [
+    {"id": "centred", "metric": "stereo.widthDb", "pass": [null, -24], "warn": [null, -20], "unit": "dB", "high": "wide for a cue centred by design: side is {value} against mid; it plays on one phone speaker, or dry, and stays at {target}"}
   ],
 
   "roles": {
@@ -172,17 +176,17 @@
     "podium-2nd": {"role": "positive-sting", "tier": "event", "over": "bed-groove-1", "duckDb": -4},
     "join": {"role": "chime", "tier": "signal", "over": "bed-groove-0.5"},
     "open": {"role": "chime", "tier": "signal", "over": "bed-groove-1"},
-    "tick": {"role": "tick", "tier": "foley", "over": "bed-tension-0.5"},
-    "tick-last": {"role": "tick", "tier": "signal", "over": "bed-tension-1"},
+    "tick": {"role": "tick", "tier": "foley", "over": "bed-tension-0.5", "centred": true},
+    "tick-last": {"role": "tick", "tier": "signal", "over": "bed-tension-1", "centred": true},
     "stamp": {"role": "tap", "tier": "foley", "over": "bed-tension-1"},
-    "type": {"role": "tick", "tier": "foley"},
+    "type": {"role": "tick", "tier": "foley", "centred": true},
     "climb": {"role": "whoosh", "tier": "foley", "over": "bed-groove-1"},
-    "phone-up": {"role": "chime", "tier": "event"},
-    "phone-award": {"role": "positive-sting", "tier": "signal"},
-    "phone-open": {"role": "chime", "tier": "signal"},
-    "phone-press": {"role": "tap", "tier": "signal"},
-    "phone-out": {"role": "negative-sting", "tier": "signal"},
-    "phone-refuse": {"role": "tap", "tier": "foley"},
+    "phone-up": {"role": "chime", "tier": "event", "centred": true},
+    "phone-award": {"role": "positive-sting", "tier": "signal", "centred": true},
+    "phone-open": {"role": "chime", "tier": "signal", "centred": true},
+    "phone-press": {"role": "tap", "tier": "signal", "centred": true},
+    "phone-out": {"role": "negative-sting", "tier": "signal", "centred": true},
+    "phone-refuse": {"role": "tap", "tier": "foley", "centred": true},
     "sketch-over": {"role": "positive-sting", "tier": "event"},
     "sketch-right": {"role": "positive-sting", "tier": "event"},
     "sketch-all": {"role": "positive-sting", "tier": "event"},

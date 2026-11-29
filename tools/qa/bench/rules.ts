@@ -23,7 +23,7 @@ export type Rule = {
   high?: string
 }
 
-export type Entry = { role?: string; tier?: string; over?: string; duckDb?: number }
+export type Entry = { role?: string; tier?: string; over?: string; duckDb?: number; centred?: boolean }
 
 export type Pair = { call: string; response: string; kind: 'positive' | 'negative' | 'mirror' }
 export type Family = {
@@ -57,6 +57,7 @@ export type Rules = {
   take: { sounds: number; families: number }
   scales: Record<string, number[]>
   every: Rule[]
+  centred?: Rule[]
   roles: Record<string, { about?: string; rules: Rule[] }>
   sounds: Record<string, Entry>
   familyRules: FamilyRules
@@ -138,11 +139,18 @@ export function judged(rules: Rules, metrics: Metrics): Metrics {
   return { ...metrics, line, span } as Metrics
 }
 
+export function rulesFor(rules: Rules, entry: Entry, role: string | null): Rule[] {
+  const all = [...rules.every, ...(role ? rules.roles[role].rules : [])]
+  if (!entry.centred) return all
+  const instead = rules.centred ?? []
+  return [...all.filter((rule) => !instead.some((c) => c.metric === rule.metric)), ...instead]
+}
+
 export function judge(rules: Rules, entry: Entry, metrics: Metrics): Verdict {
   const role = entry.role && rules.roles[entry.role] ? entry.role : null
   const tierDb = entry.tier !== undefined && entry.tier in rules.tiers ? rules.tiers[entry.tier] : null
   const read = judged(rules, metrics)
-  const results = [...rules.every, ...(role ? rules.roles[role].rules : [])].map((rule) => check(rule, read, tierDb))
+  const results = rulesFor(rules, entry, role).map((rule) => check(rule, read, tierDb))
   return { role, tier: entry.tier ?? null, score: scoreOf(results, rules.credit), results }
 }
 

@@ -445,6 +445,16 @@ test('only bad news is rough: the family rule reads each member\'s roughness', (
   assert.equal(results({ right: at(0.06) }).some((r) => r.id.startsWith('rough')), false, 'no bad news in the take, no judgement')
 })
 
+test('a cue centred by design skips the width rules and fails if it is wide', () => {
+  const width = { id: 'width', metric: 'stereo.widthDb', pass: [-24, null] as [number, null] }
+  const rules: Rules = { ...RULES, centred: [{ id: 'centred', metric: 'stereo.widthDb', pass: [null, -24], warn: [null, -20] }], roles: { sting: { rules: [width] } } }
+  const ids = (centred: boolean, widthDb: number) => judge(rules, { role: 'sting', centred }, fixture({ stereo: { ...fixture().stereo, widthDb } })).results.map((r) => `${r.id} ${r.status}`)
+  assert.ok(ids(false, -80).includes('width fail'))
+  assert.ok(!ids(true, -80).some((r) => r.startsWith('width')))
+  assert.ok(ids(true, -80).includes('centred pass'))
+  assert.ok(ids(true, -10).includes('centred fail'))
+})
+
 test('rules.json is whole: every role, tier and family member it names exists', () => {
   const rules = loadRules()
   for (const [name, entry] of Object.entries(rules.sounds)) {
@@ -456,7 +466,7 @@ test('rules.json is whole: every role, tier and family member it names exists', 
     for (const p of f.pairs ?? []) assert.ok(f.members.includes(p.call) && f.members.includes(p.response), `family ${f.id} pairs ${p.call} and ${p.response}`)
     if (f.key && typeof f.key.scale === 'string') assert.ok(rules.scales[f.key.scale], `family ${f.id} scale`)
   }
-  for (const rule of [...rules.every, ...Object.values(rules.roles).flatMap((r) => r.rules)]) assert.ok(rule.pass || rule.in, `rule ${rule.id} has a target`)
+  for (const rule of [...rules.every, ...(rules.centred ?? []), ...Object.values(rules.roles).flatMap((r) => r.rules)]) assert.ok(rule.pass || rule.in, `rule ${rule.id} has a target`)
 })
 
 test('the audition server only serves files inside a take', () => {
