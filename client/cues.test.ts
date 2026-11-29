@@ -88,3 +88,34 @@ test('removeLayer drops one and copies the rest', () => {
   assert.deepEqual(out, [{ source: 'noise' }])
   assert.equal(src.length, 2, 'the source recipe was mutated')
 })
+
+test('fm fields are paths of their own, and writing one makes the fm it belongs to', () => {
+  const sine: Record<string, Recipe> = { bell: [{ source: 'sine', freq: 440, decay: 300 }] }
+  assert.equal(getPath(sine, 'bell.0.fm.ratio'), undefined)
+  const out = setPath(sine, 'bell.0.fm.index', 3)
+  assert.deepEqual(out.bell[0].fm, { ratio: 1, index: 3 })
+  assert.deepEqual(setPath(out, 'bell.0.fm.decay', 200).bell[0].fm, { ratio: 1, index: 3, decay: 200 })
+  assert.equal(getPath(out, 'bell.0.fm.index'), 3)
+  assert.equal(setPath(sine, 'bell.0.fm.nope', 1), sine)
+  assert.equal(setPath(sine, 'bell.0.filter.freq', 1), sine)
+})
+
+test('drive, pan and the sends leave the recipe when dialled back to zero', () => {
+  const on = setPath(SAMPLE, 'stamp.0.drive', 4)
+  assert.equal(on.stamp[0].drive, 4)
+  assert.deepEqual(setPath(on, 'stamp.0.drive', 0), SAMPLE)
+  assert.equal(setPath(SAMPLE, 'stamp.1.pan', -0.5).stamp[1].pan, -0.5)
+  assert.equal('hall' in setPath(setPath(SAMPLE, 'stamp.1.hall', 0.3), 'stamp.1.hall', 0).stamp[1], false)
+  assert.equal(setPath(SAMPLE, 'stamp.0.sustain', 0).stamp[0].sustain, 0, 'an envelope field at zero stays written')
+})
+
+test('clamps: the produced fields stay in the range the engine plays', () => {
+  assert.equal(clampField('pan', -4), -1)
+  assert.equal(clampField('pan', 0.333), 0.33)
+  assert.equal(clampField('drive', 90), 24)
+  assert.equal(clampField('room', 1.6), 1)
+  assert.equal(clampField('hall', -1), 0)
+  assert.equal(clampField('fm.ratio', 0), 0.25)
+  assert.equal(clampField('fm.index', 99), 24)
+  assert.equal(clampField('fm.decay', -5), 0)
+})

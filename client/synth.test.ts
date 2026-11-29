@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { schedule, onset, GAIN_FLOOR, type Recipe } from './synth.ts'
+import { schedule, onset, impulse, shape, shaper, GAIN_FLOOR, HEADROOM, RANGE, SPACE, type Recipe } from './synth.ts'
 
 const FULL: Recipe = [
   { source: 'sine', freq: 400, attack: 20, decay: 80, level: 0.5, sustain: 100, release: 40 },
@@ -71,4 +71,61 @@ test('a filter sweep is scheduled alongside the envelope', () => {
   assert.equal(v.filter!.q, 8)
   assert.equal(v.filter!.freq[0].value, 2000)
   assert.equal(v.filter!.freq.at(-1)!.value, 400)
+})
+
+test('a layer with no drive, pan, send or fm schedules the voice it always did', () => {
+  const [v] = schedule([{ ...FULL[0], filter: { type: 'lowpass', freq: 900 } }])
+  assert.deepEqual(Object.keys(v), ['source', 'start', 'stop', 'head', 'rate', 'freq', 'gain', 'filter'])
+  const [zero] = schedule([{ ...FULL[0], drive: 0, pan: 0, room: 0, hall: 0, fm: { ratio: 2, index: 0 } }])
+  assert.deepEqual(zero, schedule(FULL)[0], 'a field at zero is a field left out')
+})
+
+test('drive takes the layer gain out of the envelope and puts it after the shaper', () => {
+  const [v] = schedule([{ ...FULL[0], gain: 0.4, drive: 3 }])
+  assert.equal(Math.max(...v.gain.map((s) => s.value)), 1 / HEADROOM)
+  assert.equal(v.post, 0.4 * shaper(3).makeup)
+  assert.equal(schedule([{ ...FULL[0], gain: 0.4, drive: 99 }])[0].drive, RANGE.drive[1])
+})
+
+test('the shaper curve is an odd tanh through zero that clamps past its ends', () => {
+  const { curve } = shaper(2)
+  assert.equal(shape(curve, 0), 0)
+  for (const x of [0.01, 0.1, 0.25]) {
+    assert.ok(Math.abs(shape(curve, x) - Math.tanh(2 * HEADROOM * x)) < 1e-4)
+    assert.ok(Math.abs(shape(curve, -x) + shape(curve, x)) < 1e-9)
+  }
+  assert.equal(shape(curve, 5), curve.at(-1))
+  assert.equal(shape(curve, -5), curve[0])
+})
+
+test('pan and sends are clamped to their range', () => {
+  const [v] = schedule([{ ...FULL[0], pan: -3, room: 2, hall: 0.25 }])
+  assert.deepEqual([v.pan, v.room, v.hall], [-1, 1, 0.25])
+})
+
+test('an fm modulator follows the carrier glide at its ratio, and its index decays with the rate', () => {
+  const [v] = schedule([{ source: 'sine', freq: 400, freqTo: 100, glide: 'exp', decay: 200, fm: { ratio: 3, index: 2, decay: 80 } }], 2)
+  assert.deepEqual(v.fm!.freq.map((s) => s.value), v.freq.map((s) => s.value * 3))
+  assert.deepEqual(v.fm!.depth.map((s) => s.value), v.freq.map((s) => s.value * 6))
+  assert.deepEqual(v.fm!.freq.map((s) => [s.t, s.curve]), v.freq.map((s) => [s.t, s.curve]))
+  assert.deepEqual(v.fm!.index, [{ t: 0, value: 1, curve: 'set' }, { t: 0.04, value: GAIN_FLOOR, curve: 'exp' }])
+  assert.equal(schedule([{ source: 'sine', freq: 400, decay: 200, fm: { ratio: 3, index: 2 } }])[0].fm!.index, undefined)
+})
+
+test('fm is dropped from any carrier that is not a sine', () => {
+  for (const source of ['square', 'sawtooth', 'triangle', 'noise', { file: '/sounds/x.wav' }] as const)
+    assert.equal(schedule([{ source, freq: 400, decay: 200, fm: { ratio: 3, index: 2 } }])[0].fm, undefined, JSON.stringify(source))
+})
+
+test('an impulse is seeded, silent through its pre-delay, apart in its two channels and as long as its space', () => {
+  for (const kind of ['room', 'hall'] as const) {
+    const [left, right] = impulse(kind, 48000)
+    assert.deepEqual(impulse(kind, 48000)[0], left, 'two calls differ')
+    assert.equal(left.length, Math.round(SPACE[kind].pre * 48000) + Math.round(SPACE[kind].seconds * 48000))
+    assert.ok(left.subarray(0, Math.round(SPACE[kind].pre * 48000)).every((v) => v === 0))
+    assert.notDeepEqual(left, right)
+    const energy = left.reduce((sum, v) => sum + v * v, 0)
+    assert.ok(energy > 0.05 && energy < 1, `${kind} carries ${energy.toFixed(2)} of a full-band input`)
+    assert.ok(Math.abs(impulse(kind, 44100)[0].reduce((sum, v) => sum + v * v, 0) / energy - 1) < 0.1, 'the level depends on the sample rate')
+  }
 })

@@ -617,10 +617,29 @@ defines each cue's recipe and loudness tier, `sound.ts` schedules cues, owns
 the mixer and reads scoped tunables, `music.ts` generates the beds, and
 `synth.ts` supplies synthesis primitives, split into a pure `schedule` tested
 in Node and a `render` that only walks its steps on WebAudio.
+A layer is a source, an envelope and an optional filter. It may add `fm` (a
+second sine into a sine carrier's frequency, at `ratio` times the carrier and
+following its glide), `drive` (a tanh `WaveShaperNode` after the filter), `pan`
+(a `StereoPannerNode`) and `room` and `hall` (send amounts into two shared
+reverbs); each costs no node when absent, and `schedule` clamps each to
+`RANGE` and treats zero as absent. The order in a voice is source, envelope,
+filter, drive, gain, then the sends and the pan side by side. A driven layer's
+envelope peaks at a fixed level and its `gain` is applied after the shaper, so
+`gain` stays a plain level and never changes how hard the layer is driven; a
+panned layer carries a √2 makeup, so centre equals an unpanned layer and the
+two channels' power is the same at every position. `shaper` (the curve and its
+makeup) and `impulse` (the two reverbs' stereo impulse responses, from a
+seeded generator) are pure and shared with the offline model, so both sides
+play the same numbers.
 A missing sound is silence, never an exception. The mixer is one graph per
-page: cue voices into an sfx bus, beds into a music bus, both through a safety
-limiter, then a master gain that `setMix` glides to the room's volume, or to
-zero when muted; `music: false` stops the beds and their scheduler. The board
+page: cue voices into an sfx bus, beds into a music bus, both stereo, both
+through a safety limiter, then a master gain that `setMix` glides to the
+room's volume, or to zero when muted; `music: false` stops the beds and their
+scheduler. A bus builds its own room or hall convolver the first time a voice
+sends to it (`sendTo`), so a bed's tail follows the music gain and its ducking
+and a surface that plays no sends builds none; `prime` builds a cue's reverbs
+ahead of its first play, because the build is tens of milliseconds on the main
+thread. A bed's sends pass through faders that follow the bed's own fade. The board
 and the host desk hand it `state.sound` whole; a phone hands it only the mute,
 at full volume with no music, so the host's Mute silences the room and a
 phone's loudness stays its owner's. `play` drops a cue it cannot sound now
@@ -636,8 +655,9 @@ throttled tab never bursts. `bedIntensity(x, overMs)` is a ramp on the audio
 clock, read at each note's own time: it fills the `groove` at bar lines as the
 room fills and tightens `tension` as time runs out, and `startBed(bed,
 offsetMs)` puts a bed's first beat on a moment the surface names. Levels follow one
-standard: `tools/loudness.ts` renders each recipe offline, measures its
-loudest 100ms (K-weighted LUFS) and holds every cue to a tier (hero, event,
+standard: `tools/loudness.ts` renders each recipe offline in stereo, measures
+its loudest 100ms (K-weighted LUFS, the mean power of the two channels) and
+holds every cue to a tier (hero, event,
 signal, foley, air), each bed to the level it holds (the median of its 400ms
 windows) and every peak under the limiter; `npm run loudness -- --apply` rescales a cue onto its tier. Levels
 are set for the board; the phone surface plays everything 6dB down. Browser

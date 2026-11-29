@@ -1,5 +1,5 @@
 import { mulberry32 } from '../shared/random.ts'
-import { render, schedule, type Recipe } from './synth.ts'
+import { render, schedule, type Recipe, type Send } from './synth.ts'
 
 export type Bed = 'groove' | 'tension'
 export type Part = 'keys' | 'tine' | 'mallet' | 'bass' | 'kick' | 'hat' | 'rim' | 'pulse' | 'tic' | 'riser'
@@ -190,6 +190,7 @@ export function playBed(
   origin = ac.currentTime,
   fade = false,
   seed = Math.floor(Math.random() * 2 ** 31),
+  send?: (kind: Send) => AudioNode,
 ): () => void {
   const len = sixteenthOf(bed)
   const { latch } = BEDS[bed]
@@ -200,6 +201,18 @@ export function playBed(
   }
   amp.connect(out)
 
+  const faders: Partial<Record<Send, GainNode>> = {}
+  const tap = send && ((kind: Send) => {
+    if (!faders[kind]) {
+      const g = ac.createGain()
+      g.gain.value = amp.gain.value
+      g.gain.setTargetAtTime(1, ac.currentTime, FADE / 3)
+      g.connect(send(kind))
+      faders[kind] = g
+    }
+    return faders[kind]
+  })
+
   let next = 0, heard = 0, held = -1
   const tick = () => {
     const { from, to } = due(origin, len, next, ac.currentTime)
@@ -209,7 +222,7 @@ export function playBed(
         held = Math.floor(n / latch)
         heard = intensity(t)
       }
-      for (const note of sixteenth(bed, n, heard, seed)) render(ac, schedule(note.layers), Math.max(t + note.t, ac.currentTime), 1, undefined, amp)
+      for (const note of sixteenth(bed, n, heard, seed)) render(ac, schedule(note.layers), Math.max(t + note.t, ac.currentTime), 1, undefined, amp, tap)
     }
     next = to
   }
@@ -218,8 +231,10 @@ export function playBed(
 
   return () => {
     clearInterval(timer)
-    amp.gain.cancelScheduledValues(ac.currentTime)
-    amp.gain.setTargetAtTime(0, ac.currentTime, FADE / 3)
-    setTimeout(() => amp.disconnect(), FADE * 3000)
+    for (const g of [amp, ...Object.values(faders)]) {
+      g.gain.cancelScheduledValues(ac.currentTime)
+      g.gain.setTargetAtTime(0, ac.currentTime, FADE / 3)
+      setTimeout(() => g.disconnect(), FADE * 3000)
+    }
   }
 }

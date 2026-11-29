@@ -1,5 +1,5 @@
 import type { Cue } from './sound.ts'
-import type { Layer, Recipe, Source } from './synth.ts'
+import { RANGE, type Layer, type Recipe, type Source } from './synth.ts'
 
 /* cue:recipes */
 export const RECIPES = {
@@ -81,18 +81,26 @@ export function getPath(
   recipes: Record<string, Recipe>,
   path: string,
 ): number | undefined {
-  const [cue, index, field] = path.split('.')
-  const v = recipes[cue]?.[Number(index)]?.[field as keyof Layer]
+  const [cue, index, field, part] = path.split('.')
+  const layer = recipes[cue]?.[Number(index)]
+  const v = part === undefined ? layer?.[field as keyof Layer] : field === 'fm' ? layer?.fm?.[part as FmField] : undefined
   return typeof v === 'number' ? v : undefined
 }
 
 export const NUMERIC = [
   'freq', 'freqTo', 'attack', 'decay', 'level', 'sustain', 'release', 'gain', 'delay', 'head',
+  'drive', 'pan', 'room', 'hall',
 ] as const satisfies readonly (keyof Layer)[]
 
-export type NumericField = (typeof NUMERIC)[number]
+export const PRODUCED = ['drive', 'pan', 'room', 'hall'] as const satisfies readonly (typeof NUMERIC)[number][]
+export const FM = ['ratio', 'index', 'decay'] as const
 
-const FIELDS: ReadonlySet<string> = new Set(NUMERIC)
+export type FmField = (typeof FM)[number]
+export type NumericField = (typeof NUMERIC)[number]
+export type Field = NumericField | `fm.${FmField}`
+
+const FIELDS: ReadonlySet<string> = new Set([...NUMERIC, ...FM.map((f) => `fm.${f}`)])
+const OPTIONAL: ReadonlySet<string> = new Set(PRODUCED)
 
 export function recipeFor(cue: string): Recipe | undefined {
   return (RECIPES as Record<string, Recipe>)[cue]
@@ -103,10 +111,14 @@ export function setPath(
   path: string,
   value: number,
 ): Record<string, Recipe> {
-  const [cue, index, field] = path.split('.')
+  const [cue, index, ...rest] = path.split('.')
+  const field = rest.join('.')
   if (!FIELDS.has(field) || !recipes[cue]?.[Number(index)]) return recipes
   const out = structuredClone(recipes)
-  ;(out[cue][Number(index)] as Record<string, unknown>)[field] = value
+  const layer = out[cue][Number(index)]
+  if (rest[0] === 'fm') layer.fm = { ratio: 1, index: 0, ...layer.fm, [rest[1]]: value }
+  else if (OPTIONAL.has(field) && value === 0) delete layer[field as NumericField]
+  else (layer as Record<string, unknown>)[field] = value
   return out
 }
 
@@ -117,7 +129,9 @@ export function span(recipe: Recipe): number {
   return Math.max(1, ...ends)
 }
 
-export function clampField(field: NumericField, value: number, maxHead = Infinity): number {
+export function clampField(field: Field, value: number, maxHead = Infinity): number {
+  const range = RANGE[field.replace('fm.', '') as keyof typeof RANGE]
+  if (range) return Math.min(range[1], Math.max(range[0], Number(value.toFixed(2))))
   if (field === 'level') return Math.min(1, Math.max(0, Number(value.toFixed(2))))
   if (field === 'gain') return Math.max(0, Number(value.toFixed(2)))
   if (field === 'head') return Math.min(Math.max(0, Math.round(value)), Math.max(0, Math.round(maxHead)))

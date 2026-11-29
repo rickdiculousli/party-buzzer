@@ -3,7 +3,7 @@ import { PokerStress } from './PokerStress.tsx'
 import { TugReplay } from './TugReplay.tsx'
 import { COLLECT_MS, QUIZ_REACT_LABEL } from '../../shared/protocol.ts'
 import { bedIntensity, startBed, stopBed, type Bed, type Cue } from '../sound.ts'
-import { NUMERIC, type NumericField } from '../cues.ts'
+import { FM, NUMERIC, PRODUCED, type Field } from '../cues.ts'
 import { Votes } from '../Votes.tsx'
 import { Spoken } from '../Spoken.tsx'
 import { Burst, CountUp, Glitch, Letters, useFlip } from '../fx.tsx'
@@ -17,7 +17,7 @@ import { ChipStack, Corral, Piece, PlayingCard } from '../PokerParts.tsx'
 import { chain, flop, gather, pitch, receive, scatter, street, sweep, toss, turnUp, CHIP_FACE, FOLD, RECEIVE, REVEAL, TOSS } from '../toss.ts'
 import { mulberry32 } from '../../shared/random.ts'
 import type { BurstFrom } from '../fx.ts'
-import type { Recipe } from '../synth.ts'
+import { RANGE, type Recipe } from '../synth.ts'
 import { RevealPicture, RevealStakes } from '../RevealPicture.tsx'
 import type { RevealWall } from '../../shared/wall.ts'
 import { LIFTS, PILL_CAP } from '../reactions.ts'
@@ -71,7 +71,7 @@ export type Scenario = {
   render: (lead: boolean) => preact.JSX.Element
 }
 
-const FIELD: Record<NumericField, { max: number; step: number; unit: string }> = {
+const FIELD: Record<Field, { min?: number; max: number; step: number; unit: string }> = {
   freq: { max: 4000, step: 10, unit: 'Hz' },
   freqTo: { max: 4000, step: 10, unit: 'Hz' },
   attack: { max: 400, step: 1, unit: 'ms' },
@@ -82,17 +82,29 @@ const FIELD: Record<NumericField, { max: number; step: number; unit: string }> =
   gain: { max: 1.5, step: 0.05, unit: '' },
   delay: { max: 600, step: 5, unit: 'ms' },
   head: { max: 1000, step: 5, unit: 'ms' },
+  drive: { max: RANGE.drive[1], step: 0.25, unit: '' },
+  pan: { min: RANGE.pan[0], max: RANGE.pan[1], step: 0.05, unit: '' },
+  room: { max: RANGE.room[1], step: 0.01, unit: '' },
+  hall: { max: RANGE.hall[1], step: 0.01, unit: '' },
+  'fm.ratio': { min: RANGE.ratio[0], max: RANGE.ratio[1], step: 0.25, unit: '×' },
+  'fm.index': { max: RANGE.index[1], step: 0.1, unit: '' },
+  'fm.decay': { max: 2000, step: 5, unit: 'ms' },
 }
 
 export function recipeDials(cue: string, recipe: Recipe): Dial[] {
-  return recipe.flatMap((layer, i) =>
-    NUMERIC.filter((f) => typeof layer[f] === 'number').map((f) => ({
+  return recipe.flatMap((layer, i) => {
+    const synth = typeof layer.source === 'string'
+    const fields: Field[] = [
+      ...NUMERIC.filter((f) => typeof layer[f] === 'number' || (synth && PRODUCED.some((p) => p === f))),
+      ...(layer.source === 'sine' ? FM.map((f) => `fm.${f}` as const) : []),
+    ]
+    return fields.map((f) => ({
       recipe: `${cue}.${i}.${f}`,
-      label: `${cue} L${i + 1} ${f}`,
+      label: `${cue} L${i + 1} ${f.replace('.', ' ')}`,
       min: 0,
       ...FIELD[f],
-    })),
-  )
+    }))
+  })
 }
 
 const STAMP: Dial[] = [

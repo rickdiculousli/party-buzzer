@@ -1,6 +1,6 @@
 import { recipeFor, span, STANDARD } from './cues.ts'
 import { BEDS, playBed, rampAt, type Bed, type Ramp } from './music.ts'
-import { onset, render, schedule, type Recipe } from './synth.ts'
+import { impulse, onset, render, schedule, SENDS, type Recipe, type Send } from './synth.ts'
 
 export type { Bed }
 
@@ -49,6 +49,10 @@ function wire(ac: AudioContext): NonNullable<typeof bus> {
   limiter.connect(master).connect(ac.destination)
   const sfx = ac.createGain()
   const music = ac.createGain()
+  for (const b of [sfx, music]) {
+    b.channelCount = 2
+    b.channelCountMode = 'explicit'
+  }
   sfx.connect(limiter)
   music.connect(limiter)
   const warm = ac.createConstantSource?.()
@@ -59,6 +63,30 @@ function wire(ac: AudioContext): NonNullable<typeof bus> {
     warm.stop(ac.currentTime + WARM)
   }
   return { sfx, music, master }
+}
+
+const spaces: Record<string, ConvolverNode> = {}
+const impulses: Partial<Record<Send, AudioBuffer>> = {}
+
+function sendTo(name: 'sfx' | 'music'): (kind: Send) => AudioNode {
+  return (kind) => {
+    const ac = unlock()
+    const key = `${name}:${kind}`
+    if (!spaces[key]) {
+      if (!impulses[kind]) {
+        const sides = impulse(kind, ac.sampleRate)
+        const buf = ac.createBuffer(2, sides[0].length, ac.sampleRate)
+        sides.forEach((side, c) => buf.copyToChannel(side, c))
+        impulses[kind] = buf
+      }
+      const space = ac.createConvolver()
+      space.normalize = false
+      space.buffer = impulses[kind]!
+      space.connect(bus![name])
+      spaces[key] = space
+    }
+    return spaces[key]
+  }
 }
 
 function wake(): void {
@@ -108,7 +136,10 @@ export function setMix(next: Mix): void {
 
 export function prime(...cues: Cue[]): void {
   for (const c of cues)
-    for (const l of recipeFor(c) ?? []) if (typeof l.source === 'object') void primeFile(l.source.file)
+    for (const l of recipeFor(c) ?? []) {
+      if (typeof l.source === 'object') void primeFile(l.source.file)
+      for (const kind of SENDS) if (l[kind]) sendTo('sfx')(kind)
+    }
 }
 
 const files = new Map<string, AudioBuffer>()
@@ -158,7 +189,7 @@ export type PlayOpts = {
 export function playRecipe(recipe: Recipe, rateScale = 1, offsetMs = 0): () => void {
   const ac = unlock()
   const t0 = Math.max(ac.currentTime, ac.currentTime + offsetMs / 1000)
-  const stop = render(ac, schedule(recipe, Math.max(0.05, rateScale)), t0, surfaceGain, files, bus!.sfx)
+  const stop = render(ac, schedule(recipe, Math.max(0.05, rateScale)), t0, surfaceGain, files, bus!.sfx, sendTo('sfx'))
   for (const l of recipe)
     if (typeof l.source === 'object' && !files.has(l.source.file)) void primeFile(l.source.file)
   return stop
@@ -246,7 +277,7 @@ export function startBed(name: Bed, offsetMs = 0): void {
   halt()
   const ac = unlock()
   const at = BEDS[name].latch > 1 ? () => intensity.to : (t: number) => rampAt(intensity, t)
-  bed = { name, stop: playBed(ac, bus!.music, name, at, ac.currentTime + Math.max(0, offsetMs) / 1000, fade) }
+  bed = { name, stop: playBed(ac, bus!.music, name, at, ac.currentTime + Math.max(0, offsetMs) / 1000, fade, undefined, sendTo('music')) }
 }
 
 export function stopBed(): void {

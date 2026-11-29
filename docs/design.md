@@ -466,6 +466,31 @@ plainer and quieter than one that fires once a night.
 | `phone-out` | Your phone, when you are locked out | signal |
 | `phone-refuse` | Your phone, when you press a buzzer that is not open: a dull tick | foley |
 
+A layer can be produced four ways. A layer that uses none is one dry voice in
+the centre.
+
+| Field | Range | Use it for |
+|---|---|---|
+| `drive` | 0 to 24 | Weight and density. A sub or bass layer gains odd harmonics (three and five times its pitch) that a television or phone speaker can play, and a pure tone thickens. 1 to 2 warms, 4 is plainly saturated, past 8 is nearly square. It follows the envelope: the strike bends, the tail cleans up and rings longer. |
+| `pan` | -1 to 1 | Width. Spread pairs (two detuned saws, the two bells of a sting) and scatter small hits; keep a cue's low layers and its main note centred. |
+| `room` | 0 to 1 | A short bright room, 0.35 s. Glue and size for ticks, knocks and mallets, at 0.1 to 0.3. |
+| `hall` | 0 to 1 | A long dark hall, 1.5 s. For a moment that should hang: a sting's bell, a fanfare's last chord. Not on a cue that repeats, and not on a sub: the hall plays little under 180 Hz. |
+| `fm` | `ratio` 0.25 to 16, `index` 0 to 24, `decay` in ms | A sine layer only. Bells and mallets: a ratio off the whole numbers (1.41, 3.5), index 2 to 6, a decay shorter than the layer so the strike is bright and the ring is pure. Brass and growl: ratio 1 or 2, index 3 to 8, a decay near the note's length. Without `decay` the index holds. |
+
+`drive` keeps a tone within about 2 dB of its clean level up to 4 and 4 dB at
+any setting, and never raises its peak. A filtered noise layer sits far under
+full scale, so drive raises it before it bends it: bring its `gain` down after.
+The shaper is not oversampled, so a driven tone above about 2 kHz folds
+harmonics back as hiss; drive is for the low and middle layers. A send of 1
+returns about the layer's own energy again. A pure tone that outlasts a reverb
+rings one mode of it in each channel, so its tail is louder or quieter by its
+pitch (often 5 dB either way) and leans to one side; it is the same on every
+play, so judge it note by note, and prefer sends on struck, noisy or `fm`
+layers. A phone plays one speaker: a hard-panned layer there is 3 dB down and
+a tail loses its width, so phone cues stay centred and nearly dry. Loudness is
+measured after all of it, so a cue that gains a tail or a drive is rescaled
+onto its tier like any other.
+
 Successive joins climb the C pentatonic by rate (1, 1.122, 1.26, 1.498, 1.682,
 2), and the 2nd-place podium plays at 1.122, so the finale walks F, G, then the
 fanfare's C. Phone cues keep their energy between 600 Hz and 4 kHz, which is

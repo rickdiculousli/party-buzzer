@@ -1,8 +1,9 @@
+import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { RECIPES, STANDARD } from '../client/cues.ts'
 import { flatten, type Bed } from '../client/music.ts'
-import { schedule, GAIN_FLOOR, type Recipe, type Step } from '../client/synth.ts'
+import { impulse, schedule, shape, shaper, GAIN_FLOOR, SENDS, SPACE, type Recipe, type Send, type Step } from '../client/synth.ts'
 import { mulberry32 } from '../shared/random.ts'
 
 export const TIERS = { hero: -14, event: -20, signal: -26, foley: -32, air: -40 } as const
@@ -42,21 +43,100 @@ function coefficients(type: BiquadFilterType, freq: number, q: number): Biquad {
   return { b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: -2 * cos / a0, a2: (1 - alpha) / a0 }
 }
 
-export function render(recipe: Recipe, seed = 1): Float32Array {
+export type Stereo = { left: Float32Array; right: Float32Array }
+
+export function fft(re: Float64Array, im: Float64Array, inverse = false): void {
+  const n = re.length
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1
+    for (; j & bit; bit >>= 1) j ^= bit
+    j ^= bit
+    if (i < j) {
+      const r = re[i], m = im[i]
+      re[i] = re[j]; im[i] = im[j]; re[j] = r; im[j] = m
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const half = len >> 1
+    const turn = ((inverse ? 2 : -2) * Math.PI) / len
+    for (let k = 0; k < half; k++) {
+      const cr = Math.cos(turn * k), ci = Math.sin(turn * k)
+      for (let a = k; a < n; a += len) {
+        const b = a + half
+        const xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr
+        re[b] = re[a] - xr; im[b] = im[a] - xi
+        re[a] += xr; im[a] += xi
+      }
+    }
+  }
+  if (inverse) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n }
+}
+
+const above = (n: number) => 2 ** Math.ceil(Math.log2(n))
+const spectra = new Map<string, [Float64Array, Float64Array][]>()
+const impulses: Partial<Record<Send, Float32Array[]>> = {}
+
+export function reverb(send: Float32Array, kind: Send, into: Stereo): void {
+  const sides = impulses[kind] ??= impulse(kind, RATE)
+  const block = Math.min(send.length, above(sides[0].length))
+  const size = above(block + sides[0].length - 1)
+  const key = `${kind}:${size}`
+  if (!spectra.has(key)) spectra.set(key, sides.map((side) => {
+    const re = new Float64Array(size), im = new Float64Array(size)
+    re.set(side)
+    fft(re, im)
+    return [re, im]
+  }))
+  const outs = [into.left, into.right]
+  for (let at = 0; at < send.length; at += block) {
+    const part = send.subarray(at, at + block)
+    if (part.every((v) => v === 0)) continue
+    const re = new Float64Array(size), im = new Float64Array(size)
+    re.set(part)
+    fft(re, im)
+    spectra.get(key)!.forEach(([hr, hi], c) => {
+      const yr = new Float64Array(size), yi = new Float64Array(size)
+      for (let i = 0; i < size; i++) {
+        yr[i] = re[i] * hr[i] - im[i] * hi[i]
+        yi[i] = re[i] * hi[i] + im[i] * hr[i]
+      }
+      fft(yr, yi, true)
+      const out = outs[c]
+      for (let i = 0; i < size && at + i < out.length; i++) out[at + i] += yr[i]
+    })
+  }
+}
+
+export function renderStereo(recipe: Recipe, seed = 1): Stereo {
   const random = mulberry32(seed)
   const voices = schedule(recipe)
-  const out = new Float32Array(Math.ceil(Math.max(...voices.map((v) => v.stop)) * RATE) + 1)
+  const sent = (v: (typeof voices)[number]) => SENDS.filter((kind) => v[kind])
+  const dry = Math.ceil(Math.max(...voices.map((v) => v.stop)) * RATE) + 1
+  const length = Math.ceil(Math.max(...voices.flatMap((v) => [v.stop, ...sent(v).map((kind) => v.stop + SPACE[kind].pre + SPACE[kind].seconds)])) * RATE) + 1
+  const left = new Float32Array(length)
+  const right = voices.some((v) => v.pan !== undefined || sent(v).length) ? new Float32Array(length) : left
+  const sends: Partial<Record<Send, Float32Array>> = {}
   for (const v of voices) {
     if (typeof v.source === 'object') continue
-    const from = Math.floor(v.start * RATE), to = Math.min(out.length, Math.ceil(v.stop * RATE))
-    let phase = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0
+    const from = Math.floor(v.start * RATE), to = Math.min(dry, Math.ceil(v.stop * RATE))
+    let phase = 0, turn = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0
     let c: Biquad | null = null
+    const curve = v.drive ? shaper(v.drive).curve : null
+    const angle = v.pan === undefined ? 0 : ((v.pan + 1) * Math.PI) / 4
+    const toLeft = Math.SQRT2 * Math.cos(angle), toRight = Math.SQRT2 * Math.sin(angle)
+    const taps = sent(v).map((kind) => [sends[kind] ??= new Float32Array(dry), v[kind]!] as const)
     for (let i = from; i < to; i++) {
       const t = i / RATE
       let s: number
       if (v.source === 'noise') s = random() * 2 - 1
       else {
-        phase = (phase + paramAt(v.freq, t, 440) / RATE) % 1
+        let hz = paramAt(v.freq, t, 440)
+        if (v.fm) {
+          const swing = paramAt(v.fm.depth, t, v.fm.depth[0].value) * (v.fm.index ? paramAt(v.fm.index, t, 1) : 1)
+          hz = Math.min(RATE / 2, Math.max(-RATE / 2, hz + swing * Math.sin(2 * Math.PI * turn)))
+          turn = (turn + paramAt(v.fm.freq, t, v.fm.freq[0].value) / RATE) % 1
+        }
+        phase = (phase + hz / RATE) % 1
         s = v.source === 'sine' ? Math.sin(2 * Math.PI * phase)
           : v.source === 'square' ? (phase < 0.5 ? WAVETABLE : -WAVETABLE)
           : v.source === 'sawtooth' ? WAVETABLE * (2 * ((phase + 0.5) % 1) - 1)
@@ -69,10 +149,24 @@ export function render(recipe: Recipe, seed = 1): Float32Array {
         x2 = x1; x1 = s; y2 = y1; y1 = y
         s = y
       }
-      out[i] += s
+      if (curve) s = shape(curve, s) * v.post!
+      for (const [send, amount] of taps) send[i] += s * amount
+      if (v.pan === undefined) {
+        left[i] += s
+        if (right !== left) right[i] += s
+      } else {
+        left[i] += s * toLeft
+        right[i] += s * toRight
+      }
     }
   }
-  return out
+  for (const kind of SENDS) if (sends[kind]) reverb(sends[kind], kind, { left, right })
+  return { left, right }
+}
+
+export function render(recipe: Recipe, seed = 1): Float32Array {
+  const { left, right } = renderStereo(recipe, seed)
+  return right === left ? left : left.map((v, i) => (v + right[i]) / 2)
 }
 
 export function kWeight(x: Float32Array): Float32Array {
@@ -94,8 +188,18 @@ export function kWeight(x: Float32Array): Float32Array {
   return y
 }
 
+export const GOLDEN = new URL('./loudness.golden.json', import.meta.url)
+
+export function fingerprint(samples: Float32Array): string {
+  return createHash('sha256').update(new Uint8Array(Int16Array.from(samples, (x) => Math.round(x * 32767)).buffer)).digest('hex')
+}
+
 export function renderBed(bed: Bed, intensity: number, bars = 16, seed = 1): Float32Array {
   return render(flatten(bed, bars, intensity, seed), seed)
+}
+
+export function renderBedStereo(bed: Bed, intensity: number, bars = 16, seed = 1): Stereo {
+  return renderStereo(flatten(bed, bars, intensity, seed), seed)
 }
 
 export function highpass(x: Float32Array, hz: number): Float32Array {
@@ -110,36 +214,45 @@ export function highpass(x: Float32Array, hz: number): Float32Array {
   return out
 }
 
-export function sustained(samples: Float32Array, seconds = 0.4): number {
-  const k = kWeight(samples)
-  const win = Math.round(seconds * RATE)
+const sides = (x: Float32Array | Stereo) => (x instanceof Float32Array ? [x] : x.left === x.right ? [x.left] : [x.left, x.right])
+
+function windows(x: Float32Array | Stereo, win: number, hop: number, whole: boolean): number[] {
+  const weighted = sides(x).map(kWeight)
+  const n = weighted[0].length
   const out: number[] = []
-  for (let i = 0; i + win <= k.length; i += win / 4) {
+  for (let i = 0; whole ? i + win <= n : i < Math.max(1, n - win); i += hop) {
     let sum = 0
-    for (let j = i; j < i + win; j++) sum += k[j] * k[j]
-    out.push(-0.691 + 10 * Math.log10(sum / win + 1e-12))
+    for (const k of weighted) for (let j = i; j < Math.min(n, i + win); j++) sum += k[j] * k[j]
+    out.push(sum / win / weighted.length)
   }
+  return out
+}
+
+export function sustained(samples: Float32Array | Stereo, seconds = 0.4): number {
+  const win = Math.round(seconds * RATE)
+  const out = windows(samples, win, win / 4, true).map((p) => -0.691 + 10 * Math.log10(p + 1e-12))
   return out.sort((a, b) => a - b)[Math.floor(out.length / 2)]
 }
 
 export function level(recipe: Recipe): { lufs: number; peak: number } {
-  return [1, 2, 3, 4, 5, 6, 7].map((seed) => measure(render(recipe, seed))).sort((a, b) => a.lufs - b.lufs)[3]
+  const seeds = recipe.some((l) => l.source === 'noise') ? [1, 2, 3, 4, 5, 6, 7] : [1]
+  const takes = seeds.map((seed) => measure(renderStereo(recipe, seed))).sort((a, b) => a.lufs - b.lufs)
+  return takes[takes.length >> 1]
 }
 
-export function measure(samples: Float32Array): { lufs: number; peak: number } {
-  const k = kWeight(samples)
-  const win = RATE / 10, hop = RATE / 100
-  let loudest = 1e-12
-  for (let i = 0; i < Math.max(1, k.length - win); i += hop) {
-    let sum = 0
-    for (let j = i; j < Math.min(k.length, i + win); j++) sum += k[j] * k[j]
-    loudest = Math.max(loudest, sum / win)
-  }
-  const peak = samples.reduce((m, s) => Math.max(m, Math.abs(s)), 1e-12)
+export function measure(samples: Float32Array | Stereo): { lufs: number; peak: number } {
+  const loudest = Math.max(1e-12, ...windows(samples, RATE / 10, RATE / 100, false))
+  let peak = 1e-12
+  for (const side of sides(samples)) for (const s of side) peak = Math.max(peak, Math.abs(s))
   return { lufs: -0.691 + 10 * Math.log10(loudest), peak: 20 * Math.log10(peak) }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--golden')) {
+  const held = JSON.parse(readFileSync(GOLDEN, 'utf8')) as Record<string, { recipe: Recipe; sha: string }>
+  const lines = Object.entries(held).map(([cue, { recipe }]) => `  ${JSON.stringify(cue)}: ${JSON.stringify({ recipe, sha: fingerprint(render(recipe, 1)) })}`)
+  writeFileSync(GOLDEN, `{\n${lines.join(',\n')}\n}\n`)
+  console.log(`rehashed ${lines.length} recipes`)
+} else if (import.meta.url === `file://${process.argv[1]}`) {
   const apply = process.argv.includes('--apply')
   const CUES = fileURLToPath(new URL('../client/cues.ts', import.meta.url))
   let source = readFileSync(CUES, 'utf8')
@@ -161,7 +274,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     source = source.replace(line, `  "${cue}": ${JSON.stringify(layers).replace(/,"/g, ', "').replace(/":/g, '": ')},`)
   }
   for (const [bed, levels] of Object.entries(BED_LEVELS) as [Bed, number[]][]) levels.forEach((target, intensity) => {
-    const samples = renderBed(bed, intensity)
+    const samples = renderBedStereo(bed, intensity)
     const { lufs, peak } = measure(samples)
     const held = sustained(samples)
     const delta = target - held

@@ -272,10 +272,25 @@ How loud each cue and bed is, measured rather than guessed.
 
   npm run loudness           # every cue and bed against the standard; fails if one is off
   npm run loudness -- --apply   # scale each off-standard cue's gains onto it
+  npm run loudness -- --golden  # rehash the held plain-layer renders (see below)
 
 Renders each recipe offline the way `synth.ts` plays it (source → envelope →
-biquad, WebAudio's own filter formulas), then K-weights it as BS.1770 does
-and reports the loudest 100ms window in LUFS. 100ms rather than the
+biquad, WebAudio's own filter formulas → drive → gain → sends and pan), then
+K-weights it as BS.1770 does and reports the loudest 100ms window in LUFS.
+The model covers every layer field: `fm` by phase accumulation, `drive`
+through the same curve the browser's shaper is given, with its linear
+interpolation, `pan` by the browser's equal-power law, and `room` and `hall`
+by FFT convolution with the impulse responses `synth.ts` generates for the
+browser. `renderStereo` returns both channels (one array, twice, when no
+layer pans or sends); `render` is its mono fold-down, half the sum, which is
+the same samples for a cue with no pan or send and reads a hard-panned layer
+3dB low, so the gate measures the stereo render. BS.1770 sums the channels'
+powers; the tiers were set on a mono render that plays in both speakers, so
+the gate reads the mean of the two channel powers (the sum, less 3dB): a
+centred cue reads as it always has, a panned layer reads the same wherever it
+sits, and a reverb tail counts in full though its two channels differ. The
+peak is the larger channel's, which is what the linked limiter follows: a
+hard pan peaks 3dB higher than the same layer centred. 100ms rather than the
 standard's 400ms because most cues are shorter than 400ms, and a window
 longer than the sound averages silence into it. A cue's tier is in
 `STANDARD` in `client/cues.ts`, where the mixer reads it too; the tier levels
@@ -294,8 +309,21 @@ by 0.848, as Chromium and Safari normalize their wavetables, so they read
 1.4dB quieter than a full-scale wave; a browser that does not normalize plays
 them that much louder. Against Chromium's own render the loudness agrees to
 about half a decibel and a peak to about one; a cue made of noise varies a
-decibel or two from play to play, so its level is the median of seven. Not a
-mastering meter. `--apply` rescales a cue only when its recipe is one line.
+decibel or two from play to play, so its level is the median of seven. With
+no saw, square or noise in the recipe, a cue using drive, pan, sends or fm
+agrees with Chromium to a few hundredths of a decibel in level and in each
+band, and to a tenth in peak. The shaper is not oversampled on either side, and a frequency swung
+past half the sample rate is clamped as the browser clamps it. `{ file }`
+layers are skipped. Not a mastering meter. `--apply` rescales a cue only when
+its recipe is one line; every layer's `gain` is a plain level after its drive
+and ahead of its sends, so the rescale is exact.
+
+`tools/loudness.golden.json` holds a fixed set of plain recipes (no drive,
+pan, send or fm) with a hash of each render; the test renders them again, so
+an engine change that moves a plain layer fails. The hash is of the samples
+rounded to 16 bits, so it holds across machines whose maths differ in the last
+bit: `--golden` rehashes it, only for a deliberate change to how a plain
+layer renders.
 
 ## tools/poker-prints.ts
 
