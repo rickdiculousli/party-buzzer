@@ -45,6 +45,7 @@ function shapeLines(s: Shape): string[] {
   return [
     `  shape      last strike at ${s.eventMs} ms, level peak at ${s.peakMs} | within 3 dB of it for ${s.within3Ms} ms, within 6 dB for ${s.within6Ms} | ${d.ratio === null ? 'never falls 20 dB' : `falls 10 dB in ${d.first10Ms} ms (${d.earlyDbPer100} dB per 100 ms), the next 10 in ${d.next10Ms} ms (${d.lateDbPer100}): ${d.ratio} times as fast`} | steepest 100 ms of the fall ${c.db} dB, at ${c.atMs} ms from ${c.fromDb} dB, ${c.overDb} dB more than the 100 ms before`,
     `  bands      peak at ${perBand(s.bands.peakMs)} ms | 20 dB down at ${perBand(s.bands.downMs)} ms | alike ${s.bands.alike ?? '-'}`,
+    ...(s.body ? [`  body       the head stands ${-s.body.db} dB over its body, which stays within 6 dB of its own level until ${s.body.within6Ms} ms after the peak | ${s.body.ratio === null ? 'never falls 20 dB under it' : `from the body, the second 10 dB falls ${s.body.ratio} times as fast as the first`} | steepest 100 ms ${s.body.cliffDb} dB`] : []),
     `  tail       ${t.fromMs === null ? 'none between 30 and 50 dB under the peak' : `${t.lengthMs} ms from ${t.fromMs} ms: tonality ${t.tonality}, flatness ${t.flatness}, width ${t.widthDb} dB`} | lows under the last strike ${s.underDb} dB`,
     ...(s.events.peakDb.length > 1 ? [`  strikes    peaks ${s.events.peakDb.join(', ')} dB | dips between ${s.events.dipDb.join(', ')} dB (median ${s.dipDb}) | each falls ${s.events.fallDbPer100.join(', ')} dB per 100 ms`] : []),
   ]
@@ -71,6 +72,7 @@ function report(name: string, m: Metrics): string[] {
     `  events     ${a.events}: ${a.eventsMs.slice(0, 40).join(', ')} ms`,
     `  spectrum   sub ${pct(s.share.sub)} bass ${pct(s.share.bass)} low-mid ${pct(s.share.lowMid)} mid ${pct(s.share.mid)} presence ${pct(s.share.presence)} air ${pct(s.share.air)} | ${s.occupied} of 6 occupied | below 120 Hz ${s.weightDb} dB | tilt ${s.tiltDbPerOct} dB/oct | centroid ${s.centroidHz} Hz, ${s.centroidStartHz} to ${s.centroidEndHz} (${s.centroidMoveOct} oct) | harsh ${s.harshDb} dB | mud ${s.mudDb} dB`,
     `  tone       tonality ${s.tonality}, flatness ${s.flatness} | fundamental ${s.fundamentalHz ?? '-'} Hz, harmonic ${pct(s.harmonicShare)}, inharmonicity ${s.inharmonicity} | partials ${s.partials.map((p) => `${p.note}${p.cents >= 0 ? '+' : ''}${p.cents}c ${p.db}dB`).join(', ')}`,
+    `  roughness  ${m.roughness?.value ?? '-'}${m.roughness?.value === null || !m.roughness ? ' (no steady pitched stretch)' : ` over ${m.roughness.steadyMs} ms of steady partials; the roughest pair ${m.roughness.worst}`}`,
     `  melody     ${m.melody.notes.map((n) => `${Math.round(n.midi * 10) / 10}@${n.ms}ms`).join(' ') || 'no notes'} | contour ${m.melody.contour} semitones, last glide ${m.melody.lastGlide}`,
     `  stereo     width ${m.stereo.widthDb} dB (side against mid) | correlation ${m.stereo.correlation} | mono fold-down ${m.stereo.monoLossDb} dB | balance ${m.stereo.balanceDb} dB`,
     `  speakers   ${(['phone', 'laptop', 'tv'] as const).map((k) => `${k} ${t[k].lostDb} dB, weight ${t[k].weight}${t[k].impliedDb === null ? '' : ` (harmonics ${t[k].impliedDb} dB)`}`).join(' | ')}`,

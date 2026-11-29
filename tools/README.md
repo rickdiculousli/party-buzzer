@@ -435,8 +435,11 @@ sheets, 24 sounds each), `scorecard.json` (every metric and rule result, and
 each sound's level over time, a list of numbers to a line),
 `recipes.json` (the recipes, tiers and bed tempos that were rendered),
 `rules.json` (the rules it was judged by), `take.json` (the commit, the
-rationale, the scores, and a note for each cue whose tier or role in the rules
-disagrees with the engine) and `why.txt`.
+rationale, the scores, the family and overlap scores, and a note for each cue
+whose tier or role in the rules disagrees with the engine) and `why.txt`.
+`take`, `rescore` and `reanalyse` print each overlap's score and its
+findings; `compare` prints each family and overlap row with the results that
+changed.
 
 **Metrics.** `bench/analysis.ts` takes PCM and knows no party-buzzer code, so
 the same numbers judge a reference file or another project's sound. Paths
@@ -478,6 +481,22 @@ below are the ones a rule names.
   than about 30 ms reads low whatever it is); `flatness`; `partials` (the
   eight strongest, as note names with cents); `fundamentalHz`,
   `harmonicShare` and `inharmonicity` (a chord reads inharmonic).
+- `roughness`: `value`, how much a sound's steady partials beat, by Plomp
+  and Levelt's curve as Sethares fitted it. Each 340 ms window (a 40 ms hop,
+  fine enough to part partials 8 Hz apart) keeps its partials: spectral peaks
+  15 dB over the median within a tenth of their frequency, within 40 dB of
+  the strongest, between 40 Hz and 6 kHz. A window counts only when such
+  partials hold half its energy and it is within 20 dB of the loudest window,
+  so noise, a click and a fast glide have no steady stretch and read `null`.
+  Every pair more than 8 Hz apart adds the curve's value times their
+  A-weighted amplitudes, times Vassilakis' term for how deeply a pair
+  beats (`(2·quieter/(both))^3.11`, so a faint partner beats shallowly), over
+  the window's A-weighted power; `value` is the windows' mean, weighted by
+  energy. Two equal tones 15 Hz apart at A4 read about 0.08, a tone apart
+  0.06, a fifth 0.0004. Reference buzzers read a median of 0.10, chimes
+  0.004, fanfares 0.01. `steadyMs` is how long was judged and `worst` the
+  roughest pair as two notes. A train of clicks at a buzzing rate is a line
+  spectrum and reads rough.
 - `melody`: `notes` (runs of the strongest partial, with start and end
   pitch), `intervals`, `ioisMs`, `contour` (last note's end minus first
   note's start, in semitones) and `lastGlide`.
@@ -541,6 +560,13 @@ below are the ones a rule names.
     width. Null where the stretch is under 30 ms.
   - `underDb`: energy below 250 Hz against the whole, over the strike's top
     10 dB: the weight under the notes.
+  - `body`: a head that stands 6 dB or more over what follows it hides a
+    held body from `decay` and `cliff`. The body's level is the median from
+    30 to 130 ms after the peak; `db` is that level against the peak,
+    `within6Ms` how long after the peak the level stays within 6 dB of the
+    body, `ratio` the body's own fall (its second 10 dB against its first,
+    as `decay.ratio`), and `cliffDb` its steepest 100 ms, levels held at 20
+    dB under the body. Null without such a head.
   - `events`: for each event, `peakDb` (against the loudest), `dipDb` (how
     far the level falls between its peak and the next one's, under the
     quieter of the two) and `fallDbPer100` (its own decay, over its first
@@ -577,7 +603,7 @@ where. `compare` stacks the two takes of a sound on one time axis.
 - `every`: rules for every sound (level against its tier, true peak, mono
   fold-down, clearance over its bed).
 - `roles`: the rules for an impact, a positive or negative sting, a chime, a
-  tick, a tap, a fanfare, a whoosh, a bed and a scene. A rule names a
+  tick, a tap, a buzzer, a fanfare, a whoosh, a bed and a scene. A rule names a
   `metric`, a `pass` range and a wider `warn` range (`null` leaves an end
   open), a `weight`, and the advice to print when the value is `low` or
   `high`; `relativeTo: "tier"` shifts the ranges by the sound's tier,
@@ -586,7 +612,11 @@ where. `compare` stacks the two takes of a sound on one time axis.
   own: the rule takes the worse of the two verdicts (an impact's tail must
   ring long enough, and must not be a bare tone).
 - `sounds`: each cue's `role`, `tier` and the bed it plays `over` (with
-  `duckDb`). A name ending in `*` matches by prefix (`bed-*`, `scene-*`).
+  `duckDb`). A name ending in `*` matches by prefix (`bed-*`, `scene-*`). A
+  cue marked `centred` is centred and dry by design (a phone has one
+  speaker; a tail on a tick reads as a longer tick): the `centred` rules
+  replace any of its rules that read the same metric, so it is judged for
+  staying under -24 dB of side against mid instead of for width.
 - `familyRules` and `families`: relations across cues. A family has
   `members`, a `key`, `pairs` and the pairs allowed to be `alike`. Each
   member's pitched energy is checked against the key, above `minHz` (a sub
@@ -607,18 +637,43 @@ where. `compare` stacks the two takes of a sound on one time axis.
   another interval); an answer must start within an octave and a half of the
   note the call ended on. A mirrored
   pair, such as right and wrong, must turn the interval over in one rhythm
-  and match in length and in level against their tiers. In a family that
-  lists `rough` members, every other pitched member must read less rough than
-  the least rough of them: roughness sums Plomp and Levelt's curve, as
-  Sethares fitted it, over every pair of a sound's stored partials, weighted
-  by their amplitudes. No two members may be
+  and match in length and in level against their tiers, and one must not land
+  its last strike on a floor the other lacks (`shape.underDb` at -43 dB or
+  more against under -53, the positive sting's weight thresholds). A family
+  that lists `rough` members judges `roughness.value`: each of them must read
+  at least 0.026 (the reference buzzers' 10th percentile; 0.0135, the chimes'
+  90th, warns), and every other member must read under half the least rough
+  of them. A member between half and all of it warns, and one as rough or
+  rougher fails: the reference buzzers sit four times over the chimes, so a
+  cue that matches the bad news is rough. A take stored before the metric
+  skips the rule until it is reanalysed. Notes join into one across at most
+  `joinOctaves` octaves (a partial the tracker flips to), so a thud and a
+  stab three octaves up stay two notes. No two members may be
   confusable (the fingerprints' cosine), and each tier must sit a step above
   the next; a family with `steps: false` skips the tier steps. A family may
   list members alone: `apart` holds cues of different families that one room
   hears in one question, and judges only that they cannot be confused.
+- `overlaps` and `overlapRules`: sounds that play at the same moment in a
+  game, each a `members` list of a `sound` with `at` (milliseconds after the
+  first), `on` (the device, `board` unless said; a phone and the board do not
+  mix electrically) and, for a bed, `stopMs` (when it stops: it fades with
+  the engine's 300 ms constant, and only notes it scheduled up to 150 ms
+  ahead still sound), plus `land` pairs whose first note should strike with a
+  note of the other. Each is judged from the take's stored WAVs and metrics,
+  with no rendering: `clash` (the longest overlap between steady notes of two
+  members a semitone, a tritone or a major seventh apart, in any octave, each
+  within 15 dB of its member's loudest note: under 40 ms passes, under 100
+  warns), `land` (the first event of one against the nearest event of the
+  other: 15 ms passes, 30 warns), and for each device with two or more
+  members `peak` (the true peak of the members mixed at their offsets, a bed
+  ducked as its cue ducks it: -1.5 dBTP passes, -0.5 warns) and `heard` (for
+  each overlapping pair, the quieter, or the cue over a bed, against the
+  other over the quieter's span, by the masking measure: a band holding a
+  twentieth of its energy clears by 6 dB, or its main band within 6 dB
+  warns).
 - A sound's score is the weighted share of its rules that pass (a warn counts
   half), out of 100. A take's score weighs the mean sound score against the
-  mean family score (`take`).
+  mean of the family and overlap scores together (`take`).
 
 `calibrate` reads a folder of reference sounds whose `index.json` gives each
 file a `role` (`.qa/sound/refs/` by default) and prints, per role, the 10th,
@@ -656,9 +711,13 @@ Limits:
   pair, a filtered saw or a fast drop it can name a harmonic or a passing
   pitch, so a key or contour finding on such a cue is a lead to check in the
   picture. Glides are judged by where they start.
-- Roughness reads the eight stored partials, which sit at least 40 Hz apart:
-  it hears two chord notes a tone apart and not a reed's partners a few hertz
-  off its pitch, so a `rough` finding is a lead to check against the recipe.
+- Roughness needs a steady stretch: a note much shorter than its 340 ms
+  window spreads into side lobes that can read as partners a few hertz away,
+  and partners under 8 Hz apart (a slow wobble, not a buzz) count as one. A
+  chord of saws reads its harmonics' seconds as rough, as the curve says
+  they are. `clash` follows each member's strongest partial, so a bed's inner
+  voices are not judged, and a clash between a cue's harmonic and another's
+  note is not one.
 - `impliedDb` needs a steady low note; a fast pitch drop reads as having no
   harmonics.
 - The speaker models are highpass filters, not measurements of a phone or a
@@ -672,9 +731,9 @@ Limits:
 - Band levels carry the blur of their windows, as the picture's strips do: a
   low band's `peakMs` and `downMs` are good to about 40 ms under 110 Hz and
   20 ms under 250 Hz, so a sound of 50 ms reads as layers ending in turn.
-- Shape figures are read against the strike's peak. A head that stands 10 dB
-  or more over what follows makes the rest read as tail, so a held body
-  under it shows in the trace and not in `decay` or `cliff`.
+- Shape figures are read against the strike's peak, so a held body under a
+  head shows in `shape.body`, not in `decay` or `cliff`. Its `cliffDb` does
+  not tell a gate from a fast decay: reference impacts read a median of 16.
 - `reanalyse` measures 16-bit WAVs. A figure that reads a sound's quietest
   part, such as the `burstDb` of a 30 ms tick, can differ from the render's.
 

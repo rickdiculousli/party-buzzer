@@ -89,10 +89,10 @@ export function picture(s: Shown, spanMs = spanFor(s.metrics.seconds)): Canvas {
   if (s.score !== undefined) text(c, W - 12 - textWidth(`score ${Math.round(s.score)}`, 4), 10, `score ${Math.round(s.score)}`, scoreColor(s.score), 4)
   text(c, 12, 48, fit(s.caption, W - 24, 2), DIM, 2)
   text(c, 12, 68, fit(`${l.lufs100} LUFS (100ms)  perceived ${l.perceived}  integrated ${l.integrated ?? '-'}  true peak ${l.truePeakDb} dBTP  crest ${l.crestDb} dB  width ${s.metrics.stereo.widthDb} dB  mono ${s.metrics.stereo.monoLossDb} dB`, W - 24, 2), INK, 2)
-  text(c, 12, 88, fit(`${a.durationMs} ms  ${a.events} event${a.events === 1 ? '' : 's'}  rise ${a.riseMs} ms  punch ${a.punchDb} dB  body ${a.bodyMs} ms  tail ${a.tailMs} ms  T60 ${a.t60Ms ?? '-'} ms  |  tonal ${s.metrics.spectrum.tonality}  phone ${s.metrics.translation.phone.lostDb}  tv ${s.metrics.translation.tv.lostDb} dB`, W - 24, 2), INK, 2)
+  text(c, 12, 88, fit(`${a.durationMs} ms  ${a.events} event${a.events === 1 ? '' : 's'}  rise ${a.riseMs} ms  punch ${a.punchDb} dB  body ${a.bodyMs} ms  tail ${a.tailMs} ms  T60 ${a.t60Ms ?? '-'} ms  |  tonal ${s.metrics.spectrum.tonality}  rough ${s.metrics.roughness?.value ?? '-'}  phone ${s.metrics.translation.phone.lostDb}  tv ${s.metrics.translation.tv.lostDb} dB`, W - 24, 2), INK, 2)
 
   const sh = s.metrics.shape
-  if (sh) text(c, 12, 108, fit(`in 6 dB ${sh.within6Ms} ms  ${sh.decay.ratio === null ? 'never falls 20 dB' : `falls ${sh.decay.earlyDbPer100}>${sh.decay.lateDbPer100} dB/100ms x${sh.decay.ratio}`}  step ${sh.cliff.db} dB at ${sh.cliff.atMs} ms (+${sh.cliff.overDb})  alike ${sh.bands.alike ?? '-'}  tail tonal ${sh.tail.tonality ?? '-'}  lows ${sh.underDb} dB`, W - 24, 2), INK, 2)
+  if (sh) text(c, 12, 108, fit(`in 6 dB ${sh.within6Ms} ms  ${sh.decay.ratio === null ? 'never falls 20 dB' : `falls ${sh.decay.earlyDbPer100}>${sh.decay.lateDbPer100} dB/100ms x${sh.decay.ratio}`}  step ${sh.cliff.db} dB at ${sh.cliff.atMs} ms (+${sh.cliff.overDb})  alike ${sh.bands.alike ?? '-'}  tail tonal ${sh.tail.tonality ?? '-'}  lows ${sh.underDb} dB${sh.body ? `  body ${sh.body.db} dB, in 6 dB ${sh.body.within6Ms} ms${sh.body.ratio === null ? '' : ` x${sh.body.ratio}`}` : ''}`, W - 24, 2), INK, 2)
   const peak = wave(c, left, waveY, w, waveH, m, s.pcm.rate, spanMs)
   text(c, 8, waveY + 4, 'wave', DIM, 2)
   text(c, 8, waveY + 24, 'x' + (1 / peak).toFixed(peak < 0.1 ? 0 : 1), DIM, 2)

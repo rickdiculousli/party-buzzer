@@ -245,6 +245,7 @@ const DELTAS: [label: string, path: (m: Metrics) => number | null][] = [
   ['T60', (m) => m.anatomy.t60Ms],
   ['in6dB', (m) => m.shape?.within6Ms ?? null],
   ['late/early', (m) => m.shape?.decay.ratio ?? null],
+  ['rough%', (m) => (typeof m.roughness?.value === 'number' ? m.roughness.value * 100 : null)],
   ['width', (m) => m.stereo.widthDb],
   ['phone', (m) => m.translation.phone.lostDb],
 ]
