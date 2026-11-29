@@ -36,6 +36,7 @@
         {"id": "detail", "metric": "anatomy.burstDb", "pass": [0.5, null], "warn": [-5, null], "unit": "dB", "low": "no detail layer leading: above 2 kHz its first 15 ms stands {value} over its body; wants {target}"},
         {"id": "body", "metric": "span.bodyMs", "pass": [8, 270], "warn": [5, 450], "unit": "ms", "weight": 3, "low": "no body: within 10 dB of its peak for {value}; wants {target}", "high": "stays within 10 dB of its peak until {value} after the onset: reads as a buzzer, not a hit; wants {target}"},
         {"id": "decays", "metric": "shape.decay.ratio", "pass": [null, 1.5], "warn": [null, 2.7], "unit": "times", "weight": 2, "high": "holds, then drops: its second 10 dB falls {value} as fast as its first; a hit falls away evenly or slows ({target})"},
+        {"id": "body-decays", "metric": "shape.body.ratio", "pass": [null, 2], "warn": [null, 6.6], "unit": "times", "high": "its head stands over a body that holds, then drops: from the body's own level its second 10 dB falls {value} as fast as its first; wants {target}"},
         {"id": "gate", "metric": "shape.cliff.overDb", "pass": [null, 9.5], "warn": [null, 13], "unit": "dB", "when": {"metric": "shape.decay.to20Ms", "atLeast": 200}, "high": "gated: inside its top 20 dB one 100 ms step falls {value} more than the 100 ms before it; wants {target}"},
         {"id": "tail", "metric": "anatomy.t60Ms", "pass": [280, 1900], "warn": [180, 3000], "unit": "ms", "weight": 2, "low": "no tail: decays 60 dB in {value}, so it sits in no room; wants {target}", "high": "tail rings {value}; wants {target}", "needs": {"metric": "shape.tail.tonality", "pass": [null, 0.86], "warn": [null, 0.97], "high": "its tail is a bare tone: tonality {value} from 30 dB under its peak down; a tail in a room is diffuse ({target})"}},
         {"id": "width", "metric": "stereo.widthDb", "pass": [-24, null], "warn": [-81, null], "unit": "dB", "low": "mono: side is {value} against mid; a tail in a room has width ({target})"},
@@ -115,6 +116,19 @@
         {"id": "body", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "low": "thin: {value} carry energy; a contact has a click and a body ({target})"},
         {"id": "phone", "metric": "translation.phone.lostDb", "pass": [-5.5, null], "warn": [-10, null], "unit": "dB", "low": "a phone speaker drops {value} of it; wants {target}"},
         {"id": "harsh", "metric": "spectrum.harshDb", "pass": [null, 10], "warn": [null, 15], "unit": "dB", "high": "piercing: a 2 to 5 kHz band stands {value} over its neighbours; wants {target}"},
+        {"id": "on-time", "metric": "anatomy.preRollMs", "pass": [null, 12], "warn": [null, 25], "unit": "ms", "high": "late: {value} of silence before it sounds; wants {target}"}
+      ]
+    },
+    "buzzer": {
+      "about": "A held, beating tone that says no or time is up: rough on purpose, bright enough for any speaker. Thresholds from the 12 reference buzzers.",
+      "rules": [
+        {"id": "rough", "metric": "roughness.value", "pass": [0.06, null], "warn": [0.03, null], "weight": 3, "low": "clean: roughness {value}; a buzzer beats ({target})"},
+        {"id": "pitched", "metric": "spectrum.tonality", "pass": [0.75, null], "warn": [0.3, null], "low": "not a tone: tonality {value}; a buzzer is a held tone ({target})"},
+        {"id": "held", "metric": "span.bodyMs", "pass": [245, null], "warn": [220, null], "unit": "ms", "weight": 2, "low": "too short to read as a buzz: within 10 dB of its peak for {value}; wants {target}"},
+        {"id": "length", "metric": "anatomy.durationMs", "pass": [270, 2600], "warn": [250, 6700], "unit": "ms", "low": "short: {value}; wants {target}", "high": "long: {value}; wants {target}"},
+        {"id": "attack", "metric": "anatomy.riseMs", "pass": [null, 16], "warn": [null, 22], "unit": "ms", "high": "soft attack: {value}; a buzzer starts at once ({target})"},
+        {"id": "register", "metric": "spectrum.centroidHz", "pass": [940, null], "warn": [900, null], "unit": "Hz", "low": "dull: centroid {value}; a buzzer cuts through at {target}"},
+        {"id": "phone", "metric": "translation.phone.lostDb", "pass": [-3.5, null], "warn": [-4, null], "unit": "dB", "low": "a phone speaker drops {value} of it; wants {target}"},
         {"id": "on-time", "metric": "anatomy.preRollMs", "pass": [null, 12], "warn": [null, 25], "unit": "ms", "high": "late: {value} of silence before it sounds; wants {target}"}
       ]
     },

@@ -199,6 +199,18 @@ test('a decaying burst falls evenly; a held block with a gated end holds, then s
   assert.ok(bare.underDb < -40, `a 1 kHz tone has no lows under it: ${bare.underDb}`)
 })
 
+test('a head over a held body: the body reading shows the hold the peak hides', () => {
+  const x = new Float32Array(RATE)
+  x.set(make(0.4, (t) => Math.sin(TAU * 1000 * t) * (t < 0.012 ? 0.9 : 0.25) * Math.min(1, t / 0.001, (0.4 - t) / 0.01)), 2400)
+  const s = analyze(mono(x, RATE)).metrics.shape
+  assert.ok(s.body !== null, 'a head stands over the body')
+  near(s.body!.db, -9, 2, 'the body under the head, the head blurred by the 10 ms series')
+  assert.ok(s.body!.within6Ms > 300, `held ${s.body!.within6Ms}`)
+  assert.ok(s.body!.ratio! > 5, `the body holds, then drops: ${s.body!.ratio}`)
+  const even = analyze(mono(make(1, (t) => (t < 0.05 ? 0 : 0.5 * Math.sin(TAU * 500 * t) * Math.exp(-(t - 0.05) / 0.15))), RATE)).metrics.shape
+  assert.equal(even.body, null, 'an even decay has no head over a body')
+})
+
 test('a tail is told by what it is made of: a bare tone, or noise with width', () => {
   const r = noise(5), a = noise(6), b = noise(7)
   const hit = () => make(0.6, (t) => 0.5 * r() * fading(0.12)(t))

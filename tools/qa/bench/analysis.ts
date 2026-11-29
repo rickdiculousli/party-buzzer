@@ -897,6 +897,7 @@ export type Shape = {
   decay: { first10Ms: number | null; next10Ms: number | null; to20Ms: number | null; earlyDbPer100: number | null; lateDbPer100: number | null; ratio: number | null }
   cliff: { db: number; atMs: number; fromDb: number; overDb: number }
   underDb: number
+  body: { db: number; within6Ms: number; ratio: number | null; cliffDb: number } | null
   bands: { peakMs: Record<BandName, number | null>; downMs: Record<BandName, number | null>; alike: number | null }
   tail: { fromMs: number | null; lengthMs: number; tonality: number | null; flatness: number | null; widthDb: number | null }
   events: { peakDb: number[]; dipDb: number[]; fallDbPer100: number[] }
@@ -915,13 +916,14 @@ function crossing(db: ArrayLike<number>, from: number, to: number, floor: number
 
 const FALL_DB = 20
 const TAIL_DB = [30, 50]
+export const BODY = { fromMs: 30, toMs: 130, headDb: 6 }
 
 export function shapeOf(p: Pcm, s: Series, a: Anatomy): Shape {
   const n = s.level.length, step = s.stepMs, per100 = 100 / step
   if (a.durationMs <= 0)
     return {
       eventMs: 0, peakMs: 0, within3Ms: 0, within6Ms: 0, decay: NO_DECAY,
-      cliff: { db: 0, atMs: 0, fromDb: 0, overDb: 0 }, underDb: -60, bands: { peakMs: NO_BANDS, downMs: NO_BANDS, alike: null }, tail: NO_TAIL,
+      cliff: { db: 0, atMs: 0, fromDb: 0, overDb: 0 }, underDb: -60, body: null, bands: { peakMs: NO_BANDS, downMs: NO_BANDS, alike: null }, tail: NO_TAIL,
       events: { peakDb: [], dipDb: [], fallDbPer100: [] }, dipDb: null,
     }
   const db = Float64Array.from(s.level, (v) => db10(v))
@@ -954,6 +956,20 @@ export function shapeOf(p: Pcm, s: Series, a: Anatomy): Shape {
   const drop = drops.reduce((most, d) => Math.max(most, d), 0)
   const at = drop > 0 ? drops.findLastIndex((d) => d >= drop - 1) : pk
   const before = at - per100 >= reach(3) ? Math.max(0, held[at - per100] - held[at]) : drop
+
+  const from = Math.min(n - 1, pk + Math.round(BODY.fromMs / step))
+  const level = percentile(db.subarray(from, Math.min(n, pk + Math.round(BODY.toMs / step) + 1)), 0.5)
+  let body: Shape['body'] = null
+  if (level <= peak - BODY.headDb && from < n - 1) {
+    const kept = db.map((v) => Math.max(v, level - FALL_DB))
+    let steepest = 0
+    for (let i = from; i + per100 < n; i++) steepest = Math.max(steepest, kept[i] - kept[i + per100])
+    const c10 = crossing(db, from, n, level - FALL_DB / 2), c20 = crossing(db, from, n, level - FALL_DB)
+    body = {
+      db: round(level - peak, 1), within6Ms: round((crossing(db, from, n, level - 6) - pk) * step, 0),
+      ratio: c20 < n - 1 ? round(Math.max(1, c10 - from) / Math.max(1, c20 - c10), 2) : null, cliffDb: round(steepest, 1),
+    }
+  }
 
   let low = 0, all = 0
   for (let f = starts[last]; f < n; f++) {
@@ -1010,6 +1026,7 @@ export function shapeOf(p: Pcm, s: Series, a: Anatomy): Shape {
       : NO_DECAY,
     cliff: { db: round(drop, 1), atMs: at * step, fromDb: round(held[at] - peak, 1), overDb: round(drop - before, 1) },
     underDb: round(Math.max(-60, db10(all > 0 ? low / all : 0)), 1),
+    body,
     bands: { peakMs: named((i) => tops[i] * step), downMs: named((i) => downs[i]), alike: pairs ? round(together / pairs, 2) : null },
     tail,
     events: { peakDb: peaks.map((i) => round(db[i] - top, 1)), dipDb: dips, fallDbPer100: falls },
