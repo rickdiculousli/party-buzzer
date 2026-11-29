@@ -202,39 +202,39 @@
     "phone-out": {"role": "negative-sting", "tier": "signal", "centred": true},
     "phone-refuse": {"role": "tap", "tier": "foley", "centred": true},
     "sketch-over": {"role": "positive-sting", "tier": "event"},
-    "sketch-right": {"role": "positive-sting", "tier": "event"},
+    "sketch-right": {"role": "positive-sting", "tier": "event", "centred": true},
     "sketch-all": {"role": "positive-sting", "tier": "event"},
     "sketch-timeup": {"role": "negative-sting", "tier": "event"},
     "sketch-turn": {"role": "chime", "tier": "signal"},
-    "sketch-yours": {"role": "chime", "tier": "signal"},
-    "sketch-got": {"role": "chime", "tier": "signal"},
-    "sketch-close": {"role": "chime", "tier": "signal"},
+    "sketch-yours": {"role": "chime", "tier": "signal", "centred": true},
+    "sketch-got": {"role": "chime", "tier": "signal", "centred": true},
+    "sketch-close": {"role": "chime", "tier": "signal", "centred": true},
     "sketch-go": {"role": "chime", "tier": "signal"},
     "sketch-hint": {"role": "chime", "tier": "signal"},
     "sketch-pass": {"role": "negative-sting", "tier": "signal"},
-    "sketch-miss": {"role": "tap", "tier": "signal"},
-    "sketch-tick": {"role": "tick", "tier": "foley"},
+    "sketch-miss": {"role": "tap", "tier": "signal", "centred": true},
+    "sketch-tick": {"role": "tick", "tier": "foley", "centred": true},
     "poker-win": {"role": "positive-sting", "tier": "event"},
     "poker-allin": {"role": "impact", "tier": "event"},
     "poker-bust": {"role": "negative-sting", "tier": "event"},
     "poker-level": {"role": "chime", "tier": "event"},
     "poker-drumroll": {"role": "whoosh", "tier": "event"},
-    "poker-check": {"role": "tap", "tier": "signal"},
-    "poker-auto": {"role": "negative-sting", "tier": "signal"},
-    "poker-puck": {"role": "tap", "tier": "signal"},
-    "poker-react": {"role": "chime", "tier": "signal"},
-    "poker-nope": {"role": "negative-sting", "tier": "signal"},
-    "poker-tick": {"role": "tick", "tier": "foley"},
-    "poker-chips": {"role": "tap", "tier": "foley"},
+    "poker-check": {"role": "tap", "tier": "signal", "centred": true},
+    "poker-auto": {"role": "negative-sting", "tier": "signal", "centred": true},
+    "poker-puck": {"role": "whoosh", "tier": "signal"},
+    "poker-react": {"role": "chime", "tier": "signal", "centred": true},
+    "poker-nope": {"role": "tap", "tier": "foley", "centred": true},
+    "poker-tick": {"role": "tick", "tier": "foley", "centred": true},
+    "poker-chips": {"role": "tap", "tier": "foley", "centred": true},
     "poker-push": {"role": "tap", "tier": "foley"},
     "poker-sweep": {"role": "whoosh", "tier": "foley"},
     "poker-tap": {"role": "tap", "tier": "foley"},
     "poker-poof": {"role": "tap", "tier": "foley"},
-    "poker-detent": {"role": "tick", "tier": "foley"},
-    "poker-deal": {"role": "whoosh", "tier": "air"},
-    "poker-fold": {"role": "whoosh", "tier": "air"},
-    "poker-flip": {"role": "whoosh", "tier": "air"},
-    "poker-puft": {"role": "whoosh"}
+    "poker-detent": {"role": "tick", "tier": "foley", "centred": true},
+    "poker-deal": {"role": "whoosh", "tier": "air", "centred": true},
+    "poker-fold": {"role": "whoosh", "tier": "air", "centred": true},
+    "poker-flip": {"role": "whoosh", "tier": "air", "centred": true},
+    "poker-puft": {"role": "whoosh", "centred": true}
   },
 
   "familyRules": {
@@ -242,6 +242,7 @@
     "line": {"minMs": 50, "glide": 0.5, "withinDb": 15, "joinMs": 60, "joinOctaves": 1, "strikeMs": 30},
     "contour": {"positiveHold": -0.5, "negativeFall": -1, "home": [0], "resolveOn": [0, 4], "weight": 2},
     "motif": {"pass": 0.6, "warn": 0.4, "weight": 2},
+    "echo": {"overDb": 1, "weight": 2},
     "link": {"weight": 1},
     "twin": {"length": [0.6, 1.6], "levelDb": 2.5, "floorDb": -43, "noFloorDb": -53, "weight": 1},
     "register": {"maxOct": 1.5, "weight": 1},
@@ -267,7 +268,13 @@
     {"id": "leader+stamp", "about": "The first buzz slams and two late buzzers stamp under it, spaced as the board spaces marks (100 ms apart at least).", "members": [{"sound": "leader"}, {"sound": "stamp", "at": 100}, {"sound": "stamp", "at": 200}]},
     {"id": "time-up", "about": "The countdown reaches zero: the tension bed's cycle restarts there and the bed stops as time-up plays.", "members": [{"sound": "bed-tension-1", "stopMs": 4000}, {"sound": "time-up", "at": 4000}]},
     {"id": "tick-last", "about": "The last three seconds of the countdown, a heavy tick each second over the tension bed, which reaches zero at 4000 ms.", "members": [{"sound": "bed-tension-1"}, {"sound": "tick-last", "at": 1000}, {"sound": "tick-last", "at": 2000}, {"sound": "tick-last", "at": 3000}]},
-    {"id": "finale", "about": "Third place, second place a tone higher, then the winner, as the finale plays them.", "members": [{"sound": "podium"}, {"sound": "podium-2nd", "at": 2500}, {"sound": "fanfare", "at": 5000}]}
+    {"id": "finale", "about": "Third place, second place a tone higher, then the winner, as the finale plays them.", "members": [{"sound": "podium"}, {"sound": "podium-2nd", "at": 2500}, {"sound": "fanfare", "at": 5000}]},
+    {"id": "sketch-turn+sketch-yours", "about": "A Sketch turn starts: the board's single C and the drawer's phone playing the call up from it, in the same frame.", "members": [{"sound": "sketch-turn"}, {"sound": "sketch-yours", "on": "phone"}], "land": [["sketch-yours", "sketch-turn"]]},
+    {"id": "sketch-last-guess", "about": "The last guesser gets the word: the board rings its bell on G and plays the turn's end 110 ms later, up the C chord from it, while the guesser's phone finishes G up to C.", "members": [{"sound": "sketch-got"}, {"sound": "sketch-all", "at": 110}, {"sound": "sketch-right", "on": "phone"}], "land": [["sketch-right", "sketch-got"]]},
+    {"id": "poker-pot", "about": "A pot is won: the win plays as the pot starts its slide to the winner and lands with the push about 600 ms later.", "members": [{"sound": "poker-win"}, {"sound": "poker-sweep"}, {"sound": "poker-push", "at": 600}]},
+    {"id": "poker-next-hand", "about": "A player busts as the next hand starts: the bust and the dealer button's move in one frame.", "members": [{"sound": "poker-bust"}, {"sound": "poker-puck"}]},
+    {"id": "poker-street", "about": "A betting round ends: the bets sweep to the pot as the next card is dealt; the chips land about 560 ms in and the card turns about 910 ms in.", "members": [{"sound": "poker-sweep"}, {"sound": "poker-deal"}, {"sound": "poker-chips", "at": 560}, {"sound": "poker-flip", "at": 910}]},
+    {"id": "poker-allin", "about": "A player goes all in: the board's all-in plays from the feed and the chips land on the felt about 800 ms later.", "members": [{"sound": "poker-allin"}, {"sound": "poker-chips", "at": 800}]}
   ],
 
   "families": [
@@ -317,30 +324,46 @@
     },
     {
       "id": "sketch",
-      "about": "The drawing game.",
+      "about": "The drawing game, as the main game's phrase: the turn's C, drawing starts with the call, each guess that lands rings the award's G and the guesser's phone finishes it up to C; the turn ends up the chord when everyone got it, with time-up's fall when time runs out, or with the call turned back down when the drawer passes.",
       "members": ["sketch-turn", "sketch-yours", "sketch-go", "sketch-miss", "sketch-close", "sketch-got", "sketch-right", "sketch-hint", "sketch-tick", "sketch-all", "sketch-timeup", "sketch-pass", "sketch-over"],
       "key": {"tonic": "C", "scale": "major"},
       "pairs": [
         {"call": "sketch-go", "response": "sketch-right", "kind": "positive"},
-        {"call": "sketch-go", "response": "sketch-timeup", "kind": "negative"}
-      ]
+        {"call": "sketch-go", "response": "sketch-all", "kind": "positive"},
+        {"call": "sketch-go", "response": "sketch-timeup", "kind": "negative"},
+        {"call": "sketch-go", "response": "sketch-pass", "kind": "negative"},
+        {"call": "sketch-got", "response": "sketch-right", "kind": "positive"},
+        {"call": "sketch-got", "response": "sketch-all", "kind": "positive"},
+        {"call": "open", "response": "sketch-go", "kind": "echo"},
+        {"call": "phone-open", "response": "sketch-turn", "kind": "echo"},
+        {"call": "phone-up", "response": "sketch-yours", "kind": "echo"},
+        {"call": "award", "response": "sketch-got", "kind": "echo"},
+        {"call": "award", "response": "sketch-right", "kind": "echo"},
+        {"call": "time-up", "response": "sketch-timeup", "kind": "echo"},
+        {"call": "tick", "response": "sketch-tick", "kind": "echo"}
+      ],
+      "alike": [["sketch-right", "sketch-all"]]
     },
     {
       "id": "poker",
-      "about": "The card table: mostly foley, with a win, a bust and a level bell.",
+      "about": "The card table: foley for cards and chips, and the main game's phrase for the moments: all in holds a slam on G, the win climbs the C chord to a C and E bell pair, a bust is the penalty's reed falling E to A.",
       "members": ["poker-deal", "poker-tap", "poker-flip", "poker-chips", "poker-sweep", "poker-push", "poker-fold", "poker-poof", "poker-puft", "poker-check", "poker-allin", "poker-drumroll", "poker-win", "poker-bust", "poker-level", "poker-tick", "poker-auto", "poker-nope", "poker-detent", "poker-react", "poker-puck"],
       "key": {"tonic": "C", "scale": "major"},
       "pairs": [
         {"call": "poker-allin", "response": "poker-win", "kind": "positive"},
-        {"call": "poker-allin", "response": "poker-bust", "kind": "negative"}
+        {"call": "poker-allin", "response": "poker-bust", "kind": "negative"},
+        {"call": "penalty", "response": "poker-bust", "kind": "echo"},
+        {"call": "tick", "response": "poker-tick", "kind": "echo"},
+        {"call": "phone-refuse", "response": "poker-nope", "kind": "echo"}
       ],
-      "alike": [["poker-chips", "poker-push"], ["poker-deal", "poker-flip"], ["poker-deal", "poker-fold"], ["poker-flip", "poker-fold"], ["poker-fold", "poker-puft"], ["poker-deal", "poker-puft"], ["poker-flip", "poker-puft"]]
+      "alike": [["poker-chips", "poker-push"], ["poker-deal", "poker-flip"], ["poker-deal", "poker-fold"], ["poker-flip", "poker-fold"], ["poker-fold", "poker-puft"], ["poker-deal", "poker-puft"], ["poker-flip", "poker-puft"]],
+      "rough": ["poker-bust"]
     },
     {
       "id": "apart",
-      "about": "Cues of different families that one room hears in one question and must tell apart. Only their likeness is judged here.",
-      "members": ["open", "phone-open", "phone-up", "phone-award", "award", "penalty", "phone-out", "join", "climb", "tick", "tick-last", "time-up"],
-      "alike": [["award", "penalty"]],
+      "about": "Cues of different families that one room hears in a night and must tell apart: a question's, and the minigame cues that sound like them. A minigame cue that quotes a main cue means what it means, so the two are allowed to be alike. Only their likeness is judged here.",
+      "members": ["open", "phone-open", "phone-up", "phone-award", "award", "penalty", "phone-out", "join", "climb", "tick", "tick-last", "time-up", "sketch-turn", "sketch-yours", "sketch-go", "sketch-got", "sketch-right", "sketch-close", "sketch-hint", "sketch-tick", "sketch-timeup", "sketch-pass", "poker-bust", "poker-tick", "poker-nope", "poker-auto", "poker-react", "poker-level"],
+      "alike": [["award", "penalty"], ["open", "sketch-go"], ["phone-open", "sketch-turn"], ["phone-up", "sketch-yours"], ["award", "sketch-got"], ["award", "sketch-right"], ["phone-award", "sketch-right"], ["award", "sketch-all"], ["phone-award", "sketch-all"], ["sketch-right", "sketch-all"], ["phone-award", "sketch-got"], ["time-up", "sketch-timeup"], ["tick", "sketch-tick"], ["tick", "poker-tick"], ["sketch-tick", "poker-tick"], ["penalty", "poker-bust"], ["phone-out", "poker-bust"]],
       "steps": false
     }
   ]

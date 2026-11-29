@@ -579,6 +579,34 @@ Successive joins climb the C pentatonic by rate (1, 1.122, 1.26, 1.498, 1.682,
 fanfare's C. Phone cues keep their energy between 600 Hz and 4 kHz, which is
 what a phone speaker plays.
 
+The minigames play the same phrase, and a minigame cue that means what a main
+cue means quotes it, no louder. In Sketch a turn starts on the board with
+`phone-open`'s single mallet on C, while the drawer's phone plays `phone-up`'s
+call, and drawing starts with `open` itself. Each guess that lands rings the
+award's first bell on G, a step up the C pentatonic for each later guesser (G,
+A, C, D, E, then G), and the guesser's own phone finishes it with the award's
+two bells, G to C, without the thud. When the last guess ends the turn, the
+board's `sketch-all` plays 110 ms after that bell and completes it up the C
+chord, C, E and G to a C on top over a low C. A near guess is G falling a step
+to F, which does not resolve; a hint is one mallet on D; a wrong guess in the
+chat is a dry knock on A; the last five seconds tick with `tick`; time running
+out is `time-up` with less of its hall; a pass is the call turned over, G back
+down to C; and the end of the match is the fanfare's pickup on G and a small
+brass C chord. In Poker, all in is the call: two hits, C, then G 110 ms later,
+the second a small slam on G. The win climbs the C chord in the phrase's 110 ms
+steps to a C and E bell pair over a low C, and a bust is the penalty's reed, E
+down to A, without its thud, each note struck and dying away. A refused action
+is `phone-refuse`'s tick with a second one a fourth under it, the clock acting
+for you is two plain mallets falling E to A, a reaction is a pop up to a mallet
+on G, the blinds rising are two strikes on G, and the shot clock ticks with
+`tick`. Cards, chips and the pot are foley: a transient, a body and a short
+tail, unpitched apart from the dealer button's knock on C and a check's double
+knock falling from a low C. A card's sound in flight keeps its length, because
+the table fits it to the flight. Everything that plays on a phone (Sketch's
+turn, guess and near-guess cues; Poker's tick, clock, refusal, reaction,
+check, chips and cards) is centred and nearly dry; the board's cues follow the
+stereo and room conventions above.
+
 Two beds, both generated, so they follow the room. `groove` is the lobby: 90
 BPM, eight bars of ninth chords in C on an electric piano, a round bass, a soft
 kick, brushed hats with a little swing and a marimba hook that comes back every

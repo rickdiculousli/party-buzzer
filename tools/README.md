@@ -629,7 +629,7 @@ where. `compare` stacks the two takes of a sound on one time axis.
   its onset a sound stays within 10 dB of its peak (`anatomy.bodyMs` counts
   only the frames above that line, so a sound riding the line reads short).
   A pair is `positive`,
-  `negative` or `mirror`. A call must end off the tonic, however it moves; a
+  `negative`, `mirror` or `echo`. A call must end off the tonic, however it moves; a
   positive answer must hold or rise, end on the tonic or its third and touch
   the note the call ended on; a negative one must fall; an answer must quote
   the call's intervals and rhythm somewhere in its line (a negative answer
@@ -639,7 +639,11 @@ where. `compare` stacks the two takes of a sound on one time axis.
   pair, such as right and wrong, must turn the interval over in one rhythm
   and match in length and in level against their tiers, and one must not land
   its last strike on a floor the other lacks (`shape.underDb` at -43 dB or
-  more against under -53, the positive sting's weight thresholds). A family
+  more against under -53, the positive sting's weight thresholds). An `echo`
+  is a cue that quotes another, which may sit in another family (a minigame
+  cue quoting a main one): it must play the same intervals in the same rhythm,
+  or, where either holds one note, a note of the other's, and be smaller,
+  in no higher a tier and at most `echo.overDb` over it in perceived level. A family
   that lists `rough` members judges `roughness.value`: each of them must read
   at least 0.026 (the reference buzzers' 10th percentile; 0.0135, the chimes'
   90th, warns), and every other member must read under half the least rough

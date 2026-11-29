@@ -315,6 +315,7 @@ const RULES: Rules = {
     line: { minMs: 50, glide: 0.5, withinDb: 15, joinMs: 60, joinOctaves: 1, strikeMs: 30 },
     contour: { positiveHold: -0.5, negativeFall: -1, home: [0], resolveOn: [0, 4], weight: 2 },
     motif: { pass: 0.6, warn: 0.4, weight: 2 },
+    echo: { overDb: 1, weight: 2 },
     link: { weight: 1 },
     twin: { length: [0.6, 1.6], levelDb: 2.5, floorDb: -43, noFloorDb: -53, weight: 1 },
     register: { maxOct: 1.5, weight: 1 },
@@ -427,6 +428,20 @@ test('a family is judged on key, call and answer, motif, register, distinctness 
   assert.ok(!judgeFamily(rules, { ...family, steps: false }, sounds).results.some((r) => r.id.startsWith('step')), 'a family can leave its tier steps unjudged')
   const twins = judgeFamily(rules, { id: 't', members: ['call', 'again'] }, { call, again: call })
   assert.equal(twins.results.find((r) => r.id === 'distinct call|again')?.status, 'fail')
+
+  const single = tune([[783.99, 0]]), stray = tune([[739.99, 0]])
+  const loud = (m: Metrics, db: number) => ({ ...m, loudness: { ...m.loudness, perceived: m.loudness.perceived + db } })
+  const echoes = (more: Record<string, Metrics>, pairs: [string, string][]) => {
+    const v = judgeFamily({ ...rules, sounds: { ...rules.sounds, quiet: { tier: 'signal' } } }, { id: 'e', members: Object.keys(more), pairs: pairs.map(([c, r]) => ({ call: c, response: r, kind: 'echo' as const })) }, { call, home, ...more })
+    return (id: string) => v.results.find((r) => r.id === id)?.status
+  }
+  const echo = echoes({ quiet: loud(call, -3), single, stray, home }, [['call', 'quiet'], ['call', 'single'], ['call', 'stray'], ['home', 'call']])
+  assert.equal(echo('motif call>quiet'), 'pass', 'the same motif, quieter, from a family member that is not the quoted cue')
+  assert.equal(echo('echo call>quiet'), 'pass')
+  assert.equal(echo('motif call>single'), 'pass', "one note that is one of the call's")
+  assert.equal(echo('motif call>stray'), 'fail', "one note that is none of the call's")
+  assert.equal(echo('echo home>call'), 'warn', 'a hero cannot echo a signal')
+  assert.equal(echoes({ quiet: loud(call, 3) }, [['call', 'quiet']])('echo call>quiet'), 'warn', 'louder than what it quotes')
 })
 
 test('the line joins a note the tracker flips an octave, never a thud and a stab octaves apart', () => {
@@ -513,7 +528,7 @@ test('rules.json is whole: every role, tier and family member it names exists', 
   }
   for (const f of rules.families) {
     for (const m of f.members) assert.ok(rules.sounds[m], `family ${f.id} names ${m}`)
-    for (const p of f.pairs ?? []) assert.ok(f.members.includes(p.call) && f.members.includes(p.response), `family ${f.id} pairs ${p.call} and ${p.response}`)
+    for (const p of f.pairs ?? []) assert.ok((p.kind === 'echo' ? !!rules.sounds[p.call] : f.members.includes(p.call)) && f.members.includes(p.response), `family ${f.id} pairs ${p.call} and ${p.response}`)
     if (f.key && typeof f.key.scale === 'string') assert.ok(rules.scales[f.key.scale], `family ${f.id} scale`)
   }
   for (const o of rules.overlaps ?? []) {

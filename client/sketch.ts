@@ -7,8 +7,9 @@ export { ordinal }
 export type SketchView = SketchShared & { matchId: string; tick: number; serverTime: number; close?: number }
 
 export const MISS_GAP_MS = 120
+export const COMPLETES_MS = 110
 const TICK_FROM = 5
-const PLACE_RATE = 0.06
+const PLACE_RATES = [1, 1.122, 1.335, 1.498, 1.682, 2]
 const END_CUE: Record<SketchEnd, Cue> = { all: 'sketch-all', timeup: 'sketch-timeup', pass: 'sketch-pass' }
 
 export const SKETCH_RULES = 'One player draws and everyone else types guesses. Faster guesses score more, and the drawer scores for everyone who gets it.'
@@ -17,13 +18,13 @@ export const secondsLeft = (endsAt: number, now: number) => Math.max(0, Math.cei
 const hidden = (blanks: string) => blanks.split('_').length - 1
 const newest = (list: { seq: number }[]) => Math.max(0, ...list.map((entry) => entry.seq))
 
-export function sketchCues(prev: SketchView | null, next: SketchView, who: 'board' | string): { cue: Cue; rateScale?: number }[] {
+export function sketchCues(prev: SketchView | null, next: SketchView, who: 'board' | string): { cue: Cue; rateScale?: number; offsetMs?: number }[] {
   if (!prev || prev.matchId !== next.matchId) return []
   const board = who === 'board'
   const drawer = next.drawer === who
   const turnStart = next.step === 'choosing' && (next.turn !== prev.turn || (prev.tick === 0 && next.tick > 0))
   const sameTurn = next.turn === prev.turn
-  const out: { cue: Cue; rateScale?: number }[] = []
+  const out: { cue: Cue; rateScale?: number; offsetMs?: number }[] = []
 
   if (turnStart && board) out.push({ cue: 'sketch-turn' })
   if (turnStart && drawer) out.push({ cue: 'sketch-yours' })
@@ -35,7 +36,7 @@ export function sketchCues(prev: SketchView | null, next: SketchView, who: 'boar
   const top = newest(prev.correct)
   next.correct.forEach((entry, place) => {
     if (entry.seq <= top) return
-    const rateScale = 1 + PLACE_RATE * place
+    const rateScale = PLACE_RATES[Math.min(place, PLACE_RATES.length - 1)]
     if (board || drawer) out.push({ cue: 'sketch-got', rateScale })
     else if (entry.player === who) out.push({ cue: 'sketch-right' })
   })
@@ -49,7 +50,7 @@ export function sketchCues(prev: SketchView | null, next: SketchView, who: 'boar
     const after = secondsLeft(next.endsAt, next.serverTime)
     if (after < before && after >= 1 && after <= TICK_FROM) out.push({ cue: 'sketch-tick' })
   }
-  if (prev.step === 'drawing' && next.step === 'reveal' && next.end) out.push({ cue: END_CUE[next.end] })
+  if (prev.step === 'drawing' && next.step === 'reveal' && next.end) out.push(next.end === 'all' ? { cue: END_CUE.all, offsetMs: COMPLETES_MS } : { cue: END_CUE[next.end] })
   if (prev.step !== 'over' && next.step === 'over') out.push({ cue: 'sketch-over' })
   return out
 }

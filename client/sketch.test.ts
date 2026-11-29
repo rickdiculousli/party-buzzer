@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CHAT_SLIDE_MS, chatSlideMs, chatStarts, fmtSeconds, pushChat, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
+import { CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, pushChat, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
@@ -51,11 +51,26 @@ test('a right guess cues the board, the drawer and that guesser, rising with pla
   assert.ok((second.rateScale ?? 1) > (first.rateScale ?? 1))
 })
 
+test('each place rings the bell on G a step up the C pentatonic, never off it', () => {
+  let prev = view()
+  for (let place = 0; place < 8; place++) {
+    const correct = [...prev.correct, { seq: place + 1, player: `p${place}`, ms: 1000 }]
+    const next = view({ correct })
+    const [{ rateScale = 1 }] = sketchCues(prev, next, 'board')
+    const semis = 12 * Math.log2(rateScale) + 7
+    const near = Math.round(semis)
+    assert.ok(Math.abs(semis - near) < 0.1, `place ${place} is ${semis} semitones over C`)
+    assert.ok([0, 2, 4, 7, 9].includes(((near % 12) + 12) % 12), `place ${place} lands on ${near % 12}`)
+    prev = next
+  }
+})
+
 test('hints, the last five seconds, the way a turn ends, and the end of the match', () => {
   assert.deepEqual(cues(view({ blanks: '______' }), view({ blanks: 'b_____' })), ['sketch-hint'])
   assert.deepEqual(cues(view({ serverTime: 54_100 }), view({ serverTime: 55_100 })), ['sketch-tick'])
   assert.deepEqual(cues(view({ serverTime: 40_000 }), view({ serverTime: 41_000 })), [])
   assert.deepEqual(cues(view(), view({ step: 'reveal', end: 'all' })), ['sketch-all'])
+  assert.equal(sketchCues(view(), view({ step: 'reveal', end: 'all' }), 'board')[0].offsetMs, COMPLETES_MS)
   assert.deepEqual(cues(view(), view({ step: 'reveal', end: 'timeup' })), ['sketch-timeup'])
   assert.deepEqual(cues(view(), view({ step: 'reveal', end: 'pass' })), ['sketch-pass'])
   assert.deepEqual(cues(view({ step: 'reveal', end: 'pass' }), view({ step: 'over' })), ['sketch-over'])

@@ -26,7 +26,7 @@ export type Rule = {
 
 export type Entry = { role?: string; tier?: string; over?: string; duckDb?: number; centred?: boolean }
 
-export type Pair = { call: string; response: string; kind: 'positive' | 'negative' | 'mirror' }
+export type Pair = { call: string; response: string; kind: 'positive' | 'negative' | 'mirror' | 'echo' }
 export type Family = {
   id: string
   about?: string
@@ -43,6 +43,7 @@ export type FamilyRules = {
   line: { minMs: number; glide: number; withinDb: number; joinMs: number; joinOctaves: number; strikeMs: number }
   contour: { positiveHold: number; negativeFall: number; home: number[]; resolveOn: number[]; weight: number }
   motif: { pass: number; warn: number; weight: number }
+  echo: { overDb: number; weight: number }
   link: { weight: number }
   twin: { length: Range; levelDb: number; floorDb: number; noFloorDb: number; weight: number }
   register: { maxOct: number; weight: number }
@@ -289,7 +290,8 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
 
   const tonic = pitchClass(family.key?.tonic ?? 'C')
   const degree = (midi: number) => (((Math.round(midi) - tonic) % 12) + 12) % 12
-  const lines = Object.fromEntries(members.map((name) => [name, lineOf(all[name], fr.line)]))
+  const named = [...new Set([...members, ...(family.pairs ?? []).flatMap((p) => [p.call, p.response])])].filter((name) => all[name])
+  const lines = Object.fromEntries(named.map((name) => [name, lineOf(all[name], fr.line)]))
   const endOf = (name: string) => lines[name].midi.at(-1) ?? all[name].melody.lastMidi
   const startOf = (name: string) => lines[name].midi[0] ?? all[name].melody.firstMidi
   const calls = new Set<string>()
@@ -297,11 +299,28 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
     const tag = `${p.call}>${p.response}`
     if (missing(`pair ${tag}`, [p.call, p.response], fr.contour.weight)) continue
     const call = all[p.call], resp = all[p.response]
-    const shared = motif(lines[p.call], lines[p.response], p.kind !== 'positive')
+    const shared = motif(lines[p.call], lines[p.response], p.kind === 'negative' || p.kind === 'mirror')
     const quote = (wants: string) => {
       if (shared === null) return add(`motif ${tag}`, 'skip', null, `at least ${fr.motif.pass}`, fr.motif.weight, `no motif to compare: ${lines[p.call].midi.length > 1 ? p.response : p.call} holds fewer than two notes`)
       add(`motif ${tag}`, shared >= fr.motif.pass ? 'pass' : shared >= fr.motif.warn ? 'warn' : 'fail', shared, `at least ${fr.motif.pass}`, fr.motif.weight,
         shared >= fr.motif.pass ? `${p.kind === 'positive' ? 'shares' : 'mirrors'} the ${p.kind === 'mirror' ? "other's" : "call's"} interval and rhythm (${shared})` : `interval and rhythm similarity ${shared}; ${wants} (at least ${fr.motif.pass})`)
+    }
+    if (p.kind === 'echo') {
+      const [a, b] = [lines[p.call].midi, lines[p.response].midi]
+      if (a.length > 1 && b.length > 1) quote('an echo plays the same motif')
+      else if (a.length && b.length) {
+        const same = b.length === 1 ? a.some((v) => degree(v) === degree(b[0])) : b.some((v) => degree(v) === degree(a[0]))
+        add(`motif ${tag}`, same ? 'pass' : 'fail', null, `shares the note`, fr.motif.weight,
+          same ? `its note is one of the other's` : `its note is not one of the other's; an echo plays the same notes`)
+      } else add(`motif ${tag}`, 'skip', null, `shares the note`, fr.motif.weight, `no steady note to compare`)
+      const over = round(resp.loudness.perceived - call.loudness.perceived, 1)
+      const tierOf = (name: string) => rules.tiers[entryFor(rules, name).tier ?? ''] ?? null
+      const [ct, rt] = [tierOf(p.call), tierOf(p.response)]
+      const above = ct !== null && rt !== null && rt > ct
+      const small = over <= fr.echo.overDb && !above
+      add(`echo ${tag}`, small ? 'pass' : 'warn', over, `at most ${fr.echo.overDb} dB over it, in no higher a tier`, fr.echo.weight,
+        small ? `smaller than what it quotes (${over} dB against it)` : `${above ? 'in a higher tier than' : `${over} dB louder than`} what it quotes; an echo is smaller`)
+      continue
     }
     if (p.kind === 'mirror') {
       quote('a mirrored pair keeps the rhythm and turns the interval over')
