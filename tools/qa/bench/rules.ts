@@ -124,7 +124,8 @@ export function judge(rules: Rules, entry: Entry, metrics: Metrics): Verdict {
   const tierDb = entry.tier !== undefined && entry.tier in rules.tiers ? rules.tiers[entry.tier] : null
   const heard = lineOf(metrics, rules.familyRules.line)
   const line = { notes: heard.midi.length, contour: heard.midi.length > 1 ? round(heard.midi.at(-1)! - heard.midi[0], 1) : metrics.melody.contour }
-  const results = [...rules.every, ...(role ? rules.roles[role].rules : [])].map((rule) => check(rule, { ...metrics, line } as Metrics, tierDb))
+  const span = { bodyMs: Math.max(0, metrics.anatomy.bodyEndMs - metrics.anatomy.onsetMs) }
+  const results = [...rules.every, ...(role ? rules.roles[role].rules : [])].map((rule) => check(rule, { ...metrics, line, span } as Metrics, tierDb))
   return { role, tier: entry.tier ?? null, score: scoreOf(results, rules.credit), results }
 }
 

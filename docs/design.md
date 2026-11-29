@@ -458,7 +458,14 @@ ear hears a sequence and not one block: a crack above 2 kHz that is gone in
 body that names the cue (a chord, a bell, a reed), a tail, and a little air
 over the top. The buzz-in slam has no lead-in: the wall flashes on its first
 frame, so the crack lands on it. A cue made of one layer that fills every
-band for its whole length reads as a buzzer. Bad news stays rough but keeps
+band for its whole length reads as a buzzer: a hit falls away from its first
+moment, the kick peaks a few milliseconds after the crack so the two do not
+stack into one spike, and a filter closes as its note fades (a layer's sweep
+runs over the layer's whole life, so a rising sweep brightens a dying note).
+Two layers on one pitch start together, because a few milliseconds between
+them hollows the tone. The sub is a fixed note of the key, quiet enough that
+a television, which plays little under 100 Hz, loses nothing it needs: the
+weight a small speaker hears is the octave above it. Bad news stays rough but keeps
 its energy above 150 Hz, where a television speaker can play it, so wrong
 sounds as loud as right on any speaker; the roughness is a reed with
 partners a little above and below its pitch.
@@ -470,8 +477,8 @@ plainer and quieter than one that fires once a night.
 
 | Cue | Plays when | Tier |
 |---|---|---|
-| `leader` | A player buzzes in first: a crack, a kick with a sub under it, then a rough reed chord on G, C, D and F fading into a soft held tone | hero |
-| `award` | A right answer is scored: a thud, then a struck bell rising G to C, each strike with its upper partials and a tick of air | hero |
+| `leader` | A player buzzes in first: a crack, a kick with a sub under it, and a reed chord on G, C, D and F that dies away like a struck note | hero |
+| `award` | A right answer is scored: a thud, then a struck bell rising G to C over a low C, each strike with its upper partials and a tick of air | hero |
 | `penalty` | A wrong answer is scored: the same thud, then a rough reed stepping down E to A | hero |
 | `fanfare` | The winner is named: a brass call up the C chord, held over a timpani note and a wash of air | hero |
 | `podium` | A finale step (3rd, then 2nd): two pickup notes on C, then a kick and a brass stab with F on top | event |
@@ -479,7 +486,7 @@ plainer and quieter than one that fires once a night.
 | `join` | A player joins the room: one mallet note on C | signal |
 | `open` | The buzzers open: two quick mallet notes, C to G, the second left ringing | signal |
 | `tick-last` | Seconds 3, 2 and 1 of a countdown: the tick, a third higher, with weight | signal |
-| `stamp` | A mark lands on the timeline: a dry key click | foley |
+| `stamp` | A mark lands on the timeline: a dry key click with a small thud under it | foley |
 | `type` | The spoken line types a chunk | foley |
 | `tick` | Seconds 10 to 4 of a countdown: a wood tick | foley |
 | `climb` | A standings row overtakes another: a swish and a mallet note | foley |

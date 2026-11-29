@@ -526,7 +526,10 @@ where. `compare` stacks the two takes of a sound on one time axis.
   line: the steady notes a listener follows. A drum that drops in pitch, a
   passing glide and a partial the tracker flips to in the middle of a note are
   left out; a note struck again counts again. A role rule reads it as
-  `line.contour` and `line.notes`. A pair is `positive`,
+  `line.contour` and `line.notes`, and reads `span.bodyMs` for how long after
+  its onset a sound stays within 10 dB of its peak (`anatomy.bodyMs` counts
+  only the frames above that line, so a sound riding the line reads short).
+  A pair is `positive`,
   `negative` or `mirror`. A call must rise or end off the tonic; a positive
   answer must hold or rise, end on the tonic chord and touch the note the call
   ended on; a negative one must fall; an answer must quote the call's

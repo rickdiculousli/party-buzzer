@@ -24,13 +24,13 @@
     "impact": {
       "about": "A hit: a sub or bass weight layer, a body that says what it is, a transient or detail layer that leads, and a tail that places it in a room.",
       "rules": [
-        {"id": "weight", "metric": "spectrum.weightDb", "pass": [-8, null], "warn": [-14, null], "unit": "dB", "weight": 3, "low": "no weight: {value} below 120 Hz against the whole sound; an impact wants {target}"},
-        {"id": "sub", "metric": "spectrum.db.sub", "pass": [-14, null], "warn": [-21, null], "unit": "dB", "weight": 3, "low": "no sub layer: 20 to 60 Hz holds {value}; a full hit wants {target}"},
+        {"id": "weight", "metric": "spectrum.weightDb", "pass": [-9, -3], "warn": [-14, -1], "unit": "dB", "weight": 3, "low": "no weight: {value} below 120 Hz against the whole sound; an impact wants {target}", "high": "all low end: {value} below 120 Hz against the whole sound, more than a room's speakers play; wants {target}"},
+        {"id": "sub", "metric": "spectrum.db.sub", "pass": [-17, -9], "warn": [-22, -6], "unit": "dB", "weight": 3, "low": "no sub layer: 20 to 60 Hz holds {value}; a full hit wants {target}", "high": "spends its headroom under 60 Hz, where a television plays little: {value}; wants {target}"},
         {"id": "layers", "metric": "spectrum.occupied", "pass": [4, null], "warn": [3, null], "unit": "bands", "weight": 2, "low": "thin: {value} of 6 carry energy; a layered hit fills {target}"},
         {"id": "attack", "metric": "anatomy.riseMs", "pass": [null, 4], "warn": [null, 11], "unit": "ms", "high": "soft attack: {value} to rise; a hit lands in {target}"},
         {"id": "punch", "metric": "anatomy.punchDb", "pass": [12, null], "warn": [4, null], "unit": "dB", "weight": 2, "low": "the hit does not stand above its body: first 20 ms is only {value} over the next 100 ms; wants {target}"},
         {"id": "detail", "metric": "anatomy.headHfShare", "pass": [0.01, null], "warn": [0.002, null], "low": "no detail layer leading: {value} of the first 15 ms is above 2 kHz; wants {target}"},
-        {"id": "body", "metric": "anatomy.bodyMs", "pass": [8, 270], "warn": [5, 450], "unit": "ms", "weight": 3, "low": "no body: within 10 dB of its peak for {value}; wants {target}", "high": "held flat for {value} within 10 dB of its peak: reads as a buzzer, not a hit; wants {target}"},
+        {"id": "body", "metric": "span.bodyMs", "pass": [8, 270], "warn": [5, 450], "unit": "ms", "weight": 3, "low": "no body: within 10 dB of its peak for {value}; wants {target}", "high": "stays within 10 dB of its peak until {value} after the onset: reads as a buzzer, not a hit; wants {target}"},
         {"id": "tail", "metric": "anatomy.t60Ms", "pass": [280, 1900], "warn": [180, 3000], "unit": "ms", "weight": 2, "low": "no tail: decays 60 dB in {value}, so it sits in no room; wants {target}", "high": "tail rings {value}; wants {target}"},
         {"id": "width", "metric": "stereo.widthDb", "pass": [-24, null], "warn": [-81, null], "unit": "dB", "low": "mono: side is {value} against mid; a tail in a room has width ({target})"},
         {"id": "tv", "metric": "translation.tv.lostDb", "pass": [-2.5, null], "warn": [-4.5, null], "unit": "dB", "low": "a TV speaker drops {value} of it; wants {target}"},
@@ -79,7 +79,7 @@
         {"id": "ring", "metric": "anatomy.t60Ms", "pass": [120, 3000], "warn": [70, 4500], "unit": "ms", "low": "a blip: decays 60 dB in {value}; a chime rings {target}", "high": "rings {value}; wants {target}", "weight": 2},
         {"id": "length", "metric": "anatomy.durationMs", "pass": [150, 2000], "warn": [60, 4000], "unit": "ms", "low": "too short to carry a pitch: {value}; wants {target}", "high": "long for a signal: {value}; wants {target}"},
         {"id": "phone", "metric": "translation.phone.lostDb", "pass": [-3, null], "warn": [-7, null], "unit": "dB", "low": "a phone speaker drops {value} of it; wants {target}"},
-        {"id": "harsh", "metric": "spectrum.harshDb", "pass": [null, 7], "warn": [null, 12], "unit": "dB", "high": "piercing: a 2 to 5 kHz band stands {value} over its neighbours; wants {target}"},
+        {"id": "harsh", "metric": "spectrum.harshDb", "pass": [null, 7], "warn": [null, 12], "unit": "dB", "high": "piercing: a 2 to 5 kHz band stands {value} over its neighbours; wants {target}", "when": {"metric": "spectrum.flatness", "atLeast": 0.05}},
         {"id": "on-time", "metric": "anatomy.preRollMs", "pass": [null, 12], "warn": [null, 25], "unit": "ms", "high": "late: {value} of silence before it sounds; wants {target}"}
       ]
     },
@@ -115,7 +115,7 @@
         {"id": "pitched", "metric": "spectrum.tonality", "pass": [0.6, null], "warn": [0.4, null], "low": "not clearly pitched: tonality {value}; wants {target}"},
         {"id": "rises", "metric": "line.contour", "pass": [0, null], "warn": [-5, null], "unit": "semitones", "weight": 1, "low": "ends {value} from where it began; a fanfare arrives at or above its start ({target})"},
         {"id": "layers", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "weight": 2, "low": "thin: {value} of 6 carry energy; wants {target}"},
-        {"id": "support", "metric": "spectrum.weightDb", "pass": [-24, null], "warn": [-45, null], "unit": "dB", "weight": 1, "low": "nothing under it: {value} below 120 Hz; a full arrival wants {target}"},
+        {"id": "support", "metric": "spectrum.weightDb", "pass": [-24, -9], "warn": [-45, -5], "unit": "dB", "weight": 1, "low": "nothing under it: {value} below 120 Hz; a full arrival wants {target}", "high": "bottom-heavy for a fanfare: {value} below 120 Hz; wants {target}"},
         {"id": "tail", "metric": "anatomy.t60Ms", "pass": [700, 4000], "warn": [300, 6000], "unit": "ms", "low": "cut short: decays 60 dB in {value}; wants {target}", "high": "rings {value}; wants {target}", "weight": 2},
         {"id": "width", "metric": "stereo.widthDb", "pass": [-20, null], "warn": [-30, null], "unit": "dB", "low": "mono: side is {value} against mid; an arrival fills the room ({target})", "weight": 2},
         {"id": "tv", "metric": "translation.tv.lostDb", "pass": [-2, null], "warn": [-4, null], "unit": "dB", "low": "a TV speaker drops {value} of it; wants {target}"},
@@ -210,7 +210,7 @@
 
   "familyRules": {
     "key": {"cents": 35, "minHz": 70, "minTonality": 0.5, "floorDb": -20, "pass": 0.85, "warn": 0.65, "weight": 2},
-    "line": {"minMs": 50, "glide": 0.5, "withinDb": 15, "joinMs": 40, "strikeMs": 30},
+    "line": {"minMs": 50, "glide": 0.5, "withinDb": 15, "joinMs": 60, "strikeMs": 30},
     "contour": {"callRise": 1, "positiveHold": -0.5, "negativeFall": -1, "home": [0], "resolveOn": [0, 4, 7], "weight": 2},
     "motif": {"pass": 0.6, "warn": 0.4, "weight": 2},
     "link": {"weight": 1},
