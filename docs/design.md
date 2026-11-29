@@ -463,7 +463,7 @@ plays a file.
 
 A hero is built in layers, each in its own band with its own envelope, so the
 ear hears a sequence and not one block: a crack above 2 kHz that is gone in
-20 ms, a kick near 100 Hz, a sub under 60 Hz that holds after the hit, the
+20 ms, a kick near 100 Hz, a sub under 60 Hz that rings on after the hit, the
 body that names the cue (a chord, a bell, a reed), a tail, and a little air
 over the top. The buzz-in slam has no lead-in: the wall flashes on its first
 frame, so the crack lands on it. A cue made of one layer that fills every
@@ -472,14 +472,34 @@ moment, the kick peaks a few milliseconds after the crack so the two do not
 stack into one spike, and a filter closes as its note fades (a layer's sweep
 runs over the layer's whole life, so a rising sweep brightens a dying note).
 Two layers on one pitch start together, because a few milliseconds between
-them hollows the tone. The sub is a fixed note of the key, quiet enough that
+them hollows the tone. Every note is struck, plucked or blown and then dies:
+no layer holds a level and is then let go. A layer falls from its strike for
+its whole `decay` to a `level` far under its peak, with no `sustain`, and its
+`release` only finishes the fall: a reed note loses about 5.5 dB every 100 ms,
+a brass stab about 5, the fanfare's last chord about 2, so a long cue stays
+long and still has a shape. A note that falls peaks higher for its loudness
+than one that holds, so a layer on another pitch (the penalty's C, the low
+reed under its A) starts a few milliseconds after the note it joins, off that
+note's first edge. Layers that beat against each other fall at one rate, so
+a rough note is as rough dying as struck, and a note that colours another
+(the penalty's C) falls a little faster than it, or it is heard as the note.
+The sub is a fixed note of the key, quiet enough that
 a television, which plays little under 100 Hz, loses nothing it needs: the
 weight a small speaker hears is the octave above it. Bad news stays rough but keeps
 its energy above 150 Hz, where a television speaker can play it, so wrong
 sounds as loud as right on any speaker; the roughness is a reed with
-partners a little above and below its pitch. Only bad news is rough: the
-slam's chord keeps G, C and F apart and puts its D an octave up, so no two of
-its notes beat, and the penalty states its minor with a quiet C over the A.
+partners a little above and below its pitch, 3.25% over and 3.5% under,
+each at 0.8 of the reed's level. Partners that loud beat deeply, and deep
+beating can strike a note twice; at those two distances the three voices
+give one swell of about 100 ms and then a steady fall, so a rough note is
+still one hit. `phone-out` is built the same way, 2.5% over and 3.25% under.
+The penalty states its minor with a quiet C over the A. Only bad news is rough, and roughness is partials a few tens of
+hertz apart, so the slam's chord has no such pair. Its G is a triangle, which
+has no octave partial to rub the F above it; the F and the C over that are
+the reeds, a fifth apart; the bright edge is the C alone in two octaves,
+whose partials fall on each other; and the D is the kick's third harmonic.
+Two low saws through one bright filter beat whatever their notes, so a
+chord's brightness comes from its highest voice.
 
 The board's cues sit in a room, and the stereo field tells direction. A phrase
 that rises moves left to right and one that falls moves right to left: `open`'s
@@ -487,7 +507,8 @@ C sits left of its G, the award's first bell left of its second, the fanfare's
 pickup left of its last lead note, `time-up`'s E right of its A, and an
 overtake swishes in from the left to a note on the right. The note that
 carries a cue stays in the centre and what surrounds it spreads: the slam's G
-and C are centred, with their bright edges and the D and F either side; each
+is centred, with the F to its left, the C to its right and the C's bright
+edges outside them; each
 penalty reed is centred and its detuned partners lean it, the first
 note to the right and the second to the left; the podium's detuned pair sits
 either side of its stab. Air sits widest, as two noise layers far left and far
@@ -525,11 +546,11 @@ plainer and quieter than one that fires once a night.
 
 | Cue | Plays when | Tier |
 |---|---|---|
-| `leader` | A player buzzes in first: a crack, a kick with a sub under it, and a reed chord on G, C and F with D above them, dying away like a struck note | hero |
+| `leader` | A player buzzes in first: a crack, a kick with a sub under it, and a clean suspended chord, F and C reeds a fifth apart over a soft G, dying away like a struck note | hero |
 | `award` | A right answer is scored: a thud, then a struck bell rising G to C over a low C, each strike with its upper partials and a tick of air | hero |
-| `penalty` | A wrong answer is scored: the same thud, then a rough reed stepping down E to A, a quiet C over the A | hero |
-| `fanfare` | The winner is named: a brass call up the C chord to C on top, held over a timpani note and a wash of air | hero |
-| `podium` | A finale step (3rd, then 2nd): two pickup notes on C, then a kick and a brass stab with F on top | event |
+| `penalty` | A wrong answer is scored: the same thud, then a reed stepping down E to A, buzzing against partners nearly as loud as itself, each note hit and dying away, a quiet C over the A | hero |
+| `fanfare` | The winner is named: a brass call up the C chord to C on top, the last chord hit and ringing down into its hall over a timpani note and a wash of air | hero |
+| `podium` | A finale step (3rd, then 2nd): two pickup notes on C, then a kick and a brass stab with F on top that falls from its strike | event |
 | `time-up` | A countdown reaches zero: two low struck notes, E then A | event |
 | `join` | A player joins the room: one mallet note on C | signal |
 | `open` | The buzzers open: two quick mallet notes, C to G, the second left ringing | signal |
@@ -542,7 +563,7 @@ plainer and quieter than one that fires once a night.
 | `phone-award` | Your phone, when your answer is told right: the award's bell, small, G to C, on the board's bells | signal |
 | `phone-open` | Your phone, when the buzzers open: one mallet note on C, where `phone-up` is two | signal |
 | `phone-press` | Your phone, when your press registers | signal |
-| `phone-out` | Your phone, when your wrong answer is told, or at once when you are locked out with no verdict: a small reed stepping down E to A on the board's reed, a plain note over it so a phone speaker carries the fall | signal |
+| `phone-out` | Your phone, when your wrong answer is told, or at once when you are locked out with no verdict: a small reed stepping down E to A on the board's reed, buzzing against partners as the board's does, each note dying away as the board's does, a plain note over it so a phone speaker carries the fall | signal |
 | `phone-refuse` | Your phone, when you press a buzzer that is not open: a dull tick | foley |
 
 A layer can be produced four ways. A layer that uses none is one dry voice in
