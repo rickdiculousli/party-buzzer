@@ -429,6 +429,7 @@ is made of and climb it from take to take.
   npm run bench -- look some/file.mp3 --role impact --tier hero   # any audio file (WAV read directly, the rest through ffmpeg)
   npm run bench -- calibrate [dir] [--role impact] [--metric shape.cliff.db,anatomy.tailMs]   # reference sounds' metrics per role, beside today's thresholds
   npm run bench -- scenes                               # what a take renders besides the cues
+  npm run bench -- level 10                             # each cue in phon as it plays, against its tier, and the gain that puts it there
   npm run bench:audition                                # the audition page, at /bench.html on the dev server
 
 A take is named by its id (`00-baseline`), its slug, its number or `latest`.
@@ -468,16 +469,26 @@ below are the ones a rule names.
   `momentary`, the loudest 400 ms; `integrated`, gated as BS.1770, for
   material of 400 ms or more; `perceived` (the tier standard, and the number
   `tools/loudness.ts` prints); `exposure`, the whole sound's K-weighted energy against
-  one second; `peakDb`; `truePeakDb`, four times oversampled; `crestDb`.
+  one second; `peakDb`; `truePeakDb`, four times oversampled; `crestDb`;
+  `phon`, `sone` and `phonAtMs`, the loudness model's reading (below).
   Channel powers are averaged, so a centred mono cue reads what the mono meter
   reads; a stereo file reads 3.01 dB under ffmpeg's `ebur128`.
-- `loudness.perceived` is the duration-aware estimate: the peak of the
-  K-weighted power through a leaky integrator with a 100 ms time constant.
-  The ear sums energy for about that long, which is why a burst loses about
-  10 dB for each tenfold cut in length under 100 to 200 ms. A held sound reads
-  its LUFS; a 20 ms tick at the same level reads about 8 dB under it; a 100 ms
-  sound reads 2 dB under what the 100 ms window says. It is a level estimate,
-  not a loudness model: it knows no spectral summation and no masking.
+- `loudness.perceived` is the duration-aware level: the peak of the
+  K-weighted power through a leaky integrator with a 100 ms time constant. A
+  held sound reads its LUFS. A burst much shorter than 100 ms loses about
+  10 dB for each tenfold cut in length, and less as it nears 100 ms: a 20 ms
+  tick reads about 7 dB under a held tone at the same level, a 5 ms one 13 dB,
+  and 20 ms reads 6.8 dB under 200 ms, where the ear puts 5 ms against 200 ms
+  18 to 19 dB apart at about 60 dB SPL. It is a level estimate, not a loudness
+  model: it knows no spectral summation and credits 100 to 250 Hz in full.
+- `loudness.phon` is the loudness as heard, from `tools/loudness-model.ts`:
+  the highest short-term loudness, in phon, with spectral summation, at the
+  model's playback level (a full-scale 1 kHz sine at 84 dB SPL, so the foley
+  tier's -31 LUFS plays at about 56 dB SPL). Two sine bells and a broadband
+  reed at the same `perceived` can read 8 phon apart. `played`, which the
+  bench adds when it judges a cue, is `perceived` and `phon` as the cue's
+  device plays it: a phone cue at `phoneGainDb` (rules.json), a board cue as
+  rendered.
 - `anatomy`: `onsetMs` (first point within 40 dB of the peak) and `preRollMs`
   (onset after the play call); `riseMs` (10% to 90% of the first peak);
   `punchDb` (the peak of the first 20 ms over the level of the next 100 ms);
@@ -522,7 +533,8 @@ below are the ones a rule names.
 - `stereo`: `widthDb` (side against mid; -80 is mono), `correlation`,
   `monoLossDb` (loudness lost folding to mono), `balanceDb`.
 - `translation.phone|laptop|tv`: the sound through a speaker model (a
-  fourth-order highpass at 450, 180 and 90 Hz): `lostDb` (perceived loudness
+  fourth-order highpass at 450, 180 and 120 Hz; a television plays little
+  under 100 to 150 Hz): `lostDb` (perceived loudness
   lost), `lowShare` (energy under the cutoff), `impliedDb` (harmonics of the
   strongest low partial the speaker loses, against that partial) and
   `weight`: `none` (no lows to lose), `kept`, `implied` or `lost`. A harmonic
@@ -572,6 +584,12 @@ below are the ones a rule names.
     over pairs of the shorter time from the onset to `downMs` against the
     longer. A block reads near 1, a transient over a long low layer near 0;
     null with fewer than two such bands.
+  - `late`: the same reading from 20 to 40 dB under the peak, levels held at
+    50 dB under it: `db`, the steepest 100 ms that starts in that stretch,
+    `atMs`, `fromDb` and `overDb`, its drop less the drop over the 100 ms
+    before. A note that dies evenly and then snaps off when its release ends
+    reads high (a short `release` on a loud layer); an even fall reads near 0.
+    Null for a sound that never falls 20 dB.
   - `tail`: the stretch between 30 and 50 dB under the strike's peak:
     `fromMs`, `lengthMs`, and what it is made of, measured on that stretch
     alone: `tonality`, `flatness` and `widthDb`. A bare sine release reads a
@@ -616,16 +634,48 @@ under 250 Hz, 10 under 2 kHz and 5 above, so a low layer appears to start
 before the onset marker; trust the waveform for when, the spectrogram for
 where. `compare` stacks the two takes of a sound on one time axis.
 
+**The loudness model** (`tools/loudness-model.ts`, pure, imported by the
+bench and free for the game's gate) computes time-varying loudness after
+Zwicker. Each 4 ms it takes a short spectrum (a 21 ms window, 43 ms under
+500 Hz from the signal decimated 8 times), weights it through the outer and
+middle ear and maps each half-Bark band onto its 1 kHz equivalent by ISO
+226:2003's own transfer, threshold and exponent, which is how the
+equal-loudness contours flatten with level. It spreads each band's
+excitation 27 dB per Bark downward and 24 dB less 0.2 dB per dB of level
+upward, turns excitation into specific loudness by Zwicker's power law
+(exponent 0.215 against the 1 kHz threshold), sums the bands, and smooths
+the sum with a 55 ms attack and a 126 ms release (Moore and Glasberg's ratio).
+The reading is the highest smoothed loudness in sone, and in phon by the
+model's own 1 kHz curve. Its tests hold it to: 1 kHz at 40 dB SPL is 40 phon
+and 1 sone, doubling for each 10 dB above (2.0 to 2.2 times); ISO 226 at
+100 Hz and 3.15 to 4 kHz within 2.5 phon from 30 to 90 phon; white and pink
+noise at 60 dB SPL 16 and 17 phon over the tone at that level; two tones more
+than a critical band apart about 4.5 phon over two inside one; a 5 ms burst
+needing 18.6 dB more than a 200 ms tone at 60 dB SPL (the 55 ms attack is
+fitted to that), 15.6 dB at 30 dB SPL, 5 dB for 50 ms. A one-second stereo
+cue takes about 25 ms.
+
 **Rules** are data, in `bench/rules.json`:
 
-- `tiers`: the level of each tier.
-- `every`: rules for every sound (level against its tier, true peak, mono
-  fold-down, clearance over its bed).
+- `tiers`: the level of each tier in LUFS, as `perceived` reads it;
+  `phonTiers`: each tier's loudness in phon, the median `phon` of take
+  10-master's cues in that tier that the board plays, so the tiers' average
+  level stays where the LUFS standard put it and only the spread inside a
+  tier is judged. `phoneGainDb` is the gain a phone plays its cues at (the
+  phone's surface gain).
+- `every`: rules for every sound (level against its tier in LUFS, loudness
+  against it in phon, both as the cue's device plays it; true peak, mono
+  fold-down, clearance over its bed). `npm run bench -- level <take>` prints
+  each tiered cue's `phon` as it plays, how far it sits from its tier, and the
+  gain in dB that would put it there (into the take's `level.json`).
 - `roles`: the rules for an impact, a positive or negative sting, a chime, a
   tick, a tap, a buzzer, a fanfare, a whoosh, a bed and a scene. A rule names a
   `metric`, a `pass` range and a wider `warn` range (`null` leaves an end
   open), a `weight`, and the advice to print when the value is `low` or
-  `high`; `relativeTo: "tier"` shifts the ranges by the sound's tier,
+  `high`; `relativeTo: "tier"` shifts the ranges by the sound's tier level
+  (`"phonTier"` by its `phonTiers` loudness), `on: "phone"` or `"board"`
+  judges the rule only for cues that device plays (a phone speaker's loss for
+  what a phone plays, the TV's and the laptop's for what the board plays),
   `in`/`warnIn` judge a word, `when` skips the rule when a gate metric is out
   of range, and `needs` holds a second metric with ranges and advice of its
   own, which may carry a `when`: the rule takes the worse of the two verdicts
@@ -633,27 +683,34 @@ where. `compare` stacks the two takes of a sound on one time axis.
   tone is judged only when the tail is narrower than -24 dB of side against
   mid, because a chord ringing in a hall is tonal and wide, and is a room. A
   tail made wide by a hard-panned bare tone passes unjudged).
-- `sounds`: each cue's `role`, `tier` and the bed it plays `over` (with
+- `sounds`: each cue's `role`, `tier`, the device it plays `on` (`board`
+  unless said, `phone`, or `both`; a cue on `both` is judged at the board's
+  level) and the bed it plays `over` (with
   `duckDb`). A name ending in `*` matches by prefix (`bed-*`, `scene-*`). A
   cue marked `centred` is centred and dry by design (a phone has one
   speaker; a tail on a tick reads as a longer tick): the `centred` rules
   replace any of its rules that read the same metric, so it is judged for
   staying under -24 dB of side against mid instead of for width.
 - `familyRules` and `families`: relations across cues. A family has
-  `members`, a `key`, `pairs` and the pairs allowed to be `alike`. Each
+  `members`, a `key`, `pairs` and the pairs allowed to be `alike`; `home`
+  names the note the calls and answers are heard against when it is not the
+  key's tonic (the countdown runs over an A minor bed, and the room's home is
+  still C). Each
   member's pitched energy is checked against the key, above `minHz` (a sub
   is felt, not heard as a note); a member the family lists as `rough` is not
   (a buzzer's detuned partners are off pitch on purpose). A cue's phrase is its
-  line: the steady notes a listener follows. A drum that drops in pitch, a
-  passing glide and a partial the tracker flips to in the middle of a note are
-  left out; a note struck again counts again. A role rule reads it as
+  line: the steady notes a listener follows. A drum's drop or a glide shorter
+  than `glideMs` (60 ms) and a partial the tracker flips to in the middle of a
+  note are left out; a longer glide is heard and counts, at the pitch the
+  tracker gives it; a note struck again counts again. A role rule reads it as
   `line.contour` and `line.notes`, and reads `span.bodyMs` for how long after
   its onset a sound stays within 10 dB of its peak (`anatomy.bodyMs` counts
   only the frames above that line, so a sound riding the line reads short).
   A pair is `positive`,
   `negative`, `mirror` or `echo`. A call must end off the tonic, however it moves; a
   positive answer must hold or rise, end on the tonic or its third and touch
-  the note the call ended on; a negative one must fall; an answer must quote
+  the note the call ended on; a negative one must fall and land off the
+  tonic (bad news does not come home); an answer must quote
   the call's intervals and rhythm somewhere in its line (a negative answer
   turns the intervals over, and an interval four semitones out counts as
   another interval); an answer must start within an octave and a half of the
@@ -682,25 +739,35 @@ where. `compare` stacks the two takes of a sound on one time axis.
 - `overlaps` and `overlapRules`: sounds that play at the same moment in a
   game, each a `members` list of a `sound` with `at` (milliseconds after the
   first), `on` (the device, `board` unless said; a phone and the board do not
-  mix electrically) and, for a bed, `stopMs` (when it stops: it fades with
+  mix electrically), `rate` (the cue at another rate, as a place in Sketch
+  plays its bell: the stored WAV resampled, its notes and times scaled with
+  it) and, for a bed, `stopMs` (when it stops: it fades with
   the engine's 300 ms constant, and only notes it scheduled up to 150 ms
   ahead still sound), plus `land` pairs whose first note should strike with a
-  note of the other. Each is judged from the take's stored WAVs and metrics,
-  with no rendering: `clash` (the longest overlap between steady notes of two
-  members a semitone, a tritone or a major seventh apart, in any octave, each
+  note of the other and `inside` pairs whose first must not sound its first
+  note before the other's first note. Each is judged from the take's stored
+  WAVs and metrics, with no rendering: `clash` (the longest overlap between
+  steady notes of two members a semitone, a tritone or a major seventh apart,
+  or a whole tone where both notes ring 200 ms or more, in any octave, each
   within 15 dB of its member's loudest note: under 40 ms passes, under 100
   warns), `land` (the first event of one against the nearest event of the
-  other: 15 ms passes, 30 warns), and for each device with two or more
-  members `peak` (the true peak of the members mixed at their offsets, a bed
-  ducked as its cue ducks it: -1.5 dBTP passes, -0.5 warns) and `heard` (for
-  each overlapping pair, the quieter, or the cue over a bed, against the
-  other, by the masking measure taken at one moment: in each band, the
-  quieter's loudest 100 ms against the other's level in that same 100 ms. A
-  band holding a twentieth of its energy clears by 6 dB, or its main band
-  within 6 dB warns. A note that lands in a gap of the louder sound, such as
-  an overtake's mallet between the award's thud and its first bell, is heard,
-  and one that lands on the louder sound's hit is not; the result is only as
-  good as the row's offsets).
+  other: 15 ms passes, 30 warns), `inside` (15 ms early passes, 30 warns), and
+  for each device with two or more members `peak` (the true peak of the
+  stored audio mixed at the offsets, a bed ducked as its cue ducks it, before
+  the limiter: -1.5 dBTP passes, -0.5 warns; a sum over the limiter's
+  threshold in the take's `recipes.json` says it needs an engine render, a
+  scene, since rows do not go through the mixer) and `heard` (for each
+  overlapping pair, the quieter, or the cue over a bed, against the other, by
+  the masking measure taken at one moment: in each band, the quieter's
+  loudest 100 ms against the other's level over that 100 ms and the
+  `beforeMs` (50) before it, since a hit masks what follows it for a while.
+  It passes when the quieter's main band, the one holding most of its energy,
+  sits within 5 dB of the other in that band and one band carrying a
+  twentieth of its energy clears by 6 dB; a main band within 10 dB warns.
+  Those two thresholds are set so that a stamp 100 ms into the slam is
+  buried and one 300 ms in is heard. A note that lands in a gap of the louder
+  sound is heard, and one that lands on the louder sound's hit is not; the
+  result is only as good as the row's offsets).
 - A sound's score is the weighted share of its rules that pass (a warn counts
   half), out of 100. A take's score weighs the mean sound score against the
   mean of the family and overlap scores together (`take`).
@@ -750,6 +817,17 @@ Limits:
   note is not one.
 - `impliedDb` needs a steady low note; a fast pitch drop reads as having no
   harmonics.
+- `phon` assumes one playback level for every device: a phone at arm's
+  length and a television across the room both play a full-scale 1 kHz sine
+  at 84 dB SPL. On take 10-master, ten decibels either way moves a cue's
+  distance from its tier's median by 0.4 phon at the median and 1.7 at most,
+  and no cue more than two places in its tier's order.
+- `clash` follows each member's strongest partial: a bell that rings on under
+  a louder later note reads only as long as it stays the strongest, so its
+  clash with another member's note can go unseen.
+- A member at a `rate` is its WAV resampled. The engine scales a recipe's
+  times and pitches together, so this matches except a send's tail, which
+  runs that much faster.
 - The speaker models are highpass filters, not measurements of a phone or a
   television.
 - Reference packs are normalized near full scale, so calibration is not
