@@ -983,7 +983,9 @@ cue takes about 25 ms.
   band and no held level, which the whoosh rules would call a rumble. A bed
   holds its own level (`holds`: `loudness.integrated` within 2.5 dB of its
   bed's `BED_LEVELS` in `tools/loudness.ts`, empty to full by intensity,
-  `relativeTo: "bed"`). A rule names a
+  `relativeTo: "bed"`). A role's rule with the id of a rule in `every` is
+  read in its place: a scene is the limiter's output, so its `peak` asks
+  what the limiter let through, not whether a cue reaches it. A rule names a
   `metric`, a `pass` range and a wider `warn` range (`null` leaves an end
   open), a `weight`, and the advice to print when the value is `low` or
   `high`; `relativeTo: "tier"` shifts the ranges by the sound's tier level
@@ -1208,11 +1210,11 @@ Limits:
 - `reanalyse` measures 16-bit WAVs. A figure that reads a sound's quietest
   part, such as the `burstDb` of a 30 ms tick, can differ from the render's.
 - `harsh` reads the strongest third-octave between 2 and 5 kHz against its
-  neighbours, so a bell whose own note lies there reads harsh: `phone-award`'s
-  C7 stands 5.4 dB over them and warns.
+  neighbours, so a bell whose own note lies there reads harsh, as
+  `phone-award`'s C7 does.
 - A bar struck again while it still rings can read as one event:
-  `poker-level`'s second G raises 2 to 6 kHz by 17 dB and the whole sound by
-  3, and its events are one, so `notes` and `gesture` do not see the strike.
+  `poker-level`'s second G is heard as a strike, a rise between 2 and 6 kHz,
+  yet its events are one, so `notes` and `gesture` do not see it.
   No rule checks that each note a band chart writes is heard as its own
   strike; `on-beat` reads when each note arrives, not that it stands out of
   what rings before it.

@@ -187,7 +187,8 @@ export function judged(rules: Rules, metrics: Metrics, entry: Entry = {}): Metri
 const forBand = (rule: { band?: boolean }, entry: Entry) => rule.band === undefined || rule.band === !!entry.band
 
 export function rulesFor(rules: Rules, entry: Entry, role: string | null): Rule[] {
-  const all = [...rules.every, ...(role ? rules.roles[role].rules : [])]
+  const own = role ? rules.roles[role].rules : []
+  const all = [...rules.every.filter((rule) => !own.some((o) => o.id === rule.id)), ...own]
     .filter((rule) => (!rule.on || playsOn(entry, rule.on)) && forBand(rule, entry))
     .map((rule) => (rule.needs && !forBand(rule.needs, entry) ? { ...rule, needs: undefined } : rule))
   if (!entry.centred) return all

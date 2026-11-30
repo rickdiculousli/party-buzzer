@@ -664,6 +664,13 @@ test('the audition server only serves files inside a take', () => {
     assert.equal(takeFile(bad), null, bad)
 })
 
+test('a role\'s rule with the id of a shared rule is read in its place', () => {
+  const rules = loadRules()
+  const peaks = (role: string) => rulesFor(rules, {}, role).filter((r) => r.id === 'peak')
+  assert.deepEqual(peaks('scene').map((r) => r.pass), [rules.roles.scene.rules.find((r) => r.id === 'peak')!.pass])
+  assert.deepEqual(peaks('chime').map((r) => r.pass), [rules.every.find((r) => r.id === 'peak')!.pass])
+})
+
 test('a recipe file\'s look is named for the file and the recipe, and judged as the cue it names', () => {
   const layers = [{ source: 'sine' }]
   assert.deepEqual(recipeIn('cache/try/a.json', { leader: layers, other: layers }, 'other'), { recipe: layers, cue: 'other', name: 'a-other' })

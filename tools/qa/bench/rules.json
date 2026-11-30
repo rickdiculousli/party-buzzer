@@ -197,6 +197,7 @@
       "about": "A stretch of a game through the whole mixer: the limiter stays out of it and the hero moment is the loudest thing.",
       "rules": [
         {"id": "limiter", "metric": "mixer.limiterDb", "pass": [-1, null], "warn": [-3, null], "unit": "dB", "weight": 2, "low": "the limiter pulls {value}; cues should not reach it ({target})"},
+        {"id": "peak", "metric": "loudness.truePeakDb", "pass": [null, -1.5], "warn": [null, -0.5], "unit": "dBTP", "weight": 2, "high": "true peak {value} out of the limiter; it should hold the room's output {target}"},
         {"id": "top", "metric": "loudness.momentary", "pass": [null, -12], "warn": [null, -10], "unit": "LUFS", "high": "its loudest 400 ms is {value}; wants {target}"}
       ]
     }
