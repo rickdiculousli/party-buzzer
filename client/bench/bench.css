@@ -142,3 +142,44 @@ tr.is-at .bench__name { color: var(--tungsten); }
 }
 .bench__picture img { display: block; width: 100%; max-width: 1500px; height: auto; }
 .bench__about { margin: 0 0 var(--s2); font-size: var(--t-sm); color: var(--dim); max-width: 70rem; }
+
+.tunes { display: grid; grid-template-rows: auto auto minmax(0, 1fr); height: 100dvh; overflow: hidden; }
+.tunes__body { overflow: auto; padding: var(--s3) var(--s4) var(--s7); }
+.tunes__pick { margin-left: var(--s1); padding: var(--s1) var(--s2); background: var(--raise); color: var(--chalk); border: 1px solid var(--rule); font: inherit; }
+.tunes__said { display: grid; gap: var(--s1); margin-bottom: var(--s5); max-width: 62rem; }
+.tunes__copy { width: 100%; padding: var(--s2); background: var(--raise); color: var(--chalk); border: 1px solid var(--rule); font-family: var(--mono); font-size: var(--t-sm); resize: vertical; }
+.tunes__group { display: grid; gap: var(--s4); margin-bottom: var(--s6); max-width: 62rem; }
+
+.tune { display: grid; gap: var(--s2); padding: var(--s3); background: var(--panel); border: 1px solid var(--rule); border-left-width: 4px; }
+.tune.is-ok { border-left-color: var(--id-6); }
+.tune.is-change { border-left-color: var(--tally); }
+.tune__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s2) var(--s4); }
+.tune__title { font-family: var(--display); font-size: var(--t-lg); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.tune__about, .tune__same { font-size: var(--t-sm); color: var(--dim); }
+.tune__tempo { margin: 0; font-size: var(--t-sm); color: var(--chalk); }
+.tune__plays, .tune__say { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s3); }
+.tune__plays .btn.is-playing { box-shadow: 0 0 0 2px var(--brass-lit); }
+.tune__say .btn.is-on { background: var(--tungsten); color: var(--stage); }
+.tune__note-in { flex: 1 1 18rem; padding: var(--s2); background: var(--raise); color: var(--chalk); border: 1px solid var(--rule); font: inherit; font-size: var(--t-sm); }
+
+.tune__roll { display: block; width: 100%; height: auto; background: var(--stage); border: 1px solid var(--rule); }
+.tune__roll.is-faint { opacity: 0.55; }
+.tune__beat { stroke: var(--rule); stroke-width: 0.5; }
+.tune__bar { stroke: var(--graphite); stroke-width: 1; }
+.tune__c { stroke: var(--rule); stroke-width: 0.5; stroke-dasharray: 2 3; }
+.tune__mark { fill: var(--dim); font-family: var(--mono); font-size: 8px; }
+.tune__name { fill: var(--chalk); font-family: var(--mono); font-size: 8px; }
+.tune__note, .tune__hit { fill: var(--c); }
+.tune__slide { stroke: var(--c); stroke-width: 1.5; opacity: 0.6; }
+.tune__makers { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin: 0; font-size: var(--t-xs); color: var(--dim); }
+.tune__maker::before { content: ''; display: inline-block; width: 0.7em; height: 0.7em; margin-right: var(--s1); background: var(--c); }
+.is-c0 { --c: var(--tungsten); }
+.is-c1 { --c: var(--cyan); }
+.is-c2 { --c: var(--id-6); }
+.is-c3 { --c: var(--id-5); }
+.is-c4 { --c: var(--id-3); }
+.is-c5 { --c: var(--id-4); }
+.is-c6 { --c: var(--id-2); }
+.is-c7 { --c: var(--silver); }
+.is-c8 { --c: var(--bronze); }
+.is-c9 { --c: var(--paper); }
