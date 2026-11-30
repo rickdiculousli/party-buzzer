@@ -1,12 +1,22 @@
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { Voice } from '../client/band/charts.ts'
-import { check, loadRecords, pinOf, stale } from './band/record.ts'
+import { check as checkRecords, loadRecords, pinOf, stale } from './band/record.ts'
 import { fontSource, loadManifest } from './band/manifest.ts'
 import { finish, RATE } from './band/render.ts'
+import { check, describe, REFERENCE, sampleMaps } from './band/reference.ts'
 
 test('every committed band WAV is the render of its chart, its entry in charts.ts and its pinned instruments', () => {
-  assert.deepEqual(check(), [])
+  assert.deepEqual(checkRecords(), [])
+})
+
+const MAPS = sampleMaps()
+
+test(`every example in the Strudel reference runs on the pinned Strudel packages, ${MAPS ? 'sample names included' : 'sample names skipped: the sample maps are not in cache/band/instruments/'}`, async () => {
+  const report = await check(readFileSync(REFERENCE, 'utf8'), MAPS)
+  assert.ok(report.examples > 0)
+  assert.deepEqual(report.failures.map((f) => describe(REFERENCE, f)), [])
 })
 
 test('a WAV is stale when its chart, its entry, the renderer or an instrument has changed, and when it was never rendered', () => {
