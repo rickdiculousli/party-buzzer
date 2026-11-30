@@ -26,6 +26,7 @@ export const CHARTS = {
   'phone-up': { channels: 1, cycles: 1, tail: 0.05 },
   'sketch-close': { channels: 1, cycles: 1, tail: 0.05 },
   'poker-auto': { channels: 1, cycles: 1, tail: 0.05 },
+  penalty: { channels: 2, cycles: 1, tail: 0.3 },
   'groove-bass': { channels: 1, slotMs: 900, slots: [40, 41, 43, 45, 47, 48, 50, 52, 55, 57] },
   'groove-hook': { channels: 1, slotMs: 500, slots: [67, 69, 72, 74, 76, 79, 81, 84] },
   'groove-keys': { channels: 1, slotMs: 2850, slots: [57, 60, 64, 65, 67, 69, 71, 72, 74, 76] },

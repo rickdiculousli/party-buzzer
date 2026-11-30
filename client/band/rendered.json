@@ -107,6 +107,16 @@
     },
     "wav": "04e3e71cf33f39716d78852b3d76109fe18a0cf3233237915509a18946d35a43"
   },
+  "penalty": {
+    "chart": "cfb00d397e7b517f89fc380ec5361c7633ac6c4e2391263dbbfdd1d18cdd5561",
+    "params": "4fdd0bebb21e0fbd29525b9b392f117c8c54e1b9288ee6c5c9d94603941c62fa",
+    "renderer": "817bf8e5c4efd86f",
+    "instruments": {
+      "GeneralUserGS/0570_GeneralUserGS_sf2_file.js": "28fee302cf25f1beb0f5012dd28854c646c11293b9b6eb6a832e6901744fa7ab",
+      "GeneralUserGS/0571_GeneralUserGS_sf2_file.js": "0d5336f57e3c6d99b7fd1e2b5c83846b675c020bf2d26bb7fd7824859530bf25"
+    },
+    "wav": "aeac2e97a48d8aa5ca7b97cf82d6b7529c218aa89bd5166b32206ac682c76e18"
+  },
   "phone-award": {
     "chart": "790814844e0ffa7bcc97003028e5e76fdbf6ff6e10a81b9dfbe54b85e303b986",
     "params": "b07c34dd443b33fcf33339b42069cbbcd5cb46e93866bd6ea5d83fcfb4eaaeb3",
@@ -210,18 +220,15 @@
     "wav": "7aab31f551cadacb07c36bb421274ded077c3fd3114fbd7d2a25c47c8da13c55"
   },
   "poker-win": {
-    "chart": "cac095dd276e273420cbb5ffa57644a109a995f40414f9aa8d7873e4fbefb62c",
+    "chart": "a6d17d7a4b379f806494fcdb02e0c051f11c04dfe0aee977d86622810f7de54a",
     "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",
     "renderer": "817bf8e5c4efd86f",
     "instruments": {
       "JCLive/0090_JCLive_sf2_file.js": "86b17eb2a709f9c983954f039638d37ac1fad4d0225e4a68f6dda293d351c3ac",
-      "VCSL/Idiophones/Struck%20Idiophones/Vibraphone/Hard%20Mallets/Vibes_hard_A4_v3_rr1_Main.wav": "651d8210d3f83596380481c46726bbf82bd07c24c5048a815aa5db218d094ae4",
-      "VCSL/Idiophones/Struck%20Idiophones/Vibraphone/Hard%20Mallets/Vibes_hard_B3_v3_rr1_Main.wav": "357065002fa8e4f1af51a4214ccff71e964393068f1229c7be20647d05e98dcd",
       "VCSL/Idiophones/Struck%20Idiophones/Vibraphone/Hard%20Mallets/Vibes_hard_C5_v3_rr1_Main.wav": "2aa1bde8ca38dcfccb07641d7d8514f3df6e8f523287055f7fdc4b54d8224bdb",
-      "VCSL/Idiophones/Struck%20Idiophones/Vibraphone/Hard%20Mallets/Vibes_hard_F4_v3_rr1_Main.wav": "b6bc7264f3cd0ed04487d4e9c6f7548d8a23f001f689ec5ec048d45c49e5941a",
       "VCSL/map": "e93787632f4a73904e694a6f3501662fed0edb7d698a869a010039939fe88000"
     },
-    "wav": "1154b4461d5f3ddcde8508931a4d8e561e5ac53fcbee764a42fa471a86da956b"
+    "wav": "152729988a161ef96b92d4ea47f7ed2e676e9f91e3a84ab7c151fba3e56e262c"
   },
   "sketch-close": {
     "chart": "be9b94f10ee903f3b75e7fa33b810837e19aa3d40cb2496f18ded17cd69c2131",
@@ -319,15 +326,13 @@
     "wav": "6d816731a7a4fd5e4a1fe873eda6b3c3f253e95c8b96fdaad0852359901b8421"
   },
   "time-up-chime": {
-    "chart": "ac1314147e5342bf238b54b0ecf690c2121643ed7ffe3a7aff5afe2d3b2f0bf6",
+    "chart": "dd639132819714c9830ee02d81bcb6bfccb73105c360dea23537655fa2e2c741",
     "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",
     "renderer": "817bf8e5c4efd86f",
     "instruments": {
-      "VCSL/Idiophones/Struck%20Idiophones/Vibraphone/Hard%20Mallets/Vibes_hard_B3_v3_rr1_Main.wav": "357065002fa8e4f1af51a4214ccff71e964393068f1229c7be20647d05e98dcd",
-      "VCSL/Idiophones/Struck%20Idiophones/Vibraphone/Hard%20Mallets/Vibes_hard_F4_v3_rr1_Main.wav": "b6bc7264f3cd0ed04487d4e9c6f7548d8a23f001f689ec5ec048d45c49e5941a",
-      "VCSL/map": "e93787632f4a73904e694a6f3501662fed0edb7d698a869a010039939fe88000"
+      "JCLive/0120_JCLive_sf2_file.js": "313e0dd8dc1310326a5483ace60378719aaedb976565ee802dc1bb5d539cff43"
     },
-    "wav": "788c9a71080ae4455060baad07de71af3faf031416abeb2be392e4877ebe8862"
+    "wav": "11e453ccdc08ff876cc7e3ae670265501d2eb8ac5e868bf9f5e24541175954df"
   },
   "wrong": {
     "chart": "520ca6199467fc5235c1f839577b234224c62cfb2f3eaeab801cfcbc464b01c3",

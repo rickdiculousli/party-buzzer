@@ -1,8 +1,7 @@
-setcpm(60/2.6)
+setcpm(60/2.27)
 
 const rung = x => stack(x.decay(.25).velocity(.3), x.decay(.7).velocity(.4), x.decay(1.5).velocity(.3)).sustain(0)
 
-$: note("c4@11 e4@11 g4@11 ~@227").s("vibraphone").release(".015 .015 .04 0").gain(.35).pan(".35 .45 .55 .5")
-$: rung(note("~@33 c5@227").s("gm_glockenspiel").n(0)).gain(1.3)
-$: rung(note("~@33 e5@227").s("gm_glockenspiel").n(0)).gain(.6).pan(.6)
-$: note("~@33 c5@227").s("vibraphone").duration(.2).release(.6).gain(.35)
+$: rung(note("c5").s("gm_glockenspiel").n(0)).gain(1.3)
+$: rung(note("e5").s("gm_glockenspiel").n(0)).gain(.6).pan(.6)
+$: note("c5").s("vibraphone").duration(.229).release(.6).gain(.35)

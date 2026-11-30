@@ -47,7 +47,8 @@
       "credit": "JCLive soundfont, converted for the web by WebAudioFont (Sergey Surikov)",
       "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
       "files": {
-        "0090_JCLive_sf2_file.js": "86b17eb2a709f9c983954f039638d37ac1fad4d0225e4a68f6dda293d351c3ac"
+        "0090_JCLive_sf2_file.js": "86b17eb2a709f9c983954f039638d37ac1fad4d0225e4a68f6dda293d351c3ac",
+        "0120_JCLive_sf2_file.js": "313e0dd8dc1310326a5483ace60378719aaedb976565ee802dc1bb5d539cff43"
       }
     },
     "Acoustic_Guitar": {
