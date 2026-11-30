@@ -24,11 +24,17 @@ a review, add it here, dated, with the reason he gave.
   a card's whoosh is expected to be quieter than the rest. Slight differences
   between cues are not a problem; fix the ones a listener would notice.
   (2026-11-29)
-- **Every cue and bed is synthesized from recipes.** No shipped cue plays an
-  audio file, every cue sits on a tier, and nothing peaks over full scale; the
-  buzz-in (`leader`) is the hero cue. Music is two procedural beds, `groove`
-  and `tension`. Rick asked for a zero-dependency procedural sound and music
-  engine. (2026-11-28)
+- **The sound engine has no runtime dependency, and the music is two
+  procedural beds**, `groove` and `tension`. Rick asked for a zero-dependency
+  procedural sound and music engine. Every cue sits on a tier and nothing
+  peaks over full scale; the buzz-in (`leader`) is the hero cue. (2026-11-28)
+- **Bells, dings, gongs and ticks stay synthesized as they are.** He likes
+  them. (2026-11-29)
+- **Multi-note moments, the groove and the tension are played by brass and
+  stage instruments.** A raw oscillator tone reads as chiptune and distracts
+  from the stage-and-light look. Their beats and melodies are right and stay;
+  only the tone changes. He asked for Strudel and the instruments inside it.
+  (2026-11-29)
 
 ## Look and motion
 
