@@ -124,7 +124,8 @@ function App() {
     fetch('./__bench/takes').then((r) => r.json()).then((j: { takes: Take[] }) => {
       setTakes(j.takes)
       setBefore((j.takes.find((t) => t.id === '12-balance') ?? j.takes[0])?.id ?? '')
-      setNow(j.takes.at(-1)?.id ?? '')
+      const full = Math.max(0, ...j.takes.map((t) => t.sounds.length))
+      setNow(j.takes.filter((t) => t.sounds.length === full).at(-1)?.id ?? '')
     }).catch((e: Error) => setError(e.message))
   }, [])
 
