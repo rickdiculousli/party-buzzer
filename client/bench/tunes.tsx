@@ -28,7 +28,15 @@ function once(notes: Note[]): Note[] {
 }
 
 const pitched = (t: Tune | undefined) => once(t?.notes ?? []).filter((n) => n.midi !== null && n.to === undefined)
-const outline = (t: Tune | undefined) => [...new Set(pitched(t).map((n) => `${Math.round(n.at / 20)}|${Math.round(n.midi!)}`))].sort().join(' ')
+const NEAR = 25
+function outline(t: Tune | undefined): [midi: number, at: number][] {
+  const all = pitched(t).map((n): [number, number] => [Math.round(n.midi!), n.at]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  return all.filter(([midi, at], i) => !i || all[i - 1][0] !== midi || at - all[i - 1][1] > NEAR)
+}
+function alike(a: Tune, b: Tune): boolean {
+  const x = outline(a), y = outline(b)
+  return x.length === y.length && x.every(([midi, at], i) => midi === y[i][0] && Math.abs(at - y[i][1]) <= NEAR)
+}
 
 function starts(t: Tune): number[] {
   const out: number[] = []
@@ -185,7 +193,7 @@ function App() {
               const tune = sheet[row.name]
               if (!tune) return null
               const was = old?.[row.name]
-              const same = !!was && outline(was) === outline(tune)
+              const same = !!was && alike(was, tune)
               const both = [...pitched(tune), ...(was && !same ? pitched(was) : [])].map((n) => n.midi!)
               const low = Math.floor(both.length ? Math.min(...both) : 60) - 2, high = Math.ceil(both.length ? Math.max(...both) : 60) + 2
               const span = tune.bpm ? (240000 / tune.bpm) * (tune.bars ?? 1) : Math.max(500, Math.ceil(Math.max(...tune.notes.map((n) => n.at + n.ms), ...(was && !same ? was.notes.map((n) => n.at + n.ms) : [0])) / 100) * 100)

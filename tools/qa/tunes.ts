@@ -100,7 +100,7 @@ export async function tunes(take: string): Promise<Record<string, Tune>> {
   for (const [name, chart] of Object.entries(charts)) {
     const { slots, slotMs } = chart
     const played = await play(readFileSync(join(at, 'client', 'band', `${name}.strudel`), 'utf8'), slots?.length ?? chart.cycles ?? 1)
-    if (slots && slotMs) read.set(name, slots.map((s, i) => ({ at: i * slotMs, ms: Math.max(0, ...played.filter((n) => Math.round(n.at / slotMs) === i).map((n) => n.ms)) || slotMs, midi: typeof s === 'number' ? s : null, by: typeof s === 'number' ? name : `${name} ${s}`, gain: 1 })))
+    if (slots && slotMs) read.set(name, slots.map((s, i) => ({ at: i * slotMs, ms: Math.max(0, ...played.filter((n) => Math.round(n.at / slotMs) === i).map((n) => n.ms)) || slotMs, midi: typeof s === 'number' ? s : null, by: typeof s === 'number' ? name : `${name} ${s.replace(/-\d+$/, '')}`, gain: 1 })))
     else read.set(name, played)
   }
   const chart = (file: string) => read.get(file.split('/').pop()!.replace(/\.wav$/, '')) ?? []
