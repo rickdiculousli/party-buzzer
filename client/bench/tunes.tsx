@@ -201,6 +201,7 @@ function App() {
       <header class="bench__head">
         <h1 class="bench__title">Tune sheet</h1>
         <a class="btn btn--ghost" href="./bench.html">Sound bench</a>
+        <a class="btn btn--ghost" href="./tones.html">Tone test</a>
         <label class="bench__keys">before <select class="tunes__pick" value={before} onChange={(e) => setBefore((e.target as HTMLSelectElement).value)}>{takes.map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}</select></label>
         <label class="bench__keys">now <select class="tunes__pick" value={now} onChange={(e) => setNow((e.target as HTMLSelectElement).value)}>{takes.map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}</select></label>
         <label class="bench__keys"><input type="checkbox" checked={foley} onChange={(e) => setFoley((e.target as HTMLInputElement).checked)} /> ticks and foley</label>

@@ -185,3 +185,12 @@ tr.is-at .bench__name { color: var(--tungsten); }
 .is-c7 { --c: var(--silver); }
 .is-c8 { --c: var(--bronze); }
 .is-c9 { --c: var(--paper); }
+
+.tones__strip { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 10rem)); gap: var(--s2); }
+.tones__tone { display: grid; gap: var(--s1); min-width: 0; }
+.tones__tone .btn { padding: var(--s2) var(--s1); overflow-wrap: anywhere; }
+.tones__tone .btn.is-at { border-color: var(--tungsten); }
+.tones__tone .btn.is-playing { box-shadow: 0 0 0 2px var(--brass-lit); }
+.tones__pick { justify-self: center; font-size: var(--t-xs); color: var(--dim); cursor: pointer; }
+.tones__pick.is-on { color: var(--tungsten); font-weight: 600; }
+.tones__how { margin: 0; font-size: var(--t-xs); line-height: 1.4; color: var(--dim); max-width: 62rem; }

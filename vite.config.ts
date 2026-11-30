@@ -8,7 +8,7 @@ import { defineConfig, type Plugin } from 'vite'
 import preact from '@preact/preset-vite'
 import { ffmpegArgs, creditsRow, safeOut, safeRaw } from './tools/sndlib.ts'
 import { setConstant } from './tools/tunables.ts'
-import { takeFile, twins } from './tools/qa/bench/serve.ts'
+import { takeFile, toneFile, twins } from './tools/qa/bench/serve.ts'
 
 const run = promisify(execFile)
 
@@ -26,6 +26,7 @@ const RAW = fileURLToPath(new URL('./sounds/raw', import.meta.url))
 const OUT = fileURLToPath(new URL('./client/public/sounds', import.meta.url))
 const CREDITS = fileURLToPath(new URL('./client/public/sounds/CREDITS.md', import.meta.url))
 const TAKES = fileURLToPath(new URL('./.qa/sound/takes', import.meta.url))
+const TONES = fileURLToPath(new URL('./.qa/sound/tones', import.meta.url))
 
 function animSave(): Plugin {
   return {
@@ -233,6 +234,34 @@ function benchTakes(): Plugin {
         res.setHeader('content-type', 'application/json')
         res.setHeader('cache-control', 'no-cache')
         res.end(JSON.stringify({ same: twins(TAKES, before, now) }))
+      })
+
+      server.middlewares.use('/__bench/tones', async (_req, res) => {
+        res.setHeader('content-type', 'application/json')
+        res.setHeader('cache-control', 'no-cache')
+        const sets: unknown[] = []
+        for (const id of (await readdir(TONES).catch(() => [] as string[])).sort()) {
+          try {
+            sets.push({ id, ...JSON.parse(await readFile(resolve(TONES, id, 'tones.json'), 'utf8')) })
+          } catch {}
+        }
+        res.end(JSON.stringify({ sets }))
+      })
+
+      server.middlewares.use('/__bench/tone', (req, res) => {
+        const file = toneFile(req.url ?? '')
+        if (!file) {
+          res.statusCode = 400
+          return res.end('bad path')
+        }
+        res.setHeader('content-type', file.type)
+        res.setHeader('cache-control', 'no-cache')
+        createReadStream(resolve(TONES, file.set, file.path))
+          .on('error', () => {
+            res.statusCode = 404
+            res.end('not found')
+          })
+          .pipe(res)
       })
 
       server.middlewares.use('/__bench/file', (req, res) => {
