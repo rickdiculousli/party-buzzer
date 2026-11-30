@@ -57,6 +57,35 @@ export function examples(markdown: string): Example[] {
   return found
 }
 
+export type Written = { at: number; midi: number | null }
+
+export async function writtenNotes(code: string, cycles: number): Promise<Written[]> {
+  const saved = { log: console.log, warn: console.warn, error: console.error, fetch: globalThis.fetch }
+  console.log = console.warn = console.error = () => {}
+  globalThis.fetch = async () => { throw new Error('network is disabled while a chart is read') }
+  try {
+    const core = await import('@strudel/core')
+    const mini = await import('@strudel/mini')
+    const tonal = await import('@strudel/tonal')
+    const webaudio = await import('@strudel/webaudio')
+    const { transpiler } = await import('@strudel/transpiler')
+    await core.evalScope(core, mini, tonal, webaudio)
+    let failed: Error | undefined
+    const repl = core.repl({ defaultOutput: () => {}, getTime: () => 0, transpiler, onEvalError: (err: Error) => (failed = err) })
+    const pattern = await repl.evaluate(code, false)
+    if (failed || !pattern) throw failed ?? new Error('the chart evaluates to no pattern')
+    const cps = repl.scheduler.cps as number
+    const midi = (v: Record<string, unknown>) => typeof v.freq === 'number' ? core.freqToMidi(v.freq) : typeof v.note === 'number' ? v.note : typeof v.note === 'string' ? core.noteToMidi(v.note) : null
+    return (pattern.queryArc(0, cycles, { _cps: cps }) as { whole: { begin: { valueOf(): number } }; value: Record<string, unknown>; hasOnset(): boolean }[])
+      .filter((h) => h.hasOnset())
+      .map((h) => ({ at: h.whole.begin.valueOf() / cps, midi: typeof h.value === 'object' ? midi(h.value) : null }))
+      .sort((a, b) => a.at - b.at)
+  } finally {
+    Object.assign(console, { log: saved.log, warn: saved.warn, error: saved.error })
+    globalThis.fetch = saved.fetch
+  }
+}
+
 export async function check(markdown: string, samples: SampleMap[] | null): Promise<Report> {
   const saved = { log: console.log, warn: console.warn, error: console.error, fetch: globalThis.fetch }
   let captured: string[] | null = null

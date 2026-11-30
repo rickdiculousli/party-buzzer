@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { BED_LEVELS } from '../../loudness.ts'
 import { heard, lookup, type Metrics, similarity } from './analysis.ts'
 import { type Pcm, noteOf, percentile, pitchClass, round } from './dsp.ts'
 import type { Overlap, OverlapRules } from './overlaps.ts'
@@ -15,9 +16,10 @@ export type Rule = {
   warn?: Range
   in?: string[]
   warnIn?: string[]
-  relativeTo?: 'tier' | 'phonTier'
+  relativeTo?: 'tier' | 'phonTier' | 'bed'
   on?: 'board' | 'phone'
   when?: { metric: string; atLeast?: number; atMost?: number }
+  band?: boolean
   needs?: Omit<Rule, 'id' | 'weight' | 'needs'>
   unit?: string
   weight?: number
@@ -26,7 +28,7 @@ export type Rule = {
 }
 
 export type Surface = 'board' | 'phone' | 'both'
-export type Entry = { role?: string; voice?: string; tier?: string; trim?: number; over?: string; duckDb?: number; centred?: boolean; on?: Surface }
+export type Entry = { role?: string; tier?: string; trim?: number; over?: string; duckDb?: number; centred?: boolean; on?: Surface; band?: boolean; level?: number }
 
 export type Pair = { call: string; response: string; kind: 'positive' | 'negative' | 'mirror' | 'echo' }
 export type Family = {
@@ -48,7 +50,7 @@ export type FamilyRules = {
   motif: { pass: number; warn: number; weight: number }
   echo: { overDb: number; weight: number }
   link: { weight: number }
-  twin: { length: Range; levelDb: number; floorDb: number; noFloorDb: number; weight: number }
+  twin: { length: Range; levelPhon: number; floorDb: number; noFloorDb: number; weight: number }
   register: { maxOct: number; weight: number }
   rough: { atLeast: number; warnAtLeast: number; apart: number; weight: number }
   distinct: { warnAt: number; failAt: number; weight: number }
@@ -79,10 +81,28 @@ export const loadRules = (path = RULES_PATH): Rules => JSON.parse(readFileSync(p
 export type Result = { id: string; status: Status; value: number | string | null; target: string; weight: number; text: string }
 export type Verdict = { role: string | null; tier: string | null; score: number; results: Result[] }
 
+export const BAND_DIR = '/sounds/band/'
+
+export const bandPlayed = (layers: readonly { source?: unknown }[] = []): boolean =>
+  layers.some((l) => typeof l.source === 'object' && l.source !== null && String((l.source as { file?: unknown }).file).startsWith(BAND_DIR))
+
+export function bandCues(recipes: Record<string, readonly { source?: unknown }[]>, variants: Record<string, { cue: string }> = {}): Set<string> {
+  const cues = Object.keys(recipes).filter((cue) => bandPlayed(recipes[cue]))
+  return new Set([...cues, ...Object.entries(variants).filter(([, v]) => cues.includes(v.cue)).map(([name]) => name)])
+}
+
+export function bedLevel(name: string): number | undefined {
+  const [, bed, at] = name.match(/^bed-(\w+)-([\d.]+)$/) ?? []
+  const levels = (BED_LEVELS as Record<string, [number, number]>)[bed]
+  return levels ? levels[0] + (levels[1] - levels[0]) * Number(at) : undefined
+}
+
 export function entryFor(rules: Rules, name: string): Entry {
+  const level = bedLevel(name)
   if (rules.sounds[name]) return rules.sounds[name]
   const glob = Object.keys(rules.sounds).find((k) => k.endsWith('*') && name.startsWith(k.slice(0, -1)))
-  return glob ? rules.sounds[glob] : {}
+  const entry = glob ? rules.sounds[glob] : {}
+  return level === undefined ? entry : { ...entry, level }
 }
 
 const inside = (v: number, [lo, hi]: Range) => (lo === null || v >= lo) && (hi === null || v <= hi)
@@ -101,7 +121,7 @@ const fill = (template: string, value: string, target: string) => template.repla
 
 const WORSE: Status[] = ['skip', 'pass', 'warn', 'fail']
 
-export type Bases = { tier: number | null; phonTier: number | null }
+export type Bases = { tier: number | null; phonTier: number | null; bed?: number | null }
 
 export function check(rule: Rule, metrics: unknown, bases: Bases): Result {
   const own = verdictOf(rule, metrics, bases)
@@ -127,8 +147,8 @@ function verdictOf(rule: Rule, metrics: unknown, bases: Bases): Result {
     return { id: rule.id, status, value: v, target, weight, text: `${rule.id}: ${status === 'pass' ? `${v} (wants ${target})` : fill(rule.low ?? `${rule.metric} is {value}; wants {target}`, v, target)}` }
   }
   if (typeof value !== 'number' || !rule.pass) return skip(`${rule.metric} is not a number`)
-  const base = rule.relativeTo ? bases[rule.relativeTo] : 0
-  if (base === null) return skip('no tier')
+  const base = rule.relativeTo ? bases[rule.relativeTo] ?? null : 0
+  if (base === null) return skip(rule.relativeTo === 'bed' ? 'no level for this bed' : 'no tier')
   const pass = shift(rule.pass, base), warn = rule.warn ? shift(rule.warn, base) : null
   const status: Status = inside(value, pass) ? 'pass' : warn && inside(value, warn) ? 'warn' : 'fail'
   const target = describe(pass, unit), shown = `${tidy(value)}${unit ? ` ${unit}` : ''}`
@@ -164,9 +184,12 @@ export function judged(rules: Rules, metrics: Metrics, entry: Entry = {}): Metri
   return { ...metrics, line, span, played } as Metrics
 }
 
+const forBand = (rule: { band?: boolean }, entry: Entry) => rule.band === undefined || rule.band === !!entry.band
+
 export function rulesFor(rules: Rules, entry: Entry, role: string | null): Rule[] {
-  const voiced = entry.voice && entry.voice !== role ? rules.roles[entry.voice]?.rules ?? [] : []
-  const all = [...rules.every, ...(role ? rules.roles[role].rules : []), ...voiced].filter((rule) => !rule.on || playsOn(entry, rule.on))
+  const all = [...rules.every, ...(role ? rules.roles[role].rules : [])]
+    .filter((rule) => (!rule.on || playsOn(entry, rule.on)) && forBand(rule, entry))
+    .map((rule) => (rule.needs && !forBand(rule.needs, entry) ? { ...rule, needs: undefined } : rule))
   if (!entry.centred) return all
   const instead = rules.centred ?? []
   return [...all.filter((rule) => !instead.some((c) => c.metric === rule.metric)), ...instead]
@@ -175,7 +198,7 @@ export function rulesFor(rules: Rules, entry: Entry, role: string | null): Rule[
 export function judge(rules: Rules, entry: Entry, metrics: Metrics): Verdict {
   const role = entry.role && rules.roles[entry.role] ? entry.role : null
   const tier = entry.tier !== undefined && entry.tier in rules.tiers ? entry.tier : null
-  const bases: Bases = { tier: tier === null ? null : rules.tiers[tier] + (entry.trim ?? 0), phonTier: tier === null ? null : rules.phonTiers?.[tier] ?? null }
+  const bases: Bases = { tier: tier === null ? null : rules.tiers[tier] + (entry.trim ?? 0), phonTier: tier === null ? null : rules.phonTiers?.[tier] ?? null, bed: entry.level ?? null }
   const read = judged(rules, metrics, entry)
   const results = rulesFor(rules, entry, role).map((rule) => check(rule, read, bases))
   return { role, tier: entry.tier ?? null, score: scoreOf(results, rules.credit), results }
@@ -284,7 +307,12 @@ export const roughnessOf = (m: Metrics): number | null | undefined => m.roughnes
 
 export type FamilyVerdict = { id: string; score: number; results: Result[] }
 
-export function judgeFamily(rules: Rules, family: Family, all: Record<string, Metrics>): FamilyVerdict {
+const untracked = (p: Pair, band: ReadonlySet<string>) => {
+  const played = [p.call, p.response].filter((name) => band.has(name))
+  return `not judged: ${played.join(' and ')} ${played.length > 1 ? 'are' : 'is'} band audio, and the line tracker follows a recording's strongest partial, not the note its chart wrote`
+}
+
+export function judgeFamily(rules: Rules, family: Family, all: Record<string, Metrics>, band: ReadonlySet<string> = new Set()): FamilyVerdict {
   const fr = rules.familyRules
   const results: Result[] = []
   const members = family.members.filter((name) => all[name])
@@ -322,15 +350,17 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
     const tag = `${p.call}>${p.response}`
     if (missing(`pair ${tag}`, [p.call, p.response], fr.contour.weight)) continue
     const call = all[p.call], resp = all[p.response]
+    const tracked = !band.has(p.call) && !band.has(p.response)
     const shared = motif(lines[p.call], lines[p.response], p.kind === 'negative' || p.kind === 'mirror')
     const quote = (wants: string) => {
+      if (!tracked) return add(`motif ${tag}`, 'skip', null, '', fr.motif.weight, untracked(p, band))
       if (shared === null) return add(`motif ${tag}`, 'skip', null, `at least ${fr.motif.pass}`, fr.motif.weight, `no motif to compare: ${lines[p.call].midi.length > 1 ? p.response : p.call} holds fewer than two notes`)
       add(`motif ${tag}`, shared >= fr.motif.pass ? 'pass' : shared >= fr.motif.warn ? 'warn' : 'fail', shared, `at least ${fr.motif.pass}`, fr.motif.weight,
         shared >= fr.motif.pass ? `${p.kind === 'positive' ? 'shares' : 'mirrors'} the ${p.kind === 'mirror' ? "other's" : "call's"} interval and rhythm (${shared})` : `interval and rhythm similarity ${shared}; ${wants} (at least ${fr.motif.pass})`)
     }
     if (p.kind === 'echo') {
       const [a, b] = [lines[p.call].midi, lines[p.response].midi]
-      if (a.length > 1 && b.length > 1) quote('an echo plays the same motif')
+      if (!tracked || (a.length > 1 && b.length > 1)) quote('an echo plays the same motif')
       else if (a.length && b.length) {
         const same = b.length === 1 ? a.some((v) => degree(v) === degree(b[0])) : b.some((v) => degree(v) === degree(a[0]))
         add(`motif ${tag}`, same ? 'pass' : 'fail', null, `shares the note`, fr.motif.weight,
@@ -347,12 +377,13 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
     }
     if (p.kind === 'mirror') {
       quote('a mirrored pair keeps the rhythm and turns the interval over')
-      const length = round(resp.anatomy.bodyMs / Math.max(1, call.anatomy.bodyMs), 2)
-      const over = (name: string) => all[name].loudness.perceived - (rules.tiers[entryFor(rules, name).tier ?? ''] ?? 0) - (entryFor(rules, name).trim ?? 0)
+      const body = (m: Metrics) => Math.max(0, m.anatomy.bodyEndMs - m.anatomy.onsetMs)
+      const length = round(body(resp) / Math.max(1, body(call)), 2)
+      const over = (name: string) => all[name].loudness.phon - (rules.phonTiers[entryFor(rules, name).tier ?? ''] ?? 0)
       const level = round(over(p.response) - over(p.call), 1)
-      const ok = inside(length, fr.twin.length) && Math.abs(level) <= fr.twin.levelDb
-      add(`twin ${tag}`, ok ? 'pass' : 'warn', length, `${describe(fr.twin.length, 'x')} as long, within ${fr.twin.levelDb} dB`, fr.twin.weight,
-        ok ? `the same weight: ${length} times as long, ${level} dB apart against their tiers` : `${length} times as long and ${level} dB apart against their tiers; a mirrored pair differs in direction, not in length or loudness`)
+      const ok = inside(length, fr.twin.length) && Math.abs(level) <= fr.twin.levelPhon
+      add(`twin ${tag}`, ok ? 'pass' : 'warn', length, `${describe(fr.twin.length, 'x')} as long, within ${fr.twin.levelPhon} phon`, fr.twin.weight,
+        ok ? `the same weight: ${length} times as long, ${level} phon apart against their tiers as heard` : `${length} times as long and ${level} phon apart against their tiers as heard; a mirrored pair differs in direction, not in length or loudness`)
       const under = (name: string) => all[name].shape?.underDb
       const [a, b] = [under(p.call), under(p.response)]
       if (typeof a === 'number' && typeof b === 'number') {
@@ -364,13 +395,17 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
       }
       continue
     }
-    if (!calls.has(p.call)) {
+    if (!calls.has(p.call) && !band.has(p.call)) {
       calls.add(p.call)
       const last = endOf(p.call)
       const open = last !== null && !fr.contour.home.includes(degree(last))
       add(`call ${p.call}`, last === null ? 'skip' : open ? 'pass' : 'fail', last === null ? null : degree(last), `ends off the tonic`, fr.contour.weight,
         last === null ? `no pitch to end on` : open ? `asks a question: ends ${degree(last)} semitones above the tonic`
           : `does not ask: it ends on the tonic; a call ends off it, however it moves`)
+    }
+    if (!tracked) {
+      add(`answer ${tag}`, 'skip', null, '', fr.contour.weight, untracked(p, band))
+      continue
     }
     const move = contourOf(resp, lines[p.response])
     if (p.kind === 'positive') {
@@ -399,10 +434,10 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
       fits ? `the answer starts ${apart} octaves from where the call ended` : `the answer starts ${apart} octaves from where the call ended; past ${fr.register.maxOct} they stop reading as one phrase`)
   }
 
-  const bad = (family.rough ?? []).filter((name) => all[name])
+  const bad = (family.rough ?? []).filter((name) => all[name] && !band.has(name))
   if (bad.length) {
     const rr = fr.rough
-    const unmeasured = members.filter((name) => roughnessOf(all[name]) === undefined)
+    const unmeasured = members.filter((name) => !band.has(name) && roughnessOf(all[name]) === undefined)
     if (unmeasured.length) add('rough', 'skip', null, '', rr.weight, `roughness not measured for ${unmeasured.join(', ')}; reanalyse the take`)
     else {
       const read = (name: string) => roughnessOf(all[name]) ?? null
@@ -413,7 +448,7 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
           v === null ? 'no steady pitched stretch to judge' : status === 'pass' ? `rough, as bad news is (${v}, ${all[name].roughness.worst})` : `roughness ${v}: bad news beats (two tones about 20 Hz apart); wants ${rr.atLeast}`)
       }
       const heard = bad.map(read).filter((v): v is number => v !== null)
-      const clean = members.filter((name) => !bad.includes(name) && read(name) !== null)
+      const clean = members.filter((name) => !bad.includes(name) && !band.has(name) && read(name) !== null)
       if (heard.length && clean.length) {
         const least = Math.min(...heard)
         const roughest = clean.reduce((a, b) => (read(b)! > read(a)! ? b : a))

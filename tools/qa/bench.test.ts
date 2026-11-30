@@ -1,14 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { crc32, inflateSync } from 'node:zlib'
-import { analyze, implied, levels, loudness, masking, oneLine, roughness, similarity, stereo, storedStep, tonality, translation, type Metrics } from './bench/analysis.ts'
+import { analyze, dropout, implied, levels, loudness, masking, oneLine, repeatsIn, roughness, similarity, stereo, storedStep, tonality, translation, type Metrics } from './bench/analysis.ts'
+import { arrivals, bandLayer, cutDb } from './bench/band.ts'
 import { decodeWav, encodeWav, trim } from './bench/audio.ts'
 import { type Pcm, biquad, lowpass, mono, noteOf, truePeak } from './bench/dsp.ts'
 import { picture, thumb } from './bench/picture.ts'
 import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
-import { type Bases, type Rules, check, playedOf, describe, entryFor, judge, judgeFamily, lineOf, loadRules, motif, scoreOf, takeScore } from './bench/rules.ts'
+import { type Bases, type Rules, bandCues, check, playedOf, describe, entryFor, judge, judgeFamily, lineOf, loadRules, motif, rulesFor, scoreOf, takeScore } from './bench/rules.ts'
 import { atRate, judgeOverlap } from './bench/overlaps.ts'
 import { takeFile } from './bench/serve.ts'
+import { BED_LEVELS } from '../loudness.ts'
 
 const RATE = 48_000
 const TAU = 2 * Math.PI
@@ -253,28 +255,62 @@ test('two strikes give a dip between them and a decay each; the last one is the 
   near(strikes(0.3, 0.02).eventMs, 50, 15, 'a strike 12 dB or more under the loudest is not the last')
 })
 
-test('a keyed oscillator speaks at once and falls down a straight line; a blown note swells and wavers as it falls', () => {
-  const harmonic = (hz: number, amps: number[]) => (t: number) => amps.reduce((s, a, k) => s + a * Math.sin(TAU * hz * (k + 1) * t), 0)
-  const saw = harmonic(392, Array.from({ length: 10 }, (_, k) => 0.08 / (k + 1)))
-  const keyed = make(0.8, (t) => saw(t) * Math.min(1, t / 0.004) * 10 ** ((-12 * t * 10) / 20))
-  const breath = (t: number) => 1.2 * Math.sin(TAU * 5.7 * t + 1) + 0.9 * Math.sin(TAU * 9.1 * t + 2) + 0.6 * Math.sin(TAU * 13.3 * t)
-  const horn = harmonic(233, [0.02, 0.05, 0.08, 0.07, 0.05, 0.03, 0.02, 0.01])
-  const blown = make(0.8, (t) => horn(t) * Math.sin((Math.PI / 2) * Math.min(1, t / 0.07)) ** 2 * 10 ** ((breath(t) - 40 * t) / 20))
-  const k = analyze(mono(keyed, RATE)).metrics.voicing, b = analyze(mono(blown, RATE)).metrics.voicing
-  assert.equal(k.notes, 1)
-  assert.ok(k.speakMs! <= 10, `the keyed saw speaks in ${k.speakMs} ms`)
-  near(k.sagDbPer100!, -12, 2, 'the keyed saw falls 12 dB per 100 ms')
-  assert.ok(k.wanderDb! < 0.2, `and leaves a straight line by ${k.wanderDb} dB`)
-  assert.ok(b.speakMs! >= 30, `the blown note speaks in ${b.speakMs} ms`)
-  assert.ok(b.sagDbPer100! <= -2, `falls ${b.sagDbPer100} dB per 100 ms`)
-  assert.ok(b.wanderDb! >= 0.6, `and wavers ${b.wanderDb} dB about the line`)
-  const r = noise(5)
-  const thud = biquad(make(0.8, () => r()), lowpass(RATE, 700))
-  const under = make(0.8, (t, i) => 0.2 * Math.sin(TAU * 55 * t) * Math.exp(-t / 0.3) + 0.15 * thud[i] * Math.exp(-t / 0.03))
-  const layered = analyze(mono(Float32Array.from(keyed, (v, i) => v + under[i]), RATE)).metrics.voicing
-  assert.ok(layered.speakMs! <= 10, `through a sub and a thud the keyed saw still speaks in ${layered.speakMs} ms`)
-  near(layered.sagDbPer100!, k.sagDbPer100!, 1.5, 'and falls as fast')
-  assert.ok(layered.wanderDb! < 0.3, `and as straight: ${layered.wanderDb} dB`)
+test('a bed that drops out at once reads the hole; one that plays through it does not', () => {
+  const r = noise(3)
+  const bed = (holeAt: number | null) => make(4, (t) => 0.1 * r() * (holeAt !== null && t >= holeAt && t < holeAt + 0.1 ? 0.003 : 1))
+  const hole = dropout(bed(2), RATE)!, whole = dropout(bed(null), RATE)!
+  assert.ok(hole.db > 20, `a 100 ms hole 50 dB deep reads ${hole.db} dB`)
+  near(hole.atMs, 2020, 30, 'where the hole is')
+  assert.ok(whole.db < 6, `a steady bed reads ${whole.db} dB`)
+  assert.equal(dropout(bed(null).subarray(0, RATE), RATE), null, 'a second is too short to judge')
+})
+
+test('one recording struck again and again reads as a machine; strikes that vary do not', () => {
+  const r = noise(9)
+  const hit = Float32Array.from({ length: 0.2 * RATE }, (_, i) => r() * Math.exp(-i / (0.03 * RATE)))
+  const roll = (decays: number[]) => {
+    const x = new Float32Array(RATE * 1.5)
+    decays.forEach((d, k) => { for (let i = 0; i < hit.length; i++) x[k * 0.25 * RATE + i + 2400] += hit[i] * Math.exp(-i / (d * RATE)) * 0.3 })
+    return x
+  }
+  const at = [50, 300, 550, 800, 1050]
+  assert.equal(repeatsIn(roll([1, 1, 1, 1, 1]), RATE, at).strikes, 5)
+  assert.ok(repeatsIn(roll([1, 0.02, 0.2, 0.01, 0.08]), RATE, at).strikes <= 2, 'strikes that ring differently')
+  assert.equal(repeatsIn(roll([1, 1, 1, 1, 1]), RATE, at.map((ms, i) => ms + i * 400)).strikes, 1, 'the same strike, but not at a fast rate')
+})
+
+test('a band layer is read against its chart: when its notes arrive, how far behind their head, and whether its gate cuts it', async () => {
+  const swell = (t: number) => Math.min(1, t / 0.05)
+  const x = make(1, (t) => 0.2 * Math.sin(TAU * 261.63 * t) * (t < 0.5 ? Math.exp(-t / 0.1) : swell(t - 0.5) * Math.exp(-(t - 0.5) / 0.15)))
+  const pcm = mono(x, RATE)
+  const [first, second] = arrivals(pcm, [0, 500])
+  assert.ok(first <= 5, `a note struck at once arrives in ${first} ms`)
+  near(second, 20, 8, 'a note that swells 50 ms reaches 6 dB under its peak')
+  assert.ok(cutDb(pcm, 520) > -10, 'a gate that closes on a loud note cuts it')
+  assert.ok(cutDb(pcm, 950) < -20, 'one that closes as the note dies does not')
+  const read = (path: string) => (path.endsWith('.wav') ? Buffer.from(encodeWav(pcm)) : Buffer.from('setcpm(60)\nnote("c4 c4").s("piano")'))
+  const layer = await bandLayer({ source: { file: '/sounds/band/test.wav' }, sustain: 900 }, [{ source: 'sine', attack: 1, delay: 500 }], read)
+  assert.ok(layer, 'a phrase chart is read')
+  near(layer.arriveMs!, 20, 8, 'its latest note')
+  near(layer.behindMs!, 20, 8, 'the swelling note against the synthesized head that starts with it')
+})
+
+test('band audio skips the rules for sounding like an instrument and is judged on how it is played', () => {
+  const rules: Rules = { ...RULES, every: [], roles: { sting: { rules: [
+    { id: 'pitched', band: false, metric: 'spectrum.tonality', pass: [0.7, null] },
+    { id: 'cut', band: true, metric: 'band.cutDb', pass: [null, -40] },
+    { id: 'tail', metric: 'anatomy.t60Ms', pass: [0, null], needs: { band: false, metric: 'shape.tail.tonality', pass: [null, 0.5] } },
+  ] } } }
+  const ids = (band: boolean) => rulesFor(rules, { role: 'sting', band }, 'sting').map((r) => `${r.id}${r.needs ? '+' : ''}`)
+  assert.deepEqual(ids(false), ['pitched', 'tail+'])
+  assert.deepEqual(ids(true), ['cut', 'tail'])
+  const recipes = { bell: [{ source: 'sine' }], horn: [{ source: 'sine' }, { source: { file: '/sounds/band/horn.wav' } }], other: [{ source: { file: '/sounds/other.wav' } }] }
+  assert.deepEqual([...bandCues(recipes, { 'horn-2nd': { cue: 'horn' }, 'bell-2nd': { cue: 'bell' } })], ['horn', 'horn-2nd'])
+  const [empty, full] = BED_LEVELS.groove
+  near(entryFor(loadRules(), 'bed-groove-0.5').level!, (empty + full) / 2, 1e-9, 'a bed is levelled against its own level at its intensity')
+  const holds = loadRules().roles.bed.rules.find((r) => r.id === 'holds')!
+  assert.equal(check(holds, { loudness: { integrated: empty - 1 } }, { tier: null, phonTier: null, bed: empty }).status, 'pass')
+  assert.equal(check(holds, { loudness: { integrated: empty - 6 } }, { tier: null, phonTier: null, bed: empty }).status, 'fail')
 })
 
 test('the fingerprint tells a low thud from a high tick and matches a sound with itself', () => {
@@ -353,7 +389,7 @@ const RULES: Rules = {
     motif: { pass: 0.6, warn: 0.4, weight: 2 },
     echo: { overDb: 1, weight: 2 },
     link: { weight: 1 },
-    twin: { length: [0.6, 1.6], levelDb: 2.5, floorDb: -43, noFloorDb: -53, weight: 1 },
+    twin: { length: [0.6, 1.6], levelPhon: 2.5, floorDb: -43, noFloorDb: -53, weight: 1 },
     register: { maxOct: 1.5, weight: 1 },
     rough: { atLeast: 0.026, warnAtLeast: 0.0135, apart: 2, weight: 1 },
     distinct: { warnAt: 0.9, failAt: 0.96, weight: 2 },
@@ -457,6 +493,10 @@ test('a family is judged on key, call and answer, motif, register, distinctness 
   assert.equal(status('link call>home'), 'pass')
   assert.equal(status('motif home>down'), 'pass')
   assert.equal(status('twin home>down'), 'warn')
+  const recorded = judgeFamily(rules, family, sounds, new Set(['down'])).results
+  const was = (id: string) => recorded.find((r) => r.id === id)?.status
+  assert.deepEqual([was('answer call>down'), was('motif call>down'), was('motif home>down'), was('call call')], ['skip', undefined, 'skip', 'pass'], 'a band answer is not read off the line tracker; its call still is')
+  assert.equal(was('twin home>down'), 'warn', 'a mirrored pair is still weighed as heard')
   const floor = (m: Metrics, underDb: number) => ({ ...m, shape: { ...m.shape, underDb } })
   assert.equal(judgeFamily(rules, family, { ...sounds, home: floor(home, -20), down: floor(down, -12) }).results.find((r) => r.id === 'floor home>down')?.status, 'pass', 'both land on a floor')
   assert.equal(judgeFamily(rules, family, { ...sounds, home: floor(home, -60), down: floor(down, -12) }).results.find((r) => r.id === 'floor home>down')?.status, 'warn', 'one lands on a floor the other lacks')
@@ -528,6 +568,8 @@ test('only bad news is rough: the family rule reads each member\'s roughness', (
   assert.equal(status({ wrong: at(0.01), right: at(0.001) }, 'rough wrong'), 'fail', 'bad news that does not beat')
   assert.equal(status({ wrong: { ...at(0.05), roughness: undefined } as unknown as Metrics, right: at(0.001) }, 'rough'), 'skip', 'a stored take from before the metric')
   assert.equal(results({ right: at(0.06) }).some((r) => r.id.startsWith('rough')), false, 'no bad news in the take, no judgement')
+  const played = judgeFamily(RULES, family, { wrong: at(0.01), right: at(0.06) }, new Set(['wrong'])).results
+  assert.equal(played.some((r) => r.id.startsWith('rough')), false, 'a recording is not judged for how it beats')
 })
 
 test('a cue centred by design skips the width rules and fails if it is wide', () => {
@@ -593,7 +635,6 @@ test('rules.json is whole: every role, tier and family member it names exists', 
   const rules = loadRules()
   for (const [name, entry] of Object.entries(rules.sounds)) {
     if (entry.role) assert.ok(rules.roles[entry.role], `${name} has role ${entry.role}`)
-    if (entry.voice) assert.ok(rules.roles[entry.voice], `${name} has voice ${entry.voice}`)
     if (entry.tier) assert.ok(entry.tier in rules.tiers, `${name} has tier ${entry.tier}`)
   }
   for (const f of rules.families) {

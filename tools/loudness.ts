@@ -12,12 +12,12 @@ import type { Pcm } from './qa/bench/dsp.ts'
 export const TIERS = { hero: -16, event: -21, signal: -26, foley: -31, air: -42 } as const
 export { STANDARD }
 export const SLACK = 0.75
-export const TRIM: Record<string, number> = { 'poker-sweep': -6.5, 'poker-push': -4.5, 'poker-chips': -2.5, 'phone-out': -6.5, 'sketch-right': -4.5, 'poker-level': 4, 'phone-up': 5.5 }
+export const TRIM: Record<string, number> = { 'poker-sweep': -6.5, 'poker-push': -4.5, 'poker-chips': -2.5, 'phone-out': -11, 'sketch-right': -4.5, 'poker-level': 4, 'phone-up': 5.5, 'penalty': -4, 'poker-bust': -7.5 }
 export function targetOf(cue: string): number | null {
   const tier = STANDARD[cue]
   return tier && tier !== 'exempt' ? TIERS[tier] + (TRIM[cue] ?? 0) : null
 }
-export const BED_LEVELS: Record<Bed, [empty: number, full: number]> = { groove: [-38, -35], tension: [-38, -34] }
+export const BED_LEVELS: Record<Bed, [empty: number, full: number]> = { groove: [-42, -37.5], tension: [-38, -34] }
 export const BED_CEILING = TIERS.foley
 
 export const RATE = 48_000
