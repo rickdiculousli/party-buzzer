@@ -315,11 +315,12 @@ try {
     console.log(`take ${take.id}: score ${take.score}${shown.length < take.sounds.length ? `, ${shown.length} of ${take.sounds.length} sounds shown` : ''}`)
   } else if (command === 'level') {
     const { take, rows } = levels(rest[0] ?? 'latest')
+    const most = loadRules().every.find((r) => r.id === 'peak')!.pass![1]!
     console.log(`take ${take.id}: loudness in phon against each cue's tier target; the gain that puts it there`)
     for (const tier of [...new Set(rows.map((r) => r.tier))]) {
       console.log(`${tier} (target ${rows.find((r) => r.tier === tier)!.target} phon)`)
       for (const r of rows.filter((x) => x.tier === tier).sort((a, b) => b.offPhon - a.offPhon))
-        console.log(`  ${r.name.padEnd(18)} ${r.on.padEnd(6)} ${r.phon.toFixed(1).padStart(6)} phon  ${`${r.offPhon > 0 ? '+' : ''}${r.offPhon.toFixed(1)}`.padStart(6)}  gain ${`${r.gainDb > 0 ? '+' : ''}${r.gainDb.toFixed(1)}`.padStart(6)} dB  true peak after ${r.peakAfterDb.toFixed(1)} dBTP${r.peakAfterDb > -1.5 ? '  (over the peak rule)' : ''}`)
+        console.log(`  ${r.name.padEnd(18)} ${r.on.padEnd(6)} ${r.phon.toFixed(1).padStart(6)} phon  ${`${r.offPhon > 0 ? '+' : ''}${r.offPhon.toFixed(1)}`.padStart(6)}  gain ${`${r.gainDb > 0 ? '+' : ''}${r.gainDb.toFixed(1)}`.padStart(6)} dB  true peak after ${r.peakAfterDb.toFixed(1)} dBTP${r.peakAfterDb > most ? '  (over the peak rule)' : ''}`)
     }
     console.log(`  ${join(TAKES, take.id, 'level.json')}`)
   } else if (command === 'scenes') {

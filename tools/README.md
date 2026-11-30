@@ -968,7 +968,8 @@ cue takes about 25 ms.
 - `every`: rules for every sound (level against its tier in LUFS, within
   1.5 dB; loudness against it in phon, within a wide band, 4 phon to pass
   and 8 to warn, because slight differences are not faults and the model
-  describes a quiet room; true peak, mono fold-down, clearance over its
+  describes a quiet room; true peak, at most the limiter's -2 dBFS
+  threshold to pass and -0.5 to warn; mono fold-down; clearance over its
   bed). `npm run bench -- level <take>` prints each tiered cue's `phon`, how
   far it sits from its tier, and the gain in dB that would put it there
   (into the take's `level.json`). A cue far outside the band is moved part
@@ -1090,7 +1091,7 @@ cue takes about 25 ms.
   other: 15 ms passes, 30 warns), `inside` (15 ms early passes, 30 warns), and
   for each device with two or more members `peak` (the true peak of the
   stored audio mixed at the offsets, a bed ducked as its cue ducks it, before
-  the limiter: -1.5 dBTP passes, -0.5 warns; a sum over the limiter's
+  the limiter: the limiter's threshold, -2 dBTP, passes, -0.5 warns; a sum over the limiter's
   threshold in the take's `recipes.json` says it needs an engine render, a
   scene, since rows do not go through the mixer) and `heard` (for each
   overlapping pair, the quieter, or the cue over a bed, against the other, by

@@ -16,7 +16,7 @@
   "every": [
     {"id": "level", "metric": "loudness.perceived", "relativeTo": "tier", "pass": [-1.5, 1.5], "warn": [-3, 3], "unit": "LUFS", "weight": 2, "low": "quiet for its tier: it reads {value} as the ear sums it; the tier wants {target}", "high": "loud for its tier: it reads {value} as the ear sums it; the tier wants {target}"},
     {"id": "loudness", "metric": "loudness.phon", "relativeTo": "phonTier", "pass": [-4, 4], "warn": [-8, 8], "unit": "phon", "weight": 2, "low": "quiet as heard for its tier: {value} with spectral summation; the tier wants {target}. A gap this wide is heard: raise it part of the way, or make a bare tone richer", "high": "loud as heard for its tier: {value} with spectral summation; the tier wants {target}. A gap this wide is heard: lower it part of the way, or narrow a broad noise"},
-    {"id": "peak", "metric": "loudness.truePeakDb", "pass": [null, -1.5], "warn": [null, -0.5], "unit": "dBTP", "weight": 2, "high": "true peak {value} reaches the limiter; keep it {target}"},
+    {"id": "peak", "metric": "loudness.truePeakDb", "pass": [null, -2], "warn": [null, -0.5], "unit": "dBTP", "weight": 2, "high": "true peak {value} reaches the limiter; keep it {target}"},
     {"id": "mono", "metric": "stereo.monoLossDb", "pass": [-2, null], "warn": [-4, null], "unit": "dB", "low": "loses {value} folded to mono (one phone speaker); keep the loss {target}"},
     {"id": "over-bed", "metric": "masking.audibleBands", "pass": [2, null], "warn": [1, null], "unit": "bands", "low": "buried by its bed: of the bands that carry it, only {value} clear the bed by 6 dB; wants {target}"},
     {"id": "over-bed-core", "metric": "masking.worstDb", "pass": [0, null], "warn": [-6, null], "unit": "dB", "low": "its main band sits {value} against the bed; wants {target}"},
@@ -279,7 +279,7 @@
     "clash": {"intervals": [1, 6, 11], "minMs": 20, "passMs": 40, "warnMs": 100, "withinDb": 15, "weight": 2, "long": {"intervals": [2], "ringMs": 200}},
     "land": {"passMs": 15, "warnMs": 30, "weight": 1},
     "inside": {"passMs": 15, "warnMs": 30, "weight": 1},
-    "peak": {"pass": -1.5, "warn": -0.5, "weight": 1},
+    "peak": {"pass": -2, "warn": -0.5, "weight": 1},
     "heard": {"weight": 1, "beforeMs": 50, "mainDb": -5, "warnDb": -10},
     "bed": {"fadeMs": 300, "aheadMs": 150}
   },
