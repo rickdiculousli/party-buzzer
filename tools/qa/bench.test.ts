@@ -10,6 +10,7 @@ import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
 import { type Bases, type Rules, bandCues, check, playedOf, describe, entryFor, judge, judgeFamily, lineOf, loadRules, motif, rulesFor, scoreOf, takeScore } from './bench/rules.ts'
 import { atRate, judgeOverlap } from './bench/overlaps.ts'
 import { takeFile } from './bench/serve.ts'
+import { recipeIn } from './bench/takes.ts'
 import { BED_LEVELS } from '../loudness.ts'
 
 const RATE = 48_000
@@ -207,6 +208,8 @@ test('a note that dies evenly and then snaps off 25 dB down reads a step under t
   assert.ok(snapped.cliff.overDb < 4, `the top 20 dB fall evenly: ${snapped.cliff.overDb}`)
   assert.ok(snapped.late!.overDb > 13 && snapped.late!.fromDb < -20, `the snap: ${snapped.late!.db} dB, ${snapped.late!.overDb} over, from ${snapped.late!.fromDb}`)
   assert.ok(Math.abs(released.late!.overDb) < 3, `an even fall to 40 dB down: ${released.late!.overDb}`)
+  const atEnd = shapeOf(lead(make(0.42, (t) => 0.5 * Math.sin(TAU * 440 * t) * 10 ** (-60 * t / 20) * Math.min(1, t / 0.003) * (t < 0.36 ? 1 : 10 ** (-80 * (t - 0.36) / 0.06 / 20)))))
+  assert.ok(atEnd.late!.overDb > 13, `a snap in the file's last 100 ms, read against the silence after it: ${atEnd.late?.overDb}`)
 })
 
 test('a head over a held body: the body reading shows the hold the peak hides', () => {
@@ -267,6 +270,13 @@ test('one recording struck again and again reads as a machine; strikes that vary
   assert.equal(repeatsIn(roll([1, 1, 1, 1, 1]), RATE, at).strikes, 5)
   assert.ok(repeatsIn(roll([1, 0.02, 0.2, 0.01, 0.08]), RATE, at).strikes <= 2, 'strikes that ring differently')
   assert.equal(repeatsIn(roll([1, 1, 1, 1, 1]), RATE, at.map((ms, i) => ms + i * 400)).strikes, 1, 'the same strike, but not at a fast rate')
+  const bells = (sub: number) => {
+    const x = new Float32Array(RATE * 1.5)
+    ;[1, 0.02, 0.2, 0.01, 0.08].forEach((d, k) => { for (let i = 0; i < hit.length; i++) x[k * 0.25 * RATE + i + 2400] += 0.3 * Math.sin((TAU * 3000 * i) / RATE) * Math.exp(-i / (d * RATE)) + sub * Math.sin((TAU * 40 * i) / RATE) * Math.exp(-i / (0.05 * RATE)) })
+    return x
+  }
+  assert.equal(repeatsIn(bells(0), RATE, at).strikes, 1, 'a band that holds almost none of the sound is not read')
+  assert.equal(repeatsIn(bells(0.3), RATE, at).strikes, 5, 'one sub struck again under bells that vary')
 })
 
 test('a band layer is read against its chart: when its notes arrive, how far behind their head, and whether its gate cuts it', async () => {
@@ -283,6 +293,8 @@ test('a band layer is read against its chart: when its notes arrive, how far beh
   assert.ok(layer, 'a phrase chart is read')
   near(layer.arriveMs!, 20, 8, 'its latest note')
   near(layer.behindMs!, 20, 8, 'the swelling note against the synthesized head that starts with it')
+  const flam = await bandLayer({ source: { file: '/sounds/band/test.wav' }, sustain: 900 }, [{ source: 'sine', attack: 1, delay: 479 }], read)
+  near(flam!.behindMs!, 20, 8, 'a note its chart writes 20 ms after the head is read from where it is written')
 })
 
 test('band audio skips the rules for sounding like an instrument and is judged on how it is played', () => {
@@ -494,6 +506,10 @@ test('a family is judged on key, call and answer, motif, register, distinctness 
   assert.ok(verdict.results.some((r) => r.id.startsWith('step hero>signal')), 'the tier step is judged')
   assert.ok(verdict.score > 0 && verdict.score < 100)
   assert.ok(!judgeFamily(rules, { ...family, steps: false }, sounds).results.some((r) => r.id.startsWith('step')), 'a family can leave its tier steps unjudged')
+  const at = (m: Metrics, perceived: number) => ({ ...m, loudness: { ...m.loudness, perceived } })
+  const trimmed = { ...RULES, sounds: { call: { tier: 'hero', trim: 5.5 }, home: { tier: 'signal' } } }
+  const step = judgeFamily(trimmed, { id: 's', members: ['call', 'home'] }, { call: at(call, -14.5), home: at(home, -26) }).results.find((r) => r.id === 'step hero>signal')
+  assert.deepEqual([step?.value, step?.status], [6, 'pass'], 'a trim moves a cue off its tier on purpose and does not count in the step')
   const twins = judgeFamily(rules, { id: 't', members: ['call', 'again'] }, { call, again: call })
   assert.equal(twins.results.find((r) => r.id === 'distinct call|again')?.status, 'fail')
 
@@ -646,4 +662,12 @@ test('the audition server only serves files inside a take', () => {
   assert.equal(takeFile('/00-baseline/take.json')?.type, 'application/json')
   for (const bad of ['/../takes/00-baseline/take.json', '/00-baseline/wav/../../x.wav', '/00-baseline/wav/..%2f..%2fx.wav', '/00-baseline/wav/a..wav', '/00-baseline/notes.txt', '/00-baseline/wav/x.mp3'])
     assert.equal(takeFile(bad), null, bad)
+})
+
+test('a recipe file\'s look is named for the file and the recipe, and judged as the cue it names', () => {
+  const layers = [{ source: 'sine' }]
+  assert.deepEqual(recipeIn('cache/try/a.json', { leader: layers, other: layers }, 'other'), { recipe: layers, cue: 'other', name: 'a-other' })
+  assert.equal(recipeIn('cache/try/b.json', { leader: layers }).name, 'b-leader', 'two files with one key do not share a name')
+  assert.deepEqual(recipeIn('x/leader.json', layers), { recipe: layers, cue: 'leader', name: 'leader' })
+  assert.equal(recipeIn('t/recipes.json', { recipes: { podium: layers }, standard: {} }, 'podium').cue, 'podium')
 })

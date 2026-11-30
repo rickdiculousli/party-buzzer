@@ -482,7 +482,7 @@ hard pan peaks 3dB higher than the same layer centred. A cue's tier is in
 and each bed's level, empty and full, are here (`TIERS`, `BED_LEVELS`). Tiers
 step 5dB from hero at -16 to foley at -31, with air at -42, where the card
 cues sat when they were tuned by ear: the top is set by
-headroom (a hero's peak stays 1.5dB under the limiter) and the bottom by the
+headroom (a hero's peak stays under the limiter) and the bottom by the
 room, where a cue under the music's level is lost, so the ladder is as wide
 as those two allow. A cue sits within `SLACK` (0.75dB) of its tier, so two
 cues of one tier are at most 1.5dB apart. `TRIM` moves a few cues off their
@@ -497,8 +497,8 @@ windows over 16 bars at intensity 0 and 1, because the loudest moment of a bed
 is one downbeat and reads 3dB over the music; that loudest moment only
 has to stay at or under the foley tier (`BED_CEILING`). The peak column is what
 the master limiter would see: the test beside this file keeps every cue a
-decibel and a half under its threshold, because an unfiltered saw or square
-peaks about a decibel higher in a browser than here. A cue with a noise layer
+quarter decibel under its threshold, and the bench's `peak` rule reads the
+browser's render of each cue. A cue with a noise layer
 that has no `head` is a different draw on every play: its level is the median
 and its peak the highest of `DRAWS` renders, and the test holds every noise
 layer of a hero or event cue to a `head`, so those cues are one render and
@@ -847,13 +847,16 @@ below are the ones a rule names.
   writes it to within 6 dB of the loudest point before the next one (or
   300 ms), read on the recording; `behindMs` is how far after the
   synthesized head that starts with it (a layer with an attack of 10 ms or
-  less starting within 60 ms) a note reaches that level; `cutDb` is the
+  less starting within 60 ms) a note reaches that level, counted from where
+  the chart writes the note when that is after the head, so a written flam
+  is not lateness; `cutDb` is the
   recording's level, against its peak, where the layer's gate begins to
   close or 40 ms before the file ends, whichever is louder; `repeat` is one
   recording struck again and again, read on the recording at the chart's
   onsets: for each pair of successive notes under 300 ms apart, the level
   curves in dB (5 ms steps, over the shorter gap or 200 ms) of the whole
-  sound and of each band are correlated; `strikes` is the longest run of
+  sound and of each band holding a twentieth or more of its energy are
+  correlated; `strikes` is the longest run of
   notes whose curves correlate 0.99 or more in one of them, `atMs` where it
   starts and `band` where it was read. Correlation ignores gain, so the same
   sample at another strength still counts. `layers` holds
@@ -895,7 +898,11 @@ name's rules, so candidates for a cue are scored as the cue's chart), or as
 one cycle with `--cycles`, `--tail` and `--mono`. A chart is judged as band audio and read
 against itself for `band.*`, with no head to trail; a cue or a recipe is band audio when a
 layer plays a band file. A bed or a scene is judged by its entry in `rules.json`. `recipe:` also reads a take's `recipes.json`
-(`look recipe:.qa/sound/takes/13-proof/recipes.json#leader`).
+(`look recipe:.qa/sound/takes/13-proof/recipes.json#leader`). A recipe is
+judged as the cue its key names (a bare array, as the cue its file names),
+and its WAV and picture are named for the file and the key
+(`recipes-leader.wav`); a key that names no cue in `rules.json` says so on
+stderr, and `--role` and `--tier` give it what to be judged as.
 
 **Slots.** A voice (a chart or a WAV named for a voice in `charts.ts`, or any
 chart under `--as`) is one sound per slot, so `look` prints a row per slot
@@ -962,7 +969,8 @@ cue takes about 25 ms.
 - `every`: rules for every sound (level against its tier in LUFS, within
   1.5 dB; loudness against it in phon, within a wide band, 4 phon to pass
   and 8 to warn, because slight differences are not faults and the model
-  describes a quiet room; true peak, mono fold-down, clearance over its
+  describes a quiet room; true peak, at most the limiter's -2 dBFS
+  threshold to pass and -0.5 to warn; mono fold-down; clearance over its
   bed). `npm run bench -- level <take>` prints each tiered cue's `phon`, how
   far it sits from its tier, and the gain in dB that would put it there
   (into the take's `level.json`). A cue far outside the band is moved part
@@ -994,7 +1002,8 @@ cue takes about 25 ms.
   close it comes to an instrument: the rules that read that likeness carry
   `band: false`. They are every role's tonality (`pitched`), roughness as a
   verdict (the buzzer's `rough`), the shape of a note's rise and fall as a
-  likeness (`decays`, `body-decays`, `hold`, a sting's `gate`, a fanfare's
+  likeness (`decays`, `body-decays`, `hold`, an impact's and a sting's
+  `gate`, an impact's `body` (a written held chord reads as a long one), a fanfare's
   `arrival` and `release`, a chime's `strike`, `partials` and `ring`, a
   sting's and a fanfare's `tail` and the impact tail's bare-tone need), a
   positive sting's `attack`, the bad news `low` rule, a whoosh's `swell` and
@@ -1061,7 +1070,8 @@ cue takes about 25 ms.
   `joinOctaves` octaves (a partial the tracker flips to), so a thud and a
   stab three octaves up stay two notes. No two members may be
   confusable (the fingerprints' cosine), and each tier must sit a step above
-  the next; a family with `steps: false` skips the tier steps. A family may
+  the next (the median `perceived` of its members, each less its `trim`,
+  which moves a cue off its tier on purpose); a family with `steps: false` skips the tier steps. A family may
   list members alone: `apart` holds cues of different families that one room
   hears in one question, and judges only that they cannot be confused.
 - `overlaps` and `overlapRules`: sounds that play at the same moment in a
@@ -1082,7 +1092,7 @@ cue takes about 25 ms.
   other: 15 ms passes, 30 warns), `inside` (15 ms early passes, 30 warns), and
   for each device with two or more members `peak` (the true peak of the
   stored audio mixed at the offsets, a bed ducked as its cue ducks it, before
-  the limiter: -1.5 dBTP passes, -0.5 warns; a sum over the limiter's
+  the limiter: the limiter's threshold, -2 dBTP, passes, -0.5 warns; a sum over the limiter's
   threshold in the take's `recipes.json` says it needs an engine render, a
   scene, since rows do not go through the mixer) and `heard` (for each
   overlapping pair, the quieter, or the cue over a bed, against the other, by
@@ -1156,8 +1166,11 @@ Limits:
   pair, a filtered saw or a fast drop it can name a harmonic or a passing
   pitch, so a key or contour finding on such a cue is a lead to check in the
   picture. Glides are judged by where they start. On band audio the line
-  rules are skipped; a recording's pitch against its chart is read per slot
-  by `look` on a voice, and not yet per note of a phrase.
+  rules (call, answer, motif, link, register) are skipped, so a band cue's
+  call and answer are not tested; the tune sheet shows its written notes. A
+  recording's pitch against its chart is read per slot by `look` on a voice,
+  and not yet per note of a phrase. `clash` reads a band member as it reads
+  any other, by its strongest partial, not by the notes its chart writes.
 - Roughness needs a steady stretch: a note much shorter than its 340 ms
   window spreads into side lobes that can read as partners a few hertz away,
   and partners under 8 Hz apart (a slow wobble, not a buzz) count as one. A
@@ -1194,6 +1207,19 @@ Limits:
   not tell a gate from a fast decay: reference impacts read a median of 16.
 - `reanalyse` measures 16-bit WAVs. A figure that reads a sound's quietest
   part, such as the `burstDb` of a 30 ms tick, can differ from the render's.
+- `harsh` reads the strongest third-octave between 2 and 5 kHz against its
+  neighbours, so a bell whose own note lies there reads harsh: `phone-award`'s
+  C7 stands 5.4 dB over them and warns.
+- A bar struck again while it still rings can read as one event:
+  `poker-level`'s second G raises 2 to 6 kHz by 17 dB and the whole sound by
+  3, and its events are one, so `notes` and `gesture` do not see the strike.
+  No rule checks that each note a band chart writes is heard as its own
+  strike; `on-beat` reads when each note arrives, not that it stands out of
+  what rings before it.
+- `loudness.phon`, and the `twin` rule that weighs a mirrored pair by it,
+  describe a quiet room: no room noise and no music under the cue.
+- Overlap rows carry no roughness reading: two members that beat against
+  each other are not judged for it.
 
 ## tools/qa/filmstrip.ts
 

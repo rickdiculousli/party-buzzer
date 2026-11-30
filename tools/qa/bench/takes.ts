@@ -1,5 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { analyze, heard as phonOf, masking, type Metrics, oneLine } from './analysis.ts'
 import { bandOf, readAt } from './band.ts'
@@ -77,6 +77,14 @@ export function find(word: string): Take {
   const hit = word === 'latest' ? all.at(-1) : all.find((t) => t.id === word) ?? all.find((t) => t.slug === word) ?? all.find((t) => t.number === Number(word))
   if (!hit) throw new Error(`no take ${word}; takes: ${all.map((t) => t.id).join(', ') || 'none'}`)
   return hit
+}
+
+export function recipeIn(file: string, read: Layers | Record<string, Layers> | { recipes: Record<string, Layers>; standard: unknown }, key?: string): { recipe: Layers | undefined; cue: string; name: string } {
+  const json = !Array.isArray(read) && 'standard' in read ? read.recipes : read as Layers | Record<string, Layers>
+  const stem = basename(file, '.json')
+  if (Array.isArray(json)) return { recipe: json, cue: stem, name: stem }
+  const cue = key ?? Object.keys(json)[0]
+  return { recipe: json[cue], cue, name: `${stem}-${cue}` }
 }
 
 export const card = (take: Take): Card => JSON.parse(readFileSync(join(TAKES, take.id, 'scorecard.json'), 'utf8')) as Card
