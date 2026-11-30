@@ -666,7 +666,10 @@ rationale, the scores, the family and overlap scores, and a note for each cue
 whose tier or role in the rules disagrees with the engine) and `why.txt`.
 `take`, `rescore` and `reanalyse` print each overlap's score and its
 findings; `compare` prints each family and overlap row with the results that
-changed.
+changed, and a `WARN` for a bed whose held loudness as heard (`heldPhon`)
+moves by more than 3 phon between the two takes: beds are levelled in LUFS
+(`BED_LEVELS` in `tools/loudness.ts`), which can hold still while the music
+is heard 6 phon louder.
 
 **Metrics.** `bench/analysis.ts` takes PCM and knows no party-buzzer code, so
 the same numbers judge a reference file or another project's sound. Paths
@@ -677,7 +680,9 @@ below are the ones a rule names.
   material of 400 ms or more; `perceived` (the tier standard, and the number
   `tools/loudness.ts` prints); `exposure`, the whole sound's K-weighted energy against
   one second; `peakDb`; `truePeakDb`, four times oversampled; `crestDb`;
-  `phon`, `sone` and `phonAtMs`, the loudness model's reading (below).
+  `phon`, `sone` and `phonAtMs`, the loudness model's reading (below);
+  `heldPhon`, the model's median moment in phon, for material of 2 s or
+  more: a bed's loudness as heard beside its LUFS.
   Channel powers are averaged, so a centred mono cue reads what the mono meter
   reads; a stereo file reads 3.01 dB under ffmpeg's `ebur128`.
 - `loudness.perceived` is the duration-aware level: the peak of the
@@ -815,28 +820,33 @@ below are the ones a rule names.
     far the level falls between its peak and the next one's, under the
     quieter of the two) and `fallDbPer100` (its own decay, over its first
     10 dB or until the next event). `shape.dipDb` is the median dip.
-- `voicing`: how the notes are played, read on the tonal part alone, so a
-  sine sub, a noise thud or a click under the notes moves it little. The
-  partials are tracked on a 43 ms window every 5 ms (spectral peaks 15 dB
-  over the median of the bins within 8% of them, within 40 dB of the frame's
-  strongest, their frequency from the phase advance, linked frame to frame
-  within 30 cents, kept when they last 40 ms and sit at 150 Hz or more). Each event of
-  `anatomy.eventsMs` starts a note, which runs to the next; its level is the
-  power on a 21 ms window in the bins of the partials that sound during it.
-  Per note: `speakMs`, the time from 10% to 90% of its peak (the peak within
-  200 ms of the onset); `heldMs`, how long from the peak it stays within
-  6 dB of it; `sagDbPer100`, the slope of that stretch in dB per 100 ms; and
-  `wanderDb`, how far its level leaves that straight line (RMS), for a
-  stretch of 60 ms or more. Each figure is the median over the notes,
-  weighted by their peak power, and `notes` counts them. An oscillator keyed
-  on speaks in a few milliseconds and its envelope falls down a straight
-  line; a blown note takes tens of milliseconds and wavers as it falls. A
-  sampled note's held loop is as steady as an oscillator, so `wanderDb` says
-  little about a note that holds. A loud click on the onset of a slow swell
-  can shorten its `speakMs`, and a thud as loud as the notes can stretch a
-  chord's held stretch. Detuned voices that beat make the level wobble: it
-  reads as wavering, and a beat crest can come late enough to lengthen
-  `speakMs`.
+- `dropout`, for material of 2 s or more: `db`, the deepest fall of the
+  whole sound under the median of the second either side of it, held for
+  40 ms or more (the level at 10 ms steps), and `atMs`, where. A bed that
+  plays through its bars reads 8 to 12 dB; a staccato part leaves gaps
+  shorter than 40 ms, which it passes.
+- `repeat`: one recording struck again and again. For each pair of
+  successive events under 300 ms apart, the level curves in dB (5 ms steps,
+  over the shorter gap or 200 ms) of the whole sound and of each band are
+  correlated; `strikes` is the longest run of events whose curves correlate
+  0.99 or more in one of them, `atMs` where it starts and `band` where it was
+  read. Correlation ignores gain, so the same sample at another strength
+  still counts.
+- `band`, for a cue with a layer playing a file from
+  `client/public/sounds/band/` (band audio): each such layer read against its
+  chart, the score. Its notes' onsets come from evaluating the chart in Node
+  (`writtenNotes` in `tools/band/reference.ts`); notes struck together count
+  as one. `arriveMs` is the longest any of them takes from where the chart
+  writes it to within 6 dB of the loudest point before the next one (or
+  300 ms), read on the recording; `behindMs` is how far after the
+  synthesized head that starts with it (a layer with an attack of 10 ms or
+  less starting within 60 ms) a note reaches that level; `cutDb` is the
+  recording's level, against its peak, where the layer's gate begins to
+  close or 40 ms before the file ends, whichever is louder; `repeat` is the
+  `repeat` reading on the recording at the chart's onsets. `layers` holds
+  each layer's figures. A take reads the charts and recordings of its own
+  commit (`git show`), so a take keeps its reading after the charts move on.
+  A cue at a rate (a variant) has its times scaled.
 
 `trace` prints a sound's series as a table, one row a step, with `--bands`
 for the six bands, `--step` for another step in milliseconds and `--from` and
@@ -852,8 +862,9 @@ that warn or fail; `card` prints the same row for the sounds of a take from
 its stored scorecard, with the family and overlap findings (all of them, or
 with `--only` those that name a shown sound). The row is: the score, when the
 sound has a role; `perc`, `phon` and `peak` (`loudness.perceived`, `phon`,
-`truePeakDb`) and `integrated` for material long enough; the voicing (`speak`,
-`held`, `sag`, `wander`, `notes`); the six bands' shares in percent; `cen`,
+`truePeakDb`) and `integrated` for material long enough, with `held` for a bed;
+for band audio `beat`, `behind`, `cut` and `repeat` (`band.*`); for a bed
+`dropout` and `repeat`; the six bands' shares in percent; `cen`,
 `ton`, `rough`, `mud`, `harsh`, `weight` (below 120 Hz), `width`; the `tv` and
 `phone` loss; `rise`, `punch`, `body`, `t60` and `len`; the shape of the last
 strike (`in6`, the time within 6 dB of its peak; `falls`, its first and second
@@ -867,9 +878,9 @@ fails is reported and the rest go on. A chart is any `.strudel` file (the
 `strudel:` prefix is optional), rendered as its entry in `charts.ts` says
 when its name has one, as `--as <chart>` says (which also judges it by that
 name's rules, so candidates for a cue are scored as the cue's chart), or as
-one cycle with `--cycles`, `--tail` and `--mono`. A bed or a scene is judged by its entry in
-`rules.json`, so the tension bed answers to the `brass` voice here as in a
-take. `recipe:` also reads a take's `recipes.json`
+one cycle with `--cycles`, `--tail` and `--mono`. A chart is judged as band audio and read
+against itself for `band.*`, with no head to trail; a cue or a recipe is band audio when a
+layer plays a band file. A bed or a scene is judged by its entry in `rules.json`. `recipe:` also reads a take's `recipes.json`
 (`look recipe:.qa/sound/takes/13-proof/recipes.json#leader`).
 
 **Slots.** A voice (a chart or a WAV named for a voice in `charts.ts`, or any
@@ -944,17 +955,13 @@ cue takes about 25 ms.
   gate's `TRIM` in `tools/loudness.ts`: its level is then judged against its
   tier plus the trim.
 - `roles`: the rules for an impact, a positive or negative sting, a chime, a
-  tick, a tap, a buzzer, a fanfare, a whoosh, a card, a bed and a scene, and
-  for the `brass` voice. A card is a card in flight as it was tuned by ear:
-  a low swell with no bright band and no held level, which the whoosh rules
-  would call a rumble. The `brass` voice judges notes that stand for brass:
-  they speak (`voicing.speakMs`) and, when they fall, they waver
-  (`voicing.wanderDb`, judged when `voicing.sagDbPer100` is -2 or less), and
-  they start within the time brass references take (`anatomy.riseMs`: 44 ms
-  passes and 83 warns, the references' 75th and 90th percentile). A positive
-  sting's `attack` is judged only when its notes are keyed on
-  (`voicing.speakMs` under 30 ms): a blown note's rise is the voice's to
-  judge, and the brass references rise in 23 ms at the median. A rule names a
+  tick, a tap, a buzzer, a fanfare, a whoosh, a card, a bed and a scene. A
+  card is a card in flight as it was tuned by ear: a low swell with no bright
+  band and no held level, which the whoosh rules would call a rumble. A bed
+  holds its own level (`holds`: `loudness.integrated` within 2.5 dB of its
+  bed's `BED_LEVELS` in `tools/loudness.ts`, empty to full by intensity,
+  `relativeTo: "bed"`), must not drop out (`dropout.db`: 15 passes, 20 warns) or replay one
+  recording as a machine (`repeat.strikes`: two in a row pass). A rule names a
   `metric`, a `pass` range and a wider `warn` range (`null` leaves an end
   open), a `weight`, and the advice to print when the value is `low` or
   `high`; `relativeTo: "tier"` shifts the ranges by the sound's tier level
@@ -962,15 +969,29 @@ cue takes about 25 ms.
   judges the rule only for cues that device plays (a phone speaker's loss for
   what a phone plays, the TV's and the laptop's for what the board plays),
   `in`/`warnIn` judge a word, `when` skips the rule when a gate metric is out
-  of range, and `needs` holds a second metric with ranges and advice of its
-  own, which may carry a `when`: the rule takes the worse of the two verdicts
+  of range, `band: false` skips the rule for band audio and `band: true`
+  judges it only for band audio, and `needs` holds a second metric with
+  ranges and advice of its own, which may carry a `when` or a `band`: the rule takes the worse of the two verdicts
   (an impact's tail must ring long enough, and must not be a bare tone; the
   tone is judged only when the tail is narrower than -24 dB of side against
   mid, because a chord ringing in a hall is tonal and wide, and is a room. A
   tail made wide by a hard-panned bare tone passes unjudged).
-- `sounds`: each cue's `role`, its `voice` (a second role whose rules it
-  answers to as well: the cues whose notes stand for brass, and the tension
-  bed, carry `brass`), `tier`, the device it plays `on` (`board`
+- Band audio is judged on how it is played and where it sits, not on how
+  close it comes to an instrument: the rules that read that likeness carry
+  `band: false`. They are every role's tonality (`pitched`), roughness as a
+  verdict (the buzzer's `rough`), the shape of a note's rise and fall as a
+  likeness (`decays`, `body-decays`, `hold`, a sting's `gate`, a fanfare's
+  `arrival` and `release`, a chime's `strike`, `partials` and `ring`, a
+  sting's and a fanfare's `tail` and the impact tail's bare-tone need), a
+  positive sting's `attack`, the bad news `low` rule, a whoosh's `swell` and
+  `moves`, and the melody rules `rises` and `falls`. A recording's rise, fall
+  and timbre are the instrument's own; its lateness, cut-offs and repeats are
+  read against its chart by the `every` rules `on-beat`, `with-head`, `cut`
+  and `repeat` (`band: true`). Level, loudness as heard, true peak, mono,
+  masking, the speakers, `snap` (a step 20 to 40 dB down), onsets
+  (`gesture`, `notes`), length, layers and an impact's synthesized head stay
+  judged for both.
+- `sounds`: each cue's `role`, `tier`, the device it plays `on` (`board`
   unless said, `phone`, or `both`; a cue on `both` is judged at the board's
   level) and the bed it plays `over` (with
   `duckDb`). A name ending in `*` matches by prefix (`bed-*`, `scene-*`). A
@@ -1003,7 +1024,8 @@ cue takes about 25 ms.
   another interval); an answer must start within an octave and a half of the
   note the call ended on. A mirrored
   pair, such as right and wrong, must turn the interval over in one rhythm
-  and match in length and in level against their tiers, and one must not land
+  and match in length (`span.bodyMs`) and in loudness as heard against their
+  tiers (`phon` against `phonTiers`, within `levelPhon`), and one must not land
   its last strike on a floor the other lacks (`shape.underDb` at -43 dB or
   more against under -53, the positive sting's weight thresholds). An `echo`
   is a cue that quotes another, which may sit in another family (a minigame
@@ -1015,8 +1037,13 @@ cue takes about 25 ms.
   90th, warns), and every other member must read under half the least rough
   of them. A member between half and all of it warns, and one as rough or
   rougher fails: the reference buzzers sit four times over the chimes, so a
-  cue that matches the bad news is rough. A take stored before the metric
-  skips the rule until it is reanalysed. Notes join into one across at most
+  cue that matches the bad news is rough. A band member is not judged for
+  roughness, as a member that must beat or as one that must not. A take
+  stored before the metric skips the rule until it is reanalysed. A pair with
+  a band member skips the rules that read its line (call, answer, link,
+  register and motif; a call by a synthesized cue is still judged): the line
+  tracker follows a recording's strongest partial, not the note its chart
+  wrote. Its key, mirror weight, floor and echo level are judged. Notes join into one across at most
   `joinOctaves` octaves (a partial the tracker flips to), so a thud and a
   stab three octaves up stay two notes. No two members may be
   confusable (the fingerprints' cosine), and each tier must sit a step above
@@ -1067,26 +1094,12 @@ a figure's spread before a rule reads it. Role thresholds were set from that
 table: pass from about the 25th percentile and warn from about the 10th for a
 floor, the 75th and the 90th for a ceiling. Change a threshold in
 `rules.json`, then `rescore` a take to see what it does without rendering.
-`rescore` judges the metrics a take stored, measuring `voicing` from the
-WAVs for a take stored without it. A take made before another metric
+`rescore` judges the metrics a take stored, measuring `dropout`, `repeat`
+and `heldPhon` from the WAVs, and `band` from the take's commit, for a take
+stored without them. A take made before another metric
 existed, or before one changed, gets it from `reanalyse`, which measures the
 take's WAVs again (about a minute and a half) and then judges and redraws;
 neither renders.
-
-The brass set, `.qa/sound/refs/brass/` (its `SOURCE.md` names the classes),
-holds the game's sawtooth and triangle cues and beds, 8-bit jingles,
-sampled brass notes decoded from the Strudel soundfonts, brass recordings,
-other played instruments, and the bell, tick, foley and card cues as
-controls; `calibrate .qa/sound/refs/brass --metric voicing.speakMs,voicing.wanderDb,voicing.sagDbPer100`
-prints each class's spread (`calibrate` does not apply a rule's `when`, so
-its `wanderDb` row includes notes that hold). What the brass rules cannot
-judge yet: the groove bed, whose full mix holds FM bells and drums with its
-triangle keys and saw bass, so its notes must be rendered part by part,
-which the engine cannot do; a stack of detuned saws, whose beating passes
-for wavering; the timbre of a bare saw or triangle against a brass
-spectrum; and a held oscillator note. The poker drumroll has no rule: two
-snare-roll references, whose strokes come faster than `anatomy` separates
-events, are too few to set one.
 
 **The audition page** (`client/bench.html`, dev server only) lists
 `.qa/sound/takes/*` through a middleware in `vite.config.ts`. Rows are sounds,
@@ -1110,7 +1123,9 @@ Limits:
 - The pitch tracker follows the strongest partial. On a chord, a detuned
   pair, a filtered saw or a fast drop it can name a harmonic or a passing
   pitch, so a key or contour finding on such a cue is a lead to check in the
-  picture. Glides are judged by where they start.
+  picture. Glides are judged by where they start. On band audio the line
+  rules are skipped; a recording's pitch against its chart is read per slot
+  by `look` on a voice, and not yet per note of a phrase.
 - Roughness needs a steady stretch: a note much shorter than its 340 ms
   window spreads into side lobes that can read as partners a few hertz away,
   and partners under 8 Hz apart (a slow wobble, not a buzz) count as one. A

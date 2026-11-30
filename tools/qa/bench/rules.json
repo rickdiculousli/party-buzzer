@@ -1,5 +1,5 @@
 {
-  "about": "The sound bench's judgement, as data. A rule reads one metric (a dotted path into a sound's metrics, see tools/README.md) and yields pass inside `pass`, warn inside `warn`, fail outside both; `low` and `high` are the advice when the value is under or over. `relativeTo: tier` shifts both ranges by the sound's tier level. `when` skips a rule that does not apply. `needs` holds a second metric the rule must also satisfy, with its own ranges and advice; the worse of the two verdicts stands. `weight` is how much a rule counts in the score. Role thresholds sit near the quartiles of produced reference sounds (`npm run bench -- calibrate`): pass from about the 25th percentile, warn from about the 10th. `sounds` gives each cue its role and tier and the bed it plays over, and marks a cue `centred` by design (a phone cue, a tick): the `centred` rules replace any rule on the same metric for it; `families` relates cues; `overlaps` lists the sounds that play together in a game, with their offsets in milliseconds and the device each plays on, and `overlapRules` judges them from the take's stored audio.",
+  "about": "The sound bench's judgement, as data. A rule reads one metric (a dotted path into a sound's metrics, see tools/README.md) and yields pass inside `pass`, warn inside `warn`, fail outside both; `low` and `high` are the advice when the value is under or over. `relativeTo: tier` shifts both ranges by the sound's tier level. `when` skips a rule that does not apply. `band: false` skips a rule for band audio (a cue with a layer playing a file from client/public/sounds/band/), which is judged on how it is played and where it sits, not on how close it comes to an instrument; `band: true` judges a rule only for band audio. `needs` holds a second metric the rule must also satisfy, with its own ranges and advice; the worse of the two verdicts stands. `weight` is how much a rule counts in the score. Role thresholds sit near the quartiles of produced reference sounds (`npm run bench -- calibrate`): pass from about the 25th percentile, warn from about the 10th. `sounds` gives each cue its role and tier and the bed it plays over, and marks a cue `centred` by design (a phone cue, a tick): the `centred` rules replace any rule on the same metric for it; `families` relates cues; `overlaps` lists the sounds that play together in a game, with their offsets in milliseconds and the device each plays on, and `overlapRules` judges them from the take's stored audio.",
   "tiers": {"hero": -16, "event": -21, "signal": -26, "foley": -31, "air": -42},
   "phonTiers": {"hero": 83.3, "event": 75.6, "signal": 64.2, "foley": 58.5, "air": 49.4},
   "phoneGainDb": -6.02,
@@ -19,7 +19,11 @@
     {"id": "peak", "metric": "loudness.truePeakDb", "pass": [null, -1.5], "warn": [null, -0.5], "unit": "dBTP", "weight": 2, "high": "true peak {value} reaches the limiter; keep it {target}"},
     {"id": "mono", "metric": "stereo.monoLossDb", "pass": [-2, null], "warn": [-4, null], "unit": "dB", "low": "loses {value} folded to mono (one phone speaker); keep the loss {target}"},
     {"id": "over-bed", "metric": "masking.audibleBands", "pass": [2, null], "warn": [1, null], "unit": "bands", "low": "buried by its bed: of the bands that carry it, only {value} clear the bed by 6 dB; wants {target}"},
-    {"id": "over-bed-core", "metric": "masking.worstDb", "pass": [0, null], "warn": [-6, null], "unit": "dB", "low": "its main band sits {value} against the bed; wants {target}"}
+    {"id": "over-bed-core", "metric": "masking.worstDb", "pass": [0, null], "warn": [-6, null], "unit": "dB", "low": "its main band sits {value} against the bed; wants {target}"},
+    {"id": "on-beat", "band": true, "metric": "band.arriveMs", "pass": [null, 30], "warn": [null, 50], "unit": "ms", "weight": 2, "high": "late: a band note takes {value} from where its chart writes it to within 6 dB of its level; wants {target}"},
+    {"id": "with-head", "band": true, "metric": "band.behindMs", "pass": [null, 20], "warn": [null, 35], "unit": "ms", "weight": 2, "high": "behind its hit: a band note reaches its level {value} after the synthesized head that starts with it; wants {target}"},
+    {"id": "cut", "band": true, "metric": "band.cutDb", "pass": [null, -40], "warn": [null, -30], "unit": "dB", "weight": 2, "high": "cut off: its recording still sounds {value} against its peak where the layer's gate closes or the file ends; wants {target}"},
+    {"id": "repeat", "band": true, "metric": "band.repeat.strikes", "pass": [null, 2], "warn": [null, 2], "unit": "strikes", "high": "a machine: {value} in a row, under 300 ms apart, are one recording replayed (their level curves correlate 0.99 or more, whatever their gain); alternate takes, fonts or players ({target})"}
   ],
 
   "centred": [
@@ -37,11 +41,11 @@
         {"id": "punch", "metric": "anatomy.punchDb", "pass": [12, null], "warn": [4, null], "unit": "dB", "weight": 2, "low": "the hit does not stand above its body: first 20 ms is only {value} over the next 100 ms; wants {target}"},
         {"id": "detail", "metric": "anatomy.burstDb", "pass": [0.5, null], "warn": [-5, null], "unit": "dB", "low": "no detail layer leading: above 2 kHz its first 15 ms stands {value} over its body; wants {target}"},
         {"id": "body", "metric": "span.bodyMs", "pass": [8, 270], "warn": [5, 450], "unit": "ms", "weight": 3, "low": "no body: within 10 dB of its peak for {value}; wants {target}", "high": "stays within 10 dB of its peak until {value} after the onset: reads as a buzzer, not a hit; wants {target}"},
-        {"id": "decays", "metric": "shape.decay.ratio", "pass": [null, 1.5], "warn": [null, 2.7], "unit": "times", "weight": 2, "high": "holds, then drops: its second 10 dB falls {value} as fast as its first; a hit falls away evenly or slows ({target})"},
-        {"id": "body-decays", "metric": "shape.body.ratio", "pass": [null, 2], "warn": [null, 6.6], "unit": "times", "high": "its head stands over a body that holds, then drops: from the body's own level its second 10 dB falls {value} as fast as its first; wants {target}"},
+        {"id": "decays", "band": false, "metric": "shape.decay.ratio", "pass": [null, 1.5], "warn": [null, 2.7], "unit": "times", "weight": 2, "high": "holds, then drops: its second 10 dB falls {value} as fast as its first; a hit falls away evenly or slows ({target})"},
+        {"id": "body-decays", "band": false, "metric": "shape.body.ratio", "pass": [null, 2], "warn": [null, 6.6], "unit": "times", "high": "its head stands over a body that holds, then drops: from the body's own level its second 10 dB falls {value} as fast as its first; wants {target}"},
         {"id": "gate", "metric": "shape.cliff.overDb", "pass": [null, 9.5], "warn": [null, 13], "unit": "dB", "when": {"metric": "shape.decay.to20Ms", "atLeast": 200}, "high": "gated: inside its top 20 dB one 100 ms step falls {value} more than the 100 ms before it; wants {target}"},
         {"id": "snap", "metric": "shape.late.overDb", "pass": [null, 9.5], "warn": [null, 13], "unit": "dB", "weight": 2, "high": "snaps off: between 20 and 40 dB under its peak one 100 ms step falls {value} more than the 100 ms before it; a note dies away ({target}), so its release is too short for its level"},
-        {"id": "tail", "metric": "anatomy.t60Ms", "pass": [280, 1900], "warn": [180, 3000], "unit": "ms", "weight": 2, "low": "no tail: decays 60 dB in {value}, so it sits in no room; wants {target}", "high": "tail rings {value}; wants {target}", "needs": {"metric": "shape.tail.tonality", "pass": [null, 0.86], "warn": [null, 0.97], "when": {"metric": "shape.tail.widthDb", "atMost": -24}, "high": "its tail is a bare tone, centred and dry: tonality {value} from 30 dB under its peak down; a tail in a room is diffuse ({target}) or wide"}},
+        {"id": "tail", "metric": "anatomy.t60Ms", "pass": [280, 1900], "warn": [180, 3000], "unit": "ms", "weight": 2, "low": "no tail: decays 60 dB in {value}, so it sits in no room; wants {target}", "high": "tail rings {value}; wants {target}", "needs": {"band": false, "metric": "shape.tail.tonality", "pass": [null, 0.86], "warn": [null, 0.97], "when": {"metric": "shape.tail.widthDb", "atMost": -24}, "high": "its tail is a bare tone, centred and dry: tonality {value} from 30 dB under its peak down; a tail in a room is diffuse ({target}) or wide"}},
         {"id": "width", "metric": "stereo.widthDb", "pass": [-24, null], "warn": [-81, null], "unit": "dB", "low": "mono: side is {value} against mid; a tail in a room has width ({target})"},
         {"id": "tv", "on": "board", "metric": "translation.tv.lostDb", "pass": [-2.5, null], "warn": [-4.5, null], "unit": "dB", "low": "a TV speaker drops {value} of it; wants {target}"},
         {"id": "small-speaker", "on": "board", "metric": "translation.laptop.weight", "in": ["kept", "implied"], "warnIn": ["none", "lost"], "low": "its low weight is {value} on a small speaker: no harmonics above the cutoff imply the bass"},
@@ -53,17 +57,17 @@
     "positive-sting": {
       "about": "A short pitched answer that resolves: good news.",
       "rules": [
-        {"id": "pitched", "metric": "spectrum.tonality", "pass": [0.7, null], "warn": [0.5, null], "low": "not clearly pitched: tonality {value}; a sting wants {target}"},
+        {"id": "pitched", "band": false, "metric": "spectrum.tonality", "pass": [0.7, null], "warn": [0.5, null], "low": "not clearly pitched: tonality {value}; a sting wants {target}"},
         {"id": "gesture", "metric": "anatomy.events", "pass": [2, null], "warn": [1, null], "unit": "events", "low": "a single gesture ({value}); an answer wants two notes or more ({target})"},
-        {"id": "rises", "metric": "line.contour", "pass": [3, null], "warn": [0, null], "unit": "semitones", "weight": 2, "low": "moves {value}; good news rises ({target})"},
+        {"id": "rises", "band": false, "metric": "line.contour", "pass": [3, null], "warn": [0, null], "unit": "semitones", "weight": 2, "low": "moves {value}; good news rises ({target})"},
         {"id": "layers", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "low": "thin: {value} of 6 carry energy; wants {target}"},
-        {"id": "attack", "metric": "anatomy.riseMs", "pass": [null, 22], "warn": [null, 35], "unit": "ms", "when": {"metric": "voicing.speakMs", "atMost": 29.9}, "high": "soft attack: {value}; wants {target}"},
+        {"id": "attack", "band": false, "metric": "anatomy.riseMs", "pass": [null, 22], "warn": [null, 35], "unit": "ms", "high": "soft attack: {value}; wants {target}"},
         {"id": "weight", "metric": "shape.underDb", "pass": [-43, null], "warn": [-53, null], "unit": "dB", "when": {"metric": "masking.realBands", "atLeast": 1}, "low": "no weight under its notes: below 250 Hz holds {value} of its last strike; a sting over a bed wants {target}"},
-        {"id": "decays", "metric": "shape.decay.ratio", "pass": [null, 3.8], "warn": [null, 11], "unit": "times", "weight": 2, "high": "holds, then drops: its second 10 dB falls {value} as fast as its first; a sting rings away ({target})"},
-        {"id": "hold", "metric": "shape.within6Ms", "pass": [null, 235], "warn": [null, 340], "unit": "ms", "high": "a held block: its last strike stays within 6 dB of its peak for {value}; a sting rings away ({target})"},
-        {"id": "gate", "metric": "shape.cliff.overDb", "pass": [null, 2.5], "warn": [null, 13], "unit": "dB", "when": {"metric": "shape.decay.to20Ms", "atLeast": 200}, "high": "gated: inside its top 20 dB one 100 ms step falls {value} more than the 100 ms before it; a sting rings away ({target})"},
+        {"id": "decays", "band": false, "metric": "shape.decay.ratio", "pass": [null, 3.8], "warn": [null, 11], "unit": "times", "weight": 2, "high": "holds, then drops: its second 10 dB falls {value} as fast as its first; a sting rings away ({target})"},
+        {"id": "hold", "band": false, "metric": "shape.within6Ms", "pass": [null, 235], "warn": [null, 340], "unit": "ms", "high": "a held block: its last strike stays within 6 dB of its peak for {value}; a sting rings away ({target})"},
+        {"id": "gate", "band": false, "metric": "shape.cliff.overDb", "pass": [null, 2.5], "warn": [null, 13], "unit": "dB", "when": {"metric": "shape.decay.to20Ms", "atLeast": 200}, "high": "gated: inside its top 20 dB one 100 ms step falls {value} more than the 100 ms before it; a sting rings away ({target})"},
         {"id": "snap", "metric": "shape.late.overDb", "pass": [null, 9.5], "warn": [null, 13], "unit": "dB", "weight": 2, "high": "snaps off: between 20 and 40 dB under its peak one 100 ms step falls {value} more than the 100 ms before it; a note dies away ({target}), so its release is too short for its level"},
-        {"id": "tail", "metric": "anatomy.t60Ms", "pass": [150, 3000], "warn": [100, 4500], "unit": "ms", "weight": 2, "low": "cut short: decays 60 dB in {value}; a sting rings {target}", "high": "rings {value}; wants {target}"},
+        {"id": "tail", "band": false, "metric": "anatomy.t60Ms", "pass": [150, 3000], "warn": [100, 4500], "unit": "ms", "weight": 2, "low": "cut short: decays 60 dB in {value}; a sting rings {target}", "high": "rings {value}; wants {target}"},
         {"id": "width", "metric": "stereo.widthDb", "pass": [-24, null], "warn": [-81, null], "unit": "dB", "low": "mono: side is {value} against mid; wants {target}"},
         {"id": "phone", "on": "phone", "metric": "translation.phone.lostDb", "pass": [-4.5, null], "warn": [-7, null], "unit": "dB", "low": "a phone speaker drops {value} of it; wants {target}"},
         {"id": "harsh", "metric": "spectrum.harshDb", "pass": [null, 4], "warn": [null, 8], "unit": "dB", "high": "harsh: a 2 to 5 kHz band stands {value} over its neighbours; wants {target}"},
@@ -73,15 +77,15 @@
     "negative-sting": {
       "about": "A short pitched answer that falls: bad news, low and longer.",
       "rules": [
-        {"id": "pitched", "metric": "spectrum.tonality", "pass": [0.45, null], "warn": [0.3, null], "low": "not pitched: tonality {value}; wants {target}"},
-        {"id": "falls", "metric": "line.contour", "pass": [null, -2], "warn": [null, 0], "unit": "semitones", "weight": 2, "high": "does not fall: moves {value}; bad news falls ({target})"},
-        {"id": "low", "metric": "spectrum.centroidHz", "pass": [null, 1100], "warn": [null, 2700], "unit": "Hz", "high": "bright for bad news: centroid {value}; wants {target}"},
+        {"id": "pitched", "band": false, "metric": "spectrum.tonality", "pass": [0.45, null], "warn": [0.3, null], "low": "not pitched: tonality {value}; wants {target}"},
+        {"id": "falls", "band": false, "metric": "line.contour", "pass": [null, -2], "warn": [null, 0], "unit": "semitones", "weight": 2, "high": "does not fall: moves {value}; bad news falls ({target})"},
+        {"id": "low", "band": false, "metric": "spectrum.centroidHz", "pass": [null, 1100], "warn": [null, 2700], "unit": "Hz", "high": "bright for bad news: centroid {value}; wants {target}"},
         {"id": "length", "metric": "anatomy.durationMs", "pass": [200, 1500], "warn": [120, 2500], "unit": "ms", "low": "too short to read as a verdict: {value}; wants {target}", "high": "long: {value}; wants {target}"},
         {"id": "layers", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "low": "thin: {value} of 6 carry energy; wants {target}"},
-        {"id": "hold", "metric": "shape.within6Ms", "pass": [null, 120], "warn": [null, 190], "unit": "ms", "weight": 2, "high": "a held block: its last strike stays within 6 dB of its peak for {value}; wants {target}"},
-        {"id": "decays", "metric": "shape.decay.ratio", "pass": [null, 3.7], "warn": [null, 8.6], "unit": "times", "weight": 2, "high": "holds, then drops: its second 10 dB falls {value} as fast as its first; wants {target}"},
+        {"id": "hold", "band": false, "metric": "shape.within6Ms", "pass": [null, 120], "warn": [null, 190], "unit": "ms", "weight": 2, "high": "a held block: its last strike stays within 6 dB of its peak for {value}; wants {target}"},
+        {"id": "decays", "band": false, "metric": "shape.decay.ratio", "pass": [null, 3.7], "warn": [null, 8.6], "unit": "times", "weight": 2, "high": "holds, then drops: its second 10 dB falls {value} as fast as its first; wants {target}"},
         {"id": "snap", "metric": "shape.late.overDb", "pass": [null, 9.5], "warn": [null, 13], "unit": "dB", "weight": 2, "high": "snaps off: between 20 and 40 dB under its peak one 100 ms step falls {value} more than the 100 ms before it; a note dies away ({target}), so its release is too short for its level"},
-        {"id": "tail", "metric": "anatomy.t60Ms", "pass": [130, 3000], "warn": [90, 4500], "unit": "ms", "low": "cut short: decays 60 dB in {value}; wants {target}", "high": "rings {value}; wants {target}"},
+        {"id": "tail", "band": false, "metric": "anatomy.t60Ms", "pass": [130, 3000], "warn": [90, 4500], "unit": "ms", "low": "cut short: decays 60 dB in {value}; wants {target}", "high": "rings {value}; wants {target}"},
         {"id": "width", "metric": "stereo.widthDb", "pass": [-24, null], "warn": [-81, null], "unit": "dB", "low": "mono: side is {value} against mid; wants {target}"},
         {"id": "phone", "on": "phone", "metric": "translation.phone.lostDb", "pass": [-7, null], "warn": [-12, null], "unit": "dB", "low": "a phone speaker drops {value} of it; wants {target}"},
         {"id": "mud", "metric": "spectrum.mudDb", "pass": [null, 7], "warn": [null, 11], "unit": "dB", "high": "muddy: 200 to 500 Hz stands {value} over the bass and mid around it; wants {target}"},
@@ -91,10 +95,10 @@
     "chime": {
       "about": "A struck, pitched signal: a mallet or a bell with a strike partial and a ring.",
       "rules": [
-        {"id": "pitched", "metric": "spectrum.tonality", "pass": [0.75, null], "warn": [0.55, null], "low": "not clearly pitched: tonality {value}; a chime wants {target}"},
-        {"id": "strike", "metric": "anatomy.riseMs", "pass": [null, 10], "warn": [null, 20], "unit": "ms", "high": "not struck: {value} to rise; wants {target}"},
-        {"id": "partials", "metric": "spectrum.occupied", "pass": [2, null], "warn": [1, null], "unit": "bands", "low": "a bare tone: energy in {value} only; a struck note has an upper partial ({target})"},
-        {"id": "ring", "metric": "anatomy.t60Ms", "pass": [120, 3000], "warn": [70, 4500], "unit": "ms", "low": "a blip: decays 60 dB in {value}; a chime rings {target}", "high": "rings {value}; wants {target}", "weight": 2},
+        {"id": "pitched", "band": false, "metric": "spectrum.tonality", "pass": [0.75, null], "warn": [0.55, null], "low": "not clearly pitched: tonality {value}; a chime wants {target}"},
+        {"id": "strike", "band": false, "metric": "anatomy.riseMs", "pass": [null, 10], "warn": [null, 20], "unit": "ms", "high": "not struck: {value} to rise; wants {target}"},
+        {"id": "partials", "band": false, "metric": "spectrum.occupied", "pass": [2, null], "warn": [1, null], "unit": "bands", "low": "a bare tone: energy in {value} only; a struck note has an upper partial ({target})"},
+        {"id": "ring", "band": false, "metric": "anatomy.t60Ms", "pass": [120, 3000], "warn": [70, 4500], "unit": "ms", "low": "a blip: decays 60 dB in {value}; a chime rings {target}", "high": "rings {value}; wants {target}", "weight": 2},
         {"id": "snap", "metric": "shape.late.overDb", "pass": [null, 9.5], "warn": [null, 13], "unit": "dB", "weight": 2, "high": "snaps off: between 20 and 40 dB under its peak one 100 ms step falls {value} more than the 100 ms before it; a note dies away ({target}), so its release is too short for its level"},
         {"id": "length", "metric": "anatomy.durationMs", "pass": [150, 2000], "warn": [60, 4000], "unit": "ms", "low": "too short to carry a pitch: {value}; wants {target}", "high": "long for a signal: {value}; wants {target}"},
         {"id": "phone", "on": "phone", "metric": "translation.phone.lostDb", "pass": [-3, null], "warn": [-7, null], "unit": "dB", "low": "a phone speaker drops {value} of it; wants {target}"},
@@ -130,8 +134,8 @@
     "buzzer": {
       "about": "A held, beating tone that says no or time is up: rough on purpose, bright enough for any speaker. Thresholds from the 12 reference buzzers.",
       "rules": [
-        {"id": "rough", "metric": "roughness.value", "pass": [0.06, null], "warn": [0.03, null], "weight": 3, "low": "clean: roughness {value}; a buzzer beats ({target})"},
-        {"id": "pitched", "metric": "spectrum.tonality", "pass": [0.75, null], "warn": [0.3, null], "low": "not a tone: tonality {value}; a buzzer is a held tone ({target})"},
+        {"id": "rough", "band": false, "metric": "roughness.value", "pass": [0.06, null], "warn": [0.03, null], "weight": 3, "low": "clean: roughness {value}; a buzzer beats ({target})"},
+        {"id": "pitched", "band": false, "metric": "spectrum.tonality", "pass": [0.75, null], "warn": [0.3, null], "low": "not a tone: tonality {value}; a buzzer is a held tone ({target})"},
         {"id": "held", "metric": "span.bodyMs", "pass": [245, null], "warn": [220, null], "unit": "ms", "weight": 2, "low": "too short to read as a buzz: within 10 dB of its peak for {value}; wants {target}"},
         {"id": "length", "metric": "anatomy.durationMs", "pass": [270, 2600], "warn": [250, 6700], "unit": "ms", "low": "short: {value}; wants {target}", "high": "long: {value}; wants {target}"},
         {"id": "attack", "metric": "anatomy.riseMs", "pass": [null, 16], "warn": [null, 22], "unit": "ms", "high": "soft attack: {value}; a buzzer starts at once ({target})"},
@@ -145,13 +149,13 @@
       "rules": [
         {"id": "notes", "metric": "anatomy.events", "pass": [3, null], "warn": [2, null], "unit": "events", "weight": 2, "low": "{value}: a fanfare is a phrase ({target})"},
         {"id": "length", "metric": "anatomy.durationMs", "pass": [1000, 5000], "warn": [700, 8000], "unit": "ms", "low": "short: {value}; wants {target}", "high": "long: {value}; wants {target}"},
-        {"id": "pitched", "metric": "spectrum.tonality", "pass": [0.6, null], "warn": [0.4, null], "low": "not clearly pitched: tonality {value}; wants {target}"},
-        {"id": "rises", "metric": "line.contour", "pass": [0, null], "warn": [-5, null], "unit": "semitones", "weight": 1, "low": "ends {value} from where it began; a fanfare arrives at or above its start ({target})"},
+        {"id": "pitched", "band": false, "metric": "spectrum.tonality", "pass": [0.6, null], "warn": [0.4, null], "low": "not clearly pitched: tonality {value}; wants {target}"},
+        {"id": "rises", "band": false, "metric": "line.contour", "pass": [0, null], "warn": [-5, null], "unit": "semitones", "weight": 1, "low": "ends {value} from where it began; a fanfare arrives at or above its start ({target})"},
         {"id": "layers", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "weight": 2, "low": "thin: {value} of 6 carry energy; wants {target}"},
         {"id": "support", "metric": "spectrum.weightDb", "pass": [-24, -9], "warn": [-45, -5], "unit": "dB", "weight": 1, "low": "nothing under it: {value} below 120 Hz; a full arrival wants {target}", "high": "bottom-heavy for a fanfare: {value} below 120 Hz; wants {target}"},
-        {"id": "tail", "metric": "anatomy.t60Ms", "pass": [700, 4000], "warn": [300, 6000], "unit": "ms", "low": "cut short: decays 60 dB in {value}; wants {target}", "high": "rings {value}; wants {target}", "weight": 2},
-        {"id": "arrival", "metric": "shape.decay.earlyDbPer100", "pass": [1.4, null], "warn": [0.45, null], "unit": "dB per 100 ms", "weight": 2, "low": "the arrival is held flat: its last chord loses {value} over its first 10 dB; an arrival rings down at {target}"},
-        {"id": "release", "metric": "shape.decay.ratio", "pass": [null, 3], "warn": [null, 11], "unit": "times", "high": "the arrival is held, then let go: its second 10 dB falls {value} as fast as its first; wants {target}"},
+        {"id": "tail", "band": false, "metric": "anatomy.t60Ms", "pass": [700, 4000], "warn": [300, 6000], "unit": "ms", "low": "cut short: decays 60 dB in {value}; wants {target}", "high": "rings {value}; wants {target}", "weight": 2},
+        {"id": "arrival", "band": false, "metric": "shape.decay.earlyDbPer100", "pass": [1.4, null], "warn": [0.45, null], "unit": "dB per 100 ms", "weight": 2, "low": "the arrival is held flat: its last chord loses {value} over its first 10 dB; an arrival rings down at {target}"},
+        {"id": "release", "band": false, "metric": "shape.decay.ratio", "pass": [null, 3], "warn": [null, 11], "unit": "times", "high": "the arrival is held, then let go: its second 10 dB falls {value} as fast as its first; wants {target}"},
         {"id": "snap", "metric": "shape.late.overDb", "pass": [null, 9.5], "warn": [null, 13], "unit": "dB", "weight": 2, "high": "snaps off: between 20 and 40 dB under its peak one 100 ms step falls {value} more than the 100 ms before it; a note dies away ({target}), so its release is too short for its level"},
         {"id": "width", "metric": "stereo.widthDb", "pass": [-20, null], "warn": [-30, null], "unit": "dB", "low": "mono: side is {value} against mid; an arrival fills the room ({target})", "weight": 2},
         {"id": "tv", "on": "board", "metric": "translation.tv.lostDb", "pass": [-2, null], "warn": [-4, null], "unit": "dB", "low": "a TV speaker drops {value} of it; wants {target}"},
@@ -170,31 +174,25 @@
     "whoosh": {
       "about": "Air or a swell: noise that moves, with no click.",
       "rules": [
-        {"id": "swell", "metric": "anatomy.riseMs", "pass": [3, null], "warn": [0.5, null], "unit": "ms", "low": "clicks in: rises in {value}; air swells ({target})"},
-        {"id": "moves", "metric": "spectrum.centroidRangeOct", "pass": [0.5, null], "warn": [0.25, null], "unit": "octaves", "low": "static: its spectrum moves {value}; a pass moves ({target})", "weight": 2},
+        {"id": "swell", "band": false, "metric": "anatomy.riseMs", "pass": [3, null], "warn": [0.5, null], "unit": "ms", "low": "clicks in: rises in {value}; air swells ({target})"},
+        {"id": "moves", "band": false, "metric": "spectrum.centroidRangeOct", "pass": [0.5, null], "warn": [0.25, null], "unit": "octaves", "low": "static: its spectrum moves {value}; a pass moves ({target})", "weight": 2},
         {"id": "rumble", "metric": "spectrum.share.bass", "pass": [null, 0.05], "warn": [null, 0.35], "weight": 2, "high": "rumbles: {value} of it sits at 60 to 250 Hz; a pass of air sits above ({target})", "needs": {"metric": "spectrum.share.sub", "pass": [null, 0.02], "warn": [null, 0.08], "high": "rumbles: {value} of it sits under 60 Hz; a pass of air sits above ({target})"}},
         {"id": "hiss", "metric": "spectrum.share.air", "pass": [null, 0.36], "warn": [null, 0.61], "weight": 2, "high": "a hiss: {value} of it sits above 6 kHz, which a TV and older ears lose; wants {target}"},
         {"id": "phone", "on": "phone", "metric": "translation.phone.lostDb", "pass": [-8.5, null], "warn": [-14, null], "unit": "dB", "low": "nearly silent on a phone: the speaker drops {value}; wants {target}", "weight": 2},
         {"id": "harsh", "metric": "spectrum.harshDb", "pass": [null, 9], "warn": [null, 13], "unit": "dB", "high": "hissy: a 2 to 5 kHz band stands {value} over its neighbours; wants {target}"}
       ]
     },
-    "brass": {
-      "about": "A voice, not a role: a cue whose notes stand for brass carries it beside its own role, and these rules judge the notes as played brass. They read the tonal part alone, the partials at 150 Hz and up, one note at a time from its onset, so a sine sub, a noise thud or a click layered under the notes moves them little. A blown note takes tens of milliseconds to speak, where an oscillator keyed on is at full level at once; and a played note's level wavers as it falls, where an oscillator's envelope slides down a straight line in dB. A note that holds its level is not judged for the wavering, because a sampled note holds as steady as an oscillator.",
-      "rules": [
-        {"id": "speaks", "metric": "voicing.speakMs", "pass": [30, null], "warn": [20, null], "unit": "ms", "weight": 2, "low": "keyed on, not blown: its notes reach full level in {value}; a brass note takes {target} to speak"},
-        {"id": "rise", "metric": "anatomy.riseMs", "pass": [null, 44], "warn": [null, 83], "unit": "ms", "high": "slow to start: {value} to rise; a tongued brass note starts within {target}"},
-        {"id": "breathes", "metric": "voicing.wanderDb", "when": {"metric": "voicing.sagDbPer100", "atMost": -2}, "pass": [0.6, null], "warn": [0.45, null], "unit": "dB", "weight": 2, "low": "a machine envelope: as its notes fall, their level leaves a straight line in dB by only {value}; a played note wavers by {target}"}
-      ]
-    },
     "bed": {
       "about": "Music under the room: it holds a level, fills the spectrum and leaves the cues their space.",
       "rules": [
         {"id": "ceiling", "metric": "loudness.perceived", "pass": [null, -31], "warn": [null, -29], "unit": "LUFS", "weight": 2, "high": "its loudest moment reads {value}, over the foley cues that play on it; wants {target}"},
-        {"id": "holds", "metric": "loudness.integrated", "pass": [-40, -29], "warn": [-44, -27], "unit": "LUFS", "low": "barely there: holds {value}; wants {target}", "high": "holds {value}, into the foley tier; wants {target}"},
+        {"id": "holds", "metric": "loudness.integrated", "relativeTo": "bed", "pass": [-2.5, 2.5], "warn": [-4.5, 4.5], "unit": "LUFS", "low": "barely there: holds {value}; its level in BED_LEVELS (tools/loudness.ts) at this intensity wants {target}", "high": "holds {value}, over its level in BED_LEVELS (tools/loudness.ts) at this intensity; wants {target}"},
         {"id": "layers", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "low": "thin: {value} of 6 carry energy; wants {target}"},
         {"id": "width", "metric": "stereo.widthDb", "pass": [-20, null], "warn": [-40, null], "unit": "dB", "low": "flat mono: side is {value} against mid; music wants {target}", "weight": 2},
         {"id": "tv", "on": "board", "metric": "translation.tv.lostDb", "pass": [-3, null], "warn": [-6, null], "unit": "dB", "low": "a TV speaker drops {value} of it; wants {target}"},
-        {"id": "mud", "metric": "spectrum.mudDb", "pass": [null, 8], "warn": [null, 12], "unit": "dB", "high": "muddy: 200 to 500 Hz stands {value} over the bass and mid around it; wants {target}"}
+        {"id": "mud", "metric": "spectrum.mudDb", "pass": [null, 8], "warn": [null, 12], "unit": "dB", "high": "muddy: 200 to 500 Hz stands {value} over the bass and mid around it; wants {target}"},
+        {"id": "dropout", "metric": "dropout.db", "pass": [null, 15], "warn": [null, 20], "unit": "dB", "weight": 2, "high": "drops out: for 40 ms or more the whole bed falls {value} under the second either side of it; a band plays through its bar ({target})"},
+        {"id": "repeat", "metric": "repeat.strikes", "pass": [null, 2], "warn": [null, 2], "unit": "strikes", "high": "a machine: {value} in a row, under 300 ms apart, are one recording replayed (their level curves correlate 0.99 or more in a band, whatever their gain); alternate takes, fonts or players ({target})"}
       ]
     },
     "scene": {
@@ -207,16 +205,15 @@
   },
 
   "sounds": {
-    "bed-tension-*": {"role": "bed", "voice": "brass"},
     "bed-*": {"role": "bed"},
     "scene-*": {"role": "scene"},
-    "leader": {"role": "impact", "voice": "brass", "tier": "hero", "over": "bed-tension-1", "duckDb": -6},
-    "award": {"role": "positive-sting", "tier": "hero", "over": "bed-groove-1", "duckDb": -6},
-    "penalty": {"role": "negative-sting", "voice": "brass", "tier": "hero", "over": "bed-groove-1", "duckDb": -6},
-    "fanfare": {"role": "fanfare", "voice": "brass", "tier": "hero", "over": "bed-groove-1", "duckDb": -6},
+    "leader": {"role": "impact", "tier": "hero", "over": "bed-tension-1", "duckDb": -6},
+    "award": {"role": "positive-sting", "tier": "hero"},
+    "penalty": {"role": "negative-sting", "tier": "hero"},
+    "fanfare": {"role": "fanfare", "tier": "hero"},
     "time-up": {"role": "negative-sting", "tier": "event", "over": "bed-tension-1", "duckDb": -4},
-    "podium": {"role": "positive-sting", "voice": "brass", "tier": "event", "over": "bed-groove-1", "duckDb": -4},
-    "podium-2nd": {"role": "positive-sting", "voice": "brass", "tier": "event", "over": "bed-groove-1", "duckDb": -4},
+    "podium": {"role": "positive-sting", "tier": "event"},
+    "podium-2nd": {"role": "positive-sting", "tier": "event"},
     "join": {"role": "chime", "tier": "signal", "over": "bed-groove-0.5"},
     "open": {"role": "chime", "tier": "signal", "over": "bed-tension-0"},
     "tick": {"role": "tick", "tier": "foley", "over": "bed-tension-0.5", "centred": true},
@@ -228,9 +225,9 @@
     "phone-award": {"on": "phone", "role": "positive-sting", "tier": "signal", "centred": true},
     "phone-open": {"on": "phone", "role": "chime", "tier": "signal", "centred": true},
     "phone-press": {"on": "phone", "role": "tap", "tier": "signal", "centred": true},
-    "phone-out": {"on": "phone", "role": "negative-sting", "voice": "brass", "tier": "signal", "trim": -6.5, "centred": true},
+    "phone-out": {"on": "phone", "role": "negative-sting", "tier": "signal", "trim": -6.5, "centred": true},
     "phone-refuse": {"on": "phone", "role": "tap", "tier": "foley", "centred": true},
-    "sketch-over": {"role": "positive-sting", "voice": "brass", "tier": "event"},
+    "sketch-over": {"role": "positive-sting", "tier": "event"},
     "sketch-right": {"on": "phone", "role": "positive-sting", "tier": "signal", "trim": -4.5, "centred": true},
     "sketch-all": {"role": "positive-sting", "tier": "event"},
     "sketch-timeup": {"role": "negative-sting", "tier": "event"},
@@ -245,7 +242,7 @@
     "sketch-tick": {"role": "tick", "tier": "foley", "centred": true},
     "poker-win": {"role": "positive-sting", "tier": "event"},
     "poker-allin": {"role": "impact", "tier": "event"},
-    "poker-bust": {"role": "negative-sting", "voice": "brass", "tier": "event"},
+    "poker-bust": {"role": "negative-sting", "tier": "event"},
     "poker-level": {"role": "chime", "tier": "event", "trim": 4},
     "poker-drumroll": {"role": "whoosh", "tier": "event"},
     "poker-check": {"on": "both", "role": "tap", "tier": "signal", "centred": true},
@@ -273,7 +270,7 @@
     "motif": {"pass": 0.6, "warn": 0.4, "weight": 2},
     "echo": {"overDb": 1, "weight": 2},
     "link": {"weight": 1},
-    "twin": {"length": [0.6, 1.6], "levelDb": 2.5, "floorDb": -43, "noFloorDb": -53, "weight": 1},
+    "twin": {"length": [0.6, 1.6], "levelPhon": 2.5, "floorDb": -43, "noFloorDb": -53, "weight": 1},
     "register": {"maxOct": 1.5, "weight": 1},
     "rough": {"atLeast": 0.026, "warnAtLeast": 0.0135, "apart": 2, "weight": 1},
     "distinct": {"warnAt": 0.9, "failAt": 0.96, "weight": 2},
@@ -388,6 +385,7 @@
       "pairs": [
         {"call": "poker-allin", "response": "poker-win", "kind": "positive"},
         {"call": "poker-allin", "response": "poker-bust", "kind": "negative"},
+        {"call": "poker-win", "response": "poker-bust", "kind": "mirror"},
         {"call": "penalty", "response": "poker-bust", "kind": "echo"},
         {"call": "tick", "response": "poker-tick", "kind": "echo"},
         {"call": "phone-refuse", "response": "poker-nope", "kind": "echo"}

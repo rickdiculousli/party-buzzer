@@ -1,17 +1,18 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, resolve } from 'node:path'
-import { isVoice, type Slot, type Voice } from '../../client/band/charts.ts'
+import { bandFile, isVoice, type Slot, type Voice } from '../../client/band/charts.ts'
 import { scratch } from '../band/manifest.ts'
 import { chartOf } from '../band/record.ts'
 import { open as openBand } from '../band/render.ts'
 import { readSlots, slotPcm, slotSummary, slotWarnings, tuning } from '../band/slots.ts'
 import { analyze, BANDS, lookup, type Metrics, series, type Series, type Shape, storedStep, TELEMETRY_FLOOR } from './bench/analysis.ts'
 import { encodeWav, load, trim } from './bench/audio.ts'
+import { type Band, bandOf, readAt } from './bench/band.ts'
 import { type Pcm, db10, mid, midiOf, noteOf, percentile } from './bench/dsp.ts'
 import { type Layers, cut, open, ROOT } from './bench/engine.ts'
 import { picture } from './bench/picture.ts'
 import { png } from './bench/png.ts'
-import { type Entry, type Verdict, entryFor, judge, judged, lineOf, loadRules, metricsOf, playedOf, rulesOf } from './bench/rules.ts'
+import { type Entry, type Verdict, bandPlayed, entryFor, judge, judged, lineOf, loadRules, metricsOf, playedOf, rulesOf } from './bench/rules.ts'
 import { card, compare, find, LEAD, levels, list, loadProgram, make, PRE, rescore, shownOf, TAKES, wavOf } from './bench/takes.ts'
 
 const USAGE = `sound bench: render through the real engine, measure, picture, judge, and keep takes.
@@ -84,22 +85,23 @@ function traced(word: string, sound: string): Traced {
 const dbOf = (power: number | undefined) => (power === undefined ? null : Math.max(TELEMETRY_FLOOR, db10(power)))
 const cell = (v: number | null, places = 1) => (v === null ? '-' : v.toFixed(places))
 
-function report(name: string, m: Metrics): string[] {
+function report(name: string, m: Metrics, bed = false): string[] {
   const l = m.loudness, a = m.anatomy, s = m.spectrum, t = m.translation
   const pct = (v: number) => `${Math.round(v * 100)}%`
   return [
     `${name}: ${m.seconds} s${m.silent ? ' (silent)' : ''}`,
-    `  loudness   loudest 100 ms ${l.lufs100} LUFS | momentary ${l.momentary} | integrated ${l.integrated ?? '-'} | perceived ${l.perceived} | ${l.phon} phon (${l.sone} sone, at ${l.phonAtMs} ms)${m.played && m.played.gainDb !== 0 ? `, ${m.played.phon} phon as the phone plays it (${m.played.gainDb} dB)` : ''} | exposure ${l.exposure} | peak ${l.peakDb} dBFS, true ${l.truePeakDb} dBTP | crest ${l.crestDb} dB`,
+    `  loudness   loudest 100 ms ${l.lufs100} LUFS | momentary ${l.momentary} | integrated ${l.integrated ?? '-'} | perceived ${l.perceived} | ${l.phon} phon (${l.sone} sone, at ${l.phonAtMs} ms)${bed && l.heldPhon != null ? `, held ${l.heldPhon} phon (the median moment)` : ''}${m.played && m.played.gainDb !== 0 ? `, ${m.played.phon} phon as the phone plays it (${m.played.gainDb} dB)` : ''} | exposure ${l.exposure} | peak ${l.peakDb} dBFS, true ${l.truePeakDb} dBTP | crest ${l.crestDb} dB`,
     `  anatomy    onset ${a.onsetMs} ms (pre-roll ${a.preRollMs}) | rise ${a.riseMs} ms, peak at ${a.toPeakMs} | punch ${a.punchDb} dB, head crest ${a.transientCrestDb} | first 15 ms above 2 kHz ${pct(a.headHfShare)} (burst ${a.burstDb} dB) | body ${a.bodyMs} ms | tail ${a.tailMs} ms: -20 dB at ${a.decay20Ms ?? '-'}, -40 at ${a.decay40Ms ?? '-'}, T60 ${a.t60Ms ?? '-'} | length ${a.durationMs} ms`,
     `  events     ${a.events}: ${a.eventsMs.slice(0, 40).join(', ')} ms`,
     `  spectrum   sub ${pct(s.share.sub)} bass ${pct(s.share.bass)} low-mid ${pct(s.share.lowMid)} mid ${pct(s.share.mid)} presence ${pct(s.share.presence)} air ${pct(s.share.air)} | ${s.occupied} of 6 occupied | below 120 Hz ${s.weightDb} dB | tilt ${s.tiltDbPerOct} dB/oct | centroid ${s.centroidHz} Hz, ${s.centroidStartHz} to ${s.centroidEndHz} (${s.centroidMoveOct} oct) | harsh ${s.harshDb} dB | mud ${s.mudDb} dB`,
     `  tone       tonality ${s.tonality}, flatness ${s.flatness} | fundamental ${s.fundamentalHz ?? '-'} Hz, harmonic ${pct(s.harmonicShare)}, inharmonicity ${s.inharmonicity} | partials ${s.partials.map((p) => `${p.note}${p.cents >= 0 ? '+' : ''}${p.cents}c ${p.db}dB`).join(', ')}`,
     `  roughness  ${m.roughness?.value ?? '-'}${m.roughness?.value === null || !m.roughness ? ' (no steady pitched stretch)' : ` over ${m.roughness.steadyMs} ms of steady partials; the roughest pair ${m.roughness.worst}`}`,
-    `  voicing    ${m.voicing ? `${m.voicing.notes} notes read on their partials from 150 Hz: speak in ${m.voicing.speakMs ?? '-'} ms, within 6 dB of their peak for ${m.voicing.heldMs ?? '-'} ms, falling ${m.voicing.sagDbPer100 ?? '-'} dB per 100 ms there, leaving a straight line by ${m.voicing.wanderDb ?? '-'} dB` : 'not measured'}`,
     `  melody     ${m.melody.notes.map((n) => `${Math.round(n.midi * 10) / 10}@${n.ms}ms`).join(' ') || 'no notes'} | contour ${m.melody.contour} semitones, last glide ${m.melody.lastGlide}`,
     `  stereo     width ${m.stereo.widthDb} dB (side against mid) | correlation ${m.stereo.correlation} | mono fold-down ${m.stereo.monoLossDb} dB | balance ${m.stereo.balanceDb} dB`,
     `  speakers   ${(['phone', 'laptop', 'tv'] as const).map((k) => `${k} ${t[k].lostDb} dB, weight ${t[k].weight}${t[k].impliedDb === null ? '' : ` (harmonics ${t[k].impliedDb} dB)`}`).join(' | ')}`,
     ...shapeLines(m.shape),
+    ...(m.band ? [`  band       ${m.band.layers.map((b) => `${b.chart}: its notes reach their level ${b.arriveMs ?? '-'} ms after the chart writes them at worst, ${b.behindMs ?? '-'} ms behind the head they start with | ${b.cutDb} dB against its peak where its gate closes or its file ends | ${b.repeat.strikes} identical strikes in a row`).join(' || ')}`] : []),
+    ...(bed && m.dropout ? [`  steady     drops ${m.dropout.db} dB under the second around it at ${m.dropout.atMs} ms | ${m.repeat?.strikes ?? '-'} identical strikes in a row${m.repeat?.atMs == null ? '' : ` from ${m.repeat.atMs} ms (${m.repeat.band})`}`] : []),
     ...(m.masking ? [`  over bed   ${m.masking.over}: ${Object.entries(m.masking.marginDb).map(([k, v]) => `${k} ${v}`).join(' ')} dB | ${m.masking.audibleBands} of the ${m.masking.realBands} bands that carry it clear the bed by 6 dB | main band ${m.masking.worstDb} dB`] : []),
     ...(m.mixer ? [`  mixer      limiter ${m.mixer.limiterDb ?? '-'} dB`] : []),
   ]
@@ -108,12 +110,14 @@ function report(name: string, m: Metrics): string[] {
 const nameOf = (midi: number) => noteOf(440 * 2 ** ((midi - 69) / 12)).note
 
 function brief(name: string, m: Metrics, verdict?: Verdict, heard = true): string {
-  const l = m.loudness, a = m.anatomy, s = m.spectrum, v = m.voicing
+  const l = m.loudness, a = m.anatomy, s = m.spectrum
   const n = (x: number | null | undefined) => x ?? '-'
   const line = heard ? lineOf(m, loadRules().familyRules.line) : { midi: [], ms: [] }
+  const bed = verdict?.role === 'bed'
   return [
-    `${name.padEnd(18)}${verdict?.role ? ` score ${verdict.score}` : ''} perc ${l.perceived} phon ${l.phon} peak ${l.truePeakDb}${l.integrated === null ? '' : ` integrated ${l.integrated}`}`,
-    `speak ${n(v?.speakMs)} held ${n(v?.heldMs)} sag ${n(v?.sagDbPer100)} wander ${n(v?.wanderDb)} notes ${n(v?.notes)}`,
+    `${name.padEnd(18)}${verdict?.role ? ` score ${verdict.score}` : ''} perc ${l.perceived} phon ${l.phon}${bed && l.heldPhon != null ? ` held ${l.heldPhon}` : ''} peak ${l.truePeakDb}${l.integrated === null ? '' : ` integrated ${l.integrated}`}`,
+    ...(m.band ? [`beat ${n(m.band.arriveMs)} behind ${n(m.band.behindMs)} cut ${m.band.cutDb} repeat ${m.band.repeat.strikes}`] : []),
+    ...(bed && m.dropout ? [`dropout ${m.dropout.db} repeat ${n(m.repeat?.strikes)}`] : []),
     BANDS.map((b) => `${b.name.slice(0, 3)} ${Math.round(s.share[b.name] * 100)}`).join(' '),
     `cen ${s.centroidHz} ton ${s.tonality} rough ${n(m.roughness?.value)} mud ${s.mudDb} harsh ${s.harshDb} weight ${s.weightDb} width ${m.stereo.widthDb}`,
     `tv ${m.translation.tv.lostDb} phone ${m.translation.phone.lostDb}`,
@@ -142,7 +146,7 @@ function sessions(): Sessions {
   }
 }
 
-type Target = { name: string; pcm: Pcm; triggerMs: number; entry: Entry; limiterDb?: number | null; voice?: Voice; cycleMs?: number }
+type Target = { name: string; pcm: Pcm; triggerMs: number; entry: Entry; limiterDb?: number | null; voice?: Voice; cycleMs?: number; band?: Band }
 
 const voiceOf = (name: string): Voice | undefined => {
   const chart = chartOf(name)
@@ -165,7 +169,9 @@ async function target(word: string, s: Sessions): Promise<Target> {
     const r = await (await s.band()).render(readFileSync(chartPath, 'utf8'), chart)
     const voice = isVoice(chart) ? chart : undefined
     for (const problem of r.problems) console.log(`  npm run band would refuse this render: ${problem}`)
-    return { name, pcm: r.pcm, triggerMs: 0, entry: entryFor(rules, like), voice, cycleMs: 1000 / r.cps }
+    const rendered = (path: string) => (path.endsWith('.wav') ? encodeWav(r.pcm) : readFileSync(chartPath))
+    const band = voice ? undefined : await bandOf([{ source: { file: bandFile(like) }, sustain: (r.pcm.left.length / r.pcm.rate) * 1000 }], rendered)
+    return { name, pcm: r.pcm, triggerMs: 0, entry: { ...entryFor(rules, like), band: true }, voice, cycleMs: 1000 / r.cps, band }
   }
   if (!rest || existsSync(word)) {
     if (!existsSync(word)) throw new Error(`no file ${word}`)
@@ -176,7 +182,9 @@ async function target(word: string, s: Sessions): Promise<Target> {
   const rateScale = Number(flag('rate') ?? 1)
   if (kind === 'cue') {
     const r = await session.render({ actions: [{ at: LEAD, cue: rest, rateScale }] })
-    return { name: rest, pcm: trim(cut(r.pcm, LEAD - PRE)), triggerMs: PRE * 1000, entry: entryFor(rules, rest) }
+    const recipe = (await session.describe()).recipes[rest]
+    const band = await bandOf(recipe, readAt(flag('at') ? session.commit : null), rateScale)
+    return { name: rest, pcm: trim(cut(r.pcm, LEAD - PRE)), triggerMs: PRE * 1000, entry: { ...entryFor(rules, rest), band: bandPlayed(recipe) }, band }
   }
   if (kind === 'recipe') {
     const [file, key] = rest.split('#')
@@ -186,7 +194,7 @@ async function target(word: string, s: Sessions): Promise<Target> {
     if (!recipe) throw new Error(`${file} has no recipe ${key}`)
     const name = key ?? (Array.isArray(json) ? basename(file, '.json') : Object.keys(json)[0])
     const r = await session.render({ actions: [{ at: LEAD, recipe, rateScale }] })
-    return { name, pcm: trim(cut(r.pcm, LEAD - PRE)), triggerMs: PRE * 1000, entry: entryFor(rules, name) }
+    return { name, pcm: trim(cut(r.pcm, LEAD - PRE)), triggerMs: PRE * 1000, entry: { ...entryFor(rules, name), band: bandPlayed(recipe) }, band: await bandOf(recipe, readAt(), rateScale) }
   }
   if (kind === 'bed') {
     const [bed, level = '1'] = rest.split('@')
@@ -275,7 +283,7 @@ try {
       }
     } else console.log(`side-by-sides in ${compare(rest[0], rest[1], only)}`)
   } else if (command === 'rescore' || command === 'reanalyse') {
-    const take = rescore(rest[0] ?? 'latest', (l) => console.log(l), command === 'reanalyse')
+    const take = await rescore(rest[0] ?? 'latest', (l) => console.log(l), command === 'reanalyse')
     console.log(`take ${take.id}: score ${take.score} (cues ${take.scores.cues}, beds ${take.scores.beds}, scenes ${take.scores.scenes}, families ${take.scores.families}, overlaps ${take.scores.overlaps ?? '-'})`)
   } else if (command === 'trace') {
     if (!rest.length) throw new Error('usage: trace <take> <sound> | trace <target> [--bands] [--step <ms>] [--from <ms>] [--to <ms>]')
@@ -334,6 +342,7 @@ try {
           continue
         }
         const metrics = analyze(t.pcm, t.triggerMs).metrics
+        metrics.band = t.band
         if (t.limiterDb !== undefined) metrics.mixer = { limiterDb: t.limiterDb }
         const entry: Entry = { ...t.entry, ...(flag('role') ? { role: flag('role') } : {}), ...(flag('tier') ? { tier: flag('tier') } : {}) }
         metrics.played = playedOf(rules, entry, t.pcm, metrics)
@@ -353,7 +362,7 @@ try {
         } else if (short) {
           console.log([brief(t.name, metrics, verdict), ...(has('partials') ? [partialsLine(metrics)] : []), ...findings(verdict)].join('\n'))
         } else {
-          console.log(report(t.name, metrics).join('\n'))
+          console.log(report(t.name, metrics, verdict.role === 'bed').join('\n'))
           console.log(`  judged as  ${verdict.role ?? 'no role (pass --role)'}${verdict.tier ? `, ${verdict.tier} tier` : ''}: score ${verdict.score}`)
           for (const r of verdict.results) if (r.status !== 'skip') console.log(`    ${r.status.toUpperCase().padEnd(4)} ${r.text}`)
         }

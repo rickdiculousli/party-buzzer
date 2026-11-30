@@ -1,14 +1,15 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { analyze, heard as phonOf, masking, type Metrics, oneLine, voicing } from './analysis.ts'
+import { analyze, dropout, heard as phonOf, masking, type Metrics, oneLine, repeatsIn } from './analysis.ts'
+import { bandOf, readAt } from './band.ts'
 import { decodeWav, encodeWav, trim } from './audio.ts'
 import { type Pcm, mid } from './dsp.ts'
 import { type Action, type Layers, cut, open, ROOT } from './engine.ts'
 import { type Finding, type Shown, pair, picture, sheet, thumb } from './picture.ts'
 import { png } from './png.ts'
 import { type OverlapVerdict, judgeOverlap } from './overlaps.ts'
-import { type FamilyVerdict, type Rules, type Surface, type Verdict, entryFor, judge, judgeFamily, loadRules, playedOf, RULES_PATH, surfaceOf, takeScore } from './rules.ts'
+import { type FamilyVerdict, type Rules, type Surface, type Verdict, bandCues, entryFor, judge, judgeFamily, loadRules, playedOf, RULES_PATH, surfaceOf, takeScore } from './rules.ts'
 
 export const TAKES = join(ROOT, '.qa', 'sound', 'takes')
 export const LEAD = 0.5
@@ -112,11 +113,13 @@ export function write(dir: string, meta: Omit<Take, 'score' | 'scores' | 'sounds
     return s.kind === 'scene' ? [3, 0] : s.kind === 'bed' ? [2, 0] : family < 0 ? [1, 0] : [0, family * 1000 + rules.families[family].members.indexOf(s.name)]
   }
   sounds = sounds.map((s, i) => ({ s, i, at: place(s) })).sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1] || a.i - b.i).map((x) => x.s)
-  const verdicts = new Map(sounds.map((s) => [s.name, judge(rules, entryFor(rules, s.name), s.metrics)]))
-  const families = rules.families.map((f) => judgeFamily(rules, f, byName)).filter((f) => f.results.some((r) => r.status !== 'skip'))
-  const heard = Object.fromEntries(sounds.map((s) => [s.name, { pcm: s.pcm, metrics: s.metrics, leadMs: s.kind === 'cue' ? PRE * 1000 : 0, bed: s.kind === 'bed' }]))
   const engine = join(dir, 'recipes.json')
-  const limiter = existsSync(engine) ? (JSON.parse(readFileSync(engine, 'utf8')) as { limiter?: { threshold?: number } }).limiter?.threshold ?? null : null
+  const stored = existsSync(engine) ? (JSON.parse(readFileSync(engine, 'utf8')) as { recipes?: Record<string, Layers>; limiter?: { threshold?: number } }) : {}
+  const limiter = stored.limiter?.threshold ?? null
+  const band = bandCues(stored.recipes ?? {}, loadProgram().variants ?? {})
+  const verdicts = new Map(sounds.map((s) => [s.name, judge(rules, { ...entryFor(rules, s.name), band: band.has(s.name) }, s.metrics)]))
+  const families = rules.families.map((f) => judgeFamily(rules, f, byName, band)).filter((f) => f.results.some((r) => r.status !== 'skip'))
+  const heard = Object.fromEntries(sounds.map((s) => [s.name, { pcm: s.pcm, metrics: s.metrics, leadMs: s.kind === 'cue' ? PRE * 1000 : 0, bed: s.kind === 'bed' }]))
   const overlaps = (rules.overlaps ?? []).map((o) => judgeOverlap(rules, o, heard, limiter)).filter((o) => o.results.some((r) => r.status !== 'skip'))
   for (const o of overlaps) log(`  overlap ${o.id.padEnd(16)} ${String(o.score).padStart(5)}  ${o.results.filter((r) => r.status === 'fail' || r.status === 'warn').map((r) => r.text).join(' | ')}`)
   const rows: Row[] = []
@@ -187,7 +190,9 @@ export async function make(o: TakeOptions): Promise<Take> {
     for (const { name, cue, rateScale, about } of [...cues.map((cue) => ({ name: cue, cue, rateScale: 1, about: undefined })), ...variants].filter((s) => wanted(s.name))) {
       const r = await session.render({ actions: [{ at: LEAD, cue, rateScale }], recipes: dialled })
       const pcm = trim(cut(r.pcm, LEAD - PRE))
-      sounds.push({ name, kind: 'cue', about, pcm, metrics: analyze(pcm, PRE * 1000).metrics })
+      const metrics = analyze(pcm, PRE * 1000).metrics
+      metrics.band = await bandOf({ ...engine.recipes, ...dialled }[cue], readAt(o.ref ? session.commit : null), rateScale)
+      sounds.push({ name, kind: 'cue', about, pcm, metrics })
       log(`rendered ${name}`)
     }
     for (const b of program.beds) for (const intensity of b.intensities) {
@@ -226,15 +231,31 @@ export async function make(o: TakeOptions): Promise<Take> {
   }
 }
 
-export function rescore(word: string, log: (line: string) => void = () => {}, fresh = false): Take {
+function filled(m: Metrics, pcm: Pcm): Metrics {
+  const x = mid(pcm)
+  return {
+    ...m,
+    loudness: m.loudness.heldPhon === undefined ? { ...m.loudness, heldPhon: phonOf(pcm).heldPhon } : m.loudness,
+    dropout: m.dropout === undefined ? dropout(x, pcm.rate) : m.dropout,
+    repeat: m.repeat ?? repeatsIn(x, pcm.rate, m.anatomy.eventsMs),
+  }
+}
+
+export async function rescore(word: string, log: (line: string) => void = () => {}, fresh = false): Promise<Take> {
   const take = find(word), old = card(take)
-  const sounds: Sound[] = take.sounds.map((row) => {
+  const engine = join(TAKES, take.id, 'recipes.json')
+  const recipes = existsSync(engine) ? (JSON.parse(readFileSync(engine, 'utf8')) as { recipes: Record<string, Layers> }).recipes : {}
+  const variants = loadProgram().variants ?? {}
+  const sounds: Sound[] = []
+  for (const row of take.sounds) {
     const { masking: _dropped, played: _played, ...kept } = old.sounds[row.name].metrics
     const pcm = wavOf(take, row.name)
-    const metrics = fresh ? { ...analyze(pcm, row.kind === 'cue' ? PRE * 1000 : 0).metrics, ...(kept.mixer ? { mixer: kept.mixer } : {}) }
-      : kept.voicing ? kept : { ...kept, voicing: voicing(mid(pcm), pcm.rate, kept.anatomy.eventsMs) }
-    return { name: row.name, kind: row.kind, about: row.about, pcm, metrics }
-  })
+    const metrics = fresh ? { ...analyze(pcm, row.kind === 'cue' ? PRE * 1000 : 0).metrics, ...(kept.mixer ? { mixer: kept.mixer } : {}) } : filled(kept, pcm)
+    const v = variants[row.name]
+    if (row.kind === 'cue' && (fresh || !('band' in kept))) metrics.band = await bandOf(recipes[v?.cue ?? row.name], readAt(take.commit), v?.rateScale ?? 1)
+    else if (!fresh) metrics.band = kept.band
+    sounds.push({ name: row.name, kind: row.kind, about: row.about, pcm, metrics })
+  }
   const { score: _s, scores: _c, sounds: _r, families: _f, overlaps: _o, ...meta } = take
   return write(join(TAKES, take.id), meta, sounds, loadRules(), log)
 }
@@ -271,6 +292,7 @@ const DELTAS: [label: string, path: (m: Metrics) => number | null][] = [
   ['LUFS', (m) => m.loudness.lufs100],
   ['felt', (m) => m.loudness.perceived],
   ['phon', (m) => m.loudness.phon ?? null],
+  ['held', (m) => m.loudness.heldPhon ?? null],
   ['dBTP', (m) => m.loudness.truePeakDb],
   ['<120Hz', (m) => m.spectrum.weightDb],
   ['sub', (m) => m.spectrum.db.sub],
@@ -284,6 +306,8 @@ const DELTAS: [label: string, path: (m: Metrics) => number | null][] = [
   ['phone', (m) => m.translation.phone.lostDb],
 ]
 
+export const BED_MOVE_PHON = 3
+
 export function compare(a: string, b: string, only: string[] = [], log: (line: string) => void = console.log): string {
   const ta = find(a), tb = find(b), ca = card(ta), cb = card(tb)
   const out = join(ROOT, '.qa', 'sound', 'compare', `${ta.id}__${tb.id}`)
@@ -295,6 +319,7 @@ export function compare(a: string, b: string, only: string[] = [], log: (line: s
     if (only.length && !only.some((w) => row.name.includes(w))) continue
     const x = ca.sounds[row.name], y = cb.sounds[row.name]
     if (!x) { log(`${row.name.padEnd(22)} new in ${tb.id}: ${y.verdict.score}`); continue }
+    if (row.kind === 'bed') for (const [take, z] of [[ta, x], [tb, y]] as const) if (z.metrics.loudness.heldPhon === undefined) z.metrics.loudness.heldPhon = phonOf(wavOf(take, row.name)).heldPhon
     const deltas = DELTAS.map(([, path]) => {
       const p = path(x.metrics), q = path(y.metrics)
       return (p === null || q === null ? '-' : Math.abs(q - p) < 0.05 ? '.' : signed(q - p)).padStart(10)
@@ -302,6 +327,9 @@ export function compare(a: string, b: string, only: string[] = [], log: (line: s
     const was = new Map(x.verdict.results.map((r) => [r.id, r.status]))
     const changed = y.verdict.results.filter((r) => was.get(r.id) !== r.status).map((r) => `${r.id} ${was.get(r.id) ?? 'new'}>${r.status}`)
     log(`${row.name.padEnd(22)} ${`${x.verdict.score}>${y.verdict.score}`.padStart(13)}  ${deltas.join(' ')}  ${changed.join(', ')}`)
+    const [hx, hy] = [x.metrics.loudness.heldPhon, y.metrics.loudness.heldPhon]
+    if (row.kind === 'bed' && typeof hx === 'number' && typeof hy === 'number' && Math.abs(hy - hx) > BED_MOVE_PHON)
+      log(`    WARN ${row.name} is ${signed(hy - hx)} phon as heard (held ${hx} to ${hy}) at ${signed((y.metrics.loudness.integrated ?? 0) - (x.metrics.loudness.integrated ?? 0))} LUFS; its level is set in LUFS, which does not hear the change`)
     const show = (take: Take, c: Card): Shown => shownOf(take.id, { name: row.name, kind: row.kind, about: row.about, pcm: wavOf(take, row.name), metrics: c.sounds[row.name].metrics }, c.sounds[row.name].verdict, take.commit)
     writeFileSync(join(out, `${row.name}.png`), png(pair(show(ta, ca), show(tb, cb))))
   }

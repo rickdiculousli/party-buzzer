@@ -23,7 +23,11 @@ wrong: a guessed function fails the render, or renders something else.
   "tools/qa/sound.ts" and "tools/qa/bench.ts" (each command below, and what
   each metric and rule means).
 - `.agents/skills/adversarial-qa/references/rulings.md`: the owner's calls.
-  Beats and melodies stay; bells, dings, gongs and ticks stay synthesized.
+  Beats and melodies stay. An instrument is preferred wherever it recreates
+  a sound reliably; the synthesizer keeps what it is stronger at: ticks and
+  foley driven by the game, whooshes, the subs, thuds and instant transients
+  under a band hit, and anything a recording would make late, long or costly
+  on a phone.
 
 ## Questions for every chart
 
@@ -47,9 +51,13 @@ files that also paste into strudel.cc.
 4. **What do the numbers say?** `npm run bench -- look <chart.strudel>`
    renders a chart and writes nothing into the game. A phrase gets its
    metrics and verdict (`--brief` for one row); a voice gets a row per slot:
-   peak, level, how it speaks, bands, and its pitch in cents off the slot's.
-   Check that the onsets (`events`) and the notes (`line`) land where you
-   wrote them and that `speak` reads like a blown note.
+   peak, level, bands, and its pitch in cents off the slot's. A band sound is
+   judged on how it is played and where it sits, not on how much it sounds
+   like an instrument: `beat` is how long its notes take from where the chart
+   writes them to their level, `behind` how far a note trails the
+   synthesized head it starts with, `cut` its level where its gate closes or
+   its file ends, `repeat` how many strikes in a row are one recording
+   replayed; then level as heard, pitch, the mix and the speakers.
    `npm run bench -- trace <chart.strudel> --step 10` is its level over time.
 5. **Does it sit in the game?** Render with `npm run band` and read its
    `WARN` lines. A cue: `npm run band -- --wire <cue> --drop <layers>` puts
@@ -70,18 +78,21 @@ Run the `adversarial-qa` skill's sound critic before calling a chart done.
 - Name `n` on every `gm_` sound: the default variant differs by instrument.
 - Charts are rendered dry. Room and hall come from the recipe's sends, so the
   band sits in the same space as the synthesized cues.
-- A file layer wants a flat gate: `level: 1`, a `sustain` as long as the
-  audio, a `release`, no `decay`, and an `attack` of a few milliseconds at
-  most. The layer's end sets the cue's length. A sample the chart cut short
-  cannot be brought back by the layer.
+- A recording plays as recorded. A file layer is a flat gate: `level: 1`, a
+  `sustain` as long as the audio, a `release`, no `decay`, and an `attack` of
+  a few milliseconds at most; an envelope written for an oscillator makes a
+  sample late or cuts it. The layer's end sets the cue's length. A sample the
+  chart cut short cannot be brought back by the layer.
 - A bed can only play a pitch that has a slot in its voice's entry in
   `client/band/charts.ts`.
-- Judge how a voice speaks on single notes, a slot at a time. On a chord the
-  players beat and `speak` reads two or three times too long.
-- `wander` within a tenth of the `breathes` rule's line is not settled: a
-  gate 30 ms longer moves it across.
-- In `tools/qa/bench/rules.json`, the `brass` voice judges a cue's notes as
-  blown brass. A cue whose lead becomes percussion drops that voice.
+- A cue is band audio when a layer plays a file from
+  `client/public/sounds/band/`, under any role. Rules marked `"band": false`
+  in `tools/qa/bench/rules.json` skip it, and those marked `"band": true`
+  judge only it. The melody rules (`rises`, `falls`, the family's call,
+  answer and motif) skip band audio, because the line tracker follows a
+  recording's strongest partial: arrange for the ear, not for the tracker.
+- Pitch a slot by its `pitch` reading in `look`, a slot at a time; on a chord
+  the players' partials mix.
 - `look` judges a chart by the rules of the cue it is named for, and a chart
   is only that cue's band layer: its level, weight and sub findings belong
   to the recipe. Read them on `look cue:<name>`.
