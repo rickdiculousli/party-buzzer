@@ -1164,8 +1164,11 @@ Limits:
   pair, a filtered saw or a fast drop it can name a harmonic or a passing
   pitch, so a key or contour finding on such a cue is a lead to check in the
   picture. Glides are judged by where they start. On band audio the line
-  rules are skipped; a recording's pitch against its chart is read per slot
-  by `look` on a voice, and not yet per note of a phrase.
+  rules (call, answer, motif, link, register) are skipped, so a band cue's
+  call and answer are not tested; the tune sheet shows its written notes. A
+  recording's pitch against its chart is read per slot by `look` on a voice,
+  and not yet per note of a phrase. `clash` reads a band member as it reads
+  any other, by its strongest partial, not by the notes its chart writes.
 - Roughness needs a steady stretch: a note much shorter than its 340 ms
   window spreads into side lobes that can read as partners a few hertz away,
   and partners under 8 Hz apart (a slow wobble, not a buzz) count as one. A
@@ -1202,6 +1205,19 @@ Limits:
   not tell a gate from a fast decay: reference impacts read a median of 16.
 - `reanalyse` measures 16-bit WAVs. A figure that reads a sound's quietest
   part, such as the `burstDb` of a 30 ms tick, can differ from the render's.
+- `harsh` reads the strongest third-octave between 2 and 5 kHz against its
+  neighbours, so a bell whose own note lies there reads harsh: `phone-award`'s
+  C7 stands 5.4 dB over them and warns.
+- A bar struck again while it still rings can read as one event:
+  `poker-level`'s second G raises 2 to 6 kHz by 17 dB and the whole sound by
+  3, and its events are one, so `notes` and `gesture` do not see the strike.
+  No rule checks that each note a band chart writes is heard as its own
+  strike; `on-beat` reads when each note arrives, not that it stands out of
+  what rings before it.
+- `loudness.phon`, and the `twin` rule that weighs a mirrored pair by it,
+  describe a quiet room: no room noise and no music under the cue.
+- Overlap rows carry no roughness reading: two members that beat against
+  each other are not judged for it.
 
 ## tools/qa/filmstrip.ts
 
