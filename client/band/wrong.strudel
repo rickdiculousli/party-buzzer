@@ -1,7 +1,7 @@
 setcpm(60/1.15)
 
 const first = x => x.clip(.8).release(.04)
-const held = x => x.release(.35)
+const held = x => stack(x.release(.3).velocity(.45), x.release(.4).velocity(.4), x.release(.5).velocity(.15))
 
 $: first(note("e4@110 ~@1040").s("gm_muted_trumpet").n(3)).gain(1).pan(.4)
 $: first(note("~@2 f4@108 ~@1040").s("gm_muted_trumpet").n(3)).gain(.55).pan(.3)

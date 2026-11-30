@@ -1,4 +1,6 @@
 setcpm(60/1)
 
+const dies = x => stack(x.release(.22).velocity(.45), x.release(.35).velocity(.4), x.release(.5).velocity(.15))
+
 $: note("c5@11 ~@89").s("vibraphone").release(.01).gain(.5)
-$: note("~@11 g5@36 ~@53").s("vibraphone").release(.32).gain(.55)
+$: dies(note("~@11 g5@36 ~@53").s("vibraphone")).gain(.55)
