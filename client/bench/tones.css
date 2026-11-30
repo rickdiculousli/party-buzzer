@@ -130,6 +130,7 @@
 .shaper__row-name .shaper__tag { justify-self: start; }
 
 .shaper__strip {
+  position: relative;
   display: flex;
   gap: var(--s2);
   overflow-x: auto;

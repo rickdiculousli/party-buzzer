@@ -88,12 +88,14 @@ function Strip({ set, spot, focus, sounding, fresh, now, onPick, onCurrent }: { 
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
-    if (!shown.current) el.querySelector<HTMLElement>(`[data-version="${currentOf(spot.row).id}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' })
+    const base = el.querySelector<HTMLElement>(`[data-version="${currentOf(spot.row).id}"]`)
+    if (!shown.current && base) el.scrollLeft = base.offsetLeft - (el.clientWidth - base.offsetWidth) / 2
     else if (count > shown.current && atEnd.current) el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' })
     shown.current = count
   }, [count])
+  const moved = useRef(false)
   useEffect(() => {
-    if (!mine) return
+    if (!mine || !moved.current) { moved.current = true; return }
     ref.current?.querySelector<HTMLElement>(`[data-version="${focus!.version}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
   }, [mine, focus?.version])
   return (
@@ -396,7 +398,7 @@ function App() {
             </button>
           ))}
         </span>
-        <button class={`btn ${solo ? 'btn--primary' : 'btn--ghost'}`} aria-pressed={solo} onClick={() => setSolo((v) => !v)}>{solo ? `${spot.part.about || spot.part.part} alone` : 'Solo'}<span class="key">S</span></button>
+        <button class={`btn ${solo ? 'btn--primary' : 'btn--ghost'}`} aria-pressed={solo} onClick={() => setSolo((v) => !v)} title={solo ? `${spot.part.about || spot.part.part} alone` : 'the focused part alone'}>Solo<span class="key">S</span></button>
         <Position loop={set.loopMs / 1000} bars={set.bars} on={playing} />
         <span class="shaper__keys"><span class="key">←</span><span class="key">→</span> versions <span class="key">↑</span><span class="key">↓</span> instruments</span>
       </div>
