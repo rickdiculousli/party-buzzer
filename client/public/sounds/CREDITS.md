@@ -19,6 +19,8 @@ WAV uses a source this list does not credit.
 | `band/fanfare.wav`, `band/podium.wav`, `band/sketch-over.wav`, `band/tension-brass.wav`, `band/time-up.wav` | GeneralUser GS by S. Christian Collins, converted for the web by WebAudioFont (Sergey Surikov) | GeneralUser GS License v2.0: use without restriction, private or commercial |
 | `band/fanfare.wav`, `band/kit.wav`, `band/poker-drumroll.wav` | Versilian Community Sample Library by Versilian Studios | CC0-1.0 |
 | `band/kit.wav` | Dirt-Samples, the sample set of SuperDirt and Tidal Cycles | none stated |
+| `band/award.wav`, `band/phone-award.wav`, `band/poker-win.wav` | JCLive soundfont, converted for the web by WebAudioFont (Sergey Surikov) | none stated |
+| `band/award.wav`, `band/phone-award.wav`, `band/poker-win.wav`, `band/time-up-chime.wav` | Versilian Community Sample Library by Versilian Studios | CC0-1.0 |
 
 The charts are played by [Strudel](https://codeberg.org/uzu/strudel)
 (AGPL-3.0-or-later), which renders them and is not part of the game.

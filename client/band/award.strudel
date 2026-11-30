@@ -1,0 +1,11 @@
+setcpm(60/2.6)
+
+const rung = x => stack(x.decay(.25).velocity(.3), x.decay(.7).velocity(.4), x.decay(1.5).velocity(.3)).sustain(0)
+const pedal = x => x.duration(.2).release(.6)
+
+$: rung(note("g4@11 ~@249").s("gm_glockenspiel").n(0)).gain(1.3).pan(.4)
+$: rung(note("~@11 c5@249").s("gm_glockenspiel").n(0)).gain(1.3).pan(.6)
+$: rung(note("~@11 e5@249").s("gm_glockenspiel").n(0)).gain(.45).pan(.58)
+$: pedal(note("g4@11 ~@249").s("vibraphone")).gain(.35).pan(.4)
+$: pedal(note("~@11 c5@249").s("vibraphone")).gain(.35).pan(.6)
+$: pedal(note("~@11 c4@249").s("vibraphone")).gain(.2)
