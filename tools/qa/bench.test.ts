@@ -12,7 +12,7 @@ import { picture, thumb } from './bench/picture.ts'
 import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
 import { type Bases, type Rules, bandCues, check, playedOf, describe, entryFor, judge, judgeFamily, lineOf, loadRules, motif, rulesFor, scoreOf, takeScore } from './bench/rules.ts'
 import { atRate, judgeOverlap } from './bench/overlaps.ts'
-import { takeFile, twins } from './bench/serve.ts'
+import { takeFile, toneFile, twins } from './bench/serve.ts'
 import { recipeIn } from './bench/takes.ts'
 import { BED_LEVELS } from '../loudness.ts'
 
@@ -665,6 +665,13 @@ test('the audition server only serves files inside a take', () => {
   assert.equal(takeFile('/00-baseline/take.json')?.type, 'application/json')
   for (const bad of ['/../takes/00-baseline/take.json', '/00-baseline/wav/../../x.wav', '/00-baseline/wav/..%2f..%2fx.wav', '/00-baseline/wav/a..wav', '/00-baseline/notes.txt', '/00-baseline/wav/x.mp3'])
     assert.equal(takeFile(bad), null, bad)
+})
+
+test('the tone page only serves a set\'s WAVs and its tones.json', () => {
+  assert.deepEqual(toneFile('/01-groove-melody/mallet.marimba.1.wav'), { set: '01-groove-melody', path: 'mallet.marimba.1.wav', type: 'audio/wav' })
+  assert.equal(toneFile('/01-groove-melody/tones.json?x=1')?.type, 'application/json')
+  for (const bad of ['/../takes/00-baseline/take.json', '/01-a/../02-b/x.wav', '/01-a/..%2fx.wav', '/01-a/a..wav', '/01-a/sub/x.wav', '/01-a/notes.txt', '/01-a/x.mp3', '/01-a/other.json', '/01-a/', '/x.wav'])
+    assert.equal(toneFile(bad), null, bad)
 })
 
 test('a sound is the same in two takes when its recordings match to 60 dB, and not when its ending moved', () => {

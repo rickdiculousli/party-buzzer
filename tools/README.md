@@ -1164,6 +1164,27 @@ the tick the page says what the sheets show: the notes differ, or the same
 notes on different instruments, or the same notes and instruments played
 differently.
 
+**The tone test** (`client/tones.html`, the same dev server, linked from the
+tune sheet and back) is where the owner picks a tone by ear before a bed or a
+cue is composed: one note on several instruments, each in a strip of steps
+(from "felt" to "hollow", say). A tone set is a folder
+`.qa/sound/tones/<nn>-<slug>/` (gitignored) of mono WAVs and a `tones.json`:
+`why` (what the set is and what to do with it), then `parts`, each with
+`part`, `about` and `rows`; a row has `name`, `about` and `tones`, each tone
+a `file` in the folder, a `label` and `how` (the controls that make it).
+Render each tone from its own chart with `npm run bench -- look <charts>
+--cycles 1 --tail .3 --mono --out <dir>` and a synthesized reference with
+`look recipe:<file.json>#<key>`, level the tones to one loudness as heard
+(`loudness.phon`), and keep the charts, so a picked step copies into a voice
+chart. `look` writes two identical channels: fold them to one before the
+WAVs go in the set. The page shows the newest set (a select picks another),
+plays a tone on a click, steps along a row with left and right and between
+rows with up and down, and gathers one pick and a note per part, kept per
+set in the browser, in a box to copy into the chat. A strip whose first
+label says hollow and last says felt is shown reversed, felt at the left.
+The server serves only a set's WAVs and its `tones.json` (`toneFile` in
+`bench/serve.ts`).
+
 Limits:
 
 - Renders repeat to about 1e-7: Chromium does not fix the order it sums a

@@ -12,6 +12,14 @@ export function takeFile(url: string): { take: string; path: string; type: strin
   return { take: m[1], path: m[2], type: TYPES[m[3] ?? m[4] ?? m[5]] }
 }
 
+const TONE = /^\/([a-z0-9][a-z0-9-]*)\/(tones\.json|[a-z0-9][a-z0-9.-]*\.wav)$/
+
+export function toneFile(url: string): { set: string; path: string; type: string } | null {
+  const m = url.split('?')[0].match(TONE)
+  if (!m || m[2].includes('..')) return null
+  return { set: m[1], path: m[2], type: m[2].endsWith('.wav') ? 'audio/wav' : 'application/json' }
+}
+
 const TAKE = /^[a-z0-9][a-z0-9-]*$/
 const TWIN_DB = -60
 
