@@ -1,10 +1,11 @@
 {
   "fanfare": {
-    "chart": "8d13db0e5ac2828640a24e4eb04dc11389b5660256de02f5a1f622b008388b79",
+    "chart": "a616d7945a53d3d4e4e69e703e29a2313bc67397317ee3d1e76eceb4de20761a",
     "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",
     "renderer": "817bf8e5c4efd86f",
     "instruments": {
       "Aspirin/0560_Aspirin_sf2_file.js": "f1471eca63c66661a09d5865a439f7b20a02e43a3d7e9f411ef1316f54f02a8e",
+      "Chaos/0560_Chaos_sf2_file.js": "49b58b4fc51c76dc2a2a8f4b5255fd86f982b10f05bea59decb15b36bc1e7dd7",
       "FluidR3_GM/0470_FluidR3_GM_sf2_file.js": "73199484c911d02124df296769e3d4e7d9b4b71ce878d8d2338cd4e0b3ef544b",
       "FluidR3_GM/0560_FluidR3_GM_sf2_file.js": "907ec49e3b3596484fc4a9fc8e521389d5634d64425e7ebab34b6abe2ed4eb97",
       "FluidR3_GM/0580_FluidR3_GM_sf2_file.js": "ef842246cd18101a3daa725ad926e755caf8329bbb4915e158be207616db3948",
@@ -13,7 +14,7 @@
       "VCSL/Idiophones/Struck%20Idiophones/Suspended%20Cymbal%201/susCymb1_cresc_1.5s.wav": "231ba14c10cf66eca3392d5d773c0895abf0584203f07affe173092bf0962e63",
       "VCSL/map": "e93787632f4a73904e694a6f3501662fed0edb7d698a869a010039939fe88000"
     },
-    "wav": "a1b72b682fa8b4ce7e82cd0f5ad4133e8fd68ea3fc2516602ba60af828758049"
+    "wav": "d3cdb1db2ae3fb3e091a616de2be75682ead14ee61d6cc3562089456b9fa4d81"
   },
   "groove-bass": {
     "chart": "b4db9ce6bcc69f0c02ab6c1e11887c8ecc3d1f80291b7d33b6519d0802896845",

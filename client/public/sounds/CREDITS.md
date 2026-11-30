@@ -18,6 +18,7 @@ WAV uses a source this list does not credit.
 | `band/fanfare.wav`, `band/groove-bass.wav`, `band/groove-hook.wav`, `band/groove-keys.wav`, `band/leader.wav`, `band/phone-out.wav`, `band/podium.wav`, `band/poker-allin.wav`, `band/sketch-over.wav`, `band/tension-brass.wav`, `band/tension-section.wav`, `band/tension-timpani.wav`, `band/wrong.wav` | Fluid (R3) General MIDI SoundFont by Frank Wen, converted for the web by WebAudioFont (Sergey Surikov) | MIT |
 | `band/fanfare.wav`, `band/leader.wav`, `band/podium.wav`, `band/poker-allin.wav`, `band/sketch-over.wav`, `band/tension-brass.wav` | GeneralUser GS by S. Christian Collins, converted for the web by WebAudioFont (Sergey Surikov) | GeneralUser GS License v2.0: use without restriction, private or commercial |
 | `band/fanfare.wav`, `band/podium.wav`, `band/sketch-over.wav` | Aspirin soundfont, converted for the web by WebAudioFont (Sergey Surikov) | none stated |
+| `band/fanfare.wav` | Chaos soundfont, converted for the web by WebAudioFont (Sergey Surikov) | none stated |
 | `band/fanfare.wav`, `band/kit.wav`, `band/poker-drumroll.wav` | Versilian Community Sample Library by Versilian Studios | CC0-1.0 |
 | `band/kit.wav` | Dirt-Samples, the sample set of SuperDirt and Tidal Cycles | none stated |
 

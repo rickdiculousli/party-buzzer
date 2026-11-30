@@ -37,7 +37,9 @@
       "licence": "none stated",
       "credit": "Chaos soundfont, converted for the web by WebAudioFont (Sergey Surikov)",
       "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
-      "files": {}
+      "files": {
+        "0560_Chaos_sf2_file.js": "49b58b4fc51c76dc2a2a8f4b5255fd86f982b10f05bea59decb15b36bc1e7dd7"
+      }
     },
     "JCLive": {
       "licence": "none stated",

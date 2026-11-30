@@ -4,8 +4,9 @@ const pickup = note("g4@130 g4@130 g4@130 c5@260 e5@220 ~@1930").clip("0.6@390 0
 const tongued = x => x.release(.05)
 const held = x => x.decay(.35).sustain(.75).release(.35)
 
-$: tongued(pickup.s("gm_trumpet").n(0)).velocity("0.8@130 0.5@130 0.7@130 0.95@260 1@220 1@1930").gain(.8).pan(.36)
-$: tongued(pickup.s("gm_trumpet").n(2)).velocity("0.2@130 0.9@130 0.75@130 0.6@260 0.7@220 1@1930").gain(.7).pan(.3)
+$: tongued(pickup.s("gm_trumpet").n(0)).velocity("0.8@130 0.5@130 0.6@130 0.95@260 1@220 1@1930").gain(.8).pan(.36)
+$: tongued(pickup.s("gm_trumpet").n(2)).velocity("0.2@130 0.9@130 0.25@130 0.3@260 0.25@220 1@1930").gain(.7).pan(.3)
+$: tongued(note("~@260 g4@130 ~@2410").clip(.6).s("gm_trumpet").n(3)).gain(.75).pan(.33)
 $: tongued(pickup.sub(note(12)).s("gm_trombone").n(3)).velocity("0.7@130 0.8@130 0.9@130 0.95@260 1@220 1@1930").gain(.45).pan(.64)
 
 $: held(note("~@870 c6@1160 ~@770").s("gm_trumpet").n(0)).gain(1.3).pan(.36)
