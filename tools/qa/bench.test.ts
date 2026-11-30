@@ -269,6 +269,13 @@ test('one recording struck again and again reads as a machine; strikes that vary
   assert.equal(repeatsIn(roll([1, 1, 1, 1, 1]), RATE, at).strikes, 5)
   assert.ok(repeatsIn(roll([1, 0.02, 0.2, 0.01, 0.08]), RATE, at).strikes <= 2, 'strikes that ring differently')
   assert.equal(repeatsIn(roll([1, 1, 1, 1, 1]), RATE, at.map((ms, i) => ms + i * 400)).strikes, 1, 'the same strike, but not at a fast rate')
+  const bells = (sub: number) => {
+    const x = new Float32Array(RATE * 1.5)
+    ;[1, 0.02, 0.2, 0.01, 0.08].forEach((d, k) => { for (let i = 0; i < hit.length; i++) x[k * 0.25 * RATE + i + 2400] += 0.3 * Math.sin((TAU * 3000 * i) / RATE) * Math.exp(-i / (d * RATE)) + sub * Math.sin((TAU * 40 * i) / RATE) * Math.exp(-i / (0.05 * RATE)) })
+    return x
+  }
+  assert.equal(repeatsIn(bells(0), RATE, at).strikes, 1, 'a band that holds almost none of the sound is not read')
+  assert.equal(repeatsIn(bells(0.3), RATE, at).strikes, 5, 'one sub struck again under bells that vary')
 })
 
 test('a band layer is read against its chart: when its notes arrive, how far behind their head, and whether its gate cuts it', async () => {

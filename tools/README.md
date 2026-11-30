@@ -852,7 +852,8 @@ below are the ones a rule names.
   recording struck again and again, read on the recording at the chart's
   onsets: for each pair of successive notes under 300 ms apart, the level
   curves in dB (5 ms steps, over the shorter gap or 200 ms) of the whole
-  sound and of each band are correlated; `strikes` is the longest run of
+  sound and of each band holding a twentieth or more of its energy are
+  correlated; `strikes` is the longest run of
   notes whose curves correlate 0.99 or more in one of them, `atMs` where it
   starts and `band` where it was read. Correlation ignores gain, so the same
   sample at another strength still counts. `layers` holds

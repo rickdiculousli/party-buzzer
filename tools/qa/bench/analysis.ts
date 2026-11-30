@@ -930,7 +930,9 @@ export function repeats(curves: { name: string; db: number[] }[], strikesMs: num
 export function repeatsIn(x: Float32Array, rate: number, strikesMs: number[], named: Stft = stft(x, rate, BANDS)): Repeat {
   const s = series(x, rate, REPEAT.stepMs, named)
   const curve = (v: Float64Array) => Array.from(v, (p) => Math.max(TELEMETRY_FLOOR, db10(p)))
-  return repeats([{ name: 'level', db: curve(s.level) }, ...BANDS.map((b, i) => ({ name: b.name, db: curve(s.bands[i]) }))], strikesMs)
+  const energy = s.bands.map((v) => v.reduce((sum, p) => sum + p, 0)), whole = energy.reduce((sum, e) => sum + e, 0)
+  const real = BANDS.flatMap((b, i) => (whole > 0 && energy[i] >= whole * REAL_SHARE ? [{ name: b.name, db: curve(s.bands[i]) }] : []))
+  return repeats([{ name: 'level', db: curve(s.level) }, ...real], strikesMs)
 }
 
 export type Telemetry = { stepMs: number; db: number[]; bands: Record<BandName, number[]> }
