@@ -88,7 +88,7 @@ export function picture(s: Shown, spanMs = spanFor(s.metrics.seconds)): Canvas {
   text(c, 12, 10, fit(s.name, 900, 4), INK, 4)
   if (s.score !== undefined) text(c, W - 12 - textWidth(`score ${Math.round(s.score)}`, 4), 10, `score ${Math.round(s.score)}`, scoreColor(s.score), 4)
   text(c, 12, 48, fit(s.caption, W - 24, 2), DIM, 2)
-  text(c, 12, 68, fit(`${l.lufs100} LUFS (100ms)  perceived ${l.perceived}  integrated ${l.integrated ?? '-'}  true peak ${l.truePeakDb} dBTP  crest ${l.crestDb} dB  width ${s.metrics.stereo.widthDb} dB  mono ${s.metrics.stereo.monoLossDb} dB`, W - 24, 2), INK, 2)
+  text(c, 12, 68, fit(`${l.lufs100} LUFS (100ms)  perceived ${l.perceived}  ${l.phon ?? '-'} phon  integrated ${l.integrated ?? '-'}  true peak ${l.truePeakDb} dBTP  crest ${l.crestDb} dB  width ${s.metrics.stereo.widthDb} dB  mono ${s.metrics.stereo.monoLossDb} dB`, W - 24, 2), INK, 2)
   text(c, 12, 88, fit(`${a.durationMs} ms  ${a.events} event${a.events === 1 ? '' : 's'}  rise ${a.riseMs} ms  punch ${a.punchDb} dB  body ${a.bodyMs} ms  tail ${a.tailMs} ms  T60 ${a.t60Ms ?? '-'} ms  |  tonal ${s.metrics.spectrum.tonality}  rough ${s.metrics.roughness?.value ?? '-'}  phone ${s.metrics.translation.phone.lostDb}  tv ${s.metrics.translation.tv.lostDb} dB`, W - 24, 2), INK, 2)
 
   const sh = s.metrics.shape

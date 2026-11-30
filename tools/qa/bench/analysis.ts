@@ -1,3 +1,4 @@
+import { loudness as phonLoudness } from '../../loudness-model.ts'
 import {
   type Pcm, chain, db10, db20, energySpectrum, fft, framePower, hann, highpass4, kWeight, lowpass, mid, midiOf, noteOf,
   percentile, pow2, round, side, truePeak,
@@ -107,6 +108,9 @@ export type Loudness = {
   truePeakDb: number
   rmsDb: number
   crestDb: number
+  phon: number
+  sone: number
+  phonAtMs: number
 }
 
 export function loudness(p: Pcm): Loudness {
@@ -141,7 +145,16 @@ export function loudness(p: Pcm): Loudness {
     truePeakDb: round(db20(tp)),
     rmsDb: round(db20(rms)),
     crestDb: round(db20(peak) - db20(rms)),
+    ...heard(p),
   }
+}
+
+export function heard(p: Pcm, gainDb = 0): { phon: number; sone: number; phonAtMs: number } {
+  const g = 10 ** (gainDb / 20)
+  const scale = (x: Float32Array) => (g === 1 ? x : Float32Array.from(x, (v) => v * g))
+  const left = scale(p.left), right = p.left === p.right ? left : scale(p.right)
+  const l = phonLoudness(left, right, p.rate)
+  return { phon: round(l.phon, 1), sone: round(l.sone, 2), phonAtMs: l.atMs }
 }
 
 export type Envelope = { hop: number; rms: Float32Array; peak: number }
@@ -1046,6 +1059,7 @@ export type Metrics = {
   translation: Record<Speaker, Translated>
   masking?: Masking & { over: string }
   mixer?: { limiterDb: number | null }
+  played?: { gainDb: number; perceived: number; phon: number }
   fingerprint: number[]
   shape: Shape
   telemetry: Telemetry

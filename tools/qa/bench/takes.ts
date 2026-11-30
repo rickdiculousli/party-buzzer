@@ -1,14 +1,14 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { analyze, masking, type Metrics, oneLine } from './analysis.ts'
+import { analyze, heard as phonOf, masking, type Metrics, oneLine } from './analysis.ts'
 import { decodeWav, encodeWav, trim } from './audio.ts'
 import type { Pcm } from './dsp.ts'
 import { type Action, type Layers, cut, open, ROOT } from './engine.ts'
 import { type Finding, type Shown, pair, picture, sheet, thumb } from './picture.ts'
 import { png } from './png.ts'
 import { type OverlapVerdict, judgeOverlap } from './overlaps.ts'
-import { type FamilyVerdict, type Rules, type Verdict, entryFor, judge, judgeFamily, loadRules, RULES_PATH, takeScore } from './rules.ts'
+import { type FamilyVerdict, type Rules, type Surface, type Verdict, entryFor, judge, judgeFamily, loadRules, playedOf, RULES_PATH, surfaceOf, takeScore } from './rules.ts'
 
 export const TAKES = join(ROOT, '.qa', 'sound', 'takes')
 export const LEAD = 0.5
@@ -104,6 +104,8 @@ export function write(dir: string, meta: Omit<Take, 'score' | 'scores' | 'sounds
     const entry = entryFor(rules, s.name)
     const bed = entry.over ? sounds.find((b) => b.name === entry.over) : undefined
     if (bed) s.metrics.masking = { ...masking(s.pcm, bed.pcm, entry.duckDb ?? 0), over: bed.name }
+    if (s.metrics.loudness.phon === undefined) Object.assign(s.metrics.loudness, phonOf(s.pcm))
+    if (s.kind === 'cue') s.metrics.played = playedOf(rules, entry, s.pcm, s.metrics)
   }
   const place = (s: Sound) => {
     const family = rules.families.findIndex((f) => f.members.includes(s.name))
@@ -225,7 +227,7 @@ export async function make(o: TakeOptions): Promise<Take> {
 export function rescore(word: string, log: (line: string) => void = () => {}, fresh = false): Take {
   const take = find(word), old = card(take)
   const sounds: Sound[] = take.sounds.map((row) => {
-    const { masking: _dropped, ...kept } = old.sounds[row.name].metrics
+    const { masking: _dropped, played: _played, ...kept } = old.sounds[row.name].metrics
     const pcm = wavOf(take, row.name)
     const metrics = fresh ? { ...analyze(pcm, row.kind === 'cue' ? PRE * 1000 : 0).metrics, ...(kept.mixer ? { mixer: kept.mixer } : {}) } : kept
     return { name: row.name, kind: row.kind, about: row.about, pcm, metrics }
@@ -234,9 +236,39 @@ export function rescore(word: string, log: (line: string) => void = () => {}, fr
   return write(join(TAKES, take.id), meta, sounds, loadRules(), log)
 }
 
+export type Level = { name: string; tier: string; on: Surface; phon: number; target: number; offPhon: number; gainDb: number; peakAfterDb: number }
+
+export function levels(word: string): { take: Take; rows: Level[] } {
+  const take = find(word), rules = loadRules(), c = card(take)
+  const rows: Level[] = []
+  for (const row of take.sounds) {
+    const entry = entryFor(rules, row.name)
+    const target = entry.tier === undefined ? undefined : rules.phonTiers[entry.tier]
+    if (row.kind !== 'cue' || target === undefined) continue
+    const pcm = wavOf(take, row.name)
+    const base = surfaceOf(entry) === 'phone' ? rules.phoneGainDb : 0
+    const at = (gainDb: number) => phonOf(pcm, base + gainDb).phon
+    const phon = at(0)
+    let [g0, p0] = [0, phon], g1 = target - phon, p1 = at(g1)
+    for (let i = 0; i < 4 && Math.abs(p1 - target) > 0.05; i++) {
+      const slope = Math.abs(p1 - p0) > 1e-6 ? (p1 - p0) / (g1 - g0) : 1
+      ;[g0, p0] = [g1, p1]
+      g1 += (target - p1) / slope
+      p1 = at(g1)
+    }
+    rows.push({
+      name: row.name, tier: entry.tier!, on: surfaceOf(entry), phon, target, offPhon: Math.round((phon - target) * 10) / 10,
+      gainDb: Math.round(g1 * 10) / 10, peakAfterDb: Math.round((c.sounds[row.name].metrics.loudness.truePeakDb + g1) * 10) / 10,
+    })
+  }
+  writeFileSync(join(TAKES, take.id, 'level.json'), JSON.stringify(rows, null, 1))
+  return { take, rows }
+}
+
 const DELTAS: [label: string, path: (m: Metrics) => number | null][] = [
   ['LUFS', (m) => m.loudness.lufs100],
   ['felt', (m) => m.loudness.perceived],
+  ['phon', (m) => m.loudness.phon ?? null],
   ['dBTP', (m) => m.loudness.truePeakDb],
   ['<120Hz', (m) => m.spectrum.weightDb],
   ['sub', (m) => m.spectrum.db.sub],

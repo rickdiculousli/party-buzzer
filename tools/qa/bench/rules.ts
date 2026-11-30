@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { lookup, type Metrics, similarity } from './analysis.ts'
-import { noteOf, percentile, pitchClass, round } from './dsp.ts'
+import { heard, lookup, type Metrics, similarity } from './analysis.ts'
+import { type Pcm, noteOf, percentile, pitchClass, round } from './dsp.ts'
 import type { Overlap, OverlapRules } from './overlaps.ts'
 
 export type Range = [number | null, number | null]
@@ -15,7 +15,8 @@ export type Rule = {
   warn?: Range
   in?: string[]
   warnIn?: string[]
-  relativeTo?: 'tier'
+  relativeTo?: 'tier' | 'phonTier'
+  on?: 'board' | 'phone'
   when?: { metric: string; atLeast?: number; atMost?: number }
   needs?: Omit<Rule, 'id' | 'weight' | 'needs'>
   unit?: string
@@ -24,7 +25,8 @@ export type Rule = {
   high?: string
 }
 
-export type Entry = { role?: string; tier?: string; over?: string; duckDb?: number; centred?: boolean }
+export type Surface = 'board' | 'phone' | 'both'
+export type Entry = { role?: string; tier?: string; over?: string; duckDb?: number; centred?: boolean; on?: Surface }
 
 export type Pair = { call: string; response: string; kind: 'positive' | 'negative' | 'mirror' | 'echo' }
 export type Family = {
@@ -55,6 +57,8 @@ export type FamilyRules = {
 export type Rules = {
   about?: string
   tiers: Record<string, number>
+  phonTiers: Record<string, number>
+  phoneGainDb: number
   credit: { pass: number; warn: number; fail: number }
   take: { sounds: number; families: number }
   scales: Record<string, number[]>
@@ -96,14 +100,16 @@ const fill = (template: string, value: string, target: string) => template.repla
 
 const WORSE: Status[] = ['skip', 'pass', 'warn', 'fail']
 
-export function check(rule: Rule, metrics: unknown, tierDb: number | null): Result {
-  const own = verdictOf(rule, metrics, tierDb)
+export type Bases = { tier: number | null; phonTier: number | null }
+
+export function check(rule: Rule, metrics: unknown, bases: Bases): Result {
+  const own = verdictOf(rule, metrics, bases)
   if (!rule.needs || own.status === 'skip') return own
-  const also = verdictOf({ ...rule.needs, id: rule.id, weight: rule.weight }, metrics, tierDb)
+  const also = verdictOf({ ...rule.needs, id: rule.id, weight: rule.weight }, metrics, bases)
   return WORSE.indexOf(also.status) > WORSE.indexOf(own.status) ? also : own
 }
 
-function verdictOf(rule: Rule, metrics: unknown, tierDb: number | null): Result {
+function verdictOf(rule: Rule, metrics: unknown, bases: Bases): Result {
   const weight = rule.weight ?? 1, unit = rule.unit ?? ''
   const skip = (why: string): Result => ({ id: rule.id, status: 'skip', value: null, target: '', weight, text: `${rule.id}: ${why}` })
   if (rule.when) {
@@ -120,9 +126,9 @@ function verdictOf(rule: Rule, metrics: unknown, tierDb: number | null): Result 
     return { id: rule.id, status, value: v, target, weight, text: `${rule.id}: ${status === 'pass' ? `${v} (wants ${target})` : fill(rule.low ?? `${rule.metric} is {value}; wants {target}`, v, target)}` }
   }
   if (typeof value !== 'number' || !rule.pass) return skip(`${rule.metric} is not a number`)
-  if (rule.relativeTo === 'tier' && tierDb === null) return skip('no tier')
-  const by = rule.relativeTo === 'tier' ? tierDb! : 0
-  const pass = shift(rule.pass, by), warn = rule.warn ? shift(rule.warn, by) : null
+  const base = rule.relativeTo ? bases[rule.relativeTo] : 0
+  if (base === null) return skip('no tier')
+  const pass = shift(rule.pass, base), warn = rule.warn ? shift(rule.warn, base) : null
   const status: Status = inside(value, pass) ? 'pass' : warn && inside(value, warn) ? 'warn' : 'fail'
   const target = describe(pass, unit), shown = `${tidy(value)}${unit ? ` ${unit}` : ''}`
   const below = pass[0] !== null && value < pass[0]
@@ -136,15 +142,29 @@ export function scoreOf(results: Result[], credit: Rules['credit']): number {
   return all > 0 ? round((100 * got) / all, 1) : 100
 }
 
-export function judged(rules: Rules, metrics: Metrics): Metrics {
+export type Played = { gainDb: number; perceived: number; phon: number }
+
+export const surfaceOf = (entry: Entry): Surface => entry.on ?? 'board'
+export const playsOn = (entry: Entry, device: 'board' | 'phone') => surfaceOf(entry) === device || surfaceOf(entry) === 'both'
+const gainOf = (rules: Rules, entry: Entry) => (surfaceOf(entry) === 'phone' ? rules.phoneGainDb : 0)
+
+export function playedOf(rules: Rules, entry: Entry, pcm: Pcm, m: Metrics): Played {
+  const gainDb = gainOf(rules, entry)
+  return { gainDb, perceived: round(m.loudness.perceived + gainDb, 2), phon: gainDb === 0 ? m.loudness.phon : heard(pcm, gainDb).phon }
+}
+
+export function judged(rules: Rules, metrics: Metrics, entry: Entry = {}): Metrics {
   const heard = lineOf(metrics, rules.familyRules.line)
   const line = { notes: heard.midi.length, contour: heard.midi.length > 1 ? round(heard.midi.at(-1)! - heard.midi[0], 1) : metrics.melody.contour }
   const span = { bodyMs: Math.max(0, metrics.anatomy.bodyEndMs - metrics.anatomy.onsetMs) }
-  return { ...metrics, line, span } as Metrics
+  const gainDb = gainOf(rules, entry)
+  const played = metrics.played?.gainDb === gainDb ? metrics.played
+    : gainDb === 0 ? { gainDb, perceived: metrics.loudness.perceived, phon: metrics.loudness.phon } : undefined
+  return { ...metrics, line, span, played } as Metrics
 }
 
 export function rulesFor(rules: Rules, entry: Entry, role: string | null): Rule[] {
-  const all = [...rules.every, ...(role ? rules.roles[role].rules : [])]
+  const all = [...rules.every, ...(role ? rules.roles[role].rules : [])].filter((rule) => !rule.on || playsOn(entry, rule.on))
   if (!entry.centred) return all
   const instead = rules.centred ?? []
   return [...all.filter((rule) => !instead.some((c) => c.metric === rule.metric)), ...instead]
@@ -152,9 +172,10 @@ export function rulesFor(rules: Rules, entry: Entry, role: string | null): Rule[
 
 export function judge(rules: Rules, entry: Entry, metrics: Metrics): Verdict {
   const role = entry.role && rules.roles[entry.role] ? entry.role : null
-  const tierDb = entry.tier !== undefined && entry.tier in rules.tiers ? rules.tiers[entry.tier] : null
-  const read = judged(rules, metrics)
-  const results = rulesFor(rules, entry, role).map((rule) => check(rule, read, tierDb))
+  const tier = entry.tier !== undefined && entry.tier in rules.tiers ? entry.tier : null
+  const bases: Bases = { tier: tier === null ? null : rules.tiers[tier], phonTier: tier === null ? null : rules.phonTiers?.[tier] ?? null }
+  const read = judged(rules, metrics, entry)
+  const results = rulesFor(rules, entry, role).map((rule) => check(rule, read, bases))
   return { role, tier: entry.tier ?? null, score: scoreOf(results, rules.credit), results }
 }
 

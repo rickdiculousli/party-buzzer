@@ -6,8 +6,8 @@ import { type Pcm, db10, mid, percentile } from './bench/dsp.ts'
 import { type Layers, cut, open, ROOT } from './bench/engine.ts'
 import { picture } from './bench/picture.ts'
 import { png } from './bench/png.ts'
-import { type Entry, entryFor, judge, judged, loadRules, metricsOf, rulesOf } from './bench/rules.ts'
-import { compare, find, LEAD, list, loadProgram, make, PRE, rescore, shownOf, TAKES, wavOf } from './bench/takes.ts'
+import { type Entry, entryFor, judge, judged, loadRules, metricsOf, playedOf, rulesOf } from './bench/rules.ts'
+import { compare, find, LEAD, levels, list, loadProgram, make, PRE, rescore, shownOf, TAKES, wavOf } from './bench/takes.ts'
 
 const USAGE = `sound bench: render through the real engine, measure, picture, judge, and keep takes.
 
@@ -29,6 +29,8 @@ const USAGE = `sound bench: render through the real engine, measure, picture, ju
       measure a folder of reference sounds (roles in its index.json) and print each rule metric's spread per role,
       and the spread of any other metric named
   scenes                          list the scenes and beds a take renders
+  level <take>                    each tiered cue's loudness in phon as it plays, against its tier's target,
+      and the gain in dB that would put it there; into <take>/level.json
 
 A take is named by its id (00-baseline), its slug, its number, or "latest".`
 
@@ -67,7 +69,7 @@ function report(name: string, m: Metrics): string[] {
   const pct = (v: number) => `${Math.round(v * 100)}%`
   return [
     `${name}: ${m.seconds} s${m.silent ? ' (silent)' : ''}`,
-    `  loudness   loudest 100 ms ${l.lufs100} LUFS | momentary ${l.momentary} | integrated ${l.integrated ?? '-'} | perceived ${l.perceived} | exposure ${l.exposure} | peak ${l.peakDb} dBFS, true ${l.truePeakDb} dBTP | crest ${l.crestDb} dB`,
+    `  loudness   loudest 100 ms ${l.lufs100} LUFS | momentary ${l.momentary} | integrated ${l.integrated ?? '-'} | perceived ${l.perceived} | ${l.phon} phon (${l.sone} sone, at ${l.phonAtMs} ms)${m.played && m.played.gainDb !== 0 ? `, ${m.played.phon} phon as the phone plays it (${m.played.gainDb} dB)` : ''} | exposure ${l.exposure} | peak ${l.peakDb} dBFS, true ${l.truePeakDb} dBTP | crest ${l.crestDb} dB`,
     `  anatomy    onset ${a.onsetMs} ms (pre-roll ${a.preRollMs}) | rise ${a.riseMs} ms, peak at ${a.toPeakMs} | punch ${a.punchDb} dB, head crest ${a.transientCrestDb} | first 15 ms above 2 kHz ${pct(a.headHfShare)} (burst ${a.burstDb} dB) | body ${a.bodyMs} ms | tail ${a.tailMs} ms: -20 dB at ${a.decay20Ms ?? '-'}, -40 at ${a.decay40Ms ?? '-'}, T60 ${a.t60Ms ?? '-'} | length ${a.durationMs} ms`,
     `  events     ${a.events}: ${a.eventsMs.slice(0, 40).join(', ')} ms`,
     `  spectrum   sub ${pct(s.share.sub)} bass ${pct(s.share.bass)} low-mid ${pct(s.share.lowMid)} mid ${pct(s.share.mid)} presence ${pct(s.share.presence)} air ${pct(s.share.air)} | ${s.occupied} of 6 occupied | below 120 Hz ${s.weightDb} dB | tilt ${s.tiltDbPerOct} dB/oct | centroid ${s.centroidHz} Hz, ${s.centroidStartHz} to ${s.centroidEndHz} (${s.centroidMoveOct} oct) | harsh ${s.harshDb} dB | mud ${s.mudDb} dB`,
@@ -185,6 +187,15 @@ try {
     console.log(shapeLines(t.shape).join('\n'))
     console.log(`${'ms'.padStart(7)}${'level'.padStart(8)}${'re peak'.padStart(9)}${has('bands') ? BANDS.map((b) => b.name.padStart(9)).join('') : ''}`)
     t.series.level.forEach((v, f) => console.log(`${String(f * t.series.stepMs).padStart(7)}${cell(dbOf(v)).padStart(8)}${cell(dbOf(v)! - top).padStart(9)}${has('bands') ? t.series.bands.map((band) => cell(dbOf(band[f])).padStart(9)).join('') : ''}`))
+  } else if (command === 'level') {
+    const { take, rows } = levels(rest[0] ?? 'latest')
+    console.log(`take ${take.id}: loudness in phon as each cue plays, against its tier's target; the gain that puts it there`)
+    for (const tier of [...new Set(rows.map((r) => r.tier))]) {
+      console.log(`${tier} (target ${rows.find((r) => r.tier === tier)!.target} phon)`)
+      for (const r of rows.filter((x) => x.tier === tier).sort((a, b) => b.offPhon - a.offPhon))
+        console.log(`  ${r.name.padEnd(18)} ${r.on.padEnd(6)} ${r.phon.toFixed(1).padStart(6)} phon  ${`${r.offPhon > 0 ? '+' : ''}${r.offPhon.toFixed(1)}`.padStart(6)}  gain ${`${r.gainDb > 0 ? '+' : ''}${r.gainDb.toFixed(1)}`.padStart(6)} dB  true peak after ${r.peakAfterDb.toFixed(1)} dBTP${r.peakAfterDb > -1.5 ? '  (over the peak rule)' : ''}`)
+    }
+    console.log(`  ${join(TAKES, take.id, 'level.json')}`)
   } else if (command === 'scenes') {
     const program = loadProgram()
     for (const b of program.beds) console.log(`bed ${b.bed}: ${b.bars} bars at intensity ${b.intensities.join(', ')}`)
@@ -197,6 +208,7 @@ try {
     const metrics = analyze(t.pcm, t.triggerMs).metrics
     if (t.limiterDb !== undefined) metrics.mixer = { limiterDb: t.limiterDb }
     const entry: Entry = { ...t.entry, ...(flag('role') ? { role: flag('role') } : {}), ...(flag('tier') ? { tier: flag('tier') } : {}) }
+    metrics.played = playedOf(rules, entry, t.pcm, metrics)
     const verdict = judge(rules, entry, metrics)
     const out = resolve(flag('out') ?? join(ROOT, '.qa', 'sound', 'look'))
     mkdirSync(out, { recursive: true })

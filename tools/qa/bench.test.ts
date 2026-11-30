@@ -6,7 +6,7 @@ import { decodeWav, encodeWav, trim } from './bench/audio.ts'
 import { type Pcm, mono, noteOf, truePeak } from './bench/dsp.ts'
 import { picture, thumb } from './bench/picture.ts'
 import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
-import { type Rules, check, describe, entryFor, judge, judgeFamily, lineOf, loadRules, motif, scoreOf, takeScore } from './bench/rules.ts'
+import { type Bases, type Rules, check, describe, entryFor, judge, judgeFamily, lineOf, loadRules, motif, scoreOf, takeScore } from './bench/rules.ts'
 import { judgeOverlap } from './bench/overlaps.ts'
 import { takeFile } from './bench/serve.ts'
 
@@ -296,8 +296,12 @@ const fixture = (over: Record<string, unknown> = {}): Metrics => {
   return { ...base, ...over } as Metrics
 }
 
+const bases = (tier: number | null): Bases => ({ tier, phonTier: null })
+
 const RULES: Rules = {
   tiers: { hero: -14, signal: -26 },
+  phonTiers: { hero: 80, signal: 64 },
+  phoneGainDb: -6,
   credit: { pass: 1, warn: 0.5, fail: 0 },
   take: { sounds: 0.75, families: 0.25 },
   scales: { major: [0, 2, 4, 5, 7, 9, 11] },
@@ -328,7 +332,7 @@ const RULES: Rules = {
 
 test('a rule yields pass, warn or fail with its value, target and advice', () => {
   const rule = RULES.roles.impact.rules[0]
-  const at = (weightDb: number) => check(rule, { spectrum: { weightDb } }, null)
+  const at = (weightDb: number) => check(rule, { spectrum: { weightDb } }, bases(null))
   assert.equal(at(-10).status, 'pass')
   assert.equal(at(-15).status, 'warn')
   const fail = at(-38)
@@ -336,24 +340,24 @@ test('a rule yields pass, warn or fail with its value, target and advice', () =>
   assert.equal(fail.value, -38)
   assert.equal(fail.target, 'at least -12 dB')
   assert.equal(fail.text, 'weight: no weight: -38 dB below 120 Hz; an impact wants at least -12 dB')
-  assert.equal(check(rule, { spectrum: {} }, null).status, 'skip')
+  assert.equal(check(rule, { spectrum: {} }, bases(null)).status, 'skip')
   assert.equal(describe([250, 2500], 'ms'), '250 to 2500 ms')
 })
 
 test('a tier rule moves with the tier, and a gated or string rule judges as written', () => {
   const level = RULES.every[0]
-  assert.equal(check(level, { loudness: { lufs100: -14.5 } }, -14).status, 'pass')
-  assert.equal(check(level, { loudness: { lufs100: -14.5 } }, -26).status, 'fail')
-  assert.equal(check(level, { loudness: { lufs100: -28 } }, -26).text, 'level: quiet: -28 LUFS; wants -27.5 to -24.5 LUFS')
-  assert.equal(check(level, { loudness: { lufs100: -14.5 } }, null).status, 'skip')
+  assert.equal(check(level, { loudness: { lufs100: -14.5 } }, bases(-14)).status, 'pass')
+  assert.equal(check(level, { loudness: { lufs100: -14.5 } }, bases(-26)).status, 'fail')
+  assert.equal(check(level, { loudness: { lufs100: -28 } }, bases(-26)).text, 'level: quiet: -28 LUFS; wants -27.5 to -24.5 LUFS')
+  assert.equal(check(level, { loudness: { lufs100: -14.5 } }, bases(null)).status, 'skip')
   const small = RULES.roles.impact.rules[1], gated = RULES.roles.impact.rules[2]
-  assert.equal(check(small, { translation: { laptop: { weight: 'implied' } } }, null).status, 'pass')
-  assert.equal(check(small, { translation: { laptop: { weight: 'none' } } }, null).status, 'warn')
-  assert.equal(check(small, { translation: { laptop: { weight: 'lost' } } }, null).status, 'fail')
-  assert.equal(check(gated, { anatomy: { t60Ms: 10 }, spectrum: { tonality: 0.9 } }, null).status, 'skip')
-  assert.equal(check(gated, { anatomy: { t60Ms: 10 }, spectrum: { tonality: 0.1 } }, null).status, 'fail')
+  assert.equal(check(small, { translation: { laptop: { weight: 'implied' } } }, bases(null)).status, 'pass')
+  assert.equal(check(small, { translation: { laptop: { weight: 'none' } } }, bases(null)).status, 'warn')
+  assert.equal(check(small, { translation: { laptop: { weight: 'lost' } } }, bases(null)).status, 'fail')
+  assert.equal(check(gated, { anatomy: { t60Ms: 10 }, spectrum: { tonality: 0.9 } }, bases(null)).status, 'skip')
+  assert.equal(check(gated, { anatomy: { t60Ms: 10 }, spectrum: { tonality: 0.1 } }, bases(null)).status, 'fail')
   const tail = { id: 'tail', metric: 'anatomy.t60Ms', pass: [280, 1900] as [number, number], needs: { metric: 'shape.tail.tonality', pass: [null, 0.86] as [null, number], warn: [null, 0.97] as [null, number], high: 'a bare tone: {value}' } }
-  const rung = (t60Ms: number, tonality: number | null) => check(tail, { anatomy: { t60Ms }, shape: { tail: { tonality } } }, null)
+  const rung = (t60Ms: number, tonality: number | null) => check(tail, { anatomy: { t60Ms }, shape: { tail: { tonality } } }, bases(null))
   assert.equal(rung(400, 0.3).status, 'pass')
   assert.deepEqual([rung(400, 0.93).status, rung(400, 0.93).text], ['warn', 'tail: a bare tone: 0.93'])
   assert.equal(rung(400, 0.99).status, 'fail')
