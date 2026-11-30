@@ -91,7 +91,7 @@ test('each bed holds its level, empty and full, at or under the foley tier, with
       const { lufs } = measure(samples)
       assert.ok(lufs <= BED_CEILING, `${bed} at ${intensity} reaches ${lufs.toFixed(1)} LUFS, over the foley cues that play on it`)
       const most = live(flatten(bed, 8, intensity, 1))
-      assert.ok(most.voices <= 16, `${bed} at ${intensity} sounds ${soundingText(most)}`)
+      assert.ok(most.voices <= 14, `${bed} at ${intensity} sounds ${soundingText(most)}`)
     })
 })
 
@@ -270,7 +270,7 @@ test('a stereo file layer pans as a stereo source: hard left folds both channels
 
 test('a cue is put on its tier by its band layers alone: the file layers move and the synthesized ones stay', () => {
   const cue: Recipe = [
-    { source: { file: bandFile('kit') }, level: 1, sustain: 200, release: 60, gain: 0.1 },
+    { source: { file: bandFile('poker-drumroll') }, level: 1, sustain: 200, release: 60, gain: 0.1 },
     { source: 'sine', freq: 660, attack: 2, decay: 200, release: 50, gain: 0.02 },
   ]
   const by = bandScale(cue, -26)!

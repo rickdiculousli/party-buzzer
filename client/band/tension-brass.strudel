@@ -1,5 +1,0 @@
-setcpm(60/.35)
-
-note("<53 55 57 65 67 69 72 74 76 79 81>")
-  .s("<gm_trombone:4!3 gm_trumpet:0!8>")
-  .clip(.4).release(.11).gain(2.2)

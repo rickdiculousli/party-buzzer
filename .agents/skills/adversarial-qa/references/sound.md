@@ -41,8 +41,7 @@ played and where it sits:
 - arranged as a band would play it (a held chord is held, a section has a
   lead, harmony and a bass), not shaped to copy the oscillator it replaced or
   to pass a rule;
-- no cut tail, no dropout, no single recording repeated until it sounds like
-  a machine;
+- no cut tail, no single recording repeated until it sounds like a machine;
 - level as heard, sums, masking, and what the speaker keeps.
 
 ## Evidence
@@ -112,14 +111,14 @@ recipe element by element:
 - **An oscillator for an instrument**: raw sawtooth or triangle notes standing
   in for brass read as chiptune. Each note is at full level at once and its
   level slides down a straight line in dB. Read the recipe for a bare
-  `sawtooth` or `triangle` source under the notes; the fix is a band
-  recording.
+  `sawtooth` or `triangle` source under the notes of a brass moment; the fix
+  is a band recording. A short chime and the beds are synthesized by ruling.
 - **A recording played like an oscillator**: a band layer under a ramp or a
   decay written for a synth lands late or loses its own shape, and a chart
   that cuts its notes short leaves a hole. It shows in `band.arriveMs`,
   `band.behindMs` (the note against the synthesized head it starts with),
-  `band.cutDb`, a bed's `dropout.db`, and `repeat` for one recording struck
-  again and again.
+  `band.cutDb`, and `band.repeat.strikes` for one recording struck again and
+  again.
 - **Level by the meter only**: two cues at one reading that differ as heard.
   Pure low sines sound quieter than a broadband reed; a click of a few
   milliseconds sounds quieter than a held note.

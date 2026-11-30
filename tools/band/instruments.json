@@ -5,15 +5,12 @@
       "credit": "Fluid (R3) General MIDI SoundFont by Frank Wen, converted for the web by WebAudioFont (Sergey Surikov)",
       "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
       "files": {
-        "0330_FluidR3_GM_sf2_file.js": "f9f4ead28ee178f1ac027ee28b44aeaf7ff7f2a38d522708b8ef84d675bb9011",
         "0470_FluidR3_GM_sf2_file.js": "73199484c911d02124df296769e3d4e7d9b4b71ce878d8d2338cd4e0b3ef544b",
         "0560_FluidR3_GM_sf2_file.js": "907ec49e3b3596484fc4a9fc8e521389d5634d64425e7ebab34b6abe2ed4eb97",
         "0570_FluidR3_GM_sf2_file.js": "dba11dc524aa9b386eb13f8614e0d5377eabd6e68dcfeeaf4058f6dfb99f690b",
         "0580_FluidR3_GM_sf2_file.js": "ef842246cd18101a3daa725ad926e755caf8329bbb4915e158be207616db3948",
         "0590_FluidR3_GM_sf2_file.js": "6719ed08a61ce7b8dd89fee19fd275f49e51b19d0e5ac514efae490e217d4193",
-        "0600_FluidR3_GM_sf2_file.js": "df93e42470906e108a5b908d03b506d7d756fe48daa63e14ebdd1a1a05176f56",
-        "0610_FluidR3_GM_sf2_file.js": "8b8bed0d73db04322e5f5e3ec0e898caebd5ffdbf092cfd8b72bcef7c5a998a9",
-        "0650_FluidR3_GM_sf2_file.js": "99078806e4b8b1d127a62e970a7f7aff72d0cc690c53b3da5ce7f20b4a93363a"
+        "0600_FluidR3_GM_sf2_file.js": "df93e42470906e108a5b908d03b506d7d756fe48daa63e14ebdd1a1a05176f56"
       }
     },
     "GeneralUserGS": {
@@ -22,7 +19,6 @@
       "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
       "files": {
         "0570_GeneralUserGS_sf2_file.js": "28fee302cf25f1beb0f5012dd28854c646c11293b9b6eb6a832e6901744fa7ab",
-        "0571_GeneralUserGS_sf2_file.js": "0d5336f57e3c6d99b7fd1e2b5c83846b675c020bf2d26bb7fd7824859530bf25",
         "0600_GeneralUserGS_sf2_file.js": "e51d4020617e801f0cc31a9dafa6845b90e6765ba367e604ac2bab2b6c539669"
       }
     },
@@ -89,14 +85,7 @@
         "sha256": "e93787632f4a73904e694a6f3501662fed0edb7d698a869a010039939fe88000"
       },
       "files": {
-        "Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v2_rr1_Mid.wav": "e1fb54c9a030800038abcebbed1c056fb74bdeec627315f3cd5fd893c6e6b031",
-        "Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v2_rr2_Mid.wav": "72830eafed387f4b4b5904d4d6f1da23e13b48986fa1bc09d7c5771eafbb3a1a",
-        "Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v3_rr1_Mid.wav": "b65ca06ea4f8b5209fc8d98912094be1212911f21e01bd949cc9960db049d37c",
-        "Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v3_rr2_Mid.wav": "fac6cf410239603afff803ea97aa78fc38ccae185b5f60217c3c8cd632c265bd",
-        "Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v4_rr1_Mid.wav": "ccaf3b3a353c22d7aac00c261229c42a1ef083285069f4c76dbafba454b46edd",
-        "Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v4_rr2_Mid.wav": "98325d2327a7165b12840951de3fd2297e59fcdd0a6a58176a5cb4a3ed1f2958",
         "Idiophones/Struck%20Idiophones/Suspended%20Cymbal%201/susCymb1_cresc_1.5s.wav": "231ba14c10cf66eca3392d5d773c0895abf0584203f07affe173092bf0962e63",
-        "Idiophones/Struck%20Idiophones/Vibraphone/Hard%20Mallets/Vibes_hard_A2_v3_rr1_Main.wav": "43e689cf8b096d8414fe0d1a7dbf1623ed80b30b26fd5bf5774b0b0db2777729",
         "Idiophones/Struck%20Idiophones/Vibraphone/Hard%20Mallets/Vibes_hard_A4_v3_rr1_Main.wav": "651d8210d3f83596380481c46726bbf82bd07c24c5048a815aa5db218d094ae4",
         "Idiophones/Struck%20Idiophones/Vibraphone/Hard%20Mallets/Vibes_hard_B3_v3_rr1_Main.wav": "357065002fa8e4f1af51a4214ccff71e964393068f1229c7be20647d05e98dcd",
         "Idiophones/Struck%20Idiophones/Vibraphone/Hard%20Mallets/Vibes_hard_C5_v3_rr1_Main.wav": "2aa1bde8ca38dcfccb07641d7d8514f3df6e8f523287055f7fdc4b54d8224bdb",
@@ -107,9 +96,7 @@
         "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v7_rr1_Mid.wav": "e63d9ebb2d1f85456d7554448b52330031051bc45db36f5fe08ef5f5149421e6",
         "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v7_rr2_Mid.wav": "c0ee12638c1255152d9e914c61bdbe6ff145e396d21302a91e33495d50335383",
         "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v9_rr1_Mid.wav": "ea0adea05227c09002fb7305613cb2877003dc3ba3467d3b2d60c20f5664d59a",
-        "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_rollSN_v4_rr1_Mid.wav": "b23fb9a338ae9c419b5c33b4f8365315a518914155078d3ed354073eb27a8880",
-        "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%202/Snare3M_Xstick_v2_rr1_Mid.wav": "fad304d674fa84a73ec89235aa1b811c91edf155bed108315b68fbd69f652fce",
-        "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%202/Snare3M_Xstick_v2_rr2_Mid.wav": "7cd63e9b7851d3a075c68ebf7e48f047c4d6d12927338d4bb888a88172aa1475"
+        "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_rollSN_v4_rr1_Mid.wav": "b23fb9a338ae9c419b5c33b4f8365315a518914155078d3ed354073eb27a8880"
       }
     },
     "tidal-drum-machines": {
@@ -287,9 +274,7 @@
           "num/20.wav"
         ]
       },
-      "files": {
-        "jazz/000_BD.wav": "109785b7ea6b6350bd261c62596d8e45fe827cdb0e620047de0215a0c20562dc"
-      }
+      "files": {}
     }
   }
 }

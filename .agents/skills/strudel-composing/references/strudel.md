@@ -1391,27 +1391,34 @@ level, the `on-beat` rule's) for each note of a phrase and each slot of a voice.
 
 | Sound, `n` (font) | Plays | Reaches, and its catch |
 |---|---|---|
-| `gm_trumpet` 0 (FluidR3) | The lead and the top of every held chord and stab; the tension brass from F4 up | 4 to 12 ms. Its harmonics outweigh its fundamental. |
+| `gm_trumpet` 0 (FluidR3) | The lead and the top of every held chord and stab | 4 to 12 ms. Its harmonics outweigh its fundamental. |
 | `gm_trumpet` 2 (Aspirin) | A second blend on the pickups | 16 to 22 ms; it swells at E5, so a note doubled by it reads late though it starts on time. |
 | `gm_trumpet` 3 (Chaos) | A third blend on one pickup | 12 to 20 ms. |
-| `gm_muted_trumpet` 3 (FluidR3) | The groove's hook; the written clash of the wrong answer and the phone's | 8 to 20 ms; its fundamental is strongest, so it reads at any height. |
+| `gm_muted_trumpet` 3 (FluidR3) | The written clash of the wrong answer and the phone's | 8 to 20 ms; its fundamental is strongest, so it reads at any height. |
 | `gm_trombone` 3 (GeneralUser) | An octave under the pickups; chord tones under the trumpets | 14 to 26 ms. |
-| `gm_trombone` 4 (GeneralUser, 0571) | The tension brass at F3, G3 and A3 | 27, 24 and 20 ms: the quickest low brass measured. |
 | `gm_trombone` 2 (FluidR3) | The low notes of the wrong answer | 32 to 58 ms: too slow for a tongued note. |
 | `gm_french_horn` 2 (GeneralUser) | The middle of a held chord or a stab | 14 to 34 ms. |
 | `gm_french_horn` 1 (FluidR3) | One stab tone | 46 ms at C4, 72 at A3. |
 | `gm_tuba` 0 (FluidR3) | The floor of a chord | 42 to 60 ms at C2 and F2, 14 to 22 at C3 and G3. Nearly a sine, so it cannot carry a note a small speaker must play. |
-| `gm_brass_section` 3 (FluidR3) | Width under the tension brass at full intensity | 54, 45 and 26 ms at F3, G3 and A3: too slow for a stab. |
-| `gm_alto_sax` 2 (FluidR3) | The groove's held chords, one sax a chord tone | Speaks in about 50 ms; the chart puts it under a 2.2 kHz lowpass. |
-| `gm_electric_bass_finger` 1 (FluidR3) | The groove's bass | A bass a TV plays: it loses 0.2 dB there. |
-| `gm_timpani` 2 (FluidR3) | The tension's drums at F2 and A2; under a fanfare or an all-in | Pitched by `note`; rings about 3 s unless cut. Its A2 drum has twin partials and reads 20 cents sharp (the `WARN` on every `npm run band`). |
+| `gm_timpani` 2 (FluidR3) | Under a fanfare or an all-in | Pitched by `note`; rings about 3 s unless cut. Its A2 drum has twin partials and reads 20 cents sharp. |
 | `gm_glockenspiel` 0 (JCLive) | The long right-answer bell | Within 2 cents. Sounds an octave above the written note. Its recordings loop: a note holds at -17 dB until its step ends, then stops, so the chart writes the ring (below). |
-| VCSL `vibraphone` | Every short ding and chime; the bloom under the bell | Within 4 cents, and low notes speak in up to 15 ms. One recording per key, key names F2 to E5, and it sounds an octave above its key name: `note("c4")` sounds C5. |
-| VCSL `hihat`, `snare_modern`, `sus_cymbal` | The kit, the rolls, the fanfare's cymbal | `hihat` 4 to 9 are ghost, plain and accent strokes, two takes each. `snare_modern` strokes at gain 1 peak near -25 dBFS on 10 and 11, -18 on 12 and 13, -11 on 14 and 15, -4.9 on 16; 23 is a 9.3 s roll; 43 and 44 are two side-stick takes. `sus_cymbal:4` peaks 1.1 s into an 11 s file; `begin(.02)` skips its first 0.22 s. |
-| `jazz:0` (Dirt-Samples) | The kick | Its weight sits above the sub band. |
+| VCSL `vibraphone` | The struck bells (the phone's buzz-in, the poker level, time up); the bloom under the long bell | Within 4 cents, and low notes speak in up to 15 ms. One recording per key, key names F2 to E5, and it sounds an octave above its key name: `note("c4")` sounds C5. |
+| VCSL `snare_modern`, `sus_cymbal` | The poker drumroll, the fanfare's cymbal | `snare_modern` strokes at gain 1 peak near -25 dBFS on 10 and 11, -18 on 12 and 13, -11 on 14 and 15, -4.9 on 16; 23 is a 9.3 s roll. `sus_cymbal:4` peaks 1.1 s into an 11 s file; `begin(.02)` skips its first 0.22 s. |
 
 ### Tried and left out
 
+- **A band under the beds.** Both beds were played by a band (saxes, a muted-trumpet hook, a
+  finger bass and a sampled kit in the groove; trombone, brass section, timpani and a snare roll
+  under the countdown) and the owner chose the synthesizer. The groove's melody wants the flute-like
+  triangle with no vibrato, its hats the staccato shaker-like noise, its kick the bassy sine drop.
+  The countdown is a pondering, cerebral tension: minimal synth, the on-tempo noise tic, no drums;
+  a band there is too grandiose. Measured on the way: `gm_alto_sax` 2 speaks in about 50 ms and
+  wants a 2.2 kHz lowpass; `gm_trombone` 4 (GeneralUser, 0571) reaches its level in 27, 24 and
+  20 ms at F3, G3 and A3, the quickest low brass measured; `gm_brass_section` 3 takes 54, 45 and
+  26 ms there, too slow for a stab; `gm_electric_bass_finger` 1 loses 0.2 dB on a TV.
+- **Instruments for short chimes.** The join, the buzzers opening and the sketch and poker
+  signals were tried on the vibraphone; the owner kept the synthesized tones, whose click at the
+  front and buttery body a struck bar lacks. Not every sound needs an instrument.
 - **Low brass on the beat.** Time to reach level at F3, G3 and A3, in ms: `gm_trombone` 1 30, 24,
   37; 3 41, 36, 20; 0 70, 62, 58; 2 63, 56, 49; `gm_baritone_sax` 22, 17, 16 (it speaks unevenly
   between F3 and A3); `gm_tuba` 35, 30, 31 (99% of A3 under 250 Hz); `gm_trumpet` 0 38, 33, 29.
@@ -1428,8 +1435,10 @@ level, the `on-beat` rule's) for each note of a phrase and each slot of a voice.
 - **Timpani.** `gm_timpani` 3 is looped and drones. `gm_timpani` 1 and 5 sound 19 to 33 cents
   sharp. VCSL `timpani` is real drums at F#2 (33 cents flat), B2, D3 and up: measure a drum's
   pitch before using it.
-- **Kit.** The uzu `bd` kicks are 23 to 76% sub and lose 2 to 7.5 dB on a TV. `jazz:3` is one
-  hi-hat sample. `snare_rim` is thin.
+- **Kit.** The uzu `bd` kicks are 23 to 76% sub and lose 2 to 7.5 dB on a TV; `jazz:0` keeps
+  its weight above the sub band. VCSL `hihat` 4 to 9 are ghost, plain and accent strokes, two takes
+  each; `snare_modern` 43 and 44 are two side-stick takes. `jazz:3` is one hi-hat sample.
+  `snare_rim` is thin.
 - **Bells and mallets.** `gm_celesta` 0, `gm_vibraphone` 3 and `gm_music_box` loop: a note holds
   a flat level. A shoot-out note of 2 s hides that, so measure a mallet on a note longer than its
   ring. `gm_tubular_bells` 2 is 22 cents sharp; VCSL `tubularbells2` has overtones 30 cents off;
@@ -1473,9 +1482,9 @@ before the cycle ends. `node tools/qa/sound.ts bed:<bed>@<intensity> --notes` pr
 pitches and its longest note. The slot list is those pitches, in `client/band/charts.ts`; the
 cycle is the longest note plus the ring it needs, and `slotMs` there says the same number.
 
-A band note is the chart's slot played whole: `whole(name, slot)` in `client/music.ts` opens the
-slot for its length (`attack` 2, `sustain` `slotMs - 30`, `release` 20). How long the note holds
-and how it ends are the chart's `clip` and `release`.
+A band note is the chart's slot played whole: the bed's layer opens the slot for its length
+(`attack` 2, `sustain` `slotMs - 30`, `release` 20). How long the note holds and how it ends are
+the chart's `clip` and `release`.
 
 ```strudel
 setcpm(60/2.85)
@@ -1520,14 +1529,10 @@ s("snare_modern:23")
   .attack(.03).clip(.78125).release(.03).gain(6)
 ```
 
-**A slow-speaking instrument on the beat.** A bed's `early` in `BEDS` (`client/music.ts`) starts
-every note that much before its step (the tension: 12 ms, for the low brass), and the layers that
-must stay on the clock, the timpani and the synthesized tic, take a matching `delay`. `flatten` and the offline
-meter do not apply `early`; only the bench shows the real alignment.
+**A slow-speaking instrument lands late.** A bed note starts on its step, so a voice is late by
+its reach; pick one that reaches its level inside the `on-beat` rule (30 ms passes).
 
-In the bed, intensity is players joining: a second file layer in the same hit, at a gain that
-grows as the first one's falls, both through the same filter. A layer's
-`attack + sustain + release` stays under the voice's `slotMs` (a test holds every bed note to it),
+A layer's `attack + sustain + release` stays under the voice's `slotMs` (a test holds every bed note to it),
 and a long release stacks voices: a bed is held to the voice cap in `tools/loudness.test.ts`, and
 `node tools/qa/sound.ts bed:<bed>` names what sounds at the worst moment. A long release on a held
 chord smears it into the next. Beds are levelled by how loud each part is heard:

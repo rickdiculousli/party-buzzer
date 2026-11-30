@@ -1,4 +1,0 @@
-setcpm(60/.35)
-
-note("<53 55 57>")
-  .s("gm_brass_section").n(3).clip(.4).release(.11).gain(3.4)

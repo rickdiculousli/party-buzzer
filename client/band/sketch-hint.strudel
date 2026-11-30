@@ -1,3 +1,0 @@
-setcpm(60/.5)
-
-$: note("d5@12 ~@38").s("vibraphone").release(.11).gain(.5)

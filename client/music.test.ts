@@ -1,17 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bandFile, CHARTS, type Chart, type Voice } from './band/charts.ts'
+import { bandFile, CHARTS, isVoice, type Chart, type Voice } from './band/charts.ts'
 import { bar, due, firstStep, flatten, rampAt, sixteenth, sixteenthOf, GROOVE, TENSION, type Bed, type Note } from './music.ts'
 
 const parts = (notes: Note[]) => [...new Set(notes.map((n) => n.part))].sort()
 const of = (notes: Note[], part: string) => notes.filter((n) => n.part === part)
-const voiceOf = (file: string) => Object.entries(CHARTS as Record<string, Chart>).find(([name]) => bandFile(name) === file)![1] as Voice
-const pitch = (n: Note) => {
-  const { source, freq, head } = n.layers[0]
-  if (typeof source !== 'object') return Math.round(69 + 12 * Math.log2(freq! / 440))
-  const voice = voiceOf(source.file)
-  return voice.slots[head! / voice.slotMs] as number
-}
+const pitch = (n: Note) => Math.round(69 + 12 * Math.log2(n.layers[0].freq! / 440))
 
 test('a bed is the same every time for one seed, and differs between seeds', () => {
   for (const bed of ['groove', 'tension'] as Bed[])
@@ -144,15 +138,18 @@ test('a countdown bed starts on the step that ends its pattern at zero, so the l
   assert.equal(firstStep('tension', 10_000), 16)
   assert.equal(firstStep('tension', 1_000), 24)
   assert.equal(firstStep('tension', -40), 0, 'a countdown already over')
-  const pulse = (step: number) => pitch(sixteenth('tension', step, 0, 1).find((n) => n.part === 'pulse')!)
+  const pulse = (step: number) => Math.round(sixteenth('tension', step, 0, 1).find((n) => n.part === 'pulse')!.layers[0].freq!)
   for (const seconds of [3, 5, 8, 10, 12, 15, 20, 30]) {
     const zero = firstStep('tension', seconds * 1000) + seconds * 8
-    assert.deepEqual([8, 6, 4, 2].map((back) => pulse(zero - back)), [53, 53, 55, 55], `${seconds} s`)
-    assert.equal(pulse(zero), 57, `${seconds} s lands on A`)
+    assert.deepEqual([8, 6, 4, 2].map((back) => pulse(zero - back)), [175, 175, 196, 196], `${seconds} s`)
+    assert.equal(pulse(zero), 220, `${seconds} s lands on A`)
   }
 })
 
-test('a bed note played from a band voice reads one whole slot, whatever the seed: its pitch has one, and it ends before the next starts', () => {
+const VOICES = Object.entries(CHARTS as Record<string, Chart>).filter(([, chart]) => isVoice(chart))
+const voiceOf = (file: string) => VOICES.find(([name]) => bandFile(name) === file)![1] as Voice
+
+test('a bed note played from a band voice reads one whole slot, whatever the seed: it has a slot, and it ends before the next starts', { skip: !VOICES.length && 'charts.ts has no voice chart' }, () => {
   let heard = 0
   for (const bed of ['groove', 'tension'] as const)
     for (let seed = 1; seed <= 40; seed++)

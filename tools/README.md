@@ -277,7 +277,7 @@ The band: Strudel charts rendered to the WAVs the game plays.
   npm run band -- --wire leader --drop 0,1,3   # put leader.wav into the leader recipe, dropping those layers
   npm run band -- --wire poker-bust=wrong      # a cue that plays another chart's WAV
   npm run bench -- look client/band/fanfare.strudel   # render one chart and score it, writing nothing into the game
-  npm run bench -- look cache/try/*.strudel --as tension-brass   # candidates for a voice, a row per slot each
+  npm run bench -- look cache/try/*.strudel --as <voice>   # candidates for a voice of charts.ts, a row per slot each
 
 [Strudel](https://codeberg.org/uzu/strudel) is the studio and is not a runtime
 dependency. Its packages are devDependencies pinned to exact versions, the
@@ -310,7 +310,7 @@ and the layer's envelope gates how long it sounds. The chart of a voice plays
 each pitch once, at the start of its own cycle, and is silent before the cycle
 ends: `note("<40 41 43>")` with a `clip` under 1.
 
-A voice with no pitches, such as the drum kit, names its slots: `slots:
+A voice with no pitches, such as a drum kit, names its slots: `slots:
 ['kick', 'hat', 'rim']` beside `s("<jazz:0 hihat:6 snare_modern:43>")`, and
 `slotOf('kit', 'kick')` in the bed. A named slot takes whatever the chart
 plays in its cycle; the render checks only that a sound starts with the slot,
@@ -586,8 +586,9 @@ the strongest partials, the K-weighted loudness of each 50ms in turn (where a
 hole or a swell shows that the envelope strip's 6dB steps hide), and the
 envelope as a strip of blocks. A bed renders 16 bars and adds the level it
 holds (the median of its 400ms windows) and the most voices sounding at once,
-with when and which sources (`14 voices at 21000 ms (groove-keys x5, sine x4,
-...)`; the gate's test holds a bed to 14) and the audio nodes they take.
+with when and which sources (`14 voices at 21333 ms (triangle x6, sine x6,
+...)`;
+the gate's test holds a bed to 14) and the audio nodes they take.
 `--parts` adds a row for the whole bed, one for each part of it, and under a
 part played by more than one source a row for each: the level it holds, its
 loudest moment and its peak, then its loudness as heard in phon by the bench's
@@ -642,8 +643,8 @@ is made of and climb it from take to take.
   npm run bench -- look client/band/fanfare.strudel [--cycles 2 --tail 1 --mono]   # a Strudel chart, rendered by tools/band and scored on its own
   npm run bench -- look cue:leader cue:podium bed:tension@1 --brief   # several targets, or --brief: one row each
   npm run bench -- look cache/try/*.strudel --cycles 2 --mono --out cache/try/out   # a shoot-out: every candidate in one browser, the WAVs kept
-  npm run bench -- look client/band/groove-keys.strudel [--partials]   # a voice: one row per slot, with its sounding pitch
-  npm run bench -- look cache/try/*.strudel --as tension-timpani        # read each chart as that voice of charts.ts
+  npm run bench -- look client/band/<voice>.strudel [--partials]       # a voice: one row per slot, with its sounding pitch
+  npm run bench -- look cache/try/*.strudel --as <voice>                # read each chart as that voice of charts.ts
   npm run bench -- look some/file.wav --slots 350                       # any target cut into slots of that length
   npm run bench -- calibrate [dir] [--role impact] [--metric shape.cliff.db,anatomy.tailMs]   # reference sounds' metrics per role, beside today's thresholds
   npm run bench -- scenes                               # what a take renders besides the cues
@@ -837,18 +838,6 @@ below are the ones a rule names.
     far the level falls between its peak and the next one's, under the
     quieter of the two) and `fallDbPer100` (its own decay, over its first
     10 dB or until the next event). `shape.dipDb` is the median dip.
-- `dropout`, for material of 2 s or more: `db`, the deepest fall of the
-  whole sound under the median of the second either side of it, held for
-  40 ms or more (the level at 10 ms steps), and `atMs`, where. A bed that
-  plays through its bars reads 8 to 12 dB; a staccato part leaves gaps
-  shorter than 40 ms, which it passes.
-- `repeat`: one recording struck again and again. For each pair of
-  successive events under 300 ms apart, the level curves in dB (5 ms steps,
-  over the shorter gap or 200 ms) of the whole sound and of each band are
-  correlated; `strikes` is the longest run of events whose curves correlate
-  0.99 or more in one of them, `atMs` where it starts and `band` where it was
-  read. Correlation ignores gain, so the same sample at another strength
-  still counts.
 - `band`, for a cue with a layer playing a file from
   `client/public/sounds/band/` (band audio): each such layer read against its
   chart, the score. Its notes' onsets come from evaluating the chart in Node
@@ -859,8 +848,14 @@ below are the ones a rule names.
   synthesized head that starts with it (a layer with an attack of 10 ms or
   less starting within 60 ms) a note reaches that level; `cutDb` is the
   recording's level, against its peak, where the layer's gate begins to
-  close or 40 ms before the file ends, whichever is louder; `repeat` is the
-  `repeat` reading on the recording at the chart's onsets. `layers` holds
+  close or 40 ms before the file ends, whichever is louder; `repeat` is one
+  recording struck again and again, read on the recording at the chart's
+  onsets: for each pair of successive notes under 300 ms apart, the level
+  curves in dB (5 ms steps, over the shorter gap or 200 ms) of the whole
+  sound and of each band are correlated; `strikes` is the longest run of
+  notes whose curves correlate 0.99 or more in one of them, `atMs` where it
+  starts and `band` where it was read. Correlation ignores gain, so the same
+  sample at another strength still counts. `layers` holds
   each layer's figures, with `notes`, each written note's start in the chart
   and its time to that level, which `look` prints in its `band` line
   (`0:+10 130:+15`). A take reads the charts and recordings of its own
@@ -882,8 +877,7 @@ its stored scorecard, with the family and overlap findings (all of them, or
 with `--only` those that name a shown sound). The row is: the score, when the
 sound has a role; `perc`, `phon` and `peak` (`loudness.perceived`, `phon`,
 `truePeakDb`) and `integrated` for material long enough, with `held` for a bed;
-for band audio `beat`, `behind`, `cut` and `repeat` (`band.*`); for a bed
-`dropout` and `repeat`; the six bands' shares in percent; `cen`,
+for band audio `beat`, `behind`, `cut` and `repeat` (`band.*`); the six bands' shares in percent; `cen`,
 `ton`, `rough`, `mud`, `harsh`, `weight` (below 120 Hz), `width`; the `tv` and
 `phone` loss; `rise`, `punch`, `body`, `t60` and `len`; the shape of the last
 strike (`in6`, the time within 6 dB of its peak; `falls`, its first and second
@@ -980,8 +974,7 @@ cue takes about 25 ms.
   band and no held level, which the whoosh rules would call a rumble. A bed
   holds its own level (`holds`: `loudness.integrated` within 2.5 dB of its
   bed's `BED_LEVELS` in `tools/loudness.ts`, empty to full by intensity,
-  `relativeTo: "bed"`), must not drop out (`dropout.db`: 15 passes, 20 warns) or replay one
-  recording as a machine (`repeat.strikes`: two in a row pass). A rule names a
+  `relativeTo: "bed"`). A rule names a
   `metric`, a `pass` range and a wider `warn` range (`null` leaves an end
   open), a `weight`, and the advice to print when the value is `low` or
   `high`; `relativeTo: "tier"` shifts the ranges by the sound's tier level
@@ -1114,8 +1107,8 @@ a figure's spread before a rule reads it. Role thresholds were set from that
 table: pass from about the 25th percentile and warn from about the 10th for a
 floor, the 75th and the 90th for a ceiling. Change a threshold in
 `rules.json`, then `rescore` a take to see what it does without rendering.
-`rescore` judges the metrics a take stored, measuring `dropout`, `repeat`
-and `heldPhon` from the WAVs, and `band` from the take's commit, for a take
+`rescore` judges the metrics a take stored, measuring `heldPhon` from the
+WAVs, and `band` from the take's commit, for a take
 stored without them. A take made before another metric
 existed, or before one changed, gets it from `reanalyse`, which measures the
 take's WAVs again (about a minute and a half) and then judges and redraws;

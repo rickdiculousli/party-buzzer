@@ -101,7 +101,6 @@ function report(name: string, m: Metrics, bed = false): string[] {
     `  speakers   ${(['phone', 'laptop', 'tv'] as const).map((k) => `${k} ${t[k].lostDb} dB, weight ${t[k].weight}${t[k].impliedDb === null ? '' : ` (harmonics ${t[k].impliedDb} dB)`}`).join(' | ')}`,
     ...shapeLines(m.shape),
     ...(m.band ? [`  band       ${m.band.layers.map((b) => `${b.chart}: its notes reach their level ${b.arriveMs ?? '-'} ms after the chart writes them at worst (${b.notes?.map(([at, late]) => `${at}:+${late}`).join(' ') ?? 'per note after npm run bench -- reanalyse'}), ${b.behindMs ?? '-'} ms behind the head they start with | ${b.cutDb} dB against its peak where its gate closes or its file ends | ${b.repeat.strikes} identical strikes in a row`).join(' || ')}`] : []),
-    ...(bed && m.dropout ? [`  steady     drops ${m.dropout.db} dB under the second around it at ${m.dropout.atMs} ms | ${m.repeat?.strikes ?? '-'} identical strikes in a row${m.repeat?.atMs == null ? '' : ` from ${m.repeat.atMs} ms (${m.repeat.band})`}`] : []),
     ...(m.masking ? [`  over bed   ${m.masking.over}: ${Object.entries(m.masking.marginDb).map(([k, v]) => `${k} ${v}`).join(' ')} dB | ${m.masking.audibleBands} of the ${m.masking.realBands} bands that carry it clear the bed by 6 dB | main band ${m.masking.worstDb} dB`] : []),
     ...(m.mixer ? [`  mixer      limiter ${m.mixer.limiterDb ?? '-'} dB`] : []),
   ]
@@ -117,7 +116,6 @@ function brief(name: string, m: Metrics, verdict?: Verdict, heard = true): strin
   return [
     `${name.padEnd(18)}${verdict?.role ? ` score ${verdict.score}` : ''} perc ${l.perceived} phon ${l.phon}${bed && l.heldPhon != null ? ` held ${l.heldPhon}` : ''} peak ${l.truePeakDb}${l.integrated === null ? '' : ` integrated ${l.integrated}`}`,
     ...(m.band ? [`beat ${n(m.band.arriveMs)} behind ${n(m.band.behindMs)} cut ${m.band.cutDb} repeat ${m.band.repeat.strikes}`] : []),
-    ...(bed && m.dropout ? [`dropout ${m.dropout.db} repeat ${n(m.repeat?.strikes)}`] : []),
     BANDS.map((b) => `${b.name.slice(0, 3)} ${Math.round(s.share[b.name] * 100)}`).join(' '),
     `cen ${s.centroidHz} ton ${s.tonality} rough ${n(m.roughness?.value)} mud ${s.mudDb} harsh ${s.harshDb} weight ${s.weightDb} width ${m.stereo.widthDb}`,
     `tv ${m.translation.tv.lostDb} phone ${m.translation.phone.lostDb}`,
