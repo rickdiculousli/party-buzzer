@@ -1156,6 +1156,7 @@ from the "before" and the "now" take, shows the "before" sheet faintly where
 the notes differ, and keeps a verdict and a note per sound in the browser,
 gathered in a box at the top to copy into the chat. The notes belong to the
 "now" take, so a new take starts with none, and "Clear notes" empties them.
+A scene is listed too, to be played and marked; no notes are drawn for it.
 A sound carries a green tick when its two recordings are the same sound:
 what is left of one after the other is taken from it lies 60 dB or more
 under the louder of them (`twins` in `bench/serve.ts`; a sound that did not

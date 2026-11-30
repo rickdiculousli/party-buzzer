@@ -177,7 +177,7 @@ function App() {
 
   const nowTake = takes?.find((t) => t.id === now), beforeTake = takes?.find((t) => t.id === before)
   const groups = useMemo(() => {
-    const rows = (nowTake?.sounds ?? []).filter((r) => r.kind !== 'scene' && (foley || !FOLEY.includes(r.role ?? '')))
+    const rows = (nowTake?.sounds ?? []).filter((r) => foley || !FOLEY.includes(r.role ?? ''))
     const names = [...new Set(rows.map((r) => r.group))]
     return names.map((group) => ({ group, rows: rows.filter((r) => r.group === group) }))
   }, [nowTake, foley])
@@ -220,33 +220,33 @@ function App() {
             <h2 class="eyebrow">{g.group}</h2>
             {g.rows.map((row) => {
               const tune = sheet[row.name]
-              if (!tune) return null
-              const was = old?.[row.name]
-              const same = !!was && alike(was, tune)
+              if (!tune && row.kind !== 'scene') return null
+              const was = tune && old?.[row.name]
+              const same = !!tune && !!was && alike(was, tune)
               const both = [...pitched(tune), ...(was && !same ? pitched(was) : [])].map((n) => n.midi!)
               const low = Math.floor(both.length ? Math.min(...both) : 60) - 2, high = Math.ceil(both.length ? Math.max(...both) : 60) + 2
-              const span = tune.bpm ? (240000 / tune.bpm) * (tune.bars ?? 1) : Math.max(500, Math.ceil(Math.max(...tune.notes.map((n) => n.at + n.ms), ...(was && !same ? was.notes.map((n) => n.at + n.ms) : [0])) / 100) * 100)
-              const makers = [...new Set([...tune.notes, ...(was && !same ? was.notes : [])].map((n) => n.by))]
+              const span = !tune ? 0 : tune.bpm ? (240000 / tune.bpm) * (tune.bars ?? 1) : Math.max(500, Math.ceil(Math.max(...tune.notes.map((n) => n.at + n.ms), ...(was && !same ? was.notes.map((n) => n.at + n.ms) : [0])) / 100) * 100)
+              const makers = [...new Set([...(tune?.notes ?? []), ...(was && !same ? was.notes : [])].map((n) => n.by))]
               const colour = (by: string) => makers.indexOf(by) % COLOURS
               const mine = said[row.name] ?? { verdict: '', note: '' }
               const hasOld = !!beforeTake?.sounds.some((s) => s.name === row.name) && before !== now
               return (
                 <article key={row.name} class={`tune${mine.verdict ? ` is-${mine.verdict}` : ''}`}>
                   <header class="tune__head">
-                    <h3 class="tune__title">{row.name.replace(/^bed-/, '')}</h3>
+                    <h3 class="tune__title">{row.name.replace(/^(bed|scene)-/, '')}</h3>
                     <span class="bench__role">{[row.role, row.tier].filter(Boolean).join(' · ')}</span>
                     {row.about && <span class="tune__about">{row.about}</span>}
                   </header>
-                  <p class="tune__tempo">{tempo(tune, row)}</p>
+                  <p class="tune__tempo">{tune ? tempo(tune, row) : `${row.seconds.toFixed(2)} s of the game through the whole mixer: its bed with the cues that play over it. No notes are drawn for a scene.`}</p>
                   <div class="tune__plays">
                     {hasOld && <button class={`btn btn--ghost${playing === `${before}/${row.name}` ? ' is-playing' : ''}`} onClick={() => play(before, row.name)}>Play before ({before})</button>}
                     <button class={`btn${playing === `${now}/${row.name}` ? ' is-playing' : ''}`} onClick={() => play(now, row.name)}>Play now ({now})</button>
                     {hasOld && heard?.has(row.name) && <span class="tune__same is-twin">✓ the same sound as {before}</span>}
-                    {hasOld && heard && !heard.has(row.name) && <span class="tune__same">{!was ? `not the same sound as ${before}` : !same ? `notes differ from ${before}: the faint sheet is before` : makersOf(was) === makersOf(tune) ? `same notes, timing and instruments as ${before}, played differently` : `same notes and timing as ${before}, on different instruments`}</span>}
+                    {hasOld && heard && !heard.has(row.name) && <span class="tune__same">{!tune || !was ? `not the same sound as ${before}` : !same ? `notes differ from ${before}: the faint sheet is before` : makersOf(was) === makersOf(tune) ? `same notes, timing and instruments as ${before}, played differently` : `same notes and timing as ${before}, on different instruments`}</span>}
                   </div>
                   {was && !same && <Roll tune={was} span={span} low={low} high={high} colour={colour} faint />}
-                  <Roll tune={tune} span={span} low={low} high={high} colour={colour} />
-                  <p class="tune__makers">{makers.map((by) => <span key={by} class={`tune__maker is-c${colour(by)}`}>{by}</span>)}</p>
+                  {tune && <Roll tune={tune} span={span} low={low} high={high} colour={colour} />}
+                  {tune && <p class="tune__makers">{makers.map((by) => <span key={by} class={`tune__maker is-c${colour(by)}`}>{by}</span>)}</p>}
                   <div class="tune__say">
                     <button class={`btn btn--ghost${mine.verdict === 'ok' ? ' is-on' : ''}`} onClick={() => say(row.name, { verdict: mine.verdict === 'ok' ? '' : 'ok' })}>Tempo and tune are right</button>
                     <button class={`btn btn--ghost${mine.verdict === 'change' ? ' is-on' : ''}`} onClick={() => say(row.name, { verdict: mine.verdict === 'change' ? '' : 'change' })}>Change</button>
