@@ -10,6 +10,7 @@ import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
 import { type Bases, type Rules, bandCues, check, playedOf, describe, entryFor, judge, judgeFamily, lineOf, loadRules, motif, rulesFor, scoreOf, takeScore } from './bench/rules.ts'
 import { atRate, judgeOverlap } from './bench/overlaps.ts'
 import { takeFile } from './bench/serve.ts'
+import { recipeIn } from './bench/takes.ts'
 import { BED_LEVELS } from '../loudness.ts'
 
 const RATE = 48_000
@@ -657,4 +658,12 @@ test('the audition server only serves files inside a take', () => {
   assert.equal(takeFile('/00-baseline/take.json')?.type, 'application/json')
   for (const bad of ['/../takes/00-baseline/take.json', '/00-baseline/wav/../../x.wav', '/00-baseline/wav/..%2f..%2fx.wav', '/00-baseline/wav/a..wav', '/00-baseline/notes.txt', '/00-baseline/wav/x.mp3'])
     assert.equal(takeFile(bad), null, bad)
+})
+
+test('a recipe file\'s look is named for the file and the recipe, and judged as the cue it names', () => {
+  const layers = [{ source: 'sine' }]
+  assert.deepEqual(recipeIn('cache/try/a.json', { leader: layers, other: layers }, 'other'), { recipe: layers, cue: 'other', name: 'a-other' })
+  assert.equal(recipeIn('cache/try/b.json', { leader: layers }).name, 'b-leader', 'two files with one key do not share a name')
+  assert.deepEqual(recipeIn('x/leader.json', layers), { recipe: layers, cue: 'leader', name: 'leader' })
+  assert.equal(recipeIn('t/recipes.json', { recipes: { podium: layers }, standard: {} }, 'podium').cue, 'podium')
 })

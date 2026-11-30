@@ -9,11 +9,11 @@ import { analyze, BANDS, lookup, type Metrics, series, type Series, type Shape, 
 import { encodeWav, load, trim } from './bench/audio.ts'
 import { arrivals, type Band, bandOf, readAt } from './bench/band.ts'
 import { type Pcm, db10, mid, midiOf, noteOf, percentile } from './bench/dsp.ts'
-import { type Layers, cut, open, ROOT } from './bench/engine.ts'
+import { cut, open, ROOT } from './bench/engine.ts'
 import { picture } from './bench/picture.ts'
 import { png } from './bench/png.ts'
 import { type Entry, type Verdict, bandPlayed, entryFor, judge, judged, lineOf, loadRules, metricsOf, playedOf, rulesOf } from './bench/rules.ts'
-import { card, compare, find, LEAD, levels, list, loadProgram, make, PRE, rescore, shownOf, TAKES, wavOf } from './bench/takes.ts'
+import { card, compare, find, LEAD, levels, list, loadProgram, make, PRE, recipeIn, rescore, shownOf, TAKES, wavOf } from './bench/takes.ts'
 
 const USAGE = `sound bench: render through the real engine, measure, picture, judge, and keep takes.
 
@@ -186,13 +186,13 @@ async function target(word: string, s: Sessions): Promise<Target> {
   }
   if (kind === 'recipe') {
     const [file, key] = rest.split('#')
-    const read = JSON.parse(readFileSync(file, 'utf8')) as Layers | Record<string, Layers> | { recipes: Record<string, Layers>; standard: unknown }
-    const json = !Array.isArray(read) && 'standard' in read ? read.recipes : read as Layers | Record<string, Layers>
-    const recipe = Array.isArray(json) ? json : json[key ?? Object.keys(json)[0]]
+    const { recipe, cue, name } = recipeIn(file, JSON.parse(readFileSync(file, 'utf8')), key)
     if (!recipe) throw new Error(`${file} has no recipe ${key}`)
-    const name = key ?? (Array.isArray(json) ? basename(file, '.json') : Object.keys(json)[0])
+    const entry = entryFor(rules, cue)
+    if (!(entry.role ?? flag('role')) || !(entry.tier ?? flag('tier')))
+      console.error(`${cue} is not a cue in rules.json, so it is judged with no role or tier: give them with --role <${Object.keys(rules.roles).join('|')}> --tier <${Object.keys(rules.tiers).join('|')}>`)
     const r = await session.render({ actions: [{ at: LEAD, recipe, rateScale }] })
-    return { name, pcm: trim(cut(r.pcm, LEAD - PRE)), triggerMs: PRE * 1000, entry: { ...entryFor(rules, name), band: bandPlayed(recipe) }, band: await bandOf(recipe, readAt(), rateScale) }
+    return { name, pcm: trim(cut(r.pcm, LEAD - PRE)), triggerMs: PRE * 1000, entry: { ...entry, band: bandPlayed(recipe) }, band: await bandOf(recipe, readAt(), rateScale) }
   }
   if (kind === 'bed') {
     const [bed, level = '1'] = rest.split('@')

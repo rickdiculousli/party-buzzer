@@ -897,7 +897,11 @@ name's rules, so candidates for a cue are scored as the cue's chart), or as
 one cycle with `--cycles`, `--tail` and `--mono`. A chart is judged as band audio and read
 against itself for `band.*`, with no head to trail; a cue or a recipe is band audio when a
 layer plays a band file. A bed or a scene is judged by its entry in `rules.json`. `recipe:` also reads a take's `recipes.json`
-(`look recipe:.qa/sound/takes/13-proof/recipes.json#leader`).
+(`look recipe:.qa/sound/takes/13-proof/recipes.json#leader`). A recipe is
+judged as the cue its key names (a bare array, as the cue its file names),
+and its WAV and picture are named for the file and the key
+(`recipes-leader.wav`); a key that names no cue in `rules.json` says so on
+stderr, and `--role` and `--tier` give it what to be judged as.
 
 **Slots.** A voice (a chart or a WAV named for a voice in `charts.ts`, or any
 chart under `--as`) is one sound per slot, so `look` prints a row per slot
