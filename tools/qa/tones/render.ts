@@ -98,6 +98,7 @@ export type Stage = {
 }
 
 export async function stage(commit: string): Promise<Stage> {
+  if (!commit) throw new Error('the set names no commit, so there is nothing to render against')
   const engine = await openEngine(commit)
   const band = join(engine.root, 'client', 'public', 'sounds', 'band')
   const { CHARTS } = await import(pathToFileURL(join(engine.root, 'client', 'band', 'charts.ts')).href) as { CHARTS: Record<string, Voice> }

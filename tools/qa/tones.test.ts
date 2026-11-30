@@ -1,10 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { execFile } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { promisify } from 'node:util'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BODY_MAX, TEXT_MAX, agentArgs, appendVersion, checkAdd, checkCurrent, checkSay, fromThePage, makeCurrent, nextId, promptOf, readSet, update, type ToneSet, type Version } from './tones/set.ts'
-import { replyOf } from './tones/agent.ts'
+import { BODY_MAX, ROUTE_WORDS, TEXT_MAX, acquire, agentArgs, release, takeStale, appendVersion, checkAdd, checkCurrent, checkSay, fromThePage, makeCurrent, nextId, promptOf, readSet, update, type ToneSet, type Version } from './tones/set.ts'
+import { afterRun, replyOf } from './tones/agent.ts'
+import { Busy } from '../devroutes.ts'
 import { midiOf, tunesOf } from './tones.ts'
 import { fold, levelSlots, minus, refChart, spriteChart } from './tones/render.ts'
 
@@ -106,7 +109,7 @@ test('the shaper runs on Opus at medium effort, reading and running only the ton
 })
 
 test('the agent\'s reply is read from its JSON, and a failure or timeout still gives a sentence', () => {
-  assert.deepEqual(replyOf({ code: 0, out: '{"type":"result","is_error":false,"result":" Rounder now. ","session_id":"s1"}\n', err: '', timedOut: false }), { text: 'Rounder now.', session: 's1' })
+  assert.deepEqual(replyOf({ code: 0, out: '{"type":"result","is_error":false,"result":" Rounder now. ","session_id":"s1"}\n', err: '', timedOut: false }), { text: 'Rounder now.', session: 's1', ok: true })
   assert.match(replyOf({ code: 1, out: '', err: 'boom\nlast line', timedOut: false }).text, /did not finish \(exit 1\): last line/)
   assert.match(replyOf({ code: null, out: '', err: '', timedOut: true }).text, /five minutes/)
   assert.match(replyOf({ code: 0, out: '{"is_error":true,"result":"over budget","session_id":"s"}', err: '', timedOut: false }).text, /did not finish: over budget/)
@@ -145,4 +148,55 @@ test('each note of a sprite is levelled to the game\'s note in its slot, and a n
   assert.deepEqual(quiet, [1])
   assert.ok(Math.abs(pcm.left[2] / sprite.left[2] - pcm.left[4] / sprite.left[4]) < 1e-3, 'the quiet note takes the median note\'s gain')
   assert.equal(sprite.left[0], Math.fround(0.05), 'the sprite given is not changed')
+})
+
+test('a held lock is waited on, then refused as busy; a stale one is taken; a fresh one judged stale by a slow waiter is put back', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tones-lock-')), lock = join(dir, '.lock')
+  try {
+    const first = acquire(lock)
+    assert.throws(() => acquire(lock, 60), Busy)
+    const old = new Date(Date.now() - 120_000)
+    utimesSync(lock, old, old)
+    const next = acquire(lock, 60)
+    assert.notEqual(next, first)
+    release(lock, first)
+    assert.equal(readFileSync(lock, 'utf8'), next, 'a holder whose lock was taken does not remove the new one')
+    takeStale(lock, first)
+    assert.equal(readFileSync(lock, 'utf8'), next, 'a waiter that judged the old lock stale puts the fresh one back')
+    release(lock, next)
+    assert.equal(existsSync(lock), false)
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
+})
+
+test('four writers at once lose no update', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tones-race-'))
+  try {
+    writeFileSync(join(dir, 'tones.json'), JSON.stringify({ ...set(), why: '0' }))
+    const code = `import { update } from ${JSON.stringify(new URL('./tones/set.ts', import.meta.url).href)}
+for (let i = 0; i < 250; i++) update(${JSON.stringify(dir)}, (s) => ({ set: { ...s, why: String(Number(s.why) + 1) }, out: null }))`
+    await Promise.all(Array.from({ length: 4 }, () => promisify(execFile)(process.execPath, ['--input-type=module', '-e', code])))
+    assert.equal(readSet(dir).why, '1000')
+    assert.equal(existsSync(join(dir, '.lock')), false)
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
+})
+
+test('a set cannot take the name of a page route', () => {
+  const routes = [...readFileSync(new URL('../../vite.config.ts', import.meta.url), 'utf8').matchAll(/use\('\/__bench\/tone\/([a-z]+)'/g)].map((m) => m[1])
+  assert.ok(routes.length >= 3)
+  assert.deepEqual(routes.filter((r) => !ROUTE_WORDS.includes(r)), [])
+})
+
+test('after a run, every version it made is credited, and a session that could not be resumed is forgotten', () => {
+  const was = set().parts[0].rows[1], now = appendVersion(appendVersion(set(), 'mallet', 'marimba', v('2')), 'mallet', 'marimba', v('3')).parts[0].rows[1]
+  const fine = afterRun(was, { ...now, session: 's1' }, { text: 'done', session: 's1', ok: true }, true, 't')
+  assert.deepEqual(fine, { session: 's1', said: { who: 'shaper', text: 'done', version: '3', made: ['2', '3'], at: 't' } })
+  const lost = afterRun({ ...was, session: 'gone' }, { ...was, session: 'gone' }, replyOf({ code: 1, out: '', err: 'No conversation found', timedOut: false }), true, 't')
+  assert.equal(lost.session, undefined)
+  assert.match(lost.said.text, /next message starts a new one/)
+  assert.equal(lost.said.made, undefined)
+  assert.equal(afterRun(was, { ...was, session: 'kept' }, { text: 'x' }, false).session, 'kept', 'a first run that failed keeps what it had')
 })
