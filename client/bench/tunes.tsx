@@ -20,11 +20,12 @@ function named(midi: number): string {
 }
 
 function once(notes: Note[]): Note[] {
-  const seen = new Set<string>()
-  return notes.filter((n) => {
+  const longest = new Map<string, Note>()
+  for (const n of notes) {
     const key = `${Math.round(n.at)}|${n.midi}|${n.by}`
-    return seen.has(key) ? false : (seen.add(key), true)
-  })
+    if (!longest.has(key) || n.ms > longest.get(key)!.ms) longest.set(key, n)
+  }
+  return [...longest.values()]
 }
 
 const pitched = (t: Tune | undefined) => once(t?.notes ?? []).filter((n) => n.midi !== null && n.to === undefined && !n.over)

@@ -89,7 +89,8 @@ async function strudel(): Promise<(code: string, cycles: number) => Promise<Char
         const s = String(v.s ?? 'triangle')
         const midi = written === null ? null : written + (SOUNDS_HIGHER[`${s}:${v.n ?? 0}`] ?? SOUNDS_HIGHER[s] ?? 0) + (typeof v.speed === 'number' && v.speed > 0 ? 12 * Math.log2(v.speed) : 0)
         const rung = v.sustain === 0 && typeof v.decay === 'number' ? v.decay * 1000 : Infinity
-        return { at: (begin / cps) * 1000, ms: Math.min(((end - begin) / cps) * 1000 * clip, rung), midi, by: midi === null && v.n !== undefined ? `${s}:${v.n}` : s, gain: (typeof v.gain === 'number' ? v.gain : 1) * (typeof v.velocity === 'number' ? v.velocity : 1) }
+        const held = typeof v.duration === 'number' ? (v.duration + (typeof v.release === 'number' ? v.release : 0)) * 1000 : ((end - begin) / cps) * 1000 * clip
+        return { at: (begin / cps) * 1000, ms: Math.min(held, rung), midi, by: midi === null && v.n !== undefined ? `${s}:${v.n}` : s, gain: (typeof v.gain === 'number' ? v.gain : 1) * (typeof v.velocity === 'number' ? v.velocity : 1) }
       })
     } finally {
       Object.assign(console, saved)
