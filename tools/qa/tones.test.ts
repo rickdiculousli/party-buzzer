@@ -3,13 +3,18 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BODY_MAX, TEXT_MAX, agentArgs, appendVersion, checkAdd, checkSay, fromThePage, nextId, normalize, promptOf, readSet, update, type ToneSet } from './tones/set.ts'
+import { BODY_MAX, TEXT_MAX, agentArgs, appendVersion, checkAdd, checkCurrent, checkSay, fromThePage, makeCurrent, nextId, promptOf, readSet, update, type ToneSet, type Version } from './tones/set.ts'
 import { replyOf } from './tones/agent.ts'
-import { chart, midiOf } from './tones.ts'
+import { midiOf, tunesOf } from './tones.ts'
+import { fold, levelSlots, minus, refChart, spriteChart } from './tones/render.ts'
 
+const v = (id: string, extra: Partial<Version> = {}): Version => ({ id, label: 'l', how: 'h', voice: '.s("gm_marimba")', from: null, at: '', sprite: `mallet.marimba.${id}.wav`, stems: { full: `mallet.marimba.${id}.full.wav` }, shape: [], ...extra })
 const set = (): ToneSet => ({
-  why: 'w',
-  parts: [{ part: 'mallet', about: 'a', note: 76, rows: [{ key: 'marimba', name: 'marimba', about: 'm', versions: [{ id: '1', file: 'mallet.marimba.1.wav', demo: 'mallet.marimba.1.demo.wav', label: 'as recorded', how: 'h', voice: '.s("gm_marimba")' }] }] }],
+  why: 'w', ref: 'r', commit: 'c', bed: 'groove', bars: 8, loopMs: 21333, tunes: [{ name: 'full', intensity: 1 }], base: {}, silenced: [],
+  parts: [{ part: 'mallet', about: 'a', voice: 'balafon', note: 76, hold: 350, slotMs: 500, slots: [72, 76], gain: 1, current: 'game', rows: [
+    { key: 'game', name: 'g', about: 'g', sound: 'balafon_soft', transpose: 12, notes: [60, 64], current: '1', versions: [v('1', { sprite: 'mallet.game.1.wav', stems: { full: 'mallet.game.1.full.wav' } })] },
+    { key: 'marimba', name: 'marimba', about: 'm', sound: 'gm_marimba', transpose: 0, notes: [72, 76], versions: [v('1')] },
+  ] }],
 })
 
 test('a message to the shaper is checked before anything starts', () => {
@@ -39,14 +44,26 @@ test('an instrument to add is a plain sound name and an optional variant', () =>
 
 test('a version is appended, never written over an existing id or file', () => {
   const before = set()
-  const after = appendVersion(before, 'mallet', 'marimba', { id: '2', file: 'mallet.marimba.2.wav', demo: 'mallet.marimba.2.demo.wav', label: 'l', how: 'h' })
-  assert.equal(after.parts[0].rows[0].versions.length, 2)
-  assert.equal(before.parts[0].rows[0].versions.length, 1)
-  assert.throws(() => appendVersion(after, 'mallet', 'marimba', { id: '2', file: 'x.wav', label: 'l', how: 'h' }), /already has a version 2/)
-  assert.throws(() => appendVersion(after, 'mallet', 'marimba', { id: '3', file: 'mallet.marimba.1.wav', label: 'l', how: 'h' }), /already a version's file/)
-  assert.throws(() => appendVersion(after, 'mallet', 'nope', { id: '3', file: 'y.wav', label: 'l', how: 'h' }), /no row nope/)
-  assert.equal(nextId(after.parts[0].rows[0]), '3')
-  assert.equal(nextId(after.parts[0].rows[0], (base) => base === 'marimba.3'), '4', 'an id whose file a crashed run left behind is skipped')
+  const after = appendVersion(before, 'mallet', 'marimba', v('2'))
+  assert.equal(after.parts[0].rows[1].versions.length, 2)
+  assert.equal(before.parts[0].rows[1].versions.length, 1)
+  assert.throws(() => appendVersion(after, 'mallet', 'marimba', v('2', { sprite: 'x.wav', stems: {} })), /already has a version 2/)
+  assert.throws(() => appendVersion(after, 'mallet', 'marimba', v('3', { sprite: 'mallet.marimba.1.wav' })), /already a version's file/)
+  assert.throws(() => appendVersion(after, 'mallet', 'marimba', v('3', { stems: { full: 'mallet.game.1.full.wav' } })), /already a version's file/)
+  assert.throws(() => appendVersion(after, 'mallet', 'nope', v('3')), /no row nope/)
+  assert.equal(nextId(after.parts[0].rows[1]), '3')
+  assert.equal(nextId(after.parts[0].rows[1], (base) => base === 'marimba.3'), '4', 'an id whose file a crashed run left behind is skipped')
+})
+
+test('making a version current makes it the row\'s base and puts that row in the tune', () => {
+  const s = appendVersion(set(), 'mallet', 'marimba', v('2'))
+  const after = makeCurrent(s, { part: 'mallet', row: 'marimba', version: '2' })
+  assert.equal(after.parts[0].current, 'marimba')
+  assert.equal(after.parts[0].rows[1].current, '2')
+  assert.equal(after.parts[0].rows[0].current, '1', 'the other row keeps its own base')
+  assert.throws(() => makeCurrent(s, { part: 'mallet', row: 'marimba', version: '9' }), /no version 9/)
+  assert.deepEqual(checkCurrent({ set: 'groove', part: 'mallet', row: 'marimba', version: '2' }), { set: 'groove', part: 'mallet', row: 'marimba', version: '2' })
+  for (const bad of [{ set: '../x', part: 'mallet', row: 'm', version: '1' }, { set: 'g', part: 'mallet', row: 'm', version: '0' }, null]) assert.equal(typeof checkCurrent(bad), 'string')
 })
 
 test('a write that fails leaves the set as it was and releases its lock', () => {
@@ -57,19 +74,11 @@ test('a write that fails leaves the set as it was and releases its lock', () => 
     assert.throws(() => update(dir, () => { throw new Error('render failed') }), /render failed/)
     assert.equal(readFileSync(join(dir, 'tones.json'), 'utf8'), was)
     assert.equal(existsSync(join(dir, '.lock')), false)
-    update(dir, (s) => ({ set: appendVersion(s, 'mallet', 'marimba', { id: '2', file: 'b.wav', label: 'l', how: 'h' }), out: null }))
-    assert.equal(readSet(dir).parts[0].rows[0].versions.length, 2)
+    update(dir, (s) => ({ set: appendVersion(s, 'mallet', 'marimba', v('2')), out: null }))
+    assert.equal(readSet(dir).parts[0].rows[1].versions.length, 2)
   } finally {
     rmSync(dir, { recursive: true })
   }
-})
-
-test('a set in the old shape loads as rows of versions', () => {
-  const old = { why: 'w', parts: [{ part: 'rim', about: 'a', rows: [{ name: 'Wood Block', about: 'b', tones: [{ file: 'rim.wood.1.wav', label: 'felt', how: 'h' }, { file: 'rim.wood.2.wav', label: 'hollow', how: 'h' }] }] }] }
-  const row = normalize(old).parts[0].rows[0]
-  assert.equal(row.key, 'wood-block')
-  assert.deepEqual(row.versions.map((v) => [v.id, v.file, v.label]), [['1', 'rim.wood.1.wav', 'felt'], ['2', 'rim.wood.2.wav', 'hollow']])
-  assert.equal(normalize(set()).parts[0].rows[0].versions[0].voice, '.s("gm_marimba")')
 })
 
 test('the shaper runs on Opus at medium effort, reading and running only the tones command', () => {
@@ -103,16 +112,37 @@ test('the agent\'s reply is read from its JSON, and a failure or timeout still g
   assert.match(replyOf({ code: 0, out: '{"is_error":true,"result":"over budget","session_id":"s"}', err: '', timedOut: false }).text, /did not finish: over budget/)
 })
 
-test('a tone\'s chart holds each note for the part\'s hold, inside one cycle', () => {
+test('a version is played as the game\'s sprite: one note per slot, held for the part\'s hold', () => {
   assert.equal(midiOf('E5'), 76)
   assert.equal(midiOf('eb4'), 63)
   assert.equal(midiOf('f#3'), 54)
   assert.equal(midiOf('62'), 62)
   assert.throws(() => midiOf('h2'))
-  const c = chart([{ midi: 76, at: 0 }, { midi: 79, at: 533 }, { midi: 81, at: 1000 }, { midi: 79, at: 1333 }, { midi: 76, at: 1867 }], 340, 12, '.s("balafon_soft")', 2)
-  const cycle = Number(c.match(/setcpm\(60\/([\d.]+)\)/)![1]) * 1000
-  for (const m of c.matchAll(/note\("~@(\d+) (\d+)@340 ~@(\d+)"\)/g)) assert.equal(Number(m[1]) + 340 + Number(m[3]), cycle)
-  assert.match(c, /note\("~@20 64@340/)
-  assert.match(c, /\)\.s\("balafon_soft"\)\.gain\(2\)\n$/)
-  assert.match(chart([{ midi: null, at: 0 }], 100, 0, '.s("woodblock")', 1), /s\("~@20 x@100 ~@300"\)\.s\("woodblock"\)/)
+  assert.equal(spriteChart([60, 57], 350, 500, '.s("balafon_soft")'), 'setcpm(60/0.5)\n\n$: note("<[60@350 ~@150] [57@350 ~@150]>").s("balafon_soft")\n')
+  assert.match(spriteChart([60], 500, 500, '.s("x")'), /note\("<60>"\)/)
+  const ref = refChart('setcpm(60/.5)\n\nnote("<60 57 60>").s("balafon_soft").speed("<.7492 1!7>").clip(.7).release(.1).gain("<3 3 4.75>")\n', 500)
+  assert.deepEqual(ref, { notes: [60, 57, 60], voice: '.s("balafon_soft").speed("<.7492 1!7>").release(.1)', hold: 350, sound: 'balafon_soft' })
+  assert.equal(refChart('note("<79>").s("xylophone_hard_ff").clip(.75).gain(1.5)', 900).voice, '.s("xylophone_hard_ff")')
+  assert.throws(() => refChart('s("<cajon:8 cajon:9>")', 300), /not note/)
+  assert.deepEqual(tunesOf('bass@0.3 drums@.6 full@1'), [{ name: 'bass', intensity: 0.3 }, { name: 'drums', intensity: 0.6 }, { name: 'full', intensity: 1 }])
+  for (const bad of ['full', 'full@2', 'a@1 a@0.5']) assert.throws(() => tunesOf(bad))
+})
+
+test('a stem loops: the render\'s tail folds onto its start, and the band without the part is taken away', () => {
+  const rate = 10, mono = (xs: number[]) => { const a = Float32Array.from(xs); return { rate, left: a, right: a } }
+  const folded = fold(mono([9, 1, 2, 3, 4, 5, 6]), 1, 4)
+  assert.deepEqual(Array.from(folded.left), [6, 8, 3, 4])
+  assert.equal(folded.right, folded.left)
+  assert.deepEqual(Array.from(minus(mono([5, 5, 5]), mono([1, 2, 3])).left), [4, 3, 2])
+})
+
+test('each note of a sprite is levelled to the game\'s note in its slot, and a note the instrument barely plays keeps the gain of its others', () => {
+  const rate = 4, loud = (p: { left: Float32Array }) => { const m = Math.max(...p.left.map(Math.abs)); return m ? 20 * Math.log10(m) : -Infinity }
+  const sprite = { rate, left: Float32Array.from([0.05, 0.05, 0.0001, 0.0001, 0.025, 0.025]), right: new Float32Array(6) }
+  const { pcm, quiet } = levelSlots(sprite, 500, [-6, -6, -6], loud)
+  assert.ok(Math.abs(loud({ left: pcm.left.slice(0, 2) }) + 6) <= 0.2)
+  assert.ok(Math.abs(loud({ left: pcm.left.slice(4, 6) }) + 6) <= 0.2)
+  assert.deepEqual(quiet, [1])
+  assert.ok(Math.abs(pcm.left[2] / sprite.left[2] - pcm.left[4] / sprite.left[4]) < 1e-3, 'the quiet note takes the median note\'s gain')
+  assert.equal(sprite.left[0], Math.fround(0.05), 'the sprite given is not changed')
 })

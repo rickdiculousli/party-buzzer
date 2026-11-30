@@ -1166,50 +1166,80 @@ notes on different instruments, or the same notes and instruments played
 differently.
 
 **The tone shaper** (`client/tones.html`, the same dev server, linked from
-the tune sheet and back) is where the owner shapes a part's tone by ear
-before a bed or a cue is composed, talking to an agent that makes each new
-version. A tone set is a folder `.qa/sound/tones/<set>/` (gitignored) of
-mono WAVs and a `tones.json`: `why`, then `parts`, each with `part`,
-`about`, `note` (a MIDI number, or null for an unpitched part), `hold` (ms
-a note is held), `demo` (where its five notes came from and their pitches
-and onsets) and `rows`. A row has `key`, `name`, `about`, `transpose` (how
-far below the sounding note its sound is asked for), `versions`, `chat`,
-`pending` and `session`; a version has an `id`, `file` (the note) and
-`demo` (the five notes), `label`, `how`, `voice` (the Strudel chain that
-made it), `from` (the version it was made from), `at` and its two gains.
-Versions are only ever added. A set whose rows hold `tones` instead of
-`versions` loads as rows of versions and plays, without demos or chat.
+the tune sheet) is where the owner assembles a bed's sound part by part:
+he hears a part's tone alone and in the tune, flips between its versions
+while the bed loops, talks an agent toward the next version and makes one
+current. A tone set is one bed of the game at one commit, in a folder
+`.qa/sound/tones/<set>/` (gitignored) of WAVs and a `tones.json`: `why`,
+`ref` and `commit`, `bed`, `bars` and `loopMs`, `tunes` (named intensities
+the bed is heard at), `base` (per tune, the bed with every part of the set
+silent) and `silenced`, then `parts`. A part is a part of the bed played by
+a band voice of that commit (`client/band/charts.ts`): `part`, `about`,
+`voice`, `slots`, `slotMs`, `hold` (ms each slot's note is held), `note`
+(the slot heard alone), `gain` (how the game scales a note of it, for the
+page's single note), `current` (the row in the tune) and `rows`. A row is
+an instrument: `key`, `name`, `about`, `sound`, `transpose`, `notes` (what
+it plays, one per slot), `current` (its base, the version his words shape),
+`versions`, `chat`, `pending` and `session`. A version has `id`, `label`,
+`how`, `voice` (the Strudel chain), `from`, `at`, `sprite` (the part's
+sprite played with that voice), `stems` (per tune, the part's line in the
+bed) and `shape` (its note's level over its slot, in dB). Versions are only
+ever added. The first row of a part, `game`, is the voice's own sprite at
+the commit.
 
-  npm run tones -- new <set> --part <name> --about "<words>" --note E5 --demo bed:groove@1:mallet   # a set or a part: the synthesizer row, note and demo
-  npm run tones -- new <set> --part <name> --about "<words>" --note none --demo "x:0 x:250 x:500 x:750 x:1000" --reference <recipe.json#key>   # a cue's part, from a recipe
+  npm run tones -- new groove --ref a053f16 --bed groove --tunes "bass@0.3 drums@0.6 full@1"
+  npm run tones -- part groove mallet --voice balafon --note E5 --about "the melody"
   npm run tones -- row <set> <part> <sound> [--n <variant>]                # a row, its first version the recording as made
   npm run tones -- version <set> <part> <row> --from <id> --voice '.s("balafon_soft").lpf(1300).lpq(.707).release(.1)' --label "a bit felt" --how "<words>"
   npm run tones -- sounds                                                  # the sounds a row can use, as JSON
 
-`--demo bed:<bed>@<intensity>:<part>` takes the first five notes that part
-plays in the bed, with the bed's swing, from `client/music.ts`; their own
-synthesized layers, dry, centred and without the bed's mix level, are the
-reference. `row` finds the octave a sound speaks in and plays it there.
-`version` renders the note and the demo as charts through `look`
-(`cache/tones/<set>/` keeps them), levels each to the synthesizer's within
-0.5 phon, folds to mono, adds the version and prints its measures beside
-the version it came from (`tones/measure.ts`: loudness as heard, rise, the
-falls of 10 and 20 dB, energy centre, the partials over the fundamental in
-the strike's first 60 ms and over the whole note, cents, level and pitch
-wobble). A write takes the set's lock (`.lock`, stale after a minute),
-renders before it, picks the next id no file holds, creates the WAVs
-without overwriting and renames `tones.json` into place, so an interrupted
-or repeated command leaves the set readable and loses no version.
+A version is made the way `npm run band` makes a voice: the row's notes,
+one per slot cycle, held `hold` ms, with the voice
+(`tones/render.ts` `spriteChart`, rendered by `tools/band`). Each slot is
+then levelled to the same slot of the game's sprite in loudness as heard,
+within 0.2 phon, so volume does not decide; a slot the instrument barely
+plays (more than 20 dB short) is left as it is, with a warning. For the
+stems, the bed is rendered through the game's own engine at the set's commit
+(`bench/engine.ts`) with the candidate sprite in the voice's place and the
+set's other voices silent, once per tune, and the base is taken away; the
+render's tail is folded onto its start so a stem loops on the bar. Renders
+are deterministic and the limiter stays idle at bed level (a render where it
+acts is refused), so base plus one stem per part adds back to the engine's
+own render of the bed to within 16-bit storage (about 67 dB below the mix
+on the groove at `a053f16`): in the tune is what the game plays, with the
+same level, pan and room. `row` finds the octave a sound speaks in from a
+first render. `version` prints its measures on the part's note beside the
+version it came from (`tones/measure.ts`: loudness as heard, rise, the falls
+of 10 and 20 dB, energy centre, partials over the fundamental in the strike
+and over the note, cents, level and pitch wobble). A write takes the set's
+lock (`.lock`, stale after a minute), renders before it, picks the next id
+no file holds and renames `tones.json` into place, so an interrupted or
+repeated command leaves the set readable and loses no version. A part of a
+voice whose chart is not `note("<n ...>")` and its controls (the unpitched
+voices) cannot be added.
 
-The page shows the newest set, a row per instrument with its versions
-oldest first, each playing its note or its five notes, and a pick; arrows
-step along and between rows and replay the same kind, Escape stops. A part
-with a demo takes an instrument from the list and "Add" runs
-`POST /__bench/tone/row`. A shapeable row has a text box about the version
-last played in it: Enter sends `POST /__bench/tone/say`, which stores his
-words, marks the row pending and queues the row's agent (one run at a time
-per set). The page asks for the sets every 2 s while a row is pending and
-every 10 s otherwise; a version that arrives is marked new until played.
+The page plays the set's base and each part's stem for the chosen tune as
+looping buffers started on one clock (`client/bench/mixer.ts`): a flip
+starts the new buffer at the loop's position and crossfades over 12 ms, and
+the old one plays until the new one is decoded, so the music never stops or
+loses its place. Each part sounds its current version, except the part
+being looked at, which sounds the version focused. A lane per part, a row
+per instrument with its versions in a strip, oldest first; the version in
+the tune is marked in brass, each row's base `current`, the one sounding is
+lit. The panel beside them is about the focused version: what it is, its
+note's shape, Make current (which also puts its row in the tune), the
+single note, a flip with the base, then the row's chat and a box whose words
+shape the base: `POST /__bench/tone/say` stores them, marks the row pending
+and queues the row's agent (one run at a time per set); the pending version
+holds its place at the end of the strip until it arrives. Make current is
+`POST /__bench/tone/current`; another instrument is `POST
+/__bench/tone/row`. Keys: Space plays and stops, 1 to 3 pick the tune,
+left and right step versions, up and down step instruments, X flips with
+the base, Enter makes current, S solos the part, N plays its note, T types,
+Escape stops or leaves the box. The page asks for the sets every 2 s while
+a row is pending and every 10 s otherwise. Hand over gives the lead each
+part's row, version, voice and sprite; the same choices are each part's
+`current` and its row's `current` in `tones.json`.
 
 **The agent is started from the LAN**: anyone who can reach the dev server
 can start it. It is the `claude` CLI (`TONES_AGENT`, else `claude` on

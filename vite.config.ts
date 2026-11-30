@@ -9,7 +9,7 @@ import preact from '@preact/preset-vite'
 import { ffmpegArgs, creditsRow, safeOut, safeRaw } from './tools/sndlib.ts'
 import { setConstant } from './tools/tunables.ts'
 import { takeFile, toneFile, twins } from './tools/qa/bench/serve.ts'
-import { BODY_MAX, NAME, checkAdd, checkSay, fromThePage, readSet } from './tools/qa/tones/set.ts'
+import { BODY_MAX, NAME, checkAdd, checkCurrent, checkSay, fromThePage, makeCurrent, readSet, update } from './tools/qa/tones/set.ts'
 import { addRow, say, settle, sounds } from './tools/qa/tones/agent.ts'
 
 const run = promisify(execFile)
@@ -292,6 +292,24 @@ function benchTakes(): Plugin {
         const ran = await addRow(add.set, add.part, add.sound, add.n)
         res.statusCode = ran.code === 0 ? 200 : 500
         res.end(ran.code === 0 ? ran.out.trim().split('\n').at(-1) : JSON.stringify({ error: ran.timedOut ? 'adding the row took over five minutes' : ran.err.trim().split('\n').at(-1) ?? 'failed' }))
+      })
+
+      server.middlewares.use('/__bench/tone/current', async (req, res) => {
+        const body = await posted(req, res)
+        if (res.writableEnded) return
+        const c = checkCurrent(body)
+        let error = typeof c === 'string' ? c : ''
+        if (typeof c !== 'string' && !existsSync(resolve(TONES, c.set, 'tones.json'))) error = 'no such set'
+        else if (typeof c !== 'string') {
+          try {
+            update(resolve(TONES, c.set), (s) => ({ set: makeCurrent(s, c), out: null }))
+          } catch (e) {
+            error = (e as Error).message
+          }
+        }
+        res.setHeader('content-type', 'application/json')
+        res.statusCode = error ? 400 : 200
+        res.end(JSON.stringify(error ? { error } : { ok: true }))
       })
 
       server.middlewares.use('/__bench/tone/say', async (req, res) => {
