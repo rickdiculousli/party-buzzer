@@ -11,7 +11,6 @@ export const CHARTS = {
   wrong: { channels: 2, cycles: 1, tail: 0.05 },
   'phone-out': { channels: 1, cycles: 1, tail: 0.05 },
   'poker-allin': { channels: 1, cycles: 1, tail: 0.05 },
-  'time-up': { channels: 1, cycles: 1, tail: 0.05 },
   'poker-drumroll': { channels: 1, cycles: 1, tail: 0.05 },
   'groove-bass': { channels: 1, slotMs: 900, slots: [40, 41, 43, 45, 47, 48, 50, 52, 55, 57] },
   'groove-hook': { channels: 1, slotMs: 500, slots: [67, 69, 72, 74, 76, 79, 81, 84] },
