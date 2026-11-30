@@ -22,20 +22,25 @@
       "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
       "files": {
         "0600_GeneralUserGS_sf2_file.js": "e51d4020617e801f0cc31a9dafa6845b90e6765ba367e604ac2bab2b6c539669",
-        "0570_GeneralUserGS_sf2_file.js": "28fee302cf25f1beb0f5012dd28854c646c11293b9b6eb6a832e6901744fa7ab"
+        "0570_GeneralUserGS_sf2_file.js": "28fee302cf25f1beb0f5012dd28854c646c11293b9b6eb6a832e6901744fa7ab",
+        "0571_GeneralUserGS_sf2_file.js": "0d5336f57e3c6d99b7fd1e2b5c83846b675c020bf2d26bb7fd7824859530bf25"
       }
     },
     "Aspirin": {
       "licence": "none stated",
       "credit": "Aspirin soundfont, converted for the web by WebAudioFont (Sergey Surikov)",
       "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
-      "files": {}
+      "files": {
+        "0560_Aspirin_sf2_file.js": "f1471eca63c66661a09d5865a439f7b20a02e43a3d7e9f411ef1316f54f02a8e"
+      }
     },
     "Chaos": {
       "licence": "none stated",
       "credit": "Chaos soundfont, converted for the web by WebAudioFont (Sergey Surikov)",
       "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
-      "files": {}
+      "files": {
+        "0560_Chaos_sf2_file.js": "49b58b4fc51c76dc2a2a8f4b5255fd86f982b10f05bea59decb15b36bc1e7dd7"
+      }
     },
     "JCLive": {
       "licence": "none stated",
@@ -85,8 +90,6 @@
       },
       "files": {
         "Idiophones/Struck%20Idiophones/Suspended%20Cymbal%201/susCymb1_cresc_1.5s.wav": "231ba14c10cf66eca3392d5d773c0895abf0584203f07affe173092bf0962e63",
-        "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v5_rr1_Mid.wav": "6ec8445cb207df8f1178d8c3894f47969fd53fb2b81c404317e466de4598dc3e",
-        "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v5_rr2_Mid.wav": "6d563828174cf9f29d221b14e1d3309ad4db8a4ac2cf10ff0ae4f0564e0d2590",
         "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v6_rr1_Mid.wav": "ca0ee01347176a65f9d7e361203a61e736fa14acb2a743df355a4bded1ee40bd",
         "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v6_rr2_Mid.wav": "95105301c2eff6649f1983c7b2cb4bed78b310b500c7d5a0f708ac0c9c45edfc",
         "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v7_rr1_Mid.wav": "e63d9ebb2d1f85456d7554448b52330031051bc45db36f5fe08ef5f5149421e6",
@@ -102,7 +105,11 @@
         "Idiophones/Struck%20Idiophones/Vibraphone/Hard%20Mallets/Vibes_hard_C5_v3_rr1_Main.wav": "2aa1bde8ca38dcfccb07641d7d8514f3df6e8f523287055f7fdc4b54d8224bdb",
         "Idiophones/Struck%20Idiophones/Vibraphone/Hard%20Mallets/Vibes_hard_E5_v3_rr1_Main.wav": "4e9f3241020170f570b641410e317c7183bc5a567bfe91351711bbc7a21e79f5",
         "Idiophones/Struck%20Idiophones/Vibraphone/Hard%20Mallets/Vibes_hard_F4_v3_rr1_Main.wav": "b6bc7264f3cd0ed04487d4e9c6f7548d8a23f001f689ec5ec048d45c49e5941a",
-        "Idiophones/Struck%20Idiophones/Vibraphone/Hard%20Mallets/Vibes_hard_A2_v3_rr1_Main.wav": "43e689cf8b096d8414fe0d1a7dbf1623ed80b30b26fd5bf5774b0b0db2777729"
+        "Idiophones/Struck%20Idiophones/Vibraphone/Hard%20Mallets/Vibes_hard_A2_v3_rr1_Main.wav": "43e689cf8b096d8414fe0d1a7dbf1623ed80b30b26fd5bf5774b0b0db2777729",
+        "Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v2_rr2_Mid.wav": "72830eafed387f4b4b5904d4d6f1da23e13b48986fa1bc09d7c5771eafbb3a1a",
+        "Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v3_rr2_Mid.wav": "fac6cf410239603afff803ea97aa78fc38ccae185b5f60217c3c8cd632c265bd",
+        "Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v4_rr2_Mid.wav": "98325d2327a7165b12840951de3fd2297e59fcdd0a6a58176a5cb4a3ed1f2958",
+        "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%202/Snare3M_Xstick_v2_rr2_Mid.wav": "7cd63e9b7851d3a075c68ebf7e48f047c4d6d12927338d4bb888a88172aa1475"
       }
     },
     "tidal-drum-machines": {

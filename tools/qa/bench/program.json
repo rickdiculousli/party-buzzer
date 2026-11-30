@@ -60,10 +60,9 @@
       ]
     },
     "finale": {
-      "about": "The full groove, then third place, second place a tone higher, and the winner's fanfare.",
+      "about": "Third place, second place a tone higher, and the winner's fanfare, as the finale plays them with no music under them.",
       "seconds": 11,
       "actions": [
-        { "at": 0, "bed": "groove", "intensity": 1 },
         { "at": 2, "cue": "podium" },
         { "at": 4.5, "cue": "podium", "rateScale": 1.122 },
         { "at": 7, "cue": "fanfare" }
@@ -105,13 +104,14 @@
       ]
     },
     "pileup": {
-      "about": "The limiter's worst case: the full groove, then leader, award and fanfare at once.",
-      "seconds": 6,
+      "about": "The loudest moment a game can stack: the tension bed at full as its countdown ends, the last heavy tick, time-up as the bed stops, and a late buzz's slam 170 ms into it.",
+      "seconds": 7,
       "actions": [
-        { "at": 0, "bed": "groove", "intensity": 1 },
-        { "at": 3, "cue": "leader" },
-        { "at": 3, "cue": "award" },
-        { "at": 3, "cue": "fanfare" }
+        { "at": 0, "bed": "tension", "intensity": 1, "endsInMs": 4000 },
+        { "at": 3, "cue": "tick-last" },
+        { "at": 4, "cue": "time-up" },
+        { "at": 4, "stopBed": true },
+        { "at": 4.17, "cue": "leader" }
       ]
     },
     "late-buzz": {

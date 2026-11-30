@@ -1,12 +1,13 @@
 setcpm(60/1.1)
 
-const hit = x => x.clip(.8).attack(.02).release(.06)
-const rung = x => stack(x.decay(.1).velocity(.4), x.decay(.25).velocity(.33), x.decay(.5).velocity(.19), x.decay(.9).velocity(.08)).attack(.02).sustain(0)
+const hit = x => x.clip(.8).release(.06)
+const held = x => x.release(.12)
 
-$: hit(note("[c3,c4]@11 ~@99").s("gm_trombone").n(2)).gain(.7)
-$: hit(note("c3@11 ~@99").s("gm_tuba").n(0)).gain(.9)
-$: note("c3@11 ~@99").s("gm_timpani").n(2).release(.08).gain(1.2)
+$: hit(note("c3@110 ~@990").s("gm_trombone").n(3)).gain(.7)
+$: hit(note("~@3 c4@107 ~@990").s("gm_trombone").n(3)).gain(.5)
+$: hit(note("c3@110 ~@990").s("gm_tuba").n(0)).gain(.7)
+$: note("c3@110 ~@990").s("gm_timpani").n(2).release(.08).gain(1.2)
 
-$: rung(note("~@11 g2@92 ~@7").s("gm_trombone").n(2)).gain(.4)
-$: rung(note("~@11 g3@92 ~@7").s("gm_tuba").n(0)).gain(1.8).clip(.4).release(.05)
-$: note("~@11 g2@70 ~@29").s("gm_timpani").n(2).release(.3).gain(.5)
+$: held(note("~@116 g3@300 ~@684").s("gm_trombone").n(3)).gain(.8)
+$: held(note("~@113 g2@303 ~@684").s("gm_tuba").n(0)).gain(.8)
+$: note("~@110 g2@700 ~@290").s("gm_timpani").n(2).release(.3).gain(1)

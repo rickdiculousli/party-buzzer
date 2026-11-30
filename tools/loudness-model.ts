@@ -223,7 +223,7 @@ export function phonOf(sone: number, rate = 48000): number {
   return db[lo] + ((sone - s[lo]) / (s[hi] - s[lo])) * (db[hi] - db[lo])
 }
 
-export type Loudness = { phon: number; sone: number; atMs: number }
+export type Loudness = { phon: number; sone: number; atMs: number; heldPhon: number }
 
 export function shortTerm(left: Float32Array, right: Float32Array, rate: number): { hopMs: number; sone: Float64Array } {
   const p = planFor(rate)
@@ -263,5 +263,6 @@ export function loudness(left: Float32Array, right: Float32Array, rate: number):
   let best = 0, at = 0
   for (let f = 0; f < sone.length; f++) if (sone[f] > best) { best = sone[f]; at = f }
   const reach = (p.low.n * p.low.factor) >> 1
-  return { phon: Math.round(phonOf(best, rate) * 100) / 100, sone: Math.round(best * 1000) / 1000, atMs: Math.round(at * hopMs - (reach / rate) * 1000) }
+  const middle = Float64Array.from(sone).sort()[sone.length >> 1] ?? 0
+  return { phon: Math.round(phonOf(best, rate) * 100) / 100, sone: Math.round(best * 1000) / 1000, atMs: Math.round(at * hopMs - (reach / rate) * 1000), heldPhon: Math.round(phonOf(middle, rate) * 100) / 100 }
 }

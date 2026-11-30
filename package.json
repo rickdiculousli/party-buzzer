@@ -31,6 +31,7 @@
     "qa:link": "node tools/qa/link.ts",
     "bench": "node tools/qa/bench.ts",
     "band": "node tools/band/band.ts",
+    "tunes": "node tools/qa/tunes.ts",
     "bench:audition": "__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=$(hostname) vite --host",
     "review": "BROWSER='Google Chrome.app' vite --config vite.review.config.ts --open /review.html",
     "review:serve": "vite --config vite.review.config.ts --host 127.0.0.1 --port 4174",

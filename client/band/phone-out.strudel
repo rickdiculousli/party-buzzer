@@ -1,11 +1,10 @@
-setcpm(60/1.15)
+setcpm(60/.9)
 
-const first = x => x.clip(.8).attack(.02).release(.04)
-const rung = x => stack(x.decay(.12).velocity(.4), x.decay(.3).velocity(.33), x.decay(.6).velocity(.19), x.decay(1).velocity(.08)).attack(.02).sustain(0)
+const first = x => x.clip(.8).release(.04)
+const held = x => x.release(.15)
 
-$: first(note("76@11 ~@104").s("gm_muted_trumpet").n(3)).gain(.9).lpf(2000)
-$: first(note("76.43@11 ~@104").s("gm_muted_trumpet").n(3)).gain(.7).lpf(2000)
-$: first(note("75.43@11 ~@104").s("gm_muted_trumpet").n(3)).gain(.5).lpf(2000)
+$: first(note("e5@110 ~@790").s("gm_muted_trumpet").n(3)).gain(1)
+$: first(note("~@2 f5@108 ~@790").s("gm_muted_trumpet").n(3)).gain(.55)
 
-$: rung(note("~@11 69@104").s("gm_muted_trumpet").n(3)).gain(.9).lpf(2000)
-$: rung(note("~@11 69.43@104").s("gm_muted_trumpet").n(3)).gain(.7).lpf(2000)
+$: held(note("~@110 a4@270 ~@520").s("gm_muted_trumpet").n(3)).gain(1)
+$: held(note("~@113 bb4@267 ~@520").s("gm_muted_trumpet").n(3)).gain(.55)

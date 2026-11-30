@@ -29,10 +29,13 @@ The builder names yours. A small change gets one critic with all three.
 ## Band audio
 
 A cue layer or bed part played from a recording in
-`client/public/sounds/band/` is an instrument already. Do not judge whether it
-sounds like one: `voicing.*`, tonality, roughness and the shape of a note's
-fall say how close an oscillator came, and a real horn can fail them. Judge
-how it is played and where it sits:
+`client/public/sounds/band/` is an instrument already, whatever it plays: a
+horn, a bell, a drum. Do not judge whether it sounds like one: tonality,
+roughness and the shape of a note's fall say how close an oscillator came, and
+a real instrument can fail them. The bench skips those rules for band audio
+(`"band": false` in `rules.json`), and skips the melody rules on it, because
+the line tracker follows a recording's strongest partial. Judge how it is
+played and where it sits:
 
 - the right pitch, on the beat, for the length the music asks;
 - arranged as a band would play it (a held chord is held, a section has a
@@ -108,11 +111,15 @@ recipe element by element:
   is as loud as the notes over it.
 - **An oscillator for an instrument**: raw sawtooth or triangle notes standing
   in for brass read as chiptune. Each note is at full level at once and its
-  level slides down a straight line in dB. It shows as a short
-  `voicing.speakMs` and, on notes that fall, a low `voicing.wanderDb` (the
-  `brass` voice's `speaks` and `breathes`). A stack of detuned saws beats, so
-  its level wobbles and can pass both: read the recipe for a bare `sawtooth`
-  or `triangle` source under the notes.
+  level slides down a straight line in dB. Read the recipe for a bare
+  `sawtooth` or `triangle` source under the notes; the fix is a band
+  recording.
+- **A recording played like an oscillator**: a band layer under a ramp or a
+  decay written for a synth lands late or loses its own shape, and a chart
+  that cuts its notes short leaves a hole. It shows in `band.arriveMs`,
+  `band.behindMs` (the note against the synthesized head it starts with),
+  `band.cutDb`, a bed's `dropout.db`, and `repeat` for one recording struck
+  again and again.
 - **Level by the meter only**: two cues at one reading that differ as heard.
   Pure low sines sound quieter than a broadband reed; a click of a few
   milliseconds sounds quieter than a held note.
