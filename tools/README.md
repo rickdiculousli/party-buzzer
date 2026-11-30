@@ -481,7 +481,7 @@ hard pan peaks 3dB higher than the same layer centred. A cue's tier is in
 and each bed's level, empty and full, are here (`TIERS`, `BED_LEVELS`). Tiers
 step 5dB from hero at -16 to foley at -31, with air at -42, where the card
 cues sat when they were tuned by ear: the top is set by
-headroom (a hero's peak stays 1.5dB under the limiter) and the bottom by the
+headroom (a hero's peak stays under the limiter) and the bottom by the
 room, where a cue under the music's level is lost, so the ladder is as wide
 as those two allow. A cue sits within `SLACK` (0.75dB) of its tier, so two
 cues of one tier are at most 1.5dB apart. `TRIM` moves a few cues off their
@@ -496,8 +496,8 @@ windows over 16 bars at intensity 0 and 1, because the loudest moment of a bed
 is one downbeat and reads 3dB over the music; that loudest moment only
 has to stay at or under the foley tier (`BED_CEILING`). The peak column is what
 the master limiter would see: the test beside this file keeps every cue a
-decibel and a half under its threshold, because an unfiltered saw or square
-peaks about a decibel higher in a browser than here. A cue with a noise layer
+quarter decibel under its threshold, and the bench's `peak` rule reads the
+browser's render of each cue. A cue with a noise layer
 that has no `head` is a different draw on every play: its level is the median
 and its peak the highest of `DRAWS` renders, and the test holds every noise
 layer of a hero or event cue to a `head`, so those cues are one render and
