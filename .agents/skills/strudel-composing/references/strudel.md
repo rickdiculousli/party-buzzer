@@ -1394,15 +1394,17 @@ level, the `on-beat` rule's) for each note of a phrase and each slot of a voice.
 | `gm_trumpet` 0 (FluidR3) | The lead and the top of every held chord and stab | 4 to 12 ms. Its harmonics outweigh its fundamental. |
 | `gm_trumpet` 2 (Aspirin) | A second blend on the pickups | 16 to 22 ms; it swells at E5, so a note doubled by it reads late though it starts on time. |
 | `gm_trumpet` 3 (Chaos) | A third blend on one pickup | 12 to 20 ms. |
-| `gm_muted_trumpet` 3 (FluidR3) | The written clash of the wrong answer and the phone's | 8 to 20 ms; its fundamental is strongest, so it reads at any height. |
-| `gm_trombone` 3 (GeneralUser) | An octave under the pickups; chord tones under the trumpets | 14 to 26 ms. |
-| `gm_trombone` 2 (FluidR3) | The low notes of the wrong answer | 32 to 58 ms: too slow for a tongued note. |
+| `gm_muted_trumpet` 3 (FluidR3) | The written clash of the poker bust and of the phone's wrong answer | 8 to 20 ms; its fundamental is strongest, so it reads at any height. |
+| `gm_trombone` 3 (GeneralUser) | An octave under the pickups; chord tones under the trumpets; half of the wrong answer's section | 14 to 26 ms. |
+| `gm_trombone` 4 (GeneralUser) | The wrong answer, a section of four with `gm_trombone` 3, each player through `distort("2:.25:asym")` | 20 to 27 ms at F3 to A3 clean; distorted, every note is at its level within 10 ms. `distort` comes after the note's own envelope, so it squeezes a release: the note stays loud, then drops. A held note is therefore two copies, one released in 0.3 s and a quieter one in 0.7 s. |
+| `gm_trombone` 2 (FluidR3) | The low notes of the poker bust | 32 to 58 ms: too slow for a tongued note. |
 | `gm_french_horn` 2 (GeneralUser) | The middle of a held chord or a stab | 14 to 34 ms. |
 | `gm_french_horn` 1 (FluidR3) | One stab tone | 46 ms at C4, 72 at A3. |
 | `gm_tuba` 0 (FluidR3) | The floor of a chord | 42 to 60 ms at C2 and F2, 14 to 22 at C3 and G3. Nearly a sine, so it cannot carry a note a small speaker must play. |
 | `gm_timpani` 2 (FluidR3) | Under a fanfare or an all-in | Pitched by `note`; rings about 3 s unless cut. Its A2 drum has twin partials and reads 20 cents sharp. |
 | `gm_glockenspiel` 0 (JCLive) | The long right-answer bell | Within 2 cents. Sounds an octave above the written note. Its recordings loop: a note holds at -17 dB until its step ends, then stops, so the chart writes the ring (below). |
-| VCSL `vibraphone` | The struck bells (the phone's buzz-in, the poker level, time up); the bloom under the long bell | Within 4 cents, and low notes speak in up to 15 ms. One recording per key, key names F2 to E5, and it sounds an octave above its key name: `note("c4")` sounds C5. |
+| `gm_marimba` 0 (JCLive) | Time up: two low bars, C4 then A3 | On the written beat, at written pitch. Dull and short, 20 dB down in 300 ms, where a bell rings on. |
+| VCSL `vibraphone` | The struck bells (the phone's buzz-in, the poker level); the bloom under the long bell | Within 4 cents, and low notes speak in up to 15 ms. One recording per key, key names F2 to E5, and it sounds an octave above its key name: `note("c4")` sounds C5. |
 | VCSL `snare_modern`, `sus_cymbal` | The poker drumroll, the fanfare's cymbal | `snare_modern` strokes at gain 1 peak near -25 dBFS on 10 and 11, -18 on 12 and 13, -11 on 14 and 15, -4.9 on 16; 23 is a 9.3 s roll. `sus_cymbal:4` peaks 1.1 s into an 11 s file; `begin(.02)` skips its first 0.22 s. |
 
 ### Tried and left out
@@ -1442,7 +1444,7 @@ level, the `on-beat` rule's) for each note of a phrase and each slot of a voice.
 - **Bells and mallets.** `gm_celesta` 0, `gm_vibraphone` 3 and `gm_music_box` loop: a note holds
   a flat level. A shoot-out note of 2 s hides that, so measure a mallet on a note longer than its
   ring. `gm_tubular_bells` 2 is 22 cents sharp; VCSL `tubularbells2` has overtones 30 cents off;
-  `gm_marimba` rings under 300 ms; VCSL `marimba` and `glockenspiel` are very quiet and their keys
+  VCSL `marimba` and `glockenspiel` are very quiet and their keys
   measure as wrong notes; the FluidR3 glockenspiel is 10 cents flat and rings 6 s. VCSL
   `handchimes` also sounds an octave above its key names. For the long bell, the glockenspiel
   doubled by the vibraphone centres near 1.1 kHz, where the glockenspiel alone centres at 2.5.
