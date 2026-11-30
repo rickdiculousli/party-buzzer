@@ -6,7 +6,12 @@
       "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
       "files": {
         "0320_FluidR3_GM_sf2_file.js": "23492feddf76b97fc735f60aaa9ea0b8671b35c2998851b2087fcf3217f583fc",
+        "0470_FluidR3_GM_sf2_file.js": "73199484c911d02124df296769e3d4e7d9b4b71ce878d8d2338cd4e0b3ef544b",
         "0560_FluidR3_GM_sf2_file.js": "907ec49e3b3596484fc4a9fc8e521389d5634d64425e7ebab34b6abe2ed4eb97",
+        "0570_FluidR3_GM_sf2_file.js": "dba11dc524aa9b386eb13f8614e0d5377eabd6e68dcfeeaf4058f6dfb99f690b",
+        "0580_FluidR3_GM_sf2_file.js": "ef842246cd18101a3daa725ad926e755caf8329bbb4915e158be207616db3948",
+        "0590_FluidR3_GM_sf2_file.js": "6719ed08a61ce7b8dd89fee19fd275f49e51b19d0e5ac514efae490e217d4193",
+        "0600_FluidR3_GM_sf2_file.js": "df93e42470906e108a5b908d03b506d7d756fe48daa63e14ebdd1a1a05176f56",
         "0610_FluidR3_GM_sf2_file.js": "8b8bed0d73db04322e5f5e3ec0e898caebd5ffdbf092cfd8b72bcef7c5a998a9"
       }
     },
@@ -14,7 +19,9 @@
       "licence": "GeneralUser GS License v2.0: use without restriction, private or commercial",
       "credit": "GeneralUser GS by S. Christian Collins, converted for the web by WebAudioFont (Sergey Surikov)",
       "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
-      "files": {}
+      "files": {
+        "0600_GeneralUserGS_sf2_file.js": "e51d4020617e801f0cc31a9dafa6845b90e6765ba367e604ac2bab2b6c539669"
+      }
     },
     "Aspirin": {
       "licence": "none stated",
@@ -72,7 +79,17 @@
         "from": "https://codeberg.org/uzu/strudel/raw/commit/98b71bcb4d55fce58e562a4940494c23678cfa7a/website/public/vcsl.json",
         "sha256": "e93787632f4a73904e694a6f3501662fed0edb7d698a869a010039939fe88000"
       },
-      "files": {}
+      "files": {
+        "Idiophones/Struck%20Idiophones/Suspended%20Cymbal%201/susCymb1_cresc_1.5s.wav": "231ba14c10cf66eca3392d5d773c0895abf0584203f07affe173092bf0962e63",
+        "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v5_rr1_Mid.wav": "6ec8445cb207df8f1178d8c3894f47969fd53fb2b81c404317e466de4598dc3e",
+        "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v5_rr2_Mid.wav": "6d563828174cf9f29d221b14e1d3309ad4db8a4ac2cf10ff0ae4f0564e0d2590",
+        "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v6_rr1_Mid.wav": "ca0ee01347176a65f9d7e361203a61e736fa14acb2a743df355a4bded1ee40bd",
+        "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v6_rr2_Mid.wav": "95105301c2eff6649f1983c7b2cb4bed78b310b500c7d5a0f708ac0c9c45edfc",
+        "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v7_rr1_Mid.wav": "e63d9ebb2d1f85456d7554448b52330031051bc45db36f5fe08ef5f5149421e6",
+        "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v7_rr2_Mid.wav": "c0ee12638c1255152d9e914c61bdbe6ff145e396d21302a91e33495d50335383",
+        "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v9_rr1_Mid.wav": "ea0adea05227c09002fb7305613cb2877003dc3ba3467d3b2d60c20f5664d59a",
+        "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_rollSN_v4_rr1_Mid.wav": "b23fb9a338ae9c419b5c33b4f8365315a518914155078d3ed354073eb27a8880"
+      }
     },
     "tidal-drum-machines": {
       "licence": "none stated",

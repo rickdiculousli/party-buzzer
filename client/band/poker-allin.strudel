@@ -1,0 +1,12 @@
+setcpm(60/1.1)
+
+const hit = x => x.clip(.8).attack(.02).release(.06)
+const rung = x => stack(x.decay(.1).velocity(.4), x.decay(.25).velocity(.33), x.decay(.5).velocity(.19), x.decay(.9).velocity(.08)).attack(.02).sustain(0)
+
+$: hit(note("[c3,c4]@11 ~@99").s("gm_trombone").n(2)).gain(.7)
+$: hit(note("c3@11 ~@99").s("gm_tuba").n(0)).gain(.9)
+$: note("c3@11 ~@99").s("gm_timpani").n(2).release(.08).gain(1.2)
+
+$: rung(note("~@11 g2@92 ~@7").s("gm_trombone").n(2)).gain(.4)
+$: rung(note("~@11 g3@92 ~@7").s("gm_tuba").n(0)).gain(1.8).clip(.4).release(.05)
+$: note("~@11 g2@70 ~@29").s("gm_timpani").n(2).release(.3).gain(.5)

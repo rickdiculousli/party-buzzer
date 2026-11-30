@@ -1,11 +1,18 @@
 setcpm(60/2.8)
 
-$: note("g4@13 g4@13 g4@13 c5@26 e5@22 ~@193")
-  .s("gm_trumpet").clip(.92).release(.12).gain(.7)
-  .pan("0.38@39 0.5@26 0.62@215")
+const pickup = note("g4@13 g4@13 g4@13 c5@26 e5@22 ~@193").clip("0.6@39 0.7@241")
+const tongued = x => x.attack(.03).release(.05)
+const rung = x => stack(x.decay(.3).velocity(.25), x.decay(.8).velocity(.4), x.decay(1.9).velocity(.35)).attack(.04).sustain(0)
 
-$: note("~@87 [c5,e5,g5,c6]@193")
-  .s("gm_trumpet").decay(1.5).sustain(.1).release(.4).gain(.7).pan(.44)
+$: tongued(pickup.s("gm_trumpet").n(0)).gain(.6).pan(.36)
+$: tongued(pickup.s("gm_french_horn").n("2@39 1@241")).gain(.6).pan(.5)
+$: tongued(pickup.sub(note(12)).s("gm_trombone").n(2)).gain(.27).pan(.64)
 
-$: note("~@87 [g3,c4,c5,e5,g5]@193")
-  .s("gm_brass_section").n(3).decay(1.5).sustain(.1).release(.4).gain(.6).pan(.58)
+$: rung(note("~@87 c6@193").s("gm_trumpet").n(0)).gain(1.5).pan(.36)
+$: rung(note("~@87 [e5,g5]@193").s("gm_trumpet").n(0)).gain(.7).pan(.36)
+$: rung(note("~@87 c5@193").s("gm_french_horn").n(2)).gain(.6).pan(.5)
+$: rung(note("~@87 [g3,c4,e4]@193").s("gm_trombone").n(2)).gain(.45).pan(.64)
+$: rung(note("~@87 c2@193").s("gm_tuba").n(0)).gain(.3).pan(.56)
+
+$: note("~@87 c3@150 ~@43").s("gm_timpani").n(2).release(.4).gain(.5).pan(.5)
+$: s("sus_cymbal:4").begin(.02).clip(.8).attack(.08).release(.5).gain(.25).pan(.55)

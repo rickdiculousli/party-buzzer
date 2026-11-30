@@ -3,7 +3,15 @@ export type Voice = { channels: 1 | 2; slotMs: number; slots: readonly number[] 
 export type Chart = Phrase | Voice
 
 export const CHARTS = {
-  fanfare: { channels: 2, cycles: 1, tail: 0.4 },
+  fanfare: { channels: 2, cycles: 1, tail: 0.05 },
+  podium: { channels: 2, cycles: 1, tail: 0.05 },
+  'sketch-over': { channels: 2, cycles: 1, tail: 0.05 },
+  leader: { channels: 2, cycles: 1, tail: 0.05 },
+  wrong: { channels: 2, cycles: 1, tail: 0.05 },
+  'phone-out': { channels: 1, cycles: 1, tail: 0.05 },
+  'poker-allin': { channels: 1, cycles: 1, tail: 0.05 },
+  'time-up': { channels: 1, cycles: 1, tail: 0.05 },
+  'poker-drumroll': { channels: 1, cycles: 1, tail: 0.05 },
   'groove-bass': { channels: 1, slotMs: 1200, slots: [40, 41, 43, 45, 47, 48, 50, 52, 55, 57] },
 } as const satisfies Record<string, Chart>
 

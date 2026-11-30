@@ -1,13 +1,19 @@
 {
   "fanfare": {
-    "chart": "3243920f0e151dfdbd29c775fcef6b07b17825f86ff8d30f7c069b22dd0cca0c",
-    "params": "88cdbbecb166e9b55ec609ee972108c2fa44309c30929f7761aa91aece93df7f",
+    "chart": "bbb53afedc82e8b802c599e37b906d0e49c41fb6b15452aad9e8389eee3de21a",
+    "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",
     "renderer": "c424912c5b4a0906",
     "instruments": {
+      "FluidR3_GM/0470_FluidR3_GM_sf2_file.js": "73199484c911d02124df296769e3d4e7d9b4b71ce878d8d2338cd4e0b3ef544b",
       "FluidR3_GM/0560_FluidR3_GM_sf2_file.js": "907ec49e3b3596484fc4a9fc8e521389d5634d64425e7ebab34b6abe2ed4eb97",
-      "FluidR3_GM/0610_FluidR3_GM_sf2_file.js": "8b8bed0d73db04322e5f5e3ec0e898caebd5ffdbf092cfd8b72bcef7c5a998a9"
+      "FluidR3_GM/0570_FluidR3_GM_sf2_file.js": "dba11dc524aa9b386eb13f8614e0d5377eabd6e68dcfeeaf4058f6dfb99f690b",
+      "FluidR3_GM/0580_FluidR3_GM_sf2_file.js": "ef842246cd18101a3daa725ad926e755caf8329bbb4915e158be207616db3948",
+      "FluidR3_GM/0600_FluidR3_GM_sf2_file.js": "df93e42470906e108a5b908d03b506d7d756fe48daa63e14ebdd1a1a05176f56",
+      "GeneralUserGS/0600_GeneralUserGS_sf2_file.js": "e51d4020617e801f0cc31a9dafa6845b90e6765ba367e604ac2bab2b6c539669",
+      "VCSL/Idiophones/Struck%20Idiophones/Suspended%20Cymbal%201/susCymb1_cresc_1.5s.wav": "231ba14c10cf66eca3392d5d773c0895abf0584203f07affe173092bf0962e63",
+      "VCSL/map": "e93787632f4a73904e694a6f3501662fed0edb7d698a869a010039939fe88000"
     },
-    "wav": "dba27002b1b4705c1bcab4ac44a20f89cae009ddd9797cf71b2295eb196df9e2"
+    "wav": "bde64f47ede3184a603e3e7f445e3a018b5192fbeaac154127ace9c98535571b"
   },
   "groove-bass": {
     "chart": "d87a98ab7b7d890b00aeeea7a8a3f9240264a63171d0398469522f6d15a58870",
@@ -17,5 +23,98 @@
       "FluidR3_GM/0320_FluidR3_GM_sf2_file.js": "23492feddf76b97fc735f60aaa9ea0b8671b35c2998851b2087fcf3217f583fc"
     },
     "wav": "fec595addbcb7e78a62be4c50b8b4f1d95c7ee5c4f27338ecbd8d3a4db913049"
+  },
+  "leader": {
+    "chart": "789219415a40800977998a8d47668f754420cb42bd3e1c9f312432654070ee17",
+    "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",
+    "renderer": "c424912c5b4a0906",
+    "instruments": {
+      "FluidR3_GM/0560_FluidR3_GM_sf2_file.js": "907ec49e3b3596484fc4a9fc8e521389d5634d64425e7ebab34b6abe2ed4eb97",
+      "FluidR3_GM/0580_FluidR3_GM_sf2_file.js": "ef842246cd18101a3daa725ad926e755caf8329bbb4915e158be207616db3948",
+      "FluidR3_GM/0600_FluidR3_GM_sf2_file.js": "df93e42470906e108a5b908d03b506d7d756fe48daa63e14ebdd1a1a05176f56"
+    },
+    "wav": "8bbb7f1819b08be17f98aa984399d7e9578396d2fc58ae35407d2fb93139522e"
+  },
+  "phone-out": {
+    "chart": "d28cc47c62b1d73c460e0866c05be1db202acbd576ade3aef16fc13140e9b30a",
+    "params": "b07c34dd443b33fcf33339b42069cbbcd5cb46e93866bd6ea5d83fcfb4eaaeb3",
+    "renderer": "c424912c5b4a0906",
+    "instruments": {
+      "FluidR3_GM/0590_FluidR3_GM_sf2_file.js": "6719ed08a61ce7b8dd89fee19fd275f49e51b19d0e5ac514efae490e217d4193"
+    },
+    "wav": "33a67bb164271459fd513ceaf829c6ed8156140ce61af70df6dbef406b34f262"
+  },
+  "podium": {
+    "chart": "4f9549e5e2edb8ad5e04439911a8734f6359c3abc92dee5a488ec658225ccb45",
+    "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",
+    "renderer": "c424912c5b4a0906",
+    "instruments": {
+      "FluidR3_GM/0560_FluidR3_GM_sf2_file.js": "907ec49e3b3596484fc4a9fc8e521389d5634d64425e7ebab34b6abe2ed4eb97",
+      "FluidR3_GM/0570_FluidR3_GM_sf2_file.js": "dba11dc524aa9b386eb13f8614e0d5377eabd6e68dcfeeaf4058f6dfb99f690b",
+      "FluidR3_GM/0580_FluidR3_GM_sf2_file.js": "ef842246cd18101a3daa725ad926e755caf8329bbb4915e158be207616db3948",
+      "GeneralUserGS/0600_GeneralUserGS_sf2_file.js": "e51d4020617e801f0cc31a9dafa6845b90e6765ba367e604ac2bab2b6c539669"
+    },
+    "wav": "470f3973fefc9a1b68b0ee79bea20cdb822e74007786b970f6f1d80697792afa"
+  },
+  "poker-allin": {
+    "chart": "bea09dec362f350373f69249694166693681a5b8874004367bffb83ed2efb054",
+    "params": "b07c34dd443b33fcf33339b42069cbbcd5cb46e93866bd6ea5d83fcfb4eaaeb3",
+    "renderer": "c424912c5b4a0906",
+    "instruments": {
+      "FluidR3_GM/0470_FluidR3_GM_sf2_file.js": "73199484c911d02124df296769e3d4e7d9b4b71ce878d8d2338cd4e0b3ef544b",
+      "FluidR3_GM/0570_FluidR3_GM_sf2_file.js": "dba11dc524aa9b386eb13f8614e0d5377eabd6e68dcfeeaf4058f6dfb99f690b",
+      "FluidR3_GM/0580_FluidR3_GM_sf2_file.js": "ef842246cd18101a3daa725ad926e755caf8329bbb4915e158be207616db3948"
+    },
+    "wav": "04e09b0661ce882fa748612a1e93006dbc1c4fe18ec2ef7ab7ebbb20169aa2b2"
+  },
+  "poker-drumroll": {
+    "chart": "5133189447ad77e73e9346227cfcf783cc8bf8ff9e83c9933ec5b82fb5b1c843",
+    "params": "b07c34dd443b33fcf33339b42069cbbcd5cb46e93866bd6ea5d83fcfb4eaaeb3",
+    "renderer": "c424912c5b4a0906",
+    "instruments": {
+      "VCSL/Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v5_rr1_Mid.wav": "6ec8445cb207df8f1178d8c3894f47969fd53fb2b81c404317e466de4598dc3e",
+      "VCSL/Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v5_rr2_Mid.wav": "6d563828174cf9f29d221b14e1d3309ad4db8a4ac2cf10ff0ae4f0564e0d2590",
+      "VCSL/Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v6_rr1_Mid.wav": "ca0ee01347176a65f9d7e361203a61e736fa14acb2a743df355a4bded1ee40bd",
+      "VCSL/Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v6_rr2_Mid.wav": "95105301c2eff6649f1983c7b2cb4bed78b310b500c7d5a0f708ac0c9c45edfc",
+      "VCSL/Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v7_rr1_Mid.wav": "e63d9ebb2d1f85456d7554448b52330031051bc45db36f5fe08ef5f5149421e6",
+      "VCSL/Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v7_rr2_Mid.wav": "c0ee12638c1255152d9e914c61bdbe6ff145e396d21302a91e33495d50335383",
+      "VCSL/Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v9_rr1_Mid.wav": "ea0adea05227c09002fb7305613cb2877003dc3ba3467d3b2d60c20f5664d59a",
+      "VCSL/Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_rollSN_v4_rr1_Mid.wav": "b23fb9a338ae9c419b5c33b4f8365315a518914155078d3ed354073eb27a8880",
+      "VCSL/map": "e93787632f4a73904e694a6f3501662fed0edb7d698a869a010039939fe88000"
+    },
+    "wav": "b951adf0d1c4b74f9545ef9e23949b0a1a520c7232c6c1f17d8f0bdffed5f1dd"
+  },
+  "sketch-over": {
+    "chart": "b46dd20cee123f818734cdd92f4ae313b828f3e13d5a65bf775ccca1cefe2de9",
+    "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",
+    "renderer": "c424912c5b4a0906",
+    "instruments": {
+      "FluidR3_GM/0560_FluidR3_GM_sf2_file.js": "907ec49e3b3596484fc4a9fc8e521389d5634d64425e7ebab34b6abe2ed4eb97",
+      "FluidR3_GM/0570_FluidR3_GM_sf2_file.js": "dba11dc524aa9b386eb13f8614e0d5377eabd6e68dcfeeaf4058f6dfb99f690b",
+      "FluidR3_GM/0580_FluidR3_GM_sf2_file.js": "ef842246cd18101a3daa725ad926e755caf8329bbb4915e158be207616db3948",
+      "GeneralUserGS/0600_GeneralUserGS_sf2_file.js": "e51d4020617e801f0cc31a9dafa6845b90e6765ba367e604ac2bab2b6c539669"
+    },
+    "wav": "0d9face3e2585852fb2515a54a3ad60aa0ec2a6c8fb7a7c51a255c193d4f627b"
+  },
+  "time-up": {
+    "chart": "f302543b0a6ec5fff642e739f0e8aaf148cf3d33f5bae8a19edf34d97b421721",
+    "params": "b07c34dd443b33fcf33339b42069cbbcd5cb46e93866bd6ea5d83fcfb4eaaeb3",
+    "renderer": "c424912c5b4a0906",
+    "instruments": {
+      "FluidR3_GM/0470_FluidR3_GM_sf2_file.js": "73199484c911d02124df296769e3d4e7d9b4b71ce878d8d2338cd4e0b3ef544b",
+      "FluidR3_GM/0570_FluidR3_GM_sf2_file.js": "dba11dc524aa9b386eb13f8614e0d5377eabd6e68dcfeeaf4058f6dfb99f690b",
+      "GeneralUserGS/0600_GeneralUserGS_sf2_file.js": "e51d4020617e801f0cc31a9dafa6845b90e6765ba367e604ac2bab2b6c539669"
+    },
+    "wav": "2541da1f139175614c1c581c2f4ecc319e0d114e87aaa42dc8cfb69cfd857444"
+  },
+  "wrong": {
+    "chart": "db434bcfbc60c1b3093f0b07cbdb6608b8b3dfb78903a0d5b669d9e4fb597356",
+    "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",
+    "renderer": "c424912c5b4a0906",
+    "instruments": {
+      "FluidR3_GM/0570_FluidR3_GM_sf2_file.js": "dba11dc524aa9b386eb13f8614e0d5377eabd6e68dcfeeaf4058f6dfb99f690b",
+      "FluidR3_GM/0590_FluidR3_GM_sf2_file.js": "6719ed08a61ce7b8dd89fee19fd275f49e51b19d0e5ac514efae490e217d4193"
+    },
+    "wav": "36f43e6158ddb5baac5405f0bca8280bfacc38c01d2c4be11d0e9ebf3c049f1e"
   }
 }
