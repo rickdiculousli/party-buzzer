@@ -460,8 +460,18 @@ mallet lands on the E of the award's second strike, and a late buzz's knock
 falls G to C. A late buzz's knock waits 300 ms after the slam, until its crack
 and kick have cleared, and later knocks keep the timeline's stagger. The finale is a second phrase, F, G, then the
 fanfare's C with C as its top note, and each podium step quotes the fanfare's
-pickup: two short notes, then the stab. No cue is a bare square blip, and none
-plays a file.
+pickup: two short notes, then the stab. No cue is a bare square blip.
+
+Bells, dings, gongs, ticks, thuds and air are synthesized in the recipe. A
+phrase a band would play (the fanfare's brass) is band audio: a Strudel chart
+in `client/band/`, written as it would be typed into strudel.cc, rendered by
+`npm run band` to a WAV and played as one file layer of the cue's recipe. The
+chart carries the notes, the instruments, their articulation and where each
+sits between the speakers; the recipe keeps the layers that are ours (the sub,
+the thud, the air), the level and the room and hall sends, so a band phrase
+sits in the same room as every other cue. A bed's instrument is a voice chart:
+one pitch per slot, picked by `music.ts`, which keeps the beat. A chart renders
+dry, with no reverb of its own, and its sounds are Strudel's default sounds.
 
 A hero is built in layers, each in its own band with its own envelope, so the
 ear hears a sequence and not one block: a crack above 2 kHz that is gone in
@@ -491,7 +501,7 @@ its own peak and ends 60 dB under it, so its fall is the same whatever its
 its whole `decay` to a `level` far under its peak, with no `sustain`, and its
 `release` only finishes the fall at about the same rate, so the
 note fades out rather than stopping 20 or 30 dB under its peak: a reed note loses about 5.5 dB every 100 ms,
-a brass stab about 5, the fanfare's last chord about 2, so a long cue stays
+a brass stab about 5, the fanfare's last chord about 1, so a long cue stays
 long and still has a shape. A note that falls peaks higher for its loudness
 than one that holds, so a layer on another pitch (the penalty's C, the low
 reed under its A) starts a few milliseconds after the note it joins, off that
@@ -536,9 +546,10 @@ The room grows with the event. Foley (`stamp`, `climb`) has a small room
 (a send of 0.15), signals (`open`, `join`) a little more (0.2 to 0.25), and the
 body of a hero or an event has the room and a hall where its phrase lands:
 0.12 on the slam's chord, 0.15 on `time-up`'s last note, 0.2 on the podium's
-stab, 0.3 on the award's second bell and on the fanfare's arrival chord. The
+stab, 0.3 on the award's second bell and on the fanfare, whose band phrase is
+one layer and takes the hall whole. The
 award's first bell takes a trace of hall (0.08), because more rings its G
-under the second strike, and the fanfare's pickup notes have the room alone.
+under the second strike.
 `penalty` has the room and no hall: bad news is short and close beside an
 award that rings. A cue that repeats inside a second (`tick`, `tick-last`,
 `type`) is dry and centred, because a tail on a tick reads as a longer tick.
@@ -675,7 +686,8 @@ check, chips and cards) is centred and nearly dry; the board's cues follow the
 stereo and room conventions above.
 
 Two beds, both generated, so they follow the room. `groove` is the lobby: 90
-BPM, eight bars of ninth chords in C on an electric piano, a round bass, a soft
+BPM, eight bars of ninth chords in C on an electric piano, a plucked upright
+bass from the band, a soft
 kick, brushed hats with a little swing and a marimba hook that comes back every
 four bars while the answers between are new each pass. Its intensity is how
 full the room is: mallet and chords for an empty room, then the bass, then the
@@ -689,7 +701,7 @@ pulse sits on the A below middle C, not an octave lower, because a television
 speaker plays little under 150 Hz and the rise has to be heard on one. Both
 beds are spread around a centred low end. In the groove the three chord tones
 sit left, centre and right, the marimba runs left to right by pitch, the hats
-alternate sides, and the bass and kick are centred and lightly driven. In the
+alternate sides, and the bass and kick are centred, the kick lightly driven. In the
 countdown the pulse is centred and its octave, the tics and the riser move
 either side of it. Keys, marimba, rim, pulse and tics share the cues' small
 room, and the tine and the riser have the hall. Music is
@@ -1840,6 +1852,11 @@ disagree, the code is what gets renamed.
 - **cue / recipe / layer / bed / clip** — a cue is what a moment plays; a
   recipe is its layers; a layer is one source under an envelope; a bed is a
   loop; a clip is a rendered file. A "sample" is just a file-sourced layer.
+- **band / chart / phrase / voice / slot** — band audio is what Strudel's
+  instruments play, rendered to a file. A chart is the Strudel code of one
+  file. A phrase is a chart that is a whole one-shot moment, one layer of a
+  cue. A voice is a chart that is one instrument of a bed, one pitch to a
+  slot; a slot is where one pitch starts in the voice's file.
 - **part / note / intensity** — a part is one instrument's line in a bed; a
   note is one part's recipe at a time; intensity, 0 to 1, is how full a bed
   plays. Beds count in sixteenths and bars, never steps: a step is the

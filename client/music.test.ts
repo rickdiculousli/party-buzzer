@@ -1,10 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { bandFile, CHARTS, type Chart, type Voice } from './band/charts.ts'
 import { bar, due, firstStep, flatten, rampAt, sixteenth, sixteenthOf, GROOVE, TENSION, type Bed, type Note } from './music.ts'
 
 const parts = (notes: Note[]) => [...new Set(notes.map((n) => n.part))].sort()
 const of = (notes: Note[], part: string) => notes.filter((n) => n.part === part)
-const pitch = (n: Note) => Math.round(69 + 12 * Math.log2(n.layers[0].freq! / 440))
+const pitch = (n: Note) => {
+  const { source, freq, head } = n.layers[0]
+  if (typeof source !== 'object') return Math.round(69 + 12 * Math.log2(freq! / 440))
+  const voice = Object.entries(CHARTS as Record<string, Chart>).find(([name]) => bandFile(name) === source.file)![1] as Voice
+  return voice.slots[head! / voice.slotMs]
+}
 
 test('a bed is the same every time for one seed, and differs between seeds', () => {
   for (const bed of ['groove', 'tension'] as Bed[])
@@ -143,4 +149,13 @@ test('a countdown bed starts on the step that ends its pattern at zero, so the l
     assert.deepEqual([8, 6, 4, 2].map((back) => pulse(zero - back)), [175, 175, 196, 196], `${seconds} s`)
     assert.equal(pulse(zero), 220, `${seconds} s lands on A`)
   }
+})
+
+test('every pitch the groove bass asks for has a slot in its band voice, whatever the seed', () => {
+  for (let seed = 1; seed <= 40; seed++)
+    for (let b = 0; b < 16; b++)
+      for (const n of bar('groove', b, 1, seed).filter((n) => n.part === 'bass')) {
+        assert.equal(typeof n.layers[0].source, 'object')
+        assert.ok(Number.isInteger(pitch(n)), `seed ${seed} bar ${b} reads its slot at ${n.layers[0].head} ms`)
+      }
 })

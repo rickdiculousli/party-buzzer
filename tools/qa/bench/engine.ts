@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, type Browser } from '@playwright/test'
 import { build } from 'esbuild'
@@ -10,6 +10,7 @@ import type { Pcm } from './dsp.ts'
 export const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 export const RATE = 48_000
 const STEP = 0.025
+const ORIGIN = 'http://localhost'
 
 export type Layers = Record<string, unknown>[]
 
@@ -87,7 +88,16 @@ export async function open(ref?: string): Promise<Session> {
     const p = await browser!.newPage()
     const errors: string[] = []
     p.on('pageerror', (e) => errors.push(e.message))
-    await p.goto('about:blank')
+    const served = join(root, 'client', 'public')
+    await p.route('**/*', (route) => {
+      const url = new URL(route.request().url())
+      if (url.origin !== ORIGIN) return route.abort()
+      if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>bench</title>' })
+      const file = normalize(join(served, decodeURIComponent(url.pathname)))
+      if (!file.startsWith(served + sep) || !existsSync(file) || !statSync(file).isFile()) return route.fulfill({ status: 404, body: '' })
+      return route.fulfill({ body: readFileSync(file) })
+    })
+    await p.goto(`${ORIGIN}/`)
     return { p, errors }
   }
 
@@ -160,6 +170,12 @@ export async function open(ref?: string): Promise<Session> {
         }
         pb.sound.unlock()
         if (job.recipes && pb.sound.setDialled) pb.sound.setDialled(job.recipes)
+        if (typeof pb.sound.primed === 'function') {
+          const played = actions.flatMap((a) => (a.cue || a.recipe ? recipeOf(a) ?? [] : [])) as { source?: unknown }[]
+          const named = played.flatMap((l) => (typeof l.source === 'object' && l.source ? [(l.source as { file: string }).file] : []))
+          const missing = (await pb.sound.primed([...new Set([...pb.sound.FILES, ...named])])) as string[]
+          if (missing.length) throw new Error(`audio files did not load or decode: ${missing.join(', ')}`)
+        }
         const ac = ctx as unknown as OfflineAudioContext
         const need = (name: string) => {
           if (typeof pb.sound[name] !== 'function') throw new Error(`this engine has no sound.${name}`)

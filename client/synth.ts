@@ -154,10 +154,10 @@ export function schedule(recipe: Recipe, rate = 1): Voice[] {
     const floor = peak * FALL
     const level = Math.max(peak * (l.level ?? 0), floor)
 
-    const gain: Step[] = [{ t: start, value: floor, curve: 'set' }]
+    const gain: Step[] = [{ t: start, value: attack > 0 ? floor : peak, curve: 'set' }]
     const at = (t: number, value: number, curve: Step['curve']) => gain.push({ t, value, curve })
-    at(start + attack, peak, 'lin')
-    at(start + attack + decay, level, 'exp')
+    if (attack > 0) at(start + attack, peak, 'lin')
+    at(start + attack + decay, level, decay > 0 ? 'exp' : 'set')
     at(start + attack + decay + sustain, level, 'set')
     at(stop, floor, 'exp')
 
@@ -259,12 +259,14 @@ export function render(
   const started: (OscillatorNode | AudioBufferSourceNode)[] = []
   for (const v of voices) {
     let node: OscillatorNode | AudioBufferSourceNode
+    let stereo = false
     if (typeof v.source === 'object') {
       const buf = buffers?.get(v.source.file)
       if (!buf) continue
       const src = ctx.createBufferSource()
       src.buffer = buf
       src.playbackRate.value = v.rate
+      stereo = buf.numberOfChannels > 1
       node = src
     } else if (v.source === 'noise') {
       const src = ctx.createBufferSource()
@@ -296,7 +298,6 @@ export function render(
 
     const amp = ctx.createGain()
     apply(amp.gain, v.gain, t0)
-    amp.gain.value = 0
 
     let tail: AudioNode = amp
     if (v.filter) {
@@ -315,7 +316,7 @@ export function render(
     }
 
     const panner = v.pan === undefined ? undefined : ctx.createStereoPanner?.()
-    const wide = panner ? Math.SQRT2 : 1
+    const wide = panner && !stereo ? Math.SQRT2 : 1
     const level = gain * (v.post ?? 1) * wide
     if (level !== 1) {
       const out = ctx.createGain()

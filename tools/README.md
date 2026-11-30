@@ -266,6 +266,114 @@ Limit: five raw files and two adopted, hard-coded. A generator with
 parameters would be a synthesizer, and there is one of those in the browser
 already.
 
+## tools/band
+
+The band: Strudel charts rendered to the WAVs the game plays.
+
+  npm run band                  # render every chart whose WAV is stale
+  npm run band -- fanfare       # render these charts, stale or not
+  npm run band -- --all         # render every chart
+  npm run band -- --check       # list what is stale; render nothing
+  npm run bench -- look strudel:client/band/fanfare.strudel   # render one chart and score it, writing nothing into the game
+
+[Strudel](https://codeberg.org/uzu/strudel) is the studio and is not a runtime
+dependency. Its packages are devDependencies pinned to exact versions, the
+renderer runs them in headless Chromium, and the game ships only the rendered
+audio. The files under `tools/band/` link Strudel and are therefore offered
+under AGPL-3.0-or-later; nothing under `client/` imports it, and `npm run
+build` output holds no Strudel code.
+
+**A chart** is `client/band/<name>.strudel`: plain Strudel code, exactly as it
+would be typed into strudel.cc (double-quoted mini-notation, `setcpm`, `$:`
+lines, `note("...").s("gm_trumpet")`). Pasting a chart into strudel.cc plays
+the same notes on the same instruments. The renderer evaluates it with
+Strudel's own REPL and transpiler and plays it through superdough, Strudel's
+audio engine, into an offline context at 48 kHz.
+
+**`client/band/charts.ts`** is the one table of charts, read by the renderer,
+by `client/music.ts` and by the tests. It holds what Strudel code cannot say:
+
+| Kind | Entry | Renders |
+| --- | --- | --- |
+| phrase | `{ channels, cycles, tail }` | the first `cycles` cycles of the chart, then `tail` seconds for the last notes to ring out |
+| voice | `{ channels, slotMs, slots }` | one cycle per slot; slot `i` holds the pitch `slots[i]` (a MIDI number) and starts `i * slotMs` into the file |
+
+`channels` is 1 for mono (the mean of Strudel's two channels) or 2. A phrase is
+one layer of a cue's recipe in `client/cues.ts`: `{"source": {"file":
+"/sounds/band/<name>.wav"}, ...}`, with the level, the envelope and the room
+and hall sends set in the recipe. A voice is an instrument for a bed:
+`slotOf(name, midi)` in `charts.ts` gives a bed's note the file and its `head`,
+and the layer's envelope gates how long it sounds. The chart of a voice plays
+each pitch once, at the start of its own cycle, and is silent before the cycle
+ends: `note("<40 41 43>")` with a `clip` under 1.
+
+**A render is refused**, and nothing is written, when: its true peak is above
+-1 dBFS or it is silent; a phrase is still above -40 dBFS where the file ends;
+a voice's cycle is not `slotMs` long, a slot plays another pitch than its
+entry gives, a note starts after its slot does, a slot is silent, or a slot is
+still above -60 dBFS at its end; the chart uses a sound outside Strudel's
+default sounds or asks for anything on the network; or two renders of the
+chart differ. Every chart is rendered twice and the two must be the same
+bytes. The file ends on a 10 ms fade to zero and is 16-bit PCM.
+
+**Determinism.** `Math.random` is seeded in the page and, per processor, in the
+audio worklet, so Strudel's reverb impulse, its noise and its supersaw phases
+are the same on every render. Every connection into a node passes through a
+chain of two-input gains, because Chromium sums a node's inputs in an order
+that changes from run to run and three floats do not add up the same in every
+order. The seed is fixed, so `rand`, `degradeBy` and the like give one take.
+
+**Instruments.** A chart may use Strudel's default sounds, the set strudel.cc
+loads before any `samples()` call: superdough's synths and ZZFX, every `gm_`
+soundfont and its variants (`n`), and the sample maps for VCSL,
+tidal-drum-machines (with `bank()` and its aliases), uzu-drumkit,
+uzu-wavetables, piano, mridangam and the Dirt-Samples subset. Any other sound
+fails the render by name. `tools/band/instruments.json` is the manifest: each
+source's URL (pinned to a commit), its licence exactly as the source states it
+("none stated" where it states none) and its credit line, and, per file, the
+sha256 a chart's first use pinned. A file a chart needs and the manifest does
+not hold is fetched, hashed and recorded before the render; from then on the
+hash is binding, and a download that does not match it fails. Files are cached
+by hash in the gitignored `cache/band/instruments/`, the render page is served
+from that cache alone, and a request to any other address fails the render.
+`client/public/sounds/CREDITS.md` credits every source a committed WAV uses,
+and `npm test` fails when it does not.
+
+**Staleness.** `client/band/rendered.json` records, for each WAV, the sha256
+of its chart, of its entry in `charts.ts`, of each instrument file and sample
+map it was rendered with, of the WAV, and of the renderer (the page and render
+code, the pinned Strudel versions and the Playwright version). `npm run band`
+renders what no longer matches, and `npm test` fails on a mismatch, a chart
+with no entry, an entry with no chart or a WAV with no chart. It compares
+hashes and starts no browser.
+
+**Where the renderer differs from strudel.cc.** strudel.cc runs Strudel's main
+branch; the renderer runs the published packages (`@strudel/core`, `mini`,
+`tonal` and `transpiler` 1.2.6, `@strudel/webaudio`, `@strudel/soundfonts` and
+`superdough` 1.3.0). What a chart author must know:
+
+- Only those packages are in scope. Drawing (`.pianoroll()`, `.punchcard()`),
+  MIDI, OSC, `xen`, `csound`, `hydra` and the site's own `.piano()` helper are
+  absent, and a function added to Strudel after the release fails here by name.
+- Several `gm_` sounds default to a variant that differs in character:
+  `gm_acoustic_bass` is the JCLive font unless `.n(1)` asks for FluidR3, and
+  `gm_brass_section` is FluidR3 at `.n(3)`. Name `n` in a chart instead of
+  leaning on the default.
+- The published soundfont list misspells two file names
+  (`gm_electric_bass_finger` at `n` 1 and `gm_slap_bass_2` at `n` 2) and ends
+  `gm_gunshot`'s list with an empty name; the renderer corrects all three, as
+  the main branch does.
+- A soundfont note is a hard gate at a fixed peak of 0.3 unless the chart
+  shapes it (`attack`, `decay`, `sustain`, `release`), and `clip` or `legato`
+  shortens it. A chart is usually rendered dry: reverb comes from the recipe's
+  `room` and `hall`, so the phrase sits in the game's room.
+- A string in double quotes is mini-notation everywhere, so a URL or a name
+  passed to a function takes single quotes.
+
+Limit: determinism is proven per Chromium build, by the double render. A
+Playwright upgrade marks every WAV stale and the next `npm run band` may
+write different bytes.
+
 ## tools/loudness.ts
 
 How loud each cue and bed is, measured rather than guessed.
@@ -292,6 +400,10 @@ interpolation, `pan` by the browser's equal-power law, `room` and `hall`
 by FFT convolution with the impulse responses `synth.ts` generates for the
 browser, and noise from the table `synth.ts` gives the browser, read from a
 layer's `head` or, without one, from a place drawn by the render's seed.
+A file layer is read from its WAV under `client/public/`, from its `head`, at
+its rate by linear interpolation, in both channels when the file is stereo; a
+stereo file pans by the browser's stereo law and sends each channel to its own
+side of the reverb.
 `renderStereo` returns both channels (one array, twice, when no
 layer pans or sends); `render` is its mono fold-down, half the sum, which is
 the same samples for a cue with no pan or send and reads a hard-panned layer
@@ -433,6 +545,7 @@ is made of and climb it from take to take.
   npm run bench -- look bed:groove@0.5 --bars 8         # a bed at an intensity
   npm run bench -- look scene:question                  # a scene
   npm run bench -- look some/file.mp3 --role impact --tier hero   # any audio file (WAV read directly, the rest through ffmpeg)
+  npm run bench -- look strudel:client/band/fanfare.strudel [--cycles 2 --tail 1 --mono]   # a Strudel chart, rendered by tools/band and scored on its own
   npm run bench -- calibrate [dir] [--role impact] [--metric shape.cliff.db,anatomy.tailMs]   # reference sounds' metrics per role, beside today's thresholds
   npm run bench -- scenes                               # what a take renders besides the cues
   npm run bench -- level 10                             # each cue in phon against its tier, and the gain that puts it there
@@ -448,7 +561,10 @@ commit can be re-rendered beside today's.
 `OfflineAudioContext`: the real `play`, `playSpaced`, `startBed` and
 `bedIntensity`, the real limiter, ducking and master trim, in stereo at 48 kHz,
 faster than real time. `Math.random` is seeded and the engine's timers run on
-the audio clock, so a bed plays the same notes every time. A cue starts half a
+the audio clock, so a bed plays the same notes every time. The page serves
+`client/public/` and waits until every file the engine primes, and every file
+a played recipe names, is decoded; a file that is missing or does not decode
+fails the render. A cue starts half a
 second into its render and the WAV keeps 20 ms before it. Beds, variants and
 scenes are listed in `bench/program.json`: a variant is a cue at another rate,
 rendered and judged as a sound of its own (`podium-2nd` is the podium as

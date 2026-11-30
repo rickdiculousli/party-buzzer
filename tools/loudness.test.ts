@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs'
 import { RECIPES } from '../client/cues.ts'
 import { flatten, type Bed } from '../client/music.ts'
 import { LIMITER } from '../client/sound.ts'
+import { bandFile, CHARTS, isVoice, type Chart } from '../client/band/charts.ts'
 import { NOISE, SPACE, noiseTable, shaper, type Layer, type Recipe } from '../client/synth.ts'
-import { BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, TRIM, drawn, targetOf, truePeak, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
+import { BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, TRIM, drawn, fileAudio, targetOf, truePeak, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
 import { live } from './qa/sound.ts'
 
 const LEVELS = Object.fromEntries(Object.entries(RECIPES as Record<string, Recipe>).map(([cue, recipe]) => [cue, level(recipe)]))
@@ -236,4 +237,31 @@ test('fm is for a sine carrier: on any other source the layer renders as if it h
     assert.deepEqual(render([{ ...plain, fm: { ratio: 2, index: 5, decay: 80 } }], 3), render([plain], 3), source)
   }
   assert.deepEqual(render([{ ...PLUCK, fm: { ratio: 2, index: 0 } }]), render([PLUCK]), 'an index of zero is no fm')
+})
+
+test('a file layer at rate 1 under a flat envelope comes back as the file itself, and from its head when it has one', () => {
+  for (const [name, chart] of Object.entries(CHARTS as Record<string, Chart>)) {
+    const file = bandFile(name), pcm = fileAudio(file)
+    assert.equal(pcm.rate, RATE)
+    assert.equal(pcm.left !== pcm.right, chart.channels === 2, `${name} is not the ${chart.channels} channels its chart asks for`)
+    const ms = 400, headMs = isVoice(chart) ? chart.slotMs : 100
+    const { left, right } = renderStereo([{ source: { file }, level: 1, sustain: ms, release: 0, gain: 1, head: headMs }])
+    const from = (headMs / 1000) * RATE
+    let off = 0, energy = 0
+    for (let i = 0; i < (ms / 1000) * RATE; i++) {
+      off = Math.max(off, Math.abs(left[i] - pcm.left[from + i]), Math.abs(right[i] - pcm.right[from + i]))
+      energy += pcm.left[from + i] ** 2
+    }
+    assert.ok(energy > 0, `${name} is silent after ${headMs} ms`)
+    assert.ok(off < 1e-6, `${name} comes back ${off} away from its file`)
+  }
+})
+
+test('a stereo file layer pans as a stereo source: hard left folds both channels into one, without the lift a mono layer gets', () => {
+  const file = bandFile('fanfare'), pcm = fileAudio(file)
+  const hard = renderStereo([{ source: { file }, level: 1, sustain: 400, release: 0, gain: 1, pan: -1 }])
+  for (const i of [9600, 14400]) {
+    assert.ok(Math.abs(hard.left[i] - (pcm.left[i] + pcm.right[i])) < 1e-6)
+    assert.equal(hard.right[i], 0)
+  }
 })

@@ -42,6 +42,7 @@ These records hold the decisions that would otherwise live in code comments, whi
 
 - [0019 Motion tunables live once in CSS; cue numbers live in recipes](0019-tunables-live-once.md): `anim:tunables` is the one home, `TUNE` the one fallback, recipes own cue numbers
 - [0021 Cue rate is one resampling knob, at play time and when baked](0021-cue-rate-resamples.md): `rate` resamples pitch and time together; adoption bakes it the same way
-- [0022 Every shipped sound is synthesized, in one key](0022-every-sound-is-synthesized.md): no cue or bed plays a file; cues and beds share C major and its relative minor
+- [0022 Every shipped sound is a recipe in one key, synthesized except where a band plays](0022-every-sound-is-synthesized.md): the only files are band audio; cues and beds share C major and its relative minor
 - [0023 A limiter guards the master, ahead of the volume, with its makeup gain trimmed out](0023-master-limiter.md): a browser compressor as a safety net that no single cue reaches
-- [0024 Space is two convolution reverbs whose impulse responses are generated in code](0024-space-is-two-generated-convolutions.md): a room and a hall as seeded impulses the loudness model shares; sends are mono, built on first use
+- [0024 Space is two convolution reverbs whose impulse responses are generated in code](0024-space-is-two-generated-convolutions.md): a room and a hall as seeded impulses the loudness model shares; sends are tapped before the pan, built on first use
+- [0025 Band audio is rendered ahead of time from Strudel charts, and Strudel never ships](0025-band-audio-is-rendered-from-strudel-charts.md): charts are the source, committed WAVs are what plays, and the AGPL code stays in the tool

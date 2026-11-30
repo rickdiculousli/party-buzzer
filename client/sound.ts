@@ -1,4 +1,5 @@
-import { recipeFor, span, STANDARD } from './cues.ts'
+import { VOICE_FILES } from './band/charts.ts'
+import { filesOf, recipeFor, RECIPES, span, STANDARD } from './cues.ts'
 import { BEDS, firstStep, playBed, rampAt, type Bed, type Ramp } from './music.ts'
 import { impulse, onset, render, schedule, SENDS, type Recipe, type Send } from './synth.ts'
 
@@ -106,6 +107,7 @@ export function unlock(): AudioContext {
     bus = wire(ctx)
     for (const g of GESTURES) document.addEventListener(g, wake, true)
     document.addEventListener('visibilitychange', wake)
+    for (const file of FILES) void primeFile(file)
   }
   wake()
   return ctx
@@ -139,21 +141,29 @@ export function setMix(next: Mix): void {
 
 export function prime(...cues: Cue[]): void {
   for (const c of cues)
-    for (const l of recipeFor(c) ?? []) {
-      if (typeof l.source === 'object') void primeFile(l.source.file)
+    for (const l of recipeFor(c) ?? [])
       for (const kind of SENDS) if (l[kind]) sendTo('sfx')(kind)
-    }
 }
 
+export const FILES = [...new Set([...Object.values(RECIPES as Record<string, Recipe>).flatMap(filesOf), ...VOICE_FILES])]
+
 const files = new Map<string, AudioBuffer>()
+const loading = new Map<string, Promise<void>>()
 
 export function primeFile(url: string): Promise<void> {
-  if (files.has(url)) return Promise.resolve()
-  return fetch(url)
+  const known = loading.get(url)
+  if (known) return known
+  const load = fetch(url)
     .then((r) => r.arrayBuffer())
     .then((b) => unlock().decodeAudioData(b))
     .then((buf) => void files.set(url, buf))
-    .catch(() => {})
+    .catch(() => void loading.delete(url))
+  loading.set(url, load)
+  return load
+}
+
+export function primed(urls: string[] = FILES): Promise<string[]> {
+  return Promise.all(urls.map(primeFile)).then(() => urls.filter((url) => !files.has(url)))
 }
 
 export function bufferFor(url: string): AudioBuffer | undefined {
@@ -193,8 +203,7 @@ export function playRecipe(recipe: Recipe, rateScale = 1, offsetMs = 0): () => v
   const ac = unlock()
   const t0 = Math.max(ac.currentTime, ac.currentTime + offsetMs / 1000)
   const stop = render(ac, schedule(recipe, Math.max(0.05, rateScale)), t0, surfaceGain, files, bus!.sfx, sendTo('sfx'))
-  for (const l of recipe)
-    if (typeof l.source === 'object' && !files.has(l.source.file)) void primeFile(l.source.file)
+  for (const file of filesOf(recipe)) void primeFile(file)
   return stop
 }
 
@@ -288,7 +297,7 @@ export function startBed(name: Bed, offsetMs = 0, endsInMs?: number): void {
   const at = BEDS[name].latch > 1 ? () => intensity.to : (t: number) => rampAt(intensity, t)
   const wait = Math.max(0, offsetMs)
   const first = endsInMs === undefined ? 0 : firstStep(name, endsInMs - wait)
-  bed = { name, stop: playBed(ac, bus!.music, name, at, ac.currentTime + wait / 1000, fade, undefined, sendTo('music'), first) }
+  bed = { name, stop: playBed(ac, bus!.music, name, at, ac.currentTime + wait / 1000, fade, undefined, sendTo('music'), first, files) }
 }
 
 export function stopBed(): void {

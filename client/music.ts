@@ -1,4 +1,5 @@
 import { mulberry32 } from '../shared/random.ts'
+import { slotOf } from './band/charts.ts'
 import { render, schedule, type Recipe, type Send } from './synth.ts'
 
 export type Bed = 'groove' | 'tension'
@@ -38,7 +39,7 @@ const mallet = (midi: number, gain: number): Hit => {
   ] }
 }
 const bass = (midi: number, gain: number, ms: number): Hit => ({ part: 'bass', layers: [
-  { source: 'sawtooth', freq: hz(midi), attack: 6, decay: 160, level: 0.7, sustain: ms, release: 79, gain, drive: 1.5, filter: { type: 'lowpass', freq: 420 } },
+  { ...slotOf('groove-bass', midi), attack: 2, level: 1, sustain: ms + 160, release: 80, gain },
 ] })
 const kick = (gain: number): Hit => ({ part: 'kick', layers: [
   { source: 'sine', freq: 140, freqTo: 55, glide: 'exp', attack: 2, decay: 114.8, level: 0, release: 55.2, gain, drive: 2 },
@@ -111,10 +112,10 @@ function groove(n: number, i: number, seed: number): Hit[] {
   })
 
   if (i >= GROOVE.bass) {
-    if (s === 0) out.push(bass(chord.root, 0.17, 600))
-    if (s === 7) out.push(bass(chord.root, 0.14, 40))
-    if (s === 8) out.push(bass(chord.root + (extra < 0.5 ? 7 : 0), 0.19, 200))
-    if (s === 14) out.push(bass(next.into, 0.16, 60))
+    if (s === 0) out.push(bass(chord.root, 0.29, 600))
+    if (s === 7) out.push(bass(chord.root, 0.24, 40))
+    if (s === 8) out.push(bass(chord.root + (extra < 0.5 ? 7 : 0), 0.32, 200))
+    if (s === 14) out.push(bass(next.into, 0.27, 60))
   }
 
   if (i >= GROOVE.drums) {
@@ -201,6 +202,7 @@ export function playBed(
   seed = Math.floor(Math.random() * 2 ** 31),
   send?: (kind: Send) => AudioNode,
   first = 0,
+  buffers?: Map<string, AudioBuffer>,
 ): () => void {
   const len = sixteenthOf(bed)
   const { latch } = BEDS[bed]
@@ -233,7 +235,7 @@ export function playBed(
         held = Math.floor(step / latch)
         heard = intensity(t)
       }
-      for (const note of sixteenth(bed, step, heard, seed)) render(ac, schedule(note.layers), Math.max(t + note.t, ac.currentTime), 1, undefined, amp, tap)
+      for (const note of sixteenth(bed, step, heard, seed)) render(ac, schedule(note.layers), Math.max(t + note.t, ac.currentTime), 1, buffers, amp, tap)
     }
     next = to
   }

@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addLayer, clampField, getPath, RECIPES, removeLayer, setPath, span } from './cues.ts'
+import { existsSync } from 'node:fs'
+import { bandFile, CHARTS, VOICE_FILES } from './band/charts.ts'
+import { addLayer, clampField, filesOf, getPath, RECIPES, removeLayer, setPath, span } from './cues.ts'
+import { FILES } from './sound.ts'
 import type { Recipe } from './synth.ts'
 
 const SAMPLE: Record<string, Recipe> = {
@@ -18,9 +21,14 @@ test('every shipped recipe is non-empty', () => {
   for (const [cue, r] of Object.entries(RECIPES)) assert.ok(r.length > 0, `${cue} is empty`)
 })
 
-test('no shipped recipe plays a file', () => {
-  for (const [cue, r] of Object.entries(RECIPES as Record<string, Recipe>))
-    for (const l of r) assert.equal(typeof l.source, 'string', `${cue} plays ${JSON.stringify(l.source)}`)
+test('every file a recipe or a bed voice plays is band audio in client/public, and all of them are primed', () => {
+  const named = [...Object.values(RECIPES as Record<string, Recipe>).flatMap(filesOf), ...VOICE_FILES]
+  assert.ok(named.length > 0)
+  assert.deepEqual([...new Set(named)].sort(), [...FILES].sort())
+  for (const file of FILES) {
+    assert.ok(existsSync(new URL(`./public${file}`, import.meta.url)), `${file} is missing`)
+    assert.ok(Object.keys(CHARTS).some((name) => bandFile(name) === file), `${file} is not band audio: it has no chart in charts.ts`)
+  }
 })
 
 test('setPath writes one field and leaves the source table alone', () => {

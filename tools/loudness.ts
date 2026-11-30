@@ -1,10 +1,13 @@
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { RECIPES, STANDARD } from '../client/cues.ts'
 import { flatten, type Bed } from '../client/music.ts'
 import { impulse, noiseTable, schedule, shape, shaper, GAIN_FLOOR, NOISE, SENDS, SPACE, type Recipe, type Send, type Step } from '../client/synth.ts'
 import { mulberry32 } from '../shared/random.ts'
+import { load } from './qa/bench/audio.ts'
+import type { Pcm } from './qa/bench/dsp.ts'
 
 export const TIERS = { hero: -16, event: -21, signal: -26, foley: -31, air: -42 } as const
 export { STANDARD }
@@ -81,9 +84,10 @@ const above = (n: number) => 2 ** Math.ceil(Math.log2(n))
 const spectra = new Map<string, [Float64Array, Float64Array][]>()
 const impulses: Partial<Record<Send, Float32Array[]>> = {}
 
-export function reverb(send: Float32Array, kind: Send, into: Stereo): void {
+export function reverb(send: Stereo, kind: Send, into: Stereo): void {
   const sides = impulses[kind] ??= impulse(kind, RATE)
-  const block = Math.min(send.length, above(sides[0].length))
+  const ins = send.left === send.right ? [send.left] : [send.left, send.right]
+  const block = Math.min(ins[0].length, above(sides[0].length))
   const size = above(block + sides[0].length - 1)
   const key = `${kind}:${size}`
   if (!spectra.has(key)) spectra.set(key, sides.map((side) => {
@@ -93,13 +97,17 @@ export function reverb(send: Float32Array, kind: Send, into: Stereo): void {
     return [re, im]
   }))
   const outs = [into.left, into.right]
-  for (let at = 0; at < send.length; at += block) {
-    const part = send.subarray(at, at + block)
-    if (part.every((v) => v === 0)) continue
-    const re = new Float64Array(size), im = new Float64Array(size)
-    re.set(part)
-    fft(re, im)
+  for (let at = 0; at < ins[0].length; at += block) {
+    const parts = ins.map((x) => x.subarray(at, at + block))
+    if (parts.every((part) => part.every((v) => v === 0))) continue
+    const heard = parts.map((part) => {
+      const re = new Float64Array(size), im = new Float64Array(size)
+      re.set(part)
+      fft(re, im)
+      return [re, im]
+    })
     spectra.get(key)!.forEach(([hr, hi], c) => {
+      const [re, im] = heard[Math.min(c, heard.length - 1)]
       const yr = new Float64Array(size), yi = new Float64Array(size)
       for (let i = 0; i < size; i++) {
         yr[i] = re[i] * hr[i] - im[i] * hi[i]
@@ -112,30 +120,59 @@ export function reverb(send: Float32Array, kind: Send, into: Stereo): void {
   }
 }
 
+const PUBLIC = fileURLToPath(new URL('../client/public', import.meta.url))
+const decoded = new Map<string, Pcm>()
+
+export function fileAudio(url: string): Pcm {
+  const known = decoded.get(url)
+  if (known) return known
+  const pcm = load(join(PUBLIC, url))
+  decoded.set(url, pcm)
+  return pcm
+}
+
 export function renderStereo(recipe: Recipe, seed = 1): Stereo {
   const random = mulberry32(seed)
   const voices = schedule(recipe)
+  const files = voices.map((v) => (typeof v.source === 'object' ? fileAudio(v.source.file) : null))
+  const wide = files.map((f) => !!f && f.left !== f.right)
   const sent = (v: (typeof voices)[number]) => SENDS.filter((kind) => v[kind])
   const dry = Math.ceil(Math.max(...voices.map((v) => v.stop)) * RATE) + 1
   const length = Math.ceil(Math.max(...voices.flatMap((v) => [v.stop, ...sent(v).map((kind) => v.stop + SPACE[kind].pre + SPACE[kind].seconds)])) * RATE) + 1
   const left = new Float32Array(length)
-  const right = voices.some((v) => v.pan !== undefined || sent(v).length) ? new Float32Array(length) : left
-  const sends: Partial<Record<Send, Float32Array>> = {}
-  for (const v of voices) {
-    if (typeof v.source === 'object') continue
+  const right = voices.some((v, n) => v.pan !== undefined || sent(v).length || wide[n]) ? new Float32Array(length) : left
+  const sends: Partial<Record<Send, Stereo>> = {}
+  const sendOf = (kind: Send): Stereo => {
+    if (sends[kind]) return sends[kind]
+    const mono = new Float32Array(dry)
+    return sends[kind] = { left: mono, right: voices.some((v, n) => v[kind] && wide[n]) ? new Float32Array(dry) : mono }
+  }
+  voices.forEach((v, n) => {
     const from = Math.floor(v.start * RATE), to = Math.min(dry, Math.ceil(v.stop * RATE))
-    let phase = 0, turn = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0
+    let phase = 0, turn = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0, u1 = 0, u2 = 0, w1 = 0, w2 = 0
     const hiss = v.source === 'noise' ? noiseTable() : null
     const head = hiss ? Math.floor((v.head ?? random()) * NOISE.rate) - from : 0
+    const file = files[n], two = wide[n]
+    const step = file ? (v.rate * file.rate) / RATE : 0
+    const first = file ? (v.head ?? 0) * file.rate : 0
     let c: Biquad | null = null
     const curve = v.drive ? shaper(v.drive).curve : null
     const angle = v.pan === undefined ? 0 : ((v.pan + 1) * Math.PI) / 4
     const toLeft = Math.SQRT2 * Math.cos(angle), toRight = Math.SQRT2 * Math.sin(angle)
-    const taps = sent(v).map((kind) => [sends[kind] ??= new Float32Array(dry), v[kind]!] as const)
+    const across = v.pan === undefined ? 0 : ((v.pan <= 0 ? v.pan + 1 : v.pan) * Math.PI) / 2
+    const taps = sent(v).map((kind) => [sendOf(kind), v[kind]!] as const)
     for (let i = from; i < to; i++) {
       const t = i / RATE
-      let s: number
-      if (hiss) s = hiss[(head + i) % hiss.length]
+      let s: number, r = 0
+      if (file) {
+        const at = first + (i - from) * step, k = Math.floor(at), f = at - k
+        const a = file.left[k] ?? 0
+        s = a + f * ((file.left[k + 1] ?? 0) - a)
+        if (two) {
+          const b = file.right[k] ?? 0
+          r = b + f * ((file.right[k + 1] ?? 0) - b)
+        }
+      } else if (hiss) s = hiss[(head + i) % hiss.length]
       else {
         let hz = paramAt(v.freq, t, 440)
         if (v.fm) {
@@ -149,16 +186,40 @@ export function renderStereo(recipe: Recipe, seed = 1): Stereo {
           : v.source === 'sawtooth' ? WAVETABLE * (2 * ((phase + 0.5) % 1) - 1)
           : 1 - 4 * Math.abs((phase + 0.25) % 1 - 0.5)
       }
-      s *= paramAt(v.gain, t)
+      const amp = paramAt(v.gain, t)
+      s *= amp
+      r *= amp
       if (v.filter) {
         if ((i - from) % 128 === 0) c = coefficients(v.filter.type, paramAt(v.filter.freq, t, 350), v.filter.q)
         const y = c!.b0 * s + c!.b1 * x1 + c!.b2 * x2 - c!.a1 * y1 - c!.a2 * y2
         x2 = x1; x1 = s; y2 = y1; y1 = y
         s = y
+        if (two) {
+          const w = c!.b0 * r + c!.b1 * u1 + c!.b2 * u2 - c!.a1 * w1 - c!.a2 * w2
+          u2 = u1; u1 = r; w2 = w1; w1 = w
+          r = w
+        }
       }
-      if (curve) s = shape(curve, s) * v.post!
-      for (const [send, amount] of taps) send[i] += s * amount
-      if (v.pan === undefined) {
+      if (curve) {
+        s = shape(curve, s) * v.post!
+        if (two) r = shape(curve, r) * v.post!
+      }
+      for (const [send, amount] of taps) {
+        send.left[i] += s * amount
+        if (send.right !== send.left) send.right[i] += (two ? r : s) * amount
+      }
+      if (two) {
+        if (v.pan === undefined) {
+          left[i] += s
+          right[i] += r
+        } else if (v.pan <= 0) {
+          left[i] += s + r * Math.cos(across)
+          right[i] += r * Math.sin(across)
+        } else {
+          left[i] += s * Math.cos(across)
+          right[i] += r + s * Math.sin(across)
+        }
+      } else if (v.pan === undefined) {
         left[i] += s
         if (right !== left) right[i] += s
       } else {
@@ -166,7 +227,7 @@ export function renderStereo(recipe: Recipe, seed = 1): Stereo {
         right[i] += s * toRight
       }
     }
-  }
+  })
   for (const kind of SENDS) if (sends[kind]) reverb(sends[kind], kind, { left, right })
   return { left, right }
 }

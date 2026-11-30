@@ -24,7 +24,8 @@ const USAGE = `sound bench: render through the real engine, measure, picture, ju
   reanalyse <take>                measure a take's stored WAVs again with today's analysis, then judge and redraw it
   look <target> [--role <role>] [--tier <tier>] [--at <git-ref>] [--rate <x>] [--bars <n>] [--out <dir>] [--json]
       one sound: metrics, verdict, a WAV and a picture. A target is an audio file,
-      cue:<name>, recipe:<file.json>[#<name>], bed:<bed>@<intensity> or scene:<name>
+      cue:<name>, recipe:<file.json>[#<name>], bed:<bed>@<intensity>, scene:<name>
+      or strudel:<chart file> [--cycles <n>] [--tail <seconds>] [--mono], a chart rendered by tools/band
   calibrate [<dir>] [--role <role>] [--metric <path,path>]
       measure a folder of reference sounds (roles in its index.json) and print each rule metric's spread per role,
       and the spread of any other metric named
@@ -37,7 +38,7 @@ A take is named by its id (00-baseline), its slug, its number, or "latest".`
 const args = process.argv.slice(2)
 const flag = (name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined }
 const has = (name: string) => args.includes(`--${name}`)
-const VALUED = new Set(['why', 'at', 'recipes', 'only', 'number', 'role', 'tier', 'rate', 'bars', 'out', 'metric', 'step', 'trace'])
+const VALUED = new Set(['why', 'at', 'recipes', 'only', 'number', 'role', 'tier', 'rate', 'bars', 'out', 'metric', 'step', 'trace', 'cycles', 'tail'])
 const words = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1]?.startsWith('--') && VALUED.has(args[i - 1].slice(2))))
 const only = flag('only')?.split(',').filter(Boolean)
 
@@ -91,6 +92,24 @@ async function target(word: string): Promise<{ name: string; pcm: Pcm; triggerMs
   if (!rest || existsSync(word)) {
     if (!existsSync(word)) throw new Error(`no file ${word}`)
     return { name: basename(word, extname(word)), pcm: load(word), triggerMs: 0, entry: {} }
+  }
+  if (kind === 'strudel') {
+    if (!existsSync(rest)) throw new Error(`no chart ${rest}`)
+    const name = basename(rest, extname(rest))
+    const { chartOf } = await import('../band/record.ts')
+    const { open: openBand } = await import('../band/render.ts')
+    const band = await openBand()
+    try {
+      const chart = flag('cycles') || flag('tail') || has('mono') || !chartOf(name)
+        ? { channels: has('mono') ? 1 as const : 2 as const, cycles: Number(flag('cycles') ?? 1), tail: Number(flag('tail') ?? 0.5) }
+        : chartOf(name)!
+      const r = await band.render(readFileSync(rest, 'utf8'), chart)
+      for (const file of r.pinned) console.error(`pinned ${file} in the instrument manifest`)
+      for (const problem of r.problems) console.error(`npm run band would refuse this render: ${problem}`)
+      return { name, pcm: r.pcm, triggerMs: 0, entry: entryFor(rules, name) }
+    } finally {
+      await band.close()
+    }
   }
   const session = await open(flag('at'))
   try {
@@ -202,7 +221,7 @@ try {
     for (const [name, v] of Object.entries(program.variants ?? {})) console.log(`variant ${name}: ${v.cue} at rate ${v.rateScale}`)
     for (const [name, s] of Object.entries(program.scenes)) console.log(`scene ${name} (${s.seconds} s): ${s.about}`)
   } else if (command === 'look') {
-    if (!rest[0]) throw new Error('usage: look <file | cue:name | recipe:file.json | bed:name@intensity | scene:name>')
+    if (!rest[0]) throw new Error('usage: look <file | cue:name | recipe:file.json | bed:name@intensity | scene:name | strudel:chart>')
     const rules = loadRules()
     const t = await target(rest[0])
     const metrics = analyze(t.pcm, t.triggerMs).metrics

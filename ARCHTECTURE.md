@@ -54,7 +54,7 @@ are objects in the same process as `Hub`. The composition root is
 | Shared presentation | `shared/wall.ts` | Pure semantic moments and wall/phone projections |
 | Browser runtime | `client/useSocket.ts`, `link.ts`, `useReveal.ts`, `sound.ts` | Connection/clock lifecycle, reveal timing and browser audio |
 | Browser surfaces | `client/Host.tsx`, `Player.tsx`, `Board.tsx` | Role-specific controls and rendering |
-| Local instruments | `tools/`, `client/anim/`, `client/bench/`, `client/review/`, `vite.config.ts`, `vite.review.config.ts` | Simulations, trace analysis, visual/audio tuning, loudness standard, QA evidence (`tools/qa/`: kinematics, sound character, filmstrips, the link check), the sound bench (`tools/qa/bench.ts`: real-engine renders, metrics, pictures, rules and takes, auditioned at `/bench.html`), frozen-state review and Codex delivery |
+| Local instruments | `tools/`, `client/anim/`, `client/bench/`, `client/review/`, `vite.config.ts`, `vite.review.config.ts` | Simulations, trace analysis, visual/audio tuning, loudness standard, QA evidence (`tools/qa/`: kinematics, sound character, filmstrips, the link check), the sound bench (`tools/qa/bench.ts`: real-engine renders, metrics, pictures, rules and takes, auditioned at `/bench.html`), the band renderer (`tools/band/`: Strudel charts to committed WAVs), frozen-state review and Codex delivery |
 
 ## Startup and change propagation
 
@@ -612,11 +612,27 @@ another submission for the same opportunity. Late results after re-prime,
 rebound, undo, or another question are discarded.
 
 Question voice comes from the server machine. Browser cue audio is a separate
-system, and all of it is synthesized: no surface downloads a sound. `cues.ts`
+system. `cues.ts`
 defines each cue's recipe and loudness tier, `sound.ts` schedules cues, owns
 the mixer and reads scoped tunables, `music.ts` generates the beds, and
 `synth.ts` supplies synthesis primitives, split into a pure `schedule` tested
 in Node and a `render` that only walks its steps on WebAudio.
+A layer's source is an oscillator, the noise table or a file (`{ file }`, a URL
+under `client/public/`). A file layer runs through the same envelope, filter,
+drive, pan and sends as any other; `head` is where in the file it starts and
+the envelope gates how much of it plays. The files are band audio: Strudel
+charts in `client/band/`, rendered ahead of time by `npm run band` to
+`client/public/sounds/band/` and committed (`tools/README.md` has the tool).
+Strudel is the studio and never ships: the game holds only the rendered WAVs.
+`client/band/charts.ts` is the one table of charts. A phrase chart is a whole
+one-shot moment, played as one layer of a cue's recipe beside synthesized
+layers. A voice chart is one instrument for a bed: it plays one pitch per slot,
+and `music.ts`, which still decides every note, asks `slotOf` for the file and
+the `head` of the pitch it wants. `FILES` in `sound.ts` is every file a recipe
+or a voice chart names, and `unlock` fetches and decodes all of them when it
+makes the context, on every surface, so a new file layer needs no priming
+call; `primed` resolves with the files that did not load. A cue played before
+its file is decoded plays its other layers.
 A layer is a source, an envelope and an optional filter. Its envelope is
 relative to its own peak: `level` is a share of the peak, and the fall at the
 end of `decay` (with no `level`) or of `release` reaches `FALL_DB` (60 dB) under
@@ -632,7 +648,10 @@ filter, drive, gain, then the sends and the pan side by side. A driven layer's
 envelope peaks at a fixed level and its `gain` is applied after the shaper, so
 `gain` stays a plain level and never changes how hard the layer is driven; a
 panned layer carries a √2 makeup, so centre equals an unpanned layer and the
-two channels' power is the same at every position. `shaper` (the curve and its
+two channels' power is the same at every position (a stereo file takes no
+makeup: its panner passes centre unchanged). `schedule` emits no ramp of zero
+length: a layer with no `attack` starts at its peak and one with no `decay`
+steps to its `level`. `shaper` (the curve and its
 makeup), `impulse` (the two reverbs' stereo impulse responses, from a
 seeded generator) and `noiseTable` (one second of seeded noise at 48 kHz, which
 every noise layer loops; the browser resamples it to its own rate) are pure and
@@ -669,7 +688,8 @@ room fills and tightens `tension` as time runs out, and `startBed(bed,
 offsetMs, endsInMs)` puts a bed's first beat on a moment the surface names and,
 given when a countdown ends, starts the pattern on the step (`firstStep`) that
 finishes its cycle at zero. Levels follow one
-standard: `tools/loudness.ts` renders each recipe offline in stereo, measures
+standard: `tools/loudness.ts` renders each recipe offline in stereo (file layers
+from their WAVs, by the same steps as the engine), measures
 its level as the ear sums it (K-weighted power, the mean of the two channels,
 through a 100ms leaky integrator, at its highest: a held sound reads its LUFS
 and a short one reads lower by its shortness) and

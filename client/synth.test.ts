@@ -141,3 +141,12 @@ test('an impulse is seeded, silent through its pre-delay, apart in its two chann
     assert.ok(Math.abs(impulse(kind, 44100)[0].reduce((sum, v) => sum + v * v, 0) / energy - 1) < 0.1, 'the level depends on the sample rate')
   }
 })
+
+test('a layer with no attack starts at its peak and one with no decay steps to its level: no ramp has zero length', () => {
+  const [flat] = schedule([{ source: { file: '/sounds/x.wav' }, level: 1, sustain: 500, release: 40, gain: 0.8 }])
+  assert.deepEqual(flat.gain.slice(0, 2), [{ t: 0, value: 0.8, curve: 'set' }, { t: 0, value: 0.8, curve: 'set' }])
+  const [stepped] = schedule([{ source: 'sine', freq: 400, attack: 5, level: 0.5, sustain: 100, release: 40 }])
+  assert.deepEqual(stepped.gain.slice(1, 3), [{ t: 0.005, value: 1, curve: 'lin' }, { t: 0.005, value: 0.5, curve: 'set' }])
+  for (const v of [flat, stepped]) v.gain.forEach((s, i) => assert.ok(s.curve === 'set' || s.t > v.gain[i - 1].t, `a ${s.curve} ramp of no length at ${s.t}`))
+})
+
