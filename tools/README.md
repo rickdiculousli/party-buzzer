@@ -274,7 +274,8 @@ The band: Strudel charts rendered to the WAVs the game plays.
   npm run band -- fanfare       # render these charts, stale or not
   npm run band -- --all         # render every chart
   npm run band -- --check       # list what is stale; render nothing
-  npm run bench -- look strudel:client/band/fanfare.strudel   # render one chart and score it, writing nothing into the game
+  npm run bench -- look client/band/fanfare.strudel   # render one chart and score it, writing nothing into the game
+  npm run bench -- look cache/try/*.strudel --as tension-brass   # candidates for a voice, a row per slot each
 
 [Strudel](https://codeberg.org/uzu/strudel) is the studio and is not a runtime
 dependency. Its packages are devDependencies pinned to exact versions, the
@@ -323,6 +324,23 @@ default sounds or asks for anything on the network; or two renders of the
 chart differ. Every chart is rendered twice and the two must be the same
 bytes. The file ends on a 10 ms fade to zero and is 16-bit PCM.
 
+**A voice's slots are read after its render** (`tools/band/slots.ts`), and
+`npm run band` prints the range: each slot's peak, the pitched slots' level
+(as `tools/loudness.ts` reads it) and their tuning. A slot's tuning is how far
+its partials sit from its pitch, in cents: from 60 ms into the slot, over up
+to 600 ms, the spectral peaks within 60 cents of each of the first eight
+harmonics are read to a fraction of a bin; a harmonic's reading is the mean of
+its peaks by power (twin partials either side of the pitch read between
+them), and the slot's is the median harmonic by power. It reads a drum by its
+partials. An autocorrelation over whole-sample lags is no check on it: at A5
+the nearest lag reads 17 cents sharp.
+Every `npm run band`, `--check` included, prints `WARN` for a slot more than
+15 cents off its pitch and for pitched slots more than 6 dB apart in level,
+and neither refuses the render. By this reading the fonts dropped for their
+tuning sit 19 to 33 cents sharp and one drum that was kept 20, so no line
+parts them; and a sprite of two instruments, or one over a wide range, is
+uneven in level by design. The warning is there to be read each time.
+
 **Determinism.** `Math.random` is seeded in the page and, per processor, in the
 audio worklet, so Strudel's reverb impulse, its noise and its supersaw phases
 are the same on every render. Every connection into a node passes through a
@@ -340,8 +358,13 @@ source's URL (pinned to a commit), its licence exactly as the source states it
 ("none stated" where it states none) and its credit line, and, per file, the
 sha256 a chart's first use pinned. A file a chart needs and the manifest does
 not hold is fetched, hashed and recorded before the render; from then on the
-hash is binding, and a download that does not match it fails. Files are cached
-by hash in the gitignored `cache/band/instruments/`, the render page is served
+hash is binding, and a download that does not match it fails. Only `npm run
+band` pins, and after its renders it drops every pin no rendered chart uses,
+so the manifest holds what `rendered.json` names. The bench's `look` and
+`trace` render a chart without writing to the manifest. Files are cached
+by hash in the gitignored `cache/band/instruments/`, with the hash of every
+file ever fetched in `cache/band/seen.json`, so a file is downloaded once
+whoever asks for it. The render page is served
 from that cache alone, and a request to any other address fails the render.
 `client/public/sounds/CREDITS.md` credits every source a committed WAV uses,
 and `npm test` fails when it does not.
@@ -398,6 +421,7 @@ How loud each cue and bed is, measured rather than guessed.
 
   npm run loudness           # every cue and bed against the standard; fails if one is off
   npm run loudness -- --apply   # scale each off-standard cue's gains onto it
+  npm run loudness -- --apply --band [cue ...]   # the same by the cue's file layers alone; also for the cues named
   npm run loudness -- --golden  # rehash the held plain-layer renders (see below)
 
 Renders each recipe offline the way `synth.ts` plays it (source → envelope →
@@ -472,7 +496,11 @@ past half the sample rate is clamped as the browser clamps it. A `{ file }`
 layer plays its WAV from `client/public/`, by linear interpolation where the
 browser resamples. Not a mastering meter. `--apply` rescales a cue only when
 its recipe is one line; every layer's `gain` is a plain level after its drive
-and ahead of its sends, so the rescale is exact.
+and ahead of its sends, so the rescale is exact. With `--band` it leaves the
+synthesized layers as they are and searches for the one factor on the file
+layers' gains that puts the whole cue on its tier, for each off-standard cue
+and each cue named; it says so when no factor can (the cue has no file layer,
+or its other layers alone are over the tier).
 
 `tools/loudness.golden.json` holds a fixed set of plain recipes (no drive,
 pan, send or fm) with a hash of each render; the test renders them again, so
@@ -513,6 +541,9 @@ What a cue or a bed sounds like, as numbers, for a critic who cannot hear it.
   node tools/qa/sound.ts bed:groove      # one bed at 0, 0.5 and 1
   node tools/qa/sound.ts bed:tension@0.8 # one bed at one intensity
   node tools/qa/sound.ts leader --detail # add partials and an envelope strip
+  node tools/qa/sound.ts podium --notes  # what the recipe plays: each layer as a note, and its steady tones as a chart
+  node tools/qa/sound.ts bed:groove@1 --notes   # what the bed plays: each part's player, slots and longest note, then its loop
+  node tools/qa/sound.ts bed:tension --parts    # each part's level, and each instrument file's inside it
   node tools/qa/sound.ts leader bed:groove@1 --wav       # also write WAVs to .qa/sound/
   node tools/qa/sound.ts leader --wav=some/dir           # or to a directory you name
 
@@ -533,9 +564,27 @@ Renders each recipe with `tools/loudness.ts` and reports:
 the strongest partials, the K-weighted loudness of each 50ms in turn (where a
 hole or a swell shows that the envelope strip's 6dB steps hide), and the
 envelope as a strip of blocks. A bed renders 16 bars and adds the level it
-holds (the median of its 400ms windows), the most voices and audio nodes
-sounding at once, and with `--detail` its first loop as a score: each part's
-notes by sixteenth, bar by bar. `--wav` writes every sound it reported as a 48kHz mono WAV named for it
+holds (the median of its 400ms windows) and the most voices sounding at once,
+with when and which sources (`14 voices at 21000 ms (groove-keys x5, sine x4,
+...)`; the gate's test holds a bed to 14) and the audio nodes they take.
+`--parts` adds a row for each part of the bed, and under a part played by
+more than one source a row for each: the level it holds, its loudest moment
+and its peak, which is what a part is levelled by.
+
+`--notes` reads what is written and renders nothing. For a cue it prints the
+recipe a layer to a row: whether the layer is a tone, noise or a file, its
+pitch as a note name with cents (`C3>C2` for a glide; a band voice's slot for
+a file layer), its onset and length in milliseconds, its envelope, gain,
+filter and sends. Under the table it prints the steady tones as a chart
+skeleton, the way `client/band/fanfare.strudel` keeps a recipe's timing:
+`setcpm` makes one cycle the cue's length, each `@` weight is the gap to the
+next onset in milliseconds (divided by what they share), a `~` holds the time
+before the first tone, tones starting within 15 ms of each other are one
+chord, and `clip` is each note's length against its gap. Gliding tones (a
+drum's drop), noise and files are in the table only. For a bed it prints, over
+16 bars, each part and what plays it, the slots or pitches it uses and its
+longest note (a voice's slot list and the floor of its slot length), then the
+first loop as a score: each part's notes by sixteenth, bar by bar. `--wav` writes every sound it reported as a 48kHz mono WAV named for it
 (`leader.wav`, `bed-groove-1.wav`), so a cue can be auditioned without a game.
 
 Limit: the render is the offline meter's, not a browser's (see
@@ -557,6 +606,8 @@ is made of and climb it from take to take.
   npm run bench -- compare 00 latest [--only leader]    # deltas per sound; side-by-sides into .qa/sound/compare/
   npm run bench -- compare 00 latest --trace leader [--bands] [--step 25]   # one sound's level over time in both takes, side by side
   npm run bench -- trace latest leader [--bands] [--step 25]   # one sound's level over time as a table, under its shape figures
+  npm run bench -- trace client/band/fanfare.strudel --step 10 --from 800 --to 1000   # the same for any target of look, between two times
+  npm run bench -- card latest [--only fanfare,bed-tension]     # a take's sounds, a row of values each, with what warns or fails
   npm run bench -- rescore 00                           # judge a take's stored metrics against today's rules.json and redraw it
   npm run bench -- reanalyse 00                         # measure a take's stored WAVs again, then judge and redraw it
   npm run bench -- look cue:leader [--rate 1.122]       # one sound: metrics, verdict, a WAV and a picture in .qa/sound/look/
@@ -564,7 +615,12 @@ is made of and climb it from take to take.
   npm run bench -- look bed:groove@0.5 --bars 8         # a bed at an intensity
   npm run bench -- look scene:question                  # a scene
   npm run bench -- look some/file.mp3 --role impact --tier hero   # any audio file (WAV read directly, the rest through ffmpeg)
-  npm run bench -- look strudel:client/band/fanfare.strudel [--cycles 2 --tail 1 --mono]   # a Strudel chart, rendered by tools/band and scored on its own
+  npm run bench -- look client/band/fanfare.strudel [--cycles 2 --tail 1 --mono]   # a Strudel chart, rendered by tools/band and scored on its own
+  npm run bench -- look cue:leader cue:podium bed:tension@1 --brief   # several targets, or --brief: one row each
+  npm run bench -- look cache/try/*.strudel --cycles 2 --mono --out cache/try/out   # a shoot-out: every candidate in one browser, the WAVs kept
+  npm run bench -- look client/band/groove-keys.strudel [--partials]   # a voice: one row per slot, with its sounding pitch
+  npm run bench -- look cache/try/*.strudel --as tension-timpani        # read each chart as that voice of charts.ts
+  npm run bench -- look some/file.wav --slots 350                       # any target cut into slots of that length
   npm run bench -- calibrate [dir] [--role impact] [--metric shape.cliff.db,anatomy.tailMs]   # reference sounds' metrics per role, beside today's thresholds
   npm run bench -- scenes                               # what a take renders besides the cues
   npm run bench -- level 10                             # each cue in phon against its tier, and the gain that puts it there
@@ -773,10 +829,44 @@ below are the ones a rule names.
   `speakMs`.
 
 `trace` prints a sound's series as a table, one row a step, with `--bands`
-for the six bands and `--step` for another step in milliseconds, under the
+for the six bands, `--step` for another step in milliseconds and `--from` and
+`--to` for a stretch of it, under the
 sound's shape figures; `compare --trace` prints two takes' series side by
 side with the change. Both read the take's WAV, so they work on any take and
-at any step.
+at any step. With one word instead of a take and a sound, `trace` takes any
+target of `look`: a WAV, a chart, a cue, a bed.
+
+**Short forms.** `look` prints its full report for one target. With `--brief`,
+or several targets, it prints one row a sound and under it only the rules
+that warn or fail; `card` prints the same row for the sounds of a take from
+its stored scorecard, with the family and overlap findings (all of them, or
+with `--only` those that name a shown sound). The row is: the score, when the
+sound has a role; `perc`, `phon` and `peak` (`loudness.perceived`, `phon`,
+`truePeakDb`) and `integrated` for material long enough; the voicing (`speak`,
+`held`, `sag`, `wander`, `notes`); the six bands' shares in percent; `cen`,
+`ton`, `rough`, `mud`, `width`; the `tv` and `phone` loss; `rise`, `body`,
+`t60` and `len` in milliseconds; `events`, the onsets; `line`, the notes a
+listener follows with their times; and, in a take, the clearance over its bed
+and a scene's limiter. `--partials` adds each sound's strongest partials.
+Chart targets share one browser, engine targets another, and a target that
+fails is reported and the rest go on. A chart is any `.strudel` file (the
+`strudel:` prefix is optional), rendered as its entry in `charts.ts` says
+when its name has one, as `--as <chart>` says, or as one cycle with
+`--cycles`, `--tail` and `--mono`. A bed or a scene is judged by its entry in
+`rules.json`, so the tension bed answers to the `brass` voice here as in a
+take. `recipe:` also reads a take's `recipes.json`
+(`look recipe:.qa/sound/takes/13-proof/recipes.json#leader`).
+
+**Slots.** A voice (a chart or a WAV named for a voice in `charts.ts`, or any
+chart under `--as`) is one sound per slot, so `look` prints a row per slot
+instead of measuring the sprite as one: the short row, then `pitch`, the
+slot's note and how far its partials sit from it in cents (`tools/band`
+explains the reading), and under the rows the voice's ranges and warnings as
+`npm run band` prints them. `--slots <ms>` cuts any other target the same
+way, and `--slots` alone cuts a chart by its cycle; with no slot list the
+pitch is read against the nearest note to the slot's fundamental, which is a
+guess on a drum or a chord, so name the voice with `--as` when the pitches
+are known.
 
 **A picture** (1500 px wide) reads top to bottom. The header carries the
 score and the main numbers. Its last line is the shape: the time within 6 dB

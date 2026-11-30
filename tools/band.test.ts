@@ -3,8 +3,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { Voice } from '../client/band/charts.ts'
 import { check as checkRecords, loadRecords, pinOf, stale } from './band/record.ts'
-import { fontSource, loadManifest } from './band/manifest.ts'
+import { fontSource, loadManifest, prune } from './band/manifest.ts'
 import { finish, RATE } from './band/render.ts'
+import { readSlots, slotSummary, slotWarnings, tuning } from './band/slots.ts'
 import { check, describe, REFERENCE, sampleMaps } from './band/reference.ts'
 
 test('every committed band WAV is the render of its chart, its entry in charts.ts and its pinned instruments', () => {
@@ -82,4 +83,37 @@ test('a phrase render is refused when it is silent or still sounding where the f
   assert.match(problems.join('\n'), /still sounds at -10\.5 dBFS where the file ends/)
   assert.notEqual(pcm.left, pcm.right)
   assert.equal(pcm.left.at(-1), 0)
+})
+
+const tone = (partials: [hz: number, amp: number][], seconds = 0.5) =>
+  Float32Array.from({ length: seconds * RATE }, (_, i) => partials.reduce((sum, [hz, amp]) => sum + amp * Math.sin((2 * Math.PI * hz * i) / RATE), 0))
+const hz = (midi: number, cents = 0) => 440 * 2 ** ((midi - 69 + cents / 100) / 12)
+
+test('a slot\'s tuning is read on its partials, in cents off its pitch', () => {
+  const sharp = tone([1, 2, 3, 4].map((h) => [h * hz(81, 17), 0.2 / h]))
+  assert.ok(Math.abs(tuning(sharp, RATE, 81)! - 17) < 1, `an A5 17 cents sharp reads ${tuning(sharp, RATE, 81)}`)
+  const low = tone([1, 2, 3].map((h) => [h * hz(41, -14), 0.2]), 0.9)
+  assert.ok(Math.abs(tuning(low, RATE, 41)! + 14) < 1, `an F2 14 cents flat reads ${tuning(low, RATE, 41)}`)
+  const drum = tone([[hz(45, 35), 0.3], [hz(45, -16), 0.3], [1.5 * hz(45), 0.1]], 0.9)
+  assert.ok(Math.abs(tuning(drum, RATE, 45)! - 9.5) < 2, `twin partials either side of A2 read ${tuning(drum, RATE, 45)}, between them`)
+  assert.equal(tuning(new Float32Array(RATE / 2), RATE, 60), null)
+})
+
+test('a voice warns for a slot far off its pitch and for pitched slots far apart in level; names are left alone', () => {
+  const voice: Voice = { channels: 1, slotMs: 500, slots: [57, 69, 'kick'] }
+  const left = new Float32Array(1.5 * RATE)
+  left.set(tone([[hz(57), 0.3], [2 * hz(57), 0.1]], 0.4))
+  left.set(tone([[hz(69, 22), 0.03]], 0.4), 0.5 * RATE)
+  left.set(tone([[90, 0.01]], 0.1), RATE)
+  const rows = readSlots({ rate: RATE, left, right: left }, voice)
+  assert.deepEqual(rows.map((r) => (r.cents === null ? null : Math.round(r.cents) || 0)), [0, 22, null])
+  assert.match(slotWarnings(rows).join('\n'), /slot 1 \(pitch 69\) sounds 22 cents sharp\n.*differ by \d+\.\d dB in level; pitch 69 is the quietest/)
+  assert.match(slotSummary(rows), /^3 slots, peaks .* dBFS, pitched slots .* LUFS, tuning 0 to \+22 cents$/)
+  assert.deepEqual(slotWarnings(rows.slice(0, 1)), [])
+})
+
+test('pruning the manifest drops the pins no rendered chart uses', () => {
+  const m = { sources: { font: { licence: '', credit: '', from: '', files: { 'a.js': '1', 'b.js': '2' } } } }
+  assert.deepEqual(prune(m, ['font/a.js', 'font/map']), ['font/b.js'])
+  assert.deepEqual(m.sources.font.files, { 'a.js': '1' })
 })

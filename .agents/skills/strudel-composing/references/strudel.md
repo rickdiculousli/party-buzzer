@@ -7,7 +7,7 @@ How to read it:
 
 - Everything here was checked against the published packages the renderer pins (core, mini, tonal,
   transpiler, webaudio, superdough, soundfonts), not against Strudel's development branch. If a name
-  is not in this file, do not assume it exists: read the source named in [§12](#12-where-the-truth-lives).
+  is not in this file, do not assume it exists: read the source named in [§13](#13-where-the-truth-lives).
 - A block marked `strudel` is one program, as you would paste it into strudel.cc. A block marked
   `strudel each` is a catalogue: **every top-level line is a separate example** (an indented line
   continues the one above). Both kinds are evaluated and queried by the doc checker.
@@ -29,7 +29,7 @@ where another pattern has structure.
 
 **Tempo.** Cycles per second is `cps`; the default is `0.5`. In the REPL, `setcps(x)` sets it and
 `setcpm(x)` is `setcps(x / 60)`. These two exist only where the REPL's evaluator defines them
-([§11](#11-gotchas)); an offline render gets `cps` from the renderer.
+([§12](#12-gotchas)); an offline render gets `cps` from the renderer.
 
 | You want | Formula | Example |
 |---|---|---|
@@ -130,7 +130,7 @@ onset time in seconds, the duration in seconds and `cps`. Then:
    and one reverb ([§9](#9-audio-controls)).
 
 Controls are read **once, at the onset**. A signal on a control does not move during a note; only
-envelopes and the built-in LFOs move inside a note ([§11](#11-gotchas)).
+envelopes and the built-in LFOs move inside a note ([§12](#12-gotchas)).
 
 ## 2. Mini-notation
 
@@ -535,7 +535,7 @@ differently:
 
 | Kind | `n` means | `note` means | Without `note` |
 |---|---|---|---|
-| synth | number of harmonics on `sine`-family waves ([§11](#11-gotchas)); `supersaw`: detune | pitch | MIDI 36 (`c2`) |
+| synth | number of harmonics on `sine`-family waves ([§12](#12-gotchas)); `supersaw`: detune | pitch | MIDI 36 (`c2`) |
 | soundfont `gm_*` | which font variant (rounded, wraps) | pitch; picks the font's zone for that key | `c3` |
 | sample, list bank | which file (rounded, wraps; negative counts from the end) | repitch: `c2` is the file's own pitch, `c3` an octave up | own pitch |
 | sample, note-keyed bank | which file among those for the chosen key | the nearest recorded key is picked and repitched to fit | treated as `c2`: usually a large, wrong transposition |
@@ -1113,7 +1113,7 @@ own controls, and `FXrelease` (`fxr`) lets its tails ring after the note. `.lfo(
 `.env({...})` and `.bmod({...})` attach a free LFO, envelope or bus signal to the control set just
 before them (`.gain(0.3).env({a: 1, s: 1, depth: 2})` swells the gain from 0.3 to 0.9 over a
 second). They are newer than the rest; read their source before relying on them
-([§12](#12-where-the-truth-lives)).
+([§13](#13-where-the-truth-lives)).
 
 ### Orbit effects: delay, reverb, ducking
 
@@ -1370,7 +1370,143 @@ note("<[c4 e4] [g4 c5] ~ ~>").s("gm_trumpet")                        // a 4-cycl
   31 at 0.8). Add that much silence, in cycles (`seconds * cps`), to the render window, or the
   tail is cut off.
 
-## 11. Gotchas
+## 11. This game's band
+
+What plays in party-buzzer, what was tried and left out, and how a part becomes a chart. The
+numbers are measurements of renders (`npm run bench -- look`), not of listening. `n` picks the
+font; the tables in §8 say which font each `n` is.
+
+### Who plays what
+
+| Part | Sound, `n` | Range | Articulation in the chart |
+|---|---|---|---|
+| Fanfare lead and chord | `gm_trumpet` 0 | G4 to C6 | pickup `clip(.92).release(.12)`; chord `decay(1.5).sustain(.1).release(.4)` |
+| Fanfare body | `gm_brass_section` 3 | G3 to G5 | as the chord |
+| Groove keys, one sax per chord tone | `gm_alto_sax` 2 | A3 to E5 | `clip(.94).release(.12)`, held 2.5 s |
+| Groove hook | `gm_muted_trumpet` 3 | G4 to C6 | `clip(.8).release(.06)` |
+| Groove bass | `gm_electric_bass_finger` 1 | E2 to A3 | `clip(.92).release(.04)` |
+| Tension ostinato, low | `gm_trombone` `[3,2]`, two fonts in unison | F3 to A3 | staccato: `clip(.7).release(.05)` |
+| Tension ostinato doubled, and the climb | `gm_trumpet` 0 | F4 to A5 | the same |
+| Tension section, joining with intensity | `gm_brass_section` 3 | F3 to A3 | the same |
+| Tension downbeats | `gm_timpani` 2 | F2, A2 | `clip(.9).release(.06)`, rings 900 ms |
+| Kit | `jazz:0` kick; VCSL `hihat:4`, `:6`, `:8` (ghost, on the beat, accent); `snare_modern:43` side-stick; `snare_modern:23` roll | | `clip(.78).release(.03)` |
+
+How they measure alone, one note at a time: the alto sax speaks in 50 ms, the muted trumpet in
+40, the trombones in 40 to 60, the brass section in 75. The trumpet's slots speak in 15 to 55 ms,
+so a layer that plays it adds a 35 ms attack. On a TV speaker the electric bass loses 0.2 dB.
+
+### Tried and left out
+
+- **For held chords:** `gm_tenor_sax` speaks in 15 ms and puts 39 to 54% of its energy in the
+  presence band. `gm_brass_section` is bright (centroid 1400 Hz) and reads less tonal held.
+  `gm_trombone` cannot reach chord tones above Bb4. `gm_french_horn` 1 decays: at D5 it holds
+  125 ms. The organs (`gm_drawbar_organ`, `gm_rock_organ`, `gm_percussive_organ`) speak in 10 ms
+  and are uneven from pitch to pitch.
+- **For bass:** `gm_acoustic_bass`, either font, loses 5 to 6 dB on a TV at F2.
+  `gm_electric_bass_finger` 3 is 23% sub and loses 5 dB. `gm_electric_bass_pick` and
+  `gm_fretless_bass` come from a font whose licence is "none stated" and measure no better.
+- **For a muted lead:** `gm_muted_trumpet` 4 is 37% bass at G4 and rough; `gm_muted_trumpet` 0 is
+  88% air at C6. The open `gm_trumpet` reads 3 phon quieter than the muted one at the same peak.
+- **For a low staccato pulse:** one trombone font alone wavers too little to pass for blown
+  (`voicing.wanderDb` 0.4 to 0.76 against a line of 0.6); two fonts in unison pass. `gm_trombone`
+  2 alone speaks its A3 in 135 ms. `gm_french_horn` and `gm_baritone_sax` speak unevenly between
+  F3 and A3. `gm_tuba` puts 99% of A3 under 250 Hz.
+- **Timpani:** `gm_timpani` 3 is looped and drones. `gm_timpani` 1 and 5 sound 19 to 33 cents
+  sharp. VCSL `timpani` has drums at F#2 (33 cents flat), B2, D3 and up, none at the pitches the
+  bed needs. `gm_timpani` 2 is in tune at F2; its A2 drum has twin partials and reads 20 cents sharp.
+- **Kit:** the uzu `bd` kicks are 23 to 76% sub and lose 2 to 7.5 dB on a TV. `jazz:3` is one
+  hi-hat sample; VCSL `hihat` has real ghost, plain and accented hits. `snare_rim` is thin.
+
+### Levels before the first render
+
+- A soundfont note peaks near -12 dBFS at `gain(1)`; `gain(2.2)` puts a slot near -3.6 dBFS, which
+  is where the game's voices sit. Two fonts stacked double the level: halve the gain.
+- VCSL recordings peak between -16 and -43 dBFS, so their gains run from 3 to 20. Set each from
+  the slot's `peak` in `look`.
+- A render above -1 dBFS true peak is refused. A slot's level is its peak; how loud the part is in
+  the bed is the layer's `gain` in `client/music.ts`.
+- A low sampled instrument reads far quieter on the loudness meter than its peak suggests, and a
+  band rich in mids reads 5 to 6 phon louder than a triangle at the same LUFS. Level by the meter,
+  then read `phon`.
+- A lowpass on the layer costs sampled brass far more level than it cost a sawtooth (9 dB at
+  600 Hz). Level again after any change of voice or filter.
+
+### A part's pitch set becomes a voice
+
+A bed plays a voice by slot: one pitch a cycle, each from the start of its cycle and silent
+before the cycle ends. `node tools/qa/sound.ts bed:<bed>@<intensity> --notes` prints each part's
+pitches and its longest note. The slot list is those pitches; the cycle is the longest note plus
+its release, rounded up (`setcpm(60/2.7)` is a slot of 2700 ms, and `slotMs` in
+`client/band/charts.ts` says the same).
+
+```strudel
+setcpm(60/2.7)
+
+note("<57 60 64 65 67 69 71 72 74 76>")
+  .s("gm_alto_sax").n(2).clip(.94).release(.12).gain(2.2)
+```
+
+**Two instruments in one sprite, by register.** Patterns in `<>` step with the pitches; `!`
+repeats a value for that many slots.
+
+```strudel
+setcpm(60/.35)
+
+note("<53 55 57 65 67 69 72 74 76 79 81>")
+  .s("<gm_trombone!3 gm_trumpet!8>").n("<[3,2]!3 0!8>")
+  .clip(.7).release(.05).gain("<1.6!3 2.2!8>")
+```
+
+**Two fonts stacked as two players.** `n("[3,2]")` plays both fonts on every note, and the gain
+drops to make room. Detuned by their fonts, they beat a little, which is what reads as blown.
+
+```strudel
+setcpm(60/.35)
+
+note("<53 55 57>").s("gm_trombone").n("[3,2]").clip(.7).release(.05).gain(1.6)
+```
+
+**A kit is named slots.** No pitch: the entry in `charts.ts` names them (`slots: ['kick',
+'hat-ghost', 'hat', 'hat-accent', 'rim', 'roll']`) and the bed asks by name. Each recording gets
+its own gain. The bed picks a hat's strength from the length it already asks for.
+
+```strudel
+setcpm(60/.3)
+
+s("<jazz:0 hihat:4 hihat:6 hihat:8 snare_modern:43 snare_modern:23>")
+  .gain("<.7 17 6 3.4 10 2.7>").clip(.78).release(.03)
+```
+
+### A cue's timing becomes a chart
+
+`node tools/qa/sound.ts <cue> --notes` prints the recipe as notes and, under it, a skeleton that
+keeps its timing: one cycle is the cue, and each `@` weight is a gap in milliseconds, divided by
+what the gaps share. Here the cycle is 2.8 s and a weight of 13 is 130 ms. Give each player its own
+line and its own `clip`; the times stay.
+
+```strudel
+setcpm(60/2.8)
+
+note("g4@13 g4@13 g4@13 c5@26 e5@22 ~@193")
+  .s("gm_trumpet").n(0).clip(.92).release(.12).gain(.7)
+```
+
+### In the recipe and the bed
+
+- **A blown note's gate.** The layer that plays a band file holds it flat and lets it go:
+  `{ attack: 35, level: 1, sustain: 140, release: 60 }`. The attack covers a slot that speaks too
+  fast. A `decay` to a lower `level` starts when the attack ends: it shortens the measured speak
+  and draws the straight line the `breathes` rule fails.
+- **Intensity is players joining.** In the tension bed the trombones play alone when it is dark;
+  as intensity rises the brass section joins under them at a gain that grows with it while the
+  trombones' gain falls, both through the same lowpass, and the trumpets double the off-beats an
+  octave up. A new player is a second file layer in the same hit.
+- **A note must fit its slot.** A layer's `attack + sustain + release` stays under the voice's
+  `slotMs`, or it plays into the next pitch; a test holds every bed note to it.
+- **Overlap is voices.** A long release on a chord instrument stacks: a bed is held to 14 voices
+  at once, and `node tools/qa/sound.ts bed:<bed>` names what is sounding at the worst moment.
+
+## 12. Gotchas
 
 Pitch and sound selection
 
@@ -1450,7 +1586,7 @@ REPL-only, or not in a render
 - `whenmod` (from Tidal) does not exist in Strudel. Use `.when("<1 0 0 0>", f)` or
   `.every(4, f)`.
 
-## 12. Where the truth lives
+## 13. Where the truth lives
 
 Paths are inside the Strudel repository (`https://codeberg.org/uzu/strudel`). The docs describe
 the development branch, which can be ahead of the published packages; the source files below also
@@ -1476,7 +1612,7 @@ ship inside each published package, and those copies are the ones to trust.
 | 8. Which sample maps load | `learn/samples.mdx` | `website/src/repl/prebake.mjs` (not part of any package); the maps themselves are the JSON files it names |
 | 9. Control names, aliases, docs | `learn/effects.mdx`, `learn/synths.mdx`, `learn/lfo.mdx` | `packages/core/controls.mjs` |
 | 9. What each control does, defaults | `learn/effects.mdx` | `packages/superdough/superdough.mjs` (defaults in `defaultDefaultValues`, the chain), `packages/superdough/helpers.mjs` (`getADSRValues`, `getParamADSR`, `getPitchEnvelope`, `createFilter`, `applyFM`, `getCompressor`), `packages/superdough/superdoughoutput.mjs` (orbits, delay, reverb, ducking), `packages/superdough/reverb.mjs`, `packages/superdough/reverbGen.mjs`, `packages/superdough/feedbackdelay.mjs`, `packages/superdough/vowel.mjs`, `packages/superdough/modulators.mjs` and `packages/superdough/superdoughdata.mjs` (`lfo`, `env`, `bmod`) |
-| 11. Docs' own warnings | `learn/effects.mdx` (signal chain, orbits, continuous changes), `learn/faq.mdx`, `learn/strudel-vs-tidal.mdx` | |
+| 12. Docs' own warnings | `learn/effects.mdx` (signal chain, orbits, continuous changes), `learn/faq.mdx`, `learn/strudel-vs-tidal.mdx` | |
 
 To settle whether a name exists in the published packages, look for it in the package's own copy
 of the file above, not in the website docs.

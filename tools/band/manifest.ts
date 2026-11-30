@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 export const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 export const MANIFEST = join(ROOT, 'tools', 'band', 'instruments.json')
 export const CACHE = join(ROOT, 'cache', 'band', 'instruments')
+export const SEEN = join(ROOT, 'cache', 'band', 'seen.json')
 
 export type Pin = { from: string; sha256: string }
 export type Source = {
@@ -61,6 +62,14 @@ export async function pinned(pin: Pin): Promise<Buffer> {
   return data
 }
 
+let pinning = true
+
+export function scratch(): void {
+  pinning = false
+}
+
+const loadSeen = (): Record<string, string> => (existsSync(SEEN) ? (JSON.parse(readFileSync(SEEN, 'utf8')) as Record<string, string>) : {})
+
 export async function fetchFile(m: Manifest, source: string, path: string): Promise<'pinned' | 'fetched'> {
   const from = m.sources[source]
   if (!from) throw new Error(`the instrument manifest has no source ${source}`)
@@ -69,9 +78,26 @@ export async function fetchFile(m: Manifest, source: string, path: string): Prom
     await pinned({ from: from.from + path, sha256: held })
     return 'fetched'
   }
-  from.files[path] = keep(await download(from.from + path))
+  const seen = loadSeen(), key = `${source}/${path}`
+  if (!seen[key] || !cached(seen[key])) {
+    seen[key] = keep(await download(from.from + path))
+    writeFileSync(SEEN, `${JSON.stringify(seen, null, 1)}\n`)
+  }
+  from.files[path] = seen[key]
+  if (!pinning) return 'fetched'
   saveManifest(m)
   return 'pinned'
+}
+
+export function prune(m: Manifest, used: Iterable<string>): string[] {
+  const wanted = new Set(used), dropped: string[] = []
+  for (const [name, source] of Object.entries(m.sources))
+    for (const path of Object.keys(source.files))
+      if (!wanted.has(`${name}/${path}`)) {
+        delete source.files[path]
+        dropped.push(`${name}/${path}`)
+      }
+  return dropped
 }
 
 export function fileOf(m: Manifest, source: string, path: string): Buffer | null {

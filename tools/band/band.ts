@@ -1,9 +1,10 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { CHARTS } from '../../client/band/charts.ts'
-import { encodeWav } from '../qa/bench/audio.ts'
-import { loadManifest, sha256 } from './manifest.ts'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { CHARTS, isVoice, type Chart } from '../../client/band/charts.ts'
+import { encodeWav, load } from '../qa/bench/audio.ts'
+import { loadManifest, prune, saveManifest, sha256 } from './manifest.ts'
 import { chartFile, chartOf, check, hashes, loadRecords, renderer, saveRecords, stale, wavFile, WAV_DIR } from './record.ts'
 import { open, type Rendered } from './render.ts'
+import { readSlots, slotSummary, slotWarnings } from './slots.ts'
 
 const USAGE = `band: render the Strudel charts in client/band/ to client/public/sounds/band/.
 
@@ -45,12 +46,19 @@ async function main(): Promise<void> {
           records[name] = { ...hashes(name), renderer: engine, instruments: takes[0].instruments, wav: sha256(wav) }
           saveRecords(records)
           console.log(`${name}: ${(takes[0].pcm.left.length / takes[0].pcm.rate).toFixed(2)} s, ${takes[0].channels === 1 ? 'mono' : 'stereo'}, ${Math.round(wav.length / 1024)} KiB, rendered twice to sha256 ${sha256(wav).slice(0, 12)}`)
+          if (isVoice(chart)) console.log(`${name}: ${slotSummary(readSlots(takes[0].pcm, chart))}`)
         }
       } finally {
         await session.close()
       }
     }
+    const manifest = loadManifest()
+    const dropped = prune(manifest, Object.values(loadRecords()).flatMap((r) => Object.keys(r.instruments)))
+    if (dropped.length) saveManifest(manifest)
+    for (const file of dropped) console.log(`dropped the pin of ${file}, which no rendered chart uses`)
   }
+  for (const [name, chart] of Object.entries(CHARTS as Record<string, Chart>))
+    if (isVoice(chart) && existsSync(wavFile(name))) for (const w of slotWarnings(readSlots(load(wavFile(name)), chart))) console.log(`${name}: WARN ${w}`)
   const problems = check()
   for (const p of problems) console.log(p)
   if (problems.length) process.exitCode = 1

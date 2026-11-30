@@ -305,6 +305,28 @@ export function level(recipe: Recipe): { lufs: number; peak: number } {
   return { lufs, peak: Math.max(...takes.map((t) => t.peak)) }
 }
 
+const played = (l: Recipe[number]) => typeof l.source === 'object'
+
+export function bandScale(recipe: Recipe, target: number): number | null {
+  const scaled = (by: number): Recipe => recipe.map((l) => (played(l) ? { ...l, gain: Number(((l.gain ?? 1) * by).toPrecision(3)) } : l))
+  let lo = 0.02, hi = 50
+  if (!recipe.some(played) || level(scaled(lo)).lufs > target || level(scaled(hi)).lufs < target) return null
+  for (let i = 0; i < 22; i++) {
+    const mid = Math.sqrt(lo * hi)
+    if (level(scaled(mid)).lufs < target) lo = mid
+    else hi = mid
+  }
+  return Math.sqrt(lo * hi)
+}
+
+export function rescaled(source: string, cue: string, scale: number, bandOnly = false): string | null {
+  const line = new RegExp(`^  "${cue}": (\\[.*\\]),$`, 'm')
+  const m = source.match(line)
+  if (!m) return null
+  const layers = (JSON.parse(m[1]) as Recipe).map((l) => (bandOnly && !played(l) ? l : { ...l, gain: Number(((l.gain ?? 1) * scale).toPrecision(3)) }))
+  return source.replace(line, `  "${cue}": ${JSON.stringify(layers).replace(/,"/g, ', "').replace(/":/g, '": ')},`)
+}
+
 export const INTEGRATION = 0.1
 
 const OVER = 4
@@ -354,7 +376,8 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
   writeFileSync(GOLDEN, `{\n${lines.join(',\n')}\n}\n`)
   console.log(`rehashed ${lines.length} recipes`)
 } else if (import.meta.url === `file://${process.argv[1]}`) {
-  const apply = process.argv.includes('--apply')
+  const apply = process.argv.includes('--apply'), band = process.argv.includes('--band')
+  const named = process.argv.slice(2).filter((a) => !a.startsWith('--'))
   const CUES = fileURLToPath(new URL('../client/cues.ts', import.meta.url))
   let source = readFileSync(CUES, 'utf8')
   let off = 0
@@ -366,13 +389,13 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
     const bad = !tier || Math.abs(delta) > SLACK
     if (bad) off++
     console.log(`${bad ? '✗' : ' '} ${cue.padEnd(16)} ${(tier ?? 'no tier').padEnd(7)} ${lufs.toFixed(1).padStart(6)} LUFS  ${target === null ? '' : `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} dB`.padEnd(9)} peak ${peak.toFixed(1)} dBTP`)
-    if (!apply || target === null || !bad) continue
-    const line = new RegExp(`^  "${cue}": (\\[.*\\]),$`, 'm')
-    const m = source.match(line)
-    if (!m) { console.log(`  cannot rescale ${cue}: not a one-line recipe`); continue }
-    const scale = 10 ** (delta / 20)
-    const layers = (JSON.parse(m[1]) as Recipe).map((l) => ({ ...l, gain: Number(((l.gain ?? 1) * scale).toPrecision(3)) }))
-    source = source.replace(line, `  "${cue}": ${JSON.stringify(layers).replace(/,"/g, ', "').replace(/":/g, '": ')},`)
+    if (!apply || target === null || !(bad || (band && named.includes(cue)))) continue
+    const scale = band ? bandScale(recipe, target) : 10 ** (delta / 20)
+    if (scale === null) { console.log(`  cannot put ${cue} on its tier by its band layers alone${recipe.some(played) ? '' : ': it has none'}`); continue }
+    const next = rescaled(source, cue, scale, band)
+    if (next === null) { console.log(`  cannot rescale ${cue}: not a one-line recipe`); continue }
+    if (band) console.log(`  ${cue}: band layers times ${scale.toPrecision(3)}, the other layers kept`)
+    source = next
   }
   for (const [bed, levels] of Object.entries(BED_LEVELS) as [Bed, number[]][]) levels.forEach((target, intensity) => {
     const samples = renderBedStereo(bed, intensity)
