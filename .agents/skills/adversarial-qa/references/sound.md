@@ -90,6 +90,13 @@ recipe element by element:
   `sustain`). Read the trace 20 to 40 dB under the peak.
 - **A dive for a thud**: a pitch glide that lasts the layer's whole life and
   is as loud as the notes over it.
+- **An oscillator for an instrument**: raw sawtooth or triangle notes standing
+  in for brass read as chiptune. Each note is at full level at once and its
+  level slides down a straight line in dB. It shows as a short
+  `voicing.speakMs` and, on notes that fall, a low `voicing.wanderDb` (the
+  `brass` voice's `speaks` and `breathes`). A stack of detuned saws beats, so
+  its level wobbles and can pass both: read the recipe for a bare `sawtooth`
+  or `triangle` source under the notes.
 - **Level by the meter only**: two cues at one reading that differ as heard.
   Pure low sines sound quieter than a broadband reed; a click of a few
   milliseconds sounds quieter than a held note.

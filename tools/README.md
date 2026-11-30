@@ -614,6 +614,28 @@ below are the ones a rule names.
     far the level falls between its peak and the next one's, under the
     quieter of the two) and `fallDbPer100` (its own decay, over its first
     10 dB or until the next event). `shape.dipDb` is the median dip.
+- `voicing`: how the notes are played, read on the tonal part alone, so a
+  sine sub, a noise thud or a click under the notes moves it little. The
+  partials are tracked on a 43 ms window every 5 ms (spectral peaks 15 dB
+  over the median of the bins within 8% of them, within 40 dB of the frame's
+  strongest, their frequency from the phase advance, linked frame to frame
+  within 30 cents, kept when they last 40 ms and sit at 150 Hz or more). Each event of
+  `anatomy.eventsMs` starts a note, which runs to the next; its level is the
+  power on a 21 ms window in the bins of the partials that sound during it.
+  Per note: `speakMs`, the time from 10% to 90% of its peak (the peak within
+  200 ms of the onset); `heldMs`, how long from the peak it stays within
+  6 dB of it; `sagDbPer100`, the slope of that stretch in dB per 100 ms; and
+  `wanderDb`, how far its level leaves that straight line (RMS), for a
+  stretch of 60 ms or more. Each figure is the median over the notes,
+  weighted by their peak power, and `notes` counts them. An oscillator keyed
+  on speaks in a few milliseconds and its envelope falls down a straight
+  line; a blown note takes tens of milliseconds and wavers as it falls. A
+  sampled note's held loop is as steady as an oscillator, so `wanderDb` says
+  little about a note that holds. A loud click on the onset of a slow swell
+  can shorten its `speakMs`, and a thud as loud as the notes can stretch a
+  chord's held stretch. Detuned voices that beat make the level wobble: it
+  reads as wavering, and a beat crest can come late enough to lengthen
+  `speakMs`.
 
 `trace` prints a sound's series as a table, one row a step, with `--bands`
 for the six bands and `--step` for another step in milliseconds, under the
@@ -682,9 +704,12 @@ cue takes about 25 ms.
   gate's `TRIM` in `tools/loudness.ts`: its level is then judged against its
   tier plus the trim.
 - `roles`: the rules for an impact, a positive or negative sting, a chime, a
-  tick, a tap, a buzzer, a fanfare, a whoosh, a card, a bed and a scene. A
-  card is a card in flight as it was tuned by ear: a low swell with no bright
-  band and no held level, which the whoosh rules would call a rumble. A rule names a
+  tick, a tap, a buzzer, a fanfare, a whoosh, a card, a bed and a scene, and
+  for the `brass` voice. A card is a card in flight as it was tuned by ear:
+  a low swell with no bright band and no held level, which the whoosh rules
+  would call a rumble. The `brass` voice judges notes that stand for brass:
+  they speak (`voicing.speakMs`) and, when they fall, they waver
+  (`voicing.wanderDb`, judged when `voicing.sagDbPer100` is -2 or less). A rule names a
   `metric`, a `pass` range and a wider `warn` range (`null` leaves an end
   open), a `weight`, and the advice to print when the value is `low` or
   `high`; `relativeTo: "tier"` shifts the ranges by the sound's tier level
@@ -698,7 +723,9 @@ cue takes about 25 ms.
   tone is judged only when the tail is narrower than -24 dB of side against
   mid, because a chord ringing in a hall is tonal and wide, and is a room. A
   tail made wide by a hard-panned bare tone passes unjudged).
-- `sounds`: each cue's `role`, `tier`, the device it plays `on` (`board`
+- `sounds`: each cue's `role`, its `voice` (a second role whose rules it
+  answers to as well: the cues whose notes stand for brass, and the tension
+  bed, carry `brass`), `tier`, the device it plays `on` (`board`
   unless said, `phone`, or `both`; a cue on `both` is judged at the board's
   level) and the bed it plays `over` (with
   `duckDb`). A name ending in `*` matches by prefix (`bed-*`, `scene-*`). A
@@ -795,10 +822,26 @@ a figure's spread before a rule reads it. Role thresholds were set from that
 table: pass from about the 25th percentile and warn from about the 10th for a
 floor, the 75th and the 90th for a ceiling. Change a threshold in
 `rules.json`, then `rescore` a take to see what it does without rendering.
-`rescore` judges the metrics a take stored. A take made before a metric
+`rescore` judges the metrics a take stored, measuring `voicing` from the
+WAVs for a take stored without it. A take made before another metric
 existed, or before one changed, gets it from `reanalyse`, which measures the
 take's WAVs again (about a minute and a half) and then judges and redraws;
 neither renders.
+
+The brass set, `.qa/sound/refs/brass/` (its `SOURCE.md` names the classes),
+holds the game's sawtooth and triangle cues and beds, 8-bit jingles,
+sampled brass notes decoded from the Strudel soundfonts, brass recordings,
+other played instruments, and the bell, tick, foley and card cues as
+controls; `calibrate .qa/sound/refs/brass --metric voicing.speakMs,voicing.wanderDb,voicing.sagDbPer100`
+prints each class's spread (`calibrate` does not apply a rule's `when`, so
+its `wanderDb` row includes notes that hold). What the brass rules cannot
+judge yet: the groove bed, whose full mix holds FM bells and drums with its
+triangle keys and saw bass, so its notes must be rendered part by part,
+which the engine cannot do; a stack of detuned saws, whose beating passes
+for wavering; the timbre of a bare saw or triangle against a brass
+spectrum; and a held oscillator note. The poker drumroll has no rule: two
+snare-roll references, whose strokes come faster than `anatomy` separates
+events, are too few to set one.
 
 **The audition page** (`client/bench.html`, dev server only) lists
 `.qa/sound/takes/*` through a middleware in `vite.config.ts`. Rows are sounds,

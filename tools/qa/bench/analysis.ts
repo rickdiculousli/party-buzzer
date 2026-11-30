@@ -1072,6 +1072,131 @@ export function shapeOf(p: Pcm, s: Series, a: Anatomy): Shape {
   }
 }
 
+export type Voicing = { notes: number; speakMs: number | null; heldMs: number | null; sagDbPer100: number | null; wanderDb: number | null }
+
+export const VOICE = {
+  minHz: 150, maxHz: 6000, longSeconds: 0.043, shortSeconds: 0.0213, hopSeconds: 0.005, floorDb: 40, prominence: 30, linkCents: 30,
+  minFrames: 8, quietDb: 30, beforeFrames: 4, searchFrames: 40, backFrames: 8, withinDb: 6, minHeldMs: 60,
+}
+
+type Track = { start: number; hz: number[] }
+
+function partialTracks(x: Float32Array, rate: number): { tracks: Track[]; frames: number } {
+  const n = pow2(Math.round(VOICE.longSeconds * rate * 0.99)), hop = Math.round(VOICE.hopSeconds * rate), df = rate / n
+  const { w } = hann(n)
+  const re = new Float64Array(n), im = new Float64Array(n), power = new Float64Array(n / 2)
+  let phase = new Float64Array(n / 2), last = new Float64Array(n / 2)
+  const frames = Math.floor(x.length / hop)
+  const lo = Math.max(3, Math.ceil(70 / df)), hi = Math.min(n / 2 - 3, Math.floor(VOICE.maxHz / df))
+  const found: number[][] = [], energy = new Float64Array(frames)
+  for (let f = 0; f < frames; f++) {
+    const from = f * hop - (n >> 1)
+    for (let i = 0; i < n; i++) { const j = from + i; re[i] = j >= 0 && j < x.length ? x[j] * w[i] : 0; im[i] = 0 }
+    fft(re, im)
+    let top = 0
+    for (let k = 0; k < n / 2; k++) { power[k] = re[k] * re[k] + im[k] * im[k]; phase[k] = Math.atan2(im[k], re[k]); energy[f] += power[k] }
+    for (let k = lo; k <= hi; k++) if (power[k] > top) top = power[k]
+    const here: number[] = []
+    for (let k = lo; k <= hi && f > 0; k++) {
+      const v = power[k]
+      if (v < top * 10 ** (-VOICE.floorDb / 10) || v < power[k - 1] || v < power[k + 1] || v < power[k - 2] || v < power[k + 2]) continue
+      const reach = Math.max(8, Math.round(k * 0.08))
+      const around = Array.from(power.subarray(Math.max(0, k - reach), Math.min(n / 2, k + reach + 1))).sort((a, b) => a - b)
+      if (v < around[around.length >> 1] * VOICE.prominence) continue
+      let d = phase[k] - last[k] - (2 * Math.PI * k * hop) / n
+      d -= 2 * Math.PI * Math.round(d / (2 * Math.PI))
+      here.push((k + (d * n) / (2 * Math.PI * hop)) * df)
+    }
+    found.push(here)
+    ;[last, phase] = [phase, last]
+  }
+  let loud = 0
+  for (const e of energy) if (e > loud) loud = e
+  const open: (Track & { at: number })[] = [], done: Track[] = []
+  for (let f = 0; f < frames; f++) {
+    const here = energy[f] >= loud * 1e-4 ? found[f] : []
+    const used = new Set<number>()
+    for (const t of open) {
+      const was = t.hz[t.hz.length - 1]
+      let best = -1, apart = Infinity
+      here.forEach((hz, i) => { const c = Math.abs(1200 * Math.log2(hz / was)); if (!used.has(i) && c < apart) { apart = c; best = i } })
+      if (best >= 0 && apart < VOICE.linkCents) { used.add(best); t.hz.push(here[best]); t.at = f }
+    }
+    for (let i = open.length - 1; i >= 0; i--) if (open[i].at < f) done.push(...open.splice(i, 1))
+    here.forEach((hz, i) => { if (!used.has(i)) open.push({ start: f, hz: [hz], at: f }) })
+  }
+  done.push(...open)
+  return { tracks: done.filter((t) => t.hz.length >= VOICE.minFrames && percentile(t.hz, 0.5) >= VOICE.minHz), frames }
+}
+
+function shortPower(x: Float32Array, rate: number, frames: number): { power: Float32Array; bins: number; df: number } {
+  const n = pow2(Math.round(VOICE.shortSeconds * rate * 0.99)), hop = Math.round(VOICE.hopSeconds * rate)
+  const re = new Float64Array(n), im = new Float64Array(n), bins = n / 2
+  const power = new Float32Array(frames * bins)
+  for (let f = 0; f < frames; f++) {
+    framePower(x, f * hop, n, re, im)
+    for (let k = 0; k < bins; k++) power[f * bins + k] = re[k]
+  }
+  return { power, bins, df: rate / n }
+}
+
+function weightedMedian(rows: { v: number | null; w: number }[]): number | null {
+  const kept = rows.filter((r): r is { v: number; w: number } => r.v !== null && Number.isFinite(r.v)).sort((a, b) => a.v - b.v)
+  const all = kept.reduce((s, r) => s + r.w, 0)
+  let acc = 0
+  for (const r of kept) { acc += r.w; if (acc >= all / 2) return r.v }
+  return null
+}
+
+export function voicing(x: Float32Array, rate: number, eventsMs: number[]): Voicing {
+  const { tracks, frames } = partialTracks(x, rate)
+  const hopMs = VOICE.hopSeconds * 1000
+  const starts = [...new Set(eventsMs.map((ms) => Math.round(ms / hopMs)))].filter((f) => f < frames).sort((a, b) => a - b)
+  if (!tracks.length || !starts.length) return { notes: 0, speakMs: null, heldMs: null, sagDbPer100: null, wanderDb: null }
+  const { power, bins, df } = shortPower(x, rate, frames)
+  const levels = starts.map((a, i) => {
+    const from = Math.max(0, a - VOICE.backFrames), to = starts[i + 1] ?? frames
+    const comb = new Set<number>()
+    for (const t of tracks) {
+      if (t.start >= to || t.start + t.hz.length <= from) continue
+      const k = Math.round(percentile(t.hz, 0.5) / df)
+      for (const j of [k - 1, k, k + 1]) if (j > 0 && j < bins) comb.add(j)
+    }
+    const level = new Float64Array(to - from)
+    for (let f = from; f < to; f++) for (const k of comb) level[f - from] += power[f * bins + k]
+    return { a: a - from, level }
+  })
+  let loud = 0
+  for (const { level } of levels) for (const v of level) if (v > loud) loud = v
+  const notes: { w: number; speak: number; held: number; sag: number | null; wander: number | null }[] = []
+  for (const { a, level } of levels) {
+    const b = level.length
+    let peak = Math.max(0, a - VOICE.beforeFrames)
+    for (let f = peak; f < Math.min(b, a + VOICE.searchFrames); f++) if (level[f] > level[peak]) peak = f
+    const top = level[peak]
+    if (top <= 0 || top < loud * 10 ** (-VOICE.quietDb / 10)) continue
+    let from = peak
+    while (from > 0 && level[from - 1] >= top * 0.1) from--
+    let spoke = from
+    while (level[spoke] < top * 0.9) spoke++
+    let end = peak
+    while (end + 1 < b && level[end + 1] >= top * 10 ** (-VOICE.withinDb / 10)) end++
+    const ys = Array.from(level.subarray(peak, end + 1), (v) => db10(v)), m = ys.length
+    let sag: number | null = null, wander: number | null = null
+    if (m >= 3) {
+      const mx = ((m - 1) * hopMs) / 2, my = ys.reduce((s, v) => s + v, 0) / m
+      let sxy = 0, sxx = 0
+      ys.forEach((y, j) => { sxy += (j * hopMs - mx) * (y - my); sxx += (j * hopMs - mx) ** 2 })
+      const slope = sxy / sxx
+      sag = round(slope * 100, 2)
+      if (m * hopMs >= VOICE.minHeldMs) wander = round(Math.sqrt(ys.reduce((s, y, j) => s + (y - my - slope * (j * hopMs - mx)) ** 2, 0) / m), 3)
+    }
+    notes.push({ w: top, speak: (spoke - from) * hopMs, held: m * hopMs, sag, wander })
+  }
+  const median = (key: 'speak' | 'held' | 'sag' | 'wander') => weightedMedian(notes.map((n) => ({ v: n[key], w: n.w })))
+  return { notes: notes.length, speakMs: median('speak'), heldMs: median('held'), sagDbPer100: median('sag'), wanderDb: median('wander') }
+}
+
 export type Metrics = {
   seconds: number
   silent: boolean
@@ -1087,6 +1212,7 @@ export type Metrics = {
   played?: { gainDb: number; perceived: number; phon: number }
   fingerprint: number[]
   shape: Shape
+  voicing: Voicing
   telemetry: Telemetry
 }
 
@@ -1119,6 +1245,7 @@ export function analyze(p: Pcm, triggerMs = 0): Analysis {
       translation: translation(p),
       fingerprint: fingerprint(thirds, shape.onsetMs),
       shape: shapeOf(p, traced, shape),
+      voicing: voicing(m, p.rate, shape.eventsMs),
       telemetry: telemetry(kept === STEP_MS ? traced : series(m, p.rate, kept, named)),
     },
   }
