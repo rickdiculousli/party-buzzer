@@ -98,8 +98,10 @@ export async function tunes(take: string): Promise<Record<string, Tune>> {
   const play = await strudel()
   const read = new Map<string, ChartNote[]>()
   for (const [name, chart] of Object.entries(charts)) {
-    if (chart.slots && chart.slotMs) read.set(name, chart.slots.map((s, i) => ({ at: i * chart.slotMs!, ms: chart.slotMs!, midi: typeof s === 'number' ? s : null, by: typeof s === 'number' ? name : `${name} ${s}`, gain: 1 })))
-    else read.set(name, await play(readFileSync(join(at, 'client', 'band', `${name}.strudel`), 'utf8'), chart.cycles ?? 1))
+    const { slots, slotMs } = chart
+    const played = await play(readFileSync(join(at, 'client', 'band', `${name}.strudel`), 'utf8'), slots?.length ?? chart.cycles ?? 1)
+    if (slots && slotMs) read.set(name, slots.map((s, i) => ({ at: i * slotMs, ms: Math.max(0, ...played.filter((n) => Math.round(n.at / slotMs) === i).map((n) => n.ms)) || slotMs, midi: typeof s === 'number' ? s : null, by: typeof s === 'number' ? name : `${name} ${s}`, gain: 1 })))
+    else read.set(name, played)
   }
   const chart = (file: string) => read.get(file.split('/').pop()!.replace(/\.wav$/, '')) ?? []
   const music = await import(pathToFileURL(join(at, 'client', 'music.ts')).href)
