@@ -35,6 +35,10 @@ a review, add it here, dated, with the reason he gave.
   from the stage-and-light look. Their beats and melodies are right and stay;
   only the tone changes. He asked for Strudel and the instruments inside it.
   (2026-11-29)
+- **A recorded instrument is not measured for sounding like an instrument.**
+  The sound-alike figures (how a note speaks and wavers, how tonal or rough
+  it is, the shape of its fall) were for shaping synthesizers to sound like
+  instruments. Band audio is instruments. (2026-11-29)
 
 ## Look and motion
 

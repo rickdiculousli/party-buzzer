@@ -26,6 +26,22 @@ The builder names yours. A small change gets one critic with all three.
   cues coincide, a quiet cue under a loud one or over a bed, what each device
   plays at its own gain, and what the level measure itself cannot see.
 
+## Band audio
+
+A cue layer or bed part played from a recording in
+`client/public/sounds/band/` is an instrument already. Do not judge whether it
+sounds like one: `voicing.*`, tonality, roughness and the shape of a note's
+fall say how close an oscillator came, and a real horn can fail them. Judge
+how it is played and where it sits:
+
+- the right pitch, on the beat, for the length the music asks;
+- arranged as a band would play it (a held chord is held, a section has a
+  lead, harmony and a bass), not shaped to copy the oscillator it replaced or
+  to pass a rule;
+- no cut tail, no dropout, no single recording repeated until it sounds like
+  a machine;
+- level as heard, sums, masking, and what the speaker keeps.
+
 ## Evidence
 
 The bench's manual is `tools/README.md`, section "tools/qa/bench.ts": read it
