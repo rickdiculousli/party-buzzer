@@ -354,6 +354,17 @@ renders what no longer matches, and `npm test` fails on a mismatch, a chart
 with no entry, an entry with no chart or a WAV with no chart. It compares
 hashes and starts no browser.
 
+**The Strudel reference.** `npm test` also checks every `strudel` and
+`strudel each` block in `.agents/skills/strudel-composing/references/strudel.md`
+against the pinned packages, in Node, with the network disabled: each example
+is transpiled, evaluated with Strudel's REPL and queried for its first four
+cycles, and fails when it throws, logs a Strudel warning, yields no haps,
+yields a value that is not a control object or an invalid note, or names an
+unregistered sound. Sample names are checked when every sample map in
+`instruments.json` is in `cache/band/instruments/` (a render fetches them) and
+are skipped otherwise; the test's name says which. `node tools/band/reference.ts
+[file.md]` runs the check alone and prints each failing example with its line.
+
 **Where the renderer differs from strudel.cc.** strudel.cc runs Strudel's main
 branch; the renderer runs the published packages (`@strudel/core`, `mini`,
 `tonal` and `transpiler` 1.2.6, `@strudel/webaudio`, `@strudel/soundfonts` and

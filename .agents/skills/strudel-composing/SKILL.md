@@ -45,6 +45,10 @@ Run the `adversarial-qa` skill's sound critic before calling a chart done.
 
 ## Facts that are easy to miss
 
+- `npm test` runs every example in the reference on the pinned packages, and
+  `node tools/band/reference.ts` runs only that check and prints each failing
+  example with its line. An example you add to the reference must pass it.
+
 - Name `n` on every `gm_` sound: the default variant differs by instrument.
 - Charts are rendered dry. Room and hall come from the recipe's sends, so the
   band sits in the same space as the synthesized cues.
