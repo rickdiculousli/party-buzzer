@@ -1,0 +1,255 @@
+{
+  "sources": {
+    "FluidR3_GM": {
+      "licence": "MIT",
+      "credit": "Fluid (R3) General MIDI SoundFont by Frank Wen, converted for the web by WebAudioFont (Sergey Surikov)",
+      "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
+      "files": {
+        "0320_FluidR3_GM_sf2_file.js": "23492feddf76b97fc735f60aaa9ea0b8671b35c2998851b2087fcf3217f583fc",
+        "0560_FluidR3_GM_sf2_file.js": "907ec49e3b3596484fc4a9fc8e521389d5634d64425e7ebab34b6abe2ed4eb97",
+        "0610_FluidR3_GM_sf2_file.js": "8b8bed0d73db04322e5f5e3ec0e898caebd5ffdbf092cfd8b72bcef7c5a998a9"
+      }
+    },
+    "GeneralUserGS": {
+      "licence": "GeneralUser GS License v2.0: use without restriction, private or commercial",
+      "credit": "GeneralUser GS by S. Christian Collins, converted for the web by WebAudioFont (Sergey Surikov)",
+      "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
+      "files": {}
+    },
+    "Aspirin": {
+      "licence": "none stated",
+      "credit": "Aspirin soundfont, converted for the web by WebAudioFont (Sergey Surikov)",
+      "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
+      "files": {}
+    },
+    "Chaos": {
+      "licence": "none stated",
+      "credit": "Chaos soundfont, converted for the web by WebAudioFont (Sergey Surikov)",
+      "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
+      "files": {}
+    },
+    "JCLive": {
+      "licence": "none stated",
+      "credit": "JCLive soundfont, converted for the web by WebAudioFont (Sergey Surikov)",
+      "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
+      "files": {}
+    },
+    "Acoustic_Guitar": {
+      "licence": "none stated",
+      "credit": "Acoustic Guitar soundfont, converted for the web by WebAudioFont (Sergey Surikov)",
+      "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
+      "files": {}
+    },
+    "LesPaul": {
+      "licence": "none stated",
+      "credit": "LesPaul soundfont, converted for the web by WebAudioFont (Sergey Surikov)",
+      "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
+      "files": {}
+    },
+    "SBAWE32": {
+      "licence": "none stated",
+      "credit": "SBAWE32 soundfont, converted for the web by WebAudioFont (Sergey Surikov)",
+      "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
+      "files": {}
+    },
+    "Soul_Ahhs": {
+      "licence": "none stated",
+      "credit": "Soul Ahhs soundfont, converted for the web by WebAudioFont (Sergey Surikov)",
+      "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
+      "files": {}
+    },
+    "Stratocaster": {
+      "licence": "none stated",
+      "credit": "Stratocaster soundfont, converted for the web by WebAudioFont (Sergey Surikov)",
+      "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
+      "files": {}
+    },
+    "VCSL": {
+      "licence": "CC0-1.0",
+      "credit": "Versilian Community Sample Library by Versilian Studios",
+      "from": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/",
+      "map": {
+        "from": "https://codeberg.org/uzu/strudel/raw/commit/98b71bcb4d55fce58e562a4940494c23678cfa7a/website/public/vcsl.json",
+        "sha256": "e93787632f4a73904e694a6f3501662fed0edb7d698a869a010039939fe88000"
+      },
+      "files": {}
+    },
+    "tidal-drum-machines": {
+      "licence": "none stated",
+      "credit": "tidal-drum-machines, collected by ritchse",
+      "from": "https://raw.githubusercontent.com/ritchse/tidal-drum-machines/6577395a4d05031728ced2ec3e5637fa89d8be48/machines/",
+      "map": {
+        "from": "https://codeberg.org/uzu/strudel/raw/commit/98b71bcb4d55fce58e562a4940494c23678cfa7a/website/public/tidal-drum-machines.json",
+        "sha256": "e4ccb6d04d03664c5ee7f4758cfd5692f3128a91f6bc26c4caba81a4a6b115b5"
+      },
+      "alias": {
+        "from": "https://codeberg.org/uzu/strudel/raw/commit/98b71bcb4d55fce58e562a4940494c23678cfa7a/website/public/tidal-drum-machines-alias.json",
+        "sha256": "2de712d34fa998ab7a9bc0811175dfe8f77334ba5b5a1708b2c119c873c8797e"
+      },
+      "files": {}
+    },
+    "uzu-drumkit": {
+      "licence": "Unlicense",
+      "credit": "uzu-drumkit by the Tidal Cycles and Strudel community",
+      "from": "https://raw.githubusercontent.com/tidalcycles/uzu-drumkit/2f3e05c70ab4d73ad053a1467adec89bd27377a0/",
+      "map": {
+        "from": "https://codeberg.org/uzu/strudel/raw/commit/98b71bcb4d55fce58e562a4940494c23678cfa7a/website/public/uzu-drumkit.json",
+        "sha256": "212559ef6c856ab5e8b4357ca6ebc4085562885cccd407e259b7fd662a18ec04"
+      },
+      "files": {}
+    },
+    "uzu-wavetables": {
+      "licence": "none stated",
+      "credit": "uzu-wavetables by the Tidal Cycles and Strudel community",
+      "from": "https://raw.githubusercontent.com/tidalcycles/uzu-wavetables/3432ce3f35746356728f9bea3fea4b76624f98cd/",
+      "map": {
+        "from": "https://codeberg.org/uzu/strudel/raw/commit/98b71bcb4d55fce58e562a4940494c23678cfa7a/website/public/uzu-wavetables.json",
+        "sha256": "c5c7ab0786ee1362c20ddfc944269a5bd427e9bcc7ff1c2bbd94a0f7a09f5add"
+      },
+      "files": {}
+    },
+    "mridangam": {
+      "licence": "Creative Commons Attribution Share-Alike",
+      "credit": "Mridangam samples (c) Arthur Carabott 2022, performer Harishankar V Menon",
+      "from": "https://raw.githubusercontent.com/yaxu/mrid/5ba409cabb2893e6e8a52a15a2812c35585cdadb/",
+      "map": {
+        "from": "https://codeberg.org/uzu/strudel/raw/commit/98b71bcb4d55fce58e562a4940494c23678cfa7a/website/public/mridangam.json",
+        "sha256": "1b73ffc8e25d15d841ae9fc06a0e4d14cf2d0bc5cf0fb0e4485264f4f896945c"
+      },
+      "files": {}
+    },
+    "piano": {
+      "licence": "CC BY 3.0",
+      "credit": "Salamander Grand Piano V3 by Alexander Holm",
+      "from": "https://raw.githubusercontent.com/felixroos/dough-samples/9eacfc86ec4393e68a463ff52b01c19cfaa77f38/piano/",
+      "map": {
+        "from": "https://codeberg.org/uzu/strudel/raw/commit/98b71bcb4d55fce58e562a4940494c23678cfa7a/website/public/piano.json",
+        "sha256": "635d7ca83500996eaf971db5e599008b730ea91f43bdeb040986806c3c04b824"
+      },
+      "files": {}
+    },
+    "Dirt-Samples": {
+      "licence": "none stated",
+      "credit": "Dirt-Samples, the sample set of SuperDirt and Tidal Cycles",
+      "from": "https://raw.githubusercontent.com/tidalcycles/Dirt-Samples/c74fc80f8db8038f6a33648ffef5ac00a07ad402/",
+      "sounds": {
+        "casio": [
+          "casio/high.wav",
+          "casio/low.wav",
+          "casio/noise.wav"
+        ],
+        "crow": [
+          "crow/000_crow.wav",
+          "crow/001_crow2.wav",
+          "crow/002_crow3.wav",
+          "crow/003_crow4.wav"
+        ],
+        "insect": [
+          "insect/000_everglades_conehead.wav",
+          "insect/001_robust_shieldback.wav",
+          "insect/002_seashore_meadow_katydid.wav"
+        ],
+        "wind": [
+          "wind/000_wind1.wav",
+          "wind/001_wind10.wav",
+          "wind/002_wind2.wav",
+          "wind/003_wind3.wav",
+          "wind/004_wind4.wav",
+          "wind/005_wind5.wav",
+          "wind/006_wind6.wav",
+          "wind/007_wind7.wav",
+          "wind/008_wind8.wav",
+          "wind/009_wind9.wav"
+        ],
+        "jazz": [
+          "jazz/000_BD.wav",
+          "jazz/001_CB.wav",
+          "jazz/002_FX.wav",
+          "jazz/003_HH.wav",
+          "jazz/004_OH.wav",
+          "jazz/005_P1.wav",
+          "jazz/006_P2.wav",
+          "jazz/007_SN.wav"
+        ],
+        "metal": [
+          "metal/000_0.wav",
+          "metal/001_1.wav",
+          "metal/002_2.wav",
+          "metal/003_3.wav",
+          "metal/004_4.wav",
+          "metal/005_5.wav",
+          "metal/006_6.wav",
+          "metal/007_7.wav",
+          "metal/008_8.wav",
+          "metal/009_9.wav"
+        ],
+        "east": [
+          "east/000_nipon_wood_block.wav",
+          "east/001_ohkawa_mute.wav",
+          "east/002_ohkawa_open.wav",
+          "east/003_shime_hi.wav",
+          "east/004_shime_hi_2.wav",
+          "east/005_shime_mute.wav",
+          "east/006_taiko_1.wav",
+          "east/007_taiko_2.wav",
+          "east/008_taiko_3.wav"
+        ],
+        "space": [
+          "space/000_0.wav",
+          "space/001_1.wav",
+          "space/002_11.wav",
+          "space/003_12.wav",
+          "space/004_13.wav",
+          "space/005_14.wav",
+          "space/006_15.wav",
+          "space/007_16.wav",
+          "space/008_17.wav",
+          "space/009_18.wav",
+          "space/010_2.wav",
+          "space/011_3.wav",
+          "space/012_4.wav",
+          "space/013_5.wav",
+          "space/014_6.wav",
+          "space/015_7.wav",
+          "space/016_8.wav",
+          "space/017_9.wav"
+        ],
+        "numbers": [
+          "numbers/0.wav",
+          "numbers/1.wav",
+          "numbers/2.wav",
+          "numbers/3.wav",
+          "numbers/4.wav",
+          "numbers/5.wav",
+          "numbers/6.wav",
+          "numbers/7.wav",
+          "numbers/8.wav"
+        ],
+        "num": [
+          "num/00.wav",
+          "num/01.wav",
+          "num/02.wav",
+          "num/03.wav",
+          "num/04.wav",
+          "num/05.wav",
+          "num/06.wav",
+          "num/07.wav",
+          "num/08.wav",
+          "num/09.wav",
+          "num/10.wav",
+          "num/11.wav",
+          "num/12.wav",
+          "num/13.wav",
+          "num/14.wav",
+          "num/15.wav",
+          "num/16.wav",
+          "num/17.wav",
+          "num/18.wav",
+          "num/19.wav",
+          "num/20.wav"
+        ]
+      },
+      "files": {}
+    }
+  }
+}

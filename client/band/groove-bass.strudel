@@ -1,0 +1,4 @@
+setcpm(50)
+
+note("<40 41 43 45 47 48 50 52 55 57>")
+  .s("gm_acoustic_bass").n(1).clip(.75).release(.08).gain(2.5)

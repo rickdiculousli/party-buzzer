@@ -1,0 +1,21 @@
+{
+  "fanfare": {
+    "chart": "3243920f0e151dfdbd29c775fcef6b07b17825f86ff8d30f7c069b22dd0cca0c",
+    "params": "88cdbbecb166e9b55ec609ee972108c2fa44309c30929f7761aa91aece93df7f",
+    "renderer": "bd6b8c09a73eb537",
+    "instruments": {
+      "FluidR3_GM/0560_FluidR3_GM_sf2_file.js": "907ec49e3b3596484fc4a9fc8e521389d5634d64425e7ebab34b6abe2ed4eb97",
+      "FluidR3_GM/0610_FluidR3_GM_sf2_file.js": "8b8bed0d73db04322e5f5e3ec0e898caebd5ffdbf092cfd8b72bcef7c5a998a9"
+    },
+    "wav": "dba27002b1b4705c1bcab4ac44a20f89cae009ddd9797cf71b2295eb196df9e2"
+  },
+  "groove-bass": {
+    "chart": "d87a98ab7b7d890b00aeeea7a8a3f9240264a63171d0398469522f6d15a58870",
+    "params": "92918426f0ad28608ab52b98f8f7a130f896b7daad0efa7fb37a0d88ee731b0e",
+    "renderer": "bd6b8c09a73eb537",
+    "instruments": {
+      "FluidR3_GM/0320_FluidR3_GM_sf2_file.js": "23492feddf76b97fc735f60aaa9ea0b8671b35c2998851b2087fcf3217f583fc"
+    },
+    "wav": "fec595addbcb7e78a62be4c50b8b4f1d95c7ee5c4f27338ecbd8d3a4db913049"
+  }
+}
