@@ -1412,7 +1412,7 @@ level, the `on-beat` rule's) for each note of a phrase and each slot of a voice.
 - **A band under the beds.** Both beds were played by a band (saxes, a muted-trumpet hook, a
   finger bass and a sampled kit in the groove; trombone, brass section, timpani and a snare roll
   under the countdown) and the owner chose the synthesizer. The groove's melody wants the flute-like
-  triangle with no vibrato, its hats the staccato shaker-like noise, its kick the bassy sine drop.
+  sine mallet with no vibrato, its hats the staccato shaker-like noise, its kick the bassy sine drop.
   The countdown is a pondering, cerebral tension: minimal synth, the on-tempo noise tic, no drums;
   a band there is too grandiose. Measured on the way: `gm_alto_sax` 2 speaks in about 50 ms and
   wants a 2.2 kHz lowpass; `gm_trombone` 4 (GeneralUser, 0571) reaches its level in 27, 24 and
