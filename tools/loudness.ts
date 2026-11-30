@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { RECIPES, STANDARD } from '../client/cues.ts'
+import { RECIPES, STANDARD, addLayer } from '../client/cues.ts'
 import { flatten, type Bed } from '../client/music.ts'
 import { impulse, noiseTable, schedule, shape, shaper, GAIN_FLOOR, NOISE, SENDS, SPACE, type Recipe, type Send, type Step } from '../client/synth.ts'
 import { mulberry32 } from '../shared/random.ts'
@@ -319,13 +319,19 @@ export function bandScale(recipe: Recipe, target: number): number | null {
   return Math.sqrt(lo * hi)
 }
 
-export function rescaled(source: string, cue: string, scale: number, bandOnly = false): string | null {
+export function rewritten(source: string, cue: string, edit: (recipe: Recipe) => Recipe): string | null {
   const line = new RegExp(`^  "${cue}": (\\[.*\\]),$`, 'm')
   const m = source.match(line)
-  if (!m) return null
-  const layers = (JSON.parse(m[1]) as Recipe).map((l) => (bandOnly && !played(l) ? l : { ...l, gain: Number(((l.gain ?? 1) * scale).toPrecision(3)) }))
-  return source.replace(line, `  "${cue}": ${JSON.stringify(layers).replace(/,"/g, ', "').replace(/":/g, '": ')},`)
+  return m && source.replace(line, `  "${cue}": ${JSON.stringify(edit(JSON.parse(m[1]) as Recipe)).replace(/,"/g, ', "').replace(/":/g, '": ')},`)
 }
+
+export const rescaled = (source: string, cue: string, scale: number, bandOnly = false) =>
+  rewritten(source, cue, (recipe) => recipe.map((l) => (bandOnly && !played(l) ? l : { ...l, gain: Number(((l.gain ?? 1) * scale).toPrecision(3)) })))
+
+const RELEASE = 40
+
+export const wired = (source: string, cue: string, file: string, ms: number, drop: number[] = []) =>
+  rewritten(source, cue, (recipe) => addLayer(recipe.filter((_, i) => !drop.includes(i)), { file }, ms - RELEASE))
 
 export const INTEGRATION = 0.1
 

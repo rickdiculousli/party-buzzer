@@ -39,9 +39,9 @@ files that also paste into strudel.cc.
    bass, percussion. Keep each instrument inside its range, and ask whether a
    player could play that line at that speed. To choose between instruments,
    write one chart per candidate and run them together:
-   `npm run bench -- look cache/try/*.strudel` gives one row each and keeps
-   the WAVs; add `--as <voice>` to read each as a voice of
-   `client/band/charts.ts`, a row per slot.
+   `npm run bench -- look cache/try/*.strudel --as <chart>` reads and judges
+   each as that entry of `client/band/charts.ts`, one row each (a row per
+   slot for a voice), and keeps the WAVs.
 3. **How is each note articulated?** Marcato, staccato, legato, a swell or a
    fall are the envelope and `clip`, not the notes.
 4. **What do the numbers say?** `npm run bench -- look <chart.strudel>`
@@ -52,9 +52,10 @@ files that also paste into strudel.cc.
    wrote them and that `speak` reads like a blown note.
    `npm run bench -- trace <chart.strudel> --step 10` is its level over time.
 5. **Does it sit in the game?** Render with `npm run band` and read its
-   `WARN` lines. A cue: set the file layer in the recipe, then
-   `npm run loudness -- --apply --band <cue>` puts it on its tier by the band
-   layer alone. A bed: set the voice in `client/music.ts`, then
+   `WARN` lines. A cue: `npm run band -- --wire <cue> --drop <layers>` puts
+   the WAV in the recipe in place of the layers it stands for; add its sends,
+   then `npm run loudness -- --apply --band <cue>` puts the cue on its tier
+   by the band layer alone. A bed: set the voice in `client/music.ts`, then
    `node tools/qa/sound.ts bed:<bed> --parts` gives each player's level and
    the voices sounding at once. Then take a bench take and read
    `npm run bench -- card latest --only <word>` against the take before it.
@@ -70,7 +71,9 @@ Run the `adversarial-qa` skill's sound critic before calling a chart done.
 - Charts are rendered dry. Room and hall come from the recipe's sends, so the
   band sits in the same space as the synthesized cues.
 - A file layer wants a flat gate: `level: 1`, a `sustain` as long as the
-  audio, a `release`, and no `decay`. The layer's end sets the cue's length.
+  audio, a `release`, no `decay`, and an `attack` of a few milliseconds at
+  most. The layer's end sets the cue's length. A sample the chart cut short
+  cannot be brought back by the layer.
 - A bed can only play a pitch that has a slot in its voice's entry in
   `client/band/charts.ts`.
 - Judge how a voice speaks on single notes, a slot at a time. On a chord the
@@ -79,5 +82,12 @@ Run the `adversarial-qa` skill's sound critic before calling a chart done.
   gate 30 ms longer moves it across.
 - In `tools/qa/bench/rules.json`, the `brass` voice judges a cue's notes as
   blown brass. A cue whose lead becomes percussion drops that voice.
+- `look` judges a chart by the rules of the cue it is named for, and a chart
+  is only that cue's band layer: its level, weight and sub findings belong
+  to the recipe. Read them on `look cue:<name>`.
 - A tuning `WARN` is a slot more than 15 cents off its pitch. Try the
   instrument's other variants (`n`) before keeping it.
+- A cue that passes its own peak rule can still push a scene's limiter. Read
+  the scenes it plays in: `npm run bench -- card latest --only scene`.
+- A rule with a `when` gate is skipped when the gating metric is null, so a
+  cue with no tracked notes is not judged by it.

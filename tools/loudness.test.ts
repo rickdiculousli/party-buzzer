@@ -6,7 +6,7 @@ import { flatten, type Bed } from '../client/music.ts'
 import { LIMITER } from '../client/sound.ts'
 import { bandFile, CHARTS, isVoice, type Chart } from '../client/band/charts.ts'
 import { NOISE, SPACE, noiseTable, shaper, type Layer, type Recipe } from '../client/synth.ts'
-import { BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, TRIM, bandScale, drawn, fileAudio, rescaled, targetOf, truePeak, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
+import { BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, TRIM, bandScale, drawn, fileAudio, rescaled, targetOf, wired, truePeak, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
 import { live, soundingText } from './qa/sound.ts'
 
 const LEVELS = Object.fromEntries(Object.entries(RECIPES as Record<string, Recipe>).map(([cue, recipe]) => [cue, level(recipe)]))
@@ -285,4 +285,6 @@ test('a cue is put on its tier by its band layers alone: the file layers move an
   assert.equal(rescaled(text, 'a', 2, true), text.replace('0.5', '1'))
   assert.equal(rescaled(text, 'a', 2), text.replace('0.5', '1').replace('0.25', '0.5'))
   assert.equal(rescaled(text, 'b', 2), null)
+  assert.equal(wired(text, 'a', '/y.wav', 600, [1]), '  "a": [{"source": {"file": "/x.wav"}, "gain": 0.5},{"source": {"file": "/y.wav"}, "level": 1, "sustain": 560, "release": 40}],\n')
+  assert.equal(wired(text, 'b', '/y.wav', 600), null)
 })

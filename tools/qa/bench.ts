@@ -38,7 +38,7 @@ const USAGE = `sound bench: render through the real engine, measure, picture, ju
       or a chart file (<file>.strudel) [--cycles <n>] [--tail <seconds>] [--mono], rendered by tools/band.
       Several targets, or --brief, give one row each, charts in one browser.
       A voice chart, or --slots, gives one row per slot with its sounding pitch;
-      --as <chart> reads every chart file as that entry of charts.ts.
+      --as <chart> reads and judges every chart file as that entry of charts.ts.
   calibrate [<dir>] [--role <role>] [--metric <path,path>]
       measure a folder of reference sounds (roles in its index.json) and print each rule metric's spread per role,
       and the spread of any other metric named
@@ -115,9 +115,10 @@ function brief(name: string, m: Metrics, verdict?: Verdict, heard = true): strin
     `${name.padEnd(18)}${verdict?.role ? ` score ${verdict.score}` : ''} perc ${l.perceived} phon ${l.phon} peak ${l.truePeakDb}${l.integrated === null ? '' : ` integrated ${l.integrated}`}`,
     `speak ${n(v?.speakMs)} held ${n(v?.heldMs)} sag ${n(v?.sagDbPer100)} wander ${n(v?.wanderDb)} notes ${n(v?.notes)}`,
     BANDS.map((b) => `${b.name.slice(0, 3)} ${Math.round(s.share[b.name] * 100)}`).join(' '),
-    `cen ${s.centroidHz} ton ${s.tonality} rough ${n(m.roughness?.value)} mud ${s.mudDb} width ${m.stereo.widthDb}`,
+    `cen ${s.centroidHz} ton ${s.tonality} rough ${n(m.roughness?.value)} mud ${s.mudDb} harsh ${s.harshDb} weight ${s.weightDb} width ${m.stereo.widthDb}`,
     `tv ${m.translation.tv.lostDb} phone ${m.translation.phone.lostDb}`,
-    `rise ${a.riseMs} body ${a.bodyMs} t60 ${n(a.t60Ms)} len ${a.durationMs}`,
+    `rise ${a.riseMs} punch ${a.punchDb} body ${a.bodyMs} t60 ${n(a.t60Ms)} len ${a.durationMs}`,
+    ...(heard ? [`in6 ${m.shape.within6Ms} falls ${n(m.shape.decay.earlyDbPer100)} then ${n(m.shape.decay.lateDbPer100)} cliff ${m.shape.cliff.overDb} late ${n(m.shape.late?.overDb)} under ${m.shape.underDb}`] : []),
     `events ${a.eventsMs.slice(0, 12).join(' ')}${a.eventsMs.length > 12 ? ` (+${a.eventsMs.length - 12})` : ''}`,
     ...(line.midi.length ? [`line ${line.midi.slice(0, 12).map((midi, i) => `${nameOf(Math.round(midi))}@${line.ms[i]}`).join(' ')}`] : []),
     ...(m.masking ? [`over ${m.masking.over} ${m.masking.audibleBands}/${m.masking.realBands} bands clear, main ${m.masking.worstDb}`] : []),
@@ -164,7 +165,7 @@ async function target(word: string, s: Sessions): Promise<Target> {
     const r = await (await s.band()).render(readFileSync(chartPath, 'utf8'), chart)
     const voice = isVoice(chart) ? chart : undefined
     for (const problem of r.problems) console.log(`  npm run band would refuse this render: ${problem}`)
-    return { name, pcm: r.pcm, triggerMs: 0, entry: entryFor(rules, name), voice, cycleMs: 1000 / r.cps }
+    return { name, pcm: r.pcm, triggerMs: 0, entry: entryFor(rules, like), voice, cycleMs: 1000 / r.cps }
   }
   if (!rest || existsSync(word)) {
     if (!existsSync(word)) throw new Error(`no file ${word}`)
