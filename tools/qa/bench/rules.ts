@@ -26,7 +26,7 @@ export type Rule = {
 }
 
 export type Surface = 'board' | 'phone' | 'both'
-export type Entry = { role?: string; tier?: string; trim?: number; over?: string; duckDb?: number; centred?: boolean; on?: Surface }
+export type Entry = { role?: string; voice?: string; tier?: string; trim?: number; over?: string; duckDb?: number; centred?: boolean; on?: Surface }
 
 export type Pair = { call: string; response: string; kind: 'positive' | 'negative' | 'mirror' | 'echo' }
 export type Family = {
@@ -165,7 +165,8 @@ export function judged(rules: Rules, metrics: Metrics, entry: Entry = {}): Metri
 }
 
 export function rulesFor(rules: Rules, entry: Entry, role: string | null): Rule[] {
-  const all = [...rules.every, ...(role ? rules.roles[role].rules : [])].filter((rule) => !rule.on || playsOn(entry, rule.on))
+  const voiced = entry.voice && entry.voice !== role ? rules.roles[entry.voice]?.rules ?? [] : []
+  const all = [...rules.every, ...(role ? rules.roles[role].rules : []), ...voiced].filter((rule) => !rule.on || playsOn(entry, rule.on))
   if (!entry.centred) return all
   const instead = rules.centred ?? []
   return [...all.filter((rule) => !instead.some((c) => c.metric === rule.metric)), ...instead]

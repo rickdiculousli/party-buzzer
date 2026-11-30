@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { crc32, inflateSync } from 'node:zlib'
 import { analyze, implied, levels, loudness, masking, oneLine, roughness, similarity, stereo, storedStep, tonality, translation, type Metrics } from './bench/analysis.ts'
 import { decodeWav, encodeWav, trim } from './bench/audio.ts'
-import { type Pcm, mono, noteOf, truePeak } from './bench/dsp.ts'
+import { type Pcm, biquad, lowpass, mono, noteOf, truePeak } from './bench/dsp.ts'
 import { picture, thumb } from './bench/picture.ts'
 import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
 import { type Bases, type Rules, check, playedOf, describe, entryFor, judge, judgeFamily, lineOf, loadRules, motif, scoreOf, takeScore } from './bench/rules.ts'
@@ -251,6 +251,30 @@ test('two strikes give a dip between them and a decay each; the last one is the 
   near(apart.decay.ratio!, 1, 0.2, 'an even decay')
   near(strikes(0.1).events.dipDb[0], 12, 4, 'a second strike 100 ms on, before the first has gone')
   near(strikes(0.3, 0.02).eventMs, 50, 15, 'a strike 12 dB or more under the loudest is not the last')
+})
+
+test('a keyed oscillator speaks at once and falls down a straight line; a blown note swells and wavers as it falls', () => {
+  const harmonic = (hz: number, amps: number[]) => (t: number) => amps.reduce((s, a, k) => s + a * Math.sin(TAU * hz * (k + 1) * t), 0)
+  const saw = harmonic(392, Array.from({ length: 10 }, (_, k) => 0.08 / (k + 1)))
+  const keyed = make(0.8, (t) => saw(t) * Math.min(1, t / 0.004) * 10 ** ((-12 * t * 10) / 20))
+  const breath = (t: number) => 1.2 * Math.sin(TAU * 5.7 * t + 1) + 0.9 * Math.sin(TAU * 9.1 * t + 2) + 0.6 * Math.sin(TAU * 13.3 * t)
+  const horn = harmonic(233, [0.02, 0.05, 0.08, 0.07, 0.05, 0.03, 0.02, 0.01])
+  const blown = make(0.8, (t) => horn(t) * Math.sin((Math.PI / 2) * Math.min(1, t / 0.07)) ** 2 * 10 ** ((breath(t) - 40 * t) / 20))
+  const k = analyze(mono(keyed, RATE)).metrics.voicing, b = analyze(mono(blown, RATE)).metrics.voicing
+  assert.equal(k.notes, 1)
+  assert.ok(k.speakMs! <= 10, `the keyed saw speaks in ${k.speakMs} ms`)
+  near(k.sagDbPer100!, -12, 2, 'the keyed saw falls 12 dB per 100 ms')
+  assert.ok(k.wanderDb! < 0.2, `and leaves a straight line by ${k.wanderDb} dB`)
+  assert.ok(b.speakMs! >= 30, `the blown note speaks in ${b.speakMs} ms`)
+  assert.ok(b.sagDbPer100! <= -2, `falls ${b.sagDbPer100} dB per 100 ms`)
+  assert.ok(b.wanderDb! >= 0.6, `and wavers ${b.wanderDb} dB about the line`)
+  const r = noise(5)
+  const thud = biquad(make(0.8, () => r()), lowpass(RATE, 700))
+  const under = make(0.8, (t, i) => 0.2 * Math.sin(TAU * 55 * t) * Math.exp(-t / 0.3) + 0.15 * thud[i] * Math.exp(-t / 0.03))
+  const layered = analyze(mono(Float32Array.from(keyed, (v, i) => v + under[i]), RATE)).metrics.voicing
+  assert.ok(layered.speakMs! <= 10, `through a sub and a thud the keyed saw still speaks in ${layered.speakMs} ms`)
+  near(layered.sagDbPer100!, k.sagDbPer100!, 1.5, 'and falls as fast')
+  assert.ok(layered.wanderDb! < 0.3, `and as straight: ${layered.wanderDb} dB`)
 })
 
 test('the fingerprint tells a low thud from a high tick and matches a sound with itself', () => {
@@ -569,6 +593,7 @@ test('rules.json is whole: every role, tier and family member it names exists', 
   const rules = loadRules()
   for (const [name, entry] of Object.entries(rules.sounds)) {
     if (entry.role) assert.ok(rules.roles[entry.role], `${name} has role ${entry.role}`)
+    if (entry.voice) assert.ok(rules.roles[entry.voice], `${name} has voice ${entry.voice}`)
     if (entry.tier) assert.ok(entry.tier in rules.tiers, `${name} has tier ${entry.tier}`)
   }
   for (const f of rules.families) {

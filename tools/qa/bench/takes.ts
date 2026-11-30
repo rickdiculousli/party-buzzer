@@ -1,9 +1,9 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { analyze, heard as phonOf, masking, type Metrics, oneLine } from './analysis.ts'
+import { analyze, heard as phonOf, masking, type Metrics, oneLine, voicing } from './analysis.ts'
 import { decodeWav, encodeWav, trim } from './audio.ts'
-import type { Pcm } from './dsp.ts'
+import { type Pcm, mid } from './dsp.ts'
 import { type Action, type Layers, cut, open, ROOT } from './engine.ts'
 import { type Finding, type Shown, pair, picture, sheet, thumb } from './picture.ts'
 import { png } from './png.ts'
@@ -231,7 +231,8 @@ export function rescore(word: string, log: (line: string) => void = () => {}, fr
   const sounds: Sound[] = take.sounds.map((row) => {
     const { masking: _dropped, played: _played, ...kept } = old.sounds[row.name].metrics
     const pcm = wavOf(take, row.name)
-    const metrics = fresh ? { ...analyze(pcm, row.kind === 'cue' ? PRE * 1000 : 0).metrics, ...(kept.mixer ? { mixer: kept.mixer } : {}) } : kept
+    const metrics = fresh ? { ...analyze(pcm, row.kind === 'cue' ? PRE * 1000 : 0).metrics, ...(kept.mixer ? { mixer: kept.mixer } : {}) }
+      : kept.voicing ? kept : { ...kept, voicing: voicing(mid(pcm), pcm.rate, kept.anatomy.eventsMs) }
     return { name: row.name, kind: row.kind, about: row.about, pcm, metrics }
   })
   const { score: _s, scores: _c, sounds: _r, families: _f, overlaps: _o, ...meta } = take
