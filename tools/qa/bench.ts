@@ -7,7 +7,7 @@ import { open as openBand } from '../band/render.ts'
 import { readSlots, slotPcm, slotSummary, slotWarnings, tuning } from '../band/slots.ts'
 import { analyze, BANDS, lookup, type Metrics, series, type Series, type Shape, storedStep, TELEMETRY_FLOOR } from './bench/analysis.ts'
 import { encodeWav, load, trim } from './bench/audio.ts'
-import { type Band, bandOf, readAt } from './bench/band.ts'
+import { arrivals, type Band, bandOf, readAt } from './bench/band.ts'
 import { type Pcm, db10, mid, midiOf, noteOf, percentile } from './bench/dsp.ts'
 import { type Layers, cut, open, ROOT } from './bench/engine.ts'
 import { picture } from './bench/picture.ts'
@@ -18,7 +18,7 @@ import { card, compare, find, LEAD, levels, list, loadProgram, make, PRE, rescor
 const USAGE = `sound bench: render through the real engine, measure, picture, judge, and keep takes.
 
   take <slug> --why "<rationale>" [--at <git-ref>] [--recipes <file.json>] [--only <word,word>] [--number <n>] [--replace]
-      render every cue, each bed and every scene into .qa/sound/takes/<nn>-<slug>/
+      render every cue, each bed and every scene into .qa/sound/takes/<nn>-<slug>/, then its tune sheet (tune.json)
   ledger                          list the takes with their scores
   compare <take> <take> [--only <word,word>]
       metric and score deltas per sound; side-by-sides into .qa/sound/compare/
@@ -38,7 +38,7 @@ const USAGE = `sound bench: render through the real engine, measure, picture, ju
       cue:<name>, recipe:<file.json>[#<name>], bed:<bed>@<intensity>, scene:<name>
       or a chart file (<file>.strudel) [--cycles <n>] [--tail <seconds>] [--mono], rendered by tools/band.
       Several targets, or --brief, give one row each, charts in one browser.
-      A voice chart, or --slots, gives one row per slot with its sounding pitch;
+      A voice chart, or --slots, gives one row per slot with its sounding pitch and the ms it takes to come within 6 dB of its level;
       --as <chart> reads and judges every chart file as that entry of charts.ts.
   calibrate [<dir>] [--role <role>] [--metric <path,path>]
       measure a folder of reference sounds (roles in its index.json) and print each rule metric's spread per role,
@@ -100,7 +100,7 @@ function report(name: string, m: Metrics, bed = false): string[] {
     `  stereo     width ${m.stereo.widthDb} dB (side against mid) | correlation ${m.stereo.correlation} | mono fold-down ${m.stereo.monoLossDb} dB | balance ${m.stereo.balanceDb} dB`,
     `  speakers   ${(['phone', 'laptop', 'tv'] as const).map((k) => `${k} ${t[k].lostDb} dB, weight ${t[k].weight}${t[k].impliedDb === null ? '' : ` (harmonics ${t[k].impliedDb} dB)`}`).join(' | ')}`,
     ...shapeLines(m.shape),
-    ...(m.band ? [`  band       ${m.band.layers.map((b) => `${b.chart}: its notes reach their level ${b.arriveMs ?? '-'} ms after the chart writes them at worst, ${b.behindMs ?? '-'} ms behind the head they start with | ${b.cutDb} dB against its peak where its gate closes or its file ends | ${b.repeat.strikes} identical strikes in a row`).join(' || ')}`] : []),
+    ...(m.band ? [`  band       ${m.band.layers.map((b) => `${b.chart}: its notes reach their level ${b.arriveMs ?? '-'} ms after the chart writes them at worst (${b.notes?.map(([at, late]) => `${at}:+${late}`).join(' ') ?? 'per note after npm run bench -- reanalyse'}), ${b.behindMs ?? '-'} ms behind the head they start with | ${b.cutDb} dB against its peak where its gate closes or its file ends | ${b.repeat.strikes} identical strikes in a row`).join(' || ')}`] : []),
     ...(bed && m.dropout ? [`  steady     drops ${m.dropout.db} dB under the second around it at ${m.dropout.atMs} ms | ${m.repeat?.strikes ?? '-'} identical strikes in a row${m.repeat?.atMs == null ? '' : ` from ${m.repeat.atMs} ms (${m.repeat.band})`}`] : []),
     ...(m.masking ? [`  over bed   ${m.masking.over}: ${Object.entries(m.masking.marginDb).map(([k, v]) => `${k} ${v}`).join(' ')} dB | ${m.masking.audibleBands} of the ${m.masking.realBands} bands that carry it clear the bed by 6 dB | main band ${m.masking.worstDb} dB`] : []),
     ...(m.mixer ? [`  mixer      limiter ${m.mixer.limiterDb ?? '-'} dB`] : []),
@@ -224,13 +224,14 @@ async function targeted<T>(run: (s: Sessions) => Promise<T>): Promise<T> {
 
 function slotRows(t: Target, ms: number, ids?: readonly Slot[]): string[] {
   const count = ids?.length ?? Math.floor((t.pcm.left.length / t.pcm.rate) * 1000 / ms + 1e-6)
+  const reach = arrivals(t.pcm, Array.from({ length: count }, (_, i) => i * ms))
   return Array.from({ length: count }, (_, i) => {
     const part = slotPcm(t.pcm, ms, i), m = analyze(part).metrics, id = ids?.[i]
     const near = typeof id === 'number' ? id : id === undefined && m.spectrum.fundamentalHz ? Math.round(midiOf(m.spectrum.fundamentalHz)) : null
     const cents = near === null ? null : tuning(part.left, part.rate, near)
     const note = near === null ? '' : nameOf(near)
     const pitch = cents === null ? '-' : `${note} ${cents > 0 ? '+' : ''}${Math.round(cents)}c`
-    return `${brief(`${id ?? i}${typeof id === 'number' ? ` ${note}` : ''}`, m, undefined, false)} | pitch ${pitch}${has('partials') ? `\n${partialsLine(m)}` : ''}`
+    return `${brief(`${id ?? i}${typeof id === 'number' ? ` ${note}` : ''}`, m, undefined, false)} | pitch ${pitch} | arrives ${reach[i]} ms${has('partials') ? `\n${partialsLine(m)}` : ''}`
   })
 }
 
@@ -263,6 +264,11 @@ try {
     console.log(`\ntake ${take.id}: score ${take.score} (cues ${take.scores.cues}, beds ${take.scores.beds}, scenes ${take.scores.scenes}, families ${take.scores.families}, overlaps ${take.scores.overlaps ?? '-'}) at ${take.commit.slice(0, 7)}${take.dirty ? ' with uncommitted engine changes' : ''}`)
     for (const note of take.notes) console.log(`  note: ${note}`)
     console.log(`  ${join(TAKES, take.id)}`)
+    try {
+      console.log(`  tune sheet: ${await (await import('./tunes.ts')).writeTune(take.id)}`)
+    } catch (err) {
+      console.log(`  no tune sheet for this take: ${(err as Error).message.split('\n')[0]}; try again with npm run tunes -- ${take.id}`)
+    }
   } else if (command === 'ledger') {
     const takes = list()
     if (!takes.length) console.log('no takes yet')

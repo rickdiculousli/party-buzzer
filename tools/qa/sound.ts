@@ -6,6 +6,7 @@ import { BEDS, bar, flatten, sixteenthOf, type Bed } from '../../client/music.ts
 import { schedule, type Layer, type Recipe } from '../../client/synth.ts'
 import { encodeWav } from '../../client/wav.ts'
 import { BED_LEVELS, RATE, TIERS, highpass, kWeight, measure, render, renderBed, renderStereo, sustained } from '../loudness.ts'
+import { heard } from './bench/analysis.ts'
 import { noteOf } from './bench/dsp.ts'
 
 const BANDS = [[0, 120, 'sub'], [120, 400, 'low'], [400, 2000, 'mid'], [2000, 5000, 'presence'], [5000, 24000, 'air']] as const
@@ -221,13 +222,13 @@ export function parts(bed: Bed, intensity: number, bars = 16, seed = 1): string[
   const len = sixteenthOf(bed) * 16
   const layers = Array.from({ length: bars }, (_, b) => bar(bed, b, intensity, seed).flatMap((n) => n.layers.map((l) => ({ part: n.part as string, source: sourceOf(l), layer: { ...l, delay: (l.delay ?? 0) + (n.t + b * len) * 1000 } })))).flat()
   const row = (label: string, of: typeof layers) => {
-    const samples = renderStereo(of.map((l) => l.layer), seed), { lufs, peak } = measure(samples)
-    return `    ${label.padEnd(26)} sustained ${sustained(samples).toFixed(1).padStart(6)}  loudest ${lufs.toFixed(1).padStart(6)}  peak ${peak.toFixed(1).padStart(6)}`
+    const samples = renderStereo(of.map((l) => l.layer), seed), { lufs, peak } = measure(samples), { phon, heldPhon } = heard({ rate: RATE, ...samples })
+    return `    ${label.padEnd(26)} sustained ${sustained(samples).toFixed(1).padStart(6)}  loudest ${lufs.toFixed(1).padStart(6)}  peak ${peak.toFixed(1).padStart(6)} | heard ${phon.toFixed(1).padStart(5)} phon, held ${heldPhon?.toFixed(1).padStart(5) ?? '    -'}`
   }
-  return [...new Set(layers.map((l) => l.part))].flatMap((part) => {
+  return [row('all', layers), ...[...new Set(layers.map((l) => l.part))].flatMap((part) => {
     const mine = layers.filter((l) => l.part === part), sources = [...new Set(mine.map((l) => l.source))]
     return [row(part, mine), ...(sources.length > 1 ? sources.map((source) => row(`  ${part} ${source}`, mine.filter((l) => l.source === source))) : [])]
-  })
+  })]
 }
 
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']

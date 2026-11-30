@@ -10,8 +10,8 @@ harness.
 `band/` holds what `npm run band` renders from the charts in `client/band/`.
 `client/band/rendered.json` names the instrument files each WAV was rendered
 with, and `tools/band/instruments.json` gives each file's source URL and
-sha256. The licence is quoted as its source states it. `npm test` fails when a
-WAV uses a source this list does not credit.
+sha256. The licence is quoted as its source states it. `npm run band` writes
+the table below from those two files, and `npm test` fails when it differs.
 
 | WAV | Instrument source | Licence as stated |
 | --- | --- | --- |

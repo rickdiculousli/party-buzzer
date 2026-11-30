@@ -12,7 +12,7 @@ import { BAND_DIR } from './rules.ts'
 export const BEAT = { stepMs: 5, withinDb: 6, reachMs: 300, headMs: 60, headAttackMs: 10, endMs: 40 }
 
 export type Layer = { source?: unknown; delay?: number; attack?: number; sustain?: number; head?: number }
-export type BandLayer = { chart: string; arriveMs: number | null; behindMs: number | null; cutDb: number; repeat: Repeat }
+export type BandLayer = { chart: string; arriveMs: number | null; behindMs: number | null; cutDb: number; repeat: Repeat; notes?: [atMs: number, arriveMs: number][] }
 export type Band = { arriveMs: number | null; behindMs: number | null; cutDb: number; repeat: Repeat; layers: BandLayer[] }
 
 export type Read = (path: string) => Buffer | null
@@ -79,6 +79,7 @@ export async function bandLayer(layer: Layer, recipe: Layer[], read: Read, rateS
     behindMs: behind.length ? Math.max(...behind) : null,
     cutDb: cutDb(pcm, headMs + (layer.attack ?? 0) + (layer.sustain ?? 0)),
     repeat: repeatsIn(mid(pcm), pcm.rate, written),
+    notes: written.map((ms, i) => [Math.round(ms), Math.round(late[i] / rateScale)]),
   }
 }
 
