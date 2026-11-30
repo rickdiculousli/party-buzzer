@@ -1,51 +1,12 @@
 import { render } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { buffer, file, sound, stop, warm } from './play.ts'
 
 type Row = { name: string; kind: string; group: string; about?: string; role: string | null; tier: string | null; seconds: number; score: number; fails: number; warns: number }
 type Take = { id: string; why: string; commit: string; dirty: boolean; created: string; score: number; sounds: Row[] }
 type At = { sound: string; take: string }
 
-const file = (take: string, path: string) => `./__bench/file/${take}/${path}`
 const grade = (score: number) => (score >= 80 ? 'is-good' : score >= 60 ? 'is-fair' : 'is-poor')
-
-let ctx: AudioContext | null = null
-let source: AudioBufferSourceNode | null = null
-let turn = 0
-const buffers = new Map<string, Promise<AudioBuffer>>()
-
-function buffer(url: string): Promise<AudioBuffer> {
-  let b = buffers.get(url)
-  if (!b) {
-    b = fetch(url).then((r) => r.arrayBuffer()).then((bytes) => ctx!.decodeAudioData(bytes))
-    b.catch(() => buffers.delete(url))
-    buffers.set(url, b)
-  }
-  return b
-}
-
-function stop(): void {
-  turn++
-  try {
-    source?.stop()
-  } catch {}
-  source = null
-}
-
-function sound(url: string, done: () => void): void {
-  ctx ??= new AudioContext()
-  void ctx.resume()
-  stop()
-  const mine = turn
-  void buffer(url).then((buf) => {
-    if (mine !== turn) return
-    const node = ctx!.createBufferSource()
-    node.buffer = buf
-    node.connect(ctx!.destination)
-    node.onended = () => { if (mine === turn) done() }
-    node.start()
-    source = node
-  }).catch(done)
-}
 
 function App() {
   const [takes, setTakes] = useState<Take[] | null>(null)
@@ -78,7 +39,7 @@ function App() {
     setPlaying(true)
     sound(file(next.take, `wav/${next.sound}.wav`), () => setPlaying(false))
     const i = takes!.findIndex((t) => t.id === next.take)
-    if (ctx) for (const near of [takes![i - 1], takes![i + 1]]) if (near && cell(near, next.sound)) void buffer(file(near.id, `wav/${next.sound}.wav`)).catch(() => {})
+    if (warm()) for (const near of [takes![i - 1], takes![i + 1]]) if (near && cell(near, next.sound)) void buffer(file(near.id, `wav/${next.sound}.wav`)).catch(() => {})
   }
 
   useEffect(() => {
@@ -120,6 +81,7 @@ function App() {
     <div class={`bench${picture && at ? ' has-picture' : ''}`}>
       <header class="bench__head">
         <h1 class="bench__title">Sound bench</h1>
+        <a class="btn btn--ghost" href="./tunes.html">Tune sheet</a>
         <span class="bench__keys">
           take <kbd class="key">←</kbd><kbd class="key">→</kbd> sound <kbd class="key">↑</kbd><kbd class="key">↓</kbd> replay <kbd class="key">space</kbd> stop <kbd class="key">esc</kbd> picture <kbd class="key">p</kbd>
         </span>

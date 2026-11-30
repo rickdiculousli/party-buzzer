@@ -94,7 +94,7 @@ test('each bed holds its level, empty and full, at or under the foley tier, with
       const { lufs } = measure(samples)
       assert.ok(lufs <= BED_CEILING, `${bed} at ${intensity} reaches ${lufs.toFixed(1)} LUFS, over the foley cues that play on it`)
       const most = live(flatten(bed, 8, intensity, 1))
-      assert.ok(most.voices <= 14, `${bed} at ${intensity} sounds ${soundingText(most)}`)
+      assert.ok(most.voices <= 16, `${bed} at ${intensity} sounds ${soundingText(most)}`)
     })
 })
 

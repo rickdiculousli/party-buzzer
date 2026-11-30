@@ -1112,6 +1112,18 @@ down move between sounds, space replays, escape stops, `p` shows the
 picture. `npm run bench:audition` serves it on every interface and allows
 this machine's hostname, so another machine opens `http://<host>:5173/bench.html`.
 
+**The tune sheet** (`client/tunes.html`, the same dev server, linked from the
+audition page) is where the owner reviews tempo and tune before anyone
+optimizes a sound. `npm run tunes -- 12 15` writes `tune.json` into each named
+take (no name: every take): every cue and bed as notes with a pitch, a start
+and a length in milliseconds and what plays them. An oscillator layer is read
+from its frequency, a band layer from the notes its chart wrote, a bed from
+its first four bars at the commit the take was made at. The page draws each
+sound of the "now" take as notes over time with its tempo in words, plays it
+from the "before" and the "now" take, shows the "before" sheet faintly where
+the notes differ, and keeps a verdict and a note per sound in the browser,
+gathered in a box at the top to copy into the chat.
+
 Limits:
 
 - Renders repeat to about 1e-7: Chromium does not fix the order it sums a
