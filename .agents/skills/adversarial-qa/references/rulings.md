@@ -38,13 +38,18 @@ a review, add it here, dated, with the reason he gave.
   stage-and-light look. The quiz's wrong answer (`penalty`) is a few
   distorted trombones. He asked for Strudel and the instruments inside it.
   (2026-11-29)
-- **Both beds are the minimal synthesized ones.** He heard them played by a
-  band and chose the synthesizer. The groove keeps its flute-like melody with
-  no vibrato, its staccato shaker beats and its bassy beat heads. The
-  countdown is a pondering, cerebral tension with its on-tempo brush noise
-  and no drums; a band under a question's countdown is too grandiose. The
-  band's tension is good in itself and may serve another moment.
-  (2026-11-29)
+- **Both beds keep the character of the minimal synthesized ones.** He heard
+  them arranged for a band and chose the synthesizer's version. The groove
+  keeps its flute-like melody with no vibrato, its staccato shaker beats and
+  its bassy beat heads. The countdown is a pondering, cerebral tension with
+  its on-tempo brush noise and no drums; a band under a question's countdown
+  is too grandiose. The band's tension is good in itself and may serve
+  another moment. (2026-11-29)
+- **A bed's part moves to a recorded instrument where the instrument's own
+  envelope matches the part's.** He wants the synthesized beds upgraded, not
+  kept as they are: the same character, made more robustly. The part's notes,
+  rhythm and level stay; a part no instrument matches stays synthesized.
+  (2026-11-30)
 - **A short chime is a digital tone**: a click at its front and a buttery
   body. The join, the buzzers opening and the phone's open stay synthesized.
   The award bells, the phone's buzz-in chime and the poker level bell are

@@ -24,9 +24,12 @@ wrong: a guessed function fails the render, or renders something else.
   each metric and rule means).
 - `.agents/skills/adversarial-qa/references/rulings.md`: the owner's calls.
   Beats and melodies stay. Brass plays the big multi-note moments. Both beds
-  and the short chimes are synthesized: a chime is a click and a buttery
-  tone, and not every sound needs an instrument. An instrument replaces a
-  synthesized sound only where the owner has heard both and approved it. The
+  keep the character of their minimal synthesized versions: a part of a bed
+  moves to a recorded instrument only where the instrument's own envelope
+  matches the part's. The short chimes are synthesized: a chime is a click
+  and a buttery tone, and not every sound needs an instrument. An instrument
+  replaces a synthesized sound only where the owner has heard both and
+  approved it. The
   synthesizer also keeps ticks and foley driven by the game, whooshes, and
   the subs, thuds, clicks and instant transients under a band hit.
 
