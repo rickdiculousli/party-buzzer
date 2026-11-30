@@ -996,7 +996,8 @@ cue takes about 25 ms.
   close it comes to an instrument: the rules that read that likeness carry
   `band: false`. They are every role's tonality (`pitched`), roughness as a
   verdict (the buzzer's `rough`), the shape of a note's rise and fall as a
-  likeness (`decays`, `body-decays`, `hold`, a sting's `gate`, a fanfare's
+  likeness (`decays`, `body-decays`, `hold`, an impact's and a sting's
+  `gate`, an impact's `body` (a written held chord reads as a long one), a fanfare's
   `arrival` and `release`, a chime's `strike`, `partials` and `ring`, a
   sting's and a fanfare's `tail` and the impact tail's bare-tone need), a
   positive sting's `attack`, the bad news `low` rule, a whoosh's `swell` and
