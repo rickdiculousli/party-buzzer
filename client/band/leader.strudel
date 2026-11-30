@@ -1,0 +1,10 @@
+setcpm(60/.6)
+
+const stab = x => stack(x.decay(.12).velocity(.3), x.decay(.22).velocity(.4), x.decay(.4).velocity(.3)).attack(.03).sustain(0)
+
+$: stab(note("c5@57 ~@3").s("gm_trumpet").n(0)).gain(.8).pan(.36)
+$: stab(note("f4@57 ~@3").s("gm_trumpet").n(0)).gain(.6).pan(.3)
+$: stab(note("c6@57 ~@3").s("gm_trumpet").n(0)).gain(.35).pan(.3)
+$: stab(note("g3@57 ~@3").s("gm_french_horn").n(1)).gain(1.2).pan(.5)
+$: stab(note("f4@57 ~@3").s("gm_french_horn").n(1)).gain(.5).pan(.5)
+$: stab(note("g3@57 ~@3").s("gm_tuba").n(0)).gain(.8).pan(.6)

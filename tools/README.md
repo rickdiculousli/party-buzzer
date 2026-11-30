@@ -934,7 +934,12 @@ cue takes about 25 ms.
   a low swell with no bright band and no held level, which the whoosh rules
   would call a rumble. The `brass` voice judges notes that stand for brass:
   they speak (`voicing.speakMs`) and, when they fall, they waver
-  (`voicing.wanderDb`, judged when `voicing.sagDbPer100` is -2 or less). A rule names a
+  (`voicing.wanderDb`, judged when `voicing.sagDbPer100` is -2 or less), and
+  they start within the time brass references take (`anatomy.riseMs`: 44 ms
+  passes and 83 warns, the references' 75th and 90th percentile). A positive
+  sting's `attack` is judged only when its notes are keyed on
+  (`voicing.speakMs` under 30 ms): a blown note's rise is the voice's to
+  judge, and the brass references rise in 23 ms at the median. A rule names a
   `metric`, a `pass` range and a wider `warn` range (`null` leaves an end
   open), a `weight`, and the advice to print when the value is `low` or
   `high`; `relativeTo: "tier"` shifts the ranges by the sound's tier level

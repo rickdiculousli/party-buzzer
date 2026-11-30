@@ -1,0 +1,14 @@
+setcpm(60/2.2)
+
+const tongued = x => x.attack(.03).release(.05)
+const rung = x => stack(x.decay(.15).velocity(.45), x.decay(.5).velocity(.3), x.decay(1.9).velocity(.25)).attack(.04).sustain(0)
+
+$: tongued(note("g4@13 g4@13 ~@194").clip(.6).s("gm_trumpet").n(0)).gain(.8).pan(.36)
+$: tongued(note("g4@13 g4@13 ~@194").clip(.6).s("gm_french_horn").n(2)).gain(1).pan(.5)
+$: tongued(note("g3@13 g3@13 ~@194").clip(.6).s("gm_trombone").n(2)).gain(.35).pan(.64)
+
+$: rung(note("~@26 c5@194").s("gm_trumpet").n(0)).gain(1).pan(.36)
+$: rung(note("~@26 e5@194").s("gm_trumpet").n(0)).gain(.6).pan(.3)
+$: rung(note("~@26 c5@194").s("gm_french_horn").n(2)).gain(1.2).pan(.5)
+$: rung(note("~@26 [g3,e4,g4]@194").s("gm_trombone").n(2)).gain(.35).pan(.64)
+$: rung(note("~@26 c2@194").s("gm_tuba").n(0)).gain(.5).pan(.56)

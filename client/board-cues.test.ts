@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { arrivals, finaleCue, joinRate, nextTick, tickCue, VERDICT_NOTE_MS } from './board-cues.ts'
+import { bandFile } from './band/charts.ts'
 import { RECIPES } from './cues.ts'
 import type { Recipe } from './synth.ts'
 
@@ -43,8 +44,8 @@ test('the finale sounds a step only when the board watched it change', () => {
   assert.equal(finaleCue({ key: 4, step: 2 }, 5, 1), null, 'a replayed finale starts over')
 })
 
-test("a phone's verdict waits for the board's first verdict note: the bell of a right answer, the reed of a wrong one", () => {
-  const first = (cue: string, hz: number) => (RECIPES as Record<string, Recipe>)[cue].find((l) => l.freq === hz)?.delay
-  assert.equal(first('award', 783.99), VERDICT_NOTE_MS)
-  assert.equal(first('penalty', 329.63), VERDICT_NOTE_MS)
+test("a phone's verdict waits for the board's first verdict note: the bell of a right answer, the band of a wrong one", () => {
+  const recipe = (cue: string) => (RECIPES as Record<string, Recipe>)[cue]
+  assert.equal(recipe('award').find((l) => l.freq === 783.99)?.delay, VERDICT_NOTE_MS)
+  assert.equal(recipe('penalty').find((l) => typeof l.source === 'object' && l.source.file === bandFile('wrong'))?.delay, VERDICT_NOTE_MS)
 })

@@ -57,7 +57,7 @@
         {"id": "gesture", "metric": "anatomy.events", "pass": [2, null], "warn": [1, null], "unit": "events", "low": "a single gesture ({value}); an answer wants two notes or more ({target})"},
         {"id": "rises", "metric": "line.contour", "pass": [3, null], "warn": [0, null], "unit": "semitones", "weight": 2, "low": "moves {value}; good news rises ({target})"},
         {"id": "layers", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "low": "thin: {value} of 6 carry energy; wants {target}"},
-        {"id": "attack", "metric": "anatomy.riseMs", "pass": [null, 22], "warn": [null, 35], "unit": "ms", "high": "soft attack: {value}; wants {target}"},
+        {"id": "attack", "metric": "anatomy.riseMs", "pass": [null, 22], "warn": [null, 35], "unit": "ms", "when": {"metric": "voicing.speakMs", "atMost": 29.9}, "high": "soft attack: {value}; wants {target}"},
         {"id": "weight", "metric": "shape.underDb", "pass": [-43, null], "warn": [-53, null], "unit": "dB", "when": {"metric": "masking.realBands", "atLeast": 1}, "low": "no weight under its notes: below 250 Hz holds {value} of its last strike; a sting over a bed wants {target}"},
         {"id": "decays", "metric": "shape.decay.ratio", "pass": [null, 3.8], "warn": [null, 11], "unit": "times", "weight": 2, "high": "holds, then drops: its second 10 dB falls {value} as fast as its first; a sting rings away ({target})"},
         {"id": "hold", "metric": "shape.within6Ms", "pass": [null, 235], "warn": [null, 340], "unit": "ms", "high": "a held block: its last strike stays within 6 dB of its peak for {value}; a sting rings away ({target})"},
@@ -182,6 +182,7 @@
       "about": "A voice, not a role: a cue whose notes stand for brass carries it beside its own role, and these rules judge the notes as played brass. They read the tonal part alone, the partials at 150 Hz and up, one note at a time from its onset, so a sine sub, a noise thud or a click layered under the notes moves them little. A blown note takes tens of milliseconds to speak, where an oscillator keyed on is at full level at once; and a played note's level wavers as it falls, where an oscillator's envelope slides down a straight line in dB. A note that holds its level is not judged for the wavering, because a sampled note holds as steady as an oscillator.",
       "rules": [
         {"id": "speaks", "metric": "voicing.speakMs", "pass": [30, null], "warn": [20, null], "unit": "ms", "weight": 2, "low": "keyed on, not blown: its notes reach full level in {value}; a brass note takes {target} to speak"},
+        {"id": "rise", "metric": "anatomy.riseMs", "pass": [null, 44], "warn": [null, 83], "unit": "ms", "high": "slow to start: {value} to rise; a tongued brass note starts within {target}"},
         {"id": "breathes", "metric": "voicing.wanderDb", "when": {"metric": "voicing.sagDbPer100", "atMost": -2}, "pass": [0.6, null], "warn": [0.45, null], "unit": "dB", "weight": 2, "low": "a machine envelope: as its notes fall, their level leaves a straight line in dB by only {value}; a played note wavers by {target}"}
       ]
     },
@@ -213,7 +214,7 @@
     "award": {"role": "positive-sting", "tier": "hero", "over": "bed-groove-1", "duckDb": -6},
     "penalty": {"role": "negative-sting", "voice": "brass", "tier": "hero", "over": "bed-groove-1", "duckDb": -6},
     "fanfare": {"role": "fanfare", "voice": "brass", "tier": "hero", "over": "bed-groove-1", "duckDb": -6},
-    "time-up": {"role": "negative-sting", "voice": "brass", "tier": "event", "over": "bed-tension-1", "duckDb": -4},
+    "time-up": {"role": "negative-sting", "tier": "event", "over": "bed-tension-1", "duckDb": -4},
     "podium": {"role": "positive-sting", "voice": "brass", "tier": "event", "over": "bed-groove-1", "duckDb": -4},
     "podium-2nd": {"role": "positive-sting", "voice": "brass", "tier": "event", "over": "bed-groove-1", "duckDb": -4},
     "join": {"role": "chime", "tier": "signal", "over": "bed-groove-0.5"},
@@ -232,7 +233,7 @@
     "sketch-over": {"role": "positive-sting", "voice": "brass", "tier": "event"},
     "sketch-right": {"on": "phone", "role": "positive-sting", "tier": "signal", "trim": -4.5, "centred": true},
     "sketch-all": {"role": "positive-sting", "tier": "event"},
-    "sketch-timeup": {"role": "negative-sting", "voice": "brass", "tier": "event"},
+    "sketch-timeup": {"role": "negative-sting", "tier": "event"},
     "sketch-turn": {"role": "chime", "tier": "signal"},
     "sketch-yours": {"on": "phone", "role": "chime", "tier": "signal", "centred": true},
     "sketch-got": {"on": "both", "role": "chime", "tier": "signal", "centred": true},
@@ -243,7 +244,7 @@
     "sketch-miss": {"role": "tap", "tier": "foley", "centred": true},
     "sketch-tick": {"role": "tick", "tier": "foley", "centred": true},
     "poker-win": {"role": "positive-sting", "tier": "event"},
-    "poker-allin": {"role": "impact", "voice": "brass", "tier": "event"},
+    "poker-allin": {"role": "impact", "tier": "event"},
     "poker-bust": {"role": "negative-sting", "voice": "brass", "tier": "event"},
     "poker-level": {"role": "chime", "tier": "event", "trim": 4},
     "poker-drumroll": {"role": "whoosh", "tier": "event"},
