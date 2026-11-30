@@ -53,6 +53,7 @@ function App() {
   const [at, setAt] = useState<At | null>(null)
   const [playing, setPlaying] = useState(false)
   const [picture, setPicture] = useState(false)
+  const [read, setRead] = useState<string | null>(null)
   const table = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -72,6 +73,7 @@ function App() {
   const cell = (take: Take, name: string) => take.sounds.find((s) => s.name === name)
 
   const go = (next: At) => {
+    setRead(null)
     setAt(next)
     setPlaying(true)
     sound(file(next.take, `wav/${next.sound}.wav`), () => setPlaying(false))
@@ -113,6 +115,7 @@ function App() {
 
   const chosen = at && takes.find((t) => t.id === at.take)
   const row = chosen && at ? cell(chosen, at.sound) : undefined
+  const told = takes.find((t) => t.id === (read ?? at?.take)) ?? takes.at(-1)!
   return (
     <div class={`bench${picture && at ? ' has-picture' : ''}`}>
       <header class="bench__head">
@@ -121,16 +124,18 @@ function App() {
           take <kbd class="key">←</kbd><kbd class="key">→</kbd> sound <kbd class="key">↑</kbd><kbd class="key">↓</kbd> replay <kbd class="key">space</kbd> stop <kbd class="key">esc</kbd> picture <kbd class="key">p</kbd>
         </span>
         <button class="btn btn--ghost" onClick={() => setPicture((v) => !v)}>{picture ? 'Hide picture' : 'Show picture'}</button>
+        <span class="bench__keys">score: share of the bench's rules a sound passes in that take</span>
         {at && row && <span class="bench__now readout">{at.sound} · {at.take} · score {row.score}{playing ? ' · playing' : ''}</span>}
       </header>
+      <p class="bench__rationale"><b>{told.id}</b> {told.why}</p>
       <div class="bench__table" ref={table}>
         <table>
           <thead>
             <tr>
               <th class="bench__corner">sound</th>
               {takes.map((t) => (
-                <th key={t.id} class={`bench__take${at?.take === t.id ? ' is-at' : ''}`}>
-                  <span class="bench__take-id">{t.id}</span>
+                <th key={t.id} class={`bench__take${at?.take === t.id ? ' is-at' : ''}${told.id === t.id ? ' is-told' : ''}`}>
+                  <button class="bench__take-id" onClick={() => setRead(t.id)} aria-label={`read the rationale of take ${t.id}`}>{t.id}</button>
                   <span class={`bench__score readout ${grade(t.score)}`}>{t.score}</span>
                   <span class="bench__why" title={t.why}>{t.why}</span>
                   <span class="bench__commit readout">{t.commit.slice(0, 7)}{t.dirty ? ' + uncommitted' : ''} · {t.created.slice(0, 10)}</span>
@@ -156,7 +161,7 @@ function App() {
                           <button class={`bench__cell${on ? ' is-at' : ''}${on && playing ? ' is-playing' : ''}`} onClick={() => go({ sound: r.name, take: t.id })} aria-label={`play ${r.name} from take ${t.id}`}>
                             <img src={file(t.id, `thumb/${r.name}.png`)} width="186" height="100" loading="lazy" alt="" />
                             <span class={`bench__score readout ${grade(c.score)}`}>{c.score}</span>
-                            {(c.fails > 0 || c.warns > 0) && <span class="bench__flags readout">{c.fails > 0 && <b>{c.fails} fail</b>} {c.warns > 0 && `${c.warns} warn`}</span>}
+                            {(c.fails > 0 || c.warns > 0) && <span class="bench__flags readout" title="Bench rules this sound failed or came close to failing in this take. The sound still plays; the picture (p) lists the rules.">{c.fails > 0 && <b>{c.fails} {c.fails === 1 ? 'rule fails' : 'rules fail'}</b>} {c.warns > 0 && `${c.warns} warn`}</span>}
                           </button>
                         )}
                       </td>

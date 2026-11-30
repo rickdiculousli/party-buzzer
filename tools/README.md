@@ -803,8 +803,10 @@ neither renders.
 **The audition page** (`client/bench.html`, dev server only) lists
 `.qa/sound/takes/*` through a middleware in `vite.config.ts`. Rows are sounds,
 grouped by family, then beds and scenes; columns are takes, oldest first,
-each headed by its score and rationale. A cell plays that take's WAV as
-rendered. Left and right switch take for the same sound and replay, up and
+each headed by its score and the start of its rationale; the strip above
+the table carries the whole rationale of the take being played, or of a take
+whose name is clicked. A cell plays that take's WAV as rendered and says how
+many of the bench's rules the sound fails or nearly fails in that take. Left and right switch take for the same sound and replay, up and
 down move between sounds, space replays, escape stops, `p` shows the
 picture. `npm run bench:audition` serves it on every interface and allows
 this machine's hostname, so another machine opens `http://<host>:5173/bench.html`.
