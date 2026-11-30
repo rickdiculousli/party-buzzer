@@ -85,7 +85,7 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
     winnerSeen.current = board.winner
   }
   const sides = board?.sides ?? sidesSeen.current
-  const { rope, lean: hang, effort, tense, arrived } = useDrawn(board, () => play('stamp', { rateScale: 1.3 }))
+  const { rope, lean: hang, effort, tense, arrived } = useDrawn(board, () => play('stamp', { rateScale: 1.335 }))
   const winner = arrived ? board?.winner : undefined
 
   useOnChange(session.phase, (phase) => {

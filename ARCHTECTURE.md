@@ -617,7 +617,12 @@ defines each cue's recipe and loudness tier, `sound.ts` schedules cues, owns
 the mixer and reads scoped tunables, `music.ts` generates the beds, and
 `synth.ts` supplies synthesis primitives, split into a pure `schedule` tested
 in Node and a `render` that only walks its steps on WebAudio.
-A layer is a source, an envelope and an optional filter. It may add `fm` (a
+A layer is a source, an envelope and an optional filter. Its envelope is
+relative to its own peak: `level` is a share of the peak, and the fall at the
+end of `decay` (with no `level`) or of `release` reaches `FALL_DB` (60 dB) under
+the peak, so a layer's slope is the same whatever its `gain` and a re-level
+never changes a sound's shape. A glide and a filter sweep run over the layer's
+whole life, from its start to its stop. It may add `fm` (a
 second sine into a sine carrier's frequency, at `ratio` times the carrier and
 following its glide), `drive` (a tanh `WaveShaperNode` after the filter), `pan`
 (a `StereoPannerNode`) and `room` and `hall` (send amounts into two shared
@@ -638,7 +643,9 @@ cue's first milliseconds and its peak are fixed, and a test holds every noise
 layer of those cues to a `head`.
 A missing sound is silence, never an exception. The mixer is one graph per
 page: cue voices into an sfx bus, beds into a music bus, both stereo, both
-through a safety limiter, then a master gain that `setMix` glides to the
+through a safety limiter (`LIMITER`: -2 dBFS, no attack, so it acts on the
+first sample over; `limiterTrim` cancels the gain the browser adds for a
+threshold), then a master gain that `setMix` glides to the
 room's volume, or to zero when muted; `music: false` stops the beds and their
 scheduler. A bus builds its own room or hall convolver the first time a voice
 sends to it (`sendTo`), so a bed's tail follows the music gain and its ducking
@@ -668,9 +675,12 @@ through a 100ms leaky integrator, at its highest: a held sound reads its LUFS
 and a short one reads lower by its shortness) and
 holds every cue to a tier (hero, event,
 signal, foley, air), each bed to the level it holds (the median of its 400ms
-windows) with its loudest moment at or under the foley tier, and every peak
-under the limiter on every noise draw tried; `npm run loudness -- --apply` rescales a cue onto its tier. Levels
-are set for the board; the phone surface plays everything 6dB down. Browser
+windows) with its loudest moment at or under the foley tier, and every true peak (four times oversampled)
+under the limiter's threshold on every noise draw tried; `npm run loudness -- --apply` rescales a cue onto its tier. Levels
+are set for the board; the phone surface plays everything 6dB down
+(`setSurfaceGain` in `client/main.tsx`). `playSpaced`
+queues the board's marks `--mark-stagger` apart, and the first after a cue in
+`CLEARS` (the slam) waits that cue's clearing time. Browser
 microphone recording is handled by `Talk.tsx`, `recorder.ts`, and `wav.ts`.
 
 ## Undo versus restart

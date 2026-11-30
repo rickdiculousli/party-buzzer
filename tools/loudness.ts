@@ -6,7 +6,7 @@ import { flatten, type Bed } from '../client/music.ts'
 import { impulse, noiseTable, schedule, shape, shaper, GAIN_FLOOR, NOISE, SENDS, SPACE, type Recipe, type Send, type Step } from '../client/synth.ts'
 import { mulberry32 } from '../shared/random.ts'
 
-export const TIERS = { hero: -16, event: -21, signal: -26, foley: -31, air: -37 } as const
+export const TIERS = { hero: -16, event: -21, signal: -26, foley: -31, air: -42 } as const
 export { STANDARD }
 export const SLACK = 0.75
 export const BED_LEVELS: Record<Bed, [empty: number, full: number]> = { groove: [-38, -35], tension: [-38, -34] }
@@ -20,7 +20,7 @@ export function paramAt(steps: Step[], t: number, initial = GAIN_FLOOR): number 
   for (const s of steps) {
     if (s.t > t) {
       if (s.curve === 'lin') return value + (s.value - value) * ((t - at) / (s.t - at))
-      if (s.curve === 'exp') return value * (Math.max(s.value, GAIN_FLOOR) / value) ** ((t - at) / (s.t - at))
+      if (s.curve === 'exp') return value * ((s.value > 0 ? s.value : GAIN_FLOOR) / value) ** ((t - at) / (s.t - at))
       return value
     }
     value = s.value
@@ -241,6 +241,33 @@ export function level(recipe: Recipe): { lufs: number; peak: number } {
 
 export const INTEGRATION = 0.1
 
+const OVER = 4
+const TAPS = 6
+const PHASES = Array.from({ length: OVER - 1 }, (_, n) => {
+  const p = (n + 1) / OVER
+  return Array.from({ length: 2 * TAPS }, (_, j) => {
+    const x = j - TAPS + 1 - p
+    return (Math.sin(Math.PI * x) / (Math.PI * x)) * (0.5 + 0.5 * Math.cos((Math.PI * x) / TAPS))
+  })
+})
+
+export function truePeak(x: Float32Array): number {
+  let most = 0
+  for (let i = 0; i < x.length; i++) {
+    most = Math.max(most, Math.abs(x[i]))
+    if (2 * Math.max(Math.abs(x[i]), Math.abs(x[i + 1] ?? 0)) < most) continue
+    for (const taps of PHASES) {
+      let y = 0
+      for (let j = 0; j < taps.length; j++) {
+        const at = i + j - TAPS + 1
+        if (at >= 0 && at < x.length) y += x[at] * taps[j]
+      }
+      most = Math.max(most, Math.abs(y))
+    }
+  }
+  return most
+}
+
 export function measure(samples: Float32Array | Stereo): { lufs: number; peak: number } {
   const weighted = sides(samples).map(kWeight)
   const leak = 1 - Math.exp(-1 / (INTEGRATION * RATE))
@@ -251,7 +278,7 @@ export function measure(samples: Float32Array | Stereo): { lufs: number; peak: n
     held += (power / weighted.length - held) * leak
     if (held > most) most = held
   }
-  for (const side of sides(samples)) for (const s of side) peak = Math.max(peak, Math.abs(s))
+  for (const side of sides(samples)) peak = Math.max(peak, truePeak(side))
   return { lufs: -0.691 + 10 * Math.log10(most), peak: 20 * Math.log10(peak) }
 }
 
@@ -272,7 +299,7 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
     const delta = target === null ? 0 : target - lufs
     const bad = !tier || Math.abs(delta) > SLACK
     if (bad) off++
-    console.log(`${bad ? '✗' : ' '} ${cue.padEnd(16)} ${(tier ?? 'no tier').padEnd(7)} ${lufs.toFixed(1).padStart(6)} LUFS  ${target === null ? '' : `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} dB`.padEnd(9)} peak ${peak.toFixed(1)} dBFS`)
+    console.log(`${bad ? '✗' : ' '} ${cue.padEnd(16)} ${(tier ?? 'no tier').padEnd(7)} ${lufs.toFixed(1).padStart(6)} LUFS  ${target === null ? '' : `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} dB`.padEnd(9)} peak ${peak.toFixed(1)} dBTP`)
     if (!apply || target === null || !bad) continue
     const line = new RegExp(`^  "${cue}": (\\[.*\\]),$`, 'm')
     const m = source.match(line)
@@ -288,7 +315,7 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
     const delta = target - held
     const bad = Math.abs(delta) > SLACK || lufs > BED_CEILING
     if (bad) off++
-    console.log(`${bad ? '✗' : ' '} ${`bed:${bed}@${intensity}`.padEnd(16)} ${'bed'.padEnd(7)} ${held.toFixed(1).padStart(6)} LUFS  ${`${delta >= 0 ? '+' : ''}${delta.toFixed(1)} dB`.padEnd(9)} peak ${peak.toFixed(1)} dBFS, sustained (median 400ms); loudest moment ${lufs.toFixed(1)}`)
+    console.log(`${bad ? '✗' : ' '} ${`bed:${bed}@${intensity}`.padEnd(16)} ${'bed'.padEnd(7)} ${held.toFixed(1).padStart(6)} LUFS  ${`${delta >= 0 ? '+' : ''}${delta.toFixed(1)} dB`.padEnd(9)} peak ${peak.toFixed(1)} dBTP, sustained (median 400ms); loudest moment ${lufs.toFixed(1)}`)
   })
   if (apply) writeFileSync(CUES, source)
   else if (off) { console.log(`${off} off the standard`); process.exitCode = 1 }

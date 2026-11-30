@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { PokerFeedEntry, PokerSeatView } from '../shared/protocol.ts'
-import { classifyGesture, dealTimes, peekTip, pokerClockCue, pokerCues, raiseStops, seatPositions, ELLIPSE, type PokerView, type TracePoint } from './poker.ts'
+import { classifyGesture, dealTimes, peekTip, pokerClockCue, pokerCues, raiseStops, seatPositions, ELLIPSE, LEVEL_AFTER_BUST_MS, type PokerView, type TracePoint } from './poker.ts'
 
 function line(dx: number, dy: number, ms: number, t0 = 0): TracePoint[] {
   const steps = Math.max(1, Math.round(ms / 10))
@@ -83,12 +83,22 @@ test('feed entries play their cue once; an auto fold plays on that phone', () =>
   assert.deepEqual(pokerCues(after, after, 'board'), [])
 })
 
+test('blinds going up wait for a bust in the same frame to finish its fall', () => {
+  const before = view()
+  const both = view({}, [{ player: 'a', kind: 'bust', amount: 3 }, { player: null, kind: 'level', amount: 40 }])
+  assert.deepEqual(pokerCues(before, both, 'board'), [{ cue: 'poker-bust' }, { cue: 'poker-level', offsetMs: LEVEL_AFTER_BUST_MS }])
+  const alone = view({}, [{ player: null, kind: 'level', amount: 40 }])
+  assert.deepEqual(pokerCues(before, alone, 'board'), [{ cue: 'poker-level' }])
+})
+
 test('local countdown ticks once per changed second, never on mount or zero', () => {
   assert.equal(pokerClockCue(null, 4), null)
   assert.equal(pokerClockCue(7, 6), null)
   assert.equal(pokerClockCue(6, 5), 'poker-tick')
   assert.equal(pokerClockCue(5, 5), null)
   assert.equal(pokerClockCue(5, 4), 'poker-tick')
+  assert.equal(pokerClockCue(4, 3), 'tick-last')
+  assert.equal(pokerClockCue(2, 1), 'tick-last')
   assert.equal(pokerClockCue(1, 0), null)
   assert.equal(pokerClockCue(4, 5), null)
   assert.deepEqual(pokerCues(view({ serverTime: 10_000 }), view({ serverTime: 11_000 }), 'a'), [])

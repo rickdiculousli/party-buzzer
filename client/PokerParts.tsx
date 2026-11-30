@@ -260,7 +260,7 @@ export function usePokerCues(frame: PokerView | null, who: string | null) {
   const prev = useRef<PokerView | null>(null)
   useEffect(() => {
     if (!frame || !who) return
-    for (const { cue } of pokerCues(prev.current, frame, who)) play(cue)
+    for (const { cue, offsetMs } of pokerCues(prev.current, frame, who)) play(cue, { offsetMs })
     prev.current = frame
   }, [frame, who])
 }

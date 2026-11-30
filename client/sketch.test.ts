@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, pushChat, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
+import { allAbove, rightFrom, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, pushChat, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
@@ -65,10 +65,46 @@ test('each place rings the bell on G a step up the C pentatonic, never off it', 
   }
 })
 
+const midi = (hz: number) => 69 + 12 * Math.log2(hz / 440)
+const notes = (recipe: { freq?: number; fm?: unknown; delay?: number }[]) =>
+  recipe.filter((l) => l.fm).map((l) => ({ at: l.delay ?? 0, note: Math.round(midi(l.freq!) * 10) / 10 }))
+
+test("the guesser's phone starts on the board's bell for that place and lands on the C above it", () => {
+  let prev = view()
+  for (let place = 0; place < 7; place++) {
+    const correct = [...prev.correct, { seq: place + 1, player: `p${place}`, ms: 1000 }]
+    const next = view({ correct })
+    const [{ rateScale = 1 }] = sketchCues(prev, next, 'board')
+    const [right] = sketchCues(prev, next, `p${place}`)
+    assert.equal(right.cue, 'sketch-right')
+    const bell = midi(783.99 * rateScale)
+    const [start, land] = notes(right.recipe!)
+    assert.ok(Math.abs(start.note - bell) < 0.1, `place ${place}: the phone starts on ${start.note}, the board rings ${bell}`)
+    assert.equal(((Math.round(land.note) % 12) + 12) % 12, 0, `place ${place} lands on ${land.note}`)
+    assert.ok(land.note > bell + 0.5 && land.note <= bell + 12, `place ${place} lands ${land.note - bell} semitones over the bell`)
+    prev = next
+  }
+  assert.deepEqual(notes(rightFrom(783.99)).map((n) => n.note), [79, 84, 88])
+})
+
+test('everyone-got-it starts on the first chord tone above the last bell and keeps its rhythm', () => {
+  const at = (bell: number) => notes(allAbove(bell))
+  assert.deepEqual(at(783.99), [{ at: 0, note: 84 }, { at: 110, note: 88 }, { at: 220, note: 91 }, { at: 330, note: 96 }])
+  assert.deepEqual(at(880), at(783.99))
+  assert.deepEqual(at(1046.5), [{ at: 0, note: 88 }, { at: 110, note: 91 }, { at: 220, note: 96 }])
+  assert.deepEqual(at(1318.51), [{ at: 0, note: 91 }, { at: 110, note: 96 }])
+  assert.deepEqual(at(1567.98), [{ at: 0, note: 96 }])
+  assert.ok(allAbove(1567.98).some((l) => l.source === 'sine' && (l.freq ?? 0) < 200), 'the low C stays under the last note')
+  const one = [{ seq: 1, player: 'g', ms: 900 }, { seq: 2, player: 'h', ms: 1200 }, { seq: 3, player: 'i', ms: 1500 }]
+  const [all] = sketchCues(view({ correct: one.slice(0, 2) }), view({ step: 'reveal', end: 'all', correct: one }), 'board').filter((c) => c.cue === 'sketch-all')
+  assert.equal(notes(all.recipe!)[0].note, 88, 'the third guesser rang C6, so the arpeggio starts on E6')
+})
+
 test('hints, the last five seconds, the way a turn ends, and the end of the match', () => {
   assert.deepEqual(cues(view({ blanks: '______' }), view({ blanks: 'b_____' })), ['sketch-hint'])
   assert.deepEqual(cues(view({ serverTime: 54_100 }), view({ serverTime: 55_100 })), ['sketch-tick'])
   assert.deepEqual(cues(view({ serverTime: 40_000 }), view({ serverTime: 41_000 })), [])
+  assert.deepEqual(cues(view({ serverTime: 56_100 }), view({ serverTime: 57_100 })), ['tick-last'])
   assert.deepEqual(cues(view(), view({ step: 'reveal', end: 'all' })), ['sketch-all'])
   assert.equal(sketchCues(view(), view({ step: 'reveal', end: 'all' }), 'board')[0].offsetMs, COMPLETES_MS)
   assert.deepEqual(cues(view(), view({ step: 'reveal', end: 'timeup' })), ['sketch-timeup'])
