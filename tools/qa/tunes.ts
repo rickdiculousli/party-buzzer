@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { registerHooks } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { mulberry32 } from '../../shared/random.ts'
 
 export type TuneNote = { at: number; ms: number; midi: number | null; to?: number; by: string; gain: number; over?: true }
 export type Tune = { bpm?: number; bars?: number; notes: TuneNote[] }
@@ -13,6 +14,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const TAKES = join(ROOT, '.qa', 'sound', 'takes')
 const TREES = join(ROOT, 'cache', 'tunes')
 const BED_BARS = 4
+const BED_SEED = Math.floor(mulberry32(1)() * 2 ** 31)
 const SOUNDS_HIGHER: Record<string, number> = { vibraphone: 12, 'gm_glockenspiel:0': 12 }
 const OVERTONE = { ratio: 1.9, quieter: 0.67, together: 5 }
 
@@ -89,7 +91,7 @@ async function strudel(): Promise<(code: string, cycles: number) => Promise<Char
         const s = String(v.s ?? 'triangle')
         const midi = written === null ? null : written + (SOUNDS_HIGHER[`${s}:${v.n ?? 0}`] ?? SOUNDS_HIGHER[s] ?? 0) + (typeof v.speed === 'number' && v.speed > 0 ? 12 * Math.log2(v.speed) : 0)
         const rung = v.sustain === 0 && typeof v.decay === 'number' ? v.decay * 1000 : Infinity
-        const held = typeof v.duration === 'number' ? (v.duration + (typeof v.release === 'number' ? v.release : 0)) * 1000 : ((end - begin) / cps) * 1000 * clip
+        const held = ((typeof v.duration === 'number' ? v.duration : ((end - begin) / cps) * clip) + (typeof v.release === 'number' ? v.release : 0)) * 1000
         return { at: (begin / cps) * 1000, ms: Math.min(held, rung), midi, by: midi === null && v.n !== undefined ? `${s}:${v.n}` : s, gain: (typeof v.gain === 'number' ? v.gain : 1) * (typeof v.velocity === 'number' ? v.velocity : 1) }
       })
     } finally {
@@ -100,10 +102,10 @@ async function strudel(): Promise<(code: string, cycles: number) => Promise<Char
 
 export async function tunes(take: string): Promise<Record<string, Tune>> {
   const dir = join(TAKES, take)
-  const meta = JSON.parse(readFileSync(join(dir, 'take.json'), 'utf8')) as { commit: string; sounds: { name: string; kind: string }[] }
+  const meta = JSON.parse(readFileSync(join(dir, 'take.json'), 'utf8')) as { commit: string; dirty?: boolean; sounds: { name: string; kind: string }[] }
   const stored = JSON.parse(readFileSync(join(dir, 'recipes.json'), 'utf8')) as { recipes: Record<string, Layer[]>; beds: Record<string, { bpm: number; bars: number }> }
   const program = JSON.parse(readFileSync(join(ROOT, 'tools', 'qa', 'bench', 'program.json'), 'utf8')) as { variants: Record<string, { cue: string; rateScale: number }> }
-  const at = tree(meta.commit)
+  const at = meta.dirty ? ROOT : tree(meta.commit)
   const table = join(at, 'client', 'band', 'charts.ts')
   const charts = existsSync(table) ? ((await import(pathToFileURL(table).href)).CHARTS as Record<string, Chart>) : {}
   const play = await strudel()
@@ -126,9 +128,8 @@ export async function tunes(take: string): Promise<Record<string, Tune>> {
       const bars = Math.min(BED_BARS, stored.beds[m[1]].bars), len = music.sixteenthOf(m[1]) * 16
       const notes: TuneNote[] = []
       for (let b = 0; b < bars; b++)
-        for (const n of music.bar(m[1], b, Number(m[2]), 1) as { part: string; t: number; layers: Layer[] }[])
-          for (const l of n.layers)
-            for (const note of notesOf([{ ...l, delay: (l.delay ?? 0) + (n.t + b * len) * 1000 }], chart)) notes.push({ ...note, by: `${n.part}: ${note.by}` })
+        for (const n of music.bar(m[1], b, Number(m[2]), BED_SEED) as { part: string; t: number; layers: Layer[] }[])
+          for (const note of notesOf(n.layers.map((l) => ({ ...l, delay: (l.delay ?? 0) + (n.t + b * len) * 1000 })), chart)) notes.push({ ...note, by: `${n.part}: ${note.by}` })
       out[name] = { bpm: stored.beds[m[1]].bpm, bars, notes: notes.sort((a, b) => a.at - b.at) }
     } else if (recipe) out[name] = { notes: notesOf(recipe, chart, variant?.rateScale ?? 1) }
   }

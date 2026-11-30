@@ -1138,8 +1138,13 @@ optimizes a sound. `npm run bench -- take` writes `tune.json` into the take
 as its last step, and `npm run tunes -- 12 15` writes it again into each named
 take (no name: every take): every cue and bed as notes with a pitch, a start
 and a length in milliseconds and what plays them. An oscillator layer is read
-from its frequency, a band layer from the notes its chart wrote, a bed from
-its first four bars at the commit the take was made at. The page draws each
+from its frequency, a band layer from the notes its chart wrote (each as long
+as it is held plus its release), a bed from its first four bars at the commit
+the take was made at, with the seed the bench plays a bed with (the first
+number of its seeded `Math.random`), so the sheet shows the melody and fills
+the take's WAV plays. A take made with uncommitted changes in `client/` or
+`shared/` is read from the working tree, by the tune sheet and by `rescore`
+and `reanalyse`: commit before a take that is to be kept. The page draws each
 sound of the "now" take as notes over time with its tempo in words, plays it
 from the "before" and the "now" take, shows the "before" sheet faintly where
 the notes differ, and keeps a verdict and a note per sound in the browser,
