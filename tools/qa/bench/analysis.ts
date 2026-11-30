@@ -708,7 +708,7 @@ export function stereo(p: Pcm): Stereo {
 export const SPEAKERS = {
   phone: { from: 450, to: 8000 },
   laptop: { from: 180, to: 14000 },
-  tv: { from: 90, to: 16000 },
+  tv: { from: 120, to: 16000 },
 } as const
 export type Speaker = keyof typeof SPEAKERS
 export type Weight = 'none' | 'kept' | 'implied' | 'lost'
@@ -777,7 +777,7 @@ export function translation(p: Pcm): Record<Speaker, Translated> {
   })) as Record<Speaker, Translated>
 }
 
-export type Masking = { marginDb: Record<BandName, number>; realBands: number; audibleBands: number; bestDb: number; worstDb: number }
+export type Masking = { marginDb: Record<BandName, number>; realBands: number; audibleBands: number; bestDb: number; worstDb: number; main: BandName; mainDb: number }
 
 export const REAL_SHARE = 0.05
 
@@ -796,11 +796,16 @@ function smoothed(st: Stft, seconds: number): Float64Array[] {
   })
 }
 
-export function masking(cue: Pcm, bed: Pcm, duckDb = 0, together = false): Masking {
+export function masking(cue: Pcm, bed: Pcm, duckDb = 0, together = false, beforeMs = 0): Masking {
   const a = smoothed(stft(mid(cue), cue.rate, BANDS, 0.01), 0.1)
   const b = smoothed(stft(mid(bed), bed.rate, BANDS, 0.01), 0.1)
   const cueDb = a.map((v) => db10(Math.max(...v)))
-  const bedDb = b.map((v, i) => db10(together ? v[Math.min(v.length - 1, a[i].indexOf(Math.max(...a[i])))] : percentile(v, 0.9)) + duckDb)
+  const back = Math.round(beforeMs / 10)
+  const at = (v: Float64Array, i: number) => {
+    const k = Math.min(v.length - 1, a[i].indexOf(Math.max(...a[i])))
+    return Math.max(...v.subarray(Math.max(0, k - back), k + 1))
+  }
+  const bedDb = b.map((v, i) => db10(together ? at(v, i) : percentile(v, 0.9)) + duckDb)
   const top = Math.max(...cueDb)
   const margin = cueDb.map((v, i) => clamp(v - bedDb[i], -60, 60))
   const heard = margin.filter((_, i) => cueDb[i] >= top - 30)
@@ -808,8 +813,11 @@ export function masking(cue: Pcm, bed: Pcm, duckDb = 0, together = false): Maski
   const energy = a.map((v) => v.reduce((sum, e) => sum + e, 0))
   const whole = energy.reduce((sum, e) => sum + e, 0)
   const real = margin.filter((_, i) => whole > 0 && energy[i] >= whole * REAL_SHARE)
+  const strongest = energy.indexOf(Math.max(...energy))
   return {
     marginDb: Object.fromEntries(BANDS.map((band, i) => [band.name, round(margin[i], 1)])) as Record<BandName, number>,
+    main: BANDS[strongest].name,
+    mainDb: round(margin[strongest], 1),
     realBands: real.length,
     audibleBands: real.filter((v) => v >= 6).length,
     bestDb: round(Math.max(...heard), 1),
@@ -909,6 +917,7 @@ export type Shape = {
   within6Ms: number
   decay: { first10Ms: number | null; next10Ms: number | null; to20Ms: number | null; earlyDbPer100: number | null; lateDbPer100: number | null; ratio: number | null }
   cliff: { db: number; atMs: number; fromDb: number; overDb: number }
+  late: { db: number; atMs: number; fromDb: number; overDb: number } | null
   underDb: number
   body: { db: number; within6Ms: number; ratio: number | null; cliffDb: number } | null
   bands: { peakMs: Record<BandName, number | null>; downMs: Record<BandName, number | null>; alike: number | null }
@@ -928,6 +937,7 @@ function crossing(db: ArrayLike<number>, from: number, to: number, floor: number
 }
 
 const FALL_DB = 20
+export const LATE = { fromDb: 20, toDb: 40, floorDb: 50 }
 const TAIL_DB = [30, 50]
 export const BODY = { fromMs: 30, toMs: 130, headDb: 6 }
 
@@ -936,7 +946,7 @@ export function shapeOf(p: Pcm, s: Series, a: Anatomy): Shape {
   if (a.durationMs <= 0)
     return {
       eventMs: 0, peakMs: 0, within3Ms: 0, within6Ms: 0, decay: NO_DECAY,
-      cliff: { db: 0, atMs: 0, fromDb: 0, overDb: 0 }, underDb: -60, body: null, bands: { peakMs: NO_BANDS, downMs: NO_BANDS, alike: null }, tail: NO_TAIL,
+      cliff: { db: 0, atMs: 0, fromDb: 0, overDb: 0 }, late: null, underDb: -60, body: null, bands: { peakMs: NO_BANDS, downMs: NO_BANDS, alike: null }, tail: NO_TAIL,
       events: { peakDb: [], dipDb: [], fallDbPer100: [] }, dipDb: null,
     }
   const db = Float64Array.from(s.level, (v) => db10(v))
@@ -969,6 +979,20 @@ export function shapeOf(p: Pcm, s: Series, a: Anatomy): Shape {
   const drop = drops.reduce((most, d) => Math.max(most, d), 0)
   const at = drop > 0 ? drops.findLastIndex((d) => d >= drop - 1) : pk
   const before = at - per100 >= reach(3) ? Math.max(0, held[at - per100] - held[at]) : drop
+
+  let late: Shape['late'] = null
+  if (fell) {
+    const deep = Float64Array.from(db, (v) => Math.max(v, peak - LATE.floorDb))
+    let most = -1, k = Math.ceil(c20)
+    for (let i = Math.ceil(c20); i + per100 < n && db[i] >= peak - LATE.toDb; i++) {
+      const d = deep[i] - deep[i + per100]
+      if (d > most) { most = d; k = i }
+    }
+    if (most >= 0) {
+      const prior = Math.max(0, deep[Math.max(pk, k - per100)] - deep[k])
+      late = { db: round(most, 1), atMs: k * step, fromDb: round(db[k] - peak, 1), overDb: round(most - prior, 1) }
+    }
+  }
 
   const from = Math.min(n - 1, pk + Math.round(BODY.fromMs / step))
   const level = percentile(db.subarray(from, Math.min(n, pk + Math.round(BODY.toMs / step) + 1)), 0.5)
@@ -1038,6 +1062,7 @@ export function shapeOf(p: Pcm, s: Series, a: Anatomy): Shape {
       ? { first10Ms: round(first10, 0), next10Ms: round(next10, 0), to20Ms: round(first10 + next10, 0), earlyDbPer100: round(1000 / first10, 1), lateDbPer100: round(1000 / next10, 1), ratio: round(first10 / next10, 2) }
       : NO_DECAY,
     cliff: { db: round(drop, 1), atMs: at * step, fromDb: round(held[at] - peak, 1), overDb: round(drop - before, 1) },
+    late,
     underDb: round(Math.max(-60, db10(all > 0 ? low / all : 0)), 1),
     body,
     bands: { peakMs: named((i) => tops[i] * step), downMs: named((i) => downs[i]), alike: pairs ? round(together / pairs, 2) : null },

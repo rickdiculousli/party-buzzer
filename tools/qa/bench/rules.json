@@ -40,6 +40,7 @@
         {"id": "decays", "metric": "shape.decay.ratio", "pass": [null, 1.5], "warn": [null, 2.7], "unit": "times", "weight": 2, "high": "holds, then drops: its second 10 dB falls {value} as fast as its first; a hit falls away evenly or slows ({target})"},
         {"id": "body-decays", "metric": "shape.body.ratio", "pass": [null, 2], "warn": [null, 6.6], "unit": "times", "high": "its head stands over a body that holds, then drops: from the body's own level its second 10 dB falls {value} as fast as its first; wants {target}"},
         {"id": "gate", "metric": "shape.cliff.overDb", "pass": [null, 9.5], "warn": [null, 13], "unit": "dB", "when": {"metric": "shape.decay.to20Ms", "atLeast": 200}, "high": "gated: inside its top 20 dB one 100 ms step falls {value} more than the 100 ms before it; wants {target}"},
+        {"id": "snap", "metric": "shape.late.overDb", "pass": [null, 9.5], "warn": [null, 13], "unit": "dB", "weight": 2, "high": "snaps off: between 20 and 40 dB under its peak one 100 ms step falls {value} more than the 100 ms before it; a note dies away ({target}), so its release is too short for its level"},
         {"id": "tail", "metric": "anatomy.t60Ms", "pass": [280, 1900], "warn": [180, 3000], "unit": "ms", "weight": 2, "low": "no tail: decays 60 dB in {value}, so it sits in no room; wants {target}", "high": "tail rings {value}; wants {target}", "needs": {"metric": "shape.tail.tonality", "pass": [null, 0.86], "warn": [null, 0.97], "when": {"metric": "shape.tail.widthDb", "atMost": -24}, "high": "its tail is a bare tone, centred and dry: tonality {value} from 30 dB under its peak down; a tail in a room is diffuse ({target}) or wide"}},
         {"id": "width", "metric": "stereo.widthDb", "pass": [-24, null], "warn": [-81, null], "unit": "dB", "low": "mono: side is {value} against mid; a tail in a room has width ({target})"},
         {"id": "tv", "on": "board", "metric": "translation.tv.lostDb", "pass": [-2.5, null], "warn": [-4.5, null], "unit": "dB", "low": "a TV speaker drops {value} of it; wants {target}"},
@@ -59,6 +60,9 @@
         {"id": "attack", "metric": "anatomy.riseMs", "pass": [null, 22], "warn": [null, 35], "unit": "ms", "high": "soft attack: {value}; wants {target}"},
         {"id": "weight", "metric": "shape.underDb", "pass": [-43, null], "warn": [-53, null], "unit": "dB", "when": {"metric": "masking.realBands", "atLeast": 1}, "low": "no weight under its notes: below 250 Hz holds {value} of its last strike; a sting over a bed wants {target}"},
         {"id": "decays", "metric": "shape.decay.ratio", "pass": [null, 3.8], "warn": [null, 11], "unit": "times", "weight": 2, "high": "holds, then drops: its second 10 dB falls {value} as fast as its first; a sting rings away ({target})"},
+        {"id": "hold", "metric": "shape.within6Ms", "pass": [null, 235], "warn": [null, 340], "unit": "ms", "high": "a held block: its last strike stays within 6 dB of its peak for {value}; a sting rings away ({target})"},
+        {"id": "gate", "metric": "shape.cliff.overDb", "pass": [null, 2.5], "warn": [null, 13], "unit": "dB", "when": {"metric": "shape.decay.to20Ms", "atLeast": 200}, "high": "gated: inside its top 20 dB one 100 ms step falls {value} more than the 100 ms before it; a sting rings away ({target})"},
+        {"id": "snap", "metric": "shape.late.overDb", "pass": [null, 9.5], "warn": [null, 13], "unit": "dB", "weight": 2, "high": "snaps off: between 20 and 40 dB under its peak one 100 ms step falls {value} more than the 100 ms before it; a note dies away ({target}), so its release is too short for its level"},
         {"id": "tail", "metric": "anatomy.t60Ms", "pass": [150, 3000], "warn": [100, 4500], "unit": "ms", "weight": 2, "low": "cut short: decays 60 dB in {value}; a sting rings {target}", "high": "rings {value}; wants {target}"},
         {"id": "width", "metric": "stereo.widthDb", "pass": [-24, null], "warn": [-81, null], "unit": "dB", "low": "mono: side is {value} against mid; wants {target}"},
         {"id": "phone", "on": "phone", "metric": "translation.phone.lostDb", "pass": [-4.5, null], "warn": [-7, null], "unit": "dB", "low": "a phone speaker drops {value} of it; wants {target}"},
@@ -76,6 +80,7 @@
         {"id": "layers", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "low": "thin: {value} of 6 carry energy; wants {target}"},
         {"id": "hold", "metric": "shape.within6Ms", "pass": [null, 120], "warn": [null, 190], "unit": "ms", "weight": 2, "high": "a held block: its last strike stays within 6 dB of its peak for {value}; wants {target}"},
         {"id": "decays", "metric": "shape.decay.ratio", "pass": [null, 3.7], "warn": [null, 8.6], "unit": "times", "weight": 2, "high": "holds, then drops: its second 10 dB falls {value} as fast as its first; wants {target}"},
+        {"id": "snap", "metric": "shape.late.overDb", "pass": [null, 9.5], "warn": [null, 13], "unit": "dB", "weight": 2, "high": "snaps off: between 20 and 40 dB under its peak one 100 ms step falls {value} more than the 100 ms before it; a note dies away ({target}), so its release is too short for its level"},
         {"id": "tail", "metric": "anatomy.t60Ms", "pass": [130, 3000], "warn": [90, 4500], "unit": "ms", "low": "cut short: decays 60 dB in {value}; wants {target}", "high": "rings {value}; wants {target}"},
         {"id": "width", "metric": "stereo.widthDb", "pass": [-24, null], "warn": [-81, null], "unit": "dB", "low": "mono: side is {value} against mid; wants {target}"},
         {"id": "phone", "on": "phone", "metric": "translation.phone.lostDb", "pass": [-7, null], "warn": [-12, null], "unit": "dB", "low": "a phone speaker drops {value} of it; wants {target}"},
@@ -90,6 +95,7 @@
         {"id": "strike", "metric": "anatomy.riseMs", "pass": [null, 10], "warn": [null, 20], "unit": "ms", "high": "not struck: {value} to rise; wants {target}"},
         {"id": "partials", "metric": "spectrum.occupied", "pass": [2, null], "warn": [1, null], "unit": "bands", "low": "a bare tone: energy in {value} only; a struck note has an upper partial ({target})"},
         {"id": "ring", "metric": "anatomy.t60Ms", "pass": [120, 3000], "warn": [70, 4500], "unit": "ms", "low": "a blip: decays 60 dB in {value}; a chime rings {target}", "high": "rings {value}; wants {target}", "weight": 2},
+        {"id": "snap", "metric": "shape.late.overDb", "pass": [null, 9.5], "warn": [null, 13], "unit": "dB", "weight": 2, "high": "snaps off: between 20 and 40 dB under its peak one 100 ms step falls {value} more than the 100 ms before it; a note dies away ({target}), so its release is too short for its level"},
         {"id": "length", "metric": "anatomy.durationMs", "pass": [150, 2000], "warn": [60, 4000], "unit": "ms", "low": "too short to carry a pitch: {value}; wants {target}", "high": "long for a signal: {value}; wants {target}"},
         {"id": "phone", "on": "phone", "metric": "translation.phone.lostDb", "pass": [-3, null], "warn": [-7, null], "unit": "dB", "low": "a phone speaker drops {value} of it; wants {target}"},
         {"id": "harsh", "metric": "spectrum.harshDb", "pass": [null, 7], "warn": [null, 12], "unit": "dB", "high": "piercing: a 2 to 5 kHz band stands {value} over its neighbours; wants {target}", "when": {"metric": "spectrum.flatness", "atLeast": 0.05}},
@@ -146,6 +152,7 @@
         {"id": "tail", "metric": "anatomy.t60Ms", "pass": [700, 4000], "warn": [300, 6000], "unit": "ms", "low": "cut short: decays 60 dB in {value}; wants {target}", "high": "rings {value}; wants {target}", "weight": 2},
         {"id": "arrival", "metric": "shape.decay.earlyDbPer100", "pass": [1.4, null], "warn": [0.45, null], "unit": "dB per 100 ms", "weight": 2, "low": "the arrival is held flat: its last chord loses {value} over its first 10 dB; an arrival rings down at {target}"},
         {"id": "release", "metric": "shape.decay.ratio", "pass": [null, 3], "warn": [null, 11], "unit": "times", "high": "the arrival is held, then let go: its second 10 dB falls {value} as fast as its first; wants {target}"},
+        {"id": "snap", "metric": "shape.late.overDb", "pass": [null, 9.5], "warn": [null, 13], "unit": "dB", "weight": 2, "high": "snaps off: between 20 and 40 dB under its peak one 100 ms step falls {value} more than the 100 ms before it; a note dies away ({target}), so its release is too short for its level"},
         {"id": "width", "metric": "stereo.widthDb", "pass": [-20, null], "warn": [-30, null], "unit": "dB", "low": "mono: side is {value} against mid; an arrival fills the room ({target})", "weight": 2},
         {"id": "tv", "on": "board", "metric": "translation.tv.lostDb", "pass": [-2, null], "warn": [-4, null], "unit": "dB", "low": "a TV speaker drops {value} of it; wants {target}"},
         {"id": "harsh", "metric": "spectrum.harshDb", "pass": [null, 8], "warn": [null, 12], "unit": "dB", "high": "harsh: a 2 to 5 kHz band stands {value} over its neighbours; wants {target}"}
@@ -156,6 +163,8 @@
       "rules": [
         {"id": "swell", "metric": "anatomy.riseMs", "pass": [3, null], "warn": [0.5, null], "unit": "ms", "low": "clicks in: rises in {value}; air swells ({target})"},
         {"id": "moves", "metric": "spectrum.centroidRangeOct", "pass": [0.5, null], "warn": [0.25, null], "unit": "octaves", "low": "static: its spectrum moves {value}; a pass moves ({target})", "weight": 2},
+        {"id": "rumble", "metric": "spectrum.share.bass", "pass": [null, 0.05], "warn": [null, 0.35], "weight": 2, "high": "rumbles: {value} of it sits at 60 to 250 Hz; a pass of air sits above ({target})", "needs": {"metric": "spectrum.share.sub", "pass": [null, 0.02], "warn": [null, 0.08], "high": "rumbles: {value} of it sits under 60 Hz; a pass of air sits above ({target})"}},
+        {"id": "hiss", "metric": "spectrum.share.air", "pass": [null, 0.36], "warn": [null, 0.61], "weight": 2, "high": "a hiss: {value} of it sits above 6 kHz, which a TV and older ears lose; wants {target}"},
         {"id": "phone", "on": "phone", "metric": "translation.phone.lostDb", "pass": [-8.5, null], "warn": [-14, null], "unit": "dB", "low": "nearly silent on a phone: the speaker drops {value}; wants {target}", "weight": 2},
         {"id": "harsh", "metric": "spectrum.harshDb", "pass": [null, 9], "warn": [null, 13], "unit": "dB", "high": "hissy: a 2 to 5 kHz band stands {value} over its neighbours; wants {target}"}
       ]
@@ -241,7 +250,7 @@
 
   "familyRules": {
     "key": {"cents": 35, "minHz": 70, "minTonality": 0.5, "floorDb": -20, "pass": 0.85, "warn": 0.65, "weight": 2},
-    "line": {"minMs": 50, "glide": 0.5, "withinDb": 15, "joinMs": 60, "joinOctaves": 1, "strikeMs": 30},
+    "line": {"minMs": 50, "glide": 0.5, "glideMs": 60, "withinDb": 15, "joinMs": 60, "joinOctaves": 1, "strikeMs": 30},
     "contour": {"positiveHold": -0.5, "negativeFall": -1, "home": [0], "resolveOn": [0, 4], "weight": 2},
     "motif": {"pass": 0.6, "warn": 0.4, "weight": 2},
     "echo": {"overDb": 1, "weight": 2},
@@ -254,10 +263,11 @@
   },
 
   "overlapRules": {
-    "clash": {"intervals": [1, 6, 11], "minMs": 20, "passMs": 40, "warnMs": 100, "withinDb": 15, "weight": 2},
+    "clash": {"intervals": [1, 6, 11], "minMs": 20, "passMs": 40, "warnMs": 100, "withinDb": 15, "weight": 2, "long": {"intervals": [2], "ringMs": 200}},
     "land": {"passMs": 15, "warnMs": 30, "weight": 1},
+    "inside": {"passMs": 15, "warnMs": 30, "weight": 1},
     "peak": {"pass": -1.5, "warn": -0.5, "weight": 1},
-    "heard": {"weight": 1},
+    "heard": {"weight": 1, "beforeMs": 50, "mainDb": -5, "warnDb": -10},
     "bed": {"fadeMs": 300, "aheadMs": 150}
   },
 
@@ -266,17 +276,23 @@
     {"id": "leader>phone-up", "about": "The first buzz slams on the board; the winner's phone says you are up when the buzz window closes, a second later.", "members": [{"sound": "leader"}, {"sound": "phone-up", "at": 1000, "on": "phone"}]},
     {"id": "penalty+phone-out", "about": "A wrong answer: the board's verdict, and the player's phone played late so its first note lands on the board's first reed note.", "members": [{"sound": "penalty"}, {"sound": "phone-out", "at": 260, "on": "phone"}], "land": [["phone-out", "penalty"]]},
     {"id": "award+phone-award", "about": "A right answer: the board's verdict, and the player's phone played late so its first note lands on the board's first bell.", "members": [{"sound": "award"}, {"sound": "phone-award", "at": 260, "on": "phone"}], "land": [["phone-award", "award"]]},
-    {"id": "award+climb", "about": "A right answer that moves a row up the standings: the climb plays in the same frame as the award.", "members": [{"sound": "award"}, {"sound": "climb"}]},
+    {"id": "award+climb", "about": "A right answer that moves a row up the standings: the climb plays in the same frame as the award.", "members": [{"sound": "award"}, {"sound": "climb"}], "inside": [["climb", "award"]]},
     {"id": "leader+stamp", "about": "The first buzz slams and two late buzzers stamp under it, spaced as the board spaces marks (100 ms apart at least).", "members": [{"sound": "leader"}, {"sound": "stamp", "at": 100}, {"sound": "stamp", "at": 200}]},
     {"id": "time-up", "about": "The countdown reaches zero: the tension bed's cycle restarts there and the bed stops as time-up plays.", "members": [{"sound": "bed-tension-1", "stopMs": 4000}, {"sound": "time-up", "at": 4000}]},
+    {"id": "time-up+leader", "about": "A buzz the server accepted just before the countdown closed: time-up plays on the audio clock and the slam lands when the buzz arrives, about 170 ms later.", "members": [{"sound": "time-up"}, {"sound": "leader", "at": 170}]},
+    {"id": "tug-win", "about": "Tug ends: the last pull knocks, the results play the award and the winning side's podium stab lands about 115 ms into it.", "members": [{"sound": "award"}, {"sound": "podium", "at": 115}, {"sound": "stamp", "rate": 1.335}]},
     {"id": "tick-last", "about": "The last three seconds of the countdown, a heavy tick each second over the tension bed, which reaches zero at 4000 ms.", "members": [{"sound": "bed-tension-1"}, {"sound": "tick-last", "at": 1000}, {"sound": "tick-last", "at": 2000}, {"sound": "tick-last", "at": 3000}]},
     {"id": "finale", "about": "Third place, second place a tone higher, then the winner, as the finale plays them.", "members": [{"sound": "podium"}, {"sound": "podium-2nd", "at": 2500}, {"sound": "fanfare", "at": 5000}]},
     {"id": "sketch-turn+sketch-yours", "about": "A Sketch turn starts: the board's single C and the drawer's phone playing the call up from it, in the same frame.", "members": [{"sound": "sketch-turn"}, {"sound": "sketch-yours", "on": "phone"}], "land": [["sketch-yours", "sketch-turn"]]},
     {"id": "sketch-last-guess", "about": "The last guesser gets the word: the board rings its bell on G and plays the turn's end 110 ms later, up the C chord from it, while the guesser's phone finishes G up to C.", "members": [{"sound": "sketch-got"}, {"sound": "sketch-all", "at": 110}, {"sound": "sketch-right", "on": "phone"}], "land": [["sketch-right", "sketch-got"]]},
-    {"id": "poker-pot", "about": "A pot is won: the win plays as the pot starts its slide to the winner and lands with the push about 600 ms later.", "members": [{"sound": "poker-win"}, {"sound": "poker-sweep"}, {"sound": "poker-push", "at": 600}]},
-    {"id": "poker-next-hand", "about": "A player busts as the next hand starts: the bust and the dealer button's move in one frame.", "members": [{"sound": "poker-bust"}, {"sound": "poker-puck"}]},
+    {"id": "sketch-last-guess-3", "about": "The last guess with 3 players: guesser 2 gets the word, so the board rings the bell at rate 1.122 (its place rate) and plays the turn's end 110 ms later, while the guesser's phone plays its own G-to-C from G.", "members": [{"sound": "sketch-got", "rate": 1.122}, {"sound": "sketch-all", "at": 110}, {"sound": "sketch-right", "on": "phone"}], "land": [["sketch-right", "sketch-got"]]},
+    {"id": "sketch-last-guess-4", "about": "The last guess with 4 players: guesser 3 gets the word, so the board rings the bell at rate 1.335 (its place rate) and plays the turn's end 110 ms later, while the guesser's phone plays its own G-to-C from G.", "members": [{"sound": "sketch-got", "rate": 1.335}, {"sound": "sketch-all", "at": 110}, {"sound": "sketch-right", "on": "phone"}], "land": [["sketch-right", "sketch-got"]]},
+    {"id": "sketch-last-guess-5", "about": "The last guess with 5 players: guesser 4 gets the word, so the board rings the bell at rate 1.498 (its place rate) and plays the turn's end 110 ms later, while the guesser's phone plays its own G-to-C from G.", "members": [{"sound": "sketch-got", "rate": 1.498}, {"sound": "sketch-all", "at": 110}, {"sound": "sketch-right", "on": "phone"}], "land": [["sketch-right", "sketch-got"]]},
+    {"id": "poker-pot", "about": "A pot is won: the win plays as the pot starts its slide to the winner and lands with the push 650 ms later at the soonest, after an uncontested street.", "members": [{"sound": "poker-win"}, {"sound": "poker-sweep"}, {"sound": "poker-push", "at": 650}]},
+    {"id": "poker-pot-contested", "about": "A pot won after a contested street: the bets sweep in first, so the push lands 1.1 to 1.6 s after the win; this row takes the soonest.", "members": [{"sound": "poker-win"}, {"sound": "poker-sweep"}, {"sound": "poker-push", "at": 1100}]},
+    {"id": "poker-next-hand", "about": "A player busts as the next hand starts: the bust and the dealer button's move in one frame, and the blinds going up, held back until the bust has fallen (the level member's at).", "members": [{"sound": "poker-bust"}, {"sound": "poker-puck"}, {"sound": "poker-level", "at": 700}]},
     {"id": "poker-street", "about": "A betting round ends: the bets sweep to the pot as the next card is dealt; the chips land about 560 ms in and the card turns about 910 ms in.", "members": [{"sound": "poker-sweep"}, {"sound": "poker-deal"}, {"sound": "poker-chips", "at": 560}, {"sound": "poker-flip", "at": 910}]},
-    {"id": "poker-allin", "about": "A player goes all in: the board's all-in plays from the feed and the chips land on the felt about 800 ms later.", "members": [{"sound": "poker-allin"}, {"sound": "poker-chips", "at": 800}]}
+    {"id": "poker-allin", "about": "A player goes all in: the board's all-in plays from the feed and the chips land on the felt about 700 ms later.", "members": [{"sound": "poker-allin"}, {"sound": "poker-chips", "at": 700}]}
   ],
 
   "families": [
@@ -288,6 +304,8 @@
       "pairs": [
         {"call": "open", "response": "award", "kind": "positive"},
         {"call": "open", "response": "penalty", "kind": "negative"},
+        {"call": "leader", "response": "award", "kind": "positive"},
+        {"call": "leader", "response": "penalty", "kind": "negative"},
         {"call": "award", "response": "penalty", "kind": "mirror"}
       ],
       "alike": [["award", "penalty"]],
@@ -298,6 +316,7 @@
       "about": "A clock that tightens, then runs out, over a bed in A minor.",
       "members": ["tick", "tick-last", "time-up"],
       "key": {"tonic": "A", "scale": "minor"},
+      "home": "C",
       "pairs": [
         {"call": "tick-last", "response": "time-up", "kind": "negative"}
       ]
@@ -340,7 +359,7 @@
         {"call": "phone-open", "response": "sketch-turn", "kind": "echo"},
         {"call": "phone-up", "response": "sketch-yours", "kind": "echo"},
         {"call": "award", "response": "sketch-got", "kind": "echo"},
-        {"call": "award", "response": "sketch-right", "kind": "echo"},
+        {"call": "phone-award", "response": "sketch-right", "kind": "echo"},
         {"call": "time-up", "response": "sketch-timeup", "kind": "echo"},
         {"call": "tick", "response": "sketch-tick", "kind": "echo"}
       ],

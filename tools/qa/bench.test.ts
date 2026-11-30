@@ -6,8 +6,8 @@ import { decodeWav, encodeWav, trim } from './bench/audio.ts'
 import { type Pcm, mono, noteOf, truePeak } from './bench/dsp.ts'
 import { picture, thumb } from './bench/picture.ts'
 import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
-import { type Bases, type Rules, check, describe, entryFor, judge, judgeFamily, lineOf, loadRules, motif, scoreOf, takeScore } from './bench/rules.ts'
-import { judgeOverlap } from './bench/overlaps.ts'
+import { type Bases, type Rules, check, playedOf, describe, entryFor, judge, judgeFamily, lineOf, loadRules, motif, scoreOf, takeScore } from './bench/rules.ts'
+import { atRate, judgeOverlap } from './bench/overlaps.ts'
 import { takeFile } from './bench/serve.ts'
 
 const RATE = 48_000
@@ -199,6 +199,14 @@ test('a decaying burst falls evenly; a held block with a gated end holds, then s
   assert.ok(bare.underDb < -40, `a 1 kHz tone has no lows under it: ${bare.underDb}`)
 })
 
+test('a note that dies evenly and then snaps off 25 dB down reads a step under the top 20 dB; a long release does not', () => {
+  const note = (snapAt: number | null) => shapeOf(lead(make(1.4, (t) => 0.5 * Math.sin(TAU * 440 * t) * 10 ** (-60 * t / 20) * Math.min(1, t / 0.003) * (snapAt === null || t < snapAt ? 1 : 10 ** (-80 * (t - snapAt) / 0.06 / 20)))))
+  const snapped = note(0.42), released = note(null)
+  assert.ok(snapped.cliff.overDb < 4, `the top 20 dB fall evenly: ${snapped.cliff.overDb}`)
+  assert.ok(snapped.late!.overDb > 13 && snapped.late!.fromDb < -20, `the snap: ${snapped.late!.db} dB, ${snapped.late!.overDb} over, from ${snapped.late!.fromDb}`)
+  assert.ok(Math.abs(released.late!.overDb) < 3, `an even fall to 40 dB down: ${released.late!.overDb}`)
+})
+
 test('a head over a held body: the body reading shows the hold the peak hides', () => {
   const x = new Float32Array(RATE)
   x.set(make(0.4, (t) => Math.sin(TAU * 1000 * t) * (t < 0.012 ? 0.9 : 0.25) * Math.min(1, t / 0.001, (0.4 - t) / 0.01)), 2400)
@@ -316,7 +324,7 @@ const RULES: Rules = {
   sounds: { 'bed-*': { role: 'bed' }, hit: { role: 'impact', tier: 'hero' } },
   familyRules: {
     key: { cents: 35, minHz: 70, minTonality: 0.5, floorDb: -20, pass: 0.85, warn: 0.65, weight: 2 },
-    line: { minMs: 50, glide: 0.5, withinDb: 15, joinMs: 60, joinOctaves: 1, strikeMs: 30 },
+    line: { minMs: 50, glide: 0.5, glideMs: 60, withinDb: 15, joinMs: 60, joinOctaves: 1, strikeMs: 30 },
     contour: { positiveHold: -0.5, negativeFall: -1, home: [0], resolveOn: [0, 4], weight: 2 },
     motif: { pass: 0.6, warn: 0.4, weight: 2 },
     echo: { overDb: 1, weight: 2 },
@@ -394,19 +402,20 @@ test('a family is judged on key, call and answer, motif, register, distinctness 
   const thudded = heard(analyze(mono(drummed, RATE)).metrics)
   assert.deepEqual(thudded.midi.map(Math.round), [79, 84], 'a drum that drops in pitch before the notes is no part of the phrase')
 
-  const call = tune([[523.25, 0], [783.99, 0.2]]), home = fourthUp, down = tune([[783.99, 0], [523.25, 0.2]]), sour = tune([[415.3, 0], [554.37, 0.2]])
+  const call = tune([[523.25, 0], [783.99, 0.2]]), home = fourthUp, down = tune([[659.26, 0], [440, 0.2]]), onto = tune([[783.99, 0], [523.25, 0.2]]), sour = tune([[415.3, 0], [554.37, 0.2]])
   const far = tune([[196, 0], [261.63, 0.2]])
   const family = {
-    id: 'q', members: ['call', 'home', 'down', 'sour', 'far', 'fourth'], key: { tonic: 'C', scale: 'major' },
+    id: 'q', members: ['call', 'home', 'down', 'onto', 'sour', 'far', 'fourth'], key: { tonic: 'C', scale: 'major' },
     pairs: [
       { call: 'call', response: 'home', kind: 'positive' as const }, { call: 'call', response: 'down', kind: 'negative' as const },
+      { call: 'call', response: 'onto', kind: 'negative' as const },
       { call: 'home', response: 'down', kind: 'mirror' as const },
       { call: 'call', response: 'far', kind: 'positive' as const },
       { call: 'fourth', response: 'call', kind: 'positive' as const },
     ],
   }
   const rules = { ...RULES, sounds: { call: { tier: 'hero' }, home: { tier: 'signal' }, down: { tier: 'hero' }, sour: { tier: 'hero' } } }
-  const sounds = { call, home, down, sour, far, fourth }
+  const sounds = { call, home, down, onto, sour, far, fourth }
   const verdict = judgeFamily(rules, family, sounds)
   const status = (id: string) => verdict.results.find((r) => r.id === id)?.status
   assert.equal(status('key call'), 'pass')
@@ -417,6 +426,7 @@ test('a family is judged on key, call and answer, motif, register, distinctness 
   assert.equal(status('answer fourth>call'), 'warn', 'an answer that ends on the fifth has not resolved')
   assert.equal(status('motif call>home'), 'pass')
   assert.equal(status('answer call>down'), 'pass')
+  assert.equal(status('answer call>onto'), 'fail', 'a fall onto the tonic is not bad news')
   assert.equal(status('motif call>down'), 'pass')
   assert.equal(status('register call>home'), 'pass')
   assert.equal(status('register call>far'), 'warn', 'the answer starts two octaves under the note the call ended on')
@@ -456,6 +466,12 @@ test('the line joins a note the tracker flips an octave, never a thud and a stab
   const line = (m: Metrics) => lineOf(m, RULES.familyRules.line).midi
   assert.deepEqual(line(withNotes([[0, 80, 64], [85, 120, 76]])), [64], 'an octave flip inside one note')
   assert.deepEqual(line(withNotes([[0, 60, 48], [65, 300, 84]])), [48, 84], 'three octaves apart: two notes')
+  const glide = (lengthMs: number) => {
+    const m = withNotes([[0, lengthMs, 52], [280, 120, 79]])
+    return { ...m, melody: { ...m.melody, notes: m.melody.notes.map((n, i) => (i ? n : { ...n, startMidi: 55, endMidi: 47 })) } } as Metrics
+  }
+  assert.deepEqual(line(glide(40)), [79], 'a 40 ms drop is a drum, no part of the phrase')
+  assert.deepEqual(line(glide(125)), [52, 79], 'a 125 ms dive as loud as the bells is heard as part of it')
 })
 
 test('roughness is beating partials by the Plomp and Levelt curve; noise and clicks have none', () => {
@@ -509,7 +525,7 @@ test('sounds that play together are judged for clashes, landing together, peak a
   }
   const rules = { ...RULES, overlapRules: loadRules().overlapRules }
   const pair = (b: string, at = 0, on?: string) => ({ id: 'x', members: [{ sound: 'a' }, { sound: b, at, on }], land: [[b, 'a']] as [string, string][] })
-  const sounds = { a: note(440), semitone: note(466.16), fifth: note(659.26), loud: note(659.26, 0.9), faint: note(659.26, 0.002) }
+  const sounds = { a: note(440), semitone: note(466.16), fifth: note(659.26), tone: note(493.88), loud: note(659.26, 0.9), faint: note(659.26, 0.002) }
   const status = (o: ReturnType<typeof pair>, id: string) => judgeOverlap(rules, o, sounds).results.find((r) => r.id === id)?.status
   assert.equal(status(pair('semitone'), 'clash'), 'fail')
   assert.equal(status(pair('fifth'), 'clash'), 'pass')
@@ -522,6 +538,31 @@ test('sounds that play together are judged for clashes, landing together, peak a
   assert.equal(status(pair('loud', 0, 'phone'), 'peak'), undefined, 'a phone and the board do not mix electrically')
   assert.equal(status(pair('faint', 0, 'phone'), 'heard faint'), undefined)
   assert.equal(judgeOverlap(rules, pair('gone'), sounds).results[0].status, 'skip')
+  assert.equal(status(pair('tone'), 'clash'), 'fail', 'a whole tone between two notes that ring')
+  const clipped = { ...sounds.tone, metrics: { ...sounds.tone.metrics, melody: { ...sounds.tone.metrics.melody, notes: sounds.tone.metrics.melody.notes.map((n) => ({ ...n, lengthMs: 150 })) } } }
+  assert.equal(judgeOverlap(rules, pair('tone'), { ...sounds, tone: clipped }).results.find((r) => r.id === 'clash')?.status, 'pass', 'a whole tone that does not ring is a passing step')
+  const rated = (rate: number) => judgeOverlap(rules, { id: 'r', members: [{ sound: 'a' }, { sound: 'a', at: 0, rate }] }, sounds).results.find((r) => r.id === 'clash')?.status
+  assert.equal(rated(1.1225), 'fail', 'A4 at rate 1.1225 is B4, a tone above')
+  assert.equal(rated(1.4983), 'pass', 'at 1.4983 it is a fifth above')
+  const rateHeard = atRate(sounds.a, 2)
+  near(rateHeard.metrics.melody.notes[0].midi - sounds.a.metrics.melody.notes[0].midi, 12, 0.01, 'an octave up')
+  near(rateHeard.pcm.left.length, sounds.a.pcm.left.length / 2, 1, 'in half the time')
+  const order = (inside: [string, string]) => judgeOverlap(rules, { id: 'o', members: [{ sound: 'a' }, { sound: 'fifth', at: 100 }], inside: [inside] }, sounds).results.find((r) => r.id.startsWith('inside'))?.status
+  assert.equal(order(['fifth', 'a']), 'pass', 'it enters after the other has begun')
+  assert.equal(order(['a', 'fifth']), 'fail', 'its note sounds 100 ms before the one it lands inside')
+})
+
+test('a rule names the device it judges for: a phone speaker only for what a phone plays, and a phone cue at the phone\'s gain', () => {
+  const rules: Rules = { ...RULES, every: [{ id: 'level', metric: 'played.perceived', relativeTo: 'tier', pass: [-1.5, 1.5] }], roles: { sting: { rules: [{ id: 'phone', on: 'phone', metric: 'translation.phone.lostDb', pass: [-3, null] }, { id: 'tv', on: 'board', metric: 'translation.tv.lostDb', pass: [-3, null] }] } } }
+  const ids = (on?: 'board' | 'phone' | 'both') => judge(rules, { role: 'sting', on }, fixture()).results.map((r) => r.id)
+  assert.deepEqual(ids(), ['level', 'tv'])
+  assert.deepEqual(ids('phone'), ['level', 'phone'])
+  assert.deepEqual(ids('both'), ['level', 'phone', 'tv'])
+  const m = fixture(), at = m.loudness.perceived
+  const played = playedOf(rules, { on: 'phone' }, mono(sine(440, 0.1, 0.3), RATE), m)
+  near(played.perceived - at, -6, 0.01, 'the phone plays it 6 dB down')
+  assert.ok(played.phon < m.loudness.phon - 4, `and it is heard quieter: ${played.phon} against ${m.loudness.phon}`)
+  assert.equal(judge(rules, { tier: 'signal', on: 'phone' }, { ...m, played }).results[0].value, played.perceived)
 })
 
 test('rules.json is whole: every role, tier and family member it names exists', () => {

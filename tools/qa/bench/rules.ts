@@ -34,6 +34,7 @@ export type Family = {
   about?: string
   members: string[]
   key?: { tonic: string; scale: string | number[] }
+  home?: string
   pairs?: Pair[]
   alike?: [string, string][]
   rough?: string[]
@@ -42,7 +43,7 @@ export type Family = {
 
 export type FamilyRules = {
   key: { cents: number; minHz: number; minTonality: number; floorDb: number; pass: number; warn: number; weight: number }
-  line: { minMs: number; glide: number; withinDb: number; joinMs: number; joinOctaves: number; strikeMs: number }
+  line: { minMs: number; glide: number; glideMs: number; withinDb: number; joinMs: number; joinOctaves: number; strikeMs: number }
   contour: { positiveHold: number; negativeFall: number; home: number[]; resolveOn: number[]; weight: number }
   motif: { pass: number; warn: number; weight: number }
   echo: { overDb: number; weight: number }
@@ -250,7 +251,7 @@ export function lineOf(m: Metrics, lr: FamilyRules['line']): Line {
       : { ...last, lengthMs, startMidi: from, endMidi: n.midi - octaves * 12 }
     joined = true
   }
-  const steady = whole.filter((n) => n.lengthMs >= lr.minMs && Math.abs(n.endMidi - n.startMidi) < lr.glide)
+  const steady = whole.filter((n) => n.lengthMs >= lr.minMs && (Math.abs(n.endMidi - n.startMidi) < lr.glide || n.lengthMs >= lr.glideMs))
   const loud = Math.max(...steady.map((n) => n.db))
   const heard = steady.filter((n) => n.db >= loud - lr.withinDb)
   return { midi: heard.map((n) => n.midi), ms: heard.map((n) => n.ms) }
@@ -309,7 +310,7 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
     }
   }
 
-  const tonic = pitchClass(family.key?.tonic ?? 'C')
+  const tonic = pitchClass(family.home ?? family.key?.tonic ?? 'C')
   const degree = (midi: number) => (((Math.round(midi) - tonic) % 12) + 12) % 12
   const named = [...new Set([...members, ...(family.pairs ?? []).flatMap((p) => [p.call, p.response])])].filter((name) => all[name])
   const lines = Object.fromEntries(named.map((name) => [name, lineOf(all[name], fr.line)]))
@@ -383,9 +384,11 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
         picks ? `picks up the note the call ended on` : `never touches the note the call ended on; an answer starts from or arrives at it`)
     } else {
       const fall = Math.min(move, resp.melody.lastGlide)
-      const ok = fall <= fr.contour.negativeFall
-      add(`answer ${tag}`, ok ? 'pass' : fall <= 0 ? 'warn' : 'fail', fall, `falls at least ${-fr.contour.negativeFall} semitones`, fr.contour.weight,
-        ok ? `falls ${fall} semitones` : `moves ${fall} semitones; a negative answer falls`)
+      const last = endOf(p.response)
+      const away = last === null || !fr.contour.home.includes(degree(last))
+      const ok = fall <= fr.contour.negativeFall && away
+      add(`answer ${tag}`, ok ? 'pass' : fall <= 0 && away ? 'warn' : 'fail', fall, `falls at least ${-fr.contour.negativeFall} semitones and lands off the tonic`, fr.contour.weight,
+        ok ? `falls ${fall} semitones and lands off home` : `${fall <= 0 ? `falls ${fall} semitones` : `moves ${fall} semitones`}${away ? '' : ' onto the tonic'}; a negative answer falls and lands away from home`)
     }
     quote(p.kind === 'negative' ? 'a negative answer should mirror the call: its rhythm, its interval turned down' : 'the answer should quote the call')
     const from = endOf(p.call), to = startOf(p.response)

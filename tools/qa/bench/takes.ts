@@ -115,7 +115,9 @@ export function write(dir: string, meta: Omit<Take, 'score' | 'scores' | 'sounds
   const verdicts = new Map(sounds.map((s) => [s.name, judge(rules, entryFor(rules, s.name), s.metrics)]))
   const families = rules.families.map((f) => judgeFamily(rules, f, byName)).filter((f) => f.results.some((r) => r.status !== 'skip'))
   const heard = Object.fromEntries(sounds.map((s) => [s.name, { pcm: s.pcm, metrics: s.metrics, leadMs: s.kind === 'cue' ? PRE * 1000 : 0, bed: s.kind === 'bed' }]))
-  const overlaps = (rules.overlaps ?? []).map((o) => judgeOverlap(rules, o, heard)).filter((o) => o.results.some((r) => r.status !== 'skip'))
+  const engine = join(dir, 'recipes.json')
+  const limiter = existsSync(engine) ? (JSON.parse(readFileSync(engine, 'utf8')) as { limiter?: { threshold?: number } }).limiter?.threshold ?? null : null
+  const overlaps = (rules.overlaps ?? []).map((o) => judgeOverlap(rules, o, heard, limiter)).filter((o) => o.results.some((r) => r.status !== 'skip'))
   for (const o of overlaps) log(`  overlap ${o.id.padEnd(16)} ${String(o.score).padStart(5)}  ${o.results.filter((r) => r.status === 'fail' || r.status === 'warn').map((r) => r.text).join(' | ')}`)
   const rows: Row[] = []
   const thumbs: ReturnType<typeof thumb>[] = []
