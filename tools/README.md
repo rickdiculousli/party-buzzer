@@ -1154,7 +1154,15 @@ and `reanalyse`: commit before a take that is to be kept. The page draws each
 sound of the "now" take as notes over time with its tempo in words, plays it
 from the "before" and the "now" take, shows the "before" sheet faintly where
 the notes differ, and keeps a verdict and a note per sound in the browser,
-gathered in a box at the top to copy into the chat.
+gathered in a box at the top to copy into the chat. The notes belong to the
+"now" take, so a new take starts with none, and "Clear notes" empties them.
+A sound carries a green tick when its two recordings are the same sound:
+what is left of one after the other is taken from it lies 60 dB or more
+under the louder of them (`twins` in `bench/serve.ts`; a sound that did not
+change reads under -75, one whose ending alone moved about -30). Without
+the tick the page says what the sheets show: the notes differ, or the same
+notes on different instruments, or the same notes and instruments played
+differently.
 
 Limits:
 

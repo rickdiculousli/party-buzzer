@@ -156,6 +156,7 @@ tr.is-at .bench__name { color: var(--tungsten); }
 .tune__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s2) var(--s4); }
 .tune__title { font-family: var(--display); font-size: var(--t-lg); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 .tune__about, .tune__same { font-size: var(--t-sm); color: var(--dim); }
+.tune__same.is-twin { color: var(--id-6); font-weight: 600; }
 .tune__tempo { margin: 0; font-size: var(--t-sm); color: var(--chalk); }
 .tune__plays, .tune__say { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s3); }
 .tune__plays .btn.is-playing { box-shadow: 0 0 0 2px var(--brass-lit); }

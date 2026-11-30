@@ -12,6 +12,13 @@ type Say = { verdict: '' | 'ok' | 'change'; note: string }
 const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']
 const FOLEY = ['tap', 'tick', 'card', 'whoosh']
 const STORE = 'tune-sheet'
+const stored = (take: string): Record<string, Say> => {
+  try {
+    return JSON.parse(localStorage.getItem(`${STORE}:${take}`) ?? '{}')
+  } catch {
+    return {}
+  }
+}
 const WIDTH = 900, GUTTER = 52, LANE = 11, COLOURS = 10
 
 function named(midi: number): string {
@@ -38,6 +45,7 @@ function alike(a: Tune, b: Tune): boolean {
   const x = outline(a), y = outline(b)
   return x.length === y.length && x.every(([midi, at], i) => midi === y[i][0] && Math.abs(at - y[i][1]) <= NEAR)
 }
+const makersOf = (t: Tune) => [...new Set(t.notes.map((n) => n.by))].sort().join('|')
 
 function starts(t: Tune): number[] {
   const out: number[] = []
@@ -112,13 +120,8 @@ function App() {
   const [sheets, setSheets] = useState<Record<string, Sheet | null>>({})
   const [playing, setPlaying] = useState('')
   const [foley, setFoley] = useState(false)
-  const [said, setSaid] = useState<Record<string, Say>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(STORE) ?? '{}')
-    } catch {
-      return {}
-    }
-  })
+  const [said, setSaid] = useState<Record<string, Say>>({})
+  const [twins, setTwins] = useState<{ pair: string; same: Set<string> } | null>(null)
 
   useEffect(() => {
     fetch('./__bench/takes').then((r) => r.json()).then((j: { takes: Take[] }) => {
@@ -137,6 +140,20 @@ function App() {
   }, [before, now])
 
   useEffect(() => {
+    try {
+      localStorage.removeItem(STORE)
+    } catch {}
+  }, [])
+
+  useEffect(() => setSaid(now ? stored(now) : {}), [now])
+
+  useEffect(() => {
+    if (!before || !now || before === now) return
+    const pair = `${before}/${now}`
+    fetch(`./__bench/same/${pair}`).then((r) => r.json()).then((j: { same: string[] }) => setTwins({ pair, same: new Set(j.same) })).catch(() => {})
+  }, [before, now])
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { stop(); setPlaying('') }
     }
@@ -147,10 +164,16 @@ function App() {
   const say = (name: string, next: Partial<Say>) => setSaid((all) => {
     const out: Record<string, Say> = { ...all, [name]: { ...(all[name] ?? { verdict: '', note: '' }), ...next } }
     try {
-      localStorage.setItem(STORE, JSON.stringify(out))
+      localStorage.setItem(`${STORE}:${now}`, JSON.stringify(out))
     } catch {}
     return out
   })
+  const clear = () => {
+    setSaid({})
+    try {
+      localStorage.removeItem(`${STORE}:${now}`)
+    } catch {}
+  }
 
   const nowTake = takes?.find((t) => t.id === now), beforeTake = takes?.find((t) => t.id === before)
   const groups = useMemo(() => {
@@ -168,8 +191,10 @@ function App() {
     setPlaying(`${take}/${name}`)
     sound(file(take, `wav/${name}.wav`), () => setPlaying(''))
   }
-  const summary = Object.entries(said).filter(([, s]) => s.verdict || s.note).map(([name, s]) => `${name}: ${s.verdict || 'note'}${s.note ? `: ${s.note}` : ''}`).join('\n')
+  const lines = Object.entries(said).filter(([, s]) => s.verdict || s.note).map(([name, s]) => `${name}: ${s.verdict || 'note'}${s.note ? `: ${s.note}` : ''}`)
+  const summary = lines.length ? [`${now}, heard against ${before}`, ...lines].join('\n') : ''
   const marked = Object.values(said).filter((s) => s.verdict).length
+  const heard = twins?.pair === `${before}/${now}` ? twins.same : null
 
   return (
     <div class="tunes">
@@ -186,7 +211,7 @@ function App() {
         {sheet === null && <p class="bench__empty">Take {now} has no tune sheet. Make one with <code>npm run tunes -- {now.split('-')[0]}</code></p>}
         <p class="tune__about">Each bar is a note at the pitch it sounds. A pale bar is an overtone layer of a synthesized note: part of its tone, left out when two takes are compared.</p>
         <section class="tunes__said">
-          <span class="eyebrow">Your notes, {marked} sounds marked. Select all and copy into the chat.</span>
+          <span class="eyebrow">Your notes on {now}, {marked} sounds marked. Select all and copy into the chat. <button class="btn btn--ghost" disabled={!lines.length} onClick={clear}>Clear notes</button></span>
           <textarea class="tunes__copy" readOnly rows={Math.min(8, Math.max(2, summary.split('\n').length))} value={summary} onFocus={(e) => (e.target as HTMLTextAreaElement).select()} />
         </section>
         {sheet && groups.map((g) => (
@@ -215,7 +240,8 @@ function App() {
                   <div class="tune__plays">
                     {hasOld && <button class={`btn btn--ghost${playing === `${before}/${row.name}` ? ' is-playing' : ''}`} onClick={() => play(before, row.name)}>Play before ({before})</button>}
                     <button class={`btn${playing === `${now}/${row.name}` ? ' is-playing' : ''}`} onClick={() => play(now, row.name)}>Play now ({now})</button>
-                    <span class="tune__same">{!was ? '' : same ? `same notes and timing as ${before}` : `notes differ from ${before}: the faint sheet is before`}</span>
+                    {hasOld && heard?.has(row.name) && <span class="tune__same is-twin">✓ the same sound as {before}</span>}
+                    {hasOld && heard && !heard.has(row.name) && <span class="tune__same">{!was ? `not the same sound as ${before}` : !same ? `notes differ from ${before}: the faint sheet is before` : makersOf(was) === makersOf(tune) ? `same notes, timing and instruments as ${before}, played differently` : `same notes and timing as ${before}, on different instruments`}</span>}
                   </div>
                   {was && !same && <Roll tune={was} span={span} low={low} high={high} colour={colour} faint />}
                   <Roll tune={tune} span={span} low={low} high={high} colour={colour} />

@@ -8,7 +8,7 @@ import { defineConfig, type Plugin } from 'vite'
 import preact from '@preact/preset-vite'
 import { ffmpegArgs, creditsRow, safeOut, safeRaw } from './tools/sndlib.ts'
 import { setConstant } from './tools/tunables.ts'
-import { takeFile } from './tools/qa/bench/serve.ts'
+import { takeFile, twins } from './tools/qa/bench/serve.ts'
 
 const run = promisify(execFile)
 
@@ -226,6 +226,13 @@ function benchTakes(): Plugin {
           } catch {}
         }
         res.end(JSON.stringify({ takes }))
+      })
+
+      server.middlewares.use('/__bench/same', (req, res) => {
+        const [, before = '', now = ''] = (req.url ?? '').split('?')[0].split('/')
+        res.setHeader('content-type', 'application/json')
+        res.setHeader('cache-control', 'no-cache')
+        res.end(JSON.stringify({ same: twins(TAKES, before, now) }))
       })
 
       server.middlewares.use('/__bench/file', (req, res) => {

@@ -1,5 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { crc32, inflateSync } from 'node:zlib'
 import { analyze, implied, levels, loudness, masking, oneLine, repeatsIn, roughness, similarity, stereo, storedStep, tonality, translation, type Metrics } from './bench/analysis.ts'
 import { arrivals, bandLayer, cutDb } from './bench/band.ts'
@@ -9,7 +12,7 @@ import { picture, thumb } from './bench/picture.ts'
 import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
 import { type Bases, type Rules, bandCues, check, playedOf, describe, entryFor, judge, judgeFamily, lineOf, loadRules, motif, rulesFor, scoreOf, takeScore } from './bench/rules.ts'
 import { atRate, judgeOverlap } from './bench/overlaps.ts'
-import { takeFile } from './bench/serve.ts'
+import { takeFile, twins } from './bench/serve.ts'
 import { recipeIn } from './bench/takes.ts'
 import { BED_LEVELS } from '../loudness.ts'
 
@@ -662,6 +665,30 @@ test('the audition server only serves files inside a take', () => {
   assert.equal(takeFile('/00-baseline/take.json')?.type, 'application/json')
   for (const bad of ['/../takes/00-baseline/take.json', '/00-baseline/wav/../../x.wav', '/00-baseline/wav/..%2f..%2fx.wav', '/00-baseline/wav/a..wav', '/00-baseline/notes.txt', '/00-baseline/wav/x.mp3'])
     assert.equal(takeFile(bad), null, bad)
+})
+
+test('a sound is the same in two takes when its recordings match to 60 dB, and not when its ending moved', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'twins-'))
+  const tone = (ring: number, level = 0.5): Pcm => {
+    const left = Float32Array.from({ length: RATE / 2 }, (_, i) => level * Math.sin((TAU * 440 * i) / RATE) * Math.exp(-i / (ring * RATE)))
+    return { rate: RATE, left, right: left }
+  }
+  const put = (take: string, name: string, p: Pcm) => {
+    mkdirSync(join(dir, take, 'wav'), { recursive: true })
+    writeFileSync(join(dir, take, 'wav', `${name}.wav`), encodeWav(p))
+  }
+  for (const [name, now] of [['same', tone(0.1)], ['near', tone(0.1, 0.5002)], ['tail', tone(0.12)]] as const) {
+    put('01-a', name, tone(0.1))
+    put('02-b', name, now)
+  }
+  put('02-b', 'new', tone(0.1))
+  try {
+    assert.deepEqual(twins(dir, '01-a', '02-b').sort(), ['near', 'same'])
+    assert.deepEqual(twins(dir, '../01-a', '02-b'), [])
+    assert.deepEqual(twins(dir, '03-none', '02-b'), [])
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
 })
 
 test('a role\'s rule with the id of a shared rule is read in its place', () => {
