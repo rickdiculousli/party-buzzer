@@ -55,6 +55,15 @@ test('a voice render is refused for a wrong pitch, a late note, a slot that blee
   assert.match(said(voice((left) => left.fill(0.95, 10, 20))), /true peak .* is above -1 dBFS/)
 })
 
+test('a slot with a name instead of a pitch takes any sound, and is still held to its start and its end', () => {
+  const kit: Voice = { ...VOICE, slots: ['kick', 45] }
+  const hits = { ...voice(), onsets: [{ cycle: 0, at: 0, midi: null }, { cycle: 1, at: 0.5, midi: 45 }] }
+  assert.deepEqual(finish(hits, kit).problems, [])
+  assert.match(finish(hits, VOICE).problems.join('\n'), /slot 0 \(pitch 40\): the chart plays pitch null/)
+  assert.match(finish({ ...hits, onsets: [{ cycle: 0, at: 0.1, midi: null }, hits.onsets[1]] }, kit).problems.join('\n'), /slot 0 \(kick\): a note starts 100 ms into the cycle/)
+  assert.match(finish({ ...hits, onsets: [hits.onsets[1]] }, kit).problems.join('\n'), /slot 0 \(kick\): the chart plays no note/)
+})
+
 test('a phrase render is refused when it is silent or still sounding where the file ends', () => {
   const quiet = new Float32Array(RATE)
   assert.match(finish({ left: quiet, right: quiet.slice(), cps: 1, onsets: [] }, { channels: 2, cycles: 1, tail: 0 }).problems.join('\n'), /silent/)

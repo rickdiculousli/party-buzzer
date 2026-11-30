@@ -296,7 +296,7 @@ by `client/music.ts` and by the tests. It holds what Strudel code cannot say:
 | Kind | Entry | Renders |
 | --- | --- | --- |
 | phrase | `{ channels, cycles, tail }` | the first `cycles` cycles of the chart, then `tail` seconds for the last notes to ring out |
-| voice | `{ channels, slotMs, slots }` | one cycle per slot; slot `i` holds the pitch `slots[i]` (a MIDI number) and starts `i * slotMs` into the file |
+| voice | `{ channels, slotMs, slots }` | one cycle per slot; slot `i` holds `slots[i]`, a pitch (a MIDI number) or a name (a string, for a sound with no pitch), and starts `i * slotMs` into the file |
 
 `channels` is 1 for mono (the mean of Strudel's two channels) or 2. A phrase is
 one layer of a cue's recipe in `client/cues.ts`: `{"source": {"file":
@@ -307,10 +307,17 @@ and the layer's envelope gates how long it sounds. The chart of a voice plays
 each pitch once, at the start of its own cycle, and is silent before the cycle
 ends: `note("<40 41 43>")` with a `clip` under 1.
 
+A voice with no pitches, such as the drum kit, names its slots: `slots:
+['kick', 'hat', 'rim']` beside `s("<jazz:0 hihat:6 snare_modern:43>")`, and
+`slotOf('kit', 'kick')` in the bed. A named slot takes whatever the chart
+plays in its cycle; the render checks only that a sound starts with the slot,
+that the slot is not silent and that it has died away by its end. One voice may
+mix pitches and names.
+
 **A render is refused**, and nothing is written, when: its true peak is above
 -1 dBFS or it is silent; a phrase is still above -40 dBFS where the file ends;
-a voice's cycle is not `slotMs` long, a slot plays another pitch than its
-entry gives, a note starts after its slot does, a slot is silent, or a slot is
+a voice's cycle is not `slotMs` long, a pitched slot plays another pitch than
+its entry gives, a note starts after its slot does, a slot is silent, or a slot is
 still above -60 dBFS at its end; the chart uses a sound outside Strudel's
 default sounds or asks for anything on the network; or two renders of the
 chart differ. Every chart is rendered twice and the two must be the same

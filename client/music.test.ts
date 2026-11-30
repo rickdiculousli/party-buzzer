@@ -10,7 +10,7 @@ const pitch = (n: Note) => {
   const { source, freq, head } = n.layers[0]
   if (typeof source !== 'object') return Math.round(69 + 12 * Math.log2(freq! / 440))
   const voice = voiceOf(source.file)
-  return voice.slots[head! / voice.slotMs]
+  return voice.slots[head! / voice.slotMs] as number
 }
 
 test('a bed is the same every time for one seed, and differs between seeds', () => {
@@ -95,7 +95,7 @@ test('an intensity outside 0 to 1 is clamped, not extrapolated', () => {
 test('flatten lays bars end to end as one recipe', () => {
   const len = sixteenthOf('tension') * 16 * 1000
   const two = flatten('tension', 2, 0.5, 1)
-  assert.equal(two.length, bar('tension', 0, 0.5, 1).length + bar('tension', 1, 0.5, 1).length)
+  assert.equal(two.length, [0, 1].flatMap((b) => bar('tension', b, 0.5, 1)).flatMap((n) => n.layers).length)
   assert.ok(two.every((l) => l.delay! >= 0 && l.delay! < 2 * len))
   assert.ok(two.some((l) => l.delay! >= len))
 })
@@ -144,11 +144,11 @@ test('a countdown bed starts on the step that ends its pattern at zero, so the l
   assert.equal(firstStep('tension', 10_000), 16)
   assert.equal(firstStep('tension', 1_000), 24)
   assert.equal(firstStep('tension', -40), 0, 'a countdown already over')
-  const pulse = (step: number) => Math.round(sixteenth('tension', step, 0, 1).find((n) => n.part === 'pulse')!.layers[0].freq!)
+  const pulse = (step: number) => pitch(sixteenth('tension', step, 0, 1).find((n) => n.part === 'pulse')!)
   for (const seconds of [3, 5, 8, 10, 12, 15, 20, 30]) {
     const zero = firstStep('tension', seconds * 1000) + seconds * 8
-    assert.deepEqual([8, 6, 4, 2].map((back) => pulse(zero - back)), [175, 175, 196, 196], `${seconds} s`)
-    assert.equal(pulse(zero), 220, `${seconds} s lands on A`)
+    assert.deepEqual([8, 6, 4, 2].map((back) => pulse(zero - back)), [53, 53, 55, 55], `${seconds} s`)
+    assert.equal(pulse(zero), 57, `${seconds} s lands on A`)
   }
 })
 

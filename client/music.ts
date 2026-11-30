@@ -16,6 +16,11 @@ export const GROOVE = { bass: 0.2, drums: 0.5, full: 0.8 }
 export const TENSION = { octave: 0.25, double: 0.75, riser: 0.9, dark: 600, bright: 3600 }
 
 const SWING = 0.2
+const BELL = 0.4
+const SOFTEN = 0.34
+const SECTION = 0.45
+const ROLL = 0.88
+const TIMPANI = 0.3
 const AHEAD = 0.15
 const GRACE = 0.06
 const EVERY_MS = 25
@@ -26,7 +31,7 @@ export const sixteenthOf = (bed: Bed) => 15 / BEDS[bed].bpm
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
 
 const keys = (midi: number, gain: number, ms: number, pan: number): Hit => ({ part: 'keys', layers: [
-  { source: 'triangle', freq: hz(midi), attack: 8, decay: 600, level: 0.65, sustain: ms, release: 390, gain, pan, room: 0.2 },
+  { ...slotOf('groove-keys', midi), attack: 8, decay: 600, level: 0.65, sustain: ms, release: 105, gain, pan, room: 0.2 },
 ] })
 const tine = (midi: number, gain: number): Hit => ({ part: 'tine', layers: [
   { source: 'sine', freq: hz(midi) * 4, attack: 1, decay: 220, level: 0.0052, release: 40, gain, pan: 0.5, hall: 0.25, fm: { ratio: 3.5, index: 0.8, decay: 120 } },
@@ -34,33 +39,39 @@ const tine = (midi: number, gain: number): Hit => ({ part: 'tine', layers: [
 const mallet = (midi: number, gain: number): Hit => {
   const pan = Math.max(-0.4, Math.min(0.4, (midi - 75) / 22))
   return { part: 'mallet', layers: [
-    { source: 'sine', freq: hz(midi), attack: 2, decay: 360, level: 0.0026, release: 60, gain, pan, room: 0.25, fm: { ratio: 4, index: 1.1, decay: 55 } },
-    { source: 'sine', freq: hz(midi) * 4, attack: 1, decay: 50, level: 0.012, release: 15, gain: gain * 0.22, pan },
+    { ...slotOf('groove-hook', midi), attack: 4, decay: 240, level: 0.4, release: 80, gain, pan, room: 0.25 },
+    { source: 'sine', freq: hz(midi), attack: 2, decay: 360, level: 0.0026, release: 60, gain: gain * BELL, pan, room: 0.25, fm: { ratio: 4, index: 1.1, decay: 55 } },
+    { source: 'sine', freq: hz(midi) * 4, attack: 1, decay: 50, level: 0.012, release: 15, gain: gain * BELL * 0.22, pan },
   ] }
 }
 const bass = (midi: number, gain: number, ms: number): Hit => ({ part: 'bass', layers: [
   { ...slotOf('groove-bass', midi), attack: 2, level: 1, sustain: ms + 160, release: 80, gain },
 ] })
 const kick = (gain: number): Hit => ({ part: 'kick', layers: [
-  { source: 'sine', freq: 140, freqTo: 55, glide: 'exp', attack: 2, decay: 114.8, level: 0, release: 55.2, gain, drive: 2 },
+  { ...slotOf('kit', 'kick'), attack: 1, level: 1, sustain: 200, release: 60, gain },
 ] })
 const hat = (gain: number, ms: number, pan: number): Hit => ({ part: 'hat', layers: [
-  { source: 'noise', attack: 6, decay: ms, level: 0, release: 12, gain, pan, room: 0.1, filter: { type: 'bandpass', freq: 8000, q: 1 } },
+  { ...slotOf('kit', ms > 40 ? 'hat-accent' : ms > 27 ? 'hat' : 'hat-ghost'), attack: 1, level: 1, sustain: ms * 2, release: 60, gain, pan, room: 0.1 },
 ] })
 const rim = (gain: number): Hit => ({ part: 'rim', layers: [
-  { source: 'sine', freq: 1046.5, freqTo: 783.99, glide: 'exp', attack: 1, decay: 30, level: 0.0021, release: 12, gain, pan: -0.3, room: 0.2 },
-  { source: 'noise', attack: 1, decay: 9.1, level: 0, release: 4, gain: gain * 2, pan: -0.3, room: 0.2, filter: { type: 'bandpass', freq: 2200, q: 1.2 } },
+  { ...slotOf('kit', 'rim'), attack: 1, level: 1, sustain: 120, release: 80, gain, pan: -0.3, room: 0.2 },
 ] })
-const pulse = (midi: number, gain: number, cutoff: number, pan = 0): Hit => ({ part: 'pulse', layers: [
-  { source: 'sawtooth', freq: hz(midi), attack: 4, decay: 120, level: 0.25, sustain: 60, release: pan ? 71 : 51.5, gain, pan, room: 0.15, ...(!pan && { drive: 1 }), filter: { type: 'lowpass', freq: cutoff, q: 3 } },
-] })
+const pulse = (midi: number, gain: number, cutoff: number, pan = 0, drum = 0): Hit => {
+  const hard = Math.log(cutoff / TENSION.dark) / Math.log(TENSION.bright / TENSION.dark)
+  const blown = { attack: 35, level: 1, sustain: 140, release: 60, room: 0.15, filter: { type: 'lowpass' as const, freq: cutoff, q: 1 } }
+  return { part: 'pulse', layers: [
+    { ...slotOf('tension-brass', midi), ...blown, gain: pan ? gain : gain * (1 - SOFTEN * hard), pan },
+    ...(pan ? [] : [{ ...slotOf('tension-section', midi), ...blown, gain: gain * hard * SECTION }]),
+    ...(drum ? [{ ...slotOf('tension-timpani', midi - 12), attack: 2, level: 1, sustain: 780, release: 160, gain: drum, room: 0.15 }] : []),
+  ] }
+}
 const tic = (gain: number, pan: number): Hit => ({ part: 'tic', layers: [
   { source: 'noise', attack: 1, decay: 8.7, level: 0, release: 5, gain, pan, room: 0.12, filter: { type: 'bandpass', freq: 5000, q: 2 } },
 ] })
 const CLIMB = [69, 72, 74, 76, 79, 81]
 const riser = (r: number, gain: number, ms: number): Hit => ({ part: 'riser', layers: [
-  { source: 'sine', freq: hz(CLIMB[Math.min(5, Math.floor(r * 6 + 1e-9))]), attack: 20, decay: ms / 2, level: 0.3, sustain: ms / 4, release: 53, gain: gain * (0.4 + 0.6 * r) },
-  { source: 'noise', attack: ms / 2, decay: ms / 2, level: 0.0028, release: 20, gain: gain * (0.5 + r), pan: 0.6 * r - 0.3, hall: 0.3, filter: { type: 'bandpass', freq: 500 * 2 ** (3 * r), freqTo: 560 * 2 ** (3 * r), q: 2 } },
+  { ...slotOf('tension-brass', CLIMB[Math.min(5, Math.floor(r * 6 + 1e-9))]), attack: 35, level: 1, sustain: ms / 2, release: 60, gain: gain * (0.4 + 0.6 * r), room: 0.15 },
+  { ...slotOf('kit', 'roll'), attack: 20, level: 1, sustain: ms - 30, release: 50, gain: gain * ROLL * (0.5 + r), pan: 0.15, hall: 0.3 },
 ] })
 
 const CHORDS = [
@@ -100,15 +111,15 @@ function groove(n: number, i: number, seed: number): Hit[] {
   const out: Hit[] = []
 
   if (s === 0) {
-    chord.tones.forEach((t, k) => out.push(keys(t, 0.1, 1950, 0.4 * (k - 1))))
+    chord.tones.forEach((t, k) => out.push(keys(t, 0.23, 1950, 0.4 * (k - 1))))
     out.push(tine(chord.tones[2], 0.1))
   }
-  if (s === 10 && full && push) chord.tones.slice(1).forEach((t, k) => out.push(keys(t, 0.06, 0, 0.4 * k)))
+  if (s === 10 && full && push) chord.tones.slice(1).forEach((t, k) => out.push(keys(t, 0.14, 0, 0.4 * k)))
 
   const keep = full ? (bar % 2 ? 2 : 1) : i >= GROOVE.drums ? 2 : 3
-  if (full && last && s >= 12) out.push(mallet(PENTA[fill + s - 12], 0.14 + 0.02 * (s - 12)))
+  if (full && last && s >= 12) out.push(mallet(PENTA[fill + s - 12], 0.17 + 0.025 * (s - 12)))
   else line(bar, seed).forEach(([at, p], k) => {
-    if (at === s && k % keep === 0) out.push(mallet(PENTA[p], at === 0 ? 0.17 : 0.2))
+    if (at === s && k % keep === 0) out.push(mallet(PENTA[p], at === 0 ? 0.21 : 0.25))
   })
 
   if (i >= GROOVE.bass) {
@@ -119,11 +130,11 @@ function groove(n: number, i: number, seed: number): Hit[] {
   }
 
   if (i >= GROOVE.drums) {
-    if (s === 0 || s === 8) out.push(kick(0.24))
-    if (full && ((s === 10 && extra < 0.5) || (s === 7 && extra >= 0.75) || (last && s === 14))) out.push(kick(0.24))
-    if (s % 2 === 0) out.push(hat(s % 4 === 2 ? 0.48 : 0.27, s % 4 === 2 ? 45.6 : 31, s % 4 === 2 ? 0.35 : -0.25))
-    if (s % 4 === 3 && (ghosts[(s - 3) / 4] < (full ? 0.75 : 0.5) || (full && last && s > 8))) out.push(hat(0.18, 23.7, 0.1))
-    if (full && (s === 4 || s === 12)) out.push(rim(0.25))
+    if (s === 0 || s === 8) out.push(kick(0.185))
+    if (full && ((s === 10 && extra < 0.5) || (s === 7 && extra >= 0.75) || (last && s === 14))) out.push(kick(0.185))
+    if (s % 2 === 0) out.push(hat(s % 4 === 2 ? 0.24 : 0.135, s % 4 === 2 ? 45.6 : 31, s % 4 === 2 ? 0.35 : -0.25))
+    if (s % 4 === 3 && (ghosts[(s - 3) / 4] < (full ? 0.75 : 0.5) || (full && last && s > 8))) out.push(hat(0.09, 23.7, 0.1))
+    if (full && (s === 4 || s === 12)) out.push(rim(0.47))
   }
   return out
 }
@@ -139,9 +150,9 @@ function tension(n: number, i: number): Hit[] {
     const accent = e % 4 === 0 ? 1 : e % 2 === 0 ? 0.8 : 0.62
     const cutoff = TENSION.dark * (TENSION.bright / TENSION.dark) ** i
     const swell = 0.7 + 0.2 * i * i
-    out.push(pulse(OSTINATO[e], 0.3 * accent * swell, cutoff))
-    if (i >= TENSION.octave && e % 2 === 1) out.push(pulse(OSTINATO[e] + 12, 0.16 * swell, cutoff, e % 4 === 1 ? -0.35 : 0.35))
-    if (i > TENSION.riser) out.push(riser((i - TENSION.riser) / (1 - TENSION.riser), 0.11, eighth))
+    out.push(pulse(OSTINATO[e], 0.425 * accent * swell, cutoff, 0, accent === 1 ? TIMPANI * swell : 0))
+    if (i >= TENSION.octave && e % 2 === 1) out.push(pulse(OSTINATO[e] + 12, 0.2 * swell, cutoff, e % 4 === 1 ? -0.35 : 0.35))
+    if (i > TENSION.riser) out.push(riser((i - TENSION.riser) / (1 - TENSION.riser), 0.125, eighth))
   }
   if (s % 8 === 4 || (i >= TENSION.double && s % 4 === 2)) out.push(tic(0.9, s % 8 === 4 ? 0.3 : -0.3))
   return out

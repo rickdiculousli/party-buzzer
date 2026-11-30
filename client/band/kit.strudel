@@ -1,0 +1,4 @@
+setcpm(60/.3)
+
+s("<jazz:0 hihat:4 hihat:6 hihat:8 snare_modern:43 snare_modern:23>")
+  .gain("<.7 17 6 3.4 10 2.7>").clip(.78).release(.03)

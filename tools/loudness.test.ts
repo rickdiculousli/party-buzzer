@@ -251,7 +251,7 @@ test('a file layer at rate 1 under a flat envelope comes back as the file itself
     assert.equal(pcm.left !== pcm.right, chart.channels === 2, `${name} is not the ${chart.channels} channels its chart asks for`)
     const ms = 400, headMs = isVoice(chart) ? chart.slotMs : 100
     const { left, right } = renderStereo([{ source: { file }, level: 1, sustain: ms, release: 0, gain: 1, head: headMs }])
-    const from = (headMs / 1000) * RATE
+    const from = Math.round((headMs / 1000) * RATE)
     let off = 0, energy = 0
     for (let i = 0; i < (ms / 1000) * RATE; i++) {
       off = Math.max(off, Math.abs(left[i] - pcm.left[from + i]), Math.abs(right[i] - pcm.right[from + i]))
