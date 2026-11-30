@@ -829,7 +829,7 @@ whole sweep crashes Chromium after about five hundred loads.
 | Mode boundaries and composed rules | `server/modes/*.test.ts`, `server/game-modes.integration.test.ts`, duel/setlist integration tests |
 | Presentation and scoring | `shared/wall.test.ts`, `shared/scoring.test.ts`, `client/*.test.ts` |
 | Tooling, audio asset processing, loudness tiers and QA probes | `tools/*.test.ts`, `tools/qa/*.test.ts` |
-| How the synthesized cues and beds sound through the real mixer (level, anatomy, spectrum, stereo, small speakers, call and answer) | `npm run bench -- take <slug> --why "…"`, then `compare` and `/bench.html` (`tools/qa/bench.ts`); its analysis, pictures and rules are tested in `tools/qa/bench.test.ts` |
+| How the cues and beds sound through the real mixer (level, anatomy, spectrum, stereo, small speakers, call and answer) | `npm run bench -- take <slug> --why "…"`, then `compare` and `/bench.html` (`tools/qa/bench.ts`); its analysis, pictures and rules are tested in `tools/qa/bench.test.ts` |
 | Frozen preview isolation, annotations and delivery bundles | `client/review.test.ts`, `tools/review.test.ts`, `npm run test:review` |
 | Physical phones, microphones and room audio | `docs/manual-checklist.md` |
 

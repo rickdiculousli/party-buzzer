@@ -1019,7 +1019,7 @@ cue takes about 25 ms.
   still C). Each
   member's pitched energy is checked against the key, above `minHz` (a sub
   is felt, not heard as a note); a member the family lists as `rough` is not
-  (a buzzer's detuned partners are off pitch on purpose). A cue's phrase is its
+  (a buzzer's clashing partners are off the key on purpose). A cue's phrase is its
   line: the steady notes a listener follows. A drum's drop or a glide shorter
   than `glideMs` (60 ms) and a partial the tracker flips to in the middle of a
   note are left out; a longer glide is heard and counts, at the pitch the

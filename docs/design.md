@@ -431,10 +431,11 @@ score and flashes brass going up, tally going down; still on first render.
 
 ### Sound
 
-One family: warm studio hardware. Mallets (a sine with a short FM strike and a
-quick upper partial two octaves up), bells (the same, struck off the whole
-numbers, with bar partials), wood and relay ticks, felt thuds, reeds and brass
-made of detuned saws through a lowpass. Everything pitched sits in C major and its
+One family: warm studio hardware and a small band. Synthesized mallets (a
+sine with a short FM strike and a quick upper partial two octaves up), bells
+(the same, struck off the whole numbers, with bar partials), wood and relay
+ticks and felt thuds; recorded brass, glockenspiel, vibraphone, marimba,
+timpani, snare and cymbal. Everything pitched sits in C major and its
 relative A minor, so any two cues that overlap, and any cue over either bed,
 are consonant. Short and high means go; low and long means bad news.
 
@@ -442,8 +443,9 @@ Related cues are one phrase: a call and its answers. A question is a phrase in
 C. `open` asks: it climbs C to G and stops short of home. The buzz-in slam
 holds a suspended chord on G. `award` finishes the climb, G up to C, and
 `penalty` answers the same call the other way, stepping down E to A onto the
-relative minor in the bells' rhythm. `time-up` is the penalty's cousin, the
-same fall struck instead of buzzed, landing on the countdown bed's A. The
+relative minor in the bells' rhythm. `time-up` is the penalty's cousin, struck
+instead of buzzed: marimba bars falling C to A over thumps that fall E to A,
+landing on the countdown bed's A. The
 phone plays the phrase small and an octave up: `phone-open` is the C the
 board's call starts on, `phone-up` is the whole call, C to G, when the round
 locks to you, about a second after the slam, and the verdict answers it as the
@@ -451,8 +453,7 @@ board does: `phone-award` finishes G up to C and `phone-out` steps down E to A.
 A phone's verdict waits until the board has told it and lands on the board's
 first verdict note (`VERDICT_NOTE_MS` after the thud), so a phone doubles the
 room and never runs ahead of it. Timbre carries meaning across surfaces: a
-bell with bar partials means right, a rough reed means wrong, and a call is a
-plain mallet. Every two-note cue in the phrase keeps one
+bell means right, rough brass means wrong, and a call is a plain mallet. Every two-note cue in the phrase keeps one
 rhythm, the second note 110 ms after the first, so a call and its answers are
 heard as the same gesture. A cue that can sound inside another takes a note of
 the other's chord: an overtake swishes in under the award's first bell and its
@@ -465,25 +466,26 @@ pickup: two short notes, then the stab. No cue is a bare square blip.
 Ticks, taps, thuds, whooshes and air are synthesized in the recipe, and so are
 the sketch game's right-answer bells, whose notes the game picks as it plays. A
 phrase a band would play (the fanfare, the podium steps, the slam's stab, the
-wrong answer's falling fifth, the poker drumroll) and the struck bells (the
-award and the phone's, the phone's buzz-in chime, the poker level, time up) are band audio: a
+wrong answer's falling fifth, the all-in, the end of a Sketch match, the poker
+drumroll) and the struck bells and bars (the award and the phone's, the
+phone's buzz-in chime, the poker level and the poker win's landing, time up) are band audio: a
 Strudel chart in `client/band/`, written as it would be typed into strudel.cc, rendered by
 `npm run band` to a WAV and played as one file layer of the cue's recipe. The
 chart carries the notes, the instruments, their articulation and where each
-sits between the speakers; the recipe keeps the layers that are ours (the sub,
-the thud, the air), the level and the room and hall sends, so a band phrase
+sits between the speakers; the recipe keeps the layers that are ours (the
+crack, the kick, the sub, the thud, the air), the level and the room and hall sends, so a band phrase
 sits in the same room as every other cue. A short chime (the join, the
 buzzers opening, the phone's open, the sketch and poker signals) stays a
 synthesized tone, a click at its front and a buttery body; not every sound
-needs an instrument. A bed's part can play a voice chart: one pitch or hit per
-slot, picked by `music.ts`, which keeps the beat. A chart renders
+needs an instrument. Both beds are synthesized; a bed's part can play a voice
+chart: one pitch or hit per slot, picked by `music.ts`, which keeps the beat. A chart renders
 dry, with no reverb of its own, and its sounds are Strudel's default sounds.
 
 A hero is built in layers, each in its own band with its own envelope, so the
 ear hears a sequence and not one block: a crack above 2 kHz that is gone in
 20 ms, a kick near 100 Hz, a sub under 60 Hz that rings on after the hit (the
 slam's falls about 5.5 dB every 100 ms, under its chord), the
-body that names the cue (a chord, a bell, a reed), a tail, and a little air
+body that names the cue (a brass chord, a bell, a rough fall), a tail, and a little air
 over the top. The buzz-in slam has no lead-in: the wall flashes on its first
 frame, so the crack lands on it. A crack is noise alone, with no click on it,
 and the air on a strike is a band around 9 kHz rather than everything above
@@ -501,16 +503,15 @@ stack into one spike, and a filter closes as its note fades (a layer's sweep
 runs over the layer's whole life, so a rising sweep brightens a dying note).
 Two layers on one pitch start together, because a few milliseconds between
 them hollows the tone. Every note is struck, plucked or blown and then dies:
-no layer holds a level and is then let go. A layer's envelope is relative to
+no synthesized layer holds a level and is then let go, and a file layer is a
+flat gate over a recording that carries its own fall. A layer's envelope is relative to
 its own peak and ends 60 dB under it, so its fall is the same whatever its
 `gain`, and re-levelling a cue never changes its shape. A layer falls from its strike for
 its whole `decay` to a `level` far under its peak, with no `sustain`, and its
 `release` only finishes the fall at about the same rate, so the
-note fades out rather than stopping 20 or 30 dB under its peak: a reed note loses about 5.5 dB every 100 ms,
-a brass stab about 5, the fanfare's last chord about 1, so a long cue stays
-long and still has a shape. A note that falls peaks higher for its loudness
-than one that holds, so a layer on another pitch (the penalty's C, the low
-reed under its A) starts a few milliseconds after the note it joins, off that
+note fades out rather than stopping 20 or 30 dB under its peak. A note that falls peaks higher for its loudness
+than one that holds, so a player on another pitch (the penalty's C, the low
+trombone under its A) starts a few milliseconds after the note it joins, off that
 note's first edge. Layers that beat against each other fall at one rate, so
 a rough note is as rough dying as struck, and a note that colours another
 (the penalty's C) falls a little faster than it, or it is heard as the note.
@@ -520,42 +521,35 @@ the bells, so neither answer opens with a falling pitch. The sub is a fixed note
 a television, which plays little under 100 Hz, loses nothing it needs: the
 weight a small speaker hears is the octave above it. Bad news stays rough but keeps
 its energy above 150 Hz, where a television speaker can play it, so wrong
-sounds as loud as right on any speaker; the roughness is a reed with
-partners a little above and below its pitch, 3.25% over and 3.5% under,
-each at 0.8 of the reed's level. Partners that loud beat deeply, and deep
-beating can strike a note twice; at those two distances the three voices
-give one swell of about 100 ms and then a steady fall, so a rough note is
-still one hit. `phone-out` is built the same way, 2.5% over and 3.25% under.
-The penalty states its minor with a quiet C over the A. Only bad news is rough, and roughness is partials a few tens of
-hertz apart, so the slam's chord has no such pair. Its G is a triangle, which
-has no octave partial to rub the F above it; the F and the C over that are
-the reeds, a fifth apart; the bright edge is the C alone in two octaves,
-whose partials fall on each other; and the D is the kick's third harmonic.
-Two low saws through one bright filter beat whatever their notes, so a
-chord's brightness comes from its highest voice.
+sounds as loud as right on any speaker. The chart writes the roughness: each
+note of the penalty is a distorted trombone against a second trombone a
+semitone above it, nearly as loud, over a third an octave under it; the
+phone's wrong answer and the poker bust are muted trumpets against a trumpet
+a semitone above, about half as loud. The penalty states its minor with a
+quiet C over the A. Only bad news is rough, and roughness is partials a few tens of
+hertz apart, so the slam's chord has no such pair: horns and a tuba hold the
+G, trumpets and a horn the F, and trumpets the C in two octaves, whose
+partials fall on each other; the D is the kick's third harmonic.
 
 The board's cues sit in a room, and the stereo field tells direction. A phrase
 that rises moves left to right and one that falls moves right to left: `open`'s
 C sits left of its G, the award's first bell left of its second, the fanfare's
-pickup left of its last lead note, `time-up`'s E right of its A, and an
+pickup left of its last lead note, `time-up`'s C right of its A, and an
 overtake swishes in from the left to a note on the right. The note that
 carries a cue stays in the centre and what surrounds it spreads: the slam's G
 is centred, with the F to its left, the C to its right and the C's bright
 edges outside them; each
-penalty reed is centred and its detuned partners lean it, the first
-note to the right and the second to the left; the podium's detuned pair sits
-either side of its stab. Air sits widest, as two noise layers far left and far
+penalty trombone is centred and its partners lean it, the first
+note to the right and the second to the left. Air sits widest, as two noise layers far left and far
 right. Everything under 150 Hz (subs, kicks, thuds, low notes) is centred and
 dry, so the low end folds to one speaker whole and no reverb smears it.
 
 The room grows with the event. Foley (`stamp`, `climb`) has a small room
 (a send of 0.15), signals (`open`, `join`) a little more (0.2 to 0.25), and the
-body of a hero or an event has the room and a hall where its phrase lands:
-0.12 on the slam's chord, 0.15 on `time-up`'s last note, 0.2 on the podium's
-stab, 0.3 on the award's second bell and on the fanfare, whose band phrase is
-one layer and takes the hall whole. The
-award's first bell takes a trace of hall (0.08), because more rings its G
-under the second strike.
+body of a hero or an event has the room and a hall where its phrase lands.
+A band phrase is one layer and takes its hall whole: 0.12 on the slam's
+chord, 0.15 on `time-up`, 0.2 on the podium's stab and the award's bells, 0.3
+on the fanfare.
 `penalty` has the room and no hall: bad news is short and close beside an
 award that rings. A cue that repeats inside a second (`tick`, `tick-last`,
 `type`) is dry and centred, because a tail on a tick reads as a longer tick.
@@ -566,14 +560,10 @@ Drive is for the low hits: the slam's and the podium's kicks, the thud under
 `award` and `penalty`, the award's low C and `time-up`'s thumps, so a small
 speaker plays their third harmonic where it cannot play the note. A driven
 layer stays near its peak for longer, so the slam's kick rises more slowly
-than an undriven one to stay clear of the crack. Reeds and brass are not
-driven: drive moves a filtered saw's energy down to its fundamental and dulls
-it. A struck note has an FM strike where a bare sine would be: mallets at
+than an undriven one to stay clear of the crack. A band layer is not driven;
+the penalty's growl is its chart's own distortion. A struck note has an FM strike where a bare sine would be: mallets at
 ratio 4, index 1.1, gone in 55 ms; bells at ratio 3.5, index 0.8, gone in 150
-to 170 ms. `time-up`'s stacked octaves are plain sines and a triangle, with its
-weight in the middle register, so it reads as pitched
-and is heard on a small speaker; its fall reads, and
-brass is saws.
+to 170 ms.
 
 Loudness is a tier, not a taste: hero for the three moments a question turns on
 and the winner, event for a result, signal for information, foley for anything
@@ -594,12 +584,12 @@ ear. The buzz-in slam sits at the top of the hero tier.
 
 | Cue | Plays when | Tier |
 |---|---|---|
-| `leader` | A player buzzes in first: a crack, a kick with a sub under it, and a clean suspended chord, F and C reeds a fifth apart over a soft G, dying away like a struck note | hero |
-| `award` | A right answer is scored: a thud onto a low C, then a struck bell rising G to C over a low C, each strike with its upper partials and a tick of air | hero |
-| `penalty` | A wrong answer is scored: the same thud onto a low A, then a reed stepping down E to A, buzzing against partners nearly as loud as itself, each note hit and dying away, a quiet C over the A | hero |
-| `fanfare` | The winner is named: a brass call up the C chord to C on top, the last chord hit and ringing down into its hall over a timpani note and a wash of air | hero |
+| `leader` | A player buzzes in first: a crack, a kick with a sub under it, and a brass stab on a clean suspended chord, trumpets on F and C over horns and a tuba on G | hero |
+| `award` | A right answer is scored: a thud onto a low C with a tick of air, then a glockenspiel rising G to C with a vibraphone blooming under it, over a low C | hero |
+| `penalty` | A wrong answer is scored: the same thud onto a low A, then distorted trombones stepping down E to A, each note buzzing against a trombone a semitone above it, a quiet C over the A | hero |
+| `fanfare` | The winner is named: a brass call up the C chord to C on top, the last chord hit and ringing down into its hall over a timpani note, a cymbal and a wash of air | hero |
 | `podium` | A finale step (3rd, then 2nd): two pickup notes on C, then a kick and a brass stab with F on top that falls from its strike | event |
-| `time-up` | A countdown reaches zero: two struck notes, E then A, each in the middle register with an octave over it and a low octave under it | event |
+| `time-up` | A countdown reaches zero: two marimba bars, C then A, over two low thumps falling E to A | event |
 | `join` | A player joins the room: one mallet note on C | signal |
 | `open` | The buzzers open: two quick mallet notes, C to G, the second left ringing | signal |
 | `tick-last` | Seconds 3, 2 and 1 of a countdown: the tick, a third higher, falling E to A, with weight | signal |
@@ -607,11 +597,11 @@ ear. The buzz-in slam sits at the top of the hero tier.
 | `type` | The spoken line types a chunk | foley |
 | `tick` | Seconds 10 to 4 of a countdown: a wood tick | foley |
 | `climb` | A standings row overtakes another: a swish into the award's first bell and a mallet note on the E of its second strike | foley |
-| `phone-up` | Your phone, when you won the buzz and the round locks: the board's call an octave up, two mallet notes, C to G | event |
-| `phone-award` | Your phone, when your answer is told right: the award's bell, small, G to C, on the board's bells | signal |
+| `phone-up` | Your phone, when you won the buzz and the round locks: the board's call on a vibraphone, two notes, C to G | event |
+| `phone-award` | Your phone, when your answer is told right: the award's glockenspiel and vibraphone, small, G to C | signal |
 | `phone-open` | Your phone, when the buzzers open: one mallet note on C, where `phone-up` is two | signal |
 | `phone-press` | Your phone, when your press registers | signal |
-| `phone-out` | Your phone, when your wrong answer is told, or at once when you are locked out with no verdict: a small reed stepping down E to A on the board's reed, buzzing against partners as the board's does, each note dying away as the board's does, a plain note over it so a phone speaker carries the fall | signal |
+| `phone-out` | Your phone, when your wrong answer is told, or at once when you are locked out with no verdict: muted trumpets stepping down E to A, each note buzzing against a trumpet a semitone above it as the board's trombones do | signal |
 | `phone-refuse` | Your phone, when you press a buzzer that is not open: a dull tick | foley |
 
 A layer can be produced four ways. A layer that uses none is one dry voice in
@@ -620,7 +610,7 @@ the centre.
 | Field | Range | Use it for |
 |---|---|---|
 | `drive` | 0 to 24 | Weight and density. A sub or bass layer gains odd harmonics (three and five times its pitch) that a television or phone speaker can play, and a pure tone thickens. 1 to 2 warms, 4 is plainly saturated, past 8 is nearly square. It follows the envelope: the strike bends, the tail cleans up and rings longer. |
-| `pan` | -1 to 1 | Width. Spread pairs (two detuned saws, the two bells of a sting) and scatter small hits; keep a cue's low layers and its main note centred. |
+| `pan` | -1 to 1 | Width. Spread pairs (the air's two noise layers, the two bells of a sting) and scatter small hits; keep a cue's low layers and its main note centred. |
 | `room` | 0 to 1 | A short bright room, 0.35 s. Glue and size for ticks, knocks and mallets, at 0.1 to 0.3. |
 | `hall` | 0 to 1 | A long dark hall, 1.5 s. For a moment that should hang: a sting's bell, a fanfare's last chord. Not on a cue that repeats, and not on a sub: the hall plays little under 180 Hz. |
 | `fm` | `ratio` 0.25 to 16, `index` 0 to 24, `decay` in ms | A sine layer only. Bells and mallets: ratio 3.5 or 4, index about 1, a decay shorter than the layer so the strike is bright and the ring is pure; from an index of about 1.4 the note itself drops 5 dB under its strike. Growl: ratio 2, index 3 to 8. At ratio 1 one sideband lands on 0 Hz, a thump under every note, and an index of 3 or more leaves the third harmonic louder than the note. `decay` is the time the index takes to fall 80 dB, so it is a tenth of its start after a quarter of it. Without `decay` the index holds. |
@@ -654,10 +644,10 @@ for the board, and a phone plays the whole ladder that much lower.
 The minigames play the same phrase, and a minigame cue that means what a main
 cue means quotes it, no louder. In Sketch a turn starts on the board with
 `phone-open`'s single mallet on C, while the drawer's phone plays `phone-up`'s
-call, and drawing starts with `open` itself. Each guess that lands rings the
-award's first bell on G, a step up the C pentatonic for each later guesser (G,
-A, C, D, E, then G), and the guesser's own phone finishes it with the award's
-two bells, starting on the bell the board rang for them and landing on the C
+call, and drawing starts with `open` itself. Each guess that lands rings a
+bell on G, the award's first note, a step up the C pentatonic for each later guesser (G,
+A, C, D, E, then G), and the guesser's own phone finishes it with two
+bells, as the award does, starting on the bell the board rang for them and landing on the C
 above it, without the thud. When the last guess ends the turn, the board's
 `sketch-all` plays 110 ms after that bell and completes it up the C chord, C,
 E and G to a C on top over a low C, starting from the first chord tone above
@@ -668,16 +658,17 @@ chat is a dry knock on A, at the foley tier because it repeats; seconds 5 and
 time running out is `time-up` with less of its hall; a pass falls from the
 drawing call's G through E to A over a low A, landing off home like every
 cue where nobody scores; and the end of the match is the fanfare's pickup on G and a small
-brass C chord. In Poker, all in is the call: two hits, C, then G 110 ms later,
-the second a small slam on G. The win climbs the C chord in the phrase's 110 ms
-steps to a C and E bell pair over a low C, and a bust is the penalty's reed, E
-down to A, without its thud, each note struck and dying away. A refused action
+brass C chord. In Poker, all in is the call: two brass and timpani hits, C, then G 110 ms
+later, the second a small slam on G. The win climbs the C chord in mallet
+pings in the phrase's 110 ms steps to a glockenspiel C and E over a low C, and
+a bust is the penalty's fall, E down to A, on muted trumpets over a trombone,
+buzzing as the phone's wrong answer does, without the thud. A refused action
 is `phone-refuse`'s tick with a second one a fourth under it, the clock acting
 for you is two plain mallets falling E to A, a reaction is a pop up to a mallet
-on G, the blinds rising are two strikes on G (700 ms after a bust that lands
+on G, the blinds rising are two vibraphone strikes on G (700 ms after a bust that lands
 in the same moment, so they do not strike on its fall), the shot clock ticks
 with `tick` and its last three seconds with `tick-last`, and a run-out's
-drumroll is low strokes that quicken and grow. Cards, chips and the pot are foley: a transient, a body and a short
+drumroll is a snare roll that quickens and grows. Cards, chips and the pot are foley: a transient, a body and a short
 tail, unpitched apart from the dealer button's knock on C and a check's double
 knock falling from a low C. A card's sound in flight keeps its length, because
 the table fits it to the flight. A card in flight is one low, soft whoosh: noise through a lowpass
@@ -691,9 +682,10 @@ turn, guess and near-guess cues; Poker's tick, clock, refusal, reaction,
 check, chips and cards) is centred and nearly dry; the board's cues follow the
 stereo and room conventions above.
 
-Two beds, both generated, so they follow the room. `groove` is the lobby: 90
-BPM, eight bars of ninth chords in C on an electric piano, a round bass, a soft
-kick, brushed hats with a little swing and a marimba hook that comes back every
+Two beds, both synthesized, so they follow the room. `groove` is the lobby: 90
+BPM, eight bars of ninth chords in C on a triangle keyboard with a tine, a
+round bass, a soft kick, short shaker-like noise hats with a little swing and
+a mallet hook that comes back every
 four bars while the answers between are new each pass. Its intensity is how
 full the room is: mallet and chords for an empty room, then the bass, then the
 drums, then the whole pattern, changing only at a bar line. `tension` is a
@@ -705,10 +697,10 @@ doubles, and a riser climbs the A minor pentatonic over the last tenth. The
 pulse sits on the A below middle C, not an octave lower, because a television
 speaker plays little under 150 Hz and the rise has to be heard on one. Both
 beds are spread around a centred low end. In the groove the three chord tones
-sit left, centre and right, the marimba runs left to right by pitch, the hats
+sit left, centre and right, the mallet runs left to right by pitch, the hats
 alternate sides, and the bass and kick are centred and lightly driven. In the
 countdown the pulse is centred and its octave, the tics and the riser move
-either side of it. Keys, marimba, rim, pulse and tics share the cues' small
+either side of it. Keys, mallet, hats, rim, pulse and tics share the cues' small
 room, and the tine and the riser have the hall. Music is
 levelled by what it holds, not by its loudest hit (the median of its 400ms
 windows): the full groove holds about -35 LUFS, under the foley tier so
@@ -1776,9 +1768,9 @@ waiting, as `navigator.vibrate` replaces a pattern.
 | Buzzers open | `open` `[40, 40, 40]` | `phone-open`: one high mallet note |
 | You buzzed, joined, or tested | `press` `[60]` | `phone-press`: a plunger thock with a bright edge |
 | You picked, guessed, or reacted | `pick` `[30]` | `phone-press` for a pick or a guess |
-| You are the leader and the round locks | `up` `[30, 50, 90]` | `phone-up`: the call, two mallet notes |
+| You are the leader and the round locks | `up` `[30, 50, 90]` | `phone-up`: the call, two vibraphone notes |
 | Your answer is told right | `award` `[30, 50, 30, 50, 90]` | `phone-award`: the award's bell, small |
-| Your wrong answer is told, or you are locked out with no verdict | `out` `[120, 60, 120]` | `phone-out`: a reed stepping down a fifth |
+| Your wrong answer is told, or you are locked out with no verdict | `out` `[120, 60, 120]` | `phone-out`: muted trumpets stepping down a fifth |
 | A press on a buzzer that is not open | `refuse` `[12]` | `phone-refuse`: a dull tick |
 | Someone else's verdict | `verdict` `[20, 70, 20, 70, 20]` | — (the room hears the board) |
 
