@@ -455,13 +455,17 @@ first verdict note (`VERDICT_NOTE_MS` after the thud), so a phone doubles the
 room and never runs ahead of it. Timbre carries meaning across surfaces: a
 bell means right, rough brass means wrong, and a call is a plain mallet. Every two-note cue in the phrase keeps one
 rhythm, the second note 110 ms after the first, so a call and its answers are
-heard as the same gesture. A cue that can sound inside another takes a note of
+heard as the same gesture; `time-up` alone steps slower, 170 ms apart. A cue that can sound inside another takes a note of
 the other's chord: an overtake swishes in under the award's first bell and its
 mallet lands on the E of the award's second strike, and a late buzz's knock
 falls G to C. A late buzz's knock waits 300 ms after the slam, until its crack
-and kick have cleared, and later knocks keep the timeline's stagger. The finale is a second phrase, F, G, then the
-fanfare's C with C as its top note, and each podium step quotes the fanfare's
-pickup: two short notes, then the stab. No cue is a bare square blip.
+and kick have cleared, and later knocks keep the timeline's stagger. Where two of
+the board's band phrases would speak over each other, the later one waits
+until the first has landed.
+Tug of war's award waits 800 ms behind the winning side's stab, Poker's
+fanfare 900 ms behind the final bust, and the blinds' bell 700 ms behind a bust. The finale is a second phrase, F, G, then the
+fanfare's C with C as its top note, and each podium step opens in the fanfare's
+pickup rhythm, two short notes 130 ms apart, then the stab. No cue is a bare square blip.
 
 Ticks, taps, thuds, whooshes and air are synthesized in the recipe, and so are
 the sketch game's right-answer bells, whose notes the game picks as it plays. A
@@ -531,18 +535,18 @@ hertz apart, so the slam's chord has no such pair: horns and a tuba hold the
 G, trumpets and a horn the F, and trumpets the C in two octaves, whose
 partials fall on each other; the D is the kick's third harmonic.
 
-The board's cues sit in a room, and the stereo field tells direction. A phrase
-that rises moves left to right and one that falls moves right to left: `open`'s
-C sits left of its G, the award's first bell left of its second, the fanfare's
-pickup left of its last lead note, `time-up`'s C right of its A, and an
-overtake swishes in from the left to a note on the right. The note that
-carries a cue stays in the centre and what surrounds it spreads: the slam's G
-is centred, with the F to its left, the C to its right and the C's bright
-edges outside them; each
-penalty trombone is centred and its partners lean it, the first
-note to the right and the second to the left. Air sits widest, as two noise layers far left and far
-right. Everything under 150 Hz (subs, kicks, thuds, low notes) is centred and
-dry, so the low end folds to one speaker whole and no reverb smears it.
+The board's cues sit in a room. A struck or synthesized phrase tells
+direction across the stereo field: one that rises moves left to right and one
+that falls moves right to left. `open`'s C sits left of its G, the award's
+first bell left of its second, `time-up`'s C right of its A, and an overtake
+swishes in from the left to a note on the right. A brass phrase sits as its
+section sits, in the same seats in every cue: trumpets left of centre, horns
+in the centre, trombones and tuba right of it, timpani in the centre. The
+penalty's trombones spread either side of the centre. Air sits widest, as two
+noise layers far left and far right. The synthesized low end (subs, kicks,
+thuds) is centred and dry, so it folds to one speaker whole and no reverb
+smears it; the band's low players sit only a little off centre, and a cue
+loses less than 2 dB folded to mono.
 
 The room grows with the event. Foley (`stamp`, `climb`) has a small room
 (a send of 0.15), signals (`open`, `join`) a little more (0.2 to 0.25), and the
@@ -597,7 +601,7 @@ ear. The buzz-in slam sits at the top of the hero tier.
 | `type` | The spoken line types a chunk | foley |
 | `tick` | Seconds 10 to 4 of a countdown: a wood tick | foley |
 | `climb` | A standings row overtakes another: a swish into the award's first bell and a mallet note on the E of its second strike | foley |
-| `phone-up` | Your phone, when you won the buzz and the round locks: the board's call on a vibraphone, two notes, C to G | event |
+| `phone-up` | Your phone, when you won the buzz and the round locks: the board's call an octave up on a vibraphone, two notes, C to G | event |
 | `phone-award` | Your phone, when your answer is told right: the award's glockenspiel and vibraphone, small, G to C | signal |
 | `phone-open` | Your phone, when the buzzers open: one mallet note on C, where `phone-up` is two | signal |
 | `phone-press` | Your phone, when your press registers | signal |
@@ -717,8 +721,8 @@ it, and the last `tick-last` falls to A over the F.
 
 The room's mix is one volume, a music switch and a mute. A limiter at -2 dBFS,
 acting on the first sample over, guards the master; no cue's true peak reaches
-it alone, and cues that can coincide (a late slam over `time-up`, Tug of war's
-win) stay under -1 dBTP through it.
+it alone, and cues that can coincide (a late slam over `time-up`, a slam with
+late knocks after it) stay under -1 dBTP through it.
 
 ---
 
