@@ -464,8 +464,7 @@ pickup: two short notes, then the stab. No cue is a bare square blip.
 
 Bells, dings, gongs, ticks, thuds and air are synthesized in the recipe. A
 phrase a band would play (the fanfare, the podium steps, the slam's stab, the
-wrong answer's falling cluster, time-up's timpani and horn, the poker
-drumroll) is band audio: a Strudel chart
+wrong answer's falling fifth, the poker drumroll) is band audio: a Strudel chart
 in `client/band/`, written as it would be typed into strudel.cc, rendered by
 `npm run band` to a WAV and played as one file layer of the cue's recipe. The
 chart carries the notes, the instruments, their articulation and where each
