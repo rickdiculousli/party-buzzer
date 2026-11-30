@@ -8,7 +8,7 @@ import { JoinCode } from './JoinCode.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { Burst, Letters } from './fx.tsx'
 import { ChipStack, Corral, DealerPuck, LevelClock, FeltMark, PaintPile, Piece, PlayingCard, ShotRing, reducedMotion, usePokerCues, useSize, type PieceSound } from './PokerParts.tsx'
-import { ELLIPSE, dealTimes, feedLine, holeRest, lie, seatPositions, seedOf, POKER_RULES } from './poker.ts'
+import { ELLIPSE, dealTimes, feedLine, holeRest, lie, seatPositions, seedOf, FANFARE_AFTER_BUST_MS, POKER_RULES } from './poker.ts'
 import { chain, chipStack, gather, potOf, CHIP_FACE, flop, turnUp, pitch, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, type Frame, type Pose, type PotStack } from './toss.ts'
 import { colorForPlayer, ordinal, playerName, setlistPosition } from './ui.ts'
 
@@ -52,7 +52,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   usePokerCues(poker, 'board')
   const shownPhase = useRef(session.phase)
   useEffect(() => {
-    if (session.phase === 'results' && shownPhase.current !== 'results') play('fanfare')
+    if (session.phase === 'results' && shownPhase.current !== 'results') play('fanfare', { offsetMs: FANFARE_AFTER_BUST_MS })
     shownPhase.current = session.phase
   }, [session.phase])
   const nameOf = (id: PlayerId) => playerName(state, id)

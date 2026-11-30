@@ -14,6 +14,7 @@ const MARK_DISTANCE = 560
 const ROPE_Y = 250
 const CARRY = 0.05
 const METER_MS = 120
+const AWARD_AFTER_WIN_MS = 800
 
 type Drawn = { rope: Rope; lean: Rope; effort: [number, number]; tense: boolean; arrived: boolean }
 
@@ -90,7 +91,7 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
 
   useOnChange(session.phase, (phase) => {
     if (phase === 'playing') play('stamp')
-    if (phase === 'results' && session.results?.some((r) => r.points > 0)) play('award')
+    if (phase === 'results' && session.results?.some((r) => r.points > 0)) play('award', { offsetMs: AWARD_AFTER_WIN_MS })
   })
   useOnChange(winner, (w) => { if (w === 0 || w === 1) play('podium') }, board?.winner)
 

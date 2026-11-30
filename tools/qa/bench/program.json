@@ -123,12 +123,12 @@
       ]
     },
     "tug-win": {
-      "about": "Tug of war ends: the last pull's knock, the award, and the winning side's podium stab 115 ms into it.",
-      "seconds": 6,
+      "about": "Tug of war ends: the last pull's knock, the winning side's podium stab 115 ms on, and the award once the stab has landed.",
+      "seconds": 7,
       "actions": [
         { "at": 3, "cue": "stamp", "rateScale": 1.335 },
-        { "at": 3, "cue": "award" },
-        { "at": 3.115, "cue": "podium" }
+        { "at": 3.115, "cue": "podium" },
+        { "at": 3.8, "cue": "award" }
       ]
     }
   }
