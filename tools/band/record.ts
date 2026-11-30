@@ -23,7 +23,7 @@ export function renderer(): string {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { devDependencies: Record<string, string> }
   const engine = Object.entries(pkg.devDependencies).filter(([name]) => name.startsWith('@strudel/') || name === 'superdough').sort()
   const browser = (JSON.parse(readFileSync(join(ROOT, 'node_modules', 'playwright-core', 'package.json'), 'utf8')) as { version: string }).version
-  const source = ['page.ts', 'render.ts'].map((f) => readFileSync(join(ROOT, 'tools', 'band', f), 'utf8'))
+  const source = ['band/page.ts', 'band/render.ts', 'band/manifest.ts', 'qa/bench/audio.ts'].map((f) => readFileSync(join(ROOT, 'tools', f), 'utf8'))
   return sha256(JSON.stringify([engine, browser, source])).slice(0, 16)
 }
 

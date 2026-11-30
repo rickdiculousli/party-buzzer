@@ -392,7 +392,8 @@ after a merge, `npm run band` rewrites it.
 **Staleness.** `client/band/rendered.json` records, for each WAV, the sha256
 of its chart, of its entry in `charts.ts`, of each instrument file and sample
 map it was rendered with, of the WAV, and of the renderer (the page and render
-code, the pinned Strudel versions and the Playwright version). `npm run band`
+code, the instrument fetcher, the WAV writer, the pinned Strudel versions and
+the Playwright version). `npm run band`
 renders what no longer matches, and `npm test` fails on a mismatch, a chart
 with no entry, an entry with no chart or a WAV with no chart. It compares
 hashes and starts no browser.
