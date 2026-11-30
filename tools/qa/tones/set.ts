@@ -1,14 +1,17 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { closeSync, linkSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs'
 import { join } from 'node:path'
+import { Busy } from '../../devroutes.ts'
 
 export type Version = { id: string; label: string; how: string; voice: string; from: string | null; at: string; sprite: string; stems: Record<string, string>; shape: number[] }
-export type Said = { who: 'you' | 'shaper'; text: string; version?: string; at: string }
-export type Row = { key: string; name: string; about: string; sound: string; transpose: number; notes: number[]; versions: Version[]; current?: string; chat?: Said[]; pending?: { since: string; about: string } | null; session?: string }
+export type Said = { who: 'you' | 'shaper'; text: string; version?: string; made?: string[]; at: string }
+export type Row = { key: string; name: string; about: string; sound: string; transpose: number; notes: number[]; versions: Version[]; current?: string; chat?: Said[]; pending?: { since: string; about: string; after?: string; pid?: number } | null; session?: string }
 export type Part = { part: string; about: string; voice: string; note: number; hold: number; slotMs: number; slots: number[]; gain: number; current?: string; rows: Row[] }
 export type Tune = { name: string; intensity: number }
 export type ToneSet = { why: string; ref: string; commit: string; bed: string; bars: number; loopMs: number; tunes: Tune[]; base: Record<string, string>; silenced: string[]; parts: Part[] }
 
 export const NAME = /^[a-z0-9][a-z0-9-]{0,39}$/
+export const ROUTE_WORDS = ['row', 'say', 'current']
 export const SOUND = /^[a-z0-9][a-z0-9_]{0,63}$/
 export const VERSION = /^[1-9][0-9]{0,3}$/
 export const TEXT_MAX = 2000
@@ -122,24 +125,61 @@ export function writeSet(dir: string, set: ToneSet): void {
   renameSync(tmp, join(dir, 'tones.json'))
 }
 
-export function update<T>(dir: string, fn: (set: ToneSet) => { set: ToneSet; out: T } | null): T | null {
-  const lock = join(dir, '.lock')
-  for (let waited = 0; ; waited += 50) {
-    try {
-      mkdirSync(lock)
-      break
-    } catch {
-      if (existsSync(lock) && Date.now() - statSync(lock).mtimeMs > STALE_MS) rmSync(lock, { recursive: true, force: true })
-      else if (waited > 30_000) throw new Error(`${lock} is held`)
-      else sleep(50)
-    }
+export const WAIT_MS = 30_000
+export const ROUTE_WAIT_MS = 1_500
+const STEP_MS = 20
+
+const tokenOf = (path: string) => { try { return readFileSync(path, 'utf8') } catch { return null } }
+
+export function takeStale(lock: string, seen: string): void {
+  const aside = `${lock}.${process.pid}.${randomUUID()}`
+  try {
+    renameSync(lock, aside)
+  } catch {
+    return
   }
+  if (tokenOf(aside) !== seen) {
+    try {
+      linkSync(aside, lock)
+    } catch {}
+  }
+  rmSync(aside, { recursive: true, force: true })
+}
+
+export function acquire(lock: string, waitMs = WAIT_MS, staleMs = STALE_MS): string {
+  const token = randomUUID()
+  for (let waited = 0; ; waited += STEP_MS) {
+    try {
+      const fd = openSync(lock, 'wx')
+      try {
+        writeSync(fd, token)
+      } finally {
+        closeSync(fd)
+      }
+      return token
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e
+    }
+    const held = statSync(lock, { throwIfNoEntry: false }), seen = tokenOf(lock)
+    if (!held) continue
+    if (Date.now() - held.mtimeMs > staleMs) takeStale(lock, seen ?? '')
+    else if (waited >= waitMs) throw new Busy(`${lock} is held`)
+    else sleep(STEP_MS)
+  }
+}
+
+export function release(lock: string, token: string): void {
+  if (tokenOf(lock) === token) rmSync(lock, { force: true })
+}
+
+export function update<T>(dir: string, fn: (set: ToneSet) => { set: ToneSet; out: T } | null, waitMs = WAIT_MS): T | null {
+  const lock = join(dir, '.lock'), token = acquire(lock, waitMs)
   try {
     const done = fn(readSet(dir))
     if (!done) return null
     writeSet(dir, done.set)
     return done.out
   } finally {
-    rmSync(lock, { recursive: true, force: true })
+    release(lock, token)
   }
 }

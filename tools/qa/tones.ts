@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { decodeWav, encodeWav } from './bench/audio.ts'
 import { energySpectrum, mid, type Pcm } from './bench/dsp.ts'
 import { measures, table } from './tones/measure.ts'
 import { LEVEL_MAX_DB, minus, noteSlot, peakOf, phonOf, levelSlots, refChart, shapeOf, spriteChart, stage, type Stage } from './tones/render.ts'
-import { NAME, SOUND, VERSION, appendVersion, nextId, readSet, rowOf, slug, update, writeSet, type Part, type Row, type ToneSet, type Tune, type Version } from './tones/set.ts'
+import { NAME, ROUTE_WORDS, SOUND, VERSION, appendVersion, nextId, readSet, rowOf, slug, update, writeSet, type Part, type Row, type ToneSet, type Tune, type Version } from './tones/set.ts'
 import { open as openBand, type Session as Band } from '../band/render.ts'
 import { scratch as noPinning } from '../band/manifest.ts'
 import { slotPcm } from '../band/slots.ts'
@@ -57,6 +57,13 @@ export function tunesOf(text: string): Tune[] {
 }
 
 const dirOf = (set: string) => join(TONES, set)
+const leftovers = new Set<string>()
+const forget = (path: string) => { rmSync(path, { recursive: true, force: true }); leftovers.delete(path) }
+async function staged(commit: string): Promise<Stage> {
+  const st = await stage(commit)
+  leftovers.add(st.engine.root)
+  return { ...st, close: async () => { await st.close(); forget(st.engine.root) } }
+}
 const scratch = (set: string) => { const d = join(ROOT, 'cache', 'tones', set); mkdirSync(d, { recursive: true }); return d }
 const load = (path: string): Pcm => decodeWav(readFileSync(path))
 const partOf = (s: ToneSet, name: string): Part => { const p = s.parts.find((x) => x.part === name); if (!p) throw new Error(`the set has no part ${name}`); return p }
@@ -84,12 +91,16 @@ async function ensureBase(st: Stage, set: string): Promise<ToneSet> {
   for (const v of voices) st.place(v, null)
   const base: Record<string, string> = {}
   for (const t of s.tunes) {
-    base[t.name] = `base.${t.name}.wav`
+    base[t.name] = `base.${t.name}.${voices.join('-') || 'all'}.wav`
     const tmp = join(dir, `.${base[t.name]}.${process.pid}`)
+    leftovers.add(tmp)
     writeFileSync(tmp, encodeWav(await st.tune(s, t), 2))
     renameSync(tmp, join(dir, base[t.name]))
+    leftovers.delete(tmp)
   }
-  return update(dir, (now) => { const next = { ...now, base, silenced: voices }; return { set: next, out: next } })!
+  const next = update(dir, (now) => { const next = { ...now, base, silenced: voices }; return { set: next, out: next } })!
+  for (const old of Object.values(s.base)) if (!Object.values(base).includes(old)) rmSync(join(dir, old), { force: true })
+  return next
 }
 
 type Made = { sprite: Pcm; stems: Record<string, Pcm> }
@@ -104,9 +115,20 @@ async function stems(st: Stage, dir: string, s: ToneSet, part: Part, pcm: Pcm): 
 }
 
 function commit(set: string, partName: string, rowKey: string, made: Made, v: Pick<Version, 'label' | 'how' | 'voice' | 'from'>, newRow?: Row): Version {
-  const dir = dirOf(set), tmp = scratch(set)
-  const files: [string, Pcm, 1 | 2][] = [['sprite', made.sprite, 1], ...Object.entries(made.stems).map(([t, p]) => [t, p, 2] as [string, Pcm, 2])]
-  for (const [k, p, ch] of files) writeFileSync(join(tmp, `next.${process.pid}.${k}.wav`), encodeWav(p, ch))
+  const tmp = scratch(set)
+  const temp = (tune: string | null) => join(tmp, tune === null ? `next.${process.pid}.sprite.wav` : `next.${process.pid}.stem.${tune}.wav`)
+  const files: [string | null, Pcm, 1 | 2][] = [[null, made.sprite, 1], ...Object.entries(made.stems).map(([t, p]) => [t, p, 2] as [string, Pcm, 2])]
+  for (const [k] of files) leftovers.add(temp(k))
+  try {
+    for (const [k, p, ch] of files) writeFileSync(temp(k), encodeWav(p, ch))
+    return place(set, partName, rowKey, made, v, files.map(([k]) => [k, temp(k)]), newRow)
+  } finally {
+    for (const [k] of files) forget(temp(k))
+  }
+}
+
+function place(set: string, partName: string, rowKey: string, made: Made, v: Pick<Version, 'label' | 'how' | 'voice' | 'from'>, files: [string | null, string][], newRow?: Row): Version {
+  const dir = dirOf(set)
   return update(dir, (s) => {
     let next = s
     const part = partOf(next, partName)
@@ -123,7 +145,7 @@ function commit(set: string, partName: string, rowKey: string, made: Made, v: Pi
       shape: shapeOf(noteSlot(part, made.sprite).left, made.sprite.rate, part.slotMs),
     }
     next = appendVersion(next, partName, rowKey, version)
-    for (const [k] of files) renameSync(join(tmp, `next.${process.pid}.${k}.wav`), join(dir, k === 'sprite' ? version.sprite : version.stems[k]))
+    for (const [k, from] of files) renameSync(from, join(dir, k === null ? version.sprite : version.stems[k]))
     return { set: next, out: version }
   })!
 }
@@ -131,8 +153,9 @@ function commit(set: string, partName: string, rowKey: string, made: Made, v: Pi
 export async function shape(set: string, partName: string, rowKey: string, voice: string, meta: Pick<Version, 'label' | 'how' | 'from'>, newRow?: Row, tools?: { band: Band; st: Stage }): Promise<Version> {
   const dir = dirOf(set)
   const band = tools?.band ?? await openBand()
-  const st = tools?.st ?? await stage(readSet(dir).commit)
+  let st = tools?.st
   try {
+    st ??= await staged(readSet(dir).commit)
     const s = await ensureBase(st, set)
     const part = partOf(s, partName), row = newRow ?? rowOf(s, partName, rowKey)
     const want = part.slots.map((_, i) => phonOf(slotPcm(gameSprite(dir, part), part.slotMs, i)))
@@ -141,7 +164,7 @@ export async function shape(set: string, partName: string, rowKey: string, voice
     if (peakOf(pcm) > 0.99) throw new Error('levelled to the game, this voice would clip its sprite: its notes are too spiky')
     return commit(set, partName, rowKey, await stems(st, dir, s, part, pcm), { ...meta, voice }, newRow)
   } finally {
-    if (!tools) { await band.close(); await st.close() }
+    if (!tools) { await band.close(); await st?.close() }
   }
 }
 
@@ -149,6 +172,7 @@ function newSet(): void {
   const set = named(words[1], 'set'), ref = need(flag('ref'), '--ref'), bed = need(flag('bed'), '--bed')
   const tunes = tunesOf(need(flag('tunes'), '--tunes'))
   const dir = dirOf(set)
+  if (ROUTE_WORDS.includes(set)) throw new Error(`a set cannot be named ${set}: the page's routes use that word`)
   if (existsSync(join(dir, 'tones.json'))) throw new Error(`set ${set} already exists`)
   const commit = execFileSync('git', ['rev-parse', `${ref}^{commit}`], { cwd: ROOT, encoding: 'utf8' }).trim()
   const music = execFileSync('git', ['show', `${commit}:client/music.ts`], { cwd: ROOT, encoding: 'utf8' })
@@ -165,7 +189,8 @@ async function newPart(): Promise<void> {
   const dir = dirOf(set), s = readSet(dir)
   if (s.parts.some((p) => p.part === partName)) throw new Error(`set ${set} already has a part ${partName}`)
   if (s.parts.some((p) => p.voice === voiceName)) throw new Error(`the voice ${voiceName} already plays a part of ${set}`)
-  const st = await stage(s.commit)
+  const st = await staged(s.commit)
+  let added = false
   try {
     const chart = st.charts[voiceName]
     if (!chart || !('slots' in chart) || chart.slots.some((x) => typeof x !== 'number')) throw new Error(`${voiceName} is not a pitched band voice at ${s.ref}`)
@@ -175,6 +200,7 @@ async function newPart(): Promise<void> {
     const own = st.sprite(voiceName)
     const part: Part = { part: partName, about: flag('about') ?? '', voice: voiceName, note, hold: ref.hold, slotMs: chart.slotMs, slots, gain: 1, current: GAME, rows: [] }
     update(dir, (now) => ({ set: { ...now, parts: [...now.parts, part] }, out: null }))
+    added = true
     const row: Row = { key: GAME, name: `${ref.sound.replace(/_/g, ' ')}, as the game plays it`, about: `client/band/${voiceName}.strudel at ${s.ref}`, sound: ref.sound, transpose: chart.transpose ?? 0, notes: ref.notes, versions: [], current: '1', chat: [] }
     const base = await ensureBase(st, set)
     const made = await stems(st, dir, base, part, own)
@@ -182,6 +208,9 @@ async function newPart(): Promise<void> {
     const loudest = base.tunes.at(-1)!.name
     update(dir, (now) => ({ set: { ...now, parts: now.parts.map((p) => p.part === partName ? { ...p, gain: Math.round((peakOf(made.stems[loudest]) / peakOf(own)) * 10000) / 10000 } : p) }, out: null }))
     console.log(`made part ${partName} of ${set}, played by ${voiceName}: slots ${slots.join(' ')}, each held ${ref.hold} of ${chart.slotMs} ms`)
+  } catch (e) {
+    if (added) update(dir, (now) => ({ set: { ...now, parts: now.parts.filter((p) => p.part !== partName || p.rows.length) }, out: null }))
+    throw e
   } finally {
     await st.close()
   }
@@ -196,8 +225,10 @@ async function newRow(): Promise<void> {
   let key = slug(`${sound}${n === undefined ? '' : `-${n}`}`)
   for (let i = 2; part.rows.some((r) => r.key === key); i++) key = slug(`${sound}${n === undefined ? '' : `-${n}`}-${i}`)
   const voice = `.s("${sound}")${n === undefined ? '' : `.n(${n})`}${RELEASE}`
-  const band = await openBand(), st = await stage(s.commit)
+  const band = await openBand()
+  let st: Stage | undefined
   try {
+    st = await staged(s.commit)
     const probe = await sprite(band, set, part, part.slots, voice)
     const transpose = octaveOf(slotPcm(probe, part.slotMs, part.slots.indexOf(part.note)), part.note)
     const row: Row = {
@@ -209,7 +240,7 @@ async function newRow(): Promise<void> {
     console.log(JSON.stringify({ row: key, version: v.id }))
   } finally {
     await band.close()
-    await st.close()
+    await st?.close()
   }
 }
 
@@ -244,6 +275,10 @@ async function sounds(): Promise<void> {
 
 if (import.meta.main) {
   noPinning()
+  for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => {
+    for (const path of leftovers) rmSync(path, { recursive: true, force: true })
+    process.exit(128 + (signal === 'SIGTERM' ? 15 : 2))
+  })
   try {
     const command = words[0]
     if (command === 'new') newSet()

@@ -1173,7 +1173,8 @@ current. A tone set is one bed of the game at one commit, in a folder
 `.qa/sound/tones/<set>/` (gitignored) of WAVs and a `tones.json`: `why`,
 `ref` and `commit`, `bed`, `bars` and `loopMs`, `tunes` (named intensities
 the bed is heard at), `base` (per tune, the bed with every part of the set
-silent) and `silenced`, then `parts`. A part is a part of the bed played by
+silent; its file names carry the silenced voices, so a page that has the
+old one loaded fetches the new one) and `silenced`, then `parts`. A part is a part of the bed played by
 a band voice of that commit (`client/band/charts.ts`): `part`, `about`,
 `voice`, `slots`, `slotMs`, `hold` (ms each slot's note is held), `note`
 (the slot heard alone), `gain` (how the game scales a note of it, for the
@@ -1212,9 +1213,16 @@ first render. `version` prints its measures on the part's note beside the
 version it came from (`tones/measure.ts`: loudness as heard, rise, the falls
 of 10 and 20 dB, energy centre, partials over the fundamental in the strike
 and over the note, cents, level and pitch wobble). A write takes the set's
-lock (`.lock`, stale after a minute), renders before it, picks the next id
-no file holds and renames `tones.json` into place, so an interrupted or
-repeated command leaves the set readable and loses no version. A part of a
+lock (`.lock`, a file holding its owner's token, taken over after a minute
+without a change, and put back if a slow waiter took a fresh one), renders
+before it, picks the next id no file holds and renames `tones.json` into
+place, so an interrupted or repeated command leaves the set readable and
+loses no version. The command waits up to 30 s for the lock; a page route
+waits 1.5 s and answers busy. A part whose making fails is taken out again,
+so a retry works, and a stopped or failed command removes its temporary
+WAVs and its copy of the commit under `$TMPDIR`. A set cannot be named
+`row`, `say` or `current` (the page's routes), and a set with no `commit`
+is refused before anything is staged. A part of a
 voice whose chart is not `note("<n ...>")` and its controls (the unpitched
 voices) cannot be added.
 
@@ -1231,7 +1239,8 @@ note's shape, Make current (which also puts its row in the tune), the
 single note, a flip with the base, then the row's chat and a box whose words
 shape the base: `POST /__bench/tone/say` stores them, marks the row pending
 and queues the row's agent (one run at a time per set); the pending version
-holds its place at the end of the strip until it arrives. Make current is
+holds its place at the end of the strip until it arrives, and another
+message to that row is refused until the reply lands, the draft kept. Make current is
 `POST /__bench/tone/current`; another instrument is `POST
 /__bench/tone/row`. Keys: Space plays and stops, 1 to 3 pick the tune,
 left and right step versions, up and down step instruments, X flips with
@@ -1253,12 +1262,25 @@ after five minutes. It reads only inside the repo and runs only that
 command; anything else would need a prompt and is refused. Names match
 `[a-z0-9][a-z0-9-]*`, his text is at most 2000 characters and travels as
 one argument, a body is at most 8192 bytes, and a post is taken only as
-JSON from the page's own origin, so another site open in the same browser
-cannot start it (`tones/set.ts`). A command substitution or a second
-command chained onto the allowed one is refused by the CLI. Its reply,
-or a sentence saying it failed or timed out, lands in the row's chat; a
-row left pending by a restarted server is settled on the next list. The
-last run's JSON is kept in `cache/tones/<set>/agent.<part>.<row>.json`.
+JSON from the page's own origin (`tones/set.ts`). Every route this config
+adds (the tone shaper's, the bench's, and the animation and sound saves)
+first checks the request's Host: localhost, an IP address, this machine's
+name (`os.hostname()`) or a host Vite is told to allow
+(`__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`, `server.allowedHosts`); anything
+else gets 403 (`tools/devroutes.ts`). Vite runs these routes before its
+own host check, so without this a site that points its own name at this
+machine could post as the page and read the replies. A route that throws
+answers 500 with a sentence and the server stays up. A command
+substitution, a second command chained onto the allowed one, an output
+redirection after it, and any read outside the repo are refused by the
+CLI. Its reply, or a sentence saying it failed or timed out, lands in the
+row's chat, crediting every version the run made; a resumed conversation
+that ends without a reply is forgotten, so the next message starts a new
+one. A run's process group is kept in the row's `pending`; a dev server
+that restarts keeps its runs (they live on the process, not the module),
+and a new server that finds a pending row it does not own stops that group
+first and says the message was lost only once the group is gone. The last
+run's JSON is kept in `cache/tones/<set>/agent.<part>.<row>.json`.
 
 Limits:
 

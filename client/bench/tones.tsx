@@ -14,11 +14,13 @@ const currentOf = (row: Row) => row.versions.find((v) => v.id === row.current) ?
 const pickOf = (part: Part) => part.rows.find((r) => r.key === part.current) ?? part.rows[0]
 const versionOf = (row: Row, id: string) => row.versions.find((v) => v.id === id)
 const keyOf = (part: string, row: string) => `${part}/${row}`
-const madeBy = (row: Row, v: Version) => row.key === 'game' && v.from === null ? 'the game' : row.chat?.some((c) => c.who === 'shaper' && c.version === v.id) ? 'shaper' : 'by hand'
+const madeBy = (row: Row, v: Version) => row.key === 'game' && v.from === null ? 'the game' : row.chat?.some((c) => c.who === 'shaper' && (c.version === v.id || c.made?.includes(v.id))) ? 'shaper' : 'by hand'
 
 async function post(path: string, body: unknown): Promise<{ error?: string }> {
-  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
-  return r.json().catch(() => ({ error: `${r.status}` }))
+  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null)
+  if (!r) return { error: 'the dev server did not answer' }
+  const j: { error?: string } = await r.json().catch(() => ({}))
+  return r.ok ? j : { error: j.error || `the dev server answered ${r.status}` }
 }
 
 function Shape({ points, big }: { points: number[]; big?: boolean }) {
@@ -167,7 +169,7 @@ function Talk({ set, spot, focused, draft, error, now, onDraft, onSend, onPick, 
   )
 }
 
-function AddRow({ set, part, sounds, onAdded }: { set: Shaping; part: Part; sounds: string[]; onAdded: () => void }) {
+function AddRow({ set, part, sounds, waiting, onAdded }: { set: Shaping; part: Part; sounds: string[]; waiting: boolean; onAdded: () => void }) {
   const [text, setText] = useState('')
   const [state, setState] = useState<{ busy: boolean; error: string }>({ busy: false, error: '' })
   const add = async () => {
@@ -176,21 +178,21 @@ function AddRow({ set, part, sounds, onAdded }: { set: Shaping; part: Part; soun
     setState({ busy: true, error: '' })
     const r = await post('./__bench/tone/row', { set: set.id, part: part.part, sound: m[1].toLowerCase(), ...(m[2] ? { n: Number(m[2]) } : {}) })
     setState({ busy: false, error: r.error ?? '' })
-    if (!r.error) setText('')
+    if (r.error === undefined) setText('')
     onAdded()
   }
   return (
     <form class="shaper__add" onSubmit={(e) => { e.preventDefault(); void add() }}>
       <input class="input" list={`sounds-${part.part}`} placeholder="another instrument: gm_marimba, or a name and a variant" value={text} disabled={state.busy} onInput={(e) => setText((e.target as HTMLInputElement).value)} />
       <datalist id={`sounds-${part.part}`}>{sounds.map((n) => <option key={n} value={n} />)}</datalist>
-      <button class="btn btn--ghost" disabled={state.busy || !text.trim()}>{state.busy ? 'Adding, about ten seconds…' : 'Add instrument'}</button>
+      <button class="btn btn--ghost" disabled={state.busy || !text.trim()}>{state.busy ? (waiting ? 'Waiting for the shaper to finish, then about ten seconds…' : 'Adding, about ten seconds…') : 'Add instrument'}</button>
       {state.error && <span class="shaper__error">{state.error}</span>}
     </form>
   )
 }
 
 function handover(set: Shaping): string {
-  return [`tone set ${set.id}: the ${set.bed} bed at ${set.ref}`, ...set.parts.map((p) => {
+  return [`tone set ${set.id}: the ${set.bed} bed at ${set.ref}`, ...set.parts.filter((p) => p.rows.length).map((p) => {
     const row = pickOf(p), v = currentOf(row)
     return `${p.part} (${p.voice}): ${row.name}, v${v.id} "${v.label}"; voice ${v.voice}; sprite .qa/sound/tones/${set.id}/${v.sprite}`
   })].join('\n')
@@ -258,8 +260,12 @@ function App() {
     return { row, v: currentOf(row) }
   }
 
+  const layered = useRef<string[]>([])
   useEffect(() => {
     if (!set || !tune) return
+    const names = ['base', ...set.parts.filter((p) => p.rows.length).map((p) => p.part)]
+    for (const n of layered.current) if (!names.includes(n)) setLayer(n, null)
+    layered.current = names
     setLayer('base', url(set.id, set.base[tune]), solo ? 0 : 1)
     for (const p of set.parts) {
       if (!p.rows.length) continue
@@ -314,12 +320,14 @@ function App() {
     if (v.id !== base.id) { last.current[`${k}:flip`] = v.id; pick(s, base) }
     else { const back = versionOf(s.row, last.current[`${k}:flip`] ?? ''); if (back) pick(s, back) }
   }
+  const sending = useRef(false)
   const send = async (s: Spot) => {
-    if (!set) return
+    if (!set || sending.current) return
     const k = keyOf(s.part.part, s.row.key), text = (drafts[k] ?? '').trim()
     if (!text) return
-    const r = await post('./__bench/tone/say', { set: set.id, part: s.part.part, row: s.row.key, version: currentOf(s.row).id, text })
-    if (r.error) return setErrors((e) => ({ ...e, [k]: r.error! }))
+    sending.current = true
+    const r = await post('./__bench/tone/say', { set: set.id, part: s.part.part, row: s.row.key, version: currentOf(s.row).id, text }).finally(() => { sending.current = false })
+    if (r.error !== undefined) return setErrors((e) => ({ ...e, [k]: r.error! }))
     setDrafts((d) => ({ ...d, [k]: '' }))
     setErrors((e) => ({ ...e, [k]: '' }))
     talkRef.current?.blur()
@@ -431,7 +439,7 @@ function App() {
                     </div>
                   )
                 })}
-                <AddRow set={set} part={part} sounds={sounds} onAdded={() => void reload()} />
+                <AddRow set={set} part={part} sounds={sounds} waiting={set.parts.some((x) => x.rows.some((y) => y.pending))} onAdded={() => void reload()} />
               </section>
             )
           })}

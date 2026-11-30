@@ -4,12 +4,14 @@ import { basename, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { defineConfig, type Plugin } from 'vite'
+import { hostname } from 'node:os'
+import { defineConfig, type Connect, type Plugin, type ViteDevServer } from 'vite'
 import preact from '@preact/preset-vite'
 import { ffmpegArgs, creditsRow, safeOut, safeRaw } from './tools/sndlib.ts'
 import { setConstant } from './tools/tunables.ts'
+import { Busy, guarded, hostAllowed } from './tools/devroutes.ts'
 import { takeFile, toneFile, twins } from './tools/qa/bench/serve.ts'
-import { BODY_MAX, NAME, checkAdd, checkCurrent, checkSay, fromThePage, makeCurrent, readSet, update } from './tools/qa/tones/set.ts'
+import { BODY_MAX, NAME, ROUTE_WAIT_MS, checkAdd, checkCurrent, checkSay, fromThePage, makeCurrent, readSet, update } from './tools/qa/tones/set.ts'
 import { addRow, say, settle, sounds } from './tools/qa/tones/agent.ts'
 
 const run = promisify(execFile)
@@ -30,12 +32,34 @@ const CREDITS = fileURLToPath(new URL('./client/public/sounds/CREDITS.md', impor
 const TAKES = fileURLToPath(new URL('./.qa/sound/takes', import.meta.url))
 const TONES = fileURLToPath(new URL('./.qa/sound/tones', import.meta.url))
 
+const routes = (server: ViteDevServer) => (path: string, fn: Parameters<typeof guarded>[0]) => server.middlewares.use(path, guarded(fn) as Connect.NextHandleFunction)
+
+function localOnly(): Plugin {
+  return {
+    name: 'local-only',
+    apply: 'serve',
+    configureServer(server) {
+      const machine = hostname()
+      server.middlewares.use((req, res, next) => {
+        if (!req.url?.startsWith('/__')) return next()
+        const { allowedHosts } = server.config.server
+        const more = (server.config as { additionalAllowedHosts?: string[] }).additionalAllowedHosts ?? []
+        if (hostAllowed(req.headers.host, allowedHosts === true ? true : [...allowedHosts, ...more], machine)) return next()
+        res.statusCode = 403
+        res.setHeader('content-type', 'text/plain')
+        res.end('only this machine, its own name or a host the config allows may use the dev tools')
+      })
+    },
+  }
+}
+
 function animSave(): Plugin {
   return {
     name: 'anim-save',
     apply: 'serve',
     configureServer(server) {
-      server.middlewares.use('/__anim/save', async (req, res) => {
+      const use = routes(server)
+      use('/__anim/save', async (req, res) => {
         const reply = (code: number, body: unknown) => {
           res.statusCode = code
           res.setHeader('content-type', 'application/json')
@@ -111,7 +135,8 @@ function sndLibrary(): Plugin {
     name: 'snd-library',
     apply: 'serve',
     configureServer(server) {
-      server.middlewares.use('/__snd/library', async (_req, res) => {
+      const use = routes(server)
+      use('/__snd/library', async (_req, res) => {
         res.setHeader('content-type', 'application/json')
         try {
           const names = await readdir(RAW)
@@ -128,7 +153,7 @@ function sndLibrary(): Plugin {
         }
       })
 
-      server.middlewares.use('/__snd/adopted', async (_req, res) => {
+      use('/__snd/adopted', async (_req, res) => {
         res.setHeader('content-type', 'application/json')
         try {
           const names = await readdir(OUT)
@@ -145,7 +170,7 @@ function sndLibrary(): Plugin {
         }
       })
 
-      server.middlewares.use('/__snd/raw', (req, res) => {
+      use('/__snd/raw', (req, res) => {
         let name = ''
         try {
           name = decodeURIComponent((req.url ?? '').split('?')[0].slice(1))
@@ -163,7 +188,7 @@ function sndLibrary(): Plugin {
           .pipe(res)
       })
 
-      server.middlewares.use('/__snd/adopt', async (req, res) => {
+      use('/__snd/adopt', async (req, res) => {
         const reply = (code: number, body: unknown) => {
           res.statusCode = code
           res.setHeader('content-type', 'application/json')
@@ -219,7 +244,8 @@ function benchTakes(): Plugin {
     name: 'bench-takes',
     apply: 'serve',
     configureServer(server) {
-      server.middlewares.use('/__bench/takes', async (_req, res) => {
+      const use = routes(server)
+      use('/__bench/takes', async (_req, res) => {
         res.setHeader('content-type', 'application/json')
         res.setHeader('cache-control', 'no-cache')
         const takes: unknown[] = []
@@ -231,14 +257,14 @@ function benchTakes(): Plugin {
         res.end(JSON.stringify({ takes }))
       })
 
-      server.middlewares.use('/__bench/same', (req, res) => {
+      use('/__bench/same', (req, res) => {
         const [, before = '', now = ''] = (req.url ?? '').split('?')[0].split('/')
         res.setHeader('content-type', 'application/json')
         res.setHeader('cache-control', 'no-cache')
         res.end(JSON.stringify({ same: twins(TAKES, before, now) }))
       })
 
-      server.middlewares.use('/__bench/tones', async (_req, res) => {
+      use('/__bench/tones', async (_req, res) => {
         res.setHeader('content-type', 'application/json')
         res.setHeader('cache-control', 'no-cache')
         const sets: unknown[] = []
@@ -246,13 +272,15 @@ function benchTakes(): Plugin {
           if (!NAME.test(id)) continue
           try {
             settle(id)
+          } catch {}
+          try {
             sets.push({ id, ...readSet(resolve(TONES, id)) })
           } catch {}
         }
         res.end(JSON.stringify({ sets }))
       })
 
-      server.middlewares.use('/__bench/sounds', async (_req, res) => {
+      use('/__bench/sounds', async (_req, res) => {
         res.setHeader('content-type', 'application/json')
         try {
           res.end(await sounds())
@@ -280,7 +308,7 @@ function benchTakes(): Plugin {
         }
       }
 
-      server.middlewares.use('/__bench/tone/row', async (req, res) => {
+      use('/__bench/tone/row', async (req, res) => {
         const body = await posted(req, res)
         if (res.writableEnded) return
         const add = checkAdd(body)
@@ -291,10 +319,10 @@ function benchTakes(): Plugin {
         }
         const ran = await addRow(add.set, add.part, add.sound, add.n)
         res.statusCode = ran.code === 0 ? 200 : 500
-        res.end(ran.code === 0 ? ran.out.trim().split('\n').at(-1) : JSON.stringify({ error: ran.timedOut ? 'adding the row took over five minutes' : ran.err.trim().split('\n').at(-1) ?? 'failed' }))
+        res.end(ran.code === 0 ? ran.out.trim().split('\n').at(-1) : JSON.stringify({ error: ran.timedOut ? 'adding the row took over five minutes' : ran.err.trim().split('\n').at(-1) || `adding the row failed (exit ${ran.code ?? 'none'})` }))
       })
 
-      server.middlewares.use('/__bench/tone/current', async (req, res) => {
+      use('/__bench/tone/current', async (req, res) => {
         const body = await posted(req, res)
         if (res.writableEnded) return
         const c = checkCurrent(body)
@@ -302,8 +330,9 @@ function benchTakes(): Plugin {
         if (typeof c !== 'string' && !existsSync(resolve(TONES, c.set, 'tones.json'))) error = 'no such set'
         else if (typeof c !== 'string') {
           try {
-            update(resolve(TONES, c.set), (s) => ({ set: makeCurrent(s, c), out: null }))
+            update(resolve(TONES, c.set), (s) => ({ set: makeCurrent(s, c), out: null }), ROUTE_WAIT_MS)
           } catch (e) {
+            if (e instanceof Busy) throw e
             error = (e as Error).message
           }
         }
@@ -312,7 +341,7 @@ function benchTakes(): Plugin {
         res.end(JSON.stringify(error ? { error } : { ok: true }))
       })
 
-      server.middlewares.use('/__bench/tone/say', async (req, res) => {
+      use('/__bench/tone/say', async (req, res) => {
         const body = await posted(req, res)
         if (res.writableEnded) return
         const said = checkSay(body)
@@ -322,7 +351,7 @@ function benchTakes(): Plugin {
         res.end(JSON.stringify(error ? { error } : { ok: true }))
       })
 
-      server.middlewares.use('/__bench/tone', (req, res) => {
+      use('/__bench/tone', (req, res) => {
         const file = toneFile(req.url ?? '')
         if (!file) {
           res.statusCode = 400
@@ -338,7 +367,7 @@ function benchTakes(): Plugin {
           .pipe(res)
       })
 
-      server.middlewares.use('/__bench/file', (req, res) => {
+      use('/__bench/file', (req, res) => {
         const file = takeFile(req.url ?? '')
         if (!file) {
           res.statusCode = 400
@@ -359,7 +388,7 @@ function benchTakes(): Plugin {
 
 export default defineConfig({
   root: 'client',
-  plugins: [preact(), animSave(), sndLibrary(), benchTakes()],
+  plugins: [localOnly(), preact(), animSave(), sndLibrary(), benchTakes()],
   build: {
     outDir: '../dist',
     emptyOutDir: true,
