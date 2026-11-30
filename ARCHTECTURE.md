@@ -632,8 +632,8 @@ the `head` of the pitch it wants. `FILES` in `sound.ts` is every file a recipe
 or a voice chart names. `HEARD_ON` in `cues.ts` says which cues a phone plays,
 and `unlock` fetches and decodes the files of its own surface when it makes
 the context (`filesFor`): the board its cues' files and the bed voices, a phone
-only its cues' files, so a new file layer needs no priming call and a phone
-downloads no bed. `startBed` asks again for the bed voices and a cue for its
+only its cues' files, the host desk none (it plays only the synthesized typing
+tick), so a new file layer needs no priming call and a phone downloads no bed. `startBed` asks again for the bed voices and a cue for its
 own files, so a file that failed to load is fetched again; `primed` resolves
 with the files that did not load. A cue played before its file is decoded
 plays its other layers.

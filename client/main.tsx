@@ -15,7 +15,10 @@ function harden() {
 
 function App() {
   const path = location.pathname
-  if (path === '/host') return <Host />
+  if (path === '/host') {
+    setSurface(null)
+    return <Host />
+  }
   if (path === '/board') return <Board />
   if (path === '/recap') return <Recap />
   setSurface('phone')

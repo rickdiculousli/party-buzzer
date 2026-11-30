@@ -107,7 +107,7 @@ export function unlock(): AudioContext {
     bus = wire(ctx)
     for (const g of GESTURES) document.addEventListener(g, wake, true)
     document.addEventListener('visibilitychange', wake)
-    for (const file of filesFor(surface)) void primeFile(file)
+    for (const file of surface ? filesFor(surface) : []) void primeFile(file)
   }
   wake()
   return ctx
@@ -154,8 +154,8 @@ export function filesFor(on: Surface): string[] {
   return [...new Set([...cues.flatMap(([, recipe]) => filesOf(recipe)), ...(on === 'board' ? VOICE_FILES : [])])]
 }
 
-let surface: Surface = 'board'
-export function setSurface(next: Surface): void {
+let surface: Surface | null = 'board'
+export function setSurface(next: Surface | null): void {
   surface = next
 }
 
@@ -177,7 +177,7 @@ export function primeFile(url: string): Promise<void> {
   return load
 }
 
-export function primed(urls: string[] = filesFor(surface)): Promise<string[]> {
+export function primed(urls: string[] = surface ? filesFor(surface) : []): Promise<string[]> {
   return Promise.all(urls.map(primeFile)).then(() => urls.filter((url) => !files.has(url)))
 }
 
