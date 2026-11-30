@@ -6,7 +6,7 @@ import { check as checkRecords, credited, loadRecords, pinOf, stale, type Entry 
 import { fontSource, loadManifest, prune, type Source } from './band/manifest.ts'
 import { finish, RATE } from './band/render.ts'
 import { readSlots, slotSummary, slotWarnings, tuning } from './band/slots.ts'
-import { check, describe, REFERENCE, sampleMaps } from './band/reference.ts'
+import { check, describe, REFERENCE, sampleMaps, writtenNotes } from './band/reference.ts'
 
 test('every committed band WAV is the render of its chart, its entry in charts.ts and its pinned instruments', () => {
   assert.deepEqual(checkRecords(), [])
@@ -124,4 +124,11 @@ test('pruning the manifest drops the pins no rendered chart uses', () => {
   const m = { sources: { font: { licence: '', credit: '', from: '', files: { 'a.js': '1', 'b.js': '2' } } } }
   assert.deepEqual(prune(m, ['font/a.js', 'font/map']), ['font/b.js'])
   assert.deepEqual(m.sources.font.files, { 'a.js': '1' })
+})
+
+test('charts read at once each give their own notes and leave the console as it was', async () => {
+  const log = console.log, error = console.error
+  const [a, b] = await Promise.all([writtenNotes('setcpm(60)\nnote("c4 e4")', 1), writtenNotes('setcpm(60)\nnote("g4 a4 b4")', 1)])
+  assert.deepEqual([a.length, b.length], [2, 3])
+  assert.ok(console.log === log && console.error === error, 'a chart read left the console silenced')
 })

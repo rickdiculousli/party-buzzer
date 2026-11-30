@@ -59,7 +59,16 @@ export function examples(markdown: string): Example[] {
 
 export type Written = { at: number; midi: number | null }
 
-export async function writtenNotes(code: string, cycles: number): Promise<Written[]> {
+let queue: Promise<unknown> = Promise.resolve()
+const alone = <T>(run: () => Promise<T>): Promise<T> => {
+  const next = queue.then(run)
+  queue = next.catch(() => {})
+  return next
+}
+
+export const writtenNotes = (code: string, cycles: number): Promise<Written[]> => alone(() => readNotes(code, cycles))
+
+async function readNotes(code: string, cycles: number): Promise<Written[]> {
   const saved = { log: console.log, warn: console.warn, error: console.error, fetch: globalThis.fetch }
   console.log = console.warn = console.error = () => {}
   globalThis.fetch = async () => { throw new Error('network is disabled while a chart is read') }
@@ -86,7 +95,9 @@ export async function writtenNotes(code: string, cycles: number): Promise<Writte
   }
 }
 
-export async function check(markdown: string, samples: SampleMap[] | null): Promise<Report> {
+export const check = (markdown: string, samples: SampleMap[] | null): Promise<Report> => alone(() => checked(markdown, samples))
+
+async function checked(markdown: string, samples: SampleMap[] | null): Promise<Report> {
   const saved = { log: console.log, warn: console.warn, error: console.error, fetch: globalThis.fetch }
   let captured: string[] | null = null
   const clean = (a: unknown[]) => a.map(String).join(' ').replace(/^%c/, '').replace(/ background-color: black;.*$/, '')
