@@ -1,6 +1,6 @@
 ---
 name: adversarial-qa
-description: Adversarial review of party-buzzer motion, visuals and sound before calling them done. Gathers real evidence (kinematics from the actual path code, filmstrip contact sheets of the motion harness, a spectrum/loudness report per cue), then sends fresh critic agents per module (physics, aesthetics, sound, readability, timing, consistency) to find what a demanding player would notice, verifies their findings, fixes the confirmed ones and attacks again. Use this whenever you have changed an animation, a trajectory, CSS that moves or lights things, a card/chip/table visual, a sound cue or its timing, and before telling Rick it is finished, and whenever Rick asks to QA, critique, review, sanity-check or "be adversarial" about how something looks, moves or sounds, even if he does not name this skill.
+description: Adversarial review of party-buzzer motion, visuals and sound before calling them done. Gathers real evidence (kinematics from the actual path code, filmstrip contact sheets of the motion harness, the sound bench's scorecard and pictures for every cue), then sends fresh critic agents per module (physics, aesthetics, sound, readability, timing, consistency) to find what a demanding player would notice, verifies their findings, fixes the confirmed ones and attacks again. Use this whenever you have changed an animation, a trajectory, CSS that moves or lights things, a card/chip/table visual, a sound cue or its timing, and before telling Rick it is finished, and whenever Rick asks to QA, critique, review, sanity-check or "be adversarial" about how something looks, moves or sounds, even if he does not name this skill.
 ---
 
 # Adversarial QA
@@ -37,7 +37,7 @@ pot"). Pick modules by what the change touches:
 |---|---|
 | Path code (`client/toss.ts`, frame lists, `Piece`), keyframes, transforms | physics, timing, aesthetics |
 | Lighting, shadows, materials, colours, type, layout | aesthetics, readability, consistency |
-| A cue recipe, when a cue plays, loudness | sound, timing |
+| A cue recipe, when a cue plays, loudness | sound (one critic per lens for a new cue family or a re-level), timing |
 | A new effect or component | consistency, plus whatever it moves or sounds like |
 | Board-facing text or state changes | readability |
 
@@ -52,7 +52,8 @@ changed moment into `.qa/` (ignored by git):
 
 ```sh
 npm run qa:motion -- deal fold         # speeds, spin, air time, contacts, physics flags (card widths, seconds)
-npm run qa:sound -- poker-deal         # loudness vs tier, onset/attack/length/held, bands, centroid, flatness, phone share
+npm run bench -- look cue:poker-deal   # one cue through the real engine: metrics, rule verdicts, a WAV and a picture
+npm run bench -- take <slug> --why "<what a listener will notice>"   # every cue, bed and scene, families and overlaps, kept as a take
 npm run qa:film -- --list              # motion-harness scenario ids
 npm run qa:film -- poker-flop --frames 12 --out .qa/flop   # sheet.png + timing.json
 npm run loudness                        # every cue against the loudness standard
@@ -68,6 +69,16 @@ npm run loudness                        # every cue against the loudness standar
   clock advances (a podium revealing 3rd, 2nd, 1st). Give each such step its own
   scenario (`finale-third`, `finale-second`), and check the sequence in a `walk-*`
   run on a disposable room, not in the filmstrip.
+- Sound is climbed in takes. Render one before the change and one after each
+  round of fixes, from the commit that holds it (`--at <commit>`), each with a
+  one-line rationale. `npm run bench -- ledger` shows the climb,
+  `compare` what moved, and Rick auditions every take side by side at
+  `/bench.html` (`npm run bench:audition`). Keep the takes: they are how he
+  checks the reasoning by ear. `tools/README.md`, section "tools/qa/bench.ts",
+  is the manual.
+- Whoever builds a sound fix gets `references/rulings.md`, as the critics do.
+  A ruling Rick made by ear outranks the bench's score and a critic's fix:
+  nobody in the loop can hear.
 - Rebuild `dist/` after changes (`npm run build`). Rick has been served a stale
   build before.
 
@@ -139,6 +150,12 @@ kit before a new keyframe). Regenerate the evidence, rebuild, and send **new**
 critics (fresh agents, not the previous ones resumed) at the result, with the
 previous round's confirmed findings listed so they can check the fixes held.
 
+A sound critic also reports bench rules that passed a fault or are missing.
+Check each against the reference sounds (`calibrate`), change
+`tools/qa/bench/rules.json` or the bench, and judge the stored takes again
+(`rescore`, or `reanalyse` for a new metric), so the next round's score means
+more than this one's.
+
 Stop when a round returns nothing above nit, after three rounds, or when what
 remains is taste that only Rick can decide. Out-of-scope problems the critics
 found go in the report, unfixed.
@@ -151,6 +168,8 @@ In the handover to Rick, briefly:
 - fixed: each confirmed finding, one line, with the evidence it came from;
 - still open: plausible findings and taste calls, as questions for Rick;
 - rejected: one line each, so he can overrule;
+- for sound: the ledger of takes with each one's rationale, and where to
+  audition them;
 - what the evidence could not cover, and what he should check by eye or ear
   (once; do not repeat a list he has already seen).
 

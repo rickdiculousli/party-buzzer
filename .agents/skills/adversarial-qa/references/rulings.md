@@ -11,15 +11,19 @@ a review, add it here, dated, with the reason he gave.
 - **A card in flight is one low, soft whoosh**: a lowpassed swell with no
   hiss layer and no held level. A bright band or a steady noise floor reads as
   TV static on TV and phone speakers. Its length follows the card's actual
-  flight. (2026-10-01)
+  flight. Its level is the air tier, which is set where he tuned it; it is not
+  made brighter or louder so that a phone plays it. (2026-10-01)
 - **Peeking makes no sound while the card bends.** Letting go makes one low,
   dull, barely audible puft. It is exempt from the loudness tiers because it
   was tuned by ear. (2026-10-01)
 - **No "your turn" sound on the phone.** It was annoying. The shot clock's last
   ticks stay. (2026-10-01)
-- **Loudness follows the tiers in `tools/loudness.ts`.** Hero −14, event −20,
-  signal −26, foley −32, air −40 LUFS (loudest 100ms, K-weighted), set for the
-  board; the phone plays everything 6dB down. (2026-10-01)
+- **Loudness follows the tiers in `tools/loudness.ts`**, set for the board;
+  the phone plays everything 6dB down. (2026-10-01)
+- **Levels aim for a band, not a point.** Not all sounds normalize together:
+  a card's whoosh is expected to be quieter than the rest. Slight differences
+  between cues are not a problem; fix the ones a listener would notice.
+  (2026-11-29)
 - **Every cue and bed is synthesized from recipes.** No shipped cue plays an
   audio file, every cue sits on a tier, and nothing peaks over full scale; the
   buzz-in (`leader`) is the hero cue. Music is two procedural beds, `groove`
