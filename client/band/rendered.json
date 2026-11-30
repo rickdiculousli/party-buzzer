@@ -19,57 +19,69 @@
     "wav": "4fead7468b528f56a37d11062c22b0e4db6c87696983925b2c1d3e298e4d3a36"
   },
   "groove-hook": {
-    "chart": "10ed89324863df16a8982dbed4ff54c92b3f0807796a02973a80d8428f1fa79e",
+    "chart": "f567c4b4853483a80a94b58c3623485fd3adfc4c7509cce49cd2ebe186f15f08",
     "params": "adb9cfc5b854b277e97598ef339b9cbee37115e2c25bd2ecd42e3df127033335",
     "renderer": "817bf8e5c4efd86f",
     "instruments": {
       "FluidR3_GM/0590_FluidR3_GM_sf2_file.js": "6719ed08a61ce7b8dd89fee19fd275f49e51b19d0e5ac514efae490e217d4193"
     },
-    "wav": "17f386f9a320c9be950ca089eb8be150d8bcd0f60471faa0da044d250422c22f"
+    "wav": "27481914ab7190fb0561d717ef4cf55754c25107138e9e33ab1939cf19d98f89"
   },
   "groove-keys": {
-    "chart": "aa07ae6dcb0c02dda9347a63dabf7b34764b7e997cb1ec86c5e60dae8d449864",
-    "params": "759bc676c432b70701a37827984a6555b11b9d36752ba102107c4af840d31892",
+    "chart": "902d0cb1f2c481350c29e8ec586b0a3ab71571245f605793c43388208a65bd5b",
+    "params": "b0273b116634508383e0731910a1eb98584289ee8172ec6362d04946f6a57bdb",
     "renderer": "817bf8e5c4efd86f",
     "instruments": {
       "FluidR3_GM/0650_FluidR3_GM_sf2_file.js": "99078806e4b8b1d127a62e970a7f7aff72d0cc690c53b3da5ce7f20b4a93363a"
     },
-    "wav": "0abc698567d47dd84ab54fc9a6a1879bb0cc14bd5a703ef71fcd3181c6b77ba6"
+    "wav": "57b58bd7552ea1d23ac2cb266b83178932f40abdfca409ea2c27815173081a3b"
   },
   "kit": {
-    "chart": "32b18c0c89dbd0646a7424285186fe70fac848828c59c89b786771850528a5cb",
-    "params": "c2620f0dc4d1bf0ebd698060d31a5cf3279a0176fbc10929521bf8b6d760dc1e",
+    "chart": "db3626bc495d57ceec13de4b7c621d176317b7ef84dd488bf2e9813506349920",
+    "params": "d0c59b461ee7e4f7628bdd09142fd67ce2675f52343c508f020d1b897e374c8a",
     "renderer": "817bf8e5c4efd86f",
     "instruments": {
       "Dirt-Samples/jazz/000_BD.wav": "109785b7ea6b6350bd261c62596d8e45fe827cdb0e620047de0215a0c20562dc",
       "VCSL/Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v2_rr1_Mid.wav": "e1fb54c9a030800038abcebbed1c056fb74bdeec627315f3cd5fd893c6e6b031",
+      "VCSL/Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v2_rr2_Mid.wav": "72830eafed387f4b4b5904d4d6f1da23e13b48986fa1bc09d7c5771eafbb3a1a",
       "VCSL/Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v3_rr1_Mid.wav": "b65ca06ea4f8b5209fc8d98912094be1212911f21e01bd949cc9960db049d37c",
+      "VCSL/Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v3_rr2_Mid.wav": "fac6cf410239603afff803ea97aa78fc38ccae185b5f60217c3c8cd632c265bd",
       "VCSL/Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v4_rr1_Mid.wav": "ccaf3b3a353c22d7aac00c261229c42a1ef083285069f4c76dbafba454b46edd",
-      "VCSL/Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_rollSN_v4_rr1_Mid.wav": "b23fb9a338ae9c419b5c33b4f8365315a518914155078d3ed354073eb27a8880",
+      "VCSL/Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v4_rr2_Mid.wav": "98325d2327a7165b12840951de3fd2297e59fcdd0a6a58176a5cb4a3ed1f2958",
       "VCSL/Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%202/Snare3M_Xstick_v2_rr1_Mid.wav": "fad304d674fa84a73ec89235aa1b811c91edf155bed108315b68fbd69f652fce",
+      "VCSL/Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%202/Snare3M_Xstick_v2_rr2_Mid.wav": "7cd63e9b7851d3a075c68ebf7e48f047c4d6d12927338d4bb888a88172aa1475",
       "VCSL/map": "e93787632f4a73904e694a6f3501662fed0edb7d698a869a010039939fe88000"
     },
-    "wav": "61288c2bb35bce21e726a6983ee10503333f600820fe5290457a84f7a5cb578d"
+    "wav": "6105b9e8b07a2606cc4e5e3d14c8911593b3be4bcddda196465313bf39cc8b6e"
   },
   "tension-brass": {
-    "chart": "d0c535c71441abf2d2ef6feb7a48556cb011a78f6ac7ded1ec05aac84d1d7ae6",
+    "chart": "e025360f7b3f78d66cde34d44fc80d72cf09e69d63366e002b867f7f0f8e1536",
     "params": "666dc1750c9cbbb7a93da46987329de5d4036ea5306409f01d755769cb2c5a2a",
     "renderer": "817bf8e5c4efd86f",
     "instruments": {
       "FluidR3_GM/0560_FluidR3_GM_sf2_file.js": "907ec49e3b3596484fc4a9fc8e521389d5634d64425e7ebab34b6abe2ed4eb97",
-      "FluidR3_GM/0570_FluidR3_GM_sf2_file.js": "dba11dc524aa9b386eb13f8614e0d5377eabd6e68dcfeeaf4058f6dfb99f690b",
-      "GeneralUserGS/0570_GeneralUserGS_sf2_file.js": "28fee302cf25f1beb0f5012dd28854c646c11293b9b6eb6a832e6901744fa7ab"
+      "GeneralUserGS/0571_GeneralUserGS_sf2_file.js": "0d5336f57e3c6d99b7fd1e2b5c83846b675c020bf2d26bb7fd7824859530bf25"
     },
-    "wav": "ae58ed167c563b7f367dc07f3e6a99ffa66f5f2a4e10d034d0db82bb1c25167e"
+    "wav": "b5474fad6055ee1915d7c2d1635f6ba87f18b3d31fc72c58577263e8503343dc"
+  },
+  "tension-roll": {
+    "chart": "266f4da99b4cde2adc6653e1885ecaebf7b8c0af6532bf24764662dd2c900467",
+    "params": "16b1178e2f6f0a2216edacfc90503976c9332d1c9738824022fd60fe1f88b1aa",
+    "renderer": "817bf8e5c4efd86f",
+    "instruments": {
+      "VCSL/Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_rollSN_v4_rr1_Mid.wav": "b23fb9a338ae9c419b5c33b4f8365315a518914155078d3ed354073eb27a8880",
+      "VCSL/map": "e93787632f4a73904e694a6f3501662fed0edb7d698a869a010039939fe88000"
+    },
+    "wav": "45234ff8f2fede9d144402668bbdba9b21660cfe837d2dfc49155450b2d35942"
   },
   "tension-section": {
-    "chart": "3b88c4158f7bfba100682d79b7787da20869aad04ffd08032f013c6cd7c0e51e",
+    "chart": "2e8bc796342155956bf5639ae226df9321794e6e8a750731532e5cec3aeafbda",
     "params": "3bbdcb3134adfc02ae2acb5f59dd28aae08ec6db0c8cf52299e652f44da8b2bd",
     "renderer": "817bf8e5c4efd86f",
     "instruments": {
       "FluidR3_GM/0610_FluidR3_GM_sf2_file.js": "8b8bed0d73db04322e5f5e3ec0e898caebd5ffdbf092cfd8b72bcef7c5a998a9"
     },
-    "wav": "c667030c6010997306c1d494a6000dd5353fe085ed7b60e3594ce06b33a39114"
+    "wav": "557dcd5b32fa883e26125be70f1b7b0b751e110dc402c30bccf59e2d72e2ee8e"
   },
   "tension-timpani": {
     "chart": "9d2a15a7f16e2ccd96d0640add772df2e5af0e705b5950112df2da3a496fcd55",

@@ -691,18 +691,24 @@ the lobby: 90 BPM, eight bars of ninth chords in C held by three alto saxes, a
 fingered electric bass, a kick, closed hats at three strengths with a little
 swing, a side-stick, and a hook on a muted trumpet with the mallet under it,
 which comes back every four bars while the answers between are new each pass.
+The saxes hold each chord and let it go just before the next bar, as players
+breathe; the hats and the side-stick each alternate two recorded takes.
 A bell rings the top of each chord. Its intensity is how
 full the room is: hook and chords for an empty room, then the bass, then the
 drums, then the whole pattern, changing only at a bar line. `tension` is a
-countdown: staccato trombones at 120 BPM with a timpani an octave under them
+countdown: a staccato trombone at 120 BPM with a timpani an octave under it
 on the first and third beats and a clock tic on the backbeat, three seconds
 on A and a fourth walking F, F, G, G back to it, and
 its intensity is time running out, heard as the band playing harder: the
-trombones swell and their filter opens the whole way down while a brass
-section fades in over them, trumpets join the off-beats an octave up from a
+trombone swells and its filter opens the whole way down while a brass
+section fades in over it, trumpets join the off-beats an octave up from a
 quarter in, the tic doubles, and over the last tenth a trumpet climbs the A
-minor pentatonic over a snare roll that grows with it. The
-trombones sit on the A below middle C, not an octave lower, because a television
+minor pentatonic over one continuous snare roll that grows with it. A band
+note is its recording played whole: the chart holds it and lets it go, and the
+bed sets only when and how loud. The brass starts a few milliseconds ahead of
+the beat (`early` in `BEDS`), as a player does, so its level lands on the beat
+with the timpani and the tic. The
+trombone sits on the A below middle C, not an octave lower, because a television
 speaker plays little under 150 Hz and the rise has to be heard on one. Both
 beds are spread around a centred low end. In the groove the three chord tones
 sit left, centre and right, the hook runs left to right by pitch, the hats
@@ -712,9 +718,10 @@ tics move either side of them. Saxes, hook, side-stick, brass and tics share
 the cues' small
 room, and the tine and the snare roll have the hall. Music is
 levelled by what it holds, not by its loudest hit (the median of its 400ms
-windows): the full groove holds about -35 LUFS, under the foley tier so
-it sits under speech, and a countdown climbs from about -38 to -34, most of it
-in its last quarter. A bed's
+windows): the groove is set by how loud it is heard, because saxes read
+louder to the ear than the meter says, so it holds about -42 LUFS empty and
+-37.5 full, under the foley tier and under the room's talk, and a countdown
+climbs from about -38 to -34, most of it in its last quarter. A bed's
 loudest moment stays at or under the foley tier, so a tick, a stamp or a join
 over it is heard, and the climb and its roll stay quiet, because the last three ticks
 play through them. A hero or event cue ducks it for its
