@@ -9,6 +9,8 @@ import preact from '@preact/preset-vite'
 import { ffmpegArgs, creditsRow, safeOut, safeRaw } from './tools/sndlib.ts'
 import { setConstant } from './tools/tunables.ts'
 import { takeFile, toneFile, twins } from './tools/qa/bench/serve.ts'
+import { BODY_MAX, NAME, checkAdd, checkSay, readSet } from './tools/qa/tones/set.ts'
+import { addRow, say, settle, sounds } from './tools/qa/tones/agent.ts'
 
 const run = promisify(execFile)
 
@@ -241,11 +243,64 @@ function benchTakes(): Plugin {
         res.setHeader('cache-control', 'no-cache')
         const sets: unknown[] = []
         for (const id of (await readdir(TONES).catch(() => [] as string[])).sort()) {
+          if (!NAME.test(id)) continue
           try {
-            sets.push({ id, ...JSON.parse(await readFile(resolve(TONES, id, 'tones.json'), 'utf8')) })
+            settle(id)
+            sets.push({ id, ...readSet(resolve(TONES, id)) })
           } catch {}
         }
         res.end(JSON.stringify({ sets }))
+      })
+
+      server.middlewares.use('/__bench/sounds', async (_req, res) => {
+        res.setHeader('content-type', 'application/json')
+        try {
+          res.end(await sounds())
+        } catch (e) {
+          res.statusCode = 500
+          res.end(JSON.stringify({ error: (e as Error).message }))
+        }
+      })
+
+      const posted = async (req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse): Promise<unknown> => {
+        const reply = (code: number, error: string) => { res.statusCode = code; res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ error })) }
+        if (req.method !== 'POST') return reply(405, 'POST only')
+        const chunks: Buffer[] = []
+        let size = 0
+        for await (const c of req) {
+          size += (c as Buffer).length
+          if (size > BODY_MAX) return reply(413, `a body is at most ${BODY_MAX} bytes`)
+          chunks.push(c as Buffer)
+        }
+        try {
+          return JSON.parse(Buffer.concat(chunks).toString())
+        } catch {
+          return reply(400, 'not JSON')
+        }
+      }
+
+      server.middlewares.use('/__bench/tone/row', async (req, res) => {
+        const body = await posted(req, res)
+        if (res.writableEnded) return
+        const add = checkAdd(body)
+        res.setHeader('content-type', 'application/json')
+        if (typeof add === 'string') {
+          res.statusCode = 400
+          return res.end(JSON.stringify({ error: add }))
+        }
+        const ran = await addRow(add.set, add.part, add.sound, add.n)
+        res.statusCode = ran.code === 0 ? 200 : 500
+        res.end(ran.code === 0 ? ran.out.trim().split('\n').at(-1) : JSON.stringify({ error: ran.timedOut ? 'adding the row took over five minutes' : ran.err.trim().split('\n').at(-1) ?? 'failed' }))
+      })
+
+      server.middlewares.use('/__bench/tone/say', async (req, res) => {
+        const body = await posted(req, res)
+        if (res.writableEnded) return
+        const said = checkSay(body)
+        const error = typeof said === 'string' ? said : say(said)
+        res.setHeader('content-type', 'application/json')
+        res.statusCode = error ? 400 : 202
+        res.end(JSON.stringify(error ? { error } : { ok: true }))
       })
 
       server.middlewares.use('/__bench/tone', (req, res) => {

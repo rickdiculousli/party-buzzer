@@ -1165,26 +1165,67 @@ the tick the page says what the sheets show: the notes differ, or the same
 notes on different instruments, or the same notes and instruments played
 differently.
 
-**The tone test** (`client/tones.html`, the same dev server, linked from the
-tune sheet and back) is where the owner picks a tone by ear before a bed or a
-cue is composed: one note on several instruments, each in a strip of steps
-(from "felt" to "hollow", say). A tone set is a folder
-`.qa/sound/tones/<nn>-<slug>/` (gitignored) of mono WAVs and a `tones.json`:
-`why` (what the set is and what to do with it), then `parts`, each with
-`part`, `about` and `rows`; a row has `name`, `about` and `tones`, each tone
-a `file` in the folder, a `label` and `how` (the controls that make it).
-Render each tone from its own chart with `npm run bench -- look <charts>
---cycles 1 --tail .3 --mono --out <dir>` and a synthesized reference with
-`look recipe:<file.json>#<key>`, level the tones to one loudness as heard
-(`loudness.phon`), and keep the charts, so a picked step copies into a voice
-chart. `look` writes two identical channels: fold them to one before the
-WAVs go in the set. The page shows the newest set (a select picks another),
-plays a tone on a click, steps along a row with left and right and between
-rows with up and down, and gathers one pick and a note per part, kept per
-set in the browser, in a box to copy into the chat. A strip whose first
-label says hollow and last says felt is shown reversed, felt at the left.
-The server serves only a set's WAVs and its `tones.json` (`toneFile` in
-`bench/serve.ts`).
+**The tone shaper** (`client/tones.html`, the same dev server, linked from
+the tune sheet and back) is where the owner shapes a part's tone by ear
+before a bed or a cue is composed, talking to an agent that makes each new
+version. A tone set is a folder `.qa/sound/tones/<set>/` (gitignored) of
+mono WAVs and a `tones.json`: `why`, then `parts`, each with `part`,
+`about`, `note` (a MIDI number, or null for an unpitched part), `hold` (ms
+a note is held), `demo` (where its five notes came from and their pitches
+and onsets) and `rows`. A row has `key`, `name`, `about`, `transpose` (how
+far below the sounding note its sound is asked for), `versions`, `chat`,
+`pending` and `session`; a version has an `id`, `file` (the note) and
+`demo` (the five notes), `label`, `how`, `voice` (the Strudel chain that
+made it), `from` (the version it was made from), `at` and its two gains.
+Versions are only ever added. A set whose rows hold `tones` instead of
+`versions` loads as rows of versions and plays, without demos or chat.
+
+  npm run tones -- new <set> --part <name> --about "<words>" --note E5 --demo bed:groove@1:mallet   # a set or a part: the synthesizer row, note and demo
+  npm run tones -- new <set> --part <name> --about "<words>" --note none --demo "x:0 x:250 x:500 x:750 x:1000" --reference <recipe.json#key>   # a cue's part, from a recipe
+  npm run tones -- row <set> <part> <sound> [--n <variant>]                # a row, its first version the recording as made
+  npm run tones -- version <set> <part> <row> --from <id> --voice '.s("balafon_soft").lpf(1300).lpq(.707).release(.1)' --label "a bit felt" --how "<words>"
+  npm run tones -- sounds                                                  # the sounds a row can use, as JSON
+
+`--demo bed:<bed>@<intensity>:<part>` takes the first five notes that part
+plays in the bed, with the bed's swing, from `client/music.ts`; their own
+synthesized layers, dry, centred and without the bed's mix level, are the
+reference. `row` finds the octave a sound speaks in and plays it there.
+`version` renders the note and the demo as charts through `look`
+(`cache/tones/<set>/` keeps them), levels each to the synthesizer's within
+0.5 phon, folds to mono, adds the version and prints its measures beside
+the version it came from (`tones/measure.ts`: loudness as heard, rise, the
+falls of 10 and 20 dB, energy centre, the partials over the fundamental in
+the strike's first 60 ms and over the whole note, cents, level and pitch
+wobble). A write takes the set's lock (`.lock`, stale after a minute),
+renders before it, picks the next id no file holds, creates the WAVs
+without overwriting and renames `tones.json` into place, so an interrupted
+or repeated command leaves the set readable and loses no version.
+
+The page shows the newest set, a row per instrument with its versions
+oldest first, each playing its note or its five notes, and a pick; arrows
+step along and between rows and replay the same kind, Escape stops. A part
+with a demo takes an instrument from the list and "Add" runs
+`POST /__bench/tone/row`. A shapeable row has a text box about the version
+last played in it: Enter sends `POST /__bench/tone/say`, which stores his
+words, marks the row pending and queues the row's agent (one run at a time
+per set). The page asks for the sets every 2 s while a row is pending and
+every 10 s otherwise; a version that arrives is marked new until played.
+
+**The agent is started from the LAN**: anyone who can reach the dev server
+can start it. It is the `claude` CLI (`TONES_AGENT`, else `claude` on
+`PATH`, else `~/.local/bin/claude`), without a shell, as
+`claude -p <prompt> --model opus --effort medium --output-format json
+--session-id|--resume <row's session> --tools Read,Grep,Glob,Bash
+--allowedTools "Bash(npm run tones -- version *)" --permission-prompts none
+--setting-sources project --strict-mcp-config --append-system-prompt
+<tools/qa/tones/shaper.md>`, in the repo, stopped by its process group
+after five minutes. It reads only inside the repo and runs only that
+command; anything else would need a prompt and is refused. Names match
+`[a-z0-9][a-z0-9-]*`, his text is at most 2000 characters and travels as
+one argument, a body is at most 8192 bytes (`tones/set.ts`). Its reply,
+or a sentence saying it failed or timed out, lands in the row's chat; a
+row left pending by a restarted server is settled on the next list. The
+last run's JSON is kept in `cache/tones/<set>/agent.<part>.<row>.json`.
 
 Limits:
 
