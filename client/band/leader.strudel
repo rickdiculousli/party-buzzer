@@ -1,6 +1,6 @@
 setcpm(60/.6)
 
-const stab = x => stack(x.decay(.12).velocity(.3), x.decay(.25).velocity(.4), x.decay(.55).velocity(.3)).attack(.03).sustain(0)
+const stab = x => stack(x.decay(.12).velocity(.3), x.decay(.22).velocity(.4), x.decay(.4).velocity(.3)).attack(.03).sustain(0)
 
 $: stab(note("c5@57 ~@3").s("gm_trumpet").n(0)).gain(.8).pan(.36)
 $: stab(note("f4@57 ~@3").s("gm_trumpet").n(0)).gain(.6).pan(.3)
