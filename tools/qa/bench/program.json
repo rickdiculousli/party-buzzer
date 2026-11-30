@@ -113,6 +113,23 @@
         { "at": 3, "cue": "award" },
         { "at": 3, "cue": "fanfare" }
       ]
+    },
+    "late-buzz": {
+      "about": "A buzz the server accepted just before the countdown closed: time-up plays on the audio clock and the slam lands 170 ms into it.",
+      "seconds": 6,
+      "actions": [
+        { "at": 3, "cue": "time-up" },
+        { "at": 3.17, "cue": "leader" }
+      ]
+    },
+    "tug-win": {
+      "about": "Tug of war ends: the last pull's knock, the award, and the winning side's podium stab 115 ms into it.",
+      "seconds": 6,
+      "actions": [
+        { "at": 3, "cue": "stamp", "rateScale": 1.335 },
+        { "at": 3, "cue": "award" },
+        { "at": 3.115, "cue": "podium" }
+      ]
     }
   }
 }
