@@ -462,10 +462,12 @@ and kick have cleared, and later knocks keep the timeline's stagger. The finale 
 fanfare's C with C as its top note, and each podium step quotes the fanfare's
 pickup: two short notes, then the stab. No cue is a bare square blip.
 
-Bells, dings, gongs, ticks, thuds and air are synthesized in the recipe. A
+Ticks, taps, thuds, whooshes and air are synthesized in the recipe, and so are
+the sketch game's right-answer bells, whose notes the game picks as it plays. A
 phrase a band would play (the fanfare, the podium steps, the slam's stab, the
-wrong answer's falling fifth, the poker drumroll) is band audio: a Strudel chart
-in `client/band/`, written as it would be typed into strudel.cc, rendered by
+wrong answer's falling fifth, the poker drumroll) and a bell or chime with
+written notes (the award, the join and open chimes, time up) are band audio: a
+Strudel chart in `client/band/`, written as it would be typed into strudel.cc, rendered by
 `npm run band` to a WAV and played as one file layer of the cue's recipe. The
 chart carries the notes, the instruments, their articulation and where each
 sits between the speakers; the recipe keeps the layers that are ours (the sub,
