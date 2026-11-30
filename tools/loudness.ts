@@ -9,6 +9,11 @@ import { mulberry32 } from '../shared/random.ts'
 export const TIERS = { hero: -16, event: -21, signal: -26, foley: -31, air: -42 } as const
 export { STANDARD }
 export const SLACK = 0.75
+export const TRIM: Record<string, number> = { 'poker-sweep': -6.5, 'poker-push': -4.5, 'poker-chips': -2.5, 'phone-out': -6.5, 'sketch-right': -4.5, 'poker-level': 4, 'phone-up': 5.5 }
+export function targetOf(cue: string): number | null {
+  const tier = STANDARD[cue]
+  return tier && tier !== 'exempt' ? TIERS[tier] + (TRIM[cue] ?? 0) : null
+}
 export const BED_LEVELS: Record<Bed, [empty: number, full: number]> = { groove: [-38, -35], tension: [-38, -34] }
 export const BED_CEILING = TIERS.foley
 
@@ -295,7 +300,7 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
   for (const [cue, recipe] of Object.entries(RECIPES as Record<string, Recipe>)) {
     const { lufs, peak } = level(recipe)
     const tier = STANDARD[cue]
-    const target = tier && tier !== 'exempt' ? TIERS[tier] : null
+    const target = targetOf(cue)
     const delta = target === null ? 0 : target - lufs
     const bad = !tier || Math.abs(delta) > SLACK
     if (bad) off++

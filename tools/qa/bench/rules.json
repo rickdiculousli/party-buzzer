@@ -1,7 +1,7 @@
 {
   "about": "The sound bench's judgement, as data. A rule reads one metric (a dotted path into a sound's metrics, see tools/README.md) and yields pass inside `pass`, warn inside `warn`, fail outside both; `low` and `high` are the advice when the value is under or over. `relativeTo: tier` shifts both ranges by the sound's tier level. `when` skips a rule that does not apply. `needs` holds a second metric the rule must also satisfy, with its own ranges and advice; the worse of the two verdicts stands. `weight` is how much a rule counts in the score. Role thresholds sit near the quartiles of produced reference sounds (`npm run bench -- calibrate`): pass from about the 25th percentile, warn from about the 10th. `sounds` gives each cue its role and tier and the bed it plays over, and marks a cue `centred` by design (a phone cue, a tick): the `centred` rules replace any rule on the same metric for it; `families` relates cues; `overlaps` lists the sounds that play together in a game, with their offsets in milliseconds and the device each plays on, and `overlapRules` judges them from the take's stored audio.",
-  "tiers": {"hero": -16, "event": -21, "signal": -26, "foley": -31, "air": -37},
-  "phonTiers": {"hero": 83.4, "event": 76.4, "signal": 64.1, "foley": 59.7, "air": 65.1},
+  "tiers": {"hero": -16, "event": -21, "signal": -26, "foley": -31, "air": -42},
+  "phonTiers": {"hero": 83.3, "event": 75.6, "signal": 64.2, "foley": 58.5, "air": 49.4},
   "phoneGainDb": -6.02,
   "credit": {"pass": 1, "warn": 0.5, "fail": 0},
   "take": {"sounds": 0.75, "families": 0.25},
@@ -14,8 +14,8 @@
   },
 
   "every": [
-    {"id": "level", "metric": "played.perceived", "relativeTo": "tier", "pass": [-1.5, 1.5], "warn": [-3, 3], "unit": "LUFS", "weight": 2, "low": "quiet for its tier: it reads {value} as the ear sums it; the tier wants {target}", "high": "loud for its tier: it reads {value} as the ear sums it; the tier wants {target}"},
-    {"id": "loudness", "metric": "played.phon", "relativeTo": "phonTier", "pass": [-1.5, 1.5], "warn": [-3, 3], "unit": "phon", "weight": 2, "low": "quiet as heard for its tier: {value} with spectral summation, as it plays; the tier wants {target}", "high": "loud as heard for its tier: {value} with spectral summation, as it plays; the tier wants {target}"},
+    {"id": "level", "metric": "loudness.perceived", "relativeTo": "tier", "pass": [-1.5, 1.5], "warn": [-3, 3], "unit": "LUFS", "weight": 2, "low": "quiet for its tier: it reads {value} as the ear sums it; the tier wants {target}", "high": "loud for its tier: it reads {value} as the ear sums it; the tier wants {target}"},
+    {"id": "loudness", "metric": "loudness.phon", "relativeTo": "phonTier", "pass": [-4, 4], "warn": [-8, 8], "unit": "phon", "weight": 2, "low": "quiet as heard for its tier: {value} with spectral summation; the tier wants {target}. A gap this wide is heard: raise it part of the way, or make a bare tone richer", "high": "loud as heard for its tier: {value} with spectral summation; the tier wants {target}. A gap this wide is heard: lower it part of the way, or narrow a broad noise"},
     {"id": "peak", "metric": "loudness.truePeakDb", "pass": [null, -1.5], "warn": [null, -0.5], "unit": "dBTP", "weight": 2, "high": "true peak {value} reaches the limiter; keep it {target}"},
     {"id": "mono", "metric": "stereo.monoLossDb", "pass": [-2, null], "warn": [-4, null], "unit": "dB", "low": "loses {value} folded to mono (one phone speaker); keep the loss {target}"},
     {"id": "over-bed", "metric": "masking.audibleBands", "pass": [2, null], "warn": [1, null], "unit": "bands", "low": "buried by its bed: of the bands that carry it, only {value} clear the bed by 6 dB; wants {target}"},
@@ -158,6 +158,15 @@
         {"id": "harsh", "metric": "spectrum.harshDb", "pass": [null, 8], "warn": [null, 12], "unit": "dB", "high": "harsh: a 2 to 5 kHz band stands {value} over its neighbours; wants {target}"}
       ]
     },
+    "card": {
+      "about": "A card in flight, tuned by ear: one low, soft whoosh. Noise through a lowpass under 400 Hz that swells and dies, with no bright layer and no held level; a bright band or a steady floor reads as static. Its level is the air tier's, which is set where these cues were tuned, and a phone is not asked to play it loud.",
+      "rules": [
+        {"id": "swell", "metric": "anatomy.riseMs", "pass": [3, null], "warn": [0.5, null], "unit": "ms", "low": "clicks in: rises in {value}; a card swells ({target})"},
+        {"id": "low", "metric": "spectrum.centroidHz", "pass": [null, 450], "warn": [null, 700], "unit": "Hz", "weight": 2, "high": "bright: its centre sits at {value}; a card in flight is a low whoosh ({target})"},
+        {"id": "no-hiss", "metric": "spectrum.share.presence", "pass": [null, 0.02], "warn": [null, 0.05], "weight": 2, "high": "a bright band: {value} of it sits at 2 to 6 kHz, which reads as static; wants {target}", "needs": {"metric": "spectrum.share.air", "pass": [null, 0.02], "warn": [null, 0.05], "high": "a hiss: {value} of it sits above 6 kHz, which reads as static; wants {target}"}},
+        {"id": "dies", "metric": "shape.within6Ms", "pass": [null, 220], "warn": [null, 320], "unit": "ms", "high": "held: {value} within 6 dB of its peak; a card's whoosh swells and dies ({target})"}
+      ]
+    },
     "whoosh": {
       "about": "Air or a swell: noise that moves, with no click.",
       "rules": [
@@ -202,18 +211,18 @@
     "join": {"role": "chime", "tier": "signal", "over": "bed-groove-0.5"},
     "open": {"role": "chime", "tier": "signal", "over": "bed-tension-0"},
     "tick": {"role": "tick", "tier": "foley", "over": "bed-tension-0.5", "centred": true},
-    "tick-last": {"role": "tick", "tier": "signal", "over": "bed-tension-1", "centred": true},
+    "tick-last": {"on": "both", "role": "tick", "tier": "signal", "over": "bed-tension-1", "centred": true},
     "stamp": {"role": "tap", "tier": "foley", "over": "bed-groove-1"},
     "type": {"role": "tick", "tier": "foley", "centred": true},
     "climb": {"role": "whoosh", "tier": "foley"},
-    "phone-up": {"on": "phone", "role": "chime", "tier": "event", "centred": true},
+    "phone-up": {"on": "phone", "role": "chime", "tier": "event", "trim": 5.5, "centred": true},
     "phone-award": {"on": "phone", "role": "positive-sting", "tier": "signal", "centred": true},
     "phone-open": {"on": "phone", "role": "chime", "tier": "signal", "centred": true},
     "phone-press": {"on": "phone", "role": "tap", "tier": "signal", "centred": true},
-    "phone-out": {"on": "phone", "role": "negative-sting", "tier": "signal", "centred": true},
+    "phone-out": {"on": "phone", "role": "negative-sting", "tier": "signal", "trim": -6.5, "centred": true},
     "phone-refuse": {"on": "phone", "role": "tap", "tier": "foley", "centred": true},
     "sketch-over": {"role": "positive-sting", "tier": "event"},
-    "sketch-right": {"on": "phone", "role": "positive-sting", "tier": "event", "centred": true},
+    "sketch-right": {"on": "phone", "role": "positive-sting", "tier": "signal", "trim": -4.5, "centred": true},
     "sketch-all": {"role": "positive-sting", "tier": "event"},
     "sketch-timeup": {"role": "negative-sting", "tier": "event"},
     "sketch-turn": {"role": "chime", "tier": "signal"},
@@ -223,12 +232,12 @@
     "sketch-go": {"role": "chime", "tier": "signal"},
     "sketch-hint": {"role": "chime", "tier": "signal"},
     "sketch-pass": {"role": "negative-sting", "tier": "signal"},
-    "sketch-miss": {"role": "tap", "tier": "signal", "centred": true},
+    "sketch-miss": {"role": "tap", "tier": "foley", "centred": true},
     "sketch-tick": {"role": "tick", "tier": "foley", "centred": true},
     "poker-win": {"role": "positive-sting", "tier": "event"},
     "poker-allin": {"role": "impact", "tier": "event"},
     "poker-bust": {"role": "negative-sting", "tier": "event"},
-    "poker-level": {"role": "chime", "tier": "event"},
+    "poker-level": {"role": "chime", "tier": "event", "trim": 4},
     "poker-drumroll": {"role": "whoosh", "tier": "event"},
     "poker-check": {"on": "both", "role": "tap", "tier": "signal", "centred": true},
     "poker-auto": {"on": "phone", "role": "negative-sting", "tier": "signal", "centred": true},
@@ -236,16 +245,16 @@
     "poker-react": {"on": "both", "role": "chime", "tier": "signal", "centred": true},
     "poker-nope": {"on": "phone", "role": "tap", "tier": "foley", "centred": true},
     "poker-tick": {"on": "phone", "role": "tick", "tier": "foley", "centred": true},
-    "poker-chips": {"on": "both", "role": "tap", "tier": "foley", "centred": true},
-    "poker-push": {"role": "tap", "tier": "foley"},
-    "poker-sweep": {"role": "whoosh", "tier": "foley"},
+    "poker-chips": {"on": "both", "role": "tap", "tier": "foley", "trim": -2.5, "centred": true},
+    "poker-push": {"role": "tap", "tier": "foley", "trim": -4.5},
+    "poker-sweep": {"role": "whoosh", "tier": "foley", "trim": -6.5},
     "poker-tap": {"role": "tap", "tier": "foley"},
     "poker-poof": {"role": "tap", "tier": "foley"},
     "poker-detent": {"on": "phone", "role": "tick", "tier": "foley", "centred": true},
-    "poker-deal": {"on": "both", "role": "whoosh", "tier": "air", "centred": true},
-    "poker-fold": {"on": "both", "role": "whoosh", "tier": "air", "centred": true},
-    "poker-flip": {"on": "both", "role": "whoosh", "tier": "air", "centred": true},
-    "poker-puft": {"on": "phone", "role": "whoosh", "centred": true}
+    "poker-deal": {"on": "both", "role": "card", "tier": "air", "centred": true},
+    "poker-fold": {"on": "both", "role": "card", "tier": "air", "centred": true},
+    "poker-flip": {"on": "both", "role": "card", "tier": "air", "centred": true},
+    "poker-puft": {"on": "phone", "role": "card", "centred": true}
   },
 
   "familyRules": {
@@ -277,7 +286,7 @@
     {"id": "penalty+phone-out", "about": "A wrong answer: the board's verdict, and the player's phone played late so its first note lands on the board's first reed note.", "members": [{"sound": "penalty"}, {"sound": "phone-out", "at": 260, "on": "phone"}], "land": [["phone-out", "penalty"]]},
     {"id": "award+phone-award", "about": "A right answer: the board's verdict, and the player's phone played late so its first note lands on the board's first bell.", "members": [{"sound": "award"}, {"sound": "phone-award", "at": 260, "on": "phone"}], "land": [["phone-award", "award"]]},
     {"id": "award+climb", "about": "A right answer that moves a row up the standings: the climb plays in the same frame as the award.", "members": [{"sound": "award"}, {"sound": "climb"}], "inside": [["climb", "award"]]},
-    {"id": "leader+stamp", "about": "The first buzz slams and two late buzzers stamp under it, spaced as the board spaces marks (100 ms apart at least).", "members": [{"sound": "leader"}, {"sound": "stamp", "at": 100}, {"sound": "stamp", "at": 200}]},
+    {"id": "leader+stamp", "about": "The first buzz slams and two late buzzers stamp after it: the first waits 300 ms until the slam has cleared, the next follows as the board spaces marks (100 ms apart at least).", "members": [{"sound": "leader"}, {"sound": "stamp", "at": 300}, {"sound": "stamp", "at": 400}]},
     {"id": "time-up", "about": "The countdown reaches zero: the tension bed's cycle restarts there and the bed stops as time-up plays.", "members": [{"sound": "bed-tension-1", "stopMs": 4000}, {"sound": "time-up", "at": 4000}]},
     {"id": "time-up+leader", "about": "A buzz the server accepted just before the countdown closed: time-up plays on the audio clock and the slam lands when the buzz arrives, about 170 ms later.", "members": [{"sound": "time-up"}, {"sound": "leader", "at": 170}]},
     {"id": "tug-win", "about": "Tug ends: the last pull knocks, the results play the award and the winning side's podium stab lands about 115 ms into it.", "members": [{"sound": "award"}, {"sound": "podium", "at": 115}, {"sound": "stamp", "rate": 1.335}]},

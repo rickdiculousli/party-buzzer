@@ -29,7 +29,7 @@ const USAGE = `sound bench: render through the real engine, measure, picture, ju
       measure a folder of reference sounds (roles in its index.json) and print each rule metric's spread per role,
       and the spread of any other metric named
   scenes                          list the scenes and beds a take renders
-  level <take>                    each tiered cue's loudness in phon as it plays, against its tier's target,
+  level <take>                    each tiered cue's loudness in phon against its tier's target,
       and the gain in dB that would put it there; into <take>/level.json
 
 A take is named by its id (00-baseline), its slug, its number, or "latest".`
@@ -189,7 +189,7 @@ try {
     t.series.level.forEach((v, f) => console.log(`${String(f * t.series.stepMs).padStart(7)}${cell(dbOf(v)).padStart(8)}${cell(dbOf(v)! - top).padStart(9)}${has('bands') ? t.series.bands.map((band) => cell(dbOf(band[f])).padStart(9)).join('') : ''}`))
   } else if (command === 'level') {
     const { take, rows } = levels(rest[0] ?? 'latest')
-    console.log(`take ${take.id}: loudness in phon as each cue plays, against its tier's target; the gain that puts it there`)
+    console.log(`take ${take.id}: loudness in phon against each cue's tier target; the gain that puts it there`)
     for (const tier of [...new Set(rows.map((r) => r.tier))]) {
       console.log(`${tier} (target ${rows.find((r) => r.tier === tier)!.target} phon)`)
       for (const r of rows.filter((x) => x.tier === tier).sort((a, b) => b.offPhon - a.offPhon))

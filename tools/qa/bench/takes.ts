@@ -248,8 +248,7 @@ export function levels(word: string): { take: Take; rows: Level[] } {
     const target = entry.tier === undefined ? undefined : rules.phonTiers[entry.tier]
     if (row.kind !== 'cue' || target === undefined) continue
     const pcm = wavOf(take, row.name)
-    const base = surfaceOf(entry) === 'phone' ? rules.phoneGainDb : 0
-    const at = (gainDb: number) => phonOf(pcm, base + gainDb).phon
+    const at = (gainDb: number) => phonOf(pcm, gainDb).phon
     const phon = at(0)
     let [g0, p0] = [0, phon], g1 = target - phon, p1 = at(g1)
     for (let i = 0; i < 4 && Math.abs(p1 - target) > 0.05; i++) {

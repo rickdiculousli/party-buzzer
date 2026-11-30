@@ -564,10 +564,16 @@ that repeats, air for cards in flight. A cue that fires on every question is
 plainer and quieter than one that fires once a night. A tier is a level as a
 listener hears it, not as a meter's window reads it: the ear sums about a
 tenth of a second, so a tick needs more level than a chord to sound as loud,
-and every cue of a tier is set to sound as loud as the others. The tiers step
-5 dB. The top is as high as a hero's peak allows under the limiter, the bottom
-as low as a cue can go over the music and still be heard, and four steps fit
-between them. The buzz-in slam sits at the top of the hero tier.
+and every cue of a tier is set to sound about as loud as the others: the aim
+is a band, not a point, and a slight difference is not a fault. A broad noise
+sounds louder than its energy and a bare tone quieter, so the few cues a
+loudness model hears far from their tier carry a trim part of the way back
+(the chip sweep, push and chips, the phone's wrong answer and Sketch's right
+one down; the blinds' strikes and the phone's "you are up" up). The tiers step
+5 dB from hero down to foley. The top is as high as a hero's peak allows under
+the limiter, and foley is as low as a cue can go over the music and still be
+heard. Air sits apart, 11 dB under foley, where the card cues were tuned by
+ear. The buzz-in slam sits at the top of the hero tier.
 
 | Cue | Plays when | Tier |
 |---|---|---|

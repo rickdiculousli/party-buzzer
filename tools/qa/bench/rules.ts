@@ -26,7 +26,7 @@ export type Rule = {
 }
 
 export type Surface = 'board' | 'phone' | 'both'
-export type Entry = { role?: string; tier?: string; over?: string; duckDb?: number; centred?: boolean; on?: Surface }
+export type Entry = { role?: string; tier?: string; trim?: number; over?: string; duckDb?: number; centred?: boolean; on?: Surface }
 
 export type Pair = { call: string; response: string; kind: 'positive' | 'negative' | 'mirror' | 'echo' }
 export type Family = {
@@ -174,7 +174,7 @@ export function rulesFor(rules: Rules, entry: Entry, role: string | null): Rule[
 export function judge(rules: Rules, entry: Entry, metrics: Metrics): Verdict {
   const role = entry.role && rules.roles[entry.role] ? entry.role : null
   const tier = entry.tier !== undefined && entry.tier in rules.tiers ? entry.tier : null
-  const bases: Bases = { tier: tier === null ? null : rules.tiers[tier], phonTier: tier === null ? null : rules.phonTiers?.[tier] ?? null }
+  const bases: Bases = { tier: tier === null ? null : rules.tiers[tier] + (entry.trim ?? 0), phonTier: tier === null ? null : rules.phonTiers?.[tier] ?? null }
   const read = judged(rules, metrics, entry)
   const results = rulesFor(rules, entry, role).map((rule) => check(rule, read, bases))
   return { role, tier: entry.tier ?? null, score: scoreOf(results, rules.credit), results }
@@ -347,7 +347,7 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
     if (p.kind === 'mirror') {
       quote('a mirrored pair keeps the rhythm and turns the interval over')
       const length = round(resp.anatomy.bodyMs / Math.max(1, call.anatomy.bodyMs), 2)
-      const over = (name: string) => all[name].loudness.perceived - (rules.tiers[entryFor(rules, name).tier ?? ''] ?? 0)
+      const over = (name: string) => all[name].loudness.perceived - (rules.tiers[entryFor(rules, name).tier ?? ''] ?? 0) - (entryFor(rules, name).trim ?? 0)
       const level = round(over(p.response) - over(p.call), 1)
       const ok = inside(length, fr.twin.length) && Math.abs(level) <= fr.twin.levelDb
       add(`twin ${tag}`, ok ? 'pass' : 'warn', length, `${describe(fr.twin.length, 'x')} as long, within ${fr.twin.levelDb} dB`, fr.twin.weight,

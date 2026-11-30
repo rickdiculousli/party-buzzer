@@ -5,7 +5,7 @@ import { RECIPES } from '../client/cues.ts'
 import { flatten, type Bed } from '../client/music.ts'
 import { LIMITER } from '../client/sound.ts'
 import { NOISE, SPACE, noiseTable, shaper, type Layer, type Recipe } from '../client/synth.ts'
-import { BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, drawn, truePeak, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
+import { BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, TRIM, drawn, targetOf, truePeak, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
 import { live } from './qa/sound.ts'
 
 const LEVELS = Object.fromEntries(Object.entries(RECIPES as Record<string, Recipe>).map(([cue, recipe]) => [cue, level(recipe)]))
@@ -15,8 +15,18 @@ test('every cue sits on its loudness tier, as the ear sums it', () => {
     const tier = STANDARD[cue]
     assert.ok(tier, `${cue} has no tier in client/cues.ts`)
     if (tier === 'exempt') continue
-    assert.ok(Math.abs(lufs - TIERS[tier]) <= SLACK, `${cue} is ${lufs.toFixed(1)} LUFS, its ${tier} tier is ${TIERS[tier]}: npm run loudness -- --apply`)
+    assert.ok(Math.abs(lufs - targetOf(cue)!) <= SLACK, `${cue} is ${lufs.toFixed(1)} LUFS, its ${tier} tier${TRIM[cue] ? ' and trim' : ''} put it at ${targetOf(cue)}: npm run loudness -- --apply`)
   }
+})
+
+test('the bench judges by the gate\'s standard: its tier levels, each cue\'s tier and each trim are the gate\'s', () => {
+  const rules = JSON.parse(readFileSync(new URL('./qa/bench/rules.json', import.meta.url), 'utf8')) as { tiers: Record<string, number>; sounds: Record<string, { tier?: string; trim?: number }> }
+  assert.deepEqual(rules.tiers, TIERS)
+  for (const [cue, tier] of Object.entries(STANDARD)) {
+    assert.equal(rules.sounds[cue]?.tier, tier === 'exempt' ? undefined : tier, `${cue}'s tier in rules.json`)
+    assert.equal(rules.sounds[cue]?.trim ?? 0, TRIM[cue] ?? 0, `${cue}'s trim in rules.json`)
+  }
+  for (const cue of Object.keys(TRIM)) assert.ok(STANDARD[cue] && STANDARD[cue] !== 'exempt', `${cue} has a trim and no tier`)
 })
 
 test('no cue alone reaches the limiter: every true peak stays a quarter decibel under its threshold, on every noise draw tried', () => {

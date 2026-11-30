@@ -310,7 +310,12 @@ cues sat when they were tuned by ear: the top is set by
 headroom (a hero's peak stays 1.5dB under the limiter) and the bottom by the
 room, where a cue under the music's level is lost, so the ladder is as wide
 as those two allow. A cue sits within `SLACK` (0.75dB) of its tier, so two
-cues of one tier are at most 1.5dB apart. Music
+cues of one tier are at most 1.5dB apart. `TRIM` moves a few cues off their
+tier on purpose: the bench's loudness model (`loudness.phon`) hears a broad
+noise well over its energy and a bare tone under it, and a cue it reads 7
+phon or more from its tier's median is moved about six tenths of the way.
+The rest of the way is left, because the model describes a quiet room and
+slight differences are not faults. Music
 is levelled by what it holds: a bed's level is the median of its 400ms
 windows over 16 bars at intensity 0 and 1, because the loudest moment of a bed
 is one downbeat and reads 3dB over the music; that loudest moment only
@@ -430,7 +435,7 @@ is made of and climb it from take to take.
   npm run bench -- look some/file.mp3 --role impact --tier hero   # any audio file (WAV read directly, the rest through ffmpeg)
   npm run bench -- calibrate [dir] [--role impact] [--metric shape.cliff.db,anatomy.tailMs]   # reference sounds' metrics per role, beside today's thresholds
   npm run bench -- scenes                               # what a take renders besides the cues
-  npm run bench -- level 10                             # each cue in phon as it plays, against its tier, and the gain that puts it there
+  npm run bench -- level 10                             # each cue in phon against its tier, and the gain that puts it there
   npm run bench:audition                                # the audition page, at /bench.html on the dev server
 
 A take is named by its id (`00-baseline`), its slug, its number or `latest`.
@@ -659,18 +664,27 @@ cue takes about 25 ms.
 **Rules** are data, in `bench/rules.json`:
 
 - `tiers`: the level of each tier in LUFS, as `perceived` reads it;
-  `phonTiers`: each tier's loudness in phon, the median `phon` of take
-  10-master's cues in that tier that the board plays, so the tiers' average
-  level stays where the LUFS standard put it and only the spread inside a
-  tier is judged. `phoneGainDb` is the gain a phone plays its cues at (the
-  phone's surface gain).
-- `every`: rules for every sound (level against its tier in LUFS, loudness
-  against it in phon, both as the cue's device plays it; true peak, mono
-  fold-down, clearance over its bed). `npm run bench -- level <take>` prints
-  each tiered cue's `phon` as it plays, how far it sits from its tier, and the
-  gain in dB that would put it there (into the take's `level.json`).
+  `phonTiers`: each tier's loudness in phon, the median `phon` of its cues,
+  so the tiers' average level stays where the LUFS standard put it and only
+  the spread inside a tier is judged. The air tier's is the card cues', which
+  were tuned by ear. `phoneGainDb` is the gain a phone plays its cues at (the
+  phone's surface gain): the tiers are set for the board and a phone plays
+  the whole ladder that much lower, so both rules judge a cue as rendered,
+  and `played` is there to read.
+- `every`: rules for every sound (level against its tier in LUFS, within
+  1.5 dB; loudness against it in phon, within a wide band, 4 phon to pass
+  and 8 to warn, because slight differences are not faults and the model
+  describes a quiet room; true peak, mono fold-down, clearance over its
+  bed). `npm run bench -- level <take>` prints each tiered cue's `phon`, how
+  far it sits from its tier, and the gain in dB that would put it there
+  (into the take's `level.json`). A cue far outside the band is moved part
+  of the way by a `trim` on its entry in `sounds`, the same number as the
+  gate's `TRIM` in `tools/loudness.ts`: its level is then judged against its
+  tier plus the trim.
 - `roles`: the rules for an impact, a positive or negative sting, a chime, a
-  tick, a tap, a buzzer, a fanfare, a whoosh, a bed and a scene. A rule names a
+  tick, a tap, a buzzer, a fanfare, a whoosh, a card, a bed and a scene. A
+  card is a card in flight as it was tuned by ear: a low swell with no bright
+  band and no held level, which the whoosh rules would call a rumble. A rule names a
   `metric`, a `pass` range and a wider `warn` range (`null` leaves an end
   open), a `weight`, and the advice to print when the value is `low` or
   `high`; `relativeTo: "tier"` shifts the ranges by the sound's tier level
