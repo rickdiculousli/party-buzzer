@@ -28,8 +28,10 @@ a review, add it here, dated, with the reason he gave.
   procedural beds**, `groove` and `tension`. Rick asked for a zero-dependency
   procedural sound and music engine. Every cue sits on a tier and nothing
   peaks over full scale; the buzz-in (`leader`) is the hero cue. (2026-11-28)
-- **Bells, dings, gongs and ticks stay synthesized as they are.** He likes
-  them. (2026-11-29)
+- **He likes how the bells, dings, gongs and ticks sound.** They need not
+  stay synthesized: where an instrument recreates one reliably, the instrument
+  is preferred, and a synthesizer stays where it has the stronger suit.
+  (2026-11-29)
 - **Multi-note moments, the groove and the tension are played by brass and
   stage instruments.** A raw oscillator tone reads as chiptune and distracts
   from the stage-and-light look. Their beats and melodies are right and stay;
