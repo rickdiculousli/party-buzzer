@@ -27,3 +27,13 @@ test('a faster play rate raises every note and closes up its timing; a slot of a
   const slot = notesOf([{ source: { file: '/sounds/band/voice.wav' }, head: 130, sustain: 60, release: 20 }], chart)
   assert.deepEqual(slot.map((n) => [n.at, n.ms, n.midi]), [[0, 80, 72]])
 })
+
+test('a quiet, shorter oscillator layer well above a note that starts with it is that note\'s overtone; a chord tone is not', () => {
+  const notes = notesOf([
+    { source: 'sine', freq: 523.25, decay: 600, gain: 0.14, fm: { ratio: 4 } },
+    { source: 'sine', freq: 2093, decay: 120, gain: 0.04 },
+    { source: 'sine', freq: 659.26, decay: 600, gain: 0.05 },
+    { source: 'sine', freq: 1046.5, decay: 600, gain: 0.14 },
+  ], chart)
+  assert.deepEqual(notes.map((n) => [n.midi, n.over ?? false]), [[72, false], [76, false], [84, false], [96, true]])
+})

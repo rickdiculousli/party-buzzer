@@ -4,7 +4,7 @@ import { registerHooks } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-export type TuneNote = { at: number; ms: number; midi: number | null; to?: number; by: string; gain: number }
+export type TuneNote = { at: number; ms: number; midi: number | null; to?: number; by: string; gain: number; over?: true }
 export type Tune = { bpm?: number; bars?: number; notes: TuneNote[] }
 export type ChartNote = { at: number; ms: number; midi: number | null; by: string; gain: number }
 export type Layer = { source: string | { file: string }; freq?: number; freqTo?: number; delay?: number; attack?: number; decay?: number; sustain?: number; release?: number; gain?: number; head?: number; rate?: number; fm?: unknown }
@@ -13,6 +13,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const TAKES = join(ROOT, '.qa', 'sound', 'takes')
 const TREES = join(ROOT, 'cache', 'tunes')
 const BED_BARS = 4
+const SOUNDS_HIGHER: Record<string, number> = { vibraphone: 12, 'gm_glockenspiel:0': 12 }
+const OVERTONE = { ratio: 1.9, quieter: 0.67, together: 5 }
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -38,6 +40,12 @@ export function notesOf(layers: Layer[], chart: (file: string) => ChartNote[], r
       }
     } else if (l.source === 'noise' || l.freq === undefined) out.push({ at: round(at), ms: round(length / rate), midi: null, by: 'noise', gain: round(gain, 3) })
     else out.push({ at: round(at), ms: round(length / rate), midi: round(midiOf(l.freq) + up), ...(l.freqTo ? { to: round(midiOf(l.freqTo) + up) } : {}), by: l.fm ? `${l.source} bell` : l.source, gain: round(gain, 3) })
+  }
+  for (const n of out) {
+    if (n.midi === null || n.to !== undefined || !/^(sine|triangle|square|sawtooth)$/.test(n.by)) continue
+    const under = out.some((m) => m !== n && m.midi !== null && m.to === undefined && Math.abs(m.at - n.at) <= OVERTONE.together
+      && 2 ** ((n.midi! - m.midi) / 12) >= OVERTONE.ratio && n.gain <= m.gain * OVERTONE.quieter && n.ms <= m.ms)
+    if (under) n.over = true
   }
   return out.sort((a, b) => a.at - b.at || (a.midi ?? 0) - (b.midi ?? 0))
 }
@@ -77,9 +85,11 @@ async function strudel(): Promise<(code: string, cycles: number) => Promise<Char
       return haps.filter((h) => h.hasOnset()).map((h) => {
         const v = h.value, begin = Number(h.whole.begin), end = Number(h.whole.end)
         const clip = typeof v.clip === 'number' ? v.clip : 1
-        const midi = typeof v.freq === 'number' ? core.freqToMidi(v.freq) : typeof v.note === 'number' ? v.note : typeof v.note === 'string' ? core.noteToMidi(v.note) : null
+        const written = typeof v.freq === 'number' ? core.freqToMidi(v.freq) : typeof v.note === 'number' ? v.note : typeof v.note === 'string' ? core.noteToMidi(v.note) : null
         const s = String(v.s ?? 'triangle')
-        return { at: (begin / cps) * 1000, ms: ((end - begin) / cps) * 1000 * clip, midi, by: midi === null && v.n !== undefined ? `${s}:${v.n}` : s, gain: (typeof v.gain === 'number' ? v.gain : 1) * (typeof v.velocity === 'number' ? v.velocity : 1) }
+        const midi = written === null ? null : written + (SOUNDS_HIGHER[`${s}:${v.n ?? 0}`] ?? SOUNDS_HIGHER[s] ?? 0) + (typeof v.speed === 'number' && v.speed > 0 ? 12 * Math.log2(v.speed) : 0)
+        const rung = v.sustain === 0 && typeof v.decay === 'number' ? v.decay * 1000 : Infinity
+        return { at: (begin / cps) * 1000, ms: Math.min(((end - begin) / cps) * 1000 * clip, rung), midi, by: midi === null && v.n !== undefined ? `${s}:${v.n}` : s, gain: (typeof v.gain === 'number' ? v.gain : 1) * (typeof v.velocity === 'number' ? v.velocity : 1) }
       })
     } finally {
       Object.assign(console, saved)

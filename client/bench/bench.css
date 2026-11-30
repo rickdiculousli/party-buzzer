@@ -170,6 +170,7 @@ tr.is-at .bench__name { color: var(--tungsten); }
 .tune__mark { fill: var(--dim); font-family: var(--mono); font-size: 8px; }
 .tune__name { fill: var(--chalk); font-family: var(--mono); font-size: 8px; }
 .tune__note, .tune__hit { fill: var(--c); }
+.tune__note.is-over { opacity: 0.3; }
 .tune__slide { stroke: var(--c); stroke-width: 1.5; opacity: 0.6; }
 .tune__makers { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin: 0; font-size: var(--t-xs); color: var(--dim); }
 .tune__maker::before { content: ''; display: inline-block; width: 0.7em; height: 0.7em; margin-right: var(--s1); background: var(--c); }

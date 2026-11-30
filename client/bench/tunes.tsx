@@ -4,7 +4,7 @@ import { file, sound, stop } from './play.ts'
 
 type Row = { name: string; kind: string; group: string; about?: string; role: string | null; tier: string | null; seconds: number }
 type Take = { id: string; why: string; sounds: Row[] }
-type Note = { at: number; ms: number; midi: number | null; to?: number; by: string; gain: number }
+type Note = { at: number; ms: number; midi: number | null; to?: number; by: string; gain: number; over?: boolean }
 type Tune = { bpm?: number; bars?: number; notes: Note[] }
 type Sheet = Record<string, Tune>
 type Say = { verdict: '' | 'ok' | 'change'; note: string }
@@ -27,7 +27,7 @@ function once(notes: Note[]): Note[] {
   })
 }
 
-const pitched = (t: Tune | undefined) => once(t?.notes ?? []).filter((n) => n.midi !== null && n.to === undefined)
+const pitched = (t: Tune | undefined) => once(t?.notes ?? []).filter((n) => n.midi !== null && n.to === undefined && !n.over)
 const NEAR = 25
 function outline(t: Tune | undefined): [midi: number, at: number][] {
   const all = pitched(t).map((n): [number, number] => [Math.round(n.midi!), n.at]).sort((a, b) => a[0] - b[0] || a[1] - b[1])
@@ -93,8 +93,8 @@ function Roll({ tune, span, low, high, colour, faint }: { tune: Tune; span: numb
         if (n.to !== undefined) return <line key={i} class={`tune__slide is-c${colour(n.by)}`} x1={left} y1={y(n.midi) + step / 2} x2={left + wide} y2={y(n.to) + step / 2} />
         return (
           <g key={i}>
-            <rect class={`tune__note is-c${colour(n.by)}`} x={left} y={y(n.midi)} width={wide} height={step - 1} rx={1} />
-            {!bed && !faint && <text class="tune__name" x={left} y={y(n.midi) - 2}>{named(n.midi)}</text>}
+            <rect class={`tune__note is-c${colour(n.by)}${n.over ? ' is-over' : ''}`} x={left} y={y(n.midi)} width={wide} height={step - 1} rx={1} />
+            {!bed && !faint && !n.over && <text class="tune__name" x={left} y={y(n.midi) - 2}>{named(n.midi)}</text>}
           </g>
         )
       })}
@@ -182,6 +182,7 @@ function App() {
       <p class="bench__rationale"><b>{nowTake.id}</b> {nowTake.why}</p>
       <div class="tunes__body">
         {sheet === null && <p class="bench__empty">Take {now} has no tune sheet. Make one with <code>npm run tunes -- {now.split('-')[0]}</code></p>}
+        <p class="tune__about">Each bar is a note at the pitch it sounds. A pale bar is an overtone layer of a synthesized note: part of its tone, left out when two takes are compared.</p>
         <section class="tunes__said">
           <span class="eyebrow">Your notes, {marked} sounds marked. Select all and copy into the chat.</span>
           <textarea class="tunes__copy" readOnly rows={Math.min(8, Math.max(2, summary.split('\n').length))} value={summary} onFocus={(e) => (e.target as HTMLTextAreaElement).select()} />
