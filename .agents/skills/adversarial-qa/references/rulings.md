@@ -28,15 +28,30 @@ a review, add it here, dated, with the reason he gave.
   procedural beds**, `groove` and `tension`. Rick asked for a zero-dependency
   procedural sound and music engine. Every cue sits on a tier and nothing
   peaks over full scale; the buzz-in (`leader`) is the hero cue. (2026-11-28)
-- **He likes how the bells, dings, gongs and ticks sound.** They need not
-  stay synthesized: where an instrument recreates one reliably, the instrument
-  is preferred, and a synthesizer stays where it has the stronger suit.
+- **He likes how the bells, dings, gongs and ticks sound.** Not every sound
+  needs an instrument. An instrument replaces a synthesized sound only where
+  he has heard both and approved the instrument. (2026-11-29)
+- **The big multi-note moments are played by brass.** He heard and approved
+  the fanfare, the podium steps, the buzz-in's stab (`leader`), the all-in,
+  the sketch round's end, the phone's wrong answer and the poker bust. A raw
+  oscillator tone there reads as chiptune and distracts from the
+  stage-and-light look. The quiz's wrong answer (`penalty`) is a few
+  distorted trombones. He asked for Strudel and the instruments inside it.
   (2026-11-29)
-- **Multi-note moments, the groove and the tension are played by brass and
-  stage instruments.** A raw oscillator tone reads as chiptune and distracts
-  from the stage-and-light look. Their beats and melodies are right and stay;
-  only the tone changes. He asked for Strudel and the instruments inside it.
+- **Both beds are the minimal synthesized ones.** He heard them played by a
+  band and chose the synthesizer. The groove keeps its flute-like melody with
+  no vibrato, its staccato shaker beats and its bassy beat heads. The
+  countdown is a pondering, cerebral tension with its on-tempo brush noise
+  and no drums; a band under a question's countdown is too grandiose. The
+  band's tension is good in itself and may serve another moment.
   (2026-11-29)
+- **A short chime is a digital tone**: a click at its front and a buttery
+  body. The join, the buzzers opening and the phone's open stay synthesized.
+  The award bells, the phone's buzz-in chime and the poker level bell are
+  instruments he approved. A win at poker keeps the clicks of its build-up.
+  (2026-11-29)
+- **Time up says "oops, you ran out of time"**; a bright ding is wrong for
+  it. (2026-11-29)
 - **A recorded instrument is not measured for sounding like an instrument.**
   The sound-alike figures (how a note speaks and wavers, how tonal or rough
   it is, the shape of its fall) were for shaping synthesizers to sound like

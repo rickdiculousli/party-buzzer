@@ -23,11 +23,12 @@ wrong: a guessed function fails the render, or renders something else.
   "tools/qa/sound.ts" and "tools/qa/bench.ts" (each command below, and what
   each metric and rule means).
 - `.agents/skills/adversarial-qa/references/rulings.md`: the owner's calls.
-  Beats and melodies stay. An instrument is preferred wherever it recreates
-  a sound reliably; the synthesizer keeps what it is stronger at: ticks and
-  foley driven by the game, whooshes, the subs, thuds and instant transients
-  under a band hit, and anything a recording would make late, long or costly
-  on a phone.
+  Beats and melodies stay. Brass plays the big multi-note moments. Both beds
+  and the short chimes are synthesized: a chime is a click and a buttery
+  tone, and not every sound needs an instrument. An instrument replaces a
+  synthesized sound only where the owner has heard both and approved it. The
+  synthesizer also keeps ticks and foley driven by the game, whooshes, and
+  the subs, thuds, clicks and instant transients under a band hit.
 
 ## Questions for every chart
 
