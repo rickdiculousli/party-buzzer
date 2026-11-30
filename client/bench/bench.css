@@ -186,21 +186,3 @@ tr.is-at .bench__name { color: var(--tungsten); }
 .is-c8 { --c: var(--bronze); }
 .is-c9 { --c: var(--paper); }
 
-.tones__strip { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.tones__tone { display: grid; gap: var(--s1); width: 9.5rem; min-width: 0; }
-.tones__tone .btn { padding: var(--s2) var(--s1); overflow-wrap: anywhere; }
-.tones__tone .btn.is-at { border-color: var(--tungsten); }
-.tones__tone .btn.is-playing { box-shadow: 0 0 0 2px var(--brass-lit); }
-.tones__tone.is-newest > .btn:first-child { border-color: var(--id-6); }
-.tones__tone.is-new > .btn:first-child { background: color-mix(in srgb, var(--id-6) 22%, transparent); }
-.tones__demo { font-size: var(--t-xs); font-weight: 400; }
-.tones__pick { justify-self: center; font-size: var(--t-xs); color: var(--dim); cursor: pointer; }
-.tones__pick.is-on { color: var(--tungsten); font-weight: 600; }
-.tones__how { margin: 0; font-size: var(--t-xs); line-height: 1.4; color: var(--dim); max-width: 62rem; }
-.tones__chat { display: grid; gap: var(--s1); margin: 0; padding: 0; list-style: none; max-width: 62rem; font-size: var(--t-sm); line-height: 1.4; }
-.tones__chat li { padding: var(--s1) var(--s2); border-left: 2px solid var(--rule); }
-.tones__chat li.is-shaper { border-left-color: var(--id-6); color: var(--chalk); }
-.tones__chat li.is-you { color: var(--dim); }
-.tones__chat b { font-weight: 600; }
-.tones__at { font-size: var(--t-xs); color: var(--dim); }
-.tones__working { margin: 0; font-size: var(--t-sm); color: var(--tungsten); }
