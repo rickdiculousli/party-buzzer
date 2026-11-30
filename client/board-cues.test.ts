@@ -47,5 +47,5 @@ test('the finale sounds a step only when the board watched it change', () => {
 test("a phone's verdict waits for the board's first verdict note: the bell of a right answer, the band of a wrong one", () => {
   const band = (cue: string, chart: string) => (RECIPES as Record<string, Recipe>)[cue].find((l) => typeof l.source === 'object' && l.source.file === bandFile(chart))
   assert.equal(band('award', 'award')?.delay, VERDICT_NOTE_MS)
-  assert.equal(band('penalty', 'wrong')?.delay, VERDICT_NOTE_MS)
+  assert.equal(band('penalty', 'penalty')?.delay, VERDICT_NOTE_MS)
 })

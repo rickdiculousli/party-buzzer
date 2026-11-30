@@ -18,6 +18,7 @@ export const CHARTS = {
   'time-up-chime': { channels: 2, cycles: 1, tail: 0.05 },
   'poker-level': { channels: 2, cycles: 1, tail: 0.05 },
   'phone-up': { channels: 1, cycles: 1, tail: 0.05 },
+  penalty: { channels: 2, cycles: 1, tail: 0.3 },
 } as const satisfies Record<string, Chart>
 
 export type ChartName = keyof typeof CHARTS
