@@ -475,7 +475,8 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
 
   const order = Object.entries(rules.tiers).sort((a, b) => b[1] - a[1]).map(([tier]) => tier)
   const levels = order.map((tier) => {
-    const vs = members.filter((name) => entryFor(rules, name).tier === tier).map((name) => lookup(all[name], fr.tierStep.metric)).filter((v): v is number => typeof v === 'number')
+    const vs = members.filter((name) => entryFor(rules, name).tier === tier).map((name) => [lookup(all[name], fr.tierStep.metric), entryFor(rules, name).trim ?? 0] as const)
+      .flatMap(([v, trim]) => (typeof v === 'number' ? [v - trim] : []))
     return { tier, level: vs.length ? percentile(vs, 0.5) : null }
   }).filter((t): t is { tier: string; level: number } => t.level !== null)
   for (let i = 1; family.steps !== false && i < levels.length; i++) {

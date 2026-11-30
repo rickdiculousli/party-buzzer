@@ -506,6 +506,10 @@ test('a family is judged on key, call and answer, motif, register, distinctness 
   assert.ok(verdict.results.some((r) => r.id.startsWith('step hero>signal')), 'the tier step is judged')
   assert.ok(verdict.score > 0 && verdict.score < 100)
   assert.ok(!judgeFamily(rules, { ...family, steps: false }, sounds).results.some((r) => r.id.startsWith('step')), 'a family can leave its tier steps unjudged')
+  const at = (m: Metrics, perceived: number) => ({ ...m, loudness: { ...m.loudness, perceived } })
+  const trimmed = { ...RULES, sounds: { call: { tier: 'hero', trim: 5.5 }, home: { tier: 'signal' } } }
+  const step = judgeFamily(trimmed, { id: 's', members: ['call', 'home'] }, { call: at(call, -14.5), home: at(home, -26) }).results.find((r) => r.id === 'step hero>signal')
+  assert.deepEqual([step?.value, step?.status], [6, 'pass'], 'a trim moves a cue off its tier on purpose and does not count in the step')
   const twins = judgeFamily(rules, { id: 't', members: ['call', 'again'] }, { call, again: call })
   assert.equal(twins.results.find((r) => r.id === 'distinct call|again')?.status, 'fail')
 

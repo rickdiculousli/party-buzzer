@@ -1068,7 +1068,8 @@ cue takes about 25 ms.
   `joinOctaves` octaves (a partial the tracker flips to), so a thud and a
   stab three octaves up stay two notes. No two members may be
   confusable (the fingerprints' cosine), and each tier must sit a step above
-  the next; a family with `steps: false` skips the tier steps. A family may
+  the next (the median `perceived` of its members, each less its `trim`,
+  which moves a cue off its tier on purpose); a family with `steps: false` skips the tier steps. A family may
   list members alone: `apart` holds cues of different families that one room
   hears in one question, and judges only that they cannot be confused.
 - `overlaps` and `overlapRules`: sounds that play at the same moment in a
