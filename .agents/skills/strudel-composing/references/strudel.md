@@ -1470,9 +1470,20 @@ level, the `on-beat` rule's) for each note of a phrase and each slot of a voice.
   level and so raises the peak. A 600 Hz lowpass takes 9 dB more from sampled brass than from a
   sawtooth, and opening a lowpass at a fixed level raises loudness as heard (600 to 1200 Hz cost
   2.9 phon).
-- **Envelopes here are linear.** One `release` to zero steepens in dB as it ends (-17 dB to
-  silence in its last 20 ms), so a short one on a loud dry note reads as a cut. Give the note the
-  release it would have, or let the recipe's room carry its end.
+- **Envelopes here are linear.** One `release` to zero spends its last 20 dB in its last tenth,
+  whatever its length, so a held note ends in a cut (the bench's `snap`), and a longer `release`
+  only moves the cut later. A note that dies away ends on three copies of itself with longer and
+  longer releases, their velocities summing to 1 so the level before the release stays: the
+  first a little shorter than the one release it replaces, the last 1.5 to 2 times it, at
+  velocities near .45, .4 and .15. Their sum falls about evenly in dB. Two copies still leave a
+  step. The copies are one recording, so they add without beating.
+
+```strudel
+setcpm(60/1)
+
+const dies = x => stack(x.release(.22).velocity(.45), x.release(.35).velocity(.4), x.release(.5).velocity(.15))
+dies(note("~@11 g5@36 ~@53").s("vibraphone")).gain(.55)
+```
 - **Read a struck note's pitch with `--partials`.** `look --slots` with no slot list guesses the
   pitch from the fundamental and names wrong notes on bars and bells. Two notes a semitone apart
   read as one partial 20 to 25 cents sharp.
