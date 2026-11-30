@@ -1023,8 +1023,8 @@ export function shapeOf(p: Pcm, s: Series, a: Anatomy): Shape {
   if (fell) {
     const deep = Float64Array.from(db, (v) => Math.max(v, peak - LATE.floorDb))
     let most = -1, k = Math.ceil(c20)
-    for (let i = Math.ceil(c20); i + per100 < n && db[i] >= peak - LATE.toDb; i++) {
-      const d = deep[i] - deep[i + per100]
+    for (let i = Math.ceil(c20); i < n && db[i] >= peak - LATE.toDb; i++) {
+      const d = deep[i] - deep[Math.min(n - 1, i + per100)]
       if (d > most) { most = d; k = i }
     }
     if (most >= 0) {
@@ -1039,7 +1039,7 @@ export function shapeOf(p: Pcm, s: Series, a: Anatomy): Shape {
   if (level <= peak - BODY.headDb && from < n - 1) {
     const kept = db.map((v) => Math.max(v, level - FALL_DB))
     let steepest = 0
-    for (let i = from; i + per100 < n; i++) steepest = Math.max(steepest, kept[i] - kept[i + per100])
+    for (let i = from; i < n; i++) steepest = Math.max(steepest, kept[i] - kept[Math.min(n - 1, i + per100)])
     const c10 = crossing(db, from, n, level - FALL_DB / 2), c20 = crossing(db, from, n, level - FALL_DB)
     body = {
       db: round(level - peak, 1), within6Ms: round((crossing(db, from, n, level - 6) - pk) * step, 0),

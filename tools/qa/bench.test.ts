@@ -207,6 +207,8 @@ test('a note that dies evenly and then snaps off 25 dB down reads a step under t
   assert.ok(snapped.cliff.overDb < 4, `the top 20 dB fall evenly: ${snapped.cliff.overDb}`)
   assert.ok(snapped.late!.overDb > 13 && snapped.late!.fromDb < -20, `the snap: ${snapped.late!.db} dB, ${snapped.late!.overDb} over, from ${snapped.late!.fromDb}`)
   assert.ok(Math.abs(released.late!.overDb) < 3, `an even fall to 40 dB down: ${released.late!.overDb}`)
+  const atEnd = shapeOf(lead(make(0.42, (t) => 0.5 * Math.sin(TAU * 440 * t) * 10 ** (-60 * t / 20) * Math.min(1, t / 0.003) * (t < 0.36 ? 1 : 10 ** (-80 * (t - 0.36) / 0.06 / 20)))))
+  assert.ok(atEnd.late!.overDb > 13, `a snap in the file's last 100 ms, read against the silence after it: ${atEnd.late?.overDb}`)
 })
 
 test('a head over a held body: the body reading shows the hold the peak hides', () => {
