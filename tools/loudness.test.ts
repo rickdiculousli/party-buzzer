@@ -6,8 +6,8 @@ import { flatten, type Bed } from '../client/music.ts'
 import { LIMITER } from '../client/sound.ts'
 import { bandFile, CHARTS, isVoice, type Chart } from '../client/band/charts.ts'
 import { NOISE, SPACE, noiseTable, shaper, type Layer, type Recipe } from '../client/synth.ts'
-import { BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, TRIM, drawn, fileAudio, targetOf, truePeak, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
-import { live } from './qa/sound.ts'
+import { BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, TRIM, bandScale, drawn, fileAudio, rescaled, targetOf, wired, truePeak, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
+import { live, soundingText } from './qa/sound.ts'
 
 const LEVELS = Object.fromEntries(Object.entries(RECIPES as Record<string, Recipe>).map(([cue, recipe]) => [cue, level(recipe)]))
 
@@ -93,8 +93,8 @@ test('each bed holds its level, empty and full, at or under the foley tier, with
       assert.ok(Math.abs(held - target) <= SLACK, `${bed} at ${intensity} holds ${held.toFixed(1)} LUFS, its level is ${target}`)
       const { lufs } = measure(samples)
       assert.ok(lufs <= BED_CEILING, `${bed} at ${intensity} reaches ${lufs.toFixed(1)} LUFS, over the foley cues that play on it`)
-      const { voices } = live(flatten(bed, 8, intensity, 1))
-      assert.ok(voices <= 16, `${bed} at ${intensity} sounds ${voices} voices at once`)
+      const most = live(flatten(bed, 8, intensity, 1))
+      assert.ok(most.voices <= 16, `${bed} at ${intensity} sounds ${soundingText(most)}`)
     })
 })
 
@@ -269,4 +269,22 @@ test('a stereo file layer pans as a stereo source: hard left folds both channels
     assert.ok(Math.abs(hard.left[i] - (pcm.left[i] + pcm.right[i])) < 1e-6)
     assert.equal(hard.right[i], 0)
   }
+})
+
+test('a cue is put on its tier by its band layers alone: the file layers move and the synthesized ones stay', () => {
+  const cue: Recipe = [
+    { source: { file: bandFile('kit') }, level: 1, sustain: 200, release: 60, gain: 0.1 },
+    { source: 'sine', freq: 660, attack: 2, decay: 200, release: 50, gain: 0.02 },
+  ]
+  const by = bandScale(cue, -26)!
+  const moved: Recipe = [{ ...cue[0], gain: Number((0.1 * by).toPrecision(3)) }, cue[1]]
+  assert.ok(Math.abs(level(moved).lufs + 26) < 0.1, `reads ${level(moved).lufs.toFixed(2)} LUFS`)
+  assert.equal(bandScale([cue[1]], -26), null)
+  assert.equal(bandScale([cue[0], { ...cue[1], gain: 0.9 }], -40), null)
+  const text = '  "a": [{"source": {"file": "/x.wav"}, "gain": 0.5},{"source": "sine", "gain": 0.25}],\n'
+  assert.equal(rescaled(text, 'a', 2, true), text.replace('0.5', '1'))
+  assert.equal(rescaled(text, 'a', 2), text.replace('0.5', '1').replace('0.25', '0.5'))
+  assert.equal(rescaled(text, 'b', 2), null)
+  assert.equal(wired(text, 'a', '/y.wav', 600, [1]), '  "a": [{"source": {"file": "/x.wav"}, "gain": 0.5},{"source": {"file": "/y.wav"}, "level": 1, "sustain": 560, "release": 40}],\n')
+  assert.equal(wired(text, 'b', '/y.wav', 600), null)
 })
