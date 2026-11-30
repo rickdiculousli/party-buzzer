@@ -78,6 +78,18 @@ export const STANDARD: Record<string, Tier | 'exempt'> = {
   'poker-deal': 'air', 'poker-fold': 'air', 'poker-flip': 'air',
 }
 
+export type Surface = 'board' | 'phone'
+
+export const HEARD_ON: Record<string, 'phone' | 'both'> = {
+  'tick-last': 'both',
+  'phone-open': 'phone', 'phone-press': 'phone', 'phone-up': 'phone', 'phone-award': 'phone', 'phone-out': 'phone', 'phone-refuse': 'phone',
+  'sketch-yours': 'phone', 'sketch-right': 'phone', 'sketch-close': 'phone', 'sketch-got': 'both',
+  'poker-check': 'both', 'poker-react': 'both', 'poker-chips': 'both', 'poker-deal': 'both', 'poker-fold': 'both', 'poker-flip': 'both',
+  'poker-auto': 'phone', 'poker-nope': 'phone', 'poker-tick': 'phone', 'poker-detent': 'phone', 'poker-puft': 'phone',
+}
+
+export const playsOn = (cue: string, surface: Surface) => (HEARD_ON[cue] ?? 'board') === surface || HEARD_ON[cue] === 'both'
+
 export function getPath(
   recipes: Record<string, Recipe>,
   path: string,

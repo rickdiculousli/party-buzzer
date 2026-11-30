@@ -5,10 +5,11 @@ import { bar, due, firstStep, flatten, rampAt, sixteenth, sixteenthOf, GROOVE, T
 
 const parts = (notes: Note[]) => [...new Set(notes.map((n) => n.part))].sort()
 const of = (notes: Note[], part: string) => notes.filter((n) => n.part === part)
+const voiceOf = (file: string) => Object.entries(CHARTS as Record<string, Chart>).find(([name]) => bandFile(name) === file)![1] as Voice
 const pitch = (n: Note) => {
   const { source, freq, head } = n.layers[0]
   if (typeof source !== 'object') return Math.round(69 + 12 * Math.log2(freq! / 440))
-  const voice = Object.entries(CHARTS as Record<string, Chart>).find(([name]) => bandFile(name) === source.file)![1] as Voice
+  const voice = voiceOf(source.file)
   return voice.slots[head! / voice.slotMs]
 }
 
@@ -151,11 +152,19 @@ test('a countdown bed starts on the step that ends its pattern at zero, so the l
   }
 })
 
-test('every pitch the groove bass asks for has a slot in its band voice, whatever the seed', () => {
-  for (let seed = 1; seed <= 40; seed++)
-    for (let b = 0; b < 16; b++)
-      for (const n of bar('groove', b, 1, seed).filter((n) => n.part === 'bass')) {
-        assert.equal(typeof n.layers[0].source, 'object')
-        assert.ok(Number.isInteger(pitch(n)), `seed ${seed} bar ${b} reads its slot at ${n.layers[0].head} ms`)
-      }
+test('a bed note played from a band voice reads one whole slot, whatever the seed: its pitch has one, and it ends before the next starts', () => {
+  let heard = 0
+  for (const bed of ['groove', 'tension'] as const)
+    for (let seed = 1; seed <= 40; seed++)
+      for (let b = 0; b < 16; b++)
+        for (const n of bar(bed, b, 1, seed))
+          for (const l of n.layers) {
+            if (typeof l.source !== 'object') continue
+            heard++
+            const voice = voiceOf(l.source.file)
+            assert.ok(voice.slots[l.head! / voice.slotMs] !== undefined, `${bed} ${n.part}, seed ${seed} bar ${b}: no slot at ${l.head} ms`)
+            const length = (l.attack ?? 0) + (l.decay ?? 0) + (l.sustain ?? 0) + (l.release ?? 0)
+            assert.ok(length <= voice.slotMs, `${bed} ${n.part}, seed ${seed} bar ${b}: sounds for ${length} ms, past its ${voice.slotMs} ms slot`)
+          }
+  assert.ok(heard > 0)
 })

@@ -629,10 +629,14 @@ one-shot moment, played as one layer of a cue's recipe beside synthesized
 layers. A voice chart is one instrument for a bed: it plays one pitch per slot,
 and `music.ts`, which still decides every note, asks `slotOf` for the file and
 the `head` of the pitch it wants. `FILES` in `sound.ts` is every file a recipe
-or a voice chart names, and `unlock` fetches and decodes all of them when it
-makes the context, on every surface, so a new file layer needs no priming
-call; `primed` resolves with the files that did not load. A cue played before
-its file is decoded plays its other layers.
+or a voice chart names. `HEARD_ON` in `cues.ts` says which cues a phone plays,
+and `unlock` fetches and decodes the files of its own surface when it makes
+the context (`filesFor`): the board its cues' files and the bed voices, a phone
+only its cues' files, so a new file layer needs no priming call and a phone
+downloads no bed. `startBed` asks again for the bed voices and a cue for its
+own files, so a file that failed to load is fetched again; `primed` resolves
+with the files that did not load. A cue played before its file is decoded
+plays its other layers.
 A layer is a source, an envelope and an optional filter. Its envelope is
 relative to its own peak: `level` is a share of the peak, and the fall at the
 end of `decay` (with no `level`) or of `release` reaches `FALL_DB` (60 dB) under
@@ -650,7 +654,7 @@ envelope peaks at a fixed level and its `gain` is applied after the shaper, so
 panned layer carries a √2 makeup, so centre equals an unpanned layer and the
 two channels' power is the same at every position (a stereo file takes no
 makeup: its panner passes centre unchanged). `schedule` emits no ramp of zero
-length: a layer with no `attack` starts at its peak and one with no `decay`
+length where a layer starts: a layer with no `attack` starts at its peak and one with no `decay`
 steps to its `level`. `shaper` (the curve and its
 makeup), `impulse` (the two reverbs' stereo impulse responses, from a
 seeded generator) and `noiseTable` (one second of seeded noise at 48 kHz, which

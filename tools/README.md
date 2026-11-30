@@ -450,8 +450,9 @@ layer varies a decibel or two in level, and several in peak, from play to play. 
 no saw, square or noise in the recipe, a cue using drive, pan, sends or fm
 agrees with Chromium to a few hundredths of a decibel in level and in each
 band, and to a tenth in peak. The shaper is not oversampled on either side, and a frequency swung
-past half the sample rate is clamped as the browser clamps it. `{ file }`
-layers are skipped. Not a mastering meter. `--apply` rescales a cue only when
+past half the sample rate is clamped as the browser clamps it. A `{ file }`
+layer plays its WAV from `client/public/`, by linear interpolation where the
+browser resamples. Not a mastering meter. `--apply` rescales a cue only when
 its recipe is one line; every layer's `gain` is a plain level after its drive
 and ahead of its sends, so the rescale is exact.
 
@@ -975,8 +976,6 @@ Limits:
 - Renders repeat to about 1e-7: Chromium does not fix the order it sums a
   node's inputs in. Metrics agree to the digits printed; a 16-bit WAV can
   differ by one step on some samples.
-- A cue that plays a file renders as silence: the render page is blank and
-  fetches no files.
 - The limiter's meter reads a false reduction for the first two seconds of a
   context, so `mixer.limiterDb` covers a scene from 2.5 s on and a single cue
   has none; a cue near the limiter shows in `truePeakDb`.

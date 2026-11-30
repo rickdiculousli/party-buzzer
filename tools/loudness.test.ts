@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { RECIPES } from '../client/cues.ts'
+import { HEARD_ON, RECIPES } from '../client/cues.ts'
 import { flatten, type Bed } from '../client/music.ts'
 import { LIMITER } from '../client/sound.ts'
 import { bandFile, CHARTS, isVoice, type Chart } from '../client/band/charts.ts'
@@ -28,6 +28,11 @@ test('the bench judges by the gate\'s standard: its tier levels, each cue\'s tie
     assert.equal(rules.sounds[cue]?.trim ?? 0, TRIM[cue] ?? 0, `${cue}'s trim in rules.json`)
   }
   for (const cue of Object.keys(TRIM)) assert.ok(STANDARD[cue] && STANDARD[cue] !== 'exempt', `${cue} has a trim and no tier`)
+})
+
+test('the bench and the game agree on which surface plays each cue', () => {
+  const rules = JSON.parse(readFileSync(new URL('./qa/bench/rules.json', import.meta.url), 'utf8')) as { sounds: Record<string, { on?: string }> }
+  for (const cue of Object.keys(RECIPES)) assert.equal(rules.sounds[cue]?.on ?? 'board', HEARD_ON[cue] ?? 'board', `${cue}'s surface in rules.json`)
 })
 
 test('no cue alone reaches the limiter: every true peak stays a quarter decibel under its threshold, on every noise draw tried', () => {

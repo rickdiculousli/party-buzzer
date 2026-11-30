@@ -3,7 +3,7 @@ import { Player } from './Player.tsx'
 import { Host } from './Host.tsx'
 import { Board } from './Board.tsx'
 import { Recap } from './Recap.tsx'
-import { setSurfaceGain } from './sound.ts'
+import { setSurface, setSurfaceGain } from './sound.ts'
 
 function harden() {
   document.documentElement.classList.add('phone')
@@ -18,6 +18,7 @@ function App() {
   if (path === '/host') return <Host />
   if (path === '/board') return <Board />
   if (path === '/recap') return <Recap />
+  setSurface('phone')
   setSurfaceGain(0.5)
   return <Player />
 }

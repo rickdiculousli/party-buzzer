@@ -1,5 +1,5 @@
 import { VOICE_FILES } from './band/charts.ts'
-import { filesOf, recipeFor, RECIPES, span, STANDARD } from './cues.ts'
+import { filesOf, playsOn, recipeFor, RECIPES, span, STANDARD, type Surface } from './cues.ts'
 import { BEDS, firstStep, playBed, rampAt, type Bed, type Ramp } from './music.ts'
 import { impulse, onset, render, schedule, SENDS, type Recipe, type Send } from './synth.ts'
 
@@ -107,7 +107,7 @@ export function unlock(): AudioContext {
     bus = wire(ctx)
     for (const g of GESTURES) document.addEventListener(g, wake, true)
     document.addEventListener('visibilitychange', wake)
-    for (const file of FILES) void primeFile(file)
+    for (const file of filesFor(surface)) void primeFile(file)
   }
   wake()
   return ctx
@@ -141,11 +141,23 @@ export function setMix(next: Mix): void {
 
 export function prime(...cues: Cue[]): void {
   for (const c of cues)
-    for (const l of recipeFor(c) ?? [])
+    for (const l of recipeFor(c) ?? []) {
+      if (typeof l.source === 'object') void primeFile(l.source.file)
       for (const kind of SENDS) if (l[kind]) sendTo('sfx')(kind)
+    }
 }
 
 export const FILES = [...new Set([...Object.values(RECIPES as Record<string, Recipe>).flatMap(filesOf), ...VOICE_FILES])]
+
+export function filesFor(on: Surface): string[] {
+  const cues = Object.entries(RECIPES as Record<string, Recipe>).filter(([cue]) => playsOn(cue, on))
+  return [...new Set([...cues.flatMap(([, recipe]) => filesOf(recipe)), ...(on === 'board' ? VOICE_FILES : [])])]
+}
+
+let surface: Surface = 'board'
+export function setSurface(next: Surface): void {
+  surface = next
+}
 
 const files = new Map<string, AudioBuffer>()
 const loading = new Map<string, Promise<void>>()
@@ -157,12 +169,15 @@ export function primeFile(url: string): Promise<void> {
     .then((r) => r.arrayBuffer())
     .then((b) => unlock().decodeAudioData(b))
     .then((buf) => void files.set(url, buf))
-    .catch(() => void loading.delete(url))
+    .catch((err) => {
+      loading.delete(url)
+      console.warn(`band audio ${url} did not load`, err)
+    })
   loading.set(url, load)
   return load
 }
 
-export function primed(urls: string[] = FILES): Promise<string[]> {
+export function primed(urls: string[] = filesFor(surface)): Promise<string[]> {
   return Promise.all(urls.map(primeFile)).then(() => urls.filter((url) => !files.has(url)))
 }
 
@@ -294,6 +309,7 @@ export function startBed(name: Bed, offsetMs = 0, endsInMs?: number): void {
   const fade = !!bed
   halt()
   const ac = unlock()
+  for (const file of VOICE_FILES) void primeFile(file)
   const at = BEDS[name].latch > 1 ? () => intensity.to : (t: number) => rampAt(intensity, t)
   const wait = Math.max(0, offsetMs)
   const first = endsInMs === undefined ? 0 : firstStep(name, endsInMs - wait)

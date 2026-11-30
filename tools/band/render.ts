@@ -53,6 +53,7 @@ export function finish(out: { left: Float32Array; right: Float32Array; cps: numb
   const sides = chart.channels === 1 ? [left] : [left, right]
   const fade = Math.round(FADE * RATE), edge = Math.round(EDGE * RATE)
   const loud = (from: number, to: number) => db(Math.max(...sides.map((s) => peakOf(s, from, to))))
+  if (sides.some((s) => s.some((v) => !Number.isFinite(v)))) problems.push('the render holds a sample that is not a number')
 
   if (isVoice(chart)) {
     const slot = Math.round((chart.slotMs / 1000) * RATE)
@@ -107,6 +108,7 @@ export async function open(): Promise<Session> {
     const wanted: Want[] = [], served: Want[] = [], blocked: string[] = []
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
+    page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()) })
     await page.route('**/*', (route) => {
       const url = new URL(route.request().url())
       const [, kind, ...rest] = url.pathname.split('/')

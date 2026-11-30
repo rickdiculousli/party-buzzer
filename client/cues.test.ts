@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { bandFile, CHARTS, VOICE_FILES } from './band/charts.ts'
-import { addLayer, clampField, filesOf, getPath, RECIPES, removeLayer, setPath, span } from './cues.ts'
-import { FILES } from './sound.ts'
+import { addLayer, clampField, filesOf, getPath, HEARD_ON, playsOn, RECIPES, removeLayer, setPath, span } from './cues.ts'
+import { FILES, filesFor } from './sound.ts'
 import type { Recipe } from './synth.ts'
 
 const SAMPLE: Record<string, Recipe> = {
@@ -21,14 +21,27 @@ test('every shipped recipe is non-empty', () => {
   for (const [cue, r] of Object.entries(RECIPES)) assert.ok(r.length > 0, `${cue} is empty`)
 })
 
-test('every file a recipe or a bed voice plays is band audio in client/public, and all of them are primed', () => {
-  const named = [...Object.values(RECIPES as Record<string, Recipe>).flatMap(filesOf), ...VOICE_FILES]
-  assert.ok(named.length > 0)
-  assert.deepEqual([...new Set(named)].sort(), [...FILES].sort())
+test('every file a recipe or a bed voice plays is band audio in client/public', () => {
+  assert.ok(FILES.length > 0)
   for (const file of FILES) {
     assert.ok(existsSync(new URL(`./public${file}`, import.meta.url)), `${file} is missing`)
     assert.ok(Object.keys(CHARTS).some((name) => bandFile(name) === file), `${file} is not band audio: it has no chart in charts.ts`)
   }
+})
+
+test('a surface primes the files of the cues it plays: the board the beds too, a phone no bed', () => {
+  const recipes = Object.entries(RECIPES as Record<string, Recipe>)
+  for (const on of ['board', 'phone'] as const) {
+    for (const [cue, recipe] of recipes)
+      if (playsOn(cue, on)) for (const file of filesOf(recipe)) assert.ok(filesFor(on).includes(file), `the ${on} plays ${cue} and does not prime ${file}`)
+    for (const file of filesFor(on))
+      assert.ok(VOICE_FILES.includes(file) || recipes.some(([cue, recipe]) => playsOn(cue, on) && filesOf(recipe).includes(file)), `the ${on} primes ${file} and plays no cue that uses it`)
+  }
+  for (const file of VOICE_FILES) {
+    assert.ok(filesFor('board').includes(file), `${file} is a bed voice the board does not prime`)
+    assert.ok(!filesFor('phone').includes(file), `${file} is a bed voice a phone would download`)
+  }
+  for (const cue of Object.keys(HEARD_ON)) assert.ok(cue in RECIPES, `${cue} is heard on a phone and has no recipe`)
 })
 
 test('setPath writes one field and leaves the source table alone', () => {
