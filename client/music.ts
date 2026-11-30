@@ -7,7 +7,7 @@ export type Hit = { part: Part; layers: Recipe }
 export type Note = Hit & { t: number }
 
 export const BEDS = {
-  groove: { bpm: 90, bars: 8, latch: 16, level: 0.227 },
+  groove: { bpm: 90, bars: 8, latch: 16, level: 0.191 },
   tension: { bpm: 120, bars: 2, latch: 1, level: 0.324 },
 } as const
 
@@ -59,7 +59,7 @@ const tic = (gain: number, pan: number): Hit => ({ part: 'tic', layers: [
 const CLIMB = [69, 72, 74, 76, 79, 81]
 const riser = (r: number, gain: number, ms: number): Hit => ({ part: 'riser', layers: [
   { source: 'sine', freq: hz(CLIMB[Math.min(5, Math.floor(r * 6 + 1e-9))]), attack: 20, decay: ms / 2, level: 0.3, sustain: ms / 4, release: 40, gain: gain * (0.4 + 0.6 * r) },
-  { source: 'noise', attack: ms / 2, decay: ms / 2, level: 0, release: 20, gain: gain * (0.5 + 1.5 * r), pan: 0.6 * r - 0.3, hall: 0.3, filter: { type: 'bandpass', freq: 500 * 2 ** (3 * r), freqTo: 560 * 2 ** (3 * r), q: 2 } },
+  { source: 'noise', attack: ms / 2, decay: ms / 2, level: 0, release: 20, gain: gain * (0.5 + r), pan: 0.6 * r - 0.3, hall: 0.3, filter: { type: 'bandpass', freq: 500 * 2 ** (3 * r), freqTo: 560 * 2 ** (3 * r), q: 2 } },
 ] })
 
 const CHORDS = [
@@ -137,10 +137,10 @@ function tension(n: number, i: number): Hit[] {
     const e = s / 2
     const accent = e % 4 === 0 ? 1 : e % 2 === 0 ? 0.8 : 0.62
     const cutoff = TENSION.dark * (TENSION.bright / TENSION.dark) ** i
-    const swell = 0.7 + 0.5 * i
+    const swell = 0.7 + 0.2 * i * i
     out.push(pulse(OSTINATO[e], 0.3 * accent * swell, cutoff))
     if (i >= TENSION.octave && e % 2 === 1) out.push(pulse(OSTINATO[e] + 12, 0.16 * swell, cutoff, e % 4 === 1 ? -0.35 : 0.35))
-    if (i > TENSION.riser) out.push(riser((i - TENSION.riser) / (1 - TENSION.riser), 0.15, eighth))
+    if (i > TENSION.riser) out.push(riser((i - TENSION.riser) / (1 - TENSION.riser), 0.11, eighth))
   }
   if (s % 8 === 4 || (i >= TENSION.double && s % 4 === 2)) out.push(tic(0.9, s % 8 === 4 ? 0.3 : -0.3))
   return out

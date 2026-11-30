@@ -4,35 +4,60 @@ import { readFileSync } from 'node:fs'
 import { RECIPES } from '../client/cues.ts'
 import { flatten, type Bed } from '../client/music.ts'
 import { LIMITER } from '../client/sound.ts'
-import { SPACE, shaper, type Layer, type Recipe } from '../client/synth.ts'
-import { BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
+import { NOISE, SPACE, noiseTable, shaper, type Layer, type Recipe } from '../client/synth.ts'
+import { BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, drawn, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
 import { live } from './qa/sound.ts'
 
-test('every cue sits on its loudness tier', () => {
-  for (const [cue, recipe] of Object.entries(RECIPES as Record<string, Recipe>)) {
+const LEVELS = Object.fromEntries(Object.entries(RECIPES as Record<string, Recipe>).map(([cue, recipe]) => [cue, level(recipe)]))
+
+test('every cue sits on its loudness tier, as the ear sums it', () => {
+  for (const [cue, { lufs }] of Object.entries(LEVELS)) {
     const tier = STANDARD[cue]
     assert.ok(tier, `${cue} has no tier in client/cues.ts`)
     if (tier === 'exempt') continue
-    const { lufs } = level(recipe)
     assert.ok(Math.abs(lufs - TIERS[tier]) <= SLACK, `${cue} is ${lufs.toFixed(1)} LUFS, its ${tier} tier is ${TIERS[tier]}: npm run loudness -- --apply`)
   }
 })
 
-test('no cue alone reaches the limiter: every peak stays a decibel and a half under its threshold', () => {
-  for (const [cue, recipe] of Object.entries(RECIPES as Record<string, Recipe>)) {
-    const peak = Math.max(...[1, 2, 3, 4, 5].map((seed) => measure(renderStereo(recipe, seed)).peak))
+test('no cue alone reaches the limiter: every peak stays a decibel and a half under its threshold, on every noise draw tried', () => {
+  for (const [cue, { peak }] of Object.entries(LEVELS))
     assert.ok(peak <= LIMITER.threshold - 1.5, `${cue} peaks at ${peak.toFixed(1)} dBFS against a ${LIMITER.threshold} dBFS limiter`)
-  }
 })
 
-test('each bed holds its level, empty and full, under the signal cues, with few voices at once', () => {
+test('a hero or event cue is the same samples on every play: each of its noise layers has a starting place', () => {
+  for (const [cue, recipe] of Object.entries(RECIPES as Record<string, Recipe>))
+    if (STANDARD[cue] === 'hero' || STANDARD[cue] === 'event') assert.ok(!drawn(recipe), `${cue} has a noise layer with no head: its peak is a draw`)
+})
+
+test('a noise layer with a head reads the engine\'s table from there; without one it starts where the draw says', () => {
+  const hiss: Layer = { source: 'noise', attack: 0, decay: 0, level: 1, sustain: 20, release: 0, gain: 1 }
+  const table = noiseTable()
+  assert.equal(table.length, NOISE.rate)
+  assert.equal(RATE, NOISE.rate, 'the model renders at the rate the table is made at')
+  const at = render([{ ...hiss, head: 250 }], 1)
+  for (const i of [100, 500, 900]) assert.ok(Math.abs(at[i] / table[12000 + i] - 1) < 1e-3, `sample ${i} is not the table's`)
+  assert.deepEqual(render([{ ...hiss, head: 250 }], 7), at, 'a headed layer changed with the draw')
+  assert.notDeepEqual(render([hiss], 1), render([hiss], 2), 'two draws of a free layer are the same')
+  const wrapped = render([{ ...hiss, head: 999 }], 1)
+  assert.ok(Math.abs(wrapped[100] / table[(47952 + 100) % 48000] - 1) < 1e-3, 'the table does not loop')
+})
+
+test('the level counts a short burst as quieter than a held tone, as the ear does', () => {
+  const tone = (ms: number) => Float32Array.from({ length: RATE }, (_, i) => (i < (ms / 1000) * RATE ? 0.1 * Math.sin((2 * Math.PI * 1000 * i) / RATE) : 0))
+  const held = measure(tone(800)).lufs
+  assert.ok(Math.abs(held - -23) < 0.3, `a held 1 kHz tone at -20 dBFS reads ${held.toFixed(1)}`)
+  assert.ok(Math.abs(measure(tone(20)).lufs - held - -7.4) < 0.5, `a 20 ms burst reads ${(measure(tone(20)).lufs - held).toFixed(1)} against the held tone`)
+  assert.ok(Math.abs(measure(tone(100)).lufs - held - -2) < 0.3, 'a 100 ms burst reads 2 dB under')
+})
+
+test('each bed holds its level, empty and full, at or under the foley tier, with few voices at once', () => {
   for (const [bed, levels] of Object.entries(BED_LEVELS) as [Bed, number[]][])
     levels.forEach((target, intensity) => {
       const samples = renderBedStereo(bed, intensity, 8)
       const held = sustained(samples)
       assert.ok(Math.abs(held - target) <= SLACK, `${bed} at ${intensity} holds ${held.toFixed(1)} LUFS, its level is ${target}`)
       const { lufs } = measure(samples)
-      assert.ok(lufs <= BED_CEILING, `${bed} at ${intensity} reaches ${lufs.toFixed(1)} LUFS, as loud as a signal cue`)
+      assert.ok(lufs <= BED_CEILING, `${bed} at ${intensity} reaches ${lufs.toFixed(1)} LUFS, over the foley cues that play on it`)
       const { voices } = live(flatten(bed, 8, intensity, 1))
       assert.ok(voices <= 14, `${bed} at ${intensity} sounds ${voices} voices at once`)
     })
@@ -146,7 +171,7 @@ test('a send returns a tail of its stated decay time, apart in the two channels,
     const back = (energy(wet.left) + energy(wet.right)) / 2 / energy(dry.left) - 1
     assert.ok(back > 0.4 && back < 1.2, `a full ${kind} send returns ${back.toFixed(2)} of the layer's energy, where about as much again is meant`)
     const lift = measure(wet).lufs - measure(dry).lufs
-    assert.ok(lift > 0.5 && lift < 3.5, `the gate reads a full ${kind} send ${lift.toFixed(1)} dB over the dry layer`)
+    assert.ok(lift >= (kind === 'room' ? 0.3 : 0) && lift < 3.5, `the gate reads a full ${kind} send ${lift.toFixed(1)} dB over the dry layer: a room's return lands inside the ear's 100ms, a hall's is spread past it`)
     const half = (energy(renderStereo([{ ...burst, [kind]: 0.5 }]).left.subarray(end)) / energy(tails[0]))
     assert.ok(Math.abs(half - 0.25) < 0.01, `half a ${kind} send is not a quarter of the energy`)
   }

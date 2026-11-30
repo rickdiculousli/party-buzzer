@@ -466,7 +466,13 @@ ear hears a sequence and not one block: a crack above 2 kHz that is gone in
 20 ms, a kick near 100 Hz, a sub under 60 Hz that rings on after the hit, the
 body that names the cue (a chord, a bell, a reed), a tail, and a little air
 over the top. The buzz-in slam has no lead-in: the wall flashes on its first
-frame, so the crack lands on it. A cue made of one layer that fills every
+frame, so the crack lands on it. A crack is noise, and every noise layer of a
+hero or event cue names its starting place in the engine's one table of noise
+(`head`), so the cue is the same samples on every play and its peak is known;
+the countdown's ticks, a late buzz's stamp (it lands inside the slam) and the
+card table's detent, sweep and pot push are fixed the same way. Foley that
+repeats in a run (a typed chunk, chips, cards) draws its place, so two in a
+row differ. A cue made of one layer that fills every
 band for its whole length reads as a buzzer: a hit falls away from its first
 moment, the kick peaks a few milliseconds after the crack so the two do not
 stack into one spike, and a filter closes as its note fades (a layer's sweep
@@ -542,7 +548,13 @@ brass is saws.
 Loudness is a tier, not a taste: hero for the three moments a question turns on
 and the winner, event for a result, signal for information, foley for anything
 that repeats, air for cards in flight. A cue that fires on every question is
-plainer and quieter than one that fires once a night.
+plainer and quieter than one that fires once a night. A tier is a level as a
+listener hears it, not as a meter's window reads it: the ear sums about a
+tenth of a second, so a tick needs more level than a chord to sound as loud,
+and every cue of a tier is set to sound as loud as the others. The tiers step
+5 dB. The top is as high as a hero's peak allows under the limiter, the bottom
+as low as a cue can go over the music and still be heard, and four steps fit
+between them. The buzz-in slam sits at the top of the hero tier.
 
 | Cue | Plays when | Tier |
 |---|---|---|
@@ -648,9 +660,12 @@ countdown the pulse is centred and its octave, the tics and the riser move
 either side of it. Keys, marimba, rim, pulse and tics share the cues' small
 room, and the tine and the riser have the hall. Music is
 levelled by what it holds, not by its loudest hit (the median of its 400ms
-windows): the full groove holds about -33 LUFS, just under the foley tier so
-it sits under speech, and a countdown climbs from about -38 to -31. A bed's
-loudest moment stays under the signal cues that play over it. A hero or event cue ducks it for its
+windows): the full groove holds about -35 LUFS, under the foley tier so
+it sits under speech, and a countdown climbs from about -38 to -34, most of it
+in its last quarter. A bed's
+loudest moment stays at or under the foley tier, so a tick, a stamp or a join
+over it is heard, and the riser is a quiet wash, because the last three ticks
+play through it. A hero or event cue ducks it for its
 own length. A countdown hands `tension` its whole length once, as a ramp,
 starts it on a second, so the bed's pulse and the countdown's ticks share one
 clock, and starts it on the step of its four-second pattern that ends the

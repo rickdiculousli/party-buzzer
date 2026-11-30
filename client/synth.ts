@@ -49,6 +49,8 @@ export const SPACE = {
 export type Send = keyof typeof SPACE
 export const SENDS = Object.keys(SPACE) as Send[]
 
+export const NOISE = { rate: 48_000, seed: 0x6e6f6973 } as const
+
 export const HEADROOM = 4
 const CURVE = 2049
 
@@ -57,7 +59,7 @@ export type Voice = {
   source: Source
   start: number
   stop: number
-  head: number
+  head?: number
   rate: number
   freq: Step[]
   gain: Step[]
@@ -197,7 +199,9 @@ export function schedule(recipe: Recipe, rate = 1): Voice[] {
     const hall = within(l.hall, RANGE.hall)
 
     return {
-      source: l.source, start, stop, head: (l.head ?? 0) / 1000, rate: r, freq, gain, filter,
+      source: l.source, start, stop,
+      head: l.head === undefined ? (l.source === 'noise' ? undefined : 0) : l.head / 1000,
+      rate: r, freq, gain, filter,
       ...(fm && { fm }),
       ...(drive && { drive, post: loud * shaper(drive).makeup }),
       ...(pan && { pan }),
@@ -211,15 +215,23 @@ export function onset(r: Recipe): number {
   return r.length ? Math.min(...r.map((l) => (l.delay ?? 0) + (l.attack ?? 0))) : 0
 }
 
+let table: Float32Array<ArrayBuffer> | null = null
+
+export function noiseTable(): Float32Array<ArrayBuffer> {
+  if (table) return table
+  const random = mulberry32(NOISE.seed)
+  table = new Float32Array(NOISE.rate)
+  for (let i = 0; i < table.length; i++) table[i] = random() * 2 - 1
+  return table
+}
+
 let noise: AudioBuffer | null = null
 
 function noiseBuffer(ctx: AudioContext): AudioBuffer {
-  if (noise?.sampleRate === ctx.sampleRate) return noise
-  const buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
-  const data = buf.getChannelData(0)
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
-  noise = buf
-  return buf
+  if (noise) return noise
+  noise = ctx.createBuffer(1, NOISE.rate, NOISE.rate)
+  noise.copyToChannel(noiseTable(), 0)
+  return noise
 }
 
 function apply(param: AudioParam, steps: Step[], t0: number): void {
@@ -323,7 +335,7 @@ export function render(
     tail.connect(to)
 
     if (!(node instanceof AudioBufferSourceNode)) node.start(t0 + v.start)
-    else node.start(t0 + v.start, v.source === 'noise' ? Math.random() : v.head)
+    else node.start(t0 + v.start, v.head ?? Math.random())
     node.stop(t0 + v.stop)
     started.push(node)
   }

@@ -131,10 +131,10 @@ export function judgeOverlap(rules: Rules, overlap: Overlap, all: Record<string,
       const sx = spanOf(x, or.bed), sy = spanOf(y, or.bed)
       if (Math.min(sx.to, sy.to) <= Math.max(sx.from, sy.from)) continue
       if (x.heard.bed && y.heard.bed) continue
-      const [quiet, loud] = y.heard.bed || (!x.heard.bed && x.heard.metrics.loudness.lufs100 <= y.heard.metrics.loudness.lufs100) ? [x, y] : [y, x]
+      const [quiet, loud] = y.heard.bed || (!x.heard.bed && x.heard.metrics.loudness.perceived <= y.heard.metrics.loudness.perceived) ? [x, y] : [y, x]
       const span = spanOf(quiet, or.bed)
       const own = mix([quiet], or.bed, gains, span.from, span.to), other = mix([loud], or.bed, gains, span.from, span.to)
-      const m = masking(own, other)
+      const m = masking(own, other, 0, true)
       const status: Status = m.audibleBands >= 1 ? 'pass' : m.worstDb >= -6 ? 'warn' : 'fail'
       add(`heard ${quiet.label}`, status, m.audibleBands, `at least 1 band clear by 6 dB`, or.heard.weight,
         status === 'pass' ? `${quiet.label} clears ${loud.label} by 6 dB in ${m.audibleBands} of the ${m.realBands} bands that carry it`

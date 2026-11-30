@@ -783,11 +783,11 @@ function smoothed(st: Stft, seconds: number): Float64Array[] {
   })
 }
 
-export function masking(cue: Pcm, bed: Pcm, duckDb = 0): Masking {
+export function masking(cue: Pcm, bed: Pcm, duckDb = 0, together = false): Masking {
   const a = smoothed(stft(mid(cue), cue.rate, BANDS, 0.01), 0.1)
   const b = smoothed(stft(mid(bed), bed.rate, BANDS, 0.01), 0.1)
   const cueDb = a.map((v) => db10(Math.max(...v)))
-  const bedDb = b.map((v) => db10(percentile(v, 0.9)) + duckDb)
+  const bedDb = b.map((v, i) => db10(together ? v[Math.min(v.length - 1, a[i].indexOf(Math.max(...a[i])))] : percentile(v, 0.9)) + duckDb)
   const top = Math.max(...cueDb)
   const margin = cueDb.map((v, i) => clamp(v - bedDb[i], -60, 60))
   const heard = margin.filter((_, i) => cueDb[i] >= top - 30)

@@ -1,6 +1,6 @@
 {
   "about": "The sound bench's judgement, as data. A rule reads one metric (a dotted path into a sound's metrics, see tools/README.md) and yields pass inside `pass`, warn inside `warn`, fail outside both; `low` and `high` are the advice when the value is under or over. `relativeTo: tier` shifts both ranges by the sound's tier level. `when` skips a rule that does not apply. `needs` holds a second metric the rule must also satisfy, with its own ranges and advice; the worse of the two verdicts stands. `weight` is how much a rule counts in the score. Role thresholds sit near the quartiles of produced reference sounds (`npm run bench -- calibrate`): pass from about the 25th percentile, warn from about the 10th. `sounds` gives each cue its role and tier and the bed it plays over, and marks a cue `centred` by design (a phone cue, a tick): the `centred` rules replace any rule on the same metric for it; `families` relates cues; `overlaps` lists the sounds that play together in a game, with their offsets in milliseconds and the device each plays on, and `overlapRules` judges them from the take's stored audio.",
-  "tiers": {"hero": -14, "event": -20, "signal": -26, "foley": -32, "air": -40},
+  "tiers": {"hero": -16, "event": -21, "signal": -26, "foley": -31, "air": -37},
   "credit": {"pass": 1, "warn": 0.5, "fail": 0},
   "take": {"sounds": 0.75, "families": 0.25},
   "scales": {
@@ -12,8 +12,7 @@
   },
 
   "every": [
-    {"id": "level", "metric": "loudness.lufs100", "relativeTo": "tier", "pass": [-1.5, 1.5], "warn": [-3, 3], "unit": "LUFS", "weight": 2, "low": "quiet for its tier: loudest 100 ms is {value}; the tier wants {target}", "high": "loud for its tier: loudest 100 ms is {value}; the tier wants {target}"},
-    {"id": "felt-level", "metric": "loudness.perceived", "relativeTo": "tier", "pass": [-4, 1.5], "warn": [-6, 3], "unit": "LUFS", "low": "feels quieter than its tier: perceived {value} once its shortness is counted; wants {target}", "high": "feels louder than its tier: perceived {value}; wants {target}"},
+    {"id": "level", "metric": "loudness.perceived", "relativeTo": "tier", "pass": [-1.5, 1.5], "warn": [-3, 3], "unit": "LUFS", "weight": 2, "low": "quiet for its tier: it reads {value} as the ear sums it; the tier wants {target}", "high": "loud for its tier: it reads {value} as the ear sums it; the tier wants {target}"},
     {"id": "peak", "metric": "loudness.truePeakDb", "pass": [null, -1.5], "warn": [null, -0.5], "unit": "dBTP", "weight": 2, "high": "true peak {value} reaches the limiter; keep it {target}"},
     {"id": "mono", "metric": "stereo.monoLossDb", "pass": [-2, null], "warn": [-4, null], "unit": "dB", "low": "loses {value} folded to mono (one phone speaker); keep the loss {target}"},
     {"id": "over-bed", "metric": "masking.audibleBands", "pass": [2, null], "warn": [1, null], "unit": "bands", "low": "buried by its bed: of the bands that carry it, only {value} clear the bed by 6 dB; wants {target}"},
@@ -38,7 +37,7 @@
         {"id": "decays", "metric": "shape.decay.ratio", "pass": [null, 1.5], "warn": [null, 2.7], "unit": "times", "weight": 2, "high": "holds, then drops: its second 10 dB falls {value} as fast as its first; a hit falls away evenly or slows ({target})"},
         {"id": "body-decays", "metric": "shape.body.ratio", "pass": [null, 2], "warn": [null, 6.6], "unit": "times", "high": "its head stands over a body that holds, then drops: from the body's own level its second 10 dB falls {value} as fast as its first; wants {target}"},
         {"id": "gate", "metric": "shape.cliff.overDb", "pass": [null, 9.5], "warn": [null, 13], "unit": "dB", "when": {"metric": "shape.decay.to20Ms", "atLeast": 200}, "high": "gated: inside its top 20 dB one 100 ms step falls {value} more than the 100 ms before it; wants {target}"},
-        {"id": "tail", "metric": "anatomy.t60Ms", "pass": [280, 1900], "warn": [180, 3000], "unit": "ms", "weight": 2, "low": "no tail: decays 60 dB in {value}, so it sits in no room; wants {target}", "high": "tail rings {value}; wants {target}", "needs": {"metric": "shape.tail.tonality", "pass": [null, 0.86], "warn": [null, 0.97], "high": "its tail is a bare tone: tonality {value} from 30 dB under its peak down; a tail in a room is diffuse ({target})"}},
+        {"id": "tail", "metric": "anatomy.t60Ms", "pass": [280, 1900], "warn": [180, 3000], "unit": "ms", "weight": 2, "low": "no tail: decays 60 dB in {value}, so it sits in no room; wants {target}", "high": "tail rings {value}; wants {target}", "needs": {"metric": "shape.tail.tonality", "pass": [null, 0.86], "warn": [null, 0.97], "when": {"metric": "shape.tail.widthDb", "atMost": -24}, "high": "its tail is a bare tone, centred and dry: tonality {value} from 30 dB under its peak down; a tail in a room is diffuse ({target}) or wide"}},
         {"id": "width", "metric": "stereo.widthDb", "pass": [-24, null], "warn": [-81, null], "unit": "dB", "low": "mono: side is {value} against mid; a tail in a room has width ({target})"},
         {"id": "tv", "metric": "translation.tv.lostDb", "pass": [-2.5, null], "warn": [-4.5, null], "unit": "dB", "low": "a TV speaker drops {value} of it; wants {target}"},
         {"id": "small-speaker", "metric": "translation.laptop.weight", "in": ["kept", "implied"], "warnIn": ["none", "lost"], "low": "its low weight is {value} on a small speaker: no harmonics above the cutoff imply the bass"},
@@ -161,7 +160,7 @@
     "bed": {
       "about": "Music under the room: it holds a level, fills the spectrum and leaves the cues their space.",
       "rules": [
-        {"id": "ceiling", "metric": "loudness.lufs100", "pass": [null, -26], "warn": [null, -24], "unit": "LUFS", "weight": 2, "high": "its loudest 100 ms is {value}, over the signal cues that play on it; wants {target}"},
+        {"id": "ceiling", "metric": "loudness.perceived", "pass": [null, -31], "warn": [null, -29], "unit": "LUFS", "weight": 2, "high": "its loudest moment reads {value}, over the foley cues that play on it; wants {target}"},
         {"id": "holds", "metric": "loudness.integrated", "pass": [-40, -29], "warn": [-44, -27], "unit": "LUFS", "low": "barely there: holds {value}; wants {target}", "high": "holds {value}, into the foley tier; wants {target}"},
         {"id": "layers", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "low": "thin: {value} of 6 carry energy; wants {target}"},
         {"id": "width", "metric": "stereo.widthDb", "pass": [-20, null], "warn": [-40, null], "unit": "dB", "low": "flat mono: side is {value} against mid; music wants {target}", "weight": 2},
@@ -189,12 +188,12 @@
     "podium": {"role": "positive-sting", "tier": "event", "over": "bed-groove-1", "duckDb": -4},
     "podium-2nd": {"role": "positive-sting", "tier": "event", "over": "bed-groove-1", "duckDb": -4},
     "join": {"role": "chime", "tier": "signal", "over": "bed-groove-0.5"},
-    "open": {"role": "chime", "tier": "signal", "over": "bed-groove-1"},
+    "open": {"role": "chime", "tier": "signal", "over": "bed-tension-0"},
     "tick": {"role": "tick", "tier": "foley", "over": "bed-tension-0.5", "centred": true},
     "tick-last": {"role": "tick", "tier": "signal", "over": "bed-tension-1", "centred": true},
-    "stamp": {"role": "tap", "tier": "foley", "over": "bed-tension-1"},
+    "stamp": {"role": "tap", "tier": "foley", "over": "bed-groove-1"},
     "type": {"role": "tick", "tier": "foley", "centred": true},
-    "climb": {"role": "whoosh", "tier": "foley", "over": "bed-groove-1"},
+    "climb": {"role": "whoosh", "tier": "foley"},
     "phone-up": {"role": "chime", "tier": "event", "centred": true},
     "phone-award": {"role": "positive-sting", "tier": "signal", "centred": true},
     "phone-open": {"role": "chime", "tier": "signal", "centred": true},

@@ -628,9 +628,14 @@ envelope peaks at a fixed level and its `gain` is applied after the shaper, so
 `gain` stays a plain level and never changes how hard the layer is driven; a
 panned layer carries a √2 makeup, so centre equals an unpanned layer and the
 two channels' power is the same at every position. `shaper` (the curve and its
-makeup) and `impulse` (the two reverbs' stereo impulse responses, from a
-seeded generator) are pure and shared with the offline model, so both sides
-play the same numbers.
+makeup), `impulse` (the two reverbs' stereo impulse responses, from a
+seeded generator) and `noiseTable` (one second of seeded noise at 48 kHz, which
+every noise layer loops; the browser resamples it to its own rate) are pure and
+shared with the offline model, so both sides play the same numbers. A noise
+layer starts at a random place in the table, or at its `head` when it has
+one: a headed layer is the same samples on every play, so a hero or event
+cue's first milliseconds and its peak are fixed, and a test holds every noise
+layer of those cues to a `head`.
 A missing sound is silence, never an exception. The mixer is one graph per
 page: cue voices into an sfx bus, beds into a music bus, both stereo, both
 through a safety limiter, then a master gain that `setMix` glides to the
@@ -658,10 +663,13 @@ offsetMs, endsInMs)` puts a bed's first beat on a moment the surface names and,
 given when a countdown ends, starts the pattern on the step (`firstStep`) that
 finishes its cycle at zero. Levels follow one
 standard: `tools/loudness.ts` renders each recipe offline in stereo, measures
-its loudest 100ms (K-weighted LUFS, the mean power of the two channels) and
+its level as the ear sums it (K-weighted power, the mean of the two channels,
+through a 100ms leaky integrator, at its highest: a held sound reads its LUFS
+and a short one reads lower by its shortness) and
 holds every cue to a tier (hero, event,
 signal, foley, air), each bed to the level it holds (the median of its 400ms
-windows) and every peak under the limiter; `npm run loudness -- --apply` rescales a cue onto its tier. Levels
+windows) with its loudest moment at or under the foley tier, and every peak
+under the limiter on every noise draw tried; `npm run loudness -- --apply` rescales a cue onto its tier. Levels
 are set for the board; the phone surface plays everything 6dB down. Browser
 microphone recording is handled by `Talk.tsx`, `recorder.ts`, and `wav.ts`.
 

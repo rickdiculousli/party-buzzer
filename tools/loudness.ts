@@ -3,14 +3,14 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { RECIPES, STANDARD } from '../client/cues.ts'
 import { flatten, type Bed } from '../client/music.ts'
-import { impulse, schedule, shape, shaper, GAIN_FLOOR, SENDS, SPACE, type Recipe, type Send, type Step } from '../client/synth.ts'
+import { impulse, noiseTable, schedule, shape, shaper, GAIN_FLOOR, NOISE, SENDS, SPACE, type Recipe, type Send, type Step } from '../client/synth.ts'
 import { mulberry32 } from '../shared/random.ts'
 
-export const TIERS = { hero: -14, event: -20, signal: -26, foley: -32, air: -40 } as const
+export const TIERS = { hero: -16, event: -21, signal: -26, foley: -31, air: -37 } as const
 export { STANDARD }
-export const SLACK = 1.5
-export const BED_LEVELS: Record<Bed, [empty: number, full: number]> = { groove: [-36.5, -33], tension: [-38, -31] }
-export const BED_CEILING = TIERS.signal
+export const SLACK = 0.75
+export const BED_LEVELS: Record<Bed, [empty: number, full: number]> = { groove: [-38, -35], tension: [-38, -34] }
+export const BED_CEILING = TIERS.foley
 
 export const RATE = 48_000
 const WAVETABLE = 0.848
@@ -120,6 +120,8 @@ export function renderStereo(recipe: Recipe, seed = 1): Stereo {
     if (typeof v.source === 'object') continue
     const from = Math.floor(v.start * RATE), to = Math.min(dry, Math.ceil(v.stop * RATE))
     let phase = 0, turn = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0
+    const hiss = v.source === 'noise' ? noiseTable() : null
+    const head = hiss ? Math.floor((v.head ?? random()) * NOISE.rate) - from : 0
     let c: Biquad | null = null
     const curve = v.drive ? shaper(v.drive).curve : null
     const angle = v.pan === undefined ? 0 : ((v.pan + 1) * Math.PI) / 4
@@ -128,7 +130,7 @@ export function renderStereo(recipe: Recipe, seed = 1): Stereo {
     for (let i = from; i < to; i++) {
       const t = i / RATE
       let s: number
-      if (v.source === 'noise') s = random() * 2 - 1
+      if (hiss) s = hiss[(head + i) % hiss.length]
       else {
         let hz = paramAt(v.freq, t, 440)
         if (v.fm) {
@@ -216,35 +218,41 @@ export function highpass(x: Float32Array, hz: number): Float32Array {
 
 const sides = (x: Float32Array | Stereo) => (x instanceof Float32Array ? [x] : x.left === x.right ? [x.left] : [x.left, x.right])
 
-function windows(x: Float32Array | Stereo, win: number, hop: number, whole: boolean): number[] {
-  const weighted = sides(x).map(kWeight)
-  const n = weighted[0].length
-  const out: number[] = []
-  for (let i = 0; whole ? i + win <= n : i < Math.max(1, n - win); i += hop) {
-    let sum = 0
-    for (const k of weighted) for (let j = i; j < Math.min(n, i + win); j++) sum += k[j] * k[j]
-    out.push(sum / win / weighted.length)
-  }
-  return out
-}
-
 export function sustained(samples: Float32Array | Stereo, seconds = 0.4): number {
+  const weighted = sides(samples).map(kWeight)
   const win = Math.round(seconds * RATE)
-  const out = windows(samples, win, win / 4, true).map((p) => -0.691 + 10 * Math.log10(p + 1e-12))
+  const out: number[] = []
+  for (let i = 0; i + win <= weighted[0].length; i += win / 4) {
+    let sum = 0
+    for (const k of weighted) for (let j = i; j < i + win; j++) sum += k[j] * k[j]
+    out.push(-0.691 + 10 * Math.log10(sum / win / weighted.length + 1e-12))
+  }
   return out.sort((a, b) => a - b)[Math.floor(out.length / 2)]
 }
 
+export const DRAWS = 24
+export const drawn = (recipe: Recipe) => recipe.some((l) => l.source === 'noise' && l.head === undefined)
+
 export function level(recipe: Recipe): { lufs: number; peak: number } {
-  const seeds = recipe.some((l) => l.source === 'noise') ? [1, 2, 3, 4, 5, 6, 7] : [1]
-  const takes = seeds.map((seed) => measure(renderStereo(recipe, seed))).sort((a, b) => a.lufs - b.lufs)
-  return takes[takes.length >> 1]
+  const takes = (drawn(recipe) ? Array.from({ length: DRAWS }, (_, i) => i + 1) : [1]).map((seed) => measure(renderStereo(recipe, seed)))
+  const lufs = takes.map((t) => t.lufs).sort((a, b) => a - b)[takes.length >> 1]
+  return { lufs, peak: Math.max(...takes.map((t) => t.peak)) }
 }
 
+export const INTEGRATION = 0.1
+
 export function measure(samples: Float32Array | Stereo): { lufs: number; peak: number } {
-  const loudest = Math.max(1e-12, ...windows(samples, RATE / 10, RATE / 100, false))
-  let peak = 1e-12
+  const weighted = sides(samples).map(kWeight)
+  const leak = 1 - Math.exp(-1 / (INTEGRATION * RATE))
+  let held = 0, most = 1e-12, peak = 1e-12
+  for (let i = 0; i < weighted[0].length; i++) {
+    let power = 0
+    for (const k of weighted) power += k[i] * k[i]
+    held += (power / weighted.length - held) * leak
+    if (held > most) most = held
+  }
   for (const side of sides(samples)) for (const s of side) peak = Math.max(peak, Math.abs(s))
-  return { lufs: -0.691 + 10 * Math.log10(loudest), peak: 20 * Math.log10(peak) }
+  return { lufs: -0.691 + 10 * Math.log10(most), peak: 20 * Math.log10(peak) }
 }
 
 if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--golden')) {
@@ -280,7 +288,7 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
     const delta = target - held
     const bad = Math.abs(delta) > SLACK || lufs > BED_CEILING
     if (bad) off++
-    console.log(`${bad ? '✗' : ' '} ${`bed:${bed}@${intensity}`.padEnd(16)} ${'bed'.padEnd(7)} ${held.toFixed(1).padStart(6)} LUFS  ${`${delta >= 0 ? '+' : ''}${delta.toFixed(1)} dB`.padEnd(9)} peak ${peak.toFixed(1)} dBFS, sustained (median 400ms); loudest 100ms ${lufs.toFixed(1)}`)
+    console.log(`${bad ? '✗' : ' '} ${`bed:${bed}@${intensity}`.padEnd(16)} ${'bed'.padEnd(7)} ${held.toFixed(1).padStart(6)} LUFS  ${`${delta >= 0 ? '+' : ''}${delta.toFixed(1)} dB`.padEnd(9)} peak ${peak.toFixed(1)} dBFS, sustained (median 400ms); loudest moment ${lufs.toFixed(1)}`)
   })
   if (apply) writeFileSync(CUES, source)
   else if (off) { console.log(`${off} off the standard`); process.exitCode = 1 }

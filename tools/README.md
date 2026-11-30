@@ -276,40 +276,59 @@ How loud each cue and bed is, measured rather than guessed.
 
 Renders each recipe offline the way `synth.ts` plays it (source → envelope →
 biquad, WebAudio's own filter formulas → drive → gain → sends and pan), then
-K-weights it as BS.1770 does and reports the loudest 100ms window in LUFS.
+K-weights it as BS.1770 does and reports its level as the ear sums it: the
+K-weighted power through a leaky integrator with a 100ms time constant, at its
+highest, in LUFS. A sound level meter's "fast" reading works the same way.
+A held sound reads its LUFS; a 100ms sound reads 2dB under what it would held,
+and a 20ms tick about 7.5dB under, which is roughly what a listener loses, so
+two cues on one tier sound as loud as each other whether one is a tick and
+the other a chord. The loudest 100ms window flatters a hit over a sound that
+rings: two cues level by it can sit 2dB apart to a listener, the hit the
+quieter. The measure knows no spectral summation and
+no masking. The bench reports the same figure as `loudness.perceived`.
 The model covers every layer field: `fm` by phase accumulation, `drive`
 through the same curve the browser's shaper is given, with its linear
-interpolation, `pan` by the browser's equal-power law, and `room` and `hall`
+interpolation, `pan` by the browser's equal-power law, `room` and `hall`
 by FFT convolution with the impulse responses `synth.ts` generates for the
-browser. `renderStereo` returns both channels (one array, twice, when no
+browser, and noise from the table `synth.ts` gives the browser, read from a
+layer's `head` or, without one, from a place drawn by the render's seed.
+`renderStereo` returns both channels (one array, twice, when no
 layer pans or sends); `render` is its mono fold-down, half the sum, which is
 the same samples for a cue with no pan or send and reads a hard-panned layer
 3dB low, so the gate measures the stereo render. BS.1770 sums the channels'
 powers; the tiers were set on a mono render that plays in both speakers, so
 the gate reads the mean of the two channel powers (the sum, less 3dB): a
 centred cue reads as it always has, a panned layer reads the same wherever it
-sits, and a reverb tail counts in full though its two channels differ. The
+sits, and a room's return counts where it lands inside the integrator's
+100ms; a hall's tail is spread past it and hardly moves the reading. The
 peak is the larger channel's, which is what the linked limiter follows: a
-hard pan peaks 3dB higher than the same layer centred. 100ms rather than the
-standard's 400ms because most cues are shorter than 400ms, and a window
-longer than the sound averages silence into it. A cue's tier is in
+hard pan peaks 3dB higher than the same layer centred. A cue's tier is in
 `STANDARD` in `client/cues.ts`, where the mixer reads it too; the tier levels
-and each bed's level, empty and full, are here (`TIERS`, `BED_LEVELS`). Music
+and each bed's level, empty and full, are here (`TIERS`, `BED_LEVELS`). Tiers
+step 5dB from hero at -16 to foley at -31, with air at -37: the top is set by
+headroom (a hero's peak stays 1.5dB under the limiter) and the bottom by the
+room, where a cue under the music's level is lost, so the ladder is as wide
+as those two allow. A cue sits within `SLACK` (0.75dB) of its tier, so two
+cues of one tier are at most 1.5dB apart. Music
 is levelled by what it holds: a bed's level is the median of its 400ms
-windows over 16 bars at intensity 0 and 1, because the loudest 100ms of a bed
-is one downbeat and reads 6 to 8dB over the music; that loudest window only
-has to stay under the signal tier (`BED_CEILING`). The peak column is what
+windows over 16 bars at intensity 0 and 1, because the loudest moment of a bed
+is one downbeat and reads 3dB over the music; that loudest moment only
+has to stay at or under the foley tier (`BED_CEILING`). The peak column is what
 the master limiter would see: the test beside this file keeps every cue a
 decibel and a half under its threshold, because an unfiltered saw or square
-peaks about a decibel higher in a browser than here.
+peaks about a decibel higher in a browser than here. A cue with a noise layer
+that has no `head` is a different draw on every play: its level is the median
+and its peak the highest of `DRAWS` renders, and the test holds every noise
+layer of a hero or event cue to a `head`, so those cues are one render and
+the gate sees exactly the samples the engine plays.
 
 Limit: oscillators are naive (not band-limited) and filters update once
 per 128-sample block like WebAudio's k-rate path. Saw and square are scaled
 by 0.848, as Chromium and Safari normalize their wavetables, so they read
 1.4dB quieter than a full-scale wave; a browser that does not normalize plays
 them that much louder. Against Chromium's own render the loudness agrees to
-about half a decibel and a peak to about one; a cue made of noise varies a
-decibel or two from play to play, so its level is the median of seven. With
+about half a decibel and a peak to about one; a cue with an unheaded noise
+layer varies a decibel or two in level, and several in peak, from play to play. With
 no saw, square or noise in the recipe, a cue using drive, pan, sends or fm
 agrees with Chromium to a few hundredths of a decibel in level and in each
 band, and to a tenth in peak. The shaper is not oversampled on either side, and a frequency swung
@@ -445,10 +464,10 @@ changed.
 the same numbers judge a reference file or another project's sound. Paths
 below are the ones a rule names.
 
-- `loudness`: `lufs100`, the loudest 100 ms, K-weighted as BS.1770 (the tier
-  standard, and the number `tools/loudness.ts` prints); `momentary`, the
-  loudest 400 ms; `integrated`, gated as BS.1770, for material of 400 ms or
-  more; `perceived`; `exposure`, the whole sound's K-weighted energy against
+- `loudness`: `lufs100`, the loudest 100 ms, K-weighted as BS.1770;
+  `momentary`, the loudest 400 ms; `integrated`, gated as BS.1770, for
+  material of 400 ms or more; `perceived` (the tier standard, and the number
+  `tools/loudness.ts` prints); `exposure`, the whole sound's K-weighted energy against
   one second; `peakDb`; `truePeakDb`, four times oversampled; `crestDb`.
   Channel powers are averaged, so a centred mono cue reads what the mono meter
   reads; a stereo file reads 3.01 dB under ffmpeg's `ebur128`.
@@ -512,7 +531,7 @@ below are the ones a rule names.
   octave, implies some other note.
 - `masking`, for a cue the rules place over a bed: `marginDb` per band (the
   cue's loudest 100 ms over the bed's 90th-percentile 100 ms, the bed ducked
-  as the mixer ducks it), `realBands` (the bands holding a twentieth or more
+  as the mixer ducks it, because a cue can land anywhere in a bed), `realBands` (the bands holding a twentieth or more
   of the cue's energy), `audibleBands` (how many of those clear the bed by
   6 dB) and `worstDb`.
 - `mixer.limiterDb`, for a scene: the limiter's deepest gain reduction.
@@ -609,8 +628,11 @@ where. `compare` stacks the two takes of a sound on one time axis.
   `high`; `relativeTo: "tier"` shifts the ranges by the sound's tier,
   `in`/`warnIn` judge a word, `when` skips the rule when a gate metric is out
   of range, and `needs` holds a second metric with ranges and advice of its
-  own: the rule takes the worse of the two verdicts (an impact's tail must
-  ring long enough, and must not be a bare tone).
+  own, which may carry a `when`: the rule takes the worse of the two verdicts
+  (an impact's tail must ring long enough, and must not be a bare tone; the
+  tone is judged only when the tail is narrower than -24 dB of side against
+  mid, because a chord ringing in a hall is tonal and wide, and is a room. A
+  tail made wide by a hard-panned bare tone passes unjudged).
 - `sounds`: each cue's `role`, `tier` and the bed it plays `over` (with
   `duckDb`). A name ending in `*` matches by prefix (`bed-*`, `scene-*`). A
   cue marked `centred` is centred and dry by design (a phone has one
@@ -672,9 +694,13 @@ where. `compare` stacks the two takes of a sound on one time axis.
   members `peak` (the true peak of the members mixed at their offsets, a bed
   ducked as its cue ducks it: -1.5 dBTP passes, -0.5 warns) and `heard` (for
   each overlapping pair, the quieter, or the cue over a bed, against the
-  other over the quieter's span, by the masking measure: a band holding a
-  twentieth of its energy clears by 6 dB, or its main band within 6 dB
-  warns).
+  other, by the masking measure taken at one moment: in each band, the
+  quieter's loudest 100 ms against the other's level in that same 100 ms. A
+  band holding a twentieth of its energy clears by 6 dB, or its main band
+  within 6 dB warns. A note that lands in a gap of the louder sound, such as
+  an overtake's mallet between the award's thud and its first bell, is heard,
+  and one that lands on the louder sound's hit is not; the result is only as
+  good as the row's offsets).
 - A sound's score is the weighted share of its rules that pass (a warn counts
   half), out of 100. A take's score weighs the mean sound score against the
   mean of the family and overlap scores together (`take`).
