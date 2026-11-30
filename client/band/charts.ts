@@ -1,5 +1,6 @@
 export type Phrase = { channels: 1 | 2; cycles: number; tail: number }
-export type Voice = { channels: 1 | 2; slotMs: number; slots: readonly number[] }
+export type Slot = number | string
+export type Voice = { channels: 1 | 2; slotMs: number; slots: readonly Slot[] }
 export type Chart = Phrase | Voice
 
 export const CHARTS = {
@@ -12,7 +13,13 @@ export const CHARTS = {
   'poker-allin': { channels: 1, cycles: 1, tail: 0.05 },
   'time-up': { channels: 1, cycles: 1, tail: 0.05 },
   'poker-drumroll': { channels: 1, cycles: 1, tail: 0.05 },
-  'groove-bass': { channels: 1, slotMs: 1200, slots: [40, 41, 43, 45, 47, 48, 50, 52, 55, 57] },
+  'groove-bass': { channels: 1, slotMs: 900, slots: [40, 41, 43, 45, 47, 48, 50, 52, 55, 57] },
+  'groove-hook': { channels: 1, slotMs: 500, slots: [67, 69, 72, 74, 76, 79, 81, 84] },
+  'groove-keys': { channels: 1, slotMs: 2700, slots: [57, 60, 64, 65, 67, 69, 71, 72, 74, 76] },
+  kit: { channels: 1, slotMs: 300, slots: ['kick', 'hat-ghost', 'hat', 'hat-accent', 'rim', 'roll'] },
+  'tension-brass': { channels: 1, slotMs: 350, slots: [53, 55, 57, 65, 67, 69, 72, 74, 76, 79, 81] },
+  'tension-section': { channels: 1, slotMs: 350, slots: [53, 55, 57] },
+  'tension-timpani': { channels: 1, slotMs: 1000, slots: [41, 45] },
 } as const satisfies Record<string, Chart>
 
 export type ChartName = keyof typeof CHARTS
@@ -24,9 +31,9 @@ export const bandFile = (name: string) => `/sounds/band/${name}.wav`
 
 export const VOICE_FILES = Object.entries(CHARTS as Record<string, Chart>).flatMap(([name, chart]) => (isVoice(chart) ? [bandFile(name)] : []))
 
-export function slotOf(name: VoiceName, midi: number): { source: { file: string }; head: number } {
+export function slotOf(name: VoiceName, slot: Slot): { source: { file: string }; head: number } {
   const { slots, slotMs }: Voice = CHARTS[name]
-  const at = slots.indexOf(midi)
-  if (at < 0) throw new Error(`the band voice ${name} has no slot for pitch ${midi}`)
+  const at = slots.indexOf(slot)
+  if (at < 0) throw new Error(`the band voice ${name} has no slot ${slot}`)
   return { source: { file: bandFile(name) }, head: at * slotMs }
 }

@@ -15,9 +15,10 @@ WAV uses a source this list does not credit.
 
 | WAV | Instrument source | Licence as stated |
 | --- | --- | --- |
-| `band/fanfare.wav`, `band/groove-bass.wav`, `band/leader.wav`, `band/phone-out.wav`, `band/podium.wav`, `band/poker-allin.wav`, `band/sketch-over.wav`, `band/time-up.wav`, `band/wrong.wav` | Fluid (R3) General MIDI SoundFont by Frank Wen, converted for the web by WebAudioFont (Sergey Surikov) | MIT |
-| `band/fanfare.wav`, `band/podium.wav`, `band/sketch-over.wav`, `band/time-up.wav` | GeneralUser GS by S. Christian Collins, converted for the web by WebAudioFont (Sergey Surikov) | GeneralUser GS License v2.0: use without restriction, private or commercial |
-| `band/fanfare.wav`, `band/poker-drumroll.wav` | Versilian Community Sample Library by Versilian Studios | CC0-1.0 |
+| `band/fanfare.wav`, `band/groove-bass.wav`, `band/groove-hook.wav`, `band/groove-keys.wav`, `band/leader.wav`, `band/phone-out.wav`, `band/podium.wav`, `band/poker-allin.wav`, `band/sketch-over.wav`, `band/tension-brass.wav`, `band/tension-section.wav`, `band/tension-timpani.wav`, `band/time-up.wav`, `band/wrong.wav` | Fluid (R3) General MIDI SoundFont by Frank Wen, converted for the web by WebAudioFont (Sergey Surikov) | MIT |
+| `band/fanfare.wav`, `band/podium.wav`, `band/sketch-over.wav`, `band/tension-brass.wav`, `band/time-up.wav` | GeneralUser GS by S. Christian Collins, converted for the web by WebAudioFont (Sergey Surikov) | GeneralUser GS License v2.0: use without restriction, private or commercial |
+| `band/fanfare.wav`, `band/kit.wav`, `band/poker-drumroll.wav` | Versilian Community Sample Library by Versilian Studios | CC0-1.0 |
+| `band/kit.wav` | Dirt-Samples, the sample set of SuperDirt and Tidal Cycles | none stated |
 
 The charts are played by [Strudel](https://codeberg.org/uzu/strudel)
 (AGPL-3.0-or-later), which renders them and is not part of the game.

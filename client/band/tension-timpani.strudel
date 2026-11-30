@@ -1,0 +1,4 @@
+setcpm(60)
+
+note("<41 45>")
+  .s("gm_timpani").n(2).clip(.9).release(.06).gain(2.2)

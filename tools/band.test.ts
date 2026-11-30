@@ -1,12 +1,22 @@
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { Voice } from '../client/band/charts.ts'
-import { check, loadRecords, pinOf, stale } from './band/record.ts'
+import { check as checkRecords, loadRecords, pinOf, stale } from './band/record.ts'
 import { fontSource, loadManifest } from './band/manifest.ts'
 import { finish, RATE } from './band/render.ts'
+import { check, describe, REFERENCE, sampleMaps } from './band/reference.ts'
 
 test('every committed band WAV is the render of its chart, its entry in charts.ts and its pinned instruments', () => {
-  assert.deepEqual(check(), [])
+  assert.deepEqual(checkRecords(), [])
+})
+
+const MAPS = sampleMaps()
+
+test(`every example in the Strudel reference runs on the pinned Strudel packages, ${MAPS ? 'sample names included' : 'sample names skipped: the sample maps are not in cache/band/instruments/'}`, async () => {
+  const report = await check(readFileSync(REFERENCE, 'utf8'), MAPS)
+  assert.ok(report.examples > 0)
+  assert.deepEqual(report.failures.map((f) => describe(REFERENCE, f)), [])
 })
 
 test('a WAV is stale when its chart, its entry, the renderer or an instrument has changed, and when it was never rendered', () => {
@@ -53,6 +63,15 @@ test('a voice render is refused for a wrong pitch, a late note, a slot that blee
   assert.match(said(voice((left) => left.fill(0, slot))), /slot 1 \(pitch 45\) is silent/)
   assert.match(said({ ...voice(), cps: 1 }), /plays a cycle of 1000 ms/)
   assert.match(said(voice((left) => left.fill(0.95, 10, 20))), /true peak .* is above -1 dBFS/)
+})
+
+test('a slot with a name instead of a pitch takes any sound, and is still held to its start and its end', () => {
+  const kit: Voice = { ...VOICE, slots: ['kick', 45] }
+  const hits = { ...voice(), onsets: [{ cycle: 0, at: 0, midi: null }, { cycle: 1, at: 0.5, midi: 45 }] }
+  assert.deepEqual(finish(hits, kit).problems, [])
+  assert.match(finish(hits, VOICE).problems.join('\n'), /slot 0 \(pitch 40\): the chart plays pitch null/)
+  assert.match(finish({ ...hits, onsets: [{ cycle: 0, at: 0.1, midi: null }, hits.onsets[1]] }, kit).problems.join('\n'), /slot 0 \(kick\): a note starts 100 ms into the cycle/)
+  assert.match(finish({ ...hits, onsets: [hits.onsets[1]] }, kit).problems.join('\n'), /slot 0 \(kick\): the chart plays no note/)
 })
 
 test('a phrase render is refused when it is silent or still sounding where the file ends', () => {

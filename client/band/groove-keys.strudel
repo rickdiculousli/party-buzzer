@@ -1,0 +1,4 @@
+setcpm(60/2.7)
+
+note("<57 60 64 65 67 69 71 72 74 76>")
+  .s("gm_alto_sax").n(2).clip(.94).release(.12).gain(2.2)

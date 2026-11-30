@@ -60,10 +60,10 @@ export function finish(out: { left: Float32Array; right: Float32Array; cps: numb
     if (Math.abs(1000 / out.cps - chart.slotMs) > 1e-6) problems.push(`the chart plays a cycle of ${Math.round(100000 / out.cps) / 100} ms; its entry in charts.ts gives slots of ${chart.slotMs} ms`)
     chart.slots.forEach((midi, i) => {
       const notes = out.onsets.filter((o) => o.cycle === i)
-      const name = `slot ${i} (pitch ${midi})`
+      const name = `slot ${i} (${typeof midi === 'number' ? `pitch ${midi}` : midi})`
       if (!notes.length) problems.push(`${name}: the chart plays no note in cycle ${i}`)
       for (const n of notes) {
-        if (n.midi !== midi) problems.push(`${name}: the chart plays pitch ${n.midi} in cycle ${i}`)
+        if (typeof midi === 'number' && n.midi !== midi) problems.push(`${name}: the chart plays pitch ${n.midi} in cycle ${i}`)
         if (Math.abs(n.at * RATE - i * slot) > 1) problems.push(`${name}: a note starts ${Math.round(n.at * 1000 - i * chart.slotMs)} ms into the cycle; a slot's notes start with it`)
       }
       if (loud(i * slot, (i + 1) * slot) < SILENT_DB) problems.push(`${name} is silent`)

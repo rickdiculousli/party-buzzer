@@ -687,33 +687,39 @@ turn, guess and near-guess cues; Poker's tick, clock, refusal, reaction,
 check, chips and cards) is centred and nearly dry; the board's cues follow the
 stereo and room conventions above.
 
-Two beds, both generated, so they follow the room. `groove` is the lobby: 90
-BPM, eight bars of ninth chords in C on an electric piano, a plucked upright
-bass from the band, a soft
-kick, brushed hats with a little swing and a marimba hook that comes back every
-four bars while the answers between are new each pass. Its intensity is how
-full the room is: mallet and chords for an empty room, then the bass, then the
+Two beds, both generated, so they follow the room, and both played by a
+studio band: every part but the bell and the tic is a voice chart. `groove` is
+the lobby: 90 BPM, eight bars of ninth chords in C held by three alto saxes, a
+fingered electric bass, a kick, closed hats at three strengths with a little
+swing, a side-stick, and a hook on a muted trumpet with the mallet under it,
+which comes back every four bars while the answers between are new each pass.
+A bell rings the top of each chord. Its intensity is how
+full the room is: hook and chords for an empty room, then the bass, then the
 drums, then the whole pattern, changing only at a bar line. `tension` is a
-countdown: a pulse at 120 BPM with a clock tic on the backbeat, three seconds
+countdown: staccato trombones at 120 BPM with a timpani an octave under them
+on the first and third beats and a clock tic on the backbeat, three seconds
 on A and a fourth walking F, F, G, G back to it, and
-its intensity is time running out: the pulse swells and its filter opens the
-whole way down, an octave joins the off-beats from a quarter in, the tic
-doubles, and a riser climbs the A minor pentatonic over the last tenth. The
-pulse sits on the A below middle C, not an octave lower, because a television
+its intensity is time running out, heard as the band playing harder: the
+trombones swell and their filter opens the whole way down while a brass
+section fades in over them, trumpets join the off-beats an octave up from a
+quarter in, the tic doubles, and over the last tenth a trumpet climbs the A
+minor pentatonic over a snare roll that grows with it. The
+trombones sit on the A below middle C, not an octave lower, because a television
 speaker plays little under 150 Hz and the rise has to be heard on one. Both
 beds are spread around a centred low end. In the groove the three chord tones
-sit left, centre and right, the marimba runs left to right by pitch, the hats
-alternate sides, and the bass and kick are centred, the kick lightly driven. In the
-countdown the pulse is centred and its octave, the tics and the riser move
-either side of it. Keys, marimba, rim, pulse and tics share the cues' small
-room, and the tine and the riser have the hall. Music is
+sit left, centre and right, the hook runs left to right by pitch, the hats
+alternate sides, and the bass and kick are centred. In the
+countdown the low brass and the timpani are centred and the trumpets and the
+tics move either side of them. Saxes, hook, side-stick, brass and tics share
+the cues' small
+room, and the tine and the snare roll have the hall. Music is
 levelled by what it holds, not by its loudest hit (the median of its 400ms
 windows): the full groove holds about -35 LUFS, under the foley tier so
 it sits under speech, and a countdown climbs from about -38 to -34, most of it
 in its last quarter. A bed's
 loudest moment stays at or under the foley tier, so a tick, a stamp or a join
-over it is heard, and the riser is a quiet wash, because the last three ticks
-play through it. A hero or event cue ducks it for its
+over it is heard, and the climb and its roll stay quiet, because the last three ticks
+play through them. A hero or event cue ducks it for its
 own length. A countdown hands `tension` its whole length once, as a ramp,
 starts it on a second, so the bed's pulse and the countdown's ticks share one
 clock, and starts it on the step of its four-second pattern that ends the
