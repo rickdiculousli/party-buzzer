@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseTune, spacedPlan } from './sound.ts'
+import { gapAfter, parseTune, spacedPlan } from './sound.ts'
 
 test('a time survives the unit the minifier chose', () => {
   assert.equal(parseTune('1000ms', 0), 1000)
@@ -44,6 +44,19 @@ test('an onset longer than the lead clamps to now rather than to the past', () =
   assert.deepEqual(p.offsets, [0])
 })
 
+test('the first stamp after the slam waits until the slam has cleared; later stamps keep the stagger', () => {
+  let free = 0
+  const heard: number[] = []
+  for (const cue of ['leader', 'stamp', 'stamp'] as const) {
+    const p = spacedPlan(1000, free, gapAfter([cue], 100), [0])
+    heard.push(1000 + p.offsets[0])
+    free = p.free
+  }
+  assert.deepEqual(heard, [1000, 1300, 1400])
+  assert.equal(gapAfter(['stamp'], 140), 140)
+  assert.equal(gapAfter(['leader'], 400), 400)
+})
+
 test('a moment arriving into a quiet room does not wait', () => {
   const p = spacedPlan(5000, 1000, 100, [0])
   assert.deepEqual(p.offsets, [0])
@@ -66,7 +79,7 @@ test('the trim cancels the makeup gain a compressor adds for its threshold and r
   const full = LIMITER.threshold * (1 - 1 / LIMITER.ratio)
   assert.ok(Math.abs(20 * Math.log10(limiterTrim()) - 0.6 * full) < 1e-9)
   assert.equal(limiterTrim({ threshold: 0, ratio: 20 }), 1)
-  assert.ok(limiterTrim() < 1 && limiterTrim() > 0.9)
+  assert.ok(limiterTrim() < 1 && limiterTrim() > 0.85)
 })
 
 test('only hero and event cues duck the music, heroes deeper', () => {

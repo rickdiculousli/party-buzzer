@@ -1,5 +1,7 @@
 import type { SketchEnd, SketchShared } from '../shared/protocol.ts'
-import type { Cue } from './sound.ts'
+import { recipeFor } from './cues.ts'
+import type { Cue, PlayOpts } from './sound.ts'
+import type { Layer, Recipe } from './synth.ts'
 import { ordinal } from './ui.ts'
 
 export { ordinal }
@@ -9,22 +11,49 @@ export type SketchView = SketchShared & { matchId: string; tick: number; serverT
 export const MISS_GAP_MS = 120
 export const COMPLETES_MS = 110
 const TICK_FROM = 5
+const LAST_FROM = 3
+const NEAR = 1.03
 const PLACE_RATES = [1, 1.122, 1.335, 1.498, 1.682, 2]
 const END_CUE: Record<SketchEnd, Cue> = { all: 'sketch-all', timeup: 'sketch-timeup', pass: 'sketch-pass' }
 
 export const SKETCH_RULES = 'One player draws and everyone else types guesses. Faster guesses score more, and the drawer scores for everyone who gets it.'
 
+export type SketchCue = { cue: Cue } & PlayOpts
+
+const bellOf = (place: number) => recipeFor('sketch-got')![0].freq! * PLACE_RATES[Math.min(Math.max(0, place), PLACE_RATES.length - 1)]
+
+const tuned = (l: Layer, k: number): Layer => ({
+  ...l,
+  ...(l.freq !== undefined && { freq: l.freq * k }),
+  ...(l.freqTo !== undefined && { freqTo: l.freqTo * k }),
+  ...(l.filter && { filter: { ...l.filter, freq: l.filter.freq * k, ...(l.filter.freqTo !== undefined && { freqTo: l.filter.freqTo * k }) } }),
+})
+
+export function rightFrom(bell: number, recipe = recipeFor('sketch-right')!): Recipe {
+  const from = recipe[0].freq!
+  const land = recipe.find((l) => (l.delay ?? 0) > 0)!.freq!
+  const up = 2 ** Math.max(0, Math.floor(Math.log2((bell * NEAR) / land)) + 1)
+  return recipe.map((l) => tuned(l, (l.delay ?? 0) > 0 ? up : bell / from))
+}
+
+export function allAbove(bell: number, recipe = recipeFor('sketch-all')!): Recipe {
+  const tones = recipe.filter((l) => l.fm).map((l) => ({ at: l.delay ?? 0, freq: l.freq! }))
+  const first = tones.find((t) => t.freq > bell * NEAR) ?? tones[tones.length - 1]
+  const toneOf = (l: Layer) => Math.max(...tones.filter((t) => t.at <= (l.delay ?? 0)).map((t) => t.at))
+  return recipe.filter((l) => toneOf(l) >= first.at).map((l) => ({ ...l, delay: (l.delay ?? 0) - first.at }))
+}
+
 export const secondsLeft = (endsAt: number, now: number) => Math.max(0, Math.ceil((endsAt - now) / 1000))
 const hidden = (blanks: string) => blanks.split('_').length - 1
 const newest = (list: { seq: number }[]) => Math.max(0, ...list.map((entry) => entry.seq))
 
-export function sketchCues(prev: SketchView | null, next: SketchView, who: 'board' | string): { cue: Cue; rateScale?: number; offsetMs?: number }[] {
+export function sketchCues(prev: SketchView | null, next: SketchView, who: 'board' | string): SketchCue[] {
   if (!prev || prev.matchId !== next.matchId) return []
   const board = who === 'board'
   const drawer = next.drawer === who
   const turnStart = next.step === 'choosing' && (next.turn !== prev.turn || (prev.tick === 0 && next.tick > 0))
   const sameTurn = next.turn === prev.turn
-  const out: { cue: Cue; rateScale?: number; offsetMs?: number }[] = []
+  const out: SketchCue[] = []
 
   if (turnStart && board) out.push({ cue: 'sketch-turn' })
   if (turnStart && drawer) out.push({ cue: 'sketch-yours' })
@@ -38,7 +67,7 @@ export function sketchCues(prev: SketchView | null, next: SketchView, who: 'boar
     if (entry.seq <= top) return
     const rateScale = PLACE_RATES[Math.min(place, PLACE_RATES.length - 1)]
     if (board || drawer) out.push({ cue: 'sketch-got', rateScale })
-    else if (entry.player === who) out.push({ cue: 'sketch-right' })
+    else if (entry.player === who) out.push({ cue: 'sketch-right', recipe: rightFrom(bellOf(place)) })
   })
 
   if (!board && !drawer && (next.close ?? 0) > (prev.close ?? 0)) out.push({ cue: 'sketch-close' })
@@ -48,9 +77,10 @@ export function sketchCues(prev: SketchView | null, next: SketchView, who: 'boar
     if (prev.blanks && hidden(next.blanks) < hidden(prev.blanks)) out.push({ cue: 'sketch-hint' })
     const before = secondsLeft(prev.endsAt, prev.serverTime)
     const after = secondsLeft(next.endsAt, next.serverTime)
-    if (after < before && after >= 1 && after <= TICK_FROM) out.push({ cue: 'sketch-tick' })
+    if (after < before && after >= 1 && after <= TICK_FROM) out.push({ cue: after <= LAST_FROM ? 'tick-last' : 'sketch-tick' })
   }
-  if (prev.step === 'drawing' && next.step === 'reveal' && next.end) out.push(next.end === 'all' ? { cue: END_CUE.all, offsetMs: COMPLETES_MS } : { cue: END_CUE[next.end] })
+  if (prev.step === 'drawing' && next.step === 'reveal' && next.end)
+    out.push(next.end === 'all' ? { cue: END_CUE.all, offsetMs: COMPLETES_MS, recipe: allAbove(bellOf(next.correct.length - 1)) } : { cue: END_CUE[next.end] })
   if (prev.step !== 'over' && next.step === 'over') out.push({ cue: 'sketch-over' })
   return out
 }

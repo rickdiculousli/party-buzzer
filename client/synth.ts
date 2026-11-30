@@ -73,6 +73,8 @@ export type Voice = {
 }
 
 export const GAIN_FLOOR = 1e-4
+export const FALL_DB = 60
+const FALL = 10 ** (-FALL_DB / 20)
 
 const ms = (v: number | undefined, rate: number) => (v ?? 0) / 1000 / rate
 
@@ -149,14 +151,15 @@ export function schedule(recipe: Recipe, rate = 1): Voice[] {
     const drive = within(l.drive, RANGE.drive)
     const loud = Math.max(l.gain ?? 1, GAIN_FLOOR)
     const peak = drive ? 1 / HEADROOM : loud
-    const level = Math.max(peak * (l.level ?? 0), GAIN_FLOOR)
+    const floor = peak * FALL
+    const level = Math.max(peak * (l.level ?? 0), floor)
 
-    const gain: Step[] = [{ t: start, value: GAIN_FLOOR, curve: 'set' }]
+    const gain: Step[] = [{ t: start, value: floor, curve: 'set' }]
     const at = (t: number, value: number, curve: Step['curve']) => gain.push({ t, value, curve })
     at(start + attack, peak, 'lin')
     at(start + attack + decay, level, 'exp')
     at(start + attack + decay + sustain, level, 'set')
-    at(stop, GAIN_FLOOR, 'exp')
+    at(stop, floor, 'exp')
 
     const freq: Step[] = []
     if (l.freq !== undefined) {
@@ -240,7 +243,7 @@ function apply(param: AudioParam, steps: Step[], t0: number): void {
     const t = t0 + s.t
     if (s.curve === 'set') param.setValueAtTime(s.value, t)
     else if (s.curve === 'lin') param.linearRampToValueAtTime(s.value, t)
-    else param.exponentialRampToValueAtTime(Math.max(s.value, GAIN_FLOOR), t)
+    else param.exponentialRampToValueAtTime(s.value > 0 ? s.value : GAIN_FLOOR, t)
   }
 }
 

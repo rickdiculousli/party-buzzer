@@ -455,18 +455,24 @@ bell with bar partials means right, a rough reed means wrong, and a call is a
 plain mallet. Every two-note cue in the phrase keeps one
 rhythm, the second note 110 ms after the first, so a call and its answers are
 heard as the same gesture. A cue that can sound inside another takes a note of
-the other's chord: an overtake's mallet is the E of the award it lands in, and
-a late buzz's knock falls G to C under the slam. The finale is a second phrase, F, G, then the
+the other's chord: an overtake swishes in under the award's first bell and its
+mallet lands on the E of the award's second strike, and a late buzz's knock
+falls G to C. A late buzz's knock waits 300 ms after the slam, until its crack
+and kick have cleared, and later knocks keep the timeline's stagger. The finale is a second phrase, F, G, then the
 fanfare's C with C as its top note, and each podium step quotes the fanfare's
 pickup: two short notes, then the stab. No cue is a bare square blip, and none
 plays a file.
 
 A hero is built in layers, each in its own band with its own envelope, so the
 ear hears a sequence and not one block: a crack above 2 kHz that is gone in
-20 ms, a kick near 100 Hz, a sub under 60 Hz that rings on after the hit, the
+20 ms, a kick near 100 Hz, a sub under 60 Hz that rings on after the hit (the
+slam's falls about 5.5 dB every 100 ms, under its chord), the
 body that names the cue (a chord, a bell, a reed), a tail, and a little air
 over the top. The buzz-in slam has no lead-in: the wall flashes on its first
-frame, so the crack lands on it. A crack is noise, and every noise layer of a
+frame, so the crack lands on it. A crack is noise alone, with no click on it,
+and the air on a strike is a band around 9 kHz rather than everything above
+6 kHz: the top octave makes peaks between samples, which the limiter cannot
+see. Every noise layer of a
 hero or event cue names its starting place in the engine's one table of noise
 (`head`), so the cue is the same samples on every play and its peak is known;
 the countdown's ticks, a late buzz's stamp (it lands inside the slam) and the
@@ -479,9 +485,12 @@ stack into one spike, and a filter closes as its note fades (a layer's sweep
 runs over the layer's whole life, so a rising sweep brightens a dying note).
 Two layers on one pitch start together, because a few milliseconds between
 them hollows the tone. Every note is struck, plucked or blown and then dies:
-no layer holds a level and is then let go. A layer falls from its strike for
+no layer holds a level and is then let go. A layer's envelope is relative to
+its own peak and ends 60 dB under it, so its fall is the same whatever its
+`gain`, and re-levelling a cue never changes its shape. A layer falls from its strike for
 its whole `decay` to a `level` far under its peak, with no `sustain`, and its
-`release` only finishes the fall: a reed note loses about 5.5 dB every 100 ms,
+`release` only finishes the fall at about the same rate, so the
+note fades out rather than stopping 20 or 30 dB under its peak: a reed note loses about 5.5 dB every 100 ms,
 a brass stab about 5, the fanfare's last chord about 2, so a long cue stays
 long and still has a shape. A note that falls peaks higher for its loudness
 than one that holds, so a layer on another pitch (the penalty's C, the low
@@ -489,7 +498,9 @@ reed under its A) starts a few milliseconds after the note it joins, off that
 note's first edge. Layers that beat against each other fall at one rate, so
 a rough note is as rough dying as struck, and a note that colours another
 (the penalty's C) falls a little faster than it, or it is heard as the note.
-The sub is a fixed note of the key, quiet enough that
+A thud is a fast drop, about 40 ms, onto a fixed driven low note of the key
+(C for the award, A for the penalty), the same level under both and well under
+the bells, so neither answer opens with a falling pitch. The sub is a fixed note of the key, quiet enough that
 a television, which plays little under 100 Hz, loses nothing it needs: the
 weight a small speaker hears is the octave above it. Bad news stays rough but keeps
 its energy above 150 Hz, where a television speaker can play it, so wrong
@@ -542,7 +553,9 @@ than an undriven one to stay clear of the crack. Reeds and brass are not
 driven: drive moves a filtered saw's energy down to its fundamental and dulls
 it. A struck note has an FM strike where a bare sine would be: mallets at
 ratio 4, index 1.1, gone in 55 ms; bells at ratio 3.5, index 0.8, gone in 150
-to 170 ms. `time-up`'s stacked octaves are plain sines, so its fall reads, and
+to 170 ms. `time-up`'s stacked octaves are plain sines and a triangle, with its
+weight in the middle register, so it reads as pitched
+and is heard on a small speaker; its fall reads, and
 brass is saws.
 
 Loudness is a tier, not a taste: hero for the three moments a question turns on
@@ -559,18 +572,18 @@ between them. The buzz-in slam sits at the top of the hero tier.
 | Cue | Plays when | Tier |
 |---|---|---|
 | `leader` | A player buzzes in first: a crack, a kick with a sub under it, and a clean suspended chord, F and C reeds a fifth apart over a soft G, dying away like a struck note | hero |
-| `award` | A right answer is scored: a thud, then a struck bell rising G to C over a low C, each strike with its upper partials and a tick of air | hero |
-| `penalty` | A wrong answer is scored: the same thud, then a reed stepping down E to A, buzzing against partners nearly as loud as itself, each note hit and dying away, a quiet C over the A | hero |
+| `award` | A right answer is scored: a thud onto a low C, then a struck bell rising G to C over a low C, each strike with its upper partials and a tick of air | hero |
+| `penalty` | A wrong answer is scored: the same thud onto a low A, then a reed stepping down E to A, buzzing against partners nearly as loud as itself, each note hit and dying away, a quiet C over the A | hero |
 | `fanfare` | The winner is named: a brass call up the C chord to C on top, the last chord hit and ringing down into its hall over a timpani note and a wash of air | hero |
 | `podium` | A finale step (3rd, then 2nd): two pickup notes on C, then a kick and a brass stab with F on top that falls from its strike | event |
-| `time-up` | A countdown reaches zero: two low struck notes, E then A | event |
+| `time-up` | A countdown reaches zero: two struck notes, E then A, each in the middle register with an octave over it and a low octave under it | event |
 | `join` | A player joins the room: one mallet note on C | signal |
 | `open` | The buzzers open: two quick mallet notes, C to G, the second left ringing | signal |
 | `tick-last` | Seconds 3, 2 and 1 of a countdown: the tick, a third higher, falling E to A, with weight | signal |
 | `stamp` | A mark lands on the timeline: a dry key click with a small thud under it, falling G to C | foley |
 | `type` | The spoken line types a chunk | foley |
 | `tick` | Seconds 10 to 4 of a countdown: a wood tick | foley |
-| `climb` | A standings row overtakes another: a swish and a mallet note on E | foley |
+| `climb` | A standings row overtakes another: a swish into the award's first bell and a mallet note on the E of its second strike | foley |
 | `phone-up` | Your phone, when you won the buzz and the round locks: the board's call an octave up, two mallet notes, C to G | event |
 | `phone-award` | Your phone, when your answer is told right: the award's bell, small, G to C, on the board's bells | signal |
 | `phone-open` | Your phone, when the buzzers open: one mallet note on C, where `phone-up` is two | signal |
@@ -610,7 +623,10 @@ onto its tier like any other.
 Successive joins climb the C pentatonic by rate (1, 1.122, 1.26, 1.498, 1.682,
 2), and the 2nd-place podium plays at 1.122, so the finale walks F, G, then the
 fanfare's C. Phone cues keep their energy between 600 Hz and 4 kHz, which is
-what a phone speaker plays.
+what a phone speaker plays. A phone plays every cue 6 dB under the
+board: it sits in the player's hand, several sound in one room at once, and
+the cues tuned by ear on a phone were tuned at that gain. The tiers are set
+for the board, and a phone plays the whole ladder that much lower.
 
 The minigames play the same phrase, and a minigame cue that means what a main
 cue means quotes it, no louder. In Sketch a turn starts on the board with
@@ -618,24 +634,36 @@ cue means quotes it, no louder. In Sketch a turn starts on the board with
 call, and drawing starts with `open` itself. Each guess that lands rings the
 award's first bell on G, a step up the C pentatonic for each later guesser (G,
 A, C, D, E, then G), and the guesser's own phone finishes it with the award's
-two bells, G to C, without the thud. When the last guess ends the turn, the
-board's `sketch-all` plays 110 ms after that bell and completes it up the C
-chord, C, E and G to a C on top over a low C. A near guess is G falling a step
+two bells, starting on the bell the board rang for them and landing on the C
+above it, without the thud. When the last guess ends the turn, the board's
+`sketch-all` plays 110 ms after that bell and completes it up the C chord, C,
+E and G to a C on top over a low C, starting from the first chord tone above
+the bell. A near guess is G falling a step
 to F, which does not resolve; a hint is one mallet on D; a wrong guess in the
-chat is a dry knock on A; the last five seconds tick with `tick`; time running
-out is `time-up` with less of its hall; a pass is the call turned over, G back
-down to C; and the end of the match is the fanfare's pickup on G and a small
+chat is a dry knock on A, at the foley tier because it repeats; seconds 5 and
+4 tick with `tick` and 3, 2 and 1 with `tick-last`, as the main countdown does;
+time running out is `time-up` with less of its hall; a pass falls from the
+drawing call's G through E to A over a low A, landing off home like every
+cue where nobody scores; and the end of the match is the fanfare's pickup on G and a small
 brass C chord. In Poker, all in is the call: two hits, C, then G 110 ms later,
 the second a small slam on G. The win climbs the C chord in the phrase's 110 ms
 steps to a C and E bell pair over a low C, and a bust is the penalty's reed, E
 down to A, without its thud, each note struck and dying away. A refused action
 is `phone-refuse`'s tick with a second one a fourth under it, the clock acting
 for you is two plain mallets falling E to A, a reaction is a pop up to a mallet
-on G, the blinds rising are two strikes on G, and the shot clock ticks with
-`tick`. Cards, chips and the pot are foley: a transient, a body and a short
+on G, the blinds rising are two strikes on G (700 ms after a bust that lands
+in the same moment, so they do not strike on its fall), the shot clock ticks
+with `tick` and its last three seconds with `tick-last`, and a run-out's
+drumroll is low strokes that quicken and grow. Cards, chips and the pot are foley: a transient, a body and a short
 tail, unpitched apart from the dealer button's knock on C and a check's double
 knock falling from a low C. A card's sound in flight keeps its length, because
-the table fits it to the flight. Everything that plays on a phone (Sketch's
+the table fits it to the flight. A card in flight is one low, soft whoosh: noise through a lowpass
+under 400 Hz that swells and dies, with no bright layer and no held level,
+because a bright band or a steady floor reads as static. The dealt card, the
+fold and the turned card sit on the air tier, which is set where they were
+tuned by ear, and the puft of a peeked card dropping back is exempt from the
+tiers for the same reason; a test holds the four to that shape. Tug of war's
+knock is `stamp` a fourth up, C to F. Everything that plays on a phone (Sketch's
 turn, guess and near-guess cues; Poker's tick, clock, refusal, reaction,
 check, chips and cards) is centred and nearly dry; the board's cues follow the
 stereo and room conventions above.
@@ -672,8 +700,10 @@ clock, and starts it on the step of its four-second pattern that ends the
 pattern at zero: the last second is always F, F, G, G, `time-up`'s A resolves
 it, and the last `tick-last` falls to A over the F.
 
-The room's mix is one volume, a music switch and a mute. A limiter guards the
-master and no cue reaches it alone.
+The room's mix is one volume, a music switch and a mute. A limiter at -2 dBFS,
+acting on the first sample over, guards the master; no cue's true peak reaches
+it alone, and cues that can coincide (a late slam over `time-up`, Tug of war's
+win) stay under -1 dBTP through it.
 
 ---
 

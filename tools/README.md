@@ -305,7 +305,8 @@ peak is the larger channel's, which is what the linked limiter follows: a
 hard pan peaks 3dB higher than the same layer centred. A cue's tier is in
 `STANDARD` in `client/cues.ts`, where the mixer reads it too; the tier levels
 and each bed's level, empty and full, are here (`TIERS`, `BED_LEVELS`). Tiers
-step 5dB from hero at -16 to foley at -31, with air at -37: the top is set by
+step 5dB from hero at -16 to foley at -31, with air at -42, where the card
+cues sat when they were tuned by ear: the top is set by
 headroom (a hero's peak stays 1.5dB under the limiter) and the bottom by the
 room, where a cue under the music's level is lost, so the ladder is as wide
 as those two allow. A cue sits within `SLACK` (0.75dB) of its tier, so two

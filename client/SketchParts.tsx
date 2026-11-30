@@ -27,13 +27,13 @@ export function useSketchCues(frame: SketchView | null, who: string | null) {
   const lastMiss = useRef(0)
   useEffect(() => {
     if (!frame || !who) return
-    for (const { cue, rateScale, offsetMs } of sketchCues(prev.current, frame, who)) {
+    for (const { cue, ...opts } of sketchCues(prev.current, frame, who)) {
       if (cue === 'sketch-miss') {
         const now = performance.now()
         if (now - lastMiss.current < MISS_GAP_MS) continue
         lastMiss.current = now
       }
-      play(cue, { rateScale, offsetMs })
+      play(cue, opts)
     }
     prev.current = frame
   }, [frame, who])

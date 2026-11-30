@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { schedule, onset, impulse, shape, shaper, GAIN_FLOOR, HEADROOM, RANGE, SPACE, type Recipe } from './synth.ts'
+import { schedule, onset, impulse, shape, shaper, FALL_DB, GAIN_FLOOR, HEADROOM, RANGE, SPACE, type Recipe } from './synth.ts'
 
 const FULL: Recipe = [
   { source: 'sine', freq: 400, attack: 20, decay: 80, level: 0.5, sustain: 100, release: 40 },
@@ -61,7 +61,19 @@ test('no exponential step targets zero', () => {
   ]
   for (const v of schedule(r))
     for (const s of [...v.gain, ...v.freq])
-      if (s.curve === 'exp') assert.ok(s.value >= GAIN_FLOOR, `exp step at ${s.t} targets ${s.value}`)
+      if (s.curve === 'exp') assert.ok(s.value > 0, `exp step at ${s.t} targets ${s.value}`)
+})
+
+test('a layer falls the same number of decibels whatever its gain, to its floor under its own peak', () => {
+  const fall = (gain: number, level = 0) => {
+    const [v] = schedule([{ source: 'sine', freq: 400, attack: 5, decay: 100, level, sustain: 20, release: 80, gain }])
+    const peak = Math.max(...v.gain.map((s) => s.value))
+    return v.gain.map((s) => Math.round(20 * Math.log10(s.value / peak) * 1e6) / 1e6)
+  }
+  assert.deepEqual(fall(0.02), fall(0.6))
+  assert.deepEqual(fall(0.03, 0.2), fall(0.9, 0.2))
+  assert.equal(fall(0.3).at(-1), -FALL_DB)
+  assert.equal(fall(0.3, 0.2)[2], Math.round(20 * Math.log10(0.2) * 1e6) / 1e6)
 })
 
 test('a filter sweep is scheduled alongside the envelope', () => {

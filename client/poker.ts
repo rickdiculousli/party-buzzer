@@ -94,10 +94,12 @@ export function seatPositions(n: number): { x: number; y: number }[] {
 }
 
 const TICK_FROM = 5
+const LAST_FROM = 3
+export const LEVEL_AFTER_BUST_MS = 700
 export const pokerClockCue = (before: number | null, after: number): Cue | null =>
-  before !== null && after < before && after >= 1 && after <= TICK_FROM ? 'poker-tick' : null
+  before !== null && after < before && after >= 1 && after <= TICK_FROM ? (after <= LAST_FROM ? 'tick-last' : 'poker-tick') : null
 
-export function pokerCues(prev: PokerView | null, next: PokerView, who: 'board' | PlayerId): { cue: Cue }[] {
+export function pokerCues(prev: PokerView | null, next: PokerView, who: 'board' | PlayerId): { cue: Cue; offsetMs?: number }[] {
   if (!prev || prev.matchId !== next.matchId) return []
   const out: Cue[] = []
   const add = (cue: Cue) => { if (!out.includes(cue)) out.push(cue) }
@@ -117,7 +119,7 @@ export function pokerCues(prev: PokerView | null, next: PokerView, who: 'board' 
     }
     const reacted = Math.max(0, ...prev.reactions.map((r) => r.id))
     if (next.reactions.some((r) => r.id > reacted)) add('poker-react')
-    return out.map((cue) => ({ cue }))
+    return out.map((cue) => (cue === 'poker-level' && out.includes('poker-bust') ? { cue, offsetMs: LEVEL_AFTER_BUST_MS } : { cue }))
   }
 
   if (fresh.some((entry) => entry.player === who && entry.auto)) add('poker-auto')

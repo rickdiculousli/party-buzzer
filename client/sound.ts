@@ -13,7 +13,7 @@ export type Cue = 'stamp' | 'leader' | 'type' | 'award' | 'penalty'
 
 export type Mix = { volume: number; music: boolean; muted: boolean }
 
-export const LIMITER = { threshold: -1, knee: 0, ratio: 20, attack: 0.002, release: 0.1 }
+export const LIMITER = { threshold: -2, knee: 0, ratio: 20, attack: 0, release: 0.1 }
 const DUCK: Record<string, number> = { hero: 0.5, event: 0.63 }
 const DUCK_DOWN = 0.015
 const DUCK_BACK = 0.3
@@ -236,6 +236,10 @@ export function markGap(scope?: Element): number {
 
 let nextFree = 0
 
+export const CLEARS: Partial<Record<Cue, number>> = { leader: 300 }
+
+export const gapAfter = (cues: Cue[], stagger: number) => Math.max(stagger, ...cues.map((c) => CLEARS[c] ?? 0))
+
 export function spacedPlan(
   now: number,
   free: number,
@@ -257,7 +261,7 @@ export function playSpaced(cue: Cue | Cue[], scope?: Element): void {
   const plan = spacedPlan(
     now,
     nextFree * 1000,
-    markGap(scope),
+    gapAfter(cues, markGap(scope)),
     cues.map((c) => onset(recipeFor(c) ?? [])),
   )
   nextFree = plan.free / 1000

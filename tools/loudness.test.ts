@@ -5,7 +5,7 @@ import { RECIPES } from '../client/cues.ts'
 import { flatten, type Bed } from '../client/music.ts'
 import { LIMITER } from '../client/sound.ts'
 import { NOISE, SPACE, noiseTable, shaper, type Layer, type Recipe } from '../client/synth.ts'
-import { BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, drawn, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
+import { BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, drawn, truePeak, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
 import { live } from './qa/sound.ts'
 
 const LEVELS = Object.fromEntries(Object.entries(RECIPES as Record<string, Recipe>).map(([cue, recipe]) => [cue, level(recipe)]))
@@ -19,9 +19,28 @@ test('every cue sits on its loudness tier, as the ear sums it', () => {
   }
 })
 
-test('no cue alone reaches the limiter: every peak stays a decibel and a half under its threshold, on every noise draw tried', () => {
+test('no cue alone reaches the limiter: every true peak stays a quarter decibel under its threshold, on every noise draw tried', () => {
   for (const [cue, { peak }] of Object.entries(LEVELS))
-    assert.ok(peak <= LIMITER.threshold - 1.5, `${cue} peaks at ${peak.toFixed(1)} dBFS against a ${LIMITER.threshold} dBFS limiter`)
+    assert.ok(peak <= LIMITER.threshold - 0.25, `${cue} peaks at ${peak.toFixed(2)} dBTP against a ${LIMITER.threshold} dBFS limiter`)
+})
+
+test('a card in flight is one low, soft whoosh: noise through a lowpass under 400 Hz, never held, with no bright layer', () => {
+  for (const cue of ['poker-deal', 'poker-fold', 'poker-flip', 'poker-puft']) {
+    const recipe = (RECIPES as Record<string, Recipe>)[cue]
+    assert.equal(recipe.length, 1, `${cue} has ${recipe.length} layers`)
+    const [l] = recipe
+    assert.equal(l.source, 'noise', cue)
+    assert.equal(l.filter?.type, 'lowpass', cue)
+    assert.ok(Math.max(l.filter?.freq ?? Infinity, l.filter?.freqTo ?? 0) <= 400, `${cue} opens its lowpass over 400 Hz`)
+    assert.ok(!l.sustain && !l.level, `${cue} holds a level`)
+    assert.ok(LEVELS[cue].lufs <= TIERS.air + SLACK, `${cue} is ${LEVELS[cue].lufs.toFixed(1)} LUFS, over the air tier`)
+  }
+})
+
+test('the peak is a true peak: a tone peaking between samples reads its own height, not the samples\'', () => {
+  const between = Float32Array.from({ length: 4800 }, (_, i) => Math.sin(Math.PI / 2 * i + Math.PI / 4))
+  assert.ok(Math.abs(Math.max(...between) - Math.SQRT1_2) < 1e-6)
+  assert.ok(Math.abs(20 * Math.log10(truePeak(between))) < 0.2, `reads ${(20 * Math.log10(truePeak(between))).toFixed(2)} dB`)
 })
 
 test('a hero or event cue is the same samples on every play: each of its noise layers has a starting place', () => {
