@@ -292,6 +292,8 @@ test('a band layer is read against its chart: when its notes arrive, how far beh
   assert.ok(layer, 'a phrase chart is read')
   near(layer.arriveMs!, 20, 8, 'its latest note')
   near(layer.behindMs!, 20, 8, 'the swelling note against the synthesized head that starts with it')
+  const flam = await bandLayer({ source: { file: '/sounds/band/test.wav' }, sustain: 900 }, [{ source: 'sine', attack: 1, delay: 479 }], read)
+  near(flam!.behindMs!, 20, 8, 'a note its chart writes 20 ms after the head is read from where it is written')
 })
 
 test('band audio skips the rules for sounding like an instrument and is judged on how it is played', () => {

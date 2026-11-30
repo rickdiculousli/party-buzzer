@@ -846,7 +846,9 @@ below are the ones a rule names.
   writes it to within 6 dB of the loudest point before the next one (or
   300 ms), read on the recording; `behindMs` is how far after the
   synthesized head that starts with it (a layer with an attack of 10 ms or
-  less starting within 60 ms) a note reaches that level; `cutDb` is the
+  less starting within 60 ms) a note reaches that level, counted from where
+  the chart writes the note when that is after the head, so a written flam
+  is not lateness; `cutDb` is the
   recording's level, against its peak, where the layer's gate begins to
   close or 40 ms before the file ends, whichever is louder; `repeat` is one
   recording struck again and again, read on the recording at the chart's

@@ -71,7 +71,7 @@ export async function bandLayer(layer: Layer, recipe: Layer[], read: Read, rateS
   const behind = written.flatMap((ms, i) => {
     const onset = ((layer.delay ?? 0) + ms - headMs) / rateScale
     const near = heads.filter((h) => Math.abs(h - onset) <= BEAT.headMs)
-    return near.length ? [Math.round(onset + late[i] / rateScale - Math.min(...near))] : []
+    return near.length ? [Math.round(onset + late[i] / rateScale - Math.max(onset, Math.min(...near)))] : []
   })
   return {
     chart,
