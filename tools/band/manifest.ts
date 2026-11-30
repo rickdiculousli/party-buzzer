@@ -24,10 +24,12 @@ export const sha256 = (data: string | Uint8Array) => createHash('sha256').update
 
 export const loadManifest = (): Manifest => JSON.parse(readFileSync(MANIFEST, 'utf8')) as Manifest
 
-export function saveManifest(m: Manifest): void {
+export function manifestText(m: Manifest): string {
   for (const source of Object.values(m.sources)) source.files = Object.fromEntries(Object.entries(source.files).sort(([a], [b]) => (a < b ? -1 : 1)))
-  writeFileSync(MANIFEST, `${JSON.stringify(m, null, 2)}\n`)
+  return `${JSON.stringify(m, null, 2)}\n`
 }
+
+export const saveManifest = (m: Manifest) => writeFileSync(MANIFEST, manifestText(m))
 
 const FONT = /^\d+(?:_\d+)?_(.+)_sf2_file\.js$/
 

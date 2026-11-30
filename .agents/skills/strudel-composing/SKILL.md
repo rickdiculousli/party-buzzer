@@ -1,6 +1,6 @@
 ---
 name: strudel-composing
-description: Composes and re-voices party-buzzer's band audio in Strudel: the charts in client/band behind brass cues and bed instruments. Use when writing or changing a chart, a brass or band voice, or music rendered from Strudel.
+description: Composes and re-voices party-buzzer's band audio in Strudel: the charts in client/band behind its brass cues, bells, chimes and bed instruments. Use when writing or changing a chart, a band voice, or music rendered from Strudel.
 ---
 
 # Composing for the band in Strudel
@@ -54,21 +54,34 @@ files that also paste into strudel.cc.
    peak, level, bands, and its pitch in cents off the slot's. A band sound is
    judged on how it is played and where it sits, not on how much it sounds
    like an instrument: `beat` is how long its notes take from where the chart
-   writes them to their level, `behind` how far a note trails the
+   writes them to their level (the full `look` lists each note's, and a
+   voice's rows each slot's), `behind` how far a note trails the
    synthesized head it starts with, `cut` its level where its gate closes or
    its file ends, `repeat` how many strikes in a row are one recording
    replayed; then level as heard, pitch, the mix and the speakers.
    `npm run bench -- trace <chart.strudel> --step 10` is its level over time.
 5. **Does it sit in the game?** Render with `npm run band` and read its
    `WARN` lines. A cue: `npm run band -- --wire <cue> --drop <layers>` puts
-   the WAV in the recipe in place of the layers it stands for; add its sends,
-   then `npm run loudness -- --apply --band <cue>` puts the cue on its tier
-   by the band layer alone. A bed: set the voice in `client/music.ts`, then
-   `node tools/qa/sound.ts bed:<bed> --parts` gives each player's level and
-   the voices sounding at once. Then take a bench take and read
-   `npm run bench -- card latest --only <word>` against the take before it.
+   the WAV in the recipe in place of the layers it stands for; add the
+   layer's delay and sends to its line in `client/cues.ts` (wiring again
+   after a render keeps them), then `npm run loudness -- --apply --band <cue>`
+   puts the cue on its tier by the band layer alone. A bed: set the voice in
+   `client/music.ts`, then `node tools/qa/sound.ts bed:<bed> --parts` gives
+   each player's level and loudness as heard, and the voices sounding at once.
 
-Run the `adversarial-qa` skill's sound critic before calling a chart done.
+## Order of work
+
+1. A new or re-voiced sound stops at a clean first version, arranged as a
+   stage band would play it, never to pass a rule.
+2. Take a bench take: `npm run bench -- take <slug> --why "<rationale>"`
+   (`--only <word>` for the sounds you changed). It writes the take's tune
+   sheet as its last step.
+3. The owner reviews its tempo and tune on the tune sheet,
+   `http://k16:5173/tunes.html`, linked from the audition page. Report the
+   take and stop.
+4. Only after the owner's verdict does a critic (the `adversarial-qa`
+   skill's) or a tuning round start; read
+   `npm run bench -- card latest --only <word>` against the take before it.
 
 ## Facts that are easy to miss
 
@@ -76,6 +89,10 @@ Run the `adversarial-qa` skill's sound critic before calling a chart done.
   `node tools/band/reference.ts` runs only that check and prints each failing
   example with its line. An example you add to the reference must pass it.
 - Name `n` on every `gm_` sound: the default variant differs by instrument.
+- Mallets sound an octave above the written note: `gm_glockenspiel` and the
+  VCSL `vibraphone` and `handchimes`. Several mallet soundfonts loop and hold
+  a flat level; reference §11 says which, and how a looping bell is made to
+  ring. On a note-keyed bank, `speed` multiplies the pitch `note` asks for.
 - Charts are rendered dry. Room and hall come from the recipe's sends, so the
   band sits in the same space as the synthesized cues.
 - A recording plays as recorded. A file layer is a flat gate: `level: 1`, a

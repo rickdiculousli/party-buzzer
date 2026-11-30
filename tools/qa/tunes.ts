@@ -135,6 +135,12 @@ export async function tunes(take: string): Promise<Record<string, Tune>> {
   return out
 }
 
+export async function writeTune(take: string): Promise<string> {
+  const sounds = await tunes(take)
+  writeFileSync(join(TAKES, take, 'tune.json'), JSON.stringify({ sounds }))
+  return `${take}: the tune of ${Object.keys(sounds).length} sounds, ${Object.values(sounds).reduce((n, t) => n + t.notes.length, 0)} notes`
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const all = readdirSync(TAKES).sort()
   const wanted = process.argv.slice(2)
@@ -145,9 +151,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       process.exitCode = 1
       continue
     }
-    const sounds = await tunes(take)
-    writeFileSync(join(TAKES, take, 'tune.json'), JSON.stringify({ sounds }))
-    console.log(`${take}: the tune of ${Object.keys(sounds).length} sounds, ${Object.values(sounds).reduce((n, t) => n + t.notes.length, 0)} notes`)
+    console.log(await writeTune(take))
   }
   process.exit(process.exitCode ?? 0)
 }

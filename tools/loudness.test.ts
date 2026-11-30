@@ -20,13 +20,10 @@ test('every cue sits on its loudness tier, as the ear sums it', () => {
   }
 })
 
-test('the bench judges by the gate\'s standard: its tier levels, each cue\'s tier and each trim are the gate\'s', () => {
-  const rules = JSON.parse(readFileSync(new URL('./qa/bench/rules.json', import.meta.url), 'utf8')) as { tiers: Record<string, number>; sounds: Record<string, { tier?: string; trim?: number }> }
+test('the bench judges by the gate\'s standard: its tier levels and each cue\'s tier are the gate\'s', () => {
+  const rules = JSON.parse(readFileSync(new URL('./qa/bench/rules.json', import.meta.url), 'utf8')) as { tiers: Record<string, number>; sounds: Record<string, { tier?: string }> }
   assert.deepEqual(rules.tiers, TIERS)
-  for (const [cue, tier] of Object.entries(STANDARD)) {
-    assert.equal(rules.sounds[cue]?.tier, tier === 'exempt' ? undefined : tier, `${cue}'s tier in rules.json`)
-    assert.equal(rules.sounds[cue]?.trim ?? 0, TRIM[cue] ?? 0, `${cue}'s trim in rules.json`)
-  }
+  for (const [cue, tier] of Object.entries(STANDARD)) assert.equal(rules.sounds[cue]?.tier, tier === 'exempt' ? undefined : tier, `${cue}'s tier in rules.json`)
   for (const cue of Object.keys(TRIM)) assert.ok(STANDARD[cue] && STANDARD[cue] !== 'exempt', `${cue} has a trim and no tier`)
 })
 
@@ -249,7 +246,7 @@ test('a file layer at rate 1 under a flat envelope comes back as the file itself
     const file = bandFile(name), pcm = fileAudio(file)
     assert.equal(pcm.rate, RATE)
     assert.equal(pcm.left !== pcm.right, chart.channels === 2, `${name} is not the ${chart.channels} channels its chart asks for`)
-    const ms = 400, headMs = isVoice(chart) ? chart.slotMs : 100
+    const fileMs = (pcm.left.length / RATE) * 1000, headMs = isVoice(chart) ? chart.slotMs : Math.min(100, Math.floor(fileMs / 4)), ms = Math.min(400, Math.floor(fileMs - headMs))
     const { left, right } = renderStereo([{ source: { file }, level: 1, sustain: ms, release: 0, gain: 1, head: headMs }])
     const from = Math.round((headMs / 1000) * RATE)
     let off = 0, energy = 0
@@ -287,4 +284,7 @@ test('a cue is put on its tier by its band layers alone: the file layers move an
   assert.equal(rescaled(text, 'b', 2), null)
   assert.equal(wired(text, 'a', '/y.wav', 600, [1]), '  "a": [{"source": {"file": "/x.wav"}, "gain": 0.5},{"source": {"file": "/y.wav"}, "level": 1, "sustain": 560, "release": 40}],\n')
   assert.equal(wired(text, 'b', '/y.wav', 600), null)
+  const twice = '  "a": [{"source": "sine", "gain": 0.25},{"source": {"file": "/y.wav"}, "level": 1, "sustain": 400, "release": 60, "delay": 20, "room": 0.2, "pan": -0.3, "gain": 1.3},{"source": {"file": "/y.wav"}, "level": 1, "sustain": 560, "release": 40}],\n'
+  assert.equal(wired(twice, 'a', '/y.wav', 900, [1]), '  "a": [{"source": "sine", "gain": 0.25},{"source": {"file": "/y.wav"}, "level": 1, "sustain": 860, "release": 40}],\n')
+  assert.equal(wired(twice, 'a', '/y.wav', 900), '  "a": [{"source": "sine", "gain": 0.25},{"source": {"file": "/y.wav"}, "level": 1, "sustain": 840, "release": 60, "delay": 20, "room": 0.2, "pan": -0.3, "gain": 1.3}],\n')
 })

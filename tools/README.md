@@ -330,9 +330,13 @@ bytes. The file ends on a 10 ms fade to zero and is 16-bit PCM.
 one-line recipe in `client/cues.ts`: it drops the layers numbered in `--drop`
 (`node tools/qa/sound.ts <cue> --notes` numbers them) and appends a file layer
 that plays the chart's WAV whole, as a flat gate (`level: 1`, a `sustain` to
-40 ms before the file's end, a 40 ms `release`) at gain 1 with no sends. The
-sends and pan are the composer's to add; `npm run loudness -- --apply --band
-<cue>` then sets its gain. It renders nothing: render the chart first.
+40 ms before the file's end, a 40 ms `release`) at gain 1 with no delay or
+sends. On a first wire, add the layer's `delay`, `room`, `hall` and `pan` to
+its object in that line by hand; `npm run loudness -- --apply --band <cue>`
+then sets its gain. Wiring again, after a render that changed the WAV's
+length, keeps the one layer that plays that WAV, with its gain, delay, sends
+and release, and moves only its `sustain`; a second layer of the same WAV is
+dropped. It renders nothing: render the chart first.
 
 **A voice's slots are read after its render** (`tools/band/slots.ts`), and
 `npm run band` prints the range: each slot's peak, the pitched slots' level
@@ -370,14 +374,20 @@ sha256 a chart's first use pinned. A file a chart needs and the manifest does
 not hold is fetched, hashed and recorded before the render; from then on the
 hash is binding, and a download that does not match it fails. Only `npm run
 band` pins, and after its renders it drops every pin no rendered chart uses,
-so the manifest holds what `rendered.json` names. The bench's `look` and
+so the manifest holds what `rendered.json` names. It writes the manifest in
+one order, its sources as they stand and each source's files sorted by name,
+so a new pin is one added line; `npm test` fails on a manifest out of that
+order (a hand merge), and `npm run band` puts it back. The bench's `look` and
 `trace` render a chart without writing to the manifest. Files are cached
 by hash in the gitignored `cache/band/instruments/`, with the hash of every
 file ever fetched in `cache/band/seen.json`, so a file is downloaded once
 whoever asks for it. The render page is served
 from that cache alone, and a request to any other address fails the render.
-`client/public/sounds/CREDITS.md` credits every source a committed WAV uses,
-and `npm test` fails when it does not.
+`npm run band` writes the band table of `client/public/sounds/CREDITS.md`: a
+row for each source a committed WAV uses, in the manifest's order, naming
+those WAVs and the source's credit and licence from the manifest. `npm test`
+fails when the table is not the one `rendered.json` and the manifest give;
+after a merge, `npm run band` rewrites it.
 
 **Staleness.** `client/band/rendered.json` records, for each WAV, the sha256
 of its chart, of its entry in `charts.ts`, of each instrument file and sample
@@ -475,7 +485,8 @@ headroom (a hero's peak stays 1.5dB under the limiter) and the bottom by the
 room, where a cue under the music's level is lost, so the ladder is as wide
 as those two allow. A cue sits within `SLACK` (0.75dB) of its tier, so two
 cues of one tier are at most 1.5dB apart. `TRIM` moves a few cues off their
-tier on purpose: the bench's loudness model (`loudness.phon`) hears a broad
+tier on purpose, read from each cue's `trim` in `tools/qa/bench/rules.json`,
+which is the only place the number is written: the bench's loudness model (`loudness.phon`) hears a broad
 noise well over its energy and a bare tone under it, and a cue it reads 7
 phon or more from its tier's median is moved about six tenths of the way.
 The rest of the way is left, because the model describes a quiet room and
@@ -553,7 +564,7 @@ What a cue or a bed sounds like, as numbers, for a critic who cannot hear it.
   node tools/qa/sound.ts leader --detail # add partials and an envelope strip
   node tools/qa/sound.ts podium --notes  # what the recipe plays: each layer as a note, and its steady tones as a chart
   node tools/qa/sound.ts bed:groove@1 --notes   # what the bed plays: each part's player, slots and longest note, then its loop
-  node tools/qa/sound.ts bed:tension --parts    # each part's level, and each instrument file's inside it
+  node tools/qa/sound.ts bed:tension --parts    # each part's level and loudness as heard, and each instrument file's inside it
   node tools/qa/sound.ts leader bed:groove@1 --wav       # also write WAVs to .qa/sound/
   node tools/qa/sound.ts leader --wav=some/dir           # or to a directory you name
 
@@ -577,9 +588,12 @@ envelope as a strip of blocks. A bed renders 16 bars and adds the level it
 holds (the median of its 400ms windows) and the most voices sounding at once,
 with when and which sources (`14 voices at 21000 ms (groove-keys x5, sine x4,
 ...)`; the gate's test holds a bed to 14) and the audio nodes they take.
-`--parts` adds a row for each part of the bed, and under a part played by
-more than one source a row for each: the level it holds, its loudest moment
-and its peak, which is what a part is levelled by.
+`--parts` adds a row for the whole bed, one for each part of it, and under a
+part played by more than one source a row for each: the level it holds, its
+loudest moment and its peak, then its loudness as heard in phon by the bench's
+model (`loudness.phon`, at its loudest, and `heldPhon`, the median after its
+first two seconds). A part is levelled by how loud it is heard against the
+others.
 
 `--notes` reads what is written and renders nothing. For a cue it prints the
 recipe a layer to a row: whether the layer is a tone, noise or a file, its
@@ -663,7 +677,10 @@ each sound's level over time, a list of numbers to a line),
 `recipes.json` (the recipes, tiers and bed tempos that were rendered),
 `rules.json` (the rules it was judged by), `take.json` (the commit, the
 rationale, the scores, the family and overlap scores, and a note for each cue
-whose tier or role in the rules disagrees with the engine) and `why.txt`.
+whose tier or role in the rules disagrees with the engine), `why.txt` and
+`tune.json` (its tune sheet, written as the take's last step; a take whose
+tune fails says so and is kept, and `npm run tunes -- <take>` writes it
+again).
 `take`, `rescore` and `reanalyse` print each overlap's score and its
 findings; `compare` prints each family and overlap row with the results that
 changed, and a `WARN` for a bed whose held loudness as heard (`heldPhon`)
@@ -844,7 +861,9 @@ below are the ones a rule names.
   recording's level, against its peak, where the layer's gate begins to
   close or 40 ms before the file ends, whichever is louder; `repeat` is the
   `repeat` reading on the recording at the chart's onsets. `layers` holds
-  each layer's figures. A take reads the charts and recordings of its own
+  each layer's figures, with `notes`, each written note's start in the chart
+  and its time to that level, which `look` prints in its `band` line
+  (`0:+10 130:+15`). A take reads the charts and recordings of its own
   commit (`git show`), so a take keeps its reading after the charts move on.
   A cue at a rate (a variant) has its times scaled.
 
@@ -887,7 +906,8 @@ layer plays a band file. A bed or a scene is judged by its entry in `rules.json`
 chart under `--as`) is one sound per slot, so `look` prints a row per slot
 instead of measuring the sprite as one: the short row, then `pitch`, the
 slot's note and how far its partials sit from it in cents (`tools/band`
-explains the reading), and under the rows the voice's ranges and warnings as
+explains the reading), then `arrives`, the time from the slot's start to
+within 6 dB of its loudest point (5 ms steps, the `arriveMs` reading), and under the rows the voice's ranges and warnings as
 `npm run band` prints them. `--slots <ms>` cuts any other target the same
 way, and `--slots` alone cuts a chart by its cycle; with no slot list the
 pitch is read against the nearest note to the slot's fundamental, which is a
@@ -951,9 +971,9 @@ cue takes about 25 ms.
   bed). `npm run bench -- level <take>` prints each tiered cue's `phon`, how
   far it sits from its tier, and the gain in dB that would put it there
   (into the take's `level.json`). A cue far outside the band is moved part
-  of the way by a `trim` on its entry in `sounds`, the same number as the
-  gate's `TRIM` in `tools/loudness.ts`: its level is then judged against its
-  tier plus the trim.
+  of the way by a `trim` on its entry in `sounds`, which the gate in
+  `tools/loudness.ts` reads as its `TRIM`: its level is then judged against
+  its tier plus the trim, by both.
 - `roles`: the rules for an impact, a positive or negative sting, a chime, a
   tick, a tap, a buzzer, a fanfare, a whoosh, a card, a bed and a scene. A
   card is a card in flight as it was tuned by ear: a low swell with no bright
@@ -1114,7 +1134,8 @@ this machine's hostname, so another machine opens `http://<host>:5173/bench.html
 
 **The tune sheet** (`client/tunes.html`, the same dev server, linked from the
 audition page) is where the owner reviews tempo and tune before anyone
-optimizes a sound. `npm run tunes -- 12 15` writes `tune.json` into each named
+optimizes a sound. `npm run bench -- take` writes `tune.json` into the take
+as its last step, and `npm run tunes -- 12 15` writes it again into each named
 take (no name: every take): every cue and bed as notes with a pitch, a start
 and a length in milliseconds and what plays them. An oscillator layer is read
 from its frequency, a band layer from the notes its chart wrote, a bed from

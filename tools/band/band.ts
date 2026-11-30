@@ -1,10 +1,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { bandFile, CHARTS, isVoice, type Chart } from '../../client/band/charts.ts'
+import { RECIPES } from '../../client/cues.ts'
+import type { Recipe } from '../../client/synth.ts'
 import { wired } from '../loudness.ts'
 import { encodeWav, load } from '../qa/bench/audio.ts'
-import { loadManifest, prune, ROOT, saveManifest, sha256 } from './manifest.ts'
-import { chartFile, chartOf, check, hashes, loadRecords, renderer, saveRecords, stale, wavFile, WAV_DIR } from './record.ts'
+import { loadManifest, MANIFEST, manifestText, prune, ROOT, saveManifest, sha256 } from './manifest.ts'
+import { chartFile, chartOf, check, credited, CREDITS, hashes, loadRecords, renderer, saveRecords, stale, wavFile, WAV_DIR } from './record.ts'
 import { open, type Rendered } from './render.ts'
 import { readSlots, slotSummary, slotWarnings } from './slots.ts'
 
@@ -16,7 +18,8 @@ const USAGE = `band: render the Strudel charts in client/band/ to client/public/
   npm run band -- --check         list what is stale and render nothing
   npm run band -- --wire <cue>[=<chart>] [--drop <i,i>]
       add the chart's WAV to the cue's recipe in client/cues.ts as a file layer that plays it whole,
-      dropping the layers numbered (node tools/qa/sound.ts <cue> --notes numbers them)`
+      dropping the layers numbered (node tools/qa/sound.ts <cue> --notes numbers them);
+      a cue that already plays the chart keeps that one layer, its gain, delay and sends, at the WAV's new length`
 
 const args = process.argv.slice(2)
 const flag = (name: string) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : undefined)
@@ -30,10 +33,12 @@ function wire(): void {
   const pcm = load(wavFile(chart)), ms = Math.round((pcm.left.length / pcm.rate) * 1000)
   const drop = flag('drop')?.split(',').map(Number) ?? []
   const file = join(ROOT, 'client', 'cues.ts')
+  const again = (RECIPES as Record<string, Recipe>)[cue]?.some((l) => typeof l.source === 'object' && l.source.file === bandFile(chart))
   const next = wired(readFileSync(file, 'utf8'), cue, bandFile(chart), ms, drop)
   if (!next) throw new Error(`client/cues.ts has no one-line recipe for ${cue}`)
   writeFileSync(file, next)
-  console.log(`${cue}: ${drop.length ? `dropped layer ${drop.join(', ')} and ` : ''}added ${bandFile(chart)} for its ${ms} ms, at gain 1 with no sends. Level it: npm run loudness -- --apply --band ${cue}`)
+  const done = again ? `kept its layer of ${bandFile(chart)}, its gain, delay and sends, now playing ${ms} ms` : `added ${bandFile(chart)} for its ${ms} ms, at gain 1 with no delay or sends`
+  console.log(`${cue}: ${drop.length ? `dropped layer ${drop.join(', ')} and ` : ''}${done}. Level it: npm run loudness -- --apply --band ${cue}`)
 }
 
 async function main(): Promise<void> {
@@ -73,9 +78,14 @@ async function main(): Promise<void> {
       }
     }
     const manifest = loadManifest()
-    const dropped = prune(manifest, Object.values(loadRecords()).flatMap((r) => Object.keys(r.instruments)))
-    if (dropped.length) saveManifest(manifest)
+    const dropped = prune(manifest, Object.values(records).flatMap((r) => Object.keys(r.instruments)))
+    if (readFileSync(MANIFEST, 'utf8') !== manifestText(manifest)) saveManifest(manifest)
     for (const file of dropped) console.log(`dropped the pin of ${file}, which no rendered chart uses`)
+    const credits = readFileSync(CREDITS, 'utf8'), next = credited(credits, records, manifest)
+    if (next !== credits) {
+      writeFileSync(CREDITS, next)
+      console.log('CREDITS.md: wrote the band table from rendered.json and the instrument manifest')
+    }
   }
   for (const [name, chart] of Object.entries(CHARTS as Record<string, Chart>))
     if (isVoice(chart) && existsSync(wavFile(name))) for (const w of slotWarnings(readSlots(load(wavFile(name)), chart))) console.log(`${name}: WARN ${w}`)

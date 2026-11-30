@@ -12,7 +12,9 @@ import type { Pcm } from './qa/bench/dsp.ts'
 export const TIERS = { hero: -16, event: -21, signal: -26, foley: -31, air: -42 } as const
 export { STANDARD }
 export const SLACK = 0.75
-export const TRIM: Record<string, number> = { 'poker-sweep': -6.5, 'poker-push': -4.5, 'poker-chips': -2.5, 'phone-out': -11, 'sketch-right': -4.5, 'poker-level': 4, 'phone-up': 5.5, 'penalty': -4, 'poker-bust': -7.5 }
+export const TRIM: Record<string, number> = Object.fromEntries(
+  Object.entries((JSON.parse(readFileSync(new URL('./qa/bench/rules.json', import.meta.url), 'utf8')) as { sounds: Record<string, { trim?: number }> }).sounds).flatMap(([cue, e]) => (e.trim ? [[cue, e.trim]] : [])),
+)
 export function targetOf(cue: string): number | null {
   const tier = STANDARD[cue]
   return tier && tier !== 'exempt' ? TIERS[tier] + (TRIM[cue] ?? 0) : null
@@ -330,8 +332,15 @@ export const rescaled = (source: string, cue: string, scale: number, bandOnly = 
 
 const RELEASE = 40
 
+const plays = (l: Recipe[number], file: string) => typeof l.source === 'object' && l.source.file === file
+
 export const wired = (source: string, cue: string, file: string, ms: number, drop: number[] = []) =>
-  rewritten(source, cue, (recipe) => addLayer(recipe.filter((_, i) => !drop.includes(i)), { file }, ms - RELEASE))
+  rewritten(source, cue, (recipe) => {
+    const first = recipe.find((l, i) => plays(l, file) && !drop.includes(i))
+    const kept = recipe.filter((l, i) => !drop.includes(i) && (!plays(l, file) || l === first))
+    const held = kept.findIndex((l) => plays(l, file))
+    return held < 0 ? addLayer(kept, { file }, ms - RELEASE) : kept.map((l, i) => (i === held ? { ...l, sustain: Math.round(ms - (l.release ?? RELEASE)) } : l))
+  })
 
 export const INTEGRATION = 0.1
 

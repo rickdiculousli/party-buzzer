@@ -1380,53 +1380,65 @@ the notes, slot lengths and gains, which the numbers in the examples here only i
 Any sound Strudel loads by default may be used, whatever licence its source states. Choose on the
 measurements. `tools/band/instruments.json` records what each source states (FluidR3_GM: MIT;
 GeneralUserGS: its own licence, use without restriction; VCSL: CC0; JCLive, Chaos, Aspirin,
-Dirt-Samples and tidal-drum-machines: none stated), and `client/public/sounds/CREDITS.md` credits
+Dirt-Samples and tidal-drum-machines: none stated), and `npm run band` writes the credits for
 every source a committed WAV uses. §8 says which font each `n` is.
 
 ### Instruments in use
 
-| Sound, `n` (font) | Measured over | What it does well, and its catch |
+"Reaches" is how long a note takes from where the chart writes it to its level, read on renders
+with no `attack` in the chart. `look` prints the bench's reading of it (within 6 dB of the
+level, the `on-beat` rule's) for each note of a phrase and each slot of a voice.
+
+| Sound, `n` (font) | Plays | Reaches, and its catch |
 |---|---|---|
-| `gm_trumpet` 0 (FluidR3) | G4 to C6 | The lead and the top of a chord. Slots speak in 15 to 55 ms; a tongued note is `attack(.03)` with `clip(.6).release(.05)`. Its harmonics outweigh its fundamental. |
-| `gm_french_horn` 2 (GeneralUser) | C4 to C5 | Its fundamental is its strongest partial. It starts each note sharp, more the higher it goes, and alone at C4 it takes 105 ms to speak. |
-| `gm_french_horn` 1 (FluidR3) | A3 to E5 | In tune from the start and wavers as it falls (0.7 to 2.8 dB). At A3 and E4 its second harmonic is stronger than its fundamental, and a held note decays (125 ms at D5). |
-| `gm_muted_trumpet` 3 (FluidR3) | A3 to C6 | Fundamental strongest, speaks in 10 to 40 ms: a lead that reads at any height. |
-| `gm_trombone` 2 (FluidR3) | G2 to C4 | Body under the trumpets. At A3 its fundamental is 15 dB under its second harmonic, so it reads an octave up: an octave below a lead it strengthens the lead's own pitch. Alone it speaks A3 in 135 ms. |
-| `gm_trombone` `[3,2]` (GeneralUser with FluidR3) | F3 to A3 | Two fonts in unison beat a little, as two players do, and add level. |
-| `gm_tuba` 0 (FluidR3) | C2 to G3 | The floor of a chord. Nearly a sine (second harmonic 19 dB down at A3), so it cannot carry a note a small speaker must play. |
-| `gm_brass_section` 3 (FluidR3) | F3 to G5 | Width under held notes. It speaks in 75 to 110 ms: too slow for a stab. |
-| `gm_alto_sax` 2 (FluidR3) | A3 to E5 | Held chords, one sax a chord tone: speaks in 50 ms and stays tonal. |
-| `gm_electric_bass_finger` 1 (FluidR3) | E2 to A3 | A bass a TV plays: it loses 0.2 dB there. |
-| `gm_timpani` 2 (FluidR3) | F2 to E3 | Pitched by `note`, rings about 3 s unless cut. In tune at F2; its A2 drum has twin partials and reads 20 cents sharp. |
-| VCSL `hihat`, `snare_modern`, `sus_cymbal` | | Real strokes at several strengths: `hihat` 4, 6, 8 (ghost, plain, accent); `snare_modern` 10 to 16 strokes, 23 a roll, 43 a side-stick. `sus_cymbal:4` peaks 1.1 s into an 11 s file; `begin(.02)` skips its first 0.22 s. |
-| `jazz:0` (Dirt-Samples) | | A kick with its weight above the sub band. |
+| `gm_trumpet` 0 (FluidR3) | The lead and the top of every held chord and stab; the tension brass from F4 up | 4 to 12 ms. Its harmonics outweigh its fundamental. |
+| `gm_trumpet` 2 (Aspirin) | A second blend on the pickups | 16 to 22 ms; it swells at E5, so a note doubled by it reads late though it starts on time. |
+| `gm_trumpet` 3 (Chaos) | A third blend on one pickup | 12 to 20 ms. |
+| `gm_muted_trumpet` 3 (FluidR3) | The groove's hook; the written clash of the wrong answer and the phone's | 8 to 20 ms; its fundamental is strongest, so it reads at any height. |
+| `gm_trombone` 3 (GeneralUser) | An octave under the pickups; chord tones under the trumpets | 14 to 26 ms. |
+| `gm_trombone` 4 (GeneralUser, 0571) | The tension brass at F3, G3 and A3 | 27, 24 and 20 ms: the quickest low brass measured. |
+| `gm_trombone` 2 (FluidR3) | The low notes of the wrong answer | 32 to 58 ms: too slow for a tongued note. |
+| `gm_french_horn` 2 (GeneralUser) | The middle of a held chord or a stab | 14 to 34 ms. |
+| `gm_french_horn` 1 (FluidR3) | One stab tone | 46 ms at C4, 72 at A3. |
+| `gm_tuba` 0 (FluidR3) | The floor of a chord | 42 to 60 ms at C2 and F2, 14 to 22 at C3 and G3. Nearly a sine, so it cannot carry a note a small speaker must play. |
+| `gm_brass_section` 3 (FluidR3) | Width under the tension brass at full intensity | 54, 45 and 26 ms at F3, G3 and A3: too slow for a stab. |
+| `gm_alto_sax` 2 (FluidR3) | The groove's held chords, one sax a chord tone | Speaks in about 50 ms; the chart puts it under a 2.2 kHz lowpass. |
+| `gm_electric_bass_finger` 1 (FluidR3) | The groove's bass | A bass a TV plays: it loses 0.2 dB there. |
+| `gm_timpani` 2 (FluidR3) | The tension's drums at F2 and A2; under a fanfare or an all-in | Pitched by `note`; rings about 3 s unless cut. Its A2 drum has twin partials and reads 20 cents sharp (the `WARN` on every `npm run band`). |
+| `gm_glockenspiel` 0 (JCLive) | The long right-answer bell | Within 2 cents. Sounds an octave above the written note. Its recordings loop: a note holds at -17 dB until its step ends, then stops, so the chart writes the ring (below). |
+| VCSL `vibraphone` | Every short ding and chime; the bloom under the bell | Within 4 cents, and low notes speak in up to 15 ms. One recording per key, key names F2 to E5, and it sounds an octave above its key name: `note("c4")` sounds C5. |
+| VCSL `hihat`, `snare_modern`, `sus_cymbal` | The kit, the rolls, the fanfare's cymbal | `hihat` 4 to 9 are ghost, plain and accent strokes, two takes each. `snare_modern` strokes at gain 1 peak near -25 dBFS on 10 and 11, -18 on 12 and 13, -11 on 14 and 15, -4.9 on 16; 23 is a 9.3 s roll; 43 and 44 are two side-stick takes. `sus_cymbal:4` peaks 1.1 s into an 11 s file; `begin(.02)` skips its first 0.22 s. |
+| `jazz:0` (Dirt-Samples) | The kick | Its weight sits above the sub band. |
 
 ### Tried and left out
 
-- **Trumpets for a fanfare.** `gm_trumpet` 3 (Chaos) speaks in 45 ms; `gm_trumpet` 1 (JCLive) in
-  120 ms, too late for a stab.
-- **For held chords.** `gm_tenor_sax` speaks in 15 ms and puts 39 to 54% of its energy in the
-  presence band; on a low G3 it raised a cue's peak to -1.6 dBTP. `gm_trombone` cannot reach
-  chord tones above Bb4. The organs (`gm_drawbar_organ`, `gm_rock_organ`, `gm_percussive_organ`)
-  speak in 10 ms and are uneven from pitch to pitch.
+- **Low brass on the beat.** Time to reach level at F3, G3 and A3, in ms: `gm_trombone` 1 30, 24,
+  37; 3 41, 36, 20; 0 70, 62, 58; 2 63, 56, 49; `gm_baritone_sax` 22, 17, 16 (it speaks unevenly
+  between F3 and A3); `gm_tuba` 35, 30, 31 (99% of A3 under 250 Hz); `gm_trumpet` 0 38, 33, 29.
+- **Muted trumpets**, G4 to C6: GeneralUser reaches in 30 to 106 ms and sounds A2 when asked for
+  A3; JCLive in 85 ms and is 88% air at C6. Chaos (12 to 18 ms) is close to FluidR3.
+- **Trumpets.** `gm_trumpet` 1 (JCLive) reaches in 120 ms.
+- **For held chords.** `gm_tenor_sax` puts 39 to 54% of its energy in the presence band; on a low
+  G3 it raised a cue's peak to -1.6 dBTP. `gm_trombone` cannot reach chord tones above Bb4. The
+  organs (`gm_drawbar_organ`, `gm_rock_organ`, `gm_percussive_organ`) are uneven from pitch to
+  pitch.
 - **For bass.** `gm_acoustic_bass`, either font, loses 5 to 6 dB on a TV at F2.
   `gm_electric_bass_finger` 3 is 23% sub and loses 5 dB. `gm_electric_bass_pick` and
   `gm_fretless_bass` measured no better than the finger bass in use.
-- **For a muted lead.** `gm_muted_trumpet` 4 (GeneralUser) sounds A2 when asked for A3, and is 37%
-  bass at G4. `gm_muted_trumpet` 0 (JCLive) speaks in 85 ms and is 88% air at C6. The open
-  trumpet reads 3 phon quieter than the muted one at the same peak.
-- **For a low staccato pulse.** `gm_french_horn` and `gm_baritone_sax` speak unevenly between F3
-  and A3. `gm_tuba` puts 99% of A3 under 250 Hz.
 - **Timpani.** `gm_timpani` 3 is looped and drones. `gm_timpani` 1 and 5 sound 19 to 33 cents
   sharp. VCSL `timpani` is real drums at F#2 (33 cents flat), B2, D3 and up: measure a drum's
   pitch before using it.
 - **Kit.** The uzu `bd` kicks are 23 to 76% sub and lose 2 to 7.5 dB on a TV. `jazz:3` is one
   hi-hat sample. `snare_rim` is thin.
-- **Voicings that misread.** A trombone on a low G3 under an F4 puts a strong G4 against it
-  (roughness 0.044). A horn or trombone on A3 reads as A4, so a phrase falling to A3 reads as
-  rising. A horn and a trumpet in unison from different fonts lower tonality (0.79 to 0.58).
-  Three voices a few cents apart beat slowly enough to count as extra events and a cliff in the
-  tail; two beat evenly.
+- **Bells and mallets.** `gm_celesta` 0, `gm_vibraphone` 3 and `gm_music_box` loop: a note holds
+  a flat level. A shoot-out note of 2 s hides that, so measure a mallet on a note longer than its
+  ring. `gm_tubular_bells` 2 is 22 cents sharp; VCSL `tubularbells2` has overtones 30 cents off;
+  `gm_marimba` rings under 300 ms; VCSL `marimba` and `glockenspiel` are very quiet and their keys
+  measure as wrong notes; the FluidR3 glockenspiel is 10 cents flat and rings 6 s. VCSL
+  `handchimes` also sounds an octave above its key names. For the long bell, the glockenspiel
+  doubled by the vibraphone centres near 1.1 kHz, where the glockenspiel alone centres at 2.5.
+- **Two fonts in unison** beat a little, as two players do, and add level. Three a few cents
+  apart beat slowly enough to read as a level cliff in the tail; two beat evenly.
 
 ### Before the first render
 
@@ -1435,20 +1447,24 @@ every source a committed WAV uses. §8 says which font each `n` is.
   its ring rendered in the chart, and a slot or a tail long enough to hold it. Compare a part's
   longest note (`--notes`) with how long its slots sound (`len` in `look`).
 - **A sampled note keeps its own shape.** The layer that plays a band file is a flat gate:
-  `level: 1`, a `sustain` as long as the audio, a `release`, no `decay`. An oscillator's envelope
-  on top of it (a `decay` to a `level`, a ramp) reshapes the recording.
-- **A ramp in the recipe makes a sample late.** The layer's `attack` adds to the instrument's own.
-  Keep it to a click guard and pick an instrument that speaks at the pace the part needs; the
-  bench's `on-beat` and `with-head` rules read how late the notes land.
+  `level: 1`, a `sustain` as long as the audio, a `release`, no `decay`. An envelope in the recipe
+  reshapes the recording, and its `attack` adds to the instrument's own and makes the note late.
+  Pick an instrument that speaks at the pace the part needs.
 - **Soundfont levels.** A note peaks near -12 dBFS at `gain(1)`; a gain a little over 2 fills a
   slot. Fonts stacked on one note add: lower the gain. VCSL recordings peak between -16 and
   -43 dBFS, so their gains run from 3 to 20: set each from the slot's `peak` in `look`. A render
   above -1 dBFS true peak is refused.
-- **A filter costs a sample more than an oscillator.** A 600 Hz lowpass took 9 dB more from
-  sampled brass than from a sawtooth. Level again after any change of voice or filter.
-- **Envelopes here are linear.** One `release` to zero steepens in dB as it ends, so a short one on
-  a loud dry note reads as a cut (`snap`). Give the note the release it would have, or let the
-  recipe's room carry its end.
+- **Level again after any change of articulation, voice or filter.** A held sample reads about
+  3.5 dB louder than the same sample under a decay. A shorter stab needs more gain for the same
+  level and so raises the peak. A 600 Hz lowpass takes 9 dB more from sampled brass than from a
+  sawtooth, and opening a lowpass at a fixed level raises loudness as heard (600 to 1200 Hz cost
+  2.9 phon).
+- **Envelopes here are linear.** One `release` to zero steepens in dB as it ends (-17 dB to
+  silence in its last 20 ms), so a short one on a loud dry note reads as a cut. Give the note the
+  release it would have, or let the recipe's room carry its end.
+- **Read a struck note's pitch with `--partials`.** `look --slots` with no slot list guesses the
+  pitch from the fundamental and names wrong notes on bars and bells. Two notes a semitone apart
+  read as one partial 20 to 25 cents sharp.
 
 ### A bed's part becomes a voice
 
@@ -1457,90 +1473,139 @@ before the cycle ends. `node tools/qa/sound.ts bed:<bed>@<intensity> --notes` pr
 pitches and its longest note. The slot list is those pitches, in `client/band/charts.ts`; the
 cycle is the longest note plus the ring it needs, and `slotMs` there says the same number.
 
-```strudel
-setcpm(60/2.7)
+A band note is the chart's slot played whole: `whole(name, slot)` in `client/music.ts` opens the
+slot for its length (`attack` 2, `sustain` `slotMs - 30`, `release` 20). How long the note holds
+and how it ends are the chart's `clip` and `release`.
 
-note("<57 60 64 65 67>").s("gm_alto_sax").n(2).clip(.94).release(.12).gain(2.2)
+```strudel
+setcpm(60/2.85)
+
+note("<57 60 64 65 67 69 71 72 74 76>").s("gm_alto_sax").n(2).clip(.874).release(.32).lpf(2200).gain(2.2)
 ```
 
 **Two instruments in one sprite, by register.** Patterns in `<>` step with the pitches; `!`
-repeats a value for that many slots.
+repeats a value for that many slots; `s("name:n")` names the font with the sound.
 
 ```strudel
 setcpm(60/.35)
 
-note("<53 55 57 65 67 69>")
-  .s("<gm_trombone!3 gm_trumpet!3>").n("<[3,2]!3 0!3>")
-  .clip(.7).release(.05).gain("<1.6!3 2.2!3>")
+note("<53 55 57 65 67 69 72 74 76 79 81>")
+  .s("<gm_trombone:4!3 gm_trumpet:0!8>")
+  .clip(.4).release(.11).gain(2.2)
 ```
 
-**Two fonts stacked as two players.** `n("[3,2]")` plays both fonts on every note. They beat a
-little, as two players do, and the level adds.
-
-```strudel
-setcpm(60/.35)
-
-note("<53 55 57>").s("gm_trombone").n("[3,2]").clip(.7).release(.05).gain(1.6)
-```
-
-**A kit is named slots.** No pitch: the entry in `charts.ts` names its slots (`'kick'`, `'hat'`,
-`'rim'`) and the bed asks by name. Each recording gets its own gain.
+**A kit is named slots, with second takes.** No pitch: the entry in `charts.ts` names its slots
+and the bed asks by name. A second take of a stroke is another named slot (`hat`, `hat-2`), and
+the bed alternates them by beat so one recording is not heard replayed. Each slot gets its own
+gain, hold and release.
 
 ```strudel
 setcpm(60/.3)
 
-s("<jazz:0 hihat:6 snare_modern:43>").gain("<.7 6 10>").clip(.78).release(.03)
+s("<jazz:0 hihat:4 hihat:5 hihat:6 hihat:7 snare_modern:43 snare_modern:44>")
+  .gain("<.7 17 21 6 8.4 10 10>")
+  .clip("<.78 .63!4 .67!2>").release("<.03 .08!4 .06!2>")
 ```
+
+**A continuous sound from one long recording.** Consecutive slots play consecutive pieces of the
+same file: `begin` steps by the slot's share of the file (250 ms of the 9348 ms roll), and each
+piece fades in and out over 30 ms, so neighbours overlap on the same audio and sum back to the
+recording. The roll's loud first 500 ms is skipped.
+
+```strudel
+setcpm(60/.32)
+
+s("snare_modern:23")
+  .begin("<.0642 .0909 .1177 .1444 .1712 .1979 .2246 .2514>")
+  .attack(.03).clip(.78125).release(.03).gain(6)
+```
+
+**A slow-speaking instrument on the beat.** A bed's `early` in `BEDS` (`client/music.ts`) starts
+every note that much before its step (the tension: 12 ms, for the low brass), and the layers that
+must stay on the clock, the timpani and the synthesized tic, take a matching `delay`. `flatten` and the offline
+meter do not apply `early`; only the bench shows the real alignment.
 
 In the bed, intensity is players joining: a second file layer in the same hit, at a gain that
 grows as the first one's falls, both through the same filter. A layer's
 `attack + sustain + release` stays under the voice's `slotMs` (a test holds every bed note to it),
 and a long release stacks voices: a bed is held to the voice cap in `tools/loudness.test.ts`, and
-`node tools/qa/sound.ts bed:<bed>` names what sounds at the worst moment.
+`node tools/qa/sound.ts bed:<bed>` names what sounds at the worst moment. A long release on a held
+chord smears it into the next. Beds are levelled by how loud each part is heard:
+`node tools/qa/sound.ts bed:<bed>@<intensity> --parts` gives each part's phon.
 
 ### A cue becomes a phrase
 
 `node tools/qa/sound.ts <cue> --notes` prints the recipe as notes and, under it, a skeleton that
-keeps its timing: one cycle is the cue, and each `@` weight is a gap in milliseconds divided by
-what the gaps share. Below, the cycle is 2.8 s and a weight of 13 is 130 ms. A `clip` pattern
-with the same weights sets each note's length, and an `n` pattern with them alternates fonts on a
-repeated note, so one recording is not heard replayed. Every sub, thud, slam and noise body of the recipe stays synthesized beside
-the file layer; only the ticks that stood for the notes' attack go.
+keeps its timing: one cycle is the cue, and each `@` weight is a gap. Only the weights' ratios
+count, so a weight may be the gap in milliseconds: in a 2.8 s cycle, `note("~@874 g5@1156 ~@770")`
+plays G5 from 874 ms for 1156 ms. Each player gets its own line, so the players of a chord can
+start a few milliseconds apart. Every sub, thud, slam and noise body of the recipe stays
+synthesized beside the file layer; only the ticks that stood for the notes' attack go.
+
+**Pickups, a held chord and a stab.** A held chord is `decay(.35).sustain(.75).release(.35)` with
+the hold as the note's weight; a stab is `release(.1)` on a note of about 170 ms. Repeated
+pickups must differ in their waveform, not only their level: a velocity crescendo leaves them
+correlated at 1.0, which the bench's `repeat` reads as one recording struck again. Two fonts on
+one line with opposite `velocity` patterns blend differently on each note, and a third font on
+one note changes it again.
 
 ```strudel
 setcpm(60/2.8)
 
-const pickup = note("g4@13 g4@13 g4@13 c5@26 e5@22 ~@193").clip("0.6@39 0.7@241")
+const pickup = note("g4@130 g4@130 g4@130 c5@260 e5@220 ~@1930").clip("0.6@390 0.75@2410")
+const held = x => x.decay(.35).sustain(.75).release(.35)
 stack(
-  pickup.s("gm_trumpet").n("0@13 2@13 0@13 0@241").attack(.03).release(.05).gain(.8),
-  pickup.sub(note(12)).s("gm_trombone").n(2).attack(.03).release(.05).gain(.27)
+  pickup.s("gm_trumpet").n(0).velocity("0.8@130 0.5@130 0.6@130 0.95@260 1@2150").release(.05).gain(.8),
+  pickup.s("gm_trumpet").n(2).velocity("0.2@130 0.9@130 0.25@130 0.3@260 1@2150").release(.05).gain(.7),
+  note("~@260 g4@130 ~@2410").clip(.6).s("gm_trumpet").n(3).release(.05).gain(.75),
+  held(note("~@870 c6@1160 ~@770").s("gm_trumpet").n(0)).gain(1.3),
+  held(note("~@882 c5@1148 ~@770").s("gm_french_horn").n(2)).gain(.6),
+  held(note("~@870 c2@1160 ~@770").s("gm_tuba").n(0)).gain(.5)
 )
 ```
 
-**A fall.** Hold, then let pitch and level drop together; two releases stacked keep the tail
-from snapping.
+**A bell that rings.** The glockenspiel's recordings loop, so the ring is written: three copies of
+the note with different decays, summed, and `sustain(0)`. The vibraphone under it blooms on a
+short note with a long release.
 
 ```strudel
-setcpm(60/1.15)
+setcpm(60/2.6)
 
-const fallen = x => stack(x.release(.3).velocity(.6), x.release(.75).velocity(.4))
-  .attack(.02).decay(.1).sustain(.3).penv(7).pattack(0).prelease(.55)
-fallen(note("~@11 57@27 ~@77").s("gm_muted_trumpet").n(3)).lpf(3000)
+const rung = x => stack(x.decay(.25).velocity(.3), x.decay(.7).velocity(.4), x.decay(1.5).velocity(.3)).sustain(0)
+stack(
+  rung(note("~@11 c5@249").s("gm_glockenspiel").n(0)).gain(1.3),
+  note("~@11 c5@249").s("vibraphone").duration(.2).release(.6).gain(.35)
+)
+```
+
+**A repeated note with one recording per key.** Ask a neighbouring key and correct the pitch with
+`speed`, which multiplies the repitch on a note-keyed bank: `c5` at `speed(1.4983)`, seven
+semitones up, sounds G5 from the C5 recording, beside a G5 from its own. The borrowed note reads
+about 5 dB quieter: level it on its own.
+
+```strudel
+setcpm(60/1.1)
+
+stack(
+  note("c5@11 ~@99").s("vibraphone").speed(1.4983).clip(2.3).release(.1).gain(.85),
+  note("~@11 g5@53 ~@46").s("vibraphone").release(.25).gain(.5)
+)
 ```
 
 **A roll of real strokes.** Alternate takes and give `n` and `gain` the same weights as the
 rhythm; `n("…").struct(…)` reads `n` at each stroke's time, and with unequal strokes the values
-do not line up.
+do not line up. A stronger stroke number is a louder recording, so a crescendo climbs the stroke
+numbers as well as the gain.
 
 ```strudel
 setcpm(60/1.8)
 
-n("10@84 11@82 10@80 11@78 12@76 13@74 16@1326").s("snare_modern")
-  .gain("0.5@84 0.55@82 0.6@80 0.65@78 0.7@76 0.8@74 1@1326")
+n("12@84 13@82 12@80 13@78 14@69 15@67 14@65 15@63 16@1312").s("snare_modern")
+  .gain("1@84 1.02@82 1.15@80 1.16@78 0.68@69 0.93@67 0.77@65 1.05@63 1@1312")
 ```
 
 One chart can serve several cues: a recipe may name another cue's WAV, and a cue played at
-another rate (second place) is the same file.
+another rate (second place) is the same file. A band file may be any length.
 
 ## 12. Gotchas
 

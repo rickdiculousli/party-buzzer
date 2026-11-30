@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { Voice } from '../client/band/charts.ts'
-import { check as checkRecords, loadRecords, pinOf, stale } from './band/record.ts'
-import { fontSource, loadManifest, prune } from './band/manifest.ts'
+import { check as checkRecords, credited, loadRecords, pinOf, stale, type Entry } from './band/record.ts'
+import { fontSource, loadManifest, prune, type Source } from './band/manifest.ts'
 import { finish, RATE } from './band/render.ts'
 import { readSlots, slotSummary, slotWarnings, tuning } from './band/slots.ts'
 import { check, describe, REFERENCE, sampleMaps } from './band/reference.ts'
@@ -30,6 +30,14 @@ test('a WAV is stale when its chart, its entry, the renderer or an instrument ha
   const key = Object.keys(held.instruments)[0]
   assert.equal(pinOf(m, key), held.instruments[key])
   assert.match(stale(name, { [name]: { ...held, instruments: { ...held.instruments, [key]: 'other' } } }, m)!, /instrument file/)
+})
+
+test('the credits table lists each source the renders used, in the manifest\'s order, with the WAVs that use it', () => {
+  const source = (credit: string): Source => ({ credit, licence: `${credit} licence`, from: '', files: {} })
+  const m = { sources: { A: source('a'), B: source('b'), C: source('c') } }
+  const used = (...keys: string[]): Entry => ({ chart: '', params: '', renderer: '', wav: '', instruments: Object.fromEntries(keys.map((k) => [k, ''])) })
+  const text = '# x\n\n| WAV | Instrument source | Licence as stated |\n| --- | --- | --- |\n| old | row | here |\n\nafter\n'
+  assert.equal(credited(text, { y: used('C/1', 'A/2'), x: used('A/1') }, m), '# x\n\n| WAV | Instrument source | Licence as stated |\n| --- | --- | --- |\n| `band/x.wav`, `band/y.wav` | a | a licence |\n| `band/y.wav` | c | c licence |\n\nafter\n')
 })
 
 test('a soundfont file names the font it came from', () => {

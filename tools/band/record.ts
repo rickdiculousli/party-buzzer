@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CHARTS, type Chart } from '../../client/band/charts.ts'
-import { loadManifest, ROOT, sha256, type Manifest } from './manifest.ts'
+import { loadManifest, MANIFEST, manifestText, ROOT, sha256, type Manifest } from './manifest.ts'
 
 export const CHART_DIR = join(ROOT, 'client', 'band')
 export const WAV_DIR = join(ROOT, 'client', 'public', 'sounds', 'band')
@@ -65,13 +65,22 @@ export function check(): string[] {
   for (const f of strays(CHART_DIR, '.strudel')) out.push(`client/band/${f} has no entry in charts.ts`)
   for (const f of strays(WAV_DIR, '.wav')) out.push(`client/public/sounds/band/${f} has no chart`)
   for (const name of Object.keys(records)) if (!names.includes(name)) out.push(`rendered.json holds ${name}, which has no entry in charts.ts`)
-  const credits = readFileSync(CREDITS, 'utf8').split('\n')
-  for (const source of usedSources(records)) {
-    const { credit, licence } = m.sources[source] ?? {}
-    if (!credit) out.push(`rendered.json names the source ${source}, which the instrument manifest does not have`)
-    else if (!credits.some((line) => line.includes(credit) && line.includes(licence))) out.push(`CREDITS.md has no line giving "${credit}" and its licence "${licence}"`)
-  }
+  for (const source of usedSources(records)) if (!m.sources[source]) out.push(`rendered.json names the source ${source}, which the instrument manifest does not have`)
+  const credits = readFileSync(CREDITS, 'utf8')
+  if (credited(credits, records, m) !== credits) out.push('CREDITS.md\'s band table is not the one rendered.json and the instrument manifest give: npm run band writes it')
+  if (readFileSync(MANIFEST, 'utf8') !== manifestText(m)) out.push('tools/band/instruments.json is out of its order (each source\'s files by name): npm run band writes it')
   return out
+}
+
+const CREDIT_HEAD = '| WAV | Instrument source | Licence as stated |\n| --- | --- | --- |\n'
+
+export function credited(text: string, records: Records, m: Manifest): string {
+  const at = text.indexOf(CREDIT_HEAD)
+  if (at < 0) throw new Error(`CREDITS.md has no band table headed ${CREDIT_HEAD.split('\n')[0]}`)
+  const from = at + CREDIT_HEAD.length, end = text.indexOf('\n\n', from)
+  const wavs = (source: string) => Object.keys(records).filter((w) => Object.keys(records[w].instruments).some((k) => k.split('/')[0] === source)).sort((a, b) => (a < b ? -1 : 1))
+  const rows = Object.entries(m.sources).filter(([name]) => wavs(name).length).map(([name, { credit, licence }]) => `| ${wavs(name).map((w) => `\`band/${w}.wav\``).join(', ')} | ${credit} | ${licence} |`)
+  return text.slice(0, from) + rows.join('\n') + text.slice(end)
 }
 
 export const usedSources = (records: Records): string[] =>
