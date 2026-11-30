@@ -465,15 +465,18 @@ pickup: two short notes, then the stab. No cue is a bare square blip.
 Ticks, taps, thuds, whooshes and air are synthesized in the recipe, and so are
 the sketch game's right-answer bells, whose notes the game picks as it plays. A
 phrase a band would play (the fanfare, the podium steps, the slam's stab, the
-wrong answer's falling fifth, the poker drumroll) and a bell or chime with
-written notes (the award, the join and open chimes, time up) are band audio: a
+wrong answer's falling fifth, the poker drumroll) and the struck bells (the
+award and the phone's, the phone's buzz-in chime, the poker level, time up) are band audio: a
 Strudel chart in `client/band/`, written as it would be typed into strudel.cc, rendered by
 `npm run band` to a WAV and played as one file layer of the cue's recipe. The
 chart carries the notes, the instruments, their articulation and where each
 sits between the speakers; the recipe keeps the layers that are ours (the sub,
 the thud, the air), the level and the room and hall sends, so a band phrase
-sits in the same room as every other cue. A bed's instrument is a voice chart:
-one pitch per slot, picked by `music.ts`, which keeps the beat. A chart renders
+sits in the same room as every other cue. A short chime (the join, the
+buzzers opening, the phone's open, the sketch and poker signals) stays a
+synthesized tone, a click at its front and a buttery body; not every sound
+needs an instrument. A bed's part can play a voice chart: one pitch or hit per
+slot, picked by `music.ts`, which keeps the beat. A chart renders
 dry, with no reverb of its own, and its sounds are Strudel's default sounds.
 
 A hero is built in layers, each in its own band with its own envelope, so the
@@ -688,46 +691,32 @@ turn, guess and near-guess cues; Poker's tick, clock, refusal, reaction,
 check, chips and cards) is centred and nearly dry; the board's cues follow the
 stereo and room conventions above.
 
-Two beds, both generated, so they follow the room, and both played by a
-studio band: every part but the bell and the tic is a voice chart. `groove` is
-the lobby: 90 BPM, eight bars of ninth chords in C held by three alto saxes, a
-fingered electric bass, a kick, closed hats at three strengths with a little
-swing, a side-stick, and a hook on a muted trumpet with the mallet under it,
-which comes back every four bars while the answers between are new each pass.
-The saxes hold each chord and let it go just before the next bar, as players
-breathe; the hats and the side-stick each alternate two recorded takes.
-A bell rings the top of each chord. Its intensity is how
-full the room is: hook and chords for an empty room, then the bass, then the
+Two beds, both generated, so they follow the room. `groove` is the lobby: 90
+BPM, eight bars of ninth chords in C on an electric piano, a round bass, a soft
+kick, brushed hats with a little swing and a marimba hook that comes back every
+four bars while the answers between are new each pass. Its intensity is how
+full the room is: mallet and chords for an empty room, then the bass, then the
 drums, then the whole pattern, changing only at a bar line. `tension` is a
-countdown: a staccato trombone at 120 BPM with a timpani an octave under it
-on the first and third beats and a clock tic on the backbeat, three seconds
+countdown: a pulse at 120 BPM with a clock tic on the backbeat, three seconds
 on A and a fourth walking F, F, G, G back to it, and
-its intensity is time running out, heard as the band playing harder: the
-trombone swells and its filter opens the whole way down while a brass
-section fades in over it, trumpets join the off-beats an octave up from a
-quarter in, the tic doubles, and over the last tenth a trumpet climbs the A
-minor pentatonic over one continuous snare roll that grows with it. A band
-note is its recording played whole: the chart holds it and lets it go, and the
-bed sets only when and how loud. The brass starts a few milliseconds ahead of
-the beat (`early` in `BEDS`), as a player does, so its level lands on the beat
-with the timpani and the tic. The
-trombone sits on the A below middle C, not an octave lower, because a television
+its intensity is time running out: the pulse swells and its filter opens the
+whole way down, an octave joins the off-beats from a quarter in, the tic
+doubles, and a riser climbs the A minor pentatonic over the last tenth. The
+pulse sits on the A below middle C, not an octave lower, because a television
 speaker plays little under 150 Hz and the rise has to be heard on one. Both
 beds are spread around a centred low end. In the groove the three chord tones
-sit left, centre and right, the hook runs left to right by pitch, the hats
-alternate sides, and the bass and kick are centred. In the
-countdown the low brass and the timpani are centred and the trumpets and the
-tics move either side of them. Saxes, hook, side-stick, brass and tics share
-the cues' small
-room, and the tine and the snare roll have the hall. Music is
+sit left, centre and right, the marimba runs left to right by pitch, the hats
+alternate sides, and the bass and kick are centred and lightly driven. In the
+countdown the pulse is centred and its octave, the tics and the riser move
+either side of it. Keys, marimba, rim, pulse and tics share the cues' small
+room, and the tine and the riser have the hall. Music is
 levelled by what it holds, not by its loudest hit (the median of its 400ms
-windows): the groove is set by how loud it is heard, because saxes read
-louder to the ear than the meter says, so it holds about -42 LUFS empty and
--37.5 full, under the foley tier and under the room's talk, and a countdown
-climbs from about -38 to -34, most of it in its last quarter. A bed's
+windows): the full groove holds about -35 LUFS, under the foley tier so
+it sits under speech, and a countdown climbs from about -38 to -34, most of it
+in its last quarter. A bed's
 loudest moment stays at or under the foley tier, so a tick, a stamp or a join
-over it is heard, and the climb and its roll stay quiet, because the last three ticks
-play through them. A hero or event cue ducks it for its
+over it is heard, and the riser is a quiet wash, because the last three ticks
+play through it. A hero or event cue ducks it for its
 own length. A countdown hands `tension` its whole length once, as a ramp,
 starts it on a second, so the bed's pulse and the countdown's ticks share one
 clock, and starts it on the step of its four-second pattern that ends the

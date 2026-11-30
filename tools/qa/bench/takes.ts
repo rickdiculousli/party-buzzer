@@ -1,10 +1,10 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { analyze, dropout, heard as phonOf, masking, type Metrics, oneLine, repeatsIn } from './analysis.ts'
+import { analyze, heard as phonOf, masking, type Metrics, oneLine } from './analysis.ts'
 import { bandOf, readAt } from './band.ts'
 import { decodeWav, encodeWav, trim } from './audio.ts'
-import { type Pcm, mid } from './dsp.ts'
+import type { Pcm } from './dsp.ts'
 import { type Action, type Layers, cut, open, ROOT } from './engine.ts'
 import { type Finding, type Shown, pair, picture, sheet, thumb } from './picture.ts'
 import { png } from './png.ts'
@@ -232,12 +232,9 @@ export async function make(o: TakeOptions): Promise<Take> {
 }
 
 function filled(m: Metrics, pcm: Pcm): Metrics {
-  const x = mid(pcm)
   return {
     ...m,
     loudness: m.loudness.heldPhon === undefined ? { ...m.loudness, heldPhon: phonOf(pcm).heldPhon } : m.loudness,
-    dropout: m.dropout === undefined ? dropout(x, pcm.rate) : m.dropout,
-    repeat: m.repeat ?? repeatsIn(x, pcm.rate, m.anatomy.eventsMs),
   }
 }
 

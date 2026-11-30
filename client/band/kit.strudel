@@ -1,5 +1,0 @@
-setcpm(60/.3)
-
-s("<jazz:0 hihat:4 hihat:5 hihat:6 hihat:7 hihat:8 hihat:9 snare_modern:43 snare_modern:44>")
-  .gain("<.7 17 21 6 8.4 3.4 3.4 10 10>")
-  .clip("<.78 .63!6 .67!2>").release("<.03 .08!6 .06!2>")

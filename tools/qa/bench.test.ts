@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { crc32, inflateSync } from 'node:zlib'
-import { analyze, dropout, implied, levels, loudness, masking, oneLine, repeatsIn, roughness, similarity, stereo, storedStep, tonality, translation, type Metrics } from './bench/analysis.ts'
+import { analyze, implied, levels, loudness, masking, oneLine, repeatsIn, roughness, similarity, stereo, storedStep, tonality, translation, type Metrics } from './bench/analysis.ts'
 import { arrivals, bandLayer, cutDb } from './bench/band.ts'
 import { decodeWav, encodeWav, trim } from './bench/audio.ts'
 import { type Pcm, biquad, lowpass, mono, noteOf, truePeak } from './bench/dsp.ts'
@@ -253,16 +253,6 @@ test('two strikes give a dip between them and a decay each; the last one is the 
   near(apart.decay.ratio!, 1, 0.2, 'an even decay')
   near(strikes(0.1).events.dipDb[0], 12, 4, 'a second strike 100 ms on, before the first has gone')
   near(strikes(0.3, 0.02).eventMs, 50, 15, 'a strike 12 dB or more under the loudest is not the last')
-})
-
-test('a bed that drops out at once reads the hole; one that plays through it does not', () => {
-  const r = noise(3)
-  const bed = (holeAt: number | null) => make(4, (t) => 0.1 * r() * (holeAt !== null && t >= holeAt && t < holeAt + 0.1 ? 0.003 : 1))
-  const hole = dropout(bed(2), RATE)!, whole = dropout(bed(null), RATE)!
-  assert.ok(hole.db > 20, `a 100 ms hole 50 dB deep reads ${hole.db} dB`)
-  near(hole.atMs, 2020, 30, 'where the hole is')
-  assert.ok(whole.db < 6, `a steady bed reads ${whole.db} dB`)
-  assert.equal(dropout(bed(null).subarray(0, RATE), RATE), null, 'a second is too short to judge')
 })
 
 test('one recording struck again and again reads as a machine; strikes that vary do not', () => {

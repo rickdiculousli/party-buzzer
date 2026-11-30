@@ -898,21 +898,6 @@ export function series(x: Float32Array, rate: number, stepMs = STEP_MS, named: S
   return { stepMs, level, bands }
 }
 
-export const DROPOUT = { stepMs: 10, aroundMs: 1000, holeMs: 40 }
-export type Dropout = { db: number; atMs: number } | null
-
-export function dropout(x: Float32Array, rate: number): Dropout {
-  const { stepMs, aroundMs, holeMs } = DROPOUT
-  const db = Array.from(levels(x, rate, stepMs), (v) => Math.max(TELEMETRY_FLOOR, db10(v)))
-  const reach = aroundMs / stepMs, hole = holeMs / stepMs
-  let worst = 0, at = 0
-  for (let f = reach; f + reach < db.length; f++) {
-    const drop = percentile(db.slice(f - reach, f + reach), 0.5) - Math.max(...db.slice(f, f + hole))
-    if (drop > worst) { worst = drop; at = f }
-  }
-  return db.length > 2 * reach ? { db: round(worst, 1), atMs: at * stepMs } : null
-}
-
 export const REPEAT = { stepMs: 5, withinMs: 300, windowMs: 200, same: 0.99 }
 export type Repeat = { strikes: number; atMs: number | null; band: string | null }
 
@@ -1141,8 +1126,6 @@ export type Metrics = {
   played?: { gainDb: number; perceived: number; phon: number }
   fingerprint: number[]
   shape: Shape
-  dropout?: Dropout
-  repeat?: Repeat
   band?: Band
   telemetry: Telemetry
 }
@@ -1176,8 +1159,6 @@ export function analyze(p: Pcm, triggerMs = 0): Analysis {
       translation: translation(p),
       fingerprint: fingerprint(thirds, shape.onsetMs),
       shape: shapeOf(p, traced, shape),
-      dropout: dropout(m, p.rate),
-      repeat: repeatsIn(m, p.rate, shape.eventsMs, named),
       telemetry: telemetry(kept === STEP_MS ? traced : series(m, p.rate, kept, named)),
     },
   }

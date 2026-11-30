@@ -190,9 +190,7 @@
         {"id": "layers", "metric": "spectrum.occupied", "pass": [3, null], "warn": [2, null], "unit": "bands", "low": "thin: {value} of 6 carry energy; wants {target}"},
         {"id": "width", "metric": "stereo.widthDb", "pass": [-20, null], "warn": [-40, null], "unit": "dB", "low": "flat mono: side is {value} against mid; music wants {target}", "weight": 2},
         {"id": "tv", "on": "board", "metric": "translation.tv.lostDb", "pass": [-3, null], "warn": [-6, null], "unit": "dB", "low": "a TV speaker drops {value} of it; wants {target}"},
-        {"id": "mud", "metric": "spectrum.mudDb", "pass": [null, 8], "warn": [null, 12], "unit": "dB", "high": "muddy: 200 to 500 Hz stands {value} over the bass and mid around it; wants {target}"},
-        {"id": "dropout", "metric": "dropout.db", "pass": [null, 15], "warn": [null, 20], "unit": "dB", "weight": 2, "high": "drops out: for 40 ms or more the whole bed falls {value} under the second either side of it; a band plays through its bar ({target})"},
-        {"id": "repeat", "metric": "repeat.strikes", "pass": [null, 2], "warn": [null, 2], "unit": "strikes", "high": "a machine: {value} in a row, under 300 ms apart, are one recording replayed (their level curves correlate 0.99 or more in a band, whatever their gain); alternate takes, fonts or players ({target})"}
+        {"id": "mud", "metric": "spectrum.mudDb", "pass": [null, 8], "warn": [null, 12], "unit": "dB", "high": "muddy: 200 to 500 Hz stands {value} over the bass and mid around it; wants {target}"}
       ]
     },
     "scene": {

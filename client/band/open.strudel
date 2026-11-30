@@ -1,4 +1,0 @@
-setcpm(60/.6)
-
-$: note("c4@11 ~@49").s("vibraphone").clip(.6).release(.03).gain(.5).pan(.38)
-$: note("~@11 g4@11 ~@38").s("vibraphone").release(.08).gain(.5).pan(.62)

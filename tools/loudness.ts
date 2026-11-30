@@ -19,7 +19,7 @@ export function targetOf(cue: string): number | null {
   const tier = STANDARD[cue]
   return tier && tier !== 'exempt' ? TIERS[tier] + (TRIM[cue] ?? 0) : null
 }
-export const BED_LEVELS: Record<Bed, [empty: number, full: number]> = { groove: [-42, -37.5], tension: [-38, -34] }
+export const BED_LEVELS: Record<Bed, [empty: number, full: number]> = { groove: [-38, -35], tension: [-38, -34] }
 export const BED_CEILING = TIERS.foley
 
 export const RATE = 48_000
