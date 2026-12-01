@@ -1184,23 +1184,34 @@ A part is a part of the bed played by a band voice of that commit
 `current` (its base, the version his words shape), `versions`, `chat`,
 `pending` and `session`. A version has `id`, `label`, `how`, `voice` (the
 Strudel chain), `from`, `at`, `sprite` (the part's sprite played with that
-voice, a WAV), `stems` (per tune, the part's line in the bed, a FLAC) and
-`shape` (its note's level over its slot, in dB). Versions are only ever
+voice, a WAV), `stems` (per tune, the part's line in the bed, a FLAC),
+`shape` (its note's level over its window, in dB), and `hold` and `slotMs`
+(how long each note is held, and the window each note has in the sheet;
+the part's `hold` and `slotMs` when absent). Versions are only ever
 added. The first row of a part, `game`, is the voice's own sprite at the
 commit. A set costs about 2 MB a version and 8 MB for its band.
 
   npm run tones -- new groove --ref a053f16 --bed groove --tunes "bass@0.3 drums@0.6 full@1"
   npm run tones -- part groove mallet --voice balafon --note E5 --about "the melody"
   npm run tones -- row <set> <part> <sound> [--n <variant>]                # a row, its first version the recording as made
-  npm run tones -- version <set> <part> <row> --from <id> --voice '.s("balafon_soft").lpf(1300).lpq(.707).release(.1)' --label "a bit felt" --how "<words>"
+  npm run tones -- version <set> <part> <row> --from <id> --voice '.s("balafon_soft").lpf(1300).lpq(.707).release(.1)' --label "a bit felt" --how "<words>" [--hold <ms>]
   npm run tones -- refresh <set>                                           # render the band and every version's line again, stored as FLAC
   npm run tones -- sounds                                                  # the sounds a row can use, as JSON
 
 A version is made the way `npm run band` makes a voice: the row's notes,
-one per slot cycle, held `hold` ms, with the voice
-(`tones/render.ts` `spriteChart`, rendered by `tools/band`). Each slot is
-then levelled to the same slot of the game's sprite in loudness as heard,
-within 0.2 phon, so volume does not decide; a slot the instrument barely
+one per slot cycle, each held its hold (`--hold`, the from version's by
+default), with the voice (`tones/render.ts` `spriteChart`, rendered by
+`tools/band`). A sample in Strudel sounds for its hold and then its
+`release` (with none of `clip`, `loop` or `release` it plays to its own
+end), so the ring is the voice's: the sheet is rendered with six seconds a
+note, each note's window ends where its ring falls 60 dB below its loudest
+(`ringMs`), plus a 10 ms fade, and the sheet is cut to the longest of them
+(`cutSlots`); a ring still sounding at six seconds is cut there, and the
+command says so. In the game each note is its own buffer source, so notes
+overlap freely; only the window stops a ring. Each slot is then levelled to
+the same slot of the game's sprite in loudness as heard, over the game's
+own window from the note's start, within 0.2 phon, so volume does not
+decide and a longer ring does not move the strike; a slot the instrument barely
 plays (needing over 20 dB more than its other notes) keeps their gain, with
 a warning. Every recording of the tune is rendered through the game's own
 engine at the set's commit (`bench/engine.ts`), one sound at a time: the
@@ -1209,10 +1220,17 @@ render keeps only the parts named in the page global `benchParts`
 (`onlyParts`; the bed's own code is unchanged and plays every part when
 none is named). A version's stems are its part alone with its sprite in the
 voice's place; the band is each part alone with the commit's own sprites.
+A version with its own window is rendered by a second copy of the commit
+whose `client/band/charts.ts` lets the page global `benchSlots` give a
+voice another `slotMs` (`onlySlots`), with the tail lengthened by as much
+as that window outgrows the game's; every other render uses a copy with
+the charts as they are.
 Each such render has the same render with no parts taken from it (the
 limiter chain's warm-up offset), and its tail is folded onto its start so
-it loops on the bar. Renders are deterministic and the limiter stays idle
-at bed level (a render where it acts is refused), so the band's sounds add
+it loops on the bar. Renders repeat to about 1e-8, so a rendered again
+recording can differ from the last by one 16-bit step in a few dozen
+samples, and the limiter stays idle at bed level (a render where it acts is
+refused), so the band's sounds add
 back to the engine's own render of the bed to within 16-bit storage (62 to
 63.5 dB below the mix on the groove at `a053f16`, at every level): in the
 tune is what the game plays, with the same level, pan and room. Stems are
@@ -1258,9 +1276,13 @@ it, shift with either hears it alone, Solo or S hears the part being looked
 at alone, and All or A brings every sound back. A sound that does not play
 at the chosen level is shown crossed out and cannot be switched. The
 toggles are kept in the browser per set (`localStorage`), not in the set.
-The panel beside the lanes is about the picked version: what it is, its
-note's shape, Make current (which also puts its row in the tune), the
-single note, a flip with the base, then the row's chat and a box whose words
+The shapes on a part's cards share one time axis (its longest window),
+with a line at each whole second and, under two seconds, fainter ticks
+every 100 ms, so a longer ring reads as a longer shape; each card names how
+long its note rings before it is 40 dB down. The panel beside the lanes is
+about the picked version: what it is, how long each note is held, rings and
+has in the sheet, its note's shape with the seconds named, Make current (which also puts its row in the tune), the
+single note (its whole window), a flip with the base, then the row's chat and a box whose words
 shape the base: `POST /__bench/tone/say` stores them, marks the row pending
 and queues the row's agent (one run at a time per set); a pending card
 holds the place at the end of the strip until the reply lands, and another
@@ -1275,7 +1297,7 @@ step versions, up and down step instruments (each starts the tune with what
 it picks), X flips with the base, Enter makes current, N plays the single
 note, T types, Escape stops or leaves the box. The page asks for the sets
 every 2 s while a row is pending and every 10 s otherwise. Hand over gives
-the lead each part's row, version, voice and sprite; the same choices are
+the lead each part's row, version, voice, hold, window and sprite; the same choices are
 each part's `current` and its row's `current` in `tones.json`.
 
 **The agent is started from the LAN**: anyone who can reach the dev server
