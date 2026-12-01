@@ -126,13 +126,22 @@ type Voice = { channels: 1 | 2; slotMs: number; slots: readonly (number | string
 
 const SIXTEENTH = 'export function sixteenth('
 
+export type Stand = { voice: string; k: number; slot?: string }
+
 export function onlyParts(music: string): string {
   if (!music.includes(SIXTEENTH)) throw new Error('client/music.ts at this commit has no sixteenth() to pick parts from')
   return `${music.replace(SIXTEENTH, 'function everyPart(')}
 export function sixteenth(bed: Bed, n: number, intensity: number, seed: number): Note[] {
-  const { benchParts: only, benchSteps: steps } = globalThis as { benchParts?: string[]; benchSteps?: number }
+  const { benchParts: only, benchSteps: steps, benchStand: stand } = globalThis as { benchParts?: string[]; benchSteps?: number; benchStand?: Record<string, { voice: string; k: number; slot?: string }> }
   if (steps !== undefined && n >= steps) return []
-  return everyPart(bed, n, intensity, seed).filter((note) => !only || only.includes(note.part))
+  return everyPart(bed, n, intensity, seed).filter((note) => !only || only.includes(note.part)).map((note) => {
+    const s = stand?.[note.part]
+    if (!s) return note
+    const first = note.layers[0], end = (l: (typeof note.layers)[number]) => (l.delay ?? 0) + (l.attack ?? 0) + (l.decay ?? 0) + (l.sustain ?? 0)
+    const slot = s.slot ?? Math.round(69 + 12 * Math.log2((first.freq ?? 440) / 440))
+    const layer = { ...slotOf(s.voice as VoiceName, slot as Slot), attack: first.attack ?? 0, level: 1, sustain: Math.max(...note.layers.map(end)) - (first.attack ?? 0), release: Math.max(...note.layers.map((l) => l.release ?? 0)), gain: (first.gain ?? 1) * s.k, pan: first.pan, room: first.room, hall: first.hall }
+    return { ...note, layers: [layer] }
+  })
 }
 `
 }
@@ -143,18 +152,23 @@ export function partsOf(music: string): string[] {
   return [...m[1].matchAll(/'([a-z]+)'/g)].map((x) => x[1])
 }
 
-const CHARTS_DECL = 'export const CHARTS = {'
+const CHARTS_END = '} as const satisfies Record<string, Chart>\n'
 
-export function onlySlots(charts: string): string {
-  if (!charts.includes(CHARTS_DECL)) throw new Error('client/band/charts.ts at this commit has no CHARTS to give a voice another window')
-  return `${charts}
-for (const [name, slotMs] of Object.entries((globalThis as { benchSlots?: Record<string, number> }).benchSlots ?? {})) (CHARTS as Record<string, { slotMs: number }>)[name].slotMs = slotMs
-`
+export function onlyVoices(charts: string): string {
+  if (!charts.includes(CHARTS_END)) throw new Error('client/band/charts.ts at this commit has no CHARTS to give a voice another window or add one')
+  return charts.replace(CHARTS_END, `${CHARTS_END}for (const [name, voice] of Object.entries((globalThis as { benchVoices?: Record<string, { slotMs: number; slots?: (number | string)[] }> }).benchVoices ?? {})) {
+  const all = CHARTS as Record<string, { channels: 1 | 2; slotMs: number; slots: (number | string)[] }>
+  all[name] = { ...(all[name] ?? { channels: 1, slots: [] }), slotMs: voice.slotMs, ...(voice.slots ? { slots: voice.slots } : {}) }
+}
+`)
 }
 
 export function flac(p: Pcm, channels: 1 | 2): Buffer {
   return execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'wav', '-i', 'pipe:0', '-compression_level', '8', '-f', 'flac', 'pipe:1'], { input: encodeWav(p, channels), maxBuffer: 1 << 28 })
 }
+
+export type Voices = Record<string, { slotMs: number; slots?: (number | string)[] }>
+export type Line = { pitches: number[]; usual: number; hold: number; release: number; gain: number }
 
 export type Stage = {
   engine: Engine
@@ -164,39 +178,60 @@ export type Stage = {
   chartText(voice: string): string
   sprite(voice: string): Pcm
   place(voice: string, pcm: Pcm | null): void
-  tune(set: ToneSet, tune: Tune, parts?: string[], slots?: Record<string, number>): Promise<Pcm>
+  tune(set: ToneSet, tune: Tune, parts?: string[], voices?: Voices, stand?: Record<string, Stand>): Promise<Pcm>
   gaps(set: ToneSet, tune: Tune, part: string): Gaps | null
+  line(set: ToneSet, part: string): Line
   close(): Promise<void>
+}
+
+const SEEDS = 64
+
+type Played = { t: number; part: string; layers: { freq?: number; gain?: number; delay?: number; attack?: number; decay?: number; sustain?: number; release?: number }[] }
+
+export function lineOf(notes: Played[]): Line {
+  if (!notes.length) throw new Error('the part plays no notes in this bed')
+  const midi = notes.map((n) => Math.round(69 + 12 * Math.log2((n.layers[0].freq ?? 440) / 440)))
+  const count = new Map<number, number>()
+  for (const m of midi) count.set(m, (count.get(m) ?? 0) + 1)
+  const end = (l: Played['layers'][number]) => (l.delay ?? 0) + (l.attack ?? 0) + (l.decay ?? 0) + (l.sustain ?? 0)
+  const gains = notes.map((n) => n.layers[0].gain ?? 1).sort((a, b) => a - b)
+  return {
+    pitches: [...count.keys()].sort((a, b) => a - b),
+    usual: [...count.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0],
+    hold: Math.round(Math.max(...notes.flatMap((n) => n.layers.map(end)))),
+    release: Math.round(Math.max(...notes.flatMap((n) => n.layers.map((l) => l.release ?? 0)))),
+    gain: gains[Math.floor((gains.length - 1) / 2)],
+  }
 }
 
 export async function stage(commit: string, opened: (root: string) => void = () => {}): Promise<Stage> {
   if (!commit) throw new Error('the set names no commit, so there is nothing to render against')
   let music = ''
-  const prepare = (windows: boolean) => (root: string) => {
+  const prepare = (voices: boolean) => (root: string) => {
     const file = join(root, 'client', 'music.ts')
     music = readFileSync(file, 'utf8')
     writeFileSync(file, onlyParts(music))
     const charts = join(root, 'client', 'band', 'charts.ts')
-    if (windows) writeFileSync(charts, onlySlots(readFileSync(charts, 'utf8')))
+    if (voices) writeFileSync(charts, onlyVoices(readFileSync(charts, 'utf8')))
   }
   const engine = await openEngine(commit, prepare(false))
-  let windowed: Promise<Engine> | null = null
+  let wrapped: Promise<Engine> | null = null
   const roots = [engine.root]
   opened(engine.root)
   const band = join(engine.root, 'client', 'public', 'sounds', 'band')
   const { CHARTS } = await import(pathToFileURL(join(engine.root, 'client', 'band', 'charts.ts')).href) as { CHARTS: Record<string, Voice> }
-  const game = await import(pathToFileURL(join(engine.root, 'client', 'music.ts')).href) as { bar(bed: string, index: number, intensity: number, seed: number): { t: number; part: string }[] }
+  const game = await import(pathToFileURL(join(engine.root, 'client', 'music.ts')).href) as { bar(bed: string, index: number, intensity: number, seed: number): Played[] }
   const own = new Map<string, Pcm>(), floors = new Map<string, Pcm>(), placed = new Map<string, Pcm>()
-  const render = async (set: ToneSet, tune: Tune, parts?: string[], slots: Record<string, number> = {}) => {
-    const longer = Math.max(0, ...Object.entries(slots).map(([voice, ms]) => (ms - CHARTS[voice].slotMs) / 1000))
-    const plain = !Object.keys(slots).length
-    if (!plain) windowed ??= openEngine(commit, prepare(true)).then((e) => {
+  const render = async (set: ToneSet, tune: Tune, parts?: string[], voices: Voices = {}, stand: Record<string, Stand> = {}) => {
+    const longer = Math.max(0, ...Object.entries(voices).map(([voice, v]) => (v.slotMs - (CHARTS[voice]?.slotMs ?? 0)) / 1000))
+    const plain = !Object.keys(voices).length && !Object.keys(stand).length
+    if (!plain) wrapped ??= openEngine(commit, prepare(true)).then((e) => {
       roots.push(e.root)
       opened(e.root)
       for (const [voice, pcm] of placed) writeFileSync(join(e.root, 'client', 'public', 'sounds', 'band', `${voice}.wav`), encodeWav(pcm, 1))
       return e
     })
-    const r = await (plain ? engine : await windowed!).render({ actions: [{ at: 0, bed: set.bed, intensity: tune.intensity, offsetMs: LEAD_S * 1000 }], seconds: LEAD_S + set.loopMs / 1000 + TAIL_S + longer, seed: SEED, globals: { benchParts: parts, benchSteps: set.bars * 16, ...(plain ? {} : { benchSlots: slots }) } })
+    const r = await (plain ? engine : await wrapped!).render({ actions: [{ at: 0, bed: set.bed, intensity: tune.intensity, offsetMs: LEAD_S * 1000 }], seconds: LEAD_S + set.loopMs / 1000 + TAIL_S + longer, seed: SEED, globals: { benchParts: parts, benchSteps: set.bars * 16, ...(plain ? {} : { benchVoices: voices, benchStand: stand }) } })
     if (r.limiterDb !== null && r.limiterDb < -0.1) throw new Error(`the limiter acted (${r.limiterDb} dB) on ${tune.name}, so its sounds would not add up to the mix`)
     return fold(r.pcm, Math.round(LEAD_S * r.pcm.rate), Math.round((set.loopMs / 1000) * r.pcm.rate))
   }
@@ -212,7 +247,10 @@ export async function stage(commit: string, opened: (root: string) => void = () 
     chartText: (voice) => readFileSync(join(engine.root, 'client', 'band', `${voice}.strudel`), 'utf8'),
     sprite,
     place(voice, pcm) {
-      const was = sprite(voice), now = pcm ?? was
+      const ours = voice in CHARTS
+      const now = pcm ?? (ours ? sprite(voice) : null)
+      if (ours) sprite(voice)
+      if (!now) return void placed.delete(voice)
       placed.set(voice, now)
       for (const root of roots) writeFileSync(join(root, 'client', 'public', 'sounds', 'band', `${voice}.wav`), encodeWav(now, 1))
     },
@@ -220,8 +258,13 @@ export async function stage(commit: string, opened: (root: string) => void = () 
       const barMs = set.loopMs / set.bars
       return gapsOf(Array.from({ length: set.bars }, (_, i) => game.bar(set.bed, i, tune.intensity, SEED).filter((n) => n.part === part).map((n) => i * barMs + n.t * 1000)).flat(), set.loopMs)
     },
-    async tune(set, tune, parts, slots) {
-      const pcm = await render(set, tune, parts, slots)
+    line(set, part) {
+      const notes: Played[] = []
+      for (const t of set.tunes) for (let seed = 1; seed <= SEEDS; seed++) for (let i = 0; i < set.bars; i++) notes.push(...game.bar(set.bed, i, t.intensity, seed).filter((n) => n.part === part))
+      return lineOf(notes)
+    },
+    async tune(set, tune, parts, voices, stand) {
+      const pcm = await render(set, tune, parts, voices, stand)
       if (!parts) return pcm
       const key = `${set.bed}@${tune.intensity}`
       if (!floors.has(key)) floors.set(key, await render(set, tune, []))
@@ -229,7 +272,7 @@ export async function stage(commit: string, opened: (root: string) => void = () 
     },
     async close() {
       await engine.close()
-      await (await windowed?.catch(() => null))?.close()
+      await (await wrapped?.catch(() => null))?.close()
     },
   }
 }

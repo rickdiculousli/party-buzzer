@@ -9,7 +9,7 @@ import { BODY_MAX, ROUTE_WORDS, TEXT_MAX, acquire, agentArgs, release, takeStale
 import { afterRun, replyOf } from './tones/agent.ts'
 import { Busy } from '../devroutes.ts'
 import { midiOf, tunesOf } from './tones.ts'
-import { gapsOf, cutSlots, fold, levelSlots, minus, onlyParts, onlySlots, partsOf, refChart, ringMs, spriteChart } from './tones/render.ts'
+import { gapsOf, cutSlots, fold, levelSlots, minus, onlyParts, onlyVoices, partsOf, lineOf, refChart, ringMs, spriteChart } from './tones/render.ts'
 
 const v = (id: string, extra: Partial<Version> = {}): Version => ({ id, label: 'l', how: 'h', voice: '.s("gm_marimba")', from: null, at: '', sprite: `mallet.marimba.${id}.wav`, stems: { full: `mallet.marimba.${id}.full.wav` }, shape: [], ...extra })
 const set = (): ToneSet => ({
@@ -236,28 +236,33 @@ export function bar(bed: Bed, i: number): Note[] {
   assert.throws(() => partsOf('export const x = 1'), /no Part type/)
 })
 
-test('a render can give a voice its own window in the sheet; with none it plays as the game does', async () => {
-  const charts = `export const CHARTS = {
+test('a render can give a voice another window or add a voice; with none the charts are as the game has them', async () => {
+  const charts = `type Chart = { channels: 1 | 2; slotMs: number; slots: readonly (number | string)[] }
+export const CHARTS = {
   xylophone: { channels: 1, slotMs: 900, slots: [91, 95] },
-} as const
-export function slotOf(name: 'xylophone', slot: number): { head: number; sustain: number } {
-  const { slots, slotMs } = CHARTS[name]
-  return { head: (slots as readonly number[]).indexOf(slot) * slotMs, sustain: CHARTS[name].slotMs - 30 }
+} as const satisfies Record<string, Chart>
+export const VOICE_FILES = Object.keys(CHARTS).map((name) => \`/sounds/band/\${name}.wav\`)
+export function slotOf(name: string, slot: number | string): { head: number; sustain: number } {
+  const { slots, slotMs } = (CHARTS as Record<string, Chart>)[name]
+  return { head: slots.indexOf(slot) * slotMs, sustain: slotMs - 30 }
 }
 `
-  const dir = mkdtempSync(join(tmpdir(), 'tones-slots-'))
+  const dir = mkdtempSync(join(tmpdir(), 'tones-voices-'))
   try {
-    writeFileSync(join(dir, 'plain.ts'), onlySlots(charts))
-    writeFileSync(join(dir, 'longer.ts'), onlySlots(charts))
-    const g = globalThis as { benchSlots?: Record<string, number> }
+    for (const f of ['plain', 'longer', 'added']) writeFileSync(join(dir, `${f}.ts`), onlyVoices(charts))
+    const g = globalThis as { benchVoices?: Record<string, { slotMs: number; slots?: (number | string)[] }> }
     assert.deepEqual((await import(join(dir, 'plain.ts'))).slotOf('xylophone', 95), { head: 900, sustain: 870 })
-    g.benchSlots = { xylophone: 2400 }
+    g.benchVoices = { xylophone: { slotMs: 2400 } }
     assert.deepEqual((await import(join(dir, 'longer.ts'))).slotOf('xylophone', 95), { head: 2400, sustain: 2370 })
-    delete g.benchSlots
+    g.benchVoices = { keys: { slotMs: 3000, slots: [60, 64, 67] } }
+    const added = await import(join(dir, 'added.ts'))
+    assert.deepEqual(added.slotOf('keys', 67), { head: 6000, sustain: 2970 })
+    assert.deepEqual(added.VOICE_FILES, ['/sounds/band/xylophone.wav', '/sounds/band/keys.wav'], 'a voice added for the render is among the files the engine loads')
+    delete g.benchVoices
   } finally {
     rmSync(dir, { recursive: true })
   }
-  assert.throws(() => onlySlots('export const x = 1'), /no CHARTS/)
+  assert.throws(() => onlyVoices('export const x = 1'), /no CHARTS/)
 })
 
 test('a note\'s window ends where its ring falls to the floor, and the sheet is cut there with a fade', () => {
@@ -295,4 +300,43 @@ test('a part of named hits is read from the game\'s chart and played as one vari
   assert.throws(() => refChart('s("<cajon:8 cajon:9 cajon:3>")', 300, 2), /3 hits for 2 slots/)
   assert.equal(spriteChart([8, 9], 210, 300, '.s("cajon")', 'n'), 'setcpm(60/0.3)\n\n$: n("<[8@210 ~@90] [9@210 ~@90]>").s("cajon")\n')
   assert.equal(spriteChart([60, 57], 350, 500, '.s("balafon_soft")'), 'setcpm(60/0.5)\n\n$: note("<[60@350 ~@150] [57@350 ~@150]>").s("balafon_soft")\n', 'a pitched sheet is written as before')
+})
+
+test('a part the game synthesizes plays its line on a sheet: each note its own slot, length, level, pan and room', async () => {
+  const music = `import { slotOf } from './charts.ts'
+export type Bed = 'groove'
+export type Note = { part: string; t: number; layers: Record<string, unknown>[] }
+export function sixteenth(bed: Bed, n: number, intensity: number, seed: number): Note[] {
+  return [
+    { part: 'keys', t: 0, layers: [{ source: 'triangle', freq: 261.6256, attack: 8, decay: 600, level: 0.65, sustain: 1950, release: 390, gain: 0.1, pan: -0.4, room: 0.2 }] },
+    { part: 'rim', t: 0, layers: [{ source: 'sine', freq: 1046.5, attack: 1, decay: 14, sustain: 4, release: 10, gain: 0.2, pan: -0.3, room: 0.2 }, { source: 'sine', freq: 860, delay: 10, attack: 8, decay: 110, release: 240, gain: 0.03 }] },
+    { part: 'bass', t: 0, layers: [{ source: 'sawtooth', freq: 110, attack: 6, decay: 160, sustain: 40, release: 79, gain: 0.17 }] },
+  ]
+}
+`
+  const charts = 'export function slotOf(name: string, slot: number | string) { return { source: { file: `/sounds/band/${name}.wav` }, head: name === "keys" ? [60, 64].indexOf(slot as number) * 3000 : 0 } }\n'
+  const dir = mkdtempSync(join(tmpdir(), 'tones-stand-'))
+  try {
+    writeFileSync(join(dir, 'music.ts'), onlyParts(music).replace('const { benchParts', 'type VoiceName = string\ntype Slot = number | string\n  const { benchParts'))
+    writeFileSync(join(dir, 'charts.ts'), charts)
+    const m = await import(join(dir, 'music.ts'))
+    const g = globalThis as { benchStand?: Record<string, { voice: string; k: number; slot?: string }> }
+    g.benchStand = { keys: { voice: 'keys', k: 2 }, rim: { voice: 'rim', k: 1.5, slot: 'click' } }
+    const [keys, rim, bass] = m.sixteenth('groove', 0, 1, 1)
+    assert.deepEqual(keys.layers, [{ source: { file: '/sounds/band/keys.wav' }, head: 0, attack: 8, level: 1, sustain: 2550, release: 390, gain: 0.2, pan: -0.4, room: 0.2, hall: undefined }])
+    assert.equal(rim.layers.length, 1)
+    assert.equal(rim.layers[0].sustain, 127, 'the longest layer ends 128 ms in, so the stand-in holds that long')
+    assert.equal(rim.layers[0].release, 240)
+    assert.ok(Math.abs(rim.layers[0].gain - 0.3) < 1e-12)
+    assert.equal(bass.layers[0].source, 'sawtooth', 'a part with no stand-in plays as the game does')
+    delete g.benchStand
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
+  const line = lineOf([
+    { t: 0, part: 'keys', layers: [{ freq: 261.6256, gain: 0.1, attack: 8, decay: 600, sustain: 1950, release: 390 }] },
+    { t: 0, part: 'keys', layers: [{ freq: 329.6276, gain: 0.06, attack: 8, decay: 600, sustain: 0, release: 390 }] },
+    { t: 1, part: 'keys', layers: [{ freq: 261.6256, gain: 0.1, attack: 8, decay: 600, sustain: 1950, release: 390 }] },
+  ])
+  assert.deepEqual(line, { pitches: [60, 64], usual: 60, hold: 2558, release: 390, gain: 0.1 })
 })

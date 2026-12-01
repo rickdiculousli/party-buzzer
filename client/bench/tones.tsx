@@ -62,6 +62,7 @@ const FINE_BELOW_MS = 2000
 const FINE_MS = 100
 
 function Shape({ points, span = 1, axisMs, big, ring }: { points: number[]; span?: number; axisMs: number; big?: boolean; ring?: string }) {
+  if (!points.length) return <span class={`shaper__shape is-synth${big ? ' is-big' : ''}`}>the game's synthesizer: no single note to draw</span>
   const w = 100, h = 32, floor = -48
   const xy = points.map((db, i) => `${((i / (points.length - 1)) * w * span).toFixed(1)},${((db / floor) * h).toFixed(1)}`)
   const at = (ms: number) => ((ms / axisMs) * w).toFixed(2)
@@ -120,7 +121,7 @@ function Card({ spot, v, focus, heard, fresh, onPick, onCurrent }: { spot: Spot;
         <span class={`shaper__by is-${by.replace(' ', '-')}`}>{by}</span>
       </span>
       <span class="shaper__label">{v.label}</span>
-      <Shape points={v.shape} span={windowOf(spot.part, v) / axisOf(spot.part)} axisMs={axisOf(spot.part)} ring={seconds(ringOf(spot.part, v))} />
+      <Shape points={v.shape} span={windowOf(spot.part, v) / axisOf(spot.part)} axisMs={axisOf(spot.part)} ring={v.shape.length ? seconds(ringOf(spot.part, v)) : undefined} />
       <span class="shaper__card-foot">
         <span>{v.from ? `from v${v.from}` : ''}</span>
         {heard === 'loading' ? <span class="shaper__tag is-loading">loading</span>
@@ -186,7 +187,7 @@ function Talk({ set, spot, focused, draft, error, now, onDraft, onSend, onPick, 
         <h2 class="shaper__talk-title"><button type="button" class="shaper__talk-about" title="what this version is" onClick={() => list.current?.scrollTo({ top: 0, behavior: 'smooth' })}><span class="shaper__vid">v{focused.id}</span> {focused.label}</button></h2>
         <div class="shaper__acts">
           {inTune ? <span class="chip chip--won">current, in the tune</span> : <button class="btn btn--go" onClick={onCurrent}>{isBase ? 'Put in the tune' : 'Make current'}<span class="key">↵</span></button>}
-          <button class="btn btn--ghost" onClick={onNote}>Note<span class="key">N</span></button>
+          {focused.sprite ? <button class="btn btn--ghost" onClick={onNote}>Note<span class="key">N</span></button> : <span class="shaper__hint">no single note: the game synthesizes it as the music plays</span>}
           {spot.row.versions.length > 1 && <button class="btn btn--ghost" onClick={onFlip}>{isBase ? 'Flip back' : `Flip with v${base.id}`}<span class="key">X</span></button>}
         </div>
       </header>
@@ -194,11 +195,11 @@ function Talk({ set, spot, focused, draft, error, now, onDraft, onSend, onPick, 
       <section class="shaper__about" aria-label="what this version is">
         <p class="shaper__how">{focused.how}</p>
         <p class="shaper__meta">{madeBy(spot.row, focused)}{focused.from ? `, from v${focused.from}` : ''}, {clock(focused.at)}</p>
-        <p class="shaper__meta shaper__rings">Each {typeof spot.part.note === 'number' ? 'note' : 'hit'} is held <span class="readout readout--ms">{seconds(holdOf(spot.part, focused))}</span>, rings <span class="readout readout--ms">{seconds(ringOf(spot.part, focused))}</span> before it turns faint, and has <span class="readout readout--ms">{seconds(windowOf(spot.part, focused))}</span> of room in the sheet.</p>
+        {spot.part.synth ? <p class="shaper__meta shaper__rings">Each {typeof spot.part.note === 'number' ? 'note' : 'hit'} is held as long as the music holds it, up to <span class="readout readout--ms">{seconds(spot.part.hold)}</span>, and let go over <span class="readout readout--ms">{seconds(spot.part.synth.release)}</span>{focused.sprite ? <>; the sheet gives each <span class="readout readout--ms">{seconds(windowOf(spot.part, focused))}</span> of room</> : null}.</p> : <p class="shaper__meta shaper__rings">Each {typeof spot.part.note === 'number' ? 'note' : 'hit'} is held <span class="readout readout--ms">{seconds(holdOf(spot.part, focused))}</span>, rings <span class="readout readout--ms">{seconds(ringOf(spot.part, focused))}</span> before it turns faint, and has <span class="readout readout--ms">{seconds(windowOf(spot.part, focused))}</span> of room in the sheet.</p>}
         <Shape points={focused.shape} span={windowOf(spot.part, focused) / axisOf(spot.part)} axisMs={axisOf(spot.part)} big />
       </section>
       <ol class="shaper__chat">
-        {!chat.length && <li class="shaper__said is-hint">Say what you hear or what you want, in plain words. The shaper makes the next version of {spot.row.name} from the current one and it slides into the strip. Ask a question and it answers here without making one, so you can talk an approach through first.</li>}
+        {!chat.length && shapeable && <li class="shaper__said is-hint">Say what you hear or what you want, in plain words. The shaper makes the next version of {spot.row.name} from the current one and it slides into the strip. Ask a question and it answers here without making one, so you can talk an approach through first.</li>}
         {chat.map((c, i) => (
           <li key={i} class={`shaper__said is-${c.who}`}>
             <span class="shaper__said-who">{c.who === 'you' ? `you, on v${c.version}` : 'shaper'} <span class="shaper__at">{clock(c.at)}</span></span>
@@ -220,7 +221,7 @@ function Talk({ set, spot, focused, draft, error, now, onDraft, onSend, onPick, 
             <button class="btn btn--primary" disabled={!draft.trim()}>Send</button>
           </div>
         </form>
-      ) : <p class="shaper__hint">This version has no Strudel voice, so it cannot be shaped.</p>}
+      ) : <p class="shaper__hint shaper__unshaped">{spot.part.synth ? 'The game synthesizes this row, so there is nothing here to shape. Pick an instrument below it to shape, or add one.' : 'This version has no Strudel voice, so it cannot be shaped.'}</p>}
     </aside>
   )
 }
@@ -249,11 +250,12 @@ function AddRow({ set, part, sounds, waiting, onAdded }: { set: Shaping; part: P
 
 function handover(set: Shaping): string {
   return [`tone set ${set.id}: the ${set.bed} bed at ${set.ref}`, ...set.parts.filter((p) => p.rows.length).map((p) => {
-    const row = pickOf(p), v = currentOf(row)
-    const chart = row.key === 'game' && v.from === null
-      ? `the game's own chart, client/band/${p.voice}.strudel at ${set.ref}`
-      : `chart ${spriteChart(row.notes, holdOf(p, v), windowOf(p, v), `${v.voice}${v.gains ? `.gain("<${v.gains.join(' ')}>")` : ''}`, row.control ?? 'note').trim().replace(/\n+/g, ' ')}${v.gains ? '' : ' (gains not recorded: level each slot to the sprite)'}`
-    return `${p.part} (${p.voice}, slots ${p.slots.join(' ')}): ${row.name}, v${v.id} "${v.label}"; held ${holdOf(p, v)} ms, window ${windowOf(p, v)} ms (slotMs); ${chart}; sprite .qa/sound/tones/${set.id}/${v.sprite}`
+    const row = pickOf(p), v = currentOf(row), at = `sprite .qa/sound/tones/${set.id}/${v.sprite}`
+    const chart = () => `chart ${spriteChart(row.notes, holdOf(p, v), windowOf(p, v), `${v.voice}${v.gains ? `.gain("<${v.gains.join(' ')}>")` : ''}`, row.control ?? 'note').trim().replace(/\n+/g, ' ')}${v.gains ? '' : ' (gains not recorded: level each slot to the sprite)'}`
+    if (p.synth && !v.sprite) return `${p.part}: the game's own synthesizer, as client/music.ts plays it at ${set.ref}; nothing to adopt`
+    if (p.synth) return `${p.part}: the game synthesizes this part today, so adopting this pick means a new voice "${p.voice}" in client/band/charts.ts (slots ${p.slots.join(' ')}, slotMs ${windowOf(p, v)}) and client/music.ts playing each ${p.part} note as that voice's slot for its ${typeof p.note === 'number' ? 'pitch' : 'hit'}, held as long as the game holds the note and let go over ${p.synth.release} ms, at the note's own gain times ${v.lineGain ?? 1}, with its own pan and room. Pick: ${row.name}, v${v.id} "${v.label}"; ${chart()}; ${at}`
+    if (row.key === 'game' && v.from === null) return `${p.part} (${p.voice}, slots ${p.slots.join(' ')}): ${row.name}, v${v.id} "${v.label}"; the game's own chart, client/band/${p.voice}.strudel at ${set.ref}`
+    return `${p.part} (${p.voice}, slots ${p.slots.join(' ')}): ${row.name}, v${v.id} "${v.label}"; held ${holdOf(p, v)} ms, window ${windowOf(p, v)} ms (slotMs); ${chart()}; ${at}`
   })].join('\n')
 }
 
@@ -367,7 +369,7 @@ function App() {
 
   useEffect(() => {
     if (!set || !spot || !focused || !tune) return
-    const stems = (row: Row, t = tune) => row.versions.map((v) => url(set.id, v.stems[t]))
+    const stems = (row: Row, t = tune) => row.versions.flatMap((v) => (v.stems[t] ? [url(set.id, v.stems[t])] : []))
     const near = [spots[at - 1], spots[at + 1]].filter(Boolean).flatMap((s) => stems(s.row))
     const sounding = voices.flatMap((v) => urlOf(v, tune) ?? [])
     const mine = stems(spot.row)
@@ -400,11 +402,11 @@ function App() {
     setNoting('')
   }
   const note = (s: Spot, v: Version) => {
-    if (!set) return
+    if (!set || !v.sprite) return
     setPlaying(false)
     const k = `${s.part.part}/${s.row.key}/${v.id}`
     setNoting(k)
-    playNote(url(set.id, v.sprite), (s.part.slots.indexOf(s.part.note) * windowOf(s.part, v)) / 1000, windowOf(s.part, v) / 1000, s.part.gain, () => setNoting((n) => (n === k ? '' : n)))
+    playNote(url(set.id, v.sprite), (s.part.slots.indexOf(s.part.note) * windowOf(s.part, v)) / 1000, windowOf(s.part, v) / 1000, s.part.gain * (v.lineGain ?? 1), () => setNoting((n) => (n === k ? '' : n)))
   }
   const pick = (s: Spot, v: Version, start = true) => {
     if (!set) return
@@ -586,7 +588,7 @@ function App() {
                       <span class="shaper__previewing-keys"><span class="key">↵</span> make current <span class="key">X</span> flip with {tuned.row === pick0 ? '' : `${tuned.row.name} `}v{currentOf(tuned.row).id}</span>
                     </span>
                   )}
-                  <span class="shaper__lane-note">every {typeof part.note === 'number' ? 'note' : 'hit'} levelled to the game's {part.voice}</span>
+                  <span class="shaper__lane-note">{part.synth ? `the game synthesizes the ${part.about.replace(/^the /, '') || part.part}; every ${typeof part.note === 'number' ? 'pitch' : 'hit'} of an instrument levelled with the others, and its line to the game's` : `every ${typeof part.note === 'number' ? 'note' : 'hit'} levelled to the game's ${part.voice}`}</span>
                 </header>
                 {part.rows.map((row) => {
                   const s = { part, row }

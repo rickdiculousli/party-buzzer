@@ -1175,8 +1175,11 @@ of recordings and a `tones.json`: `why`, `ref` and `commit`, `bed`, `bars`
 and `loopMs`, `tunes` (named intensities the bed is heard at), `band` (each
 sound of the bed as the game plays it: `part`, `name`, and per tune its
 recording, or null where it does not play at that intensity), then `parts`.
-A part is a part of the bed played by a band voice of that commit
-(`client/band/charts.ts`): `part`, `about`, `voice`, `slots` (pitches, or
+A part is a part of the bed, played either by a band voice of that commit
+(`client/band/charts.ts`) or, with `synth` (its `release`), by the game's
+own synthesizer in `client/music.ts`: `part`, `about`, `voice` (the band
+voice, or for a synthesized part the name its sheet is played under),
+`slots` (pitches, or
 names of hits such as the cajon's `beat` and `beat-2`), `slotMs`, `hold`
 (ms each slot's note is held), `note` (the slot heard alone), `gain`
 (how the game scales a note of it, for the page's single note), `current`
@@ -1189,10 +1192,12 @@ Strudel chain), `from`, `at`, `sprite` (the part's sprite played with that
 voice, a WAV), `stems` (per tune, the part's line in the bed, a FLAC),
 `shape` (its note's level over its window, in dB), and `hold` and `slotMs`
 (how long each note is held, and the window each note has in the sheet;
-the part's `hold` and `slotMs` when absent), and `gains` (each slot's gain
-in its chart, as levelled). Versions are only ever
+the part's `hold` and `slotMs` when absent), `gains` (each slot's gain in
+its chart, as levelled) and, on a synthesized part, `lineGain` (what every
+note's own gain in the music is multiplied by). Versions are only ever
 added. The first row of a part, `game`, is the voice's own sprite at the
-commit. `band` lists each sound of the bed: `part`, `name`, `stems` (per
+commit; on a synthesized part it has no sheet, and its recordings are the
+band's. `band` lists each sound of the bed: `part`, `name`, `stems` (per
 tune, that sound alone, a FLAC) and `gaps` (per tune, how far apart its
 notes start in ms, `shortest` and `usual`, read from the commit's
 `client/music.ts`); `version` prints the part's gaps against the new
@@ -1202,6 +1207,7 @@ A set costs about 2 MB a version and 8 MB for its band.
   npm run tones -- new groove --ref a053f16 --bed groove --tunes "bass@0.3 drums@0.6 full@1"
   npm run tones -- part groove mallet --voice balafon --note E5 --about "the melody"
   npm run tones -- part groove kick --voice cajon --about "the beat head"     # named hits: the first slot is heard alone
+  npm run tones -- part groove keys --synth --about "the chords"            # a part the game synthesizes; --hit click for one named hit
   npm run tones -- row <set> <part> <sound> [--n <variant>]                # a row, its first version the recording as made
   npm run tones -- row groove kick conga --n 20,21 --name "conga, low"     # for named hits, a variant per slot; --name is what the page calls the row
   npm run tones -- version <set> <part> <row> --from <id> --voice '.s("balafon_soft").lpf(1300).lpq(.707).release(.1)' --label "a bit felt" --how "<words>" [--hold <ms>]
@@ -1266,7 +1272,22 @@ for every slot) and its controls for named hits; a sheet is written the
 same way with the row's `control` (`note` or `n`) carrying one value per
 slot (`chart.ts`). A hit has no pitch, so `version` prints only the
 measures that need none, and a new instrument for it is not tuned to an
-octave.
+octave. A synthesized part's slots are the pitches its line plays over the
+set's bars and tunes across many seeds (`line` in `tones/render.ts`), or
+one named hit; its `hold` is its longest note (the longest layer's delay,
+attack, decay and sustain) and its window that plus the game's release. A
+row of it plays the line through the copied commit's `client/music.ts`,
+whose `sixteenth` is wrapped (page global `benchStand`) to replace each of
+the part's notes with one layer of the sheet: the slot for its pitch, held
+as long as the game holds that note and let go over the game's release, at
+its own gain times the version's `lineGain`, with its own pan and room; the
+sheet's voice is added to the charts for that render (`benchVoices`, which
+also gives a band voice another window). Each slot of such a sheet is
+levelled to the others (the median, over its first second), and
+`lineGain` is set so the line's loudness as heard, averaged over the half
+bars where the game's line sounds, matches the game's across the tunes; the
+command prints what is left per tune and per half bar. `--hold` is refused
+there: the music holds each note.
 
 The page plays one recording per sound of the tune, for the chosen level,
 as looping buffers started on one clock (`client/bench/mixer.ts`): a swap
@@ -1318,7 +1339,10 @@ note, T types, Escape stops or leaves the box. The page asks for the sets
 every 2 s while a row is pending and every 10 s otherwise. Hand over gives
 the lead each part's pick with its hold, window and sprite, and the chart
 that makes its sheet (tempo from the window, a value per slot, the voice and
-the levelled gains; for the game's own row, the game's chart); the same choices are
+the levelled gains; for the game's own row, the game's chart), and for a
+synthesized part what adopting it takes: a new voice in
+`client/band/charts.ts` and `client/music.ts` playing each note as its
+slot at the note's gain times the line gain; the same choices are
 each part's `current` and its row's `current` in `tones.json`.
 
 **The agent is started from the LAN**: anyone who can reach the dev server

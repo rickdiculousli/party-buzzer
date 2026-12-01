@@ -323,6 +323,8 @@
 .shaper__shape { position: relative; display: block; width: 100%; height: 2rem; }
 .shaper__shape svg { display: block; width: 100%; height: 100%; }
 .shaper__shape.is-big { height: 3.25rem; margin-bottom: var(--s4); }
+.shaper__unshaped { margin: 0; padding: var(--s3) var(--s4) var(--s4); }
+.shaper__shape.is-synth { display: flex; align-items: center; font-size: 0.625rem; color: var(--dim); border-bottom: 1px dashed var(--rule); }
 .shaper__second { stroke: color-mix(in oklab, var(--chalk) 22%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .shaper__tick { stroke: color-mix(in oklab, var(--chalk) 12%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .shaper__second-name { position: absolute; top: 100%; transform: translateX(-50%); margin-top: 2px; font-size: 0.625rem; color: var(--dim); white-space: nowrap; }
