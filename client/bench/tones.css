@@ -379,7 +379,7 @@
 .shaper__hint .key { margin: 0 0.125rem; }
 .shaper__error { font-size: var(--t-xs); color: var(--tally); }
 
-@media (max-width: 1379px) {
+@media (max-width: 1599px) {
   .shaper__voices-hint { display: none; }
 }
 
