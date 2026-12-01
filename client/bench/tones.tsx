@@ -174,26 +174,29 @@ function Talk({ set, spot, focused, draft, error, now, onDraft, onSend, onPick, 
   const base = currentOf(spot.row)
   const isBase = base.id === focused.id
   const inTune = isBase && pickOf(spot.part) === spot.row
-  const list = useRef<HTMLOListElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   const chat: Said[] = spot.row.chat ?? []
-  useLayoutEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }) }, [chat.length, spot.row.key, spot.part.part])
+  useLayoutEffect(() => { list.current?.scrollTo({ top: chat.length ? list.current.scrollHeight : 0 }) }, [chat.length, !!spot.row.pending, spot.row.key, spot.part.part])
   const shapeable = !!focused.voice
   return (
     <aside class="shaper__talk" aria-label={`shaping ${spot.row.name}`}>
       <header class="shaper__talk-head">
         <span class="shaper__talk-row">{spot.part.about || spot.part.part} · {spot.row.name}</span>
-        <h2 class="shaper__talk-title"><span class="shaper__vid">v{focused.id}</span> {focused.label}</h2>
-        <p class="shaper__how">{focused.how}</p>
-        <p class="shaper__meta">{madeBy(spot.row, focused)}{focused.from ? `, from v${focused.from}` : ''}, {clock(focused.at)}</p>
-        <p class="shaper__meta shaper__rings">Each note is held <span class="readout readout--ms">{seconds(holdOf(spot.part, focused))}</span>, rings <span class="readout readout--ms">{seconds(ringOf(spot.part, focused))}</span> before it turns faint, and has <span class="readout readout--ms">{seconds(windowOf(spot.part, focused))}</span> of room in the sheet.</p>
-        <Shape points={focused.shape} span={windowOf(spot.part, focused) / axisOf(spot.part)} axisMs={axisOf(spot.part)} big />
+        <h2 class="shaper__talk-title"><button type="button" class="shaper__talk-about" title="what this version is" onClick={() => list.current?.scrollTo({ top: 0, behavior: 'smooth' })}><span class="shaper__vid">v{focused.id}</span> {focused.label}</button></h2>
         <div class="shaper__acts">
           {inTune ? <span class="chip chip--won">current, in the tune</span> : <button class="btn btn--go" onClick={onCurrent}>{isBase ? 'Put in the tune' : 'Make current'}<span class="key">↵</span></button>}
           <button class="btn btn--ghost" onClick={onNote}>Note<span class="key">N</span></button>
           {spot.row.versions.length > 1 && <button class="btn btn--ghost" onClick={onFlip}>{isBase ? 'Flip back' : `Flip with v${base.id}`}<span class="key">X</span></button>}
         </div>
       </header>
-      <ol class="shaper__chat" ref={list}>
+      <div class="shaper__thread" ref={list}>
+      <section class="shaper__about" aria-label="what this version is">
+        <p class="shaper__how">{focused.how}</p>
+        <p class="shaper__meta">{madeBy(spot.row, focused)}{focused.from ? `, from v${focused.from}` : ''}, {clock(focused.at)}</p>
+        <p class="shaper__meta shaper__rings">Each note is held <span class="readout readout--ms">{seconds(holdOf(spot.part, focused))}</span>, rings <span class="readout readout--ms">{seconds(ringOf(spot.part, focused))}</span> before it turns faint, and has <span class="readout readout--ms">{seconds(windowOf(spot.part, focused))}</span> of room in the sheet.</p>
+        <Shape points={focused.shape} span={windowOf(spot.part, focused) / axisOf(spot.part)} axisMs={axisOf(spot.part)} big />
+      </section>
+      <ol class="shaper__chat">
         {!chat.length && <li class="shaper__said is-hint">Say what you hear or what you want, in plain words. The shaper makes the next version of {spot.row.name} from the current one and it slides into the strip. Ask a question and it answers here without making one, so you can talk an approach through first.</li>}
         {chat.map((c, i) => (
           <li key={i} class={`shaper__said is-${c.who}`}>
@@ -204,6 +207,7 @@ function Talk({ set, spot, focused, draft, error, now, onDraft, onSend, onPick, 
         ))}
         {spot.row.pending && <li class="shaper__said is-working" role="status">The shaper is on your words, <span class="readout readout--ms">{since(spot.row.pending.since, now)}</span>. Keep listening: a new version lands in the strip, an answer to a question lands here.</li>}
       </ol>
+      </div>
       {shapeable ? (
         <form class="shaper__say" onSubmit={(e) => { e.preventDefault(); onSend() }}>
           <label class="shaper__say-label" for="say">Your words shape <b>v{base.id}, the current one</b>{isBase ? '' : `; you are hearing v${focused.id}`}</label>
@@ -302,6 +306,15 @@ function App() {
 
   const set = sets?.find((s) => s.id === id)
   const voices = useMemo(() => (set ? voicesOf(set) : []), [set])
+  const [deck, setDeck] = useState<HTMLDivElement | null>(null)
+  useLayoutEffect(() => {
+    if (!deck) return
+    const fit = () => document.documentElement.style.setProperty('--deck-now', `${deck.offsetHeight}px`)
+    fit()
+    const seen = new ResizeObserver(fit)
+    seen.observe(deck)
+    return () => seen.disconnect()
+  }, [deck])
   const spots = useMemo<Spot[]>(() => (set?.parts ?? []).filter((p) => p.rows.length).flatMap((part) => part.rows.map((row) => ({ part, row }))), [set])
 
   useEffect(() => {
@@ -489,7 +502,7 @@ function App() {
           <textarea class="input" readOnly rows={set.parts.length + 1} value={handover(set)} onFocus={(e) => (e.target as HTMLTextAreaElement).select()} />
         </section>
       )}
-      <div class="shaper__deck" role="toolbar" aria-label="transport">
+      <div class="shaper__deck" role="toolbar" aria-label="transport" ref={setDeck}>
         <button class={`btn btn--major ${playing ? 'btn--ghost' : 'btn--primary'} shaper__play`} onClick={toggle}>{playing ? 'Stop' : 'Play'}<span class="key">Space</span></button>
         <span class="shaper__tunes" role="radiogroup" aria-label="level of the tune">
           <span class="key shaper__tunes-key">[</span>

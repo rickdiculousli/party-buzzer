@@ -190,7 +190,7 @@
   text-align: left;
   cursor: pointer;
   scroll-snap-align: start;
-  scroll-margin-block: calc(var(--deck-h) + var(--s7)) var(--s7);
+  scroll-margin-block: calc(var(--deck-now, var(--deck-h)) + var(--s7)) var(--s7);
   transition: border-color var(--fast) var(--ease), transform var(--base) var(--ease), box-shadow var(--base) var(--ease), background var(--base) var(--ease);
 }
 .shaper__card:hover { border-color: color-mix(in oklab, var(--chalk) 30%, var(--rule)); }
@@ -277,8 +277,8 @@
 
 .shaper__talk {
   position: sticky;
-  top: calc(var(--deck-h) + var(--s5));
-  max-height: calc(100dvh - var(--deck-h) - var(--s5) * 2);
+  top: calc(var(--deck-now, var(--deck-h)) + var(--s4));
+  max-height: calc(100dvh - var(--deck-now, var(--deck-h)) - var(--s4) * 2);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   border: 1px solid color-mix(in oklab, var(--tungsten) 28%, var(--rule));
@@ -286,15 +286,20 @@
   background: var(--panel);
   overflow: hidden;
 }
-.shaper__talk-head { display: grid; gap: var(--s2); padding: var(--s4); border-bottom: 1px solid var(--rule); }
+.shaper__talk-head { display: grid; gap: var(--s2); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--rule); }
 .shaper__talk-row { font-size: var(--t-xs); color: var(--dim); }
-.shaper__talk-title { display: flex; align-items: baseline; gap: var(--s3); font-family: var(--display); font-size: var(--t-xl); font-weight: 700; line-height: 1.05; text-transform: uppercase; letter-spacing: 0.02em; text-wrap: balance; }
+.shaper__talk-title { display: flex; align-items: baseline; gap: var(--s3); font-family: var(--display); font-size: var(--t-lg); font-weight: 700; line-height: 1.05; text-transform: uppercase; letter-spacing: 0.02em; text-wrap: balance; }
 .shaper__talk-title .shaper__vid { font-size: inherit; color: var(--tungsten); }
-.shaper__how { margin: 0; font-size: var(--t-sm); line-height: 1.45; color: var(--chalk); max-height: 7.3em; overflow: auto; }
+.shaper__how { margin: 0; font-size: var(--t-sm); line-height: 1.45; color: var(--chalk); }
+.shaper__talk-about { all: unset; display: flex; align-items: baseline; gap: var(--s3); cursor: pointer; }
+.shaper__talk-about:focus-visible { outline: 2px solid var(--tungsten); outline-offset: 2px; }
+.shaper__thread { min-height: 0; overflow-y: auto; }
+.shaper__about { display: grid; gap: var(--s2); padding: var(--s4) var(--s4) 0; }
+.shaper__acts .btn { padding: var(--s2); white-space: nowrap; }
 .shaper__meta { margin: 0; font-size: var(--t-xs); color: var(--dim); }
 .shaper__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 
-.shaper__chat { display: grid; align-content: start; gap: var(--s3); margin: 0; padding: var(--s4); list-style: none; overflow-y: auto; font-size: var(--t-sm); line-height: 1.45; }
+.shaper__chat { display: grid; align-content: start; gap: var(--s3); margin: 0; padding: var(--s4); list-style: none; font-size: var(--t-sm); line-height: 1.45; }
 .shaper__said { display: grid; gap: var(--s1); max-width: 92%; }
 .shaper__said-who { font-size: var(--t-xs); color: var(--dim); }
 .shaper__said-text { white-space: pre-wrap; }
@@ -315,12 +320,16 @@
 .shaper__hint .key { margin: 0 0.125rem; }
 .shaper__error { font-size: var(--t-xs); color: var(--tally); }
 
+@media (max-width: 1379px) {
+  .shaper__voices-hint { display: none; }
+}
+
 @media (max-width: 1079px) {
   .shaper__main { grid-template-columns: minmax(0, 1fr); }
   .shaper__row { grid-template-columns: minmax(0, 1fr); }
   .shaper__row-name { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: var(--s3); padding: var(--s1) 0 0; }
   .shaper__talk { position: static; max-height: none; grid-template-rows: auto auto auto; }
-  .shaper__chat { max-height: 22rem; }
+  .shaper__thread { max-height: 30rem; }
 }
 
 @media (max-width: 700px) {
@@ -337,8 +346,7 @@
   .shaper__play { min-width: 0; flex: 1 1 4rem; padding: var(--s2) var(--s3); }
   .shaper__deck > .btn:not(.shaper__play) { padding: var(--s2) var(--s3); }
   .shaper__tune { padding: var(--s2); }
-  .shaper__chat { max-height: 13rem; }
-  .shaper__how { max-height: 4.4em; }
+  .shaper__thread { max-height: 60dvh; }
   .shaper__deck .key, .shaper__keys, .shaper__voices-hint, .shaper__previewing-keys { display: none; }
   .shaper__voices { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--s1); }
   .shaper__voice, .shaper__solo, .shaper__all { flex: none; }
