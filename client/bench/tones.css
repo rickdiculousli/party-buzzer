@@ -127,6 +127,63 @@
   border-color: color-mix(in oklab, var(--tungsten) 28%, var(--rule));
   background: radial-gradient(120% 70% at 30% 0%, color-mix(in oklab, var(--tungsten) 7%, transparent), transparent 70%), var(--panel);
 }
+.shaper__lane { scroll-margin-top: calc(var(--deck-now, var(--deck-h)) + var(--s4)); }
+.shaper__index { display: grid; border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--panel); overflow: hidden; }
+.shaper__index .shaper__fold { border-radius: 0; border-top: 1px solid var(--rule); }
+.shaper__index .shaper__fold:first-child { border-top: 0; }
+.shaper__fold.is-open { cursor: default; background: radial-gradient(120% 140% at 20% 0%, color-mix(in oklab, var(--tungsten) 9%, transparent), transparent 70%); }
+.shaper__fold.is-open .shaper__fold-title { color: var(--tungsten); }
+.shaper__fold.is-open:hover { background: radial-gradient(120% 140% at 20% 0%, color-mix(in oklab, var(--tungsten) 9%, transparent), transparent 70%); }
+.shaper__fold.is-open .shaper__fold-open { color: var(--tungsten); border-color: color-mix(in oklab, var(--tungsten) 50%, var(--rule)); }
+.shaper__fold {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  width: 100%;
+  padding: var(--s3) var(--s4);
+  border: 0;
+  border-radius: var(--r-lg);
+  background: none;
+  color: var(--dim);
+  font: inherit;
+  font-size: var(--t-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.shaper__fold:hover { background: var(--raise); }
+.shaper__fold:hover .shaper__fold-open { color: var(--tungsten); border-color: var(--tungsten); }
+.shaper__fold-title { font-family: var(--display); font-size: var(--t-md); font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1; color: var(--chalk); min-width: 9rem; }
+.shaper__fold-pick b { color: var(--chalk); font-weight: 600; }
+.shaper__fold-count { font-size: var(--t-xs); }
+.shaper__fold-open { margin-left: auto; font-size: var(--t-xs); letter-spacing: var(--track-label); text-transform: uppercase; padding: 0 var(--s2); border: 1px solid var(--rule); border-radius: var(--r-sm); }
+
+.shaper__voice-pair { display: inline-flex; align-items: stretch; }
+.shaper__voice-pair > .shaper__voice { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.shaper__voice-open {
+  position: relative;
+  width: 1.5rem;
+  border: 1px solid var(--rule);
+  border-left: 0;
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+  background: transparent;
+  cursor: pointer;
+}
+.shaper__voice-open::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 45%;
+  width: 0.4rem;
+  height: 0.4rem;
+  border: solid var(--dim);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+.shaper__voice-open:hover:not(:disabled)::after { border-color: var(--tungsten); }
+.shaper__voice-open:disabled { cursor: default; }
+.shaper__voice-pair.is-open .shaper__voice-open { background: color-mix(in oklab, var(--tungsten) 18%, transparent); }
+.shaper__voice-pair.is-open .shaper__voice-open::after { border-color: var(--tungsten); transform: translate(-50%, -70%) rotate(45deg); }
+
 .shaper__lane-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s1) var(--s4); padding-bottom: var(--s2); }
 .shaper__lane-title { font-family: var(--display); font-size: var(--t-xl); font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1; }
 .shaper__lane-pick { font-size: var(--t-sm); color: var(--dim); }
@@ -349,7 +406,8 @@
   .shaper__thread { max-height: 60dvh; }
   .shaper__deck .key, .shaper__keys, .shaper__voices-hint, .shaper__previewing-keys { display: none; }
   .shaper__voices { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--s1); }
-  .shaper__voice, .shaper__solo, .shaper__all { flex: none; }
+  .shaper__voice, .shaper__voice-pair, .shaper__solo, .shaper__all { flex: none; }
+  .shaper__fold-title { min-width: 0; }
   .shaper__solo, .shaper__all { order: -1; }
   .shaper__where { order: -1; flex-basis: 100%; justify-content: space-between; }
   .shaper__bars i { width: auto; min-width: 1.5rem; }

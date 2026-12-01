@@ -126,7 +126,7 @@ test('a version is played as the game\'s sprite: one note per slot, held for the
   const ref = refChart('setcpm(60/.5)\n\nnote("<60 57 60>").s("balafon_soft").speed("<.7492 1!7>").clip(.7).release(.1).gain("<3 3 4.75>")\n', 500)
   assert.deepEqual(ref, { notes: [60, 57, 60], voice: '.s("balafon_soft").speed("<.7492 1!7>").release(.1)', hold: 350, sound: 'balafon_soft' })
   assert.equal(refChart('note("<79>").s("xylophone_hard_ff").clip(.75).gain(1.5)', 900).voice, '.s("xylophone_hard_ff")')
-  assert.throws(() => refChart('s("<cajon:8 cajon:9>")', 300), /not note/)
+  assert.throws(() => refChart('n("0 1").s("x")', 300), /not note/)
   assert.deepEqual(tunesOf('bass@0.3 drums@.6 full@1'), [{ name: 'bass', intensity: 0.3 }, { name: 'drums', intensity: 0.6 }, { name: 'full', intensity: 1 }])
   for (const bad of ['full', 'full@2', 'a@1 a@0.5']) assert.throws(() => tunesOf(bad))
 })
@@ -286,4 +286,13 @@ test('the gaps between a part\'s notes wrap around the loop', () => {
   assert.deepEqual(gapsOf([500, 0, 700, 2000], 4000), { shortest: 200, usual: 500 }, 'unsorted in, and the last note\'s gap runs to the first of the next pass')
   assert.deepEqual(gapsOf([250], 4000), { shortest: 4000, usual: 4000 })
   assert.equal(gapsOf([], 4000), null)
+})
+
+test('a part of named hits is read from the game\'s chart and played as one variant per slot', () => {
+  assert.deepEqual(refChart('setcpm(60/.3)\n\ns("<cajon:8 cajon:9>").clip(.7).release(.05).gain(2)\n', 300, 2), { notes: [8, 9], control: 'n', voice: '.s("cajon").release(.05)', hold: 210, sound: 'cajon' })
+  assert.deepEqual(refChart('setcpm(60/.15)\n\ns("sh").speed("<1 .94>").clip(1).gain(1)\n', 150, 2), { notes: [0, 0], control: 'n', voice: '.s("sh").speed("<1 .94>")', hold: 150, sound: 'sh' })
+  assert.throws(() => refChart('s("<cajon:8 sh:1>")', 300, 2), /one sound/)
+  assert.throws(() => refChart('s("<cajon:8 cajon:9 cajon:3>")', 300, 2), /3 hits for 2 slots/)
+  assert.equal(spriteChart([8, 9], 210, 300, '.s("cajon")', 'n'), 'setcpm(60/0.3)\n\n$: n("<[8@210 ~@90] [9@210 ~@90]>").s("cajon")\n')
+  assert.equal(spriteChart([60, 57], 350, 500, '.s("balafon_soft")'), 'setcpm(60/0.5)\n\n$: note("<[60@350 ~@150] [57@350 ~@150]>").s("balafon_soft")\n', 'a pitched sheet is written as before')
 })

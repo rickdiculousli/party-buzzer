@@ -103,5 +103,5 @@ const COLUMNS: [keyof Measures, string][] = [
 
 export function table(rows: { name: string; m: Measures }[]): string {
   const wide = Math.max(...COLUMNS.map(([, l]) => l.length))
-  return [`${''.padEnd(wide)}  ${rows.map((r) => r.name.padStart(14)).join('')}`, ...COLUMNS.map(([k, l]) => `${l.padEnd(wide)}  ${rows.map((r) => String(r.m[k] ?? '-').padStart(14)).join('')}`)].join('\n')
+  return [`${''.padEnd(wide)}  ${rows.map((r) => r.name.padStart(14)).join('')}`, ...COLUMNS.filter(([k]) => rows.some((r) => r.m[k] !== null)).map(([k, l]) => `${l.padEnd(wide)}  ${rows.map((r) => String(r.m[k] ?? '-').padStart(14)).join('')}`)].join('\n')
 }

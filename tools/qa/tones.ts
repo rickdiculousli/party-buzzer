@@ -20,9 +20,10 @@ const USAGE = `npm run tones -- <command>
 
   new <set> --ref <git ref> --bed <groove|tension> --tunes "<name>@<intensity> ..." [--why "<plain words>"]
       a set: one bed of the game at one commit, heard at the intensities named
-  part <set> <part> --voice <band voice> --note <pitch> [--about "<plain words>"]
-      a part of the bed played by a band voice; its first row is that voice as the game plays it
-  row <set> <part> <sound> [--n <variant>]
+  part <set> <part> --voice <band voice> [--note <pitch, or for named hits a slot>] [--about "<plain words>"]
+      a part of the bed played by a band voice, pitched (--note required) or of named hits (the first slot heard
+      alone by default); its first row is that voice as the game plays it
+  row <set> <part> <sound> [--n <variant, or for named hits one per slot: 8,9>]
       a new row in a part, its first version the recording as made
   version <set> <part> <row> --from <version id> --voice "<Strudel controls>" --label "<two or three words>" --how "<plain words>" [--hold <ms>]
       a new version of a row: the part's notes played with those controls, each held --hold ms (the from version's by default) and
@@ -80,13 +81,16 @@ function octaveOf(p: Pcm, midi: number): number {
 }
 
 export const WINDOW_CAP_MS = 6000
+const STRUDEL_GAIN = 0.8
 const RING_FLOOR_DB = 60
 const FADE_MS = 10
 const windowOf = (part: Part, v: Pick<Version, 'slotMs'>) => v.slotMs ?? part.slotMs
 const holdOf = (part: Part, v: Pick<Version, 'hold'>) => v.hold ?? part.hold
 
-async function sprite(band: Band, set: string, part: Part, notes: number[], voice: string, hold = part.hold, slotMs = part.slotMs): Promise<Pcm> {
-  const code = spriteChart(notes, hold, slotMs, voice)
+const pitched = (part: Pick<Part, 'note'>) => typeof part.note === 'number'
+
+async function sprite(band: Band, set: string, part: Part, row: Pick<Row, 'notes' | 'control'>, voice: string, hold = part.hold, slotMs = part.slotMs): Promise<Pcm> {
+  const code = spriteChart(row.notes, hold, slotMs, voice, row.control ?? 'note')
   writeFileSync(join(scratch(set), 'last.strudel'), code)
   const r = await band.render(code, { channels: 1, slotMs, slots: part.slots })
   for (const p of r.problems.filter((x) => /silent|still sounds|not a number/.test(x))) console.log(`warning: ${p}`)
@@ -135,7 +139,7 @@ async function stems(st: Stage, s: ToneSet, part: Part, pcm: Pcm, slotMs?: numbe
   return { sprite: pcm, stems: out }
 }
 
-function commit(set: string, partName: string, rowKey: string, made: Made, v: Pick<Version, 'label' | 'how' | 'voice' | 'from' | 'hold' | 'slotMs'>, newRow?: Row): Version {
+function commit(set: string, partName: string, rowKey: string, made: Made, v: Pick<Version, 'label' | 'how' | 'voice' | 'from' | 'hold' | 'slotMs' | 'gains'>, newRow?: Row): Version {
   const tmp = scratch(set)
   const temp = (tune: string | null) => join(tmp, tune === null ? `next.${process.pid}.sprite.wav` : `next.${process.pid}.stem.${tune}.flac`)
   const files: [string | null, Pcm, 1 | 2][] = [[null, made.sprite, 1], ...Object.entries(made.stems).map(([t, p]) => [t, p, 2] as [string, Pcm, 2])]
@@ -148,7 +152,7 @@ function commit(set: string, partName: string, rowKey: string, made: Made, v: Pi
   }
 }
 
-function place(set: string, partName: string, rowKey: string, made: Made, v: Pick<Version, 'label' | 'how' | 'voice' | 'from' | 'hold' | 'slotMs'>, files: [string | null, string][], newRow?: Row): Version {
+function place(set: string, partName: string, rowKey: string, made: Made, v: Pick<Version, 'label' | 'how' | 'voice' | 'from' | 'hold' | 'slotMs' | 'gains'>, files: [string | null, string][], newRow?: Row): Version {
   const dir = dirOf(set)
   return update(dir, (s) => {
     let next = s
@@ -181,14 +185,14 @@ export async function shape(set: string, partName: string, rowKey: string, voice
     const part = partOf(s, partName), row = newRow ?? rowOf(s, partName, rowKey)
     const want = part.slots.map((_, i) => phonOf(slotPcm(gameSprite(dir, part), part.slotMs, i)))
     const hold = meta.hold ?? part.hold
-    const open = await sprite(band, set, part, row.notes, voice, hold, WINDOW_CAP_MS)
+    const open = await sprite(band, set, part, row, voice, hold, WINDOW_CAP_MS)
     const ring = Math.max(...part.slots.map((_, i) => ringMs(slotPcm(open, WINDOW_CAP_MS, i).left, open.rate, RING_FLOOR_DB)))
     const slotMs = Math.min(WINDOW_CAP_MS, Math.ceil((ring + FADE_MS) / 10) * 10)
     if (ring + FADE_MS > WINDOW_CAP_MS) console.log(`warning: a note still rang ${WINDOW_CAP_MS / 1000} s after its strike, so its window stops it there`)
-    const { pcm, quiet } = levelSlots(cutSlots(open, WINDOW_CAP_MS, slotMs, part.slots.length, FADE_MS), slotMs, want, phonOf, part.slotMs)
-    for (const i of quiet) console.log(`warning: pitch ${part.slots[i]} would need over ${LEVEL_MAX_DB} dB more than the instrument's other notes to match the game's; it gets their gain instead, so it stays as quiet as the instrument plays it`)
+    const { pcm, quiet, gains } = levelSlots(cutSlots(open, WINDOW_CAP_MS, slotMs, part.slots.length, FADE_MS), slotMs, want, phonOf, part.slotMs)
+    for (const i of quiet) console.log(`warning: slot ${part.slots[i]} would need over ${LEVEL_MAX_DB} dB more than the instrument's other notes to match the game's; it gets their gain instead, so it stays as quiet as the instrument plays it`)
     if (peakOf(pcm) > 0.99) throw new Error('levelled to the game, this voice would clip its sprite: its notes are too spiky')
-    return commit(set, partName, rowKey, await stems(st, s, part, pcm, slotMs), { ...meta, voice, hold, slotMs }, newRow)
+    return commit(set, partName, rowKey, await stems(st, s, part, pcm, slotMs), { ...meta, voice, hold, slotMs, gains: gains.map((g) => Number((g * STRUDEL_GAIN).toPrecision(4))) }, newRow)
   } finally {
     if (!tools) { await band.close(); await st?.close() }
   }
@@ -211,7 +215,6 @@ function newSet(): void {
 
 async function newPart(): Promise<void> {
   const set = named(words[1], 'set'), partName = named(words[2], 'part'), voiceName = named(flag('voice'), '--voice')
-  const note = midiOf(need(flag('note'), '--note'))
   const dir = dirOf(set), s = readSet(dir)
   if (s.parts.some((p) => p.part === partName)) throw new Error(`set ${set} already has a part ${partName}`)
   if (s.parts.some((p) => p.voice === voiceName)) throw new Error(`the voice ${voiceName} already plays a part of ${set}`)
@@ -219,15 +222,17 @@ async function newPart(): Promise<void> {
   let added = false
   try {
     const chart = st.charts[voiceName]
-    if (!chart || !('slots' in chart) || chart.slots.some((x) => typeof x !== 'number')) throw new Error(`${voiceName} is not a pitched band voice at ${s.ref}`)
-    const slots = chart.slots as number[]
-    if (!slots.includes(note)) throw new Error(`${voiceName} has no slot for pitch ${note}; its slots are ${slots.join(' ')}`)
-    const ref = refChart(st.chartText(voiceName), chart.slotMs)
+    if (!chart || !('slots' in chart)) throw new Error(`${voiceName} is not a band voice at ${s.ref}`)
+    const slots = [...chart.slots], named = slots.every((x) => typeof x === 'string')
+    if (!named && slots.some((x) => typeof x !== 'number')) throw new Error(`${voiceName} mixes pitches and named hits`)
+    const note = named ? flag('note') ?? slots[0] : midiOf(need(flag('note'), '--note'))
+    if (!slots.includes(note)) throw new Error(`${voiceName} has no slot ${note}; its slots are ${slots.join(' ')}`)
+    const ref = refChart(st.chartText(voiceName), chart.slotMs, slots.length)
     const own = st.sprite(voiceName)
     const part: Part = { part: partName, about: flag('about') ?? '', voice: voiceName, note, hold: ref.hold, slotMs: chart.slotMs, slots, gain: 1, current: GAME, rows: [] }
     update(dir, (now) => ({ set: { ...now, parts: [...now.parts, part] }, out: null }))
     added = true
-    const row: Row = { key: GAME, name: `${ref.sound.replace(/_/g, ' ')}, as the game plays it`, about: `client/band/${voiceName}.strudel at ${s.ref}`, sound: ref.sound, transpose: chart.transpose ?? 0, notes: ref.notes, versions: [], current: '1', chat: [] }
+    const row: Row = { key: GAME, name: `${ref.sound.replace(/_/g, ' ')}, as the game plays it`, about: `client/band/${voiceName}.strudel at ${s.ref}`, sound: ref.sound, transpose: chart.transpose ?? 0, notes: ref.notes, ...(ref.control ? { control: ref.control } : {}), versions: [], current: '1', chat: [] }
     const base = await ensureBand(st, set)
     const made = await stems(st, base, part, own)
     commit(set, partName, GAME, made, { label: 'in the game', how: `the ${voiceName} sprite the game plays at ${s.ref}, as it is`, voice: ref.voice, from: null }, row)
@@ -245,25 +250,36 @@ async function newPart(): Promise<void> {
 async function newRow(): Promise<void> {
   const set = named(words[1], 'set'), partName = named(words[2], 'part'), sound = need(words[3], 'sound')
   if (!SOUND.test(sound)) throw new Error(`sound must match ${SOUND}`)
-  const n = flag('n') === undefined ? undefined : Number(flag('n'))
-  if (n !== undefined && !(Number.isInteger(n) && n >= 0 && n < 64)) throw new Error('--n is a whole number from 0 to 63')
   const s = readSet(dirOf(set)), part = partOf(s, partName)
-  let key = slug(`${sound}${n === undefined ? '' : `-${n}`}`)
-  for (let i = 2; part.rows.some((r) => r.key === key); i++) key = slug(`${sound}${n === undefined ? '' : `-${n}`}-${i}`)
-  const voice = `.s("${sound}")${n === undefined ? '' : `.n(${n})`}${RELEASE}`
+  const ns = flag('n') === undefined ? [] : flag('n')!.split(',').map(Number)
+  if (ns.some((n) => !(Number.isInteger(n) && n >= 0 && n < 64))) throw new Error('--n is a variant from 0 to 63, or one per slot separated by commas')
+  if (ns.length > 1 && (pitched(part) || ns.length !== part.slots.length)) throw new Error(`--n takes one variant per slot only for a part of named hits; this one has ${part.slots.length} slots`)
+  const tag = ns.length ? `-${ns.join('-')}` : ''
+  let key = slug(`${sound}${tag}`)
+  for (let i = 2; part.rows.some((r) => r.key === key); i++) key = slug(`${sound}${tag}-${i}`)
+  const variants = ns.length ? ` ${ns.length > 1 ? 'variants' : 'variant'} ${ns.join(' and ')}` : ''
   const band = await openBand()
   let st: Stage | undefined
   try {
     st = await staged(s.commit)
-    const probe = await sprite(band, set, part, part.slots, voice)
-    const transpose = octaveOf(slotPcm(probe, part.slotMs, part.slots.indexOf(part.note)), part.note)
-    const row: Row = {
-      key, name: `${sound.replace(/_/g, ' ')}${n === undefined ? '' : `, variant ${n}`}`,
-      about: `${sound}${n === undefined ? '' : ` n ${n}`}, as Strudel loads it${transpose ? `; its recordings sound ${transpose > 0 ? 'an octave above' : 'an octave below'} the note asked, so it plays ${transpose > 0 ? 'an octave lower' : 'an octave higher'}` : ''}`,
-      sound, transpose, notes: part.slots.map((x) => x - transpose), versions: [], current: '1', chat: [],
+    let row: Row
+    if (pitched(part)) {
+      const voice = `.s("${sound}")${ns.length ? `.n(${ns[0]})` : ''}${RELEASE}`
+      const probe = await sprite(band, set, part, { notes: part.slots as number[] }, voice)
+      const transpose = octaveOf(slotPcm(probe, part.slotMs, part.slots.indexOf(part.note)), part.note as number)
+      row = {
+        key, name: `${sound.replace(/_/g, ' ')}${variants ? `,${variants}` : ''}`,
+        about: `${sound}${variants}, as Strudel loads it${transpose ? `; its recordings sound ${transpose > 0 ? 'an octave above' : 'an octave below'} the note asked, so it plays ${transpose > 0 ? 'an octave lower' : 'an octave higher'}` : ''}`,
+        sound, transpose, notes: (part.slots as number[]).map((x) => x - transpose), versions: [], current: '1', chat: [],
+      }
+      const v = await shape(set, partName, key, voice, { label: 'as recorded', how: 'the recording as made, held for the note and let go over 100 ms', from: null }, row, { band, st })
+      console.log(JSON.stringify({ row: key, version: v.id }))
+    } else {
+      const notes = part.slots.map((_, i) => ns[ns.length > 1 ? i : 0] ?? 0)
+      row = { key, name: `${sound.replace(/_/g, ' ')}${variants ? `,${variants}` : ''}`, about: `${sound}${variants}, as Strudel loads it, one hit per slot (${part.slots.map((x, i) => `${x}: ${sound}:${notes[i]}`).join(', ')})`, sound, transpose: 0, notes, control: 'n', versions: [], current: '1', chat: [] }
+      const v = await shape(set, partName, key, `.s("${sound}")${RELEASE}`, { label: 'as recorded', how: 'the recording as made, held as long as the game holds this part and let go over 100 ms', from: null }, row, { band, st })
+      console.log(JSON.stringify({ row: key, version: v.id }))
     }
-    const v = await shape(set, partName, key, voice, { label: 'as recorded', how: 'the recording as made, held for the note and let go over 100 ms', from: null }, row, { band, st })
-    console.log(JSON.stringify({ row: key, version: v.id }))
   } finally {
     await band.close()
     await st?.close()
@@ -283,7 +299,7 @@ async function newVersion(): Promise<void> {
   const was = rowOf(s, partName, rowKey).versions.find((v) => v.id === from)
   if (!was) throw new Error(`row ${rowKey} has no version ${from}`)
   const v = await shape(set, partName, rowKey, voice, { label, how, from, hold: holdText === undefined ? holdOf(part, was) : Number(holdText) })
-  const m = (x: Version) => measures(noteSlot({ ...part, slotMs: windowOf(part, x) }, load(join(dir, x.sprite))), hz(part.note))
+  const m = (x: Version) => measures(noteSlot({ ...part, slotMs: windowOf(part, x) }, load(join(dir, x.sprite))), typeof part.note === 'number' ? hz(part.note) : null)
   const said = (x: Version) => `held ${holdOf(part, x)} ms, rings in a window of ${windowOf(part, x)} ms`
   console.log(`version ${v.id} of ${partName}/${rowKey}, from version ${from}: ${v.sprite}, heard in ${Object.keys(v.stems).join(', ')}`)
   console.log(`version ${from} is ${said(was)}; version ${v.id} is ${said(v)}. Each note is its own sound in the game, so the next note never cuts a ring; the window follows the ring by itself.`)
