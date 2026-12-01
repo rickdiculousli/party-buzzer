@@ -4,8 +4,8 @@ import { join, resolve } from 'node:path'
 import { decodeWav, encodeWav } from './bench/audio.ts'
 import { energySpectrum, mid, type Pcm } from './bench/dsp.ts'
 import { measures, table } from './tones/measure.ts'
-import { LEVEL_MAX_DB, minus, noteSlot, peakOf, phonOf, levelSlots, refChart, shapeOf, spriteChart, stage, type Stage } from './tones/render.ts'
-import { NAME, ROUTE_WORDS, SOUND, VERSION, appendVersion, nextId, readSet, rowOf, slug, update, writeSet, type Part, type Row, type ToneSet, type Tune, type Version } from './tones/set.ts'
+import { LEVEL_MAX_DB, flac, noteSlot, peakOf, phonOf, levelSlots, refChart, shapeOf, spriteChart, stage, type Stage } from './tones/render.ts'
+import { NAME, ROUTE_WORDS, SOUND, VERSION, appendVersion, nextId, readSet, rowOf, slug, update, writeSet, type Part, type Row, type Sound, type ToneSet, type Tune, type Version } from './tones/set.ts'
 import { open as openBand, type Session as Band } from '../band/render.ts'
 import { scratch as noPinning } from '../band/manifest.ts'
 import { slotPcm } from '../band/slots.ts'
@@ -26,6 +26,8 @@ const USAGE = `npm run tones -- <command>
       a new row in a part, its first version the recording as made
   version <set> <part> <row> --from <version id> --voice "<Strudel controls>" --label "<two or three words>" --how "<plain words>"
       a new version of a row: the part's notes played with those controls, each note levelled to the game's, and the part's line rendered in each tune through the game's engine
+  refresh <set>
+      renders each sound of the set's bed alone in each tune, and stores the versions' recordings as FLAC
   sounds
       the sounds a row can be made from, as JSON
 
@@ -84,43 +86,51 @@ async function sprite(band: Band, set: string, part: Part, notes: number[], voic
   return r.pcm
 }
 
-async function ensureBase(st: Stage, set: string): Promise<ToneSet> {
+const SOUND_NAMES: Record<string, string> = { keys: 'chords', tine: 'ting', mallet: 'melody', bass: 'bass', kick: 'beat head', hat: 'shaker', rim: 'click', pulse: 'pulse', tic: 'tic', riser: 'riser' }
+const SILENT = 1e-6
+
+function keep(dir: string, file: string, bytes: Buffer): void {
+  const tmp = join(dir, `.${file}.${process.pid}`)
+  leftovers.add(tmp)
+  writeFileSync(tmp, bytes)
+  renameSync(tmp, join(dir, file))
+  leftovers.delete(tmp)
+}
+
+async function ensureBand(st: Stage, set: string, again = false): Promise<ToneSet> {
   const dir = dirOf(set), s = readSet(dir)
-  const voices = s.parts.map((p) => p.voice).sort()
-  if (voices.join() === s.silenced.join() && s.tunes.every((t) => s.base[t.name] && existsSync(join(dir, s.base[t.name])))) return s
-  for (const v of voices) st.place(v, null)
-  const base: Record<string, string> = {}
-  for (const t of s.tunes) {
-    base[t.name] = `base.${t.name}.${voices.join('-') || 'all'}.wav`
-    const tmp = join(dir, `.${base[t.name]}.${process.pid}`)
-    leftovers.add(tmp)
-    writeFileSync(tmp, encodeWav(await st.tune(s, t), 2))
-    renameSync(tmp, join(dir, base[t.name]))
-    leftovers.delete(tmp)
+  if (!again && s.band?.length && s.tunes.every((t) => s.band.every((b) => t.name in b.stems))) return s
+  for (const p of s.parts) st.place(p.voice, null)
+  const band: Sound[] = []
+  for (const part of st.parts) {
+    const stems: Record<string, string | null> = {}
+    for (const t of s.tunes) {
+      const pcm = await st.tune(s, t, [part])
+      stems[t.name] = peakOf(pcm) < SILENT ? null : `band.${part}.${t.name}.flac`
+      if (stems[t.name]) keep(dir, stems[t.name]!, flac(pcm, 2))
+    }
+    if (Object.values(stems).some(Boolean)) band.push({ part, name: SOUND_NAMES[part] ?? part, stems })
   }
-  const next = update(dir, (now) => { const next = { ...now, base, silenced: voices }; return { set: next, out: next } })!
-  for (const old of Object.values(s.base)) if (!Object.values(base).includes(old)) rmSync(join(dir, old), { force: true })
-  return next
+  return update(dir, (now) => { const next = { ...now, band }; return { set: next, out: next } })!
 }
 
 type Made = { sprite: Pcm; stems: Record<string, Pcm> }
 
-async function stems(st: Stage, dir: string, s: ToneSet, part: Part, pcm: Pcm): Promise<Made> {
-  for (const p of s.parts) st.place(p.voice, null)
+async function stems(st: Stage, s: ToneSet, part: Part, pcm: Pcm): Promise<Made> {
   st.place(part.voice, pcm)
   const out: Record<string, Pcm> = {}
-  for (const t of s.tunes) out[t.name] = minus(await st.tune(s, t), load(join(dir, s.base[t.name])))
+  for (const t of s.tunes) out[t.name] = await st.tune(s, t, [part.part])
   st.place(part.voice, null)
   return { sprite: pcm, stems: out }
 }
 
 function commit(set: string, partName: string, rowKey: string, made: Made, v: Pick<Version, 'label' | 'how' | 'voice' | 'from'>, newRow?: Row): Version {
   const tmp = scratch(set)
-  const temp = (tune: string | null) => join(tmp, tune === null ? `next.${process.pid}.sprite.wav` : `next.${process.pid}.stem.${tune}.wav`)
+  const temp = (tune: string | null) => join(tmp, tune === null ? `next.${process.pid}.sprite.wav` : `next.${process.pid}.stem.${tune}.flac`)
   const files: [string | null, Pcm, 1 | 2][] = [[null, made.sprite, 1], ...Object.entries(made.stems).map(([t, p]) => [t, p, 2] as [string, Pcm, 2])]
   for (const [k] of files) leftovers.add(temp(k))
   try {
-    for (const [k, p, ch] of files) writeFileSync(temp(k), encodeWav(p, ch))
+    for (const [k, p, ch] of files) writeFileSync(temp(k), k === null ? encodeWav(p, ch) : flac(p, ch))
     return place(set, partName, rowKey, made, v, files.map(([k]) => [k, temp(k)]), newRow)
   } finally {
     for (const [k] of files) forget(temp(k))
@@ -141,7 +151,7 @@ function place(set: string, partName: string, rowKey: string, made: Made, v: Pic
     const base = `${partName}.${rowKey}.${id}`
     const version: Version = {
       id, ...v, at: new Date().toISOString(), sprite: `${base}.wav`,
-      stems: Object.fromEntries(Object.keys(made.stems).map((t) => [t, `${base}.${t}.wav`])),
+      stems: Object.fromEntries(Object.keys(made.stems).map((t) => [t, `${base}.${t}.flac`])),
       shape: shapeOf(noteSlot(part, made.sprite).left, made.sprite.rate, part.slotMs),
     }
     next = appendVersion(next, partName, rowKey, version)
@@ -156,13 +166,13 @@ export async function shape(set: string, partName: string, rowKey: string, voice
   let st = tools?.st
   try {
     st ??= await staged(readSet(dir).commit)
-    const s = await ensureBase(st, set)
+    const s = await ensureBand(st, set)
     const part = partOf(s, partName), row = newRow ?? rowOf(s, partName, rowKey)
     const want = part.slots.map((_, i) => phonOf(slotPcm(gameSprite(dir, part), part.slotMs, i)))
     const { pcm, quiet } = levelSlots(await sprite(band, set, part, row.notes, voice), part.slotMs, want)
     for (const i of quiet) console.log(`warning: pitch ${part.slots[i]} would need over ${LEVEL_MAX_DB} dB more than the instrument's other notes to match the game's; it gets their gain instead, so it stays as quiet as the instrument plays it`)
     if (peakOf(pcm) > 0.99) throw new Error('levelled to the game, this voice would clip its sprite: its notes are too spiky')
-    return commit(set, partName, rowKey, await stems(st, dir, s, part, pcm), { ...meta, voice }, newRow)
+    return commit(set, partName, rowKey, await stems(st, s, part, pcm), { ...meta, voice }, newRow)
   } finally {
     if (!tools) { await band.close(); await st?.close() }
   }
@@ -179,7 +189,7 @@ function newSet(): void {
   const m = music.match(new RegExp(`${bed}: \\{ bpm: (\\d+), bars: (\\d+)`))
   if (!m) throw new Error(`client/music.ts at ${ref} has no bed ${bed}`)
   mkdirSync(dir, { recursive: true })
-  writeSet(dir, { why: flag('why') ?? '', ref, commit, bed, bars: Number(m[2]), loopMs: (Number(m[2]) * 240_000) / Number(m[1]), tunes, base: {}, silenced: [], parts: [] })
+  writeSet(dir, { why: flag('why') ?? '', ref, commit, bed, bars: Number(m[2]), loopMs: (Number(m[2]) * 240_000) / Number(m[1]), tunes, band: [], parts: [] })
   console.log(`made set ${set}: the ${bed} bed at ${ref} (${commit.slice(0, 7)}), heard ${tunes.map((t) => `${t.name} at ${t.intensity}`).join(', ')}`)
 }
 
@@ -202,8 +212,8 @@ async function newPart(): Promise<void> {
     update(dir, (now) => ({ set: { ...now, parts: [...now.parts, part] }, out: null }))
     added = true
     const row: Row = { key: GAME, name: `${ref.sound.replace(/_/g, ' ')}, as the game plays it`, about: `client/band/${voiceName}.strudel at ${s.ref}`, sound: ref.sound, transpose: chart.transpose ?? 0, notes: ref.notes, versions: [], current: '1', chat: [] }
-    const base = await ensureBase(st, set)
-    const made = await stems(st, dir, base, part, own)
+    const base = await ensureBand(st, set)
+    const made = await stems(st, base, part, own)
     commit(set, partName, GAME, made, { label: 'in the game', how: `the ${voiceName} sprite the game plays at ${s.ref}, as it is`, voice: ref.voice, from: null }, row)
     const loudest = base.tunes.at(-1)!.name
     update(dir, (now) => ({ set: { ...now, parts: now.parts.map((p) => p.part === partName ? { ...p, gain: Math.round((peakOf(made.stems[loudest]) / peakOf(own)) * 10000) / 10000 } : p) }, out: null }))
@@ -260,6 +270,29 @@ async function newVersion(): Promise<void> {
   console.log(table([{ name: `from ${from}`, m: m(was.sprite) }, { name: `new ${v.id}`, m: m(v.sprite) }]))
 }
 
+async function refresh(): Promise<void> {
+  const set = named(words[1], 'set'), dir = dirOf(set)
+  const st = await staged(readSet(dir).commit)
+  try {
+    await ensureBand(st, set, true)
+  } finally {
+    await st.close()
+  }
+  const old = readSet(dir) as ToneSet & { base?: Record<string, string> }, gone: string[] = Object.values(old.base ?? {})
+  const flacOf = (file: string) => file.replace(/\.wav$/, '.flac')
+  for (const p of old.parts) for (const r of p.rows) for (const v of r.versions) for (const file of Object.values(v.stems)) {
+    if (!file.endsWith('.wav')) continue
+    if (!existsSync(join(dir, flacOf(file)))) keep(dir, flacOf(file), flac(load(join(dir, file)), 2))
+    gone.push(file)
+  }
+  update(dir, (now) => {
+    const { base: _base, silenced: _silenced, ...rest } = now as ToneSet & { base?: unknown; silenced?: unknown }
+    return { set: { ...rest, parts: rest.parts.map((p) => ({ ...p, rows: p.rows.map((r) => ({ ...r, versions: r.versions.map((v) => ({ ...v, stems: Object.fromEntries(Object.entries(v.stems).map(([t, f]) => [t, flacOf(f)])) })) })) })) }, out: null }
+  })
+  for (const file of gone) rmSync(join(dir, file), { force: true })
+  console.log(`refreshed ${set}: ${readSet(dir).band.map((b) => `${b.name} (${Object.entries(b.stems).filter(([, f]) => f).map(([t]) => t).join(', ')})`).join('; ')}`)
+}
+
 async function sounds(): Promise<void> {
   const maps = sampleMaps()
   if (!maps) throw new Error('the sample maps are not all in cache/band/instruments/: run npm run band once')
@@ -285,6 +318,7 @@ if (import.meta.main) {
     else if (command === 'part') await newPart()
     else if (command === 'row') await newRow()
     else if (command === 'version') await newVersion()
+    else if (command === 'refresh') await refresh()
     else if (command === 'sounds') await sounds()
     else console.log(USAGE)
   } catch (err) {

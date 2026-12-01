@@ -8,7 +8,8 @@ export type Said = { who: 'you' | 'shaper'; text: string; version?: string; made
 export type Row = { key: string; name: string; about: string; sound: string; transpose: number; notes: number[]; versions: Version[]; current?: string; chat?: Said[]; pending?: { since: string; about: string; after?: string; pid?: number } | null; session?: string }
 export type Part = { part: string; about: string; voice: string; note: number; hold: number; slotMs: number; slots: number[]; gain: number; current?: string; rows: Row[] }
 export type Tune = { name: string; intensity: number }
-export type ToneSet = { why: string; ref: string; commit: string; bed: string; bars: number; loopMs: number; tunes: Tune[]; base: Record<string, string>; silenced: string[]; parts: Part[] }
+export type Sound = { part: string; name: string; stems: Record<string, string | null> }
+export type ToneSet = { why: string; ref: string; commit: string; bed: string; bars: number; loopMs: number; tunes: Tune[]; band: Sound[]; parts: Part[] }
 
 export const NAME = /^[a-z0-9][a-z0-9-]{0,39}$/
 export const ROUTE_WORDS = ['row', 'say', 'current']
