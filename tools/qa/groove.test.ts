@@ -30,7 +30,7 @@ test('a driven synth keeps its drive fixed and takes each note\'s level after it
   const pick: Pick = { part: 'bass', name: 'bass', voice: '', notes: [], holdMs: 0, chartMs: 0, slotGain: [], level: 2 }
   const note = (gain: number): Layer => ({ source: 'sawtooth', freq: 110, attack: 6, decay: 160, level: 0.7, sustain: 600, release: 79, gain, drive: 1.5 })
   const text = synthLayer(pick, [ev(0, 0, [note(0.2)]), ev(0, 8, [note(0.1)])], 1, 4)
-  assert.match(text, /\.gain\(1\)\.distort\("4:1:soft"\)/)
+  assert.match(text, /\.gain\(1\)\.distort\("1\.609\d*:1:soft"\)/)
   assert.match(text, /\.postgain\("\[2 ~@7 1 ~@7\]"\)/)
 })
 

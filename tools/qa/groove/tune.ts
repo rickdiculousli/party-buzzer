@@ -95,7 +95,7 @@ function synthChain(l: Layer): string {
   const f = l.filter
   const filter = !f ? '' : f.type === 'lowpass' ? `.lpf(${num(f.freq)}).lpq(${num(f.q ?? 1)})` : f.type === 'highpass' ? `.hpf(${num(f.freq)}).hpq(${num(f.q ?? 1)})` : `.bpf(${num(f.freq)}).bpq(${num(f.q ?? 1)})`
   const glide = l.freqTo !== undefined && l.freq !== undefined ? `.freq(${num(l.freqTo)}).penv(${num(12 * Math.log2(l.freq / l.freqTo))}).pattack(0).pdecay(${num((held(l) + (l.release ?? 0)) / 1000)}).psustain(0)` : ''
-  const drive = l.drive ? `.gain(1).distort("${num(l.drive / DRIVE_GAIN - 1)}:1:soft")` : ''
+  const drive = l.drive ? `.gain(1).distort("${num(Math.log(l.drive / DRIVE_GAIN))}:1:soft")` : ''
   return `.s("${source}")${glide}${env}${filter}${drive}${space(l)}`
 }
 
