@@ -126,20 +126,20 @@ type Voice = { channels: 1 | 2; slotMs: number; slots: readonly (number | string
 
 const SIXTEENTH = 'export function sixteenth('
 
-export type Stand = { voice: string; k: number; slot?: string }
+export type Stand = { voice: string; k: number; slot?: string; tone?: boolean }
 
 export function onlyParts(music: string): string {
   if (!music.includes(SIXTEENTH)) throw new Error('client/music.ts at this commit has no sixteenth() to pick parts from')
   return `${music.replace(SIXTEENTH, 'function everyPart(')}
 export function sixteenth(bed: Bed, n: number, intensity: number, seed: number): Note[] {
-  const { benchParts: only, benchSteps: steps, benchStand: stand } = globalThis as { benchParts?: string[]; benchSteps?: number; benchStand?: Record<string, { voice: string; k: number; slot?: string }> }
+  const { benchParts: only, benchSteps: steps, benchStand: stand } = globalThis as { benchParts?: string[]; benchSteps?: number; benchStand?: Record<string, { voice: string; k: number; slot?: string; tone?: boolean }> }
   if (steps !== undefined && n >= steps) return []
   return everyPart(bed, n, intensity, seed).filter((note) => !only || only.includes(note.part)).map((note) => {
     const s = stand?.[note.part]
     if (!s) return note
     const first = note.layers[0], end = (l: (typeof note.layers)[number]) => (l.delay ?? 0) + (l.attack ?? 0) + (l.decay ?? 0) + (l.sustain ?? 0)
     const slot = s.slot ?? Math.round(69 + 12 * Math.log2((first.freq ?? 440) / 440))
-    const layer = { ...slotOf(s.voice as VoiceName, slot as Slot), attack: first.attack ?? 0, level: 1, sustain: Math.max(...note.layers.map(end)) - (first.attack ?? 0), release: Math.max(...note.layers.map((l) => l.release ?? 0)), gain: (first.gain ?? 1) * s.k, pan: first.pan, room: first.room, hall: first.hall }
+    const layer = { ...slotOf(s.voice as VoiceName, slot as Slot), attack: first.attack ?? 0, level: 1, sustain: Math.max(...note.layers.map(end)) - (first.attack ?? 0), release: Math.max(...note.layers.map((l) => l.release ?? 0)), gain: (first.gain ?? 1) * s.k, pan: first.pan, room: first.room, hall: first.hall, ...(s.tone && first.filter ? { filter: first.filter } : {}) }
     return { ...note, layers: [layer] }
   })
 }
@@ -163,12 +163,34 @@ export function onlyVoices(charts: string): string {
 `)
 }
 
+export function encodeFloatWav(p: Pcm, channels: 1 | 2 = 2): Buffer {
+  const frames = p.left.length, block = channels * 4
+  const out = Buffer.alloc(44 + frames * block)
+  out.write('RIFF', 0, 'ascii')
+  out.writeUInt32LE(36 + frames * block, 4)
+  out.write('WAVEfmt ', 8, 'ascii')
+  out.writeUInt32LE(16, 16)
+  out.writeUInt16LE(3, 20)
+  out.writeUInt16LE(channels, 22)
+  out.writeUInt32LE(p.rate, 24)
+  out.writeUInt32LE(p.rate * block, 28)
+  out.writeUInt16LE(block, 32)
+  out.writeUInt16LE(32, 34)
+  out.write('data', 36, 'ascii')
+  out.writeUInt32LE(frames * block, 40)
+  for (let i = 0; i < frames; i++) {
+    out.writeFloatLE(p.left[i], 44 + i * block)
+    if (channels === 2) out.writeFloatLE(p.right[i], 48 + i * block)
+  }
+  return out
+}
+
 export function flac(p: Pcm, channels: 1 | 2): Buffer {
   return execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'wav', '-i', 'pipe:0', '-compression_level', '8', '-f', 'flac', 'pipe:1'], { input: encodeWav(p, channels), maxBuffer: 1 << 28 })
 }
 
 export type Voices = Record<string, { slotMs: number; slots?: (number | string)[] }>
-export type Line = { pitches: number[]; usual: number; hold: number; release: number; gain: number }
+export type Line = { pitches: number[]; usual: number; hold: number; release: number; gain: number; tone: boolean }
 
 export type Stage = {
   engine: Engine
@@ -185,8 +207,9 @@ export type Stage = {
 }
 
 const SEEDS = 64
+const SWEEP = 200
 
-type Played = { t: number; part: string; layers: { freq?: number; gain?: number; delay?: number; attack?: number; decay?: number; sustain?: number; release?: number }[] }
+type Played = { t: number; part: string; layers: { freq?: number; gain?: number; delay?: number; attack?: number; decay?: number; sustain?: number; release?: number; filter?: { freq: number } }[] }
 
 export function lineOf(notes: Played[]): Line {
   if (!notes.length) throw new Error('the part plays no notes in this bed')
@@ -198,9 +221,10 @@ export function lineOf(notes: Played[]): Line {
   return {
     pitches: [...count.keys()].sort((a, b) => a - b),
     usual: [...count.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0],
-    hold: Math.round(Math.max(...notes.flatMap((n) => n.layers.map(end)))),
-    release: Math.round(Math.max(...notes.flatMap((n) => n.layers.map((l) => l.release ?? 0)))),
+    hold: Math.round(notes.reduce((m, n) => n.layers.reduce((k, l) => Math.max(k, end(l)), m), 0)),
+    release: Math.round(notes.reduce((m, n) => n.layers.reduce((k, l) => Math.max(k, l.release ?? 0), m), 0)),
     gain: gains[Math.floor((gains.length - 1) / 2)],
+    tone: new Set(notes.map((n) => n.layers[0].filter?.freq)).size > 1,
   }
 }
 
@@ -228,7 +252,7 @@ export async function stage(commit: string, opened: (root: string) => void = () 
     if (!plain) wrapped ??= openEngine(commit, prepare(true)).then((e) => {
       roots.push(e.root)
       opened(e.root)
-      for (const [voice, pcm] of placed) writeFileSync(join(e.root, 'client', 'public', 'sounds', 'band', `${voice}.wav`), encodeWav(pcm, 1))
+      for (const [voice, pcm] of placed) writeFileSync(join(e.root, 'client', 'public', 'sounds', 'band', `${voice}.wav`), encodeFloatWav(pcm, 1))
       return e
     })
     const r = await (plain ? engine : await wrapped!).render({ actions: [{ at: 0, bed: set.bed, intensity: tune.intensity, offsetMs: LEAD_S * 1000 }], seconds: LEAD_S + set.loopMs / 1000 + TAIL_S + longer, seed: SEED, globals: { benchParts: parts, benchSteps: set.bars * 16, ...(plain ? {} : { benchVoices: voices, benchStand: stand }) } })
@@ -252,7 +276,7 @@ export async function stage(commit: string, opened: (root: string) => void = () 
       if (ours) sprite(voice)
       if (!now) return void placed.delete(voice)
       placed.set(voice, now)
-      for (const root of roots) writeFileSync(join(root, 'client', 'public', 'sounds', 'band', `${voice}.wav`), encodeWav(now, 1))
+      for (const root of roots) writeFileSync(join(root, 'client', 'public', 'sounds', 'band', `${voice}.wav`), encodeFloatWav(now, 1))
     },
     gaps(set, tune, part) {
       const barMs = set.loopMs / set.bars
@@ -260,7 +284,8 @@ export async function stage(commit: string, opened: (root: string) => void = () 
     },
     line(set, part) {
       const notes: Played[] = []
-      for (const t of set.tunes) for (let seed = 1; seed <= SEEDS; seed++) for (let i = 0; i < set.bars; i++) notes.push(...game.bar(set.bed, i, t.intensity, seed).filter((n) => n.part === part))
+      const levels = [...set.tunes.map((t) => t.intensity), ...Array.from({ length: SWEEP + 1 }, (_, i) => i / SWEEP)]
+      for (const level of levels) for (let seed = 1; seed <= SEEDS; seed++) for (let i = 0; i < set.bars; i++) notes.push(...game.bar(set.bed, i, level, seed).filter((n) => n.part === part))
       return lineOf(notes)
     },
     async tune(set, tune, parts, voices, stand) {

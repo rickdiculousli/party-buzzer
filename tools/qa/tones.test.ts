@@ -311,6 +311,7 @@ export function sixteenth(bed: Bed, n: number, intensity: number, seed: number):
     { part: 'keys', t: 0, layers: [{ source: 'triangle', freq: 261.6256, attack: 8, decay: 600, level: 0.65, sustain: 1950, release: 390, gain: 0.1, pan: -0.4, room: 0.2 }] },
     { part: 'rim', t: 0, layers: [{ source: 'sine', freq: 1046.5, attack: 1, decay: 14, sustain: 4, release: 10, gain: 0.2, pan: -0.3, room: 0.2 }, { source: 'sine', freq: 860, delay: 10, attack: 8, decay: 110, release: 240, gain: 0.03 }] },
     { part: 'bass', t: 0, layers: [{ source: 'sawtooth', freq: 110, attack: 6, decay: 160, sustain: 40, release: 79, gain: 0.17 }] },
+    { part: 'pulse', t: 0, layers: [{ source: 'sawtooth', freq: 220, attack: 4, decay: 120, sustain: 60, release: 51.5, gain: 0.3, drive: 1, filter: { type: 'lowpass', freq: 1470, q: 3 } }] },
   ]
 }
 `
@@ -320,9 +321,11 @@ export function sixteenth(bed: Bed, n: number, intensity: number, seed: number):
     writeFileSync(join(dir, 'music.ts'), onlyParts(music).replace('const { benchParts', 'type VoiceName = string\ntype Slot = number | string\n  const { benchParts'))
     writeFileSync(join(dir, 'charts.ts'), charts)
     const m = await import(join(dir, 'music.ts'))
-    const g = globalThis as { benchStand?: Record<string, { voice: string; k: number; slot?: string }> }
-    g.benchStand = { keys: { voice: 'keys', k: 2 }, rim: { voice: 'rim', k: 1.5, slot: 'click' } }
-    const [keys, rim, bass] = m.sixteenth('groove', 0, 1, 1)
+    const g = globalThis as { benchStand?: Record<string, { voice: string; k: number; slot?: string; tone?: boolean }> }
+    g.benchStand = { keys: { voice: 'keys', k: 2 }, rim: { voice: 'rim', k: 1.5, slot: 'click' }, pulse: { voice: 'keys', k: 1, tone: true } }
+    const [keys, rim, bass, pulsed] = m.sixteenth('groove', 0, 1, 1)
+    assert.deepEqual(pulsed.layers[0].filter, { type: 'lowpass', freq: 1470, q: 3 }, 'a line with tone carries each note\'s filter onto the sheet')
+    assert.equal(pulsed.layers[0].drive, undefined, 'drive is the synth\'s own voice and stays behind')
     assert.deepEqual(keys.layers, [{ source: { file: '/sounds/band/keys.wav' }, head: 0, attack: 8, level: 1, sustain: 2550, release: 390, gain: 0.2, pan: -0.4, room: 0.2, hall: undefined }])
     assert.equal(rim.layers.length, 1)
     assert.equal(rim.layers[0].sustain, 127, 'the longest layer ends 128 ms in, so the stand-in holds that long')
@@ -338,5 +341,8 @@ export function sixteenth(bed: Bed, n: number, intensity: number, seed: number):
     { t: 0, part: 'keys', layers: [{ freq: 329.6276, gain: 0.06, attack: 8, decay: 600, sustain: 0, release: 390 }] },
     { t: 1, part: 'keys', layers: [{ freq: 261.6256, gain: 0.1, attack: 8, decay: 600, sustain: 1950, release: 390 }] },
   ])
-  assert.deepEqual(line, { pitches: [60, 64], usual: 60, hold: 2558, release: 390, gain: 0.1 })
+  assert.deepEqual(line, { pitches: [60, 64], usual: 60, hold: 2558, release: 390, gain: 0.1, tone: false })
+  const pulse = (freq: number, cutoff: number) => ({ t: 0, part: 'pulse', layers: [{ freq, gain: 0.3, attack: 4, decay: 120, sustain: 60, release: 51.5, filter: { freq: cutoff } }] })
+  assert.equal(lineOf([pulse(220, 600), pulse(220, 3600)]).tone, true, 'a filter that moves with the bed is part of the line')
+  assert.equal(lineOf([pulse(110, 420), pulse(98, 420)]).tone, false, 'a fixed filter is the synth\'s own voice')
 })

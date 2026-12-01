@@ -1189,7 +1189,7 @@ pitch, or with `control` `n` the variant of its sound for that hit),
 `current` (its base, the version his words shape), `versions`, `chat`,
 `pending` and `session`. A version has `id`, `label`, `how`, `voice` (the
 Strudel chain), `from`, `at`, `sprite` (the part's sprite played with that
-voice, a WAV), `stems` (per tune, the part's line in the bed, a FLAC),
+voice, a 32-bit float WAV so a levelled spiky sound does not clip), `stems` (per tune, the part's line in the bed, a FLAC),
 `shape` (its note's level over its window, in dB), and `hold` and `slotMs`
 (how long each note is held, and the window each note has in the sheet;
 the part's `hold` and `slotMs` when absent), `gains` (each slot's gain in
@@ -1273,23 +1273,37 @@ same way with the row's `control` (`note` or `n`) carrying one value per
 slot (`chart.ts`). A hit has no pitch, so `version` prints only the
 measures that need none, and a new instrument for it is not tuned to an
 octave. A synthesized part's slots are the pitches its line plays over the
-set's bars and tunes across many seeds (`line` in `tones/render.ts`), or
+set's bars, at the set's tunes and at every intensity from 0 to 1 in steps
+of 0.005 (a countdown ramps through all of them; the tension's riser climbs
+six pitches above 0.9), across many seeds (`line` in `tones/render.ts`), or
 one named hit; its `hold` is its longest note (the longest layer's delay,
 attack, decay and sustain) and its window that plus the game's release. A
 row of it plays the line through the copied commit's `client/music.ts`,
 whose `sixteenth` is wrapped (page global `benchStand`) to replace each of
 the part's notes with one layer of the sheet: the slot for its pitch, held
 as long as the game holds that note and let go over the game's release, at
-its own gain times the version's `lineGain`, with its own pan and room; the
+its own gain times the version's `lineGain`, with its own pan and room, and
+with its own filter where the line moves it (`tone`: the filter changes
+from note to note or with the bed's level, as the tension's pulse opens from
+600 to 3600 Hz; a fixed filter or a drive belongs to the synthesizer's own
+voice and stays behind, as do every layer after the first, such as the
+riser's noise swell); the
 sheet's voice is added to the charts for that render (`benchVoices`, which
 also gives a band voice another window). Each slot of such a sheet is
 levelled to the others (the median, over its first second), and
 `lineGain` is set so the line's loudness as heard, averaged over the half
 bars where the game's line sounds, matches the game's across the tunes; the
 command prints what is left per tune and per half bar. `--hold` is refused
-there: the music holds each note.
+there: the music holds each note. The tension set is made by the same
+commands on its own bed:
 
-The page plays one recording per sound of the tune, for the chosen level,
+  npm run tones -- new tension --ref a053f16 --bed tension --tunes "calm@0.1 octave@0.5 rising@0.95 full@1"
+  npm run tones -- part tension tic --voice brush --about "the brush tap"
+  npm run tones -- part tension pulse --synth --about "the pulse"
+  npm run tones -- part tension riser --synth --about "the riser"
+
+
+The page opens on the set last chosen in this browser, else the first. It plays one recording per sound of the tune, for the chosen level,
 as looping buffers started on one clock (`client/bench/mixer.ts`): a swap
 starts the new buffer at the loop's position and crossfades over 12 ms, and
 the old one plays until the new one is decoded, so the music never stops or
