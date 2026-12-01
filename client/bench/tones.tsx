@@ -1,6 +1,7 @@
 import { render } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Part, Row, Said, ToneSet, Version } from '../../tools/qa/tones/set.ts'
+import { spriteChart } from '../../tools/qa/tones/chart.ts'
 import { ahead, isRunning, layerOf, listen, play, playNote, position, setLayer, stop } from './mixer.ts'
 
 type Shaping = ToneSet & { id: string }
@@ -193,7 +194,7 @@ function Talk({ set, spot, focused, draft, error, now, onDraft, onSend, onPick, 
       <section class="shaper__about" aria-label="what this version is">
         <p class="shaper__how">{focused.how}</p>
         <p class="shaper__meta">{madeBy(spot.row, focused)}{focused.from ? `, from v${focused.from}` : ''}, {clock(focused.at)}</p>
-        <p class="shaper__meta shaper__rings">Each note is held <span class="readout readout--ms">{seconds(holdOf(spot.part, focused))}</span>, rings <span class="readout readout--ms">{seconds(ringOf(spot.part, focused))}</span> before it turns faint, and has <span class="readout readout--ms">{seconds(windowOf(spot.part, focused))}</span> of room in the sheet.</p>
+        <p class="shaper__meta shaper__rings">Each {typeof spot.part.note === 'number' ? 'note' : 'hit'} is held <span class="readout readout--ms">{seconds(holdOf(spot.part, focused))}</span>, rings <span class="readout readout--ms">{seconds(ringOf(spot.part, focused))}</span> before it turns faint, and has <span class="readout readout--ms">{seconds(windowOf(spot.part, focused))}</span> of room in the sheet.</p>
         <Shape points={focused.shape} span={windowOf(spot.part, focused) / axisOf(spot.part)} axisMs={axisOf(spot.part)} big />
       </section>
       <ol class="shaper__chat">
@@ -238,7 +239,7 @@ function AddRow({ set, part, sounds, waiting, onAdded }: { set: Shaping; part: P
   }
   return (
     <form class="shaper__add" onSubmit={(e) => { e.preventDefault(); void add() }}>
-      <input class="input" list={`sounds-${part.part}`} placeholder="another instrument: gm_marimba, or a name and a variant" value={text} disabled={state.busy} onInput={(e) => setText((e.target as HTMLInputElement).value)} />
+      <input class="input" list={`sounds-${part.part}`} placeholder={`another instrument: ${typeof part.note === 'number' ? 'gm_marimba' : 'conga'}, or a name and a variant`} value={text} disabled={state.busy} onInput={(e) => setText((e.target as HTMLInputElement).value)} />
       <datalist id={`sounds-${part.part}`}>{sounds.map((n) => <option key={n} value={n} />)}</datalist>
       <button class="btn btn--ghost" disabled={state.busy || !text.trim()}>{state.busy ? (waiting ? 'Waiting for the shaper to finish, then about ten seconds…' : 'Adding, about ten seconds…') : 'Add instrument'}</button>
       {state.error && <span class="shaper__error">{state.error}</span>}
@@ -249,7 +250,10 @@ function AddRow({ set, part, sounds, waiting, onAdded }: { set: Shaping; part: P
 function handover(set: Shaping): string {
   return [`tone set ${set.id}: the ${set.bed} bed at ${set.ref}`, ...set.parts.filter((p) => p.rows.length).map((p) => {
     const row = pickOf(p), v = currentOf(row)
-    return `${p.part} (${p.voice}): ${row.name}, v${v.id} "${v.label}"; voice ${v.voice}; held ${holdOf(p, v)} ms, window ${windowOf(p, v)} ms (slotMs); sprite .qa/sound/tones/${set.id}/${v.sprite}`
+    const chart = row.key === 'game' && v.from === null
+      ? `the game's own chart, client/band/${p.voice}.strudel at ${set.ref}`
+      : `chart ${spriteChart(row.notes, holdOf(p, v), windowOf(p, v), `${v.voice}${v.gains ? `.gain("<${v.gains.join(' ')}>")` : ''}`, row.control ?? 'note').trim().replace(/\n+/g, ' ')}${v.gains ? '' : ' (gains not recorded: level each slot to the sprite)'}`
+    return `${p.part} (${p.voice}, slots ${p.slots.join(' ')}): ${row.name}, v${v.id} "${v.label}"; held ${holdOf(p, v)} ms, window ${windowOf(p, v)} ms (slotMs); ${chart}; sprite .qa/sound/tones/${set.id}/${v.sprite}`
   })].join('\n')
 }
 
@@ -267,7 +271,7 @@ function App() {
   const [noting, setNoting] = useState('')
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [sounds, setSounds] = useState<string[]>([])
+  const [sounds, setSounds] = useState<{ pitched: string[]; unpitched: string[] }>({ pitched: [], unpitched: [] })
   const [showHand, setShowHand] = useState(false)
   const [now, setNow] = useState(Date.now())
   const seen = useRef<Set<string> | null>(null)
@@ -290,7 +294,7 @@ function App() {
     let timer = 0
     const tick = () => { void reload().finally(() => { timer = window.setTimeout(tick, pending.current ? 2000 : 10000) }) }
     tick()
-    fetch('./__bench/sounds').then((r) => r.json()).then((j: { pitched?: string[] }) => { if (j.pitched) setSounds(j.pitched) }).catch(() => {})
+    fetch('./__bench/sounds').then((r) => r.json()).then((j: { pitched?: string[]; unpitched?: string[] }) => { if (j.pitched && j.unpitched) setSounds({ pitched: j.pitched, unpitched: j.unpitched }) }).catch(() => {})
     const clockTimer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => { clearTimeout(timer); clearInterval(clockTimer); stop() }
   }, [])
@@ -322,8 +326,10 @@ function App() {
     setTune((t) => (set.tunes.some((x) => x.name === t) ? t : set.tunes.at(-1)!.name))
     setFocus((f) => {
       if (f && spots.some((s) => s.part.part === f.part && s.row.key === f.row)) return f
-      const first = spots[0]
-      return first ? { part: first.part.part, row: first.row.key, version: currentOf(first.row).id } : null
+      const part = set.parts.find((p) => p.rows.length)
+      if (!part) return null
+      const row = pickOf(part)
+      return { part: part.part, row: row.key, version: currentOf(row).id }
     })
   }, [set])
 
@@ -370,6 +376,14 @@ function App() {
     ahead([...sounding, ...mine, ...near, ...everything, ...otherTunes], [...sounding, ...mine, ...near])
   }, [set, tune, focus])
 
+  const openPart = spot?.part.part
+  const shownPart = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (!openPart) return
+    if (shownPart.current !== undefined && shownPart.current !== openPart) document.querySelector(`[data-lane="${openPart}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    shownPart.current = openPart
+  }, [openPart])
+
   const heardOf = (s: Spot) => (v: Version): Heard => {
     if (!set || !tune || !playing) return noting === `${s.part.part}/${s.row.key}/${v.id}` ? 'sounding' : ''
     const voice = voices.find((x) => x.key === s.part.part)
@@ -410,6 +424,10 @@ function App() {
     const base = currentOf(s.row), k = keyOf(s.part.part, s.row.key)
     if (v.id !== base.id) { last.current[`${k}:flip`] = v.id; pick(s, base) }
     else { const back = versionOf(s.row, last.current[`${k}:flip`] ?? ''); if (back) pick(s, back) }
+  }
+  const openLane = (part: Part) => {
+    const row = pickOf(part)
+    pick({ part, row }, versionOf(row, last.current[keyOf(part.part, row.key)] ?? '') ?? currentOf(row), false)
   }
   const flipVoice = (voice: Voice, solo: boolean) => {
     if (solo) return setAlone((a) => (a === voice.key ? null : voice.key))
@@ -516,7 +534,7 @@ function App() {
         <div class="shaper__voices" role="group" aria-label="sounds of the tune">
           {voices.map((v, i) => {
             const here = !!v.stems[tune], on = here && audible(v)
-            return (
+            const pill = (
               <button key={v.key} type="button" class={`shaper__voice${on ? ' is-on' : ''}${!here ? ' is-absent' : ''}${alone === v.key ? ' is-alone' : ''}${v.key === spot.part.part ? ' is-shaping' : ''}`}
                 aria-pressed={on} disabled={!here} title={here ? `${v.name}: ${on ? 'on' : 'off'}; shift-click to hear it alone` : `${v.name} does not play at the ${tune} level`}
                 onClick={(e) => flipVoice(v, e.shiftKey)}>
@@ -524,6 +542,13 @@ function App() {
                 {here ? <span class="key">{i + 1}</span> : <span class="shaper__voice-absent">not at {tune}</span>}
               </button>
             )
+            const lane = set.parts.find((p) => p.part === v.key && p.rows.length)
+            return lane ? (
+              <span key={v.key} class={`shaper__voice-pair${v.key === spot.part.part ? ' is-open' : ''}`}>
+                {pill}
+                <button type="button" class="shaper__voice-open" aria-label={`shape the ${v.name}`} title={`shape the ${v.name}`} disabled={v.key === spot.part.part} onClick={() => openLane(lane)} />
+              </span>
+            ) : pill
           })}
           <button class={`btn ${alone ? 'btn--primary' : 'btn--ghost'} shaper__solo`} aria-pressed={alone === spot.part.part} onClick={() => setAlone((a) => (a === spot.part.part ? null : spot.part.part))} title={`${voices.find((v) => v.key === spot.part.part)?.name ?? spot.part.part} alone, and back`}>{alone ? `${voices.find((v) => v.key === alone)?.name ?? alone} alone` : 'Solo'}<span class="key">S</span></button>
           <button class="btn btn--ghost shaper__all" disabled={!alone && !off.length} onClick={everyVoice}>All<span class="key">A</span></button>
@@ -532,11 +557,25 @@ function App() {
       </div>
       <main class="shaper__main">
         <div class="shaper__lanes">
+          <nav class="shaper__index" aria-label="the sounds you can shape">
+            {set.parts.filter((p) => p.rows.length).map((part) => {
+              const pick0 = pickOf(part), base = currentOf(pick0), open = spot.part === part
+              return (
+                <button key={part.part} type="button" class={`shaper__fold${open ? ' is-open' : ''}`} aria-current={open} onClick={() => { if (!open) openLane(part) }}>
+                  <span class="shaper__fold-title">{part.about || part.part}</span>
+                  <span class="shaper__fold-pick">in the tune: <b>{pick0.name} v{base.id}</b> {base.label}</span>
+                  <span class="shaper__fold-count">{part.rows.length} {part.rows.length === 1 ? 'instrument' : 'instruments'} · {part.rows.reduce((n, r) => n + r.versions.length, 0)} versions{part.rows.some((r) => r.pending) ? ' · the shaper is working' : ''}</span>
+                  <span class="shaper__fold-open">{open ? 'open below' : 'shape'}</span>
+                </button>
+              )
+            })}
+          </nav>
           {set.parts.filter((p) => p.rows.length).map((part) => {
             const tuned = soundingOf(part), pick0 = pickOf(part), base = currentOf(pick0)
             const lit = spot.part.part === part.part
+            if (!lit) return null
             return (
-              <section key={part.part} class={`shaper__lane${lit ? ' is-lit' : ''}`} aria-label={part.about || part.part}>
+              <section key={part.part} class={`shaper__lane${lit ? ' is-lit' : ''}`} data-lane={part.part} aria-label={part.about || part.part}>
                 <header class="shaper__lane-head">
                   <h2 class="shaper__lane-title">{part.about || part.part}</h2>
                   <span class="shaper__lane-pick">in the tune: <b>{pick0.name} v{base.id}</b> {base.label}</span>
@@ -547,7 +586,7 @@ function App() {
                       <span class="shaper__previewing-keys"><span class="key">↵</span> make current <span class="key">X</span> flip with {tuned.row === pick0 ? '' : `${tuned.row.name} `}v{currentOf(tuned.row).id}</span>
                     </span>
                   )}
-                  <span class="shaper__lane-note">every note levelled to the game's {part.voice}</span>
+                  <span class="shaper__lane-note">every {typeof part.note === 'number' ? 'note' : 'hit'} levelled to the game's {part.voice}</span>
                 </header>
                 {part.rows.map((row) => {
                   const s = { part, row }
@@ -566,7 +605,7 @@ function App() {
                     </div>
                   )
                 })}
-                <AddRow set={set} part={part} sounds={sounds} waiting={set.parts.some((x) => x.rows.some((y) => y.pending))} onAdded={() => void reload()} />
+                <AddRow set={set} part={part} sounds={typeof part.note === 'number' ? sounds.pitched : sounds.unpitched} waiting={set.parts.some((x) => x.rows.some((y) => y.pending))} onAdded={() => void reload()} />
               </section>
             )
           })}

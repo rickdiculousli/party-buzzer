@@ -17,19 +17,28 @@ export const LEVEL_MAX_DB = 20
 const SHAPE_POINTS = 48
 const SHAPE_FLOOR = -48
 
-export function spriteChart(notes: number[], hold: number, slotMs: number, voice: string): string {
-  const cell = (n: number) => (hold < slotMs ? `[${n}@${hold} ~@${slotMs - hold}]` : String(n))
-  return `setcpm(60/${slotMs / 1000})\n\n$: note("<${notes.map(cell).join(' ')}>")${voice}\n`
-}
+export { spriteChart } from './chart.ts'
 
-export function refChart(text: string, slotMs: number): { notes: number[]; voice: string; hold: number; sound: string } {
-  const m = text.match(/note\("<([-\d.\s]+)>"\)(\.[^\n]*)/)
-  if (!m) throw new Error('the chart is not note("<n n ...>") followed by its controls')
-  const clip = m[2].match(/\.clip\(([\d.]+)\)/)
-  const voice = m[2].replace(/\.clip\([^)]*\)/, '').replace(/\.gain\(("[^"]*"|[^)]*)\)/, '').trim()
-  const sound = voice.match(/^\.s\("([a-z0-9_]+)"\)/)
-  if (!sound) throw new Error('the chart\'s controls do not start with .s("<sound>")')
-  return { notes: m[1].trim().split(/\s+/).map(Number), voice, hold: clip ? Math.round(Number(clip[1]) * slotMs) : slotMs, sound: sound[1] }
+export type RefChart = { notes: number[]; control?: 'n'; voice: string; hold: number; sound: string }
+
+export function refChart(text: string, slotMs: number, slots = 0): RefChart {
+  const pitched = text.match(/note\("<([-\d.\s]+)>"\)(\.[^\n]*)/), hits = text.match(/^\s*s\("([^"]+)"\)(\.[^\n]*)?$/m)
+  const chain = pitched?.[2] ?? hits?.[2] ?? ''
+  if (!pitched && !hits) throw new Error('the chart is not note("<n n ...>") or s("<sound:n ...>") followed by its controls')
+  const clip = chain.match(/\.clip\(([\d.]+)\)/)
+  const hold = clip ? Math.round(Number(clip[1]) * slotMs) : slotMs
+  const rest = chain.replace(/\.clip\([^)]*\)/, '').replace(/\.gain\(("[^"]*"|[^)]*)\)/, '').trim()
+  if (pitched) {
+    const sound = rest.match(/^\.s\("([a-z0-9_]+)"\)/)
+    if (!sound) throw new Error('the chart\'s controls do not start with .s("<sound>")')
+    return { notes: pitched[1].trim().split(/\s+/).map(Number), voice: rest, hold, sound: sound[1] }
+  }
+  const words = hits![1].replace(/^<|>$/g, '').trim().split(/\s+/), each = words.map((w) => w.match(/^([a-z0-9_]+)(?::(\d+))?$/))
+  if (each.some((m) => !m) || new Set(each.map((m) => m![1])).size !== 1) throw new Error(`the chart's s("${hits![1]}") is not one sound with a variant per slot`)
+  const notes = each.map((m) => Number(m![2] ?? 0))
+  const filled = notes.length === 1 && slots > 1 ? Array<number>(slots).fill(notes[0]) : notes
+  if (slots && filled.length !== slots) throw new Error(`the chart plays ${filled.length} hits for ${slots} slots`)
+  return { notes: filled, control: 'n', voice: `.s("${each[0]![1]}")${rest}`, hold, sound: each[0]![1] }
 }
 
 export function fold(p: Pcm, from: number, loop: number): Pcm {
@@ -49,7 +58,7 @@ export function minus(a: Pcm, b: Pcm): Pcm {
 
 export const phonOf = (p: Pcm) => heard(p).phon
 
-export function levelSlots(p: Pcm, slotMs: number, want: number[], loudness = phonOf, spanMs = slotMs): { pcm: Pcm; quiet: number[] } {
+export function levelSlots(p: Pcm, slotMs: number, want: number[], loudness = phonOf, spanMs = slotMs): { pcm: Pcm; quiet: number[]; gains: number[] } {
   const len = Math.round((slotMs / 1000) * p.rate), span = Math.min(len, Math.round((spanMs / 1000) * p.rate))
   const gains = want.map((target, i) => {
     const seg = p.left.slice(i * len, i * len + span)
@@ -69,8 +78,9 @@ export function levelSlots(p: Pcm, slotMs: number, want: number[], loudness = ph
   const median = sorted[Math.floor((sorted.length - 1) / 2)]
   const quiet = gains.flatMap((g, i) => (20 * Math.log10(g / median) > LEVEL_MAX_DB ? [i] : []))
   const x = Float32Array.from(p.left)
-  gains.forEach((g, i) => { const k = quiet.includes(i) ? median : g; for (let j = i * len; j < Math.min(x.length, (i + 1) * len); j++) x[j] *= k })
-  return { pcm: { rate: p.rate, left: x, right: x }, quiet }
+  const used = gains.map((g, i) => (quiet.includes(i) ? median : g))
+  used.forEach((k, i) => { for (let j = i * len; j < Math.min(x.length, (i + 1) * len); j++) x[j] *= k })
+  return { pcm: { rate: p.rate, left: x, right: x }, quiet, gains: used }
 }
 
 export function shapeOf(x: Float32Array, rate: number, ms: number): number[] {

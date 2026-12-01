@@ -1176,18 +1176,21 @@ and `loopMs`, `tunes` (named intensities the bed is heard at), `band` (each
 sound of the bed as the game plays it: `part`, `name`, and per tune its
 recording, or null where it does not play at that intensity), then `parts`.
 A part is a part of the bed played by a band voice of that commit
-(`client/band/charts.ts`): `part`, `about`, `voice`, `slots`, `slotMs`,
-`hold` (ms each slot's note is held), `note` (the slot heard alone), `gain`
+(`client/band/charts.ts`): `part`, `about`, `voice`, `slots` (pitches, or
+names of hits such as the cajon's `beat` and `beat-2`), `slotMs`, `hold`
+(ms each slot's note is held), `note` (the slot heard alone), `gain`
 (how the game scales a note of it, for the page's single note), `current`
 (the row in the tune) and `rows`. A row is an instrument: `key`, `name`,
-`about`, `sound`, `transpose`, `notes` (what it plays, one per slot),
+`about`, `sound`, `transpose`, `notes` (what it plays, one per slot: a
+pitch, or with `control` `n` the variant of its sound for that hit),
 `current` (its base, the version his words shape), `versions`, `chat`,
 `pending` and `session`. A version has `id`, `label`, `how`, `voice` (the
 Strudel chain), `from`, `at`, `sprite` (the part's sprite played with that
 voice, a WAV), `stems` (per tune, the part's line in the bed, a FLAC),
 `shape` (its note's level over its window, in dB), and `hold` and `slotMs`
 (how long each note is held, and the window each note has in the sheet;
-the part's `hold` and `slotMs` when absent). Versions are only ever
+the part's `hold` and `slotMs` when absent), and `gains` (each slot's gain
+in its chart, as levelled). Versions are only ever
 added. The first row of a part, `game`, is the voice's own sprite at the
 commit. `band` lists each sound of the bed: `part`, `name`, `stems` (per
 tune, that sound alone, a FLAC) and `gaps` (per tune, how far apart its
@@ -1198,7 +1201,9 @@ A set costs about 2 MB a version and 8 MB for its band.
 
   npm run tones -- new groove --ref a053f16 --bed groove --tunes "bass@0.3 drums@0.6 full@1"
   npm run tones -- part groove mallet --voice balafon --note E5 --about "the melody"
+  npm run tones -- part groove kick --voice cajon --about "the beat head"     # named hits: the first slot is heard alone
   npm run tones -- row <set> <part> <sound> [--n <variant>]                # a row, its first version the recording as made
+  npm run tones -- row groove kick conga --n 20,21                         # for named hits, a variant per slot
   npm run tones -- version <set> <part> <row> --from <id> --voice '.s("balafon_soft").lpf(1300).lpq(.707).release(.1)' --label "a bit felt" --how "<words>" [--hold <ms>]
   npm run tones -- refresh <set>                                           # render the band and every version's line again, stored as FLAC
   npm run tones -- sounds                                                  # the sounds a row can use, as JSON
@@ -1255,8 +1260,13 @@ part whose making fails is taken out again, so a retry works, and a stopped
 or failed command removes its temporary files and its copy of the commit
 under `$TMPDIR`. A set cannot be named `row`, `say` or `current` (the
 page's routes), and a set with no `commit` is refused before anything is
-staged. A part of a voice whose chart is not `note("<n ...>")` and its
-controls (the unpitched voices) cannot be added.
+staged. A part is read from its voice's chart at the commit: `note("<n
+...>")` and its controls for pitches, or `s("<sound:n ...>")` (or one sound
+for every slot) and its controls for named hits; a sheet is written the
+same way with the row's `control` (`note` or `n`) carrying one value per
+slot (`chart.ts`). A hit has no pitch, so `version` prints only the
+measures that need none, and a new instrument for it is not tuned to an
+octave.
 
 The page plays one recording per sound of the tune, for the chosen level,
 as looping buffers started on one clock (`client/bench/mixer.ts`): a swap
@@ -1273,8 +1283,12 @@ cold page every recording of a level is in hand about 4 s after opening at
 50 Mbit/s; a click before that waits for its file. Until the swap the card
 reads loading; then it is lit and reads preview when it is not what the
 tune plays, and the top of its part says what is previewing and that Enter
-makes it current. A lane per part, a row per instrument with its versions
-in a strip, oldest first; the version in the tune is marked in brass, each
+makes it current. Above the lanes, an index has a line per shaped sound
+(what plays in the tune, how many instruments and versions, whether the
+shaper is working); only the lane of the sound being shaped is open, below
+it, and a line, the open button beside a sound's toggle, or moving with up
+and down into another sound opens that one. A lane has a row per
+instrument with its versions in a strip, oldest first; the version in the tune is marked in brass, each
 row's base `current`. Above them, with the transport, is a toggle per sound
 of the tune (the shaped parts first): a click or its number key switches
 it, shift with either hears it alone, Solo or S hears the part being looked
@@ -1302,7 +1316,9 @@ step versions, up and down step instruments (each starts the tune with what
 it picks), X flips with the base, Enter makes current, N plays the single
 note, T types, Escape stops or leaves the box. The page asks for the sets
 every 2 s while a row is pending and every 10 s otherwise. Hand over gives
-the lead each part's row, version, voice, hold, window and sprite; the same choices are
+the lead each part's pick with its hold, window and sprite, and the chart
+that makes its sheet (tempo from the window, a value per slot, the voice and
+the levelled gains; for the game's own row, the game's chart); the same choices are
 each part's `current` and its row's `current` in `tones.json`.
 
 **The agent is started from the LAN**: anyone who can reach the dev server
