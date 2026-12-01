@@ -113,7 +113,7 @@ function App() {
         </div>
       </div>
       <main class="groove__main">
-        <p class="groove__lede">Both play the same notes: the {tune.bars} bars the game's sequencer makes for this groove at the full band, with its swing. <b>The game, live</b> places each note as it plays, as the game does today. <b>One Strudel tune</b> is the same notes written as one Strudel piece, a layer per sound, rendered once. Flip between them with <span class="key">X</span> while it plays; the bar carries on.</p>
+        <p class="groove__lede">Both play the same notes: the {tune.bars} bars the game's sequencer makes for this groove at the full band, with its swing. <b>The game, live</b> places each note as it plays, as the game does today. <b>One Strudel tune</b> is the same notes written as one Strudel piece, a layer per sound. Each sound is rendered ahead of time to its own loop, so sounds still come in and out freely: the toggles above switch each loop while it plays. Flip between them with <span class="key">X</span> while it plays; the bar carries on.</p>
         {band !== 'full' && thinner.length > 0 && <p class="groove__note">At the {band} size the game thins out the {list(thinner)}. The Strudel tune is written for the full band, so it plays the full band's notes in every sound that plays here.</p>}
         <ol class="groove__sounds">
           {tune.sounds.map((s) => {
