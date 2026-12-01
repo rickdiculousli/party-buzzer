@@ -94,7 +94,8 @@ export function onlyParts(music: string): string {
   if (!music.includes(SIXTEENTH)) throw new Error('client/music.ts at this commit has no sixteenth() to pick parts from')
   return `${music.replace(SIXTEENTH, 'function everyPart(')}
 export function sixteenth(bed: Bed, n: number, intensity: number, seed: number): Note[] {
-  const only = (globalThis as { benchParts?: string[] }).benchParts
+  const { benchParts: only, benchSteps: steps } = globalThis as { benchParts?: string[]; benchSteps?: number }
+  if (steps !== undefined && n >= steps) return []
   return everyPart(bed, n, intensity, seed).filter((note) => !only || only.includes(note.part))
 }
 `
@@ -133,7 +134,7 @@ export async function stage(commit: string): Promise<Stage> {
   const { CHARTS } = await import(pathToFileURL(join(engine.root, 'client', 'band', 'charts.ts')).href) as { CHARTS: Record<string, Voice> }
   const own = new Map<string, Pcm>(), floors = new Map<string, Pcm>()
   const render = async (set: ToneSet, tune: Tune, parts?: string[]) => {
-    const r = await engine.render({ actions: [{ at: 0, bed: set.bed, intensity: tune.intensity, offsetMs: LEAD_S * 1000 }], seconds: LEAD_S + set.loopMs / 1000 + TAIL_S, seed: SEED, globals: { benchParts: parts } })
+    const r = await engine.render({ actions: [{ at: 0, bed: set.bed, intensity: tune.intensity, offsetMs: LEAD_S * 1000 }], seconds: LEAD_S + set.loopMs / 1000 + TAIL_S, seed: SEED, globals: { benchParts: parts, benchSteps: set.bars * 16 } })
     if (r.limiterDb !== null && r.limiterDb < -0.1) throw new Error(`the limiter acted (${r.limiterDb} dB) on ${tune.name}, so its sounds would not add up to the mix`)
     return fold(r.pcm, Math.round(LEAD_S * r.pcm.rate), Math.round((set.loopMs / 1000) * r.pcm.rate))
   }

@@ -224,6 +224,11 @@ export function bar(bed: Bed, i: number): Note[] {
     g.benchParts = []
     assert.deepEqual(m.bar('groove', 3), [])
     delete g.benchParts
+    const one = globalThis as { benchSteps?: number }
+    one.benchSteps = 4
+    assert.equal(m.bar('groove', 3).length, 3, 'the first pass plays')
+    assert.deepEqual(m.bar('groove', 4), [], 'a second pass adds no notes, so the end of a render is only the first pass ringing out')
+    delete one.benchSteps
   } finally {
     rmSync(dir, { recursive: true })
   }

@@ -27,7 +27,7 @@ const USAGE = `npm run tones -- <command>
   version <set> <part> <row> --from <version id> --voice "<Strudel controls>" --label "<two or three words>" --how "<plain words>"
       a new version of a row: the part's notes played with those controls, each note levelled to the game's, and the part's line rendered in each tune through the game's engine
   refresh <set>
-      renders each sound of the set's bed alone in each tune, and stores the versions' recordings as FLAC
+      renders each sound of the set's bed and each version's line again in each tune, stored as FLAC
   sounds
       the sounds a row can be made from, as JSON
 
@@ -272,18 +272,20 @@ async function newVersion(): Promise<void> {
 
 async function refresh(): Promise<void> {
   const set = named(words[1], 'set'), dir = dirOf(set)
-  const st = await staged(readSet(dir).commit)
+  const flacOf = (file: string) => file.replace(/\.wav$/, '.flac')
+  const st = await staged(readSet(dir).commit), gone: string[] = []
   try {
-    await ensureBand(st, set, true)
+    const s = await ensureBand(st, set, true) as ToneSet & { base?: Record<string, string> }
+    gone.push(...Object.values(s.base ?? {}))
+    for (const part of s.parts) for (const r of part.rows) for (const v of r.versions) {
+      const made = await stems(st, s, part, load(join(dir, v.sprite)))
+      for (const [t, file] of Object.entries(v.stems)) {
+        keep(dir, flacOf(file), flac(made.stems[t], 2))
+        if (file.endsWith('.wav')) gone.push(file)
+      }
+    }
   } finally {
     await st.close()
-  }
-  const old = readSet(dir) as ToneSet & { base?: Record<string, string> }, gone: string[] = Object.values(old.base ?? {})
-  const flacOf = (file: string) => file.replace(/\.wav$/, '.flac')
-  for (const p of old.parts) for (const r of p.rows) for (const v of r.versions) for (const file of Object.values(v.stems)) {
-    if (!file.endsWith('.wav')) continue
-    if (!existsSync(join(dir, flacOf(file)))) keep(dir, flacOf(file), flac(load(join(dir, file)), 2))
-    gone.push(file)
   }
   update(dir, (now) => {
     const { base: _base, silenced: _silenced, ...rest } = now as ToneSet & { base?: unknown; silenced?: unknown }
