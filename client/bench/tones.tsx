@@ -132,10 +132,10 @@ function Strip({ set, spot, focus, heardOf, fresh, now, onPick, onCurrent }: { s
       ))}
       {spot.row.pending && (
         <div class="shaper__card is-pending" role="status">
-          <span class="shaper__card-top"><span class="shaper__vid">v{Math.max(...spot.row.versions.map((v) => Number(v.id))) + 1}</span><span class="shaper__by">shaper</span></span>
-          <span class="shaper__label">making it from v{spot.row.pending.about}</span>
+          <span class="shaper__card-top"><span class="shaper__vid">…</span><span class="shaper__by">shaper</span></span>
+          <span class="shaper__label">on your words, from v{spot.row.pending.about}</span>
           <span class="shaper__pending-bar" />
-          <span class="shaper__card-foot"><span class="readout readout--ms">{since(spot.row.pending.since, now)}</span><span>arrives here</span></span>
+          <span class="shaper__card-foot"><span class="readout readout--ms">{since(spot.row.pending.since, now)}</span><span>working</span></span>
         </div>
       )}
     </div>
@@ -168,20 +168,20 @@ function Talk({ set, spot, focused, draft, error, now, onDraft, onSend, onPick, 
         </div>
       </header>
       <ol class="shaper__chat" ref={list}>
-        {!chat.length && <li class="shaper__said is-hint">Say what you hear or what you want, in plain words. The shaper makes the next version of {spot.row.name} from the current one and it slides into the strip.</li>}
+        {!chat.length && <li class="shaper__said is-hint">Say what you hear or what you want, in plain words. The shaper makes the next version of {spot.row.name} from the current one and it slides into the strip. Ask a question and it answers here without making one, so you can talk an approach through first.</li>}
         {chat.map((c, i) => (
           <li key={i} class={`shaper__said is-${c.who}`}>
             <span class="shaper__said-who">{c.who === 'you' ? `you, on v${c.version}` : 'shaper'} <span class="shaper__at">{clock(c.at)}</span></span>
-            <span>{c.text}</span>
+            <span class="shaper__said-text">{c.text}</span>
             {c.who === 'shaper' && c.version && versionOf(spot.row, c.version) && <button class="btn btn--ghost shaper__made" onClick={() => onPick(c.version!)}>made v{c.version} →</button>}
           </li>
         ))}
-        {spot.row.pending && <li class="shaper__said is-working" role="status">Making v{Math.max(...spot.row.versions.map((v) => Number(v.id))) + 1} from v{spot.row.pending.about}, <span class="readout readout--ms">{since(spot.row.pending.since, now)}</span>. Keep listening; it arrives in the strip.</li>}
+        {spot.row.pending && <li class="shaper__said is-working" role="status">The shaper is on your words, <span class="readout readout--ms">{since(spot.row.pending.since, now)}</span>. Keep listening: a new version lands in the strip, an answer to a question lands here.</li>}
       </ol>
       {shapeable ? (
         <form class="shaper__say" onSubmit={(e) => { e.preventDefault(); onSend() }}>
           <label class="shaper__say-label" for="say">Your words shape <b>v{base.id}, the current one</b>{isBase ? '' : `; you are hearing v${focused.id}`}</label>
-          <textarea id="say" ref={talkRef} class="input shaper__say-in" rows={2} maxLength={2000} placeholder="rounder, less knock" value={draft}
+          <textarea id="say" ref={talkRef} class="input shaper__say-in" rows={2} maxLength={2000} placeholder="rounder, less knock. Or ask: softer mallet, or a lower cut?" value={draft}
             onInput={(e) => onDraft((e.target as HTMLTextAreaElement).value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onSend() } }} />
           <div class="shaper__say-foot">

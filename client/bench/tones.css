@@ -291,6 +291,7 @@
 .shaper__chat { display: grid; align-content: start; gap: var(--s3); margin: 0; padding: var(--s4); list-style: none; overflow-y: auto; font-size: var(--t-sm); line-height: 1.45; }
 .shaper__said { display: grid; gap: var(--s1); max-width: 92%; }
 .shaper__said-who { font-size: var(--t-xs); color: var(--dim); }
+.shaper__said-text { white-space: pre-wrap; }
 .shaper__said.is-you { justify-self: end; padding: var(--s2) var(--s3); border-radius: var(--r-lg) var(--r-lg) var(--r-sm) var(--r-lg); background: var(--raise); color: var(--chalk); }
 .shaper__said.is-shaper { color: var(--chalk); }
 .shaper__said.is-hint { color: var(--dim); max-width: none; }

@@ -1262,9 +1262,12 @@ The panel beside the lanes is about the picked version: what it is, its
 note's shape, Make current (which also puts its row in the tune), the
 single note, a flip with the base, then the row's chat and a box whose words
 shape the base: `POST /__bench/tone/say` stores them, marks the row pending
-and queues the row's agent (one run at a time per set); the pending version
-holds its place at the end of the strip until it arrives, and another
-message to that row is refused until the reply lands, the draft kept. Make
+and queues the row's agent (one run at a time per set); a pending card
+holds the place at the end of the strip until the reply lands, and another
+message to that row is refused until then, the draft kept. The agent makes
+one version when his words ask for a change in the sound; when they only
+ask a question (which approach, what a control does), it answers in the chat
+and makes none, and the row's conversation carries on from there. Make
 current is `POST /__bench/tone/current`; another instrument is `POST
 /__bench/tone/row`. Keys: Space plays and stops, `[` and `]` step the level,
 1 to 9 switch the sounds (shift for alone), S and A as above, left and right
