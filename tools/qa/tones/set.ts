@@ -3,10 +3,10 @@ import { closeSync, linkSync, openSync, readFileSync, renameSync, rmSync, statSy
 import { join } from 'node:path'
 import { Busy } from '../../devroutes.ts'
 
-export type Version = { id: string; label: string; how: string; voice: string; from: string | null; at: string; sprite: string; stems: Record<string, string>; shape: number[]; hold?: number; slotMs?: number; gains?: number[] }
+export type Version = { id: string; label: string; how: string; voice: string; from: string | null; at: string; sprite?: string; stems: Record<string, string>; shape: number[]; hold?: number; slotMs?: number; gains?: number[]; lineGain?: number }
 export type Said = { who: 'you' | 'shaper'; text: string; version?: string; made?: string[]; at: string }
 export type Row = { key: string; name: string; about: string; sound: string; transpose: number; notes: number[]; control?: 'n'; versions: Version[]; current?: string; chat?: Said[]; pending?: { since: string; about: string; after?: string; pid?: number } | null; session?: string }
-export type Part = { part: string; about: string; voice: string; note: number | string; hold: number; slotMs: number; slots: (number | string)[]; gain: number; current?: string; rows: Row[] }
+export type Part = { part: string; about: string; voice: string; synth?: { release: number }; note: number | string; hold: number; slotMs: number; slots: (number | string)[]; gain: number; current?: string; rows: Row[] }
 export type Tune = { name: string; intensity: number }
 export type Sound = { part: string; name: string; stems: Record<string, string | null>; gaps?: Record<string, { shortest: number; usual: number } | null> }
 export type ToneSet = { why: string; ref: string; commit: string; bed: string; bars: number; loopMs: number; tunes: Tune[]; band: Sound[]; parts: Part[] }
