@@ -11,6 +11,21 @@ type Heard = 'sounding' | 'loading' | ''
 type Voice = { key: string; name: string; layer: string; shaped: boolean; stems: Record<string, string | null> }
 
 const OFF = 'tone-shaper:off:'
+const SET = 'tone-shaper:set'
+
+function chosenSet(): string | null {
+  try {
+    return localStorage.getItem(SET)
+  } catch {
+    return null
+  }
+}
+
+function keepSet(id: string): void {
+  try {
+    localStorage.setItem(SET, id)
+  } catch {}
+}
 
 function voicesOf(set: ToneSet): Voice[] {
   const shaped = set.parts.filter((p) => p.rows.length)
@@ -288,7 +303,7 @@ function App() {
     seen.current ??= new Set(ok.flatMap((s) => s.parts.flatMap((p) => p.rows.flatMap((r) => r.versions.map((v) => `${s.id}/${p.part}/${r.key}/${v.id}`)))))
     pending.current = ok.some((s) => s.parts.some((p) => p.rows.some((r) => r.pending)))
     setSets(ok)
-    setId((was) => was || (ok.at(-1)?.id ?? ''))
+    setId((was) => was || (ok.find((x) => x.id === chosenSet())?.id ?? ok[0]?.id ?? ''))
     setLoadError('')
   }).catch((e: Error) => setLoadError(e.message))
 
@@ -510,7 +525,7 @@ function App() {
       <header class="shaper__top">
         <h1 class="shaper__title">Tone shaper</h1>
         <span class="shaper__set">
-          {sets.length > 1 && <select class="input" value={id} onChange={(e) => { stop(); setPlaying(false); setId((e.target as HTMLSelectElement).value) }}>{sets.map((s) => <option key={s.id} value={s.id}>{s.id}</option>)}</select>}
+          {sets.length > 1 && <select class="input" value={id} onChange={(e) => { stop(); setPlaying(false); const next = (e.target as HTMLSelectElement).value; keepSet(next); setId(next) }}>{sets.map((s) => <option key={s.id} value={s.id}>{s.id}</option>)}</select>}
           <span>the <b>{set.bed}</b> bed as the game plays it at <span class="readout">{set.ref}</span></span>
         </span>
         <a class="btn btn--ghost" href="./tunes.html">Tune sheet</a>
@@ -588,7 +603,7 @@ function App() {
                       <span class="shaper__previewing-keys"><span class="key">↵</span> make current <span class="key">X</span> flip with {tuned.row === pick0 ? '' : `${tuned.row.name} `}v{currentOf(tuned.row).id}</span>
                     </span>
                   )}
-                  <span class="shaper__lane-note">{part.synth ? `the game synthesizes the ${part.about.replace(/^the /, '') || part.part}; every ${typeof part.note === 'number' ? 'pitch' : 'hit'} of an instrument levelled with the others, and its line to the game's` : `every ${typeof part.note === 'number' ? 'note' : 'hit'} levelled to the game's ${part.voice}`}</span>
+                  <span class="shaper__lane-note">{part.synth ? `the game synthesizes the ${part.about.replace(/^the /, '') || part.part}; every ${typeof part.note === 'number' ? 'pitch' : 'hit'} of an instrument levelled with the others, and its line to the game's${part.synth.tone ? '; each note keeps the filter the game opens as the bed rises' : ''}` : `every ${typeof part.note === 'number' ? 'note' : 'hit'} levelled to the game's ${part.voice}`}</span>
                 </header>
                 {part.rows.map((row) => {
                   const s = { part, row }
