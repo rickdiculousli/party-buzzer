@@ -1203,7 +1203,7 @@ A set costs about 2 MB a version and 8 MB for its band.
   npm run tones -- part groove mallet --voice balafon --note E5 --about "the melody"
   npm run tones -- part groove kick --voice cajon --about "the beat head"     # named hits: the first slot is heard alone
   npm run tones -- row <set> <part> <sound> [--n <variant>]                # a row, its first version the recording as made
-  npm run tones -- row groove kick conga --n 20,21                         # for named hits, a variant per slot
+  npm run tones -- row groove kick conga --n 20,21 --name "conga, low"     # for named hits, a variant per slot; --name is what the page calls the row
   npm run tones -- version <set> <part> <row> --from <id> --voice '.s("balafon_soft").lpf(1300).lpq(.707).release(.1)' --label "a bit felt" --how "<words>" [--hold <ms>]
   npm run tones -- refresh <set>                                           # render the band and every version's line again, stored as FLAC
   npm run tones -- sounds                                                  # the sounds a row can use, as JSON

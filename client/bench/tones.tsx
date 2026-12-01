@@ -212,7 +212,7 @@ function Talk({ set, spot, focused, draft, error, now, onDraft, onSend, onPick, 
       {shapeable ? (
         <form class="shaper__say" onSubmit={(e) => { e.preventDefault(); onSend() }}>
           <label class="shaper__say-label" for="say">Your words shape <b>v{base.id}, the current one</b>{isBase ? '' : `; you are hearing v${focused.id}`}</label>
-          <textarea id="say" ref={talkRef} class="input shaper__say-in" rows={2} maxLength={2000} placeholder="rounder, less knock. Or ask: softer mallet, or a lower cut?" value={draft}
+          <textarea id="say" ref={talkRef} class="input shaper__say-in" rows={2} maxLength={2000} placeholder={typeof spot.part.note === 'number' ? 'rounder, less knock. Or ask: softer mallet, or a lower cut?' : 'tighter, less boom. Or ask: damp it, or cut the lows?'} value={draft}
             onInput={(e) => onDraft((e.target as HTMLTextAreaElement).value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onSend() } }} />
           <div class="shaper__say-foot">

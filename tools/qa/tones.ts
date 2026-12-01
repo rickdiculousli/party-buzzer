@@ -23,7 +23,7 @@ const USAGE = `npm run tones -- <command>
   part <set> <part> --voice <band voice> [--note <pitch, or for named hits a slot>] [--about "<plain words>"]
       a part of the bed played by a band voice, pitched (--note required) or of named hits (the first slot heard
       alone by default); its first row is that voice as the game plays it
-  row <set> <part> <sound> [--n <variant, or for named hits one per slot: 8,9>]
+  row <set> <part> <sound> [--n <variant, or for named hits one per slot: 8,9>] [--name "<what the page calls it>"]
       a new row in a part, its first version the recording as made
   version <set> <part> <row> --from <version id> --voice "<Strudel controls>" --label "<two or three words>" --how "<plain words>" [--hold <ms>]
       a new version of a row: the part's notes played with those controls, each held --hold ms (the from version's by default) and
@@ -258,6 +258,7 @@ async function newRow(): Promise<void> {
   let key = slug(`${sound}${tag}`)
   for (let i = 2; part.rows.some((r) => r.key === key); i++) key = slug(`${sound}${tag}-${i}`)
   const variants = ns.length ? ` ${ns.length > 1 ? 'variants' : 'variant'} ${ns.join(' and ')}` : ''
+  const name = flag('name') ?? `${sound.replace(/_/g, ' ')}${variants ? `,${variants}` : ''}`
   const band = await openBand()
   let st: Stage | undefined
   try {
@@ -268,7 +269,7 @@ async function newRow(): Promise<void> {
       const probe = await sprite(band, set, part, { notes: part.slots as number[] }, voice)
       const transpose = octaveOf(slotPcm(probe, part.slotMs, part.slots.indexOf(part.note)), part.note as number)
       row = {
-        key, name: `${sound.replace(/_/g, ' ')}${variants ? `,${variants}` : ''}`,
+        key, name,
         about: `${sound}${variants}, as Strudel loads it${transpose ? `; its recordings sound ${transpose > 0 ? 'an octave above' : 'an octave below'} the note asked, so it plays ${transpose > 0 ? 'an octave lower' : 'an octave higher'}` : ''}`,
         sound, transpose, notes: (part.slots as number[]).map((x) => x - transpose), versions: [], current: '1', chat: [],
       }
@@ -276,7 +277,7 @@ async function newRow(): Promise<void> {
       console.log(JSON.stringify({ row: key, version: v.id }))
     } else {
       const notes = part.slots.map((_, i) => ns[ns.length > 1 ? i : 0] ?? 0)
-      row = { key, name: `${sound.replace(/_/g, ' ')}${variants ? `,${variants}` : ''}`, about: `${sound}${variants}, as Strudel loads it, one hit per slot (${part.slots.map((x, i) => `${x}: ${sound}:${notes[i]}`).join(', ')})`, sound, transpose: 0, notes, control: 'n', versions: [], current: '1', chat: [] }
+      row = { key, name, about: `${sound}${variants}, as Strudel loads it, one hit per slot (${part.slots.map((x, i) => `${x}: ${sound}:${notes[i]}`).join(', ')})`, sound, transpose: 0, notes, control: 'n', versions: [], current: '1', chat: [] }
       const v = await shape(set, partName, key, `.s("${sound}")${RELEASE}`, { label: 'as recorded', how: 'the recording as made, held as long as the game holds this part and let go over 100 ms', from: null }, row, { band, st })
       console.log(JSON.stringify({ row: key, version: v.id }))
     }
