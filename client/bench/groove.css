@@ -10,6 +10,7 @@
 .groove__name { font-family: var(--display); font-size: var(--t-md); font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1; color: var(--chalk); }
 .groove__heard { color: var(--chalk); }
 .groove__level, .groove__bands { font-size: var(--t-xs); }
+.groove__level.is-off { color: var(--tungsten); }
 
 @media (max-width: 700px) {
   .groove__main { padding: var(--s3) var(--s4); }

@@ -7,11 +7,14 @@ import { envelope, heard } from '../bench/analysis.ts'
 import { db20, type Pcm } from '../bench/dsp.ts'
 import { open as openEngine, type Session as Engine } from '../bench/engine.ts'
 import { slotPcm } from '../../band/slots.ts'
+import { mulberry32 } from '../../../shared/random.ts'
 import type { Part, ToneSet, Tune } from './set.ts'
 
 const LEAD_S = 0.2
 const TAIL_S = 3
 const SEED = 1
+export const BED_SEED = Math.floor(mulberry32(SEED)() * 2 ** 31)
+export const LIMITER_MS = 6
 const LEVEL_TOL = 0.2
 export const LEVEL_MAX_DB = 20
 const SHAPE_POINTS = 48
@@ -280,7 +283,7 @@ export async function stage(commit: string, opened: (root: string) => void = () 
     },
     gaps(set, tune, part) {
       const barMs = set.loopMs / set.bars
-      return gapsOf(Array.from({ length: set.bars }, (_, i) => game.bar(set.bed, i, tune.intensity, SEED).filter((n) => n.part === part).map((n) => i * barMs + n.t * 1000)).flat(), set.loopMs)
+      return gapsOf(Array.from({ length: set.bars }, (_, i) => game.bar(set.bed, i, tune.intensity, BED_SEED).filter((n) => n.part === part).map((n) => i * barMs + n.t * 1000)).flat(), set.loopMs)
     },
     line(set, part) {
       const notes: Played[] = []
