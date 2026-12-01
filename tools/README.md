@@ -1182,8 +1182,10 @@ voice, or for a synthesized part the name its sheet is played under),
 `slots` (pitches, or
 names of hits such as the cajon's `beat` and `beat-2`), `slotMs`, `hold`
 (ms each slot's note is held), `note` (the slot heard alone), `gain`
-(how the game scales a note of it, for the page's single note), `current`
-(the row in the tune) and `rows`. A row is an instrument: `key`, `name`,
+(how the game scales a note of it, for the page's single note), `volume`
+(how loud the part sits in the tune, in dB over the game's mix, -12 to +6
+in steps of 0.5; absent reads as 0), `current` (the row in the tune) and
+`rows`. A row is an instrument: `key`, `name`,
 `about`, `sound`, `transpose`, `notes` (what it plays, one per slot: a
 pitch, or with `control` `n` the variant of its sound for that hit),
 `current` (its base, the version his words shape), `versions`, `chat`,
@@ -1211,6 +1213,7 @@ A set costs about 2 MB a version and 8 MB for its band.
   npm run tones -- row <set> <part> <sound> [--n <variant>]                # a row, its first version the recording as made
   npm run tones -- row groove kick conga --n 20,21 --name "conga, low"     # for named hits, a variant per slot; --name is what the page calls the row
   npm run tones -- version <set> <part> <row> --from <id> --voice '.s("balafon_soft").lpf(1300).lpq(.707).release(.1)' --label "a bit felt" --how "<words>" [--hold <ms>]
+  npm run tones -- volume <set> <part> <dB>                                # the part's volume in the tune, absolute; prints the old and the new
   npm run tones -- refresh <set>                                           # render the band and every version's line again, stored as FLAC
   npm run tones -- sounds                                                  # the sounds a row can use, as JSON
 
@@ -1226,7 +1229,7 @@ note, each note's window ends where its ring falls 60 dB below its loudest
 command says so. In the game each note is its own buffer source, so notes
 overlap freely; only the window stops a ring. Each slot is then levelled to
 the same slot of the game's sprite in loudness as heard, over the game's
-own window from the note's start, within 0.2 phon, so volume does not
+own window from the note's start, within 0.2 phon, so loudness does not
 decide and a longer ring does not move the strike; a slot the instrument barely
 plays (needing over 20 dB more than its other notes) keeps their gain, with
 a warning. Every recording of the tune is rendered through the game's own
@@ -1340,23 +1343,38 @@ single note (its whole window), a flip with the base, then the row's chat and a 
 shape the base: `POST /__bench/tone/say` stores them, marks the row pending
 and queues the row's agent (one run at a time per set); a pending card
 holds the place at the end of the strip until the reply lands, and another
-message to that row is refused until then, the draft kept. The agent makes
-one version when his words ask for a change in the sound; when they only
+message to that row is refused until then, the draft kept. The agent sets
+the sound's volume when his words are about how loud it sits in the tune,
+makes one version when they ask for a change in the sound (both when they
+ask both); when they only
 ask a question (which approach, what a control does), it answers in the chat
 and makes none, and the row's conversation carries on from there. Make
 current is `POST /__bench/tone/current`; another instrument is `POST
-/__bench/tone/row`. Keys: Space plays and stops, `[` and `]` step the level,
-1 to 9 switch the sounds (shift for alone), S and A as above, left and right
+/__bench/tone/row`. The open lane's head carries its sound's volume: minus
+and plus step it by 1 dB, To the game's puts it back to 0, and each change
+is `POST /__bench/tone/volume`. The page plays each sound of the tune at
+its volume by ramping that sound's gain in the mixer, so the tune keeps
+playing; the single note ignores it. A sound whose volume is not 0 shows
+it on the corner of its toggle and on its line in the index. Hear the
+game's mix (G) plays every sound at 0 while it is on, to compare. The
+range stops at +6 because the page lifts the bed by `LIFT` (12 dB): at
+full, +6 on the loudest sound peaks near -1.6 dBFS, while +12 would clip. Keys: Space plays and stops, `[` and `]` step the level,
+1 to 9 switch the sounds (shift for alone), `-` and `=` step the open
+lane's volume and 0 resets it, G compares with the game's mix, S and A as above, left and right
 step versions, up and down step instruments (each starts the tune with what
 it picks), X flips with the base, Enter makes current, N plays the single
 note, T types, Escape stops or leaves the box. The page asks for the sets
-every 2 s while a row is pending and every 10 s otherwise. Hand over gives
+every 2 s while a row is pending and every 10 s otherwise, and at once
+when a message is sent, so a volume or version the agent makes shows
+within about 2 s; one set by the command by hand shows within 10 s. Hand over gives
 the lead each part's pick with its hold, window and sprite, and the chart
 that makes its sheet (tempo from the window, a value per slot, the voice and
 the levelled gains; for the game's own row, the game's chart), and for a
 synthesized part what adopting it takes: a new voice in
 `client/band/charts.ts` and `client/music.ts` playing each note as its
-slot at the note's gain times the line gain; the same choices are
+slot at the note's gain times the line gain, and a line per sound whose
+volume is not 0: the dB and its factor, for that part's gain in the bed's
+music, not its voice's chart; the same choices are
 each part's `current` and its row's `current` in `tones.json`.
 
 **The agent is started from the LAN**: anyone who can reach the dev server
@@ -1364,11 +1382,11 @@ can start it. It is the `claude` CLI (`TONES_AGENT`, else `claude` on
 `PATH`, else `~/.local/bin/claude`), without a shell, as
 `claude -p <prompt> --model opus --effort medium --output-format json
 --session-id|--resume <row's session> --tools Read,Grep,Glob,Bash
---allowedTools "Bash(npm run tones -- version *)" --permission-prompts none
+--allowedTools "Bash(npm run tones -- version *)" "Bash(npm run tones -- volume *)" --permission-prompts none
 --setting-sources project --strict-mcp-config --append-system-prompt
 <tools/qa/tones/shaper.md>`, in the repo, stopped by its process group
-after five minutes. It reads only inside the repo and runs only that
-command; anything else would need a prompt and is refused. Names match
+after five minutes. It reads only inside the repo and runs only those two
+commands; anything else would need a prompt and is refused. Names match
 `[a-z0-9][a-z0-9-]*`, his text is at most 2000 characters and travels as
 one argument, a body is at most 8192 bytes, and a post is taken only as
 JSON from the page's own origin (`tones/set.ts`). Every route this config

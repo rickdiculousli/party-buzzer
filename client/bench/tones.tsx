@@ -2,6 +2,7 @@ import { render } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Part, Row, Said, ToneSet, Version } from '../../tools/qa/tones/set.ts'
 import { spriteChart } from '../../tools/qa/tones/chart.ts'
+import { VOLUME_MAX, VOLUME_MIN, decibels, gainOf } from '../../tools/qa/tones/volume.ts'
 import { ahead, isRunning, layerOf, listen, play, playNote, position, setLayer, stop } from './mixer.ts'
 
 type Shaping = ToneSet & { id: string }
@@ -65,6 +66,8 @@ const windowOf = (part: Part, v: Version) => v.slotMs ?? part.slotMs
 const holdOf = (part: Part, v: Version) => v.hold ?? part.hold
 const axisOf = (part: Part) => Math.max(part.slotMs, ...part.rows.flatMap((r) => r.versions.map((v) => windowOf(part, v))))
 const RING_DB = -40
+const VOLUME_KEY_DB = 1
+const soundName = (set: ToneSet, part: Part) => set.band?.find((b) => b.part === part.part)?.name ?? part.part
 
 function ringOf(part: Part, v: Version): number {
   const last = v.shape.findLastIndex((db) => db > RING_DB)
@@ -214,7 +217,7 @@ function Talk({ set, spot, focused, draft, error, now, onDraft, onSend, onPick, 
         <Shape points={focused.shape} span={windowOf(spot.part, focused) / axisOf(spot.part)} axisMs={axisOf(spot.part)} big />
       </section>
       <ol class="shaper__chat">
-        {!chat.length && shapeable && <li class="shaper__said is-hint">Say what you hear or what you want, in plain words. The shaper makes the next version of {spot.row.name} from the current one and it slides into the strip. Ask a question and it answers here without making one, so you can talk an approach through first.</li>}
+        {!chat.length && shapeable && <li class="shaper__said is-hint">Say what you hear or what you want, in plain words. The shaper makes the next version of {spot.row.name} from the current one and it slides into the strip; say it sits too quiet or too loud in the tune and it moves the volume instead. Ask a question and it answers here without making one, so you can talk an approach through first.</li>}
         {chat.map((c, i) => (
           <li key={i} class={`shaper__said is-${c.who}`}>
             <span class="shaper__said-who">{c.who === 'you' ? `you, on v${c.version}` : 'shaper'} <span class="shaper__at">{clock(c.at)}</span></span>
@@ -238,6 +241,21 @@ function Talk({ set, spot, focused, draft, error, now, onDraft, onSend, onPick, 
         </form>
       ) : <p class="shaper__hint shaper__unshaped">{spot.part.synth ? 'The game synthesizes this row, so there is nothing here to shape. Pick an instrument below it to shape, or add one.' : 'This version has no Strudel voice, so it cannot be shaped.'}</p>}
     </aside>
+  )
+}
+
+function Volume({ name, db, bypassed, anyMoved, error, onTurn, onCompare }: { name: string; db: number; bypassed: boolean; anyMoved: boolean; error: string; onTurn: (db: number) => void; onCompare: () => void }) {
+  return (
+    <span class={`shaper__volume${db ? ' is-moved' : ''}`} role="group" aria-label={`volume of the ${name} in the tune`}>
+      <span class="shaper__volume-word">volume</span>
+      <button type="button" class="shaper__volume-step" title={`${VOLUME_KEY_DB} dB quieter (key -)`} aria-label={`${VOLUME_KEY_DB} dB quieter`} disabled={db <= VOLUME_MIN} onClick={() => onTurn(db - VOLUME_KEY_DB)}>−</button>
+      <span class="readout shaper__volume-value" aria-live="polite">{decibels(db)}</span>
+      <button type="button" class="shaper__volume-step" title={`${VOLUME_KEY_DB} dB louder (key =)`} aria-label={`${VOLUME_KEY_DB} dB louder`} disabled={db >= VOLUME_MAX} onClick={() => onTurn(db + VOLUME_KEY_DB)}>+</button>
+      <span class="shaper__volume-said">{db ? "over the game's mix" : "the game's mix"}</span>
+      <button type="button" class={`btn btn--ghost shaper__volume-act${db ? '' : ' is-idle'}`} disabled={!db} onClick={() => onTurn(0)}>To the game's<span class="key">0</span></button>
+      <button type="button" class={`btn ${bypassed ? 'btn--primary' : 'btn--ghost'} shaper__volume-act${anyMoved ? '' : ' is-idle'}`} disabled={!anyMoved} aria-pressed={bypassed} title="every sound at the game's volume while this is on" onClick={onCompare}>{bypassed ? "Hearing the game's mix" : "Hear the game's mix"}<span class="key">G</span></button>
+      {error && <span class="shaper__error">{error}</span>}
+    </span>
   )
 }
 
@@ -271,7 +289,7 @@ function handover(set: Shaping): string {
     if (p.synth) return `${p.part}: the game synthesizes this part today, so adopting this pick means a new voice "${p.voice}" in client/band/charts.ts (slots ${p.slots.join(' ')}, slotMs ${windowOf(p, v)}) and client/music.ts playing each ${p.part} note as that voice's slot for its ${typeof p.note === 'number' ? 'pitch' : 'hit'}, held as long as the game holds the note and let go over ${p.synth.release} ms, at the note's own gain times ${v.lineGain ?? 1}, with its own pan and room. Pick: ${row.name}, v${v.id} "${v.label}"; ${chart()}; ${at}`
     if (row.key === 'game' && v.from === null) return `${p.part} (${p.voice}, slots ${p.slots.join(' ')}): ${row.name}, v${v.id} "${v.label}"; the game's own chart, client/band/${p.voice}.strudel at ${set.ref}`
     return `${p.part} (${p.voice}, slots ${p.slots.join(' ')}): ${row.name}, v${v.id} "${v.label}"; held ${holdOf(p, v)} ms, window ${windowOf(p, v)} ms (slotMs); ${chart()}; ${at}`
-  })].join('\n')
+  }), ...set.parts.filter((p) => p.rows.length && p.volume).map((p) => `${p.part} volume: ${decibels(p.volume!)}, a factor of ${gainOf(p.volume!).toFixed(3)} on the ${soundName(set, p)} part's gain in the bed's music (client/music.ts on the beds branch), not in its voice's chart`)].join('\n')
 }
 
 function App() {
@@ -290,6 +308,10 @@ function App() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [sounds, setSounds] = useState<{ pitched: string[]; unpitched: string[] }>({ pitched: [], unpitched: [] })
   const [showHand, setShowHand] = useState(false)
+  const [held, setHeld] = useState<Record<string, number>>({})
+  const [gameMix, setGameMix] = useState(false)
+  const [volumeError, setVolumeError] = useState('')
+  const volumes = useRef<Promise<unknown>>(Promise.resolve())
   const [now, setNow] = useState(Date.now())
   const seen = useRef<Set<string> | null>(null)
   const [heard, setHeard] = useState<Set<string>>(new Set())
@@ -307,10 +329,12 @@ function App() {
     setLoadError('')
   }).catch((e: Error) => setLoadError(e.message))
 
+  const poll = useRef<() => Promise<void>>(reload)
   useEffect(() => {
     let timer = 0
-    const tick = () => { void reload().finally(() => { timer = window.setTimeout(tick, pending.current ? 2000 : 10000) }) }
-    tick()
+    const tick = () => { clearTimeout(timer); return reload().finally(() => { timer = window.setTimeout(tick, pending.current ? 2000 : 10000) }) }
+    poll.current = tick
+    void tick()
     fetch('./__bench/sounds').then((r) => r.json()).then((j: { pitched?: string[]; unpitched?: string[] }) => { if (j.pitched && j.unpitched) setSounds({ pitched: j.pitched, unpitched: j.unpitched }) }).catch(() => {})
     const clockTimer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => { clearTimeout(timer); clearInterval(clockTimer); stop() }
@@ -367,6 +391,20 @@ function App() {
     return url(set.id, soundingOf(part).v.stems[t])
   }
   const audible = (voice: Voice) => (alone ? alone === voice.key : !off.includes(voice.key))
+  const volumeOf = (part: Part) => (set ? held[`${set.id}/${part.part}`] : undefined) ?? part.volume ?? 0
+  const gainOfVoice = (voice: Voice) => { const part = !gameMix && voice.shaped ? set?.parts.find((p) => p.part === voice.key) : undefined; return part ? gainOf(volumeOf(part)) : 1 }
+  const turn = (part: Part, db: number) => {
+    if (!set) return
+    const next = Math.min(VOLUME_MAX, Math.max(VOLUME_MIN, db)), k = `${set.id}/${part.part}`, setId = set.id
+    if (next === volumeOf(part)) return
+    setHeld((h) => ({ ...h, [k]: next }))
+    volumes.current = volumes.current.then(async () => {
+      const r = await post('./__bench/tone/volume', { set: setId, part: part.part, volume: next })
+      setVolumeError(r.error ? `the volume was not saved: ${r.error}` : '')
+      await reload()
+      setHeld((h) => { if (h[k] !== next) return h; const { [k]: _, ...rest } = h; return rest })
+    })
+  }
 
   const layered = useRef<string[]>([])
   useEffect(() => {
@@ -374,13 +412,13 @@ function App() {
     const names = voices.map((v) => v.layer)
     for (const n of layered.current) if (!names.includes(n)) setLayer(n, null)
     layered.current = names
-    for (const v of voices) setLayer(v.layer, urlOf(v, tune), audible(v) ? 1 : 0)
+    for (const v of voices) setLayer(v.layer, urlOf(v, tune), audible(v) ? gainOfVoice(v) : 0)
     if (startNext.current) {
       startNext.current = false
       play(set.loopMs / 1000)
       setPlaying(true)
     }
-  }, [set, tune, focus, off, alone])
+  }, [set, tune, focus, off, alone, held, gameMix])
 
   useEffect(() => {
     if (!set || !spot || !focused || !tune) return
@@ -463,7 +501,7 @@ function App() {
     setDrafts((d) => ({ ...d, [k]: '' }))
     setErrors((e) => ({ ...e, [k]: '' }))
     talkRef.current?.blur()
-    await reload()
+    await poll.current()
     document.querySelector('.shaper__row.is-on .shaper__strip')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }
 
@@ -475,6 +513,9 @@ function App() {
     if (!set || !spot || !focused) return
     const level = set.tunes.findIndex((t) => t.name === tune)
     if (e.key === '[' || e.key === ']') { e.preventDefault(); const t = set.tunes[level + (e.key === '[' ? -1 : 1)]; if (t) setTune(t.name); return }
+    if (e.key === '-' || e.key === '_') { e.preventDefault(); turn(spot.part, volumeOf(spot.part) - VOLUME_KEY_DB); return }
+    if (e.key === '=' || e.key === '+') { e.preventDefault(); turn(spot.part, volumeOf(spot.part) + VOLUME_KEY_DB); return }
+    if (e.code === 'Digit0') { e.preventDefault(); turn(spot.part, 0); return }
     const digit = /^Digit([1-9])$/.exec(e.code)
     if (digit) {
       e.preventDefault()
@@ -499,6 +540,7 @@ function App() {
     else if (e.key === 'a' || e.key === 'A') go(everyVoice)
     else if (e.key === 'n' || e.key === 'N') go(() => note(spot, focused))
     else if (e.key === 't' || e.key === 'T') go(() => talkRef.current?.focus())
+    else if (e.key === 'g' || e.key === 'G') go(() => setGameMix((g) => !g))
     else if (e.key === 'Escape') go(() => { stop(); setPlaying(false); setNoting('') })
   }
   useEffect(() => {
@@ -521,7 +563,7 @@ function App() {
   )
 
   return (
-    <div class={`shaper${playing ? ' is-playing' : ''}${alone ? ' is-solo' : ''}`}>
+    <div class={`shaper${playing ? ' is-playing' : ''}${alone ? ' is-solo' : ''}${gameMix ? ' is-game-mix' : ''}`}>
       <header class="shaper__top">
         <h1 class="shaper__title">Tone shaper</h1>
         <span class="shaper__set">
@@ -547,19 +589,20 @@ function App() {
           <span class="key shaper__tunes-key">]</span>
         </span>
         <Position loop={set.loopMs / 1000} bars={set.bars} on={playing} />
-        <span class="shaper__keys"><span class="key">←</span><span class="key">→</span> versions <span class="key">↑</span><span class="key">↓</span> instruments</span>
+        <span class="shaper__keys"><span class="key">←</span><span class="key">→</span> versions <span class="key">↑</span><span class="key">↓</span> instruments <span class="key">-</span><span class="key">=</span> volume</span>
         <div class="shaper__voices" role="group" aria-label="sounds of the tune">
           {voices.map((v, i) => {
             const here = !!v.stems[tune], on = here && audible(v)
+            const lane = set.parts.find((p) => p.part === v.key && p.rows.length), db = lane ? volumeOf(lane) : 0
             const pill = (
               <button key={v.key} type="button" class={`shaper__voice${on ? ' is-on' : ''}${!here ? ' is-absent' : ''}${alone === v.key ? ' is-alone' : ''}${v.key === spot.part.part ? ' is-shaping' : ''}`}
-                aria-pressed={on} disabled={!here} title={here ? `${v.name}: ${on ? 'on' : 'off'}; shift-click to hear it alone` : `${v.name} does not play at the ${tune} level`}
+                aria-pressed={on} disabled={!here} title={here ? `${v.name}: ${on ? 'on' : 'off'}${db ? `, volume ${decibels(db)}` : ''}; shift-click to hear it alone` : `${v.name} does not play at the ${tune} level`}
                 onClick={(e) => flipVoice(v, e.shiftKey)}>
                 <span class="shaper__voice-name">{v.name}</span>
+                {db !== 0 && <span class="readout shaper__voice-volume">{db > 0 ? '+' : ''}{db}</span>}
                 {here ? <span class="key">{i + 1}</span> : <span class="shaper__voice-absent">not at {tune}</span>}
               </button>
             )
-            const lane = set.parts.find((p) => p.part === v.key && p.rows.length)
             return lane ? (
               <span key={v.key} class={`shaper__voice-pair${v.key === spot.part.part ? ' is-open' : ''}`}>
                 {pill}
@@ -580,6 +623,7 @@ function App() {
               return (
                 <button key={part.part} type="button" class={`shaper__fold${open ? ' is-open' : ''}`} aria-current={open} onClick={() => { if (!open) openLane(part) }}>
                   <span class="shaper__fold-title">{part.about || part.part}</span>
+                  {volumeOf(part) !== 0 && <span class="readout shaper__fold-volume">volume {decibels(volumeOf(part))}</span>}
                   <span class="shaper__fold-pick">in the tune: <b>{pick0.name} v{base.id}</b> {base.label}</span>
                   <span class="shaper__fold-count">{part.rows.length} {part.rows.length === 1 ? 'instrument' : 'instruments'} · {part.rows.reduce((n, r) => n + r.versions.length, 0)} versions{part.rows.some((r) => r.pending) ? ' · the shaper is working' : ''}</span>
                   <span class="shaper__fold-open">{open ? 'open below' : 'shape'}</span>
@@ -596,6 +640,8 @@ function App() {
                 <header class="shaper__lane-head">
                   <h2 class="shaper__lane-title">{part.about || part.part}</h2>
                   <span class="shaper__lane-pick">in the tune: <b>{pick0.name} v{base.id}</b> {base.label}</span>
+                  <Volume name={soundName(set, part)} db={volumeOf(part)} bypassed={gameMix} anyMoved={set.parts.some((p) => volumeOf(p) !== 0)} error={volumeError}
+                    onTurn={(db) => turn(part, db)} onCompare={() => setGameMix((g) => !g)} />
                   {lit && tuned.v !== base && (
                     <span class={`shaper__previewing${heardOf({ part, row: tuned.row })(tuned.v) === 'loading' ? ' is-loading' : ''}`} role="status">
                       {playing ? (heardOf({ part, row: tuned.row })(tuned.v) === 'loading' ? 'loading the preview of ' : 'previewing ') : 'picked, not current: '}

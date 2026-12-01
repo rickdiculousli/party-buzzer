@@ -11,7 +11,7 @@ import { ffmpegArgs, creditsRow, safeOut, safeRaw } from './tools/sndlib.ts'
 import { setConstant } from './tools/tunables.ts'
 import { Busy, guarded, hostAllowed } from './tools/devroutes.ts'
 import { takeFile, toneFile, twins } from './tools/qa/bench/serve.ts'
-import { BODY_MAX, NAME, ROUTE_WAIT_MS, checkAdd, checkCurrent, checkSay, fromThePage, makeCurrent, readSet, update } from './tools/qa/tones/set.ts'
+import { BODY_MAX, NAME, ROUTE_WAIT_MS, checkAdd, checkCurrent, checkSay, checkVolume, fromThePage, makeCurrent, readSet, setVolume, update, type ToneSet } from './tools/qa/tones/set.ts'
 import { addRow, say, settle, sounds } from './tools/qa/tones/agent.ts'
 
 const run = promisify(execFile)
@@ -322,15 +322,15 @@ function benchTakes(): Plugin {
         res.end(ran.code === 0 ? ran.out.trim().split('\n').at(-1) : JSON.stringify({ error: ran.timedOut ? 'adding the row took over five minutes' : ran.err.trim().split('\n').at(-1) || `adding the row failed (exit ${ran.code ?? 'none'})` }))
       })
 
-      use('/__bench/tone/current', async (req, res) => {
+      const changed = <T extends { set: string }>(check: (body: unknown) => T | string, fn: (s: ToneSet, c: T) => ToneSet) => async (req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => {
         const body = await posted(req, res)
         if (res.writableEnded) return
-        const c = checkCurrent(body)
+        const c = check(body)
         let error = typeof c === 'string' ? c : ''
         if (typeof c !== 'string' && !existsSync(resolve(TONES, c.set, 'tones.json'))) error = 'no such set'
         else if (typeof c !== 'string') {
           try {
-            update(resolve(TONES, c.set), (s) => ({ set: makeCurrent(s, c), out: null }), ROUTE_WAIT_MS)
+            update(resolve(TONES, c.set), (s) => ({ set: fn(s, c), out: null }), ROUTE_WAIT_MS)
           } catch (e) {
             if (e instanceof Busy) throw e
             error = (e as Error).message
@@ -339,7 +339,11 @@ function benchTakes(): Plugin {
         res.setHeader('content-type', 'application/json')
         res.statusCode = error ? 400 : 200
         res.end(JSON.stringify(error ? { error } : { ok: true }))
-      })
+      }
+
+      use('/__bench/tone/current', changed(checkCurrent, makeCurrent))
+
+      use('/__bench/tone/volume', changed(checkVolume, (s, c) => setVolume(s, c.part, c.volume)))
 
       use('/__bench/tone/say', async (req, res) => {
         const body = await posted(req, res)
