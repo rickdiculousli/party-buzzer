@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { Part, Row, Said, ToneSet, Version } from '../../tools/qa/tones/set.ts'
 import { spriteChart } from '../../tools/qa/tones/chart.ts'
 import { VOLUME_MAX, VOLUME_MIN, decibels, gainOf } from '../../tools/qa/tones/volume.ts'
-import { ahead, isRunning, layerOf, listen, play, playNote, position, setLayer, stop } from './mixer.ts'
+import { ahead, isRunning, layerOf, listen, play, playNote, setLayer, stop } from './mixer.ts'
+import { Position } from './deck.tsx'
 
 type Shaping = ToneSet & { id: string }
 type Focus = { part: string; row: string; version: string }
@@ -97,24 +98,6 @@ function Shape({ points, span = 1, axisMs, big, ring }: { points: number[]; span
       </svg>
       {big && named.map((ms) => <span key={ms} class="shaper__second-name" style={{ left: `${(ms / axisMs) * 100}%` }}>{ms / 1000} s</span>)}
       {ring && <span class="readout readout--ms shaper__ring">{ring}</span>}
-    </span>
-  )
-}
-
-function Position({ loop, bars, on }: { loop: number; bars: number; on: boolean }) {
-  const [at, setAt] = useState(0)
-  useEffect(() => {
-    if (!on) return setAt(0)
-    let raf = 0
-    const tick = () => { setAt(position()); raf = requestAnimationFrame(tick) }
-    tick()
-    return () => cancelAnimationFrame(raf)
-  }, [on])
-  const bar = loop / bars, b = Math.floor(at / bar), beat = Math.floor(((at % bar) / bar) * 4)
-  return (
-    <span class="shaper__where" aria-label="where the loop is">
-      <span class="readout readout--ms shaper__bar">{on ? `bar ${b + 1}.${beat + 1}` : `${bars} bars`}</span>
-      <span class="shaper__bars">{Array.from({ length: bars }, (_, i) => <i key={i} class={on && i === b ? 'is-on' : on && i < b ? 'is-past' : ''} />)}</span>
     </span>
   )
 }

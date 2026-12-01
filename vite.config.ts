@@ -10,7 +10,7 @@ import preact from '@preact/preset-vite'
 import { ffmpegArgs, creditsRow, safeOut, safeRaw } from './tools/sndlib.ts'
 import { setConstant } from './tools/tunables.ts'
 import { Busy, guarded, hostAllowed } from './tools/devroutes.ts'
-import { takeFile, toneFile, twins } from './tools/qa/bench/serve.ts'
+import { grooveFile, takeFile, toneFile, twins } from './tools/qa/bench/serve.ts'
 import { BODY_MAX, NAME, ROUTE_WAIT_MS, checkAdd, checkCurrent, checkSay, checkVolume, fromThePage, makeCurrent, readSet, setVolume, update, type ToneSet } from './tools/qa/tones/set.ts'
 import { addRow, say, settle, sounds } from './tools/qa/tones/agent.ts'
 
@@ -31,6 +31,7 @@ const OUT = fileURLToPath(new URL('./client/public/sounds', import.meta.url))
 const CREDITS = fileURLToPath(new URL('./client/public/sounds/CREDITS.md', import.meta.url))
 const TAKES = fileURLToPath(new URL('./.qa/sound/takes', import.meta.url))
 const TONES = fileURLToPath(new URL('./.qa/sound/tones', import.meta.url))
+const GROOVE = fileURLToPath(new URL('./.qa/sound/groove', import.meta.url))
 
 const routes = (server: ViteDevServer) => (path: string, fn: Parameters<typeof guarded>[0]) => server.middlewares.use(path, guarded(fn) as Connect.NextHandleFunction)
 
@@ -364,6 +365,22 @@ function benchTakes(): Plugin {
         res.setHeader('content-type', file.type)
         res.setHeader('cache-control', 'no-cache')
         createReadStream(resolve(TONES, file.set, file.path))
+          .on('error', () => {
+            res.statusCode = 404
+            res.end('not found')
+          })
+          .pipe(res)
+      })
+
+      use('/__bench/groove', (req, res) => {
+        const file = grooveFile(req.url ?? '')
+        if (!file) {
+          res.statusCode = 400
+          return res.end('bad path')
+        }
+        res.setHeader('content-type', file.type)
+        res.setHeader('cache-control', 'no-cache')
+        createReadStream(resolve(GROOVE, file.path))
           .on('error', () => {
             res.statusCode = 404
             res.end('not found')

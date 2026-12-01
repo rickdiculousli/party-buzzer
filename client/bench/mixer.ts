@@ -4,7 +4,7 @@ const FADE = 0.012
 const KEEP = 32
 const FETCHES = 4
 
-type Layer = { url: string | null; gain: number; node: AudioBufferSourceNode | null; amp: GainNode | null; playing: string | null; turn: number }
+type Layer = { url: string | null; gain: number; node: AudioBufferSourceNode | null; amp: GainNode | null; playing: string | null; turn: number; faded: number }
 
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
@@ -93,6 +93,7 @@ function start(name: string, l: Layer, buf: AudioBuffer, url: string): void {
   amp.gain.value = 0
   amp.gain.setValueAtTime(0, at)
   amp.gain.linearRampToValueAtTime(l.gain, at + FADE)
+  l.faded = at + FADE
   node.connect(amp).connect(master!)
   node.start(at, (((at - origin) % loop) + loop) % loop)
   release(l)
@@ -121,7 +122,7 @@ function sync(name: string, l: Layer): void {
     return
   }
   if (l.playing === l.url) {
-    l.amp!.gain.setTargetAtTime(l.gain, ctx!.currentTime, FADE)
+    l.amp!.gain.setTargetAtTime(l.gain, Math.max(ctx!.currentTime, l.faded), FADE)
     return
   }
   const url = l.url, turn = ++l.turn
@@ -129,7 +130,7 @@ function sync(name: string, l: Layer): void {
 }
 
 export function setLayer(name: string, url: string | null, gain = 1): void {
-  const l = layers.get(name) ?? { url: null, gain: 1, node: null, amp: null, playing: null, turn: 0 }
+  const l = layers.get(name) ?? { url: null, gain: 1, node: null, amp: null, playing: null, turn: 0, faded: 0 }
   const moved = l.url !== url
   l.url = url
   l.gain = gain
