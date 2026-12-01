@@ -96,7 +96,7 @@ function equalOf(sheet: Pcm, slotMs: number, count: number, spanMs: number): num
   return Array<number>(count).fill(each[Math.floor((each.length - 1) / 2)])
 }
 const RING_FLOOR_DB = 60
-const FADE_MS = 10
+export const FADE_MS = 10
 const windowOf = (part: Part, v: Pick<Version, 'slotMs'>) => v.slotMs ?? part.slotMs
 const holdOf = (part: Part, v: Pick<Version, 'hold'>) => v.hold ?? part.hold
 

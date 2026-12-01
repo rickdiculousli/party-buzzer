@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { ahead, isRunning, layerOf, listen, play, setLayer, stop } from './mixer.ts'
 import { Position } from './deck.tsx'
 
-type Sound = { part: string; name: string; heard: string; volume: number; strudel: string; game: Record<string, string | null>; phon: { game: number; strudel: number } }
+type Sound = { part: string; name: string; heard: string; volume: number; strudel: string; game: Record<string, string | null>; tone: { same: boolean; note: { gap: number }; band: { hz: number; gap: number } } }
 type Tune = { ref: string; bars: number; loopMs: number; bands: { name: string; intensity: number }[]; thinner: Record<string, string[]>; sounds: Sound[] }
 type Side = 'game' | 'strudel'
 
 const SIDES: { side: Side; name: string }[] = [{ side: 'game', name: 'The game, live' }, { side: 'strudel', name: 'One Strudel tune' }]
+const signed = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(1)}`
+const hz = (f: number) => (f < 1000 ? `${Math.round(f)} Hz` : `${(f / 1000).toFixed(1)} kHz`)
 const url = (file: string) => `./__bench/groove/${file}`
 const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 
@@ -114,15 +116,15 @@ function App() {
       </div>
       <main class="groove__main">
         <p class="groove__lede">Both play the same notes: the {tune.bars} bars the game's sequencer makes for this groove at the full band, with its swing. <b>The game, live</b> places each note as it plays, as the game does today. <b>One Strudel tune</b> is the same notes written as one Strudel piece, a layer per sound. Each sound is rendered ahead of time to its own loop, so sounds still come in and out freely: the toggles above switch each loop while it plays. Flip between them with <span class="key">X</span> while it plays; the bar carries on.</p>
+        <p class="groove__lede">Strudel plays each sound dry, and the game's own room is added to it as the game adds it. A sound reads <b>matches the game's</b> only when every note is within 1 dB of the game's and every third of an octave within 2 dB; otherwise it says where it differs.</p>
         {band !== 'full' && thinner.length > 0 && <p class="groove__note">At the {band} size the game thins out the {list(thinner)}. The Strudel tune is written for the full band, so it plays the full band's notes in every sound that plays here.</p>}
         <ol class="groove__sounds">
           {tune.sounds.map((s) => {
-            const off = s.phon.strudel - s.phon.game
             return (
               <li key={s.part} class={`groove__sound${here(s) ? '' : ' is-absent'}`}>
                 <span class="groove__name">{s.name}</span>
                 <span class="groove__heard">{s.heard}{s.volume ? `, volume ${s.volume > 0 ? '+' : ''}${s.volume} dB` : ''}</span>
-                <span class="groove__level">{Math.abs(off) < 0.5 ? "as loud as the game's" : <>loudness <span class="readout">{off > 0 ? '+' : ''}{off.toFixed(1)} phon</span> from the game's</>}</span>
+                <span class={`groove__level${s.tone.same ? '' : ' is-off'}`}>{s.tone.same ? "matches the game's" : <>not the same: {Math.abs(s.tone.note.gap) > 1 ? <>a note <span class="readout">{signed(s.tone.note.gap)} dB</span>, </> : null}{s.tone.band.gap > 0 ? 'more' : 'less'} around <span class="readout">{hz(s.tone.band.hz)}</span> (<span class="readout">{signed(s.tone.band.gap)} dB</span>)</>}</span>
                 <span class="groove__bands">plays at {tune.bands.filter((b) => s.game[b.name]).map((b) => b.name).join(', ')}</span>
               </li>
             )

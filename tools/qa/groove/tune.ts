@@ -25,7 +25,6 @@ export const BPM = 90
 export const STEPS = 16
 export const SWING = 0.2
 export const DRIVE_GAIN = 0.3
-export const ROOM_SIZE = { room: 0.25, hall: 1 }
 
 export const num = (x: number) => String(Number(x.toPrecision(6)))
 export const panOf = (p: number) => (p + 1) / 2
@@ -81,7 +80,6 @@ function splitByPan(events: Event[]): Event[][] {
   return pans.map((p) => events.filter((e) => (e.layers[0].pan ?? 0) === p))
 }
 
-const space = (l: Layer) => (l.room ? `.room(${num(l.room)}).roomsize(${ROOM_SIZE.room})` : l.hall ? `.room(${num(l.hall)}).roomsize(${ROOM_SIZE.hall})` : '')
 const early = (events: Event[]) => {
   const e = new Set(events.map((x) => -(x.layers[0].delay ?? 0)))
   if (e.size !== 1) throw new Error('the part starts its notes at different offsets')
@@ -89,14 +87,25 @@ const early = (events: Event[]) => {
   return ms > 0 ? `.early(ms(${num(ms)}))` : ''
 }
 
+export const FLOOR = 1e-3
+
+export function straightened(l: Layer): { decay: number; release: number } {
+  const level = Math.max(l.level ?? 0, FLOOR), d = l.decay ?? 0, r = l.release ?? 0
+  const fall = (from: number, to: number, ms: number) => (ms * (from * from - to * to)) / (2 * Math.log(from / to))
+  const decay = d > 0 && level < 1 ? (fall(1, level, d) - level * level * d) / ((1 + level + level * level) / 3 - level * level) : d
+  const release = level > FLOOR ? (3 * fall(level, FLOOR, r)) / (level * level) : Math.min(r, 1)
+  return { decay, release }
+}
+
 function synthChain(l: Layer): string {
   const source = l.source === 'noise' ? 'white' : String(l.source)
-  const env = `.attack(${num((l.attack ?? 0) / 1000)}).decay(${num((l.decay ?? 0) / 1000)}).sustain(${num(l.level ?? 0)}).release(${num((l.release ?? 0) / 1000)})`
+  const { decay, release } = straightened(l)
+  const env = `.attack(${num((l.attack ?? 0) / 1000)}).decay(${num(decay / 1000)}).sustain(${num(l.level ?? 0)}).release(${num(release / 1000)})`
   const f = l.filter
   const filter = !f ? '' : f.type === 'lowpass' ? `.lpf(${num(f.freq)}).lpq(${num(f.q ?? 1)})` : f.type === 'highpass' ? `.hpf(${num(f.freq)}).hpq(${num(f.q ?? 1)})` : `.bpf(${num(f.freq)}).bpq(${num(f.q ?? 1)})`
   const glide = l.freqTo !== undefined && l.freq !== undefined ? `.freq(${num(l.freqTo)}).penv(${num(12 * Math.log2(l.freq / l.freqTo))}).pattack(0).pdecay(${num((held(l) + (l.release ?? 0)) / 1000)}).psustain(0)` : ''
   const drive = l.drive ? `.gain(1).distort("${num(Math.log(l.drive / DRIVE_GAIN))}:1:soft")` : ''
-  return `.s("${source}")${glide}${env}${filter}${drive}${space(l)}`
+  return `.s("${source}")${glide}${env}${filter}${drive}`
 }
 
 export function bandLayer(pick: Pick, events: Event[], bars: number, orbit: number): string {
@@ -108,7 +117,7 @@ export function bandLayer(pick: Pick, events: Event[], bars: number, orbit: numb
   const slotted = perSlot.map((m) => { const vals = m[2].trim().split(/\s+/).map(Number); return `.${m[1]}(${control(events, bars, (e) => vals[slot(e)])})` }).join('')
   const pans = events.some((e) => e.layers[0].pan !== undefined) ? `.pan(${control(events, bars, (e) => panOf(e.layers[0].pan ?? 0))})` : ''
   return `${pick.control === 'n' ? 'n' : 'note'}("${grid(events, bars, (e) => String(pick.notes[slot(e)]))}")${voice}${slotted}`
-    + `.gain(${control(events, bars, (e) => ((e.layers[0].gain ?? 1) / top) * pick.slotGain[slot(e)])})${pans}.duration(ms(${num(pick.holdMs)}))${space(events[0].layers[0])}`
+    + `.gain(${control(events, bars, (e) => ((e.layers[0].gain ?? 1) / top) * pick.slotGain[slot(e)])})${pans}.duration(ms(${num(pick.holdMs)}))`
     + `.orbit(${orbit}).postgain(${num(pick.level)}).swingBy(${SWING}, 8)${early(events)}`
 }
 

@@ -1481,46 +1481,77 @@ Limits:
 The groove as one Strudel tune, beside the game's: a step towards a bed
 that is a whole tune rendered by Strudel instead of notes the game places
 live. `tools/qa/groove/groove.strudel` is a note-for-note transcription of
-the game's sequencer (`client/music.ts` `bar()` at a tone set's commit, seed
-1) for 16 bars at the full band: bars 9 to 16 are the same generator's next
-eight. One cycle is one bar (`setcpm(90 / 4)`), each sound is a named layer,
-each layer's notes are a `<...>` of sixteen-step bars, and what the sequencer
-sets by step (lengths, levels, pans) is written for one bar; the swing is
+the game's sequencer (`client/music.ts` `bar()` at a tone set's commit) for
+16 bars at the full band: bars 9 to 16 are the same generator's next eight.
+The seed is the one the engine's bed really plays: the engine seeds
+`Math.random` with 1 and `playBed` draws the bed's seed from it, so the seed
+is the first draw (`BED_SEED` in `tones/render.ts`), not 1. One cycle is one
+bar (`setcpm(90 / 4)`), each sound is a named layer, each layer's notes are
+a `<...>` of sixteen-step bars, and what the sequencer sets by step
+(lengths, levels, pans) is written for one bar; the swing is
 `.swingBy(0.2, 8)` and a recorded hit the game starts early keeps that with
 `.early(ms(n))`, after the swing. Lengths are `.duration(ms(n))`, never
 `clip` (below 1, Strudel applies `clip` twice to a synth's length). Each
-sound uses what is in the tune in a tone set: its pick's voice, or for a part
-the game synthesizes the game's recipe control for control (a layer's level
-in `gain`, its drive as `distort("<k>:1:soft")`, the same tanh, with each
-note's level after it in `postgain`, a glide as a pitch envelope), and the
-game's room or hall as a Strudel `room` with a size near it on the layer's
-own orbit. The file lives in the tools tree because a `.strudel` in
-`client/band` needs a chart, and a chart is audio `npm run band` ships.
+sound uses what is in the tune in a tone set: its pick's voice, with each
+pitch's level from what the sheet's levelling applied (the version's
+`gains`, or the sheet rendered again the tone shaper's way and divided
+out), or for a part the game synthesizes the game's recipe control for
+control: a layer's level in `gain`, its drive as
+`distort("<ln(drive / 0.3)>:1:soft")` (Strudel multiplies by e^amount; the
+same tanh), with each note's level after it in `postgain`, a glide as a pitch
+envelope, and each of the game's curved falls (decay and release) as
+Strudel's straight one of the same energy, since Strudel's envelopes are
+straight lines. The tune carries no reverb: the layers are dry, and the
+render adds the game's own room or hall (`impulse()` from its
+`client/synth.ts`, fed at the game's send level), because the game's
+reverb is generated from a fixed seed and colours each pitch by up to a dB
+in a note's first 60 ms, which Strudel's own reverb cannot copy. The file
+lives in the tools tree because a `.strudel` in `client/band` needs a
+chart, and a chart is audio `npm run band` ships.
 
   npm run groove -- tune --set <tone set folder>     # write the tune from the sequencer and the set's picks
-  npm run groove -- check --set <tone set folder>    # its notes against bar(): onset to 0.5 ms, pitch or hit, length, level, pan
-  npm run groove -- render --set <tone set folder>   # each layer alone and the game's sounds, into .qa/sound/groove/
+  npm run groove -- check --set <tone set folder>    # its notes against bar(), then each layer's tone against the game's
+  npm run groove -- check --set <folder> --use bass=<file.flac>   # the tone check on another file for a layer
+  npm run groove -- render --set <tone set folder>   # each layer and the game's sounds, into .qa/sound/groove/
+
+`check` needs the renders (the tune's levels come from them) and says so
+when they are missing. Its notes part compares every event of the tune with
+the sequencer's: onset to 0.5 ms, pitch or hit, length, level and pan. Its
+tone part compares each layer's file with the game's sound at the full
+band, with the set's volume on the game's: each note's level over its first
+60 ms (or up to the next note), and each third-octave band within 35 dB of
+the game's loudest over the whole loop. A layer is `same` when every note
+is within 1 dB and every band within 2 dB, and `OFF` otherwise, with its
+largest gaps and its median gap by pitch or hit; the command exits non-zero
+when any layer is off. The notes part cannot see tone, and a loudness over
+the loop cannot see a level that differs by note; the tone part can see
+both, but a band gap on a sound made of short noise bursts (the click) is
+partly chance: two sets of 32 random noise ticks with the same envelope
+differ by up to about 2.7 dB in some band.
 
 `render` renders, once, each sound of the game over the same 16 bars and
 seed at the three band sizes (bass 0.3, drums 0.6, full 1) through the
-game's engine with the set's picks in place, and each Strudel layer alone
-through the band renderer, its tail folded onto the loop's start, as 16-bit
-FLAC. It levels each layer to the game's sound at the full band, with the
-set's volume on top, to within half a phon (`levels.json`; up to four
-renders, each step scaled by how far the last one moved), rewrites the tune
+game's engine with the set's picks in place, 6 ms earlier than it comes out
+(`LIMITER_MS`: the look-ahead of the game's limiter, a
+`DynamicsCompressorNode`, delays everything it plays by that much), and
+each Strudel layer alone through the band renderer, its tail folded onto
+the loop's start, as 16-bit FLAC. It levels each layer by its median note
+gap against the game's (to within 0.1 dB, `levels.json`), rewrites the tune
 with those levels, and writes `tune.json` for the page: per sound its files,
-what it is played with, its loudness against the game's, and which sounds
-the smaller band sizes thin out. The Strudel tune is written for the full
-band, so at bass and drums it plays the full band's notes in the sounds that
-play there. Delete `.qa/sound/groove/` to render the game's sounds again.
+what it is played with, its tone verdict, and which sounds the smaller band
+sizes thin out. The Strudel tune is written for the full band, so at bass
+and drums it plays the full band's notes in the sounds that play there.
+Delete `.qa/sound/groove/` to render the game's sounds again.
 
 **The groove page** (`client/groove.html`, the dev server) plays the two
 side by side: Play (Space), the band size (`[` `]`), The game, live or One
 Strudel tune (X, which keeps the loop's position), a toggle per sound (1 to
-7, shift for alone, A for all), Escape to stop. It reads
-`/__bench/groove/<file>`, which serves only `tune.json` and the FLACs. The
-mixer it shares with the tone shaper starts a gain change no earlier than
-the end of a sound's fade-in, so a toggle right after a switch holds.
+7, shift for alone, A for all), Escape to stop. Each sound's line says
+"matches the game's" only when its tone check passed, and otherwise where
+it differs. It reads `/__bench/groove/<file>`, which serves only `tune.json`
+and the FLACs. The mixer it shares with the tone shaper starts a gain change
+no earlier than the end of a sound's fade-in, so a toggle right after a
+switch holds.
 
 ## tools/qa/filmstrip.ts
 
