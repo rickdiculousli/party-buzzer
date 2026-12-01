@@ -9,7 +9,7 @@ import { BODY_MAX, ROUTE_WORDS, TEXT_MAX, acquire, agentArgs, release, takeStale
 import { afterRun, replyOf } from './tones/agent.ts'
 import { Busy } from '../devroutes.ts'
 import { midiOf, tunesOf } from './tones.ts'
-import { fold, levelSlots, minus, onlyParts, partsOf, refChart, spriteChart } from './tones/render.ts'
+import { cutSlots, fold, levelSlots, minus, onlyParts, onlySlots, partsOf, refChart, ringMs, spriteChart } from './tones/render.ts'
 
 const v = (id: string, extra: Partial<Version> = {}): Version => ({ id, label: 'l', how: 'h', voice: '.s("gm_marimba")', from: null, at: '', sprite: `mallet.marimba.${id}.wav`, stems: { full: `mallet.marimba.${id}.full.wav` }, shape: [], ...extra })
 const set = (): ToneSet => ({
@@ -234,4 +234,49 @@ export function bar(bed: Bed, i: number): Note[] {
   }
   assert.throws(() => onlyParts('export const x = 1'), /no sixteenth/)
   assert.throws(() => partsOf('export const x = 1'), /no Part type/)
+})
+
+test('a render can give a voice its own window in the sheet; with none it plays as the game does', async () => {
+  const charts = `export const CHARTS = {
+  xylophone: { channels: 1, slotMs: 900, slots: [91, 95] },
+} as const
+export function slotOf(name: 'xylophone', slot: number): { head: number; sustain: number } {
+  const { slots, slotMs } = CHARTS[name]
+  return { head: (slots as readonly number[]).indexOf(slot) * slotMs, sustain: CHARTS[name].slotMs - 30 }
+}
+`
+  const dir = mkdtempSync(join(tmpdir(), 'tones-slots-'))
+  try {
+    writeFileSync(join(dir, 'plain.ts'), onlySlots(charts))
+    writeFileSync(join(dir, 'longer.ts'), onlySlots(charts))
+    const g = globalThis as { benchSlots?: Record<string, number> }
+    assert.deepEqual((await import(join(dir, 'plain.ts'))).slotOf('xylophone', 95), { head: 900, sustain: 870 })
+    g.benchSlots = { xylophone: 2400 }
+    assert.deepEqual((await import(join(dir, 'longer.ts'))).slotOf('xylophone', 95), { head: 2400, sustain: 2370 })
+    delete g.benchSlots
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
+  assert.throws(() => onlySlots('export const x = 1'), /no CHARTS/)
+})
+
+test('a note\'s window ends where its ring falls to the floor, and the sheet is cut there with a fade', () => {
+  const rate = 1000, ring = (ms: number, total: number) => Float32Array.from({ length: total }, (_, i) => (i < ms ? 10 ** ((-60 * i) / ms / 20) : 0))
+  assert.ok(Math.abs(ringMs(ring(700, 2000), rate, 50) - 584) <= 6, 'falls 50 dB at five sixths of a 60 dB ramp')
+  const open = { rate, left: new Float32Array(3000), right: new Float32Array(0) }
+  open.left.set(ring(400, 1500), 0)
+  open.left.set(ring(400, 1500), 1500)
+  const cut = cutSlots(open, 1500, 500, 2, 10)
+  assert.equal(cut.left.length, 1000)
+  assert.equal(cut.left[500], open.left[1500], 'the second note starts its own window')
+  assert.equal(cut.left[499], 0)
+  assert.ok(cut.left[495] < open.left[495] || open.left[495] === 0)
+})
+
+test('a longer ring does not change how a note is levelled: only the game\'s own span from its start counts', () => {
+  const rate = 4, loud = (p: { left: Float32Array }) => { const m = Math.max(...p.left.map(Math.abs)); return m ? 20 * Math.log10(m) : -Infinity }
+  const short = { rate, left: Float32Array.from([0.5, 0.1, 0, 0, 0.5, 0.1, 0, 0]), right: new Float32Array(0) }
+  const long = { rate, left: Float32Array.from([0.5, 0.1, 0.9, 0.9, 0.5, 0.1, 0.9, 0.9]), right: new Float32Array(0) }
+  const a = levelSlots(short, 1000, [-6, -6], loud, 500).pcm.left[0], b = levelSlots(long, 1000, [-6, -6], loud, 500).pcm.left[0]
+  assert.equal(a, b)
 })

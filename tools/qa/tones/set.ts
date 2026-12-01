@@ -3,7 +3,7 @@ import { closeSync, linkSync, openSync, readFileSync, renameSync, rmSync, statSy
 import { join } from 'node:path'
 import { Busy } from '../../devroutes.ts'
 
-export type Version = { id: string; label: string; how: string; voice: string; from: string | null; at: string; sprite: string; stems: Record<string, string>; shape: number[] }
+export type Version = { id: string; label: string; how: string; voice: string; from: string | null; at: string; sprite: string; stems: Record<string, string>; shape: number[]; hold?: number; slotMs?: number }
 export type Said = { who: 'you' | 'shaper'; text: string; version?: string; made?: string[]; at: string }
 export type Row = { key: string; name: string; about: string; sound: string; transpose: number; notes: number[]; versions: Version[]; current?: string; chat?: Said[]; pending?: { since: string; about: string; after?: string; pid?: number } | null; session?: string }
 export type Part = { part: string; about: string; voice: string; note: number; hold: number; slotMs: number; slots: number[]; gain: number; current?: string; rows: Row[] }

@@ -45,14 +45,39 @@ async function post(path: string, body: unknown): Promise<{ error?: string }> {
   return r.ok ? j : { error: j.error || `the dev server answered ${r.status}` }
 }
 
-function Shape({ points, big }: { points: number[]; big?: boolean }) {
+const windowOf = (part: Part, v: Version) => v.slotMs ?? part.slotMs
+const holdOf = (part: Part, v: Version) => v.hold ?? part.hold
+const axisOf = (part: Part) => Math.max(part.slotMs, ...part.rows.flatMap((r) => r.versions.map((v) => windowOf(part, v))))
+const RING_DB = -40
+
+function ringOf(part: Part, v: Version): number {
+  const last = v.shape.findLastIndex((db) => db > RING_DB)
+  return ((last + 1) / v.shape.length) * windowOf(part, v)
+}
+
+const seconds = (ms: number) => (ms < 950 ? `${Math.max(0.1, Math.round(ms / 100) / 10)} s` : `${Math.round(ms / 100) / 10} s`)
+
+const FINE_BELOW_MS = 2000
+const FINE_MS = 100
+
+function Shape({ points, span = 1, axisMs, big, ring }: { points: number[]; span?: number; axisMs: number; big?: boolean; ring?: string }) {
   const w = 100, h = 32, floor = -48
-  const xy = points.map((db, i) => `${((i / (points.length - 1)) * w).toFixed(1)},${((db / floor) * h).toFixed(1)}`)
+  const xy = points.map((db, i) => `${((i / (points.length - 1)) * w * span).toFixed(1)},${((db / floor) * h).toFixed(1)}`)
+  const at = (ms: number) => ((ms / axisMs) * w).toFixed(2)
+  const seconds = Array.from({ length: Math.ceil(axisMs / 1000) - 1 }, (_, i) => (i + 1) * 1000)
+  const fine = axisMs < FINE_BELOW_MS ? Array.from({ length: Math.ceil(axisMs / FINE_MS) - 1 }, (_, i) => (i + 1) * FINE_MS).filter((ms) => ms % 1000) : []
+  const named = seconds.length ? seconds : fine.filter((ms) => ms % 500 === 0)
   return (
-    <svg class={`shaper__shape${big ? ' is-big' : ''}`} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
-      <path class="shaper__shape-fill" d={`M0,${h} L${xy.join(' L')} L${w},${h} Z`} />
-      <polyline class="shaper__shape-line" points={xy.join(' ')} />
-    </svg>
+    <span class={`shaper__shape${big ? ' is-big' : ''}`} aria-hidden="true">
+      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
+        {fine.map((ms) => <line key={ms} class="shaper__tick" x1={at(ms)} x2={at(ms)} y1={h * 0.72} y2={h} />)}
+        {seconds.map((ms) => <line key={ms} class="shaper__second" x1={at(ms)} x2={at(ms)} y1={0} y2={h} />)}
+        <path class="shaper__shape-fill" d={`M0,${h} L${xy.join(' L')} L${(w * span).toFixed(1)},${h} Z`} />
+        <polyline class="shaper__shape-line" points={`${xy.join(' ')} ${w},${h}`} />
+      </svg>
+      {big && named.map((ms) => <span key={ms} class="shaper__second-name" style={{ left: `${(ms / axisMs) * 100}%` }}>{ms / 1000} s</span>)}
+      {ring && <span class="readout readout--ms shaper__ring">{ring}</span>}
+    </span>
   )
 }
 
@@ -94,7 +119,7 @@ function Card({ spot, v, focus, heard, fresh, onPick, onCurrent }: { spot: Spot;
         <span class={`shaper__by is-${by.replace(' ', '-')}`}>{by}</span>
       </span>
       <span class="shaper__label">{v.label}</span>
-      <Shape points={v.shape} />
+      <Shape points={v.shape} span={windowOf(spot.part, v) / axisOf(spot.part)} axisMs={axisOf(spot.part)} ring={seconds(ringOf(spot.part, v))} />
       <span class="shaper__card-foot">
         <span>{v.from ? `from v${v.from}` : ''}</span>
         {heard === 'loading' ? <span class="shaper__tag is-loading">loading</span>
@@ -160,7 +185,8 @@ function Talk({ set, spot, focused, draft, error, now, onDraft, onSend, onPick, 
         <h2 class="shaper__talk-title"><span class="shaper__vid">v{focused.id}</span> {focused.label}</h2>
         <p class="shaper__how">{focused.how}</p>
         <p class="shaper__meta">{madeBy(spot.row, focused)}{focused.from ? `, from v${focused.from}` : ''}, {clock(focused.at)}</p>
-        <Shape points={focused.shape} big />
+        <p class="shaper__meta shaper__rings">Each note is held <span class="readout readout--ms">{seconds(holdOf(spot.part, focused))}</span>, rings <span class="readout readout--ms">{seconds(ringOf(spot.part, focused))}</span> before it turns faint, and has <span class="readout readout--ms">{seconds(windowOf(spot.part, focused))}</span> of room in the sheet.</p>
+        <Shape points={focused.shape} span={windowOf(spot.part, focused) / axisOf(spot.part)} axisMs={axisOf(spot.part)} big />
         <div class="shaper__acts">
           {inTune ? <span class="chip chip--won">current, in the tune</span> : <button class="btn btn--go" onClick={onCurrent}>{isBase ? 'Put in the tune' : 'Make current'}<span class="key">↵</span></button>}
           <button class="btn btn--ghost" onClick={onNote}>Note<span class="key">N</span></button>
@@ -219,7 +245,7 @@ function AddRow({ set, part, sounds, waiting, onAdded }: { set: Shaping; part: P
 function handover(set: Shaping): string {
   return [`tone set ${set.id}: the ${set.bed} bed at ${set.ref}`, ...set.parts.filter((p) => p.rows.length).map((p) => {
     const row = pickOf(p), v = currentOf(row)
-    return `${p.part} (${p.voice}): ${row.name}, v${v.id} "${v.label}"; voice ${v.voice}; sprite .qa/sound/tones/${set.id}/${v.sprite}`
+    return `${p.part} (${p.voice}): ${row.name}, v${v.id} "${v.label}"; voice ${v.voice}; held ${holdOf(p, v)} ms, window ${windowOf(p, v)} ms (slotMs); sprite .qa/sound/tones/${set.id}/${v.sprite}`
   })].join('\n')
 }
 
@@ -351,7 +377,7 @@ function App() {
     setPlaying(false)
     const k = `${s.part.part}/${s.row.key}/${v.id}`
     setNoting(k)
-    playNote(url(set.id, v.sprite), (s.part.slots.indexOf(s.part.note) * s.part.slotMs) / 1000, s.part.slotMs / 1000, s.part.gain, () => setNoting((n) => (n === k ? '' : n)))
+    playNote(url(set.id, v.sprite), (s.part.slots.indexOf(s.part.note) * windowOf(s.part, v)) / 1000, windowOf(s.part, v) / 1000, s.part.gain, () => setNoting((n) => (n === k ? '' : n)))
   }
   const pick = (s: Spot, v: Version, start = true) => {
     if (!set) return
