@@ -420,3 +420,43 @@
   .shaper__card { width: 8.75rem; scroll-margin-block: var(--s7) calc(var(--deck-h) * 2 + var(--s5)); }
   .shaper__hand { padding: 0 var(--s4) var(--s4); }
 }
+
+.shaper__volume { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--s1) var(--s2); font-size: var(--t-sm); color: var(--dim); }
+.shaper__volume-word { font-size: var(--t-xs); letter-spacing: var(--track-label); text-transform: uppercase; }
+.shaper__volume-step {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--chalk);
+  font: inherit;
+  font-size: var(--t-md);
+  line-height: 1;
+  cursor: pointer;
+}
+.shaper__volume-step:hover:not(:disabled) { border-color: var(--tungsten); color: var(--tungsten); }
+.shaper__volume-step:disabled { opacity: 0.4; cursor: default; }
+.shaper__volume-value { min-width: 4.25rem; text-align: center; font-size: var(--t-md); color: var(--chalk); }
+.shaper__volume.is-moved .shaper__volume-value, .shaper__voice-volume, .shaper__fold-volume { color: var(--brass); }
+.shaper__volume-act { padding: var(--s1) var(--s2); font-size: var(--t-xs); }
+.shaper__volume-act.is-idle { visibility: hidden; }
+.shaper__voice { position: relative; }
+.shaper__voice-volume {
+  position: absolute;
+  top: -0.5rem;
+  right: var(--s2);
+  padding: 0 0.25rem;
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+}
+.shaper__fold-volume { font-size: var(--t-xs); }
+.shaper.is-game-mix .shaper__voice-volume, .shaper.is-game-mix .shaper__fold-volume, .shaper.is-game-mix .shaper__volume-value { text-decoration: line-through; color: var(--dim); }
+
+@media (max-width: 700px) {
+  .shaper__volume .key { display: none; }
+  .shaper__voices { padding-top: var(--s2); }
+  .shaper__volume-act.is-idle { display: none; }
+}

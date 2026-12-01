@@ -113,9 +113,10 @@ export function say(s: Say, bin = agentBin()): string | null {
   edit(s.set, s.part, s.row, (r) => ({ ...r, chat: [...(r.chat ?? []), { who: 'you', text: s.text, version: s.version, at: now() }], pending: { since: now(), about: s.version, after: String(newest(r)) } }))
   live.set(key, 0)
   void inLine(s.set, async () => {
-    const was = rowOf(readSet(dir), s.part, s.row)
+    const latest = readSet(dir), was = rowOf(latest, s.part, s.row)
+    const sound = { name: latest.band.find((b) => b.part === s.part)?.name ?? s.part, volume: latest.parts.find((p) => p.part === s.part)?.volume ?? 0 }
     const session = was.session ?? randomUUID()
-    const ran = await run(bin, agentArgs({ prompt: promptOf(s, `.qa/sound/tones/${s.set}/tones.json`), session, resume: !!was.session, instructions: readFileSync(INSTRUCTIONS, 'utf8') }), RUN_MS, (pid) => {
+    const ran = await run(bin, agentArgs({ prompt: promptOf(s, `.qa/sound/tones/${s.set}/tones.json`, sound), session, resume: !!was.session, instructions: readFileSync(INSTRUCTIONS, 'utf8') }), RUN_MS, (pid) => {
       live.set(key, pid)
       void editSoon(s.set, s.part, s.row, (r) => (r.pending ? { ...r, pending: { ...r.pending, pid } } : r)).catch(() => {})
     })

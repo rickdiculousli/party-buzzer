@@ -5,7 +5,8 @@ import { decodeWav } from './bench/audio.ts'
 import { energySpectrum, mid, type Pcm } from './bench/dsp.ts'
 import { measures, table } from './tones/measure.ts'
 import { LEVEL_MAX_DB, cutSlots, encodeFloatWav, flac, noteSlot, ringMs, peakOf, phonOf, levelSlots, refChart, shapeOf, spriteChart, stage, type Stage } from './tones/render.ts'
-import { NAME, ROUTE_WORDS, SOUND, VERSION, appendVersion, nextId, readSet, rowOf, slug, update, writeSet, type Part, type Row, type Sound, type ToneSet, type Tune, type Version } from './tones/set.ts'
+import { NAME, ROUTE_WORDS, SOUND, VERSION, appendVersion, setVolume, nextId, readSet, rowOf, slug, update, writeSet, type Part, type Row, type Sound, type ToneSet, type Tune, type Version } from './tones/set.ts'
+import { VOLUME_MAX, VOLUME_MIN, decibels, volumeError } from './tones/volume.ts'
 import { open as openBand, type Session as Band } from '../band/render.ts'
 import { scratch as noPinning } from '../band/manifest.ts'
 import { slotPcm } from '../band/slots.ts'
@@ -32,6 +33,8 @@ const USAGE = `npm run tones -- <command>
       a new version of a row: the part's notes played with those controls, each held --hold ms (the from version's by default) and
       given a window in the sheet that ends where its ring falls silent, each note levelled to the game's, and the part's line
       rendered in each tune through the game's engine
+  volume <set> <part> <dB>
+      the part's volume in the tune, in dB over the game's mix, from ${VOLUME_MIN} to +${VOLUME_MAX} in steps of 0.5; 0 is the game's mix
   refresh <set>
       renders each sound of the set's bed and each version's line again in each tune, stored as FLAC
   sounds
@@ -381,6 +384,16 @@ async function newVersion(): Promise<void> {
   console.log(table([...(was.sprite ? [{ name: `from ${from}`, m: m(was) }] : []), { name: `new ${v.id}`, m: m(v) }]))
 }
 
+function volume(): void {
+  const set = named(words[1], 'set'), partName = named(words[2], 'part'), text = need(words[3], 'a volume in dB')
+  const db = /^[+-]?\d+(\.\d+)?$/.test(text) ? Number(text) : NaN
+  const wrong = volumeError(db)
+  if (wrong) throw new Error(`${wrong}, not ${text}`)
+  const was = update(dirOf(set), (s) => ({ set: setVolume(s, partName, db), out: { old: partOf(s, partName).volume ?? 0, name: s.band.find((b) => b.part === partName)?.name ?? partName } }))!
+  const said = (x: number) => (x === 0 ? "0 dB (the game's mix)" : `${decibels(x)} over the game's mix`)
+  console.log(`the ${was.name} (${partName}) of ${set}: volume was ${said(was.old)}, now ${said(db)}`)
+}
+
 async function refresh(): Promise<void> {
   const set = named(words[1], 'set'), dir = dirOf(set)
   const flacOf = (file: string) => file.replace(/\.wav$/, '.flac')
@@ -432,6 +445,7 @@ if (import.meta.main) {
     else if (command === 'part') await newPart()
     else if (command === 'row') await newRow()
     else if (command === 'version') await newVersion()
+    else if (command === 'volume') volume()
     else if (command === 'refresh') await refresh()
     else if (command === 'sounds') await sounds()
     else console.log(USAGE)
