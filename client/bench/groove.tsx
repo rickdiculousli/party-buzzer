@@ -81,7 +81,7 @@ function App() {
     <div class={`shaper groove${playing ? ' is-playing' : ''}`}>
       <header class="shaper__top">
         <h1 class="shaper__title">Groove in Strudel</h1>
-        <span class="shaper__set"><span>{tune.bars} bars of the groove at <span class="readout">{tune.ref}</span> as the game plays it and as one Strudel tune</span></span>
+        <span class="shaper__set"><span>{tune.bars} bars of the groove, as the game plays it and as one Strudel tune</span></span>
       </header>
       <div class="shaper__deck" role="toolbar" aria-label="transport">
         <button class={`btn btn--major ${playing ? 'btn--ghost' : 'btn--primary'} shaper__play`} onClick={toggle}>{playing ? 'Stop' : 'Play'}<span class="key">Space</span></button>
@@ -122,7 +122,7 @@ function App() {
               <li key={s.part} class={`groove__sound${here(s) ? '' : ' is-absent'}`}>
                 <span class="groove__name">{s.name}</span>
                 <span class="groove__heard">{s.heard}{s.volume ? `, volume ${s.volume > 0 ? '+' : ''}${s.volume} dB` : ''}</span>
-                <span class="groove__level">loudness <span class="readout">{off >= 0 ? '+' : ''}{off.toFixed(1)} phon</span> from the game's</span>
+                <span class="groove__level">{Math.abs(off) < 0.5 ? "as loud as the game's" : <>loudness <span class="readout">{off > 0 ? '+' : ''}{off.toFixed(1)} phon</span> from the game's</>}</span>
                 <span class="groove__bands">plays at {tune.bands.filter((b) => s.game[b.name]).map((b) => b.name).join(', ')}</span>
               </li>
             )
