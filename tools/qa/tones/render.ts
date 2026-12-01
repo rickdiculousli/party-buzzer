@@ -95,6 +95,15 @@ export function cutSlots(p: Pcm, fromMs: number, toMs: number, count: number, fa
   return { rate: p.rate, left: x, right: x }
 }
 
+export type Gaps = { shortest: number; usual: number }
+
+export function gapsOf(onsets: number[], loopMs: number): Gaps | null {
+  const at = [...onsets].sort((x, y) => x - y)
+  if (!at.length) return null
+  const gaps = at.map((t, i) => Math.round(i + 1 < at.length ? at[i + 1] - t : loopMs - t + at[0])).filter((g) => g > 0).sort((x, y) => x - y)
+  return gaps.length ? { shortest: gaps[0], usual: gaps[Math.floor((gaps.length - 1) / 2)] } : null
+}
+
 export const noteSlot = (part: Pick<Part, 'slots' | 'note' | 'slotMs'>, sprite: Pcm) => slotPcm(sprite, part.slotMs, part.slots.indexOf(part.note))
 
 export const peakOf = (p: Pcm) => {
@@ -146,6 +155,7 @@ export type Stage = {
   sprite(voice: string): Pcm
   place(voice: string, pcm: Pcm | null): void
   tune(set: ToneSet, tune: Tune, parts?: string[], slots?: Record<string, number>): Promise<Pcm>
+  gaps(set: ToneSet, tune: Tune, part: string): Gaps | null
   close(): Promise<void>
 }
 
@@ -165,6 +175,7 @@ export async function stage(commit: string, opened: (root: string) => void = () 
   opened(engine.root)
   const band = join(engine.root, 'client', 'public', 'sounds', 'band')
   const { CHARTS } = await import(pathToFileURL(join(engine.root, 'client', 'band', 'charts.ts')).href) as { CHARTS: Record<string, Voice> }
+  const game = await import(pathToFileURL(join(engine.root, 'client', 'music.ts')).href) as { bar(bed: string, index: number, intensity: number, seed: number): { t: number; part: string }[] }
   const own = new Map<string, Pcm>(), floors = new Map<string, Pcm>(), placed = new Map<string, Pcm>()
   const render = async (set: ToneSet, tune: Tune, parts?: string[], slots: Record<string, number> = {}) => {
     const longer = Math.max(0, ...Object.entries(slots).map(([voice, ms]) => (ms - CHARTS[voice].slotMs) / 1000))
@@ -194,6 +205,10 @@ export async function stage(commit: string, opened: (root: string) => void = () 
       const was = sprite(voice), now = pcm ?? was
       placed.set(voice, now)
       for (const root of roots) writeFileSync(join(root, 'client', 'public', 'sounds', 'band', `${voice}.wav`), encodeWav(now, 1))
+    },
+    gaps(set, tune, part) {
+      const barMs = set.loopMs / set.bars
+      return gapsOf(Array.from({ length: set.bars }, (_, i) => game.bar(set.bed, i, tune.intensity, SEED).filter((n) => n.part === part).map((n) => i * barMs + n.t * 1000)).flat(), set.loopMs)
     },
     async tune(set, tune, parts, slots) {
       const pcm = await render(set, tune, parts, slots)

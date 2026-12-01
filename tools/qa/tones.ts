@@ -106,7 +106,11 @@ function keep(dir: string, file: string, bytes: Buffer): void {
 
 async function ensureBand(st: Stage, set: string, again = false): Promise<ToneSet> {
   const dir = dirOf(set), s = readSet(dir)
-  if (!again && s.band?.length && s.tunes.every((t) => s.band.every((b) => t.name in b.stems))) return s
+  const gapsOf = (part: string) => Object.fromEntries(s.tunes.map((t) => [t.name, st.gaps(s, t, part)]))
+  if (!again && s.band?.length && s.tunes.every((t) => s.band.every((b) => t.name in b.stems))) {
+    if (s.band.every((b) => b.gaps)) return s
+    return update(dir, (now) => { const next = { ...now, band: now.band.map((b) => ({ ...b, gaps: gapsOf(b.part) })) }; return { set: next, out: next } })!
+  }
   for (const p of s.parts) st.place(p.voice, null)
   const band: Sound[] = []
   for (const part of st.parts) {
@@ -116,7 +120,7 @@ async function ensureBand(st: Stage, set: string, again = false): Promise<ToneSe
       stems[t.name] = peakOf(pcm) < SILENT ? null : `band.${part}.${t.name}.flac`
       if (stems[t.name]) keep(dir, stems[t.name]!, flac(pcm, 2))
     }
-    if (Object.values(stems).some(Boolean)) band.push({ part, name: SOUND_NAMES[part] ?? part, stems })
+    if (Object.values(stems).some(Boolean)) band.push({ part, name: SOUND_NAMES[part] ?? part, stems, gaps: gapsOf(part) })
   }
   return update(dir, (now) => { const next = { ...now, band }; return { set: next, out: next } })!
 }
@@ -282,7 +286,9 @@ async function newVersion(): Promise<void> {
   const m = (x: Version) => measures(noteSlot({ ...part, slotMs: windowOf(part, x) }, load(join(dir, x.sprite))), hz(part.note))
   const said = (x: Version) => `held ${holdOf(part, x)} ms, rings in a window of ${windowOf(part, x)} ms`
   console.log(`version ${v.id} of ${partName}/${rowKey}, from version ${from}: ${v.sprite}, heard in ${Object.keys(v.stems).join(', ')}`)
-  console.log(`version ${from} is ${said(was)}; version ${v.id} is ${said(v)}. Each note is its own sound in the game and rings over the next; the window follows the ring by itself.`)
+  console.log(`version ${from} is ${said(was)}; version ${v.id} is ${said(v)}. Each note is its own sound in the game, so the next note never cuts a ring; the window follows the ring by itself.`)
+  const gaps = Object.entries(readSet(dir).band.find((b) => b.part === partName)?.gaps ?? {}).flatMap(([tune, g]) => (g ? [`${tune}: ${g.shortest === g.usual ? `${g.usual} ms` : `${g.shortest} ms at the closest, usually ${g.usual} ms`}, ${windowOf(part, v) > g.shortest ? 'so a note is still sounding when the next starts' : 'so a note is over before the next starts'}`] : []))
+  if (gaps.length) console.log(`how far apart this part's notes start in each tune, against version ${v.id}'s ${windowOf(part, v)} ms: ${gaps.join('; ')}`)
   console.log(table([{ name: `from ${from}`, m: m(was) }, { name: `new ${v.id}`, m: m(v) }]))
 }
 

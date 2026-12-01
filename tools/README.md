@@ -1189,7 +1189,12 @@ voice, a WAV), `stems` (per tune, the part's line in the bed, a FLAC),
 (how long each note is held, and the window each note has in the sheet;
 the part's `hold` and `slotMs` when absent). Versions are only ever
 added. The first row of a part, `game`, is the voice's own sprite at the
-commit. A set costs about 2 MB a version and 8 MB for its band.
+commit. `band` lists each sound of the bed: `part`, `name`, `stems` (per
+tune, that sound alone, a FLAC) and `gaps` (per tune, how far apart its
+notes start in ms, `shortest` and `usual`, read from the commit's
+`client/music.ts`); `version` prints the part's gaps against the new
+ring, which is what the agent may say about notes ringing into each other.
+A set costs about 2 MB a version and 8 MB for its band.
 
   npm run tones -- new groove --ref a053f16 --bed groove --tunes "bass@0.3 drums@0.6 full@1"
   npm run tones -- part groove mallet --voice balafon --note E5 --about "the melody"

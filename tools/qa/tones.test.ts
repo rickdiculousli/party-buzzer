@@ -9,7 +9,7 @@ import { BODY_MAX, ROUTE_WORDS, TEXT_MAX, acquire, agentArgs, release, takeStale
 import { afterRun, replyOf } from './tones/agent.ts'
 import { Busy } from '../devroutes.ts'
 import { midiOf, tunesOf } from './tones.ts'
-import { cutSlots, fold, levelSlots, minus, onlyParts, onlySlots, partsOf, refChart, ringMs, spriteChart } from './tones/render.ts'
+import { gapsOf, cutSlots, fold, levelSlots, minus, onlyParts, onlySlots, partsOf, refChart, ringMs, spriteChart } from './tones/render.ts'
 
 const v = (id: string, extra: Partial<Version> = {}): Version => ({ id, label: 'l', how: 'h', voice: '.s("gm_marimba")', from: null, at: '', sprite: `mallet.marimba.${id}.wav`, stems: { full: `mallet.marimba.${id}.full.wav` }, shape: [], ...extra })
 const set = (): ToneSet => ({
@@ -279,4 +279,11 @@ test('a longer ring does not change how a note is levelled: only the game\'s own
   const long = { rate, left: Float32Array.from([0.5, 0.1, 0.9, 0.9, 0.5, 0.1, 0.9, 0.9]), right: new Float32Array(0) }
   const a = levelSlots(short, 1000, [-6, -6], loud, 500).pcm.left[0], b = levelSlots(long, 1000, [-6, -6], loud, 500).pcm.left[0]
   assert.equal(a, b)
+})
+
+test('the gaps between a part\'s notes wrap around the loop', () => {
+  assert.deepEqual(gapsOf([0, 1000, 2000, 3000], 4000), { shortest: 1000, usual: 1000 })
+  assert.deepEqual(gapsOf([500, 0, 700, 2000], 4000), { shortest: 200, usual: 500 }, 'unsorted in, and the last note\'s gap runs to the first of the next pass')
+  assert.deepEqual(gapsOf([250], 4000), { shortest: 4000, usual: 4000 })
+  assert.equal(gapsOf([], 4000), null)
 })
