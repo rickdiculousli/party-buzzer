@@ -667,9 +667,10 @@ test('the audition server only serves files inside a take', () => {
     assert.equal(takeFile(bad), null, bad)
 })
 
-test('the tone page only serves a set\'s WAVs and its tones.json', () => {
+test('the tone page only serves a set\'s recordings and its tones.json', () => {
   assert.deepEqual(toneFile('/01-groove-melody/mallet.marimba.1.wav'), { set: '01-groove-melody', path: 'mallet.marimba.1.wav', type: 'audio/wav' })
   assert.equal(toneFile('/01-groove-melody/tones.json?x=1')?.type, 'application/json')
+  assert.equal(toneFile('/groove/band.keys.full.flac')?.type, 'audio/flac')
   for (const bad of ['/../takes/00-baseline/take.json', '/01-a/../02-b/x.wav', '/01-a/..%2fx.wav', '/01-a/a..wav', '/01-a/sub/x.wav', '/01-a/notes.txt', '/01-a/x.mp3', '/01-a/other.json', '/01-a/', '/x.wav'])
     assert.equal(toneFile(bad), null, bad)
 })

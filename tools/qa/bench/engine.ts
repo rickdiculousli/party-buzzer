@@ -36,6 +36,7 @@ export type Job = {
   tail?: number
   seed?: number
   recipes?: Record<string, Layers>
+  globals?: Record<string, unknown>
 }
 
 export type Rendered = { pcm: Pcm; limiterDb: number | null }
@@ -59,14 +60,16 @@ export type Session = {
 
 const git = (...args: string[]) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 }).trim()
 
-export async function open(ref?: string): Promise<Session> {
+export async function open(ref?: string, prepare?: (root: string) => void): Promise<Session> {
   let root = ROOT, commit = git('rev-parse', 'HEAD'), dirty = false, scratch: string | null = null
   if (ref) {
     commit = git('rev-parse', `${ref}^{commit}`)
     scratch = mkdtempSync(join(tmpdir(), 'buzzer-bench-'))
     execFileSync('sh', ['-c', 'git archive "$1" client shared | tar -x -C "$2"', 'sh', commit, scratch], { cwd: ROOT })
     root = scratch
-  } else dirty = git('status', '--porcelain', '--', 'client', 'shared') !== ''
+    prepare?.(root)
+  } else if (prepare) throw new Error('the engine is prepared only on a copy of a commit, never the working tree')
+  else dirty = git('status', '--porcelain', '--', 'client', 'shared') !== ''
 
   const out = await build({
     stdin: {
@@ -149,6 +152,7 @@ export async function open(ref?: string): Promise<Session> {
           limiter ??= node
           return node
         }
+        Object.assign(w, job.globals ?? {})
         new Function(code)()
         const pb = w.pb as Record<string, Record<string, any>>
         const actions = [...job.actions].sort((a, b) => a.at - b.at)

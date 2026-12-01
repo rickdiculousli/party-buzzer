@@ -72,6 +72,36 @@
 .shaper__bars i { width: 0.875rem; height: 0.5rem; border-radius: 1px; background: var(--rule); transition: background var(--fast) linear; }
 .shaper__bars i.is-past { background: color-mix(in oklab, var(--cyan) 35%, var(--rule)); }
 .shaper__bars i.is-on { background: var(--cyan); }
+.shaper__tunes-key { align-self: center; margin: 0 var(--s2); }
+
+.shaper__voices { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.shaper__voice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s1) var(--s3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: var(--t-sm);
+  cursor: pointer;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+.shaper__voice::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--rule); flex: none; }
+.shaper__voice:hover:not(:disabled) { color: var(--chalk); }
+.shaper__voice.is-on { background: var(--raise); color: var(--chalk); border-color: color-mix(in oklab, var(--chalk) 22%, var(--rule)); }
+.shaper__voice.is-on::before { background: var(--tungsten); box-shadow: 0 1px 6px color-mix(in oklab, var(--tungsten) 60%, transparent); }
+.shaper__voice.is-alone { border-color: var(--tungsten); color: var(--tungsten); }
+.shaper__voice.is-shaping .shaper__voice-name { font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-color: color-mix(in oklab, var(--tungsten) 60%, transparent); }
+.shaper__voice.is-absent { border-style: dashed; color: var(--dim); opacity: 0.75; cursor: default; }
+.shaper__voice.is-absent .shaper__voice-name { text-decoration: line-through; text-decoration-color: var(--rule); }
+.shaper__voice .key { margin-left: 0; }
+.shaper__voice-absent { font-size: var(--t-xs); }
+.shaper__solo, .shaper__all { padding: var(--s1) var(--s3); }
+.shaper__voices-hint { margin-left: auto; }
+
 .shaper__keys { margin-left: auto; font-size: var(--t-xs); color: var(--dim); letter-spacing: 0.04em; }
 .shaper__keys .key { margin: 0 0.125rem; }
 
@@ -181,6 +211,28 @@
   white-space: nowrap;
 }
 .shaper__tag.is-new { color: var(--tungsten); }
+.shaper__tag.is-preview { background: var(--tungsten); border-color: var(--tungsten); color: #241703; }
+.shaper__tag.is-loading { color: var(--dim); animation: shaper-wait 0.9s var(--rate-even) infinite alternate; }
+@keyframes shaper-wait { to { opacity: 0.35; } }
+.shaper__card.is-loading { border-style: dashed; border-color: color-mix(in oklab, var(--tungsten) 55%, var(--rule)); }
+
+.shaper__previewing {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s2);
+  padding: var(--s2) var(--s3);
+  border: 1px solid color-mix(in oklab, var(--tungsten) 40%, var(--rule));
+  border-radius: var(--r-md);
+  background: color-mix(in oklab, var(--tungsten) 9%, transparent);
+  color: var(--tungsten);
+  font-size: var(--t-sm);
+}
+.shaper__previewing b { font-weight: 600; }
+.shaper__previewing.is-loading { color: var(--dim); }
+.shaper__previewing-keys { margin-left: auto; font-size: var(--t-xs); color: var(--dim); }
+.shaper__previewing-keys .key { margin: 0 0.125rem 0 var(--s2); }
 .shaper__tag.is-tune { background: var(--brass); border-color: var(--brass); color: #201a03; }
 
 .shaper__card.is-tune { border-color: var(--brass); }
@@ -280,7 +332,10 @@
   .shaper__tune { padding: var(--s2); }
   .shaper__chat { max-height: 13rem; }
   .shaper__how { max-height: 4.4em; }
-  .shaper__deck .key, .shaper__keys { display: none; }
+  .shaper__deck .key, .shaper__keys, .shaper__voices-hint, .shaper__previewing-keys { display: none; }
+  .shaper__voices { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--s1); }
+  .shaper__voice, .shaper__solo, .shaper__all { flex: none; }
+  .shaper__solo, .shaper__all { order: -1; }
   .shaper__where { order: -1; flex-basis: 100%; justify-content: space-between; }
   .shaper__bars i { width: auto; min-width: 1.5rem; }
   .shaper__bars { flex: 1; grid-auto-columns: 1fr; }

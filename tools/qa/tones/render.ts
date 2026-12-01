@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -87,22 +88,55 @@ export const peakOf = (p: Pcm) => {
 
 type Voice = { channels: 1 | 2; slotMs: number; slots: readonly (number | string)[]; transpose?: number }
 
+const SIXTEENTH = 'export function sixteenth('
+
+export function onlyParts(music: string): string {
+  if (!music.includes(SIXTEENTH)) throw new Error('client/music.ts at this commit has no sixteenth() to pick parts from')
+  return `${music.replace(SIXTEENTH, 'function everyPart(')}
+export function sixteenth(bed: Bed, n: number, intensity: number, seed: number): Note[] {
+  const only = (globalThis as { benchParts?: string[] }).benchParts
+  return everyPart(bed, n, intensity, seed).filter((note) => !only || only.includes(note.part))
+}
+`
+}
+
+export function partsOf(music: string): string[] {
+  const m = music.match(/export type Part = ([^\n]+)/)
+  if (!m) throw new Error('client/music.ts at this commit names no Part type')
+  return [...m[1].matchAll(/'([a-z]+)'/g)].map((x) => x[1])
+}
+
+export function flac(p: Pcm, channels: 1 | 2): Buffer {
+  return execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'wav', '-i', 'pipe:0', '-compression_level', '8', '-f', 'flac', 'pipe:1'], { input: encodeWav(p, channels), maxBuffer: 1 << 28 })
+}
+
 export type Stage = {
   engine: Engine
   charts: Record<string, Voice>
+  parts: string[]
   chartText(voice: string): string
   sprite(voice: string): Pcm
   place(voice: string, pcm: Pcm | null): void
-  tune(set: ToneSet, tune: Tune): Promise<Pcm>
+  tune(set: ToneSet, tune: Tune, parts?: string[]): Promise<Pcm>
   close(): Promise<void>
 }
 
 export async function stage(commit: string): Promise<Stage> {
   if (!commit) throw new Error('the set names no commit, so there is nothing to render against')
-  const engine = await openEngine(commit)
+  let music = ''
+  const engine = await openEngine(commit, (root) => {
+    const file = join(root, 'client', 'music.ts')
+    music = readFileSync(file, 'utf8')
+    writeFileSync(file, onlyParts(music))
+  })
   const band = join(engine.root, 'client', 'public', 'sounds', 'band')
   const { CHARTS } = await import(pathToFileURL(join(engine.root, 'client', 'band', 'charts.ts')).href) as { CHARTS: Record<string, Voice> }
-  const own = new Map<string, Pcm>()
+  const own = new Map<string, Pcm>(), floors = new Map<string, Pcm>()
+  const render = async (set: ToneSet, tune: Tune, parts?: string[]) => {
+    const r = await engine.render({ actions: [{ at: 0, bed: set.bed, intensity: tune.intensity, offsetMs: LEAD_S * 1000 }], seconds: LEAD_S + set.loopMs / 1000 + TAIL_S, seed: SEED, globals: { benchParts: parts } })
+    if (r.limiterDb !== null && r.limiterDb < -0.1) throw new Error(`the limiter acted (${r.limiterDb} dB) on ${tune.name}, so its sounds would not add up to the mix`)
+    return fold(r.pcm, Math.round(LEAD_S * r.pcm.rate), Math.round((set.loopMs / 1000) * r.pcm.rate))
+  }
   const sprite = (voice: string) => {
     if (!own.has(voice)) own.set(voice, decodeWav(readFileSync(join(band, `${voice}.wav`))))
     return own.get(voice)!
@@ -110,17 +144,19 @@ export async function stage(commit: string): Promise<Stage> {
   return {
     engine,
     charts: CHARTS,
+    parts: partsOf(music),
     chartText: (voice) => readFileSync(join(engine.root, 'client', 'band', `${voice}.strudel`), 'utf8'),
     sprite,
     place(voice, pcm) {
       const was = sprite(voice)
-      const silent = new Float32Array(was.left.length)
-      writeFileSync(join(band, `${voice}.wav`), encodeWav(pcm ?? { rate: was.rate, left: silent, right: silent }, 1))
+      writeFileSync(join(band, `${voice}.wav`), encodeWav(pcm ?? was, 1))
     },
-    async tune(set, tune) {
-      const r = await engine.render({ actions: [{ at: 0, bed: set.bed, intensity: tune.intensity, offsetMs: LEAD_S * 1000 }], seconds: LEAD_S + set.loopMs / 1000 + TAIL_S, seed: SEED })
-      if (r.limiterDb !== null && r.limiterDb < -0.1) throw new Error(`the limiter acted (${r.limiterDb} dB) on ${tune.name}, so its stems would not add up to the mix`)
-      return fold(r.pcm, Math.round(LEAD_S * r.pcm.rate), Math.round((set.loopMs / 1000) * r.pcm.rate))
+    async tune(set, tune, parts) {
+      const pcm = await render(set, tune, parts)
+      if (!parts) return pcm
+      const key = `${set.bed}@${tune.intensity}`
+      if (!floors.has(key)) floors.set(key, await render(set, tune, []))
+      return minus(pcm, floors.get(key)!)
     },
     close: () => engine.close(),
   }

@@ -9,11 +9,11 @@ import { BODY_MAX, ROUTE_WORDS, TEXT_MAX, acquire, agentArgs, release, takeStale
 import { afterRun, replyOf } from './tones/agent.ts'
 import { Busy } from '../devroutes.ts'
 import { midiOf, tunesOf } from './tones.ts'
-import { fold, levelSlots, minus, refChart, spriteChart } from './tones/render.ts'
+import { fold, levelSlots, minus, onlyParts, partsOf, refChart, spriteChart } from './tones/render.ts'
 
 const v = (id: string, extra: Partial<Version> = {}): Version => ({ id, label: 'l', how: 'h', voice: '.s("gm_marimba")', from: null, at: '', sprite: `mallet.marimba.${id}.wav`, stems: { full: `mallet.marimba.${id}.full.wav` }, shape: [], ...extra })
 const set = (): ToneSet => ({
-  why: 'w', ref: 'r', commit: 'c', bed: 'groove', bars: 8, loopMs: 21333, tunes: [{ name: 'full', intensity: 1 }], base: {}, silenced: [],
+  why: 'w', ref: 'r', commit: 'c', bed: 'groove', bars: 8, loopMs: 21333, tunes: [{ name: 'full', intensity: 1 }], band: [],
   parts: [{ part: 'mallet', about: 'a', voice: 'balafon', note: 76, hold: 350, slotMs: 500, slots: [72, 76], gain: 1, current: 'game', rows: [
     { key: 'game', name: 'g', about: 'g', sound: 'balafon_soft', transpose: 12, notes: [60, 64], current: '1', versions: [v('1', { sprite: 'mallet.game.1.wav', stems: { full: 'mallet.game.1.full.wav' } })] },
     { key: 'marimba', name: 'marimba', about: 'm', sound: 'gm_marimba', transpose: 0, notes: [72, 76], versions: [v('1')] },
@@ -199,4 +199,34 @@ test('after a run, every version it made is credited, and a session that could n
   assert.match(lost.said.text, /next message starts a new one/)
   assert.equal(lost.said.made, undefined)
   assert.equal(afterRun(was, { ...was, session: 'kept' }, { text: 'x' }, false).session, 'kept', 'a first run that failed keeps what it had')
+})
+
+test('a render can keep only some sounds of the bed: the game\'s sixteenth is wrapped, not changed', async () => {
+  const music = `export type Part = 'keys' | 'bass' | 'kick'
+export type Bed = 'groove'
+export type Note = { part: Part; t: number }
+export function sixteenth(bed: Bed, n: number, intensity: number, seed: number): Note[] {
+  return [{ part: 'keys', t: n }, { part: 'bass', t: n }, { part: 'kick', t: intensity + seed }]
+}
+export function bar(bed: Bed, i: number): Note[] {
+  return sixteenth(bed, i, 1, 0)
+}
+`
+  assert.deepEqual(partsOf(music), ['keys', 'bass', 'kick'])
+  const dir = mkdtempSync(join(tmpdir(), 'tones-only-'))
+  try {
+    writeFileSync(join(dir, 'music.ts'), onlyParts(music))
+    const m = await import(join(dir, 'music.ts'))
+    const g = globalThis as { benchParts?: string[] }
+    assert.deepEqual(m.bar('groove', 3).map((x: { part: string }) => x.part), ['keys', 'bass', 'kick'], 'every part when none is picked')
+    g.benchParts = ['bass']
+    assert.deepEqual(m.bar('groove', 3), [{ part: 'bass', t: 3 }], 'the bed\'s own callers see only the picked part')
+    g.benchParts = []
+    assert.deepEqual(m.bar('groove', 3), [])
+    delete g.benchParts
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
+  assert.throws(() => onlyParts('export const x = 1'), /no sixteenth/)
+  assert.throws(() => partsOf('export const x = 1'), /no Part type/)
 })
