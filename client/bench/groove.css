@@ -1,0 +1,17 @@
+.groove__sides .shaper__tune { padding-inline: var(--s4); }
+.groove__main { display: grid; gap: var(--s4); max-width: 72rem; padding: var(--s5); }
+.groove__lede, .groove__note { margin: 0; max-width: 62rem; font-size: var(--t-sm); line-height: 1.6; color: var(--dim); }
+.groove__lede b { color: var(--chalk); font-weight: 600; }
+.groove__note { padding: var(--s2) var(--s3); border: 1px solid color-mix(in oklab, var(--tungsten) 40%, var(--rule)); border-radius: var(--r-md); background: color-mix(in oklab, var(--tungsten) 9%, transparent); color: var(--tungsten); }
+.groove__sounds { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--rule); border-radius: var(--r-lg); }
+.groove__sound { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 16.5rem 13rem; align-items: baseline; gap: var(--s1) var(--s4); padding: var(--s3) var(--s4); border-top: 1px solid var(--rule); font-size: var(--t-sm); color: var(--dim); }
+.groove__sound:first-child { border-top: 0; }
+.groove__sound.is-absent { opacity: 0.6; }
+.groove__name { font-family: var(--display); font-size: var(--t-md); font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1; color: var(--chalk); }
+.groove__heard { color: var(--chalk); }
+.groove__level, .groove__bands { font-size: var(--t-xs); }
+
+@media (max-width: 700px) {
+  .groove__main { padding: var(--s3) var(--s4); }
+  .groove__sound { grid-template-columns: minmax(0, 1fr); }
+}
