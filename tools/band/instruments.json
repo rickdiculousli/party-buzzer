@@ -45,8 +45,10 @@
       "credit": "JCLive soundfont, converted for the web by WebAudioFont (Sergey Surikov)",
       "from": "https://raw.githubusercontent.com/felixroos/webaudiofontdata/23ca907d4370a04fd89ca483a92915e4d6159ab9/sound/",
       "files": {
+        "0040_JCLive_sf2_file.js": "8df36d429bf20d288470301bcdafb3acd2b2324c2959303f4d84b2595392e2a8",
         "0090_JCLive_sf2_file.js": "86b17eb2a709f9c983954f039638d37ac1fad4d0225e4a68f6dda293d351c3ac",
-        "0120_JCLive_sf2_file.js": "313e0dd8dc1310326a5483ace60378719aaedb976565ee802dc1bb5d539cff43"
+        "0120_JCLive_sf2_file.js": "313e0dd8dc1310326a5483ace60378719aaedb976565ee802dc1bb5d539cff43",
+        "0330_JCLive_sf2_file.js": "4e51bf05a4050c64895c922b01e7b25abb48a93d32f35c0bc7604085589e0d4b"
       }
     },
     "Acoustic_Guitar": {
@@ -88,8 +90,6 @@
         "sha256": "e93787632f4a73904e694a6f3501662fed0edb7d698a869a010039939fe88000"
       },
       "files": {
-        "Idiophones/Struck%20Idiophones/Cajon/Cajon_hit2_mp_rr1.wav": "aa8836ba7ff3f79a4e6ce82b8a42e0c17321fd44300403a05a47012a5173bfc9",
-        "Idiophones/Struck%20Idiophones/Cajon/Cajon_hit2_mp_rr2.wav": "802697b43b68b32c37e717367871164c22508d0baa7310582abbd44ed168756c",
         "Idiophones/Struck%20Idiophones/Hand%20Chimes/sus_A%235_r01_main.wav": "3713c13b8c17f63d482ec9f997aba7f61175cb9e884afe5a6c14beb93a42fb25",
         "Idiophones/Struck%20Idiophones/Hand%20Chimes/sus_C6_r01_main.wav": "202a0c95519668c7afb72835c5fd3a9a80805ba3cc9ea8bfc2f40a48d05b0283",
         "Idiophones/Struck%20Idiophones/Hand%20Chimes/sus_F%235_r01_main.wav": "7bf55316322d46c635be1b1180e0bc8a4988b26e4ebc5cff2d326ecd46b82302",
@@ -118,7 +118,9 @@
         "from": "https://codeberg.org/uzu/strudel/raw/commit/98b71bcb4d55fce58e562a4940494c23678cfa7a/website/public/tidal-drum-machines-alias.json",
         "sha256": "2de712d34fa998ab7a9bc0811175dfe8f77334ba5b5a1708b2c119c873c8797e"
       },
-      "files": {}
+      "files": {
+        "LinnDrum/linndrum-bd/Bassdrum.wav": "03f7a1effea79412194e98da316d6309afb70b0dbd09381170124f7a7d99adf2"
+      }
     },
     "uzu-drumkit": {
       "licence": "Unlicense",

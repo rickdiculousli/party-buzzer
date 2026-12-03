@@ -30,39 +30,46 @@
     "wav": "d3cdb1db2ae3fb3e091a616de2be75682ead14ee61d6cc3562089456b9fa4d81"
   },
   "groove": {
-    "chart": "45e728f0b842959fd9d280722cbd820d091ee0c443799c0fa66fb2510b308b6e",
-    "params": "899d84f374bcc0ae009a5ff8dcdcf22e93aa452e866d62504b69dba6b62be44c",
+    "chart": "f986748bf81586980fdcf023cb5626b625b025706c58aa7bc786a795c07e7c6c",
+    "params": "1a971555eca98f8c54404655801d7245ebeec0eeb259e5b3f77c435605f9cec7",
     "renderer": "f7304b7e6d5d3888",
     "instruments": {
       "FluidR3_GM/0120_FluidR3_GM_sf2_file.js": "92f504a0c74a0831ab5aa053e5c9541e3f1f8d8c6d3d88910a5013da921c1da4",
-      "VCSL/Idiophones/Struck%20Idiophones/Cajon/Cajon_hit2_mp_rr1.wav": "aa8836ba7ff3f79a4e6ce82b8a42e0c17321fd44300403a05a47012a5173bfc9",
-      "VCSL/Idiophones/Struck%20Idiophones/Cajon/Cajon_hit2_mp_rr2.wav": "802697b43b68b32c37e717367871164c22508d0baa7310582abbd44ed168756c",
+      "JCLive/0040_JCLive_sf2_file.js": "8df36d429bf20d288470301bcdafb3acd2b2324c2959303f4d84b2595392e2a8",
+      "JCLive/0330_JCLive_sf2_file.js": "4e51bf05a4050c64895c922b01e7b25abb48a93d32f35c0bc7604085589e0d4b",
       "VCSL/Idiophones/Struck%20Idiophones/Hand%20Chimes/sus_A%235_r01_main.wav": "3713c13b8c17f63d482ec9f997aba7f61175cb9e884afe5a6c14beb93a42fb25",
       "VCSL/Idiophones/Struck%20Idiophones/Hand%20Chimes/sus_C6_r01_main.wav": "202a0c95519668c7afb72835c5fd3a9a80805ba3cc9ea8bfc2f40a48d05b0283",
       "VCSL/Idiophones/Struck%20Idiophones/Hand%20Chimes/sus_F%235_r01_main.wav": "7bf55316322d46c635be1b1180e0bc8a4988b26e4ebc5cff2d326ecd46b82302",
       "VCSL/map": "e93787632f4a73904e694a6f3501662fed0edb7d698a869a010039939fe88000",
+      "tidal-drum-machines/LinnDrum/linndrum-bd/Bassdrum.wav": "03f7a1effea79412194e98da316d6309afb70b0dbd09381170124f7a7d99adf2",
+      "tidal-drum-machines/alias": "2de712d34fa998ab7a9bc0811175dfe8f77334ba5b5a1708b2c119c873c8797e",
+      "tidal-drum-machines/map": "e4ccb6d04d03664c5ee7f4758cfd5692f3128a91f6bc26c4caba81a4a6b115b5",
       "uzu-drumkit/map": "212559ef6c856ab5e8b4357ca6ebc4085562885cccd407e259b7fd662a18ec04",
       "uzu-drumkit/sh/10_sh_switchangel.wav": "9558e6a888f2253f52dd1fa604ad40de2df9291003dbf354b1b6a82c621e6e3f"
     },
-    "wav": "6a5cc1d71aeee546b5865e8e6ce3b10be0ffb997f59f832ef0e91c666d6e68fd",
+    "wav": "daecf7c55ef8e4450b8dfa798daa56de93357f56ec12961c7137f7ec09fc501b",
     "files": {
-      "/sounds/band/groove.chords.flac": "9a395662fc679fb92f91ac1d77e12c3d6d010fd405c5d4297743b94177408396",
-      "/sounds/band/groove.chords_full.flac": "0132d846f861f59208c176edd4cf61b1a346168cd6effc6fc06381eb8d6843b6",
-      "/sounds/band/groove.ting.flac": "7054ddbf3b9f650f3aaad7dee73af88793eebb2daffa1d1f97327863d18750bd",
+      "/sounds/band/groove.chords.flac": "f31dc6c50bc7fe64bb3c59e987b1b66dd47323d90375016576829f9d1d05042a",
+      "/sounds/band/groove.chords_full.flac": "2de570a21d55e54618d4132286d1ae7fdc374ad78ac0df94a6c82eaf038c7b68",
+      "/sounds/band/groove.ting.flac": "001c1a0ed3e0ea95083560ef7455b0b2d237b0a3a8574373d48112fe3307dd03",
       "/sounds/band/groove.melody_quiet_bass.flac": "9d2e3bb94e72407bf679337a836c1f9c9b1bc693eb7be1ca5379abd6bbdc3016",
       "/sounds/band/groove.melody_drums.flac": "9567164069d910d333a7e5300d3e6bacb1991bc621cd7efdf0599d929feedb54",
       "/sounds/band/groove.melody_full.flac": "f485f4db93319ca0a2c924d247ca4a01b7fce13ec78e1725baeae738028020ce",
-      "/sounds/band/groove.bass.flac": "7761445dd45c54c07aac57ef7e0b80db29ce12b2f5557904a26be54574db0b65",
-      "/sounds/band/groove.beat_head.flac": "87b37a47bb59b638ab42eaa9338fc4d5215ce2a7aee2430e5846ec484d238bef",
-      "/sounds/band/groove.beat_head_full.flac": "b07b44fa584556d0aca285f32fa8806abce83253cc53dd33182c9532c88d7ad6",
-      "/sounds/band/groove.shaker_beat.flac": "64946a0a9f2450c8284b7f04f1b10855fc5d077c2b163d0a71ecf1f463a6f79d",
-      "/sounds/band/groove.shaker.flac": "3f4d0516c47f8495f00e1dbc4d2335c2dac1591e686f666c82a3d6e186ba2d70",
-      "/sounds/band/groove.shaker_full.flac": "d98bbf9ecd4f89cb85063aca11aea6135fde632d996031593de83911cef92c7c",
-      "/sounds/band/groove.click.flac": "ac3ebb01ffb3a53f56fb7af5167afcb0979636e91ca63d9bdd636e684371a951"
+      "/sounds/band/groove.bass.flac": "b2dd69da0996733e26c653901007deda449afac0414a4e4119f359b301bb1152",
+      "/sounds/band/groove.beat_head.flac": "ab193c66b2b92cff9354c3e38ed6f7ee2c471703e6041d5ec4e0012b2370c854",
+      "/sounds/band/groove.beat_head_full.flac": "62d70abf0e65c46f84f5b64305d0c8b719f1b558f5db1dad92e27869e599c02c",
+      "/sounds/band/groove.shaker_beat.flac": "b7db0cd966b366b83737f9b12ef8bc8ca394f85cc0e100f181ffbe410d5a3232",
+      "/sounds/band/groove.shaker.flac": "4500a887288d034462991a655b9ca5a1c5df6079a2c8be70c7723881d8b9859f",
+      "/sounds/band/groove.shaker_full.flac": "d17cb38e581796fdf030831d2899d73c840a8d1646bc64754a37ce4117d1a7ac",
+      "/sounds/band/groove.click.flac": "4d16c618ad3966f94d5886823fba2acb025af87f3f99a141c92cb91681fc0036"
     },
     "used": {
-      "chords": [],
-      "chords_full": [],
+      "chords": [
+        "JCLive/0040_JCLive_sf2_file.js"
+      ],
+      "chords_full": [
+        "JCLive/0040_JCLive_sf2_file.js"
+      ],
       "ting": [
         "VCSL/Idiophones/Struck%20Idiophones/Hand%20Chimes/sus_A%235_r01_main.wav",
         "VCSL/Idiophones/Struck%20Idiophones/Hand%20Chimes/sus_C6_r01_main.wav",
@@ -78,16 +85,18 @@
       "melody_full": [
         "FluidR3_GM/0120_FluidR3_GM_sf2_file.js"
       ],
-      "bass": [],
+      "bass": [
+        "JCLive/0330_JCLive_sf2_file.js"
+      ],
       "beat_head": [
-        "VCSL/Idiophones/Struck%20Idiophones/Cajon/Cajon_hit2_mp_rr1.wav",
-        "VCSL/Idiophones/Struck%20Idiophones/Cajon/Cajon_hit2_mp_rr2.wav",
-        "VCSL/map"
+        "tidal-drum-machines/LinnDrum/linndrum-bd/Bassdrum.wav",
+        "tidal-drum-machines/alias",
+        "tidal-drum-machines/map"
       ],
       "beat_head_full": [
-        "VCSL/Idiophones/Struck%20Idiophones/Cajon/Cajon_hit2_mp_rr1.wav",
-        "VCSL/Idiophones/Struck%20Idiophones/Cajon/Cajon_hit2_mp_rr2.wav",
-        "VCSL/map"
+        "tidal-drum-machines/LinnDrum/linndrum-bd/Bassdrum.wav",
+        "tidal-drum-machines/alias",
+        "tidal-drum-machines/map"
       ],
       "shaker_beat": [
         "uzu-drumkit/map",

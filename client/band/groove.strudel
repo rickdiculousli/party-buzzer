@@ -1,19 +1,19 @@
 setcpm(90 / 4)
 const ms = msAt(90)
 
-const chords = sound((x) => x.s("triangle").attack(0.008).decay(0.554067).sustain(0.65).release(0.0903198), { level: 0.089951, volume: 0 })
+const chords = sound((x) => x.s("gm_epiano1").release(.1).vib(2.5).vibmod(.1).phaser(.5).phaserdepth(.4).lpf(1000).room(.6).roomsize(4), { level: 0.141072, volume: -4.5 })
 
-const ting = sound((x) => x.s("handchimes"), { transpose: -12, even: { 91: 0.63096, 96: 0.84139, 98: 0.77625, 100: 0.66834 }, level: 0.28835, volume: 0 })
+const ting = sound((x) => x.s("handchimes").room(.5).roomsize(5), { transpose: -12, even: { 91: 0.63096, 96: 0.84139, 98: 0.77625, 100: 0.66834 }, level: 0.152484, volume: -2 })
 
 const melody = sound((x) => x.s("gm_marimba").n(3).lpf(1300).lpq(.707).layer(x => x.release(.05).velocity(.45), x => x.release(.08).velocity(.4), x => x.release(.12).velocity(.15)), { even: { 67: 0.91201, 69: 0.92257, 72: 0.94406, 74: 0.83176, 76: 0.86099, 79: 0.76736, 81: 0.82224 }, level: 0.21075, volume: 0 })
 
-const bass = sound((x) => x.s("sawtooth").attack(0.006).decay(0.149958).sustain(0.7).release(0.0180886).lpf(420).lpq(1).distort("1.60944:1:soft"), { level: 0.032439, volume: 0 })
+const bass = sound((x) => x.s("gm_electric_bass_finger").release(.1).lpf(400).room(.3).roomsize(2).roomlp(3000).roomdim(600), { even: { 40: 0.82746, 41: 0.85511, 43: 0.91345, 47: 1.0546, 48: 1.0809, 50: 1.1135, 52: 1.0747, 55: 1.2796, 57: 1.423 }, level: 0.144698, volume: 3 })
 
-const beat_head = sound((x) => x.s("cajon").release(.05), { slots: { 0: { n: 8 }, 1: { n: 9 } }, level: 0.11954, volume: 5 })
+const beat_head = sound((x) => x.s("linndrum_bd").release(.1), { slots: { 0: { n: 0 }, 1: { n: 0 } }, level: 0.0365073, volume: 4 })
 
-const shaker = sound((x) => x.s("sh"), { slots: { 0: { n: 0, speed: 1 }, 1: { n: 0, speed: 0.94 } }, level: 0.28358, volume: 0 })
+const shaker = sound((x) => x.s("sh"), { slots: { 0: { n: 0, speed: 1 }, 1: { n: 0, speed: 0.94 } }, level: 0.283564, volume: -8 })
 
-const click = sound((x) => x.layer(x => x.s("sine").freq(783.99).penv(4.99998).pattack(0).pdecay(0.029).psustain(0).attack(0.001).decay(0.0107968).sustain(0.3).release(0.0026298).velocity(1).duration(ms(19)), x => x.s("sine").freq(740).penv(2.60174).pattack(0).pdecay(0.358).psustain(0).attack(0.008).decay(0.0960335).sustain(0.5).release(0.0579278).velocity(0.14).duration(ms(118)).late(ms(10)), x => x.s("white").attack(0.001).decay(0.00197404).sustain(0).release(0.001).bpf(2200).bpq(1.2).velocity(2).duration(ms(10.1))), { level: 0.19284, volume: 0 })
+const click = sound((x) => x.layer(x => x.s("sine").freq(783.99).penv(4.99998).pattack(0).pdecay(0.029).psustain(0).attack(0.001).decay(0.0107968).sustain(0.3).release(0.0026298).velocity(1).duration(ms(19)), x => x.s("sine").freq(740).penv(2.60174).pattack(0).pdecay(0.358).psustain(0).attack(0.008).decay(0.0960335).sustain(0.5).release(0.0579278).velocity(0.14).duration(ms(118)).late(ms(10)), x => x.s("white").attack(0.001).decay(0.00197404).sustain(0).release(0.001).bpf(2200).bpq(1.2).velocity(2).duration(ms(10.1))), { level: 0.192833, volume: -3 })
 
 chords: stack(
   note("<[64 ~@15] [60 ~@15] [65 ~@15]!2 [64 ~@15] [60 ~@15] [57 ~@15] [65 ~@15] [64 ~@15] [60 ~@15] [65 ~@15]!2 [64 ~@15] [60 ~@15] [57 ~@15] [65 ~@15]>").pan(0.3),

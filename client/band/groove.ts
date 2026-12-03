@@ -44,7 +44,7 @@ export const LOOPS: Loop[] = [
       "full"
     ],
     "bars": 8,
-    "pan": 0.75,
+    "pan": "stereo",
     "send": {
       "kind": "hall",
       "amount": 0.25
@@ -99,7 +99,7 @@ export const LOOPS: Loop[] = [
       "full"
     ],
     "bars": 16,
-    "pan": null,
+    "pan": "stereo",
     "send": null
   },
   {

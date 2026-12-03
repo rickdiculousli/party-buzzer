@@ -19,8 +19,9 @@ the table below from those two files, and `npm test` fails when it differs.
 | `band/fanfare.wav`, `band/leader.wav`, `band/penalty.wav`, `band/podium.wav`, `band/poker-allin.wav`, `band/sketch-over.wav` | GeneralUser GS by S. Christian Collins, converted for the web by WebAudioFont (Sergey Surikov) | GeneralUser GS License v2.0: use without restriction, private or commercial |
 | `band/fanfare.wav`, `band/podium.wav`, `band/sketch-over.wav` | Aspirin soundfont, converted for the web by WebAudioFont (Sergey Surikov) | none stated |
 | `band/fanfare.wav` | Chaos soundfont, converted for the web by WebAudioFont (Sergey Surikov) | none stated |
-| `band/award.wav`, `band/phone-award.wav`, `band/poker-win.wav`, `band/time-up-chime.wav` | JCLive soundfont, converted for the web by WebAudioFont (Sergey Surikov) | none stated |
+| `band/award.wav`, `band/groove.*.flac`, `band/phone-award.wav`, `band/poker-win.wav`, `band/time-up-chime.wav` | JCLive soundfont, converted for the web by WebAudioFont (Sergey Surikov) | none stated |
 | `band/award.wav`, `band/fanfare.wav`, `band/groove.*.flac`, `band/phone-award.wav`, `band/phone-up.wav`, `band/poker-drumroll.wav`, `band/poker-level.wav`, `band/poker-win.wav` | Versilian Community Sample Library by Versilian Studios | CC0-1.0 |
+| `band/groove.*.flac` | tidal-drum-machines, collected by ritchse | none stated |
 | `band/groove.*.flac` | uzu-drumkit by the Tidal Cycles and Strudel community | Unlicense |
 
 The charts are played by [Strudel](https://codeberg.org/uzu/strudel)
