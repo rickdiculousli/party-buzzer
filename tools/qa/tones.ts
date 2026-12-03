@@ -517,7 +517,7 @@ function volume(): void {
     return { set: setVolume(s, partName, db), out: { old, name, tune: isTune(s) } }
   })!
   const said = (x: number) => (was.tune ? decibels(x) : x === 0 ? "0 dB (the game's mix)" : `${decibels(x)} over the game's mix`)
-  console.log(`the ${was.name} (${partName}) of ${set}: volume was ${said(was.old)}, now ${said(db)}`)
+  console.log(`the ${was.name}${partName === CUE ? '' : ` (${partName})`} of ${set}: volume was ${said(was.old)}, now ${said(db)}`)
 }
 
 async function refresh(): Promise<void> {

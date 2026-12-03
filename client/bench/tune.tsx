@@ -449,6 +449,7 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
               {changes.map((c) => <li key={c.name}><b>the {c.name}</b> <span class="shaper__change-from">{c.from}</span> → <span class="shaper__change-to">{c.to}</span></li>)}
             </ul>
           ) : <p class="shaper__hint">The game plays every pick and volume shown here.</p>}
+          {once && changes.length > 0 && <p class="shaper__hint">The page plays the whole cue's volume as the keep writes it. The keep then turns each cue as a whole back to the loudness the game has it at{pendingCue ? `, ${decibels(pendingCue)} from there` : ''}: a pick that sounds louder here than the game keeps its balance against the other sounds, not that difference.</p>}
           <div class="room__acts">
             <button class="btn btn--primary" disabled={!changes.length || !!keeping} onClick={() => void keep()}>Keep for the game</button>
             <button class="btn btn--ghost" disabled={!changes.length || !!keeping} onClick={() => void back()}>Back to what is kept</button>

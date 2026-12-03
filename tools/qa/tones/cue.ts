@@ -48,7 +48,7 @@ export function cueRecipe(recipe: Recipe, band: string | null, stems: Stem[], sy
 
 export function keptRecipe(recipe: Recipe, band: string | null, ms: number | null, synth: Layer[]): Recipe {
   const played = band ? recipe.filter((l) => playsFile(l, band)) : []
-  return [...synth, ...played.map((l) => (ms === null ? l : { ...l, sustain: holdFor(l, ms) }))]
+  return [...synth, ...played.map((l) => (ms === null ? l : { ...l, sustain: Math.max(0, Math.round(ms - around(l))) }))]
 }
 
 export const sendsOf = (layers: Layer[]): Pick<Layer, 'room' | 'hall'> => {

@@ -459,7 +459,7 @@ test('a phrase chart declares each sound once: its declarations read and write b
   assert.ok(Math.abs(cpmOf(chart) - 60 / 2.6) < 1e-9)
 })
 
-test("a keep lengthens a cue only as far as its longest ring, up to the cap, and writes the band layer's hold and the synth lane's layers", async () => {
+test("a keep lengthens a cue only as far as its longest ring, up to the cap, shortens it again when the ring is gone, and writes the band layer's hold and the synth lane's layers", async () => {
   const { keptRecipe, scaledLayers, tailFor } = await import('./tones/cue.ts')
   const { gainOf } = await import('./tones/volume.ts')
   assert.equal(tailFor(2650, 2600, 0.05, 3), 0.05)
@@ -474,7 +474,7 @@ test("a keep lengthens a cue only as far as its longest ring, up to the cap, and
   assert.equal(k[1].sustain, 3290)
   assert.equal(k[1].gain, 2)
   assert.equal(k[0].gain, 0.1002)
-  assert.equal(keptRecipe(r, file, 2000, synth)[1].sustain, 2610)
+  assert.equal(keptRecipe(k, file, 2650, synth)[1].sustain, 2610)
   const chart = { source: { file: '/sounds/band/x-synth.wav' }, level: 1, sustain: 400, release: 40, gain: 0.5 }
   assert.deepEqual(keptRecipe(r, file, null, [chart]), [chart, r[1]])
   assert.deepEqual(keptRecipe([r[0]], null, null, [chart]), [chart])
