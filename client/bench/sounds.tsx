@@ -14,12 +14,13 @@ const chartIn = (r: Recipe) => r.flatMap((l) => (typeof l.source === 'object' ? 
 
 function setsOf(line: Line, sets: Shaping[]): Shaping[] {
   if (line.group === 'beds') return sets.filter((s) => (isTune(s) ? s.tune : (s as ToneSet).bed) === line.names[0])
+  const byCue = sets.filter((s) => isTune(s) && !!s.cues?.some((c) => line.names.includes(c)))
   const chart = line.recipe && chartIn(line.recipe)
-  return chart ? sets.filter((s) => isTune(s) && s.tune === chart) : []
+  return byCue.length ? byCue : chart ? sets.filter((s) => isTune(s) && s.tune === chart) : []
 }
 
-const unkept = (s: Shaping) => isTune(s) && (!!(s as TuneSet).synth?.volume || (s as TuneSet).parts.some((p) => {
-  const r = p.rows.find((x) => x.key === p.current) ?? p.rows[0], v = r?.versions.find((x) => x.id === r.current) ?? r?.versions[0]
+const unkept = (s: Shaping) => isTune(s) && (!!(s as TuneSet).volume || (s as TuneSet).parts.some((p) => {
+  const r = p.rows.find((x) => x.key === p.current) ?? p.rows[0], v = (r?.versions as { id: string }[] | undefined)?.find((x) => x.id === r.current) ?? r?.versions[0]
   return !!p.kept && !!r && !!v && (p.kept.row !== r.key || p.kept.version !== v.id || p.kept.volume !== (p.volume ?? 0))
 }))
 const working = (s: Shaping) => (isTune(s) && !!s.keeping) || s.parts.some((p: { adding?: unknown; rows: { pending?: unknown }[] }) => !!p.adding || p.rows.some((r) => !!r.pending))
@@ -63,7 +64,7 @@ export function SoundIndex({ sets, id, onChoose }: { sets: Shaping[]; id: string
               <h2 class="index__head">{WORDS[g]}</h2>
               <ul class="index__lines">
                 {LINES.filter((l) => l.group === g).map((line) => {
-                  const shaped = setsOf(line, sets), chart = line.recipe && chartIn(line.recipe), on = sounding === line.names[0]
+                  const shaped = setsOf(line, sets), on = sounding === line.names[0]
                   return (
                     <li key={line.names[0]} class={`index__line${shaped.some((s) => s.id === id) ? ' is-here' : ''}`}>
                       <button type="button" class={`index__play${on ? ' is-on' : ''}`} aria-pressed={on} aria-label={`${on ? 'stop' : 'play'} ${line.names.join(' and ')} as the game does`} onClick={() => void hear(line)}>{on ? '■' : '▶'}</button>
@@ -73,7 +74,7 @@ export function SoundIndex({ sets, id, onChoose }: { sets: Shaping[]; id: string
                         {shaped.some(unkept) && <span class="chip chip--armed">not kept</span>}
                         {shaped.some(working) && <span class="chip">shaper working</span>}
                         {shaped.map((s) => <button key={s.id} type="button" class="btn btn--ghost index__open" onClick={() => { setOpen(false); onChoose(s.id, line.names[0]) }}>{shaped.length > 1 ? (isTune(s) ? s.name : s.id) : 'Shape'}</button>)}
-                        {!shaped.length && <span class="index__how">{chart ? 'no set yet' : 'synth only'}</span>}
+                        {!shaped.length && <span class="index__how">no set yet</span>}
                       </span>
                     </li>
                   )

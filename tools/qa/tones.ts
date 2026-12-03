@@ -3,12 +3,12 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { join, resolve } from 'node:path'
 import { decodeWav } from './bench/audio.ts'
 import type { Pcm } from './bench/dsp.ts'
-import { octaveOf, playsOnce } from './tones/tune.ts'
+import { octaveOf } from './tones/tune.ts'
 import { measures, table } from './tones/measure.ts'
 import { LEVEL_MAX_DB, cutSlots, encodeFloatWav, flac, noteSlot, ringMs, peakOf, phonOf, levelSlots, refChart, shapeOf, spriteChart, stage, type Stage } from './tones/render.ts'
 import { NAME, ROUTE_WORDS, SOUND, VERSION, appendVersion, setVolume, nextId, readSet, rowOf, slug, update, writeSet, isTune, type AnySet, type Instrument, type Part, type Row, type Sound, type ToneSet, type Tune, type TuneSet, type Version } from './tones/set.ts'
-import { SYNTH } from './tones/cue.ts'
-import { compareMove, cueSet, keepSet, makeAll, makeTake, moveStructure, onceCharts, pageMatches, partIn, unmade, voiceError } from './tones/tuneset.ts'
+import { CUE, SYNTH, isSynth } from './tones/cue.ts'
+import { chartFor, compareMove, cueGroups, cueSet, isCueSet, keepSet, makeAll, makePatch, makeTake, moveStructure, pageMatches, partIn, unmade, voiceError } from './tones/tuneset.ts'
 import { renderNote, tuneText } from './tones/tune.ts'
 import { mappingOf, withSound } from '../band/sounds.ts'
 import { VOLUME_MAX, VOLUME_MIN, decibels, volumeError } from './tones/volume.ts'
@@ -34,6 +34,9 @@ const USAGE = `npm run tones -- <command>
       alone by default); its first row is that voice as the game plays it
   row <set> <part> <sound> [--n <variant, or for named hits one per slot: 8,9>] [--name "<what the page calls it>"]
       a new row in a part, its first version the recording as made
+  version <set> synth synth --from <version id> --layers '<JSON list of layers>' --label "<two or three words>" --how "<plain words>"
+      a new version of a cue's synth row: the layers checked against the synth's fields and ranges, levelled to the from
+      version's loudness, and its length, fall, brightness and loudness printed beside the from version's
   version <set> <part> <row> --from <version id> --voice "<Strudel chain>" --label "<two or three words>" --how "<plain words>" [--hold <ms>]
       a new version of a row. In a tune set, the sound's layers rendered with that voice chain over the tune's bars, every note
       levelled to the kept sound's, and the note heard alone. In a sheet set, the part's notes played with those controls, each
@@ -41,6 +44,8 @@ const USAGE = `npm run tones -- <command>
       note levelled to the game's, and the part's line rendered in each tune through the game's engine
   volume <set> <part> <dB>
       the sound's volume in dB, from ${VOLUME_MIN} to +${VOLUME_MAX} in steps of 0.5; 0 is the game's mix in a sheet set, the levelled sound in a tune set
+  volume <set> ${CUE} <dB>
+      a cue set's whole cue, against where the game has it now; a keep moves the cue's trim against its loudness tier by that
   move <set> [--tune groove]
       copies a sheet set's rows, versions, labels, chats, picks and volumes into the tune set <set>-tune and makes each version
       as a sound of the tune; never writes the sheet set, and a second run adds only what is missing
@@ -49,9 +54,10 @@ const USAGE = `npm run tones -- <command>
       that took it over its loudness ceiling or left the full band outside its loudness band, and names a band size still outside its own
   refresh <set>
       renders each sound of the set's bed and each version's line again in each tune, stored as FLAC
-  cues [<chart> ...]
-      a tune set for each phrase chart (every one by default), named after it, each sound's first row the instrument the game
-      plays; a second run makes only what is missing
+  cues [<set> ...]
+      a cue set for every sound of the game but the beds: one per phrase chart, named after it, and one per group of synthesized
+      cues with the same recipe, named after the first; each band sound's first row the instrument the game plays, and the
+      synth layers a lane whose first row is the game's synth; a second run makes or adds only what is missing
   sounds [<name>]
       the sounds a row can be made from, as JSON; with a name, that sound's recordings by variant number, or the names containing it
 
@@ -370,6 +376,13 @@ async function newRow(): Promise<void> {
   }
 }
 
+function synthVersion(set: string, from: string, layers: string, label: string, how: string): void {
+  if (label.length > 40 || how.length > 600) throw new Error('--label or --how is too long')
+  const { patch, said } = makePatch(set, from, layers, { label, how })
+  console.log(`version ${patch.id} of the synth, from version ${from}:`)
+  for (const line of said) console.log(`  ${line}`)
+}
+
 async function tuneVersion(set: string, partName: string, rowKey: string, from: string, voice: string, label: string, how: string, holdText: string | undefined): Promise<void> {
   if (holdText !== undefined) throw new Error('how long each note is held is the tune\'s, so --hold does not apply to a version of a tune set: let it ring longer with release, decay or sustain in the voice')
   const wrong = voiceError(voice)
@@ -388,7 +401,7 @@ async function tuneVersion(set: string, partName: string, rowKey: string, from: 
 }
 
 async function tuneRow(set: string, partName: string, sound: string, ns: number[]): Promise<void> {
-  const s = readSet<TuneSet>(dirOf(set)), part = partIn(s, partName)
+  const s = readSet<TuneSet>(dirOf(set)), part = partIn(s, partName), chart = chartFor(s, part)
   if (ns.some((n) => !(Number.isInteger(n) && n >= 0 && n < 64))) throw new Error('--n is a variant from 0 to 63, or one per hit separated by commas')
   if (ns.length > 1 && (!part.hits || ns.length !== part.slots.length)) throw new Error(`--n takes one variant per hit only for a sound of named hits; this one has ${part.slots.length}`)
   const tag = ns.length ? `-${ns.join('-')}` : ''
@@ -396,12 +409,12 @@ async function tuneRow(set: string, partName: string, sound: string, ns: number[
   for (let i = 2; part.rows.some((r) => r.key === key); i++) key = slug(`${sound}${tag}-${i}`)
   const variants = ns.length ? ` ${ns.length > 1 ? 'variants' : 'variant'} ${ns.join(' and ')}` : ''
   const name = flag('name') ?? `${sound.replace(/_/g, ' ')}${variants ? `,${variants}` : ''}`
-  const band = await openBand(), once = playsOnce(s.tune), held = once ? '' : RELEASE
+  const band = await openBand(), once = isCueSet(s), held = once ? '' : RELEASE
   try {
     let row: Instrument
     if (!part.hits) {
       const voice = `.s("${sound}")${ns.length ? `.n(${ns[0]})` : ''}`
-      const probe = await renderNote(band, withSound(tuneText(s.tune), part.sound, { voice, level: 1, volume: 0 }), part.sound, false, part.note, part.heldMs)
+      const probe = await renderNote(band, withSound(tuneText(chart), part.sound, { voice, level: 1, volume: 0 }), part.sound, false, part.note, part.heldMs)
       const up = octaveOf(probe, part.note as number)
       row = { key, name, about: `${sound}${variants}, as Strudel loads it${up ? `; its recordings sound ${up > 0 ? 'an octave above' : 'an octave below'} the note asked, so it plays ${up > 0 ? 'an octave lower' : 'an octave higher'}` : ''}`, sound, map: up ? { transpose: -up } : {}, versions: [], current: '1', chat: [] }
       const { take } = await makeTake(band, set, partName, key, `${voice}${held}`, { label: 'as recorded', how: once ? "the recording as made, each note played as the cue's lines play it" : 'the recording as made, held as the tune holds each note and let go over 100 ms', from: null }, row)
@@ -419,9 +432,15 @@ async function tuneRow(set: string, partName: string, sound: string, ns: number[
 
 async function newVersion(): Promise<void> {
   const set = named(words[1], 'set'), partName = named(words[2], 'part'), rowKey = named(words[3], 'row')
-  const from = need(flag('from'), '--from'), voice = need(flag('voice'), '--voice').trim()
-  const label = need(flag('label'), '--label'), how = need(flag('how'), '--how')
+  const from = need(flag('from'), '--from'), label = need(flag('label'), '--label'), how = need(flag('how'), '--how')
   if (!VERSION.test(from)) throw new Error('--from is a version id')
+  const any = readSet<AnySet>(dirOf(set)), row = isTune(any) ? any.parts.find((p) => p.part === partName)?.rows.find((r) => r.key === rowKey) : undefined
+  if (row && isSynth(row)) {
+    if (flag('voice') !== undefined) throw new Error('the synth row takes --layers, a JSON list of synth layers, not a Strudel voice')
+    return synthVersion(set, from, need(flag('layers'), '--layers'), label, how)
+  }
+  if (flag('layers') !== undefined) throw new Error(`--layers is for the synth row (part ${SYNTH}, row ${SYNTH}); this row takes --voice`)
+  const voice = need(flag('voice'), '--voice').trim()
   const holdText = flag('hold')
   if (isTune(readSet<AnySet>(dirOf(set)))) return tuneVersion(set, partName, rowKey, from, voice, label, how, holdText)
   if (holdText !== undefined && !(/^\d+$/.test(holdText) && Number(holdText) >= 20 && Number(holdText) <= WINDOW_CAP_MS / 2)) throw new Error(`--hold is a whole number of ms from 20 to ${WINDOW_CAP_MS / 2}`)
@@ -463,19 +482,19 @@ async function move(): Promise<void> {
 }
 
 async function cues(): Promise<void> {
-  const all = onceCharts(), wanted = words.slice(1).length ? words.slice(1) : all
-  for (const w of wanted) if (!all.includes(w)) throw new Error(`no phrase chart ${w}: one of ${all.join(', ')}`)
+  const all = cueGroups(), wanted = words.slice(1).length ? words.slice(1) : all.map((g) => g.id)
+  for (const w of wanted) if (!all.some((g) => g.id === w)) throw new Error(`no cue set ${w}: one of ${all.map((g) => g.id).join(', ')}`)
   const band = await openBand(), failed: string[] = []
   try {
-    for (const tune of wanted) {
+    for (const g of all.filter((x) => wanted.includes(x.id))) {
       try {
-        const { id, made } = await cueSet(tune)
+        const { id, made, said } = await cueSet(g)
         const { made: n, failed: f } = await makeAll(band, id, () => {})
         failed.push(...f.map((x) => `${id} ${x}`))
-        console.log(`${id}: ${made ? 'a new set' : 'the set was there'}${n ? `, ${n} ${n === 1 ? 'version' : 'versions'} made` : ''}${f.length ? `, ${f.length} not made` : ''}`)
+        console.log(`${id}: ${made ? 'a new set' : 'the set was there'}${said.length ? `; ${said.join('; ')}` : ''}${n ? `, ${n} ${n === 1 ? 'version' : 'versions'} made` : ''}${f.length ? `, ${f.length} not made` : ''}`)
         if (!f.length) for (const line of pageMatches(id)) console.log(`  with every pick kept, the page's ${line}`)
       } catch (e) {
-        failed.push(`${tune}: ${(e as Error).message.split('\n')[0]}`)
+        failed.push(`${g.id}: ${(e as Error).message.split('\n')[0]}`)
       }
     }
   } finally {
@@ -489,7 +508,12 @@ function volume(): void {
   const db = /^[+-]?\d+(\.\d+)?$/.test(text) ? Number(text) : NaN
   const wrong = volumeError(db)
   if (wrong) throw new Error(`${wrong}, not ${text}`)
-  const was = update<{ old: number; name: string; tune: boolean }, AnySet>(dirOf(set), (s) => ({ set: setVolume(s, partName, db), out: { old: partName === SYNTH && isTune(s) ? s.synth?.volume ?? 0 : s.parts.find((p) => p.part === partName)?.volume ?? 0, name: partName === SYNTH && isTune(s) ? 'synth layers' : isTune(s) ? partIn(s, partName).sound : s.band.find((b) => b.part === partName)?.name ?? partName, tune: isTune(s) } }))!
+  const was = update<{ old: number; name: string; tune: boolean }, AnySet>(dirOf(set), (s) => {
+    const whole = partName === CUE && isTune(s) && isCueSet(s)
+    const old = whole ? (s as TuneSet).volume ?? 0 : s.parts.find((p) => p.part === partName)?.volume ?? 0
+    const name = whole ? 'whole cue' : isTune(s) ? partIn(s, partName).sound : s.band.find((b) => b.part === partName)?.name ?? partName
+    return { set: setVolume(s, partName, db), out: { old, name, tune: isTune(s) } }
+  })!
   const said = (x: number) => (was.tune ? decibels(x) : x === 0 ? "0 dB (the game's mix)" : `${decibels(x)} over the game's mix`)
   console.log(`the ${was.name} (${partName}) of ${set}: volume was ${said(was.old)}, now ${said(db)}`)
 }

@@ -4,19 +4,23 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 import { Busy } from '../../devroutes.ts'
-import { playsOnce } from './tune.ts'
-import { wholeBoard } from './tuneset.ts'
-import { ADDING, ROUTE_WAIT_MS, agentArgs, findPromptOf, isTune, promptOf, readSet, rowOf, update, type AnySet, type Find, type Part, type Row, type Said, type Say, type ToneSet } from './set.ts'
+import { isCueSet, wholeBoard } from './tuneset.ts'
+import { fieldsText } from './synth.ts'
+import { ADDING, ROUTE_WAIT_MS, agentArgs, findPromptOf, isSynth, isTune, promptOf, readSet, rowOf, update, type AnySet, type Find, type Part, type Row, type Said, type Say, type ToneSet, type TuneSet } from './set.ts'
 
 export const RUN_MS = 5 * 60_000
 const OUT_MAX = 1 << 20
 const ROOT = resolve(import.meta.dirname, '../../..')
 export const TONES = join(ROOT, '.qa', 'sound', 'tones')
 const brief = (name: string) => readFileSync(join(import.meta.dirname, name), 'utf8')
-export const instructionsOf = (s: AnySet) => (!isTune(s) ? brief('shaper.md') : playsOnce(s.tune) ? `${brief('shaper-tune.md')}\n${brief('shaper-cue.md')}` : brief('shaper-tune.md'))
+export function instructionsOf(s: AnySet, row?: object): string {
+  if (!isTune(s)) return brief('shaper.md')
+  if (row && isSynth(row)) return brief('shaper-synth.md').replace('{{fields}}', fieldsText())
+  return isCueSet(s) ? `${brief('shaper-tune.md')}\n${brief('shaper-cue.md')}` : brief('shaper-tune.md')
+}
 export const soundOf = (s: AnySet, part: string) => {
   const p = s.parts.find((x) => x.part === part)
-  return { name: isTune(s) ? (p as { sound?: string } | undefined)?.sound ?? part : s.band.find((b) => b.part === part)?.name ?? part, volume: p?.volume ?? 0, tune: isTune(s) }
+  return { name: isTune(s) ? (p as { sound?: string } | undefined)?.sound ?? part : s.band.find((b) => b.part === part)?.name ?? part, volume: p?.volume ?? 0, tune: isTune(s), ...(isTune(s) && isCueSet(s) ? { cue: (s as TuneSet).volume ?? 0 } : {}) }
 }
 
 type Runs = { queues: Map<string, Promise<unknown>>; live: Map<string, number> }
@@ -121,7 +125,7 @@ export function say(s: Say, bin = agentBin()): string | null {
   } catch {
     return 'no such row'
   }
-  if (!row.versions.some((v) => v.voice)) return 'this row has no Strudel voice to shape'
+  if (!isSynth(row) && !row.versions.some((v) => v.voice)) return 'this row has no Strudel voice to shape'
   if (row.pending && live.has(key)) return 'the shaper is still on your last message; its reply comes first'
   if (row.pending) {
     settle(s.set)
@@ -133,7 +137,7 @@ export function say(s: Say, bin = agentBin()): string | null {
     const latest = readSet<AnySet>(dir), was = rowOf(latest, s.part, s.row) as Row
     const sound = soundOf(latest, s.part)
     const session = was.session ?? randomUUID()
-    const ran = await run(bin, agentArgs({ prompt: promptOf(s, `.qa/sound/tones/${s.set}/tones.json`, sound, wholeBoard(latest)), session, resume: !!was.session, instructions: instructionsOf(latest) }), RUN_MS, (pid) => {
+    const ran = await run(bin, agentArgs({ prompt: promptOf(s, `.qa/sound/tones/${s.set}/tones.json`, sound, wholeBoard(latest)), session, resume: !!was.session, instructions: instructionsOf(latest, was) }), RUN_MS, (pid) => {
       live.set(key, pid)
       void editSoon(s.set, s.part, s.row, (r) => (r.pending ? { ...r, pending: { ...r.pending, pid } } : r)).catch(() => {})
     })

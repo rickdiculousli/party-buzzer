@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
-import type { Instrument, Said, Take, TuneSet, Voiced } from '../../tools/qa/tones/set.ts'
+import type { Lane, Patch, Said, Take, TuneSet, Voiced } from '../../tools/qa/tones/set.ts'
 import { VOLUME_MAX, VOLUME_MIN, decibels, gainOf } from '../../tools/qa/tones/volume.ts'
-import { SYNTH, cuesOf, splitRecipe, stemsHeard, synthLayers } from '../../tools/qa/tones/cue.ts'
+import { CUE, SYNTH, cueRecipe, cuesOf, groupsOf, isSynth, scaledLayers, stemsHeard, synthHeard, synthLayers, type Sounding } from '../../tools/qa/tones/cue.ts'
 import { LOOPS, type Loop, type Size } from '../band/groove.ts'
 import { CHARTS, bandFile, isLoops, type Chart } from '../band/charts.ts'
 import { HEARD_ON, RECIPES, filesOf, span } from '../cues.ts'
@@ -14,22 +14,25 @@ import { AddRow, Card, Shape, Strip, VOLUME_KEY_DB, Volume, Waiting, clock, keep
 
 type Tuned = TuneSet & { id: string }
 type Focus = { part: string; row: string; version: string }
-type Spot = { part: Voiced; row: Instrument }
+type Spot = { part: Voiced; row: Lane }
+type V = Take | Patch
 type Panel = '' | 'room' | 'keep'
 
 const SIZES: Size[] = ['quiet', 'bass', 'drums', 'full']
 const KEPT_WORDS = { at: 'as kept', over: 'not kept yet', back: 'To what is kept', hear: 'Hear what is kept', hearing: 'Hearing what is kept', title: 'every sound as the game plays it now, kept versions at kept volumes, while this is on' }
 
-const ready = (v: Take) => !v.making
-const currentOf = (row: Instrument) => row.versions.find((v) => v.id === row.current) ?? row.versions[0]
+const ready = (v: V) => !v.making
+const versionsOf = (row: Lane): V[] => row.versions
+const currentOf = (row: Lane): V => versionsOf(row).find((v) => v.id === row.current) ?? row.versions[0]
 const pickOf = (part: Voiced) => part.rows.find((r) => r.key === part.current) ?? part.rows[0]
-const versionOf = (row: Instrument, id: string) => row.versions.find((v) => v.id === id)
-const keptOf = (part: Voiced): { row: Instrument; v: Take } | null => {
+const versionOf = (row: Lane, id: string) => versionsOf(row).find((v) => v.id === id)
+const isPatch = (v: V): v is Patch => 'layers' in v
+const keptOf = (part: Voiced): { row: Lane; v: V } | null => {
   const row = part.rows.find((r) => r.key === part.kept?.row), v = row && versionOf(row, part.kept!.version)
   return row && v ? { row, v } : null
 }
 const keyOf = (part: string, row: string) => `${part}/${row}`
-const madeBy = (row: Instrument, v: Take) => v.from === null && /old game/.test(row.name) ? 'the old game' : v.from === null && row.key === 'game' ? 'the game' : row.chat?.some((c) => c.who === 'shaper' && (c.version === v.id || c.made?.includes(v.id))) ? 'shaper' : 'by hand'
+const madeBy = (row: Lane, v: V) => v.from === null && /old game/.test(row.name) ? 'the old game' : v.from === null && (row.key === 'game' || isSynth(row)) ? 'the game' : row.chat?.some((c) => c.who === 'shaper' && (c.version === v.id || c.made?.includes(v.id))) ? 'shaper' : 'by hand'
 const onceOf = (tune: string) => { const c = (CHARTS as Record<string, Chart>)[tune]; return !!c && !isLoops(c) }
 const loopsOf = (part: Voiced) => LOOPS.filter((l) => l.sound === part.sound)
 const playsAt = (part: Voiced, size: Size) => loopsOf(part).some((l) => l.sizes.includes(size))
@@ -42,24 +45,25 @@ const kindsOf = (r: Recipe) => {
   const parts = [...n].map(([k, c]) => (c === 1 ? `a ${k}` : `${c} ${k}s`))
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] ?? ''
 }
-const axisOf = (part: Voiced) => Math.max(200, ...part.rows.flatMap((r) => r.versions.filter(ready).map((v) => v.spanMs)))
+const axisOf = (part: Voiced) => Math.max(200, ...part.rows.flatMap((r) => versionsOf(r).filter(ready).map((v) => v.spanMs)))
 const layerName = (part: Voiced, l: Loop) => `${part.part}:${l.name}`
 const what = (part: Voiced) => (part.hits ? 'hit' : 'note')
-const lastMade = (part: Voiced) => part.rows.flatMap((r) => r.versions).filter((v) => v.madeIn).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0]?.madeIn
+const lastMade = (part: Voiced) => part.rows.flatMap(versionsOf).filter((v) => v.madeIn).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0]?.madeIn
+const rowWords = (row: Lane) => (isSynth(row) ? kindsOf((currentOf(row) as Patch).layers) : row.sound)
 
-function changesOf(set: Tuned, volumeOf: (p: Voiced) => number, synth = 0): { name: string; from: string; to: string }[] {
+function changesOf(set: Tuned, volumeOf: (p: Voiced) => number, cue = 0): { name: string; from: string; to: string }[] {
   return [...set.parts.flatMap((part) => {
     const k = keptOf(part), row = pickOf(part), v = currentOf(row), vol = volumeOf(part), was = part.kept?.volume ?? 0
     if (!ready(v)) return []
     const moved = !k || k.row !== row || k.v.id !== v.id
     if (!moved && vol === was) return []
-    const name = (r: Instrument, t: Take) => `${r.name} v${t.id} “${t.label}”`
+    const name = (r: Lane, t: V) => `${r.name} v${t.id} “${t.label}”`
     return [{ name: part.sound, from: `${k ? name(k.row, k.v) : 'none'}${vol !== was ? `, volume ${decibels(was)}` : ''}`, to: `${moved ? name(row, v) : 'same version'}${vol !== was ? `, volume ${decibels(vol)}` : ''}` }]
-  }), ...(synth ? [{ name: 'synth layers', from: 'volume 0 dB', to: `volume ${decibels(synth)}` }] : [])]
+  }), ...(cue ? [{ name: 'whole cue', from: 'volume 0 dB', to: `volume ${decibels(cue)}` }] : [])]
 }
 
 function TuneTalk({ spot, focused, draft, error, now, once, onDraft, onSend, onPick, onCurrent, onNote, onFlip, talkRef }: {
-  spot: Spot; focused: Take; draft: string; error: string; now: number; once: { ms: number } | null
+  spot: Spot; focused: V; draft: string; error: string; now: number; once: { ms: number } | null
   onDraft: (t: string) => void; onSend: () => void; onPick: (id: string) => void; onCurrent: () => void; onNote: () => void; onFlip: () => void; talkRef: { current: HTMLTextAreaElement | null }
 }) {
   const base = currentOf(spot.row)
@@ -83,15 +87,20 @@ function TuneTalk({ spot, focused, draft, error, now, once, onDraft, onSend, onP
       <div class="shaper__thread" ref={list}>
         <section class="shaper__about" aria-label="what this version is">
           <p class="shaper__how">{focused.how}</p>
-          <p class="shaper__meta">{madeBy(spot.row, focused)}{focused.from ? `, from v${focused.from}` : ''}, {clock(focused.at)}{focused.madeIn ? `, made in ${Math.round(focused.madeIn)} s` : ''}</p>
-          <p class="shaper__meta shaper__voice-line"><code>{focused.voice}</code></p>
-          {!focused.making && (once
+          <p class="shaper__meta">{madeBy(spot.row, focused)}{focused.from ? `, from v${focused.from}` : ''}, {clock(focused.at)}{(focused.madeIn ?? 0) >= 1 ? `, made in ${Math.round(focused.madeIn!)} s` : ''}</p>
+          {isPatch(focused)
+            ? <p class="shaper__meta shaper__voice-line">{focused.layers.length} {focused.layers.length === 1 ? 'layer' : 'layers'}: {kindsOf(focused.layers)}</p>
+            : <p class="shaper__meta shaper__voice-line"><code>{focused.voice}</code></p>}
+          {!focused.making && (isPatch(focused)
+            ? <p class="shaper__meta shaper__rings">Heard alone, it rings <span class="readout readout--ms">{seconds(focused.ringMs)}</span> before it turns faint.</p>
+            : once
             ? <p class="shaper__meta shaper__rings">Heard alone, its lines ring <span class="readout readout--ms">{seconds(focused.ringMs)}</span> before they turn faint{(focused.lengthMs ?? 0) > once.ms ? <>, and it sounds <span class="readout readout--ms">{seconds((focused.lengthMs ?? 0) - once.ms)}</span> past the cue's end, which a keep adds to the cue</> : ', inside the cue'}.</p>
             : <p class="shaper__meta shaper__rings">The tune holds each {what(spot.part)} <span class="readout readout--ms">{seconds(spot.part.heldMs)}</span>; heard alone this version rings <span class="readout readout--ms">{seconds(focused.ringMs)}</span> before it turns faint.</p>)}
           {!focused.making && <Shape points={focused.shape} span={focused.spanMs / axis} axisMs={axis} big />}
         </section>
         <ol class="shaper__chat">
-          {!chat.length && <li class="shaper__said is-hint">Say what you hear or what you want, in plain words: {once ? '“a longer ring”, “brighter”, “a little room”' : '“add an echo on the beat”, “a clack on top”, “warmer”'}. The shaper makes a new version from the one you are hearing, levelled note by note to the others, and it slides into the strip; say it sits too quiet or too loud and it moves the volume instead. Ask a question and it answers here without making one.</li>}
+          {!chat.length && isSynth(spot.row) && <li class="shaper__said is-hint">Say what you hear or what you want, in plain words: “a longer ring”, “softer”, “a gentler start”. The shaper makes a new version of the game's synth from the one you are hearing, levelled to it, and it slides into the strip; say it sits too quiet or too loud and it moves the volume instead. For a sound a synth cannot make, like a real bell or a wooden knock, it names instruments to add in the box under the lane. Ask a question and it answers here without making one.</li>}
+          {!chat.length && !isSynth(spot.row) && <li class="shaper__said is-hint">Say what you hear or what you want, in plain words: {once ? '“a longer ring”, “brighter”, “a little room”' : '“add an echo on the beat”, “a clack on top”, “warmer”'}. The shaper makes a new version from the one you are hearing, levelled note by note to the others, and it slides into the strip; say it sits too quiet or too loud and it moves the volume instead. Ask a question and it answers here without making one.</li>}
           {chat.map((c, i) => (
             <li key={i} class={`shaper__said is-${c.who}`}>
               <span class="shaper__said-who">{c.who === 'you' ? `you, on v${c.version}` : 'shaper'} <span class="shaper__at">{clock(c.at)}</span></span>
@@ -104,7 +113,7 @@ function TuneTalk({ spot, focused, draft, error, now, once, onDraft, onSend, onP
       </div>
       <form class="shaper__say" onSubmit={(e) => { e.preventDefault(); onSend() }}>
         <label class="shaper__say-label" for="say">Your words shape <b>v{focused.id}, the one you are hearing</b></label>
-        <textarea id="say" ref={talkRef} class="input shaper__say-in" rows={2} maxLength={2000} placeholder={once ? 'a longer ring, brighter. Or ask: more room, or a softer start?' : spot.part.hits ? 'a clack on top, tighter. Or ask: damp it, or more room?' : 'an echo on the beat, warmer. Or ask: more room, or a softer start?'} value={draft}
+        <textarea id="say" ref={talkRef} class="input shaper__say-in" rows={2} maxLength={2000} placeholder={isSynth(spot.row) ? 'a longer ring, softer. Or ask: could it sound like a bell?' : once ? 'a longer ring, brighter. Or ask: more room, or a softer start?' : spot.part.hits ? 'a clack on top, tighter. Or ask: damp it, or more room?' : 'an echo on the beat, warmer. Or ask: more room, or a softer start?'} value={draft}
           onInput={(e) => onDraft((e.target as HTMLTextAreaElement).value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onSend() } }} />
         <div class="shaper__say-foot">
@@ -119,9 +128,10 @@ function TuneTalk({ spot, focused, draft, error, now, once, onDraft, onSend, onP
 export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue, index }: Loaded) {
   const set = any as Tuned
   const id = set.id
-  const once = onceOf(set.tune)
-  const file = bandFile(set.tune)
-  const heardIn = useMemo(() => (once ? cuesOf(RECIPES as Record<string, Recipe>, file) : []), [set.tune])
+  const band = onceOf(set.tune) ? set.tune : null
+  const once = !!set.cues || !!band
+  const file = band ? bandFile(band) : null
+  const heardIn = useMemo(() => (once ? groupsOf(RECIPES as Record<string, Recipe>, set.cues ?? cuesOf(RECIPES as Record<string, Recipe>, file!).flat()) : []), [set.tune, set.cues?.join()])
   const [inCue, setInCue] = useState(() => Math.max(0, heardIn.findIndex((g) => !!cue && g.includes(cue))))
   const recipe = heardIn.length ? (RECIPES as Record<string, Recipe>)[heardIn[inCue][0]] : []
   const stopCue = useRef<() => void>(() => {})
@@ -175,8 +185,8 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
   const focused = spot ? versionOf(spot.row, focus!.version) ?? currentOf(spot.row) : null
 
   const volumeOf = (part: Voiced) => (keptMix ? part.kept?.volume ?? 0 : held[`${id}/${part.part}`] ?? part.volume ?? 0)
-  const synthVolume = keptMix ? 0 : held[`${id}/${SYNTH}`] ?? set.synth?.volume ?? 0
-  const soundingOf = (part: Voiced): { row: Instrument; v: Take } => {
+  const cueVolume = keptMix ? 0 : held[`${id}/${CUE}`] ?? set.volume ?? 0
+  const soundingOf = (part: Voiced): { row: Lane; v: V } => {
     if (keptMix) { const k = keptOf(part); if (k) return k }
     if (spot && focused && spot.part.part === part.part && ready(focused)) return { row: spot.row, v: focused }
     const row = pickOf(part), v = currentOf(row), k = keptOf(part)
@@ -184,12 +194,12 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
   }
   const fileOf = (v: Take, l: Loop, s: Size = size) => (l.sizes.includes(s) && v.files[l.name] ? url(id, v.files[l.name]) : null)
   const audible = (part: { part: string }) => (alone ? alone === part.part : !off.includes(part.part))
-  const synthPart = { part: SYNTH, sound: 'synth layers' }
-  const synthKinds = synthLayers(recipe)
+  const wholeCue = { part: CUE }
+  const loose = set.parts.some((p) => p.part === SYNTH) ? [] : synthLayers(recipe)
 
   const turn = (part: { part: string }, db: number) => {
     const next = Math.min(VOLUME_MAX, Math.max(VOLUME_MIN, db)), k = `${id}/${part.part}`
-    if (keptMix || next === (part.part === SYNTH ? synthVolume : volumeOf(part as Voiced))) return
+    if (keptMix || next === (part.part === CUE ? cueVolume : volumeOf(part as Voiced))) return
     setHeld((h) => ({ ...h, [k]: next }))
     volumes.current = volumes.current.then(async () => {
       const r = await post('./__bench/tone/volume', { set: id, part: part.part, volume: next })
@@ -199,18 +209,21 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
     })
   }
 
-  const stems = () => stemsHeard(set, (p) => (audible(p) ? { v: soundingOf(p).v, volume: volumeOf(p) } : null), (f) => url(id, f))
-  const cueMs = once ? Math.max(set.loopMs, ...set.parts.map((p) => soundingOf(p).v.lengthMs ?? 0)) : 0
+  const heardNow = (p: Voiced): Sounding => (audible(p) ? { ...soundingOf(p), volume: volumeOf(p) } : null)
+  const playedRecipe = () => cueRecipe(recipe, file, stemsHeard(set, heardNow, (f) => url(id, f)), [...synthHeard(set, heardNow, (f) => url(id, f)), ...loose])
+  const cueMs = once ? Math.max(set.loopMs, ...set.parts.filter((p) => p.part !== SYNTH).map((p) => { const v = soundingOf(p).v; return isPatch(v) ? 0 : v.lengthMs ?? 0 })) : 0
+  const [playedMs, setPlayedMs] = useState(0)
   const playOnce = async () => {
     stopCue.current()
     clearTimeout(cueTimer.current)
-    const r = splitRecipe(recipe, file, stems(), audible(synthPart) ? gainOf(synthVolume) : 0)
+    const r = playedRecipe()
+    setPlayedMs(span(r))
     setPlaying(true)
     setRuns((n) => n + 1)
     setNoting('')
     unlock()
     await primed(filesOf(r))
-    setSurfaceGain(HEARD_ON[heardIn[inCue][0]] === 'phone' ? PHONE_GAIN : 1)
+    setSurfaceGain((HEARD_ON[heardIn[inCue][0]] === 'phone' ? PHONE_GAIN : 1) * gainOf(cueVolume))
     stopCue.current = playRecipe(r)
     setSurfaceGain(1)
     cueTimer.current = window.setTimeout(() => setPlaying(false), span(r))
@@ -226,7 +239,7 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
     }
     const names: string[] = []
     for (const part of set.parts) {
-      const v = soundingOf(part).v
+      const v = soundingOf(part).v as Take
       for (const l of loopsOf(part)) {
         const name = layerName(part, l)
         names.push(name)
@@ -244,12 +257,12 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
 
   useEffect(() => {
     if (!spot || !focused || once) return
-    const files = (row: Instrument, s: Size = size) => row.versions.filter(ready).flatMap((v) => loopsOf(spot.part).flatMap((l) => fileOf(v, l, s) ?? []))
-    const sounding = set.parts.flatMap((p) => loopsOf(p).flatMap((l) => fileOf(soundingOf(p).v, l) ?? []))
+    const files = (row: Lane, s: Size = size) => versionsOf(row).filter(ready).flatMap((v) => loopsOf(spot.part).flatMap((l) => fileOf(v as Take, l, s) ?? []))
+    const sounding = set.parts.flatMap((p) => loopsOf(p).flatMap((l) => fileOf(soundingOf(p).v as Take, l) ?? []))
     const mine = files(spot.row)
     const near = [spots[at - 1], spots[at + 1]].filter((s) => s && s.part === spot.part).flatMap((s) => files(s.row))
     const everything = spots.flatMap((s) => (s.part === spot.part ? files(s.row) : []))
-    const otherSizes = SIZES.filter((s) => s !== size).flatMap((s) => set.parts.flatMap((p) => loopsOf(p).flatMap((l) => fileOf(soundingOf(p).v, l, s) ?? [])))
+    const otherSizes = SIZES.filter((s) => s !== size).flatMap((s) => set.parts.flatMap((p) => loopsOf(p).flatMap((l) => fileOf(soundingOf(p).v as Take, l, s) ?? [])))
     ahead([...sounding, ...mine, ...near, ...everything, ...otherSizes], [...sounding, ...mine, ...near])
   }, [set, size, focus])
 
@@ -261,14 +274,14 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
     shownPart.current = openPart
   }, [openPart])
 
-  const heardOf = (s: Spot) => (v: Take): Heard => {
+  const heardOf = (s: Spot) => (v: V): Heard => {
     if (!playing) return noting === `${s.part.part}/${s.row.key}/${v.id}` ? 'sounding' : ''
     const now = soundingOf(s.part)
     if (now.row !== s.row || now.v !== v) return ''
     if (once) return audible(s.part) ? 'sounding' : ''
-    const here = loopsOf(s.part).filter((l) => fileOf(v, l))
+    const here = loopsOf(s.part).filter((l) => fileOf(v as Take, l))
     if (!here.length) return ''
-    return here.every((l) => layerOf(layerName(s.part, l)).playing === fileOf(v, l)) ? 'sounding' : 'loading'
+    return here.every((l) => layerOf(layerName(s.part, l)).playing === fileOf(v as Take, l)) ? 'sounding' : 'loading'
   }
 
   const toggle = () => {
@@ -278,28 +291,34 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
     setPlaying(true)
     setNoting('')
   }
-  const note = (s: Spot, v: Take) => {
-    if (!ready(v) || !v.note) return
+  const note = (s: Spot, v: V) => {
+    if (!ready(v) || (!isPatch(v) && !v.note)) return
     if (once) stopOnce()
     setPlaying(false)
-    const k = `${s.part.part}/${s.row.key}/${v.id}`
+    const k = `${s.part.part}/${s.row.key}/${v.id}`, done = () => setNoting((n) => (n === k ? '' : n))
     setNoting(k)
-    playNote(url(id, v.note), 0, 30, gainOf(volumeOf(s.part)), () => setNoting((n) => (n === k ? '' : n)))
+    if (!isPatch(v)) return playNote(url(id, v.note), 0, 30, gainOf(volumeOf(s.part)), done)
+    unlock()
+    const r = scaledLayers(v.layers, gainOf(volumeOf(s.part)))
+    setSurfaceGain(HEARD_ON[heardIn[inCue]?.[0]] === 'phone' ? PHONE_GAIN : 1)
+    stopCue.current = playRecipe(r)
+    setSurfaceGain(1)
+    cueTimer.current = window.setTimeout(done, span(r))
   }
-  const pick = (s: Spot, v: Take, start = true) => {
+  const pick = (s: Spot, v: V, start = true) => {
     last.current[keyOf(s.part.part, s.row.key)] = v.id
     setFocus({ part: s.part.part, row: s.row.key, version: v.id })
     setHeard((h) => new Set(h).add(`${id}/${s.part.part}/${s.row.key}/${v.id}`))
     if (start && ready(v) && (once || !isRunning())) { startNext.current = true; setNoting('') }
   }
-  const makeCurrent = async (s: Spot, v: Take) => {
+  const makeCurrent = async (s: Spot, v: V) => {
     if (!ready(v)) return
     patch(id, (x) => ({ ...(x as Tuned), parts: (x as Tuned).parts.map((p) => p.part !== s.part.part ? p : { ...p, current: s.row.key, rows: p.rows.map((r) => r.key !== s.row.key ? r : { ...r, current: v.id }) }) }))
     const r = await post('./__bench/tone/current', { set: id, part: s.part.part, row: s.row.key, version: v.id })
     if (r.error) setErrors((e) => ({ ...e, [keyOf(s.part.part, s.row.key)]: `could not pick it: ${r.error}` }))
     void reload()
   }
-  const flip = (s: Spot, v: Take) => {
+  const flip = (s: Spot, v: V) => {
     const base = currentOf(s.row), k = keyOf(s.part.part, s.row.key)
     if (v.id !== base.id) { last.current[`${k}:flip`] = v.id; pick(s, base) }
     else { const back = versionOf(s.row, last.current[`${k}:flip`] ?? ''); if (back) pick(s, back) }
@@ -315,7 +334,7 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
   }
   const everySound = () => { setAlone(null); keepOff([]) }
   const sending = useRef(false)
-  const send = async (s: Spot, v: Take) => {
+  const send = async (s: Spot, v: V) => {
     if (sending.current) return
     const k = keyOf(s.part.part, s.row.key), text = (drafts[k] ?? '').trim()
     if (!text) return
@@ -362,10 +381,9 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
       e.preventDefault()
       const n = Number(digit[1]) - 1, part = set.parts[n]
       if (part && (once || playsAt(part, size))) flipSound(part, e.shiftKey)
-      else if (once && set.synth && synthKinds.length && n === set.parts.length) flipSound(synthPart, e.shiftKey)
       return
     }
-    const vs = spot.row.versions, i = vs.indexOf(focused)
+    const vs = versionsOf(spot.row), i = vs.indexOf(focused)
     const go = (fn: () => void) => { e.preventDefault(); fn() }
     if (e.key === ' ') go(toggle)
     else if (e.key === 'ArrowLeft') go(() => vs[i - 1] && pick(spot, vs[i - 1]))
@@ -396,10 +414,10 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
   const keeping = set.keeping ? set.keeping.since : asked && !asked.error && !(set.keptSaid && set.keptSaid.at > asked.at) ? asked.at : ''
   const keptSaid = asked?.error ? asked.error : set.keptSaid && (!asked || set.keptSaid.at > asked.at) ? set.keptSaid.text : ''
 
-  const fresh = (s: Spot) => (v: Take) => { const k = `${id}/${s.part.part}/${s.row.key}/${v.id}`; return ready(v) && !seen.has(k) && !heard.has(k) }
+  const fresh = (s: Spot) => (v: V) => { const k = `${id}/${s.part.part}/${s.row.key}/${v.id}`; return ready(v) && !seen.has(k) && !heard.has(k) }
   const k = keyOf(spot.part.part, spot.row.key)
-  const pendingSynth = held[`${id}/${SYNTH}`] ?? set.synth?.volume ?? 0
-  const changes = changesOf(set, (p) => held[`${id}/${p.part}`] ?? p.volume ?? 0, pendingSynth)
+  const pendingCue = held[`${id}/${CUE}`] ?? set.volume ?? 0
+  const changes = changesOf(set, (p) => held[`${id}/${p.part}`] ?? p.volume ?? 0, pendingCue)
   const anyMoved = set.parts.some((p) => (held[`${id}/${p.part}`] ?? p.volume ?? 0) !== (p.kept?.volume ?? 0)) || changes.length > 0
   const talk = (
     <TuneTalk spot={spot} focused={focused} draft={drafts[k] ?? ''} error={errors[k] ?? ''} now={now} talkRef={talkRef} once={once ? { ms: set.loopMs } : null}
@@ -414,8 +432,10 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
         <h1 class="shaper__title">Tone shaper</h1>
         <span class="shaper__set">
           {index}
-          {once
-            ? <span>the <b>{set.tune}</b> chart, played once{(CHARTS as Record<string, Chart>)[set.tune].channels === 1 ? <>, <b>mono</b>: a wide effect folds to the middle</> : ''}</span>
+          {band
+            ? <span>the <b>{band}</b> chart, played once{(CHARTS as Record<string, Chart>)[band].channels === 1 ? <>, <b>mono</b>: a wide effect folds to the middle</> : ''}</span>
+            : once
+            ? <span>the <b>{set.name}</b> cue, made by the game's synth</span>
             : <span>the <b>{set.name}</b> as one Strudel tune, <span class="readout">{set.bars}</span> bars</span>}
         </span>
         {!once && <a class="btn btn--ghost" href="./groove.html">Groove</a>}
@@ -433,7 +453,7 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
           <div class="room__acts">
             <button class="btn btn--primary" disabled={!changes.length || !!keeping} onClick={() => void keep()}>Keep for the game</button>
             <button class="btn btn--ghost" disabled={!changes.length || !!keeping} onClick={() => void back()}>Back to what is kept</button>
-            <span class="shaper__hint shaper__kept-said" role="status">{keeping ? <>{once ? "writing the chart, rendering it and holding each cue's loudness" : 'writing the tune and rendering the loops that changed'}, <span class="readout readout--ms">{since(keeping, now)}</span></> : keptSaid}</span>
+            <span class="shaper__hint shaper__kept-said" role="status">{keeping ? <>{once ? "writing the cue, rendering what changed and holding each cue's loudness" : 'writing the tune and rendering the loops that changed'}, <span class="readout readout--ms">{since(keeping, now)}</span></> : keptSaid}</span>
           </div>
         </section>
       )}
@@ -458,7 +478,7 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
         {once
           ? <span class="shaper__where shaper__cue-length" aria-label="how long the cue runs">
               <span class="readout readout--ms">{shown(cueMs)}</span>
-              <span class="shaper__cue-bar">{playing && <i key={runs} style={{ animationDuration: `${span(recipe) + cueMs - set.loopMs}ms` }} />}</span>
+              <span class="shaper__cue-bar">{playing && <i key={runs} style={{ animationDuration: `${playedMs}ms` }} />}</span>
               <span class="shaper__hint">{cueMs > set.loopMs ? `${shown(cueMs - set.loopMs)} past its end of ${shown(set.loopMs)}, which a keep adds` : 'as the game plays it'}</span>
             </span>
           : <Position loop={set.loopMs / 1000} bars={set.bars} on={playing} />}
@@ -479,17 +499,7 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
               </span>
             )
           })}
-          {once && set.synth && synthKinds.length > 0 && (
-            <span class="shaper__voice-pair">
-              <button type="button" class={`shaper__voice${audible(synthPart) ? ' is-on' : ''}${alone === SYNTH ? ' is-alone' : ''}`} aria-pressed={audible(synthPart)}
-                title={`the synth layers: ${audible(synthPart) ? 'on' : 'off'}${synthVolume ? `, volume ${decibels(synthVolume)}` : ''}; shift-click to hear them alone`} onClick={(e) => flipSound(synthPart, e.shiftKey)}>
-                <span class="shaper__voice-name">synth layers</span>
-                {synthVolume !== 0 && <span class="readout shaper__voice-volume">{synthVolume > 0 ? '+' : ''}{synthVolume}</span>}
-                <span class="key">{set.parts.length + 1}</span>
-              </button>
-            </span>
-          )}
-          <button class={`btn ${alone ? 'btn--primary' : 'btn--ghost'} shaper__solo`} aria-pressed={alone === spot.part.part} onClick={() => setAlone((a) => (a === spot.part.part ? null : spot.part.part))} title={`the ${spot.part.sound} alone, and back`}>{alone ? `${alone === SYNTH ? 'synth layers' : set.parts.find((p) => p.part === alone)?.sound ?? alone} alone` : 'Solo'}<span class="key">S</span></button>
+          <button class={`btn ${alone ? 'btn--primary' : 'btn--ghost'} shaper__solo`} aria-pressed={alone === spot.part.part} onClick={() => setAlone((a) => (a === spot.part.part ? null : spot.part.part))} title={`the ${spot.part.sound} alone, and back`}>{alone ? `${set.parts.find((p) => p.part === alone)?.sound ?? alone} alone` : 'Solo'}<span class="key">S</span></button>
           <button class="btn btn--ghost shaper__all" disabled={!alone && !off.length} onClick={everySound}>All<span class="key">A</span></button>
           <span class="shaper__hint shaper__voices-hint"><span class="key">⇧</span> with a number: that sound alone</span>
         </div>
@@ -510,12 +520,12 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
                 </button>
               )
             })}
-            {once && set.synth && synthKinds.length > 0 && (
-              <div class="shaper__fold shaper__fold--synth" role="group" aria-label="the synth layers">
-                <span class="shaper__fold-title">the synth layers</span>
-                <span class="shaper__fold-pick">{kindsOf(synthKinds)} the cue plays with the band</span>
-                <Volume name="synth layers" db={synthVolume} base={0} words={KEPT_WORDS} bypassed={keptMix} anyMoved={anyMoved} error={volumeError}
-                  onTurn={(db) => turn(synthPart, db)} onCompare={() => setKeptMix((g) => !g)} />
+            {once && (
+              <div class="shaper__fold shaper__fold--cue" role="group" aria-label="the whole cue">
+                <span class="shaper__fold-title">the whole cue</span>
+                <span class="shaper__fold-pick">every sound together, {VOLUME_MIN} to +{VOLUME_MAX} dB; a keep writes it as the cue's trim</span>
+                <Volume name="whole cue" db={cueVolume} base={0} words={KEPT_WORDS} bypassed={keptMix} anyMoved={anyMoved} error={volumeError}
+                  onTurn={(db) => turn(wholeCue, db)} onCompare={() => setKeptMix((g) => !g)} />
               </div>
             )}
           </nav>
@@ -536,7 +546,7 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
                       <span class="shaper__previewing-keys"><span class="key">↵</span> {tuned.row === row0 ? 'pick' : 'make current'} <span class="key">X</span> flip with {tuned.row === row0 ? '' : `${tuned.row.name} `}v{currentOf(tuned.row).id}</span>
                     </span>
                   )}
-                  <span class="shaper__lane-note">every {what(part)} of every version levelled note by note to the kept {part.sound}; volume sits on top{took ? `; the last new version took ${Math.round(took)} s to make` : ''}{once || playsAt(part, size) ? '' : `; it does not play at the ${size} size`}</span>
+                  <span class="shaper__lane-note">{part.part === SYNTH ? `every version levelled to the game's synth, an instrument ${what(part)} by ${what(part)}` : `every ${what(part)} of every version levelled note by note to the kept ${part.sound}`}; volume sits on top{(took ?? 0) >= 1 ? `; the last new version took ${Math.round(took!)} s to make` : ''}{once || playsAt(part, size) ? '' : `; it does not play at the ${size} size`}</span>
                 </header>
                 {part.rows.map((row) => {
                   const s = { part, row }, on = spot.row === row, mine = focus?.part === part.part && focus.row === row.key
@@ -545,11 +555,11 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
                     <div key={row.key} class={`shaper__row${on ? ' is-on' : ''}`}>
                       <button class="shaper__row-name" onClick={() => pick(s, versionOf(row, last.current[keyOf(part.part, row.key)] ?? '') ?? currentOf(row), false)}>
                         <b>{row.name}</b>
-                        <span>{row.sound}{row.versions.length > 1 ? ` · ${row.versions.length} versions` : ''}</span>
+                        <span>{rowWords(row)}{row.versions.length > 1 ? ` · ${row.versions.length} versions` : ''}</span>
                         {pickOf(part) === row && <span class="shaper__tag">picked</span>}
                       </button>
                       <Strip count={row.versions.length + (row.pending ? 1 : 0)} currentId={currentOf(row).id} focusId={mine ? focus!.version : null}>
-                        {row.versions.map((v) => v.making
+                        {versionsOf(row).map((v) => v.making
                           ? <Waiting key={v.id} title={`v${v.id}`} by={madeBy(row, v)} label={v.label} now={now} word="being made" />
                           : <Card key={v.id} c={{ id: v.id, label: v.label, how: v.how, from: v.from, by: madeBy(row, v), shape: v.shape, span: v.spanMs / axisOf(part), axisMs: axisOf(part), ring: seconds(v.ringMs), current: currentOf(row) === v, chosen: currentOf(row) === v && pickOf(part) === row, chosenWord: 'picked', kept: k0?.v === v }}
                               focus={mine && focus!.version === v.id} heard={heardOf(s)(v)} fresh={fresh(s)(v)} onPick={() => pick(s, v)} onCurrent={() => void makeCurrent(s, v)} />)}

@@ -26,7 +26,10 @@ export const NOTE_TAIL_S = 6
 export const SILENT_DB = -60
 export const NOTE_WINDOW_MS = 1000
 
-export const tuneText = (tune: string) => readFileSync(tuneFile(tune), 'utf8')
+export type Draft = { text: string; chart: Phrase; ref: Pcm }
+export const drafts = new Map<string, Draft>()
+
+export const tuneText = (tune: string) => drafts.get(tune)?.text ?? readFileSync(tuneFile(tune), 'utf8')
 
 export function loopsNow(tune: string): Loop[] {
   const text = readFileSync(manifestFile(tune), 'utf8')
@@ -56,7 +59,7 @@ const FADE_S = 0.01
 const EDGE_S = 0.03
 
 export const chartOf = (tune: string): Chart => {
-  const c = (CHARTS as Record<string, Chart>)[tune]
+  const c = drafts.get(tune)?.chart ?? (CHARTS as Record<string, Chart>)[tune]
   if (!c) throw new Error(`client/band/charts.ts lists no chart ${tune}`)
   return c
 }
@@ -178,6 +181,8 @@ export const loadPcm = decodeFile
 const REFS = join(ROOT, 'cache', 'tones', 'refs')
 
 export async function referenceOf(session: Session, tune: string, sound: string, loops: Loop[]): Promise<Record<string, Float32Array>> {
+  const draft = drafts.get(tune)
+  if (draft) return { [tune]: powerOf(draft.ref) }
   if (playsOnce(tune)) {
     const kept = keptSound(tune, sound), text = withSound(tuneText(tune), sound, { ...kept, volume: 0 })
     const file = join(REFS, `${createHash('sha256').update(withShared(aloneOnce(text, sound))).update(JSON.stringify(chartOf(tune))).digest('hex').slice(0, 24)}.flac`)

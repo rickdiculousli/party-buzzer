@@ -1,8 +1,12 @@
 import type { Layer, Recipe } from '../../../client/synth.ts'
-import type { Take, TuneSet, Voiced } from './set.ts'
+import type { Lane, Patch, Synthesized, Take, TuneSet, Voiced } from './set.ts'
 import { gainOf } from './volume.ts'
 
 export const SYNTH = 'synth'
+export const isSynth = (row: object): row is Synthesized => (row as { kind?: string }).kind === 'synth'
+export const CUE = 'cue'
+export const RELEASE_MS = 40
+export const synthChart = (set: string) => `${set}-synth`
 
 export type Stem = { file: string; gain: number; ms: number }
 
@@ -19,26 +23,54 @@ export function cuesOf(recipes: Record<string, Recipe>, file: string): string[][
   return [...groups.values()]
 }
 
+export function groupsOf(recipes: Record<string, Recipe>, cues: string[]): string[][] {
+  const groups = new Map<string, string[]>()
+  for (const cue of cues) { const k = JSON.stringify(recipes[cue]); groups.set(k, [...(groups.get(k) ?? []), cue]) }
+  return [...groups.values()]
+}
+
 const around = (l: Layer) => (l.head ?? 0) + (l.attack ?? 0) + (l.decay ?? 0) + (l.release ?? 0)
 
 export const holdFor = (l: Layer, ms: number) => Math.max(l.sustain ?? 0, Math.round(ms - around(l)))
 
 export const tailFor = (longestMs: number, bodyMs: number, tail: number, capS: number) => Math.min(tail + capS, Math.max(tail, Math.ceil((longestMs - bodyMs) / 10) / 100))
 
-export const keptRecipe = (recipe: Recipe, file: string, ms: number | null, synth: number): Recipe =>
-  recipe.map((l) => (playsFile(l, file) ? (ms === null ? l : { ...l, sustain: holdFor(l, ms) }) : synth === 1 ? l : { ...l, gain: Number(((l.gain ?? 1) * synth).toPrecision(4)) }))
+export const scaledLayers = (layers: Layer[], k: number): Layer[] => (k === 1 ? layers : layers.map((l) => ({ ...l, gain: Number(((l.gain ?? 1) * k).toPrecision(4)) })))
 
-export function splitRecipe(recipe: Recipe, file: string, stems: Stem[], synth: number): Recipe {
-  return recipe.flatMap((l) => {
-    if (!playsFile(l, file)) return synth ? [synth === 1 ? l : { ...l, gain: (l.gain ?? 1) * synth }] : []
-    return stems.map((s) => ({ ...l, source: { file: s.file }, gain: (l.gain ?? 1) * s.gain, sustain: holdFor(l, s.ms) }))
-  })
+export const stemLayer = (file: string, ms: number, delay: number, gain: number, sends: Pick<Layer, 'room' | 'hall'> = {}): Layer =>
+  ({ source: { file }, level: 1, sustain: Math.max(0, Math.round(ms - RELEASE_MS)), release: RELEASE_MS, ...(delay ? { delay } : {}), ...sends, gain: Number(gain.toPrecision(4)) })
+
+export function cueRecipe(recipe: Recipe, band: string | null, stems: Stem[], synth: Layer[]): Recipe {
+  const played = band ? recipe.filter((l) => playsFile(l, band)) : []
+  return [...synth, ...played.flatMap((l) => stems.map((s) => ({ ...l, source: { file: s.file }, gain: (l.gain ?? 1) * s.gain, sustain: holdFor(l, s.ms) })))]
 }
 
-export function stemsHeard(s: TuneSet, pick: (p: Voiced) => { v: Take; volume: number } | null, url: (file: string) => string): Stem[] {
-  return s.parts.flatMap((p) => {
+export function keptRecipe(recipe: Recipe, band: string | null, ms: number | null, synth: Layer[]): Recipe {
+  const played = band ? recipe.filter((l) => playsFile(l, band)) : []
+  return [...synth, ...played.map((l) => (ms === null ? l : { ...l, sustain: holdFor(l, ms) }))]
+}
+
+export const sendsOf = (layers: Layer[]): Pick<Layer, 'room' | 'hall'> => {
+  const loud = [...layers].sort((a, b) => (b.gain ?? 1) - (a.gain ?? 1))[0]
+  return { ...(loud?.room ? { room: loud.room } : {}), ...(loud?.hall ? { hall: loud.hall } : {}) }
+}
+
+export type Sounding = { row: Lane; v: Take | Patch; volume: number } | null
+
+export function stemsHeard(s: TuneSet, pick: (p: Voiced) => Sounding, url: (file: string) => string): Stem[] {
+  return s.parts.filter((p) => p.part !== SYNTH).flatMap((p) => {
     const x = pick(p)
-    const file = x?.v.files[s.tune]
-    return x && file ? [{ file: url(file), gain: gainOf(x.volume), ms: x.v.lengthMs ?? s.loopMs }] : []
+    const file = x && !isSynth(x.row) ? (x.v as Take).files[s.tune] : undefined
+    return x && file ? [{ file: url(file), gain: gainOf(x.volume), ms: (x.v as Take).lengthMs ?? s.loopMs }] : []
   })
 }
+
+export function synthHeard(s: TuneSet, pick: (p: Voiced) => Sounding, url: (file: string) => string): Layer[] {
+  const lane = s.parts.find((p) => p.part === SYNTH), x = lane && pick(lane)
+  if (!lane || !x) return []
+  if (isSynth(x.row)) return scaledLayers((x.v as Patch).layers, gainOf(x.volume))
+  const v = x.v as Take, file = v.files[synthChart(s.name)], game = lane.rows.find(isSynth)?.versions[0]?.layers ?? []
+  return file ? [stemLayer(url(file), v.lengthMs ?? s.loopMs, onsetOf(game), gainOf(x.volume), sendsOf(game))] : []
+}
+
+export const onsetOf = (layers: Layer[]) => (layers.length ? Math.min(...layers.map((l) => l.delay ?? 0)) : 0)
