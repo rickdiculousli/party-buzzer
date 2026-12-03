@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { bandFile, CHARTS, isVoice, loopFile, type Chart, type Voice } from './band/charts.ts'
-import { LOOPS } from './band/groove.ts'
-import { bar, barOf, due, firstStep, flatten, rampAt, sixteenth, sixteenthOf, sizeOf, switches, BEDS, EARLY, GROOVE, GROOVE_FILES, TENSION, type Note } from './music.ts'
+import { LOOPS, ROOM } from './band/groove.ts'
+import { bar, barOf, due, firstStep, flatten, rampAt, sixteenth, sixteenthOf, sizeOf, switches, gameTap, BEDS, EARLY, GROOVE, GROOVE_FILES, TENSION, TUNE_ROOM, type Note } from './music.ts'
 
 const of = (notes: Note[], part: string) => notes.filter((n) => n.part === part)
 const pitch = (n: Note) => Math.round(69 + 12 * Math.log2(n.layers[0].freq! / 440))
@@ -167,4 +167,12 @@ test('a tension note played from a band voice reads one whole slot: it has a slo
             assert.ok(length <= voice.slotMs, `${bed} ${n.part}, bar ${b}: sounds for ${length} ms, past its ${voice.slotMs} ms slot`)
           }
   assert.ok(heard > 0)
+})
+
+test('the game\'s room is fed from the centred note, and the tune\'s room is fetched only when the game plays it', () => {
+  const panned = LOOPS.find((l) => typeof l.pan === 'number' && l.send)!, wide = LOOPS.find((l) => l.pan === 'stereo' && l.send)!
+  assert.ok(Math.abs(gameTap(panned) - panned.send!.amount * Math.SQRT1_2) < 1e-12)
+  assert.equal(gameTap(wide), wide.send!.amount)
+  assert.equal(gameTap({ ...wide, send: null }), 0)
+  assert.equal(GROOVE_FILES.includes(TUNE_ROOM), ROOM === 'tune')
 })

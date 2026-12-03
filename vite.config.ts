@@ -13,6 +13,7 @@ import { Busy, guarded, hostAllowed } from './tools/devroutes.ts'
 import { grooveFile, takeFile, toneFile, twins } from './tools/qa/bench/serve.ts'
 import { BODY_MAX, NAME, ROUTE_WAIT_MS, checkAdd, checkCurrent, checkSay, checkVolume, fromThePage, makeCurrent, readSet, setVolume, update, type ToneSet } from './tools/qa/tones/set.ts'
 import { addRow, say, settle, sounds } from './tools/qa/tones/agent.ts'
+import { checkRoom, closeRooms, hear, keep, kept } from './tools/band/room.ts'
 
 const run = promisify(execFile)
 
@@ -371,6 +372,22 @@ function benchTakes(): Plugin {
           })
           .pipe(res)
       })
+
+      use('/__bench/groove-room', async (req, res) => {
+        const path = (req.url ?? '/').split('?')[0]
+        const reply = (code: number, body: unknown) => { res.statusCode = code; res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(body)) }
+        if (path === '/' && req.method === 'GET') return reply(200, await kept())
+        if (path !== '/hear' && path !== '/keep') return reply(404, { error: 'no such room route' })
+        const body = await posted(req, res)
+        if (res.writableEnded) return
+        const k = checkRoom(body)
+        if (typeof k === 'string') return reply(400, { error: k })
+        if (path === '/keep') return reply(200, { ok: true, said: await keep(k) })
+        res.setHeader('content-type', 'audio/wav')
+        res.setHeader('cache-control', 'no-cache')
+        res.end(await hear(k.room))
+      })
+      server.httpServer?.on('close', () => void closeRooms())
 
       use('/__bench/groove', (req, res) => {
         const file = grooveFile(req.url ?? '')

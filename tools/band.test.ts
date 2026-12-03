@@ -3,6 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { Voice } from '../client/band/charts.ts'
 import { check as checkRecords, credited, loadRecords, pinOf, stale, type Entry } from './band/record.ts'
+import { definitions, usedBy, withShared } from './band/shared.ts'
+import { checkRoom, roomLine } from './band/room.ts'
 import { fontSource, loadManifest, prune, type Source } from './band/manifest.ts'
 import { finish, RATE } from './band/render.ts'
 import { readSlots, slotSummary, slotWarnings, tuning } from './band/slots.ts'
@@ -131,4 +133,22 @@ test('charts read at once each give their own notes and leave the console as it 
   const [a, b] = await Promise.all([writtenNotes('setcpm(60)\nnote("c4 e4")', 1), writtenNotes('setcpm(60)\nnote("g4 a4 b4")', 1)])
   assert.deepEqual([a.length, b.length], [2, 3])
   assert.ok(console.log === log && console.error === error, 'a chart read left the console silenced')
+})
+
+test('a chart depends on the shared definitions it names, and the room on its own definition alone', () => {
+  const shared = 'const msAt = (bpm) => (x) => reify(x).mul(bpm / 240000)\n\nconst tuneRoom = { roomsize: 1, roomfade: 0.1, roomlp: 15000, roomdim: 1000, amount: 1 }\n'
+  assert.deepEqual([...definitions(shared).keys()], ['msAt', 'tuneRoom'])
+  assert.deepEqual(usedBy('const ms = msAt(90)\n$: note("c").room(.2)', shared), [definitions(shared).get('msAt')])
+  assert.deepEqual(usedBy('$: note("c")', shared), [])
+  assert.match(withShared('$: note("c")', shared), /^const msAt[\s\S]*tuneRoom[\s\S]*\$: note\("c"\)$/)
+})
+
+test('a room to hear or keep is five numbers in their ranges, and which room the game plays', () => {
+  const room = { roomsize: 2, roomfade: 0.1, roomlp: 12000, roomdim: 800, amount: 1 }
+  assert.deepEqual(checkRoom({ room, use: 'tune' }), { room, use: 'tune' })
+  assert.deepEqual(checkRoom({ room }), { room, use: 'game' })
+  assert.match(String(checkRoom({ room: { ...room, roomsize: 99 } })), /roomsize is a number from/)
+  assert.match(String(checkRoom({ room: { ...room, amount: '1' } })), /amount is a number/)
+  assert.match(String(checkRoom({ room, use: 'hall' })), /use is game or tune/)
+  assert.equal(roomLine(room), 'const tuneRoom = { roomsize: 2, roomfade: 0.1, roomlp: 12000, roomdim: 800, amount: 1 }')
 })

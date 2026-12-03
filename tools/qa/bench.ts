@@ -3,6 +3,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path'
 import { bandFile, isVoice, type Slot, type Voice } from '../../client/band/charts.ts'
 import { scratch } from '../band/manifest.ts'
 import { chartOf } from '../band/record.ts'
+import { withShared } from '../band/shared.ts'
 import { open as openBand } from '../band/render.ts'
 import { readSlots, slotPcm, slotSummary, slotWarnings, tuning } from '../band/slots.ts'
 import { analyze, BANDS, lookup, type Metrics, series, type Series, type Shape, storedStep, TELEMETRY_FLOOR } from './bench/analysis.ts'
@@ -164,7 +165,7 @@ async function target(word: string, s: Sessions): Promise<Target> {
     const chart = flag('cycles') || flag('tail') || has('mono') || !chartOf(like)
       ? { channels: has('mono') ? 1 as const : 2 as const, cycles: Number(flag('cycles') ?? 1), tail: Number(flag('tail') ?? 0.5) }
       : chartOf(like)!
-    const r = await (await s.band()).render(readFileSync(chartPath, 'utf8'), chart)
+    const r = await (await s.band()).render(withShared(readFileSync(chartPath, 'utf8')), chart)
     const voice = isVoice(chart) ? chart : undefined
     for (const problem of r.problems) console.log(`  npm run band would refuse this render: ${problem}`)
     const rendered = (path: string) => (path.endsWith('.wav') ? encodeWav(r.pcm) : readFileSync(chartPath))

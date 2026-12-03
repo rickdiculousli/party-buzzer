@@ -1,12 +1,14 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { bandFile, CHARTS, isLoops, isVoice, loopFile, type Chart, type Loops } from '../../client/band/charts.ts'
+import { bandFile, CHARTS, isImpulse, isLoops, isVoice, loopFile, type Chart, type Impulse, type Loops } from '../../client/band/charts.ts'
+import { encodeFloatWav } from './wav.ts'
+import { impulseRenderer, openRooms } from './impulse.ts'
 import { RECIPES } from '../../client/cues.ts'
 import type { Recipe } from '../../client/synth.ts'
 import { wired } from '../loudness.ts'
 import { encodeWav, load } from '../qa/bench/audio.ts'
 import { loadManifest, MANIFEST, manifestText, prune, ROOT, saveManifest, sha256 } from './manifest.ts'
-import { chartFile, chartOf, check, credited, CREDITS, hashes, loadRecords, publicFile, renderer, saveRecords, stale, wavFile, WAV_DIR, type Records } from './record.ts'
+import { chartFile, chartOf, check, definitions, sharedText, withShared, credited, CREDITS, hashes, loadRecords, publicFile, renderer, saveRecords, stale, wavFile, WAV_DIR, type Records } from './record.ts'
 import { codeOf, encodeFlac, loopOf } from './loops.ts'
 import { open, type Rendered, type Session } from './render.ts'
 import { readSlots, slotSummary, slotWarnings } from './slots.ts'
@@ -40,6 +42,27 @@ function wire(): void {
   writeFileSync(file, next)
   const done = again ? `kept its layer of ${bandFile(chart)}, its gain, delay and sends, now playing ${ms} ms` : `added ${bandFile(chart)} for its ${ms} ms, at gain 1 with no delay or sends`
   console.log(`${cue}: ${drop.length ? `dropped layer ${drop.join(', ')} and ` : ''}${done}. Level it: npm run loudness -- --apply --band ${cue}`)
+}
+
+async function renderImpulse(name: string, chart: Impulse, records: Records): Promise<void> {
+  if (!definitions(sharedText()).has(chart.impulse)) throw new Error(`client/band/shared.strudel declares no ${chart.impulse}`)
+  const rooms = await openRooms()
+  try {
+    const room = await rooms.roomOf(sharedText())
+    const [wav, again] = [encodeFloatWav(await rooms.impulse(room), 2), encodeFloatWav(await rooms.impulse(room), 2)]
+    if (sha256(wav) !== sha256(again)) {
+      console.log(`${name}: two renders gave different audio; nothing written`)
+      process.exitCode = 1
+      return
+    }
+    mkdirSync(WAV_DIR, { recursive: true })
+    writeFileSync(wavFile(name), wav)
+    records[name] = { ...hashes(name), renderer: impulseRenderer(), instruments: {}, wav: sha256(wav) }
+    saveRecords(records)
+    console.log(`${name}: the impulse of ${chart.impulse} (${Object.entries(room).map(([k, v]) => `${k} ${v}`).join(', ')}), ${(((wav.length - 44) / 8) / 48000).toFixed(2)} s, float, ${Math.round(wav.length / 1024)} KiB, rendered twice to sha256 ${sha256(wav).slice(0, 12)}`)
+  } finally {
+    await rooms.close()
+  }
 }
 
 async function renderLoops(session: Session, name: string, code: string, chart: Loops, records: Records, engine: string): Promise<void> {
@@ -81,7 +104,12 @@ async function main(): Promise<void> {
       const session = await open()
       try {
         for (const name of due) {
-          const code = readFileSync(chartFile(name), 'utf8'), chart = chartOf(name)!
+          const chart = chartOf(name)!
+          if (isImpulse(chart)) {
+            await renderImpulse(name, chart, records)
+            continue
+          }
+          const code = withShared(readFileSync(chartFile(name), 'utf8'))
           if (isLoops(chart)) {
             await renderLoops(session, name, code, chart, records, engine)
             continue

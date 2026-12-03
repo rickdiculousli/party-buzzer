@@ -301,6 +301,17 @@ by `client/music.ts` and by the tests. It holds what Strudel code cannot say:
 | phrase | `{ channels, cycles, tail }` | the first `cycles` cycles of the chart, then `tail` seconds for the last notes to ring out |
 | voice | `{ channels, slotMs, slots }` | one cycle per slot; slot `i` holds `slots[i]`, a pitch (a MIDI number) or a name (a string, for a sound with no pitch), and starts `i * slotMs` into the file |
 | loops | `{ channels, cycles, tail, loops }` | each layer in `loops` alone, its `cycles` cycles with the tail folded onto the start, cut to the layer's `bars` cycles: `<name>.<layer>.flac`, mono (its constant pan left to the game) unless its `pan` is `stereo` |
+| impulse | `{ channels, cycles, tail, impulse }` | the reverb a `const` of `shared.strudel` declares (`impulse` names it: `room` takes `tuneRoom`), as Strudel's own reverb makes it: a click through superdough's `createReverb` with that `roomsize`, `roomfade`, `roomlp` and `roomdim`, scaled by its `amount`, to `<name>.wav`, 32-bit float |
+
+**`client/band/shared.strudel`** is put ahead of every chart before it is
+rendered, because Strudel code has no imports: each `const` in it, separated
+by a blank line, is in scope in every chart (`msAt(bpm)` gives a tune its
+`ms`; `tuneRoom` is the groove's room). A chart's record hashes the chart and
+the shared definitions it names, so an edit to one definition makes stale only
+the charts that use it: editing `tuneRoom` re-renders `room.wav` alone, in about
+a second (`tools/band/impulse.ts`, its own renderer fingerprint). A loops
+chart's record hashes its layers' names, lengths and pans, not their room
+amounts, which the game applies.
 
 `channels` is 1 for mono (the mean of Strudel's two channels) or 2. A phrase is
 one layer of a cue's recipe in `client/cues.ts`: `{"source": {"file":
@@ -1506,10 +1517,12 @@ sheet rendered again the tone shaper's way and divided out); a synthesized
 one the sequencer's recipe control for control: a layer's level in `gain`, its
 drive as `distort("<ln(drive / 0.3)>:1:soft")`, each note's level after the
 drive in `postgain`, a glide as a pitch envelope, and each curved fall as a
-straight one of the same energy. The tune carries no reverb: the game adds
-its own room or hall to each layer, at the send `client/band/groove.ts` gives
-(tapped before the pan; a panned mono layer's send is scaled by 1/√2 to match
-the sequencer's send from its centred note).
+straight one of the same energy. The tune carries no reverb: the game adds a
+room to each layer at the amount `client/band/groove.ts` gives (`send`). With
+`ROOM` `game` that is its own room or hall, tapped before the pan, a panned
+mono layer's tap scaled by 1/√2 to match the sequencer's send from its
+centred note (`gameTap`); with `ROOM` `tune` it is the tune's room
+(`room.wav`), tapped after the pan as Strudel feeds its reverb.
 
   npm run groove -- tune --set <tone set folder>     # write groove.strudel and groove.ts from the sequencer and the set's picks
   npm run groove -- check --set <tone set folder>    # its notes against bar() at every size, then each sound's tone against the old game's
@@ -1542,7 +1555,17 @@ groove` after it; the game plays them at `BEDS.groove.level` in
 sounds again.
 
 **The groove page** (`client/groove.html`, the dev server) plays the two side
-by side: Play (Space), the band size (`[` `]`), The game, live or One Strudel
+by side, One Strudel tune from the shipped dry loops through the room chosen in
+its Room panel: the game's room, or the tune's room with its five dials (how
+long it rings, how slowly it swells, brightness, brightness at the end,
+amount). Each turn asks the dev server for the impulse (`POST
+/__bench/groove-room/hear`, rendered by a warm Strudel page in a few hundred
+milliseconds) and swaps it under every sound while the tune plays; Keep
+(`POST /__bench/groove-room/keep`) writes `tuneRoom` in `shared.strudel` and
+`ROOM` in `client/band/groove.ts` and renders `room.wav`, and `GET
+/__bench/groove-room` reads what is kept. Recordings in `.qa/sound/groove/`
+from an older version of the page are named stale with the command that makes
+them again. Its transport: Play (Space), the band size (`[` `]`), The game, live or One Strudel
 tune (X, which keeps the loop's position), a toggle per sound (1 to 7, shift
 for alone, A for all), Escape to stop. Each sound's line says "matches the
 game's" only when its tone check passed at the full size, and otherwise where

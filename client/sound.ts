@@ -69,20 +69,25 @@ function wire(ac: AudioContext): NonNullable<typeof bus> {
 const spaces: Record<string, ConvolverNode> = {}
 const impulses: Partial<Record<Send, AudioBuffer>> = {}
 
-function sendTo(name: 'sfx' | 'music'): (kind: Send) => AudioNode {
+function generated(kind: Send, ac: AudioContext): AudioBuffer {
+  if (!impulses[kind]) {
+    const sides = impulse(kind, ac.sampleRate)
+    const buf = ac.createBuffer(2, sides[0].length, ac.sampleRate)
+    sides.forEach((side, c) => buf.copyToChannel(side, c))
+    impulses[kind] = buf
+  }
+  return impulses[kind]
+}
+
+function sendTo(name: 'sfx' | 'music'): (kind: string) => AudioNode {
   return (kind) => {
     const ac = unlock()
     const key = `${name}:${kind}`
     if (!spaces[key]) {
-      if (!impulses[kind]) {
-        const sides = impulse(kind, ac.sampleRate)
-        const buf = ac.createBuffer(2, sides[0].length, ac.sampleRate)
-        sides.forEach((side, c) => buf.copyToChannel(side, c))
-        impulses[kind] = buf
-      }
       const space = ac.createConvolver()
       space.normalize = false
-      space.buffer = impulses[kind]!
+      if ((SENDS as string[]).includes(kind)) space.buffer = generated(kind as Send, ac)
+      else void primeFile(kind).then(() => { if (files.has(kind)) space.buffer = files.get(kind)! })
       space.connect(bus![name])
       spaces[key] = space
     }

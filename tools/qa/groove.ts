@@ -8,11 +8,13 @@ import { eventsOf as hapsOf } from './groove/events.ts'
 import { BPM, SIZES, STEPS, eventsOf, held, layoutsOf, loopOf, midiOf, num, panOf, tuneText, type Event, type Layer, type Layout, type Loop, type Pick, type Played, type Size } from './groove/tune.ts'
 import { loopConvolve } from './groove/room.ts'
 import { BAND_LIMIT_DB, BAND_RANGE_DB, NOTE_LIMIT_DB, NOTE_MS, bandGaps, noteGaps, worst } from './groove/tone.ts'
+import { gameTap } from '../../client/music.ts'
 import { BED_SEED, LIMITER_MS, cutSlots, flac, fold, spriteChart, stage } from './tones/render.ts'
 import { FADE_MS, WINDOW_CAP_MS } from './tones.ts'
 import { readSet, type Part, type ToneSet } from './tones/set.ts'
 import { open as openBand } from '../band/render.ts'
 import { codeOf } from '../band/loops.ts'
+import { withShared } from '../band/shared.ts'
 import { scratch as noPinning } from '../band/manifest.ts'
 import { slotPcm } from '../band/slots.ts'
 
@@ -97,7 +99,8 @@ function toneOf(game: Float32Array, mine: Float32Array, onsets: Onset[], loopMs:
   return { same: Math.abs(note.gap) <= NOTE_LIMIT_DB && Math.abs(band.gap) <= BAND_LIMIT_DB, note, band, median: median(notes.map((n) => n.gap)), byValue: [...byValue].map(([v, g]) => [v, median(g)] as [string, number]).sort(([a], [c]) => (Number(a) || 0) - (Number(c) || 0)) }
 }
 
-const loopsText = (loops: Loop[]) => `export type Size = 'quiet' | 'bass' | 'drums' | 'full'\nexport type Loop = { name: string; sound: string; sizes: Size[]; bars: number; pan: number | null | 'stereo'; send: { kind: 'room' | 'hall'; gain: number } | null }\n\nexport const LOOPS: Loop[] = ${JSON.stringify(loops, null, 2)}\n`
+const kept = () => (existsSync(LOOPS) ? (readFileSync(LOOPS, 'utf8').match(/export const ROOM: Room = '(game|tune)'/)?.[1] ?? 'game') : 'game')
+const loopsText = (loops: Loop[]) => `export type Size = 'quiet' | 'bass' | 'drums' | 'full'\nexport type Loop = { name: string; sound: string; sizes: Size[]; bars: number; pan: number | null | 'stereo'; send: { kind: 'room' | 'hall'; amount: number } | null }\nexport type Room = 'game' | 'tune'\n\nexport const ROOM: Room = '${kept()}'\n\nexport const LOOPS: Loop[] = ${JSON.stringify(loops, null, 2)}\n`
 
 async function writeTune(): Promise<void> {
   const { text, loops } = await transcribe(readSet(setDir()), levels())
@@ -115,7 +118,7 @@ async function check(): Promise<number> {
   }
   const set = readSet(setDir()), score = await transcribe(set, levels())
   const barMs = 240000 / BPM, six = barMs / STEPS
-  const { haps } = await hapsOf(readFileSync(TUNE, 'utf8'), -0.02, BARS - 0.02)
+  const { haps } = await hapsOf(withShared(readFileSync(TUNE, 'utf8')), -0.02, BARS - 0.02)
   let wrong = 0
   for (const size of SIZES) {
     const said: string[] = []
@@ -187,14 +190,15 @@ const load = (dir: string, f: string): Pcm => decodeWav(f.endsWith('.flac') ? ex
 const rms = (x: Float32Array) => { let e = 0; for (const v of x) e += v * v; return Math.sqrt(e / Math.max(1, x.length)) }
 const early = (p: Pcm, ms: number): Pcm => { const n = Math.round((ms / 1000) * p.rate), turn = (x: Float32Array) => { const y = new Float32Array(x.length); y.set(x.subarray(n)); y.set(x.subarray(0, n), x.length - n); return y }; return { rate: p.rate, left: turn(p.left), right: turn(p.right) } }
 
-export function played(dry: Pcm, loop: Loop, impulse: (kind: string, rate: number) => Float32Array[]): Pcm {
+export function played(dry: Pcm, loop: Loop, impulse: (kind: string, rate: number) => Float32Array[], tuneRoom: Float32Array[] | null = null): Pcm {
   const m = loop.pan === 'stereo' ? null : mono(dry)
   const th = typeof loop.pan === 'number' ? (loop.pan * Math.PI) / 2 : null
   const left = m ? (th === null ? m : m.map((v) => v * Math.cos(th))) : dry.left
   const right = m ? (th === null ? m : m.map((v) => v * Math.sin(th))) : dry.right
   if (!loop.send) return { rate: dry.rate, left, right }
-  const tap = (m ?? mono(dry)).map((v) => v * loop.send!.gain)
-  const [wl, wr] = impulse(loop.send.kind, dry.rate).map((h) => loopConvolve(tap, h))
+  const [wl, wr] = tuneRoom
+    ? tuneRoom.map((h, c) => loopConvolve((c ? right : left).map((v) => v * loop.send!.amount), h))
+    : impulse(loop.send.kind, dry.rate).map((h) => loopConvolve((m ?? mono(dry)).map((v) => v * gameTap(loop)), h))
   return { rate: dry.rate, left: left.map((v, i) => v + wl[i]), right: right.map((v, i) => v + wr[i]) }
 }
 
@@ -235,7 +239,7 @@ async function render(): Promise<void> {
     }
     const synth = (await import(pathToFileURL(join(ROOT, 'cache', 'groove', 'src', set.commit, 'client', 'synth.ts')).href)) as { impulse(kind: string, rate: number): Float32Array[] }
     const once = async (text: string, loop: Loop) => {
-      const r = await band.render(codeOf(text, loop), { channels: 2, cycles: BARS, tail: TAIL_S })
+      const r = await band.render(codeOf(withShared(text), loop), { channels: 2, cycles: BARS, tail: TAIL_S })
       for (const problem of r.problems.filter((x) => !/true peak/.test(x))) console.log(`${loop.name}: ${problem}`)
       return played(fold(r.pcm, 0, Math.round(loopS * r.pcm.rate)), loop, synth.impulse)
     }

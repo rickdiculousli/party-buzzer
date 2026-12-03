@@ -1495,8 +1495,16 @@ and band size. A layer named after its sound plays at every size that sound play
 ends in sizes (`melody_drums`, `beat_head_full`) plays only at those; one ending in `_beat`
 holds the steps that repeat every bar. `client/band/groove.ts` (`LOOPS`) lists each layer's
 sizes, how many bars it takes to repeat, its pan (a number: rendered mono and panned by the game;
-`stereo`: rendered with its pans) and its send to the game's room or hall. Layers are dry:
-write no `room` or `delay` unless the sound is meant to have its own on top of the game's.
+`stereo`: rendered with its pans) and its room amount. Layers are dry: write no `room` or `delay`
+unless the sound is meant to have its own on top of the piece's room.
+
+`client/band/shared.strudel` is put ahead of every chart, since Strudel code has no imports: a
+`const` there is in scope in every tune (`msAt(bpm)` gives the tune its `ms`). Its `tuneRoom` is
+the piece's room in `room`'s own terms (`roomsize`, `roomfade`, `roomlp`, `roomdim`) and an
+`amount` for every send; `npm run band` renders it through Strudel's reverb to `room.wav`, which
+the game plays a layer into at the layer's amount when `ROOM` in `groove.ts` is `tune`. A chart's
+render is stale only when a definition it names changes, so editing the room re-renders the
+impulse alone. The groove page turns the room by ear and keeps it.
 Lengths are `.duration(ms(n))`, never `clip` (below 1, `clip` shortens a synth twice); the swing
 is `.swingBy(.2, 8)`, and a recorded hit the game starts early keeps `.early(ms(n))` after it.
 

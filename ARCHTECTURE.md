@@ -694,8 +694,14 @@ looping its own buffer, and the same timer switches each layer on or off with
 a 10 ms ramp ending 10 ms before a bar line (`switches`, by `sizeOf` the
 intensity at that line), so a size change waits for the next bar and a
 recorded hit that starts a few milliseconds early is not cut; a loop whose
-buffer is not decoded yet joins in phase when it is. Each layer feeds the
-game's room or hall at the amount `groove.ts` gives, tapped before its pan.
+buffer is not decoded yet joins in phase when it is. Each layer feeds one
+room at the amount `groove.ts` gives: by default the game's own room or hall,
+tapped before its pan; when `ROOM` there is `tune`, the tune's room, tapped
+after its pan as Strudel feeds its reverb. The tune's room is `tuneRoom` in
+`client/band/shared.strudel`, the file the band pipeline puts ahead of every
+chart; `npm run band` renders it through Strudel's own reverb to
+`/sounds/band/room.wav`, and `sendTo` loads a send named by a file into a
+convolver like the game's own.
 `bedIntensity(x, overMs)` is a ramp on the audio clock: the groove reads its
 target at each bar line as the room fills, `tension` reads it at each note as
 time runs out, and `startBed(bed,

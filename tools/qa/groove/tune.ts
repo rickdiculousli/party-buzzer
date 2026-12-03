@@ -142,7 +142,7 @@ export const label = (name: string) => name.replace(/\W+/g, '_')
 export const SIZES = ['quiet', 'bass', 'drums', 'full'] as const
 export type Size = (typeof SIZES)[number]
 export type Layout = { name: string; part: string; sizes: Size[]; bars: number; events: Event[] }
-export type Send = { kind: 'room' | 'hall'; gain: number }
+export type Send = { kind: 'room' | 'hall'; amount: number }
 export type Loop = { name: string; sound: string; sizes: Size[]; bars: number; pan: number | null | 'stereo'; send: Send | null }
 
 const noteKey = (e: Event) => `${e.step}|${JSON.stringify(e.layers)}`
@@ -178,7 +178,7 @@ export function loopOf(layout: Layout, sound: string): Loop {
   const kind = layers[0].room ? 'room' : layers[0].hall ? 'hall' : null
   if (kind && !layers.every((l) => l[kind] === layers[0][kind])) throw new Error(`${layout.name} sends its notes to the ${kind} at different amounts`)
   const amount = kind ? layers[0][kind]! : 0
-  return { name: layout.name, sound, sizes: layout.sizes, bars: layout.bars, pan, send: kind ? { kind, gain: Number((amount * (typeof pan === 'number' ? Math.SQRT1_2 : 1)).toPrecision(6)) } : null }
+  return { name: layout.name, sound, sizes: layout.sizes, bars: layout.bars, pan, send: kind ? { kind, amount } : null }
 }
 
 export function tuneText(picks: Pick[], layouts: Layout[], bars: number, synth: (part: string) => boolean, tops: Record<string, number>): string {
@@ -186,5 +186,5 @@ export function tuneText(picks: Pick[], layouts: Layout[], bars: number, synth: 
     const pick = picks.find((p) => p.part === l.part)!
     return `${l.name}: ${synth(l.part) ? synthLayer(pick, l.events, bars, i + 1, tops[l.part]) : bandLayer(pick, l.events, bars, i + 1, tops[l.part])}`
   })
-  return `setcpm(${BPM} / 4)\nconst ms = (x) => reify(x).mul(${BPM} / 240000)\n\n${layers.join('\n\n')}\n`
+  return `setcpm(${BPM} / 4)\nconst ms = msAt(${BPM})\n\n${layers.join('\n\n')}\n`
 }

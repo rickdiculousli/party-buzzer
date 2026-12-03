@@ -30,8 +30,8 @@
     "wav": "d3cdb1db2ae3fb3e091a616de2be75682ead14ee61d6cc3562089456b9fa4d81"
   },
   "groove": {
-    "chart": "9711a15e98118c73e9b741ef0a7e90b508e755e1f2ec65b594ed4221a68f2b75",
-    "params": "3025c727737a94dc749e0e4234f13b1061ab2293ac2ca8bf137fae11f189d230",
+    "chart": "e6a6e21a8eadf6440a4a3f73907984dadccf3bd34098ebd6526a70147c48140a",
+    "params": "899d84f374bcc0ae009a5ff8dcdcf22e93aa452e866d62504b69dba6b62be44c",
     "renderer": "f7304b7e6d5d3888",
     "instruments": {
       "FluidR3_GM/0120_FluidR3_GM_sf2_file.js": "92f504a0c74a0831ab5aa053e5c9541e3f1f8d8c6d3d88910a5013da921c1da4",
@@ -174,6 +174,13 @@
       "VCSL/map": "e93787632f4a73904e694a6f3501662fed0edb7d698a869a010039939fe88000"
     },
     "wav": "152729988a161ef96b92d4ea47f7ed2e676e9f91e3a84ab7c151fba3e56e262c"
+  },
+  "room": {
+    "chart": "ff090718918754ea64d549f732da381c7dc3f06710fb0252dd4731a7f7cfd9b1",
+    "params": "04863068a58e273099e8f579ce13629a2d2f0339502eff009f8d17831aa28e84",
+    "renderer": "392e7b6d646274e3",
+    "instruments": {},
+    "wav": "5e08c2a3998989b4381eb5135b9737efdb92bf4517f6b9fc935486801d6a725e"
   },
   "sketch-over": {
     "chart": "7ec86c85ea3fbfe1fc5c87cf869b259b5a92afe5a5f6a7fffd28402f843f2814",

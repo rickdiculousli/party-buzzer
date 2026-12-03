@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { CHARTS, isLoops, loopFile, type Chart } from '../../client/band/charts.ts'
+import { CHARTS, isImpulse, isLoops, loopFile, type Chart } from '../../client/band/charts.ts'
+import { impulseRenderer } from './impulse.ts'
+import { SHARED, definitions, sharedText, usedBy } from './shared.ts'
 import { loadManifest, MANIFEST, manifestText, ROOT, sha256, type Manifest } from './manifest.ts'
 
 export const CHART_DIR = join(ROOT, 'client', 'band')
@@ -12,6 +14,7 @@ export type Entry = { chart: string; params: string; renderer: string; instrumen
 export type Records = Record<string, Entry>
 
 export const chartFile = (name: string) => join(CHART_DIR, `${name}.strudel`)
+export { SHARED, definitions, sharedText, usedBy, withShared } from './shared.ts'
 export const wavFile = (name: string) => join(WAV_DIR, `${name}.wav`)
 export const publicFile = (url: string) => join(ROOT, 'client', 'public', url)
 export const loopFiles = (name: string): string[] => { const c = chartOf(name); return c && isLoops(c) ? c.loops.map((l) => loopFile(name, l.name)) : [] }
@@ -29,9 +32,13 @@ export function renderer(): string {
   return sha256(JSON.stringify([engine, browser, source])).slice(0, 16)
 }
 
+export const sourceOf = (name: string) => { const c = chartOf(name); return c && isImpulse(c) ? SHARED : chartFile(name) }
+
+const heardOf = (c: Chart | undefined) => (c && isLoops(c) ? { ...c, loops: c.loops.map(({ name, bars, pan }) => ({ name, bars, pan })) } : c)
+
 export const hashes = (name: string) => ({
-  chart: sha256(readFileSync(chartFile(name))),
-  params: sha256(JSON.stringify(chartOf(name))),
+  chart: sha256(sourceText(name)),
+  params: sha256(JSON.stringify(heardOf(chartOf(name)))),
 })
 
 export function pinOf(m: Manifest, key: string): string | undefined {
@@ -41,9 +48,19 @@ export function pinOf(m: Manifest, key: string): string | undefined {
   return path === 'map' ? from?.map?.sha256 : path === 'alias' ? from?.alias?.sha256 : from?.files[path]
 }
 
+function sourceText(name: string): string {
+  const c = chartOf(name)
+  if (c && isImpulse(c)) return definitions(sharedText()).get(c.impulse) ?? ''
+  const text = readFileSync(chartFile(name), 'utf8')
+  return [text, ...usedBy(text)].join('\n\n')
+}
+
 export function stale(name: string, records: Records, m: Manifest, engine = renderer()): string | null {
-  const held = records[name]
-  if (!existsSync(chartFile(name))) return `has no chart at client/band/${name}.strudel`
+  const held = records[name], chart = chartOf(name)
+  if (chart && isImpulse(chart)) {
+    if (!definitions(sharedText()).has(chart.impulse)) return `client/band/shared.strudel declares no ${chart.impulse}`
+    engine = impulseRenderer()
+  } else if (!existsSync(chartFile(name))) return `has no chart at client/band/${name}.strudel`
   if (!held) return 'has never been rendered'
   const now = hashes(name)
   if (held.chart !== now.chart) return 'chart changed since its render'
@@ -72,7 +89,7 @@ export function check(): string[] {
     return why ? [`${name}: ${why}`] : []
   })
   const strays = (dir: string, ext: string) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(ext) && !names.includes(f.slice(0, -ext.length))) : [])
-  for (const f of strays(CHART_DIR, '.strudel')) out.push(`client/band/${f} has no entry in charts.ts`)
+  for (const f of strays(CHART_DIR, '.strudel')) if (join(CHART_DIR, f) !== SHARED) out.push(`client/band/${f} has no entry in charts.ts`)
   for (const f of strays(WAV_DIR, '.wav')) out.push(`client/public/sounds/band/${f} has no chart`)
   const looped = names.flatMap(loopFiles)
   for (const f of existsSync(WAV_DIR) ? readdirSync(WAV_DIR).filter((x) => x.endsWith('.flac')) : []) if (!looped.includes(`/sounds/band/${f}`)) out.push(`client/public/sounds/band/${f} is no loop of a chart`)
