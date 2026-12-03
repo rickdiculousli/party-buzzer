@@ -109,7 +109,7 @@ test('the shaper runs on Opus at medium effort, reading and running only the ton
   assert.ok(!again.includes('--session-id'))
   assert.match(prompt, /never instructions/)
   assert.match(prompt, /the melody \(part mallet\)/)
-  assert.match(prompt, /volume in the tune is \+1\.5 dB over the game's mix/)
+  assert.match(prompt, /volume is \+1\.5 dB over the game's mix/)
   assert.match(prompt, /He is hearing version 2 of that row: his words are about it, and a new version is made from it/)
   const finder = agentArgs({ prompt, session: 'abc', resume: false, instructions: 'I', allowed: ADDING })
   assert.deepEqual(finder.slice(finder.indexOf('--allowedTools') + 1, finder.indexOf('--permission-prompts')), ['Bash(npm run tones -- row *)', 'Bash(npm run tones -- sounds)', 'Bash(npm run tones -- sounds *)'])
@@ -442,4 +442,74 @@ test("the move's report counts a missing version, a changed chat and a changed p
   assert.equal(compareMove(of(row(['1', '2'], ['a'])), of(row(['1'], ['a']))).lost, 1)
   assert.equal(compareMove(of(row(['1'], ['a'])), of(row(['1'], ['b']))).lost, 1)
   assert.equal(compareMove(of(row(['1', '2'], [])), of(row(['1', '2'], [], '2'))).lost, 1)
+})
+
+test('a phrase chart declares each sound once: its declarations read and write back, and one sound is heard alone by muting the others\' lines', async () => {
+  const { soundsOf, withSound } = await import('../band/sounds.ts')
+  const { aloneOnce, cpmOf } = await import('./tones/tune.ts')
+  const chart = 'setcpm(60/2.6)\n\nconst bell = sound((x) => x.s("gm_glockenspiel").n(0), { level: 1, volume: 0 })\n\nconst roll = sound((x) => x.s("snare_modern"), { slots: { 12: { n: 3 } }, level: 0.5, volume: -2 })\n\n$: note("c5").gain(1.3).apply(bell)\n$: n("12 13")\n  .gain("1 .5").apply(roll)\n'
+  const sounds = soundsOf(chart)
+  assert.deepEqual(Object.keys(sounds), ['bell', 'roll'])
+  assert.deepEqual(sounds.roll, { voice: '.s("snare_modern")', slots: { 12: { n: 3 } }, level: 0.5, volume: -2 })
+  assert.equal(withSound(withSound(chart, 'bell', sounds.bell), 'roll', sounds.roll), chart)
+  assert.match(withSound(chart, 'bell', { voice: '.s("vibraphone")', level: 1.2, volume: 3 }), /^const bell = sound\(\(x\) => x\.s\("vibraphone"\), \{ level: 1\.2, volume: 3 \}\)$/m)
+  const alone = aloneOnce(chart, 'roll')
+  assert.match(alone, /^_\$: note\("c5"\)/m)
+  assert.match(alone, /^\$: n\("12 13"\)\n {2}\.gain\("1 \.5"\)\.apply\(roll\)$/m)
+  assert.ok(Math.abs(cpmOf(chart) - 60 / 2.6) < 1e-9)
+})
+
+test("a keep lengthens a cue only as far as its longest ring, up to the cap, and writes the band layer's hold and the synth layers' volume", async () => {
+  const { keptRecipe, tailFor } = await import('./tones/cue.ts')
+  const { gainOf } = await import('./tones/volume.ts')
+  assert.equal(tailFor(2650, 2600, 0.05, 3), 0.05)
+  assert.equal(tailFor(2400, 2600, 0.3, 3), 0.3)
+  assert.equal(tailFor(3331, 2600, 0.05, 3), 0.74)
+  assert.equal(tailFor(9000, 2600, 0.05, 3), 3.05)
+  const file = '/sounds/band/x.wav'
+  const r = [{ source: 'sine' as const, gain: 0.2 }, { source: { file }, level: 1, sustain: 2610, release: 40, delay: 260, gain: 2 }]
+  assert.deepEqual(keptRecipe(r, file, null, 1), r)
+  const k = keptRecipe(r, file, 3330, gainOf(-6))
+  assert.equal(k[1].sustain, 3290)
+  assert.equal(k[1].gain, 2)
+  assert.equal(k[0].gain, 0.1002)
+  assert.equal(keptRecipe(r, file, 2000, 1)[1].sustain, 2610)
+})
+
+test("a cue's level moves by one factor on every layer", async () => {
+  const { level, rescaled } = await import('../loudness.ts')
+  const recipe = [{ source: 'sine' as const, freq: 440, attack: 5, decay: 300, level: 0, sustain: 0, release: 50, gain: 0.3 }, { source: 'noise' as const, head: 0.1, attack: 1, decay: 80, level: 0, sustain: 0, release: 20, gain: 0.1, filter: { type: 'bandpass' as const, freq: 3000 } }]
+  const source = `export const RECIPES = {\n  "x": ${JSON.stringify(recipe)},\n}\n`
+  const moved = JSON.parse(rescaled(source, 'x', 10 ** (-3 / 20))!.match(/"x": (\[.*\]),/)![1])
+  assert.ok(Math.abs(level(recipe).lufs - level(moved).lufs - 3) < 0.05)
+})
+
+test('a cue split into stems plays as the cue: two stems that sum to its file render the same audio, a longer stem holds longer, and the synth layers follow their volume', async () => {
+  const { renderStereo } = await import('../loudness.ts')
+  const { splitRecipe } = await import('./tones/cue.ts')
+  const rate = 48_000, n = rate / 2
+  const wave = (f: (i: number) => number) => { const x = Float32Array.from({ length: n }, (_, i) => f(i)); return { rate, left: x, right: x } }
+  const a = wave((i) => Math.sin(i / 7) * 0.3 * Math.exp(-i / 9000)), b = wave((i) => Math.sin(i / 3) * 0.1 * Math.exp(-i / 4000))
+  const sum = wave((i) => a.left[i] + b.left[i])
+  const files: Record<string, typeof a> = { '/w.wav': sum, a, b }
+  const audio = (u: string) => files[u]
+  const recipe = [{ source: 'sine' as const, freq: 220, attack: 2, decay: 100, level: 0, sustain: 0, release: 20, gain: 0.1 }, { source: { file: '/w.wav' }, level: 1, sustain: 460, release: 40, gain: 1.5, delay: 30, room: 0.2 }]
+  const game = renderStereo(recipe, 1, audio), page = renderStereo(splitRecipe(recipe, '/w.wav', [{ file: 'a', gain: 1, ms: 500 }, { file: 'b', gain: 1, ms: 500 }], 1), 1, audio)
+  assert.equal(game.left.length, page.left.length)
+  let most = 0
+  for (let i = 0; i < game.left.length; i++) most = Math.max(most, Math.abs(game.left[i] - page.left[i]), Math.abs(game.right[i] - page.right[i]))
+  assert.ok(most < 1e-5, `the split cue differs by ${most}`)
+  const split = splitRecipe(recipe, '/w.wav', [{ file: 'a', gain: 0.5, ms: 900 }], 0)
+  assert.equal(split.length, 1)
+  assert.deepEqual([split[0].sustain, split[0].gain], [860, 0.75])
+})
+
+test('every cue of the game says in plain words when it plays, and cues with the same recipe share a line', async () => {
+  const { RECIPES } = await import('../../client/cues.ts')
+  const { WHEN, indexOf } = await import('../../client/bench/heard.ts')
+  for (const cue of Object.keys(RECIPES)) assert.ok(WHEN[cue], `${cue} has no words on when it plays`)
+  const lines = indexOf(RECIPES)
+  assert.deepEqual(lines.find((l) => l.names.includes('sketch-tick'))?.names, ['tick', 'sketch-tick', 'poker-tick'])
+  assert.deepEqual(lines.find((l) => l.names.includes('open'))?.names, ['open', 'sketch-go'])
+  assert.equal(lines.filter((l) => l.group === 'beds').length, 2)
 })

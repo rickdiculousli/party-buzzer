@@ -13,7 +13,7 @@
     "wav": "a1b6e35bc6b717e2460daf169fa40f328b159ab60f2ea45fbfdc7fe53b44bf04"
   },
   "fanfare": {
-    "chart": "a616d7945a53d3d4e4e69e703e29a2313bc67397317ee3d1e76eceb4de20761a",
+    "chart": "004e235e307f6daa0881afac9c7cf82cbf54d04c0e5223e54e96940d54d54ebf",
     "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",
     "renderer": "52fe5bbb447ebaf7",
     "instruments": {
@@ -114,7 +114,7 @@
     }
   },
   "leader": {
-    "chart": "a79704395ff7284680decaa32ad2477ee7e1cae47f3de35862ef64965c3060d6",
+    "chart": "3d15f0303240283c1e7f458d9532273df3dccae1d08b93d26098d4d65af6a580",
     "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",
     "renderer": "52fe5bbb447ebaf7",
     "instruments": {
@@ -126,7 +126,7 @@
     "wav": "a9ba3fca221fe0576b2d7694e9959a60b430c7ece0481e25d75e94c8297462f8"
   },
   "penalty": {
-    "chart": "cfb00d397e7b517f89fc380ec5361c7633ac6c4e2391263dbbfdd1d18cdd5561",
+    "chart": "fa7e6c0a90b7baf3290ea8c14a62409b2b21aff3dcded7190bfa3ee5f852772c",
     "params": "4fdd0bebb21e0fbd29525b9b392f117c8c54e1b9288ee6c5c9d94603941c62fa",
     "renderer": "52fe5bbb447ebaf7",
     "instruments": {
@@ -136,7 +136,7 @@
     "wav": "aeac2e97a48d8aa5ca7b97cf82d6b7529c218aa89bd5166b32206ac682c76e18"
   },
   "phone-award": {
-    "chart": "790814844e0ffa7bcc97003028e5e76fdbf6ff6e10a81b9dfbe54b85e303b986",
+    "chart": "dcc8959bf19dee3c440a4d989d4bad206f319c2015c0979841b720090b01ab47",
     "params": "b07c34dd443b33fcf33339b42069cbbcd5cb46e93866bd6ea5d83fcfb4eaaeb3",
     "renderer": "52fe5bbb447ebaf7",
     "instruments": {
@@ -147,7 +147,7 @@
     "wav": "12fabfb21c46a83634f3813430c32b7be99738098ecd5147449c486a801e4a4c"
   },
   "phone-out": {
-    "chart": "04faa97d5f8b561230753c09471439c1ffd583966c7713605f2fa806e6e6893d",
+    "chart": "4497c53f47378b551c6d4beb5119ed1648f18a1e61a325e058770d90c8a79dd8",
     "params": "b07c34dd443b33fcf33339b42069cbbcd5cb46e93866bd6ea5d83fcfb4eaaeb3",
     "renderer": "52fe5bbb447ebaf7",
     "instruments": {
@@ -156,7 +156,7 @@
     "wav": "56c5324e3a55327b9e4df36d81be9955543691236a23dfd0d8c61e10bfc19d20"
   },
   "phone-up": {
-    "chart": "4cfb28f0de4d57fadd17a66f8d1f2659014af502d846ae1e55b6cef7c2fcd4d7",
+    "chart": "aa43ddf252c616793096c05bf4ba09af776cbea168fa941a29b9b7f3cf9fa9d1",
     "params": "b07c34dd443b33fcf33339b42069cbbcd5cb46e93866bd6ea5d83fcfb4eaaeb3",
     "renderer": "52fe5bbb447ebaf7",
     "instruments": {
@@ -167,7 +167,7 @@
     "wav": "34bf6646889d464ec2eb988b04f444da264fb5b1b26ad57815e88901348791cf"
   },
   "podium": {
-    "chart": "636d600e8f2749311feb7dee8c2efd0bf9105d0501e36f27574244cd0d9196db",
+    "chart": "301d52b3337d970622a74d0d8fe252edf3f027d8fccacc3dfcc2e5f361e39246",
     "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",
     "renderer": "52fe5bbb447ebaf7",
     "instruments": {
@@ -180,7 +180,7 @@
     "wav": "e4f7ef6004a4e3c0ec415ab5459d6eba2b1520c6f080dababbbe3164030027be"
   },
   "poker-allin": {
-    "chart": "9fe6d12e8ffea3b10c254caa49bfc9967ec2ef6af0b542b8f95098f48bbf686d",
+    "chart": "c7885233b132ebba12c7ea77ea0a75296f9adf07e8b882807ff809f5f48384df",
     "params": "b07c34dd443b33fcf33339b42069cbbcd5cb46e93866bd6ea5d83fcfb4eaaeb3",
     "renderer": "52fe5bbb447ebaf7",
     "instruments": {
@@ -191,7 +191,7 @@
     "wav": "a7520b5ff0cc88bab6224891b5fb9a8ca3d42d747c618022191b6260959cb837"
   },
   "poker-drumroll": {
-    "chart": "07d1cb3a417d9b2ce95a2c5e27b167fb588d9751cbed49ad25cedf0b5082b6ba",
+    "chart": "a3c77152c9e6354b5c2d7d861a55a466865b2a622d7bd05e51ef80efdcee9dfd",
     "params": "b07c34dd443b33fcf33339b42069cbbcd5cb46e93866bd6ea5d83fcfb4eaaeb3",
     "renderer": "52fe5bbb447ebaf7",
     "instruments": {
@@ -206,7 +206,7 @@
     "wav": "0219226fb9eb4db3c57f5039d05cb5250d1651955adadb16c1d098dc7163a387"
   },
   "poker-level": {
-    "chart": "e7ce058947bbcfd160787af027173a18214b485812331ec85e8d8334f0a75d3d",
+    "chart": "8d1064779b84a05476ddf8a1811e100a319af765329e29f53a949a2ae679ae65",
     "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",
     "renderer": "52fe5bbb447ebaf7",
     "instruments": {
@@ -217,7 +217,7 @@
     "wav": "24f2ec5d79912d4bfe35c18139ad77c97db421b229ba3f503de551a898e3ff90"
   },
   "poker-win": {
-    "chart": "a6d17d7a4b379f806494fcdb02e0c051f11c04dfe0aee977d86622810f7de54a",
+    "chart": "fc4acbccc7e9e80aae7e003b29d0443d65abc0d054418a6bbfcb0ab09ea5cc67",
     "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",
     "renderer": "52fe5bbb447ebaf7",
     "instruments": {
@@ -235,7 +235,7 @@
     "wav": "5e08c2a3998989b4381eb5135b9737efdb92bf4517f6b9fc935486801d6a725e"
   },
   "sketch-over": {
-    "chart": "7ec86c85ea3fbfe1fc5c87cf869b259b5a92afe5a5f6a7fffd28402f843f2814",
+    "chart": "b96980d91eb084051571ea715d8702d38737f34ead7a6d80c28216d5ef92ea8f",
     "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",
     "renderer": "52fe5bbb447ebaf7",
     "instruments": {
@@ -248,7 +248,7 @@
     "wav": "3640c93edc7d6c5ecf076095c30906005ec0b49d8df8fafe516c3498ce6b35dd"
   },
   "time-up-chime": {
-    "chart": "dd639132819714c9830ee02d81bcb6bfccb73105c360dea23537655fa2e2c741",
+    "chart": "4f27667589fd1677284aa702f92d3d18793c504342f0f5791b99408c7c916be0",
     "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",
     "renderer": "52fe5bbb447ebaf7",
     "instruments": {
@@ -257,7 +257,7 @@
     "wav": "11e453ccdc08ff876cc7e3ae670265501d2eb8ac5e868bf9f5e24541175954df"
   },
   "wrong": {
-    "chart": "70912678d19ff20073f99195d5c6b8414ca9d649554176c8efa717f2e626c3ea",
+    "chart": "98e3fa21c6125448254c670936d4aa55d147b45bea2eb84296a927d13a7fea83",
     "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",
     "renderer": "52fe5bbb447ebaf7",
     "instruments": {

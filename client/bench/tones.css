@@ -73,6 +73,46 @@
 .shaper__bars i.is-past { background: color-mix(in oklab, var(--cyan) 35%, var(--rule)); }
 .shaper__bars i.is-on { background: var(--cyan); }
 .shaper__tunes-key { align-self: center; margin: 0 var(--s2); }
+.shaper__tunes-word { align-self: center; padding: 0 var(--s2) 0 var(--s3); font-size: var(--t-xs); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--dim); }
+.shaper__heard { font-size: var(--t-sm); color: var(--dim); }
+.shaper__heard b { color: var(--chalk); font-weight: 600; }
+.shaper__cue-bar { position: relative; width: 8rem; height: 0.5rem; border-radius: 1px; background: var(--rule); overflow: hidden; }
+.shaper__cue-bar i { position: absolute; inset: 0; background: var(--cyan); transform-origin: left; animation: cue-run linear both; }
+@keyframes cue-run { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.shaper__fold--synth { cursor: default; }
+.shaper__fold--synth:hover { background: none; }
+
+.index { position: relative; display: inline-flex; }
+.index__toggle { gap: var(--s2); font-weight: 600; color: var(--chalk); }
+.index__caret { color: var(--dim); }
+.index__panel {
+  position: absolute;
+  top: calc(100% + var(--s2));
+  left: 0;
+  z-index: 20;
+  display: grid;
+  gap: var(--s4);
+  width: min(46rem, calc(100vw - 2 * var(--s4)));
+  max-height: min(78vh, 52rem);
+  overflow: auto;
+  padding: var(--s4);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+  box-shadow: 0 1.5rem 3rem color-mix(in oklab, black 45%, transparent);
+}
+.index__head { font-family: var(--display); font-size: var(--t-sm); font-weight: 700; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--dim); margin-bottom: var(--s1); }
+.index__lines { display: grid; list-style: none; margin: 0; padding: 0; }
+.index__line { display: grid; grid-template-columns: 2rem 12rem minmax(0, 1fr) auto; align-items: center; gap: var(--s3); padding: var(--s1) var(--s2); border-radius: var(--r-sm); font-size: var(--t-sm); }
+.index__line + .index__line { border-top: 1px solid color-mix(in oklab, var(--rule) 60%, transparent); }
+.index__line.is-here { background: color-mix(in oklab, var(--tungsten) 9%, transparent); }
+.index__play { width: 2rem; height: 2rem; border: 1px solid var(--rule); border-radius: 50%; background: none; color: var(--chalk); font-size: 0.7rem; cursor: pointer; }
+.index__play:hover, .index__play.is-on { border-color: var(--cyan); color: var(--cyan); }
+.index__names { font-family: var(--mono); color: var(--chalk); }
+.index__when { color: var(--dim); }
+.index__marks { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s2); }
+.index__open { padding-block: var(--s1); }
+.index__how { font-size: var(--t-xs); letter-spacing: var(--track-label); text-transform: uppercase; color: color-mix(in oklab, var(--dim) 70%, transparent); }
 
 .shaper__voices { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .shaper__voice {
@@ -422,6 +462,10 @@
   .shaper__fold-title { min-width: 0; }
   .shaper__solo, .shaper__all { order: -1; }
   .shaper__where { order: -1; flex-basis: 100%; justify-content: space-between; }
+  .index__line { grid-template-columns: 2rem minmax(0, 1fr); }
+  .index__when, .index__marks { grid-column: 2; }
+  .index__marks { justify-content: flex-start; flex-wrap: wrap; }
+  .index__names { white-space: normal; }
   .shaper__bars i { width: auto; min-width: 1.5rem; }
   .shaper__bars { flex: 1; grid-auto-columns: 1fr; }
   .shaper__main { padding: var(--s3) var(--s4); gap: var(--s4); }

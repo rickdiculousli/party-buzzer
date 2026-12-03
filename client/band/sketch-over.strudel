@@ -3,13 +3,21 @@ setcpm(60/2.2)
 const tongued = x => x.clip(.6).release(.05)
 const held = x => x.decay(.35).sustain(.75).release(.35)
 
-$: tongued(note("g4@130 g4@130 ~@1940").s("gm_trumpet").n(0)).velocity("0.85@130 0.55@130 1@1940").gain(.9).pan(.36)
-$: tongued(note("g4@130 g4@130 ~@1940").s("gm_trumpet").n(2)).velocity("0.2@130 0.95@130 1@1940").gain(.7).pan(.3)
-$: tongued(note("g3@130 g3@130 ~@1940").s("gm_trombone").n(3)).velocity("0.8@130 0.95@130 1@1940").gain(.45).pan(.64)
+const trumpets = sound((x) => x.s("gm_trumpet"), { level: 1, volume: 0 })
 
-$: held(note("~@260 c5@1100 ~@840").s("gm_trumpet").n(0)).gain(1.2).pan(.36)
-$: held(note("~@266 e5@1094 ~@840").s("gm_trumpet").n(0)).gain(.6).pan(.3)
-$: held(note("~@263 g4@1097 ~@840").s("gm_french_horn").n(2)).gain(.6).pan(.5)
-$: held(note("~@263 c4@1097 ~@840").s("gm_trombone").n(3)).gain(.5).pan(.64)
-$: held(note("~@268 e4@1092 ~@840").s("gm_trombone").n(3)).gain(.4).pan(.68)
-$: held(note("~@260 c3@1100 ~@840").s("gm_tuba").n(0)).gain(.5).pan(.56)
+const trombones = sound((x) => x.s("gm_trombone").n(3), { level: 1, volume: 0 })
+
+const horn = sound((x) => x.s("gm_french_horn").n(2), { level: 1, volume: 0 })
+
+const tuba = sound((x) => x.s("gm_tuba").n(0), { level: 1, volume: 0 })
+
+$: tongued(note("g4@130 g4@130 ~@1940").n(0)).velocity("0.85@130 0.55@130 1@1940").gain(.9).pan(.36).apply(trumpets)
+$: tongued(note("g4@130 g4@130 ~@1940").n(2)).velocity("0.2@130 0.95@130 1@1940").gain(.7).pan(.3).apply(trumpets)
+$: tongued(note("g3@130 g3@130 ~@1940")).velocity("0.8@130 0.95@130 1@1940").gain(.45).pan(.64).apply(trombones)
+
+$: held(note("~@260 c5@1100 ~@840").n(0)).gain(1.2).pan(.36).apply(trumpets)
+$: held(note("~@266 e5@1094 ~@840").n(0)).gain(.6).pan(.3).apply(trumpets)
+$: held(note("~@263 g4@1097 ~@840")).gain(.6).pan(.5).apply(horn)
+$: held(note("~@263 c4@1097 ~@840")).gain(.5).pan(.64).apply(trombones)
+$: held(note("~@268 e4@1092 ~@840")).gain(.4).pan(.68).apply(trombones)
+$: held(note("~@260 c3@1100 ~@840")).gain(.5).pan(.56).apply(tuba)

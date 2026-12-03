@@ -3,12 +3,20 @@ setcpm(60/1.4)
 const tongued = x => x.clip(.6).release(.05)
 const stab = x => x.decay(.2).sustain(.8).release(.18)
 
-$: tongued(note("c4@130 c4@130 ~@1140").s("gm_trumpet").n(0)).velocity("0.85@130 0.55@130 1@1140").gain(.9).pan(.36)
-$: tongued(note("c4@130 c4@130 ~@1140").s("gm_trumpet").n(2)).velocity("0.2@130 0.95@130 1@1140").gain(.7).pan(.3)
-$: tongued(note("c3@130 c3@130 ~@1140").s("gm_trombone").n(3)).velocity("0.8@130 0.95@130 1@1140").gain(.45).pan(.64)
+const trumpets = sound((x) => x.s("gm_trumpet"), { level: 1, volume: 0 })
 
-$: stab(note("~@260 f4@430 ~@710").s("gm_trumpet").n(0)).gain(1.2).pan(.36)
-$: stab(note("~@264 c4@426 ~@710").s("gm_trumpet").n(0)).gain(.6).pan(.3)
-$: stab(note("~@271 a3@419 ~@710").s("gm_french_horn").n(2)).gain(.6).pan(.5)
-$: stab(note("~@268 f3@422 ~@710").s("gm_trombone").n(3)).gain(.5).pan(.64)
-$: stab(note("~@260 f2@430 ~@710").s("gm_tuba").n(0)).gain(.5).pan(.56)
+const trombone = sound((x) => x.s("gm_trombone").n(3), { level: 1, volume: 0 })
+
+const horn = sound((x) => x.s("gm_french_horn").n(2), { level: 1, volume: 0 })
+
+const tuba = sound((x) => x.s("gm_tuba").n(0), { level: 1, volume: 0 })
+
+$: tongued(note("c4@130 c4@130 ~@1140").n(0)).velocity("0.85@130 0.55@130 1@1140").gain(.9).pan(.36).apply(trumpets)
+$: tongued(note("c4@130 c4@130 ~@1140").n(2)).velocity("0.2@130 0.95@130 1@1140").gain(.7).pan(.3).apply(trumpets)
+$: tongued(note("c3@130 c3@130 ~@1140")).velocity("0.8@130 0.95@130 1@1140").gain(.45).pan(.64).apply(trombone)
+
+$: stab(note("~@260 f4@430 ~@710").n(0)).gain(1.2).pan(.36).apply(trumpets)
+$: stab(note("~@264 c4@426 ~@710").n(0)).gain(.6).pan(.3).apply(trumpets)
+$: stab(note("~@271 a3@419 ~@710")).gain(.6).pan(.5).apply(horn)
+$: stab(note("~@268 f3@422 ~@710")).gain(.5).pan(.64).apply(trombone)
+$: stab(note("~@260 f2@430 ~@710")).gain(.5).pan(.56).apply(tuba)

@@ -3,8 +3,10 @@ setcpm(60/.9)
 const first = x => x.clip(.8).release(.04)
 const held = x => stack(x.release(.1).velocity(.5), x.release(.18).velocity(.4), x.release(.3).velocity(.1))
 
-$: first(note("e5@110 ~@790").s("gm_muted_trumpet").n(3)).gain(1)
-$: first(note("~@2 f5@108 ~@790").s("gm_muted_trumpet").n(3)).gain(.55)
+const muted_trumpets = sound((x) => x.s("gm_muted_trumpet").n(3), { level: 1, volume: 0 })
 
-$: held(note("~@110 a4@270 ~@520").s("gm_muted_trumpet").n(3)).gain(1)
-$: held(note("~@113 bb4@267 ~@520").s("gm_muted_trumpet").n(3)).gain(.55)
+$: first(note("e5@110 ~@790")).gain(1).apply(muted_trumpets)
+$: first(note("~@2 f5@108 ~@790")).gain(.55).apply(muted_trumpets)
+
+$: held(note("~@110 a4@270 ~@520")).gain(1).apply(muted_trumpets)
+$: held(note("~@113 bb4@267 ~@520")).gain(.55).apply(muted_trumpets)

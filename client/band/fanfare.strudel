@@ -4,19 +4,31 @@ const pickup = note("g4@130 g4@130 g4@130 c5@260 e5@220 ~@1930").clip("0.6@390 0
 const tongued = x => x.release(.05)
 const held = x => x.decay(.35).sustain(.75).release(.35)
 
-$: tongued(pickup.s("gm_trumpet").n(0)).velocity("0.8@130 0.5@130 0.6@130 0.95@260 1@220 1@1930").gain(.8).pan(.36)
-$: tongued(pickup.s("gm_trumpet").n(2)).velocity("0.2@130 0.9@130 0.25@130 0.3@260 0.25@220 1@1930").gain(.7).pan(.3)
-$: tongued(note("~@260 g4@130 ~@2410").clip(.6).s("gm_trumpet").n(3)).gain(.75).pan(.33)
-$: tongued(pickup.sub(note(12)).s("gm_trombone").n(3)).velocity("0.7@130 0.8@130 0.9@130 0.95@260 1@220 1@1930").gain(.45).pan(.64)
+const trumpets = sound((x) => x.s("gm_trumpet"), { level: 1, volume: 0 })
 
-$: held(note("~@870 c6@1160 ~@770").s("gm_trumpet").n(0)).gain(1.3).pan(.36)
-$: held(note("~@874 g5@1156 ~@770").s("gm_trumpet").n(0)).gain(.7).pan(.3)
-$: held(note("~@879 e5@1151 ~@770").s("gm_trumpet").n(0)).gain(.7).pan(.4)
-$: held(note("~@882 c5@1148 ~@770").s("gm_french_horn").n(2)).gain(.6).pan(.5)
-$: held(note("~@877 c4@1153 ~@770").s("gm_trombone").n(3)).gain(.5).pan(.64)
-$: held(note("~@884 g3@1146 ~@770").s("gm_trombone").n(3)).gain(.5).pan(.68)
-$: held(note("~@888 e4@1142 ~@770").s("gm_trombone").n(3)).gain(.45).pan(.6)
-$: held(note("~@870 c2@1160 ~@770").s("gm_tuba").n(0)).gain(.5).pan(.56)
+const trombones = sound((x) => x.s("gm_trombone").n(3), { level: 1, volume: 0 })
 
-$: note("~@870 c3@1500 ~@430").s("gm_timpani").n(2).release(.4).gain(.5).pan(.5)
-$: s("sus_cymbal:4").begin(.02).clip(.8).attack(.08).release(.5).gain(.25).pan(.55)
+const horn = sound((x) => x.s("gm_french_horn").n(2), { level: 1, volume: 0 })
+
+const tuba = sound((x) => x.s("gm_tuba").n(0), { level: 1, volume: 0 })
+
+const timpani = sound((x) => x.s("gm_timpani").n(2), { level: 1, volume: 0 })
+
+const cymbal = sound((x) => x.s("sus_cymbal"), { level: 1, volume: 0 })
+
+$: tongued(pickup.n(0)).velocity("0.8@130 0.5@130 0.6@130 0.95@260 1@220 1@1930").gain(.8).pan(.36).apply(trumpets)
+$: tongued(pickup.n(2)).velocity("0.2@130 0.9@130 0.25@130 0.3@260 0.25@220 1@1930").gain(.7).pan(.3).apply(trumpets)
+$: tongued(note("~@260 g4@130 ~@2410").clip(.6).n(3)).gain(.75).pan(.33).apply(trumpets)
+$: tongued(pickup.sub(note(12))).velocity("0.7@130 0.8@130 0.9@130 0.95@260 1@220 1@1930").gain(.45).pan(.64).apply(trombones)
+
+$: held(note("~@870 c6@1160 ~@770").n(0)).gain(1.3).pan(.36).apply(trumpets)
+$: held(note("~@874 g5@1156 ~@770").n(0)).gain(.7).pan(.3).apply(trumpets)
+$: held(note("~@879 e5@1151 ~@770").n(0)).gain(.7).pan(.4).apply(trumpets)
+$: held(note("~@882 c5@1148 ~@770")).gain(.6).pan(.5).apply(horn)
+$: held(note("~@877 c4@1153 ~@770")).gain(.5).pan(.64).apply(trombones)
+$: held(note("~@884 g3@1146 ~@770")).gain(.5).pan(.68).apply(trombones)
+$: held(note("~@888 e4@1142 ~@770")).gain(.45).pan(.6).apply(trombones)
+$: held(note("~@870 c2@1160 ~@770")).gain(.5).pan(.56).apply(tuba)
+
+$: note("~@870 c3@1500 ~@430").release(.4).gain(.5).pan(.5).apply(timpani)
+$: n("4").begin(.02).clip(.8).attack(.08).release(.5).gain(.25).pan(.55).apply(cymbal)

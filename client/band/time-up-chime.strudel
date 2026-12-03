@@ -1,4 +1,6 @@
 setcpm(60/1.2)
 
-$: note("c4@17 ~@103").s("gm_marimba").n(0).release(.09).gain(1).pan(.6)
-$: note("~@17 a3@47 ~@56").s("gm_marimba").n(0).release(.08).gain(1).pan(.4)
+const marimba = sound((x) => x.s("gm_marimba").n(0), { level: 1, volume: 0 })
+
+$: note("c4@17 ~@103").release(.09).gain(1).pan(.6).apply(marimba)
+$: note("~@17 a3@47 ~@56").release(.08).gain(1).pan(.4).apply(marimba)

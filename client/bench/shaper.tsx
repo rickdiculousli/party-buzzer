@@ -1,11 +1,12 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import type { Added, Adding, AnySet } from '../../tools/qa/tones/set.ts'
+import type { Added, Adding, AnySet, TuneSet } from '../../tools/qa/tones/set.ts'
 import { VOLUME_MAX, VOLUME_MIN, decibels } from '../../tools/qa/tones/volume.ts'
 
 export type Shaping = AnySet & { id: string }
+export const isTune = (s: Shaping): s is TuneSet & { id: string } => s.kind === 'tune'
 export type Heard = 'sounding' | 'loading' | ''
-export type Loaded = { sets: Shaping[]; set: Shaping; seen: Set<string>; reload: () => Promise<void>; poll: () => Promise<void>; choose: (id: string) => void; patch: (id: string, fn: (s: Shaping) => Shaping) => void }
+export type Loaded = { sets: Shaping[]; set: Shaping; seen: Set<string>; reload: () => Promise<void>; poll: () => Promise<void>; choose: (id: string, cue?: string) => void; patch: (id: string, fn: (s: Shaping) => Shaping) => void; cue?: string; index: ComponentChildren }
 
 const OFF = 'tone-shaper:off:'
 const SET = 'tone-shaper:set'
@@ -198,11 +199,6 @@ export function AddRow({ set, part, name, pitched, sounds, waiting, adding, adde
       )}
     </div>
   )
-}
-
-export function SetPicker({ sets, id, onChoose }: { sets: Shaping[]; id: string; onChoose: (id: string) => void }) {
-  if (sets.length < 2) return null
-  return <select class="input" aria-label="tone set" value={id} onChange={(e) => onChoose((e.target as HTMLSelectElement).value)}>{sets.map((s) => <option key={s.id} value={s.id}>{s.kind === 'tune' ? s.name : s.id}</option>)}</select>
 }
 
 export function useWide(): boolean {

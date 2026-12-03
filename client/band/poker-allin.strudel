@@ -3,11 +3,17 @@ setcpm(60/1.1)
 const hit = x => x.clip(.8).release(.06)
 const held = x => x.release(.12)
 
-$: hit(note("c3@110 ~@990").s("gm_trombone").n(3)).gain(.7)
-$: hit(note("~@3 c4@107 ~@990").s("gm_trombone").n(3)).gain(.5)
-$: hit(note("c3@110 ~@990").s("gm_tuba").n(0)).gain(.7)
-$: note("c3@110 ~@990").s("gm_timpani").n(2).release(.08).gain(1.2)
+const trombones = sound((x) => x.s("gm_trombone").n(3), { level: 1, volume: 0 })
 
-$: held(note("~@116 g3@300 ~@684").s("gm_trombone").n(3)).gain(.8)
-$: held(note("~@113 g2@303 ~@684").s("gm_tuba").n(0)).gain(.8)
-$: note("~@110 g2@700 ~@290").s("gm_timpani").n(2).release(.3).gain(1)
+const tuba = sound((x) => x.s("gm_tuba").n(0), { level: 1, volume: 0 })
+
+const timpani = sound((x) => x.s("gm_timpani").n(2), { level: 1, volume: 0 })
+
+$: hit(note("c3@110 ~@990")).gain(.7).apply(trombones)
+$: hit(note("~@3 c4@107 ~@990")).gain(.5).apply(trombones)
+$: hit(note("c3@110 ~@990")).gain(.7).apply(tuba)
+$: note("c3@110 ~@990").release(.08).gain(1.2).apply(timpani)
+
+$: held(note("~@116 g3@300 ~@684")).gain(.8).apply(trombones)
+$: held(note("~@113 g2@303 ~@684")).gain(.8).apply(tuba)
+$: note("~@110 g2@700 ~@290").release(.3).gain(1).apply(timpani)

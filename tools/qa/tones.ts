@@ -3,10 +3,11 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { join, resolve } from 'node:path'
 import { decodeWav } from './bench/audio.ts'
 import type { Pcm } from './bench/dsp.ts'
-import { octaveOf } from './tones/tune.ts'
+import { octaveOf, playsOnce } from './tones/tune.ts'
 import { measures, table } from './tones/measure.ts'
 import { LEVEL_MAX_DB, cutSlots, encodeFloatWav, flac, noteSlot, ringMs, peakOf, phonOf, levelSlots, refChart, shapeOf, spriteChart, stage, type Stage } from './tones/render.ts'
 import { NAME, ROUTE_WORDS, SOUND, VERSION, appendVersion, setVolume, nextId, readSet, rowOf, slug, update, writeSet, isTune, type AnySet, type Instrument, type Part, type Row, type Sound, type ToneSet, type Tune, type TuneSet, type Version } from './tones/set.ts'
+import { SYNTH } from './tones/cue.ts'
 import { compareMove, cueSet, keepSet, makeAll, makeTake, moveStructure, onceCharts, pageMatches, partIn, unmade, voiceError } from './tones/tuneset.ts'
 import { renderNote, tuneText } from './tones/tune.ts'
 import { mappingOf, withSound } from '../band/sounds.ts'
@@ -395,7 +396,7 @@ async function tuneRow(set: string, partName: string, sound: string, ns: number[
   for (let i = 2; part.rows.some((r) => r.key === key); i++) key = slug(`${sound}${tag}-${i}`)
   const variants = ns.length ? ` ${ns.length > 1 ? 'variants' : 'variant'} ${ns.join(' and ')}` : ''
   const name = flag('name') ?? `${sound.replace(/_/g, ' ')}${variants ? `,${variants}` : ''}`
-  const band = await openBand()
+  const band = await openBand(), once = playsOnce(s.tune), held = once ? '' : RELEASE
   try {
     let row: Instrument
     if (!part.hits) {
@@ -403,12 +404,12 @@ async function tuneRow(set: string, partName: string, sound: string, ns: number[
       const probe = await renderNote(band, withSound(tuneText(s.tune), part.sound, { voice, level: 1, volume: 0 }), part.sound, false, part.note, part.heldMs)
       const up = octaveOf(probe, part.note as number)
       row = { key, name, about: `${sound}${variants}, as Strudel loads it${up ? `; its recordings sound ${up > 0 ? 'an octave above' : 'an octave below'} the note asked, so it plays ${up > 0 ? 'an octave lower' : 'an octave higher'}` : ''}`, sound, map: up ? { transpose: -up } : {}, versions: [], current: '1', chat: [] }
-      const { take } = await makeTake(band, set, partName, key, `${voice}${RELEASE}`, { label: 'as recorded', how: 'the recording as made, held as the tune holds each note and let go over 100 ms', from: null }, row)
+      const { take } = await makeTake(band, set, partName, key, `${voice}${held}`, { label: 'as recorded', how: once ? "the recording as made, each note played as the cue's lines play it" : 'the recording as made, held as the tune holds each note and let go over 100 ms', from: null }, row)
       console.log(JSON.stringify({ row: key, version: take.id }))
     } else {
       const notes = part.slots.map((_, i) => ns[ns.length > 1 ? i : 0] ?? 0)
-      row = { key, name, about: `${sound}${variants}, as Strudel loads it, one hit each (${part.slots.map((x, i) => `${x}: ${sound}:${notes[i]}`).join(', ')})`, sound, map: mappingOf(part.slots, notes, true), versions: [], current: '1', chat: [] }
-      const { take } = await makeTake(band, set, partName, key, `.s("${sound}")${RELEASE}`, { label: 'as recorded', how: 'the recording as made, held as the tune holds each hit and let go over 100 ms', from: null }, row)
+      row = { key, name, about: `${sound}${variants}, as Strudel loads it, one hit each (${part.slots.map((x, i) => `${x}: ${sound}:${notes[i]}`).join(', ')})`, sound, map: once ? { slots: Object.fromEntries(part.slots.map((x, i) => [String(x), { n: notes[i] }])) } : mappingOf(part.slots, notes, true), versions: [], current: '1', chat: [] }
+      const { take } = await makeTake(band, set, partName, key, `.s("${sound}")${held}`, { label: 'as recorded', how: once ? "the recording as made, each hit played as the cue's lines play it" : 'the recording as made, held as the tune holds each hit and let go over 100 ms', from: null }, row)
       console.log(JSON.stringify({ row: key, version: take.id }))
     }
   } finally {
@@ -488,7 +489,7 @@ function volume(): void {
   const db = /^[+-]?\d+(\.\d+)?$/.test(text) ? Number(text) : NaN
   const wrong = volumeError(db)
   if (wrong) throw new Error(`${wrong}, not ${text}`)
-  const was = update<{ old: number; name: string; tune: boolean }, AnySet>(dirOf(set), (s) => ({ set: setVolume(s, partName, db), out: { old: s.parts.find((p) => p.part === partName)?.volume ?? 0, name: isTune(s) ? partIn(s, partName).sound : s.band.find((b) => b.part === partName)?.name ?? partName, tune: isTune(s) } }))!
+  const was = update<{ old: number; name: string; tune: boolean }, AnySet>(dirOf(set), (s) => ({ set: setVolume(s, partName, db), out: { old: partName === SYNTH && isTune(s) ? s.synth?.volume ?? 0 : s.parts.find((p) => p.part === partName)?.volume ?? 0, name: partName === SYNTH && isTune(s) ? 'synth layers' : isTune(s) ? partIn(s, partName).sound : s.band.find((b) => b.part === partName)?.name ?? partName, tune: isTune(s) } }))!
   const said = (x: number) => (was.tune ? decibels(x) : x === 0 ? "0 dB (the game's mix)" : `${decibels(x)} over the game's mix`)
   console.log(`the ${was.name} (${partName}) of ${set}: volume was ${said(was.old)}, now ${said(db)}`)
 }

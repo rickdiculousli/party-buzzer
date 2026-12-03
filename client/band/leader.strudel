@@ -2,9 +2,15 @@ setcpm(60/.6)
 
 const stab = x => x.release(.1)
 
-$: stab(note("~@3 c5@170 ~@427").s("gm_trumpet").n(0)).gain(1.2).pan(.36)
-$: stab(note("~@23 f4@150 ~@427").s("gm_trumpet").n(0)).gain(.8).pan(.3)
-$: stab(note("~@3 c6@170 ~@427").s("gm_trumpet").n(0)).gain(.4).pan(.4)
-$: stab(note("g3@173 ~@427").s("gm_french_horn").n(2)).gain(.4).pan(.5)
-$: stab(note("~@23 f4@150 ~@427").s("gm_french_horn").n(1)).gain(.4).pan(.5)
-$: stab(note("g3@173 ~@427").s("gm_tuba").n(0)).gain(.6).pan(.6)
+const trumpets = sound((x) => x.s("gm_trumpet").n(0), { level: 1, volume: 0 })
+
+const horns = sound((x) => x.s("gm_french_horn"), { level: 1, volume: 0 })
+
+const tuba = sound((x) => x.s("gm_tuba").n(0), { level: 1, volume: 0 })
+
+$: stab(note("~@3 c5@170 ~@427")).gain(1.2).pan(.36).apply(trumpets)
+$: stab(note("~@23 f4@150 ~@427")).gain(.8).pan(.3).apply(trumpets)
+$: stab(note("~@3 c6@170 ~@427")).gain(.4).pan(.4).apply(trumpets)
+$: stab(note("g3@173 ~@427").n(2)).gain(.4).pan(.5).apply(horns)
+$: stab(note("~@23 f4@150 ~@427").n(1)).gain(.4).pan(.5).apply(horns)
+$: stab(note("g3@173 ~@427")).gain(.6).pan(.6).apply(tuba)

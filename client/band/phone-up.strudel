@@ -2,5 +2,7 @@ setcpm(60/1)
 
 const dies = x => stack(x.release(.22).velocity(.45), x.release(.35).velocity(.4), x.release(.5).velocity(.15))
 
-$: note("c5@11 ~@89").s("vibraphone").release(.01).gain(.5)
-$: dies(note("~@11 g5@36 ~@53").s("vibraphone")).gain(.55)
+const vibraphone = sound((x) => x.s("vibraphone"), { level: 1, volume: 0 })
+
+$: note("c5@11 ~@89").release(.01).gain(.5).apply(vibraphone)
+$: dies(note("~@11 g5@36 ~@53")).gain(.55).apply(vibraphone)

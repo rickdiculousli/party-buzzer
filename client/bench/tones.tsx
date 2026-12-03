@@ -5,11 +5,11 @@ import { spriteChart } from '../../tools/qa/tones/chart.ts'
 import { VOLUME_MAX, VOLUME_MIN, decibels, gainOf } from '../../tools/qa/tones/volume.ts'
 import { ahead, isRunning, layerOf, listen, play, playNote, reset, setLayer, stop } from './mixer.ts'
 import { Position } from './deck.tsx'
-import { AddRow, Card, SetPicker, Shape, Strip, VOLUME_KEY_DB, Volume, Waiting, chosenSet, clock, keepOffOf, keepSet, offOf, post, seconds, since, url, useWide, type Heard, type Loaded, type Shaping } from './shaper.tsx'
+import { AddRow, Card, Shape, isTune, Strip, VOLUME_KEY_DB, Volume, Waiting, chosenSet, clock, keepOffOf, keepSet, offOf, post, seconds, since, url, useWide, type Heard, type Loaded, type Shaping } from './shaper.tsx'
 import { TuneApp } from './tune.tsx'
+import { SoundIndex } from './sounds.tsx'
 
 type Sheet = ToneSet & { id: string }
-const isTune = (s: Shaping): s is TuneSet & { id: string } => s.kind === 'tune'
 type Focus = { part: string; row: string; version: string }
 type Spot = { part: Part; row: Row }
 type Voice = { key: string; name: string; layer: string; shaped: boolean; stems: Record<string, string | null> }
@@ -128,7 +128,7 @@ function handover(set: Sheet): string {
   }), ...set.parts.filter((p) => p.rows.length && p.volume).map((p) => `${p.part} volume: ${decibels(p.volume!)}, a factor of ${gainOf(p.volume!).toFixed(3)} on the ${soundName(set, p)} part's gain in the bed's music (client/music.ts on the beds branch), not in its voice's chart`)].join('\n')
 }
 
-function SheetApp({ sets, set, seen, reload, poll, choose, patch }: Omit<Loaded, 'set'> & { set: Sheet }) {
+function SheetApp({ sets, set, seen, reload, poll, choose, patch, index }: Omit<Loaded, 'set'> & { set: Sheet }) {
   const id = set.id
   const [tune, setTune] = useState('')
   const [focus, setFocus] = useState<Focus | null>(null)
@@ -380,7 +380,7 @@ function SheetApp({ sets, set, seen, reload, poll, choose, patch }: Omit<Loaded,
       <header class="shaper__top">
         <h1 class="shaper__title">Tone shaper</h1>
         <span class="shaper__set">
-          <SetPicker sets={sets} id={id} onChoose={choose} />
+          {index}
           <span>the <b>{set.bed}</b> bed as the game plays it at <span class="readout">{set.ref}</span></span>
         </span>
         <a class="btn btn--ghost" href="./tunes.html">Tune sheet</a>
@@ -499,6 +499,7 @@ function Root() {
   const [sets, setSets] = useState<Shaping[] | null>(null)
   const [loadError, setLoadError] = useState('')
   const [id, setId] = useState('')
+  const [cue, setCue] = useState<string | undefined>(undefined)
   const seen = useRef<Set<string> | null>(null)
   const pending = useRef(false)
   const reload = () => fetch('./__bench/tones').then((r) => r.json()).then((j: { sets: Shaping[] }) => {
@@ -523,12 +524,13 @@ function Root() {
   if (!sets) return <p class="shaper__empty">Loading tone sets</p>
   const set = sets.find((s) => s.id === id)
   if (!set) return <p class="shaper__empty">No tone sets yet. Make one with npm run tones -- new, then add a part with npm run tones -- part.</p>
+  const choose = (next: string, heard?: string) => { reset(); keepSet(next); setId(next); setCue(heard) }
   const loaded: Loaded = {
-    sets, set, seen: seen.current!, reload, poll: () => poll.current(),
-    choose: (next) => { reset(); keepSet(next); setId(next) },
+    sets, set, seen: seen.current!, reload, poll: () => poll.current(), choose, cue,
     patch: (sid, fn) => setSets((all) => all!.map((x) => (x.id === sid ? fn(x) : x))),
+    index: <SoundIndex sets={sets} id={set.id} onChoose={choose} />,
   }
-  return isTune(set) ? <TuneApp key={set.id} {...loaded} set={set} /> : <SheetApp key={set.id} {...loaded} set={set as Sheet} />
+  return isTune(set) ? <TuneApp key={`${set.id}/${cue ?? ''}`} {...loaded} set={set} /> : <SheetApp key={set.id} {...loaded} set={set as Sheet} />
 }
 
 render(<Root />, document.getElementById('app')!)

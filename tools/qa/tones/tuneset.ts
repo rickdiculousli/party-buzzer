@@ -8,14 +8,14 @@ import { ROOT } from '../../band/manifest.ts'
 import type { Session } from '../../band/render.ts'
 import { label, mappingOf, perSlot, soundsOf, withSound, type Sound } from '../../band/sounds.ts'
 import { shapeOf } from './render.ts'
-import { SYNTH, appendVersion, nextId, readSet, rowOf, update, writeSet, type Instrument, type Part, type Row, type Kept, type KeptSaid, type Take, type ToneSet, type TuneSet, type Version, type Voiced } from './set.ts'
+import { appendVersion, boardOf, isTune, nextId, readSet, rowOf, update, writeSet, type AnySet, type Instrument, type Part, type Row, type Kept, type KeptSaid, type Take, type ToneSet, type TuneSet, type Version, type Voiced } from './set.ts'
 import { DRY, LINE, ONCE_CAP_S, WIDE, beatName, bpmOf, chartOf, stemsOf, heardOf, keptSound, layersOf, levelled, loadPcm, loopsNow, manifestFile, median, monoOf, notesOf, pastOf, playsOnce, renderNote, seamJump, tuneFile, tuneText, writtenMs, type Heard } from './tune.ts'
 import { CREDITS, RECORDS, publicFile, wavFile } from '../../band/record.ts'
 import { MANIFEST } from '../../band/manifest.ts'
 import { CHARTS, bandFile, isLoops, isImpulse, isVoice, loopFile, type Chart } from '../../../client/band/charts.ts'
 import { RECIPES } from '../../../client/cues.ts'
 import type { Recipe } from '../../../client/synth.ts'
-import { cuesOf, holdFor, playsFile, splitRecipe, synthLayers, type Stem } from './cue.ts'
+import { SYNTH, cuesOf, keptRecipe, splitRecipe, stemsHeard, synthLayers, tailFor } from './cue.ts'
 import { fileAudio, measure, renderStereo, rescaled, rewritten } from '../../loudness.ts'
 import { gainOf } from './volume.ts'
 import { decibels } from './volume.ts'
@@ -90,7 +90,7 @@ export async function makeTake(session: Session, setId: string, partName: string
   if (once) {
     const layer = Object.values(l.layers)[0], ms = Math.round(writtenMs(s.tune, text))
     const capped = past >= ONCE_CAP_S * 1000 - 10
-    said.push(`${capped ? `it still sounds ${ONCE_CAP_S} s past the cue's written end of ${ms} ms, the most a keep adds, so a keep of it fails: shorten its echo or room` : past ? `it rings ${past} ms past the cue's written end of ${ms} ms; a keep lengthens the cue by that` : `it ends within the cue's ${ms} ms`}${chartOf(s.tune).channels === 1 && WIDE.test(voice) ? '; the cue is mono, so a wide effect folds to the middle' : ''}${layer.problems.length ? `; ${layer.problems.join('; ')}` : ''}`)
+    said.push(`${capped ? `it rings to the cap, ${ONCE_CAP_S} s past the cue's written end of ${ms} ms: a keep lengthens the cue that far and cuts the ring there` : past ? `it rings ${past} ms past the cue's written end of ${ms} ms; a keep lengthens the cue by that` : `it ends within the cue's ${ms} ms`}${chartOf(s.tune).channels === 1 && WIDE.test(voice) ? '; the cue is mono, so a wide effect folds to the middle' : ''}${layer.problems.length ? `; ${layer.problems.join('; ')}` : ''}`)
   }
   for (const [name, layer] of once ? [] : Object.entries(l.layers)) {
     const j = seamJump(layer.pcm)
@@ -402,14 +402,6 @@ export async function cueSet(tune: string): Promise<{ id: string; made: boolean 
   return { id, made: true }
 }
 
-export function stemsHeard(s: TuneSet, pick: (p: Voiced) => { v: Take; volume: number } | null, url: (file: string) => string): Stem[] {
-  return s.parts.flatMap((p) => {
-    const x = pick(p)
-    const file = x?.v.files[s.tune]
-    return x && file ? [{ file: url(file), gain: gainOf(x.volume), ms: x.v.lengthMs ?? s.loopMs }] : []
-  })
-}
-
 export const keptPick = (p: Voiced) => { const r = p.rows.find((x) => x.key === p.kept?.row), v = r?.versions.find((x) => x.id === p.kept?.version); return v && !v.making ? { v, volume: p.kept!.volume } : null }
 
 export function pageMatches(setId: string): string[] {
@@ -426,7 +418,7 @@ export function pageMatches(setId: string): string[] {
       signal += (a[i] ?? 0) ** 2; rest += d * d; most = Math.max(most, Math.abs(d))
     }
     const lufs = measure(game).lufs - measure(page).lufs
-    return `${group.join(' and ')}: ${stems.length} stems in place of ${s.tune}.wav; the difference is ${(10 * Math.log10(Math.max(rest, 1e-30) / signal)).toFixed(1)} dB under the cue, its largest sample ${(20 * Math.log10(Math.max(most, 1e-12))).toFixed(1)} dBFS; loudness differs by ${Math.abs(lufs).toFixed(3)} dB`
+    return `${group.join(' and ')}: ${stems.length} ${stems.length === 1 ? 'stem' : 'stems'} in place of ${s.tune}.wav; the difference is ${(10 * Math.log10(Math.max(rest, 1e-30) / signal)).toFixed(1)} dB under the cue, its largest sample ${(20 * Math.log10(Math.max(most, 1e-12))).toFixed(1)} dBFS; loudness differs by ${Math.abs(lufs).toFixed(3)} dB`
   })
 }
 
@@ -465,7 +457,7 @@ export function keepCue(setId: string, say: (line: string) => void = console.log
   try {
     const was = levelsOf(cues)
     const chart = chartOf(tune) as { cycles: number; tail: number }, body = writtenMs(tune) - chart.tail * 1000
-    const tail = Math.min(chart.tail + ONCE_CAP_S, Math.max(chart.tail, Math.ceil((longest - body) / 10) / 100))
+    const tail = tailFor(longest, body, chart.tail, ONCE_CAP_S)
     const lengthened = tail > chart.tail
     if (lengthened) {
       const charts = readFileSync(CHARTS_TS, 'utf8')
@@ -483,7 +475,7 @@ export function keepCue(setId: string, say: (line: string) => void = console.log
     const ms = body + tail * 1000, k = gainOf(synth)
     let source = readFileSync(CUES_TS, 'utf8')
     for (const cue of cues) {
-      const r = rewritten(source, cue, (recipe) => recipe.map((l) => (playsFile(l, file) ? (lengthened ? { ...l, sustain: holdFor(l, ms) } : l) : synth ? { ...l, gain: Number(((l.gain ?? 1) * k).toPrecision(4)) } : l)))
+      const r = rewritten(source, cue, (recipe) => keptRecipe(recipe, file, lengthened ? ms : null, k))
       if (r === null) throw new Error(`client/cues.ts has no one-line recipe for ${cue}`)
       source = r
     }
@@ -510,3 +502,22 @@ export function keepCue(setId: string, say: (line: string) => void = console.log
 }
 
 export const keepSet = (setId: string) => (playsOnce(readSet<TuneSet>(dirOf(setId)).tune) ? keepCue(setId) : keepTune(setId))
+
+export function gameLines(except: string): string[] {
+  const charts = Object.entries(CHARTS as Record<string, Chart>).filter(([name, c]) => name !== except && !isVoice(c) && !isImpulse(c)).map(([name]) => name)
+  const lines = charts.map((name) => {
+    const sounds = Object.entries(soundsOf(tuneText(name)))
+    return `- ${name}: ${sounds.length ? sounds.map(([k, x]) => `${k.replace(/_/g, ' ')} (${soundIn(x.voice) || 'layered'})`).join(', ') : 'its chart declares no sounds'}`
+  })
+  const synth = Object.keys(RECIPES).filter((cue) => !(RECIPES as Record<string, Recipe>)[cue].some((l) => typeof l.source === 'object'))
+  return ['The rest of the game: each band chart and the instruments the game plays in it.', ...lines, `The other ${synth.length} cues are synthesized, with no band instruments.`]
+}
+
+export function wholeBoard(s: AnySet): string {
+  if (!isTune(s)) return boardOf(s)
+  const once = playsOnce(s.tune)
+  const head = once ? [`The cue: the ${s.tune} chart, played once, ${cueWords(s.tune)}, ${s.loopMs} ms long, ${chartOf(s.tune).channels === 1 ? 'mono, on a phone' : 'stereo'}.`] : []
+  const recipe = once ? (RECIPES as Record<string, Recipe>)[cuesOf(RECIPES as Record<string, Recipe>, bandFile(s.tune))[0]?.[0] ?? ''] : undefined
+  const synth = once && s.synth && recipe ? [`- the synth layers (part ${SYNTH}): the ${synthLayers(recipe).length} synth layers the cue plays with the band; volume ${decibels(s.synth.volume ?? 0)}; they take no versions`] : []
+  return [...head, boardOf(s), ...synth, ...gameLines(s.tune)].join('\n')
+}
