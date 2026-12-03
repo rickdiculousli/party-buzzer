@@ -11,8 +11,9 @@ import { ffmpegArgs, creditsRow, safeOut, safeRaw } from './tools/sndlib.ts'
 import { setConstant } from './tools/tunables.ts'
 import { Busy, guarded, hostAllowed } from './tools/devroutes.ts'
 import { grooveFile, takeFile, toneFile, twins } from './tools/qa/bench/serve.ts'
-import { BODY_MAX, NAME, ROUTE_WAIT_MS, checkAdd, checkCurrent, checkSay, checkVolume, fromThePage, makeCurrent, readSet, setVolume, update, type ToneSet } from './tools/qa/tones/set.ts'
-import { addRow, say, settle, sounds } from './tools/qa/tones/agent.ts'
+import { BODY_MAX, NAME, ROUTE_WAIT_MS, checkAdd, checkCurrent, checkSay, checkSet, checkVolume, fromThePage, isTune, makeCurrent, readSet, setVolume, update, type AnySet, type ToneSet } from './tools/qa/tones/set.ts'
+import { addRow, keepFor, say, settle, sounds } from './tools/qa/tones/agent.ts'
+import { backToKept } from './tools/qa/tones/tuneset.ts'
 import { checkRoom, closeRooms, hear, keep, kept } from './tools/band/room.ts'
 
 const run = promisify(execFile)
@@ -269,14 +270,19 @@ function benchTakes(): Plugin {
       use('/__bench/tones', async (_req, res) => {
         res.setHeader('content-type', 'application/json')
         res.setHeader('cache-control', 'no-cache')
-        const sets: unknown[] = []
+        const sets: (AnySet & { id: string })[] = []
         for (const id of (await readdir(TONES).catch(() => [] as string[])).sort()) {
           if (!NAME.test(id)) continue
           try {
-            settle(id)
+            sets.push({ id, ...readSet<AnySet>(resolve(TONES, id)) })
           } catch {}
+        }
+        const moved = new Set(sets.flatMap((s) => (isTune(s) && s.from ? [s.from] : [])))
+        for (const s of sets) {
+          if (moved.has(s.id)) continue
           try {
-            sets.push({ id, ...readSet(resolve(TONES, id)) })
+            settle(s.id)
+            Object.assign(s, readSet<AnySet>(resolve(TONES, s.id)))
           } catch {}
         }
         res.end(JSON.stringify({ sets }))
@@ -346,6 +352,25 @@ function benchTakes(): Plugin {
       use('/__bench/tone/current', changed(checkCurrent, makeCurrent))
 
       use('/__bench/tone/volume', changed(checkVolume, (s, c) => setVolume(s, c.part, c.volume)))
+
+      use('/__bench/tone/back', changed(checkSet, (s) => {
+        if (!isTune(s)) throw new Error('only a tune set has picks kept for the game')
+        return backToKept(s) as unknown as ToneSet
+      }))
+
+      use('/__bench/tone/keep', async (req, res) => {
+        const body = await posted(req, res)
+        if (res.writableEnded) return
+        const k = checkSet(body)
+        res.setHeader('content-type', 'application/json')
+        if (typeof k === 'string' || !existsSync(resolve(TONES, k.set, 'tones.json'))) {
+          res.statusCode = 400
+          return res.end(JSON.stringify({ error: typeof k === 'string' ? k : 'no such set' }))
+        }
+        const ran = await keepFor(k.set)
+        res.statusCode = ran.code === 0 ? 200 : 500
+        res.end(JSON.stringify(ran.code === 0 ? { said: ran.out.trim().split('\n').at(-1) } : { error: ran.timedOut ? 'keeping took over ten minutes' : ran.err.trim().split('\n').at(-1) || `keeping failed (exit ${ran.code ?? 'none'})` }))
+      })
 
       use('/__bench/tone/say', async (req, res) => {
         const body = await posted(req, res)

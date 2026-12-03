@@ -365,3 +365,39 @@ export function sixteenth(bed: Bed, n: number, intensity: number, seed: number):
   assert.equal(lineOf([pulse(220, 600), pulse(220, 3600)]).tone, true, 'a filter that moves with the bed is part of the line')
   assert.equal(lineOf([pulse(110, 420), pulse(98, 420)]).tone, false, 'a fixed filter is the synth\'s own voice')
 })
+
+test('a tune version evens its slots against the median gap, and a version still being made is never kept', async () => {
+  const { evened, noteEnergies } = await import('./tones/tune.ts')
+  const { backToKept, pickIn, voiceError, overBy } = await import('./tones/tuneset.ts')
+  const e = evened({ 60: 0.5 }, { all: [2, 2, 2, 8], bySlot: { 60: [8], 62: [2] } })
+  assert.equal(e.spread, 6)
+  assert.ok(Math.abs(e.even[60] - 0.5 * 10 ** (-6 / 20)) < 1e-4)
+  assert.equal(e.even[62], undefined)
+  const rate = 1000, power = new Float32Array(2000)
+  power.fill(1, 0, 100)
+  power.fill(4, 1000, 1100)
+  const n = noteEnergies(power, rate, [{ at: 0, slot: '0', heldMs: 100 }, { at: 1000, slot: '1', heldMs: 100 }], 2000)
+  assert.ok(Math.abs(n[1].db - n[0].db - 10 * Math.log10(4)) < 0.01)
+  const take = (id: string, making?: true) => ({ id, label: id, how: '', voice: '.s("x")', from: null, at: '', files: {}, note: '', level: 1, shape: [], spanMs: 0, ringMs: 0, ...(making ? { making } : {}) })
+  const part = { part: 'kick', sound: 'beat head', about: '', hits: true, slots: ['beat'], note: 'beat', heldMs: 200, volume: 3, current: 'b', kept: { row: 'a', version: '1', volume: 5 },
+    rows: [{ key: 'a', name: 'a', about: '', sound: 'x', map: {}, current: '2', versions: [take('1'), take('2')] }, { key: 'b', name: 'b', about: '', sound: 'y', map: {}, current: '2', versions: [take('1'), take('2', true)] }] }
+  assert.equal(pickIn(part), null)
+  const back = backToKept({ kind: 'tune', name: 'g', tune: 'groove', why: '', bars: 16, loopMs: 1, parts: [part] }).parts[0]
+  assert.deepEqual([back.current, back.rows[0].current, back.volume], ['a', '1', 5])
+  assert.deepEqual(pickIn(back)?.v.id, '1')
+  assert.equal(voiceError('.s("x").room(.4).delay(.3).delaysync(1/4)'), null)
+  assert.equal(voiceError('.layer(x => x.s("cajon"), x => x.s("woodblock").n(2).velocity(.4))'), null)
+  for (const bad of ['.s("x").gain(2)', '.s("x").postgain(.5)', '.s("x").orbit(2)', 'room(.4)']) assert.notEqual(voiceError(bad), null)
+  assert.ok(Math.abs(overBy({ ceiling: -31, slack: 0.75, at: [{ target: -35, held: -35.2, loudest: -32 }] }) + 0.95) < 1e-9)
+  assert.ok(Math.abs(overBy({ ceiling: -31, slack: 0.75, at: [{ target: -35, held: -34, loudest: -30.5 }] }) - 0.5) < 1e-9)
+})
+
+test("the move's report counts a missing version, a changed chat and a changed pick as lost", async () => {
+  const { compareMove } = await import('./tones/tuneset.ts')
+  const row = (versions: string[], chat: string[], current = '1') => ({ key: 'r', current, chat: chat.map((text) => ({ who: 'you', text })), versions: versions.map((id) => ({ id, label: `v${id}` })) })
+  const of = (r: ReturnType<typeof row>) => ({ parts: [{ part: 'p', current: 'r', rows: [r] }] })
+  assert.equal(compareMove(of(row(['1', '2'], ['a'])), of(row(['1', '2'], ['a']))).lost, 0)
+  assert.equal(compareMove(of(row(['1', '2'], ['a'])), of(row(['1'], ['a']))).lost, 1)
+  assert.equal(compareMove(of(row(['1'], ['a'])), of(row(['1'], ['b']))).lost, 1)
+  assert.equal(compareMove(of(row(['1', '2'], [])), of(row(['1', '2'], [], '2'))).lost, 1)
+})

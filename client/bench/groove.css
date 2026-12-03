@@ -16,16 +16,3 @@
   .groove__main { padding: var(--s3) var(--s4); }
   .groove__sound { grid-template-columns: minmax(0, 1fr); }
 }
-
-.groove__room { display: grid; gap: var(--s3); padding: var(--s4); border: 1px solid var(--rule); border-radius: var(--r-lg); }
-.groove__room-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
-.groove__room-title { margin: 0; font-family: var(--display); font-size: var(--t-lg); font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1; }
-.groove__room-said { font-size: var(--t-xs); color: var(--dim); }
-.groove__room-note { margin: 0; font-size: var(--t-sm); color: var(--dim); }
-.groove__dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--s3) var(--s5); }
-.groove__dials.is-idle { opacity: 0.45; }
-.groove__dial { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s2); align-items: center; font-size: var(--t-sm); }
-.groove__dial-name { color: var(--chalk); }
-.groove__dial input { grid-column: 1 / -1; width: 100%; accent-color: var(--tungsten); }
-.groove__dial-value { grid-row: 1; grid-column: 2; font-size: var(--t-xs); color: var(--cyan); }
-.groove__room-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }

@@ -22,11 +22,14 @@ const USAGE = `band: render the Strudel charts in client/band/ to client/public/
   npm run band -- --wire <cue>[=<chart>] [--drop <i,i>]
       add the chart's WAV to the cue's recipe in client/cues.ts as a file layer that plays it whole,
       dropping the layers numbered (node tools/qa/sound.ts <cue> --notes numbers them);
-      a cue that already plays the chart keeps that one layer, its gain, delay and sends, at the WAV's new length`
+      a cue that already plays the chart keeps that one layer, its gain, delay and sends, at the WAV's new length
+  npm run band -- <loops chart> --loops <name,name>
+      render only these loops of the chart; the others keep their files when they are the ones the last render wrote`
 
 const args = process.argv.slice(2)
 const flag = (name: string) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : undefined)
-const named = args.filter((a, i) => !a.startsWith('--') && !['--wire', '--drop'].includes(args[i - 1]))
+const named = args.filter((a, i) => !a.startsWith('--') && !['--wire', '--drop', '--loops'].includes(args[i - 1]))
+const only = flag('loops')?.split(',')
 const unknown = named.filter((n) => !chartOf(n))
 
 function wire(): void {
@@ -66,8 +69,16 @@ async function renderImpulse(name: string, chart: Impulse, records: Records): Pr
 }
 
 async function renderLoops(session: Session, name: string, code: string, chart: Loops, records: Records, engine: string): Promise<void> {
-  const files: Record<string, string> = {}, instruments: Record<string, string> = {}
+  const files: Record<string, string> = {}, instruments: Record<string, string> = {}, used: Record<string, string[]> = {}, was = records[name]
   for (const loop of chart.loops) {
+    const file = loopFile(name, loop.name), prior = was?.used?.[loop.name]
+    if (only && !only.includes(loop.name) && prior && was.files?.[file] && existsSync(publicFile(file)) && sha256(readFileSync(publicFile(file))) === was.files[file]) {
+      files[file] = was.files[file]
+      used[loop.name] = prior
+      for (const k of prior) instruments[k] = was.instruments[k]
+      console.log(`${name}.${loop.name}: unchanged, kept as its last render wrote it`)
+      continue
+    }
     const takes = [await session.render(codeOf(code, loop), chart), await session.render(codeOf(code, loop), chart)]
     for (const file of takes[0].pinned) console.log(`${name}: pinned ${file} in the instrument manifest`)
     const problems = takes[0].problems.filter((p) => !/still sounds at .* where the file ends/.test(p))
@@ -87,9 +98,10 @@ async function renderLoops(session: Session, name: string, code: string, chart: 
     writeFileSync(publicFile(loopFile(name, loop.name)), flac)
     files[loopFile(name, loop.name)] = sha256(flac)
     Object.assign(instruments, takes[0].instruments)
+    used[loop.name] = Object.keys(takes[0].instruments).sort()
     console.log(`${name}.${loop.name}: ${loop.bars} ${loop.bars === 1 ? 'bar' : 'bars'}, ${channels === 1 ? 'mono' : 'stereo'}, ${Math.round(flac.length / 1024)} KiB, rendered twice to sha256 ${sha256(flac).slice(0, 12)}`)
   }
-  records[name] = { ...hashes(name), renderer: engine, instruments: Object.fromEntries(Object.entries(instruments).sort(([a], [b]) => (a < b ? -1 : 1))), wav: sha256(JSON.stringify(files)), files }
+  records[name] = { ...hashes(name), renderer: engine, instruments: Object.fromEntries(Object.entries(instruments).sort(([a], [b]) => (a < b ? -1 : 1))), wav: sha256(JSON.stringify(files)), files, used }
   saveRecords(records)
 }
 
