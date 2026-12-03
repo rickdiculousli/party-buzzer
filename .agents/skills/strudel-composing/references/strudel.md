@@ -1666,8 +1666,10 @@ writes them as `const trumpets = sound((x) => x.s("gm_trumpet"), { level: 1, vol
 the instrument and its tone; a line holds the notes, timing, dynamics and pan, and every line ends
 in `.apply(<sound>)` of a declared sound, or the tone shaper refuses the chart. Several players
 of one sound on different recordings keep their `n` in the line; a sound with one recording puts
-it in the voice. A control in the line overrides the same control in the voice, so leave out of
-the line what the tone may change (a `distort` that is the sound's character goes in the voice).
+it in the voice. The voice runs after the line, so a control in the voice overrides the same
+control in every line: a voice leaves out what the lines set (`gain`, `velocity`, `pan`, an `n`
+that differs between players), and a line leaves out what the tone may change (a `distort` that is
+the sound's character goes in the voice).
 `sound` takes note names (`note("c5")`) and MIDI numbers alike. The tone shaper's keep rewrites
 only the declarations; a render of a chart rewritten this way must stay byte-identical
 (`npm run band -- --check`).
