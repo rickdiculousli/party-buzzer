@@ -24,10 +24,12 @@ a review, add it here, dated, with the reason he gave.
   a card's whoosh is expected to be quieter than the rest. Slight differences
   between cues are not a problem; fix the ones a listener would notice.
   (2026-11-29)
-- **The sound engine has no runtime dependency, and the music is two
-  procedural beds**, `groove` and `tension`. Rick asked for a zero-dependency
-  procedural sound and music engine. Every cue sits on a tier and nothing
-  peaks over full scale; the buzz-in (`leader`) is the hero cue. (2026-11-28)
+- **The sound engine has no runtime dependency; the countdown is a
+  procedural bed and the groove is a Strudel tune the board plays from
+  loops.** Rick asked for a zero-dependency sound and music engine, and chose
+  the groove as one tune after hearing it beside the sequenced one: "switch,
+  it sounds the same." Every cue sits on a tier and nothing peaks over full
+  scale; the buzz-in (`leader`) is the hero cue. (2026-12-02)
 - **He likes how the bells, dings, gongs and ticks sound.** Not every sound
   needs an instrument. An instrument replaces a synthesized sound only where
   he has heard both and approved the instrument. (2026-11-29)

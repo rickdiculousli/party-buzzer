@@ -20,7 +20,7 @@ export function toneFile(url: string): { set: string; path: string; type: string
   return { set: m[1], path: m[2], type: m[2].endsWith('.wav') ? 'audio/wav' : m[2].endsWith('.flac') ? 'audio/flac' : 'application/json' }
 }
 
-const GROOVE = /^\/(tune\.json|[a-z]+\.[a-z]+(?:\.[a-z]+)?\.flac)$/
+const GROOVE = /^\/(tune\.json|[a-z]+\.[a-z_]+(?:\.[a-z]+)?\.flac)$/
 
 export function grooveFile(url: string): { path: string; type: string } | null {
   const m = url.split('?')[0].match(GROOVE)

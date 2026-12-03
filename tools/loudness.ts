@@ -3,7 +3,9 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { RECIPES, STANDARD, addLayer } from '../client/cues.ts'
-import { flatten, type Bed } from '../client/music.ts'
+import { BEDS, barOf, flatten, sizeOf, type Bed } from '../client/music.ts'
+import { loopFile } from '../client/band/charts.ts'
+import { LOOPS } from '../client/band/groove.ts'
 import { impulse, noiseTable, schedule, shape, shaper, GAIN_FLOOR, NOISE, SENDS, SPACE, type Recipe, type Send, type Step } from '../client/synth.ts'
 import { mulberry32 } from '../shared/random.ts'
 import { load } from './qa/bench/audio.ts'
@@ -264,12 +266,34 @@ export function fingerprint(samples: Float32Array): string {
   return createHash('sha256').update(new Uint8Array(Int16Array.from(samples, (x) => Math.round(x * 32767)).buffer)).digest('hex')
 }
 
-export function renderBed(bed: Bed, intensity: number, bars = 16, seed = 1): Float32Array {
-  return render(flatten(bed, bars, intensity, seed), seed)
+export function renderGroove(intensity: number, bars = 16): Stereo {
+  const size = sizeOf(Math.min(1, Math.max(0, intensity))), n = Math.round(bars * barOf('groove') * RATE)
+  const left = new Float32Array(n), right = new Float32Array(n)
+  const sends: Partial<Record<Send, Stereo>> = {}
+  for (const loop of LOOPS.filter((l) => l.sizes.includes(size))) {
+    const pcm = fileAudio(loopFile('groove', loop.name)), len = pcm.left.length
+    const mono = loop.pan === 'stereo' ? null : pcm.left
+    const th = typeof loop.pan === 'number' ? (loop.pan * Math.PI) / 2 : null
+    const k = BEDS.groove.level, [gl, gr] = th === null ? [k, k] : [k * Math.cos(th), k * Math.sin(th)]
+    const tap = loop.send ? (sends[loop.send.kind] ??= { left: new Float32Array(n), right: new Float32Array(n) }) : null
+    for (let i = 0; i < n; i++) {
+      const l = mono ? mono[i % len] : pcm.left[i % len], r = mono ? l : pcm.right[i % len]
+      left[i] += l * gl
+      right[i] += r * gr
+      if (tap) tap.left[i] += ((l + r) / 2) * loop.send!.gain * k
+    }
+  }
+  for (const kind of SENDS) if (sends[kind]) reverb({ left: sends[kind].left, right: sends[kind].left }, kind, { left, right })
+  return { left, right }
 }
 
-export function renderBedStereo(bed: Bed, intensity: number, bars = 16, seed = 1): Stereo {
-  return renderStereo(flatten(bed, bars, intensity, seed), seed)
+export function renderBedStereo(bed: Bed, intensity: number, bars = 16): Stereo {
+  return bed === 'groove' ? renderGroove(intensity, bars) : renderStereo(flatten(bed, bars, intensity))
+}
+
+export function renderBed(bed: Bed, intensity: number, bars = 16): Float32Array {
+  const { left, right } = renderBedStereo(bed, intensity, bars)
+  return right === left ? left : left.map((v, i) => (v + right[i]) / 2)
 }
 
 export function highpass(x: Float32Array, hz: number): Float32Array {

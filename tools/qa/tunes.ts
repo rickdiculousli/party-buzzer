@@ -124,7 +124,7 @@ export async function tunes(take: string): Promise<Record<string, Tune>> {
     const recipe = stored.recipes[variant?.cue ?? name]
     if (kind === 'bed') {
       const m = name.match(/^bed-([a-z]+)-([\d.]+)$/)
-      if (!m || !stored.beds[m[1]]) continue
+      if (!m || !stored.beds[m[1]] || (m[1] === 'groove' && music.GROOVE_FILES)) continue
       const bars = Math.min(BED_BARS, stored.beds[m[1]].bars), len = music.sixteenthOf(m[1]) * 16
       const notes: TuneNote[] = []
       for (let b = 0; b < bars; b++)

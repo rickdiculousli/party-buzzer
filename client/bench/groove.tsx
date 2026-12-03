@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { ahead, isRunning, layerOf, listen, play, setLayer, stop } from './mixer.ts'
 import { Position } from './deck.tsx'
 
-type Sound = { part: string; name: string; heard: string; volume: number; strudel: string; game: Record<string, string | null>; tone: { same: boolean; note: { gap: number }; band: { hz: number; gap: number } } }
+type Sound = { part: string; name: string; heard: string; volume: number; layers: { name: string; file: string; sizes: string[] }[]; game: Record<string, string | null>; tone: { same: boolean; note: { gap: number }; band: { hz: number; gap: number } } }
 type Tune = { ref: string; bars: number; loopMs: number; bands: { name: string; intensity: number }[]; thinner: Record<string, string[]>; sounds: Sound[] }
 type Side = 'game' | 'strudel'
 
@@ -31,16 +31,17 @@ function App() {
 
   const here = (s: Sound) => !!s.game[band]
   const audible = (s: Sound) => here(s) && (alone ? alone === s.part : !off.includes(s.part))
-  const fileOf = (s: Sound, which: Side) => (!s.game[band] ? null : which === 'game' ? s.game[band] : s.strudel)
+  const filesOf = (s: Sound, which: Side): string[] => (!s.game[band] ? [] : which === 'game' ? [s.game[band]!] : s.layers.filter((l) => l.sizes.includes(band)).map((l) => l.file))
 
   useEffect(() => {
     if (!tune) return
     for (const s of tune.sounds) {
-      const file = fileOf(s, side)
-      setLayer(s.part, file && url(file), audible(s) ? (side === 'game' ? 10 ** (s.volume / 20) : 1) : 0)
+      const gain = audible(s) ? (side === 'game' ? 10 ** (s.volume / 20) : 1) : 0
+      setLayer(s.part, side === 'game' && s.game[band] ? url(s.game[band]!) : null, gain)
+      for (const l of s.layers) setLayer(`${s.part}:${l.name}`, side === 'strudel' && l.sizes.includes(band) && s.game[band] ? url(l.file) : null, gain)
     }
-    const now = tune.sounds.flatMap((s) => [fileOf(s, 'game'), fileOf(s, 'strudel')].flatMap((f) => (f ? [url(f)] : [])))
-    ahead([...now, ...tune.sounds.flatMap((s) => [s.strudel, ...Object.values(s.game)].flatMap((f) => (f ? [url(f)] : [])))], now)
+    const now = tune.sounds.flatMap((s) => [...filesOf(s, 'game'), ...filesOf(s, 'strudel')].map(url))
+    ahead([...now, ...tune.sounds.flatMap((s) => [...s.layers.map((l) => l.file), ...Object.values(s.game)].flatMap((f) => (f ? [url(f)] : [])))], now)
   }, [tune, band, side, off, alone])
 
   const toggle = () => {
@@ -76,7 +77,7 @@ function App() {
 
   if (error) return <p class="shaper__empty">The groove's recordings did not load ({error}). Make them with npm run groove -- render --set .qa/sound/tones/groove.</p>
   if (!tune) return <p class="shaper__empty">Loading the groove</p>
-  const loading = playing && tune.sounds.some((s) => { const f = fileOf(s, side); return f && audible(s) && layerOf(s.part).playing !== url(f) })
+  const loading = playing && tune.sounds.some((s) => audible(s) && (side === 'game' ? [s.part] : s.layers.filter((l) => l.sizes.includes(band)).map((l) => `${s.part}:${l.name}`)).some((name) => layerOf(name).playing !== layerOf(name).wanted))
   const thinner = tune.thinner[band] ?? []
 
   return (
@@ -115,9 +116,9 @@ function App() {
         </div>
       </div>
       <main class="groove__main">
-        <p class="groove__lede">Both play the same notes: the {tune.bars} bars the game's sequencer makes for this groove at the full band, with its swing. <b>The game, live</b> places each note as it plays, as the game does today. <b>One Strudel tune</b> is the same notes written as one Strudel piece, a layer per sound. Each sound is rendered ahead of time to its own loop, so sounds still come in and out freely: the toggles above switch each loop while it plays. Flip between them with <span class="key">X</span> while it plays; the bar carries on.</p>
+        <p class="groove__lede">Both play the same notes at every band size: the {tune.bars} bars the old sequencer made for this groove, with its swing. <b>The game, live</b> is that sequencer placing each note as it played. <b>One Strudel tune</b> is the same notes written as one Strudel piece, a layer per sound and band size, each rendered to its own loop, as the game now plays it. Flip between them with <span class="key">X</span> while it plays; the bar carries on.</p>
         <p class="groove__lede">Strudel plays each sound dry, and the game's own room is added to it as the game adds it. A sound reads <b>matches the game's</b> only when every note is within 1 dB of the game's and every third of an octave within 2 dB; otherwise it says where it differs.</p>
-        {band !== 'full' && thinner.length > 0 && <p class="groove__note">At the {band} size the game thins out the {list(thinner)}. The Strudel tune is written for the full band, so it plays the full band's notes in every sound that plays here.</p>}
+        {band !== 'full' && thinner.length > 0 && <p class="groove__note">At the {band} size the {list(thinner)} play fewer notes than at the full band, in the tune as in the game.</p>}
         <ol class="groove__sounds">
           {tune.sounds.map((s) => {
             return (

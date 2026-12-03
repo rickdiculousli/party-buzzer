@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { bandFile, CHARTS, isVoice, type Chart } from '../../client/band/charts.ts'
-import { BEDS, flatten, type Bed } from '../../client/music.ts'
+import { flatten } from '../../client/music.ts'
 import type { Recipe } from '../../client/synth.ts'
 import { live, pitchOf, players, score, sheet, slotOf, strudelOf, weights } from './sound.ts'
 
@@ -39,14 +39,14 @@ test('a layer of a voice chart reads its slot as its pitch', { skip: !VOICE && '
 })
 
 test('a bed reads as players: each part, what plays it, its slots and its longest note', () => {
-  for (const bed of Object.keys(BEDS) as Bed[]) {
+  for (const bed of ['tension'] as const) {
     for (const row of players(bed, 1, 2)) assert.match(row, /^    \w+ +[\w-]+ +\d+ notes, longest \d+ ms \| (slots [\w -]+|[A-G][#\w+ >-]*|no pitch)$/)
     assert.match(score(bed, 0, 1)[0], /^    bar 1 \w+ +([A-G]#?\d@\d+ ?)+$/)
   }
 })
 
 test('the most voices at once come with when and what is sounding', () => {
-  const most = live(flatten('tension', 2, 1, 1))
+  const most = live(flatten('tension', 2, 1))
   assert.equal(Object.values(most.sounding).reduce((a, b) => a + b, 0), most.voices)
   assert.ok(most.voices >= 1 && most.atMs >= 0 && most.nodes >= most.voices)
 })
