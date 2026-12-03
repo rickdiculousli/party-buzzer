@@ -1,6 +1,7 @@
 import type { Layer, Recipe } from '../../../client/synth.ts'
 import type { Lane, Patch, Synthesized, Take, TuneSet, Voiced } from './set.ts'
 import { gainOf } from './volume.ts'
+import { playedOf } from './synth.ts'
 
 export const SYNTH = 'synth'
 export const isSynth = (row: object): row is Synthesized => (row as { kind?: string }).kind === 'synth'
@@ -81,11 +82,12 @@ export function factorOf(recipe: Recipe, lane: Voiced, band: string | null, toSy
 
 export function synthHeard(s: TuneSet, recipe: Recipe, band: string | null, pick: (p: Voiced) => Sounding, url: (file: string) => string): Layer[] {
   const lane = s.parts.find((p) => p.part === SYNTH), x = lane && pick(lane)
-  if (!lane || !x) return []
+  if (!lane) return recipe.filter((l) => !band || !playsFile(l, band))
+  if (!x) return []
   const k = gainOf(x.volume) * factorOf(recipe, lane, band, isSynth(x.row))
   if (isSynth(x.row)) return scaledLayers((x.v as Patch).layers, k)
   const v = x.v as Take, file = v.files[synthChart(s.name)], game = lane.rows.find(isSynth)?.versions[0]?.layers ?? []
   return file ? [stemLayer(url(file), v.lengthMs ?? s.loopMs, onsetOf(game), k, sendsOf(game))] : []
 }
 
-export const onsetOf = (layers: Layer[]) => (layers.length ? Math.min(...layers.map((l) => l.delay ?? 0)) : 0)
+export const onsetOf = (layers: Layer[]) => Math.min(...playedOf(layers).notes.map((n) => n.at))

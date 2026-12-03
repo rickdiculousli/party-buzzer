@@ -8,7 +8,7 @@ import { measures, table } from './tones/measure.ts'
 import { LEVEL_MAX_DB, cutSlots, encodeFloatWav, flac, noteSlot, ringMs, peakOf, phonOf, levelSlots, refChart, shapeOf, spriteChart, stage, type Stage } from './tones/render.ts'
 import { NAME, ROUTE_WORDS, SOUND, VERSION, appendVersion, setVolume, nextId, readSet, rowOf, slug, update, writeSet, isTune, type AnySet, type Instrument, type Part, type Row, type Sound, type ToneSet, type Tune, type TuneSet, type Version } from './tones/set.ts'
 import { CUE, SYNTH, isSynth } from './tones/cue.ts'
-import { chartFor, compareMove, cueGroups, cueSet, isCueSet, keepSet, makeAll, makePatch, makeTake, moveStructure, pageMatches, partIn, unmade, voiceError } from './tones/tuneset.ts'
+import { DERIVED, chartFor, compareMove, cueGroups, cuesIn, cueSet, isCueSet, keepSet, makeAll, makePatch, makeTake, moveStructure, pageMatches, partIn, unmade, voiceError } from './tones/tuneset.ts'
 import { renderNote, tuneText } from './tones/tune.ts'
 import { mappingOf, withSound } from '../band/sounds.ts'
 import { VOLUME_MAX, VOLUME_MIN, decibels, volumeError } from './tones/volume.ts'
@@ -401,7 +401,9 @@ async function tuneVersion(set: string, partName: string, rowKey: string, from: 
 }
 
 async function tuneRow(set: string, partName: string, sound: string, ns: number[]): Promise<void> {
-  const s = readSet<TuneSet>(dirOf(set)), part = partIn(s, partName), chart = chartFor(s, part)
+  const s = readSet<TuneSet>(dirOf(set)), part = partIn(s, partName)
+  if (part.part === SYNTH && cuesIn(s).some((c) => DERIVED.has(c))) throw new Error(`the game tunes ${cuesIn(s).filter((c) => DERIVED.has(c)).join(' and ')} to each guesser's place from its synth layers (client/sketch.ts), so its synth stays a synth: shape it with words`)
+  const chart = chartFor(s, part)
   if (ns.some((n) => !(Number.isInteger(n) && n >= 0 && n < 64))) throw new Error('--n is a variant from 0 to 63, or one per hit separated by commas')
   if (ns.length > 1 && (!part.hits || ns.length !== part.slots.length)) throw new Error(`--n takes one variant per hit only for a sound of named hits; this one has ${part.slots.length}`)
   const tag = ns.length ? `-${ns.join('-')}` : ''

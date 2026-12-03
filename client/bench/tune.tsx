@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Lane, Patch, Said, Take, TuneSet, Voiced } from '../../tools/qa/tones/set.ts'
 import { VOLUME_MAX, VOLUME_MIN, decibels, gainOf } from '../../tools/qa/tones/volume.ts'
-import { CUE, SYNTH, cueRecipe, cuesOf, groupsOf, isSynth, scaledLayers, stemsHeard, synthHeard, synthLayers, type Sounding } from '../../tools/qa/tones/cue.ts'
+import { CUE, SYNTH, cueRecipe, cuesOf, groupsOf, isSynth, scaledLayers, stemsHeard, synthHeard, type Sounding } from '../../tools/qa/tones/cue.ts'
 import { LOOPS, type Loop, type Size } from '../band/groove.ts'
 import { CHARTS, bandFile, isLoops, type Chart } from '../band/charts.ts'
 import { HEARD_ON, RECIPES, filesOf, span } from '../cues.ts'
@@ -195,7 +195,6 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
   const fileOf = (v: Take, l: Loop, s: Size = size) => (l.sizes.includes(s) && v.files[l.name] ? url(id, v.files[l.name]) : null)
   const audible = (part: { part: string }) => (alone ? alone === part.part : !off.includes(part.part))
   const wholeCue = { part: CUE }
-  const loose = set.parts.some((p) => p.part === SYNTH) ? [] : synthLayers(recipe)
 
   const turn = (part: { part: string }, db: number) => {
     const next = Math.min(VOLUME_MAX, Math.max(VOLUME_MIN, db)), k = `${id}/${part.part}`
@@ -210,7 +209,7 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
   }
 
   const heardNow = (p: Voiced): Sounding => (audible(p) ? { ...soundingOf(p), volume: volumeOf(p) } : null)
-  const playedRecipe = () => cueRecipe(recipe, file, stemsHeard(set, heardNow, (f) => url(id, f)), [...synthHeard(set, recipe, file, heardNow, (f) => url(id, f)), ...loose])
+  const playedRecipe = () => cueRecipe(recipe, file, stemsHeard(set, heardNow, (f) => url(id, f)), synthHeard(set, recipe, file, heardNow, (f) => url(id, f)))
   const cueMs = once ? Math.max(set.loopMs, ...set.parts.filter((p) => p.part !== SYNTH).map((p) => { const v = soundingOf(p).v; return isPatch(v) ? 0 : v.lengthMs ?? 0 })) : 0
   const [playedMs, setPlayedMs] = useState(0)
   const playOnce = async () => {

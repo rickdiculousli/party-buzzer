@@ -428,7 +428,7 @@ export function drivenErrors(r: Record<string, Recipe>): string[] {
   return [...new Set(out)]
 }
 
-const DERIVED = new Set(['sketch-got', 'sketch-right', 'sketch-all'])
+export const DERIVED = new Set(['sketch-got', 'sketch-right', 'sketch-all'])
 
 export const gameLayers = (lane: Voiced): Layer[] => lane.rows.find(isSynth)?.versions[0]?.layers ?? []
 export const scoreOf = (lane: Voiced) => linesOf(playedOf(gameLayers(lane)).notes, SYNTH)
@@ -528,8 +528,8 @@ export function pageMatches(setId: string): string[] {
   const stems = stemsHeard(s, keptPick, (f) => `stem:${join(dir, f)}`), synth = (recipe: Recipe) => synthHeard(s, recipe, band ? bandFile(band) : null, keptPick, (f) => `stem:${join(dir, f)}`)
   const audio = (u: string) => (u.startsWith('stem:') ? loadPcm(u.slice(5)) : fileAudio(u))
   return groupsOf(recipes(), cuesIn(s)).map((group) => {
-    const recipe = recipes()[group[0]]
-    const game = renderStereo(recipe), page = renderStereo(cueRecipe(recipe, band ? bandFile(band) : null, stems, synth(recipe)), 1, audio)
+    const recipe = recipes()[group[0]], layers = synth(recipe)
+    const game = renderStereo(recipe), page = renderStereo(cueRecipe(recipe, band ? bandFile(band) : null, stems, layers), 1, audio)
     let signal = 0, rest = 0, most = 0
     const n = Math.max(game.left.length, page.left.length)
     for (const [a, b] of [[game.left, page.left], [game.right, page.right]]) for (let i = 0; i < n; i++) {
@@ -537,7 +537,7 @@ export function pageMatches(setId: string): string[] {
       signal += (a[i] ?? 0) ** 2; rest += d * d; most = Math.max(most, Math.abs(d))
     }
     const lufs = measure(game).lufs - measure(page).lufs
-    const parts = [...(stems.length ? [`${stems.length} ${stems.length === 1 ? 'stem' : 'stems'}`] : []), ...(synth.length ? [`the synth lane's ${synth.length} ${synth.length === 1 ? 'layer' : 'layers'}`] : [])]
+    const parts = [...(stems.length ? [`${stems.length} ${stems.length === 1 ? 'stem' : 'stems'}`] : []), ...(layers.length ? [`${layers.length} synth ${layers.length === 1 ? 'layer' : 'layers'}`] : [])]
     return `${group.join(' and ')}: ${parts.join(' and ')} in place of the game's recipe; the difference is ${(10 * Math.log10(Math.max(rest, 1e-30) / signal)).toFixed(1)} dB under the cue, its largest sample ${(20 * Math.log10(Math.max(most, 1e-12))).toFixed(1)} dBFS; loudness differs by ${Math.abs(lufs).toFixed(3)} dB`
   })
 }
