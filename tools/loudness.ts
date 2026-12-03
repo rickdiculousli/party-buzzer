@@ -134,10 +134,10 @@ export function fileAudio(url: string): Pcm {
   return pcm
 }
 
-export function renderStereo(recipe: Recipe, seed = 1): Stereo {
+export function renderStereo(recipe: Recipe, seed = 1, audio: (url: string) => Pcm = fileAudio): Stereo {
   const random = mulberry32(seed)
   const voices = schedule(recipe)
-  const files = voices.map((v) => (typeof v.source === 'object' ? fileAudio(v.source.file) : null))
+  const files = voices.map((v) => (typeof v.source === 'object' ? audio(v.source.file) : null))
   const wide = files.map((f) => !!f && f.left !== f.right)
   const sent = (v: (typeof voices)[number]) => SENDS.filter((kind) => v[kind])
   const dry = Math.ceil(Math.max(...voices.map((v) => v.stop)) * RATE) + 1

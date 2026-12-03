@@ -6,12 +6,18 @@ import { envelope } from '../bench/analysis.ts'
 import { encodeFlac } from '../../band/loops.ts'
 import { ROOT } from '../../band/manifest.ts'
 import type { Session } from '../../band/render.ts'
-import { mappingOf, perSlot, withSound, type Sound } from '../../band/sounds.ts'
+import { label, mappingOf, perSlot, soundsOf, withSound, type Sound } from '../../band/sounds.ts'
 import { shapeOf } from './render.ts'
-import { appendVersion, nextId, readSet, rowOf, update, writeSet, type Instrument, type Part, type Row, type Kept, type KeptSaid, type Take, type ToneSet, type TuneSet, type Version, type Voiced } from './set.ts'
-import { DRY, beatName, bpmOf, heardOf, keptSound, layersOf, levelled, loadPcm, loopsNow, manifestFile, median, monoOf, notesOf, renderNote, seamJump, tuneFile, tuneText, type Heard } from './tune.ts'
-import { RECORDS, publicFile } from '../../band/record.ts'
-import { loopFile } from '../../../client/band/charts.ts'
+import { SYNTH, appendVersion, nextId, readSet, rowOf, update, writeSet, type Instrument, type Part, type Row, type Kept, type KeptSaid, type Take, type ToneSet, type TuneSet, type Version, type Voiced } from './set.ts'
+import { DRY, LINE, ONCE_CAP_S, WIDE, beatName, bpmOf, chartOf, stemsOf, heardOf, keptSound, layersOf, levelled, loadPcm, loopsNow, manifestFile, median, monoOf, notesOf, pastOf, playsOnce, renderNote, seamJump, tuneFile, tuneText, writtenMs, type Heard } from './tune.ts'
+import { CREDITS, RECORDS, publicFile, wavFile } from '../../band/record.ts'
+import { MANIFEST } from '../../band/manifest.ts'
+import { CHARTS, bandFile, isLoops, isImpulse, isVoice, loopFile, type Chart } from '../../../client/band/charts.ts'
+import { RECIPES } from '../../../client/cues.ts'
+import type { Recipe } from '../../../client/synth.ts'
+import { cuesOf, holdFor, playsFile, splitRecipe, synthLayers, type Stem } from './cue.ts'
+import { fileAudio, measure, renderStereo, rescaled, rewritten } from '../../loudness.ts'
+import { gainOf } from './volume.ts'
 import { decibels } from './volume.ts'
 
 export const TONES = join(ROOT, '.qa', 'sound', 'tones')
@@ -22,7 +28,7 @@ export const MIN_SPAN_MS = 200
 export const MAX_SPAN_MS = 6000
 
 export const partIn = (s: TuneSet, name: string): Voiced => { const p = s.parts.find((x) => x.part === name); if (!p) throw new Error(`the set has no sound ${name}`); return p }
-export const slotValue = (part: Voiced) => (part.hits ? part.slots.indexOf(part.note) : part.note)
+export const slotValue = (part: Voiced, once = false) => (part.hits && !once ? part.slots.indexOf(part.note) : part.note)
 export const declOf = (row: Pick<Instrument, 'map'>, v: Pick<Take, 'voice' | 'even' | 'level'>, volume = 0): Sound =>
   ({ voice: v.voice, ...row.map, ...(v.even && Object.keys(v.even).length ? { even: v.even } : {}), level: v.level, volume })
 
@@ -65,21 +71,28 @@ export async function makeTake(session: Session, setId: string, partName: string
   const start = was && !was.making ? { even: was.even ?? {}, level: was.level } : { even: kept.even ?? {}, level: kept.level }
   const l = await levelled(session, s.tune, part.sound, { voice, ...row.map, ...start })
   const text = withSound(tuneText(s.tune), part.sound, declOf(row, { voice, even: l.even, level: l.level }))
-  const note = await renderNote(session, text, part.sound, part.hits, slotValue(part), part.heldMs)
+  const note = playsOnce(s.tune) ? Object.values(l.layers)[0].pcm : await renderNote(session, text, part.sound, part.hits, slotValue(part), part.heldMs)
   const mono = monoOf(note), heard = heardOf(mono, note.rate)
   const said: string[] = []
   const bar = 240000 / bpmOf(text)
-  said.push(`rendered the ${part.sound}${part.sound.endsWith('s') ? "'" : "'s"} ${Object.keys(l.layers).length === 1 ? 'layer' : `${Object.keys(l.layers).length} layers`} over the tune's ${s.bars} bars in ${l.seconds.toFixed(1)} s (${l.renders} ${l.renders === 1 ? 'render' : 'renders'})`)
+  const once = playsOnce(s.tune), whose = `${part.sound}${part.sound.endsWith('s') ? "'" : "'s"}`
+  said.push(`rendered the ${whose} ${once ? `lines once through the cue` : `${Object.keys(l.layers).length === 1 ? 'layer' : `${Object.keys(l.layers).length} layers`} over the tune's ${s.bars} bars`} in ${l.seconds.toFixed(1)} s (${l.renders} ${l.renders === 1 ? 'render' : 'renders'})`)
   said.push(`levelled note by note to what the game plays now: ${Math.abs(l.gap) < 0.05 ? 'it came out level with it' : `it came out ${signed(l.gap)} dB against it and was turned ${l.gap > 0 ? 'down' : 'up'} by that`}; each ${part.hits ? 'hit' : 'pitch'} within ${l.spread.toFixed(1)} dB of the others`)
   const old = was && !was.making && existsSync(join(dir, was.note)) ? heardOf(monoOf(loadPcm(join(dir, was.note))), note.rate) : null
-  said.push(`the ${part.hits ? 'hit' : 'note'} heard alone ${heardLine(heard)}${old ? `; v${was!.id} ${heardLine(old)}` : ''}`)
-  if (/\.delay\w*\(/.test(voice)) {
+  said.push(`${playsOnce(s.tune) ? 'its lines heard alone,' : `the ${part.hits ? 'hit' : 'note'} heard alone`} ${heardLine(heard)}${old ? `; v${was!.id} ${heardLine(old)}` : ''}`)
+  if (/\.delay\w*\(/.test(voice) && !playsOnce(s.tune)) {
     const dry = await renderNote(session, withSound(text, part.sound, declOf(row, { voice: `${voice}${DRY}`, even: l.even, level: l.level })), part.sound, part.hits, slotValue(part), part.heldMs)
     const echoes = echoesOf(mono, monoOf(dry), note.rate)
     const spacing = echoes.map((e, i) => (i ? e - echoes[i - 1] : e))
     said.push(`its echo${echoes.length ? ` repeats ${spacing.join(', ')} ms apart${spacing.map((x) => beatName(x, bar)).some(Boolean) ? ` (${spacing.map((x) => beatName(x, bar) ?? 'off the beat').join(', ')} at the tune's tempo)` : ''}` : ' makes no separate repeats'}`)
   }
-  for (const [name, layer] of Object.entries(l.layers)) {
+  const past = once ? pastOf(s.tune, Object.values(l.layers)[0], text) : 0
+  if (once) {
+    const layer = Object.values(l.layers)[0], ms = Math.round(writtenMs(s.tune, text))
+    const capped = past >= ONCE_CAP_S * 1000 - 10
+    said.push(`${capped ? `it still sounds ${ONCE_CAP_S} s past the cue's written end of ${ms} ms, the most a keep adds, so a keep of it fails: shorten its echo or room` : past ? `it rings ${past} ms past the cue's written end of ${ms} ms; a keep lengthens the cue by that` : `it ends within the cue's ${ms} ms`}${chartOf(s.tune).channels === 1 && WIDE.test(voice) ? '; the cue is mono, so a wide effect folds to the middle' : ''}${layer.problems.length ? `; ${layer.problems.join('; ')}` : ''}`)
+  }
+  for (const [name, layer] of once ? [] : Object.entries(l.layers)) {
     const j = seamJump(layer.pcm)
     const loop = layersOf(s.tune, part.sound).find((x) => x.name === name)!
     said.push(`${name}: ${loop.bars} ${loop.bars === 1 ? 'bar' : 'bars'}, ${layer.stereo ? 'stereo' : 'mono'}, ${j.jump <= j.usual ? 'the seam is smooth' : `the seam jumps ${(20 * Math.log10(j.jump / j.usual)).toFixed(0)} dB over the loop's usual step`}${layer.problems.length ? `; ${layer.problems.join('; ')}` : ''}`)
@@ -88,11 +101,11 @@ export async function makeTake(session: Session, setId: string, partName: string
   const take: Omit<Take, 'id' | 'files' | 'note'> = {
     ...meta, voice, at: meta.at ?? new Date().toISOString(), level: l.level, ...(Object.keys(l.even).length ? { even: l.even } : {}),
     ...(Object.values(l.layers).some((x) => x.stereo) ? { stereo: Object.entries(l.layers).filter(([, x]) => x.stereo).map(([k]) => k) } : {}),
-    shape: shapeOf(mono, note.rate, spanMs), spanMs, ringMs: heard.ringMs, madeIn: Math.round((performance.now() - t0) / 100) / 10,
+    shape: shapeOf(mono, note.rate, spanMs), spanMs, ringMs: heard.ringMs, ...(once ? { lengthMs: Math.round((Object.values(l.layers)[0].pcm.left.length / note.rate) * 1000) } : {}), madeIn: Math.round((performance.now() - t0) / 100) / 10,
   }
   const tmp = scratch(setId), stamp = `${process.pid}.${Date.now()}`
   const temp = (name: string) => join(tmp, `next.${stamp}.${name}.flac`)
-  const outputs: [string, Pcm, 1 | 2][] = [...Object.entries(l.layers).map(([k, x]) => [k, x.pcm, x.stereo ? 2 : 1] as [string, Pcm, 1 | 2]), ['note', note, 2]]
+  const outputs: [string, Pcm, 1 | 2][] = [...Object.entries(l.layers).map(([k, x]) => [k, x.pcm, x.stereo ? 2 : 1] as [string, Pcm, 1 | 2]), ['note', note, note.left === note.right ? 1 : 2]]
   try {
     for (const [name, pcm, ch] of outputs) writeFileSync(temp(name), encodeFlac(pcm, ch))
     const made = update<Take, TuneSet>(dir, (now) => {
@@ -251,7 +264,7 @@ export function backToKept(s: TuneSet): TuneSet {
     if (!p.kept) return p
     const k = p.kept, { volume: _, ...rest } = p
     return { ...rest, ...(k.volume ? { volume: k.volume } : {}), current: k.row, rows: p.rows.map((r) => (r.key === k.row ? { ...r, current: k.version } : r)) }
-  }) }
+  }), ...(s.synth ? { synth: {} } : {}) }
 }
 
 const LOOPS_AT = 'export const LOOPS: Loop[] = '
@@ -294,7 +307,7 @@ export function keepTune(setId: string, say: (line: string) => void = console.lo
   const mark = (keeping: TuneSet['keeping'], said?: KeptSaid) => update<null, TuneSet>(dir, (now) => ({ set: { ...now, keeping, ...(said ? { keptSaid: said } : {}) }, out: null }))
   if (!next.size) return 'the game already plays every pick and volume here'
   mark({ since: new Date().toISOString(), pid: process.pid })
-  const touched = [tuneFile(tune), manifestFile(tune), RECORDS, MUSIC, ...layers.map((l) => publicFile(loopFile(tune, l)))]
+  const touched = [tuneFile(tune), manifestFile(tune), RECORDS, CREDITS, MANIFEST, MUSIC, ...layers.map((l) => publicFile(loopFile(tune, l)))]
   const before = new Map(touched.map((f) => [f, existsSync(f) ? readFileSync(f) : null]))
   const t0 = performance.now()
   try {
@@ -342,3 +355,158 @@ export function settleKeep(setId: string): void {
   if (!s.keeping || alive(s.keeping.pid)) return
   update<null, TuneSet>(dirOf(setId), (now) => (now.keeping && !alive(now.keeping.pid) ? { set: { ...now, keeping: null, keptSaid: { at: new Date().toISOString(), text: 'the last keep stopped before it finished: keep again to finish it', ok: false } }, out: null } : null))
 }
+
+export const instrumentName = (sound: string) => (sound.startsWith('gm_') ? `General MIDI ${sound.slice(3)}` : sound).replace(/_/g, ' ')
+export const soundIn = (voice: string) => voice.match(/^\.s(?:ound)?\("([^":]+)/)?.[1] ?? ''
+export const onceCharts = () => Object.entries(CHARTS as Record<string, Chart>).filter(([, c]) => !isLoops(c) && !isVoice(c) && !isImpulse(c)).map(([name]) => name)
+
+export function cueWords(tune: string): string {
+  const heard = cuesOf(RECIPES as Record<string, Recipe>, bandFile(tune)).map((g) => g.join(' and '))
+  return heard.length ? `heard in ${heard.join(', ')}` : 'heard in no cue'
+}
+
+export async function cueSet(tune: string): Promise<{ id: string; made: boolean }> {
+  const id = tune, dir = dirOf(id)
+  if (existsSync(join(dir, 'tones.json'))) {
+    const was = readSet<TuneSet>(dir)
+    if (was.tune !== tune) throw new Error(`the set ${id} is not the ${tune} chart's`)
+    return { id, made: false }
+  }
+  const text = tuneText(tune), sounds = soundsOf(text)
+  if (!Object.keys(sounds).length) throw new Error(`client/band/${tune}.strudel declares no sound: write each sound once as sound((x) => x<voice>, { ... })`)
+  const stray = (text.match(LINE) ?? []).filter((l) => !Object.keys(sounds).some((k) => l.includes(`.apply(${k})`)))
+  if (stray.length) throw new Error(`a line of client/band/${tune}.strudel plays no declared sound: ${stray[0].slice(0, 80)}`)
+  const at = new Date().toISOString(), parts: Voiced[] = []
+  for (const [name, kept] of Object.entries(sounds)) {
+    const sound = name.replace(/_/g, ' ')
+    if (name === SYNTH) throw new Error(`a sound of client/band/${tune}.strudel is named ${SYNTH}, which is the synth layers' lane: rename it`)
+    const notes = Object.values(await notesOf(text, sound, stemsOf(tune, sound))).flat()
+    if (!notes.length) throw new Error(`the ${sound} plays no note in client/band/${tune}.strudel`)
+    const hits = notes.every((n) => n.hit)
+    const slots = [...new Set(notes.map((n) => n.slot))].sort((a, b) => Number(a) - Number(b))
+    const counts = slots.map((x) => notes.filter((n) => n.slot === x).length), most = slots[counts.indexOf(Math.max(...counts))]
+    const strudel = soundIn(kept.voice)
+    const take: Take = { id: '1', label: "the game's", how: 'the instrument and voice the game plays now', voice: kept.voice, from: null, at, files: {}, note: '', level: kept.level, ...(kept.even ? { even: kept.even } : {}), shape: [], spanMs: 0, ringMs: 0, making: true }
+    parts.push({
+      part: name.replace(/_/g, '-'), sound, about: `the ${sound}`, hits, slots: hits ? slots : slots.map(Number), note: hits ? most : Number(most),
+      heldMs: Math.round(median(notes.filter((n) => n.slot === most).map((n) => n.heldMs)) * 100) / 100,
+      ...(kept.volume ? { volume: kept.volume } : {}), current: 'game',
+      rows: [{ key: 'game', name: strudel ? instrumentName(strudel) : 'the game\'s voice', about: 'the instrument and voice the game plays', sound: strudel, map: { ...(kept.slots ? { slots: kept.slots } : {}), ...(kept.transpose ? { transpose: kept.transpose } : {}) }, versions: [take], current: '1', chat: [] }],
+      kept: { row: 'game', version: '1', volume: kept.volume },
+    })
+  }
+  const synth = cuesOf(RECIPES as Record<string, Recipe>, bandFile(tune)).some((g) => synthLayers((RECIPES as Record<string, Recipe>)[g[0]]).length)
+  const chart = chartOf(tune) as { cycles: number }
+  mkdirSync(dir, { recursive: true })
+  writeSet(dir, { kind: 'tune', name: tune, tune, why: `every sound of the ${tune} chart, ${cueWords(tune)}`, bars: chart.cycles, loopMs: Math.round(writtenMs(tune, text)), parts, ...(synth ? { synth: {} } : {}) } satisfies TuneSet)
+  return { id, made: true }
+}
+
+export function stemsHeard(s: TuneSet, pick: (p: Voiced) => { v: Take; volume: number } | null, url: (file: string) => string): Stem[] {
+  return s.parts.flatMap((p) => {
+    const x = pick(p)
+    const file = x?.v.files[s.tune]
+    return x && file ? [{ file: url(file), gain: gainOf(x.volume), ms: x.v.lengthMs ?? s.loopMs }] : []
+  })
+}
+
+export const keptPick = (p: Voiced) => { const r = p.rows.find((x) => x.key === p.kept?.row), v = r?.versions.find((x) => x.id === p.kept?.version); return v && !v.making ? { v, volume: p.kept!.volume } : null }
+
+export function pageMatches(setId: string): string[] {
+  const dir = dirOf(setId), s = readSet<TuneSet>(dir), file = bandFile(s.tune)
+  const stems = stemsHeard(s, keptPick, (f) => `stem:${join(dir, f)}`)
+  const audio = (u: string) => (u.startsWith('stem:') ? loadPcm(u.slice(5)) : fileAudio(u))
+  return cuesOf(RECIPES as Record<string, Recipe>, file).map((group) => {
+    const recipe = (RECIPES as Record<string, Recipe>)[group[0]]
+    const game = renderStereo(recipe), page = renderStereo(splitRecipe(recipe, file, stems, 1), 1, audio)
+    let signal = 0, rest = 0, most = 0
+    const n = Math.max(game.left.length, page.left.length)
+    for (const [a, b] of [[game.left, page.left], [game.right, page.right]]) for (let i = 0; i < n; i++) {
+      const d = (a[i] ?? 0) - (b[i] ?? 0)
+      signal += (a[i] ?? 0) ** 2; rest += d * d; most = Math.max(most, Math.abs(d))
+    }
+    const lufs = measure(game).lufs - measure(page).lufs
+    return `${group.join(' and ')}: ${stems.length} stems in place of ${s.tune}.wav; the difference is ${(10 * Math.log10(Math.max(rest, 1e-30) / signal)).toFixed(1)} dB under the cue, its largest sample ${(20 * Math.log10(Math.max(most, 1e-12))).toFixed(1)} dBFS; loudness differs by ${Math.abs(lufs).toFixed(3)} dB`
+  })
+}
+
+const CHARTS_TS = join(ROOT, 'client', 'band', 'charts.ts')
+const CUES_TS = join(ROOT, 'client', 'cues.ts')
+const LEVELS = (cues: string[]) => `import { level } from './tools/loudness.ts'
+import { RECIPES } from './client/cues.ts'
+console.log(JSON.stringify(Object.fromEntries(${JSON.stringify(cues)}.map((c) => [c, level(RECIPES[c]).lufs]))))`
+const levelsOf = (cues: string[]): Record<string, number> => JSON.parse(execFileSync('node', ['--input-type=module', '-e', LEVELS(cues)], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 24 }).trim().split('\n').at(-1)!)
+const tailLine = (tune: string) => new RegExp(`(\\n  '?${tune}'?: \\{[^}\\n]*tail: )([\\d.]+)`)
+
+export function keepCue(setId: string, say: (line: string) => void = console.log): string {
+  const dir = dirOf(setId), s = readSet<TuneSet>(dir), tune = s.tune, file = bandFile(tune)
+  let text = tuneText(tune)
+  const next = new Map<string, Kept>(), named: string[] = []
+  let longest = s.loopMs
+  for (const p of s.parts) {
+    const pick = pickIn(p)
+    if (!pick) continue
+    longest = Math.max(longest, pick.v.lengthMs ?? 0)
+    const volume = p.volume ?? 0
+    if (p.kept && p.kept.row === pick.row.key && p.kept.version === pick.v.id && p.kept.volume === volume) continue
+    text = withSound(text, p.sound, declOf(pick.row, pick.v, volume))
+    next.set(p.part, { row: pick.row.key, version: pick.v.id, volume })
+    named.push(`the ${p.sound} as ${pick.row.name} v${pick.v.id} “${pick.v.label}”${volume !== (p.kept?.volume ?? 0) ? ` at ${decibels(volume)}` : ''}`)
+  }
+  const synth = s.synth?.volume ?? 0
+  if (synth) named.push(`the synth layers at ${decibels(synth)}`)
+  if (!named.length) return 'the game already plays every pick and volume here'
+  const mark = (keeping: TuneSet['keeping'], said?: KeptSaid) => update<null, TuneSet>(dir, (now) => ({ set: { ...now, keeping, ...(said ? { keptSaid: said } : {}) }, out: null }))
+  mark({ since: new Date().toISOString(), pid: process.pid })
+  const cues = cuesOf(RECIPES as Record<string, Recipe>, file).flat()
+  const touched = [tuneFile(tune), CHARTS_TS, CUES_TS, RECORDS, CREDITS, MANIFEST, wavFile(tune)]
+  const before = new Map(touched.map((f) => [f, existsSync(f) ? readFileSync(f) : null]))
+  const t0 = performance.now()
+  try {
+    const was = levelsOf(cues)
+    const chart = chartOf(tune) as { cycles: number; tail: number }, body = writtenMs(tune) - chart.tail * 1000
+    const tail = Math.min(chart.tail + ONCE_CAP_S, Math.max(chart.tail, Math.ceil((longest - body) / 10) / 100))
+    const lengthened = tail > chart.tail
+    if (lengthened) {
+      const charts = readFileSync(CHARTS_TS, 'utf8')
+      if (!tailLine(tune).test(charts)) throw new Error(`client/band/charts.ts gives the ${tune} chart no tail to lengthen`)
+      writeFileSync(CHARTS_TS, charts.replace(tailLine(tune), `$1${tail}`))
+    }
+    writeFileSync(tuneFile(tune), text)
+    say(`wrote ${named.join('; ')} into client/band/${tune}.strudel${lengthened ? `; its tail from ${chart.tail} s to ${tail} s` : ''}; rendering it`)
+    try {
+      execFileSync('node', ['tools/band/band.ts', tune], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 24, stdio: ['ignore', 'pipe', 'pipe'] })
+    } catch (e) {
+      const out = `${(e as { stdout?: string }).stdout ?? ''}${(e as { stderr?: string }).stderr ?? ''}`.trim().split('\n').slice(-3).join('; ')
+      throw new Error(`the band render failed: ${out || (e as Error).message}`)
+    }
+    const ms = body + tail * 1000, k = gainOf(synth)
+    let source = readFileSync(CUES_TS, 'utf8')
+    for (const cue of cues) {
+      const r = rewritten(source, cue, (recipe) => recipe.map((l) => (playsFile(l, file) ? (lengthened ? { ...l, sustain: holdFor(l, ms) } : l) : synth ? { ...l, gain: Number(((l.gain ?? 1) * k).toPrecision(4)) } : l)))
+      if (r === null) throw new Error(`client/cues.ts has no one-line recipe for ${cue}`)
+      source = r
+    }
+    writeFileSync(CUES_TS, source)
+    const moved = levelsOf(cues), held: string[] = []
+    for (const cue of cues) {
+      const by = was[cue] - moved[cue]
+      if (Math.abs(by) < 0.05) continue
+      source = rescaled(source, cue, 10 ** (by / 20))!
+      held.push(`${cue} ${by > 0 ? 'up' : 'down'} ${Math.abs(by).toFixed(1)} dB`)
+    }
+    writeFileSync(CUES_TS, source)
+    const now = levelsOf(cues)
+    const said = `kept ${named.join('; ')}: rendered in ${Math.round((performance.now() - t0) / 1000)} s${lengthened ? `; the cue runs ${Math.round(ms)} ms, its band layer held to match` : ''}; ${held.length ? `to hold each cue where it was, the whole cue moved: ${held.join(', ')}` : 'each cue stayed within 0.05 dB of where it was'}; now ${cues.map((c) => `${c} ${now[c].toFixed(1)} LUFS`).join(', ')}`
+    update<null, TuneSet>(dir, (x) => ({ set: { ...x, keeping: null, keptSaid: { at: new Date().toISOString(), text: said, ok: true }, loopMs: Math.round(ms), ...(x.synth ? { synth: {} } : {}), parts: x.parts.map((p) => (next.has(p.part) ? { ...p, kept: next.get(p.part)! } : p)) }, out: null }))
+    say(said)
+    return said
+  } catch (e) {
+    for (const [f, b] of before) { if (!b) rmSync(f, { force: true }); else if (!existsSync(f) || !readFileSync(f).equals(b)) writeFileSync(f, b) }
+    const text = `not kept: ${(e as Error).message}; the chart, its WAV and the cues are back as they were`
+    mark(null, { at: new Date().toISOString(), text, ok: false })
+    throw new Error(text)
+  }
+}
+
+export const keepSet = (setId: string) => (playsOnce(readSet<TuneSet>(dirOf(setId)).tune) ? keepCue(setId) : keepTune(setId))

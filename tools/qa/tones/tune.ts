@@ -1,18 +1,18 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { decodeWav } from '../bench/audio.ts'
 import { envelope } from '../bench/analysis.ts'
 import { energySpectrum, mid, type Pcm } from '../bench/dsp.ts'
 import type { Loop } from '../../../client/band/groove.ts'
-import { loopFile } from '../../../client/band/charts.ts'
+import { CHARTS, isLoops, loopFile, type Chart, type Phrase } from '../../../client/band/charts.ts'
 import { kWeight } from '../../loudness.ts'
-import { codeOf, loopOf } from '../../band/loops.ts'
+import { codeOf, encodeFlac, loopOf } from '../../band/loops.ts'
 import { ROOT } from '../../band/manifest.ts'
 import type { Session } from '../../band/render.ts'
 import { withShared } from '../../band/shared.ts'
-import { label, num, soundsOf, withSound, type Sound } from '../../band/sounds.ts'
+import { label, num, soundText, soundsOf, withSound, type Sound } from '../../band/sounds.ts'
 import { eventsOf } from '../groove/events.ts'
 
 export const BAND = join(ROOT, 'client', 'band')
@@ -43,9 +43,35 @@ export const keptSound = (tune: string, sound: string): Sound => {
 }
 
 const BAR_MS = (bpm: number) => 240000 / bpm
-export const bpmOf = (text: string) => { const m = text.match(/setcpm\((\d+(?:\.\d+)?)\s*\/\s*4\)/); if (!m) throw new Error('the tune sets no setcpm(<bpm> / 4)'); return Number(m[1]) }
+export const cpmOf = (text: string) => {
+  const m = text.match(/setcpm\(([\d.\s/*+-]+)\)/)
+  if (!m) throw new Error('the chart sets no setcpm(<number>)')
+  return Number(new Function(`return (${m[1]})`)())
+}
+export const bpmOf = (text: string) => cpmOf(text) * 4
 
-export type Note = { at: number; slot: string; heldMs: number }
+export const ONCE_CAP_S = 3
+export const QUIET_DB = -40
+const FADE_S = 0.01
+const EDGE_S = 0.03
+
+export const chartOf = (tune: string): Chart => {
+  const c = (CHARTS as Record<string, Chart>)[tune]
+  if (!c) throw new Error(`client/band/charts.ts lists no chart ${tune}`)
+  return c
+}
+export const playsOnce = (tune: string) => !isLoops(chartOf(tune))
+export const writtenMs = (tune: string, text = tuneText(tune)) => { const c = chartOf(tune) as Phrase; return (c.cycles * 60000) / cpmOf(text) + c.tail * 1000 }
+export const onceStem = (tune: string, sound: string): Loop => ({ name: tune, sound, sizes: [], bars: (chartOf(tune) as Phrase).cycles, pan: null, send: null })
+export const stemsOf = (tune: string, sound: string): Loop[] => (playsOnce(tune) ? [onceStem(tune, sound)] : layersOf(tune, sound))
+
+export const LINE = /^\$:[^\n]*(?:\n[ \t]+[^\n]*)*/gm
+export const aloneOnce = (text: string, sound: string) => {
+  const own = new RegExp(`\\.apply\\(${label(sound)}\\)`)
+  return text.replace(LINE, (line) => (own.test(line) ? line : `_${line}`))
+}
+
+export type Note = { at: number; slot: string; heldMs: number; hit?: true }
 
 const orbitOf = (text: string, layer: string) => {
   const block = text.split(/\n\s*\n/).find((b) => b.startsWith(`${layer}:`))
@@ -62,6 +88,19 @@ export async function notesOf(text: string, sound: string, loops: Loop[]): Promi
   const memo = notesMemo.get(key)
   if (memo) return memo
   const bar = BAR_MS(bpmOf(text))
+  if (loops.length === 1 && !loops[0].sizes.length) {
+    const { noteToMidi } = await import('@strudel/core')
+    const { haps } = await eventsOf(withShared(aloneOnce(bare, sound)), 0, loops[0].bars)
+    const seen = new Map<string, Note>()
+    for (const h of haps) {
+      const at = Math.round(h.begin * bar * 1000) / 1000, v = h.value
+      const slot = String(typeof v.note === 'string' ? noteToMidi(v.note) : v.note ?? v.n ?? v.s ?? '')
+      seen.set(`${at}|${slot}`, { at, slot, heldMs: (v.duration === undefined ? h.duration : Number(v.duration)) * bar, ...(v.note === undefined ? { hit: true as const } : {}) })
+    }
+    const out = { [loops[0].name]: [...seen.values()].sort((a, b) => a.at - b.at) }
+    notesMemo.set(key, out)
+    return out
+  }
   const { haps } = await eventsOf(withShared(bare), 0, CYCLES)
   const out = Object.fromEntries(loops.map((loop) => {
     const orbit = orbitOf(text, loop.name), period = loop.bars * bar
@@ -136,7 +175,19 @@ export function evened(even: Record<string, number>, gaps: Gaps): { even: Record
 const decodeFile = (path: string): Pcm => decodeWav(path.endsWith('.flac') ? execFileSync('ffmpeg', ['-loglevel', 'error', '-i', path, '-f', 'wav', 'pipe:1'], { maxBuffer: 1 << 28 }) : readFileSync(path))
 export const loadPcm = decodeFile
 
-export function referenceOf(tune: string, sound: string, loops: Loop[]): Record<string, Float32Array> {
+const REFS = join(ROOT, 'cache', 'tones', 'refs')
+
+export async function referenceOf(session: Session, tune: string, sound: string, loops: Loop[]): Promise<Record<string, Float32Array>> {
+  if (playsOnce(tune)) {
+    const kept = keptSound(tune, sound), text = withSound(tuneText(tune), sound, { ...kept, volume: 0 })
+    const file = join(REFS, `${createHash('sha256').update(withShared(aloneOnce(text, sound))).update(JSON.stringify(chartOf(tune))).digest('hex').slice(0, 24)}.flac`)
+    if (!existsSync(file)) {
+      const l = await renderOnce(session, text, tune, sound, true)
+      mkdirSync(REFS, { recursive: true })
+      writeFileSync(file, encodeFlac(l.pcm, l.stereo ? 2 : 1))
+    }
+    return { [tune]: powerOf(decodeFile(file)) }
+  }
   const volume = keptSound(tune, sound).volume, k = 10 ** (-volume / 20)
   return Object.fromEntries(loops.map((loop) => {
     const path = join(ROOT, 'client', 'public', loopFile(tune, loop.name))
@@ -157,18 +208,37 @@ export async function renderLayer(session: Session, text: string, loop: Loop, st
   return { pcm: loopOf(r.pcm, 1 / r.cps, CYCLES, l), stereo, problems: r.problems.filter((p) => !/true peak/.test(p)) }
 }
 
+export async function renderOnce(session: Session, text: string, tune: string, sound: string, asKept: boolean): Promise<Layered> {
+  const chart = chartOf(tune) as Phrase
+  const r = await session.render(withShared(aloneOnce(text, sound)), { channels: chart.channels, cycles: chart.cycles, tail: chart.tail + ONCE_CAP_S })
+  const written = Math.ceil((chart.cycles / r.cps + chart.tail) * r.pcm.rate), most = written + Math.round(ONCE_CAP_S * r.pcm.rate)
+  const quiet = 10 ** (QUIET_DB / 20), step = Math.round(0.01 * r.pcm.rate)
+  let last = 0
+  for (const x of [r.pcm.left, r.pcm.right]) for (let i = x.length - 1; i > last; i--) if (Math.abs(x[i]) > quiet) { last = i; break }
+  const end = asKept ? written : Math.min(most, Math.max(written, Math.ceil((last + (EDGE_S + FADE_S) * r.pcm.rate) / step) * step))
+  const fade = Math.round(FADE_S * r.pcm.rate)
+  const cut = (x: Float32Array) => { const y = x.slice(0, end); for (let i = 0; i < fade; i++) y[end - fade + i] *= 1 - (i + 1) / fade; return y }
+  const left = cut(r.pcm.left), right = chart.channels === 1 ? left : cut(r.pcm.right)
+  return { pcm: { rate: r.pcm.rate, left, right }, stereo: chart.channels === 2, problems: r.problems.filter((p) => !/true peak|still sounds/.test(p)) }
+}
+
+export const pastOf = (tune: string, l: Layered, text?: string) => Math.max(0, Math.round((l.pcm.left.length / l.pcm.rate) * 1000 - writtenMs(tune, text)))
+
 export const scaled = (p: Pcm, k: number): Pcm => { const left = p.left.map((v) => v * k); return { rate: p.rate, left, right: p.right === p.left ? left : p.right.map((v) => v * k) } }
 
 export type Levelled = { layers: Record<string, Layered>; even: Record<string, number>; level: number; gap: number; spread: number; renders: number; seconds: number }
 
+export const sameSound = (a: Omit<Sound, 'volume'>, b: Omit<Sound, 'volume'>) => soundText('x', { ...a, volume: 0 }) === soundText('x', { ...b, volume: 0 })
+
 export async function levelled(session: Session, tune: string, sound: string, s: Omit<Sound, 'volume'>): Promise<Levelled> {
-  const t0 = Date.now(), base = tuneText(tune), loops = layersOf(tune, sound), bar = BAR_MS(bpmOf(base))
-  const notes = await notesOf(base, sound, loops), ref = referenceOf(tune, sound, loops)
-  const sends = SENDS.test(s.voice), wide = WIDE.test(s.voice)
+  const t0 = Date.now(), base = tuneText(tune), loops = stemsOf(tune, sound), bar = BAR_MS(bpmOf(base)), once = playsOnce(tune)
+  const sends = SENDS.test(s.voice), wide = WIDE.test(s.voice), asKept = sameSound(s, keptSound(tune, sound))
   const all = (voice: string, even: Record<string, number>, level: number) => {
     const text = withSound(base, sound, { ...s, voice, even, level, volume: 0 })
-    return Promise.all(loops.map(async (l) => [l.name, await renderLayer(session, text, l, wide || l.pan === 'stereo')] as const)).then(Object.fromEntries) as Promise<Record<string, Layered>>
+    return Promise.all(loops.map(async (l) => [l.name, once ? await renderOnce(session, text, tune, sound, asKept) : await renderLayer(session, text, l, wide || l.pan === 'stereo')] as const)).then(Object.fromEntries) as Promise<Record<string, Layered>>
   }
+  if (asKept) return { layers: await all(s.voice, s.even ?? {}, s.level), even: s.even ?? {}, level: s.level, gap: 0, spread: 0, renders: 1, seconds: (Date.now() - t0) / 1000 }
+  const notes = await notesOf(base, sound, loops), ref = await referenceOf(session, tune, sound, loops)
   let even = { ...(s.even ?? {}) }, level = s.level, renders = 0
   for (;;) {
     const layers = await all(sends ? `${s.voice}${DRY}` : s.voice, even, level)

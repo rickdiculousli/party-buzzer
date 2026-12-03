@@ -15,13 +15,14 @@ export type Tune = { name: string; intensity: number }
 export type Sound = { part: string; name: string; stems: Record<string, string | null>; gaps?: Record<string, { shortest: number; usual: number } | null> }
 export type ToneSet = { kind?: undefined; why: string; ref: string; commit: string; bed: string; bars: number; loopMs: number; tunes: Tune[]; band: Sound[]; parts: Part[] }
 
-export type Take = { id: string; label: string; how: string; voice: string; from: string | null; at: string; files: Record<string, string>; note: string; stereo?: string[]; level: number; even?: Record<string, number>; shape: number[]; spanMs: number; ringMs: number; madeIn?: number; making?: true }
+export type Take = { id: string; label: string; how: string; voice: string; from: string | null; at: string; files: Record<string, string>; note: string; stereo?: string[]; level: number; even?: Record<string, number>; shape: number[]; spanMs: number; ringMs: number; lengthMs?: number; madeIn?: number; making?: true }
 export type Instrument = { key: string; name: string; about: string; sound: string; map: Pick<Declared, 'slots' | 'transpose'>; versions: Take[]; current?: string; chat?: Said[]; pending?: Row['pending']; session?: string }
 export type Kept = { row: string; version: string; volume: number }
 export type Voiced = { part: string; sound: string; about: string; hits: boolean; slots: (number | string)[]; note: number | string; heldMs: number; volume?: number; current?: string; rows: Instrument[]; kept?: Kept; adding?: Adding | null; added?: Added }
 export type Keeping = { since: string; pid: number }
 export type KeptSaid = { at: string; text: string; ok: boolean }
-export type TuneSet = { kind: 'tune'; name: string; tune: string; from?: string; why: string; bars: number; loopMs: number; parts: Voiced[]; keeping?: Keeping | null; keptSaid?: KeptSaid }
+export type Synth = { volume?: number }
+export type TuneSet = { kind: 'tune'; name: string; tune: string; from?: string; why: string; bars: number; loopMs: number; parts: Voiced[]; synth?: Synth; keeping?: Keeping | null; keptSaid?: KeptSaid }
 export type AnySet = ToneSet | TuneSet
 export const isTune = (s: { kind?: string }): s is TuneSet => s.kind === 'tune'
 
@@ -74,7 +75,11 @@ export function checkVolume(body: unknown): Volume | string {
   return volumeError(b.volume) ?? { set: b.set as string, part: b.part as string, volume: b.volume as number }
 }
 
+export const SYNTH = 'synth'
+
 export function setVolume<S extends Base>(set: S, part: string, db: number): S {
+  const synth = (set as { synth?: Synth }).synth
+  if (part === SYNTH && synth) return { ...set, synth: { ...synth, volume: db } }
   if (!set.parts.some((p) => p.part === part)) throw new Error(`the set has no part ${part}`)
   return { ...set, parts: set.parts.map((p) => (p.part === part ? { ...p, volume: db } : p)) }
 }

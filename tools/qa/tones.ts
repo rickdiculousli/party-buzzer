@@ -7,7 +7,7 @@ import { octaveOf } from './tones/tune.ts'
 import { measures, table } from './tones/measure.ts'
 import { LEVEL_MAX_DB, cutSlots, encodeFloatWav, flac, noteSlot, ringMs, peakOf, phonOf, levelSlots, refChart, shapeOf, spriteChart, stage, type Stage } from './tones/render.ts'
 import { NAME, ROUTE_WORDS, SOUND, VERSION, appendVersion, setVolume, nextId, readSet, rowOf, slug, update, writeSet, isTune, type AnySet, type Instrument, type Part, type Row, type Sound, type ToneSet, type Tune, type TuneSet, type Version } from './tones/set.ts'
-import { compareMove, keepTune, makeAll, makeTake, moveStructure, partIn, unmade, voiceError } from './tones/tuneset.ts'
+import { compareMove, cueSet, keepSet, makeAll, makeTake, moveStructure, onceCharts, pageMatches, partIn, unmade, voiceError } from './tones/tuneset.ts'
 import { renderNote, tuneText } from './tones/tune.ts'
 import { mappingOf, withSound } from '../band/sounds.ts'
 import { VOLUME_MAX, VOLUME_MIN, decibels, volumeError } from './tones/volume.ts'
@@ -48,6 +48,9 @@ const USAGE = `npm run tones -- <command>
       that took it over its loudness ceiling or left the full band outside its loudness band, and names a band size still outside its own
   refresh <set>
       renders each sound of the set's bed and each version's line again in each tune, stored as FLAC
+  cues [<chart> ...]
+      a tune set for each phrase chart (every one by default), named after it, each sound's first row the instrument the game
+      plays; a second run makes only what is missing
   sounds [<name>]
       the sounds a row can be made from, as JSON; with a name, that sound's recordings by variant number, or the names containing it
 
@@ -458,6 +461,28 @@ async function move(): Promise<void> {
   if (lost || waiting) process.exitCode = 1
 }
 
+async function cues(): Promise<void> {
+  const all = onceCharts(), wanted = words.slice(1).length ? words.slice(1) : all
+  for (const w of wanted) if (!all.includes(w)) throw new Error(`no phrase chart ${w}: one of ${all.join(', ')}`)
+  const band = await openBand(), failed: string[] = []
+  try {
+    for (const tune of wanted) {
+      try {
+        const { id, made } = await cueSet(tune)
+        const { made: n, failed: f } = await makeAll(band, id, () => {})
+        failed.push(...f.map((x) => `${id} ${x}`))
+        console.log(`${id}: ${made ? 'a new set' : 'the set was there'}${n ? `, ${n} ${n === 1 ? 'version' : 'versions'} made` : ''}${f.length ? `, ${f.length} not made` : ''}`)
+        if (!f.length) for (const line of pageMatches(id)) console.log(`  with every pick kept, the page's ${line}`)
+      } catch (e) {
+        failed.push(`${tune}: ${(e as Error).message.split('\n')[0]}`)
+      }
+    }
+  } finally {
+    await band.close()
+  }
+  if (failed.length) throw new Error(`not finished, run it again: ${failed.join('; ')}`)
+}
+
 function volume(): void {
   const set = named(words[1], 'set'), partName = named(words[2], 'part'), text = need(words[3], 'a volume in dB')
   const db = /^[+-]?\d+(\.\d+)?$/.test(text) ? Number(text) : NaN
@@ -540,9 +565,10 @@ if (import.meta.main) {
     else if (command === 'version') await newVersion()
     else if (command === 'volume') volume()
     else if (command === 'move') await move()
-    else if (command === 'keep') keepTune(named(words[1], 'set'))
+    else if (command === 'keep') keepSet(named(words[1], 'set'))
     else if (command === 'refresh') await refresh()
     else if (command === 'sounds') await sounds()
+    else if (command === 'cues') await cues()
     else console.log(USAGE)
   } catch (err) {
     console.error((err as Error).message)

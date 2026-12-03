@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { CHARTS, type Chart, isVoice } from '../../../client/band/charts.ts'
 import { writtenNotes } from '../../band/reference.ts'
+import { withShared } from '../../band/shared.ts'
 import { decodeWav } from './audio.ts'
 import { levels, type Repeat, repeatsIn, TELEMETRY_FLOOR } from './analysis.ts'
 import { db10, mid, type Pcm } from './dsp.ts'
@@ -65,7 +66,7 @@ export async function bandLayer(layer: Layer, recipe: Layer[], read: Read, rateS
   if (!wav || !code) return null
   const pcm = decodeWav(wav)
   const headMs = layer.head ?? 0
-  const written = onsetGroups((await writtenNotes(code.toString(), entry && !isVoice(entry) ? entry.cycles : 1)).map((n) => n.at * 1000)).filter((ms) => ms >= headMs)
+  const written = onsetGroups((await writtenNotes(withShared(code.toString(), read(join('client', 'band', 'shared.strudel'))?.toString() ?? ''), entry && !isVoice(entry) ? entry.cycles : 1)).map((n) => n.at * 1000)).filter((ms) => ms >= headMs)
   const late = arrivals(pcm, written)
   const heads = recipe.filter((l) => !fileOf(l) && (l.attack ?? 0) <= BEAT.headAttackMs).map((l) => ((l.delay ?? 0) + (l.attack ?? 0)) / rateScale)
   const behind = written.flatMap((ms, i) => {
