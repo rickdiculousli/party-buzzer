@@ -65,12 +65,27 @@ export function stemsHeard(s: TuneSet, pick: (p: Voiced) => Sounding, url: (file
   })
 }
 
-export function synthHeard(s: TuneSet, pick: (p: Voiced) => Sounding, url: (file: string) => string): Layer[] {
+export const keptPick = (p: Voiced): Sounding => {
+  const r = p.rows.find((x) => x.key === p.kept?.row), v = (r?.versions as (Take | Patch)[] | undefined)?.find((x) => x.id === p.kept?.version)
+  return r && v && !v.making ? { row: r, v, volume: p.kept!.volume } : null
+}
+
+export function factorOf(recipe: Recipe, lane: Voiced, band: string | null, toSynth: boolean): number {
+  const k = keptPick(lane)
+  if (!k || isSynth(k.row) !== toSynth) return 1
+  const now = recipe.filter((l) => !band || !playsFile(l, band))
+  const sum = (ls: Layer[]) => ls.reduce((a, l) => a + (l.gain ?? 1), 0)
+  const want = isSynth(k.row) ? sum((k.v as Patch).layers) * gainOf(k.volume) : gainOf(k.volume)
+  return want > 0 && now.length ? sum(now) / want : 1
+}
+
+export function synthHeard(s: TuneSet, recipe: Recipe, band: string | null, pick: (p: Voiced) => Sounding, url: (file: string) => string): Layer[] {
   const lane = s.parts.find((p) => p.part === SYNTH), x = lane && pick(lane)
   if (!lane || !x) return []
-  if (isSynth(x.row)) return scaledLayers((x.v as Patch).layers, gainOf(x.volume))
+  const k = gainOf(x.volume) * factorOf(recipe, lane, band, isSynth(x.row))
+  if (isSynth(x.row)) return scaledLayers((x.v as Patch).layers, k)
   const v = x.v as Take, file = v.files[synthChart(s.name)], game = lane.rows.find(isSynth)?.versions[0]?.layers ?? []
-  return file ? [stemLayer(url(file), v.lengthMs ?? s.loopMs, onsetOf(game), gainOf(x.volume), sendsOf(game))] : []
+  return file ? [stemLayer(url(file), v.lengthMs ?? s.loopMs, onsetOf(game), k, sendsOf(game))] : []
 }
 
 export const onsetOf = (layers: Layer[]) => (layers.length ? Math.min(...layers.map((l) => l.delay ?? 0)) : 0)

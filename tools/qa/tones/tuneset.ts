@@ -16,7 +16,7 @@ import { CHARTS, bandFile, isLoops, isImpulse, isVoice, loopFile, type Chart, ty
 import { HEARD_ON, RECIPES, span } from '../../../client/cues.ts'
 import type { Layer, Recipe } from '../../../client/synth.ts'
 import { allAbove, rightFrom } from '../../../client/sketch.ts'
-import { CUE, SYNTH, cueRecipe, cuesOf, groupsOf, isSynth, keptRecipe, playsFile, scaledLayers, sendsOf, stemLayer, stemsHeard, synthChart, synthHeard, synthLayers, tailFor, type Sounding } from './cue.ts'
+import { CUE, SYNTH, cueRecipe, factorOf, keptPick, cuesOf, groupsOf, isSynth, keptRecipe, playsFile, scaledLayers, sendsOf, stemLayer, stemsHeard, synthChart, synthHeard, synthLayers, tailFor, type Sounding } from './cue.ts'
 import { RATE, fileAudio, level, measure, renderStereo, rescaled, rewritten } from '../../loudness.ts'
 import { character } from '../sound.ts'
 import { chartText, checkLayers, linesOf, noteName, playedOf } from './synth.ts'
@@ -522,15 +522,14 @@ export async function cueSet(g: Group): Promise<{ id: string; made: boolean; sai
   return { id: g.id, made: true, said }
 }
 
-export const keptPick = (p: Voiced): Sounding => { const r = p.rows.find((x) => x.key === p.kept?.row), v = r?.versions.find((x) => x.id === p.kept?.version); return r && v && !v.making ? { row: r, v, volume: p.kept!.volume } : null }
 
 export function pageMatches(setId: string): string[] {
   const dir = dirOf(setId), s = readSet<TuneSet>(dir), band = bandOf(s)
-  const stems = stemsHeard(s, keptPick, (f) => `stem:${join(dir, f)}`), synth = synthHeard(s, keptPick, (f) => `stem:${join(dir, f)}`)
+  const stems = stemsHeard(s, keptPick, (f) => `stem:${join(dir, f)}`), synth = (recipe: Recipe) => synthHeard(s, recipe, band ? bandFile(band) : null, keptPick, (f) => `stem:${join(dir, f)}`)
   const audio = (u: string) => (u.startsWith('stem:') ? loadPcm(u.slice(5)) : fileAudio(u))
   return groupsOf(recipes(), cuesIn(s)).map((group) => {
     const recipe = recipes()[group[0]]
-    const game = renderStereo(recipe), page = renderStereo(cueRecipe(recipe, band ? bandFile(band) : null, stems, synth), 1, audio)
+    const game = renderStereo(recipe), page = renderStereo(cueRecipe(recipe, band ? bandFile(band) : null, stems, synth(recipe)), 1, audio)
     let signal = 0, rest = 0, most = 0
     const n = Math.max(game.left.length, page.left.length)
     for (const [a, b] of [[game.left, page.left], [game.right, page.right]]) for (let i = 0; i < n; i++) {
@@ -572,15 +571,6 @@ export function trimmed(rules: string, cue: string, by: number): string {
   const { trim: _, ...rest } = entry
   const next = JSON.stringify(trim ? { ...rest, trim } : rest).replace(/,"/g, ', "').replace(/":/g, '": ')
   return rules.replace(line, `$1${next}$3`)
-}
-
-function factorOf(recipe: Recipe, lane: Voiced, band: string | null): number {
-  const k = keptPick(lane)
-  if (!k) return 1
-  const now = recipe.filter((l) => !band || !playsFile(l, bandFile(band)))
-  const sum = (ls: Layer[]) => ls.reduce((a, l) => a + (l.gain ?? 1), 0)
-  const want = isSynth(k.row) ? sum((k.v as Patch).layers) * gainOf(k.volume) : gainOf(k.volume)
-  return want > 0 && now.length ? sum(now) / want : 1
 }
 
 const run = (args: string[]) => {
@@ -648,7 +638,7 @@ export function keepCue(setId: string, say: (line: string) => void = console.log
           run(['tools/band/band.ts'])
         }
         const layers = (synthPick.v as Patch).layers
-        synth = (recipe) => scaledLayers(layers, gainOf(volume) * factorOf(recipe, lane, band))
+        synth = (recipe) => scaledLayers(layers, gainOf(volume) * factorOf(recipe, lane, band ? bandFile(band) : null, true))
       } else {
         const v = synthPick.v as Take, score = scoreOf(lane)
         const tail = tailFor(v.lengthMs ?? score.cycleMs, score.cycleMs, SYNTH_TAIL, ONCE_CAP_S)
@@ -658,7 +648,7 @@ export function keepCue(setId: string, say: (line: string) => void = console.log
         say(`wrote the synth as ${synthPick.row.name} v${v.id} into client/band/${own}.strudel; rendering it`)
         run(['tools/band/band.ts', own])
         const ms = score.cycleMs + tail * 1000, game = gameLayers(lane)
-        synth = (recipe) => [stemLayer(bandFile(own), ms, score.onsetMs, gainOf(volume) * factorOf(recipe, lane, band), sendsOf(game))]
+        synth = (recipe) => [stemLayer(bandFile(own), ms, score.onsetMs, gainOf(volume) * factorOf(recipe, lane, band ? bandFile(band) : null, false), sendsOf(game))]
       }
     }
     let source = readFileSync(CUES_TS, 'utf8')

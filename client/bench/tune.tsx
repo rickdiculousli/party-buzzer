@@ -210,7 +210,7 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
   }
 
   const heardNow = (p: Voiced): Sounding => (audible(p) ? { ...soundingOf(p), volume: volumeOf(p) } : null)
-  const playedRecipe = () => cueRecipe(recipe, file, stemsHeard(set, heardNow, (f) => url(id, f)), [...synthHeard(set, heardNow, (f) => url(id, f)), ...loose])
+  const playedRecipe = () => cueRecipe(recipe, file, stemsHeard(set, heardNow, (f) => url(id, f)), [...synthHeard(set, recipe, file, heardNow, (f) => url(id, f)), ...loose])
   const cueMs = once ? Math.max(set.loopMs, ...set.parts.filter((p) => p.part !== SYNTH).map((p) => { const v = soundingOf(p).v; return isPatch(v) ? 0 : v.lengthMs ?? 0 })) : 0
   const [playedMs, setPlayedMs] = useState(0)
   const playOnce = async () => {
