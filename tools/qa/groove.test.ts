@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { FLOOR, barText, barsText, control, eventsOf, grid, straightened, synthLayer, type Event, type Layer, type Pick } from './groove/tune.ts'
+import { FLOOR, layoutsOf, periodOf, barText, barsText, control, eventsOf, grid, straightened, synthLayer, type Event, type Layer, type Pick } from './groove/tune.ts'
 import { loopConvolve } from './groove/room.ts'
 import { bandGaps, noteGaps } from './groove/tone.ts'
 import { grooveFile } from './bench/serve.ts'
@@ -39,6 +39,7 @@ test('a driven synth keeps its drive fixed and takes each note\'s level after it
 test('the groove page reads only its own files', () => {
   assert.deepEqual(grooveFile('/game.keys.full.flac'), { path: 'game.keys.full.flac', type: 'audio/flac' })
   assert.deepEqual(grooveFile('/tune.json?x=1'), { path: 'tune.json', type: 'application/json' })
+  assert.deepEqual(grooveFile('/strudel.melody_full.flac'), { path: 'strudel.melody_full.flac', type: 'audio/flac' })
   for (const bad of ['/../tones/groove/tones.json', '/levels.json', '/a/b.flac', '/x.wav']) assert.equal(grooveFile(bad), null, bad)
 })
 
@@ -68,4 +69,20 @@ test('a copy 2 dB louder sits 2 dB off on every note and in every band', () => {
   const mine = game.map((v) => v * 10 ** (2 / 20))
   for (const g of noteGaps(game, mine, rate, [0, 1000, 2000, 3000], 4000)) assert.ok(Math.abs(g.gap - 2) < 1e-6)
   for (const b of bandGaps(game, mine, rate)) assert.ok(Math.abs(b.gap - 2) < 1e-6)
+})
+
+test('a bigger band\'s extra notes are their own layer when the sizes nest, and each size has its own layer when they do not', () => {
+  const at = (step: number, gain = 1): Event => ({ bar: 0, step, layers: [{ source: 'sine', gain }] })
+  const nested = layoutsOf('hat', 'shaker', { quiet: [], bass: [], drums: [at(0)], full: [at(0), at(3)] }, 1)
+  assert.deepEqual(nested.map((l) => [l.name, l.sizes.join()]), [['shaker', 'drums,full'], ['shaker_full', 'full']])
+  const apart = layoutsOf('mallet', 'melody', { quiet: [at(0), at(3)], bass: [at(0), at(3)], drums: [at(0), at(2)], full: [at(0), at(2), at(5)] }, 1)
+  assert.deepEqual(apart.map((l) => [l.name, l.sizes.join(), l.events.length]), [['melody_quiet_bass', 'quiet,bass', 2], ['melody_drums', 'drums', 2], ['melody_full', 'full', 3]])
+})
+
+test('the steps a layer plays the same every bar become a one-bar loop beside the rest', () => {
+  const ev = (bar: number, step: number): Event => ({ bar, step, layers: [{ source: 'noise', gain: 1 }] })
+  const events = [0, 1, 2, 3].flatMap((b) => [ev(b, 0), ev(b, 8), ...(b === 2 ? [ev(b, 3)] : [])])
+  const layers = layoutsOf('kick', 'beat head', { quiet: [], bass: [], drums: events, full: events }, 4)
+  assert.deepEqual(layers.map((l) => [l.name, l.bars, l.events.length]), [['beat_head_beat', 1, 8], ['beat_head', 4, 1]])
+  assert.equal(periodOf([0, 1, 2, 3].map((b) => ev(b, b % 2 ? 4 : 0)), 4), 2)
 })

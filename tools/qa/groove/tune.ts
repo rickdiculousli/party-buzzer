@@ -108,9 +108,8 @@ function synthChain(l: Layer): string {
   return `.s("${source}")${glide}${env}${filter}${drive}`
 }
 
-export function bandLayer(pick: Pick, events: Event[], bars: number, orbit: number): string {
+export function bandLayer(pick: Pick, events: Event[], bars: number, orbit: number, top = Math.max(...events.map((e) => e.layers[0].gain ?? 1))): string {
   const slot = (e: Event) => Math.round((e.layers[0].head ?? 0) / pick.chartMs)
-  const top = Math.max(...events.map((e) => e.layers[0].gain ?? 1))
   const perSlot = [...pick.voice.matchAll(/\.([a-z]+)\("<([^">]+)>"\)/g)].filter((m) => m[2].trim().split(/\s+/).length === pick.slotGain.length)
   let voice = pick.voice
   for (const m of perSlot) voice = voice.replace(m[0], '')
@@ -121,9 +120,8 @@ export function bandLayer(pick: Pick, events: Event[], bars: number, orbit: numb
     + `.orbit(${orbit}).postgain(${num(pick.level)}).swingBy(${SWING}, 8)${early(events)}`
 }
 
-export function synthLayer(pick: Pick, events: Event[], bars: number, orbit: number): string {
+export function synthLayer(pick: Pick, events: Event[], bars: number, orbit: number, top = Math.max(...events.map((e) => e.layers[0].gain ?? 1))): string {
   const first = events[0].layers
-  const top = Math.max(...events.map((e) => e.layers[0].gain ?? 1))
   const rel = (e: Event) => (e.layers[0].gain ?? 1) / top
   const length = (k: number) => control(events, bars, (e) => held(e.layers[k]))
   const tail = `.orbit(${orbit}).swingBy(${SWING}, 8)`
@@ -141,7 +139,52 @@ export function synthLayer(pick: Pick, events: Event[], bars: number, orbit: num
 
 export const label = (name: string) => name.replace(/\W+/g, '_')
 
-export function tuneText(picks: Pick[], eventsByPart: Record<string, Event[]>, bars: number, synth: (part: string) => boolean): string {
-  const layers = picks.map((p, i) => `${label(p.name)}: ${synth(p.part) ? synthLayer(p, eventsByPart[p.part], bars, i + 1) : bandLayer(p, eventsByPart[p.part], bars, i + 1)}`)
+export const SIZES = ['quiet', 'bass', 'drums', 'full'] as const
+export type Size = (typeof SIZES)[number]
+export type Layout = { name: string; part: string; sizes: Size[]; bars: number; events: Event[] }
+export type Send = { kind: 'room' | 'hall'; gain: number }
+export type Loop = { name: string; sound: string; sizes: Size[]; bars: number; pan: number | null | 'stereo'; send: Send | null }
+
+const noteKey = (e: Event) => `${e.step}|${JSON.stringify(e.layers)}`
+const placed = (e: Event) => `${e.bar}|${noteKey(e)}`
+const inBar = (events: Event[], b: number, step?: number) => events.filter((e) => e.bar === b && (step === undefined || e.step === step)).map(noteKey).sort().join(';')
+
+export function periodOf(events: Event[], bars: number): number {
+  return [1, 2, 4, 8].find((p) => bars % p === 0 && Array.from({ length: bars }, (_, b) => inBar(events, b) === inBar(events, b % p)).every(Boolean)) ?? bars
+}
+
+export function layoutsOf(part: string, name: string, bySize: Record<Size, Event[]>, bars: number): Layout[] {
+  const sets = SIZES.map((s) => new Set(bySize[s].map(placed)))
+  const playing = SIZES.filter((_, i) => sets[i].size)
+  const nested = SIZES.every((_, i) => i === 0 || [...sets[i - 1]].every((k) => sets[i].has(k)))
+  const all = new Map(SIZES.flatMap((s) => bySize[s].map((e) => [placed(e), e] as const)))
+  const groups = new Map<string, { sizes: Size[]; events: Event[] }>()
+  const add = (sizes: Size[], e: Event) => { const g = groups.get(sizes.join('+')) ?? { sizes, events: [] }; g.events.push(e); groups.set(sizes.join('+'), g) }
+  if (nested) for (const [k, e] of all) add(SIZES.filter((_, i) => sets[i].has(k)), e)
+  else for (const [k, e] of all) for (const s of new Set(SIZES.flatMap((size, i) => (sets[i].has(k) ? [[...sets[i]].sort().join()] : [])))) add(SIZES.filter((_, i) => [...sets[i]].sort().join() === s), e)
+  return [...groups.values()].flatMap(({ sizes, events }) => {
+    const base = label(name) + (sizes.join() === playing.join() ? '' : `_${sizes.join('_')}`)
+    const beat = new Set(Array.from({ length: STEPS }, (_, s) => s).filter((s) => inBar(events, 0, s) && Array.from({ length: bars }, (_, b) => inBar(events, b, s) === inBar(events, 0, s)).every(Boolean)))
+    const kept = events.filter((e) => beat.has(e.step)), rest = events.filter((e) => !beat.has(e.step))
+    const parts = kept.length && rest.length ? [{ name: `${base}_beat`, events: kept }, { name: base, events: rest }] : [{ name: base, events }]
+    return parts.map((x) => ({ ...x, part, sizes, bars: periodOf(x.events, bars) }))
+  })
+}
+
+export function loopOf(layout: Layout, sound: string): Loop {
+  const layers = layout.events.flatMap((e) => e.layers)
+  const pans = new Set(layers.map((l) => (l.pan === undefined ? null : panOf(l.pan))))
+  const pan = pans.size > 1 ? 'stereo' : [...pans][0]
+  const kind = layers[0].room ? 'room' : layers[0].hall ? 'hall' : null
+  if (kind && !layers.every((l) => l[kind] === layers[0][kind])) throw new Error(`${layout.name} sends its notes to the ${kind} at different amounts`)
+  const amount = kind ? layers[0][kind]! : 0
+  return { name: layout.name, sound, sizes: layout.sizes, bars: layout.bars, pan, send: kind ? { kind, gain: Number((amount * (typeof pan === 'number' ? Math.SQRT1_2 : 1)).toPrecision(6)) } : null }
+}
+
+export function tuneText(picks: Pick[], layouts: Layout[], bars: number, synth: (part: string) => boolean, tops: Record<string, number>): string {
+  const layers = layouts.map((l, i) => {
+    const pick = picks.find((p) => p.part === l.part)!
+    return `${l.name}: ${synth(l.part) ? synthLayer(pick, l.events, bars, i + 1, tops[l.part]) : bandLayer(pick, l.events, bars, i + 1, tops[l.part])}`
+  })
   return `setcpm(${BPM} / 4)\nconst ms = (x) => reify(x).mul(${BPM} / 240000)\n\n${layers.join('\n\n')}\n`
 }

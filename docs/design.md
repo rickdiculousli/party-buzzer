@@ -481,9 +481,10 @@ crack, the kick, the sub, the thud, the air), the level and the room and hall se
 sits in the same room as every other cue. A short chime (the join, the
 buzzers opening, the phone's open, the sketch and poker signals) stays a
 synthesized tone, a click at its front and a buttery body; not every sound
-needs an instrument. Both beds are synthesized; a bed's part can play a voice
-chart: one pitch or hit per slot, picked by `music.ts`, which keeps the beat. A chart renders
-dry, with no reverb of its own, and its sounds are Strudel's default sounds.
+needs an instrument. The tension is synthesized and can play a voice chart for
+a part: one pitch or hit per slot, picked by `music.ts`, which keeps the beat.
+The groove is one Strudel tune played from loops. A chart renders dry, with no
+reverb of its own, and its sounds are Strudel's default sounds.
 
 A hero is built in layers, each in its own band with its own envelope, so the
 ear hears a sequence and not one block: a crack above 2 kHz that is gone in
@@ -686,13 +687,14 @@ turn, guess and near-guess cues; Poker's tick, clock, refusal, reaction,
 check, chips and cards) is centred and nearly dry; the board's cues follow the
 stereo and room conventions above.
 
-Two beds, both synthesized, so they follow the room. `groove` is the lobby: 90
-BPM, eight bars of ninth chords in C on a triangle keyboard with a tine, a
-round bass, a soft kick, short shaker-like noise hats with a little swing and
-a mallet hook that comes back every
-four bars while the answers between are new each pass. Its intensity is how
-full the room is: mallet and chords for an empty room, then the bass, then the
-drums, then the whole pattern, changing only at a bar line. `tension` is a
+Two beds, and both follow the room. `groove` is the lobby: 90 BPM, a 16-bar
+Strudel tune of ninth chords in C on a triangle keyboard, a handchime ting, a
+marimba melody with a hook that comes back every four bars, a round bass, a
+cajon beat head, a shaker with a little swing and a click on the backbeat,
+played from loops a layer per sound. Its intensity is how full the room is:
+chords, ting and a sparse melody for one player, then the bass, then the beat
+head, the shaker and a busier melody, then the whole pattern with its pushes,
+ghost notes, fills and click, changing only at a bar line. `tension` is a
 countdown: a pulse at 120 BPM with a clock tic on the backbeat, three seconds
 on A and a fourth walking F, F, G, G back to it, and
 its intensity is time running out: the pulse swells and its filter opens the
@@ -701,11 +703,11 @@ doubles, and a riser climbs the A minor pentatonic over the last tenth. The
 pulse sits on the A below middle C, not an octave lower, because a television
 speaker plays little under 150 Hz and the rise has to be heard on one. Both
 beds are spread around a centred low end. In the groove the three chord tones
-sit left, centre and right, the mallet runs left to right by pitch, the hats
-alternate sides, and the bass and kick are centred and lightly driven. In the
-countdown the pulse is centred and its octave, the tics and the riser move
-either side of it. Keys, mallet, hats, rim, pulse and tics share the cues' small
-room, and the tine and the riser have the hall. Music is
+sit left, centre and right, the melody runs left to right by pitch, the shaker
+alternates sides, and the bass and beat head are centred, the bass lightly
+driven. In the countdown the pulse is centred and its octave, the tics and the
+riser move either side of it. The chords, melody, shaker, click, pulse and tics
+share the cues' small room, and the ting and the riser have the hall. Music is
 levelled by what it holds, not by its loudest hit (the median of its 400ms
 windows): the full groove holds about -35 LUFS, under the foley tier so
 it sits under speech, and a countdown climbs from about -38 to -34, most of it
@@ -1853,11 +1855,12 @@ disagree, the code is what gets renamed.
 - **cue / recipe / layer / bed / clip** — a cue is what a moment plays; a
   recipe is its layers; a layer is one source under an envelope; a bed is a
   loop; a clip is a rendered file. A "sample" is just a file-sourced layer.
-- **band / chart / phrase / voice / slot** — band audio is what Strudel's
+- **band / chart / phrase / voice / slot / loop** — band audio is what Strudel's
   instruments play, rendered to a file. A chart is the Strudel code of one
-  file. A phrase is a chart that is a whole one-shot moment, one layer of a
-  cue. A voice is a chart that is one instrument of a bed, one pitch to a
-  slot; a slot is where one pitch starts in the voice's file.
+  file, or of one file per layer. A phrase is a chart that is a whole one-shot
+  moment, one layer of a cue. A voice is a chart that is one instrument of a
+  bed, one pitch to a slot; a slot is where one pitch starts in the voice's
+  file. A loop is one layer of a tune rendered to repeat, as the groove's are.
 - **part / note / intensity** — a part is one instrument's line in a bed; a
   note is one part's recipe at a time; intensity, 0 to 1, is how full a bed
   plays. Beds count in sixteenths and bars, never steps: a step is the

@@ -614,7 +614,7 @@ rebound, undo, or another question are discarded.
 Question voice comes from the server machine. Browser cue audio is a separate
 system. `cues.ts`
 defines each cue's recipe and loudness tier, `sound.ts` schedules cues, owns
-the mixer and reads scoped tunables, `music.ts` generates the beds, and
+the mixer and reads scoped tunables, `music.ts` generates the tension bed and plays the groove's loops, and
 `synth.ts` supplies synthesis primitives, split into a pure `schedule` tested
 in Node and a `render` that only walks its steps on WebAudio.
 A layer's source is an oscillator, the noise table or a file (`{ file }`, a URL
@@ -627,11 +627,14 @@ Strudel is the studio and never ships: the game holds only the rendered WAVs.
 `client/band/charts.ts` is the one table of charts. A phrase chart is a whole
 one-shot moment, played as one layer of a cue's recipe beside synthesized
 layers. A voice chart is one instrument for a bed: it plays one pitch per slot,
-and `music.ts`, which still decides every note, asks `slotOf` for the file and
-the `head` of the pitch it wants. `FILES` in `sound.ts` is every file a recipe
-or a voice chart names. `HEARD_ON` in `cues.ts` says which cues a phone plays,
+and `music.ts`, which decides every note of a sequenced bed, asks `slotOf` for
+the file and the `head` of the pitch it wants. A loops chart is a whole tune
+rendered to one FLAC per layer (`loopFile`), each as long as the layer takes to
+repeat; the groove is one (`client/band/groove.strudel`, its layers and their
+band sizes, pans and sends in `client/band/groove.ts`). `FILES` in `sound.ts`
+is every file a recipe, a voice chart or the groove names. `HEARD_ON` in `cues.ts` says which cues a phone plays,
 and `unlock` fetches and decodes the files of its own surface when it makes
-the context (`filesFor`): the board its cues' files and the bed voices, a phone
+the context (`filesFor`): the board its cues' files, the bed voices and the groove's loops, a phone
 only its cues' files, the host desk none (it plays only the synthesized typing
 tick), so a new file layer needs no priming call and a phone downloads no bed. `startBed` asks again for the bed voices and a cue for its
 own files, so a file that failed to load is fetched again; `primed` resolves
@@ -683,12 +686,19 @@ context) instead of queueing it for the moment the context wakes. A hero or
 event cue ducks the music bus for its own length. `unlock` is the only place a
 context is made or resumed; `onGesture` runs a surface's first-gesture work
 after it, and any later gesture or return to view resumes a suspended or
-interrupted context. A bed is a pure function from bed, sixteenth, intensity
-and seed to notes, tested in Node; its player schedules 150ms ahead on the
+interrupted context. The tension is a pure function from sixteenth and
+intensity to notes, tested in Node; its player schedules 150ms ahead on the
 audio clock from a 25ms timer and skips a sixteenth already past, so a
-throttled tab never bursts. `bedIntensity(x, overMs)` is a ramp on the audio
-clock, read at each note's own time: it fills the `groove` at bar lines as the
-room fills and tightens `tension` as time runs out, and `startBed(bed,
+throttled tab never bursts. The groove plays its loops from one origin, each
+looping its own buffer, and the same timer switches each layer on or off with
+a 10 ms ramp ending 10 ms before a bar line (`switches`, by `sizeOf` the
+intensity at that line), so a size change waits for the next bar and a
+recorded hit that starts a few milliseconds early is not cut; a loop whose
+buffer is not decoded yet joins in phase when it is. Each layer feeds the
+game's room or hall at the amount `groove.ts` gives, tapped before its pan.
+`bedIntensity(x, overMs)` is a ramp on the audio clock: the groove reads its
+target at each bar line as the room fills, `tension` reads it at each note as
+time runs out, and `startBed(bed,
 offsetMs, endsInMs)` puts a bed's first beat on a moment the surface names and,
 given when a countdown ends, starts the pattern on the step (`firstStep`) that
 finishes its cycle at zero. Levels follow one

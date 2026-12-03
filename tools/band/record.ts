@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { CHARTS, type Chart } from '../../client/band/charts.ts'
+import { CHARTS, isLoops, loopFile, type Chart } from '../../client/band/charts.ts'
 import { loadManifest, MANIFEST, manifestText, ROOT, sha256, type Manifest } from './manifest.ts'
 
 export const CHART_DIR = join(ROOT, 'client', 'band')
@@ -8,11 +8,13 @@ export const WAV_DIR = join(ROOT, 'client', 'public', 'sounds', 'band')
 export const RECORDS = join(CHART_DIR, 'rendered.json')
 export const CREDITS = join(ROOT, 'client', 'public', 'sounds', 'CREDITS.md')
 
-export type Entry = { chart: string; params: string; renderer: string; instruments: Record<string, string>; wav: string }
+export type Entry = { chart: string; params: string; renderer: string; instruments: Record<string, string>; wav: string; files?: Record<string, string> }
 export type Records = Record<string, Entry>
 
 export const chartFile = (name: string) => join(CHART_DIR, `${name}.strudel`)
 export const wavFile = (name: string) => join(WAV_DIR, `${name}.wav`)
+export const publicFile = (url: string) => join(ROOT, 'client', 'public', url)
+export const loopFiles = (name: string): string[] => { const c = chartOf(name); return c && isLoops(c) ? c.loops.map((l) => loopFile(name, l.name)) : [] }
 export const chartOf = (name: string): Chart | undefined => (CHARTS as Record<string, Chart>)[name]
 
 export const loadRecords = (): Records => (existsSync(RECORDS) ? (JSON.parse(readFileSync(RECORDS, 'utf8')) as Records) : {})
@@ -49,6 +51,14 @@ export function stale(name: string, records: Records, m: Manifest, engine = rend
   if (held.renderer !== engine) return 'renderer changed since its render'
   const moved = Object.entries(held.instruments).find(([key, sha]) => pinOf(m, key) !== sha)
   if (moved) return `instrument file ${moved[0]} is not the one it was rendered with`
+  const files = loopFiles(name)
+  if (files.length) {
+    for (const url of files) {
+      if (!existsSync(publicFile(url))) return `${url} is missing`
+      if (sha256(readFileSync(publicFile(url))) !== held.files?.[url]) return `${url} is not the one its render wrote`
+    }
+    return null
+  }
   if (!existsSync(wavFile(name))) return 'WAV is missing'
   if (sha256(readFileSync(wavFile(name))) !== held.wav) return 'WAV is not the one its render wrote'
   return null
@@ -64,6 +74,8 @@ export function check(): string[] {
   const strays = (dir: string, ext: string) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(ext) && !names.includes(f.slice(0, -ext.length))) : [])
   for (const f of strays(CHART_DIR, '.strudel')) out.push(`client/band/${f} has no entry in charts.ts`)
   for (const f of strays(WAV_DIR, '.wav')) out.push(`client/public/sounds/band/${f} has no chart`)
+  const looped = names.flatMap(loopFiles)
+  for (const f of existsSync(WAV_DIR) ? readdirSync(WAV_DIR).filter((x) => x.endsWith('.flac')) : []) if (!looped.includes(`/sounds/band/${f}`)) out.push(`client/public/sounds/band/${f} is no loop of a chart`)
   for (const name of Object.keys(records)) if (!names.includes(name)) out.push(`rendered.json holds ${name}, which has no entry in charts.ts`)
   for (const source of usedSources(records)) if (!m.sources[source]) out.push(`rendered.json names the source ${source}, which the instrument manifest does not have`)
   const credits = readFileSync(CREDITS, 'utf8')
@@ -79,7 +91,8 @@ export function credited(text: string, records: Records, m: Manifest): string {
   if (at < 0) throw new Error(`CREDITS.md has no band table headed ${CREDIT_HEAD.split('\n')[0]}`)
   const from = at + CREDIT_HEAD.length, end = text.indexOf('\n\n', from)
   const wavs = (source: string) => Object.keys(records).filter((w) => Object.keys(records[w].instruments).some((k) => k.split('/')[0] === source)).sort((a, b) => (a < b ? -1 : 1))
-  const rows = Object.entries(m.sources).filter(([name]) => wavs(name).length).map(([name, { credit, licence }]) => `| ${wavs(name).map((w) => `\`band/${w}.wav\``).join(', ')} | ${credit} | ${licence} |`)
+  const file = (w: string) => (records[w].files ? `band/${w}.*.flac` : `band/${w}.wav`)
+  const rows = Object.entries(m.sources).filter(([name]) => wavs(name).length).map(([name, { credit, licence }]) => `| ${wavs(name).map((w) => `\`${file(w)}\``).join(', ')} | ${credit} | ${licence} |`)
   return text.slice(0, from) + rows.join('\n') + text.slice(end)
 }
 

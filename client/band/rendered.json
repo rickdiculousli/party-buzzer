@@ -29,6 +29,38 @@
     },
     "wav": "d3cdb1db2ae3fb3e091a616de2be75682ead14ee61d6cc3562089456b9fa4d81"
   },
+  "groove": {
+    "chart": "9711a15e98118c73e9b741ef0a7e90b508e755e1f2ec65b594ed4221a68f2b75",
+    "params": "3025c727737a94dc749e0e4234f13b1061ab2293ac2ca8bf137fae11f189d230",
+    "renderer": "f7304b7e6d5d3888",
+    "instruments": {
+      "FluidR3_GM/0120_FluidR3_GM_sf2_file.js": "92f504a0c74a0831ab5aa053e5c9541e3f1f8d8c6d3d88910a5013da921c1da4",
+      "VCSL/Idiophones/Struck%20Idiophones/Cajon/Cajon_hit2_mp_rr1.wav": "aa8836ba7ff3f79a4e6ce82b8a42e0c17321fd44300403a05a47012a5173bfc9",
+      "VCSL/Idiophones/Struck%20Idiophones/Cajon/Cajon_hit2_mp_rr2.wav": "802697b43b68b32c37e717367871164c22508d0baa7310582abbd44ed168756c",
+      "VCSL/Idiophones/Struck%20Idiophones/Hand%20Chimes/sus_A%235_r01_main.wav": "3713c13b8c17f63d482ec9f997aba7f61175cb9e884afe5a6c14beb93a42fb25",
+      "VCSL/Idiophones/Struck%20Idiophones/Hand%20Chimes/sus_C6_r01_main.wav": "202a0c95519668c7afb72835c5fd3a9a80805ba3cc9ea8bfc2f40a48d05b0283",
+      "VCSL/Idiophones/Struck%20Idiophones/Hand%20Chimes/sus_F%235_r01_main.wav": "7bf55316322d46c635be1b1180e0bc8a4988b26e4ebc5cff2d326ecd46b82302",
+      "VCSL/map": "e93787632f4a73904e694a6f3501662fed0edb7d698a869a010039939fe88000",
+      "uzu-drumkit/map": "212559ef6c856ab5e8b4357ca6ebc4085562885cccd407e259b7fd662a18ec04",
+      "uzu-drumkit/sh/10_sh_switchangel.wav": "9558e6a888f2253f52dd1fa604ad40de2df9291003dbf354b1b6a82c621e6e3f"
+    },
+    "wav": "23ae5d131183fbb4a753840ff713100c3192f35c346217da0b88d71790f28052",
+    "files": {
+      "/sounds/band/groove.chords.flac": "9a395662fc679fb92f91ac1d77e12c3d6d010fd405c5d4297743b94177408396",
+      "/sounds/band/groove.chords_full.flac": "0132d846f861f59208c176edd4cf61b1a346168cd6effc6fc06381eb8d6843b6",
+      "/sounds/band/groove.ting.flac": "f6dbbf408d7aa7b9bf13cdfc6a53353a349abcbfb45920130c1f92f5e6ac41b3",
+      "/sounds/band/groove.melody_quiet_bass.flac": "9d30ef83660cdc8b86ad0b778855d1dfd0517cd3e4484d0721ae4a9fb904f590",
+      "/sounds/band/groove.melody_drums.flac": "e851f7a49c9c49792757a999aa46a79af033452638d2e5652f388cbada7d0bcd",
+      "/sounds/band/groove.melody_full.flac": "0c53a191efb8256aaef992a250c2f4c7f13709d854c7728f944b62bc5d63ac96",
+      "/sounds/band/groove.bass.flac": "be1265866279d2e9b507bbd2036811571634ba483e19586ef6f17b15cea3a837",
+      "/sounds/band/groove.beat_head.flac": "613d048de24ff51716db6629bcac7f17dc39a6392217c8e25cc307cbfbf1df54",
+      "/sounds/band/groove.beat_head_full.flac": "7dfb1ddeb7530ac27702eeeab3ca7076377e5aac721d7c2aee5060a278c39dae",
+      "/sounds/band/groove.shaker_beat.flac": "64946a0a9f2450c8284b7f04f1b10855fc5d077c2b163d0a71ecf1f463a6f79d",
+      "/sounds/band/groove.shaker.flac": "3f4d0516c47f8495f00e1dbc4d2335c2dac1591e686f666c82a3d6e186ba2d70",
+      "/sounds/band/groove.shaker_full.flac": "d98bbf9ecd4f89cb85063aca11aea6135fde632d996031593de83911cef92c7c",
+      "/sounds/band/groove.click.flac": "ac3ebb01ffb3a53f56fb7af5167afcb0979636e91ca63d9bdd636e684371a951"
+    }
+  },
   "leader": {
     "chart": "a79704395ff7284680decaa32ad2477ee7e1cae47f3de35862ef64965c3060d6",
     "params": "0816c532ccebf04380a18e7213a6d1aaf6b46bc2a85ed30556f4f8f30a0de88f",

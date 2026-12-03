@@ -1,55 +1,33 @@
-import { mulberry32 } from '../shared/random.ts'
+import { loopFile } from './band/charts.ts'
+import { LOOPS, type Size } from './band/groove.ts'
 import { render, schedule, type Recipe, type Send } from './synth.ts'
 
 export type Bed = 'groove' | 'tension'
-export type Part = 'keys' | 'tine' | 'mallet' | 'bass' | 'kick' | 'hat' | 'rim' | 'pulse' | 'tic' | 'riser'
+export type Sequenced = 'tension'
+export type Part = 'pulse' | 'tic' | 'riser'
 export type Hit = { part: Part; layers: Recipe }
 export type Note = Hit & { t: number }
 
 export const BEDS = {
-  groove: { bpm: 90, bars: 8, latch: 16, level: 0.191 },
-  tension: { bpm: 120, bars: 2, latch: 1, level: 0.324 },
+  groove: { bpm: 90, bars: 16, level: 0.9 },
+  tension: { bpm: 120, bars: 2, level: 0.324 },
 } as const
 
 export const GROOVE = { bass: 0.2, drums: 0.5, full: 0.8 }
 export const TENSION = { octave: 0.25, double: 0.75, riser: 0.9, dark: 600, bright: 3600 }
 
-const SWING = 0.2
 const AHEAD = 0.15
 const GRACE = 0.06
 const EVERY_MS = 25
 export const FADE = 0.9
+export const SWITCH = 0.01
+export const EARLY = 0.01
 
 export const sixteenthOf = (bed: Bed) => 15 / BEDS[bed].bpm
+export const barOf = (bed: Bed) => sixteenthOf(bed) * 16
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
 
-const keys = (midi: number, gain: number, ms: number, pan: number): Hit => ({ part: 'keys', layers: [
-  { source: 'triangle', freq: hz(midi), attack: 8, decay: 600, level: 0.65, sustain: ms, release: 390, gain, pan, room: 0.2 },
-] })
-const tine = (midi: number, gain: number): Hit => ({ part: 'tine', layers: [
-  { source: 'sine', freq: hz(midi) * 4, attack: 1, decay: 220, level: 0.0052, release: 40, gain, pan: 0.5, hall: 0.25, fm: { ratio: 3.5, index: 0.8, decay: 120 } },
-] })
-const mallet = (midi: number, gain: number): Hit => {
-  const pan = Math.max(-0.4, Math.min(0.4, (midi - 75) / 22))
-  return { part: 'mallet', layers: [
-    { source: 'sine', freq: hz(midi), attack: 2, decay: 360, level: 0.0026, release: 60, gain, pan, room: 0.25, fm: { ratio: 4, index: 1.1, decay: 55 } },
-    { source: 'sine', freq: hz(midi) * 4, attack: 1, decay: 50, level: 0.012, release: 15, gain: gain * 0.22, pan },
-  ] }
-}
-const bass = (midi: number, gain: number, ms: number): Hit => ({ part: 'bass', layers: [
-  { source: 'sawtooth', freq: hz(midi), attack: 6, decay: 160, level: 0.7, sustain: ms, release: 79, gain, drive: 1.5, filter: { type: 'lowpass', freq: 420 } },
-] })
-const kick = (gain: number): Hit => ({ part: 'kick', layers: [
-  { source: 'sine', freq: 140, freqTo: 55, glide: 'exp', attack: 2, decay: 114.8, level: 0, release: 55.2, gain, drive: 2 },
-] })
-const hat = (gain: number, ms: number, pan: number): Hit => ({ part: 'hat', layers: [
-  { source: 'noise', attack: 6, decay: ms, level: 0, release: 12, gain, pan, room: 0.1, filter: { type: 'bandpass', freq: 8000, q: 1 } },
-] })
-const rim = (gain: number): Hit => ({ part: 'rim', layers: [
-  { source: 'sine', freq: 1046.5, freqTo: 783.99, glide: 'exp', attack: 1, decay: 30, level: 0.0021, release: 12, gain, pan: -0.3, room: 0.2 },
-  { source: 'noise', attack: 1, decay: 9.1, level: 0, release: 4, gain: gain * 2, pan: -0.3, room: 0.2, filter: { type: 'bandpass', freq: 2200, q: 1.2 } },
-] })
 const pulse = (midi: number, gain: number, cutoff: number, pan = 0): Hit => ({ part: 'pulse', layers: [
   { source: 'sawtooth', freq: hz(midi), attack: 4, decay: 120, level: 0.25, sustain: 60, release: pan ? 71 : 51.5, gain, pan, room: 0.15, ...(!pan && { drive: 1 }), filter: { type: 'lowpass', freq: cutoff, q: 3 } },
 ] })
@@ -61,71 +39,6 @@ const riser = (r: number, gain: number, ms: number): Hit => ({ part: 'riser', la
   { source: 'sine', freq: hz(CLIMB[Math.min(5, Math.floor(r * 6 + 1e-9))]), attack: 20, decay: ms / 2, level: 0.3, sustain: ms / 4, release: 53, gain: gain * (0.4 + 0.6 * r) },
   { source: 'noise', attack: ms / 2, decay: ms / 2, level: 0.0028, release: 20, gain: gain * (0.5 + r), pan: 0.6 * r - 0.3, hall: 0.3, filter: { type: 'bandpass', freq: 500 * 2 ** (3 * r), freqTo: 560 * 2 ** (3 * r), q: 2 } },
 ] })
-
-const CHORDS = [
-  { root: 48, into: 47, tones: [64, 71, 74] },
-  { root: 45, into: 43, tones: [60, 67, 71] },
-  { root: 50, into: 48, tones: [65, 72, 76] },
-  { root: 43, into: 41, tones: [65, 69, 72] },
-  { root: 48, into: 47, tones: [64, 71, 74] },
-  { root: 45, into: 43, tones: [60, 67, 71] },
-  { root: 41, into: 40, tones: [57, 64, 67] },
-  { root: 43, into: 41, tones: [65, 69, 72] },
-]
-
-const PENTA = [67, 69, 72, 74, 76, 79, 81, 84]
-const HOOK = [[0, 4], [3, 5], [6, 6], [8, 5], [11, 4], [14, 3]]
-const CELLS = [[0, 3, 6, 10], [2, 6, 8, 11, 14], [0, 4, 7, 10, 12], [3, 6, 8, 14], [0, 2, 6, 11]]
-
-const dice = (seed: number, bar: number, lane: number) => mulberry32(seed + bar * 7919 + lane * 104729)
-
-function line(bar: number, seed: number): number[][] {
-  if (bar % 4 === 0) return HOOK
-  const r = dice(seed, bar, 1)
-  const cell = CELLS[Math.floor(r() * CELLS.length)]
-  let at = 2 + Math.floor(r() * 4)
-  return cell.map((s) => {
-    at = Math.min(PENTA.length - 1, Math.max(0, at + Math.floor(r() * 5) - 2))
-    return [s, at]
-  })
-}
-
-function groove(n: number, i: number, seed: number): Hit[] {
-  const bar = Math.floor(n / 16), s = n % 16
-  const chord = CHORDS[bar % 8], next = CHORDS[(bar + 1) % 8]
-  const r = dice(seed, bar, 2)
-  const push = r() < 0.6, extra = r(), ghosts = [r(), r(), r(), r()], fill = Math.floor(r() * 3)
-  const full = i >= GROOVE.full, last = bar % 8 === 7
-  const out: Hit[] = []
-
-  if (s === 0) {
-    chord.tones.forEach((t, k) => out.push(keys(t, 0.1, 1950, 0.4 * (k - 1))))
-    out.push(tine(chord.tones[2], 0.1))
-  }
-  if (s === 10 && full && push) chord.tones.slice(1).forEach((t, k) => out.push(keys(t, 0.06, 0, 0.4 * k)))
-
-  const keep = full ? (bar % 2 ? 2 : 1) : i >= GROOVE.drums ? 2 : 3
-  if (full && last && s >= 12) out.push(mallet(PENTA[fill + s - 12], 0.14 + 0.02 * (s - 12)))
-  else line(bar, seed).forEach(([at, p], k) => {
-    if (at === s && k % keep === 0) out.push(mallet(PENTA[p], at === 0 ? 0.17 : 0.2))
-  })
-
-  if (i >= GROOVE.bass) {
-    if (s === 0) out.push(bass(chord.root, 0.17, 600))
-    if (s === 7) out.push(bass(chord.root, 0.14, 40))
-    if (s === 8) out.push(bass(chord.root + (extra < 0.5 ? 7 : 0), 0.19, 200))
-    if (s === 14) out.push(bass(next.into, 0.16, 60))
-  }
-
-  if (i >= GROOVE.drums) {
-    if (s === 0 || s === 8) out.push(kick(0.24))
-    if (full && ((s === 10 && extra < 0.5) || (s === 7 && extra >= 0.75) || (last && s === 14))) out.push(kick(0.24))
-    if (s % 2 === 0) out.push(hat(s % 4 === 2 ? 0.48 : 0.27, s % 4 === 2 ? 45.6 : 31, s % 4 === 2 ? 0.35 : -0.25))
-    if (s % 4 === 3 && (ghosts[(s - 3) / 4] < (full ? 0.75 : 0.5) || (full && last && s > 8))) out.push(hat(0.18, 23.7, 0.1))
-    if (full && (s === 4 || s === 12)) out.push(rim(0.25))
-  }
-  return out
-}
 
 const OSTINATO = [57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 53, 53, 55, 55]
 
@@ -146,28 +59,27 @@ function tension(n: number, i: number): Hit[] {
   return out
 }
 
-export function sixteenth(bed: Bed, n: number, intensity: number, seed: number): Note[] {
+export function sixteenth(bed: Sequenced, n: number, intensity: number): Note[] {
   const i = Math.min(1, Math.max(0, intensity))
-  const t = bed === 'groove' && n % 2 ? SWING * sixteenthOf(bed) : 0
   const level = BEDS[bed].level
-  return (bed === 'groove' ? groove(n, i, seed) : tension(n, i)).map((h) => ({
-    t,
+  return tension(n, i).map((h) => ({
+    t: 0,
     part: h.part,
     layers: h.layers.map((l) => ({ ...l, gain: (l.gain ?? 1) * level })),
   }))
 }
 
-export function bar(bed: Bed, index: number, intensity: number, seed: number): Note[] {
+export function bar(bed: Sequenced, index: number, intensity: number): Note[] {
   const len = sixteenthOf(bed)
   return Array.from({ length: 16 }, (_, s) =>
-    sixteenth(bed, index * 16 + s, intensity, seed).map((n) => ({ ...n, t: n.t + s * len })),
+    sixteenth(bed, index * 16 + s, intensity).map((n) => ({ ...n, t: n.t + s * len })),
   ).flat()
 }
 
-export function flatten(bed: Bed, bars: number, intensity: number, seed: number): Recipe {
-  const len = sixteenthOf(bed) * 16
+export function flatten(bed: Sequenced, bars: number, intensity: number): Recipe {
+  const len = barOf(bed)
   return Array.from({ length: bars }, (_, b) =>
-    bar(bed, b, intensity, seed).flatMap((n) =>
+    bar(bed, b, intensity).flatMap((n) =>
       n.layers.map((l) => ({ ...l, delay: (l.delay ?? 0) + (b * len + n.t) * 1000 })),
     ),
   ).flat()
@@ -178,7 +90,7 @@ export function due(origin: number, len: number, next: number, now: number, ahea
   return { from, to: Math.max(from, Math.floor((now + ahead - origin) / len) + 1) }
 }
 
-export function firstStep(bed: Bed, msToEnd: number): number {
+export function firstStep(bed: Sequenced, msToEnd: number): number {
   const cycle = BEDS[bed].bars * 16
   const steps = Math.round(Math.max(0, msToEnd) / (sixteenthOf(bed) * 1000))
   return (cycle - (steps % cycle)) % cycle
@@ -191,62 +103,147 @@ export function rampAt(r: Ramp, t: number): number {
   return t <= r.t0 ? r.from : r.from + ((r.to - r.from) * (t - r.t0)) / (r.t1 - r.t0)
 }
 
+type Faders = { amp: GainNode; tap?: (kind: Send) => AudioNode; stop: () => void }
+
+function faders(ac: AudioContext, out: AudioNode, fade: boolean, send?: (kind: Send) => AudioNode, level = 1): Faders {
+  const amp = ac.createGain()
+  amp.gain.value = fade ? 0 : level
+  if (fade) amp.gain.setTargetAtTime(level, ac.currentTime, FADE / 3)
+  amp.connect(out)
+  const sends: Partial<Record<Send, GainNode>> = {}
+  const tap = send && ((kind: Send) => {
+    if (!sends[kind]) {
+      const g = ac.createGain()
+      g.gain.value = amp.gain.value
+      g.gain.setTargetAtTime(level, ac.currentTime, FADE / 3)
+      g.connect(send(kind))
+      sends[kind] = g
+    }
+    return sends[kind]
+  })
+  const stop = () => {
+    for (const g of [amp, ...Object.values(sends)]) {
+      g.gain.cancelScheduledValues(ac.currentTime)
+      g.gain.setTargetAtTime(0, ac.currentTime, FADE / 3)
+      setTimeout(() => g.disconnect(), FADE * 3000)
+    }
+  }
+  return { amp, tap, stop }
+}
+
 export function playBed(
   ac: AudioContext,
   out: AudioNode,
-  bed: Bed,
+  bed: Sequenced,
   intensity: (t: number) => number,
   origin = ac.currentTime,
   fade = false,
-  seed = Math.floor(Math.random() * 2 ** 31),
   send?: (kind: Send) => AudioNode,
   first = 0,
   buffers?: Map<string, AudioBuffer>,
 ): () => void {
   const len = sixteenthOf(bed)
-  const { latch } = BEDS[bed]
-  const amp = ac.createGain()
-  if (fade) {
-    amp.gain.value = 0
-    amp.gain.setTargetAtTime(1, ac.currentTime, FADE / 3)
-  }
-  amp.connect(out)
-
-  const faders: Partial<Record<Send, GainNode>> = {}
-  const tap = send && ((kind: Send) => {
-    if (!faders[kind]) {
-      const g = ac.createGain()
-      g.gain.value = amp.gain.value
-      g.gain.setTargetAtTime(1, ac.currentTime, FADE / 3)
-      g.connect(send(kind))
-      faders[kind] = g
-    }
-    return faders[kind]
-  })
-
-  let next = 0, heard = 0, held = -1
+  const { amp, tap, stop } = faders(ac, out, fade, send)
+  let next = 0
   const tick = () => {
     const { from, to } = due(origin, len, next, ac.currentTime)
     for (let n = from; n < to; n++) {
       const t = origin + n * len
-      const step = n + first
-      if (Math.floor(step / latch) !== held) {
-        held = Math.floor(step / latch)
-        heard = intensity(t)
-      }
-      for (const note of sixteenth(bed, step, heard, seed)) render(ac, schedule(note.layers), Math.max(t + note.t, ac.currentTime), 1, buffers, amp, tap)
+      for (const note of sixteenth(bed, n + first, intensity(t))) render(ac, schedule(note.layers), Math.max(t + note.t, ac.currentTime), 1, buffers, amp, tap)
     }
     next = to
   }
   tick()
   const timer = setInterval(tick, EVERY_MS)
-
   return () => {
     clearInterval(timer)
-    for (const g of [amp, ...Object.values(faders)]) {
-      g.gain.cancelScheduledValues(ac.currentTime)
-      g.gain.setTargetAtTime(0, ac.currentTime, FADE / 3)
-      setTimeout(() => g.disconnect(), FADE * 3000)
+    stop()
+  }
+}
+
+export function sizeOf(intensity: number): Size {
+  return intensity >= GROOVE.full ? 'full' : intensity >= GROOVE.drums ? 'drums' : intensity >= GROOVE.bass ? 'bass' : 'quiet'
+}
+
+export const GROOVE_FILES = LOOPS.map((l) => loopFile('groove', l.name))
+
+export type Switch = { at: number; layer: string; on: boolean }
+
+export function switches(origin: number, from: number, until: number, intensity: (t: number) => number, on: Record<string, boolean>): { switches: Switch[]; next: number } {
+  const bar = barOf('groove'), out: Switch[] = []
+  let b = from
+  for (; origin + b * bar - EARLY - SWITCH <= until; b++) {
+    const size = sizeOf(intensity(origin + b * bar))
+    for (const loop of LOOPS) {
+      const want = loop.sizes.includes(size)
+      if (want !== on[loop.name]) out.push({ at: origin + b * bar - EARLY, layer: loop.name, on: (on[loop.name] = want) })
     }
+  }
+  return { switches: out, next: b }
+}
+
+export function playLoops(
+  ac: AudioContext,
+  out: AudioNode,
+  intensity: (t: number) => number,
+  origin = ac.currentTime,
+  fade = false,
+  buffers: Map<string, AudioBuffer> = new Map(),
+  send?: (kind: Send) => AudioNode,
+): () => void {
+  const { amp, tap, stop } = faders(ac, out, fade, send, BEDS.groove.level)
+  const first = sizeOf(intensity(origin))
+  const on: Record<string, boolean> = {}
+  const layers = LOOPS.map((loop) => {
+    const gate = ac.createGain()
+    on[loop.name] = loop.sizes.includes(first)
+    gate.gain.value = on[loop.name] ? 1 : 0
+    if (typeof loop.pan === 'number') {
+      const pan = ac.createStereoPanner()
+      pan.pan.value = loop.pan * 2 - 1
+      gate.connect(pan).connect(amp)
+    } else gate.connect(amp)
+    if (loop.send && tap) {
+      const s = ac.createGain()
+      s.channelCount = 1
+      s.channelCountMode = 'explicit'
+      s.gain.value = loop.send.gain
+      gate.connect(s).connect(tap(loop.send.kind))
+    }
+    return { loop, url: loopFile('groove', loop.name), gate, source: null as AudioBufferSourceNode | null }
+  })
+  let next = 1
+  const tick = () => {
+    for (const l of layers) {
+      const buf = l.source ? null : buffers.get(l.url)
+      if (!buf) continue
+      const at = Math.max(origin, ac.currentTime + EARLY)
+      l.source = ac.createBufferSource()
+      l.source.buffer = buf
+      l.source.loop = true
+      l.source.connect(l.gate)
+      l.source.start(at, (at - origin) % buf.duration)
+    }
+    const planned = switches(origin, next, ac.currentTime + AHEAD, intensity, on)
+    next = planned.next
+    for (const s of planned.switches) {
+      const g = layers.find((l) => l.loop.name === s.layer)!.gate.gain
+      g.setValueAtTime(s.on ? 0 : 1, Math.max(ac.currentTime, s.at - SWITCH))
+      g.linearRampToValueAtTime(s.on ? 1 : 0, Math.max(ac.currentTime, s.at))
+    }
+  }
+  tick()
+  const timer = setInterval(tick, EVERY_MS)
+  return () => {
+    clearInterval(timer)
+    stop()
+    setTimeout(() => {
+      for (const l of layers) {
+        try {
+          l.source?.stop()
+        } catch {}
+        l.gate.disconnect()
+      }
+    }, FADE * 3000)
   }
 }

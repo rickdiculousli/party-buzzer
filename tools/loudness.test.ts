@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { HEARD_ON, RECIPES } from '../client/cues.ts'
 import { flatten, type Bed } from '../client/music.ts'
 import { LIMITER } from '../client/sound.ts'
-import { bandFile, CHARTS, isVoice, type Chart } from '../client/band/charts.ts'
+import { bandFile, CHARTS, isLoops, isVoice, type Chart } from '../client/band/charts.ts'
 import { NOISE, SPACE, noiseTable, shaper, type Layer, type Recipe } from '../client/synth.ts'
 import { BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, TRIM, bandScale, drawn, fileAudio, rescaled, targetOf, wired, truePeak, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
 import { live, soundingText } from './qa/sound.ts'
@@ -90,7 +90,8 @@ test('each bed holds its level, empty and full, at or under the foley tier, with
       assert.ok(Math.abs(held - target) <= SLACK, `${bed} at ${intensity} holds ${held.toFixed(1)} LUFS, its level is ${target}`)
       const { lufs } = measure(samples)
       assert.ok(lufs <= BED_CEILING, `${bed} at ${intensity} reaches ${lufs.toFixed(1)} LUFS, over the foley cues that play on it`)
-      const most = live(flatten(bed, 8, intensity, 1))
+      if (bed === 'groove') return
+      const most = live(flatten(bed, 8, intensity))
       assert.ok(most.voices <= 14, `${bed} at ${intensity} sounds ${soundingText(most)}`)
     })
 })
@@ -243,6 +244,7 @@ test('fm is for a sine carrier: on any other source the layer renders as if it h
 
 test('a file layer at rate 1 under a flat envelope comes back as the file itself, and from its head when it has one', () => {
   for (const [name, chart] of Object.entries(CHARTS as Record<string, Chart>)) {
+    if (isLoops(chart)) continue
     const file = bandFile(name), pcm = fileAudio(file)
     assert.equal(pcm.rate, RATE)
     assert.equal(pcm.left !== pcm.right, chart.channels === 2, `${name} is not the ${chart.channels} channels its chart asks for`)

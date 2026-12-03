@@ -1488,9 +1488,25 @@ dies(note("~@11 g5@36 ~@53").s("vibraphone")).gain(.55)
   pitch from the fundamental and names wrong notes on bars and bells. Two notes a semitone apart
   read as one partial 20 to 25 cents sharp.
 
-### A bed's part becomes a voice
+### The groove is a tune
 
-A bed plays a voice by slot: one pitch a cycle, each from the start of its cycle and silent
+The groove is `client/band/groove.strudel`: one cycle a bar, 16 bars, a named layer per sound
+and band size. A layer named after its sound plays at every size that sound plays; one whose name
+ends in sizes (`melody_drums`, `beat_head_full`) plays only at those; one ending in `_beat`
+holds the steps that repeat every bar. `client/band/groove.ts` (`LOOPS`) lists each layer's
+sizes, how many bars it takes to repeat, its pan (a number: rendered mono and panned by the game;
+`stereo`: rendered with its pans) and its send to the game's room or hall. Layers are dry:
+write no `room` or `delay` unless the sound is meant to have its own on top of the game's.
+Lengths are `.duration(ms(n))`, never `clip` (below 1, `clip` shortens a synth twice); the swing
+is `.swingBy(.2, 8)`, and a recorded hit the game starts early keeps `.early(ms(n))` after it.
+
+`npm run band -- groove` renders each layer alone to a loop; `npm run groove -- check --set <tone
+set>` compares the tune's notes with the sequencer it was written from at every size, then each
+sound's tone with the game's.
+
+### A tension part becomes a voice
+
+The tension plays a voice by slot: one pitch a cycle, each from the start of its cycle and silent
 before the cycle ends. `node tools/qa/sound.ts bed:<bed>@<intensity> --notes` prints each part's
 pitches and its longest note. The slot list is those pitches, in `client/band/charts.ts`; the
 cycle is the longest note plus the ring it needs, and `slotMs` there says the same number.
@@ -1545,11 +1561,11 @@ s("snare_modern:23")
 **A slow-speaking instrument lands late.** A bed note starts on its step, so a voice is late by
 its reach; pick one that reaches its level inside the `on-beat` rule (30 ms passes).
 
-A layer's `attack + sustain + release` stays under the voice's `slotMs` (a test holds every bed note to it),
-and a long release stacks voices: a bed is held to the voice cap in `tools/loudness.test.ts`, and
-`node tools/qa/sound.ts bed:<bed>` names what sounds at the worst moment. A long release on a held
-chord smears it into the next. Beds are levelled by how loud each part is heard:
-`node tools/qa/sound.ts bed:<bed>@<intensity> --parts` gives each part's phon.
+A layer's `attack + sustain + release` stays under the voice's `slotMs` (a test holds every tension note to it),
+and a long release stacks voices: the tension is held to the voice cap in `tools/loudness.test.ts`, and
+`node tools/qa/sound.ts bed:tension` names what sounds at the worst moment. A long release on a held
+chord smears it into the next. The tension is levelled by how loud each part is heard:
+`node tools/qa/sound.ts bed:tension@<intensity> --parts` gives each part's phon.
 
 ### A cue becomes a phrase
 

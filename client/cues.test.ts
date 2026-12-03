@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { bandFile, CHARTS, VOICE_FILES } from './band/charts.ts'
+import { bandFile, CHARTS, isLoops, loopFile, VOICE_FILES, type Chart } from './band/charts.ts'
+import { GROOVE_FILES } from './music.ts'
 import { addLayer, clampField, filesOf, getPath, HEARD_ON, playsOn, RECIPES, removeLayer, setPath, span } from './cues.ts'
 import { FILES, filesFor } from './sound.ts'
 import type { Recipe } from './synth.ts'
@@ -25,9 +26,11 @@ test('every file a recipe or a bed voice plays is band audio in client/public', 
   assert.ok(FILES.length > 0)
   for (const file of FILES) {
     assert.ok(existsSync(new URL(`./public${file}`, import.meta.url)), `${file} is missing`)
-    assert.ok(Object.keys(CHARTS).some((name) => bandFile(name) === file), `${file} is not band audio: it has no chart in charts.ts`)
+    assert.ok(Object.entries(CHARTS as Record<string, Chart>).some(([name, chart]) => (isLoops(chart) ? chart.loops.some((l) => loopFile(name, l.name) === file) : bandFile(name) === file)), `${file} is not band audio: it has no chart in charts.ts`)
   }
 })
+
+const BED_FILES = [...VOICE_FILES, ...GROOVE_FILES]
 
 test('a surface primes the files of the cues it plays: the board the beds too, a phone no bed', () => {
   const recipes = Object.entries(RECIPES as Record<string, Recipe>)
@@ -35,9 +38,9 @@ test('a surface primes the files of the cues it plays: the board the beds too, a
     for (const [cue, recipe] of recipes)
       if (playsOn(cue, on)) for (const file of filesOf(recipe)) assert.ok(filesFor(on).includes(file), `the ${on} plays ${cue} and does not prime ${file}`)
     for (const file of filesFor(on))
-      assert.ok(VOICE_FILES.includes(file) || recipes.some(([cue, recipe]) => playsOn(cue, on) && filesOf(recipe).includes(file)), `the ${on} primes ${file} and plays no cue that uses it`)
+      assert.ok(BED_FILES.includes(file) || recipes.some(([cue, recipe]) => playsOn(cue, on) && filesOf(recipe).includes(file)), `the ${on} primes ${file} and plays no cue that uses it`)
   }
-  for (const file of VOICE_FILES) {
+  for (const file of BED_FILES) {
     assert.ok(filesFor('board').includes(file), `${file} is a bed voice the board does not prime`)
     assert.ok(!filesFor('phone').includes(file), `${file} is a bed voice a phone would download`)
   }

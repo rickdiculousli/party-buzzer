@@ -1,13 +1,14 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { bandFile, CHARTS, isVoice, type Chart } from '../../client/band/charts.ts'
+import { bandFile, CHARTS, isLoops, isVoice, loopFile, type Chart, type Loops } from '../../client/band/charts.ts'
 import { RECIPES } from '../../client/cues.ts'
 import type { Recipe } from '../../client/synth.ts'
 import { wired } from '../loudness.ts'
 import { encodeWav, load } from '../qa/bench/audio.ts'
 import { loadManifest, MANIFEST, manifestText, prune, ROOT, saveManifest, sha256 } from './manifest.ts'
-import { chartFile, chartOf, check, credited, CREDITS, hashes, loadRecords, renderer, saveRecords, stale, wavFile, WAV_DIR } from './record.ts'
-import { open, type Rendered } from './render.ts'
+import { chartFile, chartOf, check, credited, CREDITS, hashes, loadRecords, publicFile, renderer, saveRecords, stale, wavFile, WAV_DIR, type Records } from './record.ts'
+import { codeOf, encodeFlac, loopOf } from './loops.ts'
+import { open, type Rendered, type Session } from './render.ts'
 import { readSlots, slotSummary, slotWarnings } from './slots.ts'
 
 const USAGE = `band: render the Strudel charts in client/band/ to client/public/sounds/band/.
@@ -41,6 +42,34 @@ function wire(): void {
   console.log(`${cue}: ${drop.length ? `dropped layer ${drop.join(', ')} and ` : ''}${done}. Level it: npm run loudness -- --apply --band ${cue}`)
 }
 
+async function renderLoops(session: Session, name: string, code: string, chart: Loops, records: Records, engine: string): Promise<void> {
+  const files: Record<string, string> = {}, instruments: Record<string, string> = {}
+  for (const loop of chart.loops) {
+    const takes = [await session.render(codeOf(code, loop), chart), await session.render(codeOf(code, loop), chart)]
+    for (const file of takes[0].pinned) console.log(`${name}: pinned ${file} in the instrument manifest`)
+    const problems = takes[0].problems.filter((p) => !/still sounds at .* where the file ends/.test(p))
+    if (problems.length) {
+      for (const p of problems) console.log(`${name}.${loop.name}: ${p}`)
+      process.exitCode = 1
+      return
+    }
+    const channels = loop.pan === 'stereo' ? 2 : 1
+    const [flac, again] = takes.map((t) => encodeFlac(loopOf(t.pcm, 1 / t.cps, chart.cycles, loop), channels))
+    if (sha256(flac) !== sha256(again)) {
+      console.log(`${name}.${loop.name}: two renders gave different audio; nothing written`)
+      process.exitCode = 1
+      return
+    }
+    mkdirSync(WAV_DIR, { recursive: true })
+    writeFileSync(publicFile(loopFile(name, loop.name)), flac)
+    files[loopFile(name, loop.name)] = sha256(flac)
+    Object.assign(instruments, takes[0].instruments)
+    console.log(`${name}.${loop.name}: ${loop.bars} ${loop.bars === 1 ? 'bar' : 'bars'}, ${channels === 1 ? 'mono' : 'stereo'}, ${Math.round(flac.length / 1024)} KiB, rendered twice to sha256 ${sha256(flac).slice(0, 12)}`)
+  }
+  records[name] = { ...hashes(name), renderer: engine, instruments: Object.fromEntries(Object.entries(instruments).sort(([a], [b]) => (a < b ? -1 : 1))), wav: sha256(JSON.stringify(files)), files }
+  saveRecords(records)
+}
+
 async function main(): Promise<void> {
   if (args.includes('--help')) return console.log(USAGE)
   if (args.includes('--wire')) return wire()
@@ -53,6 +82,10 @@ async function main(): Promise<void> {
       try {
         for (const name of due) {
           const code = readFileSync(chartFile(name), 'utf8'), chart = chartOf(name)!
+          if (isLoops(chart)) {
+            await renderLoops(session, name, code, chart, records, engine)
+            continue
+          }
           const takes: Rendered[] = [await session.render(code, chart), await session.render(code, chart)]
           for (const file of takes[0].pinned) console.log(`${name}: pinned ${file} in the instrument manifest`)
           if (takes[0].problems.length) {
