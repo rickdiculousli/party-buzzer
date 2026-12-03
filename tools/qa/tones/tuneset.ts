@@ -70,7 +70,7 @@ export async function makeTake(session: Session, setId: string, partName: string
   const said: string[] = []
   const bar = 240000 / bpmOf(text)
   said.push(`rendered the ${part.sound}${part.sound.endsWith('s') ? "'" : "'s"} ${Object.keys(l.layers).length === 1 ? 'layer' : `${Object.keys(l.layers).length} layers`} over the tune's ${s.bars} bars in ${l.seconds.toFixed(1)} s (${l.renders} ${l.renders === 1 ? 'render' : 'renders'})`)
-  said.push(`levelled note by note to what the game plays now: it came out ${signed(l.gap)} dB against it and was turned ${l.gap > 0 ? 'down' : 'up'} by that; each ${part.hits ? 'hit' : 'pitch'} within ${l.spread.toFixed(1)} dB of the others`)
+  said.push(`levelled note by note to what the game plays now: ${Math.abs(l.gap) < 0.05 ? 'it came out level with it' : `it came out ${signed(l.gap)} dB against it and was turned ${l.gap > 0 ? 'down' : 'up'} by that`}; each ${part.hits ? 'hit' : 'pitch'} within ${l.spread.toFixed(1)} dB of the others`)
   const old = was && !was.making && existsSync(join(dir, was.note)) ? heardOf(monoOf(loadPcm(join(dir, was.note))), note.rate) : null
   said.push(`the ${part.hits ? 'hit' : 'note'} heard alone ${heardLine(heard)}${old ? `; v${was!.id} ${heardLine(old)}` : ''}`)
   if (/\.delay\w*\(/.test(voice)) {
