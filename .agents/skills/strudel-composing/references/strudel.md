@@ -1659,6 +1659,19 @@ n("12@84 13@82 12@80 13@78 14@69 15@67 14@65 15@63 16@1312").s("snare_modern")
 One chart can serve several cues: a recipe may name another cue's WAV, and a cue played at
 another rate (second place) is the same file. A band file may be any length.
 
+**The chart declares each sound once**, as the groove does, and plays it from `$:` lines: the
+examples above are written as one `stack` to show the technique, and a chart in `client/band`
+writes them as `const trumpets = sound((x) => x.s("gm_trumpet"), { level: 1, volume: 0 })` and
+`$: held(note("~@870 c6@1160 ~@770").n(0)).gain(1.3).pan(.36).apply(trumpets)`. The voice holds
+the instrument and its tone; a line holds the notes, timing, dynamics and pan, and every line ends
+in `.apply(<sound>)` of a declared sound, or the tone shaper refuses the chart. Several players
+of one sound on different recordings keep their `n` in the line; a sound with one recording puts
+it in the voice. A control in the line overrides the same control in the voice, so leave out of
+the line what the tone may change (a `distort` that is the sound's character goes in the voice).
+`sound` takes note names (`note("c5")`) and MIDI numbers alike. The tone shaper's keep rewrites
+only the declarations; a render of a chart rewritten this way must stay byte-identical
+(`npm run band -- --check`).
+
 ## 12. Gotchas
 
 Pitch and sound selection

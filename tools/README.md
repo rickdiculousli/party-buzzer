@@ -1488,7 +1488,7 @@ set and never writes it; a run stopped partway leaves versions marked
 session started under the sheet set's instructions goes on refusing what a
 tune set allows, so each moved row starts a new one on its next message,
 and its chat stays on the page for the shaper to read. Sheet sets that a
-tune set was moved from are hidden from the page's set picker.
+tune set was moved from are hidden from the page's index.
 
 The page on a tune set plays the shipped loops of the other sounds and each
 sound's sounding version at the four band sizes (quiet, bass, drums,
@@ -1515,6 +1515,52 @@ stopped on the next read. A failed keep puts the tune, `groove.ts`,
 `rendered.json`, `music.ts` and the loops back as they were. The agent on a
 tune set reads `tools/qa/tones/shaper-tune.md` instead of `shaper.md`.
 
+**A cue set** is a tune set on a phrase chart (a chart that plays once,
+`playsOnce` in `tones/tune.ts`), named after the chart: `award`, `fanfare`,
+`phone-up`. Each sound of the phrase is declared once, as in the groove,
+and every `$:` line ends in `.apply(<sound>)`; a sound's line keeps the
+notes, timing and dynamics, so a version changes only the tone. `cues`
+makes the set for each chart, its first row per sound the instrument the
+game plays, and prints, with every pick kept, how far the page's playback
+lies from the game's cue (the null test, `pageMatches`): a sound alone is
+the chart with the other sounds' lines muted (`_$:`). A version's `files`
+holds one stem, the sound alone over the phrase, its `note`; `lengthMs` is
+the stem's length: the chart's written length for the game's own sound,
+otherwise up to where it falls under -40 dBFS, at most 3 s past the end.
+Notes are levelled against the kept sound rendered alone (cached in
+`cache/tones/refs/`). A set whose cue also has oscillator layers has
+`synth` (`volume`, dB), a lane with a volume only; its part name is
+`synth`, so a chart sound may not take it.
+
+  npm run tones -- cues                               # a set for every phrase chart; a second run makes only what is missing
+  npm run tones -- cues award fanfare                 # just these
+
+The page on a cue set plays the cue once through the game's cue engine
+(`client/sound.ts`): the recipe from `client/cues.ts` with its band layer
+split into one layer per sound's stem (`splitRecipe` in `tones/cue.ts`),
+each held to its stem's length, the synth layers at their volume or left
+out when switched off. `[` and `]` switch between the cues that play the
+chart (award and leader, for instance, when both do); a phone cue plays at
+the phone's level. The head says how long the cue runs and how far a
+version rings past its end. Keep for the game on a cue set (`keepCue`)
+writes the changed declarations into the chart, lengthens the chart's
+`tail` in `client/band/charts.ts` when a kept version rings past the end
+(never shortens it), renders the chart (`node tools/band/band.ts <chart>`),
+writes each cue that plays it in `client/cues.ts` with the band layer held
+to the new length and the synth layers times their volume, then moves each
+whole cue back to the loudness it had before the keep. A failed keep puts
+the chart, `charts.ts`, `cues.ts`, `rendered.json`, the credits and the WAV
+back as they were. The agent on a cue set reads `shaper-tune.md` and then
+`shaper-cue.md`.
+
+The page's sound picker is an index of every sound in the game
+(`client/bench/heard.ts`, `sounds.tsx`), grouped as beds, board, phone,
+sketch and poker, each line saying when the game plays it; cues with the
+same recipe share a line. Each line plays the sound as the game does, marks
+a set whose picks or volumes the game does not play (not kept) or whose
+agent is working, and opens its set with Shape; a cue with no set says so,
+and a cue made only of oscillator layers reads synth only.
+
 **The agent is started from the LAN**: anyone who can reach the dev server
 can start it. It is the `claude` CLI (`TONES_AGENT`, else `claude` on
 `PATH`, else `~/.local/bin/claude`), without a shell, as
@@ -1522,7 +1568,7 @@ can start it. It is the `claude` CLI (`TONES_AGENT`, else `claude` on
 --session-id|--resume <row's session> --tools Read,Grep,Glob,Bash
 --allowedTools "Bash(npm run tones -- version *)" "Bash(npm run tones -- volume *)" --permission-prompts none
 --setting-sources project --strict-mcp-config --append-system-prompt
-<tools/qa/tones/shaper.md>` (`shaper-tune.md` on a tune set), in the repo, stopped by its process group
+<tools/qa/tones/shaper.md>` (`shaper-tune.md` on a tune set, with `shaper-cue.md` after it on a cue set), in the repo, stopped by its process group
 after five minutes. It reads only inside the repo and runs only those two
 commands; anything else would need a prompt and is refused. The finding run
 is the same command with a new session each time, `--allowedTools "Bash(npm

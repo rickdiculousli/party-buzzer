@@ -75,6 +75,7 @@
 .shaper__tunes-key { align-self: center; margin: 0 var(--s2); }
 .shaper__tunes-word { align-self: center; padding: 0 var(--s2) 0 var(--s3); font-size: var(--t-xs); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--dim); }
 .shaper__heard { font-size: var(--t-sm); color: var(--dim); }
+.shaper__cue-length .readout { white-space: nowrap; }
 .shaper__heard b { color: var(--chalk); font-weight: 600; }
 .shaper__cue-bar { position: relative; width: 8rem; height: 0.5rem; border-radius: 1px; background: var(--rule); overflow: hidden; }
 .shaper__cue-bar i { position: absolute; inset: 0; background: var(--cyan); transform-origin: left; animation: cue-run linear both; }
@@ -83,7 +84,7 @@
 .shaper__fold--synth:hover { background: none; }
 
 .index { position: relative; display: inline-flex; }
-.index__toggle { gap: var(--s2); font-weight: 600; color: var(--chalk); }
+.index__toggle { gap: var(--s2); font-weight: 600; color: var(--chalk); white-space: nowrap; }
 .index__caret { color: var(--dim); }
 .index__panel {
   position: absolute;

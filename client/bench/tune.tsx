@@ -505,7 +505,7 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch, cue
                   <span class="shaper__fold-title">the {part.sound}</span>
                   {volumeOf(part) !== 0 && <span class="readout shaper__fold-volume">volume {decibels(volumeOf(part))}</span>}
                   <span class="shaper__fold-pick">picked: <b>{row.name} v{base.id}</b> {base.label}{k && (k.row !== row || k.v !== base) ? ' · not kept yet' : ''}</span>
-                  <span class="shaper__fold-count">{part.rows.length} {part.rows.length === 1 ? 'instrument' : 'instruments'} · {part.rows.reduce((n, r) => n + r.versions.length, 0)} versions{making ? ` · ${making} being made` : ''}{part.rows.some((r) => r.pending) ? ' · the shaper is working' : ''}</span>
+                  <span class="shaper__fold-count">{part.rows.length} {part.rows.length === 1 ? 'instrument' : 'instruments'} · {part.rows.reduce((n, r) => n + r.versions.length, 0)} {part.rows.reduce((n, r) => n + r.versions.length, 0) === 1 ? 'version' : 'versions'}{making ? ` · ${making} being made` : ''}{part.rows.some((r) => r.pending) ? ' · the shaper is working' : ''}</span>
                   <span class="shaper__fold-open">{open ? 'open below' : 'shape'}</span>
                 </button>
               )
