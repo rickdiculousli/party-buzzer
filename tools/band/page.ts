@@ -143,6 +143,14 @@ export async function render(job: Job): Promise<Output> {
   new Function(SEEDED(job.seed))()
   track(window, 'fetch')
   track(BaseAudioContext.prototype, 'decodeAudioData')
+  let undecoded: (e: Error) => void = () => {}
+  const stuck = new Promise<never>((_, reject) => { undecoded = reject })
+  const decode = BaseAudioContext.prototype.decodeAudioData
+  BaseAudioContext.prototype.decodeAudioData = function (this: BaseAudioContext, ...args: Parameters<typeof decode>) {
+    const result = decode.apply(this, args)
+    result.catch((e: Error) => undecoded(e))
+    return result
+  }
   track(OfflineAudioContext.prototype, 'startRendering')
   fixSummingOrder()
   webaudio.setAudioContext(new OfflineAudioContext(2, 1, job.rate))
@@ -171,9 +179,10 @@ export async function render(job: Job): Promise<Output> {
     const begin = hap.whole.begin.valueOf() as number
     onsets.push({ cycle: Math.floor(begin + 1e-9), at: begin / cps, midi: midiOf(hap.value) })
     try {
-      await webaudio.superdough(hap.value, begin / cps, hap.duration / cps, cps, begin)
+      await Promise.race([webaudio.superdough(hap.value, begin / cps, hap.duration / cps, cps, begin), stuck])
     } catch (err) {
-      errors.add((err as Error).message)
+      const said = (err as Error).message, what = `${hap.value.s ?? 'the sound'}${onsets.at(-1)!.midi === null ? '' : ` at MIDI note ${Math.round(onsets.at(-1)!.midi!)}`}`
+      errors.add(/^no soundfont zone found/.test(said) ? `${what} has no recording` : (err as Error).name === 'EncodingError' ? `${what} has a recording that does not decode` : said)
     }
   }
   await settled()
