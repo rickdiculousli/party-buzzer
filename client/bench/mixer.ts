@@ -4,7 +4,9 @@ const FADE = 0.012
 const KEEP = 32
 const FETCHES = 4
 
-type Layer = { url: string | null; gain: number; node: AudioBufferSourceNode | null; amp: GainNode | null; playing: string | null; turn: number; faded: number }
+export type Send = { space: string; gain: number; post: boolean }
+export type Placing = { pan?: number; send?: Send }
+type Layer = { url: string | null; gain: number; node: AudioBufferSourceNode | null; amp: GainNode | null; playing: string | null; turn: number; faded: number; placing: Placing; out: AudioNode | null; tap: GainNode | null }
 
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
@@ -15,6 +17,7 @@ let note: AudioBufferSourceNode | null = null
 let queue: string[] = []
 let fetching = 0
 const layers = new Map<string, Layer>()
+const spaces = new Map<string, { input: GainNode; reverb: ConvolverNode | null }>()
 const bytes = new Map<string, Promise<ArrayBuffer>>()
 const decoded = new Map<string, Promise<AudioBuffer>>()
 const listeners = new Set<() => void>()
@@ -94,17 +97,76 @@ function start(name: string, l: Layer, buf: AudioBuffer, url: string): void {
   amp.gain.setValueAtTime(0, at)
   amp.gain.linearRampToValueAtTime(l.gain, at + FADE)
   l.faded = at + FADE
-  node.connect(amp).connect(master!)
-  node.start(at, (((at - origin) % loop) + loop) % loop)
+  let out: AudioNode = node.connect(amp)
+  if (l.placing.pan !== undefined) {
+    const pan = ac.createStereoPanner()
+    pan.pan.value = l.placing.pan * 2 - 1
+    out = amp.connect(pan)
+  }
+  out.connect(master!)
+  node.start(at, (((at - origin) % loop) + loop) % loop % node.loopEnd)
   release(l)
   l.node = node
   l.amp = amp
+  l.out = out
+  wire(l)
   l.playing = url
   layers.set(name, l)
   changed()
 }
 
+function spaceOf(name: string): GainNode {
+  let s = spaces.get(name)
+  if (!s) {
+    s = { input: audio().createGain(), reverb: null }
+    spaces.set(name, s)
+  }
+  return s.input
+}
+
+function wire(l: Layer): void {
+  l.tap?.disconnect()
+  l.tap = null
+  const send = l.placing.send
+  if (!send || !l.amp || !l.out) return
+  const tap = audio().createGain()
+  tap.gain.value = send.gain
+  if (!send.post) {
+    tap.channelCount = 1
+    tap.channelCountMode = 'explicit'
+  }
+  ;(send.post ? l.out : l.amp).connect(tap).connect(spaceOf(send.space))
+  l.tap = tap
+}
+
+export function setSpace(name: string, buffer: AudioBuffer | null): void {
+  const ac = audio(), input = spaceOf(name), s = spaces.get(name)!, old = s.reverb
+  s.reverb = null
+  if (buffer) {
+    const reverb = ac.createConvolver()
+    reverb.normalize = false
+    reverb.buffer = buffer
+    input.connect(reverb).connect(master!)
+    s.reverb = reverb
+  }
+  if (old) {
+    input.disconnect(old)
+    setTimeout(() => old.disconnect(), 8000)
+  }
+}
+
+export function bufferOf(sides: Float32Array[], rate: number): AudioBuffer {
+  const b = audio().createBuffer(sides.length, sides[0].length, rate)
+  sides.forEach((x, c) => b.copyToChannel(x as Float32Array<ArrayBuffer>, c))
+  return b
+}
+
+export const decode = (bytes: ArrayBuffer) => audio().decodeAudioData(bytes)
+export const sampleRate = () => audio().sampleRate
+
 function release(l: Layer): void {
+  l.tap?.disconnect()
+  l.tap = null
   if (!l.node || !l.amp || !ctx) return
   const at = ctx.currentTime + LEAD
   l.amp.gain.cancelScheduledValues(at)
@@ -129,12 +191,14 @@ function sync(name: string, l: Layer): void {
   void load(url).then((buf) => { if (turn === l.turn && running && l.url === url) start(name, l, buf, url) }).catch(() => {})
 }
 
-export function setLayer(name: string, url: string | null, gain = 1): void {
-  const l = layers.get(name) ?? { url: null, gain: 1, node: null, amp: null, playing: null, turn: 0, faded: 0 }
-  const moved = l.url !== url
+export function setLayer(name: string, url: string | null, gain = 1, placing: Placing = {}): void {
+  const l = layers.get(name) ?? { url: null, gain: 1, node: null, amp: null, playing: null, turn: 0, faded: 0, placing: {}, out: null, tap: null }
+  const moved = l.url !== url, resent = JSON.stringify(l.placing.send) !== JSON.stringify(placing.send)
   l.url = url
   l.gain = gain
+  l.placing = placing
   layers.set(name, l)
+  if (resent && l.playing === l.url) wire(l)
   sync(name, l)
   if (moved) changed()
 }

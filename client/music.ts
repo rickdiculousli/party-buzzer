@@ -1,5 +1,5 @@
-import { loopFile } from './band/charts.ts'
-import { LOOPS, type Size } from './band/groove.ts'
+import { bandFile, loopFile } from './band/charts.ts'
+import { LOOPS, ROOM, type Loop, type Size } from './band/groove.ts'
 import { render, schedule, type Recipe, type Send } from './synth.ts'
 
 export type Bed = 'groove' | 'tension'
@@ -103,15 +103,15 @@ export function rampAt(r: Ramp, t: number): number {
   return t <= r.t0 ? r.from : r.from + ((r.to - r.from) * (t - r.t0)) / (r.t1 - r.t0)
 }
 
-type Faders = { amp: GainNode; tap?: (kind: Send) => AudioNode; stop: () => void }
+type Faders = { amp: GainNode; tap?: (kind: string) => AudioNode; stop: () => void }
 
-function faders(ac: AudioContext, out: AudioNode, fade: boolean, send?: (kind: Send) => AudioNode, level = 1): Faders {
+function faders(ac: AudioContext, out: AudioNode, fade: boolean, send?: (kind: string) => AudioNode, level = 1): Faders {
   const amp = ac.createGain()
   amp.gain.value = fade ? 0 : level
   if (fade) amp.gain.setTargetAtTime(level, ac.currentTime, FADE / 3)
   amp.connect(out)
-  const sends: Partial<Record<Send, GainNode>> = {}
-  const tap = send && ((kind: Send) => {
+  const sends: Record<string, GainNode> = {}
+  const tap = send && ((kind: string) => {
     if (!sends[kind]) {
       const g = ac.createGain()
       g.gain.value = amp.gain.value
@@ -138,7 +138,7 @@ export function playBed(
   intensity: (t: number) => number,
   origin = ac.currentTime,
   fade = false,
-  send?: (kind: Send) => AudioNode,
+  send?: (kind: string) => AudioNode,
   first = 0,
   buffers?: Map<string, AudioBuffer>,
 ): () => void {
@@ -165,7 +165,10 @@ export function sizeOf(intensity: number): Size {
   return intensity >= GROOVE.full ? 'full' : intensity >= GROOVE.drums ? 'drums' : intensity >= GROOVE.bass ? 'bass' : 'quiet'
 }
 
-export const GROOVE_FILES = LOOPS.map((l) => loopFile('groove', l.name))
+export const TUNE_ROOM = bandFile('room')
+export const GROOVE_FILES = [...LOOPS.map((l) => loopFile('groove', l.name)), ...(ROOM === 'tune' ? [TUNE_ROOM] : [])]
+
+export const gameTap = (loop: Loop) => (loop.send ? loop.send.amount * (typeof loop.pan === 'number' ? Math.SQRT1_2 : 1) : 0)
 
 export type Switch = { at: number; layer: string; on: boolean }
 
@@ -189,7 +192,8 @@ export function playLoops(
   origin = ac.currentTime,
   fade = false,
   buffers: Map<string, AudioBuffer> = new Map(),
-  send?: (kind: Send) => AudioNode,
+  send?: (kind: string) => AudioNode,
+  room = ROOM,
 ): () => void {
   const { amp, tap, stop } = faders(ac, out, fade, send, BEDS.groove.level)
   const first = sizeOf(intensity(origin))
@@ -198,17 +202,24 @@ export function playLoops(
     const gate = ac.createGain()
     on[loop.name] = loop.sizes.includes(first)
     gate.gain.value = on[loop.name] ? 1 : 0
+    let heard: AudioNode = gate
     if (typeof loop.pan === 'number') {
       const pan = ac.createStereoPanner()
       pan.pan.value = loop.pan * 2 - 1
-      gate.connect(pan).connect(amp)
-    } else gate.connect(amp)
+      heard = gate.connect(pan)
+    }
+    heard.connect(amp)
     if (loop.send && tap) {
       const s = ac.createGain()
-      s.channelCount = 1
-      s.channelCountMode = 'explicit'
-      s.gain.value = loop.send.gain
-      gate.connect(s).connect(tap(loop.send.kind))
+      if (room === 'tune') {
+        s.gain.value = loop.send.amount
+        heard.connect(s).connect(tap(TUNE_ROOM))
+      } else {
+        s.channelCount = 1
+        s.channelCountMode = 'explicit'
+        s.gain.value = gameTap(loop)
+        gate.connect(s).connect(tap(loop.send.kind))
+      }
     }
     return { loop, url: loopFile('groove', loop.name), gate, source: null as AudioBufferSourceNode | null }
   })

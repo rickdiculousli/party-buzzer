@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { registerHooks } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { withShared } from '../band/shared.ts'
 import { mulberry32 } from '../../shared/random.ts'
 
 export type TuneNote = { at: number; ms: number; midi: number | null; to?: number; by: string; gain: number; over?: true }
@@ -112,7 +113,9 @@ export async function tunes(take: string): Promise<Record<string, Tune>> {
   const read = new Map<string, ChartNote[]>()
   for (const [name, chart] of Object.entries(charts)) {
     const { slots, slotMs } = chart
-    const played = await play(readFileSync(join(at, 'client', 'band', `${name}.strudel`), 'utf8'), slots?.length ?? chart.cycles ?? 1)
+    if ('impulse' in chart) continue
+    const shared = join(at, 'client', 'band', 'shared.strudel')
+    const played = await play(withShared(readFileSync(join(at, 'client', 'band', `${name}.strudel`), 'utf8'), existsSync(shared) ? readFileSync(shared, 'utf8') : ''), slots?.length ?? chart.cycles ?? 1)
     if (slots && slotMs) read.set(name, slots.map((s, i) => ({ at: i * slotMs, ms: Math.max(0, ...played.filter((n) => Math.round(n.at / slotMs) === i).map((n) => n.ms)) || slotMs, midi: typeof s === 'number' ? s : null, by: typeof s === 'number' ? name : `${name} ${s.replace(/-\d+$/, '')}`, gain: 1 })))
     else read.set(name, played)
   }

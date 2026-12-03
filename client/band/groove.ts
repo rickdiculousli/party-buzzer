@@ -1,5 +1,8 @@
 export type Size = 'quiet' | 'bass' | 'drums' | 'full'
-export type Loop = { name: string; sound: string; sizes: Size[]; bars: number; pan: number | null | 'stereo'; send: { kind: 'room' | 'hall'; gain: number } | null }
+export type Loop = { name: string; sound: string; sizes: Size[]; bars: number; pan: number | null | 'stereo'; send: { kind: 'room' | 'hall'; amount: number } | null }
+export type Room = 'game' | 'tune'
+
+export const ROOM: Room = 'game'
 
 export const LOOPS: Loop[] = [
   {
@@ -15,7 +18,7 @@ export const LOOPS: Loop[] = [
     "pan": "stereo",
     "send": {
       "kind": "room",
-      "gain": 0.2
+      "amount": 0.2
     }
   },
   {
@@ -28,7 +31,7 @@ export const LOOPS: Loop[] = [
     "pan": "stereo",
     "send": {
       "kind": "room",
-      "gain": 0.2
+      "amount": 0.2
     }
   },
   {
@@ -44,7 +47,7 @@ export const LOOPS: Loop[] = [
     "pan": 0.75,
     "send": {
       "kind": "hall",
-      "gain": 0.176777
+      "amount": 0.25
     }
   },
   {
@@ -58,7 +61,7 @@ export const LOOPS: Loop[] = [
     "pan": "stereo",
     "send": {
       "kind": "room",
-      "gain": 0.25
+      "amount": 0.25
     }
   },
   {
@@ -71,7 +74,7 @@ export const LOOPS: Loop[] = [
     "pan": "stereo",
     "send": {
       "kind": "room",
-      "gain": 0.25
+      "amount": 0.25
     }
   },
   {
@@ -84,7 +87,7 @@ export const LOOPS: Loop[] = [
     "pan": "stereo",
     "send": {
       "kind": "room",
-      "gain": 0.25
+      "amount": 0.25
     }
   },
   {
@@ -131,7 +134,7 @@ export const LOOPS: Loop[] = [
     "pan": "stereo",
     "send": {
       "kind": "room",
-      "gain": 0.1
+      "amount": 0.1
     }
   },
   {
@@ -145,7 +148,7 @@ export const LOOPS: Loop[] = [
     "pan": 0.55,
     "send": {
       "kind": "room",
-      "gain": 0.0707107
+      "amount": 0.1
     }
   },
   {
@@ -158,7 +161,7 @@ export const LOOPS: Loop[] = [
     "pan": 0.55,
     "send": {
       "kind": "room",
-      "gain": 0.0707107
+      "amount": 0.1
     }
   },
   {
@@ -171,7 +174,7 @@ export const LOOPS: Loop[] = [
     "pan": 0.35,
     "send": {
       "kind": "room",
-      "gain": 0.141421
+      "amount": 0.2
     }
   }
 ]

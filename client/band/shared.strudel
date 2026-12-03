@@ -1,0 +1,3 @@
+const msAt = (bpm) => (x) => reify(x).mul(bpm / 240000)
+
+const tuneRoom = { roomsize: 1, roomfade: 0.1, roomlp: 15000, roomdim: 1000, amount: 1 }
