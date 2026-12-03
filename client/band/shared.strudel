@@ -1,3 +1,8 @@
 const msAt = (bpm) => (x) => reify(x).mul(bpm / 240000)
 
+const sound = (voice, { slots = {}, transpose = 0, even = {}, level = 1, volume = 0 } = {}) => (x) => voice(x.fmap((v) => {
+  const slot = v.note ?? v.n
+  return { ...v, ...(v.note === undefined ? {} : { note: v.note + transpose }), ...slots[slot], postgain: (v.postgain ?? 1) * (even[slot] ?? 1) * level * 10 ** (volume / 20) }
+}))
+
 const tuneRoom = { roomsize: 1, roomfade: 0.1, roomlp: 15000, roomdim: 1000, amount: 1 }

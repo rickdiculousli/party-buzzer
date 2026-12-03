@@ -460,3 +460,28 @@
   .shaper__voices { padding-top: var(--s2); }
   .shaper__volume-act.is-idle { display: none; }
 }
+
+.room { display: grid; gap: var(--s3); padding: var(--s4); border: 1px solid var(--rule); border-radius: var(--r-lg); }
+.room__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
+.room__title { margin: 0; font-family: var(--display); font-size: var(--t-lg); font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1; }
+.room__said { font-size: var(--t-xs); color: var(--dim); }
+.room__note { margin: 0; font-size: var(--t-sm); color: var(--dim); }
+.room__dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--s3) var(--s5); }
+.room__dials.is-idle { opacity: 0.45; }
+.room__dial { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s2); align-items: center; font-size: var(--t-sm); }
+.room__dial-name { color: var(--chalk); }
+.room__dial input { grid-column: 1 / -1; width: 100%; accent-color: var(--tungsten); }
+.room__dial-value { grid-row: 1; grid-column: 2; font-size: var(--t-xs); color: var(--cyan); }
+.room__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+
+.shaper__panel { padding: 0 var(--s5) var(--s4); }
+.shaper__keep { display: grid; gap: var(--s3); font-size: var(--t-sm); }
+.shaper__changes { display: grid; gap: var(--s1); margin: 0; padding: var(--s3) var(--s4); list-style: none; border: 1px solid var(--rule); border-radius: var(--r-lg); color: var(--dim); }
+.shaper__changes b { color: var(--chalk); font-weight: 600; }
+.shaper__change-to { color: var(--brass); }
+.shaper__tag.is-kept { color: var(--cyan); }
+.shaper__voice-line code { font-family: var(--mono); font-size: var(--t-xs); color: var(--dim); overflow-wrap: anywhere; }
+
+@media (max-width: 700px) {
+  .shaper__panel { padding: 0 var(--s4) var(--s4); }
+}

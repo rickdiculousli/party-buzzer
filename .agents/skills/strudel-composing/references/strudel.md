@@ -1498,6 +1498,16 @@ sizes, how many bars it takes to repeat, its pan (a number: rendered mono and pa
 `stereo`: rendered with its pans) and its room amount. Layers are dry: write no `room` or `delay`
 unless the sound is meant to have its own on top of the piece's room.
 
+Each sound is declared once, ahead of the layers:
+`const beat_head = sound((x) => x.s("cajon").release(.05), { slots, transpose, even, level, volume })`.
+A layer's score is written in the sound's slots (`n("0 1")` for hits, heard MIDI pitches for pitched
+sounds) and ends in `.apply(beat_head)`. `sound` maps each slot through `slots` (a hit's `n` and any
+other per-slot controls), adds `transpose` to a pitch, multiplies `postgain` by the slot's `even`,
+the `level` and the `volume` in dB, then runs the voice. `postgain` is the last level before the
+orbit's sends, so these scale the sound and its echo and reverb alike. Each layer has its own
+`orbit`, so a voice's `room` and `delay` belong to that sound. One cycle is one bar:
+`.delaysync(1/4)` repeats on each beat. The tone shaper's keep writes these declarations.
+
 `client/band/shared.strudel` is put ahead of every chart, since Strudel code has no imports: a
 `const` there is in scope in every tune (`msAt(bpm)` gives the tune its `ms`). Its `tuneRoom` is
 the piece's room in `room`'s own terms (`roomsize`, `roomfade`, `roomlp`, `roomdim`) and an

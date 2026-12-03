@@ -56,7 +56,7 @@ function picksOf(set: ToneSet, l: Levels): Pick[] {
   return ORDER.map((part) => {
     const p = set.parts.find((x) => x.part === part)!
     const { row, v } = pickOf(p)
-    return { part, name: NAMES[part], voice: v.voice, notes: row.notes, ...(row.control ? { control: row.control } : {}), holdMs: v.hold ?? p.hold, chartMs: p.slotMs, slotGain: l.slotGain[part] ?? p.slots.map(() => 1), level: (l.level[part] ?? 1) * 10 ** ((p.volume ?? 0) / 20) }
+    return { part, name: NAMES[part], voice: v.voice, notes: row.notes, ...(row.control ? { control: row.control } : {}), slots: p.slots, holdMs: v.hold ?? p.hold, chartMs: p.slotMs, slotGain: l.slotGain[part] ?? p.slots.map(() => 1), level: l.level[part] ?? 1, volume: p.volume ?? 0 }
   })
 }
 
@@ -69,7 +69,7 @@ async function transcribe(set: ToneSet, l: Levels): Promise<Score> {
   const picks = picksOf(set, l)
   const layouts = ORDER.flatMap((part) => layoutsOf(part, NAMES[part], Object.fromEntries(SIZES.map((s) => [s, bySize[s][part]])) as Record<Size, Event[]>, BARS))
   const tops = Object.fromEntries(ORDER.map((part) => [part, Math.max(...SIZES.flatMap((s) => bySize[s][part].map((e) => e.layers[0].gain ?? 1)))]))
-  const text = tuneText(picks, layouts, BARS, (part) => synthPart(bySize.full[part]), tops)
+  const text = tuneText(picks, layouts, BARS, (part) => synthPart(bySize.full[part]), tops, (part) => bySize.full[part])
   return { bySize, layouts, loops: layouts.map((x) => loopOf(x, NAMES[x.part])), text, picks, game }
 }
 
@@ -138,8 +138,8 @@ async function check(): Promise<number> {
       const got: Row[] = haps.filter((h) => orbits.includes(Number(h.value.orbit))).map((h) => {
         const v = h.value, sub = sources.indexOf(`${v.s === 'white' ? 'noise' : v.s}:${v.freq ?? ''}`)
         const value = !synth ? String(pick.control === 'n' ? v.n : v.note) : sources.length > 1 ? `${sub}` : String(v.note)
-        const gain = synth && sources.length > 1 && sub > 0 ? Number(v.velocity) : Number(v.gain)
-        return { onset: h.begin * barMs, value, length: h.duration * barMs, gain: drive ? Number(v.postgain) / pick.level : gain, pan: v.pan === undefined ? 0.5 : Number(v.pan) }
+        const gain = synth && sources.length > 1 && sub > 0 ? Number(v.velocity) : drive ? 1 : Number(v.gain)
+        return { onset: h.begin * barMs, value, length: h.duration * barMs, gain: (gain * Number(v.postgain)) / (pick.level * 10 ** (pick.volume / 20)), pan: v.pan === undefined ? 0.5 : Number(v.pan) }
       })
       if (!synth) got.splice(0, got.length, ...new Map(got.map((r) => [JSON.stringify(r), r])).values())
       const order = (x: Row, y: Row) => x.onset - y.onset || (x.value < y.value ? -1 : x.value > y.value ? 1 : 0)

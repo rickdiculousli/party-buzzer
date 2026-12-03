@@ -4,13 +4,17 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 import { Busy } from '../../devroutes.ts'
-import { ROUTE_WAIT_MS, agentArgs, promptOf, readSet, rowOf, update, type Row, type Said, type Say, type ToneSet } from './set.ts'
+import { ROUTE_WAIT_MS, agentArgs, isTune, promptOf, readSet, rowOf, update, type AnySet, type Row, type Said, type Say, type ToneSet } from './set.ts'
 
 export const RUN_MS = 5 * 60_000
 const OUT_MAX = 1 << 20
 const ROOT = resolve(import.meta.dirname, '../../..')
 export const TONES = join(ROOT, '.qa', 'sound', 'tones')
-const INSTRUCTIONS = join(import.meta.dirname, 'shaper.md')
+export const instructionsOf = (s: AnySet) => readFileSync(join(import.meta.dirname, isTune(s) ? 'shaper-tune.md' : 'shaper.md'), 'utf8')
+export const soundOf = (s: AnySet, part: string) => {
+  const p = s.parts.find((x) => x.part === part)
+  return { name: isTune(s) ? (p as { sound?: string } | undefined)?.sound ?? part : s.band.find((b) => b.part === part)?.name ?? part, volume: p?.volume ?? 0, tune: isTune(s) }
+}
 
 type Runs = { queues: Map<string, Promise<unknown>>; live: Map<string, number> }
 const runs = ((globalThis as { toneShaperRuns?: Runs }).toneShaperRuns ??= { queues: new Map(), live: new Map() })
@@ -113,10 +117,10 @@ export function say(s: Say, bin = agentBin()): string | null {
   edit(s.set, s.part, s.row, (r) => ({ ...r, chat: [...(r.chat ?? []), { who: 'you', text: s.text, version: s.version, at: now() }], pending: { since: now(), about: s.version, after: String(newest(r)) } }))
   live.set(key, 0)
   void inLine(s.set, async () => {
-    const latest = readSet(dir), was = rowOf(latest, s.part, s.row)
-    const sound = { name: latest.band.find((b) => b.part === s.part)?.name ?? s.part, volume: latest.parts.find((p) => p.part === s.part)?.volume ?? 0 }
+    const latest = readSet<AnySet>(dir), was = rowOf(latest, s.part, s.row) as Row
+    const sound = soundOf(latest, s.part)
     const session = was.session ?? randomUUID()
-    const ran = await run(bin, agentArgs({ prompt: promptOf(s, `.qa/sound/tones/${s.set}/tones.json`, sound), session, resume: !!was.session, instructions: readFileSync(INSTRUCTIONS, 'utf8') }), RUN_MS, (pid) => {
+    const ran = await run(bin, agentArgs({ prompt: promptOf(s, `.qa/sound/tones/${s.set}/tones.json`, sound), session, resume: !!was.session, instructions: instructionsOf(latest) }), RUN_MS, (pid) => {
       live.set(key, pid)
       void editSoon(s.set, s.part, s.row, (r) => (r.pending ? { ...r, pending: { ...r.pending, pid } } : r)).catch(() => {})
     })
@@ -163,6 +167,12 @@ export function settle(set: string): void {
 
 export function addRow(set: string, part: string, sound: string, n?: number): Promise<Ran> {
   return inLine(set, () => run('node', ['tools/qa/tones.ts', 'row', set, part, sound, ...(n === undefined ? [] : ['--n', String(n)])]))
+}
+
+export const KEEP_MS = 10 * 60_000
+
+export function keepFor(set: string): Promise<Ran> {
+  return inLine(set, () => run('node', ['tools/qa/tones.ts', 'keep', set], KEEP_MS))
 }
 
 let soundList: Promise<string> | null = null

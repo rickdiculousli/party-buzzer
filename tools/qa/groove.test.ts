@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { FLOOR, layoutsOf, periodOf, barText, barsText, control, eventsOf, grid, straightened, synthLayer, type Event, type Layer, type Pick } from './groove/tune.ts'
+import { FLOOR, layoutsOf, periodOf, barText, barsText, control, eventsOf, grid, straightened, synthLayer, synthSound, type Event, type Layer, type Pick } from './groove/tune.ts'
 import { loopConvolve } from './groove/room.ts'
 import { bandGaps, noteGaps } from './groove/tone.ts'
 import { grooveFile } from './bench/serve.ts'
@@ -28,12 +28,14 @@ test('a control the sequencer sets by step is written for one bar; one it sets b
   assert.throws(() => control([ev(0, 0), ev(0, 0, [{ source: 'sine', gain: 2 }])], 1, (e) => e.layers[0].gain!), /split them into lines/)
 })
 
-test('a driven synth keeps its drive fixed and takes each note\'s level after it, as the game does', () => {
-  const pick: Pick = { part: 'bass', name: 'bass', voice: '', notes: [], holdMs: 0, chartMs: 0, slotGain: [], level: 2 }
+test('a driven synth keeps its drive in its sound and takes each note\'s level after it in the score, as the game does', () => {
+  const pick: Pick = { part: 'bass', name: 'bass', voice: '', notes: [], slots: [], holdMs: 0, chartMs: 0, slotGain: [], level: 2, volume: 0 }
   const note = (gain: number): Layer => ({ source: 'sawtooth', freq: 110, attack: 6, decay: 160, level: 0.7, sustain: 600, release: 79, gain, drive: 1.5 })
-  const text = synthLayer(pick, [ev(0, 0, [note(0.2)]), ev(0, 8, [note(0.1)])], 1, 4)
-  assert.match(text, /\.gain\(1\)\.distort\("1\.609\d*:1:soft"\)/)
-  assert.match(text, /\.postgain\("\[2 ~@7 1 ~@7\]"\)/)
+  const events = [ev(0, 0, [note(0.2)]), ev(0, 8, [note(0.1)])]
+  assert.match(synthLayer(pick, events, 1, 4), /\.gain\(1\)\.postgain\("\[1 ~@7 0\.5 ~@7\]"\).*\.apply\(bass\)$/)
+  const sound = synthSound(pick, events, 1)
+  assert.match(sound.voice, /\.distort\("1\.609\d*:1:soft"\)$/)
+  assert.equal(sound.level, 2)
 })
 
 test('the groove page reads only its own files', () => {

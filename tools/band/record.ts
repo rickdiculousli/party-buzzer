@@ -10,7 +10,7 @@ export const WAV_DIR = join(ROOT, 'client', 'public', 'sounds', 'band')
 export const RECORDS = join(CHART_DIR, 'rendered.json')
 export const CREDITS = join(ROOT, 'client', 'public', 'sounds', 'CREDITS.md')
 
-export type Entry = { chart: string; params: string; renderer: string; instruments: Record<string, string>; wav: string; files?: Record<string, string> }
+export type Entry = { chart: string; params: string; renderer: string; instruments: Record<string, string>; wav: string; files?: Record<string, string>; used?: Record<string, string[]> }
 export type Records = Record<string, Entry>
 
 export const chartFile = (name: string) => join(CHART_DIR, `${name}.strudel`)

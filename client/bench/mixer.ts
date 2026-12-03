@@ -225,6 +225,11 @@ export function stop(): void {
   changed()
 }
 
+export function reset(): void {
+  stop()
+  layers.clear()
+}
+
 function stopNote(): void {
   try {
     note?.stop()
