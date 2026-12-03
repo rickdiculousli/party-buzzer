@@ -13,7 +13,7 @@ import { Busy, guarded, hostAllowed } from './tools/devroutes.ts'
 import { grooveFile, takeFile, toneFile, twins } from './tools/qa/bench/serve.ts'
 import { BODY_MAX, NAME, ROUTE_WAIT_MS, checkAdd, checkCurrent, checkSay, checkSet, checkVolume, fromThePage, isTune, makeCurrent, readSet, setVolume, update, type AnySet, type ToneSet } from './tools/qa/tones/set.ts'
 import { addRow, keepFor, say, settle, sounds } from './tools/qa/tones/agent.ts'
-import { backToKept } from './tools/qa/tones/tuneset.ts'
+import { backToKept, settleKeep } from './tools/qa/tones/tuneset.ts'
 import { checkRoom, closeRooms, hear, keep, kept } from './tools/band/room.ts'
 
 const run = promisify(execFile)
@@ -281,6 +281,7 @@ function benchTakes(): Plugin {
         for (const s of sets) {
           if (moved.has(s.id)) continue
           try {
+            if (isTune(s)) settleKeep(s.id)
             settle(s.id)
             Object.assign(s, readSet<AnySet>(resolve(TONES, s.id)))
           } catch {}

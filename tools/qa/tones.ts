@@ -44,8 +44,8 @@ const USAGE = `npm run tones -- <command>
       copies a sheet set's rows, versions, labels, chats, picks and volumes into the tune set <set>-tune and makes each version
       as a sound of the tune; never writes the sheet set, and a second run adds only what is missing
   keep <set>
-      writes a tune set's picks and volumes into the tune, renders the loops that changed, and turns the whole groove down if
-      that took it over its loudness band
+      writes a tune set's picks and volumes into the tune, renders the loops that changed, turns the whole groove down if
+      that took it over its loudness ceiling, and names a band size left outside its loudness band
   refresh <set>
       renders each sound of the set's bed and each version's line again in each tune, stored as FLAC
   sounds

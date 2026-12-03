@@ -113,11 +113,11 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch }: L
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [sounds, setSounds] = useState<{ pitched: string[]; unpitched: string[] }>({ pitched: [], unpitched: [] })
-  const [panel, setPanel] = useState<Panel>('')
+  const [panel, setPanel] = useState<Panel>(() => (any.kind === 'tune' && any.keeping ? 'keep' : ''))
   const [held, setHeld] = useState<Record<string, number>>({})
   const [keptMix, setKeptMix] = useState(false)
   const [volumeError, setVolumeError] = useState('')
-  const [keeping, setKeeping] = useState<{ state: 'idle' | 'keeping' | 'kept' | 'failed'; said: string; since: string }>({ state: 'idle', said: '', since: '' })
+  const [asked, setAsked] = useState<{ at: string; error: string } | null>(null)
   const volumes = useRef<Promise<unknown>>(Promise.resolve())
   const [now, setNow] = useState(Date.now())
   const [heard, setHeard] = useState<Set<string>>(new Set())
@@ -275,15 +275,18 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch }: L
     document.querySelector('.shaper__row.is-on .shaper__strip')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }
   const keep = async () => {
-    setKeeping({ state: 'keeping', said: '', since: new Date().toISOString() })
+    const at = new Date().toISOString()
+    setAsked({ at, error: '' })
     await volumes.current
-    const r = await post('./__bench/tone/keep', { set: id })
-    setKeeping({ state: r.error ? 'failed' : 'kept', said: r.error ?? r.said ?? '', since: '' })
-    await reload()
+    const r = post('./__bench/tone/keep', { set: id })
+    window.setTimeout(() => void poll(), 1500)
+    const done = await r
+    if (done.error && !/did not answer/.test(done.error)) setAsked({ at, error: done.error })
+    await poll()
   }
   const back = async () => {
     const r = await post('./__bench/tone/back', { set: id })
-    setKeeping({ state: r.error ? 'failed' : 'idle', said: r.error ?? '', since: '' })
+    setAsked(r.error ? { at: new Date().toISOString(), error: `not back: ${r.error}` } : null)
     setHeld({})
     await reload()
   }
@@ -334,6 +337,9 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch }: L
 
   if (!spot || !focused) return <p class="shaper__empty">This tune set has no sounds yet.</p>
 
+  const keeping = set.keeping ? set.keeping.since : asked && !asked.error && !(set.keptSaid && set.keptSaid.at > asked.at) ? asked.at : ''
+  const keptSaid = asked?.error ? asked.error : set.keptSaid && (!asked || set.keptSaid.at > asked.at) ? set.keptSaid.text : ''
+
   const fresh = (s: Spot) => (v: Take) => { const k = `${id}/${s.part.part}/${s.row.key}/${v.id}`; return ready(v) && !seen.has(k) && !heard.has(k) }
   const k = keyOf(spot.part.part, spot.row.key)
   const changes = changesOf(set, (p) => held[`${id}/${p.part}`] ?? p.volume ?? 0)
@@ -355,7 +361,7 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch }: L
         </span>
         <a class="btn btn--ghost" href="./groove.html">Groove</a>
         <button class="btn btn--ghost" aria-expanded={panel === 'room'} onClick={() => setPanel((p) => (p === 'room' ? '' : 'room'))}>Room</button>
-        <button class={`btn ${changes.length ? 'btn--primary' : 'btn--ghost'}`} aria-expanded={panel === 'keep'} onClick={() => setPanel((p) => (p === 'keep' ? '' : 'keep'))}>Keep for the game{changes.length ? ` · ${changes.length}` : ''}</button>
+        <button class={`btn ${changes.length ? 'btn--primary' : 'btn--ghost'}`} aria-expanded={panel === 'keep'} onClick={() => setPanel((p) => (p === 'keep' ? '' : 'keep'))}>{keeping ? 'Keeping for the game…' : `Keep for the game${changes.length ? ` · ${changes.length}` : ''}`}</button>
       </header>
       {panel === 'room' && <div class="shaper__panel"><RoomPanel r={room} note="One room for every sound of the tune; each sound sends its own share into it, on top of any room or echo a version has in its own voice. The game keeps its own room until you keep the tune's." /></div>}
       {panel === 'keep' && (
@@ -366,9 +372,9 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch }: L
             </ul>
           ) : <p class="shaper__hint">The game plays every pick and volume shown here.</p>}
           <div class="room__acts">
-            <button class="btn btn--primary" disabled={!changes.length || keeping.state === 'keeping'} onClick={() => void keep()}>Keep for the game</button>
-            <button class="btn btn--ghost" disabled={!changes.length || keeping.state === 'keeping'} onClick={() => void back()}>Back to what is kept</button>
-            <span class="shaper__hint" role="status">{keeping.state === 'keeping' ? <>writing the tune and rendering its changed loops, <span class="readout readout--ms">{since(keeping.since, now)}</span></> : keeping.said}</span>
+            <button class="btn btn--primary" disabled={!changes.length || !!keeping} onClick={() => void keep()}>Keep for the game</button>
+            <button class="btn btn--ghost" disabled={!changes.length || !!keeping} onClick={() => void back()}>Back to what is kept</button>
+            <span class="shaper__hint shaper__kept-said" role="status">{keeping ? <>writing the tune and rendering the loops that changed, <span class="readout readout--ms">{since(keeping, now)}</span></> : keptSaid}</span>
           </div>
         </section>
       )}

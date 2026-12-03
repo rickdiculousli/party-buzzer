@@ -59,6 +59,49 @@
       "/sounds/band/groove.shaker.flac": "3f4d0516c47f8495f00e1dbc4d2335c2dac1591e686f666c82a3d6e186ba2d70",
       "/sounds/band/groove.shaker_full.flac": "d98bbf9ecd4f89cb85063aca11aea6135fde632d996031593de83911cef92c7c",
       "/sounds/band/groove.click.flac": "ac3ebb01ffb3a53f56fb7af5167afcb0979636e91ca63d9bdd636e684371a951"
+    },
+    "used": {
+      "chords": [],
+      "chords_full": [],
+      "ting": [
+        "VCSL/Idiophones/Struck%20Idiophones/Hand%20Chimes/sus_A%235_r01_main.wav",
+        "VCSL/Idiophones/Struck%20Idiophones/Hand%20Chimes/sus_C6_r01_main.wav",
+        "VCSL/Idiophones/Struck%20Idiophones/Hand%20Chimes/sus_F%235_r01_main.wav",
+        "VCSL/map"
+      ],
+      "melody_quiet_bass": [
+        "FluidR3_GM/0120_FluidR3_GM_sf2_file.js"
+      ],
+      "melody_drums": [
+        "FluidR3_GM/0120_FluidR3_GM_sf2_file.js"
+      ],
+      "melody_full": [
+        "FluidR3_GM/0120_FluidR3_GM_sf2_file.js"
+      ],
+      "bass": [],
+      "beat_head": [
+        "VCSL/Idiophones/Struck%20Idiophones/Cajon/Cajon_hit2_mp_rr1.wav",
+        "VCSL/Idiophones/Struck%20Idiophones/Cajon/Cajon_hit2_mp_rr2.wav",
+        "VCSL/map"
+      ],
+      "beat_head_full": [
+        "VCSL/Idiophones/Struck%20Idiophones/Cajon/Cajon_hit2_mp_rr1.wav",
+        "VCSL/Idiophones/Struck%20Idiophones/Cajon/Cajon_hit2_mp_rr2.wav",
+        "VCSL/map"
+      ],
+      "shaker_beat": [
+        "uzu-drumkit/map",
+        "uzu-drumkit/sh/10_sh_switchangel.wav"
+      ],
+      "shaker": [
+        "uzu-drumkit/map",
+        "uzu-drumkit/sh/10_sh_switchangel.wav"
+      ],
+      "shaker_full": [
+        "uzu-drumkit/map",
+        "uzu-drumkit/sh/10_sh_switchangel.wav"
+      ],
+      "click": []
     }
   },
   "leader": {

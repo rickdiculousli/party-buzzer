@@ -17,7 +17,9 @@ export type Take = { id: string; label: string; how: string; voice: string; from
 export type Instrument = { key: string; name: string; about: string; sound: string; map: Pick<Declared, 'slots' | 'transpose'>; versions: Take[]; current?: string; chat?: Said[]; pending?: Row['pending']; session?: string }
 export type Kept = { row: string; version: string; volume: number }
 export type Voiced = { part: string; sound: string; about: string; hits: boolean; slots: (number | string)[]; note: number | string; heldMs: number; volume?: number; current?: string; rows: Instrument[]; kept?: Kept }
-export type TuneSet = { kind: 'tune'; name: string; tune: string; from?: string; why: string; bars: number; loopMs: number; parts: Voiced[] }
+export type Keeping = { since: string; pid: number }
+export type KeptSaid = { at: string; text: string; ok: boolean }
+export type TuneSet = { kind: 'tune'; name: string; tune: string; from?: string; why: string; bars: number; loopMs: number; parts: Voiced[]; keeping?: Keeping | null; keptSaid?: KeptSaid }
 export type AnySet = ToneSet | TuneSet
 export const isTune = (s: { kind?: string }): s is TuneSet => s.kind === 'tune'
 

@@ -8,8 +8,8 @@ import { ROOT } from '../../band/manifest.ts'
 import type { Session } from '../../band/render.ts'
 import { mappingOf, perSlot, withSound, type Sound } from '../../band/sounds.ts'
 import { shapeOf } from './render.ts'
-import { appendVersion, nextId, readSet, rowOf, update, writeSet, type Instrument, type Part, type Row, type Kept, type Take, type ToneSet, type TuneSet, type Version, type Voiced } from './set.ts'
-import { DRY, SENDS, beatName, bpmOf, heardOf, keptSound, layersOf, levelled, loadPcm, loopsNow, manifestFile, median, monoOf, notesOf, renderNote, seamJump, tuneFile, tuneText, type Heard } from './tune.ts'
+import { appendVersion, nextId, readSet, rowOf, update, writeSet, type Instrument, type Part, type Row, type Kept, type KeptSaid, type Take, type ToneSet, type TuneSet, type Version, type Voiced } from './set.ts'
+import { DRY, beatName, bpmOf, heardOf, keptSound, layersOf, levelled, loadPcm, loopsNow, manifestFile, median, monoOf, notesOf, renderNote, seamJump, tuneFile, tuneText, type Heard } from './tune.ts'
 import { RECORDS, publicFile } from '../../band/record.ts'
 import { loopFile } from '../../../client/band/charts.ts'
 import { decibels } from './volume.ts'
@@ -40,11 +40,9 @@ export type Made = { take: Take; said: string[] }
 
 const signed = (x: number, digits = 1) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(digits)}`
 
-function echoesOf(wet: Float32Array, dry: Float32Array, rate: number): { added: number; echoes: number[] } {
+function echoesOf(wet: Float32Array, dry: Float32Array, rate: number): number[] {
   const diff = wet.map((v, i) => v - (dry[i] ?? 0))
   const e = envelope(diff, rate, 10, 20), d = envelope(dry, rate, 10, 20)
-  const energy = (x: Float32Array) => x.reduce((a, v) => a + v * v, 0)
-  const added = 10 * Math.log10(Math.max(energy(wet), 1e-20) / Math.max(energy(dry), 1e-20))
   const peakAt = d.rms.indexOf(d.peak), hopMs = e.hop * 1000
   const db = (i: number) => 20 * Math.log10(Math.max(e.rms[i] ?? 0, 1e-9) / Math.max(e.peak, 1e-9))
   const echoes: number[] = []
@@ -54,7 +52,7 @@ function echoesOf(wet: Float32Array, dry: Float32Array, rate: number): { added: 
     low = Math.min(low, x)
     if (x > -30 && x >= db(i - 1) && x > db(i + 1) && x - low >= 6) { echoes.push(Math.round((i - peakAt) * hopMs)); low = x }
   }
-  return { added, echoes }
+  return echoes
 }
 
 const heardLine = (h: Heard) => `rings ${h.ringMs} ms to 40 dB under its strike; ${h.after.filter((a) => a.db > -100).map((a) => `${a.db} dB at ${a.ms / 1000} s`).join(', ') || 'silent by 0.25 s'}`
@@ -71,15 +69,15 @@ export async function makeTake(session: Session, setId: string, partName: string
   const mono = monoOf(note), heard = heardOf(mono, note.rate)
   const said: string[] = []
   const bar = 240000 / bpmOf(text)
-  said.push(`rendered the ${part.sound}'s ${Object.keys(l.layers).length === 1 ? 'layer' : `${Object.keys(l.layers).length} layers`} over the tune's ${s.bars} bars in ${l.seconds.toFixed(1)} s (${l.renders} ${l.renders === 1 ? 'render' : 'renders'})`)
+  said.push(`rendered the ${part.sound}${part.sound.endsWith('s') ? "'" : "'s"} ${Object.keys(l.layers).length === 1 ? 'layer' : `${Object.keys(l.layers).length} layers`} over the tune's ${s.bars} bars in ${l.seconds.toFixed(1)} s (${l.renders} ${l.renders === 1 ? 'render' : 'renders'})`)
   said.push(`levelled note by note to what the game plays now: it came out ${signed(l.gap)} dB against it and was turned ${l.gap > 0 ? 'down' : 'up'} by that; each ${part.hits ? 'hit' : 'pitch'} within ${l.spread.toFixed(1)} dB of the others`)
   const old = was && !was.making && existsSync(join(dir, was.note)) ? heardOf(monoOf(loadPcm(join(dir, was.note))), note.rate) : null
   said.push(`the ${part.hits ? 'hit' : 'note'} heard alone ${heardLine(heard)}${old ? `; v${was!.id} ${heardLine(old)}` : ''}`)
-  if (SENDS.test(voice)) {
+  if (/\.delay\w*\(/.test(voice)) {
     const dry = await renderNote(session, withSound(text, part.sound, declOf(row, { voice: `${voice}${DRY}`, even: l.even, level: l.level })), part.sound, part.hits, slotValue(part), part.heldMs)
-    const fx = echoesOf(mono, monoOf(dry), note.rate)
-    const spacing = fx.echoes.map((e, i) => (i ? e - fx.echoes[i - 1] : e))
-    said.push(`its room and echo add ${fx.added.toFixed(1)} dB of sound to the note${fx.echoes.length ? `, with repeats ${spacing.join(', ')} ms apart${spacing.map((x) => beatName(x, bar)).some(Boolean) ? ` (${spacing.map((x) => beatName(x, bar) ?? 'off the beat').join(', ')} at the tune's tempo)` : ''}` : ', no separate repeats'}`)
+    const echoes = echoesOf(mono, monoOf(dry), note.rate)
+    const spacing = echoes.map((e, i) => (i ? e - echoes[i - 1] : e))
+    said.push(`its echo${echoes.length ? ` repeats ${spacing.join(', ')} ms apart${spacing.map((x) => beatName(x, bar)).some(Boolean) ? ` (${spacing.map((x) => beatName(x, bar) ?? 'off the beat').join(', ')} at the tune's tempo)` : ''}` : ' makes no separate repeats'}`)
   }
   for (const [name, layer] of Object.entries(l.layers)) {
     const j = seamJump(layer.pcm)
@@ -136,7 +134,7 @@ function movedRow(part: Part, row: Row, tune: string): Instrument {
     const how = old && v.from === null ? (synth ? `the old game's synth for the ${sound}, written in Strudel` : `the ${row.sound || sound} and voice the old game played, as it was`) : v.how
     return making(v, strip(v).voice, how, label)
   })
-  return { key: row.key, name, about, sound: row.sound || (synth ? 'synth' : sound), map, versions, ...(row.current ? { current: row.current } : {}), chat: row.chat ?? [], ...(row.session ? { session: row.session } : {}) }
+  return { key: row.key, name, about, sound: row.sound || (synth ? 'synth' : sound), map, versions, ...(row.current ? { current: row.current } : {}), chat: row.chat ?? [] }
 }
 
 export async function moveStructure(from: string, tune: string): Promise<{ id: string; added: { rows: number; versions: number } }> {
@@ -238,7 +236,7 @@ export function compareMove(src: Shaped, dst: Shaped): { lines: string[]; lost: 
   const volumes = src.parts.map((p) => `${p.part} ${p.volume ?? 0}`), vols = src.parts.every((p) => (dst.parts.find((x) => x.part === p.part)?.volume ?? 0) === (p.volume ?? 0))
   if (!vols) lost++
   lines.push(`volumes ${volumes.join(', ')}: ${vols ? 'all the same' : 'SOME DIFFER'}`)
-  lines.push(`conversations: ${a.filter(({ r }) => r.session).length} rows with one in the old set, ${b.filter(({ r }) => r.session).length} carried`)
+  lines.push(`conversations: ${a.filter(({ r }) => r.session).length} rows had one; each starts a new one on its next message, its chat kept on the page for the shaper to read`)
   return { lines, lost }
 }
 
@@ -264,7 +262,12 @@ console.log(JSON.stringify({ ceiling: BED_CEILING, slack: SLACK, at: BED_LEVELS.
 
 export type Loudness = { ceiling: number; slack: number; at: { target: number; held: number; loudest: number }[] }
 export const loudness = (): Loudness => JSON.parse(execFileSync('node', ['--input-type=module', '-e', MEASURE], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 24 }).trim().split('\n').at(-1)!)
-export const overBy = (l: Loudness) => Math.max(...l.at.map((x) => Math.max(x.loudest - l.ceiling, x.held - (x.target + l.slack))))
+export const overBy = (l: Loudness) => Math.max(...l.at.map((x) => x.loudest - l.ceiling))
+const SIZE_WORDS = ['the quiet groove', 'the full groove']
+export const offBands = (l: Loudness) => l.at.flatMap((x, i) => {
+  const off = x.held - x.target
+  return Math.abs(off) > l.slack ? [`${SIZE_WORDS[i] ?? `the groove at ${i}`} sits ${Math.abs(off).toFixed(1)} dB ${off > 0 ? 'over' : 'under'} its ${x.target} LUFS`] : []
+})
 
 export function keepTune(setId: string, say: (line: string) => void = console.log): string {
   const dir = dirOf(setId), s = readSet<TuneSet>(dir), tune = s.tune
@@ -283,7 +286,9 @@ export function keepTune(setId: string, say: (line: string) => void = console.lo
     next.set(p.part, { row: pick.row.key, version: pick.v.id, volume })
     named.push(`the ${p.sound} as ${pick.row.name} v${pick.v.id} “${pick.v.label}”${volume !== (p.kept?.volume ?? 0) ? ` at ${decibels(volume)}` : ''}`)
   }
+  const mark = (keeping: TuneSet['keeping'], said?: KeptSaid) => update<null, TuneSet>(dir, (now) => ({ set: { ...now, keeping, ...(said ? { keptSaid: said } : {}) }, out: null }))
   if (!next.size) return 'the game already plays every pick and volume here'
+  mark({ since: new Date().toISOString(), pid: process.pid })
   const touched = [tuneFile(tune), manifestFile(tune), RECORDS, MUSIC, ...layers.map((l) => publicFile(loopFile(tune, l)))]
   const before = new Map(touched.map((f) => [f, existsSync(f) ? readFileSync(f) : null]))
   const t0 = performance.now()
@@ -291,7 +296,8 @@ export function keepTune(setId: string, say: (line: string) => void = console.lo
     writeFileSync(tuneFile(tune), text)
     const manifest = readFileSync(manifestFile(tune), 'utf8'), at = manifest.indexOf(LOOPS_AT)
     if (at < 0) throw new Error(`${manifestFile(tune)} declares no LOOPS`)
-    writeFileSync(manifestFile(tune), `${manifest.slice(0, at + LOOPS_AT.length)}${JSON.stringify(loops, null, 2)}\n`)
+    const placed = `${manifest.slice(0, at + LOOPS_AT.length)}${JSON.stringify(loops, null, 2)}\n`
+    if (placed !== manifest) writeFileSync(manifestFile(tune), placed)
     say(`wrote ${named.join('; ')} into client/band/${tune}.strudel; rendering ${layers.length} ${layers.length === 1 ? 'loop' : 'loops'}: ${layers.join(', ')}`)
     try {
       execFileSync('node', ['tools/band/band.ts', tune, '--loops', layers.join(',')], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 24, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -300,23 +306,33 @@ export function keepTune(setId: string, say: (line: string) => void = console.lo
       throw new Error(`the band render failed: ${out || (e as Error).message}`)
     }
     let said = `kept ${named.join('; ')}: rendered in ${Math.round((performance.now() - t0) / 1000)} s`
-    const l = loudness(), over = overBy(l)
+    let l = loudness()
+    const over = overBy(l)
     if (over > 0) {
       const music = readFileSync(MUSIC, 'utf8'), m = music.match(GROOVE_LEVEL)
       if (!m) throw new Error('client/music.ts sets no groove level')
       const was = Number(m[2]), level = Number((was * 10 ** (-(over + 0.05) / 20)).toPrecision(4))
       writeFileSync(MUSIC, music.replace(GROOVE_LEVEL, `$1${level}$3`))
-      const after = loudness()
-      said += `; that made the groove ${over.toFixed(1)} dB too loud, so the whole groove went down ${(20 * Math.log10(was / level)).toFixed(1)} dB (level ${was} to ${level}); full band now ${after.at.at(-1)!.held.toFixed(1)} LUFS`
-    } else {
-      const full = l.at.at(-1)!, under = full.target - l.slack - full.held
-      said += `; the groove's loudness is ${full.held.toFixed(1)} LUFS at full band${under > 0 ? `, ${under.toFixed(1)} dB under its band of ${full.target} LUFS: npm run loudness flags it, so turn a sound up` : ', inside its band'}`
+      l = loudness()
+      said += `; that took the groove ${over.toFixed(1)} dB over its loudness ceiling of ${l.ceiling} LUFS, so the whole groove went down ${(20 * Math.log10(was / level)).toFixed(1)} dB (its level in client/music.ts from ${was} to ${level})`
     }
-    update<null, TuneSet>(dir, (now) => ({ set: { ...now, parts: now.parts.map((p) => (next.has(p.part) ? { ...p, kept: next.get(p.part)! } : p)) }, out: null }))
+    const off = offBands(l)
+    said += off.length ? `; ${off.join(' and ')}, which npm run loudness flags: turn a sound ${off.some((x) => / under /.test(x)) ? 'up' : 'down'} and keep again` : `; the groove is ${l.at.at(-1)!.held.toFixed(1)} LUFS at full band, inside its loudness band`
+    update<null, TuneSet>(dir, (now) => ({ set: { ...now, keeping: null, keptSaid: { at: new Date().toISOString(), text: said, ok: true }, parts: now.parts.map((p) => (next.has(p.part) ? { ...p, kept: next.get(p.part)! } : p)) }, out: null }))
     say(said)
     return said
   } catch (e) {
-    for (const [f, b] of before) { if (b) writeFileSync(f, b); else rmSync(f, { force: true }) }
-    throw new Error(`${(e as Error).message}; the tune, its loops and the groove level are back as they were`)
+    for (const [f, b] of before) { if (!b) rmSync(f, { force: true }); else if (!existsSync(f) || !readFileSync(f).equals(b)) writeFileSync(f, b) }
+    const text = `not kept: ${(e as Error).message}; the tune, its loops and the groove level are back as they were`
+    mark(null, { at: new Date().toISOString(), text, ok: false })
+    throw new Error(text)
   }
+}
+
+const alive = (pid: number) => { try { process.kill(pid, 0); return true } catch { return false } }
+
+export function settleKeep(setId: string): void {
+  const s = readSet<TuneSet>(dirOf(setId))
+  if (!s.keeping || alive(s.keeping.pid)) return
+  update<null, TuneSet>(dirOf(setId), (now) => (now.keeping && !alive(now.keeping.pid) ? { set: { ...now, keeping: null, keptSaid: { at: new Date().toISOString(), text: 'the last keep stopped before it finished: keep again to finish it', ok: false } }, out: null } : null))
 }

@@ -368,7 +368,7 @@ export function sixteenth(bed: Bed, n: number, intensity: number, seed: number):
 
 test('a tune version evens its slots against the median gap, and a version still being made is never kept', async () => {
   const { evened, noteEnergies } = await import('./tones/tune.ts')
-  const { backToKept, pickIn, voiceError, overBy } = await import('./tones/tuneset.ts')
+  const { backToKept, pickIn, voiceError, overBy, offBands } = await import('./tones/tuneset.ts')
   const e = evened({ 60: 0.5 }, { all: [2, 2, 2, 8], bySlot: { 60: [8], 62: [2] } })
   assert.equal(e.spread, 6)
   assert.ok(Math.abs(e.even[60] - 0.5 * 10 ** (-6 / 20)) < 1e-4)
@@ -388,8 +388,9 @@ test('a tune version evens its slots against the median gap, and a version still
   assert.equal(voiceError('.s("x").room(.4).delay(.3).delaysync(1/4)'), null)
   assert.equal(voiceError('.layer(x => x.s("cajon"), x => x.s("woodblock").n(2).velocity(.4))'), null)
   for (const bad of ['.s("x").gain(2)', '.s("x").postgain(.5)', '.s("x").orbit(2)', 'room(.4)']) assert.notEqual(voiceError(bad), null)
-  assert.ok(Math.abs(overBy({ ceiling: -31, slack: 0.75, at: [{ target: -35, held: -35.2, loudest: -32 }] }) + 0.95) < 1e-9)
-  assert.ok(Math.abs(overBy({ ceiling: -31, slack: 0.75, at: [{ target: -35, held: -34, loudest: -30.5 }] }) - 0.5) < 1e-9)
+  const loud = { ceiling: -31, slack: 0.75, at: [{ target: -38, held: -38.9, loudest: -33 }, { target: -35, held: -33, loudest: -30.5 }] }
+  assert.equal(overBy(loud), 0.5)
+  assert.deepEqual(offBands(loud).map((x) => x.split(' sits ')[0]), ['the quiet groove', 'the full groove'])
 })
 
 test("the move's report counts a missing version, a changed chat and a changed pick as lost", async () => {

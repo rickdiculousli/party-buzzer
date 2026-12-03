@@ -274,6 +274,7 @@ The band: Strudel charts rendered to the WAVs the game plays.
   npm run band -- fanfare       # render these charts, stale or not
   npm run band -- --all         # render every chart
   npm run band -- --check       # list what is stale; render nothing
+  npm run band -- groove --loops beat_head,beat_head_full   # render only these loops of the groove; the others are kept when unchanged
   npm run band -- --wire leader --drop 0,1,3   # put leader.wav into the leader recipe, dropping those layers
   npm run band -- --wire poker-bust=wrong      # a cue that plays another chart's WAV
   npm run bench -- look client/band/fanfare.strudel   # render one chart and score it, writing nothing into the game
@@ -340,7 +341,9 @@ bytes. A phrase or voice file ends on a 10 ms fade to zero and is 16-bit PCM;
 a loop is 16-bit FLAC, encoded bit-exact by ffmpeg, and loops seamlessly. The
 groove is the one loops chart: its layers come from `client/band/groove.ts`,
 which `npm run groove -- tune` writes with the tune, and `rendered.json` pins
-each loop file by sha256.
+each loop file by sha256 and records the instruments each loop used. With
+`--loops`, a loop not named keeps its file when its file still matches that
+record, so a keep from the tone shaper renders only the sound it changed.
 
 **Wiring a phrase into a cue.** `--wire <cue>[=<chart>]` rewrites the cue's
 one-line recipe in `client/cues.ts`: it drops the layers numbered in `--drop`
@@ -1396,6 +1399,91 @@ volume is not 0: the dB and its factor, for that part's gain in the bed's
 music, not its voice's chart; the same choices are
 each part's `current` and its row's `current` in `tones.json`.
 
+**A tune set** shapes the sounds of a tune instead of a bed's sheets: the
+groove is `client/band/groove.strudel`, and each of its sounds is declared
+once (`const <sound> = sound((x) => x<voice>, { slots, transpose, even,
+level, volume })`) and played by its layers, one per band size, each on its
+own orbit. Its `tones.json` has `kind: "tune"`, `name`, `tune` (`groove`),
+`from` (the sheet set it was moved from), `why`, `bars`, `loopMs`, `parts`,
+`keeping` and `keptSaid`. A part is a sound of the tune: `part`, `sound`
+(its name in the tune), `about`, `hits`, `slots`, `note` (the slot heard
+alone), `heldMs` (how long the tune holds that note), `volume`, `current`,
+`rows` and `kept` (the row, version and volume the game plays). A row has
+`key`, `name`, `about`, `sound`, `map` (the declaration's `slots` and
+`transpose`), `versions`, `current`, `chat`, `pending` and `session`. A
+version has `id`, `label`, `how`, `voice`, `from`, `at`, `files` (each
+layer's loop, a FLAC), `note` (the note alone), `stereo` (the layers that
+came out stereo), `level` and `even` (the declaration's overall level and
+per-slot levels), `shape`, `spanMs`, `ringMs` and `madeIn` (seconds to
+make it), and `making` while a move has yet to make it.
+
+`version` on a tune set writes the sound's declaration with the new voice
+into a copy of the tune and renders every layer of the sound over the
+tune's bars through Strudel (`tools/band`), so whatever Strudel does to a
+sound (reverb, echo timed by `delaysync` to the tune's bars, drive, filters,
+a `.layer` of several sounds) is in the version as the tune plays it, tails
+carried round the loop's seam. It is then levelled note by note against the
+loop the game ships, with that sound's volume taken off: each note's heard
+power (K-weighted, L²+R² for a stereo layer, the square of a mono one, so a
+centred stereo version comes out about 3 dB under a mono loop through the
+game's equal-power pan) over its held length, at most a second and up to the
+next note. The median gap sets `level` and each slot's own gap sets `even`,
+repeated up to three renders until every slot is within 0.5 dB. A voice
+with a reverb or an echo is levelled with them off and rendered with them
+on, so a tail does not pull the strike down. The note alone is the slot
+`note` held for `heldMs`. The command prints the render time, the levelling
+gap and spread, how the note rings against the from version, for a voice
+with an echo the spacing of its repeats against the beat, and each layer's
+seam. Refused: `--hold` (the tune holds each note; `release` rings it
+longer), `gain` and `postgain` (levelled; how loud it sits is the volume),
+`orbit` (each sound keeps its own room and echo), and a voice that does not
+start with `.s(`, `.sound(` or `.layer(`. A volume on a tune set is over the
+levelled sound, 0 being the sound as levelled.
+
+  npm run tones -- move groove                        # the sheet set groove into groove-tune; a second run adds only what is missing
+  npm run tones -- version groove-tune kick game --from 1 --voice '.s("cajon").release(.05).room(.35).roomsize(1.5)' --label "with a room" --how "<words>"
+  npm run tones -- keep groove-tune                   # the set's picks and volumes into the game
+
+`move` copies a sheet set's parts (named as the tune names its sounds),
+rows, versions with their labels, `how`, `from` and `at`, chats, picks and
+volumes into `<set>-tune`, then makes every version as a sound of the tune,
+three at a time, and prints what it compared: sounds, rows, versions,
+labels (the old game's row is named "from the old game" and its first
+version "the old game's"; a synthesized sound's is its synth written in
+Strudel), chat
+messages word for word, picks and volumes, and any loss. It reads the sheet
+set and never writes it; a run stopped partway leaves versions marked
+`making`, which the next run makes. Conversations are not carried: a
+session started under the sheet set's instructions goes on refusing what a
+tune set allows, so each moved row starts a new one on its next message,
+and its chat stays on the page for the shaper to read. Sheet sets that a
+tune set was moved from are hidden from the page's set picker.
+
+The page on a tune set plays the shipped loops of the other sounds and each
+sound's sounding version at the four band sizes (quiet, bass, drums,
+full; `[` and `]`), through the Room panel shared with the groove page.
+A sound plays the version picked in its open lane while it is ready, else
+its row's current, else what is kept; G plays what is kept. A version a
+move has yet to make shows as being made and cannot be picked. Keep for the
+game lists each sound whose pick or volume differs from what is kept, with
+Keep and Back to what is kept (`POST /__bench/tone/back`, which puts every
+pick and volume back to `kept`). Keep (`POST /__bench/tone/keep`) runs
+`node tools/qa/tones.ts keep <set>` with a ten-minute limit and does what
+the command does: it writes each changed declaration into the tune, sets a
+layer's pan to stereo in `client/band/groove.ts` when the version made it
+stereo, renders only the changed sound's loops (`npm run band -- groove
+--loops`), measures the groove as `npm run loudness` does, and when the
+loudest moment is over its ceiling turns `BEDS.groove.level` in
+`client/music.ts` down by that. It says how long the render took, any
+turn-down, and any band size left outside its loudness band, which it does
+not fix (turning the whole groove up or down to fix one size moves the
+other). Its progress (`keeping`, with the process) and its last result
+(`keptSaid`) live in the set, because writing `groove.ts` restarts the dev
+server and reloads the page; a keep whose process is gone is marked
+stopped on the next read. A failed keep puts the tune, `groove.ts`,
+`rendered.json`, `music.ts` and the loops back as they were. The agent on a
+tune set reads `tools/qa/tones/shaper-tune.md` instead of `shaper.md`.
+
 **The agent is started from the LAN**: anyone who can reach the dev server
 can start it. It is the `claude` CLI (`TONES_AGENT`, else `claude` on
 `PATH`, else `~/.local/bin/claude`), without a shell, as
@@ -1403,7 +1491,7 @@ can start it. It is the `claude` CLI (`TONES_AGENT`, else `claude` on
 --session-id|--resume <row's session> --tools Read,Grep,Glob,Bash
 --allowedTools "Bash(npm run tones -- version *)" "Bash(npm run tones -- volume *)" --permission-prompts none
 --setting-sources project --strict-mcp-config --append-system-prompt
-<tools/qa/tones/shaper.md>`, in the repo, stopped by its process group
+<tools/qa/tones/shaper.md>` (`shaper-tune.md` on a tune set), in the repo, stopped by its process group
 after five minutes. It reads only inside the repo and runs only those two
 commands; anything else would need a prompt and is refused. Names match
 `[a-z0-9][a-z0-9-]*`, his text is at most 2000 characters and travels as

@@ -493,7 +493,7 @@ function SheetApp({ sets, set, seen, reload, poll, choose, patch }: Omit<Loaded,
 }
 
 const versionsOf = (s: Shaping) => s.parts.flatMap((p: { part: string; rows: { key: string; versions: { id: string; making?: true }[] }[] }) => p.rows.flatMap((r) => r.versions.filter((v) => !v.making).map((v) => `${s.id}/${p.part}/${r.key}/${v.id}`)))
-const busy = (s: Shaping) => s.parts.some((p: { rows: { pending?: unknown; versions: { making?: true }[] }[] }) => p.rows.some((r) => r.pending || r.versions.some((v) => v.making)))
+const busy = (s: Shaping) => (s.kind === 'tune' && !!s.keeping) || s.parts.some((p: { rows: { pending?: unknown; versions: { making?: true }[] }[] }) => p.rows.some((r) => r.pending || r.versions.some((v) => v.making)))
 
 function Root() {
   const [sets, setSets] = useState<Shaping[] | null>(null)
