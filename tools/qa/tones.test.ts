@@ -368,7 +368,7 @@ export function sixteenth(bed: Bed, n: number, intensity: number, seed: number):
 
 test('a tune version evens its slots against the median gap, and a version still being made is never kept', async () => {
   const { evened, noteEnergies } = await import('./tones/tune.ts')
-  const { backToKept, pickIn, voiceError, overBy, offBands } = await import('./tones/tuneset.ts')
+  const { backToKept, pickIn, voiceError, overBy, levelMove, offBands } = await import('./tones/tuneset.ts')
   const e = evened({ 60: 0.5 }, { all: [2, 2, 2, 8], bySlot: { 60: [8], 62: [2] } })
   assert.equal(e.spread, 6)
   assert.ok(Math.abs(e.even[60] - 0.5 * 10 ** (-6 / 20)) < 1e-4)
@@ -390,6 +390,13 @@ test('a tune version evens its slots against the median gap, and a version still
   for (const bad of ['.s("x").gain(2)', '.s("x").postgain(.5)', '.s("x").orbit(2)', 'room(.4)']) assert.notEqual(voiceError(bad), null)
   const loud = { ceiling: -31, slack: 0.75, at: [{ target: -38, held: -38.9, loudest: -33 }, { target: -35, held: -33, loudest: -30.5 }] }
   assert.equal(overBy(loud), 0.5)
+  assert.equal(levelMove(loud).toFixed(2), '-0.55')
+  const quiet = (held: number, loudest: number) => ({ ...loud, at: [loud.at[0], { target: -35, held, loudest }] })
+  assert.equal(levelMove(quiet(-36, -31.8)).toFixed(2), '0.75')
+  assert.equal(levelMove(quiet(-37, -34)).toFixed(2), '1.95')
+  assert.equal(levelMove(quiet(-36.5, -34)).toFixed(2), '1.50')
+  assert.equal(levelMove(quiet(-34, -32)).toFixed(2), '-1.00')
+  assert.equal(levelMove(quiet(-35.5, -32)), 0)
   assert.deepEqual(offBands(loud).map((x) => x.split(' sits ')[0]), ['the quiet groove', 'the full groove'])
 })
 

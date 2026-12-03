@@ -263,6 +263,11 @@ console.log(JSON.stringify({ ceiling: BED_CEILING, slack: SLACK, at: BED_LEVELS.
 export type Loudness = { ceiling: number; slack: number; at: { target: number; held: number; loudest: number }[] }
 export const loudness = (): Loudness => JSON.parse(execFileSync('node', ['--input-type=module', '-e', MEASURE], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 24 }).trim().split('\n').at(-1)!)
 export const overBy = (l: Loudness) => Math.max(...l.at.map((x) => x.loudest - l.ceiling))
+export const levelMove = (l: Loudness) => {
+  const over = overBy(l), full = l.at.at(-1)!, off = full.held - full.target
+  if (over > 0) return -(over + 0.05)
+  return Math.abs(off) > l.slack ? Math.min(-off, -over - 0.05) : 0
+}
 const SIZE_WORDS = ['the quiet groove', 'the full groove']
 export const offBands = (l: Loudness) => l.at.flatMap((x, i) => {
   const off = x.held - x.target
@@ -307,17 +312,18 @@ export function keepTune(setId: string, say: (line: string) => void = console.lo
     }
     let said = `kept ${named.join('; ')}: rendered in ${Math.round((performance.now() - t0) / 1000)} s`
     let l = loudness()
-    const over = overBy(l)
-    if (over > 0) {
+    const over = overBy(l), full = l.at.at(-1)!, away = full.held - full.target, move = levelMove(l)
+    if (move) {
       const music = readFileSync(MUSIC, 'utf8'), m = music.match(GROOVE_LEVEL)
       if (!m) throw new Error('client/music.ts sets no groove level')
-      const was = Number(m[2]), level = Number((was * 10 ** (-(over + 0.05) / 20)).toPrecision(4))
+      const was = Number(m[2]), level = Number((was * 10 ** (move / 20)).toPrecision(4))
       writeFileSync(MUSIC, music.replace(GROOVE_LEVEL, `$1${level}$3`))
       l = loudness()
-      said += `; that took the groove ${over.toFixed(1)} dB over its loudness ceiling of ${l.ceiling} LUFS, so the whole groove went down ${(20 * Math.log10(was / level)).toFixed(1)} dB (its level in client/music.ts from ${was} to ${level})`
+      const why = over > 0 ? `that took the groove ${over.toFixed(1)} dB over its loudness ceiling of ${l.ceiling} LUFS` : `that left the full groove ${Math.abs(away).toFixed(1)} dB ${away > 0 ? 'over' : 'under'} its ${full.target} LUFS`
+      said += `; ${why}, so the whole groove went ${move > 0 ? 'up' : 'down'} ${Math.abs(20 * Math.log10(level / was)).toFixed(1)} dB (its level in client/music.ts from ${was} to ${level})`
     }
     const off = offBands(l)
-    said += off.length ? `; ${off.join(' and ')}, which npm run loudness flags: turn a sound ${off.some((x) => / under /.test(x)) ? 'up' : 'down'} and keep again` : `; the groove is ${l.at.at(-1)!.held.toFixed(1)} LUFS at full band, inside its loudness band`
+    said += off.length ? `; ${off.join(' and ')}, which npm run loudness flags: the whole groove's level cannot move one band size alone, so turn a sound that size plays ${off.some((x) => / under /.test(x)) ? 'up' : 'down'} and keep again` : `; the groove is ${l.at.at(-1)!.held.toFixed(1)} LUFS at full band, inside its loudness band`
     update<null, TuneSet>(dir, (now) => ({ set: { ...now, keeping: null, keptSaid: { at: new Date().toISOString(), text: said, ok: true }, parts: now.parts.map((p) => (next.has(p.part) ? { ...p, kept: next.get(p.part)! } : p)) }, out: null }))
     say(said)
     return said

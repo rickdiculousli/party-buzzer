@@ -688,10 +688,11 @@ check, chips and cards) is centred and nearly dry; the board's cues follow the
 stereo and room conventions above.
 
 Two beds, and both follow the room. `groove` is the lobby: 90 BPM, a 16-bar
-Strudel tune of ninth chords in C on a triangle keyboard, a handchime ting, a
-marimba melody with a hook that comes back every four bars, a round bass, a
-cajon beat head, a shaker with a little swing and a click on the backbeat,
-played from loops a layer per sound. Its intensity is how full the room is:
+Strudel tune of ninth chords in C on a phased electric piano, a handchime ting
+ringing into a long room, a felted marimba melody with a hook that comes back
+every four bars, a fingered electric bass, a drum-machine kick as the beat
+head, a soft shaker with a little swing and a click on the backbeat, played
+from loops a layer per sound. Its intensity is how full the room is:
 chords, ting and a sparse melody for one player, then the bass, then the beat
 head, the shaker and a busier melody, then the whole pattern with its pushes,
 ghost notes, fills and click, changing only at a bar line. `tension` is a

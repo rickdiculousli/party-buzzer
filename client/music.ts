@@ -9,7 +9,7 @@ export type Hit = { part: Part; layers: Recipe }
 export type Note = Hit & { t: number }
 
 export const BEDS = {
-  groove: { bpm: 90, bars: 16, level: 0.9 },
+  groove: { bpm: 90, bars: 16, level: 0.9843 },
   tension: { bpm: 120, bars: 2, level: 0.324 },
 } as const
 
