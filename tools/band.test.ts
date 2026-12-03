@@ -9,6 +9,7 @@ import { fontSource, loadManifest, prune, type Source } from './band/manifest.ts
 import { finish, RATE } from './band/render.ts'
 import { readSlots, slotSummary, slotWarnings, tuning } from './band/slots.ts'
 import { check, describe, REFERENCE, sampleMaps, writtenNotes } from './band/reference.ts'
+import { expand, mappingOf, perSlot, soundOf, soundText, soundsOf, withSound, type Sound } from './band/sounds.ts'
 
 test('every committed band WAV is the render of its chart, its entry in charts.ts and its pinned instruments', () => {
   assert.deepEqual(checkRecords(), [])
@@ -151,4 +152,33 @@ test('a room to hear or keep is five numbers in their ranges, and which room the
   assert.match(String(checkRoom({ room: { ...room, amount: '1' } })), /amount is a number/)
   assert.match(String(checkRoom({ room, use: 'hall' })), /use is game or tune/)
   assert.equal(roomLine(room), 'const tuneRoom = { roomsize: 2, roomfade: 0.1, roomlp: 12000, roomdim: 800, amount: 1 }')
+})
+
+
+test('a sound written into the tune reads back as the same sound', () => {
+  const s: Sound = { voice: '.s("cajon").layer(x => x, x => x.s("clave").n(4).velocity(.3)).room(.2)', slots: { 0: { n: 8 }, 1: { n: 9, speed: 0.94 } }, even: { 1: 0.8 }, level: 0.11954, volume: -1.5 }
+  const text = soundText('beat head', s)
+  assert.match(text, /^const beat_head = sound\(\(x\) => x\.s\("cajon"\)/)
+  assert.deepEqual(soundOf(text), { name: 'beat_head', sound: s })
+  const tune = `setcpm(1)\n\n${text}\n\nconst ting = sound((x) => x.s("handchimes"), { transpose: -12, level: 1, volume: 0 })\n\nbeat_head: n("0 1").apply(beat_head)`
+  assert.deepEqual(Object.keys(soundsOf(tune)), ['beat_head', 'ting'])
+  const next = withSound(tune, 'beat head', { voice: '.s("darbuka")', level: 1, volume: 0 })
+  assert.equal(soundsOf(next).beat_head.voice, '.s("darbuka")')
+  assert.equal(soundsOf(next).ting.transpose, -12)
+  assert.throws(() => withSound(tune, 'click', s), /declares no sound click/)
+})
+
+test('a control the old sheets set per slot becomes that slot\'s, and the rest of the voice stays', () => {
+  assert.deepEqual(expand('.7492 1!7'), ['.7492', '1', '1', '1', '1', '1', '1', '1'])
+  const { voice, by } = perSlot('.s("balafon_soft").speed("<.7492 1!7>").release(.1)', 8)
+  assert.equal(voice, '.s("balafon_soft").release(.1)')
+  assert.deepEqual(by.map((c) => c.speed), [0.7492, 1, 1, 1, 1, 1, 1, 1])
+  assert.equal(perSlot('.s("x").lpf("<800 1200>")', 8).voice, '.s("x").lpf("<800 1200>")')
+})
+
+test('a pitched instrument shifted by an octave is one transpose, and only the slots that differ are named', () => {
+  assert.deepEqual(mappingOf([67, 69, 72], [55, 57, 60], false), { transpose: -12 })
+  assert.deepEqual(mappingOf([67, 69, 72], [60, 57, 60], false, [{ speed: 0.7492 }, {}, {}]), { transpose: -12, slots: { 67: { note: 60, speed: 0.7492 } } })
+  assert.deepEqual(mappingOf([67, 69], [67, 69], false), {})
+  assert.deepEqual(mappingOf(['beat', 'beat-2'], [8, 9], true), { slots: { 0: { n: 8 }, 1: { n: 9 } } })
 })

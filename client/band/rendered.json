@@ -30,7 +30,7 @@
     "wav": "d3cdb1db2ae3fb3e091a616de2be75682ead14ee61d6cc3562089456b9fa4d81"
   },
   "groove": {
-    "chart": "e6a6e21a8eadf6440a4a3f73907984dadccf3bd34098ebd6526a70147c48140a",
+    "chart": "45e728f0b842959fd9d280722cbd820d091ee0c443799c0fa66fb2510b308b6e",
     "params": "899d84f374bcc0ae009a5ff8dcdcf22e93aa452e866d62504b69dba6b62be44c",
     "renderer": "f7304b7e6d5d3888",
     "instruments": {
@@ -44,17 +44,17 @@
       "uzu-drumkit/map": "212559ef6c856ab5e8b4357ca6ebc4085562885cccd407e259b7fd662a18ec04",
       "uzu-drumkit/sh/10_sh_switchangel.wav": "9558e6a888f2253f52dd1fa604ad40de2df9291003dbf354b1b6a82c621e6e3f"
     },
-    "wav": "23ae5d131183fbb4a753840ff713100c3192f35c346217da0b88d71790f28052",
+    "wav": "6a5cc1d71aeee546b5865e8e6ce3b10be0ffb997f59f832ef0e91c666d6e68fd",
     "files": {
       "/sounds/band/groove.chords.flac": "9a395662fc679fb92f91ac1d77e12c3d6d010fd405c5d4297743b94177408396",
       "/sounds/band/groove.chords_full.flac": "0132d846f861f59208c176edd4cf61b1a346168cd6effc6fc06381eb8d6843b6",
-      "/sounds/band/groove.ting.flac": "f6dbbf408d7aa7b9bf13cdfc6a53353a349abcbfb45920130c1f92f5e6ac41b3",
-      "/sounds/band/groove.melody_quiet_bass.flac": "9d30ef83660cdc8b86ad0b778855d1dfd0517cd3e4484d0721ae4a9fb904f590",
-      "/sounds/band/groove.melody_drums.flac": "e851f7a49c9c49792757a999aa46a79af033452638d2e5652f388cbada7d0bcd",
-      "/sounds/band/groove.melody_full.flac": "0c53a191efb8256aaef992a250c2f4c7f13709d854c7728f944b62bc5d63ac96",
-      "/sounds/band/groove.bass.flac": "be1265866279d2e9b507bbd2036811571634ba483e19586ef6f17b15cea3a837",
-      "/sounds/band/groove.beat_head.flac": "613d048de24ff51716db6629bcac7f17dc39a6392217c8e25cc307cbfbf1df54",
-      "/sounds/band/groove.beat_head_full.flac": "7dfb1ddeb7530ac27702eeeab3ca7076377e5aac721d7c2aee5060a278c39dae",
+      "/sounds/band/groove.ting.flac": "7054ddbf3b9f650f3aaad7dee73af88793eebb2daffa1d1f97327863d18750bd",
+      "/sounds/band/groove.melody_quiet_bass.flac": "9d2e3bb94e72407bf679337a836c1f9c9b1bc693eb7be1ca5379abd6bbdc3016",
+      "/sounds/band/groove.melody_drums.flac": "9567164069d910d333a7e5300d3e6bacb1991bc621cd7efdf0599d929feedb54",
+      "/sounds/band/groove.melody_full.flac": "f485f4db93319ca0a2c924d247ca4a01b7fce13ec78e1725baeae738028020ce",
+      "/sounds/band/groove.bass.flac": "7761445dd45c54c07aac57ef7e0b80db29ce12b2f5557904a26be54574db0b65",
+      "/sounds/band/groove.beat_head.flac": "87b37a47bb59b638ab42eaa9338fc4d5215ce2a7aee2430e5846ec484d238bef",
+      "/sounds/band/groove.beat_head_full.flac": "b07b44fa584556d0aca285f32fa8806abce83253cc53dd33182c9532c88d7ad6",
       "/sounds/band/groove.shaker_beat.flac": "64946a0a9f2450c8284b7f04f1b10855fc5d077c2b163d0a71ecf1f463a6f79d",
       "/sounds/band/groove.shaker.flac": "3f4d0516c47f8495f00e1dbc4d2335c2dac1591e686f666c82a3d6e186ba2d70",
       "/sounds/band/groove.shaker_full.flac": "d98bbf9ecd4f89cb85063aca11aea6135fde632d996031593de83911cef92c7c",

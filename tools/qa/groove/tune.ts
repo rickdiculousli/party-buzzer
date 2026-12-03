@@ -1,3 +1,5 @@
+import { label, mappingOf, num, perSlot, soundText, type Sound } from '../../band/sounds.ts'
+
 export type Layer = {
   source: string | { file: string }
   freq?: number
@@ -17,16 +19,16 @@ export type Layer = {
   room?: number
   hall?: number
 }
+export { label, num }
 export type Played = { t: number; part: string; layers: Layer[] }
 export type Event = { bar: number; step: number; layers: Layer[] }
-export type Pick = { part: string; name: string; voice: string; notes: number[]; control?: 'n'; holdMs: number; chartMs: number; slotGain: number[]; level: number }
+export type Pick = { part: string; name: string; voice: string; notes: number[]; control?: 'n'; slots: (number | string)[]; holdMs: number; chartMs: number; slotGain: number[]; level: number; volume: number }
 
 export const BPM = 90
 export const STEPS = 16
 export const SWING = 0.2
 export const DRIVE_GAIN = 0.3
 
-export const num = (x: number) => String(Number(x.toPrecision(6)))
 export const panOf = (p: number) => (p + 1) / 2
 export const midiOf = (hz: number) => Math.round(69 + 12 * Math.log2(hz / 440))
 export const held = (l: Layer) => (l.attack ?? 0) + (l.decay ?? 0) + (l.sustain ?? 0)
@@ -104,40 +106,48 @@ function synthChain(l: Layer): string {
   const f = l.filter
   const filter = !f ? '' : f.type === 'lowpass' ? `.lpf(${num(f.freq)}).lpq(${num(f.q ?? 1)})` : f.type === 'highpass' ? `.hpf(${num(f.freq)}).hpq(${num(f.q ?? 1)})` : `.bpf(${num(f.freq)}).bpq(${num(f.q ?? 1)})`
   const glide = l.freqTo !== undefined && l.freq !== undefined ? `.freq(${num(l.freqTo)}).penv(${num(12 * Math.log2(l.freq / l.freqTo))}).pattack(0).pdecay(${num((held(l) + (l.release ?? 0)) / 1000)}).psustain(0)` : ''
-  const drive = l.drive ? `.gain(1).distort("${num(Math.log(l.drive / DRIVE_GAIN))}:1:soft")` : ''
+  const drive = l.drive ? `.distort("${num(Math.log(l.drive / DRIVE_GAIN))}:1:soft")` : ''
   return `.s("${source}")${glide}${env}${filter}${drive}`
 }
 
 export function bandLayer(pick: Pick, events: Event[], bars: number, orbit: number, top = Math.max(...events.map((e) => e.layers[0].gain ?? 1))): string {
   const slot = (e: Event) => Math.round((e.layers[0].head ?? 0) / pick.chartMs)
-  const perSlot = [...pick.voice.matchAll(/\.([a-z]+)\("<([^">]+)>"\)/g)].filter((m) => m[2].trim().split(/\s+/).length === pick.slotGain.length)
-  let voice = pick.voice
-  for (const m of perSlot) voice = voice.replace(m[0], '')
-  const slotted = perSlot.map((m) => { const vals = m[2].trim().split(/\s+/).map(Number); return `.${m[1]}(${control(events, bars, (e) => vals[slot(e)])})` }).join('')
   const pans = events.some((e) => e.layers[0].pan !== undefined) ? `.pan(${control(events, bars, (e) => panOf(e.layers[0].pan ?? 0))})` : ''
-  return `${pick.control === 'n' ? 'n' : 'note'}("${grid(events, bars, (e) => String(pick.notes[slot(e)]))}")${voice}${slotted}`
-    + `.gain(${control(events, bars, (e) => ((e.layers[0].gain ?? 1) / top) * pick.slotGain[slot(e)])})${pans}.duration(ms(${num(pick.holdMs)}))`
-    + `.orbit(${orbit}).postgain(${num(pick.level)}).swingBy(${SWING}, 8)${early(events)}`
+  return `${pick.control === 'n' ? 'n' : 'note'}("${grid(events, bars, (e) => String(pick.control === 'n' ? slot(e) : pick.slots[slot(e)]))}")`
+    + `.gain(${control(events, bars, (e) => (e.layers[0].gain ?? 1) / top)})${pans}.duration(ms(${num(pick.holdMs)}))`
+    + `.orbit(${orbit}).swingBy(${SWING}, 8)${early(events)}.apply(${label(pick.name)})`
+}
+
+export function bandSound(pick: Pick): Sound {
+  const { voice, by } = perSlot(pick.voice, pick.slots.length)
+  const even = Object.fromEntries(pick.slots.flatMap((s, i) => (pick.slotGain[i] === 1 ? [] : [[pick.control === 'n' ? String(i) : String(s), pick.slotGain[i]]])))
+  return { voice, ...mappingOf(pick.slots, pick.notes, pick.control === 'n', by), ...(Object.keys(even).length ? { even } : {}), level: pick.level, volume: pick.volume }
 }
 
 export function synthLayer(pick: Pick, events: Event[], bars: number, orbit: number, top = Math.max(...events.map((e) => e.layers[0].gain ?? 1))): string {
   const first = events[0].layers
   const rel = (e: Event) => (e.layers[0].gain ?? 1) / top
-  const length = (k: number) => control(events, bars, (e) => held(e.layers[k]))
-  const tail = `.orbit(${orbit}).swingBy(${SWING}, 8)`
+  const tail = `.orbit(${orbit}).swingBy(${SWING}, 8).apply(${label(pick.name)})`
+  const pans = (lines: number) => lines === 1 && events.some((e) => e.layers[0].pan !== undefined) ? `.pan(${control(events, bars, (e) => panOf(e.layers[0].pan ?? 0))})` : ''
   if (first.length === 1) {
     const lines = splitByPan(events)
     const line = (evs: Event[]) => `note("${grid(evs, bars, (e) => String(midiOf(e.layers[0].freq ?? 440)))}")${lines.length > 1 ? `.pan(${num(panOf(evs[0].layers[0].pan ?? 0))})` : ''}`
     const notes = lines.length > 1 ? `stack(\n  ${lines.map(line).join(',\n  ')},\n)` : line(lines[0])
-    const pans = lines.length === 1 && events.some((e) => e.layers[0].pan !== undefined) ? `.pan(${control(events, bars, (e) => panOf(e.layers[0].pan ?? 0))})` : ''
-    const level = first[0].drive ? `.postgain(${control(events, bars, (e) => rel(e) * pick.level)})` : `.gain(${control(events, bars, rel)}).postgain(${num(pick.level)})`
-    return `${notes}${synthChain(first[0])}${pans}${level}.duration(ms(${length(0)}))${tail}`
+    const level = first[0].drive ? `.gain(1).postgain(${control(events, bars, rel)})` : `.gain(${control(events, bars, rel)})`
+    return `${notes}${pans(lines.length)}${level}.duration(ms(${control(events, bars, (e) => held(e.layers[0]))}))${tail}`
   }
-  const subs = first.map((l, k) => `x => x${synthChain(l)}.velocity(${num((l.gain ?? 1) / (first[0].gain ?? 1))})${l.pan !== undefined ? `.pan(${num(panOf(l.pan))})` : ''}.duration(ms(${length(k)}))${l.delay ? `.late(ms(${num(l.delay)}))` : ''}`)
-  return `s("${grid(events, bars, () => pick.name.replace(/\W+/g, '-'))}").gain(${control(events, bars, rel)})\n  .layer(\n    ${subs.join(',\n    ')},\n  ).postgain(${num(pick.level)})${tail}`
+  return `s("${grid(events, bars, () => pick.name.replace(/\W+/g, '-'))}").gain(${control(events, bars, rel)})${pans(1)}${tail}`
 }
 
-export const label = (name: string) => name.replace(/\W+/g, '_')
+export function synthSound(pick: Pick, events: Event[], bars: number): Sound {
+  const first = events[0].layers
+  if (first.length === 1) return { voice: synthChain(first[0]), level: pick.level, volume: pick.volume }
+  const length = (k: number) => control(events, bars, (e) => held(e.layers[k]))
+  const samePan = first.every((l) => l.pan === first[0].pan)
+  const subs = first.map((l, k) => `x => x${synthChain(l)}.velocity(${num((l.gain ?? 1) / (first[0].gain ?? 1))})${l.pan !== undefined && !samePan ? `.pan(${num(panOf(l.pan))})` : ''}.duration(ms(${length(k)}))${l.delay ? `.late(ms(${num(l.delay)}))` : ''}`)
+  return { voice: `.layer(${subs.join(', ')})`, level: pick.level, volume: pick.volume }
+}
+
 
 export const SIZES = ['quiet', 'bass', 'drums', 'full'] as const
 export type Size = (typeof SIZES)[number]
@@ -181,10 +191,11 @@ export function loopOf(layout: Layout, sound: string): Loop {
   return { name: layout.name, sound, sizes: layout.sizes, bars: layout.bars, pan, send: kind ? { kind, amount } : null }
 }
 
-export function tuneText(picks: Pick[], layouts: Layout[], bars: number, synth: (part: string) => boolean, tops: Record<string, number>): string {
+export function tuneText(picks: Pick[], layouts: Layout[], bars: number, synth: (part: string) => boolean, tops: Record<string, number>, full: (part: string) => Event[]): string {
+  const sounds = picks.map((pick) => soundText(pick.name, synth(pick.part) ? synthSound(pick, full(pick.part), bars) : bandSound(pick)))
   const layers = layouts.map((l, i) => {
     const pick = picks.find((p) => p.part === l.part)!
     return `${l.name}: ${synth(l.part) ? synthLayer(pick, l.events, bars, i + 1, tops[l.part]) : bandLayer(pick, l.events, bars, i + 1, tops[l.part])}`
   })
-  return `setcpm(${BPM} / 4)\nconst ms = msAt(${BPM})\n\n${layers.join('\n\n')}\n`
+  return `setcpm(${BPM} / 4)\nconst ms = msAt(${BPM})\n\n${sounds.join('\n\n')}\n\n${layers.join('\n\n')}\n`
 }
