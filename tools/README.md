@@ -335,7 +335,10 @@ mix pitches and names.
 a voice's cycle is not `slotMs` long, a pitched slot plays another pitch than
 its entry gives, a note starts after its slot does, a slot is silent, or a slot is
 still above -60 dBFS at its end; the chart uses a sound outside Strudel's
-default sounds or asks for anything on the network; or two renders of the
+default sounds or asks for anything on the network; a note has no recording
+(a soundfont with no zone at that pitch) or its recording does not decode,
+named with the sound and the MIDI note, at once instead of waiting on
+Strudel's loader, which never settles on a failed decode; or two renders of the
 chart differ. Every chart is rendered twice and the two must be the same
 bytes. A phrase or voice file ends on a 10 ms fade to zero and is 16-bit PCM;
 a loop is 16-bit FLAC, encoded bit-exact by ffmpeg, and loops seamlessly. The
@@ -1210,7 +1213,7 @@ in steps of 0.5; absent reads as 0), `current` (the row in the tune) and
 `rows`. A row is an instrument: `key`, `name`,
 `about`, `sound`, `transpose`, `notes` (what it plays, one per slot: a
 pitch, or with `control` `n` the variant of its sound for that hit),
-`current` (its base, the version his words shape), `versions`, `chat`,
+`current` (the version the row puts in the tune), `versions`, `chat`,
 `pending` and `session`. A version has `id`, `label`, `how`, `voice` (the
 Strudel chain), `from`, `at`, `sprite` (the part's sprite played with that
 voice, a 32-bit float WAV so a levelled spiky sound does not clip), `stems` (per tune, the part's line in the bed, a FLAC),
@@ -1238,6 +1241,7 @@ A set costs about 2 MB a version and 8 MB for its band.
   npm run tones -- volume <set> <part> <dB>                                # the part's volume in the tune, absolute; prints the old and the new
   npm run tones -- refresh <set>                                           # render the band and every version's line again, stored as FLAC
   npm run tones -- sounds                                                  # the sounds a row can use, as JSON
+  npm run tones -- sounds cajon                                            # one sound's recordings by --n number with their file names, or the names and recordings containing the word
 
 A version is made the way `npm run band` makes a voice: the row's notes,
 one per slot cycle, each held its hold (`--hold`, the from version's by
@@ -1349,7 +1353,7 @@ shaper is working); only the lane of the sound being shaped is open, below
 it, and a line, the open button beside a sound's toggle, or moving with up
 and down into another sound opens that one. A lane has a row per
 instrument with its versions in a strip, oldest first; the version in the tune is marked in brass, each
-row's base `current`. Above them, with the transport, is a toggle per sound
+row's `current`. Above them, with the transport, is a toggle per sound
 of the tune (the shaped parts first): a click or its number key switches
 it, shift with either hears it alone, Solo or S hears the part being looked
 at alone, and All or A brings every sound back. A sound that does not play
@@ -1361,8 +1365,10 @@ every 100 ms, so a longer ring reads as a longer shape; each card names how
 long its note rings before it is 40 dB down. The panel beside the lanes is
 about the picked version: what it is, how long each note is held, rings and
 has in the sheet, its note's shape with the seconds named, Make current (which also puts its row in the tune), the
-single note (its whole window), a flip with the base, then the row's chat and a box whose words
-shape the base: `POST /__bench/tone/say` stores them, marks the row pending
+single note (its whole window), a flip with the row's current, then the row's chat and a box whose words
+shape the version being heard: selecting a version is enough, and the label
+says which one (`Your words shape v2, the one you are hearing`). `POST
+/__bench/tone/say` stores them, marks the row pending
 and queues the row's agent (one run at a time per set); a pending card
 holds the place at the end of the strip until the reply lands, and another
 message to that row is refused until then, the draft kept. The agent sets
@@ -1371,8 +1377,33 @@ makes one version when they ask for a change in the sound (both when they
 ask both); when they only
 ask a question (which approach, what a control does), it answers in the chat
 and makes none, and the row's conversation carries on from there. Make
-current is `POST /__bench/tone/current`; another instrument is `POST
-/__bench/tone/row`. The open lane's head carries its sound's volume: minus
+current is `POST /__bench/tone/current`. Each message to the agent names
+the version he is hearing, the one a new version is made from, and the
+board: every sound with its picked instrument (row name and Strudel sound),
+that row's version, label and voice chain (cut at 240 characters), its
+volume and, on a tune set, whether the game plays that now (`boardOf` in
+`tones/set.ts`).
+
+The box at the foot of a lane adds instruments (`POST /__bench/tone/row`).
+A sound name from the list, with a variant number if wanted, is added
+directly as a row. Anything else is a description ("a thocky kick",
+"something that rings longer"): the button reads Find instruments, and the
+route starts a finding run of the agent with `tools/qa/tones/shaper-add.md`,
+which may run only `npm run tones -- row *` and `npm run tones -- sounds`.
+Its prompt names the sound, whether it is pitched (its MIDI range) or named
+hits (one `--n` recording per hit), the lane's rows and the board; it picks
+two to four sounds that fit, reads the recordings' file names to choose
+single hits, and adds each with `row` and a plain `--name`. A row that
+cannot be made fails in seconds with the reason (a soundfont with no
+recording at the sound's notes, a recording that does not decode) and the
+agent goes on to its next choice. While it works the part holds `adding`
+(the words, the start, the process) and the lane shows the words, a timer
+and a moving bar; when it ends the part holds `added` (its sentence, the
+rows it added, and whether it added any) and the lane shows that, ruled in
+red when it added none. A direct add clears that note. One finding run
+per sound at a time, in line with the set's other runs; it stops after ten
+minutes, and a dev server that restarts mid-run stops it and says so in the
+lane. The open lane's head carries its sound's volume: minus
 and plus step it by 1 dB, To the game's puts it back to 0, and each change
 is `POST /__bench/tone/volume`. The page plays each sound of the tune at
 its volume by ramping that sound's gain in the mixer, so the tune keeps
@@ -1384,7 +1415,7 @@ full, +6 on the loudest sound peaks near -1.6 dBFS, while +12 would clip. Keys: 
 1 to 9 switch the sounds (shift for alone), `-` and `=` step the open
 lane's volume and 0 resets it, G compares with the game's mix, S and A as above, left and right
 step versions, up and down step instruments (each starts the tune with what
-it picks), X flips with the base, Enter makes current, N plays the single
+it picks), X flips with the row's current, Enter makes current, N plays the single
 note, T types, Escape stops or leaves the box. The page asks for the sets
 every 2 s while a row is pending and every 10 s otherwise, and at once
 when a message is sent, so a volume or version the agent makes shows
@@ -1493,7 +1524,10 @@ can start it. It is the `claude` CLI (`TONES_AGENT`, else `claude` on
 --setting-sources project --strict-mcp-config --append-system-prompt
 <tools/qa/tones/shaper.md>` (`shaper-tune.md` on a tune set), in the repo, stopped by its process group
 after five minutes. It reads only inside the repo and runs only those two
-commands; anything else would need a prompt and is refused. Names match
+commands; anything else would need a prompt and is refused. The finding run
+is the same command with a new session each time, `--allowedTools "Bash(npm
+run tones -- row *)" "Bash(npm run tones -- sounds)" "Bash(npm run tones --
+sounds *)"` and `shaper-add.md`, stopped after ten minutes. Names match
 `[a-z0-9][a-z0-9-]*`, his text is at most 2000 characters and travels as
 one argument, a body is at most 8192 bytes, and a post is taken only as
 JSON from the page's own origin (`tones/set.ts`). Every route this config
@@ -1506,8 +1540,9 @@ own host check, so without this a site that points its own name at this
 machine could post as the page and read the replies. A route that throws
 answers 500 with a sentence and the server stays up. A command
 substitution, a second command chained onto the allowed one, an output
-redirection after it, and any read outside the repo are refused by the
-CLI. Its reply, or a sentence saying it failed or timed out, lands in the
+redirection to a file, and any read outside the repo are refused by the
+CLI; a pipe into a read-only command (`grep`, `tail`) and two allowed
+commands chained are run. Its reply, or a sentence saying it failed or timed out, lands in the
 row's chat, crediting every version the run made; a resumed conversation
 that ends without a reply is forgotten, so the next message starts a new
 one. A run's process group is kept in the row's `pending`; a dev server

@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 import { Busy } from '../../devroutes.ts'
-import { ROUTE_WAIT_MS, agentArgs, isTune, promptOf, readSet, rowOf, update, type AnySet, type Row, type Said, type Say, type ToneSet } from './set.ts'
+import { ADDING, ROUTE_WAIT_MS, agentArgs, boardOf, findPromptOf, isTune, promptOf, readSet, rowOf, update, type AnySet, type Find, type Part, type Row, type Said, type Say, type ToneSet } from './set.ts'
 
 export const RUN_MS = 5 * 60_000
 const OUT_MAX = 1 << 20
@@ -77,16 +77,26 @@ function edit(set: string, part: string, row: string, fn: (r: Row) => Row, waitM
   }, waitMs)
 }
 
-async function editSoon(set: string, part: string, row: string, fn: (r: Row) => Row): Promise<void> {
+function editPart(set: string, part: string, fn: (p: Part) => Part, waitMs = ROUTE_WAIT_MS): void {
+  update(join(TONES, set), (s: ToneSet) => {
+    if (!s.parts.some((p) => p.part === part)) throw new Error(`the set has no part ${part}`)
+    return { set: { ...s, parts: s.parts.map((p) => (p.part === part ? fn(p) : p)) }, out: null }
+  }, waitMs)
+}
+
+async function soon(write: (waitMs: number) => void): Promise<void> {
   for (let tries = 0; ; tries++) {
     try {
-      return edit(set, part, row, fn, 100)
+      return write(100)
     } catch (e) {
       if (!(e instanceof Busy) || tries >= 120) throw e
     }
     await new Promise((done) => setTimeout(done, 250))
   }
 }
+
+const editSoon = (set: string, part: string, row: string, fn: (r: Row) => Row) => soon((ms) => edit(set, part, row, fn, ms))
+const editPartSoon = (set: string, part: string, fn: (p: Part) => Part) => soon((ms) => editPart(set, part, fn, ms))
 
 const madeSince = (row: Row, after: number) => row.versions.filter((v) => Number(v.id) > after).map((v) => v.id)
 
@@ -120,7 +130,7 @@ export function say(s: Say, bin = agentBin()): string | null {
     const latest = readSet<AnySet>(dir), was = rowOf(latest, s.part, s.row) as Row
     const sound = soundOf(latest, s.part)
     const session = was.session ?? randomUUID()
-    const ran = await run(bin, agentArgs({ prompt: promptOf(s, `.qa/sound/tones/${s.set}/tones.json`, sound), session, resume: !!was.session, instructions: instructionsOf(latest) }), RUN_MS, (pid) => {
+    const ran = await run(bin, agentArgs({ prompt: promptOf(s, `.qa/sound/tones/${s.set}/tones.json`, sound, boardOf(latest)), session, resume: !!was.session, instructions: instructionsOf(latest) }), RUN_MS, (pid) => {
       live.set(key, pid)
       void editSoon(s.set, s.part, s.row, (r) => (r.pending ? { ...r, pending: { ...r.pending, pid } } : r)).catch(() => {})
     })
@@ -151,8 +161,48 @@ function stopGroup(pid: number): boolean {
   return true
 }
 
+export const FIND_MS = 10 * 60_000
+const findKey = (set: string, part: string) => `${set}/${part}/+`
+
+export function find(a: Find, bin = agentBin()): string | null {
+  const dir = join(TONES, a.set), key = findKey(a.set, a.part)
+  if (!existsSync(join(dir, 'tones.json'))) return 'no such set'
+  const part = () => readSet(dir).parts.find((p) => p.part === a.part)
+  if (!part()) return 'no such sound'
+  if (part()!.adding && live.has(key)) return 'the shaper is still finding instruments for your last words'
+  if (part()!.adding) {
+    settle(a.set)
+    if (part()!.adding) return 'the run left over from a restart is being stopped; send again in a few seconds'
+  }
+  editPart(a.set, a.part, (p) => ({ ...p, adding: { since: now(), words: a.words } }))
+  live.set(key, 0)
+  const done = (rows: string[], text: string, ok: boolean) => editPartSoon(a.set, a.part, (p) => ({ ...p, adding: null, added: { at: now(), words: a.words, text, rows, ok } }))
+  void inLine(a.set, async () => {
+    const latest = readSet<AnySet>(dir), before = new Set(latest.parts.find((p) => p.part === a.part)!.rows.map((r) => r.key))
+    const ran = await run(bin, agentArgs({ prompt: findPromptOf(a, `.qa/sound/tones/${a.set}/tones.json`, latest), session: randomUUID(), resume: false, instructions: readFileSync(join(import.meta.dirname, 'shaper-add.md'), 'utf8'), allowed: ADDING }), FIND_MS, (pid) => {
+      live.set(key, pid)
+      void editPartSoon(a.set, a.part, (p) => (p.adding ? { ...p, adding: { ...p.adding, pid } } : p)).catch(() => {})
+    })
+    const log = join(ROOT, 'cache', 'tones', a.set)
+    mkdirSync(log, { recursive: true })
+    writeFileSync(join(log, `agent.${a.part}.add.json`), ran.out || ran.err)
+    const reply = replyOf(ran)
+    const added = readSet(dir).parts.find((p) => p.part === a.part)!.rows.filter((r) => !before.has(r.key)).map((r) => r.key)
+    const text = ran.timedOut ? `The shaper stopped after ${FIND_MS / 60_000} minutes without an answer.${added.length ? ' The instruments it added before that are in the lane.' : ''}` : reply.text
+    await done(added, text, !!reply.ok && added.length > 0)
+  }).catch((e: Error) => done([], `The shaper did not start: ${e.message.slice(0, 300)}`, false))
+    .catch(() => {})
+    .finally(() => live.delete(key))
+  return null
+}
+
 export function settle(set: string): void {
   const dir = join(TONES, set)
+  for (const p of readSet(dir).parts) {
+    const key = findKey(set, p.part)
+    if (!p.adding || live.has(key) || (p.adding.pid !== undefined && stopGroup(p.adding.pid))) continue
+    editPart(set, p.part, (x) => (!x.adding || live.has(key) ? x : { ...x, adding: null, added: { at: now(), words: x.adding.words, text: `These words were lost when the dev server restarted${x.adding.pid !== undefined ? ', and the run on them was stopped' : ''}. Send them again.`, rows: [], ok: false } }))
+  }
   for (const p of readSet(dir).parts) for (const r of p.rows) {
     const key = keyOf({ set, part: p.part, row: r.key })
     if (!r.pending || live.has(key) || (r.pending.pid !== undefined && stopGroup(r.pending.pid))) continue
@@ -166,7 +216,11 @@ export function settle(set: string): void {
 }
 
 export function addRow(set: string, part: string, sound: string, n?: number): Promise<Ran> {
-  return inLine(set, () => run('node', ['tools/qa/tones.ts', 'row', set, part, sound, ...(n === undefined ? [] : ['--n', String(n)])]))
+  return inLine(set, async () => {
+    const ran = await run('node', ['tools/qa/tones.ts', 'row', set, part, sound, ...(n === undefined ? [] : ['--n', String(n)])])
+    if (ran.code === 0) await editPartSoon(set, part, ({ added: _, ...p }) => p).catch(() => {})
+    return ran
+  })
 }
 
 export const KEEP_MS = 10 * 60_000

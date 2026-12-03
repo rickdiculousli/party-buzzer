@@ -89,7 +89,7 @@ function Talk({ set, spot, focused, draft, error, now, onDraft, onSend, onPick, 
         <Shape points={focused.shape} span={windowOf(spot.part, focused) / axisOf(spot.part)} axisMs={axisOf(spot.part)} big />
       </section>
       <ol class="shaper__chat">
-        {!chat.length && shapeable && <li class="shaper__said is-hint">Say what you hear or what you want, in plain words. The shaper makes the next version of {spot.row.name} from the current one and it slides into the strip; say it sits too quiet or too loud in the tune and it moves the volume instead. Ask a question and it answers here without making one, so you can talk an approach through first.</li>}
+        {!chat.length && shapeable && <li class="shaper__said is-hint">Say what you hear or what you want, in plain words. The shaper makes the next version of {spot.row.name} from the one you are hearing and it slides into the strip; say it sits too quiet or too loud in the tune and it moves the volume instead. Ask a question and it answers here without making one, so you can talk an approach through first.</li>}
         {chat.map((c, i) => (
           <li key={i} class={`shaper__said is-${c.who}`}>
             <span class="shaper__said-who">{c.who === 'you' ? `you, on v${c.version}` : 'shaper'} <span class="shaper__at">{clock(c.at)}</span></span>
@@ -102,7 +102,7 @@ function Talk({ set, spot, focused, draft, error, now, onDraft, onSend, onPick, 
       </div>
       {shapeable ? (
         <form class="shaper__say" onSubmit={(e) => { e.preventDefault(); onSend() }}>
-          <label class="shaper__say-label" for="say">Your words shape <b>v{base.id}, the current one</b>{isBase ? '' : `; you are hearing v${focused.id}`}</label>
+          <label class="shaper__say-label" for="say">Your words shape <b>v{focused.id}, the one you are hearing</b></label>
           <textarea id="say" ref={talkRef} class="input shaper__say-in" rows={2} maxLength={2000} placeholder={typeof spot.part.note !== 'number' ? 'tighter, less boom. Or ask: damp it, or cut the lows?' : spot.part.synth ? 'warmer, softer start. Or ask: darker, or let it fade sooner?' : 'rounder, less knock. Or ask: softer mallet, or a lower cut?'} value={draft}
             onInput={(e) => onDraft((e.target as HTMLTextAreaElement).value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onSend() } }} />
@@ -306,12 +306,12 @@ function SheetApp({ sets, set, seen, reload, poll, choose, patch }: Omit<Loaded,
   }
   const everyVoice = () => { setAlone(null); keepOff([]) }
   const sending = useRef(false)
-  const send = async (s: Spot) => {
+  const send = async (s: Spot, v: Version) => {
     if (!set || sending.current) return
     const k = keyOf(s.part.part, s.row.key), text = (drafts[k] ?? '').trim()
     if (!text) return
     sending.current = true
-    const r = await post('./__bench/tone/say', { set: set.id, part: s.part.part, row: s.row.key, version: currentOf(s.row).id, text }).finally(() => { sending.current = false })
+    const r = await post('./__bench/tone/say', { set: set.id, part: s.part.part, row: s.row.key, version: v.id, text }).finally(() => { sending.current = false })
     if (r.error !== undefined) return setErrors((e) => ({ ...e, [k]: r.error! }))
     setDrafts((d) => ({ ...d, [k]: '' }))
     setErrors((e) => ({ ...e, [k]: '' }))
@@ -370,7 +370,7 @@ function SheetApp({ sets, set, seen, reload, poll, choose, patch }: Omit<Loaded,
   const k = keyOf(spot.part.part, spot.row.key)
   const talk = (
     <Talk set={set} spot={spot} focused={focused} draft={drafts[k] ?? ''} error={errors[k] ?? ''} now={now} talkRef={talkRef}
-      onDraft={(t) => setDrafts((d) => ({ ...d, [k]: t }))} onSend={() => void send(spot)}
+      onDraft={(t) => setDrafts((d) => ({ ...d, [k]: t }))} onSend={() => void send(spot, focused)}
       onPick={(vid) => { const v = versionOf(spot.row, vid); if (v) pick(spot, v) }}
       onCurrent={() => void makeCurrent(spot, focused)} onNote={() => note(spot, focused)} onFlip={() => flip(spot, focused)} />
   )
@@ -481,7 +481,7 @@ function SheetApp({ sets, set, seen, reload, poll, choose, patch }: Omit<Loaded,
                     </div>
                   )
                 })}
-                <AddRow set={set.id} part={part.part} pitched={typeof part.note === 'number'} sounds={typeof part.note === 'number' ? sounds.pitched : sounds.unpitched} waiting={set.parts.some((x) => x.rows.some((y) => y.pending))} onAdded={() => void reload()} />
+                <AddRow set={set.id} part={part.part} name={set.band.find((b) => b.part === part.part)?.name ?? part.part} pitched={typeof part.note === 'number'} sounds={typeof part.note === 'number' ? sounds.pitched : sounds.unpitched} waiting={set.parts.some((x) => (x !== part && !!x.adding) || x.rows.some((y) => y.pending))} adding={part.adding} added={part.added} now={now} onAdded={() => void reload()} />
               </section>
             )
           })}
@@ -493,7 +493,7 @@ function SheetApp({ sets, set, seen, reload, poll, choose, patch }: Omit<Loaded,
 }
 
 const versionsOf = (s: Shaping) => s.parts.flatMap((p: { part: string; rows: { key: string; versions: { id: string; making?: true }[] }[] }) => p.rows.flatMap((r) => r.versions.filter((v) => !v.making).map((v) => `${s.id}/${p.part}/${r.key}/${v.id}`)))
-const busy = (s: Shaping) => (s.kind === 'tune' && !!s.keeping) || s.parts.some((p: { rows: { pending?: unknown; versions: { making?: true }[] }[] }) => p.rows.some((r) => r.pending || r.versions.some((v) => v.making)))
+const busy = (s: Shaping) => (s.kind === 'tune' && !!s.keeping) || s.parts.some((p: { adding?: unknown; rows: { pending?: unknown; versions: { making?: true }[] }[] }) => !!p.adding || p.rows.some((r) => r.pending || r.versions.some((v) => v.making)))
 
 function Root() {
   const [sets, setSets] = useState<Shaping[] | null>(null)

@@ -74,7 +74,7 @@ function TuneTalk({ spot, focused, draft, error, now, onDraft, onSend, onPick, o
           {!focused.making && <Shape points={focused.shape} span={focused.spanMs / axis} axisMs={axis} big />}
         </section>
         <ol class="shaper__chat">
-          {!chat.length && <li class="shaper__said is-hint">Say what you hear or what you want, in plain words: “add an echo on the beat”, “a clack on top”, “warmer”. The shaper makes a new version from the current one, levelled note by note to the others, and it slides into the strip; say it sits too quiet or too loud and it moves the volume instead. Ask a question and it answers here without making one.</li>}
+          {!chat.length && <li class="shaper__said is-hint">Say what you hear or what you want, in plain words: “add an echo on the beat”, “a clack on top”, “warmer”. The shaper makes a new version from the one you are hearing, levelled note by note to the others, and it slides into the strip; say it sits too quiet or too loud and it moves the volume instead. Ask a question and it answers here without making one.</li>}
           {chat.map((c, i) => (
             <li key={i} class={`shaper__said is-${c.who}`}>
               <span class="shaper__said-who">{c.who === 'you' ? `you, on v${c.version}` : 'shaper'} <span class="shaper__at">{clock(c.at)}</span></span>
@@ -86,7 +86,7 @@ function TuneTalk({ spot, focused, draft, error, now, onDraft, onSend, onPick, o
         </ol>
       </div>
       <form class="shaper__say" onSubmit={(e) => { e.preventDefault(); onSend() }}>
-        <label class="shaper__say-label" for="say">Your words shape <b>v{base.id}, the current one</b>{isBase ? '' : `; you are hearing v${focused.id}`}</label>
+        <label class="shaper__say-label" for="say">Your words shape <b>v{focused.id}, the one you are hearing</b></label>
         <textarea id="say" ref={talkRef} class="input shaper__say-in" rows={2} maxLength={2000} placeholder={spot.part.hits ? 'a clack on top, tighter. Or ask: damp it, or more room?' : 'an echo on the beat, warmer. Or ask: more room, or a softer start?'} value={draft}
           onInput={(e) => onDraft((e.target as HTMLTextAreaElement).value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onSend() } }} />
@@ -261,12 +261,12 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch }: L
   }
   const everySound = () => { setAlone(null); keepOff([]) }
   const sending = useRef(false)
-  const send = async (s: Spot) => {
+  const send = async (s: Spot, v: Take) => {
     if (sending.current) return
     const k = keyOf(s.part.part, s.row.key), text = (drafts[k] ?? '').trim()
     if (!text) return
     sending.current = true
-    const r = await post('./__bench/tone/say', { set: id, part: s.part.part, row: s.row.key, version: currentOf(s.row).id, text }).finally(() => { sending.current = false })
+    const r = await post('./__bench/tone/say', { set: id, part: s.part.part, row: s.row.key, version: v.id, text }).finally(() => { sending.current = false })
     if (r.error !== undefined) return setErrors((e) => ({ ...e, [k]: r.error! }))
     setDrafts((d) => ({ ...d, [k]: '' }))
     setErrors((e) => ({ ...e, [k]: '' }))
@@ -346,7 +346,7 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch }: L
   const anyMoved = set.parts.some((p) => (held[`${id}/${p.part}`] ?? p.volume ?? 0) !== (p.kept?.volume ?? 0)) || changes.length > 0
   const talk = (
     <TuneTalk spot={spot} focused={focused} draft={drafts[k] ?? ''} error={errors[k] ?? ''} now={now} talkRef={talkRef}
-      onDraft={(t) => setDrafts((d) => ({ ...d, [k]: t }))} onSend={() => void send(spot)}
+      onDraft={(t) => setDrafts((d) => ({ ...d, [k]: t }))} onSend={() => void send(spot, focused)}
       onPick={(vid) => { const v = versionOf(spot.row, vid); if (v) pick(spot, v) }}
       onCurrent={() => void makeCurrent(spot, focused)} onNote={() => note(spot, focused)} onFlip={() => flip(spot, focused)} />
   )
@@ -465,7 +465,7 @@ export function TuneApp({ sets, set: any, seen, reload, poll, choose, patch }: L
                     </div>
                   )
                 })}
-                <AddRow set={id} part={part.part} pitched={!part.hits} sounds={part.hits ? sounds.unpitched : sounds.pitched} waiting={set.parts.some((x) => x.rows.some((y) => y.pending))} onAdded={() => void reload()} />
+                <AddRow set={id} part={part.part} name={part.sound} pitched={!part.hits} sounds={part.hits ? sounds.unpitched : sounds.pitched} waiting={set.parts.some((x) => (x !== part && !!x.adding) || x.rows.some((y) => y.pending))} adding={part.adding} added={part.added} now={now} onAdded={() => void reload()} />
               </section>
             )
           })}

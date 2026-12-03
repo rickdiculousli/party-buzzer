@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import type { AnySet } from '../../tools/qa/tones/set.ts'
+import type { Added, Adding, AnySet } from '../../tools/qa/tones/set.ts'
 import { VOLUME_MAX, VOLUME_MIN, decibels } from '../../tools/qa/tones/volume.ts'
 
 export type Shaping = AnySet & { id: string }
@@ -162,25 +162,41 @@ export function Volume({ name, db, base = 0, words, bypassed, anyMoved, error, o
   )
 }
 
-export function AddRow({ set, part, pitched, sounds, waiting, onAdded }: { set: string; part: string; pitched: boolean; sounds: string[]; waiting: boolean; onAdded: () => void }) {
+export function AddRow({ set, part, name, pitched, sounds, waiting, adding, added, now, onAdded }: { set: string; part: string; name: string; pitched: boolean; sounds: string[]; waiting: boolean; adding?: Adding | null; added?: Added; now: number; onAdded: () => void }) {
   const [text, setText] = useState('')
   const [state, setState] = useState<{ busy: boolean; error: string }>({ busy: false, error: '' })
+  const exact = text.trim().match(/^([a-z0-9_]+)(?:[ :](\d+))?$/i)
+  const id = exact && sounds.includes(exact[1].toLowerCase()) ? { sound: exact[1].toLowerCase(), ...(exact[2] ? { n: Number(exact[2]) } : {}) } : null
   const add = async () => {
-    const m = text.trim().match(/^([a-z0-9_]+)(?:[ :](\d+))?$/i)
-    if (!m) return setState({ busy: false, error: 'a sound name from the list, then a variant number if you like' })
+    if (!text.trim()) return
     setState({ busy: true, error: '' })
-    const r = await post('./__bench/tone/row', { set, part, sound: m[1].toLowerCase(), ...(m[2] ? { n: Number(m[2]) } : {}) })
+    const r = await post('./__bench/tone/row', { set, part, ...(id ?? { words: text.trim() }) })
     setState({ busy: false, error: r.error ?? '' })
     if (r.error === undefined) setText('')
     onAdded()
   }
+  const finding = !!adding
   return (
-    <form class="shaper__add" onSubmit={(e) => { e.preventDefault(); void add() }}>
-      <input class="input" list={`sounds-${part}`} placeholder={`another instrument: ${pitched ? 'gm_marimba' : 'conga'}, or a name and a variant`} value={text} disabled={state.busy} onInput={(e) => setText((e.target as HTMLInputElement).value)} />
-      <datalist id={`sounds-${part}`}>{sounds.map((n) => <option key={n} value={n} />)}</datalist>
-      <button class="btn btn--ghost" disabled={state.busy || !text.trim()}>{state.busy ? (waiting ? 'Waiting for the shaper to finish, then about ten seconds…' : 'Adding, about ten seconds…') : 'Add instrument'}</button>
-      {state.error && <span class="shaper__error">{state.error}</span>}
-    </form>
+    <div class="shaper__adding">
+      <form class="shaper__add" onSubmit={(e) => { e.preventDefault(); void add() }}>
+        <input class="input" list={`sounds-${part}`} aria-label={`another instrument for the ${name}`} placeholder={`describe an instrument (${pitched ? '“something that rings longer”' : '“a thocky kick”'}) or name a sound (${pitched ? 'gm_marimba' : 'conga'})`} value={text} disabled={state.busy || finding} maxLength={2000} onInput={(e) => setText((e.target as HTMLInputElement).value)} />
+        <datalist id={`sounds-${part}`}>{sounds.map((n) => <option key={n} value={n} />)}</datalist>
+        <button class="btn btn--ghost" disabled={state.busy || finding || !text.trim()}>{state.busy && id ? (waiting ? 'Waiting for the shaper to finish, then about ten seconds…' : 'Adding, about ten seconds…') : id || !text.trim() ? 'Add instrument' : 'Find instruments'}</button>
+        {state.error && <span class="shaper__error">{state.error}</span>}
+      </form>
+      {adding ? (
+        <div class="shaper__found is-working" role="status">
+          <span class="shaper__found-who">shaper, on “{adding.words}” <span class="readout readout--ms">{since(adding.since, now)}</span></span>
+          <span class="shaper__found-text">Choosing instruments that fit and adding each as a row above, a few seconds to half a minute apiece{waiting ? ', after the run before it' : ''}.</span>
+          <span class="shaper__pending-bar" />
+        </div>
+      ) : added && (
+        <div class={`shaper__found ${added.ok ? 'is-done' : 'is-failed'}`} role="status">
+          <span class="shaper__found-who">shaper, on “{added.words}” <span class="shaper__at">{clock(added.at)}</span>{added.rows.length ? <span class="shaper__found-count"> · added {added.rows.length}</span> : <span class="shaper__found-count"> · added none</span>}</span>
+          <span class="shaper__found-text">{added.text}</span>
+        </div>
+      )}
+    </div>
   )
 }
 

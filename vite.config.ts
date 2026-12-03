@@ -12,7 +12,7 @@ import { setConstant } from './tools/tunables.ts'
 import { Busy, guarded, hostAllowed } from './tools/devroutes.ts'
 import { grooveFile, takeFile, toneFile, twins } from './tools/qa/bench/serve.ts'
 import { BODY_MAX, NAME, ROUTE_WAIT_MS, checkAdd, checkCurrent, checkSay, checkSet, checkVolume, fromThePage, isTune, makeCurrent, readSet, setVolume, update, type AnySet, type ToneSet } from './tools/qa/tones/set.ts'
-import { addRow, keepFor, say, settle, sounds } from './tools/qa/tones/agent.ts'
+import { addRow, find, keepFor, say, settle, sounds } from './tools/qa/tones/agent.ts'
 import { backToKept, settleKeep } from './tools/qa/tones/tuneset.ts'
 import { checkRoom, closeRooms, hear, keep, kept } from './tools/band/room.ts'
 
@@ -325,6 +325,11 @@ function benchTakes(): Plugin {
         if (typeof add === 'string') {
           res.statusCode = 400
           return res.end(JSON.stringify({ error: add }))
+        }
+        if ('words' in add) {
+          const error = find(add)
+          res.statusCode = error ? 400 : 202
+          return res.end(JSON.stringify(error ? { error } : { ok: true }))
         }
         const ran = await addRow(add.set, add.part, add.sound, add.n)
         res.statusCode = ran.code === 0 ? 200 : 500

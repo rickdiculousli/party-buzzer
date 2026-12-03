@@ -48,8 +48,8 @@ const USAGE = `npm run tones -- <command>
       that took it over its loudness ceiling or left the full band outside its loudness band, and names a band size still outside its own
   refresh <set>
       renders each sound of the set's bed and each version's line again in each tune, stored as FLAC
-  sounds
-      the sounds a row can be made from, as JSON
+  sounds [<name>]
+      the sounds a row can be made from, as JSON; with a name, that sound's recordings by variant number, or the names containing it
 
 A set is .qa/sound/tones/<set>/tones.json and its WAVs. Pitches are names (E5, eb4) or MIDI numbers.`
 
@@ -494,16 +494,35 @@ async function refresh(): Promise<void> {
   console.log(`refreshed ${set}: ${readSet(dir).band.map((b) => `${b.name} (${Object.entries(b.stems).filter(([, f]) => f).map(([t]) => t).join(', ')})`).join('; ')}`)
 }
 
+const WAVES = ['sine', 'triangle', 'square', 'sawtooth', 'supersaw', 'pulse']
+const fileName = (path: string) => decodeURIComponent(path.split('/').at(-1) ?? path)
+
+export function soundLines(entries: [string, unknown][], fonts: string[], query: string): string[] {
+  const q = query.toLowerCase()
+  if (WAVES.includes(q)) return [`${q}: a synthesizer waveform, pitched`]
+  if (fonts.includes(q)) return [`${q}: a General MIDI soundfont instrument, pitched; it may have no recording at the highest or lowest notes`]
+  const found = entries.find(([k]) => k.toLowerCase() === q)
+  if (found) {
+    const v = found[1]
+    if (typeof v === 'string') return [`${q}: one recording, a hit: 0 ${fileName(v)}`]
+    if (Array.isArray(v)) return [`${q}: ${v.length} ${v.length === 1 ? 'recording, a hit' : 'recordings, hits'}; --n picks one by its number:`, ...v.map((f, i) => `${i} ${fileName(String(f))}`)]
+    return [`${q}: pitched recordings at ${Object.keys(v as object).join(' ')}`]
+  }
+  const near = [...new Set([...WAVES, ...fonts, ...entries.map(([k]) => k.toLowerCase())])].filter((k) => k.includes(q)).sort()
+  const filed = [...new Set(entries.filter(([k, v]) => !k.toLowerCase().includes(q) && JSON.stringify(v).toLowerCase().includes(q)).map(([k]) => k.toLowerCase()))].sort()
+  if (!near.length && !filed.length) return [`no sound is named ${q}, contains it, or has a recording named with it`]
+  return [`no sound is named ${q}`, ...(near.length ? [`names containing it: ${near.join(' ')}`] : []), ...(filed.length ? [`sounds with a recording named with it: ${filed.join(' ')}`] : [])]
+}
+
 async function sounds(): Promise<void> {
   const maps = sampleMaps()
   if (!maps) throw new Error('the sample maps are not all in cache/band/instruments/: run npm run band once')
   const { default: gm } = await import('@strudel/soundfonts/gm.mjs')
-  const pitched = new Set<string>(['sine', 'triangle', 'square', 'sawtooth', 'supersaw', 'pulse', ...Object.keys(gm)])
+  const entries = maps.flatMap(({ map }) => Object.entries(map as Record<string, unknown>).filter(([k]) => !k.startsWith('_') && SOUND.test(k.toLowerCase())))
+  if (words[1]) return console.log(soundLines(entries, Object.keys(gm), words[1]).join('\n'))
+  const pitched = new Set<string>([...WAVES, ...Object.keys(gm)])
   const unpitched = new Set<string>()
-  for (const { map } of maps) for (const [k, v] of Object.entries(map as Record<string, unknown>)) {
-    if (k.startsWith('_') || !SOUND.test(k.toLowerCase())) continue
-    ;(Array.isArray(v) || typeof v === 'string' ? unpitched : pitched).add(k.toLowerCase())
-  }
+  for (const [k, v] of entries) (Array.isArray(v) || typeof v === 'string' ? unpitched : pitched).add(k.toLowerCase())
   console.log(JSON.stringify({ pitched: [...pitched].sort(), unpitched: [...unpitched].sort() }))
 }
 

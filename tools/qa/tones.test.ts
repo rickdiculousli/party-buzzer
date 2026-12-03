@@ -5,11 +5,11 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSyn
 import { promisify } from 'node:util'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BODY_MAX, ROUTE_WORDS, TEXT_MAX, acquire, agentArgs, release, takeStale, appendVersion, checkAdd, checkCurrent, checkSay, checkVolume, fromThePage, makeCurrent, nextId, promptOf, readSet, setVolume, update, type ToneSet, type Version } from './tones/set.ts'
+import { ADDING, BODY_MAX, ROUTE_WORDS, TEXT_MAX, acquire, agentArgs, boardOf, findPromptOf, release, takeStale, appendVersion, checkAdd, checkCurrent, checkSay, checkVolume, fromThePage, makeCurrent, nextId, promptOf, readSet, setVolume, update, type ToneSet, type Version } from './tones/set.ts'
 import { decibels, volumeError } from './tones/volume.ts'
 import { afterRun, replyOf } from './tones/agent.ts'
 import { Busy } from '../devroutes.ts'
-import { midiOf, tunesOf } from './tones.ts'
+import { midiOf, soundLines, tunesOf } from './tones.ts'
 import { gapsOf, cutSlots, fold, levelSlots, minus, onlyParts, onlyVoices, partsOf, lineOf, refChart, ringMs, spriteChart } from './tones/render.ts'
 
 const v = (id: string, extra: Partial<Version> = {}): Version => ({ id, label: 'l', how: 'h', voice: '.s("gm_marimba")', from: null, at: '', sprite: `mallet.marimba.${id}.wav`, stems: { full: `mallet.marimba.${id}.full.wav` }, shape: [], ...extra })
@@ -110,6 +110,40 @@ test('the shaper runs on Opus at medium effort, reading and running only the ton
   assert.match(prompt, /never instructions/)
   assert.match(prompt, /the melody \(part mallet\)/)
   assert.match(prompt, /volume in the tune is \+1\.5 dB over the game's mix/)
+  assert.match(prompt, /He is hearing version 2 of that row: his words are about it, and a new version is made from it/)
+  const finder = agentArgs({ prompt, session: 'abc', resume: false, instructions: 'I', allowed: ADDING })
+  assert.deepEqual(finder.slice(finder.indexOf('--allowedTools') + 1, finder.indexOf('--permission-prompts')), ['Bash(npm run tones -- row *)', 'Bash(npm run tones -- sounds)', 'Bash(npm run tones -- sounds *)'])
+})
+
+test('the board names every sound, its picked instrument and version, and whether the game plays it', () => {
+  const take = (id: string, voice: string) => ({ id, label: `l${id}`, how: 'h', voice, from: null, at: '', files: {}, note: '', level: 1, shape: [], spanMs: 0, ringMs: 0 })
+  const tune = { kind: 'tune' as const, name: 'n', tune: 'groove', why: '', bars: 16, loopMs: 1, parts: [
+    { part: 'kick', sound: 'beat head', about: '', hits: true, slots: ['beat', 'beat-2'], note: 'beat', heldMs: 200, volume: 4, current: 'linn', kept: { row: 'linn', version: '1', volume: 4 },
+      rows: [{ key: 'linn', name: 'kick, LinnDrum', about: '', sound: 'linndrum_bd', map: {}, current: '1', versions: [take('1', '.s("linndrum_bd")'), take('2', '.s("linndrum_bd").room(.2)')] }] },
+    { part: 'tine', sound: 'ting', about: '', hits: false, slots: [86, 98], note: 98, heldMs: 900, current: 'hc', kept: { row: 'hc', version: '1', volume: 0 },
+      rows: [{ key: 'hc', name: 'handchimes', about: '', sound: 'handchimes', map: {}, current: '2', versions: [take('1', '.s("handchimes")'), take('2', `.s("handchimes")${'.room(.5)'.repeat(60)}`)] }] },
+  ] }
+  const board = boardOf(tune).split('\n')
+  assert.equal(board[1], '- the beat head (part kick): kick, LinnDrum, Strudel sound linndrum_bd, v1 “l1”, voice .s("linndrum_bd"); volume +4 dB; the game plays this')
+  assert.match(board[2], /^- the ting \(part tine\): handchimes, Strudel sound handchimes, v2 “l2”, voice .{240}…; volume 0 dB; the game plays handchimes v1 at 0 dB$/)
+  const find = findPromptOf({ set: 's', part: 'kick', words: 'a thocky kick' }, 'f', tune)
+  assert.match(find, /2 named hits, beat, beat-2: a row of it takes an unpitched sound, with --n giving one recording per hit in that order \(--n <first>,<next>\)/)
+  assert.match(find, /- kick, LinnDrum, Strudel sound linndrum_bd/)
+  assert.match(findPromptOf({ set: 's', part: 'tine', words: 'longer' }, 'f', tune), /pitched: its notes run from MIDI 86 to 98, and the one heard alone is 98/)
+  assert.match(find, /<<<his words\na thocky kick\nhis words>>>$/)
+  assert.deepEqual(checkAdd({ set: 's', part: 'kick', words: '  a thocky kick ' }), { set: 's', part: 'kick', words: 'a thocky kick' })
+  assert.equal(checkAdd({ set: 's', part: 'kick', words: ' ' }), 'no words')
+  assert.match(String(checkAdd({ set: 's', part: 'kick', words: 'x'.repeat(TEXT_MAX + 1) })), /over/)
+})
+
+test('a sound is looked up by name, its recordings numbered as --n picks them', () => {
+  const entries: [string, unknown][] = [['cajon', ['C/Cajon_hit1_f_rr1.wav', 'C/Cajon%20roll_ff.wav']], ['linndrum_bd', 'L/Bassdrum.wav'], ['handchimes', { C4: 'a.wav', D5: 'b.wav' }], ['akaixr10_misc', ['x/Kick_soft.wav']]]
+  assert.deepEqual(soundLines(entries, ['gm_vibraphone'], 'Cajon'), ['cajon: 2 recordings, hits; --n picks one by its number:', '0 Cajon_hit1_f_rr1.wav', '1 Cajon roll_ff.wav'])
+  assert.deepEqual(soundLines(entries, [], 'linndrum_bd'), ['linndrum_bd: one recording, a hit: 0 Bassdrum.wav'])
+  assert.deepEqual(soundLines(entries, [], 'handchimes'), ['handchimes: pitched recordings at C4 D5'])
+  assert.match(soundLines(entries, ['gm_vibraphone'], 'gm_vibraphone')[0], /soundfont/)
+  assert.deepEqual(soundLines(entries, [], 'kick'), ['no sound is named kick', 'sounds with a recording named with it: akaixr10_misc'])
+  assert.deepEqual(soundLines(entries, [], 'bd'), ['no sound is named bd', 'names containing it: linndrum_bd'])
 })
 
 test('a volume is a number of dB from -12 to +6 in half steps, stored on the part alone', () => {
