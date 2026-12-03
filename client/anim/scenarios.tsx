@@ -1024,7 +1024,7 @@ export const SCENARIOS: Scenario[] = [
   cueScenario('cue-phone-out', 'phone-out', 'Phone: locked out', 'Low and long against the others.'),
   cueScenario('cue-phone-refuse', 'phone-refuse', 'Phone: buzzer not open', 'A tiny dull tick.'),
   { id: 'bed-groove', family: 'Sound', label: 'Groove bed', subject: '.board__hero', dials: [],
-    note: 'The lobby groove. Intensity is how full the room is; a change lands on the next bar line. Retrigger to restart with a new seed.',
+    note: 'The lobby groove. Intensity is how full the room is; a change lands on the next bar line.',
     render: (lead) => <BedDesk bed="groove" lead={lead} /> },
   { id: 'bed-tension', family: 'Sound', label: 'Tension bed', subject: '.board__hero', dials: [],
     note: 'The countdown bed. Slide intensity from 0 to 1 as a countdown would: the filter opens, an octave joins, the tic doubles, a riser comes in above 0.9.',
