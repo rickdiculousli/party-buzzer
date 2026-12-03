@@ -215,7 +215,7 @@ function App() {
               <li key={s.part} class={`groove__sound${here(s) ? '' : ' is-absent'}`}>
                 <span class="groove__name">{s.name}</span>
                 <span class="groove__heard">{s.heard}{s.volume ? `, volume ${s.volume > 0 ? '+' : ''}${s.volume} dB` : ''}</span>
-                <span class={`groove__level${s.tone.same ? '' : ' is-off'}`}>{s.tone.same ? "matches the game's" : <>not the same: {Math.abs(s.tone.note.gap) > 1 ? <>a note <span class="readout">{signed(s.tone.note.gap)} dB</span>, </> : null}{s.tone.band.gap > 0 ? 'more' : 'less'} around <span class="readout">{hz(s.tone.band.hz)}</span> (<span class="readout">{signed(s.tone.band.gap)} dB</span>)</>}</span>
+                <span class={`groove__level${s.tone.same ? '' : ' is-off'}`}>{use === 'tune' ? "compared in the game's room, not this one" : s.tone.same ? "matches the game's" : <>not the same: {Math.abs(s.tone.note.gap) > 1 ? <>a note <span class="readout">{signed(s.tone.note.gap)} dB</span>, </> : null}{s.tone.band.gap > 0 ? 'more' : 'less'} around <span class="readout">{hz(s.tone.band.hz)}</span> (<span class="readout">{signed(s.tone.band.gap)} dB</span>)</>}</span>
                 <span class="groove__bands">plays at {tune.bands.filter((b) => s.game[b.name]).map((b) => b.name).join(', ')}</span>
               </li>
             )
