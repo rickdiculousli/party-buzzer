@@ -117,7 +117,7 @@ export function DeskWall({ state, board: b, act, fire, boards, panel, openGames 
       {(state.arrival?.kind === 'lobby' || (!state.players.length && !r.played)) && <Checks state={state} boards={boards} openGames={openGames} />}
       {q && (
         <div class="desk-card" data-desk="question">
-          <div class={q.onBoard ? 'desk-answer is-public' : 'desk-answer'}>
+          <div class="desk-answer">
             <span class="desk-tiny">{q.onBoard ? 'answer · on the board' : 'answer · only on this desk'}</span>
             <b>{q.answer}</b>
           </div>

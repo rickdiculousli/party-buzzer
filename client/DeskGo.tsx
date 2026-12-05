@@ -32,10 +32,10 @@ function Meter({ meter }: { meter: HostMeter }) {
 function Card({ card, clock, meter, offline, lostFor, now }: { card: DeskNow; clock: DeskClock | null; meter?: HostMeter; offline: boolean; lostFor: number; now: () => number }) {
   if (offline) {
     return (
-      <div class="desk-now is-alarm" data-desk="now">
+      <div class="desk-now" data-desk="now">
         <span class="eyebrow">Now · reconnecting</span>
         <h1>Desk offline</h1>
-        <p class="is-lead">Lost the box {lostFor} s ago. Trying again every second.</p>
+        <p>Lost the box {lostFor} s ago. Trying again every second.</p>
         <p>The game carries on in the box; the room may still be buzzing.</p>
       </div>
     )
@@ -53,7 +53,7 @@ function Card({ card, clock, meter, offline, lostFor, now }: { card: DeskNow; cl
       {card.facts.length > 0 && <div class="desk-facts">
         {card.facts.map((f) => [<span key={`k${f.k}`} class="desk-tiny">{f.k}</span>, <span key={`v${f.k}`} class={f.answer ? 'is-answer' : undefined}>{f.v}</span>])}
       </div>}
-      {card.heard && <p class={card.heard.hit ? 'desk-heard is-hit' : 'desk-heard is-miss'}>{card.heard.hit ? '●' : '○'} {card.heard.text}</p>}
+      {card.heard && <p class="desk-heard">{card.heard.hit ? '●' : '○'} {card.heard.text}</p>}
     </div>
   )
 }
