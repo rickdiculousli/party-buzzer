@@ -3345,6 +3345,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 @media (prefers-reduced-motion: reduce) {
   .sketch-plate, .sketch-got__list { transition: none; }
   .sketch-tally .sketch-plate, .sketch-tally .sketch-plate::before, .sketch-tally .sketch-plate > *, .sketch-wait { transition-delay: 0s; animation-delay: 0s; }
+  .sketch-tally .fx-flash { animation: none; }
 }
 
 .sketch-chat {

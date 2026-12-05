@@ -1502,7 +1502,9 @@ the match ("Next up") is another layout, with the night's standings beside it
   0), that row lights as it arrives: a brass edge and wash, the name at full
   strength, the total in `--brass-lit`, and one `fx-flash`. It stays lit until
   the reveal step ends and rests with the others when the next drawer
-  chooses. It has no sound of its own.
+  chooses. It has no sound of its own. Under reduced motion the row and the
+  totals change with no flash at all (the kit's 1 ms flash still paints one
+  bright frame, so the column turns it off).
 - **Win** (`.sketch-frame.is-win`, `.sketch-win`, `winLine`). The match ends
   on the same wall. The canvas holds no drawing: it keeps the brass edge the
   reveal takes, with a brass wash no stronger than the reveal band's, and
