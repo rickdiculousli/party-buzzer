@@ -13,6 +13,7 @@ import { PokerPeekRenderer } from './poker-peek-renderer.ts'
 import { bendProfile } from './poker-bend.ts'
 import { Lamp } from './PlayerBar.tsx'
 import { colorForPlayer, ordinal, playerName } from './ui.ts'
+import { useSecondsLeft } from './useSocket.ts'
 import { haptic } from './haptics.ts'
 import { CountUp } from './fx.tsx'
 
@@ -64,6 +65,13 @@ function Plate({ plate, odds }: { plate: PhonePlate; odds: number | null }) {
     </p>}
   </div>
 }
+function LastSeconds({ until, now }: { until: number; now: () => number }) {
+  const seconds = useSecondsLeft(until, now)
+  const live = seconds >= 1 && seconds <= 5
+  useEffect(() => { if (live) haptic('press') }, [seconds])
+  return live ? <p class="poker-phone__seconds readout" aria-hidden="true">{seconds}</p> : null
+}
+const LAMP_LOW = 0.7
 const FLY_MAX_MS = 600
 const FLIP_MS = 420
 
@@ -198,6 +206,17 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
     return () => clearTimeout(timer)
   }, [hand, boardCount])
   const turned = Math.max(streetBase.current?.count ?? 0, landed.hand === hand ? landed.count : 0)
+  const clockUntil = poker?.legal ? poker.actBy : null
+  const lamp = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const node = lamp.current
+    if (!node || clockUntil === null || reducedMotion()) return
+    const remaining = Math.max(0, clockUntil - now())
+    const share = Math.min(1, remaining / (session.options.shotSec * 1000))
+    const run = node.animate([{ filter: `opacity(${share})`, transform: `scale(${LAMP_LOW + (1 - LAMP_LOW) * share})` }, { filter: 'opacity(0)', transform: `scale(${LAMP_LOW})` }],
+      { duration: remaining, easing: 'linear', fill: 'forwards' })
+    return () => run.cancel()
+  }, [clockUntil])
   const oddsSeen = useRef<OddsSeen | null>(null)
   const odds = poker ? oddsShown(oddsSeen.current, poker, turned) : null
   if (odds) oddsSeen.current = odds.seen
@@ -502,7 +521,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const [first, second] = dealTimes(poker.seats, hand).get(poker.seats.indexOf(mine!)) ?? [0, 0]
 
   return <main class={`player poker-phone felt felt--phone ${legal ? 'poker-phone--turn' : ''}`}>
-    <div class="felt__lamp felt__lamp--phone" />
+    <div ref={lamp} class="felt__lamp felt__lamp--phone" />
     {top}
     <section class="poker-phone__table" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <FeltArc text={topLine} bow="up" class={legal && inHand ? '' : 'felt-arc--dim'} />
@@ -528,6 +547,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
           {swept > 0 && <span key={swept} class="poker-bump"><FeltMark text={`Pot ${swept.toLocaleString()}`} class="poker-phone__small" /></span>}
         </div>}
         {plate && <Plate key={plate.kind} plate={plate} odds={plate.kind === 'allIn' && moment?.at === 'runout' ? odds?.odds?.[me] ?? null : null} />}
+        {clockUntil !== null && <LastSeconds until={clockUntil} now={now} />}
         {note && <p class="poker-phone__note fx-shake">{note}</p>}
       </div>
       {railing ? <div class="poker-phone__foot">{outLine && <FeltMark text={outLine} class="poker-phone__out fx-fade" />}</div> : <div class="poker-phone__foot">
