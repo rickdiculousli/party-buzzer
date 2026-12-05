@@ -5,8 +5,8 @@ import { mulberry32 } from '../shared/random.ts'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { nextBowSequence } from './bow-control.ts'
-import { FeltArc, FeltMark, PlayingCard, ShotRing, cardName, fitFlight, reducedMotion, usePokerCues } from './PokerParts.tsx'
-import { classifyGesture, dealTimes, feedLine, lastAction, lie, oddsShown, peekTip, phonePlate, pokerMoment, potInPlay, raiseStops, showsRight, stackShown, GESTURE, ODDS_HOLD, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
+import { FeltArc, FeltMark, PlayingCard, ShotRing, cardName, fitFlight, reducedMotion, useMoment, usePokerCues } from './PokerParts.tsx'
+import { classifyGesture, dealTimes, feedLine, lastAction, lie, oddsShown, peekTip, phonePlate, potInPlay, raiseStops, showsRight, stackShown, GESTURE, ODDS_HOLD, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
 import { contacts, pitch, simplifyFrames } from './toss.ts'
 import { play } from './sound.ts'
 import { PokerPeekRenderer } from './poker-peek-renderer.ts'
@@ -266,13 +266,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
 
   const myTurn = !!poker?.legal
   const hand = poker?.handNo ?? 0
-  const [, wake] = useState(0)
-  const moment = poker ? pokerMoment(poker, now()) : null
-  useEffect(() => {
-    if (moment?.until == null) return
-    const timer = setTimeout(() => wake((n) => n + 1), Math.max(0, moment.until - now()) + 20)
-    return () => clearTimeout(timer)
-  }, [moment?.until, moment?.at])
+  const moment = useMoment(poker, now)
   const plate = poker && moment ? phonePlate(poker, moment, me) : null
   const plateKey = plate ? (plate.kind === 'out' ? 'out' : `${plate.kind}:${hand}`) : ''
   useEffect(() => { if (plate) haptic(plate.kind === 'win' ? 'award' : plate.kind === 'allIn' ? 'verdict' : 'out') }, [plateKey])
