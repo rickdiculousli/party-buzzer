@@ -323,6 +323,15 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     case 'closest:listening':
       return { ...base, eyebrow: 'Now · the box is reading', headline: 'Reading', plate: 'The room answers on phones once it is read.' }
     case 'duel:nominating': {
+      const rule = state.duelRules.find((x) => x.id === state.duel?.rule)
+      if (rule?.resolve !== 'votes') {
+        const random = rule?.resolve === 'random'
+        return {
+          ...base, eyebrow: 'Now · a duel needs two', headline: random ? 'Draw two' : 'Pick two',
+          sub: random ? 'Draw two seats two at random from those who are in.' : 'Click two names in the room list, then seat them.',
+          note: random ? 'Or click two names in the room list.' : '',
+        }
+      }
       const pair = willSeat(state)
       const voted = new Set(state.duel?.pool.flatMap((e) => e.votes))
       const silent = eligibleForDuel(state).filter((p) => !voted.has(p.id)).map((p) => p.name)
@@ -429,16 +438,20 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
   const duel = state.duel
   if (duel && !duel.seated) {
     const pair: string[] = willSeat(state) ?? []
+    const voting = state.duelRules.find((rule) => rule.id === duel.rule)?.resolve === 'votes'
     const voted = new Set(duel.pool.flatMap((e) => e.votes))
-    for (const e of duel.pool) if (e.votes.length) set(e.playerId, `${e.votes.length} ${e.votes.length === 1 ? 'vote' : 'votes'}`, pair.includes(e.playerId) ? 'floor' : 'cold')
-    for (const p of eligibleForDuel(state)) if (!voted.has(p.id)) set(p.id, 'no vote yet', 'wait')
+    for (const e of duel.pool) {
+      if (e.votes.length) set(e.playerId, `${e.votes.length} ${e.votes.length === 1 ? 'vote' : 'votes'}`, pair.includes(e.playerId) ? 'floor' : 'cold')
+      else if (e.in) set(e.playerId, 'in', 'cold')
+    }
+    if (voting) for (const p of eligibleForDuel(state)) if (!voted.has(p.id)) set(p.id, 'no vote yet', 'wait')
     return tags
   }
-  r.order.forEach((b, i) => set(b.playerId, i === 0 ? 'answering' : `buzzed +${b.deltaMs} ms`, i === 0 ? 'floor' : 'cold'))
   if (r.award) {
     const who = awardee(state)
     if (who) set(who, isPenalty(r.award) ? 'out' : 'correct', isPenalty(r.award) ? 'bad' : 'gold')
   }
+  if (r.phase !== 'IDLE') r.order.forEach((b, i) => set(b.playerId, i === 0 ? 'answering' : `buzzed +${b.deltaMs} ms`, i === 0 ? 'floor' : 'cold'))
   for (const p of state.players) if (r.lockedOut.includes(p.id) || duel?.missed.includes(p.id)) set(p.id, 'out', 'bad')
   if (r.phase === 'ARMED' && (r.kind === 'choice' || r.closesAt !== undefined || r.guessing) && (r.choices || r.guessing)) {
     const picking = !!r.choices && !r.guessing
@@ -488,7 +501,10 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
       place: ranked ? 1 + base.filter((o) => scored(o.key) > scored(row.key)).length : null,
       ...(deltas.has(row.key) && { delta: deltas.get(row.key) }),
     }))
-    .sort((a, b) => scored(b.key) - scored(a.key))
+    .sort((a, b) => {
+      const [x, y] = live ? [a.score ?? -Infinity, b.score ?? -Infinity] : [scored(a.key), scored(b.key)]
+      return x === y ? 0 : y > x ? 1 : -1
+    })
   const connected = state.players.filter((p) => p.connected).length
   return {
     head: live ? 'Room · match' : state.duel && !state.duel.seated ? 'Room · votes' : ranked ? 'Room · by score' : 'Room',

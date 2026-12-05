@@ -146,7 +146,7 @@ test('desk now: judging names who answers, the answer, what was heard, and who W
 
 test('desk now: after a verdict the card names the points and Undo, and the roster shows the change', () => {
   const s = room()
-  s.round = { ...s.round, questionId: 'q', armedAt: 5000, award: { name: 'Ada', points: 200 } }
+  s.round = { ...s.round, questionId: 'q', armedAt: 5000, award: { name: 'Ada', points: 200 }, order: [leader, { playerId: 'b', name: 'Bo', at: 5150, deltaMs: 50 }] }
   s.scores.a = 200
   s.desk = { undo: ['Correct · Ada +200'], boards: 1 }
   const n = nowOf(s)
@@ -155,6 +155,7 @@ test('desk now: after a verdict the card names the points and Undo, and the rost
   assert.equal(n.note, 'Wrong call? Z takes back Correct · Ada +200.')
   const row = deskCastOf(s, null).rows[0]
   assert.deepEqual([row.key, row.place, row.delta, row.tag?.kind], ['a', 1, 200, 'gold'])
+  assert.equal(tagOf(s, 'b'), undefined, 'the buzz order is spent once the question is settled')
 })
 
 test('desk now: a held miss waits, with who is still in', () => {
@@ -214,9 +215,9 @@ test('desk cast: a running match shows its own numbers and no places', () => {
   const s = room()
   s.scores = { a: 500, b: 100 }
   s.minigame = { id: 'bow', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b'], startsAt: 1000, endsAt: 31000 }
-  const c = deskCastOf(s, [{ players: ['a'], score: 40 }, { players: ['b'], score: 10, word: 'no shot yet' }])
+  const c = deskCastOf(s, [{ players: ['a'], score: 10, word: 'no shot yet' }, { players: ['b'], score: 40 }])
   assert.equal(c.column, 'match')
-  assert.deepEqual(c.rows.map((r) => [r.key, r.score, r.place]), [['a', 40, null], ['b', 10, null]])
+  assert.deepEqual(c.rows.map((r) => [r.key, r.score, r.place]), [['b', 40, null], ['a', 10, null]], 'ordered by the match number')
   assert.deepEqual(c.rows[1].tag, { text: 'no shot yet', kind: 'cold' })
   const n = nowOf(s)
   assert.equal(n.waits, true)
