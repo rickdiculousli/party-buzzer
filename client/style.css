@@ -3318,6 +3318,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-got.is-dense .sketch-plate.is-rest { font-size: min(var(--slot) * 0.62, 92cqw / (var(--chars) * 0.42)); }
 .sketch-plate.is-rest.is-few { padding: 0 0.45em; text-align: left; font-size: min(var(--slot) * 0.6, 92cqw / (var(--chars) * 0.42)); font-weight: 800; }
 .sketch-got.is-dense .sketch-plate.is-rest.is-few { font-size: min(var(--slot) * 0.7, 92cqw / (var(--chars) * 0.42)); }
+.sketch-got:is(.is-mid, .is-dense) .sketch-plate.is-rest.is-few { --slot: 9.5cqh; }
 .sketch-plate__verb { font-weight: 600; font-size: 0.85em; }
 .sketch-plate.is-rest.is-missed { color: var(--dim); }
 .sketch-plate.is-drawer { animation-delay: 400ms; animation-fill-mode: backwards; box-shadow: inset 0 0 0 2px var(--brass); }
