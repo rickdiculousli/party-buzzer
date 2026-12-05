@@ -9,7 +9,7 @@ import { matchFrame } from './minigame-info.ts'
 import { Burst } from './fx.tsx'
 import { Chips, ChipStack, Corral, DealerPuck, LevelClock, FeltMark, PaintPile, Piece, PlayingCard, SeatClock, reducedMotion, useMoment, usePokerCues, useSize, type PieceSound } from './PokerParts.tsx'
 import { ELLIPSE, POKER_BEATS, allInThisHand, callLeaders, dealTimes, feedLine, handCall, handFeed, holeRest, newestShove, lie, oddsShown, potInPlay, seatPlaces, seedOf, headsUpCalled, HEADS_UP_GLIDE_MS, RAIL, toAct, FANFARE_AFTER_BUST_MS, POKER_RULES, type OddsSeen } from './poker.ts'
-import { bowAround, chain, chipStack, gather, potOf, CHIP_FACE, flop, turnUp, pitch, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, type Box, type Frame, type Pose, type PotStack } from './toss.ts'
+import { bowAround, chain, chipStack, gather, potOf, CHIP_FACE, flop, turnUp, pitch, SHOW, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, type Box, type Frame, type Pose, type PotStack } from './toss.ts'
 import { colorForPlayer, ordinal, playerName, setlistPosition } from './ui.ts'
 
 type Point = { x: number; y: number }
@@ -40,6 +40,7 @@ const PUCK = { beside: 1.2, ahead: 0.3 }
 const FACING_BET = { inward: 0.2, below: 1.45 }
 const DEAL_IN = 0.8
 const KEEP_CLEAR = { across: 4, along: 1.6 }
+const SHOWN_ROOM = { pad: 0.12, steps: [0, 0.25, 0.5, 0.75, 1, 1.3, 1.6, 2, 2.4, 2.8], grows: [SHOW.grow, 1.15, 1.06] }
 
 const within = (frames: Frame[], ms: number) => frames.map((f) => ({ ...f, t: f.t * Math.min(1, ms / (frames.at(-1)!.t || 1)) }))
 const toward = (p: Point, c: Point, by: number): Point => ({ x: p.x + (c.x - p.x) * by, y: p.y + (c.y - p.y) * by })
@@ -118,9 +119,9 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   if (poker && deal.current?.hand !== poker.handNo) deal.current = { hand: poker.handNo, at: deal.current || poker.phase === 'deal' ? performance.now() : null }
   const piles = useRef(new Map<number, { hand: number; street: string; total: number; chips: number[]; top: number }>())
   const pot = useRef<{ hand: number; total: number; stacks: PotStack[]; landing: { key: string; seat: number; stack: number; base: number; count: number; chips: number[]; straight?: boolean; sent?: boolean }[]; wins: { id: number; seat: number; amount: number }[] }>({ hand: -1, total: 0, stacks: [], landing: [], wins: [] })
-  const paths = useRef<{ key: string; deals: Map<number, [Frame[], Frame[]]>; shows: Map<number, ReturnType<typeof turnUp>> }>({ key: '', deals: new Map(), shows: new Map() })
+  const paths = useRef<{ key: string; deals: Map<number, [Frame[], Frame[]]>; shown?: { grow: number; pairs: Map<number, ReturnType<typeof turnUp>>; clean: boolean } }>({ key: '', deals: new Map() })
   const pathKey = `${session.matchId}:${poker?.handNo}:${w}:${h}:${poker?.seats.map((s) => `${s.button}-${s.busted}`).join(',')}`
-  if (paths.current.key !== pathKey) paths.current = { key: pathKey, deals: new Map(), shows: new Map() }
+  if (paths.current.key !== pathKey) paths.current = { key: pathKey, deals: new Map() }
   const glide = moment?.at === 'headsUp' ? HEADS_UP_GLIDE_MS : 0
   const opened = useRef<{ hand: number; at: number } | null>(null)
   if (poker && opened.current?.hand !== poker.handNo) opened.current = { hand: poker.handNo, at: now() }
@@ -172,8 +173,10 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
       const offset = (stack: PotStack) => ({ x: (share[0].x - stack.x) * chipW, y: (stack.y - share[0].y) * chipW * CHIP_FACE })
       const from = potStackAt(share[0])
       const reach = Math.max(...share.map((stack) => Math.hypot(offset(stack).x, offset(stack).y))) + chipW * 0.6
-      const holes = [holeOf(wins[w].seat, 0), holeOf(wins[w].seat, 1)]
-      const hole: Box = { left: Math.min(...holes.map((p) => p.x)) - cardH / 2, right: Math.max(...holes.map((p) => p.x)) + cardH / 2, top: Math.min(...holes.map((p) => p.y)) - cardH / 2, bottom: Math.max(...holes.map((p) => p.y)) + cardH / 2 }
+      const shown = !!seats[wins[w].seat]?.cards
+      const holes = shown ? shownOf(wins[w].seat).map((card) => card.rest) : [holeOf(wins[w].seat, 0), holeOf(wins[w].seat, 1)]
+      const half = (cardH * (shown ? placeShown().grow : 1)) / 2
+      const hole: Box = { left: Math.min(...holes.map((p) => p.x)) - half, right: Math.max(...holes.map((p) => p.x)) + half, top: Math.min(...holes.map((p) => p.y)) - half, bottom: Math.max(...holes.map((p) => p.y)) + half }
       const bow = bowAround(from, to, [boardBox(), hole], reach)
       return [{ key: `w${wins[w].id}`, kind: 'chips' as const, stay: true, seat: wins[w].seat, sound: PUSHED, corral: share.map((stack) => ({ ...offset(stack), chips: stack.chips })), pose: to, frames: within(slide(from, to, mulberry32(seedOf(wins[w].id)), { hand: 0.35, lift: 0, skidTau: 200, bow }), POKER_BEATS.payMs) }]
     })
@@ -197,6 +200,71 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     const at = { x: spots[i].x + u.x * reach, y: spots[i].y + u.y * reach }
     const tilt = ((spots[i].x - centre.x) / w) * -18
     return { x: at.x + (k ? 0.14 : -0.14) * cardW, y: at.y + (k ? 2 : 0), rot: tilt + holeRest(poker?.handNo ?? 0, i, k) }
+  }
+  const shownOf = (i: number) => placeShown().pairs.get(i) ?? turnUp([holeOf(i, 0), holeOf(i, 1)], centre, cardW)
+  const placeShown = () => {
+    if (paths.current.shown) return paths.current.shown
+    const em = Math.min(56, Math.max(32, w * 0.029))
+    const sf = Math.min(48, Math.max(24, w * 0.025))
+    const pad = cardW * SHOWN_ROOM.pad
+    const blocks: Box[] = seats.flatMap((seat, i) => {
+      if (!spots[i]) return []
+      const half = Math.max(nameOf(seat.player).length * 0.49 * em, 3.5 * sf) / 2
+      const tall = (0.95 * em + 1.3 * sf) / 2
+      return [{ left: spots[i].x - half, right: spots[i].x + half, top: spots[i].y - tall, bottom: spots[i].y + tall + (seat.folded || seat.busted ? 0 : sf * 1.6) }]
+    })
+    const potHalf = (potW || cardW * 5) / 2
+    const callY = centre.y - cardW * BAND.call
+    const lineY = centre.y + cardW * BAND.line
+    const lineHalf = { x: Math.max(lineW / 2, cardW * 2.85), y: Math.max(lineH / 2, cardW * 0.4) }
+    const fixed: Box[] = [boardBox(), { left: centre.x - potHalf, right: centre.x + potHalf, top: callY - cardW * 0.55, bottom: callY + cardW * 0.55 },
+      { left: centre.x - lineHalf.x, right: centre.x + lineHalf.x, top: lineY - lineHalf.y, bottom: lineY + lineHalf.y }, ...blocks,
+      { left: w * 0.9, right: w, top: 0, bottom: h * 0.15 },
+      ...(puck ? [{ left: puck.x - cardW * 0.4, right: puck.x + cardW * 0.4, top: puck.y - cardW * 0.4, bottom: puck.y + cardW * 0.4 }] : [])]
+    const frame = { left: w * 0.02, right: w * 0.98, top: h * 0.07, bottom: h * 0.98 }
+    const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.right, b.right + pad) - Math.max(a.left, b.left - pad)) * Math.max(0, Math.min(a.bottom, b.bottom + pad) - Math.max(a.top, b.top - pad))
+    const outside = (a: Box) => (a.right - a.left) * (a.bottom - a.top) - Math.max(0, Math.min(a.right, frame.right) - Math.max(a.left, frame.left)) * Math.max(0, Math.min(a.bottom, frame.bottom) - Math.max(a.top, frame.top))
+    const live = seats.flatMap((seat, i) => seat.cards && !seat.folded && !seat.busted && spots[i] ? [i] : [])
+    const plan = (grow: number) => {
+      const big = cardW * grow
+      const boxOf = (p: Pose): Box => {
+        const r = (p.rot * Math.PI) / 180
+        const hw = (big * Math.abs(Math.cos(r)) + ((big * 88) / 63) * Math.abs(Math.sin(r))) / 2
+        const hh = (big * Math.abs(Math.sin(r)) + ((big * 88) / 63) * Math.abs(Math.cos(r))) / 2
+        return { left: p.x - hw, right: p.x + hw, top: p.y - hh, bottom: p.y + hh }
+      }
+      const placed: Box[] = []
+      const pairs = new Map<number, ReturnType<typeof turnUp>>()
+      let clean = true
+      for (const i of live) {
+        const down = [holeOf(i, 0), holeOf(i, 1)]
+        const u = inward(i)
+        const t = { x: -u.y, y: u.x }
+        const ways = [u, t, { x: -t.x, y: -t.y }, { x: u.x + t.x, y: u.y + t.y }, { x: u.x - t.x, y: u.y - t.y }, { x: -u.x, y: -u.y }, { x: t.x - u.x, y: t.y - u.y }, { x: -t.x - u.x, y: -t.y - u.y }]
+          .map((d) => ({ x: d.x / Math.hypot(d.x, d.y), y: d.y / Math.hypot(d.x, d.y) }))
+        let best: { pair: ReturnType<typeof turnUp>; boxes: Box[]; cost: number; clash: number } | null = null
+        for (const step of SHOWN_ROOM.steps) {
+          for (const d of step ? ways : [u]) {
+            const pair = turnUp(down, centre, cardW, { x: d.x * step * cardW, y: d.y * step * cardW }, { ...SHOW, grow })
+            const boxes = pair.map((card) => boxOf(card.rest))
+            const mid = { x: (pair[0].rest.x + pair[1].rest.x) / 2, y: (pair[0].rest.y + pair[1].rest.y) / 2 }
+            const near = (k: number) => Math.hypot(mid.x - spots[k].x, mid.y - spots[k].y)
+            const stray = spots.some((_, k) => k !== i && near(k) < near(i))
+            const clash = boxes.reduce((sum, box) => sum + outside(box) + [...fixed, ...placed].reduce((a, o) => a + overlap(box, o), 0), 0) + (stray ? 1e6 : 0)
+            const cost = clash * 1e3 + near(i) + step * cardW * 0.5
+            if (!best || cost < best.cost) best = { pair, boxes, cost, clash }
+          }
+        }
+        if (best!.clash) clean = false
+        pairs.set(i, best!.pair)
+        placed.push(...best!.boxes)
+      }
+      return { grow, pairs, clean }
+    }
+    let shown = plan(SHOWN_ROOM.grows[0])
+    for (const grow of SHOWN_ROOM.grows.slice(1)) if (!shown.clean) shown = plan(grow)
+    paths.current.shown = shown
+    return shown
   }
   const outOf = (i: number) => Math.abs(spots[i].x - centre.x) > 1 ? Math.sign(spots[i].x - centre.x) : 1
   const besideOf = (i: number) => ({ x: outOf(i), y: 0 })
@@ -512,6 +580,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const allIn = moment?.at === 'allIn' || moment?.at === 'runout'
   const settled = !!decision && shover < 0 && (decided === decideKey || !spoken)
   const amounts = amountPlaces()
+  const showGrow = seats.some((seat) => seat.cards && !seat.folded && !seat.busted) ? placeShown().grow : SHOW.grow
   return <main class={`board poker-room ${allIn ? 'poker-room--allin' : ''}`} style={{ '--glide': `${HEADS_UP_GLIDE_MS}ms` }}>
     <div class="felt felt--board felt--stage" ref={tableRef}>
       <div class="felt__cloth" aria-hidden="true" />
@@ -527,7 +596,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         <ellipse class="felt-line__sheen" filter="url(#line-pile)" cx={centre.x} cy={centre.y} rx={lineRx} ry={lineRy} />
       </svg>
 
-      {w > 0 && <div class="poker-layer" data-overlap style={{ '--card-w': `${cardW}px`, '--lamp-x': centre.x, '--lamp-y': centre.y, '--lamp-reach': Math.hypot(w, h) / 2 }}>
+      {w > 0 && <div class="poker-layer" data-overlap style={{ '--card-w': `${cardW}px`, '--show-grow': showGrow, '--lamp-x': centre.x, '--lamp-y': centre.y, '--lamp-reach': Math.hypot(w, h) / 2 }}>
         {puck && <Piece key="puck" pose={{ ...puck, rot: 0 }} class="poker-piece--glide"><DealerPuck /></Piece>}
 
         {poker.board.map((card, i) => {
@@ -552,19 +621,23 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
           const frames = dealtTo(i)?.[k] ?? null
           const won = winners.has(seat.player)
           const card = turnedUp(seat.player) ? seat.cards?.[k] ?? null : null
-          if (!card) seenDown.current.cards.add(`${i}-${k}`)
-          if (card && seenDown.current.cards.has(`${i}-${k}`) && !reducedMotion()) {
-            let pair = paths.current.shows.get(i)
-            if (!pair) { pair = turnUp([holeOf(i, 0), holeOf(i, 1)], centre, cardW); paths.current.shows.set(i, pair) }
-            const shown = pair[k]
+          const mark = card && five.size ? (won && five.has(card) ? 'poker-card--win' : won ? '' : 'poker-card--lost') : ''
+          if (!card) {
+            seenDown.current.cards.add(`${i}-${k}`)
+            return <Piece key={`${poker.handNo}-${i}-${k}`} pose={holeOf(i, k)} frames={frames} delay={delay ?? 0} hiddenFirst sound={k ? DEALT_SECOND : DEALT} class={frames ? 'poker-piece--dealt' : ''}>
+              <PlayingCard card={null} up={false} />
+            </Piece>
+          }
+          const shown = shownOf(i)[k]
+          if (seenDown.current.cards.has(`${i}-${k}`) && !reducedMotion()) {
             const hand = poker.handNo
             const up = () => setUpDone((seen) => seen.hand === hand && seen.seats.includes(i) ? seen : { hand, seats: [...(seen.hand === hand ? seen.seats : []), i] })
             return <Piece key={`${poker.handNo}-${i}-${k}-up`} pose={shown.rest} frames={shown.frames} done={up} sound={k ? undefined : SHOWN}>
-              <PlayingCard card={card} up hinge={shown.hinge} class={five.size ? (won && five.has(card) ? 'poker-card--win' : won ? '' : 'poker-card--lost') : ''} />
+              <PlayingCard card={card} up hinge={shown.hinge} class={`poker-card--shown ${mark}`} />
             </Piece>
           }
-          return <Piece key={`${poker.handNo}-${i}-${k}`} pose={holeOf(i, k)} frames={frames} delay={delay ?? 0} hiddenFirst sound={k ? DEALT_SECOND : DEALT} class={frames ? 'poker-piece--dealt' : ''}>
-            <PlayingCard card={card} up={!!card} class={card && five.size ? (won && five.has(card) ? 'poker-card--win' : won ? '' : 'poker-card--lost') : ''} />
+          return <Piece key={`${poker.handNo}-${i}-${k}`} pose={shown.rest}>
+            <PlayingCard card={card} up class={`poker-card--shown ${mark}`} />
           </Piece>
         }))}
 

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mulberry32 } from '../shared/random.ts'
-import { bowAround, chipStack, contacts, soundPlan, simplifyFrames, dealSchedule, gather, potOf, topShades, flop, turnUp, pitch, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, REVEAL, TOSS, type Frame, type Pose } from './toss.ts'
+import { bowAround, chipStack, contacts, soundPlan, simplifyFrames, dealSchedule, gather, potOf, topShades, flop, turnUp, pitch, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, REVEAL, SHOW, TOSS, type Frame, type Pose } from './toss.ts'
 
 const along = (frames: Frame[], dx: number, dy: number) => {
   const len = Math.hypot(dx, dy)
@@ -421,14 +421,16 @@ test('a player shows their pair by turning it over as one, toward the middle, fr
     const a = ((pair[0].rot + pair[1].rot) / 2) * (Math.PI / 180)
     const across = { x: Math.cos(a), y: Math.sin(a) }
     const pivots = shown.map((card, k) => {
-      const r = (card.rest.rot * Math.PI) / 180
+      const start = card.frames[0]
+      const r = (start.rot * Math.PI) / 180
       const swing = (2 * card.hinge - 1) * CARD_W
-      assert.ok(Math.hypot(card.rest.x + Math.cos(r) * swing - pair[k].x, card.rest.y + Math.sin(r) * swing - pair[k].y) < 1e-6, `card ${k} jumped when it started turning`)
+      assert.ok(Math.hypot(start.x + Math.cos(r) * swing - pair[k].x, start.y + Math.sin(r) * swing - pair[k].y) < 1e-6, `card ${k} jumped when it started turning`)
+      assert.ok(Math.abs(start.lift - (1 / SHOW.grow - 1)) < 1e-9, `card ${k} does not start at the face-down size`)
       const toMiddle = { x: middle.x - pair[k].x, y: middle.y - pair[k].y }
       const square = Math.abs(toMiddle.x * across.x + toMiddle.y * across.y) < 0.3 * Math.hypot(toMiddle.x, toMiddle.y)
-      if (!square) assert.ok((card.rest.x - pair[k].x) * toMiddle.x + (card.rest.y - pair[k].y) * toMiddle.y > 0, `card ${k} turned away from the middle`)
+      if (!square) assert.ok((start.x - pair[k].x) * toMiddle.x + (start.y - pair[k].y) * toMiddle.y > 0, `card ${k} turned away from the middle`)
       turnsOnce(card.frames, 0, card.hinge > 0.5 ? 180 : -180)
-      return ((card.rest.x + pair[k].x) / 2) * across.x + ((card.rest.y + pair[k].y) / 2) * across.y
+      return ((start.x + pair[k].x) / 2) * across.x + ((start.y + pair[k].y) / 2) * across.y
     })
     assert.ok(Math.abs(pivots[0] - pivots[1]) < 1.5, `the two cards turn about lines ${(pivots[0] - pivots[1]).toFixed(1)}px apart`)
     assert.deepEqual(shown[0].frames.map((f) => [f.t, f.turn]), shown[1].frames.map((f) => [f.t, f.turn]), 'the two cards turn at different times')
@@ -495,6 +497,35 @@ test('sample thinning retains exact touchdown, linger, tap and stacking landmark
     for (let i = 1; i < card.frames.length; i++) if (card.frames[i].z !== card.frames[i - 1].z) {
       assert.ok(thin.includes(card.frames[i - 1])); assert.ok(thin.includes(card.frames[i]))
     }
+  }
+})
+
+test('a shown pair ends spread and a quarter larger, both faces clear, no nearer its seat than it lay', () => {
+  const middle = { x: 500, y: 300 }
+  for (const pair of [
+    [{ x: 192, y: 300, rot: 3 }, { x: 208, y: 302, rot: 8 }],
+    [{ x: 792, y: 300, rot: -7 }, { x: 808, y: 302, rot: -2 }],
+    [{ x: 492, y: 600, rot: 178 }, { x: 508, y: 602, rot: 183 }],
+    [{ x: 492, y: 40, rot: -1 }, { x: 508, y: 42, rot: 4 }],
+  ]) {
+    const shown = turnUp(pair, middle, CARD_W)
+    const [a, b] = shown.map((card) => card.rest)
+    assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 1.05 * SHOW.grow * CARD_W, 'the two faces overlap')
+    assert.ok(Math.abs(a.rot - b.rot) <= 4 * SHOW.fan + 1e-9 && Math.abs(a.rot - b.rot) > 0, 'the pair is not a slight fan')
+    for (const card of shown) {
+      const last = card.frames.at(-1)!
+      assert.ok(last.lift === 0 && last.turn === 0, 'the card does not end flat and face up')
+      assert.ok(Math.hypot(last.x - card.rest.x, last.y - card.rest.y) < 1e-9, 'the card stops short of its rest')
+    }
+    const mid = { x: (pair[0].x + pair[1].x) / 2, y: (pair[0].y + pair[1].y) / 2 }
+    const len = Math.hypot(middle.x - mid.x, middle.y - mid.y)
+    const u = { x: (middle.x - mid.x) / len, y: (middle.y - mid.y) / len }
+    const reach = (poses: { x: number; y: number; rot: number }[], w: number) => Math.max(...poses.flatMap((p) => {
+      const r = (p.rot * Math.PI) / 180
+      const h = (w * 88) / 63
+      return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => -((p.x + (i * w * Math.cos(r)) / 2 - (j * h * Math.sin(r)) / 2) * u.x + (p.y + (i * w * Math.sin(r)) / 2 + (j * h * Math.cos(r)) / 2) * u.y))
+    }))
+    assert.ok(reach([a, b], SHOW.grow * CARD_W) <= reach(pair, CARD_W) + 1e-6, 'the shown pair reaches back over its seat')
   }
 })
 
