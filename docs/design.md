@@ -1735,10 +1735,34 @@ the band shows the monitor (`InkMonitor`, `.ink-monitor`): one tube with that
 row at `--ink-sig` height, its bezel in the colour of the set that holds the
 row, opened with `ink-tune`. A typed guess stands as tall as the call and steps down for a
 long word (`signalType`). The call stands stacked at the monitor's left: the
-team in its colour, then the action. With no live row the band shows the call
-alone, centred on one line. One dim line of names (`callLine`) sits under the
-band. The call, the bezel and the lit set's ring change together in one fade
-(`--fx-fade-dur`).
+team in its colour, then the action. While a team votes ask or guess, or
+picks prompts, the band shows the ballot in the monitor's place (`InkBallot`,
+`.ink-ballot`): the same bezel in the acting team's colour, the same
+footprint, the call stacked at its left. So the head always reads who and
+what on the left and the act itself in the device on the right. With neither
+a live row nor a vote the band shows the call alone, centred on one line. One
+dim line of names (`callLine`) sits under the band. The call, the bezel and
+the lit set's ring change together in one fade (`--fx-fade-dur`).
+
+The ballot is the vote as it stands (the frame's `ballot`; `ballotCells` and
+`ballotFoot` are the only sources of its cells and its line). Ask or guess
+gets one cell per open option, Redraw only while the team may still redraw:
+the option's word in the display face and under it the names of the guessers
+who chose it, each in the player's colour, popped in once as the vote lands
+(`fx-pop`). A word with no vote stands at 60% chalk, and the option a hold
+would take wears a rule in the team's colour. One line at the foot names who
+has still to vote, so no guesser is named twice. Prompts are the team's
+secret, so while they are picked the ballot shows no prompt: one plate per
+guesser, outlined and dim until that guesser has picked a pair and filled in
+the player's colour after, and the foot counts the picks or reads "Two
+different pairs". Names step down by the number of guessers (`ballotStep`)
+and stay on one line: a cell crowded with long names widens, then its names
+shrink to what fits beside the other options' words (`ballotNameUnits`). Past
+four guessers the plates take two rows.
+Every size in the ballot is a share of `--ink-sig` (`--u`), so it scales with
+the monitor. During a vote the ballot is the brightest thing in the frame and
+the acting set keeps its full ring as the next step of the eye path (section
+1, "How a frame is read"). A peek pick has no ballot: its rows are the vote.
 
 The sets are the memory. The set on turn wears a ring and an underglow in its
 team colour (`.ink-set.is-on`), at 45% while the monitor is live; the other
@@ -1815,14 +1839,18 @@ does, and "End clue" steps down so Done is the one lit key.
 
 **Light.** Phantom Ink is a dark room with two sets and a tube, and it has no
 stage rig (section 1, "Each game is its own world"). The room's light is its
-glass: the monitor's bezel and glow while a row is live, the acting set's
-outline otherwise, `--tally` on the monitor for the second a wrong letter
+glass: the monitor's bezel and glow while a row is live, the ballot's while a
+team votes, the acting set's outline otherwise, `--tally` on the monitor for the second a wrong letter
 holds, and the word's own bright brass at the win. Text off the lit object steps down
 to about 60%: the set behind a live monitor and the other team's set, where
 a past guess's heavy letters drop to 55% so they never outweigh the lit set's
-thin clues. The discard slips sit at 22%, paper and type together, and every
-slip but the newest is darkened to 40% of that, so a full column of paper
-stays darker than either set.
+thin clues. A discard column takes one level for its label and its slips
+together (`.ink-discard`): 22% beside a lit set and 4% beside an unlit one
+(`.is-dim`), changing in the sets' fade, and every slip but the newest is
+darkened to 40% of that. Nothing in a column is brighter than the outline or
+the row lines of the set it stands beside. The level is set by measuring a
+frame, the column's brightest pixel against the set's outline and row lines,
+and is measured again whenever either changes.
 
 #### Poker — the late room (`.felt`, `.poker-card`, `.poker-rail`)
 
