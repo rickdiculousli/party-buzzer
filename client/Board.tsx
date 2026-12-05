@@ -702,7 +702,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <span class="chip">
             {here === total ? here : `${here} of ${total}`} {(here === total ? here : total) === 1 ? 'player' : 'players'}
           </span>
-          {setlistLabel && !w.title && (
+          {setlistLabel && !w.title && !(w.scores && scoresStep !== 'over') && (
             <span key={state.setlist?.at} class="chip chip--setlist fx-flip" data-review-id="board:setlist">
               {setlistLabel}
             </span>
