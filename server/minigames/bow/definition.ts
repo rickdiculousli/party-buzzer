@@ -49,7 +49,7 @@ export const bow: MinigameDefinition<BowWorld> = {
   hostStatus(world) {
     const [best, next] = Object.values(world.players).sort((a, b) => b.score - a.score)
     if (!best?.score) return [{ text: 'No hits yet', role: 'headline' }]
-    if (best.score === next?.score) return [{ text: `Level · ${best.score} points`, role: 'headline' }]
+    if (best.score === next?.score) return [{ text: `Tied at ${best.score} points`, role: 'headline' }]
     return [{ text: `ahead · ${best.score} points`, players: [best.id], role: 'headline' }]
   },
   hostRows: (world) => Object.values(world.players).map((player) =>

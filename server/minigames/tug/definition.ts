@@ -35,7 +35,7 @@ export const tug: MinigameDefinition<TugWorld> = {
   hostStatus: (world) => [{
     text: world.endedAtMs === undefined
       ? `${world.sides[0].name} v ${world.sides[1].name}`
-      : world.winner == null ? 'Level' : `${world.sides[world.winner].name} wins`,
+      : world.winner == null ? 'Tied' : `${world.sides[world.winner].name} wins`,
     role: 'headline',
   }],
   hostRows: (world) => Object.entries(world.pullers).map(([id, puller]) => {
