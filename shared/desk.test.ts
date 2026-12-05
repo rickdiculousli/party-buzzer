@@ -385,15 +385,14 @@ test('desk now: a duel that waits for its pair says what it lacks once, on the p
   s.duelRules = [{ id: 'vote', name: 'Room votes', entry: 'vote', resolve: 'votes' }, { id: 'vol', name: 'Volunteers', entry: 'volunteer', resolve: 'random' }, { id: 'pick', name: 'Host picks', entry: 'vote', resolve: 'host' }]
   s.duel = { rule: 'vote', pool: [{ playerId: 'a', votes: ['b'], in: true }], missed: [] }
   let n = nowOf(s)
-  assert.equal(n.plate, 'No two lead the vote yet.')
-  assert.equal(n.sub, 'Ada has not voted.', 'Cy has no votes, so Cy\'s row carries the tag')
+  assert.deepEqual([n.sub, n.plate], ['', 'No pair leads yet, or click two names.'])
   s.duel = { rule: 'vol', pool: [{ playerId: 'a', votes: [], in: true }], missed: [] }
   n = nowOf(s)
-  assert.deepEqual([n.headline, n.sub, n.plate], ['1 of 3 in', '', 'A draw needs two volunteers.'])
+  assert.deepEqual([n.headline, n.sub, n.plate], ['1 of 3 in', '', 'Needs two volunteers, or click two names.'])
   s.duel.pool.push({ playerId: 'b', votes: [], in: true })
-  assert.equal(nowOf(s).plate, 'Draw two seats two of the volunteers.')
+  assert.equal(nowOf(s).plate, 'Draw two, or click two names.')
   s.duel = { rule: 'pick', pool: [], missed: [] }
-  assert.deepEqual([nowOf(s).sub, nowOf(s).plate], ['', 'Seat two from the room list.'])
+  assert.deepEqual([nowOf(s).sub, nowOf(s).plate], ['', 'Click two names in the room list.'])
 })
 
 test('desk cast: a place is carried only by scores above zero, and ties share it', () => {

@@ -336,23 +336,21 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
           const ins = state.duel?.pool.filter((e) => e.in).length ?? 0
           return {
             ...base, eyebrow: 'Now · the room volunteers', headline: `${ins} of ${eligibleForDuel(state).length} in`,
-            plate: ins < 2 ? 'A draw needs two volunteers.' : 'Draw two seats two of the volunteers.',
+            plate: ins < 2 ? 'Needs two volunteers, or click two names.' : 'Draw two, or click two names.',
           }
         }
         return {
           ...base, eyebrow: 'Now · a duel needs two', headline: random ? 'Random draw' : 'Pick two',
-          plate: random ? 'Draw two seats two players at random.' : 'Seat two from the room list.',
+          plate: random ? 'Draw two, or click two names.' : 'Click two names in the room list.',
         }
       }
       const pair = willSeat(state)
       const voted = new Set(state.duel?.pool.flatMap((e) => e.votes))
-      const led = new Set(state.duel?.pool.filter((e) => e.votes.length).map((e) => e.playerId))
-      const silent = eligibleForDuel(state).filter((p) => !voted.has(p.id) && led.has(p.id)).map((p) => p.name)
       return {
         ...base, eyebrow: 'Now · the room picks two',
         headline: pair ? listed(pair.map((k) => nameOf(state, k))) : `${voted.size} of ${eligibleForDuel(state).length} voted`,
-        sub: [pair && 'They lead the vote.', silent.length && `${listed(silent)} ${silent.length === 1 ? 'has' : 'have'} not voted.`].filter(Boolean).join(' '),
-        ...(!pair && { plate: 'No two lead the vote yet.' }),
+        sub: pair ? 'They lead the vote.' : '',
+        ...(pair ? { then: 'Or click two names in the room list to seat another pair.' } : { plate: 'No pair leads yet, or click two names.' }),
       }
     }
     case 'duel:dead':

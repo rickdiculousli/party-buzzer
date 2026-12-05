@@ -21,7 +21,6 @@ export function DeskRoom({ state, cast, pick, onPick }: {
         <span class="eyebrow">{cast.head}</span>
         <span class="chip">{cast.count}</span>
       </div>
-      {onPick && <p class="desk-room__hint">Click two names to seat them</p>}
       <div class="desk-room__cols desk-tiny">{cast.column}</div>
       {cast.rows.length === 0 ? <p class="desk-room__empty">Nobody yet. Names land here as phones join.</p> : (
         <ol class="desk-room__rows">
