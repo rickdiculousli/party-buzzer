@@ -423,7 +423,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
       { bo: hole(HAND13, 'bo'), cy: { ...hole(HAND13, 'cy'), legal: { canCheck: false, call: 260, canRaise: false, canAllIn: true, minTo: 260, maxTo: 260 } } }),
     pokerHand('poker-runout', 'Poker, an all-in runout with a side pot', RAN,
       { ...H13, phase: 'runout', board: FLOP13, runout: true, pots: [920, 700], phaseEnds: NOW + 1_500, nextLevelAt: NOW + 425_000, equity: { bo: 0.741, cy: 0.068, fay: 0.191 } }, CALLED,
-      { bo: hole(HAND13, 'bo'), ada: {} }),
+      { bo: hole(HAND13, 'bo'), fay: hole(HAND13, 'fay'), ada: {} }),
     pokerHand('poker-runout-turn', 'Poker, the runout\'s turn card puts Cy ahead', RAN,
       { ...H13, phase: 'runout', street: 'turn', board: [...FLOP13, '8s'], runout: true, pots: [920, 700], phaseEnds: NOW + 1_500, nextLevelAt: NOW + 422_500, equity: TURN13 }, CALLED,
       { ada: {} }),

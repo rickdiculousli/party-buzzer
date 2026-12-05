@@ -6,7 +6,7 @@ import type { MinigamePlayerProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { nextBowSequence } from './bow-control.ts'
 import { Chips, FeltArc, FeltMark, PlayingCard, ShotRing, cardName, fitFlight, reducedMotion, useMoment, usePokerCues } from './PokerParts.tsx'
-import { classifyGesture, dealTimes, feedLine, lastAction, lie, lostLine, oddsShown, peekTip, phonePlate, potInPlay, raiseStops, showsRight, stackShown, GESTURE, HEADS_UP_GLIDE_MS, ODDS_HOLD, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
+import { classifyGesture, dealTimes, feedLine, lastAction, lie, lostLine, oddsShown, peekTip, phonePlate, potInPlay, raiseStops, runoutLeaders, showsRight, stackShown, GESTURE, HEADS_UP_GLIDE_MS, ODDS_HOLD, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
 import { contacts, pitch, simplifyFrames } from './toss.ts'
 import { play } from './sound.ts'
 import { PokerPeekRenderer } from './poker-peek-renderer.ts'
@@ -122,12 +122,13 @@ function RailView({ state, poker, moment, odds, hand, seenStreet, place }: {
   const pot = potInPlay(poker)
   const last = lastAction(poker, moment)
   const chances = moment.at === 'runout' ? odds : null
+  const lead = runoutLeaders(chances)
   return <div class="poker-watch fx-fade">
     <ul class="poker-watch__seats" style={{ '--cols': Math.min(3, poker.seats.length) }}>
       {poker.seats.map((seat) => {
         const chance = chances?.[seat.player]
         return <li key={seat.player} style={{ '--id': colorForPlayer(state, seat.player) }}
-          class={`poker-watch__seat ${seat.folded && !seat.busted ? 'is-folded' : ''} ${seat.busted ? 'is-out' : ''} ${poker.actor === seat.player ? 'is-acting' : ''}`}>
+          class={`poker-watch__seat ${seat.folded && !seat.busted ? 'is-folded' : ''} ${seat.busted ? 'is-out' : ''} ${poker.actor === seat.player ? 'is-acting' : ''} ${lead.includes(seat.player) ? 'is-lead' : ''}`}>
           <span class="poker-watch__name">{playerName(state, seat.player)}</span>
           {seat.busted ? <span class="poker-watch__place">{seat.place ? ordinal(seat.place) : 'Out'}</span>
             : <span class="poker-watch__stack readout">{stackShown(poker, moment, seat.player).toLocaleString()}</span>}

@@ -2088,7 +2088,9 @@ winner's call on (`lostLine`, the largest pot's winners).
 The phone's plates over the cards share one build, the brass win plate's:
 dark ground, a coloured edge and letters (brass for a win, tally for all in),
 clear of the card tops by a visible gap. In a runout the all-in plate's
-second line is the chance, "Win 51%", a cyan readout over its bar.
+second line is the chance, "Win 51%", a brass readout over a brass bar on a
+dark track, the board's materials; the rail view shows each live seat's chance
+the same way and only the leader's readout is brass-lit.
 The win plate's second line is my stack counting up to its paid total, so
 the payoff lands at the cards; the header steps to the paid stack without
 counting. When the clock folds me, my cards pop away and a tungsten "Folded by
