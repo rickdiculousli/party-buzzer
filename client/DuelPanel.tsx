@@ -48,7 +48,7 @@ export function DuelPanel({ state, act }: { state: State; act: (a: HostAction) =
       : null
     return (
       <section>
-        <p class="eyebrow">Heads-up</p>
+        <p class="eyebrow">Duel</p>
         <div class="host__minor">
           {state.duelRules.map((r) => {
             const randomBlocked = r.entry === 'none' && r.resolve === 'random' && teams && teams.size < 2
@@ -75,7 +75,7 @@ export function DuelPanel({ state, act }: { state: State; act: (a: HostAction) =
   if (duel.seated) {
     return (
       <section>
-        <p class="eyebrow">Heads-up</p>
+        <p class="eyebrow">Duel</p>
         <p>
           {name(duel.seated[0])} <span class="muted">vs</span> {name(duel.seated[1])}
         </p>
@@ -101,7 +101,7 @@ export function DuelPanel({ state, act }: { state: State; act: (a: HostAction) =
 
   return (
     <section>
-      <p class="eyebrow">Heads-up — {rule?.name ?? duel.rule}</p>
+      <p class="eyebrow">Duel · {rule?.name ?? duel.rule}</p>
 
       {rule && rule.entry !== 'none' &&
         (pool.length === 0 ? (

@@ -58,7 +58,7 @@ export function momentOf(state: State, local: Local): Moment {
   if (r.held) return 'verdict:hold'
   if (r.phase === 'LOCKED') return 'answer:locked'
 
-  const rebounding = (r.buzzable?.length === 1 || scorelessOf(state)) && r.phase === 'ARMED'
+  const rebounding = scorelessOf(state) && r.phase === 'ARMED'
   const handedBack = !!state.readingActive && r.phase === 'ARMED'
   if (r.award && r.phase !== 'COLLECTING' && !handedBack && (!local.retired || rebounding)) {
     return isPenalty(r.award) ? 'verdict:penalty' : 'verdict:award'
@@ -130,8 +130,8 @@ export type Wall = {
   hero: { name: string; tone: HeroTone; team?: { id: string; name: string } } | null
   clue: { whole?: string; shown: string; image?: string } | null
   nominations: 'solo' | 'teams' | null
-  faceoff: [string, string] | null
-  prompt: 'buzz' | 'ready' | 'dead' | 'welcome' | null
+  faceoff: [Cast, Cast] | null
+  prompt: 'buzz' | 'ready' | 'welcome' | null
   finale: Tier[] | null
   next: number | null
 
@@ -268,8 +268,7 @@ function middleOf(state: State, m: Moment): Middle | null {
       : state.typed ? { clue: { shown: state.typed } } : null
 
   const seated = state.duel?.seated ?? r.buzzable
-  const pair: Middle | null =
-    seated?.length === 2 ? { faceoff: [nameOf(seated[0]), nameOf(seated[1])] } : null
+  const pair: Middle | null = seated?.length === 2 ? { faceoff: castOf(state, seated) as [Cast, Cast] } : null
 
   const leader = hero(r.order[0]?.name)
   const spoken = hero(r.spoken?.name)
@@ -299,9 +298,9 @@ function middleOf(state: State, m: Moment): Middle | null {
     case 'buzz:collecting':
       return or(leader, clue, pair, { prompt: 'buzz' })
     case 'duel:nominating':
-      return { nominations: state.grouping === 'teams' ? 'teams' : 'solo' }
+      return nominees(state).length ? { nominations: state.grouping === 'teams' ? 'teams' : 'solo' } : null
     case 'duel:dead':
-      return { prompt: 'dead' }
+      return clue
     case 'duel:faceoff':
       return or(clue, pair)
     case 'buzz:open':
@@ -317,6 +316,54 @@ function middleOf(state: State, m: Moment): Middle | null {
     case 'idle:welcome':
       return or(clue, { prompt: 'welcome' })
   }
+}
+
+export function nominees(state: State): NonNullable<State['duel']>['pool'] {
+  return state.duel?.pool.filter((e) => e.in || e.votes.length > 0) ?? []
+}
+
+function castOf(state: State, ids: string[]): Cast[] {
+  const missed = state.duel?.missed ?? []
+  return ids.map((id) => ({ id, name: state.players.find((p) => p.id === id)?.name ?? '?', ...(missed.includes(id) && { out: true }) }))
+}
+
+const bothMissed = (state: State) => !!state.duel?.seated?.every((id) => state.duel!.missed.includes(id))
+
+const ENTRY_LINE: Record<string, string> = {
+  vote: 'Vote on your phone: who plays?',
+  volunteer: 'Tap I’m in on your phone',
+  both: 'Vote or tap I’m in on your phone',
+  none: 'The host picks two',
+}
+
+function billOf(state: State, m: Moment): Bill | null {
+  const duel = state.duel
+  if (!duel) return null
+  const r = state.round
+  const stake = `${r.value} pts`
+  if (!duel.seated) {
+    const entry = state.duelRules.find((x) => x.id === duel.rule)?.entry ?? 'none'
+    return { title: 'Duel', stake, line: ENTRY_LINE[entry], ...(!nominees(state).length && { marquee: true }) }
+  }
+  const cast = castOf(state, duel.seated)
+  const left = cast.filter((c) => !c.out)
+  const paid = !!r.award && !isPenalty(r.award)
+  const missing = m === 'verdict:penalty' || m === 'verdict:hold'
+  const line =
+    paid || left.length === 0 ? undefined
+    : left.length === 2 || missing ? 'Only they may buzz'
+    : `Rebound: ${left[0].name} may buzz`
+  return { title: 'Duel', stake, cast, ...(line && { line }) }
+}
+
+function beamsOf(state: State, w: Pick<Wall, 'moment' | 'faceoff'>): Beams | null {
+  const [l, r] = w.faceoff ?? []
+  if (l && r) return { left: { id: l.id, ...(l.out && { cut: true }) }, right: { id: r.id, ...(r.out && { cut: true }) } }
+  const seated = state.duel?.seated
+  if (seated && bothMissed(state) && (w.moment === 'duel:dead' || w.moment === 'verdict:unanswered')) {
+    return { left: { id: seated[0], cut: true }, right: { id: seated[1], cut: true } }
+  }
+  return null
 }
 
 export function lastUp(state: State): boolean {
@@ -441,9 +488,8 @@ export function wallOf(state: State, local: Local): Wall {
 
   const wall = {
     moment: m,
-    bill: null,
+    bill: billOf(state, m),
     call: callOf(state, m),
-    beams: null,
     ...EMPTY_MIDDLE,
     ...middle,
     transcript: r.spoken
@@ -468,13 +514,20 @@ export function wallOf(state: State, local: Local): Wall {
     takeover: full && 'hero' in full && full.hero.tone === 'answering' && r.order.length > 0 ? r.attemptId : null,
     chip: chipOf(state, m, local),
   }
-  return { ...wall, light: lightOf(wall, local) }
+  return { ...wall, beams: beamsOf(state, wall), light: lightOf(wall, local) }
 }
 
 function callOf(state: State, m: Moment): Call | null {
   const r = state.round
-  if (m !== 'verdict:unanswered') return null
-  return { tone: 'none', ...(r.answer && { headline: { text: r.answer } }), names: [], stamp: 'Nobody' }
+  const won = r.award && !isPenalty(r.award) ? r.award : null
+  if (m === 'verdict:award' && won && state.duel?.seated && !scorelessOf(state)) {
+    const id = r.order[0]?.playerId ?? state.players.find((p) => p.name === won.name)?.id ?? won.name
+    return { tone: 'won', names: [{ id, name: won.name }], stamp: `${won.points > 0 ? '+' : ''}${won.points} · wins the duel` }
+  }
+  if (m !== 'verdict:unanswered' && m !== 'duel:dead') return null
+  const stamp = state.duel && bothMissed(state) ? 'Both missed' : 'Nobody'
+  if (r.answer) return { tone: 'none', headline: { text: r.answer }, names: [], stamp }
+  return stamp === 'Both missed' ? { tone: 'none', headline: { text: stamp }, names: [] } : { tone: 'none', names: [], stamp }
 }
 
 function chipOf(state: State, m: Moment, local: Local): Wall['chip'] {
@@ -490,7 +543,7 @@ function countdownOf(state: State, m: Moment, local: Local): Wall['countdown'] {
   if (m === 'closest:guessing' && r.guessing) return { until: r.guessing.closesAt, early: allGuessed(state) }
   if (r.closesAt === undefined) return null
   if (m === 'choice:picking') return { until: r.closesAt, early: allPicked(state) }
-  const waiting = m === 'buzz:open' || reopened(m, local) || (m === 'buzz:collecting' && r.order.length === 0)
+  const waiting = m === 'buzz:open' || (m === 'duel:faceoff' && local.open && isPenalty(r.award)) || reopened(m, local) || (m === 'buzz:collecting' && r.order.length === 0)
   return waiting ? { until: r.closesAt, early: false } : null
 }
 
@@ -503,7 +556,7 @@ export type Mine = {
   scored?: boolean
   spectator: boolean
   dead: boolean
-  buzzableNames?: string[]
+  pairNames?: string[]
   won: boolean
   deltaMs?: number
   pressed: boolean
@@ -561,23 +614,27 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
       talk: false,
     }
   }
+  if (f.dead) {
+    return { label: 'Duel', sub: 'Both missed · nobody scores this one', mood: 'barred', talk: false }
+  }
   if (f.barred) {
     return {
       label: 'Out',
       sub: f.teamMissed
-        ? `Your team missed — ${f.teamMissed} sits out the rest of this question`
+        ? `Your team missed · ${f.teamMissed} is out for this question`
         : 'Wrong answer — you sit out the rest of this question',
       mood: 'barred',
       talk: false,
     }
   }
-  if (f.dead) {
-    return { label: 'Duel', sub: 'Both missed — waiting for the host', mood: 'barred', talk: false }
+  if (f.spectator && f.told && isPenalty(f.told) && m === 'duel:faceoff') {
+    const left = f.pairNames?.filter((n) => n !== f.told!.name) ?? []
+    return { ...verdict(f.told), sub: [f.told.points !== 0 && `−${Math.abs(f.told.points)}`, left.length === 1 && `${left[0]} may buzz`].filter(Boolean).join(' · ') }
   }
   if (f.spectator) {
     return {
       label: 'Duel',
-      sub: `${f.buzzableNames?.join(' vs ')} — you sit this one out`,
+      sub: `Duel: ${f.pairNames?.join(' v ')}`,
       mood: 'barred',
       talk: false,
     }

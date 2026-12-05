@@ -6,7 +6,7 @@ import { Countdown } from '../Countdown.tsx'
 import { Burst } from '../fx.tsx'
 import { rigOf, Stage, useShake, type Rig } from '../Stage.tsx'
 import type { MatchLight } from '../minigames.tsx'
-import type { Light } from '../../shared/wall.ts'
+import type { Cast, Light } from '../../shared/wall.ts'
 import type { Dial, Scenario } from './scenarios.tsx'
 
 const ms = (name: string, label: string, max: number): Dial => ({ var: name, label, min: 0, max, step: 10, unit: 'ms' })
@@ -63,11 +63,13 @@ function Clock({ lead }: { lead: boolean }) {
 }
 
 const PAIR = { left: { color: 'var(--id-1)' }, right: { color: 'var(--id-5)' } }
+const RICK_ADA: [Cast, Cast] = [{ id: 'rick', name: 'Rick' }, { id: 'ada', name: 'Ada' }]
+const pairColor = (id: string) => (id === 'rick' ? PAIR.left.color : PAIR.right.color)
 const cutting = (left: boolean, right: boolean) => ({ left: { ...PAIR.left, cut: left }, right: { ...PAIR.right, cut: right } })
 const ALL_IN: MatchLight = { light: 'open', beams: { left: { color: 'var(--id-1)' }, right: { color: 'var(--id-5)', cut: true } } }
 
 function Cut({ lead, left, right, light = 'open' }: { lead: boolean; left: boolean; right: boolean; light?: Light }) {
-  return <Lit light={light} beams={lead ? PAIR : cutting(left, right)} mid={<FaceOff pair={['Rick', 'Ada']} />} />
+  return <Lit light={light} beams={lead ? PAIR : cutting(left, right)} mid={<FaceOff pair={RICK_ADA} colorOf={pairColor} />} />
 }
 
 function MatchRig({ lit }: { lit: MatchLight }) {
@@ -100,7 +102,7 @@ export const STAGE_SCENARIOS: Scenario[] = [
     subject: '.board',
     dials: AIM,
     render: (lead) => (
-      <Lit light="standby" beams={lead ? undefined : PAIR} mid={<FaceOff pair={['Rick', 'Ada']} />} />
+      <Lit light="standby" beams={lead ? undefined : PAIR} mid={<FaceOff pair={RICK_ADA} colorOf={pairColor} />} />
     ),
   },
   {

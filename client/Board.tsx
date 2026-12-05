@@ -9,7 +9,7 @@ import { rigOf, Stage, useShake } from './Stage.tsx'
 import { Bill, Call } from './Act.tsx'
 import { Votes } from './Votes.tsx'
 import { Spoken } from './Spoken.tsx'
-import { groovesAt, lastUp, wallOf, type ChoiceWall, type FinaleStep, type RevealWall, type Tier, type Wall } from '../shared/wall.ts'
+import { groovesAt, lastUp, nominees, wallOf, type Cast, type ChoiceWall, type FinaleStep, type RevealWall, type Tier, type Wall } from '../shared/wall.ts'
 import { LETTERS } from '../shared/choice.ts'
 import { recapCards, type RecapCard } from '../shared/recap.ts'
 import { isPenalty } from '../shared/protocol.ts'
@@ -141,25 +141,28 @@ function Cannons() {
   )
 }
 
-export function FaceOff({ pair }: { pair: [string, string] }) {
+export function FaceOff({ pair, colorOf }: { pair: [Cast, Cast]; colorOf: (id: string) => string | undefined }) {
   return (
-    <p class="board__faceoff">
-      <Charger key={pair[0]} name={pair[0]} from={-1} />
-      <span class="board__idle board__vs fx-pop">vs</span>
-      <Charger key={pair[1]} name={pair[1]} from={1} />
+    <p class="board__faceoff" data-review-id="board:faceoff" style={{ '--len': pair[0].name.length + pair[1].name.length }}>
+      <Charger key={pair[0].id} who={pair[0]} color={colorOf(pair[0].id)} from={-1} />
+      <span class="board__vs fx-pop">vs</span>
+      <Charger key={pair[1].id} who={pair[1]} color={colorOf(pair[1].id)} from={1} />
     </p>
   )
 }
 
-function Charger({ name, from }: { name: string; from: number }) {
+function Charger({ who, color, from }: { who: Cast; color?: string; from: number }) {
   const [landed, setLanded] = useState(false)
+  const [entered] = useState(!who.out)
   return (
     <span
-      class="board__hero board__charger fx-slide fx-slide--charge fx-anchor"
-      style={{ '--fx-from': from }}
+      class={`board__hero board__charger fx-anchor${entered ? ' fx-slide fx-slide--charge' : ''}${who.out ? ' is-out' : ''}`}
+      style={{ '--fx-from': from, '--id': color }}
+      data-rig-target={from < 0 ? 'left' : 'right'}
       onAnimationEnd={(e) => e.target === e.currentTarget && setLanded(true)}
     >
-      {name}
+      {who.name}
+      <span class="board__plate" aria-hidden="true" />
       {landed && <Burst kind="dust" count={16} from="bottom" />}
     </span>
   )
@@ -188,7 +191,6 @@ function Held({ class: cls }: { class: string }) {
 const PROMPT_TEXT: Record<Exclude<NonNullable<Wall['prompt']>, 'welcome'>, string> = {
   buzz: 'Buzz',
   ready: 'Ready',
-  dead: 'Both missed — waiting for the host',
 }
 
 const LINK_WORD = { connecting: 'Connecting', online: 'Connected', reconnecting: 'Reconnecting' } as const
@@ -373,7 +375,7 @@ function NomList({
           key={e.playerId}
           data-key={e.playerId}
           class={seating?.includes(e.playerId) ? 'nom is-lead' : 'nom'}
-          style={{ order: rank.indexOf(e.playerId) }}
+          style={{ order: rank.indexOf(e.playerId), '--id': colorForPlayer(state, e.playerId) }}
         >
           <span class="nom__name">
             {state.players.find((p) => p.id === e.playerId)?.name ?? '?'}
@@ -814,8 +816,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
             </div>
           )}
           {w.nominations && (
-            <div class="board__noms">
-              <p class="board__idle">Who plays?</p>
+            <div class="board__noms" data-review-id="board:nominations">
               {w.nominations === 'teams' ? (
                 <div class="board__sides">
                   {state.teams.map((team) => (
@@ -826,7 +827,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
                       <NomList
                         state={state}
                         seating={seating}
-                        entries={state.duel!.pool.filter(
+                        entries={nominees(state).filter(
                           (e) =>
                             state.players.find((p) => p.id === e.playerId)?.teamId === team.id,
                         )}
@@ -835,12 +836,12 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
                   ))}
                 </div>
               ) : (
-                <NomList state={state} seating={seating} entries={state.duel!.pool} />
+                <NomList state={state} seating={seating} entries={nominees(state)} />
               )}
             </div>
           )}
           {w.clue && !aside && <Question {...w.clue} reveal={w.reveal} now={now} />}
-          {w.faceoff && <FaceOff pair={w.faceoff} />}
+          {w.faceoff && <FaceOff pair={w.faceoff} colorOf={colorOf} />}
           {w.prompt === 'welcome' ? (
             <p data-review-id="board:prompt" class="board__sign fx-neon">Party Buzzer</p>
           ) : w.prompt && (
@@ -873,7 +874,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <span key={w.milestone} class="board__milestone fx-rise" data-review-id="board:milestone">{w.milestone}</span>
         )}
 
-        {!w.arrival && barred.length > 0 && (
+        {!w.arrival && barred.length > 0 && !w.bill?.cast?.length && (
           <div class="board__barred" data-review-id="board:lockouts">
             {barred.map((n) => (
               <span key={n} class="chip chip--barred">{n} out</span>
@@ -882,7 +883,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         )}
 
         {!w.arrival && (
-          <Reactions state={state} reacted={reacted} rows={w.timeline ? rowsOf(round.order) : 0} lockouts={barred.length > 0} now={pillNow} frozen={!!preview} />
+          <Reactions state={state} reacted={reacted} rows={w.timeline ? rowsOf(round.order) : 0} lockouts={barred.length > 0 && !w.bill?.cast?.length} now={pillNow} frozen={!!preview} />
         )}
       </section>
 

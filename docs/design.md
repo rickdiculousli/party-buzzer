@@ -849,15 +849,16 @@ Scores are `.readout` but **not** `--ms` — a score is drama, not measurement.
 
 ### Votes — `.votes`
 
-A nomination tally, counted in heads rather than digits: one 👤 per vote, drawn
-from `<Votes voters={…} />` so all three surfaces count the same way. It sizes
-off the type it sits beside — room-scale on the board, thumb-scale on the phone
-— and is warm-tinted by a filter on the container rather than given a swatch,
-because "a crowd" is neither drama nor measurement and the palette should not
-grow a third register for it.
+A nomination tally, counted in heads rather than digits: one dot per vote, drawn
+from `<Votes voters={…} />` so all three surfaces count the same way. The dot is
+CSS (`currentColor` with a soft glow of itself), never a glyph, because an
+emoji has no face on every device. It sizes off the type it sits beside —
+room-scale on the board, thumb-scale on the phone — and takes the colour of the
+row it sits in rather than a swatch of its own, because "a crowd" is neither
+drama nor measurement and the palette should not grow a third register for it.
 
 ```html
-<span class="votes"><span class="vote">👤</span><span class="vote">👤</span></span>
+<span class="votes"><span class="vote"></span><span class="vote"></span></span>
 ```
 
 A vote is never a `.readout--ms`; nothing about it is a duration. The host desk
@@ -1387,8 +1388,10 @@ States, in priority order:
    `open` light. The `open` cue plays as the wall turns to that light, so on a
    rebound it waits for the miss to have its dwell, and it never plays for a
    choice or closest question, which has no buzz. A rebound that keeps its miss
-   on the wall (a duel with one player left, a scoreless mode) still turns to
-   the open light, with its cue and its countdown, once the dwell has passed.
+   on the wall (a scoreless mode) still turns to the open light, with its cue
+   and its countdown, once the dwell has passed. A duel's rebound takes the miss
+   down once it has had its dwell and returns the pair, under the open light,
+   with its countdown.
 3. **Arming** — whatever was up holds until the buzzers open: the next-question
    card, or the miss on a rebound.
 4. **Welcome** — before the night's first arm the wall is the show's sign,
@@ -1475,11 +1478,38 @@ act from a hand-built object and its own `colorOf`. The wall's middle word
   alone or over the question. With names the stamp stays beside them. A call
   may have a headline and no stamp, and a stamp alone stands at `--t-mega`.
 
-**Nominations** for a duel are a ranked list at room scale in the standings'
-row vocabulary. The names lit as leading come from `willSeat`, the host desk's
-prediction of what the close will seat, never simply the top two; in teams each
-side nominates in its own equal column, empty or not, because the seat takes
-the top of each.
+**A duel** is an act, told by its bill (`billOf` in `shared/wall.ts`) from
+opening to ending, each step with one subject:
+
+- Open with nobody nominated: the bill is the marquee under the `house`
+  light, Duel at hero size, the stake stamped, and a line saying how the
+  room picks ("Vote on your phone: who plays?", "Tap I'm in on your phone",
+  "The host picks two").
+- Nominating: the bill steps up to a quiet strip and the **nominations** take
+  the middle, centred on the wall's height, a ranked list at room scale in the standings' row vocabulary,
+  each row edged in its player's colour, two columns from four names. Only
+  names with a vote or an "In" are listed. The names lit as leading come from
+  `willSeat`, the host desk's prediction of what the close will seat, never
+  simply the top two; in teams each side nominates in its own equal column,
+  empty or not, because the seat takes the top of each.
+- Seated: the strip casts the pair in their colours with the line "Only they
+  may buzz", and the pair is the middle (`FaceOff`): each name in chalk on its
+  colour's plate and glow, sized so two eight-letter names fit, with a small
+  chalk "vs", charging in from its side. The beams split, the left on the
+  first seated and the right on the second (each name carries
+  `data-rig-target`), at `standby` and then `open` when the buzzers open.
+- A duellist answering is the hero under today's spot; a miss is the red miss,
+  and the strip strikes the misser from the cast. While a bill with a cast is
+  up the lockout chips stand down, since the cast already marks who is out.
+- The rebound: once the miss has had its dwell the pair returns, the misser
+  dim and unlit with their beam cut, the one who may still buzz charging in
+  lit and glowing brighter, and the strip's line turns over to "Rebound: Rick
+  may buzz". A rebound line never says steal (Steal is an item).
+- A win is the hero in gold whose stamp is the call's, "+400 · wins the duel".
+- Both missed is a call: "Both missed" in tungsten as the headline at call
+  scale, both beams cut, `standby`, no Open chip; once the answer is shown the
+  answer is the headline and "Both missed" the stamp above it, as a dead
+  question's "Nobody" is, and it stays Both missed when the host calls time.
 
 **Reactions** (`.board__pills`) float over the lower band: each is a pill in
 its sender's identity colour that rises from above the lockout chips
@@ -1791,7 +1821,11 @@ measurement (`+997 ms`) is printed large in cyan.
 | Won | You're up | Answer it |
 | Lost the race | Locked | +20 ms |
 | Locked out | Out | Wrong answer — you sit out the rest of this question |
-| Team locked out by a teammate's miss | Out | Your team missed — Red sits out the rest of this question |
+| Team locked out by a teammate's miss | Out | Your team missed · Red is out for this question |
+| Sitting out a duel | Duel | Duel: Rick v Ada |
+| Sitting out a duel's rebound | *The misser*, in tally | −200 · Rick may buzz |
+| Duel, both seated players missed (seated or not) | Duel | Both missed · nobody scores this one |
+| Nobody answered | Nobody | The answer is on the board, once it is shown; empty before |
 | Locked, no press | Locked | Someone else is answering |
 | Correct answer | Right | The points actually awarded, including a mode bonus; in a duel, +400 · you win the duel |
 | Someone else scored | *Their name*, in brass | +400 · right; in a duel, +400 · wins the duel, for the loser and everyone sitting out |
@@ -1860,11 +1894,20 @@ loud" in a dashed housing with an unlit dome, since a lit dome on an inert
 surface reads as a button that stopped working. Talking plays no cue and no
 haptic: both would land in the recording.
 
-A seated duel player gets a "Heads-up" panel, because "Wait" means two things
-then. The panel is one fixed line and keeps its place through the duel, so the
-dome does not grow under a hovering thumb at the arm. A player who is not
-seated gets no panel: the plate says who plays and that they sit out, from the
-moment the pair is seated. On a choice or closest question the cells and the
+While a duel is nominating there is no buzz to make, so the nomination card
+takes the housing's place and there is no dome: its plate says what to do
+("Vote: who plays the duel?", "Tap I'm in", "The host is picking"), says
+whether you are in or whom you voted for, and under it the nominee keys sit in
+two columns that share the housing's height, each between 56px and 96px
+tall and centred in the space under the plate, so six fit at 360x640 with
+the plate and the standings window, nothing scrolls and the card has no dead
+lower half. A seated duel player gets a "Duel"
+panel, because "Wait" means two things then. The panel is one fixed line and
+keeps its place through the duel, so the dome does not grow under a hovering
+thumb at the arm. A player who is not seated gets no panel: the plate reads
+"Duel: Rick v Ada" over a dark barred dome, from the moment the pair is
+seated, and never Open; while a rebound is open it shows the miss and who may
+still buzz. On a choice or closest question the cells and the
 pad keys are the live control, so they carry the tally edge (and the cells lit
 letter tiles); the open cue and haptic fire when they appear, not at the arm,
 and the countdown's row is held before the countdown starts. The countdown's

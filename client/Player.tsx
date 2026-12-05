@@ -3,7 +3,7 @@ import { useFinale, useOpen, useSecondsLeft, useSocket, type SocketFixture } fro
 import { Talk } from './Talk.tsx'
 import { colorForPlayer, ordinal, standings, windowAround } from './ui.ts'
 import { settleMs } from './Spoken.tsx'
-import { PlayerDuel } from './PlayerDuel.tsx'
+import { Nominate, PlayerDuel } from './PlayerDuel.tsx'
 import { PlayerItems } from './PlayerItems.tsx'
 import { finaleCalled, lastUp, momentOf, phoneOf } from '../shared/wall.ts'
 import { isPenalty, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type Award, type QuizReactKind, type State } from '../shared/protocol.ts'
@@ -139,7 +139,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const seats = round?.buzzable ?? state?.duel?.seated
   const spectator = !!seats && !!playerId && !seats.includes(playerId)
   const nameOf = (id: string) => state?.players.find((p) => p.id === id)?.name ?? '?'
-  const buzzableNames = seats?.map(nameOf)
+  const pairNames = state?.duel?.seated?.map(nameOf)
 
   const holding = useClosestHold(round, !preview)
   const told = useTold(round, !!preview)
@@ -328,7 +328,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     locked: round?.phase === 'LOCKED',
     scored: !!round?.award,
     dead: state?.round.buzzable?.length === 0,
-    buzzableNames,
+    pairNames,
     won,
     deltaMs: mine?.deltaMs,
     pressed,
@@ -408,7 +408,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           <p class="player__question" data-review-id="phone:question"><span>{question}</span></p>
         )}
 
-        {state && <PlayerDuel state={state} playerId={playerId} send={send} />}
+        {state && <PlayerDuel state={state} playerId={playerId} />}
 
         {moment === 'choice:picking' && (round?.closesAt !== undefined
           ? <PickCountdown until={round.closesAt} now={now} />
@@ -428,6 +428,8 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           </div>
         ) : moment === 'closest:guessing' && myGuess === undefined && !guessingClosed && !frozen && !spectator ? (
           <GuessPad key={round?.questionId} unit={round?.guessing?.unit} plain={!!round?.guessing?.plain} onGuess={guess} />
+        ) : moment === 'duel:nominating' && state ? (
+          <Nominate state={state} playerId={playerId} send={send} />
         ) : talk ? (
           <Talk
             playerId={playerId}
@@ -455,7 +457,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           />
         )}
 
-        {(!choice || react) && (
+        {(!choice || react) && moment !== 'duel:nominating' && (
           <div class={react && !racing ? 'react-row' : 'react-row is-stowed'} data-review-id="phone:reactions">
             {(Object.keys(QUIZ_REACT_LABEL) as QuizReactKind[]).map((kind) => (
               <button key={kind} class="btn" disabled={cooling} onClick={() => reactWith(kind)}>

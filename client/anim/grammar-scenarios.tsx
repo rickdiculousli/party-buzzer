@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact'
 import { Bill, Call } from '../Act.tsx'
 import { FaceOff, Hero } from '../Board.tsx'
-import { rigOf, Stage } from '../Stage.tsx'
+import { rigOf, Stage, type Rig } from '../Stage.tsx'
 import type { Bill as BillData, Call as CallData, Light } from '../../shared/wall.ts'
 import type { Dial, Scenario } from './scenarios.tsx'
 
@@ -15,8 +15,9 @@ const who = (id: string) => ({ id, name: id[0].toUpperCase() + id.slice(1) })
 const ms = (name: string, label: string, max: number): Dial => ({ var: name, label, min: 0, max, step: 10, unit: 'ms' })
 const CALL_DIALS: Dial[] = [ms('--call-names-at', 'Names at', 3000), ms('--call-step', 'Name step', 1000)]
 
-function Wall({ light, bill, above, mid, stakes, milestone, dead }: {
+function Wall({ light, beams, bill, above, mid, stakes, milestone, dead }: {
   light: Light
+  beams?: Rig['beams']
   bill?: BillData
   above?: ComponentChildren
   mid?: ComponentChildren
@@ -24,7 +25,7 @@ function Wall({ light, bill, above, mid, stakes, milestone, dead }: {
   milestone?: string
   dead?: boolean
 }) {
-  const rig = rigOf({ light, color: 'var(--id-5)' })
+  const rig = rigOf({ light, color: 'var(--id-5)', beams })
   return (
     <main class="board" {...rig} style={{ ...rig.style, height: 'auto', flex: 1, minHeight: 0 }}>
       <Stage />
@@ -54,6 +55,16 @@ const WESTPHALIA_Q = 'Which peace ended the Thirty Years War?'
 const DEAD: CallData = { tone: 'none', headline: { text: 'The Treaty of Westphalia, 1648' }, names: [], stamp: 'Nobody' }
 const NOBODY = <p class="board__award fx-anchor is-none">Nobody</p>
 const ANSWER = <Call call={{ ...DEAD, stamp: undefined }} colorOf={colorOf} />
+
+const RICK = who('rick')
+const ADA = who('ada')
+const DUEL_OPEN: BillData = { title: 'Duel', stake: '400 pts', line: 'Vote on your phone: who plays?', marquee: true }
+const SEATED: BillData = { title: 'Duel', stake: '400 pts', cast: [RICK, ADA], line: 'Only they may buzz' }
+const ADA_OUT: BillData = { ...SEATED, cast: [RICK, { ...ADA, out: true }] }
+const BOTH_OUT: BillData = { title: 'Duel', stake: '400 pts', cast: [{ ...RICK, out: true }, { ...ADA, out: true }] }
+const split = (left?: boolean, right?: boolean) => ({ left: { color: colorOf('rick'), cut: left }, right: { color: colorOf('ada'), cut: right } })
+const pair = (out?: 'ada') => <FaceOff pair={[RICK, out ? { ...ADA, out: true } : ADA]} colorOf={colorOf} />
+const stamp = (text: string, cls = '') => <p class={`board__award fx-anchor${cls}`}>{text}</p>
 
 function called(call: CallData, light: Light = call.tone === 'won' ? 'gold' : 'standby') {
   return (lead: boolean) => (
@@ -86,7 +97,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
             <p class="board__answer">Jupiter</p>
           </>
         )}
-        mid={lead ? <FaceOff pair={['Rick', 'Ada']} /> : <Hero name="Rick" tone="awarded" color={colorOf('rick')} />}
+        mid={lead ? <FaceOff pair={[who('rick'), who('ada')]} colorOf={colorOf} /> : <Hero name="Rick" tone="awarded" color={colorOf('rick')} />}
       />
     ),
   },
@@ -101,7 +112,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
       <Wall
         light="open"
         bill={lead ? DUEL : { ...DUEL, cast: [who('rick'), { ...who('ada'), out: true }], line: 'Rick may buzz' }}
-        mid={<FaceOff pair={['Rick', 'Ada']} />}
+        mid={<FaceOff pair={[who('rick'), who('ada')]} colorOf={colorOf} />}
       />
     ),
   },
@@ -227,6 +238,118 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
         stakes
         above={<>{!lead && <p class="board__question is-aside fx-fade">{WESTPHALIA_Q}</p>}{NOBODY}</>}
         mid={lead ? <p class="board__question">{WESTPHALIA_Q}</p> : ANSWER}
+      />
+    ),
+  },
+  {
+    id: 'duel-bill-arrival',
+    family: 'Duel',
+    label: 'A duel opens',
+    note: 'The host opens a duel with nobody chosen: the bill rises in as the marquee under the house light, Duel at hero size, the stake stamped and the line telling the room how it picks.',
+    subject: '.bill',
+    dials: [ms('--fx-rise-dur', 'Rise', 1500)],
+    render: (lead) => <Wall light={lead ? 'standby' : 'house'} stakes={lead} bill={lead ? undefined : DUEL_OPEN} />,
+  },
+  {
+    id: 'duel-pair-split',
+    family: 'Duel',
+    label: 'The pair under split beams',
+    note: 'The pair is seated: the bill steps up to a strip naming them, each name charges in on its colour’s plate, and the two beams split, one per player in that player’s colour, standing by.',
+    subject: '.board__faceoff',
+    dials: [ms('--faceoff-slide-dur', 'Charge', 1500)],
+    render: (lead) => <Wall light={lead ? 'house' : 'standby'} beams={lead ? undefined : split()} bill={lead ? DUEL_OPEN : SEATED} mid={!lead && pair()} />,
+  },
+  {
+    id: 'duel-miss',
+    family: 'Duel',
+    label: 'A duellist misses',
+    note: 'Ada answers under the spot and misses: the existing red miss, and in the strip Ada dims and is struck from the cast while the line holds.',
+    subject: '.board__hero',
+    dials: [],
+    render: (lead) => (
+      <Wall
+        light={lead ? 'spot' : 'red'}
+        bill={lead ? SEATED : ADA_OUT}
+        above={!lead && stamp('−200', ' is-neg')}
+        mid={<Hero name="Ada" tone={lead ? 'answering' : 'penalised'} color={colorOf('ada')} />}
+      />
+    ),
+  },
+  {
+    id: 'duel-rebound',
+    family: 'Duel',
+    label: 'The rebound returns the pair',
+    note: 'The miss has had its dwell: the pair comes back with Ada dim, the buzzers open, Ada’s beam is cut while Rick’s holds, and the strip’s line turns over to say who may buzz.',
+    subject: '.board__faceoff',
+    dials: [],
+    render: (lead) => (
+      <Wall
+        light={lead ? 'red' : 'open'}
+        beams={lead ? undefined : split(false, true)}
+        bill={lead ? ADA_OUT : { ...ADA_OUT, line: 'Rebound: Rick may buzz' }}
+        above={lead && stamp('−200', ' is-neg')}
+        mid={lead ? <Hero name="Ada" tone="penalised" color={colorOf('ada')} /> : pair('ada')}
+      />
+    ),
+  },
+  {
+    id: 'duel-cut',
+    family: 'Duel',
+    label: 'A duellist’s beam is cut',
+    note: 'Inside a live split, one beam snaps out with its fixture while the other holds: the same cut the rebound shows, played from the split.',
+    subject: '.board',
+    dials: [],
+    render: (lead) => <Wall light="open" beams={split(false, !lead)} bill={lead ? SEATED : ADA_OUT} mid={pair(lead ? undefined : 'ada')} />,
+  },
+  {
+    id: 'duel-win',
+    family: 'Duel',
+    label: 'The duel is won',
+    note: 'Rick answers right: the hero turns gold and the stamp says he wins the duel.',
+    subject: '.board__award',
+    dials: [],
+    render: (lead) => (
+      <Wall
+        light={lead ? 'spot' : 'gold'}
+        bill={lead ? { ...ADA_OUT, line: 'Rebound: Rick may buzz' } : { ...ADA_OUT, line: undefined }}
+        above={!lead && stamp('+400 · wins the duel')}
+        mid={<Hero name="Rick" tone={lead ? 'answering' : 'awarded'} color={colorOf('rick')} />}
+      />
+    ),
+  },
+  {
+    id: 'duel-both-missed',
+    family: 'Duel',
+    label: 'Both duellists miss',
+    note: 'Rick misses the rebound too: Both missed lands as the call in tungsten, both beams are cut and the light stands by, with no Open chip and no word about waiting.',
+    subject: '.call',
+    dials: CALL_DIALS,
+    render: (lead) => (
+      <Wall
+        dead={!lead}
+        light={lead ? 'red' : 'standby'}
+        beams={lead ? undefined : split(true, true)}
+        bill={lead ? ADA_OUT : BOTH_OUT}
+        above={lead && stamp('−200', ' is-neg')}
+        mid={lead ? <Hero name="Rick" tone="penalised" color={colorOf('rick')} /> : <Call call={{ tone: 'none', headline: { text: 'Both missed' }, names: [] }} colorOf={colorOf} />}
+      />
+    ),
+  },
+  {
+    id: 'duel-both-missed-answer',
+    family: 'Duel',
+    label: 'Both missed, then the answer',
+    note: 'The answer is shown: it becomes the headline and Both missed becomes the stamp above it, as a dead question’s Nobody is.',
+    subject: '.call',
+    dials: CALL_DIALS,
+    render: (lead) => (
+      <Wall
+        dead
+        light="standby"
+        beams={split(true, true)}
+        bill={BOTH_OUT}
+        above={!lead && stamp('Both missed', ' is-none')}
+        mid={<Call key={lead ? 'missed' : 'answer'} call={{ tone: 'none', headline: { text: lead ? 'Both missed' : 'Jupiter' }, names: [] }} colorOf={colorOf} />}
       />
     ),
   },

@@ -958,7 +958,7 @@ export const SCENARIOS: Scenario[] = [
     note: 'The host seats the pair. Each name charges in from its side and the dust goes up where they stop.',
     subject: '.board__faceoff',
     dials: [ms('--faceoff-slide-dur', 1500, 'Charge'), amount('--faceoff-dust-amp', 0, 20, 0.5, 'em', 'Dust')],
-    render: (lead) => <Stage mid={lead ? <div class="harness__ghost" /> : <FaceOff pair={['Ada', 'Bo']} />} />,
+    render: (lead) => <Stage mid={lead ? <div class="harness__ghost" /> : <FaceOff pair={[{ id: 'ada', name: 'Ada' }, { id: 'bo', name: 'Bo' }]} colorOf={(id) => (id === 'ada' ? 'var(--id-3)' : 'var(--id-6)')} />} />,
   },
   dealScenario,
   flopScenario,

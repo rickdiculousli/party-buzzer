@@ -1859,8 +1859,8 @@ transition, as `qa:tour` does.
 Stages, for `--only`: `ref` (a plain correct answer, for comparison), `dead`
 (a question armed without reading and a read one, each dying with no buzz,
 before and after its answer is shown), `duel`
-(nominations, votes, the seat, a miss, the rebound, the win, both missing, the
-volunteer rule), `teams`, `react`, `lockout`, `choice`, `closest`, `picture`,
+(nominations, votes, the seat, a miss and its return to the rebound, the win,
+both missing before and after the answer, the volunteer rule, six nominees), `teams`, `react`, `lockout`, `choice`, `closest`, `picture`,
 `spoken` (reading, the talk dome, a transcript judged right and wrong) and
 `items` (a grant, Freeze, Steal, Shield). A stage that is not named does not
 play. The reader, speech and transcription do not run: the script sends the
