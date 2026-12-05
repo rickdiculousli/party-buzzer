@@ -212,7 +212,7 @@ test('desk now: a held miss waits, with who is still in', () => {
   const n = nowOf(s)
   assert.equal(n.headline, 'Ada −200')
   assert.deepEqual(n.facts.at(-1), { k: 'Still in', v: 'Cy' })
-  assert.deepEqual(tagOf(s, 'a'), { text: 'out', kind: 'bad' })
+  assert.deepEqual(tagOf(s, 'a'), { text: 'out', kind: 'out' })
 })
 
 test('desk now: a choice question counts picks and lights who has not picked', () => {
@@ -279,7 +279,7 @@ test('desk cast: a running match shows its own numbers and no places', () => {
   assert.deepEqual(c.rows.map((r) => [r.key, r.score, r.place]), [['b', 40, null], ['a', 10, null]], 'ordered by the match number')
   assert.deepEqual(c.rows[1].tag, { text: 'no shot yet', kind: 'quiet' })
   assert.deepEqual(c.rows[0].tag, { text: 'Blue', kind: 'cold' })
-  for (const [tone, kind] of [['done', 'done'], ['good', 'gold'], ['bad', 'bad']] as const) {
+  for (const [tone, kind] of [['done', 'done'], ['good', 'gold'], ['out', 'out']] as const) {
     assert.equal(deskCastOf(s, [{ players: ['a'], word: 'x', tone }]).rows.find((r) => r.key === 'a')?.tag?.kind, kind)
   }
   s.minigame.phase = 'countdown'
@@ -422,14 +422,14 @@ test('desk cast: a waited-on tag is outlined only while some rows differ', () =>
 test('desk cast: a side comes from the host rows; a crew with no side is one row naming everyone in it', () => {
   const s = room()
   s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true })
-  const cast = (rows: HostRow[]) => deskCastOf(s, rows).rows.map((r) => [r.key, r.label, r.side, r.sideColor ?? r.sideKey, r.out, r.score])
+  const cast = (rows: HostRow[]) => deskCastOf(s, rows).rows.map((r) => [r.key, r.label, r.side, r.sideColor ?? r.sideKey, r.outside, r.score])
   s.minigame = { id: 'ink', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b'], lobby: { teams: { a: 'sun', b: 'moon' }, volunteers: [], ready: [] } }
   assert.deepEqual(cast([{ players: ['a'], side: { name: 'Sun', key: 'sun' } }, { players: ['b'], side: { name: 'Moon', key: 'moon' } }]), [
     ['a', 'Ada', 'Sun', 'sun', undefined, null], ['b', 'Bo', 'Moon', 'moon', undefined, null], ['c', 'Cy', undefined, undefined, true, null],
   ])
   s.minigame = { id: 'tank', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b', 'c'], crews: [{ id: 'k', driver: 'b', gunner: 'a' }, { id: 'l', driver: 'c', gunner: 'c' }] }
-  const tanks = deskCastOf(s, [{ players: ['b', 'a'], score: 2, word: 'destroyed', tone: 'bad' }, { players: ['c'], score: 1 }]).rows
-  assert.deepEqual(tanks.map((r) => [r.key, r.label, r.playerId, r.connected, r.side, r.out, r.score, r.tag?.text]), [
+  const tanks = deskCastOf(s, [{ players: ['b', 'a'], score: 2, word: 'destroyed', tone: 'out' }, { players: ['c'], score: 1 }]).rows
+  assert.deepEqual(tanks.map((r) => [r.key, r.label, r.playerId, r.connected, r.side, r.outside, r.score, r.tag?.text]), [
     ['b', 'Bo & Ada', 'b', true, undefined, undefined, 2, 'destroyed'], ['c', 'Cy', 'c', true, undefined, undefined, 1, undefined],
   ], 'the driver leads the row and lends it its colour, the number shows once')
   s.minigame = { id: 'bow', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b', 'c'] }
@@ -451,7 +451,7 @@ test('desk cast: in a team match a row carries its team and colour, and a player
   assert.deepEqual(deskCastOf(s, [{ players: ['a'], score: 4, side: red }, { players: ['d'], score: 9, side: blue }, { players: ['b'], score: 6, side: red }]).rows.map((r) => r.key), ['b', 'a', 'd', 'c'], 'each side is one block, in score order inside it')
   s.players.pop()
   const rows = deskCastOf(s, [{ players: ['a'], score: 4, side: red }, { players: ['b'], score: 0, side: red, word: 'not pulling', tone: 'wait' }]).rows
-  assert.deepEqual(rows.map((r) => [r.key, r.side, r.sideColor, r.out, r.tag?.text]), [['a', 'Red', '#e33', undefined, undefined], ['b', 'Red', '#e33', undefined, 'not pulling'], ['c', undefined, undefined, true, undefined]])
+  assert.deepEqual(rows.map((r) => [r.key, r.side, r.sideColor, r.outside, r.tag?.text]), [['a', 'Red', '#e33', undefined, undefined], ['b', 'Red', '#e33', undefined, 'not pulling'], ['c', undefined, undefined, true, undefined]])
 })
 
 test('desk cast: the award names its player by id, so two players with one name keep their own tag, delta and card', () => {

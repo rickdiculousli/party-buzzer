@@ -118,11 +118,11 @@ test('host rows: chip stacks, to act for the player whose turn it is, then folde
   while (w.phase.at === 'bet') {
     const id = actorId(w)
     act(w, id, { kind: id === 'a' || id === 'c' ? 'allIn' : 'fold' })
-    if (id === 'b') assert.equal(rowOf('b').word, 'folded')
+    if (id === 'b') assert.deepEqual([rowOf('b').word, rowOf('b').tone], ['folded', 'out'])
     if (id === 'a') assert.deepEqual(rowOf('a'), { players: ['a'], score: 0, word: 'all in' })
   }
   for (let i = 0; i < 2_000 && w.phase.at !== 'deal'; i++) stepTable(w)
-  assert.deepEqual(rowOf('a'), { players: ['a'], score: 0, word: 'out', tone: 'bad' })
+  assert.deepEqual(rowOf('a'), { players: ['a'], score: 0, word: 'out', tone: 'out' })
   assert.ok(rowOf('c').score! > 1500)
   assert.equal(rowOf('c').word, undefined)
 })

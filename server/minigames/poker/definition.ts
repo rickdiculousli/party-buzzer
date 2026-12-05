@@ -125,7 +125,7 @@ export const poker: MinigameDefinition<PokerWorld> = {
   hostRows: (w) => w.seats.map((seat) => {
     const acting = w.actor !== null && w.seats[w.actor] === seat
     const word = seat.out ? 'out' : acting ? 'to act' : seat.folded ? 'folded' : seat.hole && seat.stack === 0 ? 'all in' : undefined
-    return { players: [seat.player], score: seat.stack, ...(word ? { word } : {}), ...(seat.out ? { tone: 'bad' as const } : acting ? { tone: 'turn' as const } : {}) }
+    return { players: [seat.player], score: seat.stack, ...(word ? { word } : {}), ...(acting ? { tone: 'turn' as const } : seat.out || seat.folded ? { tone: 'out' as const } : {}) }
   }),
   hostStatus(w, clock) {
     const seats = w.seats.filter((seat) => !seat.out).length

@@ -408,7 +408,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
   return base
 }
 
-type TagKind = 'wait' | 'done' | 'floor' | 'bad' | 'cold' | 'gold' | 'quiet'
+type TagKind = 'wait' | 'done' | 'floor' | 'out' | 'cold' | 'gold' | 'quiet'
 
 export type CastTag = { text: string; kind: TagKind }
 
@@ -422,7 +422,7 @@ export type CastRow = {
   side?: string
   sideColor?: string
   sideKey?: string
-  out?: true
+  outside?: true
   tag?: CastTag
   delta?: number
   score: number | null
@@ -430,7 +430,7 @@ export type CastRow = {
 
 export type DeskCast = { head: string; count: string; column: string; rows: CastRow[] }
 
-const TONE: Record<NonNullable<HostRow['tone']> | 'cold', CastTag['kind']> = { wait: 'quiet', done: 'done', good: 'gold', bad: 'bad', turn: 'floor', cold: 'cold' }
+const TONE: Record<NonNullable<HostRow['tone']> | 'cold', CastTag['kind']> = { wait: 'quiet', done: 'done', good: 'gold', out: 'out', turn: 'floor', cold: 'cold' }
 
 function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> {
   const tags = new Map<string, CastTag>()
@@ -481,11 +481,11 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
   }
   if (r.award) {
     const who = awardee(state)
-    if (who) set(who, isPenalty(r.award) ? 'out' : 'correct', isPenalty(r.award) ? 'bad' : 'gold')
+    if (who) set(who, isPenalty(r.award) ? 'out' : 'correct', isPenalty(r.award) ? 'out' : 'gold')
   }
   if (r.correct !== undefined) for (const [id, pick] of Object.entries(r.picks ?? {})) if (pick === r.correct) set(id, 'right', 'gold')
   if (r.phase !== 'IDLE') r.order.forEach((b, i) => set(b.playerId, i === 0 ? 'answering' : `buzzed +${b.deltaMs} ms`, i === 0 ? 'floor' : 'cold'))
-  for (const p of state.players) if (r.lockedOut.includes(p.id) || duel?.missed.includes(p.id)) set(p.id, 'out', 'bad')
+  for (const p of state.players) if (r.lockedOut.includes(p.id) || duel?.missed.includes(p.id)) set(p.id, 'out', 'out')
   if (r.phase === 'ARMED' && (r.kind === 'choice' || r.closesAt !== undefined || r.guessing) && (r.choices || r.guessing)) {
     const picking = !!r.choices && !r.guessing
     for (const id of pickers(state)) {
@@ -559,7 +559,7 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
         ...(side?.name && { side: side.name }),
         ...((side?.color ?? team?.color) && { sideColor: side?.color ?? team?.color }),
         ...(side?.key && { sideKey: side.key }),
-        ...(live && sides.size > 0 && !side && { out: true as const }),
+        ...(live && sides.size > 0 && !side && { outside: true as const }),
       }, live ? match.get(p.id) ?? null : team ? null : scored(p.id))
     })
     .sort((a, b) => {

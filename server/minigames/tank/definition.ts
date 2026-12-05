@@ -73,6 +73,6 @@ export const tank: MinigameDefinition<TankWorld> = {
   },
   hostRows: (world) => world.tanks.map((tank) => ({
     players: [...new Set([tank.crew.driver, tank.crew.gunner])], score: tank.score,
-    ...(tank.deadUntilMs !== null ? { word: 'destroyed', tone: 'bad' as const } : {}),
+    ...(tank.deadUntilMs !== null ? { word: 'destroyed', tone: 'out' as const } : {}),
   })),
 }

@@ -38,7 +38,7 @@ export function DeskRoom({ state, cast, pick, onPick }: {
               )
             }
             const picked = pick.includes(row.key)
-            const cls = ['row', row.tag?.kind === 'floor' && 'is-lead', (!row.connected || row.out) && 'is-quiet', picked && 'is-picked'].filter(Boolean).join(' ')
+            const cls = ['row', row.tag?.kind === 'floor' && 'is-lead', (!row.connected || row.outside || row.tag?.kind === 'out') && 'is-quiet', picked && 'is-picked'].filter(Boolean).join(' ')
             const body = <>
               {rank}
               <span class={row.connected ? 'lamp-dot is-on' : 'lamp-dot is-off'} />
@@ -52,7 +52,7 @@ export function DeskRoom({ state, cast, pick, onPick }: {
               <span class="row__score readout">{row.score ?? ''}</span>
             </>
             return (
-              <li key={row.key} class={cls} data-side={row.sideKey} style={row.sideKey ? undefined : { '--c': row.sideColor ?? (row.out ? 'transparent' : colorOf(state, row)) }}>
+              <li key={row.key} class={cls} data-side={row.sideKey} style={row.sideKey ? undefined : { '--c': row.sideColor ?? (row.outside ? 'transparent' : colorOf(state, row)) }}>
                 {onPick && row.playerId && row.connected
                   ? <button class="desk-room__pick" aria-pressed={picked} onClick={() => onPick(row.key)}>{body}</button>
                   : body}
