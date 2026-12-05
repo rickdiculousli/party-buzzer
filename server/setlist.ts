@@ -58,7 +58,7 @@ export function closeBlock(state: State, game: string, end: BlockEnd, now: numbe
   const gains = Object.fromEntries(Object.entries(blockGains(state.night, end)).filter(([key]) => scored.has(key)))
   const winners = 'matchId' in end ? matchWinners(state.night, state, end.matchId) : []
   if (Object.keys(gains).length === 0 && winners.length === 0) return
-  state.scoresBeat = { id: randomUUID(), at: now, game, gains, winners }
+  state.scoresBeat = { id: randomUUID(), at: now, game, ...(end.block !== undefined && { block: end.block }), gains, winners }
   if ('matchId' in end) state.scoresBeat.match = true
   if (scoresStill(state)) state.scoresBeat.still = true
 }

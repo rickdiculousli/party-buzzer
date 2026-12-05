@@ -99,9 +99,9 @@ test('host lines name the hand, the blinds with the next level, and the seats le
   const w = start()
   const lines = poker.hostStatus!(w, clock)
   const rest = lines.filter((line) => line.role !== 'headline')
-  assert.deepEqual(rest.map((line) => line.text), ['Hand 1', 'Blinds 10 / 20', '3 seats left'])
+  assert.deepEqual(rest.map((line) => line.text), ['Hand 1', 'Blinds 10 / 20, rising', '3 seats left'])
   assert.equal(rest[1].until, clock(10 * 60_000))
-  assert.equal(rest[1].role, 'clock')
+  assert.equal(rest[1].role, undefined, 'the match does not end on the blinds, so they are a line of the card and not the desk\'s countdown')
 })
 
 test('the deck is secret: the match seed alone does not decide the cards', () => {
@@ -138,11 +138,11 @@ test('host rows: chip stacks, to act for the player whose turn it is, then folde
   while (w.phase.at === 'bet') {
     const id = actorId(w)
     act(w, id, { kind: id === 'a' || id === 'c' ? 'allIn' : 'fold' })
-    if (id === 'b') assert.equal(rowOf('b').word, 'folded')
+    if (id === 'b') assert.deepEqual([rowOf('b').word, rowOf('b').tone], ['folded', 'out'])
     if (id === 'a') assert.deepEqual(rowOf('a'), { players: ['a'], score: 0, word: 'all in' })
   }
   for (let i = 0; i < 2_000 && w.phase.at !== 'deal'; i++) stepTable(w)
-  assert.deepEqual(rowOf('a'), { players: ['a'], score: 0, word: 'out', tone: 'bad' })
+  assert.deepEqual(rowOf('a'), { players: ['a'], score: 0, word: 'out', tone: 'out' })
   assert.ok(rowOf('c').score! > 1500)
   assert.equal(rowOf('c').word, undefined)
 })

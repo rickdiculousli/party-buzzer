@@ -9,6 +9,7 @@ import { startServer } from '../../server/index.ts'
 import { connect, type Conn } from '../conn.ts'
 import type { HostAction, State } from '../../shared/protocol.ts'
 import { ASLEEP_MS } from '../../client/hostKeys.ts'
+import { CAPTURE_MARK, emptiable } from './out.ts'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const args = process.argv.slice(2)
@@ -22,25 +23,14 @@ if (args.includes('--help')) {
   process.exit(0)
 }
 
+if (!emptiable(out, ROOT)) {
+  console.error(`refusing to empty ${out}: it is outside .qa/ and cache/ and is not an earlier capture of this tool`)
+  process.exit(1)
+}
+
 const dir = mkdtempSync(join(tmpdir(), 'buzzer-desk-'))
 const built = !args.includes('--no-build')
-if (built) execFileSync('npx', ['vite', 'build', '--outDir', join(dir, 'dist'), '--emptyOutDir'], { cwd: ROOT, stdio: 'ignore' })
-rmSync(out, { recursive: true, force: true })
-mkdirSync(out, { recursive: true })
-cpSync(join(ROOT, 'setlists'), join(dir, 'setlists'), { recursive: true })
-process.env.INK_SAMPLE = '1'
-
-const server = await startServer({
-  port: 0,
-  tls: false,
-  transcribe: null,
-  distDir: built ? join(dir, 'dist') : undefined,
-  statePath: join(dir, 'state.json'),
-  setlistDir: join(dir, 'setlists'),
-  nightsDir: join(dir, 'nights'),
-})
-const url = `http://127.0.0.1:${server.port}`
-const browser = await chromium.launch({ headless: true })
+const closers: (() => Promise<unknown>)[] = []
 const errors: string[] = []
 const failed: string[] = []
 const states: Record<string, unknown>[] = []
@@ -50,6 +40,26 @@ let n = 0
 type Desk = { name: string; page: Page; h: number }
 
 try {
+  if (built) execFileSync('npx', ['vite', 'build', '--outDir', join(dir, 'dist'), '--emptyOutDir'], { cwd: ROOT, stdio: 'ignore' })
+  rmSync(out, { recursive: true, force: true })
+  mkdirSync(out, { recursive: true })
+  writeFileSync(join(out, CAPTURE_MARK), '')
+  cpSync(join(ROOT, 'setlists'), join(dir, 'setlists'), { recursive: true })
+  process.env.INK_SAMPLE = '1'
+
+  const server = await startServer({
+    port: 0,
+    tls: false,
+    transcribe: null,
+    distDir: built ? join(dir, 'dist') : undefined,
+    statePath: join(dir, 'state.json'),
+    setlistDir: join(dir, 'setlists'),
+    nightsDir: join(dir, 'nights'),
+  })
+  closers.push(() => server.close())
+  const url = `http://127.0.0.1:${server.port}`
+  const browser = await chromium.launch({ headless: true })
+  closers.push(() => browser.close())
   const desks: Desk[] = []
   for (const [w, h] of sizes) {
     const page = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage()
@@ -116,7 +126,6 @@ try {
       band: text('[data-desk=band] .desk-band__label'),
       eyebrow: text('[data-desk=now] .eyebrow'),
       headline: text('[data-desk=now] h1'),
-      waits: !!document.querySelector('[data-desk=now].is-wait'),
       go: slab?.textContent ?? null,
       asleep: !!slab?.classList.contains('is-asleep'),
       plate: text('[data-desk=plate]'),
@@ -180,31 +189,34 @@ try {
     if (s.arrival) act({ a: 'closeArrival', arrivalId: s.arrival.id })
     await sleep(300)
   }
-  const watch = async (id: string, script: string, simArgs: string[], capMs: number) => {
+  const watch = async (id: string, script: string, simArgs: string[], capMs: number, laterMs = 9000) => {
     const child = spawn('node', [script, ...simArgs], { cwd: ROOT, stdio: 'ignore' })
     const gone = new Promise<void>((done) => child.on('exit', () => done()))
     const t0 = Date.now()
     let last = ''
     let mid = false
     let playingAt = 0
-    await drawer(null)
-    while (Date.now() - t0 < capMs && child.exitCode === null) {
-      const phase = host.state()?.minigame?.phase ?? ''
-      if (phase && phase !== last) {
-        last = phase
-        if (phase === 'playing') playingAt = Date.now()
-        await sleep(phase === 'playing' ? 1500 : 500)
-        await shot(`${id}-${phase}`, `${id}: ${phase}`)
-      } else if (phase === 'playing' && !mid && Date.now() - playingAt > 9000) {
-        mid = true
-        await shot(`${id}-playing-later`, `${id}: playing, 9 s in`)
+    try {
+      await drawer(null)
+      while (Date.now() - t0 < capMs && child.exitCode === null) {
+        const phase = host.state()?.minigame?.phase ?? ''
+        if (phase && phase !== last) {
+          last = phase
+          if (phase === 'playing') playingAt = Date.now()
+          await sleep(phase === 'playing' ? 1500 : 500)
+          await shot(`${id}-${phase}`, `${id}: ${phase}`)
+        } else if (phase === 'playing' && !mid && Date.now() - playingAt > laterMs) {
+          mid = true
+          await shot(`${id}-playing-later`, `${id}: playing, ${laterMs / 1000} s in`)
+        }
+        await sleep(200)
       }
-      await sleep(200)
+    } finally {
+      if (child.exitCode === null) child.kill('SIGINT')
+      await Promise.race([gone, sleep(4000)])
+      if (child.exitCode === null) child.kill('SIGKILL')
+      await settle()
     }
-    if (child.exitCode === null) child.kill('SIGINT')
-    await Promise.race([gone, sleep(4000)])
-    if (child.exitCode === null) child.kill('SIGKILL')
-    await settle()
   }
 
   await board.goto(`${url}/board`)
@@ -431,7 +443,7 @@ try {
 
   await stage('tug', () => watch('tug', 'tools/sim-tug.ts', ['1', '12', url], 40000))
   await stage('tank', () => watch('tank', 'tools/sim-tank.ts', ['1', '14', url], 45000))
-  await stage('sketch', () => watch('sketch', 'tools/sim-sketch.ts', ['300', url], 45000))
+  await stage('sketch', () => watch('sketch', 'tools/sim-sketch.ts', ['300', url], 45000, 13000))
   await stage('ink', async () => {
     const sides = (async () => {
       for (let i = 0; i < 100 && host.state()?.minigame?.id !== 'ink'; i++) await sleep(100)
@@ -442,6 +454,41 @@ try {
     await sides
   })
   await stage('poker', () => watch('poker', 'tools/sim-poker.ts', ['250', url], 60000))
+
+  await stage('seam', async () => {
+    try {
+      act({ a: 'setSetlist', blocks: [{ game: 'trivia', options: {}, count: 1 }, { game: 'tug', options: {}, count: 1 }] })
+      await sleep(400)
+      if (host.state()!.arrival) await key('Space')
+      await key('a')
+      await opened()
+      press('Milo', 200)
+      await locked()
+      await key('Space')
+      await sleep(900)
+      await key('n')
+      await until((s) => !!s.scoresBeat)
+      await sleep(500)
+      await shot('seam-scores', 'The scores beat after block 1, with the next block waiting')
+      await sleep(7000)
+      await shot('seam-title', 'Block 2 is a match: its title card is up, the match not opened')
+      act({ a: 'setAutoplay', ...host.state()!.autoplay, on: true })
+      await sleep(300)
+      await key('Space')
+      await sleep(600)
+      await shot('seam-match-by-hand', 'Autoplay is on and the host opened the match by hand')
+      await key('Space')
+      await until((s) => s.minigame?.phase === 'playing')
+      await sleep(800)
+      await shot('seam-tug-level', 'Tug of war running with nobody pulling: the rope is level')
+    } finally {
+      act({ a: 'cancelMinigame' })
+      act({ a: 'closeMinigame' })
+      act({ a: 'setAutoplay', ...host.state()!.autoplay, on: false })
+      act({ a: 'clearSetlist' })
+      await settle()
+    }
+  })
 
   await stage('setlist', async () => {
     await drawer('Games')
@@ -493,6 +540,15 @@ try {
     await shot('night-over', 'The podium is done: Keep playing, Replay finale or New night')
   })
 
+  await stage('below', async () => {
+    const { players, scores } = host.state()!
+    for (const p of players) act({ a: 'setScore', key: p.id, score: p.name === 'Milo' ? -100 : 0 })
+    await sleep(400)
+    await shot('below-zero', 'Every score at or below zero: one penalty and no places')
+    for (const p of players) act({ a: 'setScore', key: p.id, score: scores[p.id] ?? 0 })
+    await sleep(300)
+  })
+
   await stage('offline', async () => {
     let cut = false
     const sockets: WebSocketRoute[] = []
@@ -520,8 +576,7 @@ try {
   for (const conn of bots.values()) conn.close()
   host.close()
 } finally {
-  await browser.close()
-  await server.close()
+  for (const close of closers.reverse()) await close()
   rmSync(dir, { recursive: true, force: true })
 }
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Hub, type Conn, type ReaderControls } from './hub.ts'
 import { newState } from './state.ts'
 import { beginFor } from './night.ts'
-import { scoresLeft } from '../shared/wall.ts'
+import { scoresLeft, titleCardOf } from '../shared/wall.ts'
 import { MinigameRuntime } from './minigames/runtime.ts'
 import type { HostAction, SetlistBlock } from '../shared/protocol.ts'
 
@@ -245,6 +245,43 @@ test('a minigame block opens itself, starts when everyone is ready, and closes a
   assert.equal(r.timers(), 0)
 })
 
+test('the title card says the box starts a match only while the match is the one the box opened', () => {
+  const r = room({ introSec: 0 })
+  r.dispatch({ a: 'setSetlist', blocks: [BOW, QUIZ] })
+  const waits: (string | undefined)[] = []
+  r.conns.ada!.send = (m) => { if (m.t === 'state' && m.state.minigame) waits.push(titleCardOf(m.state)?.waits) }
+  r.go()
+  assert.deepEqual([...new Set(waits)], ['Starts when everyone is ready'], 'no state sent calls the box\'s match the host\'s')
+  assert.equal(titleCardOf(r.state)?.waits, 'Starts when everyone is ready')
+  r.dispatch({ a: 'startMinigame' })
+  r.dispatch({ a: 'cancelMinigame' })
+  assert.equal(r.state.minigame?.phase, 'ready')
+  assert.equal(titleCardOf(r.state)?.waits, 'Waiting for the host to start', 'the host took the match over')
+  r.ready('ada')
+  r.ready('bo')
+  tick(120_000)
+  assert.equal(r.state.minigame?.phase, 'ready', 'and the box leaves it to the host')
+})
+
+test('an undo of a step taken while the box\'s match waits leaves the match the box\'s, and the box still starts it', () => {
+  const r = room({ introSec: 0 })
+  r.dispatch({ a: 'setSetlist', blocks: [BOW] })
+  r.go()
+  r.dispatch({ a: 'rename', playerId: 'ada', name: 'Adah' })
+  r.dispatch({ a: 'undo' })
+  assert.deepEqual([r.state.players[0]!.name, r.state.minigame?.phase, titleCardOf(r.state)?.waits], ['Ada', 'ready', 'Starts when everyone is ready'])
+  tick(60_000)
+  assert.equal(r.state.minigame?.phase, 'countdown', 'the fallback is armed again')
+
+  const taken = room({ introSec: 0 })
+  taken.dispatch({ a: 'setSetlist', blocks: [BOW] })
+  taken.go()
+  taken.dispatch({ a: 'startMinigame' })
+  taken.dispatch({ a: 'rename', playerId: 'ada', name: 'Adah' })
+  taken.dispatch({ a: 'undo' })
+  assert.deepEqual([taken.state.minigame?.phase, taken.state.autoMatch, titleCardOf(taken.state)?.waits], ['ready', undefined, 'Waiting for the host to start'], 'an undo that puts a running match back to its start hands it to the host')
+})
+
 test('Ready waits for a connected player to join or leave, and 60 s starts the match anyway', () => {
   const r = room({ introSec: 0 })
   r.dispatch({ a: 'setSetlist', blocks: [BOW] })
@@ -342,7 +379,7 @@ test('a quiz block that paid points closes with a scores beat that undo, a jump 
   winQuestion(r, 'ada')
   r.dispatch({ a: 'next' })
   const beat = r.state.scoresBeat!
-  assert.deepEqual([beat.game, beat.gains, beat.winners, beat.at, beat.match], ['trivia', { ada: 300 }, [], Date.now(), undefined])
+  assert.deepEqual([beat.game, beat.block, beat.gains, beat.winners, beat.at, beat.match], ['trivia', 0, { ada: 300 }, [], Date.now(), undefined])
   assert.deepEqual(r.hub.viewFor(r.conns.bo!).scoresBeat, beat, 'a phone carries the beat')
   r.dispatch({ a: 'undo' })
   assert.equal(r.state.scoresBeat, undefined, 'undo of the close removes the beat')
@@ -375,14 +412,14 @@ test('a match closes with its gains and winners, in a setlist or opened by hand,
   r.dispatch({ a: 'prepareMinigame', id: 'tug', options: {} })
   playMatch(r, [{ playerId: 'bo', points: 100 }, { playerId: 'ada', points: 0 }])
   assert.equal(r.state.setlist?.at, 1)
-  assert.deepEqual([r.state.scoresBeat?.game, r.state.scoresBeat?.gains, r.state.scoresBeat?.winners, r.state.scoresBeat?.match], ['tug', { bo: 100 }, [{ key: 'bo', name: 'Bo' }], true])
+  assert.deepEqual([r.state.scoresBeat?.game, r.state.scoresBeat?.block, r.state.scoresBeat?.gains, r.state.scoresBeat?.winners, r.state.scoresBeat?.match], ['tug', 0, { bo: 100 }, [{ key: 'bo', name: 'Bo' }], true])
   r.dispatch({ a: 'undo' })
   assert.equal(r.state.scoresBeat, undefined)
 
   const hand = room({ autoplay: false })
   hand.dispatch({ a: 'prepareMinigame', id: 'poker', options: {} })
   playMatch(hand, [{ playerId: 'ada', points: 0, place: 1 }, { playerId: 'bo', points: 0, place: 2 }])
-  assert.deepEqual([hand.state.scoresBeat?.game, hand.state.scoresBeat?.gains, hand.state.scoresBeat?.winners], ['poker', {}, [{ key: 'ada', name: 'Ada' }]])
+  assert.deepEqual([hand.state.scoresBeat?.game, hand.state.scoresBeat?.block, hand.state.scoresBeat?.gains, hand.state.scoresBeat?.winners], ['poker', undefined, {}, [{ key: 'ada', name: 'Ada' }]])
 
   hand.dispatch({ a: 'prepareMinigame', id: 'tug', options: {} })
   playMatch(hand, [{ playerId: 'ada', points: 0 }, { playerId: 'bo', points: 0 }])
