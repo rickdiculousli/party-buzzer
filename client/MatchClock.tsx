@@ -35,12 +35,13 @@ export function MatchClock({ session, now, endsAt = session.endsAt, hidden = fal
   const shown = session.phase === 'playing' && !hidden
   const left = Math.max(0, Math.ceil(((endsAt ?? 0) - now()) / 1000))
   const last = shown && left <= LAST
+  const counting = last && left >= 1
   useOnChange(session.phase, (phase) => { if (phase === 'playing') play('stamp') })
-  useOnChange(last ? left : null, (second) => { if (second) play('tick') })
+  useOnChange(counting ? left : null, (second) => { if (second) play('tick') })
   return (
     <span
-      key={last ? left : 'clock'}
-      class={`match-clock${shown && left <= LATE ? ' is-late' : ''}${last ? ' is-last fx-pop' : ''}${shown && left === 0 ? ' is-out' : ''}`}
+      key={counting ? left : 'clock'}
+      class={`match-clock${shown && left <= LATE ? ' is-late' : ''}${last ? ' is-last' : ''}${counting ? ' fx-pop' : ''}${shown && left === 0 ? ' is-out' : ''}`}
       aria-hidden={!shown}
     >
       {shown ? left : ' '}
