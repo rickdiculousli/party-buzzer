@@ -217,7 +217,7 @@ export function SketchGot({ correct, guessers, nameOf, colorOf, payout }: {
   const paid = !!payout && payout.points > 0
   const step = plateStep(correct.length + (paid ? 1 : 0) + (few || rest ? 1 : 0))
   return <div class={`sketch-got is-${step}`} data-review-id="sketch:got">
-    <p class="eyebrow">{payout && !correct.length && !rest ? 'No points this turn' : `Got it · ${correct.length} of ${guessers.length}`}</p>
+    <p class="eyebrow">{!payout ? `Got it · ${correct.length} of ${guessers.length}` : paid || correct.length ? 'Points this turn' : 'No points this turn'}</p>
     <ol class="sketch-got__list">
       {correct.map((c, i) => <li key={c.player} class="sketch-plate fx-rubber-stamp">
         <span class="sketch-plate__place">{ordinal(i + 1)}</span>

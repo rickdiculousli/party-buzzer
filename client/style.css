@@ -3174,7 +3174,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   inset: auto 0 0;
   display: grid;
   justify-items: center;
-  gap: var(--s4);
+  gap: calc(var(--t-xl) * 0.65);
   padding: var(--s3) var(--s4) var(--s4);
   border-top: 3px solid var(--rule);
   border-radius: 0 0 var(--r-md) var(--r-md);
@@ -3243,7 +3243,10 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   --fx-dur: 700ms;
 }
 .sketch-easel .sketch-ink__art { transform-origin: 50% 0; transition: transform var(--base) var(--ease); }
-.sketch-frame:is(.is-won, .is-none, .is-pass) .sketch-easel .sketch-ink__art { transform: scale(0.66); }
+.sketch-frame:is(.is-won, .is-none, .is-pass) .sketch-easel .sketch-ink__art { transform: scale(0.62); }
+@media (max-height: 800px) {
+  .sketch-frame:is(.is-won, .is-none, .is-pass) .sketch-easel .sketch-ink__art { transform: scale(0.54); }
+}
 .sketch-easel__who { grid-area: 1 / 1; place-self: center; margin: 0; max-width: 90%; font: 800 min(var(--t-hero), 60cqw / (var(--chars) * 0.52 + 0.3))/0.86 var(--display); letter-spacing: var(--track-hero); opacity: 1; transition: opacity var(--base) var(--ease); pointer-events: none; }
 .sketch-easel__who.is-gone { opacity: 0; }
 .sketch-clock { flex: none; margin: 0 0 0 auto; min-width: 2ch; text-align: right; font: 800 var(--head-h)/1 var(--display); color: var(--cyan); transition: color var(--base) var(--ease); }

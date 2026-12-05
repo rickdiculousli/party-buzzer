@@ -1323,7 +1323,7 @@ on top, the chat under it, the small join code at the foot.
 - **Reveal** (`.sketch-call`, `revealTone`). The word slams on a solid
   `--panel` band across the foot of the picture, so no stroke shows through a
   letter, with the outcome's stamp on the band's top edge. The drawing
-  shrinks to 66% from the canvas's top edge (`.sketch-ink__art`), so the whole
+  shrinks to 62% from the canvas's top edge (`.sketch-ink__art`), so the whole
   picture stands above its word. One thing
   first:
   the head row's blanks clear at the reveal, so the band states the word once
@@ -1335,8 +1335,11 @@ on top, the chat under it, the small join code at the foot.
   a `--tally` stamp and edge. The drawer passed: the word at 70% chalk and a
   dim line, no gold and no red, so a skipped turn sits below a scored one. After 400 ms the drawer's payout joins the rail as its own
   plate (the pen, "drew"); after a time-up the last row names who missed, dim
-  (`.is-missed`). A pass with no right guesses heads the rail "No points this
-  turn".
+  (`.is-missed`). At the reveal the rail's heading drops its count, which the
+  stamp on the band states: it reads "Points this turn", or "No points this
+  turn" when nobody scored. The stamp stands clear of the word's cap tops by
+  at least half its own height, and on a board under 800 px tall the drawing
+  shrinks to 54% so the stamp never touches it.
 - **Points** (`SketchStandings`). The night's standings before the match; the
   match's points while a drawer chooses and on the results. The list is keyed
   on its title, so the swap replaces the rows in one `fx-pop` entrance and no
