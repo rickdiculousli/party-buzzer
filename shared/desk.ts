@@ -208,10 +208,10 @@ function matchNow(state: State, moves: Moves, board: DeskBoard, base: DeskNow): 
     const headline = refusal === 'unpicked' || refusal === 'team-too-small'
       ? `${here.length - sideless.length} of ${here.length} on a team`
       : readyAsked(state) ? `${here.filter((p) => ready.includes(p.id)).length} of ${here.length} ready` : game
-    const sub = refusal === 'unpicked' ? `${listed(sideless)} ${sideless.length === 1 ? 'has' : 'have'} not picked a team.`
-      : moves.unready.length ? `Waiting on ${listed(moves.unready)}.` : board.headline ?? ''
+    const sub = refusal === 'unpicked' ? '' : moves.unready.length ? `Waiting on ${listed(moves.unready)}.` : board.headline ?? ''
+    const plate = refusal === 'unpicked' ? `${listed(sideless)} ${sideless.length === 1 ? 'has' : 'have'} not picked a team.` : ''
     const then = moves.unready.length ? `Starting now takes ${listed(moves.unready)} in as they are.` : `Then: ${game} starts on a short countdown.`
-    return { ...base, eyebrow: 'Now · the title card is up', headline, sub, then }
+    return { ...base, eyebrow: 'Now · the title card is up', headline, sub, then, plate }
   }
   if (mg.phase === 'countdown') return { ...base, eyebrow: 'Now · the match is starting', headline: 'Match starting' }
   if (mg.phase === 'playing') {
@@ -245,7 +245,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     eyebrow: moves.wait ? `Now · ${moves.wait.sub.toLowerCase()}` : 'Now',
     headline: moves.wait?.title ?? moves.primary?.label ?? '',
     sub: '', facts: [], lines: [], heard: null,
-    then: '', note: '', plate: 'The room has the floor.', stall: false,
+    then: '', note: '', plate: moves.wait ? 'The room has the floor.' : '', stall: false,
   }
   if (state.minigame) return matchNow(state, moves, board, base)
   const q = board.question
@@ -279,7 +279,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
   }
   if (id === 'openMatch') {
     const block = state.setlist!.blocks[state.setlist!.at]
-    return { ...base, eyebrow: `Next · block ${state.setlist!.at + 1} of ${state.setlist!.blocks.length}`, headline: gameName(state, block.game), sub: 'Space puts up its title card. Phones get ready.' }
+    return { ...base, eyebrow: `Next · block ${state.setlist!.at + 1} of ${state.setlist!.blocks.length}`, headline: gameName(state, block.game), sub: moves.primary?.refusal ? '' : 'Space puts up its title card. Phones get ready.' }
   }
 
   switch (board.moment) {
@@ -319,7 +319,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
         ...base, eyebrow: picking ? 'Now · the room is picking' : 'Now · the room is guessing', headline: board.sub,
         sub: late.length ? `${listed(late)} ${late.length === 1 ? 'has' : 'have'} not ${picking ? 'picked' : 'guessed'}.` : '',
         facts: picking ? [] : answer,
-        plate: `It settles at zero, or when all have ${picking ? 'picked' : 'guessed'}.`,
+        plate: `It settles when all have ${picking ? 'picked' : 'guessed'}.`,
       }
     }
     case 'choice:listening':
@@ -360,11 +360,12 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     case 'buzz:collecting':
       return { ...base, eyebrow: 'Now · buzzes are coming in', headline: r.order[0]?.name ?? 'Buzzes', plate: 'The floor is decided in a moment.' }
     case 'idle:finale':
-      if (moves.wait) return { ...base, eyebrow: 'Now · the podium is running', headline: 'Finale', plate: 'Space is off so a stray tap cannot cut the podium.' }
+      if (moves.wait) return { ...base, eyebrow: 'Now · the podium is running', headline: 'Finale', plate: 'A stray tap cannot cut the podium.' }
       return {
         ...base, eyebrow: 'Done · the night is over', headline: 'Good night',
         sub: 'The recap is saved. Scores stay up until you choose.',
-        then: 'Space is off: ending a night is never one stray tap. Z takes back a new night.',
+        plate: 'Ending a night is never one stray tap.',
+        then: 'Z takes back a new night.',
       }
   }
 
@@ -380,10 +381,11 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
       then: stall ? 'Time up shows the answer and scores no one.' : '',
       sub: stall ? 'The room can still buzz; a buzz brings up Correct and Wrong.'
         : rebound && out.length ? `${listed(out)} ${out.length === 1 ? 'is' : 'are'} out. ${listed(stillIn(state)) || 'Nobody'} can still buzz.` : '',
-      plate: 'Off while the room can buzz.', stall,
+      plate: 'It comes back when someone buzzes or time is up.', stall,
     }
   }
 
+  if (state.readingActive && moves.wait) return { ...base, plate: 'The buzzers open once it is read.' }
   if (id === 'next') return { ...base, eyebrow: 'Done · this question', headline: 'Question settled', facts: answer }
   if (id === 'read' || id === 'arm') {
     const seated = state.duel?.seated

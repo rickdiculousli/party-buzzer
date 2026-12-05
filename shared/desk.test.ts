@@ -215,16 +215,35 @@ test('desk now: a long silence with the buzzers open is a stall', () => {
   assert.equal(n.headline, 'No buzz for 14 s')
 })
 
-test('desk now: a start the server would refuse is grey and names the players with no team', () => {
+test('desk now: a start the server would refuse names the players with no team once, on the plate', () => {
   const s = room()
   third(s)
   s.minigame = { id: 'ink', matchId: 'm', phase: 'ready', options: { durationSec: 30, seed: 1 }, participants: [], lobby: { teams: { a: 'sun' }, volunteers: [], ready: [] } }
   const n = nowOf(s)
   assert.equal(n.headline, '1 of 2 on a team')
-  assert.equal(n.sub, 'Cy has not picked a team.')
+  assert.equal(n.plate, 'Cy has not picked a team.')
+  assert.equal(n.sub, '')
   assert.deepEqual(tagOf(s, 'c'), { text: 'no team', kind: 'wait' })
   const a = deskCastOf(s, null).rows.find((r) => r.key === 'a')
   assert.deepEqual([a?.side, a?.sideKey, a?.sideColor], [undefined, 'sun', undefined], 'the desk passes the lobby key on and builds no name or colour from it')
+})
+
+test('desk now: when the night is over the plate says why Space is off and the line under the steps keeps only Undo', () => {
+  const s = room()
+  s.setlist = { blocks: [{ game: 'trivia', options: {}, count: 1 }], at: 1, done: 0, spentAt: 0 }
+  const n = nowOf(s, 10_000_000)
+  assert.equal(n.headline, 'Good night')
+  assert.equal(n.plate, 'Ending a night is never one stray tap.')
+  assert.equal(n.then, 'Z takes back a new night.')
+})
+
+test('desk now: a match block the server would refuse does not promise what Space does', () => {
+  const s = room()
+  s.setlist = { blocks: [{ game: 'tug', options: {}, count: 1 }], at: 0, done: 0 }
+  armed(s)
+  assert.equal(goOf(s, { open: true, now: 6000 }).primary?.refusal, 'not-idle')
+  assert.equal(nowOf(s).sub, '')
+  assert.equal(nowOf(s).plate, '', 'the plate falls back to the refusal text')
 })
 
 test('desk cast: a running match shows its own numbers and no places', () => {

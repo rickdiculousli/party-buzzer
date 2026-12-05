@@ -1485,8 +1485,8 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-slab__wrong.btn { flex: 0 0 42%; font-size: 1.75rem; background: transparent; border: 2px solid var(--tally); color: var(--tally); }
 .desk-slab__wrong small { font: 600 var(--t-xs)/1 var(--mono); letter-spacing: 0.04em; }
 .desk-plate { height: 6rem; flex: none; border: 1px dashed var(--rule); border-radius: var(--r-md); padding: var(--s3) var(--s4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s1); text-align: center; background: color-mix(in oklab, var(--panel) 60%, transparent); }
-.desk-plate b { font: 600 var(--t-xs)/1.2 var(--mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--dim); }
-.desk-plate span { color: var(--dim); font-size: var(--t-sm); }
+.desk-plate > b { font: 700 0.875rem/1.2 var(--mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--chalk); }
+.desk-plate > span { color: var(--paper); font-size: var(--t-md); }
 .desk-count { color: var(--chalk); font-weight: 600; }
 .desk-count b { color: var(--cyan); font-weight: 700; }
 .desk-now .desk-count { font-size: var(--t-md); }
@@ -1503,8 +1503,6 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-also.is-weighty .btn { display: flex; align-items: center; justify-content: center; gap: var(--s2); padding: 0 var(--s3); font-size: 1.0625rem; font-weight: 600; color: var(--chalk); border-color: var(--paper); }
 .desk-also.is-weighty .btn[aria-disabled='true'] { opacity: 1; color: var(--dim); border-color: var(--rule); }
 .desk-also__menu { width: auto; max-width: 100%; padding: var(--s2) var(--s3); font-weight: 600; }
-.desk-also.is-first { height: 6rem; flex-wrap: nowrap; gap: var(--s3); }
-.desk-also.is-first .btn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: var(--s2); font: 700 1.375rem/1.1 var(--display); }
 
 .desk-room__head { display: flex; align-items: center; gap: var(--s2); flex: none; white-space: nowrap; }
 .desk-room__head .eyebrow { flex: 1; }
