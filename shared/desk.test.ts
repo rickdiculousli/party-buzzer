@@ -357,7 +357,7 @@ test('desk cast: on a team night a player with no team has a row after the block
   s.players.push({ id: 'd', name: 'Di', hue: 4, connected: true })
   s.scores.d = 200
   const c = deskCastOf(s, null)
-  assert.deepEqual(c.rows.map((r) => [r.key, r.score, r.place]), [['sun', 300, 1], ['c', null, null], ['a', null, null], ['moon', 100, 3], ['b', null, null], ['no-team', null, null], ['d', 200, 2]])
+  assert.deepEqual(c.rows.map((r) => [r.key, r.score, r.place]), [['sun', 300, 1], ['c', null, null], ['a', null, null], ['moon', 100, 2], ['b', null, null], ['no-team', null, null], ['d', 200, null]], 'the teams are placed as the wall places them, and a player with no team has no place among them')
   assert.deepEqual(c.rows.filter((r) => r.head).map((r) => r.label), ['Sun', 'Moon', 'No team'], 'players with no team stand under a head of their own')
   s.grouping = 'solo'
   assert.equal(deskCastOf(s, null).rows.some((r) => r.head), false)
@@ -424,14 +424,16 @@ test('desk now: a duel that waits for its pair says what it lacks once, on the p
   assert.deepEqual([nowOf(s).sub, nowOf(s).plate], ['', 'Click two names in the room list.'])
 })
 
-test('desk cast: a place is carried only by scores above zero, and ties share it', () => {
+test('desk cast: places are the shared places the wall and phones show, and nobody is placed before a score', () => {
   const s = room()
   s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true }, { id: 'd', name: 'Di', hue: 4, connected: true })
   s.scores = { a: 200, b: 0, c: 0, d: 200 }
   const places = () => Object.fromEntries(deskCastOf(s, null).rows.map((r) => [r.key, r.place]))
-  assert.deepEqual(places(), { a: 1, d: 1, b: null, c: null })
+  assert.deepEqual(places(), { a: 1, d: 1, b: 3, c: 3 }, 'a tie shares its place and the next place counts everyone above')
   s.scores = { a: 200, b: 100, c: -100, d: 0 }
-  assert.deepEqual(places(), { a: 1, b: 2, c: null, d: null })
+  assert.deepEqual(places(), { a: 1, b: 2, d: 3, c: 4 })
+  s.scores = { a: 0, b: 0, c: 0, d: 0 }
+  assert.deepEqual(places(), { a: null, b: null, c: null, d: null })
 })
 
 test('desk cast: after a choice reveal the players who picked the right option are marked', () => {

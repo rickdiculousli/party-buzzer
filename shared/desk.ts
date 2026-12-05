@@ -3,6 +3,7 @@ import { scoresOf, scoresStart, scoresStepAt, titleFor, wallOf, type Light, type
 import { arrivalPresentation, introductionFor } from './arrival.ts'
 import { eligibleForDuel, readyAsked, refuses } from './legality.ts'
 import { ordinal, setlistSpent } from './recap.ts'
+import { placed } from './scoring.ts'
 import { stalled, willSeat, type Moves } from './go.ts'
 import { pickers } from './choice.ts'
 import { formatNumber } from './closest.ts'
@@ -549,10 +550,12 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null, unit?: stri
   const people = state.players.filter((p) => (crews.get(p.id)?.[0] ?? p.id) === p.id)
   const units = [...night.map((t) => t.id), ...people.filter((p) => !teamOf.has(p.id)).map((p) => p.id)]
   const ranked = !live && !lobby && units.some((k) => scored(k) !== 0)
+  const standing = state.grouping === 'teams' ? state.teams : state.players
+  const places = new Map(ranked ? placed(standing.map((k) => ({ key: k.id, score: scored(k.id) }))).map((row) => [row.key, row.place ?? null]) : [])
   const finish = (row: Omit<CastRow, 'score' | 'place'>, score: number | null): CastRow => ({
     ...row,
     score,
-    place: ranked && units.includes(row.key) && scored(row.key) > 0 ? 1 + units.filter((o) => scored(o) > scored(row.key)).length : null,
+    place: places.get(row.key) ?? null,
     ...(deltas.has(row.key) && { delta: deltas.get(row.key) }),
   })
   const blocks = [...new Set([...sides.values()].map((s) => s.key ?? s.name))]
