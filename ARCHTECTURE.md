@@ -502,7 +502,8 @@ over the incoming one for the length of `handoverPlan` (`client/handover.ts`,
 pure: which layer shows from when to when, for `open` and `close`, wall and
 phone). The spans go to CSS as delays set once at the change, so the outgoing
 fade and the scores beat's first row run from the same paint; the component
-keeps two timers, for the held headline's mask and for the unmount.
+keeps two timers: one hides all of the outgoing side but its headline once
+the dim has run, the other unmounts it.
 `HANDOVER` in `shared/wall.ts` holds the lengths, and `scoresLead` adds the
 close's dim and rise to the `rows` step of a beat that follows a match, on
 every surface and in the server's `scoresLeft`. A frozen review, and reduced

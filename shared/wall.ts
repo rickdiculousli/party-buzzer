@@ -729,7 +729,7 @@ export function titleFor(state: State, m: Moment): TitleCard | null {
 }
 
 export const SCORES_SCHEDULE = { rows: 700, count: 400, climb: 1300, call: 2900 }
-export const HANDOVER = { narrow: 300, cross: 400, dim: 300, rise: 400, drop: 200, phone: 200 }
+export const HANDOVER = { narrow: 300, cross: 400, leave: 150, dim: 300, rise: 400, drop: 200, phone: 200 }
 export const SCORES_COUNT = { span: 1500, min: 300, max: 800 }
 
 export type ScoresStep = 'rows' | 'count' | 'climb' | 'call'

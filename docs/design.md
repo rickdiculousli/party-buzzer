@@ -1593,15 +1593,19 @@ world") is one device for every game, and both layers cross on opacity only:
 no slide, no zoom, no per-game rule.
 
 **Title card to match.** The wall dims to black around the block's name
-(`HANDOVER.narrow`), then the name fades as the game's world comes up under it
-(`HANDOVER.cross`). The world, and its countdown numeral with it, is dark while
-the stage is lit. The match clock, the cues and the phones do not wait for it.
+(`HANDOVER.narrow`), then the game's world comes up under the name
+(`HANDOVER.cross`), which stands whole over it, as a film's title stands over
+its opening shot, and leaves last in a short fade (`HANDOVER.leave`). The
+world, and its countdown numeral with it, is dark while the stage is lit. The match clock, the cues and the phones do not wait for it.
 
 **Match to scores beat.** The game's world dims to black around its headline
 (`HANDOVER.dim`), the stage and its beams come up under the held headline
-(`HANDOVER.rise`), and the headline fades (`HANDOVER.drop`) as the first
-standings row arrives. The rows of a beat that follows a match wait for the
-stage to rise (`scoresLead`).
+(`HANDOVER.rise`), and the headline fades over the end of that rise
+(`HANDOVER.drop`), so it has gone when the first standings row is drawn: a
+name is never replaced in place by another player's row. The rows of a beat
+that follows a match wait for the stage to rise (`scoresLead`).
+
+While a headline is held it is the only thing of its side still drawn.
 
 The headline a game's result is held on is its largest line of type, or the
 one element it marks `data-handover-headline`.

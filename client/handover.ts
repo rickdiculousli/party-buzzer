@@ -8,11 +8,11 @@ export type Plan = { dim: number; out: Span; in: Span; end: number }
 export function handoverPlan(kind: HandoverKind, phone: boolean): Plan {
   if (phone) return { dim: 0, out: { from: 0, until: HANDOVER.phone }, in: { from: 0, until: 0 }, end: HANDOVER.phone }
   if (kind === 'open') {
-    const cross = { from: HANDOVER.narrow, until: HANDOVER.narrow + HANDOVER.cross }
-    return { dim: HANDOVER.narrow, out: cross, in: cross, end: cross.until }
+    const end = HANDOVER.narrow + HANDOVER.cross
+    return { dim: HANDOVER.narrow, out: { from: end - HANDOVER.leave, until: end }, in: { from: HANDOVER.narrow, until: end }, end }
   }
   const risen = HANDOVER.dim + HANDOVER.rise
-  return { dim: HANDOVER.dim, out: { from: risen, until: risen + HANDOVER.drop }, in: { from: HANDOVER.dim, until: risen }, end: risen + HANDOVER.drop }
+  return { dim: HANDOVER.dim, out: { from: risen - HANDOVER.drop, until: risen }, in: { from: HANDOVER.dim, until: risen }, end: risen }
 }
 
 export function handoverAt(kind: HandoverKind, ms: number, phone: boolean): { out: Layer | null; in: Layer } {
@@ -20,5 +20,5 @@ export function handoverAt(kind: HandoverKind, ms: number, phone: boolean): { ou
   const incoming: Layer = ms < plan.in.from ? 'under' : ms < plan.in.until ? 'up' : 'on'
   if (ms >= plan.end) return { out: null, in: 'on' }
   if (ms >= plan.out.from) return { out: 'down', in: incoming }
-  return { out: kind === 'open' ? 'narrow' : ms < plan.dim ? 'dim' : 'held', in: incoming }
+  return { out: ms >= plan.dim ? 'held' : kind === 'open' ? 'narrow' : 'dim', in: incoming }
 }

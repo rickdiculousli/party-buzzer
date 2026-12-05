@@ -8,7 +8,7 @@ type Side = 'stage' | 'match'
 type Hole = { x: number; y: number; w: number; h: number }
 type Leaving = { kind: HandoverKind; side: Side; key: string; node: ComponentChildren; since: number; hole?: Hole | null }
 
-export function headlineOf(root: Element): Hole | null {
+function headlineOf(root: Element): Element | null {
   const marked = root.querySelector('[data-handover-headline]')
   let best: Element | null = marked
   let size = 0
@@ -23,9 +23,7 @@ export function headlineOf(root: Element): Hole | null {
       best = el
     }
   }
-  if (!best) return null
-  const box = best.getBoundingClientRect()
-  return { x: box.left + box.width / 2, y: box.top + box.height / 2, w: box.width, h: box.height }
+  return best
 }
 
 export function Handover({ side, id = '', phone = false, still = false, children }: {
@@ -50,17 +48,20 @@ export function Handover({ side, id = '', phone = false, still = false, children
   let going = leaving.current
   const plan = going ? handoverPlan(going.kind, phone) : null
   if (going && performance.now() - going.since >= plan!.end) going = leaving.current = null
-  const held = !!going && going.kind === 'close' && !phone && performance.now() - going.since >= plan!.dim
+  const held = !!going && !phone && performance.now() - going.since >= plan!.dim
 
   useLayoutEffect(() => {
     const now = leaving.current
     if (!now || phone || now.hole !== undefined || !outEl.current) return
-    now.hole = headlineOf(outEl.current)
+    const headline = headlineOf(outEl.current)
+    const box = headline?.getBoundingClientRect()
+    headline?.setAttribute('data-handover-held', '')
+    now.hole = box ? { x: box.left + box.width / 2, y: box.top + box.height / 2, w: box.width, h: box.height } : null
     tick((n) => n + 1)
   })
   useEffect(() => {
     if (!going || !plan) return
-    const next = held || going.kind === 'open' || phone ? plan.end : plan.dim
+    const next = held || phone ? plan.end : plan.dim
     const timer = setTimeout(() => tick((n) => n + 1), Math.max(0, going.since + next - performance.now()) + 1)
     return () => clearTimeout(timer)
   })
