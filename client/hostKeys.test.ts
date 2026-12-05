@@ -41,21 +41,21 @@ test('keys: after a verdict Space and N move on and R redoes', () => {
   assert.equal(hit(s, 'c'), null)
 })
 
-test('keys: the hold has no go, R opens the rebound, and N stays off while time up is refused', () => {
+test('keys: the hold has no go, R opens the rebound, and N names why time up is refused', () => {
   const s = judging()
   s.round.held = true
   s.round.order = []
   s.round.award = { name: 'Ada', points: -200, penalty: true }
   assert.equal(hit(s, ' '), null)
   assert.deepEqual(hit(s, 'r'), { send: { t: 'host', action: { a: 'rebound' } } })
-  assert.equal(hit(s, 'n'), null)
+  assert.deepEqual(hit(s, 'n'), { refused: 'not-open' })
 })
 
-test('keys: a refused go does nothing', () => {
+test('keys: a refused go sends nothing and names its reason', () => {
   const s = room()
   s.minigame = { id: 'ink', matchId: 'm', phase: 'ready', options: { durationSec: 30, seed: 1 }, participants: [], lobby: { teams: {}, volunteers: [], ready: [] } }
   assert.equal(goOf(s).primary?.refusal, 'unpicked')
-  assert.equal(hit(s, ' '), null)
+  assert.deepEqual(hit(s, ' '), { refused: 'unpicked' })
 })
 
 test('keys: a panel leaves only Z, M, Esc, G and L', () => {

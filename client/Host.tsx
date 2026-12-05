@@ -69,6 +69,7 @@ export function Host() {
     history.replaceState(null, '', p ? `#${p}` : location.pathname + location.search)
   }
   const [flash, setFlash] = useState<string | null>(null)
+  const [said, setSaid] = useState<string | null>(null)
   const shift = useRef<number | null>(null)
   const asked = useRef<{ label: string; was: string; at: number } | null>(null)
   const [pick, setPick] = useState<string[]>([])
@@ -105,6 +106,12 @@ export function Host() {
     return () => clearTimeout(t)
   }, [flash])
 
+  useEffect(() => {
+    if (!said) return
+    const t = setTimeout(() => setSaid(null), FLASH_MS)
+    return () => clearTimeout(t)
+  }, [said])
+
   const undoOff = state?.minigame?.phase === 'countdown' || state?.minigame?.phase === 'playing'
   const undo = () => {
     const label = state?.desk?.undo[0]
@@ -119,13 +126,18 @@ export function Host() {
     asked.current = null
     if (Date.now() - ask.at < FLASH_MS) setFlash(ask.label)
   }, [taken])
-  const sendStep = (msg: GoSend) => (msg.t === 'host' && msg.action.a === 'undo' ? undo() : send(msg))
+  const sendStep = (msg: GoSend) => {
+    setSaid(null)
+    if (msg.t === 'host' && msg.action.a === 'undo') undo()
+    else send(msg)
+  }
 
-  const live = useRef({ moves, ctx: null as Omit<KeyContext, 'repeat' | 'asleep'> | null, sendStep, setPanel })
+  const live = useRef({ moves, ctx: null as Omit<KeyContext, 'repeat' | 'asleep'> | null, sendStep, setPanel, setSaid })
   live.current = {
     moves,
     sendStep,
     setPanel,
+    setSaid,
     ctx: state && {
       online: !offline,
       panel,
@@ -147,13 +159,14 @@ export function Host() {
       shift.current = held.heldAt
       if (!plain || (key === 'shift' && !held.fire)) return
       if (el?.tagName === 'INPUT' && key !== 'z' && key !== 'm') return
-      const { moves, ctx, sendStep, setPanel } = live.current
+      const { moves, ctx, sendStep, setPanel, setSaid } = live.current
       if (!ctx) return
       if (key === ' ') e.preventDefault()
       const hit = keyHit(key, moves, { ...ctx, repeat: e.repeat, asleep: asleep() })
       if (!hit) return
       e.preventDefault()
       if ('panel' in hit) setPanel(hit.panel)
+      else if ('refused' in hit) setSaid(REFUSAL_TEXT[hit.refused])
       else sendStep(hit.send)
     }
     const drop = () => { shift.current = null }
@@ -186,7 +199,7 @@ export function Host() {
       <DeskWall state={state} board={board} now={now} act={act} fire={fire} boards={boards} panel={!!panel} openGames={() => setPanel('games')} />
       <DeskGo state={state} moves={moves} card={card} meter={state.minigame?.phase === 'playing' ? hostFrame?.meter : undefined} send={sendStep} extras={extrasOf(state, act, pick, () => setPick([]))}
         asleep={asleep()} offline={offline} lostFor={Math.round((Date.now() - lostAt.current) / 1000)}
-        noBoard={boards === 0 && !state.players.length} message={actionMessage} now={now} />
+        noBoard={boards === 0 && !state.players.length} message={actionMessage} said={said} refuse={setSaid} now={now} />
       <DeskRoom state={state} cast={cast} pick={pick} onPick={nominating ? togglePick : null} />
       <DeskTape state={state} offline={offline} undoOff={!!undoOff} flash={flash} undo={undo} fire={fire} />
       {panel && (

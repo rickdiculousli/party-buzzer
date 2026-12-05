@@ -55,16 +55,17 @@ function Card({ state, card, meter, offline, lostFor, now }: { state: State; car
   )
 }
 
-function Step({ step, moves, send, off }: { step: Go; moves: Moves; send: (m: GoSend) => void; off: boolean }) {
+function Step({ step, moves, send, refuse, off }: { step: Go; moves: Moves; send: (m: GoSend) => void; refuse: (why: string) => void; off: boolean }) {
   const cls = step.id === 'cancelMatch' ? 'btn btn--ghost is-quiet is-faint' : step.id === 'cancelDuel' || step.id === 'closeMatch' ? 'btn btn--ghost is-quiet' : 'btn'
   return (
-    <button class={cls} disabled={off || !!step.refusal} title={step.refusal && REFUSAL_TEXT[step.refusal]} onClick={() => send(step.action)}>
+    <button class={cls} disabled={off} aria-disabled={!!step.refusal} title={step.refusal && REFUSAL_TEXT[step.refusal]}
+      onClick={() => (step.refusal ? refuse(REFUSAL_TEXT[step.refusal]) : send(step.action))}>
       {step.label}<Key k={capFor(step, moves)} />
     </button>
   )
 }
 
-export function DeskGo({ state, moves, card, meter, send, extras, asleep, offline, lostFor, noBoard, message, now }: {
+export function DeskGo({ state, moves, card, meter, send, extras, asleep, offline, lostFor, noBoard, message, said, refuse, now }: {
   state: State
   moves: Moves
   card: DeskNow
@@ -76,6 +77,8 @@ export function DeskGo({ state, moves, card, meter, send, extras, asleep, offlin
   lostFor: number
   noBoard: boolean
   message: string | null
+  said: string | null
+  refuse: (why: string) => void
   now: () => number
 }) {
   const go = offline ? undefined : moves.primary
@@ -85,19 +88,20 @@ export function DeskGo({ state, moves, card, meter, send, extras, asleep, offlin
   const first = !offline && !go && !moves.wait
   const refusal = go?.refusal
   const line = offline ? ''
+    : said ? said
     : refusal ? REFUSAL_TEXT[refusal]
     : message ?? (asleep && go ? 'Asleep for 0.6 s, so a double tap cannot skip this.' : noBoard ? 'No board open yet: phones join from the QR it shows.' : card.then)
-  const warn = !offline && (!!refusal || !!message)
+  const warn = !offline && (!!said || !!refusal || !!message)
   const row = (cls: string) => (
     <div class={cls} data-desk="also">
-      {also.map((s) => <Step key={s.id} step={s} moves={moves} send={send} off={offline} />)}
+      {also.map((s) => <Step key={s.id} step={s} moves={moves} send={send} refuse={refuse} off={offline} />)}
       {!offline && extras.map((x) => x.choices
         ? <select key={x.label} class="input desk-also__menu" aria-label={x.label} disabled={!!x.refusal} title={x.refusal} value=""
             onChange={(e) => x.run((e.target as HTMLSelectElement).value)}>
             <option value="" disabled>{x.label}</option>
             {x.choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
-        : <button key={x.label} class="btn" disabled={!!x.refusal} title={x.refusal} onClick={() => x.run()}>{x.label}</button>)}
+        : <button key={x.label} class="btn" aria-disabled={!!x.refusal} title={x.refusal} onClick={() => (x.refusal ? refuse(x.refusal) : x.run())}>{x.label}</button>)}
     </div>
   )
   return (

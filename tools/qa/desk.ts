@@ -338,6 +338,12 @@ try {
     await sleep(2800)
     await shot('duel-dead', 'Duel: both missed')
     await settle()
+    await main.locator('select.desk-also__menu').selectOption('volunteer-random')
+    await sleep(500)
+    for (const d of desks) await d.page.getByRole('button', { name: 'Draw two' }).click({ force: true })
+    await shot('duel-draw-refused', 'Draw two clicked with no volunteers: the line under the slab says why')
+    await click('Cancel duel')
+    await sleep(300)
   })
 
   await stage('players', async () => {

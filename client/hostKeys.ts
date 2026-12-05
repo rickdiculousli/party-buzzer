@@ -1,4 +1,5 @@
 import type { Go, GoId, GoSend, Moves } from '../shared/go.ts'
+import type { Refusal } from '../shared/legality.ts'
 
 export type Panel = 'games' | 'players'
 
@@ -39,7 +40,7 @@ export type KeyContext = {
   undoOff: boolean
 }
 
-export type KeyHit = { send: GoSend } | { panel: Panel | null } | null
+export type KeyHit = { send: GoSend } | { panel: Panel | null } | { refused: Refusal } | null
 
 export function stepFor(key: string, moves: Moves): Go | undefined {
   const entry = KEYS[key]
@@ -70,5 +71,6 @@ export function keyHit(key: string, moves: Moves, ctx: KeyContext): KeyHit {
   if (entry === 'pause') return ctx.reading ? { send: { t: 'act', act: ctx.reading === 'paused' ? 'resumeRead' : 'pauseRead' } } : null
   if (ctx.asleep && (key === ' ' || key === 'n')) return null
   const step = stepFor(key, moves)
-  return step && !step.refusal ? { send: step.action } : null
+  if (!step) return null
+  return step.refusal ? { refused: step.refusal } : { send: step.action }
 }

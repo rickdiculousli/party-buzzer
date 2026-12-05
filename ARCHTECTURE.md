@@ -590,8 +590,12 @@ step ids, and `stepFor` fires the first of those steps that `goOf` offers, so
 changing a key is one row. `capFor` gives the key cap a step's button shows,
 from the same table. `keyHit` decides whether a press acts: never on key
 repeat; offline only the drawer keys and close, which send no message; with a
-drawer open only undo, mute, close and the drawer keys; never on a refused
-step. The sleep rule: Space, N and a click on the slab do nothing for
+drawer open only undo, mute, close and the drawer keys. A refused step sends
+no message: `keyHit` answers with its refusal, and the desk shows that reason
+on the line under the slab for a few seconds, as a click on the dimmed step
+does. `shiftAlone` holds the rule for Shift, which fires on release: only
+when no other key went down while it was held, no click landed, and it was
+held no longer than `SHIFT_MS`. The sleep rule: Space, N and a click on the slab do nothing for
 `ASLEEP_MS` after the go or the answering player changes, so a double tap
 cannot skip the step that just appeared, and the slab shows itself asleep for
 that time. `goOf` adds Cancel duel to the other steps whenever a pair is

@@ -238,9 +238,9 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   cursor: pointer;
   transition: filter var(--fast) var(--ease), background var(--fast) var(--ease);
 }
-.btn:hover:not(:disabled) { filter: brightness(1.25); }
-.btn:active:not(:disabled) { filter: brightness(0.9); }
-.btn:disabled { opacity: 0.3; cursor: default; }
+.btn:hover:not(:disabled, [aria-disabled='true']) { filter: brightness(1.25); }
+.btn:active:not(:disabled, [aria-disabled='true']) { filter: brightness(0.9); }
+.btn:disabled, .btn[aria-disabled='true'] { opacity: 0.3; cursor: default; }
 
 .btn--primary { background: var(--tungsten); border-color: var(--tungsten); color: #241703; }
 .btn--go { background: var(--brass); border-color: var(--brass); color: #201a03; }

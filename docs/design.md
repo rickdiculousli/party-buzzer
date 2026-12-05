@@ -1825,7 +1825,10 @@ Wrong stands beside it outlined in tally red with its penalty and `W`. For a
 moment after the go or the answering player changes the slab is a paler amber
 and the line under it says it is asleep, so a double tap cannot skip the step
 that just appeared. A go the server would refuse is dimmed, and its reason
-fills the line under it in tungsten. The plate (`.desk-plate`) is dashed and
+fills the line under it in tungsten. Any other step the server would refuse
+is dimmed too and keeps its reason as a tooltip; a press of its key or a
+click on it sends no message and puts that reason on the same line for a few
+seconds, because a host with a hand on the keyboard never sees a tooltip. The plate (`.desk-plate`) is dashed and
 unlit and says "Nothing on Space" and why: the room can buzz, a match is on,
 the podium is running. When the night offers several steps and no single go
 (after the finale: Keep playing, Replay finale, New night), those steps take
@@ -1912,7 +1915,11 @@ its key's cap from it:
 | `Z` | Undo |
 | `M` | Mute |
 
-`N` and `R` fire whichever of their steps the desk offers. Keys never fire
+`N` and `R` fire whichever of their steps the desk offers. `Shift` scores
+Wrong only when it is pressed and released alone within a second: another key
+down while it is held (`Shift`+`Tab`, a capital letter), a click, or a longer
+hold cancels it, so tabbing backward through the desk never scores a player.
+Keys never fire
 while focus is in a text field, a select or a `contenteditable`, never with a
 modifier held, and never while offline. With a drawer open only `Z`, `M`,
 `Esc`, `G` and `L` act.
