@@ -148,6 +148,8 @@ opaque block of `--stage`.
 | `--tally` | `#ff3b2f` | Open. The buzzers are taking presses, or something is destructive. |
 | `--brass` | `#c9a227` | First place, correct, awarded, connected. On the board hero, only ever a result. |
 | `--brass-lit` | `#f2cd5c` | Brass at the same hue and chroma, lighter. Brass type standing on the board's gold-lit wall: the awarded name, the answer, a right spoken line. |
+| `--on-brass` | `#201a03` | Type on a brass fill: the scores beat's gain chip. |
+| `--on-tally` | `#2a0704` | Type on a tally fill: the scores beat's loss chip. |
 | `--silver` | `#b8bcc4` | Second place, in the standings dial. |
 | `--bronze` | `#b0793f` | Third place, in the standings dial. |
 | `--hot` | `#fff6e8` | White-hot at full power. Open buzzer, glow cores, the buzz-in flash and the finale's beams. |

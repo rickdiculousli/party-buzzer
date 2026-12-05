@@ -141,11 +141,11 @@
   padding: 0.08em 0.3em;
   border-radius: var(--r-sm);
   background: var(--brass);
-  color: #201a03;
+  color: var(--on-brass);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.beat__chip.is-loss { background: var(--tally); color: #2a0704; }
+.beat__chip.is-loss { background: var(--tally); color: var(--on-tally); }
 .beat__score { flex: none; width: 5ch; font-size: 0.58em; font-weight: 600; text-align: right; color: var(--beat-unlit); transition: color var(--base) var(--ease); }
 .beat .row.is-top.is-lit .beat__score { color: var(--brass-lit); }
 .beat__move { flex: none; width: 3ch; font-size: 0.36em; font-weight: 600; text-align: right; color: var(--brass-lit); }
