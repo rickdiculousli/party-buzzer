@@ -78,6 +78,7 @@ async function start() {
         open: presentation.open,
         settled: presentation.settled,
         retired: presentation.retired,
+        revealing: presentation.revealing,
       }} />,
       document.getElementById('app')!,
     )
@@ -99,6 +100,7 @@ async function start() {
         practiceNow: scenario.practiceNow,
         open: presentation.open,
         pressed: phone.pressed,
+        revealing: presentation.revealing,
       }} />,
       document.getElementById('app')!,
     )

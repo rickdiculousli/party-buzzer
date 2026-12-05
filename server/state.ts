@@ -113,6 +113,7 @@ function clearQuestion(round: State['round']): void {
   delete round.closesAt
   delete round.picks
   delete round.correct
+  delete round.settledAt
   delete round.guessing
   delete round.guesses
   delete round.truth
@@ -279,13 +280,19 @@ function mutateHostAction(state: State, action: HostAction): void {
       round.value = action.value
       return
 
-    case 'settleChoice':
+    case 'settleChoice': {
+      const paid: Record<string, number> = {}
       for (const [playerId, pick] of Object.entries(round.picks ?? {})) {
-        if (pick === action.correct) bump(state, scoreKey(state, playerId), round.value)
+        if (pick !== action.correct) continue
+        bump(state, scoreKey(state, playerId), round.value)
+        paid[playerId] = round.value
       }
+      round.paid = paid
       round.correct = action.correct
+      round.settledAt = Date.now()
       round.phase = 'IDLE'
       return
+    }
 
     case 'settleClosest': {
       const paid = closestAwards(round.guesses ?? {}, action.truth, round.value)
@@ -295,6 +302,7 @@ function mutateHostAction(state: State, action: HostAction): void {
       const offs = Object.values(round.guesses ?? {}).map((g) => closestOff(g, action.truth))
       if (offs.length) round.nearest = Math.min(...offs)
       round.guessed = offs.length
+      round.settledAt = Date.now()
       round.phase = 'IDLE'
       return
     }

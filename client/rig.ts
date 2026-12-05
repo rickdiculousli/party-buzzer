@@ -65,12 +65,12 @@ export function aimOf(w: number, h: number, left: Box | null, right: Box | null,
   }
 }
 
-export function inLight(w: number, h: number, side: 'l' | 'r', s: Spot, boxes: Box[]): Box[] {
+export function inLight(w: number, h: number, side: 'l' | 'r', s: Spot, boxes: Box[], spread = 1): Box[] {
   const fx = FIXTURE[side] * w
   const fy = FIXTURE.y * h
   const r = LAMP * Math.max(w, h)
   const d = Math.hypot(s.x - fx, s.y - fy)
-  const half = (d * CONE * Math.min(1, s.narrow)) / 2
+  const half = (d * CONE * Math.min(spread, s.narrow)) / 2
   return boxes.filter((b) => {
     if (Math.hypot(clamp(fx, b.x, b.x + b.w) - fx, clamp(0, b.y, b.y + b.h)) < r) return true
     for (let k = 0; k <= 32; k++) {
@@ -81,4 +81,15 @@ export function inLight(w: number, h: number, side: 'l' | 'r', s: Spot, boxes: B
     }
     return false
   })
+}
+
+export function restOf(w: number, h: number, side: 'l' | 'r', tilt: number, b: Box): Spot {
+  const fx = FIXTURE[side] * w
+  const fy = FIXTURE.y * h
+  const ax = -Math.sin(tilt)
+  const ay = Math.cos(tilt)
+  const len = SHAFT * Math.max(w, h)
+  const along = (clamp(b.x + b.w / 2, 0, w) - fx) * ax + (clamp(b.y + b.h / 2, 0, h) - fy) * ay
+  const exit = Math.min(ax ? b.w / 2 / Math.abs(ax) : Infinity, b.h / 2 / ay)
+  return { x: fx + ax * len, y: fy + ay * len, reach: 1, enter: clamp((along - exit) / len, 0, 1), narrow: Infinity, out: false }
 }

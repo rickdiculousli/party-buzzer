@@ -3,17 +3,16 @@ import { useFinale, useOpen, useScores, useSecondsLeft, useSocket, type SocketFi
 import { Talk } from './Talk.tsx'
 import { colorForPlayer, placeLabel, rankClass, standings, windowAround } from './ui.ts'
 import { settleMs } from './Spoken.tsx'
-import { PlayerDuel } from './PlayerDuel.tsx'
+import { Nominate, nominates, PlayerDuel } from './PlayerDuel.tsx'
 import { PlayerItems } from './PlayerItems.tsx'
-import { finaleCalled, finalePlace, lastUp, mine as myScores, momentOf, phoneOf, scoresOf, titleFor } from '../shared/wall.ts'
+import { finaleCalled, finalePlace, heldMoment, lastUp, mine as myScores, momentOf, phoneOf, scoresBeforeReveal, scoresOf, titleFor, type Revealing } from '../shared/wall.ts'
 import { isPenalty, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type Award, type QuizReactKind, type State } from '../shared/protocol.ts'
 import { scoreKey } from '../shared/scoring.ts'
 import { MINIGAMES } from './minigames.tsx'
 import { Handover } from './Handover.tsx'
 import { LETTERS } from '../shared/choice.ts'
 import { GuessPad } from './GuessPad.tsx'
-import { useClosestHold } from './ClosestLine.tsx'
-import { scoresBeforeClosest } from '../shared/closest.ts'
+import { useReboundHold, useRevealHold } from './useReveal.ts'
 import { ArrivalPhone } from './ArrivalPhone.tsx'
 import { TitlePhone } from './TitlePhone.tsx'
 import { ScoresPhone, useCountedIn } from './ScoresPhone.tsx'
@@ -74,6 +73,7 @@ export type PlayerPreview = {
   practiceNow?: number
   open: boolean
   pressed: boolean
+  revealing?: Revealing
 }
 
 function PickCountdown({ until, now }: { until: number; now: () => number }) {
@@ -138,11 +138,15 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const seats = round?.buzzable ?? state?.duel?.seated
   const spectator = !!seats && !!playerId && !seats.includes(playerId)
   const nameOf = (id: string) => state?.players.find((p) => p.id === id)?.name ?? '?'
-  const buzzableNames = seats?.map(nameOf)
+  const pairNames = state?.duel?.seated?.map(nameOf)
+  const rival = state?.duel?.seated?.includes(playerId ?? '') ? state.duel.seated.find((id) => id !== playerId) : undefined
 
-  const holding = useClosestHold(round, !preview)
+  const hold = useRevealHold(round, now, !preview)
+  const holding = preview ? preview.revealing : hold
   const told = useTold(round, !!preview)
-  const shownState = state && holding ? { ...state, scores: scoresBeforeClosest(state) } : state
+  const before = useRef<State['scores']>()
+  if (state && !holding) before.current = state.scores
+  const shownState = state && holding ? { ...state, scores: before.current ?? scoresBeforeReveal(state) } : state
   const score = key ? shownState?.scores[key] ?? 0 : 0
   const armed = round?.phase === 'ARMED' || round?.phase === 'COLLECTING'
   const pressed = !!round && pressedFor === round.attemptId && !!round.attemptId
@@ -154,6 +158,14 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     play('phone-open')
   }, !preview)
   const open = preview?.open ?? opening.open
+
+  const ownMiss = useRef(preview ? '' : (sessionStorage.getItem('ownMiss') ?? ''))
+  if (round && playerId && isPenalty(round.award) && round.award?.playerId === playerId && ownMiss.current !== round.questionId) {
+    ownMiss.current = round.questionId
+    if (!preview) sessionStorage.setItem('ownMiss', round.questionId)
+  }
+  const team = state?.grouping === 'teams' ? state.teams.find((t) => t.id === key) : undefined
+  const teamMissed = barred && team && ownMiss.current !== round?.questionId ? team.name : undefined
 
   const out = barred && (!round?.award || !!told)
   const outHeard = useRef(false)
@@ -309,8 +321,9 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const reached = state
     ? momentOf(state, { open, settled: true, retired: true, scoresStep })
     : ('idle:welcome' as const)
-  const moment = holding && reached === 'closest:reveal' ? 'closest:guessing' : reached
-  const guessingClosed = holding || round?.truth !== undefined || (!!round?.guessing && now() >= round.guessing.closesAt)
+  const moment = heldMoment(reached, holding)
+  const missHeld = useReboundHold(state, true, !preview) && !pressed
+  const guessingClosed = !!holding || round?.truth !== undefined || (!!round?.guessing && now() >= round.guessing.closesAt)
   const place = shownState && key ? finalePlace(shownState, key) : undefined
   const finale = useFinale(state, now, !preview).step
   const beat = state ? scoresOf(state) : null
@@ -326,7 +339,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     locked: round?.phase === 'LOCKED',
     scored: !!round?.award,
     dead: state?.round.buzzable?.length === 0,
-    buzzableNames,
+    pairNames,
     won,
     deltaMs: mine?.deltaMs,
     pressed,
@@ -350,6 +363,11 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     value: round?.value,
     awardPoints: round?.award && !round.award.penalty ? round.award.points : undefined,
     told: told && told.name !== me?.name ? told : undefined,
+    duel: !!state?.duel?.seated,
+    teamMissed,
+    answerShown: !!(round?.answerShown || round?.answer),
+    rival: rival && nameOf(rival),
+    missHeld,
     waits: title?.waits,
     gain: beat && key ? myScores(beat, key)?.gain : undefined,
   })
@@ -364,6 +382,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     haptic('open')
     play('phone-open')
   }, [picking, round?.questionId, preview])
+  const nominating = moment === 'duel:nominating' && !!state && nominates(state)
   const look = mood === 'barred' && !barred && !frozen && !spectator && !dead && !choice ? 'waiting' : mood
   if (round?.phase === 'COLLECTING' && collecting.current.attemptId !== round.attemptId)
     collecting.current = { attemptId: round.attemptId, at: performance.now() }
@@ -408,16 +427,16 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           <p class="player__question" data-review-id="phone:question"><span>{question}</span></p>
         )}
 
-        {state && <PlayerDuel state={state} playerId={playerId} send={send} />}
+        {state && <PlayerDuel state={state} playerId={playerId} />}
 
-        {moment === 'choice:picking' && (round?.closesAt !== undefined
+        {moment === 'choice:picking' && (round?.closesAt !== undefined && !holding
           ? <PickCountdown until={round.closesAt} now={now} />
           : <p class="player__countdown is-stowed" aria-hidden="true">0</p>)}
         {moment === 'closest:guessing' && round?.guessing && (
           <PickCountdown until={round.guessing.closesAt} now={now} />
         )}
 
-        {moment === 'choice:picking' && myPick === undefined && !frozen && !spectator ? (
+        {moment === 'choice:picking' && myPick === undefined && !holding && !frozen && !spectator ? (
           <div class="player__choices" data-review-id="phone:choices">
             {round!.choices!.map((c, i) => (
               <button key={i} class="choice__cell player__choice" onClick={() => pick(i)}>
@@ -428,6 +447,8 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           </div>
         ) : moment === 'closest:guessing' && myGuess === undefined && !guessingClosed && !frozen && !spectator ? (
           <GuessPad key={round?.questionId} unit={round?.guessing?.unit} plain={!!round?.guessing?.plain} onGuess={guess} />
+        ) : nominating ? (
+          <Nominate state={state} playerId={playerId} send={send} />
         ) : talk ? (
           <Talk
             playerId={playerId}
@@ -455,7 +476,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           />
         )}
 
-        {(!choice || react) && (
+        {(!choice || react) && !nominating && (
           <div class={react && !racing ? 'react-row' : 'react-row is-stowed'} data-review-id="phone:reactions">
             {(Object.keys(QUIZ_REACT_LABEL) as QuizReactKind[]).map((kind) => (
               <button key={kind} class="btn" disabled={cooling} onClick={() => reactWith(kind)}>

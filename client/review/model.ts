@@ -18,6 +18,7 @@ export type ReviewPresentation = {
   open: boolean
   settled: boolean
   retired: boolean
+  revealing?: 'dark' | 'lit'
 }
 
 export type ReviewScenario = {

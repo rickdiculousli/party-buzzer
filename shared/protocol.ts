@@ -68,11 +68,13 @@ export type Round = {
   whole?: string
   image?: string
   answer?: string
+  answerShown?: boolean
   kind?: QuestionKind
   choices?: string[]
   closesAt?: number
   picks?: Record<PlayerId, number>
   correct?: number
+  settledAt?: number
   guessing?: { unit?: string; closesAt: number; plain?: true }
   guesses?: Record<PlayerId, number>
   truth?: number

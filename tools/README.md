@@ -1875,6 +1875,38 @@ A film samples about nine frames a second, so it shows the order and rough
 length of a transition, not a single dropped frame. Sound, haptics and feel
 under a thumb are not captured.
 
+## tools/qa/around.ts
+
+The parts of the quiz around its core, played on the real surfaces and shot at
+every state, for a critic who cannot sit in the room.
+
+  npm run qa:around                                # every stage, into .qa/around/
+  npm run qa:around -- --only duel,items --out .qa/duel
+  npm run qa:around -- --board 1280x720 --phone 360x640 --no-film
+
+Builds the client into a private directory (`--no-build` serves `dist/`
+instead), starts its own server on a spare port with a throwaway state file,
+and opens a board and two phones in headless Chromium: Rick, with a fake
+microphone, and Sam, whose microphone is refused. Five bot players and a bot
+host play beside them. It writes numbered PNGs per surface
+(`009-duel-seated.board.png`, `.rick.png`, `.sam.png`) and a film per
+transition, as `qa:tour` does.
+
+Stages, for `--only`: `ref` (a plain correct answer, for comparison), `dead`
+(a question armed without reading and a read one, each dying with no buzz,
+before and after its answer is shown), `duel`
+(nominations, votes, the seat, a miss and its return to the rebound, the win,
+both missing before and after the answer, the volunteer rule, six nominees), `teams`, `react`, `lockout`, `choice`, `closest`, `picture`,
+`spoken` (reading, the talk dome, a transcript judged right and wrong) and
+`items` (a grant, Freeze, Steal, Shield). A stage that is not named does not
+play. The reader, speech and transcription do not run: the script sends the
+question text, the choices, the picture and the transcript as the host. Items
+beyond the first grant are put in the players' hands directly. The one page
+error it reports, a 409 from `/spoken`, is the fake microphone's clip reaching
+a server with no transcriber.
+
+Sound, haptics and feel under a thumb are not captured.
+
 ## tools/qa/desk.ts
 
 The host desk through a whole night, shot at every state a host passes

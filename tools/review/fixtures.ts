@@ -154,6 +154,20 @@ export function makeReviewScenarios(): ReviewScenario[] {
   rebound.round.armedAt = NOW - 100
   delete rebound.round.held
 
+  const deadArmed = base()
+  deadArmed.round = {
+    questionId: 'review-dead', attemptId: 'review-dead', value: 400, phase: 'IDLE',
+    armedAt: NOW - 20_000, order: [], total: 0, lockedOut: [],
+  }
+  const deadAnswer = 'The Treaty of Westphalia, 1648'
+  const deadArmedAnswer = structuredClone(deadArmed)
+  deadArmedAnswer.round.answer = deadAnswer
+  const deadRead = question('IDLE')
+  deadRead.round.whole = 'Which peace ended the Thirty Years War?'
+  deadRead.round.fragments = ['Which peace ended', 'the Thirty Years War?']
+  const deadReadAnswer = structuredClone(deadRead)
+  deadReadAnswer.round.answer = deadAnswer
+
   const frozen = question()
   frozen.effects = [{ kind: 'frozen', playerId: 'ada', attemptId: frozen.round.attemptId }]
 
@@ -178,6 +192,103 @@ export function makeReviewScenarios(): ReviewScenario[] {
     ],
     missed: [],
   }
+
+  const room = () => {
+    const state = base()
+    state.players = [
+      { id: 'rick', name: 'Rick', hue: 3, connected: true },
+      { id: 'ada', name: 'Ada', hue: 7, connected: true },
+      { id: 'sam', name: 'Sam', hue: 6, connected: true },
+      { id: 'bo', name: 'Bo', hue: 9, connected: true },
+      { id: 'cy', name: 'Cy', hue: 8, connected: true },
+      { id: 'dee', name: 'Dee', hue: 10, connected: true },
+      { id: 'evelyn', name: 'Evelyn', hue: 1, connected: true },
+    ]
+    state.scores = { rick: 0, ada: 400, sam: 0, bo: 0, cy: 0, dee: 0, evelyn: 0 }
+    return state
+  }
+  const opening = (rule: string) => {
+    const state = room()
+    state.duel = { rule, pool: [], missed: [] }
+    return state
+  }
+  const six = room()
+  six.duel = {
+    rule: 'vote',
+    pool: [
+      { playerId: 'ada', votes: ['rick', 'evelyn'], in: false },
+      { playerId: 'sam', votes: ['ada'], in: false },
+      { playerId: 'bo', votes: ['sam'], in: false },
+      { playerId: 'cy', votes: ['bo'], in: false },
+      { playerId: 'dee', votes: ['cy'], in: false },
+      { playerId: 'evelyn', votes: ['dee'], in: false },
+    ],
+    missed: [],
+  }
+  const volunteering = opening('volunteer-backoff')
+  volunteering.duel!.pool = ['rick', 'ada', 'bo'].map((playerId) => ({ playerId, votes: [], in: true }))
+  const drawing = opening('volunteer-random')
+  drawing.duel!.pool = structuredClone(volunteering.duel!.pool)
+  const volunteerIn = opening('volunteer-backoff')
+  volunteerIn.duel!.pool = ['rick', 'ada'].map((playerId) => ({ playerId, votes: [], in: true }))
+  const seated = room()
+  seated.duel = { rule: 'vote', pool: [], missed: [], seated: ['rick', 'ada'] }
+  const duelQuestion = (phase: State['round']['phase']) => {
+    const state = structuredClone(seated)
+    state.round = {
+      questionId: 'review-duel', attemptId: `review-duel-${phase.toLowerCase()}`, value: 400, phase,
+      armedAt: NOW - 1_000, order: [], total: 0, lockedOut: [], buzzable: ['rick', 'ada'],
+    }
+    return state
+  }
+  const duelOpen = duelQuestion('ARMED')
+  const duelAnswering = duelQuestion('LOCKED')
+  duelAnswering.round.order = [{ playerId: 'ada', name: 'Ada', at: NOW - 300, deltaMs: 0 }]
+  duelAnswering.round.total = 1
+  const duelMiss = duelQuestion('ARMED')
+  duelMiss.duel!.missed = ['ada']
+  duelMiss.round.buzzable = ['rick']
+  duelMiss.round.lockedOut = ['ada']
+  duelMiss.round.attemptId = 'review-duel-rebound'
+  duelMiss.round.award = { name: 'Ada', points: -200, penalty: true }
+  duelMiss.scores.ada -= 200
+  const duelWin = structuredClone(duelMiss)
+  duelWin.round.phase = 'IDLE'
+  duelWin.round.lockedOut = []
+  duelWin.round.order = [{ playerId: 'rick', name: 'Rick', at: NOW - 300, deltaMs: 0 }]
+  duelWin.round.award = { name: 'Rick', points: 400 }
+  duelWin.round.answer = 'Jupiter'
+  duelWin.scores.rick += 400
+  const duelBoth = structuredClone(duelMiss)
+  duelBoth.duel!.missed = ['ada', 'rick']
+  duelBoth.round.buzzable = []
+  duelBoth.round.lockedOut = ['ada', 'rick']
+  duelBoth.round.award = { name: 'Rick', points: -200, penalty: true }
+  duelBoth.scores.rick -= 200
+  const duelDead = structuredClone(duelMiss)
+  duelDead.round.phase = 'IDLE'
+  duelDead.round.lockedOut = []
+  const duelAfterDead = opening('vote')
+  duelAfterDead.round = { ...structuredClone(duelMiss.round), phase: 'IDLE', lockedOut: [], answer: 'Jupiter' }
+  delete duelAfterDead.round.buzzable
+  const duelBothAnswer = structuredClone(duelBoth)
+  duelBothAnswer.round.answer = 'Jupiter'
+  const duelTeams = structuredClone(seated)
+  duelTeams.grouping = 'teams'
+  duelTeams.teams = [{ id: 'red', name: 'Red', color: 'var(--id-1)' }, { id: 'blue', name: 'Blue', color: 'var(--id-4)' }]
+  for (const p of duelTeams.players) p.teamId = ['rick', 'bo', 'cy', 'dee'].includes(p.id) ? 'red' : 'blue'
+  duelTeams.scores = { red: 0, blue: 400 }
+  const teamsVoting = structuredClone(duelTeams)
+  delete teamsVoting.duel!.seated
+  teamsVoting.duel!.pool = [
+    { playerId: 'bo', votes: ['rick', 'cy'], in: false },
+    { playerId: 'rick', votes: ['dee'], in: false },
+    { playerId: 'ada', votes: ['sam'], in: false },
+  ]
+  const two = (scenario: ReviewScenario): ReviewScenario => ({
+    ...scenario,
+    phones: scenario.phones.filter((phone) => phone.playerId === 'rick' || phone.playerId === 'sam'),
+  })
 
   const spent = base()
   spent.setlist = {
@@ -205,8 +316,35 @@ export function makeReviewScenarios(): ReviewScenario[] {
 
   const revealed = structuredClone(picking)
   revealed.round.correct = 2
+  revealed.round.paid = { ada: 400, cy: 400 }
   revealed.round.phase = 'IDLE'
   revealed.scores = { ada: 1000, bo: 400, cy: 600, di: 0 }
+
+  const revealedOne = structuredClone(picking)
+  revealedOne.round.picks = { ada: 2, bo: 3, cy: 0 }
+  revealedOne.round.correct = 2
+  revealedOne.round.paid = { ada: 400 }
+  revealedOne.round.phase = 'IDLE'
+  revealedOne.scores = { ada: 1000, bo: 400, cy: 200, di: 0 }
+
+  const revealedSeven = structuredClone(picking)
+  for (const [id, name] of [['ed', 'Ed'], ['fen', 'Fen'], ['gus', 'Gus']]) {
+    revealedSeven.players.push({ id, name, hue: nextHue(revealedSeven.players.map((p) => p.hue)), connected: true })
+  }
+  revealedSeven.round.picks = Object.fromEntries(revealedSeven.players.map((p) => [p.id, 2]))
+  revealedSeven.round.correct = 2
+  revealedSeven.round.paid = Object.fromEntries(revealedSeven.players.map((p) => [p.id, 400]))
+  revealedSeven.round.phase = 'IDLE'
+  revealedSeven.scores = Object.fromEntries(revealedSeven.players.map((p) => [p.id, (picking.scores[p.id] ?? 0) + 400]))
+
+  const revealedNobody = structuredClone(picking)
+  revealedNobody.round.fragments = ['Which of these elements is a noble gas?']
+  revealedNobody.round.whole = 'Which of these elements is a noble gas?'
+  revealedNobody.round.choices = ['Nitrogen', 'Chlorine', 'Krypton, the hidden one from the right-hand column', 'Oxygen']
+  revealedNobody.round.picks = { ada: 0, bo: 0, cy: 1 }
+  revealedNobody.round.correct = 2
+  revealedNobody.round.paid = {}
+  revealedNobody.round.phase = 'IDLE'
 
   const guessing = question()
   for (const [id, name] of [['di', 'Di'], ['ed', 'Ed'], ['fen', 'Fen'], ['gus', 'Gus']]) {
@@ -586,15 +724,42 @@ export function makeReviewScenarios(): ReviewScenario[] {
     build('wrong-hold', 'Wrong answer hold', wrong, at({ settled: true })),
     build('rebound', 'Rebound with lockout', rebound, at({ open: true })),
     { ...build('rebound-reactions', 'Rebound with lockout, eight reactions', rebound, at({ open: true })), reactions: reacting(8), practiceNow: PULSE_NOW },
+    build('dead-armed', 'Time up with no buzz, no answer shown', deadArmed, at({ retired: true })),
+    build('dead-armed-answer', 'Time up with no buzz, the answer shown', deadArmedAnswer, at({ retired: true })),
+    build('dead-read', 'A read question dies, no answer shown', deadRead, at({ retired: true })),
+    build('dead-read-answer', 'A read question dies, the answer shown', deadReadAnswer, at({ retired: true })),
     build('frozen', 'Frozen by an item', frozen, at({ open: true })),
     build('duel', 'Duel selection', duel, at()),
     build('faceoff', 'Face-off seated', faceoff, at()),
+    two(build('duel-open-vote', 'Duel opens, the room votes, no votes yet', opening('vote'), at())),
+    two(build('duel-open-volunteer', 'Duel opens, volunteers, nobody in yet', opening('volunteer-backoff'), at())),
+    two(build('duel-open-host', 'Duel opens, the host picks', opening('host-pick'), at())),
+    two(build('duel-open-after-dead', 'Duel opens over a question nobody got, no votes yet', duelAfterDead, at({ retired: true }))),
+    two(build('duel-six', 'Duel votes, six to choose from', six, at())),
+    two(build('duel-volunteer-in', 'Duel volunteers, two in', volunteerIn, at())),
+    two(build('duel-volunteers-in', 'Duel volunteers, three in', volunteering, at())),
+    two(build('duel-volunteers-drawn', 'Duel volunteers drawn at random, three in', drawing, at())),
+    two(build('duel-seated', 'Duel seated, standing by', seated, at())),
+    two(build('duel-buzzers-open', 'Duel question, buzzers open', duelOpen, at({ open: true }))),
+    two(build('duel-answering', 'Duel question, Ada answering', duelAnswering, at())),
+    two(build('duel-miss', 'Duel question, Ada misses', duelMiss, at({ open: true }))),
+    two(build('duel-rebound', 'Duel rebound, Rick may buzz', duelMiss, at({ open: true, retired: true }))),
+    phonesOf(build('duel-dead-after-miss', 'Duel, Ada misses and time runs out on Rick', duelDead, at({ retired: true })), 'rick', 'ada', 'sam'),
+    two(build('duel-win', 'Duel won on the rebound', duelWin, at())),
+    two(build('duel-both-missed', 'Duel, both missed', duelBoth, at({ retired: true }))),
+    two(build('duel-both-missed-answer', 'Duel, both missed, the answer shown', duelBothAnswer, at({ retired: true }))),
+    two(build('duel-teams-voting', 'Teams duel, each side votes', teamsVoting, at())),
+    two(build('duel-teams', 'Teams duel seated', duelTeams, at())),
     build('setlist-complete', 'Setlist complete', spent, at()),
     build('finale-third', 'Finale, 3rd called', third, at()),
     build('finale-second', 'Finale, 2nd called', second, at()),
     build('choice-picking', 'Choice question, picking', picking, at({ open: true })),
     build('choice-closing', 'Choice question, last three seconds', closing, at({ open: true })),
-    build('choice-reveal', 'Choice question, revealed', revealed, at()),
+    build('choice-reveal', 'Choice question, revealed, two right', revealed, at()),
+    build('choice-reveal-one', 'Choice question, revealed, one right', revealedOne, at()),
+    build('choice-reveal-seven', 'Choice question, revealed, seven right', revealedSeven, at()),
+    build('choice-reveal-nobody', 'Choice question, revealed, nobody right, a long answer', revealedNobody, at()),
+    build('choice-reveal-playing', 'Choice question, the reveal still playing', revealedOne, at({ revealing: 'dark' })),
     build('closest-guessing', 'Closest question, guessing', guessing, at({ open: true })),
     build('closest-reveal', 'Closest question, revealed', lined, at()),
     build('closest-crowd', 'Closest question, a tied crowd', tied, at()),
