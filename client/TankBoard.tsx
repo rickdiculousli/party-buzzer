@@ -2,6 +2,7 @@ import { useRef } from 'preact/hooks'
 import type { MinigameFrame } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
+import { MatchClock, MatchCount } from './MatchClock.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { coverPath, nearestAngleDegrees } from './tank-control.ts'
 import { colorForPlayer, playerName } from './ui.ts'
@@ -38,8 +39,6 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
   blasts.current = blasts.current.filter((blast) => now() - blast.at < BLAST_MS)
 
   const nameOf = (id: string) => playerName(state, id)
-  const remaining = session.endsAt ? Math.max(0, Math.ceil((session.endsAt - now()) / 1000)) : session.options.durationSec
-  const countdown = session.startsAt ? Math.max(0, Math.ceil((session.startsAt - now()) / 1000)) : 0
 
   if (session.phase === 'results') return (
     <main class="bow-results">
@@ -60,7 +59,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
     <main class="bow-board">
       <header class="bow-board__header">
         <strong>Tank battle</strong>
-        <span>{session.phase === 'ready' ? 'Ready' : session.phase === 'countdown' ? `Starts in ${countdown}` : `${remaining}s`}</span>
+        <MatchClock session={session} now={now} />
       </header>
       <svg class="bow-field" viewBox="0 0 1600 900" aria-label="Shared tank field">
         <rect width="1600" height="900" class="bow-field__ground" />
@@ -105,6 +104,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
         {blasts.current.map((blast, index) => (
           <circle key={index} cx={blast.x} cy={blast.y} r={blast.radius} class="tank-field__blast" opacity={1 - (now() - blast.at) / BLAST_MS} />
         ))}
+        <MatchCount session={session} now={now} x={800} y={527} />
       </svg>
       {join && <JoinCode small />}
     </main>

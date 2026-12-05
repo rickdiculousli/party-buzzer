@@ -1,6 +1,7 @@
 import type { MinigameFrame } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
+import { MatchClock, MatchCount } from './MatchClock.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { colorForPlayer, playerName } from './ui.ts'
 import { aimDegrees } from './bow-control.ts'
@@ -22,8 +23,6 @@ function Arrow({ arrow, color }: { arrow: BoardFrame['arrows'][number]; color: s
 export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
   const session = state.minigame!
   const board = matchFrame(frame, 'bow', 'board', session.matchId)
-  const remaining = session.endsAt ? Math.max(0, Math.ceil((session.endsAt - now()) / 1000)) : session.options.durationSec
-  const countdown = session.startsAt ? Math.max(0, Math.ceil((session.startsAt - now()) / 1000)) : 0
 
   if (session.phase === 'results') return (
     <main class="bow-results">
@@ -44,7 +43,7 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
     <main class="bow-board">
       <header class="bow-board__header">
         <strong>Bow</strong>
-        <span>{session.phase === 'ready' ? 'Ready' : session.phase === 'countdown' ? `Starts in ${countdown}` : `${remaining}s`}</span>
+        <MatchClock session={session} now={now} />
       </header>
       <svg class="bow-field" viewBox="0 0 1600 900" aria-label="Shared bow field">
         <rect width="1600" height="900" class="bow-field__ground" />
@@ -71,6 +70,7 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
           </g>
         })}
         {board?.arrows.map((arrow) => <Arrow key={arrow.id} arrow={arrow} color={colorForPlayer(state, arrow.playerId)} />)}
+        <MatchCount session={session} now={now} x={800} y={527} />
       </svg>
       {join && <JoinCode small />}
     </main>

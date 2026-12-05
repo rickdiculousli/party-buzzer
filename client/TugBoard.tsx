@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { MinigameFrame, TugSide } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
+import { MatchClock, MatchCount, useOnChange } from './MatchClock.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { play } from './sound.ts'
 import { NO_CROSSING, easeToward, follow, lean, tense as strained, watchCrossing, type Crossing, type Rope } from './tug.ts'
@@ -54,15 +55,6 @@ function useDrawn(board: BoardFrame | null, onSwing: () => void): Drawn {
   return drawn
 }
 
-function useOnChange<T>(value: T, fire: (value: T) => void, mounted: T = value) {
-  const seen = useRef(mounted)
-  useEffect(() => {
-    if (seen.current === value) return
-    seen.current = value
-    fire(value)
-  }, [value])
-}
-
 function SideCard({ side, effort, state }: { side?: TugSide; effort: number; state: MinigameBoardProps['state'] }) {
   return (
     <section class="tug-side" style={{ color: side?.color ?? 'var(--dim)' }}>
@@ -90,7 +82,6 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
   const winner = arrived ? board?.winner : undefined
 
   useOnChange(session.phase, (phase) => {
-    if (phase === 'playing') play('stamp')
     if (phase === 'results' && session.results?.some((r) => r.points > 0)) play('award', { offsetMs: AWARD_AFTER_WIN_MS })
   })
   useOnChange(winner, (w) => { if (w === 0 || w === 1) play('podium') }, board?.winner)
@@ -123,8 +114,6 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
   }
 
   const decided = winner !== undefined
-  const remaining = Math.max(0, Math.ceil(((board?.endsAt ?? session.endsAt ?? 0) - now()) / 1000))
-  const countdown = session.startsAt ? Math.max(0, Math.ceil((session.startsAt - now()) / 1000)) : 0
   const flagX = CENTRE + rope.x * MARK_DISTANCE
   const verdict = !decided || !sides ? null : winner === null ? 'Draw' : `${sides[winner].name} wins`
 
@@ -132,7 +121,7 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
     <main class={verdict ? 'tug-board is-decided' : 'tug-board'}>
       <header class="tug-board__header">
         <strong class="tug-board__title">Tug of war</strong>
-        {session.phase === 'playing' && !decided && <span key={remaining <= 5 ? remaining : 'clock'} class={remaining <= 5 ? 'tug-clock fx-pop' : 'tug-clock'}>{remaining}</span>}
+        <MatchClock session={session} now={now} endsAt={board?.endsAt ?? session.endsAt} hidden={decided} />
       </header>
       <svg class="tug-field" viewBox="0 0 1600 500" aria-label="Tug of war rope">
         <line x1={CENTRE} y1="60" x2={CENTRE} y2="440" class="tug-field__centre" />
@@ -159,9 +148,7 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
           </g>
           <circle r="15" class="tug-flag__knot" />
         </g>
-        {session.phase === 'countdown' && countdown > 0 && (
-          <text key={countdown} x={CENTRE} y="190" class="tug-field__count fx-pop">{countdown}</text>
-        )}
+        <MatchCount session={session} now={now} x={CENTRE} y={190} />
       </svg>
       {verdict && (
         <div class="tug-board__verdict">
