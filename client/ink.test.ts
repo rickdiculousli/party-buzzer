@@ -164,7 +164,7 @@ test('the call names the team, the action and who does what', () => {
   assert.deepEqual(callLine(view({ at: 'over', winner: null }), named).team, null)
   assert.deepEqual(callLine(view({ at: 'choose', options: ['ask', 'guess'] }), named), { team: 'sun', action: 'Ask or guess', line: 'Jax, Kai and Tia vote: ask Ivy for a clue, or guess the word.' })
   assert.deepEqual(callLine(view({ at: 'choose', options: ['guess', 'redraw'] }), named), { team: 'sun', action: 'Guess or redraw', line: 'Too few prompts to ask. Jax, Kai and Tia vote: guess, or redraw the hand.' })
-  assert.deepEqual(callLine(view({ at: 'choose', options: ['guess'] }), named), { team: 'sun', action: 'Guess', line: 'Too few prompts to ask. Jax, Kai and Tia guess the word.' })
+  assert.deepEqual(callLine(view({ at: 'choose', options: ['guess'] }), named), { team: 'sun', action: 'Vote to guess', line: 'Too few prompts to ask. Jax, Kai and Tia guess the word.' })
   assert.deepEqual(ballotCells({ at: 'choose', options: ['guess'] }, { votes: [], leading: null }).map((cell) => cell.word), ['Guess'])
 })
 
@@ -207,7 +207,7 @@ test('the ballot has a cell per open option, each with its voters, and marks the
 test('while a team votes, the line under the head names who is awaited, then says the vote is split', () => {
   const crew = { sun: { writer: 'ada', guessers: ['bo', 'cy'] }, moon: { writer: 'lux', guessers: ['rex', 'mo', 'sol', 'zed', 'uma'] } }
   const choose = (ballot: InkBallotView, turn: InkTeamName = 'sun') => callLine({ turn, row: 2, step: { at: 'choose', options: ['ask', 'guess', 'redraw'] }, roster: crew, ballot }, named).line
-  assert.equal(choose({ votes: [], leading: null }), 'Bo and Cy vote: ask Ada for a clue, or guess the word.')
+  assert.equal(choose({ votes: [], leading: null }), 'Bo and Cy vote: ask Ada for a clue, guess the word, or redraw the hand.')
   assert.equal(choose({ votes: [{ player: 'bo', choice: 'ask' }], leading: 'ask' }), 'Waiting for Cy.')
   assert.equal(choose({ votes: [{ player: 'rex', choice: 'ask' }], leading: 'ask' }, 'moon'), 'Waiting for Mo, Sol and 2 more.')
   assert.equal(choose({ votes: [{ player: 'cy', choice: 'guess' }, { player: 'bo', choice: 'ask' }], leading: 'guess' }), 'Split vote: hold to take Guess.')

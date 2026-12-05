@@ -94,7 +94,7 @@ function InkTurn({ lead }: { lead: boolean }) {
 
 export const INK_SCENARIOS: Scenario[] = [
   { id: 'ink-turn-cross', family: 'Minigames', label: 'Phantom Ink: the turn crosses', subject: '.ink-board', dials: [],
-    note: 'Sun ends a clue; the light crosses to Moon’s set: Sun’s ring fades and its set dims while Moon’s set brightens and takes its ring. The monitor closes and Moon’s ballot tunes in in its place, ASK, GUESS and REDRAW in full chalk, and the line under the head reads “Eve and Fay vote: ask Di for a clue, or guess the word.”; the call stays stacked at its left and reads MOON / ASK OR GUESS, in the same fade as the rings.',
+    note: 'Sun ends a clue; the light crosses to Moon’s set: Sun’s ring fades and its set dims while Moon’s set brightens and takes its ring. The monitor closes and Moon’s ballot tunes in in its place, ASK, GUESS and REDRAW in full chalk, and the line under the head reads “Eve and Fay vote: ask Di for a clue, guess the word, or redraw the hand.”; the call stays stacked at its left and reads MOON / ASK OR GUESS, in the same fade as the rings.',
     render: (lead) => <InkReplay lead={lead} from={SUN_WRITING} to={MOON_VOTING} /> },
   { id: 'ink-miss-hold', family: 'Minigames', label: 'Phantom Ink: a wrong letter holds', subject: '.ink-board', dials: [],
     note: 'Bo types a wrong third letter. The server already gives Moon the turn; the board holds Sun for one second: its set takes the tally ring, a flare cools over the hold, the monitor shows the guess with the wrong letter struck in red, takes a tally bezel and a flare that cools over the hold, its signal shakes once, and the call reads SUN / MISSED. Then the monitor closes, the light crosses to Moon and Moon’s ballot opens where the monitor stood.',

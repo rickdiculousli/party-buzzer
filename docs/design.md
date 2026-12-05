@@ -1769,7 +1769,8 @@ the head (`callLine`) says what is awaited. Ask or guess gets one cell per
 option the step offers (`inkChoices` in `shared/ink.ts`, the same rule the
 server refuses by): Ask only while the team holds two prompts, Redraw only
 while the team may still redraw. Without Ask the call reads "Guess or redraw"
-or "Guess" and the line starts "Too few prompts to ask."; a lone Guess is
+or "Vote to guess" (so the call never repeats the lone cell's word) and the line
+starts "Too few prompts to ask."; with Ask the line names every option offered; a lone Guess is
 still a vote, with one cell. Each cell holds the option's word
 in the display face and under it the names of the guessers who chose it,
 each in the player's colour, popped in once as the vote lands (`fx-pop`).

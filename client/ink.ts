@@ -142,7 +142,7 @@ export function callLine(
     case 'peekPick': return { team, action: 'Peeking', line: `${crew} pick a clue to get one more letter.` }
     case 'peekWrite': return { team, action: 'Peeking', line: `${nameOf(view.roster[s.team].writer)} adds one letter to row ${s.row + 1} of ${TEAM_LABEL[s.team]}’s clues.` }
     case 'choose': return { team, action: voteTitle(s.options), line: voteLine(view, nameOf) ?? (
-      s.options.includes('ask') ? `${crew} vote: ask ${writer} for a clue, or guess the word.`
+      s.options.includes('ask') ? `${crew} vote: ask ${writer} for a clue, ${s.options.includes('redraw') ? 'guess the word, or redraw the hand' : 'or guess the word'}.`
       : s.options.includes('redraw') ? `Too few prompts to ask. ${crew} vote: guess, or redraw the hand.`
       : `Too few prompts to ask. ${crew} guess the word.`) }
     case 'offer': return { team, action: 'Picking prompts', line: voteLine(view, nameOf) ?? `Each guesser picks two prompts for ${writer}.` }
@@ -158,7 +158,7 @@ export function callLine(
 }
 
 export const voteTitle = (options: string[]) =>
-  options.includes('ask') ? 'Ask or guess' : options.includes('redraw') ? 'Guess or redraw' : 'Guess'
+  options.includes('ask') ? 'Ask or guess' : options.includes('redraw') ? 'Guess or redraw' : 'Vote to guess'
 
 const BALLOT_WORD: Record<string, string> = { ask: 'Ask', guess: 'Guess', redraw: 'Redraw' }
 
