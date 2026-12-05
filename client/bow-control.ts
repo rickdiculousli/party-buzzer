@@ -1,7 +1,5 @@
 import { ordinal } from './ui.ts'
 
-export const aimDegrees = (angle: number) => angle * 65
-
 export const MIN_DRAW = 0.15
 
 export const looses = (tension: number) => tension >= MIN_DRAW

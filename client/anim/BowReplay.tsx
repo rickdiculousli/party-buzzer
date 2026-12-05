@@ -60,7 +60,7 @@ function useReplay(lead: boolean, n: number, loopMs: number, endsIn: number, mak
 
 export function BowReplay({ lead, script }: { lead: boolean; script: BowScript }) {
   const done = useRef(new Set<Shot>())
-  const { view, live } = useReplay(lead, script.players, script.loopMs, script.endsAt, () => {
+  const { view } = useReplay(lead, script.players, script.loopMs, script.endsAt, () => {
     done.current = new Set()
     return bowWorld(script)
   }, (world) => drive(world, script, done.current), boardFrame)
