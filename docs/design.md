@@ -1834,9 +1834,9 @@ when no TV has it), the setlist rail (`.desk-rail`, section 5), and the Games
 (`G`) and Players (`L`) buttons, brass while their drawer is open.
 
 **Bottom strip** (`.desk-tape`). Undo with its `Z` cap names the step it takes
-back, with the next steps after it in muted text; for a few seconds after a
-press it reads `Took back …`. It is off during a match and offline, and says
-so. Mute (`M`), volume and music sit at the right.
+back, with the next steps after it in muted text. Once the box confirms an
+undo, `Took back …` stands beside it for a few seconds and Undo stays
+pressable. It is off during a match and offline, and says so. Mute (`M`), volume and music sit at the right.
 
 **Undo is server-side**, goes back 20 host actions, and names the one it takes
 back (`Correct · Bea +100`, `Removed Bea`, `Value 300`). A run of one setting
@@ -1855,7 +1855,8 @@ the setlist as a table under one header row; a refusal that covers the whole
 drawer (a round in flight) is said once at its top and the fields dim. Players
 is one row per player: lamp, name field, score stepper and a dim Remove, then
 a dashed `Removed Bea` row with its own Undo while that removal is the newest
-step, then Play as teams with its team rows. `#games` and `#players` in the
+step, then Play as teams with its team rows, Open lobby for a late phone, and
+Clear night. `#games` and `#players` in the
 URL open them. The drawer spaces its blocks itself, so no control inside it
 sets its own margin. The teams switch and Add team sit together; a control
 separated from the switch that enables it reads as belonging to neither.

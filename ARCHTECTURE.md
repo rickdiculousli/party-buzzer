@@ -588,12 +588,17 @@ go, the room list and the board all ask it.
 command (the go, pause, a drawer, close, undo, mute) or to an ordered list of
 step ids, and `stepFor` fires the first of those steps that `goOf` offers, so
 changing a key is one row. `capFor` gives the key cap a step's button shows,
-from the same table. `keyHit` decides whether a press acts: never offline or
-on key repeat; with a drawer open only undo, mute, close and the drawer keys;
-never on a refused step. The sleep rule: Space and N do nothing for
+from the same table. `keyHit` decides whether a press acts: never on key
+repeat; offline only the drawer keys and close, which send no message; with a
+drawer open only undo, mute, close and the drawer keys; never on a refused
+step. The sleep rule: Space, N and a click on the slab do nothing for
 `ASLEEP_MS` after the go or the answering player changes, so a double tap
 cannot skip the step that just appeared, and the slab shows itself asleep for
-that time. Keys never fire while focus is in a text field, a select or a
+that time. `goOf` adds Cancel duel to the other steps whenever a pair is
+seated and the server would accept it. `refuses(closeDuel)` answers
+`duel-no-pair` for a pair that cannot be seated (not both in, the same
+player twice, one team) and for a draw with fewer than two to draw from, so
+the desk says why before the press and the hub refuses it after. Keys never fire while focus is in a text field, a select or a
 `contenteditable`, or with a modifier held.
 
 `desk.boards` is host-only and built in `viewFor` with the rest of `desk`; the
