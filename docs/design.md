@@ -1635,8 +1635,10 @@ one element it marks `data-handover-headline`.
 old one as it fades. No light.
 
 Under reduced motion, and in a frozen review, both boundaries are cuts, and
-the scores beat's rows are there at the cut. A board that joins a beat late
-counts the rows' wait from the beat's start.
+the scores beat's rows are there at the cut. The rows' wait runs from the
+board's own change, so a board that gets the close late still sees the stage
+rise first; a board that joins a beat after its rows were due (a reload) has
+no change to wait for and brings them up at once.
 
 ### Set dressing — props on the studio floor
 

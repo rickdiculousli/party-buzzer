@@ -17,7 +17,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
   since?: number
   still?: boolean
 }) {
-  const [late] = useState(Math.max(0, since))
+  const [late] = useState(since >= scores.lead ? since : 0)
   const lead = reduced() ? 0 : scores.lead
   const list = useRef<HTMLOListElement>(null)
   const loud = useRef(sound)
