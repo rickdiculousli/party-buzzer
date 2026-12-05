@@ -1494,9 +1494,10 @@ seat's cards on the side away from that seat's bet, never in the gap between
 two players' things (section 1, "How a frame is read": nothing almost
 touches). A bet's amount shows when its chips land, and a call that
 closes the betting slides once, from the seat into the pot. A seat is a
-name, a stack at wall size and one row of notes; the notes, the "+N" stamp
-and the win % hang below the stack, so the name and stack never move. What
-a seat said clears when its betting round closes.
+name and a stack at wall size. It carries no note of what it did: chips
+with a number say a bet or a blind, the line says a check or a fold, and a
+folded seat is dim with no cards. "Away", the "+N" stamp and the win % hang
+below the stack at the stack's size, so the name and stack never move.
 
 **Whose turn.** The pool at the actor's seat takes their colour, their name
 steps up, and a ring beside the seat drains with their clock; its last five

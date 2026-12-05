@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { PokerFeedEntry, PokerSeatView } from '../shared/protocol.ts'
-import { allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, roundSaid, seatPositions, stackShown, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
+import { allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, seatPositions, stackShown, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
 
 function line(dx: number, dy: number, ms: number, t0 = 0): TracePoint[] {
   const steps = Math.max(1, Math.round(ms / 10))
@@ -271,15 +271,6 @@ test('each win % is held until the card that changed it has turned', () => {
   assert.equal(show({ board: ['2c', '3c', '4c', '5c'], equity: turn }, 4), turn)
   assert.equal(show({ board: ['2c', '3c', '4c', '5c', '6c'], equity: null }, 5), null)
   assert.equal(show({ handNo: 2, board: ['2c', '3c', '4c'], equity: turn }, 0), null, 'a new hand forgets the last one')
-})
-
-test('what a seat said clears when the betting round closes and ignores the round before', () => {
-  const feed = [...BLINDS, { player: 'a', kind: 'call' as const, amount: 20 }, { player: 'b', kind: 'check' as const }, { player: 'a', kind: 'bet' as const, amount: 40 }]
-  const betting = { seats: [{ ...seat('a'), bet: 40 }, seat('b')] }
-  assert.deepEqual([...roundSaid(view(betting, feed), 4)].map(([id, entry]) => [id, entry.kind]), [['a', 'bet']])
-  assert.deepEqual([...roundSaid(view(betting, feed), 0).keys()], ['a', 'b'])
-  assert.deepEqual([...roundSaid(view({}, feed), 0).keys()], ['b'], 'a bet whose chips are gathered is the round before')
-  assert.equal(roundSaid(view({ ...betting, phase: 'reveal' }, feed), 0).size, 0)
 })
 
 test('the win cue waits for the call and the bust cue plays with its stamp, not with the next deal', () => {
