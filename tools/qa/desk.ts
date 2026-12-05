@@ -520,6 +520,15 @@ try {
     await shot('night-over', 'The podium is done: Keep playing, Replay finale or New night')
   })
 
+  await stage('below', async () => {
+    const { players, scores } = host.state()!
+    for (const p of players) act({ a: 'setScore', key: p.id, score: p.name === 'Milo' ? -100 : 0 })
+    await sleep(400)
+    await shot('below-zero', 'Every score at or below zero: one penalty and no places')
+    for (const p of players) act({ a: 'setScore', key: p.id, score: scores[p.id] ?? 0 })
+    await sleep(300)
+  })
+
   await stage('offline', async () => {
     let cut = false
     const sockets: WebSocketRoute[] = []
