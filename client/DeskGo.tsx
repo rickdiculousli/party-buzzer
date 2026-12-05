@@ -53,12 +53,14 @@ function Card({ state, card, meter, offline, lostFor, now }: { state: State; car
   )
 }
 
-function Menu({ label, steps, send }: { label: string; steps: Go[]; send: (m: GoSend) => void }) {
+function Menu({ label, steps, send, refuse }: { label: string; steps: Go[]; send: (m: GoSend) => void; refuse: (why: string) => void }) {
   return (
     <select class="input desk-also__menu" aria-label={label} value=""
       onChange={(e) => {
-        const step = steps[Number((e.target as HTMLSelectElement).value)]
-        if (step) send(step.action)
+        const menu = e.target as HTMLSelectElement
+        const step = steps[Number(menu.value)]
+        menu.blur()
+        if (step) step.refusal ? refuse(REFUSAL_TEXT[step.refusal]) : send(step.action)
       }}>
       <option value="" disabled>{label}</option>
       {steps.map((step, i) => <option key={step.label} value={i}>{step.label}</option>)}
@@ -104,7 +106,7 @@ export function DeskGo({ state, moves, card, meter, send, asleep, offline, lostF
     <div class={cls} data-desk="also">
       {also.map((s, i) => !s.menu
         ? <Step key={s.id} step={s} moves={moves} send={send} refuse={refuse} off={offline} />
-        : also.findIndex((x) => x.menu === s.menu) === i && <Menu key={s.menu} label={s.menu} steps={also.filter((x) => x.menu === s.menu)} send={send} />)}
+        : also.findIndex((x) => x.menu === s.menu) === i && <Menu key={s.menu} label={s.menu} steps={also.filter((x) => x.menu === s.menu)} send={send} refuse={refuse} />)}
     </div>
   )
   return (

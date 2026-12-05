@@ -106,12 +106,12 @@ export function refuses(s: State, a: HostAction): Refusal | null {
       if (s.games.length > 0 && !s.games.some((g) => g.id === a.id)) return 'unknown-mode'
       return null
 
-    case 'openDuel':
+    case 'openDuel': {
       if (idle) return idle
-      if (s.duelRules.length > 0 && !s.duelRules.some((r) => r.id === a.rule)) {
-        return 'unknown-duel-rule'
-      }
-      return null
+      const rule = s.duelRules.find((r) => r.id === a.rule)
+      if (s.duelRules.length > 0 && !rule) return 'unknown-duel-rule'
+      return rule?.entry === 'none' && rule.resolve === 'random' && !pairable(s) ? 'duel-no-pair' : null
+    }
 
     case 'closeDuel':
       if (!s.duel) return 'no-duel'

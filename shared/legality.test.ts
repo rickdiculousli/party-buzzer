@@ -239,6 +239,26 @@ test('arm waits for a duel\'s pair and is legal once it is seated', () => {
   assert.equal(refuses(s, { a: 'arm' }), null)
 })
 
+test('Random draw opens only with two to draw from, on two teams on a team night; volunteers wait for their window', () => {
+  const s = room()
+  s.duelRules = [
+    { id: 'random', name: 'Random draw', entry: 'none', resolve: 'random' },
+    { id: 'volunteer-random', name: 'Volunteers, random draw', entry: 'volunteer', resolve: 'random' },
+  ]
+  const random: HostAction = { a: 'openDuel', rule: 'random' }
+  assert.equal(refuses(s, random), null)
+  s.players[1].connected = false
+  assert.equal(refuses(s, random), 'duel-no-pair')
+  assert.equal(refuses(s, { a: 'openDuel', rule: 'volunteer-random' }), null)
+  s.players[1].connected = true
+  s.grouping = 'teams'
+  s.players[0].teamId = 'sun'
+  s.players[1].teamId = 'sun'
+  assert.equal(refuses(s, random), 'duel-no-pair')
+  s.players[1].teamId = 'moon'
+  assert.equal(refuses(s, random), null)
+})
+
 test('every code in the union is covered by a case', () => {
   const codes: Refusal[] = [
     'not-idle', 'no-leader', 'already-scored', 'nothing-held',
