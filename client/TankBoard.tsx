@@ -292,7 +292,6 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
   const root = useRef<HTMLElement>(null)
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
   const [, again] = useState(0)
-  const angleMatch = useRef('')
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const arrive = (id: number) => {
     const line = lines.current.find((l) => l.id === id)
@@ -315,17 +314,6 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
     return { x: (plate.left + plate.width / 2 - set.left) * 1600 / set.width, y: (plate.bottom - set.top) * 900 / set.height }
   }
 
-  if (angleMatch.current !== session.matchId) {
-    angleMatch.current = session.matchId
-    angles.current.clear()
-    trails.current.clear()
-    gunAt.current.clear()
-    lands.current.clear()
-    lines.current = []
-    settle.current = 0
-    fx.current = []
-    seen.current = null
-  }
   const t = performance.now()
 
   if (board && seen.current !== board) {
