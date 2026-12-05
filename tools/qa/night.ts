@@ -224,6 +224,8 @@ try {
     await film('tug-ready-wait', 4000, 650, B, R)
     zed.cut()
     await sleep(700)
+    const opening = film('match-open', 2600, 110, B, R)
+    await sleep(700)
     act({ a: 'startMinigame' })
     await until((s) => s.minigame?.phase === 'countdown')
     await sleep(400)
@@ -233,6 +235,7 @@ try {
     const pullers = ['Ada', 'Bo', 'Cy'].filter((name) => rivals.includes(bots.get(name)!.playerId))
     console.log(`  tug: ${pullers.join(', ') || 'no bot'} pull against the leader's side`)
     const tugging = pull(pullers.length ? pullers : ['Ada', 'Bo', 'Cy'], 7)
+    await opening
     await film('tug-countdown', 3200, 300, B, R)
     await sleep(2500)
     await zed.restore()
@@ -244,8 +247,10 @@ try {
     await film('tug-results-wait', 4000, 650, B, R)
     zed.cut()
     await sleep(500)
+    const closing = film('match-close', 9500, 250, B, R, N)
+    await sleep(500)
     act({ a: 'closeMinigame' })
-    await film('match-close', 9000, 250, B, R, N)
+    await closing
     await zed.restore()
     await shot('after-tug', B, R, Z, H)
 
@@ -337,11 +342,14 @@ try {
     await landing
     await shot('auto-ready-some', B, R, N)
     await film('auto-ready-wait', 4000, 650, B, N)
+    const starting = film('auto-match-open', 3000, 110, B, N)
+    await sleep(500)
     bots.get('Cy')!.send({ t: 'minigameLobby', change: { do: 'ready', on: true } })
     await zed.page.locator('[data-review-id="phone:ready"]').tap()
     await nia.page.locator('[data-review-id="phone:ready"]').tap()
     await until((s) => s.minigame?.phase === 'countdown')
     const tugging = pull(['Ada', 'Bo', 'Cy'], 7)
+    await starting
     await film('auto-countdown', 3400, 300, B, N)
     await tugging
     await until((s) => s.minigame?.phase === 'results', 15000)

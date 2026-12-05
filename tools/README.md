@@ -1936,11 +1936,13 @@ Parts, for `--only`:
   and of the board.
   The close of the first quiz block and of the Tug of war are filmed for
   nine seconds on the board and two phones, long enough to hold the scores
-  beat and the hand-over to what follows.
+  beat and the hand-over to what follows. The Tug film starts on the match's
+  result, and `match-open` films the title card giving way to the match.
 - `auto`: the same seams with autoplay on: the title cards, a film of the Tug
   title card's entrance as the scores beat ends, a film of three Ready lights
-  landing one after another, the card with half the players ready, and a match
-  that closes itself, filmed through its scores beat into the next title card.
+  landing one after another, the card with half the players ready, the last
+  Ready presses through to the countdown (`auto-match-open`), and a match that
+  closes itself, filmed through its scores beat into the next title card.
 - `doors`: with no setlist, each minigame's title card in turn. A minigame
   that does not open is logged and skipped.
 
