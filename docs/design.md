@@ -1483,9 +1483,12 @@ then the number, so no chips lie right of the board cards; the pile grows
 leftward, away from the word. The slot gives way to a hero line when the table has something to call: "All in" in tally,
 blinds going up and "Heads up" in tungsten, the winner's name in their
 colour. The line, below the board cards, says the last action with the
-player's name in their colour ("Cy raises to 240") and, at the winner's call,
-the hand and the amount in brass, with any other winner and their amount
-beneath. The gold oval is the betting line: hole cards lie on it or outside,
+player's name in their colour ("Cy raises to 240"), then about 1.2 s later
+crossfades to the decision in hand (`toAct`): "Bo to call 240", what that
+player must add capped by their stack, or "Bo to act" with nothing to call. A
+shove's line holds for its 900 ms and passes with the lamp. With no seat to
+act it keeps the last action. At the winner's call it says the hand and the
+amount in brass, with any other winner and their amount beneath. The gold oval is the betting line: hole cards lie on it or outside,
 and a bet's chips are pushed across it, between the seat and the pot, just
 inside the line. A seat at or near the top or bottom centre has a slot in
 that lane, so its chips sit beside its own cards instead, on the side away

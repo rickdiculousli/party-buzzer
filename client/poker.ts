@@ -207,7 +207,15 @@ export function stackShown(view: PokerShared, moment: PokerMoment, player: Playe
 export const lastAction = (view: PokerShared, moment: PokerMoment): PokerFeedEntry | null =>
   handFeed(view.feed).findLast((entry) => moment.at !== 'showdown' || (entry.kind !== 'win' && entry.kind !== 'bust')) ?? null
 
-export const ODDS_HOLD = { flopMs: 2_100, streetMs: 1_600 }
+export function toAct(view: PokerShared): { player: PlayerId; words: string } | null {
+  const seat = view.phase === 'bet' && !view.runout ? view.seats.find((s) => s.player === view.actor) : undefined
+  if (!seat) return null
+  const high = Math.max(view.street === 'preflop' ? view.bb : 0, ...view.seats.map((s) => s.bet))
+  const owe = Math.min(seat.stack, high - seat.bet)
+  return { player: seat.player, words: owe > 0 ? `to call ${owe.toLocaleString()}` : 'to act' }
+}
+
+export const ODDS_HOLD ={ flopMs: 2_100, streetMs: 1_600 }
 
 export const POKER_BEATS = { firstTurnMs: 300, turnGapMs: 450, turnsMs: 1500, afterTurnMs: 650, payAfterMs: 350, bustMs: 1200 }
 

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { PokerFeedEntry, PokerSeatView } from '../shared/protocol.ts'
-import { allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, seatPositions, stackShown, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
+import { allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, seatPositions, stackShown, toAct, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
 
 function line(dx: number, dy: number, ms: number, t0 = 0): TracePoint[] {
   const steps = Math.max(1, Math.round(ms / 10))
@@ -204,6 +204,21 @@ test('a hand I lose names who won and with what, from the call on, never for a f
 test('the moment while betting is the actor', () => {
   const act = pokerMoment(view({}, BLINDS), 0)
   assert.deepEqual([act.at, act.players], ['act', ['a']])
+})
+
+test('the line under the board settles to the decision in hand: what the actor must add, capped by their stack', () => {
+  const blinds = { seats: [{ ...seat('a'), bet: 10 }, { ...seat('b'), bet: 20 }] }
+  assert.deepEqual(toAct(view(blinds, BLINDS)), { player: 'a', words: 'to call 10' })
+  assert.deepEqual(toAct(view({ ...blinds, actor: 'b' }, BLINDS)), { player: 'b', words: 'to act' })
+  const shortBlind = view({ seats: [seat('a'), { ...seat('b'), bet: 15, allIn: true, stack: 0 }] }, BLINDS)
+  assert.equal(toAct(shortBlind)?.words, 'to call 20', 'preflop the big blind is owed even when it was posted short')
+  assert.deepEqual(toAct(view({ street: 'flop' })), { player: 'a', words: 'to act' })
+  const shove = view({ street: 'flop', seats: [{ ...seat('a'), stack: 300 }, { ...seat('b'), bet: 1200, stack: 0, allIn: true }] })
+  assert.equal(toAct(shove)?.words, 'to call 300')
+  assert.equal(toAct(view({ street: 'flop', seats: [seat('a'), { ...seat('b'), bet: 1500 }] }))?.words, 'to call 1,000')
+  assert.equal(toAct(view({ phase: 'runout', runout: true })), null)
+  assert.equal(toAct(view({ phase: 'showdown', actor: null })), null)
+  assert.equal(toAct(view({ actor: null })), null)
 })
 
 test('a shove on this street is the all-in moment until its chips are gathered', () => {

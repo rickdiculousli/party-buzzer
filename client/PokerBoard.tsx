@@ -8,7 +8,7 @@ import { JoinCode } from './JoinCode.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { Burst } from './fx.tsx'
 import { Chips, ChipStack, Corral, DealerPuck, LevelClock, FeltMark, PaintPile, Piece, PlayingCard, SeatClock, reducedMotion, useMoment, usePokerCues, useSize, type PieceSound } from './PokerParts.tsx'
-import { ELLIPSE, POKER_BEATS, allInThisHand, callLeaders, dealTimes, feedLine, handCall, handFeed, holeRest, newestShove, lie, oddsShown, potInPlay, seatPositions, seedOf, FANFARE_AFTER_BUST_MS, POKER_RULES, type OddsSeen } from './poker.ts'
+import { ELLIPSE, POKER_BEATS, allInThisHand, callLeaders, dealTimes, feedLine, handCall, handFeed, holeRest, newestShove, lie, oddsShown, potInPlay, seatPositions, seedOf, toAct, FANFARE_AFTER_BUST_MS, POKER_RULES, type OddsSeen } from './poker.ts'
 import { chain, chipStack, gather, potOf, CHIP_FACE, flop, turnUp, pitch, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, type Frame, type Pose, type PotStack } from './toss.ts'
 import { colorForPlayer, ordinal, playerName, setlistPosition } from './ui.ts'
 
@@ -27,6 +27,7 @@ const HERO_MS = 2_000
 const PAY_MS = 1_500
 const REACTION_MS = 1_800
 const SHOVE_HOLD_MS = 900
+const SETTLE_MS = 1_200
 const BAND = { call: 1.47, line: 1.36 }
 const CLOCK_BESIDE = { across: 1.9, along: 1.7 }
 const SPOKEN = new Set(['fold', 'check', 'call', 'bet', 'raise', 'allIn', 'show'])
@@ -79,6 +80,17 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   }
   useEffect(() => () => { for (const timer of timers.current) clearTimeout(timer) }, [])
   const [shove, setShove] = useState<{ id: number; player: PlayerId } | null>(null)
+  const spoken = poker ? handFeed(poker.feed).findLast((entry) => entry.player && SPOKEN.has(entry.kind)) : undefined
+  const decision = poker ? toAct(poker) : null
+  const decideKey = poker ? `${poker.handNo}:${spoken?.id ?? 0}:${poker.actor}` : ''
+  const [decided, setDecided] = useState<string | null>(null)
+  const decideSeen = useRef(false)
+  useEffect(() => {
+    if (!decideKey) return
+    if (!decideSeen.current) { decideSeen.current = true; setDecided(decideKey); return }
+    const timer = setTimeout(() => setDecided(decideKey), spoken?.kind === 'allIn' ? SHOVE_HOLD_MS : SETTLE_MS)
+    return () => clearTimeout(timer)
+  }, [decideKey])
   const [upDone, setUpDone] = useState<{ hand: number; seats: number[] }>({ hand: -1, seats: [] })
   const [floats, setFloats] = useState<{ key: string; player: PlayerId; text: string }[]>([])
   const [turned, setTurned] = useState({ hand: -1, cards: 0 })
@@ -417,10 +429,10 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const pushing = poker.phase === 'showdown' || poker.phase === 'muck'
   const potShown = !pushing || !called || pot.current.wins.length > 0
   const inPlay = potInPlay(poker)
-  const spoken = handFeed(poker.feed).findLast((entry) => entry.player && SPOKEN.has(entry.kind))
   const puck = buttonAt >= 0 ? puckOf(buttonAt) : null
 
   const allIn = moment?.at === 'allIn' || moment?.at === 'runout'
+  const settled = !!decision && shover < 0 && (decided === decideKey || !spoken)
   return <main class={`board poker-room ${allIn ? 'poker-room--allin' : ''}`}>
     <div class="felt felt--board felt--stage" ref={tableRef}>
       <div class="felt__cloth" aria-hidden="true" />
@@ -547,9 +559,14 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
           {rest.length > 0 && <p class="poker-line__rest">{rest.map((winner) => <span key={winner.player}>
             <b style={{ color: colorForPlayer(state, winner.player) }}>{nameOf(winner.player)}</b> +{winner.amount.toLocaleString()}{winner.hand && winner.hand !== top[0].hand ? ` ${winner.hand}` : ''}
           </span>)}</p>}
-        </div> : spoken && <p key={spoken.id} class="poker-line__said fx-fade">
-          <span style={{ color: colorForPlayer(state, spoken.player!) }}>{nameOf(spoken.player!)}</span> {feedLine(spoken, () => '').trim()}
-        </p>}
+        </div> : <>
+          {spoken && !(settled && reducedMotion()) && <p key={settled ? `${spoken.id}-out` : spoken.id} class={`poker-line__said fx-fade ${settled ? 'fx-fade--out' : ''}`}>
+            <span style={{ color: colorForPlayer(state, spoken.player!) }}>{nameOf(spoken.player!)}</span> {feedLine(spoken, () => '').trim()}
+          </p>}
+          {settled && <p key={`to-${decideKey}`} class="poker-line__said fx-fade">
+            <span style={{ color: colorForPlayer(state, decision.player) }}>{nameOf(decision.player)}</span> {decision.words}
+          </p>}
+        </>}
       </div>
       {floats.map((f) => {
         const i = seatIndex(f.player)
