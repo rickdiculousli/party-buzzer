@@ -1905,8 +1905,8 @@ keeps its shape (1600 by 900) and its place on the wall through play.
   the gunner's aim. The base's ring is the health gauge, full colour for the
   health left; a small pointer on it shows where the driver is steering. A
   dashed chalk ring stands outside the base while a respawned tank is safe;
-  a destroyed tank is a dark wreck on a scorch until it returns. No names on
-  the field.
+  a destroyed tank is a dark wreck on a scorch until it returns, with a faint
+  ring in the driver's colour where its base was. No names on the field.
 - **The plate rail.** Between the title and the clock, one plate per tank in
   tank order, standing on the far rim: a top edge in the crew's two colours,
   the names each in their player's colour, the score in chalk taking each
@@ -1915,6 +1915,36 @@ keeps its shape (1600 by 900) and its place on the wall through play.
   no leader. A wrecked crew's plate stands at half strength.
 - **The lamp.** It is low through the count-in, the numeral full chalk over
   the table, and comes up as play starts.
+
+Fire is the table's own light: warm, white-hot at the core and brass toward
+the edge, never a player's colour, landing on the sand, walls and tanks around
+it. A player's colour marks whose event it is: the ring, the stamp, the streak
+and the plate. Each board event is drawn where it happened:
+
+- **A cannon shot.** A short warm flash at the barrel's tip with a small pool
+  on the sand under it; the shell is a bright dot trailing a fading tail.
+- **Machine-gun fire.** Each round is a short pale tracer. While the gun
+  fires its muzzle holds one small steady glow, so a burst reads as one thing
+  and the table never flashes.
+- **A cannon burst.** A white-hot core at the point, a soft pool of warm light
+  out to twice the blast's reach that is brightest at once and fades over
+  about half a second, sparks, and a dark scorch on the sand that fades over
+  about five seconds. A burst near one still fading restarts that pool rather
+  than stacking a second. Where it bites a wall, the missing cells are the
+  mark. A machine-gun round lands as a small spark, without a pool.
+- **A kill.** A larger burst of sparks and a ring of light in the scorer's
+  driver colour open once from the wreck, and a stamp (`+50`) in that colour
+  pops above it (below it near the top rim), holds, rises and fades. Then a
+  soft, headless streak runs from the wreck into the scorer's plate, which
+  squashes as it lands and takes the new score. A lead taken with the kill
+  lights the plate as the streak lands; the old leader's plate goes dark with
+  the kill. A newer kill by the same crew replaces a streak in flight. A tank
+  that destroys itself gets the burst and the wreck, no stamp or streak.
+- **Damage.** Points for damage reach the plate with the brass tint alone.
+
+Under reduced motion the stamp stands still, no light or sparks fly and no
+streak runs: the plate takes the score and the lead at once, and the scorch
+stands until it goes.
 - **The ending.** The table stays, the lamp low and the tanks gone. Over the
   middle the call names the winning crew in their colours with "win" in chalk
   ("Rex & Ivy win", "Ivo wins" for a solo tank); a shared top score is "Draw"

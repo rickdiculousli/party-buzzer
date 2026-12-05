@@ -25,6 +25,7 @@ import { LIFTS, PILL_CAP } from '../reactions.ts'
 import { PHONE_SCENARIOS } from './phone-scenarios.tsx'
 import { STAGE_SCENARIOS } from './stage-scenarios.tsx'
 import { BOW_SCENARIOS } from './bow-scenarios.tsx'
+import { TANK_SCENARIOS } from './tank-scenarios.tsx'
 
 export type Dial =
   | { var: string; label: string; min: number; max: number; step: number; unit: string }
@@ -1010,6 +1011,7 @@ export const SCENARIOS: Scenario[] = [
     note: 'A scripted match on the real board and world: even, Blue surges, Red claws back, Blue drags it past the mark. The board fires its own cues. Retrigger to replay.',
     render: (lead) => <TugReplay lead={lead} /> },
   ...BOW_SCENARIOS,
+  ...TANK_SCENARIOS,
   foldScenario('poker-fold-hard', 'Fold, hard flick, one card gets away', { dx: 0.2, dy: -0.98, speed: 1 }, 1),
   foldScenario('poker-fold-soft', 'Fold, soft flick', { dx: -0.3, dy: -0.95, speed: 0.2 }),
   foldScenario('poker-fold-timeout', 'Fold, timed out', null),
