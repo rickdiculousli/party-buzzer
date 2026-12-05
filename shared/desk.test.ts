@@ -170,7 +170,7 @@ test('desk: a title card is named on a block at rest and in a waiting match, and
   s.minigame = waiting('tug')
   assert.equal(deskBoardOf(s, true).label, 'Title card')
   assert.deepEqual([nowOf(s).eyebrow, nowOf(s).headline], ['Now · the match waits to start', 'Title card · Tug of war'], 'the headline names what the room sees')
-  assert.deepEqual(band(s), { label: 'Tug of war', sub: '' }, 'the band does not repeat the headline')
+  assert.deepEqual(band(s), { label: 'Title card', sub: '' }, 'every title card is Title card on the band; the game stands in the headline here')
   s.autoplay.on = true
   s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true })
   s.scores = { a: 0, b: 200, c: 100 }
@@ -178,6 +178,7 @@ test('desk: a title card is named on a block at rest and in a waiting match, and
   s.minigame.lobby!.ready = ['b']
   const cast = deskCastOf(s, null)
   assert.equal(nowOf(s).headline, 'Title card · 1 of 3 ready')
+  assert.deepEqual(band(s), { label: 'Title card', sub: 'Tug of war' })
   assert.deepEqual([cast.column, cast.rows.map((r) => [r.key, r.score, r.tag?.text])], ['ready', [['a', null, 'not ready'], ['b', null, 'ready'], ['c', null, 'not ready']]], 'while the room readies the rows stand in join order with no score')
   assert.equal(nowOf(s).then, 'Starting now takes Ada and Cy in as they are.', 'in the rows\' order')
 })

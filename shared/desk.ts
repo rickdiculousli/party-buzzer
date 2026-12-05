@@ -158,9 +158,10 @@ export function deskBoardOf(state: State, open: boolean, now?: number): DeskBoar
 
 export function deskBandOf(state: State, board: DeskBoard, blank: boolean, card: Pick<DeskNow, 'eyebrow' | 'headline'>): { label: string; sub: string } {
   if (blank) return { label: 'No board yet', sub: 'No TV has the board open' }
-  const label = board.match ? gameName(state, board.match.id) : board.label
+  const waiting = board.match?.phase === 'ready'
+  const label = board.match && !waiting ? gameName(state, board.match.id) : board.label
   const said = [label, card.headline, card.eyebrow].map((text) => text.toLowerCase())
-  const parts = board.match ? [board.label, board.headline ?? ''] : [board.sub]
+  const parts = waiting ? [gameName(state, board.match!.id)] : board.match ? [board.label, board.headline ?? ''] : [board.sub]
   return { label, sub: parts.filter((part) => part && !said.some((text) => text.includes(part.toLowerCase()))).join(' · ') }
 }
 
