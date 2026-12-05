@@ -161,7 +161,7 @@ const tagOf = (s: State, id: string) => deskCastOf(s, null).rows.find((r) => r.k
 const waiting = (id: 'tug' | 'bow'): NonNullable<State['minigame']> =>
   ({ id, matchId: 'm', phase: 'ready', options: { durationSec: 30, seed: 1 }, participants: [], lobby: { teams: {}, volunteers: [], ready: [] } })
 
-test('desk: a title card is named the same way on a block at rest and in a waiting match, and Space opens the match', () => {
+test('desk: a title card is named on a block at rest and in a waiting match, and Space opens the match', () => {
   const s = room()
   s.setlist = { blocks: [{ game: 'tug', options: {}, count: 1 }], at: 0, done: 0 }
   assert.equal(deskBoardOf(s, true).label, 'Title card')
@@ -169,11 +169,11 @@ test('desk: a title card is named the same way on a block at rest and in a waiti
   assert.equal(goOf(s, { open: true, now: 6000 }).primary?.label, 'Open match')
   s.minigame = waiting('tug')
   assert.equal(deskBoardOf(s, true).label, 'Title card')
-  assert.equal(nowOf(s).eyebrow, 'Now · the title card is up')
-  assert.deepEqual(band(s), { label: 'Tug of war', sub: '' })
+  assert.equal(nowOf(s).eyebrow, 'Now · the match is open')
+  assert.deepEqual(band(s), { label: 'Tug of war', sub: 'Title card' })
 })
 
-test('desk: the scores beat is named above the go and its end is the one clock, until the beat has run out', () => {
+test('desk: the scores beat is a wait named by its headline with its end as the one clock, and Space holds the next step once it has run out', () => {
   const s = room()
   s.setlist = { blocks: [{ game: 'trivia', options: {}, count: 2 }, { game: 'tug', options: {}, count: 1 }], at: 1, done: 0 }
   s.scores.a = 200

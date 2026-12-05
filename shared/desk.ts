@@ -224,7 +224,7 @@ function matchNow(state: State, moves: Moves, board: DeskBoard, base: DeskNow): 
     const sub = refusal === 'unpicked' ? '' : starts || (moves.unready.length ? '' : board.headline ?? '')
     const plate = refusal === 'unpicked' ? 'Everyone needs a team first.' : ''
     const then = moves.unready.length ? `Starting now takes ${listed(moves.unready)} in as they are.` : `Then: ${game} starts on a short countdown.`
-    return { ...base, eyebrow: 'Now · the title card is up', headline, sub, then, plate }
+    return { ...base, eyebrow: 'Now · the match is open', headline, sub, then, plate }
   }
   if (mg.phase === 'countdown') return { ...base, eyebrow: 'Now · the match is starting', headline: game }
   if (mg.phase === 'playing') {
