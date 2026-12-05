@@ -3,7 +3,7 @@ import { useMemo } from 'preact/hooks'
 import { COLLECT_MS } from '../../shared/protocol.ts'
 import { Buzzer, type Look } from '../Buzzer.tsx'
 import { LinkContext, Lamp } from '../PlayerBar.tsx'
-import { GotPips, MissLine } from '../SketchParts.tsx'
+import { GotPips, GuessForm, MissFeed, MissLine, RightGuess } from '../SketchParts.tsx'
 import type { Dial, Scenario } from './scenarios.tsx'
 
 const ms = (name: string, label: string, max: number): Dial => ({ var: name, label, min: 0, max, step: 10, unit: 'ms' })
@@ -55,6 +55,27 @@ function DrawerSide({ lead }: { lead: boolean }) {
   )
 }
 
+function GuesserFoot({ children }: { children: ComponentChildren }) {
+  return <div class="sketch-phone__foot" style={{ width: '22rem', margin: '4rem auto 0' }}>{children}</div>
+}
+
+const TRIED = [{ seq: 2, player: 'bo', text: 'barn' }, { seq: 6, player: 'bo', text: 'church' }]
+
+function GuesserWait({ lead }: { lead: boolean }) {
+  const misses = [
+    { seq: 3, player: 'ada', text: 'tent' },
+    { seq: 4, player: 'di', text: 'PANCAKE' },
+    { seq: 7, player: 'fay', text: 'shed' },
+    ...(lead ? [] : [{ seq: 9, player: 'ada', text: 'is that a very sad horse' }]),
+  ]
+  return (
+    <GuesserFoot>
+      <GotPips guessers={GUESSERS} correct={lead ? [{ player: 'cy' }] : [{ player: 'cy' }, { player: 'di' }]} nameOf={nameOf} colorOf={colorOf} />
+      <MissFeed misses={misses.slice(-3)} nameOf={nameOf} colorOf={colorOf} />
+    </GuesserFoot>
+  )
+}
+
 function Count({ lead }: { lead: boolean }) {
   const since = useMemo(() => performance.now(), [lead])
   return (
@@ -81,6 +102,57 @@ export const PHONE_SCENARIOS: Scenario[] = [
     subject: '.sketch-side',
     dials: [ms('--fx-pop-dur', 'Pip pop', 800), ms('--fx-fade-dur', 'Guess fade', 800)],
     render: (lead) => <DrawerSide lead={lead} />,
+  },
+  {
+    id: 'sketch-guess-miss',
+    family: 'Phone',
+    label: 'Sketch: your guess is wrong',
+    note: 'Your wrong guess comes back: the field shakes once and the word joins the tried words under it. The field and Send stay put.',
+    subject: '.sketch-guess',
+    dials: [ms('--fx-shake-dur', 'Field shake', 1200)],
+    render: (lead) => (
+      <GuesserFoot>
+        <GuessForm onGuess={() => {}} tried={lead ? TRIED.slice(0, 1) : TRIED} close={null} missed={lead ? 2 : 6} />
+      </GuesserFoot>
+    ),
+  },
+  {
+    id: 'sketch-guess-close',
+    family: 'Phone',
+    label: 'Sketch: so close',
+    note: 'A near miss: “So close: computor” takes the tried words’ line in tungsten for two seconds, then the tried words come back. The field and Send stay put.',
+    subject: '.sketch-guess',
+    dials: [ms('--fx-pop-dur', 'Line pop', 800)],
+    render: (lead) => (
+      <GuesserFoot>
+        <GuessForm onGuess={() => {}} tried={TRIED} close={lead ? null : 'computor'} missed={6} />
+      </GuesserFoot>
+    ),
+  },
+  {
+    id: 'sketch-guess-right',
+    family: 'Phone',
+    label: 'Sketch: you got it',
+    note: 'The form gives way to the points at hero size in brass, counting up, with the place and the time under them.',
+    subject: '.sketch-phone__foot',
+    sound: 'sketch-right',
+    dials: [ms('--fx-pop-dur', 'Points pop', 800)],
+    render: (lead) => (
+      <GuesserFoot>
+        {lead
+          ? <GuessForm onGuess={() => {}} tried={TRIED} close={null} missed={6} />
+          : <RightGuess points={81} place={2} ms={11190} />}
+      </GuesserFoot>
+    ),
+  },
+  {
+    id: 'sketch-guess-wait',
+    family: 'Phone',
+    label: 'Sketch: watching after you got it',
+    note: 'You have the word: Di gets it too, so her pip lights, and a new wrong guess from the room joins the bottom of the feed as the oldest leaves the top.',
+    subject: '.sketch-phone__foot',
+    dials: [ms('--fx-pop-dur', 'Pip pop', 800), ms('--fx-fade-dur', 'Line fade', 800), ms('--rank-slide-dur', 'Feed slide', 1200)],
+    render: (lead) => <GuesserWait lead={lead} />,
   },
   {
     id: 'phone-open',

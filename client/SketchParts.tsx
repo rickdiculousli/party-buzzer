@@ -3,9 +3,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { MAX_STROKE_POINTS, quantizePoint, type InkPoint, type InkStrokeView } from '../shared/protocol.ts'
 import { DRAFT_MS, FORCE_MS, draftClear, draftStroke, draftUndo, liveDraft, strokePath, type InkDraft } from './ink.ts'
 import { HoldButton } from './InkParts.tsx'
-import { CHAT_SLIDE_MS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtSeconds, pushChat, secondsLeft, wipeCut, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
+import { CHAT_SLIDE_MS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtSeconds, ordinal, pushChat, secondsLeft, wipeCut, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
 import { play } from './sound.ts'
-import { ScoreChange, reduced, useFlip } from './fx.tsx'
+import { CountUp, ScoreChange, reduced, useFlip } from './fx.tsx'
 import type { SketchCorrect, SketchMiss } from '../shared/protocol.ts'
 import { JoinCode } from './JoinCode.tsx'
 
@@ -339,4 +339,61 @@ export function MissLine({ miss, nameOf, colorOf }: { miss: SketchMiss | undefin
       ? <Said key={miss.seq} miss={miss} nameOf={nameOf} colorOf={colorOf} class="fx-fade" />
       : <span class="sketch-said is-none">No wrong guesses yet</span>}
   </p>
+}
+
+export function MissFeed({ misses, nameOf, colorOf }: { misses: SketchMiss[]; nameOf: (id: string) => string; colorOf: (id: string) => string }) {
+  const list = useRef<HTMLOListElement>(null)
+  useFlip(list)
+  return <ol class="sketch-feed" ref={list} aria-live="polite">
+    {misses.map((m) => <li key={m.seq} data-key={String(m.seq)} class="fx-fade"><Said miss={m} nameOf={nameOf} colorOf={colorOf} /></li>)}
+  </ol>
+}
+
+export const fmtTime = (ms: number) => `${(ms / 1000).toFixed(1)}s`
+
+export function RightGuess({ points, place, ms }: { points: number; place: number; ms: number }) {
+  return <div class="sketch-right">
+    <p class="sketch-right__points fx-pop">+<CountUp to={points} /></p>
+    <p class="sketch-right__sub">{ordinal(place)} · <span class="readout readout--ms">{fmtTime(ms)}</span></p>
+  </div>
+}
+
+export function GuessForm({ onGuess, tried, close, missed }: {
+  onGuess: (text: string) => void
+  tried: SketchMiss[]
+  close: string | null
+  missed: number
+}) {
+  const [text, setText] = useState('')
+  const form = useRef<HTMLFormElement>(null)
+  const field = useRef<HTMLInputElement>(null)
+  const shook = useRef(missed)
+  useKeyboardLift(form)
+  useLayoutEffect(() => {
+    const el = field.current
+    if (missed === shook.current || !el) return
+    shook.current = missed
+    el.classList.remove('fx-shake')
+    void el.offsetWidth
+    el.classList.add('fx-shake')
+  }, [missed])
+  return <form class="sketch-guess" ref={form} onSubmit={(event) => {
+    event.preventDefault()
+    if (!text.trim()) return
+    onGuess(text)
+    setText('')
+    field.current?.focus({ preventScroll: true })
+  }}>
+    <input ref={field} class="input sketch-guess__field" value={text} maxLength={40} placeholder="Your guess"
+      aria-label="Your guess" autocomplete="off" autocapitalize="off" enterkeyhint="send" onTouchEnd={focusInPlace}
+      onAnimationEnd={(event) => (event.currentTarget as HTMLElement).classList.remove('fx-shake')}
+      onInput={(event) => setText((event.currentTarget as HTMLInputElement).value)} />
+    <button class="btn btn--primary sketch-guess__send" type="submit" disabled={!text.trim()}
+      onPointerDown={(event) => event.preventDefault()}>Send</button>
+    <p class="sketch-guess__tried" aria-live="polite">
+      {close !== null
+        ? <span class="sketch-guess__close fx-pop">{close ? `So close: ${close}` : 'So close'}</span>
+        : tried.map((m) => <span key={m.seq} class="chip fx-nudge">{m.text}</span>)}
+    </p>
+  </form>
 }

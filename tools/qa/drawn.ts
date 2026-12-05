@@ -246,9 +246,10 @@ try {
         await sleep(150)
         await phone.getByRole('button', { name: 'Undo' }).tap()
         await undo
+        const room = film(`t${turn}-drawer-sees-room`, phone, 5600, 140)
         play(guessers[0], { kind: 'guess', text: 'a potato' })
         await sleep(300)
-        play(guessers[1], { kind: 'guess', text: 'is that a horse' })
+        play(guessers[1], { kind: 'guess', text: 'is that a very sad horse' })
         await sleep(500)
         const gots = film(`t${turn}-got-it-run`, board, 4200)
         for (const conn of guessers) {
@@ -256,6 +257,7 @@ try {
           play(conn, { kind: 'guess', text: word })
         }
         await gots
+        await room
         await shot(`t${turn}-reveal-all-mine`)
       } else {
         const drawer = bots.get(f.drawer)!
@@ -282,7 +284,7 @@ try {
         const live = film(`t${turn}-live-ink`, board, 1800)
         await drawing
         await live
-        const miss = film(`t${turn}-my-miss`, phone, 1300, 90)
+        const miss = film(`t${turn}-my-miss`, phone, 2200, 90)
         await sleep(150)
         await typeGuess('barn')
         await miss
@@ -309,8 +311,15 @@ try {
         await shot(`t${turn}-got-it`)
         if (!bored) {
           bored = true
+          const wait = film(`t${turn}-waiting-room`, phone, 3000, 120)
+          await sleep(200)
           play(guessers[1], { kind: 'guess', text: word })
-          await sleep(4000)
+          await sleep(500)
+          play(guessers[2], { kind: 'guess', text: 'tent' })
+          await sleep(500)
+          play(guessers[3], { kind: 'guess', text: 'a very tall dog' })
+          await wait
+          await sleep(1800)
           await shot(`t${turn}-waiting-after-got-it`)
           const left = () => (sk()?.endsAt ?? 0) - eye.now()
           while (sk()?.turn === turn && sk()?.step === 'drawing' && left() > 6200) await sleep(100)
