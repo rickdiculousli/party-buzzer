@@ -354,9 +354,13 @@ replays no events.
 Tank's board frame gives each projectile `by`, the tank that fired it, so the
 board flashes that tank's muzzle, and carries `kills`: each tank destroyed
 since the last broadcast, with its victim, its scorer (`by`), where it fell
-and the points it paid. The world fills `kills` during the pump's steps and
-`afterFrame` empties it after each broadcast, so a board draws each kill once
-and a board that mounts mid-match draws none.
+and the points it paid, and `hits`: one entry per gun round or shell that
+took HP off a tank since the last broadcast, with its target, its shooter
+(`by`), the weapon, where the target stood and the points it paid (zero on
+the shooter's own tank). A killing hit is in both lists. The world fills
+`kills` and `hits` during the pump's steps and `afterFrame` empties them
+after each broadcast, so a board draws each once and a board that mounts
+mid-match draws none.
 
 `Hub.fragmentEnded(questionId, completed)` is a dedicated playback-to-mode
 boundary. It rejects stale questions and non-armed phases, calls the current

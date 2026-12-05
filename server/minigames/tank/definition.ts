@@ -53,6 +53,7 @@ export const tank: MinigameDefinition<TankWorld> = {
     world.coverChanged = []
     world.blasts = []
     world.kills = []
+    world.hits = []
     if (world.tick >= world.nextFullCoverTick) world.nextFullCoverTick = world.tick + FULL_COVER_EVERY_TICKS
   },
   tick: (world) => world.tick,
@@ -64,6 +65,7 @@ export const tank: MinigameDefinition<TankWorld> = {
     projectiles: world.projectiles.map((shot) => ({ id: shot.id, weapon: shot.weapon, position: { ...shot.position }, by: shot.tankId })),
     blasts: world.blasts.map((blast) => ({ ...blast, position: { ...blast.position } })),
     kills: world.kills.map((kill) => ({ ...kill, position: { ...kill.position } })),
+    hits: world.hits.map((hit) => ({ ...hit, position: { ...hit.position } })),
   }),
   playerFrame(world, playerId, clock) {
     const mine = tankOf(world, playerId)

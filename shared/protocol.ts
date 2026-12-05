@@ -459,6 +459,7 @@ export type MinigameFrame =
       projectiles: { id: string; weapon: 'gun' | 'cannon'; position: { x: number; y: number }; by: string }[]
       blasts: { position: { x: number; y: number }; radius: number; weapon: 'gun' | 'cannon' }[]
       kills: { victim: string; by: string; position: { x: number; y: number }; points: number }[]
+      hits: { target: string; by: string; weapon: 'gun' | 'cannon'; position: { x: number; y: number }; points: number }[]
     })
   | (FrameBase<'tank'> & {
       role: 'player'
