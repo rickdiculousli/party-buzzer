@@ -3304,6 +3304,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-tally .sketch-plate.is-lit { --fx-dur: 600ms; animation-delay: var(--rank-slide-dur); }
 .sketch-tally .sketch-plate.is-lit::before, .sketch-tally .sketch-plate.is-lit > * { opacity: 1; transition-delay: var(--rank-slide-dur); }
 .sketch-tally .sketch-plate.is-lit .sketch-plate__pts { color: var(--brass-lit); }
+.sketch-frame.is-win .sketch-tally .fx-flash { animation: none; }
 .sketch-tally.is-dense .sketch-plate { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name pts"; }
 .sketch-tally.is-dense .sketch-plate__place { display: none; }
 

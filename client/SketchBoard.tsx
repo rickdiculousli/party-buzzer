@@ -7,13 +7,14 @@ import { SKETCH_RULES, justPicked, leadChange, leaders, revealBeat, revealTone, 
 import { JoinCode } from './JoinCode.tsx'
 import { colorForPlayer, playerName, setlistPosition, standings } from './ui.ts'
 
-function Wall({ chips, mood, left, tint, head, easel, join, children }: {
+function Wall({ chips, mood, left, tint, head, easel, chat, join, children }: {
   chips: string[]
   mood: string
   left?: number
   tint?: string
   head?: ComponentChildren
   easel: ComponentChildren
+  chat?: ComponentChildren
   join: boolean
   children: ComponentChildren
 }) {
@@ -26,6 +27,7 @@ function Wall({ chips, mood, left, tint, head, easel, join, children }: {
           <div class="sketch-easel" data-review-id="sketch:easel" style={tint ? { '--id': tint } : undefined}>{easel}</div>
           <div class="sketch-column">
             {children}
+            {chat}
             {join && <JoinCode small />}
           </div>
         </div>
@@ -109,6 +111,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
     left={drawing ? Math.min(secondsLeft(sketch.endsAt, sketch.serverTime), 6) : undefined}
     tint={colorOf(sketch.drawer)}
     join={join}
+    chat={!tally && <SketchChat turn={turnKey} misses={sketch.misses} nameOf={nameOf} colorOf={colorOf} />}
     head={<>
       {(drawing || (sketch.word && signed && tone !== 'pass')) && <p class={signed ? 'sketch-who' : 'sketch-who is-gone'} aria-hidden={!signed}>{drawer} {sketch.word ? 'drew' : 'draws'}</p>}
       {drawing && <Blanks text={sketch.blanks} />}
@@ -138,6 +141,5 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
         colorOf={colorOf}
         payout={sketch.word ? { drawer: sketch.drawer, points: sketch.drawerPoints, end: sketch.end } : undefined}
       />}
-    {!tally && <SketchChat turn={turnKey} misses={sketch.misses} nameOf={nameOf} colorOf={colorOf} />}
   </Wall>
 }
