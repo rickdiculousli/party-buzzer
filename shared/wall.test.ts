@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FINALE_SCHEDULE, finaleCalled, finaleStep, finaleTiers, groovesAt, lastUp, momentOf, phoneOf, wallOf, type Local, type Wall } from './wall.ts'
+import { FINALE_SCHEDULE, finaleCalled, finaleStep, finaleTiers, groovesAt, lastUp, momentOf, phoneOf, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
 import type { State } from './protocol.ts'
 
 const LOCAL: Local = { open: false, settled: true, retired: false }
@@ -909,4 +909,100 @@ test('a timed buzz window keeps its countdown through the beat between the first
   assert.deepEqual(wallOf(s, { ...LOCAL, open: true }).countdown, { until: 9000, early: false })
   s.round.order = [{ playerId: 'a', name: 'Ada', at: 1100, deltaMs: 0 }]
   assert.equal(wallOf(s, { ...LOCAL, open: true }).countdown, null)
+})
+
+function night(at: number, done = 0): State {
+  const s = room()
+  s.scores = { a: 600, b: 400 }
+  s.setlist = {
+    blocks: [
+      { game: 'trivia', options: {}, count: 2, value: 400 },
+      { game: 'tug', options: {}, count: 1 },
+      { game: 'bow', options: {}, count: 1 },
+      { game: 'trivia', options: {}, count: 1 },
+    ],
+    at,
+    done,
+  }
+  return s
+}
+
+test('a block that has not begun shows its title card, with a host driving', () => {
+  const waiting = { frozen: false, barred: false, spectator: false, dead: false, won: false, pressed: false, armed: false, open: false, judging: false }
+  const cases = [
+    { at: 1, why: 'quiz to minigame', game: 'tug', waits: 'Waiting for the host to open the match' },
+    { at: 2, why: 'minigame to minigame', game: 'bow', waits: 'Waiting for the host to open the match' },
+    { at: 3, why: 'minigame to quiz', game: 'trivia', waits: 'Waiting for the host' },
+  ]
+  for (const c of cases) {
+    const s = night(c.at)
+    const w = wallOf(s, LOCAL)
+    assert.equal(w.moment, 'block:title', c.why)
+    assert.equal(w.title?.game, c.game, c.why)
+    assert.equal(w.title?.place, 'next', c.why)
+    assert.equal(w.title?.waits, c.waits, c.why)
+    assert.equal(w.light, 'house', c.why)
+    assert.equal(w.next, null, `${c.why}: no next-question card under it`)
+    assert.equal(w.value, null, c.why)
+    assert.ok(groovesAt(w.moment), c.why)
+    assert.deepEqual(phoneOf(w.moment, { ...waiting, waits: w.title!.waits }), { label: 'Wait', sub: c.waits, mood: 'waiting', talk: false, react: false }, c.why)
+  }
+
+  const first = night(0)
+  first.scores = { a: 0, b: 0 }
+  const w = wallOf(first, LOCAL)
+  assert.equal(w.moment, 'block:title', 'the first block after its introduction is dismissed, before the first arm')
+  assert.deepEqual(w.title, {
+    game: 'trivia', title: 'Trivia', goal: 'Answer questions to earn points', phone: 'Buzz to answer. If choices appear, pick one.',
+    detail: '2 questions · 400 points', place: 'first', waits: 'Waiting for the host',
+  })
+  assert.equal(w.call, null, 'not the welcome sign')
+})
+
+test('the title card gives way to play and is absent without a block to open', () => {
+  const armed = night(3)
+  armed.round.phase = 'ARMED'
+  armed.round.armedAt = 1000
+  assert.equal(momentOf(armed, LOCAL), 'buzz:arming')
+
+  const typed = night(3)
+  typed.typed = 'Which river'
+  assert.equal(momentOf(typed, LOCAL), 'idle:ready', 'a typed clue wins over the card')
+  assert.equal(wallOf(typed, LOCAL).clue?.shown, 'Which river')
+
+  const reading = night(3)
+  reading.readingActive = true
+  assert.notEqual(momentOf(reading, LOCAL), 'block:title', 'a read clue wins over the card')
+
+  const begun = night(0, 1)
+  assert.equal(momentOf(begun, LOCAL), 'idle:ready', 'a quiz block past its first question has begun')
+
+  const spent = night(4)
+  assert.equal(momentOf(spent, LOCAL), 'idle:finale')
+  assert.equal(titleCardOf(spent), null)
+
+  const plain = room()
+  assert.equal(momentOf(plain, LOCAL), 'idle:welcome', 'a night with no setlist')
+  assert.equal(titleCardOf(plain), null)
+  assert.equal(wallOf(plain, LOCAL).title, null)
+})
+
+test('the title card says what it waits for, and never the host while the night runs itself', () => {
+  const intro = (at: number, autoplay: boolean) => {
+    const s = night(at)
+    s.autoplay.on = autoplay
+    s.arrival = { kind: 'introduction', id: 'i', blockAt: at, blockKey: `${at}:x` }
+    return s
+  }
+  assert.equal(wallOf(intro(1, true), LOCAL).title?.waits, 'Starting in a moment', 'a later block under autoplay')
+  assert.equal(wallOf(intro(0, true), LOCAL).title?.waits, 'Waiting for the host', 'the first block waits for the host')
+  assert.equal(wallOf(intro(1, false), LOCAL).title?.waits, 'Waiting for the host')
+  assert.equal(wallOf(intro(1, false), LOCAL).moment, 'arrival:introduction')
+  assert.equal(wallOf(intro(1, false), LOCAL).title?.place, 'next')
+
+  const auto = night(1)
+  auto.autoplay.on = true
+  assert.equal(titleCardOf(auto)?.waits, 'Starting in a moment', 'a minigame the night prepares itself')
+  auto.setlist!.blocks[1] = { game: 'poker', options: {}, count: 1 }
+  assert.equal(titleCardOf(auto)?.waits, 'Waiting for the host to open the match', 'poker waits for the host under autoplay too')
 })

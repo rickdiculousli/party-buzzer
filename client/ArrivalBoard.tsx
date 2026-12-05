@@ -1,24 +1,26 @@
 import './arrival-board.css'
 import { activePracticePlayers, practiceLobbyId, type PracticeFeedback } from './arrival-feedback.ts'
 import { colorForPlayer } from './ui.ts'
-import { NEXT_LABEL, type ArrivalPresentation } from '../shared/arrival.ts'
+import { NEXT_LABEL } from '../shared/arrival.ts'
+import type { TitleCard } from '../shared/wall.ts'
 import type { State } from '../shared/protocol.ts'
 import { Burst } from './fx.tsx'
 
-export function ArrivalBoard({ state, arrival, feedback, pulseNow, joins }: {
+export function ArrivalBoard({ state, title, feedback, pulseNow, joins }: {
   state: State
-  arrival: ArrivalPresentation
+  title: TitleCard | null
   feedback: PracticeFeedback
   pulseNow: number
   joins?: { fresh: (id: string) => boolean; landed: Set<string> }
 }) {
-  if (arrival.kind === 'introduction') {
+  if (title) {
     return (
       <div class="arrival-board" data-review-id="board:arrival-introduction">
-        <p class="eyebrow arrival-board__label">{arrival.next ? NEXT_LABEL : 'First block'}</p>
-        <h2 class="arrival-board__title fx-rise">{arrival.title}</h2>
-        <p class="arrival-board__goal">{arrival.goal}</p>
-        {arrival.detail && <p class="arrival-board__goal">{arrival.detail}</p>}
+        <p class="eyebrow arrival-board__label">{title.place === 'next' ? NEXT_LABEL : 'First block'}</p>
+        <h2 class="arrival-board__title fx-rise">{title.title}</h2>
+        <p class="arrival-board__goal">{title.goal}</p>
+        {title.detail && <p class="arrival-board__goal">{title.detail}</p>}
+        <p class="chip arrival-board__wait" data-review-id="board:title-waits">{title.waits}</p>
       </div>
     )
   }

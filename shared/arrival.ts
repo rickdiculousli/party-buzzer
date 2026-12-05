@@ -104,12 +104,21 @@ export function arrivalPresentation(state: State): ArrivalPresentation | null {
   const a = state.arrival
   if (!a) return null
   if (a.kind === 'lobby') return { kind: 'lobby' }
-  const block = state.setlist?.blocks[a.blockAt]
+  const { game, ...copy } = blockCopy(state, a.blockAt)
+  return { kind: 'introduction', ...copy, next: a.blockAt > 0 }
+}
+
+export function blockCopy(state: State, blockAt: number): IntroductionCopy & { game: string; detail?: string } {
+  const block = state.setlist?.blocks[blockAt]
+  const game = block?.game ?? state.game.id
   const detail = block && blockDetail(state, block)
-  return {
-    kind: 'introduction',
-    ...introductionFor(block?.game ?? state.game.id),
-    ...(detail && { detail }),
-    next: a.blockAt > 0,
-  }
+  return { game, ...introductionFor(game), ...(detail && { detail }) }
+}
+
+export function titleWaits(state: State, blockAt: number, blocking: boolean): string {
+  const block = state.setlist?.blocks[blockAt]
+  const minigame = !!block && isMinigameId(block.game)
+  const itself = blocking ? state.autoplay.on && blockAt > 0 : !!block && (minigame ? autoPrepares(state, block) : state.autoplay.on && !!block.pack)
+  if (itself) return 'Starting in a moment'
+  return minigame && !blocking ? 'Waiting for the host to open the match' : 'Waiting for the host'
 }

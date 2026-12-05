@@ -5,7 +5,7 @@ import { colorForPlayer, ordinal, standings, windowAround } from './ui.ts'
 import { settleMs } from './Spoken.tsx'
 import { PlayerDuel } from './PlayerDuel.tsx'
 import { PlayerItems } from './PlayerItems.tsx'
-import { finaleCalled, lastUp, momentOf, phoneOf } from '../shared/wall.ts'
+import { finaleCalled, lastUp, momentOf, phoneOf, titleFor } from '../shared/wall.ts'
 import { isPenalty, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type Award, type QuizReactKind, type State } from '../shared/protocol.ts'
 import { scoreKey } from '../shared/scoring.ts'
 import { MINIGAMES } from './minigames.tsx'
@@ -17,7 +17,6 @@ import { scoresBeforeClosest } from '../shared/closest.ts'
 import { ArrivalPhone } from './ArrivalPhone.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { usePracticeTime } from './usePractice.ts'
-import { arrivalPresentation } from '../shared/arrival.ts'
 import { ScoreChange, useFlip } from './fx.tsx'
 import { Buzzer, lostWhy } from './Buzzer.tsx'
 import { LinkContext, Lamp } from './PlayerBar.tsx'
@@ -319,6 +318,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const called = place !== undefined && finaleCalled(finale, place)
   const dialHeld = moment === 'idle:finale' && finale !== 1
   const me = state?.players.find((p) => p.id === playerId)
+  const title = state ? titleFor(state, moment) : null
   const { label, sub, mood, talk, tone, react } = phoneOf(moment, {
     frozen,
     barred,
@@ -350,9 +350,9 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     value: round?.value,
     awardPoints: round?.award && !round.award.penalty ? round.award.points : undefined,
     told: told && told.name !== me?.name ? told : undefined,
+    waits: title?.waits,
   })
 
-  const arrival = state ? arrivalPresentation(state) : null
   const question = round?.fragments?.join(' ') || state?.typed
   const can = open && !barred && !pressed && !frozen && !spectator && !choice
   const dead = round?.buzzable?.length === 0
@@ -385,10 +385,10 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
 
       {shownState && <StandingsDial state={shownState} playerId={playerId} held={dialHeld} />}
 
-      {arrival && state ? (
+      {(title || state?.arrival) && state ? (
         <ArrivalPhone
           state={state}
-          arrival={arrival}
+          title={title}
           playerId={playerId}
           link={link}
           still={!!preview}

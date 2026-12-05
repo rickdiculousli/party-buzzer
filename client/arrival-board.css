@@ -20,6 +20,7 @@
   color: var(--chalk);
   overflow-wrap: anywhere;
 }
+.arrival-board__wait { margin: var(--s4) 0 0; font-size: var(--t-chip-board); white-space: normal; }
 .arrival-board__goal {
   margin: 0;
   font-family: var(--display);

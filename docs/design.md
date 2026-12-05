@@ -1885,8 +1885,11 @@ the phone shows one buzzer ("Test buzzer", sub "Practice only · no points"),
 the board lists the roster with a Tested/Not yet chip, and a press lights the
 name for a moment with `fx-flash`, rings the card with an `fx-ripple` in the
 player's colour and plays a `stamp`. The **introduction** names the
-first block and its goal; the phone shows a "Waiting for the host" chip and no
-control. Neither is a round: no points, no readiness gate, no new keyframes.
+block and its goal on the title card; the phone shows what the card waits for
+in a chip ("Waiting for the host", or "Starting in a moment" when the night
+runs itself) and no control. The same title card stays up after the
+introduction closes, or appears on its own with a host driving, until the
+block's first arm or its match opens. Neither is a round: no points, no readiness gate, no new keyframes.
 The board covers its old content while one is up; the QR and identity bars stay.
 Each surface claims only what the server saw: the board takes names and colours
 from the roster, never from practice receipts, and a phone says "Buzzer tested"
@@ -2182,6 +2185,8 @@ disagree, the code is what gets renamed.
 - **round / question / block** — a round is one arm-to-verdict cycle; a
   question is the pack content being read; a block is one segment of a
   setlist. A round is not a question is not a block.
+- **title card** — the card that opens a block: its name, goal and what it
+  waits for.
 - **value / points / score** — `round.value` is what is at stake,
   `award.points` is what was awarded, `state.scores` is what has accumulated.
 - **pick / buzz** — a pick is a player's answer on a choice question

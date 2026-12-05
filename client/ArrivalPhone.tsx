@@ -1,13 +1,14 @@
 import './arrival-phone.css'
 import { activePracticePlayers, practiceLobbyId, type PracticeFeedback } from './arrival-feedback.ts'
-import { NEXT_LABEL, type ArrivalPresentation } from '../shared/arrival.ts'
+import { NEXT_LABEL } from '../shared/arrival.ts'
+import type { TitleCard } from '../shared/wall.ts'
 import type { PlayerId, State } from '../shared/protocol.ts'
 import { Buzzer, lostWhy } from './Buzzer.tsx'
 import type { Link } from './link.ts'
 
-export function ArrivalPhone({ state, arrival, playerId, link, still, feedback, pulseNow, onPractice }: {
+export function ArrivalPhone({ state, title, playerId, link, still, feedback, pulseNow, onPractice }: {
   state: State
-  arrival: ArrivalPresentation
+  title: TitleCard | null
   playerId: PlayerId | null
   link: Link
   still: boolean
@@ -15,14 +16,14 @@ export function ArrivalPhone({ state, arrival, playerId, link, still, feedback, 
   pulseNow: number
   onPractice: () => void
 }) {
-  if (arrival.kind === 'introduction') {
+  if (title) {
     return (
       <div class="arrival-phone" data-review-id="phone:arrival-introduction">
-        <p class="eyebrow">{arrival.next ? NEXT_LABEL : 'First block'}</p>
-        <h2 class="arrival-phone__title">{arrival.title}</h2>
-        <p class="arrival-phone__text">{arrival.phone}</p>
-        {arrival.detail && <p class="arrival-phone__text">{arrival.detail}</p>}
-        <p class="arrival-phone__wait chip">Waiting for the host</p>
+        <p class="eyebrow">{title.place === 'next' ? NEXT_LABEL : 'First block'}</p>
+        <h2 class="arrival-phone__title">{title.title}</h2>
+        <p class="arrival-phone__text">{title.phone}</p>
+        {title.detail && <p class="arrival-phone__text">{title.detail}</p>}
+        <p class="arrival-phone__wait chip">{title.waits}</p>
       </div>
     )
   }

@@ -727,8 +727,8 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           {!audible && <span class="chip">Press any key for sound</span>}
         </div>
 
-        {w.arrival ? (
-          <ArrivalBoard state={state} arrival={w.arrival} feedback={practice} pulseNow={pulseNow} joins={joins} />
+        {w.title || w.arrival ? (
+          <ArrivalBoard state={state} title={w.title} feedback={practice} pulseNow={pulseNow} joins={joins} />
         ) : (<>
         <div class="board__above">
           {(w.transcript || w.award) ? (
@@ -866,7 +866,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <span key={w.milestone} class="board__milestone fx-rise" data-review-id="board:milestone">{w.milestone}</span>
         )}
 
-        {!w.arrival && barred.length > 0 && (
+        {!w.arrival && !w.title && barred.length > 0 && (
           <div class="board__barred" data-review-id="board:lockouts">
             {barred.map((n) => (
               <span key={n} class="chip chip--barred">{n} out</span>
@@ -874,7 +874,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           </div>
         )}
 
-        {!w.arrival && (
+        {!w.arrival && !w.title && (
           <Reactions state={state} reacted={reacted} rows={w.timeline ? rowsOf(round.order) : 0} lockouts={barred.length > 0} now={pillNow} frozen={!!preview} />
         )}
       </section>

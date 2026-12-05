@@ -427,9 +427,13 @@ pack's own text, which holds its answers, never leaves the server that way.
 
 `shared/wall.ts` chooses a semantic moment from public gameplay facts plus local
 presentation inputs (`open`, `settled`, `retired`, and `revealing` while a closest
-reveal is still playing out). Its 23 moments belong to eight
+reveal is still playing out). Its 24 moments belong to nine
 families; the `arrival` family (lobby, introduction) ranks above everything and, while
-it is up, empties every other wall lane so retained verdicts and choices cannot show through; the `choice` family ranks first while a choice question is up, and the `closest` family likewise for a closest question.
+it is up, empties every other wall lane so retained verdicts and choices cannot show through;
+`block:title` is derived and non-blocking: `titleCardOf` raises it for a setlist
+block that has not begun with the round at rest, it changes no legality, and an
+arm, an opened match or a clue on the wall replaces it. It and the blocking
+introduction fill `Wall.title`, the one title card both render; the `choice` family ranks first while a choice question is up, and the `closest` family likewise for a closest question.
 A choice question keeps the clue in the middle band and puts `Wall.choices`, a
 grid, in the band below, so no hero appears. Wall and phone projections use this shared decision; the wall selects
 one middle occupant, such as a clue or hero. Browser effects supply clock and

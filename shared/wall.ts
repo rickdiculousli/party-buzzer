@@ -3,8 +3,8 @@ import { milestoneFor, setlistSpent } from './recap.ts'
 import { allPicked, pickers } from './choice.ts'
 import { allGuessed, formatNumber, lineScale, placeOn } from './closest.ts'
 import { closestOff, revealHeldAt } from './scoring.ts'
-import { arrivalPresentation, type ArrivalPresentation } from './arrival.ts'
-import type { Award, State } from './protocol.ts'
+import { arrivalPresentation, blockCopy, titleWaits, type ArrivalPresentation, type IntroductionCopy } from './arrival.ts'
+import { isMinigameId, type Award, type State } from './protocol.ts'
 
 export type Moment =
   | 'arrival:lobby'
@@ -30,10 +30,11 @@ export type Moment =
   | 'idle:finale'
   | 'idle:ready'
   | 'idle:welcome'
+  | 'block:title'
 
 export type Local = { open: boolean; settled: boolean; retired: boolean; revealing?: boolean }
 
-export type Family = 'arrival' | 'choice' | 'closest' | 'answer' | 'verdict' | 'duel' | 'buzz' | 'idle'
+export type Family = 'arrival' | 'choice' | 'closest' | 'answer' | 'verdict' | 'duel' | 'buzz' | 'idle' | 'block'
 export function isFamily<F extends Family>(m: Moment, f: F): m is Extract<Moment, `${F}:${string}`> {
   return m.startsWith(`${f}:`)
 }
@@ -72,6 +73,7 @@ export function momentOf(state: State, local: Local): Moment {
 
   if (r.phase === 'ARMED') return local.open ? 'buzz:open' : 'buzz:arming'
 
+  if (titleCardOf(state)) return 'block:title'
   if (setlistSpent(state)) return 'idle:finale'
 
   const started = !!r.played || r.armedAt > 0 || Object.values(state.scores).some((n) => n !== 0)
@@ -105,7 +107,7 @@ function reopened(m: Moment, local: Pick<Local, 'open' | 'retired'>): boolean {
 }
 
 export function groovesAt(m: Moment): boolean {
-  return isFamily(m, 'arrival') || m === 'idle:welcome'
+  return isFamily(m, 'arrival') || m === 'idle:welcome' || m === 'block:title'
 }
 
 export type Wall = {
@@ -127,6 +129,7 @@ export type Wall = {
   choices: ChoiceWall | null
   closest: ClosestWall | null
   arrival: ArrivalPresentation | null
+  title: TitleCard | null
   milestone: string | null
   reveal: RevealWall | null
   countdown: { until: number; early: boolean } | null
@@ -253,6 +256,7 @@ function middleOf(state: State, m: Moment): Middle {
   switch (m) {
     case 'arrival:lobby':
     case 'arrival:introduction':
+    case 'block:title':
       return { call: 'ready' }
     case 'choice:listening':
     case 'choice:picking':
@@ -383,7 +387,7 @@ export function wallOf(state: State, local: Local): Wall {
   const r = state.round
   const m = momentOf(state, local)
 
-  if (isFamily(m, 'arrival')) {
+  if (isFamily(m, 'arrival') || m === 'block:title') {
     return {
       moment: m,
       light: 'house',
@@ -396,6 +400,7 @@ export function wallOf(state: State, local: Local): Wall {
       choices: null,
       closest: null,
       arrival: arrivalPresentation(state),
+      title: titleFor(state, m),
       milestone: null,
       reveal: null,
       countdown: null,
@@ -427,6 +432,7 @@ export function wallOf(state: State, local: Local): Wall {
     closest: closestWall(state, m),
     reveal: revealWall(state),
     arrival: null,
+    title: null,
     milestone:
       state.night && m !== 'idle:finale'
         ? milestoneFor(state.night, state, {
@@ -482,6 +488,7 @@ export type Mine = {
   value?: number
   awardPoints?: number
   told?: Award
+  waits?: string
 }
 
 export function phoneOf(m: Moment, f: Mine): Phone {
@@ -493,8 +500,8 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   if (m === 'arrival:lobby') {
     return { label: 'Test buzzer', sub: 'Practice only · no points', mood: 'waiting', talk: false }
   }
-  if (m === 'arrival:introduction') {
-    return { label: 'Wait', sub: 'Waiting for the host', mood: 'waiting', talk: false }
+  if (m === 'arrival:introduction' || m === 'block:title') {
+    return { label: 'Wait', sub: f.waits ?? 'Waiting for the host', mood: 'waiting', talk: false }
   }
   if (m === 'idle:finale') {
     if (!f.called) return { label: 'Final', sub: 'Watch the board', mood: 'waiting', talk: false }
@@ -622,4 +629,25 @@ const withUnit = (n: number, unit?: string, plain?: boolean) => (unit ? `${forma
 const ordinal = (n: number) => {
   const t = n % 100
   return `${n}${t >= 11 && t <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`
+}
+
+export type TitleCard = IntroductionCopy & { game: string; detail?: string; place: 'first' | 'next'; waits: string }
+
+export function titleCardOf(state: State): TitleCard | null {
+  const a = state.arrival
+  if (a?.kind === 'introduction') return titleCard(state, a.blockAt, true)
+  const s = state.setlist
+  const block = s?.blocks[s.at]
+  if (a || !s || !block || state.minigame) return null
+  const r = state.round
+  const rest = r.phase === 'IDLE' && !r.questionId && !r.fragments?.length && !state.typed && !state.readingActive
+  return rest && (isMinigameId(block.game) || s.done === 0) ? titleCard(state, s.at, false) : null
+}
+
+function titleCard(state: State, blockAt: number, blocking: boolean): TitleCard {
+  return { ...blockCopy(state, blockAt), place: blockAt > 0 ? 'next' : 'first', waits: titleWaits(state, blockAt, blocking) }
+}
+
+export function titleFor(state: State, m: Moment): TitleCard | null {
+  return m === 'arrival:introduction' || m === 'block:title' ? titleCardOf(state) : null
 }

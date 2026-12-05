@@ -173,6 +173,7 @@ function notesFor(
     case 'idle:finale':
     case 'idle:ready':
     case 'idle:welcome':
+    case 'block:title':
       return { judge: null, arm: null }
   }
 }
