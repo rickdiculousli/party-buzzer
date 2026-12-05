@@ -1,7 +1,7 @@
 import type { InkPrivate, InkShared, InkStepView, InkTeamName, PlayerId } from '../../../shared/protocol.ts'
 import type { MinigameDefinition } from '../definition.ts'
 import { validPoints } from '../../../shared/protocol.ts'
-import { lobbyStartable } from '../lobby.ts'
+import { lobbyStartable } from '../../../shared/legality.ts'
 import { INK_CARDS_PATH, INK_SAMPLE_PATH, loadInkDeck, type InkCards } from './cards.ts'
 import { TEAMS, type InkStep, type InkWorld } from './types.ts'
 import {

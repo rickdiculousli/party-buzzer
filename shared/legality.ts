@@ -1,7 +1,6 @@
 import { isPenalty } from './protocol.ts'
 import { arrivalBlocksPlay } from './arrival.ts'
-import { lobbyStartable } from '../server/minigames/lobby.ts'
-import type { HostAction, MinigameId, MinigameLobby, PlayerId, State } from './protocol.ts'
+import type { HostAction, InkTeamName, MinigameId, MinigameLobby, PlayerId, State } from './protocol.ts'
 
 export type Refusal =
   | 'not-idle'
@@ -28,6 +27,16 @@ export type Refusal =
   | 'reading-active'
   | 'duel-active'
   | 'duel-nominating'
+
+export function teamMembers(lobby: MinigameLobby, connected: PlayerId[], team: InkTeamName): PlayerId[] {
+  return connected.filter((id) => lobby.teams[id] === team)
+}
+
+export function lobbyStartable(lobby: MinigameLobby, connected: PlayerId[]): Refusal | null {
+  if (connected.some((id) => !lobby.teams[id])) return 'unpicked'
+  if (teamMembers(lobby, connected, 'sun').length < 2 || teamMembers(lobby, connected, 'moon').length < 2) return 'team-too-small'
+  return null
+}
 
 const twoOrMore = (_lobby: MinigameLobby, connected: PlayerId[]): Refusal | null => connected.length < 2 ? 'too-few-players' : null
 

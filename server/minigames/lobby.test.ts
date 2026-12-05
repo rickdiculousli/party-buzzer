@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyLobby, lobbyStartable, teamMembers } from './lobby.ts'
+import { applyLobby } from './lobby.ts'
+import { lobbyStartable, teamMembers } from '../../shared/legality.ts'
 import type { MinigameLobby } from '../../shared/protocol.ts'
 
 const empty = (): MinigameLobby => ({ teams: {}, volunteers: [], ready: [] })

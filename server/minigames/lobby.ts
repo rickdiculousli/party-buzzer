@@ -1,5 +1,4 @@
-import type { InkTeamName, LobbyChange, MinigameLobby, PlayerId } from '../../shared/protocol.ts'
-import type { Refusal } from '../../shared/legality.ts'
+import type { LobbyChange, MinigameLobby, PlayerId } from '../../shared/protocol.ts'
 
 export function applyLobby(lobby: MinigameLobby, playerId: PlayerId, change: LobbyChange): boolean {
   const team = lobby.teams[playerId]
@@ -33,12 +32,3 @@ export function applyLobby(lobby: MinigameLobby, playerId: PlayerId, change: Lob
   return false
 }
 
-export function teamMembers(lobby: MinigameLobby, connected: PlayerId[], team: InkTeamName): PlayerId[] {
-  return connected.filter((id) => lobby.teams[id] === team)
-}
-
-export function lobbyStartable(lobby: MinigameLobby, connected: PlayerId[]): Refusal | null {
-  if (connected.some((id) => !lobby.teams[id])) return 'unpicked'
-  if (teamMembers(lobby, connected, 'sun').length < 2 || teamMembers(lobby, connected, 'moon').length < 2) return 'team-too-small'
-  return null
-}
