@@ -80,9 +80,9 @@ test('host lines name the hand, the blinds with the next level, and the seats le
   const w = start()
   const lines = poker.hostStatus!(w, clock)
   const rest = lines.filter((line) => line.role !== 'headline')
-  assert.deepEqual(rest.map((line) => line.text), ['Hand 1', 'Blinds 10 / 20', 'Blinds rise', '3 seats left'])
-  assert.equal(rest[2].until, clock(10 * 60_000))
-  assert.equal(rest[2].role, 'clock')
+  assert.deepEqual(rest.map((line) => line.text), ['Hand 1', 'Blinds 10 / 20, rising', '3 seats left'])
+  assert.equal(rest[1].until, clock(10 * 60_000))
+  assert.equal(rest[1].role, undefined, 'the match does not end on the blinds, so they are a line of the card and not the desk\'s countdown')
 })
 
 test('the deck is secret: the match seed alone does not decide the cards', () => {

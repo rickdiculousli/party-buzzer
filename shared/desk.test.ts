@@ -101,19 +101,18 @@ test('desk board: an upcoming question is all unread', () => {
 test('desk board: a minigame headline names its players, and its clock line is the one clock, saying what happens at zero', () => {
   const s = room()
   s.minigame = {
-    id: 'poker', matchId: 'm', phase: 'playing', options: { durationSec: 0, seed: 1 }, participants: ['a', 'b'],
+    id: 'sketch', matchId: 'm', phase: 'playing', options: { durationSec: 0, seed: 1 }, participants: ['a', 'b'],
     status: [
-      { text: 'to act · pot 240', players: ['a'], role: 'headline' },
-      { text: 'Hand 3' },
-      { text: 'Blinds 10 / 20' },
-      { text: 'Blinds rise', until: 9000, role: 'clock' },
+      { text: 'drawing', players: ['a'], role: 'headline' },
+      { text: 'Turn 3 of 8' },
+      { text: 'Turn ends', until: 9000, role: 'clock' },
     ],
   }
   const d = deskBoardOf(s, false)
-  assert.equal(d.headline, 'Ada to act · pot 240')
-  assert.deepEqual(d.clock, { until: 9000, label: 'Blinds rise' })
+  assert.equal(d.headline, 'Ada drawing')
+  assert.deepEqual(d.clock, { until: 9000, label: 'Turn ends' })
   s.minigame.endsAt = 31000
-  assert.deepEqual(deskBoardOf(s, false).clock, { until: 9000, label: 'Blinds rise' }, 'the game\'s own clock line wins over the match clock')
+  assert.deepEqual(deskBoardOf(s, false).clock, { until: 9000, label: 'Turn ends' }, 'the game\'s own clock line wins over the match clock')
 })
 
 test('desk board: a timed match with no clock line counts down to its end; a mode headline rides game status', () => {

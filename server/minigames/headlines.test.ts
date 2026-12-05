@@ -73,11 +73,12 @@ test('ink: which team is up and what it is doing', () => {
   assert.equal(headline(ink.hostStatus!(world, clock)).text, 'Moon won')
 })
 
-test('poker: whose turn and the pot, with the blinds as the clock', () => {
+test('poker: whose turn and the pot, with the blinds as a timed line and no clock the desk waits on', () => {
   const { world } = poker.create(1, ['a', 'b', 'c'], { stack: 1500, bigBlind: 20, levelMin: 10, shotSec: 30 }, lobby())
   const lines = poker.hostStatus!(world, clock)
   const head = headline(lines)
   assert.match(head.text, /pot \d+$/)
-  assert.equal(lines.filter((line) => line.role === 'clock').length, 1)
+  assert.equal(lines.filter((line) => line.role === 'clock').length, 0)
+  assert.equal(lines.filter((line) => line.text.startsWith('Blinds ') && line.until !== undefined).length, 1)
   assert.ok(lines.some((line) => line.text.startsWith('Hand ')), 'the hand line stays')
 })
