@@ -10,6 +10,7 @@ import type { Judge } from './judge.ts'
 import { Picker, type Pools, type Verdict } from './quips.ts'
 import { isPenalty } from '../shared/protocol.ts'
 import { arrivalBlocksPlay } from '../shared/arrival.ts'
+import { refuses } from '../shared/legality.ts'
 
 export type Aligner = (joined: Joined, clip: Clip) => Promise<Fold[]>
 
@@ -394,6 +395,7 @@ export class Reader {
         if (q.value !== undefined) {
           this.hub.dispatch({ a: 'setValue', value: q.value })
         }
+        await this.until((s) => refuses(s, { a: 'arm' }) !== 'duel-nominating', undefined, session.signal)
         await Promise.all([this.cue(this.opts.nextCue), this.opts.nextCardMs && sleep(this.opts.nextCardMs, session.signal)])
         session.signal.throwIfAborted()
         if (this.hub.dispatch({ a: 'arm', ...(q.kind && { kind: q.kind }) }).status !== 'applied') return

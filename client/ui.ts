@@ -27,6 +27,7 @@ export const REFUSAL_TEXT: Record<Refusal, string> = {
   'introduction-active': 'The introduction is up — press Continue first.',
   'reading-active': 'The reader is running — stop it first.',
   'duel-active': 'A duel is open — finish or cancel it first.',
+  'duel-nominating': 'The duel has no pair yet — seat two or cancel it first.',
 }
 
 export function actionFeedback(action: HostAction['a'] | 'loadSetlist', result: ActionResult): string | null {

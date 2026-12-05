@@ -153,7 +153,7 @@ function notesFor(
     case 'duel:dead':
       return { judge: 'Both seated players have missed.', arm: 'Arming puts them both back in.' }
     case 'duel:nominating':
-      return { judge: null, arm: null }
+      return { judge: null, arm: REFUSAL_TEXT['duel-nominating'] }
 
     case 'buzz:collecting':
     case 'buzz:open':
@@ -363,7 +363,8 @@ function QuizDesk({ state, act, fire, open, upNext, judgeableRef, reopenableRef 
   const unpaid = state.packCost[(setlist ? block?.pack : state.reading?.pack) ?? ''] ?? 0
   const scoreless = !!state.games.find((g) => g.id === state.game.id)?.scoreless
 
-  const introBlocked = refuses(state, { a: 'arm' }) === 'introduction-active'
+  const armRefusal = refuses(state, { a: 'arm' })
+  const introBlocked = armRefusal === 'introduction-active'
   const readNote = readBlockedReason(state)
 
   return (
@@ -456,7 +457,7 @@ function QuizDesk({ state, act, fire, open, upNext, judgeableRef, reopenableRef 
           <span class="host__up-name">{leader?.name ?? '—'}</span>
         </p>
         <div class="host__controls">
-          <button class="btn btn--major btn--primary" onClick={() => act({ a: 'arm' })} disabled={(open && !missed) || introBlocked}>
+          <button class="btn btn--major btn--primary" onClick={() => act({ a: 'arm' })} disabled={(open && !missed) || !!armRefusal}>
             {open && !missed ? 'Buzzers open' : 'Arm'}<span class="key">{missed ? 'Shift' : 'Space'}</span>
           </button>
           {reopenable ? (

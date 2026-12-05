@@ -444,6 +444,37 @@ test('a setlist reads each block from its own pack, and keeps each pack its plac
   assert.deepEqual(speech.spoken, ['A one.', 'B one.', 'A two.'])
 })
 
+test('a duel block waits for its pair before the reader arms, then reads on', async () => {
+  const packDir = mkdtempSync(join(tmpdir(), 'pb-reader-'))
+  writeFileSync(join(packDir, 'a.txt'), 'A one.\nA: a\n')
+  const state = newState()
+  const hub = new Hub(state)
+  const speech = fakeSpeech()
+  const reader = new Reader(hub, { packDir, cacheDir: join(packDir, '.cache'), speech })
+  hub.setOnChange((s) => reader.onStateChange(s))
+  hub.setReader(reader)
+  const phones = ['Ada', 'Bo'].map((name) => {
+    const phone = { id: name, role: 'player' as const, playerId: undefined as string | undefined, send: () => {} }
+    hub.add(phone)
+    hub.handle(phone, { t: 'hello', role: 'player', name })
+    return phone.playerId!
+  })
+
+  hub.dispatch({ a: 'setSetlist', blocks: [{ game: 'trivia', options: {}, count: 1, pack: 'a.txt', duel: 'vote' }] })
+  hub.dispatch({ a: 'closeArrival', arrivalId: state.arrival!.id })
+  autoplay(hub, 0.1, 0)
+  reader.start()
+  await wait(500)
+  assert.equal(state.round.phase, 'IDLE', 'nominating: the reader holds the question')
+  assert.deepEqual(speech.spoken, [])
+
+  hub.dispatch({ a: 'closeDuel', playerIds: [phones[0], phones[1]] })
+  while (speech.spoken.length < 1) await wait(5)
+  assert.deepEqual(state.round.buzzable, phones, 'armed for the seated pair')
+  reader.stop()
+  await settled(reader)
+})
+
 test('a block with no pack ends the reading rather than reading the wrong one', async () => {
   const { hub, reader, speech } = rig('One.\nA: gold\n\nTwo.\nA: silver\n')
   hub.handle({ id: 'h', role: 'host', send: () => {} }, {

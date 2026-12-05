@@ -26,6 +26,7 @@ export type Refusal =
   | 'introduction-active'
   | 'reading-active'
   | 'duel-active'
+  | 'duel-nominating'
 
 export function refuses(s: State, a: HostAction): Refusal | null {
   const r = s.round
@@ -39,7 +40,8 @@ export function refuses(s: State, a: HostAction): Refusal | null {
 
   switch (a.a) {
     case 'arm':
-      return arrivalBlocksPlay(s) ? 'introduction-active' : null
+      if (arrivalBlocksPlay(s)) return 'introduction-active'
+      return s.duel && !s.duel.seated ? 'duel-nominating' : null
 
     case 'correct':
     case 'wrong':

@@ -1596,7 +1596,8 @@ because the server's `rebound` changes nothing when no miss is held.
 
 The "up" strip naming who Correct and Wrong land on stays dim until judging
 opens, so a lit name means the keys are live, and the judging notes always
-reserve two lines so the keys never move. An Autoplay chip sits on the play
+reserve two lines so the keys never move. While a duel has no pair yet, Arm is
+disabled, `Space` does nothing, and the arm note says to seat two or cancel. An Autoplay chip sits on the play
 strip whenever autoplay is on, since it moves the room without anyone touching
 it. A setlist asking for more questions than its pack holds shows tungsten, not
 tally: something to notice before the night, not a fault in the room.

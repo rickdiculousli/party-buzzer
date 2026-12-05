@@ -512,7 +512,9 @@ transitions. Saved pack/setlist catalogs are handled by `packs.ts` and
 In a teams grouping the two duel seats come from different teams (a duel inside
 one team scores for both sides), and a player votes only for someone on their
 own team. `duelOnArm` runs only on `arm`, so a rebound keeps `missed` and goes to
-the other seat alone. An unseated pool dies with a mode or grouping change,
+the other seat alone. `arm` is refused (`duel-nominating`) while a duel has no
+seated pair, so the room never buzzes on a question while it is still choosing
+who duels; the Reader waits on that refusal before arming its next question. An unseated pool dies with a mode or grouping change,
 since it was gathered under the old one; a seated pair survives both.
 
 A block's setup re-applies only when the block is fresh, so the host's
