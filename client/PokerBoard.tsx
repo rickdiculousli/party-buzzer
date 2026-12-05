@@ -190,8 +190,6 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     }
     const ghosts = shares.flatMap((share, w) => {
       if (!share.length) return []
-      const bet = betOf(wins[w].seat)
-      const to = { x: bet.x, y: bet.y, rot: 0 }
       const offset = (stack: PotStack) => ({ x: (share[0].x - stack.x) * chipW, y: (stack.y - share[0].y) * chipW * CHIP_FACE })
       const from = potStackAt(share[0])
       const reach = Math.max(...share.map((stack) => Math.hypot(offset(stack).x, offset(stack).y))) + chipW * 0.6
@@ -200,6 +198,12 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
       const holes = side >= 0 ? [calledAt(side, 0), calledAt(side, 1)] : shown ? shownOf(wins[w].seat).map((card) => card.rest) : [holeOf(wins[w].seat, 0), holeOf(wins[w].seat, 1)]
       const half = (cardH * (shown && side < 0 ? placeShown().grow : 1)) / 2
       const hole: Box = { left: Math.min(...holes.map((p) => p.x)) - half, right: Math.max(...holes.map((p) => p.x)) + half, top: Math.min(...holes.map((p) => p.y)) - half, bottom: Math.max(...holes.map((p) => p.y)) + half }
+      const bet = betOf(wins[w].seat)
+      const down = Math.sign(bet.y - (hole.top + hole.bottom) / 2) || 1
+      const pair = { left: hole.left + half - cardW / 2, right: hole.right - half + cardW / 2 }
+      let to = { x: bet.x, y: bet.y, rot: 0 }
+      const meets = (at: Pose) => side >= 0 && at.x + reach > pair.left && at.x - reach < pair.right && at.y + reach > hole.top && at.y - reach - chipW < hole.bottom
+      for (let k = 0; k < 16 && meets(to); k++) to = { ...to, y: to.y + down * chipW * 0.25 }
       const bow = bowAround(from, to, [boardBox(), hole], reach)
       return [{ key: `w${wins[w].id}`, kind: 'chips' as const, stay: true, seat: wins[w].seat, sound: PUSHED, corral: share.map((stack) => ({ ...offset(stack), chips: stack.chips })), pose: to, frames: within(slide(from, to, mulberry32(seedOf(wins[w].id)), { hand: 0.35, lift: 0, skidTau: 200, bow }), POKER_BEATS.payMs) }]
     })
