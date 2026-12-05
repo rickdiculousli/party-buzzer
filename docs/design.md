@@ -1544,7 +1544,10 @@ names rise one after another (`InkWin`). When the pad fills with no winner the
 word appears at once in chalk under "Nobody found it". The frozen workbench
 mounts the win finished.
 
-**On the phone.** Every step opens with the now card (`NowCard`, `.ink-now`):
+**On the phone.** A filled block is a control and a label is an outline:
+"Your move" on the now card is an outlined tag in the team's colour, like the
+role tag beside it, and the letter key ("First letter", "Next letter") has a
+face tinted in the team's colour with a chalk label. Every step opens with the now card (`NowCard`, `.ink-now`):
 "Your move" as a filled label in the team colour on a tinted panel with a
 thick team edge, or "Waiting" dim on a hairline panel, then one sentence in
 the display face. `nowLine` is the only source of those sentences. A vote is a
