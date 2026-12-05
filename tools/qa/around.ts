@@ -250,10 +250,13 @@ try {
     await arm()
     await buzzer(sam).tap()
     await locked()
+    const cut = film('duel-press-in-dwell', board, 2000)
+    await sleep(300)
     act({ a: 'wrong', neg: 0 })
     await reopened()
     await buzzer(rick).tap()
     await locked()
+    await cut
     const both = film('duel-both-missed', board, 2800)
     act({ a: 'wrong', neg: 0 })
     await both

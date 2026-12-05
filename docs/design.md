@@ -2014,10 +2014,12 @@ opening to ending, each step with one subject:
   the survivor's beam, pool and name rise to full as on an arm, and the
   strip's line turns over to "Rebound: Rick may buzz". The server opens the
   rebound at once: the Open chip stays lit through the hold, and a press in
-  it counts and takes the stage at once. A phone holds the same beat: the
-  survivor's dome shows who missed and what it cost, live to a press, then
-  turns to Buzz. Reduced motion: the same two steps as cuts. A rebound line
-  never says steal (Steal is an item).
+  it counts and takes the stage at once, cutting the miss's dwell short. The
+  phone opens first and the wall holds the call for the room: a phone has no
+  dwell, so the survivor's dome shows who missed and what it cost for
+  `REBOUND_HOLD_MS` alone, live to a press, then turns to Buzz while the
+  board is still on the miss. Reduced motion: the same two steps as cuts. A
+  rebound line never says steal (Steal is an item).
 - A win is the hero in gold whose stamp is the call's, "+400 · wins the duel".
   As on any award, the answer line between the stamp and the hero keeps a
   clear gap to each.
