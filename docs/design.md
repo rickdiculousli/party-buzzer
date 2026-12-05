@@ -1856,9 +1856,11 @@ happened:
 - **A hit.** A stamp (`+20`) in the archer's colour pops just above the
   target, clear of the arrow in its face, rises and fades in under a second; the target's face kicks along the arrow's
   line, and the archer's plate takes the new score with a brief brass tint.
-  Stamps that land on one target together step clear of each other, in rows
-  above it, or side by side where the target hangs too near the top rail for
-  a row. The target flashes: a halo in the archer's colour comes up behind
+  A target that hangs too near the top rail for a stamp above it takes the
+  stamp at its side, the side nearer the middle of the field, so no stamp
+  crosses the rail. Stamps that land on one target together step clear of
+  each other: in rows above it, side by side where there is room for one row
+  only, or down its side. The target flashes: a halo in the archer's colour comes up behind
   its face with the hit and fades with the stamp, larger for a bullseye.
 - **A bullseye.** The same, a larger stamp, brass sparks at the target and
   the `award` cue.

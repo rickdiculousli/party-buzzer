@@ -183,6 +183,8 @@ function Clank({ at }: { at: Point }) {
 function Stamp({ moment, color, target }: { moment: HitMoment; color: string; target?: BoardFrame['targets'][number] }) {
   const { at, points } = moment.event
   const over = target ? { x: target.center.x, y: target.center.y - target.radius - 5 } : at
+  const side = target && over.y < 140 ? (target.center.x < 800 ? 1 : -1) : 0
+  const place = side && target ? { x: target.center.x + side * (target.radius + 10), y: target.center.y } : over
   return (
     <>
       {points === 30 && (
@@ -190,7 +192,7 @@ function Stamp({ moment, color, target }: { moment: HitMoment; color: string; ta
           <span class="bow-hit__sparks fx-anchor"><Burst kind="sparks" tint="var(--brass)" /></span>
         </div>
       )}
-      <div class="bow-hit" style={{ left: `${over.x / 16}%`, top: `${over.y / 10.1}%`, '--id': color, ...fan(moment.slot, over.y) }}>
+      <div class={`bow-hit${side ? (side > 0 ? ' is-right' : ' is-left') : ''}`} style={{ left: `${place.x / 16}%`, top: `${place.y / 10.1}%`, '--id': color, ...(side ? { '--fan-y': moment.slot % 3 } : fan(moment.slot, over.y)) }}>
         <span class={`bow-hit__stamp${points === 30 ? ' is-bull' : ''}${moment.still ? ' is-still' : ''}`}>+{points}</span>
       </div>
     </>

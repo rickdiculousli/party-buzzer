@@ -80,6 +80,8 @@
   animation: bow-stamp 900ms var(--ease) both;
 }
 .bow-hit__stamp.is-bull { font-size: 6cqw; }
+.bow-hit:is(.is-right, .is-left) .bow-hit__stamp { bottom: auto; top: 0; translate: 0 calc(-50% + var(--fan-y) * 6.2cqw); }
+.bow-hit.is-left .bow-hit__stamp { left: auto; right: 0; }
 .bow-hit__stamp.is-still { animation: none; }
 @keyframes bow-stamp {
   from { opacity: 0; transform: scale(0.5); }
