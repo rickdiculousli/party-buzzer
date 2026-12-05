@@ -1507,7 +1507,9 @@ the match ("Next up") is another layout, with the night's standings beside it
   the names joined by " & "). A tie too long for one line breaks after the
   "&" and is sized by its longest name (`winChars`). The column holds the final Sketch points, already
   counted, with the winner's row lit as a lead change is. When every score is
-  0 the canvas says "Match over" with no stamp and no lit row.
+  0 the canvas says "Match over" with no stamp and no lit row. The win
+  starts on the match's last frame (the `over` step), the one that plays its
+  cue, and the results that follow change nothing on the wall.
 - **Light.** Sketch is a drawing board with a room guessing at it, and it has
   no stage rig (section 1, "Each game is its own world"). While the drawer
   draws, the canvas takes a work light in the drawer's colour: a wash that is

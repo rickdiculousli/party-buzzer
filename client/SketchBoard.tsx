@@ -49,8 +49,9 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   const drawn = useRef({ turn: '', seq: 0 })
   const signedTurn = useRef('')
 
-  if (session.phase === 'results') {
-    const totals = Object.fromEntries((session.results ?? []).map((r) => [r.playerId, r.points]))
+  const totals = session.phase === 'results' ? Object.fromEntries((session.results ?? []).map((r) => [r.playerId, r.points]))
+    : sketch?.step === 'over' ? sketch.scores : null
+  if (totals) {
     const stamp = winLine(Object.values(totals))
     const top = leaders(totals)
     const winners = rowsOf(totals).filter((r) => top.includes(r.key)).map((r) => r.label)
@@ -85,10 +86,9 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   const turnKey = `${sketch.matchId}:${sketch.turn}`
   const choosing = sketch.step === 'choosing'
   const drawing = sketch.step === 'drawing'
-  const over = sketch.step === 'over'
   const beat = sketch.step === 'reveal' ? revealBeat(sketch.endsAt, sketch.serverTime) : null
-  const tally = choosing || over || beat === 'before' || beat === 'count'
-  const lit = over ? leaders(sketch.scores) : beat === 'count' ? leadChange(turnBefore(sketch), sketch.scores) : []
+  const tally = choosing || beat === 'before' || beat === 'count'
+  const lit = beat === 'count' ? leadChange(turnBefore(sketch), sketch.scores) : []
   const drawerName = nameOf(sketch.drawer)
   const drawer = <span class="sketch-name" style={{ '--id': colorOf(sketch.drawer) }}>{drawerName}</span>
   const guessers = Object.keys(sketch.scores).filter((id) => id !== sketch.drawer)
@@ -101,7 +101,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   const resting = drawing && sketch.endsAt - sketch.serverTime > drawMs / 3
   if (!choosing && (strokes.length || sketch.live?.length)) signedTurn.current = turnKey
   const signed = signedTurn.current === turnKey
-  const mood = sketch.word ? `is-${tone}${late ? ' is-late' : ''}` : choosing || over ? 'is-idle' : resting ? 'is-rest' : ''
+  const mood = sketch.word ? `is-${tone}${late ? ' is-late' : ''}` : choosing ? 'is-idle' : resting ? 'is-rest' : ''
 
   return <Wall
     chips={[place, `Turn ${sketch.turn + 1}/${sketch.turns}`]}
