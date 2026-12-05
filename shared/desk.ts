@@ -457,8 +457,7 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
     if (mg.phase === 'results') {
       const results = mg.results ?? []
       for (const res of results) {
-        const place = res.place ?? (res.points > 0 ? 1 + results.filter((o) => o.points > res.points).length : null)
-        if (place) set(res.playerId, ordinal(place), place === 1 ? 'gold' : 'cold')
+        if (res.place) set(res.playerId, ordinal(res.place), res.place === 1 ? 'gold' : 'cold')
       }
     }
     const waitable = mg.phase !== 'countdown'

@@ -414,13 +414,15 @@ test('desk cast: after a choice reveal the players who picked the right option a
   assert.deepEqual(tags, { a: { text: 'correct', kind: 'gold' }, b: undefined })
 })
 
-test('desk cast: a match result is tagged by its place alone, ranked by points above zero when the game gives no place', () => {
+test('desk cast: a match result is tagged by a place only when the game gives one; the points gained are the delta', () => {
   const s = room()
   s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true }, { id: 'd', name: 'Di', hue: 4, connected: true })
   s.minigame = { id: 'tug', matchId: 'm', phase: 'results', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b', 'c', 'd'],
     results: [{ playerId: 'a', points: 100, shots: 0 }, { playerId: 'b', points: 300, shots: 0 }, { playerId: 'c', points: 100, shots: 0 }, { playerId: 'd', points: 0, shots: 0 }] }
-  const tags = Object.fromEntries(deskCastOf(s, null).rows.map((r) => [r.key, r.tag]))
-  assert.deepEqual(tags, { b: { text: '1st', kind: 'gold' }, a: { text: '2nd', kind: 'cold' }, c: { text: '2nd', kind: 'cold' }, d: undefined })
+  const rows = () => Object.fromEntries(deskCastOf(s, null).rows.map((r) => [r.key, [r.tag?.text, r.delta]]))
+  assert.deepEqual(rows(), { b: [undefined, 300], a: [undefined, 100], c: [undefined, 100], d: [undefined, undefined] })
+  s.minigame.results = [{ playerId: 'a', points: 0, shots: 0, place: 2 }, { playerId: 'b', points: 0, shots: 0, place: 1 }]
+  assert.deepEqual(rows(), { b: ['1st', undefined], a: ['2nd', undefined], c: [undefined, undefined], d: [undefined, undefined] })
 })
 
 test('desk cast: the number column is headed by what its number is, and has no header when no row has a number', () => {
