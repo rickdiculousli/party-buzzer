@@ -1,0 +1,27 @@
+.handover[data-handover] { position: fixed; inset: 0; overflow: hidden; }
+.handover[data-handover='in'] { animation: handover-up var(--handover-in-ms) var(--ease) var(--handover-in-delay) both; }
+.handover[data-handover='out'] {
+  --hole-x: 50%;
+  --hole-y: 50%;
+  --hole-w: 0px;
+  --hole-h: 0px;
+  --hole: ellipse calc(var(--hole-w) * 0.8) calc(var(--hole-h) * 0.7) at var(--hole-x) var(--hole-y);
+  z-index: 1;
+  pointer-events: none;
+  animation: handover-down var(--handover-out-ms) var(--ease) var(--handover-out-delay) both;
+}
+.handover[data-handover='out']:not([data-phone], [data-held])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(var(--hole), transparent 65%, var(--stage) 100%);
+  animation: handover-up var(--handover-dim) var(--ease) both;
+}
+.handover[data-handover='out'][data-held] {
+  -webkit-mask-image: radial-gradient(var(--hole), #000 65%, transparent 100%);
+  mask-image: radial-gradient(var(--hole), #000 65%, transparent 100%);
+}
+
+@keyframes handover-up { from { opacity: 0; } }
+@keyframes handover-down { to { opacity: 0; } }

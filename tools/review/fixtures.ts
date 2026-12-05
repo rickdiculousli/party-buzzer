@@ -5,7 +5,7 @@ import type { Conn } from '../../server/hub.ts'
 import type { State } from '../../shared/protocol.ts'
 import { closestAwards } from '../../shared/scoring.ts'
 import { HUE_ORDER, nextHue } from '../../shared/hues.ts'
-import { FINALE_SCHEDULE, scoresStart, scoresStill, type ScoresStep } from '../../shared/wall.ts'
+import { FINALE_SCHEDULE, scoresLead, scoresStart, scoresStill, type ScoresStep } from '../../shared/wall.ts'
 import type { PracticeFeedback } from '../../client/arrival-feedback.ts'
 import { recordReaction, type TimedReaction } from '../../client/reactions.ts'
 import type { MinigameFrame, MinigameState, PokerFeedEntry, PokerPrivate, PokerSeatView, PokerShared, QuizReactKind, SetlistBlock } from '../../shared/protocol.ts'
@@ -486,7 +486,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     return state
   }
   const beatAt = (id: string, label: string, state: State, step: ScoresStep, phones = false): ReviewScenario => {
-    const elapsed = step === 'rows' ? 300 : scoresStart(state.scoresBeat!, step) + (step === 'call' ? 1500 : 200)
+    const elapsed = step === 'rows' ? scoresLead(state.scoresBeat!) + 300 : scoresStart(state.scoresBeat!, step) + (step === 'call' ? 1500 : 200)
     const scenario = build(id, label, state, at({ now: NOW + elapsed }))
     return phones ? scenario : { ...scenario, phones: [] }
   }

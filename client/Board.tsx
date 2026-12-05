@@ -17,6 +17,7 @@ import { useReveal } from './useReveal.ts'
 import { COLLECT_MS, QUIZ_REACT_LABEL, type BuzzEntry, type State } from '../shared/protocol.ts'
 import { MINIGAMES, type MinigameBoardProps } from './minigames.tsx'
 import { joinShown } from './minigame-info.ts'
+import { Handover } from './Handover.tsx'
 import { JoinCode } from './JoinCode.tsx'
 import { ArrivalBoard } from './ArrivalBoard.tsx'
 import { TitleCard } from './TitleCard.tsx'
@@ -662,7 +663,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   useShake(wallEl, takeover.current, !!state)
 
   if (!state) return <main class="board"><p class="board__idle">Connecting</p></main>
-  if (!wall) return <Match state={state} frame={minigameFrame} now={now} touches={minigameTouches} />
+  if (!wall) return <Handover side="match" id={state.minigame!.matchId} still={!!preview}><Match state={state} frame={minigameFrame} now={now} touches={minigameTouches} /></Handover>
 
   const { round } = state
   const w = wall!
@@ -676,7 +677,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const setlistLabel = setlistPosition(state)
   const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby'
 
-  return (
+  const stage = (
     <main class="board" data-review-id="board:root" {...rigOf({ light: w.light, color: heroColor })}>
       <Stage flash={takeover.current} miss={missed.current} />
       <section ref={wallEl} class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') ? 'board__wall is-choice' : 'board__wall'}>
@@ -889,4 +890,5 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
       </aside>
     </main>
   )
+  return <Handover side="stage" still={!!preview}>{stage}</Handover>
 }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FINALE_SCHEDULE, SCORES_SCHEDULE, countSlotMs, finaleCalled, finalePlace, finaleStep, finaleTiers, groovesAt, lastUp, mine, momentOf, phoneOf, scoresLeft, scoresOf, scoresStep, scoresStepAt, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
+import { FINALE_SCHEDULE, HANDOVER, SCORES_SCHEDULE, countSlotMs, finaleCalled, finalePlace, finaleStep, finaleTiers, groovesAt, lastUp, mine, momentOf, phoneOf, scoresLead, scoresLeft, scoresOf, scoresStep, scoresStepAt, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
 import type { State } from './protocol.ts'
 
 const LOCAL: Local = { open: false, settled: true, retired: false }
@@ -1145,8 +1145,12 @@ test('the scores beat runs rows, count, climb and call, or rows and call when th
   assert.deepEqual(scoresStep({ gains: {} }, rows), { step: 'call', until: rows + call })
   assert.equal(scoresStep({ gains: {} }, rows + call).step, 'over')
   const beat = { id: 'b', at: 1_000, game: 'tug', gains: { a: 1 }, winners: [] }
-  assert.equal(scoresLeft(beat, 1_000), rows + count + climb + call)
-  assert.equal(scoresLeft(beat, 2_000), rows + count + climb + call - 1_000)
+  const lead = HANDOVER.dim + HANDOVER.rise
+  assert.equal(scoresLead(beat), lead, 'after a match the rows wait for the game to hand the wall back')
+  assert.equal(scoresLead({ game: 'trivia' }), 0)
+  assert.deepEqual(scoresStep(beat, rows + lead - 1), { step: 'rows', until: rows + lead })
+  assert.equal(scoresLeft(beat, 1_000), lead + rows + count + climb + call)
+  assert.equal(scoresLeft(beat, 2_000), lead + rows + count + climb + call - 1_000)
   assert.equal(scoresLeft(beat, 99_000), 0)
   assert.equal(scoresLeft(undefined, 0), 0)
 })

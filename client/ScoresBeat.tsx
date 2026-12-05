@@ -75,7 +75,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, still = false }
               climbed={climbed}
               slide={slideMs(rows.length, i)}
               slides={slides}
-              arrive={step === 'rows' ? (i % per) * BEAT.arrive : null}
+              arrive={step === 'rows' ? scores.lead + (i % per) * BEAT.arrive : null}
               leave={called && leaving.current !== undefined ? leaveDelay(leaving.current, rows.length, i) : null}
             />
           )
