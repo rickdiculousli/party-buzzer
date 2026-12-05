@@ -1342,7 +1342,7 @@ seven with `+N` either side), the eyebrow ("First block", "Block 3 of 9",
 "Next"), the name at hero scale in tungsten (the one focal point, sized to fit
 the wall on one line), the goal, the stakes chip, then the cast: one plate per
 player in their colour with a Ready lamp, grouped under each side's name and
-colour ("vs" between two sides, crews in a grid of even columns), a member's
+colour ("vs" between two sides, crews in a grid of even columns whose rows stand about three times as far apart as a crew's own two plates, so each crew reads as a pair; a group with no colour keeps the space of a side's rule, so its plates stand level with the sides'), a member's
 role as a small word on the plate. A coloured side's name stands over a rule
 in that colour as wide as its plates, because plates wear player colours and
 only the rule says whose side they are on. A stakes line with a comma breaks
