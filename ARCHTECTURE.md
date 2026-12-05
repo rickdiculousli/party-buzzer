@@ -304,7 +304,9 @@ and autoplay off; the Reader stays the only `arm` issuer.
 A definition's `create` receives the room (`MinigameRoom`: players, teams,
 grouping, scores) as well as the participants, so a game can split sides from
 standings or teams (Tug of war does). `finished` may end a timed match before
-its clock (Tug of war stops at the mark); see `server/minigames/definition.ts`.
+its clock (Tug of war stops at the mark) or after it (Tank battle ends once
+its last shell has landed, ahead of the landing grace); see
+`server/minigames/definition.ts`.
 On the client, `client/minigames.tsx` holds one registry row per minigame — name,
 timed flag, lobby side-picking, player surface, board surface and an optional
 `light` that names the rig's light from the state, the board frame and the
@@ -348,6 +350,13 @@ board frame against the one before it into hits (an arrow that gained `hit`),
 clanks (a rise in `knocks`, near pairs merged) and a lead change, and returns
 nothing across a gap, a new match or a rewind, so a board that joins mid-match
 replays no events.
+
+Tank's board frame gives each projectile `by`, the tank that fired it, so the
+board flashes that tank's muzzle, and carries `kills`: each tank destroyed
+since the last broadcast, with its victim, its scorer (`by`), where it fell
+and the points it paid. The world fills `kills` during the pump's steps and
+`afterFrame` empties it after each broadcast, so a board draws each kill once
+and a board that mounts mid-match draws none.
 
 `Hub.fragmentEnded(questionId, completed)` is a dedicated playback-to-mode
 boundary. It rejects stale questions and non-armed phases, calls the current
