@@ -1490,7 +1490,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-plate .desk-count { color: var(--chalk); font-size: 1.25rem; line-height: 1; }
 .desk-plate .desk-count b { font: 800 2.75rem/1 var(--display); }
 .desk-count small { font-size: inherit; font-weight: 600; color: var(--chalk); }
-.desk-also.is-weighty:has(> :nth-child(3)) .btn { font-size: 0.875rem; padding: 0 var(--s1); gap: 4px; }
+.desk-also.is-weighty:has(> :nth-child(3)) .btn { font-size: 0.8125rem; padding: 0 var(--s1); gap: 4px; white-space: nowrap; }
 .desk-then { margin: 0; flex: none; height: 2.5rem; overflow: hidden; color: var(--paper); font-size: var(--t-sm); line-height: 1.25rem; }
 .desk-go .desk-said { color: var(--chalk); font-weight: 600; }
 .desk-also { display: flex; flex-wrap: wrap; gap: var(--s2); flex: none; min-height: 2.25rem; }
