@@ -1379,6 +1379,15 @@ test('the reveal hold keeps the milestone, the gold light and the phone verdict 
   assert.equal(wallOf(s, LOCAL).milestone, 'New leader: Ada')
   assert.deepEqual(scoresBeforeReveal(s), { a: 0, b: 0 }, 'the standings hold the old scores')
 
+  const teams = revealed({ a: 1, b: 1, c: 0 }, [['a', 'Ada'], ['b', 'Bo'], ['c', 'Cy']])
+  teams.grouping = 'teams'
+  teams.teams = [{ id: 'red', name: 'Red', color: '#f00' }, { id: 'blue', name: 'Blue', color: '#00f' }]
+  teams.players[0].teamId = 'red'
+  teams.players[1].teamId = 'red'
+  teams.players[2].teamId = 'blue'
+  teams.scores = { red: 1000, blue: 300 }
+  assert.deepEqual(scoresBeforeReveal(teams), { red: 200, blue: 300 }, 'in teams each right pick comes off its team’s score, two teammates twice')
+
   assert.equal(heldMoment('choice:reveal', 'dark'), 'choice:picking')
   assert.equal(heldMoment('choice:reveal', 'lit'), 'choice:picking')
   assert.equal(heldMoment('choice:reveal'), 'choice:reveal')
