@@ -2110,8 +2110,8 @@ while a spoken line is still typing they hold the scores the wall last showed,
 so the sidebar never tells the room first. A miss is the tally flash,
 the name shaken hard and the beams cut away. A question nobody answers, by time
 up with no buzz or by a miss nobody follows, is a dead act and its answer is
-its call: the lights go down to `standby` and the tungsten stamp "Nobody"
-(`.board__award.is-none`) goes up in the band above the middle, where a
+its call: the lights go down to `standby` and the tungsten stamp "Nobody
+got it" (`.board__award.is-none`) goes up in the band above the middle, where a
 verdict's award stamp sits, over the question while the reader's question is on
 the wall. Once the answer is shown it lands directly under the stamp as the
 call's headline in tungsten at hero scale, and the question steps up above the
@@ -2242,7 +2242,7 @@ opening to ending, each step with one subject:
   As on any award, the answer line between the stamp and the hero keeps a
   clear gap to each.
 - Both missed is a dead act: a tungsten "Both missed" stamp where a dead
-  question's "Nobody" stands, both beams cut, `standby`, no Open chip; once
+  question's "Nobody got it" stands, both beams cut, `standby`, no Open chip; once
   the answer is shown it lands under the stamp as the headline, and the stamp
   neither moves nor changes size. It stays Both missed when the host calls time.
 
@@ -2300,7 +2300,7 @@ phones, the light and the reader's dwell all read:
    plates, 240 ms apart, closer for more than five so that all of them take
    at most 1.2 s (`choiceTimes` returns the step), then the stamp one step
    after the last name ("+400" for one, "+400 each" for several, the
-   tungsten "Nobody" for none), then, 480 ms after the stamp however many
+   tungsten "Nobody got it" for none), then, 480 ms after the stamp however many
    names there were, the rest: each wrong option somebody
    picked, by its text without its letter ("Mercury: Sam, Bo"), with who picked it, then "No pick" and who did not. Then the frame
    holds still.
@@ -2722,7 +2722,7 @@ measurement (`+997 ms`) is printed large in cyan.
 | Sitting out a duel's rebound | *The misser*, in tally | Missed · −200 · Rick may buzz |
 | A duellist, the beat after the other's miss | *The misser*, in tally | Missed · −200 |
 | Duel, both seated players missed (seated or not) | Nobody, in the waiting dress | Both missed · no winner, until the answer is shown; then Both missed · the answer is on the board |
-| Nobody answered | Nobody | No one got it · watch the board, until the answer is shown; then No one got it · the answer is on the board |
+| Nobody answered | Nobody | Watch the board, until the answer is shown; then The answer is on the board (the dome already says nobody got it, so the plate does not repeat it) |
 | Pick or guess in, still open or revealing | Locked | Your pick · Saturn; Your guess · 1,700 steps |
 | Locked, no press | Locked | Someone else is answering; in a duel, the other duellist's name: Ada is answering |
 | Correct answer | Right | The points actually awarded, including a mode bonus; in a duel, +400 · you win the duel |
