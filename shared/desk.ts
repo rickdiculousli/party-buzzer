@@ -467,6 +467,7 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
     const who = awardee(state)
     if (who) set(who, isPenalty(r.award) ? 'out' : 'correct', isPenalty(r.award) ? 'bad' : 'gold')
   }
+  if (r.correct !== undefined) for (const [id, pick] of Object.entries(r.picks ?? {})) if (pick === r.correct) set(id, 'right', 'gold')
   if (r.phase !== 'IDLE') r.order.forEach((b, i) => set(b.playerId, i === 0 ? 'answering' : `buzzed +${b.deltaMs} ms`, i === 0 ? 'floor' : 'cold'))
   for (const p of state.players) if (r.lockedOut.includes(p.id) || duel?.missed.includes(p.id)) set(p.id, 'out', 'bad')
   if (r.phase === 'ARMED' && (r.kind === 'choice' || r.closesAt !== undefined || r.guessing) && (r.choices || r.guessing)) {

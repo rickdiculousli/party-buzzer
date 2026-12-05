@@ -292,3 +292,10 @@ test('desk cast: players tied at zero carry no place; a lone zero and other ties
   s.scores.c = -100
   assert.deepEqual(places(), { a: 1, d: 1, b: 3, c: 4 })
 })
+
+test('desk cast: after a choice reveal the players who picked the right option are marked', () => {
+  const s = room()
+  s.round = { ...s.round, kind: 'choice', choices: ['Mars', 'Jupiter'], picks: { a: 1, b: 0 }, correct: 1 }
+  const tags = Object.fromEntries(deskCastOf(s, null).rows.map((r) => [r.key, r.tag]))
+  assert.deepEqual(tags, { a: { text: 'right', kind: 'gold' }, b: undefined })
+})
