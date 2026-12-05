@@ -750,6 +750,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
       SKETCH_CROWD.map((player, i) => ({ playerId: player.id, points: Math.max(0, 640 - i * 57), shots: 0 })), SKETCH_CROWD), SKETCH_CROWD), at()),
     build('sketch-results-tie', 'Sketch results, two long names share the win', sketchState(sketchSession('results',
       SKETCH_LONG.map((player, i) => ({ playerId: player.id, points: [500, 500, 340, 310, 280, 250, 220][i], shots: 0 })), SKETCH_LONG), SKETCH_LONG), at()),
+    build('sketch-results-none', 'Sketch results, nobody scored', sketchState(sketchSession('results',
+      ['ada', 'bo', 'cy', 'di', 'eve', 'fay'].map((playerId) => ({ playerId, points: 0, shots: 0 })))), at()),
     ...matchScenarios,
     ...pokerScenarios,
     emptyLobbyScenario,
