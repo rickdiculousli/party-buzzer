@@ -39,11 +39,9 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, still = false }
   const gainers = scores.rows.filter((r) => r.gain !== 0)
   const rows = climbed ? [...scores.rows].sort((a, b) => b.after - a.after) : scores.rows
   const slides = watched && rows.some((r, i) => r !== scores.rows[i])
-  const landed = useAfter(slideMs(rows.length, 0), climbed && slides) || (climbed && !slides)
   const wide = rows.length > 6
   const per = wide ? Math.ceil(rows.length / 2) : rows.length
   const named = !called ? null : call.kind === 'climb' ? [call.name] : call.kind === 'result' ? call.winners : null
-  const aimed = landed ? rows[0] : scores.rows[0]
 
   return (
     <div
@@ -72,7 +70,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, still = false }
               called={called}
               lit={lit}
               quiet={called && !lit && rows.some((x) => (named ? named.includes(x.name) : x.placeAfter === 1 && x.after > 0))}
-              aim={!called && r === aimed}
+              aim={!called && i === 0}
               count={step === 'count' && r.gain !== 0 ? countSlot(gainers.length, gainers.indexOf(r)) : null}
               climbed={climbed}
               slide={slideMs(rows.length, i)}
