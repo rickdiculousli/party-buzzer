@@ -8,6 +8,7 @@ import {
 import { Letters } from './fx.tsx'
 import { colorForPlayer, playerName } from './ui.ts'
 import { mulberry32 } from '../shared/random.ts'
+import { haptic } from './haptics.ts'
 
 type InkFrame = Extract<MinigameFrame, { id: 'ink'; role: 'board' | 'player' }>
 const W = 500
@@ -165,7 +166,7 @@ export function HoldButton({ label, onHeld, ms = FORCE_MS, disabled = false }: {
     disabled={disabled}
     onPointerDown={() => {
       setHolding(true)
-      timer.current = setTimeout(() => { release(); onHeld() }, ms)
+      timer.current = setTimeout(() => { release(); haptic('press'); onHeld() }, ms)
     }}
     onPointerUp={release}
     onPointerLeave={release}
@@ -205,7 +206,7 @@ export function VoteRow({ state, self, target, touches, onTouch, selected, pips,
       const box = area.getBoundingClientRect()
       onTouch(target, (event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height)
     }}
-    onClick={onPress}
+    onClick={() => { haptic('pick'); onPress() }}
   >
     <span class="ink-vote-row__check">{selected && <CheckIcon />}</span>
     <span class="ink-vote-row__body">{children}</span>
@@ -431,6 +432,7 @@ export function InkCanvas({ row, author, processed, canUndo, send, apart, childr
       class="ink-canvas-area"
       onPointerDown={(event) => {
         ;(event.currentTarget as Element).setPointerCapture(event.pointerId)
+        haptic('pick')
         points.current = [at(event)]
         redraw((n) => n + 1)
       }}

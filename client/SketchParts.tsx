@@ -5,6 +5,7 @@ import { DRAFT_MS, FORCE_MS, draftClear, draftStroke, draftUndo, liveDraft, stro
 import { HoldButton, PenIcon } from './InkParts.tsx'
 import { CHAT_SLIDE_MS, DENSE_FROM, LAST_SECONDS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtTime, ordinal, pushChat, rankOf, secondsLeft, whoLine, wipeCut, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
 import { play } from './sound.ts'
+import { haptic } from './haptics.ts'
 import { CountUp, ScoreChange, reduced, useFlip } from './fx.tsx'
 import type { SketchCorrect, SketchEnd, SketchMiss } from '../shared/protocol.ts'
 import { JoinCode } from './JoinCode.tsx'
@@ -34,6 +35,7 @@ export function useSketchCues(frame: SketchView | null, who: string | null) {
         if (now - lastMiss.current < MISS_GAP_MS) continue
         lastMiss.current = now
       }
+      if (cue === 'sketch-right') haptic('award')
       play(cue, opts)
     }
     prev.current = frame
@@ -320,6 +322,7 @@ export function SketchCanvas({ strokes, author, processed, send, onPass, childre
       class="sketch-stage sketch-canvas-area"
       onPointerDown={(event) => {
         ;(event.currentTarget as Element).setPointerCapture(event.pointerId)
+        haptic('pick')
         points.current = [at(event)]
         redraw((n) => n + 1)
       }}
@@ -428,6 +431,7 @@ export function GuessForm({ onGuess, tried, close, missed }: {
     const el = field.current
     if (missed === shook.current || !el) return
     shook.current = missed
+    haptic('refuse')
     el.classList.remove('fx-shake')
     void el.offsetWidth
     el.classList.add('fx-shake')

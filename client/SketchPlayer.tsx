@@ -9,6 +9,7 @@ import { PendingBar } from './InkParts.tsx'
 import { StandingsDial } from './Player.tsx'
 import { Blanks, GotPips, GuessForm, MissFeed, MissLine, RightGuess, SketchCanvas, PhoneClock, SketchInk, useSketchCues, useSketchStrokes } from './SketchParts.tsx'
 import { PlayerBar } from './PlayerBar.tsx'
+import { haptic } from './haptics.ts'
 import { SKETCH_RULES, ordinal, stepLine } from './sketch.ts'
 import { colorForPlayer, playerName } from './ui.ts'
 import { sidewaysClass, useSideways } from './useSideways.ts'
@@ -176,6 +177,7 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
     foot={<GuessForm key={turnKey} tried={mine.slice(-MINE)} close={closeText} missed={mine.at(-1)?.seq ?? 0}
       onGuess={(text) => {
         sent.current = text.trim()
+        haptic('pick')
         input({ kind: 'guess', text })
       }} />}
   />

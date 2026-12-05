@@ -8,6 +8,7 @@ import { TEAM_LABEL, lastMiss, nowLine } from './ink.ts'
 import { sidewaysClass, useSideways } from './useSideways.ts'
 import { playerName } from './ui.ts'
 import { PlayerBar } from './PlayerBar.tsx'
+import { haptic } from './haptics.ts'
 import { HoldButton, InkCanvas, InkDefs, InkLobby, InkRowCell, InkScreen, LetterEntry, NowCard, Touchable, VotePips, VoteRow, useInkPad } from './InkParts.tsx'
 
 const CHOICES: Record<string, string> = { ask: 'Ask', guess: 'Guess', redraw: 'Redraw hand' }
@@ -21,6 +22,15 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
   const stepAt = ink?.step.at ?? null
   useEffect(() => { if (stepAt !== 'offer') setPicked([]) }, [stepAt])
   const rotation = useSideways()
+  const felt = useRef<{ miss: number; over: boolean } | null>(null)
+  useEffect(() => {
+    if (!ink) return
+    const was = felt.current
+    felt.current = { miss: ink.miss?.at ?? 0, over: ink.step.at === 'over' }
+    if (!was) return
+    if (ink.miss && ink.miss.at !== was.miss && ink.miss.team === ink.me.team) haptic('out')
+    if (ink.step.at === 'over' && !was.over && ink.step.winner === ink.me.team) haptic('award')
+  }, [ink?.miss?.at, stepAt])
 
   const nameOf = (id: string) => playerName(state, id)
   const bar = (extra?: ComponentChildren) => <PlayerBar state={state} playerId={playerId} connected={connected}>{extra}</PlayerBar>
@@ -144,7 +154,7 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
       return <>
         {kept}
         {turnRow}
-        <button class="btn btn--major btn--no ink-stop" disabled={s.stopped} onClick={() => input({ kind: 'stop' })}>{s.stopped ? 'Stopped' : 'Stop'}</button>
+        <button class="btn btn--major btn--no ink-stop" disabled={s.stopped} onClick={() => { haptic('press'); input({ kind: 'stop' }) }}>{s.stopped ? 'Stopped' : 'Stop'}</button>
         <p class="ink-stop__why">The fewer letters on the pad, the less {other} learns.</p>
       </>
     }
@@ -152,7 +162,7 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
       if (s.holder !== null && s.holder !== playerId) return turnRow
       return <>
         {turnRow}
-        <LetterEntry placeholder={s.holder ? 'Next letter' : 'First letter'} onLetter={(value) => input({ kind: 'letter', value })} />
+        <LetterEntry placeholder={s.holder ? 'Next letter' : 'First letter'} onLetter={(value) => { haptic('pick'); input({ kind: 'letter', value }) }} />
       </>
     }
     if (s.at === 'peekPick') {
