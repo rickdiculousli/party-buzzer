@@ -161,7 +161,6 @@ export type DeskNow = {
   lines: { text: string; until?: number }[]
   heard: { hit: boolean; text: string } | null
   waits: boolean
-  playerId: string | null
   then: string
   note: string
   plate: string
@@ -251,7 +250,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     headline: moves.wait?.title ?? moves.primary?.label ?? '',
     sub: '', facts: [], lines: [], heard: null,
     waits: !moves.primary || !!moves.primary.refusal,
-    playerId: null, then: '', note: '', plate: 'The room has the floor.', stall: false,
+    then: '', note: '', plate: 'The room has the floor.', stall: false,
   }
   if (state.minigame) return matchNow(state, moves, board, base)
   const q = board.question
@@ -295,7 +294,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
       if (id !== 'correct' || !leader) break
       const left = stillIn(state, leader.playerId)
       return {
-        ...base, eyebrow: 'Now · judge the answer', headline: leader.name, playerId: leader.playerId,
+        ...base, eyebrow: 'Now · judge the answer', headline: leader.name,
         facts: [...answer, ...heard],
         heard: r.spoken ? { hit: r.spoken.hit, text: r.spoken.hit ? 'Heard matches the answer' : 'Heard does not match the answer' } : null,
         then: left.length ? `Wrong puts ${leader.name} out and reopens for ${listed(left)}.` : `Wrong puts ${leader.name} out. Nobody is left to buzz.`,
@@ -303,14 +302,14 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     }
     case 'verdict:hold':
       return {
-        ...base, eyebrow: 'Done · wrong', headline: awardText(state), playerId: awardee(state),
+        ...base, eyebrow: 'Done · wrong', headline: awardText(state),
         facts: [...heard, { k: 'Still in', v: listed(stillIn(state, awardee(state) ?? undefined)) || 'nobody' }],
         plate: 'The rebound opens by itself.',
       }
     case 'verdict:award':
-      return { ...base, eyebrow: 'Done · correct', headline: awardText(state), playerId: awardee(state), facts: answer }
+      return { ...base, eyebrow: 'Done · correct', headline: awardText(state), facts: answer }
     case 'verdict:penalty':
-      return { ...base, eyebrow: 'Done · wrong', headline: awardText(state), playerId: awardee(state), facts: answer }
+      return { ...base, eyebrow: 'Done · wrong', headline: awardText(state), facts: answer }
     case 'verdict:unanswered':
       return { ...base, eyebrow: 'Done · time up', headline: 'Nobody got it', facts: answer }
     case 'choice:reveal':
@@ -364,7 +363,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     case 'buzz:arming':
       return { ...base, eyebrow: 'Now · wait', headline: 'Buzzers opening', plate: 'The buzzers open by themselves.' }
     case 'buzz:collecting':
-      return { ...base, eyebrow: 'Now · buzzes are coming in', headline: r.order[0]?.name ?? 'Buzzes', playerId: r.order[0]?.playerId ?? null, plate: 'The floor is decided in a moment.' }
+      return { ...base, eyebrow: 'Now · buzzes are coming in', headline: r.order[0]?.name ?? 'Buzzes', plate: 'The floor is decided in a moment.' }
     case 'idle:finale':
       if (moves.wait) return { ...base, eyebrow: 'Now · the podium is running', headline: 'Finale', plate: 'Space is off so a stray tap cannot cut the podium.' }
       return {

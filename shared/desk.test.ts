@@ -141,7 +141,6 @@ test('desk now: judging names who answers, the answer, what was heard, and who W
   const n = nowOf(s)
   assert.equal(n.headline, 'Ada')
   assert.equal(n.waits, false)
-  assert.equal(n.playerId, 'a')
   assert.deepEqual(n.facts.map((f) => f.k), ['Answer', 'Heard'])
   assert.deepEqual(n.heard, { hit: false, text: 'Heard does not match the answer' })
   assert.equal(n.then, 'Wrong puts Ada out and reopens for Cy.')
@@ -405,8 +404,6 @@ test('desk cast: the award names its player by id, so two players with one name 
   s.round = { ...s.round, questionId: 'q', armedAt: 5000, award: { name: 'Player', playerId: 'b', points: 200 } }
   const rows = deskCastOf(s, null).rows
   assert.deepEqual(rows.map((r) => [r.key, r.tag?.text, r.delta]), [['b', 'correct', 200], ['a', undefined, undefined]])
-  assert.equal(nowOf(s).playerId, 'b')
   delete s.round.award!.playerId
   assert.deepEqual(deskCastOf(s, null).rows.map((r) => [r.key, r.tag?.text, r.delta]), [['b', undefined, undefined], ['a', undefined, undefined]], 'an award saved without an id names nobody')
-  assert.equal(nowOf(s).playerId, null)
 })

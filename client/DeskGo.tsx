@@ -1,7 +1,7 @@
 import type { DeskNow } from '../shared/desk.ts'
 import type { Go, GoSend, Moves } from '../shared/go.ts'
-import type { HostMeter, State } from '../shared/protocol.ts'
-import { REFUSAL_TEXT, colorForPlayer } from './ui.ts'
+import type { HostMeter } from '../shared/protocol.ts'
+import { REFUSAL_TEXT } from './ui.ts'
 import { useSecondsLeft } from './useSocket.ts'
 import { capFor } from './hostKeys.ts'
 
@@ -24,7 +24,7 @@ function Meter({ meter }: { meter: HostMeter }) {
   )
 }
 
-function Card({ state, card, meter, offline, lostFor, now }: { state: State; card: DeskNow; meter?: HostMeter; offline: boolean; lostFor: number; now: () => number }) {
+function Card({ card, meter, offline, lostFor, now }: { card: DeskNow; meter?: HostMeter; offline: boolean; lostFor: number; now: () => number }) {
   if (offline) {
     return (
       <div class="desk-now is-alarm" data-desk="now">
@@ -35,9 +35,8 @@ function Card({ state, card, meter, offline, lostFor, now }: { state: State; car
       </div>
     )
   }
-  const color = card.playerId ? colorForPlayer(state, card.playerId) : undefined
   return (
-    <div class={card.waits ? 'desk-now is-wait' : 'desk-now'} style={color ? { '--c': color } : undefined} data-desk="now">
+    <div class={card.waits ? 'desk-now is-wait' : 'desk-now'} data-desk="now">
       <span class="eyebrow">{card.eyebrow}</span>
       <h1 class={card.headline.length > 17 ? 'is-long' : undefined}>{card.headline}</h1>
       {meter && <Meter meter={meter} />}
@@ -78,8 +77,7 @@ function Step({ step, moves, send, refuse, off }: { step: Go; moves: Moves; send
   )
 }
 
-export function DeskGo({ state, moves, card, meter, send, asleep, offline, lostFor, noBoard, message, said, refuse, now }: {
-  state: State
+export function DeskGo({ moves, card, meter, send, asleep, offline, lostFor, noBoard, message, said, refuse, now }: {
   moves: Moves
   card: DeskNow
   meter?: HostMeter
@@ -111,7 +109,7 @@ export function DeskGo({ state, moves, card, meter, send, asleep, offline, lostF
   )
   return (
     <section class="desk-go" data-desk="go">
-      <Card state={state} card={card} meter={meter} offline={offline} lostFor={lostFor} now={now} />
+      <Card card={card} meter={meter} offline={offline} lostFor={lostFor} now={now} />
       {go && refusal ? (
         <div class="desk-plate" data-desk="plate">
           <b>{go.label} is off</b>
