@@ -156,6 +156,11 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   }, !preview)
   const open = preview?.open ?? opening.open
 
+  const ownMiss = useRef('')
+  if (round && isPenalty(round.award) && round.award?.name === state?.players.find((p) => p.id === playerId)?.name) ownMiss.current = round.questionId
+  const team = state?.grouping === 'teams' ? state.teams.find((t) => t.id === key) : undefined
+  const teamMissed = barred && team && ownMiss.current !== round?.questionId ? team.name : undefined
+
   const out = barred && (!round?.award || !!told)
   const outHeard = useRef(false)
   useEffect(() => {
@@ -348,6 +353,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     awardPoints: round?.award && !round.award.penalty ? round.award.points : undefined,
     told: told && told.name !== me?.name ? told : undefined,
     duel: !!state?.duel?.seated,
+    teamMissed,
   })
 
   const arrival = state ? arrivalPresentation(state) : null

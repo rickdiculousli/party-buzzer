@@ -1378,7 +1378,10 @@ from the miss is an arrival), while the same name being judged only recolours.
 Its glow rides an inner element keyed on the tone, so a verdict arrives already
 lit in brass or tally instead of the old glow cooling in the wrong colour. The
 arrival is the takeover described in section 4; the plate under the name stays
-in the leader's colour through an award and goes out on a miss.
+in the leader's colour through an award and goes out on a miss. In teams the
+name wears an eyebrow, the team's name at `--t-xl` in the team's colour
+(`.board__hero-team`), hung above it without adding height to the middle lane;
+the band above sits that much higher while it is up.
 
 **Verdicts are told by the light as well as the stamp.** An award turns the rig
 gold, throws stars off the stamp and one light volley of confetti from the
@@ -1566,7 +1569,9 @@ none of it, and a known player reconnecting is not a join.
 **The milestone is a murmur, the recap is the encore.** A milestone (`.board__milestone`)
 is one line in the stakes corner, under the chip, for the question or match
 it belongs to; it never enters the middle band and never covers the hero. It
-waits for a closest reveal to finish playing, as the standings do.
+waits for a closest reveal to finish playing, as the standings do. "New leader"
+needs the new top to have scored to get there: a lead handed over by someone
+else's miss is not called, nor is the old leader taking it back.
 
 **The finale is a podium.** The server stamps the spend (`setlist.spentAt`),
 and every surface reads the ceremony's step from that stamp on its own synced
@@ -1706,6 +1711,7 @@ measurement (`+997 ms`) is printed large in cyan.
 | Won | You're up | Answer it |
 | Lost the race | Locked | +20 ms |
 | Locked out | Out | Wrong answer — you sit out the rest of this question |
+| Team locked out by a teammate's miss | Out | Your team missed — Red sits out the rest of this question |
 | Locked, no press | Locked | Someone else is answering |
 | Correct answer | Right | The points actually awarded, including a mode bonus; in a duel, +400 · you win the duel |
 | Someone else scored | *Their name*, in brass | +400 · right; in a duel, +400 · wins the duel, for the loser and everyone sitting out |

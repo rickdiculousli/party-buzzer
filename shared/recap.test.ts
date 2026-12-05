@@ -163,6 +163,17 @@ test('a tie for first is not a new leader, and a leader returns only after a uni
   assert.deepEqual(milestones(facts, roster(['a', 'b'])), [])
 })
 
+test('a lead handed over by someone else\'s miss is not a new leader, nor is the old leader taking it back', () => {
+  const at = (q: string, a: number, b: number): NightFact => ({
+    kind: 'standings', at: 0, questionId: q, order: [{ key: 'a', score: a }, { key: 'b', score: b }].sort((x, y) => y.score - x.score),
+  })
+  const facts = night(at('0', 0, 0), at('1', 100, 0), at('2', -100, 0), at('3', 300, 0), at('4', 300, 600))
+  assert.deepEqual(milestones(facts, roster(['a', 'b'])).map((m) => [m.questionId, m.text]), [
+    ['1', 'New leader: Ada'],
+    ['4', 'New leader: Bo'],
+  ])
+})
+
 test('no card ever names a miss, the slowest or the lowest', () => {
   const cards = recapCards(night(
     verdict({ q: '1', key: 'a', hit: false, ms: 900, margin: 5 }),

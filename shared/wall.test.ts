@@ -186,6 +186,25 @@ test('a won duel question tells every phone who won the duel, not the face-off',
   assert.equal(momentOf(s, phone), 'duel:faceoff', 'a seated pair waiting for the arm is still a face-off')
 })
 
+test('in teams the hero carries its team, and a teammate locked out by another\'s miss is told so', () => {
+  const s = room()
+  s.round = { ...s.round, questionId: 'q', attemptId: 'x', phase: 'LOCKED', armedAt: 1 }
+  s.round.order = [{ playerId: 'a', name: 'Ada', at: 5200, deltaMs: 0 }]
+  assert.deepEqual(wallOf(s, LOCAL).hero, { name: 'Ada', tone: 'answering' }, 'solo has no team')
+  s.grouping = 'teams'
+  s.teams = [{ id: 'red', name: 'Red', color: '#f00' }]
+  s.players[0].teamId = 'red'
+  assert.deepEqual(wallOf(s, LOCAL).hero, { name: 'Ada', tone: 'answering', team: { id: 'red', name: 'Red' } })
+
+  const mine = {
+    frozen: false, barred: true, spectator: false, dead: false,
+    won: false, pressed: false, armed: true, open: true, judging: false,
+  }
+  assert.equal(phoneOf('buzz:open', mine).sub, 'Wrong answer — you sit out the rest of this question')
+  const team = phoneOf('buzz:open', { ...mine, teamMissed: 'Red' })
+  assert.deepEqual([team.label, team.sub], ['Out', 'Your team missed — Red sits out the rest of this question'])
+})
+
 test('a face-off survives its own rebound narrowing buzzable to one', () => {
   const s = room()
   s.duel = { rule: 'vote', pool: [], seated: ['a', 'b'], missed: [] }

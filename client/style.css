@@ -617,6 +617,18 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   animation: board-plate var(--rig-plate-dur) var(--slam) backwards;
 }
 .board__hero.is-penalised > .board__plate { opacity: 0; }
+.board__hero-team {
+  position: absolute;
+  bottom: calc(100% + var(--s3));
+  left: 50%;
+  translate: -50% 0;
+  font-size: var(--t-xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: var(--track-label);
+  white-space: nowrap;
+}
+.board__wall:has(.board__hero-team) .board__above { padding-bottom: calc(var(--s5) + var(--s3) + var(--t-xl)); }
 @keyframes board-plate { from { transform: scaleX(0); } }
 .board__hero > .fx-burst--sparks { --fx-amp: 6em; --fx-dur: 700ms; }
 .board__call {

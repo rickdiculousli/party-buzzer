@@ -29,7 +29,7 @@ import { RevealPicture, RevealStakes } from './RevealPicture.tsx'
 
 type Mark = BuzzEntry & { lane: number }
 
-export function Hero({ name, tone, color }: NonNullable<Wall['hero']> & { color?: string }) {
+export function Hero({ name, tone, color, team }: NonNullable<Wall['hero']> & { color?: string }) {
   return (
     <p
       data-review-id="board:hero"
@@ -37,6 +37,7 @@ export function Hero({ name, tone, color }: NonNullable<Wall['hero']> & { color?
       class={`board__hero board__hero--toned fx-anchor${tone === 'answering' ? '' : ` is-${tone}`}`}
       style={{ '--id': color }}
     >
+      {team && <span class="board__hero-team" data-review-id="board:hero-team" style={{ color }}>{team.name}</span>}
       <span key={tone} class="board__hero-tone">
         {tone === 'penalised' ? <span class="board__hero-hit fx-shake">{name}</span> : name}
       </span>
@@ -680,7 +681,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const { round } = state
   const w = wall!
   const heroId = w.hero && (round.order.find((b) => b.name === w.hero!.name)?.playerId ?? state.players.find((p) => p.name === w.hero!.name)?.id)
-  const heroColor = heroId ? colorForPlayer(state, heroId) : undefined
+  const heroColor = state.teams.find((t) => t.id === w.hero?.team?.id)?.color ?? (heroId ? colorForPlayer(state, heroId) : undefined)
   const armed = round.phase === 'ARMED' || round.phase === 'COLLECTING'
   const total = state.players.length
   const barred = lockedNames(state)

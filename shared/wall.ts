@@ -112,7 +112,7 @@ export function groovesAt(m: Moment): boolean {
 export type Wall = {
   moment: Moment
   light: Light
-  hero: { name: string; tone: HeroTone } | null
+  hero: { name: string; tone: HeroTone; team?: { id: string; name: string } } | null
   clue: { whole?: string; shown: string; image?: string } | null
   nominations: 'solo' | 'teams' | null
   faceoff: [string, string] | null
@@ -232,8 +232,17 @@ export function finaleCalled(step: FinaleStep, place: number): boolean {
 function middleOf(state: State, m: Moment): Middle {
   const r = state.round
   const nameOf = (id: string) => state.players.find((p) => p.id === id)?.name ?? '?'
-  const hero = (name?: string, tone: HeroTone = 'answering') =>
-    name ? ({ hero: { name, tone } } satisfies Middle) : null
+  const teamOf = (name: string) => {
+    if (state.grouping !== 'teams') return undefined
+    const id = state.players.find((p) => p.name === name)?.teamId
+    const team = state.teams.find((t) => t.id === id)
+    return team && { id: team.id, name: team.name }
+  }
+  const hero = (name?: string, tone: HeroTone = 'answering') => {
+    if (!name) return null
+    const team = teamOf(name)
+    return { hero: { name, tone, ...(team && { team }) } } satisfies Middle
+  }
 
   const or = (...xs: (Middle | null | undefined)[]): Middle =>
     xs.find((x) => x != null) ?? { call: 'ready' }
@@ -484,6 +493,7 @@ export type Mine = {
   awardPoints?: number
   told?: Award
   duel?: boolean
+  teamMissed?: string
 }
 
 export function phoneOf(m: Moment, f: Mine): Phone {
@@ -518,7 +528,9 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   if (f.barred) {
     return {
       label: 'Out',
-      sub: 'Wrong answer — you sit out the rest of this question',
+      sub: f.teamMissed
+        ? `Your team missed — ${f.teamMissed} sits out the rest of this question`
+        : 'Wrong answer — you sit out the rest of this question',
       mood: 'barred',
       talk: false,
     }
