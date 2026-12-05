@@ -228,11 +228,12 @@ export class Hub {
       result = reason ? { status: 'refused', reason } : this.minigame?.host(action) ?? { status: 'unchanged' }
       if (result.status === 'applied') {
         const setlist = this.state.setlist
-        if (action.a === 'closeMinigame' && setlist && setlist.blocks[setlist.at]?.game === before.minigame?.id) {
-          applyHostAction(this.state, { a: 'setlistJump', at: setlist.at + 1 })
+        const block = setlist && setlist.blocks[setlist.at]?.game === before.minigame?.id ? setlist.at : undefined
+        if (action.a === 'closeMinigame' && block !== undefined) {
+          applyHostAction(this.state, { a: 'setlistJump', at: block + 1 })
         }
         if (action.a === 'closeMinigame' && before.minigame) {
-          closeBlock(this.state, before.minigame.id, { matchId: before.minigame.matchId }, Date.now())
+          closeBlock(this.state, before.minigame.id, { matchId: before.minigame.matchId, block }, Date.now())
         }
         if (action.a === 'prepareMinigame') {
           endLobby(this.state)
