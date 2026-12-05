@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { useOpen, useSocket } from './useSocket.ts'
-import { REFUSAL_TEXT, playerName } from './ui.ts'
-import { refuses } from '../shared/legality.ts'
+import { REFUSAL_TEXT } from './ui.ts'
 import { HostGames, HostPlayers } from './HostSetup.tsx'
 import type { HostAction, State } from '../shared/protocol.ts'
 import { goOf, type GoSend, type Moves } from '../shared/go.ts'
@@ -9,7 +8,7 @@ import { deskBoardOf, deskCastOf, deskNowOf } from '../shared/desk.ts'
 import { setMix } from './sound.ts'
 import { ASLEEP_MS, keyHit, shiftAlone, stepFor, type KeyContext, type Panel } from './hostKeys.ts'
 import { DeskWall } from './DeskWall.tsx'
-import { DeskGo, type Extra } from './DeskGo.tsx'
+import { DeskGo } from './DeskGo.tsx'
 import { DeskRoom } from './DeskRoom.tsx'
 import { DeskTape, DeskTop } from './DeskBars.tsx'
 
@@ -24,38 +23,6 @@ function useTick(ms: number, on: boolean) {
     const id = setInterval(() => tick((n) => n + 1), ms)
     return () => clearInterval(id)
   }, [on, ms])
-}
-
-function extrasOf(state: State, act: (a: HostAction) => void, pick: string[], clearPick: () => void): Extra[] {
-  const out: Extra[] = []
-  const why = (a: HostAction) => {
-    const refusal = refuses(state, a)
-    return refusal ? REFUSAL_TEXT[refusal] : undefined
-  }
-  const scoreless = !!state.games.find((g) => g.id === state.game.id)?.scoreless
-  const duel = state.duel
-  if (!duel && !state.minigame && !scoreless && state.round.phase === 'IDLE' && !state.arrival && state.setlist?.spentAt === undefined && state.players.length > 0 && state.duelRules[0]) {
-    out.push({
-      label: 'Open a duel…',
-      choices: state.duelRules.map((rule) => ({ value: rule.id, label: rule.name })),
-      run: (rule) => rule && act({ a: 'openDuel', rule }),
-      refusal: why({ a: 'openDuel', rule: state.duelRules[0].id }),
-    })
-  }
-  if (duel && !duel.seated) {
-    const rule = state.duelRules.find((r) => r.id === duel.rule)
-    if (rule?.resolve === 'random') out.push({ label: 'Draw two', run: () => act({ a: 'closeDuel' }), refusal: why({ a: 'closeDuel' }) })
-    if (pick.length === 2) {
-      const a: HostAction = { a: 'closeDuel', playerIds: [pick[0], pick[1]] }
-      out.push({ label: `Seat ${playerName(state, pick[0])} and ${playerName(state, pick[1])}`, run: () => { act(a); clearPick() }, refusal: why(a) })
-    }
-  }
-  const list = state.setlist
-  if (list?.blocks[list.at] && !state.minigame) {
-    const jump: HostAction = { a: 'setlistJump', at: list.at + 1 }
-    out.push({ label: 'Skip block', run: () => act(jump), refusal: why(jump) })
-  }
-  return out
 }
 
 export function Host() {
@@ -78,7 +45,7 @@ export function Host() {
   if (!offline) lostAt.current = 0
   else if (!lostAt.current) lostAt.current = Date.now()
 
-  const moves: Moves = state ? goOf(state, { open, now: now() }) : { also: [], unready: [] }
+  const moves: Moves = state ? goOf(state, { open, now: now(), pick }) : { also: [], unready: [] }
   const wake = `${moves.primary?.id ?? ''}|${state?.round.order[0]?.playerId ?? ''}`
   const woke = useRef({ key: '', at: 0 })
   if (woke.current.key !== wake) woke.current = { key: wake, at: performance.now() }
@@ -199,7 +166,7 @@ export function Host() {
     <main class={['desk', panel && 'has-drawer', offline && 'is-offline'].filter(Boolean).join(' ')}>
       <DeskTop state={state} offline={offline} panel={panel} setPanel={setPanel} />
       <DeskWall state={state} board={board} now={now} act={act} fire={fire} boards={boards} panel={!!panel} openGames={() => setPanel('games')} />
-      <DeskGo state={state} moves={moves} card={card} meter={state.minigame?.phase === 'playing' ? hostFrame?.meter : undefined} send={sendStep} extras={extrasOf(state, act, pick, () => setPick([]))}
+      <DeskGo state={state} moves={moves} card={card} meter={state.minigame?.phase === 'playing' ? hostFrame?.meter : undefined} send={sendStep}
         asleep={asleep()} offline={offline} lostFor={Math.round((Date.now() - lostAt.current) / 1000)}
         noBoard={boards === 0 && !state.players.length} message={actionMessage} said={said} refuse={setSaid} now={now} />
       <DeskRoom state={state} cast={cast} pick={pick} onPick={nominating ? togglePick : null} />

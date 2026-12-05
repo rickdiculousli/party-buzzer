@@ -1,4 +1,4 @@
-import { isMinigameId, isPenalty, type ClientMsg, type HostAction, type ScoreKey, type State } from './protocol.ts'
+import { isMinigameId, isPenalty, type ClientMsg, type HostAction, type PlayerId, type ScoreKey, type State } from './protocol.ts'
 import { eligibleForDuel, readyAsked, refuses, type Refusal } from './legality.ts'
 import { finaleStep, finaleTiers, momentOf } from './wall.ts'
 import { setlistSpent } from './recap.ts'
@@ -9,10 +9,11 @@ export type GoId =
   | 'closePicking' | 'closeGuessing' | 'seat' | 'cancelDuel' | 'revive'
   | 'openMatch' | 'start' | 'closeMatch' | 'cancelMatch' | 'scores' | 'again'
   | 'newNight' | 'keepPlaying' | 'replayFinale'
+  | 'openDuel' | 'drawTwo' | 'seatPick' | 'skipBlock'
 
 export type GoSend = Extract<ClientMsg, { t: 'host' } | { t: 'act' }>
 
-export type Go = { id: GoId; label: string; action: GoSend; refusal?: Refusal }
+export type Go = { id: GoId; label: string; action: GoSend; refusal?: Refusal; menu?: string }
 
 export type Moves = {
   primary?: Go
@@ -55,11 +56,28 @@ function host(state: State, id: GoId, label: string, action: HostAction): Go {
 
 const act = (id: GoId, label: string, name: string): Go => ({ id, label, action: { t: 'act', act: name } })
 
-export function goOf(state: State, local: { open?: boolean; now?: number } = {}): Moves {
+export function goOf(state: State, local: { open?: boolean; now?: number; pick?: PlayerId[] } = {}): Moves {
   const out = stepsOf(state, local)
-  if (!state.duel?.seated || [out.primary, ...out.also].some((g) => g?.id === 'cancelDuel')) return out
   const cancel = host(state, 'cancelDuel', 'Cancel duel', { a: 'cancelDuel' })
-  return cancel.refusal ? out : { ...out, also: [...out.also, cancel] }
+  const cancels = state.duel?.seated && !cancel.refusal && ![out.primary, ...out.also].some((g) => g?.id === 'cancelDuel')
+  return { ...out, also: [...out.also, ...(cancels ? [cancel] : []), ...extrasOf(state, local.pick ?? [])] }
+}
+
+function extrasOf(state: State, pick: PlayerId[]): Go[] {
+  const s = (id: GoId, label: string, action: HostAction) => host(state, id, label, action)
+  const name = (id: PlayerId) => state.players.find((p) => p.id === id)?.name ?? '?'
+  const { duel, setlist: list, minigame } = state
+  const out: Go[] = []
+  const scoreless = !!state.games.find((g) => g.id === state.game.id)?.scoreless
+  if (!duel && !minigame && !scoreless && state.round.phase === 'IDLE' && !state.arrival && list?.spentAt === undefined && state.players.length > 0) {
+    out.push(...state.duelRules.map((rule) => ({ ...s('openDuel', rule.name, { a: 'openDuel', rule: rule.id }), menu: 'Open a duel…' })))
+  }
+  if (duel && !duel.seated) {
+    if (state.duelRules.find((r) => r.id === duel.rule)?.resolve === 'random') out.push(s('drawTwo', 'Draw two', { a: 'closeDuel' }))
+    if (pick.length === 2) out.push(s('seatPick', `Seat ${name(pick[0])} and ${name(pick[1])}`, { a: 'closeDuel', playerIds: [pick[0], pick[1]] }))
+  }
+  if (list?.blocks[list.at] && !minigame) out.push(s('skipBlock', 'Skip block', { a: 'setlistJump', at: list.at + 1 }))
+  return out
 }
 
 function stepsOf(state: State, local: { open?: boolean; now?: number }): Moves {

@@ -5,8 +5,6 @@ import { REFUSAL_TEXT, colorForPlayer } from './ui.ts'
 import { useSecondsLeft } from './useSocket.ts'
 import { capFor } from './hostKeys.ts'
 
-export type Extra = { label: string; run: (value?: string) => void; refusal?: string; choices?: { value: string; label: string }[] }
-
 const Key = ({ k }: { k: string | null }) => (k ? <span class="key">{k}</span> : null)
 
 function Line({ text, until, now }: { text: string; until: number; now: () => number }) {
@@ -55,6 +53,19 @@ function Card({ state, card, meter, offline, lostFor, now }: { state: State; car
   )
 }
 
+function Menu({ label, steps, send }: { label: string; steps: Go[]; send: (m: GoSend) => void }) {
+  return (
+    <select class="input desk-also__menu" aria-label={label} value=""
+      onChange={(e) => {
+        const step = steps[Number((e.target as HTMLSelectElement).value)]
+        if (step) send(step.action)
+      }}>
+      <option value="" disabled>{label}</option>
+      {steps.map((step, i) => <option key={step.label} value={i}>{step.label}</option>)}
+    </select>
+  )
+}
+
 function Step({ step, moves, send, refuse, off }: { step: Go; moves: Moves; send: (m: GoSend) => void; refuse: (why: string) => void; off: boolean }) {
   const cls = step.id === 'cancelMatch' ? 'btn btn--ghost is-quiet is-faint' : step.id === 'cancelDuel' || step.id === 'closeMatch' ? 'btn btn--ghost is-quiet' : 'btn'
   return (
@@ -65,13 +76,12 @@ function Step({ step, moves, send, refuse, off }: { step: Go; moves: Moves; send
   )
 }
 
-export function DeskGo({ state, moves, card, meter, send, extras, asleep, offline, lostFor, noBoard, message, said, refuse, now }: {
+export function DeskGo({ state, moves, card, meter, send, asleep, offline, lostFor, noBoard, message, said, refuse, now }: {
   state: State
   moves: Moves
   card: DeskNow
   meter?: HostMeter
   send: (m: GoSend) => void
-  extras: Extra[]
   asleep: boolean
   offline: boolean
   lostFor: number
@@ -92,14 +102,9 @@ export function DeskGo({ state, moves, card, meter, send, extras, asleep, offlin
   const warn = !offline && (!!said || !!message)
   const row = (cls: string) => (
     <div class={cls} data-desk="also">
-      {also.map((s) => <Step key={s.id} step={s} moves={moves} send={send} refuse={refuse} off={offline} />)}
-      {!offline && extras.map((x) => x.choices
-        ? <select key={x.label} class="input desk-also__menu" aria-label={x.label} disabled={!!x.refusal} title={x.refusal} value=""
-            onChange={(e) => x.run((e.target as HTMLSelectElement).value)}>
-            <option value="" disabled>{x.label}</option>
-            {x.choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-          </select>
-        : <button key={x.label} class="btn" aria-disabled={!!x.refusal} title={x.refusal} onClick={() => (x.refusal ? refuse(x.refusal) : x.run())}>{x.label}</button>)}
+      {also.map((s, i) => !s.menu
+        ? <Step key={s.id} step={s} moves={moves} send={send} refuse={refuse} off={offline} />
+        : also.findIndex((x) => x.menu === s.menu) === i && <Menu key={s.menu} label={s.menu} steps={also.filter((x) => x.menu === s.menu)} send={send} />)}
     </div>
   )
   return (
