@@ -1274,6 +1274,14 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   text-transform: uppercase;
 }
 .host__spacer { flex: 1; }
+.host__undo { position: relative; }
+.host__undo-label {
+  position: absolute;
+  top: calc(100% + var(--s1));
+  right: 0;
+  white-space: nowrap;
+  font-size: var(--t-xs);
+}
 .host__sound { display: flex; align-items: center; gap: var(--s4); }
 .host__volume-now { width: 3ch; text-align: right; color: var(--chalk); letter-spacing: 0; }
 .slider {

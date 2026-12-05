@@ -48,6 +48,7 @@ are objects in the same process as `Hub`. The composition root is
 | Gameplay framework | `server/items.ts`, `duel.ts`, `setlist.ts`, `eligibility.ts` | Inventories/effects, seating, block progression, effect and mode eligibility |
 | Mode rules | `server/modes/` | Static registry, options, mode memory, scoring hooks and host status |
 | Persistence projections | `server/snapshot.ts` | Separate undo data from durable disk data; restore invariants |
+| Undo labels | `server/undo.ts` | Name each undo step and say which steps join one run |
 | Playback | `server/reader.ts`, `speech.ts`, `align.ts` | Pack preparation, cancellation, playback, reveal boundaries and autoplay |
 | Spoken judging | `server/judge.ts`, `stt.ts`, `match.ts` | Attempt-scoped answers, local transcription, matching and verdict |
 | Shared contracts | `shared/protocol.ts`, `legality.ts`, `scoring.ts`, `modes/types.ts` | Messages, state types, host legality and reusable rule primitives |
@@ -142,6 +143,12 @@ Refused and unchanged actions do not spend history, cancel timers, or broadcast.
 The host receives an explicit result; setlist file loading can also report a
 failed result. Undo has its own restoration path inside dispatch.
 
+Undo history is private to the Hub: up to 20 entries of a game snapshot and a
+label, named by the pure `undoLabel` in `server/undo.ts`. An applied edit of the
+setting the newest entry changed (`mergeKey`: the value, one score key, one
+player's name, the answer window, choice or reveal time, autoplay) keeps that
+entry's snapshot and only renames it, so one undo takes back the whole run.
+
 Not every message is a host action. The `act` route also handles player items,
 duel participation, reader controls, file operations, module operations, and
 runtime publications such as fragments, revealed answers, and judge windows.
@@ -149,8 +156,8 @@ Those paths do not automatically inherit dispatch acknowledgments or undo.
 Items, duel entry, picks and guesses are the only acts a player may send; every
 other act is host-scoped (the Reader and Judge connect as host), so a phone can
 never reveal a fragment or close a window for itself. A compound setting
-(`setSetlist`, `setAutoplay`) is always sent whole, so one edit is one undo
-step and the server merges nothing. The `sound` act is the exception on both
+(`setSetlist`, `setAutoplay`) is always sent whole, so the server merges no
+partial values. The `sound` act is the exception on both
 counts: the host and the board may send it, and it carries a partial
 `SoundSettings` that the server sanitises (volume clamped to 0..1) and merges
 into `State.sound`. An unchanged result is not published, and the act is
@@ -332,7 +339,10 @@ built and serialised once, however many sockets hold the role, and leave
 without the ledger; every phone gets its own:
 
 - Host and board receive the full buzz order and reader progress. Only the host
-  receives computed `game.status` from the current mode's `hostStatus` hook.
+  receives computed `game.status` from the current mode's `hostStatus` hook,
+  and `desk`, the host-only `DeskView` built in one place in `viewFor`: the
+  newest three undo labels, newest first. `desk` is never in `State` itself,
+  undo snapshots or `state.json`.
 - Phones receive only their own order entries, plus the total buzz count.
   Their own entry marks whether it leads; a rounded `0 ms` margin can also
   belong to a later buzz.

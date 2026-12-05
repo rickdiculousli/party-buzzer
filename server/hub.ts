@@ -15,10 +15,11 @@ import { READY_FALLBACK_MS, beginFor, everyoneReady } from './night.ts'
 import { COLLECT_MS, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type QuizReactKind } from '../shared/protocol.ts'
 import { makeTracer, type Tracer } from './trace.ts'
 import { gameSnapshot, restoreGame, type GameSnapshot } from './snapshot.ts'
+import { mergeKey, undoLabel, type UndoEntry, type UndoStep } from './undo.ts'
 import { nightFacts } from './ledger.ts'
 import type { MinigameRuntime } from './minigames/runtime.ts'
 import type {
-  ClientMsg, NightFact, PlayerId, Role, ServerMsg, State, ReadingUpdate, HostAction, ActionResult,
+  ClientMsg, DeskView, NightFact, PlayerId, Role, ServerMsg, State, ReadingUpdate, HostAction, ActionResult,
 } from '../shared/protocol.ts'
 
 export type Conn = {
@@ -64,7 +65,7 @@ export class Hub {
   readonly state: State
   private conns = new Set<Conn>()
   private pending: RawBuzz[] = []
-  private history: GameSnapshot[] = []
+  private history: UndoEntry[] = []
   private timer: NodeJS.Timeout | undefined
   private revealTimer: NodeJS.Timeout | undefined
   private revealed = false
@@ -229,15 +230,13 @@ export class Hub {
           this.nightMatch = this.state.minigame?.matchId
         }
         if (action.a === 'closeMinigame') this.nightMatch = undefined
-        this.history.push(before)
-        if (this.history.length > UNDO_DEPTH) this.history.shift()
+        this.remember(action, before)
       }
     } else {
       before = gameSnapshot(this.state)
       result = applyHostAction(this.state, action)
       if (result.status === 'applied') {
-        this.history.push(before)
-        if (this.history.length > UNDO_DEPTH) this.history.shift()
+        this.remember(action, before)
         if (this.introRaised(before)) {
           raisedIntro = true
           this.stopReaderQuietly()
@@ -256,6 +255,17 @@ export class Hub {
       if (dismissedIntro) this.nightBegin()
     }
     return result
+  }
+
+  private remember(step: UndoStep, before: GameSnapshot): void {
+    const merge = mergeKey(step)
+    const top = this.history.at(-1)
+    if (merge && top?.merge === merge) {
+      top.label = undoLabel(step, top.snapshot, this.state)
+      return
+    }
+    this.history.push({ snapshot: before, label: undoLabel(step, before, this.state), merge })
+    if (this.history.length > UNDO_DEPTH) this.history.shift()
   }
 
   private introRaised(before: GameSnapshot): boolean {
@@ -570,7 +580,7 @@ export class Hub {
     try {
       this.reader?.stop()
       this.minigame?.stop()
-      restoreGame(this.state, prev)
+      restoreGame(this.state, prev.snapshot)
     } finally {
       this.restoring = false
     }
@@ -611,7 +621,12 @@ export class Hub {
     const minigame = session?.checkpoint
       ? { ...session, checkpoint: { version: session.checkpoint.version, label: session.checkpoint.label } }
       : session
-    if (conn.role !== 'player') return { ...this.state, game, minigame }
+    if (conn.role !== 'player') {
+      const desk: DeskView | undefined = conn.role === 'host'
+        ? { undo: this.history.slice(-3).reverse().map((entry) => entry.label) }
+        : undefined
+      return { ...this.state, game, minigame, desk }
+    }
     const round = this.state.round
     const mirror = this.state.mirrorFragments || !!round.kind
     const own = <T>(all: Record<string, T> | undefined) => {
@@ -638,6 +653,7 @@ export class Hub {
       reading: undefined,
       typed: this.state.mirrorFragments ? this.state.typed : undefined,
       night: undefined,
+      desk: undefined,
       minigame,
     }
   }
@@ -702,8 +718,7 @@ export class Hub {
     for (const result of results) bump(this.state, scoreKey(this.state, result.playerId), result.points)
     const id = this.state.minigame?.id
     if (id) this.state.night?.facts.push(...nightFacts(before, this.state, { results, matchId, id }, Date.now()))
-    this.history.push(before)
-    if (this.history.length > UNDO_DEPTH) this.history.shift()
+    this.remember({ a: 'results', id: before.minigame?.id ?? '' }, before)
     this.changed('minigame:results')
   }
 
@@ -790,6 +805,7 @@ export class Hub {
       const result = this.dispatch({ a: 'prepareMinigame', id: begin.id, options: begin.options })
       if (result.status === 'applied') {
         this.history.pop()
+        this.broadcast()
         this.nightMatch = this.state.minigame?.matchId
         this.nightEval()
       }

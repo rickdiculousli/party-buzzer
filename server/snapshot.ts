@@ -3,7 +3,7 @@ import type { State } from '../shared/protocol.ts'
 import { resumeReveal, revealHeldAt } from '../shared/scoring.ts'
 
 export function gameSnapshot(state: State) {
-  const { reading, readingActive, typed, games, duelRules, packs, packSizes, packCost, setlists, sound, ...game } = state
+  const { reading, readingActive, typed, games, duelRules, packs, packSizes, packCost, setlists, sound, desk, ...game } = state
   const snapshot = structuredClone(game)
   delete snapshot.round.judge
   if (snapshot.arrival?.kind === 'lobby') delete snapshot.arrival

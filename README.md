@@ -385,9 +385,12 @@ Restart begins with an idle round and disconnected players until they reconnect.
 It does not resume a question, answer deadline, audio, or the reader's per-pack
 cursor. A saved setlist position is not a complete playback checkpoint.
 
-Undo keeps up to 20 applied host-action snapshots in memory. It preserves live
-connections and newly joined players, stops automated reading, and invalidates
-old answer attempts. A restored settled leader can be judged manually; an
+Undo keeps up to 20 applied host-action snapshots in memory, each with a label
+the host desk shows beside the Undo button (`Correct · Bea +100`). Repeated
+edits of one setting (the value, one score, one player's name, the answer
+window, choice or reveal time, autoplay) share one step, so one Undo takes back
+the whole run. Undo preserves live connections and newly joined players, stops
+automated reading, and invalidates old answer attempts. A restored settled leader can be judged manually; an
 unfinished collection reopens because its original timers and packets are gone.
 Refused actions and unchanged settings do not consume an undo step. Playback
 controls and other runtime updates are not all undoable.

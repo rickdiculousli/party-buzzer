@@ -1585,10 +1585,11 @@ one has a key and shows it:
 | `C` | Correct |
 | `W`, `Shift` | Wrong (with penalty); `Shift` on an untaken rebound arms the next question |
 | `N` | Next question |
-| `Z` | Undo |
+| `Z` | Undo, on every tab |
 
 Shortcuts never fire while focus is in an input, a select, or a
-`contenteditable`, and never with a modifier held. `Space` does nothing while
+`contenteditable`, and never with a modifier held. `Z` is off only while a
+match counts down or plays, where a stray Undo would end it. `Space` does nothing while
 the buzzers are up, because re-arming there throws the question away. During a
 held rebound Reopen takes Correct's slot and `C` and `R` fire it, which is safe
 because the server's `rebound` changes nothing when no miss is held.
@@ -1600,9 +1601,13 @@ strip whenever autoplay is on, since it moves the room without anyone touching
 it. A setlist asking for more questions than its pack holds shows tungsten, not
 tally: something to notice before the night, not a fault in the room.
 
-**Undo is server-side** and goes back 20 host actions. Awarding points to the
-wrong player is the mistake a host actually makes, and it was previously
-unrecoverable without hand-editing a score.
+**Undo is server-side**, goes back 20 host actions, and names the one it takes
+back: under the bar's Undo button, in muted text, sits the newest step's label
+(`Correct · Bea +100`, `Removed Bea`, `Value 300`). With no history the button
+is disabled and no label shows. A run of one setting (the value, one score, one
+player's name, the answer window, choice or reveal time, autoplay) is one step,
+so clicking the value stepper five times takes one Undo. Awarding points to the
+wrong player is the mistake a host actually makes.
 
 The desk is three tabs (`.host__tabs`, current one railed brass) under one bar
 that always says what is running and holds Undo:
@@ -1611,7 +1616,7 @@ that always says what is running and holds Undo:
   desk while a minigame is up, or an "Open <minigame>" button when the setlist
   sits on a minigame block. The quiz desk keeps compact live standings beneath
   the buzz order; Players has score editing. Keys fire only here, and never
-  under a minigame.
+  under a minigame, except `Z`, which works on every tab.
 - **Games** — how the night runs (direct play or setlist), the setlist builder,
   then one fold per game (`.host__game`, a `<details name="game">` accordion):
   the quiz (mode, pack, reading) and each minigame (its options and Open).

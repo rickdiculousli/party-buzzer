@@ -581,7 +581,10 @@ export type State = {
   minigame?: MinigameState
   arrival?: Arrival
   night?: Night
+  desk?: DeskView
 }
+
+export type DeskView = { undo: string[] }
 
 export type HostAction =
   | { a: 'arm'; kind?: QuestionKind }

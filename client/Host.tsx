@@ -97,7 +97,6 @@ const LINK_TEXT = { connecting: 'Connecting', online: 'Connected', reconnecting:
 const KEYS: Record<string, HostAction> = {
   c: { a: 'correct' },
   n: { a: 'next' },
-  z: { a: 'undo' },
 }
 
 function notesFor(
@@ -193,6 +192,8 @@ export function Host() {
   const reopenableRef = useRef(false)
   const keysOffRef = useRef(false)
   keysOffRef.current = !!state?.minigame || !!upNext || tab !== 'play'
+  const undoOffRef = useRef(false)
+  undoOffRef.current = state?.minigame?.phase === 'countdown' || state?.minigame?.phase === 'playing'
   const mutedRef = useRef(false)
   mutedRef.current = !!state?.sound.muted
   const sound = state?.sound
@@ -211,6 +212,11 @@ export function Host() {
         if (e.repeat) return
         mutedRef.current = !mutedRef.current
         fire('sound', { muted: mutedRef.current })
+        return
+      }
+      if (e.key.toLowerCase() === 'z') {
+        e.preventDefault()
+        if (!undoOffRef.current) act({ a: 'undo' })
         return
       }
       if (keysOffRef.current) return
@@ -254,6 +260,7 @@ export function Host() {
 
   if (!state) return <main class="host"><p class="muted">Connecting…</p></main>
 
+  const undoNext = state.desk?.undo[0]
   const nowLabel = state.minigame
     ? `${MINIGAMES[state.minigame.id].name} · ${state.minigame.phase}`
     : `${state.games.find((g) => g.id === state.game.id)?.name ?? 'Quiz'} · ${state.round.phase}`
@@ -269,9 +276,12 @@ export function Host() {
         <span class="chip">{nowLabel}</span>
         <span class="host__spacer" />
         <HostSound sound={state.sound} fire={fire} />
-        <button class="btn btn--ghost" onClick={() => act({ a: 'undo' })}>
-          Undo<span class="key">Z</span>
-        </button>
+        <span class="host__undo">
+          <button class="btn btn--ghost" onClick={() => act({ a: 'undo' })} disabled={!undoNext}>
+            Undo<span class="key">Z</span>
+          </button>
+          {undoNext && <span class="muted host__undo-label">{undoNext}</span>}
+        </span>
       </div>
       <nav class="host__tabs">
         {TABS.map((t) => (
