@@ -19,6 +19,7 @@ function correctView(w: SketchWorld, clock: Clock): SketchCorrect[] {
     .map((c) => ({
       seq: c.seq,
       player: c.player,
+      points: c.points,
       ms: Math.round(Math.min(clock((c.tick + 1) * STEP_MS), Math.max(start, c.at)) - start),
     }))
     .sort((a, b) => a.ms - b.ms || a.seq - b.seq)
@@ -38,6 +39,7 @@ function shared(w: SketchWorld, clock: Clock): SketchShared {
     misses: w.misses,
     correct: correctView(w, clock),
     end: w.end,
+    drawerPoints: w.drawerPoints,
     scores: { ...w.scores },
     word: shown ? w.word : null,
   }

@@ -55,9 +55,12 @@ test('correct guesses are ordered by their own clamped timestamps', () => {
   const start = clock(w.drawStart * STEP_MS)
   def.apply(w, g1, { kind: 'guess', text: w.word, at: start + 5_000 })
   def.apply(w, g2, { kind: 'guess', text: w.word, at: start + 4_900 })
-  const frame = def.boardFrame(w, clock) as { correct: { player: string; ms: number }[] }
+  const frame = def.boardFrame(w, clock) as { correct: { player: string; ms: number; points: number }[]; drawerPoints: number }
   assert.deepEqual(frame.correct.map((c) => c.player), [g2, g1])
   assert.equal(frame.correct[0].ms, 4_900)
+  assert.deepEqual(frame.correct.map((c) => c.points), [g2, g1].map((id) => w.scores[id]))
+  assert.equal(frame.drawerPoints, w.scores[drawer])
+  assert.equal(frame.drawerPoints, 100)
 })
 
 test('strokes ride a frame when they change and once a second, and malformed input is dropped', () => {

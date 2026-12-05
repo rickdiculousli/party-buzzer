@@ -4,7 +4,7 @@ import { allAbove, rightFrom, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStar
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
-  blanks: '______', live: null, endsAt: 60_000, misses: [], correct: [], end: null, scores: {}, word: null, ...over,
+  blanks: '______', live: null, endsAt: 60_000, misses: [], correct: [], end: null, drawerPoints: 0, scores: {}, word: null, ...over,
 })
 const cues = (prev: SketchView | null, next: SketchView, who = 'board') => sketchCues(prev, next, who).map((c) => c.cue)
 
@@ -40,8 +40,8 @@ test('a new wrong guess cues once, even when the feed is full and trimmed', () =
 })
 
 test('a right guess cues the board, the drawer and that guesser, rising with place', () => {
-  const one = [{ seq: 3, player: 'g', ms: 1200 }]
-  const two = [...one, { seq: 5, player: 'h', ms: 2400 }]
+  const one = [{ seq: 3, player: 'g', ms: 1200, points: 80 }]
+  const two = [...one, { seq: 5, player: 'h', ms: 2400, points: 80 }]
   assert.deepEqual(cues(view(), view({ correct: one })), ['sketch-got'])
   assert.deepEqual(cues(view(), view({ correct: one }), 'd'), ['sketch-got'])
   assert.deepEqual(cues(view(), view({ correct: one }), 'g'), ['sketch-right'])
@@ -54,7 +54,7 @@ test('a right guess cues the board, the drawer and that guesser, rising with pla
 test('each place rings the bell on G a step up the C pentatonic, never off it', () => {
   let prev = view()
   for (let place = 0; place < 8; place++) {
-    const correct = [...prev.correct, { seq: place + 1, player: `p${place}`, ms: 1000 }]
+    const correct = [...prev.correct, { seq: place + 1, player: `p${place}`, ms: 1000, points: 80 }]
     const next = view({ correct })
     const [{ rateScale = 1 }] = sketchCues(prev, next, 'board')
     const semis = 12 * Math.log2(rateScale) + 7
@@ -72,7 +72,7 @@ const notes = (recipe: { freq?: number; fm?: unknown; delay?: number }[]) =>
 test("the guesser's phone starts on the board's bell for that place and lands on the C above it", () => {
   let prev = view()
   for (let place = 0; place < 7; place++) {
-    const correct = [...prev.correct, { seq: place + 1, player: `p${place}`, ms: 1000 }]
+    const correct = [...prev.correct, { seq: place + 1, player: `p${place}`, ms: 1000, points: 80 }]
     const next = view({ correct })
     const [{ rateScale = 1 }] = sketchCues(prev, next, 'board')
     const [right] = sketchCues(prev, next, `p${place}`)
@@ -95,7 +95,7 @@ test('everyone-got-it starts on the first chord tone above the last bell and kee
   assert.deepEqual(at(1318.51), [{ at: 0, note: 91 }, { at: 110, note: 96 }])
   assert.deepEqual(at(1567.98), [{ at: 0, note: 96 }])
   assert.ok(allAbove(1567.98).some((l) => l.source === 'sine' && (l.freq ?? 0) < 200), 'the low C stays under the last note')
-  const one = [{ seq: 1, player: 'g', ms: 900 }, { seq: 2, player: 'h', ms: 1200 }, { seq: 3, player: 'i', ms: 1500 }]
+  const one = [{ seq: 1, player: 'g', ms: 900, points: 80 }, { seq: 2, player: 'h', ms: 1200, points: 80 }, { seq: 3, player: 'i', ms: 1500, points: 80 }]
   const [all] = sketchCues(view({ correct: one.slice(0, 2) }), view({ step: 'reveal', end: 'all', correct: one }), 'board').filter((c) => c.cue === 'sketch-all')
   assert.equal(notes(all.recipe!)[0].note, 88, 'the third guesser rang C6, so the arpeggio starts on E6')
 })

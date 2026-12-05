@@ -14,7 +14,7 @@ export const REVEAL_TICKS = 5 * TICKS_PER_SEC
 export const FEED = 8
 export const GUESS_MAX = 40
 
-export type SketchCorrectEntry = { seq: number; player: PlayerId; at: number; tick: number }
+export type SketchCorrectEntry = { seq: number; player: PlayerId; at: number; tick: number; points: number }
 
 export type SketchWorld = {
   rand: () => number
@@ -42,6 +42,7 @@ export type SketchWorld = {
   guessSeq: number
   close: Record<PlayerId, number>
   end: SketchEnd | null
+  drawerPoints: number
   scores: Record<PlayerId, number>
 }
 
@@ -64,7 +65,7 @@ export function createSketchWorld(input: {
     deck: shuffle(rand, words),
     turn: 0, step: 'choosing', stepEnds: 0, drawStart: 0, choices: [], word: null, revealed: [], hintAt: [],
     strokes: [], strokesVersion: 0, sentVersion: 0, nextStrokesTick: 0, live: null, inkOps: {},
-    misses: [], correct: [], guessSeq: 0, close: {}, end: null,
+    misses: [], correct: [], guessSeq: 0, close: {}, end: null, drawerPoints: 0,
     scores: Object.fromEntries(participants.map((id) => [id, 0])),
   }
   beginTurn(w)
@@ -83,6 +84,7 @@ function beginTurn(w: SketchWorld): void {
   w.revealed = []
   w.hintAt = []
   w.end = null
+  w.drawerPoints = 0
   w.word = null
   if (w.turn >= w.order.length) {
     w.step = 'over'
@@ -106,7 +108,8 @@ function startDrawing(w: SketchWorld, word: string): void {
 }
 
 function endTurn(w: SketchWorld, end: SketchEnd): void {
-  w.scores[drawerOf(w)!] += Math.round(100 * w.correct.length / (w.participants.length - 1))
+  w.drawerPoints = Math.round(100 * w.correct.length / (w.participants.length - 1))
+  w.scores[drawerOf(w)!] += w.drawerPoints
   w.step = 'reveal'
   w.end = end
   w.live = null
@@ -139,8 +142,9 @@ function guess(w: SketchWorld, player: PlayerId, raw: string, at: number): Input
   if (!text || text.length > GUESS_MAX) return INVALID
   const seq = ++w.guessSeq
   if (isCorrect(text, w.word!)) {
-    w.scores[player] += 50 + Math.round(50 * Math.max(0, w.stepEnds - w.tick) / w.drawTicks)
-    w.correct.push({ seq, player, at, tick: w.tick })
+    const points = 50 + Math.round(50 * Math.max(0, w.stepEnds - w.tick) / w.drawTicks)
+    w.scores[player] += points
+    w.correct.push({ seq, player, at, tick: w.tick, points })
     if (w.correct.length === w.participants.length - 1) endTurn(w, 'all')
   } else if (isClose(text, w.word!) || normalize(text).includes(normalize(w.word!))) {
     w.close[player] = (w.close[player] ?? 0) + 1

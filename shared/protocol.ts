@@ -333,7 +333,7 @@ export type InkInput =
 export type SketchStep = 'choosing' | 'drawing' | 'reveal' | 'over'
 export type SketchEnd = 'all' | 'timeup' | 'pass'
 export type SketchMiss = { seq: number; player: PlayerId; text: string }
-export type SketchCorrect = { seq: number; player: PlayerId; ms: number }
+export type SketchCorrect = { seq: number; player: PlayerId; ms: number; points: number }
 
 export type SketchShared = {
   step: SketchStep
@@ -347,6 +347,7 @@ export type SketchShared = {
   misses: SketchMiss[]
   correct: SketchCorrect[]
   end: SketchEnd | null
+  drawerPoints: number
   scores: Record<PlayerId, number>
   word: string | null
 }
