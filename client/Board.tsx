@@ -701,6 +701,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const reboundHeld = useReboundHold(state, retired || !!state?.readingActive, !preview)
   const wall = state && (!state.minigame || state.minigame.phase === 'ready') ? wallOf(state, { open, settled, retired, revealing: holding, closed, reboundHeld, scoresStep }) : null
 
+  const goldKey = state && wall?.light === 'gold' ? `${state.round.questionId}:${wall.hero?.name ?? ''}` : ''
+  const goldAtLoad = useRef<string | null>(null)
+  if (wall && goldAtLoad.current === null) goldAtLoad.current = preview ? '' : goldKey
   const here = state?.players.filter((p) => p.connected).length ?? 0
   const grooving = !!state && (state.minigame ? state.minigame.phase === 'ready' : groovesAt(wall!.moment))
   const countdown = wall?.countdown ?? null
@@ -788,8 +791,8 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
             onZero={() => setSpent(w.countdown!.until)}
           />
         )}
-        {w.light === 'gold' && !w.scores && (
-          <span key={`${round.questionId}:${w.hero?.name ?? ''}`} class="board__cannons board__cannons--award" aria-hidden="true">
+        {goldKey && goldKey !== goldAtLoad.current && !w.scores && (
+          <span key={goldKey} class="board__cannons board__cannons--award" aria-hidden="true">
             <Burst kind="confetti" count={22} from="left" angle={-62} spread={30} />
             <Burst kind="confetti" count={22} from="right" angle={-118} spread={30} />
           </span>

@@ -2103,7 +2103,9 @@ the band above sits that much higher while it is up.
 
 **Verdicts are told by the light as well as the stamp.** An award turns the rig
 gold, throws stars off the stamp and one light volley of confetti from the
-wall's lower corners (the finale's cannons are the heavy ones); the name, the
+wall's lower corners (the finale's cannons are the heavy ones), only for a
+gold result that lands while the board is watching: a board that loads with a
+gold award or reveal already up shows it without the volley; the name, the
 answer and the spoken line take `--brass-lit` there, so brass type
 stays brighter than the gold-lit wall. The standings wait for the verdict too:
 while a spoken line is still typing they hold the scores the wall last showed,
