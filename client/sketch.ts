@@ -106,11 +106,6 @@ export function closeGuess(sent: string[], missed: string[], close: number): str
   return sent.filter((text) => !wrong.has(guessKey(text)))[close - 1]?.trim() ?? ''
 }
 
-export function revealStamp(v: Pick<SketchShared, 'end' | 'correct'>): string {
-  if (v.correct.length) return `${v.correct.length} got it`
-  return v.end === 'pass' ? 'Passed' : 'Nobody'
-}
-
 export type ChatLine = { seq: number; player: string; text: string }
 
 export function pushChat(lines: ChatLine[], incoming: ChatLine[], max: number): { lines: ChatLine[]; evicted: ChatLine[] } {
@@ -171,6 +166,5 @@ export function wipeCut(top: number, bottom: number, nextTop: number | null, gap
   return Math.min(bottom - top, Math.max(0, bottom - nextTop + gap))
 }
 
-export const fmtSeconds = (ms: number) => `+${(ms / 1000).toFixed(2)}s`
 export const fmtTime = (ms: number) => `${(ms / 1000).toFixed(1)}s`
 

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quantizePoint } from '../shared/protocol.ts'
-import { DRAFT_MS, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, MISS_HOLD_MS, nowLine, stepLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
+import { DRAFT_MS, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, MISS_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
 import type { InkRowView, InkStepView, InkTeamName } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
 
@@ -47,13 +47,6 @@ test('touches expire after the fade', () => {
   const touch = { playerId: 'a', name: 'Ada', target: 'card:1', x: 0, y: 0 }
   const kept = freshTouches([{ ...touch, at: 0 }, { ...touch, at: 500 }], TOUCH_MS + 1)
   assert.deepEqual(kept.map((t) => t.at), [500])
-})
-
-test('step lines name the team, the writer action, and a stopped clue', () => {
-  const nameOf = (id: string) => (id === 'ada' ? 'Ada' : '?')
-  assert.equal(stepLine({ turn: 'sun', step: { at: 'choosing' } }, nameOf), 'Writers are choosing the secret word')
-  assert.equal(stepLine({ turn: 'sun', step: { at: 'clue', stopped: false } }, nameOf), 'Sun writer is writing')
-  assert.equal(stepLine({ turn: 'sun', step: { at: 'clue', stopped: true } }, nameOf), 'Sun called Stop')
 })
 
 const ROSTER = { sun: { writer: 'ivy', guessers: ['bo', 'cy'] }, moon: { writer: 'lux', guessers: ['rex'] } }
@@ -107,18 +100,6 @@ test('a missed guess is reported until the next team commits its row', () => {
   assert.deepEqual(lastMiss(pad, { step: choose, turn: 'moon', row: 1 }), { team: 'sun', letters: ['P', 'I', 'C', 'Z'] })
   assert.equal(lastMiss({ ...pad, moon: [row({ kind: 'clue' }), row({ kind: 'clue' })] }, { step: { at: 'clue', stopped: false }, turn: 'moon', row: 1 }), null)
   assert.equal(lastMiss({ sun: [row({ kind: 'clue' })], moon: [row()] }, { step: choose, turn: 'moon', row: 0 }), null)
-})
-
-test('a guess names its holder, or the team while it is open', () => {
-  const nameOf = (id: string) => (id === 'ada' ? 'Ada' : '?')
-  assert.equal(stepLine({ turn: 'moon', step: { at: 'guess', holder: 'ada' } }, nameOf), 'Ada is spelling the guess')
-  assert.equal(stepLine({ turn: 'moon', step: { at: 'guess', holder: null } }, nameOf), 'Moon is guessing')
-})
-
-test('the game over line names a winner or says both teams lose', () => {
-  const nameOf = () => '?'
-  assert.equal(stepLine({ turn: 'sun', step: { at: 'over', winner: 'moon' } }, nameOf), 'Moon wins')
-  assert.equal(stepLine({ turn: 'sun', step: { at: 'over', winner: null } }, nameOf), 'Both teams lose')
 })
 
 test('a draft keeps stroke then undo hidden until the server has processed both', () => {

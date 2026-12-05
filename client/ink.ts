@@ -31,22 +31,6 @@ export function strokePath(points: InkPoint[], width: number, height: number): s
 
 export const freshTouches = (touches: TimedTouch[], now: number) => touches.filter((touch) => now - touch.at <= TOUCH_MS)
 
-export function stepLine(frame: { step: InkStepView; turn: InkTeamName }, nameOf: (id: string) => string): string {
-  const team = TEAM_LABEL[frame.turn]
-  const s = frame.step
-  switch (s.at) {
-    case 'choosing': return 'Writers are choosing the secret word'
-    case 'peekPick': return `${team} is picking a clue to peek`
-    case 'peekWrite': return `${TEAM_LABEL[s.team]} writer adds one letter`
-    case 'choose': return `${team}: Ask or Guess?`
-    case 'offer': return `${team} is choosing prompts`
-    case 'keep': return `${team} writer is picking a prompt`
-    case 'clue': return s.stopped ? `${team} called Stop` : `${team} writer is writing`
-    case 'guess': return s.holder ? `${nameOf(s.holder)} is spelling the guess` : `${team} is guessing`
-    case 'over': return s.winner ? `${TEAM_LABEL[s.winner]} wins` : 'Both teams lose'
-  }
-}
-
 type NowFrame = { step: InkStepView; turn: InkTeamName; roster: InkRoster; me: { team: InkTeamName; role: 'writer' | 'guesser' } }
 
 export function nowLine(frame: NowFrame, playerId: string, nameOf: (id: string) => string): { mine: boolean; text: string } {
