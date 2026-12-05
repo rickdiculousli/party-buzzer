@@ -146,8 +146,11 @@ failed result. Undo has its own restoration path inside dispatch.
 Undo history is private to the Hub: up to 20 entries of a game snapshot and a
 label, named by the pure `undoLabel` in `server/undo.ts`. An applied edit of the
 setting the newest entry changed (`mergeKey`: the value, one score key, one
-player's name, the answer window, choice or reveal time, autoplay) keeps that
-entry's snapshot and only renames it, so one undo takes back the whole run.
+player's name, the answer window, choice or reveal time, autoplay on or off)
+keeps that entry's snapshot and only renames it, so one undo takes back the
+whole run. The merge applies only when no other change (a buzz, a join, a
+timer) reached `changed()` since that entry's own step; otherwise the edit is a
+new entry, so the earlier snapshot never swallows what happened in between.
 
 Not every message is a host action. The `act` route also handles player items,
 duel participation, reader controls, file operations, module operations, and

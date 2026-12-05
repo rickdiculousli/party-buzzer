@@ -587,7 +587,7 @@ export type State = {
   desk?: DeskView
 }
 
-export type DeskView = { undo: string[]; question?: DeskQuestion }
+export type DeskView = { undo: string[]; undoStep?: HostAction['a'] | 'results'; question?: DeskQuestion }
 
 export type DeskQuestion = {
   pack: string

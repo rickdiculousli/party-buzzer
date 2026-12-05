@@ -1,11 +1,12 @@
-import test from 'node:test'
+import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { Hub, type Conn } from './hub.ts'
 import { applyHostAction, newState } from './state.ts'
 import { gameSnapshot } from './snapshot.ts'
 import { undoLabel, type UndoStep } from './undo.ts'
 import { catalog } from './modes/index.ts'
-import type { HostAction, State } from '../shared/protocol.ts'
+import { buzz } from './e2e.ts'
+import { ARM_DELAY_MS, COLLECT_MS, type HostAction, type State } from '../shared/protocol.ts'
 
 function room(): State {
   const state = newState()
@@ -152,5 +153,36 @@ test('only the host view carries the desk, newest first, three at most, and neve
   assert.deepEqual(desk()?.undo, ['Value 200', 'Mirror off', 'Mirror on'])
   assert.equal(hub.viewFor(board).desk, undefined)
   assert.equal(hub.viewFor(phone).desk, undefined)
+  for (const conn of [board, phone]) assert.equal(JSON.stringify(hub.viewFor(conn)).includes('Mirror off'), false)
   assert.equal('desk' in state, false)
+})
+
+test('a buzz between two value steps keeps them apart: one undo takes back one click', () => {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 })
+  try {
+    const { state, hub, desk, phone } = rig()
+    hub.dispatch({ a: 'arm' })
+    mock.timers.tick(ARM_DELAY_MS + 80)
+    hub.dispatch({ a: 'setValue', value: 200 })
+    buzz(hub, phone)
+    mock.timers.tick(COLLECT_MS)
+    hub.dispatch({ a: 'setValue', value: 300 })
+    assert.deepEqual(desk()?.undo, ['Value 300', 'Value 200', 'Armed'])
+    hub.dispatch({ a: 'undo' })
+    assert.equal(state.round.value, 200)
+    assert.deepEqual(state.round.order.map((b) => b.name), ['Bea'], 'the buzz stands')
+  } finally {
+    mock.timers.reset()
+  }
+})
+
+test('autoplay on then off are two steps, and a refused or empty press leaves history alone', () => {
+  const { state, hub, desk } = rig()
+  hub.dispatch({ ...state.autoplay, a: 'setAutoplay', on: true })
+  hub.dispatch({ ...state.autoplay, a: 'setAutoplay', on: false })
+  assert.deepEqual(desk()?.undo, ['Autoplay off', 'Autoplay on'])
+  assert.equal(desk()?.undoStep, 'setAutoplay')
+  assert.notEqual(hub.dispatch({ a: 'correct' }).status, 'applied')
+  assert.equal(hub.dispatch({ a: 'setAutoplay', ...state.autoplay }).status, 'unchanged')
+  assert.deepEqual(desk()?.undo, ['Autoplay off', 'Autoplay on'])
 })

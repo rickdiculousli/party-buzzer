@@ -218,7 +218,7 @@ function Reading({ state, act }: { state: State; act: Act }) {
 
 export function HostPlayers({ state, act }: { state: State; act: Act }) {
   const step = state.round.value
-  const removal = state.desk?.undo[0]?.startsWith('Removed ') ? state.desk.undo[0] : null
+  const removal = state.desk?.undoStep === 'kick' ? state.desk.undo[0] : null
   return (
     <>
       <section>

@@ -226,6 +226,7 @@ export function Host() {
       }
       if (e.key.toLowerCase() === 'z') {
         e.preventDefault()
+        if (e.repeat) return
         if (!undoOffRef.current) act({ a: 'undo' })
         return
       }

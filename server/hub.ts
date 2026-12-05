@@ -68,6 +68,8 @@ export class Hub {
   private conns = new Set<Conn>()
   private pending: RawBuzz[] = []
   private history: UndoEntry[] = []
+  private changes = 0
+  private mergeAt = -1
   private timer: NodeJS.Timeout | undefined
   private revealTimer: NodeJS.Timeout | undefined
   private revealed = false
@@ -267,11 +269,13 @@ export class Hub {
   private remember(step: UndoStep, before: GameSnapshot): void {
     const merge = mergeKey(step)
     const top = this.history.at(-1)
-    if (merge && top?.merge === merge) {
+    const untouched = this.changes === this.mergeAt
+    this.mergeAt = this.changes + 1
+    if (merge && top?.merge === merge && untouched) {
       top.label = undoLabel(step, top.snapshot, this.state)
       return
     }
-    this.history.push({ snapshot: before, label: undoLabel(step, before, this.state), merge })
+    this.history.push({ snapshot: before, label: undoLabel(step, before, this.state), step: step.a, merge })
     if (this.history.length > UNDO_DEPTH) this.history.shift()
   }
 
@@ -633,7 +637,7 @@ export class Hub {
     if (conn.role !== 'player') {
       const question = conn.role === 'host' ? this.reader?.deskQuestion?.() : undefined
       const desk: DeskView | undefined = conn.role === 'host'
-        ? { undo: this.history.slice(-3).reverse().map((entry) => entry.label), ...(question && { question }) }
+        ? { undo: this.history.slice(-3).reverse().map((entry) => entry.label), undoStep: this.history.at(-1)?.step, ...(question && { question }) }
         : undefined
       return { ...this.state, game, minigame, desk }
     }
@@ -733,6 +737,7 @@ export class Hub {
   }
 
   private changed(cause = 'change'): void {
+    this.changes += 1
     if (this.restoring) return
     this.trace(cause, this.state)
     this.broadcast()
