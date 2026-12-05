@@ -1587,6 +1587,12 @@ each a small name in the player's colour at low strength beside its place
 ("Fay 3rd") in dim chalk, no larger than the header's small print, with no
 stamp and no tilt. With more than two live seats an out seat keeps its place
 and its stamp.
+The hand after the bust that leaves two, the finalists glide to the ends and
+the out seats to the rail over `HEADS_UP_GLIDE_MS` (600 ms, placed at once
+under reduced motion); the bust stamp stays at the old seat until its hand
+ends. The blinds slide in and the deal goes out after the glide: `dealTimes`
+starts that hand's schedule at the glide's end and fits it in the rest of the
+deal span the server times, on the board and the phone alike.
 
 **Poker's light** is the table's own (section 1, "Each game is its own
 world"): the stage's rig, its fixtures and its lit floor are left out of the

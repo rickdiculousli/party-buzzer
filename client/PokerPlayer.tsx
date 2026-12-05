@@ -6,7 +6,7 @@ import type { MinigamePlayerProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { nextBowSequence } from './bow-control.ts'
 import { Chips, FeltArc, FeltMark, PlayingCard, ShotRing, cardName, fitFlight, reducedMotion, useMoment, usePokerCues } from './PokerParts.tsx'
-import { classifyGesture, dealTimes, feedLine, lastAction, lie, lostLine, oddsShown, peekTip, phonePlate, potInPlay, raiseStops, showsRight, stackShown, GESTURE, ODDS_HOLD, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
+import { classifyGesture, dealTimes, feedLine, lastAction, lie, lostLine, oddsShown, peekTip, phonePlate, potInPlay, raiseStops, showsRight, stackShown, GESTURE, HEADS_UP_GLIDE_MS, ODDS_HOLD, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
 import { contacts, pitch, simplifyFrames } from './toss.ts'
 import { play } from './sound.ts'
 import { PokerPeekRenderer } from './poker-peek-renderer.ts'
@@ -613,7 +613,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
     setSheet(false)
   }
   const dealing = deal.current?.dealing ?? false
-  const [first, second] = dealTimes(poker.seats, hand).get(poker.seats.indexOf(mine!)) ?? [0, 0]
+  const [first, second] = dealTimes(poker.seats, hand, moment?.at === 'headsUp' ? HEADS_UP_GLIDE_MS : 0).get(poker.seats.indexOf(mine!)) ?? [0, 0]
 
   return <main class={`player poker-phone felt felt--phone ${legal ? 'poker-phone--turn' : ''}`} style={{ '--id': colorForPlayer(state, me) }}>
     <div ref={lamp} class="felt__lamp felt__lamp--phone" aria-hidden="true" />

@@ -3423,6 +3423,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-logo__game { font-size: clamp(0.8rem, 1.1vw, 1.25rem); letter-spacing: 0.5em; }
 .poker-seat { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 2px; text-align: center; pointer-events: none; transition: opacity 400ms ease; }
 .poker-seat p { margin-block: 0; }
+.poker-seat--glide { transition: transform var(--glide) cubic-bezier(0.45, 0, 0.2, 1), opacity 400ms ease; }
 .poker-seat--folded { opacity: 0.5; }
 .poker-seat--waits:not(.poker-seat--folded, .poker-seat--out) { opacity: 0.7; }
 .poker-seat--out > :not(.poker-seat__out) { opacity: 0.35; }
