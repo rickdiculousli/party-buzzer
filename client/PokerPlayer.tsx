@@ -64,11 +64,12 @@ function Plate({ plate, odds, stack }: { plate: PhonePlate; odds: number | null;
   </div>
   return <div class="poker-plate poker-plate--all-in fx-pop" role="status">
     <p class="poker-plate__line"><span>All in</span>{plate.amount > 0 && <b class="poker-plate__amount">{plate.amount.toLocaleString()}</b>}</p>
-    {odds !== null && <p class="poker-plate__odds" aria-label={`${Math.round(odds * 100)}% to win`}>
-      <span class="poker-plate__win">Win</span><span class="poker-plate__bar" style={{ '--p': odds }} /><span class="readout">{Math.round(odds * 100)}%</span>
-    </p>}
+    {odds !== null && <Chance odds={odds} />}
   </div>
 }
+const Chance = ({ odds }: { odds: number }) => <p class="poker-plate__odds" aria-label={`${Math.round(odds * 100)}% to win`}>
+  <span class="poker-plate__win">Win</span><span class="poker-plate__bar" style={{ '--p': odds }} /><span class="readout">{Math.round(odds * 100)}%</span>
+</p>
 function LastSeconds({ until, now }: { until: number; now: () => number }) {
   const seconds = useSecondsLeft(until, now)
   const live = seconds >= 1 && seconds <= 5
@@ -316,6 +317,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const oddsSeen = useRef<OddsSeen | null>(null)
   const odds = poker ? oddsShown(oddsSeen.current, poker, turned) : null
   if (odds) oddsSeen.current = odds.seen
+  const chance = moment?.at === 'runout' ? odds?.odds?.[me] ?? null : null
   const flying = thrown === hand && retired !== hand
   useEffect(() => { setSheet(false); setNote(null) }, [hand])
   const stopPeel = useCallback(() => {
@@ -654,7 +656,8 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
           <svg viewBox="0 0 40 64"><path d="M12 14 20 6 28 14" /><circle cx="20" cy="42" r="15" /></svg>
         </span>}
         {railing && !flying && <RailView state={state} poker={poker} moment={moment!} odds={odds?.odds ?? null} hand={hand} seenStreet={seenStreet} place={poker.place} />}
-        {plate && !(railing && plate.kind === 'out') && <Plate key={plate.kind} plate={plate} stack={stack} odds={plate.kind === 'allIn' && moment?.at === 'runout' ? odds?.odds?.[me] ?? null : null} />}
+        {plate && !(railing && plate.kind === 'out') && <Plate key={plate.kind} plate={plate} stack={stack} odds={plate.kind === 'allIn' ? chance : null} />}
+        {!plate && inHand && chance !== null && <div class="poker-plate poker-plate--all-in poker-plate--chance fx-pop" role="status"><Chance odds={chance} /></div>}
         {timedOut && <p class="poker-plate poker-plate--clock fx-pop" role="status">Folded by the clock</p>}
         {lost && <p class="poker-phone__lost fx-rise" role="status">{lost}</p>}
         {clockUntil !== null && <LastSeconds until={clockUntil} now={now} />}
