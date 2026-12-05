@@ -72,8 +72,10 @@ function Menu({ label, steps, send, refuse }: { label: string; steps: Go[]; send
   )
 }
 
+const QUIET = ['cancelDuel', 'closeMatch', 'cancelMatch']
+
 function Step({ step, moves, send, refuse, weighty }: { step: Go; moves: Moves; send: (m: GoSend) => void; refuse: (why: string) => void; weighty: boolean }) {
-  const cls = !weighty && (step.id === 'cancelDuel' || step.id === 'closeMatch') ? 'btn btn--ghost is-quiet' : 'btn'
+  const cls = !weighty && QUIET.includes(step.id) ? 'btn btn--ghost is-quiet' : 'btn'
   return (
     <button class={cls} aria-disabled={!!step.refusal} title={step.refusal && REFUSAL_TEXT[step.refusal]}
       onClick={() => (step.refusal ? refuse(REFUSAL_TEXT[step.refusal]) : send(step.action))}>
@@ -103,6 +105,7 @@ export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostF
   const refusal = go?.refusal
   const weighty = !offline && (!go || !!refusal)
   const counting = weighty && !go && !!clock
+  const wide = weighty && also.some((s) => !QUIET.includes(s.id))
   const shout = weighty && !counting ? null : said?.text ? said : null
   const line = offline ? ''
     : shout ? shout.text : refusal ? '' : asleep && go ? 'Asleep for 0.6 s, so a double tap cannot skip this.' : noBoard ? 'No board open yet: phones join from the QR it shows.' : card.then
@@ -131,9 +134,9 @@ export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostF
         </div>
       )}
       {!offline && (
-        <div class={weighty ? 'desk-also is-weighty' : 'desk-also'} data-desk="also">
+        <div class={wide ? 'desk-also is-weighty' : 'desk-also'} data-desk="also">
           {also.map((s, i) => !s.menu
-            ? <Step key={s.id} step={s} moves={moves} send={send} refuse={refuse} weighty={weighty} />
+            ? <Step key={s.id} step={s} moves={moves} send={send} refuse={refuse} weighty={wide} />
             : also.findIndex((x) => x.menu === s.menu) === i && <Menu key={s.menu} label={s.menu} steps={also.filter((x) => x.menu === s.menu)} send={send} refuse={refuse} />)}
         </div>
       )}
