@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto'
 import type { PlayerId, PokerFlick, PokerPrivate, PokerShared, ReactKind } from '../../../shared/protocol.ts'
 import { REACT_LABEL } from '../../../shared/protocol.ts'
 import type { Clock, InputOutcome, MinigameDefinition } from '../definition.ts'
+import { START_RULES } from '../../../shared/legality.ts'
 import {
   act, createTable, finished, legal, levelOf, places, resumeTable, setPresence, STEP_MS, stepTable, tableCheckpoint,
 } from './table.ts'
@@ -70,10 +71,14 @@ function personal(w: PokerWorld, player: PlayerId): PokerPrivate | null {
   }
 }
 
+const PHASE_WORD: Record<PokerWorld['phase']['at'], string> = {
+  deal: 'Dealing', bet: 'Betting', reveal: 'Cards up', runout: 'Running it out', showdown: 'Showdown', muck: 'Hand won', over: 'Match over',
+}
+
 export const poker: MinigameDefinition<PokerWorld> = {
   stepMs: STEP_MS,
   untimed: true,
-  startable: (_lobby, connected) => connected.length < 2 ? 'too-few-players' : null,
+  startable: START_RULES.poker,
   create: (seed, participants, options) => ({ world: createTable(seed, participants, optionsOf(options), randomInt(2 ** 31)) }),
   finished,
   classify(input) {
@@ -124,9 +129,14 @@ export const poker: MinigameDefinition<PokerWorld> = {
   }),
   hostStatus(w, clock) {
     const seats = w.seats.filter((seat) => !seat.out).length
+    const pot = w.pots.reduce((sum, p) => sum + p.amount, 0) + w.seats.reduce((sum, seat) => sum + seat.bet, 0)
+    const actor = w.actor === null ? null : w.seats[w.actor].player
     return [
+      actor
+        ? { text: `to act · pot ${pot}`, players: [actor], role: 'headline' as const }
+        : { text: `${PHASE_WORD[w.phase.at]} · pot ${pot}`, role: 'headline' as const },
       { text: `Hand ${w.handNo}` },
-      { text: `Blinds ${w.sb} / ${w.bb}`, until: clock(levelOf(w).nextAtTick * STEP_MS) },
+      { text: `Blinds ${w.sb} / ${w.bb}`, until: clock(levelOf(w).nextAtTick * STEP_MS), role: 'clock' as const },
       { text: `${seats} seats left` },
     ]
   },

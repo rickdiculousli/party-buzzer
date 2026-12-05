@@ -88,7 +88,7 @@ export type GameState = {
   status?: ModeStatus
 }
 
-export type ModeStatus = { label: string; tone: 'active' | 'inactive' }
+export type ModeStatus = { label: string; tone: 'active' | 'inactive'; headline?: string }
 
 export type OptionSpec =
   | { kind: 'int'; key: string; label: string; hint?: string; default: number; min: number; max: number }
@@ -292,8 +292,10 @@ export type MinigameState = {
   crews?: TankCrew[]
   lobby?: MinigameLobby
   checkpoint?: MinigameCheckpoint
-  status?: { text: string; until?: number }[]
+  status?: HostStatusLine[]
 }
+
+export type HostStatusLine = { text: string; until?: number; role?: 'headline' | 'clock'; players?: PlayerId[] }
 
 export type MinigameCheckpoint = { version: number; label: string; data?: unknown }
 
@@ -582,6 +584,24 @@ export type State = {
   minigame?: MinigameState
   arrival?: Arrival
   night?: Night
+  desk?: DeskView
+}
+
+export type DeskView = { undo: string[]; undoStep?: HostAction['a'] | 'results'; question?: DeskQuestion }
+
+export type DeskQuestion = {
+  pack: string
+  index: number
+  total: number
+  fragments: string[]
+  read: number
+  now: boolean
+  answer: string
+  kind?: QuestionKind
+  choices?: string[]
+  correct?: number
+  truth?: number
+  unit?: string
 }
 
 export type HostAction =
@@ -623,7 +643,7 @@ export type HostAction =
   | { a: 'clearNight' }
 
 export type ClientMsg =
-  | { t: 'hello'; role: Role; playerId?: PlayerId; name?: string }
+  | { t: 'hello'; role: Role; playerId?: PlayerId; name?: string; rejoin?: boolean }
   | { t: 'ping'; t0: number }
   | { t: 'buzz'; at: number; attemptId: string }
   | { t: 'host'; action: HostAction }

@@ -204,6 +204,11 @@ const REFUSED: [Refusal, State, HostAction][] = [
     return s
   })(), { a: 'openLobby' }],
   ['not-idle', locked(room()), { a: 'openLobby' }],
+  ['duel-nominating', (() => {
+    const s = room()
+    s.duel = { rule: 'vote', pool: [], missed: [] }
+    return s
+  })(), { a: 'arm' }],
   ['arrival-changed', intro(room()), { a: 'closeArrival', arrivalId: 'intro-0' }],
   ['arrival-changed', room(), { a: 'closeArrival', arrivalId: 'intro-1' }],
 ]
@@ -221,11 +226,19 @@ test('arming a LOCKED round stays legal', () => {
   assert.equal(refuses(armed, { a: 'arm' }), null, 'and the table has no opinion on an open one either')
 })
 
+test('arm waits for a duel\'s pair and is legal once it is seated', () => {
+  const s = room()
+  s.duel = { rule: 'vote', pool: [], missed: [] }
+  assert.equal(refuses(s, { a: 'arm' }), 'duel-nominating')
+  s.duel.seated = ['a', 'b']
+  assert.equal(refuses(s, { a: 'arm' }), null)
+})
+
 test('every code in the union is covered by a case', () => {
   const codes: Refusal[] = [
     'not-idle', 'no-leader', 'already-scored', 'nothing-held',
     'no-duel', 'duel-seated', 'unknown-mode', 'unknown-duel-rule', 'no-setlist', 'no-players', 'minigame-active',
-    'arrival-changed', 'introduction-active', 'reading-active', 'duel-active',
+    'arrival-changed', 'introduction-active', 'reading-active', 'duel-active', 'duel-nominating',
   ]
   const seen = new Set(REFUSED.map(([code]) => code))
   for (const code of codes) assert.ok(seen.has(code), `no case refuses ${code}`)

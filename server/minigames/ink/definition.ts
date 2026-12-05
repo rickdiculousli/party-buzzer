@@ -1,7 +1,7 @@
 import type { InkPrivate, InkShared, InkStepView, InkTeamName, PlayerId } from '../../../shared/protocol.ts'
 import type { MinigameDefinition } from '../definition.ts'
 import { validPoints } from '../../../shared/protocol.ts'
-import { lobbyStartable } from '../lobby.ts'
+import { lobbyStartable } from '../../../shared/legality.ts'
 import { INK_CARDS_PATH, INK_SAMPLE_PATH, loadInkDeck, type InkCards } from './cards.ts'
 import { TEAMS, type InkStep, type InkWorld } from './types.ts'
 import {
@@ -140,6 +140,15 @@ export function makeInk(load: () => InkCards | string, rand: () => number = Math
       return { ...view, ...mine, secret: mine.me.role === 'writer' ? world.secret : view.secret }
     },
     results: inkResults,
+    hostStatus(world) {
+      const step = world.step
+      const name = (team: InkTeamName | null) => team === 'sun' ? 'Sun' : team === 'moon' ? 'Moon' : 'Nobody'
+      const team = step.at === 'peekWrite' ? step.team : world.turn
+      const text = step.at === 'choosing' ? 'Writers choosing their cards'
+        : step.at === 'over' ? (step.winner === null ? 'Out of rows' : `${name(step.winner)} won`)
+        : `${name(team)} up · ${inkTeamWord(step, world.turn, team)}`
+      return [{ text, role: 'headline' }]
+    },
     hostRows: (world) => TEAMS.map((team) => ({
       players: [world.roster[team].writer, ...world.roster[team].guessers],
       word: inkTeamWord(world.step, world.turn, team),

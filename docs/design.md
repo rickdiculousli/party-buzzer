@@ -1682,24 +1682,52 @@ one has a key and shows it:
 | `C` | Correct |
 | `W`, `Shift` | Wrong (with penalty); `Shift` on an untaken rebound arms the next question |
 | `N` | Next question |
-| `Z` | Undo |
+| `Z` | Undo, on every tab |
 
 Shortcuts never fire while focus is in an input, a select, or a
-`contenteditable`, and never with a modifier held. `Space` does nothing while
+`contenteditable`, and never with a modifier held. `Z` is off only while a
+match counts down or plays, where a stray Undo would end it. `Space` does nothing while
 the buzzers are up, because re-arming there throws the question away. During a
 held rebound Reopen takes Correct's slot and `C` and `R` fire it, which is safe
 because the server's `rebound` changes nothing when no miss is held.
 
+The Play tab opens with the **on-the-board panel** (`.desk-wall`), one fixed
+height so nothing under it moves: on the left the board's moment as a display
+label in the board's light (its rail takes the same colour), a sub-line, the
+running countdown as a cyan readout with its name, what was heard with a
+`match` or `no match` chip, and how many phones are here; on the right the
+question being read or the next one in the pack, the heard part in chalk and
+the rest dim, clamped to three lines, a choice question's options with the
+right one in tungsten, and the answer in tungsten with an `only on this desk`
+chip until the board shows it. The panel names states in canon words: "Open",
+never "Live"; "Hold" for the beat before a rebound.
+
+**The lit control is the cue.** One button on the Play tab takes the lit
+treatment (`btn--primary`, or `btn--go` for Correct): the step `cueOf` names
+as the one that moves the night forward. Arm is lit only when arming is that
+step, Next question after a verdict, Read when a pack question is ready, Seat
+them when the vote has a pair, Close after a match's results. While the room is
+acting (buzzers open, picking, guessing, the hold, a match counting down or
+playing, the finale) nothing is lit; Cancel match is a plain button. A step
+the server would refuse is dimmed, with its reason in the notes under it,
+before anyone presses it. In a minigame's ready phase the names not yet ready
+sit under Start match, with the count of ready players, when phones show a Ready button (autoplay on, not Poker), and the match's headline sits above its rows.
+
 The "up" strip naming who Correct and Wrong land on stays dim until judging
 opens, so a lit name means the keys are live, and the judging notes always
-reserve two lines so the keys never move. An Autoplay chip sits on the play
+reserve two lines so the keys never move. While a duel has no pair yet, Arm is
+disabled, `Space` does nothing, and the arm note says to seat two or cancel. An Autoplay chip sits on the play
 strip whenever autoplay is on, since it moves the room without anyone touching
 it. A setlist asking for more questions than its pack holds shows tungsten, not
 tally: something to notice before the night, not a fault in the room.
 
-**Undo is server-side** and goes back 20 host actions. Awarding points to the
-wrong player is the mistake a host actually makes, and it was previously
-unrecoverable without hand-editing a score.
+**Undo is server-side**, goes back 20 host actions, and names the one it takes
+back: under the bar's Undo button, in muted text, sits the newest step's label
+(`Correct · Bea +100`, `Removed Bea`, `Value 300`). With no history the button
+is disabled and no label shows. A run of one setting (the value, one score, one
+player's name, the answer window, choice or reveal time, autoplay) is one step,
+so clicking the value stepper five times takes one Undo. Awarding points to the
+wrong player is the mistake a host actually makes.
 
 The desk is three tabs (`.host__tabs`, current one railed brass) under one bar
 that always says what is running and holds Undo:
@@ -1708,7 +1736,7 @@ that always says what is running and holds Undo:
   desk while a minigame is up, or an "Open <minigame>" button when the setlist
   sits on a minigame block. The quiz desk keeps compact live standings beneath
   the buzz order; Players has score editing. Keys fire only here, and never
-  under a minigame.
+  under a minigame, except `Z`, which works on every tab.
 - **Games** — how the night runs (direct play or setlist), the setlist builder,
   then one fold per game (`.host__game`, a `<details name="game">` accordion):
   the quiz (mode, pack, reading) and each minigame (its options and Open).
@@ -1717,7 +1745,9 @@ that always says what is running and holds Undo:
   Inside a fold every control is a desk-grammar field, so the controls of
   every game sit in one column and each label's reason sits under it.
 - **Players** — roster, the minigame lobby's sides, teams, scores. Reachable
-  during a match, and the roster actions stay legal there.
+  during a match, and the roster actions stay legal there. While a removal is
+  the newest undo step, the foot of the roster reads `Removed Bea` with its own
+  Undo button.
 
 Every block carries an eyebrow and the page spaces them itself, so no control
 inside it sets its own margin. The teams grouping and Add team sit together; a
@@ -1953,6 +1983,10 @@ disagree, the code is what gets renamed.
 - **cue / recipe / layer / bed / clip** — a cue is what a moment plays; a
   recipe is its layers; a layer is one source under an envelope; a bed is a
   loop; a clip is a rendered file. A "sample" is just a file-sourced layer.
+- **the desk's cue** — on the host desk only, the cue is the one lit step that
+  moves the night forward (`cueOf` in `shared/cue.ts`), as a stage manager's
+  cue to go; its `Step` is one host action with its label. Everywhere else a
+  cue is a sound and a step is the finale's.
 - **band / chart / phrase / voice / slot / loop** — band audio is what Strudel's
   instruments play, rendered to a file. A chart is the Strudel code of one
   file, or of one file per layer. A phrase is a chart that is a whole one-shot

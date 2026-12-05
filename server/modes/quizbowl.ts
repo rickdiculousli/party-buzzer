@@ -60,9 +60,10 @@ export const quizbowl: GameModule<QuizbowlOptions, QuizbowlState> = {
 
   hostStatus(state) {
     if (state.game.options.powerAfterFragment === 0) return undefined
+    const value = state.round.value
     return state.game.moduleState.powerEndsAt === undefined
-      ? { label: 'Power open', tone: 'active' }
-      : { label: 'Power ended', tone: 'inactive' }
+      ? { label: 'Power open', tone: 'active', headline: `Power open · correct buzz worth ${value + state.game.options.powerBonus}` }
+      : { label: 'Power ended', tone: 'inactive', headline: `Power ended · correct buzz worth ${value}` }
   },
 
   onCorrect(state) {

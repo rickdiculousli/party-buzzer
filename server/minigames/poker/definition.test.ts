@@ -77,8 +77,10 @@ test('a room of one cannot start', () => {
 test('host lines name the hand, the blinds with the next level, and the seats left', () => {
   const w = start()
   const lines = poker.hostStatus!(w, clock)
-  assert.deepEqual(lines.map((line) => line.text), ['Hand 1', 'Blinds 10 / 20', '3 seats left'])
-  assert.equal(lines[1].until, clock(10 * 60_000))
+  const rest = lines.filter((line) => line.role !== 'headline')
+  assert.deepEqual(rest.map((line) => line.text), ['Hand 1', 'Blinds 10 / 20', '3 seats left'])
+  assert.equal(rest[1].until, clock(10 * 60_000))
+  assert.equal(rest[1].role, 'clock')
 })
 
 test('the deck is secret: the match seed alone does not decide the cards', () => {
