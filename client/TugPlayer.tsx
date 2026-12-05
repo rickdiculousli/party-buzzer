@@ -1,5 +1,7 @@
 import { useRef } from 'preact/hooks'
 import type { MinigameResult } from '../shared/protocol.ts'
+import { tapWorth } from '../server/minigames/tug/world.ts'
+import { tick } from './haptics.ts'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 
@@ -15,6 +17,7 @@ export function TugPlayer({ state, playerId, frame, now, send }: MinigamePlayerP
   const spectator = frame?.matchId === session.matchId && frame.role === 'spectator'
   const seq = useRef(Date.now())
   const handle = useRef<HTMLDivElement>(null)
+  const tired = useRef({ fatigue: 0, at: -Infinity })
 
   const countdown = session.startsAt ? Math.max(0, Math.ceil((session.startsAt - now()) / 1000)) : 0
   const stopped = session.phase === 'results' || mine?.winner !== undefined
@@ -25,9 +28,12 @@ export function TugPlayer({ state, playerId, frame, now, send }: MinigamePlayerP
     event.preventDefault()
     if (!pulling) return
     send({ t: 'minigameInput', matchId: session.matchId, seq: seq.current++, input: { kind: 'pull' } })
-    navigator.vibrate?.(30)
+    const { worth, fatigue } = tapWorth(tired.current.fatigue, event.timeStamp - tired.current.at)
+    tired.current = { fatigue, at: event.timeStamp }
+    tick(8 + Math.round(30 * worth))
     const el = handle.current
     if (el) {
+      el.style.setProperty('--fx-amp', String(0.05 * worth))
       el.classList.remove('fx-squash')
       void el.offsetWidth
       el.classList.add('fx-squash')

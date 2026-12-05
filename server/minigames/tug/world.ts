@@ -81,12 +81,16 @@ export function createTugWorld(input: { participants: PlayerId[]; room: Minigame
   }
 }
 
+export function tapWorth(fatigue: number, sinceMs: number): { worth: number; fatigue: number } {
+  const rested = fatigue * Math.exp(-sinceMs / FATIGUE_MS)
+  return { worth: 1 / (1 + rested), fatigue: rested + 1 }
+}
+
 export function pull(world: TugWorld, playerId: PlayerId): boolean {
   const puller = world.pullers[playerId]
   if (!puller || !world.connected.has(playerId) || world.tick === 0 || world.endedAtMs !== undefined) return false
-  puller.fatigue *= Math.exp(-(world.nowMs - puller.lastMs) / FATIGUE_MS)
-  const worth = 1 / (1 + puller.fatigue)
-  puller.fatigue += 1
+  const { worth, fatigue } = tapWorth(puller.fatigue, world.nowMs - puller.lastMs)
+  puller.fatigue = fatigue
   puller.lastMs = world.nowMs
   puller.pull += worth
   world.impulse[puller.side] += worth

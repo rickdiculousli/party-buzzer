@@ -1,5 +1,6 @@
-import { useRef, useState } from 'preact/hooks'
-import { aimDegrees, aimFromDrag, canBowShoot, nextBowSequence } from './bow-control.ts'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { aimDegrees, aimFromDrag, canBowShoot, drawTicks, hardStop, nextBowSequence } from './bow-control.ts'
+import { haptic, tick } from './haptics.ts'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { PlayerBar } from './PlayerBar.tsx'
 
@@ -10,20 +11,27 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
   const start = useRef<{ x: number; y: number } | null>(null)
   const [aim, setAim] = useState({ angle: 0, tension: 0 })
   const restAngle = useRef(0)
-  const fullDrawArmed = useRef(true)
-  const lastFullDrawPulse = useRef(0)
+  const drawn = useRef(0)
+  const fullDraw = useRef(true)
+  const sideLimit = useRef(true)
+
+  useEffect(() => {
+    if (ack?.matchId === session.matchId && ack.status === 'refused') haptic('refuse')
+  }, [ack])
 
   const update = (event: PointerEvent) => {
     if (!start.current) return
     const dx = event.clientX - start.current.x
     const dy = Math.max(0, event.clientY - start.current.y)
     const next = aimFromDrag(dx, dy)
-    if (next.tension < 0.95) fullDrawArmed.current = true
-    else if (next.tension >= 1 && fullDrawArmed.current && event.timeStamp - lastFullDrawPulse.current >= 100) {
-      fullDrawArmed.current = false
-      lastFullDrawPulse.current = event.timeStamp
-      navigator.vibrate?.(10)
-    }
+    const ticks = Math.min(2, drawTicks(drawn.current, next.tension))
+    drawn.current = next.tension
+    for (let i = 0; i < ticks; i++) tick()
+    const draw = hardStop(fullDraw.current, next.tension)
+    const side = hardStop(sideLimit.current, next.tension >= 0.1 ? Math.abs(next.angle) : 0)
+    fullDraw.current = draw.armed
+    sideLimit.current = side.armed
+    if (draw.hit || side.hit) haptic('stop')
     setAim(next)
     send({ t: 'minigameInput', matchId: session.matchId, seq: nextBowSequence(localStorage), input: { kind: 'aim', ...next } })
     return next
@@ -34,7 +42,7 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
     const shot = update(event)!
     start.current = null
     send({ t: 'minigameInput', matchId: session.matchId, seq: nextBowSequence(localStorage), input: { kind: 'release', at: now() } })
-    navigator.vibrate?.(45)
+    haptic('loose')
     restAngle.current = shot.angle
     setAim({ angle: shot.angle, tension: 0 })
   }
@@ -60,6 +68,7 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
           if (!active) return
           ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
           start.current = { x: event.clientX, y: event.clientY }
+          drawn.current = 0
         }}
         onPointerMove={update}
         onPointerUp={release}

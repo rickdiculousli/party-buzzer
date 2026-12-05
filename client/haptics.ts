@@ -7,6 +7,10 @@ export const PATTERNS = {
   refuse: [12],
   verdict: [20, 70, 20, 70, 20],
   pick: [30],
+  stop: [40],
+  loose: [55],
+  thud: [90],
+  hurt: [50, 40, 50],
 } as const satisfies Record<string, readonly number[]>
 
 export type Haptic = keyof typeof PATTERNS
@@ -37,6 +41,16 @@ function switchTicker(): HTMLLabelElement | null {
   label.append(input)
   document.body.append(label)
   return (ticker = label)
+}
+
+export function tick(ms = 10): void {
+  if (typeof navigator === 'undefined') return
+  if (typeof navigator.vibrate === 'function') {
+    navigator.vibrate(ms)
+    return
+  }
+  if (navigator.userActivation?.isActive === false) return
+  switchTicker()?.click()
 }
 
 export function haptic(name: Haptic): void {

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { Player, Team } from '../../../shared/protocol.ts'
 import type { MinigameRoom } from '../definition.ts'
-import { BEAT_MS, createTugWorld, pull, splitSides, stepTug, TUG_STEP_MS, tugFinished, tugPresence, tugResults, type TugWorld } from './world.ts'
+import { BEAT_MS, createTugWorld, FATIGUE_MS, pull, splitSides, stepTug, TUG_STEP_MS, tugFinished, tugPresence, tugResults, tapWorth, type TugWorld } from './world.ts'
 import { tug } from './definition.ts'
 
 const players = (...names: string[]): Player[] => names.map((id) => ({ id, name: id, hue: 1, connected: true }))
@@ -43,6 +43,15 @@ test('taps diminish inside the fatigue window and recover after it', () => {
   const before = w.pullers.a.pull
   pull(w, 'a')
   assert.ok(w.pullers.a.pull - before > 0.99, 'two seconds on, a tap is nearly fresh')
+})
+
+test('a fresh tap is worth one, a quick second less, and rest restores it', () => {
+  const first = tapWorth(0, Infinity)
+  assert.deepEqual(first, { worth: 1, fatigue: 1 })
+  const quick = tapWorth(first.fatigue, 0)
+  assert.equal(quick.worth, 0.5)
+  assert.ok(tapWorth(quick.fatigue, FATIGUE_MS).worth > quick.worth)
+  assert.ok(tapWorth(quick.fatigue, FATIGUE_MS * 40).worth > 0.999)
 })
 
 test('mashing pays, but an even rhythm beats bursts of the same taps', () => {

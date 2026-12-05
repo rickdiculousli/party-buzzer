@@ -1,11 +1,12 @@
 import type { ComponentChildren } from 'preact'
-import { useRef, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import type { TankFrameWeapon, TankInput } from '../shared/protocol.ts'
 import { nextBowSequence } from './bow-control.ts'
 import type { MinigamePlayerProps } from './minigames.tsx'
+import { haptic, PATTERNS, tick } from './haptics.ts'
 import { PlayerBar } from './PlayerBar.tsx'
 import { useSideways } from './useSideways.ts'
-import { reloadProgress, wheelTurns, type TankViewRotation } from './tank-control.ts'
+import { reloadProgress, tankFelt, wheelTurns, type TankPlayerTank, type TankViewRotation } from './tank-control.ts'
 
 const CRANK_SPOKES = [0, 60, 120, 180, 240, 300]
 
@@ -36,7 +37,7 @@ function Crank({ label, viewRotation, onAim }: { label: string; viewRotation: Ta
         const before = unwrapped.current
         unwrapped.current += wheelTurns(last.current, next) * Math.PI * 2
         last.current = next
-        if (Math.floor(before / (Math.PI / 2)) !== Math.floor(unwrapped.current / (Math.PI / 2))) navigator.vibrate?.(8)
+        if (Math.floor(before / (Math.PI / 2)) !== Math.floor(unwrapped.current / (Math.PI / 2))) tick(8)
         setShown(next)
         onAim(next)
       }}
@@ -105,6 +106,21 @@ export function TankPlayer({ state, playerId, connected, frame, now, send }: Min
   const gunner = !!crew && crew.gunner === playerId
   const solo = driver && gunner
   const partner = crew && state.players.find((p) => p.id === (driver ? crew.gunner : crew.driver))?.name
+
+  const lastTank = useRef<TankPlayerTank | null>(null)
+  useEffect(() => {
+    if (!mine) return
+    const prev = lastTank.current
+    lastTank.current = mine.tank
+    if (!prev) return
+    let at = 0
+    for (const felt of tankFelt(prev, mine.tank)) {
+      const play = () => (felt === 'tick' ? tick() : haptic(felt))
+      if (at === 0) play()
+      else setTimeout(play, at)
+      at += (felt === 'tick' ? 10 : PATTERNS[felt].reduce<number>((sum, ms) => sum + ms, 0)) + 40
+    }
+  }, [mine])
 
   const sendRef = useRef(send)
   sendRef.current = send

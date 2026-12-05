@@ -88,7 +88,7 @@ body {
 .tug-results__points { color: var(--brass); }
 .tug-results__rest { opacity: 0.5; border-left: 1px solid var(--rule); padding-left: var(--s6); }
 .tug-phone { min-height: 100dvh; overflow: clip; display: grid; grid-template-rows: auto 1fr auto; gap: var(--s3); padding-bottom: var(--s4); background: var(--stage); color: var(--chalk); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.tug-press { margin: 0 var(--s4); min-height: 0; display: grid; --fx-amp: 0.05; --fx-dur: 120ms; }
+.tug-press { margin: 0 var(--s4); min-height: 0; display: grid; --fx-dur: 120ms; }
 .tug-handle { min-height: 0; display: grid; place-content: center; border-radius: var(--r-buzzer); background: var(--tug-side, var(--dim)); color: var(--stage); font: 800 var(--t-xl)/1 var(--display); opacity: .45; touch-action: none; }
 .tug-handle.is-active { opacity: 1; }
 .tug-handle__grip { display: block; pointer-events: none; }

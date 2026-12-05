@@ -26,3 +26,13 @@ export function canBowShoot(
 ): boolean {
   return phase === 'playing' && participant && !reloading && now < (endsAt ?? 0)
 }
+
+const DETENTS = Array.from({ length: 15 }, (_, i) => Math.sqrt((i + 1) / 16))
+
+export const drawTicks = (from: number, to: number) => DETENTS.filter((d) => from < d && d <= to).length
+
+export function hardStop(armed: boolean, reach: number): { armed: boolean; hit: boolean } {
+  if (reach < 0.95) return { armed: true, hit: false }
+  if (reach >= 1 && armed) return { armed: false, hit: true }
+  return { armed, hit: false }
+}
