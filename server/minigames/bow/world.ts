@@ -1,6 +1,7 @@
 import { mulberry32 } from '../../../shared/random.ts'
 import { add, sub, scale, dot, length, normalize, segmentCircleHit, sweptSegmentHit, tipCapsuleHit } from './geometry.ts'
 import { BOW_FIELD, BOW_STEP_MS } from './types.ts'
+import { BOW_GRAVITY, BOW_LAUNCH_Y, BOW_MAX_SPEED, BOW_MIN_SPEED, BOW_TURN_DEG, bowSpeed } from '../../../shared/bow.ts'
 import type {
   BowResult, BowArrow, Vec2, BowAim, BowCommandResult, BowConfig, BowPlayer, BowReleaseResult,
   BowTarget, BowWorld, CreateBowWorld,
@@ -8,9 +9,9 @@ import type {
 
 const DEFAULT_CONFIG: Readonly<BowConfig> = {
   reloadMs: 100,
-  gravity: 980,
-  minSpeed: 700,
-  maxSpeed: 1500,
+  gravity: BOW_GRAVITY,
+  minSpeed: BOW_MIN_SPEED,
+  maxSpeed: BOW_MAX_SPEED,
   flyingLifetimeMs: 6000,
   lodgedLifetimeMs: 12000,
   entityCap: 256,
@@ -55,6 +56,8 @@ export function createBowWorld(input: CreateBowWorld): BowWorld {
     reloadUntilMs: 0,
     score: 0,
     shots: 0,
+    hits: 0,
+    misses: 0,
   }]))
   return {
     seed: input.seed,
@@ -85,10 +88,11 @@ export function setBowAim(world: BowWorld, playerId: string, aim: BowAim): BowCo
 export function releaseBow(world: BowWorld, playerId: string): BowReleaseResult {
   if (!Object.hasOwn(world.players, playerId)) return { status: 'refused', reason: 'unknown-player' }
   const player = world.players[playerId]
+  const { velocity, position } = launchBow(player, world.config)
+  player.aim = { angle: player.aim.angle, tension: 0 }
   if (world.nowMs < player.reloadUntilMs) return { status: 'refused', reason: 'reloading' }
   if (world.arrows.length >= world.config.entityCap) return { status: 'refused', reason: 'capacity' }
 
-  const { velocity, position } = launchBow(player, world.config)
   const arrowId = `arrow-${world.nextArrow++}`
   world.arrows.push({
     id: arrowId,
@@ -100,6 +104,7 @@ export function releaseBow(world: BowWorld, playerId: string): BowReleaseResult 
     bornAtMs: world.nowMs,
     state: 'flying',
     tailKick: 0,
+    knocks: 0,
   })
   player.shots++
   player.reloadUntilMs = world.nowMs + world.config.reloadMs
@@ -107,10 +112,10 @@ export function releaseBow(world: BowWorld, playerId: string): BowReleaseResult 
 }
 
 function launchBow(player: BowPlayer, config: BowConfig): { position: Vec2; velocity: Vec2 } {
-  const fromUp = player.aim.angle * 65 * Math.PI / 180
-  const speed = config.minSpeed + (config.maxSpeed - config.minSpeed) * player.aim.tension
+  const fromUp = player.aim.angle * BOW_TURN_DEG * Math.PI / 180
+  const speed = bowSpeed(player.aim.tension, config.minSpeed, config.maxSpeed)
   const velocity = { x: Math.sin(fromUp) * speed, y: -Math.cos(fromUp) * speed }
-  const position = { x: player.origin.x, y: player.origin.y - 20 }
+  const position = { x: player.origin.x, y: player.origin.y - BOW_LAUNCH_Y }
   return { position, velocity }
 }
 
@@ -160,21 +165,31 @@ export const BOW_HIT = { bull: 30, inner: 20, outer: 10 }
 const lexical = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0
 
 function lodge(world: BowWorld, arrow: BowArrow, hit: SurfaceHit): void {
+  arrow.position = hit.point
   if (hit.target) {
     const { center, radius, id } = hit.target
-    const speed = Math.hypot(arrow.velocity.x, arrow.velocity.y)
-    const miss = speed === 0 ? Math.hypot(center.x - arrow.position.x, center.y - arrow.position.y)
-      : Math.abs((center.x - arrow.position.x) * arrow.velocity.y
-        - (center.y - arrow.position.y) * arrow.velocity.x) / speed
-    world.players[arrow.playerId].score += miss <= 0.28 * radius ? BOW_HIT.bull : miss <= 0.62 * radius ? BOW_HIT.inner : BOW_HIT.outer
+    const speed = length(arrow.velocity)
+    if (speed > 0) {
+      const dir = scale(arrow.velocity, 1 / speed)
+      arrow.position = add(hit.point, scale(dir, Math.max(0, dot(sub(center, hit.point), dir))))
+    }
+    const miss = length(sub(center, arrow.position))
+    arrow.points = miss <= 0.28 * radius ? BOW_HIT.bull : miss <= 0.62 * radius ? BOW_HIT.inner : BOW_HIT.outer
+    world.players[arrow.playerId].score += arrow.points
+    world.players[arrow.playerId].hits++
     arrow.targetId = id
     arrow.state = 'lodged-target'
   } else {
+    world.players[arrow.playerId].misses++
     arrow.state = 'lodged-boundary'
   }
-  arrow.position = hit.point
   arrow.velocity = { x: 0, y: 0 }
   arrow.lodgedAtMs = world.nowMs
+}
+
+function fall(world: BowWorld, removed: Set<BowArrow>, arrow: BowArrow): void {
+  removed.add(arrow)
+  world.players[arrow.playerId].misses++
 }
 
 const SHAFT_LENGTH = 48
@@ -191,6 +206,8 @@ function collide(a: BowArrow, b: BowArrow, normal: Vec2): number {
   const aFree = a.state === 'flying', bFree = b.state === 'flying'
   const relativeNormal = dot(sub(motion(a), motion(b)), normal)
   if (relativeNormal < 0) {
+    a.knocks++
+    b.knocks++
     const impulse = -(1 + RESTITUTION) * relativeNormal / (Number(aFree) + Number(bFree))
     const speedA = length(a.velocity), speedB = length(b.velocity)
     if (aFree) a.velocity = add(a.velocity, scale(normal, impulse))
@@ -222,7 +239,9 @@ export function stepBow(world: BowWorld): void {
     const flying = arrow.state === 'flying'
     const start = flying ? arrow.bornAtMs : arrow.lodgedAtMs ?? arrow.bornAtMs
     const lifetime = flying ? world.config.flyingLifetimeMs : world.config.lodgedLifetimeMs
-    return world.nowMs + 1e-9 < start + lifetime
+    const kept = world.nowMs + 1e-9 < start + lifetime
+    if (!kept && flying) world.players[arrow.playerId].misses++
+    return kept
   })
   const arrows = [...world.arrows].sort((a, b) => lexical(a.id, b.id))
   for (const arrow of arrows) {
@@ -270,7 +289,7 @@ export function stepBow(world: BowWorld): void {
     if (!first) break
     remaining -= elapsed
     if ('surface' in first) {
-      if (first.surface.bottom) removed.add(first.arrow)
+      if (first.surface.bottom) fall(world, removed, first.arrow)
       else lodge(world, first.arrow, first.surface)
     } else {
       paired.add(first.key)
@@ -279,7 +298,7 @@ export function stepBow(world: BowWorld): void {
         if (arrow.state !== 'flying') continue
         const delta = scale(first.normal, sign * share)
         const hit = surfaceHit(world, arrow.position, delta, 1)
-        if (hit?.bottom) removed.add(arrow)
+        if (hit?.bottom) fall(world, removed, arrow)
         else if (hit) lodge(world, arrow, hit)
         else arrow.position = add(arrow.position, delta)
       }
@@ -288,16 +307,16 @@ export function stepBow(world: BowWorld): void {
   world.arrows = world.arrows.filter(arrow => !removed.has(arrow))
 }
 
-export function sampleBowTrajectory(world: BowWorld, playerId: string, count: number): Vec2[] {
+export function sampleBowTrajectory(world: BowWorld, playerId: string, count: number, stride = 1): Vec2[] {
   if (!Object.hasOwn(world.players, playerId) || !Number.isFinite(count)) return []
   const { position, velocity } = launchBow(world.players[playerId], world.config)
   const samples: Vec2[] = []
   const dt = BOW_STEP_MS / 1000
-  for (let i = 0; i < Math.min(24, Math.floor(count)); i++) {
+  for (let step = 1; samples.length < Math.min(24, Math.floor(count)); step++) {
     velocity.y += world.config.gravity * dt
     position.x += velocity.x * dt
     position.y += velocity.y * dt
-    samples.push({ ...position })
+    if (step % stride === 0) samples.push({ ...position })
   }
   return samples
 }
