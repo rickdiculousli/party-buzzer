@@ -3,7 +3,7 @@ export type Spot = { x: number; y: number; bottom: number; reach: number; enter:
 export type Aim = { l?: Spot; r?: Spot; pool: { x: number; y: number; bottom: number; sx: number; sy: number } }
 export type Fixture = { l: number; r: number; y: number }
 
-export const FIXTURE: Fixture = { l: 0.24, r: 0.76, y: -0.08 }
+export const FIXTURE: Fixture = { l: 0.28, r: 0.72, y: -0.08 }
 export const SHAFT = 0.74 * 1.18
 export const POOL = { min: 0.24, max: 0.69, edge: 0.8 }
 export const ACROSS = 0.5

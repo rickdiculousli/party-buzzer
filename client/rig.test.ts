@@ -124,7 +124,7 @@ test('an unaimed shaft is tested where it stands, as wide as its spread, and ris
   const s = restOf(W, H, 'l', 0, hero)
   assert.ok(Math.abs(s.x - FIXTURE.l * W) < 1e-9)
   assert.ok(Math.abs(s.enter - (540 - FIXTURE.y * H - 50) / (SHAFT * W)) < 1e-9)
-  const beside: Box = { x: 300, y: 200, w: 40, h: 20 }
+  const beside: Box = { x: FIXTURE.l * W - 161, y: 200, w: 40, h: 20 }
   assert.deepEqual(inLight(W, H, 'l', s, [beside], 0.5), [])
   assert.deepEqual(inLight(W, H, 'l', s, [beside], 1.4), [beside])
   const tilted = restOf(W, H, 'r', Math.PI / 4, hero)
