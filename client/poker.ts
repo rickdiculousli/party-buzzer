@@ -84,7 +84,7 @@ export function showsRight(seats: number, seat: number, handNo: number): boolean
   return at.y > ELLIPSE.cy ? tilt <= 0 : tilt >= 0
 }
 
-export const ELLIPSE = { cx: 0.44, cy: 0.5, rx: 0.37, ry: 0.4 }
+export const ELLIPSE = { cx: 0.5, cy: 0.5, rx: 0.4, ry: 0.38 }
 
 export function seatPositions(n: number): { x: number; y: number }[] {
   return Array.from({ length: n }, (_, i) => {

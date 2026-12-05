@@ -24,9 +24,9 @@ const PUSHED: PieceSound = { start: 'poker-sweep', stop: 'poker-push' }
 const LINGER_MS = 800
 const BANNER_MS = 2_600
 const REACTION_MS = 1_800
-const LOG_LINES = 7
+const LOG_LINES = 3
 const HOLE_IN = { across: 1.7, along: 1.75 }
-const BET_BEYOND = 1.6
+const BET_BESIDE = 1.55
 const KEEP_CLEAR = { across: 4, along: 1.6 }
 
 const toward = (p: Point, c: Point, by: number): Point => ({ x: p.x + (c.x - p.x) * by, y: p.y + (c.y - p.y) * by })
@@ -141,8 +141,8 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   }
   const betOf = (i: number) => {
     const u = inward(i)
-    const reach = into(i, HOLE_IN) + cardW * BET_BEYOND
-    return { x: spots[i].x + u.x * reach, y: spots[i].y + u.y * reach }
+    const reach = into(i, HOLE_IN)
+    return { x: spots[i].x + u.x * reach + u.y * cardW * BET_BESIDE, y: spots[i].y + u.y * reach - u.x * cardW * BET_BESIDE }
   }
   const seatIndex = (id: PlayerId | null) => seats.findIndex((seat) => seat.player === id)
 
