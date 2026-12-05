@@ -145,7 +145,7 @@
 }
 .title-cast__side:not(.is-plain) { align-self: stretch; padding-bottom: 0.18em; border-bottom: 0.08em solid var(--side); text-align: center; }
 .title-cast__side.is-plain { color: var(--dim); font-weight: 600; }
-.title-cast:not(.is-crews) .title-cast__side.is-plain { padding-bottom: 0.18em; border-bottom: 0.08em solid transparent; }
+.title-cast:has(.title-cast__side:not(.is-plain)) .title-cast__side.is-plain { padding-bottom: 0.18em; border-bottom: 0.08em solid transparent; }
 .title-cast__vs {
   align-self: center;
   font-family: var(--display);
