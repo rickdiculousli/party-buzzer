@@ -250,6 +250,7 @@ test('review scenarios cover the main board and phone moments', async () => {
     'scores-twelve',
     'scores-tie',
     'scores-result',
+    'scores-sketch',
     'scores-state',
     'scores-team',
   ])
