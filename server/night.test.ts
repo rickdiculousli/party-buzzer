@@ -382,6 +382,16 @@ test('a match closes with its gains and winners, in a setlist or opened by hand,
   assert.equal(hand.state.scoresBeat, undefined, 'a tied tug paid nobody and named nobody')
 })
 
+test('a player removed before the block closes leaves no gain in its beat', () => {
+  const r = room({ autoplay: false })
+  r.dispatch({ a: 'setSetlist', blocks: [TRIVIA, TRIVIA, TRIVIA] })
+  r.go()
+  winQuestion(r, 'ada')
+  r.dispatch({ a: 'kick', playerId: 'ada' })
+  r.dispatch({ a: 'next' })
+  assert.equal(r.state.scoresBeat, undefined)
+})
+
 test('under autoplay the next introduction waits out the scores beat before its own introSec', () => {
   const r = room({ introSec: 5 })
   r.dispatch({ a: 'setSetlist', blocks: [TRIVIA, TRIVIA, TRIVIA] })

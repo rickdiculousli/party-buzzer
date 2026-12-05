@@ -52,7 +52,8 @@ export function advanceSetlist(state: State, apply: Apply, now: number): void {
 export function closeBlock(state: State, game: string, end: BlockEnd, now: number): void {
   delete state.scoresBeat
   if (setlistSpent(state)) return
-  const gains = blockGains(state.night, end)
+  const scored = new Set((state.grouping === 'teams' ? state.teams : state.players).map((k) => k.id))
+  const gains = Object.fromEntries(Object.entries(blockGains(state.night, end)).filter(([key]) => scored.has(key)))
   const winners = 'matchId' in end ? matchWinners(state.night, state, end.matchId) : []
   if (Object.keys(gains).length === 0 && winners.length === 0) return
   state.scoresBeat = { id: randomUUID(), at: now, game, gains, winners }
