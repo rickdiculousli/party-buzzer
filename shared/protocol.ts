@@ -396,8 +396,6 @@ export type BowFramePlayer = {
   aim: { angle: number; tension: number }
   score: number
   reloadUntilMs: number
-  hits: number
-  misses: number
 }
 
 export type BowFrameArrow = {
@@ -450,7 +448,7 @@ export type MinigameFrame =
       players: (BowFramePlayer & { arc?: { x: number; y: number }[] })[]
       arrows: BowFrameArrow[]
     })
-  | (FrameBase<'bow'> & { role: 'player'; player: BowFramePlayer; trajectory: { x: number; y: number }[] })
+  | (FrameBase<'bow'> & { role: 'player'; player: BowFramePlayer & { hits: number; misses: number } })
   | (FrameBase<'tank'> & {
       role: 'board'
       field: { width: number; height: number }

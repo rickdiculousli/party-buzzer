@@ -6,7 +6,7 @@ import { bow } from '../server/minigames/bow/definition.ts'
 import { createBowWorld, releaseBow, setBowAim, stepBow } from '../server/minigames/bow/world.ts'
 import type { BowWorld } from '../server/minigames/bow/types.ts'
 
-const archer = (id: string, score: number) => ({ id, score, origin: { x: 0, y: 850 }, aim: { angle: 0, tension: 0 }, reloadUntilMs: 0, hits: 0, misses: 0 })
+const archer = (id: string, score: number) => ({ id, score, origin: { x: 0, y: 850 }, aim: { angle: 0, tension: 0 }, reloadUntilMs: 0 })
 
 test('the leaders are every archer sharing the top score above zero', () => {
   assert.deepEqual(bowLeaders([]), [])

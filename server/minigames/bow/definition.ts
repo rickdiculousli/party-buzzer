@@ -7,7 +7,7 @@ const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n)
 
 const projectPlayer = (player: BowPlayer, clock: Clock) => ({
   id: player.id, origin: { ...player.origin }, aim: { ...player.aim }, score: player.score,
-  reloadUntilMs: clock(player.reloadUntilMs), hits: player.hits, misses: player.misses,
+  reloadUntilMs: clock(player.reloadUntilMs),
 })
 
 export const bow: MinigameDefinition<BowWorld> = {
@@ -48,7 +48,8 @@ export const bow: MinigameDefinition<BowWorld> = {
   }),
   playerFrame(world, playerId, clock) {
     if (!Object.hasOwn(world.players, playerId)) return null
-    return { player: projectPlayer(world.players[playerId], clock), trajectory: sampleBowTrajectory(world, playerId, 18) }
+    const player = world.players[playerId]
+    return { player: { ...projectPlayer(player, clock), hits: player.hits, misses: player.misses } }
   },
   results: bowResults,
   hostStatus(world) {

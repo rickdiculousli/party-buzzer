@@ -331,9 +331,8 @@ renders a phone's ending from those, taking an optional headline and colour
 of war phones play every haptic through `client/haptics.ts`; the Poker phone
 also calls `navigator.vibrate` directly.
 
-Bow's frames carry what its surfaces draw. Each player projection, on the
-board and on that player's phone, carries `hits` and `misses`, so the phone
-reads its own verdict from a rise in either. The board frame adds `arc` (a
+Bow's frames carry what its surfaces draw. A phone's own projection carries
+`hits` and `misses`, so the phone reads its own verdict from a rise in either. The board frame adds `arc` (a
 short sampled path) to each player whose bow is drawn, and `knocks` (how many
 contacts it has had) and `tailKick` to each arrow. An arrow that lodges in a
 target is moved along its line to the point nearest the centre, the point it
