@@ -7,10 +7,21 @@ export const SHAFT = 0.74 * 1.18
 export const POOL = { min: 0.24, max: 0.69, edge: 0.8 }
 export const ACROSS = 0.5
 export const CONE = 2 * Math.tan((12 * Math.PI) / 180)
+export const BRIGHT = 60 / 74
+export const HEADLINE = 0.04
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
-function spot(b: Box, w: number, h: number, side: 'l' | 'r'): Spot {
+function behind(x0: number, y0: number, x1: number, y1: number, blocks: Box[], m: number) {
+  for (let k = 0; k <= 32; k++) {
+    const x = x0 + ((x1 - x0) * k) / 32
+    const y = y0 + ((y1 - y0) * k) / 32
+    if (blocks.some((b) => x > b.x - m && x < b.x + b.w + m && y > b.y - m && y < b.y + b.h + m)) return true
+  }
+  return false
+}
+
+function spot(b: Box, w: number, h: number, side: 'l' | 'r', blocks: Box[]): Spot {
   const x = clamp(b.x + b.w / 2, 0, w)
   const y = clamp(b.y + b.h / 2, 0, h)
   const dx = x - FIXTURE[side] * w
@@ -18,17 +29,20 @@ function spot(b: Box, w: number, h: number, side: 'l' | 'r'): Spot {
   const d = Math.hypot(dx, dy)
   const exit = Math.min(dx ? b.w / 2 / Math.abs(dx / d) : Infinity, b.h / 2 / (dy / d))
   const len = d + exit
+  const lit = (BRIGHT * clamp((d - exit) / len, 0, 1) * len) / d
+  const fx = FIXTURE[side] * w
+  const fy = FIXTURE.y * h
   return {
     x,
     y,
     reach: clamp(len / (SHAFT * Math.max(w, h)), 0.1, 2),
     enter: clamp((d - exit) / len, 0, 1),
     narrow: (2 * Math.min(b.w, b.h)) / (CONE * len),
-    out: Math.abs(dx) > ACROSS * w,
+    out: Math.abs(dx) > ACROSS * w && behind(fx + dx * lit, fy + dy * lit, x, y, blocks, 0.02 * w),
   }
 }
 
-export function aimOf(w: number, h: number, left: Box | null, right: Box | null): Aim | null {
+export function aimOf(w: number, h: number, left: Box | null, right: Box | null, blocks: Box[] = []): Aim | null {
   const boxes = [left, right].filter((b): b is Box => !!b)
   if (!boxes.length || !w || !h) return null
   const x0 = Math.min(...boxes.map((b) => b.x))
@@ -38,8 +52,8 @@ export function aimOf(w: number, h: number, left: Box | null, right: Box | null)
   const pw = clamp(x1 - x0, POOL.min * w, POOL.max * w)
   const ph = clamp(y1 - y0, POOL.min * h, POOL.max * h)
   return {
-    l: left ? spot(left, w, h, 'l') : undefined,
-    r: right ? spot(right, w, h, 'r') : undefined,
+    l: left ? spot(left, w, h, 'l', blocks) : undefined,
+    r: right ? spot(right, w, h, 'r', blocks) : undefined,
     pool: {
       x: clamp((x0 + x1) / 2, 0, w),
       y: clamp((y0 + y1) / 2, 0, h),

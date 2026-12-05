@@ -357,8 +357,11 @@ there: both beams converge on the box's centre and each shaft ends on the
 object, at the far edge of its face, rather than running on past it, and is
 no wider there than twice the object's short side, so a seat plate takes a
 narrow shaft. A beam whose shaft would cross more than half the wall's width
-to reach its object goes out (`ACROSS` in `client/rig.ts`, `data-out` on
-`.rig`), so an object near one side is lit by the near fixture alone. The key
+to reach its object goes out only when the lit stretch of that shaft, from
+where it brightens to the object, would run behind headline-sized text (text
+at least `HEADLINE` of the board's height, outside the marked objects;
+`ACROSS`, `BRIGHT` and `HEADLINE` in `client/rig.ts`, `data-out` on `.rig`).
+A beam that goes out fades on `--fast`. The key
 pool centres on the object and sizes to it, never smaller than about a quarter
 of the wall (so a seat plate still gets a pool) and never larger than the
 object once the object is bigger than that, capped at the spot's pool; the
@@ -366,19 +369,22 @@ floor glow leans part of the way toward it. Split beams take a side each:
 `data-rig-target="left"` and `"right"` aim the left and the right beam at their
 own objects. With one side marked, the other side's beam goes out and the pool
 sits under the marked object; with both marked there is no shared pool, since
-it would light the gap between them; with neither marked the beams keep their
+it would light the gap between them. Under split beams the floor glow takes
+each marked side's colour under its own object and stays dark in the gap; with
+one side marked, only that side's. With neither marked the beams keep their
 halves of the wall. Without split beams only an unqualified mark (any other value, or
 none) counts, and the first one in document order wins; with split beams an
-unqualified mark is ignored. When the mark moves to another element, the light
-leaves, crosses and lands, one after another over `--rig-settle-dur`: the face
-it leaves fades over the first half, easing in; the beams, the pool and the
-floor travel with both ends eased (`--rate-even`) and cross at about two
-thirds strength (`--rig-travel`, dipped by `data-travel` on `.rig`); the new
-face lights from just under halfway, overshoots to about one and a half times
-its settled level and settles. At every moment one of the leaving face, the
-light in the gap and the arriving face is at least half the settled face, and
-the light in the gap is never brighter than a face. Under reduced motion they
-cut. With no mark the rig aims exactly as above.
+unqualified mark is ignored. When the mark moves to another element, the two
+faces cross-fade over `--rig-settle-dur`: the face it leaves starts to fall at
+once and falls steadily over most of the settle, its text stepping down with
+it; the beams, the pool and the floor reach the new object in the first third
+(`--ease`), dimmed while they cross (`--rig-travel`, dipped by `data-travel`
+on `.rig`), before the new face is half lit; the new face starts to rise at
+about a fifth of the settle, while the old one is still lit, overshoots to
+about one and a half times its settled level at about two thirds and settles.
+The two faces overlap around the middle, and at no moment do both sit below
+half their settled level. Under reduced motion they cut. With no mark the rig
+aims exactly as above.
 
 The stage measures on mount, when a mark appears, moves or leaves, or the
 board's split changes (one `MutationObserver` on the board), when the board or
@@ -410,8 +416,9 @@ default sits in `:where()`, so it has no specificity: an area restyles its own
 lit face with one ordinary rule that reads the same properties, and an element
 that already has a `box-shadow` composes the light into it that way. The
 landing animates `--rig-lit` and `--rig-flare` (`rig-land`); the stage keeps
-each lit face's settled shadow, and the face the light leaves fades from it
-(`data-rig-leaving`, `--rig-was`). An unmarked panel keeps its own colour.
+each lit face's colours, and the face the light leaves keeps them while
+`--rig-lit` falls to zero (`data-rig-leaving`, `--rig-was`, `--rig-was-shade`,
+`--rig-was-spill`). An unmarked panel keeps its own colour.
 
 **Text steps down with its light.** While the light names an object and an
 object is marked, the board sets `--rig-ink` to 0.6 and a marked object sets
