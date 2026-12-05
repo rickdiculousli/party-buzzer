@@ -2229,9 +2229,7 @@ timed one. During a match it rests at 45% of full white, so it is never the
 brightest thing on the wall and a phone held close still reads it; on a results list (Tank
 battle, Tug of war) it stands in the wall's bottom-right corner, outside the list, so the eye
 running down the scores does not end on it. Bow keeps its gallery centred on the wall, with
-a column the code's width on each side, and the code stands in the right one. Tug of war draws its rope as a damped spring chasing the
-server's flag, and the verdict, the swing cues and a win at the mark follow the
-drawn flag, never the frame, so sound and crossing are one event.
+a column the code's width on each side, and the code stands in the right one.
 
 **An action match shares one frame.** Bow, Tank battle and Tug of war put
 the game's name small at the top left and the clock at the top right
@@ -2241,14 +2239,12 @@ rises in four steps. At rest it is `--chalk-rest`, so the field, not the
 corner, is where the eye enters. The last ten seconds turn it full chalk. The
 last five also grow the numeral and pop it once a second to a `tick`, and each
 of those ticks pulses the game's own light once (`.match-pulse`, keyed by
-`lastSecond`, opacity only): Bow's floor strip warms, Tug of war's two marks
-glow and Tank battle's timber rim catches the lamp, so the field builds with
+`lastSecond`, opacity only): Bow's floor strip warms, Tug of war's centre
+tick flashes and Tank battle's timber rim catches the lamp, so the field builds with
 the clock; reduced motion shows no pulse. At zero
 it goes out to `--dim` without a pop. Before play, the count (`MatchCount`) is one huge chalk numeral on the
 field, popping each second. Tug of war hides the clock once a
-side is decided, and its result names the winning side and lists each side's
-players with no points: what the night gained is counted at the scores beat.
-When nobody scored there is no place and no brass: the Bow wall reads "No hits"
+side is decided. When nobody scored there is no place and no brass: the Bow wall reads "No hits"
 in chalk in its gallery, a Bow phone reads "No hits"
 in chalk, and Tank battle and a level Tug of war pull read "Draw".
 
@@ -2439,6 +2435,50 @@ of light and the plate. Each board event is drawn where it happened:
 Under reduced motion the stamp stands still, no light or sparks fly and no
 line runs: the plate takes the score and the lead at once, and the scorch
 stands until it goes.
+
+**Tug of war is one picture.** The field under the header is a 1600 by 760
+wall with the rope across its vertical middle. Two posts in the sides'
+colours stand about 400 px either side of the centre at 1920 wide, each from
+a little above the rope to the flag's foot, with the side's name standing
+once above it; a dimmer chalk tick of the same height marks the centre. The
+contest runs between the posts: there the wall holds only the rope, the
+tick, the knot with its chalk flag, the count numeral and the call. The knot
+travels from the centre (level) to a post (the server's flag at 1), drawn
+as a damped spring chasing the server's flag, and the swing cues and a win
+at the mark follow the drawn flag, never the frame, so sound and crossing
+are one event. The teams stand outside the posts: each player is a name
+plate on a cord about a plate's height long, stations running from the post
+out to the wall's edge and alternating above and below the rope (one or two
+on a side hang in one row below it). A plate's edge and cord carry the
+side's colour, its name is chalk, and a small knot in the player's own
+colour sits where cord meets plate; plates narrow as a side grows, and six a
+side reads at 1280x720. Stations are fixed. A pull kicks its plate toward
+its own edge and back within 150 ms and sends one bright segment along the
+rope, the side's colour turning toward chalk at its head with a glow, from
+the cord through the post to the knot; one pulse per player is in flight at
+a time, and reduced motion shows neither. The rope from the centre to the
+knot takes the leading side's colour, and a post glows as the knot covers
+the last fifth of the way to it. In the last five seconds the posts stay at
+rest and the centre tick flashes with the clock. During the count-in the
+tick is drawn only below the rope, so no line joins the numeral and the
+knot.
+
+A win at the mark stops the knot at the winner's post, lights the post in
+full and turns the whole rope the winner's colour. A win on time leaves the
+knot where it stood with the colour from the centre to it, and "Time" stands
+on the centre line for 900 ms first. Then the call takes the count's place,
+name first: the side's name large in its colour over one line in the
+eyebrow's mono capitals, "wins at the mark" or "wins on time"; a level pull
+reads "Draw" in chalk over "level at time". A low wash of the winner's
+colour falls off from their edge of the wall and is gone before their post,
+so the stretch under the call stays dark. The winner's plates kick together
+and stay lit while the losers' dim, and every plate shows its player's pull
+count as a plain number under the name, chalk on the winning side and
+`--chalk-rest` on the losing one; no count shows during play. The results
+phase keeps this picture when the board saw the match, since every name is
+already on it; a board that loads during results shows the verdict and each
+side's names on black instead. What the night gained is counted at the
+scores beat.
 
 The `groove` bed plays from the board while the room is gathering: on the
 welcome screen, in the lobby and over an introduction (`groovesAt`), and while

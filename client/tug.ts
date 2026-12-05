@@ -55,3 +55,53 @@ export function watchCrossing(prev: Crossing, flag: number, nowMs: number): { ne
   const armed = flag > CROSS_MARGIN ? 1 : flag < -CROSS_MARGIN ? -1 : prev.armed
   return { next: { armed, at: prev.at }, crossed: false }
 }
+
+export const FIELD_W = 1600
+export const FIELD_H = 760
+export const CENTRE = 800
+export const MARK_DISTANCE = 350
+export const ROPE_Y = 380
+export const POST_TOP = ROPE_Y - 64
+export const POST_FOOT = ROPE_Y + 150
+export const PLATE_H = 50
+export const PLATE_MAX_W = 170
+export const CORD = 44
+export const KICK = 14
+export const KICK_MS = 150
+export const PULSE_MS = 340
+export const PULSE_LEN = 140
+const INNER = CENTRE + MARK_DISTANCE + 26
+const OUTER = FIELD_W - 6 - KICK
+const GAP = KICK + 12
+
+export type Station = { x: number; above: boolean }
+
+export function stations(count: number, side: 0 | 1): { width: number; at: Station[] } {
+  const span = OUTER - INNER
+  const rows = count <= 2 ? 1 : 2
+  const width = Math.min(PLATE_MAX_W, rows === 1
+    ? (span - GAP * (count - 1)) / count
+    : (span - GAP * (count - 1) / 2) / (1 + (count - 1) / 2))
+  const pitch = count <= 1 ? 0 : (span - width) / (count - 1)
+  const at = Array.from({ length: count }, (_, k) => {
+    const x = count <= 1 ? INNER + span / 2 : INNER + width / 2 + k * pitch
+    return { x: side ? x : FIELD_W - x, above: rows === 2 && k % 2 === 1 }
+  })
+  return { width, at }
+}
+
+export function kick(sinceMs: number): number {
+  if (!(sinceMs >= 0) || sinceMs >= KICK_MS) return 0
+  const u = sinceMs / KICK_MS
+  return KICK * (u < 0.25 ? u / 0.25 : ((1 - u) / 0.75) ** 2)
+}
+
+export function pulse(sinceMs: number, from: number, to: number): { head: number; tail: number; alpha: number } | null {
+  if (!(sinceMs >= 0) || sinceMs >= PULSE_MS) return null
+  const q = sinceMs / PULSE_MS
+  const head = from + (to - from) * q
+  const back = Math.min(PULSE_LEN, Math.abs(head - from))
+  return { head, tail: head - Math.sign(to - from) * back, alpha: Math.min(1, (1 - q) / 0.2) }
+}
+
+export const glowNear = (x: number) => Math.min(1, Math.max(0, (Math.abs(x) - 0.8) / 0.2))

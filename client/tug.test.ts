@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { NO_CROSSING, easeToward, follow, tense, watchCrossing } from './tug.ts'
+import { CENTRE, FIELD_W, KICK, MARK_DISTANCE, NO_CROSSING, PULSE_LEN, PULSE_MS, easeToward, follow, glowNear, kick, pulse, stations, tense, watchCrossing } from './tug.ts'
 
 test('a swing cues on the frame the flag crosses the centre, once armed past the margin', () => {
   let c = watchCrossing(NO_CROSSING, 0.03, 0).next
@@ -51,4 +51,39 @@ test('the rope heaves toward a step, carries a little past and settles, at any f
   let rope = { x: 0, v: 0 }
   rope = follow(rope, 0.12, 1000 / 60)
   assert.ok(rope.x < 0.01, `one 1v1 tap does not jolt the flag in a frame (${rope.x})`)
+})
+
+test('plates stand outside the posts, alternate above and below the rope, never overlap and never leave the wall', () => {
+  for (let n = 1; n <= 8; n++) {
+    for (const side of [0, 1] as const) {
+      const { width, at } = stations(n, side)
+      const post = side ? CENTRE + MARK_DISTANCE : CENTRE - MARK_DISTANCE
+      if (n <= 6) assert.ok(width >= 95, `${n} a side keep plates wide enough for a name (${width})`)
+      assert.equal(at.some((s) => s.above), n >= 3, `${n}: one or two hang in one row below the rope`)
+      for (const [k, s] of at.entries()) {
+        const l = s.x - width / 2, r = s.x + width / 2
+        assert.ok(l - KICK >= 0 && r + KICK <= FIELD_W, `${n}: plate inside the wall`)
+        const fromPost = side ? l - post : post - r
+        assert.ok(fromPost >= (s.above ? 60 : 20), `${n}: plate ${k} clears the post${s.above ? ' and the side name on it' : ''} (${fromPost})`)
+        if (k > 0) assert.ok(Math.abs(s.x - CENTRE) > Math.abs(at[k - 1].x - CENTRE), `${n}: stations run outward from the mark`)
+      }
+      for (const a of at) for (const b of at) {
+        if (a !== b && a.above === b.above) assert.ok(Math.abs(a.x - b.x) >= width + KICK + 8, `${n}: plates in a row stay apart through a kick`)
+      }
+    }
+  }
+})
+
+test('a kick goes out and settles inside 150 ms, and a pulse runs from the cord to the knot and fades as it arrives', () => {
+  assert.equal(kick(0), 0)
+  assert.ok(Math.max(...[20, 30, 40, 50].map(kick)) >= 13)
+  assert.equal(kick(150), 0)
+  assert.equal(kick(-5), 0)
+  const start = pulse(0, 300, 900)!, mid = pulse(PULSE_MS / 2, 300, 900)!, end = pulse(PULSE_MS - 1, 300, 900)!
+  assert.equal(start.head, 300)
+  assert.ok(mid.head > 300 && mid.head < 900 && mid.head - mid.tail === PULSE_LEN)
+  assert.ok(end.alpha < 0.05 && end.head > 890)
+  assert.equal(pulse(PULSE_MS, 300, 900), null)
+  assert.ok(pulse(100, 900, 300)!.tail > pulse(100, 900, 300)!.head, 'runs leftwards too')
+  assert.deepEqual([0, 0.8, 0.9, 1, -1].map((x) => Math.round(glowNear(x) * 100) / 100), [0, 0, 0.5, 1, 1])
 })

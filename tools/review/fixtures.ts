@@ -420,16 +420,24 @@ export function makeReviewScenarios(): ReviewScenario[] {
       boardFrame: { ...frame, role: 'board', ...bow.boardFrame(world, clock) } as MinigameFrame,
     }
   }
-  const tugPlay = (id: string, label: string, leftMs: number) => {
-    const state = matchState('tug', 'playing')
+  const TUG_TWELVE = [...EIGHT, ...['Ivo', 'Jun', 'Kai', 'Lux'].map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[(8 + i) % HUE_ORDER.length], connected: true }))]
+  const tugPlay = (id: string, label: string, leftMs: number, end: { flag?: number; winner?: 0 | 1 | null; phase?: 'countdown' | 'results'; twelve?: boolean } = {}) => {
+    const state = matchState('tug', end.phase === 'results' ? 'results' : 'playing')
     const session = state.minigame!
+    if (end.twelve) {
+      state.players = structuredClone(TUG_TWELVE)
+      session.participants = TUG_TWELVE.map((p) => p.id)
+    }
     const { world } = tug.create(session.options.seed, session.participants, session.options, session.lobby!, { ...state, scores: {} })
-    const elapsed = session.options.durationSec * 1000 - leftMs
+    const elapsed = end.phase === 'countdown' ? 0 : session.options.durationSec * 1000 - Math.max(0, leftMs)
     while (world.nowMs < elapsed) {
       world.sides.forEach((side, s) => side.members.forEach((playerId, i) => { if ((world.tick + i) % (s ? 7 : 6) === 0) pull(world, playerId) }))
       tug.step(world)
     }
-    session.startsAt = NOW - world.nowMs
+    if (end.flag !== undefined) world.flag = end.flag
+    if (end.winner !== undefined) Object.assign(world, { winner: end.winner, endedAtMs: world.nowMs })
+    if (end.phase === 'countdown') session.phase = 'countdown'
+    session.startsAt = end.phase === 'countdown' ? NOW + 2_500 : NOW - world.nowMs + Math.min(0, leftMs)
     session.endsAt = session.startsAt + session.options.durationSec * 1000
     const frame = { id: 'tug' as const, matchId: session.matchId, tick: world.tick, serverTime: NOW }
     return { ...build(id, label, state, at()), phones: [], boardFrame: { ...frame, role: 'board', ...tug.boardFrame(world, (ms) => session.startsAt! + ms) } as MinigameFrame }
@@ -519,8 +527,16 @@ export function makeReviewScenarios(): ReviewScenario[] {
         bowPlay('bow-time', 'Bow time up, two archers tied on top, the last arrows landing', -150, [], ['eve', 'di']),
       ] : []),
       ...(id === 'tug' ? [
-        tugPlay('tug-play', 'Tug of war mid-match, 26 seconds left', 26_000),
+        tugPlay('tug-play', 'Tug of war mid-match, 26 seconds left, level', 26_000, { flag: 0 }),
         tugPlay('tug-last5', 'Tug of war, five seconds left', 4_400),
+        tugPlay('tug-count', 'Tug of war count-in at 3', 40_000, { phase: 'countdown' }),
+        tugPlay('tug-ahead', 'Tug of war, Blue ahead halfway to its mark', 18_000, { flag: 0.5 }),
+        tugPlay('tug-near', 'Tug of war, the knot nine tenths of the way to Red\'s mark', 12_000, { flag: -0.9 }),
+        tugPlay('tug-win', 'Tug of war won at the mark by Red', 9_000, { flag: -1, winner: 0 }),
+        tugPlay('tug-time-win', 'Tug of war time up, Blue ahead at 0.4', 0, { flag: 0.4, winner: 1 }),
+        tugPlay('tug-draw', 'Tug of war time up, level', 0, { flag: 0, winner: null }),
+        tugPlay('tug-12', 'Tug of war mid-match, twelve players', 20_000, { flag: 0.3, twelve: true }),
+        tugPlay('tug-results-picture', 'Tug of war results after Red won at the mark, the board saw the match', 9_000, { flag: -1, winner: 0, phase: 'results' }),
       ] : []),
       ...(id === 'tank' ? [
         tankPlay('tank-play', 'Tank mid-match, four crews and a solo tank', 26_000),

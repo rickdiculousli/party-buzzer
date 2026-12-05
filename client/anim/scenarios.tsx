@@ -30,6 +30,7 @@ import { INK_SCENARIOS } from './ink-scenarios.tsx'
 import { STAGE_SCENARIOS } from './stage-scenarios.tsx'
 import { BOW_SCENARIOS } from './bow-scenarios.tsx'
 import { TANK_SCENARIOS } from './tank-scenarios.tsx'
+import { TUG_SCENARIOS } from './tug-scenarios.tsx'
 import { SKETCH_SCENARIOS } from './sketch-scenarios.tsx'
 
 export type Dial =
@@ -1024,6 +1025,7 @@ export const SCENARIOS: Scenario[] = [
     render: (lead) => <TugReplay lead={lead} /> },
   ...BOW_SCENARIOS,
   ...TANK_SCENARIOS,
+  ...TUG_SCENARIOS,
   foldScenario('poker-fold-hard', 'Fold, hard flick, one card gets away', { dx: 0.2, dy: -0.98, speed: 1 }, 1),
   foldScenario('poker-fold-soft', 'Fold, soft flick', { dx: -0.3, dy: -0.95, speed: 0.2 }),
   foldScenario('poker-fold-timeout', 'Fold, timed out', null),

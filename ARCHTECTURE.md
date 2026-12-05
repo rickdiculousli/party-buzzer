@@ -362,6 +362,11 @@ the shooter's own tank). A killing hit is in both lists. The world fills
 after each broadcast, so a board draws each once and a board that mounts
 mid-match draws none.
 
+Tug of war's board frame carries `pulls`: each player's count of taps the
+world accepted this match, rising by one per accepted tap and never on a
+refused one. The board kicks a player's plate when their count rises and
+shows the counts once the match is decided.
+
 `Hub.fragmentEnded(questionId, completed)` is a dedicated playback-to-mode
 boundary. It rejects stale questions and non-armed phases, calls the current
 mode hook, and publishes only if that hook changed state. It is not an undo

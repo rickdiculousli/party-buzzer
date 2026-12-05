@@ -1,28 +1,40 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import type { MinigameFrame, TugSide } from '../shared/protocol.ts'
+import type { MinigameFrame, PlayerId, TugSide } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
 import { MatchClock, MatchCount, lastSecond, useOnChange } from './MatchClock.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { tugVerdict } from './match-words.ts'
 import { play } from './sound.ts'
-import { NO_CROSSING, easeToward, follow, lean, tense as strained, watchCrossing, type Crossing, type Rope } from './tug.ts'
-import { playerName } from './ui.ts'
+import { reduced } from './fx.tsx'
+import {
+  CENTRE, CORD, FIELD_H, FIELD_W, MARK_DISTANCE, NO_CROSSING, PLATE_H, POST_FOOT, POST_TOP, PULSE_MS, ROPE_Y,
+  easeToward, follow, glowNear, kick, lean, pulse, stations, tense as strained, watchCrossing, type Crossing, type Rope,
+} from './tug.ts'
+import { colorForPlayer, playerName } from './ui.ts'
 
 type BoardFrame = Extract<MinigameFrame, { role: 'board'; id: 'tug' }>
 
-const CENTRE = 800
-const MARK_DISTANCE = 560
-const ROPE_Y = 250
-const CARRY = 0.05
 const METER_MS = 120
 const AWARD_AFTER_WIN_MS = 800
+const TIME_MS = 900
+const COUNT_Y = ROPE_Y - 80
+const CALL_Y = ROPE_Y - 118
+const HOW_Y = ROPE_Y - 66
+const COUNT_H = 30
+const WASH_FADE = 90
 
-type Drawn = { rope: Rope; lean: Rope; effort: [number, number]; tense: boolean; arrived: boolean }
+type Drawn = { rope: Rope; lean: Rope; effort: [number, number]; tense: boolean; arrived: boolean; t: number; decidedAt: number }
+type Marks = { seen: Record<PlayerId, number>; kickAt: Record<PlayerId, number>; pulseAt: Record<PlayerId, number> }
 
-function useDrawn(board: BoardFrame | null, onSwing: () => void): Drawn {
-  const [drawn, setDrawn] = useState<Drawn>({ rope: { x: 0, v: 0 }, lean: { x: 0, v: 0 }, effort: [0, 0], tense: false, arrived: false })
+const atMark = (frame: BoardFrame | null) => (frame?.winner === 0 || frame?.winner === 1) && Math.abs(frame.flag) >= 1
+
+function useDrawn(board: BoardFrame | null, onSwing: () => void): Drawn & { marks: Marks } {
+  const [drawn, setDrawn] = useState<Drawn>(() => ({
+    rope: { x: board?.flag ?? 0, v: 0 }, lean: { x: 0, v: 0 }, effort: [0, 0], tense: false, arrived: false, t: performance.now(), decidedAt: Infinity,
+  }))
   const live = useRef(drawn)
+  const marks = useRef<Marks>({ seen: {}, kickAt: {}, pulseAt: {} })
   const target = useRef<BoardFrame | null>(board)
   target.current = board
   const crossing = useRef<Crossing>(NO_CROSSING)
@@ -35,8 +47,17 @@ function useDrawn(board: BoardFrame | null, onSwing: () => void): Drawn {
       const dt = t - last
       last = t
       const frame = target.current
-      const atMark = (frame?.winner === 0 || frame?.winner === 1) && Math.abs(frame.flag) >= 1
-      const aim = atMark ? Math.sign(frame!.flag) * (1 + CARRY) : frame?.flag ?? 0
+      const m = marks.current
+      const still = reduced()
+      for (const [id, n] of Object.entries(frame?.pulls ?? {})) {
+        const was = m.seen[id]
+        m.seen[id] = n
+        if (was === undefined || n <= was || still) continue
+        m.kickAt[id] = t
+        if (!(t - (m.pulseAt[id] ?? -Infinity) < PULSE_MS)) m.pulseAt[id] = t
+      }
+      const won = atMark(frame)
+      const aim = won ? Math.sign(frame!.flag) : frame?.flag ?? 0
       const rope = follow(live.current.rope, aim, dt)
       const effort = [0, 1].map((s) => easeToward(live.current.effort[s], frame?.effort[s] ?? 0, dt, METER_MS)) as [number, number]
       if (frame && frame.winner === undefined) {
@@ -45,41 +66,83 @@ function useDrawn(board: BoardFrame | null, onSwing: () => void): Drawn {
         if (seen.crossed) swung.current()
       }
       const decided = frame?.winner !== undefined
-      const arrived = decided && (!atMark || Math.abs(rope.x) >= 1)
-      live.current = { rope, lean: lean(live.current.lean, rope.v, dt), effort, tense: !decided && strained(live.current.tense, effort, rope.v), arrived }
+      const arrived = decided && (!won || Math.abs(rope.x) >= 0.98)
+      let decidedAt = live.current.decidedAt
+      if (arrived && decidedAt === Infinity) decidedAt = t
+      const callAt = decidedAt + (won ? 0 : TIME_MS)
+      const winner = frame?.winner
+      if (live.current.t < callAt && t >= callAt && (winner === 0 || winner === 1) && !still) {
+        for (const id of frame!.sides[winner].members) m.kickAt[id] = t
+      }
+      live.current = { rope, lean: lean(live.current.lean, rope.v, dt), effort, tense: !decided && strained(live.current.tense, effort, rope.v), arrived, t, decidedAt }
       setDrawn(live.current)
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [])
-  return drawn
+  return { ...drawn, marks: marks.current }
 }
 
-function SideCard({ side, effort, state }: { side?: TugSide; effort: number; state: MinigameBoardProps['state'] }) {
+function Plates({ side, s, state, marks, t, lit, knotX, pulls }: {
+  side: TugSide
+  s: 0 | 1
+  state: MinigameBoardProps['state']
+  marks: Marks
+  t: number
+  lit: 'lit' | 'dim' | 'even' | null
+  knotX: number
+  pulls: Record<PlayerId, number> | null
+}) {
+  const { width, at } = stations(side.members.length, s)
+  const font = Math.min(26, width * 0.27)
+  const fits = Math.max(2, Math.floor((width - 14) / (font * 0.5)))
+  const away = s ? 1 : -1
+  const h = PLATE_H + (pulls ? COUNT_H : 0)
   return (
-    <section class="tug-side" style={{ color: side?.color ?? 'var(--dim)' }}>
-      <strong class="tug-side__name">{side?.name ?? ' '}</strong>
-      <p class="tug-side__members">{side?.members.map((id) => <span key={id}>{playerName(state, id)}</span>)}</p>
-      <div class="tug-meter" aria-label="Pull">
-        <div class="tug-meter__fill" style={{ transform: `scaleX(${Math.min(1, Math.max(0, effort))})` }} />
-      </div>
-      <span class="tug-meter__label">Pull</span>
-    </section>
+    <g class={lit ? `tug-plates is-${lit}` : 'tug-plates'} style={{ color: side.color }}>
+      {side.members.map((id, i) => {
+        const { x } = at[i]
+        const run = pulse(t - (marks.pulseAt[id] ?? -Infinity), x, knotX)
+        return run && (
+          <g key={`p-${id}`}>
+            <linearGradient id={`tug-pulse-${id}`} gradientUnits="userSpaceOnUse" x1={run.tail} y1={ROPE_Y} x2={run.head} y2={ROPE_Y}>
+              <stop offset="0" class="tug-pulse__tail" />
+              <stop offset="1" class="tug-pulse__head" />
+            </linearGradient>
+            <line x1={run.tail} y1={ROPE_Y} x2={run.head} y2={ROPE_Y} stroke={`url(#tug-pulse-${id})`} class="tug-pulse" style={{ opacity: run.alpha }} />
+          </g>
+        )
+      })}
+      {side.members.map((id, i) => {
+        const { x, above } = at[i]
+        const px = x + away * kick(t - (marks.kickAt[id] ?? -Infinity))
+        const name = playerName(state, id)
+        const y = above ? ROPE_Y - 8 - CORD - h : ROPE_Y + 8 + CORD
+        const tie = above ? y + h : y
+        return (
+          <g key={id} class="tug-plate">
+            <line x1={x} y1={ROPE_Y + (above ? -8 : 8)} x2={px} y2={tie} class="tug-plate__cord" />
+            <rect x={px - width / 2} y={y} width={width} height={h} rx="6" class="tug-plate__face" />
+            <text x={px} y={y + PLATE_H / 2 + font * 0.36} class="tug-plate__name" style={{ fontSize: `${font}px` }}>
+              {name.length > fits ? `${name.slice(0, fits - 1)}…` : name}
+            </text>
+            {pulls && <text x={px} y={y + PLATE_H + COUNT_H / 2 - 2} class="tug-plate__pulls fx-fade">{pulls[id] ?? 0}</text>}
+            <circle cx={px} cy={tie} r="6" fill={colorForPlayer(state, id)} class="tug-plate__knot" />
+          </g>
+        )
+      })}
+    </g>
   )
 }
 
 export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
   const session = state.minigame!
-  const board = matchFrame(frame, 'tug', 'board', session.matchId)
-  const sidesSeen = useRef<BoardFrame['sides'] | null>(null)
-  const winnerSeen = useRef<0 | 1 | null | undefined>(undefined)
-  if (board) {
-    sidesSeen.current = board.sides
-    winnerSeen.current = board.winner
-  }
-  const sides = board?.sides ?? sidesSeen.current
-  const { rope, lean: hang, effort, tense, arrived } = useDrawn(board, () => play('stamp', { rateScale: 1.335 }))
+  const live = matchFrame(frame, 'tug', 'board', session.matchId)
+  const seen = useRef<BoardFrame | null>(null)
+  if (live) seen.current = live
+  const board = live ?? (seen.current?.matchId === session.matchId ? seen.current : null)
+  const { rope, lean: hang, tense, arrived, t, decidedAt, marks } = useDrawn(board, () => play('stamp', { rateScale: 1.335 }))
   const winner = arrived ? board?.winner : undefined
 
   useOnChange(session.phase, (phase) => {
@@ -87,13 +150,11 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
   })
   useOnChange(winner, (w) => { if (w === 0 || w === 1) play('podium') }, board?.winner)
 
-  if (session.phase === 'results') {
+  if (session.phase === 'results' && !board) {
     const results = session.results ?? []
     const won = results.filter((r) => r.points > 0)
     const rest = results.filter((r) => r.points <= 0)
-    const w = winnerSeen.current
-    const winSide = w === 0 || w === 1 ? sides?.[w] : won.length ? sides?.find((s) => s.members.includes(won[0].playerId)) : undefined
-    const ending = winSide ? { text: `${winSide.name} wins`, color: winSide.color } : w === null ? { text: 'Draw' } : tugVerdict(state, null)
+    const ending = tugVerdict(state, null)
     const row = (r: (typeof results)[number]) => (
       <li key={r.playerId}>
         <span>{playerName(state, r.playerId)}</span>
@@ -114,36 +175,67 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
     )
   }
 
+  const sides = board?.sides
   const decided = winner !== undefined
-  const pulse = decided ? 0 : lastSecond(session, now, board?.endsAt ?? session.endsAt)
-  const flagX = CENTRE + rope.x * MARK_DISTANCE
-  const verdict = !decided || !sides ? null : winner === null ? 'Draw' : `${sides[winner].name} wins`
+  const reached = atMark(board)
+  const called = decided && t >= decidedAt + (reached ? 0 : TIME_MS)
+  const won = called && (winner === 0 || winner === 1) ? winner : undefined
+  const counting = session.phase === 'countdown'
+  const lastFive = decided ? 0 : lastSecond(session, now, board?.endsAt ?? session.endsAt)
+  const knotX = CENTRE + rope.x * MARK_DISTANCE
+  const ahead = rope.x < 0 ? 0 : 1
+  const post = (s: number) => CENTRE + (s ? MARK_DISTANCE : -MARK_DISTANCE)
+  const call = !decided || !sides ? null
+    : !called ? { name: 'Time' }
+    : won === undefined ? { name: 'Draw', how: 'level at time' }
+    : { name: sides[won].name, how: reached ? 'wins at the mark' : 'wins on time', color: sides[won].color }
+  const edge = won === undefined ? 0 : won ? FIELD_W + 60 : -60
 
   return (
-    <main class={verdict ? 'tug-board is-decided' : 'tug-board'}>
+    <main class="tug-board">
       <header class="tug-board__header">
-        <strong class="tug-board__title">Tug of war</strong>
+        <strong>Tug of war</strong>
         <MatchClock session={session} now={now} endsAt={board?.endsAt ?? session.endsAt} hidden={decided} />
       </header>
-      <svg class="tug-field" viewBox="0 0 1600 500" aria-label="Tug of war rope">
-        <line x1={CENTRE} y1={session.phase === 'countdown' ? 215 : 60} x2={CENTRE} y2="440" class="tug-field__centre" />
+      <svg class="tug-field" data-overlap viewBox={`0 0 ${FIELD_W} ${FIELD_H}`} aria-label="Tug of war rope">
+        {won !== undefined && (
+          <>
+            <linearGradient id="tug-wash" gradientUnits="userSpaceOnUse" x1={edge} y1="0" x2={post(won) + (won ? 1 : -1) * WASH_FADE} y2="0" style={{ color: sides![won].color }}>
+              <stop offset="0" class="tug-field__wash-edge" />
+              <stop offset="1" class="tug-field__wash-end" />
+            </linearGradient>
+            <rect x={won ? CENTRE : -CENTRE} y={-FIELD_H} width={FIELD_W} height={3 * FIELD_H} fill="url(#tug-wash)" class="fx-fade" />
+          </>
+        )}
+        <line x1={CENTRE} y1={counting || call ? ROPE_Y + 8 : POST_TOP} x2={CENTRE} y2={POST_FOOT} class="tug-field__centre" />
+        {lastFive > 0 && <line key={lastFive} x1={CENTRE} y1={POST_TOP} x2={CENTRE} y2={POST_FOOT} class="tug-field__beat match-pulse" />}
         {[0, 1].map((s) => {
-          const x = CENTRE + (s === 0 ? -MARK_DISTANCE : MARK_DISTANCE)
+          const x = post(s)
+          const near = won === s && reached ? 1 : (s === 0) === (rope.x < 0) ? glowNear(rope.x) : 0
           return (
             <g key={s} style={{ color: sides?.[s].color ?? 'var(--dim)' }}>
-              {pulse > 0 && <line key={pulse} x1={x} y1="60" x2={x} y2="440" class="tug-field__glow match-pulse" />}
-              <line x1={x} y1="60" x2={x} y2="440" class="tug-field__mark" />
+              {near > 0 && <line x1={x} y1={POST_TOP} x2={x} y2={POST_FOOT} class="tug-field__glow" style={{ opacity: near }} />}
+              <line x1={x} y1={POST_TOP} x2={x} y2={POST_FOOT} class="tug-field__mark" />
+              {sides && <text x={x} y={POST_TOP - 18} class="tug-field__side">{sides[s].name}</text>}
             </g>
           )
         })}
         <line x1="-800" y1={ROPE_Y} x2="2400" y2={ROPE_Y} class="tug-field__rope" />
+        {sides && (won !== undefined && reached
+          ? <line x1="-800" y1={ROPE_Y} x2="2400" y2={ROPE_Y} class="tug-field__lead" style={{ color: sides[won].color }} />
+          : <line x1={CENTRE} y1={ROPE_Y} x2={knotX} y2={ROPE_Y} class="tug-field__lead" style={{ color: sides[ahead].color }} />)}
         <defs>
           <pattern id="tug-twist" patternUnits="userSpaceOnUse" width="18" height="16" patternTransform={`translate(${rope.x * MARK_DISTANCE} ${ROPE_Y - 8}) skewX(-35)`}>
             <rect width="5" height="16" class="tug-field__twist" />
           </pattern>
         </defs>
         <rect x="-800" y={ROPE_Y - 8} width="3200" height="16" fill="url(#tug-twist)" />
-        <g transform={`translate(${flagX} ${ROPE_Y})`}>
+        {sides?.map((side, s) => (
+          <Plates key={s} side={side} s={s as 0 | 1} state={state} marks={marks} t={t} knotX={knotX}
+            lit={!called ? null : won === undefined ? 'even' : won === s ? 'lit' : 'dim'}
+            pulls={called ? board?.pulls ?? null : null} />
+        ))}
+        <g transform={`translate(${knotX} ${ROPE_Y})`}>
           <g transform={`rotate(${hang.x})`}>
             <g class={tense ? 'tug-flag is-tense' : 'tug-flag'}>
               <path d="M -26 8 L 26 8 L 18 150 L 0 132 L -18 150 Z" class="tug-flag__ribbon" />
@@ -151,18 +243,17 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
           </g>
           <circle r="15" class="tug-flag__knot" />
         </g>
-        <MatchCount session={session} now={now} x={CENTRE} y={190} />
+        <MatchCount session={session} now={now} x={CENTRE} y={COUNT_Y} />
+        {call && (
+          <g key={call.name}>
+            <text x={CENTRE} y={CALL_Y} class={`match-count tug-call__name ${called ? 'fx-tada' : 'fx-pop'}`} style={{ fill: call.color, fontSize: `${Math.min(110, Math.floor(1100 / call.name.length))}px` }}>
+              {call.name}
+            </text>
+            {call.how && <text x={CENTRE} y={HOW_Y} class="tug-call__how fx-fade">{call.how}</text>}
+          </g>
+        )}
       </svg>
-      {verdict && (
-        <div class="tug-board__verdict">
-          <h2 class="fx-tada" style={{ color: winner === 0 || winner === 1 ? sides![winner].color : undefined }}>{verdict}</h2>
-        </div>
-      )}
-      <footer class="tug-board__sides">
-        <SideCard side={sides?.[0]} effort={effort[0]} state={state} />
-        {join && <JoinCode small />}
-        <SideCard side={sides?.[1]} effort={effort[1]} state={state} />
-      </footer>
+      {join && <JoinCode small />}
     </main>
   )
 }
