@@ -259,9 +259,14 @@ export function useSize<T extends HTMLElement>(): [(node: T | null) => void, { w
 
 export function usePokerCues(frame: PokerView | null, who: string | null) {
   const prev = useRef<PokerView | null>(null)
+  const later = useRef<(() => void)[]>([])
+  useEffect(() => () => { later.current.forEach((stop) => stop()); later.current = [] }, [frame?.matchId])
   useEffect(() => {
     if (!frame || !who) return
-    for (const { cue, offsetMs } of pokerCues(prev.current, frame, who)) play(cue, { offsetMs })
+    for (const { cue, offsetMs } of pokerCues(prev.current, frame, who)) {
+      const stop = play(cue, { offsetMs })
+      if (offsetMs) later.current.push(stop)
+    }
     prev.current = frame
   }, [frame, who])
 }
