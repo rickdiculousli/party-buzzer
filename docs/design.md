@@ -1299,11 +1299,11 @@ the match's winner over "Standings unchanged". The winner's line is the largest 
 ends the rows leave from last place to first (in two columns the right column goes before the left, so the last rows standing are the leaders and never two unrelated tops), the call stands alone, and the next moment
 takes the wall when the beat is over.
 
-The phone shows one column under its bar: the gain at the largest size,
-counting in at `count` ("+700", or "No points this block"; when the block paid
+The phone shows one column under its bar: the gain at the largest size, whole
+and at the cut, so the phone is never nearly empty ("+700", or "No points this block"; when the block paid
 nobody, "You won the match" in the gain's gold, or "Bo won the match" as a small line so the player's own place leads), then the place and
-its move at `climb` ("2nd ▲2"), then the gap in words at `call` ("400 behind
-Ada"). The dial is hidden and the bar holds the old total until the player's own gain has counted in, then shows the new one without animating, so
+its move once the wall's rows have finished re-ordering in `climb` ("2nd ▲2"), then the gap in words at `call` ("400 behind
+Ada"). The gain does not count up on the phone: the count is the wall's. The dial is hidden and the bar holds the old total until the player's own gain has counted in, then shows the new one without animating, so
 one thing moves at a time. A team night shows the team's line.
 
 Reduced motion: rows do not travel or rise, scores and gains show their end
