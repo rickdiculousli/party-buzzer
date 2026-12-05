@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { keyHit, capFor, shiftAlone, type KeyContext } from './hostKeys.ts'
+import { KEYS, keyHit, capFor, shiftAlone, type KeyContext } from './hostKeys.ts'
 import { goOf } from '../shared/go.ts'
 import { room } from '../shared/fixtures.ts'
 import type { State } from '../shared/protocol.ts'
@@ -65,6 +65,8 @@ test('keys: a refused go sends nothing and names its reason', () => {
 
 test('keys: a panel leaves only Z, M, Esc, G and L', () => {
   const s = judging()
+  const live = Object.keys(KEYS).filter((key) => hit(s, key, { panel: 'games', reading: 'on' }) !== null)
+  assert.deepEqual(live.sort(), ['escape', 'g', 'l', 'm', 'z'])
   assert.equal(hit(s, ' ', { panel: 'games' }), null)
   assert.equal(hit(s, 'w', { panel: 'games' }), null)
   assert.deepEqual(hit(s, 'escape', { panel: 'games' }), { panel: null })

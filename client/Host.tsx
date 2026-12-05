@@ -176,7 +176,7 @@ export function Host() {
         <aside class="desk-drawer" data-desk="drawer" aria-label={panel === 'games' ? 'Games' : 'Players'}>
           <div class="desk-drawer__head">
             <h2>{panel === 'games' ? 'Games' : 'Players'}</h2>
-            <span class="desk-tiny">Space, N, W, X and R are off while this is open · Z works</span>
+            <span class="desk-tiny">Space, N, R, A, C, W, X, Shift and P are off while this is open · Z, M, G, L and Esc work</span>
             <button class="btn btn--ghost" onClick={() => setPanel(null)}>Close<span class="key">Esc</span></button>
           </div>
           <p class={judgeWaits ? 'desk-drawer__now is-lit' : 'desk-drawer__now'}>
