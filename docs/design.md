@@ -1480,7 +1480,8 @@ the match ("Next up") is another layout, with the night's standings beside it
   shrinks to 54% so the stamp never touches it.
 - **Sketch points** (`SketchPoints`, `.sketch-tally`). The match's totals
   stand in the got-it plates' slots and sizes (`plateStep` by row count) as
-  quiet rows: `--panel` ground, a hairline edge, name and chalk total at 60%.
+  quiet rows: `--panel` ground, a hairline edge, the name at 80% so every
+  identity colour still reads, the place and the chalk total at 60%.
   The first three places are marked once any score is above 0, tied scores
   share one (`placed`), and the densest step drops the places. A total never
   wears a plus sign (section 1, "Every act runs in four beats").
