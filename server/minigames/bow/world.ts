@@ -87,10 +87,11 @@ export function setBowAim(world: BowWorld, playerId: string, aim: BowAim): BowCo
 export function releaseBow(world: BowWorld, playerId: string): BowReleaseResult {
   if (!Object.hasOwn(world.players, playerId)) return { status: 'refused', reason: 'unknown-player' }
   const player = world.players[playerId]
+  const { velocity, position } = launchBow(player, world.config)
+  player.aim = { angle: player.aim.angle, tension: 0 }
   if (world.nowMs < player.reloadUntilMs) return { status: 'refused', reason: 'reloading' }
   if (world.arrows.length >= world.config.entityCap) return { status: 'refused', reason: 'capacity' }
 
-  const { velocity, position } = launchBow(player, world.config)
   const arrowId = `arrow-${world.nextArrow++}`
   world.arrows.push({
     id: arrowId,
@@ -104,7 +105,6 @@ export function releaseBow(world: BowWorld, playerId: string): BowReleaseResult 
     tailKick: 0,
     knocks: 0,
   })
-  player.aim = { angle: player.aim.angle, tension: 0 }
   player.shots++
   player.reloadUntilMs = world.nowMs + world.config.reloadMs
   return { status: 'accepted', arrowId, reloadUntilMs: player.reloadUntilMs }

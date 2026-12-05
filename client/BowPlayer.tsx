@@ -144,6 +144,8 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
   const release = (event: PointerEvent) => {
     if (!start.current) return
     const shot = update(event)!
+    const armed = canBowShoot(session.phase, session.endsAt, now(), !!mine) && now() >= mine!.player.reloadUntilMs
+    if (!armed) return letGo(shot)
     if (!looses(shot.tension)) {
       letGo(shot)
       tick(6)
@@ -168,7 +170,7 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
 
   const reloading = !!mine && now() < mine.player.reloadUntilMs
   const landing = session.phase === 'playing' && !!session.endsAt && now() >= session.endsAt
-  const open = canBowShoot(session.phase, session.endsAt, now(), !!mine, false)
+  const open = canBowShoot(session.phase, session.endsAt, now(), !!mine)
   const shownAngle = !recoil ? blend(aim) : eased.current.angle * (recoil.snap ? Math.min(1, (SNAP_MS - recoil.ms) / (SNAP_MS - AIM_HOLD_MS)) : recoil.tension / eased.current.tension)
   const tension = recoil?.tension ?? aim.tension
   const shape = bowShape(rest, { angle: shownAngle, tension }, span, full)

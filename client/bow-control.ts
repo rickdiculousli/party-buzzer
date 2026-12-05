@@ -50,9 +50,8 @@ export function canBowShoot(
   endsAt: number | undefined,
   now: number,
   participant: boolean,
-  reloading: boolean,
 ): boolean {
-  return phase === 'playing' && participant && !reloading && now < (endsAt ?? 0)
+  return phase === 'playing' && participant && now < (endsAt ?? 0)
 }
 
 const DETENTS = Array.from({ length: 15 }, (_, i) => Math.sqrt((i + 1) / 16))

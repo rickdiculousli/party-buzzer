@@ -23,8 +23,8 @@ test('bow input sequences continue across component reloads', () => {
 })
 
 test('shooting closes at the match deadline while arrows finish landing', () => {
-  assert.equal(canBowShoot('playing', 5_000, 4_999, true, false), true)
-  assert.equal(canBowShoot('playing', 5_000, 5_000, true, false), false)
+  assert.equal(canBowShoot('playing', 5_000, 4_999, true), true)
+  assert.equal(canBowShoot('playing', 5_000, 5_000, true), false)
 })
 
 test('draw detents crowd together toward full draw and only count on the way back', () => {

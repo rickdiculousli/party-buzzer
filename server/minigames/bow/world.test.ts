@@ -140,6 +140,20 @@ test('reload refuses without mutation until the first legal tick, independently 
   }
 })
 
+test('a refused release still lets the drawn bow down, keeping its angle', () => {
+  const w = createBowWorld({ seed: 1, playerIds: ['ada'], targets: [], config: { reloadMs: 700 } })
+  releaseBow(w, 'ada')
+  setBowAim(w, 'ada', { angle: 0.4, tension: 0.8 })
+  assert.deepEqual(releaseBow(w, 'ada'), { status: 'refused', reason: 'reloading' })
+  assert.deepEqual(w.players.ada.aim, { angle: 0.4, tension: 0 })
+  assert.equal(w.arrows.length, 1)
+  assert.equal(w.players.ada.shots, 1)
+  const full = createBowWorld({ seed: 1, playerIds: ['ada'], targets: [], config: { entityCap: 0 } })
+  setBowAim(full, 'ada', { angle: -0.2, tension: 1 })
+  assert.deepEqual(releaseBow(full, 'ada'), { status: 'refused', reason: 'capacity' })
+  assert.deepEqual(full.players.ada.aim, { angle: -0.2, tension: 0 })
+})
+
 test('capacity counts flying and lodged arrows and refusal does not consume a shot or id', () => {
   for (const state of ['flying', 'lodged-target', 'lodged-boundary'] as const) {
     const w = createBowWorld({ seed: 1, playerIds: ['ada'], targets: [], config: { entityCap: 1, reloadMs: 0 } })
