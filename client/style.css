@@ -1472,8 +1472,9 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-meter__side.is-ahead { color: var(--chalk); }
 .desk-meter__total { font-variant-numeric: tabular-nums; color: var(--chalk); }
 .desk-meter__bar b { position: absolute; top: 0; bottom: 0; }
-.desk-meter__bar em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: var(--t-sm); letter-spacing: 0.12em; text-transform: uppercase; color: var(--chalk); }
-.desk-meter__bar u { position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; background: var(--chalk); }
+.desk-meter__bar em { position: absolute; top: 0; bottom: 0; left: calc(50% + var(--s3)); display: grid; place-items: center; font-style: normal; font-size: var(--t-xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--paper); }
+.desk-meter__bar u { position: absolute; top: 0; bottom: 0; left: calc(50% - 0.5px); width: 1px; background: var(--rule); }
+.desk-meter__flag { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--chalk); }
 
 .desk-slab { display: flex; gap: var(--s3); flex: none; height: 6rem; }
 .desk-slab .btn { flex: 1; min-width: 0; padding: 0 var(--s4); font-size: 2.125rem; line-height: 1; display: flex; align-items: center; justify-content: center; gap: var(--s2); }

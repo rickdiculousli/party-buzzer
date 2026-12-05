@@ -19,11 +19,16 @@ function Countdown({ clock, now }: { clock: DeskClock; now: () => number }) {
 function Meter({ meter }: { meter: HostMeter }) {
   const [l, r] = meter.sides
   const lean = Math.max(-1, Math.min(1, meter.lean))
+  const level = Math.abs(lean) < 0.02
   return (
     <div class="desk-meter" data-desk="meter">
-      <span class={lean < -0.05 ? 'desk-meter__side is-ahead' : 'desk-meter__side'}><i style={{ background: l.color }} />{l.label}{l.total !== undefined && <b class="desk-meter__total">{l.total}</b>}</span>
-      <span class="desk-meter__bar">{Math.abs(lean) <= 0.05 ? <em>Level</em> : <><b style={{ left: `${50 + Math.min(0, lean) * 50}%`, width: `${Math.abs(lean) * 50}%`, background: lean > 0 ? r.color : l.color }} /><u /></>}</span>
-      <span class={lean > 0.05 ? 'desk-meter__side is-ahead' : 'desk-meter__side'}>{r.total !== undefined && <b class="desk-meter__total">{r.total}</b>}<i style={{ background: r.color }} />{r.label}</span>
+      <span class={!level && lean < 0 ? 'desk-meter__side is-ahead' : 'desk-meter__side'}><i style={{ background: l.color }} />{l.label}{l.total !== undefined && <b class="desk-meter__total">{l.total}</b>}</span>
+      <span class="desk-meter__bar">
+        <u />
+        {level ? <em>Level</em> : <b style={{ left: `${50 + Math.min(0, lean) * 50}%`, width: `${Math.abs(lean) * 50}%`, background: lean > 0 ? r.color : l.color }} />}
+        <span class="desk-meter__flag" style={{ left: `${50 + (level ? 0 : lean) * 50}%` }} />
+      </span>
+      <span class={!level && lean > 0 ? 'desk-meter__side is-ahead' : 'desk-meter__side'}>{r.total !== undefined && <b class="desk-meter__total">{r.total}</b>}<i style={{ background: r.color }} />{r.label}</span>
     </div>
   )
 }
