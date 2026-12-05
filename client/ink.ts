@@ -111,7 +111,7 @@ export function draftClear(draft: InkDraft | null, server: { processed: number; 
 export const draftCanUndo = (draft: InkDraft | null, serverCanUndo: boolean) =>
   draft ? draft.lastOp === 'stroke' : serverCanUndo
 
-type TurnView = { turn: InkTeamName; row: number; step: InkStepView }
+type TurnView = { turn: InkTeamName; row: number; step: InkStepView; ballot?: InkBallotView | null }
 
 const listOf = (names: string[], type: 'conjunction' | 'disjunction' = 'conjunction') =>
   new Intl.ListFormat('en-GB', { type }).format(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names)
@@ -137,8 +137,8 @@ export function callLine(
     case 'choosing': return { team: null, action: 'Choosing the word', line: `${listOf([nameOf(view.roster.sun.writer), nameOf(view.roster.moon.writer)])} pick the secret word together.` }
     case 'peekPick': return { team, action: 'Peeking', line: `${crew} pick a clue to get one more letter.` }
     case 'peekWrite': return { team, action: 'Peeking', line: `${nameOf(view.roster[s.team].writer)} adds one letter to row ${s.row + 1} of ${TEAM_LABEL[s.team]}’s clues.` }
-    case 'choose': return { team, action: 'Ask or guess', line: `${crew} vote: ask ${writer} for a clue, or guess the word.` }
-    case 'offer': return { team, action: 'Picking prompts', line: `${crew} pick two prompts for ${writer}.` }
+    case 'choose': return { team, action: 'Ask or guess', line: voteLine(view, nameOf) ?? `${crew} vote: ask ${writer} for a clue, or guess the word.` }
+    case 'offer': return { team, action: 'Picking prompts', line: voteLine(view, nameOf) ?? `Each guesser picks two prompts for ${writer}.` }
     case 'keep': return { team, action: 'Keeping one', line: `${writer} keeps one of the two prompts.` }
     case 'clue': return s.stopped
       ? { team, action: 'Stop', line: `Stop is called. ${writer} ends the clue.`, stop: true }
@@ -151,6 +151,17 @@ export function callLine(
 }
 
 const BALLOT_WORD: Record<string, string> = { ask: 'Ask', guess: 'Guess', redraw: 'Redraw' }
+
+function voteLine(view: TurnView & { roster: InkRoster }, nameOf: (id: string) => string): string | null {
+  const ballot = view.ballot
+  const guessers = view.roster[view.turn].guessers
+  if (!ballot) return null
+  if ('picked' in ballot) return guessers.every((id) => ballot.picked.includes(id)) && !ballot.same ? 'Different pairs: hold to take the leading pair.' : null
+  if (!ballot.votes.length) return null
+  const waiting = guessers.filter((id) => !ballot.votes.some((vote) => vote.player === id))
+  if (waiting.length) return `Waiting for ${listOf(waiting.map(nameOf))}.`
+  return new Set(ballot.votes.map((vote) => vote.choice)).size > 1 && ballot.leading ? `Split vote: hold to take ${BALLOT_WORD[ballot.leading]}.` : null
+}
 
 export type BallotCell = { choice: string; word: string; voters: PlayerId[]; leading: boolean }
 
@@ -176,16 +187,6 @@ export function ballotNameUnits(cells: BallotCell[], nameOf: (id: string) => str
   let size = NAME_UNITS[ballotStep(guessers)]
   while (size > 8 && width(size) > room) size--
   return size
-}
-
-export function ballotFoot(guessers: PlayerId[], ballot: InkBallotView, nameOf: (id: string) => string): string {
-  if ('picked' in ballot) {
-    const picked = guessers.filter((id) => ballot.picked.includes(id)).length
-    if (picked === guessers.length && !ballot.same) return picked === 2 ? 'Two different pairs' : 'Different pairs'
-    return `${picked} of ${guessers.length} picked`
-  }
-  const waiting = guessers.filter((id) => !ballot.votes.some((vote) => vote.player === id))
-  return waiting.length ? `Waiting for ${listOf(waiting.map(nameOf))}` : ''
 }
 
 export const ballotStep = (guessers: number): 'large' | 'mid' | 'dense' => guessers <= 2 ? 'large' : guessers <= 4 ? 'mid' : 'dense'

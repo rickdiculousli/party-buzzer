@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quantizePoint } from '../shared/protocol.ts'
-import { DRAFT_MS, ballotCells, ballotFoot, ballotNameUnits, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, MISS_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
-import type { InkRowView, InkStepView, InkTeamName } from '../shared/protocol.ts'
+import { DRAFT_MS, ballotCells, ballotNameUnits, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, MISS_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
+import type { InkBallotView, InkRowView, InkStepView, InkTeamName } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
 
 test('team capacity is half the room, rounded up', () => {
@@ -184,20 +184,22 @@ test('the ballot has a cell per open option, each with its voters, and marks the
   assert.deepEqual(ballotCells({ at: 'choose', canRedraw: true }, null), [])
 })
 
-test('the ballot names each guesser still to vote once, and nobody when all have', () => {
-  const name = (id: string) => id.toUpperCase()
-  assert.equal(ballotFoot(['bo', 'cy'], { votes: [{ player: 'bo', choice: 'ask' }], leading: 'ask' }, name), 'Waiting for CY')
-  assert.equal(ballotFoot(['bo', 'cy', 'di'], { votes: [], leading: null }, name), 'Waiting for BO, CY and DI')
-  assert.equal(ballotFoot(['bo', 'cy'], { votes: [{ player: 'bo', choice: 'ask' }, { player: 'cy', choice: 'guess' }], leading: 'ask' }, name), '')
+test('while a team votes, the line under the head names who is awaited, then says the vote is split', () => {
+  const crew = { sun: { writer: 'ada', guessers: ['bo', 'cy'] }, moon: { writer: 'lux', guessers: ['rex', 'mo', 'sol', 'zed', 'uma'] } }
+  const choose = (ballot: InkBallotView, turn: InkTeamName = 'sun') => callLine({ turn, row: 2, step: { at: 'choose', canRedraw: true }, roster: crew, ballot }, named).line
+  assert.equal(choose({ votes: [], leading: null }), 'Bo and Cy vote: ask Ada for a clue, or guess the word.')
+  assert.equal(choose({ votes: [{ player: 'bo', choice: 'ask' }], leading: 'ask' }), 'Waiting for Cy.')
+  assert.equal(choose({ votes: [{ player: 'rex', choice: 'ask' }], leading: 'ask' }, 'moon'), 'Waiting for Mo, Sol and 2 more.')
+  assert.equal(choose({ votes: [{ player: 'cy', choice: 'guess' }, { player: 'bo', choice: 'ask' }], leading: 'guess' }), 'Split vote: hold to take Guess.')
 })
 
-test('while prompts are picked the ballot counts the picks, then says the pairs differ', () => {
-  const name = (id: string) => id
-  assert.equal(ballotFoot(['bo', 'cy'], { picked: [], same: true }, name), '0 of 2 picked')
-  assert.equal(ballotFoot(['bo', 'cy'], { picked: ['cy'], same: true }, name), '1 of 2 picked')
-  assert.equal(ballotFoot(['bo', 'cy'], { picked: ['cy', 'bo'], same: false }, name), 'Two different pairs')
-  assert.equal(ballotFoot(['bo', 'cy', 'di'], { picked: ['cy', 'bo'], same: false }, name), '2 of 3 picked')
-  assert.equal(ballotFoot(['bo', 'cy', 'di'], { picked: ['cy', 'bo', 'di'], same: false }, name), 'Different pairs')
+test('while prompts are picked, the line under the head says what each guesser does, then that the pairs differ', () => {
+  const crew = { sun: { writer: 'ada', guessers: ['bo', 'cy'] }, moon: { writer: 'lux', guessers: ['rex'] } }
+  const offer = (ballot: InkBallotView) => callLine({ turn: 'sun', row: 2, step: { at: 'offer' }, roster: crew, ballot }, named).line
+  assert.equal(offer({ picked: [], same: true }), 'Each guesser picks two prompts for Ada.')
+  assert.equal(offer({ picked: ['cy'], same: true }), 'Each guesser picks two prompts for Ada.')
+  assert.equal(offer({ picked: ['cy', 'bo'], same: true }), 'Each guesser picks two prompts for Ada.')
+  assert.equal(offer({ picked: ['cy', 'bo'], same: false }), 'Different pairs: hold to take the leading pair.')
 })
 
 test('ballot names step down by the number of guessers, and further only when a crowded cell would not fit', () => {
