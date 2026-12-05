@@ -295,6 +295,17 @@ export function makeReviewScenarios(): ReviewScenario[] {
     'Is it older than your grandparents?', 'What is it made of?', 'How much would one cost?',
   ]
   ;(inkDiscardFull.boardFrame as Extract<MinigameFrame, { id: 'ink'; role: 'board' }>).discard = { sun: SLIPS.slice(0, 8), moon: SLIPS }
+  const inkMissHeld = ink('ink-miss-held', 'Ink wrong letter, held for a second', (game) => {
+    game.chooseWord()
+    game.clueTurn()
+    game.clueTurn()
+    game.leavePeek()
+    game.vote('guess')
+    game.spell(2)
+    game.missLetter()
+  })
+  const heldFrame = inkMissHeld.boardFrame as Extract<MinigameFrame, { id: 'ink'; role: 'board' }>
+  heldFrame.miss = { ...heldFrame.miss!, at: NOW - 300 }
 
   const sketchState = (session: ReturnType<typeof sketchSession>, players = SKETCH_PLAYERS) => {
     const state = base()
@@ -782,6 +793,13 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.stroke(game.writer())
       game.play(game.guessers()[0], { kind: 'stop', at: 0 })
     }),
+    ink('ink-guess-blank', 'Ink guess before the first letter', (game) => {
+      game.chooseWord()
+      game.clueTurn()
+      game.clueTurn()
+      game.leavePeek()
+      game.vote('guess')
+    }),
     ink('ink-guess', 'Ink guess in progress', (game) => {
       game.chooseWord()
       game.clueTurn()
@@ -820,13 +838,37 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.vote('guess')
       game.spell(Infinity)
     }),
+    ink('ink-peek-write', 'Ink writer adds a peek letter', (game) => {
+      game.chooseWord()
+      for (let i = 0; i < 6; i++) game.clueTurn()
+      const step = game.view.step
+      if (step.at === 'peekPick') game.vote(step.targets[0])
+    }),
+    ink('ink-over-none', 'Ink pad full, both teams lose', (game) => {
+      game.chooseWord()
+      for (let i = 0; i < 16; i++) game.clueTurn()
+    }),
     inkDiscardFull,
+    inkMissHeld,
     build('sketch-lobby', 'Sketch lobby', sketchState(sketchSession('ready')), at()),
     sketch('sketch-choosing', 'Sketch word choice', () => {}),
+    sketch('sketch-drawing-empty', 'Sketch drawing, before the first stroke', (game) => {
+      game.pick().wait(1)
+    }),
     sketch('sketch-drawing', 'Sketch drawing, guesses flying', (game) => {
       game.pick().wait(3).draw()
       game.misses(4).guess(game.guessers[2], game.word).wait(20)
       game.close(game.guessers[0]).misses(6).guess(game.guessers[4], game.word).wait(24)
+    }),
+    sketch('sketch-drawing-long', 'Sketch drawing, long names', (game) => {
+      game.pick().wait(3).draw()
+      game.misses(3).guess(game.guessers[1], game.word).wait(10)
+    }, SKETCH_PLAYERS.map((player, i) => ({ ...player, name: ['Alexandrina', 'Bartholomew', 'Clementine', 'Dominique', 'Evangeline', 'Ferdinand'][i] }))),
+    sketch('sketch-drawing-late', 'Sketch drawing, the last third of the turn', (game) => {
+      game.pick().draw().misses(5).guess(game.guessers[3], game.word).wait(60)
+    }),
+    sketch('sketch-drawing-last', 'Sketch drawing, three seconds left', (game) => {
+      game.pick().draw().misses(5).guess(game.guessers[3], game.word).wait(77)
     }),
     sketch('sketch-reveal-time', 'Sketch time ran out', (game) => {
       game.pick().draw().misses(9).guess(game.guessers[1], game.word).wait(80)
@@ -835,11 +877,43 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.pick().draw().misses(3)
       for (const [i, id] of game.guessers.entries()) game.wait(2 + i).guess(id, game.word)
     }),
+    sketch('sketch-reveal-pass', 'Sketch drawer passed', (game) => {
+      game.pick().draw().misses(2).play(game.drawer, { kind: 'pass' })
+    }),
+    sketch('sketch-reveal-none', 'Sketch time ran out, nobody got it', (game) => {
+      game.pick().draw().misses(5).wait(80)
+    }),
     sketch('sketch-drawing-crowd', 'Sketch drawing, twelve players', (game) => {
       game.pick().wait(3).draw()
       game.misses(6).guess(game.guessers[2], game.word).wait(20)
     }, SKETCH_CROWD),
+    sketch('sketch-drawing-crowd-got', 'Sketch drawing, twelve players, ten got it', (game) => {
+      game.pick().wait(2).draw().misses(4)
+      for (const id of game.guessers.slice(0, 10)) game.wait(1).guess(id, game.word)
+      game.misses(3)
+    }, SKETCH_CROWD),
+    sketch('sketch-reveal-crowd', 'Sketch twelve players, all eleven got it', (game) => {
+      game.pick().wait(2).draw().misses(4)
+      for (const id of game.guessers) game.wait(1).guess(id, game.word)
+    }, SKETCH_CROWD),
+    sketch('sketch-drawing-two-left', 'Sketch drawing, four got it and two still guessing', (game) => {
+      game.pick().wait(2).draw().misses(5)
+      for (const id of game.guessers.slice(0, 4)) game.wait(2).guess(id, game.word)
+      game.misses(2)
+    }, SKETCH_CROWD.slice(0, 7)),
+    sketch('sketch-drawing-long-names', 'Sketch drawing, long names, four got it and two still guessing', (game) => {
+      game.pick().wait(2).draw().misses(5)
+      for (const id of game.guessers.slice(0, 4)) game.wait(2).guess(id, game.word)
+      game.misses(2)
+    }, SKETCH_CROWD.slice(0, 7).map((player, i) => ({ ...player, name: ['Maximiliana', 'Bartholomew', 'Christabella', 'Dimitrios', 'Evangeline', 'Fitzgerald', 'Guinevere'][i] }))),
+    sketch('sketch-choosing-next', 'Sketch twelve players, the next drawer choosing after a turn', (game) => {
+      game.pick().wait(2).draw().misses(4)
+      for (const id of game.guessers.slice(0, 8)) game.wait(1).guess(id, game.word)
+      game.wait(80)
+    }, SKETCH_CROWD),
     build('sketch-results', 'Sketch results', sketchResults, at()),
+    build('sketch-results-crowd', 'Sketch results, twelve players', sketchState(sketchSession('results',
+      SKETCH_CROWD.map((player, i) => ({ playerId: player.id, points: Math.max(0, 640 - i * 57), shots: 0 })), SKETCH_CROWD), SKETCH_CROWD), at()),
     ...matchScenarios,
     ...pokerScenarios,
     emptyLobbyScenario,

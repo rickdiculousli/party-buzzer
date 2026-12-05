@@ -217,7 +217,11 @@ while (host.state()?.minigame?.phase === 'playing') {
     else if (s.at === 'peekPick' && ours && !writer) {
       castVote(s.targets, s.targets[0], (choice) => [`row:${choice}`], PEEK_LOOK_TICKS)
     } else if (s.at === 'peekWrite' && frame.roster[s.team].writer === id) {
-      if (!await writeNext(`${s.team}:${s.row}`)) send({ kind: 'stroke', points: [[0.92, 0.3], [0.92, 0.7]] })
+      const key = `${s.team}:${s.row}`
+      if (!await writeNext(key)) {
+        const x = Math.min(0.95, SLOT.left + (clueWords.get(key)?.word.length ?? 0) * SLOT.step + SLOT.width / 2)
+        send({ kind: 'stroke', points: [[x, SLOT.top], [x, SLOT.base]] })
+      }
       await sleep(200)
       send({ kind: 'done' })
     } else if (s.at === 'choose' && ours && !writer) {
