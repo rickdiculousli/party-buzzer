@@ -586,7 +586,7 @@ export type NightFact =
 
 export type Night = { facts: NightFact[] }
 
-export type ScoresBeat = { id: string; at: number; game: string; block?: number; gains: Record<ScoreKey, number>; winners: { key: ScoreKey; name: string }[]; still?: boolean }
+export type ScoresBeat = { id: string; at: number; game: string; block?: number; gains: Record<ScoreKey, number>; winners: { key: ScoreKey; name: string }[]; still?: boolean; match?: true }
 
 export type SoundSettings = { volume: number; music: boolean; muted: boolean }
 

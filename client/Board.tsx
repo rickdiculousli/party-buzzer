@@ -18,6 +18,7 @@ import { useReboundHold, useReveal, useRevealHold } from './useReveal.ts'
 import { COLLECT_MS, QUIZ_REACT_LABEL, type BuzzEntry, type State } from '../shared/protocol.ts'
 import { MINIGAMES, type MinigameBoardProps } from './minigames.tsx'
 import { joinShown } from './minigame-info.ts'
+import { Handover } from './Handover.tsx'
 import { JoinCode } from './JoinCode.tsx'
 import { ArrivalBoard } from './ArrivalBoard.tsx'
 import { TitleCard } from './TitleCard.tsx'
@@ -748,7 +749,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   if (state && dead && !dead.headline) stampedAlone.current = state.round.questionId
 
   if (!state) return <main class="board"><p class="board__idle">Connecting</p></main>
-  if (!wall) return <Match state={state} frame={minigameFrame} now={now} touches={minigameTouches} />
+  if (!wall) return <Handover side="match" id={state.minigame!.matchId} still={!!preview}><Match state={state} frame={minigameFrame} now={now} touches={minigameTouches} /></Handover>
 
   const { round } = state
   const w = wall!
@@ -769,7 +770,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const revealAt = w.choices && w.call ? sooner(choiceTimes(w.choices.options.length - 1, w.call.names.length), behind.current.ms) : null
   const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby'
 
-  return (
+  const stage = (
     <main class="board" data-review-id="board:root" {...rigOf({ light: w.light, color: heroColor, beams: beams ?? undefined })}>
       <Stage flash={takeover.current} miss={missed.current} />
       <section
@@ -817,7 +818,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         ) : w.arrival ? (
           <ArrivalBoard state={state} feedback={practice} pulseNow={pulseNow} joins={joins} />
         ) : w.scores && scoresStep !== 'over' ? (
-          <ScoresBeat key={w.scores.id} scores={w.scores} step={scoresStep} colorOf={(r) => r.color ?? colorForPlayer(state, r.key)} sound={live} left={preview ? undefined : scoresLeft(state.scoresBeat, now())} still={!!preview} />
+          <ScoresBeat key={w.scores.id} scores={w.scores} step={scoresStep} colorOf={(r) => r.color ?? colorForPlayer(state, r.key)} sound={live} left={preview ? undefined : scoresLeft(state.scoresBeat, now())} since={preview ? 0 : now() - state.scoresBeat!.at} still={!!preview} />
         ) : (<>
         <div class="board__above">
           {(w.transcript || w.award) ? (
@@ -950,6 +951,8 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <span key={w.milestone} class="board__milestone fx-rise" data-review-id="board:milestone">{w.milestone}</span>
         )}
 
+        {w.title && <JoinCode small />}
+
         {!w.arrival && !w.title && barred.length > 0 && !w.bill && (
           <div class="board__barred" data-review-id="board:lockouts">
             {barred.map((n) => (
@@ -969,7 +972,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <Standings list={standingsList} rows={standings({ ...state, scores: scoresShown })} joins={joins} />
         </div>
 
-        <JoinCode small={!qrBig} finale={!!w.finale} />
+        {!w.title && <JoinCode small={!qrBig} finale={!!w.finale} />}
 
         <div class="board__foot">
           <span class="lamp" data-link={link} role="status">
@@ -983,4 +986,5 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
       </aside>
     </main>
   )
+  return <Handover side="stage" still={!!preview}>{stage}</Handover>
 }
