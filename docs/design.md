@@ -275,6 +275,70 @@ means the buzzers are taking presses. A minigame's field, table or set sits on
 the lit floor, so its own surfaces give way to the light instead of painting
 an opaque page over it.
 
+**Aiming at an object.** A surface marks the moment's object by putting
+`data-rig-target` on an element inside its `.board`; it never positions the
+rig from its own CSS. The stage measures the marked element's box against the
+rig's box (`useAim` beside `Stage` in `client/Stage.tsx`) and the light lands
+there: both beams converge on the box's centre and each shaft ends on the
+object, at the far edge of its face, rather than running on past it; the key
+pool centres on the object and sizes to it, never smaller than about a quarter
+of the wall (so a seat plate still gets a pool) and never larger than the
+object once the object is bigger than that, capped at the spot's pool; the
+floor glow leans part of the way toward it. Split beams take a side each:
+`data-rig-target="left"` and `"right"` aim the left and the right beam at their
+own objects. With one side marked, the other side's beam goes out and the pool
+sits under the marked object; with both marked there is no shared pool, since
+it would light the gap between them; with neither marked the beams keep their
+halves of the wall. Without split beams only an unqualified mark (any other value, or
+none) counts, and the first one in document order wins; with split beams an
+unqualified mark is ignored. When the mark moves to another element, the
+beams, the pool and the floor travel to it together over `--rig-settle-dur`,
+and the beams and the pool cross at low strength (`--rig-travel`, dipped by
+`data-travel` on `.rig`) and come back to full as they land, so the arrival is
+the brightest moment, never the bare wall on the way. Under reduced motion they
+cut. With no mark the rig aims exactly as above.
+
+The stage measures on mount, when a mark appears, moves or leaves, or the
+board's split changes (one `MutationObserver` on the board), when the board or
+a marked element resizes (`ResizeObserver`), and once after a transition or an
+animation inside the board ends, coalesced into one frame; it never polls. It
+writes the measured centres, shaft lengths and pool scale as custom properties
+and `data-aim` on `.rig`, and the CSS turns them into beam angles with `atan2()`.
+The limits live in `aimOf` in `client/rig.ts`, with its tests beside it. The
+layout check (`npm run test:review`) holds that a spot-lit match board without
+split beams marks an object and draws its pool inside that object's box: always
+for the Stage harness's aim scenarios, for a review scenario once its id is in
+`AIMED` in `tools/review/fits.spec.ts`, and for every review scenario with
+`REVIEW_AIM=all`.
+
+**The lit face.** A marked object takes the light on its face, and the face is
+the brightest lit area in the frame. While the light names an object (`spot`,
+`gold`, `red`, or split beams) the board carries the beam's colour (`--rig-c`)
+at three strengths: `--rig-face` for the whole face, `--rig-face-hot` for the
+side that faces the fixtures, and `--rig-spill` for the edge (with `-l` and
+`-r` versions and `--rig-c-l`, `--rig-c-r` under split beams, transparent on a
+cut side); under `house`, `standby`, `open`, `clock` and `show` they are unset.
+By default a marked element washes its face with `--rig-face`, lights its top
+with `--rig-face-hot` falling off downward (inset `box-shadow`s over its
+background, under its content) and spills `--rig-spill` a little past its edge.
+The default sits in `:where()`, so it has no specificity: an area restyles its
+own lit face with one ordinary rule that reads the same properties, and an
+element that already has a `box-shadow` composes the light into it that way.
+The face the light leaves goes out at once; the new face lights as the beams
+land, with a short overshoot, then settles. An unmarked panel keeps its own
+colour. Text set on a lit face is `--chalk`, not the light's colour: an area
+that marks an object turns its name, count or label there to chalk, because
+the light's colour on its own lit face loses contrast.
+
+**Light inside a match.** Inside `.board--match` the light's weight sits on the
+object, not on the way to it: a shaft is faint near its fixture and strongest
+where it meets the object, so it passes behind a headline or a column of text
+only faintly, the fixture glows drop to faint, and the floor glow is dimmed.
+With a marked object, the pool takes the beam's colour, so the landing is one
+light, and it is kept dim enough that no area outside the object (a gap, the
+floor, an edge) is brighter than half the lit face. The pool and the lit face
+carry the moment.
+
 Layers, back to front, all `aria-hidden` and taking no pointer events: the
 floor glow, the key pool, the two beams, a glow at each fixture, a vignette
 and the grain. Colours are tokens mixed toward transparent; the leader's

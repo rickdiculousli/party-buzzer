@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { makeReviewScenarios } from './fixtures.ts'
 
 const SIZES = {
@@ -83,6 +83,42 @@ function measure(): Finding {
   return { scroll, bounds: [...new Set(bounds)], overlaps: [...new Set(overlaps)] }
 }
 
+const AIMED: string[] = []
+const AIM_ALL = process.env.REVIEW_AIM === 'all'
+const HARNESS_AIMED = ['stage-aim-left', 'stage-aim-right', 'stage-aim-swing', 'stage-aim-large', 'stage-aim-small', 'stage-aim-small-edge', 'stage-aim-headline']
+
+function aim() {
+  const board = document.querySelector('.board.board--match[data-light="spot"]:not([data-beams])')
+  if (!board) return null
+  const target = board.querySelector('[data-rig-target]:not([data-rig-target="left"], [data-rig-target="right"])')
+  const key = board.querySelector(':scope > .rig > .rig__key')!.getBoundingClientRect()
+  const x = key.left + key.width / 2
+  const y = key.top + key.height / 2
+  if (!target) return { marked: false, inside: false, at: `${Math.round(x)},${Math.round(y)}` }
+  const t = target.getBoundingClientRect()
+  return { marked: true, inside: x >= t.left && x <= t.right && y >= t.top && y <= t.bottom, at: `${Math.round(x)},${Math.round(y)}` }
+}
+
+async function expectAimed(page: Page, at: string) {
+  const a = await page.evaluate(aim)
+  if (!a) return
+  expect.soft(a.marked, `a spot-lit match marks no object ${at}`).toBe(true)
+  expect.soft(a.inside, `the pool is drawn at ${a.at}, off its object ${at}`).toBe(true)
+}
+
+const STILL = '*, *::before, *::after { animation-delay: -10s !important; animation-iteration-count: 1 !important; transition: none !important; }'
+
+for (const id of HARNESS_AIMED) {
+  test(`${id} board pool lands on its object`, async ({ page }) => {
+    await page.addInitScript((s) => sessionStorage.setItem('anim:scenario', s), id)
+    await page.goto('/anim.html')
+    await page.addStyleTag({ content: STILL })
+    await page.locator('.harness__preview .board--match').waitFor()
+    await page.waitForTimeout(1900)
+    await expectAimed(page, 'in the harness')
+  })
+}
+
 test.describe.configure({ mode: 'parallel' })
 
 for (const scenario of makeReviewScenarios()) {
@@ -97,15 +133,14 @@ for (const scenario of makeReviewScenarios()) {
         const url = new URLSearchParams({ scenario: scenario.id, surface, ...(player && { player }) })
         await page.goto(`/review-frame.html?${url}`)
         await page.locator('html[data-review-ready]').waitFor({ state: 'attached' })
-        await page.addStyleTag({
-          content: '*, *::before, *::after { animation-delay: -10s !important; animation-iteration-count: 1 !important; transition: none !important; }',
-        })
+        await page.addStyleTag({ content: STILL })
         await page.waitForTimeout(30)
         const f = await page.evaluate(measure)
         const at = `@${size.width}x${size.height}`
         expect.soft(f.scroll, `the page scrolls ${at}`).toBeNull()
         expect.soft(f.bounds, `boxes leave the screen ${at}`).toEqual([])
         expect.soft(f.overlaps, `boxes overlap ${at}`).toEqual([])
+        if (surface === 'board' && (AIM_ALL || AIMED.includes(scenario.id))) await expectAimed(page, at)
       }
     })
   }
