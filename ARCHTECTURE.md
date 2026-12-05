@@ -219,8 +219,12 @@ in `state.minigame.status` when they change. Every minigame has one: its
 `headline` line says what the room is watching in about 48 characters, from
 facts every role has, and names players by id in `players`, which the desk
 projection resolves to names ahead of the text; a `clock` line is a deadline
-the desk shows (Poker's blinds, Sketch's turn), and a timed
-match without one shows its match clock. A new minigame adds a headline the same way and a test
+the desk shows (Poker's blinds, Sketch's turn, Tug of war's match), and a timed
+match without one shows its match clock. A status line changes only on an
+event of the match (a hit, a turn, a hand), never with a quantity that moves
+every step: each change is a full state broadcast and a save, so Tug of war's
+headline names the two sides and its winner, and the moving flag stays in the
+frame. A new minigame adds a headline the same way and a test
 in `server/minigames/headlines.test.ts`. A mode's `hostStatus` may add a
 `headline` to its `ModeStatus` the same way. Every minigame also
 has `hostRows`, the live match for the desk: a row per player, crew or team,

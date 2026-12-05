@@ -69,7 +69,7 @@ export const tank: MinigameDefinition<TankWorld> = {
   hostStatus(world) {
     const [best, next] = [...world.tanks].sort((a, b) => b.score - a.score)
     if (!best || best.score === (next?.score ?? 0)) return [{ text: `Level · ${best?.score ?? 0}`, role: 'headline' }]
-    return [{ text: `lead ${best.score}–${next?.score ?? 0}`, players: [...new Set([best.crew.driver, best.crew.gunner])], role: 'headline' }]
+    return [{ text: `ahead ${best.score}–${next?.score ?? 0}`, players: [...new Set([best.crew.driver, best.crew.gunner])], role: 'headline' }]
   },
   hostRows: (world) => world.tanks.map((tank) => ({
     players: [...new Set([tank.crew.driver, tank.crew.gunner])], score: tank.score,

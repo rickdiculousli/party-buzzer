@@ -20,26 +20,33 @@ const headline = (lines: HostStatusLine[]) => {
   return heads[0]
 }
 
-test('tug: level, then the side ahead', () => {
+test('tug: the two sides and the match clock, unmoved by the flag, then the winner', () => {
   const { world } = tug.create(1, ['a', 'b'], { durationSec: 30, value: 100 }, lobby())
-  assert.equal(headline(tug.hostStatus!(world, clock)).text, 'Level')
+  const playing = tug.hostStatus!(world, clock)
+  assert.equal(headline(playing).text, `${world.sides[0].name} v ${world.sides[1].name}`)
+  assert.equal(playing.find((line) => line.role === 'clock')?.until, 31_000)
   world.flag = 0.4
-  assert.equal(headline(tug.hostStatus!(world, clock)).text, `${world.sides[1].name} ahead`)
+  assert.deepEqual(tug.hostStatus!(world, clock), playing, 'a moving flag sends no new status')
+  world.winner = 1
+  world.endedAtMs = 12_000
+  assert.equal(headline(tug.hostStatus!(world, clock)).text, `${world.sides[1].name} wins`)
 })
 
-test('bow: who leads and on what', () => {
+test('bow: who is ahead and on what, or level', () => {
   const { world } = bow.create(1, ['a', 'b'], { reloadMs: 100 }, lobby())
   assert.equal(headline(bow.hostStatus!(world, clock)).text, 'No hits yet')
   world.players.b.score = 3
-  assert.deepEqual(headline(bow.hostStatus!(world, clock)), { text: 'leads · 3 points', players: ['b'], role: 'headline' })
+  assert.deepEqual(headline(bow.hostStatus!(world, clock)), { text: 'ahead · 3 points', players: ['b'], role: 'headline' })
+  world.players.a.score = 3
+  assert.deepEqual(headline(bow.hostStatus!(world, clock)), { text: 'Level · 3 points', role: 'headline' })
 })
 
-test('tank: which crew leads and the score', () => {
+test('tank: which crew is ahead and the score', () => {
   const { world } = tank.create(1, ['a', 'b', 'c', 'd'], { durationSec: 40 }, lobby())
   assert.equal(headline(tank.hostStatus!(world, clock)).text, 'Level · 0')
   world.tanks[1].score = 2
   const head = headline(tank.hostStatus!(world, clock))
-  assert.equal(head.text, 'lead 2–0')
+  assert.equal(head.text, 'ahead 2–0')
   assert.deepEqual(head.players, [...new Set([world.tanks[1].crew.driver, world.tanks[1].crew.gunner])])
 })
 
