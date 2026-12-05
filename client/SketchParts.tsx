@@ -47,7 +47,7 @@ export function Blanks({ text, word, class: cls = '' }: { text: string; word?: s
   return <p class={`sketch-blanks ${cls}`} aria-label={word ?? `${text.split('_').length - 1} letters hidden`}>
     {wordSpans(text).map(({ from, chars }) => <span key={from} class="sketch-blanks__word">
       {chars.map((ch, j) => ch === '_' && letters[from + j]
-        ? <span key={`${j}:${letters[from + j]}`} class="sketch-blanks__slot is-filled fx-pop">{letters[from + j]}</span>
+        ? <span key={j} class="sketch-blanks__slot is-filled"><span key={letters[from + j]} class="sketch-blanks__letter fx-pop">{letters[from + j]}</span></span>
         : <span key={j} class="sketch-blanks__slot">{ch === '_' ? '' : ch}</span>)}
     </span>)}
   </p>
@@ -220,7 +220,7 @@ export function SketchGot({ correct, guessers, nameOf, colorOf, payout }: {
   const paid = !!payout && payout.points > 0
   const step = plateStep(correct.length + (paid ? 1 : 0) + (few || rest ? 1 : 0))
   return <div class={`sketch-got is-${step}`} data-review-id="sketch:got">
-    <p class="eyebrow">Got it · {correct.length} of {guessers.length}</p>
+    <p class="eyebrow">{payout && !correct.length && !rest ? 'No points this turn' : `Got it · ${correct.length} of ${guessers.length}`}</p>
     <ol class="sketch-got__list">
       {correct.map((c, i) => <li key={c.player} class="sketch-plate fx-rubber-stamp">
         <span class="sketch-plate__place">{ordinal(i + 1)}</span>

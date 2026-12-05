@@ -15,6 +15,7 @@ export function SketchBoard({ state, frame, now, join }: MinigameBoardProps) {
   const rowOf = (id: string, score: number): SketchRow => ({ key: id, label: nameOf(id), color: colorForPlayer(state, id), score })
   const place = setlistPosition(state) ?? 'Sketch'
   const seen = useRef({ turn: '', seq: 0 })
+  const drawn = useRef({ turn: '', seq: 0 })
   const held = useRef<TurnScores>({ turn: '', start: {}, before: null })
   const [counted, setCounted] = useState('')
   const turnKey = sketch ? `${sketch.matchId}:${sketch.turn}` : ''
@@ -72,6 +73,8 @@ export function SketchBoard({ state, frame, now, join }: MinigameBoardProps) {
   const tone = revealTone(sketch)
   const newest = Math.max(0, ...sketch.correct.map((c) => c.seq))
   if (seen.current.turn !== turnKey) seen.current = { turn: turnKey, seq: newest }
+  if (sketch.step === 'drawing') drawn.current = { turn: turnKey, seq: newest }
+  const late = !!sketch.word && drawn.current.turn === turnKey && newest > drawn.current.seq
 
   return <main class={choosing ? 'board' : 'board sketch-turn'}>
     <section class="board__wall sketch-wall">
@@ -89,7 +92,7 @@ export function SketchBoard({ state, frame, now, join }: MinigameBoardProps) {
         </div>
       ) : (
         <div class="sketch-stage">
-          <div class={sketch.word ? `sketch-frame is-${tone}` : 'sketch-frame'} data-left={sketch.step === 'drawing' ? Math.min(secondsLeft(sketch.endsAt, sketch.serverTime), 6) : undefined}>
+          <div class={sketch.word ? `sketch-frame is-${tone}${late ? ' is-late' : ''}` : 'sketch-frame'} data-left={sketch.step === 'drawing' ? Math.min(secondsLeft(sketch.endsAt, sketch.serverTime), 6) : undefined}>
             <div class="sketch-head">
               <p class="sketch-who">{drawer} {sketch.word ? 'drew' : 'draws'}</p>
               <Blanks text={sketch.blanks} word={sketch.word ?? undefined} />
