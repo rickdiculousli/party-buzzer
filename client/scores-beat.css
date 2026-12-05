@@ -102,7 +102,7 @@
   transition: background var(--base) var(--ease);
 }
 .beat .row[data-climb]::after { content: none; }
-.beat .row[data-climb][data-rig-target] { z-index: 1; }
+.beat .row[data-rig-target] { z-index: 2 !important; }
 .beat .row[data-climb]:not([data-rig-target], .is-leaving) { animation: none; }
 .beat .row[data-climb]:not([data-rig-target])::before { content: none; }
 .beat .beat__row.is-leaving { animation: fx-fade var(--fx-fade-dur) var(--ease) var(--leave-at) reverse both; }
