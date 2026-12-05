@@ -19,7 +19,6 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
   const [, again] = useState(0)
   const sawPlay = useRef(false)
   if (ink && ink.step.at !== 'over') sawPlay.current = true
-  const said = useRef('')
   const held = ink ? heldMiss(ink, now()) : null
   const decided = ink ? heldVote(ink, now()) : null
   const until = held ? held.at + MISS_HOLD_MS : decided ? decided.at + VOTE_HOLD_MS : null
@@ -45,8 +44,6 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
   const winner = step.at === 'over' ? step.winner : null
   const ending = step.at === 'over'
   const call = callLine(shown, nameOf, held ? { ...held, letters: pad[held.team][held.row].letters } : undefined)
-  const line = decided ? said.current : call.line
-  if (!decided) said.current = call.line
   const live = liveRow(shown, held)
   const voting = !held && (step.at === 'choose' || step.at === 'offer') && !!shown.ballot
   const targets = step.at === 'peekPick' ? step.targets : undefined
@@ -67,7 +64,7 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
       {live && call.team && <InkMonitor key={`${live.team}:${live.row}`} frame={ink} pad={pad} live={live} team={call.team} missed={!!held} />}
       {voting && call.team && <InkBallot key={`${call.team}:${step.at}:${step.at === 'choose' && step.options.join()}`} state={state} frame={shown} team={call.team} />}
       <span class="chip ink-head__place">{place}</span>
-      <p key={`${call.team}:${call.action}${decided ? ':decided' : ''}`} class={call.miss ? 'ink-head__line' : decided ? 'ink-head__line fx-fade fx-fade--out' : 'ink-head__line fx-fade'}>{line}</p>
+      <p key={`${call.team}:${call.action}${decided ? ':decided' : ''}`} class={call.miss || decided ? 'ink-head__line' : 'ink-head__line fx-fade'}>{decided ? '' : call.line}</p>
     </header>
     <InkPad state={state} frame={shown} pad={pad} touches={touches} peekRows={INK_PEEK_ROWS} sets lit={lit} missRow={held?.row} live={live} targets={targets} aside={(team) => <aside key={`discard-${team}`} class={`ink-discard ink-discard--${team}${lit[team] === 'dim' ? ' is-dim' : ''}`}>
       {ink.discard[team].length > 0 && <>

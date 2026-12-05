@@ -1795,7 +1795,8 @@ stands centred in the tube, clear of the glass above and below. The vote that
 decides is the moment the room watches: the deciding name lands as any vote
 does and the ballot holds for `VOTE_HOLD_MS` (0.6 s, `heldVote`, from the
 frame's `decided`) with the taken option the one bright word (for a pick, the
-plates as they ended), under the step's own call, while the line fades out.
+plates as they ended), under the step's own call, with the line under it empty
+(what it said, "Waiting for Fay.", stopped being true as her name landed).
 Then the head makes the next call. A board that loads after that moment, or a
 vote decided inside a wrong letter's hold, skips it. A redraw opens the
 ballot again as a new act with two options.
