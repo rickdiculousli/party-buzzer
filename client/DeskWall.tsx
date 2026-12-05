@@ -1,21 +1,13 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
 import type { DeskBoard } from '../shared/desk.ts'
-import { asking, gameName } from '../shared/desk.ts'
+import { asking, deskBandOf, gameName } from '../shared/desk.ts'
 import { clueBlockReason } from '../shared/legality.ts'
 import { LETTERS } from '../shared/choice.ts'
 import type { HostAction, State } from '../shared/protocol.ts'
 import { colorForPlayer, credits } from './ui.ts'
 
 type Fire = (a: string, data?: unknown) => void
-
-function bill(state: State, b: DeskBoard): string {
-  const list = state.setlist
-  const block = list?.blocks[list.at]
-  const where = list ? (block ? `Block ${list.at + 1} of ${list.blocks.length} · ${gameName(state, block.game)}` : 'Finale') : `Direct play · ${gameName(state, state.minigame?.id ?? state.game.id)}`
-  if (b.question && !state.minigame) return [b.question.position, b.question.kind === 'choice' || b.question.kind === 'closest' ? b.question.kind : ''].filter(Boolean).join(' · ')
-  return where
-}
 
 function Typed({ state, fire }: { state: State; fire: Fire }) {
   const [draft, setDraft] = useState(state.typed ?? '')
@@ -77,9 +69,10 @@ function Checks({ state, boards, openGames }: { state: State; boards: number; op
   )
 }
 
-export function DeskWall({ state, board: b, act, fire, boards, panel, openGames }: {
+export function DeskWall({ state, board: b, headline, act, fire, boards, panel, openGames }: {
   state: State
   board: DeskBoard
+  headline: string
   act: (a: HostAction) => void
   fire: Fire
   boards: number
@@ -90,8 +83,7 @@ export function DeskWall({ state, board: b, act, fire, boards, panel, openGames 
   const r = state.round
   const lead = r.order[0]?.playerId
   const blank = boards === 0 && !state.players.length
-  const label = blank ? 'No board yet' : b.match ? gameName(state, b.match.id) : b.label
-  const sub = blank ? 'No TV has the board open' : b.match ? [b.label, b.headline].filter(Boolean).join(' · ') : b.sub
+  const { label, sub } = deskBandOf(state, b, blank, headline)
   const scoreless = !!state.games.find((g) => g.id === state.game.id)?.scoreless
   const picks = (i: number) => Object.values(r.picks ?? {}).filter((p) => p === i).length
   return (
@@ -102,10 +94,10 @@ export function DeskWall({ state, board: b, act, fire, boards, panel, openGames 
         <span class="desk-band__label">{label}</span>
         {sub && <span class="desk-band__sub">{sub}</span>}
       </div>
-      <div class="desk-bill">
-        <span>{bill(state, b)}</span>
-        {state.game.status && asking(state) && <span class={state.game.status.tone === 'inactive' ? 'chip chip--barred' : 'chip chip--data'}>{state.game.status.label}</span>}
-        {asking(state) && !scoreless && (
+      {asking(state) && <div class="desk-bill">
+        <span>{q ? [q.position, q.kind === 'choice' || q.kind === 'closest' ? q.kind : ''].filter(Boolean).join(' · ') : scoreless ? '' : 'Points for this question'}</span>
+        {state.game.status && <span class={state.game.status.tone === 'inactive' ? 'chip chip--barred' : 'chip chip--data'}>{state.game.status.label}</span>}
+        {!scoreless && (
           <span class="stepper">
             <button class="btn btn--ghost" aria-label="Lower the value" onClick={() => act({ a: 'setValue', value: Math.max(0, r.value - 100) })}>−</button>
             <input class="input input--num" type="number" step={100} aria-label="Points for this question" value={r.value}
@@ -113,7 +105,7 @@ export function DeskWall({ state, board: b, act, fire, boards, panel, openGames 
             <button class="btn btn--ghost" aria-label="Raise the value" onClick={() => act({ a: 'setValue', value: r.value + 100 })}>+</button>
           </span>
         )}
-      </div>
+      </div>}
       {(state.arrival?.kind === 'lobby' || (!state.players.length && !r.played)) && <Checks state={state} boards={boards} openGames={openGames} />}
       {q && (
         <div class="desk-card" data-desk="question">

@@ -148,6 +148,14 @@ export function deskBoardOf(state: State, open: boolean): DeskBoard {
   }
 }
 
+export function deskBandOf(state: State, board: DeskBoard, blank: boolean, headline: string): { label: string; sub: string } {
+  if (blank) return { label: 'No board yet', sub: 'No TV has the board open' }
+  const label = board.match ? gameName(state, board.match.id) : board.label
+  const said = [label, headline].map((text) => text.toLowerCase())
+  const parts = board.match ? [board.label, board.headline ?? ''] : [board.sub]
+  return { label, sub: parts.filter((part) => part && !said.some((text) => text.includes(part.toLowerCase()))).join(' · ') }
+}
+
 type DeskFact = { k: string; v: string; answer?: true }
 
 export type DeskNow = {

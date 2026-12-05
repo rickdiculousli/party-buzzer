@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { deskBoardOf, deskCastOf, deskNowOf } from './desk.ts'
+import { deskBandOf, deskBoardOf, deskCastOf, deskNowOf } from './desk.ts'
 import { goOf, STALL_MS } from './go.ts'
 import type { HostRow, State } from './protocol.ts'
 import { room } from './fixtures.ts'
@@ -124,6 +124,31 @@ test('desk board: a timed match with no clock line counts down to its end; a mod
   delete s.minigame
   s.game.status = { label: 'Power open', tone: 'active', headline: 'Power open · correct buzz worth 250' }
   assert.equal(deskBoardOf(s, false).headline, 'Power open · correct buzz worth 250')
+})
+
+const band = (s: State) => {
+  const board = deskBoardOf(s, true)
+  return deskBandOf(s, board, false, deskNowOf(s, goOf(s, { open: true, now: 6000 }), board, 6000).headline)
+}
+
+test('desk band: after Correct the board card names the verdict and leaves the points to the centre', () => {
+  const s = room()
+  s.round = { ...s.round, questionId: 'q', armedAt: 5000, award: { name: 'Ada', playerId: 'a', points: 200 } }
+  assert.deepEqual(band(s), { label: 'Correct', sub: '' })
+})
+
+test('desk band: a running match is titled by its game, with its phase and not the centre headline', () => {
+  const s = room()
+  s.minigame = { id: 'tug', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a'], endsAt: 31000, status: [{ text: 'Level', role: 'headline' }] }
+  assert.deepEqual(band(s), { label: 'Tug of war', sub: 'Playing' })
+})
+
+test('desk band: a title card does not repeat the block the centre names', () => {
+  const s = room()
+  s.setlist = { blocks: [{ game: 'trivia', options: {}, count: 3 }], at: 0, done: 0 }
+  s.arrival = { kind: 'introduction', id: 'i', blockAt: 0, blockKey: '0:trivia' }
+  assert.deepEqual(band(s), { label: 'Title card', sub: '' })
+  assert.deepEqual(deskBandOf(s, deskBoardOf(s, true), true, ''), { label: 'No board yet', sub: 'No TV has the board open' })
 })
 
 const third = (s: State) => {
