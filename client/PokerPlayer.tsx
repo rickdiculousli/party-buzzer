@@ -440,7 +440,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const clocked = lastFold?.hand === poker.handNo && lastFold.auto
   const timedOut = clockFold === poker.handNo
   const railing = (!mine || poker.place !== null || (!inHand && mine.folded)) && !timedOut
-  const outLine = poker.place === null && !inHand && mine?.folded ? `${clocked ? 'Folded by the clock' : 'Folded'}\nnext hand after this one` : null
+  const outLine = !mine ? 'Watching\nyou join the next match' : poker.place === null && !inHand && mine.folded ? `${clocked ? 'Folded by the clock' : 'Folded'}\nnext hand after this one` : null
   if (streetSeen.current?.hand !== poker.handNo) streetSeen.current = { hand: poker.handNo, count: poker.board.length }
   const seenStreet = streetSeen.current.count
   streetSeen.current.count = poker.board.length

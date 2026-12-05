@@ -345,10 +345,10 @@ export function makeReviewScenarios(): ReviewScenario[] {
   const pokerSeat = (player: string, over: Partial<PokerSeatView> = {}): PokerSeatView =>
     ({ player, stack: 1000, bet: 0, button: false, sb: false, bb: false, folded: false, allIn: false, busted: false, place: null, away: false, cards: null, ...over })
   const pokerHand = (id: string, label: string, seats: Partial<PokerSeatView>[], over: Partial<PokerShared>, feed: Omit<PokerFeedEntry, 'id'>[],
-    phones: Record<string, Partial<PokerPrivate>> = {}): ReviewScenario => {
+    phones: Record<string, Partial<PokerPrivate>> = {}, players = SIX): ReviewScenario => {
     const state = matchState('poker', 'ready')
-    state.players = structuredClone(SIX)
-    state.scores = Object.fromEntries(SIX.map((p) => [p.id, 0]))
+    state.players = structuredClone(players)
+    state.scores = Object.fromEntries(players.map((p) => [p.id, 0]))
     state.minigame = { ...state.minigame!, phase: 'playing', participants: SIX.map((p) => p.id) }
     const frame: MinigameFrame = {
       id: 'poker', matchId: 'review-poker', role: 'board', tick: 0, serverTime: NOW,
@@ -409,6 +409,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
       { phase: 'deal', street: 'preflop', board: [], pots: [], sb: 40, bb: 80, phaseEnds: NOW + 1_200, feed: [
         { id: 1, player: 'fay', kind: 'bust', amount: 3 }, { id: 2, player: 'bo', kind: 'blind', amount: 40 }, { id: 3, player: 'cy', kind: 'blind', amount: 80 }] }, [],
       { fay: { place: 3 }, bo: hole('bo') }),
+    pokerHand('poker-late-joiner', 'Poker, a player who joined after the match began watches from the rail', BET_ROUND, { actor: 'cy', actBy: NOW + 21_000 }, BET_FEED,
+      { gus: {} }, EIGHT.slice(0, 7)),
     pokerHand('poker-first-hand', 'Poker, the first hand with a free check for the big blind',
       SIX.map(() => ({ bet: 20, stack: 980 })), { handNo: 1, street: 'preflop', board: [], pots: [], actor: 'fay', actBy: NOW + 26_000 },
       ['ada', 'bo', 'cy', 'di', 'eve'].map((player) => ({ player, kind: 'call' as const, amount: 20 })),

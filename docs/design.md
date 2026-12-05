@@ -1598,7 +1598,9 @@ A player without cards in the hand (folded, out, or not seated) gets the rail
 view: the table at the phone's width, a seat per player (name over stack, at
 the header's name size) and the board's five slots across the screen, with
 the pot and the last action under them. It has no leather rail, since it has
-no actions.
+no actions. Its foot says why I am watching: "Folded, next hand after this
+one", or, for a player who joined after the match began, "Watching, you join
+the next match".
 
 ---
 
