@@ -1,6 +1,6 @@
 import './bow-phone.css'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { aimFromDrag, bowSlot, canBowShoot, drawTicks, fullDrawPx, hardStop, looses, MIN_DRAW, nextBowSequence, springBack } from './bow-control.ts'
+import { aimFromDrag, bowSlot, canBowShoot, drawTicks, fullDrawPx, hardStop, looses, MIN_DRAW, nextBowSequence, SNAP_MS, springBack } from './bow-control.ts'
 import { bowShape } from './bow-shape.ts'
 import { reduced } from './fx.tsx'
 import { haptic, tick } from './haptics.ts'
@@ -9,6 +9,8 @@ import { MatchResult } from './MatchResult.tsx'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { PlayerBar } from './PlayerBar.tsx'
 import { colorForPlayer } from './ui.ts'
+
+const AIM_HOLD_MS = 100
 
 type Point = { x: number; y: number }
 
@@ -37,7 +39,7 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
   const sideLimit = useRef(true)
   const [box, setBox] = useState<HTMLDivElement | null>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
-  const [recoil, setRecoil] = useState<{ tension: number; snap: boolean } | null>(null)
+  const [recoil, setRecoil] = useState<{ tension: number; snap: boolean; ms: number } | null>(null)
   const raf = useRef(0)
   const [flight, setFlight] = useState<{ n: number; nock: Point; head: Point; by: Point } | null>(null)
   const tally = useRef<{ hits: number; misses: number; score: number } | null>(null)
@@ -102,8 +104,9 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
     if (reduced() || from <= 0) return setRecoil(null)
     const begin = performance.now()
     const step = () => {
-      const tension = springBack(from, performance.now() - begin, snap)
-      setRecoil(tension === null ? null : { tension, snap })
+      const ms = performance.now() - begin
+      const tension = springBack(from, ms, snap)
+      setRecoil(tension === null ? null : { tension, snap, ms })
       if (tension !== null) raf.current = requestAnimationFrame(step)
     }
     step()
@@ -150,6 +153,7 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
     send({ t: 'minigameInput', matchId: session.matchId, seq: nextBowSequence(localStorage), input: { kind: 'release', at: now() } })
     haptic('loose')
     const angle = blend(shot)
+    eased.current = { angle, tension: Math.max(shot.tension, 0.001) }
     restAngle.current = 0
     setAim({ angle: 0, tension: 0 })
     setSpent(true)
@@ -164,7 +168,7 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
   const reloading = !!mine && now() < mine.player.reloadUntilMs
   const landing = session.phase === 'playing' && !!session.endsAt && now() >= session.endsAt
   const open = canBowShoot(session.phase, session.endsAt, now(), !!mine, false)
-  const shownAngle = recoil && !recoil.snap ? eased.current.angle * recoil.tension / eased.current.tension : blend(aim)
+  const shownAngle = !recoil ? blend(aim) : eased.current.angle * (recoil.snap ? Math.min(1, (SNAP_MS - recoil.ms) / (SNAP_MS - AIM_HOLD_MS)) : recoil.tension / eased.current.tension)
   const tension = recoil?.tension ?? aim.tension
   const shape = bowShape(rest, { angle: shownAngle, tension }, span, full)
   const nocked = open ? !reloading && !recoil?.snap && !spent : !landing

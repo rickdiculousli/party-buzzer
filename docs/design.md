@@ -2311,7 +2311,8 @@ Let go short and the bow eases back upright with a small tick, the arrow
 still on it, and the top line reads "Draw further back" in the verdict's
 face and chalk, a step smaller than a result, for about a second;
 let go past it and the arrow flies off along its line (`loose`) while the
-string snaps back and the bow stands upright and empty. The bow stays empty
+string snaps back; the bow holds its aim for a tenth of a second as the arrow
+leaves, then stands upright and empty. The bow stays empty
 until the shot's verdict has cleared or the next touch, so a shot never looks
 like a draw that was cancelled. The ring at the nock is full chalk while the
 bow can shoot, and the whole bow dims to half when it cannot. The verdict
@@ -2331,7 +2332,8 @@ ready, "Starts in 3" through the count. A phone that is not in the match reads
 shows `MatchResult`: its place in the field ("2nd of 8", a Tank crew placed
 as one), brass for the winner, or Tug of war's verdict ("Red wins") in the
 side's colour, with the points it paid counting up under it or "No points
-this match". A watcher reads "You watched this one" and no points line.
+this match". A watcher reads "You watched this one", a step smaller than a
+place, and no points line.
 
 ---
 

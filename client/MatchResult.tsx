@@ -21,7 +21,7 @@ export function MatchResult({ state, playerId, frame, headline, color }: {
 
   return (
     <section class="match-result">
-      <h2 class="match-result__head fx-pop" style={tone ? { color: tone } : undefined}>{head}</h2>
+      <h2 class={watched ? 'match-result__head fx-pop is-watched' : 'match-result__head fx-pop'} style={tone ? { color: tone } : undefined}>{head}</h2>
       {!watched && (points > 0
         ? <p class="match-result__points readout">+<CountUp to={points} /></p>
         : <p class="match-result__none">No points this match</p>)}
