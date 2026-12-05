@@ -248,23 +248,6 @@ export function SketchClock({ endsAt, serverTime, live }: { endsAt: number; serv
   </p>
 }
 
-export function SketchRail({ turn, endsAt, serverTime, now, drawMs, live }: {
-  turn: string
-  endsAt: number
-  serverTime: number
-  now: () => number
-  drawMs: number
-  live: boolean
-}) {
-  const held = useRef({ turn: '', gone: 0 })
-  if (live && held.current.turn !== turn) held.current = { turn, gone: Math.min(0, endsAt - now() - drawMs) }
-  const shown = held.current.turn === turn
-  const k = live ? Math.max(0, Math.min(1, (endsAt - serverTime) / drawMs)) : 0
-  return <span class="sketch-rail" aria-hidden="true">
-    {shown && <span key={turn} class={live ? 'sketch-rail__fill' : 'sketch-rail__fill is-over'} style={{ '--draw': `${drawMs}ms`, '--gone': `${held.current.gone}ms`, '--k': k }} />}
-  </span>
-}
-
 export function useKeyboardLift(ref: { current: HTMLElement | null }) {
   useEffect(() => {
     const vv = window.visualViewport

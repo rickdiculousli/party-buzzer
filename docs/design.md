@@ -1290,8 +1290,7 @@ sidebar is off it, and one layout holds the drawing and the reveal with the
 picture's box the same in both (`SketchBoard`; parts in
 `client/SketchParts.tsx`, rules in `client/sketch.ts`). A head row over the
 picture carries who draws, the blanks and the seconds left, and stops at the
-picture's right edge. Under it stands the easel with the clock rail along its
-foot. Beside it `.sketch-column` runs the wall's full height: the got-it rail
+picture's right edge. Under it stands the easel. Beside it `.sketch-column` runs the wall's full height: the got-it rail
 on top, the chat under it, the small join code at the foot.
 
 - **Choosing** (`.sketch-choose`). The drawer is the subject: the name in its
@@ -1315,17 +1314,17 @@ on top, the chat under it, the small join code at the foot.
   shows the drawer's name large in their colour, where the chooser's
   name stood, so the eye has a place to stay through the cut; the first stroke
   fades it.
-- **Clock** (`SketchClock`, `SketchRail`). While drawing, the seconds sit at
-  the right of the head row in cyan and the rail drains under the picture on
-  one CSS animation, offset by the time already gone, so a board that loads
-  mid-turn shows the right length. In the last five seconds the numeral beats
-  on each second; for 3, 2 and 1 the numeral and the rail turn `--tally`
-  (`LAST_SECONDS`).
+- **Clock** (`SketchClock`). The seconds at the right of the head row are the
+  one statement of the time (section 1, "One fact, one home"); no bar repeats
+  it. While more than a third of the turn is left the numeral rests at half
+  strength (`.sketch-frame.is-rest`); it stands in full cyan for the last
+  third, beats on each of the last five seconds and turns `--tally` for 3, 2
+  and 1 (`LAST_SECONDS`).
 - **Reveal** (`.sketch-call`, `revealTone`). The word slams on a solid
   `--panel` band across the foot of the picture, so no stroke shows through a
   letter, with the outcome's stamp on the band's top edge. The drawing
   shrinks to 66% from the canvas's top edge (`.sketch-ink__art`), so the whole
-  picture stands above its word, and the spent clock rail is hidden. One thing
+  picture stands above its word. One thing
   first:
   the head row's blanks clear at the reveal, so the band states the word once
   (§1, "One fact, one home"). When the last right
@@ -1355,7 +1354,7 @@ on top, the chat under it, the small join code at the foot.
   no stage rig (section 1, "Each game is its own world"). While the drawer
   draws, the canvas takes a work light in the drawer's colour: a wash that is
   strongest at the top and a small spill at the edge. Each right guess pulses
-  the easel brass, the last seconds turn the numeral and the rail `--tally`,
+  the easel brass, the last seconds turn the numeral `--tally`,
   and at the reveal the work light goes out: the easel's edge and the band's
   wash take the outcome's colour, and a pass stays neutral. Text off the lit
   object steps down to about 60%: the points list, the guesses, the places and
@@ -1913,7 +1912,7 @@ order, so the room sees who is still out but never what anyone chose, and the
 countdown is the seconds left, huge and faded behind the whole wall
 (`.board__countdown`); the grid is one sheet of smoked glass with outlined
 cells, so the numeral shows through it whole. Sketch uses the same countdown while its drawer
-chooses a word; while drawing, its seconds sit in the head row with a rail under the picture. The row keeps its space at the reveal so the grid never
+chooses a word; while drawing, its seconds sit in the head row. The row keeps its space at the reveal so the grid never
 moves. When the last pick lands, or the countdown runs out, the bar warms to
 brass for a beat (`.is- closed`, with a brass `fx-ripple`) so the room sees
 that everyone is in before it is told who was right. On the reveal each pick's

@@ -1,12 +1,12 @@
 import type { MinigameBoardProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchRail, SketchStandings, useSketchCues, useSketchStrokes, type SketchRow } from './SketchParts.tsx'
+import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchStandings, useSketchCues, useSketchStrokes, type SketchRow } from './SketchParts.tsx'
 import { COUNT_AFTER_MS, SKETCH_RULES, holdScores, revealTone, secondsLeft, type TurnScores } from './sketch.ts'
 import { JoinCode } from './JoinCode.tsx'
 import { colorForPlayer, playerName, setlistPosition, standings } from './ui.ts'
 
-export function SketchBoard({ state, frame, now, join }: MinigameBoardProps) {
+export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   const session = state.minigame!
   const sketch = matchFrame(frame, 'sketch', 'board', session.matchId)
   const strokes = useSketchStrokes(sketch)
@@ -109,7 +109,6 @@ export function SketchBoard({ state, frame, now, join }: MinigameBoardProps) {
                 <p class={tone === 'won' ? 'board__hero is-awarded sketch-call__word' : 'board__hero board__hero--toned sketch-call__word'} style={{ '--chars': [...sketch.word].length }}>{sketch.word}</p>
               </div>}
             </div>
-            <SketchRail turn={turnKey} endsAt={sketch.endsAt} serverTime={sketch.serverTime} now={now} drawMs={drawMs} live={sketch.step === 'drawing'} />
             <div class="sketch-column">
               <SketchGot
                 correct={sketch.correct}

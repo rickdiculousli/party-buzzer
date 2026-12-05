@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { InkStrokeView, SketchCorrect } from '../../shared/protocol.ts'
-import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchRail, SketchStandings } from '../SketchParts.tsx'
+import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchStandings } from '../SketchParts.tsx'
 import { COUNT_AFTER_MS, type RevealTone } from '../sketch.ts'
 import type { Scenario } from './scenarios.tsx'
 
@@ -59,7 +59,7 @@ function Wall({ correct, pulse, clock, reveal, guessers = GUESSERS }: { correct:
   return (
     <div class="board__wall sketch-wall" style={{ height: '36rem', width: '100%', padding: 'var(--s4)' }}>
       <div class="sketch-stage">
-        <div class={reveal ? `sketch-frame is-${reveal}` : 'sketch-frame'} data-left={reveal ? undefined : Math.min(left, 6)}>
+        <div class={reveal ? `sketch-frame is-${reveal}` : clock.endsAt - clock.at > DRAW_MS / 3 ? 'sketch-frame is-rest' : 'sketch-frame'} data-left={reveal ? undefined : Math.min(left, 6)}>
           <div class="sketch-head">
             <p class="sketch-who">{drawer} {reveal ? 'drew' : 'draws'}</p>
             {!reveal && <Blanks text={BLANKS} />}
@@ -75,7 +75,6 @@ function Wall({ correct, pulse, clock, reveal, guessers = GUESSERS }: { correct:
               <p class={reveal === 'won' ? 'board__hero is-awarded sketch-call__word' : 'board__hero board__hero--toned sketch-call__word'} style={{ '--chars': WORD.length }}>{WORD}</p>
             </div>}
           </div>
-          <SketchRail turn={`anim:${clock.endsAt}`} endsAt={clock.endsAt} serverTime={clock.at} now={() => performance.now()} drawMs={DRAW_MS} live={!reveal} />
           <div class="sketch-column">
             <SketchGot
               correct={correct}
@@ -171,8 +170,8 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     id: 'sketch-last-seconds',
     family: 'Sketch',
     label: 'The last seconds of a drawing',
-    note: 'The clock numeral sits at the right of the head row in cyan and the rail drains under the picture on one linear animation started from the time left. On 5, 4, 3, 2 and 1 the numeral beats (board-beat, as the quiz countdown does), and from 3 the numeral and the rail turn tally. Under reduced motion the rail is set from each frame instead.',
-    subject: '.sketch-clock, .sketch-rail',
+    note: 'The clock numeral at the right of the head row is the one statement of the time: half-strength cyan while more than a third of the turn is left, full cyan after, and on 5, 4, 3, 2 and 1 it beats (board-beat, as the quiz countdown does) and turns tally from 3.',
+    subject: '.sketch-clock',
     dials: [
       { var: '--count-beat-dur', label: 'Beat', min: 100, max: 1000, step: 10, unit: 'ms' },
       { var: '--count-beat-amp', label: 'Beat scale', min: 1, max: 1.4, step: 0.01, unit: '' },
