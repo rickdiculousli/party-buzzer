@@ -26,7 +26,7 @@ function useTick(ms: number, on: boolean) {
 }
 
 export function Host() {
-  const { state, link, send, now, actionMessage, minigameFrame } = useSocket('host')
+  const { state, link, current, send, now, actionMessage, minigameFrame } = useSocket('host')
   const act = (action: HostAction) => send({ t: 'host', action })
   const fire = (a: string, data?: unknown) => send({ t: 'act', act: a, data })
   const { open } = useOpen(state?.round, now)
@@ -40,7 +40,7 @@ export function Host() {
   const shift = useRef<number | null>(null)
   const asked = useRef<{ label: string; was: string; at: number } | null>(null)
   const [pick, setPick] = useState<string[]>([])
-  const offline = link !== 'online'
+  const offline = link !== 'online' || !current
   const lostAt = useRef(0)
   if (!offline) lostAt.current = 0
   else if (!lostAt.current) lostAt.current = Date.now()
