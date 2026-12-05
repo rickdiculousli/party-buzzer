@@ -463,7 +463,7 @@ export type MinigameFrame =
   | (FrameBase<'poker'> & { role: 'player' } & PokerShared & PokerPrivate)
   | (FrameBase<'tug'> & { role: 'board' } & TugShared)
   | (FrameBase<'tug'> & { role: 'player' } & TugShared & { side: 0 | 1; pull: number })
-  | (FrameBase<MinigameId> & { role: 'host'; rows: HostRow[]; meter?: HostMeter })
+  | (FrameBase<MinigameId> & { role: 'host'; rows: HostRow[]; meter?: HostMeter; unit?: string })
   | (FrameBase<MinigameId> & { role: 'spectator' })
 
 export type InkStrokeView = { points: InkPoint[]; author: PlayerId; peek?: true }

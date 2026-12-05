@@ -32,6 +32,7 @@ export type MinigameDefinition<W> = {
   resume?(data: unknown, options: Record<string, number>): { world: W; participants: PlayerId[] }
   presence?(world: W, connected: PlayerId[]): void
   hostStatus?(world: W, clock: Clock): HostStatusLine[]
+  hostUnit?: string
   hostRows?(world: W, clock: Clock): HostRow[]
   hostMeter?(world: W): HostMeter
 }

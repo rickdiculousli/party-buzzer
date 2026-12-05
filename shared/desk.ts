@@ -453,10 +453,10 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
       }
     }
     if (mg.phase === 'results') {
-      const best = Math.max(...(mg.results ?? []).map((res) => res.points))
-      for (const res of mg.results ?? []) {
-        if (res.place) set(res.playerId, ordinal(res.place), res.place === 1 ? 'gold' : 'cold')
-        else if (res.points > 0 && res.points === best) set(res.playerId, 'won', 'gold')
+      const results = mg.results ?? []
+      for (const res of results) {
+        const place = res.place ?? (res.points > 0 ? 1 + results.filter((o) => o.points > res.points).length : null)
+        if (place) set(res.playerId, ordinal(place), place === 1 ? 'gold' : 'cold')
       }
     }
     const waitable = mg.phase !== 'countdown'
@@ -483,7 +483,7 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
     const who = awardee(state)
     if (who) set(who, isPenalty(r.award) ? 'out' : 'correct', isPenalty(r.award) ? 'out' : 'gold')
   }
-  if (r.correct !== undefined) for (const [id, pick] of Object.entries(r.picks ?? {})) if (pick === r.correct) set(id, 'right', 'gold')
+  if (r.correct !== undefined) for (const [id, pick] of Object.entries(r.picks ?? {})) if (pick === r.correct) set(id, 'correct', 'gold')
   if (r.phase !== 'IDLE') r.order.forEach((b, i) => set(b.playerId, i === 0 ? 'answering' : `buzzed +${b.deltaMs} ms`, i === 0 ? 'floor' : 'cold'))
   for (const p of state.players) if (r.lockedOut.includes(p.id) || duel?.missed.includes(p.id)) set(p.id, 'out', 'out')
   if (r.phase === 'ARMED' && (r.kind === 'choice' || r.closesAt !== undefined || r.guessing) && (r.choices || r.guessing)) {
@@ -510,7 +510,7 @@ function sidesOf(state: State, hostRows: HostRow[] | null): Map<string, Side> {
   return new Map(hostRows.flatMap((row) => row.side ? row.players.map((id) => [id, row.side!] as const) : []))
 }
 
-export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
+export function deskCastOf(state: State, hostRows: HostRow[] | null, unit?: string): DeskCast {
   const mg = state.minigame
   const live = !!mg && (mg.phase === 'countdown' || mg.phase === 'playing')
   const tags = tagsOf(state, live ? hostRows : null)
@@ -580,7 +580,7 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
   return {
     head: live ? 'Room · match' : state.duel && !state.duel.seated ? `Room · ${duelHead(state)}` : ranked ? 'Room · by score' : 'Room',
     count: state.players.length ? `${connected} of ${state.players.length} here` : '0 joined',
-    column: live ? 'match' : ranked ? 'score' : '',
+    column: !rows.some((row) => row.score !== null) ? '' : live ? unit ?? '' : 'score',
     rows,
   }
 }

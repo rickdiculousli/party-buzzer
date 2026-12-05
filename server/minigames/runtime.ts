@@ -217,7 +217,7 @@ export class MinigameRuntime {
     if (role === 'board') return { ...base, role: 'board', ...definition.boardFrame(world, clock) } as MinigameFrame
     if (role === 'host') {
       const meter = definition.hostMeter?.(world)
-      return { ...base, role: 'host', rows: definition.hostRows?.(world, clock) ?? [], ...(meter && { meter }) }
+      return { ...base, role: 'host', rows: definition.hostRows?.(world, clock) ?? [], ...(meter && { meter }), ...(definition.hostUnit && { unit: definition.hostUnit }) }
     }
     const player = playerId ? definition.playerFrame(world, playerId, clock) : null
     if (!player) return { ...base, role: 'spectator' } as MinigameFrame

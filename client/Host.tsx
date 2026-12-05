@@ -161,7 +161,7 @@ export function Host() {
   const board = deskBoardOf(state, open)
   const card = deskNowOf(state, moves, board, now())
   const hostFrame = minigameFrame?.role === 'host' && minigameFrame.matchId === state.minigame?.matchId ? minigameFrame : null
-  const cast = deskCastOf(state, hostFrame?.rows ?? null)
+  const cast = deskCastOf(state, hostFrame?.rows ?? null, hostFrame?.unit)
   const boards = state.desk?.boards ?? 1
   const nominating = !!state.duel && !state.duel.seated && !offline
   const togglePick = (id: string) => setPick((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id].slice(-2)))

@@ -71,6 +71,7 @@ export const tank: MinigameDefinition<TankWorld> = {
     if (!best || best.score === (next?.score ?? 0)) return [{ text: `Tied at ${best?.score ?? 0}`, role: 'headline' }]
     return [{ text: `ahead ${best.score}–${next?.score ?? 0}`, players: [...new Set([best.crew.driver, best.crew.gunner])], role: 'headline' }]
   },
+  hostUnit: 'points',
   hostRows: (world) => world.tanks.map((tank) => ({
     players: [...new Set([tank.crew.driver, tank.crew.gunner])], score: tank.score,
     ...(tank.deadUntilMs !== null ? { word: 'destroyed', tone: 'out' as const } : {}),

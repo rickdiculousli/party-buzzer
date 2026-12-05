@@ -38,11 +38,11 @@ export const tug: MinigameDefinition<TugWorld> = {
       : world.winner == null ? 'Tied' : `${world.sides[world.winner].name} wins`,
     role: 'headline',
   }],
+  hostUnit: 'pulls',
   hostRows: (world) => Object.entries(world.pullers).map(([id, puller]) => {
     const idle = world.tick > 0 && world.endedAtMs === undefined && puller.pull === 0
-    const won = world.endedAtMs !== undefined && world.winner === puller.side
     const side = world.sides[puller.side]
-    return { players: [id], score: Math.round(puller.pull), side: { name: side.name, color: side.color }, ...(idle ? { word: 'not pulling', tone: 'wait' as const } : won ? { word: 'won', tone: 'good' as const } : {}) }
+    return { players: [id], score: Math.round(puller.pull), side: { name: side.name, color: side.color }, ...(idle ? { word: 'not pulling', tone: 'wait' as const } : {}) }
   }),
   hostMeter: (world) => ({ sides: [{ label: world.sides[0].name, color: world.sides[0].color }, { label: world.sides[1].name, color: world.sides[1].color }], lean: world.flag }),
 }

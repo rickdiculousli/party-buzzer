@@ -177,5 +177,5 @@ test('host rows: each player\'s pull as the score, their side with its colour, a
   assert.ok(meter.lean * (w.pullers.a.side === 0 ? -1 : 1) > 0, 'the meter leans to the side that pulled')
   assert.deepEqual(meter.sides.map((side) => side.label), w.sides.map((side) => side.name))
   run(w, 5_000, (id) => id === 'a')
-  assert.deepEqual(tug.hostRows!(w, (ms) => ms).map((row) => [row.players[0], row.tone]), [['a', 'good'], ['b', undefined]])
+  assert.deepEqual(tug.hostRows!(w, (ms) => ms).map((row) => [row.players[0], row.word]), [['a', undefined], ['b', undefined]], 'the headline says which side wins')
 })

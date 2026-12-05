@@ -274,8 +274,8 @@ test('desk cast: a running match shows its own numbers and no places', () => {
   const s = room()
   s.scores = { a: 500, b: 100 }
   s.minigame = { id: 'bow', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b'], startsAt: 1000, endsAt: 31000 }
-  const c = deskCastOf(s, [{ players: ['a'], score: 10, word: 'no shot yet', tone: 'wait' }, { players: ['b'], score: 40, word: 'Blue' }])
-  assert.equal(c.column, 'match')
+  const c = deskCastOf(s, [{ players: ['a'], score: 10, word: 'no shot yet', tone: 'wait' }, { players: ['b'], score: 40, word: 'Blue' }], 'points')
+  assert.equal(c.column, 'points', 'the header is the game\'s own word for its number')
   assert.deepEqual(c.rows.map((r) => [r.key, r.score, r.place]), [['b', 40, null], ['a', 10, null]], 'ordered by the match number')
   assert.deepEqual(c.rows[1].tag, { text: 'no shot yet', kind: 'quiet' })
   assert.deepEqual(c.rows[0].tag, { text: 'Blue', kind: 'cold' })
@@ -407,7 +407,28 @@ test('desk cast: after a choice reveal the players who picked the right option a
   const s = room()
   s.round = { ...s.round, kind: 'choice', choices: ['Mars', 'Jupiter'], picks: { a: 1, b: 0 }, correct: 1 }
   const tags = Object.fromEntries(deskCastOf(s, null).rows.map((r) => [r.key, r.tag]))
-  assert.deepEqual(tags, { a: { text: 'right', kind: 'gold' }, b: undefined })
+  assert.deepEqual(tags, { a: { text: 'correct', kind: 'gold' }, b: undefined })
+})
+
+test('desk cast: a match result is tagged by its place alone, ranked by points above zero when the game gives no place', () => {
+  const s = room()
+  s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true }, { id: 'd', name: 'Di', hue: 4, connected: true })
+  s.minigame = { id: 'tug', matchId: 'm', phase: 'results', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b', 'c', 'd'],
+    results: [{ playerId: 'a', points: 100, shots: 0 }, { playerId: 'b', points: 300, shots: 0 }, { playerId: 'c', points: 100, shots: 0 }, { playerId: 'd', points: 0, shots: 0 }] }
+  const tags = Object.fromEntries(deskCastOf(s, null).rows.map((r) => [r.key, r.tag]))
+  assert.deepEqual(tags, { b: { text: '1st', kind: 'gold' }, a: { text: '2nd', kind: 'cold' }, c: { text: '2nd', kind: 'cold' }, d: undefined })
+})
+
+test('desk cast: the number column is headed by what its number is, and has no header when no row has a number', () => {
+  const s = room()
+  assert.equal(deskCastOf(s, null).column, 'score')
+  s.minigame = { id: 'ink', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b'] }
+  assert.equal(deskCastOf(s, [{ players: ['a', 'b'], word: 'guessing', side: { name: 'Sun', key: 'sun' } }]).column, '')
+  s.minigame.id = 'poker'
+  assert.equal(deskCastOf(s, [{ players: ['a'], score: 1500 }, { players: ['b'], score: 1500 }], 'chips').column, 'chips')
+  s.players = []
+  delete s.minigame
+  assert.equal(deskCastOf(s, null).column, '')
 })
 
 test('desk cast: a waited-on tag is outlined only while some rows differ', () => {

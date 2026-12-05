@@ -105,6 +105,7 @@ export function makeSketch(load: () => string[] | null, rand: () => number = Mat
         ...(world.step === 'drawing' ? [{ text: 'Turn ends', until: clock(world.stepEnds * STEP_MS), role: 'clock' as const }] : []),
       ]
     },
+    hostUnit: 'points',
     hostRows(world) {
       const drawer = drawerOf(world)
       return world.participants.map((id) => {

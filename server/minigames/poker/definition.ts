@@ -122,6 +122,7 @@ export const poker: MinigameDefinition<PokerWorld> = {
     const world = resumeTable(data as PokerCheckpoint, optionsOf(options))
     return { world, participants: world.seats.map((seat) => seat.player) }
   },
+  hostUnit: 'chips',
   hostRows: (w) => w.seats.map((seat) => {
     const acting = w.actor !== null && w.seats[w.actor] === seat
     const word = seat.out ? 'out' : acting ? 'to act' : seat.folded ? 'folded' : seat.hole && seat.stack === 0 ? 'all in' : undefined
