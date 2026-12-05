@@ -288,7 +288,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
   const count = useRef(0)
   const lands = useRef(new Map<string, number>())
   const lines = useRef<Streak[]>([])
-  const settle = useRef(0)
+  const settling = useRef(0)
   const root = useRef<HTMLElement>(null)
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
   const [, again] = useState(0)
@@ -298,8 +298,8 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
     if (!line || line.landed) return
     line.landed = true
     lands.current.set(line.crew, (lands.current.get(line.crew) ?? 0) + 1)
-    settle.current = performance.now() + SETTLE_MS
-    const timer = setTimeout(() => { timers.current.delete(timer); again((n) => n + 1) }, SETTLE_MS)
+    settling.current++
+    const timer = setTimeout(() => { timers.current.delete(timer); settling.current--; again((n) => n + 1) }, SETTLE_MS)
     timers.current.add(timer)
     again((n) => n + 1)
   }
@@ -371,7 +371,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
   fx.current = fx.current.filter((f) => t - f.at < DWELL[f.kind])
   const scorches = fx.current.filter((f) => f.kind === 'scorch').slice(-SCORCHES_MAX)
 
-  if (session.phase === 'results' && lines.current.length === 0 && t >= settle.current) return (
+  if (session.phase === 'results' && lines.current.length === 0 && settling.current === 0) return (
     <main class="bow-board tank-board">
       <header class="bow-board__header">
         <MatchClock session={session} now={now} />
