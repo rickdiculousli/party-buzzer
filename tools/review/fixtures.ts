@@ -205,6 +205,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
       { id: 'evelyn', name: 'Evelyn', hue: 1, connected: true },
     ]
     state.scores = { rick: 0, ada: 400, sam: 0, bo: 0, cy: 0, dee: 0, evelyn: 0 }
+    state.round.value = 400
     return state
   }
   const opening = (rule: string) => {
@@ -213,15 +214,19 @@ export function makeReviewScenarios(): ReviewScenario[] {
     return state
   }
   const six = room()
+  for (const [name, hue] of [['Finn', 5], ['Gus', 2], ['Hana', 4], ['Ivo', 7], ['Jo', 9]] as const) {
+    six.players.push({ id: name.toLowerCase(), name, hue, connected: true })
+    six.scores[name.toLowerCase()] = 0
+  }
   six.duel = {
     rule: 'vote',
     pool: [
-      { playerId: 'ada', votes: ['rick', 'evelyn'], in: false },
-      { playerId: 'sam', votes: ['ada'], in: false },
-      { playerId: 'bo', votes: ['sam'], in: false },
-      { playerId: 'cy', votes: ['bo'], in: false },
-      { playerId: 'dee', votes: ['cy'], in: false },
-      { playerId: 'evelyn', votes: ['dee'], in: false },
+      { playerId: 'ada', votes: ['rick', 'bo', 'finn', 'gus'], in: false },
+      { playerId: 'sam', votes: ['ada', 'cy', 'hana'], in: false },
+      { playerId: 'bo', votes: ['dee', 'ivo'], in: false },
+      { playerId: 'cy', votes: ['jo'], in: false },
+      { playerId: 'dee', votes: ['evelyn'], in: false },
+      { playerId: 'evelyn', votes: ['sam'], in: false },
     ],
     missed: [],
   }
@@ -275,7 +280,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
   duelBothAnswer.round.answer = 'Jupiter'
   const duelTeams = structuredClone(seated)
   duelTeams.grouping = 'teams'
-  duelTeams.teams = [{ id: 'red', name: 'Red', color: 'var(--id-1)' }, { id: 'blue', name: 'Blue', color: 'var(--id-4)' }]
+  duelTeams.teams = [{ id: 'red', name: 'Red', color: 'var(--id-2)' }, { id: 'blue', name: 'Blue', color: 'var(--id-3)' }]
   for (const p of duelTeams.players) p.teamId = ['rick', 'bo', 'cy', 'dee'].includes(p.id) ? 'red' : 'blue'
   duelTeams.scores = { red: 0, blue: 400 }
   const teamsVoting = structuredClone(duelTeams)
