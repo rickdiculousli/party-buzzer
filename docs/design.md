@@ -1586,6 +1586,31 @@ in place of the phone line and side). Poker draws the cast round an oval
 table in seat order and three gesture pictograms (`client/PokerTitle.tsx`);
 Phantom Ink puts its team pick on the phone.
 
+### Handover — `.handover`
+
+The change between the stage and a game's world (§1, "Each game is its own
+world") is one device for every game, and both layers cross on opacity only:
+no slide, no zoom, no per-game rule.
+
+**Title card to match.** The wall dims to black around the block's name
+(`HANDOVER.narrow`), then the name fades as the game's world comes up under it
+(`HANDOVER.cross`). The world, and its countdown numeral with it, is dark while
+the stage is lit. The match clock, the cues and the phones do not wait for it.
+
+**Match to scores beat.** The game's world dims to black around its headline
+(`HANDOVER.dim`), the stage and its beams come up under the held headline
+(`HANDOVER.rise`), and the headline fades (`HANDOVER.drop`) as the first
+standings row arrives. The rows of a beat that follows a match wait for the
+stage to rise (`scoresLead`).
+
+The headline a game's result is held on is its largest line of type, or the
+one element it marks `data-handover-headline`.
+
+**Phone.** One dissolve of `HANDOVER.phone`: the next page is whole under the
+old one as it fades. No light.
+
+Under reduced motion, and in a frozen review, both boundaries are cuts.
+
 ### Set dressing — props on the studio floor
 
 The studio has props. A game that needs a world of its own (a minigame keeps its

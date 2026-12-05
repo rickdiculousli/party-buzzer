@@ -495,6 +495,19 @@ registry row's `title` in `client/minigames.tsx` (`under`, `cast`, `phone`
 components given the state and card); Poker's live in `client/PokerTitle.tsx`
 and Phantom Ink's phone part is its `InkLobby` team pick.
 
+`client/Handover.tsx` wraps what the board and the phone return, as the
+`stage` side or the `match` side (keyed on `matchId`). When the side changes
+it keeps the outgoing side's last render mounted, frozen at its last props,
+over the incoming one for the length of `handoverPlan` (`client/handover.ts`,
+pure: which layer shows from when to when, for `open` and `close`, wall and
+phone). The spans go to CSS as delays set once at the change, so the outgoing
+fade and the scores beat's first row run from the same paint; the component
+keeps two timers, for the held headline's mask and for the unmount.
+`HANDOVER` in `shared/wall.ts` holds the lengths, and `scoresLead` adds the
+close's dim and rise to the `rows` step of a beat that follows a match, on
+every surface and in the server's `scoresLeft`. A frozen review, and reduced
+motion, mount no outgoing layer.
+
 Arrival state (`State.arrival`: an open lobby or a block introduction) is public
 to every role, so `arrivalPresentation` in `shared/arrival.ts` serves the board and
 phone alike. The Hub owns a lobby directly: `openLobby`/`closeArrival` for a lobby bypass
