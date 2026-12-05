@@ -360,10 +360,18 @@ to reach its object goes out only when the lit stretch of that shaft, from
 where it brightens to the object, would run behind headline-sized text (text
 at least `HEADLINE` of the board's height, outside the marked objects;
 `ACROSS`, `BRIGHT` and `HEADLINE` in `client/rig.ts`, `data-out` on `.rig`).
-A beam that goes out fades on `--fast`. Outside a match, an aimed shaft and
-its fixture glow stay at the in-match faint level through the top band of the
-wall (`BAND`, the top 16%, where headers, status chips and a bill strip sit)
-and reach their full strength below it, on the way to the object. The key
+A beam that goes out fades on `--fast`. Outside a match, an aimed side whose
+header text (any text in the top fifth of the wall, `HEADER`: status chips,
+the stake, a bill strip's lines) sits in its fixture glow or along its shaft
+gathers: the shaft starts at a few percent at the fixture and rises smoothly
+to its strength at the object by about four fifths of the way, so the eye
+finds no start and travels down to the object, and the fixture glow stays
+full except behind that text, where glow and shaft drop to about an eighth
+with a soft edge. The frame keeps its light source while header text sits on
+quiet ground (see §1, “The light lands on its object”). A side with nothing in
+its light keeps its full glow and shaft. Each side is decided on its own
+whenever the mark or the header text changes (`inLight` in `client/rig.ts`),
+and a side that changes fades over `--rig-settle-dur`. The key
 pool centres on the object and sizes to it, never smaller than about a quarter
 of the wall (so a seat plate still gets a pool) and never larger than the
 object once the object is bigger than that, capped at the spot's pool; the
