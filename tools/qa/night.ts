@@ -485,6 +485,7 @@ try {
       await cast(`${game}-close`, 400, 4200, () => act({ a: 'closeMinigame' }), ...seen)
       if (game === 'tug') rick.cut()
     }
+    await rick.restore()
     await sleep(6000)
     await shot('quiz-title-after-match', B)
     await enter()
