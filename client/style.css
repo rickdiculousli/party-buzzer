@@ -3317,7 +3317,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   text-transform: uppercase;
 }
 .sketch-got.is-dense .sketch-plate.is-rest { font-size: min(var(--slot) * 0.62, 92cqw / (var(--chars) * 0.42)); }
-.sketch-plate.is-rest.is-few { padding: 0 0.45em; text-align: left; font-size: min(var(--slot) * 0.6, 92cqw / (var(--chars) * 0.42)); font-weight: 800; }
+.sketch-plate.is-rest.is-few { padding: 0 0.45em; text-align: left; color: color-mix(in srgb, var(--chalk) 60%, var(--stage)); font-size: min(var(--slot) * 0.6, 92cqw / (var(--chars) * 0.42)); font-weight: 800; }
 .sketch-got.is-dense .sketch-plate.is-rest.is-few { font-size: min(var(--slot) * 0.7, 92cqw / (var(--chars) * 0.42)); }
 .sketch-got:is(.is-mid, .is-dense) .sketch-plate.is-rest.is-few { --slot: 9.5cqh; }
 .sketch-plate__verb { font-weight: 600; font-size: 0.85em; }
