@@ -725,7 +725,8 @@ export function titleFor(state: State, m: Moment): TitleCard | null {
   return m === 'arrival:introduction' || m === 'block:title' ? titleCardOf(state) : null
 }
 
-export const SCORES_SCHEDULE = { rows: 700, count: 1900, climb: 1300, call: 2900 }
+export const SCORES_SCHEDULE = { rows: 700, count: 400, climb: 1300, call: 2900 }
+export const SCORES_COUNT = { span: 1500, min: 300, max: 800 }
 
 export type ScoresStep = 'rows' | 'count' | 'climb' | 'call'
 
@@ -750,20 +751,45 @@ export type ScoresCall =
 
 export type ScoresWall = { id: string; at: number; title: string; rows: ScoresRow[]; call: ScoresCall }
 
-const stepsOf = (beat: Pick<ScoresBeat, 'gains'>): ScoresStep[] =>
-  Object.keys(beat.gains).length ? ['rows', 'count', 'climb', 'call'] : ['rows', 'call']
+type ScoresClock = Pick<ScoresBeat, 'gains' | 'still'>
 
-export function scoresStep(beat: Pick<ScoresBeat, 'gains'>, elapsedMs: number): { step: ScoresStep | 'over'; until: number } {
+export const countSlotMs = (gainers: number) =>
+  Math.round(Math.min(SCORES_COUNT.max, Math.max(SCORES_COUNT.min, SCORES_COUNT.span / Math.max(1, gainers))))
+
+const gainersOf = (beat: ScoresClock) => Object.values(beat.gains).filter((g) => g !== 0).length
+
+const stepsOf = (beat: ScoresClock): ScoresStep[] =>
+  Object.keys(beat.gains).length === 0 ? ['rows', 'call'] : beat.still ? ['rows', 'count', 'call'] : ['rows', 'count', 'climb', 'call']
+
+const stepMs = (beat: ScoresClock, step: ScoresStep) =>
+  SCORES_SCHEDULE[step] + (step === 'count' ? gainersOf(beat) * countSlotMs(gainersOf(beat)) : 0)
+
+export function scoresStep(beat: ScoresClock, elapsedMs: number): { step: ScoresStep | 'over'; until: number } {
   let until = 0
   for (const step of stepsOf(beat)) {
-    until += SCORES_SCHEDULE[step]
+    until += stepMs(beat, step)
     if (elapsedMs < until) return { step, until }
   }
   return { step: 'over', until: Infinity }
 }
 
+export function scoresStart(beat: ScoresClock, step: ScoresStep | 'over'): number {
+  const steps = stepsOf(beat)
+  let at = 0
+  for (const s of ['rows', 'count', 'climb', 'call'] as const) {
+    if (s === step) return at
+    if (steps.includes(s)) at += stepMs(beat, s)
+  }
+  return at
+}
+
+export function scoresStill(state: State): boolean {
+  const rows = scoresOf(state)?.rows ?? []
+  return rows.every((r, i) => i === 0 || rows[i - 1]!.after >= r.after)
+}
+
 export function scoresLeft(beat: ScoresBeat | undefined, now: number): number {
-  return beat ? Math.max(0, beat.at + stepsOf(beat).reduce((n, step) => n + SCORES_SCHEDULE[step], 0) - now) : 0
+  return beat ? Math.max(0, beat.at + scoresStart(beat, 'over') - now) : 0
 }
 
 function scoresUp(state: State, local: Local): boolean {
@@ -815,10 +841,10 @@ export function mine(scores: ScoresWall, key: string): { gain: number; place: nu
   const level = others.find((r) => r.after === me.after)
   const above = others.filter((r) => r.after > me.after).sort((a, b) => a.after - b.after)[0]
   const gap = level
-    ? `level with ${level.name}`
+    ? `Level with ${level.name}`
     : above
       ? `${above.after - me.after} behind ${above.name}`
-      : others.length ? `leading by ${me.after - Math.max(...others.map((r) => r.after))}` : ''
+      : others.length ? `Leading by ${me.after - Math.max(...others.map((r) => r.after))}` : ''
   return { gain: me.gain, place: me.placeAfter, moved: me.moved, gap }
 }
 

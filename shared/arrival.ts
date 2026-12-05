@@ -140,6 +140,7 @@ export function titleWaits(state: State, blockAt: number | null, blocking: boole
   const block = blockAt === null ? undefined : state.setlist?.blocks[blockAt]
   const minigame = !!block && isMinigameId(block.game)
   const ready = state.minigame?.phase === 'ready' ? state.minigame : undefined
+  if (ready?.checkpoint) return `Waiting for the host to resume from ${ready.checkpoint.label}`
   if (ready) return block?.game === ready.id && autoPrepares(state, block) ? 'Starts when everyone is ready' : 'Waiting for the host to start'
   const itself = blocking ? state.autoplay.on && blockAt !== null && blockAt > 0 : !!block && (minigame ? autoPrepares(state, block) : state.autoplay.on && !!block.pack)
   if (itself) return 'Starting in a moment'

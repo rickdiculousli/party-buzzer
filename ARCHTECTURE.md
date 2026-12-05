@@ -703,7 +703,8 @@ ceremony's step; `useFinale` re-renders the board and the phones at each
 boundary on their synced clocks, so nothing writes state on a timer.
 The scores beat closing each block follows it too. `closeBlock` in
 `server/setlist.ts` writes `state.scoresBeat` (an id, the close time, the
-block's game, its `gains` by standings key and its `winners`) when a quiz block
+block's game, its `gains` by standings key, its `winners`, and `still` when no
+row changes position) when a quiz block
 advances past its last question and when any match closes, in the setlist or
 opened by hand. `blockGains` in `shared/recap.ts` sums the night's facts: the
 `verdict` facts of that block, back to the last fact of another block (so a
@@ -713,9 +714,14 @@ A close with no gains and no winners, or one that spends the setlist, leaves
 no beat. The beat is undo state and never written to disk; a phone sees it
 whole. `setSetlist`, `clearSetlist`, `setlistJump`, `clearNight`, `openLobby`
 and `arm` clear it, and the match close re-writes it after its own jump.
-`scoresStep` turns the elapsed time into the beat's step, `useScores` hands it
+`scoresStep` turns the elapsed time into the beat's step from the beat alone
+(the count lasts one slot per gainer, a `still` beat has no climb), so the
+server's `scoresLeft` and every surface agree; `useScores` hands it
 to `wallOf` as `Local.scoresStep` (`'over'` once it has run), and under
-autoplay the next introduction's timer adds `scoresLeft` to `introSec`.
+autoplay the next introduction's timer adds `scoresLeft` to `introSec` and
+the voice's line for that introduction waits the same `scoresLeft`. A match
+the night opened starts `READY_SHOWN_MS` after everyone is ready, so the last
+Ready is seen.
 `scoresOf` projects the beat as `Wall.scores` (`ScoresWall`: each row's
 before and after, gain, places and move, and the one call); the board draws it
 with `client/ScoresBeat.tsx` and a phone draws its own line, read through

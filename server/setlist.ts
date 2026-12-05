@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { SetlistBlock, HostAction, State } from '../shared/protocol.ts'
 import { isMinigameId } from '../shared/protocol.ts'
 import { blockGains, matchWinners, setlistSpent, type BlockEnd } from '../shared/recap.ts'
+import { scoresStill } from '../shared/wall.ts'
 
 export type Apply = (action: HostAction) => void
 
@@ -57,6 +58,7 @@ export function closeBlock(state: State, game: string, end: BlockEnd, now: numbe
   const winners = 'matchId' in end ? matchWinners(state.night, state, end.matchId) : []
   if (Object.keys(gains).length === 0 && winners.length === 0) return
   state.scoresBeat = { id: randomUUID(), at: now, game, gains, winners }
+  if (scoresStill(state)) state.scoresBeat.still = true
 }
 
 export function introduceBlock(state: State, force: boolean): void {

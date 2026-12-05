@@ -1,17 +1,36 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { SCORES_SCHEDULE } from '../shared/wall.ts'
+import { SCORES_SCHEDULE, scoresStart, scoresStep } from '../shared/wall.ts'
 import { BEAT, countSlot, leaveDelay, reached, slideMs } from './scores-beat.ts'
 
-test('gains count one row at a time inside the count step', () => {
+const paying = (gainers: number, still = false) => ({ gains: Object.fromEntries(Array.from({ length: gainers }, (_, i) => [`p${i}`, 100])), still })
+
+test('gains count one row at a time, each long enough to read, inside a count step that grows with the gainers', () => {
   for (const gainers of [1, 2, 3, 6, 12]) {
     const slots = Array.from({ length: gainers }, (_, i) => countSlot(gainers, i))
     slots.forEach((s, i) => {
+      assert.ok(s.ms >= 300, `${gainers} gainers: a row counts for at least 0.3 s`)
       if (i > 0) assert.ok(s.delay >= slots[i - 1]!.delay + slots[i - 1]!.ms, `${gainers} gainers: row ${i} starts after row ${i - 1} ends`)
     })
     const last = slots.at(-1)!
-    assert.ok(last.delay + last.ms <= SCORES_SCHEDULE.count, `${gainers} gainers finish before the climb`)
+    const beat = paying(gainers)
+    const step = scoresStart(beat, 'climb') - scoresStart(beat, 'count')
+    assert.equal(step, last.delay + last.ms + SCORES_SCHEDULE.count, `${gainers} gainers: the step ends a short hold after the last count`)
   }
+  assert.ok(scoresStart(paying(1), 'climb') < scoresStart(paying(3), 'climb'), 'one gainer does not wait out a count sized for three')
+})
+
+test('a block that moved no row skips the climb, and one that paid nobody skips the count too', () => {
+  const still = paying(2, true)
+  assert.equal(scoresStep(still, scoresStart(still, 'call') - 1).step, 'count')
+  assert.equal(scoresStep(still, scoresStart(still, 'call')).step, 'call')
+  assert.equal(scoresStart(still, 'over') - scoresStart(still, 'call'), SCORES_SCHEDULE.call)
+  const moved = paying(2)
+  assert.equal(scoresStep(moved, scoresStart(moved, 'climb')).step, 'climb')
+  assert.equal(scoresStart(moved, 'call') - scoresStart(moved, 'climb'), SCORES_SCHEDULE.climb)
+  const unpaid = { gains: {} }
+  assert.equal(scoresStep(unpaid, SCORES_SCHEDULE.rows).step, 'call')
+  assert.equal(scoresStep(unpaid, SCORES_SCHEDULE.rows + SCORES_SCHEDULE.call).step, 'over')
 })
 
 test('the row that lands highest lands last, and every slide ends inside the climb step', () => {

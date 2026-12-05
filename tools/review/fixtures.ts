@@ -4,7 +4,7 @@ import type { Conn } from '../../server/hub.ts'
 import type { State } from '../../shared/protocol.ts'
 import { closestAwards } from '../../shared/scoring.ts'
 import { HUE_ORDER, nextHue } from '../../shared/hues.ts'
-import { FINALE_SCHEDULE, SCORES_SCHEDULE } from '../../shared/wall.ts'
+import { FINALE_SCHEDULE, scoresStart, scoresStill, type ScoresStep } from '../../shared/wall.ts'
 import type { PracticeFeedback } from '../../client/arrival-feedback.ts'
 import { recordReaction, type TimedReaction } from '../../client/reactions.ts'
 import type { MinigameFrame, MinigameState, PokerFeedEntry, PokerPrivate, PokerSeatView, PokerShared, QuizReactKind, SetlistBlock } from '../../shared/protocol.ts'
@@ -476,12 +476,11 @@ export function makeReviewScenarios(): ReviewScenario[] {
       id: `review-${game}`, at: NOW, game, winners,
       gains: Object.fromEntries(state.players.flatMap((p, i) => (gains[i] ? [[p.id, gains[i]!]] : []))),
     }
+    if (scoresStill(state)) state.scoresBeat.still = true
     return state
   }
-  const { rows: ROWS_MS, count: COUNT_MS, climb: CLIMB_MS } = SCORES_SCHEDULE
-  const STEP_AT = { rows: 300, count: ROWS_MS + COUNT_MS - 200, climb: ROWS_MS + COUNT_MS + CLIMB_MS - 200, call: ROWS_MS + COUNT_MS + CLIMB_MS + 1500 }
-  const beatAt = (id: string, label: string, state: State, step: keyof typeof STEP_AT, phones = false): ReviewScenario => {
-    const elapsed = Object.keys(state.scoresBeat!.gains).length || step !== 'call' ? STEP_AT[step] : ROWS_MS + 1500
+  const beatAt = (id: string, label: string, state: State, step: ScoresStep, phones = false): ReviewScenario => {
+    const elapsed = step === 'rows' ? 300 : scoresStart(state.scoresBeat!, step) + (step === 'call' ? 1500 : 200)
     const scenario = build(id, label, state, at({ now: NOW + elapsed }))
     return phones ? scenario : { ...scenario, phones: [] }
   }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FINALE_SCHEDULE, SCORES_SCHEDULE, finaleCalled, finaleStep, finaleTiers, groovesAt, lastUp, mine, momentOf, phoneOf, scoresLeft, scoresOf, scoresStep, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
+import { FINALE_SCHEDULE, SCORES_SCHEDULE, countSlotMs, finaleCalled, finaleStep, finaleTiers, groovesAt, lastUp, mine, momentOf, phoneOf, scoresLeft, scoresOf, scoresStep, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
 import type { State } from './protocol.ts'
 
 const LOCAL: Local = { open: false, settled: true, retired: false }
@@ -1110,7 +1110,8 @@ function beaten(scores: Record<string, number>, gains: Record<string, number>, w
 }
 
 test('the scores beat runs rows, count, climb and call, or rows and call when the block paid nothing', () => {
-  const { rows, count, climb, call } = SCORES_SCHEDULE
+  const { rows, climb, call } = SCORES_SCHEDULE
+  const count = SCORES_SCHEDULE.count + countSlotMs(1)
   const paid = { gains: { a: 100 } }
   assert.deepEqual(scoresStep(paid, 0), { step: 'rows', until: rows })
   assert.deepEqual(scoresStep(paid, rows), { step: 'count', until: rows + count })
@@ -1188,8 +1189,8 @@ test('the call is a new leader, else a tie at the top, else the biggest climb, e
 
 test('a phone reads its own gain, place, move and gap from the scores wall', () => {
   const scores = scoresOf(beaten({ a: 900, b: 500, c: 500, d: 100 }, { b: 300, d: 100 }))!
-  assert.deepEqual(mine(scores, 'a'), { gain: 0, place: 1, moved: 0, gap: 'leading by 400' })
-  assert.deepEqual(mine(scores, 'b'), { gain: 300, place: 2, moved: 1, gap: 'level with Cy' })
+  assert.deepEqual(mine(scores, 'a'), { gain: 0, place: 1, moved: 0, gap: 'Leading by 400' })
+  assert.deepEqual(mine(scores, 'b'), { gain: 300, place: 2, moved: 1, gap: 'Level with Cy' })
   assert.deepEqual(mine(scores, 'd'), { gain: 100, place: 4, moved: 0, gap: '400 behind Cy' }, 'the nearest score above')
   assert.equal(mine(scores, 'zz'), null)
   const waiting = { frozen: false, barred: false, spectator: false, dead: false, won: false, pressed: false, armed: false, open: false, judging: false }
