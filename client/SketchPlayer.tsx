@@ -140,7 +140,7 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
       {drawing}
       <p class="sketch-card__word fx-rise">{sketch.word}</p>
     </>}
-    foot={drawer
+    foot={sketch.step === 'over' ? null : drawer
       ? sketch.correct.length
         ? <p class="sketch-phone__outcome">{sketch.correct.length} of {guessers.length} got it · <span class="is-paid">+{sketch.drawerPoints}</span></p>
         : <p class="sketch-phone__step">{sketch.end === 'pass' ? 'You passed' : 'Nobody got it'}</p>
