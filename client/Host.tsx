@@ -69,7 +69,7 @@ function MatchDesk({ state, act, now, frame, moves }: {
         : session.phase === 'playing' ? `${remaining} seconds left` : `${session.options.durationSec} second match`}</p>
       {session.phase === 'ready' && game.picksTeams && <p class="muted">Players pick sides on their phones.</p>}
       {readyAsked(state) && <p class="muted readout">{readyCount(state)} of {state.players.filter((p) => p.connected).length} ready</p>}
-      <p class="muted">{session.participants.length} players in this match</p>
+      {session.participants.length > 0 && <p class="muted">{session.participants.length} players in this match</p>}
       {headline && <p class="host__headline">{headline}</p>}
       {session.status?.filter((line) => line.role !== 'headline').map((line) => <p key={line.text}>
         {line.text}{line.until !== undefined && <> · <span class="readout">{clockLeft(line.until - now())}</span></>}
