@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { MinigameFrame, State } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
-import { allAbove, rightFrom, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, fmtTime, pushChat, rankOf, sketchLight, GOT_LIGHT_MS, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
+import { allAbove, rightFrom, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, fmtTime, pushChat, rankOf, sketchLight, wordSpans, GOT_LIGHT_MS, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
@@ -130,6 +130,11 @@ test('a rank is shared by tied scores and given only to scores above zero', () =
   const scores = [98, 86, 86, 40, 0, 0]
   assert.deepEqual(scores.map((s) => rankOf(scores, s)), [1, 2, 2, 4, 0, 0])
   assert.deepEqual([0, 0, 0].map((s) => rankOf([0, 0, 0], s)), [0, 0, 0])
+})
+
+test('blanks split into words that keep their place in the phrase', () => {
+  assert.deepEqual(wordSpans('_c_ __e_m'), [{ from: 0, chars: ['_', 'c', '_'] }, { from: 4, chars: ['_', '_', 'e', '_', 'm'] }])
+  assert.deepEqual(wordSpans(''), [])
 })
 
 test('the rail names a few players and counts a crowd', () => {

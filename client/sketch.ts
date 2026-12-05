@@ -131,6 +131,15 @@ export function pushChat(lines: ChatLine[], incoming: ChatLine[], max: number): 
 
 export const DENSE_FROM = 6
 
+export function wordSpans(text: string): { from: number; chars: string[] }[] {
+  let from = 0
+  return text.split(' ').map((word) => {
+    const span = { from, chars: [...word] }
+    from += span.chars.length + 1
+    return span
+  }).filter((span) => span.chars.length)
+}
+
 export const rankOf = (scores: number[], score: number): number => score > 0 ? 1 + scores.filter((s) => s > score).length : 0
 const NAMED_UP_TO = 4
 

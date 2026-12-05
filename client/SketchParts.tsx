@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { MAX_STROKE_POINTS, quantizePoint, type InkPoint, type InkStrokeView } from '../shared/protocol.ts'
 import { DRAFT_MS, FORCE_MS, draftClear, draftStroke, draftUndo, liveDraft, strokePath, type InkDraft } from './ink.ts'
 import { HoldButton, PenIcon } from './InkParts.tsx'
-import { CHAT_SLIDE_MS, DENSE_FROM, LAST_SECONDS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtTime, ordinal, pushChat, rankOf, secondsLeft, whoLine, wipeCut, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
+import { CHAT_SLIDE_MS, DENSE_FROM, LAST_SECONDS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtTime, ordinal, pushChat, rankOf, secondsLeft, whoLine, wipeCut, wordSpans, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
 import { play } from './sound.ts'
 import { haptic } from './haptics.ts'
 import { CountUp, ScoreChange, reduced, useFlip } from './fx.tsx'
@@ -45,11 +45,11 @@ export function useSketchCues(frame: SketchView | null, who: string | null) {
 export function Blanks({ text, word, class: cls = '' }: { text: string; word?: string; class?: string }) {
   const letters = word ? [...word] : []
   return <p class={`sketch-blanks ${cls}`} aria-label={word ?? `${text.split('_').length - 1} letters hidden`}>
-    {[...text].map((ch, i) => ch === ' '
-      ? <span key={i} class="sketch-blanks__gap" />
-      : ch === '_' && letters[i]
-        ? <span key={`${i}:${letters[i]}`} class="sketch-blanks__slot is-filled fx-pop">{letters[i]}</span>
-        : <span key={i} class="sketch-blanks__slot">{ch === '_' ? '' : ch}</span>)}
+    {wordSpans(text).map(({ from, chars }) => <span key={from} class="sketch-blanks__word">
+      {chars.map((ch, j) => ch === '_' && letters[from + j]
+        ? <span key={`${j}:${letters[from + j]}`} class="sketch-blanks__slot is-filled fx-pop">{letters[from + j]}</span>
+        : <span key={j} class="sketch-blanks__slot">{ch === '_' ? '' : ch}</span>)}
+    </span>)}
   </p>
 }
 
