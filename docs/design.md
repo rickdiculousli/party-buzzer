@@ -1548,7 +1548,7 @@ mounts the win finished.
 "Your move" on the now card is an outlined tag in the team's colour, like the
 role tag beside it, and the letter key ("First letter", "Next letter") has a
 face tinted in the team's colour with a chalk label. Every step opens with the now card (`NowCard`, `.ink-now`):
-"Your move" as a filled label in the team colour on a tinted panel with a
+the "Your move" tag on a tinted panel with a
 thick team edge, or "Waiting" dim on a hairline panel, then one sentence in
 the display face. `nowLine` is the only source of those sentences. A vote is a
 whole row (`VoteRow`, at least 3.5rem tall): a check slot, the body, and a

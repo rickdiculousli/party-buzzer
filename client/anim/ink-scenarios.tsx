@@ -107,7 +107,7 @@ export const INK_SCENARIOS: Scenario[] = [
     id: 'ink-phone-turn',
     family: 'Phone',
     label: 'Ink: your team’s turn',
-    note: 'Waiting while Moon votes, then Sun’s turn: the now card lights in the team colour and says Your move; Bo’s vote fills Ask with a check, and Cy’s touch on Guess shows as a name in the row’s right gutter and fades, never over the label.',
+    note: 'Waiting while Moon votes, then Sun’s turn: the now card lights in the team colour and carries the outlined Your move tag; Bo’s vote fills Ask with a check, and Cy’s touch on Guess shows as a name in the row’s right gutter and fades, never over the label.',
     subject: '.ink-vote',
     dials: [],
     render: (lead) => <InkTurn lead={lead} />,
