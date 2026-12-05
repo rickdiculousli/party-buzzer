@@ -1,8 +1,8 @@
 import type { MinigameBoardProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useRef } from 'preact/hooks'
 import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchPoints, SketchStandings, useSketchCues, useSketchStrokes, type SketchRow } from './SketchParts.tsx'
-import { COUNT_AFTER_MS, SKETCH_RULES, holdScores, revealTone, secondsLeft, type TurnScores } from './sketch.ts'
+import { SKETCH_RULES, revealBeat, revealTone, secondsLeft, turnBefore } from './sketch.ts'
 import { JoinCode } from './JoinCode.tsx'
 import { colorForPlayer, playerName, setlistPosition, standings } from './ui.ts'
 
@@ -16,17 +16,8 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   const place = setlistPosition(state) ?? 'Sketch'
   const seen = useRef({ turn: '', seq: 0 })
   const drawn = useRef({ turn: '', seq: 0 })
-  const held = useRef<TurnScores>({ turn: '', start: {}, before: null })
-  const [counted, setCounted] = useState('')
   const turnKey = sketch ? `${sketch.matchId}:${sketch.turn}` : ''
   const choosing = sketch?.step === 'choosing'
-  if (sketch && session.phase === 'playing') held.current = holdScores(held.current, turnKey, sketch.scores)
-  const holding = choosing && !!held.current.before && counted !== turnKey
-  useEffect(() => {
-    if (!holding) return
-    const timer = setTimeout(() => setCounted(turnKey), COUNT_AFTER_MS)
-    return () => clearTimeout(timer)
-  }, [holding, turnKey])
 
   if (session.phase === 'results') {
     const results = session.results ?? []
@@ -63,7 +54,10 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
     <SketchStandings title="Standings" rows={standings(state)} join={join} />
   </main>
 
-  const rows = Object.entries(holding ? { ...sketch.scores, ...held.current.before } : sketch.scores)
+  const quiet = choosing || sketch.step === 'over'
+  const beat = sketch.step === 'reveal' ? revealBeat(sketch.endsAt, sketch.serverTime) : null
+  const tally = quiet || beat === 'before' || beat === 'count'
+  const rows = Object.entries(beat === 'before' ? turnBefore(sketch) : sketch.scores)
     .map(([id, score]) => rowOf(id, score))
     .sort((a, b) => b.score - a.score || (a.key < b.key ? -1 : 1))
   const drawer = <span class="sketch-name" style={{ '--id': colorForPlayer(state, sketch.drawer) }}>{nameOf(sketch.drawer)}</span>
@@ -76,7 +70,6 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   const drawMs = (session.options.drawSec ?? 80) * 1000
   const resting = sketch.step === 'drawing' && sketch.endsAt - sketch.serverTime > drawMs / 3
 
-  const quiet = sketch.step === 'choosing' || sketch.step === 'over'
   const drawing = sketch.step === 'drawing'
   const empty = !strokes.length && !sketch.live?.length
   const unsigned = drawing && empty
@@ -111,7 +104,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
             </div>}
           </div>
           <div class="sketch-column">
-            {quiet
+            {tally
               ? <SketchPoints rows={rows} />
               : <SketchGot
                 correct={sketch.correct}
@@ -120,7 +113,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
                 colorOf={(id) => colorForPlayer(state, id)}
                 payout={sketch.word ? { drawer: sketch.drawer, points: sketch.drawerPoints, end: sketch.end } : undefined}
               />}
-            {!quiet && <SketchChat turn={turnKey} misses={sketch.misses} nameOf={nameOf} colorOf={(id) => colorForPlayer(state, id)} />}
+            {!tally && <SketchChat turn={turnKey} misses={sketch.misses} nameOf={nameOf} colorOf={(id) => colorForPlayer(state, id)} />}
             {join && <JoinCode small />}
           </div>
         </div>

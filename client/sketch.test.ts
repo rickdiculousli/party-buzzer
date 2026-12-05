@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtTime, holdScores, plateStep, pushChat, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
+import { REVEAL_TICKS, STEP_MS } from '../server/minigames/sketch/world.ts'
+import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtTime, plateStep, pushChat, REVEAL_MS, revealBeat, turnBefore, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
@@ -130,15 +131,21 @@ test('places and times read the way the board shows them', () => {
   assert.equal(fmtTime(4_730), '4.7s')
 })
 
-test('the next choosing state holds the points from before the last turn, and the first turn holds none', () => {
-  const none = { turn: '', start: {}, before: null }
-  const first = holdScores(none, 'm:0', { ada: 0, bo: 0 })
-  assert.equal(first.before, null)
-  const midTurn = holdScores(first, 'm:0', { ada: 98, bo: 0 })
-  assert.equal(midTurn, first)
-  const second = holdScores(midTurn, 'm:1', { ada: 98, bo: 40 })
-  assert.deepEqual(second.before, { ada: 0, bo: 0 })
-  assert.deepEqual(holdScores(second, 'm:2', { ada: 150, bo: 40 }).before, { ada: 98, bo: 40 })
+test('the reveal shows the turn\'s plates, then the totals before the turn, then the count', () => {
+  assert.equal(REVEAL_MS, REVEAL_TICKS * STEP_MS)
+  const at = (into: number) => revealBeat(10_000 + REVEAL_MS, 10_000 + into)
+  assert.deepEqual([0, 2_399].map(at), ['plates', 'plates'])
+  assert.deepEqual([2_400, 2_999].map(at), ['before', 'before'])
+  assert.deepEqual([3_000, 4_990, 6_000].map(at), ['count', 'count', 'count'])
+})
+
+test('the totals before a turn are the scores less what the turn paid', () => {
+  const correct = [{ seq: 1, player: 'ada', ms: 2_000, points: 98 }, { seq: 2, player: 'cy', ms: 9_000, points: 90 }]
+  assert.deepEqual(
+    turnBefore({ scores: { ada: 198, bo: 40, cy: 90, eve: 150 }, correct, drawer: 'eve', drawerPoints: 50 }),
+    { ada: 100, bo: 40, cy: 0, eve: 100 },
+  )
+  assert.deepEqual(turnBefore({ scores: { ada: 5, eve: 7 }, correct: [], drawer: 'eve', drawerPoints: 0 }), { ada: 5, eve: 7 })
 })
 
 test('blanks split into words that keep their place in the phrase', () => {
