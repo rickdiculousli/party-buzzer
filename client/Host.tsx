@@ -7,7 +7,7 @@ import type { HostAction, State } from '../shared/protocol.ts'
 import { goOf, type GoSend, type Moves } from '../shared/go.ts'
 import { deskBoardOf, deskCastOf, deskNowOf } from '../shared/desk.ts'
 import { setMix } from './sound.ts'
-import { ASLEEP_MS, keyHit, shiftAlone, type KeyContext, type Panel } from './hostKeys.ts'
+import { ASLEEP_MS, keyHit, shiftAlone, stepFor, type KeyContext, type Panel } from './hostKeys.ts'
 import { DeskWall } from './DeskWall.tsx'
 import { DeskGo, type Extra } from './DeskGo.tsx'
 import { DeskRoom } from './DeskRoom.tsx'
@@ -168,7 +168,7 @@ export function Host() {
       if (!hit) return
       e.preventDefault()
       if ('panel' in hit) setPanel(hit.panel)
-      else if ('refused' in hit) setSaid(REFUSAL_TEXT[hit.refused])
+      else if ('refused' in hit) setSaid(moves.primary && stepFor(key, moves) === moves.primary ? `Nothing happened: ${moves.primary.label} is off.` : REFUSAL_TEXT[hit.refused])
       else sendStep(hit.send)
     }
     const drop = () => { shift.current = null }

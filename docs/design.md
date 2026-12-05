@@ -1837,9 +1837,9 @@ as a tooltip. A press of a refused step's key, Space included, or a click on
 it sends no message and puts the reason on the line under the slot in
 tungsten for a few seconds, because a host with a hand on the keyboard never
 sees a tooltip; that outlined line appears only as the answer to a press.
-When the refused press is Space itself, the plate already holds the reason,
-so the plate takes the tungsten outline for those seconds and the line stays
-empty: one sentence, said once. When the night offers several steps and no single go
+When the refused press is Space itself the plate already holds the reason, so
+the line says only that nothing happened and which step is off. The slot is
+never lit for a refusal: amber in the slot means Space is live. When the night offers several steps and no single go
 (after the finale: Keep playing, Replay finale, New night), those steps take
 the slab's place.
 
