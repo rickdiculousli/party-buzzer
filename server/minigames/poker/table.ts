@@ -1,4 +1,4 @@
-import { pokerDealSpan, type PlayerId, type PokerFeedEntry } from '../../../shared/protocol.ts'
+import { pokerDealSpan, POKER_SHOWDOWN_MS, type PlayerId, type PokerFeedEntry } from '../../../shared/protocol.ts'
 import { mulberry32 } from '../../../shared/random.ts'
 import type { InputOutcome } from '../definition.ts'
 import { shuffle } from '../shuffle.ts'
@@ -9,7 +9,7 @@ import { awardPots, buildPots } from './pots.ts'
 import type { Legal, PokerAction, PokerCheckpoint, PokerOptions, PokerWorld, Seat } from './types.ts'
 
 export const STEP_MS = 50
-export const PACE = { dealLandMs: 500, revealMs: 1200, runoutMs: 2500, showdownMs: 5000, muckMs: 4000, awayShotMs: 2000 }
+export const PACE = { dealLandMs: 500, revealMs: 1200, runoutMs: 2500, showdownMs: POKER_SHOWDOWN_MS, muckMs: 4000, awayShotMs: 2000 }
 const FEED_MAX = 20
 
 const ticks = (ms: number) => Math.round(ms / STEP_MS)
@@ -237,6 +237,11 @@ function gather(w: PokerWorld): void {
   w.actor = null
   w.actBy = null
   const dealt = w.seats.filter((seat) => seat.hole)
+  const [top, second] = [...dealt].sort((a, b) => b.contributed - a.contributed)
+  if (top.contributed > second.contributed) {
+    top.stack += top.contributed - second.contributed
+    top.contributed = second.contributed
+  }
   w.pots = buildPots(
     Object.fromEntries(dealt.map((seat) => [seat.player, seat.contributed])),
     dealt.filter((seat) => seat.folded).map((seat) => seat.player),

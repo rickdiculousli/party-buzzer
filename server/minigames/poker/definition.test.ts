@@ -21,6 +21,8 @@ test('hole cards are private', () => {
       assert.equal(shows(poker.playerFrame(w, other, clock), id), other === id, `${other} sees ${id}`)
     }
   }
+  const late = poker.playerFrame(w, 'zed', clock) as { seats: unknown[]; hole: unknown; legal: unknown }
+  assert.deepEqual([late.seats.length, late.hole, late.legal], [3, null, null], 'a player without a seat watches the table')
 })
 
 test('malformed raise amounts are dropped or refused', () => {

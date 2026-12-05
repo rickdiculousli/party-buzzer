@@ -2,7 +2,7 @@ import './stage.css'
 import type { RefObject } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import { reduced } from './fx.tsx'
-import { aimOf, type Box } from './rig.ts'
+import { HEADLINE, aimOf, type Box } from './rig.ts'
 import type { Light } from '../shared/wall.ts'
 
 export type RigBeam = { color?: string; cut?: boolean }
@@ -43,6 +43,25 @@ function marked(board: HTMLElement) {
   return [board.querySelector('[data-rig-target="left"]'), board.querySelector('[data-rig-target="right"]')]
 }
 
+const ON = ['--rig-on', '--rig-on-shade', '--rig-on-spill']
+const WAS = ['--rig-was', '--rig-was-shade', '--rig-was-spill']
+const FROM = ['lit', 'flare', 'ink']
+
+function headlines(board: Element, marks: (Element | null)[], at: DOMRect): Box[] {
+  const blocks: Box[] = []
+  const walk = document.createTreeWalker(board, NodeFilter.SHOW_TEXT)
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const el = n.parentElement
+    if (!el || !n.textContent?.trim() || marks.some((m) => m?.contains(el))) continue
+    if (parseFloat(getComputedStyle(el).fontSize) < HEADLINE * at.height) continue
+    const range = document.createRange()
+    range.selectNodeContents(n)
+    const b = range.getBoundingClientRect()
+    blocks.push({ x: b.left - at.left, y: b.top - at.top, w: b.width, h: b.height })
+  }
+  return blocks
+}
+
 function useAim(rig: RefObject<HTMLElement>) {
   useLayoutEffect(() => {
     const el = rig.current
@@ -51,7 +70,7 @@ function useAim(rig: RefObject<HTMLElement>) {
     let frame = 0
     let watched: Element[] = []
     let last: (Element | null)[] = [null, null]
-    let lit = new Map<HTMLElement, string>()
+    let lit = new Map<HTMLElement, string[]>()
     const sizes = new ResizeObserver(() => soon())
     const measure = () => {
       frame = 0
@@ -65,12 +84,22 @@ function useAim(rig: RefObject<HTMLElement>) {
       const now = new Set([l, r].filter((t): t is HTMLElement => t instanceof HTMLElement))
       for (const [t, face] of lit) {
         if (now.has(t) || !t.isConnected) continue
-        t.style.setProperty('--rig-was', face)
+        const cs = getComputedStyle(t)
+        for (const p of FROM) t.style.setProperty(`--rig-from-${p}`, cs.getPropertyValue(`--rig-${p}`))
+        WAS.forEach((p, i) => t.style.setProperty(p, face[i]))
+        t.removeAttribute('data-rig-lit')
         t.setAttribute('data-rig-leaving', '')
       }
-      lit = new Map([...now].map((t) => {
+      for (const t of now) {
+        if (lit.has(t)) continue
+        if (t.hasAttribute('data-rig-leaving')) t.style.setProperty('--rig-from-lit', getComputedStyle(t).getPropertyValue('--rig-lit'))
+        else t.style.removeProperty('--rig-from-lit')
         t.removeAttribute('data-rig-leaving')
-        return [t, getComputedStyle(t).boxShadow]
+        t.setAttribute('data-rig-lit', '')
+      }
+      lit = new Map([...now].map((t) => {
+        const cs = getComputedStyle(t)
+        return [t, ON.map((p) => cs.getPropertyValue(p))]
       }))
       if (!l && !r) {
         last = [null, null]
@@ -82,7 +111,7 @@ function useAim(rig: RefObject<HTMLElement>) {
         const b = t?.getBoundingClientRect()
         return b && b.width && b.height ? { x: b.left - at.left, y: b.top - at.top, w: b.width, h: b.height } : null
       }
-      const aim = aimOf(at.width, at.height, box(l), box(r))
+      const aim = aimOf(at.width, at.height, box(l), box(r), headlines(board, [l, r], at))
       if (!aim) return el.removeAttribute('data-aim')
       const px = (n: number) => `${n.toFixed(1)}px`
       for (const [side, s] of [['l', aim.l], ['r', aim.r]] as const) {
@@ -92,6 +121,7 @@ function useAim(rig: RefObject<HTMLElement>) {
         el.style.setProperty(`--rig-${side}-reach`, s.reach.toFixed(4))
         el.style.setProperty(`--rig-${side}-enter`, s.enter.toFixed(4))
         el.style.setProperty(`--rig-${side}-narrow`, s.narrow.toFixed(4))
+        el.style.setProperty(`--rig-${side}-band`, s.band.toFixed(4))
       }
       const out = [aim.l?.out && 'l', aim.r?.out && 'r'].filter(Boolean).join(' ')
       if (out) el.setAttribute('data-out', out)
@@ -113,7 +143,8 @@ function useAim(rig: RefObject<HTMLElement>) {
       const t = e.target as HTMLElement
       if (e instanceof AnimationEvent && e.animationName === 'rig-leave') {
         t.removeAttribute('data-rig-leaving')
-        t.style.removeProperty('--rig-was')
+        for (const p of WAS) t.style.removeProperty(p)
+        for (const p of FROM) t.style.removeProperty(`--rig-from-${p}`)
       }
       if (!el.contains(t)) soon()
     }

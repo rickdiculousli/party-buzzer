@@ -356,8 +356,14 @@ there: both beams converge on the box's centre and each shaft ends on the
 object, at the far edge of its face, rather than running on past it, and is
 no wider there than twice the object's short side, so a seat plate takes a
 narrow shaft. A beam whose shaft would cross more than half the wall's width
-to reach its object goes out (`ACROSS` in `client/rig.ts`, `data-out` on
-`.rig`), so an object near one side is lit by the near fixture alone. The key
+to reach its object goes out only when the lit stretch of that shaft, from
+where it brightens to the object, would run behind headline-sized text (text
+at least `HEADLINE` of the board's height, outside the marked objects;
+`ACROSS`, `BRIGHT` and `HEADLINE` in `client/rig.ts`, `data-out` on `.rig`).
+A beam that goes out fades on `--fast`. Outside a match, an aimed shaft and
+its fixture glow stay at the in-match faint level through the top band of the
+wall (`BAND`, the top 16%, where headers, status chips and a bill strip sit)
+and reach their full strength below it, on the way to the object. The key
 pool centres on the object and sizes to it, never smaller than about a quarter
 of the wall (so a seat plate still gets a pool) and never larger than the
 object once the object is bigger than that, capped at the spot's pool; the
@@ -365,19 +371,25 @@ floor glow leans part of the way toward it. Split beams take a side each:
 `data-rig-target="left"` and `"right"` aim the left and the right beam at their
 own objects. With one side marked, the other side's beam goes out and the pool
 sits under the marked object; with both marked there is no shared pool, since
-it would light the gap between them; with neither marked the beams keep their
+it would light the gap between them. Under split beams the floor glow takes
+each marked side's colour under its own object and stays dark in the gap; with
+one side marked, only that side's. With neither marked the beams keep their
 halves of the wall. Without split beams only an unqualified mark (any other value, or
 none) counts, and the first one in document order wins; with split beams an
-unqualified mark is ignored. When the mark moves to another element, the light
-leaves, crosses and lands, one after another over `--rig-settle-dur`: the face
-it leaves fades over the first half, easing in; the beams, the pool and the
-floor travel with both ends eased (`--rate-even`) and cross at about two
-thirds strength (`--rig-travel`, dipped by `data-travel` on `.rig`); the new
-face lights from just under halfway, overshoots to about one and a half times
-its settled level and settles. At every moment one of the leaving face, the
-light in the gap and the arriving face is at least half the settled face, and
-the light in the gap is never brighter than a face. Under reduced motion they
-cut. With no mark the rig aims exactly as above.
+unqualified mark is ignored. When the mark moves to another element, the two
+faces cross-fade over `--rig-settle-dur`: the face it leaves starts to fall at
+once and falls steadily over most of the settle, its text stepping down with
+it; the beams, the pool and the floor reach the new object in the first third
+(`--ease`), dimmed while they cross (`--rig-travel`, dipped by `data-travel`
+on `.rig`), before the new face is half lit; the new face starts to rise at
+about a fifth of the settle, while the old one is still lit, and as it reaches
+full, when its text reaches full chalk, it flares to about one and a half times
+its settled level, holds under a tenth of a second and is back to settled
+within a fifth of a second. The two faces overlap around the middle, and at no
+moment do both sit below half their settled level. A mark that moves again
+mid-swing takes each face over from its current level, so a face flares at
+most once per arrival. Under reduced motion they cut. With no mark the rig
+aims exactly as above.
 
 The stage measures on mount, when a mark appears, moves or leaves, or the
 board's split changes (one `MutationObserver` on the board), when the board or
@@ -408,9 +420,12 @@ past its edge; all of it sits over the background and under the content. The
 default sits in `:where()`, so it has no specificity: an area restyles its own
 lit face with one ordinary rule that reads the same properties, and an element
 that already has a `box-shadow` composes the light into it that way. The
-landing animates `--rig-lit` and `--rig-flare` (`rig-land`); the stage keeps
-each lit face's settled shadow, and the face the light leaves fades from it
-(`data-rig-leaving`, `--rig-was`). An unmarked panel keeps its own colour.
+stage marks a lit face `data-rig-lit`, and its landing animates `--rig-lit`
+and `--rig-flare` (`rig-land`); the stage keeps each lit face's colours, and
+the face the light leaves keeps them while `--rig-lit` falls to zero
+(`data-rig-leaving`, `--rig-was`, `--rig-was-shade`, `--rig-was-spill`). Each
+animation starts from the level the face had when the mark moved
+(`--rig-from-lit`, `--rig-from-flare`, `--rig-from-ink`). An unmarked panel keeps its own colour.
 
 **Text steps down with its light.** While the light names an object and an
 object is marked, the board sets `--rig-ink` to 0.6 and a marked object sets
@@ -1354,13 +1369,16 @@ alert is always laid out and only hidden.
 #### Poker — the late room (`.felt`, `.poker-card`, `.poker-rail`)
 
 A card room after midnight: one lamp over the table, felt to every edge, dark
-all round. There is no rail and no table border on either surface; the cloth
-runs off the screen and a vignette drops it into `--felt-rim`, so the table
-feels bigger than the screen. The felt is layered, not flat: `--felt-grain`
+all round. There is no rail and no table border on either surface. On the phone
+the cloth runs off the screen and a vignette drops it into `--felt-rim`, so the
+table feels bigger than the screen. On the board the cloth (`.felt--stage`, `.felt__cloth`) fades out at its
+edges into the dark room, and the lamp is the table's only key. The felt is
+layered, not flat: `--felt-grain`
 (fine noise), `--felt-nap` (a faint directional sheen) and `--felt-mottle`
 (slow blotches), all inline SVG noise, over a `--felt` to `--felt-deep`
 gradient. A warm lamp pool sits over the middle; on the board a second pool
-follows the player to act, and on the phone the lamp brightens on your turn.
+in the actor's colour follows the player to act, and on the phone the lamp
+brightens on your turn.
 
 Marks on the cloth are paint soaked into the pile, never UI type or a flat
 film: `FeltMark`, `FeltArc` and the betting line take `--felt-ink` casino
@@ -1371,9 +1389,10 @@ overlaid on it, and the felt's own grain and nap lie over it at the felt's
 scale (`PaintPile` does the same inside SVG), so a painted stroke is never a
 flat colour. A soft
 `--felt-press` shadow of the surrounding pile seats it in the cloth. The phone carries its two instructions on arcs, the way a table
-carries "insurance pays 2 to 1". The board has a painted betting line and the
-Party Buzzer mark in the middle, where the board cards and the pot lie on top
-of it as they would on a real table; no printed mark ever crosses another.
+carries "insurance pays 2 to 1". The board has a painted betting line; the
+Party Buzzer mark is painted on the table only while no hand is out, and
+gives way to the centre line during a hand. No printed mark ever crosses
+another.
 Every noise tile's frequency times its size is whole, so tiles meet without a
 seam, and the slow mottle is one untiled sheet.
 
@@ -1440,8 +1459,84 @@ change prints over a dark oval so it reads over the play.
 A player out of the tournament is stamped, not announced: a thin boxed word in
 faded `--stamp-ink`, masked by `--stamp-wear` so the rubber takes unevenly,
 across the lower edge of their dimmed name. It never floats on a plate or a
-shadow, because by then it is the least important thing on the table. Tunables live in `TOSS`; the harness's Poker
+shadow, because by then it is the least important thing on the table. Only
+during the bust's own beat is it fresh ink: full tally, unworn, at the stack's
+size, under a tally lamp at the seat. Tunables live in `TOSS`; the harness's Poker
 scenarios preview the deal and the three kinds of fold.
+
+**The hand's moment.** One pure function, `pokerMoment` in `client/poker.ts`,
+names where the hand is from facts every surface has: the deal, a player to
+act (and their last five seconds), an all in, the runout, the hands turning
+at a showdown, the winner's call, a bust, heads-up. Board, phone and the
+light all read it; no surface keeps its own ladder, and hole cards a phone
+must not see never enter it. The frame carries when a timed phase ends
+(`phaseEnds`), so the beats inside a showdown are read from the frame and the
+clock.
+
+**The board's centre.** Wall type on the table is 48 px or more at 1080.
+Two slots hold everything the room must read. The call slot, above the board
+cards, shows the pot (every chip in play, gathered or still in front of a
+seat, counting up as bets land, with main and side pots beside it) and gives
+way to a hero line when the table has something to call: "All in" in tally,
+blinds going up and "Heads up" in tungsten, the winner's name in their
+colour. The line, below the board cards, says the last action with the
+player's name in their colour ("Cy raises to 240") and, at the winner's call,
+the hand and the amount in brass, with any other winner and their amount
+beneath. Bets sit beside their seat's hole cards so both slots stay clear:
+each on the side toward the seat that acted before it, its chips clear of
+its own cards and nearer them than a neighbour's, its amount on the far
+side of the chips, with the clock ring on the other side. The dealer puck
+sits in front of its own seat's cards, toward the centre at a side seat,
+never in the gap between two players' things (section 1, "How a frame is
+read": nothing almost touches). A bet's amount shows when its chips land, and a call that
+closes the betting slides once, from the seat into the pot. A seat is a
+name, a stack at wall size and one row of notes; the notes, the "+N" stamp
+and the win % hang below the stack, so the name and stack never move. What
+a seat said clears when its betting round closes.
+
+**Whose turn.** The pool at the actor's seat takes their colour, their name
+steps up, and a ring beside the seat drains with their clock; its last five
+seconds are numerals with the tick. An away seat's short clock has neither.
+For 900 ms after a live all in the shover keeps the stepped-up name and the
+pool in their colour, and the next actor's pool, name step and ring wait;
+only the board's hand-off waits, not the actor's clock.
+
+**All in and the runout.** A shove slams "All in" in the call slot with its
+cue and the seat wears a tally tag, at the stack's size, in place of its
+stack. The tag reads the stack before the payout, not the paid stack, so every
+player who is all in wears it, and their phone's "All in" plate, until the
+winner's call and no tag tells the result early. A runout gives the call a beat: the chips go in, then the hands turn
+up. In a runout every seat in the hand is lit in its colour and the rest dim. Win % is a
+measurement: a cyan mono readout over a bar on one fixed track, never a
+state colour. A seat's % waits until its own cards have turned up, and each
+% waits until the card that changed it has turned face up.
+
+**The showdown's beats** fit inside the showdown the server already times.
+Hands turn one seat at a time with the winner last (a runout's hands are
+already up); the line keeps the last action until the call. Then the
+winner's name lands in the call slot with the hand and amount on the line
+and a brass lamp at each winner's seat, the pot slides to them a beat later,
+and their stack counts up and takes a brass "+N" stamp when the chips land, not when the
+frame arrives. A split pot names both winners; side pots name each winner
+with their amount at the stack's size. Board cards that do not play dim
+hard; a losing hand dims one step only, so the room can still read what it
+lost with. A bust takes the last beat: the seat is stamped with its
+place under a tally seat lamp before the next deal. The win cue plays with the
+call and the bust cue with the stamp. When a bust leaves two, "Heads up"
+and the two names are called as the next hand is dealt.
+
+**Poker's light** is the table's own (section 1, "Each game is its own
+world"): the stage's rig, its fixtures and its lit floor are left out of the
+match, so the board has no `light` function on its row. One lamp hangs over
+the felt. The seat to act is lit in its player's colour and is the only lit
+seat while a decision is open, so a seat that is all in shows its tag and
+takes no lamp while another player answers; in a runout every live seat takes
+a smaller lamp in its colour, so two players facing each other are two lit
+seats; a winner's seat is lit brass at the call and a bust's seat tally under
+its stamp. While one seat is the moment, the text on the seats that wait
+steps down, bet amounts sit a step under the stacks, folded seats lower
+still, and a seat that is out is the quietest thing on the felt with its old
+stamp faded.
 
 Every Poker surface takes the first frame it sees as its baseline: nothing older
 is animated or cued, a dealt hand is not dealt again, and board cards already
@@ -1449,7 +1544,9 @@ out lie face up and still, so a reload replays nothing. A phone reads the
 board's deal times (`dealTimes`) and turnover direction, and a street card waits
 for the board to turn it, so no phone shows a card before the room sees it. In
 a runout the river gets its own beat and the odds stay as the turn left them,
-since a full board's odds would name the winner while the river lands.
+since a full board's odds would name the winner while the river lands; the
+flop's and the turn's odds are held on each surface until their cards have
+turned (`oddsShown`).
 
 Nothing on the phone's table moves under a thumb: five board-card slots are
 always laid out, the raise sheet rises over the rail rather than replacing it,
@@ -2223,7 +2320,11 @@ disagree, the code is what gets renamed.
   tournament. The table is Poker's field. None of them is a round. Pressing the
   cards to see them is a **peek**, and folded cards pausing mid-table
   **linger**; neither is a hold. Players still contesting a pot are "in the
-  hand", never live.
+  hand", never live. The hand's **moment** is where the hand is (deal, act,
+  all in, runout, showdown, win, bust, heads-up). On the board the **call
+  slot** is the hero line above the board cards and the **line** is the one
+  below; a bare "call" in Poker is the bet, so the table naming a winner is
+  always "the winner's call".
 - **guess / drawer** — a guess is a typed answer in Sketch or Phantom Ink, or
   a player's number on a closest question (`round.guesses`), never a pick or a
   buzz; the drawer is the player drawing this Sketch turn.

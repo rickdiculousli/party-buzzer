@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
-import type { Card } from '../shared/protocol.ts'
-import { pokerClockCue, pokerCues, type PokerView } from './poker.ts'
+import type { Card, PokerShared } from '../shared/protocol.ts'
+import { pokerClockCue, pokerCues, pokerMoment, type PokerMoment, type PokerView } from './poker.ts'
 import { useSecondsLeft } from './useSocket.ts'
 import { play, type Cue } from './sound.ts'
 import { recipeFor, span } from './cues.ts'
@@ -63,6 +63,7 @@ export function PlayingCard({ card, up, hinge, peek, class: cls = '' }: { card: 
     style={hinge === undefined ? undefined : { '--hinge': hinge }}
     role="img"
     aria-label={showing ? cardName(card!) : 'face-down card'}
+    data-overlap
   >
     <span class="poker-card__shadow poker-card__shadow--contact" aria-hidden="true" />
     <span class="poker-card__shadow poker-card__shadow--ambient" aria-hidden="true" />
@@ -135,7 +136,7 @@ export function FeltMark({ text, class: cls = '' }: { text: string; class?: stri
 export function FeltArc({ text, bow, bend = 80, class: cls = '' }: { text: string; bow: 'up' | 'down'; bend?: number; class?: string }) {
   const id = useRef(`arc-${Math.random().toString(36).slice(2)}`).current
   const d = bow === 'up' ? `M24 ${bend - 2} Q200 -2 376 ${bend - 2}` : `M24 10 Q200 ${10 + bend} 376 10`
-  return <svg class={`felt-arc ${cls}`} viewBox={`0 0 400 ${bend + 8}`} role="img" aria-label={text}>
+  return <svg class={`felt-arc ${cls}`} viewBox={`0 0 400 ${bend + 8}`} {...(text ? { role: 'img', 'aria-label': text } : { 'aria-hidden': 'true' })}>
     <PaintPile id={`${id}-pile`} />
     <path id={id} d={d} fill="none" />
     <text class="felt-arc__press"><textPath href={`#${id}`} startOffset="50%" text-anchor="middle">{text}</textPath></text>
@@ -258,11 +259,47 @@ export function useSize<T extends HTMLElement>(): [(node: T | null) => void, { w
 
 export function usePokerCues(frame: PokerView | null, who: string | null) {
   const prev = useRef<PokerView | null>(null)
+  const later = useRef<(() => void)[]>([])
+  useEffect(() => () => { later.current.forEach((stop) => stop()); later.current = [] }, [frame?.matchId])
   useEffect(() => {
     if (!frame || !who) return
-    for (const { cue, offsetMs } of pokerCues(prev.current, frame, who)) play(cue, { offsetMs })
+    for (const { cue, offsetMs } of pokerCues(prev.current, frame, who)) {
+      const stop = play(cue, { offsetMs })
+      if (offsetMs) later.current.push(stop)
+    }
     prev.current = frame
   }, [frame, who])
+}
+
+export function Chips({ amount, ms = 500 }: { amount: number; ms?: number }) {
+  const shown = useRef(amount)
+  const [n, setN] = useState(amount)
+  useEffect(() => {
+    const from = shown.current
+    if (amount <= from || reducedMotion()) { shown.current = amount; setN(amount); return }
+    const t0 = performance.now()
+    let raf = 0
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms)
+      shown.current = Math.round(from + (amount - from) * (1 - (1 - k) ** 3))
+      setN(shown.current)
+      if (k < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [amount, ms])
+  return <span class="fx-count">{n.toLocaleString()}</span>
+}
+
+export function useMoment(view: PokerShared | null, now: () => number): PokerMoment | null {
+  const [, again] = useState(0)
+  const moment = view ? pokerMoment(view, now()) : null
+  useEffect(() => {
+    if (!moment?.until) return
+    const timer = setTimeout(() => again((n) => n + 1), Math.max(0, moment.until - now()) + 20)
+    return () => clearTimeout(timer)
+  }, [moment?.at, moment?.until])
+  return moment
 }
 
 export function ShotRing({ until, total, now, tick = false, class: cls = '' }: { until: number; total: number; now: () => number; tick?: boolean; class?: string }) {
@@ -298,6 +335,14 @@ export function ShotRing({ until, total, now, tick = false, class: cls = '' }: {
     <circle class="poker-ring__track" cx="50" cy="50" r={r} />
     <circle ref={arc} class="poker-ring__left" cx="50" cy="50" r={r} transform="rotate(-90 50 50)" style={{ strokeDasharray: around, strokeDashoffset: around * (1 - share) }} />
   </svg>
+}
+
+export function SeatClock({ until, total, now, quiet = false }: { until: number; total: number; now: () => number; quiet?: boolean }) {
+  const seconds = useSecondsLeft(until, now)
+  return <span class="poker-clock">
+    <ShotRing until={until} total={total} now={now} tick={!quiet} />
+    {!quiet && seconds > 0 && seconds <= 5 && <b key={seconds} class="poker-clock__secs fx-pop" data-overlap>{seconds}</b>}
+  </span>
 }
 
 export function LevelClock({ until, now }: { until: number; now: () => number }) {

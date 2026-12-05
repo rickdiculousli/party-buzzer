@@ -19,7 +19,7 @@ const table = (handNo: number): PokerShared => ({
   phase: 'bet', street: 'preflop', handNo, sb: 25, bb: 50, actor: 'p0', actBy: Date.now() + 30_000, nextLevelAt: Date.now() + 60_000,
   seats: players.map((p, i) => ({ player: p.id, stack: 1500, bet: 0, button: i === 7, sb: i === 0, bb: i === 1,
     folded: false, allIn: false, busted: false, place: null, away: false, cards: null })),
-  board: [], pots: [], showdown: null, equity: null, runout: false, feed: [], reactions: [],
+  board: [], pots: [], showdown: null, equity: null, runout: false, feed: [], reactions: [], phaseEnds: null,
 })
 
 export function PokerStress({ lead, surface }: { lead: boolean; surface: 'board' | 'phone' }) {
