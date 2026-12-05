@@ -611,9 +611,10 @@ their own:
   centre's eyebrow or headline already says, compared without case.
 - `deskNowOf` is the centre card: eyebrow, headline, sub-lines and facts (the
   answer, only while the desk question is the one in play, `desk.question.now`;
-  what was heard), the clock it passes on from the board, the line under the
-  steps (`then`), and the plate's reason when Space is off (`plate`; a
-  refused go with no reason of its own shows its refusal's text). It reads
+  what was heard), the line under the steps (`then`), and the plate's reason
+  when Space is off (`plate`; a refused go with no reason of its own shows
+  its refusal's text). It carries no clock: the centre component takes the
+  board's clock (`deskBoardOf`) beside the card. It reads
   the moves from `goOf` rather than deciding the step again. Under
   autoplay a waiting match's sub-line says whether the box starts it
   (`autoStarts` in `shared/arrival.ts`) or Space alone does. The component
