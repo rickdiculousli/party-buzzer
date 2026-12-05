@@ -1961,20 +1961,21 @@ three equal panels in the slab's place.
 
 **Right: the room** (`.desk-room`). The head names what the list is sorted by
 (`Room · by score`, `Room · match`, `Room · votes`) and how many are here. Each
-row is a player, or a team when the night plays as teams: rank, lamp, name,
-tag, the last award's delta and the score, edged in the player's identity
-colour; an away player dims. A rank is carried only by a score above zero, so
+row is a player: rank, lamp, name, tag, the last award's delta and the score,
+edged in the player's identity colour; an away player dims. A rank is carried only by a score above zero, so
 players who have not scored are not ranked against each other. A tinted row
 means the moment is about that player: answering, in the pair a vote would
-seat, seated, drawing, to act. Whenever players stand on sides and a row is
-one player, the row's edge is the side's colour and the side's name stands
-beside the player's in that colour, an idle member included: a match's own
-teams (Tug of war's two sides, Phantom Ink's Sun and Moon), a Tank battle crew
-(the tank's colour and `with` the crew-mate's name), and the night's teams
-during a match or a duel vote. A player's own colour appears nowhere on such
-a row. While a match with its own sides runs, a player outside it has no edge
-colour and sits dim. A match's own teams stand as one block per side, in
-score order inside it, and rows with equal numbers keep crew-mates together. The
+seat, seated, drawing, to act. In a match with its own teams (Tug of war's two sides, Phantom Ink's
+Sun and Moon) the row's edge is the side's colour and the side's name stands
+beside the player's in that colour, an idle member included; the teams stand
+as one block per side, in score order inside it, and a player outside the
+match has no edge colour and sits dim. A Tank battle crew is one row naming
+both members (`Kai & Rex`), edged in the tank's colour; a solo tank is one
+name. On a team night the list stands one block per team: a quiet head line
+carries the team's name, place, score and last delta, its members stand
+under it as their own rows with their own tags, edged in the team's colour,
+and a player with no team follows the blocks with a row of their own. A
+player's own colour appears nowhere on a row that stands on a side. The
 tags:
 
 | Tag | Means |
@@ -2008,7 +2009,8 @@ Undo. Awarding points to the wrong player is the mistake a host actually makes.
 
 **Drawers** (`.desk-drawer`). Games and Players slide over the centre and right
 columns and leave the left column in view. The head names the drawer, says
-which keys are off while it is open, and has Close with `Esc`. A line under the
+which keys are off and which still work while it is open, and has Close with
+`Esc`; Space presses the focused button or fold inside it. A line under the
 head says what is on the desk and what Space will do once the drawer closes;
 while a player has the floor that line is lit tungsten: `Bea has the floor.
 Esc to judge.` Games holds how the night runs, the setlist builder and one fold

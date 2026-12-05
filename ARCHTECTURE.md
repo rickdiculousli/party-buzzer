@@ -499,7 +499,8 @@ phone behavior uses the redacted view and phone projection rather than applying
 full-state host rules.
 
 The hook reports the link as `connecting`, `online` or `reconnecting` (online
-earlier on this page); `connected` means `online`. `client/link.ts` holds the
+earlier on this page); `connected` means `online`. It also reports `current`,
+false from a drop until the first state on the new connection. `client/link.ts` holds the
 pure decisions. Reconnects back off from half a second to five, each wait cut
 by a random share so phones dropped together do not return in step. A phone
 that slept can hold a socket that is open and dead, and its `performance.now()`
@@ -565,13 +566,18 @@ their own:
   the last award or match. A match row's tag kind comes from the row's
   optional `tone` (`wait`, `done`, `good`, `bad`, `turn`), which the minigame
   sets; a row with a word and no tone gets a plain tag, and so does `wait`,
-  since a running match waits on its clock. `sidesOf` in `shared/desk.ts` is
-  the one place a player row gets its side, from what the match state already
-  gives the host: a row's optional `side` (`{ name, color }`, Tug of war), the
-  lobby's `teams` (Phantom Ink), the match's `crews` (Tank battle, coloured as
-  the driver), and otherwise the night's teams. While a match with its own
-  sides runs, a player with no side is marked `out`. A spent buzz order gives
-  no tags once the question is settled.
+  since a running match waits on its clock. A match's sides reach
+  the desk only through a host row's optional `side` (`{ name, color?, key? }`),
+  which the game's definition fills in `hostRows`; `shared/desk.ts` holds no
+  game's naming or colour. A side with a `key` is coloured by the stylesheet
+  (`data-side`), one with a `color` carries it. A host row with a side gives
+  one row per player; a host row with several players and no side is one row
+  naming them all, edged as its first player. While a match with its own
+  sides runs, a player with no side is marked `out`. On a team night each
+  team has a head row (`head`: name, colour, place, score, delta) with its
+  members' own rows under it and players with no team after the blocks. The
+  award carries `playerId` and `teamId`, so the desk never finds a player by
+  name. A spent buzz order gives no tags once the question is settled.
 
 A match can lend the centre card one picture: the host frame's optional
 `meter` (`HostMeter`: two sides, each a label and the colour the board gives
@@ -604,23 +610,36 @@ step ids, and `stepFor` fires the first of those steps that `goOf` offers, so
 changing a key is one row. `capFor` gives the key cap a step's button shows,
 from the same table. `keyHit` decides whether a press acts: never on key
 repeat; offline only the drawer keys and close, which send no message; with a
-drawer open only undo, mute, close and the drawer keys. A refused step sends
+drawer open only undo, mute, close and the drawer keys, and Space is the
+browser's while focus is inside the drawer, so it presses a focused button
+or summary. A refused step sends
 no message: `keyHit` answers with its refusal, and the desk shows that reason
 on the line under the slab for a few seconds, as a click on the dimmed step
 does. `shiftAlone` holds the rule for Shift, which fires on release: only
 when no other key went down while it was held, no click landed, and it was
-held no longer than `SHIFT_MS`. The sleep rule: Space, N and a click on the slab do nothing for
+held no longer than `SHIFT_MS`. The sleep rule: Space, N, C, W, X, Shift and a click on the slab do nothing for
 `ASLEEP_MS` after the go or the answering player changes, so a double tap
-cannot skip the step that just appeared, and the slab shows itself asleep for
-that time. `goOf` adds Cancel duel to the other steps whenever a pair is
-seated and the server would accept it. `refuses(closeDuel)` answers
+cannot skip the step that just appeared or score the player who just took
+the floor, and the slab shows itself asleep for that time; a Shift held from
+before the change does not score. The desk counts as offline from a drop
+until the first state on the new connection (`current` from `useSocket`), so
+no key acts on a stale room. `goOf` adds Cancel duel to the other steps
+whenever a pair is seated and the server would accept it, and offers the
+extra steps (the duel menu, Draw two, the picked pair's Seat, Skip block),
+so no component holds a rules ladder. While a duel is open it is the desk's
+moment whatever the current block is: `goOf` gives the duel's steps, and
+`refuses(prepareMinigame)` answers with the duel's reason.
+`refuses(openDuel)` answers `duel-no-pair` for a random draw with too few to
+draw from. `refuses(closeDuel)` answers
 `duel-no-pair` for a pair that cannot be seated (not both in, the same
 player twice, one team) and for a draw with fewer than two to draw from, so
 the desk says why before the press and the hub refuses it after. Keys never fire while focus is in a text field, a select or a
 `contenteditable`, or with a modifier held.
 
 `desk.boards` is host-only and built in `viewFor` with the rest of `desk`; the
-top bar's board lamp and the first-open checklist read it.
+top bar's board lamp and the first-open checklist read it. `desk.undoId`
+identifies the step Z takes back, so the strip can tell two steps with one
+label apart.
 
 ## Modes and composable rules
 
