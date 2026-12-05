@@ -292,7 +292,7 @@
 }
 .board[data-cut~='l'] { --rig-face-l: transparent; --rig-shade-l: transparent; --rig-spill-l: transparent; }
 .board[data-cut~='r'] { --rig-face-r: transparent; --rig-shade-r: transparent; --rig-spill-r: transparent; }
-.board[data-beams='split'] > .rig[data-aim='l r'] { --rig-key: transparent; }
+.board[data-beams='split'] > .rig[data-aim] { --rig-key: transparent; }
 .board[data-beams='split'] > .rig[data-aim='l'] { --rig-beam-r: color-mix(in oklab, var(--tungsten) 2%, transparent); }
 .board[data-beams='split'] > .rig[data-aim='r'] { --rig-beam-l: color-mix(in oklab, var(--tungsten) 2%, transparent); }
 
