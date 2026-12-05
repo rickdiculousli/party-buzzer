@@ -54,11 +54,11 @@ function InkReplay({ lead, from, to, miss }: { lead: boolean; from: MinigameFram
 
 const SUN_WRITING = frame({ turn: 'sun', row: 1, step: { at: 'clue', stopped: true }, pad: { sun: page(clue('ada'), clue('ada')), moon: page(clue('di')) } })
 const NO_VOTES = { votes: [], leading: null }
-const MOON_VOTING = frame({ turn: 'moon', row: 1, step: { at: 'choose', canRedraw: true }, ballot: NO_VOTES, pad: { sun: page(clue('ada'), { ...clue('ada'), ended: true }), moon: page(clue('di')) } })
+const MOON_VOTING = frame({ turn: 'moon', row: 1, step: { at: 'choose', options: ['ask', 'guess', 'redraw'] }, ballot: NO_VOTES, pad: { sun: page(clue('ada'), { ...clue('ada'), ended: true }), moon: page(clue('di')) } })
 const MOON_VOTED = { ...MOON_VOTING, ballot: { votes: [{ player: 'eve', choice: 'ask' }], leading: 'ask' } } as MinigameFrame
-const MOON_DECIDED = { ...MOON_VOTING, step: { at: 'offer' }, ballot: { picked: [], same: true }, decided: { step: { at: 'choose', canRedraw: true }, ballot: { votes: [{ player: 'eve', choice: 'ask' }, { player: 'fay', choice: 'ask' }], leading: 'ask' }, at: 0 } } as MinigameFrame
+const MOON_DECIDED = { ...MOON_VOTING, step: { at: 'offer' }, ballot: { picked: [], same: true }, decided: { step: { at: 'choose', options: ['ask', 'guess', 'redraw'] }, ballot: { votes: [{ player: 'eve', choice: 'ask' }, { player: 'fay', choice: 'ask' }], leading: 'ask' }, at: 0 } } as MinigameFrame
 const SUN_GUESSING = (letters: string) => frame({ turn: 'sun', row: 1, step: { at: 'guess', holder: 'bo' }, pad: { sun: page(clue('ada'), guess(letters)), moon: page(clue('di')) } })
-const MOON_AFTER_MISS = frame({ turn: 'moon', row: 1, step: { at: 'choose', canRedraw: true }, ballot: NO_VOTES, pad: { sun: page(clue('ada'), guess('SNZ', { wrong: true, ended: true })), moon: page(clue('di')) } })
+const MOON_AFTER_MISS = frame({ turn: 'moon', row: 1, step: { at: 'choose', options: ['ask', 'guess', 'redraw'] }, ballot: NO_VOTES, pad: { sun: page(clue('ada'), guess('SNZ', { wrong: true, ended: true })), moon: page(clue('di')) } })
 const SUN_KEEPING = frame({ turn: 'sun', row: 1, step: { at: 'keep' }, pad: { sun: page(clue('ada')), moon: page(clue('di')) } })
 const SUN_WRITING_LIVE = { ...frame({ turn: 'sun', row: 1, step: { at: 'clue', stopped: false }, pad: { sun: page(clue('ada')), moon: page(clue('di')) } }), live: [{ player: 'ada', team: 'sun', row: 1, points: ARCH.slice(0, 4) }] } as MinigameFrame
 const PEEK_PAD = { sun: page(clue('ada'), clue('ada'), clue('ada')), moon: page(clue('di'), clue('di'), clue('di')) }

@@ -122,7 +122,7 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
         redraw: 'Once a match: new prompts',
       }
       return <div class="ink-vote">
-        {(['ask', 'guess', ...(s.canRedraw ? ['redraw'] : [])] as string[]).map((choice) =>
+        {s.options.map((choice) =>
           voteRow(`vote:${choice}`, myVote === choice, () => vote(choice), (c) => c === choice, <>
             <span class="ink-vote-row__title">{CHOICES[choice]}</span>
             <span class="ink-vote-row__note">{notes[choice]}</span>

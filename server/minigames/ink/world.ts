@@ -1,6 +1,7 @@
 import { quantizePoint, validPoints, type InkBallotView, type InkInput, type InkStepView, type InkPoint, type InkTeamName, type MinigameLobby, type MinigameResult, type PlayerId } from '../../../shared/protocol.ts'
 import { shuffle } from '../shuffle.ts'
 import { teamMembers } from '../../../shared/legality.ts'
+import { inkChoices, type InkChoice } from '../../../shared/ink.ts'
 import type { InkCards } from './cards.ts'
 import {
   ASK_DRAW, HAND_SIZE, INK_ROWS, PEEK_ROWS, TEAMS,
@@ -118,12 +119,14 @@ export function leadingChoice(votes: InkVote[]): string | null {
   return best
 }
 
+export const choices = (w: InkWorld): InkChoice[] => inkChoices(w.hands[w.turn].length, w.redrawn[w.turn])
+
 export function stepView(w: InkWorld): InkStepView {
   const s = w.step
   switch (s.at) {
     case 'peekPick': return { at: 'peekPick', targets: peekTargets(w) }
     case 'peekWrite': return { at: 'peekWrite', team: s.team, row: s.row, from: s.from }
-    case 'choose': return { at: 'choose', canRedraw: !w.redrawn[w.turn] }
+    case 'choose': return { at: 'choose', options: choices(w) }
     case 'keep': return { at: 'keep' }
     case 'clue': return { at: 'clue', stopped: s.stopped }
     default: return s
@@ -145,10 +148,7 @@ function promptPair(w: InkWorld, choice: string): [number, number] | null {
 }
 
 function validChoice(w: InkWorld, choice: string): boolean {
-  if (w.step.at === 'choose') {
-    return (choice === 'ask' && w.hands[w.turn].length >= 2) || choice === 'guess'
-      || (choice === 'redraw' && !w.redrawn[w.turn])
-  }
+  if (w.step.at === 'choose') return choices(w).some((option) => option === choice)
   if (w.step.at === 'offer') return promptPair(w, choice) !== null
   if (w.step.at === 'peekPick') return peekTargets(w).includes(choice)
   return false

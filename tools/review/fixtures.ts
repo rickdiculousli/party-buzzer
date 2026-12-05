@@ -631,6 +631,9 @@ export function makeReviewScenarios(): ReviewScenario[] {
     inkDecided(ink('ink-choose-decided', 'Ink ask or guess vote, the deciding vote held', (game) => {
       game.chooseWord().vote('ask')
     })),
+    ink('ink-choose-no-ask', 'Ink vote with one prompt left and the redraw spent: Guess alone', (game) => {
+      game.chooseWord().spendHand()
+    }),
     ink('ink-offer', 'Ink prompt offer', (game) => {
       game.chooseWord().vote('ask')
     }),

@@ -103,14 +103,14 @@ test('the step after a resolved vote carries how it ended, by the last vote, a h
   ink.apply(world, 's1', { kind: 'vote', choice: 'redraw', at: 3 })
   world.tick = 4
   ink.apply(world, 's2', { kind: 'vote', choice: 'redraw', at: 4 })
-  assert.deepEqual(decided(), { step: { at: 'choose', canRedraw: true }, ballot: { votes: [{ player: 's1', choice: 'redraw' }, { player: 's2', choice: 'redraw' }], leading: 'redraw' }, at: 200 })
-  assert.deepEqual((ink.boardFrame(world, clock) as InkShared).step, { at: 'choose', canRedraw: false })
+  assert.deepEqual(decided(), { step: { at: 'choose', options: ['ask', 'guess', 'redraw'] }, ballot: { votes: [{ player: 's1', choice: 'redraw' }, { player: 's2', choice: 'redraw' }], leading: 'redraw' }, at: 200 })
+  assert.deepEqual((ink.boardFrame(world, clock) as InkShared).step, { at: 'choose', options: ['ask', 'guess'] })
   ink.apply(world, 's1', { kind: 'vote', choice: 'guess', at: 5 })
   assert.deepEqual(decided()?.ballot, { votes: [{ player: 's1', choice: 'redraw' }, { player: 's2', choice: 'redraw' }], leading: 'redraw' }, 'a new vote on the same step keeps the fact until the step changes')
   world.tick = 9
   ink.apply(world, 's2', { kind: 'force', at: 6 })
   assert.equal(world.step.at, 'guess')
-  assert.deepEqual(decided(), { step: { at: 'choose', canRedraw: false }, ballot: { votes: [{ player: 's1', choice: 'guess' }], leading: 'guess' }, at: 450 })
+  assert.deepEqual(decided(), { step: { at: 'choose', options: ['ask', 'guess'] }, ballot: { votes: [{ player: 's1', choice: 'guess' }], leading: 'guess' }, at: 450 })
   ink.apply(world, 's1', { kind: 'letter', value: 'Q', at: 7 })
   assert.equal(world.turn, 'moon')
   assert.equal(decided(), null, 'a miss moves the step on and the fact goes with it')
@@ -129,6 +129,19 @@ test('guessers see their hand and votes; the other team does not; writers see th
   assert.deepEqual(sw.hand, [])
   assert.ok(m1.hand.every((card) => world.hands.moon.includes(card.id)))
   assert.equal(ink.playerFrame(world, 'stranger', clock), null)
+})
+
+test('the frame offers Ask only while the team holds two prompts, and a phone cannot touch what is not offered', () => {
+  const { ink, world } = crowd()
+  const step = () => (ink.boardFrame(world, clock) as InkShared).step
+  assert.deepEqual(step(), { at: 'choose', options: ['ask', 'guess', 'redraw'] })
+  world.deck = []
+  world.discard = { sun: [], moon: [] }
+  world.hands.sun = [world.hands.sun[0]]
+  assert.deepEqual(step(), { at: 'choose', options: ['guess', 'redraw'] })
+  assert.equal(ink.touchAudience?.(world, 's1', 'vote:ask'), null)
+  assert.deepEqual(ink.touchAudience?.(world, 's1', 'vote:guess'), { players: ['sw', 's1', 's2'], board: false })
+  assert.ok(!JSON.stringify(ink.boardFrame(world, clock)).includes('"hand"'))
 })
 
 test('the full pad rides a frame only when it changed or once a second', () => {

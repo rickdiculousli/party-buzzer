@@ -1764,7 +1764,11 @@ the lit set's ring change together in one fade (`--fx-fade-dur`).
 The ballot is the vote as it stands (the frame's `ballot`; `ballotCells` is
 the only source of its cells). The tube holds the act only; the line under
 the head (`callLine`) says what is awaited. Ask or guess gets one cell per
-open option, Redraw only while the team may still redraw: the option's word
+option the step offers (`inkChoices` in `shared/ink.ts`, the same rule the
+server refuses by): Ask only while the team holds two prompts, Redraw only
+while the team may still redraw. Without Ask the call reads "Guess or redraw"
+or "Guess" and the line starts "Too few prompts to ask."; a lone Guess is
+still a vote, with one cell. Each cell holds the option's word
 in the display face and under it the names of the guessers who chose it,
 each in the player's colour, popped in once as the vote lands (`fx-pop`).
 The words are as wide as their letters and spread with equal space between
@@ -1785,8 +1789,14 @@ the guesser count (`ballotStep`), step down to a floor while they are wider
 than the option's room (its word plus the space beside it), and past that
 the first names that fit stand with "+N" at 60% chalk, so names never run
 under a neighbour's. Past four guessers the plates take two rows. The vote
-stands centred in the tube, clear of the glass above and below. A redraw
-opens the ballot again as a new act with two options.
+stands centred in the tube, clear of the glass above and below. The vote that
+decides is the moment the room watches: the deciding name lands as any vote
+does and the ballot holds for `VOTE_HOLD_MS` (0.6 s, `heldVote`, from the
+frame's `decided`) with the taken option the one bright word (for a pick, the
+plates as they ended), under the step's own call, while the line fades out.
+Then the head makes the next call. A board that loads after that moment, or a
+vote decided inside a wrong letter's hold, skips it. A redraw opens the
+ballot again as a new act with two options.
 Every size in the ballot is a share of `--ink-sig` (`--u`), so it scales with
 the monitor. During a vote the ballot is the brightest thing in the frame and
 the acting set keeps its full ring as the next step of the eye path (section

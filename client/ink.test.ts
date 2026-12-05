@@ -62,10 +62,13 @@ test('the now card tells each seat whether to act and what to do, on turn and of
   const cases: [InkStepView, string, string][] = [
     [{ at: 'choosing' }, 'ivy', 'act: Agree on the secret word with Lux.'],
     [{ at: 'choosing' }, 'bo', 'wait: Ivy and Lux are picking the secret word.'],
-    [{ at: 'choose', canRedraw: true }, 'bo', 'act: Vote: Ask for a clue, or Guess the word.'],
-    [{ at: 'choose', canRedraw: true }, 'ivy', 'wait: Your team is voting: ask or guess.'],
-    [{ at: 'choose', canRedraw: true }, 'rex', 'wait: Sun is voting: ask or guess.'],
-    [{ at: 'choose', canRedraw: true }, 'lux', 'wait: Sun is voting: ask or guess.'],
+    [{ at: 'choose', options: ['ask', 'guess', 'redraw'] }, 'bo', 'act: Vote: Ask for a clue, or Guess the word.'],
+    [{ at: 'choose', options: ['ask', 'guess', 'redraw'] }, 'ivy', 'wait: Your team is voting: ask or guess.'],
+    [{ at: 'choose', options: ['ask', 'guess', 'redraw'] }, 'rex', 'wait: Sun is voting: ask or guess.'],
+    [{ at: 'choose', options: ['ask', 'guess', 'redraw'] }, 'lux', 'wait: Sun is voting: ask or guess.'],
+    [{ at: 'choose', options: ['guess', 'redraw'] }, 'bo', 'act: Too few prompts to ask. Vote: Guess the word, or Redraw your hand.'],
+    [{ at: 'choose', options: ['guess'] }, 'bo', 'act: Too few prompts to ask. Vote to guess the word.'],
+    [{ at: 'choose', options: ['guess'] }, 'rex', 'wait: Sun is voting to guess.'],
     [{ at: 'offer' }, 'bo', 'act: Pick two prompts. Ivy answers one of them.'],
     [{ at: 'offer' }, 'ivy', 'wait: Your team is picking two prompts for you.'],
     [{ at: 'offer' }, 'rex', 'wait: Sun is picking prompts.'],
@@ -96,7 +99,7 @@ test('the now card tells each seat whether to act and what to do, on turn and of
 test('a missed guess is reported until the next team commits its row', () => {
   const row = (over: Partial<InkRowView> = {}): InkRowView => ({ kind: null, strokes: [], letters: [], strikes: [], ended: false, ...over })
   const pad = { sun: [row({ kind: 'clue' }), row({ kind: 'guess', letters: ['P', 'I', 'C', 'Z'], wrong: true, ended: true }), row()], moon: [row({ kind: 'clue' }), row()] }
-  const choose: InkStepView = { at: 'choose', canRedraw: true }
+  const choose: InkStepView = { at: 'choose', options: ['ask', 'guess', 'redraw'] }
   const miss = { team: 'sun' as const, row: 1, holder: 'ada', at: 0 }
   assert.deepEqual(lastMiss(pad, { step: choose, turn: 'moon', row: 1, miss }), { team: 'sun', letters: ['P', 'I', 'C', 'Z'] })
   assert.equal(lastMiss({ ...pad, moon: [row({ kind: 'clue' }), row({ kind: 'clue' })] }, { step: { at: 'clue', stopped: false }, turn: 'moon', row: 1, miss }), null)
@@ -138,7 +141,7 @@ test('a wrong letter is held for a second from its own time', () => {
 })
 
 test('the deciding vote holds for its moment, never beside a miss and never for a board that loads late', () => {
-  const decided = { step: { at: 'choose', canRedraw: true } as const, ballot: { votes: [{ player: 'jax', choice: 'ask' }], leading: 'ask' }, at: 20_000 }
+  const decided = { step: { at: 'choose', options: ['ask', 'guess', 'redraw'] } as InkStepView, ballot: { votes: [{ player: 'jax', choice: 'ask' }], leading: 'ask' }, at: 20_000 }
   assert.equal(heldVote({ miss: null, decided }, 20_000), decided)
   assert.equal(heldVote({ miss: null, decided }, 20_000 + VOTE_HOLD_MS - 1), decided)
   assert.equal(heldVote({ miss: null, decided }, 20_000 + VOTE_HOLD_MS), null)
@@ -159,10 +162,14 @@ test('the call names the team, the action and who does what', () => {
   assert.equal(callLine(view({ at: 'peekWrite', team: 'moon', row: 1, from: 1 }), named).action, 'Peeking')
   assert.deepEqual(callLine(view({ at: 'choosing' }), named), { team: null, action: 'Choosing the word', line: 'Ivy and Lux pick the secret word together.' })
   assert.deepEqual(callLine(view({ at: 'over', winner: null }), named).team, null)
+  assert.deepEqual(callLine(view({ at: 'choose', options: ['ask', 'guess'] }), named), { team: 'sun', action: 'Ask or guess', line: 'Jax, Kai and Tia vote: ask Ivy for a clue, or guess the word.' })
+  assert.deepEqual(callLine(view({ at: 'choose', options: ['guess', 'redraw'] }), named), { team: 'sun', action: 'Guess or redraw', line: 'Too few prompts to ask. Jax, Kai and Tia vote: guess, or redraw the hand.' })
+  assert.deepEqual(callLine(view({ at: 'choose', options: ['guess'] }), named), { team: 'sun', action: 'Guess', line: 'Too few prompts to ask. Jax, Kai and Tia guess the word.' })
+  assert.deepEqual(ballotCells({ at: 'choose', options: ['guess'] }, { votes: [], leading: null }).map((cell) => cell.word), ['Guess'])
 })
 
 test('a held miss names who spelled what and which letter was wrong', () => {
-  const call = callLine({ turn: 'moon', row: 4, step: { at: 'choose', canRedraw: true }, roster }, named, { team: 'sun', row: 4, holder: 'jax', letters: ['P', 'I', 'C', 'Z'] })
+  const call = callLine({ turn: 'moon', row: 4, step: { at: 'choose', options: ['ask', 'guess', 'redraw'] }, roster }, named, { team: 'sun', row: 4, holder: 'jax', letters: ['P', 'I', 'C', 'Z'] })
   assert.deepEqual(call, { team: 'sun', action: 'Missed', line: 'Jax spelled PICZ: the Z is wrong.', miss: true })
 })
 
@@ -172,10 +179,10 @@ test('the live row is the turn’s row while it is written or spelled, the peeke
   assert.deepEqual(liveRow(view({ at: 'clue', stopped: true }, 'moon'), null), { team: 'moon', row: 3 })
   assert.deepEqual(liveRow(view({ at: 'guess', holder: null }), null), { team: 'sun', row: 3 })
   assert.deepEqual(liveRow(view({ at: 'peekWrite', team: 'moon', row: 1, from: 1 }), null), { team: 'moon', row: 1 })
-  for (const step of [{ at: 'choosing' }, { at: 'peekPick', targets: ['sun:0'] }, { at: 'choose', canRedraw: true }, { at: 'offer' }, { at: 'keep' }, { at: 'over', winner: 'sun' }] as InkStepView[]) {
+  for (const step of [{ at: 'choosing' }, { at: 'peekPick', targets: ['sun:0'] }, { at: 'choose', options: ['ask', 'guess', 'redraw'] }, { at: 'offer' }, { at: 'keep' }, { at: 'over', winner: 'sun' }] as InkStepView[]) {
     assert.equal(liveRow(view(step), null), null, step.at)
   }
-  assert.deepEqual(liveRow(view({ at: 'choose', canRedraw: true }, 'moon'), { team: 'sun', row: 2, holder: 'jax', at: 0 }), { team: 'sun', row: 2 })
+  assert.deepEqual(liveRow(view({ at: 'choose', options: ['ask', 'guess', 'redraw'] }, 'moon'), { team: 'sun', row: 2, holder: 'jax', at: 0 }), { team: 'sun', row: 2 })
 })
 
 test('the monitor types a guess large and steps down so a long word still fits the row', () => {
@@ -187,19 +194,19 @@ test('the monitor types a guess large and steps down so a long word still fits t
 
 test('the ballot has a cell per open option, each with its voters, and marks the one a hold would take', () => {
   const votes = [{ player: 'bo', choice: 'guess' }, { player: 'cy', choice: 'ask' }]
-  assert.deepEqual(ballotCells({ at: 'choose', canRedraw: true }, { votes, leading: 'guess' }), [
+  assert.deepEqual(ballotCells({ at: 'choose', options: ['ask', 'guess', 'redraw'] }, { votes, leading: 'guess' }), [
     { choice: 'ask', word: 'Ask', voters: ['cy'], leading: false },
     { choice: 'guess', word: 'Guess', voters: ['bo'], leading: true },
     { choice: 'redraw', word: 'Redraw', voters: [], leading: false },
   ])
-  assert.deepEqual(ballotCells({ at: 'choose', canRedraw: false }, { votes: [], leading: null }).map((cell) => cell.word), ['Ask', 'Guess'])
+  assert.deepEqual(ballotCells({ at: 'choose', options: ['ask', 'guess'] }, { votes: [], leading: null }).map((cell) => cell.word), ['Ask', 'Guess'])
   assert.deepEqual(ballotCells({ at: 'offer' }, { picked: [], same: true }), [])
-  assert.deepEqual(ballotCells({ at: 'choose', canRedraw: true }, null), [])
+  assert.deepEqual(ballotCells({ at: 'choose', options: ['ask', 'guess', 'redraw'] }, null), [])
 })
 
 test('while a team votes, the line under the head names who is awaited, then says the vote is split', () => {
   const crew = { sun: { writer: 'ada', guessers: ['bo', 'cy'] }, moon: { writer: 'lux', guessers: ['rex', 'mo', 'sol', 'zed', 'uma'] } }
-  const choose = (ballot: InkBallotView, turn: InkTeamName = 'sun') => callLine({ turn, row: 2, step: { at: 'choose', canRedraw: true }, roster: crew, ballot }, named).line
+  const choose = (ballot: InkBallotView, turn: InkTeamName = 'sun') => callLine({ turn, row: 2, step: { at: 'choose', options: ['ask', 'guess', 'redraw'] }, roster: crew, ballot }, named).line
   assert.equal(choose({ votes: [], leading: null }), 'Bo and Cy vote: ask Ada for a clue, or guess the word.')
   assert.equal(choose({ votes: [{ player: 'bo', choice: 'ask' }], leading: 'ask' }), 'Waiting for Cy.')
   assert.equal(choose({ votes: [{ player: 'rex', choice: 'ask' }], leading: 'ask' }, 'moon'), 'Waiting for Mo, Sol and 2 more.')

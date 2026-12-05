@@ -1,3 +1,4 @@
+import type { InkChoice } from './ink.ts'
 import type { Refusal } from './legality.ts'
 
 export type PlayerId = string
@@ -489,7 +490,7 @@ export type InkStepView =
   | { at: 'choosing' }
   | { at: 'peekPick'; targets: string[] }
   | { at: 'peekWrite'; team: InkTeamName; row: number; from: number }
-  | { at: 'choose'; canRedraw: boolean }
+  | { at: 'choose'; options: InkChoice[] }
   | { at: 'offer' }
   | { at: 'keep' }
   | { at: 'clue'; stopped: boolean }

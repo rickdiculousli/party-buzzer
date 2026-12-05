@@ -227,8 +227,9 @@ while (host.state()?.minigame?.phase === 'playing') {
     } else if (s.at === 'choose' && ours && !writer) {
       const clues = pad?.[frame.turn].filter((row) => row.kind === 'clue').length ?? 0
       const ready = clues >= GUESS_AFTER_CLUES
-      const options = ready ? ['ask', 'guess'] : ['ask', ...(s.canRedraw ? ['redraw'] : [])]
-      castVote(options, ready ? 'guess' : 'ask', (choice) => [`vote:${choice}`])
+      const asks = s.options.includes('ask')
+      const options = (ready ? ['ask', 'guess'] : ['ask', 'redraw']).filter((choice) => s.options.some((option) => option === choice))
+      castVote(asks ? options : ['guess'], ready || !asks ? 'guess' : 'ask', (choice) => [`vote:${choice}`])
     } else if (s.at === 'offer' && ours && !writer) {
       const ids = frame.hand.map((card) => card.id)
       const pairs = [[ids[0], ids[1]], [ids[0], ids[2]], [ids[1], ids[2]]].map((pair) => pair.sort((a, b) => a - b).join(','))

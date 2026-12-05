@@ -109,6 +109,12 @@ export class InkGame {
     return this
   }
 
+  spendHand(): this {
+    this.world.hands[this.turn] = this.world.hands[this.turn].slice(0, 1)
+    this.world.redrawn[this.turn] = true
+    return this
+  }
+
   pair(from: number): string {
     return this.world.hands[this.turn].slice(from, from + 2).join(',')
   }

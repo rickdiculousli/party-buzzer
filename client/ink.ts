@@ -49,9 +49,13 @@ export function nowLine(frame: NowFrame, playerId: string, nameOf: (id: string) 
         ? act(`Agree on the secret word with ${nameOf(frame.roster[other].writer)}.`)
         : wait(`${nameOf(frame.roster.sun.writer)} and ${nameOf(frame.roster.moon.writer)} are picking the secret word.`)
     }
-    case 'choose':
-      if (guesser) return act('Vote: Ask for a clue, or Guess the word.')
-      return wait(ours ? 'Your team is voting: ask or guess.' : `${team} is voting: ask or guess.`)
+    case 'choose': {
+      const voting = s.options.length > 1 ? `voting: ${voteTitle(s.options).toLowerCase()}` : 'voting to guess'
+      if (guesser) return act(s.options.includes('ask') ? 'Vote: Ask for a clue, or Guess the word.'
+        : s.options.includes('redraw') ? 'Too few prompts to ask. Vote: Guess the word, or Redraw your hand.'
+        : 'Too few prompts to ask. Vote to guess the word.')
+      return wait(ours ? `Your team is ${voting}.` : `${team} is ${voting}.`)
+    }
     case 'offer':
       if (guesser) return act(`Pick two prompts. ${turnWriter} answers one of them.`)
       return wait(ours ? 'Your team is picking two prompts for you.' : `${team} is picking prompts.`)
@@ -137,7 +141,10 @@ export function callLine(
     case 'choosing': return { team: null, action: 'Choosing the word', line: `${listOf([nameOf(view.roster.sun.writer), nameOf(view.roster.moon.writer)])} pick the secret word together.` }
     case 'peekPick': return { team, action: 'Peeking', line: `${crew} pick a clue to get one more letter.` }
     case 'peekWrite': return { team, action: 'Peeking', line: `${nameOf(view.roster[s.team].writer)} adds one letter to row ${s.row + 1} of ${TEAM_LABEL[s.team]}’s clues.` }
-    case 'choose': return { team, action: 'Ask or guess', line: voteLine(view, nameOf) ?? `${crew} vote: ask ${writer} for a clue, or guess the word.` }
+    case 'choose': return { team, action: voteTitle(s.options), line: voteLine(view, nameOf) ?? (
+      s.options.includes('ask') ? `${crew} vote: ask ${writer} for a clue, or guess the word.`
+      : s.options.includes('redraw') ? `Too few prompts to ask. ${crew} vote: guess, or redraw the hand.`
+      : `Too few prompts to ask. ${crew} guess the word.`) }
     case 'offer': return { team, action: 'Picking prompts', line: voteLine(view, nameOf) ?? `Each guesser picks two prompts for ${writer}.` }
     case 'keep': return { team, action: 'Keeping one', line: `${writer} keeps one of the two prompts.` }
     case 'clue': return s.stopped
@@ -149,6 +156,9 @@ export function callLine(
       : { team: null, action: 'Nobody found it', line: 'The pad is full. Both teams lose.' }
   }
 }
+
+export const voteTitle = (options: string[]) =>
+  options.includes('ask') ? 'Ask or guess' : options.includes('redraw') ? 'Guess or redraw' : 'Guess'
 
 const BALLOT_WORD: Record<string, string> = { ask: 'Ask', guess: 'Guess', redraw: 'Redraw' }
 
@@ -167,7 +177,7 @@ export type BallotCell = { choice: string; word: string; voters: PlayerId[]; lea
 
 export function ballotCells(step: InkStepView, ballot: InkBallotView | null): BallotCell[] {
   if (step.at !== 'choose' || !ballot || !('votes' in ballot)) return []
-  return ['ask', 'guess', ...(step.canRedraw ? ['redraw'] : [])].map((choice) => ({
+  return step.options.map((choice) => ({
     choice,
     word: BALLOT_WORD[choice],
     voters: ballot.votes.filter((vote) => vote.choice === choice).map((vote) => vote.player),

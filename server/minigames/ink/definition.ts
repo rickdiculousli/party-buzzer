@@ -5,7 +5,7 @@ import { lobbyStartable, teamMembers } from '../../../shared/legality.ts'
 import { INK_CARDS_PATH, INK_SAMPLE_PATH, loadInkDeck, type InkCards } from './cards.ts'
 import { TEAMS, type InkStep, type InkWorld } from './types.ts'
 import {
-  INK_WIN_POINTS, applyInk, ballot, createInkWorld, inkFinished, inkResults, inkTarget, peekTargets, roleOf, stepView,
+  INK_WIN_POINTS, applyInk, ballot, choices, createInkWorld, inkFinished, inkResults, inkTarget, peekTargets, roleOf, stepView,
 } from './world.ts'
 
 const STEP_MS = 50
@@ -84,7 +84,7 @@ function touchable(w: InkWorld, playerId: PlayerId, target: string): boolean {
     return me.role === 'writer' && kind === 'word' && w.wordCard[Number(value)] !== undefined
   }
   if (me.role !== 'guesser' || me.team !== w.turn) return false
-  if (w.step.at === 'choose') return kind === 'vote' && (value === 'ask' || value === 'guess' || (value === 'redraw' && !w.redrawn[w.turn]))
+  if (w.step.at === 'choose') return kind === 'vote' && choices(w).some((option) => option === value)
   if (w.step.at === 'offer') return kind === 'card' && w.hands[w.turn].includes(Number(value))
   if (w.step.at === 'peekPick') return kind === 'row' && peekTargets(w).includes(value)
   return false
