@@ -6,7 +6,7 @@ import type { MinigamePlayerProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { nextBowSequence } from './bow-control.ts'
 import { Chips, FeltArc, FeltMark, PlayingCard, ShotRing, cardName, fitFlight, reducedMotion, useMoment, usePokerCues } from './PokerParts.tsx'
-import { classifyGesture, dealTimes, feedLine, lastAction, lie, lostLine, oddsShown, peekTip, phonePlate, potInPlay, raiseStops, runoutLeaders, showsRight, stackShown, GESTURE, HEADS_UP_GLIDE_MS, ODDS_HOLD, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
+import { classifyGesture, dealTimes, feedLine, lastAction, lie, lostLine, oddsShown, peekTip, phonePlate, potInPlay, raiseStops, runoutLeaders, showsRight, stackShown, toAct, GESTURE, HEADS_UP_GLIDE_MS, ODDS_HOLD, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
 import { contacts, pitch, simplifyFrames } from './toss.ts'
 import { play } from './sound.ts'
 import { PokerPeekRenderer } from './poker-peek-renderer.ts'
@@ -115,6 +115,7 @@ function HoldPlaque({ disabled, onHold, onTap }: { disabled: boolean; onHold: ()
   </button>
 }
 const LAMP_LOW = 0.7
+const SAID_MS = 1_200
 function RailView({ state, poker, moment, odds, hand, seenStreet, place }: {
   state: State; poker: PokerShared; moment: PokerMoment; odds: Record<string, number> | null; hand: number; seenStreet: number; place: number | null
 }) {
@@ -123,6 +124,15 @@ function RailView({ state, poker, moment, odds, hand, seenStreet, place }: {
   const last = lastAction(poker, moment)
   const chances = moment.at === 'runout' ? odds : null
   const lead = runoutLeaders(chances)
+  const decision = toAct(poker)
+  const lastId = last?.id ?? 0
+  const [settled, setSettled] = useState<number | null>(null)
+  const seen = useRef(false)
+  useEffect(() => {
+    if (!seen.current) { seen.current = true; setSettled(lastId); return }
+    const timer = setTimeout(() => setSettled(lastId), SAID_MS)
+    return () => clearTimeout(timer)
+  }, [lastId])
   return <div class="poker-watch fx-fade">
     <ul class="poker-watch__seats" style={{ '--cols': Math.min(3, poker.seats.length) }}>
       {poker.seats.map((seat) => {
@@ -141,7 +151,9 @@ function RailView({ state, poker, moment, odds, hand, seenStreet, place }: {
     <div class="poker-phone__board">{poker.board.map((card, i) => <StreetCard key={`${hand}-${i}`} card={card} hand={hand} index={i} fresh={i >= seenStreet}
       mark={five.size ? (five.has(card) ? 'poker-card--win' : 'poker-card--dim') : ''} />)}</div>
     <span key={pot} class="poker-bump"><FeltMark text={`Pot ${pot.toLocaleString()}`} class="poker-phone__small" /></span>
-    <p class="poker-watch__said">{last ? feedLine(last, (id) => playerName(state, id)) : ' '}</p>
+    {decision && settled === lastId
+      ? <p key={`to-${lastId}`} class="poker-watch__said fx-fade"><span style={{ color: colorForPlayer(state, decision.player) }}>{playerName(state, decision.player)}</span> {decision.words}</p>
+      : <p class="poker-watch__said">{last ? feedLine(last, (id) => playerName(state, id)) : ' '}</p>}
     {place !== null && <p class="poker-plate poker-plate--out poker-plate--set">Out in {ordinal(place)}</p>}
   </div>
 }
