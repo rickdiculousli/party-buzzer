@@ -3275,6 +3275,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-column > .sketch-chat { min-height: 0; contain: size; }
 .sketch-column > .sketch-chat:last-child { grid-column: 1 / -1; }
 .sketch-column > .board__qr { align-self: end; margin: 0; }
+.sketch-points > .board__qr.is-small { margin: auto calc(var(--s6) - var(--s5)) calc(var(--s6) - var(--s5)) auto; }
 
 .sketch-got { --slot: 9.5cqh; --slot-gap: 0.8cqh; display: grid; gap: 1.2cqh; }
 .sketch-got.is-mid { --slot: 7cqh; --slot-gap: 0.6cqh; }
