@@ -151,7 +151,7 @@ export function deskBoardOf(state: State, open: boolean): DeskBoard {
   }
 }
 
-export type DeskFact = { k: string; v: string; answer?: true }
+type DeskFact = { k: string; v: string; answer?: true }
 
 export type DeskNow = {
   eyebrow: string
@@ -172,7 +172,7 @@ export const gameName = (state: State, id: string) => state.games.find((g) => g.
 
 const nameOf = (state: State, id: string) => state.players.find((p) => p.id === id)?.name ?? '?'
 
-export function listed(names: string[]): string {
+function listed(names: string[]): string {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 }
 

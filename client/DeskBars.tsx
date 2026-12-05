@@ -80,7 +80,7 @@ export function DeskTape({ state, offline, undoOff, flash, undo, fire }: {
         {steps[0] && !off && <button class="desk-tape__undo" onClick={undo}>Undo<span class="key">Z</span> next takes back <b>{steps[0]}</b></button>}
         <span class="desk-tape__steps">{!off && steps.slice(1).map((u, i) => <span key={i}>{i === 0 ? 'then ' : '· '}{u}</span>)}</span>
       </> : <>
-        <button key={off ? '' : `${steps.length} ${steps[0]}`} class={off || !steps.length ? 'desk-tape__undo is-empty' : 'desk-tape__undo fx-flash'} disabled={!!off || !steps.length} onClick={undo}>
+        <button key={off ? '' : state.desk?.undoId} class={off || !steps.length ? 'desk-tape__undo is-empty' : 'desk-tape__undo fx-flash'} disabled={!!off || !steps.length} onClick={undo}>
           Undo<span class="key">Z</span>{off ? ` · ${off}` : steps.length ? <> takes back <b>{steps[0]}</b></> : ' · no steps'}
         </button>
         <span class="desk-tape__steps">{!off && steps.slice(1).map((u, i) => <span key={i}>{i === 0 ? 'then ' : '· '}{u}</span>)}</span>
