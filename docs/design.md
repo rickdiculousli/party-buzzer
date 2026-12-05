@@ -1829,8 +1829,7 @@ moment after the go or the answering player changes the slab is a paler amber
 and the line under it says it is asleep, so a double tap cannot skip the step
 that just appeared. The plate (`.desk-plate`) is dashed and
 unlit and says "Nothing on Space" and why: the room can buzz, a match is on,
-the podium is running, with the seconds left in cyan when a countdown ends
-the wait, so the centre says how long without a look at the left column. A go the server would refuse is a plate too, titled
+the podium is running. A go the server would refuse is a plate too, titled
 with the step ("Arm is off") over the reason, so Space doing nothing has one
 shape. Any other step the server would refuse is dimmed and keeps its reason
 as a tooltip. A press of a refused step's key, Space included, or a click on

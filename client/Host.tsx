@@ -201,7 +201,7 @@ export function Host() {
       <DeskWall state={state} board={board} now={now} act={act} fire={fire} boards={boards} panel={!!panel} openGames={() => setPanel('games')} />
       <DeskGo state={state} moves={moves} card={card} meter={state.minigame?.phase === 'playing' ? hostFrame?.meter : undefined} send={sendStep} extras={extrasOf(state, act, pick, () => setPick([]))}
         asleep={asleep()} offline={offline} lostFor={Math.round((Date.now() - lostAt.current) / 1000)}
-        noBoard={boards === 0 && !state.players.length} message={actionMessage} said={said} refuse={setSaid} clock={board.countdown} now={now} />
+        noBoard={boards === 0 && !state.players.length} message={actionMessage} said={said} refuse={setSaid} now={now} />
       <DeskRoom state={state} cast={cast} pick={pick} onPick={nominating ? togglePick : null} />
       <DeskTape state={state} offline={offline} undoOff={!!undoOff} flash={flash} undo={undo} fire={fire} />
       {panel && (
