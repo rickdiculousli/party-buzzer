@@ -14,7 +14,7 @@ import { bendProfile } from './poker-bend.ts'
 import { Lamp } from './PlayerBar.tsx'
 import { colorForPlayer, ordinal, playerName } from './ui.ts'
 import { useSecondsLeft } from './useSocket.ts'
-import { haptic } from './haptics.ts'
+import { haptic, tick } from './haptics.ts'
 
 const AUTO_NOTE_MS = 2_000
 const REACTS = Object.keys(REACT_LABEL) as ReactKind[]
@@ -101,7 +101,6 @@ function HoldPlaque({ disabled, onHold, onTap }: { disabled: boolean; onHold: ()
     const short = performance.now() - from.current < HOLD_MS / 2
     from.current = null
     clear()
-    navigator.vibrate?.(0)
     if (run.current) { run.current.playbackRate = -3; run.current.onfinish = reset } else reset()
     if (short) onTap()
   }
@@ -383,7 +382,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   }, [hand])
   useEffect(() => {
     if (!myTurn) return
-    navigator.vibrate?.(60)
+    haptic('press')
     if (reducedMotion()) return
     const run = hole.current?.animate([{ transform: 'none', '--piece-lift': 0 }, { transform: `translateY(${-TURN_LIFT}%) scale(${1 + TURN_LIFT / 100})`, '--piece-lift': TURN_LIFT / 100, offset: 0.35 }, { transform: 'none', '--piece-lift': 0 }],
       { duration: TURN_LIFT_MS, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' })
@@ -620,7 +619,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const facing = legal && !legal.canCheck && legal.call > 0 ? legal.call : 0
   const stop = Math.max(0, stops.findIndex((s) => s.to === raiseTo))
   const landmark = (label: string) => { const i = stops.findIndex((s) => s.label === label); return i < 0 ? -99 : i }
-  const toStop = (i: number) => { if (stops[i] && stops[i].to !== raiseTo) { navigator.vibrate?.(8); play('poker-detent'); setRaiseTo(stops[i].to) } }
+  const toStop = (i: number) => { if (stops[i] && stops[i].to !== raiseTo) { tick(8); play('poker-detent'); setRaiseTo(stops[i].to) } }
   const openSheet = () => { if (legal) { setRaiseTo(legal.minTo); setSheet(true) } }
   const confirmRaise = () => {
     if (!legal) return
