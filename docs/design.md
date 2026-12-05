@@ -2699,11 +2699,11 @@ shrink for wide letters), so any name fits at any housing height.
 | placed, pressed | Latched down, tungsten ink | A tungsten ring fills over the collection second (`COLLECT_MS`) |
 | first | Brass, dark ink, turning rays | Brass wash |
 | barred | Dark oxblood, hatched housing | The label shakes once on arrival. Only for being out of the question: Out, Frozen, sitting out a duel, a wrong pick or guess |
-| verdict | Unlit; the name in brass or tally | A faint wash in the verdict's tone, and a brass halo round the dome for a right answer, so right and wrong differ by light as well as hue |
+| verdict | A display, not a key: a flat, recessed dark disc with no lift, gloss or halo, the name in brass or tally and the reason under it inside the disc, so the line stands with the name; the plate is left blank | A faint wash in the verdict's tone, so right and wrong differ by light as well as hue |
 | lost (`data-lost`) | Unlit, tungsten ink, a turning broken arc (never the solid count ring) | Dashed tungsten housing, no wash |
 | primary | Lit tungsten | The lobby's Test buzzer and the join control: tungsten is the primary action, red stays for the real open. A confirmed test pulses brass without rays, which stay for You're up |
 
-Every state says *why* in a printed line on the plate, in sentence case and
+Every state says *why* in a printed line on the plate (the verdict prints it under the name instead), in sentence case and
 `--chalk` (tungsten while the link is down), because a dead control with no
 reason is the worst thing this app can do. The quiz buzzer's label, reason and
 mood come from `phoneOf` in `shared/wall.ts`; `Player` only swaps the barred
@@ -2772,7 +2772,7 @@ the keyboard open; under 420px tall the sign drops to one line and the reason
 sits beside the dome. Returning players get "Play as <name>".
 
 Under the housing, a phone that cannot buzz gets the **reaction row**
-(`.react-row`, four `.btn`): Ooh, No way, Too slow and Legend, while someone
+(`.react-row`, four `.btn` with a brighter edge and face than a plain button, since they are the screen's only action): Ooh, No way, Too slow and Legend, while someone
 else answers and while a verdict is up. A tap disables the row for its three
 seconds, so a dropped tap is never silent. The row is a flag beside the mood,
 not a state of the buzzer, so it sits under the verdict too. It is stowed for

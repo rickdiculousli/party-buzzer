@@ -1984,7 +1984,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 
 .react-row { flex: none; display: flex; gap: var(--s2); }
 .react-row.is-stowed, .player__countdown.is-stowed { visibility: hidden; }
-.react-row .btn { flex: 1; min-width: 0; padding: var(--s3) var(--s1); white-space: nowrap; }
+.react-row .btn { flex: 1; min-width: 0; padding: var(--s3) var(--s1); white-space: nowrap; border-color: color-mix(in oklab, var(--chalk) 38%, transparent); background: color-mix(in oklab, var(--raise), var(--chalk) 9%); }
 
 .talk__count { display: inline-block; font-family: var(--display); font-size: var(--t-lg); letter-spacing: 0; border-radius: 999px; padding: 0 var(--s2); }
 

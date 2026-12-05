@@ -275,13 +275,25 @@
     linear-gradient(180deg, var(--panel-hi), var(--panel-lo));
 }
 .plunger[data-mood='verdict'][data-tone='awarded'] { --ink: var(--brass); }
-.plunger[data-mood='verdict'][data-tone='awarded'] .plunger__halo {
-  opacity: 1;
-  box-shadow:
-    0 0 0 2px color-mix(in oklab, var(--brass) 60%, transparent),
-    0 0 26px 4px color-mix(in oklab, var(--brass) 30%, transparent);
-}
 .plunger[data-mood='verdict'][data-tone='penalised'] { --ink: var(--tally); }
+.plunger[data-mood='verdict'] .plunger__dome {
+  align-content: center;
+  gap: calc(var(--d) * 0.04);
+  transform: none;
+  background: radial-gradient(circle at 50% 40%, #1a1511, #0a0806 72%);
+  box-shadow: inset 0 4px 16px rgb(0 0 0 / 0.8), inset 0 0 0 1px rgb(255 255 255 / 0.04);
+}
+.plunger[data-mood='verdict']:not([data-lost]) .plunger__plate { visibility: hidden; }
+.plunger__said {
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: var(--t-md);
+  color: var(--chalk);
+  text-align: center;
+  text-wrap: balance;
+  max-width: 78%;
+  justify-self: center;
+}
 
 .plunger[data-mood='open'] .plunger__well { animation: fx-buzz-snap var(--punch-dur) var(--slam); }
 .plunger[data-mood='open'] .plunger__halo {

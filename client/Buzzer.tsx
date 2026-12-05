@@ -199,6 +199,7 @@ export function Buzzer({
             <span ref={text} class={wobble ? 'plunger__label fx-wobble' : 'plunger__label'} style={{ '--face': shown.size }}>
               {shown.lines.map((line) => <span class="plunger__line">{line}</span>)}
             </span>
+            {look === 'verdict' && !lost && sub && <span class="plunger__said">{sub}</span>}
           </span>
           {(lost || since !== undefined) && (
             <svg key={lost ? 'seek' : since} class={lost ? 'plunger__ring plunger__ring--seek' : 'plunger__ring'} viewBox="0 0 100 100" aria-hidden="true" style={{ '--collect': `${COLLECT_MS}ms` }}>
