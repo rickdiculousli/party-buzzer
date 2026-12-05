@@ -11,6 +11,7 @@ import type { PokerCheckpoint, PokerOptions, PokerWorld } from './types.ts'
 const REACT_GAP_TICKS = 3_000 / STEP_MS
 const REACTIONS_MAX = 10
 const KINDS = new Set(['fold', 'check', 'call', 'raise', 'allIn', 'show', 'react'])
+const UNSEATED: PokerPrivate = { hole: null, legal: null, canShow: false, place: null }
 const INVALID: InputOutcome = { status: 'refused', reason: 'invalid' }
 
 const optionsOf = (options: Record<string, number>): PokerOptions =>
@@ -48,6 +49,7 @@ function shared(w: PokerWorld, clock: Clock): PokerShared {
     pots: w.pots.map((pot) => pot.amount),
     actor: actor?.player ?? null,
     actBy: w.actBy === null ? null : clock(w.actBy * STEP_MS),
+    phaseEnds: 'until' in w.phase ? clock(w.phase.until * STEP_MS) : null,
     handNo: w.handNo,
     sb: w.sb,
     bb: w.bb,
@@ -112,10 +114,7 @@ export const poker: MinigameDefinition<PokerWorld> = {
   frameKey: (w) => [w.handNo, w.nextFeedId, w.phase.at, w.board.length, w.actor, w.actBy,
     levelOf(w).nextAtTick, ...w.seats.map((seat) => Number(seat.connected))].join('|'),
   boardFrame: (w, clock) => shared(w, clock),
-  playerFrame(w, player, clock) {
-    const mine = personal(w, player)
-    return mine && { ...shared(w, clock), ...mine }
-  },
+  playerFrame: (w, player, clock) => ({ ...shared(w, clock), ...(personal(w, player) ?? UNSEATED) }),
   results: (w) => places(w).map(({ playerId, place }) => ({ playerId, points: 0, shots: 0, place })),
   presence: setPresence,
   checkpoint: tableCheckpoint,

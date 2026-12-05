@@ -100,6 +100,18 @@ test('uncalled bet returns: all in for 500 against a 200 all in pays 300 back be
   assert.equal(w.feed.some((entry) => entry.kind === 'win' && entry.player === 'a'), false, 'a refund is not a win')
 })
 
+test('a shove nobody covers comes back when the street closes: one pot of what was called', () => {
+  const w = createTable(6, ['a', 'b'], OPTS)
+  setStack(seatOf(w, 'a'), 1000)
+  setStack(seatOf(w, 'b'), 400)
+  untilBet(w)
+  while (w.phase.at === 'bet') act(w, actorId(w), { kind: 'allIn' })
+  assert.equal(w.phase.at, 'runout')
+  assert.deepEqual(w.pots.map((pot) => pot.amount), [800])
+  assert.equal(seatOf(w, 'a').stack, 600)
+  assert.equal(chips(w), 1400)
+})
+
 test('showdown awards side pots to different winners', () => {
   const w = createTable(7, ['a', 'b', 'c'], OPTS)
   setStack(seatOf(w, 'a'), 100)

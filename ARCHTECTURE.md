@@ -211,6 +211,13 @@ table to advance time. Moving cards and chips sound from their own frames: `Piec
 takes a cue per contact (`soundPlan` over `contacts` in `toss.ts`: start, air, tap, flip,
 stop), so `pokerCues` keeps only moments with no motion of their own. Definitions without a key retain continuous frames.
 
+`client/poker.ts` owns the hand's moment: `pokerMoment` names it from the
+shared frame and the clock (the frame's `phaseEnds` times the showdown's
+beats), `pokerLight` maps it to the rig for Poker's registry row, and
+`handCall`, `allInThisHand`, `potInPlay`, `oddsShown` and `roundSaid` give board
+and phone the same winners, all-in seats, pot, held odds and round labels. Hole cards are not an input to
+any of them.
+
 The phone's local peek is owned by `PokerPlayer.tsx`, `poker-bend.ts` and `poker-peek-renderer.ts`; the renderer's mechanics are in [Poker motion costs](docs/audits/poker-animation/README.md#poker-motion-costs).
 
 

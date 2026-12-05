@@ -1,5 +1,5 @@
 import type { PlayerId, PokerFeedEntry, PokerFlick, PokerSeatView, PokerShared } from '../shared/protocol.ts'
-import { POKER_DEAL, pokerDealSpan } from '../shared/protocol.ts'
+import { POKER_DEAL, POKER_SHOWDOWN_MS, pokerDealSpan } from '../shared/protocol.ts'
 import { mulberry32 } from '../shared/random.ts'
 import type { Cue } from './sound.ts'
 import { dealSchedule } from './toss.ts'
@@ -82,7 +82,7 @@ export function showsRight(seats: number, seat: number, handNo: number): boolean
   return at.y > ELLIPSE.cy ? tilt <= 0 : tilt >= 0
 }
 
-export const ELLIPSE = { cx: 0.44, cy: 0.5, rx: 0.37, ry: 0.4 }
+export const ELLIPSE = { cx: 0.5, cy: 0.5, rx: 0.4, ry: 0.38 }
 
 export function seatPositions(n: number): { x: number; y: number }[] {
   return Array.from({ length: n }, (_, i) => {
@@ -100,6 +100,8 @@ export const FANFARE_AFTER_BUST_MS = 900
 export const pokerClockCue = (before: number | null, after: number): Cue | null =>
   before !== null && after < before && after >= 1 && after <= TICK_FROM ? (after <= LAST_FROM ? 'tick-last' : 'poker-tick') : null
 
+const stamps = (view: PokerShared) => view.phase === 'showdown' && view.seats.some((seat) => seat.allIn)
+
 export function pokerCues(prev: PokerView | null, next: PokerView, who: 'board' | PlayerId): { cue: Cue; offsetMs?: number }[] {
   if (!prev || prev.matchId !== next.matchId) return []
   const out: Cue[] = []
@@ -115,12 +117,18 @@ export function pokerCues(prev: PokerView | null, next: PokerView, who: 'board' 
       if (entry.kind === 'check') add('poker-check')
       else if (entry.kind === 'allIn') add('poker-allin')
       else if (entry.kind === 'win') add('poker-win')
-      else if (entry.kind === 'bust') add('poker-bust')
+      else if (entry.kind === 'bust' && !stamps(prev)) add('poker-bust')
       else if (entry.kind === 'level') add('poker-level')
     }
+    const shown = next.phase === 'showdown' && prev.phase !== 'showdown'
+    if (shown && stamps(next)) add('poker-bust')
     const reacted = Math.max(0, ...prev.reactions.map((r) => r.id))
     if (next.reactions.some((r) => r.id > reacted)) add('poker-react')
-    return out.map((cue) => (cue === 'poker-level' && out.includes('poker-bust') ? { cue, offsetMs: LEVEL_AFTER_BUST_MS } : { cue }))
+    return out.map((cue) => {
+      if (cue === 'poker-win' && shown && showdownCallMs(next)) return { cue, offsetMs: showdownCallMs(next) }
+      if (cue === 'poker-bust' && shown) return { cue, offsetMs: POKER_SHOWDOWN_MS - POKER_BEATS.bustMs }
+      return cue === 'poker-level' && out.includes('poker-bust') ? { cue, offsetMs: LEVEL_AFTER_BUST_MS } : { cue }
+    })
   }
 
   if (fresh.some((entry) => entry.player === who && entry.auto)) add('poker-auto')
@@ -131,18 +139,19 @@ export const POKER_RULES = "No-limit Hold'em to the last stack. Flick your cards
 
 export function feedLine(entry: PokerFeedEntry, nameOf: (id: PlayerId) => string): string {
   const who = entry.player ? nameOf(entry.player) : ''
+  const amount = (entry.amount ?? 0).toLocaleString()
   switch (entry.kind) {
     case 'fold': return `${who} ${entry.auto ? 'timed out' : 'folds'}`
     case 'check': return `${who} checks`
-    case 'call': return `${who} calls ${entry.amount}`
-    case 'bet': return `${who} bets ${entry.amount}`
-    case 'raise': return `${who} raises to ${entry.amount}`
-    case 'allIn': return `${who} is all in for ${entry.amount}`
-    case 'blind': return `${who} posts ${entry.amount}`
+    case 'call': return `${who} calls ${amount}`
+    case 'bet': return `${who} bets ${amount}`
+    case 'raise': return `${who} raises to ${amount}`
+    case 'allIn': return `${who} is all in for ${amount}`
+    case 'blind': return `${who} posts ${amount}`
     case 'show': return `${who} shows`
-    case 'win': return `${who} wins ${entry.amount}${entry.hand ? ` with ${entry.hand.toLowerCase()}` : ''}`
+    case 'win': return `${who} wins ${amount}${entry.hand ? ` with ${entry.hand.toLowerCase()}` : ''}`
     case 'bust': return `${who} is out in ${ordinal(entry.amount ?? 0)}`
-    case 'level': return `Blinds up to ${Math.floor((entry.amount ?? 0) / 2)} / ${entry.amount}`
+    case 'level': return `Blinds up to ${Math.floor((entry.amount ?? 0) / 2).toLocaleString()} / ${amount}`
   }
 }
 
@@ -161,4 +170,136 @@ export function raiseStops(
     if (to > stops[stops.length - 1].to && to < maxTo) stops.push({ to, label })
   }
   return stops
+}
+
+export type PhonePlate = { kind: 'win'; amount: number; hand?: string } | { kind: 'allIn'; amount: number } | { kind: 'out'; place: number | null }
+
+export function phonePlate(view: PokerShared & { place: number | null }, moment: PokerMoment, me: PlayerId): PhonePlate | null {
+  if (view.place !== null || (moment.at === 'bust' && moment.players.includes(me))) return { kind: 'out', place: view.place ?? moment.place }
+  const won = moment.at === 'win' || moment.at === 'bust' ? moment.call?.winners.find((winner) => winner.player === me) : undefined
+  if (won) return { kind: 'win', amount: won.amount, ...(won.hand ? { hand: won.hand } : {}) }
+  if (!allInThisHand(view, moment, me)) return null
+  return { kind: 'allIn', amount: handFeed(view.feed).findLast((entry) => entry.player === me && (entry.kind === 'allIn' || entry.kind === 'blind'))?.amount ?? 0 }
+}
+
+export function allInThisHand(view: PokerShared, moment: PokerMoment, player: PlayerId): boolean {
+  const seat = view.seats.find((s) => s.player === player)
+  if (!seat || seat.busted || seat.folded) return false
+  return seat.allIn || (moment.at === 'showdown' && !!seat.cards && stackShown(view, moment, player) === 0)
+}
+
+export function stackShown(view: PokerShared, moment: PokerMoment, player: PlayerId): number {
+  const stack = view.seats.find((seat) => seat.player === player)?.stack ?? 0
+  if (moment.at !== 'showdown') return stack
+  return stack - (handCall(view)?.winners.filter((winner) => winner.player === player).reduce((a, winner) => a + winner.amount, 0) ?? 0)
+}
+
+export const lastAction = (view: PokerShared, moment: PokerMoment): PokerFeedEntry | null =>
+  handFeed(view.feed).findLast((entry) => moment.at !== 'showdown' || (entry.kind !== 'win' && entry.kind !== 'bust')) ?? null
+
+export const ODDS_HOLD = { flopMs: 2_100, streetMs: 1_600 }
+
+export const POKER_BEATS = { firstTurnMs: 300, turnGapMs: 450, turnsMs: 1500, afterTurnMs: 650, payAfterMs: 350, bustMs: 1200 }
+
+export function handFeed(feed: PokerFeedEntry[]): PokerFeedEntry[] {
+  const blindAt = feed.findLastIndex((entry) => entry.kind === 'blind')
+  return feed.slice(blindAt > 0 && feed[blindAt - 1].kind === 'blind' ? blindAt - 1 : Math.max(0, blindAt))
+}
+
+export const potInPlay = (view: PokerShared) => view.pots.reduce((a, b) => a + b, 0) + view.seats.reduce((a, seat) => a + seat.bet, 0)
+
+export type PokerCall = { winners: { player: PlayerId; amount: number; hand?: string }[] }
+
+export function handCall(view: PokerShared): PokerCall | null {
+  const winners = handFeed(view.feed).flatMap((entry) => entry.kind === 'win' && entry.player
+    ? [{ player: entry.player, amount: entry.amount ?? 0, ...(entry.hand ? { hand: entry.hand } : {}) }] : [])
+  if (!winners.length) return null
+  return { winners: winners.sort((a, b) => b.amount - a.amount) }
+}
+
+export function callLeaders(view: PokerShared, call: PokerCall): PokerCall['winners'] {
+  const lead = view.showdown?.length ? view.showdown.reduce((a, b) => (b.amount > a.amount ? b : a)).winners : []
+  const top = call.winners.filter((winner) => lead.includes(winner.player))
+  return top.length ? top : [call.winners[0]]
+}
+
+const turnGap = (hands: number) => Math.min(POKER_BEATS.turnGapMs, POKER_BEATS.turnsMs / Math.max(1, hands))
+
+export function showdownCallMs(view: PokerShared): number {
+  const hands = view.seats.filter((seat) => !seat.busted && !seat.folded && seat.cards).length
+  return view.phase !== 'showdown' || view.runout || !hands ? 0 : POKER_BEATS.firstTurnMs + (hands - 1) * turnGap(hands) + POKER_BEATS.afterTurnMs
+}
+
+export type PokerMoment = {
+  at: 'deal' | 'headsUp' | 'act' | 'allIn' | 'runout' | 'showdown' | 'win' | 'bust'
+  players: PlayerId[]
+  turned: number
+  call: PokerCall | null
+  place: number | null
+  until: number | null
+}
+
+export function pokerMoment(view: PokerShared, now: number): PokerMoment {
+  const base = { players: [] as PlayerId[], turned: 0, call: null as PokerCall | null, place: null as number | null, until: null as number | null }
+  const hand = handFeed(view.feed)
+  const live = view.seats.filter((seat) => !seat.busted)
+  const seatOf = (id: PlayerId | null) => view.seats.find((seat) => seat.player === id)
+
+  if (view.phase === 'showdown' || view.phase === 'muck') {
+    const call = handCall(view)
+    const ends = view.phaseEnds ?? now
+    const won = new Set(call?.winners.map((winner) => winner.player))
+    const up = live.filter((seat) => !seat.folded && seat.cards).map((seat) => seat.player)
+    const order = [...up.filter((id) => !won.has(id)), ...up.filter((id) => won.has(id))]
+    const busters = view.phase === 'showdown' ? live.filter((seat) => seat.allIn).map((seat) => seat.player) : []
+    const bustAt = ends - POKER_BEATS.bustMs
+    if (busters.length && now >= bustAt)
+      return { ...base, at: 'bust', players: busters, turned: order.length, call, place: busters.length === 1 ? live.length : null, until: ends }
+    if (view.phase === 'showdown' && !view.runout && order.length) {
+      const first = ends - POKER_SHOWDOWN_MS + POKER_BEATS.firstTurnMs
+      const gap = turnGap(order.length)
+      const callAt = ends - POKER_SHOWDOWN_MS + showdownCallMs(view)
+      const turned = now < first ? 0 : Math.min(order.length, Math.floor((now - first) / gap) + 1)
+      if (now < callAt) return { ...base, at: 'showdown', players: order, turned, until: turned < order.length ? first + turned * gap : callAt }
+    }
+    return { ...base, at: 'win', players: [...won], turned: order.length, call, until: busters.length ? bustAt : ends }
+  }
+
+  if (view.runout && view.phase !== 'deal') {
+    return { ...base, at: 'runout', players: live.filter((seat) => !seat.folded).map((seat) => seat.player) }
+  }
+
+  if (view.phase === 'bet' && view.actor) {
+    const shoved = hand.some((entry) => entry.kind === 'allIn' && (seatOf(entry.player)?.bet ?? 0) > 0)
+    return { ...base, at: shoved ? 'allIn' : 'act', players: [view.actor] }
+  }
+
+  if (view.phase === 'deal' && live.length === 2) {
+    const before = view.feed.slice(0, view.feed.length - hand.length).filter((entry) => entry.kind !== 'level')
+    if (before.at(-1)?.kind === 'bust') return { ...base, at: 'headsUp', players: live.map((seat) => seat.player), until: view.phaseEnds }
+  }
+  return { ...base, at: 'deal' }
+}
+
+export type OddsSeen = { hand: number; byCards: Map<number, Record<PlayerId, number>> }
+
+export function oddsShown(seen: OddsSeen | null, view: PokerShared, turned: number): { seen: OddsSeen; odds: Record<PlayerId, number> | null } {
+  const next = seen?.hand === view.handNo ? seen : { hand: view.handNo, byCards: new Map<number, Record<PlayerId, number>>() }
+  if (!view.equity) return { seen: next, odds: null }
+  next.byCards.set(view.board.length, view.equity)
+  const at = Math.max(-1, ...[...next.byCards.keys()].filter((cards) => cards <= turned))
+  return { seen: next, odds: next.byCards.get(at) ?? null }
+}
+
+export function roundSaid(view: PokerShared, sinceId: number): Map<PlayerId, PokerFeedEntry> {
+  const said = new Map<PlayerId, PokerFeedEntry>()
+  if (view.phase !== 'bet') return said
+  const chips = new Set(['call', 'bet', 'raise', 'allIn'])
+  const bet = (id: PlayerId) => view.seats.find((seat) => seat.player === id)?.bet ?? 0
+  for (const entry of handFeed(view.feed)) {
+    if (!entry.player || entry.id <= sinceId || entry.kind === 'blind' || entry.kind === 'win' || entry.kind === 'bust') continue
+    if (chips.has(entry.kind) && !bet(entry.player)) continue
+    said.set(entry.player, entry)
+  }
+  return said
 }
