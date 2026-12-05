@@ -172,7 +172,8 @@ function lodge(world: BowWorld, arrow: BowArrow, hit: SurfaceHit): void {
       arrow.position = add(hit.point, scale(dir, Math.max(0, dot(sub(center, hit.point), dir))))
     }
     const miss = length(sub(center, arrow.position))
-    world.players[arrow.playerId].score += miss <= 0.28 * radius ? 30 : miss <= 0.62 * radius ? 20 : 10
+    arrow.points = miss <= 0.28 * radius ? 30 : miss <= 0.62 * radius ? 20 : 10
+    world.players[arrow.playerId].score += arrow.points
     world.players[arrow.playerId].hits++
     arrow.targetId = id
     arrow.state = 'lodged-target'

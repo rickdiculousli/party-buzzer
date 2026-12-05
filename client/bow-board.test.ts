@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { MinigameFrame, MinigamePhase, State } from '../shared/protocol.ts'
-import { bowEvents, bowLeader, bowLight, type BowEvent } from './bow-board.ts'
+import { bowEvents, bowLeader, bowLight, bowSpot } from './bow-board.ts'
 import { bow } from '../server/minigames/bow/definition.ts'
 import { createBowWorld, releaseBow, setBowAim, stepBow } from '../server/minigames/bow/world.ts'
 import type { BowWorld } from '../server/minigames/bow/types.ts'
@@ -26,18 +26,22 @@ test('the light follows the match from ready to results', () => {
     players: [{ id: 'a', name: 'Ada', hue: 3, connected: true }, { id: 'b', name: 'Bo', hue: 5, connected: true }],
     minigame: { id: 'bow', matchId: 'm1', phase, endsAt },
   }) as unknown as State
-  const frame = (a: number, b: number, matchId = 'm1') => ({
+  const frame = (a: number, b: number, matchId = 'm1', arrows: object[] = []) => ({
     id: 'bow', role: 'board', matchId, tick: 1, serverTime: 0,
-    field: { width: 1600, height: 900 }, targets: [], arrows: [], players: [archer('a', a), archer('b', b)],
+    field: { width: 1600, height: 900 }, targets: [], arrows, players: [archer('a', a), archer('b', b)],
   }) as MinigameFrame
+  const lodged = [{ id: 'x', playerId: 'b', hit: { target: 't', points: 20, at: 9_500 } }]
   const playing = room('playing')
 
   assert.deepEqual(bowLight(room('ready'), null, 0), { light: 'house' })
   assert.deepEqual(bowLight(room('countdown'), null, 0), { light: 'standby' })
   assert.deepEqual(bowLight(playing, frame(0, 0), 10_000), { light: 'standby', until: 55_000 })
   assert.deepEqual(bowLight(playing, frame(10, 10), 10_000), { light: 'standby', until: 55_000 })
-  assert.deepEqual(bowLight(playing, frame(10, 20), 10_000), { light: 'spot', color: 'var(--id-5)', until: 55_000 })
-  assert.deepEqual(bowLight(playing, frame(10, 20, 'old'), 10_000), { light: 'standby', until: 55_000 })
+  assert.deepEqual(bowLight(playing, frame(10, 20), 10_000), { light: 'standby', until: 55_000 })
+  assert.deepEqual(bowLight(playing, frame(10, 20, 'm1', lodged), 10_000), { light: 'spot', color: 'var(--id-5)', until: 12_100 })
+  assert.deepEqual(bowLight(playing, frame(10, 20, 'm1', lodged), 12_100), { light: 'standby', until: 55_000 })
+  assert.deepEqual(bowLight(playing, frame(10, 20, 'm1', [{ id: 'x', playerId: 'b', hit: { target: 't', points: 20, at: 54_000 } }]), 54_500), { light: 'spot', color: 'var(--id-5)', until: 55_000 })
+  assert.deepEqual(bowLight(playing, frame(10, 20, 'old', lodged), 10_000), { light: 'standby', until: 55_000 })
   assert.deepEqual(bowLight(playing, frame(10, 20), 55_000), { light: 'clock', until: endsAt })
   assert.deepEqual(bowLight(playing, frame(10, 20), 59_999), { light: 'clock', until: endsAt })
   assert.deepEqual(bowLight(playing, frame(10, 20), 60_000), { light: 'standby' })
@@ -45,13 +49,29 @@ test('the light follows the match from ready to results', () => {
 })
 
 type BoardFrame = Extract<MinigameFrame, { role: 'board'; id: 'bow' }>
+
+test('the spot goes to a new leader\'s plate, else to the target of a hit that lands alone', () => {
+  const board = (a: number, b: number, hits: [string, number, number, string?][]) => ({
+    players: [archer('a', a), archer('b', b)],
+    arrows: hits.map(([playerId, points, at, target = 't'], i) => ({ id: `x${i}`, playerId, hit: { target, points, at } })),
+  }) as unknown as BoardFrame
+  assert.equal(bowSpot(board(0, 0, []), 5000), null)
+  assert.deepEqual(bowSpot(board(20, 0, [['a', 20, 1000]]), 1100), { playerId: 'a', until: 3600 })
+  assert.equal(bowSpot(board(20, 0, [['a', 20, 1000]]), 3600), null)
+  assert.deepEqual(bowSpot(board(40, 0, [['a', 20, 1000], ['a', 20, 4000]]), 4100), { playerId: 'a', target: 't', until: 5400 })
+  assert.deepEqual(bowSpot(board(40, 10, [['a', 20, 1000], ['a', 20, 4000], ['b', 10, 4500, 'u']]), 4600), { playerId: 'a', target: 't', until: 5400 })
+  assert.deepEqual(bowSpot(board(40, 30, [['a', 20, 1000], ['a', 20, 4000], ['b', 30, 4500, 'u']]), 4600), { playerId: 'b', target: 'u', until: 5900 })
+  assert.equal(bowSpot(board(40, 20, [['a', 20, 1000], ['a', 20, 4000], ['b', 10, 5000], ['b', 10, 5600, 'u']]), 5700), null)
+  assert.deepEqual(bowSpot(board(40, 50, [['a', 20, 1000], ['a', 20, 4000], ['b', 20, 5000], ['b', 30, 5600, 'u']]), 5700), { playerId: 'b', until: 8200 })
+  assert.equal(bowSpot(board(20, 0, [['a', 20, 9000]]), 8000), null)
+})
 const frameOf = (world: BowWorld, matchId = 'm1') =>
   structuredClone({ id: 'bow', role: 'board', matchId, tick: world.tick, serverTime: 0, ...bow.boardFrame(world, (ms) => ms) }) as BoardFrame
 
 test('events: a hit names its archer, target and ring, and a new leader is announced once', () => {
   const w = createBowWorld({ seed: 1, playerIds: ['a', 'b'], targets: [{ id: 't', center: { x: 800, y: 300 }, radius: 100 }] })
   const before = frameOf(w)
-  const hit = (x: number, y: number, playerId = 'a', id = 'x') => ({ id, playerId, position: { x, y }, angle: -Math.PI / 2, state: 'lodged-target' as const, tailKick: 0, knocks: 0 })
+  const hit = (x: number, y: number, playerId = 'a', id = 'x') => ({ id, playerId, position: { x, y }, angle: -Math.PI / 2, state: 'lodged-target' as const, tailKick: 0, knocks: 0, hit: { target: 't', points: 30, at: 0 } })
   const after = (arrows: BoardFrame['arrows'], a = 0, b = 0, tick = 3) => ({
     ...before, tick, arrows, players: before.players.map((p) => ({ ...p, score: p.id === 'a' ? a : b })),
   })
@@ -59,12 +79,10 @@ test('events: a hit names its archer, target and ring, and a new leader is annou
     { kind: 'hit', arrowId: 'x', playerId: 'a', at: { x: 810, y: 300 }, target: 't', points: 30 },
     { kind: 'lead', playerId: 'a', at: { x: 810, y: 300 } },
   ])
-  const points = (x: number) => (bowEvents(before, after([hit(x, 300)])).find((e) => e.kind === 'hit') as Extract<BowEvent, { kind: 'hit' }>).points
-  assert.deepEqual([828.4, 829, 862.4, 863, 899].map(points), [30, 20, 20, 10, 10])
-  const flying = { ...hit(800, 600), state: 'flying' as const }
+  const flying = { ...hit(800, 600), state: 'flying' as const, hit: undefined }
   assert.deepEqual(bowEvents(after([flying]), after([hit(810, 300)], 0, 0, 6)).map((e) => e.kind), ['hit'])
   assert.deepEqual(bowEvents(after([hit(810, 300)]), after([hit(810, 300)], 0, 0, 6)), [])
-  assert.deepEqual(bowEvents(before, after([{ ...hit(10, 300), state: 'lodged-boundary' }])), [])
+  assert.deepEqual(bowEvents(before, after([{ ...hit(10, 300), state: 'lodged-boundary', hit: undefined }])), [])
   assert.deepEqual(bowEvents(after([], 20, 10), after([], 20, 30, 6)), [{ kind: 'lead', playerId: 'b', at: before.players[1].origin }])
   assert.deepEqual(bowEvents(after([hit(810, 300, 'b', 'old')], 20, 10), after([hit(810, 300, 'b', 'old'), hit(820, 300, 'a', 'y'), hit(850, 300, 'b', 'z')], 30, 40, 6)).at(-1),
     { kind: 'lead', playerId: 'b', at: { x: 850, y: 300 } })
@@ -94,7 +112,7 @@ test('events: none on the first frame, across matches, backwards or after a gap 
   const quiet = { ...frameOf(w), tick: 10 }
   const loud = (tick: number, matchId = 'm1') => ({
     ...quiet, tick, matchId, players: quiet.players.map((p) => ({ ...p, score: 30 })),
-    arrows: [{ id: 'x', playerId: 'a', position: { x: 800, y: 300 }, angle: 0, state: 'lodged-target' as const, tailKick: 0, knocks: 0 }],
+    arrows: [{ id: 'x', playerId: 'a', position: { x: 800, y: 300 }, angle: 0, state: 'lodged-target' as const, tailKick: 0, knocks: 0, hit: { target: 't', points: 30, at: 0 } }],
   })
   assert.equal(bowEvents(null, loud(13)).length, 0)
   assert.equal(bowEvents(quiet, loud(13, 'm2')).length, 0)

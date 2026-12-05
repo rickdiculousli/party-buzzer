@@ -6,6 +6,7 @@
 .bow-gallery__rail { stroke: var(--rule); stroke-width: 4; }
 .bow-gallery__wire { stroke: var(--dim); stroke-width: 1.5; opacity: .45; }
 .bow-gallery__shadow { fill: #000; }
+.bow-gallery__halo { fill: var(--rig-on-hot, transparent); filter: blur(1.2cqw); transition: fill var(--base) var(--ease); }
 .bow-gallery__backing { fill: var(--panel); }
 .bow-gallery__ring { fill: var(--chalk); }
 .bow-gallery__inner { fill: var(--panel); stroke: var(--chalk); stroke-width: 2; }
@@ -49,7 +50,8 @@
 }
 .bow-plate.is-leader::after { opacity: 1; }
 .bow-plate__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 min(1.9cqw, var(--w) * .18)/1 var(--display); text-transform: uppercase; color: var(--id); }
-.bow-plate__score { font: 800 min(3cqw, var(--w) * .28)/1 var(--display); color: var(--chalk); font-variant-numeric: tabular-nums; }
+.bow-plate[data-rig-target] :is(.bow-plate__name, .bow-plate__score) { color: var(--chalk); }
+.bow-plate__score { font: 800 min(3cqw, var(--w) * .28)/1 var(--display); color: color-mix(in oklab, var(--chalk) 62%, var(--stage)); font-variant-numeric: tabular-nums; }
 .bow-plate__score.is-lit { animation: bow-plate-lit 300ms linear; }
 @keyframes bow-plate-lit { from, 60% { color: var(--brass-lit); } }
 .bow-streak { opacity: 0; animation: bow-streak 350ms cubic-bezier(0.5, 0, 1, 1) 150ms forwards; }
@@ -88,3 +90,4 @@
 .bow-hit__clank { position: absolute; left: 0; top: 0; width: 0; height: 0; font-size: 3.5cqw; --id: var(--hot); }
 .bow-hit__clank > .fx-burst { font-size: 0.5em; --fx-amp: 2em; --fx-dur: 500ms; }
 .bow-hit__sparks > .fx-burst { font-size: 0.5em; --fx-amp: 2.6em; --fx-dur: 700ms; }
+.bow-results__list:has(.is-first) li:not(.is-first) { color: color-mix(in oklab, var(--chalk) 62%, var(--stage)); }

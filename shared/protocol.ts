@@ -398,6 +398,7 @@ export type BowFrameArrow = {
   state: 'flying' | 'lodged-target' | 'lodged-boundary'
   tailKick: number
   knocks: number
+  hit?: { target: string; points: number; at: number }
 }
 
 export type TugSide = { name: string; color: string; members: PlayerId[] }

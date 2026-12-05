@@ -14,6 +14,7 @@ export type BowArrow = {
   angle: number
   bornAtMs: number
   lodgedAtMs?: number
+  points?: number
   state: 'flying' | 'lodged-target' | 'lodged-boundary'
   targetId?: string
   tailKick: number

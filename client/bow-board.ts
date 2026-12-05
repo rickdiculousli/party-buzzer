@@ -6,12 +6,14 @@ import { colorForPlayer } from './ui.ts'
 const LAST_MS = 5000
 const STALE_TICKS = 30
 const CLANK_PAIR = 100
+const HIT_LIGHT_MS = 1400
+const LEAD_LIGHT_MS = 2600
 
 type BoardFrame = Extract<MinigameFrame, { role: 'board'; id: 'bow' }>
 type Point = { x: number; y: number }
 
 export type BowEvent =
-  | { kind: 'hit'; arrowId: string; playerId: string; at: Point; target: string; points: 10 | 20 | 30 }
+  | { kind: 'hit'; arrowId: string; playerId: string; at: Point; target: string; points: number }
   | { kind: 'lead'; playerId: string; at: Point }
   | { kind: 'clank'; at: Point }
 
@@ -25,14 +27,8 @@ export function bowEvents(prev: BoardFrame | null, next: BoardFrame): BowEvent[]
     if (!clanks.some((c) => Math.hypot(c.x - at.x, c.y - at.y) <= CLANK_PAIR)) clanks.push({ ...at })
   }
   for (const arrow of next.arrows) {
-    const at = arrow.position
-    if (arrow.state !== 'lodged-target' || was.get(arrow.id)?.state === 'lodged-target') continue
-    const gap = (t: BoardFrame['targets'][number]) => Math.hypot(at.x - t.center.x, at.y - t.center.y)
-    const target = next.targets.reduce<BoardFrame['targets'][number] | null>((best, t) => !best || gap(t) < gap(best) ? t : best, null)
-    if (!target) continue
-    const off = gap(target) - 0.5
-    const points = off <= 0.28 * target.radius ? 30 : off <= 0.62 * target.radius ? 20 : 10
-    events.push({ kind: 'hit', arrowId: arrow.id, playerId: arrow.playerId, at: { ...at }, target: target.id, points })
+    if (!arrow.hit || was.get(arrow.id)?.hit) continue
+    events.push({ kind: 'hit', arrowId: arrow.id, playerId: arrow.playerId, at: { ...arrow.position }, target: arrow.hit.target, points: arrow.hit.points })
   }
   for (const at of clanks) events.push({ kind: 'clank', at })
   const leader = bowLeader(next.players)
@@ -54,6 +50,29 @@ export function bowLeader(players: { id: string; score: number }[]): string | nu
   return leader
 }
 
+export type BowSpot = { playerId: string; target?: string; until: number }
+
+export function bowSpot(board: BoardFrame, now: number): BowSpot | null {
+  const hits = board.arrows.flatMap((arrow) => arrow.hit && arrow.hit.at <= now ? [{ playerId: arrow.playerId, ...arrow.hit }] : []).sort((a, b) => a.at - b.at)
+  const leader = bowLeader(board.players)
+  if (leader) {
+    const scores = board.players.map(({ id, score }) => ({ id, score }))
+    for (const hit of hits.toReversed()) {
+      if (now - hit.at >= LEAD_LIGHT_MS) break
+      scores.find((p) => p.id === hit.playerId)!.score -= hit.points
+      if (bowLeader(scores) !== leader) return { playerId: leader, until: hit.at + LEAD_LIGHT_MS }
+    }
+  }
+  let held: (typeof hits)[number] | null = null
+  let last = -Infinity
+  for (const hit of hits) {
+    if (held && hit.at < held.at + HIT_LIGHT_MS) { if (hit.points === 30 && held.points < 30) held = hit }
+    else held = hit.at - last >= HIT_LIGHT_MS ? hit : null
+    last = hit.at
+  }
+  return held && now < held.at + HIT_LIGHT_MS ? { playerId: held.playerId, target: held.target, until: held.at + HIT_LIGHT_MS } : null
+}
+
 export function bowLight(state: State, frame: MinigameFrame | null, now: number): MatchLight {
   const session = state.minigame
   if (session?.phase === 'ready') return { light: 'house' }
@@ -63,7 +82,7 @@ export function bowLight(state: State, frame: MinigameFrame | null, now: number)
   if (now >= endsAt) return { light: 'standby' }
   if (now >= endsAt - LAST_MS) return { light: 'clock', until: endsAt }
   const board = matchFrame(frame, 'bow', 'board', session.matchId)
-  const leader = board ? bowLeader(board.players) : null
-  const until = endsAt - LAST_MS
-  return leader ? { light: 'spot', color: colorForPlayer(state, leader), until } : { light: 'standby', until }
+  const spot = board && bowSpot(board, now)
+  const last = endsAt - LAST_MS
+  return spot ? { light: 'spot', color: colorForPlayer(state, spot.playerId), until: Math.min(spot.until, last) } : { light: 'standby', until: last }
 }
