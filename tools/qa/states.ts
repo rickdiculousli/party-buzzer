@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
@@ -17,25 +17,39 @@ if (args.includes('--list')) {
   process.exit(0)
 }
 
-const specs = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--')).map((spec) => {
-  const [what, caption] = spec.split('=')
-  const [surface, scenario, player] = what.split(':')
-  return { surface, scenario, player, caption: caption ?? what }
-})
+const valued = (a: string | undefined) => !!a?.startsWith('--') && !['--list', '--reduce', '--no-board'].includes(a)
+const list = (name: string) => (flag(name) ?? '').split(',').filter(Boolean)
+const specs = [
+  ...args.filter((a, i) => !a.startsWith('--') && !valued(args[i - 1])).map((spec) => {
+    const [what, caption] = spec.split('=')
+    const [surface, scenario, player] = what.split(':')
+    return { surface, scenario, player, caption: caption ?? what }
+  }),
+  ...list('ids').flatMap((scenario) => [
+    ...(args.includes('--no-board') ? [] : [{ surface: 'board', scenario, player: undefined as string | undefined, caption: scenario }]),
+    ...list('players').map((player) => ({ surface: 'phone', scenario, player, caption: `${scenario} ${player}` })),
+  ]),
+]
 if (!specs.length || specs.some((s) => (s.surface !== 'board' && s.surface !== 'phone') || !scenarios.some((x) => x.id === s.scenario))) {
-  console.error('usage: node tools/qa/states.ts [--list] [--out dir] [--name sheet] [--board 1920x1080] [--phone 390x844] [--cols N] <board:scenario | phone:scenario:player>[=caption] …')
+  console.error(`usage: node tools/qa/states.ts [--list] [--out dir] [--name sheet] [--board 1920x1080[,1024x576]] [--phone 390x844[,360x640]] [--cols N] [--reduce] [--css a.css,b.css] [--js a.js] <board:scenario | phone:scenario:player>[=caption] …
+       node tools/qa/states.ts --ids scenario,scenario [--players rick,sam] [--no-board] [same flags]`)
   process.exit(2)
 }
 
 const out = resolve(flag('out') ?? join(ROOT, '.qa', 'states'))
 const name = flag('name') ?? 'sheet'
-const size = (surface: string) => {
-  const [width, height] = (flag(surface) ?? (surface === 'board' ? '1920x1080' : '390x844')).split('x').map(Number)
+const sizes = (surface: string) => (flag(surface) ?? (surface === 'board' ? '1920x1080' : '390x844')).split(',').map((s) => {
+  const [width, height] = s.split('x').map(Number)
   return { width, height }
-}
+})
+const reduce = args.includes('--reduce')
+const css = list('css').map((f) => readFileSync(resolve(f), 'utf8'))
+const js = list('js').map((f) => readFileSync(resolve(f), 'utf8'))
 mkdirSync(join(out, name), { recursive: true })
 
 const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--config', 'vite.review.config.ts', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { cwd: ROOT, env: { ...process.env, BROWSER: 'none' }, stdio: 'ignore' })
+process.on('exit', () => vite.kill())
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => process.exit(1))
 const base = `http://127.0.0.1:${PORT}`
 try {
   for (let i = 0; ; i++) {
@@ -46,9 +60,9 @@ try {
   const browser = await chromium.launch({ headless: true })
   try {
     const shots: { caption: string; png: string; phone: boolean }[] = []
-    for (const [i, spec] of specs.entries()) {
+    for (const [i, spec] of specs.entries()) for (const size of sizes(spec.surface)) {
       const phone = spec.surface === 'phone'
-      const context = await browser.newContext({ viewport: size(spec.surface), ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) })
+      const context = await browser.newContext({ viewport: size, reducedMotion: reduce ? 'reduce' : 'no-preference', ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) })
       const page = await context.newPage()
       const url = new URL('/review-frame.html', base)
       url.searchParams.set('scenario', spec.scenario)
@@ -56,10 +70,13 @@ try {
       if (spec.player) url.searchParams.set('player', spec.player)
       await page.goto(url.toString())
       await page.locator('html[data-review-ready]').waitFor({ state: 'attached' })
+      for (const content of css) await page.addStyleTag({ content })
+      for (const content of js) await page.addScriptTag({ content })
       await page.waitForTimeout(1200)
-      const file = join(out, name, `${String(i + 1).padStart(2, '0')}-${spec.surface}-${spec.scenario}${spec.player ? `-${spec.player}` : ''}.png`)
+      const file = join(out, name, `${String(i + 1).padStart(2, '0')}-${spec.surface}-${spec.scenario}${spec.player ? `-${spec.player}` : ''}-${size.width}x${size.height}${reduce ? '-reduced' : ''}.png`)
       const png = await page.screenshot({ path: file })
-      shots.push({ caption: `${i + 1}. ${spec.caption}`, png: png.toString('base64'), phone })
+      shots.push({ caption: `${i + 1}. ${spec.caption} ${size.width}x${size.height}`, png: png.toString('base64'), phone })
+      console.log(file)
       await context.close()
     }
     const phones = shots.every((s) => s.phone)

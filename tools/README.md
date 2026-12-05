@@ -1813,6 +1813,37 @@ two runs differ by a few milliseconds.
 The harness stage is a patch of felt, not the whole board, and sound is not
 captured. Timing, audio and touch feel still need a person.
 
+## tools/qa/strip.ts
+
+Exact stills of a motion-harness scenario at chosen marks, with the light, the
+bill line and the Open chip printed at every change, for a moment that timers,
+scripts and CSS move together.
+
+  npm run qa:strip -- duel-rebound --anchor .board__faceoff --at 0,160,320,640,880
+  npm run qa:strip -- duel-rebound --anchor .board__faceoff --at 0,1200 --probe '.board__charger:not(.is-out)'
+  npm run qa:strip -- duel-arm --at 0,16,96,256 --size 1280x720 --out .qa/arm
+
+Starts its own Vite on a free port, installs Playwright's clock in the page and
+steps it 16 ms at a time. After every step it sets each animation in the page
+to its age on that clock (or finishes it), so timers, `requestAnimationFrame`
+scripts and CSS animations share one virtual clock and a cell is the product's
+exact state at its mark. Marks count from the moment `--anchor` (`.board` by
+default) is in the harness preview; a cell is taken at the first step on or
+after its mark and is captioned with the step's time. It writes
+`<scenario>-<ms>.png` per cell and `sheet.png` (the cells with their marks) to
+`.qa/strip/<scenario>` or `--out`, adding files without emptying the folder.
+
+Each printed line is `ms | light | bill line | chip`. `--probe <selector>`
+adds that element's `--rig-level` (another custom property with `--var`), the
+rig's value of it, the element's left edge and its opacity, so a rise or a
+fade can be read in numbers between the cells; for a probe alone, give one
+late mark (`--at 3200`).
+
+Use this when a moment mixes timers and CSS, or when the box is loaded:
+`qa:film` seeks CSS animations only, and its `--live` mode shoots in real
+time, so under load one cell can hold two states. Use `qa:film` for a single
+set of CSS animations, where it lists their timing too.
+
 ## tools/qa/scene-film.ts
 
 A film of a scripted motion scene: a scenario whose root carries `data-step`
@@ -1906,6 +1937,27 @@ error it reports, a 409 from `/spoken`, is the fake microphone's clip reaching
 a server with no transcriber.
 
 Sound, haptics and feel under a thumb are not captured.
+
+## tools/qa/rig.ts
+
+How long the board's stage rig takes to aim, per change, with twelve players.
+
+  npm run qa:rig
+  npm run qa:rig -- --board 1280x720
+
+Builds the client through Vite's API into a temp folder, with one extra
+transform that times two spots of `client/Stage.tsx` in the built copy only:
+every `measure` the rig schedules (layout flushed first, so the time is the
+rig's own) and the header text walk inside it. The build fails, naming the
+spot, if either spot is not found, so a change to `Stage.tsx` cannot give
+zeros. It serves the build from its own server on a spare port with throwaway
+state, opens a board, and plays twelve bots through three questions, a choice
+countdown and reveal, duel nominations and a seated duel with a miss. Per
+scene it prints `n`, median, p95 and max in milliseconds for the whole
+measure and for the walk. The temp folder is removed on any exit.
+
+Headless Chromium, so read the numbers against each other and against a
+frame (16.7 ms), not as a phone's or a TV's.
 
 ## tools/qa/desk.ts
 
@@ -2046,24 +2098,32 @@ few frames a second.
 
 ## tools/qa/states.ts
 
-Frozen review states as one captioned contact sheet, for a critic who needs
-every state of a surface side by side.
+Frozen review states as stills and one captioned contact sheet, for a critic
+who needs every state of a surface side by side, at several sizes.
 
   npm run qa:states -- --list
   npm run qa:states -- --name sketch-board board:sketch-choosing board:sketch-drawing="drawing, 2 of 5 got it"
   npm run qa:states -- --name ink-phone --phone 360x640 phone:ink-clue:ada="writer" phone:ink-clue:bo="guesser"
+  npm run qa:states -- --name duel --ids duel-seated,duel-miss --players rick,sam --board 1920x1080,1024x576 --phone 390x844,360x640
+  npm run qa:states -- --name try --ids duel-seated --no-board --players rick --css cache/try.css --reduce
 
 Each argument is `board:<scenario>` or `phone:<scenario>:<player>`, with an
 optional `=caption`; scenarios are the review workbench's, from
-`tools/review/fixtures.ts`. It starts the review Vite on a spare port, shoots
-each state in headless Chromium (boards at `--board`, 1920x1080 by default;
-phones at `--phone`, 390x844 by default, as a touch device at twice the
-density), and writes the frames to `<out>/<name>/` and the sheet to
-`<out>/<name>.png`, in the order given. `--out` defaults to `.qa/states`,
-`--cols` to 3 for boards and 6 for phones.
+`tools/review/fixtures.ts`. `--ids` adds a board shot of each scenario named
+(none with `--no-board`) and, with `--players`, a phone shot per player.
+`--board` and `--phone` take a size or a comma list of sizes, and every shot
+of that surface is taken at each (boards 1920x1080 and phones 390x844 by
+default; phones as a touch device at twice the density). `--reduce` shoots
+under reduced motion; `--css` and `--js` take files whose contents are added
+to each page once the state is ready, to try a change on a frozen state
+without editing the product. It starts the review Vite on a spare port and
+writes the frames to `<out>/<name>/` as
+`NN-<surface>-<scenario>[-<player>]-<WxH>[-reduced].png`, printing each path,
+and the sheet to `<out>/<name>.png`, in the order given. `--out` defaults to
+`.qa/states`, `--cols` to 3 for boards and 6 for phones.
 
-A frozen state has no motion, sound or socket: use `tools/qa/drawn.ts` or
-`tools/qa/tour.ts` for what happens between two states.
+A frozen state has no motion, sound or socket: use `tools/qa/strip.ts`,
+`tools/qa/drawn.ts` or `tools/qa/tour.ts` for what happens between two states.
 
 ## tools/qa/drawn.ts
 
