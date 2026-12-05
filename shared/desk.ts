@@ -557,6 +557,8 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
           ...(live && sides.size > 0 && !team && { out: true as const }),
         }
       })
+  const blocks = [...new Set([...sides.values()].flatMap((s) => 'color' in s ? [s.name] : []))]
+  const block = (row: CastRow) => row.sideColor && row.side && blocks.includes(row.side) ? blocks.indexOf(row.side) : Infinity
   const ranked = !live && !lobby && base.some((row) => scored(row.key) !== 0)
   const rows: CastRow[] = base
     .map((row): CastRow => ({
@@ -566,6 +568,8 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
       ...(deltas.has(row.key) && { delta: deltas.get(row.key) }),
     }))
     .sort((a, b) => {
+      const [g, h] = [block(a), block(b)]
+      if (live && g !== h) return g - h
       const [x, y] = live ? [a.score ?? -Infinity, b.score ?? -Infinity] : [scored(a.key), scored(b.key)]
       return x === y ? (a.sidePlayer ?? a.side ?? '').localeCompare(b.sidePlayer ?? b.side ?? '') : y > x ? 1 : -1
     })

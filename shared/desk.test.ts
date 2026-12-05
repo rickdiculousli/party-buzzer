@@ -329,6 +329,10 @@ test('desk cast: in a team match a row carries its team and colour, and a player
   s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true })
   s.minigame = { id: 'tug', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b'], startsAt: 1000, endsAt: 31000 }
   const red = { name: 'Red', color: '#e33' }
+  const blue = { name: 'Blue', color: '#33e' }
+  s.players.push({ id: 'd', name: 'Di', hue: 4, connected: true })
+  assert.deepEqual(deskCastOf(s, [{ players: ['a'], score: 4, side: red }, { players: ['d'], score: 9, side: blue }, { players: ['b'], score: 6, side: red }]).rows.map((r) => r.key), ['b', 'a', 'd', 'c'], 'each side is one block, in score order inside it')
+  s.players.pop()
   const rows = deskCastOf(s, [{ players: ['a'], score: 4, side: red }, { players: ['b'], score: 0, side: red, word: 'not pulling', tone: 'wait' }]).rows
   assert.deepEqual(rows.map((r) => [r.key, r.side, r.sideColor, r.out, r.tag?.text]), [['a', 'Red', '#e33', undefined, undefined], ['b', 'Red', '#e33', undefined, 'not pulling'], ['c', undefined, undefined, true, undefined]])
 })

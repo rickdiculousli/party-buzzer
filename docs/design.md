@@ -1973,7 +1973,8 @@ teams (Tug of war's two sides, Phantom Ink's Sun and Moon), a Tank battle crew
 (the tank's colour and `with` the crew-mate's name), and the night's teams
 during a match or a duel vote. A player's own colour appears nowhere on such
 a row. While a match with its own sides runs, a player outside it has no edge
-colour and sits dim; rows with equal numbers keep side-mates together. The
+colour and sits dim. A match's own teams stand as one block per side, in
+score order inside it, and rows with equal numbers keep crew-mates together. The
 tags:
 
 | Tag | Means |
