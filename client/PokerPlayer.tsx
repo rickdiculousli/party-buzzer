@@ -63,7 +63,7 @@ function Plate({ plate, odds }: { plate: PhonePlate; odds: number | null }) {
   return <div class="poker-plate poker-plate--all-in fx-pop" role="status">
     <p class="poker-plate__line"><span>All in</span>{plate.amount > 0 && <b class="poker-plate__amount">{plate.amount.toLocaleString()}</b>}</p>
     {odds !== null && <p class="poker-plate__odds" aria-label={`${Math.round(odds * 100)}% to win`}>
-      <span class="poker-plate__bar" style={{ '--p': odds }} /><span class="readout">{Math.round(odds * 100)}%</span>
+      <span class="poker-plate__win">Win</span><span class="poker-plate__bar" style={{ '--p': odds }} /><span class="readout">{Math.round(odds * 100)}%</span>
     </p>}
   </div>
 }

@@ -1583,6 +1583,10 @@ and the line says who acts, in paint.
 A hand I lose names the winner and the hand under my cards ("Bo wins · Two
 pair", "Bo wins" for a hand won by folds, both names for a split), from the
 winner's call on (`lostLine`, the largest pot's winners).
+The phone's plates over the cards share one build, the brass win plate's:
+dark ground, a coloured edge and letters (brass for a win, tally for all in),
+clear of the card tops by a visible gap. In a runout the all-in plate's
+second line is the chance, "Win 51%", a cyan readout over its bar.
 
 ---
 
