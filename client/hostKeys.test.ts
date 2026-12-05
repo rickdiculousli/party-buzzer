@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { keyHit, capFor, type KeyContext } from './hostKeys.ts'
+import { keyHit, capFor, shiftAlone, type KeyContext } from './hostKeys.ts'
 import { goOf } from '../shared/go.ts'
 import { room } from '../shared/fixtures.ts'
 import type { State } from '../shared/protocol.ts'
@@ -92,4 +92,13 @@ test('keys: a button shows the key that reaches it', () => {
   const s = judging()
   const m = goOf(s)
   assert.deepEqual(m.also.map((step) => capFor(step, m)), ['W', 'X', 'N'])
+})
+
+test('keys: Shift counts only when pressed and released alone within a second', () => {
+  const tap = (...evs: ['down' | 'other' | 'up', number][]) => evs.reduce((h, [ev, at]) => shiftAlone(h.heldAt, ev, at), { heldAt: null as number | null, fire: false })
+  assert.equal(tap(['down', 0], ['up', 120]).fire, true)
+  assert.equal(tap(['down', 0], ['down', 500], ['up', 900]).fire, true)
+  assert.equal(tap(['down', 0], ['other', 50], ['up', 120]).fire, false)
+  assert.equal(tap(['down', 0], ['up', 1400]).fire, false)
+  assert.equal(tap(['up', 10]).fire, false)
 })

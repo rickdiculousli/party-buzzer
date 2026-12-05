@@ -22,6 +22,12 @@ export const KEYS: Record<string, Command | GoId[]> = {
 }
 
 export const ASLEEP_MS = 600
+export const SHIFT_MS = 1000
+
+export function shiftAlone(heldAt: number | null, ev: 'down' | 'other' | 'up', at: number): { heldAt: number | null; fire: boolean } {
+  if (ev === 'down') return { heldAt: heldAt ?? at, fire: false }
+  return { heldAt: null, fire: ev === 'up' && heldAt !== null && at - heldAt <= SHIFT_MS }
+}
 
 export type KeyContext = {
   online: boolean

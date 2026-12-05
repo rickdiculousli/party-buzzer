@@ -7,7 +7,7 @@ import type { HostAction, State } from '../shared/protocol.ts'
 import { goOf, type GoSend, type Moves } from '../shared/go.ts'
 import { deskBoardOf, deskCastOf, deskNowOf } from '../shared/desk.ts'
 import { setMix } from './sound.ts'
-import { ASLEEP_MS, keyHit, type KeyContext, type Panel } from './hostKeys.ts'
+import { ASLEEP_MS, keyHit, shiftAlone, type KeyContext, type Panel } from './hostKeys.ts'
 import { DeskWall } from './DeskWall.tsx'
 import { DeskGo, type Extra } from './DeskGo.tsx'
 import { DeskRoom } from './DeskRoom.tsx'
@@ -69,6 +69,7 @@ export function Host() {
     history.replaceState(null, '', p ? `#${p}` : location.pathname + location.search)
   }
   const [flash, setFlash] = useState<string | null>(null)
+  const shift = useRef<number | null>(null)
   const asked = useRef<{ label: string; was: string; at: number } | null>(null)
   const [pick, setPick] = useState<string[]>([])
   const offline = link !== 'online'
@@ -138,8 +139,13 @@ export function Host() {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
       const typing = !!el && (el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || el.isContentEditable || (el.tagName === 'INPUT' && !['range', 'checkbox'].includes((el as HTMLInputElement).type)))
-      if (typing || e.metaKey || e.ctrlKey || e.altKey) return
       const key = e.key.toLowerCase()
+      const up = e.type === 'keyup'
+      if (up && key !== 'shift') return
+      const plain = !typing && !e.metaKey && !e.ctrlKey && !e.altKey
+      const held = shiftAlone(shift.current, key === 'shift' && plain ? (up ? 'up' : 'down') : 'other', performance.now())
+      shift.current = held.heldAt
+      if (!plain || (key === 'shift' && !held.fire)) return
       if (el?.tagName === 'INPUT' && key !== 'z' && key !== 'm') return
       const { moves, ctx, sendStep, setPanel } = live.current
       if (!ctx) return
@@ -150,8 +156,17 @@ export function Host() {
       if ('panel' in hit) setPanel(hit.panel)
       else sendStep(hit.send)
     }
+    const drop = () => { shift.current = null }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keyup', onKey)
+    window.addEventListener('pointerdown', drop)
+    window.addEventListener('blur', drop)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keyup', onKey)
+      window.removeEventListener('pointerdown', drop)
+      window.removeEventListener('blur', drop)
+    }
   }, [])
 
   if (!state) return <main class="desk"><p class="muted">Connecting…</p></main>
