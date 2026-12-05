@@ -1,21 +1,20 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { MinigameFrame, MinigamePhase, State } from '../shared/protocol.ts'
-import { bowEvents, bowLeader } from './bow-board.ts'
+import { bowEvents, bowLeaders, stampSpots } from './bow-board.ts'
 import { bow } from '../server/minigames/bow/definition.ts'
 import { createBowWorld, releaseBow, setBowAim, stepBow } from '../server/minigames/bow/world.ts'
 import type { BowWorld } from '../server/minigames/bow/types.ts'
 
 const archer = (id: string, score: number) => ({ id, score, origin: { x: 0, y: 850 }, aim: { angle: 0, tension: 0 }, reloadUntilMs: 0, hits: 0, misses: 0 })
 
-test('the leader is the one archer strictly ahead with points', () => {
-  assert.equal(bowLeader([]), null)
-  assert.equal(bowLeader([archer('a', 0), archer('b', 0)]), null)
-  assert.equal(bowLeader([archer('a', 10), archer('b', 0)]), 'a')
-  assert.equal(bowLeader([archer('a', 20), archer('b', 30), archer('c', 10)]), 'b')
-  assert.equal(bowLeader([archer('a', 20), archer('b', 20), archer('c', 10)]), null)
-  assert.equal(bowLeader([archer('a', 20), archer('b', 20), archer('c', 30)]), 'c')
-  assert.equal(bowLeader([archer('a', 30), archer('b', 20), archer('c', 30)]), null)
+test('the leaders are every archer sharing the top score above zero', () => {
+  assert.deepEqual(bowLeaders([]), [])
+  assert.deepEqual(bowLeaders([archer('a', 0), archer('b', 0)]), [])
+  assert.deepEqual(bowLeaders([archer('a', 10), archer('b', 0)]), ['a'])
+  assert.deepEqual(bowLeaders([archer('a', 20), archer('b', 30), archer('c', 10)]), ['b'])
+  assert.deepEqual(bowLeaders([archer('a', 20), archer('b', 20), archer('c', 10)]), ['a', 'b'])
+  assert.deepEqual(bowLeaders([archer('a', 30), archer('b', 20), archer('c', 30)]), ['a', 'c'])
 })
 
 type BoardFrame = Extract<MinigameFrame, { role: 'board'; id: 'bow' }>
@@ -42,7 +41,39 @@ test('events: a hit names its archer, target and ring, and a new leader is annou
   assert.deepEqual(bowEvents(after([hit(810, 300, 'b', 'old')], 20, 10), after([hit(810, 300, 'b', 'old'), hit(820, 300, 'a', 'y'), hit(850, 300, 'b', 'z')], 30, 40, 6)).at(-1),
     { kind: 'lead', playerId: 'b', at: { x: 850, y: 300 } })
   assert.deepEqual(bowEvents(after([], 20, 10), after([], 30, 10, 6)), [])
-  assert.deepEqual(bowEvents(after([], 20, 10), after([], 20, 20, 6)), [])
+})
+
+test('events: a lead is announced for each archer who scores into the top, not for one already there', () => {
+  const w = createBowWorld({ seed: 1, playerIds: ['a', 'b', 'c'], targets: [{ id: 't', center: { x: 800, y: 300 }, radius: 100 }] })
+  const base = frameOf(w)
+  const at = (scores: number[], tick: number) => ({ ...base, tick, players: base.players.map((p, i) => ({ ...p, score: scores[i] })) })
+  const leads = (from: number[], to: number[]) => bowEvents(at(from, 3), at(to, 6)).flatMap((e) => e.kind === 'lead' ? [e.playerId] : [])
+  assert.deepEqual(leads([0, 0, 0], [10, 0, 0]), ['a'])
+  assert.deepEqual(leads([20, 10, 0], [20, 20, 0]), ['b'])
+  assert.deepEqual(leads([20, 20, 0], [30, 20, 0]), [])
+  assert.deepEqual(leads([20, 10, 10], [20, 20, 20]), ['b', 'c'])
+  assert.deepEqual(leads([20, 20, 0], [20, 20, 30]), ['c'])
+  assert.deepEqual(leads([30, 20, 0], [30, 20, 10]), [])
+})
+
+test('stamps on a target stack straight above it, then down its sides, never nearer another target', () => {
+  const layouts = [
+    [[170, 280, 48], [480, 170, 42], [800, 330, 56], [1120, 200, 44], [1430, 300, 50]],
+    ...Array.from({ length: 500 }, (_, seed) => createBowWorld({ seed, playerIds: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] }).targets.map((t) => [t.center.x, t.center.y, t.radius])),
+  ].map((rows) => rows.map(([x, y, radius]) => ({ center: { x, y }, radius })))
+  for (const targets of layouts) {
+    for (const target of targets) {
+      const spots = stampSpots(target, targets)
+      assert.ok(spots.length >= 1 && spots.length <= 3)
+      const above = spots.filter((s) => !s.side)
+      assert.ok(above.every((s, k) => s.x === target.center.x && (k === 0 || s.y < above[k - 1].y)))
+      for (const s of spots) {
+        const mid = s.side ? { x: s.x + s.side * 50, y: s.y } : { x: s.x, y: s.y - 33 }
+        const away = (t: typeof target) => Math.hypot(mid.x - t.center.x, mid.y - t.center.y)
+        assert.ok(targets.every((t) => t === target || away(t) > away(target)))
+      }
+    }
+  }
 })
 
 test('events: a knock is one clank at the tips, however many arrows it struck', () => {

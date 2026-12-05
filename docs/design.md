@@ -1841,15 +1841,17 @@ with a chalk arrow nocked that fades while the bow reloads. An arrow in the
 air carries its archer's colour on the shaft and a chalk head; an arrow that
 scored stays in the ring it scored, and a landed arrow dims once its moment
 has passed, so the fresh hit stands out. Under each bow a plate (`.bow-plate`) carries the
-archer's name in their colour over the live score, with a colour edge on top;
-a tied lead has no leader. Scores sit a step under full chalk, so the plate
-that is lit is the brightest thing in the band.
+archer's name in their colour over the live score, with a colour edge on top.
+Every archer sharing the top score above zero leads, so a tie lights every
+tied plate. Scores sit a step under full chalk (`--chalk-rest`), so the plates
+that are lit are the brightest things in the band.
 
 The gallery has no rig: its picture is an archery gallery in the dark, and its
 light is its own ([Each game is its own world](#each-game-is-its-own-world)).
-A target flashes when it is hit, and the leader's plate is lit: its face takes
-the leader's colour and glows at its edge, its name and score turn full chalk
-and it wears a brass edge.
+A target flashes when it is hit, and each leader's plate is lit: its face is
+the archer's colour darkened toward a neutral black, so it keeps the hue of
+their bow, line and stamp, and it glows at its edge, its name and score turn
+full chalk and it wears a brass edge.
 
 Every board event comes from `bowEvents`, and each is drawn where it
 happened:
@@ -1862,22 +1864,28 @@ happened:
   A target that hangs too near the top rail for a stamp above it takes the
   stamp at its side, the side nearer the middle of the field, so no stamp
   crosses the rail, and stands a third of its height clear of the face.
-  Stamps that land on one target together step clear of
-  each other: in rows above it, each a bullseye stamp's width from the next,
-  or, where there is room for one stamp only above it, the later ones down
-  its side. A target shows three stamps at most: a fourth hit inside the
-  moment retires the oldest. The target flashes: a halo in the archer's colour comes up behind
+  Stamps that land on one target together stack straight above the first
+  while there are rows above it, then go down its side nearer the middle,
+  then its far side. No stamp sits nearer another target's centre than its
+  own, so a target crowded by its neighbours shows fewer. A target shows
+  three stamps at most: a hit past that inside the moment retires the
+  oldest. A stamp's dark outline fades before its colour, so a fading stamp
+  never reads as a dark shape on its halo. The target flashes: a halo in the archer's colour comes up behind
   its face with the hit and fades with the stamp, larger for a bullseye.
 - **A bullseye.** The same, a larger stamp, small bright brass sparks that
   leave the face at once, and the `award` cue.
-- **A new leader.** A soft line of light in the leader's colour, with no
+- **A new leader.** An archer who scores into the top, alone or level with
+  those already there, gets a soft line of light in their colour, with no
   bright core and no head so it cannot pass for an arrow, grows from just
   under the struck target down into their plate, passing behind the bow, and
-  then draws in after itself into the plate, the eye trace of [How a frame is read](#how-a-frame-is-read). The
-  old leader's plate goes dark with the hit; when the line lands the new
-  leader's plate squashes under it (`fx-squash`), lights and `climb` plays. A lead taken
-  while another streak is flying replaces it: the old streak goes out and the
-  new one sets off from its own hit. A streak whose archer is caught level
+  then draws in after itself into the plate, the eye trace of [How a frame is read](#how-a-frame-is-read). A
+  plate whose archer falls out of the top goes dark with the hit; when the
+  line lands the new leader's plate squashes under it (`fx-squash`), lights
+  and `climb` plays, beside any plate already lit for a tie. A leader who
+  pulls ahead alone gets no line: their plate stays lit as the others go
+  dark. One line runs at a time: a lead taken while another is flying
+  replaces it, the old line goes out and its archer's plate lights at once
+  if they still share the top. A line whose archer falls out of the top
   before it lands goes out where it is, so no line ends on a dark plate.
 - **An arc.** A drawn bow lays a dotted arc in its archer's colour along the
   path its arrow would take, the dots shrinking and fading along it, the whole
@@ -1885,6 +1893,11 @@ happened:
 - **A clank.** Arrows that knock, two in the air or one striking an arrow
   that has landed, throw small chalk sparks where they meet; the landed arrow
   wags about its tip.
+- **Time.** While the last arrows land after the clock runs out, "Time" is
+  called where the count stood, in its type at half its size, and pops once
+  (`fx-pop`). The bows drop to half strength and the arcs go; lit plates
+  stay lit, and arrows already in the air land and score as always. No cue
+  plays.
 
 Under reduced motion the stamp stands still, the target does not kick, and no
 sparks fly and no streak runs: the edge moves to the new leader at once and `climb` still plays.
@@ -2418,7 +2431,7 @@ disagree, the code is what gets renamed.
 - **gallery / plate / arc / clank** — Bow's field is the gallery; a plate is
   an archer's name and score under their bow; an arc is the dotted path a
   drawn bow shows on the board; a clank is two arrows knocking. A plate is
-  not a standings row.
+  not a standings row. "Time" is the gallery's call when the clock runs out.
 - **street / hand / table** — in Poker a street is one betting round (preflop,
   flop, turn, river), a hand is one deal to its pot, and the match is the whole
   tournament. The table is Poker's field. None of them is a round. Pressing the

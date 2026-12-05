@@ -25,8 +25,9 @@ export function bowEvents(prev: BoardFrame | null, next: BoardFrame): BowEvent[]
     events.push({ kind: 'hit', arrowId: arrow.id, playerId: arrow.playerId, at: { ...arrow.position }, target: arrow.hit.target, points: arrow.hit.points })
   }
   for (const at of clanks) events.push({ kind: 'clank', at })
-  const leader = bowLeader(next.players)
-  if (leader && leader !== bowLeader(prev.players)) {
+  const led = new Set(bowLeaders(prev.players))
+  for (const leader of bowLeaders(next.players)) {
+    if (led.has(leader)) continue
     const hit = events.findLast((e) => e.kind === 'hit' && e.playerId === leader)
     const at = hit?.kind === 'hit' ? hit.at : next.players.find((p) => p.id === leader)!.origin
     events.push({ kind: 'lead', playerId: leader, at: { ...at } })
@@ -34,12 +35,34 @@ export function bowEvents(prev: BoardFrame | null, next: BoardFrame): BowEvent[]
   return events
 }
 
-export function bowLeader(players: { id: string; score: number }[]): string | null {
-  let leader: string | null = null
-  let top = 0
-  for (const player of players) {
-    if (player.score > top) { leader = player.id; top = player.score }
-    else if (player.score === top && top > 0) leader = null
-  }
-  return leader
+export function bowLeaders(players: { id: string; score: number }[]): string[] {
+  const top = Math.max(0, ...players.map((p) => p.score))
+  return top > 0 ? players.filter((p) => p.score === top).map((p) => p.id) : []
+}
+
+type Disc = { center: Point; radius: number }
+export type StampSpot = { x: number; y: number; side: -1 | 0 | 1 }
+
+const FIELD_W = 1600
+const STAMP_ROW = 99
+const STAMP_H = 67
+const STAMP_HALF_W = 50
+const SIDE_GAP = 30
+
+export function stampSpots(target: Disc, targets: Disc[]): StampSpot[] {
+  const { center: c, radius: r } = target
+  const top = c.y - r - 5
+  const above = top < 140 ? 0 : 1 + Math.min(2, Math.max(0, Math.floor((top - 130) / 100)))
+  const sides: (-1 | 1)[] = c.x < FIELD_W / 2 ? [1, -1] : [-1, 1]
+  const spots: StampSpot[] = [
+    ...Array.from({ length: above }, (_, k) => ({ x: c.x, y: top - STAMP_ROW * k, side: 0 as const })),
+    ...sides.flatMap((side) => [0, 1, 2].map((k) => ({ x: c.x + side * (r + SIDE_GAP), y: c.y + STAMP_ROW * k, side }))),
+    ...(!above && top >= 100 ? [{ x: c.x, y: top, side: 0 as const }] : []),
+  ]
+  const fits = spots.filter((spot) => {
+    const mid = spot.side ? { x: spot.x + spot.side * STAMP_HALF_W, y: spot.y } : { x: spot.x, y: spot.y - STAMP_H / 2 }
+    const away = (t: Disc) => Math.hypot(mid.x - t.center.x, mid.y - t.center.y)
+    return mid.x > STAMP_HALF_W && mid.x < FIELD_W - STAMP_HALF_W && targets.every((t) => t === target || away(t) > away(target))
+  })
+  return fits.length ? fits.slice(0, 3) : spots.slice(0, 1)
 }
