@@ -1230,7 +1230,7 @@ drawing takes the width it leaves), so the room guesses from a clean picture.
 It holds wrong guesses only; a right guess is a plate in the got-it rail above
 it. Each line is one line tall (a long guess ends in an ellipsis): the name in
 its identity colour, bold display caps, then the text. Every line sits on its
-own backing of `--stone` at 55%, translucent over the lit floor. The type
+own backing of `--stone` at 55%, translucent over the wall. The type
 scales with the column's height.
 
 ```html
@@ -1335,11 +1335,15 @@ on top, the chat under it, the small join code at the foot.
   (`rankOf`).
 - **Results** (`.sketch-results`). The winner's name and "Wins Sketch" in
   `--brass-lit`, centred, under the points plate; once landed it holds still.
-- **Light** (`sketchLight`). `spot` in the drawer's colour while they choose
-  and draw, `gold` for a second on each right guess, `clock` for the last five
-  seconds, then `gold`, `red` or `standby` with the reveal's tone, and `show`
-  on the results. The wall has no fill of its own: the easel, the plates and
-  the chat lines each carry their backing over the lit floor.
+- **Light.** Sketch is a drawing board with a room guessing at it, and it has
+  no stage rig (section 1, "Each game is its own world"). While the drawer
+  draws, the canvas takes a work light in the drawer's colour: a wash that is
+  strongest at the top and a small spill at the edge. Each right guess pulses
+  the easel brass, the last seconds turn the numeral and the rail `--tally`,
+  and at the reveal the work light goes out: the easel's edge and the band's
+  wash take the outcome's colour, and a pass stays neutral. Text off the lit
+  object steps down to about 60%: the points list, the guesses, the places on
+  the plates and the holdout row past two names.
 
 ### Sketch phone
 
@@ -1506,10 +1510,13 @@ the step's controls as two compact tubes with the row in play tinted. The
 writer's strip and every row share one aspect (`ROW_ASPECT`), and "End clue:
 answer complete" sits at the far end of the strip from Undo and Done.
 
-**Light** (`inkLight`). `standby` during the word choice, `spot` in the colour
-of the team on turn, `red` for the second a wrong letter holds and when the
-pad fills with no winner, `gold` on the win. The board has no fill of its own
-over the rig.
+**Light.** Phantom Ink is a dark room with two sets and a tube, and it has no
+stage rig (section 1, "Each game is its own world"). The room's light is its
+glass: the monitor's bezel and glow while a row is live, the acting set's
+outline otherwise, `--tally` on the monitor for the second a wrong letter
+holds, and the word's own brass at the win. Text off the lit object steps down
+to about 60%: the set behind a live monitor, the other team's set, the discard
+slips.
 
 #### Poker — the late room (`.felt`, `.poker-card`, `.poker-rail`)
 
