@@ -347,6 +347,13 @@ means the buzzers are taking presses. Under the rig a minigame's field, table
 or set sits on the lit floor, so its own surfaces give way to the light
 instead of painting an opaque page over it.
 
+Bow's ladder (`bowLight` in `client/bow-board.ts`) is the worked example:
+`house` at ready, `standby` through the count, then `spot` in the leader's
+colour while one archer leads alone and `standby` while nobody leads or the
+lead is tied. The last five seconds are `clock` (the spot's `until` is that
+moment, so the light turns with no new frame), `standby` again while the last
+arrows land after time, and `show` for results.
+
 **Aiming at an object.** This and the next two paragraphs hold on the stage
 and in any minigame that keeps the rig (see §1). A surface marks the moment's
 object by putting `data-rig-target` on an element inside its `.board`; it
@@ -1819,6 +1826,53 @@ of a timed one. Tug of war draws its rope as a damped spring chasing the
 server's flag, and the verdict, the swing cues and a win at the mark follow the
 drawn flag, never the frame, so sound and crossing are one event.
 
+**An action match shares one frame.** Bow, Tank battle and Tug of war put
+the game's name small at the top left and the clock at the top right
+(`MatchClock` in `client/MatchClock.tsx`): the seconds left in display type,
+shown only while the match plays, with `stamp` as play starts. The last five
+seconds grow the numeral and pop it once a second to a `tick`, and at zero it
+dims. Before play, the count (`MatchCount`) is one huge chalk numeral on the
+field, popping each second. Tug of war hides the clock once a
+side is decided.
+
+**Bow is a gallery.** The field and a plate band under it keep one shape
+(1600 by 1010) and scale whole into whatever box the board gives them. A rail
+runs along the top and the floor; targets hang on wires from the top rail,
+each casting a shadow on the floor that is larger and darker the lower it
+hangs. A face shows only the zones that score: a chalk ring (10), a dark
+inner ring (20) and a brass bull (30). Each archer's bow stands on the floor,
+drawn in their colour, its limbs bending and its string following the draw,
+with a chalk arrow nocked that fades while the bow reloads. An arrow in the
+air carries its archer's colour on the shaft and a chalk head; an arrow that
+scored stays in the ring it scored, and a landed arrow dims once its moment
+has passed, so the fresh hit stands out. Under each bow a plate (`.bow-plate`) carries the
+archer's name in their colour over the live score, with a colour edge on top;
+the leader's plate wears a brass edge, and a tied lead has none.
+
+Every board event comes from `bowEvents`, and each is drawn where it
+happened:
+
+- **A hit.** A stamp (`+20`) in the archer's colour pops at the target, rises
+  and fades in under a second; the target's face kicks along the arrow's
+  line, and the archer's plate takes the new score with a brief brass tint.
+  Stamps that land on one target together step clear of each other.
+- **A bullseye.** The same, a larger stamp, brass sparks at the target and
+  the `award` cue.
+- **A new leader.** A streak in the leader's colour runs from the hit down to
+  their plate, the eye trace of [How a frame is read](#how-a-frame-is-read).
+  The brass edge leaves the old plate as the streak sets off; when it lands
+  the plate pops, the edge comes on and `climb` plays. A lead taken while
+  another streak is flying gets its own streak once that one lands.
+- **An arc.** A drawn bow lays a dotted arc in its archer's colour along the
+  path its arrow would take, the dots shrinking and fading along it, the whole
+  arc stronger as the draw grows.
+- **A clank.** Arrows that knock, two in the air or one striking an arrow
+  that has landed, throw small chalk sparks where they meet; the landed arrow
+  wags about its tip.
+
+Under reduced motion the stamp stands still, the target does not kick, and no
+sparks fly and no streak runs: the edge moves to the new leader at once and `climb` still plays.
+
 The `groove` bed plays from the board while the room is gathering: on the
 welcome screen, in the lobby and over an introduction (`groovesAt`), and while
 a minigame sits ready. It is as full as the room, reaching the whole pattern at
@@ -2148,6 +2202,32 @@ gets the long side. Sketch's guess field sits just under the drawing near the
 phone's middle, so the keyboard opens below it; a phone that shrinks for its
 keyboard shrinks the drawing, never the field.
 
+**The Bow phone is a bow.** It is drawn in your colour at your phone's size,
+and a touch anywhere on it takes the string: the nock follows your thumb, the
+limbs bend and the string follows the nock. The draw ticks through detents
+that close up toward full draw, and a hard stop (`stop`) meets the thumb at
+full draw and at the side limit. The nocked arrow is dim while the draw is too
+short to shoot, chalk once it will, and its head glows brass at full draw.
+Let go short and the bow eases back with a small tick and nothing is shot; let
+go past it and the arrow flies off along its line (`loose`) while the string
+snaps back. No arrow sits on the string while the bow reloads, and the whole
+bow dims to half when it cannot shoot. The verdict lands where the arrow left
+the screen, in the top line of the instruction block, for about a second: a
+hit pops the points it paid ("+20", brass) over a wash of your colour with the
+`award` haptic, a miss reads "Miss" in dim ink with a light tick. The second
+line says where your bow stands on the board ("Your bow: 3rd from the left",
+"in the middle") beside a swatch of your colour.
+
+**Every action phone waits and ends in the same words.** The instruction
+block's top line comes from `client/match-words.ts` before play: "Tap Ready
+when you are set", "Waiting for the others" or "The host starts the match" at
+ready, "Starts in 3" through the count. A phone that is not in the match reads
+"Watching this match" over "You play the next one". At the end each phone
+shows `MatchResult`: its place in the field ("2nd of 8", a Tank crew placed
+as one), brass for the winner, or Tug of war's verdict ("Red wins") in the
+side's colour, with the points it paid counting up under it or "No points
+this match". A watcher reads "You watched this one" and no points line.
+
 ---
 
 ## 8. Writing
@@ -2247,6 +2327,10 @@ disagree, the code is what gets renamed.
 - **side / mark / flag** — Tug of war splits the room into two sides; a side
   wins when the flag passes its mark. A side is not a team: a teams grouping
   fills each side with whole teams.
+- **gallery / plate / arc / clank** — Bow's field is the gallery; a plate is
+  an archer's name and score under their bow; an arc is the dotted path a
+  drawn bow shows on the board; a clank is two arrows knocking. A plate is
+  not a standings row.
 - **street / hand / table** — in Poker a street is one betting round (preflop,
   flop, turn, river), a hand is one deal to its pot, and the match is the whole
   tournament. The table is Poker's field. None of them is a round. Pressing the

@@ -288,7 +288,9 @@ grouping, scores) as well as the participants, so a game can split sides from
 standings or teams (Tug of war does). `finished` may end a timed match before
 its clock (Tug of war stops at the mark); see `server/minigames/definition.ts`.
 On the client, `client/minigames.tsx` holds one registry row per minigame — name,
-timed flag, lobby side-picking, player surface, board surface — and
+timed flag, lobby side-picking, player surface, board surface and an optional
+`light` that names the rig's light from the state, the board frame and the
+clock (design guide §4, "Light during a match") — and
 `client/minigame-info.ts` holds the JSX-free half of it, including
 `MINIGAME_CATALOG` for the host's pickers and `matchFrame`, which every surface
 uses to reject a frame from another game, role, or match.
@@ -297,6 +299,30 @@ untimed match, at ready and results of a timed one), and each board places
 `<JoinCode small />` (`client/JoinCode.tsx`) inside its own layout, so a guest
 can scan in mid-match. A new board places it too and adds ready and results
 review scenarios, so the fit check sees where it went.
+
+Bow, Tank battle and Tug of war share their match pieces. `client/MatchClock.tsx`
+owns the board's count (`MatchCount`) and clock (`MatchClock`, with its play
+and last-seconds cues) and `useOnChange`, which fires once per change of a
+value and never for the value a surface mounted with.
+`client/match-words.ts` owns what a phone says around play: `watching` (not a
+participant, or handed a spectator frame), `waitingLine` for ready and the
+count, and `matchPlace`, which places a Tank crew as one. `client/MatchResult.tsx`
+renders a phone's ending from those, taking an optional headline and colour
+(Tug of war's verdict). Every haptic a phone plays goes through
+`client/haptics.ts`.
+
+Bow's frames carry what its surfaces draw. Each player projection, on the
+board and on that player's phone, carries `hits` and `misses`, so the phone
+reads its own verdict from a rise in either. The board frame adds `arc` (a
+short sampled path) to each player whose bow is drawn, and `knocks` (how many
+contacts it has had) and `tailKick` to each arrow. An arrow that lodges in a
+target is moved along its line to the point nearest the centre, the point it
+was scored from, so the drawn arrow sits in the ring it paid. `bowEvents` in
+`client/bow-board.ts` is the one place board events come from: it diffs each
+board frame against the one before it into hits (re-scored from where the
+arrow sits), clanks (a rise in `knocks`, near pairs merged) and a lead change,
+and returns nothing across a gap, a new match or a rewind, so a board that
+joins mid-match replays no events.
 
 `Hub.fragmentEnded(questionId, completed)` is a dedicated playback-to-mode
 boundary. It rejects stale questions and non-armed phases, calls the current

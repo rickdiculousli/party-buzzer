@@ -1929,6 +1929,10 @@ own controls with a pointer (a draw to full tension, past the side limit and
 a release; the wheel, drive and both weapons; taps on the rope), shoots each
 stage, and joins a third phone mid-match for the spectator's view. In Tank it
 also shoots a phone and the board the moment that phone's tank is killed.
+In Bow each scripted draw's release is recorded from its phone about every
+60 ms (`rec-play-release/` and the like), and the small phone then looses six
+quick shots; in Tug of war it taps on for a few more seconds. A stage that would start after the
+match has ended is skipped with a line in the log instead of failing the run.
 
 `rec-match/` holds the big board recorded about every 100 ms through the
 match, named by millisecond, with `frames.json` giving the game's state at
@@ -1938,7 +1942,8 @@ instead of by eye. Each still's line in the log carries the light too.
 
 `--night` plays the game as the first block of a two-block setlist with
 autoplay on, with no sim: the introduction, the Ready bar, the ready count,
-the match, results, and the next block's introduction.
+the match, results, and the next block's introduction. The big board is recorded
+through it into `rec-night/`.
 
 Tank phones are shot as the portrait screen shows them; a sheet frame's
 `rotate` turns them upright. Sound, haptics and feel under a thumb are not captured, and the
