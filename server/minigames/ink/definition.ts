@@ -171,7 +171,7 @@ export function makeInk(load: () => InkCards | string, rand: () => number = Math
       return (up ? [up, ...TEAMS.filter((team) => team !== up)] : TEAMS).flatMap((team) =>
         [world.roster[team].writer, ...world.roster[team].guessers].map((id) => ({
           players: [id],
-          ...(voted.has(id) && { word: 'voted', tone: 'done' as const }),
+          ...(id === world.roster[team].writer ? { word: 'writer' } : voted.has(id) && { word: 'voted', tone: 'done' as const }),
           side: { name: teamName(team), key: team },
         })))
     },

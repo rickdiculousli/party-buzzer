@@ -121,7 +121,7 @@ test('host rows: the side whose turn it is stands first, every row plain, and a 
   const w = world as InkWorld
   const look = () => ink.hostRows!(world, clock).map((row) => [row.players[0], row.word])
   const headline = () => ink.hostStatus!(world, clock)[0]!.text
-  assert.deepEqual(look(), [['sw', undefined], ['s1', undefined], ['mw', undefined], ['m1', undefined]])
+  assert.deepEqual(look(), [['sw', 'writer'], ['s1', undefined], ['mw', 'writer'], ['m1', undefined]], 'a writer is marked, since a writer casts no vote')
   w.turn = 'moon'
   w.step = { at: 'guess', holder: null }
   assert.deepEqual(look().map(([id]) => id), ['mw', 'm1', 'sw', 's1'])
@@ -130,17 +130,17 @@ test('host rows: the side whose turn it is stands first, every row plain, and a 
   assert.deepEqual(look().map(([id]) => id), ['sw', 's1', 'mw', 'm1'], 'the peeking side is first')
   w.step = { at: 'choose' }
   w.votes = [{ player: 'm1', choice: 'ask', seq: 1 }]
-  assert.deepEqual(look(), [['mw', undefined], ['m1', 'voted'], ['sw', undefined], ['s1', undefined]])
+  assert.deepEqual(look(), [['mw', 'writer'], ['m1', 'voted'], ['sw', 'writer'], ['s1', undefined]])
   assert.equal(headline(), "Moon's turn · 1 of 1 voted")
   w.step = { at: 'over', winner: 'sun' }
-  assert.deepEqual(look().map(([, word]) => word), [undefined, undefined, undefined, undefined])
+  assert.deepEqual(look().map(([, word]) => word), ['writer', undefined, 'writer', undefined])
 })
 
-test('host rows: a player per row, unscored and wordless with no votes; each team\'s part of the step has its word', () => {
+test('host rows: a player per row, unscored, with only the writers named while nobody has voted; each team\'s part of the step has its word', () => {
   const { ink, world } = setup()
   assert.deepEqual(ink.hostRows!(world, clock), [
-    { players: ['sw'], side: { name: 'Sun', key: 'sun' } }, { players: ['s1'], side: { name: 'Sun', key: 'sun' } },
-    { players: ['mw'], side: { name: 'Moon', key: 'moon' } }, { players: ['m1'], side: { name: 'Moon', key: 'moon' } },
+    { players: ['sw'], word: 'writer', side: { name: 'Sun', key: 'sun' } }, { players: ['s1'], side: { name: 'Sun', key: 'sun' } },
+    { players: ['mw'], word: 'writer', side: { name: 'Moon', key: 'moon' } }, { players: ['m1'], side: { name: 'Moon', key: 'moon' } },
   ])
   const words: [InkStep, string, string][] = [
     [{ at: 'choosing' }, 'choosing', 'choosing'],

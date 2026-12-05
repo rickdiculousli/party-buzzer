@@ -2648,8 +2648,9 @@ and a player outside the match has no edge colour and sits dim. Where a game
 says one side has the move (Phantom Ink between turns) that side stands
 first and both sides keep the same plain rows, since a block of lit rows
 makes the other side read as out; the headline names the side and the step
-(`Sun's turn · 3 of 6 voted`), and a member who has voted carries a small
-`voted` tag. No name dims for waiting its turn. A Tank battle
+(`Sun's turn · 3 of 6 voted`), a member who has voted carries a small
+`voted` tag and each side's writer, who casts no vote, a plain `writer`
+tag, so the bare rows are the votes still owed. No name dims for waiting its turn. A Tank battle
 crew is one row naming both members (`Kai & Rex`), edged in the tank's
 colour; a solo tank is one name. On a team night the list stands one block
 per team: a quiet head line carries the team's name, place, last delta and
@@ -2673,7 +2674,8 @@ Red on the room list is a negative delta, points lost, and no other thing. A
 match's result is the points gained, as the gold delta; a place is tagged
 only where the game itself gives places, so a row never carries two. A row's
 word never repeats the number beside it or the headline: Tug of war's rows
-are a name, a side and pulls, Phantom Ink's a name and a side.
+are a name, a side and pulls, Phantom Ink's a name, a side and `writer` or
+`voted` where it applies.
 
 While a duel waits for its pair, the rows are buttons and the plate's line
 says so (`or click two names`); two picked rows offer Seat them.
