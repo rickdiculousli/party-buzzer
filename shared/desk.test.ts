@@ -149,6 +149,19 @@ test('desk now: judging names who answers, the answer, what was heard, and who W
   assert.deepEqual(tagOf(s, 'c'), { text: 'buzzed +40 ms', kind: 'cold' })
 })
 
+test('desk now: the card shows the answer only for the question in play', () => {
+  const s = room()
+  armed(s)
+  s.round.phase = 'LOCKED'
+  s.round.order = [leader]
+  s.desk = { undo: [], boards: 1, question: { pack: 'p', index: 0, total: 3, fragments: ['Q?'], read: 0, now: false, answer: 'Gold' } }
+  assert.equal(nowOf(s).headline, 'Ada')
+  assert.deepEqual(nowOf(s).facts, [])
+  assert.equal(deskBoardOf(s, true).question?.answer, 'Gold')
+  s.desk.question!.now = true
+  assert.deepEqual(nowOf(s).facts.map((f) => f.k), ['Answer'])
+})
+
 test('desk now: after a verdict the card names the points and Undo, and the roster shows the change', () => {
   const s = room()
   s.round = { ...s.round, questionId: 'q', armedAt: 5000, award: { name: 'Ada', points: 200 }, order: [leader, { playerId: 'b', name: 'Bo', at: 5150, deltaMs: 50 }] }

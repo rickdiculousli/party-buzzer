@@ -245,7 +245,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
   }
   if (state.minigame) return matchNow(state, moves, board, base)
   const q = board.question
-  const answer: DeskFact[] = q ? [{ k: 'Answer', v: q.answer, answer: true }] : []
+  const answer: DeskFact[] = q?.now ? [{ k: 'Answer', v: q.answer, answer: true }] : []
   const heard: DeskFact[] = r.spoken ? [{ k: 'Heard', v: `“${r.spoken.transcript || 'no answer'}”` }] : []
   const undo = state.desk?.undo[0] ? `Wrong call? Z takes back ${state.desk.undo[0]}.` : ''
   const here = state.players.filter((p) => p.connected)
