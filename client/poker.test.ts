@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { PokerFeedEntry, PokerSeatView } from '../shared/protocol.ts'
-import { allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, seatPositions, stackShown, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
+import { allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, seatPositions, stackShown, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
 
 function line(dx: number, dy: number, ms: number, t0 = 0): TracePoint[] {
   const steps = Math.max(1, Math.round(ms / 10))
@@ -284,4 +284,14 @@ test('the win cue waits for the call and the bust cue plays with its stamp, not 
   ])
   const next = view({ handNo: 2, phase: 'deal', seats: [seat('a'), { ...seat('b'), busted: true }] }, [...BLINDS, { player: 'a', kind: 'win', amount: 900 }, { player: 'b', kind: 'bust', amount: 2 }])
   assert.deepEqual(pokerCues(shown, next, 'board'), [])
+})
+
+test('the newest shove is the last all in of the hand, or a blind that put its seat all in when no shove follows', () => {
+  const allIn = (player: string) => ({ ...seat(player), allIn: true })
+  const shoves = [...BLINDS, { player: 'c', kind: 'allIn' as const, amount: 300 }, { player: 'a', kind: 'allIn' as const, amount: 900 }, { player: 'b', kind: 'call' as const, amount: 900 }]
+  assert.equal(newestShove(view({ seats: [allIn('a'), seat('b'), allIn('c')] }, shoves)), 'a')
+  assert.equal(newestShove(view({ seats: [seat('a'), allIn('b'), seat('c')] }, BLINDS)), 'b', 'a big blind that took the whole stack')
+  assert.equal(newestShove(view({ seats: [seat('a'), allIn('b'), allIn('c')] }, [...BLINDS, { player: 'c', kind: 'allIn', amount: 300 }])), 'c')
+  const lastHand = [{ player: 'c', kind: 'allIn' as const, amount: 300 }, { player: 'c', kind: 'win' as const, amount: 600 }, ...BLINDS]
+  assert.equal(newestShove(view({ seats: [seat('a'), seat('b'), seat('c')] }, lastHand)), null, 'a shove from the hand before')
 })

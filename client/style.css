@@ -3454,7 +3454,28 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   width: 46vmin;
   background: radial-gradient(circle, color-mix(in oklab, var(--id, var(--tungsten)) 30%, transparent), color-mix(in oklab, var(--id, var(--tungsten)) 9%, transparent) 46%, transparent 70%);
 }
-.poker-allin { width: fit-content; margin-inline: auto; padding: 0.05em 0.4em; border-radius: 3px; background: var(--tally); color: var(--hot); font-family: var(--display); font-weight: 800; font-size: clamp(1.5rem, 2.5vw, 3rem); line-height: 1.1; letter-spacing: 0.08em; text-transform: uppercase; box-shadow: 0 0 1em color-mix(in oklab, var(--tally) 55%, transparent), 0 3px 10px rgb(0 0 0 / 0.5); }
+.poker-allin {
+  --acrylic: color-mix(in oklab, var(--tally) 44%, #2a0604);
+  width: fit-content;
+  margin-inline: auto;
+  padding: 0.1em 0.45em 0.04em;
+  border-radius: 0.22em;
+  background: radial-gradient(ellipse 120% 90% at 38% 22%, color-mix(in oklab, var(--acrylic) 72%, white), var(--acrylic) 58%, color-mix(in oklab, var(--acrylic) 70%, black));
+  color: color-mix(in oklab, var(--chalk) 72%, var(--acrylic));
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(1.5rem, 2.5vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.55), 0 1px 0 rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -2px 0 rgb(0 0 0 / 0.3), 0 3px 0 color-mix(in oklab, var(--acrylic) 45%, black), 0 7px 14px rgb(0 0 0 / 0.55);
+}
+.poker-allin--lit {
+  --acrylic: var(--tally);
+  color: color-mix(in oklab, var(--hot) 90%, var(--acrylic));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -2px 0 rgb(0 0 0 / 0.25), 0 3px 0 color-mix(in oklab, var(--acrylic) 45%, black), 0 7px 14px rgb(0 0 0 / 0.55), 0 0 1.2em color-mix(in oklab, var(--tally) 75%, transparent);
+}
 .poker-seat__out {
   position: absolute;
   left: 50%;

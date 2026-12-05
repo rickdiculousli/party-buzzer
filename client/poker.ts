@@ -206,6 +206,11 @@ export function handFeed(feed: PokerFeedEntry[]): PokerFeedEntry[] {
   return feed.slice(blindAt > 0 && feed[blindAt - 1].kind === 'blind' ? blindAt - 1 : Math.max(0, blindAt))
 }
 
+export function newestShove(view: PokerShared): PlayerId | null {
+  const allIn = (id: PlayerId | null | undefined) => !!view.seats.find((seat) => seat.player === id)?.allIn
+  return handFeed(view.feed).findLast((entry) => entry.kind === 'allIn' || (entry.kind === 'blind' && allIn(entry.player)))?.player ?? null
+}
+
 export const potInPlay = (view: PokerShared) => view.pots.reduce((a, b) => a + b, 0) + view.seats.reduce((a, seat) => a + seat.bet, 0)
 
 export type PokerCall = { winners: { player: PlayerId; amount: number; hand?: string }[] }

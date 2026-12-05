@@ -1510,10 +1510,15 @@ pool in their colour, and the next actor's pool, name step and ring wait;
 only the board's hand-off waits, not the actor's clock.
 
 **All in and the runout.** A shove slams "All in" in the call slot with its
-cue and the seat wears a tally tag, at the stack's size, in place of its
-stack. The tag reads the stack before the payout, not the paid stack, so every
+cue and the seat wears an all-in plaque, at the stack's size, in place of
+its stack: a table object in the dealer puck's family, red acrylic with an
+edge, a bevel and a shadow on the felt, and engraved chalk letters. The
+newest shove of the hand (`newestShove`: its last all in, or a blind that put
+its seat all in when no shove follows) has the lit plaque, full tally with a
+glow; earlier all-ins have unlit plaques, darker red with no glow. The plaque
+reads the stack before the payout, not the paid stack, so every
 player who is all in wears it, and their phone's "All in" plate, until the
-winner's call and no tag tells the result early. A runout gives the call a beat: the chips go in, then the hands turn
+winner's call and no plaque tells the result early. A runout gives the call a beat: the chips go in, then the hands turn
 up. In a runout every seat in the hand is lit in its colour and the rest dim. Win % is a
 measurement: a cyan mono readout over a bar on one fixed track, never a
 state colour. A seat's % waits until its own cards have turned up, and each
@@ -1537,7 +1542,7 @@ and the two names are called as the next hand is dealt.
 world"): the stage's rig, its fixtures and its lit floor are left out of the
 match, so the board has no `light` function on its row. One lamp hangs over
 the felt. The seat to act is lit in its player's colour and is the only lit
-seat while a decision is open, so a seat that is all in shows its tag and
+seat while a decision is open, so a seat that is all in shows its plaque and
 takes no lamp while another player answers; in a runout every live seat takes
 a smaller lamp in its colour, so two players facing each other are two lit
 seats; a winner's seat is lit brass at the call and a bust's seat tally under
