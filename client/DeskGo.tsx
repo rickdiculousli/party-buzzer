@@ -127,9 +127,9 @@ export function DeskGo({ state, moves, card, meter, send, extras, asleep, offlin
           <span>{offline ? 'The desk picks up where the box is when it is back.' : card.plate}</span>
         </div>
       )}
+      {!first && !offline && row('desk-also')}
       <p class={warn ? 'desk-then is-warn' : 'desk-then'} role={warn ? 'status' : undefined} data-desk="then">{line}</p>
       <p class="desk-note">{offline ? '' : card.note}</p>
-      {!first && !offline && row('desk-also')}
     </section>
   )
 }
