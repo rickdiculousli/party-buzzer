@@ -159,7 +159,10 @@ function useAim(rig: RefObject<HTMLElement>) {
       const armed = light === 'standby' && board.dataset.light === 'open' && board.dataset.beams === 'split'
       light = board.dataset.light
       if (armed && !reduced()) {
-        for (const t of now) if (lit.has(t)) for (const a of t.getAnimations()) if (a instanceof CSSAnimation && a.animationName === 'rig-land') a.currentTime = 0
+        for (const t of now) if (lit.has(t)) for (const a of t.getAnimations()) if (a instanceof CSSAnimation && a.animationName === 'rig-land') {
+          const timing = a.effect!.getComputedTiming()
+          a.currentTime = Number(timing.delay) + Number(timing.duration) * 0.08
+        }
       }
       lit = new Map([...now].map((t) => {
         const cs = getComputedStyle(t)
