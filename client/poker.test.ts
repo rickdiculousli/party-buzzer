@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import type { PokerFeedEntry, PokerSeatView } from '../shared/protocol.ts'
-import { classifyGesture, dealTimes, handCall, oddsShown, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, roundSaid, seatPositions, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
+import type { MinigameFrame, PokerFeedEntry, PokerSeatView, State } from '../shared/protocol.ts'
+import { classifyGesture, dealTimes, handCall, oddsShown, peekTip, pokerClockCue, pokerCues, pokerLight, pokerMoment, potInPlay, raiseStops, roundSaid, seatPositions, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
 
 function line(dx: number, dy: number, ms: number, t0 = 0): TracePoint[] {
   const steps = Math.max(1, Math.round(ms / 10))
@@ -234,4 +234,21 @@ test('what a seat said clears when the betting round closes and ignores the roun
   assert.deepEqual([...roundSaid(view(betting, feed), 0).keys()], ['a', 'b'])
   assert.deepEqual([...roundSaid(view({}, feed), 0).keys()], ['b'], 'a bet whose chips are gathered is the round before')
   assert.equal(roundSaid(view({ ...betting, phase: 'reveal' }, feed), 0).size, 0)
+})
+
+test('the light follows the hand: standby, the actor in their colour, the clock, gold for the call, red for a bust, the show for the champion', () => {
+  const state = (phase: string) => ({ minigame: { id: 'poker', matchId: 'm', phase }, players: [{ id: 'a', hue: 0 }, { id: 'b', hue: 3 }], grouping: 'solo', teams: [] }) as unknown as State
+  const lit = (over: Partial<PokerView>, feed: Omit<PokerFeedEntry, 'id'>[], now: number) =>
+    pokerLight(state('playing'), { ...view(over, feed), id: 'poker', role: 'board', tick: 0 } as MinigameFrame, now)
+  assert.deepEqual(pokerLight(state('playing'), null, 0), { light: 'standby' })
+  assert.deepEqual(pokerLight(state('results'), null, 0), { light: 'show' })
+  assert.equal(lit({ phase: 'deal', actor: null }, BLINDS, 0).light, 'standby')
+  const act = lit({}, BLINDS, 20_000)
+  assert.deepEqual([act.light, act.until], ['spot', 40_000 - POKER_BEATS.clockMs])
+  assert.ok(act.color && act.color !== lit({ actor: 'b' }, BLINDS, 20_000).color, 'the beam takes the colour of the player to act')
+  assert.deepEqual(lit({}, BLINDS, 36_000), { light: 'clock' })
+  const shown = { phase: 'showdown' as const, runout: true, actor: null, actBy: null, phaseEnds: 15_000, seats: [seat('a'), { ...seat('b'), stack: 0, allIn: true }] }
+  const won = [...BLINDS, { player: 'a', kind: 'win' as const, amount: 900 }]
+  assert.deepEqual(lit(shown, won, 10_000), { light: 'gold', until: 15_000 - POKER_BEATS.bustMs })
+  assert.deepEqual(lit(shown, won, 14_000), { light: 'red', until: 15_000 })
 })

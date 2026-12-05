@@ -260,7 +260,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     const rows = [...session.results ?? []].sort((a, b) => (a.place ?? 0) - (b.place ?? 0))
     const winner = rows[0]
     return <main class="board poker-room">
-      <div class="felt felt--board"><div class="felt__lamp felt__lamp--centre" aria-hidden="true" />
+      <div class="felt felt--board felt--stage"><div class="felt__cloth" aria-hidden="true" /><div class="felt__lamp felt__lamp--centre" aria-hidden="true" />
         <section class="poker-final">
           {winner && <p class="poker-final__name fx-hero-slam-glow" style={{ '--id': colorForPlayer(state, winner.playerId) }}>
             {nameOf(winner.playerId)}<Burst kind="confetti" />
@@ -277,7 +277,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   }
 
   if (!poker) return <main class="board poker-room">
-    <div class="felt felt--board"><div class="felt__lamp felt__lamp--centre" aria-hidden="true" />
+    <div class="felt felt--board felt--stage"><div class="felt__cloth" aria-hidden="true" /><div class="felt__lamp felt__lamp--centre" aria-hidden="true" />
       <section class="poker-final">
         <FeltMark text="Party Buzzer" class="poker-logo__name" />
         <FeltMark text="No-limit Hold'em" class="poker-logo__game" />
@@ -331,7 +331,8 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const lineRy = ELLIPSE.ry * h * 0.6
 
   return <main class="board poker-room">
-    <div class="felt felt--board" ref={tableRef}>
+    <div class="felt felt--board felt--stage" ref={tableRef}>
+      <div class="felt__cloth" aria-hidden="true" />
       <div class="felt__lamp felt__lamp--centre" aria-hidden="true" />
       {actor >= 0 && <div class="felt__lamp felt__lamp--seat" aria-hidden="true" style={{ transform: `translate(${spots[actor].x}px, ${spots[actor].y}px) translate(-50%, -50%)` }} />}
       <svg class="felt-line" viewBox={`0 0 ${w || 1} ${h || 1}`} aria-hidden="true">

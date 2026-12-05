@@ -3148,13 +3148,15 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse 78% 74% at 46% 46%, transparent 38%, rgb(0 0 0 / 0.5) 72%, rgb(0 0 0 / 0.9) 100%),
+  --felt-at: 46% 45%;
+  --felt-cloth:
+    radial-gradient(ellipse 78% 74% at var(--felt-at), transparent 38%, rgb(0 0 0 / 0.5) 72%, rgb(0 0 0 / 0.9) 100%),
     var(--felt-streaks) 0 0 / 160px 160px,
     var(--felt-grain) 0 0 / 220px 220px,
     var(--felt-nap) 0 0 / 420px 420px,
     var(--felt-mottle) 0 0 / 100% 100% no-repeat,
-    radial-gradient(ellipse 70% 65% at 46% 44%, var(--felt), var(--felt-deep) 65%, var(--felt-rim));
+    radial-gradient(ellipse 70% 65% at var(--felt-at), var(--felt), var(--felt-deep) 65%, var(--felt-rim));
+  background: var(--felt-cloth);
   background-color: var(--felt-rim);
 }
 .felt::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--felt-lit) 0 0 / 200px 200px; mix-blend-mode: soft-light; opacity: 0.35; }
@@ -3401,6 +3403,10 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 
 .poker-room { display: block; position: relative; padding: 0; }
 .felt--board { position: absolute; inset: 0; }
+.felt--stage { --felt-at: 50% 50%; --felt-edge: radial-gradient(ellipse 58% 62% at 50% 50%, #000 62%, transparent 100%); background: none; }
+.felt--stage::before { -webkit-mask: var(--felt-edge); mask: var(--felt-edge); }
+.felt__cloth { position: absolute; inset: 0; z-index: -2; pointer-events: none; background: var(--felt-cloth); -webkit-mask: var(--felt-edge); mask: var(--felt-edge); }
+.felt--stage > .felt__lamp--centre { background: radial-gradient(ellipse 48% 44% at 50% 48%, rgb(255 196 120 / 0.1), transparent 72%); }
 .poker-layer { position: absolute; inset: 0; isolation: isolate; }
 .poker-piece { position: absolute; left: 0; top: 0; }
 .poker-fold { display: block; }
