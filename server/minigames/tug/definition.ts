@@ -32,12 +32,12 @@ export const tug: MinigameDefinition<TugWorld> = {
     return { ...shared(world, clock), side: puller.side, pull: Math.round(puller.pull) }
   },
   results: tugResults,
-  hostStatus: (world, clock) => world.endedAtMs === undefined
-    ? [
-        { text: `${world.sides[0].name} v ${world.sides[1].name}`, role: 'headline' },
-        { text: 'Match clock', until: clock(world.durationMs), role: 'clock' },
-      ]
-    : [{ text: world.winner == null ? 'Level' : `${world.sides[world.winner].name} wins`, role: 'headline' }],
+  hostStatus: (world) => [{
+    text: world.endedAtMs === undefined
+      ? `${world.sides[0].name} v ${world.sides[1].name}`
+      : world.winner == null ? 'Level' : `${world.sides[world.winner].name} wins`,
+    role: 'headline',
+  }],
   hostRows: (world) => Object.entries(world.pullers).map(([id, puller]) =>
     ({ players: [id], score: Math.round(puller.pull), word: world.sides[puller.side].name })),
 }

@@ -20,11 +20,10 @@ const headline = (lines: HostStatusLine[]) => {
   return heads[0]
 }
 
-test('tug: the two sides and the match clock, unmoved by the flag, then the winner', () => {
+test('tug: the two sides, unmoved by the flag, then the winner', () => {
   const { world } = tug.create(1, ['a', 'b'], { durationSec: 30, value: 100 }, lobby())
   const playing = tug.hostStatus!(world, clock)
   assert.equal(headline(playing).text, `${world.sides[0].name} v ${world.sides[1].name}`)
-  assert.equal(playing.find((line) => line.role === 'clock')?.until, 31_000)
   world.flag = 0.4
   assert.deepEqual(tug.hostStatus!(world, clock), playing, 'a moving flag sends no new status')
   world.winner = 1

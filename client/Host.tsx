@@ -13,7 +13,7 @@ import { MINIGAMES } from './minigames.tsx'
 import { MINIGAME_CATALOG } from './minigame-info.ts'
 import { HostSound } from './HostSound.tsx'
 import { DeskWall } from './DeskWall.tsx'
-import { cueOf, type Cue } from '../shared/cue.ts'
+import { cueOf, readyAsked, type Cue } from '../shared/cue.ts'
 import { deskBoardOf } from '../shared/desk.ts'
 import { setMix } from './sound.ts'
 
@@ -68,7 +68,7 @@ function MatchDesk({ state, act, now, frame, cue }: {
         ? 'No time limit'
         : session.phase === 'playing' ? `${remaining} seconds left` : `${session.options.durationSec} second match`}</p>
       {session.phase === 'ready' && game.picksTeams && <p class="muted">Players pick sides on their phones.</p>}
-      {session.phase === 'ready' && session.id !== 'poker' && <p class="muted readout">{readyCount(state)} of {state.players.filter((p) => p.connected).length} ready</p>}
+      {readyAsked(state) && <p class="muted readout">{readyCount(state)} of {state.players.filter((p) => p.connected).length} ready</p>}
       <p class="muted">{session.participants.length} players in this match</p>
       {headline && <p class="host__headline">{headline}</p>}
       {session.status?.filter((line) => line.role !== 'headline').map((line) => <p key={line.text}>
