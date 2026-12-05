@@ -1934,7 +1934,8 @@ player's name in their colour ("Cy raises to 240"), then about 1.2 s later
 crossfades to the decision in hand (`toAct`): "Bo to call 240", what that
 player must add capped by their stack, or "Bo to act" with nothing to call. A
 shove's line holds for its 900 ms and passes with the lamp. With no seat to
-act it keeps the last action. At the winner's call it says the hand and the
+act it keeps the last action, until the hands are face up: through a runout
+and while a showdown's hands turn the line is blank. At the winner's call it says the hand and the
 amount in brass, with any other winner and their amount beneath. The gold oval is the betting line: hole cards lie on it or outside,
 and a bet's chips are pushed across it, between the seat and the pot, just
 inside the line. A seat at or near the top or bottom centre has a slot in
@@ -2006,7 +2007,7 @@ waits until the card that changed it has turned face up.
 
 **The showdown's beats** fit inside the showdown the server already times.
 Hands turn one seat at a time with the winner last (a runout's hands are
-up before the river); the line keeps the last action until the call. Then the
+up before the river); the line is blank until the call. Then the
 winner's name lands in the call slot with the hand and amount on the line
 and a brass lamp at each winner's seat, a tight pool brightest at its centre that reads as one lit seat. Once the name has landed, the
 winner's two hole cards slide in from the seat and lie beside the board row

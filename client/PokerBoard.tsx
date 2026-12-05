@@ -643,6 +643,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
 
   const allIn = moment?.at === 'allIn' || moment?.at === 'runout'
   const settled = !!decision && shover < 0 && (decided === decideKey || !spoken)
+  const passed = settled || moment?.at === 'runout' || moment?.at === 'showdown'
   const amounts = amountPlaces()
   const turning = (i: number) => !reducedMotion() && !!seats[i].cards && seenDown.current.cards.has(`${i}-0`) && !(upDone.hand === poker.handNo && upDone.seats.includes(i))
   const handsUp = moment?.at === 'runout' && tabled >= runOrder.current.order.length && !seats.some((_, i) => turning(i))
@@ -798,7 +799,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
             <b style={{ color: colorForPlayer(state, winner.player) }}>{nameOf(winner.player)}</b>{winner.hand ? ` · ${winner.hand}` : ''} +{winner.amount.toLocaleString()}
           </span>)}</p>}
         </div> : <>
-          {spoken && !(settled && reducedMotion()) && <p key={settled ? `${spoken.id}-out` : spoken.id} class={`poker-line__said fx-fade ${settled ? 'fx-fade--out' : ''}`}>
+          {spoken && !(passed && reducedMotion()) && <p key={passed ? `${spoken.id}-out` : spoken.id} class={`poker-line__said fx-fade ${passed ? 'fx-fade--out' : ''}`}>
             <span style={{ color: colorForPlayer(state, spoken.player!) }}>{nameOf(spoken.player!)}</span> {feedLine(spoken, () => '').trim()}
           </p>}
           {settled && <p key={`to-${decideKey}:${decision.player}`} class="poker-line__said fx-fade">
