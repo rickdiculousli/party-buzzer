@@ -5,7 +5,7 @@ import { allGuessed, formatNumber, lineScale, placeOn } from './closest.ts'
 import { closestOff, placed, revealHeldAt, sharedPlace } from './scoring.ts'
 import { arrivalPresentation, blockCopy, blockStakes, introductionFor, minigameStakes, titleWaits, type ArrivalPresentation, type IntroductionCopy } from './arrival.ts'
 import { isMinigameId, type Award, type Player, type ScoresBeat, type State } from './protocol.ts'
-import { readyAsked } from './cue.ts'
+import { readyAsked } from './legality.ts'
 
 export type Moment =
   | 'arrival:lobby'
