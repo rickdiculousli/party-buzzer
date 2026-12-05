@@ -28,7 +28,14 @@ const [phoneW, phoneH] = (flag('phone') ?? '390x844').split('x').map(Number)
 
 const dir = mkdtempSync(join(tmpdir(), 'buzzer-drawn-'))
 const built = !args.includes('--no-build')
-if (built) execFileSync('npx', ['vite', 'build', '--outDir', join(dir, 'dist'), '--emptyOutDir'], { cwd: ROOT, stdio: 'ignore' })
+if (built) {
+  try {
+    execFileSync('npx', ['vite', 'build', '--outDir', join(dir, 'dist'), '--emptyOutDir'], { cwd: ROOT, stdio: 'ignore' })
+  } catch (error) {
+    rmSync(dir, { recursive: true, force: true })
+    throw error
+  }
+}
 rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 
