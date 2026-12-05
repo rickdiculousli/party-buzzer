@@ -3075,8 +3075,8 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-phone__pad .ink-screen { padding: var(--s1) var(--s2); border-radius: var(--r-lg); }
 .ink-phone__pad .ink-row { grid-template-columns: 1.6rem minmax(0, 1fr); gap: var(--s1); padding: 1px 0; }
 .ink-phone__pad .ink-row__num { gap: 1px; font-size: var(--t-xs); }
-.ink-phone__pad .ink-row.is-current { background: color-mix(in srgb, var(--tungsten) 14%, transparent); border-radius: var(--r-md); }
 .ink-phone__pad .ink-row:not(.is-current) .ink-row__eye { color: inherit; }
+.ink-phone__pad .ink-row.is-current { background: color-mix(in srgb, var(--tungsten) 14%, transparent); border-radius: var(--r-md); }
 .ink-phone__pad .ink-row.is-current::after { --glass: var(--s2); }
 .ink-phone__pad .ink-stroke, .ink-phone__pad .ink-strike { stroke-width: 7; }
 
@@ -3378,6 +3378,8 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-card__title.is-rest { color: var(--chalk); }
 .sketch-card__head { margin: 0; font: 700 var(--t-xl)/1.1 var(--display); }
 .sketch-card__note { margin: 0; max-width: 22rem; color: var(--dim); line-height: 1.4; }
+.sketch-card:has(> .sketch-card__head) { justify-content: flex-end; }
+.sketch-card__head + .sketch-card__note { color: var(--chalk); }
 .sketch-card__word { margin: 0; font: 800 var(--t-xl)/1 var(--display); color: var(--brass); text-transform: uppercase; overflow-wrap: anywhere; }
 .sketch-card .sketch-blanks { gap: var(--s2) 0.6ch; font-size: var(--t-mega); }
 .sketch-card .sketch-blanks__word { gap: var(--s1); }
@@ -3387,12 +3389,12 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-phone--tight::after { content: ''; flex: 1; }
 .sketch-phone__foot > .pending { text-align: left; }
 .sketch-phone__step { margin: 0; font: 600 var(--t-lg)/1.2 var(--display); color: var(--dim); }
+.sketch-phone__step.is-head { color: var(--chalk); }
 .sketch-phone__outcome { margin: 0; font: 800 var(--t-xl)/1.1 var(--display); color: var(--chalk); }
 .sketch-phone__outcome.is-paid, .sketch-phone__outcome .is-paid { color: var(--brass); }
-.sketch-phone__step.is-head { color: var(--chalk); }
+.sketch-phone__outcome.is-paid { font-size: var(--t-mega); }
 .sketch-card__paid { margin: 0; font: 600 var(--t-lg)/1.2 var(--display); color: var(--dim); }
 .sketch-card__paid .readout { font-weight: 700; color: var(--brass); }
-.sketch-phone__outcome.is-paid { font-size: var(--t-mega); }
 .sketch-phone__night { flex: none; margin: 0; }
 .sketch-right { display: grid; justify-items: center; gap: var(--s1); }
 .sketch-right__points { margin: 0; font: 800 var(--t-hero)/0.9 var(--display); color: var(--brass); }
@@ -3417,9 +3419,9 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-guess { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); transition: translate var(--base) var(--ease); }
 .sketch-guess__tried { grid-column: 1 / -1; margin: 0; height: calc(var(--t-lg) * 1.5); display: flex; justify-content: center; align-items: center; gap: var(--s2); overflow: hidden; }
 .sketch-guess__tried .chip { flex: 0 1 auto; min-width: 0; font: 600 var(--t-lg)/1.1 var(--display); letter-spacing: normal; text-transform: none; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sketch-guess__tried .chip { padding: 0; border: 0; text-decoration: line-through; }
 .sketch-guess__close { min-width: 0; font: 700 var(--t-lg)/1.2 var(--display); color: var(--tungsten); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sketch-guess__field { font-size: var(--t-lg); padding: var(--s3); border-radius: var(--r-md); background: var(--raise); }
-.sketch-guess__tried .chip { padding: 0; border: 0; text-decoration: line-through; }
 .sketch-guess__send { min-height: 3rem; }
 
 .sketch-phone--draw {
