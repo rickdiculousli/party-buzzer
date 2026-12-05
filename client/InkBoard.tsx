@@ -58,7 +58,7 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
         <span class={call.stop ? 'ink-head__action fx-pop' : 'ink-head__action'}>{call.action}</span>
       </h1>
       {live && call.team && <InkMonitor key={`${live.team}:${live.row}`} frame={ink} pad={pad} live={live} team={call.team} missed={!!held} />}
-      {voting && call.team && <InkBallot key={`${call.team}:${ink.step.at}`} state={state} frame={ink} team={call.team} />}
+      {voting && call.team && <InkBallot key={`${call.team}:${ink.step.at}:${ink.step.at === 'choose' && ink.step.canRedraw}`} state={state} frame={ink} team={call.team} />}
       <span class="chip ink-head__place">{place}</span>
       <p key={`${call.team}:${call.action}`} class={call.miss ? 'ink-head__line' : 'ink-head__line fx-fade'}>{call.line}</p>
     </header>
