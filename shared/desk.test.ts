@@ -171,7 +171,6 @@ test('desk now: after a verdict the card names the points and Undo, and the rost
   const n = nowOf(s)
   assert.equal(n.eyebrow, 'Done · correct')
   assert.equal(n.headline, 'Ada +200')
-  assert.equal(n.note, '', 'undo has one home, the strip')
   const row = deskCastOf(s, null).rows[0]
   assert.deepEqual([row.key, row.place, row.delta, row.tag?.kind], ['a', 1, 200, 'gold'])
   assert.equal(tagOf(s, 'b'), undefined, 'the buzz order is spent once the question is settled')
@@ -349,6 +348,24 @@ test('desk now: a duel vote names the leading pair and lights who has not voted'
   assert.equal(deskCastOf(s, null).head, 'Room · votes')
   s.duel.pool = [{ playerId: 'a', votes: ['b'], in: true }, { playerId: 'b', votes: [], in: true }]
   assert.deepEqual(tagOf(s, 'a'), { text: '1 vote', kind: 'cold' }, 'a row holds one fact: the votes it has')
+})
+
+test('desk now: a duel that waits for its pair says what it lacks once, on the plate', () => {
+  const s = room()
+  third(s)
+  s.players[1].connected = true
+  s.duelRules = [{ id: 'vote', name: 'Room votes', entry: 'vote', resolve: 'votes' }, { id: 'vol', name: 'Volunteers', entry: 'volunteer', resolve: 'random' }, { id: 'pick', name: 'Host picks', entry: 'vote', resolve: 'host' }]
+  s.duel = { rule: 'vote', pool: [{ playerId: 'a', votes: ['b'], in: true }], missed: [] }
+  let n = nowOf(s)
+  assert.equal(n.plate, 'No two lead the vote yet.')
+  assert.equal(n.sub, 'Ada and Cy have not voted.')
+  s.duel = { rule: 'vol', pool: [{ playerId: 'a', votes: [], in: true }], missed: [] }
+  n = nowOf(s)
+  assert.deepEqual([n.headline, n.sub, n.plate], ['1 of 3 in', '', 'A draw needs two volunteers.'])
+  s.duel.pool.push({ playerId: 'b', votes: [], in: true })
+  assert.equal(nowOf(s).plate, 'Draw two seats two of the volunteers.')
+  s.duel = { rule: 'pick', pool: [], missed: [] }
+  assert.deepEqual([nowOf(s).sub, nowOf(s).plate], ['', 'Seat two from the room list.'])
 })
 
 test('desk cast: a place is carried only by scores above zero, and ties share it', () => {

@@ -1493,8 +1493,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-plate .desk-count { color: var(--chalk); font-size: 1.25rem; line-height: 1; }
 .desk-plate .desk-count b { font: 800 2.75rem/1 var(--display); }
 .desk-then { margin: 0; flex: none; height: 2.5rem; overflow: hidden; color: var(--paper); font-size: var(--t-sm); line-height: 1.25rem; }
-.desk-then.is-warn { display: flex; align-items: center; color: var(--tungsten); border: 1px solid var(--tungsten); border-radius: var(--r-sm); padding: 0 var(--s3); background: #241703; }
-.desk-note { margin: 0; flex: none; min-height: 1.75rem; line-height: 1.75rem; font-size: var(--t-sm); color: var(--paper); }
+.desk-go .desk-said { color: var(--chalk); font-weight: 600; }
 .desk-also { display: flex; flex-wrap: wrap; gap: var(--s2); flex: none; min-height: 2.25rem; }
 .desk-also .btn { padding: var(--s2) var(--s3); }
 .desk-also .btn.is-quiet { color: var(--paper); border-color: var(--rule); }

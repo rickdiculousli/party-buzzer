@@ -158,7 +158,6 @@ export type DeskNow = {
   lines: { text: string; until?: number }[]
   heard: { hit: boolean; text: string } | null
   then: string
-  note: string
   plate: string
   stall: boolean
 }
@@ -245,7 +244,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     eyebrow: moves.wait ? `Now · ${moves.wait.sub.toLowerCase()}` : 'Now',
     headline: moves.wait?.title ?? moves.primary?.label ?? '',
     sub: '', facts: [], lines: [], heard: null,
-    then: '', note: '', plate: moves.wait ? 'The room has the floor.' : '', stall: false,
+    then: '', plate: moves.wait ? 'The room has the floor.' : '', stall: false,
   }
   if (state.minigame) return matchNow(state, moves, board, base)
   const q = board.question
@@ -275,7 +274,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     }
   }
   if (id === 'openLobby') {
-    return { ...base, eyebrow: 'Now · let people in', headline: 'Nobody in yet', sub: 'The lobby gives phones a test buzzer. No points.', note: 'After this, Space closes the lobby and the night starts.' }
+    return { ...base, eyebrow: 'Now · let people in', headline: 'Nobody in yet', sub: 'The lobby gives phones a test buzzer. No points.', then: 'After this, Space closes the lobby and the night starts.' }
   }
   if (id === 'openMatch') {
     const block = state.setlist!.blocks[state.setlist!.at]
@@ -333,14 +332,12 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
           const ins = state.duel?.pool.filter((e) => e.in).length ?? 0
           return {
             ...base, eyebrow: 'Now · the room volunteers', headline: `${ins} of ${eligibleForDuel(state).length} in`,
-            sub: ins < 2 ? 'A draw needs two volunteers.' : 'Draw two seats two of them at random.',
-            note: 'Or click two names in the room list.',
+            plate: ins < 2 ? 'A draw needs two volunteers.' : 'Draw two seats two of the volunteers.',
           }
         }
         return {
           ...base, eyebrow: 'Now · a duel needs two', headline: random ? 'Random draw' : 'Pick two',
-          sub: random ? 'Draw two seats two players at random.' : 'Click two names in the room list, then seat them.',
-          note: random ? 'Or click two names in the room list.' : '',
+          plate: random ? 'Draw two seats two players at random.' : 'Seat two from the room list.',
         }
       }
       const pair = willSeat(state)
@@ -349,8 +346,8 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
       return {
         ...base, eyebrow: 'Now · the room picks two',
         headline: pair ? listed(pair.map((k) => nameOf(state, k))) : `${voted.size} of ${eligibleForDuel(state).length} voted`,
-        sub: [pair ? 'They lead the vote.' : 'No two lead the vote yet.', silent.length ? `${listed(silent)} ${silent.length === 1 ? 'has' : 'have'} not voted.` : ''].filter(Boolean).join(' '),
-        note: 'Or click two names in the room list.',
+        sub: [pair && 'They lead the vote.', silent.length && `${listed(silent)} ${silent.length === 1 ? 'has' : 'have'} not voted.`].filter(Boolean).join(' '),
+        ...(!pair && { plate: 'No two lead the vote yet.' }),
       }
     }
     case 'duel:dead':

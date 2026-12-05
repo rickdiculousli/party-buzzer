@@ -83,7 +83,7 @@ function Step({ step, moves, send, refuse, weighty }: { step: Go; moves: Moves; 
   )
 }
 
-export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostFor, noBoard, message, said, refuse, now }: {
+export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostFor, noBoard, said, refuse, now }: {
   moves: Moves
   card: DeskNow
   clock: DeskClock | null
@@ -93,8 +93,7 @@ export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostF
   offline: boolean
   lostFor: number
   noBoard: boolean
-  message: string | null
-  said: string | null
+  said: { text: string | null; n: number } | null
   refuse: (why: string) => void
   now: () => number
 }) {
@@ -103,10 +102,11 @@ export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostF
   const wrong = judging ? moves.also.find((s) => s.id === 'wrong') : undefined
   const also = moves.also.filter((s) => s !== wrong)
   const refusal = go?.refusal
-  const line = offline ? ''
-    : said ?? message ?? (refusal ? '' : asleep && go ? 'Asleep for 0.6 s, so a double tap cannot skip this.' : noBoard ? 'No board open yet: phones join from the QR it shows.' : card.then)
-  const warn = !offline && (!!said || !!message)
   const weighty = !offline && (!go || !!refusal)
+  const counting = weighty && !go && !!clock
+  const shout = weighty && !counting ? null : said?.text ? said : null
+  const line = offline ? ''
+    : shout ? shout.text : refusal ? '' : asleep && go ? 'Asleep for 0.6 s, so a double tap cannot skip this.' : noBoard ? 'No board open yet: phones join from the QR it shows.' : card.then
   return (
     <section class="desk-go" data-desk="go">
       <Card card={card} clock={offline || !go ? null : clock} meter={meter} offline={offline} lostFor={lostFor} now={now} />
@@ -125,8 +125,10 @@ export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostF
         <div class="desk-plate" data-desk="plate">
           <b>{offline ? 'Every key is off' : 'Nothing on Space'}</b>
           {offline ? <span>The desk picks up where the box is when it is back.</span>
-            : !go && clock ? <Countdown clock={clock} now={now} />
-            : <span>{card.plate || (refusal ? REFUSAL_TEXT[refusal] : '')}</span>}
+            : counting ? <Countdown clock={clock} now={now} />
+            : <span key={said?.n ?? 0} class={said ? (said.text ? 'desk-said fx-flash' : 'fx-flash') : undefined} role={said ? 'status' : undefined}>
+              {said?.text ?? (card.plate || (refusal ? REFUSAL_TEXT[refusal] : ''))}
+            </span>}
         </div>
       )}
       {!offline && (
@@ -136,8 +138,7 @@ export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostF
             : also.findIndex((x) => x.menu === s.menu) === i && <Menu key={s.menu} label={s.menu} steps={also.filter((x) => x.menu === s.menu)} send={send} refuse={refuse} />)}
         </div>
       )}
-      <p class={warn ? 'desk-then is-warn' : 'desk-then'} role={warn ? 'status' : undefined} data-desk="then">{line}</p>
-      <p class="desk-note">{offline ? '' : card.note}</p>
+      <p key={shout?.n} class={shout ? 'desk-then desk-said fx-flash' : 'desk-then'} role={shout ? 'status' : undefined} data-desk="then">{line}</p>
     </section>
   )
 }
