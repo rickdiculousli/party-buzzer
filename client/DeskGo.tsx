@@ -1,4 +1,4 @@
-import type { DeskNow } from '../shared/desk.ts'
+import type { DeskClock, DeskNow } from '../shared/desk.ts'
 import type { Go, GoSend, Moves } from '../shared/go.ts'
 import type { HostMeter, State } from '../shared/protocol.ts'
 import { REFUSAL_TEXT, colorForPlayer } from './ui.ts'
@@ -12,6 +12,10 @@ const Key = ({ k }: { k: string | null }) => (k ? <span class="key">{k}</span> :
 function Line({ text, until, now }: { text: string; until: number; now: () => number }) {
   const left = useSecondsLeft(until, now)
   return <p>{text} · <span class="readout">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span></p>
+}
+
+function Left({ until, now }: { until: number; now: () => number }) {
+  return <em class="readout">{useSecondsLeft(until, now)} s</em>
 }
 
 function Meter({ meter }: { meter: HostMeter }) {
@@ -65,7 +69,7 @@ function Step({ step, moves, send, refuse, off }: { step: Go; moves: Moves; send
   )
 }
 
-export function DeskGo({ state, moves, card, meter, send, extras, asleep, offline, lostFor, noBoard, message, said, refuse, now }: {
+export function DeskGo({ state, moves, card, meter, send, extras, asleep, offline, lostFor, noBoard, message, said, refuse, clock, now }: {
   state: State
   moves: Moves
   card: DeskNow
@@ -79,6 +83,7 @@ export function DeskGo({ state, moves, card, meter, send, extras, asleep, offlin
   message: string | null
   said: string | null
   refuse: (why: string) => void
+  clock: DeskClock | null
   now: () => number
 }) {
   const go = offline ? undefined : moves.primary
@@ -124,7 +129,7 @@ export function DeskGo({ state, moves, card, meter, send, extras, asleep, offlin
       ) : first ? row('desk-also is-first') : (
         <div class="desk-plate" data-desk="plate">
           <b>{offline ? 'Every key is off' : 'Nothing on Space'}</b>
-          <span>{offline ? 'The desk picks up where the box is when it is back.' : card.plate}</span>
+          <span>{offline ? 'The desk picks up where the box is when it is back.' : card.plate}{!offline && clock && <> <Left key={clock.until} until={clock.until} now={now} /></>}</span>
         </div>
       )}
       <p class={warn ? 'desk-then is-warn' : 'desk-then'} role={warn ? 'status' : undefined} data-desk="then">{line}</p>
