@@ -9,7 +9,7 @@ import { matchFrame } from './minigame-info.ts'
 import { Burst } from './fx.tsx'
 import { Chips, ChipStack, Corral, DealerPuck, LevelClock, FeltMark, PaintPile, Piece, PlayingCard, SeatClock, reducedMotion, useMoment, usePokerCues, useSize, type PieceSound } from './PokerParts.tsx'
 import { ELLIPSE, POKER_BEATS, allInThisHand, callLeaders, dealTimes, feedLine, handCall, handFeed, holeRest, newestShove, lie, oddsShown, potInPlay, seatPositions, seedOf, toAct, FANFARE_AFTER_BUST_MS, POKER_RULES, type OddsSeen } from './poker.ts'
-import { chain, chipStack, gather, potOf, CHIP_FACE, flop, turnUp, pitch, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, type Frame, type Pose, type PotStack } from './toss.ts'
+import { bowAround, chain, chipStack, gather, potOf, CHIP_FACE, flop, turnUp, pitch, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, type Box, type Frame, type Pose, type PotStack } from './toss.ts'
 import { colorForPlayer, ordinal, playerName, setlistPosition } from './ui.ts'
 
 type Point = { x: number; y: number }
@@ -135,6 +135,8 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     return { x: centre.x + (i - 2) * cardW * 1.14 + lie(cardW * 0.06, hand, 'bx', i), y: centre.y + lie(cardW * 0.05, hand, 'by', i), rot: lie(2, hand, 'b', i) }
   }
   const chipW = cardW * 0.64
+  const cardH = (cardW * 88) / 63
+  const boardBox = (): Box => ({ left: board(0).x - cardW * 0.6, right: board(4).x + cardW * 0.6, top: centre.y - cardH * 0.55, bottom: centre.y + cardH * 0.55 })
   const [potRow, { w: potW }] = useSize<HTMLParagraphElement>()
   const [lineRow, { w: lineW, h: lineH }] = useSize<HTMLDivElement>()
   const potAt = { x: centre.x - (potW || cardW * 5) / 2 + chipW * PILE.x, y: centre.y - cardW * BAND.call + chipW * PILE.y }
@@ -156,7 +158,11 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
       const to = { x: bet.x, y: bet.y, rot: 0 }
       const offset = (stack: PotStack) => ({ x: (share[0].x - stack.x) * chipW, y: (stack.y - share[0].y) * chipW * CHIP_FACE })
       const from = potStackAt(share[0])
-      return [{ key: `w${wins[w].id}`, kind: 'chips' as const, stay: true, seat: wins[w].seat, sound: PUSHED, corral: share.map((stack) => ({ ...offset(stack), chips: stack.chips })), pose: to, frames: slide(from, to, mulberry32(seedOf(wins[w].id)), { hand: 0.35, lift: 0, wobble: 0.03, skidTau: 200 }) }]
+      const reach = Math.max(...share.map((stack) => Math.hypot(offset(stack).x, offset(stack).y))) + chipW * 0.6
+      const holes = [holeOf(wins[w].seat, 0), holeOf(wins[w].seat, 1)]
+      const hole: Box = { left: Math.min(...holes.map((p) => p.x)) - cardH / 2, right: Math.max(...holes.map((p) => p.x)) + cardH / 2, top: Math.min(...holes.map((p) => p.y)) - cardH / 2, bottom: Math.max(...holes.map((p) => p.y)) + cardH / 2 }
+      const bow = bowAround(from, to, [boardBox(), hole], reach)
+      return [{ key: `w${wins[w].id}`, kind: 'chips' as const, stay: true, seat: wins[w].seat, sound: PUSHED, corral: share.map((stack) => ({ ...offset(stack), chips: stack.chips })), pose: to, frames: slide(from, to, mulberry32(seedOf(wins[w].id)), { hand: 0.35, lift: 0, skidTau: 200, bow }) }]
     })
     pot.current.wins = []
     pot.current.stacks = []
@@ -267,7 +273,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         for (const k of [0, 1] as const) {
           const thrown = toss(holeOf(i, k), centre, entry.flick ?? null, mulberry32(seedOf(entry.id, k)), into(i, KEEP_CLEAR), k === wild)
           const home = { ...dealer, rot: thrown.rest.rot }
-          const back = slide(thrown.rest, home, mulberry32(seedOf(entry.id, k, 'back')), { hand: 0.5, lift: 0, wobble: 0 })
+          const back = slide(thrown.rest, home, mulberry32(seedOf(entry.id, k, 'back')), { hand: 0.5, lift: 0, bow: bowAround(thrown.rest, home, [boardBox()], cardW * 0.7) })
           add.push({ key: `f${entry.id}-${k}`, kind: 'fold', sound: k ? undefined : FOLDED, pose: home, frames: chain(thrown.frames, LINGER_MS + k * 60, back) })
         }
       }
@@ -294,7 +300,8 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
       if (land.sent) continue
       land.sent = true
       const stack = pot.current.stacks[land.stack]
-      add.push({ key: land.key, kind: 'chips', sound: land.straight ? BET : SWEPT, chips: stack.chips, held: land.base, pending: stack.chips.length - land.base - land.count, pose: potStackAt(stack), frames: sweep({ ...(land.straight ? toward(spots[land.seat], centre, 0.12) : betOf(land.seat)), rot: 0 }, potStackAt(stack)) })
+      const from = { ...(land.straight ? toward(spots[land.seat], centre, 0.12) : betOf(land.seat)), rot: 0 }
+      add.push({ key: land.key, kind: 'chips', sound: land.straight ? BET : SWEPT, chips: stack.chips, held: land.base, pending: stack.chips.length - land.base - land.count, pose: potStackAt(stack), frames: sweep(from, potStackAt(stack), bowAround(from, potStackAt(stack), [boardBox()], chipW * 0.6)) })
     }
     if (!pot.current.landing.length && paying) add.push(...pushPot())
     const newHand = before && before.handNo !== poker.handNo

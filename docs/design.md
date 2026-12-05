@@ -1458,7 +1458,11 @@ for a beat, then the dealer draws it to the puck, where it pops away
 from the dealer puck, the dealer's place, never from the room's edge, so a
 dealt card never crosses a name; before a button is out the deal comes from
 the top of the betting line. Bets slide to the line and are
-swept into the pot as a street closes; the pot slides to the winner. A level
+swept into the pot as a street closes; the pot slides to the winner. A swept
+bet, the winner's pile and a fold going back to the puck bow round the board
+cards (the winner's pile also round the winner's hole cards) instead of
+crossing them (`bowAround`), and pass beneath the lettering: the pot row, the
+call and the line sit above every chip and card. A level
 change prints over a dark oval so it reads over the play.
 
 A player out of the tournament is stamped, not announced: a thin boxed word in

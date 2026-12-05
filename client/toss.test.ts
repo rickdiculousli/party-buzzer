@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mulberry32 } from '../shared/random.ts'
-import { chipStack, contacts, soundPlan, simplifyFrames, dealSchedule, gather, potOf, topShades, flop, turnUp, pitch, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, REVEAL, TOSS, type Frame, type Pose } from './toss.ts'
+import { bowAround, chipStack, contacts, soundPlan, simplifyFrames, dealSchedule, gather, potOf, topShades, flop, turnUp, pitch, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, REVEAL, TOSS, type Frame, type Pose } from './toss.ts'
 
 const along = (frames: Frame[], dx: number, dy: number) => {
   const len = Math.hypot(dx, dy)
@@ -526,4 +526,20 @@ test('a whoosh starts at release and lasts the flight; contact sounds land on th
   assert.deepEqual(plan[0], { cue: 'poker-deal', at: 0, airMs: at.air })
   assert.deepEqual(plan.slice(1).map((h) => h.at), at.tap)
   assert.deepEqual(soundPlan({ air: 'poker-fold' }, sweep({ x: 0, y: 0, rot: 0 }, { x: 50, y: 0, rot: 0 })), [])
+})
+
+test('a slide whose straight path crosses the board bows round it, and a clear path stays straight', () => {
+  const board = { left: 400, top: 450, right: 900, bottom: 600 }
+  const from = { x: 500, y: 380, rot: 0 }
+  const to = { x: 1000, y: 700, rot: 0 }
+  const bow = bowAround(from, to, [board], 30)
+  assert.notEqual(bow, 0)
+  const frames = slide(from, to, mulberry32(9), { hand: 0.35, lift: 0, bow })
+  const crossed = frames.filter((f) => f.x > board.left - 30 && f.x < board.right + 30 && f.y > board.top - 30 && f.y < board.bottom + 30)
+  assert.equal(crossed.length, 0, `${crossed.length} frames over the board`)
+  assert.equal(bowAround({ x: 0, y: 0 }, { x: 300, y: 0 }, [board], 30), 0)
+})
+
+test('a box the path starts or ends in is not an obstacle', () => {
+  assert.equal(bowAround({ x: 450, y: 500 }, { x: 1000, y: 500 }, [{ left: 400, top: 450, right: 500, bottom: 550 }]), 0)
 })

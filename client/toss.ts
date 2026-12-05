@@ -53,7 +53,7 @@ export const TOSS = {
   minMs: 180,
 }
 
-type Options = Partial<typeof TOSS>
+type Options = Partial<typeof TOSS> & { bow?: number }
 
 const between = (rand: () => number, lo: number, hi: number) => lo + (hi - lo) * rand()
 const sign = (rand: () => number) => (rand() < 0.5 ? -1 : 1)
@@ -100,7 +100,7 @@ export function slide(from: Pose, to: Pose, rand: () => number, options: Options
   }
 
   const r = rand() * 2 - 1
-  const bow = d * o.wobble * (r < 0 ? -1 : 1) * (0.3 + 0.7 * Math.abs(r))
+  const bow = o.bow ?? d * o.wobble * (r < 0 ? -1 : 1) * (0.3 + 0.7 * Math.abs(r))
   const nx = d ? -dy / d : 0
   const ny = d ? dx / d : 0
   const frames: Frame[] = []
@@ -343,8 +343,38 @@ export function wildCard(rand: () => number): -1 | 0 | 1 {
   return rand() < 0.5 ? 0 : 1
 }
 
-export function sweep(from: Pose, pile: Pose): Frame[] {
-  return slide(from, pile, () => 0.5, { hand: 0.5, lift: 0, wobble: 0, skidTau: 110 })
+export function sweep(from: Pose, pile: Pose, bow = 0): Frame[] {
+  return slide(from, pile, () => 0.5, { hand: 0.5, lift: 0, wobble: 0, skidTau: 110, bow })
+}
+
+export type Box = { left: number; top: number; right: number; bottom: number }
+
+export function bowAround(from: { x: number; y: number }, to: { x: number; y: number }, boxes: Box[], margin = 0): number {
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const d = Math.hypot(dx, dy)
+  if (!d) return 0
+  const inside = (p: { x: number; y: number }, b: Box) => p.x > b.left - margin && p.x < b.right + margin && p.y > b.top - margin && p.y < b.bottom + margin
+  const live = boxes.filter((b) => !inside(from, b) && !inside(to, b))
+  const hits = (bow: number) => {
+    let n = 0
+    for (let k = 1; k < 48; k++) {
+      const s = k / 48
+      const side = bow * Math.sin(Math.PI * s)
+      const p = { x: from.x + dx * s - (dy / d) * side, y: from.y + dy * s + (dx / d) * side }
+      if (live.some((b) => inside(p, b))) n++
+    }
+    return n
+  }
+  let best = 0
+  let fewest = hits(0)
+  for (let step = 1; fewest && step <= 32; step++) {
+    for (const bow of [step, -step].map((k) => (k * d) / 32)) {
+      const n = hits(bow)
+      if (n < fewest) { best = bow; fewest = n }
+    }
+  }
+  return best
 }
 
 export function contacts(frames: Frame[]): { air: number; tap: number[]; flip: number[]; stop: number } {
