@@ -3075,6 +3075,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-phone__pad .ink-row { grid-template-columns: 1.6rem minmax(0, 1fr); gap: var(--s1); padding: 1px 0; }
 .ink-phone__pad .ink-row__num { gap: 1px; font-size: var(--t-xs); }
 .ink-phone__pad .ink-row.is-current { background: color-mix(in srgb, var(--tungsten) 14%, transparent); border-radius: var(--r-md); }
+.ink-phone__pad .ink-row:not(.is-current) .ink-row__eye { color: inherit; }
 .ink-phone__pad .ink-row.is-current::after { --glass: var(--s2); }
 .ink-phone__pad .ink-stroke, .ink-phone__pad .ink-strike { stroke-width: 7; }
 
