@@ -71,6 +71,45 @@ function LastSeconds({ until, now }: { until: number; now: () => number }) {
   useEffect(() => { if (live) haptic('press') }, [seconds])
   return live ? <p class="poker-phone__seconds readout" aria-hidden="true">{seconds}</p> : null
 }
+const HOLD_MS = 600
+const HOLD_HINT_MS = 1_600
+const HOLD_RAMP = [[0, 'refuse'], [HOLD_MS / 3, 'pick'], [(HOLD_MS * 2) / 3, 'press']] as const
+function HoldPlaque({ disabled, onHold, onTap }: { disabled: boolean; onHold: () => void; onTap: () => void }) {
+  const fill = useRef<HTMLSpanElement>(null)
+  const run = useRef<Animation | null>(null)
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const from = useRef<number | null>(null)
+  const clear = () => { timers.current.forEach(clearTimeout); timers.current = [] }
+  const reset = () => { run.current?.cancel(); run.current = null; fill.current?.style.removeProperty('transform') }
+  useEffect(() => { if (disabled) { clear(); from.current = null; reset() } }, [disabled])
+  useEffect(() => () => { clear(); reset() }, [])
+  const press = () => {
+    if (disabled || from.current !== null) return
+    from.current = performance.now()
+    reset()
+    if (reducedMotion()) fill.current!.style.transform = 'scaleX(1)'
+    else run.current = fill.current!.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: HOLD_MS, easing: 'linear', fill: 'forwards' })
+    timers.current = [...HOLD_RAMP.map(([at, name]) => setTimeout(() => haptic(name), at)), setTimeout(() => { from.current = null; onHold() }, HOLD_MS)]
+  }
+  const release = () => {
+    if (from.current === null) return
+    const short = performance.now() - from.current < HOLD_MS / 2
+    from.current = null
+    clear()
+    navigator.vibrate?.(0)
+    if (run.current) { run.current.playbackRate = -3; run.current.onfinish = reset } else reset()
+    if (short) onTap()
+  }
+  const key = (e: KeyboardEvent) => e.key === ' ' || e.key === 'Enter'
+  return <button class="poker-plaque poker-plaque--hold" disabled={disabled} aria-label="All in, press and hold"
+    onPointerDown={(e) => { (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId); press() }}
+    onPointerUp={release} onPointerLeave={release} onPointerCancel={release} onBlur={release}
+    onKeyDown={(e) => { if (!key(e)) return; e.preventDefault(); if (!e.repeat) press() }}
+    onKeyUp={(e) => { if (key(e)) release() }}
+    onContextMenu={(e) => e.preventDefault()}>
+    <span ref={fill} class="poker-plaque__fill" aria-hidden="true" /><span class="poker-plaque__label">All in</span>
+  </button>
+}
 const LAMP_LOW = 0.7
 const FLY_MAX_MS = 600
 const FLIP_MS = 420
@@ -181,6 +220,12 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const [lastFold, setLastFold] = useState<{ hand: number; auto: boolean } | null>(null)
   const streetSeen = useRef<{ hand: number; count: number } | null>(null)
   const noteTimer = useRef<ReturnType<typeof setTimeout>>()
+  const [hint, setHint] = useState(0)
+  useEffect(() => {
+    if (!hint) return
+    const timer = setTimeout(() => setHint(0), HOLD_HINT_MS)
+    return () => clearTimeout(timer)
+  }, [hint])
 
   const deal = useRef<{ hand: number; dealing: boolean } | null>(null)
   if (poker && deal.current?.hand !== poker.handNo) deal.current = { hand: poker.handNo, dealing: !!deal.current || poker.phase === 'deal' }
@@ -579,9 +624,10 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
           </div>
         </div>}
     <div class="poker-rail">
+      {hint > 0 && <p key={hint} class="poker-rail__hint fx-fade" role="status">Hold to go all in</p>}
       <div class={`poker-rail__row ${railing ? 'is-off' : ''}`} aria-hidden={railing ? true : undefined}>
         <button class="poker-plaque" disabled={!legal?.canRaise} onClick={openSheet}>{highBet > 0 ? 'Raise' : 'Bet'}</button>
-        <button class="poker-plaque" disabled={!legal?.canAllIn} onClick={() => { play('poker-chips'); input({ kind: 'allIn' }) }}>All in</button>
+        <HoldPlaque disabled={!legal?.canAllIn} onHold={() => { play('poker-chips'); input({ kind: 'allIn' }) }} onTap={() => setHint((n) => n + 1)} />
         {poker.canShow && <button class="poker-plaque poker-plaque--go fx-pop" onClick={() => { play('poker-flip'); input({ kind: 'show' }) }}>Show</button>}
       </div>
     </div>

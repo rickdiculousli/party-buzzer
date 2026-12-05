@@ -187,6 +187,15 @@ try {
   const canCheck = () => phone.evaluate(() => document.querySelector('main')!.textContent!.includes('Double tap to check'))
   const myTurn = () => phone.waitForSelector('.poker-phone--turn', { timeout: 5000 }).then(() => true, () => false)
   const plaque = (text: RegExp) => phone.locator('.poker-plaque', { hasText: text }).first()
+  const hold = async (ms: number, midway?: () => Promise<unknown>) => {
+    const b = await box('.poker-plaque--hold')
+    await phone.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await phone.mouse.down()
+    const t0 = performance.now()
+    await midway?.()
+    await sleep(Math.max(0, ms - (performance.now() - t0)))
+    await phone.mouse.up()
+  }
 
   const play = async (stop: (f: Table) => boolean, bot: Policy, mine: Mine, gap = 650): Promise<Table> => {
     for (;;) {
@@ -279,6 +288,10 @@ try {
   await shot('h1-sheet-top', { phone: true })
   await plaque(/back/i).tap()
   await sleep(200)
+  await plaque(/all in/i).tap()
+  await sleep(300)
+  await shot('h1-all-in-tap-hint', { phone: true })
+  await sleep(1400)
   const call = film('h1-double-tap-call', phone, 1300, 90)
   await sleep(150)
   await doubleTap()
@@ -389,7 +402,7 @@ try {
       const mineShove = shoved ? null : film('my-all-in', phone, 1600, 90)
       await sleep(150)
       const shovedAt = mark(table()!)
-      await plaque(/all in/i).tap()
+      await hold(900, shoved ? undefined : () => sleep(300).then(() => phone.screenshot({ path: join(out, `${id('my-all-in-holding')}.phone.png`) })))
       await mineShove
       await changed(shovedAt)
       if (!shoved) await shot('my-all-in')

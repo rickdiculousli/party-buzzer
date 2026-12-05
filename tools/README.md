@@ -1905,7 +1905,7 @@ starts its own server on a spare port with a throwaway state file, and opens
 two boards (1920x1080 and 1280x720), a phone and a host desk in headless
 Chromium. The phone page joins as a guest and plays through its own controls:
 synthetic pointer events for the peek, the double tap and the flick, taps for
-the plaques and the raise sheet. Five bots and a bot host play beside it on
+the plaques and the raise sheet, and a press held past the hold time for All in. Five bots and a bot host play beside it on
 real sockets. It runs a setlist of a Poker block and a Trivia block under
 autoplay, so the introduction, the Ready screen, the results and the next
 block's introduction are shot too.
