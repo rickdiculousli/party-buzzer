@@ -1,16 +1,19 @@
 import type { ComponentChildren } from 'preact'
-import { useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { quantizePoint, type ClientMsg, type InkPoint, type InkRowView, type InkTeamName, type MinigameFrame, type State } from '../shared/protocol.ts'
 import {
-  DRAFT_MS, FORCE_MS, ROW_ASPECT, TEAM_LABEL, TOUCH_MS, draftCanUndo, draftStroke, draftUndo, liveDraft, lobbyColumns,
-  strokePath, type InkDraft, type TimedTouch,
+  DRAFT_MS, FORCE_MS, LETTER_TYPE, ROW_ASPECT, TEAM_LABEL, TOUCH_MS, draftCanUndo, draftStroke, draftUndo, liveDraft, lobbyColumns,
+  letterAdvance, signalType, strokePath, type InkDraft, type LiveRow, type TimedTouch,
 } from './ink.ts'
+import { Letters } from './fx.tsx'
 import { colorForPlayer, playerName } from './ui.ts'
 import { mulberry32 } from '../shared/random.ts'
+import { haptic } from './haptics.ts'
 
 type InkFrame = Extract<MinigameFrame, { id: 'ink'; role: 'board' | 'player' }>
 const W = 500
 const H = W / ROW_ASPECT
+const ASPECT = { '--ink-aspect': ROW_ASPECT } as Record<string, number>
 
 export function useInkPad(frame: InkFrame | null) {
   const pad = useRef<InkFrame['pad'] | null>(null)
@@ -128,7 +131,7 @@ export function Touchable({ state, target, touches, onTouch, class: className, c
       <span
         key={`${touch.playerId}-${touch.at}`}
         class="ink-ring"
-        style={{ left: `${touch.x * 100}%`, top: `${touch.y * 100}%`, '--touch-ms': `${TOUCH_MS}ms`, '--ring-color': colorForPlayer(state, touch.playerId) } as Record<string, string>}
+        style={{ '--x': String(touch.x), '--y': String(touch.y), '--touch-ms': `${TOUCH_MS}ms`, '--ring-color': colorForPlayer(state, touch.playerId) } as Record<string, string>}
       ><span class="ink-ring__name">{touch.name}</span></span>
     ))}
   </div>
@@ -149,7 +152,7 @@ export function PendingBar({ label }: { label: string }) {
   </div>
 }
 
-export function HoldButton({ label, onHeld, ms = FORCE_MS }: { label: string; onHeld: () => void; ms?: number }) {
+export function HoldButton({ label, onHeld, ms = FORCE_MS, disabled = false }: { label: string; onHeld: () => void; ms?: number; disabled?: boolean }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [holding, setHolding] = useState(false)
   const release = () => {
@@ -157,12 +160,15 @@ export function HoldButton({ label, onHeld, ms = FORCE_MS }: { label: string; on
     timer.current = null
     setHolding(false)
   }
+  useEffect(() => { if (disabled) release() }, [disabled])
+  useEffect(() => release, [])
   return <button
     class={holding ? 'btn ink-force is-holding' : 'btn ink-force'}
     style={{ '--force-ms': `${ms}ms` } as Record<string, string>}
+    disabled={disabled}
     onPointerDown={() => {
       setHolding(true)
-      timer.current = setTimeout(() => { release(); onHeld() }, ms)
+      timer.current = setTimeout(() => { release(); haptic('press'); onHeld() }, ms)
     }}
     onPointerUp={release}
     onPointerLeave={release}
@@ -170,7 +176,56 @@ export function HoldButton({ label, onHeld, ms = FORCE_MS }: { label: string; on
   >{label}</button>
 }
 
-export function LetterEntry({ onLetter }: { onLetter: (value: string) => void }) {
+export function NowCard({ mine, text, children }: { mine: boolean; text: string; children?: ComponentChildren }) {
+  return <section class={mine ? 'ink-now is-mine' : 'ink-now'} role="status">
+    <span class="ink-now__label">{mine ? 'Your move' : 'Waiting'}</span>
+    <p class="ink-now__text">{text}</p>
+    {children}
+  </section>
+}
+
+const CheckIcon = () => <svg class="ink-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" /></svg>
+
+export function VoteRow({ state, self, target, touches, onTouch, selected, pips, onPress, children }: {
+  state: State
+  self: string | null | undefined
+  target: string
+  touches: TimedTouch[]
+  onTouch: (target: string, x: number, y: number) => void
+  selected: boolean
+  pips: ComponentChildren
+  onPress: () => void
+  children: ComponentChildren
+}) {
+  const now = performance.now()
+  return <button
+    type="button"
+    class={selected ? 'ink-vote-row is-selected' : 'ink-vote-row'}
+    aria-pressed={selected}
+    onContextMenu={(event) => event.preventDefault()}
+    onPointerDown={(event) => {
+      const area = event.currentTarget.querySelector('.ink-row, .ink-vote-row__body') ?? event.currentTarget
+      const box = area.getBoundingClientRect()
+      onTouch(target, (event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height)
+    }}
+    onClick={() => { haptic('pick'); onPress() }}
+  >
+    <span class="ink-vote-row__check">{selected && <CheckIcon />}</span>
+    <span class="ink-vote-row__body">{children}</span>
+    <span class="ink-vote-row__gutter">
+      {pips}
+      <span class="ink-vote-row__touches">
+        {touches.filter((touch, i) => touch.target === target && touch.playerId !== self && now - touch.at <= TOUCH_MS
+          && !touches.some((later, j) => j > i && later.target === target && later.playerId === touch.playerId)).map((touch) => (
+          <span key={`${touch.playerId}-${touch.at}`} class="ink-vote-row__touch"
+            style={{ color: colorForPlayer(state, touch.playerId), '--touch-ms': `${TOUCH_MS}ms` } as Record<string, string>}>{touch.name}</span>
+        ))}
+      </span>
+    </span>
+  </button>
+}
+
+export function LetterEntry({ onLetter, placeholder }: { onLetter: (value: string) => void; placeholder: string }) {
   return <section class="ink-letters">
     <input
       class="ink-letters__input"
@@ -180,29 +235,28 @@ export function LetterEntry({ onLetter }: { onLetter: (value: string) => void })
       autocapitalize="characters"
       maxLength={1}
       aria-label="Next letter of the guess"
-      placeholder="?"
+      placeholder={placeholder}
       onInput={(event) => {
         const typed = event.currentTarget.value.trim()
         event.currentTarget.value = ''
         if (typed) onLetter(typed.slice(-1))
       }}
     />
-    <p class="ink-letters__rule">One letter at a time. A wrong letter ends the turn.</p>
   </section>
 }
 
-function RowLetters({ row }: { row: InkRowView }) {
+function RowLetters({ row, type }: { row: InkRowView; type: number }) {
   const wrong = row.wrong ? row.letters.at(-1) : null
   const kept = wrong ? row.letters.slice(0, -1) : row.letters
-  return <text x={14} y={H * 0.78} class={row.won ? 'ink-letter is-won' : 'ink-letter'} filter="url(#ink-px)">
+  return <text x={14} y={H * 0.78} class={row.won ? 'ink-letter is-won' : 'ink-letter'} style={{ fontSize: `${type}px` }} filter="url(#ink-px)">
     {kept.join('')}
     {wrong && <tspan class="is-wrong">{wrong}</tspan>}
   </text>
 }
 
-function RowInk({ row, extra }: { row: InkRowView; extra?: InkPoint[][] }) {
+function RowInk({ row, extra, type = LETTER_TYPE }: { row: InkRowView; extra?: InkPoint[][]; type?: number }) {
   const struck = (i: number) => row.strikes.some(([from, to]) => i >= from && i <= to)
-  if (row.kind === 'guess') return <RowLetters row={row} />
+  if (row.kind === 'guess') return <RowLetters row={row} type={type} />
   return <>
     {row.strokes.map((stroke, i) => (
       <path key={i} d={strokePath(stroke.points, W, H)} class={`ink-stroke${stroke.peek ? ' is-peek' : ''}${struck(i) ? ' is-struck' : ''}`} />
@@ -220,14 +274,11 @@ function RowInk({ row, extra }: { row: InkRowView; extra?: InkPoint[][] }) {
   </>
 }
 
-const LETTER_ADVANCE = 58 * 0.6 + 6
-
-
-export function InkRowSvg({ row, extra = [], cursor }: { row: InkRowView; extra?: InkPoint[][]; cursor?: boolean }) {
-  return <svg class="ink-row__svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+export function InkRowSvg({ row, extra = [], cursor, type = LETTER_TYPE }: { row: InkRowView; extra?: InkPoint[][]; cursor?: boolean; type?: number }) {
+  return <svg class="ink-row__svg" style={ASPECT} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
     <line x1="0" x2={W} y1={H * 0.8} y2={H * 0.8} class="ink-row__rule" />
-    <RowInk row={row} extra={extra} />
-    {cursor && row.kind === 'guess' && <rect class="ink-cursor" x={14 + row.letters.length * LETTER_ADVANCE} y={H * 0.28} width={20} height={H * 0.5} />}
+    <RowInk row={row} extra={extra} type={type} />
+    {cursor && row.kind === 'guess' && <rect class="ink-cursor" x={14 + row.letters.length * letterAdvance(type)} y={H * 0.28} width={20} height={H * 0.5} />}
     {extra.map((points, i) => {
       const [x, y] = points[points.length - 1]
       return <circle key={`beam${i}`} class="ink-beam" cx={x * W} cy={y * H} r={5} />
@@ -291,36 +342,42 @@ type PadProps = {
   peekRows: Record<InkTeamName, number[]>
 }
 
-export function InkScreen({ state, frame, pad, touches, onTouch, peekRows, team }: PadProps & { team: InkTeamName }) {
+type BoardMarks = { missRow?: number; live?: LiveRow | null; targets?: string[] }
+
+export function InkScreen({ state, frame, pad, touches, onTouch, peekRows, team, missRow, live, targets }: PadProps & BoardMarks & { team: InkTeamName }) {
   const inked = pad[team].findLastIndex((row, i) => row.strokes.length || row.letters.length || frame.live.some((e) => e.team === team && e.row === i)) + 1
-  const current = frame.turn === team && frame.step.at !== 'over' ? frame.row + 1 : 0
+  const current = frame.turn === team && frame.step.at !== 'over' && frame.step.at !== 'choosing' ? frame.row + 1 : 0
   const onAir = Math.max(inked, current) / pad[team].length
-  return <div class={`ink-screen ink-screen--${team}`} style={{ '--on-air': `${onAir * 100}%` } as Record<string, string>}>
+  const mark = (i: number) => [missRow === i && 'is-missed', live?.team === team && live.row === i && 'is-live', targets?.includes(`${team}:${i}`) && 'is-target'].filter(Boolean).join(' ') || undefined
+  return <div class={`ink-screen ink-screen--${team}${targets?.length ? ' has-targets' : ''}`} style={{ '--on-air': `${onAir * 100}%` } as Record<string, string>}>
     {pad[team].map((row, i) => (
       <InkRowCell key={i} state={state} frame={frame} row={row} team={team} index={i} touches={touches} onTouch={onTouch}
-        current={frame.turn === team && frame.row === i && frame.step.at !== 'over'}
+        current={frame.turn === team && frame.row === i && frame.step.at !== 'over' && frame.step.at !== 'choosing' && !row.ended && (!live || (live.team === team && live.row === i))}
+        class={mark(i)}
         label={<>{i + 1}{peekRows[team].includes(i + 1) && <span class="ink-row__eye" role="img" aria-label="peek row"><EyeIcon /></span>}</>}
       />
     ))}
   </div>
 }
 
-export function InkPad(props: PadProps & { sets?: boolean; aside?: (team: InkTeamName) => ComponentChildren }) {
-  const { state, frame, sets, aside } = props
+export type SetLight = 'on' | 'dim' | 'miss'
+
+export function InkPad(props: PadProps & BoardMarks & { sets?: boolean; aside?: (team: InkTeamName) => ComponentChildren; lit?: Partial<Record<InkTeamName, SetLight>> }) {
+  const { state, frame, sets, aside, lit, missRow } = props
   const nameOf = (id: string) => playerName(state, id)
   return <div class={sets ? 'ink-pad ink-pad--sets' : 'ink-pad'}>
     {sets && aside?.('sun')}
     {(['sun', 'moon'] as const).map((team) => sets
-      ? <figure key={team} class={`ink-set ink-set--${team}`}>
-        <InkScreen {...props} team={team} />
+      ? <figure key={team} class={`ink-set ink-set--${team}${lit?.[team] ? ` is-${lit[team]}` : ''}`}>
+        <InkScreen {...props} team={team} missRow={lit?.[team] === 'miss' ? missRow : undefined} />
         <figcaption class="ink-set__chin">
           <span class="ink-team-name">{TEAM_LABEL[team]}</span>
           <span class="ink-set__roster">
             <span class="ink-set__writer"><PenIcon /><span>{nameOf(frame.roster[team].writer)}</span></span>
             <FitNames names={frame.roster[team].guessers.map(nameOf)} />
           </span>
-          <span class={frame.turn === team && frame.step.at !== 'over' ? 'ink-set__pilot is-on' : 'ink-set__pilot'} role="img"
-            aria-label={frame.turn === team ? 'this team’s turn' : 'waiting'} />
+          <span class={frame.turn === team && frame.step.at !== 'over' && frame.step.at !== 'choosing' ? 'ink-set__pilot is-on' : 'ink-set__pilot'} role="img"
+            aria-label={frame.turn === team && frame.step.at !== 'choosing' ? 'this team’s turn' : 'waiting'} />
         </figcaption>
       </figure>
       : <InkScreen key={team} {...props} team={team} />)}
@@ -328,12 +385,13 @@ export function InkPad(props: PadProps & { sets?: boolean; aside?: (team: InkTea
   </div>
 }
 
-export function InkCanvas({ row, author, processed, canUndo, send, children }: {
+export function InkCanvas({ row, author, processed, canUndo, send, apart, children }: {
   row: InkRowView
   author: string
   processed: number
   canUndo: boolean
   send: (input: { kind: 'ink'; points: InkPoint[] } | { kind: 'stroke'; points: InkPoint[] } | { kind: 'undo' }) => void
+  apart?: ComponentChildren
   children?: ComponentChildren
 }) {
   const svg = useRef<SVGSVGElement>(null)
@@ -376,6 +434,7 @@ export function InkCanvas({ row, author, processed, canUndo, send, children }: {
       class="ink-canvas-area"
       onPointerDown={(event) => {
         ;(event.currentTarget as Element).setPointerCapture(event.pointerId)
+        haptic('pick')
         points.current = [at(event)]
         redraw((n) => n + 1)
       }}
@@ -392,14 +451,51 @@ export function InkCanvas({ row, author, processed, canUndo, send, children }: {
       onPointerUp={finish}
       onPointerCancel={finish}
     >
-      <svg ref={svg} class="ink-canvas" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+      <svg ref={svg} class="ink-canvas" style={ASPECT} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
         <line x1="0" x2={W} y1={H * 0.8} y2={H * 0.8} class="ink-row__rule" />
         <RowInk row={shown} extra={points.current ? [points.current] : []} />
       </svg>
     </div>
     <div class="ink-write__buttons">
-      <button class="btn" disabled={!undoable} onClick={undo}>Undo last stroke</button>
+      {apart}
+      <button class="btn ink-write__undo" disabled={!undoable} onClick={undo}>Undo</button>
       {children}
     </div>
   </>
+}
+
+export function InkWin({ state, frame, settled }: { state: State; frame: InkFrame; settled: boolean }) {
+  const winner = frame.step.at === 'over' ? frame.step.winner : null
+  const word = frame.secret ?? ''
+  const nameOf = (id: string) => playerName(state, id)
+  const cls = `ink-win fx-fade${winner ? ` ink-win--${winner}` : ' ink-win--none'}${settled ? ' is-settled' : ''}`
+  if (!winner) return <div class={cls} data-review-id="board:ink-win" data-overlap style={{ '--n': [...word].length }}>
+    <p class="ink-win__none">Nobody found it</p>
+    <p class="ink-win__word">{word}</p>
+  </div>
+  const { writer, guessers } = frame.roster[winner]
+  return <div class={cls} data-review-id="board:ink-win" data-overlap style={{ '--n': [...word].length }}>
+    <p class="ink-win__word"><Letters text={word} class="fx-cascade" /></p>
+    <p class="ink-win__team fx-drop">{TEAM_LABEL[winner]} wins</p>
+    <ul class="ink-win__names">
+      {[writer, ...guessers].map((id, k) => <li key={id} class="fx-rise" style={{ '--k': k, color: colorForPlayer(state, id) }}>
+        {id === writer && <PenIcon />}{nameOf(id)}
+      </li>)}
+    </ul>
+  </div>
+}
+
+export function InkMonitor({ frame, pad, live, team, missed }: { frame: InkFrame; pad: NonNullable<InkFrame['pad']>; live: LiveRow; team: InkTeamName; missed: boolean }) {
+  const extra = frame.live.filter((entry) => entry.team === live.team && entry.row === live.row).map((entry) => entry.points)
+  const stopped = frame.step.at === 'clue' && frame.step.stopped
+  return <figure class={`ink-monitor ink-monitor--${team} fx-fade${missed ? ' is-miss' : ''}${stopped ? ' is-stop' : ''}`}>
+    {missed && <span class="ink-monitor__flare fx-fade fx-fade--out" aria-hidden="true" />}
+    {stopped && <span class="ink-monitor__flare ink-monitor__flare--stop fx-fade fx-fade--out" aria-hidden="true" />}
+    <div class={`ink-screen ink-screen--${live.team} ink-monitor__tube`}>
+      <span class="ink-monitor__num">{live.row + 1}</span>
+      <div key={missed ? 'miss' : 'live'} class={missed ? 'ink-monitor__signal fx-shake' : 'ink-monitor__signal'}>
+        <InkRowSvg row={pad[live.team][live.row]} extra={extra} cursor={!missed && frame.step.at === 'guess'} type={signalType(pad[live.team][live.row].letters.length, W)} />
+      </div>
+    </div>
+  </figure>
 }
