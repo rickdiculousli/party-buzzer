@@ -551,6 +551,20 @@ test('a milestone shows for its question, not the next one, and not at the final
   assert.equal(wallOf(s, LOCAL).milestone, null)
 })
 
+test('a milestone waits for a closest reveal to finish playing', () => {
+  const s = room()
+  s.round = { ...s.round, questionId: 'q1', attemptId: 'a1', phase: 'IDLE', kind: 'closest', guessing: { closesAt: 1 }, truth: 10, guesses: { a: 9 }, paid: { a: 200 } }
+  s.scores = { a: 200, b: 0 }
+  s.night = {
+    facts: [
+      { kind: 'standings', at: 1, order: [{ key: 'b', score: 0 }, { key: 'a', score: 0 }] },
+      { kind: 'standings', at: 2, questionId: 'q1', order: [{ key: 'a', score: 200 }, { key: 'b', score: 0 }] },
+    ],
+  }
+  assert.equal(wallOf(s, { ...LOCAL, revealing: true }).milestone, null)
+  assert.equal(wallOf(s, LOCAL).milestone, 'New leader: Ada')
+})
+
 test('a state without a night has no milestone', () => {
   const s = room()
   s.round.questionId = 'q1'

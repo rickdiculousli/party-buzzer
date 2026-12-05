@@ -1565,7 +1565,8 @@ none of it, and a known player reconnecting is not a join.
 
 **The milestone is a murmur, the recap is the encore.** A milestone (`.board__milestone`)
 is one line in the stakes corner, under the chip, for the question or match
-it belongs to; it never enters the middle band and never covers the hero.
+it belongs to; it never enters the middle band and never covers the hero. It
+waits for a closest reveal to finish playing, as the standings do.
 
 **The finale is a podium.** The server stamps the spend (`setlist.spentAt`),
 and every surface reads the ceremony's step from that stamp on its own synced

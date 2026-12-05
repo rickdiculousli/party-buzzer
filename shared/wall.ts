@@ -429,7 +429,7 @@ export function wallOf(state: State, local: Local): Wall {
     reveal: revealWall(state),
     arrival: null,
     milestone:
-      state.night && m !== 'idle:finale'
+      state.night && m !== 'idle:finale' && !local.revealing
         ? milestoneFor(state.night, state, {
             questionId: r.questionId || undefined,
             matchId: state.minigame?.phase === 'results' ? state.minigame.matchId : undefined,
