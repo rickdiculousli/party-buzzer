@@ -10,6 +10,7 @@ import { refuses } from '../shared/legality.ts'
 import { persistedSnapshot } from './snapshot.ts'
 import { bump, closestAwards, closestOff, leaderValue, resumeReveal, scoreKey } from '../shared/scoring.ts'
 import { arrivalBlocksPlay, endLobby } from '../shared/arrival.ts'
+import { HUE_ORDER, nextHue } from '../shared/hues.ts'
 
 export { bump, scoreKey, lockedPlayerIds } from '../shared/scoring.ts'
 export { buzzBlockReason } from './eligibility.ts'
@@ -516,6 +517,9 @@ export function loadState(path: string): State {
       loaded.game = { id: 'trivia', options: {}, moduleState: {} }
     }
     for (const p of loaded.players) p.connected = false
+    for (const p of loaded.players) {
+      if (!HUE_ORDER.includes(p.hue)) p.hue = nextHue(loaded.players.filter((q) => q !== p).map((q) => q.hue))
+    }
     loaded.round = { ...newState().round, value: loaded.round.value, ...(loaded.round.played === true && { played: true as const }) }
     loaded.effects = loaded.effects.filter((e) => e.attemptId === undefined && !('roundArmedAt' in e))
     const mod = moduleFor(loaded.game.id)

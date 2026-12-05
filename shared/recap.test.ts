@@ -8,7 +8,7 @@ type Roster = Pick<State, 'players' | 'teams' | 'grouping' | 'scores'>
 
 const NAMES: Record<string, string> = { a: 'Ada', b: 'Bo', c: 'Cy', d: 'Dee', e: 'Eve', f: 'Fay' }
 const roster = (ids = ['a', 'b', 'c'], scores: Record<string, number> = {}): Roster => ({
-  players: ids.map((id) => ({ id, name: NAMES[id]!, connected: true })),
+  players: ids.map((id) => ({ id, name: NAMES[id]!, hue: 1, connected: true })),
   teams: [],
   grouping: 'solo',
   scores,
@@ -100,9 +100,9 @@ test('a teams night labels teams and groups minigame results by team', () => {
   const r: Roster = {
     grouping: 'teams',
     players: [
-      { id: 'a', name: 'Ada', teamId: 'red', connected: true },
-      { id: 'b', name: 'Bo', teamId: 'red', connected: true },
-      { id: 'c', name: 'Cy', teamId: 'blue', connected: true },
+      { id: 'a', name: 'Ada', teamId: 'red', hue: 1, connected: true },
+      { id: 'b', name: 'Bo', teamId: 'red', hue: 1, connected: true },
+      { id: 'c', name: 'Cy', teamId: 'blue', hue: 1, connected: true },
     ],
     teams: [{ id: 'red', name: 'Reds', color: '#f00' }, { id: 'blue', name: 'Blues', color: '#00f' }],
     scores: { red: 300, blue: 500 },
@@ -175,7 +175,7 @@ test('no card ever names a miss, the slowest or the lowest', () => {
 
 test('the keepsake carries the standings, the cards and the facts', () => {
   const state = newState()
-  state.players = [{ id: 'a', name: 'Ada', connected: true }, { id: 'b', name: 'Bo', connected: true }]
+  state.players = [{ id: 'a', name: 'Ada', hue: 1, connected: true }, { id: 'b', name: 'Bo', hue: 1, connected: true }]
   state.scores = { a: 100, b: 300 }
   state.night = night(verdict({ q: '1', key: 'b', ms: 150 }))
   const k = nightKeepsake(state, '2026-10-14')

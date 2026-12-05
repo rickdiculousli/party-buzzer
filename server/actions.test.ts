@@ -63,7 +63,7 @@ test('an empty undo and a premature verdict leave collection timers running', as
 
 test('direct automation and socket host commands share history and verdict outcomes', () => {
   const { state, hub, host, messages } = rig()
-  state.players = [{ id: 'ada', name: 'Ada', connected: true }]
+  state.players = [{ id: 'ada', name: 'Ada', hue: 1, connected: true }]
   state.round.phase = 'LOCKED'
   state.round.order = [{ playerId: 'ada', name: 'Ada', at: 1, deltaMs: 0 }]
   assert.deepEqual(hub.dispatch({ a: 'correct' }), { status: 'applied' })
@@ -134,9 +134,9 @@ test('preparing a minigame stops reader work before the new state is published',
 function choiceRoom() {
   const state = newState()
   state.players = [
-    { id: 'ada', name: 'Ada', connected: true },
-    { id: 'bo', name: 'Bo', connected: true },
-    { id: 'cy', name: 'Cy', connected: true },
+    { id: 'ada', name: 'Ada', hue: 1, connected: true },
+    { id: 'bo', name: 'Bo', hue: 1, connected: true },
+    { id: 'cy', name: 'Cy', hue: 1, connected: true },
   ]
   applyHostAction(state, { a: 'arm', kind: 'choice' })
   state.round.value = 300
@@ -207,9 +207,9 @@ test('undo takes back a settled choice question', () => {
 function closestRoom() {
   const state = newState()
   state.players = [
-    { id: 'ada', name: 'Ada', connected: true },
-    { id: 'bo', name: 'Bo', connected: true },
-    { id: 'cy', name: 'Cy', connected: true },
+    { id: 'ada', name: 'Ada', hue: 1, connected: true },
+    { id: 'bo', name: 'Bo', hue: 1, connected: true },
+    { id: 'cy', name: 'Cy', hue: 1, connected: true },
   ]
   applyHostAction(state, { a: 'arm', kind: 'closest' })
   state.round.value = 200

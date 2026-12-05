@@ -90,18 +90,30 @@ opaque block of `--stage`.
 
 ### Identity ramp
 
-`--id-1` … `--id-6`. The one place outside the core palette. Players and teams
+`--id-1` … `--id-10`. The one place outside the core palette. Players and teams
 need hues that stay apart across a room, which a warm-only set can't supply.
-Assigned by index or by a hash of the id — **never by meaning**. A player is not
-red because they are losing.
+Assigned by order of arrival — **never by meaning**. A player is not red because
+they are losing.
 
 **No identity colour may equal a signal colour.** A name rendered in `--cyan`
 reads as a measurement and a name in `--tungsten` reads as armed, which is
 exactly the confusion section 1 exists to prevent. If you extend the ramp, check
-the new hue against the signal table first.
+the new hue against the signal table first: `node tools/hues.ts` prints each
+hue's nearest hue and nearest signal as an OKLab distance, and its contrast on
+`--stage`. `tools/hues.test.ts` holds the floors: 9 between two hues, 5 between
+a hue and a signal. `--id-4` (5.1 from `--brass-lit`) and `--id-2` (5.3 from
+`--tally`) sit closest to the signals.
 
-Use `colorFor(key)` from `client/ui.ts`, which hashes the id so a player keeps
-their colour when someone above them leaves.
+A player's hue is a fact of the player, `Player.hue`, the N of `--id-N`. The
+server picks it once, at their first join, with `nextHue` in `shared/hues.ts`:
+the least-used hue, ties broken by `HUE_ORDER`. No two players share a hue until
+the room has more players than the ramp has hues, and a player keeps theirs for
+the night, through a dropped phone, others leaving, undo and a restart.
+`HUE_ORDER` is the ramp farthest-first (each next hue the one farthest from the
+signals and the hues already handed out), so `--id-2` and `--id-4` come last and
+a room of up to seven keeps every pair at least 11.6 apart. Draw a player with
+`colorForPlayer` or `standings` from `client/ui.ts`; in teams, players take
+their team's colour.
 
 ### Contrast
 
@@ -228,10 +240,46 @@ A closest reveal stays in `standby` until its line has played, then goes gold
 with the stamp, so the light never tells the room somebody won before the
 marks drop.
 
+**Two beams, one per player.** On top of any light, the beams can split: each
+aims at its own half of the wall, where a seated pair stands, instead of both
+converging on the centre. A split beam burns at the spot's strength in its own
+colour (`--rig-id-l`, `--rig-id-r`; a beam with no colour keeps the light's
+beam colour), under `standby` and `open` alike, while the key and floor keep
+following `data-light`. Either beam can be cut: it snaps to almost nothing on
+`--fast`, its fixture glow goes out with it, and it splays a few degrees away;
+the other beam does not move. Lifting the cut brings the beam back on the
+colour wash. Under reduced motion the states apply at once. A surface never
+writes these attributes by hand: `rigOf` in `client/Stage.tsx` turns a light,
+a colour, and optionally a colour and a cut per beam into the `.board`
+element's attributes and style (`data-light`, `data-beams="split"`,
+`data-cut="l"`, `"r"` or `"l r"`, and the colour properties). It takes
+colours, not player ids: the caller resolves ids. The rules hang off
+`.board[data-…]`, so they hold inside a minigame's `.board--match` too.
+
+**Light during a match.** The rig stays on behind every minigame: the board
+mounts it under the minigame's own board, and a minigame names its light
+through the optional `light` function on its row in `client/minigames.tsx`,
+from the state, its board frame and the clock, returning one of the lights
+above, an optional colour for the beams (`--rig-id`), optional split beams
+(`beams: { left: { color, cut }, right: { color, cut } }`, as above) and, when
+the light will change at a known time with no new state or frame, that time as
+`until`. A
+minigame with no function is lit `standby`. A match speaks with these lights
+and a player's or a team's colour, and no others: `house` while the room
+gathers, `standby` between turns, `spot` with a colour for that player's or
+team's moment, `clock` for a timer's last seconds, `gold` when points land,
+`red` when a turn fails, `show` for the ending, and split beams when two
+players face each other, a beam cut when one of them is out. `open` stays the quiz's: it
+means the buzzers are taking presses. A minigame's field, table or set sits on
+the lit floor, so its own surfaces give way to the light instead of painting
+an opaque page over it.
+
 Layers, back to front, all `aria-hidden` and taking no pointer events: the
 floor glow, the key pool, the two beams, a glow at each fixture, a vignette
 and the grain. Colours are tokens mixed toward transparent; the leader's
-colour reaches the rig as `--rig-id` on `.board`.
+colour reaches the rig as `--rig-id` on `.board`. Each beam and its fixture
+glow read their own side's colour (`--rig-beam-l`, `--rig-beam-r`), which is
+the light's `--rig-beam` unless the beams are split or cut.
 
 How it moves:
 

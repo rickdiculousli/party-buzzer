@@ -240,6 +240,16 @@ the cache the game reads, keyed the same way. So a line rendered here is
 already paid for when the game reaches it, and a line the game rendered
 plays here for free. Nothing renders without `--go`.
 
+## tools/hues.ts
+
+Measures the identity ramp in `client/tokens.css`: for each `--id-N`, its
+nearest hue and nearest signal colour as an OKLab distance (×100; about 2 is the
+smallest difference an eye picks out side by side) and its contrast on
+`--stage`, then the closest pairs and the farthest-first order of the ramp.
+
+  node tools/hues.ts                     the ramp as it stands
+  node tools/hues.ts old-tokens.css      any other copy of the tokens
+
 ## tools/trace.ts
 
 The read half of the trace: diff the frames, print what moved.

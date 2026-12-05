@@ -3,6 +3,7 @@ import { newState } from '../../server/state.ts'
 import type { Conn } from '../../server/hub.ts'
 import type { State } from '../../shared/protocol.ts'
 import { closestAwards } from '../../shared/scoring.ts'
+import { HUE_ORDER, nextHue } from '../../shared/hues.ts'
 import { FINALE_SCHEDULE } from '../../shared/wall.ts'
 import type { PracticeFeedback } from '../../client/arrival-feedback.ts'
 import { recordReaction, type TimedReaction } from '../../client/reactions.ts'
@@ -24,9 +25,9 @@ export function makeReviewScenarios(): ReviewScenario[] {
   const base = () => {
     const state = newState()
     state.players = [
-      { id: 'ada', name: 'Ada', connected: true },
-      { id: 'bo', name: 'Bo', connected: true },
-      { id: 'cy', name: 'Cy', connected: true },
+      { id: 'ada', name: 'Ada', hue: 7, connected: true },
+      { id: 'bo', name: 'Bo', hue: 9, connected: true },
+      { id: 'cy', name: 'Cy', hue: 8, connected: true },
     ]
     state.scores = { ada: 600, bo: 400, cy: 200 }
     return state
@@ -189,7 +190,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
   second.setlist = { ...spent.setlist, spentAt: NOW - FINALE_SCHEDULE.build - FINALE_SCHEDULE.third - 500 }
 
   const picking = question()
-  picking.players.push({ id: 'di', name: 'Di', connected: true })
+  picking.players.push({ id: 'di', name: 'Di', hue: nextHue(picking.players.map((p) => p.hue)), connected: true })
   picking.scores.di = 0
   picking.round.kind = 'choice'
   picking.round.fragments = ['Which planet has the most known moons?']
@@ -208,7 +209,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
 
   const guessing = question()
   for (const [id, name] of [['di', 'Di'], ['ed', 'Ed'], ['fen', 'Fen'], ['gus', 'Gus']]) {
-    guessing.players.push({ id, name, connected: true })
+    guessing.players.push({ id, name, hue: nextHue(guessing.players.map((p) => p.hue)), connected: true })
     guessing.scores[id] = 0
   }
   guessing.round.kind = 'closest'
@@ -231,7 +232,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     ['ada', 'Ada', 88], ['bo', 'Bo', 88], ['cy', 'Cy', 88], ['di', 'Di', 52], ['ed', 'Ed', 76], ['fen', 'Fen', 80],
     ['gus', 'Gus', 85], ['hal', 'Hal', 90], ['ivy', 'Ivy', 96], ['jo', 'Jo', 100], ['kit', 'Kit', 120], ['lu', 'Lu', 300],
   ]
-  tied.players = CROWD.map(([id, name]) => ({ id, name, connected: true }))
+  tied.players = CROWD.map(([id, name], i) => ({ id, name, hue: HUE_ORDER[i % HUE_ORDER.length], connected: true }))
   tied.round.kind = 'closest'
   tied.round.fragments = ['How many keys are on a standard piano?']
   tied.round.whole = 'How many keys are on a standard piano?'
@@ -317,7 +318,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     { playerId: 'eve', points: 95, shots: 0 },
   ]))
 
-  const EIGHT = ['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana'].map((name) => ({ id: name.toLowerCase(), name, connected: true }))
+  const EIGHT = ['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana'].map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[i], connected: true }))
   const matchState = (id: 'bow' | 'tank' | 'tug' | 'poker', phase: 'ready' | 'results') => {
     const state = base()
     state.players = structuredClone(EIGHT)
@@ -369,7 +370,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
   const crowd = [
     'Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jun',
     'Wolfeschlegelsteinhausen', 'Maximiliana Featherstonehaugh',
-  ].map((name, i) => ({ id: `p${i}`, name, connected: true }))
+  ].map((name, i) => ({ id: `p${i}`, name, hue: HUE_ORDER[i % HUE_ORDER.length], connected: true }))
   const introduction = (state: State, game: string) => {
     state.setlist = { blocks: [{ game, options: {}, count: 3 }], at: 0, done: 0 }
     state.arrival = { kind: 'introduction', id: 'review-intro', blockAt: 0, blockKey: '0:trivia' }

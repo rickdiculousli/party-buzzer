@@ -42,7 +42,7 @@ const lifetimes = {
 
 function everyField(): State {
   const state = newState()
-  state.players = [{ id: 'a', name: 'Ada', connected: true }, { id: 'b', name: 'Bo', connected: true }]
+  state.players = [{ id: 'a', name: 'Ada', hue: 1, connected: true }, { id: 'b', name: 'Bo', hue: 1, connected: true }]
   state.scores = { a: 300, b: 100 }
   state.items = { a: ['steal'] }
   state.effects = [{ kind: 'frozen', playerId: 'b' }, { kind: 'steal', playerId: 'a', attemptId: 'att' }]

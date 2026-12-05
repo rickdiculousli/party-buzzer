@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { MinigameFrame, PokerFeedEntry, PokerShared, State } from '../../shared/protocol.ts'
 import { pokerDealSpan } from '../../shared/protocol.ts'
+import { HUE_ORDER } from '../../shared/hues.ts'
 import { PokerBoard } from '../PokerBoard.tsx'
 import { PokerPlayer } from '../PokerPlayer.tsx'
 
-const players = ['Ada', 'Bo', 'Cy', 'Dee', 'Eve', 'Fen', 'Gus', 'Hal'].map((name, i) => ({ id: `p${i}`, name, connected: true }))
+const players = ['Ada', 'Bo', 'Cy', 'Dee', 'Eve', 'Fen', 'Gus', 'Hal'].map((name, i) => ({ id: `p${i}`, name, hue: HUE_ORDER[i], connected: true }))
 const state: State = {
   grouping: 'solo', readingActive: false, players, teams: [], scores: {},
   game: { id: 'trivia', options: {}, moduleState: {} }, items: {}, effects: [], games: [], duelRules: [],

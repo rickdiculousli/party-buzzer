@@ -561,7 +561,7 @@ test('no view carries a minigame checkpoint beyond its label', () => {
 
 test('hello sends a current private or board frame even when poker is quiet', () => {
   const state = newState()
-  state.players = [{ id: 'ada', name: 'Ada', connected: true }, { id: 'bo', name: 'Bo', connected: true }]
+  state.players = [{ id: 'ada', name: 'Ada', hue: 1, connected: true }, { id: 'bo', name: 'Bo', hue: 1, connected: true }]
   const hub = new Hub(state)
   const runtime = new MinigameRuntime(state, { onState() {}, onFrame() {}, onAck() {}, onComplete() {} })
   hub.setMinigameRuntime(runtime)
@@ -737,7 +737,7 @@ test('clearSetlist clears a pending ready or results timer', () => {
   mock.timers.enable({ apis: ['setTimeout', 'Date'] })
   try {
     const { state, hub } = rig()
-    state.players = [{ id: 'ada', name: 'Ada', connected: true }]
+    state.players = [{ id: 'ada', name: 'Ada', hue: 1, connected: true }]
     hub.setMinigameRuntime(new MinigameRuntime(state, {
       onState: (cause) => hub.minigameChanged(cause), onFrame() {}, onAck() {},
       onComplete: (matchId, results) => hub.completeMinigame(matchId, results),
@@ -766,7 +766,7 @@ test('clearSetlist clears a pending ready or results timer', () => {
 
 test('the night: a verdict appends a fact, undo retracts it, a refusal appends nothing, a phone never sees it', () => {
   const { state, hub, conn } = rig()
-  state.players = [{ id: 'a', name: 'Ada', connected: true }, { id: 'b', name: 'Bo', connected: true }]
+  state.players = [{ id: 'a', name: 'Ada', hue: 1, connected: true }, { id: 'b', name: 'Bo', hue: 1, connected: true }]
   state.round = {
     ...state.round,
     questionId: 'q1',

@@ -10,8 +10,8 @@ function room(): State {
     grouping: 'solo',
     readingActive: false,
     players: [
-      { id: 'a', name: 'Ada', connected: true },
-      { id: 'b', name: 'Bo', connected: true },
+      { id: 'a', name: 'Ada', hue: 1, connected: true },
+      { id: 'b', name: 'Bo', hue: 1, connected: true },
     ],
     teams: [],
     scores: { a: 0, b: 0 },
@@ -445,7 +445,7 @@ test('a spent setlist is the finale, with every tied leader named', () => {
 
 test('the podium: distinct places 1 to 3, a tie for 2nd leaves no 3rd, one and two players, teams', () => {
   const s = room()
-  s.players.push({ id: 'c', name: 'Cy', connected: true }, { id: 'd', name: 'Dee', connected: true })
+  s.players.push({ id: 'c', name: 'Cy', hue: 1, connected: true }, { id: 'd', name: 'Dee', hue: 1, connected: true })
   s.scores = { a: 400, b: 200, c: 200, d: 100 }
   assert.deepEqual(finaleTiers(s), [
     { place: 1, names: ['Ada'], score: 400 },
@@ -656,7 +656,7 @@ test('the phone during a choice question', () => {
 
 test('a closest question: listening, guessing with no numbers up, then the line at the reveal', () => {
   const s = room()
-  s.players.push({ id: 'c', name: 'Cy', connected: true })
+  s.players.push({ id: 'c', name: 'Cy', hue: 1, connected: true })
   s.round = {
     ...s.round, questionId: 'q', attemptId: 'a1', phase: 'ARMED', armedAt: 1, kind: 'closest',
     fragments: ['How many steps?'], whole: 'How many steps?',

@@ -6,7 +6,7 @@ import type { State } from '../shared/protocol.ts'
 
 const locked = (): State => {
   const s = newState()
-  s.players.push({ id: 'ada', name: 'Ada', connected: true }, { id: 'bo', name: 'Bo', connected: true })
+  s.players.push({ id: 'ada', name: 'Ada', hue: 1, connected: true }, { id: 'bo', name: 'Bo', hue: 1, connected: true })
   s.round = { ...s.round, questionId: 'q1', attemptId: 'a1', phase: 'LOCKED', order: [{ playerId: 'ada', name: 'Ada', at: 1, deltaMs: 0 }], total: 1 }
   return s
 }

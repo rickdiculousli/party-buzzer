@@ -370,6 +370,9 @@ without the ledger; every phone gets its own:
   can explicitly project it.
 - `readingActive` is public so all surfaces can select the same semantic moment
   without needing private playback progress.
+- Players reach every role whole, with their `hue`, the identity colour every
+  surface draws them in. The Hub assigns it at a player's first join
+  (`nextHue` in `shared/hues.ts`), and it saves and undoes with the player.
 
 The night's ledger is most of a host or board view by weight and changes only
 at a verdict, a finished match, an item, an undo or a clear, so it rides its
@@ -800,7 +803,8 @@ microphone recording is handled by `Talk.tsx`, `recorder.ts`, and `wav.ts`.
 | Attempt-bound effects | Restored and restamped | Excluded; unassigned effects can persist |
 
 `gameSnapshot` and `restoreGame` define undo. Hub retains at most 20 snapshots
-for applied actions. Restore preserves new arrivals and their scores, removes
+for applied actions. Restore preserves new arrivals and their scores (a returning player whose hue
+an arrival took gets a free one), removes
 fields absent from the snapshot, and leaves current catalogs/connections intact.
 Undo restores into the same `State` object, so subscribers keep their
 reference, and suppresses the runtime frames that stopping the Reader and a
@@ -815,7 +819,7 @@ path: the first change schedules one write and later ones only replace the
 queued snapshot (a throttle, not a debounce, so a game that keeps changing
 still saves), and close flushes synchronously. This is a whole-file
 snapshot, not a journal or database. Loading supports the prior unversioned
-shape, initializes mode memory, and resets the round. It defaults rather than
+shape, initializes mode memory, gives a player without a hue one, and resets the round. It defaults rather than
 rejects: missing fields are filled and re-clamped, an unregistered game falls
 back to trivia, setlist blocks naming unknown games or duel rules are dropped,
 and a duel, `round.buzzable` and the Reader's running flag never survive a

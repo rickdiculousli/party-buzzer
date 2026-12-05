@@ -17,6 +17,7 @@ import { makeTracer, type Tracer } from './trace.ts'
 import { gameSnapshot, restoreGame, type GameSnapshot } from './snapshot.ts'
 import { mergeKey, undoLabel, type UndoEntry, type UndoStep } from './undo.ts'
 import { nightFacts } from './ledger.ts'
+import { nextHue } from '../shared/hues.ts'
 import type { MinigameRuntime } from './minigames/runtime.ts'
 import type {
   ClientMsg, DeskQuestion, DeskView, NightFact, PlayerId, Role, ServerMsg, State, ReadingUpdate, HostAction, ActionResult,
@@ -481,6 +482,7 @@ export class Hub {
       player = {
         id: playerId ?? randomUUID(),
         name: name?.trim() || 'Player',
+        hue: nextHue(this.state.players.map((p) => p.hue)),
         connected: true,
       }
       this.state.players.push(player)

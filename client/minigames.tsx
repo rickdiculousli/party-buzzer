@@ -1,5 +1,6 @@
 import type { ComponentType } from 'preact'
 import type { ClientMsg, MinigameFrame, MinigameId, MinigameInputAck, State } from '../shared/protocol.ts'
+import type { Rig } from './Stage.tsx'
 import type { TimedTouch } from './ink.ts'
 import { MINIGAME_INFO } from './minigame-info.ts'
 import { BowBoard } from './BowBoard.tsx'
@@ -34,12 +35,15 @@ export type MinigameBoardProps = {
   join: boolean
 }
 
+export type MatchLight = Rig & { until?: number }
+
 export type MinigameEntry = {
   name: string
   timed: boolean
   picksTeams: boolean
   player: ComponentType<MinigamePlayerProps>
   board: ComponentType<MinigameBoardProps>
+  light?: (state: State, frame: MinigameFrame | null, now: number) => MatchLight
 }
 
 export const MINIGAMES: Record<MinigameId, MinigameEntry> = {

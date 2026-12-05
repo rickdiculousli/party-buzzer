@@ -8,8 +8,8 @@ function room(): State {
     grouping: 'solo',
     readingActive: false,
     players: [
-      { id: 'a', name: 'Ada', connected: true },
-      { id: 'b', name: 'Bo', connected: true },
+      { id: 'a', name: 'Ada', hue: 1, connected: true },
+      { id: 'b', name: 'Bo', hue: 1, connected: true },
     ],
     teams: [],
     scores: { a: 0, b: 0 },
@@ -107,7 +107,7 @@ const LEGAL: Record<HostAction['a'], [State, HostAction]> = {
   prepareMinigame: [room(), { a: 'prepareMinigame', id: 'bow', options: {} }],
   startMinigame: [(() => {
     const s = room()
-    s.players = [{ id: 'a', name: 'Ada', connected: true }]
+    s.players = [{ id: 'a', name: 'Ada', hue: 1, connected: true }]
     return s
   })(), { a: 'startMinigame' }],
   cancelMinigame: [room(), { a: 'cancelMinigame' }],

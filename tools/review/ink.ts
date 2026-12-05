@@ -20,12 +20,12 @@ const LETTER: InkPoint[] = [
 ]
 
 export const INK_PLAYERS: Player[] = [
-  { id: 'ada', name: 'Ada', connected: true },
-  { id: 'bo', name: 'Bo', connected: true },
-  { id: 'cy', name: 'Cy', connected: true },
-  { id: 'di', name: 'Di', connected: true },
-  { id: 'eve', name: 'Eve', connected: true },
-  { id: 'fay', name: 'Fay', connected: true },
+  { id: 'ada', name: 'Ada', hue: 7, connected: true },
+  { id: 'bo', name: 'Bo', hue: 9, connected: true },
+  { id: 'cy', name: 'Cy', hue: 8, connected: true },
+  { id: 'di', name: 'Di', hue: 3, connected: true },
+  { id: 'eve', name: 'Eve', hue: 6, connected: true },
+  { id: 'fay', name: 'Fay', hue: 5, connected: true },
 ]
 
 export const INK_LONG_NAMES: Record<PlayerId, string> = {

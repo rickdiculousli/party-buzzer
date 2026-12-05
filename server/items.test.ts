@@ -7,8 +7,8 @@ import type { State } from '../shared/protocol.ts'
 function twoPlayers(): State {
   const state = newState()
   state.players.push(
-    { id: 'p1', name: 'Ada', connected: true },
-    { id: 'p2', name: 'Bo', connected: true },
+    { id: 'p1', name: 'Ada', hue: 1, connected: true },
+    { id: 'p2', name: 'Bo', hue: 1, connected: true },
   )
   return state
 }

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { State } from '../shared/protocol.ts'
 import { resumeReveal, revealHeldAt } from '../shared/scoring.ts'
+import { nextHue } from '../shared/hues.ts'
 
 export function gameSnapshot(state: State) {
   const { reading, readingActive, typed, games, duelRules, packs, packSizes, packCost, setlists, sound, desk, ...game } = state
@@ -29,6 +30,10 @@ export function restoreGame(state: State, snapshot: GameSnapshot): void {
     scores: { ...restored.scores, ...scores },
     readingActive: false,
   })
+  for (const p of state.players) {
+    const clash = state.players.some((q) => q !== p && connected.has(q.id) && q.hue === p.hue)
+    if (!connected.has(p.id) && clash) p.hue = nextHue(state.players.filter((q) => q !== p).map((q) => q.hue))
+  }
   if (state.round.phase === 'COLLECTING' || state.round.held) {
     const heldAt = revealHeldAt(state.round)
     state.round.phase = 'ARMED'

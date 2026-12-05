@@ -15,6 +15,7 @@ export type Player = {
   id: PlayerId
   name: string
   teamId?: TeamId
+  hue: number
   connected: boolean
 }
 

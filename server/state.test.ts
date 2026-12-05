@@ -12,7 +12,7 @@ import { momentOf, type Local } from '../shared/wall.ts'
 import type { HostAction, SetlistBlock, State } from '../shared/protocol.ts'
 
 function withPlayer(state: State): string {
-  state.players.push({ id: 'p1', name: 'Ada', connected: true })
+  state.players.push({ id: 'p1', name: 'Ada', hue: 1, connected: true })
   state.scores.p1 = 300
   return 'p1'
 }
@@ -201,7 +201,7 @@ test('arm sweeps the judge window and the last spoken answer', () => {
 
 test('a verdict ends the window but the transcript rides out the rebound', () => {
   const state = newState()
-  state.players = [{ id: 'a', name: 'Ada', connected: true }]
+  state.players = [{ id: 'a', name: 'Ada', hue: 1, connected: true }]
   applyHostAction(state, { a: 'arm' })
   state.round.phase = 'LOCKED'
   state.round.order = [{ playerId: 'a', name: 'Ada', at: state.round.armedAt, deltaMs: 0 }]
@@ -272,8 +272,8 @@ test('resetRound takes a question back rather than spending it', () => {
 test('rolling into a duel block switches the mode and opens the duel', () => {
   const state = newState()
   state.players = [
-    { id: 'a', name: 'Ada', connected: true },
-    { id: 'b', name: 'Bo', connected: true },
+    { id: 'a', name: 'Ada', hue: 1, connected: true },
+    { id: 'b', name: 'Bo', hue: 1, connected: true },
   ]
   state.scores = { a: 300 }
   applyHostAction(state, { a: 'setSetlist', blocks: setlistBlocks })
@@ -327,8 +327,8 @@ test('setSetlist that changes only a later block does not re-apply anything', ()
 test('setSetlist that changes the current block while a duel is open does not touch the duel', () => {
   const state = newState()
   state.players = [
-    { id: 'a', name: 'Ada', connected: true },
-    { id: 'b', name: 'Bo', connected: true },
+    { id: 'a', name: 'Ada', hue: 1, connected: true },
+    { id: 'b', name: 'Bo', hue: 1, connected: true },
   ]
   const duelBlocks: SetlistBlock[] = [
     { game: 'quizbowl', options: {}, count: 3, duel: 'vote' },
@@ -518,8 +518,8 @@ function room(): State {
   s.games = catalog()
   s.duelRules = duelCatalog()
   s.players = [
-    { id: 'p1', name: 'Ada', connected: true },
-    { id: 'p2', name: 'Bo', connected: true },
+    { id: 'p1', name: 'Ada', hue: 1, connected: true },
+    { id: 'p2', name: 'Bo', hue: 1, connected: true },
   ]
   s.scores = { p1: 300, p2: 100 }
   return s
