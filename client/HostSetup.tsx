@@ -25,14 +25,16 @@ export function HostGames({ state, act, fire, play }: { state: State; act: Act; 
         <span class="field__label">How the night runs</span>
         <div class="host__pick">
           <button
-            class={setlist ? 'btn' : 'btn btn--primary'}
+            class="btn"
+            aria-pressed={!setlist}
             disabled={!!howRefusal}
             onClick={() => act({ a: 'setSetlist', blocks: [] })}
           >
             Direct play
           </button>
           <button
-            class={setlist ? 'btn btn--primary' : 'btn'}
+            class="btn"
+            aria-pressed={!!setlist}
             disabled={!!howRefusal}
             onClick={() =>
               setlist ||

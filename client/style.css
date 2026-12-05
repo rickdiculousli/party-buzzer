@@ -1384,7 +1384,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-top { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s4); padding: 0 var(--s4); border-bottom: 1px solid var(--rule); min-width: 0; }
 .desk-top__title { font: 800 var(--t-lg)/1 var(--display); letter-spacing: 0.06em; }
 .desk-top .btn { flex: none; }
-.desk-top .btn[aria-pressed='true'] { border-color: var(--brass); color: var(--brass-lit); }
+.desk-top .btn[aria-pressed='true'], .host__pick .btn[aria-pressed='true'] { border-color: var(--brass); color: var(--brass-lit); }
 .desk-top .lamp.is-alarm { color: var(--tungsten); }
 .desk-top .lamp.is-alarm .lamp-dot { background: var(--tungsten); width: 10px; height: 10px; box-shadow: 0 0 8px var(--tungsten); }
 .desk-rail { flex: 1; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 3rem var(--s1); min-width: 0; height: 3.25rem; box-sizing: border-box; overflow: hidden; padding: var(--s2) 0; }
