@@ -1353,13 +1353,16 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   --fx-amp: calc(var(--wall-w, 80vw) / 2 + var(--s6));
   color: color-mix(in oklab, var(--chalk) calc(64% + 36% * var(--rig-level)), transparent);
   --fx-color: var(--id, var(--tungsten));
-  text-shadow: 0 0 0.3em color-mix(in oklab, var(--id, var(--tungsten)) calc(55% * var(--rig-level) + var(--rig-name-flare, 0%) * 0.42), transparent);
-  transition: color var(--base) var(--ease), text-shadow var(--base) var(--ease), --rig-level calc(var(--rig-settle-dur) * 0.35) var(--ease);
+  text-shadow:
+    0 0 0.06em color-mix(in oklab, var(--hot) calc((var(--rig-level) - 0.45) * 181.8%), transparent),
+    0 0 0.35em color-mix(in oklab, var(--id, var(--tungsten)) calc(91.4% * var(--rig-level) - 16.4%), transparent),
+    0 0 0.8em color-mix(in oklab, var(--id, var(--tungsten)) calc(var(--rig-name-flare, 0%) * 0.9), transparent);
+  transition: --rig-level var(--rig-level-dur, calc(var(--rig-settle-dur) * 0.35)) var(--ease);
 }
 .board__charger > .board__plate { animation-delay: var(--faceoff-slide-dur); }
-.board__charger.is-out { color: var(--dim); text-shadow: none; opacity: 0.35; }
+.board__charger.is-out { color: var(--dim); text-shadow: none; opacity: 0.35; transition: color var(--base) var(--ease), text-shadow var(--base) var(--ease); }
 .board__faceoff.is-back { --faceoff-slide-dur: 0ms; }
-.board:not([data-light='standby']) .board__charger:not(.is-out) { text-shadow: 0 0 0.06em var(--hot), 0 0 0.35em color-mix(in oklab, var(--id, var(--tungsten)) 75%, transparent), 0 0 0.8em color-mix(in oklab, var(--id, var(--tungsten)) calc(var(--rig-name-flare, 0%) * 0.9), transparent); }
+.board__faceoff.is-back .board__plate { animation: none; }
 .board__charger.fx-fade { --fx-dur: var(--fx-fade-dur); --fx-delay: var(--faceoff-slide-dur); }
 .board__charger.is-out > .board__plate { background: var(--dim); box-shadow: none; animation: none; }
 .board__charger > .fx-burst { --fx-dur: initial; --fx-amp: var(--faceoff-dust-amp); }

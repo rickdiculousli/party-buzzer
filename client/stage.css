@@ -33,7 +33,7 @@
     --rig-beam-r var(--rig-wash-r, var(--rig-wash-dur)) var(--ease),
     --rig-floor var(--rig-wash-dur) var(--ease),
     --rig-sweep var(--rig-settle-dur) var(--ease),
-    --rig-level calc(var(--rig-settle-dur) * 0.35) var(--ease),
+    --rig-level var(--rig-level-dur, calc(var(--rig-settle-dur) * 0.35)) var(--ease),
     --rig-l-enter calc(var(--rig-settle-dur) * 0.35) var(--ease),
     --rig-r-enter calc(var(--rig-settle-dur) * 0.35) var(--ease),
     translate var(--finale-side-dur, 700ms) var(--ease) var(--finale-side-wait, 0s);
@@ -142,7 +142,7 @@
     --rig-lit-r: oklch(from var(--rig-id-r) calc(l + 0.05) c h / 0.62);
   }
 }
-.board[data-beams='split'][data-light='standby'] { --rig-level: 0.45; }
+.board[data-beams='split'][data-light='standby'] { --rig-level: 0.45; --rig-level-dur: 0s; }
 .board:not(.board--match)[data-beams='split'] > .rig :is(.rig__beam, .rig__lamps) { opacity: var(--rig-level); }
 .board[data-cut~='l'] > .rig { --rig-beam-l: color-mix(in oklab, var(--tungsten) 2%, transparent); --rig-wash-l: var(--fast); }
 .board[data-cut~='r'] > .rig { --rig-beam-r: color-mix(in oklab, var(--tungsten) 2%, transparent); --rig-wash-r: var(--fast); }

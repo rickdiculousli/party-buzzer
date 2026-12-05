@@ -1996,8 +1996,11 @@ opening to ending, each step with one subject:
   buzzers open the beams, pools and names rise to full in the first third of
   the rig's settle, and a name that may buzz takes a hot core inside its
   colour's halo, the look a rebound's survivor has, so a seated name and a
-  live one differ in a still. Each name blooms once inside that rise (reduced
-  motion: a cut), so the arm is one hit at the names, not only the Open chip.
+  live one differ in a still. A name's chalk, core and halo are all read from the rig's level, so
+  name and beam rise on one curve, and each name blooms once inside that rise
+  (reduced motion: a cut), so the arm is one hit at the names, not only the
+  Open chip. The level drops to its seated value at once and only its rise is
+  eased, so a beam never shows at full on a name that is held back.
 - A duellist answering is the hero under today's spot; a miss is the red miss.
   While a bill is up the lockout chips stand down, since the middle or the
   strip's cast already marks who is out.
