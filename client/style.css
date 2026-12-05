@@ -2040,7 +2040,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   --fx-amp: 0.05;
   border-color: color-mix(in oklab, var(--tungsten) 60%, #241703);
   background: linear-gradient(180deg, color-mix(in oklab, var(--tungsten) 62%, #241703), color-mix(in oklab, var(--tungsten) 52%, #241703));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 0 var(--s2) color-mix(in oklab, var(--tungsten) 22%, transparent);
 }
 .player__in.is-full { border-color: color-mix(in oklab, var(--tungsten) 45%, transparent); color: var(--dim); }
 .player__in-count {

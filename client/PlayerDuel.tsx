@@ -50,9 +50,9 @@ export function Nominate({
   const half = over && !!mine?.in
   const said = [
     volunteers && (half
-      ? 'Too many in\u00a0· someone\u00a0has\u00a0to\u00a0back\u00a0off'
+      ? 'Too many in\u00a0· tap\u00a0to\u00a0back\u00a0off'
       : over
-        ? `${inCount}\u00a0in\u00a0for\u00a02\u00a0seats\u00a0· someone\u00a0has\u00a0to\u00a0back\u00a0off`
+        ? 'Too many in\u00a0· someone\u00a0has\u00a0to\u00a0back\u00a0off'
         : mine?.in
           ? 'You’re in\u00a0· tap\u00a0again\u00a0to\u00a0back\u00a0off'
           : `Who plays the duel? Tap I’m in${entry === 'both' ? ' or vote' : ''}`),

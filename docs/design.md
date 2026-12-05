@@ -2348,12 +2348,13 @@ in"), its space held while it is empty so the label never moves. Under a rule
 that draws two from everyone in, more in than seats is no trouble: the line
 reads "3 in · 2 are drawn" and nothing else changes. Under the back-off rule it
 is news, and it lands on the key: a key that is in drops from the full lamp to
-a half-lit one (a dimmer fill with no spill, still filled, because the fill is
+a half-lit one (a dimmer fill with a faint spill, still filled, because the fill is
 what says "in"; a squash as it turns over), still "I'm in", its line now "3 in ·
-2 seats" in a heavier weight, while the plate says "Too many in · someone has to
-back off". A key that is not in dims its "I'm in" and its edge, its line reads
+2 seats" in a heavier weight, while the plate names the tap: "Too many in · tap
+to back off". A key that is not in dims its "I'm in" and its edge, its line reads
 "3 in · 2 seats" in a heavier tungsten weight with a tada as it turns over,
-and the plate stops inviting: "3 in for 2 seats · someone has to back off".
+and the plate stops inviting: "Too many in · someone has to back off". The
+count stands on the key alone.
 The key's box and its label's baseline hold still through every state. A
 readout of two parts breaks after its dot, never inside a part. When the host picks the
 pair, the phone keeps its dome: Wait, "The host is picking". Once the pair is
