@@ -54,8 +54,8 @@ function words(state: State, m: Moment): [string, string] {
     case 'choice:reveal': return ['Reveal', r.choices?.[r.correct ?? -1] ?? '']
     case 'closest:guessing': return ['Guessing', count(r.guesses, 'guessed')]
     case 'closest:reveal': return ['Reveal', r.truth === undefined ? '' : formatNumber(r.truth, r.guessing?.plain)]
-    case 'answer:judging': return ['Answering', r.spoken?.name ?? '']
-    case 'answer:locked': return ['Answering', r.order[0]?.name ?? 'Nobody buzzed']
+    case 'answer:judging': return [r.spoken?.name ?? r.order[0]?.name ?? 'Answering', 'Answering']
+    case 'answer:locked': return r.order[0] ? [r.order[0].name, 'Answering'] : ['Answering', 'Nobody buzzed']
     case 'verdict:hold': return ['Hold', `${r.award?.name ?? 'A miss'} · rebound next`]
     case 'verdict:award': return ['Correct', r.award ? `${r.award.name} ${pts(r.award.points)}` : '']
     case 'verdict:penalty': return ['Miss', r.award ? `${r.award.name}${r.award.points ? ` ${pts(r.award.points)}` : ''}` : '']
@@ -66,7 +66,7 @@ function words(state: State, m: Moment): [string, string] {
       const seated = (state.duel?.seated ?? r.buzzable ?? []).map((id) => state.players.find((p) => p.id === id)?.name ?? '?')
       return ['Duel', seated.join(' vs ')]
     }
-    case 'buzz:collecting': return ['Buzzes', r.order[0]?.name ?? '']
+    case 'buzz:collecting': return r.order[0] ? [r.order[0].name, 'Answering'] : ['Buzzes', '']
     case 'buzz:open': return ['Open', 'The room can buzz']
     case 'buzz:arming': return ['Standing by', 'The buzzers are about to open']
     case 'idle:finale': return ['Finale', 'The podium']

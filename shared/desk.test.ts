@@ -22,7 +22,12 @@ const ROWS: [string, (s: State) => void, boolean, { label: string; light: string
     s.round.phase = 'LOCKED'
     s.round.order = [leader]
     s.round.judge = { until: 8000 }
-  }, false, { label: 'Answering', light: 'spot', countdown: 'Answer window', sub: 'Ada' }],
+  }, false, { label: 'Ada', light: 'spot', countdown: 'Answer window', sub: 'Answering' }],
+  ['buzzes coming in', (s) => {
+    armed(s)
+    s.round.phase = 'COLLECTING'
+    s.round.order = [leader]
+  }, true, { label: 'Ada', light: 'spot', sub: 'Answering' }],
   ['a miss held', (s) => {
     armed(s)
     s.round.phase = 'LOCKED'
