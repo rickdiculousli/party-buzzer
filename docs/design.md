@@ -1476,7 +1476,8 @@ clock.
 **The board's centre.** Wall type on the table is 48 px or more at 1080.
 Two slots hold everything the room must read. The call slot, above the board
 cards, shows the pot (every chip in play, gathered or still in front of a
-seat, counting up as bets land, with main and side pots beside it) as one
+seat, counting up as bets land; one total, with no main and side
+breakdown during play) as one
 block on the board cards' axis: the pot's chips at its left end, then "Pot",
 then the number, so no chips lie right of the board cards; the pile grows
 leftward, away from the word. The slot gives way to a hero line when the table has something to call: "All in" in tally,

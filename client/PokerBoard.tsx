@@ -534,7 +534,6 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         </p> : inPlay > 0 && !called && <p ref={potRow} class="poker-pot" style={{ paddingLeft: `${chipW * PILE.slot}px` }}>
           <span class="poker-pot__word">Pot</span>
           <span class="poker-pot__amount"><Chips key={poker.handNo} amount={inPlay} /></span>
-          {poker.pots.length > 1 && <span class="poker-pot__sides">{poker.pots.map((amount, k) => <span key={k}>{k ? 'Side' : 'Main'} {amount.toLocaleString()}</span>)}</span>}
         </p>}
       </div>
       <div class="poker-line" style={{ transform: `translate(${centre.x}px, ${centre.y + cardW * BAND.line}px) translate(-50%, -50%)` }}>
