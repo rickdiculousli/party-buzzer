@@ -70,7 +70,7 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
       <div class="sketch-phone__line" />
       <section class="sketch-card">
         {at >= 0 ? <>
-          <p class={at === 0 ? 'sketch-card__title is-won fx-tada' : 'sketch-card__title'}>{ordinal(at + 1)} in Sketch</p>
+          <p class={at === 0 ? 'sketch-card__title is-won fx-tada' : 'sketch-card__title is-rest'}>{ordinal(at + 1)} in Sketch</p>
           <p class="sketch-card__paid"><span class="readout">+{results[at].points}</span> to your night score</p>
         </> : <p class="sketch-card__title">Match over</p>}
       </section>
