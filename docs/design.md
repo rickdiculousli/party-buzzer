@@ -2803,9 +2803,9 @@ takes the housing's place and there is no dome: its plate says what to do
 ("Vote: who plays the duel?", "Who plays the duel? Tap I'm in"), says
 whether you are in or whom you voted for, and under it the nominee keys sit in
 two columns that share the housing's height, each between 56px and 96px
-tall and centred in the space under the plate, so six fit at 360x640 with
-the plate and the standings window, nothing scrolls and the card has no dead
-lower half. "I'm in" is one key with two states, and the key carries them,
+tall and set directly under the plate, the spare height left below them, so
+the message and the keys read as one block; six fit at 360x640 with the plate
+and the standings window, and nothing scrolls. "I'm in" is one key with two states, and the key carries them,
 since the eye rests on it: before the tap a live key with a tungsten edge and
 label on its dark ground; after it a latched key, filled tungsten with dark
 ink, reading "You're in" in the same place with "tap to back off" under it, so
