@@ -7,7 +7,7 @@ import { JoinCode } from './JoinCode.tsx'
 import { MatchClock, MatchCount } from './MatchClock.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { nearestAngleDegrees } from './tank-control.ts'
-import { coverOutline, crewStandings, lineSkip, shownScore, STAMP_CLEAR, STAMP_FLIP_Y, tankLeaders } from './tank-board.ts'
+import { coverOutline, crewStandings, lineSkip, SAND_GRAIN, shownScore, STAMP_CLEAR, STAMP_FLIP_Y, tankLeaders } from './tank-board.ts'
 import { Burst, reduced, useDelta } from './fx.tsx'
 import { colorForPlayer, playerName } from './ui.ts'
 
@@ -29,9 +29,9 @@ const SCORCHES_MAX = 40
 const DWELL: Record<FxKind, number> = {
   flash: 240, pool: MOTION_MS.pool + SLACK_MS, core: 160, spark: 180, scorch: MOTION_MS.scorch, sparks: 900, wreck: 1000, ring: MOTION_MS.ring + SLACK_MS, stamp: MOTION_MS.stamp + SLACK_MS,
 }
-const MOTION_VARS = Object.fromEntries(Object.entries(MOTION_MS).map(([name, ms]) => [`--tank-${name}`, `${ms}ms`]))
+const TABLE_VARS = { ...Object.fromEntries(Object.entries(MOTION_MS).map(([name, ms]) => [`--tank-${name}`, `${ms}ms`])), '--sand-grain': `url("${SAND_GRAIN}")` }
 const STREAK_FALLBACK_MS = 2000
-const TAIL: Record<Shot['weapon'], number> = { cannon: 60, gun: 16 }
+const TAIL: Record<Shot['weapon'], number> = { cannon: 60, gun: 30 }
 const deg = (radians: number) => radians * 180 / Math.PI
 
 function Walls({ path }: { path: string }) {
@@ -41,6 +41,7 @@ function Walls({ path }: { path: string }) {
       <path d={path} transform="translate(3 5)" class="tank-walls__side" />
       <path d={path} transform="translate(-1.5 -1.5)" class="tank-walls__edge" />
       <path d={path} class="tank-walls__top" />
+      <path d={path} class="tank-walls__grain" />
     </g>
   )
 }
@@ -84,7 +85,7 @@ function Tank({ tank, angles, driver, gunner, firing, out }: { tank: TankFrameTa
         </>
       )}
       <g transform="translate(3 5)" class="tank-model is-shadow"><Model hull={angles.hull} turret={angles.turret} /></g>
-      <g class={tank.dead ? 'tank-model is-wreck' : 'tank-model'}><Model hull={angles.hull} turret={angles.turret} aim={!tank.dead && !out} glow={tank.dead ? undefined : firing} /></g>
+      <g class={tank.dead ? 'tank-model is-wreck' : 'tank-model'}><Model hull={angles.hull} turret={angles.turret} aim={!tank.dead && !out && !firing} glow={tank.dead ? undefined : firing} /></g>
     </g>
   )
 }
@@ -105,7 +106,12 @@ function ShotMark({ shot, trail }: { shot: Shot; trail: Trail }) {
             <circle r="10" class="tank-shell__glow" />
             <circle r="5" class="tank-shell" />
           </>
-        ) : <line x1={-tail} x2="0" class="tank-tracer" />}
+        ) : (
+          <>
+            <line x1={-tail} x2="0" class="tank-tracer" />
+            <circle r="3" class="tank-tracer__head" />
+          </>
+        )}
       </g>
     </g>
   )
@@ -226,7 +232,7 @@ function Ending({ state }: { state: State }) {
 
 function Table({ path, low, floor, children, over, count }: { path: string; low: boolean; floor?: ComponentChildren; children?: ComponentChildren; over?: ComponentChildren; count?: ComponentChildren }) {
   return (
-    <div class="tank-table__set" data-overlap style={MOTION_VARS}>
+    <div class="tank-table__set" data-overlap style={TABLE_VARS}>
       <div class="tank-table__sand" />
       <svg class="tank-table__field" viewBox="0 0 1600 900" aria-label="Shared tank field">
         <defs>
@@ -248,6 +254,8 @@ function Table({ path, low, floor, children, over, count }: { path: string; low:
             <stop offset="0" class="tank-tail__end" />
             <stop offset="1" class="tank-tail__core" />
           </linearGradient>
+          <pattern id="tank-grain" patternUnits="userSpaceOnUse" width="200" height="200"><image href={SAND_GRAIN} width="200" height="200" /></pattern>
+          <clipPath id="tank-sand"><rect width="1600" height="900" /></clipPath>
           <linearGradient id="tank-tracer" gradientUnits="userSpaceOnUse" x1={-TAIL.gun} x2="0" y1="0" y2="0">
             <stop offset="0" class="tank-tracer__end" />
             <stop offset="1" class="tank-tracer__core" />
@@ -438,7 +446,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
               return <Tank key={tank.id} tank={tank} angles={next} driver={colorForPlayer(state, tank.crew.driver)} gunner={colorForPlayer(state, tank.crew.gunner)} firing={firing} out={out} />
             })}
             {board?.projectiles.map((shot) => <ShotMark key={shot.id} shot={shot} trail={trails.current.get(shot.id)!} />)}
-            <g class="tank-light">
+            <g class="tank-light" clip-path="url(#tank-sand)">
               {fx.current.filter((f) => f.kind === 'flash' || f.kind === 'pool' || f.kind === 'core' || f.kind === 'spark' || f.kind === 'ring').map((f) => <Light key={f.id} fx={f} />)}
             </g>
             {lines.current.map((streak) => (

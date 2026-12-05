@@ -3,7 +3,6 @@
   --rim: 0.6cqw;
   --wood: oklch(0.23 0.03 55);
   --wood-lit: oklch(0.42 0.05 65);
-  --sand-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.2 0 0 0 -.62'/%3E%3C/filter%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .93 0 0 0 0 .78 1 0 0 0 -.56'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E");
   position: relative;
   width: min(100cqw, 100cqh * 16 / 9);
   aspect-ratio: 16 / 9;
@@ -45,6 +44,7 @@
 .tank-walls__side { fill: oklch(0.3 0.035 65); stroke: oklch(0.3 0.035 65); }
 .tank-walls__edge { fill: oklch(0.62 0.045 85); stroke: oklch(0.62 0.045 85); }
 .tank-walls__top { fill: oklch(0.5 0.04 85); stroke: oklch(0.5 0.04 85); }
+.tank-walls__grain { fill: url(#tank-grain); stroke: url(#tank-grain); opacity: 0.5; }
 
 .tank-field__position, .tank-field__rotation { transition: transform 40ms linear; }
 .tank-base { fill: var(--driver); fill-opacity: 0.16; stroke: var(--driver); stroke-opacity: 0.25; stroke-width: 3; }
@@ -73,6 +73,7 @@
 .tank-tail__core { stop-color: var(--brass-lit); stop-opacity: 0.9; }
 .tank-tail__end { stop-color: var(--tungsten); stop-opacity: 0; }
 .tank-tracer { stroke: url(#tank-tracer); stroke-width: 2.5; stroke-linecap: round; }
+.tank-tracer__head { fill: var(--hot); }
 .tank-tracer__core { stop-color: var(--hot); stop-opacity: 0.85; }
 .tank-tracer__end { stop-color: var(--hot); stop-opacity: 0; }
 .tank-pool__core { stop-color: var(--brass-lit); stop-opacity: 0.55; }
@@ -86,7 +87,7 @@
 @keyframes tank-scorch { to { opacity: 0; } }
 
 .tank-light { mix-blend-mode: screen; pointer-events: none; }
-.tank-light__pool { fill: url(#tank-pool); animation: tank-pool var(--tank-pool) cubic-bezier(0.2, 0.6, 0.4, 1) both; }
+.tank-light__pool { fill: url(#tank-pool); animation: tank-pool var(--tank-pool) linear both; }
 .tank-light__pool.is-muzzle { animation-duration: 220ms; }
 @keyframes tank-pool { from { opacity: 1; } to { opacity: 0; } }
 .tank-light__flash { fill: url(#tank-core); animation: tank-flash 120ms ease-out both; }
@@ -97,9 +98,9 @@
 .tank-table__over { position: absolute; inset: 0; pointer-events: none; }
 .tank-fx { position: absolute; width: 0; height: 0; }
 .tank-fx__sparks { position: absolute; left: 0; top: 0; width: 0; height: 0; font-size: 3.4cqw; --id: var(--brass-lit); }
-.tank-fx__sparks > .fx-burst { font-size: 0.45em; --fx-amp: 2.2em; --fx-dur: 600ms; }
+.tank-fx__sparks > .fx-burst { font-size: 0.15em; --fx-amp: 20em; --fx-dur: 350ms; }
 .tank-fx__sparks.is-wreck { font-size: 5.4cqw; }
-.tank-fx__sparks.is-wreck > .fx-burst { --fx-amp: 2.6em; --fx-dur: 850ms; }
+.tank-fx__sparks.is-wreck > .fx-burst { --fx-amp: 23em; --fx-dur: 450ms; }
 .tank-light__ring { fill: none; stroke: currentColor; stroke-width: 6; vector-effect: non-scaling-stroke; opacity: 0; animation: tank-ring var(--tank-ring) cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 @keyframes tank-ring { from { opacity: 0.95; transform: scale(1.25); } to { opacity: 0; transform: scale(2.8); } }
 .tank-stamp {
@@ -168,13 +169,21 @@
 .tank-names__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--id); }
 .tank-names__and { flex: none; color: var(--dim); }
 .tank-plate.is-leader :is(.tank-names__name, .tank-names__and) { color: var(--chalk); }
-.tank-plate__score { font: 800 42cqh/1 var(--display); color: var(--chalk-rest); font-variant-numeric: tabular-nums; }
+.tank-plate__score { font: 800 50cqh/1 var(--display); color: var(--chalk-rest); font-variant-numeric: tabular-nums; }
 .tank-plate.is-leader .tank-plate__score { color: var(--chalk); }
 .tank-plate__score.is-lit { animation: tank-plate-lit 500ms linear; }
 @keyframes tank-plate-lit { from, 60% { color: var(--brass-lit); } }
 
-.tank-call { position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content; max-width: calc(100% - 4cqw); display: grid; justify-items: center; gap: 2.4cqw; }
-.tank-call::before { content: ''; position: absolute; inset: -18% -34%; z-index: -1; background: radial-gradient(closest-side, rgb(0 0 0 / 0.5), transparent); }
+.tank-call { position: absolute; isolation: isolate; inset: 0; margin: auto; width: fit-content; height: fit-content; max-width: calc(100% - 4cqw); display: grid; justify-items: center; gap: 2.4cqw; }
+.tank-call::before {
+  content: '';
+  position: absolute;
+  inset: -9cqw -12cqw;
+  z-index: -1;
+  background: rgb(0 0 0 / 0.85);
+  mask: linear-gradient(90deg, transparent, #000 10cqw calc(100% - 10cqw), transparent), linear-gradient(transparent, #000 8cqw calc(100% - 8cqw), transparent);
+  mask-composite: intersect;
+}
 .tank-call__head { margin: 0; display: grid; justify-items: center; gap: 0.6cqw; max-width: 100%; }
 p.tank-call__head { display: flex; align-items: baseline; gap: 0.3em; font: 800 clamp(2.4rem, 5.5cqw, 6rem)/1 var(--display); text-transform: uppercase; }
 .tank-call__head .tank-names { font: inherit; text-transform: inherit; min-width: 0; }
