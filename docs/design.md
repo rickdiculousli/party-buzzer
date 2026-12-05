@@ -1219,12 +1219,12 @@ the rig (`data-rig-target`, §4 "The rig"): the top row until the call, then
 the call, so the beams end on whatever occupies the band under them and never
 on the empty band. A row's name and score are full chalk (`is-lit`) only on
 the top row before the call (every row tied at the top, and they share one lit face), on a row while its
-score counts, and on the rows the call names; every other row's stand at 60% (`--beat-unlit`). A row the call does not name is quiet and carries no frame; under a match winner's call the leader's row stays lit as the top, so a lit plate always means the lead and the winner's row is marked by its chalk name alone. The row that climbs to the top travels above every other row, and the call's small line stands over its confetti. The call
+score counts, and on the rows the call names; every other row's stand at 60% (`--beat-unlit`). A row the call does not name is quiet and carries no frame; under a match winner's call the leader's row stays lit as the top, so a lit plate always means the lead, and the winner's row carries its name in the winner's colour, the same word in the same colour as in the call. The row that climbs to the top travels above every other row, and the call's small line stands over its confetti. The call
 takes the gold light as a soft bloom behind its words, with no panel edge, and
 "After Tug of war" fades as a leader or tie call lands directly under it.
 
 A block that paid nothing plays `rows` then `call` only, and its call names
-the match's winner over "Standings unchanged". About 1.3 s before the beat
+the match's winner over "Standings unchanged". The winner's line is the largest type on the wall (0.6 of the beat's hero size, fitted to the wall's width), so the eye takes the win before the lit top row. About 1.3 s before the beat
 ends the rows leave from last place to first (in two columns the right column goes before the left, so the last rows standing are the leaders and never two unrelated tops), the call stands alone, and the next moment
 takes the wall when the beat is over.
 

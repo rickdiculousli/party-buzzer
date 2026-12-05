@@ -184,7 +184,7 @@ function Call({ call, rows, colorOf }: { call: ScoresCall; rows: ScoresRow[]; co
   return (
     <div class="beat__result">
       {call.winners.length > 0 && (
-        <p class="beat__line fx-rise">
+        <p class="beat__line fx-rise" style={{ '--len': few(call.winners).length + 14 }}>
           <Names names={call.winners} rows={rows} colorOf={colorOf} /> won the match
         </p>
       )}
