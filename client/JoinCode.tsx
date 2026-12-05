@@ -1,7 +1,7 @@
-export function JoinCode({ small = false, finale = false, calm = false }: { small?: boolean; finale?: boolean; calm?: boolean }) {
+export function JoinCode({ small = false, finale = false }: { small?: boolean; finale?: boolean }) {
   const loopback = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(location.hostname)
   return (
-    <div data-review-id="board:join" class={small ? 'board__qr is-small' : calm ? 'board__qr' : 'board__qr fx-glow-pulse'}>
+    <div data-review-id="board:join" class={small ? (finale ? 'board__qr is-small' : 'board__qr is-small is-dim') : 'board__qr fx-glow-pulse'}>
       <img src={finale ? '/recap.svg' : '/qr.svg'} alt={finale ? 'Scan to keep the night' : 'Scan to join'} />
       <p>{finale ? 'Scan to keep the night' : 'Scan to join'}</p>
       {!small && !finale && !loopback && (

@@ -690,7 +690,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const barred = lockedNames(state)
   const seating = willSeat(state)
   const setlistLabel = setlistPosition(state)
-  const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby' || w.title?.place === 'first'
+  const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby'
 
   return (
     <main class="board" data-review-id="board:root" {...rigOf({ light: w.light, color: heroColor })}>
@@ -887,7 +887,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <Standings list={standingsList} rows={standings({ ...state, scores: scoresShown })} joins={joins} />
         </div>
 
-        <JoinCode small={!qrBig} finale={!!w.finale} calm={!!w.title} />
+        <JoinCode small={!qrBig} finale={!!w.finale} />
 
         <div class="board__foot">
           <span class="lamp" data-link={link} role="status">

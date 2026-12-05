@@ -1318,7 +1318,7 @@ balanced mass under those (two sides flank the axis with "vs" on it, crews
 and the Poker table centre on it); the foot is last. The stakes chip is the
 only brass on the wall, plates carry colour with less light than the name,
 and the running order is the quietest thing: small, unlit, above the name.
-Nothing off the path moves: the join code does not pulse while the card is up.
+Nothing off the path moves or shines: the join code is small and dim (Board, §7).
 
 **Entrance.** Three beats when the card's block changes: the name lands first,
 whole and on the axis (`fx-zoom`, from `--title-name-at`), while the running
@@ -1858,10 +1858,14 @@ being read and the stamp must not sit over it; a payoff never retires. The
 rebound dwell under autoplay (`autoplay.reboundSec`, 4 s) is sized to that
 whole beat: at 2 s the voice comes back while the penalty is still landing.
 
-The QR is full size while the room is arriving (nobody yet, the lobby, the first
-block's title card), with the join address printed under it for a phone that
-will not scan, scheme included, since a bare host typed into a phone tries http
-first and the server is https; then it shrinks to a corner. The standings win the sidebar: a
+The QR is full size, bright and pulsing only while the room is arriving (nobody
+yet, the lobby), with the join address printed under it for a phone that will
+not scan, scheme included, since a bare host typed into a phone tries http
+first and the server is https. From the first block's title card on it sits
+small in a corner at 45% (`.board__qr.is-dim`) and does not pulse, on the quiz
+wall and on every minigame's board: a white square is the brightest thing in
+any frame it is in, and a late phone still scans it. The finale's code, which
+points at the recap, is small and at full strength. The standings win the sidebar: a
 long lobby roster shrinks the code, never the list.
 Between questions it is still there for latecomers, just not eating the wall.
 A minigame board places the same small code (`JoinCode`) inside its own layout,

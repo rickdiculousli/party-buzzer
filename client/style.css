@@ -1257,6 +1257,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .board__qr.is-small .board__addr, .board__qr.is-small .board__addr-hint { display: none; }
 .board__qr.is-small { max-width: 6.5rem; margin-left: auto; margin-right: auto; flex: none; min-height: 0; }
 .board__qr.is-small p { font-size: var(--t-xs); }
+.board__qr.is-dim img { opacity: 0.45; }
 
 .host {
   max-width: 64rem;
