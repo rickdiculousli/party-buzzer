@@ -23,6 +23,8 @@ const REST = [0, -24]
 const SQUARE = [-3, 3]
 const SQUARE_MS = 280
 const PICKUP_LIFT = 0.035
+const TURN_LIFT = 4
+const TURN_LIFT_MS = 520
 function Meters({ ofPot, cost, stack }: { ofPot: number | null; cost: number; stack: number }) {
   const scale = Math.max(1, ofPot ?? 0)
   const share = stack ? Math.min(100, Math.round((cost / stack) * 100)) : 0
@@ -356,7 +358,14 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
     }, () => {})
     return () => { live = false }
   }, [hand])
-  useEffect(() => { if (myTurn) navigator.vibrate?.(60) }, [myTurn, hand, poker?.street])
+  useEffect(() => {
+    if (!myTurn) return
+    navigator.vibrate?.(60)
+    if (reducedMotion()) return
+    const run = hole.current?.animate([{ transform: 'none', '--piece-lift': 0 }, { transform: `translateY(${-TURN_LIFT}%) scale(${1 + TURN_LIFT / 100})`, '--piece-lift': TURN_LIFT / 100, offset: 0.35 }, { transform: 'none', '--piece-lift': 0 }],
+      { duration: TURN_LIFT_MS, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' })
+    return () => run?.cancel()
+  }, [myTurn, hand, poker?.street])
   useEffect(() => { if (!myTurn) setSheet(false); lastTap.current = null }, [myTurn])
   useEffect(() => { if (!poker?.legal) setPending(null) }, [poker?.legal])
   useEffect(() => { if (ack?.seq === pending && ack.status === 'refused') setPending(null) }, [ack])
@@ -594,7 +603,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const dealing = deal.current?.dealing ?? false
   const [first, second] = dealTimes(poker.seats, hand).get(poker.seats.indexOf(mine!)) ?? [0, 0]
 
-  return <main class={`player poker-phone felt felt--phone ${legal ? 'poker-phone--turn' : ''}`}>
+  return <main class={`player poker-phone felt felt--phone ${legal ? 'poker-phone--turn' : ''}`} style={{ '--id': colorForPlayer(state, me) }}>
     <div ref={lamp} class="felt__lamp felt__lamp--phone" aria-hidden="true" />
     {top}
     <section class={`poker-phone__table ${railing && !flying ? 'poker-phone__table--rail' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
@@ -628,7 +637,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
           <FeltArc class="poker-call__arc" text={`Call ${facing.toLocaleString()} · win ${(pot + facing).toLocaleString()}`} bow="down" bend={36} />
           <div class="poker-call__meters" data-overlap><Meters ofPot={facing / Math.max(1, pot - facing)} cost={facing} stack={mine?.stack ?? 0} /></div>
         </div>
-        <FeltArc text={tapLine} bow="down" class={legal ? '' : 'felt-arc--dim'} />
+        <FeltArc text={tapLine} bow="down" class={legal ? 'felt-arc--call' : 'felt-arc--dim'} />
       </div>}
     </section>
     {mine && reactions}

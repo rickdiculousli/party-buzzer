@@ -1378,7 +1378,7 @@ layered, not flat: `--felt-grain`
 (slow blotches), all inline SVG noise, over a `--felt` to `--felt-deep`
 gradient. A warm lamp pool sits over the middle; on the board a second pool
 in the actor's colour follows the player to act, and on the phone the lamp
-brightens on your turn.
+over your cards brightens in your colour on your turn.
 
 Marks on the cloth are paint soaked into the pile, never UI type or a flat
 film: `FeltMark`, `FeltArc` and the betting line take `--felt-ink` casino
@@ -1573,6 +1573,13 @@ sides, where an edge swipe changes apps. A raise is sized in big blinds while
 preflop is unopened, otherwise against the pot. `GESTURE` and `PEEK` in
 `client/poker.ts` are calibration set on real phones, not derived values;
 retune them on one.
+
+**The phone's read.** One subject: my cards. On my turn the move is the first
+words read: the call line ("Double tap to call 120") is chalk at full strength
+with no paint wear and larger than any other print, the pot and stack meters
+and the rail's plaques step down under it, and when the turn arrives the
+cards lift and settle once with the turn's buzz. Off my turn the felt is quiet
+and the line says who acts, in paint.
 
 ---
 
