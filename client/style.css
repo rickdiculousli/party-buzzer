@@ -1756,7 +1756,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-slab__wrong.btn { flex: 0 0 42%; font-size: 1.75rem; background: transparent; border: 2px solid var(--tally); color: var(--tally); }
 .desk-slab__wrong small { font: 600 var(--t-xs)/1 var(--mono); letter-spacing: 0.04em; }
 .desk-plate { height: 6rem; flex: none; border: 1px dashed var(--rule); border-radius: var(--r-md); padding: var(--s3) var(--s4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s1); text-align: center; background: color-mix(in oklab, var(--panel) 60%, transparent); }
-.desk-plate > b { font: 700 0.875rem/1.2 var(--mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--chalk); }
+.desk-plate > b { font: 400 var(--t-sm)/1.2 var(--mono); color: rgb(245 240 230 / 0.6); }
 .desk-plate > span { color: var(--paper); font-size: var(--t-md); }
 .desk-count { color: var(--chalk); font-weight: 600; }
 .desk-count b { color: var(--cyan); font-weight: 700; }

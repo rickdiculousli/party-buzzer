@@ -2563,8 +2563,9 @@ answer is judged, Wrong stands beside it outlined in tally red with its
 penalty and `W`. For a moment after the go or the answering player changes
 the slab is a paler amber and the line under it says it is asleep, so a
 double tap cannot skip the step that just appeared. The plate (`.desk-plate`)
-is dashed and unlit, is headed `Nothing on Space` in every state where Space
-does nothing, and carries one line under the heading:
+is dashed and unlit, is headed `Space does nothing now` in every state where
+Space does nothing, in small dim sentence case so it reads as a fact and not
+an alert, and carries one line under the heading:
 
 - **A reason**: why Space is off or what ends the wait (the room can buzz,
   the podium is running, a duel has no pair yet). A go the server would
