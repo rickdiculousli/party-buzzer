@@ -2564,8 +2564,8 @@ penalty and `W`. For a moment after the go or the answering player changes
 the slab is a paler amber and the line under it says it is asleep, so a
 double tap cannot skip the step that just appeared. The plate (`.desk-plate`)
 is dashed and unlit, is headed `Space does nothing now` in every state where
-Space does nothing, in small dim sentence case so it reads as a fact and not
-an alert, and carries one line under the heading:
+Space does nothing, in small sentence case at 60% chalk so it reads as a fact
+and not an alert, and carries one line under the heading:
 
 - **A reason**: why Space is off or what ends the wait (the room can buzz,
   the podium is running, a duel has no pair yet). A go the server would
@@ -2611,8 +2611,8 @@ The scores beat between two blocks is a wait like the podium: Space is off,
 the plate counts it down to what the board shows next (`Title card in 6 s`),
 the headline says whose
 scores they are (`Scores after Trivia`), and the step Space will hold next
-stands in the row, where a click or the step's own letter key still takes
-it early: Space is off because Space is the reflex, and a letter is a
+stands in the row, where a click, or the step's own letter key where it has
+one, still takes it early: Space is off because Space is the reflex, and a letter is a
 deliberate press. The rail keeps the
 block that paid as the current block with its Scores chip lit and the block
 that follows in its Next slot, so the card does not name what follows. On a
