@@ -7,7 +7,7 @@ import { JoinCode } from './JoinCode.tsx'
 import { MatchClock, MatchCount } from './MatchClock.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { nearestAngleDegrees } from './tank-control.ts'
-import { coverOutline, tankLeader } from './tank-board.ts'
+import { coverOutline, crewStandings, tankLeader } from './tank-board.ts'
 import { useDelta } from './fx.tsx'
 import { colorForPlayer, playerName } from './ui.ts'
 
@@ -95,6 +95,33 @@ function Plate({ state, crew, tank, leader }: { state: State; crew: TankCrew; ta
   )
 }
 
+function Ending({ state }: { state: State }) {
+  const standings = crewStandings(state.minigame?.crews, state.minigame?.results ?? [])
+  const top = standings.filter((row) => row.place === 1 && row.points > 0)
+  const solo = top[0]?.crew.driver === top[0]?.crew.gunner
+  return (
+    <div class="tank-call">
+      {top.length === 1 ? (
+        <p class="tank-call__head"><Names state={state} crew={top[0].crew} /> <span class="tank-call__verb">{solo ? 'wins' : 'win'}</span></p>
+      ) : (
+        <div class="tank-call__head">
+          <p class="tank-call__verb">Draw</p>
+          {top.map((row) => <p key={row.crew.id} class="tank-call__tied"><Names state={state} crew={row.crew} /></p>)}
+        </div>
+      )}
+      <ol class="tank-call__list">
+        {standings.map((row) => (
+          <li key={row.crew.id} class={row.place === 1 ? 'is-first' : undefined}>
+            <span class="tank-call__place">{row.place}</span>
+            <Names state={state} crew={row.crew} />
+            <strong>{row.points}</strong>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
 function Table({ path, low, children, count }: { path: string; low: boolean; children?: ComponentChildren; count?: ComponentChildren }) {
   return (
     <div class="tank-table__set" data-overlap>
@@ -146,19 +173,17 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
   }
   blasts.current = blasts.current.filter((blast) => now() - blast.at < BLAST_MS)
 
-  const nameOf = (id: string) => playerName(state, id)
-
   if (session.phase === 'results') return (
-    <main class="bow-results">
-      <p class="eyebrow">Tank results</p>
-      <ol class="bow-results__list">
-        {session.results?.map((result, index) => (
-          <li key={result.playerId}>
-            <span>{index + 1}. {nameOf(result.playerId)}</span>
-            <strong>{result.points}</strong>
-          </li>
-        ))}
-      </ol>
+    <main class="bow-board tank-board">
+      <header class="bow-board__header">
+        <MatchClock session={session} now={now} />
+      </header>
+      <div class="tank-board__field">
+        <div class="tank-table">
+          <Table path={path.current} low />
+          <Ending state={state} />
+        </div>
+      </div>
       {join && <JoinCode small />}
     </main>
   )

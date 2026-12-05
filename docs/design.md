@@ -1882,6 +1882,42 @@ happened:
 Under reduced motion the stamp stands still, the target does not kick, and no
 sparks fly and no streak runs: the edge moves to the new leader at once and `climb` still plays.
 
+**Tank battle is a sand table.** A model battlefield seen from straight above
+in a dark room, under one lamp hung a little up and left of the table; it has
+no rig ([Each game is its own world](#each-game-is-its-own-world)). The field
+keeps its shape (1600 by 900) and its place on the wall through play.
+
+- **The table.** Packed sand, warm dark khaki with a fine grain, brightest in
+  a wide pool around the middle and falling off toward a dark timber rim. The
+  rim's top and left edges catch a thin line of light and throw a shadow onto
+  the sand inside them.
+- **One light.** Everything raised throws a short shadow down and to the
+  right. Cover is sandbag walls: a shadow, a dark side, a tan top with a lit
+  up-left edge. A blast bites the cover in 10-unit cells, and the drawing
+  follows the cells on the diagonal (`coverOutline` in `client/tank-board.ts`),
+  so a bitten wall reads as chewed, never as stairs.
+- **A tank is a model on a round base.** The base and hull are in the
+  driver's colour, the turret and barrel in the gunner's, with dashes along
+  the gunner's aim. The base's ring is the health gauge, full colour for the
+  health left; a small pointer on it shows where the driver is steering. A
+  dashed chalk ring stands outside the base while a respawned tank is safe;
+  a destroyed tank is a dark wreck on a scorch until it returns. No names on
+  the field.
+- **The plate rail.** Between the title and the clock, one plate per tank in
+  tank order, standing on the far rim: a top edge in the crew's two colours,
+  the names each in their player's colour, the score in chalk taking each
+  change with a brass tint. The one crew strictly ahead with points is the
+  leader, its plate lit in the driver's colour with a brass edge; a tie has
+  no leader. A wrecked crew's plate stands at half strength.
+- **The lamp.** It is low through the count-in, the numeral full chalk over
+  the table, and comes up as play starts.
+- **The ending.** The table stays, the lamp low and the tanks gone. Over the
+  middle the call names the winning crew in their colours with "win" in chalk
+  ("Rex & Ivy win", "Ivo wins" for a solo tank); a shared top score is "Draw"
+  over the tied crews' names, and a scoreless match is "Draw" alone. Under it
+  each crew has one row, place, names and points, equal points sharing a
+  place; the first place stays at full strength and the rest step down.
+
 The `groove` bed plays from the board while the room is gathering: on the
 welcome screen, in the lobby and over an introduction (`groovesAt`), and while
 a minigame sits ready. It is as full as the room, reaching the whole pattern at

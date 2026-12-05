@@ -16,6 +16,10 @@ import { BOW_STEP_MS } from '../../server/minigames/bow/types.ts'
 import { releaseBow, setBowAim } from '../../server/minigames/bow/world.ts'
 import { tug } from '../../server/minigames/tug/definition.ts'
 import { pull, tugFinished } from '../../server/minigames/tug/world.ts'
+import { tank } from '../../server/minigames/tank/definition.ts'
+import { TANK_STEP_MS, type TankWorld } from '../../server/minigames/tank/types.ts'
+import { createTankWorld } from '../../server/minigames/tank/world.ts'
+import { carve } from '../../server/minigames/tank/cover.ts'
 import { INK_LONG_NAMES, INK_PLAYERS, InkGame, inkSession } from './ink.ts'
 import { SKETCH_CROWD, SKETCH_PLAYERS, SketchGame, sketchSession } from './sketch.ts'
 
@@ -383,6 +387,68 @@ export function makeReviewScenarios(): ReviewScenario[] {
       boardFrame: { ...frame, role: 'board', ...bow.boardFrame(world, clock) } as MinigameFrame,
     }
   }
+  const TANK_CREWS = [['ada', 'bo'], ['cy', 'di'], ['eve', 'fay'], ['gus', 'hana'], ['ivo', 'ivo']]
+    .map(([driver, gunner], i) => ({ id: `crew-${i}`, driver, gunner }))
+  const tankWorld = (nowMs: number) => {
+    const world = createTankWorld({ seed: 7, crews: TANK_CREWS })
+    world.nowMs = nowMs
+    world.tick = Math.round(nowMs / TANK_STEP_MS)
+    for (const [x, y, r] of [[1215, 535, 45], [350, 200, 40], [775, 255, 30], [900, 650, 50], [1150, 25, 35]]) carve(world.cover, { x, y }, r)
+    return world
+  }
+  const tankFrame = (world: TankWorld, matchId: string) =>
+    ({ id: 'tank', matchId, tick: world.tick, serverTime: NOW, role: 'board', ...tank.boardFrame(world, () => NOW) }) as MinigameFrame
+  const tankSession = (state: State, phase: 'countdown' | 'playing', leftMs: number) => {
+    const session = state.minigame!
+    session.participants = [...EIGHT.map((p) => p.id), 'ivo']
+    session.crews = TANK_CREWS
+    const elapsed = session.options.durationSec * 1000 - leftMs
+    session.startsAt = phase === 'countdown' ? NOW + 2_500 : NOW - elapsed
+    session.endsAt = session.startsAt + session.options.durationSec * 1000
+    return session
+  }
+  const tankPlay = (id: string, label: string, leftMs: number) => {
+    const state = matchState('tank', 'playing')
+    const session = tankSession(state, 'playing', leftMs)
+    const world = tankWorld(NOW - session.startsAt!)
+    const place: [number, number, number, number, number, number | null][] = [
+      [560, 430, 0.15, -0.55, 450, 0.3],
+      [1020, 300, 2.6, 0.5, 300, null],
+      [1500, 800, -2.4, 0.3, 150, null],
+      [1000, 560, 0.9, 1.4, 300, null],
+      [240, 760, -0.6, 0.2, 0, -0.9],
+    ]
+    world.tanks.forEach((t, i) => {
+      const [x, y, hull, turret, score, target] = place[i]
+      Object.assign(t, { position: { x, y }, hull, turret, score, hullTarget: target })
+    })
+    world.tanks[1].hp = 25
+    world.tanks[2].invulnerableUntilMs = world.nowMs + 1_500
+    world.tanks[3].deadUntilMs = world.nowMs + 2_000
+    world.tanks[3].hp = 0
+    const shot = (n: number, weapon: 'gun' | 'cannon', x: number, y: number) =>
+      ({ id: `shot-${n}`, tankId: 'crew-0', weapon, position: { x, y }, velocity: { x: 0, y: 0 }, bornAtMs: world.nowMs })
+    world.projectiles = [shot(1, 'cannon', 790, 360), shot(2, 'cannon', 1240, 420), shot(3, 'gun', 330, 712), shot(4, 'gun', 362, 694), shot(5, 'gun', 394, 676)]
+    return { ...build(id, label, state, at()), phones: [], boardFrame: tankFrame(world, session.matchId) }
+  }
+  const tankCount = () => {
+    const state = matchState('tank', 'ready')
+    state.players.push(structuredClone(LATE))
+    state.minigame!.phase = 'countdown'
+    const session = tankSession(state, 'countdown', 40_000)
+    return { ...build('tank-count', 'Tank count-in at 3', state, at()), phones: [], boardFrame: tankFrame(tankWorld(0), session.matchId) }
+  }
+  const tankResults = (id: string, label: string, points: number[], phones: Record<string, string>) => {
+    const state = matchState('tank', 'results')
+    const session = state.minigame!
+    session.participants = [...EIGHT.map((p) => p.id), 'ivo']
+    session.crews = TANK_CREWS
+    session.results = TANK_CREWS
+      .flatMap((crew, i) => [...new Set([crew.driver, crew.gunner])].map((playerId) => ({ playerId, points: points[i], shots: 0 })))
+      .sort((a, b) => b.points - a.points)
+    state.scores = Object.fromEntries(state.players.map((p) => [p.id, session.results!.find((r) => r.playerId === p.id)?.points ?? 0]))
+    return { ...withPhones(build(id, label, state, at()), phones), boardFrame: tankFrame(tankWorld(40_000), session.matchId) }
+  }
   const tugEnd = (state: State): Record<string, MinigameFrame> => {
     const session = state.minigame!
     const { world } = tug.create(session.options.seed, session.participants, session.options, session.lobby!, { ...state, scores: {} })
@@ -404,9 +470,17 @@ export function makeReviewScenarios(): ReviewScenario[] {
         bowPlay('bow-play', 'Bow mid-match, eight archers, three bows drawn', 20_400),
         bowPlay('bow-last5', 'Bow mid-match, five seconds left', 4_400),
       ] : []),
-      id === 'poker' ? { ...resultsScenario, phones: [] }
-        : id === 'tug' ? withPhones(resultsScenario, { ada: 'Ada, winning side', bo: 'Bo, losing side', ivo: 'Ivo, watching' }, tugEnd(results))
-        : withPhones(resultsScenario, RESULT_PHONES),
+      ...(id === 'tank' ? [
+        tankPlay('tank-play', 'Tank mid-match, four crews and a solo tank', 26_000),
+        tankPlay('tank-last5', 'Tank mid-match, five seconds left', 5_000),
+        tankCount(),
+        tankResults('tank-results', 'Tank results, five crews', [450, 300, 300, 150, 0], { ada: 'Ada, winner', hana: 'Hana, fourth', ivo: 'Ivo, solo, no points' }),
+        tankResults('tank-results-draw', 'Tank results, two crews share first', [450, 450, 300, 150, 0], { ada: 'Ada, sharing first', cy: 'Cy, sharing first' }),
+      ] : [
+        id === 'poker' ? { ...resultsScenario, phones: [] }
+          : id === 'tug' ? withPhones(resultsScenario, { ada: 'Ada, winning side', bo: 'Bo, losing side', ivo: 'Ivo, watching' }, tugEnd(results))
+          : withPhones(resultsScenario, RESULT_PHONES),
+      ]),
     ]
   })
 
