@@ -1436,23 +1436,39 @@ leaves a hole beside an I). Nothing moves under a writing finger: lobby columns
 pad with empty seats, the lobby button says one word, and the writer's Stop
 alert is always laid out and only hidden.
 
-**On the board.** The set on turn is the lit object: `.ink-set.is-on` wears a
-ring and an underglow in its team colour, the other set takes `.is-dim` (a
-translucent `--stage` shade, never `filter`, so its clues stay readable), and
-the change of turn is a crossfade over `--fx-fade-dur`. Both sets are neutral
-during the word choice. Above the sets `.ink-head` carries the call: the team
-in its colour, the action, one line of names (`callLine`), and a strip of the
-turn's steps with the step in play filled in the team colour, the steps done
-dimmed and the steps to come outlined (`turnSteps`, `.ink-strip`). A wrong
-letter holds for a second (`MISS_HOLD_MS`): the frame carries the last miss
-and its time, and while it is fresh (`heldMiss`) the board keeps the team that
-missed lit in `--tally` under "MISSED" and the letters spelled, then crosses
-to the other team. A board that loads after the hold shows the turn as it
-stands. A win dims the pad and spells the secret word at the centre in brass,
-letter by letter, then lands the team's name and raises its players' names one
-after another (`InkWin`); when the pad fills with no winner the word appears
-at once in chalk under "Nobody found it". The frozen workbench mounts the win
-finished.
+**On the board.** The live row is the subject. A row is live while a clue is
+written, a guess spelled or a peek letter added, and for the second a wrong
+letter holds (`liveRow` is the only source). `.ink-head` is a band of fixed
+height (`--ink-band`), so the sets under it never move. While a row is live
+the band shows the monitor (`InkMonitor`, `.ink-monitor`): one tube with that
+row at `--ink-sig` height, its bezel in the colour of the team on turn, opened
+with `ink-tune`. A typed guess stands as tall as the call and steps down for a
+long word (`signalType`). The call stands stacked at the monitor's left: the
+team in its colour, then the action. With no live row the band shows the call
+alone, centred on one line. One dim line of names (`callLine`) sits under the
+band. The call, the bezel and the lit set's ring change together in one fade
+(`--fx-fade-dur`).
+
+The sets are the memory. The set on turn wears a ring and an underglow in its
+team colour (`.ink-set.is-on`), at 45% while the monitor is live; the other
+takes `.is-dim` (a translucent `--stage` shade, never `filter`, so its clues
+stay readable). Both are neutral during the word choice. The live row carries
+a small mark in its team's colour, and no row on Moon's set wears Sun's
+orange. While a team picks a clue to peek, neither set is dimmed, the clues
+that can be picked glow and the other rows drop to 35% (`.is-target`).
+
+A wrong letter holds for a second (`MISS_HOLD_MS`; `--ink-hold` is set from
+it): the frame carries the last miss and its time, and while it is fresh
+(`heldMiss`) the monitor shows the guess with the wrong letter struck in
+`--tally` under "MISSED", with a red bezel, one flare and one shake, then the
+board crosses to the other team. After the hold the struck letter stays on its
+set in dim red. A board that loads after the hold shows the turn as it stands.
+A win empties the band, drops the pad to 20% under a pool of `--stage`, and
+spells the secret word at the centre in brass, letter by letter, capped to the
+gap between the discard columns; then the team's name lands and its players'
+names rise one after another (`InkWin`). When the pad fills with no winner the
+word appears at once in chalk under "Nobody found it". The frozen workbench
+mounts the win finished.
 
 **On the phone.** Every step opens with the now card (`NowCard`, `.ink-now`):
 "Your move" as a filled label in the team colour on a tinted panel with a
@@ -1460,9 +1476,13 @@ thick team edge, or "Waiting" dim on a hairline panel, then one sentence in
 the display face. `nowLine` is the only source of those sentences. A vote is a
 whole row (`VoteRow`, at least 3.5rem tall): a check slot, the body, and a
 fixed gutter at the right for teammates' pips and touch names, so a touch
-never covers a label and a vote never moves a target. Force says what it does
-("Hold 2 s: take the leading vote") and is disabled until a vote exists. Stop
-carries a line on why to press early. Both teams' rows stay on screen under
+never covers a label and a vote never moves a target; a teammate's touch
+shows their name once. Force says what it does ("Hold 2 s: take the leading
+vote"), is disabled until a vote exists, and stays pinned at the foot of the
+screen under a long list of prompts. Hold keys set `touch-action: none`, so a
+drifting thumb does not scroll the page mid-hold. The pad steps aside while
+the team picks a clue to peek. The writer adding a peek letter gets Done only
+once a stroke is added. Stop carries a line on why to press early. Both teams' rows stay on screen under
 the step's controls as two compact tubes with the row in play tinted. The
 writer's strip and every row share one aspect (`ROW_ASPECT`), and "End clue:
 answer complete" sits at the far end of the strip from Undo and Done.
@@ -2366,11 +2386,13 @@ disagree, the code is what gets renamed.
 - **plate / got-it rail** — a plate is one right Sketch guess on the board
   (place, name, points, time); the got-it rail is the column of them. The
   chat holds wrong guesses only.
-- **call / strip / now card** — in Phantom Ink the call is the board's
-  headline for the turn (team, action, names), the strip is the row of the
-  turn's steps under it, and the now card is the phone's first line of every
-  step ("Your move" or "Waiting", then one sentence). A miss is a wrong
-  letter in a guess; the hold is the second the board keeps it.
+- **call / live row / monitor / now card** — in Phantom Ink the call is the
+  board's headline for the turn (team, action, names); the live row is the
+  one being written, spelled or added to; the monitor is the large tube at the
+  top of the board that shows it; a set is one team's tube of eight rows. The
+  now card is the phone's first line of every step ("Your move" or "Waiting",
+  then one sentence). A miss is a wrong letter in a guess; the hold is the
+  second the board keeps it.
 - **night / fact / milestone / recap card** — the night is the ledger of what
   happened since the room was last cleared; a fact is one entry in it; a
   milestone is the one-line recognition shown mid-night ("New leader: Dee");
