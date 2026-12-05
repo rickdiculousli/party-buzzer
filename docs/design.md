@@ -1974,7 +1974,7 @@ and then slides apart so both faces show whole, slightly fanned and a quarter
 larger than a face-down card (`SHOW` in `client/toss.ts`). Each pair takes the
 nearest place to its own seat that is clear of every name, the pot row, the
 line, the board row, the dealer puck and the other pairs; a table too crowded
-for that steps every pair down to 1.15 or 1.06 times. In a runout every seat in the hand is lit in its colour and the rest dim. The board's chance
+for that steps every pair down to 1.15 or 1.06 times. In a runout the folded and out seats dim. The board's chance
 is a table object: once the last hand has turned, each live seat shows its %
 in dim chalk numerals over a brass bar on a dark inset track (the bar 0.32 em
 tall), and the leader's (`runoutLeaders`, every leader on a tie) is 1.4 times
@@ -2033,9 +2033,12 @@ world"): the stage's rig, its fixtures and its lit floor are left out of the
 match, so the board has no `light` function on its row. One lamp hangs over
 the felt. The seat to act is lit in its player's colour and is the only lit
 seat while a decision is open, so a seat that is all in shows its plaque and
-takes no lamp while another player answers; in a runout every live seat takes
-a smaller lamp in its colour, so two players facing each other are two lit
-seats; a winner's seat is lit brass at the call and a bust's seat tally under
+takes no lamp while another player answers; in a runout the leader's seat
+is the lit seat, in its colour, once the chances show, and the other live
+seats are marked by their face-up cards. When a card changes the lead the
+lamp travels to the new leader with the chances, after the card has turned;
+when the river has turned, the chances and the lamp leave until the call,
+since the server's last chances are the turn's; a winner's seat is lit brass at the call and a bust's seat tally under
 its stamp. While one seat is the moment, the text on the seats that wait
 steps down, bet amounts sit a step under the stacks, folded seats lower
 still, and a seat that is out is the quietest thing on the felt with its old

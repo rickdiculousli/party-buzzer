@@ -593,15 +593,15 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const amounts = amountPlaces()
   const turning = (i: number) => !reducedMotion() && !!seats[i].cards && seenDown.current.cards.has(`${i}-0`) && !(upDone.hand === poker.handNo && upDone.seats.includes(i))
   const handsUp = moment?.at === 'runout' && tabled >= runOrder.current.order.length && !seats.some((_, i) => turning(i))
-  const chances = handsUp ? held.odds : null
+  const chances = handsUp && !(turned.hand === poker.handNo && turned.cards >= 5) ? held.odds : null
   const leads = runoutLeaders(chances)
   const showGrow = seats.some((seat) => seat.cards && !seat.folded && !seat.busted) ? placeShown().grow : SHOW.grow
   return <main class={`board poker-room ${allIn ? 'poker-room--allin' : ''}`} style={{ '--glide': `${HEADS_UP_GLIDE_MS}ms` }}>
     <div class="felt felt--board felt--stage" ref={tableRef}>
       <div class="felt__cloth" aria-hidden="true" />
       <div class="felt__lamp felt__lamp--centre" aria-hidden="true" />
-      {moment?.at === 'runout' && seats.map((seat, i) => !seat.folded && !seat.busted && spots[i] && <div key={seat.player} class="felt__lamp felt__lamp--seat felt__lamp--allin" aria-hidden="true"
-        style={{ transform: `translate(${spots[i].x}px, ${spots[i].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, seat.player) }} />)}
+      {leads.map((player, k) => spots[seatIndex(player)] && <div key={`lead-${k}`} class="felt__lamp felt__lamp--seat" aria-hidden="true"
+        style={{ transform: `translate(${spots[seatIndex(player)].x}px, ${spots[seatIndex(player)].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, player) }} />)}
       {actor >= 0 && <div class="felt__lamp felt__lamp--seat" aria-hidden="true" style={{ transform: `translate(${spots[actor].x}px, ${spots[actor].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, actorId!) }} />}
       {seats.map((seat, i) => (winners.has(seat.player) || busting.has(seat.player)) && spots[i] && <div key={`lit-${seat.player}`} class="felt__lamp felt__lamp--seat" aria-hidden="true"
         style={{ transform: `translate(${spots[i].x}px, ${spots[i].y}px) translate(-50%, -50%)`, '--id': busting.has(seat.player) ? 'var(--tally)' : 'var(--brass-lit)' }} />)}

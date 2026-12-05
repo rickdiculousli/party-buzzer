@@ -3800,7 +3800,6 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-odds--lead > .readout { color: var(--brass-lit); text-shadow: 0 0 0.45em color-mix(in oklab, var(--brass-lit) 55%, transparent), 0 1px 6px rgb(0 0 0 / 0.9); }
 .poker-odds--lead > i::after { opacity: 1; }
 .poker-room--allin .poker-seat--folded, .poker-room--allin .poker-seat--out { opacity: 0.28; }
-.felt--stage > .felt__lamp--allin { width: 38vmin; }
 .poker-hero { font-family: var(--display); font-weight: 900; font-size: min(10vh, 6vw); line-height: 0.9; letter-spacing: 0.03em; text-transform: uppercase; color: var(--tungsten); text-shadow: 0 2px 18px rgb(0 0 0 / 0.8); }
 .poker-hero--call { display: flex; align-items: baseline; gap: 0.25em; translate: 0 -0.12em; }
 .poker-hero--call b { font-weight: inherit; text-shadow: 0 0 0.45em color-mix(in oklab, currentColor 55%, transparent), 0 2px 18px rgb(0 0 0 / 0.8); }
@@ -3841,7 +3840,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-clock--last .poker-ring__track { stroke: color-mix(in oklab, var(--tally) 55%, #2a0604); }
 .poker-clock--last .poker-ring__left { stroke: var(--tally); }
 .poker-clock__secs { font-family: var(--display); font-weight: 900; font-size: 0.86em; line-height: 1; color: var(--stage); text-shadow: none; }
-.felt--stage:has(.poker-clock--last) > .felt__lamp--seat:not(.felt__lamp--allin) {
+.felt--stage:has(.poker-clock--last) > .felt__lamp--seat {
   background: radial-gradient(circle, color-mix(in oklab, var(--id, var(--tungsten)) 46%, transparent), color-mix(in oklab, var(--id, var(--tungsten)) 15%, transparent) 46%, transparent 70%);
 }
 .felt--stage > .felt__lamp--seat {
