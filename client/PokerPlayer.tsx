@@ -357,7 +357,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
     return () => { live = false }
   }, [hand])
   useEffect(() => { if (myTurn) navigator.vibrate?.(60) }, [myTurn, hand, poker?.street])
-  useEffect(() => { if (!myTurn) setSheet(false) }, [myTurn])
+  useEffect(() => { if (!myTurn) setSheet(false); lastTap.current = null }, [myTurn])
   useEffect(() => { if (!poker?.legal) setPending(null) }, [poker?.legal])
   useEffect(() => { if (ack?.seq === pending && ack.status === 'refused') setPending(null) }, [ack])
   useEffect(() => {
