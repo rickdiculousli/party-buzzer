@@ -1932,9 +1932,9 @@ both missing before and after the answer, the volunteer rule, six nominees), `te
 `items` (a grant, Freeze, Steal, Shield). A stage that is not named does not
 play. The reader, speech and transcription do not run: the script sends the
 question text, the choices, the picture and the transcript as the host. Items
-beyond the first grant are put in the players' hands directly. The one page
-error it reports, a 409 from `/spoken`, is the fake microphone's clip reaching
-a server with no transcriber.
+beyond the first grant are put in the players' hands directly. Rick's clip
+from the talk dome is answered by the script, as the judge it plays, and never
+reaches the server, which has no judge window open.
 
 Sound, haptics and feel under a thumb are not captured.
 
