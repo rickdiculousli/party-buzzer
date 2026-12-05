@@ -101,7 +101,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   const resting = drawing && sketch.endsAt - sketch.serverTime > drawMs / 3
   if (!choosing && (strokes.length || sketch.live?.length)) signedTurn.current = turnKey
   const signed = signedTurn.current === turnKey
-  const mood = sketch.word ? `is-${tone}${late ? ' is-late' : ''}` : choosing ? 'is-idle' : resting ? 'is-rest' : ''
+  const mood = sketch.word ? `is-${tone}${late ? ' is-late' : ''}${tally ? ' is-counted' : ''}` : choosing ? 'is-idle' : resting ? 'is-rest' : ''
 
   return <Wall
     chips={[place, `Turn ${sketch.turn + 1}/${sketch.turns}`]}

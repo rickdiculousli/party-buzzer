@@ -1491,7 +1491,9 @@ the match ("Next up") is another layout, with the night's standings beside it
   the Sketch points as they stood before the turn. From 3 s the totals count
   up to what the turn paid (`ScoreChange`) and the rows slide to their new
   order (`useFlip`), at rest about a second before the step ends. The word
-  stays on its band throughout. The beat is read from the frame's clock, so a
+  stays on its band throughout, and hands the light over when the column
+  changes: the band's word and stamp step down to 70% and the canvas's glow
+  goes, so the column leads (`.sketch-frame.is-counted`). The beat is read from the frame's clock, so a
   board that loads mid-reveal lands in the right half, and at the cut to the
   next drawer the column is already at rest and does not count again.
 - **Lead change** (`leadChange`, `.sketch-plate.is-lit`). When the count puts

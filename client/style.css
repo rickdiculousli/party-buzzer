@@ -3211,6 +3211,9 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-frame.is-won .sketch-call { border-top-color: var(--brass); box-shadow: inset 0 0 0 100vmax color-mix(in oklab, var(--brass) 9%, transparent); }
 .sketch-frame.is-none .sketch-call { border-top-color: var(--tally); box-shadow: inset 0 0 0 100vmax color-mix(in oklab, var(--tally) 9%, transparent); }
 .sketch-call > .is-awarded { color: var(--brass-lit); --fx-color: var(--brass-lit); }
+.sketch-call > * { transition: opacity var(--base) var(--ease); }
+.sketch-frame.is-counted .sketch-call > * { opacity: 0.7; }
+.sketch-frame.is-won.is-counted .sketch-easel > .sketch-ink { box-shadow: 0 0 0 3px color-mix(in srgb, var(--brass) 60%, var(--raise)); transition: box-shadow var(--base) var(--ease); }
 .sketch-frame.is-late { --sketch-late: calc(var(--strike-dur) + var(--base)); }
 .sketch-frame.is-late .sketch-call { animation: fx-fade var(--fast) var(--ease) var(--sketch-late) both; }
 .sketch-frame.is-late .sketch-call > * { animation-delay: var(--sketch-late); }
