@@ -148,6 +148,7 @@ export function Glitch({ text, class: cls = '' }: { text: string; class?: string
 
 export function useFlip(list: RefObject<HTMLElement>, onClimb?: () => void) {
   const last = useRef(new Map<string, number>())
+  const lastX = useRef(new Map<string, number>())
   const order = useRef<string[]>([])
   const scores = useRef(new Map<string, number>())
   const climbed = useRef(onClimb)
@@ -156,10 +157,14 @@ export function useFlip(list: RefObject<HTMLElement>, onClimb?: () => void) {
     const el = list.current
     if (!el) return
     const rows = [...el.children] as HTMLElement[]
-    const now = new Map(rows.filter((r) => r.dataset.key).map((r) => [r.dataset.key!, r.offsetTop]))
+    const keyed = rows.filter((r) => r.dataset.key)
+    const now = new Map(keyed.map((r) => [r.dataset.key!, r.offsetTop]))
+    const nowX = new Map(keyed.map((r) => [r.dataset.key!, r.offsetLeft]))
     const moves = flipDeltas(last.current, now)
+    const slides = flipDeltas(lastX.current, nowX)
     last.current = now
-    const ranked = [...now].sort((a, b) => a[1] - b[1]).map(([key]) => key)
+    lastX.current = nowX
+    const ranked = keyed.map((r) => r.dataset.key!)
     const scored = new Map(rows.filter((r) => r.dataset.key && r.dataset.score).map((r) => [r.dataset.key!, Number(r.dataset.score)]))
     const rose = (key: string) => !scored.has(key) || scored.get(key)! > (scores.current.get(key) ?? Infinity)
     const moved = climbed.current ? rankMoves(order.current, ranked) : new Map<string, number>()
@@ -169,11 +174,12 @@ export function useFlip(list: RefObject<HTMLElement>, onClimb?: () => void) {
     if (gains.size) climbed.current?.()
     if (reduced()) return
     for (const r of rows) {
-      const dy = moves.get(r.dataset.key ?? '')
-      if (!dy) continue
+      const dy = moves.get(r.dataset.key ?? '') ?? 0
+      const dx = slides.get(r.dataset.key ?? '') ?? 0
+      if (!dy && !dx) continue
       const gain = gains.get(r.dataset.key ?? '') ?? 0
       r.style.transition = 'none'
-      r.style.translate = `0 ${dy}px`
+      r.style.translate = `${dx}px ${dy}px`
       r.style.zIndex = dy > 0 ? '1' : ''
       delete r.dataset.climb
       void r.offsetWidth

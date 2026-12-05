@@ -1,13 +1,14 @@
 import { Hub } from '../../server/hub.ts'
 import { newState } from '../../server/state.ts'
+import { stakesOf } from '../../server/minigames/registry.ts'
 import type { Conn } from '../../server/hub.ts'
 import type { State } from '../../shared/protocol.ts'
 import { closestAwards } from '../../shared/scoring.ts'
 import { HUE_ORDER, nextHue } from '../../shared/hues.ts'
-import { FINALE_SCHEDULE } from '../../shared/wall.ts'
+import { FINALE_SCHEDULE, scoresStart, scoresStill, type ScoresStep } from '../../shared/wall.ts'
 import type { PracticeFeedback } from '../../client/arrival-feedback.ts'
 import { recordReaction, type TimedReaction } from '../../client/reactions.ts'
-import type { MinigameFrame, PokerFeedEntry, PokerPrivate, PokerSeatView, PokerShared, QuizReactKind } from '../../shared/protocol.ts'
+import type { MinigameFrame, MinigameState, PokerFeedEntry, PokerPrivate, PokerSeatView, PokerShared, QuizReactKind, SetlistBlock } from '../../shared/protocol.ts'
 import { MINIGAME_OPTIONS } from '../../shared/protocol.ts'
 import { MINIGAME_INFO } from '../../client/minigame-info.ts'
 import type { ReviewScenario } from '../../client/review/model.ts'
@@ -131,7 +132,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
   const correct = structuredClone(answering)
   delete correct.round.judge
   correct.round.spoken = { name: 'Ada', transcript: 'the Pacific Ocean', hit: true }
-  correct.round.award = { name: 'Ada', points: 400 }
+  correct.round.award = { name: 'Ada', playerId: 'ada', points: 400 }
   correct.round.answer = 'Pacific Ocean'
   correct.scores.ada += 400
   correct.round.phase = 'IDLE'
@@ -143,7 +144,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
   wrong.round.lockedOut = ['ada']
   wrong.round.held = true
   wrong.round.spoken = { name: 'Ada', transcript: 'the Atlantic Ocean', hit: false }
-  wrong.round.award = { name: 'Ada', points: -100, penalty: true }
+  wrong.round.award = { name: 'Ada', playerId: 'ada', points: -100, penalty: true }
   wrong.round.answer = 'Pacific Ocean'
   wrong.scores.ada -= 100
 
@@ -245,11 +246,15 @@ export function makeReviewScenarios(): ReviewScenario[] {
   tied.round.phase = 'IDLE'
   tied.scores = Object.fromEntries(CROWD.map(([id]) => [id, tied.round.paid?.[id] ?? 0]))
 
+  const withStakes = (session: MinigameState): MinigameState => {
+    const stakes = stakesOf(session.id, session.options)
+    return stakes ? { ...session, stakes } : session
+  }
   const inkState = (phase: 'ready' | 'playing', names: Record<string, string> = {}) => {
     const state = base()
     state.players = INK_PLAYERS.map((player) => ({ ...player, name: names[player.id] ?? player.name }))
     state.scores = Object.fromEntries(INK_PLAYERS.map((player) => [player.id, 0]))
-    state.minigame = inkSession(phase)
+    state.minigame = withStakes(inkSession(phase))
     return state
   }
   const ink = (id: string, label: string, reach: (game: InkGame) => void, names?: Record<string, string>): ReviewScenario => {
@@ -281,6 +286,17 @@ export function makeReviewScenarios(): ReviewScenario[] {
     'Is it older than your grandparents?', 'What is it made of?', 'How much would one cost?',
   ]
   ;(inkDiscardFull.boardFrame as Extract<MinigameFrame, { id: 'ink'; role: 'board' }>).discard = { sun: SLIPS.slice(0, 8), moon: SLIPS }
+  const inkMissHeld = ink('ink-miss-held', 'Ink wrong letter, held for a second', (game) => {
+    game.chooseWord()
+    game.clueTurn()
+    game.clueTurn()
+    game.leavePeek()
+    game.vote('guess')
+    game.spell(2)
+    game.missLetter()
+  })
+  const heldFrame = inkMissHeld.boardFrame as Extract<MinigameFrame, { id: 'ink'; role: 'board' }>
+  heldFrame.miss = { ...heldFrame.miss!, at: NOW - 300 }
 
   const sketchState = (session: ReturnType<typeof sketchSession>, players = SKETCH_PLAYERS) => {
     const state = base()
@@ -327,13 +343,13 @@ export function makeReviewScenarios(): ReviewScenario[] {
       ...(id === 'poker' ? { points: 0, place: i + 1 } : { points: id === 'tug' ? (i % 2 ? 0 : 100) : 900 - i * 110 }),
     }))
     state.scores = Object.fromEntries(EIGHT.map((p) => [p.id, phase === 'results' ? results.find((r) => r.playerId === p.id)!.points : 0]))
-    state.minigame = {
+    state.minigame = withStakes({
       id, matchId: `review-${id}`, phase,
       options: { durationSec: id === 'poker' ? 0 : 40, seed: 7, ...Object.fromEntries(MINIGAME_OPTIONS[id].map((o) => [o.key, o.default])) },
       participants: EIGHT.map((p) => p.id),
       lobby: { teams: {}, volunteers: [], ready: [] },
       ...(phase === 'results' ? { results } : {}),
-    }
+    })
     return state
   }
   const matchScenarios = (['bow', 'tank', 'tug', 'poker'] as const).flatMap((id) => [
@@ -501,6 +517,91 @@ export function makeReviewScenarios(): ReviewScenario[] {
     phones: scenario.phones.map((phone) => ({ ...phone, connected: false, link: 'reconnecting' as const })),
   })
   const disconnectedScenario = cut(arrivalScenario('lobby-disconnected', 'Arrival lobby, phone reconnecting', disconnectedLobby))
+  const beat = (
+    names: string[], before: number[], gains: number[], game: string, winners: string[] = [],
+  ) => {
+    const state = base()
+    state.players = names.map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[i % HUE_ORDER.length], connected: true }))
+    state.scores = Object.fromEntries(state.players.map((p, i) => [p.id, before[i]! + gains[i]!]))
+    state.scoresBeat = {
+      id: `review-${game}`, at: NOW, game,
+      winners: winners.map((name) => ({ key: state.players.find((p) => p.name === name)?.id ?? name.toLowerCase(), name })),
+      gains: Object.fromEntries(state.players.flatMap((p, i) => (gains[i] ? [[p.id, gains[i]!]] : []))),
+    }
+    if (scoresStill(state)) state.scoresBeat.still = true
+    return state
+  }
+  const beatAt = (id: string, label: string, state: State, step: ScoresStep, phones = false): ReviewScenario => {
+    const elapsed = step === 'rows' ? 300 : scoresStart(state.scoresBeat!, step) + (step === 'call' ? 1500 : 200)
+    const scenario = build(id, label, state, at({ now: NOW + elapsed }))
+    return phones ? scenario : { ...scenario, phones: [] }
+  }
+  const SIX_NAMES = ['Rick', 'Ada', 'Bo', 'Cy', 'Nia', 'Zed']
+  const tugBeat = beat(SIX_NAMES, [600, 400, 300, 100, 0, 0], [0, 700, 0, 700, 700, 0], 'tug', ['Ada', 'Cy', 'Nia'])
+  const TWELVE = ['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jun', 'Kit', 'Maximiliana']
+  const crowdBeat = beat(TWELVE, [900, 800, 700, 650, 600, 500, 400, 300, 200, 100, 100, 0], [0, 0, 400, 0, 0, 500, 0, 0, 900, 0, 0, 400], 'trivia')
+  const sketchBeat = beat(['Rick', 'Cy', 'Ada', 'Bo', 'Dee', 'Eve'], [320, 600, 500, 200, 400, 100], [423, 414, 403, 403, 339, 337], 'sketch', ['Rick'])
+  const tieBeat = beat(['Ada', 'Bo', 'Cy', 'Di'], [800, 500, 300, 100], [0, 300, 200, 0], 'bow', ['Bo'])
+  const pokerBeat = beat(['Ada', 'Bo', 'Cy', 'Di'], [900, 500, 200, 0], [0, 0, 0, 0], 'poker', ['Bo'])
+  const stateBeat = beat(['Ada', 'Bo', 'Cy', 'Di', 'Eve'], [900, 400, 200, 100, 0], [200, 0, 100, 0, 0], 'trivia')
+  const teamBeat = beat(['Ada', 'Bo', 'Cy', 'Di'], [0, 0, 0, 0], [0, 0, 0, 0], 'tug', ['Sun'])
+  teamBeat.grouping = 'teams'
+  teamBeat.teams = [{ id: 'sun', name: 'Sun', color: 'var(--team-sun)' }, { id: 'moon', name: 'Moon', color: 'var(--team-moon)' }]
+  teamBeat.players = teamBeat.players.map((p, i) => ({ ...p, teamId: i % 2 ? 'moon' : 'sun' }))
+  teamBeat.scores = { ...teamBeat.scores, sun: 1300, moon: 900 }
+  teamBeat.scoresBeat!.gains = { sun: 700 }
+
+  const cast = (names: string[]) => names.map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[i % HUE_ORDER.length], connected: true }))
+  const titled = (players: State['players'], blocks: SetlistBlock[], at: number) => {
+    const state = base()
+    state.players = players
+    state.scores = Object.fromEntries(players.map((p, i) => [p.id, i % 3 ? 0 : 200]))
+    if (blocks.length) state.setlist = { blocks, at, done: 0 }
+    return state
+  }
+  const ready = (state: State, id: MinigameState['id'], sides: MinigameState['sides'], readied: string[]) => {
+    state.minigame = withStakes({
+      id, matchId: `review-title-${id}`, phase: 'ready',
+      options: { durationSec: id === 'poker' ? 0 : 40, seed: 7, ...Object.fromEntries(MINIGAME_OPTIONS[id].map((o) => [o.key, o.default])), ...(id === 'tug' && { value: 700 }) },
+      participants: state.players.map((p) => p.id),
+      lobby: { teams: {}, volunteers: [], ready: readied },
+      ...(sides && { sides }),
+    })
+    return state
+  }
+  const phonesOf = (scenario: ReviewScenario, ...ids: string[]): ReviewScenario => ({ ...scenario, phones: scenario.phones.filter((p) => ids.includes(p.playerId)) })
+  const quiz = (count: number, game = 'trivia'): SetlistBlock => ({ game, options: {}, count, value: 400 })
+  const match = (game: MinigameState['id'], options: Record<string, number> = {}): SetlistBlock => {
+    const stakes = stakesOf(game, options)
+    return { game, options, count: 1, ...(stakes && { stakes }) }
+  }
+  const titleQuiz = titled(base().players, [quiz(3), match('tug', { value: 700 }), match('bow'), quiz(2)], 0)
+  const CAST_SIX = cast(['Rick', 'Ada', 'Bo', 'Cy', 'Nia', 'Zed'])
+  const titleTug = ready(titled(CAST_SIX, [quiz(2), match('tug', { value: 700 }), match('bow'), quiz(1)], 1), 'tug', [
+    { id: '0', name: 'Red', color: 'var(--id-2)', members: [{ id: 'rick' }, { id: 'bo' }, { id: 'nia' }] },
+    { id: '1', name: 'Blue', color: 'var(--id-3)', members: [{ id: 'ada' }, { id: 'cy' }, { id: 'zed' }] },
+  ], ['rick', 'bo', 'ada', 'cy'])
+  titleTug.autoplay.on = true
+  const CAST_TWELVE = cast(['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jun', 'Maximilianus', 'Lu'])
+  const titleTank = ready(titled(structuredClone(CAST_TWELVE), [quiz(2), match('tank'), match('sketch'), quiz(2)], 1), 'tank',
+    Array.from({ length: 6 }, (_, i) => ({ id: `crew-${i}`, name: `Crew ${i + 1}`, members: [{ id: CAST_TWELVE[i * 2].id, role: 'driver' }, { id: CAST_TWELVE[i * 2 + 1].id, role: 'gunner' }] })),
+    ['ada', 'cy', 'eve', 'gus', 'maximilianus'])
+  titleTank.players[3].connected = false
+  titleTank.autoplay.on = true
+  const titleInk = inkState('ready')
+  titleInk.autoplay.on = true
+  titleInk.minigame!.lobby = { teams: { ada: 'sun', bo: 'sun', cy: 'moon', di: 'moon' }, volunteers: ['ada'], ready: ['ada', 'cy'] }
+  titleInk.minigame!.sides = [
+    { id: 'sun', name: 'Sun', color: 'var(--team-sun)', members: [{ id: 'ada' }, { id: 'bo' }] },
+    { id: 'moon', name: 'Moon', color: 'var(--team-moon)', members: [{ id: 'cy' }, { id: 'di' }] },
+    { id: 'picking', name: 'Picking a team', members: [{ id: 'eve' }, { id: 'fay' }] },
+  ]
+  const titlePoker = ready(titled(structuredClone(EIGHT), [], 0), 'poker', [
+    { id: 'table', name: 'Table', members: ['cy', 'hana', 'ada', 'fay', 'bo', 'gus', 'di', 'eve'].map((id) => ({ id })) },
+  ], [])
+  const titleSketch = titled(structuredClone(CAST_TWELVE), [
+    quiz(2), match('tug'), quiz(2, 'quizbowl'), match('bow'), match('ink'), match('sketch'), match('tank'), match('poker'), quiz(2),
+  ], 5)
 
   return [
     build('welcome', 'Welcome', welcome, at()),
@@ -555,6 +656,13 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.stroke(game.writer())
       game.play(game.guessers()[0], { kind: 'stop', at: 0 })
     }),
+    ink('ink-guess-blank', 'Ink guess before the first letter', (game) => {
+      game.chooseWord()
+      game.clueTurn()
+      game.clueTurn()
+      game.leavePeek()
+      game.vote('guess')
+    }),
     ink('ink-guess', 'Ink guess in progress', (game) => {
       game.chooseWord()
       game.clueTurn()
@@ -593,13 +701,37 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.vote('guess')
       game.spell(Infinity)
     }),
+    ink('ink-peek-write', 'Ink writer adds a peek letter', (game) => {
+      game.chooseWord()
+      for (let i = 0; i < 6; i++) game.clueTurn()
+      const step = game.view.step
+      if (step.at === 'peekPick') game.vote(step.targets[0])
+    }),
+    ink('ink-over-none', 'Ink pad full, both teams lose', (game) => {
+      game.chooseWord()
+      for (let i = 0; i < 16; i++) game.clueTurn()
+    }),
     inkDiscardFull,
+    inkMissHeld,
     build('sketch-lobby', 'Sketch lobby', sketchState(sketchSession('ready')), at()),
     sketch('sketch-choosing', 'Sketch word choice', () => {}),
+    sketch('sketch-drawing-empty', 'Sketch drawing, before the first stroke', (game) => {
+      game.pick().wait(1)
+    }),
     sketch('sketch-drawing', 'Sketch drawing, guesses flying', (game) => {
       game.pick().wait(3).draw()
       game.misses(4).guess(game.guessers[2], game.word).wait(20)
       game.close(game.guessers[0]).misses(6).guess(game.guessers[4], game.word).wait(24)
+    }),
+    sketch('sketch-drawing-long', 'Sketch drawing, long names', (game) => {
+      game.pick().wait(3).draw()
+      game.misses(3).guess(game.guessers[1], game.word).wait(10)
+    }, SKETCH_PLAYERS.map((player, i) => ({ ...player, name: ['Alexandrina', 'Bartholomew', 'Clementine', 'Dominique', 'Evangeline', 'Ferdinand'][i] }))),
+    sketch('sketch-drawing-late', 'Sketch drawing, the last third of the turn', (game) => {
+      game.pick().draw().misses(5).guess(game.guessers[3], game.word).wait(60)
+    }),
+    sketch('sketch-drawing-last', 'Sketch drawing, three seconds left', (game) => {
+      game.pick().draw().misses(5).guess(game.guessers[3], game.word).wait(77)
     }),
     sketch('sketch-reveal-time', 'Sketch time ran out', (game) => {
       game.pick().draw().misses(9).guess(game.guessers[1], game.word).wait(80)
@@ -608,11 +740,43 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.pick().draw().misses(3)
       for (const [i, id] of game.guessers.entries()) game.wait(2 + i).guess(id, game.word)
     }),
+    sketch('sketch-reveal-pass', 'Sketch drawer passed', (game) => {
+      game.pick().draw().misses(2).play(game.drawer, { kind: 'pass' })
+    }),
+    sketch('sketch-reveal-none', 'Sketch time ran out, nobody got it', (game) => {
+      game.pick().draw().misses(5).wait(80)
+    }),
     sketch('sketch-drawing-crowd', 'Sketch drawing, twelve players', (game) => {
       game.pick().wait(3).draw()
       game.misses(6).guess(game.guessers[2], game.word).wait(20)
     }, SKETCH_CROWD),
+    sketch('sketch-drawing-crowd-got', 'Sketch drawing, twelve players, ten got it', (game) => {
+      game.pick().wait(2).draw().misses(4)
+      for (const id of game.guessers.slice(0, 10)) game.wait(1).guess(id, game.word)
+      game.misses(3)
+    }, SKETCH_CROWD),
+    sketch('sketch-reveal-crowd', 'Sketch twelve players, all eleven got it', (game) => {
+      game.pick().wait(2).draw().misses(4)
+      for (const id of game.guessers) game.wait(1).guess(id, game.word)
+    }, SKETCH_CROWD),
+    sketch('sketch-drawing-two-left', 'Sketch drawing, four got it and two still guessing', (game) => {
+      game.pick().wait(2).draw().misses(5)
+      for (const id of game.guessers.slice(0, 4)) game.wait(2).guess(id, game.word)
+      game.misses(2)
+    }, SKETCH_CROWD.slice(0, 7)),
+    sketch('sketch-drawing-long-names', 'Sketch drawing, long names, four got it and two still guessing', (game) => {
+      game.pick().wait(2).draw().misses(5)
+      for (const id of game.guessers.slice(0, 4)) game.wait(2).guess(id, game.word)
+      game.misses(2)
+    }, SKETCH_CROWD.slice(0, 7).map((player, i) => ({ ...player, name: ['Maximiliana', 'Bartholomew', 'Christabella', 'Dimitrios', 'Evangeline', 'Fitzgerald', 'Guinevere'][i] }))),
+    sketch('sketch-choosing-next', 'Sketch twelve players, the next drawer choosing after a turn', (game) => {
+      game.pick().wait(2).draw().misses(4)
+      for (const id of game.guessers.slice(0, 8)) game.wait(1).guess(id, game.word)
+      game.wait(80)
+    }, SKETCH_CROWD),
     build('sketch-results', 'Sketch results', sketchResults, at()),
+    build('sketch-results-crowd', 'Sketch results, twelve players', sketchState(sketchSession('results',
+      SKETCH_CROWD.map((player, i) => ({ playerId: player.id, points: Math.max(0, 640 - i * 57), shots: 0 })), SKETCH_CROWD), SKETCH_CROWD), at()),
     ...matchScenarios,
     ...pokerScenarios,
     emptyLobbyScenario,
@@ -633,5 +797,21 @@ export function makeReviewScenarios(): ReviewScenario[] {
     arrivalScenario('intro-minigame', 'Introduction, minigame first block', introMinigame),
     arrivalScenario('intro-over-verdict', 'Introduction over a retained verdict', introOverVerdict),
     arrivalScenario('intro-over-choice', 'Introduction over a retained choice reveal', introOverChoice),
+    phonesOf(build('title-quiz-first', 'Title card, a quiz block first, three players', titleQuiz, at()), 'ada'),
+    phonesOf(build('title-tug-ready', 'Title card, Tug of war sides, four of six ready', titleTug, at()), 'rick', 'nia'),
+    phonesOf(build('title-tank-crews', 'Title card, Tank crews, twelve players', titleTank, at()), 'ada', 'maximilianus'),
+    phonesOf(build('title-ink-picking', 'Title card, Phantom Ink with two still picking', titleInk, at()), 'eve', 'ada'),
+    phonesOf(build('title-poker', 'Title card, Poker with eight seated', titlePoker, at()), 'cy'),
+    phonesOf(build('title-sketch-long', 'Title card, Sketch in a nine-block running order, twelve players', titleSketch, at()), 'maximilianus'),
+    beatAt('scores-rows', 'Scores beat after Tug of war, rows', tugBeat, 'rows'),
+    beatAt('scores-count', 'Scores beat after Tug of war, count', tugBeat, 'count', true),
+    beatAt('scores-climb', 'Scores beat after Tug of war, climb', tugBeat, 'climb'),
+    beatAt('scores-leader', 'Scores beat after Tug of war, a new leader called', tugBeat, 'call', true),
+    beatAt('scores-twelve', 'Scores beat, twelve players climbing', crowdBeat, 'climb'),
+    beatAt('scores-tie', 'Scores beat, a fresh tie at the top', tieBeat, 'call'),
+    beatAt('scores-result', 'Scores beat after Poker, no points paid', pokerBeat, 'call', true),
+    beatAt('scores-sketch', 'Scores beat after Sketch, every player paid', sketchBeat, 'call', true),
+    beatAt('scores-state', 'Scores beat, the leader holds', stateBeat, 'call'),
+    beatAt('scores-team', 'Scores beat on a team night', teamBeat, 'call', true),
   ]
 }

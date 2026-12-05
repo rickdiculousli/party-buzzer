@@ -1,5 +1,6 @@
 import { quantizePoint, validPoints, type InkInput, type InkPoint, type InkTeamName, type MinigameLobby, type MinigameResult, type PlayerId } from '../../../shared/protocol.ts'
 import { shuffle } from '../shuffle.ts'
+import { teamMembers } from '../../../shared/legality.ts'
 import type { InkCards } from './cards.ts'
 import {
   ASK_DRAW, HAND_SIZE, INK_ROWS, PEEK_ROWS, TEAMS,
@@ -9,6 +10,7 @@ import {
 const OK: Outcome = { status: 'accepted' }
 const NO: Outcome = { status: 'refused', reason: 'not-allowed' }
 
+export const INK_WIN_POINTS = 1
 export const otherTeam = (team: InkTeamName): InkTeamName => team === 'sun' ? 'moon' : 'sun'
 
 const emptyRow = (): InkRow => ({ kind: null, strokes: [], letters: [], strikes: [], ended: false })
@@ -22,7 +24,7 @@ export function createInkWorld(input: {
   const { rand, cards, lobby, participants } = input
   const roster = {} as InkWorld['roster']
   for (const team of TEAMS) {
-    const members = participants.filter((id) => lobby.teams[id] === team)
+    const members = teamMembers(lobby, participants, team)
     const volunteers = members.filter((id) => lobby.volunteers.includes(id))
     const pool = volunteers.length ? volunteers : members
     const writer = pool[Math.floor(rand() * pool.length)]
@@ -42,7 +44,7 @@ export function createInkWorld(input: {
     padVersion: 0, sentVersion: -1, nextPadTick: 0,
     turn: 'sun', row: 0,
     step: { at: 'choosing' },
-    votes: [], voteSeq: 0, live: {}, undoable: null, inkOps: {},
+    votes: [], voteSeq: 0, live: {}, undoable: null, miss: null, inkOps: {},
   }
   for (const team of TEAMS) draw(w, team, HAND_SIZE)
   return w
@@ -287,6 +289,7 @@ export function applyInk(w: InkWorld, playerId: PlayerId, input: InkInput): Outc
       if (value !== secret[row.letters.length - 1]) {
         row.wrong = true
         row.ended = true
+        w.miss = { team: w.turn, row: w.row, holder: playerId, tick: w.tick }
         endTurn(w)
       } else if (row.letters.length === secret.length) {
         row.won = true
@@ -304,5 +307,5 @@ export const inkFinished = (w: InkWorld) => w.step.at === 'over'
 export function inkResults(w: InkWorld): MinigameResult[] {
   if (w.step.at !== 'over' || !w.step.winner) return []
   const { writer, guessers } = w.roster[w.step.winner]
-  return [writer, ...guessers].map((playerId) => ({ playerId, points: 1, shots: 0 }))
+  return [writer, ...guessers].map((playerId) => ({ playerId, points: INK_WIN_POINTS, shots: 0 }))
 }

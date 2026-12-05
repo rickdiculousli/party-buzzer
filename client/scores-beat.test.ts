@@ -1,0 +1,64 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { SCORES_SCHEDULE, scoresStart, scoresStep } from '../shared/wall.ts'
+import { BEAT, countOrder, countSlot, leaveDelay, reached, slideMs } from './scores-beat.ts'
+
+const paying = (gainers: number, still = false) => ({ gains: Object.fromEntries(Array.from({ length: gainers }, (_, i) => [`p${i}`, 100])), still })
+
+test('gains count one row at a time, each long enough to read, inside a count step that grows with the gainers', () => {
+  for (const gainers of [1, 2, 3, 6, 12]) {
+    const slots = Array.from({ length: gainers }, (_, i) => countSlot(gainers, i))
+    slots.forEach((s, i) => {
+      assert.ok(s.ms >= 300, `${gainers} gainers: a row counts for at least 0.3 s`)
+      if (i > 0) assert.ok(s.delay >= slots[i - 1]!.delay + slots[i - 1]!.ms, `${gainers} gainers: row ${i} starts after row ${i - 1} ends`)
+    })
+    const last = slots.at(-1)!
+    const beat = paying(gainers)
+    const step = scoresStart(beat, 'climb') - scoresStart(beat, 'count')
+    assert.equal(step, last.delay + last.ms + SCORES_SCHEDULE.count, `${gainers} gainers: the step ends a short hold after the last count`)
+  }
+  assert.ok(scoresStart(paying(1), 'climb') < scoresStart(paying(3), 'climb'), 'one gainer does not wait out a count sized for three')
+})
+
+test('a block that moved no row skips the climb, and one that paid nobody skips the count too', () => {
+  const still = paying(2, true)
+  assert.equal(scoresStep(still, scoresStart(still, 'call') - 1).step, 'count')
+  assert.equal(scoresStep(still, scoresStart(still, 'call')).step, 'call')
+  assert.equal(scoresStart(still, 'over') - scoresStart(still, 'call'), SCORES_SCHEDULE.call)
+  const moved = paying(2)
+  assert.equal(scoresStep(moved, scoresStart(moved, 'climb')).step, 'climb')
+  assert.equal(scoresStart(moved, 'call') - scoresStart(moved, 'climb'), SCORES_SCHEDULE.climb)
+  const unpaid = { gains: {} }
+  assert.equal(scoresStep(unpaid, SCORES_SCHEDULE.rows).step, 'call')
+  assert.equal(scoresStep(unpaid, SCORES_SCHEDULE.rows + SCORES_SCHEDULE.call).step, 'over')
+})
+
+test('the row that lands highest lands last, and every slide ends inside the climb step', () => {
+  for (const rows of [1, 4, 6, 12]) {
+    const ms = Array.from({ length: rows }, (_, i) => slideMs(rows, i))
+    for (let i = 1; i < rows; i++) assert.ok(ms[i - 1]! > ms[i]!, `${rows} rows: row ${i - 1} slides longer than row ${i}`)
+    assert.ok(Math.max(...ms) < SCORES_SCHEDULE.climb, `${rows} rows land before the call`)
+  }
+})
+
+test('rows leave bottom to top and are gone well before the beat ends, so the call stands alone', () => {
+  const left = SCORES_SCHEDULE.call
+  for (const per of [1, 4, 6]) {
+    const delays = Array.from({ length: per }, (_, i) => leaveDelay(left, per, i))
+    for (let i = 1; i < per; i++) assert.ok(delays[i - 1]! > delays[i]!, `row ${i} leaves before the row above it`)
+    assert.ok(delays[0]! + 240 <= left - 500, 'the call is alone for half a second')
+    assert.ok(delays.at(-1)! >= 1200, 'the call holds still before anything leaves')
+  }
+  assert.equal(leaveDelay(BEAT.leave - 600, 6, 5), 0, 'a board that mounts late leaves at once')
+  assert.ok(reached('call', 'count') && !reached('rows', 'count'))
+})
+
+test('gains count from the lowest final score up, so the row that ends highest counts last', () => {
+  const rows = [
+    { name: 'Rick', gain: 0, after: 600 },
+    { name: 'Ada', gain: 700, after: 1100 },
+    { name: 'Cy', gain: 700, after: 800 },
+    { name: 'Zed', gain: 100, after: 100 },
+  ]
+  assert.deepEqual(countOrder(rows).map((r) => r.name), ['Zed', 'Cy', 'Ada'])
+})

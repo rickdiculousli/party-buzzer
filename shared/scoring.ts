@@ -69,3 +69,12 @@ export function resumeReveal(reveal: Reveal, at: number): Reveal {
   const done = Math.min(reveal.until, Math.max(reveal.from, reveal.heldAt)) - reveal.from
   return { from: at - done, until: at - done + (reveal.until - reveal.from) }
 }
+
+export function sharedPlace(rows: readonly { score: number }[], score: number): number {
+  return 1 + rows.filter((r) => r.score > score).length
+}
+
+export function placed<T extends { score: number }>(rows: readonly T[]): (T & { place?: number })[] {
+  const scored = rows.some((r) => r.score !== 0)
+  return rows.map((r) => (scored ? { ...r, place: sharedPlace(rows, r.score) } : r))
+}

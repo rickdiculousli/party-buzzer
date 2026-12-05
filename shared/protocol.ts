@@ -38,7 +38,11 @@ export const COLLECT_MS = 1000
 export const BEAT_MS = 2000
 export const BEAT_MISSES = 3
 
-export type Award = { name: string; points: number; penalty?: true }
+export type Award = { name: string; playerId?: PlayerId; teamId?: TeamId; points: number; penalty?: true }
+
+export function awardTo(leader: BuzzEntry, key: ScoreKey, points: number): Award {
+  return { name: leader.name, playerId: leader.playerId, ...(key !== leader.playerId && { teamId: key }), points }
+}
 
 export function isPenalty(award: Award | undefined): boolean {
   return !!award && (award.penalty === true || award.points < 0)
@@ -60,6 +64,7 @@ export type Round = {
   spoken?: { name: string; transcript: string; hit: boolean }
   held?: boolean
   fragments?: string[]
+  clued?: boolean
   whole?: string
   image?: string
   answer?: string
@@ -130,6 +135,7 @@ export type SetlistBlock = {
   pack?: string
   value?: number
   duel?: string
+  stakes?: string
 }
 
 export type SetlistState = {
@@ -280,6 +286,8 @@ export type LobbyChange =
   | { do: 'volunteer'; on: boolean }
   | { do: 'ready'; on: boolean }
 
+export type MinigameSide = { id: string; name: string; color?: string; members: { id: PlayerId; role?: string }[] }
+
 export type MinigameTouch = { playerId: PlayerId; name: string; target: string; x: number; y: number }
 
 export type MinigameState = {
@@ -292,6 +300,8 @@ export type MinigameState = {
   endsAt?: number
   results?: MinigameResult[]
   crews?: TankCrew[]
+  sides?: MinigameSide[]
+  stakes?: string
   lobby?: MinigameLobby
   checkpoint?: MinigameCheckpoint
   status?: HostStatusLine[]
@@ -333,7 +343,7 @@ export type InkInput =
 export type SketchStep = 'choosing' | 'drawing' | 'reveal' | 'over'
 export type SketchEnd = 'all' | 'timeup' | 'pass'
 export type SketchMiss = { seq: number; player: PlayerId; text: string }
-export type SketchCorrect = { seq: number; player: PlayerId; ms: number }
+export type SketchCorrect = { seq: number; player: PlayerId; ms: number; points: number }
 
 export type SketchShared = {
   step: SketchStep
@@ -347,6 +357,7 @@ export type SketchShared = {
   misses: SketchMiss[]
   correct: SketchCorrect[]
   end: SketchEnd | null
+  drawerPoints: number
   scores: Record<PlayerId, number>
   word: string | null
 }
@@ -409,7 +420,9 @@ export type TugShared = {
 
 type FrameBase<Id extends MinigameId> = { id: Id; matchId: string; tick: number; serverTime: number }
 
-export type HostRow = { players: PlayerId[]; score?: number; word?: string }
+export type HostRow = { players: PlayerId[]; score?: number; word?: string; tone?: 'wait' | 'done' | 'good' | 'bad' | 'turn'; side?: { name: string; color?: string; key?: string } }
+
+export type HostMeter = { sides: [{ label: string; color: string }, { label: string; color: string }]; lean: number }
 
 export type TankFrameTank = {
   id: string
@@ -457,7 +470,7 @@ export type MinigameFrame =
   | (FrameBase<'poker'> & { role: 'player' } & PokerShared & PokerPrivate)
   | (FrameBase<'tug'> & { role: 'board' } & TugShared)
   | (FrameBase<'tug'> & { role: 'player' } & TugShared & { side: 0 | 1; pull: number })
-  | (FrameBase<MinigameId> & { role: 'host'; rows: HostRow[] })
+  | (FrameBase<MinigameId> & { role: 'host'; rows: HostRow[]; meter?: HostMeter })
   | (FrameBase<MinigameId> & { role: 'spectator' })
 
 export type InkStrokeView = { points: InkPoint[]; author: PlayerId; peek?: true }
@@ -475,7 +488,7 @@ export type InkRoster = Record<InkTeamName, { writer: PlayerId; guessers: Player
 export type InkStepView =
   | { at: 'choosing' }
   | { at: 'peekPick'; targets: string[] }
-  | { at: 'peekWrite'; team: InkTeamName; row: number }
+  | { at: 'peekWrite'; team: InkTeamName; row: number; from: number }
   | { at: 'choose'; canRedraw: boolean }
   | { at: 'offer' }
   | { at: 'keep' }
@@ -493,7 +506,10 @@ export type InkShared = {
   discard: Record<InkTeamName, string[]>
   deck: number
   secret: string | null
+  miss: InkMissView | null
 }
+
+export type InkMissView = { team: InkTeamName; row: number; holder: PlayerId; at: number }
 
 export type InkCardView = { id: number; text: string }
 
@@ -555,6 +571,8 @@ export type NightFact =
 
 export type Night = { facts: NightFact[] }
 
+export type ScoresBeat = { id: string; at: number; game: string; gains: Record<ScoreKey, number>; winners: { key: ScoreKey; name: string }[]; still?: boolean }
+
 export type SoundSettings = { volume: number; music: boolean; muted: boolean }
 
 export type State = {
@@ -586,10 +604,11 @@ export type State = {
   minigame?: MinigameState
   arrival?: Arrival
   night?: Night
+  scoresBeat?: ScoresBeat
   desk?: DeskView
 }
 
-export type DeskView = { undo: string[]; undoStep?: HostAction['a'] | 'results'; question?: DeskQuestion }
+export type DeskView = { undo: string[]; undoStep?: HostAction['a'] | 'results'; undoId?: number; question?: DeskQuestion; boards: number }
 
 export type DeskQuestion = {
   pack: string

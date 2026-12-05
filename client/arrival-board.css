@@ -7,7 +7,6 @@
   justify-items: center;
   gap: var(--s4);
 }
-.arrival-board__label { width: min(100%, 24rem); justify-content: center; margin: 0; font-size: var(--t-chip-board); }
 .arrival-board__title {
   margin: 0;
   max-width: 100%;

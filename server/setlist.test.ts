@@ -139,7 +139,7 @@ test('a minigame block is one visit: no pack, duel or value, and the quiz mode s
     [{ game: 'ink', options: {}, count: 4, pack: 'x.txt', duel: 'volunteer', value: 300 }],
     isMinigameId, () => true,
   )
-  assert.deepEqual(b, { game: 'ink', options: {}, count: 1 })
+  assert.deepEqual(b, { game: 'ink', options: {}, count: 1, stakes: '1 point to each on the winning team' })
   const state = stateWithSetlist([b])
   const { seen, apply } = recorder()
   enterBlock(state, apply, true, 0)
@@ -161,4 +161,16 @@ test('spending the setlist stamps the finale clock; entering a block clears it',
   state.setlist!.at = 2
   enterBlock(state, apply, true, 5000)
   assert.equal(state.setlist!.spentAt, 5000, 'a jump to the end replays it')
+})
+
+test('a minigame block carries the stakes line its own definition states', () => {
+  const stakes = (game: string, options: Record<string, number> = {}) =>
+    sanitizeBlocks([{ game, options, count: 1 }], isMinigameId, () => true)[0].stakes
+  assert.equal(stakes('bow'), '10 to 30 points a hit')
+  assert.equal(stakes('tank'), 'Points for damage dealt, 50 a kill')
+  assert.equal(stakes('sketch'), '50 to 100 points a right guess, up to 100 a drawing')
+  assert.equal(stakes('tug'), '100 points to each winner', 'tug at its default value')
+  assert.equal(stakes('tug', { value: 700 }), '700 points to each winner')
+  assert.equal(stakes('tug', { value: 0 }), undefined, 'a match that pays nothing has no stakes line')
+  assert.equal(stakes('poker'), undefined, 'poker pays the night nothing')
 })

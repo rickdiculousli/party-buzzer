@@ -1,11 +1,11 @@
 import type { InkPrivate, InkShared, InkStepView, InkTeamName, PlayerId } from '../../../shared/protocol.ts'
-import type { MinigameDefinition } from '../definition.ts'
+import type { Clock, MinigameDefinition } from '../definition.ts'
 import { validPoints } from '../../../shared/protocol.ts'
-import { lobbyStartable } from '../../../shared/legality.ts'
+import { lobbyStartable, teamMembers } from '../../../shared/legality.ts'
 import { INK_CARDS_PATH, INK_SAMPLE_PATH, loadInkDeck, type InkCards } from './cards.ts'
 import { TEAMS, type InkStep, type InkWorld } from './types.ts'
 import {
-  applyInk, createInkWorld, inkFinished, inkResults, inkTarget, peekTargets, roleOf,
+  INK_WIN_POINTS, applyInk, createInkWorld, inkFinished, inkResults, inkTarget, peekTargets, roleOf,
 } from './world.ts'
 
 const STEP_MS = 50
@@ -18,7 +18,7 @@ function stepView(w: InkWorld): InkStepView {
   const s = w.step
   switch (s.at) {
     case 'peekPick': return { at: 'peekPick', targets: peekTargets(w) }
-    case 'peekWrite': return { at: 'peekWrite', team: s.team, row: s.row }
+    case 'peekWrite': return { at: 'peekWrite', team: s.team, row: s.row, from: s.from }
     case 'choose': return { at: 'choose', canRedraw: !w.redrawn[w.turn] }
     case 'keep': return { at: 'keep' }
     case 'clue': return { at: 'clue', stopped: s.stopped }
@@ -26,7 +26,7 @@ function stepView(w: InkWorld): InkStepView {
   }
 }
 
-function shared(w: InkWorld): InkShared {
+function shared(w: InkWorld, clock: Clock): InkShared {
   const live: InkShared['live'] = []
   for (const [player, points] of Object.entries(w.live)) {
     const target = inkTarget(w, player)
@@ -42,8 +42,11 @@ function shared(w: InkWorld): InkShared {
     discard: { sun: w.discard.sun.map((id) => w.cards.prompts[id]), moon: w.discard.moon.map((id) => w.cards.prompts[id]) },
     deck: w.deck.length,
     secret: w.step.at === 'over' ? w.secret : null,
+    miss: w.miss && { team: w.miss.team, row: w.miss.row, holder: w.miss.holder, at: clock(w.miss.tick * STEP_MS) },
   }
 }
+
+const teamName = (team: InkTeamName | null) => team === 'sun' ? 'Sun' : team === 'moon' ? 'Moon' : 'Nobody'
 
 export function inkTeamWord(step: InkStep, turn: InkTeamName, team: InkTeamName): string {
   switch (step.at) {
@@ -102,6 +105,7 @@ export function makeInk(load: () => InkCards | string, rand: () => number = Math
   return {
     stepMs: STEP_MS,
     untimed: true,
+    stakes: () => `${INK_WIN_POINTS} ${INK_WIN_POINTS === 1 ? 'point' : 'points'} to each on the winning team`,
     prepare() {
       const loaded = load()
       if (typeof loaded === 'string') return 'ink-cards'
@@ -109,6 +113,15 @@ export function makeInk(load: () => InkCards | string, rand: () => number = Math
       return null
     },
     startable: lobbyStartable,
+    sides(_seed, participants, _options, lobby, room) {
+      const joined = room.players.map((p) => p.id).filter((id) => participants.includes(id))
+      const picking = joined.filter((id) => !lobby.teams[id])
+      return [
+        { id: 'sun', name: 'Sun', color: 'var(--team-sun)', members: teamMembers(lobby, joined, 'sun').map((id) => ({ id })) },
+        { id: 'moon', name: 'Moon', color: 'var(--team-moon)', members: teamMembers(lobby, joined, 'moon').map((id) => ({ id })) },
+        ...(picking.length ? [{ id: 'picking', name: 'Picking a team', members: picking.map((id) => ({ id })) }] : []),
+      ]
+    },
     create(_seed, participants, _options, lobby) {
       return { world: createInkWorld({ rand, cards: cards!, lobby, participants }) }
     },
@@ -132,26 +145,26 @@ export function makeInk(load: () => InkCards | string, rand: () => number = Math
       world.nextPadTick = world.tick + PAD_EVERY_TICKS
     },
     tick: (world) => world.tick,
-    boardFrame: (world) => shared(world),
-    playerFrame(world, playerId) {
+    boardFrame: (world, clock) => shared(world, clock),
+    playerFrame(world, playerId, clock) {
       const mine = personal(world, playerId)
       if (!mine) return null
-      const view = shared(world)
+      const view = shared(world, clock)
       return { ...view, ...mine, secret: mine.me.role === 'writer' ? world.secret : view.secret }
     },
     results: inkResults,
     hostStatus(world) {
       const step = world.step
-      const name = (team: InkTeamName | null) => team === 'sun' ? 'Sun' : team === 'moon' ? 'Moon' : 'Nobody'
       const team = step.at === 'peekWrite' ? step.team : world.turn
       const text = step.at === 'choosing' ? 'Writers choosing their cards'
-        : step.at === 'over' ? (step.winner === null ? 'Out of rows' : `${name(step.winner)} won`)
-        : `${name(team)} up · ${inkTeamWord(step, world.turn, team)}`
+        : step.at === 'over' ? (step.winner === null ? 'Out of rows' : `${teamName(step.winner)} won`)
+        : `${teamName(team)} up · ${inkTeamWord(step, world.turn, team)}`
       return [{ text, role: 'headline' }]
     },
     hostRows: (world) => TEAMS.map((team) => ({
       players: [world.roster[team].writer, ...world.roster[team].guessers],
       word: inkTeamWord(world.step, world.turn, team),
+      side: { name: teamName(team), key: team },
     })),
     touchAudience(world, playerId, target) {
       if (!touchable(world, playerId, target)) return null

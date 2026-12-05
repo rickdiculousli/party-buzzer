@@ -186,3 +186,22 @@ test('autoplay on then off are two steps, and a refused or empty press leaves hi
   assert.equal(hub.dispatch({ a: 'setAutoplay', ...state.autoplay }).status, 'unchanged')
   assert.deepEqual(desk()?.undo, ['Autoplay off', 'Autoplay on'])
 })
+
+test('a new step is told apart from the one before it even when the labels the desk sees read the same', () => {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 })
+  try {
+    const { state, hub, desk, phone } = rig()
+    hub.dispatch({ a: 'setValue', value: 300 })
+    hub.dispatch({ a: 'arm' })
+    mock.timers.tick(ARM_DELAY_MS + 80)
+    hub.dispatch({ ...state.autoplay, a: 'setAutoplay', buzzSec: 7 })
+    const before = desk()
+    buzz(hub, phone)
+    mock.timers.tick(COLLECT_MS)
+    hub.dispatch({ ...state.autoplay, a: 'setAutoplay', buzzSec: 8 })
+    assert.deepEqual([before?.undo, desk()?.undo], [['Changed autoplay times', 'Armed', 'Value 300'], ['Changed autoplay times', 'Changed autoplay times', 'Armed']])
+    assert.notEqual(desk()?.undoId, before?.undoId)
+  } finally {
+    mock.timers.reset()
+  }
+})

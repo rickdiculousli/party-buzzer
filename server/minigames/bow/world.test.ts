@@ -506,10 +506,10 @@ test('simultaneous contacts at the final instant of a tick all resolve in that t
   assert.deepEqual(w.arrows.map(a => a.velocity), [{ x: 0, y: 0 }, { x: 0, y: 0 }])
 })
 
-test('host rows: a score per archer, "no shot" until their first release', () => {
+test('host rows: a score per archer, a lit "no shot yet" until their first release', () => {
   const w = createBowWorld({ seed: 7, playerIds: ['ada', 'bo'] })
   assert.deepEqual(bow.hostRows!(w, (ms) => ms), [
-    { players: ['ada'], score: 0, word: 'no shot' }, { players: ['bo'], score: 0, word: 'no shot' },
+    { players: ['ada'], score: 0, word: 'no shot yet', tone: 'wait' }, { players: ['bo'], score: 0, word: 'no shot yet', tone: 'wait' },
   ])
   assert.equal(releaseBow(w, 'ada').status, 'accepted')
   assert.deepEqual(bow.hostRows!(w, (ms) => ms)[0], { players: ['ada'], score: 0 })

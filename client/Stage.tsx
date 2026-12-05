@@ -2,7 +2,7 @@ import './stage.css'
 import type { RefObject } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import { reduced } from './fx.tsx'
-import { HEADLINE, aimOf, type Box } from './rig.ts'
+import { HEADER, HEADLINE, aimOf, inLight, type Box } from './rig.ts'
 import type { Light } from '../shared/wall.ts'
 
 export type RigBeam = { color?: string; cut?: boolean }
@@ -62,6 +62,41 @@ function headlines(board: Element, marks: (Element | null)[], at: DOMRect): Box[
   return blocks
 }
 
+function header(board: Element, marks: (Element | null)[], at: DOMRect): Box[] {
+  const boxes: Box[] = []
+  const chips = new Set<Element>()
+  const walk = document.createTreeWalker(board, NodeFilter.SHOW_TEXT)
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const el = n.parentElement
+    if (!el || !n.textContent?.trim() || marks.some((m) => m?.contains(el))) continue
+    if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue
+    const chip = el.closest('.chip')
+    if (chip && chips.has(chip)) continue
+    if (chip) chips.add(chip)
+    const range = document.createRange()
+    range.selectNodeContents(n)
+    for (const b of chip ? [chip.getBoundingClientRect()] : range.getClientRects()) {
+      if (!b.width || !b.height || b.top - at.top > HEADER * at.height || b.left >= at.right || b.right <= at.left) continue
+      boxes.push({ x: b.left - at.left, y: b.top - at.top, w: b.width, h: b.height })
+    }
+  }
+  return boxes
+}
+
+function holes(w: number, h: number, boxes: Box[]) {
+  const rest = boxes.slice(3)
+  const four = boxes.length > 4 ? [...boxes.slice(0, 3), {
+    x: Math.min(...rest.map((b) => b.x)),
+    y: Math.min(...rest.map((b) => b.y)),
+    w: Math.max(...rest.map((b) => b.x + b.w)) - Math.min(...rest.map((b) => b.x)),
+    h: Math.max(...rest.map((b) => b.y + b.h)) - Math.min(...rest.map((b) => b.y)),
+  }] : boxes
+  const soft = (14 * h) / 1080
+  const rects = four.map((b) => `<rect x="${Math.round(b.x - soft)}" y="${Math.round(b.y - soft)}" width="${Math.round(b.w + 2 * soft)}" height="${Math.round(b.h + 2 * soft)}"/>`).join('')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.round(w)} ${Math.round(h)}" preserveAspectRatio="none"><filter id="s" filterUnits="userSpaceOnUse" x="0" y="0" width="${Math.round(w)}" height="${Math.round(h)}"><feGaussianBlur stdDeviation="${soft.toFixed(1)}"/></filter><g filter="url(#s)">${rects}</g></svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+}
+
 function useAim(rig: RefObject<HTMLElement>) {
   useLayoutEffect(() => {
     const el = rig.current
@@ -103,6 +138,8 @@ function useAim(rig: RefObject<HTMLElement>) {
       }))
       if (!l && !r) {
         last = [null, null]
+        el.style.setProperty('--rig-l-gather', '0')
+        el.style.setProperty('--rig-r-gather', '0')
         el.removeAttribute('data-out')
         return el.removeAttribute('data-aim')
       }
@@ -114,14 +151,17 @@ function useAim(rig: RefObject<HTMLElement>) {
       const aim = aimOf(at.width, at.height, box(l), box(r), headlines(board, [l, r], at))
       if (!aim) return el.removeAttribute('data-aim')
       const px = (n: number) => `${n.toFixed(1)}px`
+      const top = header(board, [l, r], at)
       for (const [side, s] of [['l', aim.l], ['r', aim.r]] as const) {
+        const hit = s ? inLight(at.width, at.height, side, s, top) : []
+        el.style.setProperty(`--rig-${side}-gather`, hit.length ? '1' : '0')
+        if (hit.length) el.style.setProperty(`--rig-${side}-holes`, holes(at.width, at.height, hit))
         if (!s) continue
         el.style.setProperty(`--rig-${side}x`, px(s.x))
         el.style.setProperty(`--rig-${side}y`, px(s.y))
         el.style.setProperty(`--rig-${side}-reach`, s.reach.toFixed(4))
         el.style.setProperty(`--rig-${side}-enter`, s.enter.toFixed(4))
         el.style.setProperty(`--rig-${side}-narrow`, s.narrow.toFixed(4))
-        el.style.setProperty(`--rig-${side}-band`, s.band.toFixed(4))
       }
       const out = [aim.l?.out && 'l', aim.r?.out && 'r'].filter(Boolean).join(' ')
       if (out) el.setAttribute('data-out', out)
@@ -149,7 +189,7 @@ function useAim(rig: RefObject<HTMLElement>) {
       if (!el.contains(t)) soon()
     }
     const marks = new MutationObserver(soon)
-    marks.observe(board, { attributes: true, attributeFilter: ['data-rig-target', 'data-beams'], childList: true, subtree: true })
+    marks.observe(board, { attributes: true, attributeFilter: ['data-rig-target', 'data-beams'], childList: true, characterData: true, subtree: true })
     board.addEventListener('transitionend', ended)
     board.addEventListener('animationend', ended)
     measure()
@@ -172,9 +212,12 @@ export function Stage({ flash = '', miss = '' }: { flash?: string; miss?: string
       <div ref={rig} class="rig" aria-hidden="true">
         <span class="rig__floor" />
         <span class="rig__key" />
-        <span class="rig__beam rig__beam--l" />
-        <span class="rig__beam rig__beam--r" />
-        <span class="rig__lamps" />
+        <span class="rig__side rig__side--l"><span class="rig__beam rig__beam--l" /></span>
+        <span class="rig__side rig__side--r"><span class="rig__beam rig__beam--r" /></span>
+        <span class="rig__lamps">
+          <span class="rig__side rig__side--l rig__lamp--l" />
+          <span class="rig__side rig__side--r rig__lamp--r" />
+        </span>
         <span class="rig__vignette" />
         <span class="rig__grain" />
       </div>

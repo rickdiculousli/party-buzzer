@@ -179,6 +179,17 @@ for (const mirror of [false, true]) {
   }))
 }
 
+test('the host desk counts the open boards, and the board and phones never get the count', () => inRoom(false, async (r) => {
+  assert.equal(r.desk()?.boards, 1)
+  assert.equal(r.board.last().desk, undefined)
+  assert.equal(r.phone.last().desk, undefined)
+  r.hub.remove(r.board.conn)
+  assert.equal(r.desk()?.boards, 0)
+  r.hub.add(r.board.conn)
+  r.hub.handle(r.board.conn, { t: 'hello', role: 'board' })
+  assert.equal(r.desk()?.boards, 1, 'a board saying hello reaches the host at once')
+}))
+
 test('during the hold before a rebound, with autoplay on and the reader running, only the host desk carries the answer', () => inRoom(false, async (r) => {
   const { state, hub, reader, phone, mark, unseen, desk } = r
   hub.dispatch({ a: 'setAutoplay', on: true, nextSec: 5, buzzSec: 10, reboundSec: 4, introSec: 12 })

@@ -1,9 +1,9 @@
 import { useState } from 'preact/hooks'
 import { ChoiceField, GameSettings, NumberField, OptionField, ToggleField } from './GameSettings.tsx'
 import { SetlistPanel } from './SetlistPanel.tsx'
-import { REFUSAL_TEXT, colorForPlayer, packLabel, playerName, standings } from './ui.ts'
+import { REFUSAL_TEXT, colorForPlayer, packLabel } from './ui.ts'
 import { MINIGAME_INFO } from './minigame-info.ts'
-import { refuses } from '../shared/legality.ts'
+import { refuses, type Refusal } from '../shared/legality.ts'
 import { MINIGAME_OPTIONS } from '../shared/protocol.ts'
 import type { HostAction, MinigameId, ScoreKey, State } from '../shared/protocol.ts'
 
@@ -20,18 +20,21 @@ export function HostGames({ state, act, fire, play }: { state: State; act: Act; 
 
   return (
     <>
-      <section>
-        <p class="eyebrow">How the night runs</p>
+      {howRefusal && <p class="host__busy" role="status">{REFUSAL_TEXT[howRefusal]}</p>}
+      <section class="host__how">
+        <span class="field__label">How the night runs</span>
         <div class="host__pick">
           <button
-            class={setlist ? 'btn' : 'btn btn--primary'}
+            class="btn"
+            aria-pressed={!setlist}
             disabled={!!howRefusal}
             onClick={() => act({ a: 'setSetlist', blocks: [] })}
           >
             Direct play
           </button>
           <button
-            class={setlist ? 'btn btn--primary' : 'btn'}
+            class="btn"
+            aria-pressed={!!setlist}
             disabled={!!howRefusal}
             onClick={() =>
               setlist ||
@@ -56,19 +59,17 @@ export function HostGames({ state, act, fire, play }: { state: State; act: Act; 
             ? 'Each block carries its own game, quiz or minigame. Switching to direct play discards the setlist.'
             : 'You pick each game and drive the night by hand.'}
         </p>
-        {howRefusal && <p class="muted">{REFUSAL_TEXT[howRefusal]}</p>}
       </section>
 
-      {setlist && <SetlistPanel state={state} act={act} fire={fire} />}
+      {setlist && <SetlistPanel state={state} act={act} fire={fire} said={howRefusal} />}
 
       <details name="game" class="host__manage host__game" open={!setlist && !state.minigame}>
         <summary>
           Quiz · {setlist ? 'reading' : `${mode} · ${state.reading?.pack ? packLabel(state, state.reading.pack) : 'no pack'}`}
         </summary>
-        {!setlist && <GameSettings state={state} act={act} />}
+        {!setlist && <GameSettings state={state} act={act} said={howRefusal} />}
         {!setlist && state.packs.length > 0 && (
           <section>
-            <p class="eyebrow">Pack</p>
             <ChoiceField
               label="Pack"
               value={state.reading?.pack ?? ''}
@@ -79,7 +80,7 @@ export function HostGames({ state, act, fire, play }: { state: State; act: Act; 
               disabled={packBlocked}
               onChange={(name) => name && fire('selectPack', name)}
             />
-            {packBlocked && <p class="muted">{REFUSAL_TEXT['not-idle']}</p>}
+            {packBlocked && howRefusal !== 'not-idle' && <p class="muted">{REFUSAL_TEXT['not-idle']}</p>}
           </section>
         )}
         <Reading state={state} act={act} />
@@ -88,14 +89,14 @@ export function HostGames({ state, act, fire, play }: { state: State; act: Act; 
       {!setlist && (Object.keys(MINIGAME_INFO) as MinigameId[]).map((id) => (
         <details key={id} name="game" class="host__manage host__game" open={state.minigame?.id === id}>
           <summary>{MINIGAME_INFO[id].name}{state.minigame?.id === id && ` · ${state.minigame.phase}`}</summary>
-          <Launcher state={state} id={id} act={act} play={play} />
+          <Launcher state={state} id={id} act={act} play={play} said={howRefusal} />
         </details>
       ))}
     </>
   )
 }
 
-function Launcher({ state, id, act, play }: { state: State; id: MinigameId; act: Act; play: () => void }) {
+function Launcher({ state, id, act, play, said }: { state: State; id: MinigameId; act: Act; play: () => void; said: Refusal | null }) {
   const [options, setOptions] = useState<Record<string, unknown>>({})
   const refusal = refuses(state, { a: 'prepareMinigame', id, options })
   return (
@@ -120,7 +121,7 @@ function Launcher({ state, id, act, play }: { state: State; id: MinigameId; act:
       >
         {state.minigame?.id === id ? 'Restart' : 'Open'} {MINIGAME_INFO[id].name}
       </button>
-      {refusal && <p class="muted">{REFUSAL_TEXT[refusal]}</p>}
+      {refusal && refusal !== said && <p class="muted">{REFUSAL_TEXT[refusal]}</p>}
     </section>
   )
 }
@@ -219,26 +220,47 @@ function Reading({ state, act }: { state: State; act: Act }) {
 export function HostPlayers({ state, act }: { state: State; act: Act }) {
   const step = state.round.value
   const removal = state.desk?.undoStep === 'kick' ? state.desk.undo[0] : null
+  const lobbyRefusal = refuses(state, { a: 'openLobby' })
+  const teams = state.grouping === 'teams'
+  const stepper = (key: ScoreKey) => {
+    const score = state.scores[key] ?? 0
+    return (
+      <span class="stepper">
+        <button class="btn btn--ghost" onClick={() => act({ a: 'setScore', key, score: score - step })}>−</button>
+        <input
+          class="input input--num"
+          type="number"
+          aria-label="Score"
+          value={score}
+          onChange={(e) => act({ a: 'setScore', key, score: Number((e.target as HTMLInputElement).value) })}
+        />
+        <button class="btn btn--ghost" onClick={() => act({ a: 'setScore', key, score: score + step })}>+</button>
+      </span>
+    )
+  }
+
   return (
     <>
-      <section>
-        <p class="eyebrow">Players</p>
+      <section class="host__players">
         {state.players.length === 0 ? (
           <p class="muted">Nobody has joined yet. The QR on the board is how they get in.</p>
         ) : (
           state.players.map((p) => (
-            <div key={p.id} class="host__player">
+            <div key={p.id} class="host__player" style={{ '--c': colorForPlayer(state, p.id) }}>
               <span class={p.connected ? 'lamp-dot is-on' : 'lamp-dot is-off'} />
               <input
                 class="input"
+                aria-label="Name"
                 value={p.name}
                 onChange={(e) =>
                   act({ a: 'rename', playerId: p.id, name: (e.target as HTMLInputElement).value })
                 }
               />
-              {state.grouping === 'teams' && (
+              <span class="desk-tiny host__away">{p.connected ? '' : 'away'}</span>
+              {teams ? (
                 <select
-                  class="input"
+                  class="input host__team"
+                  aria-label="Team"
                   value={p.teamId ?? ''}
                   onChange={(e) =>
                     act({
@@ -253,31 +275,29 @@ export function HostPlayers({ state, act }: { state: State; act: Act }) {
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
                 </select>
-              )}
-              <button class="btn btn--ghost" onClick={() => act({ a: 'kick', playerId: p.id })}>
+              ) : stepper(p.id)}
+              <button class="btn btn--ghost host__remove" onClick={() => act({ a: 'kick', playerId: p.id })}>
                 Remove
               </button>
             </div>
           ))
         )}
         {removal && (
-          <div class="host__player host__removed">
-            <span class="muted">{removal}</span>
+          <div class="host__removed">
+            <span>{removal}</span>
             <button class="btn btn--ghost" onClick={() => act({ a: 'undo' })}>Undo</button>
           </div>
         )}
       </section>
 
-      <LobbyTeams state={state} />
-
-      <section>
-        <p class="eyebrow">Teams</p>
+      <section class="host__players">
         <div class="host__toggles">
-          <label class="field">
+          <label class="field desk-tiny">
             Play as teams
             <input
+              class="toggle"
               type="checkbox"
-              checked={state.grouping === 'teams'}
+              checked={teams}
               disabled={!!state.minigame}
               onChange={(e) =>
                 act({
@@ -287,14 +307,7 @@ export function HostPlayers({ state, act }: { state: State; act: Act }) {
               }
             />
           </label>
-        </div>
-        {state.grouping === 'teams' && (
-          <div class="host__minor">
-            {state.teams.map((t) => (
-              <span key={t.id} class="chip" style={{ borderLeft: `3px solid ${t.color}` }}>
-                {t.name}
-              </span>
-            ))}
+          {teams && (
             <button
               class="btn"
               onClick={() =>
@@ -307,84 +320,40 @@ export function HostPlayers({ state, act }: { state: State; act: Act }) {
             >
               Add team
             </button>
-          </div>
-        )}
-      </section>
-
-      <section>
-        <p class="eyebrow">Scores</p>
-        <div class="host__scores">
-          {standings(state, false).map((r) => (
-            <div key={r.key} class="host__score-row" style={{ borderLeftColor: r.color }}>
-              <span class="row__label">{r.label}</span>
-              <span class="stepper">
-                <button class="btn btn--ghost" onClick={() => act({ a: 'setScore', key: r.key, score: r.score - step })}>
-                  −
-                </button>
-                <input
-                  class="input input--num"
-                  type="number"
-                  value={r.score}
-                  onChange={(e) =>
-                    act({
-                      a: 'setScore',
-                      key: r.key as ScoreKey,
-                      score: Number((e.target as HTMLInputElement).value),
-                    })
-                  }
-                />
-                <button class="btn btn--ghost" onClick={() => act({ a: 'setScore', key: r.key, score: r.score + step })}>
-                  +
-                </button>
-              </span>
-            </div>
-          ))}
+          )}
         </div>
+        {teams && state.teams.map((t) => (
+          <div key={t.id} class="host__player" style={{ '--c': t.color }}>
+            <span class="row__label">{t.name}</span>
+            {stepper(t.id)}
+          </div>
+        ))}
       </section>
 
-      <section>
-        <p class="eyebrow">Night</p>
-        <p class="muted">The recap remembers every verdict since the room was last cleared.</p>
+      <section class="host__toggles">
+        <span class="muted">{state.arrival?.kind === 'lobby' ? 'The lobby is open: phones are testing their buzzers.' : 'The lobby gives late phones a test buzzer. No points.'}</span>
         <button
           class="btn btn--ghost"
+          disabled={state.arrival?.kind === 'lobby' || !!lobbyRefusal}
+          title={lobbyRefusal ? REFUSAL_TEXT[lobbyRefusal] : undefined}
+          onClick={() => act({ a: 'openLobby' })}
+        >
+          Open lobby
+        </button>
+      </section>
+
+      <section class="host__toggles">
+        <span class="muted">The recap remembers every verdict since the room was last cleared.</span>
+        <button
+          class="btn btn--ghost host__clear"
           disabled={!!refuses(state, { a: 'clearNight' })}
           onClick={() => act({ a: 'clearNight' })}
         >
           Clear night
         </button>
       </section>
-    </>
-  )
-}
 
-export function LobbyTeams({ state }: { state: State }) {
-  const session = state.minigame
-  if (!session?.lobby || session.phase !== 'ready' || !MINIGAME_INFO[session.id].picksTeams) return null
-  const { teams } = session.lobby
-  const connected = state.players.filter((p) => p.connected)
-  const side = (team: string | undefined) => connected.filter((p) => teams[p.id] === team)
-  const rows: [string, typeof connected][] = [
-    ['Sun', side('sun')],
-    ['Moon', side('moon')],
-    ['Not picked', side(undefined)],
-  ]
-  return (
-    <section>
-      <p class="eyebrow">{MINIGAME_INFO[session.id].name} sides</p>
-      {rows.map(([label, people]) => (
-        <div key={label} class="host__minor host__side">
-          <span class="row__label">{label}</span>
-          {people.length === 0 ? (
-            <span class="muted">—</span>
-          ) : (
-            people.map((p) => (
-              <span key={p.id} class="chip" style={{ borderLeft: `3px solid ${colorForPlayer(state, p.id)}` }}>
-                {playerName(state, p.id)}
-              </span>
-            ))
-          )}
-        </div>
-      ))}
-    </section>
+      <p class="muted">Score steps follow the question's value: {step}. Typing in a name field turns every key off.</p>
+    </>
   )
 }

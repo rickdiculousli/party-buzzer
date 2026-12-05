@@ -4,7 +4,7 @@ import { REACT_LABEL } from '../../../shared/protocol.ts'
 import type { Clock, InputOutcome, MinigameDefinition } from '../definition.ts'
 import { START_RULES } from '../../../shared/legality.ts'
 import {
-  act, createTable, finished, legal, levelOf, places, resumeTable, setPresence, STEP_MS, stepTable, tableCheckpoint,
+  act, createTable, finished, legal, levelOf, places, resumeTable, seating, setPresence, STEP_MS, stepTable, tableCheckpoint,
 } from './table.ts'
 import type { PokerCheckpoint, PokerOptions, PokerWorld } from './types.ts'
 
@@ -82,6 +82,7 @@ export const poker: MinigameDefinition<PokerWorld> = {
   untimed: true,
   startable: START_RULES.poker,
   create: (seed, participants, options) => ({ world: createTable(seed, participants, optionsOf(options), randomInt(2 ** 31)) }),
+  sides: (seed, participants) => [{ id: 'table', name: 'Table', members: seating(seed, participants).order.map((id) => ({ id })) }],
   finished,
   classify(input) {
     const i = input as { kind?: unknown; at?: unknown; to?: unknown } | null
@@ -123,8 +124,9 @@ export const poker: MinigameDefinition<PokerWorld> = {
     return { world, participants: world.seats.map((seat) => seat.player) }
   },
   hostRows: (w) => w.seats.map((seat) => {
-    const word = seat.out ? 'out' : seat.folded ? 'folded' : seat.hole && seat.stack === 0 ? 'all in' : undefined
-    return { players: [seat.player], score: seat.stack, ...(word ? { word } : {}) }
+    const acting = w.actor !== null && w.seats[w.actor] === seat
+    const word = seat.out ? 'out' : acting ? 'to act' : seat.folded ? 'folded' : seat.hole && seat.stack === 0 ? 'all in' : undefined
+    return { players: [seat.player], score: seat.stack, ...(word ? { word } : {}), ...(seat.out ? { tone: 'bad' as const } : acting ? { tone: 'turn' as const } : {}) }
   }),
   hostStatus(w, clock) {
     const seats = w.seats.filter((seat) => !seat.out).length

@@ -39,6 +39,28 @@ words. The rig is drama, so it is warm, with one exception: the beams on a
 leader are tinted with that player's identity colour, because they say whose
 moment it is. The one cold thing on a lit wall is still a measurement.
 
+### Every act runs in four beats
+
+An act is anything the night stops for: a question, a duel, an item, a whole
+minigame block. Whatever the game, the board tells it in the same order.
+
+1. **Bill.** What this is, what it is worth and who may act, up before the act
+   starts.
+2. **Play.** The act itself: one subject, and the light says the state.
+3. **Call.** The outcome lands on names at hero scale, under the light, in the
+   game's own terms.
+4. **Standings.** What moved, shown on the rows.
+
+An act that drops a beat is a defect: the room is owed the stake before it
+plays and the result before the next thing starts. A block's bill is its title
+card and its standings are the scores beat; the match between them bills,
+plays and calls in its own world.
+
+A plus sign is a gain at the moment it lands: the award on a question's call,
+the points on a right guess, a hit on a target. A total never wears one. A
+match's ending call states the match's own totals, and what the night gained
+from the match is counted in at the scores beat.
+
 ### How a frame is read
 
 A frame is read in an order, and the order is designed before the layout. This
@@ -91,6 +113,7 @@ by looking at the frame: keep it, make it again in the game's own materials,
 or leave it out. Every game shares how a frame is read, the identity colours,
 the type and the words. How it is lit, dressed and moved is the game's own.
 Anything that looks laid over the picture from another picture is a defect.
+Every minigame in the box lights its own match, and none uses the rig.
 
 ### The light lands on its object
 
@@ -102,7 +125,51 @@ eye travels with it. On the stage the light is the rig: the beams end on the
 object, the pool sits under it, its face is lit, and a spot never lands on
 bare wall ("The rig", section 4). In a game with a light of its own (a target
 that flashes, a seat that glows, a tube that lights a row), that light does
-the same job.
+the same job. Where a light passes behind words on its way to its object, it
+drops behind them: words keep quiet ground under any light.
+
+### What each light says
+
+The stage has eight lights, and each says one thing about the room. How each
+is built is under "The rig" in section 4.
+
+| Light | What it tells the room |
+|---|---|
+| `house` | The room is gathering and nothing is at stake |
+| `standby` | Between acts: the show waits on the host |
+| `open` | Anyone may act now |
+| `spot` | One player has the floor, in that player's colour |
+| `gold` | Points were won |
+| `red` | A miss |
+| `clock` | Time is running for everyone |
+| `show` | The night is over and belongs to its winners |
+
+A light keeps its meaning wherever it is made again. The lamp at the seat to
+act on a card table is the spot, a winner's seat in brass is gold, and a game
+never uses one of these looks to say something else.
+
+### One fact, one home
+
+A second statement of a fact is a second pull on the eye, and a fact that
+moves between frames has to be found again each time.
+
+- **Stated once.** In one frame a score, a time, a name's state or a reason
+  appears once. A plate that repeats the headline, or a reason told in three
+  sentences, is cut to the one statement.
+- **One home.** On a surface a kind of fact always stands in the same place,
+  so a glance goes straight to it.
+- **A mark that asks for attention is for what the next step waits on.** A
+  saturated fill, a box, a pulse or a lit slab is spent on the one thing that
+  moves the show forward, and on nothing else in the frame. On the host desk
+  amber is the live Space action and no other thing.
+- **A clock is the subject only when time is.** While time is plentiful the
+  clock rests dim under or beside the subject. It gains strength as it
+  empties, and in the last seconds it can take the subject's place. Where a
+  surface waits on the clock alone, the countdown is the subject from the
+  start and is set at headline scale.
+- **Furniture stays furniture.** What stands in every frame (the join code, a
+  player bar, a setlist strip) is never the brightest thing while an act is
+  running.
 
 ### Why this and not something else
 
@@ -148,6 +215,8 @@ opaque block of `--stage`.
 | `--tally` | `#ff3b2f` | Open. The buzzers are taking presses, or something is destructive. |
 | `--brass` | `#c9a227` | First place, correct, awarded, connected. On the board hero, only ever a result. |
 | `--brass-lit` | `#f2cd5c` | Brass at the same hue and chroma, lighter. Brass type standing on the board's gold-lit wall: the awarded name, the answer, a right spoken line. |
+| `--on-brass` | `#201a03` | Type on a brass fill: the scores beat's gain chip. |
+| `--on-tally` | `#2a0704` | Type on a tally fill: the scores beat's loss chip. |
 | `--silver` | `#b8bcc4` | Second place, in the standings dial. |
 | `--bronze` | `#b0793f` | Third place, in the standings dial. |
 | `--hot` | `#fff6e8` | White-hot at full power. Open buzzer, glow cores, the buzz-in flash and the finale's beams. |
@@ -360,10 +429,18 @@ to reach its object goes out only when the lit stretch of that shaft, from
 where it brightens to the object, would run behind headline-sized text (text
 at least `HEADLINE` of the board's height, outside the marked objects;
 `ACROSS`, `BRIGHT` and `HEADLINE` in `client/rig.ts`, `data-out` on `.rig`).
-A beam that goes out fades on `--fast`. Outside a match, an aimed shaft and
-its fixture glow stay at the in-match faint level through the top band of the
-wall (`BAND`, the top 16%, where headers, status chips and a bill strip sit)
-and reach their full strength below it, on the way to the object. The key
+A beam that goes out fades on `--fast`. Outside a match, an aimed side whose
+header text (any text in the top fifth of the wall, `HEADER`: status chips,
+the stake, a bill strip's lines) sits in its fixture glow or along its shaft
+gathers: the shaft starts at a few percent at the fixture and rises smoothly
+to its strength at the object by about four fifths of the way, so the eye
+finds no start and travels down to the object, and the fixture glow stays
+full except behind that text, where glow and shaft drop to about an eighth
+with a soft edge. The frame keeps its light source while header text sits on
+quiet ground (see §1, “The light lands on its object”). A side with nothing in
+its light keeps its full glow and shaft. Each side is decided on its own
+whenever the mark or the header text changes (`inLight` in `client/rig.ts`),
+and a side that changes fades over `--rig-settle-dur`. The key
 pool centres on the object and sizes to it, never smaller than about a quarter
 of the wall (so a seat plate still gets a pool) and never larger than the
 object once the object is bigger than that, capped at the spot's pool; the
@@ -814,7 +891,7 @@ ear. The buzz-in slam sits at the top of the hero tier.
 
 | Cue | Plays when | Tier |
 |---|---|---|
-| `leader` | A player buzzes in first: a crack, a kick with a sub under it, and a brass stab on a clean suspended chord, trumpets on F and C over horns and a tuba on G | hero |
+| `leader` | A player buzzes in first, or the scores beat calls a new leader or a new tie at the top: a crack, a kick with a sub under it, and a brass stab on a clean suspended chord, trumpets on F and C over horns and a tuba on G | hero |
 | `award` | A right answer is scored: a thud onto a low C with a tick of air, then a glockenspiel rising G to C with a vibraphone blooming under it, over a low C | hero |
 | `penalty` | A wrong answer is scored: the same thud onto a low A, then distorted trombones stepping down E to A, each note buzzing against a trombone a semitone above it, a quiet C over the A | hero |
 | `fanfare` | The winner is named: a brass call up the C chord to C on top, the last chord hit and ringing down into its hall over a timpani note, a cymbal and a wash of air | hero |
@@ -826,7 +903,7 @@ ear. The buzz-in slam sits at the top of the hero tier.
 | `stamp` | A mark lands on the timeline: a dry key click with a small thud under it, falling G to C | foley |
 | `type` | The spoken line types a chunk | foley |
 | `tick` | Seconds 10 to 4 of a countdown: a wood tick | foley |
-| `climb` | A standings row overtakes another: a swish into the award's first bell and a mallet note on the E of its second strike | foley |
+| `climb` | A standings row overtakes another, on the sidebar or in the scores beat: a swish into the award's first bell and a mallet note on the E of its second strike | foley |
 | `phone-up` | Your phone, when you won the buzz and the round locks: the board's call an octave up on a vibraphone, two notes, C to G | event |
 | `phone-award` | Your phone, when your answer is told right: the award's glockenspiel and vibraphone, small, G to C | signal |
 | `phone-open` | Your phone, when the buzzers open: one mallet note on C, where `phone-up` is two | signal |
@@ -1041,14 +1118,14 @@ Each figure animates on mount (`fx-vote-drop-glow`), which is why `Votes` keys b
 voter id: the arriving vote must be the element that mounts, and taking a vote
 back must not restart the ones that stay.
 
-### Setlist strip and builder — `.host__setlist`, `.setlist`
+### Setlist rail and builder — `.desk-rail`, `.setlist`
 
 The setlist has two very different readers, so it gets two very different
-treatments. The play strip (`.host__setlist`) says where the room is right now —
-block, mode, question count, a duel flag — and sits above `.host__controls`,
-unfolded, because a host who has to open a disclosure to learn what round it
-is will not do it. The builder (`.setlist`, inside `SetlistPanel`) is setup, not
-play: it lives on the Games tab, one block per row with its own game — a quiz
+treatments. The rail (`.desk-rail`, in the desk's top bar) says where the room
+is right now — the block and its game, its beats (title, questions, scores) and
+the blocks after it — and is always in view, because a host who has to open a
+disclosure to learn what round it is will not do it. The builder (`.setlist`,
+inside `SetlistPanel`) is setup, not play: it lives in the Games drawer, one block per row with its own game — a quiz
 mode, or a minigame, which is one visit and drops the quiz fields — and for a
 quiz block its question count, value, pack and duel rule,
 reordered with `↑`/`↓` rather than drag, because a game night's setlist is short
@@ -1179,12 +1256,59 @@ always three rows tall, so the housing under it never moves when the order does.
 Identity colour is the left border, same rule as `.row`, and scores are
 `.readout` but never `--ms`. Each row leads with its ordinal in the whole
 field, not in the window: 1st, 2nd, 3rd in brass, silver, and bronze, the rest
-in `--dim`. Ties share a score but not an ordinal; the dial is a ranking, not a
-photo finish. Your own row (`.is-mine`) is larger, in `--chalk`, on a raised
+in `--dim`. Players tied on points share one place. Your own row (`.is-mine`) is larger, in `--chalk`, on a raised
 band; the neighbours are `--chalk` mixed toward the stage. A row that changes place slides
 (`useFlip`), and one that enters the window pops. While the finale is being
 called the rows are held back and the window reads "Watch the board", so the
 phone never names a place before the board does.
+
+### Scores beat — `.beat`, `.beat-phone`
+
+The standings moment that closes every block (`ScoresBeat`, `ScoresPhone`).
+Each step has one subject and the eye runs down one path (§1, "How a frame is
+read"). While it is up the
+board's sidebar is off screen, as at the finale, and the rows sit on the
+wall's centre axis under the beams; it comes back already at the new scores,
+fading in with the next title card's cast, after that card's name has landed.
+The corner's block chip is hidden for the beat, so the wall never names the
+next block before its title card does. The corner's players chip is hidden on
+a title card and for the beat: the cast and the rows already say who is in
+(§1, "One fact, one home").
+Up to six rows stand in one column; seven to twelve in two, filled top to
+bottom. A row is a `.row`: the shared place, the name in Big Shoulders over
+its identity bar, the score as a readout. Gain chips share one x and scores
+one right edge.
+
+| Step | What shows |
+|---|---|
+| `rows` | "After Tug of war" small over the standings as they stood before the block; rows rise in top to bottom |
+| `count` | One row at a time, from the lowest final score up, so the row that ends highest counts last and the eye is on it when the climb starts: its chip pops ("+700" brass, a loss tally) and its score counts up; its name and score are full chalk while it counts, and a counted row keeps a brass tint until the step ends. Each row counts for at least 0.3 s (`countSlotMs`), so the step lasts as long as its gainers need |
+| `climb` | Rows slide to their new places, the one landing highest landing last; a row wears its new place from the start of the climb, so the row travelling up already says "1st", and shows ▲n or ▼n as it lands; `climb` plays once. From the climb on only the chip marks a gain, so the top is the one lit plate. From the start of the climb the light is on the row that ends on top and rides up with it, so the eye travels with the riser; the row it overtakes gives up its brass as the climb starts. Only the row that ends on top lifts as it travels; every other row slides flat, so two columns never show two lifted plates at once. A block that changed no row's position skips this step (`still` on the beat) |
+| `call` | One call directly above the top row. The light swings to the call's place first and the call hits as it lands (`BEAT.swing`). A new sole leader: "New leader" over the name at hero scale in its colour, under the gold light, with a small confetti burst and `leader`. A tie at the top: "Tied at the top" over the names, gold, `leader` only when the tie is new. A climb of two or more ("Cy climbs to 2nd") or the plain state ("Ada leads by 400") is one `--t-xl` line under the show light, no cue. In a call, the names carry the colour and the joining words ("&", "climbs to 2nd") stand at 60%; a match winner's "won the match" is full chalk, because that line is the whole call. The gain chips of rows the call does not name dim |
+
+**Light** (§1, "The light lands on its object"). The beat marks its object for
+the rig (`data-rig-target`, §4 "The rig"): the top row until the call, then
+the call, so the beams end on whatever occupies the band under them and never
+on the empty band. A row's name and score are full chalk (`is-lit`) only on
+the top row before the call (every row tied at the top, and they share one lit face), on a row while its
+score counts, and on the rows the call names; every other row's stand at 60% (`--beat-unlit`). A row the call does not name is quiet and carries no frame; under a match winner's call the leader's row stays lit as the top, so a lit plate always means the lead, and the winner's row carries its name in the winner's colour, the same word in the same colour as in the call. The row that climbs to the top travels above every other row, and the call's small line stands over its confetti. The call
+takes the gold light as a soft bloom behind its words, with no panel edge, and
+"After Tug of war" fades as a leader or tie call lands directly under it.
+
+A block that paid nothing plays `rows` then `call` only, and its call names
+the match's winner over "Standings unchanged". The winner's line is the largest type on the wall (0.6 of the beat's hero size, fitted to the wall's width) and the rows under it are sized from the wall's width at 3.75vw, so a row name stays about two thirds of the line on every wall and the eye takes the win before the lit top row. "Standings unchanged" is full chalk, because it is the line that squares the winner above with the leader below. About 1.3 s before the beat
+ends the rows leave from last place to first (in two columns the right column goes before the left, so the last rows standing are the leaders and never two unrelated tops), the call stands alone, and the next moment
+takes the wall when the beat is over.
+
+The phone shows one column under its bar: the gain at the largest size, whole
+and at the cut, so the phone is never nearly empty ("+700", or "No points this block"; when the block paid
+nobody, "You won the match" in the gain's gold, or "Bo won the match" as a small line so the player's own place leads), then the place and
+its move once the wall's rows have finished re-ordering in `climb` ("2nd ▲2"), then the gap in words at `call` ("400 behind
+Ada"). The gain does not count up on the phone: the count is the wall's. The dial is hidden and the bar holds the old total until the player's own gain has counted in, then shows the new one without animating, so
+one thing moves at a time. A team night shows the team's line.
+
+Reduced motion: rows do not travel or rise, scores and gains show their end
+values at once, and each step simply appears.
 
 ### Spoken line — `.board__spoken`
 
@@ -1220,15 +1344,15 @@ rules it runs on are pure functions in `client/sketch.ts`.
 
 **How it looks.** Its own column beside the drawing, as tall as it (the
 drawing takes the width it leaves), so the room guesses from a clean picture.
-The word above centres on the drawing, not on the pair. Each line is one line tall (a long guess ends in an ellipsis): the name in
+It holds wrong guesses only; a right guess is a plate in the got-it rail above
+it. Each line is one line tall (a long guess ends in an ellipsis): the name in
 its identity colour, bold display caps, then the text. Every line sits on its
-own backing of `--stone` at 55%, translucent over the black stage. A right guess is brass, "got it" and its time as a
-cyan `.readout`. The type steps down with a short drawing so ten lines still fit.
+own backing of `--stone` at 55%, translucent over the wall. The type
+scales with the column's height.
 
 ```html
 <div class="sketch-chat">
   <ol class="sketch-chat__list">
-    <li class="sketch-chat__line is-got"><span class="sketch-name" style="--id: …">Ada</span> got it <span class="readout readout--ms">+1.02s</span></li>
     <li class="sketch-chat__line"><span class="sketch-name" style="--id: …">Bo</span> barn</li>
   </ol>
 </div>
@@ -1238,10 +1362,9 @@ cyan `.readout`. The type steps down with a short drawing so ten lines still fit
 carriages:
 
 - **Deque.** `pushChat` adds new lines to the back; past ten it drops the
-  oldest wrong guess. Order never changes, so wrong guesses always leave from
-  the slot under the right ones, and a right guess that reaches that slot stays.
-  Right guesses ride in with everything else and lock in on arrival: there is
-  no second list, and nothing fades mid-column.
+  oldest. Order never changes, and nothing fades mid-column. The column shows
+  whole lines only: a line that no longer fits under the rail fades out
+  (`.is-cut`), with no mask at the top.
 - **Train.** A new line pushes every line above it up one slot together. Each
   line slides from wherever it is drawn right now (`chatStarts`), so a line
   arriving mid-slide continues the motion instead of restarting it. A new
@@ -1276,6 +1399,193 @@ transition start values, frame ordering); a change there still wants one live
 look under `npm run sim-sketch`.
 
 Reuse it for any list the room watches fill in real time.
+
+### Sketch board — `.sketch-frame`
+
+During a turn the wall belongs to the turn (`.board.sketch-turn`): the points
+sidebar is off it, and one layout holds the drawing and the reveal with the
+picture's box the same in both (`SketchBoard`; parts in
+`client/SketchParts.tsx`, rules in `client/sketch.ts`). A head row over the
+picture carries who draws, the blanks and the seconds left, and stops at the
+picture's right edge. The blanks are centred on the canvas whatever the
+drawer's name is, and a hint letter stands on its blank in the display face,
+uppercase, as the reveal word will (`.sketch-blanks`, on the phone too). Under it stands the easel. Beside it `.sketch-column` runs the wall's full height: the got-it rail
+on top, the chat under it, the small join code at the foot.
+
+- **Choosing** (`.sketch-choose`). The drawer is the subject: the name in its
+  colour at hero size, scaled by its length, over "Choosing a word" and the
+  seconds left as a small cyan clock.
+- **Got-it rail** (`SketchGot`, `.sketch-plate`). Each right guess stamps in a
+  plate (`fx-rubber-stamp`) on an opaque `--raise` ground with a brass edge,
+  one line: the place, the name in its identity colour, the time as a grey
+  readout with no plus sign (a plus reads as points), and `+points` in brass.
+  Cyan belongs to the clock alone.
+  A plate's size follows how many rows have landed, not how many players are
+  in the room (`plateStep`): large to six rows, mid to nine, then dense, where
+  the place and the time drop out and the plates' brass edges step down to a
+  hairline, so a full stack never outweighs the drawing or the holdout. All
+  plates step down together. The rail
+  takes the room of its rows and the chat takes the rest. The last row names
+  who is still guessing (`.is-rest`, chalk on `--panel`); two or fewer stand
+  in their colours on a row of the first plate's height however many plates
+  are above it (`.is-few`), and past four names it counts them
+  (`whoLine`). The row has one form at every count: centred, names joined by
+  a dot, then "still guessing". The easel pulses brass once for each right guess
+  (`.sketch-easel__pulse`).
+- **Empty canvas** (`.sketch-easel__who`). Until the first stroke the canvas
+  shows the drawer's name large in their colour, where the chooser's
+  name stood, so the eye has a place to stay through the cut; the first stroke
+  fades it.
+- **Clock** (`SketchClock`). The seconds at the right of the head row are the
+  one statement of the time (section 1, "One fact, one home"); no bar repeats
+  it. While more than a third of the turn is left the numeral rests at half
+  strength (`.sketch-frame.is-rest`); it stands in full cyan for the last
+  third, beats on each of the last five seconds and turns `--tally` for 3, 2
+  and 1 (`LAST_SECONDS`).
+- **Reveal** (`.sketch-call`, `revealTone`). The word slams on a solid
+  `--panel` band across the foot of the picture, so no stroke shows through a
+  letter, with the outcome's stamp on the band's top edge. The drawing
+  shrinks to 62% from the canvas's top edge (`.sketch-ink__art`), so the whole
+  picture stands above its word. One thing
+  first:
+  the head row's blanks clear at the reveal, so the band states the word once
+  (§1, "One fact, one home"). When the last right
+  guess arrives in the same frame as the reveal, its plate stamps first and
+  the band waits one stamp and a beat (`.is-late`, `--sketch-late`). Tone
+  follows the outcome. Somebody got it: brass word,
+  a brass "N got it" stamp, a brass edge. Time ran out on nobody: chalk word,
+  a `--tally` stamp and edge. The drawer passed: the word at 70% chalk and a
+  dim line, no gold and no red, so a skipped turn sits below a scored one. After 400 ms the drawer's payout joins the rail as its own
+  plate (the pen, "drew"); after a time-up the last row names who missed, dim
+  (`.is-missed`). At the reveal the rail's heading drops its count, which the
+  stamp on the band states: it reads "Points this turn", or "No points this
+  turn" when nobody scored. The stamp stands clear of the word's cap tops by
+  at least half its own height, and on a board under 800 px tall the drawing
+  shrinks to 54% so the stamp never touches it.
+- **Points** (`SketchStandings`). The night's standings before the match; the
+  match's points while a drawer chooses and on the results. The list is keyed
+  on its title, so the swap replaces the rows in one `fx-pop` entrance and no
+  score counts between the two lists. After a turn the list comes back with
+  the points as they stood before it, then counts up and re-sorts
+  (`holdScores`, `COUNT_AFTER_MS`): the reveal is the hit and the count is its
+  release. Places come from the wall's one place function (`placed`): none
+  while every score is 0, and tied scores share one.
+- **Results** (`.sketch-results`). The winner's name in `--brass-lit`,
+  centred, over one line that says the win and its total ("Wins Sketch with
+  612"); the name keeps a soft glow of its own colour and once landed it holds
+  still. The results carry no plus sign: a gain is the scores beat's to show. In the points list beside
+  it the winner's row is lit `--brass-lit` and the other rows sit at 60%.
+- **Light.** Sketch is a drawing board with a room guessing at it, and it has
+  no stage rig (section 1, "Each game is its own world"). While the drawer
+  draws, the canvas takes a work light in the drawer's colour: a wash that is
+  strongest at the top and a small spill at the edge. Each right guess pulses
+  the easel brass, the last seconds turn the numeral `--tally`,
+  and at the reveal the work light goes out: the easel's edge and the band's
+  wash take the outcome's colour, and a pass stays neutral. Text off the lit
+  object steps down to about 60%: the points list, the guesses, the places and
+  times on the plates, "still guessing" and the holdout row past two names.
+
+### Sketch phone
+
+- **Drawer, sideways** (`.sketch-side`). Beside the canvas, top to bottom: the
+  bar with the clock in it (`PhoneClock`: chalk seconds and a dim "SEC",
+  `--tally` in the last five), the word in brass, the got-it pips, the latest
+  wrong guess as one line that swaps in place (`MissLine`), two small hold
+  keys (clear, pass), and Undo as the largest key at the bottom where the
+  thumb rests. Every part has its height from the first frame.
+- **Got-it pips** (`GotPips`, `.sketch-pip`). "Got it · 3 of 5" and a pip for
+  each guesser in a stable order: an outline until that player has the word,
+  then filled in their colour with one pop. Up to six guessers a pip carries
+  the name; past six it is a dot.
+- **Guesser** (`GuessForm`). A wrong guess of the player's own shakes the
+  field once; the line under it keeps the last three tries as struck-through
+  text with no box (a box reads as a key), or "So close: word" in tungsten for
+  two seconds. The field and Send never move. A right
+  guess replaces the form with `+points` at hero size in brass, counting up,
+  over the place and the time (`RightGuess`); until the turn ends the picture
+  stays live above the pips and the room's latest wrong guesses (`MissFeed`).
+- **Word choice.** The heading and the sideways note sit at the foot of the
+  card, next to the three words, and the note is chalk: it warns of a full
+  turn of the screen.
+- **Reveal and results.** The reveal's heading is chalk and states the
+  outcome; under the picture this player's own result stands in one line: a
+  guesser's points and place at title size in brass (`+81 · 2nd`), "Missed
+  this one" dim, or for the drawer "3 of 5 got it" and the payout. The results
+  card gives the place in the match and its points as a plain total, brass
+  for first place and 60% chalk for every other so the points lead, and
+  the dial under it is labelled
+  "The night".
+- Blanks wrap between words, never inside one (`wordSpans`).
+
+### Title card — `.title-card`, `.title-phone`
+
+The card that opens every block, quiz or minigame, on the board and every
+phone at once: `TitleCard` in `client/TitleCard.tsx` and `TitlePhone` in
+`client/TitlePhone.tsx`, both drawn from `Wall.title`.
+
+**What it shows.** On the board, inside the quiz wall under the `house` light
+with the rig, status chips and sidebar in place: the running order strip
+(done blocks ticked and dimmed, the current one outlined, a window of
+seven with `+N` either side), the eyebrow ("First block", "Block 3 of 9",
+"Next"), the name at hero scale in tungsten (the one focal point, sized to fit
+the wall on one line), the goal, the stakes chip, then the cast: one plate per
+player in their colour with a Ready lamp, grouped under each side's name and
+colour ("vs" between two sides, crews in a grid of even columns whose rows stand about three times as far apart as a crew's own two plates, so each crew reads as a pair; a group with no colour keeps the space of a side's rule, so its plates stand level with the sides'), a member's
+role as a small word on the plate. A coloured side's name stands over a rule
+in that colour as wide as its plates, because plates wear player colours and
+only the rule says whose side they are on. A stakes line with a comma breaks
+at the comma, on the board and the phone (`Clauses`). The foot says what the card waits for, led by the Ready
+count while the match collects Ready. The setlist chip hides while the card is
+up. On the phone: the bar, eyebrow, name, the phone line, the stakes and the
+player's side ("You’re on Red with Ada and Nia", "Crew 2 · gunner, with Ada"),
+then the plunger: lit "Ready?" while the match collects Ready, unlit "Wait"
+with the card's wait line otherwise. The phone's stakes are a brass line with no outline, so an outline on the phone always means a button. The phone's name lands with `fx-zoom`
+from its left edge when the card's block changes. It fits 360×640 without scrolling, the
+plunger as large as the lobby's Test buzzer.
+
+**Ready.** The card collects Ready when `readyAsked` (`shared/legality.ts`) says
+phones have a Ready button: the night runs itself and the game is not Poker.
+The desk's count follows the same function, so the two agree. With a host
+driving, plates carry no lamp, the foot has no count and the phone's plunger
+is the unlit "Wait". The plunger asks "Ready?" and, once pressed, says "Ready"
+under its sunburst. A press toggles the player's Ready. On the board the plate fills
+in its colour and is pressed in place (`fx-squash`: a plate already on the
+wall never leaves it to light), its lamp goes hot and the count steps; each
+new Ready plays one `stamp` through `playSpaced`, and the card plays no other
+sound. Where a cast has coloured sides and a group still to pick one, a phone
+in that group has an unlit plunger that says "Pick a team" over "Join a team above" and its
+part's buttons are the lit ones; once the player has a side, the part's
+selected buttons are outlines, so the plunger is the phone's one filled warm
+shape.
+
+**Eye path** (§1, "How a frame is read"). Everything sits on one vertical axis, the centre of the wall
+under the point where the beams meet. The name is the largest and brightest
+thing on the wall; goal and stakes stack tight under it; the cast is one
+balanced mass under those (two sides flank the axis with "vs" on it, crews
+and the Poker table centre on it); the foot is last. The stakes chip is the
+only brass on the wall, plates carry colour with less light than the name,
+and the running order is the quietest thing: small, unlit, above the name.
+Nothing off the path moves or shines: the join code is small and dim (Board, §7).
+The name is the rig's object (`data-rig-target`; §1, "The light lands on its
+object"), and it alone is at full strength: the goal, the foot and the
+sidebar's names and scores stand at about 60% chalk while the card is up.
+
+**Entrance.** Three beats when the card's block changes: the name lands first,
+whole and on the axis (`fx-zoom`, from `--title-name-at`), while the running
+order and eyebrow fade in place; the goal and stakes rise under it; the cast rises
+from the axis outward from `--title-cast-at`, `--title-cast-step` apart, and
+the foot follows the last plate. The cast starts after the stakes have risen,
+and after a scores beat the sidebar fades back in last, once the cast is in,
+so nothing beside the axis changes while the name lands. A state update, or the match opening under a
+card already up, does not replay it: the cast regroups into its sides in
+place. Under reduced motion the card is simply there.
+
+**What a game adds.** Its registry row in `client/minigames.tsx` may carry
+`title`: `under` (a part under the goal on the board), `cast` (its own cast
+layout, placing the shared plates) and `phone` (a part under the phone's name,
+in place of the phone line and side). Poker draws the cast round an oval
+table in seat order and three gesture pictograms (`client/PokerTitle.tsx`);
+Phantom Ink puts its team pick on the phone.
 
 ### Set dressing — props on the studio floor
 
@@ -1358,7 +1668,12 @@ names; when a second game uses them, move them to a shared defs component.
 #### Phantom Ink
 
 Each team's page is a CRT set; each team's discarded prompts stack as paper
-slips on its set's outer side. Sun and Moon are `--team-sun` (`--id-1`) and
+slips on its set's outer side. The board keeps clear wall above its highest
+element and below its lowest, 44 px at 1080 and in proportion at other
+heights (`.ink-board` padding in `vh`); the sets give up the room, the monitor
+keeps its size. The small join code stands in the bottom-right corner in every
+frame of the match, its right edge on the game chip's right edge, and Moon's
+discard column ends above it; it fades out with the sets at the win. Sun and Moon are `--team-sun` (`--id-1`) and
 `--team-moon` (`--id-3`): identity hues, never signal ones. Set `--team` from
 the `--sun`/`--moon` modifiers. A peek letter is written in the page's team
 colour, and a peek row carries an eye. Typed guess letters are Plex Mono through
@@ -1366,6 +1681,103 @@ the `#ink-px` grid, so every letter takes one width (the condensed display face
 leaves a hole beside an I). Nothing moves under a writing finger: lobby columns
 pad with empty seats, the lobby button says one word, and the writer's Stop
 alert is always laid out and only hidden.
+
+**On the board.** The live row is the subject. A row is live while a clue is
+written, a guess spelled or a peek letter added, and for the second a wrong
+letter holds (`liveRow` is the only source). `.ink-head` is a band of fixed
+height (`--ink-band`), so the sets under it never move. While a row is live
+the band shows the monitor (`InkMonitor`, `.ink-monitor`): one tube with that
+row at `--ink-sig` height, its bezel in the colour of the set that holds the
+row, opened with `ink-tune`. A typed guess stands as tall as the call and steps down for a
+long word (`signalType`). The call stands stacked at the monitor's left: the
+team in its colour, then the action. With no live row the band shows the call
+alone, centred on one line. One dim line of names (`callLine`) sits under the
+band. The call, the bezel and the lit set's ring change together in one fade
+(`--fx-fade-dur`).
+
+The sets are the memory. The set on turn wears a ring and an underglow in its
+team colour (`.ink-set.is-on`), at 45% while the monitor is live; the other
+takes `.is-dim` (a translucent `--stage` shade, never `filter`, so its clues
+stay readable). Both are neutral during the word choice. The live row carries
+a small mark in its team's colour, and no row on Moon's set wears Sun's
+orange. A peek is the peeking team's turn and another set's row: the call
+reads "Peeking" for the pick and for the letter. While the team picks, its
+own set keeps its ring, as in a vote, and neither set is dimmed; the clues
+that can be picked glow on both sets and the other rows drop to 35%
+(`.is-target`). While the letter is added, the monitor's bezel takes the
+peeking team's colour, the one the call names; the letter keeps the colour of
+the set that holds the row, and that set wears the ring. Before a guess
+has its first letter the monitor is empty, so the guessing set keeps its clues
+at full brightness (`.ink-head.is-blank`). A discard column shows its label
+once it holds a slip. A player's touch on a row shows on the wall as a ring
+in their colour around that row's number, never over the letters and with no
+name.
+
+Stop is a hit: the call's second line cuts to "STOP" with one pop and no
+fade, and the monitor's bezel flares once and stays chalk until the writer
+ends the clue (`.is-stop`, `call.stop`).
+
+A wrong letter holds for a second (`MISS_HOLD_MS`; `--ink-hold` is set from
+it): the frame carries the last miss and its time, and while it is fresh
+(`heldMiss`) the monitor shows the guess with the wrong letter struck in
+`--tally` under "MISSED", with a red bezel, one flare and one shake, then the
+board crosses to the other team. After the hold the struck letter stays on its
+set in dim red. A board that loads after the hold shows the turn as it stands.
+A win clears the wall: the band, both sets, the discard columns and the join
+code fade out, so the word stands alone on flat `--stage` with no gradient
+under it. The secret word is spelled at the centre in `--brass-lit`, letter by
+letter, the brightest thing in the frame; then the team's name lands and its players'
+names rise one after another (`InkWin`). When the pad fills with no winner the
+word appears at once in chalk under "Nobody found it". The frozen workbench
+mounts the win finished.
+
+**On the phone.** A filled block is a control and a label is an outline:
+"Your move" on the now card is an outlined tag in the team's colour, like the
+role tag beside it, and the letter key ("First letter", "Next letter") has a
+face tinted in the team's colour with a chalk label. Every step opens with the now card (`NowCard`, `.ink-now`):
+the "Your move" tag on a tinted panel with a
+thick team edge, or "Waiting" dim on a hairline panel, then one sentence in
+the display face. `nowLine` is the only source of those sentences. A vote is a
+whole row (`VoteRow`, at least 3.5rem tall): a check slot, the body, and a
+fixed gutter at the right for teammates' pips and touch names, so a touch
+never covers a label and a vote never moves a target; a teammate's touch
+shows their name once. A clue offered for a peek carries its set's name in
+that set's colour. Prompts shown to a player who cannot pick them are plain
+text beside a rule, never a boxed card. In a list of clues to peek every
+stroke is chalk; the row's label carries its set's colour. Force says what it does ("Hold 2 s: take the leading
+vote"), is dark and dim until a vote exists, then takes a face tinted in the
+team's colour with a team-colour edge, and stays pinned at the foot of the
+screen under a long list of prompts (`.ink-vote__foot`, marked `data-overlap`
+because the list passes under it). Hold keys set `touch-action: none`, so a
+drifting thumb does not scroll the page mid-hold. The pad steps aside while
+the team picks a clue to peek. The writer adding a peek letter gets Done only
+once a stroke is added. Stop carries a dim line on why to press early; once
+pressed it stays as a dark red plate with "Stopped" readable at 60% chalk.
+For as long as the last miss shows, it leads the now card at the sentence's
+size with the wrong letter struck in `--tally`, and the sentence under it
+steps down. While a guess is spelled, the strip under the now card carries
+the blinking cursor after its last letter. Peek eyes on the pads take their
+row number's grey. The over card
+shows the secret word in brass with a brass edge and glow only on the winning
+team's phones; on the other team's phone and after a match nobody won the
+line that says who won leads in larger type and the word steps down to 60%
+chalk. Both teams' rows stay on screen under
+the step's controls as two compact tubes with the row in play tinted. The
+writer's strip and every row share one aspect (`ROW_ASPECT`), and "End clue:
+answer complete" sits at the far end of the strip from Undo and Done. When
+Stop is called the strip's edge turns chalk with a glow, as the board's monitor
+does, and "End clue" steps down so Done is the one lit key.
+
+**Light.** Phantom Ink is a dark room with two sets and a tube, and it has no
+stage rig (section 1, "Each game is its own world"). The room's light is its
+glass: the monitor's bezel and glow while a row is live, the acting set's
+outline otherwise, `--tally` on the monitor for the second a wrong letter
+holds, and the word's own bright brass at the win. Text off the lit object steps down
+to about 60%: the set behind a live monitor and the other team's set, where
+a past guess's heavy letters drop to 55% so they never outweigh the lit set's
+thin clues. The discard slips sit at 22%, paper and type together, and every
+slip but the newest is darkened to 40% of that, so a full column of paper
+stays darker than either set.
 
 #### Poker — the late room (`.felt`, `.poker-card`, `.poker-rail`)
 
@@ -1813,9 +2225,8 @@ with a room-scale slot per player, filling in that player's colour when they pic
 order, so the room sees who is still out but never what anyone chose, and the
 countdown is the seconds left, huge and faded behind the whole wall
 (`.board__countdown`); the grid is one sheet of smoked glass with outlined
-cells, so the numeral shows through it whole. Sketch uses the same countdown for a turn's seconds,
-but while drawing it sits on the drawing, centred and sized to it, over the
-drawing's opaque fill, so it looms through the picture. The row keeps its space at the reveal so the grid never
+cells, so the numeral shows through it whole. Sketch uses the same countdown while its drawer
+chooses a word; while drawing, its seconds sit in the head row. The row keeps its space at the reveal so the grid never
 moves. When the last pick lands, or the countdown runs out, the bar warms to
 brass for a beat (`.is- closed`, with a brass `fx-ripple`) so the room sees
 that everyone is in before it is told who was right. On the reveal each pick's
@@ -1909,15 +2320,24 @@ being read and the stamp must not sit over it; a payoff never retires. The
 rebound dwell under autoplay (`autoplay.reboundSec`, 4 s) is sized to that
 whole beat: at 2 s the voice comes back while the penalty is still landing.
 
-The QR is full size while the room is arriving (nobody yet, the lobby, a first
-block's introduction), with the join address printed under it for a phone that
-will not scan, scheme included, since a bare host typed into a phone tries http
-first and the server is https; then it shrinks to a corner. The standings win the sidebar: a
+The QR is full size, bright and pulsing only while the room is arriving (nobody
+yet, the lobby), with the join address printed under it for a phone that will
+not scan, scheme included, since a bare host typed into a phone tries http
+first and the server is https. From the first block's title card on it sits
+small in a corner at 45% (`.board__qr.is-dim`) and does not pulse, on the quiz
+wall and on every minigame's board: a white square is the brightest thing in
+any frame it is in, and a late phone still scans it. The finale's code, which
+points at the recap, is small and at full strength. The full-size code is the
+lobby's object for the rig (`data-rig-target`); the finale marks the place
+being called. The standings win the sidebar: a
 long lobby roster shrinks the code, never the list.
 Between questions it is still there for latecomers, just not eating the wall.
 A minigame board places the same small code (`JoinCode`) inside its own layout,
-clear of its field: shown throughout an untimed match, and at ready and results
-of a timed one. Tug of war draws its rope as a damped spring chasing the
+clear of its field: shown throughout an untimed match, and at results of a
+timed one. During a match it rests at 45% of full white, so it is never the
+brightest thing on the wall and a phone held close still reads it; on a results list (Bow, Tank
+battle, Tug of war) it stands in the wall's bottom-right corner, outside the list, so the eye
+running down the scores does not end on it. Tug of war draws its rope as a damped spring chasing the
 server's flag, and the verdict, the swing cues and a win at the mark follow the
 drawn flag, never the frame, so sound and crossing are one event.
 
@@ -1937,7 +2357,7 @@ never needs it, but the host glancing at the wall does.
 
 **The standings climb.** The standings mark
 the podium with `.rank` medals (1st/2nd/3rd in brass, silver, bronze); below
-third there is no number, because the order already says it. Names are Big
+third the place is in `--dim`. Names are Big
 Shoulders and scores are readouts. Once anyone has points the top row is
 brass-lit (`.row.is-top`), and so is every row tied with it. A row whose score
 changes takes a wash across the whole row (`--row-flash-dur`, brass up, tally
@@ -1986,95 +2406,181 @@ Two moments that sit above everything else. The **lobby** is a Test buzzer:
 the phone shows one buzzer ("Test buzzer", sub "Practice only · no points"),
 the board lists the roster with a Tested/Not yet chip, and a press lights the
 name for a moment with `fx-flash`, rings the card with an `fx-ripple` in the
-player's colour and plays a `stamp`. The **introduction** names the
-first block and its goal; the phone shows a "Waiting for the host" chip and no
-control. Neither is a round: no points, no readiness gate, no new keyframes.
+player's colour and plays a `stamp`. The **introduction** is the block's
+title card (§5) on every surface. The same card stays up after the
+introduction closes, or appears on its own with a host driving, and through a
+match waiting on Ready, until the block's first arm or its match starts. No
+game draws its own ready screen. Neither is a round: no points, no new keyframes.
 The board covers its old content while one is up; the QR and identity bars stay.
 Each surface claims only what the server saw: the board takes names and colours
 from the roster, never from practice receipts, and a phone says "Buzzer tested"
 only from its own receipt. The host's arrival block gates nothing on readiness.
 
-### Host — a control desk driven by the keyboard
+### Host — a control room driven by the keyboard
 
-The host is on a laptop and presses the same five controls all night, so every
-one has a key and shows it:
+The host is at a laptop and runs the night from the keys. The desk is one
+window with no page scroll: a top bar, three columns and a bottom strip. It is
+read the way section 1 says a frame is read ("How a frame is read"), and its
+subject is the go (section 9).
+
+**Left: what the room sees** (`.desk-wall`). The band (`.desk-band`) names the
+board's moment in canon words, lit by the board's light (`data-light`); while
+a player has the floor it shows that player's name in their colour, as the
+board does, with `Answering` under it; under it the clock as a cyan bar and
+readout with its name, then the value stepper. On first open and while the
+lobby is up a checklist sits here: the board open on the TV, phones joined,
+tonight's plan with Change. The pack question follows, the heard part in chalk
+and the rest dim, a choice question's options with the right one marked and
+their picks, and the answer in tungsten marked `only on this desk` until the
+board shows it. The question, the value stepper and the mode's chip show only
+when the moment can be a question: not during a match, a block that is a
+match, or after the setlist is spent, so the column never offers an answer to
+a question that is not in play. The reader (Pause, Stop, Read) and the typed
+line for the wall sit at the foot. With a drawer open the band drops to house light, since the
+host is not looking at the room through it.
+
+**Centre: what the host does next** (`.desk-go`). The card (`.desk-now`) names
+the moment: an eyebrow, a headline, short lines, and facts such as the answer
+and what was heard. Its left edge takes the answering player's colour. The
+headline is white when the host acts and paper-grey, on a quieter panel, when
+the host waits on the room. The answer appears on the card only for the
+question in play; a pack question the room has not been asked stays in the
+left column under `Up next`. A running match may put one meter on the card
+(Tug of war: a bar between the two sides, filled from the middle toward the
+leader in that side's colour, with the word `Level` in the bar while neither
+leads), so who is ahead is a picture and the headline stays the fixture.
+
+Under the card, always at the same place and height, sits either the slab or
+the plate. The slab (`.desk-slab`) is the go: one amber button carrying its
+`Space` cap, and `N` too when N calls the same step. While an answer is judged,
+Wrong stands beside it outlined in tally red with its penalty and `W`. For a
+moment after the go or the answering player changes the slab is a paler amber
+and the line under it says it is asleep, so a double tap cannot skip the step
+that just appeared. The plate (`.desk-plate`) is dashed and
+unlit and says "Nothing on Space" and why: the room can buzz, a match is on,
+the podium is running. A go the server would refuse is a plate too, titled
+with the step ("Arm is off") over the reason, so Space doing nothing has one
+shape. Any other step the server would refuse is dimmed and keeps its reason
+as a tooltip. A press of a refused step's key, Space included, or a click on
+it sends no message and puts the reason on the line under the slot in
+tungsten for a few seconds, because a host with a hand on the keyboard never
+sees a tooltip; that outlined line appears only as the answer to a press.
+When the refused press is Space itself the plate already holds the reason, so
+the line says only that nothing happened and which step is off. The slot is
+never lit for a refusal: amber in the slot means Space is live. When the night offers several steps and no single go
+(after the finale: Keep playing, Replay finale, New night), those steps take
+the slab's place.
+
+Directly below the slab or plate: the other steps (`.desk-also`) as plain
+buttons with their key caps, cancel and close as ghost buttons, in a row that
+keeps its place whether or not it holds a step; under it the line saying what
+happens next (`.desk-then`) and a short note. Undo has one home, the bottom
+strip: the centre never repeats which step Z would take back. Cancel
+match is the faintest of them, dim in a solid frame, so the one control that
+throws a match away is never the brightest thing in the centre while it runs.
+A dashed frame is kept for what does nothing: the plate and Undo while it is
+off. Open a duel is a menu there once a player is in and until the setlist is
+spent, and Skip block a button. When the night is over its three choices are
+three equal panels in the slab's place.
+
+**Right: the room** (`.desk-room`). The head names what the list is sorted by
+(`Room · by score`, `Room · match`, `Room · votes`) and how many are here. Each
+row is a player: rank, lamp, name, tag, the last award's delta and the score,
+edged in the player's identity colour; an away player dims. A rank is carried only by a score above zero, so
+players who have not scored are not ranked against each other. A tinted row
+means the moment is about that player: answering, in the pair a vote would
+seat, seated, drawing, to act. In a match with its own teams (Tug of war's two sides, Phantom Ink's
+Sun and Moon) the row's edge is the side's colour and the side's name stands
+beside the player's in that colour, an idle member included; the teams stand
+as one block per side, in score order inside it, and a player outside the
+match has no edge colour and sits dim. A Tank battle crew is one row naming
+both members (`Kai & Rex`), edged in the tank's colour; a solo tank is one
+name. On a team night the list stands one block per team: a quiet head line
+carries the team's name, place, score and last delta, its members stand
+under it as their own rows with their own tags, edged in the team's colour,
+and a player with no team follows the blocks with a row of their own. A
+player's own colour appears nowhere on a row that stands on a side. The
+tags:
+
+| Tag | Means |
+|---|---|
+| Lit, outlined | The player the go waits on: not tested, no pick yet, no vote yet, no team, not ready. Outlined only while some rows differ; when every player carries the same one it is plain paper, since the headline already counts them. A running match waits on its clock, so an idle player's word there (`no shot yet`, `not pulling`) is plain paper. A row holds one fact: a player with votes shows the votes, and the card's sub line names who has not voted |
+| Paper with a check | Done: tested, picked, guessed, ready |
+| Tungsten | Has the floor (`answering`), or is in the pair a vote would seat, or seated, or has the turn in a match (`drawing`, `to act`) |
+| Brass | Points: correct, right on a choice question, a match's top scorers |
+| Paper, tabular figures | A measurement or a count: `buzzed +40 ms`, a place, a vote count, a match word |
+| Paper | Watching a seated duel |
+| Red | Out: locked out of the question, out of a match, destroyed. Nothing else is red |
+
+While a host-picked duel waits for its pair, the rows are buttons; two picked
+rows offer Seat them.
+
+**Top bar** (`.desk-top`). The desk's lamp, the board's lamp (`No board open`
+when no TV has it), the setlist rail (`.desk-rail`, section 5), and the Games
+(`G`) and Players (`L`) buttons, brass while their drawer is open.
+
+**Bottom strip** (`.desk-tape`). Undo with its `Z` cap names the step it takes
+back, with the next steps after it in muted text. Each time a new step becomes
+the one Z takes back, the button flashes once (`fx-flash`). Once the box confirms an
+undo, `Took back …` stands beside it for a few seconds and Undo stays
+pressable. It is off during a match and offline, and says so. Mute (`M`), volume and music sit at the right.
+
+**Undo is server-side**, goes back 20 host actions, and names the one it takes
+back (`Correct · Bea +100`, `Removed Bea`, `Value 300`). A run of one setting
+(the value, one score, one player's name, the answer window, choice or reveal
+time, autoplay) is one step, so clicking the value stepper five times takes one
+Undo. Awarding points to the wrong player is the mistake a host actually makes.
+
+**Drawers** (`.desk-drawer`). Games and Players slide over the centre and right
+columns and leave the left column in view. The head names the drawer, says
+which keys are off and which still work while it is open, and has Close with
+`Esc`; Space presses the focused button or fold inside it. A line under the
+head says what is on the desk and what Space will do once the drawer closes;
+while a player has the floor that line is lit tungsten: `Bea has the floor.
+Esc to judge.` Games holds how the night runs, the setlist builder and one fold
+per game (`.host__game`), its labels in one column left of their fields and
+the setlist as a table under one header row; a refusal that covers the whole
+drawer (a round in flight) is said once at its top and the fields dim. Players
+is one row per player: lamp, name field, score stepper and a dim Remove, then
+a `Removed Bea` row with its own Undo while that removal is the newest
+step, then Play as teams with its team rows, Open lobby for a late phone, and
+Clear night. Clear night and Clear setlist are drawn quieter than the
+controls around them. `#games` and `#players` in the
+URL open them. The drawer spaces its blocks itself, so no control inside it
+sets its own margin. The teams switch and Add team sit together; a control
+separated from the switch that enables it reads as belonging to neither.
+
+**Offline.** When the desk loses the box, the card turns tungsten and reads
+`Desk offline`, how long ago and that the game carries on in the box; the
+plate says every key is off; Undo says it is off while offline; the top lamp
+reads `Desk offline` in tungsten.
+
+**Keys.** One table (`client/hostKeys.ts`) binds them, and every button shows
+its key's cap from it:
 
 | Key | Action |
 |---|---|
-| `Space` | The next thing to do: Correct when someone is judgeable, Arm when idle |
+| `Space` | The go |
+| `N` | Call it: Time up, Close picking, Close guessing, No verdict, Next question |
+| `R` | Again: Open the rebound now, Redo this question, Put both back in, Play again, Replay finale |
+| `A` | Arm by hand |
 | `C` | Correct |
-| `W`, `Shift` | Wrong (with penalty); `Shift` on an untaken rebound arms the next question |
-| `N` | Next question |
-| `Z` | Undo, on every tab |
+| `W`, `Shift` | Wrong, with the penalty |
+| `X` | Wrong, no penalty |
+| `P` | Pause or resume the reader |
+| `G`, `L` | Open or close Games, Players |
+| `Esc` | Close the drawer |
+| `Z` | Undo |
+| `M` | Mute |
 
-Shortcuts never fire while focus is in an input, a select, or a
-`contenteditable`, and never with a modifier held. `Z` is off only while a
-match counts down or plays, where a stray Undo would end it. `Space` does nothing while
-the buzzers are up, because re-arming there throws the question away. During a
-held rebound Reopen takes Correct's slot and `C` and `R` fire it, which is safe
-because the server's `rebound` changes nothing when no miss is held.
-
-The Play tab opens with the **on-the-board panel** (`.desk-wall`), one fixed
-height so nothing under it moves: on the left the board's moment as a display
-label in the board's light (its rail takes the same colour), a sub-line, the
-running countdown as a cyan readout with its name, what was heard with a
-`match` or `no match` chip, and how many phones are here; on the right the
-question being read or the next one in the pack, the heard part in chalk and
-the rest dim, clamped to three lines, a choice question's options with the
-right one in tungsten, and the answer in tungsten with an `only on this desk`
-chip until the board shows it. The panel names states in canon words: "Open",
-never "Live"; "Hold" for the beat before a rebound.
-
-**The lit control is the go.** One button on the Play tab takes the lit
-treatment (`btn--primary`, or `btn--go` for Correct): the step `goOf` names
-as the one that moves the night forward. Arm is lit only when arming is that
-step, Next question after a verdict, Read when a pack question is ready, Seat
-them when the vote has a pair, Close after a match's results. While the room is
-acting (buzzers open, picking, guessing, the hold, a match counting down or
-playing, the finale) nothing is lit; Cancel match is a plain button. A step
-the server would refuse is dimmed, with its reason in the notes under it,
-before anyone presses it. In a minigame's ready phase the names not yet ready
-sit under Start match, with the count of ready players, when phones show a Ready button (autoplay on, not Poker), and the match's headline sits above its rows.
-
-The "up" strip naming who Correct and Wrong land on stays dim until judging
-opens, so a lit name means the keys are live, and the judging notes always
-reserve two lines so the keys never move. While a duel has no pair yet, Arm is
-disabled, `Space` does nothing, and the arm note says to seat two or cancel. An Autoplay chip sits on the play
-strip whenever autoplay is on, since it moves the room without anyone touching
-it. A setlist asking for more questions than its pack holds shows tungsten, not
-tally: something to notice before the night, not a fault in the room.
-
-**Undo is server-side**, goes back 20 host actions, and names the one it takes
-back: under the bar's Undo button, in muted text, sits the newest step's label
-(`Correct · Bea +100`, `Removed Bea`, `Value 300`). With no history the button
-is disabled and no label shows. A run of one setting (the value, one score, one
-player's name, the answer window, choice or reveal time, autoplay) is one step,
-so clicking the value stepper five times takes one Undo. Awarding points to the
-wrong player is the mistake a host actually makes.
-
-The desk is three tabs (`.host__tabs`, current one railed brass) under one bar
-that always says what is running and holds Undo:
-
-- **Play** — the only page that changes with the room: the quiz desk, the match
-  desk while a minigame is up, or an "Open <minigame>" button when the setlist
-  sits on a minigame block. The quiz desk keeps compact live standings beneath
-  the buzz order; Players has score editing. Keys fire only here, and never
-  under a minigame, except `Z`, which works on every tab.
-- **Games** — how the night runs (direct play or setlist), the setlist builder,
-  then one fold per game (`.host__game`, a `<details name="game">` accordion):
-  the quiz (mode, pack, reading) and each minigame (its options and Open).
-  Under a setlist the minigame launchers hide, since the blocks name the
-  minigames and a launch by hand would step outside the plan.
-  Inside a fold every control is a desk-grammar field, so the controls of
-  every game sit in one column and each label's reason sits under it.
-- **Players** — roster, the minigame lobby's sides, teams, scores. Reachable
-  during a match, and the roster actions stay legal there. While a removal is
-  the newest undo step, the foot of the roster reads `Removed Bea` with its own
-  Undo button.
-
-Every block carries an eyebrow and the page spaces them itself, so no control
-inside it sets its own margin. The teams grouping and Add team sit together; a
-control separated from the switch that enables it reads as belonging to neither.
+`N` and `R` fire whichever of their steps the desk offers. `Shift` scores
+Wrong only when it is pressed and released alone within a second: another key
+down while it is held (`Shift`+`Tab`, a capital letter), a click, or a longer
+hold cancels it, so tabbing backward through the desk never scores a player.
+Keys never fire
+while focus is in a text field, a select or a `contenteditable`, never with a
+modifier held, and never while offline. With a drawer open only `Z`, `M`,
+`Esc`, `G` and `L` act.
 
 ### Phone — one object in one hand
 
@@ -2231,6 +2737,11 @@ waiting, as `navigator.vibrate` replaces a pattern.
 | A press on a buzzer that is not open | `refuse` `[12]` | `phone-refuse`: a dull tick |
 | Someone else's verdict | `verdict` `[20, 70, 20, 70, 20]` | — (the room hears the board) |
 
+Sketch and Phantom Ink play from the same table: `pick` as a stroke starts,
+on a vote row, a sent guess and a sent letter; `press` on Stop and when a hold
+completes; `award` on a right Sketch guess and on an Ink win; `refuse` on a
+wrong Sketch guess; `out` for the team whose letter was wrong.
+
 Low and long means bad news; short and high means go. You can tell them apart
 from another room. The cues are in [Sound](#sound).
 
@@ -2241,10 +2752,7 @@ the join screen are fixed to the viewport. The host desk and the board are not
 touched.
 
 Minigame phones keep the bar: name, link lamp and, where the game scores,
-the score (Poker carries name and lamp in its felt header). While the Ready bar
-is up the game surface is the screen minus the bar (one 3.5rem button plus its
-padding and safe-area inset; change them together), so no control sits under
-it. Sideways controls (the Tank controller, the Ink writer, the Sketch drawer)
+the score (Poker carries name and lamp in its felt header). Sideways controls (the Tank controller, the Ink writer, the Sketch drawer)
 hold the phone with its left edge down whatever autorotate does, so the field
 gets the long side. Sketch's guess field sits just under the drawing near the
 phone's middle, so the keyboard opens below it; a phone that shrinks for its
@@ -2284,6 +2792,12 @@ disagree, the code is what gets renamed.
 - **round / question / block** — a round is one arm-to-verdict cycle; a
   question is the pack content being read; a block is one segment of a
   setlist. A round is not a question is not a block.
+- **title card** — the card that opens a block: its name, goal, stakes, the
+  **running order** (the setlist drawn as a strip, never "the order"), the
+  **cast** (the players it names, grouped into sides where the game has them)
+  and what it waits for.
+- **scores beat** — the standings moment that closes a block: what each row
+  won in it, the climb, and one call.
 - **value / points / score** — `round.value` is what is at stake,
   `award.points` is what was awarded, `state.scores` is what has accumulated.
 - **pick / buzz** — a pick is a player's answer on a choice question
@@ -2363,12 +2877,23 @@ disagree, the code is what gets renamed.
   a player's number on a closest question (`round.guesses`), never a pick or a
   buzz; the drawer is the player drawing this Sketch turn.
   A Sketch turn is not a round.
+- **plate / got-it rail / holdout** — a plate is one right Sketch guess on
+  the board (place, name, time, points); the got-it rail is the column of
+  them; a holdout is a guesser who has not got it yet, named in the rail's
+  last row. The chat holds wrong guesses only.
+- **call / live row / monitor / now card** — in Phantom Ink the call is the
+  board's headline for the turn (team, action, names); the live row is the
+  one being written, spelled or added to; the monitor is the large tube at the
+  top of the board that shows it; a set is one team's tube of eight rows. The
+  now card is the phone's first line of every step ("Your move" or "Waiting",
+  then one sentence). A miss is a wrong letter in a guess; the hold is the
+  second the board keeps it.
 - **night / fact / milestone / recap card** — the night is the ledger of what
   happened since the room was last cleared; a fact is one entry in it; a
   milestone is the one-line recognition shown mid-night ("New leader: Dee");
   a recap card is one finale card (title, name, detail). A milestone's "leader"
   is the top of the standings, not `order[0]`, and only appears in its copy.
-- **game / quiz** — a game is anything on the host's Games tab: the quiz or a
+- **game / quiz** — a game is anything in the host's Games drawer: the quiz or a
   minigame. The quiz is the buzzer play, whichever mode it runs; "trivia" is
   one of those modes, never the whole quiz.
 

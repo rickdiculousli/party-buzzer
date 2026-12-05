@@ -7,13 +7,16 @@ import { bedIntensity, startBed, stopBed, type Bed, type Cue } from '../sound.ts
 import { FM, NUMERIC, PRODUCED, type Field } from '../cues.ts'
 import { Votes } from '../Votes.tsx'
 import { Spoken } from '../Spoken.tsx'
-import { Burst, CountUp, Glitch, Letters, useFlip } from '../fx.tsx'
-import { FaceOff, Finale, Standings } from '../Board.tsx'
+import { Burst, CountUp, Glitch, Letters } from '../fx.tsx'
+import { FaceOff, Finale } from '../Board.tsx'
 import { ClosestLine, closestStamp, closestStampDelay } from '../ClosestLine.tsx'
 import { formatNumber, lineScale, placeOn } from '../../shared/closest.ts'
 import { closestAwards } from '../../shared/scoring.ts'
 import type { ClosestWall, Tier } from '../../shared/wall.ts'
-import { useFinale } from '../useSocket.ts'
+import { useFinale, useScores } from '../useSocket.ts'
+import { ScoresBeat } from '../ScoresBeat.tsx'
+import { scoresLeft, scoresOf } from '../../shared/wall.ts'
+import type { State } from '../../shared/protocol.ts'
 import { ChipStack, Corral, Piece, PlayingCard } from '../PokerParts.tsx'
 import { chain, flop, gather, pitch, receive, scatter, street, sweep, toss, turnUp, CHIP_FACE, FOLD, RECEIVE, REVEAL, TOSS } from '../toss.ts'
 import { mulberry32 } from '../../shared/random.ts'
@@ -23,7 +26,9 @@ import { RevealPicture, RevealStakes } from '../RevealPicture.tsx'
 import type { RevealWall } from '../../shared/wall.ts'
 import { LIFTS, PILL_CAP } from '../reactions.ts'
 import { PHONE_SCENARIOS } from './phone-scenarios.tsx'
+import { INK_SCENARIOS } from './ink-scenarios.tsx'
 import { STAGE_SCENARIOS } from './stage-scenarios.tsx'
+import { SKETCH_SCENARIOS } from './sketch-scenarios.tsx'
 
 export type Dial =
   | { var: string; label: string; min: number; max: number; step: number; unit: string }
@@ -244,28 +249,6 @@ function RevealScene({ lead }: { lead: boolean }) {
   )
 }
 
-const NIGHT = [
-  { key: 'ada', label: 'Ada', color: 'var(--id-1)', before: 300, after: 300 },
-  { key: 'cy', label: 'Cy', color: 'var(--id-6)', before: 200, after: 200 },
-  { key: 'dee', label: 'Dee', color: 'var(--id-2)', before: 180, after: 180 },
-  { key: 'nia', label: 'Nia', color: 'var(--id-4)', before: 140, after: 240 },
-  { key: 'bo', label: 'Bo', color: 'var(--id-3)', before: 90, after: 190 },
-]
-
-function MatchCloseScene({ paid }: { paid: boolean }) {
-  const list = useRef<HTMLOListElement>(null)
-  useFlip(list, () => {})
-  const rows = NIGHT.map((r) => ({ key: r.key, label: r.label, color: r.color, score: paid ? r.after : r.before })).sort((a, b) => b.score - a.score)
-  return (
-    <aside class="board__side" style={{ width: '22rem' }}>
-      <div class="board__standings">
-        <p class="eyebrow">Standings</p>
-        <Standings rows={rows} list={list} />
-      </div>
-    </aside>
-  )
-}
-
 const PODIUM: Tier[] = [{ place: 1, names: ['Ada'], score: 900 }, { place: 2, names: ['Bo'], score: 700 }, { place: 3, names: ['Cy'], score: 400 }]
 
 function FinaleScene() {
@@ -289,6 +272,30 @@ function FinaleScene() {
         { id: 'minigame-1', title: 'Sketch', name: 'Ada', detail: '300 points' },
       ]}
     />
+  )
+}
+
+function BeatScene({ crowd = false }: { crowd?: boolean }) {
+  const [at] = useState(() => performance.now() + 400)
+  const names = crowd ? ['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jun', 'Kit', 'Maximiliana'] : ['Rick', 'Ada', 'Bo', 'Cy', 'Nia', 'Zed']
+  const before = crowd ? [900, 800, 700, 650, 600, 500, 400, 300, 200, 100, 100, 0] : [600, 400, 300, 100, 0, 0]
+  const gains = crowd ? [0, 0, 400, 0, 0, 500, 0, 0, 1000, 0, 0, 400] : [0, 700, 0, 700, 700, 0]
+  const room = {
+    grouping: 'solo',
+    teams: [],
+    players: names.map((name, i) => ({ id: name.toLowerCase(), name, hue: [7, 9, 8, 3, 6, 5][i % 6], connected: true })),
+    scores: Object.fromEntries(names.map((name, i) => [name.toLowerCase(), before[i]! + gains[i]!])),
+    scoresBeat: { id: 'harness', at, game: crowd ? 'trivia' : 'tug', winners: crowd ? [] : ['Ada', 'Cy', 'Nia'].map((name) => ({ key: name.toLowerCase(), name })), gains: Object.fromEntries(names.flatMap((name, i) => (gains[i] ? [[name.toLowerCase(), gains[i]!]] : []))) },
+  } as unknown as State
+  const now = () => performance.now()
+  const step = useScores(room.scoresBeat, now, true)
+  const scores = scoresOf(room)!
+  return (
+    <section class="board__wall">
+      {step !== 'over' && (
+        <ScoresBeat scores={scores} step={step} colorOf={(r) => `var(--id-${room.players.find((p) => p.id === r.key)!.hue})`} sound left={scoresLeft(room.scoresBeat, now())} />
+      )}
+    </section>
   )
 }
 
@@ -829,6 +836,8 @@ export const SCENARIOS: Scenario[] = [
   },
   ...STAGE_SCENARIOS,
   ...PHONE_SCENARIOS,
+  ...INK_SCENARIOS,
+  ...SKETCH_SCENARIOS,
   {
     id: 'vote',
     family: 'Signature',
@@ -936,19 +945,22 @@ export const SCENARIOS: Scenario[] = [
     ),
   },
   {
-    id: 'match-close',
-    label: 'The night after a match',
+    id: 'scores-beat',
+    label: 'The scores beat',
     family: 'Quiz',
-    note: 'A tug of war closed and gave the board back. The standings held the night as it stood before the match; now its points land on the winning side: Nia and Bo count up in brass with their deltas stamped beside the score; Nia slides from 4th to 2nd and Bo from 5th to 4th, each lifted with a rank chip for the length of the slide, and the rows they pass give way without popping.',
-    subject: '.row',
-    dials: [
-      ms('--rank-slide-dur', 1500, 'Slide'),
-      ms('--fx-flash-dur', 1200, 'Flash'),
-      amount('--rank-lift', 1, 1.2, 0.01, '', 'Lift'),
-      ms('--rank-chip-dur', 3000, 'Rank chip'),
-      ms('--fx-delta-dur', 3000, 'Delta'),
-    ],
-    render: (lead) => <MatchCloseScene paid={!lead} />,
+    note: 'Tug of war closed. The standings take the wall as they stood before it, top to bottom; the three winners\u2019 +700 chips land one row at a time as their scores count up; the rows climb to their new places, the top row landing last; Ada is called as the new leader over her row while the rest dim; then the rows leave bottom to top and the call stands alone.',
+    subject: '.beat__row, .beat__call, .beat__chip, .beat__hero',
+    dials: [],
+    render: (lead) => (lead ? <section class="board__wall" /> : <BeatScene />),
+  },
+  {
+    id: 'scores-beat-crowd',
+    label: 'The scores beat, twelve players',
+    family: 'Quiz',
+    note: 'A quiz block closed with twelve players in two columns. Gains count from the lowest final score up, so the last count is on the row that takes the top; that row alone lifts as it climbs with the light, lower rows slide flat; the call lands above it and the rows leave from last place to first.',
+    subject: '.beat__row, .beat__call, .beat__chip, .beat__hero',
+    dials: [],
+    render: (lead) => (lead ? <section class="board__wall" /> : <BeatScene crowd />),
   },
   {
     id: 'faceoff',

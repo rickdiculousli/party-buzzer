@@ -1795,6 +1795,7 @@ A motion-harness scenario as a contact sheet, for a critic who cannot watch it.
   node tools/qa/filmstrip.ts poker-deal                 # 12 frames across the move
   node tools/qa/filmstrip.ts poker-flop --frames 20 --out .qa/flop
   node tools/qa/filmstrip.ts poker-street --at 0,200,400,560,620,700
+  node tools/qa/filmstrip.ts sketch-last-seconds --live 7000 --every 250
 
 Starts its own Vite on a spare port, opens `anim.html` on the scenario in
 headless Chromium, waits for the moment to mount, pauses every animation on
@@ -1802,6 +1803,12 @@ the stage and steps them all to each sample time on one shared clock, so a
 frame is exactly what the room sees at that instant. Writes `sheet.png`
 (frames left to right, top to bottom, each captioned with its time) and
 `timing.json` (every animation's target, delay, duration and easing).
+
+`--live <ms>` is for a scene a JavaScript clock advances, where animations
+mount later from a timer: it pauses nothing and shoots the stage in real time
+from its first frame for `<ms>`, one shot every `--every` ms (150 by default),
+and `timing.json` lists each shot's elapsed time. The frames are real time, so
+two runs differ by a few milliseconds.
 
 The harness stage is a patch of felt, not the whole board, and sound is not
 captured. Timing, audio and touch feel still need a person.
@@ -1880,33 +1887,86 @@ through, for a critic who cannot sit at the laptop.
 Builds the client into a private directory (`--no-build` serves `dist/`),
 starts its own server on a spare port with a throwaway state file and a copy
 of `setlists/`, and opens one `/host` page per size beside a 1280x720 board.
-The first desk page is driven by real clicks and keys (Space, W, C, N, Z, the
-tabs, the Games folds, the setlist loader); five bot players press, vote and
-ready up through real sockets. The minigame stages run the `sim-*` tools
-against that server and shoot the desk at each phase change.
+The first desk page is driven by real keys and clicks (Space, A, C, W, N, Z,
+G, L and Esc for the drawers, the Games folds, the setlist loader); five bot
+players press, vote and ready up through real sockets. The minigame stages run
+the `sim-*` tools against that server and shoot the desk at each phase change.
 
-Stages, for `--only`: `first` (empty desk, each tab, lobby, idle), `round`
-(arm, buzzes, judging, an award and the undo label naming it, a miss and its
-rebound, two value steps taken back by one Z, a stall), `choice`, `duel` (Space
-pressed while the duel has no pair, votes, seating, a faceoff), `players`
-(remove, Z on the Players tab, the roster's own Undo line, a removed player's
-buzz, teams),
-`read`, `refused` (a start the server would refuse, dimmed with its reason
-before a press), `bow` (launched by hand from
-Games), `tug`, `tank`, `sketch`, `ink`, `poker`, `setlist` (build, load, run
-to the finale).
+Stages, for `--only`: `first` (empty desk, each drawer, lobby, idle), `round`
+(arm, buzzes, judging, the slab asleep after a verdict, an award and the undo
+label naming it, Players open while a player has the floor, a miss and its
+rebound, two value steps taken back by one Z, a stall, the stalled room with
+Time up as the go and Space on it), `choice`, `duel` (Space pressed while the
+duel has no pair, votes, seating, a faceoff), `players` (remove, Z with Players
+open, the roster's own Undo line, a removed player's buzz, teams), `read`,
+`refused` (a start the server would refuse, dimmed with its reason before a
+press), `bow` (launched by hand from Games), `tug`, `tank`, `sketch`, `ink`,
+`poker`, `setlist` (build, load, run to the finale), `offline` (fresh desk
+pages whose socket is cut, shot 3 s later).
 
-Per state it writes `NN-<state>.<size>.png` (what fits the window),
+Per state it writes `NN-<state>.<size>.png` (the window at that size),
 `NN-<state>.full.png` (the whole page of the first size),
 `NN-<state>.board.png` (the board at the same instant), and one row in
-`states.json`: page height, the status line, and every visible button with
-whether it is disabled, lit and below the fold. A stage that fails is logged
-and the tour carries on.
+`states.json`, read from the desk's `data-desk` hooks: the lamp, the band's
+label, the card's eyebrow and headline and whether it waits, the go and
+whether it is asleep, the plate, the line under the go, the open drawer, the
+room list's names and tags, and every visible button with whether it is
+disabled or lit. Its `fit` names, per size, whether the page scrolls, which
+hooked part clips its content, whether the drawer scrolls inside, and any
+button outside the window; the run ends by listing the shots that scroll, clip
+or push a button off. A shot waits out the slab's sleep unless sleep is what it
+shows. A stage that fails is logged and the tour carries on.
 
 Phantom Ink runs on `packs/ink-sample.txt` (`INK_SAMPLE=1` is set for the
 tour's server). The reader has no voice off macOS, so `read` shows the desk
-with fragments arriving at once. A desk that has lost its server is not shot.
-Timing, sound and how the keys feel still need a person.
+with fragments arriving at once. Timing, sound and how the keys feel still need
+a person.
+
+## tools/qa/night.ts
+
+A scripted setlist night shot at its seams: the lobby, each block change, the
+door into every minigame, a phone that drops and returns, and the finale. The
+tour covers the quiz's question moments; this covers what sits between blocks.
+
+  npm run qa:night                                   # every part, into .qa/night/
+  npm run qa:night -- --only manual --out .qa/seams
+  npm run qa:night -- --board 1280x720 --phone 360x640
+  INK_SAMPLE=1 npm run qa:night -- --only doors      # Phantom Ink opens without a pack file
+
+It empties `--out` before it shoots, so it refuses a folder outside `.qa/` and
+`cache/` that holds anything but an earlier capture of its own. Its temp build
+folder is removed when it exits, also on a failed build or an interrupt.
+
+Builds and serves the way the tour does (`--no-build` serves `dist/`), then
+opens a board, a host desk and three phone pages beside three bot players. One
+phone's socket can be cut and restored, so each seam is also shot from a phone
+that was away for it. It writes numbered PNGs per surface
+(`14-tug-ready.board.png`, `14-tug-ready.rick.png`), and for each film both a
+contact sheet (`21-match-close.board.film.png`) and its frames as JPEGs in a
+folder of the same number (`21-match-close/board.01300.jpg`), so a frame can be
+placed on a sheet of your own.
+
+Parts, for `--only`:
+
+- `manual`: a host drives a setlist of quiz, Tug of war, Bow and quiz blocks.
+  A question and then a match each change the leader, and the night ends in a
+  finale, a recap page, a guest who joins after the end, and reloads of a phone
+  and of the board.
+  The close of the first quiz block and of the Tug of war are filmed for
+  nine seconds on the board and two phones, long enough to hold the scores
+  beat and the hand-over to what follows. The Tug film starts on the match's
+  result, and `match-open` films the title card giving way to the match.
+- `auto`: the same seams with autoplay on: the title cards, a film of the Tug
+  title card's entrance as the scores beat ends, a film of three Ready lights
+  landing one after another, the card with half the players ready, the last
+  Ready presses through to the countdown (`auto-match-open`), and a match that
+  closes itself, filmed through its scores beat into the next title card.
+- `doors`: with no setlist, each minigame's title card in turn. A minigame
+  that does not open is logged and skipped.
+
+The lobby is always shot. Unlike the tour, `--only` chooses what plays. It
+exits 1 if any page logged an error. Like the tour, it shows order and rough
+length, not sound, haptics or a dropped frame.
 
 ## tools/qa/sheet.ts
 
@@ -1920,6 +1980,7 @@ spec file's directory. `cols` defaults to 2 and `width` to 2000 px; six frames
 of a desk at two columns stay readable. `fold` draws a dashed line at that
 pixel row of a whole-page shot, to show what a window of that height cuts off;
 `inset` lays a second image over the frame's bottom-right corner.
+`night.ts` imports `contactSheet` for its films.
 
 ## tools/qa/poker-tour.ts
 
@@ -1950,6 +2011,60 @@ shot. Stills are `NN-stage.board.png`, `.board-720.png`, `.phone.png` and
 
 Sound, haptics and feel under a thumb are not captured, and a film samples a
 few frames a second.
+
+## tools/qa/states.ts
+
+Frozen review states as one captioned contact sheet, for a critic who needs
+every state of a surface side by side.
+
+  npm run qa:states -- --list
+  npm run qa:states -- --name sketch-board board:sketch-choosing board:sketch-drawing="drawing, 2 of 5 got it"
+  npm run qa:states -- --name ink-phone --phone 360x640 phone:ink-clue:ada="writer" phone:ink-clue:bo="guesser"
+
+Each argument is `board:<scenario>` or `phone:<scenario>:<player>`, with an
+optional `=caption`; scenarios are the review workbench's, from
+`tools/review/fixtures.ts`. It starts the review Vite on a spare port, shoots
+each state in headless Chromium (boards at `--board`, 1920x1080 by default;
+phones at `--phone`, 390x844 by default, as a touch device at twice the
+density), and writes the frames to `<out>/<name>/` and the sheet to
+`<out>/<name>.png`, in the order given. `--out` defaults to `.qa/states`,
+`--cols` to 3 for boards and 6 for phones.
+
+A frozen state has no motion, sound or socket: use `tools/qa/drawn.ts` or
+`tools/qa/tour.ts` for what happens between two states.
+
+## tools/qa/drawn.ts
+
+A live Sketch or Phantom Ink match on the real surfaces, shot at every step
+and filmed across every change.
+
+  npm run qa:drawn -- sketch                 # into .qa/drawn/sketch/
+  npm run qa:drawn -- ink --tick 350         # into .qa/drawn/ink/; --tick is the bots' pace in ms
+  npm run qa:drawn -- sketch --board 1280x720 --phone 360x640 --out .qa/small
+
+The `--out` folder is emptied before the run. The tool refuses a folder that
+is not inside the repo's `.qa/` or `cache/`.
+
+Builds the client into a private directory (`--no-build` serves `dist/`
+instead), starts its own server on a spare port with a throwaway state file,
+and opens a board and phones in headless Chromium. It writes numbered PNGs per
+surface and films in the form `tools/qa/tour.ts` writes them, and each log line
+counts the synth voices each page started since the last capture.
+
+`sketch`: one phone joins beside five bots, a quiz question gives the night a
+score, and six turns play: the phone guesses wrong, close and right, draws a
+turn with real pointer input and undoes a stroke, one turn runs out of time
+and one is passed. It ends with the results, the host's close and the quiz
+board after it.
+
+`ink`: three phones join (one writer, two guessers) and `tools/sim-ink.ts`
+plays the other seats and the phones' moves through the protocol, with the
+built-in sample words. It shoots each step change, holds the win, closes the
+match itself and shoots the quiz board after it.
+
+Sound, haptics and feel under a thumb are not captured. A step that lasts
+less than a capture is named for the step the script saw, and the picture may
+already show the next one.
 
 ## tools/qa/link.ts
 
