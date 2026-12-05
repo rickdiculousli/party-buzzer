@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact'
-import { useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { quantizePoint, type ClientMsg, type InkPoint, type InkRowView, type InkTeamName, type MinigameFrame, type State } from '../shared/protocol.ts'
 import {
   DRAFT_MS, FORCE_MS, LETTER_TYPE, ROW_ASPECT, TEAM_LABEL, TOUCH_MS, draftCanUndo, draftStroke, draftUndo, liveDraft, lobbyColumns,
@@ -160,6 +160,8 @@ export function HoldButton({ label, onHeld, ms = FORCE_MS, disabled = false }: {
     timer.current = null
     setHolding(false)
   }
+  useEffect(() => { if (disabled) release() }, [disabled])
+  useEffect(() => release, [])
   return <button
     class={holding ? 'btn ink-force is-holding' : 'btn ink-force'}
     style={{ '--force-ms': `${ms}ms` } as Record<string, string>}
