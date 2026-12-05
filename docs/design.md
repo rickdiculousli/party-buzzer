@@ -2638,14 +2638,16 @@ player dims. The rank is the shared place the board and phones show (`placed`
 in `shared/scoring.ts`): a tie shares its place, nobody is placed until
 someone is above zero, and on a team night the teams are placed. A tinted row means the
 moment is about that player: answering, in the pair a vote would seat,
-seated, drawing, to act, or on the side whose move it is. In a match with its own teams (Tug of war's two
+seated, drawing, to act: one player, never a whole side. In a match with its own teams (Tug of war's two
 sides, Phantom Ink's Sun and Moon) the row's edge is the side's colour and
 the side's name stands beside the player's in that colour, an idle member
 included; the teams stand as one block per side, in score order inside it,
 and a player outside the match has no edge colour and sits dim. Where a game
 says one side has the move (Phantom Ink between turns) that side stands
-first on the tinted ground a player to act has, and the waiting side's rows
-are plain: no name dims for waiting its turn. A Tank battle
+first and both sides keep the same plain rows, since a block of lit rows
+makes the other side read as out; the headline names the side and the step
+(`Sun's turn · 3 of 6 voted`), and a member who has voted carries a small
+`voted` tag. No name dims for waiting its turn. A Tank battle
 crew is one row naming both members (`Kai & Rex`), edged in the tank's
 colour; a solo tank is one name. On a team night the list stands one block
 per team: a quiet head line carries the team's name, place, last delta and

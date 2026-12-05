@@ -38,7 +38,7 @@ export function DeskRoom({ state, cast, pick, onPick }: {
               )
             }
             const picked = pick.includes(row.key)
-            const cls = ['row', (row.up || row.tag?.kind === 'floor') && 'is-lead', (!row.connected || row.outside || row.tag?.kind === 'out') && 'is-quiet', picked && 'is-picked'].filter(Boolean).join(' ')
+            const cls = ['row', row.tag?.kind === 'floor' && 'is-lead', (!row.connected || row.outside || row.tag?.kind === 'out') && 'is-quiet', picked && 'is-picked'].filter(Boolean).join(' ')
             const body = <>
               {rank}
               <span class={row.connected ? 'lamp-dot is-on' : 'lamp-dot is-off'} />

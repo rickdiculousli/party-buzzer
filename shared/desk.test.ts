@@ -527,11 +527,12 @@ test('desk cast: a side comes from the host rows; a crew with no side is one row
   ], 'a match with no sides of its own keeps the night blocks, with match numbers on member rows')
 })
 
-test('desk cast: the rows of the side whose turn it is are marked up with no tag of their own, and the blocks follow the host rows\' order', () => {
+test('desk cast: the blocks follow the host rows\' order, and a side\'s done word marks only its own rows', () => {
   const s = room()
+  s.players[1]!.connected = true
   s.minigame = { id: 'ink', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b'] }
-  const rows = deskCastOf(s, [{ players: ['b'], tone: 'turn', side: { name: 'Moon', key: 'moon' } }, { players: ['a'], side: { name: 'Sun', key: 'sun' } }]).rows
-  assert.deepEqual(rows.map((r) => [r.key, r.up, r.tag]), [['b', true, undefined], ['a', undefined, undefined]])
+  const rows = deskCastOf(s, [{ players: ['b'], word: 'voted', tone: 'done', side: { name: 'Moon', key: 'moon' } }, { players: ['a'], side: { name: 'Sun', key: 'sun' } }]).rows
+  assert.deepEqual(rows.map((r) => [r.key, r.tag]), [['b', { text: 'voted', kind: 'done' }], ['a', undefined]])
 })
 
 test('desk cast: in a team match a row carries its team and colour, and a player outside the match is marked out', () => {

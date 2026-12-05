@@ -46,6 +46,8 @@ function shared(w: InkWorld, clock: Clock): InkShared {
   }
 }
 
+const voting = (step: InkStep) => step.at === 'choose' || step.at === 'offer' || step.at === 'peekPick'
+
 const teamName = (team: InkTeamName | null) => team === 'sun' ? 'Sun' : team === 'moon' ? 'Moon' : 'Nobody'
 
 export function inkTeamWord(step: InkStep, turn: InkTeamName, team: InkTeamName): string {
@@ -158,17 +160,20 @@ export function makeInk(load: () => InkCards | string, rand: () => number = Math
       const team = step.at === 'peekWrite' ? step.team : world.turn
       const text = step.at === 'choosing' ? 'Writers choosing their cards'
         : step.at === 'over' ? (step.winner === null ? 'Out of rows' : `${teamName(step.winner)} won`)
-        : `${teamName(team)} up · ${inkTeamWord(step, world.turn, team)}`
+        : voting(step) ? `${teamName(team)}'s turn · ${new Set(world.votes.map((v) => v.player)).size} of ${world.roster[team].guessers.length} voted`
+        : `${teamName(team)}'s turn · ${inkTeamWord(step, world.turn, team)}`
       return [{ text, role: 'headline' }]
     },
     hostRows(world) {
       const step = world.step
       const up = step.at === 'choosing' || step.at === 'over' ? null : step.at === 'peekWrite' ? step.team : world.turn
-      return (up ? [up, ...TEAMS.filter((team) => team !== up)] : TEAMS).map((team) => ({
-        players: [world.roster[team].writer, ...world.roster[team].guessers],
-        ...(team === up && { tone: 'turn' as const }),
-        side: { name: teamName(team), key: team },
-      }))
+      const voted = new Set(voting(step) ? world.votes.map((v) => v.player) : [])
+      return (up ? [up, ...TEAMS.filter((team) => team !== up)] : TEAMS).flatMap((team) =>
+        [world.roster[team].writer, ...world.roster[team].guessers].map((id) => ({
+          players: [id],
+          ...(voted.has(id) && { word: 'voted', tone: 'done' as const }),
+          side: { name: teamName(team), key: team },
+        })))
     },
     touchAudience(world, playerId, target) {
       if (!touchable(world, playerId, target)) return null

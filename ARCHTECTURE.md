@@ -630,10 +630,10 @@ their own:
   optional `tone` (`wait`, `done`, `out`, `turn`), which the minigame
   sets; a row with a word and no tone gets a plain tag, and so does `wait`,
   since a running match waits on its clock. `out` is a row out of play
-  (folded, busted, destroyed) and draws dim. A row whose `tone` is `turn`
-  takes the lit ground whether or not it has a word, so a side that is up is
-  lit as one player to act is; a game sends its rows with the side that is up
-  first, and a waiting side keeps plain rows. A match's sides reach the desk
+  (folded, busted, destroyed) and draws dim. `turn` with a word lights the
+  one player who acts. A game whose whole side acts sends its rows with that
+  side first and lights none; it marks a member who has done their part with
+  a `done` word (Phantom Ink's `voted`). A match's sides reach the desk
   only through a host row's
   optional `side` (`{ name, color?, key? }`), which the game's definition
   fills in `hostRows`; `shared/desk.ts` holds no game's naming or colour. A
