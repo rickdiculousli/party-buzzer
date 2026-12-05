@@ -76,6 +76,7 @@ export class Hub {
   private removed = new Set<PlayerId>()
   private timer: NodeJS.Timeout | undefined
   private revealTimer: NodeJS.Timeout | undefined
+  private announceTimer: NodeJS.Timeout | undefined
   private revealed = false
   private revealMs: number
   private collectMs: number
@@ -278,9 +279,19 @@ export class Hub {
     const say = () => {
       if (this.state.autoplay.on && this.state.arrival?.id === arrivalId) this.reader?.announce(line)
     }
+    this.announceClear()
     const wait = scoresLeft(this.state.scoresBeat, Date.now())
-    if (wait > 0) setTimeout(say, wait).unref?.()
-    else say()
+    if (wait <= 0) return say()
+    this.announceTimer = setTimeout(() => {
+      this.announceTimer = undefined
+      say()
+    }, wait)
+    this.announceTimer.unref?.()
+  }
+
+  private announceClear(): void {
+    clearTimeout(this.announceTimer)
+    this.announceTimer = undefined
   }
 
   private remember(step: UndoStep, before: GameSnapshot): void {
@@ -769,6 +780,7 @@ export class Hub {
 
   private changed(cause = 'change'): void {
     this.changes += 1
+    if (!this.state.scoresBeat) this.announceClear()
     if (this.restoring) return
     this.minigame?.refreshSides()
     this.trace(cause, this.state)
@@ -842,6 +854,7 @@ export class Hub {
   private nightClear(forgetMatch: boolean): void {
     for (const entry of this.night.values()) clearTimeout(entry.handle)
     this.night.clear()
+    this.announceClear()
     if (forgetMatch) this.nightMatch = undefined
   }
 

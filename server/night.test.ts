@@ -399,6 +399,26 @@ test('a player removed before the block closes leaves no gain in its beat', () =
   assert.equal(r.state.scoresBeat, undefined)
 })
 
+test('the announcement held for a scores beat is dropped when the beat is undone or cut short', () => {
+  const pending = (r: ReturnType<typeof room>) => (r.hub as unknown as { announceTimer?: unknown }).announceTimer !== undefined
+  const raised = () => {
+    const r = room({ introSec: 5 })
+    r.dispatch({ a: 'setSetlist', blocks: [TRIVIA, TRIVIA, TRIVIA] })
+    r.go()
+    winQuestion(r, 'ada')
+    r.dispatch({ a: 'next' })
+    assert.ok(r.state.scoresBeat && pending(r), 'the line waits behind the beat')
+    return r
+  }
+  const undone = raised()
+  undone.dispatch({ a: 'undo' })
+  assert.equal(pending(undone), false, 'undo drops it')
+  const cut = raised()
+  cut.dispatch({ a: 'clearNight' })
+  assert.equal(cut.state.scoresBeat, undefined)
+  assert.equal(pending(cut), false, 'an action that removes the beat drops it')
+})
+
 test('under autoplay the next introduction waits out the scores beat before its own introSec', () => {
   const r = room({ introSec: 5 })
   r.dispatch({ a: 'setSetlist', blocks: [TRIVIA, TRIVIA, TRIVIA] })
