@@ -251,21 +251,74 @@ test('desk cast: a running match shows its own numbers and no places', () => {
   assert.equal(n.eyebrow, 'Now · the match is running')
 })
 
-test('desk cast: in teams mode a duel that waits for its pair lists players, each with the team score', () => {
-  const s = room()
-  s.players[1].connected = true
+const teamNight = (s: State) => {
+  s.players = [{ id: 'c', name: 'Cy', hue: 3, connected: true, teamId: 'sun' }, { id: 'a', name: 'Ada', hue: 1, connected: true, teamId: 'sun' }, { id: 'b', name: 'Bo', hue: 2, connected: true, teamId: 'moon' }]
   s.grouping = 'teams'
-  s.teams = [{ id: 't1', name: 'Sun', color: '#fff' }, { id: 't2', name: 'Moon', color: '#000' }]
-  s.players[0].teamId = 't1'
-  s.players[1].teamId = 't2'
-  s.scores = { t1: 300, t2: 100 }
-  assert.deepEqual(deskCastOf(s, null).rows.map((r) => r.key), ['t1', 't2'])
+  s.teams = [{ id: 'sun', name: 'Sun', color: '#fa0' }, { id: 'moon', name: 'Moon', color: '#08f' }]
+  s.scores = { sun: 300, moon: 100 }
+}
+const look = (s: State) => deskCastOf(s, null).rows.map((r) => [r.key, r.head ?? false, r.tag?.text, r.score, r.place])
+
+test('desk cast: a team night stands one block per team, its head carrying the score and place, its members their own tags', () => {
+  const s = room()
+  teamNight(s)
+  assert.deepEqual(look(s), [
+    ['sun', true, undefined, 300, 1], ['c', false, undefined, null, null], ['a', false, undefined, null, null],
+    ['moon', true, undefined, 100, 2], ['b', false, undefined, null, null],
+  ])
+  const ada = deskCastOf(s, null).rows.find((r) => r.key === 'a')
+  assert.deepEqual([ada?.sideColor, ada?.side, ada?.playerId], ['#fa0', undefined, 'a'], 'a member is edged in the team colour and names no team')
+  s.duel = { rule: 'host-pick', pool: [], missed: [], seated: ['a', 'b'] }
+  assert.deepEqual(look(s).map((r) => r[2]), [undefined, 'watching', 'seated', undefined, 'seated'], 'the seated member is lit, not the first')
+  delete s.duel
+  armed(s)
+  s.round.phase = 'LOCKED'
+  s.round.order = [leader, { playerId: 'c', name: 'Cy', at: 5140, deltaMs: 40 }]
+  assert.deepEqual(look(s).map((r) => r[2]), [undefined, 'buzzed +40 ms', 'answering', undefined, undefined])
+  s.round = room().round
+  s.minigame = { id: 'bow', matchId: 'm', phase: 'results', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b', 'c'], results: [{ playerId: 'a', place: 1, points: 200, shots: 0 }, { playerId: 'c', place: 2, points: 100, shots: 0 }] }
+  const results = deskCastOf(s, null).rows
+  assert.deepEqual(results.map((r) => [r.key, r.tag?.text, r.delta]), [['sun', undefined, undefined], ['c', '2nd', 100], ['a', '1st', 200], ['moon', undefined, undefined], ['b', undefined, undefined]])
+  delete s.minigame
+  s.arrival = { kind: 'lobby', id: 'l', testedPlayerIds: ['c'] }
+  assert.deepEqual(look(s).map((r) => r[2]), [undefined, 'tested', 'not tested', undefined, 'not tested'], 'an untested member shows beside a tested one')
+})
+
+test('desk cast: on a team night a player with no team has a row after the blocks, and the count agrees', () => {
+  const s = room()
+  teamNight(s)
+  s.players.push({ id: 'd', name: 'Di', hue: 4, connected: true })
+  s.scores.d = 200
+  const c = deskCastOf(s, null)
+  assert.deepEqual(c.rows.map((r) => [r.key, r.score, r.place]), [['sun', 300, 1], ['c', null, null], ['a', null, null], ['moon', 100, 3], ['b', null, null], ['d', 200, 2]])
+  assert.equal(c.count, '4 of 4 here')
+  assert.equal(c.rows.filter((r) => !r.head).length, 4)
+})
+
+test('desk cast: a team award puts the delta on the head and the tag on the member who scored', () => {
+  const s = room()
+  teamNight(s)
+  s.round = { ...s.round, questionId: 'q', armedAt: 5000, award: { name: 'Ada', points: 200 } }
+  const rows = deskCastOf(s, null).rows
+  assert.deepEqual(rows.filter((r) => r.delta !== undefined || r.tag).map((r) => [r.key, r.delta, r.tag?.text]), [['sun', 200, undefined], ['a', undefined, 'correct']])
+})
+
+test('desk cast: in teams mode a duel that waits for its pair keeps the blocks, and member rows can be picked', () => {
+  const s = room()
+  teamNight(s)
   s.duelRules = [{ id: 'host-pick', name: 'Host picks two', entry: 'none', resolve: 'host' }]
   s.duel = { rule: 'host-pick', pool: [], missed: [] }
   const rows = deskCastOf(s, null).rows
-  assert.deepEqual(rows.map((r) => [r.playerId, r.score]), [['a', 300], ['b', 100]])
-  s.duel.seated = ['a', 'b']
-  assert.deepEqual(deskCastOf(s, null).rows.map((r) => r.key), ['t1', 't2'])
+  assert.deepEqual(rows.map((r) => [r.key, r.playerId]), [['sun', null], ['c', 'c'], ['a', 'a'], ['moon', null], ['b', 'b']])
+})
+
+test('desk cast: a match with sides of its own stands its sides, not the night teams', () => {
+  const s = room()
+  teamNight(s)
+  s.minigame = { id: 'tug', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b', 'c'], startsAt: 1000, endsAt: 31000 }
+  const red = { name: 'Red', color: '#e33' }
+  const rows = deskCastOf(s, [{ players: ['a'], score: 4, side: red }, { players: ['b'], score: 6, side: red }, { players: ['c'], score: 9, side: { name: 'Blue', color: '#33e' } }]).rows
+  assert.deepEqual(rows.map((r) => [r.key, r.side, r.head]), [['b', 'Red', undefined], ['a', 'Red', undefined], ['c', 'Blue', undefined]])
 })
 
 test('desk now: a duel vote names the leading pair and lights who has not voted', () => {
@@ -327,7 +380,9 @@ test('desk cast: a side comes from the host rows; a crew with no side is one row
   s.grouping = 'teams'
   s.teams = [{ id: 't', name: 'Owls', color: '#0aa' }]
   s.players[0].teamId = 't'
-  assert.deepEqual(cast([{ players: ['a'], score: 1 }]).map((r) => r.slice(0, 5)).sort(), [['a', 'Ada', 'Owls', '#0aa', undefined], ['b', 'Bo', undefined, undefined, undefined], ['c', 'Cy', undefined, undefined, undefined]])
+  assert.deepEqual(cast([{ players: ['a'], score: 1 }]), [
+    ['t', 'Owls', undefined, '#0aa', undefined, null], ['a', 'Ada', undefined, '#0aa', undefined, 1], ['b', 'Bo', undefined, undefined, undefined, null], ['c', 'Cy', undefined, undefined, undefined, null],
+  ], 'a match with no sides of its own keeps the night blocks, with match numbers on member rows')
 })
 
 test('desk cast: in a team match a row carries its team and colour, and a player outside the match is marked out', () => {

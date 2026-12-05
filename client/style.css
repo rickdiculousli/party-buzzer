@@ -1524,6 +1524,11 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-room .row__label { display: flex; align-items: baseline; gap: var(--s2); }
 .desk-room .lamp-dot { flex: none; }
 .desk-room .row__score { min-width: 2.75rem; text-align: right; flex: none; }
+.desk-room__team { display: flex; align-items: baseline; gap: 6px; padding: var(--s2) var(--s2) 0 calc(var(--s3) + 3px); font-size: var(--t-xs); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--paper); min-width: 0; }
+.desk-room__team:not(:first-child) { margin-top: var(--s2); }
+.desk-room__team-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--c); }
+.desk-room__team.is-quiet .desk-room__team-name { color: color-mix(in srgb, var(--c) 45%, var(--dim)); }
+.desk-room__team .row__score { letter-spacing: 0; font-size: var(--t-sm); color: var(--chalk); }
 .desk-room__empty { margin: 0; color: var(--dim); font-size: var(--t-sm); line-height: 1.5; }
 .desk-side { color: var(--paper); font-size: var(--t-xs); }
 .desk-side.is-team { font-size: var(--t-sm); font-weight: 600; color: var(--c); }

@@ -6,7 +6,7 @@ import { ordinal } from '../shared/recap.ts'
 const signed = (n: number) => (n > 0 ? `+${n}` : `−${-n}`)
 
 function colorOf(state: State, row: CastRow): string {
-  return row.playerId ? colorForPlayer(state, row.playerId) : state.teams.find((t) => t.id === row.key)?.color ?? 'var(--rule)'
+  return row.playerId ? colorForPlayer(state, row.playerId) : 'var(--rule)'
 }
 
 export function DeskRoom({ state, cast, pick, onPick }: {
@@ -25,10 +25,22 @@ export function DeskRoom({ state, cast, pick, onPick }: {
       {cast.rows.length === 0 ? <p class="desk-room__empty">Nobody yet. Names land here as phones join.</p> : (
         <ol class="desk-room__rows">
           {cast.rows.map((row) => {
+            const rank = <span class={row.place && row.place <= 3 ? `rank rank--${row.place}` : 'rank'}>{row.place ? ordinal(row.place) : ''}</span>
+            const delta = row.delta !== undefined && <span class={row.delta > 0 ? 'desk-delta is-up' : 'desk-delta is-down'}>{signed(row.delta)}</span>
+            if (row.head) {
+              return (
+                <li key={row.key} class={row.connected ? 'desk-room__team' : 'desk-room__team is-quiet'} style={{ '--c': row.sideColor ?? 'var(--paper)' }}>
+                  {rank}
+                  <span class="desk-room__team-name">{row.label}</span>
+                  {delta}
+                  <span class="row__score readout">{row.score ?? ''}</span>
+                </li>
+              )
+            }
             const picked = pick.includes(row.key)
             const cls = ['row', row.tag?.kind === 'floor' && 'is-lead', (!row.connected || row.out) && 'is-quiet', picked && 'is-picked'].filter(Boolean).join(' ')
             const body = <>
-              <span class={row.place && row.place <= 3 ? `rank rank--${row.place}` : 'rank'}>{row.place ? ordinal(row.place) : ''}</span>
+              {rank}
               <span class={row.connected ? 'lamp-dot is-on' : 'lamp-dot is-off'} />
               <span class="row__label">
                 {row.label}
@@ -36,7 +48,7 @@ export function DeskRoom({ state, cast, pick, onPick }: {
                 {!row.connected && <span class="desk-side">away</span>}
               </span>
               {row.tag && <span class={`desk-tag is-${row.tag.kind}`}>{row.tag.text}</span>}
-              {row.delta !== undefined && <span class={row.delta > 0 ? 'desk-delta is-up' : 'desk-delta is-down'}>{signed(row.delta)}</span>}
+              {delta}
               <span class="row__score readout">{row.score ?? ''}</span>
             </>
             return (

@@ -415,6 +415,7 @@ export type CastRow = {
   key: string
   label: string
   playerId: string | null
+  head?: true
   connected: boolean
   place: number | null
   side?: string
@@ -523,7 +524,8 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
     const crew = row.players.filter((id) => here.has(id))
     return row.side || crew.length < 2 ? [] : crew.map((id) => [id, crew] as const)
   }))
-  const night = new Map(state.grouping === 'teams' && sides.size === 0 ? state.teams.map((t) => [t.id, t]) : [])
+  const night = state.grouping === 'teams' && !(live && sides.size > 0) ? state.teams : []
+  const teamOf = new Map(state.players.flatMap((p) => night.some((t) => t.id === p.teamId) ? [[p.id, p.teamId!] as const] : []))
   const deltas = new Map<string, number>()
   if (mg?.phase === 'results') {
     for (const res of mg.results ?? []) if (res.points) deltas.set(res.playerId, res.points)
@@ -532,45 +534,48 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
     const key = state.grouping === 'teams' ? state.players.find((p) => p.id === who)?.teamId ?? who : who
     if (key) deltas.set(key, state.round.award.points)
   }
-  const teams = state.grouping === 'teams' && !live && (!state.duel || !!state.duel.seated)
   const lobby = state.arrival?.kind === 'lobby' || mg?.phase === 'ready'
-  const teamKey = new Map(state.grouping === 'teams' ? state.players.map((p) => [p.id, p.teamId ?? p.id]) : [])
-  const scored = (k: string) => state.scores[teamKey.get(k) ?? k] ?? 0
-  const base = teams
-    ? state.teams.map((t) => {
-        const members = state.players.filter((p) => p.teamId === t.id)
-        const tag = members.map((p) => tags.get(p.id)).find(Boolean)
-        return { key: t.id, label: t.name, playerId: null, connected: members.some((p) => p.connected), ...(tag && { tag }) }
-      })
-    : state.players.filter((p) => (crews.get(p.id)?.[0] ?? p.id) === p.id).map((p) => {
-        const tag = tags.get(p.id)
-        const crew = crews.get(p.id)
-        const team: Side | undefined = sides.get(p.id) ?? night.get(p.teamId ?? '')
-        return {
-          key: p.id, label: crew ? crew.map((id) => nameOf(state, id)).join(' & ') : p.name, playerId: p.id,
-          connected: crew ? state.players.some((o) => crew.includes(o.id) && o.connected) : p.connected, ...(tag && { tag }),
-          ...(team?.name && { side: team.name }),
-          ...(team?.color && { sideColor: team.color }),
-          ...(team?.key && { sideKey: team.key }),
-          ...(live && sides.size > 0 && !team && { out: true as const }),
-        }
-      })
+  const scored = (k: string) => state.scores[k] ?? 0
+  const people = state.players.filter((p) => (crews.get(p.id)?.[0] ?? p.id) === p.id)
+  const units = [...night.map((t) => t.id), ...people.filter((p) => !teamOf.has(p.id)).map((p) => p.id)]
+  const ranked = !live && !lobby && units.some((k) => scored(k) !== 0)
+  const finish = (row: Omit<CastRow, 'score' | 'place'>, score: number | null): CastRow => ({
+    ...row,
+    score,
+    place: ranked && units.includes(row.key) && scored(row.key) > 0 ? 1 + units.filter((o) => scored(o) > scored(row.key)).length : null,
+    ...(deltas.has(row.key) && { delta: deltas.get(row.key) }),
+  })
   const blocks = [...new Set([...sides.values()].map((s) => s.key ?? s.name))]
   const block = (row: CastRow) => blocks.includes(row.sideKey ?? row.side) ? blocks.indexOf(row.sideKey ?? row.side) : Infinity
-  const ranked = !live && !lobby && base.some((row) => scored(row.key) !== 0)
-  const rows: CastRow[] = base
-    .map((row): CastRow => ({
-      ...row,
-      score: live ? match.get(row.key) ?? null : scored(row.key),
-      place: ranked && scored(row.key) > 0 ? 1 + base.filter((o) => scored(o.key) > scored(row.key)).length : null,
-      ...(deltas.has(row.key) && { delta: deltas.get(row.key) }),
-    }))
+  const players = people
+    .map((p) => {
+      const tag = tags.get(p.id)
+      const crew = crews.get(p.id)
+      const side = sides.get(p.id)
+      const team = night.find((t) => t.id === teamOf.get(p.id))
+      return finish({
+        key: p.id, label: crew ? crew.map((id) => nameOf(state, id)).join(' & ') : p.name, playerId: p.id,
+        connected: crew ? state.players.some((o) => crew.includes(o.id) && o.connected) : p.connected, ...(tag && { tag }),
+        ...(side?.name && { side: side.name }),
+        ...((side?.color ?? team?.color) && { sideColor: side?.color ?? team?.color }),
+        ...(side?.key && { sideKey: side.key }),
+        ...(live && sides.size > 0 && !side && { out: true as const }),
+      }, live ? match.get(p.id) ?? null : team ? null : scored(p.id))
+    })
     .sort((a, b) => {
       const [g, h] = [block(a), block(b)]
       if (live && g !== h) return g - h
       const [x, y] = live ? [a.score ?? -Infinity, b.score ?? -Infinity] : [scored(a.key), scored(b.key)]
       return x === y ? (a.sideKey ?? a.side ?? '').localeCompare(b.sideKey ?? b.side ?? '') : y > x ? 1 : -1
     })
+  const rows = [
+    ...[...night].sort((a, b) => scored(b.id) - scored(a.id)).flatMap((t) => {
+      const members = players.filter((row) => teamOf.get(row.key) === t.id)
+      const on = state.players.some((p) => p.teamId === t.id && p.connected)
+      return [finish({ key: t.id, label: t.name, playerId: null, head: true, connected: on, sideColor: t.color }, live ? null : scored(t.id)), ...members]
+    }),
+    ...players.filter((row) => !teamOf.has(row.key)),
+  ]
   const connected = state.players.filter((p) => p.connected).length
   return {
     head: live ? 'Room · match' : state.duel && !state.duel.seated ? `Room · ${duelHead(state)}` : ranked ? 'Room · by score' : 'Room',
