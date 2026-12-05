@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { quantizePoint, type ClientMsg, type InkPoint, type InkRowView, type InkTeamName, type MinigameFrame, type State } from '../shared/protocol.ts'
 import {
-  DRAFT_MS, FORCE_MS, LETTER_TYPE, ROW_ASPECT, TEAM_LABEL, TOUCH_MS, ballotCells, ballotNames, ballotStep, draftCanUndo, draftStroke, draftUndo, liveDraft, lobbyColumns,
+  DRAFT_MS, FORCE_MS, LETTER_TYPE, NAME_UNITS, ROW_ASPECT, TEAM_LABEL, TOUCH_MS, ballotCells, ballotNames, ballotStep, draftCanUndo, draftStroke, draftUndo, liveDraft, lobbyColumns,
   letterAdvance, signalType, strokePath, type InkDraft, type LiveRow, type TimedTouch,
 } from './ink.ts'
 import { Letters } from './fx.tsx'
@@ -518,7 +518,7 @@ export function InkBallot({ state, frame, team }: { state: State; frame: InkFram
               style={{ '--id': colorForPlayer(state, id), '--chars': nameOf(id).length + 2.5 }}>{nameOf(id)}</li>
           })}
         </ul>
-        : <ul class="ink-ballot__cells">
+        : <ul class="ink-ballot__cells" style={{ '--row': NAME_UNITS[ballotStep(guessers.length)] }}>
           {cells.map((cell, i) => (
             <li key={cell.choice} class={`ink-ballot__cell${cell.leading ? ' is-leading' : voted ? ' is-dim' : ''}`}>
               <span class="ink-ballot__word">{cell.word}</span>

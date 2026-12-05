@@ -175,7 +175,7 @@ export function ballotCells(step: InkStepView, ballot: InkBallotView | null): Ba
   }))
 }
 
-const NAME_UNITS = { large: 27, mid: 24, dense: 20 }
+export const NAME_UNITS = { large: 27, mid: 24, dense: 20 }
 const TUBE_UNITS = 490
 const NAME_FLOOR = 16
 const NAME_AIR = 8
