@@ -419,7 +419,7 @@ export type CastRow = {
   place: number | null
   side?: string
   sideColor?: string
-  sidePlayer?: string
+  sideKey?: string
   out?: true
   tag?: CastTag
   delta?: number
@@ -501,21 +501,11 @@ function duelHead(state: State): string {
   return !rule || rule.resolve === 'votes' ? 'votes' : rule.entry === 'volunteer' ? 'volunteers' : 'duel'
 }
 
-type Side = { name: string; color: string } | { name: string; player: string }
+type Side = { name?: string; color?: string; key?: string }
 
 function sidesOf(state: State, hostRows: HostRow[] | null): Map<string, Side> {
-  const sides = new Map<string, Side>()
-  const mg = state.minigame
-  const name = (id: string) => state.players.find((p) => p.id === id)?.name ?? ''
-  for (const [id, team] of Object.entries(mg?.lobby?.teams ?? {})) sides.set(id, { name: team[0].toUpperCase() + team.slice(1), color: `var(--team-${team})` })
-  if (!hostRows) return sides
-  for (const crew of mg?.crews ?? []) {
-    const solo = crew.driver === crew.gunner
-    sides.set(crew.driver, { name: solo ? '' : `with ${name(crew.gunner)}`, player: crew.driver })
-    sides.set(crew.gunner, { name: solo ? '' : `with ${name(crew.driver)}`, player: crew.driver })
-  }
-  for (const row of hostRows) for (const id of row.players) if (row.side) sides.set(id, row.side)
-  return sides
+  if (!hostRows) return new Map(Object.entries(state.minigame?.lobby?.teams ?? {}).map(([id, key]) => [id, { key }]))
+  return new Map(hostRows.flatMap((row) => row.side ? row.players.map((id) => [id, row.side!] as const) : []))
 }
 
 export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
@@ -528,6 +518,11 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
   const match = new Map<string, number | undefined>()
   if (live) for (const row of hostRows ?? []) for (const id of row.players) match.set(id, row.score)
   const sides = sidesOf(state, live ? hostRows : null)
+  const here = new Set(state.players.map((p) => p.id))
+  const crews = new Map((live ? hostRows ?? [] : []).flatMap((row) => {
+    const crew = row.players.filter((id) => here.has(id))
+    return row.side || crew.length < 2 ? [] : crew.map((id) => [id, crew] as const)
+  }))
   const night = new Map(state.grouping === 'teams' && sides.size === 0 ? state.teams.map((t) => [t.id, t]) : [])
   const deltas = new Map<string, number>()
   if (mg?.phase === 'results') {
@@ -547,18 +542,21 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
         const tag = members.map((p) => tags.get(p.id)).find(Boolean)
         return { key: t.id, label: t.name, playerId: null, connected: members.some((p) => p.connected), ...(tag && { tag }) }
       })
-    : state.players.map((p) => {
+    : state.players.filter((p) => (crews.get(p.id)?.[0] ?? p.id) === p.id).map((p) => {
         const tag = tags.get(p.id)
-        const team = sides.get(p.id) ?? night.get(p.teamId ?? '')
+        const crew = crews.get(p.id)
+        const team: Side | undefined = sides.get(p.id) ?? night.get(p.teamId ?? '')
         return {
-          key: p.id, label: p.name, playerId: p.id, connected: p.connected, ...(tag && { tag }),
+          key: p.id, label: crew ? crew.map((id) => nameOf(state, id)).join(' & ') : p.name, playerId: p.id,
+          connected: crew ? state.players.some((o) => crew.includes(o.id) && o.connected) : p.connected, ...(tag && { tag }),
           ...(team?.name && { side: team.name }),
-          ...(team && ('color' in team ? { sideColor: team.color } : { sidePlayer: team.player })),
+          ...(team?.color && { sideColor: team.color }),
+          ...(team?.key && { sideKey: team.key }),
           ...(live && sides.size > 0 && !team && { out: true as const }),
         }
       })
-  const blocks = [...new Set([...sides.values()].flatMap((s) => 'color' in s ? [s.name] : []))]
-  const block = (row: CastRow) => row.sideColor && row.side && blocks.includes(row.side) ? blocks.indexOf(row.side) : Infinity
+  const blocks = [...new Set([...sides.values()].map((s) => s.key ?? s.name))]
+  const block = (row: CastRow) => blocks.includes(row.sideKey ?? row.side) ? blocks.indexOf(row.sideKey ?? row.side) : Infinity
   const ranked = !live && !lobby && base.some((row) => scored(row.key) !== 0)
   const rows: CastRow[] = base
     .map((row): CastRow => ({
@@ -571,7 +569,7 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
       const [g, h] = [block(a), block(b)]
       if (live && g !== h) return g - h
       const [x, y] = live ? [a.score ?? -Infinity, b.score ?? -Infinity] : [scored(a.key), scored(b.key)]
-      return x === y ? (a.sidePlayer ?? a.side ?? '').localeCompare(b.sidePlayer ?? b.side ?? '') : y > x ? 1 : -1
+      return x === y ? (a.sideKey ?? a.side ?? '').localeCompare(b.sideKey ?? b.side ?? '') : y > x ? 1 : -1
     })
   const connected = state.players.filter((p) => p.connected).length
   return {

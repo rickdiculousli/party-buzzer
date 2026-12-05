@@ -226,7 +226,8 @@ test('desk now: a start the server would refuse is grey and names the players wi
   assert.equal(n.headline, '1 of 2 on a team')
   assert.equal(n.sub, 'Cy has not picked a team.')
   assert.deepEqual(tagOf(s, 'c'), { text: 'no team', kind: 'wait' })
-  assert.equal(deskCastOf(s, null).rows.find((r) => r.key === 'a')?.side, 'Sun')
+  const a = deskCastOf(s, null).rows.find((r) => r.key === 'a')
+  assert.deepEqual([a?.side, a?.sideKey, a?.sideColor], [undefined, 'sun', undefined], 'the desk passes the lobby key on and builds no name or colour from it')
 })
 
 test('desk cast: a running match shows its own numbers and no places', () => {
@@ -309,19 +310,24 @@ test('desk cast: a waited-on tag is outlined only while some rows differ', () =>
   assert.deepEqual([tagOf(s, 'a'), tagOf(s, 'b')], [{ text: 'tested', kind: 'done' }, { text: 'not tested', kind: 'wait' }])
 })
 
-test('desk cast: lobby teams, crews and night teams give player rows their side', () => {
+test('desk cast: a side comes from the host rows; a crew with no side is one row naming everyone in it', () => {
   const s = room()
   s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true })
-  const side = (rows: HostRow[]) => deskCastOf(s, rows).rows.map((r) => [r.key, r.side, r.sideColor ?? r.sidePlayer, r.out]).sort()
+  const cast = (rows: HostRow[]) => deskCastOf(s, rows).rows.map((r) => [r.key, r.label, r.side, r.sideColor ?? r.sideKey, r.out, r.score])
   s.minigame = { id: 'ink', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b'], lobby: { teams: { a: 'sun', b: 'moon' }, volunteers: [], ready: [] } }
-  assert.deepEqual(side([{ players: ['a'] }, { players: ['b'] }]), [['a', 'Sun', 'var(--team-sun)', undefined], ['b', 'Moon', 'var(--team-moon)', undefined], ['c', undefined, undefined, true]])
+  assert.deepEqual(cast([{ players: ['a'], side: { name: 'Sun', key: 'sun' } }, { players: ['b'], side: { name: 'Moon', key: 'moon' } }]), [
+    ['a', 'Ada', 'Sun', 'sun', undefined, null], ['b', 'Bo', 'Moon', 'moon', undefined, null], ['c', 'Cy', undefined, undefined, true, null],
+  ])
   s.minigame = { id: 'tank', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b', 'c'], crews: [{ id: 'k', driver: 'b', gunner: 'a' }, { id: 'l', driver: 'c', gunner: 'c' }] }
-  assert.deepEqual(side([{ players: ['b', 'a'], score: 2 }, { players: ['c'], score: 1 }]), [['a', `with ${s.players[1].name}`, 'b', undefined], ['b', `with ${s.players[0].name}`, 'b', undefined], ['c', undefined, 'c', undefined]])
+  const tanks = deskCastOf(s, [{ players: ['b', 'a'], score: 2, word: 'destroyed', tone: 'bad' }, { players: ['c'], score: 1 }]).rows
+  assert.deepEqual(tanks.map((r) => [r.key, r.label, r.playerId, r.connected, r.side, r.out, r.score, r.tag?.text]), [
+    ['b', 'Bo & Ada', 'b', true, undefined, undefined, 2, 'destroyed'], ['c', 'Cy', 'c', true, undefined, undefined, 1, undefined],
+  ], 'the driver leads the row and lends it its colour, the number shows once')
   s.minigame = { id: 'bow', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b', 'c'] }
   s.grouping = 'teams'
   s.teams = [{ id: 't', name: 'Owls', color: '#0aa' }]
   s.players[0].teamId = 't'
-  assert.deepEqual(side([{ players: ['a'], score: 1 }]), [['a', 'Owls', '#0aa', undefined], ['b', undefined, undefined, undefined], ['c', undefined, undefined, undefined]])
+  assert.deepEqual(cast([{ players: ['a'], score: 1 }]).map((r) => r.slice(0, 5)).sort(), [['a', 'Ada', 'Owls', '#0aa', undefined], ['b', 'Bo', undefined, undefined, undefined], ['c', 'Cy', undefined, undefined, undefined]])
 })
 
 test('desk cast: in a team match a row carries its team and colour, and a player outside the match is marked out', () => {
