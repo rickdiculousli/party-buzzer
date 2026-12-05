@@ -326,6 +326,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     }
   }
   const SKETCH_LONG = SKETCH_CROWD.slice(0, 7).map((player, i) => ({ ...player, name: ['Maximiliana', 'Bartholomew', 'Christabella', 'Dimitrios', 'Evangeline', 'Fitzgerald', 'Guinevere'][i] }))
+  const SKETCH_MAXI = SKETCH_PLAYERS.map((player) => player.id === 'cy' ? { ...player, name: 'Maximiliana' } : player)
   const sketchResults = sketchState(sketchSession('results', [
     { playerId: 'cy', points: 612, shots: 0 },
     { playerId: 'ada', points: 540, shots: 0 },
@@ -773,6 +774,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.wait(80)
     }, SKETCH_CROWD),
     build('sketch-results', 'Sketch results', sketchResults, at()),
+    build('sketch-results-long', 'Sketch results, one winner with an eleven-letter name', sketchState(sketchResults.minigame!, SKETCH_MAXI), at()),
     build('sketch-results-crowd', 'Sketch results, twelve players', sketchState(sketchSession('results',
       SKETCH_CROWD.map((player, i) => ({ playerId: player.id, points: Math.max(0, 640 - i * 57), shots: 0 })), SKETCH_CROWD), SKETCH_CROWD), at()),
     build('sketch-results-tie', 'Sketch results, two long names share the win', sketchState(sketchSession('results',

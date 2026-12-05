@@ -57,13 +57,13 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
     const stamp = winLine(Object.values(totals))
     const top = leaders(totals)
     const winners = rowsOf(totals).filter((r) => top.includes(r.key)).map((r) => r.label)
-    return <Wall chips={[place]} mood={stamp ? 'is-win' : 'is-idle'} join={join} easel={<>
+    return <Wall chips={[place]} mood="is-win" join={join} easel={<>
       <SketchInk strokes={[]} live={null} />
       <div class="sketch-win">
-        {stamp && <p class="board__award">{stamp}</p>}
+        {stamp && <p class="board__award" style={{ '--chars': stamp.length }}>{stamp}</p>}
         {stamp
-          ? <p key="winner" class="board__hero is-awarded sketch-win__name" style={{ '--chars': winChars(winners) }}>{winners.join('\u00a0& ')}</p>
-          : <p class="board__idle">Match over</p>}
+          ? <p key="winner" class="board__hero is-awarded sketch-win__name" style={{ '--chars': winChars(winners) }} data-handover-headline>{winners.join('\u00a0& ')}</p>
+          : <p class="board__idle" style={{ '--chars': 10 }} data-handover-headline>Match over</p>}
       </div>
     </>}>
       <SketchPoints rows={rowsOf(totals)} lit={top} />
