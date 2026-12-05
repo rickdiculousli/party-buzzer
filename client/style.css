@@ -3294,7 +3294,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-column > .board__qr { grid-column: 2; grid-row: 2; align-self: end; margin: 0; }
 .sketch-wait { animation: fx-fade var(--base) var(--ease) calc(var(--base) * 2) backwards; grid-column: 3; justify-self: end; margin: 0; display: flex; align-items: baseline; gap: var(--s4); font: 600 var(--t-xl)/1 var(--display); color: color-mix(in srgb, var(--chalk) 60%, var(--stage)); white-space: nowrap; }
 .sketch-wait__n { min-width: 2ch; text-align: right; font: 800 var(--head-h)/1 var(--display); color: color-mix(in srgb, var(--cyan) 50%, var(--stage)); }
-.sketch-frame:not(.is-won, .is-none, .is-pass) .sketch-got:not(.sketch-tally) { animation: fx-fade var(--base) var(--ease) var(--base) backwards; }
+.sketch-frame:not(.is-won, .is-none, .is-pass) .sketch-got:not(.sketch-tally) { animation: fx-fade var(--base) var(--ease) backwards; }
 .sketch-tally .sketch-plate { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "place name pts"; background: var(--panel); box-shadow: inset 0 0 0 1px var(--rule); }
 .sketch-tally .sketch-plate { position: relative; isolation: isolate; }
 .sketch-tally .sketch-plate::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in oklab, var(--brass) 16%, var(--raise)); box-shadow: inset 0 0 0 2px var(--brass); opacity: 0; transition: opacity var(--base) var(--ease) calc(var(--base) * 2); }

@@ -3,7 +3,7 @@ import type { MinigameBoardProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { useRef } from 'preact/hooks'
 import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchPoints, SketchStandings, useSketchCues, useSketchStrokes, type SketchRow } from './SketchParts.tsx'
-import { SKETCH_RULES, leadChange, leaders, revealBeat, revealTone, secondsLeft, turnBefore, winChars, winLine } from './sketch.ts'
+import { SKETCH_RULES, justPicked, leadChange, leaders, revealBeat, revealTone, secondsLeft, turnBefore, winChars, winLine } from './sketch.ts'
 import { JoinCode } from './JoinCode.tsx'
 import { colorForPlayer, playerName, setlistPosition, standings } from './ui.ts'
 
@@ -87,7 +87,8 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   const choosing = sketch.step === 'choosing'
   const drawing = sketch.step === 'drawing'
   const beat = sketch.step === 'reveal' ? revealBeat(sketch.endsAt, sketch.serverTime) : null
-  const tally = choosing || beat === 'before' || beat === 'count'
+  const drawMs = (session.options.drawSec ?? 80) * 1000
+  const tally = choosing || (drawing && justPicked(sketch.endsAt, sketch.serverTime, drawMs)) || beat === 'before' || beat === 'count'
   const lit = beat === 'count' ? leadChange(turnBefore(sketch), sketch.scores) : []
   const drawerName = nameOf(sketch.drawer)
   const drawer = <span class="sketch-name" style={{ '--id': colorOf(sketch.drawer) }}>{drawerName}</span>
@@ -97,7 +98,6 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   if (seen.current.turn !== turnKey) seen.current = { turn: turnKey, seq: newest }
   if (drawing) drawn.current = { turn: turnKey, seq: newest }
   const late = !!sketch.word && drawn.current.turn === turnKey && newest > drawn.current.seq
-  const drawMs = (session.options.drawSec ?? 80) * 1000
   const resting = drawing && sketch.endsAt - sketch.serverTime > drawMs / 3
   if (!choosing && (strokes.length || sketch.live?.length)) signedTurn.current = turnKey
   const signed = signedTurn.current === turnKey

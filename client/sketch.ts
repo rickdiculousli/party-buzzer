@@ -129,6 +129,9 @@ export function wordSpans(text: string): { from: number; chars: string[] }[] {
   }).filter((span) => span.chars.length)
 }
 
+export const PICK_HOLD_MS = 160
+export const justPicked = (endsAt: number, now: number, drawMs: number) => drawMs - (endsAt - now) < PICK_HOLD_MS
+
 export const REVEAL_MS = 5_000
 const PLATES_MS = 2_400
 const COUNT_FROM_MS = 3_000

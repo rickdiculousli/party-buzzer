@@ -1,7 +1,8 @@
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { REVEAL_TICKS, STEP_MS } from '../server/minigames/sketch/world.ts'
-import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtTime, leadChange, leaders, plateStep, pushChat, REVEAL_MS, revealBeat, turnBefore, winLine, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView, winChars } from './sketch.ts'
+import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtTime, justPicked, leadChange, PICK_HOLD_MS, leaders, plateStep, pushChat, REVEAL_MS, revealBeat, turnBefore, winLine, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView, winChars } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
@@ -137,6 +138,12 @@ test('the reveal shows the turn\'s plates, then the totals before the turn, then
   assert.deepEqual([0, 2_399].map(at), ['plates', 'plates'])
   assert.deepEqual([2_400, 2_999].map(at), ['before', 'before'])
   assert.deepEqual([3_000, 4_990, 6_000].map(at), ['count', 'count', 'count'])
+})
+
+test('the points hold the column for the first beat of a drawing, a beat as long as --base', () => {
+  const at = (into: number) => justPicked(10_000 + 80_000, 10_000 + into, 80_000)
+  assert.deepEqual([0, PICK_HOLD_MS - 1, PICK_HOLD_MS, 40_000].map(at), [true, true, false, false])
+  assert.match(readFileSync(new URL('./tokens.css', import.meta.url), 'utf8'), new RegExp(`--base: ${PICK_HOLD_MS}ms;`))
 })
 
 test('the totals before a turn are the scores less what the turn paid', () => {
