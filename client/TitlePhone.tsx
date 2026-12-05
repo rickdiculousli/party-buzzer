@@ -65,7 +65,7 @@ export function TitlePhone({ state, card, playerId, link, score, still, send }: 
       <Buzzer
         id="phone:ready"
         look={look}
-        label={ready ? 'Ready' : 'Wait'}
+        label={!ready ? 'Wait' : on ? 'Ready' : 'Ready?'}
         sub={sub}
         lost={lostWhy(link)}
         live={!!ready && link === 'online'}
