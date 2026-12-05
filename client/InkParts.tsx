@@ -131,7 +131,7 @@ export function Touchable({ state, target, touches, onTouch, class: className, c
       <span
         key={`${touch.playerId}-${touch.at}`}
         class="ink-ring"
-        style={{ left: `${touch.x * 100}%`, top: `${touch.y * 100}%`, '--touch-ms': `${TOUCH_MS}ms`, '--ring-color': colorForPlayer(state, touch.playerId) } as Record<string, string>}
+        style={{ '--x': String(touch.x), '--y': String(touch.y), '--touch-ms': `${TOUCH_MS}ms`, '--ring-color': colorForPlayer(state, touch.playerId) } as Record<string, string>}
       ><span class="ink-ring__name">{touch.name}</span></span>
     ))}
   </div>
