@@ -321,7 +321,7 @@ test('desk cast: a running match shows its own numbers and no places', () => {
   assert.deepEqual(c.rows.map((r) => [r.key, r.score, r.place]), [['b', 40, null], ['a', 10, null]], 'ordered by the match number')
   assert.deepEqual(c.rows[1].tag, { text: 'no shot yet', kind: 'quiet' })
   assert.deepEqual(c.rows[0].tag, { text: 'Blue', kind: 'cold' })
-  for (const [tone, kind] of [['done', 'done'], ['good', 'gold'], ['out', 'out']] as const) {
+  for (const [tone, kind] of [['done', 'done'], ['out', 'out']] as const) {
     assert.equal(deskCastOf(s, [{ players: ['a'], word: 'x', tone }]).rows.find((r) => r.key === 'a')?.tag?.kind, kind)
   }
   s.minigame.phase = 'countdown'

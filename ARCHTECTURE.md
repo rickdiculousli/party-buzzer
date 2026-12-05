@@ -623,7 +623,7 @@ their own:
   the host's frame rows while a match plays, each with a tag of one kind
   (`wait`, `done`, `floor`, `out`, `cold`, `gold`, `quiet`) and the delta of
   the last award or match. A match row's tag kind comes from the row's
-  optional `tone` (`wait`, `done`, `good`, `out`, `turn`), which the minigame
+  optional `tone` (`wait`, `done`, `out`, `turn`), which the minigame
   sets; a row with a word and no tone gets a plain tag, and so does `wait`,
   since a running match waits on its clock. `out` is a row out of play
   (folded, busted, destroyed) and draws dim. A row whose `tone` is `turn`

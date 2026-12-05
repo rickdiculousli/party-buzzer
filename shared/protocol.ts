@@ -420,7 +420,7 @@ export type TugShared = {
 
 type FrameBase<Id extends MinigameId> = { id: Id; matchId: string; tick: number; serverTime: number }
 
-export type HostRow = { players: PlayerId[]; score?: number; word?: string; tone?: 'wait' | 'done' | 'good' | 'out' | 'turn'; side?: { name: string; color?: string; key?: string } }
+export type HostRow = { players: PlayerId[]; score?: number; word?: string; tone?: 'wait' | 'done' | 'out' | 'turn'; side?: { name: string; color?: string; key?: string } }
 
 type HostMeterSide = { label: string; color: string; total?: number }
 export type HostMeter = { sides: [HostMeterSide, HostMeterSide]; lean: number }

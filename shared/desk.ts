@@ -438,7 +438,7 @@ export type CastRow = {
 
 export type DeskCast = { head: string; count: string; column: string; rows: CastRow[] }
 
-const TONE: Record<NonNullable<HostRow['tone']> | 'cold', CastTag['kind']> = { wait: 'quiet', done: 'done', good: 'gold', out: 'out', turn: 'floor', cold: 'cold' }
+const TONE: Record<NonNullable<HostRow['tone']> | 'cold', CastTag['kind']> = { wait: 'quiet', done: 'done', out: 'out', turn: 'floor', cold: 'cold' }
 
 function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> {
   const tags = new Map<string, CastTag>()
