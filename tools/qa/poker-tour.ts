@@ -234,7 +234,7 @@ try {
       else if (started) return
       const f = table()
       if (f) {
-        if (levelAt && f.nextLevelAt > levelAt + 1000) due = true
+        if (levelAt && f.nextLevelAt > levelAt + 30_000) due = true
         levelAt = f.nextLevelAt
         if (due && !levelFilm && (f.phase === 'showdown' || f.phase === 'muck')) levelFilm = film('level-up', big, 9000, 300)
       }
