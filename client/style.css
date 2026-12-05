@@ -3419,6 +3419,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-guess__tried .chip { flex: 0 1 auto; min-width: 0; font: 600 var(--t-lg)/1.1 var(--display); letter-spacing: normal; text-transform: none; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sketch-guess__close { min-width: 0; font: 700 var(--t-lg)/1.2 var(--display); color: var(--tungsten); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sketch-guess__field { font-size: var(--t-lg); padding: var(--s3); border-radius: var(--r-md); background: var(--raise); }
+.sketch-guess__tried .chip { padding: 0; border: 0; text-decoration: line-through; }
 .sketch-guess__send { min-height: 3rem; }
 
 .sketch-phone--draw {
