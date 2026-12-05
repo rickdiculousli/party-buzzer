@@ -3182,7 +3182,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 }
 .board.sketch-turn { grid-template-columns: minmax(0, 1fr); }
 .sketch-top { grid-area: top; justify-self: stretch; display: flex; align-items: center; gap: var(--s2); }
-.sketch-who { grid-column: 1; margin: 0; font: 600 var(--t-xl)/1 var(--display); color: var(--dim); white-space: nowrap; }
+.sketch-who { grid-column: 1; margin: 0; font: 600 var(--t-xl)/1 var(--display); color: var(--dim); white-space: nowrap; opacity: 1; transition: opacity var(--base) var(--ease); }
 .sketch-who .sketch-name { font-weight: 800; }
 .sketch-head { grid-area: head; min-width: 0; display: grid; grid-template-columns: 1fr max-content 1fr; align-items: center; gap: var(--s5); }
 .sketch-head > .sketch-blanks { grid-column: 2; flex-wrap: nowrap; font-size: min(var(--t-xl), var(--ink-w) * 0.5 / (var(--chars) * 0.78)); }
@@ -3263,7 +3263,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 }
 .sketch-easel__name { display: inline-block; }
 .sketch-easel__who { grid-area: 1 / 1; place-self: center; margin: 0; max-width: 90%; font: 800 min(var(--t-hero), 60cqw / (var(--chars) * 0.52 + 0.3))/0.86 var(--display); letter-spacing: var(--track-hero); opacity: 1; transition: opacity var(--base) var(--ease); pointer-events: none; }
-.sketch-easel__who.is-gone { opacity: 0; }
+.sketch-easel__who.is-gone, .sketch-who.is-gone { opacity: 0; }
 .sketch-clock { grid-column: 3; justify-self: end; margin: 0; min-width: 2ch; text-align: right; font: 800 var(--head-h)/1 var(--display); color: var(--cyan); transition: color var(--base) var(--ease); }
 .sketch-frame.is-rest .sketch-clock { color: color-mix(in srgb, var(--cyan) 50%, var(--stage)); }
 .sketch-clock__n { display: inline-block; }

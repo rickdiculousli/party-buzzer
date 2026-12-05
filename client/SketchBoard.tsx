@@ -79,6 +79,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   const quiet = sketch.step === 'choosing' || sketch.step === 'over'
   const drawing = sketch.step === 'drawing'
   const empty = !strokes.length && !sketch.live?.length
+  const unsigned = drawing && empty
   const mood = sketch.word ? `is-${tone}${late ? ' is-late' : ''}` : quiet ? 'is-idle' : resting ? 'is-rest' : ''
 
   return <main class="board sketch-turn">
@@ -90,7 +91,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
       <div class="sketch-stage">
         <div class={`sketch-frame ${mood}`} data-left={drawing ? Math.min(secondsLeft(sketch.endsAt, sketch.serverTime), 6) : undefined}>
           <div class="sketch-head">
-            {!quiet && <p class="sketch-who">{drawer} {sketch.word ? 'drew' : 'draws'}</p>}
+            {!quiet && <p class={unsigned ? 'sketch-who is-gone' : 'sketch-who'} aria-hidden={unsigned}>{drawer} {sketch.word ? 'drew' : 'draws'}</p>}
             {drawing && <Blanks text={sketch.blanks} />}
             {choosing
               ? <p class="sketch-wait">Choosing a word <span class="sketch-wait__n readout" data-review-id="sketch:clock">{secondsLeft(sketch.endsAt, sketch.serverTime)}</span></p>
@@ -98,7 +99,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
           </div>
           <div class="sketch-easel" data-review-id="sketch:easel" style={{ '--id': colorForPlayer(state, sketch.drawer) }}>
             <SketchInk strokes={strokes} live={sketch.live} />
-            {(choosing || drawing) && <p key={turnKey} class={empty ? 'sketch-easel__who sketch-name' : 'sketch-easel__who sketch-name is-gone'} style={{ '--chars': [...nameOf(sketch.drawer)].length }} aria-hidden={drawing}>
+            {(choosing || drawing) && <p key={turnKey} class={empty ? 'sketch-easel__who sketch-name' : 'sketch-easel__who sketch-name is-gone'} style={{ '--chars': [...nameOf(sketch.drawer)].length }} aria-hidden={!empty}>
               <span class="sketch-easel__name fx-rise">{nameOf(sketch.drawer)}</span>
             </p>}
             {drawing && newest > seen.current.seq && <span key={newest} class="sketch-easel__pulse fx-fade fx-fade--out" aria-hidden="true" />}
