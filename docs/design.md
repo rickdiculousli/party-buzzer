@@ -1389,7 +1389,7 @@ on top, the chat under it, the small join code at the foot.
   guesser's points and place at title size in brass (`+81 · 2nd`), "Missed
   this one" dim, or for the drawer "3 of 5 got it" and the payout. The results
   card gives the place in the match and its points as a plain total, brass
-  for first place and 60% chalk for every other so the points paid lead, and
+  for first place and 60% chalk for every other so the points lead, and
   the dial under it is labelled
   "The night".
 - Blanks wrap between words, never inside one (`wordSpans`).
