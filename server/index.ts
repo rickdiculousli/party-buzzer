@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, extname, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createHash } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { WebSocketServer } from 'ws'
 import { Hub, type Conn } from './hub.ts'
@@ -34,6 +35,7 @@ const TYPES: Record<string, string> = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.wav': 'audio/wav',
+  '.flac': 'audio/flac',
   '.ogg': 'audio/ogg',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -46,6 +48,10 @@ const TYPES: Record<string, string> = {
 const ROUTES = new Set(['/', '/host', '/board', '/recap'])
 
 const PACK_MEDIA = '/pack-media/'
+
+export const etagOf = (body: Uint8Array) => `"${createHash('sha256').update(body).digest('base64url')}"`
+
+export const sameEtag = (header: string | undefined, etag: string) => !!header?.split(',').some((t) => t.trim().replace(/^W\//, '') === etag)
 
 export function entryScript(html: string): string | undefined {
   return /<script\b[^>]*\bsrc="(\/assets\/[^"]+)"/.exec(html)?.[1]
@@ -74,12 +80,13 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, packDir: s
 
   try {
     const body = await readFile(full)
-    res.writeHead(200, {
-      'content-type': TYPES[extname(full)] ?? 'application/octet-stream',
-      'cache-control': full.includes('/assets/')
-        ? 'max-age=31536000, immutable'
-        : 'no-cache',
-    })
+    const etag = etagOf(body)
+    const cache = { 'cache-control': full.includes('/assets/') ? 'max-age=31536000, immutable' : 'no-cache', etag }
+    if (sameEtag(req.headers['if-none-match'], etag)) {
+      res.writeHead(304, cache).end()
+      return
+    }
+    res.writeHead(200, { 'content-type': TYPES[extname(full)] ?? 'application/octet-stream', ...cache })
     res.end(body)
   } catch {
     res.writeHead(404).end('not found')

@@ -79,7 +79,9 @@ assets from `dist/`, the join QR at `/qr.svg`, the night's recap as
 `/recap.json` (the keepsake) and `/recap.svg` (a QR to `/recap`), and WebSocket
 upgrades at `/ws`. Only hashed bundles under `dist/assets/` are cached; fonts,
 the QR and sounds keep stable names and are served `no-cache`, so an open board
-never plays a replaced sound.
+never plays a replaced sound. Every static file carries an ETag that is the
+SHA-256 of its bytes: a browser asks again on each load and is answered `304`
+with no body unless the file changed.
 `POST /spoken?player=<id>` accepts an answer recording, or text for test tools.
 The Judge decides whether the player currently has a valid answer window.
 
