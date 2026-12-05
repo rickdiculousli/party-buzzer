@@ -390,7 +390,9 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
   return base
 }
 
-export type CastTag = { text: string; kind: 'wait' | 'done' | 'floor' | 'bad' | 'cold' | 'gold' | 'quiet' }
+type TagKind = 'wait' | 'done' | 'floor' | 'bad' | 'cold' | 'gold' | 'quiet'
+
+export type CastTag = { text: string; kind: TagKind; before?: { text: string; kind: TagKind } }
 
 export type CastRow = {
   key: string
@@ -446,7 +448,13 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
       if (e.votes.length) set(e.playerId, `${e.votes.length} ${e.votes.length === 1 ? 'vote' : 'votes'}`, pair.includes(e.playerId) ? 'floor' : 'cold')
       else if (e.in) set(e.playerId, 'in', 'cold')
     }
-    if (voting) for (const p of eligibleForDuel(state)) if (!voted.has(p.id)) set(p.id, 'no vote yet', 'wait')
+    if (voting) {
+      for (const p of eligibleForDuel(state)) {
+        if (voted.has(p.id)) continue
+        const had = tags.get(p.id)
+        tags.set(p.id, { text: 'no vote yet', kind: 'wait', ...(had && { before: had }) })
+      }
+    }
     return tags
   }
   if (r.award) {

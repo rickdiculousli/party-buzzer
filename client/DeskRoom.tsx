@@ -35,6 +35,7 @@ export function DeskRoom({ state, cast, pick, onPick }: {
                 {row.side && <span class="desk-side">{row.side}</span>}
                 {!row.connected && <span class="desk-side">away</span>}
               </span>
+              {row.tag?.before && <span class={`desk-tag is-${row.tag.before.kind}`}>{row.tag.before.text}</span>}
               {row.tag && <span class={`desk-tag is-${row.tag.kind}`}>{row.tag.text}</span>}
               {row.delta !== undefined && <span class={row.delta > 0 ? 'desk-delta is-up' : 'desk-delta is-down'}>{signed(row.delta)}</span>}
               <span class="row__score readout">{row.score ?? ''}</span>

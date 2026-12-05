@@ -258,4 +258,6 @@ test('desk now: a duel vote names the leading pair and lights who has not voted'
   assert.deepEqual(tagOf(s, 'a'), { text: '1 vote', kind: 'floor' })
   assert.deepEqual(tagOf(s, 'c'), { text: 'no vote yet', kind: 'wait' })
   assert.equal(deskCastOf(s, null).head, 'Room · votes')
+  s.duel.pool = [{ playerId: 'a', votes: ['b'], in: true }, { playerId: 'b', votes: [], in: true }]
+  assert.deepEqual(tagOf(s, 'a'), { text: 'no vote yet', kind: 'wait', before: { text: '1 vote', kind: 'cold' } }, 'a player with votes who has not voted shows both')
 })
