@@ -2060,11 +2060,11 @@ board and the phone read the same schedule. In this layout a bet's chips sit
 under the seat's cards on the board's lower side, with the amount beneath
 them, and the dealer puck sits above the cards, so the lane from the puck to
 either pair crosses no chips, name or amount.
-The call: "Heads up" lands in the call slot, and under it, at the centre, the
-two names stand large (two thirds of the hero's size, display face), each in
-its colour and on its own player's side of a small "v". The title fades when
-the first card is dealt, at the glide's end on the frame clock, so a frozen
-frame holds the call; the names stay through the deal and leave when the
+The call: "Heads up" lands in the call slot when the seats' glide ends, and
+under it, at the centre, the two names stand large (two thirds of the hero's
+size, display face), each in its colour and on its own player's side of a
+small "v". The title holds until the last card of the hand's deal has landed,
+so a frozen frame holds the call; the names stay through the deal and leave when the
 line names the first decision (`headsUpCalled`, from facts every surface
 has). A card dealt across the table bows under the two names, never over
 them.
