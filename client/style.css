@@ -3173,7 +3173,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   inset: auto 0 0;
   display: grid;
   justify-items: center;
-  gap: var(--s2);
+  gap: var(--s4);
   padding: var(--s3) var(--s4) var(--s4);
   border-top: 3px solid var(--rule);
   border-radius: 0 0 var(--r-md) var(--r-md);
