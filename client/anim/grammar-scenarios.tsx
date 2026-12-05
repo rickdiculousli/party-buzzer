@@ -3,12 +3,13 @@ import { useEffect, useState } from 'preact/hooks'
 import { Bill, Call } from '../Act.tsx'
 import { Choices, FaceOff, Hero } from '../Board.tsx'
 import { rigOf, Stage, type Rig } from '../Stage.tsx'
+import { REBOUND_HOLD_MS } from '../useReveal.ts'
 import type { Bill as BillData, Call as CallData, ChoiceWall, Light } from '../../shared/wall.ts'
 import { CHOICE_REVEAL, choiceTimes, LETTERS } from '../../shared/choice.ts'
 import type { Dial, Scenario } from './scenarios.tsx'
 
 const COLORS: Record<string, string> = {
-  rick: 'var(--id-5)', ada: 'var(--id-3)', sam: 'var(--id-1)', bo: 'var(--id-6)',
+  rick: 'var(--id-6)', ada: 'var(--id-3)', sam: 'var(--id-1)', bo: 'var(--id-10)',
   cy: 'var(--id-7)', dee: 'var(--id-9)', evelyn: 'var(--id-4)',
 }
 const colorOf = (id: string) => COLORS[id]
@@ -17,7 +18,7 @@ const who = (id: string) => ({ id, name: id[0].toUpperCase() + id.slice(1) })
 const ms = (name: string, label: string, max: number): Dial => ({ var: name, label, min: 0, max, step: 10, unit: 'ms' })
 const CALL_DIALS: Dial[] = [ms('--call-names-at', 'Names at', 3000), ms('--call-step', 'Name step', 1000)]
 
-function Wall({ light, chip, beams, bill, above, mid, stakes, milestone, dead, late, timing }: {
+function Wall({ light, chip, beams, bill, above, mid, stakes, milestone, dead, late, timing, seated }: {
   light: Light
   chip?: 'open' | 'standby'
   beams?: Rig['beams']
@@ -29,12 +30,13 @@ function Wall({ light, chip, beams, bill, above, mid, stakes, milestone, dead, l
   dead?: boolean
   late?: boolean
   timing?: Record<string, string>
+  seated?: boolean
 }) {
   const rig = rigOf({ light, color: 'var(--id-5)', beams })
   return (
     <main class="board" {...rig} style={{ ...rig.style, height: 'auto', flex: 1, minHeight: 0 }}>
       <Stage />
-      <section class={dead ? `board__wall is-dead${late ? ' has-late-answer' : ''}` : 'board__wall'} style={timing}>
+      <section class={dead ? `board__wall is-dead${late ? ' has-late-answer' : ''}` : seated ? 'board__wall is-seated-before' : 'board__wall'} style={timing}>
         <div class="board__status">
           {chip === 'open' && <span class="chip chip--open">Open</span>}
           {chip === 'standby' && <span class="chip chip--armed">Standing by</span>}
@@ -64,12 +66,32 @@ const ANSWER = <Call call={{ ...DEAD, stamp: undefined }} colorOf={colorOf} />
 const RICK = who('rick')
 const ADA = who('ada')
 const DUEL_OPEN: BillData = { title: 'Duel', stake: '400 pts', line: 'Vote on your phone: who plays?', marquee: true }
-const SEATED: BillData = { title: 'Duel', stake: '400 pts', cast: [RICK, ADA], line: 'Only they may buzz' }
-const ADA_OUT: BillData = { ...SEATED, cast: [RICK, { ...ADA, out: true }] }
+const SEATED: BillData = { title: 'Duel', stake: '400 pts', line: 'Only they may buzz' }
+const REBOUND: BillData = { ...SEATED, line: 'Rebound: Rick may buzz' }
 const BOTH_OUT: BillData = { title: 'Duel', stake: '400 pts', cast: [{ ...RICK, out: true }, { ...ADA, out: true }] }
 const split = (left?: boolean, right?: boolean) => ({ left: { color: colorOf('rick'), cut: left }, right: { color: colorOf('ada'), cut: right } })
 const pair = (out?: 'ada') => <FaceOff pair={[RICK, out ? { ...ADA, out: true } : ADA]} colorOf={colorOf} />
 const stamp = (text: string, cls = '') => <p key={text} class={`board__award fx-anchor${cls}`}>{text}</p>
+
+function Rebound({ lead }: { lead: boolean }) {
+  const [up, setUp] = useState(false)
+  useEffect(() => {
+    setUp(false)
+    if (lead) return
+    const t = setTimeout(() => setUp(true), REBOUND_HOLD_MS)
+    return () => clearTimeout(t)
+  }, [lead])
+  return (
+    <Wall
+      light={lead ? 'red' : up ? 'open' : 'standby'}
+      chip="open"
+      beams={lead ? undefined : split(false, true)}
+      bill={!lead && up ? REBOUND : SEATED}
+      above={lead && stamp('−200', ' is-neg')}
+      mid={lead ? <Hero name="Ada" tone="penalised" color={colorOf('ada')} /> : pair('ada')}
+    />
+  )
+}
 
 function called(call: CallData, light: Light = call.tone === 'won' ? 'gold' : 'standby') {
   const t = choiceTimes(PLANETS.length - 1, call.names.length)
@@ -375,20 +397,20 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     note: 'The pair stands seated under split beams at the standby level; the host arms, the beams, pools and names rise to full and each name flares once, and the Open chip lands.',
     subject: '.board',
     dials: [],
-    render: (lead) => <Wall light={lead ? 'standby' : 'open'} chip={lead ? undefined : 'open'} beams={split()} bill={SEATED} mid={pair()} timing={{ '--faceoff-slide-dur': '1ms' }} />,
+    render: (lead) => <Wall seated light={lead ? 'standby' : 'open'} chip={lead ? undefined : 'open'} beams={split()} bill={SEATED} mid={pair()} timing={{ '--faceoff-slide-dur': '1ms' }} />,
   },
   {
     id: 'duel-miss',
     family: 'Duel',
     label: 'A duellist misses',
-    note: 'Ada answers under the spot and misses: the existing red miss, and in the strip Ada dims and is struck from the cast while the line holds.',
+    note: 'Ada answers under the spot and misses: the existing red miss, with the stamp of what it cost; the strip keeps its title, stake and line.',
     subject: '.board__hero',
     dials: [],
     render: (lead) => (
       <Wall
         light={lead ? 'spot' : 'red'}
         chip={lead ? undefined : 'open'}
-        bill={lead ? SEATED : ADA_OUT}
+        bill={SEATED}
         above={!lead && stamp('−200', ' is-neg')}
         mid={<Hero name="Ada" tone={lead ? 'answering' : 'penalised'} color={colorOf('ada')} />}
       />
@@ -398,19 +420,10 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     id: 'duel-rebound',
     family: 'Duel',
     label: 'The rebound returns the pair',
-    note: 'The miss has had its dwell: the pair comes back with Ada dim, the buzzers open, Ada’s beam is cut while Rick’s holds, and the strip’s line turns over to say who may buzz.',
+    note: 'The miss has had its dwell: the pair comes back with Ada dim and struck and Rick at the seated level while the red clears; a beat later Rick’s beam and name rise to full and the strip’s line turns over to say who may buzz.',
     subject: '.board__faceoff',
     dials: [],
-    render: (lead) => (
-      <Wall
-        light={lead ? 'red' : 'open'}
-        chip="open"
-        beams={lead ? undefined : split(false, true)}
-        bill={lead ? ADA_OUT : { ...ADA_OUT, line: 'Rebound: Rick may buzz' }}
-        above={lead && stamp('−200', ' is-neg')}
-        mid={lead ? <Hero name="Ada" tone="penalised" color={colorOf('ada')} /> : pair('ada')}
-      />
-    ),
+    render: (lead) => <Rebound lead={lead} />,
   },
   {
     id: 'duel-cut',
@@ -419,7 +432,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     note: 'Inside a live split, one beam snaps out with its fixture while the other holds: the same cut the rebound shows, played from the split.',
     subject: '.board',
     dials: [],
-    render: (lead) => <Wall light="open" chip="open" beams={split(false, !lead)} bill={lead ? SEATED : ADA_OUT} mid={pair(lead ? undefined : 'ada')} />,
+    render: (lead) => <Wall light="open" chip="open" beams={split(false, !lead)} bill={SEATED} mid={pair(lead ? undefined : 'ada')} />,
   },
   {
     id: 'duel-win',
@@ -431,7 +444,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     render: (lead) => (
       <Wall
         light={lead ? 'spot' : 'gold'}
-        bill={lead ? { ...ADA_OUT, line: 'Rebound: Rick may buzz' } : { ...ADA_OUT, line: undefined }}
+        bill={lead ? REBOUND : { ...SEATED, line: undefined }}
         above={!lead && stamp('+400 · wins the duel')}
         mid={<Hero name="Rick" tone={lead ? 'answering' : 'awarded'} color={colorOf('rick')} />}
       />
@@ -449,7 +462,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
         dead={!lead}
         light={lead ? 'red' : 'standby'}
         beams={lead ? undefined : split(true, true)}
-        bill={lead ? ADA_OUT : BOTH_OUT}
+        bill={lead ? SEATED : BOTH_OUT}
         above={lead ? stamp('−200', ' is-neg') : stamp('Both missed', ' is-none')}
         mid={lead && <Hero name="Rick" tone="penalised" color={colorOf('rick')} />}
       />

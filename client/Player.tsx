@@ -12,7 +12,7 @@ import { MINIGAMES } from './minigames.tsx'
 import { MinigameReady, readyShown } from './MinigameReady.tsx'
 import { LETTERS } from '../shared/choice.ts'
 import { GuessPad } from './GuessPad.tsx'
-import { useRevealHold } from './useReveal.ts'
+import { useReboundHold, useRevealHold } from './useReveal.ts'
 import { ArrivalPhone } from './ArrivalPhone.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { usePracticeTime } from './usePractice.ts'
@@ -322,6 +322,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     ? momentOf(state, { open, settled: true, retired: true })
     : ('idle:welcome' as const)
   const moment = heldMoment(reached, holding)
+  const missHeld = useReboundHold(state, true, !preview) && !pressed
   const guessingClosed = !!holding || round?.truth !== undefined || (!!round?.guessing && now() >= round.guessing.closesAt)
   const place = shownState ? 1 + standings(shownState).filter((r) => r.score > score).length : undefined
   const finale = useFinale(state, now, !preview).step
@@ -363,6 +364,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     teamMissed,
     answerShown: !!(round?.answerShown || round?.answer),
     rival: rival && nameOf(rival),
+    missHeld,
   })
 
   const arrival = state ? arrivalPresentation(state) : null

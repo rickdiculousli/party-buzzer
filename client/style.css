@@ -1355,7 +1355,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   color: color-mix(in oklab, var(--chalk) calc(64% + 36% * var(--rig-level)), transparent);
   --fx-color: var(--id, var(--tungsten));
   text-shadow: 0 0 0.3em color-mix(in oklab, var(--id, var(--tungsten)) calc(55% * var(--rig-level) + var(--rig-name-flare, 0%) * 0.42), transparent);
-  transition: color var(--base) var(--ease), text-shadow var(--base) var(--ease), --rig-level var(--rig-settle-dur) var(--ease);
+  transition: color var(--base) var(--ease), text-shadow var(--base) var(--ease), --rig-level calc(var(--rig-settle-dur) * 0.35) var(--ease);
 }
 .board__charger > .board__plate { animation-delay: var(--faceoff-slide-dur); }
 .board__charger.is-out { color: var(--dim); text-shadow: none; opacity: 0.35; }

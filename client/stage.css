@@ -33,7 +33,7 @@
     --rig-beam-r var(--rig-wash-r, var(--rig-wash-dur)) var(--ease),
     --rig-floor var(--rig-wash-dur) var(--ease),
     --rig-sweep var(--rig-settle-dur) var(--ease),
-    --rig-level var(--rig-settle-dur) var(--ease),
+    --rig-level calc(var(--rig-settle-dur) * 0.35) var(--ease),
     --rig-l-enter calc(var(--rig-settle-dur) * 0.35) var(--ease),
     --rig-r-enter calc(var(--rig-settle-dur) * 0.35) var(--ease),
     translate var(--finale-side-dur, 700ms) var(--ease) var(--finale-side-wait, 0s);

@@ -122,6 +122,20 @@ export const PHONE_SCENARIOS: Scenario[] = [
     ),
   },
   {
+    id: 'phone-duel-rebound',
+    family: 'Phone',
+    label: 'A duel’s rebound reaches the survivor',
+    note: 'The other duellist missed: the dome shows who missed and what it cost for a beat, live to a press all the while, then opens as on any arm.',
+    subject: '.plunger',
+    sound: 'phone-open',
+    dials: [ms('--punch-dur', 'Punch', 500)],
+    render: (lead) => (
+      <Phone mood={lead ? 'verdict' : 'open'}>
+        <Buzzer id="phone:buzzer" look={lead ? 'verdict' : 'open'} tone={lead ? 'penalised' : undefined} label={lead ? 'Bo' : 'Buzz'} sub={lead ? 'Missed · −200' : ''} live />
+      </Phone>
+    ),
+  },
+  {
     id: 'phone-out',
     family: 'Phone',
     label: 'Out',

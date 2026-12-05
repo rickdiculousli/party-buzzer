@@ -168,7 +168,7 @@ test('a seated pair stands under split beams, standby until the buzzers open', (
   assert.equal(seated.moment, 'duel:faceoff')
   oneOf(seated, 'seated')
   assert.deepEqual(seated.faceoff, [ADA, BO])
-  assert.deepEqual(seated.bill, { title: 'Duel', stake: '400 pts', cast: [ADA, BO], line: 'Only they may buzz' })
+  assert.deepEqual(seated.bill, { title: 'Duel', stake: '400 pts', line: 'Only they may buzz' }, 'the pair stands in the middle, so the bill does not name it again')
   assert.deepEqual(seated.beams, { left: { id: 'a' }, right: { id: 'b' } })
   assert.equal(seated.light, 'standby')
 
@@ -200,7 +200,7 @@ test('one duellist answering takes the spot, a miss strikes them from the cast, 
   assert.deepEqual(miss.hero, { name: 'Ada', tone: 'penalised' })
   assert.equal(miss.light, 'red')
   assert.equal(miss.beams, null)
-  assert.deepEqual(miss.bill?.cast, [{ ...ADA, out: true }, BO])
+  assert.equal(miss.bill?.cast, undefined, 'the one who missed is the hero, so the bill names nobody')
   assert.equal(miss.bill?.line, 'Only they may buzz')
 
   const rebound = wallOf(s, { ...LOCAL, open: true, retired: true })
@@ -211,6 +211,13 @@ test('one duellist answering takes the spot, a miss strikes them from the cast, 
   assert.equal(rebound.light, 'open')
   assert.deepEqual(rebound.beams, { left: { id: 'a', cut: true }, right: { id: 'b' } })
   assert.equal(rebound.bill?.line, 'Rebound: Bo may buzz')
+  assert.equal(rebound.bill?.cast, undefined)
+
+  const held = wallOf(s, { ...LOCAL, open: true, retired: true, reboundHeld: true })
+  assert.deepEqual(held.faceoff, rebound.faceoff, 'the pair is back, the one who missed struck')
+  assert.equal(held.light, 'standby', 'the survivor waits at the seated level while the miss clears')
+  assert.equal(held.bill?.line, 'Only they may buzz', 'the rebound line arrives with the light')
+  assert.equal(held.chip, 'open', 'a press is taken all the while')
   assert.deepEqual(rebound.countdown, { until: 9000, early: false })
   assert.ok(!/steal/i.test(JSON.stringify(rebound)))
 
@@ -220,6 +227,9 @@ test('one duellist answering takes the spot, a miss strikes them from the cast, 
   }
   const missed = phoneOf(rebound.moment, watching)
   assert.deepEqual([missed.label, missed.sub, missed.tone], ['Ada', 'Missed · −200 · Bo may buzz', 'penalised'], 'a phone outside the duel sees the miss and who may buzz')
+  const survivor = { ...watching, spectator: false }
+  assert.deepEqual([phoneOf(rebound.moment, { ...survivor, missHeld: true }).label, phoneOf(rebound.moment, { ...survivor, missHeld: true }).sub], ['Ada', 'Missed · −200'], 'the survivor sees the miss first')
+  assert.equal(phoneOf(rebound.moment, survivor).label, 'Buzz', 'then the dome opens')
   s.round = { ...s.round, phase: 'LOCKED', order: [{ playerId: 'b', name: 'Bo', at: 1500, deltaMs: 0 }] }
   assert.equal(phoneOf(momentOf(s, { ...LOCAL, retired: true }), watching).sub, 'Only they may buzz', 'not once Bo is answering')
 })
@@ -236,7 +246,7 @@ test('a duel win stamps the winner with the duel under gold light', () => {
   assert.deepEqual(w.call, { tone: 'won', names: [BO], stamp: '+400 · wins the duel' })
   assert.equal(w.light, 'gold')
   assert.equal(w.beams, null)
-  assert.deepEqual(w.bill, { title: 'Duel', stake: '400 pts', cast: [{ ...ADA, out: true }, BO] })
+  assert.deepEqual(w.bill, { title: 'Duel', stake: '400 pts' })
 
   delete s.duel
   delete s.round.buzzable
@@ -283,7 +293,7 @@ test('a teams duel casts and lights the players, not the teams', () => {
   s.players[1].teamId = 'blue'
   s.duel = { rule: 'vote', pool: [], seated: ['a', 'b'], missed: [] }
   const w = wallOf(s, LOCAL)
-  assert.deepEqual(w.bill?.cast, [ADA, BO])
+  assert.deepEqual(w.faceoff, [ADA, BO])
   assert.deepEqual(w.beams, { left: { id: 'a' }, right: { id: 'b' } })
 })
 

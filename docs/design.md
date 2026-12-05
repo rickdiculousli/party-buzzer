@@ -1861,8 +1861,11 @@ opening to ending, each step with one subject:
   `willSeat`, the host desk's prediction of what the close will seat, never
   simply the top two; in teams each side nominates in its own equal column,
   empty or not, because the seat takes the top of each.
-- Seated: the strip casts the pair in their colours with the line "Only they
-  may buzz", and the pair is the middle (`FaceOff`): each name in chalk on its
+- Seated: the pair is the middle (`FaceOff`) and the strip keeps the title,
+  the stake and the line "Only they may buzz". A duel's strip casts the pair
+  only while no name stands in the middle (a clue, or the Both missed stamp),
+  so a frame never names the pair twice (section 1, "One fact, one home").
+  Each name is in chalk on its
   colour's plate and glow, sized so two eight-letter names fit, with a small
   chalk "vs" that pops in once both have landed. Each name charges in from
   just off its own edge of the wall, and the pair is clipped to the wall so a
@@ -1870,18 +1873,25 @@ opening to ending, each step with one subject:
   first seated and the right on the second (each name's seat, the still box
   it lands in, carries `data-rig-target`, so both beams wait there while the
   names charge in), at the `standby` level until the host arms. When the
-  buzzers open the beams, pools and names rise to full over the rig's settle
-  and each name flares once (reduced motion: a cut), so the arm reads at the
-  names, not only on the Open chip.
-- A duellist answering is the hero under today's spot; a miss is the red miss,
-  and the strip strikes the misser from the cast. While a bill with a cast is
-  up the lockout chips stand down, since the cast already marks who is out.
-- The rebound: once the miss has had its dwell the pair returns, the misser
+  buzzers open the beams, pools and names rise to full in the first third of
+  the rig's settle and each name flares once (reduced motion: a cut), so the
+  arm reads at the names, not only on the Open chip.
+- A duellist answering is the hero under today's spot; a miss is the red miss.
+  While a bill is up the lockout chips stand down, since the middle or the
+  strip's cast already marks who is out.
+- The rebound comes in two steps, because a miss is a call and the rebound is
+  play resuming. Once the miss has had its dwell the pair returns, the misser
   dim and unlit with their beam cut (the misser's seat drops `data-rig-target`, so the
   rig aims at the survivor alone, and fades up plainly to that struck look,
-  with no slam or glow, as the survivor lands), the one who may still buzz charging in
-  lit and glowing brighter, and the strip's line turns over to "Rebound: Rick
-  may buzz". A rebound line never says steal (Steal is an item).
+  with no slam or glow, as the survivor lands), the survivor at the seated
+  level while the red clears. `REBOUND_HOLD_MS` later (`client/useReveal.ts`)
+  the survivor's beam, pool and name rise to full as on an arm, and the
+  strip's line turns over to "Rebound: Rick may buzz". The server opens the
+  rebound at once: the Open chip stays lit through the hold, and a press in
+  it counts and takes the stage at once. A phone holds the same beat: the
+  survivor's dome shows who missed and what it cost, live to a press, then
+  turns to Buzz. Reduced motion: the same two steps as cuts. A rebound line
+  never says steal (Steal is an item).
 - A win is the hero in gold whose stamp is the call's, "+400 · wins the duel".
   As on any award, the answer line between the stamp and the hero keeps a
   clear gap to each.
@@ -2270,6 +2280,7 @@ measurement (`+997 ms`) is printed large in cyan.
 | Team locked out by a teammate's miss | Out | Your team missed · Red is out for this question |
 | Sitting out a duel | Duel | Only they may buzz |
 | Sitting out a duel's rebound | *The misser*, in tally | Missed · −200 · Rick may buzz |
+| A duellist, the beat after the other's miss | *The misser*, in tally | Missed · −200 |
 | Duel, both seated players missed (seated or not) | Nobody, in the waiting dress | Both missed · no winner, until the answer is shown; then Both missed · the answer is on the board |
 | Nobody answered | Nobody | No one got it · watch the board, until the answer is shown; then No one got it · the answer is on the board |
 | Pick or guess in, still open or revealing | Locked | Your pick · Saturn; Your guess · 1,700 steps |

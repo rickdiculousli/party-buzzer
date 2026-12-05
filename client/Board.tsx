@@ -14,7 +14,7 @@ import { groovesAt, lastUp, nominees, scoresBeforeReveal, wallOf, type Call as C
 import { CHOICE_REVEAL, choiceTimes, LETTERS, type ChoiceTimes } from '../shared/choice.ts'
 import { recapCards, type RecapCard } from '../shared/recap.ts'
 import { isPenalty } from '../shared/protocol.ts'
-import { useReveal, useRevealHold } from './useReveal.ts'
+import { useReboundHold, useReveal, useRevealHold } from './useReveal.ts'
 import { COLLECT_MS, QUIZ_REACT_LABEL, type BuzzEntry, type State } from '../shared/protocol.ts'
 import { MINIGAMES, type MinigameBoardProps } from './minigames.tsx'
 import { joinShown } from './minigame-info.ts'
@@ -691,7 +691,8 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
 
   const [spent, setSpent] = useState(0)
   const closed = state?.round.closesAt !== undefined && spent === state?.round.closesAt
-  const wall = state && !state.minigame ? wallOf(state, { open, settled, retired, revealing: holding, closed }) : null
+  const reboundHeld = useReboundHold(state, retired || !!state?.readingActive, !preview)
+  const wall = state && !state.minigame ? wallOf(state, { open, settled, retired, revealing: holding, closed, reboundHeld }) : null
 
   const here = state?.players.filter((p) => p.connected).length ?? 0
   const grooving = !!state && (state.minigame ? state.minigame.phase === 'ready' : groovesAt(wall!.moment))
@@ -934,7 +935,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <span key={w.milestone} class="board__milestone fx-rise" data-review-id="board:milestone">{w.milestone}</span>
         )}
 
-        {!w.arrival && barred.length > 0 && !w.bill?.cast?.length && (
+        {!w.arrival && barred.length > 0 && !w.bill && (
           <div class="board__barred" data-review-id="board:lockouts">
             {barred.map((n) => (
               <span key={n} class="chip chip--barred">{n} out</span>
@@ -943,7 +944,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         )}
 
         {!w.arrival && (
-          <Reactions state={state} reacted={reacted} rows={w.timeline ? rowsOf(round.order) : 0} lockouts={barred.length > 0 && !w.bill?.cast?.length} now={pillNow} frozen={!!preview} />
+          <Reactions state={state} reacted={reacted} rows={w.timeline ? rowsOf(round.order) : 0} lockouts={barred.length > 0 && !w.bill} now={pillNow} frozen={!!preview} />
         )}
       </section>
 

@@ -32,7 +32,7 @@ export type Moment =
   | 'idle:welcome'
 
 export type Revealing = 'dark' | 'lit'
-export type Local = { open: boolean; settled: boolean; retired: boolean; revealing?: Revealing; closed?: boolean }
+export type Local = { open: boolean; settled: boolean; retired: boolean; revealing?: Revealing; closed?: boolean; reboundHeld?: boolean }
 
 export type Family = 'arrival' | 'choice' | 'closest' | 'answer' | 'verdict' | 'duel' | 'buzz' | 'idle'
 export function isFamily<F extends Family>(m: Moment, f: F): m is Extract<Moment, `${F}:${string}`> {
@@ -86,7 +86,7 @@ export type Light = 'house' | 'standby' | 'open' | 'spot' | 'gold' | 'red' | 'cl
 
 export function lightOf(
   w: Pick<Wall, 'moment' | 'hero' | 'call' | 'closest' | 'bill'>,
-  local: Pick<Local, 'open' | 'retired' | 'revealing'>,
+  local: Pick<Local, 'open' | 'retired' | 'revealing' | 'reboundHeld'>,
 ): Light {
   const m = w.moment
   if (m === 'idle:finale') return 'show'
@@ -99,7 +99,7 @@ export function lightOf(
   if (w.hero) return w.hero.tone === 'awarded' ? 'gold' : w.hero.tone === 'penalised' ? 'red' : 'spot'
   if (m === 'verdict:award') return 'gold'
   if (m === 'verdict:penalty' || m === 'verdict:hold') return 'red'
-  if (m === 'buzz:open' || m === 'buzz:collecting' || (m === 'duel:faceoff' && local.open)) return 'open'
+  if (m === 'buzz:open' || m === 'buzz:collecting' || (m === 'duel:faceoff' && local.open && !local.reboundHeld)) return 'open'
   return 'standby'
 }
 
@@ -336,7 +336,7 @@ const ENTRY_LINE: Record<string, string> = {
   none: 'The host picks two',
 }
 
-function billOf(state: State, m: Moment): Bill | null {
+function billOf(state: State, m: Moment, held: boolean, named: boolean): Bill | null {
   const duel = state.duel
   if (!duel) return null
   const r = state.round
@@ -351,9 +351,9 @@ function billOf(state: State, m: Moment): Bill | null {
   const missing = m === 'verdict:penalty' || m === 'verdict:hold'
   const line =
     paid || left.length === 0 ? undefined
-    : left.length === 2 || missing ? 'Only they may buzz'
+    : left.length === 2 || missing || held ? 'Only they may buzz'
     : `Rebound: ${left[0].name} may buzz`
-  return { title: 'Duel', stake, cast, ...(line && { line }) }
+  return { title: 'Duel', stake, ...(!named && { cast }), ...(line && { line }) }
 }
 
 function beamsOf(state: State, w: Pick<Wall, 'moment' | 'faceoff'>): Beams | null {
@@ -527,7 +527,7 @@ export function wallOf(state: State, local: Local): Wall {
 
   const wall = {
     moment: m,
-    bill: billOf(state, m),
+    bill: billOf(state, m, !!local.reboundHeld, 'faceoff' in middle || 'hero' in middle),
     call: callOf(state, m),
     ...EMPTY_MIDDLE,
     ...middle,
@@ -623,6 +623,7 @@ export type Mine = {
   teamMissed?: string
   answerShown?: boolean
   rival?: string
+  missHeld?: boolean
 }
 
 const BEFORE_REVEAL: Partial<Record<Moment, Moment>> = { 'choice:reveal': 'choice:picking', 'closest:reveal': 'closest:guessing' }
@@ -673,9 +674,9 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
       talk: false,
     }
   }
-  if (f.spectator && f.told && isPenalty(f.told) && m === 'duel:faceoff') {
+  if ((f.spectator || f.missHeld) && f.told && isPenalty(f.told) && m === 'duel:faceoff') {
     const left = f.pairNames?.filter((n) => n !== f.told!.name) ?? []
-    return { ...verdict(f.told), sub: ['Missed', f.told.points !== 0 && `−${Math.abs(f.told.points)}`, left.length === 1 && `${left[0]} may buzz`].filter(Boolean).join(' · ') }
+    return { ...verdict(f.told), sub: ['Missed', f.told.points !== 0 && `−${Math.abs(f.told.points)}`, f.spectator && left.length === 1 && `${left[0]} may buzz`].filter(Boolean).join(' · ') }
   }
   if (f.spectator) {
     return {

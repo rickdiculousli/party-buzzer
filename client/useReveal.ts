@@ -71,3 +71,18 @@ export function useRevealHold(round: State['round'] | undefined, active: boolean
   if (seen.key !== key) return 'dark'
   return seen.step === 'done' ? undefined : seen.step
 }
+
+export const REBOUND_HOLD_MS = 600
+
+export function useReboundHold(state: State | null | undefined, shown: boolean, active: boolean): boolean {
+  const r = state?.round
+  const rebound = active && shown && !!state?.duel?.seated && state.duel.missed.length === 1 && isPenalty(r?.award) && r?.phase === 'ARMED'
+  const key = rebound ? r!.attemptId : ''
+  const [upKey, setUpKey] = useState('')
+  useEffect(() => {
+    if (!key) return
+    const t = setTimeout(() => setUpKey(key), REBOUND_HOLD_MS)
+    return () => clearTimeout(t)
+  }, [key])
+  return !!key && upKey !== key
+}
