@@ -81,7 +81,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const [shove, setShove] = useState<{ id: number; player: PlayerId } | null>(null)
   const spoken = poker ? handFeed(poker.feed).findLast((entry) => entry.player && SPOKEN.has(entry.kind)) : undefined
   const decision = poker ? toAct(poker) : null
-  const decideKey = poker ? `${poker.handNo}:${spoken?.id ?? 0}:${poker.actor}` : ''
+  const decideKey = poker ? `${poker.handNo}:${spoken?.id ?? 0}` : ''
   const [decided, setDecided] = useState<string | null>(null)
   const decideSeen = useRef(false)
   useEffect(() => {
@@ -560,7 +560,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
           {spoken && !(settled && reducedMotion()) && <p key={settled ? `${spoken.id}-out` : spoken.id} class={`poker-line__said fx-fade ${settled ? 'fx-fade--out' : ''}`}>
             <span style={{ color: colorForPlayer(state, spoken.player!) }}>{nameOf(spoken.player!)}</span> {feedLine(spoken, () => '').trim()}
           </p>}
-          {settled && <p key={`to-${decideKey}`} class="poker-line__said fx-fade">
+          {settled && <p key={`to-${decideKey}:${decision.player}`} class="poker-line__said fx-fade">
             <span style={{ color: colorForPlayer(state, decision.player) }}>{nameOf(decision.player)}</span> {decision.words}
           </p>}
         </>}

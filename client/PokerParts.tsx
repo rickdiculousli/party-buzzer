@@ -342,7 +342,7 @@ export function SeatClock({ until, total, now, quiet = false, side }: { until: n
   }, [until, seconds, quiet])
   return <span class={`poker-clock poker-clock--${side} ${last ? 'poker-clock--last' : ''}`}>
     <ShotRing until={until} total={total} now={now} />
-    {last && <b key={seconds} class="poker-clock__secs fx-pop" data-overlap>{seconds}</b>}
+    {last && <b class="poker-clock__secs" data-overlap>{seconds}</b>}
   </span>
 }
 
