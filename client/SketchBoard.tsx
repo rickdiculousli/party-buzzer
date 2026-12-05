@@ -34,16 +34,14 @@ export function SketchBoard({ state, frame, now, join }: MinigameBoardProps) {
     return <main class="board">
       <section class="board__wall sketch-results">
         <div class="board__status"><span class="chip">{place}</span></div>
-        <div class="board__above">
-          {results[0] && <p class="board__award fx-anchor">+{results[0].points}</p>}
-        </div>
+        <div class="board__above" />
         <div class="board__mid">
           {top.length
             ? <p key="winner" class="board__hero fx-anchor is-awarded">{top.map((r) => nameOf(r.playerId)).join(' & ')}</p>
             : <p class="board__idle">Match over</p>}
         </div>
         <div class="board__below">
-          {!!top.length && <p class="board__answer">{top.length > 1 ? 'Share the win' : 'Wins Sketch'}</p>}
+          {!!top.length && <p class="board__answer">{top.length > 1 ? 'Share the win' : 'Wins Sketch'} with {top[0].points}</p>}
         </div>
       </section>
       <SketchStandings title="Sketch points" rows={results.map((r) => rowOf(r.playerId, r.points))} join={join} />
