@@ -132,13 +132,13 @@ try {
     const used = [...new Set(picks.map((p) => p.frame))]
     for (const k of used) writeFileSync(join(out, `f${k}.jpg`), Buffer.from(frames[k].data, 'base64'))
     const manifest = {
-      out: 'sheet.png', cols: phone ? 8 : 4, cell: phone ? 270 : 560,
+      out: 'sheet.png', cols: phone ? 8 : 4, width: phone ? 2160 : 2240,
       title: `${id}${reduced ? ' (reduced motion)' : ''}: ms from "${first.step}", every ${every} ms of page time (filmed at ${rate}x), ${used.length} distinct frames of ${frames.length} captured`,
-      frames: picks.map((p) => ({ src: `f${p.frame}.jpg`, caption: `at ${p.at}: page ${pageAt[p.frame]! < 0 ? 'lead' : `+${pageAt[p.frame]}ms`} ${p.step}` })),
+      frames: picks.map((p) => ({ img: `f${p.frame}.jpg`, caption: `at ${p.at}: page ${pageAt[p.frame]! < 0 ? 'lead' : `+${pageAt[p.frame]}ms`} ${p.step}` })),
     }
-    writeFileSync(join(out, 'sheet.json'), JSON.stringify(manifest, null, 2))
+    writeFileSync(join(out, 'sheet.json'), JSON.stringify([manifest], null, 2))
     writeFileSync(join(out, 'steps.json'), JSON.stringify({ steps: steps.map((s) => ({ ...s, ms: s.t - t0 })), captured: pageAt, errors }, null, 2))
-    execFileSync('node', [join(ROOT, 'tools/qa/sheet.ts'), join(out, 'sheet.json')], { stdio: 'inherit' })
+    execFileSync('node', [join(ROOT, 'tools/qa/sheet.ts'), '--spec', join(out, 'sheet.json')], { stdio: 'inherit' })
     console.log(`${id}: ${used.length} distinct frames, ${frames.length} captured, steps ${steps.map((s) => `${s.step}@${s.t - t0}`).join(' | ')}${errors.length ? `\nERRORS: ${errors.join('\n')}` : ''}`)
   } finally {
     await browser.close()
