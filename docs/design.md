@@ -2415,7 +2415,11 @@ block that paid as the current block with its Scores chip lit and the block
 that follows in its Next slot, so the card does not name what follows. On a
 match block the
 title card is up before the match is open, so Space there is `Open match`,
-then `Start match` once it waits. Under autoplay the
+then `Start match` once it waits; `Start match` stands only where the press
+starts play. On the block's introduction the go names what the press does:
+`Question 1` on a quiz block, `Open match` where the box opens the match on
+the press, and `End introduction` where the press ends the introduction and
+the title card stays (autoplay off, or Poker). Under autoplay the
 waiting match's sub-line says who starts it: the box once everyone is ready
 or after a minute, or Space alone when the box did not open the match.
 
