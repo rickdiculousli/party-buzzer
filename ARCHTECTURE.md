@@ -252,6 +252,15 @@ see, and a checkpoint's `data` never leaves the server: every view gets only its
 `version` and `label`. Minigame results may carry a finishing `place` in place
 of points.
 
+A definition may name its `sides` before the match starts: a pure hook over the
+seed, the connected players, the options, the lobby and the room. The runtime
+stores them as `state.minigame.sides` at prepare, refreshes them on every Hub
+`changed()` while the match is `ready` (so joins, leaves, lobby changes, cancel
+and undo all reach them), and drops them at start. `create` forms the same
+sides from the same seed and players: Tug's two sides, Tank's crews with
+driver and gunner, Ink's Sun and Moon plus whoever is still picking, and
+Poker's seat order. Bow and Sketch have none.
+
 Each minigame's host-settable options are `MINIGAME_OPTIONS` in
 `shared/protocol.ts`, the same `OptionSpec` schema the modes ship: the runtime
 sanitizes `prepareMinigame` against it and the host renders its form from it.
@@ -431,9 +440,13 @@ reveal is still playing out). Its 24 moments belong to nine
 families; the `arrival` family (lobby, introduction) ranks above everything and, while
 it is up, empties every other wall lane so retained verdicts and choices cannot show through;
 `block:title` is derived and non-blocking: `titleCardOf` raises it for a setlist
-block that has not begun with the round at rest, it changes no legality, and an
-arm, an opened match or a clue on the wall replaces it. It and the blocking
-introduction fill `Wall.title`, the one title card both render; the `choice` family ranks first while a choice question is up, and the `closest` family likewise for a closest question.
+block that has not begun with the round at rest, and for any match waiting in
+`ready` (ahead of every other moment), it changes no legality, and an
+arm, a started match or a clue on the wall replaces it. It and the blocking
+introduction fill `Wall.title`, the one title card both render: the block's
+words and stakes, the running order, the cast (the match's sides, else the
+teams, else every player), the Ready count while a match other than Poker
+collects it, and what the card waits for; the `choice` family ranks first while a choice question is up, and the `closest` family likewise for a closest question.
 A choice question keeps the clue in the middle band and puts `Wall.choices`, a
 grid, in the band below, so no hero appears. Wall and phone projections use this shared decision; the wall selects
 one middle occupant, such as a clue or hero. Browser effects supply clock and

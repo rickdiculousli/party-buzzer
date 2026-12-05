@@ -1,4 +1,5 @@
-import type { TankInput } from '../../../shared/protocol.ts'
+import type { MinigameSide, TankCrew, TankInput } from '../../../shared/protocol.ts'
+import { mulberry32 } from '../../../shared/random.ts'
 import type { Clock, MinigameDefinition } from '../definition.ts'
 import { encodeCover } from './cover.ts'
 import { TANK_FIELD, TANK_STEP_MS, type Tank, type TankWorld, type Weapon } from './types.ts'
@@ -19,12 +20,21 @@ const projectWeapon = (world: TankWorld, tank: Tank, weapon: Weapon, clock: Cloc
   reloadMs: world.config[weapon].reloadMs,
 })
 
+const crewsFor = (seed: number, participants: string[]) => formCrews(mulberry32(seed), participants)
+
+const crewSide = (crew: TankCrew, i: number): MinigameSide => ({
+  id: crew.id,
+  name: `Crew ${i + 1}`,
+  members: crew.driver === crew.gunner ? [{ id: crew.driver }] : [{ id: crew.driver, role: 'driver' }, { id: crew.gunner, role: 'gunner' }],
+})
+
 export const tank: MinigameDefinition<TankWorld> = {
   stepMs: TANK_STEP_MS,
   create(seed, participants, options) {
-    const crews = formCrews(Math.random, participants)
+    const crews = crewsFor(seed, participants)
     return { world: createTankWorld({ seed, crews, config: { ceaseFireMs: options.durationSec * 1_000 } }), crews }
   },
+  sides: (seed, participants) => crewsFor(seed, participants).map(crewSide),
   classify(input) {
     const i = input as { kind?: unknown; turns?: unknown; rate?: unknown; angle?: unknown; part?: unknown; dir?: unknown; weapon?: unknown; down?: unknown; at?: unknown } | null
     if (i?.kind === 'wheel') return finite(i.turns) && (i.part === undefined || i.part === 'hull' || i.part === 'turret') ? 'continuous' : null

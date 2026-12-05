@@ -2188,8 +2188,10 @@ disagree, the code is what gets renamed.
 - **round / question / block** — a round is one arm-to-verdict cycle; a
   question is the pack content being read; a block is one segment of a
   setlist. A round is not a question is not a block.
-- **title card** — the card that opens a block: its name, goal and what it
-  waits for.
+- **title card** — the card that opens a block: its name, goal, stakes, the
+  **running order** (the setlist drawn as a strip, never "the order"), the
+  **cast** (the players it names, grouped into sides where the game has them)
+  and what it waits for.
 - **value / points / score** — `round.value` is what is at stake,
   `award.points` is what was awarded, `state.scores` is what has accumulated.
 - **pick / buzz** — a pick is a player's answer on a choice question

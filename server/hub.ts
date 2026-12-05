@@ -747,6 +747,7 @@ export class Hub {
   private changed(cause = 'change'): void {
     this.changes += 1
     if (this.restoring) return
+    this.minigame?.refreshSides()
     this.trace(cause, this.state)
     this.broadcast()
     this.onChange(this.state)

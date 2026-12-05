@@ -1,6 +1,6 @@
 import type { MinigameDefinition, Clock } from '../definition.ts'
 import { START_RULES } from '../../../shared/legality.ts'
-import { createTugWorld, pull, stepTug, TUG_STEP_MS, tugFinished, tugPresence, tugResults, type TugWorld } from './world.ts'
+import { createTugWorld, pull, splitSides, stepTug, TUG_STEP_MS, tugFinished, tugPresence, tugResults, type TugWorld } from './world.ts'
 
 const shared = (world: TugWorld, clock: Clock) => ({
   sides: world.sides.map((side) => ({ ...side, members: [...side.members] })),
@@ -15,6 +15,8 @@ export const tug: MinigameDefinition<TugWorld> = {
   create: (_seed, participants, options, _lobby, room = { grouping: 'solo', players: [], teams: [], scores: {} }) => ({
     world: createTugWorld({ participants, room, durationSec: options.durationSec, value: options.value }),
   }),
+  sides: (_seed, participants, _options, _lobby, room) => splitSides(participants, room).map((side, i) =>
+    ({ id: String(i), name: side.name, color: side.color, members: side.members.map((id) => ({ id })) })),
   startable: START_RULES.tug,
   classify: (input) => (input as { kind?: unknown } | null)?.kind === 'pull' ? 'continuous' : null,
   apply(world, playerId) {

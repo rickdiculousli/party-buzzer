@@ -5,7 +5,7 @@ import { colorForPlayer, placeLabel, rankClass, standings, windowAround } from '
 import { settleMs } from './Spoken.tsx'
 import { PlayerDuel } from './PlayerDuel.tsx'
 import { PlayerItems } from './PlayerItems.tsx'
-import { finaleCalled, lastUp, momentOf, phoneOf, readyCardOf, titleFor } from '../shared/wall.ts'
+import { finaleCalled, lastUp, momentOf, phoneOf, titleCardOf, titleFor } from '../shared/wall.ts'
 import { isPenalty, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type Award, type QuizReactKind, type State } from '../shared/protocol.ts'
 import { scoreKey } from '../shared/scoring.ts'
 import { MINIGAMES } from './minigames.tsx'
@@ -248,7 +248,8 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
 
   if (state?.minigame) {
     const Surface = MINIGAMES[state.minigame.id].player
-    const card = readyShown(state, playerId) && state.minigame.id !== 'ink' ? readyCardOf(state) : null
+    const title = readyShown(state, playerId) && state.minigame.id !== 'ink' ? titleCardOf(state) : null
+    const card = title?.place === 'only' ? null : title
     return <LinkContext.Provider value={link}>
       <div class={readyShown(state, playerId) ? 'minigame-stage minigame-stage--ready' : 'minigame-stage'}>
         {card ? (

@@ -3,8 +3,8 @@ import { milestoneFor, setlistSpent } from './recap.ts'
 import { allPicked, pickers } from './choice.ts'
 import { allGuessed, formatNumber, lineScale, placeOn } from './closest.ts'
 import { closestOff, revealHeldAt, sharedPlace } from './scoring.ts'
-import { arrivalPresentation, blockCopy, titleWaits, type ArrivalPresentation, type IntroductionCopy } from './arrival.ts'
-import { isMinigameId, type Award, type State } from './protocol.ts'
+import { arrivalPresentation, blockCopy, blockStakes, introductionFor, minigameStakes, titleWaits, type ArrivalPresentation, type IntroductionCopy } from './arrival.ts'
+import { isMinigameId, type Award, type Player, type State } from './protocol.ts'
 
 export type Moment =
   | 'arrival:lobby'
@@ -43,6 +43,8 @@ const scorelessOf = (state: State) => !!state.games?.find((g) => g.id === state.
 
 export function momentOf(state: State, local: Local): Moment {
   const r = state.round
+  const block = blockMoment(state)
+  if (block) return block
 
   if (state.arrival) return state.arrival.kind === 'lobby' ? 'arrival:lobby' : 'arrival:introduction'
 
@@ -631,26 +633,82 @@ const ordinal = (n: number) => {
   return `${n}${t >= 11 && t <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`
 }
 
-export type TitleCard = IntroductionCopy & { game: string; detail?: string; place: 'first' | 'next'; waits: string }
+export type CastMember = { id: string; name: string; away: boolean; ready: boolean; role?: string }
+export type CastGroup = { name?: string; color?: string; members: CastMember[] }
+export type RunningEntry = { title: string; state: 'done' | 'now' | 'ahead' }
+
+export type TitleCard = IntroductionCopy & {
+  game: string
+  detail?: string
+  place: 'first' | 'next' | 'only'
+  stakes: string | null
+  running: RunningEntry[] | null
+  cast: CastGroup[]
+  ready: { count: number; of: number } | null
+  waits: string
+}
+
+function blockMoment(state: State): Moment | null {
+  return state.minigame?.phase === 'ready' ? 'block:title' : null
+}
+
+function atRest(state: State): boolean {
+  const r = state.round
+  return r.phase === 'IDLE' && !r.questionId && !r.fragments?.length && !state.typed && !state.readingActive
+}
 
 export function titleCardOf(state: State): TitleCard | null {
   const a = state.arrival
   if (a?.kind === 'introduction') return titleCard(state, a.blockAt, true)
   const s = state.setlist
+  const mg = state.minigame
+  if (mg?.phase === 'ready') return titleCard(state, s?.blocks[s.at]?.game === mg.id ? s.at : null, false)
   const block = s?.blocks[s.at]
-  if (a || !s || !block || state.minigame) return null
-  const r = state.round
-  const rest = r.phase === 'IDLE' && !r.questionId && !r.fragments?.length && !state.typed && !state.readingActive
-  return rest && (isMinigameId(block.game) || s.done === 0) ? titleCard(state, s.at, false) : null
+  if (a || !s || !block || mg) return null
+  return atRest(state) && (isMinigameId(block.game) || s.done === 0) ? titleCard(state, s.at, false) : null
 }
 
-function titleCard(state: State, blockAt: number, blocking: boolean): TitleCard {
-  return { ...blockCopy(state, blockAt), place: blockAt > 0 ? 'next' : 'first', waits: titleWaits(state, blockAt, blocking) }
-}
-
-export function readyCardOf(state: State): TitleCard | null {
+function titleCard(state: State, blockAt: number | null, blocking: boolean): TitleCard {
   const s = state.setlist
-  return s && state.minigame?.phase === 'ready' && s.blocks[s.at]?.game === state.minigame.id ? titleCard(state, s.at, false) : null
+  const ready = state.minigame?.phase === 'ready' ? state.minigame : undefined
+  const block = blockAt === null ? undefined : s?.blocks[blockAt]
+  const copy = blockAt === null ? { game: ready!.id, ...introductionFor(ready!.id) } : blockCopy(state, blockAt)
+  return {
+    ...copy,
+    place: blockAt === null ? 'only' : blockAt > 0 ? 'next' : 'first',
+    stakes: ready ? minigameStakes(ready.id, ready.options) : block ? blockStakes(state, block) : null,
+    running: s ? s.blocks.map((b, i) => ({ title: introductionFor(b.game).title, state: i < s.at ? 'done' : i === s.at ? 'now' : 'ahead' })) : null,
+    cast: castOf(state),
+    ready: ready && ready.id !== 'poker' ? readyCount(state, ready.lobby?.ready ?? []) : null,
+    waits: titleWaits(state, blockAt, blocking),
+  }
+}
+
+function readyCount(state: State, ready: string[]): { count: number; of: number } {
+  const here = state.players.filter((p) => p.connected)
+  return { count: here.filter((p) => ready.includes(p.id)).length, of: here.length }
+}
+
+function castOf(state: State): CastGroup[] {
+  const mg = state.minigame
+  const ready = mg?.phase === 'ready' ? mg.lobby?.ready ?? [] : []
+  const member = (p: Player, role?: string): CastMember =>
+    ({ id: p.id, name: p.name, away: !p.connected, ready: ready.includes(p.id), ...(role && { role }) })
+  if (mg?.phase === 'ready' && mg.sides) {
+    return mg.sides.map((side) => ({
+      name: side.name,
+      ...(side.color && { color: side.color }),
+      members: side.members.flatMap((m) => state.players.filter((p) => p.id === m.id).map((p) => member(p, m.role))),
+    }))
+  }
+  if (state.grouping === 'teams') {
+    const teams = state.teams
+      .map((t) => ({ name: t.name, color: t.color, members: state.players.filter((p) => p.teamId === t.id).map((p) => member(p)) }))
+      .filter((g) => g.members.length > 0)
+    const loose = state.players.filter((p) => !state.teams.some((t) => t.id === p.teamId))
+    return loose.length ? [...teams, { members: loose.map((p) => member(p)) }] : teams
+  }
+  return [{ members: state.players.map((p) => member(p)) }]
 }
 
 export function titleFor(state: State, m: Moment): TitleCard | null {

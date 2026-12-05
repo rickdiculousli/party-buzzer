@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FINALE_SCHEDULE, finaleCalled, finaleStep, finaleTiers, groovesAt, lastUp, momentOf, phoneOf, readyCardOf, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
+import { FINALE_SCHEDULE, finaleCalled, finaleStep, finaleTiers, groovesAt, lastUp, momentOf, phoneOf, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
 import type { State } from './protocol.ts'
 
 const LOCAL: Local = { open: false, settled: true, retired: false }
@@ -954,7 +954,13 @@ test('a block that has not begun shows its title card, with a host driving', () 
   assert.equal(w.moment, 'block:title', 'the first block after its introduction is dismissed, before the first arm')
   assert.deepEqual(w.title, {
     game: 'trivia', title: 'Trivia', goal: 'Answer questions to earn points', phone: 'Buzz to answer. If choices appear, pick one.',
-    detail: '2 questions · 400 points', place: 'first', waits: 'Waiting for the host',
+    detail: '2 questions · 400 points', place: 'first', stakes: '2 questions · 400 points',
+    running: [
+      { title: 'Trivia', state: 'now' }, { title: 'Tug of war', state: 'ahead' }, { title: 'Bow', state: 'ahead' }, { title: 'Trivia', state: 'ahead' },
+    ],
+    cast: [{ members: [{ id: 'a', name: 'Ada', away: false, ready: false }, { id: 'b', name: 'Bo', away: false, ready: false }] }],
+    ready: null,
+    waits: 'Waiting for the host',
   })
   assert.equal(w.call, null, 'not the welcome sign')
 })
@@ -1008,10 +1014,88 @@ test('the title card says what it waits for, and never the host while the night 
 
   const ready = night(1)
   ready.autoplay.on = true
-  assert.equal(readyCardOf(ready), null, 'no match is waiting on Ready')
-  ready.minigame = { id: 'tug', matchId: 'm', phase: 'ready' } as State['minigame']
-  assert.deepEqual([readyCardOf(ready)?.game, readyCardOf(ready)?.waits], ['tug', 'Starts when everyone is ready'])
-  assert.equal(readyCardOf(ready)?.detail, undefined, 'the match is open, so no tap-Ready-when-it-opens line')
-  ready.minigame = { id: 'bow', matchId: 'm', phase: 'ready' } as State['minigame']
-  assert.equal(readyCardOf(ready), null, 'a match opened by hand outside the setlist keeps its own screen')
+  ready.minigame = match('tug')
+  assert.deepEqual([titleCardOf(ready)?.game, titleCardOf(ready)?.waits], ['tug', 'Starts when everyone is ready'])
+  assert.equal(titleCardOf(ready)?.detail, undefined, 'the match is open, so no tap-Ready-when-it-opens line')
+  ready.autoplay.on = false
+  assert.equal(titleCardOf(ready)?.waits, 'Waiting for the host to start')
+  ready.autoplay.on = true
+  ready.minigame = match('bow')
+  assert.deepEqual([titleCardOf(ready)?.game, titleCardOf(ready)?.place, titleCardOf(ready)?.waits], ['bow', 'only', 'Waiting for the host to start'], 'a match opened by hand is not the block, so the night does not start it')
+})
+
+function match(id: NonNullable<State['minigame']>['id'], ready: string[] = []): State['minigame'] {
+  return { id, matchId: 'm', phase: 'ready', options: { durationSec: 30, seed: 1, value: 300 }, participants: [], lobby: { teams: {}, volunteers: [], ready } }
+}
+
+test('a match waiting on Ready shows the title card on every surface, with or without a setlist', () => {
+  const s = night(1)
+  s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: false })
+  s.minigame = match('tug', ['a', 'c'])
+  s.round.questionId = 'old'
+  s.round.kind = 'choice'
+  assert.equal(momentOf(s, LOCAL), 'block:title', 'a ready match outranks whatever the round last showed')
+  const w = wallOf(s, LOCAL)
+  assert.equal(w.light, 'house')
+  assert.deepEqual([w.title?.game, w.title?.place, w.title?.stakes], ['tug', 'next', '300 points to each winner'])
+  assert.deepEqual(w.title?.ready, { count: 1, of: 2 }, 'only connected players count, and only their Ready')
+  assert.deepEqual(w.title?.running?.map((r) => r.state), ['done', 'now', 'ahead', 'ahead'])
+
+  const plain = room()
+  plain.minigame = match('tug')
+  const card = titleCardOf(plain)!
+  assert.deepEqual([card.place, card.running, card.waits, card.ready], ['only', null, 'Waiting for the host to start', { count: 0, of: 2 }])
+  assert.equal(momentOf(plain, LOCAL), 'block:title')
+
+  plain.minigame!.phase = 'playing'
+  assert.equal(titleCardOf(plain), null, 'the card gives way once the match starts')
+  assert.notEqual(momentOf(plain, LOCAL), 'block:title')
+})
+
+test('poker collects no Ready and waits for the host to start', () => {
+  const s = night(1)
+  s.autoplay.on = true
+  s.setlist!.blocks[1] = { game: 'poker', options: {}, count: 1 }
+  s.minigame = match('poker', ['a'])
+  const card = titleCardOf(s)!
+  assert.equal(card.ready, null)
+  assert.equal(card.stakes, null, 'poker pays the night nothing')
+  assert.equal(card.waits, 'Waiting for the host to start')
+})
+
+test('the cast groups by the match sides, else by team, else everyone in join order', () => {
+  assert.deepEqual(titleCardOf(night(1))?.cast.map((g) => g.members.map((m) => m.id)), [['a', 'b']])
+
+  const teams = night(1)
+  teams.grouping = 'teams'
+  teams.teams = [{ id: 't1', name: 'Owls', color: 'gold' }, { id: 't2', name: 'Bats', color: 'red' }]
+  teams.players = [
+    { id: 'a', name: 'Ada', hue: 1, connected: true, teamId: 't2' },
+    { id: 'b', name: 'Bo', hue: 2, connected: true },
+    { id: 'c', name: 'Cy', hue: 3, connected: false, teamId: 't2' },
+  ]
+  assert.deepEqual(titleCardOf(teams)?.cast, [
+    { name: 'Bats', color: 'red', members: [{ id: 'a', name: 'Ada', away: false, ready: false }, { id: 'c', name: 'Cy', away: true, ready: false }] },
+    { members: [{ id: 'b', name: 'Bo', away: false, ready: false }] },
+  ], 'an empty team is left out; a player with no team stands apart')
+
+  const sided = night(1)
+  sided.minigame = match('tank', ['b'])
+  sided.minigame!.sides = [{ id: 'crew-0', name: 'Crew 1', members: [{ id: 'b', role: 'driver' }, { id: 'a', role: 'gunner' }] }]
+  assert.deepEqual(titleCardOf(sided)?.cast, [{
+    name: 'Crew 1',
+    members: [{ id: 'b', name: 'Bo', away: false, ready: true, role: 'driver' }, { id: 'a', name: 'Ada', away: false, ready: false, role: 'gunner' }],
+  }])
+  sided.minigame!.sides = [{ id: '0', name: 'Red', color: 'var(--id-2)', members: [{ id: 'a' }] }, { id: '1', name: 'Blue', color: 'var(--id-3)', members: [{ id: 'b' }] }]
+  assert.deepEqual(titleCardOf(sided)?.cast.map((g) => [g.name, g.color, g.members.map((m) => m.name)]), [['Red', 'var(--id-2)', ['Ada']], ['Blue', 'var(--id-3)', ['Bo']]])
+})
+
+test('the stakes line comes from the block or the match options', () => {
+  assert.equal(titleCardOf(night(3))?.stakes, '1 question')
+  assert.equal(titleCardOf(night(1))?.stakes, '100 points to each winner', 'tug at its default value')
+  const s = night(1)
+  s.setlist!.blocks[1] = { game: 'tug', options: { value: 0 }, count: 1 }
+  assert.equal(titleCardOf(s)?.stakes, null, 'a match that pays nothing has no stakes line')
+  s.setlist!.blocks[1] = { game: 'bow', options: {}, count: 1 }
+  assert.equal(titleCardOf(s)?.stakes, '10 to 30 points a hit')
 })

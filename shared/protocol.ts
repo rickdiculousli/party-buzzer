@@ -280,6 +280,8 @@ export type LobbyChange =
   | { do: 'volunteer'; on: boolean }
   | { do: 'ready'; on: boolean }
 
+export type MinigameSide = { id: string; name: string; color?: string; members: { id: PlayerId; role?: string }[] }
+
 export type MinigameTouch = { playerId: PlayerId; name: string; target: string; x: number; y: number }
 
 export type MinigameState = {
@@ -292,6 +294,7 @@ export type MinigameState = {
   endsAt?: number
   results?: MinigameResult[]
   crews?: TankCrew[]
+  sides?: MinigameSide[]
   lobby?: MinigameLobby
   checkpoint?: MinigameCheckpoint
   status?: HostStatusLine[]

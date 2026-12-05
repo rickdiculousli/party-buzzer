@@ -71,6 +71,7 @@ export class MinigameRuntime {
         id: action.id, matchId: randomUUID(), phase: 'ready', options, participants: [],
         lobby: { teams: {}, volunteers: [], ready: [] },
       }
+      this.refreshSides()
       return { status: 'applied' }
     }
 
@@ -80,7 +81,7 @@ export class MinigameRuntime {
 
     if (action.a === 'startMinigame') {
       if (session.phase !== 'ready') return { status: 'unchanged' }
-      const participants = this.state.players.filter((player) => player.connected).map((player) => player.id).sort()
+      const participants = this.connected()
       if (participants.length === 0) return { status: 'refused', reason: 'no-players' }
       const lobby: MinigameLobby = session.lobby ?? { teams: {}, volunteers: [], ready: [] }
       const startRefusal = definition.prepare?.() ?? definition.startable?.(lobby, participants)
@@ -93,6 +94,7 @@ export class MinigameRuntime {
       session.startsAt = startsAt
       session.endsAt = definition.untimed ? undefined : startsAt + session.options.durationSec * 1_000
       delete session.results
+      delete session.sides
       const resumed = session.checkpoint && definition.resume ? definition.resume(session.checkpoint.data, session.options) : null
       const created = resumed ?? definition.create(session.options.seed, participants, session.options, lobby, this.state)
       if (resumed) session.participants = resumed.participants
@@ -230,6 +232,17 @@ export class MinigameRuntime {
     delete session.status
     this.resetTransient(false)
     return true
+  }
+
+  refreshSides(): void {
+    const session = this.state.minigame
+    const sides = this.definition()?.sides
+    if (!session || session.phase !== 'ready' || !sides) return
+    session.sides = sides(session.options.seed, this.connected(), session.options, session.lobby ?? { teams: {}, volunteers: [], ready: [] }, this.state)
+  }
+
+  private connected(): string[] {
+    return this.state.players.filter((player) => player.connected).map((player) => player.id).sort()
   }
 
   lobby(playerId: string, change: LobbyChange): boolean {

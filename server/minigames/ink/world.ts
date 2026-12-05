@@ -1,5 +1,6 @@
 import { quantizePoint, validPoints, type InkInput, type InkPoint, type InkTeamName, type MinigameLobby, type MinigameResult, type PlayerId } from '../../../shared/protocol.ts'
 import { shuffle } from '../shuffle.ts'
+import { teamMembers } from '../../../shared/legality.ts'
 import type { InkCards } from './cards.ts'
 import {
   ASK_DRAW, HAND_SIZE, INK_ROWS, PEEK_ROWS, TEAMS,
@@ -22,7 +23,7 @@ export function createInkWorld(input: {
   const { rand, cards, lobby, participants } = input
   const roster = {} as InkWorld['roster']
   for (const team of TEAMS) {
-    const members = participants.filter((id) => lobby.teams[id] === team)
+    const members = teamMembers(lobby, participants, team)
     const volunteers = members.filter((id) => lobby.volunteers.includes(id))
     const pool = volunteers.length ? volunteers : members
     const writer = pool[Math.floor(rand() * pool.length)]

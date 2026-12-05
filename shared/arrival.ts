@@ -1,4 +1,4 @@
-import { isMinigameId, type PlayerId, type SetlistBlock, type State } from './protocol.ts'
+import { isMinigameId, MINIGAME_OPTIONS, type MinigameId, type PlayerId, type SetlistBlock, type State } from './protocol.ts'
 
 export const PRACTICE_PULSE_MS = 600
 
@@ -95,6 +95,27 @@ function blockDetail(state: State, block: SetlistBlock): string | undefined {
   return parts.join(' · ')
 }
 
+const STAKES: Record<MinigameId, (option: (key: string) => number) => string | null> = {
+  bow: () => '10 to 30 points a hit',
+  tank: () => 'Points for damage dealt, 50 a kill',
+  ink: () => '1 point to each on the winning team',
+  sketch: () => '50 to 100 points a right guess, up to 100 a drawing',
+  poker: () => null,
+  tug: (option) => option('value') > 0 ? `${option('value')} points to each winner` : null,
+}
+
+export function minigameStakes(id: MinigameId, options: Record<string, unknown>): string | null {
+  return STAKES[id]((key) => {
+    const spec = MINIGAME_OPTIONS[id].find((o) => o.key === key)!
+    const value = options[key]
+    return typeof value === 'number' && Number.isFinite(value) ? Math.min(spec.max, Math.max(spec.min, Math.round(value))) : spec.default
+  })
+}
+
+export function blockStakes(state: State, block: SetlistBlock): string | null {
+  return isMinigameId(block.game) ? minigameStakes(block.game, block.options) : blockDetail(state, block) ?? null
+}
+
 export function introductionLine(p: Extract<ArrivalPresentation, { kind: 'introduction' }>): string {
   const stop = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`)
   return [...(p.next ? [NEXT_LABEL] : []), `${p.title}.`, stop(p.goal), ...(p.detail ? [stop(p.detail)] : [])].join(' ')
@@ -115,11 +136,12 @@ export function blockCopy(state: State, blockAt: number): IntroductionCopy & { g
   return { game, ...introductionFor(game), ...(detail && { detail }) }
 }
 
-export function titleWaits(state: State, blockAt: number, blocking: boolean): string {
-  const block = state.setlist?.blocks[blockAt]
+export function titleWaits(state: State, blockAt: number | null, blocking: boolean): string {
+  const block = blockAt === null ? undefined : state.setlist?.blocks[blockAt]
   const minigame = !!block && isMinigameId(block.game)
-  if (minigame && state.minigame?.phase === 'ready') return state.autoplay.on ? 'Starts when everyone is ready' : 'Waiting for the host to start'
-  const itself = blocking ? state.autoplay.on && blockAt > 0 : !!block && (minigame ? autoPrepares(state, block) : state.autoplay.on && !!block.pack)
+  const ready = state.minigame?.phase === 'ready' ? state.minigame : undefined
+  if (ready) return block?.game === ready.id && autoPrepares(state, block) ? 'Starts when everyone is ready' : 'Waiting for the host to start'
+  const itself = blocking ? state.autoplay.on && blockAt !== null && blockAt > 0 : !!block && (minigame ? autoPrepares(state, block) : state.autoplay.on && !!block.pack)
   if (itself) return 'Starting in a moment'
   return minigame && !blocking ? 'Waiting for the host to open the match' : 'Waiting for the host'
 }

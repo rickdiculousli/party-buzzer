@@ -1,4 +1,4 @@
-import type { HostRow, HostStatusLine, MinigameCheckpoint, MinigameInputAck, MinigameLobby, MinigameResult, PlayerId, State, TankCrew } from '../../shared/protocol.ts'
+import type { HostRow, HostStatusLine, MinigameCheckpoint, MinigameInputAck, MinigameLobby, MinigameResult, MinigameSide, PlayerId, State, TankCrew } from '../../shared/protocol.ts'
 import type { Refusal } from '../../shared/legality.ts'
 
 export type InputOutcome =
@@ -14,6 +14,7 @@ export type TouchAudience = { players: PlayerId[]; board: boolean }
 export type MinigameDefinition<W> = {
   stepMs: number
   create(seed: number, participants: string[], options: Record<string, number>, lobby: MinigameLobby, room?: MinigameRoom): { world: W; crews?: TankCrew[] }
+  sides?(seed: number, participants: PlayerId[], options: Record<string, number>, lobby: MinigameLobby, room: MinigameRoom): MinigameSide[]
   untimed?: true
   finished?(world: W): boolean
   prepare?(): Refusal | null

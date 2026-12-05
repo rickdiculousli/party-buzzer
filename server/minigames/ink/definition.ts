@@ -1,7 +1,7 @@
 import type { InkPrivate, InkShared, InkStepView, InkTeamName, PlayerId } from '../../../shared/protocol.ts'
 import type { MinigameDefinition } from '../definition.ts'
 import { validPoints } from '../../../shared/protocol.ts'
-import { lobbyStartable } from '../../../shared/legality.ts'
+import { lobbyStartable, teamMembers } from '../../../shared/legality.ts'
 import { INK_CARDS_PATH, INK_SAMPLE_PATH, loadInkDeck, type InkCards } from './cards.ts'
 import { TEAMS, type InkStep, type InkWorld } from './types.ts'
 import {
@@ -109,6 +109,15 @@ export function makeInk(load: () => InkCards | string, rand: () => number = Math
       return null
     },
     startable: lobbyStartable,
+    sides(_seed, participants, _options, lobby, room) {
+      const joined = room.players.map((p) => p.id).filter((id) => participants.includes(id))
+      const picking = joined.filter((id) => !lobby.teams[id])
+      return [
+        { id: 'sun', name: 'Sun', color: 'var(--team-sun)', members: teamMembers(lobby, joined, 'sun').map((id) => ({ id })) },
+        { id: 'moon', name: 'Moon', color: 'var(--team-moon)', members: teamMembers(lobby, joined, 'moon').map((id) => ({ id })) },
+        ...(picking.length ? [{ id: 'picking', name: 'Picking a team', members: picking.map((id) => ({ id })) }] : []),
+      ]
+    },
     create(_seed, participants, _options, lobby) {
       return { world: createInkWorld({ rand, cards: cards!, lobby, participants }) }
     },
