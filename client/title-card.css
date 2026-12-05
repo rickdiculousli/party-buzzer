@@ -231,5 +231,4 @@
 .title-card.is-entering .title-cast__seat { animation-delay: calc(var(--title-cast-at) + var(--out, var(--i)) * var(--title-cast-step)); }
 .title-card.is-entering .title-card__waits { animation-delay: calc(var(--title-cast-at) + var(--cast-n) * var(--title-cast-step)); }
 
-.board:has(.title-card) .board__side .row :is(.row__label, .row__score) { color: color-mix(in oklab, var(--chalk) 60%, transparent); }
-.board:has(.title-card) .board__side .row.is-top { background: var(--raise); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brass) 30%, transparent); }
+.board__wall > .board__qr { position: absolute; right: var(--s6); bottom: var(--s6); width: 6.5rem; margin: 0; }

@@ -1995,6 +1995,16 @@ Parts, for `--only`:
   closes itself, filmed through its scores beat into the next title card.
 - `doors`: with no setlist, each minigame's title card in turn. A minigame
   that does not open is logged and skipped.
+- `handover`: only when named. A quiz question opens and closes it, so the
+  stage on both sides of a match is the quiz's. Bots play a Tug of war, a Sketch and a Poker
+  match to their ends, and each title card giving way to its match and each
+  result giving way to the scores beat is recorded from the browser's
+  screencast on the board and one phone: frames
+  `07-sketch-open/board.p00242.jpg` (`p` is milliseconds after the host's
+  action was sent, `m` before it) and a sheet `07-sketch-open.board.cast.png`.
+  A frame's time is the browser's paint time. A frame is kept only 45 ms or
+  more after the last kept one, so a gap under about 90 ms can be thinning;
+  a longer one is a gap in what was painted. The phone is cut after the Tug of war and restored at the end.
 
 The lobby is always shot. Unlike the tour, `--only` chooses what plays. It
 exits 1 if any page logged an error. Like the tour, it shows order and rough

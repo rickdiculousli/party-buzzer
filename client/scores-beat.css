@@ -1,8 +1,7 @@
 @media (min-width: 40rem) {
-  .board:has(.beat) > :is(.rig, .rig-flash, .board__wall) { grid-area: 1 / 1 / 2 / -1; }
-  .board:has(.beat) .board__side { grid-area: 1 / 2; z-index: 1; translate: 100% 0; opacity: 0; transition-duration: var(--base); }
-  .board:has(.title-card) .board__side { transition: opacity calc(var(--base) * 2) var(--ease) calc(var(--title-cast-at) + 540ms), translate 0s linear calc(var(--title-cast-at) + 540ms); }
-  .board[data-light]:has(.beat) { --wall-w: calc(100vw - 2 * var(--s6)); }
+  .board:has(.beat, .title-card) > :is(.rig, .rig-flash, .board__wall) { grid-area: 1 / 1 / 2 / -1; }
+  .board:has(.beat, .title-card) .board__side { grid-area: 1 / 2; z-index: 1; translate: 100% 0; opacity: 0; transition-duration: var(--base); }
+  .board[data-light]:has(.beat, .title-card) { --wall-w: calc(100vw - 2 * var(--s6)); }
 }
 
 .beat {
@@ -112,7 +111,7 @@
 .beat[data-step='count'] .row.is-gain { background: color-mix(in srgb, var(--brass) 14%, var(--raise)); }
 .beat .row.is-quiet { background: var(--panel); box-shadow: none; }
 .beat .row.is-quiet .beat__gain { opacity: 0.45; }
-.beat .row[data-rig-target], .beat:not([data-step='call']) .row.is-top {
+.beat:not([data-step='call']) .row.is-top {
   background-image: linear-gradient(180deg, color-mix(in srgb, var(--brass-lit) 34%, var(--raise)), color-mix(in srgb, var(--brass) 14%, var(--raise)));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brass-lit) 60%, transparent), 0 0 1.4em color-mix(in srgb, var(--brass-lit) 26%, transparent);
 }
