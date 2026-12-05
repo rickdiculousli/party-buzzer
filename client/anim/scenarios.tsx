@@ -273,17 +273,17 @@ function FinaleScene() {
   )
 }
 
-function BeatScene() {
+function BeatScene({ crowd = false }: { crowd?: boolean }) {
   const [at] = useState(() => performance.now() + 400)
-  const names = ['Rick', 'Ada', 'Bo', 'Cy', 'Nia', 'Zed']
-  const before = [600, 400, 300, 100, 0, 0]
-  const gains = [0, 700, 0, 700, 700, 0]
+  const names = crowd ? ['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jun', 'Kit', 'Maximiliana'] : ['Rick', 'Ada', 'Bo', 'Cy', 'Nia', 'Zed']
+  const before = crowd ? [900, 800, 700, 650, 600, 500, 400, 300, 200, 100, 100, 0] : [600, 400, 300, 100, 0, 0]
+  const gains = crowd ? [0, 0, 400, 0, 0, 500, 0, 0, 1000, 0, 0, 400] : [0, 700, 0, 700, 700, 0]
   const room = {
     grouping: 'solo',
     teams: [],
-    players: names.map((name, i) => ({ id: name.toLowerCase(), name, hue: [7, 9, 8, 3, 6, 5][i], connected: true })),
+    players: names.map((name, i) => ({ id: name.toLowerCase(), name, hue: [7, 9, 8, 3, 6, 5][i % 6], connected: true })),
     scores: Object.fromEntries(names.map((name, i) => [name.toLowerCase(), before[i]! + gains[i]!])),
-    scoresBeat: { id: 'harness', at, game: 'tug', winners: ['Ada', 'Cy', 'Nia'], gains: Object.fromEntries(names.flatMap((name, i) => (gains[i] ? [[name.toLowerCase(), gains[i]!]] : []))) },
+    scoresBeat: { id: 'harness', at, game: crowd ? 'trivia' : 'tug', winners: crowd ? [] : ['Ada', 'Cy', 'Nia'], gains: Object.fromEntries(names.flatMap((name, i) => (gains[i] ? [[name.toLowerCase(), gains[i]!]] : []))) },
   } as unknown as State
   const now = () => performance.now()
   const step = useScores(room.scoresBeat, now, true)
@@ -948,6 +948,15 @@ export const SCENARIOS: Scenario[] = [
     subject: '.beat__row, .beat__call, .beat__chip, .beat__hero',
     dials: [],
     render: (lead) => (lead ? <section class="board__wall" /> : <BeatScene />),
+  },
+  {
+    id: 'scores-beat-crowd',
+    label: 'The scores beat, twelve players',
+    family: 'Quiz',
+    note: 'A quiz block closed with twelve players in two columns. Gains count from the lowest final score up, so the last count is on the row that takes the top; that row alone lifts as it climbs with the light, lower rows slide flat; the call lands above it and the rows leave from last place to first.',
+    subject: '.beat__row, .beat__call, .beat__chip, .beat__hero',
+    dials: [],
+    render: (lead) => (lead ? <section class="board__wall" /> : <BeatScene crowd />),
   },
   {
     id: 'faceoff',
