@@ -703,7 +703,10 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
 
   const goldKey = state && wall?.light === 'gold' ? `${state.round.questionId}:${wall.hero?.name ?? ''}` : ''
   const goldAtLoad = useRef<string | null>(null)
-  if (wall && goldAtLoad.current === null) goldAtLoad.current = preview ? '' : goldKey
+  if (state && wall && goldAtLoad.current === null) {
+    const landed = settled ? wall : wallOf(state, { open, settled: true, retired, revealing: holding, closed, reboundHeld, scoresStep })
+    goldAtLoad.current = preview || landed.light !== 'gold' ? '' : `${state.round.questionId}:${landed.hero?.name ?? ''}`
+  }
   const here = state?.players.filter((p) => p.connected).length ?? 0
   const grooving = !!state && (state.minigame ? state.minigame.phase === 'ready' : groovesAt(wall!.moment))
   const countdown = wall?.countdown ?? null
