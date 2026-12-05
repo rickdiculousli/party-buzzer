@@ -61,7 +61,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, still = false }
       <ol class="beat__rows" ref={list}>
         {rows.map((r, i) => {
           const leads = r.placeAfter === 1 && r.after > 0
-          const lit = named ? named.includes(r.name) : leads
+          const lit = named ? named.includes(r.name) || (call.kind === 'result' && leads) : leads
           return (
             <BeatRow
               key={r.key}
