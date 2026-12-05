@@ -857,6 +857,8 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <span key={w.milestone} class="board__milestone fx-rise" data-review-id="board:milestone">{w.milestone}</span>
         )}
 
+        {w.title && <JoinCode small />}
+
         {!w.arrival && !w.title && barred.length > 0 && (
           <div class="board__barred" data-review-id="board:lockouts">
             {barred.map((n) => (
@@ -876,7 +878,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <Standings list={standingsList} rows={standings({ ...state, scores: scoresShown })} joins={joins} />
         </div>
 
-        <JoinCode small={!qrBig} finale={!!w.finale} />
+        {!w.title && <JoinCode small={!qrBig} finale={!!w.finale} />}
 
         <div class="board__foot">
           <span class="lamp" data-link={link} role="status">
