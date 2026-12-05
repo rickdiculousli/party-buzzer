@@ -77,7 +77,7 @@ function Shown({ state, card, live, still }: { state: State; card: Card; live: b
         <p class={fx('title-card__eyebrow', 'fx-fade')}>{eyebrowOf(card)}</p>
         <h2 class={fx('title-card__name', 'fx-zoom')} data-review-id="board:title-name" data-rig-target>{card.title}</h2>
         <p class={fx('title-card__goal', 'fx-rise')}>{card.goal}</p>
-        {card.stakes && <p class={fx('chip title-card__stakes', 'fx-rise')} data-review-id="board:title-stakes">{card.stakes}</p>}
+        {card.stakes && <p class={fx('chip title-card__stakes', 'fx-rise')} data-review-id="board:title-stakes"><Clauses text={card.stakes} /></p>}
         {Under && <div class={fx('title-card__part', 'fx-rise')}><Under state={state} card={card} /></div>}
         {Layout ? <Layout state={state} card={card} plate={plate} /> : <Cast groups={card.cast} plate={plate} rise={entering} />}
       </div>
@@ -91,6 +91,11 @@ function Shown({ state, card, live, still }: { state: State; card: Card; live: b
       </p>
     </div>
   )
+}
+
+export function Clauses({ text }: { text: string }) {
+  const parts = text.split(', ')
+  return <>{parts.map((part, i) => <span key={i}>{part}{i < parts.length - 1 ? ',' : ''}</span>)}</>
 }
 
 function outward(root: HTMLElement) {
@@ -137,7 +142,7 @@ function Plate({ state, member, lamp, pop, at }: { state: State; member: CastMem
     <span class={at === null ? 'title-cast__seat' : 'title-cast__seat fx-rise'} style={at === null ? undefined : { '--i': at }}>
       <span
         key={pop}
-        class={`title-cast__plate${lit ? ' is-ready' : ''}${member.away ? ' is-away' : ''}${lit && pop ? ' fx-pop' : ''}`}
+        class={`title-cast__plate${lit ? ' is-ready' : ''}${member.away ? ' is-away' : ''}${lit && pop ? ' fx-squash' : ''}`}
         style={{ '--id': colorForPlayer(state, member.id) }}
         data-review-id={`board:cast:${member.id}`}
       >

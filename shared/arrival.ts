@@ -33,7 +33,7 @@ const INTRODUCTIONS: Record<string, IntroductionCopy> = {
   tank: {
     title: 'Tank battle',
     goal: 'Work with your crew to earn points',
-    phone: 'Your controls and crew appear when the match opens.',
+    phone: 'Your controls appear when the match opens.',
   },
   ink: {
     title: 'Phantom Ink',

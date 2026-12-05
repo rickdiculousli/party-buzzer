@@ -4,7 +4,7 @@ import type { CastGroup, TitleCard } from '../shared/wall.ts'
 import type { Link } from './link.ts'
 import { Buzzer, lostWhy, type Look } from './Buzzer.tsx'
 import { PlayerBar } from './PlayerBar.tsx'
-import { eyebrowOf, partsOf } from './TitleCard.tsx'
+import { Clauses, eyebrowOf, partsOf } from './TitleCard.tsx'
 import { haptic } from './haptics.ts'
 import { play } from './sound.ts'
 
@@ -18,6 +18,9 @@ function sideOf(cast: CastGroup[], playerId: string | null) {
   return { side, role, with: mates.length ? and(mates) : '' }
 }
 
+const unpickedIn = (cast: CastGroup[], playerId: string | null) =>
+  cast.some((g) => g.color) && cast.some((g) => !g.color && g.members.some((m) => m.id === playerId))
+
 export function TitlePhone({ state, card, playerId, link, score, still, send }: {
   state: State
   card: TitleCard
@@ -29,26 +32,27 @@ export function TitlePhone({ state, card, playerId, link, score, still, send }: 
 }) {
   const on = !!playerId && !!state.minigame?.lobby?.ready.includes(playerId)
   const ready = card.ready
-  const look: Look = !ready ? 'waiting' : on ? 'first' : 'primary'
-  const sub = ready && on ? `${ready.count} of ${ready.of} ready · tap to undo` : card.waits
+  const unpicked = !!ready && !on && unpickedIn(card.cast, playerId)
+  const look: Look = !ready || unpicked ? 'waiting' : on ? 'first' : 'primary'
+  const sub = unpicked ? 'Pick a team first' : ready && on ? `${ready.count} of ${ready.of} ready · tap to undo` : card.waits
   const Part = state.minigame?.phase === 'ready' ? partsOf(card)?.phone : undefined
   const mine = Part ? null : sideOf(card.cast, playerId)
   const press = () => {
-    if (still || !ready) return
+    if (still || !ready || unpicked) return
     send({ t: 'minigameLobby', change: { do: 'ready', on: !on } })
     haptic('press')
     play('phone-press')
   }
   return (
-    <main class="player title-phone" data-review-id="phone:root" data-mood={look} data-link={link}>
+    <main class="player title-phone" data-review-id="phone:root" data-mood={look} data-link={link} data-unpicked={unpicked ? '' : undefined}>
       <PlayerBar state={state} playerId={playerId} score={score} />
       <div class="title-phone__card" data-review-id="phone:title">
         <p class="eyebrow title-phone__eyebrow">{eyebrowOf(card)}</p>
-        <h2 class="title-phone__name">{card.title}</h2>
+        <h2 key={card.title} class={still ? 'title-phone__name' : 'title-phone__name fx-zoom'}>{card.title}</h2>
         {!Part && <p class="title-phone__line">{card.phone}</p>}
         {(card.stakes || mine) && (
           <div class="title-phone__facts">
-            {card.stakes && <span class="chip title-phone__stakes">{card.stakes}</span>}
+            {card.stakes && <span class="chip title-phone__stakes"><Clauses text={card.stakes} /></span>}
             {mine && (
               <p class="title-phone__side" data-review-id="phone:title-side">
                 {mine.role ? (
@@ -65,10 +69,10 @@ export function TitlePhone({ state, card, playerId, link, score, still, send }: 
       <Buzzer
         id="phone:ready"
         look={look}
-        label={!ready ? 'Wait' : on ? 'Ready' : 'Ready?'}
+        label={!ready || unpicked ? 'Wait' : on ? 'Ready' : 'Ready?'}
         sub={sub}
         lost={lostWhy(link)}
-        live={!!ready && link === 'online'}
+        live={!!ready && !unpicked && link === 'online'}
         still={still}
         onPress={press}
       />

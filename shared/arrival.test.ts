@@ -64,7 +64,7 @@ test('introduction copy matches the spec rows and falls back generically', () =>
   assert.deepEqual(introductionFor('tank'), {
     title: 'Tank battle',
     goal: 'Work with your crew to earn points',
-    phone: 'Your controls and crew appear when the match opens.',
+    phone: 'Your controls appear when the match opens.',
   })
   assert.deepEqual(introductionFor('ink'), {
     title: 'Phantom Ink',
