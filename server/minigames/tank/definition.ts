@@ -68,6 +68,7 @@ export const tank: MinigameDefinition<TankWorld> = {
     }
   },
   results: tankResults,
+  finished: (world) => world.nowMs >= world.config.ceaseFireMs && world.projectiles.length === 0,
   hostStatus(world) {
     const [best, next] = [...world.tanks].sort((a, b) => b.score - a.score)
     if (!best || best.score === (next?.score ?? 0)) return [{ text: `Level · ${best?.score ?? 0}`, role: 'headline' }]

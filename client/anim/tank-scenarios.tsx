@@ -10,7 +10,7 @@ import type { Scenario } from './scenarios.tsx'
 type Point = { x: number; y: number }
 type Seat = { at: Point; hull: number; turret?: Point; score?: number; hp?: number }
 type Act = { at: number; run: (world: TankWorld) => void }
-type Script = { names: string[][]; seats: Seat[]; walls: [number, number, number, number][]; acts: Act[]; loopMs: number; countMs?: number; playMs?: number }
+type Script = { names: string[][]; seats: Seat[]; walls: [number, number, number, number][]; acts: Act[]; loopMs: number; countMs?: number; playMs?: number; ends?: boolean }
 
 const now = () => performance.now()
 const COUNT_MS = 3000
@@ -43,7 +43,7 @@ function setup(script: Script) {
   const players = [...new Set(ids)].map((id, i) => ({ id, name: id[0].toUpperCase() + id.slice(1), hue: HUE_ORDER[i], connected: true }))
   const crews: TankCrew[] = script.names.map(([driver, gunner = driver], i) => ({ id: `crew-${i}`, driver: driver.toLowerCase(), gunner: gunner.toLowerCase() }))
   const make = () => {
-    const world = createTankWorld({ seed: 1, crews, cover: cover(script.walls) })
+    const world = createTankWorld({ seed: 1, crews, cover: cover(script.walls), config: script.ends ? { ceaseFireMs: script.playMs } : {} })
     world.tanks.forEach((tank, i) => {
       const seat = script.seats[i]
       tank.position = { ...seat.at }
@@ -81,7 +81,8 @@ function TankReplay({ lead, script }: { lead: boolean; script: Script }) {
       if (elapsed >= script.loopMs) begin()
       const startsAt = t0 + countMs
       const playing = now() >= startsAt
-      while (playing && world.nowMs + TANK_STEP_MS <= now() - startsAt) {
+      const over = script.ends === true && definition.finished!(world)
+      while (playing && !over && world.nowMs + TANK_STEP_MS <= now() - startsAt) {
         for (const act of script.acts) {
           if (!done.has(act) && act.at <= world.nowMs) {
             done.add(act)
@@ -92,8 +93,8 @@ function TankReplay({ lead, script }: { lead: boolean; script: Script }) {
       }
       const matchId = `replay-${round}`
       const session = {
-        id: 'tank', matchId, phase: playing ? 'playing' : 'countdown', options: { durationSec: 40, seed: 1 }, participants: state.players.map((p) => p.id),
-        crews, startsAt, endsAt: startsAt + (script.playMs ?? 60_000),
+        id: 'tank', matchId, phase: over ? 'results' : playing ? 'playing' : 'countdown', options: { durationSec: 40, seed: 1 }, participants: state.players.map((p) => p.id),
+        crews, startsAt, endsAt: startsAt + (script.playMs ?? 60_000), results: over ? definition.results(world) : undefined,
       }
       const frame = { id: 'tank', matchId, tick: world.tick, serverTime: now(), role: 'board', ...definition.boardFrame(world, (ms: number) => startsAt + ms) } as MinigameFrame
       definition.afterFrame?.(world)
@@ -178,6 +179,17 @@ const VOLLEY: Script = {
   ],
 }
 
+const TIME: Script = {
+  names: CREWS.slice(0, 3), loopMs: 8000, playMs: 2600, ends: true,
+  walls: [[1000, 560, 1080, 680], [700, 120, 780, 220]],
+  seats: [
+    { at: { x: 160, y: 420 }, hull: 0, turret: { x: 1400, y: 300 }, score: 150 },
+    { at: { x: 560, y: 780 }, hull: -0.4, turret: { x: 1040, y: 620 }, score: 120 },
+    { at: { x: 1400, y: 300 }, hull: 2.4, hp: 30, score: 90 },
+  ],
+  acts: [steer(0, 1, { x: 900, y: 700 }), steer(0, 2, { x: 1200, y: 200 }), ...cannon(2150, 0, 2), ...cannon(2450, 1, { x: 1040, y: 620 })],
+}
+
 const board = (id: string, label: string, script: Script, note: string): Scenario => ({
   id, label, note, family: 'Tank', subject: '.harness-tank', dials: [],
   render: (lead) => <TankReplay lead={lead} script={script} />,
@@ -196,4 +208,6 @@ export const TANK_SCENARIOS: Scenario[] = [
     'Ada and Bo level with Cy and Dee on top, both plates lit; Ada and Bo destroy Eli and Fay\'s tank: Cy and Dee\'s plate goes dark with the kill, and Ada and Bo\'s stays lit and takes the score as the line lands. Loops.'),
   board('tank-volley', 'Tank: a whole match', VOLLEY,
     'Five tanks: the count-in from 3 under a low lamp, then play with cannon, machine guns and a kill, the last five seconds and the clock out. Loops.'),
+  board('tank-time', 'Tank: time with shells in the air', TIME,
+    'The clock runs out with two shells in the air: "Time" stands where the count stood under a low lamp, the aim and steering marks go while the tanks roll on, the shells land (one a kill whose line still runs) and the ending follows. Loops.'),
 ]

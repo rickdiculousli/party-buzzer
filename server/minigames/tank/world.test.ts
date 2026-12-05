@@ -266,6 +266,21 @@ test('weapons fall silent at the match deadline while tanks can still move', () 
   )
 })
 
+test('the match finishes once weapons are silent and the last shell has landed, and its kill still scores', () => {
+  const world = open([DG, YZ], [{ x: 800, y: 450 }, { x: 1300, y: 450 }])
+  world.config.ceaseFireMs = 100
+  world.tanks[1].hp = 5
+  cannon(world)
+  assert.equal(tank.finished!(world), false)
+  while (world.nowMs < world.config.ceaseFireMs) stepTank(world)
+  assert.equal(world.projectiles.length, 1)
+  assert.equal(tank.finished!(world), false)
+  while (world.projectiles.length > 0) stepTank(world)
+  assert.equal(tank.finished!(world), true)
+  assert.equal(world.tanks[1].deadUntilMs !== null, true)
+  assert.equal(world.tanks[0].score > 0, true)
+})
+
 test('results give each crew member the crew score, and a solo player once', () => {
   const world = open([DG, { id: 'crew-1', driver: 's', gunner: 's' }])
   world.tanks[0].score = 40

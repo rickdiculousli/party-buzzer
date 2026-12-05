@@ -494,6 +494,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
       ...(id === 'tank' ? [
         tankPlay('tank-play', 'Tank mid-match, four crews and a solo tank', 26_000),
         tankPlay('tank-last5', 'Tank mid-match, five seconds left', 5_000),
+        tankPlay('tank-time', 'Tank time up, two shells still in the air', -150),
         tankCount(),
         tankResults('tank-results', 'Tank results, five crews', [450, 300, 300, 150, 0], { ada: 'Ada, winner', hana: 'Hana, fourth', ivo: 'Ivo, solo, no points' }),
         tankResults('tank-results-draw', 'Tank results, two crews share first', [450, 450, 300, 150, 0], { ada: 'Ada, sharing first', cy: 'Cy, sharing first' }),

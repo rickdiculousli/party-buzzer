@@ -39,6 +39,7 @@
   transition: opacity 300ms var(--ease);
 }
 .tank-table__lamp.is-low { opacity: 0.5; }
+.tank-table__call.match-count { font-size: 110px; }
 
 .tank-walls path { stroke-linejoin: round; stroke-width: 4; }
 .tank-walls__shadow { fill: #000; stroke: #000; stroke-width: 10; opacity: 0.32; }

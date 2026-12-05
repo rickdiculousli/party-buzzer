@@ -223,6 +223,7 @@ test('review scenarios cover the main board and phone moments', async () => {
     'tank-ready',
     'tank-play',
     'tank-last5',
+    'tank-time',
     'tank-count',
     'tank-results',
     'tank-results-draw',

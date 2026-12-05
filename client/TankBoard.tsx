@@ -64,7 +64,7 @@ function Model({ hull, turret, aim, glow }: { hull: number; turret: number; aim?
   )
 }
 
-function Tank({ tank, angles, driver, gunner, firing }: { tank: TankFrameTank; angles: Angles; driver: string; gunner: string; firing: boolean }) {
+function Tank({ tank, angles, driver, gunner, firing, out }: { tank: TankFrameTank; angles: Angles; driver: string; gunner: string; firing: boolean; out: boolean }) {
   const { x, y } = tank.position
   return (
     <g class="tank-field__position" transform={`translate(${x} ${y})`} style={{ '--driver': driver, '--gunner': gunner }}>
@@ -73,7 +73,7 @@ function Tank({ tank, angles, driver, gunner, firing }: { tank: TankFrameTank; a
           <circle r="36" class="tank-base" />
           <circle r="36" pathLength={100} stroke-dasharray={`${tank.hp} 100`} transform="rotate(-90)" class="tank-base__gauge" />
           {tank.invulnerable && <circle r="43" class="tank-base__shield" />}
-          {angles.heading !== undefined && (
+          {angles.heading !== undefined && !out && (
             <g class="tank-field__rotation" transform={`rotate(${angles.heading})`}>
               <path d="M33 -6 L45 0 L33 6 Z" class="tank-base__pointer" />
             </g>
@@ -81,7 +81,7 @@ function Tank({ tank, angles, driver, gunner, firing }: { tank: TankFrameTank; a
         </>
       )}
       <g transform="translate(3 5)" class="tank-model is-shadow"><Model hull={angles.hull} turret={angles.turret} /></g>
-      <g class={tank.dead ? 'tank-model is-wreck' : 'tank-model'}><Model hull={angles.hull} turret={angles.turret} aim={!tank.dead} glow={tank.dead ? undefined : firing} /></g>
+      <g class={tank.dead ? 'tank-model is-wreck' : 'tank-model'}><Model hull={angles.hull} turret={angles.turret} aim={!tank.dead && !out} glow={tank.dead ? undefined : firing} /></g>
     </g>
   )
 }
@@ -385,6 +385,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
   )
 
   const crews = session.crews ?? board?.tanks.map((tank) => tank.crew) ?? []
+  const out = session.phase === 'playing' && !!session.endsAt && now() >= session.endsAt
   const leaders = new Set([...tankLeaders(board?.tanks ?? [])].filter((crew) => !streaks.current.has(crew) || lit.current.has(crew)))
   lit.current = leaders
   const color = (crew: string) => colorForPlayer(state, crews.find((c) => c.id === crew)?.driver ?? crew)
@@ -411,8 +412,11 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
         <div class="tank-table">
           <Table
             path={path.current}
-            low={session.phase === 'countdown'}
-            count={<MatchCount session={session} now={now} x={800} y={527} />}
+            low={session.phase === 'countdown' || out}
+            count={<>
+              <MatchCount session={session} now={now} x={800} y={527} />
+              {out && <text x={800} y={489} class="match-count tank-table__call fx-pop">Time</text>}
+            </>}
             floor={scorches.map((f) => <circle key={f.id} cx={f.x} cy={f.y} r={f.r * 0.8} class={f.still ? 'tank-scorch is-still' : 'tank-scorch'} />)}
             over={fx.current.filter((f) => f.kind === 'sparks' || f.kind === 'wreck' || f.kind === 'stamp').map((f) => f.kind === 'stamp'
               ? <Stamp key={f.id} fx={f} color={f.by!} />
@@ -430,7 +434,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
               const next = { hull, turret, heading }
               angles.current.set(tank.id, next)
               const firing = t - (gunAt.current.get(tank.id) ?? -Infinity) < GUN_GLOW_MS
-              return <Tank key={tank.id} tank={tank} angles={next} driver={colorForPlayer(state, tank.crew.driver)} gunner={colorForPlayer(state, tank.crew.gunner)} firing={firing} />
+              return <Tank key={tank.id} tank={tank} angles={next} driver={colorForPlayer(state, tank.crew.driver)} gunner={colorForPlayer(state, tank.crew.gunner)} firing={firing} out={out} />
             })}
             {board?.projectiles.map((shot) => <ShotMark key={shot.id} shot={shot} trail={trails.current.get(shot.id)!} />)}
             <g class="tank-light">
