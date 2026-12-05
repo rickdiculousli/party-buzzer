@@ -122,7 +122,7 @@ function BeatRow({ r, color, called, lit, quiet, aim, count, climbed, slide, sli
       data-score={score}
       data-review-id={`board:beat:${r.key}`}
       data-rig-target={aim ? '' : undefined}
-      class={`row beat__row${(called ? lit : top || aim) || (counting && !settled) ? ' is-lit' : ''}${arrive !== null ? ' fx-rise' : ''}${leave !== null ? ' is-leaving' : ''}${quiet ? ' is-quiet' : ''}${chip && r.gain > 0 ? ' is-gain' : ''}${top ? ' is-top' : ''}`}
+      class={`row beat__row${(called ? lit : top) || (counting && !settled) ? ' is-lit' : ''}${arrive !== null ? ' fx-rise' : ''}${leave !== null ? ' is-leaving' : ''}${quiet ? ' is-quiet' : ''}${chip && r.gain > 0 ? ' is-gain' : ''}${top ? ' is-top' : ''}`}
       style={{
         '--id': color,
         '--rank-slide-dur': `${slide}ms`,

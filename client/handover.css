@@ -1,5 +1,6 @@
 .handover[data-handover] { position: fixed; inset: 0; overflow: hidden; }
 .handover[data-handover='in'] { animation: handover-up var(--handover-in-ms) var(--ease) var(--handover-in-delay) both; }
+.handover[data-handover][data-phone] { animation-timing-function: ease-in-out; }
 .handover[data-handover='out'] {
   --hole-x: 50%;
   --hole-y: 50%;

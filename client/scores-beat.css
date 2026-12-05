@@ -112,7 +112,7 @@
 .beat[data-step='count'] .row.is-gain { background: color-mix(in srgb, var(--brass) 14%, var(--raise)); }
 .beat .row.is-quiet { background: var(--panel); box-shadow: none; }
 .beat .row.is-quiet .beat__gain { opacity: 0.45; }
-.beat .row[data-rig-target], .beat:not([data-step='call']) .row.is-top {
+.beat:not([data-step='call']) .row.is-top {
   background-image: linear-gradient(180deg, color-mix(in srgb, var(--brass-lit) 34%, var(--raise)), color-mix(in srgb, var(--brass) 14%, var(--raise)));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brass-lit) 60%, transparent), 0 0 1.4em color-mix(in srgb, var(--brass-lit) 26%, transparent);
 }
