@@ -150,8 +150,8 @@ export function Host() {
 
   const board = deskBoardOf(state, open)
   const card = deskNowOf(state, moves, board, now())
-  const hostRows = minigameFrame?.role === 'host' && minigameFrame.matchId === state.minigame?.matchId ? minigameFrame.rows : null
-  const cast = deskCastOf(state, hostRows)
+  const hostFrame = minigameFrame?.role === 'host' && minigameFrame.matchId === state.minigame?.matchId ? minigameFrame : null
+  const cast = deskCastOf(state, hostFrame?.rows ?? null)
   const boards = state.desk?.boards ?? 1
   const nominating = !!state.duel && !state.duel.seated && !offline
   const togglePick = (id: string) => setPick((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id].slice(-2)))
@@ -161,7 +161,7 @@ export function Host() {
     <main class={['desk', panel && 'has-drawer', offline && 'is-offline'].filter(Boolean).join(' ')}>
       <DeskTop state={state} offline={offline} panel={panel} setPanel={setPanel} />
       <DeskWall state={state} board={board} now={now} act={act} fire={fire} boards={boards} panel={!!panel} openGames={() => setPanel('games')} />
-      <DeskGo state={state} moves={moves} card={card} send={sendStep} extras={extrasOf(state, act, pick, () => setPick([]))}
+      <DeskGo state={state} moves={moves} card={card} meter={state.minigame?.phase === 'playing' ? hostFrame?.meter : undefined} send={sendStep} extras={extrasOf(state, act, pick, () => setPick([]))}
         asleep={asleep()} offline={offline} lostFor={Math.round((Date.now() - lostAt.current) / 1000)}
         noBoard={boards === 0 && !state.players.length} message={actionMessage} now={now} />
       <DeskRoom state={state} cast={cast} pick={pick} onPick={nominating ? togglePick : null} />

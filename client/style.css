@@ -1467,6 +1467,12 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-facts > span:nth-child(even) { font-size: 1.0625rem; overflow-wrap: anywhere; }
 .desk-facts .is-answer { color: var(--tungsten); font-weight: 600; }
 .desk-now p.desk-heard { font-weight: 600; justify-self: start; }
+.desk-meter { display: flex; align-items: center; gap: var(--s3); margin: var(--s1) 0; font-size: var(--t-sm); font-weight: 600; color: var(--paper); }
+.desk-meter__side { display: flex; align-items: center; gap: 6px; flex: none; }
+.desk-meter__side i { width: 8px; height: 8px; border-radius: 1px; }
+.desk-meter__bar { flex: 1; height: 8px; position: relative; border-radius: 4px; background: linear-gradient(90deg, color-mix(in oklab, var(--l) 28%, var(--stage)) 50%, color-mix(in oklab, var(--r) 28%, var(--stage)) 50%); }
+.desk-meter__bar b { position: absolute; top: 0; bottom: 0; }
+.desk-meter__bar u { position: absolute; top: -3px; left: 50%; width: 1px; height: 14px; background: var(--paper); }
 .desk-now p.desk-heard.is-hit { color: var(--brass-lit); }
 .desk-now p.desk-heard.is-miss { color: #e8776c; border: 1px solid #e8776c; border-radius: var(--r-sm); padding: 2px var(--s2); }
 

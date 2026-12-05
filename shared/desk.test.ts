@@ -233,10 +233,14 @@ test('desk cast: a running match shows its own numbers and no places', () => {
   const s = room()
   s.scores = { a: 500, b: 100 }
   s.minigame = { id: 'bow', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b'], startsAt: 1000, endsAt: 31000 }
-  const c = deskCastOf(s, [{ players: ['a'], score: 10, word: 'no shot yet' }, { players: ['b'], score: 40 }])
+  const c = deskCastOf(s, [{ players: ['a'], score: 10, word: 'no shot yet', tone: 'wait' }, { players: ['b'], score: 40, word: 'Blue' }])
   assert.equal(c.column, 'match')
   assert.deepEqual(c.rows.map((r) => [r.key, r.score, r.place]), [['b', 40, null], ['a', 10, null]], 'ordered by the match number')
-  assert.deepEqual(c.rows[1].tag, { text: 'no shot yet', kind: 'cold' })
+  assert.deepEqual(c.rows[1].tag, { text: 'no shot yet', kind: 'wait' })
+  assert.deepEqual(c.rows[0].tag, { text: 'Blue', kind: 'cold' })
+  for (const [tone, kind] of [['done', 'done'], ['good', 'gold'], ['bad', 'bad']] as const) {
+    assert.equal(deskCastOf(s, [{ players: ['a'], word: 'x', tone }]).rows.find((r) => r.key === 'a')?.tag?.kind, kind)
+  }
   const n = nowOf(s)
   assert.equal(n.waits, true)
   assert.equal(n.eyebrow, 'Now · the match is running')

@@ -120,7 +120,7 @@ test('host rows: chip stacks, then folded, all in and out as each happens', () =
     if (id === 'a') assert.deepEqual(rowOf('a'), { players: ['a'], score: 0, word: 'all in' })
   }
   for (let i = 0; i < 2_000 && w.phase.at !== 'deal'; i++) stepTable(w)
-  assert.deepEqual(rowOf('a'), { players: ['a'], score: 0, word: 'out' })
+  assert.deepEqual(rowOf('a'), { players: ['a'], score: 0, word: 'out', tone: 'bad' })
   assert.ok(rowOf('c').score! > 1500)
   assert.equal(rowOf('c').word, undefined)
 })

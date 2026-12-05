@@ -53,5 +53,5 @@ export const bow: MinigameDefinition<BowWorld> = {
     return [{ text: `ahead · ${best.score} points`, players: [best.id], role: 'headline' }]
   },
   hostRows: (world) => Object.values(world.players).map((player) =>
-    ({ players: [player.id], score: player.score, ...(player.shots === 0 ? { word: 'no shot' } : {}) })),
+    ({ players: [player.id], score: player.score, ...(player.shots === 0 ? { word: 'no shot yet', tone: 'wait' as const } : {}) })),
 }

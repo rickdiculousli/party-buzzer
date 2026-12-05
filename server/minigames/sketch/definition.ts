@@ -110,7 +110,7 @@ export function makeSketch(load: () => string[] | null, rand: () => number = Mat
       return world.participants.map((id) => {
         const word = id === drawer && world.step !== 'over' ? 'drawing'
           : world.correct.some((c) => c.player === id) ? 'guessed' : undefined
-        return { players: [id], score: world.scores[id] ?? 0, ...(word ? { word } : {}) }
+        return { players: [id], score: world.scores[id] ?? 0, ...(word ? { word, tone: word === 'drawing' ? 'wait' as const : 'done' as const } : {}) }
       })
     },
   }

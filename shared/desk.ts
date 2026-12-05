@@ -406,6 +406,8 @@ export type CastRow = {
 
 export type DeskCast = { head: string; count: string; column: string; rows: CastRow[] }
 
+const TONE: Record<NonNullable<HostRow['tone']> | 'cold', CastTag['kind']> = { wait: 'wait', done: 'done', good: 'gold', bad: 'bad', cold: 'cold' }
+
 function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> {
   const tags = new Map<string, CastTag>()
   const r = state.round
@@ -432,7 +434,7 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
         else if (res.points > 0) set(res.playerId, 'won', 'gold')
       }
     }
-    for (const row of hostRows ?? []) for (const id of row.players) if (row.word) set(id, row.word, 'cold')
+    for (const row of hostRows ?? []) for (const id of row.players) if (row.word) set(id, row.word, TONE[row.tone ?? 'cold'])
     return tags
   }
   const duel = state.duel

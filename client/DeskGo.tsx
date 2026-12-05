@@ -1,6 +1,6 @@
 import type { DeskNow } from '../shared/desk.ts'
 import type { Go, GoSend, Moves } from '../shared/go.ts'
-import type { State } from '../shared/protocol.ts'
+import type { HostMeter, State } from '../shared/protocol.ts'
 import { REFUSAL_TEXT, colorForPlayer } from './ui.ts'
 import { useSecondsLeft } from './useSocket.ts'
 import { capFor } from './hostKeys.ts'
@@ -14,7 +14,19 @@ function Line({ text, until, now }: { text: string; until: number; now: () => nu
   return <p>{text} · <span class="readout">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span></p>
 }
 
-function Card({ state, card, offline, lostFor, now }: { state: State; card: DeskNow; offline: boolean; lostFor: number; now: () => number }) {
+function Meter({ meter }: { meter: HostMeter }) {
+  const [l, r] = meter.sides
+  const lean = Math.max(-1, Math.min(1, meter.lean))
+  return (
+    <div class="desk-meter" style={{ '--l': l.color, '--r': r.color }} data-desk="meter">
+      <span class="desk-meter__side"><i style={{ background: l.color }} />{l.label}</span>
+      <span class="desk-meter__bar"><b style={{ left: `${50 + Math.min(0, lean) * 50}%`, width: `${Math.abs(lean) * 50}%`, background: lean > 0 ? r.color : l.color }} /><u /></span>
+      <span class="desk-meter__side"><i style={{ background: r.color }} />{r.label}</span>
+    </div>
+  )
+}
+
+function Card({ state, card, meter, offline, lostFor, now }: { state: State; card: DeskNow; meter?: HostMeter; offline: boolean; lostFor: number; now: () => number }) {
   if (offline) {
     return (
       <div class="desk-now is-alarm" data-desk="now">
@@ -30,6 +42,7 @@ function Card({ state, card, offline, lostFor, now }: { state: State; card: Desk
     <div class={card.waits ? 'desk-now is-wait' : 'desk-now'} style={color ? { '--c': color } : undefined} data-desk="now">
       <span class="eyebrow">{card.eyebrow}</span>
       <h1 class={card.headline.length > 17 ? 'is-long' : undefined}>{card.headline}</h1>
+      {meter && <Meter meter={meter} />}
       {card.sub && <p>{card.sub}</p>}
       {card.lines.map((line) => line.until === undefined
         ? <p key={line.text}>{line.text}</p>
@@ -51,10 +64,11 @@ function Step({ step, moves, send, off }: { step: Go; moves: Moves; send: (m: Go
   )
 }
 
-export function DeskGo({ state, moves, card, send, extras, asleep, offline, lostFor, noBoard, message, now }: {
+export function DeskGo({ state, moves, card, meter, send, extras, asleep, offline, lostFor, noBoard, message, now }: {
   state: State
   moves: Moves
   card: DeskNow
+  meter?: HostMeter
   send: (m: GoSend) => void
   extras: Extra[]
   asleep: boolean
@@ -88,7 +102,7 @@ export function DeskGo({ state, moves, card, send, extras, asleep, offline, lost
   )
   return (
     <section class="desk-go" data-desk="go">
-      <Card state={state} card={card} offline={offline} lostFor={lostFor} now={now} />
+      <Card state={state} card={card} meter={meter} offline={offline} lostFor={lostFor} now={now} />
       {go ? (
         <div class="desk-slab">
           <button class={asleep ? 'btn btn--major btn--primary is-asleep' : 'btn btn--major btn--primary'} disabled={!!refusal} onClick={() => send(go.action)} data-desk="slab">
