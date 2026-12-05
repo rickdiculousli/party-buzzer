@@ -48,3 +48,38 @@
 .bow-plate.is-leader::after { opacity: 1; }
 .bow-plate__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 min(1.9cqw, var(--w) * .18)/1 var(--display); text-transform: uppercase; color: var(--id); }
 .bow-plate__score { font: 800 min(3cqw, var(--w) * .28)/1 var(--display); color: var(--chalk); font-variant-numeric: tabular-nums; }
+.bow-plate__score.is-lit { animation: bow-plate-lit 300ms linear; }
+@keyframes bow-plate-lit { from, 60% { color: var(--brass-lit); } }
+.bow-streak { opacity: 0; animation: bow-streak 350ms cubic-bezier(0.5, 0, 1, 1) 150ms forwards; }
+@keyframes bow-streak {
+  from { opacity: 1; transform: none; }
+  to { opacity: 1; transform: translateX(calc(var(--reach) * 1px)) scaleX(0.15); }
+}
+.bow-streak__tail { stroke: currentColor; stroke-width: 14; stroke-linecap: round; }
+.bow-streak__head { fill: var(--hot); stroke: currentColor; stroke-width: 4; }
+.bow-gallery__face { transform-box: fill-box; transform-origin: center; --fx-amp: 6px; --fx-dur: 220ms; }
+
+.bow-hit { position: absolute; width: 0; height: 0; }
+.bow-hit__stamp {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  translate: calc(-50% + var(--fan-x) * 0.6em) calc(-0.15em + var(--fan-y) * 0.85em);
+  font: 800 3.4cqw/1 var(--display);
+  color: var(--id);
+  -webkit-text-stroke: 0.14em var(--stage);
+  paint-order: stroke fill;
+  white-space: nowrap;
+  animation: bow-stamp 900ms var(--ease) both;
+}
+.bow-hit__stamp.is-bull { font-size: 4.6cqw; }
+.bow-hit__stamp.is-still { animation: none; }
+@keyframes bow-stamp {
+  from { opacity: 0; transform: scale(0.5); }
+  14% { opacity: 1; transform: scale(1.15); }
+  26% { transform: none; }
+  70% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-0.25em); }
+}
+.bow-hit__sparks { position: absolute; left: 0; top: 0; width: 0; height: 0; font-size: 6cqw; --id: var(--brass-lit); }
+.bow-hit__sparks > .fx-burst { font-size: 0.5em; --fx-amp: 2.6em; --fx-dur: 700ms; }

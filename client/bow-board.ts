@@ -4,6 +4,37 @@ import { matchFrame } from './minigame-info.ts'
 import { colorForPlayer } from './ui.ts'
 
 const LAST_MS = 5000
+const STALE_TICKS = 30
+
+type BoardFrame = Extract<MinigameFrame, { role: 'board'; id: 'bow' }>
+type Point = { x: number; y: number }
+
+export type BowEvent =
+  | { kind: 'hit'; arrowId: string; playerId: string; at: Point; target: string; points: 10 | 20 | 30 }
+  | { kind: 'lead'; playerId: string; at: Point }
+
+export function bowEvents(prev: BoardFrame | null, next: BoardFrame): BowEvent[] {
+  if (!prev || prev.matchId !== next.matchId || next.tick < prev.tick || next.tick - prev.tick > STALE_TICKS) return []
+  const was = new Map(prev.arrows.map((arrow) => [arrow.id, arrow.state]))
+  const events: BowEvent[] = []
+  for (const arrow of next.arrows) {
+    if (arrow.state !== 'lodged-target' || was.get(arrow.id) === 'lodged-target') continue
+    const at = arrow.position
+    const gap = (t: BoardFrame['targets'][number]) => Math.hypot(at.x - t.center.x, at.y - t.center.y)
+    const target = next.targets.reduce<BoardFrame['targets'][number] | null>((best, t) => !best || gap(t) < gap(best) ? t : best, null)
+    if (!target) continue
+    const off = gap(target) - 0.5
+    const points = off <= 0.28 * target.radius ? 30 : off <= 0.62 * target.radius ? 20 : 10
+    events.push({ kind: 'hit', arrowId: arrow.id, playerId: arrow.playerId, at: { ...at }, target: target.id, points })
+  }
+  const leader = bowLeader(next.players)
+  if (leader && leader !== bowLeader(prev.players)) {
+    const hit = events.findLast((e) => e.kind === 'hit' && e.playerId === leader)
+    const at = hit?.kind === 'hit' ? hit.at : next.players.find((p) => p.id === leader)!.origin
+    events.push({ kind: 'lead', playerId: leader, at: { ...at } })
+  }
+  return events
+}
 
 export function bowLeader(players: { id: string; score: number }[]): string | null {
   let leader: string | null = null

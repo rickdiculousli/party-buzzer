@@ -103,6 +103,7 @@ export function releaseBow(world: BowWorld, playerId: string): BowReleaseResult 
     state: 'flying',
     tailKick: 0,
   })
+  player.aim = { angle: player.aim.angle, tension: 0 }
   player.shots++
   player.reloadUntilMs = world.nowMs + world.config.reloadMs
   return { status: 'accepted', arrowId, reloadUntilMs: player.reloadUntilMs }
@@ -161,12 +162,15 @@ function surfaceHit(world: BowWorld, start: Vec2, velocity: Vec2, seconds: numbe
 const lexical = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0
 
 function lodge(world: BowWorld, arrow: BowArrow, hit: SurfaceHit): void {
+  arrow.position = hit.point
   if (hit.target) {
     const { center, radius, id } = hit.target
-    const speed = Math.hypot(arrow.velocity.x, arrow.velocity.y)
-    const miss = speed === 0 ? Math.hypot(center.x - arrow.position.x, center.y - arrow.position.y)
-      : Math.abs((center.x - arrow.position.x) * arrow.velocity.y
-        - (center.y - arrow.position.y) * arrow.velocity.x) / speed
+    const speed = length(arrow.velocity)
+    if (speed > 0) {
+      const dir = scale(arrow.velocity, 1 / speed)
+      arrow.position = add(hit.point, scale(dir, Math.max(0, dot(sub(center, hit.point), dir))))
+    }
+    const miss = length(sub(center, arrow.position))
     world.players[arrow.playerId].score += miss <= 0.28 * radius ? 30 : miss <= 0.62 * radius ? 20 : 10
     world.players[arrow.playerId].hits++
     arrow.targetId = id
@@ -175,7 +179,6 @@ function lodge(world: BowWorld, arrow: BowArrow, hit: SurfaceHit): void {
     world.players[arrow.playerId].misses++
     arrow.state = 'lodged-boundary'
   }
-  arrow.position = hit.point
   arrow.velocity = { x: 0, y: 0 }
   arrow.lodgedAtMs = world.nowMs
 }

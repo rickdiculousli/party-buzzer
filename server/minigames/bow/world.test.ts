@@ -112,6 +112,7 @@ test('release maps angle to 65 degrees from up and tension to configured speed',
       assert.equal(arrow.state, 'flying')
       assert.equal(arrow.bornAtMs, 0)
       assert.equal(arrow.tailKick, 0)
+      assert.deepEqual(w.players.ada.aim, { angle, tension: 0 })
       assert.equal(w.players.ada.shots, 1)
       assert.equal(w.players.ada.score, 0)
     }
@@ -223,7 +224,7 @@ test('target entry scores centerline bands, including their edges, only once', (
     const a = w.arrows[0]
     assert.equal(a.state, 'lodged-target')
     assert.equal(a.targetId, 't')
-    near(Math.hypot(a.position.x - 800, a.position.y - 300), 100)
+    near(Math.hypot(a.position.x - 800, a.position.y - 300), offset)
     assert.deepEqual(a.velocity, { x: 0, y: 0 })
     near(a.angle, -Math.PI / 2)
     assert.equal(a.lodgedAtMs, w.nowMs)
@@ -240,8 +241,27 @@ test('short target entry uses the infinite centerline, not distance to the step 
   w.targets = [{ id: 't', center: { x: 800, y: 300 }, radius: 100 }]
   w.arrows.push(arrow('a', 800, 420, 0, -1800))
   stepBow(w)
-  assert.deepEqual(w.arrows[0].position, { x: 800, y: 400 })
+  assert.deepEqual(w.arrows[0].position, { x: 800, y: 300 })
   assert.equal(w.players.ada.score, 30)
+})
+
+test('a scoring arrow stays where its line of flight passes the centre closest, inside the ring it scored', () => {
+  for (const [offset, points] of [[0, 30], [27, 30], [29, 20], [61, 20], [63, 10], [99, 10]]) {
+    for (const [vx, vy] of [[0, -18000], [9000, -15000], [-6000, -16000]]) {
+      const w = empty()
+      w.targets = [{ id: 't', center: { x: 800, y: 300 }, radius: 100 }]
+      const speed = Math.hypot(vx, vy)
+      w.arrows.push(arrow('a', 800 - vx / speed * 130 - vy / speed * offset, 300 - vy / speed * 130 + vx / speed * offset, vx, vy))
+      stepBow(w)
+      const a = w.arrows[0]
+      const from = Math.hypot(a.position.x - 800, a.position.y - 300)
+      assert.equal(a.state, 'lodged-target')
+      assert.equal(w.players.ada.score, points)
+      near(from, offset)
+      if (points === 30) assert.ok(from <= 28)
+      if (points === 10) assert.ok(from > 62)
+    }
+  }
 })
 
 test('left, right, top and corner contacts clamp at the first boundary', () => {
@@ -274,7 +294,7 @@ test('bottom exits remove misses and earlier surfaces win regardless of target o
   w.arrows.push(arrow('hit', 800, 400, 0, -18000))
   stepBow(w)
   assert.equal(w.arrows[0].targetId, 'near')
-  assert.deepEqual(w.arrows[0].position, { x: 800, y: 320 })
+  assert.deepEqual(w.arrows[0].position, { x: 800, y: 300 })
   const outside = empty()
   outside.targets = [{ id: 'outside', center: { x: -100, y: 300 }, radius: 20 }]
   outside.arrows.push(arrow('a', 10, 300, -18000, 0))
@@ -494,8 +514,8 @@ test('collision separation near an edge cannot leave a flying tip outside the fi
 })
 
 for (const [name, x, radius, entryX] of [
-  ['cannot skip a target', 797.5, 1, 798.5],
-  ['stops at the target perimeter', 757, 40, 797],
+  ['cannot skip a target', 797.5, 1, 797.5],
+  ['stops where its line passes the centre', 757, 40, 757],
 ] as const) {
   test(`collision separation ${name}`, () => {
     for (const reverse of [false, true]) {
