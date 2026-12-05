@@ -1,6 +1,7 @@
 import { colorForPlayer } from './ui.ts'
 import { eligibleForDuel } from '../shared/legality.ts'
 import { Votes } from './Votes.tsx'
+import { useChanged } from './Buzzer.tsx'
 import type { ClientMsg, State } from '../shared/protocol.ts'
 
 export function PlayerDuel({ state, playerId }: { state: State; playerId: string | null }) {
@@ -48,13 +49,13 @@ export function Nominate({
   const draws = ruleOf(state)?.resolve === 'random'
   const over = inCount > 2 && !draws
   const half = over && !!mine?.in
-  const said = [
+  const line = [
     volunteers && (half
-      ? 'Too many in\u00a0· tap\u00a0to\u00a0back\u00a0off'
+      ? 'Too many in'
       : over
         ? 'Too many in\u00a0· someone\u00a0has\u00a0to\u00a0back\u00a0off'
         : mine?.in
-          ? 'You’re in\u00a0· tap\u00a0again\u00a0to\u00a0back\u00a0off'
+          ? entry !== 'both' && 'Who plays the duel?'
           : `Who plays the duel? Tap I’m in${entry === 'both' ? ' or vote' : ''}`),
     votes && (!canNominate
       ? 'You are not on a team yet · ask the host to put you on one'
@@ -62,11 +63,14 @@ export function Nominate({
         ? `You voted ${nameOf(myVoteFor)}\u00a0· tap\u00a0again\u00a0to\u00a0take\u00a0it\u00a0back`
         : entry === 'vote' ? 'Vote: who plays the duel?' : mine?.in && 'or vote: who plays the duel?'),
   ].filter(Boolean).join(' · ')
+  const said = line.charAt(0).toUpperCase() + line.slice(1)
+  const count = inCount > 2 ? `${inCount}\u00a0in\u00a0· ${draws ? 'a\u00a0draw\u00a0picks\u00a02' : '2\u00a0seats'}` : inCount ? `${inCount}\u00a0in` : ''
+  const arrives = useChanged(said)
 
   return (
     <div class="plunger player__nominate" data-review-id="phone:nominate" data-mood="waiting">
       <span class="plunger__plate">
-        <span class="plunger__why" style={{ '--len': Math.max(24, said.length) }}>{said}</span>
+        <span key={said} class={arrives ? 'plunger__why fx-rise' : 'plunger__why'} style={{ '--len': Math.max(24, said.length) }}>{said}</span>
       </span>
       <div class="player__nominees">
         {volunteers && (
@@ -75,9 +79,9 @@ export function Nominate({
             aria-pressed={!!mine?.in}
             onPointerDown={() => send({ t: 'act', act: mine?.in ? 'duelBackOff' : 'duelVolunteer' })}
           >
-            <span>I’m in</span>
+            <span>{mine?.in ? 'You’re in' : 'I’m in'}</span>
             <span key={over ? 'over' : 'count'} class={over ? 'player__in-count is-over fx-tada' : 'player__in-count'}>
-              {inCount > 2 ? `${inCount} in · ${draws ? 'a draw picks 2' : '2 seats'}` : inCount ? `${inCount} in` : '\u00a0'}
+              {mine?.in ? (inCount > 2 ? `${count}\u00a0· tap\u00a0to\u00a0back\u00a0off` : 'tap\u00a0to\u00a0back\u00a0off') : count || '\u00a0'}
             </span>
           </button>
         )}

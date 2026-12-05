@@ -63,8 +63,8 @@ const verdicts = (night: Night): Verdict[] =>
   night.facts.filter((f): f is Verdict => f.kind === 'verdict')
 
 function uniqueTop(f: Standings): ScoreKey | null {
-  const [a, b] = f.order
-  return a && (!b || b.score !== a.score) ? a.key : null
+  const [a, b] = placed(f.order)
+  return a?.place !== undefined && (!b || b.score !== a.score) ? a.key : null
 }
 
 type Run = { key: ScoreKey; length: number; questionId: string; at: number }
@@ -139,8 +139,8 @@ function ranked(night: Night, roster: Roster): { at: number; m: Milestone }[] {
   night.facts.forEach((f, at) => {
     if (f.kind !== 'standings') return
     const top = uniqueTop(f)
-    if (!previous || top === null) leader = top
-    else if (top !== leader) {
+    if (!previous) leader = top
+    else if (top !== null && top !== leader) {
       out.push({ at, m: { kind: 'leader', text: `New leader: ${labelFor(roster, top)}`, questionId: f.questionId, matchId: f.matchId } })
       leader = top
     }

@@ -553,6 +553,7 @@ try {
     await shot('talk-ready')
     const dome = rick.locator('[data-review-id="phone:answer"]')
     const box = (await dome.boundingBox())!
+    await rick.route('**/spoken?*', (route) => route.fulfill({ json: { ok: true, hit: true, transcript: 'the Pacific Ocean' } }))
     const hold = film('talk-hold', rick, 1500, 110)
     await sleep(200)
     await dome.dispatchEvent('pointerdown', { clientX: box.x + box.width / 2, clientY: box.y + box.height / 2, pointerId: 1, pointerType: 'touch', isPrimary: true, bubbles: true })

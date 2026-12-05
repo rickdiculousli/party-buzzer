@@ -421,7 +421,7 @@ function choiceCall(state: State): Call | null {
     tone: names.length ? 'won' : 'none',
     headline: { text: r.choices[r.correct], tag: LETTERS[r.correct] },
     names,
-    stamp: names.length ? `+${r.value}${names.length > 1 ? ' each' : ''}` : 'Nobody',
+    stamp: names.length ? `+${r.value}${names.length > 1 ? ' each' : ''}` : 'Nobody got it',
     ...(rest.length && { rest }),
   }
 }
@@ -588,7 +588,7 @@ function callOf(state: State, m: Moment): Call | null {
     return { tone: 'won', names: [{ id, name: won.name }], stamp: `${won.points > 0 ? '+' : ''}${won.points} · wins the duel` }
   }
   if (m !== 'verdict:unanswered' && m !== 'duel:dead') return null
-  const stamp = state.duel && bothMissed(state) ? 'Both missed' : 'Nobody'
+  const stamp = state.duel && bothMissed(state) ? 'Both missed' : 'Nobody got it'
   return { tone: 'none', ...(r.answer && { headline: { text: r.answer } }), names: [], stamp }
 }
 
@@ -692,7 +692,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     return { label: 'Nobody', sub: f.answerShown ? 'Both missed\u00a0· the\u00a0answer\u00a0is\u00a0on\u00a0the\u00a0board' : 'Both missed · no winner', mood: 'waiting', talk: false }
   }
   if (m === 'verdict:unanswered') {
-    return { label: 'Nobody', sub: f.answerShown ? 'No one got it\u00a0· the\u00a0answer\u00a0is\u00a0on\u00a0the\u00a0board' : 'No one got it\u00a0· watch\u00a0the\u00a0board', mood: 'waiting', talk: false }
+    return { label: 'Nobody', sub: f.answerShown ? 'The answer is on the board' : 'Watch the board', mood: 'waiting', talk: false }
   }
   if (f.barred) {
     return {

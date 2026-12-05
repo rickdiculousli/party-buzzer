@@ -26,7 +26,7 @@ import { ScoresBeat } from './ScoresBeat.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { useLitTime, usePracticeTime } from './usePractice.ts'
 import { LIFTS, PILL_CAP, PILL_FADE_MS, PILL_MS, freshReactions, shownPills, type Pill } from './reactions.ts'
-import { Burst, Letters, reduced, ScoreChange, useDelta, useFlip } from './fx.tsx'
+import { Burst, Letters, ScoreChange, useDelta, useFlip } from './fx.tsx'
 import { Countdown } from './Countdown.tsx'
 import { ClosestLine, closestStamp, closestStampDelay } from './ClosestLine.tsx'
 import { allGuessed } from '../shared/closest.ts'
@@ -685,7 +685,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const settled = preview?.settled ?? reveal.settled
   const retired = preview?.retired ?? reveal.retired
   const onSettled = preview ? undefined : reveal.onSettled
-  const hold = useRevealHold(state?.round, now, !preview && (!reduced() || state?.round.kind === 'closest'))
+  const hold = useRevealHold(state?.round, now, !preview)
   const holding = preview ? preview.revealing : hold
   const settledAt = state?.round.settledAt
   const behind = useRef<{ at?: number; ms: number }>({ ms: 0 })
@@ -702,6 +702,12 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const reboundHeld = useReboundHold(state, retired || !!state?.readingActive, !preview)
   const wall = state && (!state.minigame || state.minigame.phase === 'ready') ? wallOf(state, { open, settled, retired, revealing: holding, closed, reboundHeld, scoresStep }) : null
 
+  const goldKey = state && wall?.light === 'gold' ? `${state.round.questionId}:${wall.hero?.name ?? ''}` : ''
+  const goldAtLoad = useRef<string | null>(null)
+  if (state && wall && goldAtLoad.current === null) {
+    const landed = settled ? wall : wallOf(state, { open, settled: true, retired, revealing: holding, closed, reboundHeld, scoresStep })
+    goldAtLoad.current = preview || landed.light !== 'gold' ? '' : `${state.round.questionId}:${landed.hero?.name ?? ''}`
+  }
   const here = state?.players.filter((p) => p.connected).length ?? 0
   const grooving = !!state && (state.minigame ? state.minigame.phase === 'ready' : groovesAt(wall!.moment))
   const countdown = wall?.countdown ?? null
@@ -789,8 +795,8 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
             onZero={() => setSpent(w.countdown!.until)}
           />
         )}
-        {w.light === 'gold' && !w.scores && (
-          <span key={`${round.questionId}:${w.hero?.name ?? ''}`} class="board__cannons board__cannons--award" aria-hidden="true">
+        {goldKey && goldKey !== goldAtLoad.current && !w.scores && (
+          <span key={goldKey} class="board__cannons board__cannons--award" aria-hidden="true">
             <Burst kind="confetti" count={22} from="left" angle={-62} spread={30} />
             <Burst kind="confetti" count={22} from="right" angle={-118} spread={30} />
           </span>

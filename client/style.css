@@ -1059,6 +1059,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .board__choices .call .call__tag::before { animation: choice-tag-box var(--travel-dur) var(--rate-even) var(--call-at) backwards; }
 @keyframes choice-tag { from { transform: translate(var(--tag-x, 0px), var(--tag-y, 0px)) scale(var(--tag-s, 1)); } }
 @keyframes choice-tag-box { from { transform: scale(var(--tag-bx, 1), var(--tag-by, 1)); border-radius: var(--tag-r, var(--r-sm)); } }
+.board__wall.is-called .call__rest { opacity: var(--aside-opacity); }
 .board__wall.is-called .board__question {
   opacity: var(--aside-opacity);
   scale: var(--aside-scale);
@@ -1942,7 +1943,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 
 .react-row { flex: none; display: flex; gap: var(--s2); }
 .react-row.is-stowed, .player__countdown.is-stowed { visibility: hidden; }
-.react-row .btn { flex: 1; min-width: 0; padding: var(--s3) var(--s1); white-space: nowrap; }
+.react-row .btn { flex: 1; min-width: 0; padding: var(--s3) var(--s1); white-space: nowrap; border-color: color-mix(in oklab, var(--chalk) 38%, transparent); background: color-mix(in oklab, var(--raise), var(--chalk) 9%); }
 
 .talk__count { display: inline-block; font-family: var(--display); font-size: var(--t-lg); letter-spacing: 0; border-radius: 999px; padding: 0 var(--s2); }
 
@@ -1979,7 +1980,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-auto-rows: minmax(3.5rem, 6rem);
-  align-content: center;
+  align-content: start;
   gap: var(--s2);
   min-height: 0;
   margin: calc(var(--s3) * -1);
@@ -2013,8 +2014,13 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .player__in.is-mine.is-over {
   --fx-amp: 0.05;
   border-color: var(--tungsten);
-  background: linear-gradient(180deg, color-mix(in oklab, var(--tungsten) 74%, #241703), color-mix(in oklab, var(--tungsten) 66%, #241703));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 0 var(--s2) color-mix(in oklab, var(--tungsten) 22%, transparent);
+  background:
+    radial-gradient(ellipse 75% 60% at 50% 0%, rgb(255 255 255 / 0.3), transparent 70%),
+    linear-gradient(180deg, color-mix(in oklab, var(--tungsten) 74%, #241703), color-mix(in oklab, var(--tungsten) 66%, #241703));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 -2px 0 rgb(0 0 0 / 0.16),
+    0 0 var(--s2) color-mix(in oklab, var(--tungsten) 22%, transparent);
 }
 .player__in.is-full { border-color: color-mix(in oklab, var(--tungsten) 45%, transparent); color: var(--dim); }
 .player__in-count {
@@ -2024,7 +2030,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   font-weight: 400;
   letter-spacing: var(--track-label);
   text-transform: uppercase;
-  white-space: nowrap;
+  text-wrap: balance;
   color: var(--dim);
 }
 .player__in.is-mine .player__in-count { color: inherit; }
@@ -2246,6 +2252,8 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   --rig-settle-dur: 900ms;
   --rig-sweep-dur: 9000ms;
   --rig-sweep-amp: 8deg;
+  --rig-fixture-l: 28;
+  --rig-fixture-r: 72;
   --rig-breathe-dur: 3200ms;
   --rig-breathe-low: 0.55;
   --rig-flash-dur: 220ms;

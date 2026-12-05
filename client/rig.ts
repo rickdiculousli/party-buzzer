@@ -1,8 +1,9 @@
 export type Box = { x: number; y: number; w: number; h: number }
-export type Spot = { x: number; y: number; reach: number; enter: number; narrow: number; out: boolean }
-export type Aim = { l?: Spot; r?: Spot; pool: { x: number; y: number; sx: number; sy: number } }
+export type Spot = { x: number; y: number; bottom: number; reach: number; enter: number; narrow: number; out: boolean }
+export type Aim = { l?: Spot; r?: Spot; pool: { x: number; y: number; bottom: number; sx: number; sy: number } }
+export type Fixture = { l: number; r: number; y: number }
 
-export const FIXTURE = { l: 0.12, r: 0.88, y: -0.08 }
+export const FIXTURE: Fixture = { l: 0.28, r: 0.72, y: -0.08 }
 export const SHAFT = 0.74 * 1.18
 export const POOL = { min: 0.24, max: 0.69, edge: 0.8 }
 export const ACROSS = 0.5
@@ -23,20 +24,21 @@ function behind(x0: number, y0: number, x1: number, y1: number, blocks: Box[], m
   return false
 }
 
-function spot(b: Box, w: number, h: number, side: 'l' | 'r', blocks: Box[]): Spot {
+function spot(b: Box, w: number, h: number, side: 'l' | 'r', blocks: Box[], fixture: Fixture): Spot {
   const x = clamp(b.x + b.w / 2, 0, w)
   const y = clamp(b.y + b.h / 2, 0, h)
-  const dx = x - FIXTURE[side] * w
-  const dy = y - FIXTURE.y * h
+  const dx = x - fixture[side] * w
+  const dy = y - fixture.y * h
   const d = Math.hypot(dx, dy)
   const exit = Math.min(dx ? b.w / 2 / Math.abs(dx / d) : Infinity, b.h / 2 / (dy / d))
   const len = d + exit
   const lit = (BRIGHT * clamp((d - exit) / len, 0, 1) * len) / d
-  const fx = FIXTURE[side] * w
-  const fy = FIXTURE.y * h
+  const fx = fixture[side] * w
+  const fy = fixture.y * h
   return {
     x,
     y,
+    bottom: clamp(b.y + b.h, 0, h),
     reach: clamp(len / (SHAFT * Math.max(w, h)), 0.1, 2),
     enter: clamp((d - exit) / len, 0, 1),
     narrow: (2 * Math.min(b.w, b.h)) / (CONE * len),
@@ -44,7 +46,7 @@ function spot(b: Box, w: number, h: number, side: 'l' | 'r', blocks: Box[]): Spo
   }
 }
 
-export function aimOf(w: number, h: number, left: Box | null, right: Box | null, blocks: Box[] = []): Aim | null {
+export function aimOf(w: number, h: number, left: Box | null, right: Box | null, blocks: Box[] = [], fixture = FIXTURE): Aim | null {
   const boxes = [left, right].filter((b): b is Box => !!b)
   if (!boxes.length || !w || !h) return null
   const x0 = Math.min(...boxes.map((b) => b.x))
@@ -54,20 +56,21 @@ export function aimOf(w: number, h: number, left: Box | null, right: Box | null,
   const pw = clamp(x1 - x0, POOL.min * w, POOL.max * w)
   const ph = clamp(y1 - y0, POOL.min * h, POOL.max * h)
   return {
-    l: left ? spot(left, w, h, 'l', blocks) : undefined,
-    r: right ? spot(right, w, h, 'r', blocks) : undefined,
+    l: left ? spot(left, w, h, 'l', blocks, fixture) : undefined,
+    r: right ? spot(right, w, h, 'r', blocks, fixture) : undefined,
     pool: {
       x: clamp((x0 + x1) / 2, 0, w),
       y: clamp((y0 + y1) / 2, 0, h),
+      bottom: clamp(y1, 0, h),
       sx: pw / (POOL.edge * w),
       sy: ph / (POOL.edge * h),
     },
   }
 }
 
-export function inLight(w: number, h: number, side: 'l' | 'r', s: Spot, boxes: Box[], spread = 1): Box[] {
-  const fx = FIXTURE[side] * w
-  const fy = FIXTURE.y * h
+export function inLight(w: number, h: number, side: 'l' | 'r', s: Spot, boxes: Box[], spread = 1, fixture = FIXTURE): Box[] {
+  const fx = fixture[side] * w
+  const fy = fixture.y * h
   const r = LAMP * Math.max(w, h)
   const d = Math.hypot(s.x - fx, s.y - fy)
   const half = (d * CONE * Math.min(spread, s.narrow)) / 2
@@ -83,13 +86,13 @@ export function inLight(w: number, h: number, side: 'l' | 'r', s: Spot, boxes: B
   })
 }
 
-export function restOf(w: number, h: number, side: 'l' | 'r', tilt: number, b: Box): Spot {
-  const fx = FIXTURE[side] * w
-  const fy = FIXTURE.y * h
+export function restOf(w: number, h: number, side: 'l' | 'r', tilt: number, b: Box, fixture = FIXTURE): Spot {
+  const fx = fixture[side] * w
+  const fy = fixture.y * h
   const ax = -Math.sin(tilt)
   const ay = Math.cos(tilt)
   const len = SHAFT * Math.max(w, h)
   const along = (clamp(b.x + b.w / 2, 0, w) - fx) * ax + (clamp(b.y + b.h / 2, 0, h) - fy) * ay
   const exit = Math.min(ax ? b.w / 2 / Math.abs(ax) : Infinity, b.h / 2 / ay)
-  return { x: fx + ax * len, y: fy + ay * len, reach: 1, enter: clamp((along - exit) / len, 0, 1), narrow: Infinity, out: false }
+  return { x: fx + ax * len, y: fy + ay * len, bottom: clamp(b.y + b.h, 0, h), reach: 1, enter: clamp((along - exit) / len, 0, 1), narrow: Infinity, out: false }
 }

@@ -458,13 +458,16 @@ state, keeps its shafts as they are. The key
 pool centres on the object and sizes to it, never smaller than about a quarter
 of the wall (so a seat plate still gets a pool) and never larger than the
 object once the object is bigger than that, capped at the spot's pool; the
-floor glow leans part of the way toward it. Split beams take a side each:
+floor glow becomes a pool under the object's bottom edge, centred on it and as
+wide as the key pool, so it never sits at the wall's foot unless the object
+does. Split beams take a side each:
 `data-rig-target="left"` and `"right"` aim the left and the right beam at their
 own objects. With one side marked, the other side's beam goes out and the pool
 sits under the marked object; with both marked there is no shared pool, since
 it would light the gap between them. Under split beams the floor glow takes
-each marked side's colour under its own object and stays dark in the gap; with
-one side marked, only that side's. With neither marked the beams keep their
+each marked side's colour in a pool under its own object's bottom edge and
+stays dark in the gap; with one side marked, only that side's, and a cut side
+has no pool. With neither marked the beams keep their
 halves of the wall. Without split beams only an unqualified mark (any other value, or
 none) counts, and the first one in document order wins; with split beams an
 unqualified mark is ignored. When the mark moves to another element, the two
@@ -547,7 +550,11 @@ shafts and pool no stronger than standby's, and no face. A shaft's strongest par
 
 Layers, back to front, all `aria-hidden` and taking no pointer events: the
 floor glow, the key pool, the two beams, a glow at each fixture, a vignette
-and the grain. Colours are tokens mixed toward transparent; the leader's
+and the grain. The fixtures hang inboard of the corner labels, at
+`--rig-fixture-l` and `--rig-fixture-r` (percent of the wall's width, in
+`anim:tunables`), so a shaft traced upward ends on its lamp and not on a chip
+or the bill; the glows, the shafts, their aim and the gather all read those
+two tokens (`FIXTURE` in `client/rig.ts` is only their fallback). Colours are tokens mixed toward transparent; the leader's
 colour reaches the rig as `--rig-id` on `.board`. Each beam and its fixture
 glow read their own side's colour (`--rig-beam-l`, `--rig-beam-r`), which is
 the light's `--rig-beam` unless the beams are split or cut.
@@ -2294,15 +2301,17 @@ the band above sits that much higher while it is up.
 
 **Verdicts are told by the light as well as the stamp.** An award turns the rig
 gold, throws stars off the stamp and one light volley of confetti from the
-wall's lower corners (the finale's cannons are the heavy ones); the name, the
+wall's lower corners (the finale's cannons are the heavy ones), only for a
+gold result that lands while the board is watching: a board that loads with a
+gold award or reveal already up shows it without the volley; the name, the
 answer and the spoken line take `--brass-lit` there, so brass type
 stays brighter than the gold-lit wall. The standings wait for the verdict too:
 while a spoken line is still typing they hold the scores the wall last showed,
 so the sidebar never tells the room first. A miss is the tally flash,
 the name shaken hard and the beams cut away. A question nobody answers, by time
 up with no buzz or by a miss nobody follows, is a dead act and its answer is
-its call: the lights go down to `standby` and the tungsten stamp "Nobody"
-(`.board__award.is-none`) goes up in the band above the middle, where a
+its call: the lights go down to `standby` and the tungsten stamp "Nobody
+got it" (`.board__award.is-none`) goes up in the band above the middle, where a
 verdict's award stamp sits, over the question while the reader's question is on
 the wall. Once the answer is shown it lands directly under the stamp as the
 call's headline in tungsten at hero scale, and the question steps up above the
@@ -2433,7 +2442,7 @@ opening to ending, each step with one subject:
   As on any award, the answer line between the stamp and the hero keeps a
   clear gap to each.
 - Both missed is a dead act: a tungsten "Both missed" stamp where a dead
-  question's "Nobody" stands, both beams cut, `standby`, no Open chip; once
+  question's "Nobody got it" stands, both beams cut, `standby`, no Open chip; once
   the answer is shown it lands under the stamp as the headline, and the stamp
   neither moves nor changes size. It stays Both missed when the host calls time.
 
@@ -2491,9 +2500,9 @@ phones, the light and the reader's dwell all read:
    plates, 240 ms apart, closer for more than five so that all of them take
    at most 1.2 s (`choiceTimes` returns the step), then the stamp one step
    after the last name ("+400" for one, "+400 each" for several, the
-   tungsten "Nobody" for none), then, 480 ms after the stamp however many
+   tungsten "Nobody got it" for none), then, 480 ms after the stamp however many
    names there were, the rest: each wrong option somebody
-   picked, by its text without its letter ("Mercury: Sam, Bo"), with who picked it, then "No pick" and who did not. Then the frame
+   picked, by its text without its letter ("Mercury: Sam, Bo"), with who picked it, then "No pick" and who did not, in the stepped-back question's chalk at `--aside-opacity`, so it reads below the question. Then the frame
    holds still.
 
 The call hangs from the top of the grid's place (`.board__choices > .call`),
@@ -2502,7 +2511,7 @@ its final place. The standings, the milestone and the phones keep the old
 picture until the reveal has played and 800 ms more, so the room reads the
 last line before they change (one reveal hold, `useRevealHold`, shared with
 the closest question; under reduced motion a choice reveal is up at once and
-holds nothing, while the closest line keeps its timing and its hold): a phone shows its pick locked, or "Time's up ·
+holds nothing on the board and the phones alike, while the closest line keeps its timing and its hold on both): a phone shows its pick locked, or "Time's up ·
 Watch the board", until then. Its moments are `choice:listening`, `choice:picking` and
 `choice:reveal`; there is no hero. The option box (`.choice__cell`,
 `.choice__letter`) is shared with the phone, which shows the same panels as its
@@ -2838,8 +2847,9 @@ none of it, and a known player reconnecting is not a join.
 is one line in the stakes corner, under the chip, for the question or match
 it belongs to; it never enters the middle band and never covers the hero. It
 waits for a choice or closest reveal to finish playing, as the standings do. "New leader"
-is called when the sole top changes hands, whatever moved it, a miss below included,
-and not again while that player keeps it.
+is called when the sole top above zero changes hands, whatever moved it, a miss below
+included, and not again while that player keeps it. With nobody above zero there is no
+leader and no call, as the standings place nobody.
 
 **The finale is a podium.** The server stamps the spend (`setlist.spentAt`),
 and every surface reads the ceremony's step from that stamp on its own synced
@@ -3123,7 +3133,8 @@ screen takes a wash and an edge glow in the state's colour (`.player[data-mood]`
 so the corner of an eye is enough.
 
 Top to bottom: the status bar (name in identity colour, so you can tell whose
-phone you picked up; the link lamp; the score), the standings window (see
+phone you picked up; the link lamp; the score only while the standings window
+is away or holds no row of yours, since your row already carries it), the standings window (see
 `.dial`), the mirrored question or picture, the duel line, the pick countdown,
 then the housing filling the rest of the screen down to the safe area, with the
 reaction tray and items under it. The thumb's best ground belongs to the dome.
@@ -3143,17 +3154,20 @@ shrink for wide letters), so any name fits at any housing height.
 | placed, pressed | Latched down, tungsten ink | A tungsten ring fills over the collection second (`COLLECT_MS`) |
 | first | Brass, dark ink, turning rays | Brass wash |
 | barred | Dark oxblood, hatched housing | The label shakes once on arrival. Only for being out of the question: Out, Frozen, sitting out a duel, a wrong pick or guess |
-| verdict | Unlit; the name in brass or tally | A faint wash in the verdict's tone, and a brass halo round the dome for a right answer, so right and wrong differ by light as well as hue |
+| verdict | A display, not a key: a flat, recessed dark disc with no lift, gloss or halo, the name in brass or tally and the reason under it inside the disc, so the line stands with the name; the plate is left blank | A faint wash in the verdict's tone, so right and wrong differ by light as well as hue |
 | lost (`data-lost`) | Unlit, tungsten ink, a turning broken arc (never the solid count ring) | Dashed tungsten housing, no wash |
 | primary | Lit tungsten | The lobby's Test buzzer and the join control: tungsten is the primary action, red stays for the real open. A confirmed test pulses brass without rays, which stay for You're up |
 
-Every state says *why* in a printed line on the plate, in sentence case and
+Every state says *why* in a printed line on the plate (the verdict prints it under the name instead), in sentence case and
 `--chalk` (tungsten while the link is down), because a dead control with no
 reason is the worst thing this app can do. The quiz buzzer's label, reason and
 mood come from `phoneOf` in `shared/wall.ts`; `Player` only swaps the barred
 dress for the waiting one on Locked, and the component adds the link's dress
 and the type. A reason that is a
-measurement (`+997 ms`) is printed large in cyan.
+measurement (`+997 ms`) is printed large in cyan. When the line changes while
+the plate stays up, the new line rises in (`fx-rise`, keyed by its text), so a
+changed reason is seen to change; a plate's first line is simply there, and
+under reduced motion the change is a cut. The nomination card's plate does the same.
 
 | State | Label | Reason |
 |---|---|---|
@@ -3169,7 +3183,7 @@ measurement (`+997 ms`) is printed large in cyan.
 | Sitting out a duel's rebound | *The misser*, in tally | Missed · −200 · Rick may buzz |
 | A duellist, the beat after the other's miss | *The misser*, in tally | Missed · −200 |
 | Duel, both seated players missed (seated or not) | Nobody, in the waiting dress | Both missed · no winner, until the answer is shown; then Both missed · the answer is on the board |
-| Nobody answered | Nobody | No one got it · watch the board, until the answer is shown; then No one got it · the answer is on the board |
+| Nobody answered | Nobody | Watch the board, until the answer is shown; then The answer is on the board (the dome already says nobody got it, so the plate does not repeat it) |
 | Pick or guess in, still open or revealing | Locked | Your pick · Saturn; Your guess · 1,700 steps |
 | Locked, no press | Locked | Someone else is answering; in a duel, the other duellist's name: Ada is answering |
 | Correct answer | Right | The points actually awarded, including a mode bonus; in a duel, +400 · you win the duel |
@@ -3213,7 +3227,7 @@ the keyboard open; under 420px tall the sign drops to one line and the reason
 sits beside the dome. Returning players get "Play as <name>".
 
 Under the housing, a phone that cannot buzz gets the **reaction row**
-(`.react-row`, four `.btn`): Ooh, No way, Too slow and Legend, while someone
+(`.react-row`, four `.btn` with a brighter edge and face than a plain button, since they are the screen's only action): Ooh, No way, Too slow and Legend, while someone
 else answers and while a verdict is up. A tap disables the row for its three
 seconds, so a dropped tap is never silent. The row is a flag beside the mood,
 not a state of the buzzer, so it sits under the verdict too. It is stowed for
@@ -3244,23 +3258,26 @@ takes the housing's place and there is no dome: its plate says what to do
 ("Vote: who plays the duel?", "Who plays the duel? Tap I'm in"), says
 whether you are in or whom you voted for, and under it the nominee keys sit in
 two columns that share the housing's height, each between 56px and 96px
-tall and centred in the space under the plate, so six fit at 360x640 with
-the plate and the standings window, nothing scrolls and the card has no dead
-lower half. "I'm in" is one key with two states, and the key carries them,
+tall and set directly under the plate, the spare height left below them, so
+the message and the keys read as one block; six fit at 360x640 with the plate
+and the standings window, and nothing scrolls. "I'm in" is one key with two states, and the key carries them,
 since the eye rests on it: before the tap a live key with a tungsten edge and
 label on its dark ground; after it a latched key, filled tungsten with dark
-ink, still "I'm in" in the same place, and the plate says "You're in · tap
-again to back off". The latched key is lit like a lamp, not printed: lighter at
+ink, reading "You're in" in the same place with "tap to back off" under it, so
+the key says both what you are and what a tap does, and the plate says no more
+than the key: "Who plays the duel?", or "Or vote: who plays the duel?" when
+votes are open too. The latched key is lit like a lamp, not printed: lighter at
 its upper edge, as the domes are lit from above, with a soft tungsten spill on
-the housing round it. Under the label a small mono line counts who is in ("2
+the housing round it. Under the label of a key that is not in, a small mono line counts who is in ("2
 in"), its space held while it is empty so the label never moves. Under a rule
 that draws two from everyone in, more in than seats is no trouble: the line
-reads "3 in · a draw picks 2" and nothing else changes. Under the back-off rule it
+reads "3 in · a draw picks 2", on a key that is in "3 in · a draw picks 2 · tap
+to back off" (two lines at most, broken after a dot), and nothing else changes. Under the back-off rule it
 is news, and it lands on the key: a key that is in drops from the full lamp to
 a half-lit one (a dimmer fill inside the full tungsten edge, with a faint spill, still filled, because the fill is
-what says "in"; a squash as it turns over), still "I'm in", its line now "3 in ·
-2 seats" in a heavier weight, while the plate names the tap: "Too many in · tap
-to back off". A key that is not in dims its "I'm in" and its edge, its line reads
+what says "in"; the same bevel and top light as the full lamp, so it still reads as a key; a squash as it turns over), still "You're in", its line now "3 in ·
+2 seats · tap to back off" in a heavier weight, while the plate adds only
+"Too many in". A key that is not in dims its "I'm in" and its edge, its line reads
 "3 in · 2 seats" in a heavier chalk weight with a tada as it turns over (tungsten on this key is kept for the invitation),
 and the plate stops inviting: "Too many in · someone has to back off". The
 count stands on the key alone.

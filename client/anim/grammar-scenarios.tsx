@@ -59,8 +59,8 @@ const POKER: BillData = { title: 'Poker', stake: 'Winner takes the pot', cast: [
 const REST = ['Mercury: Sam, Bo', 'Neptune: Cy', 'No pick: Dee, Evelyn']
 const JUPITER = { text: 'Jupiter', tag: 'B' }
 const WESTPHALIA_Q = 'Which peace ended the Thirty Years War?'
-const DEAD: CallData = { tone: 'none', headline: { text: 'The Treaty of Westphalia, 1648' }, names: [], stamp: 'Nobody' }
-const NOBODY = <p class="board__award fx-anchor is-none">Nobody</p>
+const DEAD: CallData = { tone: 'none', headline: { text: 'The Treaty of Westphalia, 1648' }, names: [], stamp: 'Nobody got it' }
+const NOBODY = <p class="board__award fx-anchor is-none">Nobody got it</p>
 const ANSWER = <Call call={{ ...DEAD, stamp: undefined }} colorOf={colorOf} />
 
 const RICK = who('rick')
@@ -119,7 +119,7 @@ function choiceCall(options: string[], correct: number, picks: Record<string, nu
     tone: names.length ? 'won' : 'none',
     headline: { text: options[correct], tag: LETTERS[correct] },
     names,
-    stamp: names.length ? `+400${names.length > 1 ? ' each' : ''}` : 'Nobody',
+    stamp: names.length ? `+400${names.length > 1 ? ' each' : ''}` : 'Nobody got it',
     ...(rest.length && { rest }),
   }
 }
@@ -194,7 +194,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
   choiceScene(
     'choice-reveal-none',
     'Nobody right, a long answer',
-    'Nobody had it: the long right option travels up and lands on two lines in tungsten under standby light, the Nobody stamp under it and who fell for what.',
+    'Nobody had it: the long right option travels up and lands on two lines in tungsten under standby light, the Nobody got it stamp under it and who fell for what.',
     LONG_PLANETS,
     { sam: 0, bo: 0, rick: 0, cy: 3, ada: 3 },
   ),
@@ -303,10 +303,10 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     id: 'grammar-call-none',
     family: 'Grammar',
     label: 'The call: nobody right',
-    note: 'The right option lands in tungsten under standby light, the stamp reads Nobody, and the rest still lists who fell for what.',
+    note: 'The right option lands in tungsten under standby light, the stamp reads Nobody got it, and the rest still lists who fell for what.',
     subject: '.call',
     dials: CALL_DIALS,
-    render: called({ tone: 'none', headline: JUPITER, names: [], stamp: 'Nobody', rest: ['Mercury: Sam, Bo', 'Neptune: Cy, Rick, Ada'] }),
+    render: called({ tone: 'none', headline: JUPITER, names: [], stamp: 'Nobody got it', rest: ['Mercury: Sam, Bo', 'Neptune: Cy, Rick, Ada'] }),
   },
   {
     id: 'grammar-call-names',
@@ -323,7 +323,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     id: 'dead-armed',
     family: 'Dead question',
     label: 'Time up, nobody buzzed',
-    note: 'A question armed without reading runs out with no buzz: the Nobody stamp alone in the band above the middle, where a verdict’s stamp sits, in tungsten under standby light, and never Ready.',
+    note: 'A question armed without reading runs out with no buzz: the Nobody got it stamp alone in the band above the middle, where a verdict’s stamp sits, in tungsten under standby light, and never Ready.',
     subject: '.board__award',
     dials: [],
     render: (lead) => <Wall dead light="standby" stakes above={!lead && NOBODY} />,
@@ -332,7 +332,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     id: 'dead-armed-answer',
     family: 'Dead question',
     label: 'The answer is the call',
-    note: 'The answer arrives directly under the Nobody stamp as the call’s headline in tungsten at hero scale, two lines at most; the stamp does not move.',
+    note: 'The answer arrives directly under the Nobody got it stamp as the call’s headline in tungsten at hero scale, two lines at most; the stamp does not move.',
     subject: '.call',
     dials: CALL_DIALS,
     render: (lead) => <Wall dead light="standby" stakes above={NOBODY} mid={!lead && ANSWER} />,
@@ -341,7 +341,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     id: 'dead-auto-answer',
     family: 'Dead question',
     label: 'Time up and the answer together',
-    note: 'Under autoplay the time-up and the answer arrive in one tick: the Nobody stamp lands first and the answer lands under it about 800 ms later, never both at once.',
+    note: 'Under autoplay the time-up and the answer arrive in one tick: the Nobody got it stamp lands first and the answer lands under it about 800 ms later, never both at once.',
     subject: '.board__wall',
     dials: [ms('--dead-answer-at', 'Answer at', 2000)],
     render: (lead) => <Wall dead late light="standby" stakes above={!lead && NOBODY} mid={!lead && ANSWER} />,
@@ -350,7 +350,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     id: 'dead-read',
     family: 'Dead question',
     label: 'A read question dies',
-    note: 'The reader’s question stays in the middle and Nobody is stamped over it until the answer is shown.',
+    note: 'The reader’s question stays in the middle and Nobody got it is stamped over it until the answer is shown.',
     subject: '.board__award',
     dials: [],
     render: (lead) => <Wall dead light="standby" stakes above={!lead && NOBODY} mid={<p class="board__question">{WESTPHALIA_Q}</p>} />,
@@ -454,7 +454,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     id: 'duel-both-missed',
     family: 'Duel',
     label: 'Both duellists miss',
-    note: 'Rick misses the rebound too: Both missed is stamped in tungsten where a dead question’s Nobody stands, both beams are cut and the light stands by, with no Open chip and no word about waiting.',
+    note: 'Rick misses the rebound too: Both missed is stamped in tungsten where a dead question’s Nobody got it stands, both beams are cut and the light stands by, with no Open chip and no word about waiting.',
     subject: '.board__award',
     dials: [],
     render: (lead) => (
@@ -472,7 +472,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     id: 'duel-both-missed-answer',
     family: 'Duel',
     label: 'Both missed, then the answer',
-    note: 'The answer is shown: it lands under the Both missed stamp as the headline, as a dead question’s answer lands under Nobody; the stamp does not move or change size.',
+    note: 'The answer is shown: it lands under the Both missed stamp as the headline, as a dead question’s answer lands under Nobody got it; the stamp does not move or change size.',
     subject: '.call',
     dials: CALL_DIALS,
     render: (lead) => (

@@ -183,16 +183,18 @@ test('a tie for first is not a new leader, and a leader returns only after a uni
   assert.deepEqual(milestones(facts, roster(['a', 'b'])), [])
 })
 
-test('a new leader is called when the lead changes hands, a miss included, and not again while they keep it', () => {
+test('a new leader is called when the lead changes hands above zero, and not again while they keep it', () => {
   const at = (q: string, a: number, b: number): NightFact => ({
     kind: 'standings', at: 0, questionId: q, order: [{ key: 'a', score: a }, { key: 'b', score: b }].sort((x, y) => y.score - x.score),
   })
   const called = (...facts: NightFact[]) => milestones(night(...facts), roster(['a', 'b'])).map((m) => [m.questionId, m.text])
-  assert.deepEqual(called(at('0', 0, 0), at('1', 100, 0), at('2', -100, 0), at('3', -100, 200)), [
+  assert.deepEqual(called(at('0', 0, 0), at('1', 100, 0), at('2', -100, 0), at('3', -100, 200), at('4', -100, 300)), [
     ['1', 'New leader: Ada'],
-    ['2', 'New leader: Bo'],
-  ], 'Bo leads from Ada’s miss, and scoring next is no news')
-  assert.deepEqual(called(at('0', 0, 0), at('1', 100, 0), at('2', -100, 0), at('3', 300, 0), at('4', 300, 600)), [
+    ['3', 'New leader: Bo'],
+  ], 'Bo at zero after Ada’s miss leads nobody; Bo is called once above zero, and scoring again is no news')
+  assert.deepEqual(called(at('0', 0, 0), at('1', -100, 0), at('2', -100, -200)), [], 'nobody above zero: no leader, no call')
+  assert.deepEqual(called(at('0', 0, 0), at('1', 100, 0), at('2', -100, 0), at('3', 300, 0)), [['1', 'New leader: Ada']], 'Ada takes back a lead nobody else held: no news')
+  assert.deepEqual(called(at('0', 0, 0), at('1', 100, 0), at('2', 100, 200), at('3', 300, 200), at('4', 300, 600)), [
     ['1', 'New leader: Ada'],
     ['2', 'New leader: Bo'],
     ['3', 'New leader: Ada'],
