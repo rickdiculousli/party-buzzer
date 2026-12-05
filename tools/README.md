@@ -1847,8 +1847,11 @@ ready up through real sockets. The minigame stages run the `sim-*` tools
 against that server and shoot the desk at each phase change.
 
 Stages, for `--only`: `first` (empty desk, each tab, lobby, idle), `round`
-(arm, buzzes, judging, award, undo, a miss and its rebound, a stall),
-`choice`, `duel`, `players` (remove, undo, a removed player's buzz, teams),
+(arm, buzzes, judging, an award and the undo label naming it, a miss and its
+rebound, two value steps taken back by one Z, a stall), `choice`, `duel` (Space
+pressed while the duel has no pair, votes, seating, a faceoff), `players`
+(remove, Z on the Players tab, the roster's own Undo line, a removed player's
+buzz, teams),
 `read`, `refused` (a start the server refuses), `bow` (launched by hand from
 Games), `tug`, `tank`, `sketch`, `ink`, `poker`, `setlist` (build, load, run
 to the finale).
