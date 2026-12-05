@@ -1468,7 +1468,7 @@ on top, the chat under it, the small join code at the foot.
   the points as they stood before it, then counts up and re-sorts
   (`holdScores`, `COUNT_AFTER_MS`): the reveal is the hit and the count is its
   release. Places come from the wall's one place function (`placed`): none
-  while every score is 0, and tied scores share one.
+  until a score is above 0, and tied scores share one.
 - **Results** (`.sketch-results`). The winner's name in `--brass-lit`,
   centred, over one line that says the win and its total ("Wins Sketch with
   612"); the name keeps a soft glow of its own colour and once landed it holds
@@ -2312,8 +2312,11 @@ The host is at a laptop and runs the night from the keys. The desk is one
 window with no page scroll: a top bar, three columns and a bottom strip. It is
 read the way section 1 says a frame is read ("How a frame is read"), its
 subject is the go (section 9), and it holds section 1's "One fact, one home":
-a fact is stated once in a frame, amber is the live Space action and no other
-thing, and the countdown is the subject while the desk waits on a clock alone.
+a fact is stated once in a frame, and amber is the live Space action and no
+other thing. It holds section 1's clock rule ("A clock is the subject only
+when time is") this way: a wait the room is watching takes Space off the desk
+and its count stands in the plate; a time the desk does not wait on is a
+plain line.
 
 **Left: what the room sees** (`.desk-wall`). The band (`.desk-band`) is a
 small monitor of the board: it names the board's moment in canon words, lit
@@ -2348,9 +2351,11 @@ slot's job alone, and a player's colour beside a verdict would read as the
 verdict. The answer appears on the card only for the question in play; a pack
 question the room has not been asked stays in the left column under `Up
 next`. A running match may put one meter on the card (Tug of war: each side's
-name and its total at its end of a bar filled from the middle toward the
-leader in that side's colour, with the word `Level` in the bar while neither
-leads), so who is ahead is a picture and the totals let it be checked.
+name and its total at its end of a bar that always carries the rope's marker,
+centred while the rope is level and offset toward the side ahead, the bar
+filled from the middle to the marker in that side's colour; the word `Level`
+stands beside the marker only while it is level), so who is ahead is a
+picture and the totals let it be checked.
 
 Under the card, always at the same place and height, sits the slot: either
 the slab or the plate. The slab (`.desk-slab`) is the go: one amber button
@@ -2388,11 +2393,13 @@ refusal is boxed or lit.
 Directly below the slot: the other steps (`.desk-also`) with their key caps,
 in a row that keeps its place whether or not it holds a step. While the slab
 is live they are small buttons, cancel and close as ghosts. While the plate
-shows they are the steps that still work (Time up, Close picking, Cancel
-match, Cancel duel, the night's three choices), so they stand as equal
-buttons across the row at a hand's height, chalk on a paper border, never
-amber; one the server would refuse is dim and answers a click with its
-reason. Under the row is the line saying what happens next (`.desk-then`).
+shows and the row holds a likely next act (Time up, Close picking, Draw two,
+the night's three choices), its steps stand as equal buttons across the row
+at a hand's height, chalk on a paper border, never amber; one the server
+would refuse is dim and answers a click with its reason. A row that holds
+only a way out (Cancel match while a match runs) keeps it the small ghost
+button it is beside the slab, so the wide outlined place means the likely
+next act and is empty during a match. Under the row is the line saying what happens next (`.desk-then`).
 Undo has one home, the bottom strip: the centre never repeats which step Z
 would take back. A dashed frame is kept for what does nothing: the plate and
 Undo while it is off. Open a duel is a menu in the row once a player is in
@@ -2403,8 +2410,10 @@ choices are the row under it, equal in width and weight, one line each.
 The scores beat between two blocks is a wait like the podium: Space is off,
 the plate counts it down (`Scores end in 6 s`), the headline says whose
 scores they are (`Scores after Trivia`), and the step Space will hold next
-stands in the row, where a click still takes it early; the rail names the
-block that follows, so the card does not. On a match block the
+stands in the row, where a click still takes it early. The rail keeps the
+block that paid as the current block with its Scores chip lit and the block
+that follows in its Next slot, so the card does not name what follows. On a
+match block the
 title card is up before the match is open, so Space there is `Open match`,
 then `Start match` once it waits. Under autoplay the
 waiting match's sub-line says who starts it: the box once everyone is ready
@@ -2417,16 +2426,17 @@ number column is headed by what it counts: the game's own unit during a match
 column with no number. Each row is a player: rank, lamp, name, tag, the last
 award's delta and the number, edged in the player's identity colour; an away
 player dims. The rank is the shared place the board and phones show (`placed`
-in `shared/scoring.ts`): a tie shares its place, nobody is placed before a
-score is on the room, and on a team night the teams are placed. A tinted row means the
+in `shared/scoring.ts`): a tie shares its place, nobody is placed until
+someone is above zero, and on a team night the teams are placed. A tinted row means the
 moment is about that player: answering, in the pair a vote would seat,
-seated, drawing, to act. In a match with its own teams (Tug of war's two
+seated, drawing, to act, or on the side whose move it is. In a match with its own teams (Tug of war's two
 sides, Phantom Ink's Sun and Moon) the row's edge is the side's colour and
 the side's name stands beside the player's in that colour, an idle member
 included; the teams stand as one block per side, in score order inside it,
 and a player outside the match has no edge colour and sits dim. Where a game
-says one side waits (Phantom Ink between turns) the side that is up stands
-first at full strength and the waiting side's rows are dim. A Tank battle
+says one side has the move (Phantom Ink between turns) that side stands
+first on the tinted ground a player to act has, and the waiting side's rows
+are plain: no name dims for waiting its turn. A Tank battle
 crew is one row naming both members (`Kai & Rex`), edged in the tank's
 colour; a solo tank is one name. On a team night the list stands one block
 per team: a quiet head line carries the team's name, place, last delta and

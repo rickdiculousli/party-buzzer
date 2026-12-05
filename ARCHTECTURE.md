@@ -642,7 +642,8 @@ their own:
   players with no team after the blocks, under a `No team` head row. A
   row's `place` comes from `placed` in `shared/scoring.ts` over the same
   keys the board and phones rank (the teams on a team night, else the
-  players), so a tie shares its place on every surface. The number
+  players), so a tie shares its place on every surface, and no surface
+  states a place until a score is above zero. The number
   column's header is the host frame's `unit` during a match (a definition's
   optional `hostUnit`: what its row number counts) and `score` outside one,
   and is empty when no row has a number. A match's results carry their points as the
@@ -843,7 +844,9 @@ ceremony's step; `useFinale` re-renders the board and the phones at each
 boundary on their synced clocks, so nothing writes state on a timer.
 The scores beat closing each block follows it too. `closeBlock` in
 `server/setlist.ts` writes `state.scoresBeat` (an id, the close time, the
-block's game, its `gains` by standings key, its `winners` (each a standings key with the name to show), and `still` when no
+block's game, `block` (the index of the setlist block it closed, which the
+desk's rail reads to keep that block current; absent for a match outside the
+setlist), its `gains` by standings key, its `winners` (each a standings key with the name to show), and `still` when no
 row changes position) when a quiz block
 advances past its last question and when any match closes, in the setlist or
 opened by hand. `blockGains` in `shared/recap.ts` sums the night's facts: the
