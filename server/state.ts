@@ -114,6 +114,7 @@ function clearQuestion(round: State['round']): void {
   delete round.picks
   delete round.correct
   delete round.rightPicks
+  delete round.settledAt
   delete round.guessing
   delete round.guesses
   delete round.truth
@@ -290,6 +291,7 @@ function mutateHostAction(state: State, action: HostAction): void {
       round.paid = paid
       round.correct = action.correct
       round.rightPicks = Object.keys(paid).length
+      round.settledAt = Date.now()
       round.phase = 'IDLE'
       return
     }
@@ -302,6 +304,7 @@ function mutateHostAction(state: State, action: HostAction): void {
       const offs = Object.values(round.guesses ?? {}).map((g) => closestOff(g, action.truth))
       if (offs.length) round.nearest = Math.min(...offs)
       round.guessed = offs.length
+      round.settledAt = Date.now()
       round.phase = 'IDLE'
       return
     }

@@ -3,6 +3,7 @@ import { play, tune } from './sound.ts'
 import { isPenalty } from '../shared/protocol.ts'
 import type { State } from '../shared/protocol.ts'
 import { revealTimes, type Revealing } from '../shared/wall.ts'
+import { holdStep } from '../shared/reveal-hold.ts'
 
 export type Reveal = {
   settled: boolean
@@ -56,20 +57,17 @@ export function useReveal(round?: State['round'], active = true): Reveal {
 
 export function useRevealHold(round: State['round'] | undefined, active: boolean): Revealing | undefined {
   const times = active && round ? revealTimes(round) : null
-  const key = times ? round!.questionId : ''
-  const [seen, setSeen] = useState<{ key: string; step: Revealing | 'done' }>({ key: '', step: 'dark' })
+  const at = times ? round!.settledAt : undefined
+  const seen = useRef<{ at?: number; from: number }>({ from: 0 })
+  if (seen.current.at !== at) seen.current = { at, from: performance.now() }
+  const [ticks, tick] = useState(0)
+  const { step, until } = times && at !== undefined ? holdStep(times, performance.now() - seen.current.from) : { step: undefined, until: Infinity }
   useEffect(() => {
-    if (!key || !times) return
-    const lit = setTimeout(() => setSeen({ key, step: 'lit' }), times.lightAt)
-    const done = setTimeout(() => setSeen({ key, step: 'done' }), times.doneAt)
-    return () => {
-      clearTimeout(lit)
-      clearTimeout(done)
-    }
-  }, [key])
-  if (!key) return undefined
-  if (seen.key !== key) return 'dark'
-  return seen.step === 'done' ? undefined : seen.step
+    if (until === Infinity) return
+    const t = setTimeout(() => tick((n) => n + 1), Math.max(0, until - (performance.now() - seen.current.from)))
+    return () => clearTimeout(t)
+  }, [at, until, ticks])
+  return step
 }
 
 export const REBOUND_HOLD_MS = 600

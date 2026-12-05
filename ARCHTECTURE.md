@@ -809,7 +809,10 @@ The board plays the reveal on the `closestTimes` schedule, a choice reveal on
 and end from the round, the phones and the board's standings hold the
 pre-settle picture until it is done (`useRevealHold` in `client/useReveal.ts`,
 feeding `Local.revealing` and `heldMoment`), and under autoplay the reader adds
-that time to the dwell.
+that time to the dwell. Both settles stamp `round.settledAt`, and the hold
+belongs to that stamp, not to the question: a settle after an undo carries a
+new stamp and plays its own hold from dark, and `holdStep` in
+`shared/reveal-hold.ts` turns the time since the hold began into its step.
 The finale follows the same pattern: `enterBlock` stamps `setlist.spentAt`
 when the setlist is spent (re-stamped by a jump to its end, which is Replay),
 and `finaleStep` in `shared/wall.ts` turns the elapsed time into the
