@@ -208,9 +208,9 @@ test('each cell fits its own names: the guesser count sets the size, a crowded c
   const open = [cell('Ask', 'bo'), cell('Guess', 'cy'), cell('Redraw')]
   assert.deepEqual([2, 4, 5].map((guessers) => ballotNames(open, name, guessers)[0].size), [27, 24, 20])
   assert.deepEqual(ballotNames(open, name, 2)[2], { size: 27, shown: [], more: 0 })
-  const tight = ballotNames([cell('Ask', 'gus', 'hal', 'kit'), cell('Guess', 'cy'), cell('Redraw')], name, 5)
+  const tight = ballotNames([cell('Ask', 'gus', 'hal', 'kitty'), cell('Guess', 'cy'), cell('Redraw')], name, 5)
   assert.ok(tight[0].size < 20 && tight[0].size >= 16, `${tight[0].size}`)
-  assert.deepEqual(tight[0].shown, ['gus', 'hal', 'kit'])
+  assert.deepEqual(tight[0].shown, ['gus', 'hal', 'kitty'])
   assert.equal(tight[1].size, 20)
   const crowded = ballotNames([cell('Ask', 'alexandrina', 'maximilian', 'bartholomew', 'evangeline'), cell('Guess', 'cy')], name, 5)
   assert.equal(crowded[0].size, 16)
