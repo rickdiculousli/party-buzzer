@@ -3,7 +3,7 @@ import { ChoiceField, GameSettings, NumberField, OptionField, ToggleField } from
 import { SetlistPanel } from './SetlistPanel.tsx'
 import { REFUSAL_TEXT, colorForPlayer, packLabel } from './ui.ts'
 import { MINIGAME_INFO } from './minigame-info.ts'
-import { refuses } from '../shared/legality.ts'
+import { refuses, type Refusal } from '../shared/legality.ts'
 import { MINIGAME_OPTIONS } from '../shared/protocol.ts'
 import type { HostAction, MinigameId, ScoreKey, State } from '../shared/protocol.ts'
 
@@ -20,8 +20,9 @@ export function HostGames({ state, act, fire, play }: { state: State; act: Act; 
 
   return (
     <>
-      <section>
-        <p class="eyebrow">How the night runs</p>
+      {howRefusal && <p class="host__busy" role="status">{REFUSAL_TEXT[howRefusal]}</p>}
+      <section class="host__how">
+        <span class="field__label">How the night runs</span>
         <div class="host__pick">
           <button
             class={setlist ? 'btn' : 'btn btn--primary'}
@@ -56,19 +57,17 @@ export function HostGames({ state, act, fire, play }: { state: State; act: Act; 
             ? 'Each block carries its own game, quiz or minigame. Switching to direct play discards the setlist.'
             : 'You pick each game and drive the night by hand.'}
         </p>
-        {howRefusal && <p class="muted">{REFUSAL_TEXT[howRefusal]}</p>}
       </section>
 
-      {setlist && <SetlistPanel state={state} act={act} fire={fire} />}
+      {setlist && <SetlistPanel state={state} act={act} fire={fire} said={howRefusal} />}
 
       <details name="game" class="host__manage host__game" open={!setlist && !state.minigame}>
         <summary>
           Quiz · {setlist ? 'reading' : `${mode} · ${state.reading?.pack ? packLabel(state, state.reading.pack) : 'no pack'}`}
         </summary>
-        {!setlist && <GameSettings state={state} act={act} />}
+        {!setlist && <GameSettings state={state} act={act} said={howRefusal} />}
         {!setlist && state.packs.length > 0 && (
           <section>
-            <p class="eyebrow">Pack</p>
             <ChoiceField
               label="Pack"
               value={state.reading?.pack ?? ''}
@@ -79,7 +78,7 @@ export function HostGames({ state, act, fire, play }: { state: State; act: Act; 
               disabled={packBlocked}
               onChange={(name) => name && fire('selectPack', name)}
             />
-            {packBlocked && <p class="muted">{REFUSAL_TEXT['not-idle']}</p>}
+            {packBlocked && howRefusal !== 'not-idle' && <p class="muted">{REFUSAL_TEXT['not-idle']}</p>}
           </section>
         )}
         <Reading state={state} act={act} />
@@ -88,14 +87,14 @@ export function HostGames({ state, act, fire, play }: { state: State; act: Act; 
       {!setlist && (Object.keys(MINIGAME_INFO) as MinigameId[]).map((id) => (
         <details key={id} name="game" class="host__manage host__game" open={state.minigame?.id === id}>
           <summary>{MINIGAME_INFO[id].name}{state.minigame?.id === id && ` · ${state.minigame.phase}`}</summary>
-          <Launcher state={state} id={id} act={act} play={play} />
+          <Launcher state={state} id={id} act={act} play={play} said={howRefusal} />
         </details>
       ))}
     </>
   )
 }
 
-function Launcher({ state, id, act, play }: { state: State; id: MinigameId; act: Act; play: () => void }) {
+function Launcher({ state, id, act, play, said }: { state: State; id: MinigameId; act: Act; play: () => void; said: Refusal | null }) {
   const [options, setOptions] = useState<Record<string, unknown>>({})
   const refusal = refuses(state, { a: 'prepareMinigame', id, options })
   return (
@@ -120,7 +119,7 @@ function Launcher({ state, id, act, play }: { state: State; id: MinigameId; act:
       >
         {state.minigame?.id === id ? 'Restart' : 'Open'} {MINIGAME_INFO[id].name}
       </button>
-      {refusal && <p class="muted">{REFUSAL_TEXT[refusal]}</p>}
+      {refusal && refusal !== said && <p class="muted">{REFUSAL_TEXT[refusal]}</p>}
     </section>
   )
 }
