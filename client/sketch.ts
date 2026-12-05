@@ -134,7 +134,6 @@ export type TurnScores = { turn: string; start: Record<string, number>; before: 
 export const holdScores = (held: TurnScores, turn: string, scores: Record<string, number>): TurnScores =>
   held.turn === turn ? held : { turn, start: scores, before: held.turn ? held.start : null }
 
-export const rankOf = (scores: number[], score: number): number => score > 0 ? 1 + scores.filter((s) => s > score).length : 0
 const NAMED_UP_TO = 4
 const NAMED_CHARS = 24
 

@@ -1467,8 +1467,8 @@ on top, the chat under it, the small join code at the foot.
   score counts between the two lists. After a turn the list comes back with
   the points as they stood before it, then counts up and re-sorts
   (`holdScores`, `COUNT_AFTER_MS`): the reveal is the hit and the count is its
-  release. A rank shows only above 0 points and tied scores share it
-  (`rankOf`).
+  release. Places come from the wall's one place function (`placed`): none
+  while every score is 0, and tied scores share one.
 - **Results** (`.sketch-results`). The winner's name in `--brass-lit`,
   centred, over one line that says the win and its total ("Wins Sketch with
   612"); the name keeps a soft glow of its own colour and once landed it holds
