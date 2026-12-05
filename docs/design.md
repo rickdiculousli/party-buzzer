@@ -2346,13 +2346,13 @@ its upper edge, as the domes are lit from above, with a soft tungsten spill on
 the housing round it. Under the label a small mono line counts who is in ("2
 in"), its space held while it is empty so the label never moves. Under a rule
 that draws two from everyone in, more in than seats is no trouble: the line
-reads "3 in · 2 are drawn" and nothing else changes. Under the back-off rule it
+reads "3 in · a draw picks 2" and nothing else changes. Under the back-off rule it
 is news, and it lands on the key: a key that is in drops from the full lamp to
-a half-lit one (a dimmer fill with a faint spill, still filled, because the fill is
+a half-lit one (a dimmer fill inside the full tungsten edge, with a faint spill, still filled, because the fill is
 what says "in"; a squash as it turns over), still "I'm in", its line now "3 in ·
 2 seats" in a heavier weight, while the plate names the tap: "Too many in · tap
 to back off". A key that is not in dims its "I'm in" and its edge, its line reads
-"3 in · 2 seats" in a heavier tungsten weight with a tada as it turns over,
+"3 in · 2 seats" in a heavier chalk weight with a tada as it turns over (tungsten on this key is kept for the invitation),
 and the plate stops inviting: "Too many in · someone has to back off". The
 count stands on the key alone.
 The key's box and its label's baseline hold still through every state. A

@@ -77,7 +77,7 @@ export function Nominate({
           >
             <span>I’m in</span>
             <span key={over ? 'over' : 'count'} class={over ? 'player__in-count is-over fx-tada' : 'player__in-count'}>
-              {inCount > 2 ? `${inCount} in · ${draws ? '2 are drawn' : '2 seats'}` : inCount ? `${inCount} in` : '\u00a0'}
+              {inCount > 2 ? `${inCount} in · ${draws ? 'a draw picks 2' : '2 seats'}` : inCount ? `${inCount} in` : '\u00a0'}
             </span>
           </button>
         )}
