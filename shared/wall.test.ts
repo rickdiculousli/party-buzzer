@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FINALE_SCHEDULE, SCORES_SCHEDULE, countSlotMs, finaleCalled, finalePlace, finaleStep, finaleTiers, groovesAt, heldMoment, lastUp, mine, momentOf, phoneOf, revealTimes, scoresBeforeReveal, scoresLeft, scoresOf, scoresStep, scoresStepAt, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
+import { FINALE_SCHEDULE, HANDOVER, SCORES_SCHEDULE, countSlotMs, finaleCalled, finalePlace, finaleStep, finaleTiers, groovesAt, heldMoment, lastUp, mine, momentOf, phoneOf, revealTimes, scoresBeforeReveal, scoresLead, scoresLeft, scoresOf, scoresStep, scoresStepAt, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
 import { choiceTimes } from './choice.ts'
 import { closestTimes } from './closest.ts'
 import type { State } from './protocol.ts'
@@ -1522,7 +1522,7 @@ test('the title card says what it waits for, and never the host while the night 
 
   const auto = night(1)
   auto.autoplay.on = true
-  assert.equal(titleCardOf(auto)?.waits, 'Starting in a moment', 'a minigame the night prepares itself')
+  assert.equal(titleCardOf(auto)?.waits, 'Waiting for the host to open the match', 'the box opens a match only as it ends an introduction, so a block at rest waits for the host')
   auto.setlist!.blocks[1] = { game: 'poker', options: {}, count: 1 }
   assert.equal(titleCardOf(auto)?.waits, 'Waiting for the host to open the match', 'poker waits for the host under autoplay too')
 
@@ -1649,9 +1649,13 @@ test('the scores beat runs rows, count, climb and call, or rows and call when th
   assert.deepEqual(scoresStep(paid, rows + count + climb + call), { step: 'over', until: Infinity })
   assert.deepEqual(scoresStep({ gains: {} }, rows), { step: 'call', until: rows + call })
   assert.equal(scoresStep({ gains: {} }, rows + call).step, 'over')
-  const beat = { id: 'b', at: 1_000, game: 'tug', gains: { a: 1 }, winners: [] }
-  assert.equal(scoresLeft(beat, 1_000), rows + count + climb + call)
-  assert.equal(scoresLeft(beat, 2_000), rows + count + climb + call - 1_000)
+  const beat = { id: 'b', at: 1_000, game: 'tug', gains: { a: 1 }, winners: [], match: true as const }
+  const lead = HANDOVER.dim + HANDOVER.rise
+  assert.equal(scoresLead(beat), lead, 'after a match the rows wait for the game to hand the wall back')
+  assert.equal(scoresLead({ ...beat, match: undefined }), 0, 'a minigame block closed by Next had no match to hand the wall back')
+  assert.deepEqual(scoresStep(beat, rows + lead - 1), { step: 'rows', until: rows + lead })
+  assert.equal(scoresLeft(beat, 1_000), lead + rows + count + climb + call)
+  assert.equal(scoresLeft(beat, 2_000), lead + rows + count + climb + call - 1_000)
   assert.equal(scoresLeft(beat, 99_000), 0)
   assert.equal(scoresLeft(undefined, 0), 0)
 })

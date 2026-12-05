@@ -1289,9 +1289,9 @@ phone never names a place before the board does.
 The standings moment that closes every block (`ScoresBeat`, `ScoresPhone`).
 Each step has one subject and the eye runs down one path (§1, "How a frame is
 read"). While it is up the
-board's sidebar is off screen, as at the finale, and the rows sit on the
-wall's centre axis under the beams; it comes back already at the new scores,
-fading in with the next title card's cast, after that card's name has landed.
+board's sidebar is off screen, as at the finale and on a title card, and the
+rows sit on the wall's centre axis under the beams; it comes back already at
+the new scores when a question next takes the wall.
 The corner's block chip is hidden for the beat, so the wall never names the
 next block before its title card does. The corner's players chip is hidden on
 a title card and for the beat: the cast and the rows already say who is in
@@ -1580,8 +1580,9 @@ part's buttons are the lit ones; once the player has a side, the part's
 selected buttons are outlines, so the plunger is the phone's one filled warm
 shape.
 
-**Eye path** (§1, "How a frame is read"). Everything sits on one vertical axis, the centre of the wall
-under the point where the beams meet. The name is the largest and brightest
+**Eye path** (§1, "How a frame is read"). Everything sits on one vertical axis, the centre of the whole wall
+under the point where the beams meet: the sidebar is off screen while the card
+is up, and the join code keeps the bottom-right corner. The name is the largest and brightest
 thing on the wall; goal and stakes stack tight under it; the cast is one
 balanced mass under those (two sides flank the axis with "vs" on it, crews
 and the Poker table centre on it); the foot is last. The stakes chip is the
@@ -1589,16 +1590,15 @@ only brass on the wall, plates carry colour with less light than the name,
 and the running order is the quietest thing: small, unlit, above the name.
 Nothing off the path moves or shines: the join code is small and dim (Board, §7).
 The name is the rig's object (`data-rig-target`; §1, "The light lands on its
-object"), and it alone is at full strength: the goal, the foot and the
-sidebar's names and scores stand at about 60% chalk while the card is up.
+object"), and it alone is at full strength: the goal and the foot stand at
+about 60% chalk while the card is up.
 
 **Entrance.** Three beats when the card's block changes: the name lands first,
 whole and on the axis (`fx-zoom`, from `--title-name-at`), while the running
 order and eyebrow fade in place; the goal and stakes rise under it; the cast rises
 from the axis outward from `--title-cast-at`, `--title-cast-step` apart, and
-the foot follows the last plate. The cast starts after the stakes have risen,
-and after a scores beat the sidebar fades back in last, once the cast is in,
-so nothing beside the axis changes while the name lands. A state update, or the match opening under a
+the foot follows the last plate. The cast starts after the stakes have risen.
+A state update, or the match opening under a
 card already up, does not replay it: the cast regroups into its sides in
 place. Under reduced motion the card is simply there.
 
@@ -1608,6 +1608,39 @@ layout, placing the shared plates) and `phone` (a part under the phone's name,
 in place of the phone line and side). Poker draws the cast round an oval
 table in seat order and three gesture pictograms (`client/PokerTitle.tsx`);
 Phantom Ink puts its team pick on the phone.
+
+### Handover — `.handover`
+
+The change between the stage and a game's world (§1, "Each game is its own
+world") is one device for every game, and both layers cross on opacity only:
+no slide, no zoom, no per-game rule.
+
+**Title card to match.** The wall dims to black around the block's name
+(`HANDOVER.narrow`), then the game's world comes up under the name
+(`HANDOVER.cross`), which stands whole over it, as a film's title stands over
+its opening shot, and leaves last in a short fade (`HANDOVER.leave`). The
+world, and its countdown numeral with it, is dark while the stage is lit. The match clock, the cues and the phones do not wait for it.
+
+**Match to scores beat.** The game's world dims to black around its headline
+(`HANDOVER.dim`), the stage and its beams come up under the held headline
+(`HANDOVER.rise`), and the headline fades over the end of that rise
+(`HANDOVER.drop`), so it has gone when the first standings row is drawn: a
+name is never replaced in place by another player's row. The rows of a beat
+that follows a match wait for the stage to rise (`scoresLead`).
+
+While a headline is held it is the only thing of its side still drawn.
+
+The headline a game's result is held on is its largest line of type, or the
+one element it marks `data-handover-headline`.
+
+**Phone.** One dissolve of `HANDOVER.phone`: the next page is whole under the
+old one as it fades. No light.
+
+Under reduced motion, and in a frozen review, both boundaries are cuts, and
+the scores beat's rows are there at the cut. The rows' wait runs from the
+board's own change, so a board that gets the close late still sees the stage
+rise first; a board that joins a beat after its rows were due (a reload) has
+no change to wait for and brings them up at once.
 
 ### Set dressing — props on the studio floor
 
