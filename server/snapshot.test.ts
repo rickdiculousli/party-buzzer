@@ -64,7 +64,7 @@ test('versioned saves retain durable data and independently flush multiple files
   const dir = mkdtempSync(join(tmpdir(), 'buzzer-snapshot-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const state = newState()
-  state.players = [{ id: 'a', name: 'Ada', connected: true }]
+  state.players = [{ id: 'a', name: 'Ada', hue: 1, connected: true }]
   state.scores.a = 700
   state.round = { ...state.round, phase: 'LOCKED', armedAt: 123, judge: {}, spoken: { name: 'Ada', transcript: 'old', hit: true }, whole: 'secret', lockedOut: ['a'] }
   state.packs = ['old.txt']
@@ -192,7 +192,7 @@ test('a version 2 file round-trips the ledger, and a version 1 file loads with a
   const dir = mkdtempSync(join(tmpdir(), 'buzzer-snapshot-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const state = newState()
-  state.players = [{ id: 'a', name: 'Ada', connected: true }]
+  state.players = [{ id: 'a', name: 'Ada', hue: 1, connected: true }]
   state.night = {
     facts: [{ kind: 'verdict', at: 5, questionId: 'q', playerId: 'a', key: 'a', name: 'Ada', points: 100, hit: true, source: 'buzz', reactionMs: 210 }],
   }

@@ -7,9 +7,9 @@ import type { NightFact, State } from '../shared/protocol.ts'
 function room(): State {
   const state = newState()
   state.players = [
-    { id: 'a', name: 'Ada', connected: true },
-    { id: 'b', name: 'Bo', connected: true },
-    { id: 'c', name: 'Cy', connected: true },
+    { id: 'a', name: 'Ada', hue: 1, connected: true },
+    { id: 'b', name: 'Bo', hue: 1, connected: true },
+    { id: 'c', name: 'Cy', hue: 1, connected: true },
   ]
   state.scores = { a: 0, b: 0, c: 0 }
   state.round = {

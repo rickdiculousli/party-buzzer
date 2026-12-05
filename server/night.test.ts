@@ -25,8 +25,8 @@ const BOW: SetlistBlock = { game: 'bow', options: { durationSec: 5, seed: 1 }, c
 function room(opts: { introSec?: number; nextSec?: number; autoplay?: boolean } = {}) {
   const state = newState()
   state.players = [
-    { id: 'ada', name: 'Ada', connected: true },
-    { id: 'bo', name: 'Bo', connected: true },
+    { id: 'ada', name: 'Ada', hue: 1, connected: true },
+    { id: 'bo', name: 'Bo', hue: 1, connected: true },
   ]
   const reads: number[] = []
   const said: string[] = []

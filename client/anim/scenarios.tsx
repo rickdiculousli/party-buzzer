@@ -271,7 +271,7 @@ function FinaleScene() {
   const [spentAt] = useState(() => performance.now())
   const room = {
     grouping: 'solo' as const,
-    players: [{ id: 'a', name: 'Ada', connected: true }, { id: 'b', name: 'Bo', connected: true }, { id: 'c', name: 'Cy', connected: true }],
+    players: [{ id: 'a', name: 'Ada', hue: 7, connected: true }, { id: 'b', name: 'Bo', hue: 9, connected: true }, { id: 'c', name: 'Cy', hue: 8, connected: true }],
     teams: [],
     scores: { a: 900, b: 700, c: 400 },
     setlist: { blocks: [{ game: 'trivia', options: {}, count: 1 }], at: 1, done: 0, spentAt },

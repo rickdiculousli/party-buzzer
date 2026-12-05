@@ -13,8 +13,8 @@ function quizbowlState(options: Record<string, unknown> = {}): State {
     options: { powerAfterFragment: 2, powerBonus: 50, neg: 50, ...options },
   })
   state.players.push(
-    { id: 'p1', name: 'Ada', connected: true },
-    { id: 'p2', name: 'Bo', connected: true },
+    { id: 'p1', name: 'Ada', hue: 1, connected: true },
+    { id: 'p2', name: 'Bo', hue: 1, connected: true },
   )
   return state
 }
@@ -137,7 +137,7 @@ test('no grants when items are off, and trivia never grants', () => {
   assert.deepEqual(off.items, {})
 
   const trivia = newState()
-  trivia.players.push({ id: 'p1', name: 'Ada', connected: true })
+  trivia.players.push({ id: 'p1', name: 'Ada', hue: 1, connected: true })
   trivia.round.phase = 'LOCKED'
   trivia.round.order = [{ playerId: 'p1', name: 'Ada', at: 1, deltaMs: 0 }]
   applyHostAction(trivia, { a: 'correct' })

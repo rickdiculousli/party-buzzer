@@ -7,8 +7,8 @@ import type { State } from './protocol.ts'
 function lobbyRoom(): State {
   const s = newState()
   s.players = [
-    { id: 'ada', name: 'Ada', connected: true },
-    { id: 'bo', name: 'Bo', connected: false },
+    { id: 'ada', name: 'Ada', hue: 1, connected: true },
+    { id: 'bo', name: 'Bo', hue: 1, connected: false },
   ]
   s.arrival = { kind: 'lobby', id: 'lobby-a', testedPlayerIds: [] }
   return s

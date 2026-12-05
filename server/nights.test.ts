@@ -10,7 +10,7 @@ test('the keepsake files under the evening the night began and is never blanked 
   const dir = mkdtempSync(join(tmpdir(), 'buzzer-nights-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const state = newState()
-  state.players = [{ id: 'a', name: 'Ada', connected: true }]
+  state.players = [{ id: 'a', name: 'Ada', hue: 1, connected: true }]
   state.scores = { a: 100 }
   const began = new Date(2026, 9, 14, 23, 50).getTime()
   state.night = { facts: [

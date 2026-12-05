@@ -5,7 +5,7 @@ import type { MinigameRoom } from '../definition.ts'
 import { BEAT_MS, createTugWorld, pull, splitSides, stepTug, TUG_STEP_MS, tugFinished, tugPresence, tugResults, type TugWorld } from './world.ts'
 import { tug } from './definition.ts'
 
-const players = (...names: string[]): Player[] => names.map((id) => ({ id, name: id, connected: true }))
+const players = (...names: string[]): Player[] => names.map((id) => ({ id, name: id, hue: 1, connected: true }))
 const solo = (names: string[], scores: Record<string, number> = {}): MinigameRoom =>
   ({ grouping: 'solo', players: players(...names), teams: [], scores })
 

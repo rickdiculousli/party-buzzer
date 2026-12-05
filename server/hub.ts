@@ -16,6 +16,7 @@ import { COLLECT_MS, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type QuizReactKind } f
 import { makeTracer, type Tracer } from './trace.ts'
 import { gameSnapshot, restoreGame, type GameSnapshot } from './snapshot.ts'
 import { nightFacts } from './ledger.ts'
+import { nextHue } from '../shared/hues.ts'
 import type { MinigameRuntime } from './minigames/runtime.ts'
 import type {
   ClientMsg, NightFact, PlayerId, Role, ServerMsg, State, ReadingUpdate, HostAction, ActionResult,
@@ -465,6 +466,7 @@ export class Hub {
       player = {
         id: playerId ?? randomUUID(),
         name: name?.trim() || 'Player',
+        hue: nextHue(this.state.players.map((p) => p.hue)),
         connected: true,
       }
       this.state.players.push(player)

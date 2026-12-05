@@ -10,8 +10,8 @@ function rig() {
   let now = 1_000
   const state = newState()
   state.players = [
-    { id: 'ada', name: 'Ada', connected: true },
-    { id: 'bo', name: 'Bo', connected: true },
+    { id: 'ada', name: 'Ada', hue: 1, connected: true },
+    { id: 'bo', name: 'Bo', hue: 1, connected: true },
   ]
   const changes: string[] = []
   const frames: MinigameFrame[] = []
@@ -109,7 +109,7 @@ test('frames are role-specific and a late joiner spectates', () => {
   const r = rig()
   r.runtime.host({ a: 'prepareMinigame', id: 'bow', options: {} })
   r.runtime.host({ a: 'startMinigame' })
-  r.state.players.push({ id: 'cy', name: 'Cy', connected: true })
+  r.state.players.push({ id: 'cy', name: 'Cy', hue: 1, connected: true })
   const board = r.runtime.frameFor('board')
   const ada = r.runtime.frameFor('player', 'ada')
   const cy = r.runtime.frameFor('player', 'cy')

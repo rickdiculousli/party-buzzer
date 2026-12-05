@@ -1,4 +1,5 @@
 import { makeSketch } from '../../server/minigames/sketch/definition.ts'
+import { HUE_ORDER } from '../../shared/hues.ts'
 import { SKETCH_WORDS_PATH, loadSketchWords } from '../../server/minigames/sketch/words.ts'
 import { STEP_MS, type SketchWorld } from '../../server/minigames/sketch/world.ts'
 import type { Clock, MinigameDefinition } from '../../server/minigames/definition.ts'
@@ -19,17 +20,17 @@ const HOUSE: InkPoint[][] = [
 const WRONG = ['a house?', 'barn', 'is that a very sad horse', 'PANCAKE', 'tent', 'church', 'shed', 'home', 'cabin']
 
 export const SKETCH_PLAYERS: Player[] = [
-  { id: 'ada', name: 'Ada', connected: true },
-  { id: 'bo', name: 'Bo', connected: true },
-  { id: 'cy', name: 'Cy', connected: true },
-  { id: 'di', name: 'Di', connected: true },
-  { id: 'eve', name: 'Eve', connected: true },
-  { id: 'fay', name: 'Fay', connected: true },
+  { id: 'ada', name: 'Ada', hue: 7, connected: true },
+  { id: 'bo', name: 'Bo', hue: 9, connected: true },
+  { id: 'cy', name: 'Cy', hue: 8, connected: true },
+  { id: 'di', name: 'Di', hue: 3, connected: true },
+  { id: 'eve', name: 'Eve', hue: 6, connected: true },
+  { id: 'fay', name: 'Fay', hue: 5, connected: true },
 ]
 
 export const SKETCH_CROWD: Player[] = [
   ...SKETCH_PLAYERS,
-  ...['Gus', 'Hana', 'Ivo', 'Jun', 'Kit', 'Lu'].map((name) => ({ id: name.toLowerCase(), name, connected: true })),
+  ...['Gus', 'Hana', 'Ivo', 'Jun', 'Kit', 'Lu'].map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[(i + 6) % HUE_ORDER.length], connected: true })),
 ]
 
 export const sketchSession = (phase: MinigameState['phase'], results?: MinigameResult[], players = SKETCH_PLAYERS): MinigameState => ({

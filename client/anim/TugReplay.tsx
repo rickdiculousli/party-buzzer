@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { MinigameFrame, State } from '../../shared/protocol.ts'
 import { mulberry32 } from '../../shared/random.ts'
+import { HUE_ORDER } from '../../shared/hues.ts'
 import { createTugWorld, pull, stepTug, tugFinished, tugResults, TUG_STEP_MS } from '../../server/minigames/tug/world.ts'
 import { TugBoard } from '../TugBoard.tsx'
 import { joinShown } from '../minigame-info.ts'
@@ -13,7 +14,7 @@ const DURATION_SEC = 30
 function room(): State {
   return {
     grouping: 'solo', teams: [], scores: {},
-    players: NAMES.map((name) => ({ id: name.toLowerCase(), name, connected: true })),
+    players: NAMES.map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[i % HUE_ORDER.length], connected: true })),
   } as unknown as State
 }
 

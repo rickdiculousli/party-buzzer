@@ -92,8 +92,8 @@ opaque block of `--stage`.
 
 `--id-1` … `--id-10`. The one place outside the core palette. Players and teams
 need hues that stay apart across a room, which a warm-only set can't supply.
-Assigned by index or by a hash of the id — **never by meaning**. A player is not
-red because they are losing.
+Assigned by order of arrival — **never by meaning**. A player is not red because
+they are losing.
 
 **No identity colour may equal a signal colour.** A name rendered in `--cyan`
 reads as a measurement and a name in `--tungsten` reads as armed, which is
@@ -104,8 +104,16 @@ hue's nearest hue and nearest signal as an OKLab distance, and its contrast on
 a hue and a signal. `--id-4` (5.1 from `--brass-lit`) and `--id-2` (5.3 from
 `--tally`) sit closest to the signals.
 
-Use `colorFor(key)` from `client/ui.ts`, which hashes the id so a player keeps
-their colour when someone above them leaves.
+A player's hue is a fact of the player, `Player.hue`, the N of `--id-N`. The
+server picks it once, at their first join, with `nextHue` in `shared/hues.ts`:
+the least-used hue, ties broken by `HUE_ORDER`. No two players share a hue until
+the room has more players than the ramp has hues, and a player keeps theirs for
+the night, through a dropped phone, others leaving, undo and a restart.
+`HUE_ORDER` is the ramp farthest-first (each next hue the one farthest from the
+signals and the hues already handed out), so `--id-2` and `--id-4` come last and
+a room of up to seven keeps every pair at least 11.6 apart. Draw a player with
+`colorForPlayer` or `standings` from `client/ui.ts`; in teams, players take
+their team's colour.
 
 ### Contrast
 

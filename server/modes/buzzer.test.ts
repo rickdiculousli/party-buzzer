@@ -6,7 +6,7 @@ import { catalog } from './index.ts'
 test('pure buzzer: wrong reopens to everyone forever, nothing is ever scored', () => {
   const state = newState()
   applyHostAction(state, { a: 'setMode', id: 'buzzer', options: {} })
-  state.players.push({ id: 'p1', name: 'Ada', connected: true })
+  state.players.push({ id: 'p1', name: 'Ada', hue: 1, connected: true })
   state.round.value = 300
   applyHostAction(state, { a: 'arm' })
   const question = state.round.questionId

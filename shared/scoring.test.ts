@@ -5,9 +5,9 @@ import type { Round } from './protocol.ts'
 
 test('scoring and lockouts use the same team key while unassigned players remain independent', () => {
   const players = [
-    { id: 'ada', name: 'Ada', connected: true, teamId: 'red' },
-    { id: 'bo', name: 'Bo', connected: true, teamId: 'red' },
-    { id: 'cy', name: 'Cy', connected: true },
+    { id: 'ada', name: 'Ada', hue: 1, connected: true, teamId: 'red' },
+    { id: 'bo', name: 'Bo', hue: 1, connected: true, teamId: 'red' },
+    { id: 'cy', name: 'Cy', hue: 1, connected: true },
   ]
   const round: Round = {
     questionId: '', attemptId: '', armedAt: 0, value: 100,

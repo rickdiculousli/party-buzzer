@@ -9,7 +9,7 @@ function stateWith(players: [PlayerId, string?][], grouping: Grouping = 'solo'):
   state.grouping = grouping
   const teamIds = [...new Set(players.map(([, t]) => t).filter((t): t is string => !!t))]
   state.teams = teamIds.map((id) => ({ id, name: id, color: 'var(--id-1)' }))
-  state.players = players.map(([id, teamId]) => ({ id, name: id, teamId, connected: true }))
+  state.players = players.map(([id, teamId]) => ({ id, name: id, teamId, hue: 1, connected: true }))
   return state
 }
 

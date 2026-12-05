@@ -13,10 +13,10 @@ test('team capacity is half the room, rounded up', () => {
 test('lobby columns count connected members and flag overfill', () => {
   const state = newState()
   state.players = [
-    { id: 'a', name: 'Ada', connected: true },
-    { id: 'b', name: 'Bo', connected: true },
-    { id: 'c', name: 'Cy', connected: true },
-    { id: 'd', name: 'Dee', connected: false },
+    { id: 'a', name: 'Ada', hue: 1, connected: true },
+    { id: 'b', name: 'Bo', hue: 1, connected: true },
+    { id: 'c', name: 'Cy', hue: 1, connected: true },
+    { id: 'd', name: 'Dee', hue: 1, connected: false },
   ]
   state.minigame = {
     id: 'ink', matchId: 'm', phase: 'ready', options: { durationSec: 40, seed: 1 }, participants: [],
