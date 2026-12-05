@@ -1856,7 +1856,9 @@ host play beside them. It writes numbered PNGs per surface
 (`009-duel-seated.board.png`, `.rick.png`, `.sam.png`) and a film per
 transition, as `qa:tour` does.
 
-Stages, for `--only`: `ref` (a plain correct answer, for comparison), `duel`
+Stages, for `--only`: `ref` (a plain correct answer, for comparison), `dead`
+(a question armed without reading and a read one, each dying with no buzz,
+before and after its answer is shown), `duel`
 (nominations, votes, the seat, a miss, the rebound, the win, both missing, the
 volunteer rule), `teams`, `react`, `lockout`, `choice`, `closest`, `picture`,
 `spoken` (reading, the talk dome, a transcript judged right and wrong) and

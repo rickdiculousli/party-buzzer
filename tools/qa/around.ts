@@ -16,7 +16,7 @@ const only = flag('only')?.split(',')
 const out = resolve(flag('out') ?? join(ROOT, '.qa', 'around'))
 const [boardW, boardH] = (flag('board') ?? '1920x1080').split('x').map(Number)
 const [phoneW, phoneH] = (flag('phone') ?? '390x844').split('x').map(Number)
-const STAGES = ['ref', 'duel', 'teams', 'react', 'lockout', 'choice', 'closest', 'picture', 'spoken', 'items']
+const STAGES = ['ref', 'dead', 'duel', 'teams', 'react', 'lockout', 'choice', 'closest', 'picture', 'spoken', 'items']
 
 if (args.includes('--help')) {
   console.log(`usage: node tools/qa/around.ts [--out dir] [--only ${STAGES.join(',')}] [--board 1920x1080] [--phone 390x844] [--no-build] [--no-film]`)
@@ -147,6 +147,32 @@ try {
     act({ a: 'correct' })
     await f
     await shot('ref-award')
+    await next()
+  }
+
+  if (want('dead')) {
+    await arm()
+    act({ a: 'timeUp' })
+    await sleep(900)
+    await shot('dead-armed')
+    const armedAnswer = film('dead-armed-answer', board, 2000)
+    say('revealAnswer', 'The Treaty of Westphalia, 1648')
+    await armedAnswer
+    await shot('dead-armed-answer')
+    await next()
+    await arm()
+    say('whole', 'Which peace ended the Thirty Years War?')
+    say('fragment', 'Which peace ended')
+    await sleep(600)
+    say('fragment', 'the Thirty Years War?')
+    await sleep(600)
+    act({ a: 'timeUp' })
+    await sleep(900)
+    await shot('dead-read')
+    const readAnswer = film('dead-read-answer', board, 2000)
+    say('revealAnswer', 'The Treaty of Westphalia, 1648')
+    await readAnswer
+    await shot('dead-read-answer')
     await next()
   }
 

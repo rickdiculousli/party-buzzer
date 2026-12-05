@@ -153,6 +153,20 @@ export function makeReviewScenarios(): ReviewScenario[] {
   rebound.round.armedAt = NOW - 100
   delete rebound.round.held
 
+  const deadArmed = base()
+  deadArmed.round = {
+    questionId: 'review-dead', attemptId: 'review-dead', value: 400, phase: 'IDLE',
+    armedAt: NOW - 20_000, order: [], total: 0, lockedOut: [],
+  }
+  const deadAnswer = 'The Treaty of Westphalia, 1648'
+  const deadArmedAnswer = structuredClone(deadArmed)
+  deadArmedAnswer.round.answer = deadAnswer
+  const deadRead = question('IDLE')
+  deadRead.round.whole = 'Which peace ended the Thirty Years War?'
+  deadRead.round.fragments = ['Which peace ended', 'the Thirty Years War?']
+  const deadReadAnswer = structuredClone(deadRead)
+  deadReadAnswer.round.answer = deadAnswer
+
   const frozen = question()
   frozen.effects = [{ kind: 'frozen', playerId: 'ada', attemptId: frozen.round.attemptId }]
 
@@ -411,6 +425,10 @@ export function makeReviewScenarios(): ReviewScenario[] {
     build('wrong-hold', 'Wrong answer hold', wrong, at({ settled: true })),
     build('rebound', 'Rebound with lockout', rebound, at({ open: true })),
     { ...build('rebound-reactions', 'Rebound with lockout, eight reactions', rebound, at({ open: true })), reactions: reacting(8), practiceNow: PULSE_NOW },
+    build('dead-armed', 'Time up with no buzz, no answer shown', deadArmed, at({ retired: true })),
+    build('dead-armed-answer', 'Time up with no buzz, the answer shown', deadArmedAnswer, at({ retired: true })),
+    build('dead-read', 'A read question dies, no answer shown', deadRead, at({ retired: true })),
+    build('dead-read-answer', 'A read question dies, the answer shown', deadReadAnswer, at({ retired: true })),
     build('frozen', 'Frozen by an item', frozen, at({ open: true })),
     build('duel', 'Duel selection', duel, at()),
     build('faceoff', 'Face-off seated', faceoff, at()),

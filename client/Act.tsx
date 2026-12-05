@@ -47,7 +47,7 @@ export function Call({ call, colorOf }: { call: CallData; colorOf: ColorOf }) {
   const n = call.names.length
   const headline = call.headline
   const nameAt = (i: number) => `calc(var(--call-names-at) + ${i} * var(--call-step))`
-  const stamp = (
+  const stamp = call.stamp && (
     <p class={call.tone === 'won' ? 'board__award call__stamp' : 'board__award call__stamp is-none'} style={{ '--call-at': nameAt(n) }}>
       {call.stamp}
     </p>

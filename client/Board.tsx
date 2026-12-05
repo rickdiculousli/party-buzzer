@@ -693,13 +693,14 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     left: { color: colorOf(w.beams.left.id), cut: w.beams.left.cut },
     right: { color: colorOf(w.beams.right.id), cut: w.beams.right.cut },
   }
-  const deadCall = !w.hero && w.call?.tone === 'none' && !w.call.headline ? w.call : null
+  const dead = !w.hero && w.call?.tone === 'none' && !w.call.names.length ? w.call : null
+  const aside = !!dead?.headline && w.clue
   const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby' || state.arrival?.kind === 'introduction'
 
   return (
     <main class="board" data-review-id="board:root" {...rigOf({ light: w.light, color: heroColor, beams: beams ?? undefined })}>
       <Stage flash={takeover.current} miss={missed.current} />
-      <section ref={wallEl} class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') ? 'board__wall is-choice' : 'board__wall'}>
+      <section ref={wallEl} class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') ? 'board__wall is-choice' : dead ? 'board__wall is-dead' : 'board__wall'}>
         {w.countdown && (
           <Countdown
             until={w.countdown.until}
@@ -768,14 +769,10 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
                 <Held class="board__answer" />
               )}
             </>
-          ) : w.unanswered || deadCall ? (
+          ) : dead ? (
             <>
-              <p data-review-id="board:award" class="board__award fx-anchor is-none">{deadCall?.stamp ?? 'Nobody'}</p>
-              {w.unanswered?.answer ? (
-                <p class="board__answer fx-rise" data-review-id="board:answer">{w.unanswered.answer}</p>
-              ) : (
-                <Held class="board__answer" />
-              )}
+              {aside && <p class="board__question is-aside fx-fade" data-review-id="board:question">{aside.whole ?? aside.shown}</p>}
+              {dead.stamp && <p data-review-id="board:award" class="board__award fx-anchor is-none">{dead.stamp}</p>}
             </>
           ) : w.choices?.correct !== undefined ? (
             <p data-review-id="board:award" class={w.choices.winners?.length ? 'board__award fx-anchor' : 'board__award fx-anchor is-none'}>
@@ -797,7 +794,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         <div class="board__mid">
           {w.hero && <Hero {...w.hero} color={heroColor} />}
           {w.bill?.marquee && <Bill bill={w.bill} colorOf={colorOf} />}
-          {w.call && !w.hero && !deadCall && <Call call={w.call} colorOf={colorOf} />}
+          {w.call && !w.hero && (!dead || dead.headline) && <Call call={dead ? { ...dead, stamp: undefined } : w.call} colorOf={colorOf} />}
           {w.finale && (
             <Finale key={state.setlist?.spentAt} tiers={w.finale} step={finale.step} elapsedMs={finale.elapsed} cards={state.night ? recapCards(state.night, state) : []} />
           )}
@@ -842,7 +839,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
               )}
             </div>
           )}
-          {w.clue && <Question {...w.clue} reveal={w.reveal} now={now} />}
+          {w.clue && !aside && <Question {...w.clue} reveal={w.reveal} now={now} />}
           {w.faceoff && <FaceOff pair={w.faceoff} />}
           {w.prompt === 'welcome' ? (
             <p data-review-id="board:prompt" class="board__sign fx-neon">Party Buzzer</p>

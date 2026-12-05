@@ -239,9 +239,54 @@ test('a miss nobody follows up shows the answer once the penalty has had its dwe
   assert.equal(momentOf(s, LOCAL), 'verdict:penalty', 'the miss first')
   const dead = wallOf(s, { ...LOCAL, retired: true })
   assert.equal(dead.moment, 'verdict:unanswered')
-  assert.deepEqual(dead.unanswered, { answer: 'The Pacific Ocean' })
+  assert.deepEqual(dead.call, { tone: 'none', headline: { text: 'The Pacific Ocean' }, names: [], stamp: 'Nobody' })
   assert.equal(dead.award, null)
-  oneOf(dead, 'a dead question')
+  assert.equal(dead.prompt, null, 'never Ready while a dead question is up')
+  assert.equal(dead.light, 'standby')
+})
+
+test('a question armed without reading dies: the stamp alone, then the answer as its call', () => {
+  const s = room()
+  s.round = { ...s.round, questionId: 'q', attemptId: 'a1', phase: 'ARMED', armedAt: 1000 }
+  s.round.phase = 'IDLE'
+  const before = wallOf(s, { ...LOCAL, retired: true })
+  assert.equal(before.moment, 'verdict:unanswered', 'time up with no buzz')
+  assert.deepEqual(before.call, { tone: 'none', names: [], stamp: 'Nobody' })
+  assert.deepEqual([before.prompt, before.clue, before.hero, before.next], [null, null, null, null], 'the stamp alone')
+
+  const phone = {
+    frozen: false, barred: false, spectator: false, dead: false,
+    won: false, pressed: false, armed: false, open: false, judging: false,
+  }
+  assert.deepEqual([phoneOf(before.moment, phone).label, phoneOf(before.moment, phone).sub], ['Nobody', ''], 'no answer line before the answer')
+
+  s.round.answer = 'The Treaty of Westphalia, 1648'
+  const shown = wallOf(s, { ...LOCAL, retired: true })
+  assert.deepEqual(shown.call?.headline, { text: 'The Treaty of Westphalia, 1648' })
+  assert.equal(shown.call?.stamp, before.call?.stamp, 'the stamp stays as the answer lands under it')
+  assert.equal(shown.prompt, null)
+  assert.equal(phoneOf(shown.moment, { ...phone, answerShown: true }).sub, 'The answer is on the board')
+})
+
+test('a read question that dies keeps its question on the wall while the answer is its call', () => {
+  const s = room()
+  s.readingActive = true
+  s.round = {
+    ...s.round, questionId: 'q', attemptId: 'a1', phase: 'IDLE', armedAt: 1000,
+    whole: 'Which peace ended the Thirty Years War?', fragments: ['Which peace ended', 'the Thirty Years War?'],
+  }
+  const before = wallOf(s, { ...LOCAL, retired: true })
+  assert.equal(before.moment, 'verdict:unanswered')
+  assert.equal(before.call?.headline, undefined)
+  assert.equal(before.call?.stamp, 'Nobody')
+  assert.equal(before.clue?.whole, 'Which peace ended the Thirty Years War?')
+  oneOf(before, 'the question with its stamp')
+
+  s.round.answer = 'The Treaty of Westphalia, 1648'
+  const shown = wallOf(s, { ...LOCAL, retired: true })
+  assert.deepEqual(shown.call, { tone: 'none', headline: { text: 'The Treaty of Westphalia, 1648' }, names: [], stamp: 'Nobody' })
+  assert.ok(shown.clue, 'the question stays, to give way to the call')
+  assert.equal(shown.prompt, null)
 })
 
 test('idle:welcome ends at the first arm, not at the first buzz', () => {

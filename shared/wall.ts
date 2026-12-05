@@ -115,7 +115,7 @@ export type Call = {
   tone: 'won' | 'none'
   headline?: { text: string; tag?: string }
   names: { id: string; name: string }[]
-  stamp: string
+  stamp?: string
   rest?: string[]
 }
 export type Beam = { id: string; cut?: boolean }
@@ -134,7 +134,6 @@ export type Wall = {
   prompt: 'buzz' | 'ready' | 'dead' | 'welcome' | null
   finale: Tier[] | null
   next: number | null
-  unanswered: { answer?: string } | null
 
   transcript: { name: string; text: string; hit: boolean } | null
   award: (Award & { answer?: string; scoreless?: true }) | null
@@ -245,7 +244,7 @@ export function finaleCalled(step: FinaleStep, place: number): boolean {
   return place <= 3 ? step <= place : step === 1
 }
 
-function middleOf(state: State, m: Moment): Middle {
+function middleOf(state: State, m: Moment): Middle | null {
   const r = state.round
   const nameOf = (id: string) => state.players.find((p) => p.id === id)?.name ?? '?'
   const teamOf = (name: string) => {
@@ -295,7 +294,7 @@ function middleOf(state: State, m: Moment): Middle {
     case 'verdict:award':
       return or(scorer, clue)
     case 'verdict:unanswered':
-      return or(clue)
+      return clue
     case 'answer:locked':
     case 'buzz:collecting':
       return or(leader, clue, pair, { prompt: 'buzz' })
@@ -417,7 +416,6 @@ export function wallOf(state: State, local: Local): Wall {
       call: null,
       beams: null,
       ...EMPTY_MIDDLE,
-      unanswered: null,
       transcript: null,
       award: null,
       timeline: false,
@@ -439,12 +437,12 @@ export function wallOf(state: State, local: Local): Wall {
 
   const scoreless = scorelessOf(state)
   const full = middleOf(state, m)
-  const middle = scoreless && ('prompt' in full || 'next' in full) ? {} : full
+  const middle = !full || (scoreless && ('prompt' in full || 'next' in full)) ? {} : full
 
   const wall = {
     moment: m,
     bill: null,
-    call: null,
+    call: callOf(state, m),
     beams: null,
     ...EMPTY_MIDDLE,
     ...middle,
@@ -453,7 +451,6 @@ export function wallOf(state: State, local: Local): Wall {
       : null,
     award:
       showAward && r.award ? { ...r.award, answer: r.answer, ...(scoreless && { scoreless: true as const }) } : null,
-    unanswered: m === 'verdict:unanswered' ? { answer: r.answer } : null,
     timeline: !!leader && r.order.length > 1,
     value: 'next' in middle || scoreless ? null : r.phase !== 'IDLE' || isFamily(m, 'answer') || isFamily(m, 'verdict') || isFamily(m, 'choice') || isFamily(m, 'closest') ? r.value : null,
     choices: choiceWall(state, m),
@@ -468,10 +465,16 @@ export function wallOf(state: State, local: Local): Wall {
           })
         : null,
     countdown: countdownOf(state, m, local),
-    takeover: 'hero' in full && full.hero.tone === 'answering' && r.order.length > 0 ? r.attemptId : null,
+    takeover: full && 'hero' in full && full.hero.tone === 'answering' && r.order.length > 0 ? r.attemptId : null,
     chip: chipOf(state, m, local),
   }
   return { ...wall, light: lightOf(wall, local) }
+}
+
+function callOf(state: State, m: Moment): Call | null {
+  const r = state.round
+  if (m !== 'verdict:unanswered') return null
+  return { tone: 'none', ...(r.answer && { headline: { text: r.answer } }), names: [], stamp: 'Nobody' }
 }
 
 function chipOf(state: State, m: Moment, local: Local): Wall['chip'] {
@@ -526,6 +529,7 @@ export type Mine = {
   told?: Award
   duel?: boolean
   teamMissed?: string
+  answerShown?: boolean
 }
 
 export function phoneOf(m: Moment, f: Mine): Phone {
@@ -582,7 +586,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     return verdict(f.told!)
   }
   if (m === 'verdict:unanswered') {
-    return { label: 'Nobody', sub: 'The answer is on the board', mood: 'waiting', talk: false }
+    return { label: 'Nobody', sub: f.answerShown ? 'The answer is on the board' : '', mood: 'waiting', talk: false }
   }
   if (m === 'choice:listening') {
     return { label: 'Listen', sub: 'The choices come after the question', mood: 'waiting', talk: false }

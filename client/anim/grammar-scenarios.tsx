@@ -15,19 +15,20 @@ const who = (id: string) => ({ id, name: id[0].toUpperCase() + id.slice(1) })
 const ms = (name: string, label: string, max: number): Dial => ({ var: name, label, min: 0, max, step: 10, unit: 'ms' })
 const CALL_DIALS: Dial[] = [ms('--call-names-at', 'Names at', 3000), ms('--call-step', 'Name step', 1000)]
 
-function Wall({ light, bill, above, mid, stakes, milestone }: {
+function Wall({ light, bill, above, mid, stakes, milestone, dead }: {
   light: Light
   bill?: BillData
   above?: ComponentChildren
   mid?: ComponentChildren
   stakes?: boolean
   milestone?: string
+  dead?: boolean
 }) {
   const rig = rigOf({ light, color: 'var(--id-5)' })
   return (
     <main class="board" {...rig} style={{ ...rig.style, height: 'auto', flex: 1, minHeight: 0 }}>
       <Stage />
-      <section class="board__wall">
+      <section class={dead ? 'board__wall is-dead' : 'board__wall'}>
         <div class="board__status">
           <span class="chip chip--armed">Standing by</span>
           <span class="chip">7 players</span>
@@ -49,6 +50,10 @@ const DUEL: BillData = { title: 'Duel', stake: '400 pts', cast: [who('rick'), wh
 const POKER: BillData = { title: 'Poker', stake: 'Winner takes the pot', cast: [who('rick'), who('ada'), { ...who('sam'), out: true }, who('bo')] }
 const REST = ['A Mercury: Sam, Bo', 'D Neptune: Cy', 'No pick: Dee, Evelyn']
 const JUPITER = { text: 'Jupiter', tag: 'B' }
+const WESTPHALIA_Q = 'Which peace ended the Thirty Years War?'
+const DEAD: CallData = { tone: 'none', headline: { text: 'The Treaty of Westphalia, 1648' }, names: [], stamp: 'Nobody' }
+const NOBODY = <p class="board__award fx-anchor is-none">Nobody</p>
+const ANSWER = <Call call={{ ...DEAD, stamp: undefined }} colorOf={colorOf} />
 
 function called(call: CallData, light: Light = call.tone === 'won' ? 'gold' : 'standby') {
   return (lead: boolean) => (
@@ -179,6 +184,50 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     dials: CALL_DIALS,
     render: (lead) => (
       <Wall light={lead ? 'standby' : 'gold'} mid={!lead && <Call call={{ tone: 'won', names: [who('ada')], stamp: '+500 · wins the pot' }} colorOf={colorOf} />} />
+    ),
+  },
+  {
+    id: 'dead-armed',
+    family: 'Dead question',
+    label: 'Time up, nobody buzzed',
+    note: 'A question armed without reading runs out with no buzz: the Nobody stamp alone in the band above the middle, where a verdict’s stamp sits, in tungsten under standby light, and never Ready.',
+    subject: '.board__award',
+    dials: [],
+    render: (lead) => <Wall dead light="standby" stakes above={!lead && NOBODY} />,
+  },
+  {
+    id: 'dead-armed-answer',
+    family: 'Dead question',
+    label: 'The answer is the call',
+    note: 'The answer arrives directly under the Nobody stamp as the call’s headline in tungsten at hero scale, two lines at most; the stamp does not move.',
+    subject: '.call',
+    dials: CALL_DIALS,
+    render: (lead) => <Wall dead light="standby" stakes above={NOBODY} mid={!lead && ANSWER} />,
+  },
+  {
+    id: 'dead-read',
+    family: 'Dead question',
+    label: 'A read question dies',
+    note: 'The reader’s question stays in the middle and Nobody is stamped over it until the answer is shown.',
+    subject: '.board__award',
+    dials: [],
+    render: (lead) => <Wall dead light="standby" stakes above={!lead && NOBODY} mid={<p class="board__question">{WESTPHALIA_Q}</p>} />,
+  },
+  {
+    id: 'dead-read-answer',
+    family: 'Dead question',
+    label: 'A read question gives way to its answer',
+    note: 'The answer lands under the stamp as the call; the question steps up above the stamp, smaller and dim: question, stamp, answer, top to bottom.',
+    subject: '.call',
+    dials: CALL_DIALS,
+    render: (lead) => (
+      <Wall
+        dead
+        light="standby"
+        stakes
+        above={<>{!lead && <p class="board__question is-aside fx-fade">{WESTPHALIA_Q}</p>}{NOBODY}</>}
+        mid={lead ? <p class="board__question">{WESTPHALIA_Q}</p> : ANSWER}
+      />
     ),
   },
 ]

@@ -1415,10 +1415,17 @@ answer and the spoken line take `--brass-lit` there, so brass type
 stays brighter than the gold-lit wall. The standings wait for the verdict too:
 while a spoken line is still typing they hold the scores the wall last showed,
 so the sidebar never tells the room first. A miss is the tally flash,
-the name shaken hard and the beams cut away. Nobody answering takes the lights
-down to `standby` and puts up a tungsten stamp, "Nobody" (`.board__award.is-none`),
-over the answer; a question that dies after a miss shows the miss for its dwell,
-then the same.
+the name shaken hard and the beams cut away. A question nobody answers, by time
+up with no buzz or by a miss nobody follows, is a dead act and its answer is
+its call: the lights go down to `standby` and the tungsten stamp "Nobody"
+(`.board__award.is-none`) goes up in the band above the middle, where a
+verdict's award stamp sits, over the question while the reader's question is on
+the wall. Once the answer is shown it lands directly under the stamp as the
+call's headline in tungsten at hero scale, and the question steps up above the
+stamp, smaller and dim: question, stamp, answer, top to bottom. The stamp does
+not move when the answer lands, because the middle lane keeps its verdict
+height (`.board__wall.is-dead`) and a two-line answer runs down from its top.
+Ready never shows over a dead question. One that dies after a miss shows the miss for its dwell first.
 
 **Every act is told in four steps: bill, play, call, standings.** The bill
 says what is about to happen, for what, and who may act; the call says how it
@@ -1461,8 +1468,12 @@ act from a hand-built object and its own `colorOf`. The wall's middle word
   `--call-headline-at`, `--call-names-at` and `--call-step`, which a caller
   sets to retime them; under reduced motion they are all up at once.
 - On the quiz board a call never moves the hero: with a hero up, the award
-  stamp reads the call's stamp; a dead act (nobody, no headline) puts the
-  call's stamp up as the tungsten stamp over the answer, where "Nobody" goes.
+  stamp reads the call's stamp. With no hero the call is the middle. A call
+  with a headline and no names (a dead act's answer) puts its stamp in the
+  band above rather than under the headline, with a question on the wall
+  stepping up above the stamp; before the headline that stamp stands there
+  alone or over the question. With names the stamp stays beside them. A call
+  may have a headline and no stamp, and a stamp alone stands at `--t-mega`.
 
 **Nominations** for a duel are a ranked list at room scale in the standings'
 row vocabulary. The names lit as leading come from `willSeat`, the host desk's

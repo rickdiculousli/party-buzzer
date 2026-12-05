@@ -432,7 +432,7 @@ test('a miss nobody follows up shows the answer on the wall and Nobody on the ph
   assert.equal(state.round.award?.penalty, true, 'the miss is still the award')
   const wall = wallOf(state, { open: false, settled: true, retired: true })
   assert.equal(wall.moment, 'verdict:unanswered')
-  assert.deepEqual(wall.unanswered, { answer: 'The Pacific Ocean' })
+  assert.deepEqual(wall.call?.headline, { text: 'The Pacific Ocean' })
   const bo = { id: 'b', role: 'player' as const, playerId: 'p2', send: () => {} }
   const view = hub.viewFor(bo)
   const phone = phoneOf(momentOf(view, { open: false, settled: true, retired: true }), {

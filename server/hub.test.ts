@@ -673,7 +673,7 @@ test('a fresh setlist over a retained verdict or choice reveal shows only the in
     const wall = wallOf(board, local)
     assert.deepEqual(wall.arrival, { kind: 'introduction', ...introductionFor('quizbowl'), detail: '2 questions', next: false })
     for (const lane of ['hero', 'clue', 'nominations', 'faceoff', 'prompt', 'finale', 'next',
-      'unanswered', 'transcript', 'award', 'value', 'choices'] as const) {
+      'call', 'transcript', 'award', 'value', 'choices'] as const) {
       assert.equal(wall[lane], null, `${leftover}: ${lane}`)
     }
     assert.equal(wall.timeline, false)
