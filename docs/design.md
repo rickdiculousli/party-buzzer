@@ -1831,9 +1831,7 @@ side is decided.
 **Bow is a gallery.** The field and a plate band under it keep one shape
 (1600 by 1010) and scale whole into whatever box the board gives them. A rail
 runs along the top and the floor and a post stands at each side, where a wide
-shot sticks; targets hang on wires from the top rail,
-each casting a shadow on the floor that is larger and darker the lower it
-hangs. A face shows only the zones that score: a chalk ring (10), a dark
+shot sticks; targets hang on wires from the top rail. A face shows only the zones that score: a chalk ring (10), a dark
 inner ring (20) and a brass bull (30). Each archer's bow stands on the floor,
 drawn in their colour, its limbs bending and its string following the draw,
 with a chalk arrow nocked that fades while the bow reloads. An arrow in the
@@ -1855,23 +1853,29 @@ happened:
 
 - **A hit.** A stamp (`+20`) in the archer's colour pops just above the
   target, clear of the arrow in its face, rises and fades in under a second; the target's face kicks along the arrow's
-  line, and the archer's plate takes the new score with a brief brass tint.
+  line, and the archer's plate takes the new score with a brief brass tint
+  that comes a quarter second after the hit, once the stamp has popped, so
+  the two changes follow each other along the eye's path.
   A target that hangs too near the top rail for a stamp above it takes the
   stamp at its side, the side nearer the middle of the field, so no stamp
-  crosses the rail. Stamps that land on one target together step clear of
+  crosses the rail, and stands a third of its height clear of the face.
+  Stamps that land on one target together step clear of
   each other: in rows above it, each a bullseye stamp's width from the next,
   or, where there is room for one stamp only above it, the later ones down
-  its side. The target flashes: a halo in the archer's colour comes up behind
+  its side. A target shows three stamps at most: a fourth hit inside the
+  moment retires the oldest. The target flashes: a halo in the archer's colour comes up behind
   its face with the hit and fades with the stamp, larger for a bullseye.
-- **A bullseye.** The same, a larger stamp, brass sparks at the target and
-  the `award` cue.
-- **A new leader.** A streak of light in the leader's colour, soft-edged and
-  headless so it cannot pass for an arrow, runs from the hit down to their
-  plate, the eye trace of [How a frame is read](#how-a-frame-is-read). The
-  old leader's plate goes dark with the hit; when the streak lands the new
+- **A bullseye.** The same, a larger stamp, small bright brass sparks that
+  leave the face at once, and the `award` cue.
+- **A new leader.** A soft line of light in the leader's colour, with no
+  bright core and no head so it cannot pass for an arrow, grows from just
+  under the struck target down into their plate, passing behind the bow, and
+  then draws in after itself into the plate, the eye trace of [How a frame is read](#how-a-frame-is-read). The
+  old leader's plate goes dark with the hit; when the line lands the new
   leader's plate squashes under it (`fx-squash`), lights and `climb` plays. A lead taken
   while another streak is flying replaces it: the old streak goes out and the
-  new one sets off from its own hit.
+  new one sets off from its own hit. A streak whose archer is caught level
+  before it lands goes out where it is, so no line ends on a dark plate.
 - **An arc.** A drawn bow lays a dotted arc in its archer's colour along the
   path its arrow would take, the dots shrinking and fading along it, the whole
   arc stronger as the draw grows.
@@ -2254,7 +2258,8 @@ that close up toward full draw, and a hard stop (`stop`) meets the thumb at
 full draw and at the side limit. The nocked arrow is dim while the draw is too
 short to shoot, chalk once it will, and its head glows brass at full draw.
 Let go short and the bow eases back upright with a small tick, the arrow
-still on it, and the top line reads "Draw further back" for about a second;
+still on it, and the top line reads "Draw further back" in the verdict's
+face and chalk, a step smaller than a result, for about a second;
 let go past it and the arrow flies off along its line (`loose`) while the
 string snaps back and the bow stands upright and empty. The bow stays empty
 until the shot's verdict has cleared or the next touch, so a shot never looks

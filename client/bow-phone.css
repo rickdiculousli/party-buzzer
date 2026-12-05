@@ -21,3 +21,4 @@
 .bow-phone .bow-phone__instructions strong { height: 2.5rem; display: grid; place-items: center; }
 .bow-phone__verdict { font: 800 2.5rem/1 var(--display); color: var(--brass-lit); }
 .bow-phone__verdict.is-miss { color: var(--chalk); }
+.bow-phone__verdict.is-short { font-size: 2rem; color: var(--chalk); }

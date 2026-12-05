@@ -176,7 +176,7 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
       {session.phase === 'results' ? <MatchResult state={state} playerId={playerId} frame={frame} /> : <>
         <header class="bow-phone__instructions">
           <strong>{verdict?.text
-            ? <span key={verdict.n} class={verdict.short ? 'fx-pop' : verdict.hit ? 'bow-phone__verdict fx-pop' : 'bow-phone__verdict fx-pop is-miss'}>{verdict.text}</span>
+            ? <span key={verdict.n} class={verdict.short ? 'bow-phone__verdict fx-pop is-short' : verdict.hit ? 'bow-phone__verdict fx-pop' : 'bow-phone__verdict fx-pop is-miss'}>{verdict.text}</span>
             : spectator ? WATCHING : waitingLine(state, playerId, now()) ?? (landing ? 'Last arrows landing' : 'Draw back and let go')}</strong>
           <span>{spectator ? NEXT_ONE : slot ? <><i class="bow-phone__swatch" aria-hidden="true" />Your bow: {slot}</> : ' '}</span>
         </header>
