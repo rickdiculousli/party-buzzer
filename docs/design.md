@@ -1824,13 +1824,15 @@ the plate. The slab (`.desk-slab`) is the go: one amber button carrying its
 Wrong stands beside it outlined in tally red with its penalty and `W`. For a
 moment after the go or the answering player changes the slab is a paler amber
 and the line under it says it is asleep, so a double tap cannot skip the step
-that just appeared. A go the server would refuse is dimmed, and its reason
-fills the line under it in tungsten. Any other step the server would refuse
-is dimmed too and keeps its reason as a tooltip; a press of its key or a
-click on it sends no message and puts that reason on the same line for a few
-seconds, because a host with a hand on the keyboard never sees a tooltip. The plate (`.desk-plate`) is dashed and
+that just appeared. The plate (`.desk-plate`) is dashed and
 unlit and says "Nothing on Space" and why: the room can buzz, a match is on,
-the podium is running. When the night offers several steps and no single go
+the podium is running. A go the server would refuse is a plate too, titled
+with the step ("Arm is off") over the reason, so Space doing nothing has one
+shape. Any other step the server would refuse is dimmed and keeps its reason
+as a tooltip. A press of a refused step's key, Space included, or a click on
+it sends no message and puts the reason on the line under the slot in
+tungsten for a few seconds, because a host with a hand on the keyboard never
+sees a tooltip; that outlined line appears only as the answer to a press. When the night offers several steps and no single go
 (after the finale: Keep playing, Replay finale, New night), those steps take
 the slab's place.
 

@@ -1489,7 +1489,6 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-slab { display: flex; gap: var(--s3); flex: none; height: 6rem; }
 .desk-slab .btn { flex: 1; min-width: 0; padding: 0 var(--s4); font-size: 2.125rem; line-height: 1; display: flex; align-items: center; justify-content: center; gap: var(--s2); }
 .desk-slab .key { font: 600 var(--t-sm)/1.2 var(--mono); padding: 1px 6px; }
-.desk-slab .btn:disabled { opacity: 1; background: var(--raise); border-color: var(--rule); color: var(--paper); }
 .desk-slab .btn.is-asleep { background: #b9843f; border-color: #b9843f; }
 .desk-slab__wrong.btn { flex: 0 0 42%; font-size: 1.75rem; background: transparent; border: 2px solid var(--tally); color: var(--tally); }
 .desk-slab__wrong small { font: 600 var(--t-xs)/1 var(--mono); letter-spacing: 0.04em; }

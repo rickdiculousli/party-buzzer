@@ -88,10 +88,8 @@ export function DeskGo({ state, moves, card, meter, send, extras, asleep, offlin
   const first = !offline && !go && !moves.wait
   const refusal = go?.refusal
   const line = offline ? ''
-    : said ? said
-    : refusal ? REFUSAL_TEXT[refusal]
-    : message ?? (asleep && go ? 'Asleep for 0.6 s, so a double tap cannot skip this.' : noBoard ? 'No board open yet: phones join from the QR it shows.' : card.then)
-  const warn = !offline && (!!said || !!refusal || !!message)
+    : said ?? message ?? (refusal ? '' : asleep && go ? 'Asleep for 0.6 s, so a double tap cannot skip this.' : noBoard ? 'No board open yet: phones join from the QR it shows.' : card.then)
+  const warn = !offline && (!!said || !!message)
   const row = (cls: string) => (
     <div class={cls} data-desk="also">
       {also.map((s) => <Step key={s.id} step={s} moves={moves} send={send} refuse={refuse} off={offline} />)}
@@ -107,9 +105,14 @@ export function DeskGo({ state, moves, card, meter, send, extras, asleep, offlin
   return (
     <section class="desk-go" data-desk="go">
       <Card state={state} card={card} meter={meter} offline={offline} lostFor={lostFor} now={now} />
-      {go ? (
+      {go && refusal ? (
+        <div class="desk-plate" data-desk="plate">
+          <b>{go.label} is off</b>
+          <span>{REFUSAL_TEXT[refusal]}</span>
+        </div>
+      ) : go ? (
         <div class="desk-slab">
-          <button class={asleep ? 'btn btn--major btn--primary is-asleep' : 'btn btn--major btn--primary'} disabled={!!refusal} onClick={() => asleep || send(go.action)} data-desk="slab">
+          <button class={asleep ? 'btn btn--major btn--primary is-asleep' : 'btn btn--major btn--primary'} onClick={() => asleep || send(go.action)} data-desk="slab">
             {go.label}<span class="key">Space</span>{capFor(go, moves) === 'N' && <span class="key">N</span>}
           </button>
           {wrong && (
