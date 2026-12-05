@@ -152,7 +152,7 @@ export function TankPlayer({ state, playerId, connected, frame, now, send }: Min
   const status = spectator ? WATCHING : waiting ?? (landing ? 'Time' : respawn !== null ? `Respawning in ${respawn}` : role)
   const under = spectator ? NEXT_ONE
     : !crew ? 'Crews are drawn at the start'
-    : `${role}${partner && !solo ? ` with ${partner}` : ''} · ${mine?.tank.hp ?? 100} HP`
+    : `${partner && !solo ? `with ${partner} · ` : ''}${mine?.tank.hp ?? 100} HP`
   const rotationClass = viewRotation === 90 ? ' tank-phone--rotate-cw'
     : viewRotation === -90 ? ' tank-phone--rotate-ccw'
     : viewRotation === 180 ? ' tank-phone--rotate-half'
