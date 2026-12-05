@@ -68,7 +68,8 @@ export function momentOf(state: State, local: Local): Moment {
   if (state.duel && !state.duel.seated) return 'duel:nominating'
   if (r.buzzable?.length === 0) return 'duel:dead'
   if (r.phase === 'COLLECTING') return 'buzz:collecting'
-  if (r.buzzable?.length === 2 || state.duel?.seated) return 'duel:faceoff'
+  const paid = !!r.award && !isPenalty(r.award)
+  if (!paid && (r.buzzable?.length === 2 || state.duel?.seated)) return 'duel:faceoff'
 
   if (r.phase === 'ARMED') return local.open ? 'buzz:open' : 'buzz:arming'
 
@@ -482,6 +483,7 @@ export type Mine = {
   value?: number
   awardPoints?: number
   told?: Award
+  duel?: boolean
 }
 
 export function phoneOf(m: Moment, f: Mine): Phone {
@@ -503,7 +505,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
       : { label: 'Final', sub: f.place ? `${ordinal(f.place)} place` : '', mood: 'waiting', talk: false }
   }
   if (f.told && !isPenalty(f.told) && !f.won && (m === 'verdict:award' || m === 'idle:ready')) {
-    return verdict(f.told)
+    return verdict(f.told, f.duel)
   }
   if (f.frozen) {
     return {
@@ -574,7 +576,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     return { label: `${formatNumber(off, f.plain)} off`, sub: `It was ${truth}`, mood: 'barred', talk: false }
   }
   if ((m === 'verdict:award' || m === 'idle:ready') && f.won && f.awardPoints !== undefined) {
-    return { label: 'Right', sub: `+${f.awardPoints}`, mood: 'first', talk: false }
+    return { label: 'Right', sub: `+${f.awardPoints}${f.duel ? ' · you win the duel' : ''}`, mood: 'first', talk: false }
   }
   const shut = !f.armed && (isFamily(m, 'answer') || m === 'verdict:hold')
 
@@ -605,12 +607,12 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   return { label: 'Wait', sub: 'The host has not armed yet', mood: 'waiting', talk: false }
 }
 
-function verdict(a: Award): Omit<Phone, 'react'> {
+function verdict(a: Award, duel?: boolean): Omit<Phone, 'react'> {
   const miss = isPenalty(a)
   const points = a.points === 0 ? '' : `${a.points > 0 ? '+' : '−'}${Math.abs(a.points)} · `
   return {
     label: a.name,
-    sub: points + (miss ? 'wrong, rebound opening' : 'right'),
+    sub: points + (miss ? 'wrong, rebound opening' : duel ? 'wins the duel' : 'right'),
     mood: 'verdict',
     talk: false,
     tone: miss ? 'penalised' : 'awarded',

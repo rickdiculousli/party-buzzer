@@ -1706,8 +1706,8 @@ measurement (`+997 ms`) is printed large in cyan.
 | Lost the race | Locked | +20 ms |
 | Locked out | Out | Wrong answer — you sit out the rest of this question |
 | Locked, no press | Locked | Someone else is answering |
-| Correct answer | Right | The points actually awarded, including a mode bonus |
-| Someone else scored | *Their name*, in brass | +400 · right |
+| Correct answer | Right | The points actually awarded, including a mode bonus; in a duel, +400 · you win the duel |
+| Someone else scored | *Their name*, in brass | +400 · right; in a duel, +400 · wins the duel, for the loser and everyone sitting out |
 | Someone else missed | *Their name*, in tally | −200 · wrong, rebound opening |
 | Link down | The last known label | Connecting, Reconnecting, or Reconnecting — your press is saved |
 

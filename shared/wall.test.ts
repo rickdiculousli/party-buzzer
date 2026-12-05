@@ -156,6 +156,36 @@ test('a duel rebound keeps the miss up until the other one buzzes', () => {
   oneOf(wallOf(s, dwelt), 'the rebound answered')
 })
 
+test('a won duel question tells every phone who won the duel, not the face-off', () => {
+  const s = room()
+  s.players.push({ id: 'c', name: 'Cy', hue: 1, connected: true })
+  s.duel = { rule: 'vote', pool: [], seated: ['a', 'b'], missed: [] }
+  s.round = { ...s.round, questionId: 'q', attemptId: 'x', phase: 'IDLE', armedAt: 1000, buzzable: ['a', 'b'] }
+  s.round.order = [{ playerId: 'a', name: 'Ada', at: 1200, deltaMs: 0 }]
+  s.round.award = { name: 'Ada', points: 400 }
+  const phone: Local = { open: false, settled: true, retired: true }
+  const m = momentOf(s, phone)
+  assert.equal(m, 'idle:ready')
+  assert.equal(momentOf(s, LOCAL), 'verdict:award', 'the board keeps its payoff')
+
+  const mine = {
+    frozen: false, barred: false, spectator: false, dead: false,
+    won: false, pressed: false, armed: false, open: false, judging: false, duel: true,
+  }
+  const won = phoneOf(m, { ...mine, won: true, awardPoints: 400 })
+  assert.deepEqual([won.label, won.sub, won.mood], ['Right', '+400 · you win the duel', 'first'])
+  const told = { name: 'Ada', points: 400 }
+  const lost = phoneOf(m, { ...mine, told })
+  assert.deepEqual([lost.label, lost.sub], ['Ada', '+400 · wins the duel'])
+  const watched = phoneOf(m, { ...mine, spectator: true, buzzableNames: ['Ada', 'Bo'], told })
+  assert.deepEqual([watched.label, watched.sub], ['Ada', '+400 · wins the duel'])
+
+  delete s.round.award
+  s.round.order = []
+  s.round.questionId = ''
+  assert.equal(momentOf(s, phone), 'duel:faceoff', 'a seated pair waiting for the arm is still a face-off')
+})
+
 test('a face-off survives its own rebound narrowing buzzable to one', () => {
   const s = room()
   s.duel = { rule: 'vote', pool: [], seated: ['a', 'b'], missed: [] }

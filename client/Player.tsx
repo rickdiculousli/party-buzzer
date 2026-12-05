@@ -347,6 +347,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     value: round?.value,
     awardPoints: round?.award && !round.award.penalty ? round.award.points : undefined,
     told: told && told.name !== me?.name ? told : undefined,
+    duel: !!state?.duel?.seated,
   })
 
   const arrival = state ? arrivalPresentation(state) : null
