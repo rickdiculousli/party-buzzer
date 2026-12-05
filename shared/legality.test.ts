@@ -168,6 +168,11 @@ const REFUSED: [Refusal, State, HostAction][] = [
     s.duel = { rule: 'vote', pool: [], missed: [], seated: ['a', 'b'] }
     return s
   })(), { a: 'closeDuel' }],
+  ['duel-no-pair', (() => {
+    const s = room()
+    s.duel = { rule: 'vote', pool: [], missed: [] }
+    return s
+  })(), { a: 'closeDuel', playerIds: ['a', 'a'] }],
   ['unknown-duel-rule', (() => {
     const s = room()
     s.duelRules = [{ id: 'vote', name: 'Room votes', entry: 'vote', resolve: 'votes' }]

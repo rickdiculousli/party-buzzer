@@ -10,6 +10,7 @@ export const REFUSAL_TEXT: Record<Refusal, string> = {
   'nothing-held': 'No miss is being held — there is no rebound to open.',
   'no-duel': 'No duel is open — there is nothing to close.',
   'duel-seated': 'The pair is already seated — Cancel ends the duel.',
+  'duel-no-pair': 'No two players can be seated. Both must be in, and on different teams when the night plays as teams.',
   'unknown-mode': 'This room has no game by that name.',
   'unknown-duel-rule': 'This room has no duel rule by that name.',
   'no-setlist': 'There is no setlist to move through.',

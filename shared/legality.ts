@@ -9,6 +9,7 @@ export type Refusal =
   | 'nothing-held'
   | 'no-duel'
   | 'duel-seated'
+  | 'duel-no-pair'
   | 'unknown-mode'
   | 'unknown-duel-rule'
   | 'no-setlist'
@@ -50,6 +51,17 @@ export const START_RULES: Partial<Record<MinigameId, (lobby: MinigameLobby, conn
   sketch: twoOrMore,
   poker: twoOrMore,
   tug: twoOrMore,
+}
+
+export function eligibleForDuel(state: State) {
+  return state.players.filter((p) => p.connected && (state.grouping !== 'teams' || !!p.teamId))
+}
+
+const closingRule = (s: State) => s.duelRules.find((d) => d.id === s.duel?.rule)
+
+function pairable(s: State, among?: PlayerId[]): boolean {
+  const pool = eligibleForDuel(s).filter((p) => !among || among.includes(p.id))
+  return s.grouping === 'teams' ? new Set(pool.map((p) => p.teamId)).size >= 2 : pool.length >= 2
 }
 
 export function refuses(s: State, a: HostAction): Refusal | null {
@@ -104,7 +116,10 @@ export function refuses(s: State, a: HostAction): Refusal | null {
     case 'closeDuel':
       if (!s.duel) return 'no-duel'
       if (s.duel.seated) return 'duel-seated'
-      return idle
+      if (idle) return idle
+      if (a.playerIds) return pairable(s, a.playerIds) ? null : 'duel-no-pair'
+      if (closingRule(s)?.resolve !== 'random') return null
+      return pairable(s, closingRule(s)?.entry === 'none' ? undefined : s.duel.pool.filter((e) => e.in).map((e) => e.playerId)) ? null : 'duel-no-pair'
 
     case 'setSetlist':
     case 'clearSetlist':

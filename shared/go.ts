@@ -1,5 +1,5 @@
 import { isMinigameId, isPenalty, type ClientMsg, type HostAction, type ScoreKey, type State } from './protocol.ts'
-import { readyAsked, refuses, type Refusal } from './legality.ts'
+import { eligibleForDuel, readyAsked, refuses, type Refusal } from './legality.ts'
 import { finaleStep, finaleTiers, momentOf } from './wall.ts'
 import { setlistSpent } from './recap.ts'
 
@@ -19,10 +19,6 @@ export type Moves = {
   wait?: { title: string; sub: string }
   also: Go[]
   unready: string[]
-}
-
-export function eligibleForDuel(state: State) {
-  return state.players.filter((p) => p.connected && (state.grouping !== 'teams' || !!p.teamId))
 }
 
 export function willSeat(state: State): [ScoreKey, ScoreKey] | null {
@@ -60,6 +56,13 @@ function host(state: State, id: GoId, label: string, action: HostAction): Go {
 const act = (id: GoId, label: string, name: string): Go => ({ id, label, action: { t: 'act', act: name } })
 
 export function goOf(state: State, local: { open?: boolean; now?: number } = {}): Moves {
+  const out = stepsOf(state, local)
+  if (!state.duel?.seated || [out.primary, ...out.also].some((g) => g?.id === 'cancelDuel')) return out
+  const cancel = host(state, 'cancelDuel', 'Cancel duel', { a: 'cancelDuel' })
+  return cancel.refusal ? out : { ...out, also: [...out.also, cancel] }
+}
+
+function stepsOf(state: State, local: { open?: boolean; now?: number }): Moves {
   const r = state.round
   const s = (id: GoId, label: string, action: HostAction) => host(state, id, label, action)
   const moves = (primary: Go | undefined, also: Go[] = [], wait?: Moves['wait']): Moves =>

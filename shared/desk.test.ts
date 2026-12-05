@@ -246,6 +246,23 @@ test('desk cast: a running match shows its own numbers and no places', () => {
   assert.equal(n.eyebrow, 'Now · the match is running')
 })
 
+test('desk cast: in teams mode a duel that waits for its pair lists players, each with the team score', () => {
+  const s = room()
+  s.players[1].connected = true
+  s.grouping = 'teams'
+  s.teams = [{ id: 't1', name: 'Sun', color: '#fff' }, { id: 't2', name: 'Moon', color: '#000' }]
+  s.players[0].teamId = 't1'
+  s.players[1].teamId = 't2'
+  s.scores = { t1: 300, t2: 100 }
+  assert.deepEqual(deskCastOf(s, null).rows.map((r) => r.key), ['t1', 't2'])
+  s.duelRules = [{ id: 'host-pick', name: 'Host picks two', entry: 'none', resolve: 'host' }]
+  s.duel = { rule: 'host-pick', pool: [], missed: [] }
+  const rows = deskCastOf(s, null).rows
+  assert.deepEqual(rows.map((r) => [r.playerId, r.score]), [['a', 300], ['b', 100]])
+  s.duel.seated = ['a', 'b']
+  assert.deepEqual(deskCastOf(s, null).rows.map((r) => r.key), ['t1', 't2'])
+})
+
 test('desk now: a duel vote names the leading pair and lights who has not voted', () => {
   const s = room()
   third(s)

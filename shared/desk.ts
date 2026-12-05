@@ -1,9 +1,9 @@
 import { isPenalty, type HostRow, type MinigameId, type MinigamePhase, type QuestionKind, type State } from './protocol.ts'
 import { wallOf, type Light, type Moment } from './wall.ts'
 import { arrivalPresentation, introductionFor } from './arrival.ts'
-import { readyAsked, refuses } from './legality.ts'
+import { eligibleForDuel, readyAsked, refuses } from './legality.ts'
 import { ordinal } from './recap.ts'
-import { eligibleForDuel, stalled, willSeat, type Moves } from './go.ts'
+import { stalled, willSeat, type Moves } from './go.ts'
 import { pickers } from './choice.ts'
 import { formatNumber } from './closest.ts'
 
@@ -489,9 +489,10 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
     const key = state.grouping === 'teams' ? state.players.find((p) => p.id === who)?.teamId ?? who : who
     if (key) deltas.set(key, state.round.award.points)
   }
-  const teams = state.grouping === 'teams' && !live
+  const teams = state.grouping === 'teams' && !live && (!state.duel || !!state.duel.seated)
   const lobby = state.arrival?.kind === 'lobby' || mg?.phase === 'ready'
-  const scored = (k: string) => state.scores[k] ?? 0
+  const teamKey = new Map(state.grouping === 'teams' ? state.players.map((p) => [p.id, p.teamId ?? p.id]) : [])
+  const scored = (k: string) => state.scores[teamKey.get(k) ?? k] ?? 0
   const base = teams
     ? state.teams.map((t) => {
         const members = state.players.filter((p) => p.teamId === t.id)
