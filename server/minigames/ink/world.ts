@@ -42,7 +42,7 @@ export function createInkWorld(input: {
     padVersion: 0, sentVersion: -1, nextPadTick: 0,
     turn: 'sun', row: 0,
     step: { at: 'choosing' },
-    votes: [], voteSeq: 0, live: {}, undoable: null, inkOps: {},
+    votes: [], voteSeq: 0, live: {}, undoable: null, miss: null, inkOps: {},
   }
   for (const team of TEAMS) draw(w, team, HAND_SIZE)
   return w
@@ -287,6 +287,7 @@ export function applyInk(w: InkWorld, playerId: PlayerId, input: InkInput): Outc
       if (value !== secret[row.letters.length - 1]) {
         row.wrong = true
         row.ended = true
+        w.miss = { team: w.turn, row: w.row, holder: playerId, tick: w.tick }
         endTurn(w)
       } else if (row.letters.length === secret.length) {
         row.won = true

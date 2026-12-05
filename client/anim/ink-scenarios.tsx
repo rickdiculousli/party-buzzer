@@ -28,18 +28,18 @@ function frame(view: Pick<InkShared, 'turn' | 'row' | 'step' | 'pad'>): Minigame
   return {
     id: 'ink', role: 'board', matchId: 'anim-ink', tick: 0, serverTime: 0,
     roster: { sun: { writer: 'ada', guessers: ['bo', 'cy'] }, moon: { writer: 'di', guessers: ['eve', 'fay'] } },
-    live: [], discard: { sun: [], moon: [] }, deck: 20, secret: WORD,
+    live: [], discard: { sun: [], moon: [] }, deck: 20, secret: WORD, miss: null,
     ...view,
   }
 }
 
-function InkReplay({ lead, from, to }: { lead: boolean; from: MinigameFrame; to: MinigameFrame }) {
+function InkReplay({ lead, from, to, miss }: { lead: boolean; from: MinigameFrame; to: MinigameFrame; miss?: boolean }) {
   const [state] = useState(room)
   const [shown, setShown] = useState(from)
   useEffect(() => {
     setShown(from)
     if (lead) return
-    const timer = setTimeout(() => setShown(to), SWAP_MS)
+    const timer = setTimeout(() => setShown(miss ? { ...to, miss: { team: 'sun', row: 1, holder: 'bo', at: performance.now() } } as MinigameFrame : to), SWAP_MS)
     return () => clearTimeout(timer)
   }, [lead])
   return <div class="harness-ink">
@@ -85,7 +85,7 @@ export const INK_SCENARIOS: Scenario[] = [
     render: (lead) => <InkReplay lead={lead} from={SUN_WRITING} to={MOON_VOTING} /> },
   { id: 'ink-miss-hold', family: 'Minigames', label: 'Phantom Ink: a wrong letter holds', subject: '.ink-board', dials: [],
     note: 'Bo types a wrong third letter. The server already gives Moon the turn; the board holds Sun for one second: its set takes the tally ring, a flare cools over the hold, the guess row shakes once and the headline reads SUN · MISSED. Then the light crosses to Moon.',
-    render: (lead) => <InkReplay lead={lead} from={SUN_GUESSING('SN')} to={MOON_AFTER_MISS} /> },
+    render: (lead) => <InkReplay lead={lead} miss from={SUN_GUESSING('SN')} to={MOON_AFTER_MISS} /> },
   { id: 'ink-win', family: 'Minigames', label: 'Phantom Ink: the word is found', subject: '.ink-board', dials: [],
     note: 'Bo types the last letter. A scrim dims the sets, the word spells out in brass a letter at a time, SUN WINS drops under it and the team’s names rise one after another, the writer with the pen.',
     render: (lead) => <InkReplay lead={lead} from={SUN_GUESSING('SNOWMA')} to={SUN_WON} /> },

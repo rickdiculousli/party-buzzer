@@ -1,36 +1,30 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { INK_PEEK_ROWS, type InkTeamName } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
 import { matchFrame } from './minigame-info.ts'
-import { MISS_HOLD_MS, TEAM_LABEL, callLine, missOf, turnSteps, type InkMiss } from './ink.ts'
+import { MISS_HOLD_MS, TEAM_LABEL, callLine, heldMiss, turnSteps } from './ink.ts'
 import { DiscardSlip, InkDefs, InkLobby, InkPad, InkStrip, InkWin, useInkPad, type SetLight } from './InkParts.tsx'
 import { playerName, setlistPosition } from './ui.ts'
 
 const other = (team: InkTeamName): InkTeamName => team === 'sun' ? 'moon' : 'sun'
 const lights = (on: InkTeamName, light: SetLight = 'on') => ({ [on]: light, [other(on)]: 'dim' }) as Record<InkTeamName, SetLight>
 
-export function InkBoard({ state, frame, touches, join }: MinigameBoardProps) {
+export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProps) {
   const session = state.minigame!
   const ink = matchFrame(frame, 'ink', 'board', session.matchId)
   const pad = useInkPad(ink)
   const nameOf = (id: string) => playerName(state, id)
   const place = setlistPosition(state) ?? 'Phantom Ink'
-  const [held, setHeld] = useState<InkMiss | null>(null)
-  const last = useRef<typeof ink>(null)
+  const [, again] = useState(0)
   const sawPlay = useRef(false)
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  useLayoutEffect(() => {
-    if (!ink) return
-    const miss = missOf(last.current, ink)
-    last.current = ink
-    if (ink.step.at !== 'over') sawPlay.current = true
-    if (!miss) return
-    clearTimeout(timer.current)
-    setHeld(miss)
-    timer.current = setTimeout(() => setHeld(null), MISS_HOLD_MS)
-  }, [ink])
-  useEffect(() => () => clearTimeout(timer.current), [])
+  if (ink && ink.step.at !== 'over') sawPlay.current = true
+  const held = ink ? heldMiss(ink, now()) : null
+  useEffect(() => {
+    if (!held) return
+    const timer = setTimeout(() => again((n) => n + 1), held.at + MISS_HOLD_MS - now() + 20)
+    return () => clearTimeout(timer)
+  }, [held?.at])
 
   if (session.phase === 'ready' || !ink || !pad) {
     return <main class="ink-board">

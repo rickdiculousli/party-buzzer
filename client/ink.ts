@@ -1,4 +1,5 @@
-import { INK_PEEK_ROWS, type InkPoint, type InkRoster, type InkRowView, type InkStepView, type InkStrokeView, type InkTeamName, type MinigameTouch, type PlayerId, type State } from '../shared/protocol.ts'
+import { INK_PEEK_ROWS, type InkMissView, type InkPoint, type InkRoster, type InkRowView, type InkStepView, type InkStrokeView, type InkTeamName, type MinigameFrame, type MinigameTouch, type State } from '../shared/protocol.ts'
+import type { MatchLight } from './minigames.tsx'
 
 export const TOUCH_MS = 600
 export const FORCE_MS = 2_000
@@ -131,12 +132,6 @@ export const draftCanUndo = (draft: InkDraft | null, serverCanUndo: boolean) =>
 type TurnView = { turn: InkTeamName; row: number; step: InkStepView }
 type InkPadView = Record<InkTeamName, InkRowView[]>
 
-export type InkMiss = { team: InkTeamName; row: number; holder: PlayerId | null }
-
-export function missOf(prev: TurnView | null, next: TurnView): InkMiss | null {
-  if (!prev || prev.step.at !== 'guess' || next.turn === prev.turn) return null
-  return { team: prev.turn, row: prev.row, holder: prev.step.holder }
-}
 
 export type StepState = 'done' | 'now' | 'next' | 'skip' | 'miss'
 export type TurnStep = { id: string; label: string; state: StepState; alt?: true }
@@ -179,7 +174,7 @@ export type InkCall = { team: InkTeamName | null; action: string; line: string; 
 export function callLine(
   view: TurnView & { roster: InkRoster },
   nameOf: (id: string) => string,
-  miss?: InkMiss & { letters: string[] },
+  miss?: Omit<InkMissView, 'at'> & { letters: string[] },
 ): InkCall {
   const team = view.turn
   const writer = nameOf(view.roster[team].writer)
@@ -209,3 +204,17 @@ export function callLine(
 }
 
 export const MISS_HOLD_MS = 1_000
+
+export const heldMiss = (frame: { miss: InkMissView | null }, now: number): InkMissView | null =>
+  frame.miss && now < frame.miss.at + MISS_HOLD_MS ? frame.miss : null
+
+export function inkLight(state: State, frame: MinigameFrame | null, now: number): MatchLight {
+  if (state.minigame?.phase === 'ready') return { light: 'house' }
+  if (frame?.id !== 'ink' || frame.role !== 'board') return { light: 'standby' }
+  const miss = heldMiss(frame, now)
+  if (miss) return { light: 'red', until: miss.at + MISS_HOLD_MS }
+  const s = frame.step
+  if (s.at === 'choosing') return { light: 'standby' }
+  if (s.at === 'over') return { light: s.winner ? 'gold' : 'red' }
+  return { light: 'spot', color: `var(--team-${frame.turn})` }
+}

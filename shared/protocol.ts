@@ -494,7 +494,10 @@ export type InkShared = {
   discard: Record<InkTeamName, string[]>
   deck: number
   secret: string | null
+  miss: InkMissView | null
 }
+
+export type InkMissView = { team: InkTeamName; row: number; holder: PlayerId; at: number }
 
 export type InkCardView = { id: number; text: string }
 

@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quantizePoint } from '../shared/protocol.ts'
-import { DRAFT_MS, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, missOf, nowLine, stepLine, strokePath, teamCap, TOUCH_MS, turnSteps } from './ink.ts'
-import type { InkRowView, InkStepView, InkTeamName } from '../shared/protocol.ts'
+import { DRAFT_MS, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, inkLight, MISS_HOLD_MS, nowLine, stepLine, strokePath, teamCap, TOUCH_MS, turnSteps } from './ink.ts'
+import type { InkRowView, InkStepView, InkTeamName, MinigameFrame, State } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
 
 test('team capacity is half the room, rounded up', () => {
@@ -185,14 +185,22 @@ test('the strip is empty while the writers choose and once the match is over', (
   assert.deepEqual(turnSteps({ turn: 'sun', row: 4, step: { at: 'over', winner: 'sun' } }, null), [])
 })
 
-test('a guess followed by the other team on turn is a miss; a win or a clue is not', () => {
-  const guessing = { turn: 'sun' as const, row: 4, step: { at: 'guess' as const, holder: 'jax' } }
-  assert.deepEqual(missOf(guessing, { turn: 'moon', row: 4, step: { at: 'choose', canRedraw: true } }), { team: 'sun', row: 4, holder: 'jax' })
-  assert.deepEqual(missOf(guessing, { turn: 'moon', row: 8, step: { at: 'over', winner: null } }), { team: 'sun', row: 4, holder: 'jax' })
-  assert.equal(missOf(guessing, { turn: 'sun', row: 4, step: { at: 'over', winner: 'sun' } }), null)
-  assert.equal(missOf(guessing, guessing), null)
-  assert.equal(missOf({ turn: 'sun', row: 2, step: { at: 'clue', stopped: true } }, { turn: 'moon', row: 2, step: { at: 'choose', canRedraw: true } }), null)
-  assert.equal(missOf(null, { turn: 'moon', row: 4, step: { at: 'choose', canRedraw: true } }), null)
+test('a wrong letter is held for a second from its own time, and the light follows it', () => {
+  const miss = { team: 'sun' as const, row: 4, holder: 'jax', at: 10_000 }
+  assert.equal(heldMiss({ miss }, 10_000), miss)
+  assert.equal(heldMiss({ miss }, 10_000 + MISS_HOLD_MS - 1), miss)
+  assert.equal(heldMiss({ miss }, 10_000 + MISS_HOLD_MS), null)
+  assert.equal(heldMiss({ miss: null }, 10_000), null)
+
+  const state = { ...newState(), minigame: { id: 'ink', matchId: 'm', phase: 'playing' } } as unknown as State
+  const frame = (over: object) => ({ id: 'ink', role: 'board', matchId: 'm', turn: 'moon', row: 4, step: { at: 'choose', canRedraw: true }, miss: null, ...over }) as unknown as MinigameFrame
+  assert.deepEqual(inkLight(state, frame({ miss }), 10_400), { light: 'red', until: 10_000 + MISS_HOLD_MS })
+  assert.deepEqual(inkLight(state, frame({ miss }), 11_000), { light: 'spot', color: 'var(--team-moon)' })
+  assert.deepEqual(inkLight(state, frame({ step: { at: 'choosing' } }), 0), { light: 'standby' })
+  assert.deepEqual(inkLight(state, frame({ step: { at: 'over', winner: 'sun' } }), 0), { light: 'gold' })
+  assert.deepEqual(inkLight(state, frame({ step: { at: 'over', winner: null } }), 0), { light: 'red' })
+  assert.deepEqual(inkLight(state, null, 0), { light: 'standby' })
+  assert.deepEqual(inkLight({ ...state, minigame: { ...state.minigame!, phase: 'ready' } }, null, 0), { light: 'house' })
 })
 
 test('the call names the team, the action and who does what', () => {

@@ -1,5 +1,5 @@
 import type { InkPrivate, InkShared, InkStepView, InkTeamName, PlayerId } from '../../../shared/protocol.ts'
-import type { MinigameDefinition } from '../definition.ts'
+import type { Clock, MinigameDefinition } from '../definition.ts'
 import { validPoints } from '../../../shared/protocol.ts'
 import { lobbyStartable } from '../../../shared/legality.ts'
 import { INK_CARDS_PATH, INK_SAMPLE_PATH, loadInkDeck, type InkCards } from './cards.ts'
@@ -26,7 +26,7 @@ function stepView(w: InkWorld): InkStepView {
   }
 }
 
-function shared(w: InkWorld): InkShared {
+function shared(w: InkWorld, clock: Clock): InkShared {
   const live: InkShared['live'] = []
   for (const [player, points] of Object.entries(w.live)) {
     const target = inkTarget(w, player)
@@ -42,6 +42,7 @@ function shared(w: InkWorld): InkShared {
     discard: { sun: w.discard.sun.map((id) => w.cards.prompts[id]), moon: w.discard.moon.map((id) => w.cards.prompts[id]) },
     deck: w.deck.length,
     secret: w.step.at === 'over' ? w.secret : null,
+    miss: w.miss && { team: w.miss.team, row: w.miss.row, holder: w.miss.holder, at: clock(w.miss.tick * STEP_MS) },
   }
 }
 
@@ -132,11 +133,11 @@ export function makeInk(load: () => InkCards | string, rand: () => number = Math
       world.nextPadTick = world.tick + PAD_EVERY_TICKS
     },
     tick: (world) => world.tick,
-    boardFrame: (world) => shared(world),
-    playerFrame(world, playerId) {
+    boardFrame: (world, clock) => shared(world, clock),
+    playerFrame(world, playerId, clock) {
       const mine = personal(world, playerId)
       if (!mine) return null
-      const view = shared(world)
+      const view = shared(world, clock)
       return { ...view, ...mine, secret: mine.me.role === 'writer' ? world.secret : view.secret }
     },
     results: inkResults,

@@ -2903,6 +2903,10 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-set__pilot { flex: none; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--rule); }
 .ink-set__pilot.is-on { background: var(--tungsten); box-shadow: 0 0 10px var(--tungsten); }
 .ink-board { --ink-hold: 1000ms; }
+.board--match > .ink-board { background: none; }
+.ink-board > .ink-head, .ink-board > .ink-pad--sets { transition: opacity var(--fx-fade-dur) var(--ease); }
+.ink-board.is-over > .ink-head { visibility: hidden; }
+.ink-board.is-over > .ink-pad--sets { opacity: 0.3; }
 .ink-set { --glow: var(--team); position: relative; }
 .ink-set.is-miss { --glow: var(--tally); }
 .ink-set::before, .ink-set__flare { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
@@ -2940,7 +2944,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   --ink-win-beat: 400ms; --ink-win-letter: 120ms; --ink-win-name: 160ms;
   --ink-team-at: calc(var(--ink-win-beat) + var(--n, 0) * var(--ink-win-letter) + var(--fx-cascade-dur));
   position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: var(--s4); padding: var(--s6);
-  background: color-mix(in srgb, var(--stage) 78%, transparent); text-align: center;
+  text-align: center;
 }
 .ink-win--sun { --team: var(--team-sun); }
 .ink-win--moon { --team: var(--team-moon); }
@@ -2951,7 +2955,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-win--none .ink-win__word { color: var(--chalk); text-shadow: none; }
 .ink-win__word .fx-cascade .fx-word > span { animation-delay: calc(var(--ink-win-beat) + var(--i) * var(--ink-win-letter)); }
 .ink-win__team { margin: 0; font: 800 var(--t-mega)/1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; color: var(--team); animation-delay: var(--ink-team-at); }
-.ink-win__names { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2) var(--s5); max-width: 90%; font: 700 var(--t-xl)/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; }
+.ink-win__names { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2) var(--s5); max-width: 90%; font: 700 calc(var(--t-xl) * 1.4)/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; }
 .ink-win__names li { display: inline-flex; align-items: baseline; gap: var(--s1); animation-delay: calc(var(--ink-team-at) + var(--fx-drop-dur) + var(--k) * var(--ink-win-name)); }
 .ink-win__names .ink-icon { width: 0.8em; height: 0.8em; }
 .ink-win__none { margin: 0; font: 800 var(--t-mega)/1 var(--display); text-transform: uppercase; color: var(--dim); }
