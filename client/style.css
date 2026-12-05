@@ -3290,7 +3290,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-clock__n { display: inline-block; }
 .sketch-clock[data-left] > .sketch-clock__n { animation: board-beat var(--count-beat-dur) var(--ease); }
 .sketch-frame:is([data-left='3'], [data-left='2'], [data-left='1']) .sketch-clock { color: var(--tally); }
-.sketch-column { grid-area: side; min-height: 0; container-type: size; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); gap: 2.5cqh var(--s4); }
+.sketch-column { grid-area: side; min-height: 0; container-type: size; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); gap: max(2.5cqh, var(--s4)) var(--s4); }
 .sketch-column > .sketch-got { grid-column: 1 / -1; }
 .sketch-column > .sketch-chat { min-height: 0; contain: size; }
 .sketch-column > .sketch-chat:last-child { grid-column: 1 / -1; }
@@ -3315,6 +3315,9 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-got { --slot: 9.5cqh; --slot-gap: 0.8cqh; display: grid; gap: 1.2cqh; }
 .sketch-got.is-mid { --slot: 7cqh; --slot-gap: 0.6cqh; }
 .sketch-got.is-dense { --slot: 5.3cqh; --slot-gap: 0.5cqh; }
+@media (max-height: 640px) {
+  .sketch-got.is-dense { --slot: 5cqh; }
+}
 .sketch-got > .eyebrow { margin: 0; font-size: max(var(--t-xs), 2.4cqh); }
 .sketch-got__list { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; gap: var(--slot-gap); transition: gap var(--base) var(--ease); }
 .sketch-plate {
