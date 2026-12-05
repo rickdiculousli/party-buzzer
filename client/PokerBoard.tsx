@@ -525,7 +525,9 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         {hero?.players ? <p key={hero.key} class="poker-line__said fx-fade">
           {hero.players.map((id, k) => <span key={id}>{k > 0 && ' v '}<span style={{ color: colorForPlayer(state, id) }}>{nameOf(id)}</span></span>)}
         </p> : called && call ? <div key={`won-${poker.handNo}`} class="poker-line__won fx-fade">
-          <p><b>{top[0].hand ?? 'Takes the pot'}</b> +{top[0].amount.toLocaleString()}{top.length > 1 && ' each'}</p>
+          <p><b>{top[0].hand ?? 'Takes the pot'}</b> {top.every((win) => win.amount === top[0].amount)
+            ? `+${top[0].amount.toLocaleString()}${top.length > 1 ? ' each' : ''}`
+            : `${top.reduce((sum, win) => sum + win.amount, 0).toLocaleString()} split`}</p>
           {rest.length > 0 && <p class="poker-line__rest">{rest.map((winner) => <span key={winner.player}>
             <b style={{ color: colorForPlayer(state, winner.player) }}>{nameOf(winner.player)}</b> +{winner.amount.toLocaleString()}{winner.hand && winner.hand !== top[0].hand ? ` ${winner.hand}` : ''}
           </span>)}</p>}
