@@ -4,11 +4,13 @@ import { INK_PEEK_ROWS } from '../shared/protocol.ts'
 import type { InkInput, InkTeamName } from '../shared/protocol.ts'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
-import { TEAM_LABEL, stepLine, waitLine } from './ink.ts'
+import { TEAM_LABEL, lastMiss, nowLine } from './ink.ts'
 import { sidewaysClass, useSideways } from './useSideways.ts'
 import { playerName } from './ui.ts'
 import { PlayerBar } from './PlayerBar.tsx'
-import { HoldButton, InkCanvas, InkDefs, InkLobby, InkPad, InkRowCell, InkScreen, LetterEntry, PendingBar, Touchable, VotePips, useInkPad } from './InkParts.tsx'
+import { HoldButton, InkCanvas, InkDefs, InkLobby, InkRowCell, InkScreen, LetterEntry, NowCard, Touchable, VotePips, VoteRow, useInkPad } from './InkParts.tsx'
+
+const CHOICES: Record<string, string> = { ask: 'Ask', guess: 'Guess', redraw: 'Redraw hand' }
 
 export function InkPlayer({ state, playerId, connected = true, frame, now, send, touches }: MinigamePlayerProps) {
   const session = state.minigame!
@@ -34,19 +36,22 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
   const s = ink.step
   const ours = ink.me.team === ink.turn
   const writer = ink.me.role === 'writer'
+  const other = TEAM_LABEL[ink.turn === 'sun' ? 'moon' : 'sun']
   const myVote = ink.votes.find((vote) => vote.player === playerId)?.choice ?? ''
   const vote = (choice: string) => input({ kind: 'vote', choice: myVote === choice ? '' : choice })
-  const force = <HoldButton label="Force (hold 2 s)" onHeld={() => input({ kind: 'force' })} />
+  const force = <HoldButton label="Hold 2 s: take the leading vote" disabled={!ink.votes.length} onHeld={() => input({ kind: 'force' })} />
+  const voteRow = (target: string, selected: boolean, onPress: () => void, counts: (choice: string) => boolean, children: ComponentChildren) =>
+    <VoteRow key={target} state={state} self={playerId} target={target} touches={touches} onTouch={touch} selected={selected} onPress={onPress}
+      pips={<VotePips state={state} votes={ink.votes} choice={counts} />}>{children}</VoteRow>
 
-  const row = (team: InkTeamName, index: number, votable = false) =>
-    <InkRowCell state={state} frame={ink} row={pad[team][index]} team={team} index={index} touches={touches}
-      onTouch={votable ? touch : undefined} class="ink-phone__row" label={`${TEAM_LABEL[team]} ${index + 1}`} />
+  const row = (team: InkTeamName, index: number) =>
+    <InkRowCell state={state} frame={ink} row={pad[team][index]} team={team} index={index} touches={[]}
+      class="ink-phone__row" label={`${TEAM_LABEL[team]} ${index + 1}`} />
   const turnRow = row(ink.turn, ink.row)
   const kept = ink.kept && <p class="ink-phone__kept">Prompt: <strong>{ink.kept}</strong></p>
   const canvas = (team: InkTeamName, index: number, buttons: ComponentChildren) => <section class="ink-write">
     <InkCanvas row={pad[team][index]} author={playerId ?? ''} processed={ink.inkOps} canUndo={ink.canUndo} send={(value) => input(value)}>{buttons}</InkCanvas>
   </section>
-  const waiting = (text: string) => <p class="ink-phone__status">{text}</p>
 
   const writerFocus = (): ComponentChildren => {
     if (s.at === 'choosing') {
@@ -71,25 +76,23 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
       </ol>
     }
     if (s.at === 'peekWrite' && ink.roster[s.team].writer === playerId) {
-      return <>
-        {waiting('Add one letter to your clue')}
-        {canvas(s.team, s.row, <button class="btn btn--primary" onClick={() => input({ kind: 'done' })}>Done</button>)}
-      </>
+      return canvas(s.team, s.row, <button class="btn btn--primary" onClick={() => input({ kind: 'done' })}>Done</button>)
     }
+    if (s.at === 'peekWrite') return row(s.team, s.row)
+    if (s.at === 'clue' && !ours) return turnRow
+    if (s.at === 'guess') return turnRow
     if (!ours || s.at === 'over') return null
     if (s.at === 'keep') {
       return <div class="ink-offer">
-        <p class="eyebrow">Keep one prompt</p>
         {ink.offered.map((card) => <button key={card.id} class="btn btn--major ink-card" onClick={() => input({ kind: 'keep', prompt: card.id })}>{card.text}</button>)}
       </div>
     }
     if (s.at === 'clue') {
       return <>
         {kept}
-        <p class={s.stopped ? 'ink-phone__alert' : 'ink-phone__alert is-hidden'} aria-hidden={!s.stopped}>Stop — finish your letter</p>
         {canvas(ink.turn, ink.row, <>
           <button class="btn" onClick={() => input({ kind: 'endClue' })}>End clue</button>
-          <button class={s.stopped ? 'btn btn--major btn--primary' : 'btn'} disabled={!s.stopped} onClick={() => input({ kind: 'done' })}>{s.stopped ? 'Done' : 'Done after Stop'}</button>
+          <button class={s.stopped ? 'btn btn--major btn--primary' : 'btn'} disabled={!s.stopped} onClick={() => input({ kind: 'done' })}>Done</button>
         </>)}
       </>
     }
@@ -99,39 +102,39 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
   const guesserFocus = (): ComponentChildren => {
     if (s.at === 'choosing') return null
     if (s.at === 'peekWrite') return row(s.team, s.row)
+    if (s.at === 'clue' && !ours) return turnRow
+    if (s.at === 'guess' && !ours) return turnRow
     if (!ours || s.at === 'over') return null
     if (s.at === 'choose') {
+      const notes: Record<string, string> = {
+        ask: `${nameOf(ink.roster[ink.turn].writer)} writes a clue`,
+        guess: 'Spell the secret word',
+        redraw: 'Once a match: new prompts',
+      }
       return <div class="ink-vote">
-        {(['ask', 'guess', ...(s.canRedraw ? ['redraw'] : [])] as string[]).map((choice) => (
-          <Touchable state={state} key={choice} target={`vote:${choice}`} touches={touches} onTouch={touch} class="ink-vote__option">
-            <span>{choice === 'ask' ? 'Ask' : choice === 'guess' ? 'Guess' : 'Redraw hand'}</span>
-            <VotePips state={state} votes={ink.votes} choice={(c) => c === choice} />
-            <button class={myVote === choice ? 'btn btn--primary' : 'btn'} onClick={() => vote(choice)}>Vote</button>
-          </Touchable>
-        ))}
+        {(['ask', 'guess', ...(s.canRedraw ? ['redraw'] : [])] as string[]).map((choice) =>
+          voteRow(`vote:${choice}`, myVote === choice, () => vote(choice), (c) => c === choice, <>
+            <span class="ink-vote-row__title">{CHOICES[choice]}</span>
+            <span class="ink-vote-row__note">{notes[choice]}</span>
+          </>))}
         {force}
       </div>
     }
     if (s.at === 'offer') {
-      return <>
-        <p class="eyebrow">Pick two prompts</p>
+      return <div class="ink-vote">
         <section class="ink-hand">
           {ink.hand.map((card) => {
             const selected = picked.includes(card.id)
-            return <Touchable state={state} key={card.id} target={`card:${card.id}`} touches={touches} onTouch={touch} class={selected ? 'ink-card is-selected' : 'ink-card'}>
-              <span>{card.text}</span>
-              <VotePips state={state} votes={ink.votes} choice={(c) => c.split(',').includes(String(card.id))} />
-              <button class={selected ? 'btn btn--primary' : 'btn'} onClick={() => {
-                const next = selected ? picked.filter((id) => id !== card.id) : [...picked, card.id].slice(-2)
-                setPicked(next)
-                if (next.length === 2) vote([...next].sort((a, b) => a - b).join(','))
-                else if (myVote) input({ kind: 'vote', choice: '' })
-              }}>Vote</button>
-            </Touchable>
+            return voteRow(`card:${card.id}`, selected, () => {
+              const next = selected ? picked.filter((id) => id !== card.id) : [...picked, card.id].slice(-2)
+              setPicked(next)
+              if (next.length === 2) vote([...next].sort((a, b) => a - b).join(','))
+              else if (myVote) input({ kind: 'vote', choice: '' })
+            }, (c) => c.split(',').includes(String(card.id)), <span class="ink-vote-row__prompt">{card.text}</span>)
           })}
         </section>
         {force}
-      </>
+      </div>
     }
     if (s.at === 'keep') {
       return <div class="ink-offer">
@@ -143,45 +146,43 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
         {kept}
         {turnRow}
         <button class="btn btn--major btn--no ink-stop" disabled={s.stopped} onClick={() => input({ kind: 'stop' })}>{s.stopped ? 'Stopped' : 'Stop'}</button>
+        <p class="ink-stop__why">The fewer letters on the pad, the less {other} learns.</p>
       </>
     }
     if (s.at === 'guess') {
       if (s.holder !== null && s.holder !== playerId) return turnRow
       return <>
         {turnRow}
-        <LetterEntry onLetter={(value) => input({ kind: 'letter', value })} />
+        <LetterEntry placeholder={s.holder ? 'Next letter' : 'First letter'} onLetter={(value) => input({ kind: 'letter', value })} />
       </>
     }
     if (s.at === 'peekPick') {
-      return <>
-        <p class="eyebrow">Pick a clue to peek</p>
-        <div class="ink-peek">
-          {s.targets.map((target) => {
-            const [team, index] = target.split(':') as [InkTeamName, string]
-            return <div key={target} class="ink-peek__option">
-              {row(team, Number(index), true)}
-              <VotePips state={state} votes={ink.votes} choice={(c) => c === target} />
-              <button class={myVote === target ? 'btn btn--primary' : 'btn'} onClick={() => vote(target)}>Vote</button>
-            </div>
-          })}
-        </div>
+      return <div class="ink-vote">
+        {s.targets.map((target) => {
+          const [team, index] = target.split(':') as [InkTeamName, string]
+          return voteRow(`row:${target}`, myVote === target, () => vote(target), (c) => c === target, row(team, Number(index)))
+        })}
         {force}
-      </>
+      </div>
     }
     return turnRow
   }
 
   const focus = writer ? writerFocus() : guesserFocus()
-  const idle = !focus && s.at !== 'choosing' && s.at !== 'over'
+  const line = nowLine(ink, playerId ?? '', nameOf)
+  const miss = lastMiss(pad, ink)
+  const role = <span class={`chip ink-team-chip ink-team-chip--${ink.me.team}`}>{TEAM_LABEL[ink.me.team]} · {writer ? 'Writer' : 'Guesser'}</span>
   const header = <>
     <InkDefs />
     {bar(writer && s.at !== 'over' && ink.secret && <span class="ink-phone__secret">{ink.secret}</span>)}
-    <div class="ink-phone__role">
-      <span class={`chip ink-team-chip ink-team-chip--${ink.me.team}`}>{TEAM_LABEL[ink.me.team]} · {writer ? 'Writer' : 'Guesser'}</span>
-      {idle
-        ? <PendingBar label={waitLine(s, ink.turn, ink.me.team)} />
-        : s.at !== 'over' && <p class="ink-phone__status">{stepLine(ink, nameOf)}</p>}
-    </div>
+    {s.at === 'over'
+      ? <div class="ink-phone__role">{role}</div>
+      : <NowCard mine={line.mine} text={line.text}>
+        {role}
+        {miss && <p class="ink-now__miss">
+          {TEAM_LABEL[miss.team]} missed with <span class="ink-now__word">{miss.letters.slice(0, -1).join('')}<span class="is-wrong">{miss.letters.at(-1)}</span></span>.
+        </p>}
+      </NowCard>}
   </>
   const writing =
     (writer && ours && s.at === 'clue') ||
@@ -192,9 +193,6 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
       {focus}
     </main>
   }
-  const watching = !focus && s.at !== 'over'
-    ? <InkScreen state={state} frame={ink} pad={pad} touches={touches} peekRows={INK_PEEK_ROWS} team={ink.turn} />
-    : null
   const winner = s.at === 'over' ? s.winner : null
 
   return <main class={`ink-phone ink-phone--${ink.me.team}`}>
@@ -207,7 +205,13 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
       {ink.secret && <p class="ink-result__word">{ink.secret}</p>}
     </section>}
     {focus}
-    {watching}
+
+    <section class="ink-phone__pad" aria-label="Pad">
+      {(['sun', 'moon'] as const).map((team) => <div key={team} class={`ink-phone__side ink-phone__side--${team}`}>
+        <span class="ink-team-name">{TEAM_LABEL[team]}</span>
+        <InkScreen state={state} frame={ink} pad={pad} touches={[]} peekRows={INK_PEEK_ROWS} team={team} />
+      </div>)}
+    </section>
 
     <footer class="ink-phone__more">
       {!writer && !(ours && s.at === 'offer') && ink.hand.length > 0 && <details>
@@ -218,10 +222,6 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
         <summary>Asked ({ink.asked.length})</summary>
         <ul>{ink.asked.map((text, i) => <li key={i}>{text}</li>)}</ul>
       </details>}
-      <details>
-        <summary>Show pad</summary>
-        <InkPad state={state} frame={ink} pad={pad} touches={touches} peekRows={INK_PEEK_ROWS} />
-      </details>
     </footer>
   </main>
 }

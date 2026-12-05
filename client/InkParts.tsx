@@ -150,7 +150,7 @@ export function PendingBar({ label }: { label: string }) {
   </div>
 }
 
-export function HoldButton({ label, onHeld, ms = FORCE_MS }: { label: string; onHeld: () => void; ms?: number }) {
+export function HoldButton({ label, onHeld, ms = FORCE_MS, disabled = false }: { label: string; onHeld: () => void; ms?: number; disabled?: boolean }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [holding, setHolding] = useState(false)
   const release = () => {
@@ -161,6 +161,7 @@ export function HoldButton({ label, onHeld, ms = FORCE_MS }: { label: string; on
   return <button
     class={holding ? 'btn ink-force is-holding' : 'btn ink-force'}
     style={{ '--force-ms': `${ms}ms` } as Record<string, string>}
+    disabled={disabled}
     onPointerDown={() => {
       setHolding(true)
       timer.current = setTimeout(() => { release(); onHeld() }, ms)
@@ -171,7 +172,55 @@ export function HoldButton({ label, onHeld, ms = FORCE_MS }: { label: string; on
   >{label}</button>
 }
 
-export function LetterEntry({ onLetter }: { onLetter: (value: string) => void }) {
+export function NowCard({ mine, text, children }: { mine: boolean; text: string; children?: ComponentChildren }) {
+  return <section class={mine ? 'ink-now is-mine' : 'ink-now'} role="status">
+    <span class="ink-now__label">{mine ? 'Your move' : 'Waiting'}</span>
+    <p class="ink-now__text">{text}</p>
+    {children}
+  </section>
+}
+
+const CheckIcon = () => <svg class="ink-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" /></svg>
+
+export function VoteRow({ state, self, target, touches, onTouch, selected, pips, onPress, children }: {
+  state: State
+  self: string | null | undefined
+  target: string
+  touches: TimedTouch[]
+  onTouch: (target: string, x: number, y: number) => void
+  selected: boolean
+  pips: ComponentChildren
+  onPress: () => void
+  children: ComponentChildren
+}) {
+  const now = performance.now()
+  return <button
+    type="button"
+    class={selected ? 'ink-vote-row is-selected' : 'ink-vote-row'}
+    aria-pressed={selected}
+    onContextMenu={(event) => event.preventDefault()}
+    onPointerDown={(event) => {
+      const area = event.currentTarget.querySelector('.ink-row, .ink-vote-row__body') ?? event.currentTarget
+      const box = area.getBoundingClientRect()
+      onTouch(target, (event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height)
+    }}
+    onClick={onPress}
+  >
+    <span class="ink-vote-row__check">{selected && <CheckIcon />}</span>
+    <span class="ink-vote-row__body">{children}</span>
+    <span class="ink-vote-row__gutter">
+      {pips}
+      <span class="ink-vote-row__touches">
+        {touches.filter((touch) => touch.target === target && touch.playerId !== self && now - touch.at <= TOUCH_MS).map((touch) => (
+          <span key={`${touch.playerId}-${touch.at}`} class="ink-vote-row__touch"
+            style={{ color: colorForPlayer(state, touch.playerId), '--touch-ms': `${TOUCH_MS}ms` } as Record<string, string>}>{touch.name}</span>
+        ))}
+      </span>
+    </span>
+  </button>
+}
+
+export function LetterEntry({ onLetter, placeholder }: { onLetter: (value: string) => void; placeholder: string }) {
   return <section class="ink-letters">
     <input
       class="ink-letters__input"
@@ -181,14 +230,13 @@ export function LetterEntry({ onLetter }: { onLetter: (value: string) => void })
       autocapitalize="characters"
       maxLength={1}
       aria-label="Next letter of the guess"
-      placeholder="?"
+      placeholder={placeholder}
       onInput={(event) => {
         const typed = event.currentTarget.value.trim()
         event.currentTarget.value = ''
         if (typed) onLetter(typed.slice(-1))
       }}
     />
-    <p class="ink-letters__rule">One letter at a time. A wrong letter ends the turn.</p>
   </section>
 }
 

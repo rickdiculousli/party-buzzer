@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useMemo, useState } from 'preact/hooks'
 import type { InkPoint, InkRowView, InkShared, MinigameFrame, State } from '../../shared/protocol.ts'
 import { InkBoard } from '../InkBoard.tsx'
+import { NowCard, VotePips, VoteRow } from '../InkParts.tsx'
 import type { Scenario } from './scenarios.tsx'
 
 const SWAP_MS = 600
@@ -53,6 +54,31 @@ const MOON_AFTER_MISS = frame({ turn: 'moon', row: 1, step: { at: 'choose', canR
 const SUN_WON = frame({ turn: 'sun', row: 1, step: { at: 'over', winner: 'sun' }, pad: { sun: page(clue('ada'), guess(WORD, { won: true, ended: true })), moon: page(clue('di')) } })
 const FULL = (step: InkShared['step']) => frame({ turn: 'moon', row: 7, step, pad: { sun: page(...Array.from({ length: 8 }, () => ({ ...clue('ada'), ended: true }))), moon: page(...Array.from({ length: 7 }, () => ({ ...clue('di'), ended: true }))) } })
 
+const ROOM = { grouping: 'solo', teams: [], players: [] } as unknown as State
+const CHOICES = [['ask', 'Ask', 'Ivy writes a clue'], ['guess', 'Guess', 'Spell the secret word']] as const
+
+function InkTurn({ lead }: { lead: boolean }) {
+  const at = useMemo(() => performance.now(), [lead])
+  const votes = lead ? [] : [{ player: 'bo', choice: 'ask' }, { player: 'cy', choice: 'guess' }]
+  const touches = lead ? [] : [{ playerId: 'cy', name: 'Cy', target: 'vote:guess', x: 0.4, y: 0.5, at }]
+  return <main class="ink-phone ink-phone--sun" style={{ height: '35rem', width: '22.5rem', margin: '3rem auto 0', minHeight: 0 }}>
+    <NowCard mine={!lead} text={lead ? 'Moon is voting: ask or guess.' : 'Vote: Ask for a clue, or Guess the word.'}>
+      <span class="chip ink-team-chip ink-team-chip--sun">Sun · Guesser</span>
+    </NowCard>
+    <div class="ink-vote">
+      {CHOICES.map(([choice, title, note]) => (
+        <VoteRow key={choice} state={ROOM} self="bo" target={`vote:${choice}`} touches={touches} onTouch={() => {}}
+          selected={!lead && choice === 'ask'} onPress={() => {}}
+          pips={<VotePips state={ROOM} votes={votes} choice={(c) => c === choice} />}>
+          <span class="ink-vote-row__title">{title}</span>
+          <span class="ink-vote-row__note">{note}</span>
+        </VoteRow>
+      ))}
+    </div>
+  </main>
+}
+
+
 export const INK_SCENARIOS: Scenario[] = [
   { id: 'ink-turn-cross', family: 'Minigames', label: 'Phantom Ink: the turn crosses', subject: '.ink-board', dials: [],
     note: 'Sun ends a clue; the light crosses to Moon’s set: Sun’s ring fades and its set dims while Moon’s set brightens and takes its ring. The headline and the strip change with it.',
@@ -66,4 +92,13 @@ export const INK_SCENARIOS: Scenario[] = [
   { id: 'ink-none', family: 'Minigames', label: 'Phantom Ink: nobody found it', subject: '.ink-board', dials: [],
     note: 'Moon ends the last clue on a full pad. Both sets dim and the word appears at once in chalk under "Nobody found it".',
     render: (lead) => <InkReplay lead={lead} from={FULL({ at: 'clue', stopped: true })} to={FULL({ at: 'over', winner: null })} /> },
+  {
+    id: 'ink-phone-turn',
+    family: 'Phone',
+    label: 'Ink: your team’s turn',
+    note: 'Waiting while Moon votes, then Sun’s turn: the now card lights in the team colour and says Your move; Bo’s vote fills Ask with a check, and Cy’s touch on Guess shows as a name in the row’s right gutter and fades, never over the label.',
+    subject: '.ink-vote',
+    dials: [],
+    render: (lead) => <InkTurn lead={lead} />,
+  },
 ]

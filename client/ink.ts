@@ -47,19 +47,59 @@ export function stepLine(frame: { step: InkStepView; turn: InkTeamName }, nameOf
   }
 }
 
-export function waitLine(step: InkStepView, turn: InkTeamName, mine: InkTeamName): string {
-  const side = turn === mine ? 'Your team' : 'Other team'
-  switch (step.at) {
-    case 'choosing': return 'Writers choosing the word'
-    case 'peekPick': return `${side} · picking a peek`
-    case 'peekWrite': return `${side} · writer peeking`
-    case 'choose': return `${side} · deciding`
-    case 'offer': return `${side} · choosing prompts`
-    case 'keep': return `${side} · writer picking`
-    case 'clue': return `${side} · writer writing`
-    case 'guess': return `${side} · guessing`
-    case 'over': return 'Game over'
+type NowFrame = { step: InkStepView; turn: InkTeamName; roster: InkRoster; me: { team: InkTeamName; role: 'writer' | 'guesser' } }
+
+export function nowLine(frame: NowFrame, playerId: string, nameOf: (id: string) => string): { mine: boolean; text: string } {
+  const s = frame.step
+  const team = TEAM_LABEL[frame.turn]
+  const ours = frame.me.team === frame.turn
+  const writer = frame.me.role === 'writer'
+  const guesser = ours && !writer
+  const turnWriter = nameOf(frame.roster[frame.turn].writer)
+  const wait = (text: string) => ({ mine: false, text })
+  const act = (text: string) => ({ mine: true, text })
+  switch (s.at) {
+    case 'choosing': {
+      const other = frame.me.team === 'sun' ? 'moon' : 'sun'
+      return writer
+        ? act(`Agree on the secret word with ${nameOf(frame.roster[other].writer)}.`)
+        : wait(`${nameOf(frame.roster.sun.writer)} and ${nameOf(frame.roster.moon.writer)} are picking the secret word.`)
+    }
+    case 'choose':
+      if (guesser) return act('Vote: Ask for a clue, or Guess the word.')
+      return wait(ours ? 'Your team is voting: ask or guess.' : `${team} is voting: ask or guess.`)
+    case 'offer':
+      if (guesser) return act(`Pick two prompts. ${turnWriter} answers one of them.`)
+      return wait(ours ? 'Your team is picking two prompts for you.' : `${team} is picking prompts.`)
+    case 'keep':
+      if (ours && writer) return act('Keep the prompt you want to answer.')
+      return wait(ours ? `${turnWriter} is choosing which of these to answer.` : `${turnWriter} is choosing a prompt.`)
+    case 'clue':
+      if (ours && writer) return act(s.stopped ? 'Stop! Finish this letter, then press Done.' : 'Write your answer, one letter at a time.')
+      if (s.stopped) return wait(ours ? `${turnWriter} is finishing the letter.` : `${team} called Stop. ${turnWriter} is finishing the letter.`)
+      if (guesser) return act('Press Stop as soon as you know the answer.')
+      return wait(`${turnWriter} is writing ${team}’s clue. You can read it too.`)
+    case 'guess':
+      if (s.holder === playerId) return act('Spell the secret word. A wrong letter ends your turn.')
+      if (guesser && s.holder === null) return act('Type the first letter to take the guess.')
+      if (guesser && s.holder) return wait(`${nameOf(s.holder)} is spelling the guess.`)
+      return wait(ours ? 'Your team is spelling the guess.' : `${team} is spelling a guess.`)
+    case 'peekPick':
+      if (guesser) return act('Pick one clue. Its writer adds a letter to it.')
+      return wait(ours ? 'Your team is picking a clue to peek.' : `${team} is picking a clue to peek.`)
+    case 'peekWrite': {
+      const peeker = frame.roster[s.team].writer
+      return peeker === playerId ? act('Add one letter to this clue, then press Done.') : wait(`${nameOf(peeker)} is adding one letter.`)
+    }
+    case 'over': return wait(s.winner ? `${TEAM_LABEL[s.winner]} wins` : 'Both teams lose')
   }
+}
+
+export function lastMiss(pad: Record<InkTeamName, InkRowView[]>, frame: { step: InkStepView; turn: InkTeamName; row: number }): { team: InkTeamName; letters: string[] } | null {
+  if (frame.step.at === 'over' || frame.step.at === 'choosing' || pad[frame.turn][frame.row]?.kind) return null
+  const team = frame.turn === 'sun' ? 'moon' : 'sun'
+  const last = pad[team].findLast((row) => row.kind !== null)
+  return last?.kind === 'guess' && last.wrong ? { team, letters: last.letters } : null
 }
 
 export const DRAFT_MS = 5_000

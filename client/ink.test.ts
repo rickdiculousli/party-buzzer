@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quantizePoint } from '../shared/protocol.ts'
-import { DRAFT_MS, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lobbyColumns, missOf, stepLine, strokePath, teamCap, TOUCH_MS, turnSteps, waitLine } from './ink.ts'
+import { DRAFT_MS, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, missOf, nowLine, stepLine, strokePath, teamCap, TOUCH_MS, turnSteps } from './ink.ts'
+import type { InkRowView, InkStepView, InkTeamName } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
 
 test('team capacity is half the room, rounded up', () => {
@@ -55,11 +56,57 @@ test('step lines name the team, the writer action, and a stopped clue', () => {
   assert.equal(stepLine({ turn: 'sun', step: { at: 'clue', stopped: true } }, nameOf), 'Sun called Stop')
 })
 
-test('an idle phone names the kind of wait, not the room detail', () => {
-  assert.equal(waitLine({ at: 'choose', canRedraw: true }, 'sun', 'sun'), 'Your team · deciding')
-  assert.equal(waitLine({ at: 'choose', canRedraw: true }, 'sun', 'moon'), 'Other team · deciding')
-  assert.equal(waitLine({ at: 'clue', stopped: false }, 'sun', 'moon'), 'Other team · writer writing')
-  assert.equal(waitLine({ at: 'keep' }, 'moon', 'moon'), 'Your team · writer picking')
+const ROSTER = { sun: { writer: 'ivy', guessers: ['bo', 'cy'] }, moon: { writer: 'lux', guessers: ['rex'] } }
+const NAMES: Record<string, string> = { ivy: 'Ivy', bo: 'Bo', cy: 'Cy', lux: 'Lux', rex: 'Rex' }
+const now = (step: InkStepView, playerId: string, turn: InkTeamName = 'sun') => {
+  const team = playerId === 'lux' || playerId === 'rex' ? 'moon' : 'sun'
+  const role = playerId === 'ivy' || playerId === 'lux' ? 'writer' : 'guesser'
+  const line = nowLine({ step, turn, roster: ROSTER, me: { team, role } }, playerId, (id) => NAMES[id])
+  return `${line.mine ? 'act' : 'wait'}: ${line.text}`
+}
+
+test('the now card tells each seat whether to act and what to do, on turn and off', () => {
+  const cases: [InkStepView, string, string][] = [
+    [{ at: 'choosing' }, 'ivy', 'act: Agree on the secret word with Lux.'],
+    [{ at: 'choosing' }, 'bo', 'wait: Ivy and Lux are picking the secret word.'],
+    [{ at: 'choose', canRedraw: true }, 'bo', 'act: Vote: Ask for a clue, or Guess the word.'],
+    [{ at: 'choose', canRedraw: true }, 'ivy', 'wait: Your team is voting: ask or guess.'],
+    [{ at: 'choose', canRedraw: true }, 'rex', 'wait: Sun is voting: ask or guess.'],
+    [{ at: 'choose', canRedraw: true }, 'lux', 'wait: Sun is voting: ask or guess.'],
+    [{ at: 'offer' }, 'bo', 'act: Pick two prompts. Ivy answers one of them.'],
+    [{ at: 'offer' }, 'ivy', 'wait: Your team is picking two prompts for you.'],
+    [{ at: 'offer' }, 'rex', 'wait: Sun is picking prompts.'],
+    [{ at: 'keep' }, 'ivy', 'act: Keep the prompt you want to answer.'],
+    [{ at: 'keep' }, 'bo', 'wait: Ivy is choosing which of these to answer.'],
+    [{ at: 'keep' }, 'lux', 'wait: Ivy is choosing a prompt.'],
+    [{ at: 'clue', stopped: false }, 'ivy', 'act: Write your answer, one letter at a time.'],
+    [{ at: 'clue', stopped: false }, 'bo', 'act: Press Stop as soon as you know the answer.'],
+    [{ at: 'clue', stopped: false }, 'rex', 'wait: Ivy is writing Sun’s clue. You can read it too.'],
+    [{ at: 'clue', stopped: true }, 'ivy', 'act: Stop! Finish this letter, then press Done.'],
+    [{ at: 'clue', stopped: true }, 'cy', 'wait: Ivy is finishing the letter.'],
+    [{ at: 'clue', stopped: true }, 'lux', 'wait: Sun called Stop. Ivy is finishing the letter.'],
+    [{ at: 'guess', holder: 'bo' }, 'bo', 'act: Spell the secret word. A wrong letter ends your turn.'],
+    [{ at: 'guess', holder: null }, 'cy', 'act: Type the first letter to take the guess.'],
+    [{ at: 'guess', holder: 'bo' }, 'cy', 'wait: Bo is spelling the guess.'],
+    [{ at: 'guess', holder: 'bo' }, 'ivy', 'wait: Your team is spelling the guess.'],
+    [{ at: 'guess', holder: null }, 'rex', 'wait: Sun is spelling a guess.'],
+    [{ at: 'peekPick', targets: [] }, 'bo', 'act: Pick one clue. Its writer adds a letter to it.'],
+    [{ at: 'peekPick', targets: [] }, 'ivy', 'wait: Your team is picking a clue to peek.'],
+    [{ at: 'peekPick', targets: [] }, 'lux', 'wait: Sun is picking a clue to peek.'],
+    [{ at: 'peekWrite', team: 'moon', row: 0 }, 'lux', 'act: Add one letter to this clue, then press Done.'],
+    [{ at: 'peekWrite', team: 'moon', row: 0 }, 'ivy', 'wait: Lux is adding one letter.'],
+    [{ at: 'peekWrite', team: 'moon', row: 0 }, 'bo', 'wait: Lux is adding one letter.'],
+  ]
+  for (const [step, player, want] of cases) assert.equal(now(step, player), want, `${step.at} for ${player}`)
+})
+
+test('a missed guess is reported until the next team commits its row', () => {
+  const row = (over: Partial<InkRowView> = {}): InkRowView => ({ kind: null, strokes: [], letters: [], strikes: [], ended: false, ...over })
+  const pad = { sun: [row({ kind: 'clue' }), row({ kind: 'guess', letters: ['P', 'I', 'C', 'Z'], wrong: true, ended: true }), row()], moon: [row({ kind: 'clue' }), row()] }
+  const choose: InkStepView = { at: 'choose', canRedraw: true }
+  assert.deepEqual(lastMiss(pad, { step: choose, turn: 'moon', row: 1 }), { team: 'sun', letters: ['P', 'I', 'C', 'Z'] })
+  assert.equal(lastMiss({ ...pad, moon: [row({ kind: 'clue' }), row({ kind: 'clue' })] }, { step: { at: 'clue', stopped: false }, turn: 'moon', row: 1 }), null)
+  assert.equal(lastMiss({ sun: [row({ kind: 'clue' })], moon: [row()] }, { step: choose, turn: 'moon', row: 0 }), null)
 })
 
 test('a guess names its holder, or the team while it is open', () => {

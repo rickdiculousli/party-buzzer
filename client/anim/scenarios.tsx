@@ -23,8 +23,8 @@ import { RevealPicture, RevealStakes } from '../RevealPicture.tsx'
 import type { RevealWall } from '../../shared/wall.ts'
 import { LIFTS, PILL_CAP } from '../reactions.ts'
 import { PHONE_SCENARIOS } from './phone-scenarios.tsx'
-import { STAGE_SCENARIOS } from './stage-scenarios.tsx'
 import { INK_SCENARIOS } from './ink-scenarios.tsx'
+import { STAGE_SCENARIOS } from './stage-scenarios.tsx'
 
 export type Dial =
   | { var: string; label: string; min: number; max: number; step: number; unit: string }
