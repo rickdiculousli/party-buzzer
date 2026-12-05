@@ -3181,6 +3181,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-points .stack, .sketch-chat__list { opacity: 0.6; }
 .sketch-plate__place, .sketch-plate.is-rest:not(.is-few) { color: color-mix(in srgb, var(--chalk) 60%, var(--stage)); }
 .sketch-choose__name { margin: 0; max-width: 100cqw; font: 800 min(var(--t-hero), 100cqw * 0.92 / (var(--chars) * 0.52 + 0.3))/0.86 var(--display); letter-spacing: var(--track-hero); overflow-wrap: anywhere; }
+.sketch-points .stack { font-size: clamp(0.85rem, min(2vw, 3.5vh, (100vh - 17rem) / var(--n, 6) / 1.9), 2.4rem); }
 .sketch-choose__line { margin: 0; display: flex; align-items: baseline; gap: var(--s4); padding: 0.2em 0.6em; border-radius: var(--r-md); background: var(--panel); box-shadow: inset 0 0 0 1px var(--rule); font: 600 var(--t-xl)/1 var(--display); color: var(--chalk); }
 .sketch-choose__clock { min-width: 2ch; font-weight: 800; color: var(--cyan); }
 .sketch-results :is(.board__hero.is-awarded, .board__answer) { color: var(--brass-lit); --fx-color: var(--brass-lit); }
