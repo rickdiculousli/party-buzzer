@@ -3015,6 +3015,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-write__buttons { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .ink-offer { display: grid; gap: var(--s2); }
 .ink-offer > .ink-card { width: 100%; min-height: 3.5rem; align-content: center; text-align: left; }
+.ink-offer > div.ink-card { min-height: 0; background: none; border: 0; border-left: 2px solid var(--rule); border-radius: 0; }
 .ink-phone__role { display: grid; gap: var(--s2); justify-items: start; }
 .ink-phone__secret { margin-left: auto; display: inline-grid; justify-items: end; gap: 2px; font: 800 var(--t-lg)/1 var(--display); color: var(--chalk); text-transform: uppercase; letter-spacing: 0.03em; }
 .ink-phone__secret-label { font: 600 var(--t-xs)/1 var(--mono); letter-spacing: var(--track-label); color: var(--dim); }
