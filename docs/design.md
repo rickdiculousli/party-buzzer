@@ -1460,7 +1460,8 @@ for a beat, then pops away there (`fx-poof`); there is no discard pile on
 the table and no folded card rests by the pot row. Every card is pitched
 from the dealer puck, the dealer's place, never from the room's edge, so a
 dealt card never crosses a name; before a button is out the deal comes from
-the top of the betting line. Bets slide to the line and are
+the top of the betting line. A card waiting for its pitch is not shown, so the
+only backs by a seat are its own landed cards and a card leaving the puck. Bets slide to the line and are
 swept into the pot as a street closes; the pot slides to the winner. A swept
 bet and the winner's pile bow round the board
 cards (the winner's pile also round the winner's hole cards) instead of
@@ -1590,8 +1591,13 @@ The hand after the bust that leaves two, the finalists glide to the ends and
 the out seats to the rail over `HEADS_UP_GLIDE_MS` (600 ms, placed at once
 under reduced motion); the bust stamp stays at the old seat until its hand
 ends. The blinds slide in and the deal goes out after the glide: `dealTimes`
-starts that hand's schedule at the glide's end and fits it in the rest of the
-deal span the server times, on the board and the phone alike.
+starts that hand's schedule at the glide's end and lets its last pitch run one
+dealer gap past the usual deal span, still inside the deal phase the server
+times, so the far seat's first card lies still before its second arrives; the
+board and the phone read the same schedule. In this layout a bet's chips sit
+under the seat's cards on the board's lower side, with the amount beneath
+them, and the dealer puck sits above the cards, so the lane from the puck to
+either pair crosses no chips, name or amount.
 The call: "Heads up" lands in the call slot, and under it, at the centre, the
 two names stand large (two thirds of the hero's size, display face), each in
 its colour and on its own player's side of a small "v". The title fades when

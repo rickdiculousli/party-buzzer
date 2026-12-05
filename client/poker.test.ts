@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { PokerFeedEntry, PokerSeatView } from '../shared/protocol.ts'
 import { showdownBustMs, allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, HEADS_UP_GLIDE_MS, RAIL, seatPlaces, seatPositions, showsRight, stackShown, toAct, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
-import { POKER_SHOWDOWN_MS, pokerDealSpan } from '../shared/protocol.ts'
+import { POKER_DEAL, POKER_SHOWDOWN_MS, pokerDealSpan } from '../shared/protocol.ts'
 
 function line(dx: number, dy: number, ms: number, t0 = 0): TracePoint[] {
   const steps = Math.max(1, Math.round(ms / 10))
@@ -144,12 +144,12 @@ test('dealTimes deals clockwise from left of the button, skipping busted seats, 
   assert.deepEqual(dealTimes([seat(false), seat(true), seat(false, true), seat(false)], 7), times)
 })
 
-test('a deal that waits for the heads-up glide still pitches its last card inside the deal span', () => {
+test('a deal that waits for the heads-up glide pitches its last card within one dealer gap of the deal span', () => {
   const seat = (button: boolean, busted = false) => ({ button, busted }) as PokerSeatView
   const seats = [seat(false, true), seat(true), seat(false), seat(false, true)]
   const all = [...dealTimes(seats, 31, HEADS_UP_GLIDE_MS).values()].flat()
   assert.equal(Math.min(...all), HEADS_UP_GLIDE_MS)
-  assert.ok(Math.max(...all) <= pokerDealSpan(2) + 1e-9)
+  assert.ok(Math.max(...all) <= pokerDealSpan(2) + POKER_DEAL.gapMs + 1e-9)
   assert.deepEqual([...dealTimes(seats, 31, HEADS_UP_GLIDE_MS).keys()], [...dealTimes(seats, 31).keys()])
 })
 

@@ -167,8 +167,8 @@ export const fitFlight = (cue: Cue, airMs: number) => {
 }
 const transformOf = (p: Pose, lift = 0) => `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) rotate(${p.rot}deg) scale(${1 + lift})`
 
-export function Piece({ pose, frames, delay = 0, done, sound, class: cls = '', children }: {
-  pose: Pose; frames?: Frame[] | null; delay?: number; done?: () => void; sound?: PieceSound; class?: string; children: ComponentChildren
+export function Piece({ pose, frames, delay = 0, done, sound, hiddenFirst, class: cls = '', children }: {
+  pose: Pose; frames?: Frame[] | null; delay?: number; done?: () => void; sound?: PieceSound; hiddenFirst?: boolean; class?: string; children: ComponentChildren
 }) {
   const el = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -184,6 +184,7 @@ export function Piece({ pose, frames, delay = 0, done, sound, class: cls = '', c
       return run
     }
     const run = launch(node, samples.map((f) => ({ transform: transformOf(f, f.lift), offset: f.t / total })))
+    if (hiddenFirst && delay > 0) runs.push(node.animate({ opacity: [0, 0] }, { duration: delay }))
     const levels = frames.filter((f, i) => f.z !== undefined && (i === 0 || f.z !== frames[i - 1].z))
     if (levels.length) launch(node, [...levels.map((f) => ({ zIndex: f.z!, offset: f.t / total, easing: 'steps(1, end)' })),
       { zIndex: levels.at(-1)!.z!, offset: 1 }])

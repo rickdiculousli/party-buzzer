@@ -37,6 +37,7 @@ const BET_LANE = { from: 0.6, to: 0.85, top: 0.5 }
 const PILE = { x: 1, y: 0.3, slot: 2.2 }
 const AMOUNT = { vw: 0.025, min: 24, max: 48, advance: 0.6, stack: 0.3, step: 0.032, pad: 0.25, beside: 0.45 }
 const PUCK = { beside: 1.2, ahead: 0.3 }
+const FACING_BET = { inward: 0.2, below: 1.45 }
 const DEAL_IN = 0.8
 const KEEP_CLEAR = { across: 4, along: 1.6 }
 
@@ -204,15 +205,20 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     return Math.hypot(centre.x - spots[i].x, centre.y - spots[i].y) - 1 / Math.hypot(u.x / lineRx, u.y / lineRy)
   }
   const laneOf = (i: number) => inward(i).y > BET_LANE.top ? 0 : Math.min(1, Math.max(0, (inward(i).across - BET_LANE.from) / (BET_LANE.to - BET_LANE.from)))
+  const duo = seats.filter((seat) => !seat.busted).length === 2
   const betOf = (i: number) => {
     const u = inward(i)
+    if (duo) {
+      const { x, y } = holeOf(i, 0)
+      return { x: x + 0.14 * cardW + u.x * cardW * FACING_BET.inward, y: y + cardW * FACING_BET.below }
+    }
     const side = besideOf(i)
     const t = laneOf(i)
     const reach = Math.min(into(i, HOLE_IN), lineAt(i) - cardW * BET_CLEAR) * (1 - t) + (lineAt(i) + cardW * BET_IN) * t
     const beside = cardW * BET_BESIDE * (1 - t)
     return { x: spots[i].x + u.x * reach + side.x * beside, y: spots[i].y + u.y * reach + side.y * beside }
   }
-  const amountSide = (i: number) => laneOf(i) < 0.5 ? (outOf(i) < 0 ? 'left' : 'right') : inward(i).y < 0 ? 'above' : 'below'
+  const amountSide = (i: number) => duo ? 'below' : laneOf(i) < 0.5 ? (outOf(i) < 0 ? 'left' : 'right') : inward(i).y < 0 ? 'above' : 'below'
   type Area = { left: number; right: number; top: number; bottom: number; gap?: number }
   const amountOptions = (i: number, amount: number, chips: number) => {
     const side = amountSide(i)
@@ -260,7 +266,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     const u = inward(i)
     const down = Math.sign(spots[i].y - centre.y) || 1
     const f = (Math.sign(u.x) || 1) * down
-    const away = laneOf(i) < 0.5 ? { x: -outOf(i), y: 0 } : { x: -u.y * f, y: u.x * f }
+    const away = duo ? { x: 0, y: -1 } : laneOf(i) < 0.5 ? { x: -outOf(i), y: 0 } : { x: -u.y * f, y: u.x * f }
     const { x, y } = holeOf(i, 0)
     return { x: x + away.x * cardW * PUCK.beside + u.x * cardW * PUCK.ahead, y: y + away.y * cardW * PUCK.beside + u.y * cardW * PUCK.ahead }
   }
@@ -553,7 +559,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
               <PlayingCard card={card} up hinge={shown.hinge} class={five.size ? (won && five.has(card) ? 'poker-card--win' : won ? '' : 'poker-card--lost') : ''} />
             </Piece>
           }
-          return <Piece key={`${poker.handNo}-${i}-${k}`} pose={holeOf(i, k)} frames={frames} delay={delay ?? 0} sound={k ? DEALT_SECOND : DEALT} class={frames ? 'poker-piece--dealt' : ''}>
+          return <Piece key={`${poker.handNo}-${i}-${k}`} pose={holeOf(i, k)} frames={frames} delay={delay ?? 0} hiddenFirst sound={k ? DEALT_SECOND : DEALT} class={frames ? 'poker-piece--dealt' : ''}>
             <PlayingCard card={card} up={!!card} class={card && five.size ? (won && five.has(card) ? 'poker-card--win' : won ? '' : 'poker-card--lost') : ''} />
           </Piece>
         }))}
@@ -579,11 +585,11 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
             const pushed = pot.current.landing.length || !payingNow.current ? [] : pushPot()
             setGhosts((all) => [...all.filter((other) => other.key !== g.key), ...sent, ...pushed])
           }
-          return <Piece key={g.key} pose={g.pose} frames={g.frames} delay={g.delay} sound={g.sound} done={arrived}>
+          return <Piece key={g.key} pose={g.pose} frames={g.frames} delay={g.delay} hiddenFirst sound={g.sound} done={arrived}>
             {g.kind === 'fold'
               ? <span class={`poker-fold ${g.popping ? 'fx-poof' : ''}`} onAnimationEnd={g.popping ? gone : undefined}><PlayingCard card={null} up={false} /></span>
               : g.kind === 'bet'
-                ? <span class={`poker-bet ${g.delay ? 'fx-fade' : ''}`} style={{ '--fx-delay': g.delay ? `${g.delay}ms` : undefined }}><ChipStack chips={g.chips} held={g.held} /><span class="poker-bet__amount" style={{ visibility: 'hidden' }}>{seats[g.seat!]?.bet.toLocaleString()}</span></span>
+                ? <span class="poker-bet"><ChipStack chips={g.chips} held={g.held} /><span class="poker-bet__amount" style={{ visibility: 'hidden' }}>{seats[g.seat!]?.bet.toLocaleString()}</span></span>
                 : g.corral
                   ? <Corral stacks={g.corral} at={g.pose} lamp={centre} chipW={chipW} />
                   : <ChipStack amount={g.amount} chips={g.chips} held={g.held} pending={g.pending} />}

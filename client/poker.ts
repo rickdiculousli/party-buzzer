@@ -68,7 +68,7 @@ export function dealTimes(seats: PokerSeatView[], handNo: number, after = 0): Ma
   const live = seats.map((seat, i) => ({ seat, i })).filter(({ seat }) => !seat.busted)
   const start = Math.max(0, live.findIndex(({ i }) => i > buttonAt))
   const order = [...live.slice(start), ...live.slice(0, start)].map(({ i }) => i)
-  const window = Math.max(0, pokerDealSpan(order.length) - after)
+  const window = after ? pokerDealSpan(order.length) + POKER_DEAL.gapMs - after : pokerDealSpan(order.length)
   const schedule = dealSchedule(order.length, POKER_DEAL.gapMs, POKER_DEAL.roundMs, window, mulberry32(seedOf(handNo, 'deal'))).map((t) => t + after)
   return new Map(order.map((i, at) => [i, [schedule[at], schedule[order.length + at]]]))
 }
