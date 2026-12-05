@@ -768,6 +768,9 @@ export function scoresStep(beat: ScoresClock, elapsedMs: number): { step: Scores
   return { step: 'over', until: Infinity }
 }
 
+export const scoresStepAt = (beat: ScoresBeat | undefined, now: number | undefined): ScoresStep | 'over' =>
+  beat && now !== undefined ? scoresStep(beat, now - beat.at).step : 'over'
+
 export function scoresStart(beat: ScoresClock, step: ScoresStep | 'over'): number {
   const steps = stepsOf(beat)
   let at = 0

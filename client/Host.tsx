@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { useOpen, useSocket } from './useSocket.ts'
+import { useOpen, useScores, useSocket } from './useSocket.ts'
 import { REFUSAL_TEXT } from './ui.ts'
 import { HostGames, HostPlayers } from './HostSetup.tsx'
 import type { HostAction, State } from '../shared/protocol.ts'
@@ -45,6 +45,7 @@ export function Host() {
   if (!offline) lostAt.current = 0
   else if (!lostAt.current) lostAt.current = Date.now()
 
+  useScores(state?.scoresBeat, now, true)
   const moves: Moves = state ? goOf(state, { open, now: now(), pick }) : { also: [], unready: [] }
   const wake = `${moves.primary?.id ?? ''}|${state?.round.order[0]?.playerId ?? ''}`
   const woke = useRef({ key: '', at: 0 })
@@ -153,7 +154,7 @@ export function Host() {
 
   if (!state) return <main class="desk"><p class="muted">Connecting…</p></main>
 
-  const board = deskBoardOf(state, open)
+  const board = deskBoardOf(state, open, now())
   const card = deskNowOf(state, moves, board, now())
   const hostFrame = minigameFrame?.role === 'host' && minigameFrame.matchId === state.minigame?.matchId ? minigameFrame : null
   const cast = deskCastOf(state, hostFrame?.rows ?? null)

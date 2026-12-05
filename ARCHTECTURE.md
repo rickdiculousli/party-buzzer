@@ -629,7 +629,9 @@ and says why before a press. It never decides legality itself:
 `refuses(startMinigame)` asks each minigame's start rule (`START_RULES`, the
 same functions the definitions' `startable` hooks use; Sketch adds its word
 count, which only the server knows). `goOf` takes the browser's `open` and
-`now`, because two goes depend on the clock: the finale has no go while its
+`now`, because three goes depend on the clock: a scores beat stands in front
+of the next moment only while its clock runs (`scoresStepAt`, the step the
+board computes; `deskBoardOf` takes the same `now`), the finale has no go while its
 podium runs, and a stalled room (`stalled`: buzzers open for `STALL_MS` with
 no buzz, no reader and no answer window) has Time up as its go instead of a
 wait. `willSeat` (whether the duel vote has a pair) lives there because the

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FINALE_SCHEDULE, SCORES_SCHEDULE, countSlotMs, finaleCalled, finaleStep, finaleTiers, groovesAt, lastUp, mine, momentOf, phoneOf, scoresLeft, scoresOf, scoresStep, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
+import { FINALE_SCHEDULE, SCORES_SCHEDULE, countSlotMs, finaleCalled, finaleStep, finaleTiers, groovesAt, lastUp, mine, momentOf, phoneOf, scoresLeft, scoresOf, scoresStep, scoresStepAt, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
 import type { State } from './protocol.ts'
 
 const LOCAL: Local = { open: false, settled: true, retired: false }
@@ -1108,6 +1108,17 @@ function beaten(scores: Record<string, number>, gains: Record<string, number>, w
   s.scoresBeat = { id: 'beat', at: 10_000, game: 'trivia', gains, winners }
   return s
 }
+
+test('a scores beat stands in front of a duel that opens with the next block only while its clock runs', () => {
+  const s = room()
+  s.duel = { rule: 'vote', pool: [{ playerId: 'a', votes: ['b'], in: true }], missed: [] }
+  s.scoresBeat = { id: 'beat', at: 10_000, game: 'trivia', gains: { a: 100 }, winners: [] }
+  const at = (now: number | undefined) => momentOf(s, { ...LOCAL, scoresStep: scoresStepAt(s.scoresBeat, now) })
+  assert.equal(at(10_000), 'block:scores')
+  assert.equal(at(10_000 + scoresLeft(s.scoresBeat, 10_000) - 1), 'block:scores')
+  assert.equal(at(10_000 + scoresLeft(s.scoresBeat, 10_000)), 'duel:nominating')
+  assert.equal(at(undefined), 'duel:nominating', 'a reader with no clock never holds the beat up')
+})
 
 test('the scores beat runs rows, count, climb and call, or rows and call when the block paid nothing', () => {
   const { rows, climb, call } = SCORES_SCHEDULE
