@@ -95,6 +95,9 @@ export function stepLine(v: Pick<SketchShared, 'step' | 'drawer' | 'end'>, nameO
   }
 }
 
+export type RevealTone = 'won' | 'none' | 'pass'
+export const revealTone = (v: Pick<SketchShared, 'end' | 'correct'>): RevealTone => v.correct.length ? 'won' : v.end === 'pass' ? 'pass' : 'none'
+
 export function revealStamp(v: Pick<SketchShared, 'end' | 'correct'>): string {
   if (v.correct.length) return `${v.correct.length} got it`
   return v.end === 'pass' ? 'Passed' : 'Nobody'

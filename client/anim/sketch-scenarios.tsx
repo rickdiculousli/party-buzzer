@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { InkStrokeView, SketchCorrect } from '../../shared/protocol.ts'
-import { SketchChat, SketchClock, SketchGot, SketchInk, SketchRail } from '../SketchParts.tsx'
+import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchRail } from '../SketchParts.tsx'
+import type { RevealTone } from '../sketch.ts'
 import type { Scenario } from './scenarios.tsx'
 
 const HOUSE: InkStrokeView[] = [
@@ -48,23 +49,40 @@ function useClock(lead: boolean): { endsAt: number; at: number } {
   return clock
 }
 
-function Wall({ correct, pulse, clock }: { correct: SketchCorrect[]; pulse: number; clock: { endsAt: number; at: number } }) {
+const WORD = 'lighthouse'
+const BLANKS = '__g_______'
+const drawer = <span class="sketch-name" style={{ '--id': colorOf('eve') }}>Eve</span>
+
+function Wall({ correct, pulse, clock, reveal }: { correct: SketchCorrect[]; pulse: number; clock: { endsAt: number; at: number }; reveal?: RevealTone }) {
   const left = Math.max(0, Math.ceil((clock.endsAt - clock.at) / 1000))
   return (
     <div class="board__wall sketch-wall" style={{ height: '36rem', width: '100%', padding: 'var(--s4)' }}>
       <div class="sketch-stage">
-        <div class="sketch-frame" data-left={Math.min(left, 6)}>
+        <div class={reveal ? `sketch-frame is-${reveal}` : 'sketch-frame'} data-left={reveal ? undefined : Math.min(left, 6)}>
           <div class="sketch-head">
-            <p class="sketch-who"><span class="sketch-name" style={{ '--id': colorOf('eve') }}>Eve</span> draws</p>
-            <SketchClock endsAt={clock.endsAt} serverTime={clock.at} live />
+            <p class="sketch-who">{drawer} {reveal ? 'drew' : 'draws'}</p>
+            <Blanks text={BLANKS} word={reveal && WORD} />
+            <SketchClock endsAt={clock.endsAt} serverTime={clock.at} live={!reveal} />
           </div>
           <div class="sketch-easel">
             <SketchInk strokes={HOUSE} live={null} />
-            {pulse > 0 && <span key={pulse} class="sketch-easel__pulse fx-fade fx-fade--out" aria-hidden="true" />}
+            {pulse > 0 && !reveal && <span key={pulse} class="sketch-easel__pulse fx-fade fx-fade--out" aria-hidden="true" />}
+            {reveal && <div class="sketch-call">
+              {reveal === 'won' && <p class="board__award">{correct.length} got it</p>}
+              {reveal === 'none' && <p class="board__award is-neg">Nobody got it</p>}
+              {reveal === 'pass' && <p class="sketch-call__line">{drawer} passed</p>}
+              <p class={reveal === 'won' ? 'board__hero is-awarded sketch-call__word' : 'board__hero board__hero--toned sketch-call__word'} style={{ '--chars': WORD.length }}>{WORD}</p>
+            </div>}
           </div>
-          <SketchRail turn={`anim:${clock.endsAt}`} endsAt={clock.endsAt} serverTime={clock.at} now={() => performance.now()} drawMs={DRAW_MS} live />
+          <SketchRail turn={`anim:${clock.endsAt}`} endsAt={clock.endsAt} serverTime={clock.at} now={() => performance.now()} drawMs={DRAW_MS} live={!reveal} />
           <div class="sketch-side">
-            <SketchGot correct={correct} guessers={GUESSERS} nameOf={nameOf} colorOf={colorOf} />
+            <SketchGot
+              correct={correct}
+              guessers={GUESSERS}
+              nameOf={nameOf}
+              colorOf={colorOf}
+              payout={reveal && { drawer: 'eve', points: Math.round(100 * correct.length / GUESSERS.length), end: reveal === 'won' ? 'timeup' : reveal === 'none' ? 'timeup' : 'pass' }}
+            />
             <SketchChat turn="anim" misses={MISSES} nameOf={nameOf} colorOf={colorOf} />
           </div>
         </div>
@@ -79,6 +97,11 @@ function GotRun({ lead }: { lead: boolean }) {
   return <Wall correct={correct} pulse={n} clock={useClock(true)} />
 }
 
+function Reveal({ lead, tone }: { lead: boolean; tone: RevealTone }) {
+  const correct = tone === 'won' ? GUESSERS.slice(0, 3).map((player, i) => ({ seq: 10 + i, player, ms: 4_000 + i * 3_100, points: 92 - i * 9 })) : []
+  return <Wall correct={correct} pulse={0} clock={useClock(true)} reveal={lead ? undefined : tone} />
+}
+
 function LastSeconds({ lead }: { lead: boolean }) {
   return <Wall correct={[]} pulse={0} clock={useClock(lead)} />
 }
@@ -89,7 +112,7 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     family: 'Sketch',
     label: 'Five right guesses in two seconds',
     note: 'Each right guess stamps its plate into the got-it rail (fx-rubber-stamp) and pulses the easel gold once (fx-fade--out on a brass border and glow). Plates take reserved slots, so none waits, none is cut short and the rail never shifts; the dashed slot under them names who is still guessing.',
-    subject: '.sketch-plate',
+    subject: '.sketch-plate, .sketch-easel',
     dials: [
       { var: '--strike-dur', label: 'Strike', min: 80, max: 900, step: 10, unit: 'ms' },
       { var: '--strike-scale', label: 'From scale', min: 1, max: 3, step: 0.05, unit: '' },
@@ -102,7 +125,7 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     family: 'Sketch',
     label: 'The last seconds of a drawing',
     note: 'The clock numeral sits at the right of the head row in cyan and the rail drains under the picture on one linear animation started from the time left. On 5, 4, 3, 2 and 1 the numeral beats (board-beat, as the quiz countdown does), and from 3 the numeral and the rail turn tally. Under reduced motion the rail is set from each frame instead.',
-    subject: '.sketch-clock',
+    subject: '.sketch-clock, .sketch-rail',
     dials: [
       { var: '--count-beat-dur', label: 'Beat', min: 100, max: 1000, step: 10, unit: 'ms' },
       { var: '--count-beat-amp', label: 'Beat scale', min: 1, max: 1.4, step: 0.01, unit: '' },
@@ -110,4 +133,21 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     sound: 'tick-last',
     render: (lead) => <LastSeconds lead={lead} />,
   },
+  ...([
+    ['won', 'somebody got it', 'The word slams over the lower picture in brass under its stamp ("3 got it"), the head row\'s blanks fill with its letters in the same moment, the easel border turns brass, and about 400 ms later the drawer\'s plate stamps into the rail under the guessers\' plates; those who missed are one dim line.'],
+    ['none', 'nobody got it', 'No gold anywhere: the word in plain chalk, a red "Nobody got it" stamp, a red easel border, and everyone named as missed.'],
+    ['pass', 'the drawer passed', 'No gold and no red: the word in plain chalk under a dim "Eve passed" line.'],
+  ] as const).map(([tone, label, note]): Scenario => ({
+    id: `sketch-reveal-${tone}`,
+    family: 'Sketch',
+    label: `Reveal: ${label}`,
+    note: `${note} The picture keeps its place and size.`,
+    subject: '.sketch-call, .sketch-blanks, .sketch-plate.is-drawer',
+    dials: [
+      { var: '--slam-dur', label: 'Slam', min: 60, max: 800, step: 10, unit: 'ms' },
+      { var: '--strike-dur', label: 'Strike', min: 80, max: 900, step: 10, unit: 'ms' },
+    ],
+    sound: tone === 'won' ? 'sketch-timeup' : tone === 'none' ? 'sketch-timeup' : 'sketch-pass',
+    render: (lead) => <Reveal lead={lead} tone={tone} />,
+  })),
 ]

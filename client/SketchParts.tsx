@@ -2,11 +2,11 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { MAX_STROKE_POINTS, quantizePoint, type InkPoint, type InkStrokeView } from '../shared/protocol.ts'
 import { DRAFT_MS, FORCE_MS, draftClear, draftStroke, draftUndo, liveDraft, strokePath, type InkDraft } from './ink.ts'
-import { HoldButton } from './InkParts.tsx'
+import { HoldButton, PenIcon } from './InkParts.tsx'
 import { CHAT_SLIDE_MS, DENSE_FROM, LAST_SECONDS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtTime, ordinal, pushChat, secondsLeft, whoLine, wipeCut, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
 import { play } from './sound.ts'
 import { CountUp, ScoreChange, reduced, useFlip } from './fx.tsx'
-import type { SketchCorrect, SketchMiss } from '../shared/protocol.ts'
+import type { SketchCorrect, SketchEnd, SketchMiss } from '../shared/protocol.ts'
 import { JoinCode } from './JoinCode.tsx'
 
 const W = 400
@@ -40,11 +40,14 @@ export function useSketchCues(frame: SketchView | null, who: string | null) {
   }, [frame, who])
 }
 
-export function Blanks({ text, class: cls = '' }: { text: string; class?: string }) {
-  return <p class={`sketch-blanks ${cls}`} aria-label={`${text.split('_').length - 1} letters hidden`}>
+export function Blanks({ text, word, class: cls = '' }: { text: string; word?: string; class?: string }) {
+  const letters = word ? [...word] : []
+  return <p class={`sketch-blanks ${cls}`} aria-label={word ?? `${text.split('_').length - 1} letters hidden`}>
     {[...text].map((ch, i) => ch === ' '
       ? <span key={i} class="sketch-blanks__gap" />
-      : <span key={i} class="sketch-blanks__slot">{ch === '_' ? '' : ch}</span>)}
+      : ch === '_' && letters[i]
+        ? <span key={`${i}:${letters[i]}`} class="sketch-blanks__slot is-filled fx-pop">{letters[i]}</span>
+        : <span key={i} class="sketch-blanks__slot">{ch === '_' ? '' : ch}</span>)}
   </p>
 }
 
@@ -180,14 +183,16 @@ export function SketchChat({ turn, misses, nameOf, colorOf }: {
   </div>
 }
 
-export function SketchGot({ correct, guessers, nameOf, colorOf }: {
+export function SketchGot({ correct, guessers, nameOf, colorOf, payout }: {
   correct: SketchCorrect[]
   guessers: string[]
   nameOf: (id: string) => string
   colorOf: (id: string) => string
+  payout?: { drawer: string; points: number; end: SketchEnd | null }
 }) {
   const got = new Set(correct.map((c) => c.player))
-  const rest = whoLine(guessers.filter((id) => !got.has(id)).map(nameOf), 'still guessing')
+  const open = guessers.filter((id) => !got.has(id)).map(nameOf)
+  const rest = !payout ? whoLine(open, 'still guessing') : payout.end === 'timeup' ? whoLine(open, 'missed') : null
   return <div class={`sketch-got${guessers.length >= DENSE_FROM ? ' is-dense' : ''}`} style={{ '--slots': guessers.length + 1 }} data-review-id="sketch:got">
     <p class="eyebrow">Got it · {correct.length} of {guessers.length}</p>
     <ol class="sketch-got__list">
@@ -197,6 +202,12 @@ export function SketchGot({ correct, guessers, nameOf, colorOf }: {
         <span class="sketch-plate__ms readout readout--ms">{fmtTime(c.ms)}</span>
         <span class="sketch-plate__pts readout">+{c.points}</span>
       </li>)}
+      {payout && payout.points > 0 && <li key="drawer" class="sketch-plate is-drawer fx-rubber-stamp">
+        <span class="sketch-plate__place"><PenIcon /></span>
+        <span class="sketch-plate__name sketch-name" style={{ '--id': colorOf(payout.drawer) }}>{nameOf(payout.drawer)}</span>
+        <span class="sketch-plate__ms">drew</span>
+        <span class="sketch-plate__pts readout">+{payout.points}</span>
+      </li>}
       {rest && <li key="rest" class="sketch-plate is-rest">{rest}</li>}
     </ol>
   </div>

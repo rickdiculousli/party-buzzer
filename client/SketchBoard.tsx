@@ -2,7 +2,7 @@ import type { MinigameBoardProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { useRef } from 'preact/hooks'
 import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchRail, SketchStandings, useSketchCues, useSketchStrokes, type SketchRow } from './SketchParts.tsx'
-import { SKETCH_RULES, revealStamp, secondsLeft } from './sketch.ts'
+import { SKETCH_RULES, revealTone, secondsLeft } from './sketch.ts'
 import { Countdown } from './Countdown.tsx'
 import { colorForPlayer, playerName, setlistPosition, standings } from './ui.ts'
 
@@ -59,6 +59,7 @@ export function SketchBoard({ state, frame, now, join }: MinigameBoardProps) {
   const drawer = <span class="sketch-name" style={{ '--id': colorForPlayer(state, sketch.drawer) }}>{nameOf(sketch.drawer)}</span>
   const guessers = Object.keys(sketch.scores).filter((id) => id !== sketch.drawer)
   const turnKey = `${sketch.matchId}:${sketch.turn}`
+  const tone = revealTone(sketch)
   const newest = Math.max(0, ...sketch.correct.map((c) => c.seq))
   if (seen.current.turn !== turnKey) seen.current = { turn: turnKey, seq: newest }
 
@@ -79,21 +80,31 @@ export function SketchBoard({ state, frame, now, join }: MinigameBoardProps) {
         </div>
       ) : (
         <div class="sketch-stage">
-          <div class="sketch-frame" data-left={sketch.step === 'drawing' ? Math.min(secondsLeft(sketch.endsAt, sketch.serverTime), 6) : undefined}>
+          <div class={sketch.word ? `sketch-frame is-${tone}` : 'sketch-frame'} data-left={sketch.step === 'drawing' ? Math.min(secondsLeft(sketch.endsAt, sketch.serverTime), 6) : undefined}>
             <div class="sketch-head">
-              <p class="sketch-who">{drawer} {sketch.step === 'drawing' ? 'draws' : sketch.end === 'pass' ? 'passed' : 'drew'}</p>
-              {sketch.word
-                ? <p class="board__award fx-anchor" key={`reveal:${sketch.turn}`}>{revealStamp(sketch)} · {sketch.word}</p>
-                : <Blanks text={sketch.blanks} />}
+              <p class="sketch-who">{drawer} {sketch.word ? 'drew' : 'draws'}</p>
+              <Blanks text={sketch.blanks} word={sketch.word ?? undefined} />
               <SketchClock endsAt={sketch.endsAt} serverTime={sketch.serverTime} live={sketch.step === 'drawing'} />
             </div>
             <div class="sketch-easel" data-review-id="sketch:easel">
               <SketchInk strokes={strokes} live={sketch.live} />
               {sketch.step === 'drawing' && newest > seen.current.seq && <span key={newest} class="sketch-easel__pulse fx-fade fx-fade--out" aria-hidden="true" />}
+              {sketch.word && <div key={`reveal:${turnKey}`} class="sketch-call">
+                {tone === 'won' && <p class="board__award">{sketch.correct.length} got it</p>}
+                {tone === 'none' && <p class="board__award is-neg">Nobody got it</p>}
+                {tone === 'pass' && <p class="sketch-call__line">{drawer} passed</p>}
+                <p class={tone === 'won' ? 'board__hero is-awarded sketch-call__word' : 'board__hero board__hero--toned sketch-call__word'} style={{ '--chars': [...sketch.word].length }}>{sketch.word}</p>
+              </div>}
             </div>
             <SketchRail turn={turnKey} endsAt={sketch.endsAt} serverTime={sketch.serverTime} now={now} drawMs={(session.options.drawSec ?? 80) * 1000} live={sketch.step === 'drawing'} />
             <div class="sketch-side">
-              <SketchGot correct={sketch.correct} guessers={guessers} nameOf={nameOf} colorOf={(id) => colorForPlayer(state, id)} />
+              <SketchGot
+                correct={sketch.correct}
+                guessers={guessers}
+                nameOf={nameOf}
+                colorOf={(id) => colorForPlayer(state, id)}
+                payout={sketch.word ? { drawer: sketch.drawer, points: sketch.drawerPoints, end: sketch.end } : undefined}
+              />
               <SketchChat turn={turnKey} misses={sketch.misses} nameOf={nameOf} colorOf={(id) => colorForPlayer(state, id)} />
             </div>
           </div>

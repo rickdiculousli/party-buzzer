@@ -3113,7 +3113,25 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-who .sketch-name { font-weight: 800; }
 .sketch-head { grid-area: head; min-width: 0; display: flex; align-items: center; gap: var(--s5); }
 .sketch-head > .sketch-blanks { flex: 1; min-width: 0; flex-wrap: nowrap; }
-.sketch-wall .board__hero { font-size: var(--t-mega); line-height: 0.9; }
+.sketch-call {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  justify-items: center;
+  gap: var(--s3);
+  padding: var(--s7) var(--s4) var(--s5);
+  border-radius: 0 0 var(--r-md) var(--r-md);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--stage) 88%, transparent) 45%);
+  text-align: center;
+  pointer-events: none;
+}
+.sketch-call > .sketch-call__word { max-width: 100%; font-size: min(var(--t-hero), var(--ink-w) * 0.92 / (var(--chars) * 0.52 + 0.3)); line-height: 0.9; overflow-wrap: anywhere; }
+.sketch-call > .board__hero--toned { color: var(--chalk); }
+.sketch-call__line { margin: 0; font: 700 var(--t-xl)/1 var(--display); color: var(--dim); }
+.sketch-call__line .sketch-name { font-weight: 800; }
+.sketch-frame.is-won .sketch-easel > .sketch-ink { box-shadow: 0 0 0 3px var(--brass), 0 0 2.5em color-mix(in srgb, var(--brass) 35%, transparent); }
+.sketch-frame.is-none .sketch-easel > .sketch-ink { box-shadow: 0 0 0 3px var(--tally); }
+.sketch-frame.is-won .sketch-blanks__slot.is-filled { color: var(--brass); }
 .sketch-rules { margin: 0; max-width: 40rem; font: 500 var(--t-xl)/1.2 var(--display); color: var(--dim); }
 
 .sketch-stage { grid-area: stage; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; }
@@ -3221,6 +3239,10 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   text-transform: uppercase;
 }
 .sketch-got.is-dense .sketch-plate.is-rest { font-size: calc(var(--slot) * 0.5); }
+.sketch-plate.is-drawer { animation-delay: 400ms; animation-fill-mode: backwards; background: color-mix(in srgb, var(--brass) 26%, transparent); }
+.sketch-plate.is-drawer .sketch-plate__place { color: var(--brass); font-size: 0.7em; }
+.sketch-plate.is-drawer .sketch-plate__ms { font: 600 0.42em/1.3 var(--display); color: var(--dim); text-transform: uppercase; letter-spacing: var(--track-label); }
+.sketch-got.is-dense .sketch-plate.is-drawer .sketch-plate__ms { font-size: 0.5em; }
 
 .sketch-chat {
   position: relative;
