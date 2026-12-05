@@ -345,7 +345,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
     const was = new Map(prev?.tanks.map((tank) => [tank.id, tank]) ?? [])
     const hits = fresh ? board.hits : []
     const struck = new Set(hits.map((hit) => hit.target))
-    const killed = new Set(board.kills.map((kill) => kill.victim))
+    const killed = new Set(board.kills.map((kill) => `${kill.victim} ${kill.by}`))
     if (!still) for (const tank of board.tanks) {
       const before = was.get(tank.id)
       if (struck.has(tank.id) && !tank.dead && before && !before.dead && tank.hp < before.hp) add('arc', tank.position, before.hp, tank.hp, tank.id)
@@ -371,7 +371,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
     }
     const gains = new Map<string, Fx>()
     for (const hit of hits) {
-      if (hit.weapon !== 'cannon' || hit.points <= 0 || killed.has(hit.target)) continue
+      if (hit.weapon !== 'cannon' || hit.points <= 0 || killed.has(`${hit.target} ${hit.by}`)) continue
       const key = `${hit.target} ${hit.by}`
       const stamp = gains.get(key)
       if (stamp) { stamp.r += hit.points; continue }
