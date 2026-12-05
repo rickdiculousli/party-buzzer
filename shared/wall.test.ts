@@ -1401,7 +1401,7 @@ test('the reveal hold keeps the milestone, the gold light and the phone verdict 
 test('the reveal hold runs to the schedule of the question on the wall', () => {
   const s = revealed({ a: 1, b: 0 })
   assert.deepEqual(revealTimes(s.round), { lightAt: choiceTimes(3, 1).lightAt, doneAt: choiceTimes(3, 1).doneAt })
-  s.round.rightPicks = 7
+  s.round.paid = Object.fromEntries('abcdefg'.split('').map((id) => [id, 200]))
   assert.equal(revealTimes(s.round)?.doneAt, choiceTimes(3, 7).doneAt, 'a phone counts the room’s right picks, not its own')
   s.round.correct = undefined
   assert.equal(revealTimes(s.round), null)

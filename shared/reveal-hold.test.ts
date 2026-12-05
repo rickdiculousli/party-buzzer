@@ -4,7 +4,7 @@ import { holdStep } from './reveal-hold.ts'
 import { revealTimes } from './wall.ts'
 import type { Round } from './protocol.ts'
 
-const choice = revealTimes({ kind: 'choice', choices: ['Mercury', 'Jupiter', 'Saturn', 'Neptune'], correct: 1, rightPicks: 2 } as Round)!
+const choice = revealTimes({ kind: 'choice', choices: ['Mercury', 'Jupiter', 'Saturn', 'Neptune'], correct: 1, paid: { a: 200, b: 200 } } as Partial<Round> as Round)!
 const closest = revealTimes({ kind: 'closest', truth: 42, guessed: 3 } as Round)!
 const ORDER = ['dark', 'lit', undefined]
 

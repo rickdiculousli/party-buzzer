@@ -113,7 +113,6 @@ function clearQuestion(round: State['round']): void {
   delete round.closesAt
   delete round.picks
   delete round.correct
-  delete round.rightPicks
   delete round.settledAt
   delete round.guessing
   delete round.guesses
@@ -290,7 +289,6 @@ function mutateHostAction(state: State, action: HostAction): void {
       }
       round.paid = paid
       round.correct = action.correct
-      round.rightPicks = Object.keys(paid).length
       round.settledAt = Date.now()
       round.phase = 'IDLE'
       return

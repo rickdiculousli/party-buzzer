@@ -428,7 +428,7 @@ function choiceCall(state: State): Call | null {
 
 export function revealTimes(r: Round): { lightAt: number; doneAt: number } | null {
   if (r.kind === 'choice' && r.choices && r.correct !== undefined) {
-    const right = r.rightPicks ?? Object.values(r.picks ?? {}).filter((p) => p === r.correct).length
+    const right = Object.keys(r.paid ?? {}).length
     const t = choiceTimes(r.choices.length - 1, right)
     return { lightAt: t.lightAt, doneAt: t.doneAt }
   }
