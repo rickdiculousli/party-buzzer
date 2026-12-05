@@ -2546,11 +2546,13 @@ slot's job alone, and a player's colour beside a verdict would read as the
 verdict. The answer appears on the card only for the question in play; a pack
 question the room has not been asked stays in the left column under `Up
 next`. A running match may put one meter on the card (Tug of war: each side's
-name and its total at its end of a bar that always carries the rope's marker,
+name at its end of a thick bar that always carries the rope's marker,
 centred while the rope is level and offset toward the side ahead, the bar
 filled from the middle to the marker in that side's colour; the word `Level`
 stands beside the marker only while it is level), so who is ahead is a
-picture and the totals let it be checked.
+picture. A number beside the bar states only the quantity that decides the
+match; the rope is moved by pulls per player, so a side's summed pulls stand
+on its rows and not beside the bar.
 
 Under the card, always at the same place and height, sits the slot: either
 the slab or the plate. The slab (`.desk-slab`) is the go: one amber button

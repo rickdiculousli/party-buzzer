@@ -656,11 +656,10 @@ their own:
 
 A match can lend the centre card one picture: the host frame's optional
 `meter` (`HostMeter`: two sides, each a label, the colour the board gives
-that side and an optional total, and a lean from -1 to 1, negative toward
-the first side). It comes from the definition's `hostMeter(world)` hook,
+that side, and a lean from -1 to 1, negative toward the first side). It comes from the definition's `hostMeter(world)` hook,
 rides only the `role: 'host'` frame, and the desk draws it while the match is
-playing. Tug of war fills it, each total the sum of that side's row numbers;
-no desk component names a game.
+playing. Tug of war fills it with the rope's position, the only quantity
+that decides its match; no desk component names a game.
 
 `shared/go.ts` (`goOf`) is beside `shared/legality.ts` and answers the desk's
 other question. For every state of the night it returns `Moves`: the go, the
