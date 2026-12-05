@@ -48,7 +48,7 @@ export function nightStart(night: Night | undefined): number | undefined {
   return night?.facts[0]?.at
 }
 
-function ordinal(n: number): string {
+export function ordinal(n: number): string {
   const tail = n % 100
   if (tail >= 11 && tail <= 13) return `${n}th`
   return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`

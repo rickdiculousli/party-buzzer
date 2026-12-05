@@ -1880,33 +1880,40 @@ through, for a critic who cannot sit at the laptop.
 Builds the client into a private directory (`--no-build` serves `dist/`),
 starts its own server on a spare port with a throwaway state file and a copy
 of `setlists/`, and opens one `/host` page per size beside a 1280x720 board.
-The first desk page is driven by real clicks and keys (Space, W, C, N, Z, the
-tabs, the Games folds, the setlist loader); five bot players press, vote and
-ready up through real sockets. The minigame stages run the `sim-*` tools
-against that server and shoot the desk at each phase change.
+The first desk page is driven by real keys and clicks (Space, A, C, W, N, Z,
+G, L and Esc for the drawers, the Games folds, the setlist loader); five bot
+players press, vote and ready up through real sockets. The minigame stages run
+the `sim-*` tools against that server and shoot the desk at each phase change.
 
-Stages, for `--only`: `first` (empty desk, each tab, lobby, idle), `round`
-(arm, buzzes, judging, an award and the undo label naming it, a miss and its
-rebound, two value steps taken back by one Z, a stall), `choice`, `duel` (Space
-pressed while the duel has no pair, votes, seating, a faceoff), `players`
-(remove, Z on the Players tab, the roster's own Undo line, a removed player's
-buzz, teams),
-`read`, `refused` (a start the server would refuse, dimmed with its reason
-before a press), `bow` (launched by hand from
-Games), `tug`, `tank`, `sketch`, `ink`, `poker`, `setlist` (build, load, run
-to the finale).
+Stages, for `--only`: `first` (empty desk, each drawer, lobby, idle), `round`
+(arm, buzzes, judging, the slab asleep after a verdict, an award and the undo
+label naming it, Players open while a player has the floor, a miss and its
+rebound, two value steps taken back by one Z, a stall, the stalled room with
+Time up as the go and Space on it), `choice`, `duel` (Space pressed while the
+duel has no pair, votes, seating, a faceoff), `players` (remove, Z with Players
+open, the roster's own Undo line, a removed player's buzz, teams), `read`,
+`refused` (a start the server would refuse, dimmed with its reason before a
+press), `bow` (launched by hand from Games), `tug`, `tank`, `sketch`, `ink`,
+`poker`, `setlist` (build, load, run to the finale), `offline` (fresh desk
+pages whose socket is cut, shot 3 s later).
 
-Per state it writes `NN-<state>.<size>.png` (what fits the window),
+Per state it writes `NN-<state>.<size>.png` (the window at that size),
 `NN-<state>.full.png` (the whole page of the first size),
 `NN-<state>.board.png` (the board at the same instant), and one row in
-`states.json`: page height, the status line, and every visible button with
-whether it is disabled, lit and below the fold. A stage that fails is logged
-and the tour carries on.
+`states.json`, read from the desk's `data-desk` hooks: the lamp, the band's
+label, the card's eyebrow and headline and whether it waits, the go and
+whether it is asleep, the plate, the line under the go, the open drawer, the
+room list's names and tags, and every visible button with whether it is
+disabled or lit. Its `fit` names, per size, whether the page scrolls, which
+hooked part clips its content, whether the drawer scrolls inside, and any
+button outside the window; the run ends by listing the shots that scroll, clip
+or push a button off. A shot waits out the slab's sleep unless sleep is what it
+shows. A stage that fails is logged and the tour carries on.
 
 Phantom Ink runs on `packs/ink-sample.txt` (`INK_SAMPLE=1` is set for the
 tour's server). The reader has no voice off macOS, so `read` shows the desk
-with fragments arriving at once. A desk that has lost its server is not shot.
-Timing, sound and how the keys feel still need a person.
+with fragments arriving at once. Timing, sound and how the keys feel still need
+a person.
 
 ## tools/qa/night.ts
 

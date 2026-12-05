@@ -30,7 +30,7 @@ export function HostSound({ sound, fire }: { sound: SoundSettings; fire: (act: s
   }
 
   return (
-    <div class="host__sound" role="group" aria-label="Board sound">
+    <div class="desk-sound" role="group" aria-label="Board sound">
       <button
         class={sound.muted ? 'btn btn--no' : 'btn btn--ghost'}
         aria-pressed={sound.muted}
@@ -38,7 +38,7 @@ export function HostSound({ sound, fire }: { sound: SoundSettings; fire: (act: s
       >
         {sound.muted ? 'Muted' : 'Mute'}<span class="key">M</span>
       </button>
-      <label class="field host__volume">
+      <label class="field desk-sound__volume">
         Volume
         <input
           class="slider"
@@ -50,7 +50,7 @@ export function HostSound({ sound, fire }: { sound: SoundSettings; fire: (act: s
           style={{ '--pos': percent / 100 }}
           onInput={(e) => slide(Number((e.target as HTMLInputElement).value))}
         />
-        <span class="readout host__volume-now">{percent}</span>
+        <span class="readout desk-sound__now">{percent}</span>
       </label>
       <label class="field">
         Music

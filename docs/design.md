@@ -39,6 +39,28 @@ words. The rig is drama, so it is warm, with one exception: the beams on a
 leader are tinted with that player's identity colour, because they say whose
 moment it is. The one cold thing on a lit wall is still a measurement.
 
+### Every act runs in four beats
+
+An act is anything the night stops for: a question, a duel, an item, a whole
+minigame block. Whatever the game, the board tells it in the same order.
+
+1. **Bill.** What this is, what it is worth and who may act, up before the act
+   starts.
+2. **Play.** The act itself: one subject, and the light says the state.
+3. **Call.** The outcome lands on names at hero scale, under the light, in the
+   game's own terms.
+4. **Standings.** What moved, shown on the rows.
+
+An act that drops a beat is a defect: the room is owed the stake before it
+plays and the result before the next thing starts. A block's bill is its title
+card and its standings are the scores beat; the match between them bills,
+plays and calls in its own world.
+
+A plus sign is a gain at the moment it lands: the award on a question's call,
+the points on a right guess, a hit on a target. A total never wears one. A
+match's ending call states the match's own totals, and what the night gained
+from the match is counted in at the scores beat.
+
 ### How a frame is read
 
 A frame is read in an order, and the order is designed before the layout. This
@@ -91,6 +113,7 @@ by looking at the frame: keep it, make it again in the game's own materials,
 or leave it out. Every game shares how a frame is read, the identity colours,
 the type and the words. How it is lit, dressed and moved is the game's own.
 Anything that looks laid over the picture from another picture is a defect.
+Every minigame in the box lights its own match, and none uses the rig.
 
 ### The light lands on its object
 
@@ -102,7 +125,51 @@ eye travels with it. On the stage the light is the rig: the beams end on the
 object, the pool sits under it, its face is lit, and a spot never lands on
 bare wall ("The rig", section 4). In a game with a light of its own (a target
 that flashes, a seat that glows, a tube that lights a row), that light does
-the same job.
+the same job. Where a light passes behind words on its way to its object, it
+drops behind them: words keep quiet ground under any light.
+
+### What each light says
+
+The stage has eight lights, and each says one thing about the room. How each
+is built is under "The rig" in section 4.
+
+| Light | What it tells the room |
+|---|---|
+| `house` | The room is gathering and nothing is at stake |
+| `standby` | Between acts: the show waits on the host |
+| `open` | Anyone may act now |
+| `spot` | One player has the floor, in that player's colour |
+| `gold` | Points were won |
+| `red` | A miss |
+| `clock` | Time is running for everyone |
+| `show` | The night is over and belongs to its winners |
+
+A light keeps its meaning wherever it is made again. The lamp at the seat to
+act on a card table is the spot, a winner's seat in brass is gold, and a game
+never uses one of these looks to say something else.
+
+### One fact, one home
+
+A second statement of a fact is a second pull on the eye, and a fact that
+moves between frames has to be found again each time.
+
+- **Stated once.** In one frame a score, a time, a name's state or a reason
+  appears once. A plate that repeats the headline, or a reason told in three
+  sentences, is cut to the one statement.
+- **One home.** On a surface a kind of fact always stands in the same place,
+  so a glance goes straight to it.
+- **A mark that asks for attention is for what the next step waits on.** A
+  saturated fill, a box, a pulse or a lit slab is spent on the one thing that
+  moves the show forward, and on nothing else in the frame. On the host desk
+  amber is the live Space action and no other thing.
+- **A clock is the subject only when time is.** While time is plentiful the
+  clock rests dim under or beside the subject. It gains strength as it
+  empties, and in the last seconds it can take the subject's place. Where a
+  surface waits on the clock alone, the countdown is the subject from the
+  start and is set at headline scale.
+- **Furniture stays furniture.** What stands in every frame (the join code, a
+  player bar, a setlist strip) is never the brightest thing while an act is
+  running.
 
 ### Why this and not something else
 
@@ -1050,14 +1117,14 @@ Each figure animates on mount (`fx-vote-drop-glow`), which is why `Votes` keys b
 voter id: the arriving vote must be the element that mounts, and taking a vote
 back must not restart the ones that stay.
 
-### Setlist strip and builder — `.host__setlist`, `.setlist`
+### Setlist rail and builder — `.desk-rail`, `.setlist`
 
 The setlist has two very different readers, so it gets two very different
-treatments. The play strip (`.host__setlist`) says where the room is right now —
-block, mode, question count, a duel flag — and sits above `.host__controls`,
-unfolded, because a host who has to open a disclosure to learn what round it
-is will not do it. The builder (`.setlist`, inside `SetlistPanel`) is setup, not
-play: it lives on the Games tab, one block per row with its own game — a quiz
+treatments. The rail (`.desk-rail`, in the desk's top bar) says where the room
+is right now — the block and its game, its beats (title, questions, scores) and
+the blocks after it — and is always in view, because a host who has to open a
+disclosure to learn what round it is will not do it. The builder (`.setlist`,
+inside `SetlistPanel`) is setup, not play: it lives in the Games drawer, one block per row with its own game — a quiz
 mode, or a minigame, which is one visit and drops the quiz fields — and for a
 quiz block its question count, value, pack and duel rule,
 reordered with `↑`/`↓` rather than drag, because a game night's setlist is short
@@ -2022,87 +2089,171 @@ Each surface claims only what the server saw: the board takes names and colours
 from the roster, never from practice receipts, and a phone says "Buzzer tested"
 only from its own receipt. The host's arrival block gates nothing on readiness.
 
-### Host — a control desk driven by the keyboard
+### Host — a control room driven by the keyboard
 
-The host is on a laptop and presses the same five controls all night, so every
-one has a key and shows it:
+The host is at a laptop and runs the night from the keys. The desk is one
+window with no page scroll: a top bar, three columns and a bottom strip. It is
+read the way section 1 says a frame is read ("How a frame is read"), and its
+subject is the go (section 9).
+
+**Left: what the room sees** (`.desk-wall`). The band (`.desk-band`) names the
+board's moment in canon words, lit by the board's light (`data-light`); while
+a player has the floor it shows that player's name in their colour, as the
+board does, with `Answering` under it; under it the clock as a cyan bar and
+readout with its name, then the value stepper. On first open and while the
+lobby is up a checklist sits here: the board open on the TV, phones joined,
+tonight's plan with Change. The pack question follows, the heard part in chalk
+and the rest dim, a choice question's options with the right one marked and
+their picks, and the answer in tungsten marked `only on this desk` until the
+board shows it. The question, the value stepper and the mode's chip show only
+when the moment can be a question: not during a match, a block that is a
+match, or after the setlist is spent, so the column never offers an answer to
+a question that is not in play. The reader (Pause, Stop, Read) and the typed
+line for the wall sit at the foot. With a drawer open the band drops to house light, since the
+host is not looking at the room through it.
+
+**Centre: what the host does next** (`.desk-go`). The card (`.desk-now`) names
+the moment: an eyebrow, a headline, short lines, and facts such as the answer
+and what was heard. Its left edge takes the answering player's colour. The
+headline is white when the host acts and paper-grey, on a quieter panel, when
+the host waits on the room. The answer appears on the card only for the
+question in play; a pack question the room has not been asked stays in the
+left column under `Up next`. A running match may put one meter on the card
+(Tug of war: a bar between the two sides, filled from the middle toward the
+leader in that side's colour, with the word `Level` in the bar while neither
+leads), so who is ahead is a picture and the headline stays the fixture.
+
+Under the card, always at the same place and height, sits either the slab or
+the plate. The slab (`.desk-slab`) is the go: one amber button carrying its
+`Space` cap, and `N` too when N calls the same step. While an answer is judged,
+Wrong stands beside it outlined in tally red with its penalty and `W`. For a
+moment after the go or the answering player changes the slab is a paler amber
+and the line under it says it is asleep, so a double tap cannot skip the step
+that just appeared. The plate (`.desk-plate`) is dashed and
+unlit and says "Nothing on Space" and why: the room can buzz, a match is on,
+the podium is running. A go the server would refuse is a plate too, titled
+with the step ("Arm is off") over the reason, so Space doing nothing has one
+shape. Any other step the server would refuse is dimmed and keeps its reason
+as a tooltip. A press of a refused step's key, Space included, or a click on
+it sends no message and puts the reason on the line under the slot in
+tungsten for a few seconds, because a host with a hand on the keyboard never
+sees a tooltip; that outlined line appears only as the answer to a press.
+When the refused press is Space itself the plate already holds the reason, so
+the line says only that nothing happened and which step is off. The slot is
+never lit for a refusal: amber in the slot means Space is live. When the night offers several steps and no single go
+(after the finale: Keep playing, Replay finale, New night), those steps take
+the slab's place.
+
+Directly below the slab or plate: the other steps (`.desk-also`) as plain
+buttons with their key caps, cancel and close as ghost buttons, in a row that
+keeps its place whether or not it holds a step; under it the line saying what
+happens next (`.desk-then`) and a short note. Undo has one home, the bottom
+strip: the centre never repeats which step Z would take back. Cancel
+match is the faintest of them, dim in a solid frame, so the one control that
+throws a match away is never the brightest thing in the centre while it runs.
+A dashed frame is kept for what does nothing: the plate and Undo while it is
+off. Open a duel is a menu there once a player is in and until the setlist is
+spent, and Skip block a button. When the night is over its three choices are
+three equal panels in the slab's place.
+
+**Right: the room** (`.desk-room`). The head names what the list is sorted by
+(`Room · by score`, `Room · match`, `Room · votes`) and how many are here. Each
+row is a player: rank, lamp, name, tag, the last award's delta and the score,
+edged in the player's identity colour; an away player dims. A rank is carried only by a score above zero, so
+players who have not scored are not ranked against each other. A tinted row
+means the moment is about that player: answering, in the pair a vote would
+seat, seated, drawing, to act. In a match with its own teams (Tug of war's two sides, Phantom Ink's
+Sun and Moon) the row's edge is the side's colour and the side's name stands
+beside the player's in that colour, an idle member included; the teams stand
+as one block per side, in score order inside it, and a player outside the
+match has no edge colour and sits dim. A Tank battle crew is one row naming
+both members (`Kai & Rex`), edged in the tank's colour; a solo tank is one
+name. On a team night the list stands one block per team: a quiet head line
+carries the team's name, place, score and last delta, its members stand
+under it as their own rows with their own tags, edged in the team's colour,
+and a player with no team follows the blocks with a row of their own. A
+player's own colour appears nowhere on a row that stands on a side. The
+tags:
+
+| Tag | Means |
+|---|---|
+| Lit, outlined | The player the go waits on: not tested, no pick yet, no vote yet, no team, not ready. Outlined only while some rows differ; when every player carries the same one it is plain paper, since the headline already counts them. A running match waits on its clock, so an idle player's word there (`no shot yet`, `not pulling`) is plain paper. A row holds one fact: a player with votes shows the votes, and the card's sub line names who has not voted |
+| Paper with a check | Done: tested, picked, guessed, ready |
+| Tungsten | Has the floor (`answering`), or is in the pair a vote would seat, or seated, or has the turn in a match (`drawing`, `to act`) |
+| Brass | Points: correct, right on a choice question, a match's top scorers |
+| Paper, tabular figures | A measurement or a count: `buzzed +40 ms`, a place, a vote count, a match word |
+| Paper | Watching a seated duel |
+| Red | Out: locked out of the question, out of a match, destroyed. Nothing else is red |
+
+While a host-picked duel waits for its pair, the rows are buttons; two picked
+rows offer Seat them.
+
+**Top bar** (`.desk-top`). The desk's lamp, the board's lamp (`No board open`
+when no TV has it), the setlist rail (`.desk-rail`, section 5), and the Games
+(`G`) and Players (`L`) buttons, brass while their drawer is open.
+
+**Bottom strip** (`.desk-tape`). Undo with its `Z` cap names the step it takes
+back, with the next steps after it in muted text. Each time a new step becomes
+the one Z takes back, the button flashes once (`fx-flash`). Once the box confirms an
+undo, `Took back …` stands beside it for a few seconds and Undo stays
+pressable. It is off during a match and offline, and says so. Mute (`M`), volume and music sit at the right.
+
+**Undo is server-side**, goes back 20 host actions, and names the one it takes
+back (`Correct · Bea +100`, `Removed Bea`, `Value 300`). A run of one setting
+(the value, one score, one player's name, the answer window, choice or reveal
+time, autoplay) is one step, so clicking the value stepper five times takes one
+Undo. Awarding points to the wrong player is the mistake a host actually makes.
+
+**Drawers** (`.desk-drawer`). Games and Players slide over the centre and right
+columns and leave the left column in view. The head names the drawer, says
+which keys are off and which still work while it is open, and has Close with
+`Esc`; Space presses the focused button or fold inside it. A line under the
+head says what is on the desk and what Space will do once the drawer closes;
+while a player has the floor that line is lit tungsten: `Bea has the floor.
+Esc to judge.` Games holds how the night runs, the setlist builder and one fold
+per game (`.host__game`), its labels in one column left of their fields and
+the setlist as a table under one header row; a refusal that covers the whole
+drawer (a round in flight) is said once at its top and the fields dim. Players
+is one row per player: lamp, name field, score stepper and a dim Remove, then
+a `Removed Bea` row with its own Undo while that removal is the newest
+step, then Play as teams with its team rows, Open lobby for a late phone, and
+Clear night. Clear night and Clear setlist are drawn quieter than the
+controls around them. `#games` and `#players` in the
+URL open them. The drawer spaces its blocks itself, so no control inside it
+sets its own margin. The teams switch and Add team sit together; a control
+separated from the switch that enables it reads as belonging to neither.
+
+**Offline.** When the desk loses the box, the card turns tungsten and reads
+`Desk offline`, how long ago and that the game carries on in the box; the
+plate says every key is off; Undo says it is off while offline; the top lamp
+reads `Desk offline` in tungsten.
+
+**Keys.** One table (`client/hostKeys.ts`) binds them, and every button shows
+its key's cap from it:
 
 | Key | Action |
 |---|---|
-| `Space` | The next thing to do: Correct when someone is judgeable, Arm when idle |
+| `Space` | The go |
+| `N` | Call it: Time up, Close picking, Close guessing, No verdict, Next question |
+| `R` | Again: Open the rebound now, Redo this question, Put both back in, Play again, Replay finale |
+| `A` | Arm by hand |
 | `C` | Correct |
-| `W`, `Shift` | Wrong (with penalty); `Shift` on an untaken rebound arms the next question |
-| `N` | Next question |
-| `Z` | Undo, on every tab |
+| `W`, `Shift` | Wrong, with the penalty |
+| `X` | Wrong, no penalty |
+| `P` | Pause or resume the reader |
+| `G`, `L` | Open or close Games, Players |
+| `Esc` | Close the drawer |
+| `Z` | Undo |
+| `M` | Mute |
 
-Shortcuts never fire while focus is in an input, a select, or a
-`contenteditable`, and never with a modifier held. `Z` is off only while a
-match counts down or plays, where a stray Undo would end it. `Space` does nothing while
-the buzzers are up, because re-arming there throws the question away. During a
-held rebound Reopen takes Correct's slot and `C` and `R` fire it, which is safe
-because the server's `rebound` changes nothing when no miss is held.
-
-The Play tab opens with the **on-the-board panel** (`.desk-wall`), one fixed
-height so nothing under it moves: on the left the board's moment as a display
-label in the board's light (its rail takes the same colour), a sub-line, the
-running countdown as a cyan readout with its name, what was heard with a
-`match` or `no match` chip, and how many phones are here; on the right the
-question being read or the next one in the pack, the heard part in chalk and
-the rest dim, clamped to three lines, a choice question's options with the
-right one in tungsten, and the answer in tungsten with an `only on this desk`
-chip until the board shows it. The panel names states in canon words: "Open",
-never "Live"; "Hold" for the beat before a rebound.
-
-**The lit control is the go.** One button on the Play tab takes the lit
-treatment (`btn--primary`, or `btn--go` for Correct): the step `goOf` names
-as the one that moves the night forward. Arm is lit only when arming is that
-step, Next question after a verdict, Read when a pack question is ready, Seat
-them when the vote has a pair, Close after a match's results. While the room is
-acting (buzzers open, picking, guessing, the hold, a match counting down or
-playing, the finale) nothing is lit; Cancel match is a plain button. A step
-the server would refuse is dimmed, with its reason in the notes under it,
-before anyone presses it. In a minigame's ready phase the names not yet ready
-sit under Start match, with the count of ready players, when phones show a Ready button (autoplay on, not Poker), and the match's headline sits above its rows.
-
-The "up" strip naming who Correct and Wrong land on stays dim until judging
-opens, so a lit name means the keys are live, and the judging notes always
-reserve two lines so the keys never move. While a duel has no pair yet, Arm is
-disabled, `Space` does nothing, and the arm note says to seat two or cancel. An Autoplay chip sits on the play
-strip whenever autoplay is on, since it moves the room without anyone touching
-it. A setlist asking for more questions than its pack holds shows tungsten, not
-tally: something to notice before the night, not a fault in the room.
-
-**Undo is server-side**, goes back 20 host actions, and names the one it takes
-back: under the bar's Undo button, in muted text, sits the newest step's label
-(`Correct · Bea +100`, `Removed Bea`, `Value 300`). With no history the button
-is disabled and no label shows. A run of one setting (the value, one score, one
-player's name, the answer window, choice or reveal time, autoplay) is one step,
-so clicking the value stepper five times takes one Undo. Awarding points to the
-wrong player is the mistake a host actually makes.
-
-The desk is three tabs (`.host__tabs`, current one railed brass) under one bar
-that always says what is running and holds Undo:
-
-- **Play** — the only page that changes with the room: the quiz desk, the match
-  desk while a minigame is up, or an "Open <minigame>" button when the setlist
-  sits on a minigame block. The quiz desk keeps compact live standings beneath
-  the buzz order; Players has score editing. Keys fire only here, and never
-  under a minigame, except `Z`, which works on every tab.
-- **Games** — how the night runs (direct play or setlist), the setlist builder,
-  then one fold per game (`.host__game`, a `<details name="game">` accordion):
-  the quiz (mode, pack, reading) and each minigame (its options and Open).
-  Under a setlist the minigame launchers hide, since the blocks name the
-  minigames and a launch by hand would step outside the plan.
-  Inside a fold every control is a desk-grammar field, so the controls of
-  every game sit in one column and each label's reason sits under it.
-- **Players** — roster, the minigame lobby's sides, teams, scores. Reachable
-  during a match, and the roster actions stay legal there. While a removal is
-  the newest undo step, the foot of the roster reads `Removed Bea` with its own
-  Undo button.
-
-Every block carries an eyebrow and the page spaces them itself, so no control
-inside it sets its own margin. The teams grouping and Add team sit together; a
-control separated from the switch that enables it reads as belonging to neither.
+`N` and `R` fire whichever of their steps the desk offers. `Shift` scores
+Wrong only when it is pressed and released alone within a second: another key
+down while it is held (`Shift`+`Tab`, a capital letter), a click, or a longer
+hold cancels it, so tabbing backward through the desk never scores a player.
+Keys never fire
+while focus is in a text field, a select or a `contenteditable`, never with a
+modifier held, and never while offline. With a drawer open only `Z`, `M`,
+`Esc`, `G` and `L` act.
 
 ### Phone — one object in one hand
 
@@ -2399,7 +2550,7 @@ disagree, the code is what gets renamed.
   milestone is the one-line recognition shown mid-night ("New leader: Dee");
   a recap card is one finale card (title, name, detail). A milestone's "leader"
   is the top of the standings, not `order[0]`, and only appears in its copy.
-- **game / quiz** — a game is anything on the host's Games tab: the quiz or a
+- **game / quiz** — a game is anything in the host's Games drawer: the quiz or a
   minigame. The quiz is the buzzer play, whichever mode it runs; "trivia" is
   one of those modes, never the whole quiz.
 

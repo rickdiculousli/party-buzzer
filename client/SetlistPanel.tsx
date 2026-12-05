@@ -3,16 +3,18 @@ import { isMinigameId, type SetlistBlock, type HostAction, type State } from '..
 import { MINIGAME_CATALOG } from './minigame-info.ts'
 import { OptionField, defaultsOf } from './GameSettings.tsx'
 import { REFUSAL_TEXT, packLabel } from './ui.ts'
-import { refuses } from '../shared/legality.ts'
+import { refuses, type Refusal } from '../shared/legality.ts'
 
 export function SetlistPanel({
   state,
   act,
   fire,
+  said,
 }: {
   state: State
   act: (action: HostAction) => void
   fire: (name: string, data?: unknown) => void
+  said: Refusal | null
 }) {
   const [saveAs, setSaveAs] = useState('')
   const blocks = state.setlist?.blocks ?? []
@@ -54,9 +56,6 @@ export function SetlistPanel({
 
   return (
     <section class="setlist">
-      <p class="eyebrow">Setlist</p>
-
-
       <div class="setlist__io">
         <select
           class="input"
@@ -94,16 +93,17 @@ export function SetlistPanel({
       {blocks.length === 0 ? (
         <p class="muted">No setlist. The host drives freehand — add a block to plan the night.</p>
       ) : (
-        blocks.map((b, i) => {
+        <div class="setlist__head desk-tiny"><span /><span>Game</span><span>Count</span><span>Pack</span><span>Duel</span><span>Value</span></div>
+      )}
+      {blocks.map((b, i) => {
           const info = catalog.find((g) => g.id === b.game)
           const quiz = !isMinigameId(b.game)
           return (
-            <div key={i} class={i === state.setlist?.at ? 'setlist__block is-here' : 'setlist__block'}>
+            <div key={i} class={['setlist__block', i === state.setlist?.at && 'is-here', !quiz && 'is-match'].filter(Boolean).join(' ')}>
               <span class="setlist__n">{i + 1}</span>
-              <label class="field">
-                Game
                 <select
                   class="input"
+                  aria-label="Game"
                   value={b.game}
                   disabled={!!edits}
                   onChange={(e) => {
@@ -126,43 +126,21 @@ export function SetlistPanel({
                     ))}
                   </optgroup>
                 </select>
-              </label>
 
               {quiz && <>
-
-              <label class="field">
-                Questions
                 <input
                   class="input input--num"
                   type="number"
+                  aria-label="Questions"
                   min={1}
                   max={99}
                   value={b.count}
                   disabled={!!edits}
                   onChange={(e) => edit(i, { count: Number((e.target as HTMLInputElement).value) })}
                 />
-              </label>
-
-              <label class="field">
-                Value
-                <input
-                  class="input input--num"
-                  type="number"
-                  step={100}
-                  placeholder="—"
-                  value={b.value ?? ''}
-                  disabled={!!edits}
-                  onChange={(e) => {
-                    const raw = (e.target as HTMLInputElement).value
-                    edit(i, { value: raw === '' ? undefined : Number(raw) })
-                  }}
-                />
-              </label>
-
-              <label class="field">
-                Pack
                 <select
                   class="input"
+                  aria-label="Pack"
                   value={b.pack ?? ''}
                   disabled={!!edits}
                   onChange={(e) =>
@@ -174,12 +152,9 @@ export function SetlistPanel({
                     <option key={p} value={p}>{packLabel(state, p)}</option>
                   ))}
                 </select>
-              </label>
-
-              <label class="field">
-                Duel
                 <select
                   class="input"
+                  aria-label="Duel"
                   value={b.duel ?? ''}
                   disabled={!!edits}
                   onChange={(e) =>
@@ -191,19 +166,34 @@ export function SetlistPanel({
                     <option key={r.id} value={r.id}>{r.name}</option>
                   ))}
                 </select>
-              </label>
-
+                <input
+                  class="input input--num"
+                  type="number"
+                  aria-label="Value"
+                  step={100}
+                  placeholder="—"
+                  value={b.value ?? ''}
+                  disabled={!!edits}
+                  onChange={(e) => {
+                    const raw = (e.target as HTMLInputElement).value
+                    edit(i, { value: raw === '' ? undefined : Number(raw) })
+                  }}
+                />
               </>}
 
-              {info?.options.map((spec) => (
-                <OptionField
-                  key={spec.key}
-                  spec={spec}
-                  value={b.options[spec.key]}
-                  disabled={!!edits}
-                  onChange={(v) => edit(i, { options: { ...b.options, [spec.key]: v } })}
-                />
-              ))}
+              {!!info?.options.length && (
+                <div class="setlist__opts">
+                  {info.options.map((spec) => (
+                    <OptionField
+                      key={spec.key}
+                      spec={spec}
+                      value={b.options[spec.key]}
+                      disabled={!!edits}
+                      onChange={(v) => edit(i, { options: { ...b.options, [spec.key]: v } })}
+                    />
+                  ))}
+                </div>
+              )}
 
               {b.pack && shortfall(b.pack) > 0 && (
                 <span class="setlist__tally is-short">
@@ -240,14 +230,13 @@ export function SetlistPanel({
               </span>
             </div>
           )
-        })
-      )}
+        })}
 
       <div class="host__minor">
         <button class="btn" disabled={!!edits} onClick={add}>+ block</button>
         {blocks.length > 0 && (
           <button
-            class="btn btn--ghost"
+            class="btn btn--ghost host__clear"
             disabled={!!clear}
             onClick={() => act({ a: 'clearSetlist' })}
           >
@@ -255,7 +244,7 @@ export function SetlistPanel({
           </button>
         )}
       </div>
-      {edits && <p class="muted">{REFUSAL_TEXT[edits]}</p>}
+      {edits && edits !== said && <p class="muted">{REFUSAL_TEXT[edits]}</p>}
     </section>
   )
 }

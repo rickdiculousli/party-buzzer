@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { deskBoardOf } from './desk.ts'
-import type { State } from './protocol.ts'
+import { deskBoardOf, deskCastOf, deskNowOf } from './desk.ts'
+import { goOf, STALL_MS } from './go.ts'
+import type { HostRow, State } from './protocol.ts'
 import { room } from './fixtures.ts'
 
 
@@ -21,7 +22,12 @@ const ROWS: [string, (s: State) => void, boolean, { label: string; light: string
     s.round.phase = 'LOCKED'
     s.round.order = [leader]
     s.round.judge = { until: 8000 }
-  }, false, { label: 'Answering', light: 'spot', countdown: 'Answer window', sub: 'Ada' }],
+  }, false, { label: 'Ada', light: 'spot', countdown: 'Answer window', sub: 'Answering' }],
+  ['buzzes coming in', (s) => {
+    armed(s)
+    s.round.phase = 'COLLECTING'
+    s.round.order = [leader]
+  }, true, { label: 'Ada', light: 'spot', sub: 'Answering' }],
   ['a miss held', (s) => {
     armed(s)
     s.round.phase = 'LOCKED'
@@ -68,7 +74,7 @@ for (const [name, set, open, want] of ROWS) {
 test('desk board: the question splits at what the room has heard, and the answer is tagged until it is up', () => {
   const s = room()
   armed(s)
-  s.desk = { undo: [], question: { pack: 'p', index: 2, total: 8, fragments: ['One two.', 'Three four.'], read: 2, now: true, answer: 'Gold' } }
+  s.desk = { undo: [], boards: 1, question: { pack: 'p', index: 2, total: 8, fragments: ['One two.', 'Three four.'], read: 2, now: true, answer: 'Gold' } }
   s.round.fragments = ['One two.', 'Thr']
   s.round.spoken = { name: 'Ada', transcript: 'gold', hit: true }
   const d = deskBoardOf(s, false)
@@ -83,7 +89,7 @@ test('desk board: the question splits at what the room has heard, and the answer
 
 test('desk board: an upcoming question is all unread', () => {
   const s = room()
-  s.desk = { undo: [], question: { pack: 'p', index: 0, total: 3, fragments: ['A b.'], read: 0, now: false, answer: '12', kind: 'closest', truth: 12, unit: 'eggs' } }
+  s.desk = { undo: [], boards: 1, question: { pack: 'p', index: 0, total: 3, fragments: ['A b.'], read: 0, now: false, answer: '12', kind: 'closest', truth: 12, unit: 'eggs' } }
   s.round.fragments = ['stale']
   const q = deskBoardOf(s, false).question
   assert.equal(q?.read, '')
@@ -115,4 +121,292 @@ test('desk board: a timed match with no clock line uses the match clock; a mode 
   delete s.minigame
   s.game.status = { label: 'Power open', tone: 'active', headline: 'Power open · correct buzz worth 250' }
   assert.equal(deskBoardOf(s, false).headline, 'Power open · correct buzz worth 250')
+})
+
+const third = (s: State) => {
+  s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true })
+  s.scores.c = 0
+}
+const nowOf = (s: State, at = 6000) => deskNowOf(s, goOf(s, { open: true, now: at }), deskBoardOf(s, true), at)
+const tagOf = (s: State, id: string) => deskCastOf(s, null).rows.find((r) => r.key === id)?.tag
+
+test('desk now: judging names who answers, the answer, what was heard, and who Wrong reopens for', () => {
+  const s = room()
+  third(s)
+  armed(s)
+  s.round.phase = 'LOCKED'
+  s.round.order = [leader, { playerId: 'c', name: 'Cy', at: 5140, deltaMs: 40 }]
+  s.round.spoken = { name: 'Ada', transcript: 'gold', hit: false }
+  s.desk = { undo: [], boards: 1, question: { pack: 'p', index: 0, total: 3, fragments: ['Q?'], read: 1, now: true, answer: 'Gold' } }
+  const n = nowOf(s)
+  assert.equal(n.headline, 'Ada')
+  assert.equal(n.waits, false)
+  assert.equal(n.playerId, 'a')
+  assert.deepEqual(n.facts.map((f) => f.k), ['Answer', 'Heard'])
+  assert.deepEqual(n.heard, { hit: false, text: 'Heard does not match the answer' })
+  assert.equal(n.then, 'Wrong puts Ada out and reopens for Cy.')
+  assert.deepEqual(tagOf(s, 'a'), { text: 'answering', kind: 'floor' })
+  assert.deepEqual(tagOf(s, 'c'), { text: 'buzzed +40 ms', kind: 'cold' })
+})
+
+test('desk now: the card shows the answer only for the question in play', () => {
+  const s = room()
+  armed(s)
+  s.round.phase = 'LOCKED'
+  s.round.order = [leader]
+  s.desk = { undo: [], boards: 1, question: { pack: 'p', index: 0, total: 3, fragments: ['Q?'], read: 0, now: false, answer: 'Gold' } }
+  assert.equal(nowOf(s).headline, 'Ada')
+  assert.deepEqual(nowOf(s).facts, [])
+  assert.equal(deskBoardOf(s, true).question?.answer, 'Gold')
+  s.desk.question!.now = true
+  assert.deepEqual(nowOf(s).facts.map((f) => f.k), ['Answer'])
+})
+
+test('desk now: after a verdict the card names the points and Undo, and the roster shows the change', () => {
+  const s = room()
+  s.round = { ...s.round, questionId: 'q', armedAt: 5000, award: { name: 'Ada', playerId: 'a', points: 200 }, order: [leader, { playerId: 'b', name: 'Bo', at: 5150, deltaMs: 50 }] }
+  s.scores.a = 200
+  s.desk = { undo: ['Correct · Ada +200'], boards: 1 }
+  const n = nowOf(s)
+  assert.equal(n.eyebrow, 'Done · correct')
+  assert.equal(n.headline, 'Ada +200')
+  assert.equal(n.note, '', 'undo has one home, the strip')
+  const row = deskCastOf(s, null).rows[0]
+  assert.deepEqual([row.key, row.place, row.delta, row.tag?.kind], ['a', 1, 200, 'gold'])
+  assert.equal(tagOf(s, 'b'), undefined, 'the buzz order is spent once the question is settled')
+})
+
+test('desk now: a held miss waits, with who is still in', () => {
+  const s = room()
+  third(s)
+  armed(s)
+  s.round.phase = 'LOCKED'
+  s.round.held = true
+  s.round.lockedOut = ['a']
+  s.round.award = { name: 'Ada', playerId: 'a', points: -200, penalty: true }
+  const n = nowOf(s)
+  assert.equal(n.waits, true)
+  assert.equal(n.headline, 'Ada −200')
+  assert.deepEqual(n.facts.at(-1), { k: 'Still in', v: 'Cy' })
+  assert.deepEqual(tagOf(s, 'a'), { text: 'out', kind: 'bad' })
+})
+
+test('desk now: a choice question counts picks and lights who has not picked', () => {
+  const s = room()
+  third(s)
+  armed(s)
+  s.round.kind = 'choice'
+  s.round.choices = ['x', 'y']
+  s.round.closesAt = 9000
+  s.round.picks = { a: 1 }
+  const n = nowOf(s)
+  assert.equal(n.headline, '1 of 2 picked')
+  assert.equal(n.sub, 'Cy has not picked.')
+  assert.equal(n.waits, true)
+  assert.deepEqual(tagOf(s, 'a'), { text: 'picked', kind: 'done' })
+  assert.deepEqual(tagOf(s, 'c'), { text: 'no pick yet', kind: 'wait' })
+})
+
+test('desk now: a long silence with the buzzers open is a stall', () => {
+  const s = room()
+  armed(s)
+  assert.equal(nowOf(s, 5000 + STALL_MS - 1).stall, false)
+  const n = nowOf(s, 5000 + STALL_MS + 4000)
+  assert.equal(n.stall, true)
+  assert.equal(n.headline, 'No buzz for 14 s')
+  assert.equal(n.waits, false)
+})
+
+test('desk now: a start the server would refuse is grey and names the players with no team', () => {
+  const s = room()
+  third(s)
+  s.minigame = { id: 'ink', matchId: 'm', phase: 'ready', options: { durationSec: 30, seed: 1 }, participants: [], lobby: { teams: { a: 'sun' }, volunteers: [], ready: [] } }
+  const n = nowOf(s)
+  assert.equal(n.waits, true)
+  assert.equal(n.headline, '1 of 2 on a team')
+  assert.equal(n.sub, 'Cy has not picked a team.')
+  assert.deepEqual(tagOf(s, 'c'), { text: 'no team', kind: 'wait' })
+  const a = deskCastOf(s, null).rows.find((r) => r.key === 'a')
+  assert.deepEqual([a?.side, a?.sideKey, a?.sideColor], [undefined, 'sun', undefined], 'the desk passes the lobby key on and builds no name or colour from it')
+})
+
+test('desk cast: a running match shows its own numbers and no places', () => {
+  const s = room()
+  s.scores = { a: 500, b: 100 }
+  s.minigame = { id: 'bow', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b'], startsAt: 1000, endsAt: 31000 }
+  const c = deskCastOf(s, [{ players: ['a'], score: 10, word: 'no shot yet', tone: 'wait' }, { players: ['b'], score: 40, word: 'Blue' }])
+  assert.equal(c.column, 'match')
+  assert.deepEqual(c.rows.map((r) => [r.key, r.score, r.place]), [['b', 40, null], ['a', 10, null]], 'ordered by the match number')
+  assert.deepEqual(c.rows[1].tag, { text: 'no shot yet', kind: 'quiet' })
+  assert.deepEqual(c.rows[0].tag, { text: 'Blue', kind: 'cold' })
+  for (const [tone, kind] of [['done', 'done'], ['good', 'gold'], ['bad', 'bad']] as const) {
+    assert.equal(deskCastOf(s, [{ players: ['a'], word: 'x', tone }]).rows.find((r) => r.key === 'a')?.tag?.kind, kind)
+  }
+  s.minigame.phase = 'countdown'
+  const early = deskCastOf(s, [{ players: ['a'], word: 'no shot yet', tone: 'wait' }, { players: ['b'], word: 'Blue' }]).rows
+  assert.deepEqual(early.map((r) => r.tag?.text), [undefined, 'Blue'], 'nobody is waited on before the match starts')
+  s.minigame.phase = 'playing'
+  const n = nowOf(s)
+  assert.equal(n.waits, true)
+  assert.equal(n.eyebrow, 'Now · the match is running')
+})
+
+const teamNight = (s: State) => {
+  s.players = [{ id: 'c', name: 'Cy', hue: 3, connected: true, teamId: 'sun' }, { id: 'a', name: 'Ada', hue: 1, connected: true, teamId: 'sun' }, { id: 'b', name: 'Bo', hue: 2, connected: true, teamId: 'moon' }]
+  s.grouping = 'teams'
+  s.teams = [{ id: 'sun', name: 'Sun', color: '#fa0' }, { id: 'moon', name: 'Moon', color: '#08f' }]
+  s.scores = { sun: 300, moon: 100 }
+}
+const look = (s: State) => deskCastOf(s, null).rows.map((r) => [r.key, r.head ?? false, r.tag?.text, r.score, r.place])
+
+test('desk cast: a team night stands one block per team, its head carrying the score and place, its members their own tags', () => {
+  const s = room()
+  teamNight(s)
+  assert.deepEqual(look(s), [
+    ['sun', true, undefined, 300, 1], ['c', false, undefined, null, null], ['a', false, undefined, null, null],
+    ['moon', true, undefined, 100, 2], ['b', false, undefined, null, null],
+  ])
+  const ada = deskCastOf(s, null).rows.find((r) => r.key === 'a')
+  assert.deepEqual([ada?.sideColor, ada?.side, ada?.playerId], ['#fa0', undefined, 'a'], 'a member is edged in the team colour and names no team')
+  s.duel = { rule: 'host-pick', pool: [], missed: [], seated: ['a', 'b'] }
+  assert.deepEqual(look(s).map((r) => r[2]), [undefined, 'watching', 'seated', undefined, 'seated'], 'the seated member is lit, not the first')
+  delete s.duel
+  armed(s)
+  s.round.phase = 'LOCKED'
+  s.round.order = [leader, { playerId: 'c', name: 'Cy', at: 5140, deltaMs: 40 }]
+  assert.deepEqual(look(s).map((r) => r[2]), [undefined, 'buzzed +40 ms', 'answering', undefined, undefined])
+  s.round = room().round
+  s.minigame = { id: 'bow', matchId: 'm', phase: 'results', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b', 'c'], results: [{ playerId: 'a', place: 1, points: 200, shots: 0 }, { playerId: 'c', place: 2, points: 100, shots: 0 }] }
+  const results = deskCastOf(s, null).rows
+  assert.deepEqual(results.map((r) => [r.key, r.tag?.text, r.delta]), [['sun', undefined, undefined], ['c', '2nd', 100], ['a', '1st', 200], ['moon', undefined, undefined], ['b', undefined, undefined]])
+  delete s.minigame
+  s.arrival = { kind: 'lobby', id: 'l', testedPlayerIds: ['c'] }
+  assert.deepEqual(look(s).map((r) => r[2]), [undefined, 'tested', 'not tested', undefined, 'not tested'], 'an untested member shows beside a tested one')
+})
+
+test('desk cast: on a team night a player with no team has a row after the blocks, and the count agrees', () => {
+  const s = room()
+  teamNight(s)
+  s.players.push({ id: 'd', name: 'Di', hue: 4, connected: true })
+  s.scores.d = 200
+  const c = deskCastOf(s, null)
+  assert.deepEqual(c.rows.map((r) => [r.key, r.score, r.place]), [['sun', 300, 1], ['c', null, null], ['a', null, null], ['moon', 100, 3], ['b', null, null], ['d', 200, 2]])
+  assert.equal(c.count, '4 of 4 here')
+  assert.equal(c.rows.filter((r) => !r.head).length, 4)
+})
+
+test('desk cast: a team award puts the delta on the head and the tag on the member who scored', () => {
+  const s = room()
+  teamNight(s)
+  s.round = { ...s.round, questionId: 'q', armedAt: 5000, award: { name: 'Ada', playerId: 'a', teamId: 'sun', points: 200 } }
+  const rows = deskCastOf(s, null).rows
+  assert.deepEqual(rows.filter((r) => r.delta !== undefined || r.tag).map((r) => [r.key, r.delta, r.tag?.text]), [['sun', 200, undefined], ['a', undefined, 'correct']])
+})
+
+test('desk cast: in teams mode a duel that waits for its pair keeps the blocks, and member rows can be picked', () => {
+  const s = room()
+  teamNight(s)
+  s.duelRules = [{ id: 'host-pick', name: 'Host picks two', entry: 'none', resolve: 'host' }]
+  s.duel = { rule: 'host-pick', pool: [], missed: [] }
+  const rows = deskCastOf(s, null).rows
+  assert.deepEqual(rows.map((r) => [r.key, r.playerId]), [['sun', null], ['c', 'c'], ['a', 'a'], ['moon', null], ['b', 'b']])
+})
+
+test('desk cast: a match with sides of its own stands its sides, not the night teams', () => {
+  const s = room()
+  teamNight(s)
+  s.minigame = { id: 'tug', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b', 'c'], startsAt: 1000, endsAt: 31000 }
+  const red = { name: 'Red', color: '#e33' }
+  const rows = deskCastOf(s, [{ players: ['a'], score: 4, side: red }, { players: ['b'], score: 6, side: red }, { players: ['c'], score: 9, side: { name: 'Blue', color: '#33e' } }]).rows
+  assert.deepEqual(rows.map((r) => [r.key, r.side, r.head]), [['b', 'Red', undefined], ['a', 'Red', undefined], ['c', 'Blue', undefined]])
+})
+
+test('desk now: a duel vote names the leading pair and lights who has not voted', () => {
+  const s = room()
+  third(s)
+  s.players[1].connected = true
+  s.duelRules = [{ id: 'vote', name: 'Room votes', entry: 'vote', resolve: 'votes' }]
+  s.duel = { rule: 'vote', pool: [{ playerId: 'a', votes: ['b'], in: true }, { playerId: 'b', votes: ['a'], in: true }], missed: [] }
+  const n = nowOf(s)
+  assert.equal(n.headline, 'Ada and Bo')
+  assert.equal(n.waits, false)
+  assert.deepEqual(tagOf(s, 'a'), { text: '1 vote', kind: 'floor' })
+  assert.deepEqual(tagOf(s, 'c'), { text: 'no vote yet', kind: 'wait' })
+  assert.equal(deskCastOf(s, null).head, 'Room · votes')
+  s.duel.pool = [{ playerId: 'a', votes: ['b'], in: true }, { playerId: 'b', votes: [], in: true }]
+  assert.deepEqual(tagOf(s, 'a'), { text: '1 vote', kind: 'cold' }, 'a row holds one fact: the votes it has')
+})
+
+test('desk cast: a place is carried only by scores above zero, and ties share it', () => {
+  const s = room()
+  s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true }, { id: 'd', name: 'Di', hue: 4, connected: true })
+  s.scores = { a: 200, b: 0, c: 0, d: 200 }
+  const places = () => Object.fromEntries(deskCastOf(s, null).rows.map((r) => [r.key, r.place]))
+  assert.deepEqual(places(), { a: 1, d: 1, b: null, c: null })
+  s.scores = { a: 200, b: 100, c: -100, d: 0 }
+  assert.deepEqual(places(), { a: 1, b: 2, c: null, d: null })
+})
+
+test('desk cast: after a choice reveal the players who picked the right option are marked', () => {
+  const s = room()
+  s.round = { ...s.round, kind: 'choice', choices: ['Mars', 'Jupiter'], picks: { a: 1, b: 0 }, correct: 1 }
+  const tags = Object.fromEntries(deskCastOf(s, null).rows.map((r) => [r.key, r.tag]))
+  assert.deepEqual(tags, { a: { text: 'right', kind: 'gold' }, b: undefined })
+})
+
+test('desk cast: a waited-on tag is outlined only while some rows differ', () => {
+  const s = room()
+  s.players[1].connected = true
+  s.arrival = { kind: 'lobby', id: 'l', testedPlayerIds: [] }
+  assert.deepEqual([tagOf(s, 'a'), tagOf(s, 'b')], [{ text: 'not tested', kind: 'quiet' }, { text: 'not tested', kind: 'quiet' }])
+  s.arrival.testedPlayerIds = ['a']
+  assert.deepEqual([tagOf(s, 'a'), tagOf(s, 'b')], [{ text: 'tested', kind: 'done' }, { text: 'not tested', kind: 'wait' }])
+})
+
+test('desk cast: a side comes from the host rows; a crew with no side is one row naming everyone in it', () => {
+  const s = room()
+  s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true })
+  const cast = (rows: HostRow[]) => deskCastOf(s, rows).rows.map((r) => [r.key, r.label, r.side, r.sideColor ?? r.sideKey, r.out, r.score])
+  s.minigame = { id: 'ink', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b'], lobby: { teams: { a: 'sun', b: 'moon' }, volunteers: [], ready: [] } }
+  assert.deepEqual(cast([{ players: ['a'], side: { name: 'Sun', key: 'sun' } }, { players: ['b'], side: { name: 'Moon', key: 'moon' } }]), [
+    ['a', 'Ada', 'Sun', 'sun', undefined, null], ['b', 'Bo', 'Moon', 'moon', undefined, null], ['c', 'Cy', undefined, undefined, true, null],
+  ])
+  s.minigame = { id: 'tank', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b', 'c'], crews: [{ id: 'k', driver: 'b', gunner: 'a' }, { id: 'l', driver: 'c', gunner: 'c' }] }
+  const tanks = deskCastOf(s, [{ players: ['b', 'a'], score: 2, word: 'destroyed', tone: 'bad' }, { players: ['c'], score: 1 }]).rows
+  assert.deepEqual(tanks.map((r) => [r.key, r.label, r.playerId, r.connected, r.side, r.out, r.score, r.tag?.text]), [
+    ['b', 'Bo & Ada', 'b', true, undefined, undefined, 2, 'destroyed'], ['c', 'Cy', 'c', true, undefined, undefined, 1, undefined],
+  ], 'the driver leads the row and lends it its colour, the number shows once')
+  s.minigame = { id: 'bow', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b', 'c'] }
+  s.grouping = 'teams'
+  s.teams = [{ id: 't', name: 'Owls', color: '#0aa' }]
+  s.players[0].teamId = 't'
+  assert.deepEqual(cast([{ players: ['a'], score: 1 }]), [
+    ['t', 'Owls', undefined, '#0aa', undefined, null], ['a', 'Ada', undefined, '#0aa', undefined, 1], ['b', 'Bo', undefined, undefined, undefined, null], ['c', 'Cy', undefined, undefined, undefined, null],
+  ], 'a match with no sides of its own keeps the night blocks, with match numbers on member rows')
+})
+
+test('desk cast: in a team match a row carries its team and colour, and a player outside the match is marked out', () => {
+  const s = room()
+  s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true })
+  s.minigame = { id: 'tug', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b'], startsAt: 1000, endsAt: 31000 }
+  const red = { name: 'Red', color: '#e33' }
+  const blue = { name: 'Blue', color: '#33e' }
+  s.players.push({ id: 'd', name: 'Di', hue: 4, connected: true })
+  assert.deepEqual(deskCastOf(s, [{ players: ['a'], score: 4, side: red }, { players: ['d'], score: 9, side: blue }, { players: ['b'], score: 6, side: red }]).rows.map((r) => r.key), ['b', 'a', 'd', 'c'], 'each side is one block, in score order inside it')
+  s.players.pop()
+  const rows = deskCastOf(s, [{ players: ['a'], score: 4, side: red }, { players: ['b'], score: 0, side: red, word: 'not pulling', tone: 'wait' }]).rows
+  assert.deepEqual(rows.map((r) => [r.key, r.side, r.sideColor, r.out, r.tag?.text]), [['a', 'Red', '#e33', undefined, undefined], ['b', 'Red', '#e33', undefined, 'not pulling'], ['c', undefined, undefined, true, undefined]])
+})
+
+test('desk cast: the award names its player by id, so two players with one name keep their own tag, delta and card', () => {
+  const s = room()
+  s.players = [{ id: 'a', name: 'Player', hue: 1, connected: true }, { id: 'b', name: 'Player', hue: 2, connected: true }]
+  s.scores = { a: 0, b: 200 }
+  s.round = { ...s.round, questionId: 'q', armedAt: 5000, award: { name: 'Player', playerId: 'b', points: 200 } }
+  const rows = deskCastOf(s, null).rows
+  assert.deepEqual(rows.map((r) => [r.key, r.tag?.text, r.delta]), [['b', 'correct', 200], ['a', undefined, undefined]])
+  assert.equal(nowOf(s).playerId, 'b')
+  delete s.round.award!.playerId
+  assert.deepEqual(deskCastOf(s, null).rows.map((r) => [r.key, r.tag?.text, r.delta]), [['b', undefined, undefined], ['a', undefined, undefined]], 'an award saved without an id names nobody')
+  assert.equal(nowOf(s).playerId, null)
 })

@@ -57,7 +57,7 @@ test('a buzz before the power cutoff scores value + bonus', () => {
   locked(state, 1200)
   applyHostAction(state, { a: 'correct' })
   assert.equal(state.scores.p1, 250)
-  assert.deepEqual(state.round.award, { name: 'Ada', points: 250 })
+  assert.deepEqual(state.round.award, { name: 'Ada', playerId: 'p1', points: 250 })
 })
 
 test('a buzz after the cutoff scores the plain value', () => {
