@@ -507,6 +507,7 @@ export function InkBallot({ state, frame, team }: { state: State; frame: InkFram
   const nameOf = (id: string) => playerName(state, id)
   const cells = ballotCells(frame.step, ballot)
   const names = ballotNames(cells, nameOf, guessers.length)
+  const voted = cells.some((cell) => cell.leading)
   return <figure class={`ink-monitor ink-monitor--${team} ink-ballot ink-ballot--${ballotStep(guessers.length)} fx-fade`} style={ASPECT}>
     <div class={`ink-screen ink-screen--${team} ink-monitor__tube ink-ballot__tube`}>
       {'picked' in ballot
@@ -519,7 +520,7 @@ export function InkBallot({ state, frame, team }: { state: State; frame: InkFram
         </ul>
         : <ul class="ink-ballot__cells">
           {cells.map((cell, i) => (
-            <li key={cell.choice} class={`ink-ballot__cell${cell.leading ? ' is-leading' : ''}${cell.voters.length ? '' : ' is-empty'}`}>
+            <li key={cell.choice} class={`ink-ballot__cell${cell.leading ? ' is-leading' : voted ? ' is-dim' : ''}`}>
               <span class="ink-ballot__word">{cell.word}</span>
               <span class="ink-ballot__names" style={{ '--name': names[i].size }}>
                 {names[i].shown.map((id) => <span key={id} class="ink-ballot__name fx-pop" style={{ color: colorForPlayer(state, id) }}>{nameOf(id)}</span>)}
