@@ -11,6 +11,11 @@ import type { MinigameFrame, PokerFeedEntry, PokerPrivate, PokerSeatView, PokerS
 import { MINIGAME_OPTIONS } from '../../shared/protocol.ts'
 import { MINIGAME_INFO } from '../../client/minigame-info.ts'
 import type { ReviewScenario } from '../../client/review/model.ts'
+import { bow } from '../../server/minigames/bow/definition.ts'
+import { BOW_STEP_MS } from '../../server/minigames/bow/types.ts'
+import { releaseBow, setBowAim } from '../../server/minigames/bow/world.ts'
+import { tug } from '../../server/minigames/tug/definition.ts'
+import { pull, tugFinished } from '../../server/minigames/tug/world.ts'
 import { INK_LONG_NAMES, INK_PLAYERS, InkGame, inkSession } from './ink.ts'
 import { SKETCH_CROWD, SKETCH_PLAYERS, SketchGame, sketchSession } from './sketch.ts'
 
@@ -319,14 +324,15 @@ export function makeReviewScenarios(): ReviewScenario[] {
   ]))
 
   const EIGHT = ['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana'].map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[i], connected: true }))
-  const matchState = (id: 'bow' | 'tank' | 'tug' | 'poker', phase: 'ready' | 'results') => {
+  const LATE = { id: 'ivo', name: 'Ivo', hue: HUE_ORDER[8], connected: true }
+  const matchState = (id: 'bow' | 'tank' | 'tug' | 'poker', phase: 'ready' | 'playing' | 'results') => {
     const state = base()
-    state.players = structuredClone(EIGHT)
+    state.players = [...structuredClone(EIGHT), ...(phase === 'ready' || id === 'poker' ? [] : [LATE])]
     const results = EIGHT.map((p, i) => ({
       playerId: p.id, shots: 0,
-      ...(id === 'poker' ? { points: 0, place: i + 1 } : { points: id === 'tug' ? (i % 2 ? 0 : 100) : 900 - i * 110 }),
+      ...(id === 'poker' ? { points: 0, place: i + 1 } : { points: id === 'tug' ? (i % 2 ? 0 : 100) : i === 7 ? 0 : 900 - i * 110 }),
     }))
-    state.scores = Object.fromEntries(EIGHT.map((p) => [p.id, phase === 'results' ? results.find((r) => r.playerId === p.id)!.points : 0]))
+    state.scores = Object.fromEntries(state.players.map((p) => [p.id, phase === 'results' ? results.find((r) => r.playerId === p.id)?.points ?? 0 : 0]))
     state.minigame = {
       id, matchId: `review-${id}`, phase,
       options: { durationSec: id === 'poker' ? 0 : 40, seed: 7, ...Object.fromEntries(MINIGAME_OPTIONS[id].map((o) => [o.key, o.default])) },
@@ -336,10 +342,73 @@ export function makeReviewScenarios(): ReviewScenario[] {
     }
     return state
   }
-  const matchScenarios = (['bow', 'tank', 'tug', 'poker'] as const).flatMap((id) => [
-    { ...build(`${id}-ready`, `${MINIGAME_INFO[id].name} ready`, matchState(id, 'ready'), at()), phones: [] },
-    { ...build(`${id}-results`, `${MINIGAME_INFO[id].name} results, eight players`, matchState(id, 'results'), at()), phones: [] },
-  ])
+  const withPhones = (scenario: ReviewScenario, labels: Record<string, string>, frames: Record<string, MinigameFrame> = {}): ReviewScenario => ({
+    ...scenario,
+    phones: scenario.phones
+      .filter((phone) => labels[phone.playerId])
+      .map((phone) => ({ ...phone, label: labels[phone.playerId], ...(frames[phone.playerId] ? { frame: frames[phone.playerId] } : {}) })),
+  })
+  const BOW_SHOTS: [number, string, number, number][] = [
+    [0, 'eve', -0.1, 0.75], [10, 'ada', -0.1, 0.85], [20, 'bo', 0.2, 0.8], [30, 'cy', 0, 0.6], [40, 'di', 0.1, 0.85],
+    [55, 'fay', 0.1, 0.65], [70, 'gus', -0.1, 0.6], [85, 'hana', 0.05, 0.6], [100, 'eve', 0.25, 0.7], [115, 'di', 0.35, 0.7],
+    [130, 'fay', 0.2, 0.2], [145, 'bo', 0.3, 0.65], [160, 'hana', 0.9, 1], [175, 'gus', 0.3, 0.7], [190, 'ada', 0.45, 0.75],
+    [205, 'eve', 0.5, 0.7], [220, 'di', -0.25, 0.85], [236, 'bo', 0.2, 0.95], [246, 'gus', -0.1, 0.75],
+  ]
+  const BOW_SCRIPT_TICKS = 260
+  const BOW_DRAWN: [string, number, number][] = [['cy', 0.25, 0.8], ['fay', -0.25, 0.7], ['hana', 0.05, 0.45]]
+  const bowPlay = (id: string, label: string, leftMs: number) => {
+    const state = matchState('bow', 'playing')
+    const session = state.minigame!
+    const { world } = bow.create(session.options.seed, session.participants, session.options, session.lobby!)
+    const end = Math.round((session.options.durationSec * 1000 - leftMs) / BOW_STEP_MS)
+    while (world.tick < end) {
+      for (const [at, playerId, angle, tension] of BOW_SHOTS) {
+        if (world.tick !== end - BOW_SCRIPT_TICKS + at) continue
+        setBowAim(world, playerId, { angle, tension })
+        releaseBow(world, playerId)
+      }
+      bow.step(world)
+    }
+    for (const [playerId, angle, tension] of BOW_DRAWN) setBowAim(world, playerId, { angle, tension })
+    session.startsAt = NOW - world.nowMs
+    session.endsAt = session.startsAt + session.options.durationSec * 1000
+    const clock = (ms: number) => session.startsAt! + ms
+    const frame = { id: 'bow' as const, matchId: session.matchId, tick: world.tick, serverTime: NOW }
+    const phoneFrame = (playerId: string): MinigameFrame => {
+      const player = bow.playerFrame(world, playerId, clock)
+      return (player ? { ...frame, role: 'player', ...player } : { ...frame, role: 'spectator' }) as MinigameFrame
+    }
+    return {
+      ...withPhones(build(id, label, state, at()), { bo: 'Bo, at rest', ivo: 'Ivo, joined late' }, { bo: phoneFrame('bo'), ivo: phoneFrame('ivo') }),
+      boardFrame: { ...frame, role: 'board', ...bow.boardFrame(world, clock) } as MinigameFrame,
+    }
+  }
+  const tugEnd = (state: State): Record<string, MinigameFrame> => {
+    const session = state.minigame!
+    const { world } = tug.create(session.options.seed, session.participants, session.options, session.lobby!, { ...state, scores: {} })
+    while (!tugFinished(world)) {
+      if (world.tick) for (const playerId of world.sides[0].members) pull(world, playerId)
+      tug.step(world)
+    }
+    const clock = (ms: number) => NOW - world.nowMs + ms
+    const frame = { id: 'tug' as const, matchId: session.matchId, tick: world.tick, serverTime: NOW }
+    return Object.fromEntries(session.participants.map((playerId) => [playerId, { ...frame, role: 'player', ...tug.playerFrame(world, playerId, clock) } as MinigameFrame]))
+  }
+  const RESULT_PHONES = { ada: 'Ada, winner', hana: 'Hana, no points', ivo: 'Ivo, watching' }
+  const matchScenarios = (['bow', 'tank', 'tug', 'poker'] as const).flatMap((id) => {
+    const results = matchState(id, 'results')
+    const resultsScenario = build(`${id}-results`, `${MINIGAME_INFO[id].name} results, eight players`, results, at())
+    return [
+      { ...build(`${id}-ready`, `${MINIGAME_INFO[id].name} ready`, matchState(id, 'ready'), at()), phones: [] },
+      ...(id === 'bow' ? [
+        bowPlay('bow-play', 'Bow mid-match, eight archers, three bows drawn', 20_400),
+        bowPlay('bow-last5', 'Bow mid-match, five seconds left', 4_400),
+      ] : []),
+      id === 'poker' ? { ...resultsScenario, phones: [] }
+        : id === 'tug' ? withPhones(resultsScenario, { ada: 'Ada, winning side', bo: 'Bo, losing side', ivo: 'Ivo, watching' }, tugEnd(results))
+        : withPhones(resultsScenario, RESULT_PHONES),
+    ]
+  })
 
   const SIX = EIGHT.slice(0, 6)
   const pokerSeat = (player: string, over: Partial<PokerSeatView> = {}): PokerSeatView =>
