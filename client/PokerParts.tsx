@@ -331,6 +331,14 @@ export function ShotRing({ until, total, now, tick = false, class: cls = '' }: {
   </svg>
 }
 
+export function SeatClock({ until, total, now, quiet = false }: { until: number; total: number; now: () => number; quiet?: boolean }) {
+  const seconds = useSecondsLeft(until, now)
+  return <span class="poker-clock">
+    <ShotRing until={until} total={total} now={now} tick={!quiet} />
+    {!quiet && seconds > 0 && seconds <= 5 && <b key={seconds} class="poker-clock__secs fx-pop">{seconds}</b>}
+  </span>
+}
+
 export function LevelClock({ until, now }: { until: number; now: () => number }) {
   const left = useSecondsLeft(until, now)
   return <span class="readout">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>

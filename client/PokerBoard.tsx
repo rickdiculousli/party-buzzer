@@ -7,7 +7,7 @@ import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { Burst } from './fx.tsx'
-import { Chips, ChipStack, Corral, DealerPuck, LevelClock, FeltMark, PaintPile, Piece, PlayingCard, ShotRing, reducedMotion, useMoment, usePokerCues, useSize, type PieceSound } from './PokerParts.tsx'
+import { Chips, ChipStack, Corral, DealerPuck, LevelClock, FeltMark, PaintPile, Piece, PlayingCard, SeatClock, reducedMotion, useMoment, usePokerCues, useSize, type PieceSound } from './PokerParts.tsx'
 import { ELLIPSE, dealTimes, feedLine, handFeed, holeRest, lie, oddsShown, potInPlay, roundSaid, seatPositions, seedOf, FANFARE_AFTER_BUST_MS, POKER_RULES, type OddsSeen } from './poker.ts'
 import { chain, chipStack, gather, potOf, CHIP_FACE, flop, turnUp, pitch, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, type Frame, type Pose, type PotStack } from './toss.ts'
 import { colorForPlayer, ordinal, playerName, setlistPosition } from './ui.ts'
@@ -25,6 +25,7 @@ const LINGER_MS = 800
 const BANNER_MS = 2_600
 const REACTION_MS = 1_800
 const BAND = 1.36
+const CLOCK_BESIDE = { across: 1.9, along: 1.5 }
 const SPOKEN = new Set(['fold', 'check', 'call', 'bet', 'raise', 'allIn', 'show', 'win'])
 const HOLE_IN = { across: 1.7, along: 1.75 }
 const BET_BESIDE = 1.55
@@ -339,7 +340,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     <div class="felt felt--board felt--stage" ref={tableRef}>
       <div class="felt__cloth" aria-hidden="true" />
       <div class="felt__lamp felt__lamp--centre" aria-hidden="true" />
-      {actor >= 0 && <div class="felt__lamp felt__lamp--seat" aria-hidden="true" style={{ transform: `translate(${spots[actor].x}px, ${spots[actor].y}px) translate(-50%, -50%)` }} />}
+      {actor >= 0 && <div class="felt__lamp felt__lamp--seat" aria-hidden="true" style={{ transform: `translate(${spots[actor].x}px, ${spots[actor].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, poker.actor!) }} />}
       <svg class="felt-line" viewBox={`0 0 ${w || 1} ${h || 1}`} aria-hidden="true">
         <ellipse class="felt-line__shade" cx={centre.x} cy={centre.y - 1} rx={lineRx} ry={lineRy} />
         <PaintPile id="line-pile" />
@@ -416,7 +417,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         const won = winners.has(seat.player)
         const odds = held.odds?.[seat.player]
         return <div key={seat.player}
-          class={`poker-seat ${seat.folded ? 'poker-seat--folded' : ''} ${seat.busted || busting.has(seat.player) ? 'poker-seat--out' : ''}`}
+          class={`poker-seat ${actor === i ? 'poker-seat--turn' : ''} ${seat.folded ? 'poker-seat--folded' : ''} ${seat.busted || busting.has(seat.player) ? 'poker-seat--out' : ''}`}
           style={{ transform: `translate(${spot.x}px, ${spot.y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, seat.player) }}
         >
           <div key={won ? `w${poker.handNo}` : 'seat'} class={won ? 'fx-tada' : ''}>
@@ -430,7 +431,9 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
             </p>
             {won && <Burst kind="stars" />}
           </div>
-          {actor === i && poker.actBy && <ShotRing class="poker-seat__ring" until={poker.actBy} total={(seat.away ? 2 : session.options.shotSec) * 1000} now={now} />}
+          {actor === i && poker.actBy && <span class="poker-seat__clock" style={{ transform: `translate(-50%, -50%) translate(${-inward(i).y * cardW * CLOCK_BESIDE.across}px, ${inward(i).x * cardW * CLOCK_BESIDE.along}px)` }}>
+            <SeatClock until={poker.actBy} total={(seat.away ? 2 : session.options.shotSec) * 1000} now={now} quiet={seat.away} />
+          </span>}
           {seat.allIn && !busting.has(seat.player)
             ? <span key="allin" class="poker-allin fx-zoom">All in</span>
             : last && !seat.busted && <span key={last.id} class="poker-seat__said fx-fade">{capital(feedLine(last, () => '').trim())}</span>}
