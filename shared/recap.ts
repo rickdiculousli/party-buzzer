@@ -63,8 +63,8 @@ const verdicts = (night: Night): Verdict[] =>
   night.facts.filter((f): f is Verdict => f.kind === 'verdict')
 
 function uniqueTop(f: Standings): ScoreKey | null {
-  const [a, b] = f.order
-  return a && (!b || b.score !== a.score) ? a.key : null
+  const [a, b] = placed(f.order)
+  return a?.place !== undefined && (!b || b.score !== a.score) ? a.key : null
 }
 
 type Run = { key: ScoreKey; length: number; questionId: string; at: number }

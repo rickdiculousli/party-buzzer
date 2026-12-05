@@ -2462,8 +2462,9 @@ none of it, and a known player reconnecting is not a join.
 is one line in the stakes corner, under the chip, for the question or match
 it belongs to; it never enters the middle band and never covers the hero. It
 waits for a choice or closest reveal to finish playing, as the standings do. "New leader"
-is called when the sole top changes hands, whatever moved it, a miss below included,
-and not again while that player keeps it.
+is called when the sole top above zero changes hands, whatever moved it, a miss below
+included, and not again while that player keeps it. With nobody above zero there is no
+leader and no call, as the standings place nobody.
 
 **The finale is a podium.** The server stamps the spend (`setlist.spentAt`),
 and every surface reads the ceremony's step from that stamp on its own synced
