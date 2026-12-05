@@ -387,6 +387,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
   const OUT6 = { busted: true, place: 6, stack: 0, bb: false }
   const SHOVES: Omit<PokerFeedEntry, 'id'>[] = [{ player: 'ada', kind: 'fold' }, { player: 'bo', kind: 'call', amount: 40 }, { player: 'cy', kind: 'call', amount: 40 },
     { player: 'di', kind: 'fold' }, { player: 'eve', kind: 'fold' }, { player: 'fay', kind: 'check' }, { player: 'fay', kind: 'allIn', amount: 610 }, { player: 'bo', kind: 'call', amount: 610 }]
+  const TURN13 = { bo: 4 / 42, cy: 34 / 42, fay: 4 / 42 }
   const CALLED = [...SHOVES, { player: 'cy', kind: 'allIn' as const, amount: 300 }]
   const RAN: Partial<PokerSeatView>[] = [{ folded: true, stack: 1990 }, up(HAND13, 'bo', { stack: 1200 }), up(HAND13, 'cy', { stack: 0, allIn: true }), { folded: true, stack: 2210 }, { folded: true, stack: 1940 }, up(HAND13, 'fay', { stack: 0, allIn: true })]
   const pokerScenarios = [
@@ -403,6 +404,11 @@ export function makeReviewScenarios(): ReviewScenario[] {
     pokerHand('poker-runout', 'Poker, an all-in runout with a side pot', RAN,
       { ...H13, phase: 'runout', board: FLOP13, runout: true, pots: [1040, 620], phaseEnds: NOW + 1_500, nextLevelAt: NOW + 425_000, equity: { bo: 0.741, cy: 0.068, fay: 0.191 } }, CALLED,
       { bo: hole(HAND13, 'bo'), ada: {} }),
+    pokerHand('poker-runout-turn', 'Poker, the runout\'s turn card puts Cy ahead', RAN,
+      { ...H13, phase: 'runout', street: 'turn', board: [...FLOP13, '8s'], runout: true, pots: [1040, 620], phaseEnds: NOW + 1_500, nextLevelAt: NOW + 422_500, equity: TURN13 }, CALLED,
+      { ada: {} }),
+    pokerHand('poker-runout-river', 'Poker, the runout\'s river card lands before the showdown', RAN,
+      { ...H13, phase: 'runout', street: 'river', board: [...FLOP13, '8s', '9h'], runout: true, pots: [1040, 620], phaseEnds: NOW + 1_500, nextLevelAt: NOW + 420_000, equity: TURN13 }, CALLED),
     pokerHand('poker-showdown', 'Poker, hands turning at a showdown', SHOWN,
       { phase: 'showdown', street: 'river', board: RIVER7, handNo: 7, pots: [460], phaseEnds: NOW + 4_500, nextLevelAt: NOW + 31_000, showdown: [TWO_PAIR] }, END7),
     pokerHand('poker-win', 'Poker, the winner is called', SHOWN,
