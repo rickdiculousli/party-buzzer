@@ -1,8 +1,8 @@
 import type { MinigameResult, PlayerId, TugSide } from '../../../shared/protocol.ts'
 import type { MinigameRoom } from '../definition.ts'
+import { FATIGUE_MS, tapWorth } from '../../../shared/tug.ts'
 
 export const TUG_STEP_MS = 50
-export const FATIGUE_MS = 150
 export const GAIN = 0.15
 export const SPRING = 0.1
 export const BEAT_MS = 1500
@@ -79,11 +79,6 @@ export function createTugWorld(input: { participants: PlayerId[]; room: Minigame
     sides, pullers, connected: new Set(input.participants),
     impulse: [0, 0], effort: [0, 0], flag: 0,
   }
-}
-
-export function tapWorth(fatigue: number, sinceMs: number): { worth: number; fatigue: number } {
-  const rested = fatigue * Math.exp(-sinceMs / FATIGUE_MS)
-  return { worth: 1 / (1 + rested), fatigue: rested + 1 }
 }
 
 export function pull(world: TugWorld, playerId: PlayerId): boolean {

@@ -1,6 +1,6 @@
 import { useRef } from 'preact/hooks'
-import { tapWorth } from '../server/minigames/tug/world.ts'
 import { scoreKey } from '../shared/scoring.ts'
+import { tapWorth } from '../shared/tug.ts'
 import { tick } from './haptics.ts'
 import { NEXT_ONE, tugVerdict, WATCHING, waitingLine, watching } from './match-words.ts'
 import { MatchResult } from './MatchResult.tsx'
