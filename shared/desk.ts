@@ -545,10 +545,9 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null, unit?: stri
   const lobby = state.arrival?.kind === 'lobby' || mg?.phase === 'ready'
   const scored = (k: string) => state.scores[k] ?? 0
   const people = state.players.filter((p) => (crews.get(p.id)?.[0] ?? p.id) === p.id)
-  const units = [...night.map((t) => t.id), ...people.filter((p) => !teamOf.has(p.id)).map((p) => p.id)]
-  const ranked = !live && !lobby && units.some((k) => scored(k) !== 0)
-  const standing = state.grouping === 'teams' ? state.teams : state.players
-  const places = new Map(ranked ? placed(standing.map((k) => ({ key: k.id, score: scored(k.id) }))).map((row) => [row.key, row.place ?? null]) : [])
+  const standing = placed((state.grouping === 'teams' ? state.teams : state.players).map((k) => ({ key: k.id, score: scored(k.id) })))
+  const ranked = !live && !lobby && standing.some((row) => row.place !== undefined)
+  const places = new Map(ranked ? standing.map((row) => [row.key, row.place ?? null]) : [])
   const finish = (row: Omit<CastRow, 'score' | 'place'>, score: number | null): CastRow => ({
     ...row,
     score,

@@ -448,6 +448,9 @@ test('desk cast: places are the shared places the wall and phones show, and nobo
   assert.deepEqual(places(), { a: 1, b: 2, d: 3, c: 4 })
   s.scores = { a: 0, b: 0, c: -100, d: 0 }
   assert.deepEqual(places(), { a: null, b: null, c: null, d: null }, 'places wait for a score above zero')
+  assert.equal(deskCastOf(s, null).head, 'Room', 'and the head does not claim an order by score')
+  s.scores = { a: 100, b: 0, c: -100, d: 0 }
+  assert.equal(deskCastOf(s, null).head, 'Room · by score')
 })
 
 test('desk cast: after a choice reveal the players who picked the right option are marked', () => {
