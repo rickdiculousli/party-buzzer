@@ -153,7 +153,7 @@ export function callLine(
   switch (s.at) {
     case 'choosing': return { team: null, action: 'Choosing the word', line: `${listOf([nameOf(view.roster.sun.writer), nameOf(view.roster.moon.writer)])} pick the secret word together.` }
     case 'peekPick': return { team, action: 'Peeking', line: `${crew} pick a clue to get one more letter.` }
-    case 'peekWrite': return { team, action: 'Adding a letter', line: `${nameOf(view.roster[s.team].writer)} adds one letter to row ${s.row + 1} of ${TEAM_LABEL[s.team]}’s clues.` }
+    case 'peekWrite': return { team, action: 'Peeking', line: `${nameOf(view.roster[s.team].writer)} adds one letter to row ${s.row + 1} of ${TEAM_LABEL[s.team]}’s clues.` }
     case 'choose': return { team, action: 'Ask or guess', line: `${crew} vote: ask ${writer} for a clue, or guess the word.` }
     case 'offer': return { team, action: 'Picking prompts', line: `${crew} pick two prompts for ${writer}.` }
     case 'keep': return { team, action: 'Keeping one', line: `${writer} keeps one of the two prompts.` }

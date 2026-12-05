@@ -3121,6 +3121,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   .ink-ring { animation-name: fx-touch-ring-still; }
 }
 .ink-ring__name { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font: 600 var(--t-xs)/1 var(--mono); white-space: nowrap; color: var(--ring-color, var(--chalk)); }
+.ink-board .ink-ring__name { font-size: var(--t-md); }
 
 .ink-hand { display: grid; gap: var(--s2); }
 .ink-card { background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r-md); padding: var(--s3); display: grid; gap: var(--s2); }

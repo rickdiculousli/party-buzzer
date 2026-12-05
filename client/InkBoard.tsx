@@ -43,8 +43,8 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
   const live = liveRow(ink, held)
   const targets = ink.step.at === 'peekPick' ? ink.step.targets : undefined
   const lit = held ? lights(held.team, 'miss')
-    : ink.step.at === 'choosing' ? {}
-    : ink.step.at === 'peekPick' ? { [ink.turn]: 'on' }
+    : ink.step.at === 'choosing' || ink.step.at === 'peekPick' ? {}
+    : ink.step.at === 'peekWrite' ? lights(ink.step.team)
     : ink.step.at === 'over' ? (winner ? lights(winner) : { sun: 'dim', moon: 'dim' } as const)
     : lights(ink.turn)
   return <main class={ending ? 'ink-board is-over' : 'ink-board'} data-step={ink.step.at} style={{ '--ink-hold': `${MISS_HOLD_MS}ms` }}>
@@ -54,7 +54,7 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
         {call.team && <span class="ink-head__team">{TEAM_LABEL[call.team]}</span>}
         <span class={call.stop ? 'ink-head__action fx-pop' : 'ink-head__action'}>{call.action}</span>
       </h1>
-      {live && call.team && <InkMonitor key={`${live.team}:${live.row}`} frame={ink} pad={pad} live={live} team={call.team} missed={!!held} />}
+      {live && call.team && <InkMonitor key={`${live.team}:${live.row}`} frame={ink} pad={pad} live={live} team={live.team} missed={!!held} />}
       <span class="chip ink-head__place">{place}</span>
       <p key={`${call.team}:${call.action}`} class={call.miss ? 'ink-head__line' : 'ink-head__line fx-fade'}>{call.line}</p>
     </header>

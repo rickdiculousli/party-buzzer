@@ -160,7 +160,7 @@ test('the call names the team, the action and who does what', () => {
   assert.equal(callLine(view({ at: 'clue', stopped: false }, 'moon'), named).line, 'Lux writes. Rex, Mo and 3 more can press Stop.')
   assert.equal(callLine(view({ at: 'guess', holder: null }), named).line, 'Jax, Kai or Tia spells the word. A wrong letter ends the turn.')
   assert.equal(callLine(view({ at: 'peekWrite', team: 'moon', row: 1, from: 1 }), named).line, 'Lux adds one letter to row 2 of Moon’s clues.')
-  assert.equal(callLine(view({ at: 'peekWrite', team: 'moon', row: 1, from: 1 }), named).action, 'Adding a letter')
+  assert.equal(callLine(view({ at: 'peekWrite', team: 'moon', row: 1, from: 1 }), named).action, 'Peeking')
   assert.deepEqual(callLine(view({ at: 'choosing' }), named), { team: null, action: 'Choosing the word', line: 'Ivy and Lux pick the secret word together.' })
   assert.deepEqual(callLine(view({ at: 'over', winner: null }), named).team, null)
 })
