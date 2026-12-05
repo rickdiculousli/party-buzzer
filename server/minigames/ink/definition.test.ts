@@ -89,6 +89,31 @@ test('while prompts are picked the board frame names who has picked and never a 
   ink.apply(world, 's2', { kind: 'vote', choice: `${a},${b}`, at: 6 })
   assert.equal(world.step.at, 'keep')
   assert.equal(ballot().ballot, null)
+  for (const frame of [ink.boardFrame(world, clock), ink.playerFrame(world, 'm1', clock)] as InkShared[]) {
+    assert.deepEqual(frame.decided, { step: { at: 'offer' }, ballot: { picked: ['s1', 's2'], same: true }, at: 0 }, 'the decided pick names who picked and never a pair')
+    const sent = JSON.stringify(frame)
+    for (const id of [...world.hands.sun, a, b]) assert.ok(!sent.includes(JSON.stringify(CARDS.prompts[id])), `prompt ${id} left the server`)
+  }
+})
+
+test('the step after a resolved vote carries how it ended, by the last vote, a hold or a redraw, and only that step', () => {
+  const { ink, world } = crowd()
+  const decided = () => (ink.boardFrame(world, clock) as InkShared).decided
+  assert.equal(decided(), null)
+  ink.apply(world, 's1', { kind: 'vote', choice: 'redraw', at: 3 })
+  world.tick = 4
+  ink.apply(world, 's2', { kind: 'vote', choice: 'redraw', at: 4 })
+  assert.deepEqual(decided(), { step: { at: 'choose', canRedraw: true }, ballot: { votes: [{ player: 's1', choice: 'redraw' }, { player: 's2', choice: 'redraw' }], leading: 'redraw' }, at: 200 })
+  assert.deepEqual((ink.boardFrame(world, clock) as InkShared).step, { at: 'choose', canRedraw: false })
+  ink.apply(world, 's1', { kind: 'vote', choice: 'guess', at: 5 })
+  assert.deepEqual(decided()?.ballot, { votes: [{ player: 's1', choice: 'redraw' }, { player: 's2', choice: 'redraw' }], leading: 'redraw' }, 'a new vote on the same step keeps the fact until the step changes')
+  world.tick = 9
+  ink.apply(world, 's2', { kind: 'force', at: 6 })
+  assert.equal(world.step.at, 'guess')
+  assert.deepEqual(decided(), { step: { at: 'choose', canRedraw: false }, ballot: { votes: [{ player: 's1', choice: 'guess' }], leading: 'guess' }, at: 450 })
+  ink.apply(world, 's1', { kind: 'letter', value: 'Q', at: 7 })
+  assert.equal(world.turn, 'moon')
+  assert.equal(decided(), null, 'a miss moves the step on and the fact goes with it')
 })
 
 test('guessers see their hand and votes; the other team does not; writers see the secret word', () => {

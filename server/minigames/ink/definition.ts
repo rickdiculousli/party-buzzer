@@ -1,11 +1,11 @@
-import type { InkBallotView, InkPrivate, InkShared, InkStepView, InkTeamName, PlayerId } from '../../../shared/protocol.ts'
+import type { InkPrivate, InkShared, InkTeamName, PlayerId } from '../../../shared/protocol.ts'
 import type { Clock, MinigameDefinition } from '../definition.ts'
 import { validPoints } from '../../../shared/protocol.ts'
 import { lobbyStartable, teamMembers } from '../../../shared/legality.ts'
 import { INK_CARDS_PATH, INK_SAMPLE_PATH, loadInkDeck, type InkCards } from './cards.ts'
 import { TEAMS, type InkStep, type InkWorld } from './types.ts'
 import {
-  INK_WIN_POINTS, applyInk, createInkWorld, inkFinished, inkResults, inkTarget, leadingChoice, peekTargets, roleOf,
+  INK_WIN_POINTS, applyInk, ballot, createInkWorld, inkFinished, inkResults, inkTarget, peekTargets, roleOf, stepView,
 } from './world.ts'
 
 const STEP_MS = 50
@@ -13,25 +13,6 @@ const PAD_EVERY_TICKS = 20
 const DISCRETE = new Set(['pickWord', 'vote', 'force', 'keep', 'stroke', 'undo', 'stop', 'done', 'endClue', 'letter'])
 
 const sendsPad = (w: InkWorld) => w.padVersion !== w.sentVersion || w.tick >= w.nextPadTick
-
-function stepView(w: InkWorld): InkStepView {
-  const s = w.step
-  switch (s.at) {
-    case 'peekPick': return { at: 'peekPick', targets: peekTargets(w) }
-    case 'peekWrite': return { at: 'peekWrite', team: s.team, row: s.row, from: s.from }
-    case 'choose': return { at: 'choose', canRedraw: !w.redrawn[w.turn] }
-    case 'keep': return { at: 'keep' }
-    case 'clue': return { at: 'clue', stopped: s.stopped }
-    default: return s
-  }
-}
-
-function ballot(w: InkWorld): InkBallotView | null {
-  const at = w.step.at
-  if (at === 'offer') return { picked: w.votes.map((vote) => vote.player), same: new Set(w.votes.map((vote) => vote.choice)).size < 2 }
-  if (at !== 'choose') return null
-  return { votes: w.votes.map(({ player, choice }) => ({ player, choice })), leading: leadingChoice(w.votes) }
-}
 
 function shared(w: InkWorld, clock: Clock): InkShared {
   const live: InkShared['live'] = []
@@ -51,6 +32,7 @@ function shared(w: InkWorld, clock: Clock): InkShared {
     secret: w.step.at === 'over' ? w.secret : null,
     miss: w.miss && { team: w.miss.team, row: w.miss.row, holder: w.miss.holder, at: clock(w.miss.tick * STEP_MS) },
     ballot: ballot(w),
+    decided: w.decided && w.decided.after === w.step ? { step: w.decided.step, ballot: w.decided.ballot, at: clock(w.decided.tick * STEP_MS) } : null,
   }
 }
 
