@@ -10,13 +10,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Burst, reduced, useDelta } from './fx.tsx'
 import { play } from './sound.ts'
 import { bowShape } from './bow-shape.ts'
-import { bowCall, bowEvents, bowLeaders, bowLit, callSize, stampSpots, type BowEvent } from './bow-board.ts'
+import { bowCall, bowEvents, bowLeaders, bowLit, callSize, settleSlots, stampSpots, type BowEvent } from './bow-board.ts'
 
 type BoardFrame = Extract<MinigameFrame, { role: 'board'; id: 'bow' }>
 
 const SHAFT = 48
 const MOMENT_MS = 900
 const MOMENTS_MAX = 12
+const STAMP_DROP_MS = 200
 const AWARD_GAP_MS = 600
 const CLIMB_GAP_MS = 1500
 const STREAK_FALLBACK_MS = 2000
@@ -115,7 +116,10 @@ function useMoments(board: BoardFrame | null) {
       }
       return { ...s, moments: moments.slice(-MOMENTS_MAX), streaks: streaks.length ? streaks : s.streaks.filter((x) => kept.some((k) => k.id === x.id)), edge, scores: shownScores }
     })
-    for (const hit of hits) later(MOMENT_MS, () => setShown((s) => ({ ...s, moments: s.moments.filter((m) => m.id !== hit.id) })))
+    for (const hit of hits) later(MOMENT_MS, () => setShown((s) => {
+      const moments = s.moments.filter((m) => m.id !== hit.id)
+      return { ...s, moments: hit.still ? moments : settleSlots(moments, (m) => isHit(m) ? m.event.target : null) }
+    }))
   }, [board])
   return { ...shown, arrive, fade }
 }
@@ -218,10 +222,10 @@ function Target({ target, kick, color }: { target: BoardFrame['targets'][number]
   )
 }
 
-function Clank({ at }: { at: Point }) {
+function Clank({ at, color }: { at: Point; color: string }) {
   return (
     <div class="bow-hit" style={{ left: `${at.x / 16}%`, top: `${at.y / 10.1}%` }}>
-      <span class="bow-hit__clank fx-anchor"><Burst kind="sparks" tint="var(--chalk)" /></span>
+      <span class="bow-hit__clank fx-anchor"><Burst kind="sparks" tint={color} /></span>
     </div>
   )
 }
@@ -230,6 +234,18 @@ function Stamp({ moment, color, target, targets }: { moment: HitMoment; color: s
   const { at, points } = moment.event
   const spots = target ? stampSpots(target, targets) : [{ ...at, side: 0 }]
   const place = spots[moment.slot % spots.length]
+  const spot = useRef<HTMLDivElement>(null)
+  const was = useRef<Point | null>(null)
+  useLayoutEffect(() => {
+    const el = spot.current
+    const stamp = el?.firstElementChild as HTMLElement | null
+    if (!el || !stamp) return
+    const box = el.getBoundingClientRect()
+    const now = { x: box.left + place.side * stamp.offsetWidth / 2, y: box.top - (place.side ? 0 : stamp.offsetHeight / 2) }
+    const before = was.current
+    was.current = now
+    if (before && !moment.still) el.animate([{ translate: `${before.x - now.x}px ${before.y - now.y}px` }, { translate: '0 0' }], { duration: STAMP_DROP_MS, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' })
+  }, [moment.slot])
   return (
     <>
       {points === 30 && (
@@ -237,7 +253,7 @@ function Stamp({ moment, color, target, targets }: { moment: HitMoment; color: s
           <span class="bow-hit__sparks fx-anchor"><Burst kind="sparks" tint="var(--brass-lit)" /></span>
         </div>
       )}
-      <div class={`bow-hit${place.side ? (place.side > 0 ? ' is-right' : ' is-left') : ''}`} style={{ left: `${place.x / 16}%`, top: `${place.y / 10.1}%`, '--id': color }}>
+      <div ref={spot} class={`bow-hit${place.side ? (place.side > 0 ? ' is-right' : ' is-left') : ''}`} style={{ left: `${place.x / 16}%`, top: `${place.y / 10.1}%`, '--id': color }}>
         <span class={`bow-hit__stamp${points === 30 ? ' is-bull' : ''}${moment.still ? ' is-still' : ''}`} data-n={`+${points}`}>+{points}</span>
       </div>
     </>
@@ -373,7 +389,7 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
             ))}
             {moments.map((moment) => isHit(moment)
               ? <Stamp key={moment.id} moment={moment} color={colorForPlayer(state, moment.event.playerId)} target={board?.targets.find((t) => t.id === moment.event.target)} targets={board?.targets ?? []} />
-              : <Clank key={moment.id} at={moment.event.at} />)}
+              : <Clank key={moment.id} at={moment.event.at} color={colorForPlayer(state, moment.event.playerId)} />)}
           </div>
         </div>
       </div>

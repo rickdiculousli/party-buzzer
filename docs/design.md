@@ -2287,11 +2287,15 @@ happened:
   crosses the rail, and stands a third of its height clear of the face.
   Stamps that land on one target together stack straight above the first
   while there are rows above it, then go down its side nearer the middle,
-  then its far side. No stamp sits nearer another target's centre than its
+  then its far side. When the stamps under one retire it eases down to the
+  lowest place left free (200 ms); under reduced motion it stays where it
+  landed. No stamp sits nearer another target's centre than its
   own, so a target crowded by its neighbours shows fewer. A target shows
   three stamps at most: a hit past that inside the moment retires the
   oldest. A stamp's dark outline fades before its colour, so a fading stamp
-  never reads as a dark shape on its halo. The target flashes: a halo in the archer's colour comes up behind
+  never reads as a dark shape on its halo, and the colour holds full until
+  the last sixth of the moment, then goes in one quick linear fade, so a
+  dimming stamp is not read as a darker archer's colour. The target flashes: a halo in the archer's colour comes up behind
   its face with the hit and fades with the stamp, larger for a bullseye.
 - **A bullseye.** The same, a larger stamp, small bright brass sparks that
   leave the face at once, and the `award` cue.
@@ -2318,8 +2322,9 @@ happened:
   path its arrow would take, the dots shrinking and fading along it, the whole
   arc stronger as the draw grows.
 - **A clank.** Arrows that knock, two in the air or one striking an arrow
-  that has landed, throw small chalk sparks where they meet; the landed arrow
-  wags about its tip.
+  that has landed, throw a short puff of small sparks (under 200 ms) in the
+  striking arrow's colour where they meet; the landed arrow wags about its
+  tip.
 - **Time.** While the last arrows land after the clock runs out, "Time" is
   called where the count stood, in its type at half its size, and pops once
   (`fx-pop`). The bows drop to half strength, as do the halos of the hits that
