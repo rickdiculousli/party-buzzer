@@ -1318,13 +1318,17 @@ on top, the chat under it, the small join code at the foot.
 - **Reveal** (`.sketch-call`, `revealTone`). The word slams on a solid
   `--panel` band across the foot of the picture, so no stroke shows through a
   letter, with the outcome's stamp on the band's top edge. One thing first:
-  the head row's blanks fill in chalk only after the slam has settled
-  (`--sketch-fill-at`). Tone follows the outcome. Somebody got it: brass word,
+  the head row's blanks keep their underlines and each letter pops in chalk
+  only after the slam has settled (`--sketch-fill-at`). When the last right
+  guess arrives in the same frame as the reveal, its plate stamps first and
+  the band waits one stamp and a beat (`.is-late`, `--sketch-late`). Tone
+  follows the outcome. Somebody got it: brass word,
   a brass "N got it" stamp, a brass edge. Time ran out on nobody: chalk word,
   a `--tally` stamp and edge. The drawer passed: chalk word and a dim line, no
   gold and no red. After 400 ms the drawer's payout joins the rail as its own
   plate (the pen, "drew"); after a time-up the last row names who missed, dim
-  (`.is-missed`).
+  (`.is-missed`). A pass with no right guesses heads the rail "No points this
+  turn".
 - **Points** (`SketchStandings`). The night's standings before the match; the
   match's points while a drawer chooses and on the results. The list is keyed
   on its title, so the swap replaces the rows in one `fx-pop` entrance and no
@@ -1480,13 +1484,17 @@ a small mark in its team's colour, and no row on Moon's set wears Sun's
 orange. While a team picks a clue to peek, neither set is dimmed, the clues
 that can be picked glow and the other rows drop to 35% (`.is-target`).
 
+Stop is a hit: the call's second line cuts to "STOP" with one pop and no
+fade, and the monitor's bezel flares once and stays chalk until the writer
+ends the clue (`.is-stop`, `call.stop`).
+
 A wrong letter holds for a second (`MISS_HOLD_MS`; `--ink-hold` is set from
 it): the frame carries the last miss and its time, and while it is fresh
 (`heldMiss`) the monitor shows the guess with the wrong letter struck in
 `--tally` under "MISSED", with a red bezel, one flare and one shake, then the
 board crosses to the other team. After the hold the struck letter stays on its
 set in dim red. A board that loads after the hold shows the turn as it stands.
-A win empties the band, drops the pad to 20% under a pool of `--stage`, and
+A win empties the band, drops the pad to 12% under a pool of `--stage`, and
 spells the secret word at the centre in brass, letter by letter, capped to the
 gap between the discard columns; then the team's name lands and its players'
 names rise one after another (`InkWin`). When the pad fills with no winner the
@@ -1515,8 +1523,9 @@ stage rig (section 1, "Each game is its own world"). The room's light is its
 glass: the monitor's bezel and glow while a row is live, the acting set's
 outline otherwise, `--tally` on the monitor for the second a wrong letter
 holds, and the word's own brass at the win. Text off the lit object steps down
-to about 60%: the set behind a live monitor, the other team's set, the discard
-slips.
+to about 60%: the set behind a live monitor and the other team's set. The
+discard slips sit at 36%, paper and type together, so a full column of paper
+stays darker than either set.
 
 #### Poker — the late room (`.felt`, `.poker-card`, `.poker-rail`)
 
