@@ -364,8 +364,8 @@ light from a moment; a new moment that needs its own light extends `lightOf`.
 
 | Light | When | Key and floor | Beams |
 |---|---|---|---|
-| `house` | Welcome, lobby, introduction, nominations | Wide tungsten pool | Tungsten, down and inward, sweeping slowly |
-| `standby` | Between questions, arming, nobody answered | Small dim pool | Dim, narrow, turned away |
+| `house` | Welcome, lobby, introduction, a duel's marquee | Wide tungsten pool | Tungsten, down and inward, sweeping slowly |
+| `standby` | Between questions, arming, nobody answered, a nomination list | Small dim pool | Dim, narrow, turned away |
 | `open` | The buzzers are open | Tally, breathing slowly | Tally, wide |
 | `spot` | A leader is up | Tight tungsten pool | The leader's identity colour, converged on the name |
 | `gold` | Awarded, or a choice or closest reveal somebody won | Brass, wide | Brass, wide, on the name |
@@ -1849,8 +1849,9 @@ opening to ending, each step with one subject:
   light, Duel at hero size, the stake stamped, and a line saying how the
   room picks ("Vote on your phone: who plays?", "Tap I'm in on your phone",
   "The host picks two").
-- Nominating: the bill steps up to a quiet strip and the **nominations** take
-  the middle, centred on the wall's height, a ranked list at room scale in the standings' row vocabulary,
+- Nominating: the bill steps up to a quiet strip, the wall takes the
+  `standby` light (faint steep shafts, so no beam glows between the rows or
+  pools under the list), and the **nominations** take the middle, centred on the wall's height, a ranked list at room scale in the standings' row vocabulary,
   each row edged in its player's colour, two columns from four names. Only
   names with a vote or an "In" are listed. The leading pair is the brightest
   thing in the list: each leading row keeps its colour edge and sets its name

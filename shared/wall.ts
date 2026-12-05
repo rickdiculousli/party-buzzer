@@ -85,13 +85,14 @@ export type HeroTone = 'answering' | 'awarded' | 'penalised'
 export type Light = 'house' | 'standby' | 'open' | 'spot' | 'gold' | 'red' | 'clock' | 'show'
 
 export function lightOf(
-  w: Pick<Wall, 'moment' | 'hero' | 'call' | 'closest'>,
+  w: Pick<Wall, 'moment' | 'hero' | 'call' | 'closest' | 'bill'>,
   local: Pick<Local, 'open' | 'retired' | 'revealing'>,
 ): Light {
   const m = w.moment
   if (m === 'idle:finale') return 'show'
   if (reopened(m, local)) return 'open'
-  if (isFamily(m, 'arrival') || m === 'idle:welcome' || m === 'duel:nominating') return 'house'
+  if (m === 'duel:nominating') return w.bill && !w.bill.marquee ? 'standby' : 'house'
+  if (isFamily(m, 'arrival') || m === 'idle:welcome') return 'house'
   if (m === 'choice:picking' || m === 'closest:guessing') return 'clock'
   if (m === 'choice:reveal') return local.revealing !== 'dark' && w.call?.tone === 'won' ? 'gold' : 'standby'
   if (m === 'closest:reveal') return !local.revealing && w.closest?.winners?.length ? 'gold' : 'standby'

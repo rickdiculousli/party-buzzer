@@ -149,14 +149,14 @@ test('a duel opens with an empty pool: the bill is the marquee, its line by how 
   assert.equal(wallOf(s, LOCAL).bill?.marquee, true, 'a vote taken back leaves the pool empty')
 })
 
-test('a duel with nominees: the bill is a strip and the nominations take the middle', () => {
+test('a duel with nominees: the bill is a strip, the nominations take the middle and the wall stands by', () => {
   const s = duelRoom()
   s.duel = { rule: 'vote', pool: [{ playerId: 'a', votes: ['b'], in: false }], missed: [] }
   const w = wallOf(s, LOCAL)
   oneOf(w, 'nominating')
   assert.equal(w.nominations, 'solo')
   assert.deepEqual(w.bill, { title: 'Duel', stake: '400 pts', line: 'Vote on your phone: who plays?' })
-  assert.equal(w.light, 'house')
+  assert.equal(w.light, 'standby')
   s.grouping = 'teams'
   assert.equal(wallOf(s, LOCAL).nominations, 'teams')
 })
