@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { CENTRE, FIELD_W, KICK, MARK_DISTANCE, NO_CROSSING, PULSE_LEN, PULSE_MS, easeToward, follow, glowNear, kick, pulse, stations, tense, watchCrossing } from './tug.ts'
+import { CENTRE, FIELD_W, KICK, MARK_DISTANCE, NAME_MAX, NAME_MIN, NO_CROSSING, PULSE_LEN, PULSE_MS, easeToward, follow, glowNear, kick, nameSize, pulse, stations, tense, watchCrossing } from './tug.ts'
 
 test('a swing cues on the frame the flag crosses the centre, once armed past the margin', () => {
   let c = watchCrossing(NO_CROSSING, 0.03, 0).next
@@ -72,6 +72,18 @@ test('plates stand outside the posts, alternate above and below the rope, never 
       }
     }
   }
+})
+
+test('names size to the slot a side has, from a ceiling at two a side down to the floor at six, and plates grow with them', () => {
+  const sizes = [1, 2, 4, 6].map(nameSize)
+  for (let i = 1; i < sizes.length; i++) assert.ok(sizes[i] <= sizes[i - 1], `fewer a side never means a smaller name (${sizes})`)
+  assert.equal(sizes[1], NAME_MAX, 'two a side reach the ceiling')
+  assert.ok(sizes[2] > NAME_MIN && sizes[2] < NAME_MAX, `four a side sit between (${sizes[2]})`)
+  assert.equal(Math.round(sizes[3]), NAME_MIN, 'six a side sit at the floor')
+  assert.equal(nameSize(8), NAME_MIN, 'never below the floor')
+  assert.ok(NAME_MAX < 48, 'a plate name stays under the side name on its post')
+  const [two, six] = [stations(2, 0), stations(6, 0)]
+  assert.ok(two.width > six.width && two.height > six.height, 'plates grow with the name')
 })
 
 test('a kick goes out and settles inside 150 ms, and a pulse runs from the cord to the knot and fades as it arrives', () => {

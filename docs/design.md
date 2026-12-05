@@ -2475,8 +2475,10 @@ plate on a cord about a plate's height long, stations running from the post
 out to the wall's edge and alternating above and below the rope (one or two
 on a side hang in one row below it). A plate's edge and cord carry the
 side's colour, its name is chalk, and a small knot in the player's own
-colour sits where cord meets plate; plates narrow as a side grows, and six a
-side reads at 1280x720. Stations are fixed. A pull kicks its plate toward
+colour sits where cord meets plate; names size to the room a side has
+between its post and the wall's edge, under the side's name at one or two a
+side and down to the floor at six, plates grow with them, and six a side
+reads at 1280x720. Stations are fixed. A pull kicks its plate toward
 its own edge and back within 150 ms and sends one bright segment along the
 rope, the side's colour turning toward chalk at its head with a glow, from
 the cord through the post to the knot; one pulse per player is in flight at

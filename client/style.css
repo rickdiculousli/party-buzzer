@@ -50,7 +50,7 @@ body {
 .tug-plate__face { fill: var(--panel); stroke: currentColor; stroke-width: 2; stroke-opacity: 0.6; }
 .tug-plate__name { fill: var(--chalk); font-family: var(--display); font-weight: 800; text-anchor: middle; text-transform: uppercase; }
 .tug-plate__knot { stroke: var(--stage); stroke-width: 2; }
-.tug-plate__pulls { fill: var(--chalk); font: 800 26px var(--display); font-variant-numeric: tabular-nums; text-anchor: middle; dominant-baseline: middle; }
+.tug-plate__pulls { fill: var(--chalk); font-family: var(--display); font-weight: 800; font-variant-numeric: tabular-nums; text-anchor: middle; dominant-baseline: middle; }
 .tug-plates.is-dim .tug-plate__pulls { fill: var(--chalk-rest); }
 .tug-plates.is-lit .tug-plate__face { stroke-width: 3; stroke-opacity: 1; fill: color-mix(in oklab, currentColor 22%, var(--panel)); }
 .tug-plates.is-lit .tug-plate__cord { opacity: 1; }

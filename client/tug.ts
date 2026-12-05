@@ -63,8 +63,8 @@ export const MARK_DISTANCE = 350
 export const ROPE_Y = 380
 export const POST_TOP = ROPE_Y - 64
 export const POST_FOOT = ROPE_Y + 150
-export const PLATE_H = 50
-export const PLATE_MAX_W = 170
+export const NAME_MIN = 26
+export const NAME_MAX = 38
 export const CORD = 44
 export const KICK = 14
 export const KICK_MS = 150
@@ -73,21 +73,26 @@ export const PULSE_LEN = 140
 const INNER = CENTRE + MARK_DISTANCE + 26
 const OUTER = FIELD_W - 6 - KICK
 const GAP = KICK + 12
+const SPAN = OUTER - INNER
 
 export type Station = { x: number; above: boolean }
 
-export function stations(count: number, side: 0 | 1): { width: number; at: Station[] } {
-  const span = OUTER - INNER
-  const rows = count <= 2 ? 1 : 2
-  const width = Math.min(PLATE_MAX_W, rows === 1
-    ? (span - GAP * (count - 1)) / count
-    : (span - GAP * (count - 1) / 2) / (1 + (count - 1) / 2))
-  const pitch = count <= 1 ? 0 : (span - width) / (count - 1)
+const slot = (count: number) => count <= 2
+  ? (SPAN - GAP * (count - 1)) / count
+  : (SPAN - GAP * (count - 1) / 2) / (1 + (count - 1) / 2)
+
+export const nameSize = (count: number) =>
+  Math.max(NAME_MIN, Math.min(NAME_MAX, NAME_MIN + (slot(count) - slot(6)) * 0.14))
+
+export function stations(count: number, side: 0 | 1): { width: number; height: number; font: number; at: Station[] } {
+  const font = nameSize(count)
+  const width = Math.min(slot(count), font * 4.6 + 14)
+  const pitch = count <= 1 ? 0 : (SPAN - width) / (count - 1)
   const at = Array.from({ length: count }, (_, k) => {
-    const x = count <= 1 ? INNER + span / 2 : INNER + width / 2 + k * pitch
-    return { x: side ? x : FIELD_W - x, above: rows === 2 && k % 2 === 1 }
+    const x = count <= 1 ? INNER + SPAN / 2 : INNER + width / 2 + k * pitch
+    return { x: side ? x : FIELD_W - x, above: count > 2 && k % 2 === 1 }
   })
-  return { width, at }
+  return { width, height: Math.round(font * 1.92), font, at }
 }
 
 export function kick(sinceMs: number): number {

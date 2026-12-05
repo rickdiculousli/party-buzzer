@@ -8,7 +8,7 @@ import { tugVerdict } from './match-words.ts'
 import { play } from './sound.ts'
 import { reduced } from './fx.tsx'
 import {
-  CENTRE, CORD, FIELD_H, FIELD_W, MARK_DISTANCE, NO_CROSSING, PLATE_H, POST_FOOT, POST_TOP, PULSE_MS, ROPE_Y,
+  CENTRE, CORD, FIELD_H, FIELD_W, MARK_DISTANCE, NO_CROSSING, POST_FOOT, POST_TOP, PULSE_MS, ROPE_Y,
   easeToward, follow, glowNear, kick, lean, pulse, stations, tense as strained, watchCrossing, type Crossing, type Rope,
 } from './tug.ts'
 import { colorForPlayer, playerName } from './ui.ts'
@@ -21,7 +21,6 @@ const TIME_MS = 900
 const COUNT_Y = ROPE_Y - 80
 const CALL_Y = ROPE_Y - 118
 const HOW_Y = ROPE_Y - 66
-const COUNT_H = 30
 const WASH_FADE = 90
 
 type Drawn = { rope: Rope; lean: Rope; effort: [number, number]; tense: boolean; arrived: boolean; t: number; decidedAt: number }
@@ -94,11 +93,11 @@ function Plates({ side, s, state, marks, t, lit, knotX, pulls }: {
   knotX: number
   pulls: Record<PlayerId, number> | null
 }) {
-  const { width, at } = stations(side.members.length, s)
-  const font = Math.min(26, width * 0.27)
+  const { width, height, font, at } = stations(side.members.length, s)
   const fits = Math.max(2, Math.floor((width - 14) / (font * 0.5)))
   const away = s ? 1 : -1
-  const h = PLATE_H + (pulls ? COUNT_H : 0)
+  const count = Math.round(font * 1.15)
+  const h = height + (pulls ? count : 0)
   return (
     <g class={lit ? `tug-plates is-${lit}` : 'tug-plates'} style={{ color: side.color }}>
       {side.members.map((id, i) => {
@@ -124,10 +123,10 @@ function Plates({ side, s, state, marks, t, lit, knotX, pulls }: {
           <g key={id} class="tug-plate">
             <line x1={x} y1={ROPE_Y + (above ? -8 : 8)} x2={px} y2={tie} class="tug-plate__cord" />
             <rect x={px - width / 2} y={y} width={width} height={h} rx="6" class="tug-plate__face" />
-            <text x={px} y={y + PLATE_H / 2 + font * 0.36} class="tug-plate__name" style={{ fontSize: `${font}px` }}>
+            <text x={px} y={y + height / 2 + font * 0.36} class="tug-plate__name" style={{ fontSize: `${font}px` }}>
               {name.length > fits ? `${name.slice(0, fits - 1)}…` : name}
             </text>
-            {pulls && <text x={px} y={y + PLATE_H + COUNT_H / 2 - 2} class="tug-plate__pulls fx-fade">{pulls[id] ?? 0}</text>}
+            {pulls && <text x={px} y={y + height + count / 2 - 2} class="tug-plate__pulls fx-fade" style={{ fontSize: `${font}px` }}>{pulls[id] ?? 0}</text>}
             <circle cx={px} cy={tie} r="6" fill={colorForPlayer(state, id)} class="tug-plate__knot" />
           </g>
         )
