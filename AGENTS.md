@@ -10,9 +10,9 @@ remote services, and a general plugin framework are not default requirements.
 Read [ARCHTECTURE.md](ARCHTECTURE.md) for the component map. From
 [README.md](README.md), read only [Saving and undo](README.md#saving-and-undo)
 and [Development](README.md#development) (those two sections). Read the
-[design guide](docs/design.md) by section and task: §9, “Canon words,” for any
-naming; §4 and §5 only when touching components or motion; §7 for surface
-layout. Use the canon vocabulary consistently: question, round, attempt, block,
+[design guide](docs/design.md) by section and task: §1, “The idea,” before any
+layout, light or motion decision; §9, “Canon words,” for any naming; §4 and §5
+only when touching components or motion; §7 for surface layout. Use the canon vocabulary consistently: question, round, attempt, block,
 setlist, order, standings, leader, and hero describe different things.
 
 Historical plans under `docs/superpowers/` are context, not current contracts.
@@ -73,6 +73,9 @@ write source files; inspect their diff. Adopted audio belongs in
 Before calling motion, visuals or sound done, run the repository
 `adversarial-qa` skill: evidence from `tools/qa/` (kinematics, filmstrips,
 sound character) goes to fresh critic agents, whose verified findings are fixed or reported.
+Its last step for anything visual is a blind read: a reader given only the seat
+and the frames says where its eye lands and what each frame is about, and a
+mismatch with the intent written beforehand is a defect.
 
 For frozen board or phone review, use the repository `review-workbench` skill.
 It owns launch, annotation-batch handling, and the boundary between static visual
@@ -120,7 +123,9 @@ room for them. Validate microphone, playback, and multi-device behavior with
 - `ARCHTECTURE.md`: current component ownership, wiring, invariants, extension paths.
 - `AGENTS.md`: common working instructions for every agent, Claude Code included.
   Keep it the only one: Claude Code reads it only while no `CLAUDE.md` exists.
-- `docs/design.md`: visual language and terminology.
+- `docs/design.md`: visual language and terminology. Its §1 is the one home of
+  the design philosophy; other sections, skills and briefs apply it and point
+  to it instead of restating it.
 - `docs/adr/`: decisions that are hard to reverse, surprising, and the result of a trade-off, one per file, indexed in its README. `/delete-comment` audits the comments the baseline still allows.
 - `tools/README.md`: each tool's usage.
 - `docs/question-styles/`: writing rules per question style, plus shared accepted-answer rules.

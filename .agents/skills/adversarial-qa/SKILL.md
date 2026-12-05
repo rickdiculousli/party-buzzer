@@ -160,7 +160,39 @@ Stop when a round returns nothing above nit, after three rounds, or when what
 remains is taste that only Rick can decide. Out-of-scope problems the critics
 found go in the report, unfixed.
 
-## 6. Report
+## 6. The blind read, last
+
+The critics above are told what changed, by someone who wants the work to be
+finished. The last check on anything visual is a reader who is told neither
+the intent nor that there is a goal. Run it after the final round of fixes.
+
+1. Write the intent first, in `.qa/eye/<set>/intent.md`: per frame, the
+   subject and the eye path you designed (design guide §1, "How a frame is
+   read"). The reader never sees this file.
+2. Copy the final frames, and the strips of every changed transition, into
+   `.qa/eye/<set>/` under neutral names in play order (`f01.png`, ...). A
+   strip carries time marks only; a scene name or caption on it tells the
+   reader the intent.
+3. Spawn one fresh subagent per set, a level below whoever is claiming the
+   work is done. Its whole prompt is: read `references/eye.md`, the seat (a
+   wall read from four metres, a phone in one hand, the host's laptop), the
+   frame paths, which frames are in time order, and where to write its
+   report. Give it no intent, no changed moments, no captions, no
+   before-frames, no rulings and no opinion.
+4. Compare its report with the intent. A frame where the reader's subject or
+   first landing differs from yours is a confirmed finding: the picture is
+   wrong, not the reader. Fix it and add it to the fixed list. A finding that
+   contradicts `references/rulings.md` is rejected, as in step 4 of this
+   skill. Any other finding you dispute goes to Rick with the frame; do not
+   overrule the reader alone.
+5. After fixes, use a new reader on re-shot frames. A reader that saw the
+   earlier frames is no longer blind.
+6. The raw reports go in the handover as files.
+
+If you cannot spawn agents, say in the report that no blind read was run. A
+read by the builder is not a substitute.
+
+## 7. Report
 
 In the handover to Rick, briefly:
 
@@ -168,6 +200,8 @@ In the handover to Rick, briefly:
 - fixed: each confirmed finding, one line, with the evidence it came from;
 - still open: plausible findings and taste calls, as questions for Rick;
 - rejected: one line each, so he can overrule;
+- the blind read: the report paths, and each frame where the reader's subject
+  or first landing differed from the intent, with what was done;
 - for sound: the ledger of takes with each one's rationale, and where to
   audition them;
 - what the evidence could not cover, and what he should check by eye or ear

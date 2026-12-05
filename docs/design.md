@@ -5,6 +5,11 @@ look and what they say. Tokens live in `client/tokens.css`; components live in
 `client/style.css`. If this document and those files disagree, one of them is a
 bug — fix it, don't work around it.
 
+Section 1 holds the philosophy: what the design is for, what light and colour
+mean, and how a frame is read. Every later section applies it and points back
+to it. A principle that is true of more than one component belongs in section
+1 and nowhere else.
+
 ---
 
 ## 1. The idea
@@ -33,6 +38,47 @@ colour, gold for points, the beams cut away for a miss) and second by the
 words. The rig is drama, so it is warm, with one exception: the beams on a
 leader are tinted with that player's identity colour, because they say whose
 moment it is. The one cold thing on a lit wall is still a measurement.
+
+### How a frame is read
+
+A frame is read in an order, and the order is designed before the layout. This
+holds on the board, the phone and the host desk, for a still frame and for a
+change between two.
+
+- **One subject per moment.** Name the person or thing the room should be
+  looking at. A moment with two subjects is two moments.
+- **The eye path.** Decide where the eye enters, where it goes second and
+  third, and where it rests. Everything that pulls the eye (the brightest
+  area, the largest type, the strongest contrast, a saturated colour, an
+  isolated shape, anything that moves) is the subject or a step on that path.
+  A pull anywhere else is a defect, however good it looks alone.
+- **Lines point.** A beam, a rail, an edge, a row of plates, a trajectory: the
+  eye runs along it to its end. It ends on the subject or on the next step of
+  the path, never on empty space and never out of the frame.
+- **Weight and balance.** The frame's mass sits around the subject, or is off
+  balance on purpose with a counterweight. Space is shaped, not left over.
+  Nothing almost touches.
+- **Depth.** At most three planes (the lit floor, the object, the words), each
+  with its own contrast range. Words sit on quiet ground.
+- **Light behaves like light.** It has a source, lands on the faces turned to
+  it and falls off. A lit thing looks lit, an unlit thing looks unlit, and
+  things under one light share its colour.
+- **Change is the strongest pull.** At each beat one thing changes first. It
+  starts where the eye already is and ends where the eye should be next.
+  Changes in two places at once split the room; stagger them along the path.
+- **Eye trace.** When the moment changes, the next subject appears where the
+  eye is, or something carries the eye to it: a swing, a travel, a streak from
+  one to the other. The eye is never left on a place that has emptied.
+- **Motion has a cause and a direction.** Things arrive from where they come
+  from and energy runs toward the subject. After a hit the frame settles and
+  holds still on the result.
+- **Rhythm.** A build, a hit, a release. Stillness is part of it.
+- **Restraint.** Fewer, stronger elements and one family of shapes. Each frame
+  holds as a still from a well-made stage show.
+
+Three tests for any frame: squint (the heaviest blur sits on the subject),
+glance (one second tells what the moment is about), trace (each line and each
+motion, followed to its end, arrives somewhere on the path).
 
 ### Why this and not something else
 
@@ -1357,6 +1403,9 @@ Shown only when two or more people buzzed — a timeline with one mark is noise.
 ---
 
 ## 7. Surfaces
+
+Every frame of every surface is laid out by section 1, "How a frame is read":
+one subject, a designed eye path, and a change that carries the eye.
 
 ### Board — read from across the room
 
