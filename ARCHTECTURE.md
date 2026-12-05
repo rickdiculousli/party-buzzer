@@ -214,8 +214,8 @@ stop), so `pokerCues` keeps only moments with no motion of their own. Definition
 `client/poker.ts` owns the hand's moment: `pokerMoment` names it from the
 shared frame and the clock (the frame's `phaseEnds` times the showdown's
 beats), `pokerLight` maps it to the rig for Poker's registry row, and
-`handCall`, `potInPlay`, `oddsShown` and `roundSaid` give board and phone the
-same winners, pot, held odds and round labels. Hole cards are not an input to
+`handCall`, `allInThisHand`, `potInPlay`, `oddsShown` and `roundSaid` give board
+and phone the same winners, all-in seats, pot, held odds and round labels. Hole cards are not an input to
 any of them.
 
 The phone's local peek is owned by `PokerPlayer.tsx`, `poker-bend.ts` and `poker-peek-renderer.ts`; the renderer's mechanics are in [Poker motion costs](docs/audits/poker-animation/README.md#poker-motion-costs).

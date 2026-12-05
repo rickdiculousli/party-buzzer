@@ -8,7 +8,7 @@ import { JoinCode } from './JoinCode.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { Burst } from './fx.tsx'
 import { Chips, ChipStack, Corral, DealerPuck, LevelClock, FeltMark, PaintPile, Piece, PlayingCard, SeatClock, reducedMotion, useMoment, usePokerCues, useSize, type PieceSound } from './PokerParts.tsx'
-import { ELLIPSE, POKER_BEATS, callLeaders, dealTimes, feedLine, handCall, handFeed, holeRest, lie, oddsShown, potInPlay, roundSaid, seatPositions, seedOf, FANFARE_AFTER_BUST_MS, POKER_RULES, type OddsSeen } from './poker.ts'
+import { ELLIPSE, POKER_BEATS, allInThisHand, callLeaders, dealTimes, feedLine, handCall, handFeed, holeRest, lie, oddsShown, potInPlay, roundSaid, seatPositions, seedOf, FANFARE_AFTER_BUST_MS, POKER_RULES, type OddsSeen } from './poker.ts'
 import { chain, chipStack, gather, potOf, CHIP_FACE, flop, turnUp, pitch, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, type Frame, type Pose, type PotStack } from './toss.ts'
 import { colorForPlayer, ordinal, playerName, setlistPosition } from './ui.ts'
 
@@ -354,8 +354,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const shover = shove && poker.feed.some((entry) => entry.id === shove.id) ? seatIndex(shove.player) : -1
   const actor = shover >= 0 ? shover : seatIndex(poker.actor)
   const actorId = actor >= 0 ? seats[actor].player : null
-  const shoved = new Set(handFeed(poker.feed).filter((entry) => entry.kind === 'allIn').map((entry) => entry.player))
-  const tagged = (seat: PokerSeatView) => !busting.has(seat.player) && (called ? seat.allIn && !winners.has(seat.player) : seat.allIn || shoved.has(seat.player))
+  const tagged = (seat: PokerSeatView) => !busting.has(seat.player) && !winners.has(seat.player) && allInThisHand(poker, moment!, seat.player)
   const waits = (i: number) => called ? !winners.has(seats[i].player) && !busting.has(seats[i].player) : actor >= 0 && actor !== i
   const buttonAt = seats.findIndex((seat) => seat.button)
 
