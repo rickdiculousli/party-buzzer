@@ -45,6 +45,15 @@ export const BOW_LEAD: BowScript = {
   ],
 }
 
+export const BOW_TIE: BowScript = {
+  players: 2, targets: GALLERY, endsAt: 60_000, loopMs: 5200,
+  shots: [
+    { who: 0, at: 800, draw: 600, tension: 0.8, to: off(GALLERY[0], 0.45) },
+    { who: 1, at: 2300, draw: 600, tension: 0.8, to: off(GALLERY[2], 0.45) },
+    { who: 0, at: 3800, draw: 600, tension: 0.8, to: off(GALLERY[1], 0.45) },
+  ],
+}
+
 const CLANK_TARGETS = [target(0, 260, 300, 46), target(1, 800, 440, 50), target(2, 1340, 300, 46)]
 
 export const BOW_CLANK: BowScript = {

@@ -360,20 +360,22 @@ export function makeReviewScenarios(): ReviewScenario[] {
   ]
   const BOW_SCRIPT_TICKS = 260
   const BOW_DRAWN: [string, number, number][] = [['cy', 0.25, 0.8], ['fay', -0.25, 0.7], ['hana', 0.05, 0.45]]
-  const bowPlay = (id: string, label: string, leftMs: number) => {
+  const bowPlay = (id: string, label: string, leftMs: number, extra: typeof BOW_SHOTS = [], tie: string[] = []) => {
     const state = matchState('bow', 'playing')
     const session = state.minigame!
     const { world } = bow.create(session.options.seed, session.participants, session.options, session.lobby!)
     const end = Math.round((session.options.durationSec * 1000 - leftMs) / BOW_STEP_MS)
     while (world.tick < end) {
-      for (const [at, playerId, angle, tension] of BOW_SHOTS) {
+      for (const [at, playerId, angle, tension] of [...BOW_SHOTS, ...extra]) {
         if (world.tick !== end - BOW_SCRIPT_TICKS + at) continue
         setBowAim(world, playerId, { angle, tension })
         releaseBow(world, playerId)
       }
       bow.step(world)
     }
-    for (const [playerId, angle, tension] of BOW_DRAWN) setBowAim(world, playerId, { angle, tension })
+    if (leftMs > 0) for (const [playerId, angle, tension] of BOW_DRAWN) setBowAim(world, playerId, { angle, tension })
+    const top = Math.max(...Object.values(world.players).map((p) => p.score))
+    for (const playerId of tie) world.players[playerId].score = top
     session.startsAt = NOW - world.nowMs
     session.endsAt = session.startsAt + session.options.durationSec * 1000
     const clock = (ms: number) => session.startsAt! + ms
@@ -386,6 +388,20 @@ export function makeReviewScenarios(): ReviewScenario[] {
       ...withPhones(build(id, label, state, at()), { bo: 'Bo, at rest', ivo: 'Ivo, joined late' }, { bo: phoneFrame('bo'), ivo: phoneFrame('ivo') }),
       boardFrame: { ...frame, role: 'board', ...bow.boardFrame(world, clock) } as MinigameFrame,
     }
+  }
+  const tugPlay = (id: string, label: string, leftMs: number) => {
+    const state = matchState('tug', 'playing')
+    const session = state.minigame!
+    const { world } = tug.create(session.options.seed, session.participants, session.options, session.lobby!, { ...state, scores: {} })
+    const elapsed = session.options.durationSec * 1000 - leftMs
+    while (world.nowMs < elapsed) {
+      world.sides.forEach((side, s) => side.members.forEach((playerId, i) => { if ((world.tick + i) % (s ? 7 : 6) === 0) pull(world, playerId) }))
+      tug.step(world)
+    }
+    session.startsAt = NOW - world.nowMs
+    session.endsAt = session.startsAt + session.options.durationSec * 1000
+    const frame = { id: 'tug' as const, matchId: session.matchId, tick: world.tick, serverTime: NOW }
+    return { ...build(id, label, state, at()), phones: [], boardFrame: { ...frame, role: 'board', ...tug.boardFrame(world, (ms) => session.startsAt! + ms) } as MinigameFrame }
   }
   const TANK_CREWS = [['ada', 'bo'], ['cy', 'di'], ['eve', 'fay'], ['gus', 'hana'], ['ivo', 'ivo']]
     .map(([driver, gunner], i) => ({ id: `crew-${i}`, driver, gunner }))
@@ -469,6 +485,11 @@ export function makeReviewScenarios(): ReviewScenario[] {
       ...(id === 'bow' ? [
         bowPlay('bow-play', 'Bow mid-match, eight archers, three bows drawn', 20_400),
         bowPlay('bow-last5', 'Bow mid-match, five seconds left', 4_400),
+        bowPlay('bow-time', 'Bow time up, two archers tied on top, the last arrows landing', -150, [], ['eve', 'di']),
+      ] : []),
+      ...(id === 'tug' ? [
+        tugPlay('tug-play', 'Tug of war mid-match, 26 seconds left', 26_000),
+        tugPlay('tug-last5', 'Tug of war, five seconds left', 4_400),
       ] : []),
       ...(id === 'tank' ? [
         tankPlay('tank-play', 'Tank mid-match, four crews and a solo tank', 26_000),

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import type { MinigameFrame } from '../shared/protocol.ts'
 import { bowEvents, type BowEvent } from './bow-board.ts'
 import { createBowWorld, releaseBow, setBowAim, stepBow } from '../server/minigames/bow/world.ts'
-import { advance, archers, boardFrame, bowWorld, drive, BOW_ARCS, BOW_BULLSEYE, BOW_CLANK, BOW_HIT, BOW_LEAD, BOW_VOLLEY, PHONE_HIT, PHONE_MISS, type BowScript, type Shot } from './anim/bow-script.ts'
+import { advance, archers, boardFrame, bowWorld, drive, BOW_ARCS, BOW_BULLSEYE, BOW_CLANK, BOW_HIT, BOW_LEAD, BOW_TIE, BOW_VOLLEY, PHONE_HIT, PHONE_MISS, type BowScript, type Shot } from './anim/bow-script.ts'
 
 type Board = Extract<MinigameFrame, { role: 'board'; id: 'bow' }>
 
@@ -28,6 +28,9 @@ test('each Bow scenario script plays the moment it is named for', () => {
   assert.deepEqual(hits(play(BOW_HIT).events), ['ada:target-1:20'])
   assert.deepEqual(hits(play(BOW_BULLSEYE).events), ['ada:target-1:30'])
   assert.deepEqual(leads(play(BOW_LEAD).events), ['ada', 'bo'])
+  const tie = play(BOW_TIE).events
+  assert.deepEqual(hits(tie), ['ada:target-0:20', 'bo:target-2:20', 'ada:target-1:20'])
+  assert.deepEqual(leads(tie), ['ada', 'bo'])
 
   const clank = play(BOW_CLANK)
   assert.ok(clank.events.filter((e) => e.kind === 'clank').length >= 2)
