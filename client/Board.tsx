@@ -836,7 +836,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           ) : dead ? (
             <>
               {aside && <p class="board__question is-aside fx-fade" data-review-id="board:question">{aside.whole ?? aside.shown}</p>}
-              {dead.stamp && <p data-review-id="board:award" class="board__award fx-anchor is-none">{dead.stamp}</p>}
+              {dead.stamp && <p key="dead" data-review-id="board:award" class="board__award fx-anchor is-none">{dead.stamp}</p>}
             </>
           ) : w.closest?.truth ? (
             <p

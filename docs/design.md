@@ -1630,7 +1630,7 @@ act from a hand-built object and its own `colorOf`. The wall's middle word
   the left of that row and reach past its centre once the setlist chip is
   up. The title is tungsten at `--t-xl`, and under it run two chalk rows:
   the stake and the cast in their identity colours (a cast member who may not
-  act now turns `--dim` at 0.6 and is struck through; a cast of two has a dim
+  act now turns `--dim` and is struck through; a cast of two has a dim
   lower-case "vs" between them), separated by a middle dot, then
   the line on its own, so no dot ever starts or ends a row. The stake is drama, not a measurement, so it stays in Big
   Shoulders, in tungsten as the question's value. While a bill with a stake is up the stakes chip stands down; a
