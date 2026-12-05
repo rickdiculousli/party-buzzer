@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { MinigameFrame, MinigamePhase, State } from '../shared/protocol.ts'
-import { bowEvents, bowLeaders, stampSpots } from './bow-board.ts'
+import { bowEvents, bowLeaders, bowLit, stampSpots } from './bow-board.ts'
 import { bow } from '../server/minigames/bow/definition.ts'
 import { createBowWorld, releaseBow, setBowAim, stepBow } from '../server/minigames/bow/world.ts'
 import type { BowWorld } from '../server/minigames/bow/types.ts'
@@ -15,6 +15,14 @@ test('the leaders are every archer sharing the top score above zero', () => {
   assert.deepEqual(bowLeaders([archer('a', 20), archer('b', 30), archer('c', 10)]), ['b'])
   assert.deepEqual(bowLeaders([archer('a', 20), archer('b', 20), archer('c', 10)]), ['a', 'b'])
   assert.deepEqual(bowLeaders([archer('a', 30), archer('b', 20), archer('c', 30)]), ['a', 'c'])
+})
+
+test('while a line is in the air the lit plates are the top of the scores shown, with its archer at the score held', () => {
+  const players = [archer('a', 90), archer('b', 100)]
+  assert.deepEqual(bowLit(players, null), ['b'])
+  assert.deepEqual(bowLit(players, { playerId: 'b', held: 70 }), ['a'])
+  assert.deepEqual(bowLit(players, { playerId: 'b', held: 90 }), ['a', 'b'])
+  assert.deepEqual(bowLit([archer('a', 0), archer('b', 30)], { playerId: 'b', held: 0 }), [])
 })
 
 type BoardFrame = Extract<MinigameFrame, { role: 'board'; id: 'bow' }>

@@ -40,6 +40,10 @@ export function bowLeaders(players: { id: string; score: number }[]): string[] {
   return top > 0 ? players.filter((p) => p.score === top).map((p) => p.id) : []
 }
 
+export function bowLit(players: { id: string; score: number }[], held: { playerId: string; held: number } | null): string[] {
+  return bowLeaders(players.map((p) => p.id === held?.playerId ? { id: p.id, score: held.held } : p))
+}
+
 type Disc = { center: Point; radius: number }
 export type StampSpot = { x: number; y: number; side: -1 | 0 | 1 }
 

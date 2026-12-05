@@ -1878,15 +1878,19 @@ happened:
   those already there, gets a soft line of light in their colour, with no
   bright core and no head so it cannot pass for an arrow, grows from just
   under the struck target down into their plate, passing behind the bow, and
-  then draws in after itself into the plate, the eye trace of [How a frame is read](#how-a-frame-is-read). A
-  plate whose archer falls out of the top goes dark with the hit; when the
-  line lands the new leader's plate squashes under it (`fx-squash`), lights
-  and `climb` plays, beside any plate already lit for a tie. A leader who
+  then draws in after itself into the plate, the eye trace of [How a frame is read](#how-a-frame-is-read). The
+  line carries the score: while it travels, its archer's plate holds the
+  score it had and the plates already lit stay lit, so the lit plates are
+  always the top of the scores shown (`bowLit`). When the line lands the
+  plate takes the new score, squashes under it (`fx-squash`), lights and
+  `climb` plays, beside any plate already lit for a tie, and a plate whose
+  archer fell out of the top goes dark in the same instant. A leader who
   pulls ahead alone gets no line: their plate stays lit as the others go
-  dark. One line runs at a time: a lead taken while another is flying
-  replaces it, the old line goes out and its archer's plate lights at once
-  if they still share the top. A line whose archer falls out of the top
-  before it lands goes out where it is, so no line ends on a dark plate.
+  dark with the hit. One line runs at a time: a lead taken while another is
+  flying replaces it, the old line goes out and its archer's plate takes its
+  score at once, lit if they still share the top. A line whose archer falls
+  out of the top before it lands goes out where it is, so no line ends on a
+  dark plate.
 - **An arc.** A drawn bow lays a dotted arc in its archer's colour along the
   path its arrow would take, the dots shrinking and fading along it, the whole
   arc stronger as the draw grows.

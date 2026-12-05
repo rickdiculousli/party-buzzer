@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Burst, reduced, useDelta } from './fx.tsx'
 import { play } from './sound.ts'
 import { bowShape } from './bow-shape.ts'
-import { bowEvents, bowLeaders, stampSpots, type BowEvent } from './bow-board.ts'
+import { bowEvents, bowLeaders, bowLit, stampSpots, type BowEvent } from './bow-board.ts'
 
 type BoardFrame = Extract<MinigameFrame, { role: 'board'; id: 'bow' }>
 
@@ -27,15 +27,15 @@ type Hit = Extract<BowEvent, { kind: 'hit' }>
 type Moment = { id: number; event: Exclude<BowEvent, { kind: 'lead' }>; angle: number; slot: number; still: boolean }
 type HitMoment = Moment & { event: Hit }
 const isHit = (m: Moment): m is HitMoment => m.event.kind === 'hit'
-type Streak = { id: number; playerId: string; from: Point; to: Point; skip: number }
-type Shown = { moments: Moment[]; leads: Record<string, number>; edge: string[]; streak: Streak | null }
+type Streak = { id: number; playerId: string; from: Point; to: Point; skip: number; held: number }
+type Shown = { moments: Moment[]; leads: Record<string, number>; edge: string[]; streak: Streak | null; scores: Record<string, number> }
 
 function useMoments(board: BoardFrame | null) {
-  const [shown, setShown] = useState<Shown>({ moments: [], leads: {}, edge: [], streak: null })
+  const [shown, setShown] = useState<Shown>({ moments: [], leads: {}, edge: [], streak: null, scores: {} })
   const prev = useRef<BoardFrame | null>(null)
   const count = useRef(0)
   const flying = useRef<Streak | null>(null)
-  const latest = useRef<string[]>([])
+  const latest = useRef<BoardFrame['players']>([])
   const heard = useRef({ award: -Infinity, climb: -Infinity })
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
   const later = (ms: number, run: () => void) => {
@@ -48,7 +48,8 @@ function useMoments(board: BoardFrame | null) {
     heard.current[name] = t
     play(name)
   }
-  const lit = () => latest.current.filter((id) => id !== flying.current?.playerId)
+  const lit = () => bowLit(latest.current, flying.current)
+  const scores = () => Object.fromEntries(latest.current.map((p) => [p.id, p.id === flying.current?.playerId ? flying.current.held : p.score]))
   const launch = (streak: Streak) => {
     flying.current = streak
     later(STREAK_FALLBACK_MS, () => { arrive(streak.id, streak.playerId); fade(streak.id) })
@@ -56,11 +57,11 @@ function useMoments(board: BoardFrame | null) {
   const arrive = (id: number, playerId: string) => {
     if (flying.current?.id !== id) return
     flying.current = null
-    const arrived = latest.current.includes(playerId)
+    const arrived = bowLeaders(latest.current).includes(playerId)
     if (arrived) cue('climb', CLIMB_GAP_MS)
     const edge = lit()
     setShown((s) => ({
-      ...s, edge,
+      ...s, edge, scores: scores(),
       leads: arrived ? { ...s.leads, [playerId]: ++count.current } : s.leads,
     }))
   }
@@ -68,10 +69,11 @@ function useMoments(board: BoardFrame | null) {
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   useLayoutEffect(() => {
     if (!board) return
-    const events = bowEvents(prev.current, board)
+    const before = prev.current
+    const events = bowEvents(before, board)
     prev.current = board
     const leaders = bowLeaders(board.players)
-    latest.current = leaders
+    latest.current = board.players
     const still = reduced()
     const hits: Omit<Moment, 'slot'>[] = []
     let streak: Streak | null = null
@@ -79,7 +81,7 @@ function useMoments(board: BoardFrame | null) {
       if (event.kind === 'lead') {
         if (still) { cue('climb', CLIMB_GAP_MS); continue }
         const origin = board.players.find((p) => p.id === event.playerId)!.origin
-        streak = { id: ++count.current, playerId: event.playerId, from: event.at, to: { x: origin.x, y: PLATE_Y }, skip: clearOf(board.targets, event.at, { x: origin.x, y: PLATE_Y }) }
+        streak = { id: ++count.current, playerId: event.playerId, from: event.at, to: { x: origin.x, y: PLATE_Y }, skip: clearOf(board.targets, event.at, { x: origin.x, y: PLATE_Y }), held: before?.players.find((p) => p.id === event.playerId)?.score ?? 0 }
         continue
       }
       if (event.kind === 'clank') {
@@ -94,8 +96,9 @@ function useMoments(board: BoardFrame | null) {
     if (lost) flying.current = null
     if (streak) launch(streak)
     const edge = lit()
+    const shownScores = scores()
     setShown((s) => {
-      if (!hits.length && !streak && !lost && edge.join() === s.edge.join()) return s
+      if (!hits.length && !streak && !lost && edge.join() === s.edge.join() && JSON.stringify(shownScores) === JSON.stringify(s.scores)) return s
       const moments = [...s.moments]
       for (const hit of hits) {
         const target = hit.event.kind === 'hit' ? hit.event.target : null
@@ -107,7 +110,7 @@ function useMoments(board: BoardFrame | null) {
         while (taken.has(slot)) slot++
         moments.push({ ...hit, slot })
       }
-      return { ...s, moments: moments.slice(-MOMENTS_MAX), streak: streak ?? (lost ? null : s.streak), edge }
+      return { ...s, moments: moments.slice(-MOMENTS_MAX), streak: streak ?? (lost ? null : s.streak), edge, scores: shownScores }
     })
     for (const hit of hits) later(MOMENT_MS, () => setShown((s) => ({ ...s, moments: s.moments.filter((m) => m.id !== hit.id) })))
   }, [board])
@@ -250,7 +253,7 @@ function Bow({ player, color, reloading }: { player: BoardFrame['players'][numbe
 export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
   const session = state.minigame!
   const board = matchFrame(frame, 'bow', 'board', session.matchId)
-  const { moments, leads, edge, streak, arrive, fade } = useMoments(board)
+  const { moments, leads, edge, streak, scores, arrive, fade } = useMoments(board)
 
   if (session.phase === 'results') return (
     <main class="bow-results">
@@ -321,7 +324,7 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
               <Plate
                 key={player.id}
                 name={playerName(state, player.id)}
-                score={player.score}
+                score={scores[player.id] ?? player.score}
                 color={colorForPlayer(state, player.id)}
                 x={player.origin.x}
                 edge={edge.includes(player.id)}
