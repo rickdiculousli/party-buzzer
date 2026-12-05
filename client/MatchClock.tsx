@@ -21,6 +21,11 @@ export function MatchCount({ session, now, x, y }: { session: MinigameState; now
   return <text key={count} x={x} y={y} class="match-count fx-pop">{count}</text>
 }
 
+export function lastSecond(session: MinigameState, now: () => number, endsAt = session.endsAt) {
+  const left = Math.ceil(((endsAt ?? 0) - now()) / 1000)
+  return session.phase === 'playing' && left >= 1 && left <= LAST ? left : 0
+}
+
 export function MatchClock({ session, now, endsAt = session.endsAt, hidden = false }: {
   session: MinigameState
   now: () => number

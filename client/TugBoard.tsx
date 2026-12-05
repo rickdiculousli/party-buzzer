@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { MinigameFrame, TugSide } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
-import { MatchClock, MatchCount, useOnChange } from './MatchClock.tsx'
+import { MatchClock, MatchCount, lastSecond, useOnChange } from './MatchClock.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { play } from './sound.ts'
 import { NO_CROSSING, easeToward, follow, lean, tense as strained, watchCrossing, type Crossing, type Rope } from './tug.ts'
@@ -95,7 +95,6 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
     const row = (r: (typeof results)[number]) => (
       <li key={r.playerId}>
         <span>{playerName(state, r.playerId)}</span>
-        {r.points > 0 && <strong class="tug-results__points">+{r.points}</strong>}
       </li>
     )
     return (
@@ -114,6 +113,7 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
   }
 
   const decided = winner !== undefined
+  const pulse = decided ? 0 : lastSecond(session, now, board?.endsAt ?? session.endsAt)
   const flagX = CENTRE + rope.x * MARK_DISTANCE
   const verdict = !decided || !sides ? null : winner === null ? 'Draw' : `${sides[winner].name} wins`
 
@@ -129,6 +129,7 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
           const x = CENTRE + (s === 0 ? -MARK_DISTANCE : MARK_DISTANCE)
           return (
             <g key={s} style={{ color: sides?.[s].color ?? 'var(--dim)' }}>
+              {pulse > 0 && <line key={pulse} x1={x} y1="60" x2={x} y2="440" class="tug-field__glow match-pulse" />}
               <line x1={x} y1="60" x2={x} y2="440" class="tug-field__mark" />
             </g>
           )

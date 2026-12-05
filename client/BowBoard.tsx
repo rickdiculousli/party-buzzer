@@ -2,7 +2,7 @@ import './bow-board.css'
 import type { MinigameFrame } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
-import { MatchClock, MatchCount } from './MatchClock.tsx'
+import { MatchClock, MatchCount, lastSecond } from './MatchClock.tsx'
 import { matchPlace } from './match-words.ts'
 import { matchFrame } from './minigame-info.ts'
 import { colorForPlayer, playerName } from './ui.ts'
@@ -279,6 +279,7 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
   const fresh = new Set(hits.map((m) => m.event.arrowId))
   const clock = now()
   const out = session.phase === 'playing' && !!session.endsAt && clock >= session.endsAt
+  const pulse = lastSecond(session, now)
   return (
     <main class="bow-board">
       <header class="bow-board__header">
@@ -286,15 +287,20 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
         <MatchClock session={session} now={now} />
       </header>
       <div class="bow-board__field">
-        <div class="bow-gallery" style={{ '--bow-moment': `${MOMENT_MS}ms` }}>
+        <div class={out ? 'bow-gallery is-out' : 'bow-gallery'} style={{ '--bow-moment': `${MOMENT_MS}ms` }}>
           <svg viewBox="0 0 1600 1010" aria-label="Shared bow field">
             <defs>
               <linearGradient id="bow-gallery-glow" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" class="bow-gallery__glow-top" />
                 <stop offset="1" class="bow-gallery__glow-end" />
               </linearGradient>
+              <linearGradient id="bow-gallery-pulse" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" class="bow-gallery__pulse-top" />
+                <stop offset="1" class="bow-gallery__glow-end" />
+              </linearGradient>
             </defs>
             <rect x="0" y="900" width="1600" height="110" fill="url(#bow-gallery-glow)" />
+            {pulse > 0 && <rect key={pulse} x="0" y="900" width="1600" height="110" fill="url(#bow-gallery-pulse)" class="match-pulse" />}
             <line x1="0" y1="2" x2="1600" y2="2" class="bow-gallery__rail" />
             <line x1="0" y1="900" x2="1600" y2="900" class="bow-gallery__rail" />
             <line x1="2" y1="2" x2="2" y2="900" class="bow-gallery__rail" />

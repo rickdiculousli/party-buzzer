@@ -62,7 +62,6 @@ body {
 .tug-results__lists { display: flex; gap: var(--s6); }
 .tug-results__list { display: grid; align-content: start; gap: var(--s3); margin: 0; padding: 0; list-style: none; }
 .tug-results__list li { display: flex; justify-content: space-between; gap: var(--s6); font: 600 var(--t-xl)/1 var(--display); }
-.tug-results__points { color: var(--brass); }
 .tug-results__rest { opacity: 0.5; border-left: 1px solid var(--rule); padding-left: var(--s6); }
 .tug-phone { min-height: 100dvh; overflow: clip; display: grid; grid-template-rows: auto 1fr auto; gap: var(--s3); padding-bottom: var(--s4); background: var(--stage); color: var(--chalk); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .tug-press { margin: 0 var(--s4); min-height: 0; display: grid; --fx-dur: 120ms; }

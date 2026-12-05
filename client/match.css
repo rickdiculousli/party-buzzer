@@ -13,5 +13,8 @@
 .match-clock.is-late { color: var(--chalk); }
 .match-clock.is-last { scale: 1.3; }
 .match-clock.is-out { color: var(--dim); }
+.match-pulse { opacity: 0; animation: match-pulse 600ms var(--ease); }
+@keyframes match-pulse { from { opacity: 1; } }
+.tug-field__glow { stroke: currentColor; stroke-width: 26; stroke-linecap: round; filter: blur(8px); }
 .match-count { fill: var(--chalk); text-anchor: middle; font: 800 220px var(--display); transform-box: fill-box; transform-origin: center; }
 .tug-board > .tug-board__header { min-height: calc(min(var(--t-mega), 5vw) * 1.3); }

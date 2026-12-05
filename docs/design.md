@@ -1826,10 +1826,14 @@ the game's name small at the top left and the clock at the top right
 shown only while the match plays, with `stamp` as play starts. Its strength
 rises in four steps. At rest it is `--chalk-rest`, so the field, not the
 corner, is where the eye enters. The last ten seconds turn it full chalk. The
-last five also grow the numeral and pop it once a second to a `tick`. At zero
+last five also grow the numeral and pop it once a second to a `tick`, and each
+of those ticks pulses the game's own light once (`.match-pulse`, keyed by
+`lastSecond`, opacity only): Bow's floor strip warms and Tug of war's two marks
+glow, so the field builds with the clock; reduced motion shows no pulse. At zero
 it is out, `--dim`. Before play, the count (`MatchCount`) is one huge chalk numeral on the
 field, popping each second. Tug of war hides the clock once a
-side is decided.
+side is decided, and its result names the winning side and lists each side's
+players with no points: what the night gained is counted at the scores beat.
 
 **Bow is a gallery.** The field and a plate band under it keep one shape
 (1600 by 1010) and scale whole into whatever box the board gives them. A rail
@@ -1899,7 +1903,8 @@ happened:
   wags about its tip.
 - **Time.** While the last arrows land after the clock runs out, "Time" is
   called where the count stood, in its type at half its size, and pops once
-  (`fx-pop`). The bows drop to half strength and the arcs go; lit plates
+  (`fx-pop`). The bows drop to half strength, as do the halos of the hits that
+still land, and the arcs go; lit plates
   stay lit, and arrows already in the air land and score as always. No cue
   plays.
 
@@ -2322,9 +2327,9 @@ like a draw that was cancelled. The ring at the nock is full chalk while the
 bow can shoot, and the whole bow dims to half when it cannot. The verdict
 lands where the arrow left
 the screen, in the top line of the instruction block, for about a second: a
-hit pops the points it paid ("+20", brass) over a wash of your colour with the
-`award` haptic, a miss reads "Miss" in chalk, with no brass and no wash, and a
-light tick. The second
+hit pops the points it paid ("+20", brass, a size step larger than a miss)
+over a wash of your colour with the `award` haptic, a miss reads "Miss" in
+chalk, with no brass and no wash, and a light tick. The second
 line says where your bow stands on the board ("Your bow: 3rd from the left",
 "in the middle") beside a swatch of your colour.
 
@@ -2332,11 +2337,12 @@ line says where your bow stands on the board ("Your bow: 3rd from the left",
 block's top line comes from `client/match-words.ts` before play: "Tap Ready
 when you are set", "Waiting for the others" or "The host starts the match" at
 ready, "Starts in 3" through the count. A phone that is not in the match reads
-"Watching this match" over "You play the next one". At the end each phone
+"Watching this match" over "You play the next one", which the Bow phone
+centres on its screen. At the end each phone
 shows `MatchResult`: its place in the field ("2nd of 8", a Tank crew placed
 as one), brass for the winner, or Tug of war's verdict ("Red wins") in the
-side's colour, with the points it paid counting up under it or "No points
-this match". A watcher reads "You watched this one", a step smaller than a
+side's colour, with the match's points under it as a total ("100 points": a
+total wears no plus sign) or "No points this match". A watcher reads "You watched this one", a step smaller than a
 place, and no points line.
 
 ---
