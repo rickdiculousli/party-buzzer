@@ -252,3 +252,16 @@ test('the light follows the hand: standby, the actor in their colour, the clock,
   assert.deepEqual(lit(shown, won, 10_000), { light: 'gold', until: 15_000 - POKER_BEATS.bustMs })
   assert.deepEqual(lit(shown, won, 14_000), { light: 'red', until: 15_000 })
 })
+
+test('the win cue waits for the call and the bust cue plays with its stamp, not with the next deal', () => {
+  const cards = ['As', 'Ks'] as [string, string]
+  const before = view({}, BLINDS)
+  const seats = [{ ...seat('a'), cards }, { ...seat('b'), cards, stack: 0, allIn: true }]
+  const shown = view({ phase: 'showdown', actor: null, actBy: null, phaseEnds: 15_000, seats }, [...BLINDS, { player: 'a', kind: 'win', amount: 900 }])
+  assert.deepEqual(pokerCues(before, shown, 'board'), [
+    { cue: 'poker-win', offsetMs: POKER_BEATS.turnGapMs + POKER_BEATS.afterTurnMs },
+    { cue: 'poker-bust', offsetMs: 5000 - POKER_BEATS.bustMs },
+  ])
+  const next = view({ handNo: 2, phase: 'deal', seats: [seat('a'), { ...seat('b'), busted: true }] }, [...BLINDS, { player: 'a', kind: 'win', amount: 900 }, { player: 'b', kind: 'bust', amount: 2 }])
+  assert.deepEqual(pokerCues(shown, next, 'board'), [])
+})
