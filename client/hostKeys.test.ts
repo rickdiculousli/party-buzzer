@@ -1,0 +1,93 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { keyHit, capFor, type KeyContext } from './hostKeys.ts'
+import { goOf } from '../shared/go.ts'
+import { room } from '../shared/fixtures.ts'
+import type { State } from '../shared/protocol.ts'
+
+const ctx: KeyContext = { online: true, panel: null, asleep: false, repeat: false, reading: null, muted: false, undoOff: false }
+const judging = () => {
+  const s = room()
+  s.round = { ...s.round, questionId: 'q', attemptId: 't', phase: 'LOCKED', armedAt: 5000, played: true, order: [{ playerId: 'a', name: 'Ada', at: 5100, deltaMs: 0 }] }
+  return s
+}
+const hit = (s: State, key: string, more: Partial<KeyContext> = {}) => keyHit(key, goOf(s), { ...ctx, ...more })
+
+test('keys: judging puts Correct on Space and C, Wrong on W and Shift, no penalty on X, no verdict on N', () => {
+  const s = judging()
+  assert.deepEqual(hit(s, ' '), { send: { t: 'host', action: { a: 'correct' } } })
+  assert.deepEqual(hit(s, 'c'), { send: { t: 'host', action: { a: 'correct' } } })
+  assert.deepEqual(hit(s, 'w'), { send: { t: 'host', action: { a: 'wrong', neg: 200 } } })
+  assert.deepEqual(hit(s, 'shift'), hit(s, 'w'))
+  assert.deepEqual(hit(s, 'x'), { send: { t: 'host', action: { a: 'wrong', neg: 0 } } })
+  assert.deepEqual(hit(s, 'n'), { send: { t: 'host', action: { a: 'next' } } })
+  assert.equal(hit(s, 'r'), null)
+})
+
+test('keys: Space and N sleep after the go changes, the rest do not', () => {
+  const s = judging()
+  assert.equal(hit(s, ' ', { asleep: true }), null)
+  assert.equal(hit(s, 'n', { asleep: true }), null)
+  assert.ok(hit(s, 'w', { asleep: true }))
+})
+
+test('keys: after a verdict Space and N move on and R redoes', () => {
+  const s = judging()
+  s.round.phase = 'IDLE'
+  s.round.award = { name: 'Ada', points: 200 }
+  assert.deepEqual(hit(s, ' '), { send: { t: 'host', action: { a: 'next' } } })
+  assert.deepEqual(hit(s, 'n'), hit(s, ' '))
+  assert.deepEqual(hit(s, 'r'), { send: { t: 'host', action: { a: 'arm' } } })
+  assert.equal(hit(s, 'c'), null)
+})
+
+test('keys: the hold has no go, R opens the rebound, and N stays off while time up is refused', () => {
+  const s = judging()
+  s.round.held = true
+  s.round.order = []
+  s.round.award = { name: 'Ada', points: -200, penalty: true }
+  assert.equal(hit(s, ' '), null)
+  assert.deepEqual(hit(s, 'r'), { send: { t: 'host', action: { a: 'rebound' } } })
+  assert.equal(hit(s, 'n'), null)
+})
+
+test('keys: a refused go does nothing', () => {
+  const s = room()
+  s.minigame = { id: 'ink', matchId: 'm', phase: 'ready', options: { durationSec: 30, seed: 1 }, participants: [], lobby: { teams: {}, volunteers: [], ready: [] } }
+  assert.equal(goOf(s).primary?.refusal, 'unpicked')
+  assert.equal(hit(s, ' '), null)
+})
+
+test('keys: a panel leaves only Z, M, Esc, G and L', () => {
+  const s = judging()
+  assert.equal(hit(s, ' ', { panel: 'games' }), null)
+  assert.equal(hit(s, 'w', { panel: 'games' }), null)
+  assert.deepEqual(hit(s, 'escape', { panel: 'games' }), { panel: null })
+  assert.deepEqual(hit(s, 'g', { panel: 'games' }), { panel: null })
+  assert.deepEqual(hit(s, 'l', { panel: 'games' }), { panel: 'players' })
+  assert.deepEqual(hit(s, 'z', { panel: 'games' }), { send: { t: 'host', action: { a: 'undo' } } })
+  assert.equal(hit(s, 'escape'), null)
+})
+
+test('keys: offline, repeats and a running match turn keys off', () => {
+  const s = judging()
+  assert.equal(hit(s, ' ', { online: false }), null)
+  assert.equal(hit(s, 'z', { online: false }), null)
+  assert.equal(hit(s, 'z', { repeat: true }), null)
+  assert.equal(hit(s, 'm', { repeat: true }), null)
+  assert.equal(hit(s, 'z', { undoOff: true }), null)
+  assert.deepEqual(hit(s, 'm', { muted: true }), { send: { t: 'act', act: 'sound', data: { muted: false } } })
+})
+
+test('keys: P pauses and resumes the reader only while it runs', () => {
+  const s = room()
+  assert.equal(hit(s, 'p'), null)
+  assert.deepEqual(hit(s, 'p', { reading: 'on' }), { send: { t: 'act', act: 'pauseRead' } })
+  assert.deepEqual(hit(s, 'p', { reading: 'paused' }), { send: { t: 'act', act: 'resumeRead' } })
+})
+
+test('keys: a button shows the key that reaches it', () => {
+  const s = judging()
+  const m = goOf(s)
+  assert.deepEqual(m.also.map((step) => capFor(step, m)), ['W', 'X', 'N'])
+})

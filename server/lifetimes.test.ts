@@ -85,7 +85,7 @@ function everyField(): State {
       points: 100, hit: true, source: 'buzz', reactionMs: 300,
     }],
   }
-  state.desk = { undo: ['Correct · Ada +100'] }
+  state.desk = { undo: ['Correct · Ada +100'], boards: 1 }
   return state
 }
 

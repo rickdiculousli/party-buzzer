@@ -1,0 +1,67 @@
+import type { Go, GoId, GoSend, Moves } from '../shared/go.ts'
+
+export type Panel = 'games' | 'players'
+
+type Command = 'go' | 'pause' | 'games' | 'players' | 'close' | 'undo' | 'mute'
+
+export const KEYS: Record<string, Command | GoId[]> = {
+  ' ': 'go',
+  n: ['timeUp', 'closePicking', 'closeGuessing', 'skip', 'next'],
+  r: ['rebound', 'redo', 'revive', 'again', 'replayFinale'],
+  a: ['arm'],
+  c: ['correct'],
+  w: ['wrong'],
+  shift: ['wrong'],
+  x: ['wrongFree'],
+  p: 'pause',
+  g: 'games',
+  l: 'players',
+  escape: 'close',
+  z: 'undo',
+  m: 'mute',
+}
+
+export const ASLEEP_MS = 600
+
+export type KeyContext = {
+  online: boolean
+  panel: Panel | null
+  asleep: boolean
+  repeat: boolean
+  reading: 'on' | 'paused' | null
+  muted: boolean
+  undoOff: boolean
+}
+
+export type KeyHit = { send: GoSend } | { panel: Panel | null } | null
+
+export function stepFor(key: string, moves: Moves): Go | undefined {
+  const entry = KEYS[key]
+  if (entry === 'go') return moves.primary
+  if (!Array.isArray(entry)) return undefined
+  const steps = moves.primary ? [moves.primary, ...moves.also] : moves.also
+  for (const id of entry) {
+    const step = steps.find((s) => s.id === id)
+    if (step) return step
+  }
+  return undefined
+}
+
+export function capFor(step: Go, moves: Moves): string | null {
+  const key = Object.keys(KEYS).find((k) => k !== ' ' && k !== 'shift' && stepFor(k, moves) === step)
+  return key ? key.toUpperCase() : null
+}
+
+export function keyHit(key: string, moves: Moves, ctx: KeyContext): KeyHit {
+  const entry = KEYS[key]
+  if (!entry || !ctx.online || ctx.repeat) return null
+  if (entry === 'games' || entry === 'players') return { panel: ctx.panel === entry ? null : entry }
+  if (entry === 'close') return ctx.panel ? { panel: null } : null
+  if (entry === 'undo') return ctx.undoOff ? null : { send: { t: 'host', action: { a: 'undo' } } }
+  if (entry === 'mute') return { send: { t: 'act', act: 'sound', data: { muted: !ctx.muted } } }
+  if (ctx.panel) return null
+  if (entry === 'pause') return ctx.reading ? { send: { t: 'act', act: ctx.reading === 'paused' ? 'resumeRead' : 'pauseRead' } } : null
+  if (ctx.asleep && (key === ' ' || key === 'n')) return null
+  const step = stepFor(key, moves)
+  return step && !step.refusal ? { send: step.action } : null
+}

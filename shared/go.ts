@@ -8,7 +8,7 @@ export type GoId =
   | 'correct' | 'wrong' | 'wrongFree' | 'skip' | 'next' | 'redo' | 'rebound'
   | 'closePicking' | 'closeGuessing' | 'seat' | 'cancelDuel' | 'revive'
   | 'openMatch' | 'start' | 'closeMatch' | 'cancelMatch' | 'scores' | 'again'
-  | 'newNight' | 'keepPlaying'
+  | 'newNight' | 'keepPlaying' | 'replayFinale'
 
 export type GoSend = Extract<ClientMsg, { t: 'host' } | { t: 'act' }>
 
@@ -44,6 +44,14 @@ export function willSeat(state: State): [ScoreKey, ScoreKey] | null {
   return second ? [first, second] : null
 }
 
+export const STALL_MS = 10_000
+
+export function stalled(state: State, now: number | undefined): boolean {
+  const r = state.round
+  return r.phase === 'ARMED' && !state.readingActive && r.order.length === 0 && r.closesAt === undefined &&
+    now !== undefined && now - r.armedAt >= STALL_MS
+}
+
 function host(state: State, id: GoId, label: string, action: HostAction): Go {
   const refusal = refuses(state, action)
   return { id, label, action: { t: 'host', action }, ...(refusal && { refusal }) }
@@ -63,7 +71,7 @@ export function goOf(state: State, local: { open?: boolean; now?: number } = {})
     if (mg.phase === 'ready') {
       const ready = mg.lobby?.ready ?? []
       return {
-        primary: s('start', 'Start match', { a: 'startMinigame' }),
+        primary: s('start', mg.checkpoint ? `Resume from ${mg.checkpoint.label}` : 'Start match', { a: 'startMinigame' }),
         also: [s('closeMatch', 'Close match', { a: 'closeMinigame' })],
         unready: readyAsked(state) ? state.players.filter((p) => p.connected && !ready.includes(p.id)).map((p) => p.name) : [],
       }
@@ -134,12 +142,17 @@ export function goOf(state: State, local: { open?: boolean; now?: number } = {})
       const running = local.now !== undefined && spentAt !== undefined &&
         finaleStep(finaleTiers(state), local.now - spentAt).until !== Infinity
       if (running) return waiting('Finale', 'The podium runs itself')
-      return moves(undefined, [s('newNight', 'New night', { a: 'clearNight' }), s('keepPlaying', 'Keep playing', { a: 'clearSetlist' })])
+      return moves(undefined, [
+        s('keepPlaying', 'Keep playing', { a: 'clearSetlist' }),
+        s('replayFinale', 'Replay finale', { a: 'setlistJump', at: state.setlist!.blocks.length }),
+        s('newNight', 'New night', { a: 'clearNight' }),
+      ])
     }
   }
 
   if (r.phase === 'ARMED') {
     if (state.readingActive) return waiting('Reading', 'The room can buzz', [timeUp])
+    if (stalled(state, local.now)) return moves(timeUp)
     return waiting(r.lockedOut.length || r.award ? 'Rebound open' : 'Buzzers open', 'The room can buzz', [timeUp])
   }
   if (r.phase !== 'IDLE') return waiting('Buzzes', 'The floor is being decided')

@@ -36,7 +36,7 @@ const ROWS: [string, (s: State) => void, Want][] = [
   ['idle, a pack ready', (s) => { s.reading = { pack: 'p.txt', qIndex: 0, qTotal: 3, fragIndex: 0, fragTotal: 0, paused: false } }, { primary: 'read', wait: false, also: ['arm'] }],
   ['idle, no pack', () => {}, { primary: 'arm', wait: false, also: [] }],
   ['arm delay', armed, { wait: true, also: [], closed: true }],
-  ['buzzers open', (s) => { armed(s) }, { wait: true, also: ['timeUp'] }],
+  ['buzzers open', (s) => { armed(s); s.round.closesAt = 2_000_000 }, { wait: true, also: ['timeUp'] }],
   ['reader running, buzzers open', (s) => { armed(s); s.readingActive = true }, { wait: true, also: ['timeUp'] }],
   ['judging', locked, { primary: 'correct', wait: false, also: ['wrong', 'wrongFree', 'skip'] }],
   ['after a verdict', (s) => { locked(s); s.round.phase = 'IDLE'; s.round.award = { name: 'Ada', points: 200 } }, { primary: 'next', wait: false, also: ['redo'] }],
@@ -48,6 +48,7 @@ const ROWS: [string, (s: State) => void, Want][] = [
   }, { wait: true, also: ['rebound', 'timeUp'] }],
   ['rebound open', (s) => {
     armed(s)
+    s.round.closesAt = 2_000_000
     s.round.lockedOut = ['a']
     s.round.award = { name: 'Ada', points: -200, penalty: true }
   }, { wait: true, also: ['timeUp'] }],
@@ -67,7 +68,7 @@ const ROWS: [string, (s: State) => void, Want][] = [
   ['countdown', match('countdown'), { wait: true, also: ['cancelMatch'] }],
   ['playing', match('playing'), { wait: true, also: ['cancelMatch'] }],
   ['results', match('results'), { primary: 'scores', wait: false, also: ['again'] }],
-  ['night complete', (s) => { s.setlist = { blocks: [block('trivia')], at: 1, done: 0, spentAt: 0 } }, { wait: false, also: ['newNight', 'keepPlaying'] }],
+  ['night complete', (s) => { s.setlist = { blocks: [block('trivia')], at: 1, done: 0, spentAt: 0 } }, { wait: false, also: ['keepPlaying', 'replayFinale', 'newNight'] }],
 ]
 
 for (const [name, set, want] of ROWS) {
@@ -81,6 +82,15 @@ for (const [name, set, want] of ROWS) {
     assert.equal(c.primary?.refusal, want.refusal)
   })
 }
+
+test('go: a long silence with no clock running makes Time up the go', () => {
+  const s = room()
+  armed(s)
+  assert.equal(goOf(s, { now: 5000 + 9_000 }).primary, undefined)
+  assert.equal(goOf(s, { now: 5000 + 10_000 }).primary?.id, 'timeUp')
+  s.round.closesAt = 20_000
+  assert.equal(goOf(s, { now: 5000 + 10_000 }).primary, undefined, 'a running clock calls time by itself')
+})
 
 test('go: a running finale is a wait', () => {
   const s = room()

@@ -146,7 +146,7 @@ export class Hub {
         if (msg.role === 'player') this.join(conn, msg.playerId, msg.name, msg.rejoin)
         else {
           this.ledgerSent.delete(conn)
-          this.sendState([conn])
+          this.sendState(msg.role === 'board' ? [...this.conns].filter((c) => c === conn || c.role === 'host') : [conn])
         }
         if (this.minigame) {
           const frame = this.minigame.frameFor(msg.role, conn.playerId)
@@ -645,7 +645,12 @@ export class Hub {
     if (conn.role !== 'player') {
       const question = conn.role === 'host' ? this.reader?.deskQuestion?.() : undefined
       const desk: DeskView | undefined = conn.role === 'host'
-        ? { undo: this.history.slice(-3).reverse().map((entry) => entry.label), undoStep: this.history.at(-1)?.step, ...(question && { question }) }
+        ? {
+            undo: this.history.slice(-3).reverse().map((entry) => entry.label),
+            undoStep: this.history.at(-1)?.step,
+            ...(question && { question }),
+            boards: [...this.conns].filter((c) => c.role === 'board').length,
+          }
         : undefined
       return { ...this.state, game, minigame, desk }
     }
