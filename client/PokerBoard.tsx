@@ -282,9 +282,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         const wild = wildCard(mulberry32(seedOf(entry.id, 'wild')))
         for (const k of [0, 1] as const) {
           const thrown = toss(holeOf(i, k), centre, entry.flick ?? null, mulberry32(seedOf(entry.id, k)), into(i, KEEP_CLEAR), k === wild)
-          const home = { ...dealer, rot: thrown.rest.rot }
-          const back = slide(thrown.rest, home, mulberry32(seedOf(entry.id, k, 'back')), { hand: 0.5, lift: 0, bow: bowAround(thrown.rest, home, [boardBox()], cardW * 0.7) })
-          add.push({ key: `f${entry.id}-${k}`, kind: 'fold', sound: k ? undefined : FOLDED, pose: home, frames: chain(thrown.frames, LINGER_MS + k * 60, back) })
+          add.push({ key: `f${entry.id}-${k}`, kind: 'fold', sound: k ? undefined : FOLDED, pose: thrown.rest, frames: chain(thrown.frames, LINGER_MS + k * 60, [thrown.frames[thrown.frames.length - 1]]) })
         }
       }
       if (BETS.has(entry.kind) && !gathered(entry) && i >= 0 && motion) {
