@@ -139,9 +139,8 @@ function ranked(night: Night, roster: Roster): { at: number; m: Milestone }[] {
   night.facts.forEach((f, at) => {
     if (f.kind !== 'standings') return
     const top = uniqueTop(f)
-    const scoreOf = (s?: Standings) => s?.order.find((o) => o.key === top)?.score ?? 0
     if (!previous || top === null) leader = top
-    else if (top !== leader && scoreOf(f) > scoreOf(previous)) {
+    else if (top !== leader) {
       out.push({ at, m: { kind: 'leader', text: `New leader: ${labelFor(roster, top)}`, questionId: f.questionId, matchId: f.matchId } })
       leader = top
     }
