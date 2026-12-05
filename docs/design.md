@@ -1463,9 +1463,9 @@ only the board's hand-off waits, not the actor's clock.
 
 **All in and the runout.** A shove slams "All in" in the call slot with its
 cue and the seat wears a tally tag, at the stack's size, in place of its
-stack. The tag follows the hand's feed, not the paid stack, so every player
-who is all in wears it until the winner's call and no tag tells the result
-early. A runout gives the call a beat: the chips go in, then the hands turn
+stack. The tag reads the stack before the payout, not the paid stack, so every
+player who is all in wears it, and their phone's "All in" plate, until the
+winner's call and no tag tells the result early. A runout gives the call a beat: the chips go in, then the hands turn
 up. In a runout every seat in the hand is lit in its colour and the rest dim. Win % is a
 measurement: a cyan mono readout over a bar on one fixed track, never a
 state colour. A seat's % waits until its own cards have turned up, and each

@@ -180,8 +180,14 @@ export function phonePlate(view: PokerShared & { place: number | null }, moment:
   if (view.place !== null || (moment.at === 'bust' && moment.players.includes(me))) return { kind: 'out', place: view.place ?? moment.place }
   const won = moment.at === 'win' || moment.at === 'bust' ? moment.call?.winners.find((winner) => winner.player === me) : undefined
   if (won) return { kind: 'win', amount: won.amount, ...(won.hand ? { hand: won.hand } : {}) }
-  if (!view.seats.find((seat) => seat.player === me)?.allIn) return null
-  return { kind: 'allIn', amount: handFeed(view.feed).findLast((entry) => entry.player === me && entry.kind === 'allIn')?.amount ?? 0 }
+  if (!allInThisHand(view, moment, me)) return null
+  return { kind: 'allIn', amount: handFeed(view.feed).findLast((entry) => entry.player === me && (entry.kind === 'allIn' || entry.kind === 'blind'))?.amount ?? 0 }
+}
+
+export function allInThisHand(view: PokerShared, moment: PokerMoment, player: PlayerId): boolean {
+  const seat = view.seats.find((s) => s.player === player)
+  if (!seat || seat.busted || seat.folded) return false
+  return seat.allIn || (moment.at === 'showdown' && !!seat.cards && stackShown(view, moment, player) === 0)
 }
 
 export function stackShown(view: PokerShared, moment: PokerMoment, player: PlayerId): number {
