@@ -157,6 +157,21 @@ const third = (s: State) => {
 const nowOf = (s: State, at = 6000) => deskNowOf(s, goOf(s, { open: true, now: at }), deskBoardOf(s, true), at)
 const tagOf = (s: State, id: string) => deskCastOf(s, null).rows.find((r) => r.key === id)?.tag
 
+const waiting = (id: 'tug' | 'bow'): NonNullable<State['minigame']> =>
+  ({ id, matchId: 'm', phase: 'ready', options: { durationSec: 30, seed: 1 }, participants: [], lobby: { teams: {}, volunteers: [], ready: [] } })
+
+test('desk: a title card is named the same way on a block at rest and in a waiting match, and Space opens the match', () => {
+  const s = room()
+  s.setlist = { blocks: [{ game: 'tug', options: {}, count: 1 }], at: 0, done: 0 }
+  assert.equal(deskBoardOf(s, true).label, 'Title card')
+  assert.deepEqual([nowOf(s).eyebrow, nowOf(s).headline], ['Now · the title card is up', 'Tug of war'])
+  assert.equal(goOf(s, { open: true, now: 6000 }).primary?.label, 'Open match')
+  s.minigame = waiting('tug')
+  assert.equal(deskBoardOf(s, true).label, 'Title card')
+  assert.equal(nowOf(s).eyebrow, 'Now · the title card is up')
+  assert.deepEqual(band(s), { label: 'Tug of war', sub: '' })
+})
+
 test('desk now: judging names who answers, the answer, what was heard, and who Wrong reopens for', () => {
   const s = room()
   third(s)

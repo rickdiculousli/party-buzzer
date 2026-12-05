@@ -32,7 +32,7 @@ export type DeskBoard = {
   } | null
 }
 
-const MATCH_LABEL: Record<MinigamePhase, string> = { ready: 'Ready up', countdown: 'Starting', playing: 'Playing', results: 'Results' }
+const MATCH_LABEL: Record<MinigamePhase, string> = { ready: 'Title card', countdown: 'Starting', playing: 'Playing', results: 'Results' }
 
 function words(state: State, m: Moment): [string, string] {
   const r = state.round
@@ -287,7 +287,12 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
   }
   if (id === 'openMatch') {
     const block = state.setlist!.blocks[state.setlist!.at]
-    return { ...base, eyebrow: `Next · block ${state.setlist!.at + 1} of ${state.setlist!.blocks.length}`, headline: gameName(state, block.game), sub: moves.primary?.refusal ? '' : 'Space puts up its title card. Phones get ready.' }
+    const up = board.moment === 'block:title'
+    return {
+      ...base, eyebrow: up ? 'Now · the title card is up' : `Next · block ${state.setlist!.at + 1} of ${state.setlist!.blocks.length}`,
+      headline: gameName(state, block.game),
+      sub: moves.primary?.refusal ? '' : 'Space opens the match. Phones get ready.',
+    }
   }
 
   switch (board.moment) {
