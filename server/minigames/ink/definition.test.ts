@@ -60,7 +60,7 @@ function crowd() {
   return { ink, world, ballot }
 }
 
-test('the board frame carries the standing ask-or-guess vote and the option a hold would take', () => {
+test('the board frame carries the standing ask-or-guess vote and the option a hold would take, and no ballot for a peek pick', () => {
   const { ink, world, ballot } = crowd()
   const choosing = setup()
   assert.equal((choosing.ink.boardFrame(choosing.world, clock) as InkShared).ballot, null)
@@ -69,6 +69,8 @@ test('the board frame carries the standing ask-or-guess vote and the option a ho
   ink.apply(world, 's2', { kind: 'vote', choice: 'ask', at: 4 })
   assert.deepEqual(ballot().ballot, { votes: [{ player: 's1', choice: 'guess' }, { player: 's2', choice: 'ask' }], leading: 'guess' })
   assert.deepEqual(ballot('m1').ballot, ballot().ballot, 'the other team reads the same vote the wall shows')
+  world.step = { at: 'peekPick' }
+  assert.equal(ballot().ballot, null, 'a peek pick sends no ballot: its rows are the vote')
 })
 
 test('while prompts are picked the board frame names who has picked and never a prompt', () => {

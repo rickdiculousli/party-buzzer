@@ -29,7 +29,7 @@ function stepView(w: InkWorld): InkStepView {
 function ballot(w: InkWorld): InkBallotView | null {
   const at = w.step.at
   if (at === 'offer') return { picked: w.votes.map((vote) => vote.player), same: new Set(w.votes.map((vote) => vote.choice)).size < 2 }
-  if (at !== 'choose' && at !== 'peekPick') return null
+  if (at !== 'choose') return null
   return { votes: w.votes.map(({ player, choice }) => ({ player, choice })), leading: leadingChoice(w.votes) }
 }
 
