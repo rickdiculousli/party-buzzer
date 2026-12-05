@@ -1,6 +1,7 @@
 import './scores-beat.css'
 import { mine, type ScoresStep, type ScoresWall } from '../shared/wall.ts'
 import { ordinal, rankClass } from './ui.ts'
+import { few } from '../shared/recap.ts'
 import { CountUp } from './fx.tsx'
 import { BEAT, countSlot, moveMark, reached } from './scores-beat.ts'
 import { useAfter } from './ScoresBeat.tsx'
@@ -22,12 +23,14 @@ export function ScoresPhone({ scores, scoreKey, step, team }: { scores: ScoresWa
   const paid = scores.rows.some((r) => r.gain !== 0)
   const counted = !paid || reached(step, 'climb') || due
   const climbed = !paid || reached(step, 'climb')
+  const { call } = scores
+  const won = call.kind === 'result' && call.winners.length ? `${call.winners.includes(row.name) ? (team ? row.name : 'You') : few(call.winners)} won the match` : null
   return (
     <section class="beat-phone" data-review-id="phone:beat">
       <p class="beat-phone__title">{team ? `${scores.title} · ${row.name}` : scores.title}</p>
       <p class={`beat-phone__gain${me.gain === 0 ? ' is-none' : me.gain < 0 ? ' is-loss' : ''}`} data-review-id="phone:beat-gain">
         {counted && (me.gain === 0
-          ? <span class="fx-rise">No points this block</span>
+          ? <span class="fx-rise">{won ?? 'No points this block'}</span>
           : <span class="fx-pop">{me.gain < 0 ? '−' : '+'}<CountUp to={Math.abs(me.gain)} ms={slot.ms} /></span>)}
       </p>
       <p class="beat-phone__place" data-review-id="phone:beat-place">

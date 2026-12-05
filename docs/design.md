@@ -1218,7 +1218,8 @@ ends the rows leave bottom to top, the call stands alone, and the next moment
 takes the wall when the beat is over.
 
 The phone shows one column under its bar: the gain at the largest size,
-counting in at `count` ("+700", or "No points this block"), then the place and
+counting in at `count` ("+700", or "No points this block"; when the block paid
+nobody, "You won the match" or "Bo won the match"), then the place and
 its move at `climb` ("2nd ▲2"), then the gap in words at `call` ("400 behind
 Ada"). The dial is hidden and the bar's score changes without animating, so
 one thing moves at a time. A team night shows the team's line.
