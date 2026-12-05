@@ -1420,6 +1420,50 @@ down to `standby` and puts up a tungsten stamp, "Nobody" (`.board__award.is-none
 over the answer; a question that dies after a miss shows the miss for its dwell,
 then the same.
 
+**Every act is told in four steps: bill, play, call, standings.** The bill
+says what is about to happen, for what, and who may act; the call says how it
+came out. A quiz question is one act; a duel, a minigame and a block change are
+others. Both are plain data on the wall (`Wall.bill`, `Wall.call` in
+`shared/wall.ts`, ids and words, never colours) and two board components in
+`client/Act.tsx`, `<Bill bill colorOf />` and `<Call call colorOf />`, which
+read only what they are handed, so a minigame board can bill and call its own
+act from a hand-built object and its own `colorOf`. The wall's middle word
+(Buzz, Ready, the welcome sign) is its prompt (`Wall.prompt`), not a call.
+
+- The **bill strip** (`.bill`) hangs at the top right of the wall, in the
+  chip row, right-aligned where the stakes chip sits; the status chips own
+  the left of that row and reach past its centre once the setlist chip is
+  up. The title is tungsten at `--t-xl`, and under it run two chalk rows:
+  the stake and the cast in their identity colours (a cast member who may not
+  act now dims to 0.3 and is struck through), separated by a middle dot, then
+  the line on its own, so no dot ever starts or ends a row. The stake is drama, not a measurement, so it stays in Big
+  Shoulders. While a bill with a stake is up the stakes chip stands down; a
+  bill without one hangs under the chip, and a milestone hangs under the
+  bill. On a board under 50rem tall with the band above in use, the rows
+  drop and the title stays.
+- The **bill marquee** (`.bill--marquee`) is the middle lane, which then
+  sizes to its content with the outer bands at 0.8 to 1.2, as it does for a
+  call: the title at
+  hero size, the stake as the brass stamp, the cast at `--t-mega` in colours,
+  the line at `--t-xl`.
+- A bill rises in once per title (`fx-rise`); a new line alone turns over
+  (`fx-flip`) in place.
+- The **call** (`.call`) is one centred column for an act with no buzz hero:
+  the headline (a brass letter tile and the thing that was right, as large as
+  two lines allow between `--t-mega` and `--t-hero`, and no taller than a
+  fifth of the screen; brass-lit under gold, tungsten when nobody had it), the
+  names in chalk on their identity plates (at hero size when there is no
+  headline, shrinking by count; under a headline `--t-mega` for up to four,
+  stepping down so seven fit on one or two rows), the stamp
+  (`.board__award`, tungsten `is-none` when nobody won) and the rest, who fell
+  for what, in one chalk row of up to two lines. The parts arrive in that
+  order, each on `animation-delay: var(--call-at)` built from
+  `--call-headline-at`, `--call-names-at` and `--call-step`, which a caller
+  sets to retime them; under reduced motion they are all up at once.
+- On the quiz board a call never moves the hero: with a hero up, the award
+  stamp reads the call's stamp; a dead act (nobody, no headline) puts the
+  call's stamp up as the tungsten stamp over the answer, where "Nobody" goes.
+
 **Nominations** for a duel are a ranked list at room scale in the standings'
 row vocabulary. The names lit as leading come from `willSeat`, the host desk's
 prediction of what the close will seat, never simply the top two; in teams each
@@ -1947,6 +1991,15 @@ disagree, the code is what gets renamed.
 - **pool / seated / buzzable** — the pool is a duel's nominees, the seated are
   the pair facing off, the buzzable are who may buzz right now
   (`round.buzzable`). Nobody is a finalist.
+- **duel / rebound** — a duel is a question only the seated pair may buzz on;
+  "Heads-up" for it is retired. A rebound is a question opening again after a
+  miss. Neither is a steal: Steal is an item.
+- **act / bill / call / prompt** — an act is one thing the night does: a
+  question, a duel, a minigame, a block change. Its bill says what is about to
+  happen, for what stake and who may act (`Wall.bill`); its call says how it
+  came out (`Wall.call`). A prompt is the word in the middle of the wall that
+  asks the room for something (Buzz, Ready, the welcome sign; `Wall.prompt`),
+  never an outcome.
 - **spoken / answer** — spoken is the player's transcript (`round.spoken`,
   `POST /spoken`); the answer is the revealed correct one (`round.answer`).
 - **wall / stage** — `board__wall` renders the `Wall`. `--stage` is only the

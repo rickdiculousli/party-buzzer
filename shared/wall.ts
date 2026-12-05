@@ -109,9 +109,24 @@ export function groovesAt(m: Moment): boolean {
   return isFamily(m, 'arrival') || m === 'idle:welcome'
 }
 
+export type Cast = { id: string; name: string; out?: boolean }
+export type Bill = { title: string; stake?: string; cast?: Cast[]; line?: string; marquee?: boolean }
+export type Call = {
+  tone: 'won' | 'none'
+  headline?: { text: string; tag?: string }
+  names: { id: string; name: string }[]
+  stamp: string
+  rest?: string[]
+}
+export type Beam = { id: string; cut?: boolean }
+export type Beams = { left: Beam; right: Beam }
+
 export type Wall = {
   moment: Moment
   light: Light
+  bill: Bill | null
+  call: Call | null
+  beams: Beams | null
   hero: { name: string; tone: HeroTone; team?: { id: string; name: string } } | null
   clue: { whole?: string; shown: string; image?: string } | null
   nominations: 'solo' | 'teams' | null
@@ -398,6 +413,9 @@ export function wallOf(state: State, local: Local): Wall {
     return {
       moment: m,
       light: 'house',
+      bill: null,
+      call: null,
+      beams: null,
       ...EMPTY_MIDDLE,
       unanswered: null,
       transcript: null,
@@ -425,6 +443,9 @@ export function wallOf(state: State, local: Local): Wall {
 
   const wall = {
     moment: m,
+    bill: null,
+    call: null,
+    beams: null,
     ...EMPTY_MIDDLE,
     ...middle,
     transcript: r.spoken

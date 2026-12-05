@@ -6,6 +6,7 @@ import { colorForPlayer, lockedNames, ordinal, setlistPosition, standings, willS
 import { bedIntensity, markGap, onGesture, play, playSpaced, prime, setMix, startBed, stopBed } from './sound.ts'
 import { JOIN_GAP_MS, arrivals, finaleCue, joinRate, type FinaleSeen } from './board-cues.ts'
 import { rigOf, Stage, useShake } from './Stage.tsx'
+import { Bill, Call } from './Act.tsx'
 import { Votes } from './Votes.tsx'
 import { Spoken } from './Spoken.tsx'
 import { groovesAt, lastUp, wallOf, type ChoiceWall, type FinaleStep, type RevealWall, type Tier, type Wall } from '../shared/wall.ts'
@@ -687,10 +688,16 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const barred = lockedNames(state)
   const seating = willSeat(state)
   const setlistLabel = setlistPosition(state)
+  const colorOf = (id: string) => colorForPlayer(state, id)
+  const beams = w.beams && {
+    left: { color: colorOf(w.beams.left.id), cut: w.beams.left.cut },
+    right: { color: colorOf(w.beams.right.id), cut: w.beams.right.cut },
+  }
+  const deadCall = !w.hero && w.call?.tone === 'none' && !w.call.headline ? w.call : null
   const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby' || state.arrival?.kind === 'introduction'
 
   return (
-    <main class="board" data-review-id="board:root" {...rigOf({ light: w.light, color: heroColor })}>
+    <main class="board" data-review-id="board:root" {...rigOf({ light: w.light, color: heroColor, beams: beams ?? undefined })}>
       <Stage flash={takeover.current} miss={missed.current} />
       <section ref={wallEl} class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') ? 'board__wall is-choice' : 'board__wall'}>
         {w.countdown && (
@@ -724,6 +731,8 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           {!audible && <span class="chip">Press any key for sound</span>}
         </div>
 
+        {w.bill && !w.bill.marquee && <Bill bill={w.bill} colorOf={colorOf} />}
+
         {w.arrival ? (
           <ArrivalBoard state={state} arrival={w.arrival} feedback={practice} pulseNow={pulseNow} joins={joins} />
         ) : (<>
@@ -743,9 +752,11 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
               )}
               {w.award ? (
                 <p data-review-id="board:award" class={isPenalty(w.award) ? 'board__award fx-anchor is-neg' : 'board__award fx-anchor'}>
-                  {w.award.scoreless
-                    ? (isPenalty(w.award) ? 'Wrong!' : 'Correct!')
-                    : `${w.award.points > 0 ? '+' : ''}${w.award.points}`}
+                  {w.hero && w.call
+                    ? w.call.stamp
+                    : w.award.scoreless
+                      ? (isPenalty(w.award) ? 'Wrong!' : 'Correct!')
+                      : `${w.award.points > 0 ? '+' : ''}${w.award.points}`}
                   <Burst kind={isPenalty(w.award) ? 'dust' : 'stars'} from={['left', 'bottom', 'right']} />
                 </p>
               ) : (
@@ -757,10 +768,10 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
                 <Held class="board__answer" />
               )}
             </>
-          ) : w.unanswered ? (
+          ) : w.unanswered || deadCall ? (
             <>
-              <p data-review-id="board:award" class="board__award fx-anchor is-none">Nobody</p>
-              {w.unanswered.answer ? (
+              <p data-review-id="board:award" class="board__award fx-anchor is-none">{deadCall?.stamp ?? 'Nobody'}</p>
+              {w.unanswered?.answer ? (
                 <p class="board__answer fx-rise" data-review-id="board:answer">{w.unanswered.answer}</p>
               ) : (
                 <Held class="board__answer" />
@@ -785,6 +796,8 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
 
         <div class="board__mid">
           {w.hero && <Hero {...w.hero} color={heroColor} />}
+          {w.bill?.marquee && <Bill bill={w.bill} colorOf={colorOf} />}
+          {w.call && !w.hero && !deadCall && <Call call={w.call} colorOf={colorOf} />}
           {w.finale && (
             <Finale key={state.setlist?.spentAt} tiers={w.finale} step={finale.step} elapsedMs={finale.elapsed} cards={state.night ? recapCards(state.night, state) : []} />
           )}
@@ -840,20 +853,20 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
 
         <div class="board__below">
           {w.prompt === 'welcome' && <p class="board__lead fx-rise" data-review-id="board:lead">Scan to join · your phone is the buzzer</p>}
-          {w.choices && <Choices c={w.choices} now={now} colorOf={(id) => colorForPlayer(state, id)} />}
+          {w.choices && <Choices c={w.choices} now={now} colorOf={colorOf} />}
           {w.closest && (
             <ClosestLine
               key={round.questionId}
               c={w.closest}
               closed={w.closest.truth === undefined && (allGuessed(state) || (w.closest.closesAt !== undefined && now() >= w.closest.closesAt))}
-              colorOf={(id) => colorForPlayer(state, id)}
+              colorOf={colorOf}
             />
           )}
           {w.timeline && <Timeline state={state} round={round} enter={enter.current} />}
         </div>
         </>)}
 
-        {w.value !== null && (w.reveal ? (
+        {w.value !== null && !w.bill?.stake && (w.reveal ? (
           <RevealStakes value={w.value} reveal={w.reveal} now={now} />
         ) : (
           <span class="chip board__stakes" data-review-id="board:stakes">{w.value} pts</span>
