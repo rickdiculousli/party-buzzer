@@ -3266,7 +3266,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   white-space: nowrap;
   transition: height var(--base) var(--ease), font-size var(--base) var(--ease);
 }
-.sketch-plate__place { grid-area: place; min-width: 2.2em; font: 600 0.55em/1 var(--mono); color: var(--chalk); }
+.sketch-plate__place { grid-area: place; min-width: 2.2em; font: 600 0.55em/1 var(--mono); }
 .sketch-plate__name { grid-area: name; overflow: hidden; text-overflow: ellipsis; }
 .sketch-plate__pts { grid-area: pts; justify-self: end; color: var(--brass); }
 .sketch-plate__ms { grid-area: ms; justify-self: end; font: 600 0.55em/1 var(--mono); }
