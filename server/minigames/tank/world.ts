@@ -67,7 +67,7 @@ export function createTankWorld(input: {
     seed: input.seed, tick: 0, nowMs: 0, nextProjectile: 0, config,
     cover: input.cover ?? createCover(input.seed, SPAWNS),
     coverChanged: [], nextFullCoverTick: 0, spawns: SPAWNS,
-    tanks, projectiles: [], blasts: [], kills: [],
+    tanks, projectiles: [], blasts: [], kills: [], hits: [],
   }
 }
 
@@ -160,11 +160,12 @@ function reload(world: TankWorld, tank: Tank): void {
   if (tank.cannonClip === 0 && reached(world, tank.cannonReloadUntilMs)) tank.cannonClip = world.config.cannon.clip
 }
 
-function damage(world: TankWorld, shooter: Tank, victim: Tank, amount: number): void {
+function damage(world: TankWorld, shooter: Tank, victim: Tank, amount: number, weapon: Weapon): void {
   if (amount <= 0 || victim.deadUntilMs !== null || world.nowMs < victim.invulnerableUntilMs) return
   const dealt = Math.min(amount, victim.hp)
   victim.hp -= dealt
   if (shooter !== victim) shooter.score += dealt
+  world.hits.push({ target: victim.id, by: shooter.id, weapon, position: { ...victim.position }, points: shooter === victim ? 0 : dealt })
   if (victim.hp > 0) return
   victim.deadUntilMs = world.nowMs + world.config.respawnMs
   const points = shooter === victim ? 0 : world.config.killPoints
@@ -177,12 +178,12 @@ function explode(world: TankWorld, at: Vec2, shot: Projectile, direct: Tank | un
   world.coverChanged.push(...carve(world.cover, at, spec.blastRadius))
   world.blasts.push({ position: { ...at }, radius: spec.blastRadius, weapon: shot.weapon })
   const shooter = world.tanks.find((tank) => tank.id === shot.tankId)!
-  if (direct) damage(world, shooter, direct, spec.damage)
+  if (direct) damage(world, shooter, direct, spec.damage, shot.weapon)
   if (shot.weapon !== 'cannon') return
   for (const tank of world.tanks) {
     if (tank === direct) continue
     const reach = Math.max(0, Math.hypot(tank.position.x - at.x, tank.position.y - at.y) - TANK_RADIUS)
-    if (reach < spec.blastRadius) damage(world, shooter, tank, Math.round(world.config.splash * (1 - reach / spec.blastRadius)))
+    if (reach < spec.blastRadius) damage(world, shooter, tank, Math.round(world.config.splash * (1 - reach / spec.blastRadius)), shot.weapon)
   }
 }
 

@@ -246,6 +246,20 @@ test('a kill reaches the board frame once, with its scorer, place and points', (
   assert.deepEqual((tank.boardFrame(world, (ms) => ms) as { kills: unknown }).kills, [])
 })
 
+test('two shells landing on one tank in one frame reach the board frame as two hits, cleared after the frame', () => {
+  const world = open([DG, YZ], [{ x: 800, y: 450 }, { x: 1000, y: 450 }])
+  world.projectiles.push(
+    { id: 'a', tankId: 'crew-0', weapon: 'cannon', position: { x: 978, y: 440 }, velocity: { x: 600, y: 0 }, bornAtMs: 0 },
+    { id: 'b', tankId: 'crew-0', weapon: 'cannon', position: { x: 978, y: 460 }, velocity: { x: 600, y: 0 }, bornAtMs: 0 },
+  )
+  stepTank(world)
+  const hit = { target: 'crew-1', by: 'crew-0', weapon: 'cannon', position: { x: 1000, y: 450 }, points: 30 }
+  assert.deepEqual((tank.boardFrame(world, (ms) => ms) as { hits: unknown }).hits, [hit, hit])
+  assert.equal(world.tanks[1].hp, 40)
+  tank.afterFrame!(world)
+  assert.deepEqual((tank.boardFrame(world, (ms) => ms) as { hits: unknown }).hits, [])
+})
+
 test('a killing shell is one kill whose points are everything that shot gained on its victim', () => {
   const world = open([DG, YZ], [{ x: 800, y: 450 }, { x: 1300, y: 450 }])
   world.tanks[1].hp = 20

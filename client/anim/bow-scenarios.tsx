@@ -1,6 +1,6 @@
 import type { Scenario } from './scenarios.tsx'
 import { BowPhoneReplay, BowReplay, type Gesture } from './BowReplay.tsx'
-import { BOW_ARCS, BOW_BULLSEYE, BOW_CLANK, BOW_DOUBLE, BOW_HIT, BOW_LEAD, BOW_TIE, BOW_VOLLEY, PHONE_HIT, PHONE_MISS, type BowScript } from './bow-script.ts'
+import { BOW_ARCS, BOW_BULLSEYE, BOW_CLANK, BOW_DOUBLE, BOW_ENDING, BOW_HIT, BOW_LEAD, BOW_TIE, BOW_VOLLEY, PHONE_HIT, PHONE_MISS, type BowScript } from './bow-script.ts'
 
 const board = (id: string, label: string, script: BowScript, note: string): Scenario => ({
   id, label, note, family: 'Bow', subject: '.harness-bow', dials: [], tune: ['award', 'climb', 'tick'],
@@ -26,11 +26,13 @@ export const BOW_SCENARIOS: Scenario[] = [
   board('bow-double', 'Bow: two leads in one frame', BOW_DOUBLE,
     'Ada and Bo loose together at mirrored targets and both hit a 20 in the same frame: each streak runs in its archer\'s colour to its own plate, each plate holds 0 until its own streak lands, then both plates light. Loops.'),
   board('bow-clank', 'Bow: arrows clank', BOW_CLANK,
-    'Ada and Cy loose at each other and the arrows knock out of the air in chalk sparks. Bo lodges an arrow, then strikes its tail with the next: the lodged arrow wags about its tip. Loops.'),
+    'Ada and Cy loose at each other and the arrows knock out of the air in a short puff of sparks in Ada\'s colour. Bo lodges an arrow, then strikes its tail with the next: the lodged arrow wags about its tip. Loops.'),
   board('bow-arcs', 'Bow: bows drawing', BOW_ARCS,
     'Three bows draw and sway toward their aim, Ada and Cy at the middle target: each dotted arc in its archer’s colour grows stronger as the draw grows, and vanishes when the arrow goes. Loops.'),
   board('bow-volley', 'Bow: a busy finish', BOW_VOLLEY,
-    'Eight archers shooting for the last ten seconds: stamps stepping clear above a target, spent arrows dimming, each hit target flashing in its archer\'s colour, the lit plate moving with the lead, every archer sharing the top score lit, the clock turning full chalk for the last ten seconds and popping each of the last five, then at zero "Time" called where the count stood, the bows dimmed and the arcs gone while the last arrows land. Loops.'),
+    'Eight archers shooting for the last ten seconds: stamps stepping clear above a target and easing down as those under them retire, spent arrows dimming, each hit target flashing in its archer\'s colour, the lit plate moving with the lead, every archer sharing the top score lit, the clock turning full chalk for the last ten seconds and popping each of the last five, then at zero "Time" called where the count stood, the bows dimmed and the arcs gone while the last arrows land. Loops.'),
+  board('bow-ending', 'Bow: the ending', BOW_ENDING,
+    'Four archers in the last two seconds: the clock runs out and "Time" is called while Bo\'s last arrow is still in the air; it lands and scores under "Time". A second later the results arrive in the gallery: "Time" and the clock go, the target faces dim, only arrows lodged in targets stay, Bo\'s name pops where "Time" stood with "Wins Bow by N" under it, a brass line runs from under the stamp to his plate and the plate turns gold as it lands, and his bow comes back to full strength. Loops.'),
   phone('bow-phone-loose', 'Bow phone: draw and loose', { dx: 0.25, dy: 1.05, drawMs: 800, holdMs: 400 }, PHONE_MISS,
     'A scripted thumb on the real phone draws to full and lets go: the limbs bend, the arrow turns chalk and its head glows at full draw, the string snaps back and the arrow flies off. Loops.'),
   phone('bow-phone-short', 'Bow phone: a short draw', { dx: 0.02, dy: 0.13, drawMs: 500, holdMs: 300 }, PHONE_MISS,

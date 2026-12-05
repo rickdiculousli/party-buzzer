@@ -79,3 +79,14 @@ export function crewStandings(crews: TankCrew[] | undefined, results: MinigameRe
     .sort((a, b) => b.points - a.points)
   return placed(rows.map((row) => ({ ...row, score: row.points }))).map(({ crew, points, place }) => ({ crew, points, place: place ?? null }))
 }
+
+export function aimReach(cells: Uint8Array, from: Point, angle: number, start: number, end: number): number {
+  const dx = Math.cos(angle)
+  const dy = Math.sin(angle)
+  for (let d = start; d < end; d += CELL / 4) {
+    const col = Math.floor((from.x + dx * d) / CELL)
+    const row = Math.floor((from.y + dy * d) / CELL)
+    if (col >= 0 && col < COLS && row >= 0 && cells[row * COLS + col]) return d
+  }
+  return end
+}

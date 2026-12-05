@@ -462,6 +462,7 @@ export type MinigameFrame =
       projectiles: { id: string; weapon: 'gun' | 'cannon'; position: { x: number; y: number }; by: string }[]
       blasts: { position: { x: number; y: number }; radius: number; weapon: 'gun' | 'cannon' }[]
       kills: { victim: string; by: string; position: { x: number; y: number }; points: number }[]
+      hits: { target: string; by: string; weapon: 'gun' | 'cannon'; position: { x: number; y: number }; points: number }[]
     })
   | (FrameBase<'tank'> & {
       role: 'player'
@@ -474,7 +475,7 @@ export type MinigameFrame =
   | (FrameBase<'sketch'> & { role: 'player' } & SketchShared & SketchPrivate)
   | (FrameBase<'poker'> & { role: 'board' } & PokerShared)
   | (FrameBase<'poker'> & { role: 'player' } & PokerShared & PokerPrivate)
-  | (FrameBase<'tug'> & { role: 'board' } & TugShared)
+  | (FrameBase<'tug'> & { role: 'board' } & TugShared & { pulls: Record<PlayerId, number> })
   | (FrameBase<'tug'> & { role: 'player' } & TugShared & { side: 0 | 1; pull: number })
   | (FrameBase<MinigameId> & { role: 'host'; rows: HostRow[]; meter?: HostMeter; unit?: string })
   | (FrameBase<MinigameId> & { role: 'spectator' })

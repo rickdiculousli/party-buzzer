@@ -73,6 +73,7 @@ export type Projectile = {
 export type Blast = { position: Vec2; radius: number; weapon: Weapon }
 
 export type Kill = { victim: string; by: string; position: Vec2; points: number }
+export type Hit = { target: string; by: string; weapon: Weapon; position: Vec2; points: number }
 
 export type TankWorld = {
   seed: number
@@ -88,4 +89,5 @@ export type TankWorld = {
   projectiles: Projectile[]
   blasts: Blast[]
   kills: Kill[]
+  hits: Hit[]
 }

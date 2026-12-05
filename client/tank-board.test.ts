@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { coverOutline, crewStandings, lineSkip, shownScore, STAMP_CLEAR, tankLeaders } from './tank-board.ts'
+import { aimReach, coverOutline, crewStandings, lineSkip, shownScore, STAMP_CLEAR, tankLeaders } from './tank-board.ts'
 
 function polygons(d: string): [number, number][][] {
   const out: [number, number][][] = []
@@ -97,4 +97,13 @@ test('a plate holds back only the kill points still in the air for its crew', ()
   ]
   assert.equal(shownScore(230, 'a', lines), 130)
   assert.equal(shownScore(60, 'c', lines), 60)
+})
+
+test('aim dashes reach to the first wall cell on the line, or their full length', () => {
+  const cells = new Uint8Array(160 * 90)
+  for (let row = 0; row < 90; row++) cells[row * 160 + 90] = 1
+  const reach = aimReach(cells, { x: 800, y: 450 }, 0, 44, 231)
+  assert.ok(reach >= 100 && reach <= 103, `reach ${reach}`)
+  assert.equal(aimReach(cells, { x: 800, y: 450 }, Math.PI, 44, 231), 231)
+  assert.equal(aimReach(cells, { x: 20, y: 450 }, Math.PI, 44, 231), 231)
 })

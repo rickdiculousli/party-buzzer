@@ -3,24 +3,27 @@ import type { MinigameFrame } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
 import { MatchClock, MatchCount, lastSecond } from './MatchClock.tsx'
-import { matchPlace, scoreless } from './match-words.ts'
+import { scoreless } from './match-words.ts'
 import { matchFrame } from './minigame-info.ts'
 import { colorForPlayer, playerName } from './ui.ts'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Burst, reduced, useDelta } from './fx.tsx'
 import { play } from './sound.ts'
 import { bowShape } from './bow-shape.ts'
-import { bowEvents, bowLeaders, bowLit, stampSpots, type BowEvent } from './bow-board.ts'
+import { bowCall, bowEvents, bowLeaders, bowLit, callSize, settleSlots, stampSpots, type BowEvent } from './bow-board.ts'
 
 type BoardFrame = Extract<MinigameFrame, { role: 'board'; id: 'bow' }>
 
 const SHAFT = 48
 const MOMENT_MS = 900
 const MOMENTS_MAX = 12
+const STAMP_DROP_MS = 200
 const AWARD_GAP_MS = 600
 const CLIMB_GAP_MS = 1500
 const STREAK_FALLBACK_MS = 2000
+const CALL_FALLBACK_MS = 1000
 const PLATE_Y = 955
+const CALL_FROM = { x: 800, y: 800 }
 
 type Point = { x: number; y: number }
 type Hit = Extract<BowEvent, { kind: 'hit' }>
@@ -113,9 +116,35 @@ function useMoments(board: BoardFrame | null) {
       }
       return { ...s, moments: moments.slice(-MOMENTS_MAX), streaks: streaks.length ? streaks : s.streaks.filter((x) => kept.some((k) => k.id === x.id)), edge, scores: shownScores }
     })
-    for (const hit of hits) later(MOMENT_MS, () => setShown((s) => ({ ...s, moments: s.moments.filter((m) => m.id !== hit.id) })))
+    for (const hit of hits) later(MOMENT_MS, () => setShown((s) => {
+      const moments = s.moments.filter((m) => m.id !== hit.id)
+      return { ...s, moments: hit.still ? moments : settleSlots(moments, (m) => isHit(m) ? m.event.target : null) }
+    }))
   }, [board])
   return { ...shown, arrive, fade }
+}
+
+function useCall(on: boolean, winners: string[]) {
+  const [call, setCall] = useState<{ lines: string[]; gold: string[] }>({ lines: [], gold: [] })
+  useLayoutEffect(() => {
+    if (!on) { setCall({ lines: [], gold: [] }); return }
+    if (reduced()) { setCall({ lines: [], gold: winners }); return }
+    setCall({ lines: winners, gold: [] })
+    const timer = setTimeout(() => setCall({ lines: [], gold: winners }), CALL_FALLBACK_MS)
+    return () => clearTimeout(timer)
+  }, [on, winners.join()])
+  const land = (id: string) => setCall((c) => c.gold.includes(id) ? c : { ...c, gold: [...c.gold, id] })
+  const end = (id: string) => setCall((c) => ({ ...c, lines: c.lines.filter((x) => x !== id) }))
+  return { ...call, land, end }
+}
+
+function Call({ stamp, name }: { stamp: string; name: string }) {
+  return (
+    <>
+      <text x={800} y={690} class="match-count bow-call__name fx-pop" style={{ fontSize: `${callSize(name)}px` }}>{name}</text>
+      <text x={800} y={762} class="bow-call__stamp fx-rubber-stamp">{stamp}</text>
+    </>
+  )
 }
 
 function clearOf(targets: BoardFrame['targets'], from: Point, to: Point) {
@@ -193,10 +222,10 @@ function Target({ target, kick, color }: { target: BoardFrame['targets'][number]
   )
 }
 
-function Clank({ at }: { at: Point }) {
+function Clank({ at, color }: { at: Point; color: string }) {
   return (
     <div class="bow-hit" style={{ left: `${at.x / 16}%`, top: `${at.y / 10.1}%` }}>
-      <span class="bow-hit__clank fx-anchor"><Burst kind="sparks" tint="var(--chalk)" /></span>
+      <span class="bow-hit__clank fx-anchor"><Burst kind="sparks" tint={color} /></span>
     </div>
   )
 }
@@ -205,6 +234,18 @@ function Stamp({ moment, color, target, targets }: { moment: HitMoment; color: s
   const { at, points } = moment.event
   const spots = target ? stampSpots(target, targets) : [{ ...at, side: 0 }]
   const place = spots[moment.slot % spots.length]
+  const spot = useRef<HTMLDivElement>(null)
+  const was = useRef<Point | null>(null)
+  useLayoutEffect(() => {
+    const el = spot.current
+    const stamp = el?.firstElementChild as HTMLElement | null
+    if (!el || !stamp) return
+    const box = el.getBoundingClientRect()
+    const now = { x: box.left + place.side * stamp.offsetWidth / 2, y: box.top - (place.side ? 0 : stamp.offsetHeight / 2) }
+    const before = was.current
+    was.current = now
+    if (before && !moment.still) el.animate([{ translate: `${before.x - now.x}px ${before.y - now.y}px` }, { translate: '0 0' }], { duration: STAMP_DROP_MS, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' })
+  }, [moment.slot])
   return (
     <>
       {points === 30 && (
@@ -212,14 +253,14 @@ function Stamp({ moment, color, target, targets }: { moment: HitMoment; color: s
           <span class="bow-hit__sparks fx-anchor"><Burst kind="sparks" tint="var(--brass-lit)" /></span>
         </div>
       )}
-      <div class={`bow-hit${place.side ? (place.side > 0 ? ' is-right' : ' is-left') : ''}`} style={{ left: `${place.x / 16}%`, top: `${place.y / 10.1}%`, '--id': color }}>
+      <div ref={spot} class={`bow-hit${place.side ? (place.side > 0 ? ' is-right' : ' is-left') : ''}`} style={{ left: `${place.x / 16}%`, top: `${place.y / 10.1}%`, '--id': color }}>
         <span class={`bow-hit__stamp${points === 30 ? ' is-bull' : ''}${moment.still ? ' is-still' : ''}`} data-n={`+${points}`}>+{points}</span>
       </div>
     </>
   )
 }
 
-function Plate({ name, score, color, x, edge, lead }: { name: string; score: number; color: string; x: number; edge: boolean; lead: number }) {
+function Plate({ name, score, color, x, edge, lead, gold = false }: { name: string; score: number; color: string; x: number; edge: boolean; lead: number; gold?: boolean }) {
   const d = useDelta(score)
   const plate = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -230,20 +271,20 @@ function Plate({ name, score, color, x, edge, lead }: { name: string; score: num
     el.classList.add('fx-squash')
   }, [lead])
   return (
-    <div ref={plate} class={`bow-plate${edge ? ' is-leader' : ''}`} style={{ left: `${x / 16}%`, '--id': color }}>
+    <div ref={plate} class={`bow-plate${edge ? ' is-leader' : ''}${gold ? ' is-gold' : ''}`} style={{ left: `${x / 16}%`, '--id': color }}>
       <span class="bow-plate__name">{name}</span>
       <span key={d.n} class={d.n ? 'bow-plate__score is-lit' : 'bow-plate__score'}>{score}</span>
     </div>
   )
 }
 
-function Bow({ player, color, reloading }: { player: BoardFrame['players'][number]; color: string; reloading: boolean }) {
+function Bow({ player, color, reloading, won = false }: { player: BoardFrame['players'][number]; color: string; reloading: boolean; won?: boolean }) {
   const shape = bowShape(player.origin, player.aim, 44, 36)
   const dx = shape.head.x - shape.nock.x
   const dy = shape.head.y - shape.nock.y
   const k = SHAFT / Math.hypot(dx, dy)
   return (
-    <g style={{ color }}>
+    <g style={{ color }} class={won ? 'is-won' : undefined}>
       <path d={shape.string} class="bow-gallery__string" />
       <line x1={shape.nock.x} y1={shape.nock.y} x2={shape.nock.x + dx * k} y2={shape.nock.y + dy * k} class={`bow-gallery__nocked${reloading ? ' is-reloading' : ''}`} />
       <path d={shape.body} class="bow-gallery__limbs" />
@@ -253,43 +294,35 @@ function Bow({ player, color, reloading }: { player: BoardFrame['players'][numbe
 
 export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
   const session = state.minigame!
-  const board = matchFrame(frame, 'bow', 'board', session.matchId)
-  const { moments, leads, edge, streaks, scores, arrive, fade } = useMoments(board)
+  const live = matchFrame(frame, 'bow', 'board', session.matchId)
+  const kept = useRef<BoardFrame | null>(null)
+  if (live) kept.current = live
+  const ended = session.phase === 'results'
+  const board = live ?? (ended ? kept.current : null)
+  const { moments, leads, edge, streaks, scores, arrive, fade } = useMoments(live)
+  const results = session.results ?? []
+  const call = ended && !scoreless(state) ? bowCall(results, (id) => playerName(state, id)) : null
+  const ending = useCall(!!call, call?.winners ?? [])
 
-  if (session.phase === 'results') return (
-    <main class="bow-results">
-      <p class="eyebrow">Bow results</p>
-      {scoreless(state) && <p class="bow-results__none">No hits</p>}
-      <ol class="bow-results__list">
-        {session.results?.map((result, index) => {
-          const place = scoreless(state) ? null : matchPlace(state, result.playerId)?.place ?? index + 1
-          return (
-            <li key={result.playerId} class={place === 1 ? 'is-first' : undefined}>
-              <span>{place && `${place}. `}{playerName(state, result.playerId)}</span>
-              <strong>{result.points}</strong>
-            </li>
-          )
-        })}
-      </ol>
-      {join && <JoinCode small />}
-    </main>
-  )
-
+  const total = (id: string) => results.find((r) => r.playerId === id)?.points ?? 0
   const players = board?.players ?? []
+  const plates = board
+    ? players.map((p) => ({ id: p.id, x: p.origin.x, score: ended ? total(p.id) : scores[p.id] ?? p.score }))
+    : ended ? results.map((r, i) => ({ id: r.playerId, x: 1600 * (i + 1) / (results.length + 1), score: r.points })) : []
   const hits = moments.filter(isHit)
   const kicks = new Map(hits.map((m) => [m.event.target, m]))
   const fresh = new Set(hits.map((m) => m.event.arrowId))
   const clock = now()
-  const out = session.phase === 'playing' && !!session.endsAt && clock >= session.endsAt
+  const out = ended || (session.phase === 'playing' && !!session.endsAt && clock >= session.endsAt)
   const pulse = lastSecond(session, now)
   return (
     <main class="bow-board">
       <header class="bow-board__header">
         <strong>Bow</strong>
-        <MatchClock session={session} now={now} />
+        {ended ? <span class="match-clock is-last is-out" style={{ visibility: 'hidden' }} aria-hidden="true">0</span> : <MatchClock session={session} now={now} />}
       </header>
       <div class="bow-board__field">
-        <div class={out ? 'bow-gallery is-out' : 'bow-gallery'} style={{ '--bow-moment': `${MOMENT_MS}ms` }}>
+        <div class={`bow-gallery${out ? ' is-out' : ''}${ended ? ' is-ended' : ''}`} style={{ '--bow-moment': `${MOMENT_MS}ms` }}>
           <svg viewBox="0 0 1600 1010" aria-label="Shared bow field">
             <defs>
               <linearGradient id="bow-gallery-glow" x1="0" y1="0" x2="0" y2="1">
@@ -318,30 +351,45 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
                 onEnd={() => fade(streak.id)}
               />
             ))}
+            {ending.lines.map((id) => {
+              const plate = plates.find((p) => p.id === id)
+              return plate && (
+                <StreakLine
+                  key={`call-${id}`}
+                  streak={{ id: 0, playerId: id, from: CALL_FROM, to: { x: plate.x, y: PLATE_Y }, skip: 0, held: 0 }}
+                  color="var(--brass)"
+                  onLand={() => ending.land(id)}
+                  onEnd={() => ending.end(id)}
+                />
+              )
+            })}
             <g class={out ? 'bow-gallery__bows is-out' : 'bow-gallery__bows'}>
               {players.map((player) => (
-                <Bow key={player.id} player={player} color={colorForPlayer(state, player.id)} reloading={player.reloadUntilMs > clock} />
+                <Bow key={player.id} player={player} color={colorForPlayer(state, player.id)} reloading={!ended && player.reloadUntilMs > clock} won={ending.gold.includes(player.id)} />
               ))}
             </g>
-            {board?.arrows.map((arrow) => <Arrow key={arrow.id} arrow={arrow} color={colorForPlayer(state, arrow.playerId)} fresh={fresh.has(arrow.id)} />)}
+            {board?.arrows.map((arrow) => (!ended || arrow.state === 'lodged-target') && <Arrow key={arrow.id} arrow={arrow} color={colorForPlayer(state, arrow.playerId)} fresh={fresh.has(arrow.id)} />)}
             <MatchCount session={session} now={now} x={800} y={750} />
-            {out && <text x={800} y={712} class="match-count bow-gallery__call fx-pop">Time</text>}
+            {out && !ended && <text x={800} y={712} class="match-count bow-gallery__call fx-pop">Time</text>}
+            {call && <Call stamp={call.stamp} name={call.name} />}
+            {ended && scoreless(state) && <text x={800} y={712} class="match-count bow-gallery__call fx-pop">No hits</text>}
           </svg>
-          <div class="bow-gallery__over" data-overlap style={{ '--count': players.length }}>
-            {players.map((player) => (
+          <div class="bow-gallery__over" data-overlap style={{ '--count': plates.length }}>
+            {plates.map((plate) => (
               <Plate
-                key={player.id}
-                name={playerName(state, player.id)}
-                score={scores[player.id] ?? player.score}
-                color={colorForPlayer(state, player.id)}
-                x={player.origin.x}
-                edge={edge.includes(player.id)}
-                lead={leads[player.id] ?? 0}
+                key={plate.id}
+                name={playerName(state, plate.id)}
+                score={plate.score}
+                color={colorForPlayer(state, plate.id)}
+                x={plate.x}
+                edge={!ended && edge.includes(plate.id)}
+                lead={leads[plate.id] ?? 0}
+                gold={ending.gold.includes(plate.id)}
               />
             ))}
             {moments.map((moment) => isHit(moment)
               ? <Stamp key={moment.id} moment={moment} color={colorForPlayer(state, moment.event.playerId)} target={board?.targets.find((t) => t.id === moment.event.target)} targets={board?.targets ?? []} />
-              : <Clank key={moment.id} at={moment.event.at} />)}
+              : <Clank key={moment.id} at={moment.event.at} color={colorForPlayer(state, moment.event.playerId)} />)}
           </div>
         </div>
       </div>

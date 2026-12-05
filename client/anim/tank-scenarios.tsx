@@ -144,6 +144,28 @@ const KILL: Script = {
   acts: [...cannon(700, 0, { x: 1150, y: 460 })],
 }
 
+const HIT: Script = {
+  names: CREWS.slice(0, 3), loopMs: 4200,
+  walls: [[760, 140, 840, 260], [700, 640, 800, 720]],
+  seats: [
+    { at: { x: 330, y: 460 }, hull: 0, turret: { x: 1150, y: 460 }, score: 120 },
+    { at: { x: 1300, y: 180 }, hull: 2.4, score: 160 },
+    { at: { x: 1150, y: 460 }, hull: Math.PI / 2, score: 40 },
+  ],
+  acts: [...cannon(700, 0, { x: 1150, y: 460 })],
+}
+
+const EDGE: Script = {
+  names: CREWS.slice(0, 3), loopMs: 60_000,
+  walls: [[620, 300, 720, 420], [1000, 560, 1080, 680]],
+  seats: [
+    { at: { x: 22, y: 878 }, hull: -0.6, turret: { x: 600, y: 500 }, score: 230 },
+    { at: { x: 1578, y: 22 }, hull: 2.5, turret: { x: 900, y: 400 }, score: 150, hp: 55 },
+    { at: { x: 820, y: 460 }, hull: 0.3, turret: { x: 300, y: 300 }, score: 80 },
+  ],
+  acts: [],
+}
+
 const TIE: Script = {
   names: CREWS.slice(0, 3), loopMs: 5200,
   walls: [[760, 140, 840, 260], [700, 640, 800, 720]],
@@ -198,14 +220,18 @@ const board = (id: string, label: string, script: Script, note: string): Scenari
 export const TANK_SCENARIOS: Scenario[] = [
   board('tank-cannon', 'Tank: a cannon shot', CANNON,
     'Ada and Bo fire the cannon across the table: a warm flash at the barrel, the shell with its fading tail, and where it bursts on open sand a core flash, a pool of warm light, sparks and a scorch that fades. Loops.'),
-  board('tank-wall', 'Tank: a shell bites a wall', WALL,
-    'A shell into a sandbag wall: the burst, and the wall\'s missing cells as the mark. Loops.'),
+  board('tank-miss', 'Tank: a shell into a wall', WALL,
+    'A shell into a sandbag wall: a small puff, a short pale core, a few sand-coloured sparks and a small scorch with no pool of light, and the wall\'s missing cells as the mark. Loops.'),
+  board('tank-hit', 'Tank: a cannon hit that does not kill', HIT,
+    'Ada and Bo hit Eli and Fay\'s tank: the burst, the arc its base ring loses flashing white-hot, a small "+30" at the target in their colour, and their plate taking it at once with no fill. Loops.'),
   board('tank-burst', 'Tank: a machine-gun clip', BURST,
-    'A full clip, the first rounds wide and the rest into a tank that survives: pale tracers, one steady glow at the muzzle, a small spark per hit and the gauge running down. Loops.'),
+    'A full clip, the first rounds wide and the rest into a tank that survives: pale tracers, one steady glow at the muzzle, a small spark per hit and the arc each round takes off the gauge flashing white-hot. Loops.'),
   board('tank-kill', 'Tank: a kill takes the lead', KILL,
-    'Ada and Bo, second, destroy Eli and Fay\'s tank with a shell: sparks and a ring at the wreck, "+80" above it (the hit\'s 30 and the kill\'s 50), then a soft line of light in their colour to their plate, which holds its score until the line lands, then squashes, takes all 80 at once and lights as the new leader. Loops.'),
+    'Ada and Bo, second, destroy Eli and Fay\'s tank with a shell: sparks and a ring at the wreck, "+80" above it (the hit\'s 30 and the kill\'s 50), then a soft line of light in their colour to their plate, which holds its score until the line lands, then squashes, fills with their colour for a moment and settles to the dark face with the leader\'s brass edge, and the brass ring moves to their tank. Loops.'),
   board('tank-tie', 'Tank: a kill breaks a tie', TIE,
     'Ada and Bo level with Cy and Dee on top, both plates lit; Ada and Bo destroy Eli and Fay\'s tank: Cy and Dee\'s plate stays lit until the line lands, and Ada and Bo\'s takes the shot\'s whole "+80" as it lands and leads alone. Loops.'),
+  board('tank-edge', 'Tank: tanks in the corners', EDGE,
+    'A still: the leader parked in the bottom-left corner and a damaged tank in the top-right, both base rings and the leader\'s brass ring on sand inside the rim. The aim dashes of the middle tank stop at the wall.'),
   board('tank-volley', 'Tank: a whole match', VOLLEY,
     'Five tanks: the count-in from 3 under a low lamp, then play with cannon, machine guns and a kill, the last five seconds and the clock out. Loops.'),
   board('tank-time', 'Tank: time with shells in the air', TIME,

@@ -32,6 +32,7 @@ try {
   const browser = await chromium.launch({ headless: true })
   try {
     const context = await browser.newContext({ viewport: { width: W, height: H }, reducedMotion: reduced ? 'reduce' : 'no-preference' })
+    await context.route('**/qr.svg', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' }))
     const page = await context.newPage()
     page.setDefaultTimeout(300_000)
     const errors: string[] = []

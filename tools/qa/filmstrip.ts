@@ -87,6 +87,7 @@ try {
   const browser = await chromium.launch({ headless: true })
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } })
+    await page.route('**/qr.svg', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' }))
     await page.addInitScript((scenario) => sessionStorage.setItem('anim:scenario', scenario), id)
     await page.goto(`${base}/anim.html`)
     const stage = page.locator('.harness__preview')

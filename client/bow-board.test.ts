@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { MinigameFrame, MinigamePhase, State } from '../shared/protocol.ts'
-import { bowEvents, bowLeaders, bowLit, stampSpots } from './bow-board.ts'
+import { bowCall, bowEvents, bowLeaders, bowLit, callSize, settleSlots, stampSpots } from './bow-board.ts'
 import { bow } from '../server/minigames/bow/definition.ts'
 import { createBowWorld, releaseBow, setBowAim, stepBow } from '../server/minigames/bow/world.ts'
 import type { BowWorld } from '../server/minigames/bow/types.ts'
@@ -95,14 +95,14 @@ test('events: a knock is one clank at the tips, however many arrows it struck', 
   const pair = (arrows: BoardFrame['arrows'], tick: number) => ({ ...base, tick, arrows })
   const clanks = (a: BoardFrame['arrows'], b: BoardFrame['arrows']) => bowEvents(pair(a, 3), pair(b, 6))
   assert.deepEqual(clanks([shaft('p', 500, 400, 0), shaft('q', 540, 400, 0)], [shaft('p', 500, 400, 1), shaft('q', 540, 400, 1)]),
-    [{ kind: 'clank', at: { x: 500, y: 400 } }])
+    [{ kind: 'clank', at: { x: 500, y: 400 }, playerId: 'a' }])
   assert.deepEqual(clanks([shaft('p', 500, 400, 0), shaft('q', 900, 400, 0)], [shaft('p', 500, 400, 1), shaft('q', 900, 400, 1)]),
-    [{ kind: 'clank', at: { x: 500, y: 400 } }, { kind: 'clank', at: { x: 900, y: 400 } }])
+    [{ kind: 'clank', at: { x: 500, y: 400 }, playerId: 'a' }, { kind: 'clank', at: { x: 900, y: 400 }, playerId: 'a' }])
   assert.deepEqual(clanks([shaft('p', 500, 400, 1)], [shaft('p', 520, 400, 1)]), [])
-  assert.deepEqual(clanks([], [shaft('n', 520, 400, 1)]), [{ kind: 'clank', at: { x: 520, y: 400 } }])
-  const stuck = { ...shaft('s', 500, 400, 1), state: 'lodged-target' as const }
+  assert.deepEqual(clanks([], [shaft('n', 520, 400, 1)]), [{ kind: 'clank', at: { x: 520, y: 400 }, playerId: 'a' }])
+  const stuck = { ...shaft('s', 500, 400, 1), playerId: 'z', state: 'lodged-target' as const }
   assert.deepEqual(clanks([{ ...stuck, knocks: 0 }, shaft('f', 470, 380, 0)], [stuck, shaft('f', 470, 380, 1)]),
-    [{ kind: 'clank', at: { x: 470, y: 380 } }])
+    [{ kind: 'clank', at: { x: 470, y: 380 }, playerId: 'a' }])
 })
 
 test('events: none on the first frame, across matches, backwards or after a gap a reconnect leaves', () => {
@@ -143,4 +143,32 @@ test('events: over a real volley the hits pay exactly what the archers scored', 
   assert.ok(Object.values(scores).reduce((sum, n) => sum + n, 0) > 300)
   assert.ok(leads > 0)
   assert.deepEqual(paid, scores)
+})
+
+test('the call names the winner and the margin over the runner-up, or the archers sharing the win', () => {
+  const name = (id: string) => id.toUpperCase()
+  const r = (playerId: string, points: number) => ({ playerId, points, shots: 0 })
+  assert.equal(bowCall([], name), null)
+  assert.equal(bowCall([r('a', 0), r('b', 0)], name), null)
+  assert.deepEqual(bowCall([r('a', 90), r('b', 60), r('c', 0)], name), { stamp: 'Wins Bow by 30', name: 'A', winners: ['a'] })
+  assert.deepEqual(bowCall([r('a', 40), r('b', 0)], name), { stamp: 'Wins Bow by 40', name: 'A', winners: ['a'] })
+  assert.deepEqual(bowCall([r('a', 40)], name), { stamp: 'Wins Bow', name: 'A', winners: ['a'] })
+  assert.deepEqual(bowCall([r('a', 50), r('b', 50), r('c', 10)], name), { stamp: 'Share the win', name: 'A & B', winners: ['a', 'b'] })
+  assert.equal(bowCall([r('a', 50), r('b', 50), r('c', 50)], name)?.name, 'A, B & C')
+  assert.equal(bowCall([r('a', 5), r('b', 5), r('c', 5), r('d', 5)], name)?.name, '4 archers')
+})
+
+test('a long call steps its size down to fit the room and a short one keeps the full size', () => {
+  assert.equal(callSize('Eve'), 110)
+  assert.ok(callSize('Bartholomew-Alexandra & Maximiliana') * 0.55 * 35 <= 1100)
+  assert.ok(callSize('Bartholomew-Alexandra & Maximiliana') < 110)
+})
+
+test('a stamp drops to the lowest place its target has free once the stamps under it retire', () => {
+  const at = (id: number, target: string | null, slot: number) => ({ id, target, slot })
+  const group = (s: { target: string | null }) => s.target
+  assert.deepEqual(settleSlots([at(2, 't', 1), at(3, 't', 2), at(4, 'u', 1), at(5, null, 4)], group),
+    [at(2, 't', 0), at(3, 't', 1), at(4, 'u', 0), at(5, null, 4)])
+  const settled = [at(1, 't', 0), at(2, 't', 1)]
+  assert.equal(settleSlots(settled, group)[1], settled[1])
 })
