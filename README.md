@@ -136,7 +136,7 @@ runs on its own clock; add one in Setup when the night wants it.
 ### Bow minigame
 
 Bow is available as a freehand mechanics preview. Join every player before the
-match, open `/board`, then open **Bow** on the host's Games tab and press **Start match** on Play.
+match, open `/board`, then open **Bow** in the host's Games drawer (`G`) and press **Start match** (`Space`).
 On a phone, drag down in the bow control and release. Every phone fires into the
 same server-authoritative field; target points are added to the normal scores
 once the 40-second match and three-second landing grace finish.
@@ -150,7 +150,7 @@ and simultaneous play.
 
 ### Tug of war minigame
 
-Open **Tug of war** on the host's Games tab and press **Start match**. The room
+Open **Tug of war** in the host's Games drawer and press **Start match**. The room
 splits into two sides, Red and Blue: players alternate down the standings, and
 under a teams grouping each team stays whole on one side (a lone team lends the
 side its name and colour). Every phone is one big handle in the player's side
@@ -167,7 +167,7 @@ sides draw. Every member of the winning side gains the `value` option (default
 
 ### Tank minigame
 
-Open **Tank battle** on the host's Games tab and press **Start match**. Start pairs connected
+Open **Tank battle** in the host's Games drawer and press **Start match**. Start pairs connected
 players into random two-person crews; an odd player out drives and guns a tank
 alone. Both players turn their phones sideways. The driver points a dial where
 the tank should head and holds Forward or Back; the hull swings toward that
@@ -189,7 +189,7 @@ Transcribe your own Phantom Ink cards into `packs/phantom-ink.txt` (gitignored):
     W: Apple | Calendar | Snowman | Chili | Fox | Table
 
 `P:` lines are prompts (at least 16); `W:` lines are word cards of six words.
-Open **Phantom Ink** on the host's Games tab. Every phone picks Sun or Moon, and
+Open **Phantom Ink** in the host's Games drawer. Every phone picks Sun or Moon, and
 anyone on a team may volunteer to write; the board shows both teams and turns a
 count red when a team is over half the room. **Start match** needs everyone
 picked and two per team, then draws each team's Writer from its volunteers.
@@ -213,7 +213,7 @@ or Undo during play returns it to ready and the game is lost.
 
 ### Sketch minigame
 
-Open **Sketch** on the host's Games tab and press **Start match**; it needs two
+Open **Sketch** in the host's Games drawer and press **Start match**; it needs two
 connected players. Each turn one player draws: their phone offers three words
 (the first is taken after 10 seconds), and they draw sideways, holding the
 phone with its left edge down as Ink's writers do, with Undo, plus Clear and
@@ -239,7 +239,7 @@ sound cue, placeholders for now.
 ### Poker minigame
 
 No-limit Texas Hold'em, one table, played down to the last stack. Open **Poker**
-on the host's Games tab and press **Start match**; it needs two connected
+in the host's Games drawer and press **Start match**; it needs two connected
 players, and everyone connected at Start takes a seat (no late entry, no
 rebuys). The board is the table: seats, bets, the pot, the cards on the felt,
 and a feed of every action. Each phone is a small felt table holding that
@@ -275,7 +275,7 @@ scores; results are finishing places.
 A tournament survives a restart. Poker saves a checkpoint as each hand begins,
 and after a server restart, or after **Cancel match**, the host's Start reads
 **Resume from hand N**: that hand is dealt again from the same stacks. Opening
-Poker again from the Games tab starts a new tournament.
+Poker again from the Games drawer starts a new tournament.
 
 `npm run sim-poker` plays a fast tournament with six bots against the running
 server (Fay never acts, so her shot clock plays her hands) and checks that no
