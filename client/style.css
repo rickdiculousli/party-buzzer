@@ -3116,6 +3116,8 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-write__buttons > .btn { min-height: 3rem; }
 .ink-write__undo { margin-left: auto; }
 .ink-write__done { min-width: 7rem; }
+.ink-write.is-stopped .ink-canvas { border-color: var(--chalk); box-shadow: 0 0 1rem color-mix(in srgb, var(--chalk) 35%, transparent); }
+.ink-write.is-stopped .ink-write__end { color: var(--dim); }
 .ink-phone, .ink-board { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .ink-ring { position: absolute; width: 2.5rem; height: 2.5rem; margin: -1.25rem 0 0 -1.25rem; border-radius: 50%; border: 3px solid var(--ring-color, var(--chalk)); pointer-events: none; }
 .fx-touch-ring, .ink-ring { animation: fx-touch-ring var(--fx-dur, var(--touch-ms)) linear forwards; }

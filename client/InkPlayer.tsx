@@ -60,7 +60,7 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
       class={`ink-phone__row ink-phone__row--${team}`} label={`${TEAM_LABEL[team]} ${index + 1}`} />
   const turnRow = row(ink.turn, ink.row)
   const kept = ink.kept && <p class="ink-phone__kept">Prompt: <strong>{ink.kept}</strong></p>
-  const canvas = (team: InkTeamName, index: number, done: boolean, apart?: ComponentChildren) => <section class="ink-write">
+  const canvas = (team: InkTeamName, index: number, done: boolean, apart?: ComponentChildren, stopped = false) => <section class={stopped ? 'ink-write is-stopped' : 'ink-write'}>
     <InkCanvas row={pad[team][index]} author={playerId ?? ''} processed={ink.inkOps} canUndo={ink.canUndo} send={(value) => input(value)} apart={apart}>
       <button class={done ? 'btn btn--primary ink-write__done' : 'btn ink-write__done'} disabled={!done} onClick={() => input({ kind: 'done' })}>Done</button>
     </InkCanvas>
@@ -103,7 +103,7 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
     if (s.at === 'clue') {
       return <>
         {kept}
-        {canvas(ink.turn, ink.row, s.stopped, <button class="btn" onClick={() => input({ kind: 'endClue' })}>End clue: answer complete</button>)}
+        {canvas(ink.turn, ink.row, s.stopped, <button class="btn ink-write__end" onClick={() => input({ kind: 'endClue' })}>End clue: answer complete</button>, s.stopped)}
       </>
     }
     return null
