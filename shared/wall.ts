@@ -31,7 +31,7 @@ export type Moment =
   | 'idle:ready'
   | 'idle:welcome'
 
-export type Local = { open: boolean; settled: boolean; retired: boolean; revealing?: boolean }
+export type Local = { open: boolean; settled: boolean; retired: boolean; revealing?: boolean; closed?: boolean }
 
 export type Family = 'arrival' | 'choice' | 'closest' | 'answer' | 'verdict' | 'duel' | 'buzz' | 'idle'
 export function isFamily<F extends Family>(m: Moment, f: F): m is Extract<Moment, `${F}:${string}`> {
@@ -132,6 +132,7 @@ export type Wall = {
   reveal: RevealWall | null
   countdown: { until: number; early: boolean } | null
   takeover: string | null
+  chip: 'open' | 'standby' | null
 }
 
 export type RevealWall = { from: number; until: number; heldAt?: number; live: boolean; sharp: boolean; opensAt: number }
@@ -410,6 +411,7 @@ export function wallOf(state: State, local: Local): Wall {
       reveal: null,
       countdown: null,
       takeover: null,
+      chip: null,
     }
   }
 
@@ -446,8 +448,17 @@ export function wallOf(state: State, local: Local): Wall {
         : null,
     countdown: countdownOf(state, m, local),
     takeover: 'hero' in full && full.hero.tone === 'answering' && r.order.length > 0 ? r.attemptId : null,
+    chip: chipOf(state, m, local),
   }
   return { ...wall, light: lightOf(wall, local) }
+}
+
+function chipOf(state: State, m: Moment, local: Local): Wall['chip'] {
+  const r = state.round
+  if (r.phase !== 'ARMED' && r.phase !== 'COLLECTING') return null
+  if (isFamily(m, 'choice') || isFamily(m, 'closest') || r.buzzable?.length === 0) return null
+  if (!local.open) return 'standby'
+  return local.closed ? null : 'open'
 }
 
 function countdownOf(state: State, m: Moment, local: Local): Wall['countdown'] {

@@ -978,6 +978,34 @@ test('a rebound that keeps its miss on the wall still opens once the miss has ha
   assert.deepEqual(after.countdown, { until: 9000, early: false })
 })
 
+test('the Open chip is lit only while a buzz is possible, and Standing by only for a buzz question', () => {
+  const s = room()
+  const chip = (l: Partial<Local> = {}) => wallOf(s, { ...LOCAL, ...l }).chip
+  assert.equal(chip(), null, 'idle')
+  s.round = { ...s.round, questionId: 'q', attemptId: 'a1', phase: 'ARMED', armedAt: 1000, closesAt: 9000 }
+  assert.equal(chip(), 'standby')
+  assert.equal(chip({ open: true }), 'open')
+  assert.equal(chip({ open: true, closed: true }), null, 'the countdown has run out')
+  s.round.phase = 'COLLECTING'
+  assert.equal(chip({ open: true }), 'open', 'presses are still counted')
+  s.round.phase = 'LOCKED'
+  assert.equal(chip({ open: true }), null)
+
+  s.round = { ...s.round, phase: 'ARMED', closesAt: undefined, buzzable: [], award: { name: 'Bo', points: -100, penalty: true } }
+  s.duel = { rule: 'vote', pool: [], seated: ['a', 'b'], missed: ['a', 'b'] }
+  assert.equal(chip({ open: true }), null, 'both duellists have missed')
+  assert.equal(chip({ open: true, retired: true }), null)
+
+  delete s.duel
+  delete s.round.buzzable
+  delete s.round.award
+  s.round.kind = 'choice'
+  assert.equal(chip(), null, 'a choice question has no buzz')
+  assert.equal(chip({ open: true }), null)
+  s.round.kind = 'closest'
+  assert.equal(chip({ open: true }), null)
+})
+
 test('a timed buzz window keeps its countdown through the beat between the first press and the leader showing', () => {
   const s = room()
   s.round = { ...s.round, questionId: 'q', attemptId: 'a1', phase: 'COLLECTING', armedAt: 1000, closesAt: 9000 }

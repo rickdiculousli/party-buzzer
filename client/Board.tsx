@@ -629,12 +629,13 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const scoresShown = useMatchHold(state, judged.current, !preview)
   const finale = useFinale(state, now, !preview)
 
-  const wall = state && !state.minigame ? wallOf(state, { open, settled, retired, revealing: holding }) : null
+  const [spent, setSpent] = useState(0)
+  const closed = state?.round.closesAt !== undefined && spent === state?.round.closesAt
+  const wall = state && !state.minigame ? wallOf(state, { open, settled, retired, revealing: holding, closed }) : null
 
   const here = state?.players.filter((p) => p.connected).length ?? 0
   const grooving = !!state && (state.minigame ? state.minigame.phase === 'ready' : groovesAt(wall!.moment))
   const countdown = wall?.countdown ?? null
-  const [spent, setSpent] = useState(0)
   const counting = !!countdown && !countdown.early && spent !== countdown.until
   const bed = counting ? `tension:${countdown.until}` : grooving ? 'groove' : ''
   useEffect(() => {
@@ -682,7 +683,6 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const w = wall!
   const heroId = w.hero && (round.order.find((b) => b.name === w.hero!.name)?.playerId ?? state.players.find((p) => p.name === w.hero!.name)?.id)
   const heroColor = state.teams.find((t) => t.id === w.hero?.team?.id)?.color ?? (heroId ? colorForPlayer(state, heroId) : undefined)
-  const armed = round.phase === 'ARMED' || round.phase === 'COLLECTING'
   const total = state.players.length
   const barred = lockedNames(state)
   const seating = willSeat(state)
@@ -711,8 +711,8 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           </span>
         )}
         <div class="board__status" data-review-id="board:status">
-          {open && <span class="chip chip--open">Open</span>}
-          {armed && !open && <span class="chip chip--armed">Standing by</span>}
+          {w.chip === 'open' && <span class="chip chip--open">Open</span>}
+          {w.chip === 'standby' && <span class="chip chip--armed">Standing by</span>}
           <span class="chip">
             {here === total ? here : `${here} of ${total}`} {(here === total ? here : total) === 1 ? 'player' : 'players'}
           </span>
@@ -767,14 +767,14 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
               )}
             </>
           ) : w.choices?.correct !== undefined ? (
-            <p data-review-id="board:award" class="board__award fx-anchor">
+            <p data-review-id="board:award" class={w.choices.winners?.length ? 'board__award fx-anchor' : 'board__award fx-anchor is-none'}>
               {w.choices.winners?.length ? `+${w.choices.points} · ${w.choices.winners.length} right` : 'Nobody'}
               {!!w.choices.winners?.length && <Burst kind="stars" from={['left', 'bottom', 'right']} />}
             </p>
           ) : w.closest?.truth ? (
             <p
               data-review-id="board:award"
-              class="board__award is-closest fx-anchor"
+              class={w.closest.winners?.length ? 'board__award is-closest fx-anchor' : 'board__award is-closest fx-anchor is-none'}
               style={{ animationDelay: closestStampDelay(w.closest), '--stamp-at': closestStampDelay(w.closest) }}
             >
               {closestStamp(w.closest)}

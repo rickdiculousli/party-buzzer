@@ -778,12 +778,16 @@ A small piece of state. Never a control, never clickable.
 
 ```html
 <span class="chip">6 players</span>
-<span class="chip chip--open">Open</span>       <!-- buzzers open -->
-<span class="chip chip--armed">Standing by</span> <!-- the arm delay -->
+<span class="chip chip--open">Open</span>       <!-- a buzz is possible -->
+<span class="chip chip--armed">Standing by</span> <!-- the arm delay of a buzz question -->
 <span class="chip chip--won">Winner</span>
 <span class="chip chip--barred">Amy out</span>
 <span class="chip chip--data">150 ms window</span>
 ```
+
+On the board the two come from `Wall.chip`: Open only while a press would be
+taken, so never on a choice or closest question, after the countdown's zero,
+or in a duel where both seated players have missed.
 
 If it does something when you press it, it is a `.btn`, not a chip. There is no
 hover state on a chip, and that is how you tell.
@@ -1433,8 +1437,8 @@ brass for a beat (`.is- closed`, with a brass `fx-ripple`) so the room sees
 that everyone is in before it is told who was right. On the reveal each pick's
 dot lands on the top edge of the answer it chose, three quarters showing
 (`.board__who`); the right cell turns brass with `fx- tada`, the rest dim
-(`.is-dim`) with their dots, and the brass stamp above reads "+400 · 2 right"
-or "Nobody". Its moments are `choice:listening`, `choice:picking` and
+(`.is-dim`) with their dots, and the brass stamp above reads "+400 · 2 right",
+or "Nobody" in the tungsten stamp. Its moments are `choice:listening`, `choice:picking` and
 `choice:reveal`; there is no hero. The option box (`.choice__cell`,
 `.choice__letter`) is shared with the phone, which shows the same panels as its
 pick buttons and the seconds left above them (`.player__countdown`). Option
@@ -1471,7 +1475,7 @@ end (`fx-slide--even`) and hang below the line. Then the nearest's label fills
 brass and tadas (`.is-won`), a half-paying second fills silver (`.is-second`),
 the rest dim to 0.75 so their names still read, and the brass stamp above names
 the winner: "Ed +200 · 15 off" ("spot on" for an exact hit, "each" for a tie,
-"3 tied" past two, "Nobody" when nobody guessed). The schedule is
+"3 tied" past two, and "Nobody" in the tungsten stamp when nobody won). The schedule is
 `CLOSEST_REVEAL` in `shared/closest.ts`, applied as inline delays; phones and
 the standings keep the old picture until it has played, so nobody's hand tells
 the room first. Its moments are `closest:listening`, `closest:guessing` and
