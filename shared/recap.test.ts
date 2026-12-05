@@ -193,6 +193,7 @@ test('a new leader is called when the lead changes hands above zero, and not aga
     ['3', 'New leader: Bo'],
   ], 'Bo at zero after Ada’s miss leads nobody; Bo is called once above zero, and scoring again is no news')
   assert.deepEqual(called(at('0', 0, 0), at('1', -100, 0), at('2', -100, -200)), [], 'nobody above zero: no leader, no call')
+  assert.deepEqual(called(at('0', 0, 0), at('1', 100, 0), at('2', -100, 0), at('3', 300, 0)), [['1', 'New leader: Ada']], 'Ada takes back a lead nobody else held: no news')
   assert.deepEqual(called(at('0', 0, 0), at('1', 100, 0), at('2', 100, 200), at('3', 300, 200), at('4', 300, 600)), [
     ['1', 'New leader: Ada'],
     ['2', 'New leader: Bo'],
