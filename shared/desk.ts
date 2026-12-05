@@ -430,7 +430,7 @@ export type CastRow = {
   sideColor?: string
   sideKey?: string
   outside?: true
-  resting?: true
+  up?: true
   tag?: CastTag
   delta?: number
   score: number | null
@@ -527,7 +527,7 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null, unit?: stri
   const match = new Map<string, number | undefined>()
   if (live) for (const row of hostRows ?? []) for (const id of row.players) match.set(id, row.score)
   const sides = sidesOf(state, live ? hostRows : null)
-  const resting = new Set(live ? (hostRows ?? []).flatMap((row) => row.resting ? row.players : []) : [])
+  const up = new Set(live ? (hostRows ?? []).flatMap((row) => row.tone === 'turn' ? row.players : []) : [])
   const here = new Set(state.players.map((p) => p.id))
   const crews = new Map((live ? hostRows ?? [] : []).flatMap((row) => {
     const crew = row.players.filter((id) => here.has(id))
@@ -570,7 +570,7 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null, unit?: stri
         ...((side?.color ?? team?.color) && { sideColor: side?.color ?? team?.color }),
         ...(side?.key && { sideKey: side.key }),
         ...(live && sides.size > 0 && !side && { outside: true as const }),
-        ...(resting.has(p.id) && { resting: true as const }),
+        ...(up.has(p.id) && { up: true as const }),
       }, live ? match.get(p.id) ?? null : team ? null : scored(p.id))
     })
     .sort((a, b) => {

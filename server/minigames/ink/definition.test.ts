@@ -116,15 +116,15 @@ test('the game is finished once over', () => {
   assert.equal(ink.finished!(world), true)
 })
 
-test('host rows: the side that is up stands first and the waiting side rests; neither rests while both act or after the match', () => {
+test('host rows: the side that is up stands first and has the turn; neither has it while both act or after the match', () => {
   const { ink, world } = setup()
-  const look = () => ink.hostRows!(world, clock).map((row) => [row.side!.key, row.resting])
+  const look = () => ink.hostRows!(world, clock).map((row) => [row.side!.key, row.tone])
   assert.deepEqual(look(), [['sun', undefined], ['moon', undefined]])
   ;(world as InkWorld).turn = 'moon'
   ;(world as InkWorld).step = { at: 'guess', holder: null }
-  assert.deepEqual(look(), [['moon', undefined], ['sun', true]])
+  assert.deepEqual(look(), [['moon', 'turn'], ['sun', undefined]])
   ;(world as InkWorld).step = { at: 'peekWrite', team: 'sun', row: 2, from: 0 }
-  assert.deepEqual(look(), [['sun', undefined], ['moon', true]], 'the peeking side is up')
+  assert.deepEqual(look(), [['sun', 'turn'], ['moon', undefined]], 'the peeking side is up')
   ;(world as InkWorld).step = { at: 'over', winner: 'sun' }
   assert.deepEqual(look(), [['sun', undefined], ['moon', undefined]])
 })
