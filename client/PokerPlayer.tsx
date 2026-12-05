@@ -6,7 +6,7 @@ import type { MinigamePlayerProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { nextBowSequence } from './bow-control.ts'
 import { FeltArc, FeltMark, PlayingCard, ShotRing, cardName, fitFlight, reducedMotion, useMoment, usePokerCues } from './PokerParts.tsx'
-import { classifyGesture, dealTimes, feedLine, lastAction, lie, oddsShown, peekTip, phonePlate, potInPlay, raiseStops, showsRight, stackShown, GESTURE, ODDS_HOLD, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
+import { classifyGesture, dealTimes, feedLine, lastAction, lie, lostLine, oddsShown, peekTip, phonePlate, potInPlay, raiseStops, showsRight, stackShown, GESTURE, ODDS_HOLD, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
 import { contacts, pitch, simplifyFrames } from './toss.ts'
 import { play } from './sound.ts'
 import { PokerPeekRenderer } from './poker-peek-renderer.ts'
@@ -583,7 +583,8 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   }
 
   const waiting = actorName ? `${actorName} to act` : ''
-  const topLine = inHand && !plate ? 'Flick here to fold' : ''
+  const lost = inHand ? lostLine(poker, moment!, me, (id) => playerName(state, id)) : null
+  const topLine = inHand && !plate && !lost ? 'Flick here to fold' : ''
   const tapLine = !inHand ? waiting : !legal ? waiting : legal.canCheck ? 'Double tap to check' : `Double tap to call ${legal.call.toLocaleString()}`
   const highBet = Math.max(0, ...poker.seats.map((seat) => seat.bet))
   const unopened = poker.street === 'preflop' && highBet <= poker.bb
@@ -629,6 +630,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
         </span>}
         {railing && !flying && <RailView state={state} poker={poker} moment={moment!} odds={odds?.odds ?? null} hand={hand} seenStreet={seenStreet} place={poker.place} />}
         {plate && !(railing && plate.kind === 'out') && <Plate key={plate.kind} plate={plate} odds={plate.kind === 'allIn' && moment?.at === 'runout' ? odds?.odds?.[me] ?? null : null} />}
+        {lost && <p class="poker-phone__lost fx-rise" role="status">{lost}</p>}
         {clockUntil !== null && <LastSeconds until={clockUntil} now={now} />}
         {note && <p class="poker-phone__note fx-shake">{note}</p>}
       </div>

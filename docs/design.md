@@ -1580,6 +1580,9 @@ with no paint wear and larger than any other print, the pot and stack meters
 and the rail's plaques step down under it, and when the turn arrives the
 cards lift and settle once with the turn's buzz. Off my turn the felt is quiet
 and the line says who acts, in paint.
+A hand I lose names the winner and the hand under my cards ("Bo wins · Two
+pair", "Bo wins" for a hand won by folds, both names for a split), from the
+winner's call on (`lostLine`, the largest pot's winners).
 
 ---
 

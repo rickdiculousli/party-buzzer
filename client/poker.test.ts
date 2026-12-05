@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { PokerFeedEntry, PokerSeatView } from '../shared/protocol.ts'
-import { allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, seatPositions, stackShown, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
+import { allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, roundSaid, seatPositions, stackShown, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
 
 function line(dx: number, dy: number, ms: number, t0 = 0): TracePoint[] {
   const steps = Math.max(1, Math.round(ms / 10))
@@ -182,6 +182,24 @@ test('while the hands turn, a winning shover and a losing shover wear the same a
 
 const BLINDS: Omit<PokerFeedEntry, 'id'>[] = [{ player: 'a', kind: 'blind', amount: 10 }, { player: 'b', kind: 'blind', amount: 20 }]
 const three = () => [seat('a'), seat('b'), seat('c')]
+
+test('a hand I lose names who won and with what, from the call on, never for a folded or winning seat', () => {
+  const name = (id: string) => id.toUpperCase()
+  const cards = ['As', 'Ks'] as [string, string]
+  const shown = view({ phase: 'showdown', actor: null, actBy: null, phaseEnds: 15_000, seats: [{ ...seat('a'), cards }, { ...seat('b'), cards }, { ...seat('c'), folded: true }],
+    showdown: [{ winners: ['a'], name: 'Two pair', five: [], amount: 960 }] }, [...BLINDS, { player: 'a', kind: 'win', amount: 960, hand: 'Two pair' }])
+  assert.equal(lostLine(shown, pokerMoment(shown, 10_000), 'b', name), null, 'not while the hands turn')
+  const called = pokerMoment(shown, 14_000)
+  assert.equal(lostLine(shown, called, 'b', name), 'A wins · Two pair')
+  assert.equal(lostLine(shown, called, 'a', name), null)
+  assert.equal(lostLine(shown, called, 'c', name), null)
+  assert.equal(lostLine(shown, pokerMoment(shown, 14_900), 'b', name), 'A wins · Two pair', 'through the bust beat')
+  const split = view({ phase: 'showdown', runout: true, actor: null, actBy: null, phaseEnds: 15_000, seats: [{ ...seat('a'), cards }, { ...seat('b'), cards }, { ...seat('c'), cards }],
+    showdown: [{ winners: ['a', 'c'], name: 'Flush', five: [], amount: 600 }] }, [...BLINDS, { player: 'a', kind: 'win', amount: 300, hand: 'Flush' }, { player: 'c', kind: 'win', amount: 300, hand: 'Flush' }])
+  assert.equal(lostLine(split, pokerMoment(split, 14_000), 'b', name), 'A and C win · Flush')
+  const muck = view({ phase: 'muck', actor: null, actBy: null, phaseEnds: 15_000 }, [...BLINDS, { player: 'a', kind: 'win', amount: 30 }])
+  assert.equal(lostLine(muck, pokerMoment(muck, 14_000), 'b', name), 'A wins')
+})
 
 test('the moment while betting is the actor', () => {
   const act = pokerMoment(view({}, BLINDS), 0)

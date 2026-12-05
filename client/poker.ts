@@ -182,6 +182,16 @@ export function phonePlate(view: PokerShared & { place: number | null }, moment:
   return { kind: 'allIn', amount: handFeed(view.feed).findLast((entry) => entry.player === me && (entry.kind === 'allIn' || entry.kind === 'blind'))?.amount ?? 0 }
 }
 
+export function lostLine(view: PokerShared, moment: PokerMoment, me: PlayerId, nameOf: (id: PlayerId) => string): string | null {
+  if ((moment.at !== 'win' && moment.at !== 'bust') || !moment.call) return null
+  const seat = view.seats.find((s) => s.player === me)
+  if (!seat || seat.folded || seat.busted || moment.call.winners.some((winner) => winner.player === me)) return null
+  const leaders = callLeaders(view, moment.call)
+  const names = leaders.map((winner) => nameOf(winner.player))
+  const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} win` : `${names[0]} wins`
+  return leaders[0].hand ? `${who} · ${leaders[0].hand}` : who
+}
+
 export function allInThisHand(view: PokerShared, moment: PokerMoment, player: PlayerId): boolean {
   const seat = view.seats.find((s) => s.player === player)
   if (!seat || seat.busted || seat.folded) return false

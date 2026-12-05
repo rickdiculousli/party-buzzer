@@ -3590,6 +3590,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-watch__odds { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s2); }
 .poker-watch__odds .readout { min-width: 3.2ch; font-family: var(--mono); font-size: var(--t-sm); text-align: right; color: var(--cyan); }
 .poker-watch__said { min-height: 1.2em; margin: 0; font-family: var(--display); font-weight: 700; font-size: var(--t-lg); letter-spacing: 0.06em; text-transform: uppercase; color: var(--chalk); text-shadow: 0 1px 6px rgb(0 0 0 / 0.9); }
+.poker-phone__lost { position: absolute; z-index: 4; top: calc(50cqh + 0.86 * min(58vw, 16rem, 52cqh)); left: 0; right: 0; margin: 0; text-align: center; font-family: var(--display); font-weight: 700; font-size: var(--t-lg); letter-spacing: 0.06em; text-transform: uppercase; color: var(--chalk); text-shadow: 0 1px 6px rgb(0 0 0 / 0.9); }
 .poker-watch > .poker-plate--set { position: static; margin-top: var(--s2); font-size: var(--t-xl); }
 .poker-phone__still { position: relative; z-index: 1; flex: 1; display: grid; place-content: center; justify-items: center; gap: var(--s3); text-align: center; }
 .poker-phone__big { font-size: var(--t-mega); }
