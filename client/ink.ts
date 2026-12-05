@@ -76,7 +76,7 @@ export function nowLine(frame: NowFrame, playerId: string, nameOf: (id: string) 
       if (ours && writer) return act('Keep the prompt you want to answer.')
       return wait(ours ? `${turnWriter} is choosing which of these to answer.` : `${turnWriter} is choosing a prompt.`)
     case 'clue':
-      if (ours && writer) return act(s.stopped ? 'Stop! Finish this letter, then press Done.' : 'Write your answer, one letter at a time.')
+      if (ours && writer) return act(s.stopped ? 'Stop is called. Finish this letter, then press Done.' : 'Write your answer, one letter at a time. End clue when it is complete.')
       if (s.stopped) return wait(ours ? `${turnWriter} is finishing the letter.` : `${team} called Stop. ${turnWriter} is finishing the letter.`)
       if (guesser) return act('Press Stop as soon as you know the answer.')
       return wait(`${turnWriter} is writing ${team}’s clue. You can read it too.`)

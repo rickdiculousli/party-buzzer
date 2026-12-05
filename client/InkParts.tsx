@@ -213,7 +213,8 @@ export function VoteRow({ state, self, target, touches, onTouch, selected, pips,
     <span class="ink-vote-row__gutter">
       {pips}
       <span class="ink-vote-row__touches">
-        {touches.filter((touch) => touch.target === target && touch.playerId !== self && now - touch.at <= TOUCH_MS).map((touch) => (
+        {touches.filter((touch, i) => touch.target === target && touch.playerId !== self && now - touch.at <= TOUCH_MS
+          && !touches.some((later, j) => j > i && later.target === target && later.playerId === touch.playerId)).map((touch) => (
           <span key={`${touch.playerId}-${touch.at}`} class="ink-vote-row__touch"
             style={{ color: colorForPlayer(state, touch.playerId), '--touch-ms': `${TOUCH_MS}ms` } as Record<string, string>}>{touch.name}</span>
         ))}

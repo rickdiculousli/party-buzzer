@@ -3016,7 +3016,9 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-vote-row__title { font: 800 var(--t-lg)/1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; }
 .ink-vote-row__note { font-size: var(--t-sm); color: var(--dim); }
 .ink-vote-row.is-selected .ink-vote-row__note { color: inherit; }
-.ink-vote-row__prompt { font-size: var(--t-sm); line-height: 1.3; }
+.ink-vote-row__prompt { font-size: var(--t-md); line-height: 1.3; }
+.ink-vote > .ink-force { position: sticky; bottom: var(--s2); z-index: 1; background-color: var(--raise); box-shadow: 0 0 0 var(--s2) var(--stage); }
+.ink-vote > .ink-force:disabled { opacity: 1; color: var(--dim); }
 .ink-vote-row__gutter { position: relative; align-self: stretch; min-width: 0; overflow: hidden; }
 .ink-vote-row__gutter > .ink-pips { position: absolute; top: 0; right: 0; flex-wrap: wrap; justify-content: end; }
 .ink-vote-row .ink-pip { box-shadow: 0 0 0 1.5px var(--stage); }

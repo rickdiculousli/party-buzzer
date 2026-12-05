@@ -22,15 +22,16 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
   const stepAt = ink?.step.at ?? null
   useEffect(() => { if (stepAt !== 'offer') setPicked([]) }, [stepAt])
   const rotation = useSideways()
-  const felt = useRef<{ miss: number; over: boolean } | null>(null)
+  const felt = useRef<{ miss: string; over: boolean } | null>(null)
   useEffect(() => {
     if (!ink) return
     const was = felt.current
-    felt.current = { miss: ink.miss?.at ?? 0, over: ink.step.at === 'over' }
+    const miss = ink.miss ? `${ink.miss.team}:${ink.miss.row}` : ''
+    felt.current = { miss, over: ink.step.at === 'over' }
     if (!was) return
-    if (ink.miss && ink.miss.at !== was.miss && ink.miss.team === ink.me.team) haptic('out')
+    if (ink.miss && miss !== was.miss && ink.miss.team === ink.me.team) haptic('out')
     if (ink.step.at === 'over' && !was.over && ink.step.winner === ink.me.team) haptic('award')
-  }, [ink?.miss?.at, stepAt])
+  }, [ink?.miss?.team, ink?.miss?.row, stepAt])
 
   const nameOf = (id: string) => playerName(state, id)
   const bar = (extra?: ComponentChildren) => <PlayerBar state={state} playerId={playerId} connected={connected}>{extra}</PlayerBar>
@@ -215,12 +216,12 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
     </section>}
     {focus}
 
-    <section class="ink-phone__pad" aria-label="Pad">
+    {!(s.at === 'peekPick' && ours && !writer) && <section class="ink-phone__pad" aria-label="Pad">
       {(['sun', 'moon'] as const).map((team) => <div key={team} class={`ink-phone__side ink-phone__side--${team}`}>
         <span class="ink-team-name">{TEAM_LABEL[team]}</span>
         <InkScreen state={state} frame={ink} pad={pad} touches={[]} peekRows={INK_PEEK_ROWS} team={team} />
       </div>)}
-    </section>
+    </section>}
 
     <footer class="ink-phone__more">
       {!writer && !(ours && s.at === 'offer') && ink.hand.length > 0 && <details>
