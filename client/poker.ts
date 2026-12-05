@@ -141,18 +141,19 @@ export const POKER_RULES = "No-limit Hold'em to the last stack. Flick your cards
 
 export function feedLine(entry: PokerFeedEntry, nameOf: (id: PlayerId) => string): string {
   const who = entry.player ? nameOf(entry.player) : ''
+  const amount = (entry.amount ?? 0).toLocaleString()
   switch (entry.kind) {
     case 'fold': return `${who} ${entry.auto ? 'timed out' : 'folds'}`
     case 'check': return `${who} checks`
-    case 'call': return `${who} calls ${entry.amount}`
-    case 'bet': return `${who} bets ${entry.amount}`
-    case 'raise': return `${who} raises to ${entry.amount}`
-    case 'allIn': return `${who} is all in for ${entry.amount}`
-    case 'blind': return `${who} posts ${entry.amount}`
+    case 'call': return `${who} calls ${amount}`
+    case 'bet': return `${who} bets ${amount}`
+    case 'raise': return `${who} raises to ${amount}`
+    case 'allIn': return `${who} is all in for ${amount}`
+    case 'blind': return `${who} posts ${amount}`
     case 'show': return `${who} shows`
-    case 'win': return `${who} wins ${entry.amount}${entry.hand ? ` with ${entry.hand.toLowerCase()}` : ''}`
+    case 'win': return `${who} wins ${amount}${entry.hand ? ` with ${entry.hand.toLowerCase()}` : ''}`
     case 'bust': return `${who} is out in ${ordinal(entry.amount ?? 0)}`
-    case 'level': return `Blinds up to ${Math.floor((entry.amount ?? 0) / 2)} / ${entry.amount}`
+    case 'level': return `Blinds up to ${Math.floor((entry.amount ?? 0) / 2).toLocaleString()} / ${amount}`
   }
 }
 

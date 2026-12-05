@@ -26,6 +26,7 @@ const BANNER_MS = 2_600
 const HERO_MS = 2_000
 const PAY_MS = 1_500
 const REACTION_MS = 1_800
+const SHOVE_HOLD_MS = 900
 const BAND = { call: 1.47, line: 1.36 }
 const CLOCK_BESIDE = { across: 1.9, along: 1.7 }
 const SPOKEN = new Set(['fold', 'check', 'call', 'bet', 'raise', 'allIn', 'show'])
@@ -72,6 +73,8 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     timers.current.add(timer)
   }
   useEffect(() => () => { for (const timer of timers.current) clearTimeout(timer) }, [])
+  const [shove, setShove] = useState<{ id: number; player: PlayerId } | null>(null)
+  const [upDone, setUpDone] = useState<{ hand: number; seats: number[] }>({ hand: -1, seats: [] })
   const [floats, setFloats] = useState<{ key: string; player: PlayerId; text: string }[]>([])
   const [turned, setTurned] = useState({ hand: -1, cards: 0 })
   const oddsSeen = useRef<OddsSeen | null>(null)
@@ -186,7 +189,13 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
       }
       if (entry.kind === 'win' && i >= 0 && motion) pot.current.wins.push({ id: entry.id, seat: i, amount: entry.amount ?? 0 })
       if (entry.kind === 'level') setHeroes((all) => [...all, { key: `l${entry.id}`, kind: 'level', text: `Blinds ${Math.floor(entry.amount! / 2)} / ${entry.amount}`, ms: BANNER_MS }])
-      if (entry.kind === 'allIn') setHeroes((all) => [...all.filter((hero) => hero.kind !== 'allin'), { key: `a${entry.id}`, kind: 'allin', text: 'All in', ms: HERO_MS }])
+      if (entry.kind === 'allIn') {
+        setHeroes((all) => [...all.filter((hero) => hero.kind !== 'allin'), { key: `a${entry.id}`, kind: 'allin', text: 'All in', ms: HERO_MS }])
+        if (entry.player) {
+          setShove({ id: entry.id, player: entry.player })
+          later(() => setShove((held) => held?.id === entry.id ? null : held), SHOVE_HOLD_MS)
+        }
+      }
     }
     for (const land of pot.current.landing) {
       if (land.sent) continue
@@ -335,7 +344,9 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const potTotal = poker.pots.reduce((a, b) => a + b, 0)
   const held = oddsShown(oddsSeen.current, poker, turned.hand === poker.handNo ? turned.cards : 0)
   oddsSeen.current = held.seen
-  const actor = seatIndex(poker.actor)
+  const shover = shove && poker.feed.some((entry) => entry.id === shove.id) ? seatIndex(shove.player) : -1
+  const actor = shover >= 0 ? shover : seatIndex(poker.actor)
+  const actorId = actor >= 0 ? seats[actor].player : null
   const buttonAt = seats.findIndex((seat) => seat.button)
 
   const pitches = [...times.values()].flat().sort((a, b) => a - b)
@@ -377,7 +388,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
       <div class="felt__lamp felt__lamp--centre" aria-hidden="true" />
       {allIn && seats.map((seat, i) => (seat.allIn || (moment?.at === 'runout' && !seat.folded && !seat.busted)) && spots[i] && <div key={seat.player} class="felt__lamp felt__lamp--seat felt__lamp--allin" aria-hidden="true"
         style={{ transform: `translate(${spots[i].x}px, ${spots[i].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, seat.player) }} />)}
-      {actor >= 0 && <div class="felt__lamp felt__lamp--seat" aria-hidden="true" style={{ transform: `translate(${spots[actor].x}px, ${spots[actor].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, poker.actor!) }} />}
+      {actor >= 0 && <div class="felt__lamp felt__lamp--seat" aria-hidden="true" style={{ transform: `translate(${spots[actor].x}px, ${spots[actor].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, actorId!) }} />}
       {seats.map((seat, i) => (winners.has(seat.player) || busting.has(seat.player)) && spots[i] && <div key={`lit-${seat.player}`} class="felt__lamp felt__lamp--seat" aria-hidden="true"
         style={{ transform: `translate(${spots[i].x}px, ${spots[i].y}px) translate(-50%, -50%)`, '--id': busting.has(seat.player) ? 'var(--tally)' : 'var(--brass-lit)' }} />)}
       <svg class="felt-line" viewBox={`0 0 ${w || 1} ${h || 1}`} aria-hidden="true">
@@ -416,7 +427,9 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
             let pair = paths.current.shows.get(i)
             if (!pair) { pair = turnUp([holeOf(i, 0), holeOf(i, 1)], centre, cardW); paths.current.shows.set(i, pair) }
             const shown = pair[k]
-            return <Piece key={`${poker.handNo}-${i}-${k}-up`} pose={shown.rest} frames={shown.frames} sound={k ? undefined : SHOWN}>
+            const hand = poker.handNo
+            const up = () => setUpDone((seen) => seen.hand === hand && seen.seats.includes(i) ? seen : { hand, seats: [...(seen.hand === hand ? seen.seats : []), i] })
+            return <Piece key={`${poker.handNo}-${i}-${k}-up`} pose={shown.rest} frames={shown.frames} done={up} sound={k ? undefined : SHOWN}>
               <PlayingCard card={card} up hinge={shown.hinge} class={five.size ? (won && five.has(card) ? 'poker-card--win' : won ? '' : 'poker-card--dim') : ''} />
             </Piece>
           }
@@ -455,7 +468,8 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         if (!spot) return null
         const last = lastBy.get(seat.player)
         const won = winners.has(seat.player)
-        const odds = held.odds?.[seat.player]
+        const turning = !reducedMotion() && !!seat.cards && seenDown.current.cards.has(`${i}-0`) && !(upDone.hand === poker.handNo && upDone.seats.includes(i))
+        const odds = turning ? undefined : held.odds?.[seat.player]
         return <div key={seat.player}
           class={`poker-seat ${actor === i ? 'poker-seat--turn' : ''} ${seat.folded ? 'poker-seat--folded' : ''} ${seat.busted || busting.has(seat.player) ? 'poker-seat--out' : ''}`}
           style={{ transform: `translate(${spot.x}px, ${spot.y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, seat.player) }}
@@ -475,7 +489,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
               </p>}
             {won && <Burst kind="stars" />}
           </div>
-          {actor === i && poker.actBy && <span class="poker-seat__clock" style={{ transform: `translate(-50%, -50%) translate(${inward(i).y * cardW * CLOCK_BESIDE.across}px, ${-inward(i).x * cardW * CLOCK_BESIDE.along}px)` }}>
+          {actor === i && shover < 0 && poker.actBy && <span class="poker-seat__clock" style={{ transform: `translate(-50%, -50%) translate(${inward(i).y * cardW * CLOCK_BESIDE.across}px, ${-inward(i).x * cardW * CLOCK_BESIDE.along}px)` }}>
             <SeatClock until={poker.actBy} total={(seat.away ? 2 : session.options.shotSec) * 1000} now={now} quiet={seat.away} />
           </span>}
           {(seat.busted || busting.has(seat.player)) && <span key="out" class={`poker-seat__out fx-rubber-stamp ${busting.has(seat.player) ? 'poker-seat__out--fresh' : ''}`} data-overlap={busting.has(seat.player) || undefined}>{(seat.place ?? moment?.place) ? `Out in ${ordinal((seat.place ?? moment?.place)!)}` : 'Out'}</span>}
