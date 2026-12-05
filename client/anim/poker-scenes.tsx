@@ -4,7 +4,7 @@ import { POKER_SHOWDOWN_MS } from '../../shared/protocol.ts'
 import { HUE_ORDER } from '../../shared/hues.ts'
 import { PokerBoard } from '../PokerBoard.tsx'
 import { pokerLight } from '../poker.ts'
-import { Stage } from '../Stage.tsx'
+import { rigOf, Stage } from '../Stage.tsx'
 import type { Scenario } from './scenarios.tsx'
 
 type Step = [at: number, name: string, change: (view: PokerShared, t0: number) => PokerShared]
@@ -167,7 +167,7 @@ function PokerScene({ lead, script }: { lead: boolean; script: Script }) {
     const timer = setTimeout(() => again((n) => n + 1), Math.max(0, lit.until - Date.now()) + 20)
     return () => clearTimeout(timer)
   }, [lit.until])
-  return <div class="board board--match poker-scene" data-light={lit.light} data-step={shown.step} style={{ '--rig-id': lit.color }}>
+  return <div class="board board--match poker-scene" data-step={shown.step} {...rigOf(lit)}>
     <Stage />
     <PokerBoard key={run} state={state} frame={frame} now={Date.now} touches={[]} join={false} />
   </div>

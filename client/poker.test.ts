@@ -273,6 +273,14 @@ test('the light follows the hand: standby, the actor in their colour, the clock,
   const won = [...BLINDS, { player: 'a', kind: 'win' as const, amount: 900 }]
   assert.deepEqual(lit(shown, won, 10_000), { light: 'gold', until: 15_000 - POKER_BEATS.bustMs })
   assert.deepEqual(lit(shown, won, 14_000), { light: 'red', until: 15_000 })
+  const duel = [seat('a'), { ...seat('b'), stack: 0, allIn: true }, { ...seat('c'), folded: true }]
+  const shoved = [...BLINDS, { player: 'b', kind: 'allIn' as const, amount: 480 }, { player: 'a', kind: 'call' as const, amount: 470 }]
+  const running = lit({ phase: 'runout', runout: true, actor: null, actBy: null, seats: duel }, shoved, 0)
+  assert.deepEqual([running.light, running.beams?.left.color, running.beams?.right.color], ['spot', lit({ actor: 'b' }, BLINDS, 20_000).color, act.color],
+    'two players all in: a beam each, the left beam to the player seated on the left')
+  const out = lit({ ...shown, seats: duel }, [...shoved, { player: 'a', kind: 'win', amount: 960 }], 14_000)
+  assert.deepEqual([out.light, out.beams?.left.cut, out.beams?.right.cut], ['red', true, undefined], 'the bust cuts the busted player\'s beam')
+  assert.equal(lit({ seats: duel.map((s) => ({ ...s, allIn: false })) }, BLINDS, 20_000).beams, undefined)
 })
 
 test('the win cue waits for the call and the bust cue plays with its stamp, not with the next deal', () => {
