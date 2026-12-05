@@ -222,18 +222,18 @@ test('while prompts are picked, the line under the head says what each guesser d
   assert.equal(offer({ picked: ['cy', 'bo'], same: false }), 'Different pairs: hold to take the leading pair.')
 })
 
-test('each cell fits its own names: the guesser count sets the size, a crowded cell steps down to 16, then shows the first names and a count', () => {
+test('each cell fits its own names: the guesser count sets the size, a crowded cell steps down to 20, then shows the first names and a count', () => {
   const cell = (word: string, ...voters: string[]) => ({ choice: word, word, voters, leading: false })
   const name = (id: string) => id
   const open = [cell('Ask', 'bo'), cell('Guess', 'cy'), cell('Redraw')]
   assert.deepEqual([2, 4, 5].map((guessers) => ballotNames(open, name, guessers)[0].size), [27, 24, 20])
   assert.deepEqual(ballotNames(open, name, 2)[2], { size: 27, shown: [], more: 0 })
   const tight = ballotNames([cell('Ask', 'gus', 'hal', 'kitty'), cell('Guess', 'cy'), cell('Redraw')], name, 5)
-  assert.ok(tight[0].size < 20 && tight[0].size >= 16, `${tight[0].size}`)
-  assert.deepEqual(tight[0].shown, ['gus', 'hal', 'kitty'])
+  assert.equal(tight[0].size, 20)
+  assert.equal(tight[0].shown.length + tight[0].more, 3)
   assert.equal(tight[1].size, 20)
   const crowded = ballotNames([cell('Ask', 'alexandrina', 'maximilian', 'bartholomew', 'evangeline'), cell('Guess', 'cy')], name, 5)
-  assert.equal(crowded[0].size, 16)
+  assert.equal(crowded[0].size, 20)
   assert.ok(crowded[0].shown.length >= 1 && crowded[0].shown.length < 4)
   assert.equal(crowded[0].more, 4 - crowded[0].shown.length)
   assert.deepEqual(crowded[0].shown, ['alexandrina', 'maximilian', 'bartholomew', 'evangeline'].slice(0, crowded[0].shown.length))
