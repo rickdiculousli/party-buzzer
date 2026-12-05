@@ -2023,8 +2023,9 @@ rises in four steps. At rest it is `--chalk-rest`, so the field, not the
 corner, is where the eye enters. The last ten seconds turn it full chalk. The
 last five also grow the numeral and pop it once a second to a `tick`, and each
 of those ticks pulses the game's own light once (`.match-pulse`, keyed by
-`lastSecond`, opacity only): Bow's floor strip warms and Tug of war's two marks
-glow, so the field builds with the clock; reduced motion shows no pulse. At zero
+`lastSecond`, opacity only): Bow's floor strip warms, Tug of war's two marks
+glow and Tank battle's timber rim catches the lamp, so the field builds with
+the clock; reduced motion shows no pulse. At zero
 it is out, `--dim`. Before play, the count (`MatchCount`) is one huge chalk numeral on the
 field, popping each second. Tug of war hides the clock once a
 side is decided, and its result names the winning side and lists each side's
@@ -2117,7 +2118,7 @@ keeps its shape (1600 by 900) and its place on the wall through play.
   the sand inside them.
 - **One light.** Everything raised throws a short shadow down and to the
   right. Cover is sandbag walls: a shadow, a dark side, a tan top with a lit
-  up-left edge. A blast bites the cover in 10-unit cells, and the drawing
+  up-left edge, the top carrying the sand's grain at half strength. A blast bites the cover in 10-unit cells, and the drawing
   follows the cells on the diagonal (`coverOutline` in `client/tank-board.ts`),
   so a bitten wall reads as chewed, never as stairs.
 - **A tank is a model on a round base.** The base and hull are in the
@@ -2131,11 +2132,17 @@ keeps its shape (1600 by 900) and its place on the wall through play.
   tank order, standing on the far rim: a top edge in the crew's two colours,
   the names each in their player's colour, the score in chalk taking each
   change with a brass tint. Every crew level on the top score above zero has
-  a lit plate, its face plainly the driver's colour, with a brass edge. A
-  crew that drops off the top goes dark at once. A wrecked crew's plate
+  a lit plate, its face plainly the driver's colour, with a brass edge. The
+  lit plates are always the top of the scores shown, so a crew that drops off
+  the top goes dark in the frame the new leader's plate takes its score. A wrecked crew's plate
   stands at half strength.
 - **The lamp.** It is low through the count-in, the numeral full chalk over
   the table, and comes up as play starts.
+- **Time.** When the clock runs out the lamp drops to its count-in level and
+  "Time" stands in the count's place in full chalk while the last shells
+  land. Aim dashes and steering pointers go; shots in the air, bursts and a
+  kill's line still play and score. The ending follows once the last shell
+  has landed and any line has reached its plate.
 
 Fire is the table's own light: warm, white-hot at the core and brass toward
 the edge, never a player's colour, landing on the sand, walls and tanks around
@@ -2144,37 +2151,45 @@ of light and the plate. Each board event is drawn where it happened:
 
 - **A cannon shot.** A short warm flash at the barrel's tip with a small pool
   on the sand under it; the shell is a bright dot trailing a fading tail.
-- **Machine-gun fire.** Each round is a short pale tracer. While the gun
-  fires its muzzle holds one small steady glow, so a burst reads as one thing
-  and the table never flashes.
+- **Machine-gun fire.** Each round is a bright head with a long fading tail.
+  While the gun fires its muzzle holds one small steady glow and the gunner's
+  aim dashes stand down, so a burst reads as rounds in flight, never as a
+  dashed line, and the table never flashes.
 - **A cannon burst.** A white-hot core at the point, a soft pool of warm light
-  out to twice the blast's reach that is brightest at once and fades over
-  about half a second, sparks, and a dark scorch on the sand that fades over
-  about five seconds. A burst near one still fading restarts that pool rather
+  out to twice the blast's reach that is brightest at once and fades evenly
+  over about half a second, lying only on the sand inside the rim; sparks
+  that are small points thrown wide and gone in about a third of a second;
+  and a dark scorch on the sand that fades over about five seconds. A burst near one still fading restarts that pool rather
   than stacking a second. Where it bites a wall, the missing cells are the
   mark. A machine-gun round lands as a small spark, without a pool.
-- **A kill.** A larger burst of sparks and a ring of light in the scorer's
-  driver colour open once from the wreck, and a stamp (`+50`) in that colour
+- **A kill.** A larger burst of sparks opens from the wreck, a ring of light
+  in the scorer's driver colour opens once from just outside the wreck's base
+  ring, so the wreck never wears the scorer's colour, and a stamp (`+50`) in that colour
   pops above it (below it near the top rim), holds, rises and fades. About
   150 ms later a soft line in the scorer's driver colour, with no bright core
   and no head, grows from just outside the wreck's ring, clear of the stamp,
-  to their plate and lands within about 450 ms of the kill. The plate takes
-  the new score and squashes as it lands, and the line draws in after itself
-  into the plate. A crew that reaches the top by the kill lights as its line
-  lands; a line whose crew is no longer on top still delivers the score. A
-  newer kill by the same crew replaces a line in flight. A tank that destroys
-  itself gets the burst and the wreck, no stamp or line.
+  to the bottom edge of their plate and lands within about 450 ms of the
+  kill. The line carries exactly the stamp's points: the killing shot's
+  damage reaches the plate at once, and while the line travels the plate
+  shows the score less the points still in the air. In the frame the line
+  lands the plate takes those points, squashes and, if that puts the crew on
+  top, lights; the line then draws in after itself into the plate. A line
+  whose crew is not on top still delivers the score. Two kills by one crew
+  run two lines, each bringing its own points. A tank that destroys itself
+  gets the burst and the wreck, no stamp or line.
 - **Damage.** Points for damage reach the plate with the brass tint alone.
-
-Under reduced motion the stamp stands still, no light or sparks fly and no
-line runs: the plate takes the score and the lead at once, and the scorch
-stands until it goes.
 - **The ending.** The table stays, the lamp low and the tanks gone. Over the
   middle the call names the winning crew in their colours with "win" in chalk
   ("Rex & Ivy win", "Ivo wins" for a solo tank); a shared top score is "Draw"
   over the tied crews' names, and a scoreless match is "Draw" alone. Under it
   each crew has one row, place, names and points, equal points sharing a
-  place; the first place stays at full strength and the rest step down.
+  place; the first place stays at full strength and the rest step down. The
+  call and the list sit on near-black ground that fades out at its edges, so
+  no wall shows through a glyph and the table still shows around them.
+
+Under reduced motion the stamp stands still, no light or sparks fly and no
+line runs: the plate takes the score and the lead at once, and the scorch
+stands until it goes.
 
 The `groove` bed plays from the board while the room is gathering: on the
 welcome screen, in the lobby and over an introduction (`groovesAt`), and while

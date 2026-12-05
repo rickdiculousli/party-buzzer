@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { MinigameFrame, State, TankCrew, TankFrameTank } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
-import { MatchClock, MatchCount } from './MatchClock.tsx'
+import { MatchClock, MatchCount, lastSecond } from './MatchClock.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { nearestAngleDegrees } from './tank-control.ts'
 import { coverOutline, crewStandings, lineSkip, SAND_GRAIN, shownScore, STAMP_CLEAR, STAMP_FLIP_Y, tankLeaders } from './tank-board.ts'
@@ -230,10 +230,11 @@ function Ending({ state }: { state: State }) {
   )
 }
 
-function Table({ path, low, floor, children, over, count }: { path: string; low: boolean; floor?: ComponentChildren; children?: ComponentChildren; over?: ComponentChildren; count?: ComponentChildren }) {
+function Table({ path, low, pulse = 0, floor, children, over, count }: { path: string; low: boolean; pulse?: number; floor?: ComponentChildren; children?: ComponentChildren; over?: ComponentChildren; count?: ComponentChildren }) {
   return (
     <div class="tank-table__set" data-overlap style={TABLE_VARS}>
       <div class="tank-table__sand" />
+      {pulse > 0 && <div key={pulse} class="tank-table__pulse match-pulse" />}
       <svg class="tank-table__field" viewBox="0 0 1600 900" aria-label="Shared tank field">
         <defs>
           <radialGradient id="tank-pool">
@@ -285,7 +286,6 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
   const count = useRef(0)
   const lands = useRef(new Map<string, number>())
   const lines = useRef<Streak[]>([])
-  const lit = useRef(new Set<string>())
   const root = useRef<HTMLElement>(null)
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
   const [, again] = useState(0)
@@ -316,7 +316,6 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
     gunAt.current.clear()
     lands.current.clear()
     lines.current = []
-    lit.current = new Set()
     fx.current = []
     seen.current = null
   }
@@ -394,9 +393,8 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
 
   const crews = session.crews ?? board?.tanks.map((tank) => tank.crew) ?? []
   const out = session.phase !== 'countdown' && !!session.endsAt && now() >= session.endsAt
-  const flying = (crew: string) => lines.current.some((line) => line.crew === crew && !line.landed)
-  const leaders = new Set([...tankLeaders(board?.tanks ?? [])].filter((crew) => !flying(crew) || lit.current.has(crew)))
-  lit.current = leaders
+  const shown = (crew: string) => shownScore(board?.tanks.find((k) => k.id === crew)?.score ?? 0, crew, lines.current)
+  const leaders = tankLeaders(crews.map((crew) => ({ id: crew.id, score: shown(crew.id) })))
   const color = (crew: string) => colorForPlayer(state, crews.find((c) => c.id === crew)?.driver ?? crew)
   return (
     <main ref={root} class="bow-board tank-board">
@@ -409,7 +407,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
               state={state}
               crew={crew}
               tank={board?.tanks.find((k) => k.id === crew.id)}
-              score={shownScore(board?.tanks.find((k) => k.id === crew.id)?.score ?? 0, crew.id, lines.current)}
+              score={shown(crew.id)}
               leader={leaders.has(crew.id)}
               lands={lands.current.get(crew.id) ?? 0}
             />
@@ -422,6 +420,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
           <Table
             path={path.current}
             low={session.phase === 'countdown' || out}
+            pulse={lastSecond(session, now)}
             count={<>
               <MatchCount session={session} now={now} x={800} y={527} />
               {out && <text x={800} y={489} class="match-count tank-table__call fx-pop">Time</text>}

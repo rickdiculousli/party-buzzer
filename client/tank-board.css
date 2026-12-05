@@ -37,6 +37,14 @@
   transition: opacity 300ms var(--ease);
 }
 .tank-table__lamp.is-low { opacity: 0.5; }
+.tank-table__pulse {
+  position: absolute;
+  inset: calc(-1 * var(--rim));
+  border: var(--rim) solid color-mix(in oklab, var(--tungsten) 55%, transparent);
+  border-radius: 0.3cqw;
+  box-shadow: inset 0 0 3cqw color-mix(in oklab, var(--tungsten) 30%, transparent);
+  pointer-events: none;
+}
 .tank-table__call.match-count { font-size: 110px; }
 
 .tank-walls path { stroke-linejoin: round; stroke-width: 4; }
