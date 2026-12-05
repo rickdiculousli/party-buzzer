@@ -17,7 +17,7 @@ export function MatchResult({ state, playerId, frame, headline, color }: {
   const points = state.minigame?.results?.find((r) => r.playerId === playerId)?.points ?? 0
   const head = watched ? 'You watched this one'
     : headline ?? (place ? `${ordinal(place.place)} of ${place.of}` : 'Match over')
-  const tone = watched ? undefined : headline ? color : place?.place === 1 ? 'var(--brass)' : undefined
+  const tone = watched ? undefined : headline ? color : place?.place === 1 ? 'var(--brass-lit)' : undefined
 
   return (
     <section class="match-result">
