@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
-import type { DeskBoard } from '../shared/desk.ts'
+import type { DeskBoard, DeskNow } from '../shared/desk.ts'
 import { asking, deskBandOf, gameName } from '../shared/desk.ts'
 import { clueBlockReason } from '../shared/legality.ts'
 import { LETTERS } from '../shared/choice.ts'
@@ -69,10 +69,10 @@ function Checks({ state, boards, openGames }: { state: State; boards: number; op
   )
 }
 
-export function DeskWall({ state, board: b, headline, act, fire, boards, panel, openGames }: {
+export function DeskWall({ state, board: b, card, act, fire, boards, panel, openGames }: {
   state: State
   board: DeskBoard
-  headline: string
+  card: Pick<DeskNow, 'eyebrow' | 'headline'>
   act: (a: HostAction) => void
   fire: Fire
   boards: number
@@ -83,7 +83,7 @@ export function DeskWall({ state, board: b, headline, act, fire, boards, panel, 
   const r = state.round
   const lead = r.order[0]?.playerId
   const blank = boards === 0 && !state.players.length
-  const { label, sub } = deskBandOf(state, b, blank, headline)
+  const { label, sub } = deskBandOf(state, b, blank, card)
   const scoreless = !!state.games.find((g) => g.id === state.game.id)?.scoreless
   const picks = (i: number) => Object.values(r.picks ?? {}).filter((p) => p === i).length
   return (

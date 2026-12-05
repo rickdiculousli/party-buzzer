@@ -124,7 +124,7 @@ export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostF
       ) : (
         <div class="desk-plate" data-desk="plate">
           <b>{offline ? 'Every key is off' : 'Nothing on Space'}</b>
-          {offline ? <span>The desk picks up where the box is when it is back.</span>
+          {offline ? <span>The desk catches up when the box is back.</span>
             : counting ? <Countdown clock={clock} now={now} />
             : <span key={said?.n ?? 0} class={said ? (said.text ? 'desk-said fx-flash' : 'fx-flash') : undefined} role={said ? 'status' : undefined}>
               {said?.text ?? (card.plate || (refusal ? REFUSAL_TEXT[refusal] : ''))}

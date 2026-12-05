@@ -70,7 +70,7 @@ function words(state: State, m: Moment): [string, string] {
       return ['Duel', seated.join(' vs ')]
     }
     case 'buzz:collecting': return r.order[0] ? [r.order[0].name, 'Answering'] : ['Buzzes', '']
-    case 'buzz:open': return ['Open', 'The room can buzz']
+    case 'buzz:open': return ['Open', '']
     case 'buzz:arming': return ['Standing by', 'The buzzers are about to open']
     case 'idle:finale': return ['Finale', 'The podium']
     case 'idle:ready': return ['Standings', 'Between questions']
@@ -148,10 +148,10 @@ export function deskBoardOf(state: State, open: boolean): DeskBoard {
   }
 }
 
-export function deskBandOf(state: State, board: DeskBoard, blank: boolean, headline: string): { label: string; sub: string } {
+export function deskBandOf(state: State, board: DeskBoard, blank: boolean, card: Pick<DeskNow, 'eyebrow' | 'headline'>): { label: string; sub: string } {
   if (blank) return { label: 'No board yet', sub: 'No TV has the board open' }
   const label = board.match ? gameName(state, board.match.id) : board.label
-  const said = [label, headline].map((text) => text.toLowerCase())
+  const said = [label, card.headline, card.eyebrow].map((text) => text.toLowerCase())
   const parts = board.match ? [board.label, board.headline ?? ''] : [board.sub]
   return { label, sub: parts.filter((part) => part && !said.some((text) => text.includes(part.toLowerCase()))).join(' · ') }
 }
@@ -220,7 +220,7 @@ function matchNow(state: State, moves: Moves, board: DeskBoard, base: DeskNow): 
     const then = moves.unready.length ? `Starting now takes ${listed(moves.unready)} in as they are.` : `Then: ${game} starts on a short countdown.`
     return { ...base, eyebrow: 'Now · the title card is up', headline, sub, then, plate }
   }
-  if (mg.phase === 'countdown') return { ...base, eyebrow: 'Now · the match is starting', headline: 'Match starting' }
+  if (mg.phase === 'countdown') return { ...base, eyebrow: 'Now · the match is starting', headline: game }
   if (mg.phase === 'playing') {
     return {
       ...base,
@@ -383,7 +383,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
       then: stall ? 'Time up shows the answer and scores no one.' : '',
       sub: stall ? 'The room can still buzz; a buzz brings up Correct and Wrong.'
         : rebound && out.length ? `${listed(out)} ${out.length === 1 ? 'is' : 'are'} out. ${listed(stillIn(state)) || 'Nobody'} can still buzz.` : '',
-      plate: 'It comes back when someone buzzes or time is up.', stall,
+      plate: 'Space is back at the first buzz.', stall,
     }
   }
 

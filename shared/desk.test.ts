@@ -128,7 +128,7 @@ test('desk board: a timed match with no clock line counts down to its end; a mod
 
 const band = (s: State) => {
   const board = deskBoardOf(s, true)
-  return deskBandOf(s, board, false, deskNowOf(s, goOf(s, { open: true, now: 6000 }), board, 6000).headline)
+  return deskBandOf(s, board, false, deskNowOf(s, goOf(s, { open: true, now: 6000 }), board, 6000))
 }
 
 test('desk band: after Correct the board card names the verdict and leaves the points to the centre', () => {
@@ -148,7 +148,7 @@ test('desk band: a title card does not repeat the block the centre names', () =>
   s.setlist = { blocks: [{ game: 'trivia', options: {}, count: 3 }], at: 0, done: 0 }
   s.arrival = { kind: 'introduction', id: 'i', blockAt: 0, blockKey: '0:trivia' }
   assert.deepEqual(band(s), { label: 'Title card', sub: '' })
-  assert.deepEqual(deskBandOf(s, deskBoardOf(s, true), true, ''), { label: 'No board yet', sub: 'No TV has the board open' })
+  assert.deepEqual(deskBandOf(s, deskBoardOf(s, true), true, { eyebrow: '', headline: '' }), { label: 'No board yet', sub: 'No TV has the board open' })
 })
 
 const third = (s: State) => {
