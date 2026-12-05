@@ -57,14 +57,15 @@ function Reader({ state, fire }: { state: State; fire: Fire }) {
   const unpaid = state.packCost[pack ?? ''] ?? 0
   const status = state.minigame ? 'Reader · no questions in a match'
     : r ? [
-        `Reader · ${r.pack} · question ${r.qIndex + 1} of ${r.qTotal}`,
+        `Reader · question ${r.qIndex + 1} of ${r.qTotal}`,
         state.readingActive && r.fragTotal > 0 && `fragment ${r.fragIndex} of ${r.fragTotal}`,
         r.paused && 'paused',
         r.rendering && `rendering ${r.rendering.done} of ${r.rendering.total}`,
+        r.pack,
         unpaid > 0 && `~${credits(unpaid)} credits to read`,
         state.autoplay.on && 'autoplay',
       ].filter(Boolean).join(' · ')
-    : list ? 'Reader · this block names no pack' : 'Reader · no pack chosen'
+    : pack ? `Reader · ${pack}` : list ? 'Reader · this block names no pack' : 'Reader · no pack chosen'
   const off = !!state.minigame || !pack
   return <>
     <span class="desk-tiny desk-tools__status">{status}</span>
