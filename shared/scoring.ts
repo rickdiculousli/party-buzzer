@@ -75,6 +75,6 @@ export function sharedPlace(rows: readonly { score: number }[], score: number): 
 }
 
 export function placed<T extends { score: number }>(rows: readonly T[]): (T & { place?: number })[] {
-  const scored = rows.some((r) => r.score !== 0)
+  const scored = rows.some((r) => r.score > 0)
   return rows.map((r) => (scored ? { ...r, place: sharedPlace(rows, r.score) } : r))
 }

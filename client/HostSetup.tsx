@@ -112,7 +112,7 @@ function Launcher({ state, id, act, play, said }: { state: State; id: MinigameId
         />
       ))}
       <button
-        class="btn btn--primary"
+        class="btn desk-open"
         disabled={!!refusal}
         onClick={() => {
           act({ a: 'prepareMinigame', id, options })

@@ -11,6 +11,8 @@ import {
 
 const DISCRETE = new Set(['pickWord', 'stroke', 'undo', 'clear', 'pass', 'guess'])
 
+const STEP_WORD = { choosing: 'choosing a word', drawing: 'drawing', reveal: 'drew it', over: '' }
+
 const sendsStrokes = (w: SketchWorld) => w.strokesVersion !== w.sentVersion || w.tick >= w.nextStrokesTick
 
 function correctView(w: SketchWorld, clock: Clock): SketchCorrect[] {
@@ -101,19 +103,20 @@ export function makeSketch(load: () => string[] | null, rand: () => number = Mat
     results: sketchResults,
     hostStatus(world, clock) {
       const drawer = drawerOf(world)
-      const turn = `turn ${Math.min(world.turn, world.order.length - 1) + 1} of ${world.order.length}`
       if (world.step === 'over' || !drawer) return [{ text: 'Sketch over', role: 'headline' }]
       return [
-        { text: `${world.step === 'choosing' ? 'choosing a word' : world.step === 'reveal' ? 'drew it' : 'drawing'} · ${turn}`, players: [drawer], role: 'headline' },
-        ...(world.step === 'drawing' ? [{ text: 'Turn clock', until: clock(world.stepEnds * STEP_MS), role: 'clock' as const }] : []),
+        { text: STEP_WORD[world.step], players: [drawer], role: 'headline' },
+        { text: `Turn ${Math.min(world.turn, world.order.length - 1) + 1} of ${world.order.length}` },
+        ...(world.step === 'drawing' ? [{ text: 'Turn ends', until: clock(world.stepEnds * STEP_MS), role: 'clock' as const }] : []),
       ]
     },
+    hostUnit: 'points',
     hostRows(world) {
       const drawer = drawerOf(world)
       return world.participants.map((id) => {
-        const word = id === drawer && world.step !== 'over' ? 'drawing'
-          : world.correct.some((c) => c.player === id) ? 'guessed' : undefined
-        return { players: [id], score: world.scores[id] ?? 0, ...(word ? { word, tone: word === 'drawing' ? 'turn' as const : 'done' as const } : {}) }
+        const turn = id === drawer && world.step !== 'over'
+        const word = turn ? STEP_WORD[world.step] : world.correct.some((c) => c.player === id) ? 'guessed' : undefined
+        return { players: [id], score: world.scores[id] ?? 0, ...(word ? { word, tone: turn ? 'turn' as const : 'done' as const } : {}) }
       })
     },
   }

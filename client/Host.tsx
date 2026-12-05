@@ -36,7 +36,8 @@ export function Host() {
     history.replaceState(null, '', p ? `#${p}` : location.pathname + location.search)
   }
   const [flash, setFlash] = useState<string | null>(null)
-  const [said, setSaid] = useState<string | null>(null)
+  const [said, setSaid] = useState<{ text: string | null; n: number } | null>(null)
+  const say = (text: string | null) => setSaid((cur) => ({ text, n: (cur?.n ?? 0) + 1 }))
   const shift = useRef<number | null>(null)
   const asked = useRef<string | null>(null)
   const [pick, setPick] = useState<string[]>([])
@@ -82,6 +83,10 @@ export function Host() {
 
   useEffect(() => setSaid(null), [wake])
 
+  useEffect(() => {
+    if (actionMessage) say(actionMessage)
+  }, [actionResult])
+
   const undoOff = state?.minigame?.phase === 'countdown' || state?.minigame?.phase === 'playing'
   const undo = () => {
     const label = state?.desk?.undo[0]
@@ -101,12 +106,12 @@ export function Host() {
     else send(msg)
   }
 
-  const live = useRef({ moves, ctx: null as Omit<KeyContext, 'repeat' | 'asleep'> | null, sendStep, setPanel, setSaid })
+  const live = useRef({ moves, ctx: null as Omit<KeyContext, 'repeat' | 'asleep'> | null, sendStep, setPanel, say })
   live.current = {
     moves,
     sendStep,
     setPanel,
-    setSaid,
+    say,
     ctx: state && {
       online: !offline,
       panel,
@@ -129,14 +134,14 @@ export function Host() {
       shift.current = held.heldAt
       if (!plain || (key === 'shift' && !held.fire)) return
       if (el?.tagName === 'INPUT' && key !== 'z' && key !== 'm') return
-      const { moves, ctx, sendStep, setPanel, setSaid } = live.current
+      const { moves, ctx, sendStep, setPanel, say } = live.current
       if (!ctx) return
       if (key === ' ' && !(ctx.panel && el?.closest('[data-desk="drawer"]'))) e.preventDefault()
       const hit = keyHit(key, moves, { ...ctx, repeat: e.repeat, asleep: asleep() || (key === 'shift' && downAt !== null && downAt < woke.current.at) })
       if (!hit) return
       e.preventDefault()
       if ('panel' in hit) setPanel(hit.panel)
-      else if ('refused' in hit) setSaid(moves.primary && stepFor(key, moves) === moves.primary ? `Nothing happened: ${moves.primary.label} is off.` : REFUSAL_TEXT[hit.refused])
+      else if ('refused' in hit) say(moves.primary && stepFor(key, moves) === moves.primary ? null : REFUSAL_TEXT[hit.refused])
       else sendStep(hit.send)
     }
     const drop = () => { shift.current = null }
@@ -157,7 +162,7 @@ export function Host() {
   const board = deskBoardOf(state, open, now())
   const card = deskNowOf(state, moves, board, now())
   const hostFrame = minigameFrame?.role === 'host' && minigameFrame.matchId === state.minigame?.matchId ? minigameFrame : null
-  const cast = deskCastOf(state, hostFrame?.rows ?? null)
+  const cast = deskCastOf(state, hostFrame?.rows ?? null, hostFrame?.unit)
   const boards = state.desk?.boards ?? 1
   const nominating = !!state.duel && !state.duel.seated && !offline
   const togglePick = (id: string) => setPick((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id].slice(-2)))
@@ -165,11 +170,11 @@ export function Host() {
 
   return (
     <main class={['desk', panel && 'has-drawer', offline && 'is-offline'].filter(Boolean).join(' ')}>
-      <DeskTop state={state} offline={offline} panel={panel} setPanel={setPanel} />
-      <DeskWall state={state} board={board} now={now} act={act} fire={fire} boards={boards} panel={!!panel} openGames={() => setPanel('games')} />
-      <DeskGo state={state} moves={moves} card={card} meter={state.minigame?.phase === 'playing' ? hostFrame?.meter : undefined} send={sendStep}
+      <DeskTop state={state} moment={board.moment} offline={offline} panel={panel} setPanel={setPanel} />
+      <DeskWall state={state} board={board} card={card} act={act} fire={fire} boards={boards} panel={!!panel} openGames={() => setPanel('games')} />
+      <DeskGo moves={moves} card={card} clock={board.clock} meter={state.minigame?.phase === 'playing' ? hostFrame?.meter : undefined} send={sendStep}
         asleep={asleep()} offline={offline} lostFor={Math.round((Date.now() - lostAt.current) / 1000)}
-        noBoard={boards === 0 && !state.players.length} message={actionMessage} said={said} refuse={setSaid} now={now} />
+        noBoard={boards === 0 && !state.players.length} said={said} refuse={say} now={now} />
       <DeskRoom state={state} cast={cast} pick={pick} onPick={nominating ? togglePick : null} />
       <DeskTape state={state} offline={offline} undoOff={!!undoOff} flash={flash} undo={undo} fire={fire} />
       {panel && (

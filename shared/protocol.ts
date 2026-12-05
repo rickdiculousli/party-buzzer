@@ -68,11 +68,13 @@ export type Round = {
   whole?: string
   image?: string
   answer?: string
+  answerShown?: boolean
   kind?: QuestionKind
   choices?: string[]
   closesAt?: number
   picks?: Record<PlayerId, number>
   correct?: number
+  settledAt?: number
   guessing?: { unit?: string; closesAt: number; plain?: true }
   guesses?: Record<PlayerId, number>
   truth?: number
@@ -422,9 +424,10 @@ export type TugShared = {
 
 type FrameBase<Id extends MinigameId> = { id: Id; matchId: string; tick: number; serverTime: number }
 
-export type HostRow = { players: PlayerId[]; score?: number; word?: string; tone?: 'wait' | 'done' | 'good' | 'bad' | 'turn'; side?: { name: string; color?: string; key?: string } }
+export type HostRow = { players: PlayerId[]; score?: number; word?: string; tone?: 'wait' | 'done' | 'out' | 'turn'; side?: { name: string; color?: string; key?: string } }
 
-export type HostMeter = { sides: [{ label: string; color: string }, { label: string; color: string }]; lean: number }
+type HostMeterSide = { label: string; color: string; total?: number }
+export type HostMeter = { sides: [HostMeterSide, HostMeterSide]; lean: number }
 
 export type TankFrameTank = {
   id: string
@@ -474,7 +477,7 @@ export type MinigameFrame =
   | (FrameBase<'poker'> & { role: 'player' } & PokerShared & PokerPrivate)
   | (FrameBase<'tug'> & { role: 'board' } & TugShared & { pulls: Record<PlayerId, number> })
   | (FrameBase<'tug'> & { role: 'player' } & TugShared & { side: 0 | 1; pull: number })
-  | (FrameBase<MinigameId> & { role: 'host'; rows: HostRow[]; meter?: HostMeter })
+  | (FrameBase<MinigameId> & { role: 'host'; rows: HostRow[]; meter?: HostMeter; unit?: string })
   | (FrameBase<MinigameId> & { role: 'spectator' })
 
 export type InkStrokeView = { points: InkPoint[]; author: PlayerId; peek?: true }
@@ -575,7 +578,7 @@ export type NightFact =
 
 export type Night = { facts: NightFact[] }
 
-export type ScoresBeat = { id: string; at: number; game: string; gains: Record<ScoreKey, number>; winners: { key: ScoreKey; name: string }[]; still?: boolean }
+export type ScoresBeat = { id: string; at: number; game: string; block?: number; gains: Record<ScoreKey, number>; winners: { key: ScoreKey; name: string }[]; still?: boolean }
 
 export type SoundSettings = { volume: number; music: boolean; muted: boolean }
 
@@ -609,6 +612,7 @@ export type State = {
   arrival?: Arrival
   night?: Night
   scoresBeat?: ScoresBeat
+  autoMatch?: string
   desk?: DeskView
 }
 
