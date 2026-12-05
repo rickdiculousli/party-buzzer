@@ -299,8 +299,10 @@ export function focusInPlace(event: TouchEvent) {
 
 export function SketchInk({ strokes, live, class: cls = '' }: { strokes: InkStrokeView[]; live: InkPoint[] | null; class?: string }) {
   return <svg class={`sketch-ink ${cls}`} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-    {strokes.map((stroke, i) => <path key={i} d={strokePath(stroke.points, W, H)} class="ink-stroke" />)}
-    {live && <path d={strokePath(live, W, H)} class="ink-stroke is-live" />}
+    <g class="sketch-ink__art">
+      {strokes.map((stroke, i) => <path key={i} d={strokePath(stroke.points, W, H)} class="ink-stroke" />)}
+      {live && <path d={strokePath(live, W, H)} class="ink-stroke is-live" />}
+    </g>
   </svg>
 }
 
