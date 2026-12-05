@@ -2911,6 +2911,9 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-set .ink-row.is-live .ink-row__num::before { content: ''; width: 0.3em; height: 1.1em; border-radius: var(--r-sm); background: var(--team); }
 .ink-set .ink-letter .is-wrong { fill: color-mix(in srgb, var(--tally) 45%, var(--stage)); }
 .ink-set .ink-row.is-missed .ink-letter .is-wrong { fill: var(--tally); }
+.ink-screen.has-targets .ink-row:not(.is-target) { opacity: 0.35; }
+.ink-screen.has-targets .ink-row.is-target .ink-row__svg { filter: drop-shadow(0 0 2px var(--chalk)) drop-shadow(0 0 10px var(--phosphor)); }
+.ink-screen.has-targets .ink-row.is-target .ink-row__num { color: var(--chalk); }
 .board--match > .ink-board { background: none; }
 .ink-board > .ink-head, .ink-board > .ink-pad--sets { transition: opacity var(--fx-fade-dur) var(--ease); }
 .ink-board.is-over > .ink-head { visibility: hidden; }

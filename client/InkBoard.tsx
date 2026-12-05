@@ -41,8 +41,10 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
   const ending = ink.step.at === 'over' && !held
   const call = callLine(shown, nameOf, held ? { ...held, letters: pad[held.team][held.row].letters } : undefined)
   const live = liveRow(ink, held)
+  const targets = ink.step.at === 'peekPick' ? ink.step.targets : undefined
   const lit = held ? lights(held.team, 'miss')
     : ink.step.at === 'choosing' ? {}
+    : ink.step.at === 'peekPick' ? { [ink.turn]: 'on' }
     : ink.step.at === 'over' ? (winner ? lights(winner) : { sun: 'dim', moon: 'dim' } as const)
     : lights(ink.turn)
   return <main class={ending ? 'ink-board is-over' : 'ink-board'} data-step={ink.step.at} style={{ '--ink-hold': `${MISS_HOLD_MS}ms` }}>
@@ -56,7 +58,7 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
       <span class="chip ink-head__place">{place}</span>
       <p key={`${call.team}:${call.action}`} class="ink-head__line fx-fade">{call.line}</p>
     </header>
-    <InkPad state={state} frame={shown} pad={pad} touches={touches} peekRows={INK_PEEK_ROWS} sets lit={lit} missRow={held?.row} live={live} aside={(team) => {
+    <InkPad state={state} frame={shown} pad={pad} touches={touches} peekRows={INK_PEEK_ROWS} sets lit={lit} missRow={held?.row} live={live} targets={targets} aside={(team) => {
       const discard = <aside key={`discard-${team}`} class={`ink-discard ink-discard--${team}`}>
         <span class="chip">{TEAM_LABEL[team]} discarded</span>
         {ink.discard[team].length > 0 && <ol>{ink.discard[team].map((text, i) => <DiscardSlip key={i} text={text} />).reverse()}</ol>}

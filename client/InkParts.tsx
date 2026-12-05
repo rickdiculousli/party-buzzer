@@ -343,14 +343,14 @@ type PadProps = {
   peekRows: Record<InkTeamName, number[]>
 }
 
-type BoardMarks = { missRow?: number; live?: LiveRow | null }
+type BoardMarks = { missRow?: number; live?: LiveRow | null; targets?: string[] }
 
-export function InkScreen({ state, frame, pad, touches, onTouch, peekRows, team, missRow, live }: PadProps & BoardMarks & { team: InkTeamName }) {
+export function InkScreen({ state, frame, pad, touches, onTouch, peekRows, team, missRow, live, targets }: PadProps & BoardMarks & { team: InkTeamName }) {
   const inked = pad[team].findLastIndex((row, i) => row.strokes.length || row.letters.length || frame.live.some((e) => e.team === team && e.row === i)) + 1
   const current = frame.turn === team && frame.step.at !== 'over' ? frame.row + 1 : 0
   const onAir = Math.max(inked, current) / pad[team].length
-  const mark = (i: number) => [missRow === i && 'is-missed', live?.team === team && live.row === i && 'is-live'].filter(Boolean).join(' ') || undefined
-  return <div class={`ink-screen ink-screen--${team}`} style={{ '--on-air': `${onAir * 100}%` } as Record<string, string>}>
+  const mark = (i: number) => [missRow === i && 'is-missed', live?.team === team && live.row === i && 'is-live', targets?.includes(`${team}:${i}`) && 'is-target'].filter(Boolean).join(' ') || undefined
+  return <div class={`ink-screen ink-screen--${team}${targets?.length ? ' has-targets' : ''}`} style={{ '--on-air': `${onAir * 100}%` } as Record<string, string>}>
     {pad[team].map((row, i) => (
       <InkRowCell key={i} state={state} frame={frame} row={row} team={team} index={i} touches={touches} onTouch={onTouch}
         current={frame.turn === team && frame.row === i && frame.step.at !== 'over' && !row.ended}

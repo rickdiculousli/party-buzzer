@@ -53,6 +53,9 @@ const SUN_GUESSING = (letters: string) => frame({ turn: 'sun', row: 1, step: { a
 const MOON_AFTER_MISS = frame({ turn: 'moon', row: 1, step: { at: 'choose', canRedraw: true }, pad: { sun: page(clue('ada'), guess('SNZ', { wrong: true, ended: true })), moon: page(clue('di')) } })
 const SUN_KEEPING = frame({ turn: 'sun', row: 1, step: { at: 'keep' }, pad: { sun: page(clue('ada')), moon: page(clue('di')) } })
 const SUN_WRITING_LIVE = { ...frame({ turn: 'sun', row: 1, step: { at: 'clue', stopped: false }, pad: { sun: page(clue('ada')), moon: page(clue('di')) } }), live: [{ player: 'ada', team: 'sun', row: 1, points: ARCH.slice(0, 4) }] } as MinigameFrame
+const PEEK_PAD = { sun: page(clue('ada'), clue('ada'), clue('ada')), moon: page(clue('di'), clue('di'), clue('di')) }
+const SUN_PEEK_PICK = frame({ turn: 'sun', row: 3, step: { at: 'peekPick', targets: ['sun:0', 'sun:1', 'sun:2', 'moon:0', 'moon:1', 'moon:2'] }, pad: PEEK_PAD })
+const SUN_PEEK_WRITE = { ...frame({ turn: 'sun', row: 3, step: { at: 'peekWrite', team: 'moon', row: 1 }, pad: PEEK_PAD }), live: [{ player: 'di', team: 'moon', row: 1, points: [[0.42, 0.3], [0.42, 0.78], [0.5, 0.78]] }] } as MinigameFrame
 const SUN_WON = frame({ turn: 'sun', row: 1, step: { at: 'over', winner: 'sun' }, pad: { sun: page(clue('ada'), guess(WORD, { won: true, ended: true })), moon: page(clue('di')) } })
 const FULL = (step: InkShared['step']) => frame({ turn: 'moon', row: 7, step, pad: { sun: page(...Array.from({ length: 8 }, () => ({ ...clue('ada'), ended: true }))), moon: page(...Array.from({ length: 7 }, () => ({ ...clue('di'), ended: true }))) } })
 
@@ -91,6 +94,9 @@ export const INK_SCENARIOS: Scenario[] = [
   { id: 'ink-row-live', family: 'Minigames', label: 'Phantom Ink: a row goes live', subject: '.ink-board', dials: [],
     note: 'Ada keeps a prompt and starts writing. The centred call steps left and stacks as SUN / WRITING while the monitor tunes in at the top centre, a CRT line opening with a slip, showing row 2 at twice its size with the pen’s beam; row 2 on Sun’s set takes a quiet orange marker.',
     render: (lead) => <InkReplay lead={lead} from={SUN_KEEPING} to={SUN_WRITING_LIVE} /> },
+  { id: 'ink-peek', family: 'Minigames', label: 'Phantom Ink: a peek', subject: '.ink-board', dials: [],
+    note: 'Sun picks a clue to peek: both sets are undimmed and the six open clues are the brightest rows, the rest dimmed. Sun picks Moon’s row 2: the monitor tunes in with that row, Di’s new letter going down in Moon’s colour, and the call reads SUN / ADDING A LETTER.',
+    render: (lead) => <InkReplay lead={lead} from={SUN_PEEK_PICK} to={SUN_PEEK_WRITE} /> },
   { id: 'ink-win', family: 'Minigames', label: 'Phantom Ink: the word is found', subject: '.ink-board', dials: [],
     note: 'Bo types the last letter. A scrim dims the sets, the word spells out in brass a letter at a time, SUN WINS drops under it and the team’s names rise one after another, the writer with the pen.',
     render: (lead) => <InkReplay lead={lead} from={SUN_GUESSING('SNOWMA')} to={SUN_WON} /> },
