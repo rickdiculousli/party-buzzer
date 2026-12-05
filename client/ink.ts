@@ -186,6 +186,12 @@ export function inkLight(state: State, frame: MinigameFrame | null, now: number)
 
 export type LiveRow = { team: InkTeamName; row: number }
 
+export const LETTER_TYPE = 58
+export const SIGNAL_TYPE = 84
+export const letterAdvance = (type: number): number => type * 0.6 + 6
+export const signalType = (letters: number, width: number): number =>
+  Math.max(LETTER_TYPE, Math.min(SIGNAL_TYPE, Math.floor(((width - 14) / (letters + 1) - 6) / 0.6)))
+
 export function liveRow(view: TurnView, held: InkMissView | null): LiveRow | null {
   if (held) return { team: held.team, row: held.row }
   const s = view.step

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quantizePoint } from '../shared/protocol.ts'
-import { DRAFT_MS, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, inkLight, MISS_HOLD_MS, nowLine, stepLine, strokePath, teamCap, TOUCH_MS, liveRow } from './ink.ts'
+import { DRAFT_MS, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, inkLight, MISS_HOLD_MS, nowLine, stepLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
 import type { InkRowView, InkStepView, InkTeamName, MinigameFrame, State } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
 
@@ -190,4 +190,11 @@ test('the live row is the turn’s row while it is written or spelled, the peeke
     assert.equal(liveRow(view(step), null), null, step.at)
   }
   assert.deepEqual(liveRow(view({ at: 'choose', canRedraw: true }, 'moon'), { team: 'sun', row: 2, holder: 'jax', at: 0 }), { team: 'sun', row: 2 })
+})
+
+test('the monitor types a guess large and steps down so a long word still fits the row', () => {
+  assert.equal(signalType(2, 500), 84)
+  assert.equal(signalType(7, 500), 84)
+  assert.equal(signalType(9, 500), 71)
+  assert.equal(signalType(12, 500), 58)
 })
