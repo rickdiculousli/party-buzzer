@@ -158,8 +158,11 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   }, !preview)
   const open = preview?.open ?? opening.open
 
-  const ownMiss = useRef('')
-  if (round && isPenalty(round.award) && round.award?.name === state?.players.find((p) => p.id === playerId)?.name) ownMiss.current = round.questionId
+  const ownMiss = useRef(preview ? '' : (sessionStorage.getItem('ownMiss') ?? ''))
+  if (round && playerId && isPenalty(round.award) && round.award?.playerId === playerId && ownMiss.current !== round.questionId) {
+    ownMiss.current = round.questionId
+    if (!preview) sessionStorage.setItem('ownMiss', round.questionId)
+  }
   const team = state?.grouping === 'teams' ? state.teams.find((t) => t.id === key) : undefined
   const teamMissed = barred && team && ownMiss.current !== round?.questionId ? team.name : undefined
 
