@@ -69,7 +69,7 @@ function StandingRows({ rows }: { rows: SketchRow[] }) {
   const list = useRef<HTMLOListElement>(null)
   useFlip(list)
   const scores = rows.map((r) => r.score)
-  return <ol class="stack" ref={list}>
+  return <ol class="stack" ref={list} style={{ '--n': rows.length }}>
     {rows.map((r) => {
       const rank = rankOf(scores, r.score)
       return <li key={r.key} data-key={r.key} class="row fx-pop" style={{ borderLeftColor: r.color }}>

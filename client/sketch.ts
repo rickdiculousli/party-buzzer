@@ -140,6 +140,11 @@ export function wordSpans(text: string): { from: number; chars: string[] }[] {
   }).filter((span) => span.chars.length)
 }
 
+export const COUNT_AFTER_MS = 900
+export type TurnScores = { turn: string; start: Record<string, number>; before: Record<string, number> | null }
+export const holdScores = (held: TurnScores, turn: string, scores: Record<string, number>): TurnScores =>
+  held.turn === turn ? held : { turn, start: scores, before: held.turn ? held.start : null }
+
 export const rankOf = (scores: number[], score: number): number => score > 0 ? 1 + scores.filter((s) => s > score).length : 0
 const NAMED_UP_TO = 4
 

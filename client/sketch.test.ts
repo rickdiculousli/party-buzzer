@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { MinigameFrame, State } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
-import { allAbove, rightFrom, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, fmtTime, pushChat, rankOf, sketchLight, wordSpans, GOT_LIGHT_MS, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
+import { allAbove, rightFrom, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, fmtTime, holdScores, pushChat, rankOf, sketchLight, wordSpans, GOT_LIGHT_MS, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
@@ -130,6 +130,17 @@ test('a rank is shared by tied scores and given only to scores above zero', () =
   const scores = [98, 86, 86, 40, 0, 0]
   assert.deepEqual(scores.map((s) => rankOf(scores, s)), [1, 2, 2, 4, 0, 0])
   assert.deepEqual([0, 0, 0].map((s) => rankOf([0, 0, 0], s)), [0, 0, 0])
+})
+
+test('the next choosing state holds the points from before the last turn, and the first turn holds none', () => {
+  const none = { turn: '', start: {}, before: null }
+  const first = holdScores(none, 'm:0', { ada: 0, bo: 0 })
+  assert.equal(first.before, null)
+  const midTurn = holdScores(first, 'm:0', { ada: 98, bo: 0 })
+  assert.equal(midTurn, first)
+  const second = holdScores(midTurn, 'm:1', { ada: 98, bo: 40 })
+  assert.deepEqual(second.before, { ada: 0, bo: 0 })
+  assert.deepEqual(holdScores(second, 'm:2', { ada: 150, bo: 40 }).before, { ada: 98, bo: 40 })
 })
 
 test('blanks split into words that keep their place in the phrase', () => {

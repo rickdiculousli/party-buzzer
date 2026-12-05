@@ -621,6 +621,16 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.pick().wait(2).draw().misses(4)
       for (const id of game.guessers) game.wait(1).guess(id, game.word)
     }, SKETCH_CROWD),
+    sketch('sketch-drawing-two-left', 'Sketch drawing, four got it and two still guessing', (game) => {
+      game.pick().wait(2).draw().misses(5)
+      for (const id of game.guessers.slice(0, 4)) game.wait(2).guess(id, game.word)
+      game.misses(2)
+    }, SKETCH_CROWD.slice(0, 7)),
+    sketch('sketch-choosing-next', 'Sketch twelve players, the next drawer choosing after a turn', (game) => {
+      game.pick().wait(2).draw().misses(4)
+      for (const id of game.guessers.slice(0, 8)) game.wait(1).guess(id, game.word)
+      game.wait(80)
+    }, SKETCH_CROWD),
     build('sketch-results', 'Sketch results', sketchResults, at()),
     ...matchScenarios,
     ...pokerScenarios,

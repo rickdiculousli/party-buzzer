@@ -327,7 +327,7 @@ try {
           await film(`t${turn}-last-seconds-to-reveal`, board, 9000, 300)
           await shot(`t${turn}-reveal-timeup`)
         } else {
-          const end = film(last ? `t${turn}-last-reveal-to-results` : `t${turn}-reveal-all-to-next`, board, last ? 9500 : 7600, last ? 330 : 260)
+          const end = film(last ? `t${turn}-last-reveal-to-results` : `t${turn}-reveal-all-to-next`, board, last ? 9500 : 9400, last ? 330 : 260)
           await sleep(300)
           for (const conn of guessers.slice(1)) {
             play(conn, { kind: 'guess', text: word })

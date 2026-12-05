@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { InkStrokeView, SketchCorrect } from '../../shared/protocol.ts'
 import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchRail, SketchStandings } from '../SketchParts.tsx'
-import type { RevealTone } from '../sketch.ts'
+import { COUNT_AFTER_MS, type RevealTone } from '../sketch.ts'
 import type { Scenario } from './scenarios.tsx'
 
 const HOUSE: InkStrokeView[] = [
@@ -113,6 +113,23 @@ function Swap({ lead }: { lead: boolean }) {
   </main>
 }
 
+const BEFORE = [row('ada', 98), row('cy', 92), row('bo', 0), row('di', 0), row('eve', 0), row('fay', 0)]
+const AFTER = [row('cy', 190), row('fay', 177), row('ada', 98), row('eve', 60), row('bo', 0), row('di', 0)]
+
+function Release({ lead }: { lead: boolean }) {
+  const [counted, setCounted] = useState(false)
+  useEffect(() => {
+    setCounted(false)
+    if (lead) return
+    const timer = setTimeout(() => setCounted(true), COUNT_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [lead])
+  return <main class="board" style={{ height: '36rem' }}>
+    <section class="board__wall" />
+    {!lead && <SketchStandings title="Sketch points" rows={counted ? AFTER : BEFORE} join={false} />}
+  </main>
+}
+
 function LastSeconds({ lead }: { lead: boolean }) {
   return <Wall correct={[]} pulse={0} clock={useClock(lead)} />
 }
@@ -169,5 +186,14 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     subject: '.row',
     dials: [{ var: '--fx-pop-dur', label: 'Pop', min: 80, max: 1000, step: 10, unit: 'ms' }],
     render: (lead) => <Swap lead={lead} />,
+  },
+  {
+    id: 'sketch-points-release',
+    family: 'Sketch',
+    label: 'The next drawer chooses: the points catch up',
+    note: 'During a turn the points are off the wall. When the next drawer chooses, the list enters showing the points from before the turn just revealed (fx-pop), holds a beat, then counts up (ScoreChange) and re-sorts (useFlip). The reveal was the hit; this is the release. Under reduced motion the new points and order land at once.',
+    subject: '.row',
+    dials: [{ var: '--rank-slide-dur', label: 'Slide', min: 100, max: 1200, step: 10, unit: 'ms' }],
+    render: (lead) => <Release lead={lead} />,
   },
 ]
