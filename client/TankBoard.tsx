@@ -53,7 +53,7 @@ function Tank({ tank, angles, driver, gunner }: { tank: TankFrameTank; angles: A
   const { x, y } = tank.position
   return (
     <g class="tank-field__position" transform={`translate(${x} ${y})`} style={{ '--driver': driver, '--gunner': gunner }}>
-      {tank.dead ? <circle r="34" class="tank-base__scorch" /> : (
+      {tank.dead ? <><circle r="34" class="tank-base__scorch" /><circle r="36" class="tank-base__wreck" /></> : (
         <>
           <circle r="36" class="tank-base" />
           <circle r="36" pathLength={100} stroke-dasharray={`${tank.hp} 100`} transform="rotate(-90)" class="tank-base__gauge" />
@@ -182,9 +182,9 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
         <div class="tank-table">
           <Table path={path.current} low />
           <Ending state={state} />
+          {join && <JoinCode small />}
         </div>
       </div>
-      {join && <JoinCode small />}
     </main>
   )
 
