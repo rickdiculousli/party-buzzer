@@ -3038,7 +3038,8 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-now > .chip { grid-row: 1; grid-column: 2; }
 .ink-now__label { justify-self: start; font: 800 var(--t-md)/1 var(--display); text-transform: uppercase; letter-spacing: var(--track-label); color: var(--dim); }
 .ink-now__text { grid-column: 1 / -1; margin: 0; min-height: 2.4em; font: 600 var(--t-lg)/1.2 var(--display); color: var(--chalk); text-wrap: pretty; }
-.ink-now__miss { grid-column: 1 / -1; margin: 0; font-size: var(--t-sm); color: var(--chalk); }
+.ink-now__miss { grid-column: 1 / -1; grid-row: 2; margin: 0; font: 600 var(--t-lg)/1.2 var(--display); color: var(--chalk); }
+.ink-now:has(.ink-now__miss) .ink-now__text { min-height: 0; font-size: var(--t-md); color: var(--dim); }
 .ink-now__word { font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
 .ink-now__word .is-wrong { color: var(--tally); text-decoration: line-through; }
 .ink-now.is-mine { border: 2px solid var(--team); border-left-width: var(--s2); background: color-mix(in srgb, var(--team) 16%, var(--panel)); box-shadow: 0 0 1.25rem -0.25rem color-mix(in srgb, var(--team) 60%, transparent); }
