@@ -390,6 +390,10 @@ export function makeReviewScenarios(): ReviewScenario[] {
   const TURN13 = { bo: 4 / 42, cy: 34 / 42, fay: 4 / 42 }
   const CALLED = [...SHOVES, { player: 'cy', kind: 'allIn' as const, amount: 260 }]
   const RAN: Partial<PokerSeatView>[] = [{ folded: true, stack: 2030 }, up(HAND13, 'bo', { stack: 1200 }), up(HAND13, 'cy', { stack: 0, allIn: true }), { folded: true, stack: 2210 }, { folded: true, stack: 1940 }, up(HAND13, 'fay', { stack: 0, allIn: true })]
+  const HEADS_UP: Partial<PokerSeatView>[] = [{ busted: true, place: 5, stack: 0 }, { stack: 4410, bet: 40, sb: true, button: true }, { stack: 4470, bet: 80, bb: true },
+    { busted: true, place: 4, button: false, stack: 0 }, { busted: true, place: 3, sb: false, stack: 0 }, OUT6]
+  const H31 = { handNo: 31, street: 'preflop' as const, board: [], pots: [], sb: 40, bb: 80, feed: [
+    { id: 1, player: 'eve', kind: 'bust' as const, amount: 3 }, { id: 2, player: 'bo', kind: 'blind' as const, amount: 40 }, { id: 3, player: 'cy', kind: 'blind' as const, amount: 80 }] }
   const pokerScenarios = [
     pokerHand('poker-act', 'Poker, a player to act facing a bet', BET_ROUND, { ...BET_OVER, actBy: NOW + 21_000, nextLevelAt: NOW + 97_000 }, PRE7,
       { cy: { ...hole(HAND7, 'cy'), legal: FACING }, ada: {} }),
@@ -433,10 +437,11 @@ export function makeReviewScenarios(): ReviewScenario[] {
       [{ player: 'eve', kind: 'fold' }, { player: 'ada', kind: 'fold' }, { player: 'bo', kind: 'raise', amount: 130 }, { player: 'cy', kind: 'call', amount: 130 }, { player: 'di', kind: 'fold' },
         { player: 'cy', kind: 'check' }, { player: 'bo', kind: 'bet', amount: 150 }, { player: 'cy', kind: 'fold' }, { player: 'bo', kind: 'win', amount: 300 }]),
     pokerHand('poker-heads-up', 'Poker, heads-up is called',
-      [{ busted: true, place: 5, stack: 0 }, { stack: 4410, bet: 40, sb: true, button: true }, { stack: 4470, bet: 80, bb: true }, { busted: true, place: 4, button: false, stack: 0 }, { busted: true, place: 3, sb: false, stack: 0 }, OUT6],
-      { handNo: 31, phase: 'deal', street: 'preflop', board: [], pots: [], sb: 40, bb: 80, phaseEnds: NOW + 1_200, nextLevelAt: NOW + 412_000, feed: [
-        { id: 1, player: 'eve', kind: 'bust', amount: 3 }, { id: 2, player: 'bo', kind: 'blind', amount: 40 }, { id: 3, player: 'cy', kind: 'blind', amount: 80 }] }, [],
+      HEADS_UP, { ...H31, phase: 'deal', phaseEnds: NOW + 1_200, nextLevelAt: NOW + 412_000 }, [],
       { eve: { place: 3 }, bo: { hole: ['Td', '8c'] } }),
+    pokerHand('poker-heads-up-dealt', 'Poker, the heads-up hand dealt with the small blind to act',
+      HEADS_UP, { ...H31, actor: 'bo', actBy: NOW + 30_000, nextLevelAt: NOW + 410_500 }, [],
+      { bo: { hole: ['Td', '8c'], legal: { canCheck: false, call: 40, canRaise: true, canAllIn: true, minTo: 160, maxTo: 4450 } } }),
     pokerHand('poker-late-joiner', 'Poker, a player who joined after the match began watches from the rail', BET_ROUND, { ...BET_OVER, actBy: NOW + 21_000, nextLevelAt: NOW + 97_000 }, PRE7,
       { gus: {} }, EIGHT.slice(0, 7)),
     pokerHand('poker-first-hand', 'Poker, the first hand with a free check for the big blind',

@@ -224,7 +224,7 @@ test('review scenarios cover the main board and phone moments', async () => {
     'poker-ready',
     'poker-results',
     'poker-act', 'poker-clock', 'poker-clock-last', 'poker-all-in', 'poker-runout', 'poker-runout-turn', 'poker-runout-river', 'poker-showdown',
-    'poker-win', 'poker-split', 'poker-bust', 'poker-muck', 'poker-heads-up', 'poker-late-joiner', 'poker-first-hand',
+    'poker-win', 'poker-split', 'poker-bust', 'poker-muck', 'poker-heads-up', 'poker-heads-up-dealt', 'poker-late-joiner', 'poker-first-hand',
     'lobby-empty',
     'lobby-crowd',
     'lobby-own-pulse',
