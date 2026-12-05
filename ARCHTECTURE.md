@@ -203,7 +203,10 @@ reactions and level/turn deadlines. Dropped catch-up time also forces a frame to
 rebase browser deadlines. Every hello receives its current role frame, including
 private phone data only for that player. A secret rides only the frames of a
 role that may know it (Poker cards once face up, Sketch's word at the reveal,
-Ink's secret to its writers). Heavy fields (Sketch strokes, the Ink pad, Tank
+Ink's secret to its writers). A frame also carries the facts a surface would
+otherwise have to infer from an earlier frame: Sketch's points for each right
+guess and the drawer's payout, and Ink's last wrong letter with its time, so a
+board that loads mid-turn agrees. Heavy fields (Sketch strokes, the Ink pad, Tank
 cover) ride a frame when they change and once a second, so a surface that
 missed one recovers within a second. Poker's browser shot ring, level clock
 and final-second tick cues run locally between pushes; they never rerender the

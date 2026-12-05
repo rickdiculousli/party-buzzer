@@ -345,7 +345,7 @@ export type InkInput =
 export type SketchStep = 'choosing' | 'drawing' | 'reveal' | 'over'
 export type SketchEnd = 'all' | 'timeup' | 'pass'
 export type SketchMiss = { seq: number; player: PlayerId; text: string }
-export type SketchCorrect = { seq: number; player: PlayerId; ms: number }
+export type SketchCorrect = { seq: number; player: PlayerId; ms: number; points: number }
 
 export type SketchShared = {
   step: SketchStep
@@ -359,6 +359,7 @@ export type SketchShared = {
   misses: SketchMiss[]
   correct: SketchCorrect[]
   end: SketchEnd | null
+  drawerPoints: number
   scores: Record<PlayerId, number>
   word: string | null
 }
@@ -489,7 +490,7 @@ export type InkRoster = Record<InkTeamName, { writer: PlayerId; guessers: Player
 export type InkStepView =
   | { at: 'choosing' }
   | { at: 'peekPick'; targets: string[] }
-  | { at: 'peekWrite'; team: InkTeamName; row: number }
+  | { at: 'peekWrite'; team: InkTeamName; row: number; from: number }
   | { at: 'choose'; canRedraw: boolean }
   | { at: 'offer' }
   | { at: 'keep' }
@@ -507,7 +508,10 @@ export type InkShared = {
   discard: Record<InkTeamName, string[]>
   deck: number
   secret: string | null
+  miss: InkMissView | null
 }
+
+export type InkMissView = { team: InkTeamName; row: number; holder: PlayerId; at: number }
 
 export type InkCardView = { id: number; text: string }
 
