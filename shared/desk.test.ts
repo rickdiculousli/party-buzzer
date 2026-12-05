@@ -181,6 +181,8 @@ test('desk: a title card is named on a block at rest and in a waiting match, and
   assert.deepEqual(band(s), { label: 'Title card', sub: 'Tug of war' })
   assert.deepEqual([cast.column, cast.rows.map((r) => [r.key, r.score, r.tag?.text])], ['ready', [['a', null, 'not ready'], ['b', null, 'ready'], ['c', null, 'not ready']]], 'while the room readies the rows stand in join order with no score')
   assert.equal(nowOf(s).then, 'Starting now takes Ada and Cy in as they are.', 'in the rows\' order')
+  s.autoplay.on = false
+  assert.deepEqual(deskCastOf(s, null).rows.map((r) => [r.key, r.score]), [['b', 200], ['c', 100], ['a', 0]], 'a waiting match that asks no Ready keeps the score order')
 })
 
 test('desk: the scores beat is a wait named by its headline whose clock names what the board shows at zero, and Space holds the next step once it has run out', () => {

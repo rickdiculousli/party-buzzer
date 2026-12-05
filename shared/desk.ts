@@ -578,7 +578,7 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null, unit?: stri
     .sort((a, b) => {
       const [g, h] = [block(a), block(b)]
       if (live && g !== h) return g - h
-      if (lobby) return 0
+      if (readying) return 0
       const [x, y] = live ? [a.score ?? -Infinity, b.score ?? -Infinity] : [scored(a.key), scored(b.key)]
       return x === y ? (a.sideKey ?? a.side ?? '').localeCompare(b.sideKey ?? b.side ?? '') : y > x ? 1 : -1
     })
