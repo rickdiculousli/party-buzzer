@@ -18,7 +18,7 @@ export const REFUSAL_TEXT: Record<Refusal, string> = {
   'unpicked': 'Someone connected has not picked a team yet.',
   'team-too-small': 'Each team needs at least two players.',
   'ink-cards': 'Phantom Ink needs packs/phantom-ink.txt with at least 16 P: prompts and one W: word card.',
-  'too-few-players': 'Sketch needs at least two players.',
+  'too-few-players': 'This game needs at least two players.',
   'sketch-words': 'Sketch needs packs/sketch-words.txt with at least three words per player.',
   'no-choice': 'No choice question is taking picks.',
   'no-guessing': 'No closest question is taking guesses.',
@@ -27,6 +27,7 @@ export const REFUSAL_TEXT: Record<Refusal, string> = {
   'introduction-active': 'The introduction is up — press Continue first.',
   'reading-active': 'The reader is running — stop it first.',
   'duel-active': 'A duel is open — finish or cancel it first.',
+  'duel-nominating': 'The duel has no pair yet — seat two or cancel it first.',
 }
 
 export function actionFeedback(action: HostAction['a'] | 'loadSetlist', result: ActionResult): string | null {
@@ -91,29 +92,6 @@ export function lockedNames(state: State): string[] {
       state.players.find((p) => p.id === k)?.name ??
       '?',
   )
-}
-
-export function eligibleForDuel(state: State) {
-  return state.players.filter((p) => p.connected && (state.grouping !== 'teams' || !!p.teamId))
-}
-
-export function willSeat(state: State): [ScoreKey, ScoreKey] | null {
-  const duel = state.duel
-  const rule = state.duelRules.find((r) => r.id === duel?.rule)
-  if (!duel || duel.seated || rule?.resolve !== 'votes') return null
-
-  const eligible = new Set(eligibleForDuel(state).map((p) => p.id))
-  const teamOf = (id: string) => state.players.find((p) => p.id === id)?.teamId
-  const ranked = duel.pool
-    .filter((e) => e.votes.length > 0 && eligible.has(e.playerId))
-    .sort((a, b) => b.votes.length - a.votes.length)
-    .map((e) => e.playerId)
-
-  const first = ranked[0]
-  if (!first) return null
-  if (state.grouping !== 'teams') return ranked[1] ? [first, ranked[1]] : null
-  const second = ranked.find((id) => id !== first && teamOf(id) !== teamOf(first))
-  return second ? [first, second] : null
 }
 
 export function packLabel(state: State, pack: string): string {

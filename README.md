@@ -385,9 +385,21 @@ Restart begins with an idle round and disconnected players until they reconnect.
 It does not resume a question, answer deadline, audio, or the reader's per-pack
 cursor. A saved setlist position is not a complete playback checkpoint.
 
-Undo keeps up to 20 applied host-action snapshots in memory. It preserves live
-connections and newly joined players, stops automated reading, and invalidates
-old answer attempts. A restored settled leader can be judged manually; an
+Undo keeps up to 20 applied host-action snapshots in memory, each with a label
+the host desk shows beside the Undo button (`Correct · Bea +100`). Repeated
+edits of one setting (the value, one score, one player's name, the answer
+window, choice or reveal time, autoplay on or off) share one step, so one Undo
+takes back the whole run; a buzz or any other change between two edits keeps
+them as separate steps. Undo preserves live connections and newly joined players, stops
+automated reading, and invalidates old answer attempts. Each restored player's
+lamp follows whether a socket for them is open, so undoing a removal brings
+back a connected phone lit. A removed player's phone stays connected but its
+buzzes, picks, votes and other input are dropped. Removal holds through a
+reconnect or a reload: the phone returns to the join screen, and only a tap on
+Join there brings the player back, under the same id with a score of 0. A
+restart of the server forgets who was removed. A player off the roster scores
+nothing, so a verdict or match result for a removed player changes no score. A
+restored settled leader can be judged manually; an
 unfinished collection reopens because its original timers and packets are gone.
 Refused actions and unchanged settings do not consume an undo step. Playback
 controls and other runtime updates are not all undoable.

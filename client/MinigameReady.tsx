@@ -1,8 +1,8 @@
 import type { ClientMsg, PlayerId, State } from '../shared/protocol.ts'
+import { readyAsked } from '../shared/legality.ts'
 
 export function readyShown(state: State, playerId: PlayerId | null): boolean {
-  const session = state.minigame
-  return state.autoplay.on && !!session && session.phase === 'ready' && session.id !== 'poker' && !!playerId
+  return readyAsked(state) && !!playerId
 }
 
 export function MinigameReady({ state, playerId, send }: {

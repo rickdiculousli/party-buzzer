@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { DuelRuleInfo, DuelState, HostAction, PlayerId, State } from '../shared/protocol.ts'
 import { Votes } from './Votes.tsx'
-import { REFUSAL_TEXT, eligibleForDuel, willSeat as seatPrediction } from './ui.ts'
+import { REFUSAL_TEXT } from './ui.ts'
+import { eligibleForDuel, willSeat as seatPrediction } from '../shared/go.ts'
 import { refuses } from '../shared/legality.ts'
 
 const teamOf = (state: State, id: PlayerId) => state.players.find((p) => p.id === id)?.teamId
@@ -30,7 +31,7 @@ function closeBlockReason(
   return null
 }
 
-export function DuelPanel({ state, act }: { state: State; act: (a: HostAction) => void }) {
+export function DuelPanel({ state, act, seatLit }: { state: State; act: (a: HostAction) => void; seatLit: boolean }) {
   const [pick, setPick] = useState<PlayerId[]>([])
   const duel = state.duel
   const name = (id: PlayerId) => state.players.find((p) => p.id === id)?.name ?? '?'
@@ -125,7 +126,7 @@ export function DuelPanel({ state, act }: { state: State; act: (a: HostAction) =
       <div class="host__minor" style={{ marginTop: 'var(--s2)' }}>
         {rule?.resolve !== 'host' && (
           <button
-            class="btn btn--primary"
+            class={seatLit ? 'btn btn--primary' : 'btn'}
             disabled={!!closeReason || !!closeRefusal}
             onClick={() => act({ a: 'closeDuel' })}
           >

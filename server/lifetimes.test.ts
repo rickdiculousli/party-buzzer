@@ -37,6 +37,7 @@ const lifetimes = {
   minigame: { undo: 'yes', disk: 'reset', phone: 'full' },
   arrival: { undo: 'yes', disk: 'no', phone: 'full' },
   night: { undo: 'yes', disk: 'yes', phone: 'none' },
+  desk: { undo: 'no', disk: 'no', phone: 'none' },
 } satisfies Record<keyof State, Lifetime> as Record<keyof State, Lifetime>
 
 function everyField(): State {
@@ -84,6 +85,7 @@ function everyField(): State {
       points: 100, hit: true, source: 'buzz', reactionMs: 300,
     }],
   }
+  state.desk = { undo: ['Correct · Ada +100'] }
   return state
 }
 

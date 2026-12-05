@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { etagOf, sameEtag, startServer } from './index.ts'
+import { etagOf, packMediaFile, sameEtag, startServer } from './index.ts'
 
 test('a static file carries a checksum etag: an unchanged file answers 304 with no body, a changed one is sent whole', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'buzzer-static-'))
@@ -45,4 +45,12 @@ test('if-none-match is read as a list, with or without the weak mark', () => {
   assert.equal(sameEtag('"a", W/"b"', '"b"'), true)
   assert.equal(sameEtag('"a"', '"b"'), false)
   assert.equal(sameEtag(undefined, '"b"'), false)
+})
+
+test('pack media serves a pack image and refuses the pack text, which holds the answers, and any path out of the folder', () => {
+  assert.equal(packMediaFile('images/camel.svg'), 'images/camel.svg')
+  assert.equal(packMediaFile('sample.txt'), null)
+  assert.equal(packMediaFile('pack.json'), null)
+  assert.equal(packMediaFile('../secret.png'), null)
+  assert.equal(packMediaFile('images/../../secret.png'), null)
 })

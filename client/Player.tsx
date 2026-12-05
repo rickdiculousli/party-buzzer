@@ -208,14 +208,17 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
         for (const t of s.getTracks()) t.stop()
       })
       .catch(() => {})
-    if (returning) send({ t: 'hello', role: 'player', name: trimmed })
+    if (returning) send({ t: 'hello', role: 'player', playerId: playerId ?? undefined, name: trimmed, rejoin: removed })
     setReady(true)
   }
+
+  const removed = !preview && !!state && !!playerId && !state.players.some((p) => p.id === playerId)
+  const joining = !ready || removed
 
   const sheet = useRef<HTMLFormElement>(null)
   useEffect(() => {
     const view = window.visualViewport
-    if (preview || ready || !view) return
+    if (preview || !joining || !view) return
     const fit = () => {
       if (view.height > 0) sheet.current?.style.setProperty('--vvh', `${view.height}px`)
       sheet.current?.toggleAttribute('data-short', view.height < SHORT_PX)
@@ -223,9 +226,9 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     fit()
     view.addEventListener('resize', fit)
     return () => view.removeEventListener('resize', fit)
-  }, [ready, preview])
+  }, [joining, preview])
 
-  if (!ready) {
+  if (joining) {
     const typed = name.trim()
     return (
       <form class="join" ref={sheet} onSubmit={(e) => { e.preventDefault(); join() }}>
@@ -245,7 +248,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           id="phone:join"
           look={typed ? 'primary' : 'waiting'}
           label={returning && typed ? `Play as ${typed}` : 'Join the game'}
-          sub={!typed ? 'Type your name to join' : returning ? 'Your score is waiting. Tap to turn the sound on' : 'Tap to join and turn the sound on'}
+          sub={!typed ? 'Type your name to join' : removed ? 'The host removed you. Tap to join again' : returning ? 'Your score is waiting. Tap to turn the sound on' : 'Tap to join and turn the sound on'}
           live={!!typed}
           quiet
           submit

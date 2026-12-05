@@ -20,13 +20,13 @@ test('fragment completion closes the configured power once and the host gets sta
   t.mock.method(Date, 'now', () => now)
   const { state, hub } = rig({ powerAfterFragment: 2 })
   const questionId = state.round.questionId
-  assert.deepEqual(hub.viewFor(host).game.status, { label: 'Power open', tone: 'active' })
+  assert.deepEqual(hub.viewFor(host).game.status, { label: 'Power open', tone: 'active', headline: 'Power open · correct buzz worth 150' })
   hub.fragmentEnded(questionId, 1)
   assert.deepEqual(state.game.moduleState, { powerEndsAt: undefined })
   now = 2000
   hub.fragmentEnded(questionId, 2)
   assert.deepEqual(state.game.moduleState, { powerEndsAt: 2000 })
-  assert.deepEqual(hub.viewFor(host).game.status, { label: 'Power ended', tone: 'inactive' })
+  assert.deepEqual(hub.viewFor(host).game.status, { label: 'Power ended', tone: 'inactive', headline: 'Power ended · correct buzz worth 100' })
   now = 3000
   hub.fragmentEnded(questionId, 3)
   assert.deepEqual(state.game.moduleState, { powerEndsAt: 2000 }, 'later fragments cannot move the cutoff')
@@ -40,10 +40,10 @@ test('stale and post-verdict completion cannot modify the current question', () 
   const oldQuestion = state.round.questionId
   hub.dispatch({ a: 'arm' })
   hub.fragmentEnded(oldQuestion, 1)
-  assert.deepEqual(hub.viewFor(host).game.status, { label: 'Power open', tone: 'active' })
+  assert.deepEqual(hub.viewFor(host).game.status, { label: 'Power open', tone: 'active', headline: 'Power open · correct buzz worth 150' })
   state.round.phase = 'IDLE'
   hub.fragmentEnded(state.round.questionId, 1)
-  assert.deepEqual(hub.viewFor(host).game.status, { label: 'Power open', tone: 'active' })
+  assert.deepEqual(hub.viewFor(host).game.status, { label: 'Power open', tone: 'active', headline: 'Power open · correct buzz worth 150' })
 })
 
 test('disabled powers and trivia require no reader-specific behavior', () => {

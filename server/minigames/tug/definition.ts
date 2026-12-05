@@ -1,4 +1,5 @@
 import type { MinigameDefinition, Clock } from '../definition.ts'
+import { START_RULES } from '../../../shared/legality.ts'
 import { createTugWorld, pull, stepTug, TUG_STEP_MS, tugFinished, tugPresence, tugResults, type TugWorld } from './world.ts'
 
 const shared = (world: TugWorld, clock: Clock) => ({
@@ -14,7 +15,7 @@ export const tug: MinigameDefinition<TugWorld> = {
   create: (_seed, participants, options, _lobby, room = { grouping: 'solo', players: [], teams: [], scores: {} }) => ({
     world: createTugWorld({ participants, room, durationSec: options.durationSec, value: options.value }),
   }),
-  startable: (_lobby, connected) => connected.length < 2 ? 'too-few-players' : null,
+  startable: START_RULES.tug,
   classify: (input) => (input as { kind?: unknown } | null)?.kind === 'pull' ? 'continuous' : null,
   apply(world, playerId) {
     pull(world, playerId)
@@ -31,6 +32,12 @@ export const tug: MinigameDefinition<TugWorld> = {
     return { ...shared(world, clock), side: puller.side, pull: Math.round(puller.pull) }
   },
   results: tugResults,
+  hostStatus: (world) => [{
+    text: world.endedAtMs === undefined
+      ? `${world.sides[0].name} v ${world.sides[1].name}`
+      : world.winner == null ? 'Level' : `${world.sides[world.winner].name} wins`,
+    role: 'headline',
+  }],
   hostRows: (world) => Object.entries(world.pullers).map(([id, puller]) =>
     ({ players: [id], score: Math.round(puller.pull), word: world.sides[puller.side].name })),
 }

@@ -1,4 +1,4 @@
-import type { HostRow, MinigameCheckpoint, MinigameInputAck, MinigameLobby, MinigameResult, PlayerId, State, TankCrew } from '../../shared/protocol.ts'
+import type { HostRow, HostStatusLine, MinigameCheckpoint, MinigameInputAck, MinigameLobby, MinigameResult, PlayerId, State, TankCrew } from '../../shared/protocol.ts'
 import type { Refusal } from '../../shared/legality.ts'
 
 export type InputOutcome =
@@ -31,7 +31,7 @@ export type MinigameDefinition<W> = {
   checkpoint?(world: W): MinigameCheckpoint | null
   resume?(data: unknown, options: Record<string, number>): { world: W; participants: PlayerId[] }
   presence?(world: W, connected: PlayerId[]): void
-  hostStatus?(world: W, clock: Clock): { text: string; until?: number }[]
+  hostStatus?(world: W, clock: Clock): HostStatusLine[]
   hostRows?(world: W, clock: Clock): HostRow[]
 }
 

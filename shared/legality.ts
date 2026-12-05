@@ -1,6 +1,6 @@
 import { isPenalty } from './protocol.ts'
 import { arrivalBlocksPlay } from './arrival.ts'
-import type { HostAction, State } from './protocol.ts'
+import type { HostAction, InkTeamName, MinigameId, MinigameLobby, PlayerId, State } from './protocol.ts'
 
 export type Refusal =
   | 'not-idle'
@@ -26,6 +26,31 @@ export type Refusal =
   | 'introduction-active'
   | 'reading-active'
   | 'duel-active'
+  | 'duel-nominating'
+
+export function teamMembers(lobby: MinigameLobby, connected: PlayerId[], team: InkTeamName): PlayerId[] {
+  return connected.filter((id) => lobby.teams[id] === team)
+}
+
+export function lobbyStartable(lobby: MinigameLobby, connected: PlayerId[]): Refusal | null {
+  if (connected.some((id) => !lobby.teams[id])) return 'unpicked'
+  if (teamMembers(lobby, connected, 'sun').length < 2 || teamMembers(lobby, connected, 'moon').length < 2) return 'team-too-small'
+  return null
+}
+
+const twoOrMore = (_lobby: MinigameLobby, connected: PlayerId[]): Refusal | null => connected.length < 2 ? 'too-few-players' : null
+
+export function readyAsked(state: State): boolean {
+  const session = state.minigame
+  return state.autoplay.on && session?.phase === 'ready' && session.id !== 'poker'
+}
+
+export const START_RULES: Partial<Record<MinigameId, (lobby: MinigameLobby, connected: PlayerId[]) => Refusal | null>> = {
+  ink: lobbyStartable,
+  sketch: twoOrMore,
+  poker: twoOrMore,
+  tug: twoOrMore,
+}
 
 export function refuses(s: State, a: HostAction): Refusal | null {
   const r = s.round
@@ -39,7 +64,8 @@ export function refuses(s: State, a: HostAction): Refusal | null {
 
   switch (a.a) {
     case 'arm':
-      return arrivalBlocksPlay(s) ? 'introduction-active' : null
+      if (arrivalBlocksPlay(s)) return 'introduction-active'
+      return s.duel && !s.duel.seated ? 'duel-nominating' : null
 
     case 'correct':
     case 'wrong':
@@ -94,8 +120,12 @@ export function refuses(s: State, a: HostAction): Refusal | null {
       if (arrivalBlocksPlay(s)) return 'introduction-active'
       return idle ?? (s.minigame?.phase === 'playing' || s.minigame?.phase === 'countdown' ? 'not-idle' : null)
 
-    case 'startMinigame':
-      return s.players.some((player) => player.connected) ? null : 'no-players'
+    case 'startMinigame': {
+      const connected = s.players.filter((player) => player.connected).map((player) => player.id)
+      if (!connected.length) return 'no-players'
+      const mg = s.minigame
+      return mg?.phase === 'ready' ? START_RULES[mg.id]?.(mg.lobby ?? { teams: {}, volunteers: [], ready: [] }, connected) ?? null : null
+    }
     case 'cancelMinigame':
     case 'closeMinigame':
       return null

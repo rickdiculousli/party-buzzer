@@ -1871,6 +1871,59 @@ a server with no transcriber.
 
 Sound, haptics and feel under a thumb are not captured.
 
+## tools/qa/desk.ts
+
+The host desk through a whole night, shot at every state a host passes
+through, for a critic who cannot sit at the laptop.
+
+  node tools/qa/desk.ts                            # every stage, into .qa/desk/
+  node tools/qa/desk.ts --only first,round,duel    # `first` joins the players, keep it
+  node tools/qa/desk.ts --sizes 1280x800,1440x900 --out .qa/desk-after
+
+Builds the client into a private directory (`--no-build` serves `dist/`),
+starts its own server on a spare port with a throwaway state file and a copy
+of `setlists/`, and opens one `/host` page per size beside a 1280x720 board.
+The first desk page is driven by real clicks and keys (Space, W, C, N, Z, the
+tabs, the Games folds, the setlist loader); five bot players press, vote and
+ready up through real sockets. The minigame stages run the `sim-*` tools
+against that server and shoot the desk at each phase change.
+
+Stages, for `--only`: `first` (empty desk, each tab, lobby, idle), `round`
+(arm, buzzes, judging, an award and the undo label naming it, a miss and its
+rebound, two value steps taken back by one Z, a stall), `choice`, `duel` (Space
+pressed while the duel has no pair, votes, seating, a faceoff), `players`
+(remove, Z on the Players tab, the roster's own Undo line, a removed player's
+buzz, teams),
+`read`, `refused` (a start the server would refuse, dimmed with its reason
+before a press), `bow` (launched by hand from
+Games), `tug`, `tank`, `sketch`, `ink`, `poker`, `setlist` (build, load, run
+to the finale).
+
+Per state it writes `NN-<state>.<size>.png` (what fits the window),
+`NN-<state>.full.png` (the whole page of the first size),
+`NN-<state>.board.png` (the board at the same instant), and one row in
+`states.json`: page height, the status line, and every visible button with
+whether it is disabled, lit and below the fold. A stage that fails is logged
+and the tour carries on.
+
+Phantom Ink runs on `packs/ink-sample.txt` (`INK_SAMPLE=1` is set for the
+tour's server). The reader has no voice off macOS, so `read` shows the desk
+with fragments arriving at once. A desk that has lost its server is not shot.
+Timing, sound and how the keys feel still need a person.
+
+## tools/qa/sheet.ts
+
+Captioned contact sheets from screenshots already on disk.
+
+  node tools/qa/sheet.ts --spec cache/desk/sheets.json
+
+The spec is a list of sheets: `{ "out", "title", "cols", "width", "frames" }`,
+each frame `{ "img", "caption", "inset", "fold" }`. Paths resolve from the
+spec file's directory. `cols` defaults to 2 and `width` to 2000 px; six frames
+of a desk at two columns stay readable. `fold` draws a dashed line at that
+pixel row of a whole-page shot, to show what a window of that height cuts off;
+`inset` lays a second image over the frame's bottom-right corner.
+
 ## tools/qa/link.ts
 
 The phone's and board's connection to the server, checked in a real browser.

@@ -1,13 +1,15 @@
 import type { PlayerId, Reveal, Round, ScoreKey, State } from './protocol.ts'
 
 type Roster = Pick<State, 'players' | 'grouping'>
+type Scored = Pick<State, 'players' | 'teams' | 'scores'>
 
 export function scoreKey(state: Roster, playerId: PlayerId): ScoreKey {
   const player = state.players.find((p) => p.id === playerId)
   return state.grouping === 'teams' && player?.teamId ? player.teamId : playerId
 }
 
-export function bump(state: Pick<State, 'scores'>, key: ScoreKey, delta: number): void {
+export function bump(state: Scored, key: ScoreKey, delta: number): void {
+  if (!state.players.some((p) => p.id === key) && !state.teams.some((t) => t.id === key)) return
   state.scores[key] = (state.scores[key] ?? 0) + delta
 }
 

@@ -218,6 +218,7 @@ function Reading({ state, act }: { state: State; act: Act }) {
 
 export function HostPlayers({ state, act }: { state: State; act: Act }) {
   const step = state.round.value
+  const removal = state.desk?.undoStep === 'kick' ? state.desk.undo[0] : null
   return (
     <>
       <section>
@@ -258,6 +259,12 @@ export function HostPlayers({ state, act }: { state: State; act: Act }) {
               </button>
             </div>
           ))
+        )}
+        {removal && (
+          <div class="host__player host__removed">
+            <span class="muted">{removal}</span>
+            <button class="btn btn--ghost" onClick={() => act({ a: 'undo' })}>Undo</button>
+          </div>
         )}
       </section>
 

@@ -48,10 +48,11 @@ are objects in the same process as `Hub`. The composition root is
 | Gameplay framework | `server/items.ts`, `duel.ts`, `setlist.ts`, `eligibility.ts` | Inventories/effects, seating, block progression, effect and mode eligibility |
 | Mode rules | `server/modes/` | Static registry, options, mode memory, scoring hooks and host status |
 | Persistence projections | `server/snapshot.ts` | Separate undo data from durable disk data; restore invariants |
+| Undo labels | `server/undo.ts` | Name each undo step and say which steps join one run |
 | Playback | `server/reader.ts`, `speech.ts`, `align.ts` | Pack preparation, cancellation, playback, reveal boundaries and autoplay |
 | Spoken judging | `server/judge.ts`, `stt.ts`, `match.ts` | Attempt-scoped answers, local transcription, matching and verdict |
-| Shared contracts | `shared/protocol.ts`, `legality.ts`, `scoring.ts`, `modes/types.ts` | Messages, state types, host legality and reusable rule primitives |
-| Shared presentation | `shared/wall.ts` | Pure semantic moments and wall/phone projections |
+| Shared contracts | `shared/protocol.ts`, `legality.ts`, `go.ts`, `scoring.ts`, `modes/types.ts` | Messages, state types, host legality, the host's next step and reusable rule primitives |
+| Shared presentation | `shared/wall.ts`, `shared/desk.ts` | Pure semantic moments and wall/phone projections; the host desk's "on the board" projection |
 | Browser runtime | `client/useSocket.ts`, `link.ts`, `useReveal.ts`, `sound.ts` | Connection/clock lifecycle, reveal timing and browser audio |
 | Browser surfaces | `client/Host.tsx`, `Player.tsx`, `Board.tsx` | Role-specific controls and rendering |
 | Local instruments | `tools/`, `client/anim/`, `client/bench/`, `client/review/`, `vite.config.ts`, `vite.review.config.ts` | Simulations, trace analysis, visual/audio tuning, loudness standard, QA evidence (`tools/qa/`: kinematics, sound character, filmstrips, the link check), the sound bench (`tools/qa/bench.ts`: real-engine renders, metrics, pictures, rules and takes, auditioned at `/bench.html`), the band renderer (`tools/band/`: Strudel charts to committed WAVs), frozen-state review and Codex delivery |
@@ -142,15 +143,40 @@ Refused and unchanged actions do not spend history, cancel timers, or broadcast.
 The host receives an explicit result; setlist file loading can also report a
 failed result. Undo has its own restoration path inside dispatch.
 
+Undo history is private to the Hub: up to 20 entries of a game snapshot and a
+label, named by the pure `undoLabel` in `server/undo.ts`. An applied edit of the
+setting the newest entry changed (`mergeKey`: the value, one score key, one
+player's name, the answer window, choice or reveal time, autoplay on or off)
+keeps that entry's snapshot and only renames it, so one undo takes back the
+whole run. The merge applies only when no other change (a buzz, a join, a
+timer) reached `changed()` since that entry's own step; otherwise the edit is a
+new entry, so the earlier snapshot never swallows what happened in between.
+
 Not every message is a host action. The `act` route also handles player items,
 duel participation, reader controls, file operations, module operations, and
 runtime publications such as fragments, revealed answers, and judge windows.
 Those paths do not automatically inherit dispatch acknowledgments or undo.
 Items, duel entry, picks and guesses are the only acts a player may send; every
 other act is host-scoped (the Reader and Judge connect as host), so a phone can
-never reveal a fragment or close a window for itself. A compound setting
-(`setSetlist`, `setAutoplay`) is always sent whole, so one edit is one undo
-step and the server merges nothing. The `sound` act is the exception on both
+never reveal a fragment or close a window for itself. A phone's socket stays
+bound to its player id after a `kick`, so an undo of the removal restores a
+connected player; while the id is off the roster, `Hub.handle` drops every
+message from that socket except `hello` and `ping`. The Hub remembers removed
+ids in memory: a `hello` carrying one binds the socket and sends state without
+seating the player, unless it carries `rejoin`, which the phone sets only from
+its join screen. `bump` in `shared/scoring.ts` scores only a key on the roster
+(a player or a team), so no path can score a removed player. `kick` takes the
+player off the roster and their score, and leaves every running record alone,
+so until it ends a removed player still holds: their place in the current buzz
+order (`round.order`, which a verdict can still name in `round.award` while
+scoring zero), a duel seat (`duel.seated` and `round.buzzable`, until the duel
+is resolved or cancelled; an unseated nominee's pool entry stays, and
+`willSeat` skips it because only connected roster players are eligible), and
+their seat in a running match (`minigame.participants` and the world's seat;
+Tug and Poker's `presence` count them as away, so Poker's shot clock runs short
+for them, and their match result scores zero). A compound setting
+(`setSetlist`, `setAutoplay`) is always sent whole, so the server merges no
+partial values. The `sound` act is the exception on both
 counts: the host and the board may send it, and it carries a partial
 `SoundSettings` that the server sanitises (volume clamped to 0..1) and merges
 into `State.sound`. An unchanged result is not published, and the act is
@@ -197,8 +223,19 @@ Start, a session holding a checkpoint calls `resume` instead of `create`, and
 `resume` names the participants. The disk snapshot needs no special case: its
 reset of a playing match spreads the session, so the checkpoint rides along.
 `presence` hands the definition the connected player ids before each pump's
-steps. `hostStatus` returns lines for the host desk, stored in
-`state.minigame.status` when they change. Every minigame also
+steps. `hostStatus` returns lines for the host desk (`HostStatusLine`), stored
+in `state.minigame.status` when they change. Every minigame has one: its
+`headline` line says what the room is watching in about 48 characters, from
+facts every role has, and names players by id in `players`, which the desk
+projection resolves to names ahead of the text; a `clock` line is a deadline
+the desk shows (Poker's blinds, Sketch's turn), and a timed
+match without one shows its match clock. A status line changes only on an
+event of the match (a hit, a turn, a hand), never with a quantity that moves
+every step: each change is a full state broadcast and a save, so Tug of war's
+headline names the two sides and its winner, and the moving flag stays in the
+frame. A new minigame adds a headline the same way and a test
+in `server/minigames/headlines.test.ts`. A mode's `hostStatus` may add a
+`headline` to its `ModeStatus` the same way. Every minigame also
 has `hostRows`, the live match for the desk: a row per player, crew or team,
 with an optional score and word. Rows are never state; they ride the host's own
 frame at the board's cadence, and the desk adds each player's colour and lamp. Poker checkpoints at the start of
@@ -332,7 +369,16 @@ built and serialised once, however many sockets hold the role, and leave
 without the ledger; every phone gets its own:
 
 - Host and board receive the full buzz order and reader progress. Only the host
-  receives computed `game.status` from the current mode's `hostStatus` hook.
+  receives computed `game.status` from the current mode's `hostStatus` hook,
+  and `desk`, the host-only `DeskView` built in one place in `viewFor`: the
+  newest three undo labels, newest first, and `question`, the pack question
+  the Reader is reading or judging (`now`), or else the next one in the pack it
+  would read: its fragments, how many the reader has started (`read`), the
+  answer, and a choice question's options and right one or a closest
+  question's true number. The Reader's `deskQuestion()` is the read accessor;
+  it parses a pack the Reader has not loaded yet without rendering it. `desk`
+  is never in `State` itself, undo snapshots or `state.json`, and the board's
+  view carries no answer before the reveal (`server/desk.test.ts`).
 - Phones receive only their own order entries, plus the total buzz count.
   Their own entry marks whether it leads; a rounded `0 ms` margin can also
   belong to a later buzz.
@@ -366,7 +412,11 @@ or recap stays on the wall in between.
 The whole question **can be present in State** for board layout before it is
 spoken. Phone redaction prevents reading ahead. Unrevealed accepted answers
 remain private in Reader/Judge memory; the display answer enters State when
-revealed. Keep those separate when adding content or projections.
+revealed. Keep those separate when adding content or projections. The board
+receives the whole question text (`round.whole`) at arm, because it is a
+trusted display that lays the clue out before the reveal. `/pack-media/`
+serves a pack's images only (`packMediaFile` in `server/index.ts`), so a
+pack's own text, which holds its answers, never leaves the server that way.
 
 `shared/wall.ts` chooses a semantic moment from public gameplay facts plus local
 presentation inputs (`open`, `settled`, `retired`, and `revealing` while a closest
@@ -384,6 +434,32 @@ it answers "may I press": a dead duel outranks a miss still being read, and it
 shows no other name than the award's, which the wall shows too. The host desk's
 notes (`notesFor`) are a lookup on the moment, not on `refuses`, because the
 table cannot read the board's `settled` and `retired`.
+
+`shared/desk.ts` (`deskBoardOf`) projects a host's `State` for the desk's "on
+the board" panel (`client/DeskWall.tsx`) through `wallOf`, so the desk names
+the board's moment and light from the same ladder, and the match headline and
+clock from the status lines: a label and sub-line in
+canon words, the running countdown (`{ until, label }`: arm delay, answer
+window, buzzers, picking or guessing closing, a match starting or ending),
+what was heard, how many players are connected, and the desk question split
+into read and unread text, with whether its answer is on the board yet. It
+skips the board's typing and penalty dwell (settled, and retired for a
+penalty), and shows no countdown for the hold, which `State` does not time.
+
+`shared/go.ts` (`goOf`) is beside `shared/legality.ts` and answers the
+desk's other question: for every state of the night, the go, the one step that moves
+it forward (`primary`), the room's action when the host has none (`wait`), the
+other legal steps (`also`), and in a minigame's ready phase who has not
+readied (`unready`), listed only when phones are asked to ready up
+(`readyAsked` in `shared/legality.ts`, the rule the phone's Ready button uses). Each step carries the exact message the desk sends and,
+from `refuses`, the reason the server would refuse it, so the desk dims a
+button and says why before a press. It never decides legality itself:
+`refuses(startMinigame)` asks each minigame's start rule (`START_RULES`, the
+same functions the definitions' `startable` hooks use; Sketch adds its word
+count, which only the server knows). The desk lights the button the go
+names and no other; key handling does not read the go: Space arms and N moves
+on, whatever is lit. `willSeat` (whether the duel vote has a pair) lives
+there because the go, the board and the duel panel all ask it.
 
 The wall also carries what the board's lighting and clock need, so the board
 never branches on moments for them: `Wall.light` (`lightOf`) is one of eight
@@ -502,7 +578,9 @@ transitions. Saved pack/setlist catalogs are handled by `packs.ts` and
 In a teams grouping the two duel seats come from different teams (a duel inside
 one team scores for both sides), and a player votes only for someone on their
 own team. `duelOnArm` runs only on `arm`, so a rebound keeps `missed` and goes to
-the other seat alone. An unseated pool dies with a mode or grouping change,
+the other seat alone. `arm` is refused (`duel-nominating`) while a duel has no
+seated pair, so the room never buzzes on a question while it is still choosing
+who duels; the Reader waits on that refusal before arming its next question. An unseated pool dies with a mode or grouping change,
 since it was gathered under the old one; a seated pair survives both.
 
 A block's setup re-applies only when the block is fresh, so the host's

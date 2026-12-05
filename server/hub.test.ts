@@ -1195,3 +1195,64 @@ test('a socket that never says hello is sent no state, frame or receipt, and can
   assert.deepEqual(heard(), ['pong'], 'it may still sync its clock')
   runtime.stop()
 })
+
+test('a removed player\'s phone stays bound but none of its input counts, and its buzz leaves the round untouched', () => {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 })
+  try {
+    const { state, hub, conn } = rig()
+    const ada = conn('player')
+    const bea = conn('player')
+    joinAs(hub, ada, 'Ada')
+    joinAs(hub, bea, 'Bea')
+    hub.dispatch({ a: 'kick', playerId: bea.playerId! })
+    hub.dispatch({ a: 'arm' })
+    mock.timers.tick(ARM_DELAY_MS + 80)
+    const before = structuredClone(state.round)
+    buzz(hub, bea)
+    hub.handle(bea, { t: 'act', act: 'duelVolunteer' })
+    mock.timers.tick(COLLECT_MS)
+    assert.deepEqual(state.round, before, 'no window, no order, no "?" on the floor')
+    assert.equal(state.players.some((p) => p.id === bea.playerId), false)
+    hub.handle(bea, { t: 'hello', role: 'player', playerId: bea.playerId, name: 'Bea' })
+    assert.equal(state.players.some((p) => p.id === bea.playerId), false, 'a reconnect does not bring the player back')
+    hub.handle(bea, { t: 'hello', role: 'player', playerId: bea.playerId, name: 'Bea', rejoin: true })
+    assert.equal(state.players.find((p) => p.id === bea.playerId)?.name, 'Bea', 'joining by hand does, under the same id')
+  } finally {
+    mock.timers.reset()
+  }
+})
+
+test('a leader removed before the verdict scores nothing', () => {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 })
+  try {
+    const { state, hub, conn } = rig()
+    const ada = conn('player')
+    const bea = conn('player')
+    joinAs(hub, ada, 'Ada')
+    joinAs(hub, bea, 'Bea')
+    hub.dispatch({ a: 'arm' })
+    mock.timers.tick(ARM_DELAY_MS + 80)
+    buzz(hub, bea)
+    mock.timers.tick(COLLECT_MS)
+    hub.dispatch({ a: 'kick', playerId: bea.playerId! })
+    hub.dispatch({ a: 'correct' })
+    assert.equal(bea.playerId! in state.scores, false)
+  } finally {
+    mock.timers.reset()
+  }
+})
+
+test('undo after a removal brings back the player, the score and a lamp that matches the socket', () => {
+  const { state, hub, conn } = rig()
+  const ada = conn('player')
+  const bea = conn('player')
+  joinAs(hub, ada, 'Ada')
+  joinAs(hub, bea, 'Bea')
+  state.scores[bea.playerId!] = 300
+  hub.dispatch({ a: 'kick', playerId: bea.playerId! })
+  hub.remove(ada)
+  hub.dispatch({ a: 'undo' })
+  const lamps = Object.fromEntries(state.players.map((p) => [p.name, p.connected]))
+  assert.deepEqual(lamps, { Ada: false, Bea: true })
+  assert.equal(state.scores[bea.playerId!], 300)
+})

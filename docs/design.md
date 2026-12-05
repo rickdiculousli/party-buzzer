@@ -5,6 +5,11 @@ look and what they say. Tokens live in `client/tokens.css`; components live in
 `client/style.css`. If this document and those files disagree, one of them is a
 bug — fix it, don't work around it.
 
+Section 1 holds the philosophy: what the design is for, what light and colour
+mean, and how a frame is read. Every later section applies it and points back
+to it. A principle that is true of more than one component belongs in section
+1 and nowhere else.
+
 ---
 
 ## 1. The idea
@@ -33,6 +38,57 @@ colour, gold for points, the beams cut away for a miss) and second by the
 words. The rig is drama, so it is warm, with one exception: the beams on a
 leader are tinted with that player's identity colour, because they say whose
 moment it is. The one cold thing on a lit wall is still a measurement.
+
+### How a frame is read
+
+A frame is read in an order, and the order is designed before the layout. This
+holds on the board, the phone and the host desk, for a still frame and for a
+change between two.
+
+- **One subject per moment.** Name the person or thing the room should be
+  looking at. A moment with two subjects is two moments.
+- **The eye path.** Decide where the eye enters, where it goes second and
+  third, and where it rests. Everything that pulls the eye (the brightest
+  area, the largest type, the strongest contrast, a saturated colour, an
+  isolated shape, anything that moves) is the subject or a step on that path.
+  A pull anywhere else is a defect, however good it looks alone.
+- **Lines point.** A beam, a rail, an edge, a row of plates, a trajectory: the
+  eye runs along it to its end. It ends on the subject or on the next step of
+  the path, never on empty space and never out of the frame.
+- **Weight and balance.** The frame's mass sits around the subject, or is off
+  balance on purpose with a counterweight. Space is shaped, not left over.
+  Nothing almost touches.
+- **Depth.** At most three planes (the lit floor, the object, the words), each
+  with its own contrast range. Words sit on quiet ground.
+- **Light behaves like light.** It has a source, lands on the faces turned to
+  it and falls off. A lit thing looks lit, an unlit thing looks unlit, and
+  things under one light share its colour.
+- **Change is the strongest pull.** At each beat one thing changes first. It
+  starts where the eye already is and ends where the eye should be next.
+  Changes in two places at once split the room; stagger them along the path.
+- **Eye trace.** When the moment changes, the next subject appears where the
+  eye is, or something carries the eye to it: a swing, a travel, a streak from
+  one to the other. The eye is never left on a place that has emptied.
+- **Motion has a cause and a direction.** Things arrive from where they come
+  from and energy runs toward the subject. After a hit the frame settles and
+  holds still on the result.
+- **Rhythm.** A build, a hit, a release. Stillness is part of it.
+- **Restraint.** Fewer, stronger elements and one family of shapes. Each frame
+  holds as a still from a well-made stage show.
+
+Three tests for any frame: squint (the heaviest blur sits on the subject),
+glance (one second tells what the moment is about), trace (each line and each
+motion, followed to its end, arrives somewhere on the path).
+
+### The light lands on its object
+
+On the board, whatever the room should look at is the thing the beams end on,
+the pool sits under and the face is lit on. The shafts point there and stop
+there, and nothing beside it is brighter: full chalk belongs to the lit object
+and to one headline that names it, and text on anything unlit steps down. When
+the subject changes, the light travels from one object to the next and the
+room's eye travels with it. A spot never lands on bare wall. How a moment names
+its object is under "The rig" in section 4.
 
 ### Why this and not something else
 
@@ -240,6 +296,22 @@ A closest reveal stays in `standby` until its line has played, then goes gold
 with the stamp, so the light never tells the room somebody won before the
 marks drop. A choice reveal stays in `standby` until the right option lands as
 the headline, and goes gold on that landing.
+
+**Two beams, one per player.** On top of any light, the beams can split: each
+aims at its own half of the wall, where a seated pair stands, instead of both
+converging on the centre. A split beam burns at the spot's strength in its own
+colour (`--rig-id-l`, `--rig-id-r`; a beam with no colour keeps the light's
+beam colour), under `standby` and `open` alike, while the key and floor keep
+following `data-light`. Either beam can be cut: it snaps to almost nothing on
+`--fast`, its fixture glow goes out with it, and it splays a few degrees away;
+the other beam does not move. Lifting the cut brings the beam back on the
+colour wash. Under reduced motion the states apply at once. A surface never
+writes these attributes by hand: `rigOf` in `client/Stage.tsx` turns a light,
+a colour, and optionally a colour and a cut per beam into the `.board`
+element's attributes and style (`data-light`, `data-beams="split"`,
+`data-cut="l"`, `"r"` or `"l r"`, and the colour properties). It takes
+colours, not player ids: the caller resolves ids. The rules hang off
+`.board[data-…]`, so they hold inside a minigame's `.board--match` too.
 
 **Two beams, one per player.** On top of any light, the beams can split: each
 aims at its own half of the wall, where a seated pair stands, instead of both
@@ -1428,6 +1500,9 @@ Shown only when two or more people buzzed — a timeline with one mark is noise.
 
 ## 7. Surfaces
 
+Every frame of every surface is laid out by section 1, "How a frame is read":
+one subject, a designed eye path, and a change that carries the eye.
+
 ### Board — read from across the room
 
 Grid: the wall (`.board__wall`) on the left, a `clamp(17rem, 23vw, 26rem)`
@@ -1820,24 +1895,52 @@ one has a key and shows it:
 | `C` | Correct |
 | `W`, `Shift` | Wrong (with penalty); `Shift` on an untaken rebound arms the next question |
 | `N` | Next question |
-| `Z` | Undo |
+| `Z` | Undo, on every tab |
 
 Shortcuts never fire while focus is in an input, a select, or a
-`contenteditable`, and never with a modifier held. `Space` does nothing while
+`contenteditable`, and never with a modifier held. `Z` is off only while a
+match counts down or plays, where a stray Undo would end it. `Space` does nothing while
 the buzzers are up, because re-arming there throws the question away. During a
 held rebound Reopen takes Correct's slot and `C` and `R` fire it, which is safe
 because the server's `rebound` changes nothing when no miss is held.
 
+The Play tab opens with the **on-the-board panel** (`.desk-wall`), one fixed
+height so nothing under it moves: on the left the board's moment as a display
+label in the board's light (its rail takes the same colour), a sub-line, the
+running countdown as a cyan readout with its name, what was heard with a
+`match` or `no match` chip, and how many phones are here; on the right the
+question being read or the next one in the pack, the heard part in chalk and
+the rest dim, clamped to three lines, a choice question's options with the
+right one in tungsten, and the answer in tungsten with an `only on this desk`
+chip until the board shows it. The panel names states in canon words: "Open",
+never "Live"; "Hold" for the beat before a rebound.
+
+**The lit control is the go.** One button on the Play tab takes the lit
+treatment (`btn--primary`, or `btn--go` for Correct): the step `goOf` names
+as the one that moves the night forward. Arm is lit only when arming is that
+step, Next question after a verdict, Read when a pack question is ready, Seat
+them when the vote has a pair, Close after a match's results. While the room is
+acting (buzzers open, picking, guessing, the hold, a match counting down or
+playing, the finale) nothing is lit; Cancel match is a plain button. A step
+the server would refuse is dimmed, with its reason in the notes under it,
+before anyone presses it. In a minigame's ready phase the names not yet ready
+sit under Start match, with the count of ready players, when phones show a Ready button (autoplay on, not Poker), and the match's headline sits above its rows.
+
 The "up" strip naming who Correct and Wrong land on stays dim until judging
 opens, so a lit name means the keys are live, and the judging notes always
-reserve two lines so the keys never move. An Autoplay chip sits on the play
+reserve two lines so the keys never move. While a duel has no pair yet, Arm is
+disabled, `Space` does nothing, and the arm note says to seat two or cancel. An Autoplay chip sits on the play
 strip whenever autoplay is on, since it moves the room without anyone touching
 it. A setlist asking for more questions than its pack holds shows tungsten, not
 tally: something to notice before the night, not a fault in the room.
 
-**Undo is server-side** and goes back 20 host actions. Awarding points to the
-wrong player is the mistake a host actually makes, and it was previously
-unrecoverable without hand-editing a score.
+**Undo is server-side**, goes back 20 host actions, and names the one it takes
+back: under the bar's Undo button, in muted text, sits the newest step's label
+(`Correct · Bea +100`, `Removed Bea`, `Value 300`). With no history the button
+is disabled and no label shows. A run of one setting (the value, one score, one
+player's name, the answer window, choice or reveal time, autoplay) is one step,
+so clicking the value stepper five times takes one Undo. Awarding points to the
+wrong player is the mistake a host actually makes.
 
 The desk is three tabs (`.host__tabs`, current one railed brass) under one bar
 that always says what is running and holds Undo:
@@ -1846,7 +1949,7 @@ that always says what is running and holds Undo:
   desk while a minigame is up, or an "Open <minigame>" button when the setlist
   sits on a minigame block. The quiz desk keeps compact live standings beneath
   the buzz order; Players has score editing. Keys fire only here, and never
-  under a minigame.
+  under a minigame, except `Z`, which works on every tab.
 - **Games** — how the night runs (direct play or setlist), the setlist builder,
   then one fold per game (`.host__game`, a `<details name="game">` accordion):
   the quiz (mode, pack, reading) and each minigame (its options and Open).
@@ -1855,7 +1958,9 @@ that always says what is running and holds Undo:
   Inside a fold every control is a desk-grammar field, so the controls of
   every game sit in one column and each label's reason sits under it.
 - **Players** — roster, the minigame lobby's sides, teams, scores. Reachable
-  during a match, and the roster actions stay legal there.
+  during a match, and the roster actions stay legal there. While a removal is
+  the newest undo step, the foot of the roster reads `Removed Bea` with its own
+  Undo button.
 
 Every block carries an eyebrow and the page spaces them itself, so no control
 inside it sets its own margin. The teams grouping and Add team sit together; a
@@ -2105,6 +2210,8 @@ disagree, the code is what gets renamed.
 - **cue / recipe / layer / bed / clip** — a cue is what a moment plays; a
   recipe is its layers; a layer is one source under an envelope; a bed is a
   loop; a clip is a rendered file. A "sample" is just a file-sourced layer.
+- **go** — the desk's one lit step: the action that moves the night forward
+  now (`goOf` in `shared/go.ts`).
 - **band / chart / phrase / voice / slot / loop** — band audio is what Strudel's
   instruments play, rendered to a file. A chart is the Strudel code of one
   file, or of one file per layer. A phrase is a chart that is a whole one-shot

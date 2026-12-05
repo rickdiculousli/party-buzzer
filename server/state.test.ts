@@ -247,6 +247,7 @@ const setlistBlocks: SetlistBlock[] = [
 
 function playRound(state: State): void {
   if (state.arrival) applyHostAction(state, { a: 'closeArrival', arrivalId: state.arrival.id })
+  if (state.duel && !state.duel.seated) applyHostAction(state, { a: 'cancelDuel' })
   applyHostAction(state, { a: 'arm' })
   applyHostAction(state, { a: 'next' })
 }

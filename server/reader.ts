@@ -3,7 +3,7 @@ import type { Hub, Conn } from './hub.ts'
 import { loadPack } from './packs.ts'
 import { render as realRender, play as realPlay, type Clip, type Playback, type Speech } from './speech.ts'
 import type { Question } from '../shared/pack.ts'
-import type { State } from '../shared/protocol.ts'
+import type { DeskQuestion, State } from '../shared/protocol.ts'
 import { allPicked, optionsText } from '../shared/choice.ts'
 import { allGuessed } from '../shared/closest.ts'
 import { revealTimes } from '../shared/wall.ts'
@@ -11,6 +11,7 @@ import type { Judge } from './judge.ts'
 import { Picker, type Pools, type Verdict } from './quips.ts'
 import { isPenalty } from '../shared/protocol.ts'
 import { arrivalBlocksPlay } from '../shared/arrival.ts'
+import { refuses } from '../shared/legality.ts'
 
 export type Aligner = (joined: Joined, clip: Clip) => Promise<Fold[]>
 
@@ -40,6 +41,7 @@ export class Reader {
   private speech: Speech
   private conn: Conn
   private loaded = new Map<string, Question[]>()
+  private peeked = new Map<string, Question[]>()
   private pos = new Map<string, number>()
   private clips = new Map<string, string>()
   private aligned = new Map<string, { clip: Clip; folds: Fold[] }>()
@@ -59,6 +61,7 @@ export class Reader {
   private picker = new Picker()
   private loop: Promise<void> = Promise.resolve()
   private running = false
+  private played = false
   private waiters = new Set<() => void>()
   private session = new AbortController()
 
@@ -88,6 +91,33 @@ export class Reader {
 
   private set qIndex(n: number) {
     this.pos.set(this.pack, n)
+  }
+
+  deskQuestion(): DeskQuestion | undefined {
+    const now = this.running && !!this.hub.state.round.questionId
+    const pack = now ? this.pack : this.nextPack() ?? this.pack
+    const questions = pack ? this.loaded.get(pack) ?? this.peek(pack) : undefined
+    const index = (this.pos.get(pack) ?? 0) + (this.running && this.played && !now && pack === this.pack ? 1 : 0)
+    const q = questions?.[index]
+    if (!q) return undefined
+    return {
+      pack, index, total: questions!.length, fragments: q.fragments, read: now ? this.fragIndex : 0, now, answer: q.answer,
+      ...(q.kind && { kind: q.kind }),
+      ...(q.choices && { choices: q.choices, correct: q.correct }),
+      ...(q.truth !== undefined && { truth: q.truth }),
+      ...(q.unit && { unit: q.unit }),
+    }
+  }
+
+  private peek(name: string): Question[] | undefined {
+    if (!this.peeked.has(name)) {
+      try {
+        this.peeked.set(name, loadPack(this.opts.packDir, name).questions)
+      } catch {
+        this.peeked.set(name, [])
+      }
+    }
+    return this.peeked.get(name)
   }
 
   rewind(): void {
@@ -290,6 +320,7 @@ export class Reader {
     this.voiceEpoch += 1
     this.quipback?.stop()
     this.running = true
+    this.played = false
     this.paused = false
     this.session = new AbortController()
     this.publish({})
@@ -395,7 +426,9 @@ export class Reader {
         if (q.value !== undefined) {
           this.hub.dispatch({ a: 'setValue', value: q.value })
         }
+        await this.until((s) => refuses(s, { a: 'arm' }) !== 'duel-nominating', undefined, session.signal)
         await Promise.all([this.cue(this.opts.nextCue), this.opts.nextCardMs && sleep(this.opts.nextCardMs, session.signal)])
+        await this.until((s) => refuses(s, { a: 'arm' }) !== 'duel-nominating', undefined, session.signal)
         session.signal.throwIfAborted()
         if (this.hub.dispatch({ a: 'arm', ...(q.kind && { kind: q.kind }) }).status !== 'applied') return
         if (q.kind !== 'choice' && q.kind !== 'closest') this.opts.judge?.prime(q.answers)
@@ -404,6 +437,7 @@ export class Reader {
         const stamp = this.hub.state.round.armedAt
 
         const questionId = this.hub.state.round.questionId
+        this.played = true
         const stillMine = () => this.hub.state.round.questionId === questionId
 
         const sig = AbortSignal.any([session.signal, this.watch(() => mine && stillMine())])
@@ -423,6 +457,8 @@ export class Reader {
           }
           if (stillMine()) this.hub.dispatch({ a: 'next' })
           this.qIndex += 1
+          this.played = false
+          this.publish({})
           continue
         }
 
@@ -478,6 +514,8 @@ export class Reader {
           this.hub.dispatch({ a: 'next' })
         }
         this.qIndex += 1
+        this.played = false
+        this.publish({})
       } catch (e) {
         if (!(e instanceof DOMException && e.name === 'AbortError')) throw e
         return
