@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { createPortal } from 'preact/compat'
 import type { RefObject } from 'preact'
 import { useFinale, useOpen, useSocket, type SocketFixture } from './useSocket.ts'
-import { colorForPlayer, lockedNames, ordinal, setlistPosition, standings, type Standing } from './ui.ts'
+import { colorForPlayer, lockedNames, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
 import { bedIntensity, markGap, onGesture, play, playSpaced, prime, setMix, startBed, stopBed } from './sound.ts'
 import { JOIN_GAP_MS, arrivals, finaleCue, joinRate, type FinaleSeen } from './board-cues.ts'
@@ -502,9 +502,7 @@ function StandingRow({ r, i, top, popped, joins }: { r: Standing; i: number; top
       onAnimationEnd={(e) => { if (e.target === e.currentTarget && (e.animationName === 'fx-pop' || e.animationName === 'fx-drop')) popped.add(r.key) }}
     >
       {d.n > 0 && <span key={d.n} class={d.up ? 'row__flash' : 'row__flash is-down'} aria-hidden="true" />}
-      <span class={i < 3 ? `rank rank--${i + 1}` : 'rank'}>
-        {i < 3 ? ['1st', '2nd', '3rd'][i] : ''}
-      </span>
+      <span class={rankClass(r)}>{placeLabel(r)}</span>
       <span class="row__label">{r.label}</span>
       {r.away && <span class="chip chip--away">away</span>}
       <ScoreChange class="row__score readout" score={r.score} delta />

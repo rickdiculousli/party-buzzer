@@ -1,4 +1,5 @@
 import type { Night, NightFact, ScoreKey, State } from './protocol.ts'
+import { placed } from './scoring.ts'
 
 type Roster = Pick<State, 'players' | 'teams' | 'grouping' | 'scores'>
 type Verdict = Extract<NightFact, { kind: 'verdict' }>
@@ -263,7 +264,7 @@ export function nightKeepsake(state: State, date: string) {
     grouping: state.grouping,
     players: state.players.map((p) => ({ id: p.id, name: p.name, teamId: p.teamId })),
     teams: state.teams,
-    standings: currentOrder(state).map((s) => ({ key: s.key, label: labelFor(state, s.key, state.night), score: s.score })),
+    standings: placed(currentOrder(state)).map((s) => ({ ...s, label: labelFor(state, s.key, state.night) })),
     cards: recapCards(state.night ?? { facts: [] }, state),
     facts: state.night?.facts ?? [],
   }

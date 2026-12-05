@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { State } from '../shared/protocol.ts'
-import { actionFeedback, chunks, standings, setlistPosition, sortHostRows, windowAround } from './ui.ts'
+import { actionFeedback, chunks, placeLabel, rankClass, standings, setlistPosition, sortHostRows, windowAround } from './ui.ts'
 
 test('board setlist position names the mode, block, and question', () => {
   const state = {
@@ -73,4 +73,22 @@ test('the standings window keeps three rows around a player, clamped at both end
   assert.deepEqual(windowAround(rows, -1), { start: 0, rows: ['a', 'b', 'c'] })
   assert.deepEqual(windowAround(['a', 'b'], 1), { start: 0, rows: ['a', 'b'] })
   assert.deepEqual(windowAround([], -1), { start: 0, rows: [] })
+})
+
+test('standings give a tie one shared place, and no place or medal before a first point', () => {
+  const room = (scores: Record<string, number>) => ({
+    grouping: 'solo',
+    teams: [],
+    players: ['Ada', 'Bo', 'Cy', 'Di'].map((name) => ({ id: name.toLowerCase(), name, connected: true })),
+    scores,
+  }) as unknown as State
+  const shown = (scores: Record<string, number>) => standings(room(scores)).map((r) => [r.label, placeLabel(r), rankClass(r)])
+
+  assert.deepEqual(shown({ ada: 1100, bo: 600, cy: 1100, di: 0 }), [
+    ['Ada', '1st', 'rank rank--1'], ['Cy', '1st', 'rank rank--1'], ['Bo', '3rd', 'rank rank--3'], ['Di', '4th', 'rank'],
+  ])
+  assert.deepEqual(shown({ ada: 0, bo: 300, cy: 0, di: 0 }), [
+    ['Bo', '1st', 'rank rank--1'], ['Ada', '2nd', 'rank'], ['Cy', '2nd', 'rank'], ['Di', '2nd', 'rank'],
+  ], 'a three-way tie at zero shares 2nd, with no medal at zero')
+  assert.deepEqual(shown({}).map(([, place, cls]) => [place, cls]), [['', 'rank'], ['', 'rank'], ['', 'rank'], ['', 'rank']])
 })

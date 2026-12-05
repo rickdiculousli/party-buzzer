@@ -2,6 +2,7 @@ import type { ActionResult, HostAction, HostRow, ScoreKey, State } from '../shar
 import { isMinigameId } from '../shared/protocol.ts'
 import type { Refusal } from '../shared/legality.ts'
 import { MINIGAME_INFO } from './minigame-info.ts'
+import { placed } from '../shared/scoring.ts'
 
 export const REFUSAL_TEXT: Record<Refusal, string> = {
   'not-idle': 'A round is in flight — this waits for it to end.',
@@ -50,14 +51,14 @@ export function chunks(text: string): string[] {
   return out
 }
 
-export type Standing = { key: ScoreKey; label: string; color: string; score: number; away?: boolean }
+export type Standing = { key: ScoreKey; label: string; color: string; score: number; away?: boolean; place?: number }
 
 export function standings(state: State, sorted = true): Standing[] {
   const rows: Standing[] =
     state.grouping === 'teams'
       ? state.teams.map((t) => ({ key: t.id, label: t.name, color: t.color, score: 0 }))
       : state.players.map((p) => ({ key: p.id, label: p.name, color: hueColor(p.hue), score: 0, away: !p.connected }))
-  const withScores = rows.map((r) => ({ ...r, score: state.scores[r.key] ?? 0 }))
+  const withScores = placed(rows.map((r) => ({ ...r, score: state.scores[r.key] ?? 0 })))
   return sorted ? withScores.sort((a, b) => b.score - a.score) : withScores
 }
 
@@ -109,6 +110,11 @@ export function ordinal(n: number): string {
   const suffix = teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'
   return `${n}${suffix}`
 }
+
+export const rankClass = (r: { place?: number; score: number }) =>
+  r.place && r.place <= 3 && r.score > 0 ? `rank rank--${r.place}` : 'rank'
+
+export const placeLabel = (r: { place?: number }) => (r.place ? ordinal(r.place) : '')
 
 export const sortHostRows = (rows: HostRow[]) =>
   [...rows].sort((a, b) => a.score === undefined || b.score === undefined

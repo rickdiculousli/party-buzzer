@@ -2,7 +2,7 @@ import { isPenalty } from './protocol.ts'
 import { milestoneFor, setlistSpent } from './recap.ts'
 import { allPicked, pickers } from './choice.ts'
 import { allGuessed, formatNumber, lineScale, placeOn } from './closest.ts'
-import { closestOff, revealHeldAt } from './scoring.ts'
+import { closestOff, revealHeldAt, sharedPlace } from './scoring.ts'
 import { arrivalPresentation, blockCopy, titleWaits, type ArrivalPresentation, type IntroductionCopy } from './arrival.ts'
 import { isMinigameId, type Award, type State } from './protocol.ts'
 
@@ -200,7 +200,7 @@ export function finaleTiers(state: Pick<State, 'grouping' | 'players' | 'teams' 
   const scores = [...new Set(rows.map((r) => r.score))].sort((a, b) => b - a)
   const tiers: Tier[] = []
   for (const score of scores) {
-    const place = 1 + rows.filter((r) => r.score > score).length
+    const place = sharedPlace(rows, score)
     if (place > 3) break
     tiers.push({ place: place as Tier['place'], names: rows.filter((r) => r.score === score).map((r) => r.name), score })
   }

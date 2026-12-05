@@ -181,7 +181,9 @@ test('the keepsake carries the standings, the cards and the facts', () => {
   const k = nightKeepsake(state, '2026-10-14')
   assert.equal(k.version, 1)
   assert.equal(k.date, '2026-10-14')
-  assert.deepEqual(k.standings, [{ key: 'b', label: 'Bo', score: 300 }, { key: 'a', label: 'Ada', score: 100 }])
+  assert.deepEqual(k.standings, [{ key: 'b', label: 'Bo', score: 300, place: 1 }, { key: 'a', label: 'Ada', score: 100, place: 2 }])
+  state.scores = { a: 300, b: 300 }
+  assert.deepEqual(nightKeepsake(state, '2026-10-14').standings.map((r) => r.place), [1, 1], 'a tie shares its place on the recap')
   assert.deepEqual(k.players[0], { id: 'a', name: 'Ada', teamId: undefined })
   assert.equal(k.facts.length, 1)
   assert.ok(k.cards.some((c) => c.id === 'fastest'))

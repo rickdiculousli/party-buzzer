@@ -1173,7 +1173,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .board__side .row { position: relative; padding: 0.22em 0.4em; gap: 0.35em; background: var(--raise); }
 .board__side .row__label { font-family: var(--display); font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1.15; }
 .board__side .row__score { position: relative; font-size: 0.8em; }
-.board__side .rank { width: 3ch; font-size: 0.5em; align-self: center; }
+.board__side .rank { width: 4ch; font-size: 0.5em; align-self: center; }
 .board__side .row .chip { font-size: 0.4em; }
 .board__side .row.is-top {
   background: linear-gradient(90deg, color-mix(in srgb, var(--brass) 26%, var(--raise)), color-mix(in srgb, var(--brass) 8%, var(--raise)));

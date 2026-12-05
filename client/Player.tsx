@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { useFinale, useOpen, useSecondsLeft, useSocket, type SocketFixture } from './useSocket.ts'
 import { Talk } from './Talk.tsx'
-import { colorForPlayer, ordinal, standings, windowAround } from './ui.ts'
+import { colorForPlayer, placeLabel, rankClass, standings, windowAround } from './ui.ts'
 import { settleMs } from './Spoken.tsx'
 import { PlayerDuel } from './PlayerDuel.tsx'
 import { PlayerItems } from './PlayerItems.tsx'
@@ -51,9 +51,7 @@ export function StandingsDial({ state, playerId, held = false }: { state: State;
       <ol class="dial__list" ref={list}>
         {rows.map((r, i) => (
           <li key={r.key} data-key={r.key} data-review-id={`phone:standing:${r.key}`} class={`dial__row fx-pop${r.away ? ' is-away' : ''}${r.key === mine ? ' is-mine' : ''}`} style={{ '--id': r.color }}>
-            <span class={start + i < 3 ? `dial__rank rank rank--${start + i + 1}` : 'dial__rank rank'}>
-              {ordinal(start + i + 1)}
-            </span>
+            <span class={`dial__rank ${rankClass(r)}`}>{placeLabel(r)}</span>
             <span class="dial__name">{r.label}</span>
             {r.away && <span class="chip chip--away">away</span>}
             <ScoreChange class="dial__score readout" score={r.score} />
@@ -313,7 +311,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     : ('idle:welcome' as const)
   const moment = holding && reached === 'closest:reveal' ? 'closest:guessing' : reached
   const guessingClosed = holding || round?.truth !== undefined || (!!round?.guessing && now() >= round.guessing.closesAt)
-  const place = shownState ? 1 + standings(shownState).filter((r) => r.score > score).length : undefined
+  const place = shownState ? standings(shownState).find((r) => r.key === key)?.place : undefined
   const finale = useFinale(state, now, !preview).step
   const called = place !== undefined && finaleCalled(finale, place)
   const dialHeld = moment === 'idle:finale' && finale !== 1
