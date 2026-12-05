@@ -2903,6 +2903,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-set__pilot { flex: none; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--rule); }
 .ink-set__pilot.is-on { background: var(--team); box-shadow: 0 0 10px var(--team); }
 .ink-board { --aside: clamp(10rem, 17vw, 17rem); --ink-band: 22vh; --ink-sig: 13.5vh; }
+.ink-board .chip { font-size: var(--t-chip-board); }
 .ink-board .ink-row:is(.is-current, .is-live) .ink-row__num { color: var(--team); }
 .ink-board .ink-cursor { fill: var(--team); }
 .ink-board .ink-stroke.is-live { stroke: var(--chalk); }
@@ -2914,7 +2915,6 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-screen.has-targets .ink-row:not(.is-target) { opacity: 0.35; }
 .ink-screen.has-targets .ink-row.is-target .ink-row__svg { filter: drop-shadow(0 0 2px var(--chalk)) drop-shadow(0 0 10px var(--phosphor)); }
 .ink-screen.has-targets .ink-row.is-target .ink-row__num { color: var(--chalk); }
-.board--match > .ink-board { background: none; }
 .ink-board > .ink-head, .ink-board > .ink-pad--sets { transition: opacity var(--fx-fade-dur) var(--ease); }
 .ink-board.is-over > .ink-head { visibility: hidden; }
 .ink-board.is-over > .ink-pad--sets { opacity: 0.2; }
@@ -2930,6 +2930,8 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-head.is-live ~ .ink-pad--sets .ink-cursor { display: none; }
 .ink-set::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: color-mix(in srgb, var(--stage) 55%, transparent); opacity: 0; transition: opacity var(--fx-fade-dur) var(--ease); }
 .ink-set.is-dim::after { opacity: 1; }
+.ink-head.is-live ~ .ink-pad--sets .ink-set:is(.is-on, .is-miss)::after { opacity: 0.6; }
+.ink-discard ol { opacity: 0.6; }
 
 .ink-head {
   position: relative; isolation: isolate; height: var(--ink-band); min-width: 0;
@@ -3168,10 +3170,13 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-call__line .sketch-name { font-weight: 800; }
 .sketch-frame.is-won .sketch-easel > .sketch-ink { box-shadow: 0 0 0 3px var(--brass), 0 0 2.5em color-mix(in srgb, var(--brass) 35%, transparent); }
 .sketch-frame.is-none .sketch-easel > .sketch-ink { box-shadow: 0 0 0 3px var(--tally); }
-.sketch-frame.is-won .sketch-call { border-top-color: var(--brass); }
-.sketch-frame.is-none .sketch-call { border-top-color: var(--tally); }
+.sketch-frame.is-won .sketch-call { border-top-color: var(--brass); box-shadow: inset 0 0 0 100vmax color-mix(in oklab, var(--brass) 9%, transparent); }
+.sketch-frame.is-none .sketch-call { border-top-color: var(--tally); box-shadow: inset 0 0 0 100vmax color-mix(in oklab, var(--tally) 9%, transparent); }
+.sketch-call > .is-awarded { color: var(--brass-lit); --fx-color: var(--brass-lit); }
 .sketch-frame:is(.is-won, .is-none, .is-pass) .sketch-head .sketch-blanks__slot.is-filled { animation-delay: var(--sketch-fill-at); }
 .sketch-choose { display: grid; justify-items: center; gap: var(--s5); max-width: 100%; text-align: center; }
+.sketch-points .stack, .sketch-chat__list { opacity: 0.6; }
+.sketch-plate__place, .sketch-plate.is-rest:not(.is-few) { color: color-mix(in srgb, var(--chalk) 60%, var(--stage)); }
 .sketch-choose__name { margin: 0; max-width: 100cqw; font: 800 min(var(--t-hero), 100cqw * 0.92 / (var(--chars) * 0.52 + 0.3))/0.86 var(--display); letter-spacing: var(--track-hero); overflow-wrap: anywhere; }
 .sketch-choose__line { margin: 0; display: flex; align-items: baseline; gap: var(--s4); padding: 0.2em 0.6em; border-radius: var(--r-md); background: var(--panel); box-shadow: inset 0 0 0 1px var(--rule); font: 600 var(--t-xl)/1 var(--display); color: var(--chalk); }
 .sketch-choose__clock { min-width: 2ch; font-weight: 800; color: var(--cyan); }
@@ -3192,6 +3197,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   text-align: left;
 }
 .sketch-easel { grid-area: easel; position: relative; display: grid; }
+.sketch-frame:not(.is-won, .is-none, .is-pass) .sketch-easel > .sketch-ink { box-shadow: inset 0 0 0 100vmax color-mix(in oklab, var(--id) 9%, transparent), inset 0 10vh 10vh -6vh color-mix(in oklab, var(--id) 26%, transparent), 0 0 var(--s3) color-mix(in oklab, var(--id) 18%, transparent); transition: box-shadow var(--base) var(--ease); }
 .sketch-ink, .sketch-canvas {
   display: block;
   width: min(100cqw, 100cqh * 4 / 3);

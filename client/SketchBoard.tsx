@@ -95,7 +95,7 @@ export function SketchBoard({ state, frame, now, join }: MinigameBoardProps) {
               <Blanks text={sketch.blanks} word={sketch.word ?? undefined} />
               <SketchClock endsAt={sketch.endsAt} serverTime={sketch.serverTime} live={sketch.step === 'drawing'} />
             </div>
-            <div class="sketch-easel" data-review-id="sketch:easel">
+            <div class="sketch-easel" data-review-id="sketch:easel" style={{ '--id': colorForPlayer(state, sketch.drawer) }}>
               <SketchInk strokes={strokes} live={sketch.live} />
               {sketch.step === 'drawing' && newest > seen.current.seq && <span key={newest} class="sketch-easel__pulse fx-fade fx-fade--out" aria-hidden="true" />}
               {sketch.word && <div key={`reveal:${turnKey}`} class="sketch-call">

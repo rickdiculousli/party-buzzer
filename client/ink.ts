@@ -1,5 +1,4 @@
-import { type InkMissView, type InkPoint, type InkRoster, type InkRowView, type InkStepView, type InkStrokeView, type InkTeamName, type MinigameFrame, type MinigameTouch, type State } from '../shared/protocol.ts'
-import type { MatchLight } from './minigames.tsx'
+import { type InkMissView, type InkPoint, type InkRoster, type InkRowView, type InkStepView, type InkStrokeView, type InkTeamName, type MinigameTouch, type State } from '../shared/protocol.ts'
 
 export const TOUCH_MS = 600
 export const FORCE_MS = 2_000
@@ -173,16 +172,6 @@ export const MISS_HOLD_MS = 1_000
 export const heldMiss = (frame: { miss: InkMissView | null }, now: number): InkMissView | null =>
   frame.miss && now < frame.miss.at + MISS_HOLD_MS ? frame.miss : null
 
-export function inkLight(state: State, frame: MinigameFrame | null, now: number): MatchLight {
-  if (state.minigame?.phase === 'ready') return { light: 'house' }
-  if (frame?.id !== 'ink' || frame.role !== 'board') return { light: 'standby' }
-  const miss = heldMiss(frame, now)
-  if (miss) return { light: 'red', until: miss.at + MISS_HOLD_MS }
-  const s = frame.step
-  if (s.at === 'choosing') return { light: 'standby' }
-  if (s.at === 'over') return { light: s.winner ? 'gold' : 'red' }
-  return { light: 'spot', color: `var(--team-${frame.turn})` }
-}
 
 export type LiveRow = { team: InkTeamName; row: number }
 

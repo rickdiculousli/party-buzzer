@@ -1,9 +1,8 @@
-import type { MinigameFrame, SketchEnd, SketchShared, State } from '../shared/protocol.ts'
-import type { MatchLight } from './minigames.tsx'
+import type { SketchEnd, SketchShared } from '../shared/protocol.ts'
 import { recipeFor } from './cues.ts'
 import type { Cue, PlayOpts } from './sound.ts'
 import type { Layer, Recipe } from './synth.ts'
-import { colorForPlayer, ordinal } from './ui.ts'
+import { ordinal } from './ui.ts'
 
 export { ordinal }
 
@@ -97,22 +96,6 @@ export function stepLine(v: Pick<SketchShared, 'step' | 'drawer' | 'end'>, nameO
 }
 
 export type RevealTone = 'won' | 'none' | 'pass'
-export const GOT_LIGHT_MS = 1_000
-
-export function sketchLight(state: State, frame: MinigameFrame | null, now: number): MatchLight {
-  const session = state.minigame
-  if (session?.phase === 'ready') return { light: 'house' }
-  if (session?.phase === 'results') return { light: 'show' }
-  if (frame?.id !== 'sketch' || frame.role !== 'board') return { light: 'standby' }
-  const spot = { light: 'spot' as const, color: colorForPlayer(state, frame.drawer) }
-  if (frame.step === 'choosing') return spot
-  if (frame.step !== 'drawing') return { light: frame.correct.length ? 'gold' : frame.end === 'pass' ? 'standby' : 'red' }
-  const start = frame.endsAt - (session?.options.drawSec ?? 80) * 1000
-  const got = Math.max(0, ...frame.correct.map((c) => start + c.ms + GOT_LIGHT_MS))
-  if (now < got) return { light: 'gold', until: got }
-  const last = frame.endsAt - LAST_SECONDS * 1000
-  return now >= last ? { light: 'clock' } : { ...spot, until: last }
-}
 
 export const revealTone = (v: Pick<SketchShared, 'end' | 'correct'>): RevealTone => v.correct.length ? 'won' : v.end === 'pass' ? 'pass' : 'none'
 

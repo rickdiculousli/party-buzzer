@@ -1,8 +1,7 @@
 import type { ComponentType } from 'preact'
 import type { ClientMsg, MinigameFrame, MinigameId, MinigameInputAck, State } from '../shared/protocol.ts'
 import type { Rig } from './Stage.tsx'
-import { inkLight, type TimedTouch } from './ink.ts'
-import { sketchLight } from './sketch.ts'
+import type { TimedTouch } from './ink.ts'
 import { MINIGAME_INFO } from './minigame-info.ts'
 import { BowBoard } from './BowBoard.tsx'
 import { BowPlayer } from './BowPlayer.tsx'
@@ -50,8 +49,8 @@ export type MinigameEntry = {
 export const MINIGAMES: Record<MinigameId, MinigameEntry> = {
   bow: { ...MINIGAME_INFO.bow, player: BowPlayer, board: BowBoard },
   tank: { ...MINIGAME_INFO.tank, player: TankPlayer, board: TankBoard },
-  ink: { ...MINIGAME_INFO.ink, player: InkPlayer, board: InkBoard, light: inkLight },
-  sketch: { ...MINIGAME_INFO.sketch, player: SketchPlayer, board: SketchBoard, light: sketchLight },
+  ink: { ...MINIGAME_INFO.ink, player: InkPlayer, board: InkBoard },
+  sketch: { ...MINIGAME_INFO.sketch, player: SketchPlayer, board: SketchBoard },
   poker: { ...MINIGAME_INFO.poker, player: PokerPlayer, board: PokerBoard },
   tug: { ...MINIGAME_INFO.tug, player: TugPlayer, board: TugBoard },
 }
