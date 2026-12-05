@@ -55,7 +55,7 @@ const SUN_KEEPING = frame({ turn: 'sun', row: 1, step: { at: 'keep' }, pad: { su
 const SUN_WRITING_LIVE = { ...frame({ turn: 'sun', row: 1, step: { at: 'clue', stopped: false }, pad: { sun: page(clue('ada')), moon: page(clue('di')) } }), live: [{ player: 'ada', team: 'sun', row: 1, points: ARCH.slice(0, 4) }] } as MinigameFrame
 const PEEK_PAD = { sun: page(clue('ada'), clue('ada'), clue('ada')), moon: page(clue('di'), clue('di'), clue('di')) }
 const SUN_PEEK_PICK = frame({ turn: 'sun', row: 3, step: { at: 'peekPick', targets: ['sun:0', 'sun:1', 'sun:2', 'moon:0', 'moon:1', 'moon:2'] }, pad: PEEK_PAD })
-const SUN_PEEK_WRITE = { ...frame({ turn: 'sun', row: 3, step: { at: 'peekWrite', team: 'moon', row: 1 }, pad: PEEK_PAD }), live: [{ player: 'di', team: 'moon', row: 1, points: [[0.42, 0.3], [0.42, 0.78], [0.5, 0.78]] }] } as MinigameFrame
+const SUN_PEEK_WRITE = { ...frame({ turn: 'sun', row: 3, step: { at: 'peekWrite', team: 'moon', row: 1, from: 1 }, pad: PEEK_PAD }), live: [{ player: 'di', team: 'moon', row: 1, points: [[0.42, 0.3], [0.42, 0.78], [0.5, 0.78]] }] } as MinigameFrame
 const SUN_WON = frame({ turn: 'sun', row: 1, step: { at: 'over', winner: 'sun' }, pad: { sun: page(clue('ada'), guess(WORD, { won: true, ended: true })), moon: page(clue('di')) } })
 const FULL = (step: InkShared['step']) => frame({ turn: 'moon', row: 7, step, pad: { sun: page(...Array.from({ length: 8 }, () => ({ ...clue('ada'), ended: true }))), moon: page(...Array.from({ length: 7 }, () => ({ ...clue('di'), ended: true }))) } })
 

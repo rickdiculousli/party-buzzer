@@ -93,9 +93,9 @@ test('the now card tells each seat whether to act and what to do, on turn and of
     [{ at: 'peekPick', targets: [] }, 'bo', 'act: Pick one clue. Its writer adds a letter to it.'],
     [{ at: 'peekPick', targets: [] }, 'ivy', 'wait: Your team is picking a clue to peek.'],
     [{ at: 'peekPick', targets: [] }, 'lux', 'wait: Sun is picking a clue to peek.'],
-    [{ at: 'peekWrite', team: 'moon', row: 0 }, 'lux', 'act: Add one letter to this clue, then press Done.'],
-    [{ at: 'peekWrite', team: 'moon', row: 0 }, 'ivy', 'wait: Lux is adding one letter.'],
-    [{ at: 'peekWrite', team: 'moon', row: 0 }, 'bo', 'wait: Lux is adding one letter.'],
+    [{ at: 'peekWrite', team: 'moon', row: 0, from: 1 }, 'lux', 'act: Add one letter to this clue, then press Done.'],
+    [{ at: 'peekWrite', team: 'moon', row: 0, from: 1 }, 'ivy', 'wait: Lux is adding one letter.'],
+    [{ at: 'peekWrite', team: 'moon', row: 0, from: 1 }, 'bo', 'wait: Lux is adding one letter.'],
   ]
   for (const [step, player, want] of cases) assert.equal(now(step, player), want, `${step.at} for ${player}`)
 })
@@ -169,8 +169,8 @@ test('the call names the team, the action and who does what', () => {
   assert.deepEqual(callLine(view({ at: 'clue', stopped: false }), named), { team: 'sun', action: 'Writing', line: 'Ivy writes. Jax, Kai and Tia can press Stop.' })
   assert.equal(callLine(view({ at: 'clue', stopped: false }, 'moon'), named).line, 'Lux writes. Rex, Mo and 3 more can press Stop.')
   assert.equal(callLine(view({ at: 'guess', holder: null }), named).line, 'Jax, Kai or Tia spells the word. A wrong letter ends the turn.')
-  assert.equal(callLine(view({ at: 'peekWrite', team: 'moon', row: 1 }), named).line, 'Lux adds one letter to row 2 of Moon’s clues.')
-  assert.equal(callLine(view({ at: 'peekWrite', team: 'moon', row: 1 }), named).action, 'Adding a letter')
+  assert.equal(callLine(view({ at: 'peekWrite', team: 'moon', row: 1, from: 1 }), named).line, 'Lux adds one letter to row 2 of Moon’s clues.')
+  assert.equal(callLine(view({ at: 'peekWrite', team: 'moon', row: 1, from: 1 }), named).action, 'Adding a letter')
   assert.deepEqual(callLine(view({ at: 'choosing' }), named), { team: null, action: 'Choosing the word', line: 'Ivy and Lux pick the secret word together.' })
   assert.deepEqual(callLine(view({ at: 'over', winner: null }), named).team, null)
 })
@@ -185,7 +185,7 @@ test('the live row is the turn’s row while it is written or spelled, the peeke
   assert.deepEqual(liveRow(view({ at: 'clue', stopped: false }), null), { team: 'sun', row: 3 })
   assert.deepEqual(liveRow(view({ at: 'clue', stopped: true }, 'moon'), null), { team: 'moon', row: 3 })
   assert.deepEqual(liveRow(view({ at: 'guess', holder: null }), null), { team: 'sun', row: 3 })
-  assert.deepEqual(liveRow(view({ at: 'peekWrite', team: 'moon', row: 1 }), null), { team: 'moon', row: 1 })
+  assert.deepEqual(liveRow(view({ at: 'peekWrite', team: 'moon', row: 1, from: 1 }), null), { team: 'moon', row: 1 })
   for (const step of [{ at: 'choosing' }, { at: 'peekPick', targets: ['sun:0'] }, { at: 'choose', canRedraw: true }, { at: 'offer' }, { at: 'keep' }, { at: 'over', winner: 'sun' }] as InkStepView[]) {
     assert.equal(liveRow(view(step), null), null, step.at)
   }

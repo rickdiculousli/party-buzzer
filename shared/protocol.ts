@@ -476,7 +476,7 @@ export type InkRoster = Record<InkTeamName, { writer: PlayerId; guessers: Player
 export type InkStepView =
   | { at: 'choosing' }
   | { at: 'peekPick'; targets: string[] }
-  | { at: 'peekWrite'; team: InkTeamName; row: number }
+  | { at: 'peekWrite'; team: InkTeamName; row: number; from: number }
   | { at: 'choose'; canRedraw: boolean }
   | { at: 'offer' }
   | { at: 'keep' }

@@ -18,7 +18,7 @@ function stepView(w: InkWorld): InkStepView {
   const s = w.step
   switch (s.at) {
     case 'peekPick': return { at: 'peekPick', targets: peekTargets(w) }
-    case 'peekWrite': return { at: 'peekWrite', team: s.team, row: s.row }
+    case 'peekWrite': return { at: 'peekWrite', team: s.team, row: s.row, from: s.from }
     case 'choose': return { at: 'choose', canRedraw: !w.redrawn[w.turn] }
     case 'keep': return { at: 'keep' }
     case 'clue': return { at: 'clue', stopped: s.stopped }

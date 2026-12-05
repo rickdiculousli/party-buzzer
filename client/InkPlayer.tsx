@@ -89,7 +89,7 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
       </ol>
     }
     if (s.at === 'peekWrite' && ink.roster[s.team].writer === playerId) {
-      return canvas(s.team, s.row, true)
+      return canvas(s.team, s.row, pad[s.team][s.row].strokes.length > s.from)
     }
     if (s.at === 'peekWrite') return row(s.team, s.row)
     if (s.at === 'clue' && !ours) return turnRow
