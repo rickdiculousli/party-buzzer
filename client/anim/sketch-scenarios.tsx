@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { InkStrokeView, MinigameFrame, SketchCorrect, SketchShared, State } from '../../shared/protocol.ts'
-import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchStandings } from '../SketchParts.tsx'
+import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk } from '../SketchParts.tsx'
 import { SketchBoard } from '../SketchBoard.tsx'
 import { REVEAL_MS, type RevealTone } from '../sketch.ts'
 import type { Scenario } from './scenarios.tsx'
@@ -111,28 +111,17 @@ function Reveal({ lead, tone }: { lead: boolean; tone: RevealTone }) {
   return <Wall correct={correct} pulse={0} clock={useClock(true)} reveal={lead ? undefined : tone} />
 }
 
-const row = (key: string, score: number) => ({ key, label: nameOf(key), color: colorOf(key), score })
-const NIGHT = [row('cy', 400), row('ada', 0), row('bo', 0), row('di', 0), row('eve', 0), row('fay', 0)]
-const MATCH = [row('ada', 0), row('bo', 0), row('cy', 0), row('di', 0), row('eve', 0), row('fay', 0)]
-
-function Swap({ lead }: { lead: boolean }) {
-  return <main class="board" style={{ height: '36rem' }}>
-    <section class="board__wall" />
-    <SketchStandings title={lead ? 'Standings' : 'Sketch points'} rows={lead ? NIGHT : MATCH} join={false} />
-  </main>
-}
-
 const HUES: Record<string, number> = { ada: 7, bo: 9, cy: 8, di: 3, eve: 6, fay: 5 }
 const CAST = ['ada', 'bo', 'cy', 'di', 'eve', 'fay']
-const room = (): State => ({
+const room = (phase: 'playing' | 'results', results?: Record<string, number>): State => ({
   grouping: 'solo', teams: [], scores: {},
   players: CAST.map((id) => ({ id, name: nameOf(id), hue: HUES[id], connected: true })),
   minigame: {
-    id: 'sketch', matchId: 'anim-sketch', phase: 'playing', options: { durationSec: 0, seed: 1, drawSec: 80, drawers: 0 },
+    id: 'sketch', matchId: 'anim-sketch', phase, options: { durationSec: 0, seed: 1, drawSec: 80, drawers: 0 },
     participants: CAST, lobby: { teams: {}, volunteers: [], ready: [] },
+    ...(results && { results: Object.entries(results).map(([playerId, points]) => ({ playerId, points, shots: 0 })).sort((a, b) => b.points - a.points) }),
   },
 } as unknown as State)
-const ROOM = room()
 
 const BEFORE = { ada: 98, cy: 92, fay: 85, eve: 60, bo: 0, di: 0 }
 const TURN: SketchCorrect[] = [
@@ -150,7 +139,11 @@ const board = (now: number, endsIn: number, view: Partial<SketchShared>): Miniga
 const reveal = (now: number, into: number) =>
   board(now, REVEAL_MS - into, { step: 'reveal', strokes: HOUSE, correct: TURN, end: 'timeup', drawerPoints: 60, scores: AFTER, word: WORD, misses: MISSES })
 
-function Replay({ lead, at }: { lead: boolean; at: (ms: number, now: number) => MinigameFrame }) {
+const ROOM = room('playing')
+const FINAL = { cy: 612, ada: 540, fay: 488, bo: 301, di: 220, eve: 95 }
+const WON = room('results', FINAL)
+
+function Replay({ lead, at, won }: { lead: boolean; at: (ms: number, now: number) => MinigameFrame; won?: boolean }) {
   const [ms, setMs] = useState(-1)
   useEffect(() => {
     setMs(-1)
@@ -160,12 +153,15 @@ function Replay({ lead, at }: { lead: boolean; at: (ms: number, now: number) => 
     return () => clearInterval(id)
   }, [lead])
   return <div class="harness-sketch">
-    <SketchBoard state={ROOM} frame={at(ms, performance.now())} now={() => performance.now()} touches={[]} join={false} />
+    <SketchBoard state={won && ms >= 0 ? WON : ROOM} frame={at(ms, performance.now())} now={() => performance.now()} touches={[]} join={false} />
   </div>
 }
 
 const COUNT_LEAD_MS = 2_000
 const countAt = (ms: number, now: number) => reveal(now, Math.min(REVEAL_MS - 50, COUNT_LEAD_MS + Math.max(0, ms)))
+
+const lastAt = (_ms: number, now: number) =>
+  board(now, 50, { step: 'reveal', turn: 5, strokes: HOUSE, correct: TURN, end: 'timeup', drawerPoints: 60, scores: FINAL, word: WORD })
 
 const CHOOSE_FOR_MS = 1_500
 const STROKE_AT_MS = 2_700
@@ -233,15 +229,6 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     render: (lead) => <Reveal lead={lead} tone={tone} />,
   })),
   {
-    id: 'sketch-standings-swap',
-    family: 'Sketch',
-    label: 'The sidebar swaps to the match',
-    note: 'The night\'s standings give way to the match\'s points: the list is keyed on its title, so its rows are replaced in one fx-pop entrance and no score counts down from 400 to 0, no row slides. A rank shows only above 0 points, and tied scores share it.',
-    subject: '.row',
-    dials: [{ var: '--fx-pop-dur', label: 'Pop', min: 80, max: 1000, step: 10, unit: 'ms' }],
-    render: (lead) => <Swap lead={lead} />,
-  },
-  {
     id: 'sketch-count',
     family: 'Sketch',
     label: 'The count inside the reveal, with a new leader',
@@ -259,5 +246,18 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     dials: [{ var: '--fx-rise-dur', label: 'Rise', min: 80, max: 1000, step: 10, unit: 'ms' }],
     sound: 'sketch-turn',
     render: (lead) => <Replay lead={lead} at={nextAt} />,
+  },
+  {
+    id: 'sketch-win',
+    family: 'Sketch',
+    label: 'The win lands on the same wall',
+    note: 'After the last reveal\'s count the wall stays: the drawing and its band are wiped, the canvas keeps its brass edge and takes a brass wash, and the winner\'s name slams in at up to twice hero size (the hero slam the reveal word uses) with its stamp a beat after ("Wins Sketch by 72", the margin over second place). The column does not move: the totals are already counted, and the winner\'s row is lit while the others sit at 60%. Nothing counts and no total wears a plus sign.',
+    subject: '.sketch-win',
+    dials: [
+      { var: '--slam-dur', label: 'Slam', min: 60, max: 800, step: 10, unit: 'ms' },
+      { var: '--strike-dur', label: 'Strike', min: 80, max: 900, step: 10, unit: 'ms' },
+    ],
+    sound: 'sketch-over',
+    render: (lead) => <Replay lead={lead} at={lastAt} won />,
   },
 ]

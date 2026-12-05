@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { REVEAL_TICKS, STEP_MS } from '../server/minigames/sketch/world.ts'
-import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtTime, leadChange, plateStep, pushChat, REVEAL_MS, revealBeat, turnBefore, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
+import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtTime, leadChange, leaders, plateStep, pushChat, REVEAL_MS, revealBeat, turnBefore, winLine, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
@@ -155,6 +155,17 @@ test('a lead change names every player newly in first place', () => {
   assert.deepEqual(leadChange({ ada: 0, bo: 0 }, { ada: 0, bo: 0 }), [])
   assert.deepEqual(leadChange({ ada: 98, cy: 92 }, { ada: 190, cy: 190 }), ['cy'])
   assert.deepEqual(leadChange({ ada: 90, cy: 90 }, { ada: 90, cy: 150 }), [])
+})
+
+test('the win is called by its margin, shared on a tie, and not called at all on zero', () => {
+  assert.equal(winLine([612, 540, 488]), 'Wins Sketch by 72')
+  assert.equal(winLine([540, 612]), 'Wins Sketch by 72')
+  assert.equal(winLine([95]), 'Wins Sketch')
+  assert.equal(winLine([300, 300, 10]), 'Share the win')
+  assert.equal(winLine([0, 0, 0]), null)
+  assert.equal(winLine([]), null)
+  assert.deepEqual(leaders({ ada: 300, bo: 300, cy: 10 }), ['ada', 'bo'])
+  assert.deepEqual(leaders({ ada: 0, bo: 0 }), [])
 })
 
 test('blanks split into words that keep their place in the phrase', () => {

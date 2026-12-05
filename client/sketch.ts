@@ -144,7 +144,7 @@ export function turnBefore(v: Pick<SketchShared, 'scores' | 'correct' | 'drawer'
   return Object.fromEntries(Object.entries(v.scores).map(([id, score]) => [id, score - (gained[id] ?? 0)]))
 }
 
-const leaders = (scores: Record<string, number>): string[] => {
+export const leaders = (scores: Record<string, number>): string[] => {
   const top = Math.max(0, ...Object.values(scores))
   return top > 0 ? Object.keys(scores).filter((id) => scores[id] === top) : []
 }
@@ -152,6 +152,13 @@ const leaders = (scores: Record<string, number>): string[] => {
 export function leadChange(before: Record<string, number>, after: Record<string, number>): string[] {
   const was = new Set(leaders(before))
   return leaders(after).filter((id) => !was.has(id))
+}
+
+export function winLine(points: number[]): string | null {
+  const [first = 0, second] = [...points].sort((a, b) => b - a)
+  if (first <= 0) return null
+  if (second === first) return 'Share the win'
+  return second === undefined ? 'Wins Sketch' : `Wins Sketch by ${first - second}`
 }
 
 const NAMED_UP_TO = 4

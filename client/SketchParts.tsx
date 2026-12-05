@@ -55,7 +55,7 @@ export function Blanks({ text, class: cls = '' }: { text: string; class?: string
 export type SketchRow = { key: string; label: string; color: string; score: number }
 
 export function SketchStandings({ title, rows, join }: { title: string; rows: SketchRow[]; join: boolean }) {
-  return <aside class={title === 'Standings' ? 'board__side' : 'board__side sketch-points'}>
+  return <aside class="board__side">
     <div class="board__standings" data-review-id="board:standings">
       <p class="eyebrow">{title}</p>
       <StandingRows key={title} rows={rows} />
