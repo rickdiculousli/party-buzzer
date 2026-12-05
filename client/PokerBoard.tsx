@@ -35,6 +35,7 @@ const BET_BESIDE = 1.35
 const BET_IN = 0.6
 const BET_CLEAR = 0.55
 const BET_LANE = { from: 0.6, to: 0.85, top: 0.5 }
+const PILE = { x: 1, y: 0.3, slot: 2.2 }
 const PUCK = { beside: 1.2, ahead: 0.3 }
 const KEEP_CLEAR = { across: 4, along: 1.6 }
 
@@ -121,9 +122,10 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     const hand = poker?.handNo ?? 0
     return { x: centre.x + (i - 2) * cardW * 1.14 + lie(cardW * 0.06, hand, 'bx', i), y: centre.y + lie(cardW * 0.05, hand, 'by', i), rot: lie(2, hand, 'b', i) }
   }
-  const potAt = { x: centre.x + cardW * 3.8, y: centre.y }
   const chipW = cardW * 0.64
-  const potStackAt = (stack: PotStack): Pose => ({ x: potAt.x + stack.x * chipW, y: potAt.y + stack.y * chipW * CHIP_FACE, rot: 0 })
+  const [potRow, { w: potW }] = useSize<HTMLParagraphElement>()
+  const potAt = { x: centre.x - (potW || cardW * 5) / 2 + chipW * PILE.x, y: centre.y - cardW * BAND.call + chipW * PILE.y }
+  const potStackAt = (stack: PotStack): Pose => ({ x: potAt.x - stack.x * chipW, y: potAt.y + stack.y * chipW * CHIP_FACE, rot: 0 })
   const pushPot = (): Ghost[] => {
     const { wins, stacks } = pot.current
     if (!wins.length) return []
@@ -139,7 +141,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
       if (!share.length) return []
       const bet = betOf(wins[w].seat)
       const to = { x: bet.x, y: bet.y, rot: 0 }
-      const offset = (stack: PotStack) => ({ x: (stack.x - share[0].x) * chipW, y: (stack.y - share[0].y) * chipW * CHIP_FACE })
+      const offset = (stack: PotStack) => ({ x: (share[0].x - stack.x) * chipW, y: (stack.y - share[0].y) * chipW * CHIP_FACE })
       const from = potStackAt(share[0])
       return [{ key: `w${wins[w].id}`, kind: 'chips' as const, stay: true, seat: wins[w].seat, sound: PUSHED, corral: share.map((stack) => ({ ...offset(stack), chips: stack.chips })), pose: to, frames: slide(from, to, mulberry32(seedOf(wins[w].id)), { hand: 0.35, lift: 0, wobble: 0.03, skidTau: 200 }) }]
     })
@@ -529,7 +531,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
       <div class="poker-centre" style={{ transform: `translate(${centre.x}px, ${centre.y - cardW * BAND.call}px) translate(-50%, -50%)` }}>
         {hero ? <p key={hero.key} class={`poker-hero poker-hero--${hero.kind} fx-hero-slam-glow`}>{hero.text}</p> : called && call ? <p key={`call-${poker.handNo}`} class={`poker-hero poker-hero--call fx-hero-slam-glow ${top.length > 1 ? 'poker-hero--shared' : ''}`}>
           {top.map((winner, k) => <span key={winner.player}>{k > 0 && <i>&amp;</i>}<b style={{ color: colorForPlayer(state, winner.player) }}>{nameOf(winner.player)}</b></span>)}
-        </p> : inPlay > 0 && !called && <p class="poker-pot">
+        </p> : inPlay > 0 && !called && <p ref={potRow} class="poker-pot" style={{ paddingLeft: `${chipW * PILE.slot}px` }}>
           <span class="poker-pot__word">Pot</span>
           <span class="poker-pot__amount"><Chips key={poker.handNo} amount={inPlay} /></span>
           {poker.pots.length > 1 && <span class="poker-pot__sides">{poker.pots.map((amount, k) => <span key={k}>{k ? 'Side' : 'Main'} {amount.toLocaleString()}</span>)}</span>}
