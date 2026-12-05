@@ -21,7 +21,7 @@ export function restoreGame(state: State, snapshot: GameSnapshot): void {
   const joined = state.players.filter((p) => !snapshot.players.some((old) => old.id === p.id))
   const scores = Object.fromEntries(joined.map((p) => [p.id, state.scores[p.id] ?? 0]))
   const restored = structuredClone(snapshot)
-  const runtime = new Set(['games', 'duelRules', 'packs', 'packSizes', 'packCost', 'setlists', 'typed', 'sound'])
+  const runtime = new Set(['games', 'duelRules', 'packs', 'packSizes', 'packCost', 'setlists', 'typed', 'sound', 'autoMatch'])
   for (const key of Object.keys(state)) {
     if (!runtime.has(key)) Reflect.deleteProperty(state, key)
   }
@@ -63,6 +63,7 @@ export function restoreGame(state: State, snapshot: GameSnapshot): void {
       status: undefined,
     }
   }
+  if (state.minigame?.matchId !== state.autoMatch) delete state.autoMatch
 }
 
 export function persistedSnapshot(state: State) {

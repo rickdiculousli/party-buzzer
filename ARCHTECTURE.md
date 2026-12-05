@@ -292,7 +292,7 @@ minigame other than Poker (folded into the dismissal's undo step, so one Undo
 restores the introduction with no match), `reader.carryOn()` for a block with a
 pack, nothing for Poker, a packless block, or any block while a minigame is
 still open. `carryOn` is `start()` without the spent-pack rewind, and both cut a
-still-playing announcement. The match it opened is remembered by `matchId` in `state.autoMatch` (live state: on every role's view, outside undo and disk), so the title card's wait line and the desk say the box starts a match only when it will (`autoStarts`); while it waits in `ready`,
+still-playing announcement. The match it opened is remembered by `matchId` in `state.autoMatch` (live state: on every role's view, outside the undo snapshot and disk; an undo keeps it only while the restored match is the same one, and the night's timers are armed again), so the title card's wait line and the desk say the box starts a match only when it will (`autoStarts`); while it waits in `ready`,
 every connected player tapping Ready (`MinigameLobby.ready`) or a 60 s fallback
 dispatches `startMinigame` (a fallback refused when it fires stays fired, so
 the first change that makes the start legal starts the match), and `nextSec`

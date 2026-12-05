@@ -266,7 +266,7 @@ export class Hub {
     }
     if (result.status === 'applied') {
       if (before && action.a !== 'undo') this.state.night?.facts.push(...nightFacts(before, this.state, { action }, Date.now()))
-      if (action.a === 'undo' || action.a === 'clearSetlist' || action.a === 'setlistJump') this.nightClear(true)
+      if (action.a === 'undo' || action.a === 'clearSetlist' || action.a === 'setlistJump') this.nightClear(action.a !== 'undo')
       if (RESETS.has(action.a)) this.clearWindow()
       this.changed(`host:${action.a}`)
       if (action.a === 'startMinigame') this.broadcastMinigame()

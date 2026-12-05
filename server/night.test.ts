@@ -263,6 +263,25 @@ test('the title card says the box starts a match only while the match is the one
   assert.equal(r.state.minigame?.phase, 'ready', 'and the box leaves it to the host')
 })
 
+test('an undo of a step taken while the box\'s match waits leaves the match the box\'s, and the box still starts it', () => {
+  const r = room({ introSec: 0 })
+  r.dispatch({ a: 'setSetlist', blocks: [BOW] })
+  r.go()
+  r.dispatch({ a: 'rename', playerId: 'ada', name: 'Adah' })
+  r.dispatch({ a: 'undo' })
+  assert.deepEqual([r.state.players[0]!.name, r.state.minigame?.phase, titleCardOf(r.state)?.waits], ['Ada', 'ready', 'Starts when everyone is ready'])
+  tick(60_000)
+  assert.equal(r.state.minigame?.phase, 'countdown', 'the fallback is armed again')
+
+  const taken = room({ introSec: 0 })
+  taken.dispatch({ a: 'setSetlist', blocks: [BOW] })
+  taken.go()
+  taken.dispatch({ a: 'startMinigame' })
+  taken.dispatch({ a: 'rename', playerId: 'ada', name: 'Adah' })
+  taken.dispatch({ a: 'undo' })
+  assert.deepEqual([taken.state.minigame?.phase, taken.state.autoMatch, titleCardOf(taken.state)?.waits], ['ready', undefined, 'Waiting for the host to start'], 'an undo that puts a running match back to its start hands it to the host')
+})
+
 test('Ready waits for a connected player to join or leave, and 60 s starts the match anyway', () => {
   const r = room({ introSec: 0 })
   r.dispatch({ a: 'setSetlist', blocks: [BOW] })
