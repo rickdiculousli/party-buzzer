@@ -30,6 +30,10 @@ export function coverOutline(cells: Uint8Array): string {
   return d
 }
 
+export function shownScore(score: number, crew: string, lines: { crew: string; points: number; landed: boolean }[]): number {
+  return lines.reduce((left, line) => line.crew === crew && !line.landed ? left - line.points : left, score)
+}
+
 export function tankLeaders(tanks: { id: string; score: number }[]): Set<string> {
   const top = Math.max(0, ...tanks.map((tank) => tank.score))
   return new Set(top > 0 ? tanks.filter((tank) => tank.score === top).map((tank) => tank.id) : [])

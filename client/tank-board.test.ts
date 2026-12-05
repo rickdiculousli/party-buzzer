@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { coverOutline, crewStandings, lineSkip, STAMP_CLEAR, tankLeaders } from './tank-board.ts'
+import { coverOutline, crewStandings, lineSkip, shownScore, STAMP_CLEAR, tankLeaders } from './tank-board.ts'
 
 function polygons(d: string): [number, number][][] {
   const out: [number, number][][] = []
@@ -83,4 +83,15 @@ test('standings are one row per crew, in points order, equal points sharing a pl
     ['c1', 450, 1], ['c0', 300, 2], ['c2', 300, 2], ['c3', 0, 4],
   ])
   assert.deepEqual(crewStandings(undefined, results.slice(0, 2)).map((row) => [row.crew.driver, row.place]), [['a', 1], ['b', 1]])
+})
+
+test('a plate holds back only the kill points still in the air for its crew', () => {
+  const lines = [
+    { crew: 'a', points: 50, landed: false },
+    { crew: 'a', points: 50, landed: false },
+    { crew: 'a', points: 50, landed: true },
+    { crew: 'b', points: 50, landed: false },
+  ]
+  assert.equal(shownScore(230, 'a', lines), 130)
+  assert.equal(shownScore(60, 'c', lines), 60)
 })

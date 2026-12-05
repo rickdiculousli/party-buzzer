@@ -3,7 +3,6 @@
   --rim: 0.6cqw;
   --wood: oklch(0.23 0.03 55);
   --wood-lit: oklch(0.42 0.05 65);
-  --grit: #15120e;
   --sand-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.2 0 0 0 -.62'/%3E%3C/filter%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .93 0 0 0 0 .78 1 0 0 0 -.56'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E");
   position: relative;
   width: min(100cqw, 100cqh * 16 / 9);
@@ -56,17 +55,17 @@
 .tank-base__wreck { fill: none; stroke: var(--driver); stroke-width: 2.5; stroke-opacity: 0.35; }
 .tank-scorch__core { stop-color: #000; stop-opacity: 0.7; }
 .tank-scorch__end { stop-color: #000; stop-opacity: 0; }
-.tank-model__track { fill: color-mix(in oklab, var(--driver) 22%, var(--grit)); }
+.tank-model__track { fill: color-mix(in oklab, var(--driver) 22%, var(--panel)); }
 .tank-model__tread { stroke: color-mix(in oklab, var(--driver) 30%, #4a4038); stroke-width: 3.5; stroke-dasharray: 2 3; }
 .tank-model__body { fill: var(--driver); }
-.tank-model__deck { fill: color-mix(in oklab, var(--driver) 55%, var(--grit)); }
-.tank-model__outline { fill: none; stroke: var(--grit); stroke-width: 2; }
-.tank-model__barrel, .tank-model__turret { fill: var(--gunner); stroke: var(--grit); stroke-width: 2; }
+.tank-model__deck { fill: color-mix(in oklab, var(--driver) 55%, var(--panel)); }
+.tank-model__outline { fill: none; stroke: var(--panel); stroke-width: 2; }
+.tank-model__barrel, .tank-model__turret { fill: var(--gunner); stroke: var(--panel); stroke-width: 2; }
 .tank-model__aim { stroke: var(--gunner); stroke-width: 4; stroke-linecap: round; }
 .tank-model.is-shadow { opacity: 0.4; }
 .tank-model.is-shadow * { fill: #000; stroke: #000; }
 .tank-model.is-wreck { --driver: oklch(0.3 0.012 60); --gunner: oklch(0.3 0.012 60); }
-.tank-model__glow { fill: url(#tank-core); opacity: 0; transition: opacity 150ms var(--ease); }
+.tank-model__glow { fill: url(#tank-core); opacity: 0; transition: opacity var(--tank-glow) var(--ease); }
 .tank-model__glow.is-on { opacity: 0.9; transition-duration: 40ms; }
 .tank-shell { fill: var(--hot); }
 .tank-shell__glow { fill: url(#tank-pool); opacity: 0.8; }
@@ -82,12 +81,12 @@
 .tank-core__core { stop-color: var(--hot); stop-opacity: 1; }
 .tank-core__mid { stop-color: var(--brass-lit); stop-opacity: 0.85; }
 .tank-core__end { stop-color: var(--tungsten); stop-opacity: 0; }
-.tank-scorch { fill: url(#tank-scorch); opacity: 0.6; animation: tank-scorch 5000ms cubic-bezier(0.5, 0, 0.75, 0) both; }
+.tank-scorch { fill: url(#tank-scorch); opacity: 0.6; animation: tank-scorch var(--tank-scorch) cubic-bezier(0.5, 0, 0.75, 0) both; }
 .tank-scorch.is-still { animation: none; }
 @keyframes tank-scorch { to { opacity: 0; } }
 
 .tank-light { mix-blend-mode: screen; pointer-events: none; }
-.tank-light__pool { fill: url(#tank-pool); animation: tank-pool 600ms cubic-bezier(0.2, 0.6, 0.4, 1) both; }
+.tank-light__pool { fill: url(#tank-pool); animation: tank-pool var(--tank-pool) cubic-bezier(0.2, 0.6, 0.4, 1) both; }
 .tank-light__pool.is-muzzle { animation-duration: 220ms; }
 @keyframes tank-pool { from { opacity: 1; } to { opacity: 0; } }
 .tank-light__flash { fill: url(#tank-core); animation: tank-flash 120ms ease-out both; }
@@ -101,22 +100,30 @@
 .tank-fx__sparks > .fx-burst { font-size: 0.45em; --fx-amp: 2.2em; --fx-dur: 600ms; }
 .tank-fx__sparks.is-wreck { font-size: 5.4cqw; }
 .tank-fx__sparks.is-wreck > .fx-burst { --fx-amp: 2.6em; --fx-dur: 850ms; }
-.tank-light__ring { fill: none; stroke: currentColor; stroke-width: 6; vector-effect: non-scaling-stroke; opacity: 0; animation: tank-ring 500ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
-@keyframes tank-ring { from { opacity: 0.95; transform: scale(0.9); } to { opacity: 0; transform: scale(2.8); } }
+.tank-light__ring { fill: none; stroke: currentColor; stroke-width: 6; vector-effect: non-scaling-stroke; opacity: 0; animation: tank-ring var(--tank-ring) cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+@keyframes tank-ring { from { opacity: 0.95; transform: scale(1.25); } to { opacity: 0; transform: scale(2.8); } }
 .tank-stamp {
   position: absolute;
   left: 0;
   bottom: 0;
   translate: -50% 0;
+  isolation: isolate;
   font: 800 3.8cqw/1 var(--display);
   color: var(--id);
-  -webkit-text-stroke: 0.14em var(--stage);
-  paint-order: stroke fill;
   white-space: nowrap;
-  animation: tank-stamp 900ms var(--ease) both;
+  animation: tank-stamp var(--tank-stamp) var(--ease) both;
+}
+.tank-stamp::before {
+  content: attr(data-n);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: transparent;
+  -webkit-text-stroke: 0.14em var(--stage);
+  animation: tank-stamp-edge var(--tank-stamp) linear both;
 }
 .tank-fx.is-below .tank-stamp { bottom: auto; top: 0; }
-.tank-stamp.is-still { animation: none; }
+.tank-stamp.is-still, .tank-stamp.is-still::before { animation: none; }
 @keyframes tank-stamp {
   from { opacity: 0; transform: scale(0.5); }
   14% { opacity: 1; transform: scale(1.15); }
@@ -124,8 +131,9 @@
   70% { opacity: 1; }
   to { opacity: 0; transform: translateY(-0.25em); }
 }
-.tank-streak { animation: tank-streak-out 220ms var(--ease) 430ms forwards; }
-.tank-streak__run { transform: scaleX(0); animation: tank-streak-run 280ms cubic-bezier(0.35, 0.15, 0.55, 1) 150ms forwards; }
+@keyframes tank-stamp-edge { 50% { opacity: 1; } 66%, to { opacity: 0; } }
+.tank-streak.is-landed { animation: tank-streak-out 220ms cubic-bezier(0.5, 0, 0.75, 0) forwards; }
+.tank-streak__run { transform: scaleX(0); animation: tank-streak-run 280ms cubic-bezier(0.3, 0.2, 0.75, 0.85) 150ms forwards; }
 @keyframes tank-streak-run { to { transform: none; } }
 @keyframes tank-streak-out { to { transform: scaleX(0); opacity: 0; } }
 .tank-streak__line { stroke: currentColor; stroke-width: 22; stroke-linecap: round; opacity: 0.7; filter: blur(7px); }
@@ -148,11 +156,11 @@
   border: 1px solid color-mix(in oklab, var(--brass) 45%, transparent);
   border-radius: var(--r-sm);
   background: linear-gradient(90deg, var(--driver) 50%, var(--gunner) 50%) top / 100% 0.3rem no-repeat, var(--panel);
-  transition: opacity var(--base) var(--ease), background var(--base) var(--ease), box-shadow var(--base) var(--ease), border-color var(--base) var(--ease);
+  transition: opacity var(--base) var(--ease);
 }
 .tank-plate.is-leader {
   border-color: var(--brass-lit);
-  background: linear-gradient(90deg, var(--driver) 50%, var(--gunner) 50%) top / 100% 0.3rem no-repeat, color-mix(in oklab, var(--driver) 60%, #0e0e0e);
+  background: linear-gradient(90deg, var(--driver) 50%, var(--gunner) 50%) top / 100% 0.3rem no-repeat, color-mix(in oklab, var(--driver) 60%, #000);
   box-shadow: 0 0 1.4rem color-mix(in oklab, var(--driver) 45%, transparent), inset 0 0 0 1px color-mix(in oklab, var(--brass-lit) 50%, transparent);
 }
 .tank-plate.is-wreck { opacity: 0.5; }
@@ -162,7 +170,7 @@
 .tank-plate.is-leader :is(.tank-names__name, .tank-names__and) { color: var(--chalk); }
 .tank-plate__score { font: 800 42cqh/1 var(--display); color: var(--chalk-rest); font-variant-numeric: tabular-nums; }
 .tank-plate.is-leader .tank-plate__score { color: var(--chalk); }
-.tank-plate__score.is-lit { animation: tank-plate-lit 300ms linear; }
+.tank-plate__score.is-lit { animation: tank-plate-lit 500ms linear; }
 @keyframes tank-plate-lit { from, 60% { color: var(--brass-lit); } }
 
 .tank-call { position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content; max-width: calc(100% - 4cqw); display: grid; justify-items: center; gap: 2.4cqw; }
