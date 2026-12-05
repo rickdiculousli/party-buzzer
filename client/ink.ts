@@ -165,7 +165,11 @@ export function ballotCells(step: InkStepView, ballot: InkBallotView | null): Ba
 }
 
 export function ballotFoot(guessers: PlayerId[], ballot: InkBallotView, nameOf: (id: string) => string): string {
-  if ('picked' in ballot) return ''
+  if ('picked' in ballot) {
+    const picked = guessers.filter((id) => ballot.picked.includes(id)).length
+    if (picked === guessers.length && !ballot.same) return picked === 2 ? 'Two different pairs' : 'Different pairs'
+    return `${picked} of ${guessers.length} picked`
+  }
   const waiting = guessers.filter((id) => !ballot.votes.some((vote) => vote.player === id))
   return waiting.length ? `Waiting for ${listOf(waiting.map(nameOf))}` : ''
 }

@@ -190,3 +190,12 @@ test('the ballot names each guesser still to vote once, and nobody when all have
   assert.equal(ballotFoot(['bo', 'cy', 'di'], { votes: [], leading: null }, name), 'Waiting for BO, CY and DI')
   assert.equal(ballotFoot(['bo', 'cy'], { votes: [{ player: 'bo', choice: 'ask' }, { player: 'cy', choice: 'guess' }], leading: 'ask' }, name), '')
 })
+
+test('while prompts are picked the ballot counts the picks, then says the pairs differ', () => {
+  const name = (id: string) => id
+  assert.equal(ballotFoot(['bo', 'cy'], { picked: [], same: true }, name), '0 of 2 picked')
+  assert.equal(ballotFoot(['bo', 'cy'], { picked: ['cy'], same: true }, name), '1 of 2 picked')
+  assert.equal(ballotFoot(['bo', 'cy'], { picked: ['cy', 'bo'], same: false }, name), 'Two different pairs')
+  assert.equal(ballotFoot(['bo', 'cy', 'di'], { picked: ['cy', 'bo'], same: false }, name), '2 of 3 picked')
+  assert.equal(ballotFoot(['bo', 'cy', 'di'], { picked: ['cy', 'bo', 'di'], same: false }, name), 'Different pairs')
+})

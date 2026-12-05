@@ -508,16 +508,24 @@ export function InkBallot({ state, frame, team }: { state: State; frame: InkFram
   const cells = ballotCells(frame.step, ballot)
   return <figure class={`ink-monitor ink-monitor--${team} ink-ballot ink-ballot--${ballotStep(guessers.length)} fx-fade`} style={ASPECT}>
     <div class={`ink-screen ink-screen--${team} ink-monitor__tube ink-ballot__tube`}>
-      <ul class="ink-ballot__cells" style={{ '--chars': cells.reduce((sum, cell) => sum + Math.max(cell.word.length * 1.7, cell.voters.map(nameOf).join('  ').length) + 3, 0) }}>
-        {cells.map((cell) => (
-          <li key={cell.choice} class={`ink-ballot__cell${cell.leading ? ' is-leading' : ''}${cell.voters.length ? '' : ' is-empty'}`}>
-            <span class="ink-ballot__word">{cell.word}</span>
-            <span class="ink-ballot__names">
-              {cell.voters.map((id) => <span key={id} class="ink-ballot__name fx-pop" style={{ color: colorForPlayer(state, id) }}>{nameOf(id)}</span>)}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {'picked' in ballot
+        ? <ul class="ink-ballot__plates" style={{ '--cols': guessers.length <= 4 ? guessers.length : Math.ceil(guessers.length / 2) }}>
+          {guessers.map((id) => {
+            const picked = ballot.picked.includes(id)
+            return <li key={`${id}:${picked}`} class={picked ? 'ink-ballot__plate is-picked fx-pop' : 'ink-ballot__plate'}
+              style={{ '--id': colorForPlayer(state, id), '--chars': nameOf(id).length + 2.5 }}>{nameOf(id)}</li>
+          })}
+        </ul>
+        : <ul class="ink-ballot__cells" style={{ '--chars': cells.reduce((sum, cell) => sum + Math.max(cell.word.length * 1.7, cell.voters.map(nameOf).join('  ').length) + 3, 0) }}>
+          {cells.map((cell) => (
+            <li key={cell.choice} class={`ink-ballot__cell${cell.leading ? ' is-leading' : ''}${cell.voters.length ? '' : ' is-empty'}`}>
+              <span class="ink-ballot__word">{cell.word}</span>
+              <span class="ink-ballot__names">
+                {cell.voters.map((id) => <span key={id} class="ink-ballot__name fx-pop" style={{ color: colorForPlayer(state, id) }}>{nameOf(id)}</span>)}
+              </span>
+            </li>
+          ))}
+        </ul>}
       <p class="ink-ballot__foot">{ballotFoot(guessers, ballot, nameOf)}</p>
     </div>
   </figure>

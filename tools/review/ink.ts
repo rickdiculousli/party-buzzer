@@ -109,11 +109,14 @@ export class InkGame {
     return this
   }
 
+  pair(from: number): string {
+    return this.world.hands[this.turn].slice(from, from + 2).join(',')
+  }
+
   offer(): this {
     this.leavePeek()
     this.vote('ask')
-    const [first, second] = this.world.hands[this.turn]
-    return this.vote(`${first},${second}`)
+    return this.vote(this.pair(0))
   }
 
   ask(): this {

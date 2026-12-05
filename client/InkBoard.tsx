@@ -41,7 +41,7 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
   const ending = ink.step.at === 'over' && !held
   const call = callLine(shown, nameOf, held ? { ...held, letters: pad[held.team][held.row].letters } : undefined)
   const live = liveRow(ink, held)
-  const voting = !held && ink.step.at === 'choose' && !!ink.ballot
+  const voting = !held && (ink.step.at === 'choose' || ink.step.at === 'offer') && !!ink.ballot
   const targets = ink.step.at === 'peekPick' ? ink.step.targets : undefined
   const blank = ink.step.at === 'guess' && !held && !pad[ink.turn][ink.row].letters.length
   const lit = held ? lights(held.team, 'miss')

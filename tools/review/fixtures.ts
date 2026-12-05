@@ -622,6 +622,18 @@ export function makeReviewScenarios(): ReviewScenario[] {
     ink('ink-offer', 'Ink prompt offer', (game) => {
       game.chooseWord().vote('ask')
     }),
+    ink('ink-offer-one', 'Ink prompt offer, one of two picked', (game) => {
+      game.chooseWord().vote('ask')
+      game.vote(game.pair(0), [game.guessers()[0]])
+    }),
+    ink('ink-offer-differ', 'Ink prompt offer, two different pairs', (game) => {
+      game.chooseWord().vote('ask')
+      game.vote(game.pair(0), [game.guessers()[0]]).vote(game.pair(1), [game.guessers()[1]])
+    }),
+    ink('ink-offer-five', 'Ink prompt offer, five guessers', (game) => {
+      game.chooseWord().vote('ask')
+      game.vote(game.pair(0), ['bo', 'hal']).vote(game.pair(1), ['cy'])
+    }, undefined, INK_CROWD),
     ink('ink-keep', 'Ink writer keeps a prompt', (game) => {
       game.chooseWord().offer()
     }),

@@ -3001,6 +3001,11 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-ballot__names { --name: calc(27 * var(--u)); min-height: 1.05em; display: flex; justify-content: center; gap: 0.45em; font: 700 min(var(--name), 100cqi / (var(--chars) * 0.46))/1.05 var(--display); text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
 .ink-ballot--mid .ink-ballot__names { --name: calc(24 * var(--u)); }
 .ink-ballot--dense .ink-ballot__names { --name: calc(20 * var(--u)); }
+.ink-ballot__plates { container-type: inline-size; position: relative; z-index: 1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, max-content)); gap: calc(5 * var(--u)) calc(14 * var(--u)); place-content: center; justify-items: center; }
+.ink-ballot__plate { --name: calc(40 * var(--u)); max-width: 100%; padding: 0.18em 0.5em 0.12em; border: calc(2 * var(--u)) solid color-mix(in srgb, var(--id) 50%, var(--stage)); border-radius: var(--r-sm); font: 800 min(var(--name), (100cqi / var(--cols) - 14 * var(--u)) / (var(--chars) * 0.46))/1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; color: color-mix(in srgb, var(--id) 55%, var(--stage)); white-space: nowrap; }
+.ink-ballot--mid .ink-ballot__plate { --name: calc(32 * var(--u)); }
+.ink-ballot--dense .ink-ballot__plate { --name: calc(24 * var(--u)); }
+.ink-ballot__plate.is-picked { background: var(--id); border-color: var(--id); color: var(--stage); }
 .ink-ballot__foot { position: relative; z-index: 1; margin: 0; min-height: 1.15em; padding-bottom: calc(2 * var(--u)); text-align: center; font: 600 max(calc(17 * var(--u)), 0.8rem)/1.15 var(--display); color: color-mix(in srgb, var(--chalk) 60%, var(--stage)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .ink-win {
