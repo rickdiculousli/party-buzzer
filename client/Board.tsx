@@ -818,7 +818,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         ) : w.arrival ? (
           <ArrivalBoard state={state} feedback={practice} pulseNow={pulseNow} joins={joins} />
         ) : w.scores && scoresStep !== 'over' ? (
-          <ScoresBeat key={w.scores.id} scores={w.scores} step={scoresStep} colorOf={(r) => r.color ?? colorForPlayer(state, r.key)} sound={live} left={preview ? undefined : scoresLeft(state.scoresBeat, now())} still={!!preview} />
+          <ScoresBeat key={w.scores.id} scores={w.scores} step={scoresStep} colorOf={(r) => r.color ?? colorForPlayer(state, r.key)} sound={live} left={preview ? undefined : scoresLeft(state.scoresBeat, now())} since={preview ? 0 : now() - state.scoresBeat!.at} still={!!preview} />
         ) : (<>
         <div class="board__above">
           {(w.transcript || w.award) ? (

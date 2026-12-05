@@ -8,14 +8,17 @@ import { Burst, CountUp, reduced, useFlip } from './fx.tsx'
 import { play } from './sound.ts'
 import { BEAT, countOrder, countSlot, leaveDelay, moveMark, reached, signed, slideMs } from './scores-beat.ts'
 
-export function ScoresBeat({ scores, step, colorOf, sound, left, still = false }: {
+export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, still = false }: {
   scores: ScoresWall
   step: ScoresStep
   colorOf: (row: ScoresRow) => string
   sound: boolean
   left?: number
+  since?: number
   still?: boolean
 }) {
+  const [late] = useState(Math.max(0, since))
+  const lead = reduced() ? 0 : scores.lead
   const list = useRef<HTMLOListElement>(null)
   const loud = useRef(sound)
   loud.current = sound
@@ -75,7 +78,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, still = false }
               climbed={climbed}
               slide={slideMs(rows.length, i)}
               slides={slides}
-              arrive={step === 'rows' ? scores.lead + (i % per) * BEAT.arrive : null}
+              arrive={step === 'rows' ? Math.max(0, lead + (i % per) * BEAT.arrive - late) : null}
               leave={called && leaving.current !== undefined ? leaveDelay(leaving.current, rows.length, i) : null}
             />
           )

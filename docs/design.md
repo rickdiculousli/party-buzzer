@@ -1634,7 +1634,9 @@ one element it marks `data-handover-headline`.
 **Phone.** One dissolve of `HANDOVER.phone`: the next page is whole under the
 old one as it fades. No light.
 
-Under reduced motion, and in a frozen review, both boundaries are cuts.
+Under reduced motion, and in a frozen review, both boundaries are cuts, and
+the scores beat's rows are there at the cut. A board that joins a beat late
+counts the rows' wait from the beat's start.
 
 ### Set dressing — props on the studio floor
 

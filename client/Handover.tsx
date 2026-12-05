@@ -2,7 +2,7 @@ import './handover.css'
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { reduced } from './fx.tsx'
-import { handoverPlan, type HandoverKind } from './handover.ts'
+import { handoverAt, handoverPlan, type HandoverKind } from './handover.ts'
 
 type Side = 'stage' | 'match'
 type Hole = { x: number; y: number; w: number; h: number }
@@ -15,7 +15,7 @@ function headlineOf(root: Element): Element | null {
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   for (let n = marked ? null : walk.nextNode(); n; n = walk.nextNode()) {
     const el = n.parentElement
-    if (!el || !n.textContent?.trim()) continue
+    if (!el || !n.textContent?.trim() || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue
     const box = el.getBoundingClientRect()
     const px = parseFloat(getComputedStyle(el).fontSize)
     if (box.width > 0 && box.height > 0 && px > size) {
@@ -41,14 +41,16 @@ export function Handover({ side, id = '', phone = false, still = false, children
 
   const was = shown.current
   if (was && was.side !== side) {
-    leaving.current = still || reduced() ? null : { kind: side === 'match' ? 'open' : 'close', side: was.side, key: was.key, node: was.node, since: performance.now() }
+    const busy = leaving.current && handoverAt(leaving.current.kind, performance.now() - leaving.current.since, phone).out
+    leaving.current = still || reduced() || busy ? null : { kind: side === 'match' ? 'open' : 'close', side: was.side, key: was.key, node: was.node, since: performance.now() }
   }
   shown.current = { side, key, node: children }
 
   let going = leaving.current
+  const out = going ? handoverAt(going.kind, performance.now() - going.since, phone).out : null
+  if (!out) going = leaving.current = null
   const plan = going ? handoverPlan(going.kind, phone) : null
-  if (going && performance.now() - going.since >= plan!.end) going = leaving.current = null
-  const held = !!going && !phone && performance.now() - going.since >= plan!.dim
+  const held = !phone && (out === 'held' || out === 'down')
 
   useLayoutEffect(() => {
     const now = leaving.current
@@ -84,6 +86,7 @@ export function Handover({ side, id = '', phone = false, still = false, children
           class="handover"
           data-side={s}
           data-handover="out"
+          inert
           data-held={held || undefined}
           {...marks}
           style={{ ...spans, ...(hole && { '--hole-x': `${hole.x}px`, '--hole-y': `${hole.y}px`, '--hole-w': `${hole.w}px`, '--hole-h': `${hole.h}px` }) }}
