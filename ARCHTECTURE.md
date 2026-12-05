@@ -804,7 +804,7 @@ ceremony's step; `useFinale` re-renders the board and the phones at each
 boundary on their synced clocks, so nothing writes state on a timer.
 The scores beat closing each block follows it too. `closeBlock` in
 `server/setlist.ts` writes `state.scoresBeat` (an id, the close time, the
-block's game, its `gains` by standings key, its `winners`, and `still` when no
+block's game, its `gains` by standings key, its `winners` (each a standings key with the name to show), and `still` when no
 row changes position) when a quiz block
 advances past its last question and when any match closes, in the setlist or
 opened by hand. `blockGains` in `shared/recap.ts` sums the night's facts: the

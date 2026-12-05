@@ -268,9 +268,9 @@ test('a match gains its own results summed by key, and its winners are place 1, 
     match('m3', [['a', 'a', 0], ['b', 'b', 0]]),
   )
   assert.deepEqual(blockGains(facts, { matchId: 'm1' }), { T: 200 })
-  assert.deepEqual(matchWinners(facts, teams, 'm1'), ['Owls'])
+  assert.deepEqual(matchWinners(facts, teams, 'm1'), [{ key: 'T', name: 'Owls' }])
   assert.deepEqual(blockGains(facts, { matchId: 'm2' }), {})
-  assert.deepEqual(matchWinners(facts, roster(), 'm2'), ['Bo'])
+  assert.deepEqual(matchWinners(facts, roster(), 'm2'), [{ key: 'b', name: 'Bo' }])
   assert.deepEqual(matchWinners(facts, roster(), 'm3'), [], 'nobody scored, nobody won')
   assert.deepEqual(matchWinners(facts, roster(), 'gone'), [])
 })

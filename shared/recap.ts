@@ -289,10 +289,10 @@ export function blockGains(night: Night | undefined, end: BlockEnd): Record<Scor
   return Object.fromEntries(Object.entries(sums).filter(([, n]) => n !== 0))
 }
 
-export function matchWinners(night: Night | undefined, roster: Roster, matchId: string): string[] {
+export function matchWinners(night: Night | undefined, roster: Roster, matchId: string): { key: ScoreKey; name: string }[] {
   const f = lastMatch(night, matchId)
   const top = f && matchTop(f, (key) => labelOf(roster, key, night))
-  return top ? top.keys.map((k) => top.teams.get(k)!.name) : []
+  return top ? top.keys.map((key) => ({ key, name: top.teams.get(key)!.name })) : []
 }
 
 export function nightKeepsake(state: State, date: string) {

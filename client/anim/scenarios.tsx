@@ -283,7 +283,7 @@ function BeatScene({ crowd = false }: { crowd?: boolean }) {
     teams: [],
     players: names.map((name, i) => ({ id: name.toLowerCase(), name, hue: [7, 9, 8, 3, 6, 5][i % 6], connected: true })),
     scores: Object.fromEntries(names.map((name, i) => [name.toLowerCase(), before[i]! + gains[i]!])),
-    scoresBeat: { id: 'harness', at, game: crowd ? 'trivia' : 'tug', winners: crowd ? [] : ['Ada', 'Cy', 'Nia'], gains: Object.fromEntries(names.flatMap((name, i) => (gains[i] ? [[name.toLowerCase(), gains[i]!]] : []))) },
+    scoresBeat: { id: 'harness', at, game: crowd ? 'trivia' : 'tug', winners: crowd ? [] : ['Ada', 'Cy', 'Nia'].map((name) => ({ key: name.toLowerCase(), name })), gains: Object.fromEntries(names.flatMap((name, i) => (gains[i] ? [[name.toLowerCase(), gains[i]!]] : []))) },
   } as unknown as State
   const now = () => performance.now()
   const step = useScores(room.scoresBeat, now, true)

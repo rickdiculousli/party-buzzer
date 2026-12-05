@@ -473,7 +473,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
     state.players = names.map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[i % HUE_ORDER.length], connected: true }))
     state.scores = Object.fromEntries(state.players.map((p, i) => [p.id, before[i]! + gains[i]!]))
     state.scoresBeat = {
-      id: `review-${game}`, at: NOW, game, winners,
+      id: `review-${game}`, at: NOW, game,
+      winners: winners.map((name) => ({ key: state.players.find((p) => p.name === name)?.id ?? name.toLowerCase(), name })),
       gains: Object.fromEntries(state.players.flatMap((p, i) => (gains[i] ? [[p.id, gains[i]!]] : []))),
     }
     if (scoresStill(state)) state.scoresBeat.still = true

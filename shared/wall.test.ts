@@ -1101,7 +1101,7 @@ test('the stakes line comes from the block or the match options', () => {
   assert.equal(titleCardOf(s)?.stakes, '10 to 30 points a hit')
 })
 
-function beaten(scores: Record<string, number>, gains: Record<string, number>, winners: string[] = []): State {
+function beaten(scores: Record<string, number>, gains: Record<string, number>, winners: { key: string; name: string }[] = []): State {
   const s = night(1)
   s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true }, { id: 'd', name: 'Dee', hue: 4, connected: true })
   s.scores = scores
@@ -1175,7 +1175,7 @@ test('the scores wall carries before, after, shared places and moves, and lights
     ['c', 200, 600, 400, 2, 1, 1],
     ['d', 0, 0, 0, 4, 4, 0],
   ])
-  assert.deepEqual(scores.call, { kind: 'tie', names: ['Bo', 'Cy'], fresh: true })
+  assert.deepEqual(scores.call, { kind: 'tie', names: ['Bo', 'Cy'], keys: ['b', 'c'], fresh: true })
   assert.equal(wallOf(s, { ...LOCAL, scoresStep: 'count' }).light, 'show')
   assert.equal(wallOf(s, { ...LOCAL, scoresStep: 'call' }).light, 'gold')
   const plain = beaten({ a: 900, b: 300, c: 0, d: 0 }, { a: 300 })
@@ -1183,19 +1183,22 @@ test('the scores wall carries before, after, shared places and moves, and lights
 })
 
 test('the call is a new leader, else a tie at the top, else the biggest climb, else the plain state', () => {
-  const call = (scores: Record<string, number>, gains: Record<string, number>, winners: string[] = []) => scoresOf(beaten(scores, gains, winners))!.call
-  assert.deepEqual(call({ a: 100, b: 0, c: 0, d: 0 }, { a: 100 }), { kind: 'leader', names: ['Ada'] }, 'the first points of the night')
-  assert.deepEqual(call({ a: 300, b: 500, c: 0, d: 0 }, { b: 400 }), { kind: 'leader', names: ['Bo'] })
-  assert.deepEqual(call({ a: 500, b: 500, c: 0, d: 0 }, { b: 100 }), { kind: 'tie', names: ['Ada', 'Bo'], fresh: true })
-  assert.deepEqual(call({ a: 500, b: 500, c: 300, d: 0 }, { c: 300 }), { kind: 'tie', names: ['Ada', 'Bo'], fresh: false }, 'a still-tied top')
-  assert.deepEqual(call({ a: 900, b: 500, c: 400, d: 700 }, { d: 400 }), { kind: 'climb', name: 'Dee', to: 2 }, 'from 4th to 2nd')
+  const call = (scores: Record<string, number>, gains: Record<string, number>, winners: { key: string; name: string }[] = []) => scoresOf(beaten(scores, gains, winners))!.call
+  assert.deepEqual(call({ a: 100, b: 0, c: 0, d: 0 }, { a: 100 }), { kind: 'leader', names: ['Ada'], keys: ['a'] }, 'the first points of the night')
+  assert.deepEqual(call({ a: 300, b: 500, c: 0, d: 0 }, { b: 400 }), { kind: 'leader', names: ['Bo'], keys: ['b'] })
+  assert.deepEqual(call({ a: 500, b: 500, c: 0, d: 0 }, { b: 100 }), { kind: 'tie', names: ['Ada', 'Bo'], keys: ['a', 'b'], fresh: true })
+  assert.deepEqual(call({ a: 500, b: 500, c: 300, d: 0 }, { c: 300 }), { kind: 'tie', names: ['Ada', 'Bo'], keys: ['a', 'b'], fresh: false }, 'a still-tied top')
+  assert.deepEqual(call({ a: 900, b: 500, c: 400, d: 700 }, { d: 400 }), { kind: 'climb', name: 'Dee', keys: ['d'], to: 2 }, 'from 4th to 2nd')
   const five = beaten({ a: 1000, b: 900, c: 800, d: 950, e: 920 }, { d: 850, e: 870 })
   five.players.push({ id: 'e', name: 'Eve', hue: 5, connected: true })
-  assert.deepEqual(scoresOf(five)!.call, { kind: 'climb', name: 'Dee', to: 2 }, 'a tie for the biggest climb goes to the higher finisher')
+  assert.deepEqual(scoresOf(five)!.call, { kind: 'climb', name: 'Dee', keys: ['d'], to: 2 }, 'a tie for the biggest climb goes to the higher finisher')
   assert.deepEqual(call({ a: 900, b: 500, c: 300, d: 0 }, { b: 100 }), { kind: 'state', text: 'Ada leads by 400' })
   assert.deepEqual(call({ a: 0, b: 0, c: 0, d: 0 }, { a: 100, b: -100 }), { kind: 'state', text: 'All level' })
-  assert.deepEqual(call({ a: 900, b: 500, c: 300, d: 0 }, {}, ['Bo']), { kind: 'result', winners: ['Bo'] }, 'no gains: the result, standings unchanged')
-  assert.ok(scoresOf(beaten({ a: 9, b: 0, c: 0, d: 0 }, {}, ['Bo']))!.rows.every((r) => r.gain === 0 && r.moved === 0))
+  assert.deepEqual(call({ a: 900, b: 500, c: 300, d: 0 }, {}, [{ key: 'b', name: 'Bo' }]), { kind: 'result', winners: ['Bo'], keys: ['b'] }, 'no gains: the result, standings unchanged')
+  const twins = beaten({ a: 900, b: 500, c: 300, d: 0 }, {}, [{ key: 'b', name: 'Bo' }])
+  twins.players[2]!.name = 'Bo'
+  assert.deepEqual(scoresOf(twins)!.call, { kind: 'result', winners: ['Bo'], keys: ['b'] }, 'a second player of the same name is not a winner')
+  assert.ok(scoresOf(beaten({ a: 9, b: 0, c: 0, d: 0 }, {}, [{ key: 'b', name: 'Bo' }]))!.rows.every((r) => r.gain === 0 && r.moved === 0))
 })
 
 test('a phone reads its own gain, place, move and gap from the scores wall', () => {

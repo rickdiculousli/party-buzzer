@@ -375,14 +375,14 @@ test('a match closes with its gains and winners, in a setlist or opened by hand,
   r.dispatch({ a: 'prepareMinigame', id: 'tug', options: {} })
   playMatch(r, [{ playerId: 'bo', points: 100 }, { playerId: 'ada', points: 0 }])
   assert.equal(r.state.setlist?.at, 1)
-  assert.deepEqual([r.state.scoresBeat?.game, r.state.scoresBeat?.gains, r.state.scoresBeat?.winners], ['tug', { bo: 100 }, ['Bo']])
+  assert.deepEqual([r.state.scoresBeat?.game, r.state.scoresBeat?.gains, r.state.scoresBeat?.winners], ['tug', { bo: 100 }, [{ key: 'bo', name: 'Bo' }]])
   r.dispatch({ a: 'undo' })
   assert.equal(r.state.scoresBeat, undefined)
 
   const hand = room({ autoplay: false })
   hand.dispatch({ a: 'prepareMinigame', id: 'poker', options: {} })
   playMatch(hand, [{ playerId: 'ada', points: 0, place: 1 }, { playerId: 'bo', points: 0, place: 2 }])
-  assert.deepEqual([hand.state.scoresBeat?.game, hand.state.scoresBeat?.gains, hand.state.scoresBeat?.winners], ['poker', {}, ['Ada']])
+  assert.deepEqual([hand.state.scoresBeat?.game, hand.state.scoresBeat?.gains, hand.state.scoresBeat?.winners], ['poker', {}, [{ key: 'ada', name: 'Ada' }]])
 
   hand.dispatch({ a: 'prepareMinigame', id: 'tug', options: {} })
   playMatch(hand, [{ playerId: 'ada', points: 0 }, { playerId: 'bo', points: 0 }])

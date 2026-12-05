@@ -740,11 +740,11 @@ export type ScoresRow = {
 }
 
 export type ScoresCall =
-  | { kind: 'leader'; names: string[] }
-  | { kind: 'tie'; names: string[]; fresh: boolean }
-  | { kind: 'climb'; name: string; to: number }
+  | { kind: 'leader'; names: string[]; keys: string[] }
+  | { kind: 'tie'; names: string[]; keys: string[]; fresh: boolean }
+  | { kind: 'climb'; name: string; keys: string[]; to: number }
   | { kind: 'state'; text: string }
-  | { kind: 'result'; winners: string[] }
+  | { kind: 'result'; winners: string[]; keys: string[] }
 
 export type ScoresWall = { id: string; at: number; title: string; rows: ScoresRow[]; call: ScoresCall }
 
@@ -818,18 +818,18 @@ export function scoresOf(state: State): ScoresWall | null {
 }
 
 function callOf(beat: ScoresBeat, rows: ScoresRow[]): ScoresCall {
-  if (Object.keys(beat.gains).length === 0) return { kind: 'result', winners: beat.winners }
+  if (Object.keys(beat.gains).length === 0) return { kind: 'result', winners: beat.winners.map((w) => w.name), keys: beat.winners.map((w) => w.key) }
   if (rows.every((r) => r.after === 0)) return { kind: 'state', text: 'All level' }
   const topOf = (score: (r: ScoresRow) => number) => rows.filter((r) => score(r) === Math.max(...rows.map(score)))
   const now = topOf((r) => r.after)
   const was = rows.every((r) => r.before === 0) ? [] : topOf((r) => r.before)
   if (now.length > 1) {
-    return { kind: 'tie', names: now.map((r) => r.name), fresh: was.length !== now.length || was.some((r) => !now.includes(r)) }
+    return { kind: 'tie', names: now.map((r) => r.name), keys: now.map((r) => r.key), fresh: was.length !== now.length || was.some((r) => !now.includes(r)) }
   }
   const leader = now[0]!
-  if (was.length !== 1 || was[0] !== leader) return { kind: 'leader', names: [leader.name] }
+  if (was.length !== 1 || was[0] !== leader) return { kind: 'leader', names: [leader.name], keys: [leader.key] }
   const climb = rows.filter((r) => r.moved >= 2).sort((a, b) => b.moved - a.moved || a.placeAfter! - b.placeAfter!)[0]
-  if (climb) return { kind: 'climb', name: climb.name, to: climb.placeAfter! }
+  if (climb) return { kind: 'climb', name: climb.name, keys: [climb.key], to: climb.placeAfter! }
   const rest = rows.filter((r) => r !== leader)
   return { kind: 'state', text: rest.length ? `${leader.name} leads by ${leader.after - Math.max(...rest.map((r) => r.after))}` : `${leader.name} leads` }
 }

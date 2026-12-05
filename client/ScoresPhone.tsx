@@ -33,7 +33,7 @@ export function ScoresPhone({ scores, scoreKey, step, team }: { scores: ScoresWa
   const climbed = !paid || reached(step, 'climb')
   const { call } = scores
   const winner = call.kind === 'result' && call.winners.length > 0
-  const own = winner && call.winners.includes(row.name)
+  const own = winner && call.keys.includes(row.key)
   const won = winner ? `${own ? (team ? row.name : 'You') : few(call.winners)} won the match` : null
   return (
     <section class="beat-phone" data-review-id="phone:beat">

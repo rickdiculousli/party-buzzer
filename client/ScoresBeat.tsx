@@ -41,7 +41,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, still = false }
   const slides = watched && rows.some((r, i) => r !== scores.rows[i])
   const wide = rows.length > 6
   const per = wide ? Math.ceil(rows.length / 2) : rows.length
-  const named = !called ? null : call.kind === 'climb' ? [call.name] : call.kind === 'result' ? call.winners : null
+  const named = !called ? null : call.kind === 'climb' || call.kind === 'result' ? call.keys : null
 
   return (
     <div
@@ -61,7 +61,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, still = false }
       <ol class="beat__rows" ref={list}>
         {rows.map((r, i) => {
           const leads = r.placeAfter === 1 && r.after > 0
-          const lit = named ? named.includes(r.name) || (call.kind === 'result' && leads) : leads
+          const lit = named ? named.includes(r.key) || (call.kind === 'result' && leads) : leads
           return (
             <BeatRow
               key={r.key}
@@ -69,7 +69,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, still = false }
               color={colorOf(r)}
               called={called}
               lit={lit}
-              quiet={called && !lit && rows.some((x) => (named ? named.includes(x.name) : x.placeAfter === 1 && x.after > 0))}
+              quiet={called && !lit && rows.some((x) => (named ? named.includes(x.key) : x.placeAfter === 1 && x.after > 0))}
               aim={!called && i === 0}
               count={step === 'count' && r.gain !== 0 ? countSlot(gainers.length, gainers.indexOf(r)) : null}
               climbed={climbed}
@@ -145,18 +145,18 @@ function BeatRow({ r, color, called, lit, quiet, aim, count, climbed, slide, sli
   )
 }
 
-function Names({ names, rows, colorOf }: { names: string[]; rows: ScoresRow[]; colorOf: (row: ScoresRow) => string }) {
+function Names({ names, keys, rows, colorOf }: { names: string[]; keys: string[]; rows: ScoresRow[]; colorOf: (row: ScoresRow) => string }) {
   const shown = names.length > 3 ? names.slice(0, 2) : names
-  const tint = (name: string) => {
-    const row = rows.find((r) => r.name === name)
+  const tint = (i: number) => {
+    const row = rows.find((r) => r.key === keys[i])
     return row ? colorOf(row) : undefined
   }
   return (
     <>
       {shown.map((name, i) => (
-        <Fragment key={name}>
+        <Fragment key={keys[i]}>
           {i > 0 && <span class="beat__and">{i === shown.length - 1 && names.length <= 3 ? ' & ' : ', '}</span>}
-          <span style={{ color: tint(name), '--fx-color': tint(name) }}>{name}</span>
+          <span style={{ color: tint(i), '--fx-color': tint(i) }}>{name}</span>
         </Fragment>
       ))}
       {names.length > 3 && <span class="beat__and"> & {names.length - 2} more</span>}
@@ -171,21 +171,21 @@ function Call({ call, rows, colorOf }: { call: ScoresCall; rows: ScoresRow[]; co
       <div class="beat__crown">
         <p class="beat__eyebrow fx-rise">{call.kind === 'leader' ? 'New leader' : 'Tied at the top'}</p>
         <p class="board__hero board__hero--toned beat__hero" style={{ '--len': text.length }}>
-          <span class="board__hero-tone"><Names names={call.names} rows={rows} colorOf={colorOf} /></span>
+          <span class="board__hero-tone"><Names names={call.names} keys={call.keys} rows={rows} colorOf={colorOf} /></span>
           {call.kind === 'leader' && <Burst kind="confetti" count={26} from="top" />}
         </p>
       </div>
     )
   }
   if (call.kind === 'climb') {
-    return <p class="beat__line fx-rise"><Names names={[call.name]} rows={rows} colorOf={colorOf} /> <span class="beat__and">climbs to {ordinal(call.to)}</span></p>
+    return <p class="beat__line fx-rise"><Names names={[call.name]} keys={call.keys} rows={rows} colorOf={colorOf} /> <span class="beat__and">climbs to {ordinal(call.to)}</span></p>
   }
   if (call.kind === 'state') return <p class="beat__line fx-rise">{call.text}</p>
   return (
     <div class="beat__result">
       {call.winners.length > 0 && (
         <p class="beat__line fx-rise" style={{ '--len': few(call.winners).length + 14 }}>
-          <Names names={call.winners} rows={rows} colorOf={colorOf} /> won the match
+          <Names names={call.winners} keys={call.keys} rows={rows} colorOf={colorOf} /> won the match
         </p>
       )}
       <p class="beat__sub fx-rise">Standings unchanged</p>
