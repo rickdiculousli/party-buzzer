@@ -3510,6 +3510,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-phone__money b { font-family: var(--mono); font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--chalk); }
 .poker-phone .poker-ring { width: 1.75rem; height: 1.75rem; flex: none; }
 .poker-phone__table { position: relative; z-index: 1; flex: 1; min-height: 0; display: grid; grid-template-rows: auto 1fr auto; align-items: center; padding: var(--s2) var(--s3); touch-action: none; }
+.poker-phone__table--rail { grid-template-rows: 1fr auto; }
 .poker-phone__spot { position: relative; display: grid; place-items: center; align-self: stretch; min-height: 0; container-type: size; }
 .poker-hole { --card-w: min(58vw, 16rem, 52cqh); position: relative; display: flex; transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease; }
 .poker-peek-line { z-index: 0; position: absolute; left: 6%; width: 88%; height: 6px; margin-top: -3px; overflow: visible; pointer-events: none; -webkit-mask: var(--paint-fibre) 0 0 / 48px 48px; mask: var(--paint-fibre) 0 0 / 48px 48px; }
@@ -3544,6 +3545,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-plate__odds .readout { min-width: 3.2ch; font-family: var(--mono); font-weight: 400; font-size: var(--t-lg); text-align: right; color: var(--cyan); }
 .poker-plate--win, .poker-plate--all-in { top: auto; bottom: calc(50cqh + 0.72 * min(58vw, 16rem, 52cqh)); }
 .poker-plate--out { top: 38%; rotate: -7deg; padding: 0.08em 0.4em 0; border: 0.12em solid currentColor; border-radius: 0.14em; color: var(--stamp-ink); font-size: var(--t-mega); letter-spacing: 0.1em; white-space: nowrap; -webkit-mask: var(--stamp-wear) 0 0 / 160px 160px; mask: var(--stamp-wear) 0 0 / 160px 160px; }
+.poker-phone__spot:has(> .poker-plate--out) .poker-hole { opacity: 0.14; filter: saturate(0.4); }
 .poker-phone__seconds { position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; margin: 0; pointer-events: none; font-family: var(--mono); font-size: calc(var(--t-mega) * 2.2); line-height: 1; color: var(--cyan); text-shadow: 0 0 2px rgb(0 0 0 / 0.9), 0 4px 24px rgb(0 0 0 / 0.85); }
 .poker-watch { display: grid; justify-items: center; gap: var(--s3); width: 100%; }
 .poker-watch__seats { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--s2); width: 100%; margin: 0; padding: 0 var(--s1); list-style: none; }

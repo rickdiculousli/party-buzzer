@@ -386,7 +386,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
 
   if (session.phase === 'results') {
     const place = session.results?.find((row) => row.playerId === me)?.place
-    return <main class="player poker-phone felt felt--phone"><div class="felt__lamp felt__lamp--phone" />
+    return <main class="player poker-phone felt felt--phone"><div class="felt__lamp felt__lamp--phone" aria-hidden="true" />
       <header class="poker-phone__top">{name}</header>
       <section class="poker-phone__still">
         <FeltMark text={place ? `${ordinal(place)} place` : 'Game over'} class="poker-phone__big" />
@@ -394,7 +394,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
       </section>
     </main>
   }
-  if (!poker) return <main class="player poker-phone felt felt--phone"><div class="felt__lamp felt__lamp--phone" />
+  if (!poker) return <main class="player poker-phone felt felt--phone"><div class="felt__lamp felt__lamp--phone" aria-hidden="true" />
     <header class="poker-phone__top">{name}</header>
     <section class="poker-phone__still">
       <FeltMark text="Shuffling up" class="poker-phone__small" />
@@ -580,7 +580,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   }
 
   const waiting = actorName ? `${actorName} to act` : ''
-  const topLine = inHand ? 'Flick here to fold' : ''
+  const topLine = inHand && !plate ? 'Flick here to fold' : ''
   const tapLine = !inHand ? waiting : !legal ? waiting : legal.canCheck ? 'Double tap to check' : `Double tap to call ${legal.call.toLocaleString()}`
   const highBet = Math.max(0, ...poker.seats.map((seat) => seat.bet))
   const unopened = poker.street === 'preflop' && highBet <= poker.bb
@@ -601,10 +601,10 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const [first, second] = dealTimes(poker.seats, hand).get(poker.seats.indexOf(mine!)) ?? [0, 0]
 
   return <main class={`player poker-phone felt felt--phone ${legal ? 'poker-phone--turn' : ''}`}>
-    <div ref={lamp} class="felt__lamp felt__lamp--phone" />
+    <div ref={lamp} class="felt__lamp felt__lamp--phone" aria-hidden="true" />
     {top}
-    <section class="poker-phone__table" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      <FeltArc text={topLine} bow="up" class={legal && inHand && !legal.canCheck ? '' : 'felt-arc--dim'} />
+    <section class={`poker-phone__table ${railing && !flying ? 'poker-phone__table--rail' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      {!(railing && !flying) && <FeltArc text={topLine} bow="up" class={legal && inHand && !legal.canCheck ? '' : 'felt-arc--dim'} />}
       <div class="poker-phone__spot">
         {((inHand && retired !== hand) || flying) && poker.hole && <div
           key={hand}
@@ -632,7 +632,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
       {railing ? <div class="poker-phone__foot">{outLine && <FeltMark text={outLine} class="poker-phone__out fx-fade" />}</div> : <div class="poker-phone__foot">
         <div class={`poker-call ${facing > 0 ? '' : 'is-off'}`} aria-hidden={facing > 0 ? undefined : true}>
           <FeltArc class="poker-call__arc" text={`Call ${facing.toLocaleString()} · win ${(pot + facing).toLocaleString()}`} bow="down" bend={36} />
-          <div class="poker-call__meters"><Meters ofPot={facing / Math.max(1, pot - facing)} cost={facing} stack={mine?.stack ?? 0} /></div>
+          <div class="poker-call__meters" data-overlap><Meters ofPot={facing / Math.max(1, pot - facing)} cost={facing} stack={mine?.stack ?? 0} /></div>
         </div>
         <FeltArc text={tapLine} bow="down" class={legal ? '' : 'felt-arc--dim'} />
       </div>}

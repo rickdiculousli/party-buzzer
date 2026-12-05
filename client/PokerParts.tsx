@@ -63,6 +63,7 @@ export function PlayingCard({ card, up, hinge, peek, class: cls = '' }: { card: 
     style={hinge === undefined ? undefined : { '--hinge': hinge }}
     role="img"
     aria-label={showing ? cardName(card!) : 'face-down card'}
+    data-overlap
   >
     <span class="poker-card__shadow poker-card__shadow--contact" aria-hidden="true" />
     <span class="poker-card__shadow poker-card__shadow--ambient" aria-hidden="true" />
@@ -135,7 +136,7 @@ export function FeltMark({ text, class: cls = '' }: { text: string; class?: stri
 export function FeltArc({ text, bow, bend = 80, class: cls = '' }: { text: string; bow: 'up' | 'down'; bend?: number; class?: string }) {
   const id = useRef(`arc-${Math.random().toString(36).slice(2)}`).current
   const d = bow === 'up' ? `M24 ${bend - 2} Q200 -2 376 ${bend - 2}` : `M24 10 Q200 ${10 + bend} 376 10`
-  return <svg class={`felt-arc ${cls}`} viewBox={`0 0 400 ${bend + 8}`} role="img" aria-label={text}>
+  return <svg class={`felt-arc ${cls}`} viewBox={`0 0 400 ${bend + 8}`} {...(text ? { role: 'img', 'aria-label': text } : { 'aria-hidden': 'true' })}>
     <PaintPile id={`${id}-pile`} />
     <path id={id} d={d} fill="none" />
     <text class="felt-arc__press"><textPath href={`#${id}`} startOffset="50%" text-anchor="middle">{text}</textPath></text>
