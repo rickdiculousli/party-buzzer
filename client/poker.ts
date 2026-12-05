@@ -173,6 +173,25 @@ export function raiseStops(
   return stops
 }
 
+export type PhonePlate = { kind: 'win'; amount: number; hand?: string } | { kind: 'allIn'; amount: number } | { kind: 'out'; place: number | null }
+
+export function phonePlate(view: PokerShared & { place: number | null }, moment: PokerMoment, me: PlayerId): PhonePlate | null {
+  if (view.place !== null || (moment.at === 'bust' && moment.players.includes(me))) return { kind: 'out', place: view.place ?? moment.place }
+  const won = moment.at === 'win' || moment.at === 'bust' ? moment.call?.winners.find((winner) => winner.player === me) : undefined
+  if (won) return { kind: 'win', amount: won.amount, ...(won.hand ? { hand: won.hand } : {}) }
+  if (!view.seats.find((seat) => seat.player === me)?.allIn) return null
+  return { kind: 'allIn', amount: handFeed(view.feed).findLast((entry) => entry.player === me && entry.kind === 'allIn')?.amount ?? 0 }
+}
+
+export function stackShown(view: PokerShared, moment: PokerMoment, player: PlayerId): number {
+  const stack = view.seats.find((seat) => seat.player === player)?.stack ?? 0
+  if (moment.at !== 'showdown') return stack
+  return stack - (handCall(view)?.winners.filter((winner) => winner.player === player).reduce((a, winner) => a + winner.amount, 0) ?? 0)
+}
+
+export const lastAction = (view: PokerShared, moment: PokerMoment): PokerFeedEntry | null =>
+  handFeed(view.feed).findLast((entry) => moment.at !== 'showdown' || (entry.kind !== 'win' && entry.kind !== 'bust')) ?? null
+
 export const POKER_BEATS = { turnGapMs: 450, turnsMs: 1500, afterTurnMs: 560, bustMs: 1200, clockMs: 5000 }
 
 export function handFeed(feed: PokerFeedEntry[]): PokerFeedEntry[] {

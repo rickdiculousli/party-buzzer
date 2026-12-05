@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { MinigameFrame, PokerFeedEntry, PokerSeatView, State } from '../shared/protocol.ts'
-import { classifyGesture, dealTimes, handCall, oddsShown, peekTip, pokerClockCue, pokerCues, pokerLight, pokerMoment, potInPlay, raiseStops, roundSaid, seatPositions, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
+import { classifyGesture, dealTimes, handCall, lastAction, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerLight, pokerMoment, potInPlay, raiseStops, roundSaid, seatPositions, stackShown, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
 
 function line(dx: number, dy: number, ms: number, t0 = 0): TracePoint[] {
   const steps = Math.max(1, Math.round(ms / 10))
@@ -141,6 +141,28 @@ test('raise stops run min and the standard sizes short of all in', () => {
   assert.deepEqual(stops.map((s) => s.to), [200, 250, 300, 330, 400, 550, 700])
   const open = raiseStops({ minTo: 40, maxTo: 1500, highBet: 20, pot: 30, call: 20, sb: 10, bb: 20, unopened: true })
   assert.deepEqual(open.map((s) => s.to), [40, 50, 60, 80, 100])
+})
+
+test('the phone plate: all in with the shove, a win only once the board calls it, out with the place', () => {
+  const cards = ['As', 'Ks'] as [string, string]
+  const feed: Omit<PokerFeedEntry, 'id'>[] = [{ player: 'a', kind: 'blind', amount: 10 }, { player: 'b', kind: 'blind', amount: 20 }, { player: 'b', kind: 'allIn', amount: 480 }, { player: 'a', kind: 'call', amount: 470 }]
+  const running = { ...view({ phase: 'runout', runout: true, actor: null, actBy: null, seats: [{ ...seat('a'), cards }, { ...seat('b'), stack: 0, allIn: true, cards }] }, feed), place: null }
+  assert.deepEqual(phonePlate(running, pokerMoment(running, 0), 'b'), { kind: 'allIn', amount: 480 })
+  assert.equal(phonePlate(running, pokerMoment(running, 0), 'a'), null)
+  const shown = { ...view({ phase: 'showdown', actor: null, actBy: null, phaseEnds: 15_000, seats: [{ ...seat('a'), cards, stack: 1960 }, { ...seat('b'), cards }, { ...seat('c'), folded: true }],
+    showdown: [{ winners: ['a'], name: 'Two pair', five: [], amount: 960 }] }, [...feed, { player: 'a', kind: 'win', amount: 960, hand: 'Two pair' }]), place: null }
+  const turning = pokerMoment(shown, 10_000)
+  assert.equal(turning.at, 'showdown')
+  assert.equal(phonePlate(shown, turning, 'a'), null)
+  assert.equal(stackShown(shown, turning, 'a'), 1000, 'the stack holds until the call')
+  assert.equal(lastAction(shown, turning)?.kind, 'call')
+  const called = pokerMoment(shown, 14_000)
+  assert.deepEqual(phonePlate(shown, called, 'a'), { kind: 'win', amount: 960, hand: 'Two pair' })
+  assert.equal(stackShown(shown, called, 'a'), 1960)
+  assert.equal(lastAction(shown, called)?.kind, 'win')
+  const busted = { ...shown, seats: [shown.seats[0], { ...seat('b'), stack: 0, allIn: true, cards }, shown.seats[2]] }
+  assert.deepEqual(phonePlate(busted, pokerMoment(busted, 14_900), 'b'), { kind: 'out', place: 3 })
+  assert.deepEqual(phonePlate({ ...view(), place: 5 }, pokerMoment(view(), 0), 'b'), { kind: 'out', place: 5 })
 })
 
 const BLINDS: Omit<PokerFeedEntry, 'id'>[] = [{ player: 'a', kind: 'blind', amount: 10 }, { player: 'b', kind: 'blind', amount: 20 }]
