@@ -2977,7 +2977,9 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   background: repeating-linear-gradient(to bottom, rgb(0 0 0 / var(--scan-alpha)) 0 1px, transparent 1px 3px), var(--screen);
   border: 1px solid var(--tungsten); border-radius: var(--r-lg);
 }
-.ink-write__buttons, .ink-offer { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.ink-write__buttons { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.ink-offer { display: grid; gap: var(--s2); }
+.ink-offer > .ink-card { width: 100%; min-height: 3.5rem; align-content: center; text-align: left; }
 .ink-phone__role { display: grid; gap: var(--s2); justify-items: start; }
 .ink-phone__secret { margin-left: auto; display: inline-grid; justify-items: end; gap: 2px; font: 800 var(--t-lg)/1 var(--display); color: var(--chalk); text-transform: uppercase; letter-spacing: 0.03em; }
 .ink-phone__secret-label { font: 600 var(--t-xs)/1 var(--mono); letter-spacing: var(--track-label); color: var(--dim); }

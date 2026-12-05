@@ -232,6 +232,7 @@ test('a guess is typed letter by letter and the server checks each one', () => {
   assert.equal(w.pad.sun[0].wrong, true)
   assert.equal(w.pad.sun[0].ended, true)
   assert.equal(w.turn, 'moon')
+  assert.deepEqual(w.miss, { team: 'sun', row: 0, holder: 's1', tick: w.tick })
 })
 
 test('spelling the whole word wins the game without the writer judging', () => {
