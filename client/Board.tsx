@@ -429,27 +429,33 @@ export function Choices({ c, call, times, now, colorOf }: { c: ChoiceWall; call:
       return { x: x + el.offsetWidth / 2, y: y + el.offsetHeight / 2 }
     }
     const css = (el: HTMLElement) => getComputedStyle(el)
-    const o = at(option)
-    const line = parseFloat(css(option).lineHeight) || option.offsetHeight
-    root.style.setProperty('--handoff-dur', option.offsetHeight > line * 1.5 ? `${CHOICE_REVEAL.handoffMs}ms` : '1ms')
-    const from = { x: o.x - option.offsetWidth / 2, y: o.y - option.offsetHeight / 2 + line / 2 }
-    const t = at(tag)
-    const to = { x: t.x + tag.offsetWidth / 2 + parseFloat(css(tag).marginRight), y: t.y }
-    const h = at(head)
-    const s = parseFloat(css(option).fontSize) / parseFloat(css(head).fontSize)
-    head.style.setProperty('--travel-x', `${from.x - to.x}px`)
-    head.style.setProperty('--travel-y', `${from.y - to.y}px`)
-    head.style.setProperty('--travel-s', `${s}`)
-    head.style.transformOrigin = `calc(50% + ${to.x - h.x}px) calc(50% + ${to.y - h.y}px)`
-    const k = parseFloat(css(tile).fontSize) / parseFloat(css(tag).fontSize) / s
-    const l = at(tile)
-    tag.style.setProperty('--tag-x', `${(l.x - from.x) / s - (t.x - to.x)}px`)
-    tag.style.setProperty('--tag-y', `${(l.y - from.y) / s - (t.y - to.y)}px`)
-    tag.style.setProperty('--tag-s', `${k}`)
-    tag.style.setProperty('--tag-bx', `${tile.offsetWidth / (tag.offsetWidth * k * s)}`)
-    tag.style.setProperty('--tag-by', `${tile.offsetHeight / (tag.offsetHeight * k * s)}`)
-    const r = parseFloat(css(tile).borderTopLeftRadius)
-    tag.style.setProperty('--tag-r', `${r * tag.offsetWidth / tile.offsetWidth}px / ${r * tag.offsetHeight / tile.offsetHeight}px`)
+    const measure = () => {
+      const o = at(option)
+      const line = parseFloat(css(option).lineHeight) || option.offsetHeight
+      root.style.setProperty('--handoff-dur', option.offsetHeight > line * 1.5 ? `${CHOICE_REVEAL.handoffMs}ms` : '1ms')
+      const from = { x: o.x - option.offsetWidth / 2, y: o.y - option.offsetHeight / 2 + line / 2 }
+      const t = at(tag)
+      const to = { x: t.x + tag.offsetWidth / 2 + parseFloat(css(tag).marginRight), y: t.y }
+      const h = at(head)
+      const s = parseFloat(css(option).fontSize) / parseFloat(css(head).fontSize)
+      head.style.setProperty('--travel-x', `${from.x - to.x}px`)
+      head.style.setProperty('--travel-y', `${from.y - to.y}px`)
+      head.style.setProperty('--travel-s', `${s}`)
+      head.style.transformOrigin = `calc(50% + ${to.x - h.x}px) calc(50% + ${to.y - h.y}px)`
+      const k = parseFloat(css(tile).fontSize) / parseFloat(css(tag).fontSize) / s
+      const l = at(tile)
+      tag.style.setProperty('--tag-x', `${(l.x - from.x) / s - (t.x - to.x)}px`)
+      tag.style.setProperty('--tag-y', `${(l.y - from.y) / s - (t.y - to.y)}px`)
+      tag.style.setProperty('--tag-s', `${k}`)
+      tag.style.setProperty('--tag-bx', `${tile.offsetWidth / (tag.offsetWidth * k * s)}`)
+      tag.style.setProperty('--tag-by', `${tile.offsetHeight / (tag.offsetHeight * k * s)}`)
+      const r = parseFloat(css(tile).borderTopLeftRadius)
+      tag.style.setProperty('--tag-r', `${r * tag.offsetWidth / tile.offsetWidth}px / ${r * tag.offsetHeight / tile.offsetHeight}px`)
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(root)
+    return () => watch.disconnect()
   }, [revealed, c.correct])
   const ms = (n: number) => `${n}ms`
   const wrong = c.options.map((_, i) => i).filter((i) => i !== c.correct)
