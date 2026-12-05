@@ -2026,10 +2026,13 @@ of those ticks pulses the game's own light once (`.match-pulse`, keyed by
 `lastSecond`, opacity only): Bow's floor strip warms, Tug of war's two marks
 glow and Tank battle's timber rim catches the lamp, so the field builds with
 the clock; reduced motion shows no pulse. At zero
-it is out, `--dim`. Before play, the count (`MatchCount`) is one huge chalk numeral on the
+it goes out to `--dim` without a pop. Before play, the count (`MatchCount`) is one huge chalk numeral on the
 field, popping each second. Tug of war hides the clock once a
 side is decided, and its result names the winning side and lists each side's
 players with no points: what the night gained is counted at the scores beat.
+When nobody scored there is no place and no brass: the Bow wall lists the
+archers without places under the line "No hits", a Bow phone reads "No hits"
+in chalk, and Tank battle and a level Tug of war pull read "Draw".
 
 **Bow is a gallery.** The field and a plate band under it keep one shape
 (1600 by 1010) and scale whole into whatever box the board gives them. A rail
@@ -2086,9 +2089,11 @@ happened:
   `climb` plays, beside any plate already lit for a tie, and a plate whose
   archer fell out of the top goes dark in the same instant. A leader who
   pulls ahead alone gets no line: their plate stays lit as the others go
-  dark with the hit. One line runs at a time: a lead taken while another is
-  flying replaces it, the old line goes out and its archer's plate takes its
-  score at once, lit if they still share the top. A line whose archer falls
+  dark with the hit. Each archer who takes the top in the same frame gets
+  their own line in their colour, and each plate holds its old score until
+  its own line lands. A lead taken while lines are flying replaces them: the
+  old lines go out and their archers' plates take their scores at once, lit
+  if they still share the top. A line whose archer falls
   out of the top before it lands goes out where it is, so no line ends on a
   dark plate.
 - **An arc.** A drawn bow lays a dotted arc in its archer's colour along the
@@ -2617,7 +2622,10 @@ string snaps back; the bow holds its aim for a tenth of a second as the arrow
 leaves, then stands upright and empty. The bow stays empty
 until the shot's verdict has cleared or the next touch, so a shot never looks
 like a draw that was cancelled. The ring at the nock is full chalk while the
-bow can shoot, and the whole bow dims to half when it cannot. The verdict
+bow can be drawn, and the whole bow dims to half when it cannot; the arrow on
+the string says whether a release will shoot. A release with no arrow on the
+string, while the bow reloads or after time is up, lets the string down: the
+limbs ease back and no arrow flies. The verdict
 lands where the arrow left
 the screen, in the top line of the instruction block, for about a second: a
 hit pops the points it paid ("+20", brass, a size step larger than a miss)
@@ -2635,7 +2643,10 @@ centres on its screen. At the end each phone
 shows `MatchResult`: its place in the field ("2nd of 8", a Tank crew placed
 as one), brass for the winner, or Tug of war's verdict ("Red wins") in the
 side's colour, with the match's points under it as a total ("100 points": a
-total wears no plus sign) or "No points this match". A watcher reads "You watched this one", a step smaller than a
+total wears no plus sign) or "No points this match". A Tug of war phone
+with no frame at results still shows its side's result, never a place: the
+winning team's name in its colour when that is known, otherwise "Your side
+wins" or "Your side lost the pull", and "Draw" for a level pull. A watcher reads "You watched this one", a step smaller than a
 place, and no points line.
 
 ---
