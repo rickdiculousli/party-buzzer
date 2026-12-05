@@ -248,7 +248,7 @@ function matchNow(state: State, moves: Moves, board: DeskBoard, base: DeskNow): 
     eyebrow: 'Done · the match is over',
     headline: names.length ? `${listed(names)} ${names.length > 1 ? 'win' : 'wins'}` : 'Match over',
     sub: even ? `${listed(gainers.map((r) => nameOf(state, r.playerId)))} ${gainers.length > 1 ? 'take' : 'takes'} ${gainers[0].points}${gainers.length > 1 ? ' each' : ''}.` : '',
-    then: state.setlist ? `Then: the scores, then ${nextBlock(state)}.` : 'Then: the scores.',
+    then: state.setlist ? `Then: the scores, then ${nextBlock(state)}.` : '',
   }
 }
 
