@@ -436,7 +436,8 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
         else if (res.points > 0) set(res.playerId, 'won', 'gold')
       }
     }
-    for (const row of hostRows ?? []) for (const id of row.players) if (row.word) set(id, row.word, TONE[row.tone ?? 'cold'])
+    const waitable = mg.phase !== 'countdown'
+    for (const row of hostRows ?? []) for (const id of row.players) if (row.word && (waitable || row.tone !== 'wait')) set(id, row.word, TONE[row.tone ?? 'cold'])
     return tags
   }
   const duel = state.duel
