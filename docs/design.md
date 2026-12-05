@@ -80,6 +80,16 @@ Three tests for any frame: squint (the heaviest blur sits on the subject),
 glance (one second tells what the moment is about), trace (each line and each
 motion, followed to its end, arrives somewhere on the path).
 
+### The light lands on its object
+
+On the board, whatever the room should look at is the thing the beams end on,
+the pool sits under and the face is lit on. The shafts point there and stop
+there, and nothing beside it is brighter: full chalk belongs to the lit object
+and to one headline that names it, and text on anything unlit steps down. When
+the subject changes, the light travels from one object to the next and the
+room's eye travels with it. A spot never lands on bare wall. How a moment names
+its object is under "The rig" in section 4.
+
 ### Why this and not something else
 
 A buzzer app is a game show at heart, and game show hardware is tungsten lamps,
