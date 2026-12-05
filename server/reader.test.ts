@@ -390,7 +390,7 @@ test('a penalty rides the rebound without the reader calling the question over',
 
   assert.deepEqual(
     state.round.award,
-    { name: 'Ada', points: -10, penalty: true },
+    { name: 'Ada', playerId: 'p1', points: -10, penalty: true },
     'the penalty is up',
   )
   assert.equal(state.round.held, true, 'the rebound is the reader’s to open')
@@ -402,7 +402,7 @@ test('a penalty rides the rebound without the reader calling the question over',
 
   while (speech.spoken.length < 2) await wait(5)
   assert.equal(speech.spoken[1], 'First fragment.', 'the cut fragment resumes')
-  assert.deepEqual(state.round.award, { name: 'Ada', points: -10, penalty: true }, 'still up')
+  assert.deepEqual(state.round.award, { name: 'Ada', playerId: 'p1', points: -10, penalty: true }, 'still up')
   assert.equal(state.round.answer, undefined, 'still not revealed')
   reader.stop()
   await settled(reader)
@@ -1079,7 +1079,7 @@ test('a picture reveal holds on a miss, resumes for the rebound, and pays by whe
   buzz(hub, bo)
   await wait(COLLECT_MS + 30)
   hub.handle(host, { t: 'host', action: { a: 'correct' } })
-  assert.deepEqual(state.round.award, { name: 'bo', points: 300 })
+  assert.deepEqual(state.round.award, { name: 'bo', playerId: 'bo', points: 300 })
   assert.equal(state.scores.bo, 300)
   reader.stop()
   await settled(reader)

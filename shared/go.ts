@@ -1,5 +1,5 @@
-import { isMinigameId, isPenalty, type ClientMsg, type HostAction, type ScoreKey, type State } from './protocol.ts'
-import { readyAsked, refuses, type Refusal } from './legality.ts'
+import { isMinigameId, isPenalty, type ClientMsg, type HostAction, type PlayerId, type ScoreKey, type State } from './protocol.ts'
+import { eligibleForDuel, readyAsked, refuses, type Refusal } from './legality.ts'
 import { finaleStep, finaleTiers, momentOf } from './wall.ts'
 import { setlistSpent } from './recap.ts'
 
@@ -8,21 +8,18 @@ export type GoId =
   | 'correct' | 'wrong' | 'wrongFree' | 'skip' | 'next' | 'redo' | 'rebound'
   | 'closePicking' | 'closeGuessing' | 'seat' | 'cancelDuel' | 'revive'
   | 'openMatch' | 'start' | 'closeMatch' | 'cancelMatch' | 'scores' | 'again'
-  | 'newNight' | 'keepPlaying'
+  | 'newNight' | 'keepPlaying' | 'replayFinale'
+  | 'openDuel' | 'drawTwo' | 'seatPick' | 'skipBlock'
 
 export type GoSend = Extract<ClientMsg, { t: 'host' } | { t: 'act' }>
 
-export type Go = { id: GoId; label: string; action: GoSend; refusal?: Refusal }
+export type Go = { id: GoId; label: string; action: GoSend; refusal?: Refusal; menu?: string }
 
 export type Moves = {
   primary?: Go
   wait?: { title: string; sub: string }
   also: Go[]
   unready: string[]
-}
-
-export function eligibleForDuel(state: State) {
-  return state.players.filter((p) => p.connected && (state.grouping !== 'teams' || !!p.teamId))
 }
 
 export function willSeat(state: State): [ScoreKey, ScoreKey] | null {
@@ -44,6 +41,14 @@ export function willSeat(state: State): [ScoreKey, ScoreKey] | null {
   return second ? [first, second] : null
 }
 
+export const STALL_MS = 10_000
+
+export function stalled(state: State, now: number | undefined): boolean {
+  const r = state.round
+  return r.phase === 'ARMED' && !state.readingActive && r.order.length === 0 && r.closesAt === undefined &&
+    now !== undefined && now - r.armedAt >= STALL_MS
+}
+
 function host(state: State, id: GoId, label: string, action: HostAction): Go {
   const refusal = refuses(state, action)
   return { id, label, action: { t: 'host', action }, ...(refusal && { refusal }) }
@@ -51,7 +56,31 @@ function host(state: State, id: GoId, label: string, action: HostAction): Go {
 
 const act = (id: GoId, label: string, name: string): Go => ({ id, label, action: { t: 'act', act: name } })
 
-export function goOf(state: State, local: { open?: boolean; now?: number } = {}): Moves {
+export function goOf(state: State, local: { open?: boolean; now?: number; pick?: PlayerId[] } = {}): Moves {
+  const out = stepsOf(state, local)
+  const cancel = host(state, 'cancelDuel', 'Cancel duel', { a: 'cancelDuel' })
+  const cancels = state.duel?.seated && !cancel.refusal && ![out.primary, ...out.also].some((g) => g?.id === 'cancelDuel')
+  return { ...out, also: [...out.also, ...(cancels ? [cancel] : []), ...extrasOf(state, local.pick ?? [])] }
+}
+
+function extrasOf(state: State, pick: PlayerId[]): Go[] {
+  const s = (id: GoId, label: string, action: HostAction) => host(state, id, label, action)
+  const name = (id: PlayerId) => state.players.find((p) => p.id === id)?.name ?? '?'
+  const { duel, setlist: list, minigame } = state
+  const out: Go[] = []
+  const scoreless = !!state.games.find((g) => g.id === state.game.id)?.scoreless
+  if (!duel && !minigame && !scoreless && state.round.phase === 'IDLE' && !state.arrival && list?.spentAt === undefined && state.players.length > 0) {
+    out.push(...state.duelRules.map((rule) => ({ ...s('openDuel', rule.name, { a: 'openDuel', rule: rule.id }), menu: 'Open a duel…' })))
+  }
+  if (duel && !duel.seated) {
+    if (state.duelRules.find((r) => r.id === duel.rule)?.resolve === 'random') out.push(s('drawTwo', 'Draw two', { a: 'closeDuel' }))
+    if (pick.length === 2) out.push(s('seatPick', `Seat ${name(pick[0])} and ${name(pick[1])}`, { a: 'closeDuel', playerIds: [pick[0], pick[1]] }))
+  }
+  if (list?.blocks[list.at] && !minigame) out.push(s('skipBlock', 'Skip block', { a: 'setlistJump', at: list.at + 1 }))
+  return out
+}
+
+function stepsOf(state: State, local: { open?: boolean; now?: number }): Moves {
   const r = state.round
   const s = (id: GoId, label: string, action: HostAction) => host(state, id, label, action)
   const moves = (primary: Go | undefined, also: Go[] = [], wait?: Moves['wait']): Moves =>
@@ -63,7 +92,7 @@ export function goOf(state: State, local: { open?: boolean; now?: number } = {})
     if (mg.phase === 'ready') {
       const ready = mg.lobby?.ready ?? []
       return {
-        primary: s('start', 'Start match', { a: 'startMinigame' }),
+        primary: s('start', mg.checkpoint ? `Resume from ${mg.checkpoint.label}` : 'Start match', { a: 'startMinigame' }),
         also: [s('closeMatch', 'Close match', { a: 'closeMinigame' })],
         unready: readyAsked(state) ? state.players.filter((p) => p.connected && !ready.includes(p.id)).map((p) => p.name) : [],
       }
@@ -82,8 +111,8 @@ export function goOf(state: State, local: { open?: boolean; now?: number } = {})
   }
 
   const block = state.setlist?.blocks[state.setlist.at]
-  if (block && isMinigameId(block.game)) {
-    return moves(s('openMatch', 'Next block', { a: 'prepareMinigame', id: block.game, options: block.options }))
+  if (block && isMinigameId(block.game) && !state.duel) {
+    return moves(s('openMatch', 'Show title card', { a: 'prepareMinigame', id: block.game, options: block.options }))
   }
 
   const nextQ = s('next', 'Next question', { a: 'next' })
@@ -134,19 +163,24 @@ export function goOf(state: State, local: { open?: boolean; now?: number } = {})
       const running = local.now !== undefined && spentAt !== undefined &&
         finaleStep(finaleTiers(state), local.now - spentAt).until !== Infinity
       if (running) return waiting('Finale', 'The podium runs itself')
-      return moves(undefined, [s('newNight', 'New night', { a: 'clearNight' }), s('keepPlaying', 'Keep playing', { a: 'clearSetlist' })])
+      return moves(undefined, [
+        s('keepPlaying', 'Keep playing', { a: 'clearSetlist' }),
+        s('replayFinale', 'Replay finale', { a: 'setlistJump', at: state.setlist!.blocks.length }),
+        s('newNight', 'New night', { a: 'clearNight' }),
+      ])
     }
   }
 
   if (r.phase === 'ARMED') {
     if (state.readingActive) return waiting('Reading', 'The room can buzz', [timeUp])
+    if (stalled(state, local.now)) return moves(timeUp)
     return waiting(r.lockedOut.length || r.award ? 'Rebound open' : 'Buzzers open', 'The room can buzz', [timeUp])
   }
   if (r.phase !== 'IDLE') return waiting('Buzzes', 'The floor is being decided')
   if (r.award || (r.questionId && r.armedAt > 0)) return moves(nextQ, [redo])
   if (state.readingActive) return waiting('Reading', 'The next question is coming')
   if (!state.players.length && !r.played && !setlistSpent(state)) {
-    return moves(s('openLobby', 'Open lobby', { a: 'openLobby' }), [s('arm', 'Arm', { a: 'arm' })])
+    return moves(s('openLobby', 'Open lobby', { a: 'openLobby' }))
   }
   return begin()
 }

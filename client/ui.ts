@@ -1,4 +1,4 @@
-import type { ActionResult, HostAction, HostRow, ScoreKey, State } from '../shared/protocol.ts'
+import type { ActionResult, HostAction, ScoreKey, State } from '../shared/protocol.ts'
 import { isMinigameId } from '../shared/protocol.ts'
 import type { Refusal } from '../shared/legality.ts'
 import { MINIGAME_INFO } from './minigame-info.ts'
@@ -10,6 +10,7 @@ export const REFUSAL_TEXT: Record<Refusal, string> = {
   'nothing-held': 'No miss is being held — there is no rebound to open.',
   'no-duel': 'No duel is open — there is nothing to close.',
   'duel-seated': 'The pair is already seated — Cancel ends the duel.',
+  'duel-no-pair': 'A duel needs two players to seat, on different teams if the night has teams.',
   'unknown-mode': 'This room has no game by that name.',
   'unknown-duel-rule': 'This room has no duel rule by that name.',
   'no-setlist': 'There is no setlist to move through.',
@@ -22,7 +23,7 @@ export const REFUSAL_TEXT: Record<Refusal, string> = {
   'sketch-words': 'Sketch needs packs/sketch-words.txt with at least three words per player.',
   'no-choice': 'No choice question is taking picks.',
   'no-guessing': 'No closest question is taking guesses.',
-  'not-open': 'The buzzers are not open with nobody in.',
+  'not-open': 'Time up works only while the buzzers are open and nobody has buzzed.',
   'arrival-changed': 'That lobby or introduction has already moved on.',
   'introduction-active': 'The introduction is up — press Continue first.',
   'reading-active': 'The reader is running — stop it first.',
@@ -104,13 +105,4 @@ export function credits(chars: number): string {
   return Math.round(chars * 0.55).toLocaleString()
 }
 
-export function ordinal(n: number): string {
-  const teen = n % 100 >= 11 && n % 100 <= 13
-  const suffix = teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'
-  return `${n}${suffix}`
-}
-
-export const sortHostRows = (rows: HostRow[]) =>
-  [...rows].sort((a, b) => a.score === undefined || b.score === undefined
-    ? Number(a.score === undefined) - Number(b.score === undefined)
-    : b.score - a.score)
+export { ordinal } from '../shared/recap.ts'

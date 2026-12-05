@@ -2,7 +2,7 @@ import { useId } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
 import type { GameInfo, HostAction, OptionSpec, State } from '../shared/protocol.ts'
 import { REFUSAL_TEXT } from './ui.ts'
-import { refuses } from '../shared/legality.ts'
+import { refuses, type Refusal } from '../shared/legality.ts'
 
 function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: ComponentChildren }) {
   return (
@@ -174,9 +174,11 @@ export function defaultsOf(info: Pick<GameInfo, 'options'>): Record<string, unkn
 export function GameSettings({
   state,
   act,
+  said,
 }: {
   state: State
   act: (action: HostAction) => void
+  said: Refusal | null
 }) {
   const refusal = refuses(state, { a: 'setMode', id: state.game.id, options: state.game.options })
   const current = state.games.find((g) => g.id === state.game.id)
@@ -193,7 +195,6 @@ export function GameSettings({
 
   return (
     <section>
-      <p class="eyebrow">Mode</p>
       <ChoiceField
         label="Mode"
         value={state.game.id}
@@ -212,7 +213,7 @@ export function GameSettings({
           }
         />
       ))}
-      {refusal && <p class="muted">{REFUSAL_TEXT[refusal]}</p>}
+      {refusal && refusal !== said && <p class="muted">{REFUSAL_TEXT[refusal]}</p>}
     </section>
   )
 }

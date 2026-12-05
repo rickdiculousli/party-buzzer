@@ -1,5 +1,6 @@
 import type { GameModule, ModeContext } from '../../shared/modes/types.ts'
 import { bump, leaderValue, scoreKey } from '../../shared/scoring.ts'
+import { awardTo } from '../../shared/protocol.ts'
 
 export type QuizbowlState = { powerEndsAt?: number }
 export type QuizbowlOptions = {
@@ -75,8 +76,9 @@ export const quizbowl: GameModule<QuizbowlOptions, QuizbowlState> = {
       (cutoff === undefined || leader.at < cutoff)
     const points =
       leaderValue(state.round) + (powered ? state.game.options.powerBonus : 0)
-    bump(state, scoreKey(state, leader.playerId), points)
-    state.round.award = { name: leader.name, points }
+    const key = scoreKey(state, leader.playerId)
+    bump(state, key, points)
+    state.round.award = awardTo(leader, key, points)
   },
 
   onWrong(state, neg) {
@@ -86,7 +88,7 @@ export const quizbowl: GameModule<QuizbowlOptions, QuizbowlState> = {
     state.scores[key] ??= 0
     const penalty = neg === 0 ? 0 : state.game.options.neg
     if (penalty) bump(state, key, -penalty)
-    state.round.award = { name: leader.name, points: -penalty, penalty: true }
+    state.round.award = { ...awardTo(leader, key, -penalty), penalty: true }
     if (state.game.options.bouncebacks !== false) {
       if (!state.round.lockedOut.includes(key)) state.round.lockedOut.push(key)
     }

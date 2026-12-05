@@ -38,7 +38,11 @@ export const COLLECT_MS = 1000
 export const BEAT_MS = 2000
 export const BEAT_MISSES = 3
 
-export type Award = { name: string; points: number; penalty?: true }
+export type Award = { name: string; playerId?: PlayerId; teamId?: TeamId; points: number; penalty?: true }
+
+export function awardTo(leader: BuzzEntry, key: ScoreKey, points: number): Award {
+  return { name: leader.name, playerId: leader.playerId, ...(key !== leader.playerId && { teamId: key }), points }
+}
 
 export function isPenalty(award: Award | undefined): boolean {
   return !!award && (award.penalty === true || award.points < 0)
@@ -409,7 +413,9 @@ export type TugShared = {
 
 type FrameBase<Id extends MinigameId> = { id: Id; matchId: string; tick: number; serverTime: number }
 
-export type HostRow = { players: PlayerId[]; score?: number; word?: string }
+export type HostRow = { players: PlayerId[]; score?: number; word?: string; tone?: 'wait' | 'done' | 'good' | 'bad' | 'turn'; side?: { name: string; color?: string; key?: string } }
+
+export type HostMeter = { sides: [{ label: string; color: string }, { label: string; color: string }]; lean: number }
 
 export type TankFrameTank = {
   id: string
@@ -457,7 +463,7 @@ export type MinigameFrame =
   | (FrameBase<'poker'> & { role: 'player' } & PokerShared & PokerPrivate)
   | (FrameBase<'tug'> & { role: 'board' } & TugShared)
   | (FrameBase<'tug'> & { role: 'player' } & TugShared & { side: 0 | 1; pull: number })
-  | (FrameBase<MinigameId> & { role: 'host'; rows: HostRow[] })
+  | (FrameBase<MinigameId> & { role: 'host'; rows: HostRow[]; meter?: HostMeter })
   | (FrameBase<MinigameId> & { role: 'spectator' })
 
 export type InkStrokeView = { points: InkPoint[]; author: PlayerId; peek?: true }
@@ -589,7 +595,7 @@ export type State = {
   desk?: DeskView
 }
 
-export type DeskView = { undo: string[]; undoStep?: HostAction['a'] | 'results'; question?: DeskQuestion }
+export type DeskView = { undo: string[]; undoStep?: HostAction['a'] | 'results'; undoId?: number; question?: DeskQuestion; boards: number }
 
 export type DeskQuestion = {
   pack: string

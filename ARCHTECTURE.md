@@ -52,7 +52,7 @@ are objects in the same process as `Hub`. The composition root is
 | Playback | `server/reader.ts`, `speech.ts`, `align.ts` | Pack preparation, cancellation, playback, reveal boundaries and autoplay |
 | Spoken judging | `server/judge.ts`, `stt.ts`, `match.ts` | Attempt-scoped answers, local transcription, matching and verdict |
 | Shared contracts | `shared/protocol.ts`, `legality.ts`, `go.ts`, `scoring.ts`, `modes/types.ts` | Messages, state types, host legality, the host's next step and reusable rule primitives |
-| Shared presentation | `shared/wall.ts`, `shared/desk.ts` | Pure semantic moments and wall/phone projections; the host desk's "on the board" projection |
+| Shared presentation | `shared/wall.ts`, `shared/desk.ts` | Pure semantic moments and wall/phone projections; the host desk's three projections |
 | Browser runtime | `client/useSocket.ts`, `link.ts`, `useReveal.ts`, `sound.ts` | Connection/clock lifecycle, reveal timing and browser audio |
 | Browser surfaces | `client/Host.tsx`, `Player.tsx`, `Board.tsx` | Role-specific controls and rendering |
 | Local instruments | `tools/`, `client/anim/`, `client/bench/`, `client/review/`, `vite.config.ts`, `vite.review.config.ts` | Simulations, trace analysis, visual/audio tuning, loudness standard, QA evidence (`tools/qa/`: kinematics, sound character, filmstrips, the link check), the sound bench (`tools/qa/bench.ts`: real-engine renders, metrics, pictures, rules and takes, auditioned at `/bench.html`), the band renderer (`tools/band/`: Strudel charts to committed WAVs), frozen-state review and Codex delivery |
@@ -256,7 +256,7 @@ Each minigame's host-settable options are `MINIGAME_OPTIONS` in
 `shared/protocol.ts`, the same `OptionSpec` schema the modes ship: the runtime
 sanitizes `prepareMinigame` against it and the host renders its form from it.
 A setlist block may name a minigame (`isMinigameId`). Entering one leaves the
-quiz mode alone; with autoplay off the host opens the match from the Play tab
+quiz mode alone; with autoplay off the host opens the match with the desk's go
 (autoplay opens it, as below), and the hub moves
 the setlist to the next block when that minigame closes, in the same undo step.
 
@@ -378,7 +378,8 @@ without the ledger; every phone gets its own:
 - Host and board receive the full buzz order and reader progress. Only the host
   receives computed `game.status` from the current mode's `hostStatus` hook,
   and `desk`, the host-only `DeskView` built in one place in `viewFor`: the
-  newest three undo labels, newest first, and `question`, the pack question
+  newest three undo labels, newest first, `boards`, how many board
+  connections are open, and `question`, the pack question
   the Reader is reading or judging (`now`), or else the next one in the pack it
   would read: its fragments, how many the reader has started (`read`), the
   answer, and a choice question's options and right one or a closest
@@ -438,35 +439,7 @@ can be at different local animation stages. `momentOf` returns the first moment
 that matches, so its order is the behaviour; `shared/wall.test.ts` pins the
 placements. `phoneOf` keeps its own priorities rather than the wall's, because
 it answers "may I press": a dead duel outranks a miss still being read, and it
-shows no other name than the award's, which the wall shows too. The host desk's
-notes (`notesFor`) are a lookup on the moment, not on `refuses`, because the
-table cannot read the board's `settled` and `retired`.
-
-`shared/desk.ts` (`deskBoardOf`) projects a host's `State` for the desk's "on
-the board" panel (`client/DeskWall.tsx`) through `wallOf`, so the desk names
-the board's moment and light from the same ladder, and the match headline and
-clock from the status lines: a label and sub-line in
-canon words, the running countdown (`{ until, label }`: arm delay, answer
-window, buzzers, picking or guessing closing, a match starting or ending),
-what was heard, how many players are connected, and the desk question split
-into read and unread text, with whether its answer is on the board yet. It
-skips the board's typing and penalty dwell (settled, and retired for a
-penalty), and shows no countdown for the hold, which `State` does not time.
-
-`shared/go.ts` (`goOf`) is beside `shared/legality.ts` and answers the
-desk's other question: for every state of the night, the go, the one step that moves
-it forward (`primary`), the room's action when the host has none (`wait`), the
-other legal steps (`also`), and in a minigame's ready phase who has not
-readied (`unready`), listed only when phones are asked to ready up
-(`readyAsked` in `shared/legality.ts`, the rule the phone's Ready button uses). Each step carries the exact message the desk sends and,
-from `refuses`, the reason the server would refuse it, so the desk dims a
-button and says why before a press. It never decides legality itself:
-`refuses(startMinigame)` asks each minigame's start rule (`START_RULES`, the
-same functions the definitions' `startable` hooks use; Sketch adds its word
-count, which only the server knows). The desk lights the button the go
-names and no other; key handling does not read the go: Space arms and N moves
-on, whatever is lit. `willSeat` (whether the duel vote has a pair) lives
-there because the go, the board and the duel panel all ask it.
+shows no other name than the award's, which the wall shows too.
 
 The wall also carries what the board's lighting and clock need, so the board
 never branches on moments for them: `Wall.light` (`lightOf`) is one of eight
@@ -486,8 +459,9 @@ history and `onChange`, and `practiceBuzz` marks a player tested in State, then 
 sequence counter and pulses are private runtime. Browsers keep the latest receipt per
 player with local receipt time (`client/arrival-feedback.ts`, `usePracticeTime`); the
 pulse lasts `PRACTICE_PULSE_MS` and is lobby-scoped, so a stale lobby's receipt is ignored.
-`ArrivalBoard`, `ArrivalPhone`, and `ArrivalHost` are mounted by their surfaces; the
-host's disabled controls follow `refuses` and `arrivalBlocksPlay` rather than a second ladder.
+`ArrivalBoard` and `ArrivalPhone` are mounted by their surfaces; the desk shows an
+arrival through its projections, and its steps are refused by `refuses`, which asks
+`arrivalBlocksPlay`, rather than by a second ladder.
 The two kinds behave oppositely: an introduction holds play until the host
 continues (`refuses` answers `introduction-active`), while a lobby never
 refuses it and real play ends the lobby (`endLobby`). Any action that raises an
@@ -525,7 +499,8 @@ phone behavior uses the redacted view and phone projection rather than applying
 full-state host rules.
 
 The hook reports the link as `connecting`, `online` or `reconnecting` (online
-earlier on this page); `connected` means `online`. `client/link.ts` holds the
+earlier on this page); `connected` means `online`. It also reports `current`,
+false from a drop until the first state on the new connection. `client/link.ts` holds the
 pure decisions. Reconnects back off from half a second to five, each wait cut
 by a random share so phones dropped together do not return in step. A phone
 that slept can hold a socket that is open and dead, and its `performance.now()`
@@ -544,6 +519,127 @@ come before any of that: the phone wakes, the socket is still reconnecting, and
 the held buzz carries a stamp. So `now()` itself compares the two clocks since
 its last reading and adds a gap over `STALL_MS` to the offset at once
 (`stalled`); the resample that follows refines it.
+
+## The host desk
+
+`/host` is one control room sized to the laptop's window, with no page scroll:
+a top bar, three columns and a bottom strip (`.desk`, one CSS grid).
+
+| Part | Owner | What it holds |
+| --- | --- | --- |
+| Top bar | `client/DeskBars.tsx` (`DeskTop`) | The desk and board lamps, the setlist rail, the Games and Players buttons |
+| Left column | `client/DeskWall.tsx` | What the room sees: the board's moment in its light, the clock, the value, the pack question and its answer, the reader and the typed line |
+| Centre column | `client/DeskGo.tsx` | The card that names the moment, the go as one slab on Space or a plate when Space is off, the line under it and the other steps |
+| Right column | `client/DeskRoom.tsx` | The room list: a row per player or team with its lamp, tag, last delta and score |
+| Bottom strip | `client/DeskBars.tsx` (`DeskTape`) | Undo and the steps it would take back, the sound controls |
+| Drawers | `client/HostSetup.tsx` (`HostGames`, `HostPlayers`) | Games and Players, laid over the centre and right columns |
+
+`client/Host.tsx` owns the socket, the open drawer (mirrored in the URL as
+`#games` or `#players`), key handling and the sleep timer, and hands each part
+its projection.
+
+Three pure functions in `shared/desk.ts` project a host's `State` for the
+parts, so host components render words and tags and keep no rules ladder of
+their own:
+
+- `deskBoardOf` is the left column. It goes through `wallOf`, so the desk names
+  the board's moment and light from the same ladder, and takes a match's
+  headline and clock from the status lines: a label and sub-line in canon
+  words, the running countdown (`{ until, label }`: arm delay, answer window,
+  buzzers, picking or guessing closing, a match starting or ending), what was
+  heard, how many players are connected, and the desk question split into read
+  and unread text, with whether its answer is on the board yet (`asking`
+  says whether the moment can be a question: no match up, the block is not a
+  match, the setlist is not spent; otherwise the question is left out). While a
+  player has the floor its label is that player's name, as the board shows it,
+  with "Answering" under it. It skips the
+  board's typing and penalty dwell (settled, and retired for a penalty), and
+  shows no countdown for the hold, which `State` does not time.
+- `deskNowOf` is the centre card: eyebrow, headline, sub-lines and facts (the
+  answer, only while the desk question is the one in play, `desk.question.now`;
+  what was heard), whether the desk is waiting on the room (`waits`),
+  the line under the go (`then`), and the plate's words when Space is off. It
+  reads the moves from `goOf` rather than deciding the step again.
+- `deskCastOf` is the room list: rows in score order, or in match score from
+  the host's frame rows while a match plays, each with a tag of one kind
+  (`wait`, `done`, `floor`, `bad`, `cold`, `gold`, `quiet`) and the delta of
+  the last award or match. A match row's tag kind comes from the row's
+  optional `tone` (`wait`, `done`, `good`, `bad`, `turn`), which the minigame
+  sets; a row with a word and no tone gets a plain tag, and so does `wait`,
+  since a running match waits on its clock. A match's sides reach
+  the desk only through a host row's optional `side` (`{ name, color?, key? }`),
+  which the game's definition fills in `hostRows`; `shared/desk.ts` holds no
+  game's naming or colour. A side with a `key` is coloured by the stylesheet
+  (`data-side`), one with a `color` carries it. A host row with a side gives
+  one row per player; a host row with several players and no side is one row
+  naming them all, edged as its first player. While a match with its own
+  sides runs, a player with no side is marked `out`. On a team night each
+  team has a head row (`head`: name, colour, place, score, delta) with its
+  members' own rows under it and players with no team after the blocks. The
+  award carries `playerId` and `teamId`, so the desk never finds a player by
+  name. A spent buzz order gives no tags once the question is settled.
+
+A match can lend the centre card one picture: the host frame's optional
+`meter` (`HostMeter`: two sides, each a label and the colour the board gives
+that side, and a lean from -1 to 1, negative toward the first side). It comes
+from the definition's `hostMeter(world)` hook, rides only the `role: 'host'`
+frame, and the desk draws it while the match is playing. Tug of war fills it;
+no desk component names a game.
+
+`shared/go.ts` (`goOf`) is beside `shared/legality.ts` and answers the desk's
+other question. For every state of the night it returns `Moves`: the go, the
+one step that moves the night forward (`primary`); the room's action when the
+host has none (`wait`); the other legal steps (`also`); and in a minigame's
+ready phase who has not readied (`unready`), listed only when phones are asked
+to ready up (`readyAsked` in `shared/legality.ts`, the rule the phone's Ready
+button uses). Each step carries the exact message the desk sends and, from
+`refuses`, the reason the server would refuse it, so the desk dims the step
+and says why before a press. It never decides legality itself:
+`refuses(startMinigame)` asks each minigame's start rule (`START_RULES`, the
+same functions the definitions' `startable` hooks use; Sketch adds its word
+count, which only the server knows). `goOf` takes the browser's `open` and
+`now`, because two goes depend on the clock: the finale has no go while its
+podium runs, and a stalled room (`stalled`: buzzers open for `STALL_MS` with
+no buzz, no reader and no answer window) has Time up as its go instead of a
+wait. `willSeat` (whether the duel vote has a pair) lives there because the
+go, the room list and the board all ask it.
+
+`client/hostKeys.ts` binds every key in one table, `KEYS`: a key maps to a
+command (the go, pause, a drawer, close, undo, mute) or to an ordered list of
+step ids, and `stepFor` fires the first of those steps that `goOf` offers, so
+changing a key is one row. `capFor` gives the key cap a step's button shows,
+from the same table. `keyHit` decides whether a press acts: never on key
+repeat; offline only the drawer keys and close, which send no message; with a
+drawer open only undo, mute, close and the drawer keys, and Space is the
+browser's while focus is inside the drawer, so it presses a focused button
+or summary. A refused step sends
+no message: `keyHit` answers with its refusal, and the desk shows that reason
+on the line under the slab for a few seconds, as a click on the dimmed step
+does. `shiftAlone` holds the rule for Shift, which fires on release: only
+when no other key went down while it was held, no click landed, and it was
+held no longer than `SHIFT_MS`. The sleep rule: Space, N, C, W, X, Shift and a click on the slab do nothing for
+`ASLEEP_MS` after the go or the answering player changes, so a double tap
+cannot skip the step that just appeared or score the player who just took
+the floor, and the slab shows itself asleep for that time; a Shift held from
+before the change does not score. The desk counts as offline from a drop
+until the first state on the new connection (`current` from `useSocket`), so
+no key acts on a stale room. `goOf` adds Cancel duel to the other steps
+whenever a pair is seated and the server would accept it, and offers the
+extra steps (the duel menu, Draw two, the picked pair's Seat, Skip block),
+so no component holds a rules ladder. While a duel is open it is the desk's
+moment whatever the current block is: `goOf` gives the duel's steps, and
+`refuses(prepareMinigame)` answers with the duel's reason.
+`refuses(openDuel)` answers `duel-no-pair` for a random draw with too few to
+draw from. `refuses(closeDuel)` answers
+`duel-no-pair` for a pair that cannot be seated (not both in, the same
+player twice, one team) and for a draw with fewer than two to draw from, so
+the desk says why before the press and the hub refuses it after. Keys never fire while focus is in a text field, a select or a
+`contenteditable`, or with a modifier held.
+
+`desk.boards` is host-only and built in `viewFor` with the rest of `desk`; the
+top bar's board lamp and the first-open checklist read it. `desk.undoId`
+identifies the step Z takes back, so the strip can tell two steps with one
+label apart.
 
 ## Modes and composable rules
 

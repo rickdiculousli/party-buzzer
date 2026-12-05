@@ -1,5 +1,5 @@
 import { isPenalty } from './protocol.ts'
-import { milestoneFor, setlistSpent } from './recap.ts'
+import { milestoneFor, ordinal, setlistSpent } from './recap.ts'
 import { allPicked, pickers } from './choice.ts'
 import { allGuessed, formatNumber, lineScale, placeOn } from './closest.ts'
 import { closestOff, revealHeldAt } from './scoring.ts'
@@ -619,7 +619,3 @@ function verdict(a: Award): Omit<Phone, 'react'> {
 
 const withUnit = (n: number, unit?: string, plain?: boolean) => (unit ? `${formatNumber(n, plain)} ${unit}` : formatNumber(n, plain))
 
-const ordinal = (n: number) => {
-  const t = n % 100
-  return `${n}${t >= 11 && t <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`
-}
