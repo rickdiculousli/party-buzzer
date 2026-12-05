@@ -79,11 +79,10 @@ export function nowLine(frame: NowFrame, playerId: string, nameOf: (id: string) 
   }
 }
 
-export function lastMiss(pad: Record<InkTeamName, InkRowView[]>, frame: { step: InkStepView; turn: InkTeamName; row: number }): { team: InkTeamName; letters: string[] } | null {
-  if (frame.step.at === 'over' || frame.step.at === 'choosing' || pad[frame.turn][frame.row]?.kind) return null
-  const team = frame.turn === 'sun' ? 'moon' : 'sun'
-  const last = pad[team].findLast((row) => row.kind !== null)
-  return last?.kind === 'guess' && last.wrong ? { team, letters: last.letters } : null
+export function lastMiss(pad: Record<InkTeamName, InkRowView[]>, frame: { step: InkStepView; turn: InkTeamName; row: number; miss: InkMissView | null }): { team: InkTeamName; letters: string[] } | null {
+  const miss = frame.miss
+  if (!miss || miss.team === frame.turn || frame.step.at === 'over' || frame.step.at === 'choosing' || pad[frame.turn][frame.row]?.kind) return null
+  return { team: miss.team, letters: pad[miss.team][miss.row]?.letters ?? [] }
 }
 
 export const DRAFT_MS = 5_000

@@ -97,9 +97,11 @@ test('a missed guess is reported until the next team commits its row', () => {
   const row = (over: Partial<InkRowView> = {}): InkRowView => ({ kind: null, strokes: [], letters: [], strikes: [], ended: false, ...over })
   const pad = { sun: [row({ kind: 'clue' }), row({ kind: 'guess', letters: ['P', 'I', 'C', 'Z'], wrong: true, ended: true }), row()], moon: [row({ kind: 'clue' }), row()] }
   const choose: InkStepView = { at: 'choose', canRedraw: true }
-  assert.deepEqual(lastMiss(pad, { step: choose, turn: 'moon', row: 1 }), { team: 'sun', letters: ['P', 'I', 'C', 'Z'] })
-  assert.equal(lastMiss({ ...pad, moon: [row({ kind: 'clue' }), row({ kind: 'clue' })] }, { step: { at: 'clue', stopped: false }, turn: 'moon', row: 1 }), null)
-  assert.equal(lastMiss({ sun: [row({ kind: 'clue' })], moon: [row()] }, { step: choose, turn: 'moon', row: 0 }), null)
+  const miss = { team: 'sun' as const, row: 1, holder: 'ada', at: 0 }
+  assert.deepEqual(lastMiss(pad, { step: choose, turn: 'moon', row: 1, miss }), { team: 'sun', letters: ['P', 'I', 'C', 'Z'] })
+  assert.equal(lastMiss({ ...pad, moon: [row({ kind: 'clue' }), row({ kind: 'clue' })] }, { step: { at: 'clue', stopped: false }, turn: 'moon', row: 1, miss }), null)
+  assert.equal(lastMiss(pad, { step: choose, turn: 'sun', row: 2, miss }), null)
+  assert.equal(lastMiss({ sun: [row({ kind: 'clue' })], moon: [row()] }, { step: choose, turn: 'moon', row: 0, miss: null }), null)
 })
 
 test('a draft keeps stroke then undo hidden until the server has processed both', () => {
