@@ -162,7 +162,7 @@ test('a disconnected puller counts for nothing, either way', () => {
   assert.ok(w.pullers[stays].pull > 0)
 })
 
-test('host rows: each player\'s pull as the score, their side with its colour, and a lit "not pulling" for one who has not pulled', () => {
+test('host rows: each player\'s pull as the score and their side with its colour, with no word beside a zero', () => {
   const w = world(['a', 'b'])
   run(w, 200, (id) => id === 'a')
   assert.equal(w.endedAtMs, undefined)
@@ -170,7 +170,7 @@ test('host rows: each player\'s pull as the score, their side with its colour, a
   const a = rows.find((row) => row.players[0] === 'a')!
   assert.ok(a.score! > 0)
   const side = (id: string) => ({ name: w.sides[w.pullers[id].side].name, color: w.sides[w.pullers[id].side].color })
-  assert.deepEqual(rows.find((row) => row.players[0] === 'b'), { players: ['b'], score: 0, side: side('b'), word: 'not pulling', tone: 'wait' })
+  assert.deepEqual(rows.find((row) => row.players[0] === 'b'), { players: ['b'], score: 0, side: side('b') })
   assert.deepEqual(a, { players: ['a'], score: a.score, side: side('a') })
   const meter = tug.hostMeter!(w)
   assert.equal(meter.lean, w.flag)

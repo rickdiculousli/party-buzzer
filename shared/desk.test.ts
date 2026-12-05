@@ -215,7 +215,7 @@ test('desk now: a held miss waits, with who is still in', () => {
   assert.deepEqual(tagOf(s, 'a'), { text: 'out', kind: 'out' })
 })
 
-test('desk now: a choice question counts picks and lights who has not picked', () => {
+test('desk now: a choice question counts picks, and only the rows say who has not picked', () => {
   const s = room()
   third(s)
   armed(s)
@@ -225,7 +225,7 @@ test('desk now: a choice question counts picks and lights who has not picked', (
   s.round.picks = { a: 1 }
   const n = nowOf(s)
   assert.equal(n.headline, '1 of 2 picked')
-  assert.equal(n.sub, 'Cy has not picked.')
+  assert.equal(n.sub, '')
   assert.deepEqual(tagOf(s, 'a'), { text: 'picked', kind: 'done' })
   assert.deepEqual(tagOf(s, 'c'), { text: 'no pick yet', kind: 'wait' })
 })
@@ -239,13 +239,13 @@ test('desk now: a long silence with the buzzers open is a stall', () => {
   assert.equal(n.headline, 'No buzz for 14 s')
 })
 
-test('desk now: a start the server would refuse names the players with no team once, on the plate', () => {
+test('desk now: a start the server would refuse says why on the plate, and only the rows say who has no team', () => {
   const s = room()
   third(s)
   s.minigame = { id: 'ink', matchId: 'm', phase: 'ready', options: { durationSec: 30, seed: 1 }, participants: [], lobby: { teams: { a: 'sun' }, volunteers: [], ready: [] } }
   const n = nowOf(s)
   assert.equal(n.headline, '1 of 2 on a team')
-  assert.equal(n.plate, 'Cy has not picked a team.')
+  assert.equal(n.plate, 'The match starts once everyone is on a team.')
   assert.equal(n.sub, '')
   assert.deepEqual(tagOf(s, 'c'), { text: 'no team', kind: 'wait' })
   const a = deskCastOf(s, null).rows.find((r) => r.key === 'a')
@@ -387,7 +387,7 @@ test('desk now: a duel that waits for its pair says what it lacks once, on the p
   s.duel = { rule: 'vote', pool: [{ playerId: 'a', votes: ['b'], in: true }], missed: [] }
   let n = nowOf(s)
   assert.equal(n.plate, 'No two lead the vote yet.')
-  assert.equal(n.sub, 'Ada and Cy have not voted.')
+  assert.equal(n.sub, 'Ada has not voted.', 'Cy has no votes, so Cy\'s row carries the tag')
   s.duel = { rule: 'vol', pool: [{ playerId: 'a', votes: [], in: true }], missed: [] }
   n = nowOf(s)
   assert.deepEqual([n.headline, n.sub, n.plate], ['1 of 3 in', '', 'A draw needs two volunteers.'])

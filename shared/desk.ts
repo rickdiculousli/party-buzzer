@@ -215,8 +215,8 @@ function matchNow(state: State, moves: Moves, board: DeskBoard, base: DeskNow): 
     const headline = refusal === 'unpicked' || refusal === 'team-too-small'
       ? `${here.length - sideless.length} of ${here.length} on a team`
       : readyAsked(state) ? `${here.filter((p) => ready.includes(p.id)).length} of ${here.length} ready` : game
-    const sub = refusal === 'unpicked' ? '' : moves.unready.length ? `Waiting on ${listed(moves.unready)}.` : board.headline ?? ''
-    const plate = refusal === 'unpicked' ? `${listed(sideless)} ${sideless.length === 1 ? 'has' : 'have'} not picked a team.` : ''
+    const sub = refusal === 'unpicked' || moves.unready.length ? '' : board.headline ?? ''
+    const plate = refusal === 'unpicked' ? 'The match starts once everyone is on a team.' : ''
     const then = moves.unready.length ? `Starting now takes ${listed(moves.unready)} in as they are.` : `Then: ${game} starts on a short countdown.`
     return { ...base, eyebrow: 'Now · the title card is up', headline, sub, then, plate }
   }
@@ -268,7 +268,6 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     return {
       ...base, eyebrow: 'Now · the lobby is open',
       headline: `${here.length - untested.length} of ${here.length} tested`,
-      sub: untested.length ? `${listed(untested)} ${untested.length === 1 ? 'has' : 'have'} not tested.` : 'Everyone here has tested.',
       then: first ? `Then: the title card for block 1 · ${gameName(state, first.game)} goes up.` : 'Then: the night starts.',
     }
   }
@@ -320,11 +319,8 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     case 'choice:picking':
     case 'closest:guessing': {
       const picking = board.moment === 'choice:picking'
-      const got = picking ? r.picks : r.guesses
-      const late = pickers(state).filter((p) => got?.[p] === undefined).map((p) => nameOf(state, p))
       return {
         ...base, eyebrow: picking ? 'Now · the room is picking' : 'Now · the room is guessing', headline: board.sub,
-        sub: late.length ? `${listed(late)} ${late.length === 1 ? 'has' : 'have'} not ${picking ? 'picked' : 'guessed'}.` : '',
         facts: picking ? [] : answer,
         plate: `It settles when all have ${picking ? 'picked' : 'guessed'}.`,
       }
@@ -350,7 +346,8 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
       }
       const pair = willSeat(state)
       const voted = new Set(state.duel?.pool.flatMap((e) => e.votes))
-      const silent = eligibleForDuel(state).filter((p) => !voted.has(p.id)).map((p) => p.name)
+      const led = new Set(state.duel?.pool.filter((e) => e.votes.length).map((e) => e.playerId))
+      const silent = eligibleForDuel(state).filter((p) => !voted.has(p.id) && led.has(p.id)).map((p) => p.name)
       return {
         ...base, eyebrow: 'Now · the room picks two',
         headline: pair ? listed(pair.map((k) => nameOf(state, k))) : `${voted.size} of ${eligibleForDuel(state).length} voted`,
