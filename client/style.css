@@ -3397,7 +3397,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-right { display: grid; justify-items: center; gap: var(--s1); }
 .sketch-right__points { margin: 0; font: 800 var(--t-hero)/0.9 var(--display); color: var(--brass); }
 .sketch-right__sub { margin: 0; font: 600 var(--t-lg)/1.2 var(--display); color: var(--chalk); }
-.sketch-right__sub .readout { font: 600 var(--t-md)/1 var(--mono); }
+.sketch-right__sub .readout { font: 600 var(--t-md)/1 var(--mono); color: color-mix(in srgb, var(--chalk) 60%, var(--stage)); }
 .sketch-phone__foot .sketch-pips__row { justify-content: center; }
 .sketch-feed {
   list-style: none;
