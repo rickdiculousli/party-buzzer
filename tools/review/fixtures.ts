@@ -488,6 +488,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
   const tugBeat = beat(SIX_NAMES, [600, 400, 300, 100, 0, 0], [0, 700, 0, 700, 700, 0], 'tug', ['Ada', 'Cy', 'Nia'])
   const TWELVE = ['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jun', 'Kit', 'Maximiliana']
   const crowdBeat = beat(TWELVE, [900, 800, 700, 650, 600, 500, 400, 300, 200, 100, 100, 0], [0, 0, 400, 0, 0, 500, 0, 0, 900, 0, 0, 400], 'trivia')
+  const sketchBeat = beat(['Rick', 'Cy', 'Ada', 'Bo', 'Dee', 'Eve'], [320, 600, 500, 200, 400, 100], [423, 414, 403, 403, 339, 337], 'sketch', ['Rick'])
   const tieBeat = beat(['Ada', 'Bo', 'Cy', 'Di'], [800, 500, 300, 100], [0, 300, 200, 0], 'bow', ['Bo'])
   const pokerBeat = beat(['Ada', 'Bo', 'Cy', 'Di'], [900, 500, 200, 0], [0, 0, 0, 0], 'poker', ['Bo'])
   const stateBeat = beat(['Ada', 'Bo', 'Cy', 'Di', 'Eve'], [900, 400, 200, 100, 0], [200, 0, 100, 0, 0], 'trivia')
@@ -691,6 +692,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     beatAt('scores-twelve', 'Scores beat, twelve players climbing', crowdBeat, 'climb'),
     beatAt('scores-tie', 'Scores beat, a fresh tie at the top', tieBeat, 'call'),
     beatAt('scores-result', 'Scores beat after Poker, no points paid', pokerBeat, 'call', true),
+    beatAt('scores-sketch', 'Scores beat after Sketch, every player paid', sketchBeat, 'call', true),
     beatAt('scores-state', 'Scores beat, the leader holds', stateBeat, 'call'),
     beatAt('scores-team', 'Scores beat on a team night', teamBeat, 'call', true),
   ]

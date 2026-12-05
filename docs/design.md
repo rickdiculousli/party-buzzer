@@ -1936,7 +1936,10 @@ long lobby roster shrinks the code, never the list.
 Between questions it is still there for latecomers, just not eating the wall.
 A minigame board places the same small code (`JoinCode`) inside its own layout,
 clear of its field: shown throughout an untimed match, and at results of a
-timed one. Tug of war draws its rope as a damped spring chasing the
+timed one. During a match it rests at 45% of full white, so it is never the
+brightest thing on the wall and a phone held close still reads it; on a results list (Bow, Tank
+battle, Tug of war) it stands in the wall's bottom-right corner, outside the list, so the eye
+running down the scores does not end on it. Tug of war draws its rope as a damped spring chasing the
 server's flag, and the verdict, the swing cues and a win at the mark follow the
 drawn flag, never the frame, so sound and crossing are one event.
 
