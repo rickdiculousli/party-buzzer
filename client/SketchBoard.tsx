@@ -30,7 +30,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
 
   if (session.phase === 'results') {
     const results = session.results ?? []
-    const top = results.filter((r) => r.points === results[0]?.points)
+    const top = results.filter((r) => r.points > 0 && r.points === results[0].points)
     return <main class="board">
       <section class="board__wall sketch-results">
         <div class="board__status"><span class="chip">{place}</span></div>
