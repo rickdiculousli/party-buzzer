@@ -954,7 +954,7 @@ test('a block that has not begun shows its title card, with a host driving', () 
   assert.equal(w.moment, 'block:title', 'the first block after its introduction is dismissed, before the first arm')
   assert.deepEqual(w.title, {
     game: 'trivia', title: 'Trivia', goal: 'Answer questions to earn points', phone: 'Buzz to answer. If choices appear, pick one.',
-    detail: '2 questions · 400 points', place: 'first', stakes: '2 questions · 400 points',
+    place: 'first', stakes: '2 questions · 400 points',
     running: [
       { title: 'Trivia', state: 'now' }, { title: 'Tug of war', state: 'ahead' }, { title: 'Bow', state: 'ahead' }, { title: 'Trivia', state: 'ahead' },
     ],
@@ -1016,7 +1016,6 @@ test('the title card says what it waits for, and never the host while the night 
   ready.autoplay.on = true
   ready.minigame = match('tug')
   assert.deepEqual([titleCardOf(ready)?.game, titleCardOf(ready)?.waits], ['tug', 'Starts when everyone is ready'])
-  assert.equal(titleCardOf(ready)?.detail, undefined, 'the match is open, so no tap-Ready-when-it-opens line')
   ready.autoplay.on = false
   assert.equal(titleCardOf(ready)?.waits, 'Waiting for the host to start')
   ready.autoplay.on = true

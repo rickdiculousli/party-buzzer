@@ -7,7 +7,7 @@ import { HUE_ORDER, nextHue } from '../../shared/hues.ts'
 import { FINALE_SCHEDULE } from '../../shared/wall.ts'
 import type { PracticeFeedback } from '../../client/arrival-feedback.ts'
 import { recordReaction, type TimedReaction } from '../../client/reactions.ts'
-import type { MinigameFrame, PokerFeedEntry, PokerPrivate, PokerSeatView, PokerShared, QuizReactKind } from '../../shared/protocol.ts'
+import type { MinigameFrame, MinigameState, PokerFeedEntry, PokerPrivate, PokerSeatView, PokerShared, QuizReactKind, SetlistBlock } from '../../shared/protocol.ts'
 import { MINIGAME_OPTIONS } from '../../shared/protocol.ts'
 import { MINIGAME_INFO } from '../../client/minigame-info.ts'
 import type { ReviewScenario } from '../../client/review/model.ts'
@@ -467,6 +467,53 @@ export function makeReviewScenarios(): ReviewScenario[] {
   })
   const disconnectedScenario = cut(arrivalScenario('lobby-disconnected', 'Arrival lobby, phone reconnecting', disconnectedLobby))
 
+  const cast = (names: string[]) => names.map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[i % HUE_ORDER.length], connected: true }))
+  const titled = (players: State['players'], blocks: SetlistBlock[], at: number) => {
+    const state = base()
+    state.players = players
+    state.scores = Object.fromEntries(players.map((p, i) => [p.id, i % 3 ? 0 : 200]))
+    if (blocks.length) state.setlist = { blocks, at, done: 0 }
+    return state
+  }
+  const ready = (state: State, id: MinigameState['id'], sides: MinigameState['sides'], readied: string[]) => {
+    state.minigame = {
+      id, matchId: `review-title-${id}`, phase: 'ready',
+      options: { durationSec: id === 'poker' ? 0 : 40, seed: 7, ...Object.fromEntries(MINIGAME_OPTIONS[id].map((o) => [o.key, o.default])), ...(id === 'tug' && { value: 700 }) },
+      participants: state.players.map((p) => p.id),
+      lobby: { teams: {}, volunteers: [], ready: readied },
+      ...(sides && { sides }),
+    }
+    return state
+  }
+  const phonesOf = (scenario: ReviewScenario, ...ids: string[]): ReviewScenario => ({ ...scenario, phones: scenario.phones.filter((p) => ids.includes(p.playerId)) })
+  const quiz = (count: number, game = 'trivia'): SetlistBlock => ({ game, options: {}, count, value: 400 })
+  const match = (game: string, options: Record<string, number> = {}): SetlistBlock => ({ game, options, count: 1 })
+  const titleQuiz = titled(base().players, [quiz(3), match('tug', { value: 700 }), match('bow'), quiz(2)], 0)
+  const SIX = cast(['Rick', 'Ada', 'Bo', 'Cy', 'Nia', 'Zed'])
+  const titleTug = ready(titled(SIX, [quiz(2), match('tug', { value: 700 }), match('bow'), quiz(1)], 1), 'tug', [
+    { id: '0', name: 'Red', color: 'var(--id-2)', members: [{ id: 'rick' }, { id: 'bo' }, { id: 'nia' }] },
+    { id: '1', name: 'Blue', color: 'var(--id-3)', members: [{ id: 'ada' }, { id: 'cy' }, { id: 'zed' }] },
+  ], ['rick', 'bo', 'ada', 'cy'])
+  titleTug.autoplay.on = true
+  const TWELVE = cast(['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jun', 'Maximilianus', 'Lu'])
+  const titleTank = ready(titled(structuredClone(TWELVE), [quiz(2), match('tank'), match('sketch'), quiz(2)], 1), 'tank',
+    Array.from({ length: 6 }, (_, i) => ({ id: `crew-${i}`, name: `Crew ${i + 1}`, members: [{ id: TWELVE[i * 2].id, role: 'driver' }, { id: TWELVE[i * 2 + 1].id, role: 'gunner' }] })),
+    ['ada', 'cy', 'eve', 'gus', 'maximilianus'])
+  titleTank.players[3].connected = false
+  const titleInk = inkState('ready')
+  titleInk.minigame!.lobby = { teams: { ada: 'sun', bo: 'sun', cy: 'moon', di: 'moon' }, volunteers: ['ada'], ready: ['ada', 'cy'] }
+  titleInk.minigame!.sides = [
+    { id: 'sun', name: 'Sun', color: 'var(--team-sun)', members: [{ id: 'ada' }, { id: 'bo' }] },
+    { id: 'moon', name: 'Moon', color: 'var(--team-moon)', members: [{ id: 'cy' }, { id: 'di' }] },
+    { id: 'picking', name: 'Picking a team', members: [{ id: 'eve' }, { id: 'fay' }] },
+  ]
+  const titlePoker = ready(titled(structuredClone(EIGHT), [], 0), 'poker', [
+    { id: 'table', name: 'Table', members: ['cy', 'hana', 'ada', 'fay', 'bo', 'gus', 'di', 'eve'].map((id) => ({ id })) },
+  ], [])
+  const titleSketch = titled(structuredClone(TWELVE), [
+    quiz(2), match('tug'), quiz(2, 'quizbowl'), match('bow'), match('ink'), match('sketch'), match('tank'), match('poker'), quiz(2),
+  ], 5)
+
   return [
     build('welcome', 'Welcome', welcome, at()),
     build('welcome-empty', 'Welcome, nobody joined', empty, at()),
@@ -598,5 +645,11 @@ export function makeReviewScenarios(): ReviewScenario[] {
     arrivalScenario('intro-minigame', 'Introduction, minigame first block', introMinigame),
     arrivalScenario('intro-over-verdict', 'Introduction over a retained verdict', introOverVerdict),
     arrivalScenario('intro-over-choice', 'Introduction over a retained choice reveal', introOverChoice),
+    phonesOf(build('title-quiz-first', 'Title card, a quiz block first, three players', titleQuiz, at()), 'ada'),
+    phonesOf(build('title-tug-ready', 'Title card, Tug of war sides, four of six ready', titleTug, at()), 'rick', 'nia'),
+    phonesOf(build('title-tank-crews', 'Title card, Tank crews, twelve players', titleTank, at()), 'ada', 'maximilianus'),
+    phonesOf(build('title-ink-picking', 'Title card, Phantom Ink with two still picking', titleInk, at()), 'eve', 'ada'),
+    phonesOf(build('title-poker', 'Title card, Poker with eight seated', titlePoker, at()), 'cy'),
+    phonesOf(build('title-sketch-long', 'Title card, Sketch in a nine-block running order, twelve players', titleSketch, at()), 'maximilianus'),
   ]
 }

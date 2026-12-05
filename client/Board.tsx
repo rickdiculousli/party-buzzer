@@ -19,6 +19,7 @@ import { MINIGAMES, type MinigameBoardProps } from './minigames.tsx'
 import { joinShown } from './minigame-info.ts'
 import { JoinCode } from './JoinCode.tsx'
 import { ArrivalBoard } from './ArrivalBoard.tsx'
+import { TitleCard } from './TitleCard.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { useLitTime, usePracticeTime } from './usePractice.ts'
 import { LIFTS, PILL_CAP, PILL_FADE_MS, PILL_MS, freshReactions, shownPills, type Pill } from './reactions.ts'
@@ -631,7 +632,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const finale = useFinale(state, now, !preview)
   const scoresStep = useScores(state?.scoresBeat, now, !preview)
 
-  const wall = state && !state.minigame ? wallOf(state, { open, settled, retired, revealing: holding, scoresStep }) : null
+  const wall = state && (!state.minigame || state.minigame.phase === 'ready') ? wallOf(state, { open, settled, retired, revealing: holding, scoresStep }) : null
 
   const here = state?.players.filter((p) => p.connected).length ?? 0
   const grooving = !!state && (state.minigame ? state.minigame.phase === 'ready' : groovesAt(wall!.moment))
@@ -678,7 +679,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   useShake(wallEl, takeover.current, !!state)
 
   if (!state) return <main class="board"><p class="board__idle">Connecting</p></main>
-  if (state.minigame) return <Match state={state} frame={minigameFrame} now={now} touches={minigameTouches} />
+  if (!wall) return <Match state={state} frame={minigameFrame} now={now} touches={minigameTouches} />
 
   const { round } = state
   const w = wall!
@@ -718,7 +719,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <span class="chip">
             {here === total ? here : `${here} of ${total}`} {(here === total ? here : total) === 1 ? 'player' : 'players'}
           </span>
-          {setlistLabel && (
+          {setlistLabel && !w.title && (
             <span key={state.setlist?.at} class="chip chip--setlist fx-flip" data-review-id="board:setlist">
               {setlistLabel}
             </span>
@@ -726,8 +727,10 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           {!audible && <span class="chip">Press any key for sound</span>}
         </div>
 
-        {w.title || w.arrival ? (
-          <ArrivalBoard state={state} title={w.title} feedback={practice} pulseNow={pulseNow} joins={joins} />
+        {w.title ? (
+          <TitleCard state={state} card={w.title} live={live} still={!!preview} />
+        ) : w.arrival ? (
+          <ArrivalBoard state={state} feedback={practice} pulseNow={pulseNow} joins={joins} />
         ) : (<>
         <div class="board__above">
           {(w.transcript || w.award) ? (
@@ -884,7 +887,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <Standings list={standingsList} rows={standings({ ...state, scores: scoresShown })} joins={joins} />
         </div>
 
-        <JoinCode small={!qrBig} finale={!!w.finale} />
+        <JoinCode small={!qrBig} finale={!!w.finale} calm={!!w.title} />
 
         <div class="board__foot">
           <span class="lamp" data-link={link} role="status">

@@ -281,8 +281,7 @@ minigame other than Poker (folded into the dismissal's undo step, so one Undo
 restores the introduction with no match), `reader.carryOn()` for a block with a
 pack, nothing for Poker, a packless block, or any block while a minigame is
 still open. `carryOn` is `start()` without the spent-pack rewind, and both cut a
-still-playing announcement. The phone Ready bar renders only under autoplay and
-the surface above it gives up the bar's height. The match it opened is remembered by `matchId`; while it waits in `ready`,
+still-playing announcement. The match it opened is remembered by `matchId`; while it waits in `ready`,
 every connected player tapping Ready (`MinigameLobby.ready`) or a 60 s fallback
 dispatches `startMinigame` (a fallback refused when it fires stays fired, so
 the first change that makes the start legal starts the match), and `nextSec`
@@ -301,11 +300,13 @@ timed flag, lobby side-picking, player surface, board surface — and
 `client/minigame-info.ts` holds the JSX-free half of it, including
 `MINIGAME_CATALOG` for the host's pickers and `matchFrame`, which every surface
 uses to reject a frame from another game, role, or match.
-The board passes every minigame board a `join` flag (`joinShown`: always in an
-untimed match, at ready and results of a timed one), and each board places
+A match waiting in `ready` is the block's title card on every surface, so a
+game's own board and player surfaces mount from the countdown on. The board
+passes every minigame board a `join` flag (`joinShown`: always in an untimed
+match, at results of a timed one), and each board places
 `<JoinCode small />` (`client/JoinCode.tsx`) inside its own layout, so a guest
-can scan in mid-match. A new board places it too and adds ready and results
-review scenarios, so the fit check sees where it went.
+can scan in mid-match. A new board places it too and adds results review
+scenarios, so the fit check sees where it went.
 
 `Hub.fragmentEnded(questionId, completed)` is a dedicated playback-to-mode
 boundary. It rejects stale questions and non-armed phases, calls the current
@@ -499,6 +500,15 @@ moment plays the lobby bed. `client/Stage.tsx` renders the rig from `data-light`
 pitches, countdown ticks, finale steps), and `client/Board.tsx` supplies the
 clocks and calls `client/sound.ts`.
 
+`Wall.title` has one board component and one phone component.
+`client/TitleCard.tsx` renders it inside the board's quiz wall (the board
+mounts the wall, not the game's board, for a match in `ready`), and
+`client/TitlePhone.tsx` is the whole phone while a title card is up, its
+plunger sending `minigameLobby` Ready. A game adds to both only through its
+registry row's `title` in `client/minigames.tsx` (`under`, `cast`, `phone`
+components given the state and card); Poker's live in `client/PokerTitle.tsx`
+and Phantom Ink's phone part is its `InkLobby` team pick.
+
 Arrival state (`State.arrival`: an open lobby or a block introduction) is public
 to every role, so `arrivalPresentation` in `shared/arrival.ts` serves the board and
 phone alike. The Hub owns a lobby directly: `openLobby`/`closeArrival` for a lobby bypass
@@ -507,7 +517,7 @@ history and `onChange`, and `practiceBuzz` marks a player tested in State, then 
 sequence counter and pulses are private runtime. Browsers keep the latest receipt per
 player with local receipt time (`client/arrival-feedback.ts`, `usePracticeTime`); the
 pulse lasts `PRACTICE_PULSE_MS` and is lobby-scoped, so a stale lobby's receipt is ignored.
-`ArrivalBoard`, `ArrivalPhone`, and `ArrivalHost` are mounted by their surfaces; the
+`ArrivalBoard` and `ArrivalPhone` (the lobby) and `ArrivalHost` are mounted by their surfaces; the
 host's disabled controls follow `refuses` and `arrivalBlocksPlay` rather than a second ladder.
 The two kinds behave oppositely: an introduction holds play until the host
 continues (`refuses` answers `introduction-active`), while a lobby never

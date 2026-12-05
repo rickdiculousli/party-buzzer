@@ -648,7 +648,6 @@ export type RunningEntry = { title: string; state: 'done' | 'now' | 'ahead' }
 
 export type TitleCard = IntroductionCopy & {
   game: string
-  detail?: string
   place: 'first' | 'next' | 'only'
   stakes: string | null
   running: RunningEntry[] | null
@@ -682,9 +681,9 @@ function titleCard(state: State, blockAt: number | null, blocking: boolean): Tit
   const s = state.setlist
   const ready = state.minigame?.phase === 'ready' ? state.minigame : undefined
   const block = blockAt === null ? undefined : s?.blocks[blockAt]
-  const copy = blockAt === null ? { game: ready!.id, ...introductionFor(ready!.id) } : blockCopy(state, blockAt)
+  const { game, title, goal, phone } = blockAt === null ? { game: ready!.id, ...introductionFor(ready!.id) } : blockCopy(state, blockAt)
   return {
-    ...copy,
+    game, title, goal, phone,
     place: blockAt === null ? 'only' : blockAt > 0 ? 'next' : 'first',
     stakes: ready ? minigameStakes(ready.id, ready.options) : block ? blockStakes(state, block) : null,
     running: s ? s.blocks.map((b, i) => ({ title: introductionFor(b.game).title, state: i < s.at ? 'done' : i === s.at ? 'now' : 'ahead' })) : null,

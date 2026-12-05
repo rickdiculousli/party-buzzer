@@ -1,0 +1,69 @@
+.poker-title__gestures {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  gap: min(var(--s7), 4vw);
+}
+.poker-title__gesture {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 0.35em;
+  text-align: left;
+  font-size: min(var(--t-xl), 4.4vh);
+}
+.poker-title__gesture > svg {
+  grid-row: 1 / -1;
+  width: 2.3em;
+  height: 2.3em;
+  fill: none;
+  stroke: var(--chalk);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.poker-title__gesture .poker-title__hot { stroke: var(--tungsten); }
+.poker-title__gesture .poker-title__dot { fill: var(--tungsten); stroke: none; }
+.poker-title__word {
+  align-self: end;
+  font-family: var(--display);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--chalk);
+}
+.poker-title__how {
+  align-self: start;
+  font-family: var(--mono);
+  font-size: min(var(--t-chip-board), 2.4vh);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.poker-title__table {
+  position: relative;
+  font-size: var(--plate);
+  width: min(100% - 16em, 50vh);
+  aspect-ratio: 2.7;
+  margin: 1.7em 0;
+}
+.poker-title__felt {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 0.12em solid color-mix(in oklab, var(--felt-ink) 55%, transparent);
+  background: radial-gradient(ellipse at 50% 45%, color-mix(in oklab, var(--felt) 70%, transparent), color-mix(in oklab, var(--felt-deep) 55%, transparent));
+  box-shadow: inset 0 0 1.2em color-mix(in oklab, var(--felt-rim) 70%, transparent);
+}
+.poker-title__spot {
+  position: absolute;
+  left: calc(50% + (50% + 2.6em) * cos(var(--a)));
+  top: calc(50% + (50% + 0.9em) * sin(var(--a)));
+  translate: -50% -50%;
+  display: flex;
+}

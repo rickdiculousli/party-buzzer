@@ -1934,9 +1934,11 @@ Parts, for `--only`:
   A question and then a match each change the leader, and the night ends in a
   finale, a recap page, a guest who joins after the end, and reloads of a phone
   and of the board.
-- `auto`: the same seams with autoplay on: the introductions, the Ready bar
-  with half the players ready, and a match that closes itself.
-- `doors`: with no setlist, each minigame's ready screen in turn. A minigame
+- `auto`: the same seams with autoplay on: the title cards, a film of the Tug
+  title card's entrance as the scores beat ends, a film of three Ready lights
+  landing one after another, the card with half the players ready, and a match
+  that closes itself.
+- `doors`: with no setlist, each minigame's title card in turn. A minigame
   that does not open is logged and skipped.
 
 The lobby is always shot. Unlike the tour, `--only` chooses what plays. It

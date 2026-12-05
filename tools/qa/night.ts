@@ -9,6 +9,7 @@ import { startServer } from '../../server/index.ts'
 import { connect, type Conn } from '../conn.ts'
 import { contactSheet } from './sheet.ts'
 import type { HostAction, SetlistBlock, State } from '../../shared/protocol.ts'
+import { scoresLeft } from '../../shared/wall.ts'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const args = process.argv.slice(2)
@@ -314,21 +315,29 @@ try {
     await until((s) => s.round.phase === 'LOCKED')
     act({ a: 'correct' })
     await sleep(1800)
+    const before = host.state()?.scoresBeat?.id
     act({ a: 'next' })
+    const { scoresBeat } = await until((s) => !!s.scoresBeat && s.scoresBeat.id !== before)
+    await sleep(Math.max(0, scoresLeft(scoresBeat, host.now()) - 300))
+    await film('title-entrance', 2800, 110, B, R)
     await until((s) => s.arrival?.kind === 'introduction' && s.arrival.blockAt === 1)
-    await film('auto-intro-tug', 2400, 300, B, R)
     await shot('auto-intro-tug', B, R, H)
     await until((s) => s.minigame?.phase === 'ready', 15000)
     await sleep(700)
     await shot('auto-ready', B, R, H)
-    await rick.page.locator('[data-review-id="phone:ready"] button').tap()
-    for (const name of ['Ada', 'Bo']) bots.get(name)!.send({ t: 'minigameLobby', change: { do: 'ready', on: true } })
-    await sleep(700)
+    const landing = film('ready-lights', 2400, 110, B, R)
+    await sleep(300)
+    await rick.page.locator('[data-review-id="phone:ready"]').tap()
+    for (const name of ['Ada', 'Bo']) {
+      await sleep(550)
+      bots.get(name)!.send({ t: 'minigameLobby', change: { do: 'ready', on: true } })
+    }
+    await landing
     await shot('auto-ready-some', B, R, N)
     await film('auto-ready-wait', 4000, 650, B, N)
     bots.get('Cy')!.send({ t: 'minigameLobby', change: { do: 'ready', on: true } })
-    await zed.page.locator('[data-review-id="phone:ready"] button').tap()
-    await nia.page.locator('[data-review-id="phone:ready"] button').tap()
+    await zed.page.locator('[data-review-id="phone:ready"]').tap()
+    await nia.page.locator('[data-review-id="phone:ready"]').tap()
     await until((s) => s.minigame?.phase === 'countdown')
     const tugging = pull(['Ada', 'Bo', 'Cy'], 7)
     await film('auto-countdown', 3400, 300, B, N)

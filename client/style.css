@@ -1873,6 +1873,9 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   --rank-slide-dur: 480ms;
   --faceoff-slide-dur: 520ms;
   --faceoff-dust-amp: 6em;
+  --title-name-at: 0ms;
+  --title-cast-at: 760ms;
+  --title-cast-step: 45ms;
 
   --fx-light: 0.68;
   --fx-chroma: 0.13;
@@ -3689,26 +3692,6 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-hole--gpu-peek > .poker-peek-canvas { visibility: visible; }
 .poker-hole--gpu-peek > .poker-hole__card > .poker-card { visibility: hidden; }
 .poker-hole--peek-fallback .poker-card__turn { transform: rotateY(0deg); }
-
-.minigame-ready {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 5;
-  padding: var(--s3) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom));
-  background: var(--panel);
-}
-.minigame-stage { display: contents; }
-.minigame-stage--ready {
-  display: block;
-  height: 100dvh;
-  padding-bottom: calc(var(--s3) * 2 + 3.5rem + env(safe-area-inset-bottom));
-  box-sizing: border-box;
-}
-.minigame-stage--ready > :first-child { height: 100%; min-height: 0; overflow-y: auto; }
-.minigame-ready__btn { width: 100%; min-height: 3.5rem; }
-.minigame-ready__btn.is-on { border-color: var(--brass); color: var(--brass); }
 
 .recap {
   min-height: 100dvh;

@@ -1284,6 +1284,57 @@ look under `npm run sim-sketch`.
 
 Reuse it for any list the room watches fill in real time.
 
+### Title card — `.title-card`, `.title-phone`
+
+The card that opens every block, quiz or minigame, on the board and every
+phone at once: `TitleCard` in `client/TitleCard.tsx` and `TitlePhone` in
+`client/TitlePhone.tsx`, both drawn from `Wall.title`.
+
+**What it shows.** On the board, inside the quiz wall under the `house` light
+with the rig, status chips and sidebar in place: the running order strip
+(done blocks ticked and dimmed, the current one outlined, a window of
+seven with `+N` either side), the eyebrow ("First block", "Block 3 of 9",
+"Next"), the name at hero scale in tungsten (the one focal point, sized to fit
+the wall on one line), the goal, the stakes chip, then the cast: one plate per
+player in their colour with a Ready lamp, grouped under each side's name and
+colour ("vs" between two sides, crews in a grid), a member's role as a small
+word on the plate. The foot says what the card waits for, led by the Ready
+count while the match collects Ready. The setlist chip hides while the card is
+up. On the phone: the bar, eyebrow, name, the phone line, the stakes and the
+player's side ("You’re on Red with Ada and Nia", "Crew 2 · gunner, with Ada"),
+then the plunger: lit "Ready" while the match collects Ready, unlit "Wait"
+with the card's wait line otherwise. It fits 360×640 without scrolling, the
+plunger as large as the lobby's Test buzzer.
+
+**Ready.** A press toggles the player's Ready. On the board the plate fills
+in its colour with an `fx-pop`, its lamp goes hot and the count steps; each
+new Ready plays one `stamp` through `playSpaced`, and the card plays no other
+sound.
+
+**Eye path.** Everything sits on one vertical axis, the centre of the wall
+under the point where the beams meet. The name is the largest and brightest
+thing on the wall; goal and stakes stack tight under it; the cast is one
+balanced mass under those (two sides flank the axis with "vs" on it, crews
+and the Poker table centre on it); the foot is last. The stakes chip is the
+only brass on the wall, plates carry colour with less light than the name,
+and the running order is the quietest thing: small, unlit, above the name.
+Nothing off the path moves: the join code does not pulse while the card is up.
+
+**Entrance.** Three beats when the card's block changes: the name lands first
+with `Letters` (`fx-cascade`, from `--title-name-at`) while the running order
+and eyebrow fade in place; the goal and stakes rise under it; the cast rises
+from the axis outward from `--title-cast-at`, `--title-cast-step` apart, and
+the foot follows the last plate. A state update, or the match opening under a
+card already up, does not replay it: the cast regroups into its sides in
+place. Under reduced motion the card is simply there.
+
+**What a game adds.** Its registry row in `client/minigames.tsx` may carry
+`title`: `under` (a part under the goal on the board), `cast` (its own cast
+layout, placing the shared plates) and `phone` (a part under the phone's name,
+in place of the phone line and side). Poker draws the cast round an oval
+table in seat order and three gesture pictograms (`client/PokerTitle.tsx`);
+Phantom Ink puts its team pick on the phone.
+
 ### Set dressing — props on the studio floor
 
 The studio has props. A game that needs a world of its own (a minigame keeps its
@@ -1814,8 +1865,8 @@ first and the server is https; then it shrinks to a corner. The standings win th
 long lobby roster shrinks the code, never the list.
 Between questions it is still there for latecomers, just not eating the wall.
 A minigame board places the same small code (`JoinCode`) inside its own layout,
-clear of its field: shown throughout an untimed match, and at ready and results
-of a timed one. Tug of war draws its rope as a damped spring chasing the
+clear of its field: shown throughout an untimed match, and at results of a
+timed one. Tug of war draws its rope as a damped spring chasing the
 server's flag, and the verdict, the swing cues and a win at the mark follow the
 drawn flag, never the frame, so sound and crossing are one event.
 
@@ -1884,15 +1935,11 @@ Two moments that sit above everything else. The **lobby** is a Test buzzer:
 the phone shows one buzzer ("Test buzzer", sub "Practice only · no points"),
 the board lists the roster with a Tested/Not yet chip, and a press lights the
 name for a moment with `fx-flash`, rings the card with an `fx-ripple` in the
-player's colour and plays a `stamp`. The **introduction** names the
-block and its goal on the title card; the phone shows what the card waits for
-in a chip ("Waiting for the host", or "Starting in a moment" when the night
-runs itself) and no control. The same title card stays up after the
-introduction closes, or appears on its own with a host driving, until the
-block's first arm or its match opens. Under autoplay a setlist minigame that
-waits on Ready shows the same card on the phone, "Starts when everyone is
-ready", above the Ready button instead of the game's own ready screen; Phantom
-Ink keeps its own, which holds the team pick. Neither is a round: no points, no readiness gate, no new keyframes.
+player's colour and plays a `stamp`. The **introduction** is the block's
+title card (§5) on every surface. The same card stays up after the
+introduction closes, or appears on its own with a host driving, and through a
+match waiting on Ready, until the block's first arm or its match starts. No
+game draws its own ready screen. Neither is a round: no points, no new keyframes.
 The board covers its old content while one is up; the QR and identity bars stay.
 Each surface claims only what the server saw: the board takes names and colours
 from the roster, never from practice receipts, and a phone says "Buzzer tested"
@@ -2145,10 +2192,7 @@ the join screen are fixed to the viewport. The host desk and the board are not
 touched.
 
 Minigame phones keep the bar: name, link lamp and, where the game scores,
-the score (Poker carries name and lamp in its felt header). While the Ready bar
-is up the game surface is the screen minus the bar (one 3.5rem button plus its
-padding and safe-area inset; change them together), so no control sits under
-it. Sideways controls (the Tank controller, the Ink writer, the Sketch drawer)
+the score (Poker carries name and lamp in its felt header). Sideways controls (the Tank controller, the Ink writer, the Sketch drawer)
 hold the phone with its left edge down whatever autorotate does, so the field
 gets the long side. Sketch's guess field sits just under the drawing near the
 phone's middle, so the keyboard opens below it; a phone that shrinks for its
