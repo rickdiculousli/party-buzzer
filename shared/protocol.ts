@@ -471,7 +471,7 @@ export type MinigameFrame =
   | (FrameBase<'sketch'> & { role: 'player' } & SketchShared & SketchPrivate)
   | (FrameBase<'poker'> & { role: 'board' } & PokerShared)
   | (FrameBase<'poker'> & { role: 'player' } & PokerShared & PokerPrivate)
-  | (FrameBase<'tug'> & { role: 'board' } & TugShared)
+  | (FrameBase<'tug'> & { role: 'board' } & TugShared & { pulls: Record<PlayerId, number> })
   | (FrameBase<'tug'> & { role: 'player' } & TugShared & { side: 0 | 1; pull: number })
   | (FrameBase<MinigameId> & { role: 'host'; rows: HostRow[]; meter?: HostMeter })
   | (FrameBase<MinigameId> & { role: 'spectator' })

@@ -189,3 +189,21 @@ test('host rows: each player\'s pull as the score, their side with its colour, a
   run(w, 5_000, (id) => id === 'a')
   assert.deepEqual(tug.hostRows!(w, (ms) => ms).map((row) => [row.players[0], row.tone]), [['a', 'good'], ['b', undefined]])
 })
+
+test('the board counts each accepted tap for its puller, and a refused tap leaves the count', () => {
+  const w = world(['a', 'b', 'c'])
+  const pulls = () => (tug.boardFrame(w, (ms) => ms) as { pulls: Record<string, number> }).pulls
+  assert.deepEqual(pulls(), { a: 0, b: 0, c: 0 })
+  assert.equal(pull(w, 'a'), true)
+  assert.equal(pull(w, 'a'), true)
+  assert.equal(pulls().a, 2, 'two quick taps count two, however little the second pulls')
+  tugPresence(w, ['a', 'b'])
+  assert.equal(pull(w, 'c'), false)
+  assert.equal(pull(w, 'ghost'), false)
+  assert.deepEqual(pulls(), { a: 2, b: 0, c: 0 })
+  run(w, 30_000, (id) => id === 'b')
+  assert.notEqual(w.endedAtMs, undefined)
+  const before = pulls().b
+  assert.equal(pull(w, 'b'), false, 'after the end a tap is refused')
+  assert.equal(pulls().b, before)
+})
