@@ -3364,9 +3364,9 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-tools .btn.is-holding { color: var(--stage); }
 .sketch-undo { flex: none; min-height: 4.5rem; margin-top: var(--s4); font: 800 var(--t-xl)/1 var(--display); text-transform: uppercase; color: var(--chalk); background: var(--raise); }
 
-.sketch-clock { flex: none; margin: 0; display: inline-flex; align-items: baseline; gap: var(--s1); font: 800 var(--t-xl)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--chalk); }
-.sketch-clock__unit { font: 600 var(--t-xs)/1 var(--mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--dim); }
-.sketch-clock.is-urgent, .sketch-clock.is-urgent .sketch-clock__unit { color: var(--tally); }
+.sketch-timer { flex: none; margin: 0; display: inline-flex; align-items: baseline; gap: var(--s1); font: 800 var(--t-xl)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--chalk); }
+.sketch-timer__unit { font: 600 var(--t-xs)/1 var(--mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--dim); }
+.sketch-timer.is-urgent, .sketch-timer.is-urgent .sketch-timer__unit { color: var(--tally); }
 
 .sketch-pips { flex: none; display: grid; gap: var(--s1); min-width: 0; }
 .sketch-pips__label { display: block; margin: 0; font-size: var(--t-sm); white-space: nowrap; }

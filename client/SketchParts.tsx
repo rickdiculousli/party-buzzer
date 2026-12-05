@@ -360,9 +360,9 @@ const URGENT_FROM = 5
 
 export function PhoneClock({ endsAt, now }: { endsAt: number; now: number }) {
   const left = secondsLeft(endsAt, now)
-  return <p class={left > 0 && left <= URGENT_FROM ? 'sketch-clock is-urgent' : 'sketch-clock'} aria-label={`${left} seconds left`}>
-    <span class="sketch-clock__n">{left}</span>
-    <span class="sketch-clock__unit" aria-hidden="true">sec</span>
+  return <p class={left > 0 && left <= URGENT_FROM ? 'sketch-timer is-urgent' : 'sketch-timer'} aria-label={`${left} seconds left`}>
+    <span class="sketch-timer__n">{left}</span>
+    <span class="sketch-timer__unit" aria-hidden="true">sec</span>
   </p>
 }
 
