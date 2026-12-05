@@ -15,7 +15,7 @@ import { useClosestHold } from './ClosestLine.tsx'
 import { scoresBeforeClosest } from '../shared/closest.ts'
 import { ArrivalPhone } from './ArrivalPhone.tsx'
 import { TitlePhone } from './TitlePhone.tsx'
-import { ScoresPhone } from './ScoresPhone.tsx'
+import { ScoresPhone, useCountedIn } from './ScoresPhone.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { usePracticeTime } from './usePractice.ts'
 import { ScoreChange, useFlip } from './fx.tsx'
@@ -313,6 +313,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const place = shownState ? standings(shownState).find((r) => r.key === key)?.place : undefined
   const finale = useFinale(state, now, !preview).step
   const beat = state ? scoresOf(state) : null
+  const countedIn = useCountedIn(beat, key, scoresStep)
   const called = place !== undefined && finaleCalled(finale, place)
   const dialHeld = moment === 'idle:finale' && finale !== 1
   const me = state?.players.find((p) => p.id === playerId)
@@ -381,7 +382,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
         </span>
         <Lamp />
         {moment === 'block:scores' && beat && key
-          ? <span class="player__score readout">{scoresStep === 'rows' ? score - (myScores(beat, key)?.gain ?? 0) : score}</span>
+          ? <span class="player__score readout">{countedIn ? score : score - (myScores(beat, key)?.gain ?? 0)}</span>
           : <ScoreChange class="player__score readout" score={score} />}
       </div>
 

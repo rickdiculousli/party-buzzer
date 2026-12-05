@@ -1234,7 +1234,7 @@ The phone shows one column under its bar: the gain at the largest size,
 counting in at `count` ("+700", or "No points this block"; when the block paid
 nobody, "You won the match" in the gain's gold, or "Bo won the match" as a small line so the player's own place leads), then the place and
 its move at `climb` ("2nd ▲2"), then the gap in words at `call` ("400 behind
-Ada"). The dial is hidden and the bar's score changes without animating, so
+Ada"). The dial is hidden and the bar holds the old total until the player's own gain has counted in, then shows the new one without animating, so
 one thing moves at a time. A team night shows the team's line.
 
 Reduced motion: rows do not travel or rise, scores and gains show their end

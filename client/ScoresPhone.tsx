@@ -6,6 +6,14 @@ import { CountUp } from './fx.tsx'
 import { countOrder, countSlot, moveMark, reached } from './scores-beat.ts'
 import { useAfter } from './ScoresBeat.tsx'
 
+export function useCountedIn(scores: ScoresWall | null, scoreKey: string | null | undefined, step: ScoresStep | 'over'): boolean {
+  const gainers = scores ? countOrder(scores.rows) : []
+  const nth = gainers.findIndex((r) => r.key === scoreKey)
+  const slot = nth < 0 ? { delay: 0, ms: 0 } : countSlot(gainers.length, nth)
+  const done = useAfter(slot.delay + slot.ms, step === 'count')
+  return step !== 'rows' && (step !== 'count' || done)
+}
+
 export function ScoresPhone({ scores, scoreKey, step, team }: { scores: ScoresWall; scoreKey?: string | null; step: ScoresStep; team: boolean }) {
   const row = scores.rows.find((r) => r.key === scoreKey)
   const me = row && mine(scores, row.key)
