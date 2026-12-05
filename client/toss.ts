@@ -446,17 +446,24 @@ export function chain(a: Frame[], holdMs: number, b: Frame[]): Frame[] {
 const DENOMINATIONS = [500, 100, 25, 5, 1]
 const MAX_CHIPS = 10
 
-export function chipStack(amount: number, max = MAX_CHIPS): number[] {
+function greedy(amount: number, from: number, max: number): number[] {
   const out: number[] = []
-  let left = Math.max(0, Math.floor(amount))
-  const top = DENOMINATIONS.findIndex((value) => left >= value * 4)
-  for (const value of DENOMINATIONS.slice(top < 0 ? -1 : top)) {
+  let left = amount
+  for (const value of DENOMINATIONS.slice(from)) {
     while (left >= value && out.length < max) {
       out.push(value)
       left -= value
     }
   }
   return out
+}
+
+export function chipStack(amount: number, max = MAX_CHIPS): number[] {
+  const whole = Math.max(0, Math.floor(amount))
+  const exact = DENOMINATIONS.map((_, i) => greedy(whole, i, Infinity)).filter((stack) => stack.length <= max)
+  return exact.find((stack) => stack.length >= 4)
+    ?? exact.reduce<number[] | null>((tall, stack) => !tall || stack.length > tall.length ? stack : tall, null)
+    ?? greedy(whole, 0, max)
 }
 
 export type PotStack = { x: number; y: number; chips: number[] }

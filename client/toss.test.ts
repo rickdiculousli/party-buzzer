@@ -108,16 +108,21 @@ test('the dealer sweeps without throwing', () => {
   assert.deepEqual(frames[frames.length - 1], { ...frames[frames.length - 1], x: 700, y: 300, rot: 0 })
 })
 
-test('a bet stacks from the largest chip that still makes four, biggest at the bottom, and a bigger bet stands taller', () => {
+test('a bet stacks at least four chips from the largest chip that can, biggest at the bottom, and keeps its value', () => {
   assert.deepEqual(chipStack(20), [5, 5, 5, 5])
-  assert.deepEqual(chipStack(137), [25, 25, 25, 25, 25, 5, 5, 1, 1])
+  assert.deepEqual(chipStack(137), [100, 25, 5, 5, 1, 1])
+  assert.deepEqual(chipStack(300), [100, 100, 100])
   assert.deepEqual(chipStack(0), [])
   assert.deepEqual(chipStack(3), [1, 1, 1])
-  const bets = [20, 120, 470, 1_000]
-  for (const amount of bets) assert.equal(chipStack(amount).reduce((a, b) => a + b, 0), amount, `${amount} lost value`)
-  const heights = bets.map((amount) => chipStack(amount).length)
-  heights.slice(1).forEach((height, i) => assert.ok(height >= heights[i], `${bets[i + 1]} stands ${height}, under ${bets[i]} at ${heights[i]}`))
-  assert.ok(chipStack(99_999).length <= 10)
+  const sum = (amount: number) => chipStack(amount).reduce((a, b) => a + b, 0)
+  for (const amount of [20, 40, 60, 80, 100, 120, 180, 240, 300, 460, 470, 1_000, 1_200, 1_600, 2_000]) assert.equal(sum(amount), amount, `${amount} lost value`)
+  const tenFromTop = (amount: number) => [500, 100, 25, 5, 1].reduce(([left, n, shown], value) => {
+    const take = Math.min(Math.floor(left / value), 10 - n)
+    return [left - take * value, n + take, shown + take * value]
+  }, [amount, 0, 0])[2]
+  for (let amount = 10; amount <= 5_000; amount += 10) assert.ok(sum(amount) >= tenFromTop(amount), `${amount} shows ${sum(amount)}`)
+  assert.ok(chipStack(60).length < chipStack(180).length, 'an open to 60 stands under a raise to 180')
+  for (let amount = 0; amount <= 99_999; amount += 7) assert.ok(chipStack(amount).length <= 10)
   assert.equal(chipStack(99_999)[0], 500)
 })
 
