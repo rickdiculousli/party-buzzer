@@ -91,6 +91,7 @@ export class Hub {
   private reactedAt = new Map<PlayerId, number>()
   private night = new Map<'intro' | 'ready' | 'set' | 'results', { key: string; handle: NodeJS.Timeout; fired: boolean }>()
   private nightBusy = false
+  private opening = false
   private nightDirty = false
   private ledgerSent = new WeakMap<Conn, { facts: NightFact[] | undefined; length: number | undefined }>()
 
@@ -247,7 +248,8 @@ export class Hub {
           this.state.autoMatch = this.state.minigame?.matchId
         }
         if (action.a === 'closeMinigame') delete this.state.autoMatch
-        this.remember(action, before)
+        if (this.opening) this.state.autoMatch = this.state.minigame?.matchId
+        else this.remember(action, before)
       }
     } else {
       before = gameSnapshot(this.state)
@@ -863,12 +865,11 @@ export class Hub {
     if (begin?.do === 'read') {
       this.reader?.carryOn()
     } else if (begin?.do === 'prepare') {
-      const result = this.dispatch({ a: 'prepareMinigame', id: begin.id, options: begin.options })
-      if (result.status === 'applied') {
-        this.history.pop()
-        this.state.autoMatch = this.state.minigame?.matchId
-        this.broadcast()
-        this.nightEval()
+      this.opening = true
+      try {
+        this.dispatch({ a: 'prepareMinigame', id: begin.id, options: begin.options })
+      } finally {
+        this.opening = false
       }
     }
   }

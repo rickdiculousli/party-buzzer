@@ -248,7 +248,10 @@ test('a minigame block opens itself, starts when everyone is ready, and closes a
 test('the title card says the box starts a match only while the match is the one the box opened', () => {
   const r = room({ introSec: 0 })
   r.dispatch({ a: 'setSetlist', blocks: [BOW, QUIZ] })
+  const waits: (string | undefined)[] = []
+  r.conns.ada!.send = (m) => { if (m.t === 'state' && m.state.minigame) waits.push(titleCardOf(m.state)?.waits) }
   r.go()
+  assert.deepEqual([...new Set(waits)], ['Starts when everyone is ready'], 'no state sent calls the box\'s match the host\'s')
   assert.equal(titleCardOf(r.state)?.waits, 'Starts when everyone is ready')
   r.dispatch({ a: 'startMinigame' })
   r.dispatch({ a: 'cancelMinigame' })
