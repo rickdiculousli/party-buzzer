@@ -674,13 +674,13 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
             <button class="poker-plaque poker-plaque--go" onClick={confirmRaise}>{raiseTo >= legal.maxTo ? 'All in' : highBet > 0 ? 'Raise' : 'Bet'}</button>
           </div>
         </div>}
-    <div class="poker-rail">
+    {!railing && <div class="poker-rail">
       {hint > 0 && <p key={hint} class="poker-rail__hint fx-fade" role="status">Hold to go all in</p>}
-      <div class={`poker-rail__row poker-rail__row--three ${railing ? 'is-off' : ''}`} aria-hidden={railing ? true : undefined} inert={pending !== null}>
+      <div class="poker-rail__row poker-rail__row--three" inert={pending !== null}>
         <button class="poker-plaque" disabled={!legal?.canRaise} onClick={openSheet}>{highBet > 0 ? 'Raise' : 'Bet'}</button>
         <HoldPlaque disabled={!legal?.canAllIn} onHold={() => { play('poker-chips'); input({ kind: 'allIn' }) }} onTap={() => setHint((n) => n + 1)} />
         {poker.canShow ? <button class="poker-plaque poker-plaque--go fx-pop" onClick={() => { play('poker-flip'); input({ kind: 'show' }) }}>Show</button> : <span aria-hidden="true" />}
       </div>
-    </div>
+    </div>}
   </main>
 }

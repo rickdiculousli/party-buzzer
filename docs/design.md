@@ -1594,6 +1594,12 @@ the clock" plate lands where they lay for 900 ms before the rail view takes
 over; a fold I flick myself goes straight to the rail once the cards have
 flown.
 
+A player without cards in the hand (folded, out, or not seated) gets the rail
+view: the table at the phone's width, a seat per player (name over stack, at
+the header's name size) and the board's five slots across the screen, with
+the pot and the last action under them. It has no leather rail, since it has
+no actions.
+
 ---
 
 ## 6. The signature
