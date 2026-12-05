@@ -1476,7 +1476,9 @@ Each team's page is a CRT set; each team's discarded prompts stack as paper
 slips on its set's outer side. The board keeps clear wall above its highest
 element and below its lowest, 44 px at 1080 and in proportion at other
 heights (`.ink-board` padding in `vh`); the sets give up the room, the monitor
-keeps its size. Sun and Moon are `--team-sun` (`--id-1`) and
+keeps its size. The small join code stands in the bottom-right corner in every
+frame of the match, its right edge on the game chip's right edge, and Moon's
+discard column ends above it; it fades out with the sets at the win. Sun and Moon are `--team-sun` (`--id-1`) and
 `--team-moon` (`--id-3`): identity hues, never signal ones. Set `--team` from
 the `--sun`/`--moon` modifiers. A peek letter is written in the page's team
 colour, and a peek row carries an eye. Typed guess letters are Plex Mono through
