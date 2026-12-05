@@ -156,15 +156,16 @@ function Charger({ who, color, from }: { who: Cast; color?: string; from: number
   const [landed, setLanded] = useState(false)
   const [entered] = useState(!who.out)
   return (
-    <span
-      class={`board__hero board__charger fx-anchor${entered ? ' fx-slide fx-slide--charge' : ' fx-fade'}${who.out ? ' is-out' : ''}`}
-      style={{ '--fx-from': from, '--id': color }}
-      data-rig-target={who.out ? undefined : from < 0 ? 'left' : 'right'}
-      onAnimationEnd={(e) => e.target === e.currentTarget && setLanded(true)}
-    >
-      {who.name}
-      <span class="board__plate" aria-hidden="true" />
-      {landed && entered && <Burst kind="dust" count={16} from="bottom" />}
+    <span class="board__seat" data-rig-target={who.out ? undefined : from < 0 ? 'left' : 'right'}>
+      <span
+        class={`board__hero board__charger fx-anchor${entered ? ' fx-slide fx-slide--charge' : ' fx-fade'}${who.out ? ' is-out' : ''}`}
+        style={{ '--fx-from': from, '--id': color }}
+        onAnimationEnd={(e) => e.target === e.currentTarget && setLanded(true)}
+      >
+        {who.name}
+        <span class="board__plate" aria-hidden="true" />
+        {landed && entered && <Burst kind="dust" count={16} from="bottom" />}
+      </span>
     </span>
   )
 }

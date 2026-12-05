@@ -352,7 +352,9 @@ instead of painting an opaque page over it.
 **Aiming at an object.** This and the next two paragraphs hold on the stage
 and in any minigame that keeps the rig (see §1). A surface marks the moment's
 object by putting `data-rig-target` on an element inside its `.board`; it
-never positions the rig from its own CSS. The stage measures the marked element's box against the
+never positions the rig from its own CSS. The mark goes on the place the
+object lands, a box that holds still, never on the element that flies in, so
+the light is there first and the object arrives into it. The stage measures the marked element's box against the
 rig's box (`useAim` beside `Stage` in `client/Stage.tsx`) and the light lands
 there: both beams converge on the box's centre and each shaft ends on the
 object, at the far edge of its face, rather than running on past it, and is
@@ -1677,7 +1679,7 @@ act from a hand-built object and its own `colorOf`. The wall's middle word
   row, beside any names. A call may have a headline and no stamp, and a
   lone stamp stays at award size, so it does not change size when an answer
   lands under it.
-- Words are not a face. The call's headline and a duel's names carry
+- Words are not a face. The call's headline and a duel's name seats carry
   `data-rig-target`, so the beams end on them and the pool sits under them,
   and they keep their own glow with no wash behind them (`box-shadow: none`
   over the rig's default lit face).
@@ -1706,13 +1708,14 @@ opening to ending, each step with one subject:
   chalk "vs" that pops in once both have landed. Each name charges in from
   just off its own edge of the wall, and the pair is clipped to the wall so a
   name never crosses the standings. The beams split, the left on the
-  first seated and the right on the second (each name carries
-  `data-rig-target`), at `standby` and then `open` when the buzzers open.
+  first seated and the right on the second (each name's seat, the still box
+  it lands in, carries `data-rig-target`, so both beams wait there while the
+  names charge in), at `standby` and then `open` when the buzzers open.
 - A duellist answering is the hero under today's spot; a miss is the red miss,
   and the strip strikes the misser from the cast. While a bill with a cast is
   up the lockout chips stand down, since the cast already marks who is out.
 - The rebound: once the miss has had its dwell the pair returns, the misser
-  dim and unlit with their beam cut (the misser drops `data-rig-target`, so the
+  dim and unlit with their beam cut (the misser's seat drops `data-rig-target`, so the
   rig aims at the survivor alone, and fades up plainly to that struck look,
   with no slam or glow, as the survivor lands), the one who may still buzz charging in
   lit and glowing brighter, and the strip's line turns over to "Rebound: Rick
