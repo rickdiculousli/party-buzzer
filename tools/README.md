@@ -1795,6 +1795,7 @@ A motion-harness scenario as a contact sheet, for a critic who cannot watch it.
   node tools/qa/filmstrip.ts poker-deal                 # 12 frames across the move
   node tools/qa/filmstrip.ts poker-flop --frames 20 --out .qa/flop
   node tools/qa/filmstrip.ts poker-street --at 0,200,400,560,620,700
+  node tools/qa/filmstrip.ts sketch-last-seconds --live 7000 --every 250
 
 Starts its own Vite on a spare port, opens `anim.html` on the scenario in
 headless Chromium, waits for the moment to mount, pauses every animation on
@@ -1802,6 +1803,12 @@ the stage and steps them all to each sample time on one shared clock, so a
 frame is exactly what the room sees at that instant. Writes `sheet.png`
 (frames left to right, top to bottom, each captioned with its time) and
 `timing.json` (every animation's target, delay, duration and easing).
+
+`--live <ms>` is for a scene a JavaScript clock advances, where animations
+mount later from a timer: it pauses nothing and shoots the stage in real time
+from its first frame for `<ms>`, one shot every `--every` ms (150 by default),
+and `timing.json` lists each shot's elapsed time. The frames are real time, so
+two runs differ by a few milliseconds.
 
 The harness stage is a patch of felt, not the whole board, and sound is not
 captured. Timing, audio and touch feel still need a person.
