@@ -133,11 +133,12 @@ export function slide(from: Pose, to: Pose, rand: () => number, options: Options
   return frames
 }
 
-export function pitch(dealer: { x: number; y: number }, spot: Pose, rand: () => number, spin: readonly [number, number] = [0.35, 0.9]): Frame[] {
+export function pitch(dealer: { x: number; y: number }, spot: Pose, rand: () => number, spin: readonly [number, number] = [0.35, 0.9], bow?: number): Frame[] {
   const frames = slide({ x: dealer.x, y: dealer.y, rot: spot.rot }, spot, rand, {
     spin: sign(rand) * between(rand, ...spin),
     airShare: between(rand, 0.46, 0.64),
     skidTau: TOSS.skidTau * between(rand, 0.8, 1.2),
+    ...(bow ? { bow } : {}),
   })
   const extra = frames[frames.length - 1].rot - spot.rot
   return frames.map((f) => ({ ...f, rot: f.rot - extra }))

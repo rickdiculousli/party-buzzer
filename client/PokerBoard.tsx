@@ -346,7 +346,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   useEffect(() => {
     if (duel) setHeroes((all) => [{ key: `h${poker!.handNo}`, kind: 'headsup', text: 'Heads up', ms: BANNER_MS }, ...all.filter((other) => other.kind !== 'headsup')])
   }, [duel?.join()])
-  const final = !!poker && headsUpCalled(poker) && !spoken
+  const final = !!poker && headsUpCalled(poker) && !spoken && !decision
   useEffect(() => {
     if (final) setFinalists({ hand: poker!.handNo, players: poker!.seats.filter((seat) => !seat.busted).map((seat) => seat.player) })
   }, [final, poker?.handNo])
@@ -488,7 +488,11 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     const cached = paths.current.deals.get(i)
     if (cached) return cached
     const delays = times.get(i)!
-    const flights = ([0, 1] as const).map((k) => pitch(dealer, scatter(holeOf(i, k), cardW, mulberry32(seedOf(poker.handNo, i, k, 'land'))), mulberry32(seedOf(poker.handNo, i, k))))
+    const names: Box = { left: centre.x - cardW * 2.4, right: centre.x + cardW * 2.4, top: centre.y - cardW * (BAND.call + 0.7), bottom: centre.y + cardW * 0.45 }
+    const flights = ([0, 1] as const).map((k) => {
+      const spot = scatter(holeOf(i, k), cardW, mulberry32(seedOf(poker.handNo, i, k, 'land')))
+      return pitch(dealer, spot, mulberry32(seedOf(poker.handNo, i, k)), undefined, duo ? bowAround(dealer, spot, [names], cardW * 0.75) : undefined)
+    })
     const react = RECEIVE.reactMs[0] + (RECEIVE.reactMs[1] - RECEIVE.reactMs[0]) * mulberry32(seedOf(poker.handNo, i, 'react'))()
     const collect = delays[1]! + flights[1][flights[1].length - 1].t + react
     const pair = ([0, 1] as const).map((k) => {
@@ -634,7 +638,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
           <span class="poker-pot__amount"><Chips key={poker.handNo} amount={inPlay} /></span>
         </p>}
       </div>
-      {facing && <p key={`duel-${poker.handNo}`} class={`poker-duel fx-fade ${spoken ? 'fx-fade--out' : ''}`} onAnimationEnd={spoken ? () => setFinalists(null) : undefined}
+      {facing && <p key={`duel-${poker.handNo}`} class={`poker-duel fx-fade ${final ? '' : 'fx-fade--out'}`} onAnimationEnd={final ? undefined : () => setFinalists(null)}
         style={{ transform: `translate(${centre.x}px, ${centre.y}px) translate(-50%, -50%)` }}>
         {facing.map((id, k) => <span key={id}>{k > 0 && <i>v</i>}<b style={{ color: colorForPlayer(state, id) }}>{nameOf(id)}</b></span>)}
       </p>}

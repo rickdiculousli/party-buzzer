@@ -1602,8 +1602,10 @@ The call: "Heads up" lands in the call slot, and under it, at the centre, the
 two names stand large (two thirds of the hero's size, display face), each in
 its colour and on its own player's side of a small "v". The title fades when
 the first card is dealt, at the glide's end on the frame clock, so a frozen
-frame holds the call; the names stay until the hand's first action, when the
-line takes over (`headsUpCalled`, from facts every surface has).
+frame holds the call; the names stay through the deal and leave when the
+line names the first decision (`headsUpCalled`, from facts every surface
+has). A card dealt across the table bows under the two names, never over
+them.
 
 **Poker's light** is the table's own (section 1, "Each game is its own
 world"): the stage's rig, its fixtures and its lit floor are left out of the
