@@ -116,7 +116,7 @@ test('a teams night labels teams and groups minigame results by team', () => {
     ],
   }
   const cards = recapCards(night(mini), r)
-  assert.deepEqual(card(cards, 'minigame-m1'), { id: 'minigame-m1', title: 'Ink', name: 'Reds', detail: '70 points' })
+  assert.deepEqual(card(cards, 'minigame-m1'), { id: 'minigame-m1', title: 'Phantom Ink', name: 'Reds', detail: '70 points' })
   assert.deepEqual(card(cards, 'closest'), { id: 'closest', title: 'Closest finish', name: 'Blues over Reds', detail: 'by 200 points' })
   const lead = milestones(night(verdict({ q: '1', key: 'red' })), r)
   assert.equal(lead[0]!.text, 'First correct: Reds')
@@ -139,6 +139,26 @@ test('closest finish names a tie, and needs two keys', () => {
     id: 'closest', title: 'Closest finish', name: 'Ada & Bo', detail: 'tied at 400',
   })
   assert.equal(card(recapCards(night(), roster(['a'])), 'closest'), undefined)
+})
+
+test('closest finish names every key tied at its margin, and past three says how many more', () => {
+  const five = ['a', 'b', 'c', 'd', 'e']
+  const name = (scores: Record<string, number>, ids = five) => card(recapCards(night(), roster(ids, scores)), 'closest')?.name
+  assert.equal(name({ a: 400, b: 400, c: 400, d: 100 }), 'Ada, Bo & Cy')
+  assert.equal(name({ a: 400, b: 400, c: 400, d: 400, e: 100 }), 'Ada, Bo & 2 more')
+  assert.equal(name({ a: 500, b: 400, c: 400, d: 100 }), 'Ada over Bo & Cy')
+  assert.equal(name({ a: 500, b: 400, c: 400, d: 400, e: 400 }), 'Ada over Bo, Cy & 2 more')
+})
+
+test('a match nobody scored in gets no card, and a match card is titled with the game', () => {
+  const bow = (points: number[]): NightFact => ({
+    kind: 'minigame', at: 0, id: 'bow', matchId: 'b1',
+    results: points.map((p, i) => ({ playerId: 'abc'[i]!, key: 'abc'[i]!, name: NAMES['abc'[i]!]!, points: p })),
+  })
+  assert.equal(card(recapCards(night(bow([0, 0, 0])), roster()), 'minigame-b1'), undefined)
+  assert.deepEqual(card(recapCards(night(bow([0, 30, 0])), roster()), 'minigame-b1'), { id: 'minigame-b1', title: 'Bow', name: 'Bo', detail: '30 points' })
+  const tug: NightFact = { kind: 'minigame', at: 0, id: 'tug', matchId: 't1', results: [{ playerId: 'a', key: 'a', name: 'Ada', points: 700 }] }
+  assert.equal(card(recapCards(night(tug), roster()), 'minigame-t1')?.title, 'Tug of war')
 })
 
 test('milestoneFor says at most one thing per question, leader over streak, and none elsewhere', () => {

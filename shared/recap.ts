@@ -1,5 +1,6 @@
 import type { Night, NightFact, ScoreKey, State } from './protocol.ts'
 import { placed } from './scoring.ts'
+import { introductionFor } from './arrival.ts'
 
 type Roster = Pick<State, 'players' | 'teams' | 'grouping' | 'scores'>
 type Verdict = Extract<NightFact, { kind: 'verdict' }>
@@ -53,6 +54,9 @@ function ordinal(n: number): string {
 }
 
 const join = (labels: string[]) => [...new Set(labels)].join(' & ')
+
+const few = (labels: string[]) =>
+  labels.length <= 2 ? labels.join(' & ') : `${labels.slice(0, 2).join(', ')} & ${labels.length > 3 ? `${labels.length - 2} more` : labels[2]}`
 
 const verdicts = (night: Night): Verdict[] =>
   night.facts.filter((f): f is Verdict => f.kind === 'verdict')
@@ -237,11 +241,11 @@ export function recapCards(night: Night, roster: Roster): RecapCard[] {
     const winners = placed.length > 0
       ? bestKeys(placed, (t) => t.place!, true)
       : bestKeys(groups, (t) => t.points, false)
-    if (!winners) continue
+    if (!winners || (placed.length === 0 && winners.value <= 0)) continue
     const first = teams.get(winners.keys[0]!)!
     cards.push({
       id: `minigame-${f.matchId}`,
-      title: f.id.charAt(0).toUpperCase() + f.id.slice(1),
+      title: introductionFor(f.id).title,
       name: join(winners.keys.map((k) => teams.get(k)!.name)),
       detail: placed.length > 0 ? `${ordinal(first.place!)} place` : `${first.points} points`,
     })
@@ -250,9 +254,10 @@ export function recapCards(night: Night, roster: Roster): RecapCard[] {
   const order = currentOrder(roster)
   if (order.length >= 2 && order[0]!.score !== 0) {
     const [a, b] = order as [typeof order[0], typeof order[0]]
+    const at = (score: number) => few(order.filter((o) => o.score === score).map((o) => label(o.key)))
     cards.push(a.score === b.score
-      ? { id: 'closest', title: 'Closest finish', name: `${label(a.key)} & ${label(b.key)}`, detail: `tied at ${a.score}` }
-      : { id: 'closest', title: 'Closest finish', name: `${label(a.key)} over ${label(b.key)}`, detail: `by ${a.score - b.score} points` })
+      ? { id: 'closest', title: 'Closest finish', name: at(a.score), detail: `tied at ${a.score}` }
+      : { id: 'closest', title: 'Closest finish', name: `${label(a.key)} over ${at(b.score)}`, detail: `by ${a.score - b.score} points` })
   }
   return cards
 }
