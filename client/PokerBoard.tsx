@@ -23,6 +23,7 @@ const SWEPT: PieceSound = { start: 'poker-sweep', stop: 'poker-chips' }
 const PUSHED: PieceSound = { start: 'poker-sweep', stop: 'poker-push' }
 const LINGER_MS = 800
 const BANNER_MS = 2_600
+const HERO_MS = 2_000
 const REACTION_MS = 1_800
 const BAND = 1.36
 const CLOCK_BESIDE = { across: 1.9, along: 1.5 }
@@ -63,7 +64,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const [tableRef, { w, h }] = useSize<HTMLDivElement>()
 
   const [ghosts, setGhosts] = useState<Ghost[]>([])
-  const [banners, setBanners] = useState<{ key: string; text: string }[]>([])
+  const [heroes, setHeroes] = useState<{ key: string; kind: 'allin' | 'level'; text: string; ms: number }[]>([])
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
   const later = (fn: () => void, ms: number) => {
     const timer = setTimeout(() => { timers.current.delete(timer); fn() }, ms)
@@ -175,11 +176,8 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         }
       }
       if (entry.kind === 'win' && i >= 0 && motion) pot.current.wins.push({ id: entry.id, seat: i, amount: entry.amount ?? 0 })
-      if (entry.kind === 'level') {
-        const key = `l${entry.id}`
-        setBanners((all) => [...all, { key, text: `Blinds ${Math.floor(entry.amount! / 2)} / ${entry.amount}` }])
-        later(() => setBanners((all) => all.filter((b) => b.key !== key)), BANNER_MS)
-      }
+      if (entry.kind === 'level') setHeroes((all) => [...all, { key: `l${entry.id}`, kind: 'level', text: `Blinds ${Math.floor(entry.amount! / 2)} / ${entry.amount}`, ms: BANNER_MS }])
+      if (entry.kind === 'allIn') setHeroes((all) => [...all.filter((hero) => hero.kind !== 'allin'), { key: `a${entry.id}`, kind: 'allin', text: 'All in', ms: HERO_MS }])
     }
     for (const land of pot.current.landing) {
       if (land.sent) continue
@@ -196,6 +194,13 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
       later(() => setFloats((all) => all.filter((f) => !items.some((item) => item.key === f.key))), REACTION_MS)
     }
   }, [poker, w, h])
+
+  const hero = heroes[0]
+  useEffect(() => {
+    if (!hero) return
+    const timer = setTimeout(() => setHeroes((all) => all.filter((other) => other.key !== hero.key)), hero.ms)
+    return () => clearTimeout(timer)
+  }, [hero?.key])
 
   if (poker && w > 0) {
     const first = !laid.current
@@ -336,10 +341,13 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const lineRx = ELLIPSE.rx * w * 0.66
   const lineRy = ELLIPSE.ry * h * 0.6
 
-  return <main class="board poker-room">
+  const allIn = moment?.at === 'allIn' || moment?.at === 'runout'
+  return <main class={`board poker-room ${allIn ? 'poker-room--allin' : ''}`}>
     <div class="felt felt--board felt--stage" ref={tableRef}>
       <div class="felt__cloth" aria-hidden="true" />
       <div class="felt__lamp felt__lamp--centre" aria-hidden="true" />
+      {allIn && seats.map((seat, i) => (seat.allIn || (moment?.at === 'runout' && !seat.folded && !seat.busted)) && spots[i] && <div key={seat.player} class="felt__lamp felt__lamp--seat felt__lamp--allin" aria-hidden="true"
+        style={{ transform: `translate(${spots[i].x}px, ${spots[i].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, seat.player) }} />)}
       {actor >= 0 && <div class="felt__lamp felt__lamp--seat" aria-hidden="true" style={{ transform: `translate(${spots[actor].x}px, ${spots[actor].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, poker.actor!) }} />}
       <svg class="felt-line" viewBox={`0 0 ${w || 1} ${h || 1}`} aria-hidden="true">
         <ellipse class="felt-line__shade" cx={centre.x} cy={centre.y - 1} rx={lineRx} ry={lineRy} />
@@ -422,27 +430,28 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         >
           <div key={won ? `w${poker.handNo}` : 'seat'} class={won ? 'fx-tada' : ''}>
             <p class="poker-seat__name">{nameOf(seat.player)}</p>
-            <p class="poker-seat__stack">{seat.busted || busting.has(seat.player) ? '' : seat.stack.toLocaleString()}</p>
-            <p class="poker-seat__notes">
-              {seat.sb && <span class="poker-seat__blind">SB</span>}
-              {seat.bb && <span class="poker-seat__blind">BB</span>}
-              {seat.away && <span class="poker-seat__away">Away</span>}
-              {odds !== undefined && <span class="readout poker-odds">{Math.round(odds * 100)}%</span>}
-            </p>
+            {seat.allIn && !busting.has(seat.player)
+              ? <p key="allin" class="poker-allin fx-zoom">All in</p>
+              : <p class="poker-seat__stack">{seat.busted || busting.has(seat.player) ? '' : seat.stack.toLocaleString()}</p>}
+            {odds !== undefined
+              ? <p class="poker-odds"><b class="readout">{Math.round(odds * 100)}%</b><i style={{ '--p': odds }} /></p>
+              : <p class="poker-seat__notes">
+                {seat.sb && <span class="poker-seat__blind">SB</span>}
+                {seat.bb && <span class="poker-seat__blind">BB</span>}
+                {seat.away && <span class="poker-seat__away">Away</span>}
+                {last && !seat.busted && !seat.allIn && <span key={last.id} class="poker-seat__said fx-fade">{capital(feedLine(last, () => '').trim())}</span>}
+              </p>}
             {won && <Burst kind="stars" />}
           </div>
           {actor === i && poker.actBy && <span class="poker-seat__clock" style={{ transform: `translate(-50%, -50%) translate(${-inward(i).y * cardW * CLOCK_BESIDE.across}px, ${inward(i).x * cardW * CLOCK_BESIDE.along}px)` }}>
             <SeatClock until={poker.actBy} total={(seat.away ? 2 : session.options.shotSec) * 1000} now={now} quiet={seat.away} />
           </span>}
-          {seat.allIn && !busting.has(seat.player)
-            ? <span key="allin" class="poker-allin fx-zoom">All in</span>
-            : last && !seat.busted && <span key={last.id} class="poker-seat__said fx-fade">{capital(feedLine(last, () => '').trim())}</span>}
           {(seat.busted || busting.has(seat.player)) && <span key="out" class="poker-seat__out fx-rubber-stamp">{(seat.place ?? moment?.place) ? `Out in ${ordinal((seat.place ?? moment?.place)!)}` : 'Out'}</span>}
         </div>
       })}
 
       <div class="poker-centre" style={{ transform: `translate(${centre.x}px, ${centre.y - cardW * BAND}px) translate(-50%, -50%)` }}>
-        {inPlay > 0 && potShown && <p class="poker-pot">
+        {hero ? <p key={hero.key} class={`poker-hero poker-hero--${hero.kind} fx-hero-slam-glow`}>{hero.text}</p> : inPlay > 0 && potShown && <p class="poker-pot">
           <span class="poker-pot__word">Pot</span>
           <span class="poker-pot__amount"><Chips key={poker.handNo} amount={inPlay} /></span>
           {poker.pots.length > 1 && <span class="poker-pot__sides">{poker.pots.map((amount, k) => <span key={k}>{k ? 'Side' : 'Main'} {amount.toLocaleString()}</span>)}</span>}
@@ -458,7 +467,6 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         if (i < 0 || !spots[i]) return null
         return <p key={f.key} class="poker-float fx-rise" style={{ left: `${spots[i].x}px`, top: `${spots[i].y - cardW}px`, '--id': colorForPlayer(state, f.player) }}>{f.text}</p>
       })}
-      {banners.map((b) => <div key={b.key} class="poker-banner"><p class="poker-banner__text fx-zoom">{b.text}</p></div>)}
       {join && <JoinCode small />}
     </div>
 
