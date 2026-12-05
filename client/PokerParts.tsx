@@ -122,8 +122,8 @@ export function Corral({ stacks, at, lamp, chipW }: {
   </span>
 }
 
-export function DealerPuck() {
-  return <span class="poker-puck" role="img" aria-label="dealer button"><span class="poker-puck__word">Dealer</span></span>
+export function DealerPuck({ rest }: { rest?: boolean }) {
+  return <span class={`poker-puck ${rest ? 'poker-puck--rest' : ''}`} role="img" aria-label="dealer button"><span class="poker-puck__word">Dealer</span></span>
 }
 
 export function FeltMark({ text, class: cls = '' }: { text: string; class?: string }) {

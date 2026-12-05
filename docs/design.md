@@ -1861,8 +1861,9 @@ top of a lower neighbour on the side away from the lamp: its chip-sized column
 drawn out into an oval, one chip step per chip of drop, clipped to that top. A tight dark
 contact edge and a lightly softened cast shadow give the stack weight.
 CSS layers fake the depth without
-3D geometry or a blur on every chip. The dealer puck is a white disc marked
-Dealer. The phone's
+3D geometry or a blur on every chip. The dealer puck is a disc of card cream marked
+Dealer, a step darker than the cards and the lit seat so it never outshines
+them, and darker again during the winner's call. The phone's
 actions sit on a stitched leather rail (`--leather`) as plaques; reactions
 are printed tokens on the cloth. On the phone, win % and the shot clock stay
 cyan readouts without effects.

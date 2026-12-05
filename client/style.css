@@ -4044,9 +4044,12 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   width: calc(var(--card-w, 72px) * 0.72);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 32%, #fffdf8, #ece5d5 62%, #d2c8b3);
-  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.16), 0 3px 0 #b3a891, 0 7px 14px rgb(0 0 0 / 0.55);
+  --puck: color-mix(in oklab, var(--card-face) 80%, #4a3212);
+  background: radial-gradient(circle at 38% 32%, var(--puck), color-mix(in oklab, var(--puck) 88%, #2a1c0a) 62%, color-mix(in oklab, var(--puck) 74%, #2a1c0a));
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.16), 0 3px 0 color-mix(in oklab, var(--puck) 50%, #2a1c0a), 0 7px 14px rgb(0 0 0 / 0.55);
+  transition: filter 420ms ease;
 }
+.poker-puck--rest { filter: brightness(0.68); }
 .poker-puck__word { font-family: var(--display); font-weight: 800; font-size: calc(var(--card-w, 72px) * 0.13); letter-spacing: 0.12em; text-transform: uppercase; color: var(--card-ink); }
 
 .poker-room { display: block; position: relative; padding: 0; }

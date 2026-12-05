@@ -677,7 +677,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
       </svg>
 
       {w > 0 && <div class="poker-layer" data-overlap style={{ '--card-w': `${cardW}px`, '--show-grow': showGrow, '--lamp-x': centre.x, '--lamp-y': centre.y, '--lamp-reach': Math.hypot(w, h) / 2 }}>
-        {puck && <Piece key="puck" pose={{ ...puck, rot: 0 }} class="poker-piece--glide"><DealerPuck /></Piece>}
+        {puck && <Piece key="puck" pose={{ ...puck, rot: 0 }} class="poker-piece--glide"><DealerPuck rest={called} /></Piece>}
 
         {poker.board.map((card, i) => {
           const move = laid.current?.cards[i]
