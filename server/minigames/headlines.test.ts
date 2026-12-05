@@ -55,7 +55,8 @@ test('sketch: who is drawing and which turn, with the turn clock', () => {
   const { world } = sketch.create(0, ['a', 'b'], { drawSec: 30, drawers: 0 }, lobby())
   const lines = sketch.hostStatus!(world, clock)
   const head = headline(lines)
-  assert.match(head.text, /^choosing a word · turn 1 of 2$/)
+  assert.equal(head.text, 'choosing a word')
+  assert.ok(lines.some((line) => line.text === 'Turn 1 of 2' && !line.role), 'the turn is a line of its own, so the headline stays short')
   assert.equal(head.players?.length, 1)
   world.step = 'drawing'
   assert.ok(sketch.hostStatus!(world, clock).some((line) => line.role === 'clock' && line.until !== undefined))
