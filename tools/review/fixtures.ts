@@ -7,7 +7,7 @@ import { HUE_ORDER, nextHue } from '../../shared/hues.ts'
 import { FINALE_SCHEDULE } from '../../shared/wall.ts'
 import type { PracticeFeedback } from '../../client/arrival-feedback.ts'
 import { recordReaction, type TimedReaction } from '../../client/reactions.ts'
-import type { MinigameFrame, PokerFeedEntry, PokerSeatView, PokerShared, QuizReactKind } from '../../shared/protocol.ts'
+import type { MinigameFrame, PokerFeedEntry, PokerPrivate, PokerSeatView, PokerShared, QuizReactKind } from '../../shared/protocol.ts'
 import { MINIGAME_OPTIONS } from '../../shared/protocol.ts'
 import { MINIGAME_INFO } from '../../client/minigame-info.ts'
 import type { ReviewScenario } from '../../client/review/model.ts'
@@ -344,7 +344,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
   const SIX = EIGHT.slice(0, 6)
   const pokerSeat = (player: string, over: Partial<PokerSeatView> = {}): PokerSeatView =>
     ({ player, stack: 1000, bet: 0, button: false, sb: false, bb: false, folded: false, allIn: false, busted: false, place: null, away: false, cards: null, ...over })
-  const pokerHand = (id: string, label: string, seats: Partial<PokerSeatView>[], over: Partial<PokerShared>, feed: Omit<PokerFeedEntry, 'id'>[]): ReviewScenario => {
+  const pokerHand = (id: string, label: string, seats: Partial<PokerSeatView>[], over: Partial<PokerShared>, feed: Omit<PokerFeedEntry, 'id'>[],
+    phones: Record<string, Partial<PokerPrivate>> = {}): ReviewScenario => {
     const state = matchState('poker', 'ready')
     state.players = structuredClone(SIX)
     state.scores = Object.fromEntries(SIX.map((p) => [p.id, 0]))
@@ -357,7 +358,9 @@ export function makeReviewScenarios(): ReviewScenario[] {
       feed: [{ player: 'eve', kind: 'blind' as const, amount: 10 }, { player: 'fay', kind: 'blind' as const, amount: 20 }, ...feed].map((entry, i) => ({ id: i + 1, ...entry })),
       ...over,
     }
-    return { ...build(id, label, state, at()), boardFrame: frame, phones: [] }
+    const scenario = build(id, label, state, at())
+    return { ...scenario, boardFrame: frame, phones: scenario.phones.filter((phone) => phone.playerId in phones)
+      .map((phone) => ({ ...phone, frame: { ...frame, role: 'player' as const, hole: null, legal: null, canShow: false, place: null, ...phones[phone.playerId] } })) }
   }
   const UP = { bo: ['As', 'Ks'], cy: ['8h', '8d'], fay: ['Qc', 'Jc'] } as const
   const up = (id: keyof typeof UP, over: Partial<PokerSeatView> = {}) => ({ cards: [...UP[id]] as [string, string], ...over })
@@ -367,19 +370,26 @@ export function makeReviewScenarios(): ReviewScenario[] {
   const SHOVES: Omit<PokerFeedEntry, 'id'>[] = [{ player: 'fay', kind: 'allIn', amount: 210 }, { player: 'bo', kind: 'allIn', amount: 470 }, { player: 'cy', kind: 'call', amount: 470 }]
   const SHOWN: Partial<PokerSeatView>[] = [{ folded: true }, up('bo', { stack: 1240 }), up('cy', { stack: 700 }), { folded: true }, { folded: true }, up('fay', { stack: 640 })]
   const RIVER = ['Ah', 'Kd', '7c', '2s', '9h']
+  const hole = (id: keyof typeof UP) => ({ hole: [...UP[id]] as [string, string] })
+  const FACING = { canCheck: false, call: 120, canRaise: true, canAllIn: true, minTo: 240, maxTo: 940 }
   const TWO_PAIR = { winners: ['bo'], name: 'Two pair', five: ['As', 'Ks', 'Ah', 'Kd', '9h'], amount: 540 }
   const pokerScenarios = [
-    pokerHand('poker-act', 'Poker, a player to act facing a bet', BET_ROUND, { actor: 'cy', actBy: NOW + 21_000 }, BET_FEED),
-    pokerHand('poker-clock', 'Poker, the last five seconds of a clock', BET_ROUND, { actor: 'cy', actBy: NOW + 3_200 }, BET_FEED),
+    pokerHand('poker-act', 'Poker, a player to act facing a bet', BET_ROUND, { actor: 'cy', actBy: NOW + 21_000 }, BET_FEED,
+      { cy: { ...hole('cy'), legal: FACING }, ada: {} }),
+    pokerHand('poker-clock', 'Poker, the last five seconds of a clock', BET_ROUND, { actor: 'cy', actBy: NOW + 3_200 }, BET_FEED,
+      { cy: { ...hole('cy'), legal: FACING } }),
     pokerHand('poker-all-in', 'Poker, a shove with a player still to act',
       [{ folded: true }, { bet: 470, stack: 0, allIn: true }, { stack: 900 }, { folded: true }, { folded: true }, { bet: 210, stack: 0, allIn: true }],
-      { actor: 'cy', actBy: NOW + 24_000 }, [{ player: 'ada', kind: 'fold' }, { player: 'fay', kind: 'allIn', amount: 210 }, { player: 'bo', kind: 'allIn', amount: 470 }]),
+      { actor: 'cy', actBy: NOW + 24_000 }, [{ player: 'ada', kind: 'fold' }, { player: 'fay', kind: 'allIn', amount: 210 }, { player: 'bo', kind: 'allIn', amount: 470 }],
+      { bo: hole('bo'), cy: { ...hole('cy'), legal: { canCheck: false, call: 470, canRaise: false, canAllIn: true, minTo: 900, maxTo: 900 } } }),
     pokerHand('poker-runout', 'Poker, an all-in runout with a side pot', ALL_IN,
-      { phase: 'runout', runout: true, pots: [750, 520], phaseEnds: NOW + 1_500, equity: { bo: 0.51, cy: 0.23, fay: 0.26 } }, SHOVES),
+      { phase: 'runout', runout: true, pots: [750, 520], phaseEnds: NOW + 1_500, equity: { bo: 0.51, cy: 0.23, fay: 0.26 } }, SHOVES,
+      { bo: hole('bo'), ada: {} }),
     pokerHand('poker-showdown', 'Poker, hands turning at a showdown', SHOWN,
       { phase: 'showdown', street: 'river', board: RIVER, pots: [540], phaseEnds: NOW + 4_500, showdown: [TWO_PAIR] }, [{ player: 'bo', kind: 'win', amount: 540, hand: 'Two pair' }]),
     pokerHand('poker-win', 'Poker, the winner is called', SHOWN,
-      { phase: 'showdown', street: 'river', board: RIVER, pots: [540], phaseEnds: NOW + 2_400, showdown: [TWO_PAIR] }, [{ player: 'bo', kind: 'win', amount: 540, hand: 'Two pair' }]),
+      { phase: 'showdown', street: 'river', board: RIVER, pots: [540], phaseEnds: NOW + 2_400, showdown: [TWO_PAIR] }, [{ player: 'bo', kind: 'win', amount: 540, hand: 'Two pair' }],
+      { bo: hole('bo'), fay: hole('fay') }),
     pokerHand('poker-split', 'Poker, a split pot is called',
       [{ folded: true }, { folded: true }, up('cy', { stack: 1210 }), { folded: true }, { folded: true }, up('fay', { stack: 1210 })],
       { phase: 'showdown', street: 'river', board: RIVER, runout: true, pots: [540], phaseEnds: NOW + 2_400,
@@ -389,14 +399,20 @@ export function makeReviewScenarios(): ReviewScenario[] {
       [{ folded: true }, up('bo', { stack: 520 }), up('cy', { stack: 430 }), { folded: true }, { folded: true }, up('fay', { stack: 0, allIn: true }), ],
       { phase: 'showdown', street: 'river', board: ['Ah', 'Kd', '7c', '8s', '9h'], runout: true, pots: [750, 520], phaseEnds: NOW + 600,
         showdown: [{ winners: ['cy'], name: 'Three eights', five: ['8h', '8d', '8s', 'Ah', 'Kd'], amount: 750 }, { ...TWO_PAIR, amount: 520 }] },
-      [...SHOVES, { player: 'cy', kind: 'win', amount: 750, hand: 'Three eights' }, { player: 'bo', kind: 'win', amount: 520, hand: 'Two pair' }]),
+      [...SHOVES, { player: 'cy', kind: 'win', amount: 750, hand: 'Three eights' }, { player: 'bo', kind: 'win', amount: 520, hand: 'Two pair' }],
+      { fay: hole('fay'), cy: hole('cy') }),
     pokerHand('poker-muck', 'Poker, a hand won by a fold',
       [{ folded: true }, { stack: 1180 }, { folded: true }, { folded: true }, { folded: true }, { folded: true }],
       { phase: 'muck', pots: [300], phaseEnds: NOW + 2_800 }, [{ player: 'cy', kind: 'fold' }, { player: 'bo', kind: 'win', amount: 300 }]),
     pokerHand('poker-heads-up', 'Poker, heads-up is called',
       [{ busted: true, place: 5 }, { stack: 2890, bet: 40, sb: true, button: true }, { stack: 3030, bet: 80, bb: true }, { busted: true, place: 4, button: false }, { busted: true, place: 6, sb: false }, { busted: true, place: 3, bb: false }],
       { phase: 'deal', street: 'preflop', board: [], pots: [], sb: 40, bb: 80, phaseEnds: NOW + 1_200, feed: [
-        { id: 1, player: 'fay', kind: 'bust', amount: 3 }, { id: 2, player: 'bo', kind: 'blind', amount: 40 }, { id: 3, player: 'cy', kind: 'blind', amount: 80 }] }, []),
+        { id: 1, player: 'fay', kind: 'bust', amount: 3 }, { id: 2, player: 'bo', kind: 'blind', amount: 40 }, { id: 3, player: 'cy', kind: 'blind', amount: 80 }] }, [],
+      { fay: { place: 3 }, bo: hole('bo') }),
+    pokerHand('poker-first-hand', 'Poker, the first hand with a free check for the big blind',
+      SIX.map(() => ({ bet: 20, stack: 980 })), { handNo: 1, street: 'preflop', board: [], pots: [], actor: 'fay', actBy: NOW + 26_000 },
+      ['ada', 'bo', 'cy', 'di', 'eve'].map((player) => ({ player, kind: 'call' as const, amount: 20 })),
+      { fay: { ...hole('fay'), legal: { canCheck: true, call: 0, canRaise: true, canAllIn: true, minTo: 40, maxTo: 1000 } } }),
   ]
 
   const lobby = (players: State['players'], tested: string[]) => {
