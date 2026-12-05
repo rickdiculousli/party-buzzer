@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { Hub, type Conn, type ReaderControls } from './hub.ts'
 import { newState } from './state.ts'
 import { beginFor } from './night.ts'
+import { scoresLeft } from '../shared/wall.ts'
 import { MinigameRuntime } from './minigames/runtime.ts'
 import type { HostAction, SetlistBlock } from '../shared/protocol.ts'
 
@@ -223,6 +224,9 @@ test('a minigame block opens itself, starts when everyone is ready, and closes a
   r.ready('ada')
   assert.equal(r.state.minigame?.phase, 'ready', 'one of two is not everyone')
   r.ready('bo')
+  tick(699)
+  assert.equal(r.state.minigame?.phase, 'ready', 'the last Ready is shown before the match starts')
+  tick(1)
   assert.equal(r.state.minigame?.phase, 'countdown')
 
   r.finishMatch()
@@ -249,6 +253,7 @@ test('Ready waits for a connected player to join or leave, and 60 s starts the m
   r.ready('ada')
   assert.equal(r.state.minigame?.phase, 'ready')
   r.hub.remove(r.conns.bo)
+  tick(700)
   assert.equal(r.state.minigame?.phase, 'countdown', 'the only connected player is ready')
 
   const late = room({ introSec: 0 })
@@ -281,6 +286,7 @@ test('a host cancel is not fought, and a refused jump leaves the pending timers 
   assert.equal(r.timers(), 1, 'the fallback still waits')
   r.ready('ada')
   r.ready('bo')
+  tick(700)
   r.dispatch({ a: 'cancelMinigame' })
   assert.equal(r.state.minigame?.phase, 'ready')
   r.ready('ada')
@@ -296,6 +302,7 @@ test('closing a result by hand leaves no stale dwell to close the next block', (
   r.go()
   r.ready('ada')
   r.ready('bo')
+  tick(700)
   r.finishMatch()
   assert.equal(r.state.minigame?.phase, 'results')
   r.dispatch({ a: 'closeMinigame' })
@@ -397,10 +404,17 @@ test('under autoplay the next introduction waits out the scores beat before its 
   r.dispatch({ a: 'setSetlist', blocks: [TRIVIA, TRIVIA, TRIVIA] })
   r.go()
   winQuestion(r, 'ada')
+  const said = r.said.length
   r.dispatch({ a: 'next' })
   assert.equal(r.arrival()?.kind, 'introduction')
-  tick(5_000 + 6_700)
-  assert.equal(r.arrival()?.kind, 'introduction', 'the beat still holds the wall')
+  const beat = scoresLeft(r.state.scoresBeat, Date.now())
+  assert.ok(beat > 0)
+  tick(beat - 1)
+  assert.equal(r.said.length, said, 'the voice does not name the next block while the scores beat is up')
+  tick(1)
+  assert.match(r.said[said]!, /^Next: Trivia\./, 'it names it as the title card takes the wall')
+  tick(4_900)
+  assert.equal(r.arrival()?.kind, 'introduction', 'the card holds its own introSec after the beat')
   tick(200)
   assert.equal(r.arrival(), undefined)
 })
