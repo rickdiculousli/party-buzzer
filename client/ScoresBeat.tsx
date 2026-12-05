@@ -28,10 +28,8 @@ export function ScoresBeat({ scores, step, colorOf, sound, left }: {
     if (call.kind === 'leader' || (call.kind === 'tie' && call.fresh)) play('leader')
   }, [step])
 
-  const counted = reached(step, 'count')
   const climbed = reached(step, 'climb')
   const called = step === 'call'
-  const paid = scores.rows.some((r) => r.gain !== 0)
   const gainers = scores.rows.filter((r) => r.gain !== 0)
   const rows = climbed ? [...scores.rows].sort((a, b) => b.after - a.after) : scores.rows
   const wide = rows.length > 6
@@ -55,7 +53,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left }: {
           const score = climbed ? r.after : r.before
           const top = place === 1 && score > 0
           const lit = named ? named.includes(r.name) : top
-          const quiet = called ? rows.some((x) => (named ? named.includes(x.name) : x.placeAfter === 1 && x.after > 0)) && !lit : counted && paid && r.gain === 0 && i > 0
+          const quiet = called && !lit && rows.some((x) => (named ? named.includes(x.name) : x.placeAfter === 1 && x.after > 0))
           return (
             <BeatRow
               key={r.key}
@@ -65,7 +63,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left }: {
               score={score}
               top={top}
               quiet={quiet}
-              lit={called ? lit : i === 0}
+              lit={called ? lit : top || i === 0}
               aim={!called && i === 0}
               count={step === 'count' && r.gain !== 0 ? countSlot(gainers.length, gainers.indexOf(r)) : null}
               shown={climbed && r.gain !== 0}
@@ -172,14 +170,14 @@ function Call({ call, rows, colorOf }: { call: ScoresCall; rows: ScoresRow[]; co
     )
   }
   if (call.kind === 'climb') {
-    return <p class="beat__line fx-rise" data-rig-target><Names names={[call.name]} rows={rows} colorOf={colorOf} /> climbs to {ordinal(call.to)}</p>
+    return <p class="beat__line fx-rise" data-rig-target><Names names={[call.name]} rows={rows} colorOf={colorOf} /> <span class="beat__and">climbs to {ordinal(call.to)}</span></p>
   }
   if (call.kind === 'state') return <p class="beat__line fx-rise" data-rig-target>{call.text}</p>
   return (
     <div class="beat__result" data-rig-target>
       {call.winners.length > 0 && (
         <p class="beat__line fx-rise">
-          <Names names={call.winners} rows={rows} colorOf={colorOf} /> {call.winners.length === 1 ? 'wins' : 'win'} the match
+          <Names names={call.winners} rows={rows} colorOf={colorOf} /> <span class="beat__and">{call.winners.length === 1 ? 'wins' : 'win'} the match</span>
         </p>
       )}
       <p class="beat__sub fx-rise">Standings unchanged</p>
