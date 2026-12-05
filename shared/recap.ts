@@ -272,7 +272,7 @@ function matchTop(f: Match, label: (key: ScoreKey) => string) {
   return { keys: winners.keys, teams, placed: placed.length > 0 }
 }
 
-export type BlockEnd = { block: number } | { matchId: string }
+export type BlockEnd = { block: number } | { matchId: string; block?: number }
 
 const lastMatch = (night: Night | undefined, matchId: string) =>
   night?.facts.findLast((f): f is Match => f.kind === 'minigame' && f.matchId === matchId)

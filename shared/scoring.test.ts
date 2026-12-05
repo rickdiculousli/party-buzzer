@@ -85,8 +85,9 @@ test('a shared place is one more than the rows strictly above, so a tie shares i
   assert.deepEqual(rows.map((r) => sharedPlace(rows, r.score)), [1, 1, 3, 4, 4, 6])
 })
 
-test('nobody has a place until somebody has scored', () => {
+test('nobody has a place until somebody is above zero', () => {
   assert.deepEqual(placed([{ score: 0 }, { score: 0 }, { score: 0 }]), [{ score: 0 }, { score: 0 }, { score: 0 }])
-  assert.deepEqual(placed([{ score: 0 }, { score: -100 }]).map((r) => r.place), [1, 2])
+  assert.deepEqual(placed([{ score: 0 }, { score: -100 }]).map((r) => r.place), [undefined, undefined], 'a penalty alone places nobody')
+  assert.deepEqual(placed([{ score: 0 }, { score: -100 }, { score: 100 }]).map((r) => r.place), [2, 3, 1])
   assert.deepEqual(placed([]), [])
 })
