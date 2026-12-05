@@ -1981,24 +1981,14 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   gap: var(--s2);
 }
 
-.player__duel {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  gap: var(--s2);
-  padding: var(--s2) var(--s3);
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-md);
-}
-.player__duel .eyebrow { margin-bottom: 0; }
-.player__duel .muted { margin: 0; text-align: center; }
-
 .player__faceoff {
+  flex: none;
   margin: 0;
+  padding: var(--s1) 0;
+  line-height: 1.2;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   text-align: center;
   font-family: var(--display);
   font-size: var(--t-lg);
@@ -2019,7 +2009,16 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   min-height: 0;
   overflow: hidden;
 }
-.player__in { grid-column: 1 / -1; font-size: var(--t-lg); }
+.player__in {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+  font-size: var(--t-lg);
+  border-color: var(--tungsten);
+  color: var(--tungsten);
+}
 .player__nominees > .nom-btn { font-size: calc(var(--t-md) * 1.25); }
 .nom-btn {
   display: flex;
@@ -2033,7 +2032,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   padding-left: var(--s3);
 }
 .nom-btn__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nom-btn.is-mine { border-color: var(--tungsten); color: var(--tungsten); background: #241703; }
+.nom-btn.is-mine, .player__in.is-mine { border-color: var(--tungsten); color: var(--tungsten); background: #241703; }
 
 .dial.is-held .dial__list { visibility: hidden; }
 .dial.is-held { position: relative; }

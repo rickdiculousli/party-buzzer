@@ -268,8 +268,10 @@ test('both duellists missing is a call: the Both missed stamp, then the answer u
     frozen: false, barred: true, spectator: false, dead: true,
     won: false, pressed: false, armed: true, open: true, judging: false,
   }
-  assert.equal(phoneOf(dead.moment, seatedPhone).sub, 'Both missed · nobody scores this one', 'a duellist reads both missed, not the lockout')
-  assert.equal(phoneOf(dead.moment, { ...seatedPhone, barred: false, spectator: true }).sub, 'Both missed · nobody scores this one')
+  const seatedDead = phoneOf(dead.moment, seatedPhone)
+  assert.deepEqual([seatedDead.label, seatedDead.sub, seatedDead.mood], ['Nobody', 'Both missed · no winner', 'waiting'], 'a duellist reads both missed, not the lockout or a duel')
+  const watchingDead = phoneOf(dead.moment, { ...seatedPhone, barred: false, spectator: true })
+  assert.deepEqual([watchingDead.label, watchingDead.sub, watchingDead.mood], ['Nobody', 'Both missed · no winner', 'waiting'], 'a phone outside the duel reads the result, not the duel')
   assert.equal(phoneOf(timeUp.moment, { ...seatedPhone, answerShown: true }).sub, 'Both missed · the answer is on the board', 'once the answer is shown the phone points to it')
 })
 
@@ -464,14 +466,16 @@ test('the phone: a question from second place, and the rebound', () => {
   assert.equal(phoneOf('verdict:hold', mine).sub, 'Reopening in a moment')
   assert.equal(phoneOf('answer:locked', mine).sub, 'Someone else is answering')
   assert.equal(phoneOf('answer:judging', mine).sub, 'Someone else is answering')
+  assert.equal(phoneOf('answer:judging', { ...mine, duel: true, rival: 'Ada' }).sub, 'Ada is answering', 'a duellist knows who the other answerer is')
   assert.equal(phoneOf('answer:locked', { ...mine, deltaMs: 0 }).sub, '+0 ms')
 
   assert.equal(phoneOf('answer:judging', { ...mine, armed: true, open: true }).label, 'Buzz')
 
-  assert.equal(phoneOf('duel:dead', { ...mine, dead: true }).label, 'Duel')
+  assert.equal(phoneOf('duel:dead', { ...mine, dead: true }).label, 'Nobody')
+  assert.equal(phoneOf('duel:nominating', mine).sub, 'The host is picking')
   assert.equal(
     phoneOf('verdict:hold', { ...mine, dead: true }).sub,
-    'Both missed · nobody scores this one',
+    'Both missed · no winner',
     'not "reopening in a moment" and not waiting for anyone: nothing is going to reopen',
   )
   const watching = phoneOf('duel:faceoff', { ...mine, spectator: true, armed: true, open: true, pairNames: ['Ada', 'Bo'] })

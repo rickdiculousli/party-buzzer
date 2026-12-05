@@ -2062,7 +2062,7 @@ so the corner of an eye is enough.
 
 Top to bottom: the status bar (name in identity colour, so you can tell whose
 phone you picked up; the link lamp; the score), the standings window (see
-`.dial`), the mirrored question or picture, the duel panel, the pick countdown,
+`.dial`), the mirrored question or picture, the duel line, the pick countdown,
 then the housing filling the rest of the screen down to the safe area, with the
 reaction tray and items under it. The thumb's best ground belongs to the dome.
 
@@ -2105,9 +2105,9 @@ measurement (`+997 ms`) is printed large in cyan.
 | Team locked out by a teammate's miss | Out | Your team missed · Red is out for this question |
 | Sitting out a duel | Duel | Duel: Rick vs Ada |
 | Sitting out a duel's rebound | *The misser*, in tally | −200 · Rick may buzz |
-| Duel, both seated players missed (seated or not) | Duel | Both missed · nobody scores this one, until the answer is shown; then Both missed · the answer is on the board |
+| Duel, both seated players missed (seated or not) | Nobody, in the waiting dress | Both missed · no winner, until the answer is shown; then Both missed · the answer is on the board |
 | Nobody answered | Nobody | Watch the board, until the answer is shown; then The answer is on the board |
-| Locked, no press | Locked | Someone else is answering |
+| Locked, no press | Locked | Someone else is answering; in a duel, the other duellist's name: Ada is answering |
 | Correct answer | Right | The points actually awarded, including a mode bonus; in a duel, +400 · you win the duel |
 | Someone else scored | *Their name*, in brass | +400 · right; in a duel, +400 · wins the duel, for the loser and everyone sitting out |
 | Someone else missed | *Their name*, in tally | −200 · wrong, rebound opening |
@@ -2175,20 +2175,29 @@ loud" in a dashed housing with an unlit dome, since a lit dome on an inert
 surface reads as a button that stopped working. Talking plays no cue and no
 haptic: both would land in the recording.
 
-While a duel is nominating there is no buzz to make, so the nomination card
+While a duel is nominating by vote or by volunteers there is no buzz to make, so the nomination card
 takes the housing's place and there is no dome: its plate says what to do
-("Vote: who plays the duel?", "Tap I'm in", "The host is picking"), says
+("Vote: who plays the duel?", "Tap I'm in"), says
 whether you are in or whom you voted for, and under it the nominee keys sit in
 two columns that share the housing's height, each between 56px and 96px
 tall and centred in the space under the plate, so six fit at 360x640 with
 the plate and the standings window, nothing scrolls and the card has no dead
-lower half. A seated duel player gets a "Duel"
-panel naming the pair, each in their identity colour with a dim "vs", because "Wait" means two things then. The panel is one fixed line and
-keeps its place through the duel, so the dome does not grow under a hovering
-thumb at the arm. A player who is not seated gets no panel: the plate reads
-"Duel: Rick vs Ada" over a dark barred dome, from the moment the pair is
-seated, and never Open; while a rebound is open it shows the miss and who may
-still buzz. On a choice or closest question the cells and the
+lower half. "I'm in" is one key with two states, like a vote: before the tap a
+live key with a tungsten edge and label on its dark ground; after it the voted
+key's dress with its mark, still "I'm in", and the plate says "You're in · tap
+again to back off". Neither state is a filled slab. When the host picks the
+pair, the phone keeps its dome: Wait, "The host is picking". A seated duel
+player gets one line over the dome naming the pair in display type, each in
+their identity colour with a dim "vs" (a missed name dim and struck), with no
+frame, because "Wait" means two things then. The line keeps its place through
+the duel, so the dome does not grow under a hovering thumb at the arm, and it
+is short so the dome keeps nearly the size it has on a phone outside the duel.
+Inside a duel Locked names the other duellist as the one answering. A
+player who is not seated gets no line: the plate reads "Duel: Rick vs Ada"
+over a dark barred dome, from the moment the pair is seated, and never Open;
+while a rebound is open it shows the miss and who may still buzz. When both
+missed, every phone, seated or not, shows Nobody in the waiting dress, as a
+dead question's phone does, never the barred Duel dome that announces a duel. On a choice or closest question the cells and the
 pad keys are the live control, so they carry the tally edge (and the cells lit
 letter tiles); the open cue and haptic fire when they appear, not at the arm,
 and the countdown's row is held before the countdown starts. The countdown's

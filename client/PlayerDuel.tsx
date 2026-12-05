@@ -11,15 +11,15 @@ export function PlayerDuel({ state, playerId }: { state: State; playerId: string
     ? <span class="is-out">{nameOf(id)}</span>
     : <span style={{ color: colorForPlayer(state, id) }}>{nameOf(id)}</span>
   return (
-    <div class="player__duel fx-tada" data-review-id="phone:duel">
-      <p class="eyebrow">Duel</p>
-      <p class="player__faceoff">
-        {who(seated[0])} <span class="muted">vs</span> {who(seated[1])}
-      </p>
-      <p class="muted">You’re one of them</p>
-    </div>
+    <p class="player__faceoff fx-tada" data-review-id="phone:duel">
+      {who(seated[0])} <span class="muted">vs</span> {who(seated[1])}
+    </p>
   )
 }
+
+const entryOf = (state: State) => state.duelRules.find((r) => r.id === state.duel?.rule)?.entry ?? 'none'
+
+export const nominates = (state: State) => entryOf(state) !== 'none'
 
 export function Nominate({
   state,
@@ -31,7 +31,7 @@ export function Nominate({
   send: (m: ClientMsg) => void
 }) {
   const duel = state.duel!
-  const entry = state.duelRules.find((r) => r.id === duel.rule)?.entry ?? 'none'
+  const entry = entryOf(state)
   const votes = entry === 'vote' || entry === 'both'
   const volunteers = entry === 'volunteer' || entry === 'both'
   const mine = duel.pool.find((e) => e.playerId === playerId)
@@ -45,13 +45,16 @@ export function Nominate({
   )
 
   const said = [
-    volunteers && (mine?.in ? `You’re in · ${inCount} in${inCount > 2 ? ', someone has to back off' : ''}` : `Tap I’m in${inCount ? ` · ${inCount} in` : ''}`),
+    volunteers && (!mine?.in
+      ? `Tap I’m in${inCount ? ` · ${inCount} in` : ''}`
+      : inCount > 2
+        ? `${inCount} in · ${inCount === 3 ? 'one has' : `${inCount - 2} have`} to back\u00a0off\u00a0· tap again to back off`
+        : 'You’re in · tap again to back off'),
     votes && (!canNominate
       ? 'You are not on a team yet · ask the host to put you on one'
       : myVoteFor
         ? `You voted ${nameOf(myVoteFor)} · tap again to take it back`
         : entry === 'both' ? 'or vote: who plays the duel?' : 'Vote: who plays the duel?'),
-    entry === 'none' && 'The host is picking',
   ].filter(Boolean).join(' · ')
 
   return (
@@ -62,10 +65,12 @@ export function Nominate({
       <div class="player__nominees">
         {volunteers && (
           <button
-            class={mine?.in ? 'btn btn--primary player__in' : 'btn player__in'}
+            class={mine?.in ? 'btn player__in is-mine fx-nudge' : 'btn player__in'}
+            aria-pressed={!!mine?.in}
             onPointerDown={() => send({ t: 'act', act: mine?.in ? 'duelBackOff' : 'duelVolunteer' })}
           >
-            {mine?.in ? 'Back off' : 'I’m in'}
+            I’m in
+            {mine?.in && <span class="vote" aria-hidden="true" />}
           </button>
         )}
         {votes && canNominate && nominees.map((p) => (

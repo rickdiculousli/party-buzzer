@@ -193,6 +193,7 @@ test('review scenarios cover the main board and phone moments', async () => {
     'duel-open-volunteer',
     'duel-open-host',
     'duel-six',
+    'duel-volunteer-in',
     'duel-volunteers-in',
     'duel-seated',
     'duel-buzzers-open',

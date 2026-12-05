@@ -226,6 +226,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
   }
   const volunteering = opening('volunteer-backoff')
   volunteering.duel!.pool = ['rick', 'ada', 'bo'].map((playerId) => ({ playerId, votes: [], in: true }))
+  const volunteerIn = opening('volunteer-backoff')
+  volunteerIn.duel!.pool = ['rick', 'ada'].map((playerId) => ({ playerId, votes: [], in: true }))
   const seated = room()
   seated.duel = { rule: 'vote', pool: [], missed: [], seated: ['rick', 'ada'] }
   const duelQuestion = (phase: State['round']['phase']) => {
@@ -554,6 +556,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     two(build('duel-open-volunteer', 'Duel opens, volunteers, nobody in yet', opening('volunteer-backoff'), at())),
     two(build('duel-open-host', 'Duel opens, the host picks', opening('host-pick'), at())),
     two(build('duel-six', 'Duel votes, six to choose from', six, at())),
+    two(build('duel-volunteer-in', 'Duel volunteers, two in', volunteerIn, at())),
     two(build('duel-volunteers-in', 'Duel volunteers, three in', volunteering, at())),
     two(build('duel-seated', 'Duel seated, standing by', seated, at())),
     two(build('duel-buzzers-open', 'Duel question, buzzers open', duelOpen, at({ open: true }))),

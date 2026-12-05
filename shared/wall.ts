@@ -621,6 +621,7 @@ export type Mine = {
   duel?: boolean
   teamMissed?: string
   answerShown?: boolean
+  rival?: string
 }
 
 const BEFORE_REVEAL: Partial<Record<Moment, Moment>> = { 'choice:reveal': 'choice:picking', 'closest:reveal': 'closest:guessing' }
@@ -659,7 +660,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     }
   }
   if (f.dead) {
-    return { label: 'Duel', sub: f.answerShown ? 'Both missed · the answer is on the board' : 'Both missed · nobody scores this one', mood: 'barred', talk: false }
+    return { label: 'Nobody', sub: f.answerShown ? 'Both missed · the answer is on the board' : 'Both missed · no winner', mood: 'waiting', talk: false }
   }
   if (f.barred) {
     return {
@@ -689,6 +690,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   if (m === 'verdict:unanswered') {
     return { label: 'Nobody', sub: f.answerShown ? 'The answer is on the board' : 'Watch the board', mood: 'waiting', talk: false }
   }
+  if (m === 'duel:nominating') return { label: 'Wait', sub: 'The host is picking', mood: 'waiting', talk: false }
   if (m === 'choice:listening') {
     return { label: 'Listen', sub: 'The choices come after the question', mood: 'waiting', talk: false }
   }
@@ -743,7 +745,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
           : f.deltaMs !== undefined
             ? `+${f.deltaMs} ms`
             : isFamily(m, 'answer')
-              ? 'Someone else is answering'
+              ? f.rival ? `${f.rival} is answering` : 'Someone else is answering'
               : '',
       mood: 'barred',
       talk: false,
