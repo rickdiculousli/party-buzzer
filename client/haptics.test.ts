@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { PATTERNS, haptic, pulses, tick } from './haptics.ts'
+import { PATTERNS, RANKS, admit, haptic, pulses, tick } from './haptics.ts'
 
 test('every pattern is whole milliseconds that start and end on a vibration', () => {
   for (const [name, pattern] of Object.entries(PATTERNS)) {
@@ -27,4 +27,19 @@ test('the tick fallback fires once at the start of each vibration, never in a pa
 test('outside a browser a haptic is a no-op', () => {
   assert.doesNotThrow(() => haptic('press'))
   assert.doesNotThrow(() => tick())
+})
+
+test('a weaker vibration asked for while a stronger one plays is skipped; an equal or stronger one replaces it', () => {
+  assert.ok(Math.min(...Object.values(RANKS)) > 0)
+  assert.equal(admit(RANKS.hurt, 140, 1000), true)
+  assert.equal(admit(0, 10, 1100), false)
+  assert.equal(admit(RANKS.press, 60, 1139), false)
+  assert.equal(admit(RANKS.thud, 90, 1100), true)
+  assert.equal(admit(0, 10, 1189), false)
+  assert.equal(admit(0, 10, 1190), true)
+  assert.equal(admit(0, 10, 1195), true)
+  assert.equal(admit(RANKS.out, 300, 1196), true)
+  assert.equal(admit(RANKS.award, 250, 1200), true)
+  assert.equal(admit(RANKS.press, 60, 1449), false)
+  assert.equal(admit(RANKS.press, 60, 1450), true)
 })

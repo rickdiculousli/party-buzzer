@@ -332,7 +332,9 @@ the results alone for a surface that has no frame. `client/MatchResult.tsx`
 renders a phone's ending from those, taking an optional headline and colour
 (Tug of war's verdict, Bow's "No hits", Tank's "Draw"). The Bow, Tank and Tug
 of war phones play every haptic through `client/haptics.ts`; the Poker phone
-also calls `navigator.vibrate` directly.
+also calls `navigator.vibrate` directly. Each pattern there has a rank
+(`RANKS`, with `tick()` lowest), and a pattern asked for while one of higher
+rank is still playing is skipped, so a gun's tick never cuts a cannon's thud.
 
 Bow's frames carry what its surfaces draw. A phone's own projection carries
 `hits` and `misses`, so the phone reads its own verdict from a rise in either. The board frame adds `arc` (a
