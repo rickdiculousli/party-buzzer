@@ -51,6 +51,8 @@ const SUN_WRITING = frame({ turn: 'sun', row: 1, step: { at: 'clue', stopped: tr
 const MOON_VOTING = frame({ turn: 'moon', row: 1, step: { at: 'choose', canRedraw: true }, pad: { sun: page(clue('ada'), { ...clue('ada'), ended: true }), moon: page(clue('di')) } })
 const SUN_GUESSING = (letters: string) => frame({ turn: 'sun', row: 1, step: { at: 'guess', holder: 'bo' }, pad: { sun: page(clue('ada'), guess(letters)), moon: page(clue('di')) } })
 const MOON_AFTER_MISS = frame({ turn: 'moon', row: 1, step: { at: 'choose', canRedraw: true }, pad: { sun: page(clue('ada'), guess('SNZ', { wrong: true, ended: true })), moon: page(clue('di')) } })
+const SUN_KEEPING = frame({ turn: 'sun', row: 1, step: { at: 'keep' }, pad: { sun: page(clue('ada')), moon: page(clue('di')) } })
+const SUN_WRITING_LIVE = { ...frame({ turn: 'sun', row: 1, step: { at: 'clue', stopped: false }, pad: { sun: page(clue('ada')), moon: page(clue('di')) } }), live: [{ player: 'ada', team: 'sun', row: 1, points: ARCH.slice(0, 4) }] } as MinigameFrame
 const SUN_WON = frame({ turn: 'sun', row: 1, step: { at: 'over', winner: 'sun' }, pad: { sun: page(clue('ada'), guess(WORD, { won: true, ended: true })), moon: page(clue('di')) } })
 const FULL = (step: InkShared['step']) => frame({ turn: 'moon', row: 7, step, pad: { sun: page(...Array.from({ length: 8 }, () => ({ ...clue('ada'), ended: true }))), moon: page(...Array.from({ length: 7 }, () => ({ ...clue('di'), ended: true }))) } })
 
@@ -81,11 +83,14 @@ function InkTurn({ lead }: { lead: boolean }) {
 
 export const INK_SCENARIOS: Scenario[] = [
   { id: 'ink-turn-cross', family: 'Minigames', label: 'Phantom Ink: the turn crosses', subject: '.ink-board', dials: [],
-    note: 'Sun ends a clue; the light crosses to Moon’s set: Sun’s ring fades and its set dims while Moon’s set brightens and takes its ring. The headline and the strip change with it.',
+    note: 'Sun ends a clue; the light crosses to Moon’s set: Sun’s ring fades and its set dims while Moon’s set brightens and takes its ring. The monitor closes and the call fades in centred as MOON · ASK OR GUESS, in the same fade as the rings.',
     render: (lead) => <InkReplay lead={lead} from={SUN_WRITING} to={MOON_VOTING} /> },
   { id: 'ink-miss-hold', family: 'Minigames', label: 'Phantom Ink: a wrong letter holds', subject: '.ink-board', dials: [],
-    note: 'Bo types a wrong third letter. The server already gives Moon the turn; the board holds Sun for one second: its set takes the tally ring, a flare cools over the hold, the guess row shakes once and the headline reads SUN · MISSED. Then the light crosses to Moon.',
+    note: 'Bo types a wrong third letter. The server already gives Moon the turn; the board holds Sun for one second: its set takes the tally ring, a flare cools over the hold, the monitor shows the guess with the wrong letter struck in red, takes a tally bezel and a flare that cools over the hold, its signal shakes once, and the call reads SUN / MISSED. Then the monitor closes and the light crosses to Moon.',
     render: (lead) => <InkReplay lead={lead} miss from={SUN_GUESSING('SN')} to={MOON_AFTER_MISS} /> },
+  { id: 'ink-row-live', family: 'Minigames', label: 'Phantom Ink: a row goes live', subject: '.ink-board', dials: [],
+    note: 'Ada keeps a prompt and starts writing. The centred call steps left and stacks as SUN / WRITING while the monitor tunes in at the top centre, a CRT line opening with a slip, showing row 2 at twice its size with the pen’s beam; row 2 on Sun’s set takes a quiet orange marker.',
+    render: (lead) => <InkReplay lead={lead} from={SUN_KEEPING} to={SUN_WRITING_LIVE} /> },
   { id: 'ink-win', family: 'Minigames', label: 'Phantom Ink: the word is found', subject: '.ink-board', dials: [],
     note: 'Bo types the last letter. A scrim dims the sets, the word spells out in brass a letter at a time, SUN WINS drops under it and the team’s names rise one after another, the writer with the pen.',
     render: (lead) => <InkReplay lead={lead} from={SUN_GUESSING('SNOWMA')} to={SUN_WON} /> },

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quantizePoint } from '../shared/protocol.ts'
-import { DRAFT_MS, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, inkLight, MISS_HOLD_MS, nowLine, stepLine, strokePath, teamCap, TOUCH_MS, turnSteps } from './ink.ts'
+import { DRAFT_MS, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, inkLight, MISS_HOLD_MS, nowLine, stepLine, strokePath, teamCap, TOUCH_MS, liveRow } from './ink.ts'
 import type { InkRowView, InkStepView, InkTeamName, MinigameFrame, State } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
 
@@ -146,45 +146,6 @@ test('an undo of a confirmed stroke hides it until processed, and stale drafts e
 
 const roster = { sun: { writer: 'ivy', guessers: ['jax', 'kai', 'tia'] }, moon: { writer: 'lux', guessers: ['rex', 'mo', 'sol', 'zed', 'uma'] } }
 const named = (id: string) => id[0].toUpperCase() + id.slice(1)
-const row = (kind: 'clue' | 'guess' | null, strokes = 0, ended = false) => ({
-  kind, strokes: Array.from({ length: strokes }, () => ({ points: [[0, 0]] as [number, number][], author: 'ivy' })), strikes: [], letters: [], ended,
-})
-const padWith = (sun: ReturnType<typeof row>[], moon: ReturnType<typeof row>[] = []) => ({
-  sun: [...sun, ...Array.from({ length: 8 - sun.length }, () => row(null))],
-  moon: [...moon, ...Array.from({ length: 8 - moon.length }, () => row(null))],
-})
-const states = (steps: { id: string; state: string }[]) => steps.map((s) => `${s.id}:${s.state}`).join(' ')
-
-test('the strip lights the step in play on the ask path, with the guess as the other branch', () => {
-  const pad = padWith([row('clue', 2)])
-  assert.equal(states(turnSteps({ turn: 'sun', row: 1, step: { at: 'choose', canRedraw: true } }, pad)),
-    'vote:now prompts:next keep:next write:next spell:next')
-  assert.equal(states(turnSteps({ turn: 'sun', row: 1, step: { at: 'keep' } }, pad)),
-    'vote:done prompts:done keep:now write:next spell:skip')
-  assert.equal(states(turnSteps({ turn: 'sun', row: 1, step: { at: 'guess', holder: null } }, pad)),
-    'vote:done prompts:skip keep:skip write:skip spell:now')
-  assert.equal(turnSteps({ turn: 'sun', row: 1, step: { at: 'choose', canRedraw: true } }, pad).at(-1)?.alt, true)
-})
-
-test('a peek row puts the peek steps in front, and keeps them done once the vote opens', () => {
-  const pad = padWith([row('clue', 2), row('clue', 1), row('clue', 3, true)], [row('clue', 1), row('clue', 2)])
-  assert.equal(states(turnSteps({ turn: 'sun', row: 3, step: { at: 'peekWrite', team: 'moon', row: 0 } }, pad)),
-    'peek:done letter:now vote:next prompts:next keep:next write:next spell:next')
-  assert.equal(states(turnSteps({ turn: 'sun', row: 3, step: { at: 'choose', canRedraw: true } }, pad)),
-    'peek:done letter:done vote:now prompts:next keep:next write:next spell:next')
-})
-
-test('a peek row with no open clue skips the peek, as the server does', () => {
-  const pad = padWith([row('clue', 2, true), row('guess'), row('clue', 1, true), row('clue')])
-  assert.equal(states(turnSteps({ turn: 'sun', row: 3, step: { at: 'clue', stopped: false } }, pad)),
-    'vote:done prompts:done keep:done write:now spell:skip')
-})
-
-test('the strip is empty while the writers choose and once the match is over', () => {
-  assert.deepEqual(turnSteps({ turn: 'sun', row: 0, step: { at: 'choosing' } }, null), [])
-  assert.deepEqual(turnSteps({ turn: 'sun', row: 4, step: { at: 'over', winner: 'sun' } }, null), [])
-})
-
 test('a wrong letter is held for a second from its own time, and the light follows it', () => {
   const miss = { team: 'sun' as const, row: 4, holder: 'jax', at: 10_000 }
   assert.equal(heldMiss({ miss }, 10_000), miss)
@@ -209,6 +170,7 @@ test('the call names the team, the action and who does what', () => {
   assert.equal(callLine(view({ at: 'clue', stopped: false }, 'moon'), named).line, 'Lux writes. Rex, Mo and 3 more can press Stop.')
   assert.equal(callLine(view({ at: 'guess', holder: null }), named).line, 'Jax, Kai or Tia spells the word. A wrong letter ends the turn.')
   assert.equal(callLine(view({ at: 'peekWrite', team: 'moon', row: 1 }), named).line, 'Lux adds one letter to row 2 of Moon’s clues.')
+  assert.equal(callLine(view({ at: 'peekWrite', team: 'moon', row: 1 }), named).action, 'Adding a letter')
   assert.deepEqual(callLine(view({ at: 'choosing' }), named), { team: null, action: 'Choosing the word', line: 'Ivy and Lux pick the secret word together.' })
   assert.deepEqual(callLine(view({ at: 'over', winner: null }), named).team, null)
 })
@@ -216,4 +178,16 @@ test('the call names the team, the action and who does what', () => {
 test('a held miss names who spelled what and which letter was wrong', () => {
   const call = callLine({ turn: 'moon', row: 4, step: { at: 'choose', canRedraw: true }, roster }, named, { team: 'sun', row: 4, holder: 'jax', letters: ['P', 'I', 'C', 'Z'] })
   assert.deepEqual(call, { team: 'sun', action: 'Missed', line: 'Jax spelled PICZ: the Z is wrong.', miss: true })
+})
+
+test('the live row is the turn’s row while it is written or spelled, the peeked row while a letter is added, and the missed row while the miss holds', () => {
+  const view = (step: InkStepView, turn: InkTeamName = 'sun') => ({ turn, row: 3, step })
+  assert.deepEqual(liveRow(view({ at: 'clue', stopped: false }), null), { team: 'sun', row: 3 })
+  assert.deepEqual(liveRow(view({ at: 'clue', stopped: true }, 'moon'), null), { team: 'moon', row: 3 })
+  assert.deepEqual(liveRow(view({ at: 'guess', holder: null }), null), { team: 'sun', row: 3 })
+  assert.deepEqual(liveRow(view({ at: 'peekWrite', team: 'moon', row: 1 }), null), { team: 'moon', row: 1 })
+  for (const step of [{ at: 'choosing' }, { at: 'peekPick', targets: ['sun:0'] }, { at: 'choose', canRedraw: true }, { at: 'offer' }, { at: 'keep' }, { at: 'over', winner: 'sun' }] as InkStepView[]) {
+    assert.equal(liveRow(view(step), null), null, step.at)
+  }
+  assert.deepEqual(liveRow(view({ at: 'choose', canRedraw: true }, 'moon'), { team: 'sun', row: 2, holder: 'jax', at: 0 }), { team: 'sun', row: 2 })
 })

@@ -1,4 +1,4 @@
-import { INK_PEEK_ROWS, type InkMissView, type InkPoint, type InkRoster, type InkRowView, type InkStepView, type InkStrokeView, type InkTeamName, type MinigameFrame, type MinigameTouch, type State } from '../shared/protocol.ts'
+import { type InkMissView, type InkPoint, type InkRoster, type InkRowView, type InkStepView, type InkStrokeView, type InkTeamName, type MinigameFrame, type MinigameTouch, type State } from '../shared/protocol.ts'
 import type { MatchLight } from './minigames.tsx'
 
 export const TOUCH_MS = 600
@@ -130,41 +130,6 @@ export const draftCanUndo = (draft: InkDraft | null, serverCanUndo: boolean) =>
   draft ? draft.lastOp === 'stroke' : serverCanUndo
 
 type TurnView = { turn: InkTeamName; row: number; step: InkStepView }
-type InkPadView = Record<InkTeamName, InkRowView[]>
-
-
-export type StepState = 'done' | 'now' | 'next' | 'skip' | 'miss'
-export type TurnStep = { id: string; label: string; state: StepState; alt?: true }
-
-const STEP_ORDER = [
-  { at: 'peekPick', id: 'peek', label: 'Peek a clue' },
-  { at: 'peekWrite', id: 'letter', label: 'Add a letter' },
-  { at: 'choose', id: 'vote', label: 'Ask or guess' },
-  { at: 'offer', id: 'prompts', label: 'Pick prompts' },
-  { at: 'keep', id: 'keep', label: 'Keep one' },
-  { at: 'clue', id: 'write', label: 'Write' },
-] as const
-
-function peeksThisTurn(view: TurnView, pad: InkPadView | null, peekRows: Record<InkTeamName, number[]>): boolean {
-  if (!peekRows[view.turn].includes(view.row + 1)) return false
-  if (view.step.at === 'peekPick' || view.step.at === 'peekWrite') return true
-  return !!pad && (['sun', 'moon'] as const).some((team) => pad[team].some((row, i) =>
-    row.kind === 'clue' && !row.ended && row.strokes.length > 0 && !(team === view.turn && i === view.row)))
-}
-
-export function turnSteps(view: TurnView, pad: InkPadView | null, peekRows: Record<InkTeamName, number[]> = INK_PEEK_ROWS): TurnStep[] {
-  const at = view.step.at
-  if (at === 'choosing' || at === 'over') return []
-  const path = STEP_ORDER.filter((step) => step.at !== 'peekPick' && step.at !== 'peekWrite' || peeksThisTurn(view, pad, peekRows))
-  const vote = path.findIndex((step) => step.at === 'choose')
-  const now = at === 'guess' ? vote + 0.5 : path.findIndex((step) => step.at === at)
-  const steps: TurnStep[] = path.map((step, i) => ({
-    id: step.id, label: step.label,
-    state: i < now ? 'done' : i === now ? 'now' : at === 'guess' ? 'skip' : 'next',
-  }))
-  const spell: StepState = at === 'guess' ? 'now' : now > vote ? 'skip' : 'next'
-  return [...steps, { id: 'spell', label: 'Spell the word', state: spell, alt: true }]
-}
 
 const listOf = (names: string[], type: 'conjunction' | 'disjunction' = 'conjunction') =>
   new Intl.ListFormat('en-GB', { type }).format(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names)
@@ -189,7 +154,7 @@ export function callLine(
   switch (s.at) {
     case 'choosing': return { team: null, action: 'Choosing the word', line: `${listOf([nameOf(view.roster.sun.writer), nameOf(view.roster.moon.writer)])} pick the secret word together.` }
     case 'peekPick': return { team, action: 'Peeking', line: `${crew} pick a clue to get one more letter.` }
-    case 'peekWrite': return { team, action: 'Peeking', line: `${nameOf(view.roster[s.team].writer)} adds one letter to row ${s.row + 1} of ${TEAM_LABEL[s.team]}’s clues.` }
+    case 'peekWrite': return { team, action: 'Adding a letter', line: `${nameOf(view.roster[s.team].writer)} adds one letter to row ${s.row + 1} of ${TEAM_LABEL[s.team]}’s clues.` }
     case 'choose': return { team, action: 'Ask or guess', line: `${crew} vote: ask ${writer} for a clue, or guess the word.` }
     case 'offer': return { team, action: 'Picking prompts', line: `${crew} pick two prompts for ${writer}.` }
     case 'keep': return { team, action: 'Keeping one', line: `${writer} keeps one of the two prompts.` }
@@ -217,4 +182,13 @@ export function inkLight(state: State, frame: MinigameFrame | null, now: number)
   if (s.at === 'choosing') return { light: 'standby' }
   if (s.at === 'over') return { light: s.winner ? 'gold' : 'red' }
   return { light: 'spot', color: `var(--team-${frame.turn})` }
+}
+
+export type LiveRow = { team: InkTeamName; row: number }
+
+export function liveRow(view: TurnView, held: InkMissView | null): LiveRow | null {
+  if (held) return { team: held.team, row: held.row }
+  const s = view.step
+  if (s.at === 'peekWrite') return { team: s.team, row: s.row }
+  return s.at === 'clue' || s.at === 'guess' ? { team: view.turn, row: view.row } : null
 }

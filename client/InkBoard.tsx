@@ -3,8 +3,8 @@ import { INK_PEEK_ROWS, type InkTeamName } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
 import { matchFrame } from './minigame-info.ts'
-import { MISS_HOLD_MS, TEAM_LABEL, callLine, heldMiss, turnSteps } from './ink.ts'
-import { DiscardSlip, InkDefs, InkLobby, InkPad, InkStrip, InkWin, useInkPad, type SetLight } from './InkParts.tsx'
+import { MISS_HOLD_MS, TEAM_LABEL, callLine, heldMiss, liveRow } from './ink.ts'
+import { DiscardSlip, InkDefs, InkLobby, InkMonitor, InkPad, InkWin, useInkPad, type SetLight } from './InkParts.tsx'
 import { playerName, setlistPosition } from './ui.ts'
 
 const other = (team: InkTeamName): InkTeamName => team === 'sun' ? 'moon' : 'sun'
@@ -40,23 +40,23 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
   const winner = ink.step.at === 'over' ? ink.step.winner : null
   const ending = ink.step.at === 'over' && !held
   const call = callLine(shown, nameOf, held ? { ...held, letters: pad[held.team][held.row].letters } : undefined)
-  const steps = turnSteps(shown, pad, INK_PEEK_ROWS).map((step) => held && step.state === 'now' ? { ...step, state: 'miss' as const } : step)
+  const live = liveRow(ink, held)
   const lit = held ? lights(held.team, 'miss')
     : ink.step.at === 'choosing' ? {}
     : ink.step.at === 'over' ? (winner ? lights(winner) : { sun: 'dim', moon: 'dim' } as const)
     : lights(ink.turn)
-  return <main class={ending ? 'ink-board is-over' : 'ink-board'}>
+  return <main class={ending ? 'ink-board is-over' : 'ink-board'} data-step={ink.step.at} style={{ '--ink-hold': `${MISS_HOLD_MS}ms` }}>
     <InkDefs />
-    <header class={`ink-head${call.team ? ` ink-head--${call.team}` : ''}${call.miss ? ' is-miss' : ''}`}>
-      <h1 class="ink-head__call">
+    <header class={`ink-head${call.team ? ` ink-head--${call.team}` : ''}${call.miss ? ' is-miss' : ''}${live ? ' is-live' : ''}`}>
+      <h1 key={`${call.team}:${call.action}`} class="ink-head__call fx-fade">
         {call.team && <span class="ink-head__team">{TEAM_LABEL[call.team]}</span>}
         <span class="ink-head__action">{call.action}</span>
       </h1>
+      {live && call.team && <InkMonitor key={`${live.team}:${live.row}`} frame={ink} pad={pad} live={live} team={call.team} missed={!!held} />}
       <span class="chip ink-head__place">{place}</span>
-      <p class="ink-head__line">{call.line}</p>
-      <InkStrip steps={steps} />
+      <p key={`${call.team}:${call.action}`} class="ink-head__line fx-fade">{call.line}</p>
     </header>
-    <InkPad state={state} frame={shown} pad={pad} touches={touches} peekRows={INK_PEEK_ROWS} sets lit={lit} missRow={held?.row} aside={(team) => {
+    <InkPad state={state} frame={shown} pad={pad} touches={touches} peekRows={INK_PEEK_ROWS} sets lit={lit} missRow={held?.row} live={live} aside={(team) => {
       const discard = <aside key={`discard-${team}`} class={`ink-discard ink-discard--${team}`}>
         <span class="chip">{TEAM_LABEL[team]} discarded</span>
         {ink.discard[team].length > 0 && <ol>{ink.discard[team].map((text, i) => <DiscardSlip key={i} text={text} />).reverse()}</ol>}

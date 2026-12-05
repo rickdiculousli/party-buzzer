@@ -281,6 +281,17 @@ export function makeReviewScenarios(): ReviewScenario[] {
     'Is it older than your grandparents?', 'What is it made of?', 'How much would one cost?',
   ]
   ;(inkDiscardFull.boardFrame as Extract<MinigameFrame, { id: 'ink'; role: 'board' }>).discard = { sun: SLIPS.slice(0, 8), moon: SLIPS }
+  const inkMissHeld = ink('ink-miss-held', 'Ink wrong letter, held for a second', (game) => {
+    game.chooseWord()
+    game.clueTurn()
+    game.clueTurn()
+    game.leavePeek()
+    game.vote('guess')
+    game.spell(2)
+    game.missLetter()
+  })
+  const heldFrame = inkMissHeld.boardFrame as Extract<MinigameFrame, { id: 'ink'; role: 'board' }>
+  heldFrame.miss = { ...heldFrame.miss!, at: NOW - 300 }
 
   const sketchState = (session: ReturnType<typeof sketchSession>, players = SKETCH_PLAYERS) => {
     const state = base()
@@ -569,6 +580,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
       for (let i = 0; i < 16; i++) game.clueTurn()
     }),
     inkDiscardFull,
+    inkMissHeld,
     build('sketch-lobby', 'Sketch lobby', sketchState(sketchSession('ready')), at()),
     sketch('sketch-choosing', 'Sketch word choice', () => {}),
     sketch('sketch-drawing', 'Sketch drawing, guesses flying', (game) => {

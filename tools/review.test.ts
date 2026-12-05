@@ -210,6 +210,7 @@ test('review scenarios cover the main board and phone moments', async () => {
     'ink-peek-write',
     'ink-over-none',
     'ink-discard-full',
+    'ink-miss-held',
     'sketch-lobby',
     'sketch-choosing',
     'sketch-drawing', 'sketch-drawing-long',
