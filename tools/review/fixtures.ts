@@ -265,6 +265,9 @@ export function makeReviewScenarios(): ReviewScenario[] {
   duelBoth.round.lockedOut = ['ada', 'rick']
   duelBoth.round.award = { name: 'Rick', points: -200, penalty: true }
   duelBoth.scores.rick -= 200
+  const duelDead = structuredClone(duelMiss)
+  duelDead.round.phase = 'IDLE'
+  duelDead.round.lockedOut = []
   const duelAfterDead = opening('vote')
   duelAfterDead.round = { ...structuredClone(duelMiss.round), phase: 'IDLE', lockedOut: [], answer: 'Jupiter' }
   delete duelAfterDead.round.buzzable
@@ -734,6 +737,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     two(build('duel-answering', 'Duel question, Ada answering', duelAnswering, at())),
     two(build('duel-miss', 'Duel question, Ada misses', duelMiss, at({ open: true }))),
     two(build('duel-rebound', 'Duel rebound, Rick may buzz', duelMiss, at({ open: true, retired: true }))),
+    phonesOf(build('duel-dead-after-miss', 'Duel, Ada misses and time runs out on Rick', duelDead, at({ retired: true })), 'rick', 'ada', 'sam'),
     two(build('duel-win', 'Duel won on the rebound', duelWin, at())),
     two(build('duel-both-missed', 'Duel, both missed', duelBoth, at({ retired: true }))),
     two(build('duel-both-missed-answer', 'Duel, both missed, the answer shown', duelBothAnswer, at({ retired: true }))),

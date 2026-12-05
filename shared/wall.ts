@@ -367,7 +367,7 @@ function billOf(state: State, m: Moment, held: boolean, named: boolean): Bill | 
   const paid = !!r.award && !isPenalty(r.award)
   const missing = m === 'verdict:penalty' || m === 'verdict:hold'
   const line =
-    paid || left.length === 0 ? undefined
+    paid || left.length === 0 || (r.phase === 'IDLE' && r.questionId) ? undefined
     : left.length === 2 || missing || held ? 'Only they may buzz'
     : `Rebound: ${left[0].name} may buzz`
   return { title: 'Duel', stake, ...(!named && { cast }), ...(line && { line }) }
@@ -690,6 +690,9 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   if (f.dead) {
     return { label: 'Nobody', sub: f.answerShown ? 'Both missed\u00a0· the\u00a0answer\u00a0is\u00a0on\u00a0the\u00a0board' : 'Both missed · no winner', mood: 'waiting', talk: false }
   }
+  if (m === 'verdict:unanswered') {
+    return { label: 'Nobody', sub: f.answerShown ? 'No one got it\u00a0· the\u00a0answer\u00a0is\u00a0on\u00a0the\u00a0board' : 'No one got it\u00a0· watch\u00a0the\u00a0board', mood: 'waiting', talk: false }
+  }
   if (f.barred) {
     return {
       label: 'Out',
@@ -714,9 +717,6 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   }
   if (isPenalty(f.told) && m === 'verdict:hold') {
     return verdict(f.told!)
-  }
-  if (m === 'verdict:unanswered') {
-    return { label: 'Nobody', sub: f.answerShown ? 'No one got it\u00a0· the\u00a0answer\u00a0is\u00a0on\u00a0the\u00a0board' : 'No one got it\u00a0· watch\u00a0the\u00a0board', mood: 'waiting', talk: false }
   }
   if (m === 'choice:listening') {
     return { label: 'Listen', sub: 'The choices come after the question', mood: 'waiting', talk: false }

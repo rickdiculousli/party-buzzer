@@ -202,6 +202,7 @@ test('review scenarios cover the main board and phone moments', async () => {
     'duel-answering',
     'duel-miss',
     'duel-rebound',
+    'duel-dead-after-miss',
     'duel-win',
     'duel-both-missed',
     'duel-both-missed-answer',

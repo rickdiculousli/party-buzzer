@@ -340,6 +340,41 @@ test('both duellists missing is a call: the Both missed stamp, then the answer u
   assert.equal(phoneOf(timeUp.moment, { ...seatedPhone, answerShown: true }).sub, 'Both missed\u00a0· the\u00a0answer\u00a0is\u00a0on\u00a0the\u00a0board', 'once the answer is shown the phone points to it')
 })
 
+test('a duel question that runs out of time is Nobody on every surface, with no one left who may buzz', () => {
+  const phone = {
+    frozen: false, barred: false, spectator: false, dead: false, pairNames: ['Ada', 'Bo'],
+    won: false, pressed: false, armed: false, open: false, judging: false, duel: true,
+  }
+  const nobody = (s: State, phones: Record<string, typeof phone & { told?: State['round']['award'] }>, why: string) => {
+    const w = wallOf(s, { ...LOCAL, retired: true })
+    assert.equal(w.moment, 'verdict:unanswered', why)
+    assert.equal(w.call?.stamp, 'Nobody', why)
+    assert.equal(w.bill?.line, undefined, `${why}: the stamp is the only call`)
+    assert.equal(wallOf(s, LOCAL).bill?.line, undefined, `${why}: also while the miss is still up`)
+    const m = momentOf(s, { open: false, settled: true, retired: true })
+    for (const [who, f] of Object.entries(phones)) {
+      assert.deepEqual(Object.values(phoneOf(m, f)).slice(0, 2), ['Nobody', 'No one got it · watch the board'], `${why}: ${who}`)
+    }
+    return w
+  }
+
+  const s = duelRoom()
+  s.duel = { rule: 'vote', pool: [], seated: ['a', 'b'], missed: ['a'] }
+  s.round = { ...s.round, questionId: 'q', attemptId: 'a2', phase: 'IDLE', armedAt: 1000, buzzable: ['b'], award: { name: 'Ada', points: -400, penalty: true } }
+  const missed = nobody(s, {
+    Bo: phone,
+    'Ada, who missed': { ...phone, spectator: true },
+    'Cy, watching': { ...phone, spectator: true, told: s.round.award },
+  }, 'time up after one miss')
+  assert.deepEqual(missed.bill, { title: 'Duel', stake: '400 pts', cast: [{ ...ADA, out: true }, BO] })
+
+  s.duel.missed = []
+  s.round = { ...s.round, attemptId: 'a1', buzzable: ['a', 'b'] }
+  delete s.round.award
+  const silent = nobody(s, { Ada: phone, Bo: phone, 'Cy, watching': { ...phone, spectator: true } }, 'time up with no press')
+  assert.deepEqual(silent.bill, { title: 'Duel', stake: '400 pts', cast: [ADA, BO] })
+})
+
 test('a teams duel casts and lights the players, not the teams', () => {
   const s = duelRoom()
   s.grouping = 'teams'
