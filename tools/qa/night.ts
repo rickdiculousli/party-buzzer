@@ -119,6 +119,7 @@ try {
   }
 
   type Target = [label: string, page: Page]
+  const SETTLE = 2400
   const id = (stage: string) => `${String(++n).padStart(2, '0')}-${stage}`
   const shot = async (stage: string, ...targets: Target[]) => {
     const name = id(stage)
@@ -178,7 +179,7 @@ try {
   if (want('manual')) {
     act({ a: 'setSetlist', blocks: [trivia(2), { game: 'tug', options: { durationSec: 10, value: 700 }, count: 1 }, { game: 'bow', options: { durationSec: 6 }, count: 1 }, trivia(1)] })
     const intro = await until((s) => s.arrival?.kind === 'introduction')
-    await sleep(900)
+    await sleep(SETTLE)
     await shot('intro-first', B, R, H)
     zed.cut()
     await sleep(900)
@@ -218,7 +219,7 @@ try {
 
     act({ a: 'prepareMinigame', id: 'tug', options: { durationSec: 10, value: 700 } })
     await until((s) => s.minigame?.phase === 'ready')
-    await sleep(700)
+    await sleep(SETTLE)
     await shot('tug-ready', B, R, H)
     await film('tug-ready-wait', 4000, 650, B, R)
     zed.cut()
@@ -250,7 +251,7 @@ try {
 
     act({ a: 'prepareMinigame', id: 'bow', options: { durationSec: 6 } })
     await until((s) => s.minigame?.phase === 'ready')
-    await sleep(700)
+    await sleep(SETTLE)
     await shot('bow-ready', B, R)
     act({ a: 'startMinigame' })
     await until((s) => s.minigame?.phase === 'results', 20000)
@@ -305,7 +306,7 @@ try {
     act({ a: 'setAutoplay', on: true, nextSec: 5, buzzSec: 10, reboundSec: 2, introSec: 6 })
     act({ a: 'setSetlist', blocks: [trivia(1), { game: 'tug', options: { durationSec: 10, value: 100 }, count: 1 }, trivia(1)] })
     const first = await until((s) => s.arrival?.kind === 'introduction' && s.setlist?.blocks.length === 3)
-    await sleep(900)
+    await sleep(SETTLE)
     await shot('auto-intro-first', B, R, H)
     act({ a: 'closeArrival', arrivalId: first.arrival!.id })
     await until((s) => !s.arrival)
@@ -321,9 +322,10 @@ try {
     await sleep(Math.max(0, scoresLeft(scoresBeat, host.now()) - 300))
     await film('title-entrance', 2800, 110, B, R)
     await until((s) => s.arrival?.kind === 'introduction' && s.arrival.blockAt === 1)
+    await sleep(SETTLE)
     await shot('auto-intro-tug', B, R, H)
     await until((s) => s.minigame?.phase === 'ready', 15000)
-    await sleep(700)
+    await sleep(SETTLE)
     await shot('auto-ready', B, R, H)
     const landing = film('ready-lights', 2400, 110, B, R)
     await sleep(300)
@@ -364,7 +366,7 @@ try {
         console.log(`  ${game} did not open`)
         continue
       }
-      await sleep(1200)
+      await sleep(SETTLE)
       await shot(`door-${game}`, B, R)
       act({ a: 'closeMinigame' })
       await until((s) => !s.minigame)
