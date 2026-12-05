@@ -1,6 +1,6 @@
 import '../arrival-board.css'
 import type { ComponentChildren } from 'preact'
-import { useMemo, useRef } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { FaceOff, Hero } from '../Board.tsx'
 import { Countdown } from '../Countdown.tsx'
 import { Burst } from '../fx.tsx'
@@ -81,6 +81,139 @@ function MatchRig({ lit }: { lit: MatchLight }) {
           <span class="board__hero">Ada</span>
         </p>
       </div>
+    </div>
+  )
+}
+
+const SETTLE: Dial[] = [ms('--rig-settle-dur', 'Swing', 3000), ...AIM]
+const PANEL = { background: 'var(--panel)', border: '1px solid var(--rule)', borderRadius: 'var(--r-lg)', minWidth: 0, minHeight: 0 }
+const WORDS = { margin: 0, font: '700 var(--t-xl) / 1 var(--display)', color: 'var(--chalk)', textTransform: 'uppercase' as const }
+const LINE = { margin: 0, font: '600 clamp(1rem, 1.7vw, 2rem) / 1.2 var(--display)', color: 'var(--chalk)' }
+const SPOT = (color: string): MatchLight => ({ light: 'spot', color })
+
+function Aimed({ lit, children }: { lit: MatchLight; children: ComponentChildren }) {
+  const rig = rigOf(lit)
+  return (
+    <div class="board board--match" {...rig} style={{ ...rig.style, height: 'auto', flex: 1, minHeight: 0 }}>
+      <Stage />
+      {children}
+    </div>
+  )
+}
+
+const mark = (on: boolean, side = '') => (on ? side : undefined)
+
+const PLAYERS = { left: { name: 'Rick', id: 'var(--id-3)', count: '7 blocks' }, right: { name: 'Ada', id: 'var(--id-5)', count: '5 blocks' } }
+
+function Stations({ on, title, split = false }: { on: 'left' | 'right' | 'both' | null; title: ComponentChildren; split?: boolean }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: 'auto 1fr', gap: '5vh 8vw', padding: '6vh 9vw 9vh' }}>
+      <p style={{ ...WORDS, gridColumn: '1 / -1' }}>{title}</p>
+      {(['left', 'right'] as const).map((side) => (
+        <div key={side} data-rig-target={mark(on === side || on === 'both', split ? side : '')} style={{ ...PANEL, display: 'grid', alignContent: 'center', justifyItems: 'center', gap: '2vh', padding: '3vh 2vw' }}>
+          <p style={{ ...WORDS, fontSize: 'var(--t-mega)' }}>{PLAYERS[side].count}</p>
+          <p style={{ ...WORDS, color: PLAYERS[side].id }}>{PLAYERS[side].name}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+const ALL_IN_TITLE = <>All in · <span style={{ color: PLAYERS.left.id }}>Rick</span> v <span style={{ color: PLAYERS.right.id }}>Ada</span></>
+const BUILD = <>Build it <span style={{ color: 'var(--dim)' }}>· first to ten blocks</span></>
+
+function Swing({ lead }: { lead: boolean }) {
+  const [on, setOn] = useState<'left' | 'right'>('left')
+  useEffect(() => {
+    if (lead) return setOn('left')
+    const t = setTimeout(() => setOn('right'), 1000)
+    return () => clearTimeout(t)
+  }, [lead])
+  return <Aimed lit={SPOT(PLAYERS[on].id)}><Stations on={on} title={BUILD} /></Aimed>
+}
+
+function Headline({ on }: { on: boolean }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '40fr 60fr', gridTemplateRows: 'auto 1fr', gap: '4vh 3vw', padding: '3vh 2vw 5vh' }}>
+      <p style={{ ...WORDS, fontSize: 'var(--t-mega)' }}><span style={{ color: 'var(--id-1)' }}>Sun</span> · writing</p>
+      <span />
+      <span />
+      <div data-rig-target={mark(on)} style={{ ...PANEL, display: 'grid', alignContent: 'space-between', padding: '4vh 2.5vw' }}>
+        <p style={WORDS}>Ada writes. Bo and Cy can press Stop.</p>
+        <p style={{ ...LINE, color: 'var(--id-1)' }}>Sun · Ada, Bo, Cy</p>
+      </div>
+    </div>
+  )
+}
+
+const GUESSES = [['Bo', 'barn', 'var(--id-1)'], ['Cy', 'is that a very sad horse', 'var(--id-2)'], ['Di', 'pancake', 'var(--id-4)'], ['Eve', 'tent', 'var(--id-6)'], ['Fay', 'church', 'var(--id-7)']]
+
+function Easel({ on }: { on: boolean }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '50fr 23fr 22fr', gridTemplateRows: 'auto 1fr', gap: '3vh 1.5vw', padding: '4vh 0 6vh 1.7vw' }}>
+      <p style={WORDS}><span style={{ color: 'var(--id-8)' }}>Hana</span> <span style={{ color: 'var(--dim)' }}>draws</span></p>
+      <p style={{ ...WORDS, textAlign: 'right' }}>57</p>
+      <div data-rig-target={mark(on)} style={{ ...PANEL, background: 'var(--raise)', display: 'grid', placeItems: 'center' }}>
+        <svg viewBox="0 0 100 80" style={{ width: '60%', fill: 'none', stroke: 'var(--chalk)', strokeWidth: 1.4 }}>
+          <path d="M10 40 L50 10 L90 40 M18 34 V72 H82 V34 M44 72 V54 H56 V72" />
+        </svg>
+      </div>
+      <div style={{ display: 'grid', alignContent: 'space-between', minHeight: 0 }}>
+        <p class="eyebrow">Got it · 1 of 11</p>
+        <div style={{ display: 'grid', gap: '1.2vh' }}>
+          {GUESSES.map(([who, said, id]) => <p key={who} style={LINE}><span style={{ color: id }}>{who}</span> {said}</p>)}
+        </div>
+      </div>
+      <div style={{ ...PANEL, gridColumn: 3, gridRow: '1 / -1', borderRadius: 0, padding: '4vh 1.5vw', display: 'grid', alignContent: 'start', gap: '1.6vh', marginTop: '-4vh', marginBottom: '-6vh' }}>
+        <p class="eyebrow">Sketch points</p>
+        {['Cy', 'Ada', 'Bo', 'Di', 'Eve', 'Fay', 'Gus', 'Hana'].map((n, i) => (
+          <p key={n} style={{ ...LINE, display: 'flex', justifyContent: 'space-between' }}><span>{n}</span><span>{i ? 0 : 98}</span></p>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+const SEATS = [['Ada', 'var(--id-4)'], ['Bo', 'var(--id-1)'], ['Cy', 'var(--id-2)'], ['Di', 'var(--id-6)'], ['Eve', 'var(--id-7)'], ['Fay', 'var(--id-8)']]
+
+function Seats({ on, actor = 2 }: { on: number | null; actor?: number }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', padding: '6vh 4vw 10vh', gap: '4vh' }}>
+      <p style={WORDS}><span style={{ color: SEATS[actor][1] }}>{SEATS[actor][0]}</span> <span style={{ color: 'var(--dim)' }}>to act · 400 to call</span></p>
+      <p style={{ ...WORDS, alignSelf: 'center', textAlign: 'center', color: 'var(--dim)' }}>Pot 1,200</p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '1.5vw' }}>
+        {SEATS.map(([name, id], i) => (
+          <div key={name} data-rig-target={mark(on === i)} style={{ ...PANEL, background: 'var(--raise)', borderLeft: `4px solid ${id}`, padding: '1.2vh 1vw', display: 'flex', justifyContent: 'space-between' }}>
+            <span style={{ ...LINE, color: on === i ? 'var(--chalk)' : id }}>{name}</span>
+            <span style={{ ...LINE, color: on === i ? 'var(--chalk)' : 'var(--dim)' }}>{2000 - i * 150}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+const CLUE = ['a long', 'sound']
+
+function Notebooks({ left }: { left: boolean }) {
+  const book = (side: 'left' | 'right', on: boolean, id: string, team: string, words: string[]) => (
+    <div data-rig-target={mark(on, side)} style={{ ...PANEL, display: 'grid', gridTemplateRows: 'repeat(6, 1fr) auto', padding: '2vh 1.5vw' }}>
+      {[0, 1, 2, 3, 4, 5].map((n) => (
+        <p key={n} style={{ ...WORDS, borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'end', gap: '1vw', paddingBottom: '0.6vh' }}>
+          <span class="readout" style={{ fontSize: 'var(--t-lg)', color: 'var(--dim)' }}>{n + 1}</span>
+          {words[n] ?? ''}
+        </p>
+      ))}
+      <p style={{ ...LINE, color: id, marginTop: '1vh' }}>{team}</p>
+    </div>
+  )
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '17fr 28fr 28fr 17fr', gridTemplateRows: 'auto 1fr', gap: '3vh 2vw', padding: '3vh 1.5vw 2vh' }}>
+      <p style={{ ...WORDS, gridColumn: '1 / -1' }}><span style={{ color: 'var(--id-1)' }}>Sun</span> · writing</p>
+      <p class="eyebrow" style={{ alignSelf: 'start' }}>Sun discarded</p>
+      {book('left', left, 'var(--id-1)', 'Sun · Ada, Bo', CLUE)}
+      {book('right', false, 'var(--id-5)', 'Moon · Di, Eve', ['the sea'])}
+      <p class="eyebrow" style={{ alignSelf: 'start' }}>Moon discarded</p>
     </div>
   )
 }
@@ -287,5 +420,95 @@ export const STAGE_SCENARIOS: Scenario[] = [
         }
       />
     ),
+  },
+  {
+    id: 'stage-aim-left',
+    family: 'Stage',
+    label: 'The light lands on the left station',
+    note: 'A minigame marks its object with data-rig-target. Standing by, then the left player is up: both beams swing onto the left station and end on it, the pool settles under it and its face takes the light; the right station stays unlit.',
+    subject: '.board',
+    dials: SETTLE,
+    render: (lead) => <Aimed lit={lead ? { light: 'standby' } : SPOT('var(--id-3)')}><Stations on={lead ? null : 'left'} title={BUILD} /></Aimed>,
+  },
+  {
+    id: 'stage-aim-right',
+    family: 'Stage',
+    label: 'The light lands on the right station',
+    note: 'The mirror: standing by, then the right player is up and the light lands on the right station.',
+    subject: '.board',
+    dials: SETTLE,
+    render: (lead) => <Aimed lit={lead ? { light: 'standby' } : SPOT('var(--id-5)')}><Stations on={lead ? null : 'right'} title={BUILD} /></Aimed>,
+  },
+  {
+    id: 'stage-aim-swing',
+    family: 'Stage',
+    label: 'The light swings from one station to the other',
+    note: 'The light lands on Rick’s station in his colour; a second and a half in, the mark and the colour move to Ada’s. The left face goes out as the light leaves, the beams and the pool cross at low strength and turn her colour, and her face lights with a short overshoot as they land, then holds.',
+    subject: '.board',
+    dials: SETTLE,
+    render: (lead) => <Swing lead={lead} />,
+  },
+  {
+    id: 'stage-aim-large',
+    family: 'Stage',
+    label: 'The light lands on a drawing board',
+    note: 'A drawing board half the wall wide with the guesses beside it. The beams end on the board, the pool stays inside it and its face takes the light; the guesses sit on quiet ground.',
+    subject: '.board',
+    dials: SETTLE,
+    render: (lead) => <Aimed lit={lead ? { light: 'standby' } : SPOT('var(--id-8)')}><Easel on={!lead} /></Aimed>,
+  },
+  {
+    id: 'stage-aim-small',
+    family: 'Stage',
+    label: 'The light lands on a seat plate',
+    note: 'A row of seat plates; the player to act is marked. The beams end on the plate and the pool is wider than the plate, so it still reads as a pool.',
+    subject: '.board',
+    dials: SETTLE,
+    render: (lead) => <Aimed lit={lead ? { light: 'standby' } : SPOT('var(--id-2)')}><Seats on={lead ? null : 2} /></Aimed>,
+  },
+  {
+    id: 'stage-aim-small-edge',
+    family: 'Stage',
+    label: 'The light lands on an edge seat',
+    note: 'The player to act sits at the end of the row: both beams lean to the edge plate, and where they pass the pot they are faint.',
+    subject: '.board',
+    dials: SETTLE,
+    render: (lead) => <Aimed lit={lead ? { light: 'standby' } : SPOT('var(--id-8)')}><Seats on={lead ? null : 5} actor={5} /></Aimed>,
+  },
+  {
+    id: 'stage-aim-split',
+    family: 'Stage',
+    label: 'Split beams, one on each side',
+    note: 'An all-in between two players, both named in the headline. Under split beams each side marks its own station: each beam ends on its own, each face takes its own player’s colour, and with two objects lit there is no shared pool behind the gap.',
+    subject: '.board',
+    dials: SETTLE,
+    render: (lead) => <Aimed lit={{ light: 'standby', beams: lead ? undefined : { left: { color: PLAYERS.left.id }, right: { color: PLAYERS.right.id } } }}><Stations on={lead ? null : 'both'} split title={ALL_IN_TITLE} /></Aimed>,
+  },
+  {
+    id: 'stage-aim-split-one',
+    family: 'Stage',
+    label: 'Split beams, one side marked',
+    note: 'Only the writing team marks its notebook: the left beam ends on it, its face is lit and the pool under it takes its colour; the right beam goes out and the right notebook stays unlit.',
+    subject: '.board',
+    dials: SETTLE,
+    render: (lead) => <Aimed lit={{ light: 'standby', beams: lead ? undefined : { left: { color: 'var(--id-1)' }, right: { color: 'var(--id-5)' } } }}><Notebooks left={!lead} /></Aimed>,
+  },
+  {
+    id: 'stage-aim-headline',
+    family: 'Stage',
+    label: 'The light lands below a headline',
+    note: 'A headline block top left and the marked panel lower right, carrying the instruction. The shafts rise in strength toward the panel, so they pass behind the headline faintly and are strongest where they meet the panel.',
+    subject: '.board',
+    dials: SETTLE,
+    render: (lead) => <Aimed lit={lead ? { light: 'standby' } : SPOT('var(--id-1)')}><Headline on={!lead} /></Aimed>,
+  },
+  {
+    id: 'stage-aim-none',
+    family: 'Stage',
+    label: 'A minigame that marks nothing',
+    note: 'The drawing board under the spot with nothing marked: the rig keeps its centre aim, with the faint shafts every minigame gets.',
+    subject: '.board',
+    dials: SETTLE,
+    render: (lead) => <Aimed lit={lead ? { light: 'standby' } : SPOT('var(--id-8)')}><Easel on={false} /></Aimed>,
   },
 ]
