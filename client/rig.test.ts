@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ACROSS, BAND, CONE, FIXTURE, POOL, SHAFT, aimOf, type Box, type Spot } from './rig.ts'
+import { ACROSS, CONE, FIXTURE, POOL, SHAFT, aimOf, inLight, type Box, type Spot } from './rig.ts'
 
 const W = 1920
 const H = 1080
@@ -89,17 +89,15 @@ test('a shaft ends no wider than twice its object\'s short side', () => {
   assert.ok(aimOf(W, H, panel, null)!.l!.narrow > 1.4)
 })
 
-test('each shaft knows where it leaves the band where headers sit', () => {
-  for (const box of [plate, panel, { x: 1500, y: 600, w: 300, h: 200 }]) {
-    const a = aimOf(W, H, box, box)!
-    for (const side of ['l', 'r'] as const) {
-      const s = a[side]!
-      const len = s.reach * SHAFT * Math.max(W, H)
-      const fy = FIXTURE.y * H
-      const y = fy + ((s.y - fy) * s.band * len) / Math.hypot(s.x - FIXTURE[side] * W, s.y - fy)
-      assert.ok(Math.abs(y - BAND * H) < 0.5, `${side} leaves the band at ${y}`)
-    }
-  }
+test('a side is covered by header text in its fixture glow or along its shaft, and the sides are decided apart', () => {
+  const s = aimOf(W, H, plate, plate)!
+  const title: Box = { x: 173, y: 65, w: 267, h: 45 }
+  const chip: Box = { x: 1640, y: 30, w: 120, h: 36 }
+  const onPath: Box = { x: 1350, y: 150, w: 150, h: 40 }
+  const between: Box = { x: 900, y: 20, w: 100, h: 40 }
+  assert.deepEqual(inLight(W, H, 'l', s.l!, [title, chip, onPath, between]), [title])
+  assert.deepEqual(inLight(W, H, 'r', s.r!, [title, chip, onPath, between]), [chip, onPath])
+  assert.deepEqual(inLight(W, H, 'r', s.r!, [title, between]), [])
 })
 
 test('an object off the wall is aimed at the nearest point on it', () => {
