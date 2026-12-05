@@ -417,7 +417,8 @@ without the ledger; every phone gets its own:
   `fragIndex`/`fragTotal` would tell a player the question is about to end
   before the room has heard it.
 - Phones receive revealed fragments and the revealed answer only when text
-  mirroring is enabled. Mode memory is hidden by default; `viewModuleState`
+  mirroring is enabled; `round.answerShown`, set only in the phone's view,
+  tells every phone that the answer is up without the answer. Mode memory is hidden by default; `viewModuleState`
   can explicitly project it.
 - `readingActive` is public so all surfaces can select the same semantic moment
   without needing private playback progress.
@@ -791,7 +792,8 @@ question's options after the question is read, reads them, publishes
 `closesAt` when that clip ends, and waits for every eligible picker
 (`shared/choice.ts`), the deadline, or the host's `closeChoice`. It then
 dispatches `settleChoice`, which pays every right pick without calling the
-mode's scoring hooks. The round stays `ARMED` while picking and never passes
+mode's scoring hooks and records what it paid (`paid`, as a closest question
+does), which a phone may see where it may not see the picks. The round stays `ARMED` while picking and never passes
 through `COLLECTING` or `LOCKED`. Phones submit a `pick` act; `viewFor` redacts
 `picks` to the viewer's own and sends shown and choice text regardless of the
 mirror.
@@ -804,9 +806,19 @@ number; `closestAwards` in `shared/scoring.ts` pays it and the transition
 records `truth` and `paid`. Phones submit a `guess` act with a finite number,
 checked by `guessBlockReason`; `viewFor` redacts `guesses` to the viewer's
 own. The result (`truth`, `paid`, `nearest`, `guessed`) is public once settled.
-The board plays the reveal on the `closestTimes` schedule, and phones and the
-board's standings hold the pre-settle picture until it is done
-(`useClosestHold`); under autoplay the reader adds that time to the dwell.
+The board plays the reveal on the `closestTimes` schedule, a choice reveal on
+`choiceTimes`; `revealTimes` in `shared/wall.ts` gives either reveal's light
+and end from the round, the phones and the board's standings hold the
+pre-settle picture until it is done (`useRevealHold` in `client/useReveal.ts`,
+feeding `Local.revealing` and `heldMoment`), and under autoplay the reader adds
+that time to the dwell. Both settles stamp `round.settledAt`, and the hold
+belongs to that stamp, not to the question: a settle after an undo carries a
+new stamp and plays its own hold from dark. `holdStep` in
+`shared/reveal-hold.ts` turns the time since the stamp, on the synced clock,
+into the step, so a surface that loads mid-reveal joins the step the room is
+on and one that loads after it shows the result at once. The board starts its
+CSS reveal (`Choices`, `ClosestLine`) that far into its schedule, measured
+once per stamp.
 The finale follows the same pattern: `enterBlock` stamps `setlist.spentAt`
 when the setlist is spent (re-stamped by a jump to its end, which is Replay),
 and `finaleStep` in `shared/wall.ts` turns the elapsed time into the

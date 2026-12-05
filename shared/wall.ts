@@ -1,10 +1,10 @@
 import { isPenalty } from './protocol.ts'
 import { milestoneFor, ordinal, setlistSpent } from './recap.ts'
-import { allPicked, pickers } from './choice.ts'
-import { allGuessed, formatNumber, lineScale, placeOn } from './closest.ts'
-import { closestOff, placed, revealHeldAt, sharedPlace } from './scoring.ts'
+import { allPicked, choiceTimes, LETTERS, pickers } from './choice.ts'
+import { allGuessed, closestTimes, formatNumber, lineScale, placeOn } from './closest.ts'
+import { closestOff, placed, revealHeldAt, scoreKey, sharedPlace } from './scoring.ts'
 import { arrivalPresentation, blockCopy, blockStakes, introductionFor, titleWaits, type ArrivalPresentation, type IntroductionCopy } from './arrival.ts'
-import { isMinigameId, type Award, type Player, type ScoresBeat, type State } from './protocol.ts'
+import { isMinigameId, type Award, type Player, type Round, type ScoreKey, type ScoresBeat, type State } from './protocol.ts'
 import { readyAsked } from './legality.ts'
 
 export type Moment =
@@ -34,7 +34,8 @@ export type Moment =
   | 'block:title'
   | 'block:scores'
 
-export type Local = { open: boolean; settled: boolean; retired: boolean; revealing?: boolean; scoresStep?: ScoresStep | 'over' }
+export type Revealing = 'dark' | 'lit'
+export type Local = { open: boolean; settled: boolean; retired: boolean; revealing?: Revealing; closed?: boolean; reboundHeld?: boolean; scoresStep?: ScoresStep | 'over' }
 
 export type Family = 'arrival' | 'choice' | 'closest' | 'answer' | 'verdict' | 'duel' | 'buzz' | 'idle' | 'block'
 export function isFamily<F extends Family>(m: Moment, f: F): m is Extract<Moment, `${F}:${string}`> {
@@ -49,6 +50,7 @@ export function momentOf(state: State, local: Local): Moment {
   if (block) return block
 
   if (state.arrival) return state.arrival.kind === 'lobby' ? 'arrival:lobby' : 'arrival:introduction'
+  if (state.duel && !state.duel.seated) return 'duel:nominating'
 
   if (r.kind === 'choice' && r.questionId) {
     if (r.correct !== undefined) return 'choice:reveal'
@@ -63,17 +65,17 @@ export function momentOf(state: State, local: Local): Moment {
   if (r.held) return 'verdict:hold'
   if (r.phase === 'LOCKED') return 'answer:locked'
 
-  const rebounding = (r.buzzable?.length === 1 || scorelessOf(state)) && r.phase === 'ARMED'
+  const rebounding = scorelessOf(state) && r.phase === 'ARMED'
   const handedBack = !!state.readingActive && r.phase === 'ARMED'
   if (r.award && r.phase !== 'COLLECTING' && !handedBack && (!local.retired || rebounding)) {
     return isPenalty(r.award) ? 'verdict:penalty' : 'verdict:award'
   }
-  if (r.phase === 'IDLE' && r.questionId && !r.award) return 'verdict:unanswered'
+  if (r.phase === 'IDLE' && r.questionId && (!r.award || isPenalty(r.award))) return 'verdict:unanswered'
 
-  if (state.duel && !state.duel.seated) return 'duel:nominating'
   if (r.buzzable?.length === 0) return 'duel:dead'
   if (r.phase === 'COLLECTING') return 'buzz:collecting'
-  if (r.buzzable?.length === 2 || state.duel?.seated) return 'duel:faceoff'
+  const paid = !!r.award && !isPenalty(r.award)
+  if (!paid && (r.buzzable?.length === 2 || state.duel?.seated)) return 'duel:faceoff'
 
   if (r.phase === 'ARMED') return local.open ? 'buzz:open' : 'buzz:arming'
 
@@ -89,21 +91,22 @@ export type HeroTone = 'answering' | 'awarded' | 'penalised'
 export type Light = 'house' | 'standby' | 'open' | 'spot' | 'gold' | 'red' | 'clock' | 'show'
 
 export function lightOf(
-  w: Pick<Wall, 'moment' | 'hero' | 'choices' | 'closest' | 'scores'>,
-  local: Pick<Local, 'open' | 'retired' | 'revealing' | 'scoresStep'>,
+  w: Pick<Wall, 'moment' | 'hero' | 'call' | 'closest' | 'bill' | 'scores'>,
+  local: Pick<Local, 'open' | 'retired' | 'revealing' | 'reboundHeld' | 'scoresStep'>,
 ): Light {
   const m = w.moment
   if (m === 'block:scores') return scoresLight(w, local)
   if (m === 'idle:finale') return 'show'
   if (reopened(m, local)) return 'open'
-  if (isFamily(m, 'arrival') || m === 'idle:welcome' || m === 'duel:nominating') return 'house'
+  if (m === 'duel:nominating') return w.bill && !w.bill.marquee ? 'standby' : 'house'
+  if (isFamily(m, 'arrival') || m === 'idle:welcome') return 'house'
   if (m === 'choice:picking' || m === 'closest:guessing') return 'clock'
-  if (m === 'choice:reveal') return w.choices?.winners?.length ? 'gold' : 'standby'
+  if (m === 'choice:reveal') return local.revealing !== 'dark' && w.call?.tone === 'won' ? 'gold' : 'standby'
   if (m === 'closest:reveal') return !local.revealing && w.closest?.winners?.length ? 'gold' : 'standby'
   if (w.hero) return w.hero.tone === 'awarded' ? 'gold' : w.hero.tone === 'penalised' ? 'red' : 'spot'
   if (m === 'verdict:award') return 'gold'
   if (m === 'verdict:penalty' || m === 'verdict:hold') return 'red'
-  if (m === 'buzz:open' || m === 'buzz:collecting' || (m === 'duel:faceoff' && local.open)) return 'open'
+  if (m === 'buzz:open' || m === 'buzz:collecting' || (m === 'duel:faceoff' && local.open && !local.reboundHeld)) return 'open'
   return 'standby'
 }
 
@@ -115,17 +118,31 @@ export function groovesAt(m: Moment): boolean {
   return isFamily(m, 'arrival') || m === 'idle:welcome' || m === 'block:title'
 }
 
+export type Cast = { id: string; name: string; out?: boolean }
+export type Bill = { title: string; stake?: string; cast?: Cast[]; line?: string; marquee?: boolean }
+export type Call = {
+  tone: 'won' | 'none'
+  headline?: { text: string; tag?: string }
+  names: { id: string; name: string }[]
+  stamp?: string
+  rest?: string[]
+}
+export type Beam = { id: string; cut?: boolean }
+export type Beams = { left: Beam; right: Beam }
+
 export type Wall = {
   moment: Moment
   light: Light
-  hero: { name: string; tone: HeroTone } | null
+  bill: Bill | null
+  call: Call | null
+  beams: Beams | null
+  hero: { name: string; tone: HeroTone; team?: { id: string; name: string } } | null
   clue: { whole?: string; shown: string; image?: string } | null
   nominations: 'solo' | 'teams' | null
-  faceoff: [string, string] | null
-  call: 'buzz' | 'ready' | 'dead' | 'welcome' | null
+  faceoff: [Cast, Cast] | null
+  prompt: 'buzz' | 'ready' | 'welcome' | null
   finale: Tier[] | null
   next: number | null
-  unanswered: { answer?: string } | null
 
   transcript: { name: string; text: string; hit: boolean } | null
   award: (Award & { answer?: string; scoreless?: true }) | null
@@ -140,6 +157,7 @@ export type Wall = {
   reveal: RevealWall | null
   countdown: { until: number; early: boolean } | null
   takeover: string | null
+  chip: 'open' | 'standby' | null
 }
 
 export type RevealWall = { from: number; until: number; heldAt?: number; live: boolean; sharp: boolean; opensAt: number }
@@ -150,8 +168,6 @@ export type ChoiceWall = {
   pickers: { id: string; picked: boolean }[]
   closesAt?: number
   correct?: number
-  by?: string[][]
-  winners?: string[]
 }
 
 export type ClosestWall = {
@@ -182,7 +198,7 @@ type Middle =
   | { clue: NonNullable<Wall['clue']> }
   | { nominations: NonNullable<Wall['nominations']> }
   | { faceoff: NonNullable<Wall['faceoff']> }
-  | { call: NonNullable<Wall['call']> }
+  | { prompt: NonNullable<Wall['prompt']> }
   | { finale: NonNullable<Wall['finale']> }
   | { next: number }
 
@@ -191,10 +207,10 @@ const EMPTY_MIDDLE = {
   clue: null,
   nominations: null,
   faceoff: null,
-  call: null,
+  prompt: null,
   finale: null,
   next: null,
-} satisfies Pick<Wall, 'hero' | 'clue' | 'nominations' | 'faceoff' | 'call' | 'finale' | 'next'>
+} satisfies Pick<Wall, 'hero' | 'clue' | 'nominations' | 'faceoff' | 'prompt' | 'finale' | 'next'>
 
 export type Tier = { place: 1 | 2 | 3; names: string[]; score: number }
 
@@ -243,14 +259,23 @@ export function finaleCalled(step: FinaleStep, place: number): boolean {
   return place <= 3 ? step <= place : step === 1
 }
 
-function middleOf(state: State, m: Moment): Middle {
+function middleOf(state: State, m: Moment): Middle | null {
   const r = state.round
   const nameOf = (id: string) => state.players.find((p) => p.id === id)?.name ?? '?'
-  const hero = (name?: string, tone: HeroTone = 'answering') =>
-    name ? ({ hero: { name, tone } } satisfies Middle) : null
+  const teamOf = (name: string) => {
+    if (state.grouping !== 'teams') return undefined
+    const id = state.players.find((p) => p.name === name)?.teamId
+    const team = state.teams.find((t) => t.id === id)
+    return team && { id: team.id, name: team.name }
+  }
+  const hero = (name?: string, tone: HeroTone = 'answering') => {
+    if (!name) return null
+    const team = teamOf(name)
+    return { hero: { name, tone, ...(team && { team }) } } satisfies Middle
+  }
 
   const or = (...xs: (Middle | null | undefined)[]): Middle =>
-    xs.find((x) => x != null) ?? { call: 'ready' }
+    xs.find((x) => x != null) ?? { prompt: 'ready' }
 
   const clue: Middle | null =
     state.readingActive || r.fragments?.length
@@ -258,8 +283,7 @@ function middleOf(state: State, m: Moment): Middle {
       : state.typed ? { clue: { shown: state.typed } } : null
 
   const seated = state.duel?.seated ?? r.buzzable
-  const pair: Middle | null =
-    seated?.length === 2 ? { faceoff: [nameOf(seated[0]), nameOf(seated[1])] } : null
+  const pair: Middle | null = seated?.length === 2 ? { faceoff: castOf(state, seated) as [Cast, Cast] } : null
 
   const leader = hero(r.order[0]?.name)
   const spoken = hero(r.spoken?.name)
@@ -270,7 +294,7 @@ function middleOf(state: State, m: Moment): Middle {
     case 'arrival:introduction':
     case 'block:title':
     case 'block:scores':
-      return { call: 'ready' }
+      return { prompt: 'ready' }
     case 'choice:listening':
     case 'choice:picking':
     case 'choice:reveal':
@@ -286,29 +310,78 @@ function middleOf(state: State, m: Moment): Middle {
     case 'verdict:award':
       return or(scorer, clue)
     case 'verdict:unanswered':
-      return or(clue)
+      return clue
     case 'answer:locked':
     case 'buzz:collecting':
-      return or(leader, clue, pair, { call: 'buzz' })
+      return or(leader, clue, pair, { prompt: 'buzz' })
     case 'duel:nominating':
-      return { nominations: state.grouping === 'teams' ? 'teams' : 'solo' }
+      return nominees(state).length ? { nominations: state.grouping === 'teams' ? 'teams' : 'solo' } : null
     case 'duel:dead':
-      return { call: 'dead' }
+      return clue
     case 'duel:faceoff':
       return or(clue, pair)
     case 'buzz:open':
-      return or(clue, { call: 'buzz' })
+      return or(clue, { prompt: 'buzz' })
     case 'buzz:arming':
       return or(clue, isPenalty(r.award) ? scorer : null, { next: r.value })
     case 'idle:finale': {
       const tiers = finaleTiers(state)
-      return tiers.length ? { finale: tiers } : { call: 'ready' }
+      return tiers.length ? { finale: tiers } : { prompt: 'ready' }
     }
     case 'idle:ready':
       return or(r.fragments?.length || state.typed ? clue : null, { next: r.value })
     case 'idle:welcome':
-      return or(clue, { call: 'welcome' })
+      return or(clue, { prompt: 'welcome' })
   }
+}
+
+export function nominees(state: State): NonNullable<State['duel']>['pool'] {
+  return state.duel?.pool.filter((e) => e.in || e.votes.length > 0) ?? []
+}
+
+function castOf(state: State, ids: string[]): Cast[] {
+  const missed = state.duel?.missed ?? []
+  return ids.map((id) => ({ id, name: state.players.find((p) => p.id === id)?.name ?? '?', ...(missed.includes(id) && { out: true }) }))
+}
+
+const bothMissed = (state: State) => !!state.duel?.seated?.every((id) => state.duel!.missed.includes(id))
+
+const ENTRY_LINE: Record<string, string> = {
+  vote: 'Vote on your phone: who plays?',
+  volunteer: 'Tap I’m in on your phone',
+  both: 'Vote or tap I’m in on your phone',
+  none: 'The host picks two',
+}
+
+function billOf(state: State, m: Moment, held: boolean, named: boolean): Bill | null {
+  const duel = state.duel
+  if (!duel) return null
+  const r = state.round
+  const stake = `${r.value} pts`
+  if (!duel.seated) {
+    const entry = state.duelRules.find((x) => x.id === duel.rule)?.entry ?? 'none'
+    return { title: 'Duel', stake, line: ENTRY_LINE[entry], ...(!nominees(state).length && { marquee: true }) }
+  }
+  const cast = castOf(state, duel.seated)
+  const left = cast.filter((c) => !c.out)
+  const paid = !!r.award && !isPenalty(r.award)
+  const missing = m === 'verdict:penalty' || m === 'verdict:hold'
+  const line =
+    paid || left.length === 0 || (r.phase === 'IDLE' && r.questionId) ? undefined
+    : left.length === 2 || missing || held ? 'Only they may buzz'
+    : m === 'buzz:collecting' || isFamily(m, 'answer') ? 'Rebound'
+    : `Rebound: ${left[0].name} may buzz`
+  return { title: 'Duel', stake, ...(!named && { cast }), ...(line && { line }) }
+}
+
+function beamsOf(state: State, w: Pick<Wall, 'moment' | 'faceoff'>): Beams | null {
+  const [l, r] = w.faceoff ?? []
+  if (l && r) return { left: { id: l.id, ...(l.out && { cut: true }) }, right: { id: r.id, ...(r.out && { cut: true }) } }
+  const seated = state.duel?.seated
+  if (seated && bothMissed(state) && (w.moment === 'duel:dead' || w.moment === 'verdict:unanswered')) {
+    return { left: { id: seated[0], cut: true }, right: { id: seated[1], cut: true } }
+  }
+  return null
 }
 
 export function lastUp(state: State): boolean {
@@ -320,7 +393,6 @@ function choiceWall(state: State, m: Moment): ChoiceWall | null {
   const r = state.round
   if (!isFamily(m, 'choice') || !r.choices) return null
   const picks = Object.entries(r.picks ?? {})
-  const nameOf = (id: string) => state.players.find((p) => p.id === id)?.name ?? '?'
   return {
     options: r.choices,
     points: r.value,
@@ -329,12 +401,52 @@ function choiceWall(state: State, m: Moment): ChoiceWall | null {
       ...pickers(state).filter((id) => r.picks?.[id] === undefined).map((id) => ({ id, picked: false })),
     ],
     closesAt: r.closesAt,
-    ...(r.correct !== undefined && {
-      correct: r.correct,
-      by: r.choices.map((_, i) => picks.filter(([, p]) => p === i).map(([id]) => id)),
-      winners: picks.filter(([, p]) => p === r.correct).map(([id]) => nameOf(id)),
-    }),
+    ...(r.correct !== undefined && { correct: r.correct }),
   }
+}
+
+function choiceCall(state: State): Call | null {
+  const r = state.round
+  if (r.correct === undefined || !r.choices) return null
+  const picks = Object.entries(r.picks ?? {})
+  const who = (ids: string[]) => ids.map((id) => ({ id, name: state.players.find((p) => p.id === id)?.name ?? '?' }))
+  const names = who(picks.filter(([, p]) => p === r.correct).map(([id]) => id))
+  const fell = r.choices.flatMap((option, i) => {
+    const by = who(picks.filter(([, p]) => p === i && i !== r.correct).map(([id]) => id))
+    return by.length ? [`${option}: ${by.map((n) => n.name).join(', ')}`] : []
+  })
+  const silent = who(pickers(state).filter((id) => r.picks?.[id] === undefined))
+  const rest = [...fell, ...(silent.length ? [`No pick: ${silent.map((n) => n.name).join(', ')}`] : [])]
+  return {
+    tone: names.length ? 'won' : 'none',
+    headline: { text: r.choices[r.correct], tag: LETTERS[r.correct] },
+    names,
+    stamp: names.length ? `+${r.value}${names.length > 1 ? ' each' : ''}` : 'Nobody',
+    ...(rest.length && { rest }),
+  }
+}
+
+export function revealTimes(r: Round): { lightAt: number; doneAt: number } | null {
+  if (r.kind === 'choice' && r.choices && r.correct !== undefined) {
+    const right = Object.keys(r.paid ?? {}).length
+    const t = choiceTimes(r.choices.length - 1, right)
+    return { lightAt: t.lightAt, doneAt: t.doneAt }
+  }
+  if (r.kind === 'closest' && r.truth !== undefined) {
+    const { doneAt } = closestTimes(r.guessed ?? 0)
+    return { lightAt: doneAt, doneAt }
+  }
+  return null
+}
+
+export function scoresBeforeReveal(state: State): Record<ScoreKey, number> {
+  const r = state.round
+  const scores = { ...state.scores }
+  for (const [id, points] of Object.entries(r.paid ?? {})) {
+    const key = scoreKey(state, id)
+    scores[key] = (scores[key] ?? 0) - points
+  }
+  return scores
 }
 
 function revealWall(state: State): RevealWall | null {
@@ -404,8 +516,10 @@ export function wallOf(state: State, local: Local): Wall {
     return {
       moment: m,
       light: 'house',
+      bill: null,
+      call: null,
+      beams: null,
       ...EMPTY_MIDDLE,
-      unanswered: null,
       transcript: null,
       award: null,
       timeline: false,
@@ -419,6 +533,7 @@ export function wallOf(state: State, local: Local): Wall {
       reveal: null,
       countdown: null,
       takeover: null,
+      chip: null,
     }
   }
 
@@ -429,18 +544,19 @@ export function wallOf(state: State, local: Local): Wall {
 
   const scoreless = scorelessOf(state)
   const full = middleOf(state, m)
-  const middle = scoreless && ('call' in full || 'next' in full) ? {} : full
+  const middle = !full || (scoreless && ('prompt' in full || 'next' in full)) ? {} : full
 
   const wall = {
     moment: m,
+    bill: billOf(state, m, !!local.reboundHeld, 'faceoff' in middle || 'hero' in middle),
+    call: callOf(state, m),
     ...EMPTY_MIDDLE,
     ...middle,
-    transcript: r.spoken
+    transcript: r.spoken && m !== 'duel:nominating'
       ? { name: r.spoken.name, text: r.spoken.transcript, hit: r.spoken.hit }
       : null,
     award:
       showAward && r.award ? { ...r.award, answer: r.answer, ...(scoreless && { scoreless: true as const }) } : null,
-    unanswered: m === 'verdict:unanswered' ? { answer: r.answer } : null,
     timeline: !!leader && r.order.length > 1,
     value: 'next' in middle || scoreless ? null : r.phase !== 'IDLE' || isFamily(m, 'answer') || isFamily(m, 'verdict') || isFamily(m, 'choice') || isFamily(m, 'closest') ? r.value : null,
     choices: choiceWall(state, m),
@@ -450,16 +566,38 @@ export function wallOf(state: State, local: Local): Wall {
     title: null,
     scores: null,
     milestone:
-      state.night && m !== 'idle:finale'
+      state.night && m !== 'idle:finale' && !local.revealing
         ? milestoneFor(state.night, state, {
             questionId: r.questionId || undefined,
             matchId: state.minigame?.phase === 'results' ? state.minigame.matchId : undefined,
           })
         : null,
     countdown: countdownOf(state, m, local),
-    takeover: 'hero' in full && full.hero.tone === 'answering' && r.order.length > 0 ? r.attemptId : null,
+    takeover: full && 'hero' in full && full.hero.tone === 'answering' && r.order.length > 0 ? r.attemptId : null,
+    chip: chipOf(state, m, local),
   }
-  return { ...wall, light: lightOf(wall, local) }
+  return { ...wall, beams: beamsOf(state, wall), light: lightOf(wall, local) }
+}
+
+function callOf(state: State, m: Moment): Call | null {
+  const r = state.round
+  if (m === 'choice:reveal') return choiceCall(state)
+  const won = r.award && !isPenalty(r.award) ? r.award : null
+  if (m === 'verdict:award' && won && state.duel?.seated && !scorelessOf(state)) {
+    const id = r.order[0]?.playerId ?? state.players.find((p) => p.name === won.name)?.id ?? won.name
+    return { tone: 'won', names: [{ id, name: won.name }], stamp: `${won.points > 0 ? '+' : ''}${won.points} · wins the duel` }
+  }
+  if (m !== 'verdict:unanswered' && m !== 'duel:dead') return null
+  const stamp = state.duel && bothMissed(state) ? 'Both missed' : 'Nobody'
+  return { tone: 'none', ...(r.answer && { headline: { text: r.answer } }), names: [], stamp }
+}
+
+function chipOf(state: State, m: Moment, local: Local): Wall['chip'] {
+  const r = state.round
+  if (r.phase !== 'ARMED' && r.phase !== 'COLLECTING') return null
+  if (isFamily(m, 'choice') || isFamily(m, 'closest') || r.buzzable?.length === 0) return null
+  if (!local.open) return 'standby'
+  return local.closed ? null : 'open'
 }
 
 function countdownOf(state: State, m: Moment, local: Local): Wall['countdown'] {
@@ -467,7 +605,7 @@ function countdownOf(state: State, m: Moment, local: Local): Wall['countdown'] {
   if (m === 'closest:guessing' && r.guessing) return { until: r.guessing.closesAt, early: allGuessed(state) }
   if (r.closesAt === undefined) return null
   if (m === 'choice:picking') return { until: r.closesAt, early: allPicked(state) }
-  const waiting = m === 'buzz:open' || reopened(m, local) || (m === 'buzz:collecting' && r.order.length === 0)
+  const waiting = m === 'buzz:open' || (m === 'duel:faceoff' && local.open && isPenalty(r.award)) || reopened(m, local) || (m === 'buzz:collecting' && r.order.length === 0)
   return waiting ? { until: r.closesAt, early: false } : null
 }
 
@@ -480,7 +618,7 @@ export type Mine = {
   scored?: boolean
   spectator: boolean
   dead: boolean
-  buzzableNames?: string[]
+  pairNames?: string[]
   won: boolean
   deltaMs?: number
   pressed: boolean
@@ -504,8 +642,19 @@ export type Mine = {
   value?: number
   awardPoints?: number
   told?: Award
+  duel?: boolean
+  teamMissed?: string
+  answerShown?: boolean
+  rival?: string
+  missHeld?: boolean
   waits?: string
   gain?: number
+}
+
+const BEFORE_REVEAL: Partial<Record<Moment, Moment>> = { 'choice:reveal': 'choice:picking', 'closest:reveal': 'closest:guessing' }
+
+export function heldMoment(m: Moment, revealing?: Revealing): Moment {
+  return (revealing && BEFORE_REVEAL[m]) || m
 }
 
 export function phoneOf(m: Moment, f: Mine): Phone {
@@ -527,8 +676,9 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
       ? { label: 'Winner', sub: 'Top of the standings', mood: 'first', talk: false }
       : { label: 'Final', sub: f.place ? `${ordinal(f.place)} place` : '', mood: 'waiting', talk: false }
   }
+  if (m === 'duel:nominating') return { label: 'Wait', sub: 'The host is picking', mood: 'waiting', talk: false }
   if (f.told && !isPenalty(f.told) && !f.won && (m === 'verdict:award' || m === 'idle:ready')) {
-    return verdict(f.told)
+    return verdict(f.told, f.duel)
   }
   if (f.frozen) {
     return {
@@ -538,38 +688,45 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
       talk: false,
     }
   }
+  if (f.dead) {
+    return { label: 'Nobody', sub: f.answerShown ? 'Both missed\u00a0· the\u00a0answer\u00a0is\u00a0on\u00a0the\u00a0board' : 'Both missed · no winner', mood: 'waiting', talk: false }
+  }
+  if (m === 'verdict:unanswered') {
+    return { label: 'Nobody', sub: f.answerShown ? 'No one got it\u00a0· the\u00a0answer\u00a0is\u00a0on\u00a0the\u00a0board' : 'No one got it\u00a0· watch\u00a0the\u00a0board', mood: 'waiting', talk: false }
+  }
   if (f.barred) {
     return {
       label: 'Out',
-      sub: 'Wrong answer — you sit out the rest of this question',
+      sub: f.teamMissed
+        ? `Your team missed · ${f.teamMissed} is out for this question`
+        : 'Wrong answer — you sit out the rest of this question',
       mood: 'barred',
       talk: false,
     }
   }
-  if (f.dead) {
-    return { label: 'Duel', sub: 'Both missed — waiting for the host', mood: 'barred', talk: false }
+  if ((f.spectator || f.missHeld) && f.told && isPenalty(f.told) && m === 'duel:faceoff') {
+    const left = f.pairNames?.filter((n) => n !== f.told!.name) ?? []
+    return { ...verdict(f.told), sub: ['Missed', f.told.points !== 0 && `−${Math.abs(f.told.points)}`, f.spectator && left.length === 1 && `${left[0]} may buzz`].filter(Boolean).join(' · ') }
   }
   if (f.spectator) {
     return {
       label: 'Duel',
-      sub: `${f.buzzableNames?.join(' vs ')} — you sit this one out`,
-      mood: 'barred',
+      sub: 'Only they may buzz',
+      mood: 'waiting',
       talk: false,
     }
   }
   if (isPenalty(f.told) && m === 'verdict:hold') {
     return verdict(f.told!)
   }
-  if (m === 'verdict:unanswered') {
-    return { label: 'Nobody', sub: 'The answer is on the board', mood: 'waiting', talk: false }
-  }
   if (m === 'choice:listening') {
     return { label: 'Listen', sub: 'The choices come after the question', mood: 'waiting', talk: false }
   }
   if (m === 'choice:picking') {
+    if (f.pick === undefined && f.closed) return { label: 'Time’s up', sub: 'Watch the board', mood: 'waiting', talk: false }
     return f.pick === undefined
       ? { label: 'Pick', sub: '', mood: 'open', talk: false }
-      : { label: 'Locked', sub: f.choices?.[f.pick] ?? '', mood: 'placed', talk: false }
+      : { label: 'Locked', sub: `Your pick · ${f.choices?.[f.pick] ?? ''}`, mood: 'placed', talk: false }
   }
   if (m === 'choice:reveal') {
     if (f.pick !== undefined && f.pick === f.correct) {
@@ -582,7 +739,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     return { label: 'Listen', sub: 'Guess once the question is read', mood: 'waiting', talk: false }
   }
   if (m === 'closest:guessing') {
-    if (f.guess !== undefined) return { label: 'Locked', sub: withUnit(f.guess, f.unit, f.plain), mood: 'placed', talk: false }
+    if (f.guess !== undefined) return { label: 'Locked', sub: `Your guess · ${withUnit(f.guess, f.unit, f.plain)}`, mood: 'placed', talk: false }
     return f.closed
       ? { label: 'Time’s up', sub: 'Watch the board', mood: 'waiting', talk: false }
       : { label: 'Guess', sub: '', mood: 'open', talk: false }
@@ -599,7 +756,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     return { label: `${formatNumber(off, f.plain)} off`, sub: `It was ${truth}`, mood: 'barred', talk: false }
   }
   if ((m === 'verdict:award' || m === 'idle:ready') && f.won && f.awardPoints !== undefined) {
-    return { label: 'Right', sub: `+${f.awardPoints}`, mood: 'first', talk: false }
+    return { label: 'Right', sub: `+${f.awardPoints}${f.duel ? ' · you win the duel' : ''}`, mood: 'first', talk: false }
   }
   const shut = !f.armed && (isFamily(m, 'answer') || m === 'verdict:hold')
 
@@ -616,7 +773,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
           : f.deltaMs !== undefined
             ? `+${f.deltaMs} ms`
             : isFamily(m, 'answer')
-              ? 'Someone else is answering'
+              ? f.rival ? `${f.rival} is answering` : 'Someone else is answering'
               : '',
       mood: 'barred',
       talk: false,
@@ -630,12 +787,12 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   return { label: 'Wait', sub: 'The host has not armed yet', mood: 'waiting', talk: false }
 }
 
-function verdict(a: Award): Omit<Phone, 'react'> {
+function verdict(a: Award, duel?: boolean): Omit<Phone, 'react'> {
   const miss = isPenalty(a)
   const points = a.points === 0 ? '' : `${a.points > 0 ? '+' : '−'}${Math.abs(a.points)} · `
   return {
     label: a.name,
-    sub: points + (miss ? 'wrong, rebound opening' : 'right'),
+    sub: points + (miss ? 'wrong, rebound opening' : duel ? 'wins the duel' : 'right'),
     mood: 'verdict',
     talk: false,
     tone: miss ? 'penalised' : 'awarded',
@@ -691,7 +848,7 @@ function titleCard(state: State, blockAt: number | null, blocking: boolean): Tit
     place: blockAt === null ? 'only' : blockAt > 0 ? 'next' : 'first',
     stakes: ready ? ready.stakes ?? null : block ? blockStakes(state, block) : null,
     running: s ? s.blocks.map((b, i) => ({ title: introductionFor(b.game).title, state: i < s.at ? 'done' : i === s.at ? 'now' : 'ahead' })) : null,
-    cast: castOf(state),
+    cast: titleCastOf(state),
     ready: readyAsked(state) ? readyCount(state, ready?.lobby?.ready ?? []) : null,
     waits: titleWaits(state, blockAt, blocking),
   }
@@ -702,7 +859,7 @@ function readyCount(state: State, ready: string[]): { count: number; of: number 
   return { count: here.filter((p) => ready.includes(p.id)).length, of: here.length }
 }
 
-function castOf(state: State): CastGroup[] {
+function titleCastOf(state: State): CastGroup[] {
   const mg = state.minigame
   const ready = mg?.phase === 'ready' ? mg.lobby?.ready ?? [] : []
   const member = (p: Player, role?: string): CastMember =>
@@ -820,10 +977,10 @@ export function scoresOf(state: State): ScoresWall | null {
       moved: placeBefore !== null && placeAfter !== null ? placeBefore - placeAfter : 0,
     }
   }).sort((a, b) => b.before - a.before)
-  return { id: beat.id, at: beat.at, title: `After ${introductionFor(beat.game).title}`, rows, call: callOf(beat, rows) }
+  return { id: beat.id, at: beat.at, title: `After ${introductionFor(beat.game).title}`, rows, call: scoresCallOf(beat, rows) }
 }
 
-function callOf(beat: ScoresBeat, rows: ScoresRow[]): ScoresCall {
+function scoresCallOf(beat: ScoresBeat, rows: ScoresRow[]): ScoresCall {
   if (Object.keys(beat.gains).length === 0) return { kind: 'result', winners: beat.winners.map((w) => w.name), keys: beat.winners.map((w) => w.key) }
   if (rows.every((r) => r.after === 0)) return { kind: 'state', text: 'All level' }
   const topOf = (score: (r: ScoresRow) => number) => rows.filter((r) => score(r) === Math.max(...rows.map(score)))
@@ -872,6 +1029,10 @@ function scoresWallOf(state: State, local: Local): Wall {
     milestone: null,
     countdown: null,
     takeover: null,
+    bill: null,
+    call: null,
+    beams: null,
+    chip: null,
   }
   return { ...wall, light: lightOf(wall, local) }
 }

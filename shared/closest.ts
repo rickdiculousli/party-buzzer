@@ -1,6 +1,5 @@
-import type { ScoreKey, State } from './protocol.ts'
+import type { State } from './protocol.ts'
 import { pickers } from './choice.ts'
-import { scoreKey } from './scoring.ts'
 
 export function allGuessed(state: State): boolean {
   const who = pickers(state)
@@ -19,15 +18,6 @@ export function closestTimes(guesses: number): { truthAt: number; lightAt: numbe
   const lightAt = truthAt + r.slideMs
   const stampAt = lightAt + r.tadaMs / 2
   return { truthAt, lightAt, stampAt, doneAt: stampAt + r.stampMs }
-}
-
-export function scoresBeforeClosest(state: State): Record<ScoreKey, number> {
-  const scores = { ...state.scores }
-  for (const [id, points] of Object.entries(state.round.paid ?? {})) {
-    const key = scoreKey(state, id)
-    scores[key] = (scores[key] ?? 0) - points
-  }
-  return scores
 }
 
 const WILD = 2

@@ -137,6 +137,19 @@ test('players see mirrored fragments only when the mirror is on', () => {
   assert.equal(on.round.answer, 'gold')
 })
 
+test('a phone learns the answer is on the board without learning the answer', () => {
+  const { state, hub, conn } = rig()
+  const phone = conn('player')
+  hub.handle(phone, { t: 'hello', role: 'player', name: 'Ada' })
+  assert.equal(hub.viewFor(phone).round.answerShown, false)
+
+  state.round.answer = 'The Treaty of Westphalia'
+  const view = hub.viewFor(phone)
+  assert.equal(view.round.answerShown, true)
+  assert.equal(view.round.answer, undefined)
+  assert.equal(JSON.stringify(view).includes('Westphalia'), false)
+})
+
 test('the unspoken remainder never reaches a phone, mirror or no mirror', () => {
   const { state, hub, conn } = rig()
   const phone = conn('player')
@@ -672,8 +685,8 @@ test('a fresh setlist over a retained verdict or choice reveal shows only the in
 
     const wall = wallOf(board, local)
     assert.deepEqual(wall.arrival, { kind: 'introduction', ...introductionFor('quizbowl'), detail: '2 questions', next: false })
-    for (const lane of ['hero', 'clue', 'nominations', 'faceoff', 'call', 'finale', 'next',
-      'unanswered', 'transcript', 'award', 'value', 'choices'] as const) {
+    for (const lane of ['hero', 'clue', 'nominations', 'faceoff', 'prompt', 'finale', 'next',
+      'call', 'transcript', 'award', 'value', 'choices'] as const) {
       assert.equal(wall[lane], null, `${leftover}: ${lane}`)
     }
     assert.equal(wall.timeline, false)
