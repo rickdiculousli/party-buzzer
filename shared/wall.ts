@@ -986,9 +986,10 @@ export function scoresOf(state: State): ScoresWall | null {
 function scoresCallOf(beat: ScoresBeat, rows: ScoresRow[]): ScoresCall {
   if (Object.keys(beat.gains).length === 0) return { kind: 'result', winners: beat.winners.map((w) => w.name), keys: beat.winners.map((w) => w.key) }
   if (rows.every((r) => r.after === 0)) return { kind: 'state', text: 'All level' }
+  if (rows.every((r) => r.after <= 0)) return { kind: 'state', text: 'Nobody above zero' }
   const topOf = (score: (r: ScoresRow) => number) => rows.filter((r) => score(r) === Math.max(...rows.map(score)))
   const now = topOf((r) => r.after)
-  const was = rows.every((r) => r.before === 0) ? [] : topOf((r) => r.before)
+  const was = rows.every((r) => r.before <= 0) ? [] : topOf((r) => r.before)
   if (now.length > 1) {
     return { kind: 'tie', names: now.map((r) => r.name), keys: now.map((r) => r.key), fresh: was.length !== now.length || was.some((r) => !now.includes(r)) }
   }

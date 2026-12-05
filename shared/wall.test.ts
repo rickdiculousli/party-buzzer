@@ -1716,6 +1716,8 @@ test('the call is a new leader, else a tie at the top, else the biggest climb, e
   assert.deepEqual(scoresOf(five)!.call, { kind: 'climb', name: 'Dee', keys: ['d'], to: 2 }, 'a tie for the biggest climb goes to the higher finisher')
   assert.deepEqual(call({ a: 900, b: 500, c: 300, d: 0 }, { b: 100 }), { kind: 'state', text: 'Ada leads by 400' })
   assert.deepEqual(call({ a: 0, b: 0, c: 0, d: 0 }, { a: 100, b: -100 }), { kind: 'state', text: 'All level' })
+  assert.deepEqual(call({ a: 0, b: -100, c: -200, d: -200 }, { b: -100 }), { kind: 'state', text: 'Nobody above zero' }, 'a top at zero is no leader')
+  assert.deepEqual(call({ a: 100, b: -100, c: 0, d: 0 }, { a: 100 }), { kind: 'leader', names: ['Ada'], keys: ['a'] }, 'the first leader above zero after a board at or below zero')
   assert.deepEqual(call({ a: 900, b: 500, c: 300, d: 0 }, {}, [{ key: 'b', name: 'Bo' }]), { kind: 'result', winners: ['Bo'], keys: ['b'] }, 'no gains: the result, standings unchanged')
   const twins = beaten({ a: 900, b: 500, c: 300, d: 0 }, {}, [{ key: 'b', name: 'Bo' }])
   twins.players[2]!.name = 'Bo'
