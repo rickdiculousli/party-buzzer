@@ -92,9 +92,10 @@ export function DeskGo({ state, moves, card, meter, send, extras, asleep, offlin
   const also = moves.also.filter((s) => s !== wrong)
   const first = !offline && !go && !moves.wait
   const refusal = go?.refusal
+  const echo = !!refusal && said === REFUSAL_TEXT[refusal]
   const line = offline ? ''
-    : said ?? message ?? (refusal ? '' : asleep && go ? 'Asleep for 0.6 s, so a double tap cannot skip this.' : noBoard ? 'No board open yet: phones join from the QR it shows.' : card.then)
-  const warn = !offline && (!!said || !!message)
+    : (echo ? null : said) ?? message ?? (refusal ? '' : asleep && go ? 'Asleep for 0.6 s, so a double tap cannot skip this.' : noBoard ? 'No board open yet: phones join from the QR it shows.' : card.then)
+  const warn = !offline && ((!!said && !echo) || !!message)
   const row = (cls: string) => (
     <div class={cls} data-desk="also">
       {also.map((s) => <Step key={s.id} step={s} moves={moves} send={send} refuse={refuse} off={offline} />)}
@@ -111,7 +112,7 @@ export function DeskGo({ state, moves, card, meter, send, extras, asleep, offlin
     <section class="desk-go" data-desk="go">
       <Card state={state} card={card} meter={meter} offline={offline} lostFor={lostFor} now={now} />
       {go && refusal ? (
-        <div class="desk-plate" data-desk="plate">
+        <div class={echo ? 'desk-plate is-warn' : 'desk-plate'} role={echo ? 'status' : undefined} data-desk="plate">
           <b>{go.label} is off</b>
           <span>{REFUSAL_TEXT[refusal]}</span>
         </div>

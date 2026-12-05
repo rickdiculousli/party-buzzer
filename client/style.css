@@ -1497,6 +1497,8 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-plate { height: 6rem; flex: none; border: 1px dashed var(--rule); border-radius: var(--r-md); padding: var(--s3) var(--s4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s1); text-align: center; background: color-mix(in oklab, var(--panel) 60%, transparent); }
 .desk-plate b { font: 600 var(--t-xs)/1.2 var(--mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--dim); }
 .desk-plate span { color: var(--dim); font-size: var(--t-sm); }
+.desk-plate.is-warn { border: 1px solid var(--tungsten); background: #241703; }
+.desk-plate.is-warn :is(b, span) { color: var(--tungsten); }
 .desk-plate em { font-style: normal; color: var(--cyan); white-space: nowrap; }
 .desk-then { margin: 0; flex: none; height: 2.5rem; overflow: hidden; color: var(--paper); font-size: var(--t-sm); line-height: 1.25rem; }
 .desk-then.is-warn { display: flex; align-items: center; color: var(--tungsten); border: 1px solid var(--tungsten); border-radius: var(--r-sm); padding: 0 var(--s3); background: #241703; }
