@@ -1997,7 +1997,9 @@ folds, leave the cards at the seats. The pairs at the seats keep clear of both
 of those places from the moment they are shown. The pot slides to them a beat later,
 and their stack counts up and takes a brass "+N" stamp when the chips land, not when the
 frame arrives. A split pot names both winners; side pots name each winner
-with their amount at the stack's size. Board cards that do not play dim
+with their amount at the stack's size, and under the main line ("Two pair
++940") each other pot's winner reads in the same order, "Bo · Two pair +520":
+the name in the player's colour, a middle dot, the hand, the amount. Board cards that do not play dim
 hard; of the five that play, the cards whose rank repeats (a pair, two
 pair, trips, a full house, quads) lift highest with a gold rim and the
 kickers lift half as far with a thinner rim, and with no repeat (high card, a
