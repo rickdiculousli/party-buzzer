@@ -90,6 +90,7 @@ test('each undo step is named past tense, object, amount', () => {
   snap.setlist = { blocks, at: 0, done: 0 }
   s.setlist = { blocks, at: 1, done: 0 }
   assert.equal(named({ a: 'next' }), 'Ended block 1 · Trivia', 'a Next that closed a block is named by the block, since the scores and the next title card stand on the screen')
+  assert.equal(named({ a: 'closeMinigame' }), 'Ended block 1 · Trivia', 'and so is the close of a match that ended its block')
   assert.equal(named({ a: 'timeUp' }), 'Time up')
   assert.equal(named({ a: 'rebound' }), 'Reopened')
   assert.equal(named({ a: 'settleChoice', correct: 0 }), 'Settled the question')
