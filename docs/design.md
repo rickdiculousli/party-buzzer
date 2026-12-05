@@ -1320,9 +1320,9 @@ only brass on the wall, plates carry colour with less light than the name,
 and the running order is the quietest thing: small, unlit, above the name.
 Nothing off the path moves: the join code does not pulse while the card is up.
 
-**Entrance.** Three beats when the card's block changes: the name lands first
-with `Letters` (`fx-cascade`, from `--title-name-at`) while the running order
-and eyebrow fade in place; the goal and stakes rise under it; the cast rises
+**Entrance.** Three beats when the card's block changes: the name lands first,
+whole and on the axis (`fx-zoom`, from `--title-name-at`), while the running
+order and eyebrow fade in place; the goal and stakes rise under it; the cast rises
 from the axis outward from `--title-cast-at`, `--title-cast-step` apart, and
 the foot follows the last plate. A state update, or the match opening under a
 card already up, does not replay it: the cast regroups into its sides in

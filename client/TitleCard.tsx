@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { isMinigameId, type State } from '../shared/protocol.ts'
 import type { CastGroup, CastMember, RunningEntry, TitleCard as Card } from '../shared/wall.ts'
 import { MINIGAMES, type TitleParts } from './minigames.tsx'
-import { Letters, reduced } from './fx.tsx'
+import { reduced } from './fx.tsx'
 import { colorForPlayer } from './ui.ts'
 import { playSpaced } from './sound.ts'
 
@@ -75,9 +75,7 @@ function Shown({ state, card, live, still }: { state: State; card: Card; live: b
       {card.running ? <Running running={card.running} class={fx('title-running', 'fx-fade')} /> : <span />}
       <div class="title-card__body">
         <p class={fx('title-card__eyebrow', 'fx-fade')}>{eyebrowOf(card)}</p>
-        <h2 class="title-card__name" data-review-id="board:title-name">
-          <Letters text={card.title} class={entering ? 'fx-cascade' : ''} />
-        </h2>
+        <h2 class={fx('title-card__name', 'fx-zoom')} data-review-id="board:title-name">{card.title}</h2>
         <p class={fx('title-card__goal', 'fx-rise')}>{card.goal}</p>
         {card.stakes && <p class={fx('chip title-card__stakes', 'fx-rise')} data-review-id="board:title-stakes">{card.stakes}</p>}
         {Under && <div class={fx('title-card__part', 'fx-rise')}><Under state={state} card={card} /></div>}

@@ -217,7 +217,7 @@
 .title-card__tally { font-size: 1.25em; }
 .title-card__count + .title-card__wait::before { content: '·'; margin-right: 0.6em; color: var(--dim); }
 
-.title-card.is-entering .title-card__name .fx-word > span { animation-delay: calc(var(--title-name-at) + var(--i) * var(--fx-stagger)); }
+.title-card.is-entering .title-card__name { animation-delay: var(--title-name-at); }
 .title-card.is-entering .title-card__goal { animation-delay: calc(var(--title-name-at) + 320ms); }
 .title-card.is-entering .title-card__stakes { animation-delay: calc(var(--title-name-at) + 400ms); }
 .title-card.is-entering .title-card__part { animation-delay: calc(var(--title-name-at) + 460ms); }
