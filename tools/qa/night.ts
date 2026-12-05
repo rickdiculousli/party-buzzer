@@ -9,7 +9,7 @@ import { startServer } from '../../server/index.ts'
 import { connect, type Conn } from '../conn.ts'
 import { contactSheet } from './sheet.ts'
 import { CAPTURE_MARK, emptiable } from './out.ts'
-import type { HostAction, SetlistBlock, State } from '../../shared/protocol.ts'
+import type { HostAction, PokerInput, SetlistBlock, SketchInput, State } from '../../shared/protocol.ts'
 import { scoresLeft } from '../../shared/wall.ts'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
@@ -21,7 +21,7 @@ const [boardW, boardH] = (flag('board') ?? '1920x1080').split('x').map(Number)
 const [phoneW, phoneH] = (flag('phone') ?? '390x844').split('x').map(Number)
 
 if (args.includes('--help')) {
-  console.log('usage: node tools/qa/night.ts [--out dir] [--only manual,auto,doors] [--board 1920x1080] [--phone 390x844] [--no-build]')
+  console.log('usage: node tools/qa/night.ts [--out dir] [--only manual,auto,doors,handover] [--board 1920x1080] [--phone 390x844] [--no-build]')
   process.exit(0)
 }
 
@@ -128,6 +128,7 @@ try {
   }
 
   type Target = [label: string, page: Page]
+  const CAST_GAP = 45
   const SETTLE = 2400
   const id = (stage: string) => `${String(++n).padStart(2, '0')}-${stage}`
   const shot = async (stage: string, ...targets: Target[]) => {
@@ -152,6 +153,40 @@ try {
       await contactSheet(browser, { out: join(out, `${name}.${label}.film.png`), cols: label === 'board' ? 4 : 8, width: 1920, frames: frames.get(label)! })
     }
     console.log(`  ${name}  film ${targets.map(([l]) => l).join(' ')} (${frames.get(targets[0][0])!.length} frames)`)
+  }
+
+  const cast = async (stage: string, before: number, after: number, mark: () => void, ...targets: Target[]) => {
+    const name = id(stage)
+    mkdirSync(join(out, name))
+    const taken = await Promise.all(targets.map(async ([label, page]) => {
+      const cdp = await page.context().newCDPSession(page)
+      const frames: { at: number; data: string }[] = []
+      cdp.on('Page.screencastFrame', (f) => {
+        frames.push({ at: (f.metadata.timestamp ?? 0) * 1000, data: f.data })
+        void cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {})
+      })
+      await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 80, everyNthFrame: 1 })
+      return { label, cdp, frames }
+    }))
+    await sleep(before)
+    const zero = Date.now()
+    mark()
+    await sleep(after)
+    for (const { label, cdp, frames } of taken) {
+      await cdp.send('Page.stopScreencast')
+      await cdp.detach()
+      const kept: { caption: string; img: string }[] = []
+      let last = -Infinity
+      for (const f of frames) {
+        const t = Math.round(f.at - zero)
+        if (t < -before || t - last < CAST_GAP) continue
+        last = t
+        writeFileSync(join(out, name, `${label}.${t < 0 ? 'm' : 'p'}${String(Math.abs(t)).padStart(5, '0')}.jpg`), Buffer.from(f.data, 'base64'))
+        kept.push({ caption: `t=${t}ms`, img: `data:image/jpeg;base64,${f.data}` })
+      }
+      await contactSheet(browser, { out: join(out, `${name}.${label}.cast.png`), cols: label === 'board' ? 5 : 10, width: 2400, frames: kept })
+      console.log(`  ${name}  cast ${label} (${kept.length} of ${frames.length} paints)`)
+    }
   }
 
   const B: Target = ['board', board]
@@ -371,6 +406,93 @@ try {
     await sleep(900)
     await shot('auto-last-question', B, R)
     act({ a: 'setAutoplay', on: false, nextSec: 5, buzzSec: 10, reboundSec: 2, introSec: 12 })
+  }
+
+  if (only?.includes('handover')) {
+    const kick = (name: string) => act({ a: 'kick', playerId: host.state()!.players.find((p) => p.name === name)!.id })
+    kick('Nia')
+    kick('Zed')
+    act({ a: 'setSetlist', blocks: [
+      trivia(1),
+      { game: 'tug', options: { durationSec: 10, value: 700 }, count: 1 },
+      { game: 'sketch', options: { drawSec: 30, drawers: 1 }, count: 1 },
+      { game: 'poker', options: { stack: 100, bigBlind: 20, levelMin: 1, shotSec: 5 }, count: 1 },
+      trivia(1),
+    ] })
+    const playing = (matchId: string) => {
+      const mg = host.state()?.minigame
+      return mg?.matchId === matchId && mg.phase !== 'results'
+    }
+    const plays: Record<string, (matchId: string) => Promise<unknown>> = {
+      tug: () => pull(['Ada', 'Bo', 'Cy'], 7),
+      sketch: async (matchId) => {
+        let seq = Date.now()
+        let ticks = 0
+        while (playing(matchId)) {
+          const frames = [...bots.values()].map((conn) => ({ conn, f: conn.frame() }))
+          const word = frames.map(({ conn, f }) => (f?.role === 'player' && f.id === 'sketch' && f.drawer === conn.playerId ? f.word : null)).find(Boolean)
+          for (const [i, { conn, f }] of frames.entries()) {
+            if (f?.role !== 'player' || f.id !== 'sketch' || f.matchId !== matchId) continue
+            const send = (input: Record<string, unknown>) => conn.send({ t: 'minigameInput', matchId, seq: seq++, input: { ...input, at: conn.now() } as SketchInput })
+            if (f.drawer === conn.playerId) {
+              if (f.step === 'choosing' && f.choices.length) send({ kind: 'pickWord', index: 0 })
+              else if (f.step === 'drawing' && ticks % 3 === 0) send({ kind: 'stroke', points: Array.from({ length: 12 }, (_, k) => [0.2 + k * 0.05, 0.3 + 0.2 * Math.sin(k + ticks)]) })
+            } else if (word && f.step === 'drawing' && !f.correct.some((c) => c.player === conn.playerId) && ticks > 8 + i * 6) send({ kind: 'guess', text: word })
+          }
+          ticks++
+          await sleep(400)
+        }
+      },
+      poker: async (matchId) => {
+        let seq = Date.now()
+        while (playing(matchId)) {
+          for (const conn of bots.values()) {
+            const f = conn.frame()
+            if (f?.role !== 'player' || f.id !== 'poker' || f.matchId !== matchId || !f.legal) continue
+            conn.send({ t: 'minigameInput', matchId, seq: seq++, input: { kind: f.legal.canAllIn ? 'allIn' : f.legal.canCheck ? 'check' : 'call', at: conn.now() } as PokerInput })
+          }
+          await sleep(400)
+        }
+      },
+    }
+    const enter = async () => {
+      await sleep(600)
+      const arrival = host.state()!.arrival
+      if (arrival?.kind === 'introduction') act({ a: 'closeArrival', arrivalId: arrival.id })
+    }
+    await enter()
+    act({ a: 'arm' })
+    await opened()
+    press('Ada', 300)
+    await until((s) => s.round.phase === 'LOCKED')
+    act({ a: 'correct' })
+    await sleep(1800)
+    await shot('quiz-before-match', B, R)
+    act({ a: 'next' })
+    await sleep(6000)
+    for (const game of ['tug', 'sketch', 'poker'] as const) {
+      await enter()
+      const block = host.state()!.setlist!.blocks.find((b) => b.game === game)!
+      act({ a: 'prepareMinigame', id: game, options: block.options })
+      await until((s) => s.minigame?.id === game && s.minigame.phase === 'ready')
+      await sleep(SETTLE)
+      const seen = game === 'tug' ? [B, R] : [B]
+      await cast(`${game}-open`, 400, 2400, () => act({ a: 'startMinigame' }), ...seen)
+      await plays[game](host.state()!.minigame!.matchId)
+      await until((s) => s.minigame?.phase === 'results', 150000)
+      await sleep(3000)
+      await shot(`${game}-result`, ...seen)
+      await cast(`${game}-close`, 400, 4200, () => act({ a: 'closeMinigame' }), ...seen)
+      if (game === 'tug') rick.cut()
+    }
+    await rick.restore()
+    await sleep(6000)
+    await shot('quiz-title-after-match', B)
+    await enter()
+    act({ a: 'arm' })
+    await opened()
+    await sleep(600)
+    await shot('quiz-after-match', B)
   }
 
   if (want('doors')) {

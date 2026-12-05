@@ -886,6 +886,7 @@ export function titleFor(state: State, m: Moment): TitleCard | null {
 }
 
 export const SCORES_SCHEDULE = { rows: 700, count: 400, climb: 1300, call: 2900 }
+export const HANDOVER = { narrow: 300, cross: 400, leave: 150, dim: 300, rise: 400, drop: 200, phone: 200 }
 export const SCORES_COUNT = { span: 1500, min: 300, max: 800 }
 
 export type ScoresStep = 'rows' | 'count' | 'climb' | 'call'
@@ -909,9 +910,11 @@ export type ScoresCall =
   | { kind: 'state'; text: string }
   | { kind: 'result'; winners: string[]; keys: string[] }
 
-export type ScoresWall = { id: string; at: number; title: string; rows: ScoresRow[]; call: ScoresCall }
+export type ScoresWall = { id: string; at: number; lead: number; title: string; rows: ScoresRow[]; call: ScoresCall }
 
-type ScoresClock = Pick<ScoresBeat, 'gains' | 'still'>
+type ScoresClock = Pick<ScoresBeat, 'gains' | 'still' | 'match'>
+
+export const scoresLead = (beat: { match?: true }): number => (beat.match ? HANDOVER.dim + HANDOVER.rise : 0)
 
 export const countSlotMs = (gainers: number) =>
   Math.round(Math.min(SCORES_COUNT.max, Math.max(SCORES_COUNT.min, SCORES_COUNT.span / Math.max(1, gainers))))
@@ -922,7 +925,7 @@ const stepsOf = (beat: ScoresClock): ScoresStep[] =>
   Object.keys(beat.gains).length === 0 ? ['rows', 'call'] : beat.still ? ['rows', 'count', 'call'] : ['rows', 'count', 'climb', 'call']
 
 const stepMs = (beat: ScoresClock, step: ScoresStep) =>
-  SCORES_SCHEDULE[step] + (step === 'count' ? gainersOf(beat) * countSlotMs(gainersOf(beat)) : 0)
+  SCORES_SCHEDULE[step] + (step === 'count' ? gainersOf(beat) * countSlotMs(gainersOf(beat)) : step === 'rows' ? scoresLead(beat) : 0)
 
 export function scoresStep(beat: ScoresClock, elapsedMs: number): { step: ScoresStep | 'over'; until: number } {
   let until = 0
@@ -977,7 +980,7 @@ export function scoresOf(state: State): ScoresWall | null {
       moved: placeBefore !== null && placeAfter !== null ? placeBefore - placeAfter : 0,
     }
   }).sort((a, b) => b.before - a.before)
-  return { id: beat.id, at: beat.at, title: `After ${introductionFor(beat.game).title}`, rows, call: scoresCallOf(beat, rows) }
+  return { id: beat.id, at: beat.at, lead: scoresLead(beat), title: `After ${introductionFor(beat.game).title}`, rows, call: scoresCallOf(beat, rows) }
 }
 
 function scoresCallOf(beat: ScoresBeat, rows: ScoresRow[]): ScoresCall {
