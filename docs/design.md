@@ -1305,7 +1305,9 @@ on top, the chat under it, the small join code at the foot.
   Cyan belongs to the clock alone.
   A plate's size follows how many rows have landed, not how many players are
   in the room (`plateStep`): large to six rows, mid to nine, then dense, where
-  the place and the time drop out. All plates step down together. The rail
+  the place and the time drop out and the plates' brass edges step down to a
+  hairline, so a full stack never outweighs the drawing or the holdout. All
+  plates step down together. The rail
   takes the room of its rows and the chat takes the rest. The last row names
   who is still guessing (`.is-rest`, chalk on `--panel`); two or fewer stand
   in their colours on a row of the first plate's height however many plates
