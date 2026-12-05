@@ -451,7 +451,7 @@ desk's other question: for every state of the night, the go, the one step that m
 it forward (`primary`), the room's action when the host has none (`wait`), the
 other legal steps (`also`), and in a minigame's ready phase who has not
 readied (`unready`), listed only when phones are asked to ready up
-(`readyAsked`, the rule the phone's Ready button uses). Each step carries the exact message the desk sends and,
+(`readyAsked` in `shared/legality.ts`, the rule the phone's Ready button uses). Each step carries the exact message the desk sends and,
 from `refuses`, the reason the server would refuse it, so the desk dims a
 button and says why before a press. It never decides legality itself:
 `refuses(startMinigame)` asks each minigame's start rule (`START_RULES`, the

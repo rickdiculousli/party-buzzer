@@ -1,5 +1,5 @@
 import { isMinigameId, isPenalty, type ClientMsg, type HostAction, type ScoreKey, type State } from './protocol.ts'
-import { refuses, type Refusal } from './legality.ts'
+import { readyAsked, refuses, type Refusal } from './legality.ts'
 import { finaleStep, finaleTiers, momentOf } from './wall.ts'
 import { setlistSpent } from './recap.ts'
 
@@ -19,11 +19,6 @@ export type Moves = {
   wait?: { title: string; sub: string }
   also: Go[]
   unready: string[]
-}
-
-export function readyAsked(state: State): boolean {
-  const session = state.minigame
-  return state.autoplay.on && session?.phase === 'ready' && session.id !== 'poker'
 }
 
 export function eligibleForDuel(state: State) {

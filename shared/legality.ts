@@ -40,6 +40,11 @@ export function lobbyStartable(lobby: MinigameLobby, connected: PlayerId[]): Ref
 
 const twoOrMore = (_lobby: MinigameLobby, connected: PlayerId[]): Refusal | null => connected.length < 2 ? 'too-few-players' : null
 
+export function readyAsked(state: State): boolean {
+  const session = state.minigame
+  return state.autoplay.on && session?.phase === 'ready' && session.id !== 'poker'
+}
+
 export const START_RULES: Partial<Record<MinigameId, (lobby: MinigameLobby, connected: PlayerId[]) => Refusal | null>> = {
   ink: lobbyStartable,
   sketch: twoOrMore,
