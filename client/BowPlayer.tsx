@@ -4,7 +4,7 @@ import { aimFromDrag, bowSlot, canBowShoot, drawTicks, fullDrawPx, hardStop, loo
 import { bowShape } from './bow-shape.ts'
 import { reduced } from './fx.tsx'
 import { haptic, tick } from './haptics.ts'
-import { NEXT_ONE, WATCHING, waitingLine, watching } from './match-words.ts'
+import { NEXT_ONE, scoreless, WATCHING, waitingLine, watching } from './match-words.ts'
 import { MatchResult } from './MatchResult.tsx'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { PlayerBar } from './PlayerBar.tsx'
@@ -180,7 +180,7 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
   return (
     <main class={spectator && session.phase !== 'results' ? 'bow-phone is-watching' : 'bow-phone'} style={{ '--bow-color': colorForPlayer(state, playerId ?? '') }}>
       <PlayerBar state={state} playerId={playerId} connected={connected} score={mine?.player.score ?? state.scores[scoreKey(state, playerId ?? '')] ?? 0} />
-      {session.phase === 'results' ? <MatchResult state={state} playerId={playerId} frame={frame} /> : <>
+      {session.phase === 'results' ? <MatchResult state={state} playerId={playerId} frame={frame} headline={scoreless(state) ? 'No hits' : undefined} /> : <>
         <header class="bow-phone__instructions">
           <strong>{verdict?.text
             ? <span key={verdict.n} class={verdict.short ? 'bow-phone__verdict fx-pop is-short' : verdict.hit ? 'bow-phone__verdict fx-pop' : 'bow-phone__verdict fx-pop is-miss'}>{verdict.text}</span>

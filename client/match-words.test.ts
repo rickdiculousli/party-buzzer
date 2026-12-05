@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { matchPlace, tugVerdict, waitingLine, watching } from './match-words.ts'
+import { matchPlace, scoreless, tugVerdict, waitingLine, watching } from './match-words.ts'
 import { newState } from '../server/state.ts'
 import type { MinigameState } from '../shared/protocol.ts'
 
@@ -69,4 +69,12 @@ test('a Tug ending read from results alone names a single winning team, else the
   assert.deepEqual(tugVerdict(teams, null), { text: 'Reds wins', color: '#e33' })
   teams.players = teams.players.map((p) => ({ ...p, teamId: p.id === 'a' || p.id === 'c' ? 'red' : 'blue' }))
   assert.deepEqual(tugVerdict(teams, 'c'), { text: 'Your side lost the pull' })
+})
+
+test('a match where nobody scored has no places', () => {
+  const none = room({ phase: 'results', results: [{ playerId: 'a', points: 0, shots: 4 }, { playerId: 'b', points: 0, shots: 2 }] })
+  assert.equal(matchPlace(none, 'a'), null)
+  assert.equal(scoreless(none), true)
+  assert.equal(scoreless(room({ phase: 'results', results: [{ playerId: 'a', points: 10, shots: 1 }, { playerId: 'b', points: 0, shots: 1 }] })), false)
+  assert.equal(scoreless(room({ phase: 'playing' })), false)
 })

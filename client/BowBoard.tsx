@@ -3,7 +3,7 @@ import type { MinigameFrame } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
 import { MatchClock, MatchCount, lastSecond } from './MatchClock.tsx'
-import { matchPlace } from './match-words.ts'
+import { matchPlace, scoreless } from './match-words.ts'
 import { matchFrame } from './minigame-info.ts'
 import { colorForPlayer, playerName } from './ui.ts'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
@@ -258,12 +258,13 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
   if (session.phase === 'results') return (
     <main class="bow-results">
       <p class="eyebrow">Bow results</p>
+      {scoreless(state) && <p class="bow-results__none">No hits</p>}
       <ol class="bow-results__list">
         {session.results?.map((result, index) => {
-          const place = matchPlace(state, result.playerId)?.place ?? index + 1
+          const place = scoreless(state) ? null : matchPlace(state, result.playerId)?.place ?? index + 1
           return (
             <li key={result.playerId} class={place === 1 ? 'is-first' : undefined}>
-              <span>{place}. {playerName(state, result.playerId)}</span>
+              <span>{place && `${place}. `}{playerName(state, result.playerId)}</span>
               <strong>{result.points}</strong>
             </li>
           )

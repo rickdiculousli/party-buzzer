@@ -104,3 +104,4 @@
 .bow-hit__clank > .fx-burst { font-size: 0.5em; --fx-amp: 2em; --fx-dur: 500ms; }
 .bow-hit__sparks > .fx-burst { font-size: 0.5em; --fx-amp: 4em; --fx-dur: 700ms; }
 .bow-results__list:has(.is-first) li:not(.is-first) { color: var(--chalk-rest); }
+.bow-results__none { margin: 0 0 var(--s3); font: 600 var(--t-xl)/1 var(--display); }

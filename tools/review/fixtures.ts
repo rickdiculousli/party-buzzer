@@ -481,6 +481,12 @@ export function makeReviewScenarios(): ReviewScenario[] {
     const frame = { id: 'tug' as const, matchId: session.matchId, tick: world.tick, serverTime: NOW }
     return Object.fromEntries(session.participants.map((playerId) => [playerId, { ...frame, role: 'player', ...tug.playerFrame(world, playerId, clock) } as MinigameFrame]))
   }
+  const bowScoreless = () => {
+    const state = matchState('bow', 'results')
+    state.minigame!.results = state.minigame!.results!.map((r, i) => ({ ...r, points: 0, shots: 6 - (i % 3) }))
+    state.scores = Object.fromEntries(state.players.map((p) => [p.id, 0]))
+    return state
+  }
   const RESULT_PHONES = { ada: 'Ada, winner', hana: 'Hana, no points', ivo: 'Ivo, watching' }
   const matchScenarios = (['bow', 'tank', 'tug', 'poker'] as const).flatMap((id) => {
     const results = matchState(id, 'results')
@@ -508,6 +514,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
           : id === 'tug' ? withPhones(resultsScenario, { ada: 'Ada, winning side', bo: 'Bo, losing side', ivo: 'Ivo, watching' }, tugEnd(results))
           : withPhones(resultsScenario, RESULT_PHONES),
       ]),
+      ...(id === 'bow' ? [withPhones(build('bow-results-none', 'Bow results, nobody hit', bowScoreless(), at()), { ada: 'Ada, no hits' })] : []),
     ]
   })
 

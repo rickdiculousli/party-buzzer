@@ -18,6 +18,8 @@ export function waitingLine(state: State, playerId: PlayerId | null, now: number
   return session.lobby?.ready.includes(playerId ?? '') ? 'Waiting for the others' : 'Tap Ready when you are set'
 }
 
+export const scoreless = (state: State) => !!state.minigame?.results?.length && !state.minigame.results.some((r) => r.points > 0)
+
 export function matchPlace(state: State, playerId: PlayerId | null): { place: number; of: number } | null {
   const session = state.minigame
   const results = session?.results ?? []
@@ -27,6 +29,7 @@ export function matchPlace(state: State, playerId: PlayerId | null): { place: nu
   const best = new Map<string, number>()
   for (const r of results) best.set(unit(r.playerId), Math.max(best.get(unit(r.playerId)) ?? -Infinity, r.points))
   const points = [...best.values()]
+  if (Math.max(...points) <= 0) return null
   return { place: 1 + points.filter((p) => p > mine.points).length, of: points.length }
 }
 

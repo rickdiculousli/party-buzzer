@@ -220,6 +220,7 @@ test('review scenarios cover the main board and phone moments', async () => {
     'bow-last5',
     'bow-time',
     'bow-results',
+    'bow-results-none',
     'tank-ready',
     'tank-play',
     'tank-last5',
