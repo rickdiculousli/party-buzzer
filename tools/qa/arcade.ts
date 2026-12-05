@@ -340,7 +340,7 @@ try {
     if (game === 'tug') await whilePlaying('taps', () => tapTug('phone360', 3000, 6))
 
     const left = () => session.endsAt! - host.now()
-    if (host.state()?.minigame?.phase === 'playing' && left() > 5200) await sleep(left() - 5000)
+    if (host.state()?.minigame?.phase === 'playing' && left() > 5200) await sleep(left() - 4600)
     if (host.state()?.minigame?.phase === 'playing') await shot('last-5', ['board1080', 'board720', 'phone360'])
     if (host.state()?.minigame?.phase === 'playing' && left() > 900) await sleep(left() - 700)
     if (host.state()?.minigame?.phase === 'playing') await shot('last-1', ['board1080', 'phone360'])
