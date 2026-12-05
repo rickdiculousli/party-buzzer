@@ -165,7 +165,16 @@ message from that socket except `hello` and `ping`. The Hub remembers removed
 ids in memory: a `hello` carrying one binds the socket and sends state without
 seating the player, unless it carries `rejoin`, which the phone sets only from
 its join screen. `bump` in `shared/scoring.ts` scores only a key on the roster
-(a player or a team), so no path can score a removed player. A compound setting
+(a player or a team), so no path can score a removed player. `kick` takes the
+player off the roster and their score, and leaves every running record alone,
+so until it ends a removed player still holds: their place in the current buzz
+order (`round.order`, which a verdict can still name in `round.award` while
+scoring zero), a duel seat (`duel.seated` and `round.buzzable`, until the duel
+is resolved or cancelled; an unseated nominee's pool entry stays, and
+`willSeat` skips it because only connected roster players are eligible), and
+their seat in a running match (`minigame.participants` and the world's seat;
+Tug and Poker's `presence` count them as away, so Poker's shot clock runs short
+for them, and their match result scores zero). A compound setting
 (`setSetlist`, `setAutoplay`) is always sent whole, so the server merges no
 partial values. The `sound` act is the exception on both
 counts: the host and the board may send it, and it carries a partial
