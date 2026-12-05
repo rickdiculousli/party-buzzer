@@ -593,6 +593,15 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.pick().wait(3).draw()
       game.misses(6).guess(game.guessers[2], game.word).wait(20)
     }, SKETCH_CROWD),
+    sketch('sketch-drawing-crowd-got', 'Sketch drawing, twelve players, ten got it', (game) => {
+      game.pick().wait(2).draw().misses(4)
+      for (const id of game.guessers.slice(0, 10)) game.wait(1).guess(id, game.word)
+      game.misses(3)
+    }, SKETCH_CROWD),
+    sketch('sketch-reveal-crowd', 'Sketch twelve players, all eleven got it', (game) => {
+      game.pick().wait(2).draw().misses(4)
+      for (const id of game.guessers) game.wait(1).guess(id, game.word)
+    }, SKETCH_CROWD),
     build('sketch-results', 'Sketch results', sketchResults, at()),
     ...matchScenarios,
     ...pokerScenarios,

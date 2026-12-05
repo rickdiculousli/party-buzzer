@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { allAbove, rightFrom, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, pushChat, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
+import { allAbove, rightFrom, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, fmtTime, pushChat, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
@@ -121,23 +121,25 @@ test('a close guess cues only the phone that made it', () => {
 test('places and times read the way the board shows them', () => {
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd'])
   assert.equal(fmtSeconds(410), '+0.41s')
+  assert.equal(fmtTime(4_730), '4.7s')
 })
 
-test('the chat drops its oldest wrong guess past the cap and keeps every right one in place', () => {
+test('the rail names a few players and counts a crowd', () => {
+  assert.equal(whoLine([], 'missed'), null)
+  assert.equal(whoLine(['BO', 'DI'], 'still guessing'), 'BO · DI still guessing')
+  assert.equal(whoLine(['A', 'B', 'C', 'D', 'E'], 'missed'), '5 missed')
+})
+
+test('the chat keeps the newest wrong guesses and drops the oldest past the cap', () => {
   const miss = (seq: number) => ({ seq, player: 'g', text: `w${seq}` })
-  const got = (seq: number) => ({ seq, player: 'h', text: null, ms: seq })
-  let chat = pushChat([], [miss(1), got(2), miss(3)], 3)
+  let chat = pushChat([], [miss(1), miss(2), miss(3)], 3)
   assert.deepEqual(chat.lines.map((l) => l.seq), [1, 2, 3])
   chat = pushChat(chat.lines, [miss(4)], 3)
   assert.deepEqual(chat.lines.map((l) => l.seq), [2, 3, 4])
   assert.deepEqual(chat.evicted.map((l) => l.seq), [1])
-  chat = pushChat(chat.lines, [miss(5), got(6)], 3)
-  assert.deepEqual(chat.lines.map((l) => l.seq), [2, 5, 6])
-  assert.deepEqual(chat.evicted.map((l) => l.seq), [3, 4])
-  chat = pushChat(chat.lines, [got(7)], 3)
-  assert.deepEqual(chat.lines.map((l) => l.seq), [2, 6, 7])
-  chat = pushChat(chat.lines, [got(8)], 3)
-  assert.deepEqual(chat.lines.map((l) => l.seq), [6, 7, 8])
+  chat = pushChat(chat.lines, [miss(6), miss(5)], 3)
+  assert.deepEqual(chat.lines.map((l) => l.seq), [4, 5, 6])
+  assert.deepEqual(chat.evicted.map((l) => l.seq), [2, 3])
 })
 
 test('a chat slide started mid-slide ends about when the last one would, and never runs long', () => {
@@ -190,9 +192,7 @@ test('the chat moves like a train through random bursts: lines never touch, new 
     for (let at = t; at < t + wait; at += 5) check(at)
     t += wait
     const burst = rand() < 0.2 ? 2 + Math.floor(rand() * 2) : 1
-    const incoming: ChatLine[] = Array.from({ length: burst }, () => (++seq, rand() < 0.15
-      ? { seq, player: 'p', text: null, ms: seq }
-      : { seq, player: 'p', text: `w${seq}` }))
+    const incoming: ChatLine[] = Array.from({ length: burst }, () => (++seq, { seq, player: 'p', text: `w${seq}` }))
     const { lines: next, evicted } = pushChat(lines, incoming, MAX)
     const ms = settles > t ? chatSlideMs(t, settles) : CHAT_SLIDE_MS
     settles = t + ms

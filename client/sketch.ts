@@ -99,19 +99,20 @@ export function revealStamp(v: Pick<SketchShared, 'end' | 'correct'>): string {
   return v.end === 'pass' ? 'Passed' : 'Nobody'
 }
 
-export type ChatLine = { seq: number; player: string; text: string | null; ms?: number }
+export type ChatLine = { seq: number; player: string; text: string }
 
 export function pushChat(lines: ChatLine[], incoming: ChatLine[], max: number): { lines: ChatLine[]; evicted: ChatLine[] } {
-  const next = [...lines]
-  const evicted: ChatLine[] = []
-  for (const line of [...incoming].sort((a, b) => a.seq - b.seq)) {
-    next.push(line)
-    while (next.length > max) {
-      const miss = next.findIndex((l) => l.text !== null)
-      evicted.push(...next.splice(miss < 0 ? 0 : miss, 1))
-    }
-  }
-  return { lines: next, evicted }
+  const all = [...lines, ...[...incoming].sort((a, b) => a.seq - b.seq)]
+  const cut = Math.max(0, all.length - max)
+  return { lines: all.slice(cut), evicted: all.slice(0, cut) }
+}
+
+export const DENSE_FROM = 6
+const NAMED_UP_TO = 4
+
+export function whoLine(names: string[], verb: string): string | null {
+  if (!names.length) return null
+  return `${names.length > NAMED_UP_TO ? names.length : names.join(' · ')} ${verb}`
 }
 
 export const CHAT_SLIDE_MS = 260
@@ -137,4 +138,5 @@ export function wipeCut(top: number, bottom: number, nextTop: number | null, gap
 }
 
 export const fmtSeconds = (ms: number) => `+${(ms / 1000).toFixed(2)}s`
+export const fmtTime = (ms: number) => `${(ms / 1000).toFixed(1)}s`
 

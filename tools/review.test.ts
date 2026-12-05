@@ -218,6 +218,8 @@ test('review scenarios cover the main board and phone moments', async () => {
     'sketch-reveal-pass',
     'sketch-reveal-none',
     'sketch-drawing-crowd',
+    'sketch-drawing-crowd-got',
+    'sketch-reveal-crowd',
     'sketch-results',
     'bow-ready',
     'bow-results',

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { MAX_STROKE_POINTS, quantizePoint, type InkPoint, type InkStrokeView } from '../shared/protocol.ts'
 import { DRAFT_MS, FORCE_MS, draftClear, draftStroke, draftUndo, liveDraft, strokePath, type InkDraft } from './ink.ts'
 import { HoldButton } from './InkParts.tsx'
-import { CHAT_SLIDE_MS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtSeconds, ordinal, pushChat, secondsLeft, wipeCut, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
+import { CHAT_SLIDE_MS, DENSE_FROM, MISS_GAP_MS, chatSlideMs, chatStarts, fmtTime, ordinal, pushChat, secondsLeft, whoLine, wipeCut, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
 import { play } from './sound.ts'
 import { CountUp, ScoreChange, reduced, useFlip } from './fx.tsx'
 import type { SketchCorrect, SketchMiss } from '../shared/protocol.ts'
@@ -74,10 +74,9 @@ const CHAT_MAX = 10
 const HOLD_MS = FORCE_MS / 4
 const CHAT_GAP = 4
 
-export function SketchChat({ turn, misses, correct, nameOf, colorOf }: {
+export function SketchChat({ turn, misses, nameOf, colorOf }: {
   turn: string
   misses: SketchMiss[]
-  correct: SketchCorrect[]
   nameOf: (id: string) => string
   colorOf: (id: string) => string
 }) {
@@ -111,10 +110,7 @@ export function SketchChat({ turn, misses, correct, nameOf, colorOf }: {
     chat.current = { turn, seen: 0, lines: [], leaving: new Map() }
     places.current = new Map()
   }
-  const incoming: ChatLine[] = [
-    ...misses.filter((m) => m.seq > chat.current.seen),
-    ...correct.filter((c) => c.seq > chat.current.seen).map(({ seq, player, ms }) => ({ seq, player, text: null, ms })),
-  ]
+  const incoming: ChatLine[] = misses.filter((m) => m.seq > chat.current.seen)
   if (incoming.length) {
     const { lines, evicted } = pushChat(chat.current.lines, incoming, CHAT_MAX)
     chat.current.lines = lines
@@ -173,16 +169,35 @@ export function SketchChat({ turn, misses, correct, nameOf, colorOf }: {
     }
   })
 
-  const line = (l: ChatLine) => l.text === null
-    ? <><span class="sketch-name" style={{ '--id': colorOf(l.player) }}>{nameOf(l.player)}</span> got it <span class="readout readout--ms">{fmtSeconds(l.ms ?? 0)}</span></>
-    : <><span class="sketch-name" style={{ '--id': colorOf(l.player) }}>{nameOf(l.player)}</span> {l.text}</>
 
   return <div class="sketch-chat" aria-live="polite">
     <ol class="sketch-chat__list" ref={list}>
       {shown.map((l) => {
         const gone = chat.current.leaving.has(l.seq)
-        return <li key={l.seq} data-key={l.seq} class={`sketch-chat__line${l.text === null ? ' is-got' : ''}${gone ? ' is-gone' : ''}`}>{line(l)}</li>
+        return <li key={l.seq} data-key={l.seq} class={`sketch-chat__line${gone ? ' is-gone' : ''}`}><span class="sketch-name" style={{ '--id': colorOf(l.player) }}>{nameOf(l.player)}</span> {l.text}</li>
       })}
+    </ol>
+  </div>
+}
+
+export function SketchGot({ correct, guessers, nameOf, colorOf }: {
+  correct: SketchCorrect[]
+  guessers: string[]
+  nameOf: (id: string) => string
+  colorOf: (id: string) => string
+}) {
+  const got = new Set(correct.map((c) => c.player))
+  const rest = whoLine(guessers.filter((id) => !got.has(id)).map(nameOf), 'still guessing')
+  return <div class={`sketch-got${guessers.length >= DENSE_FROM ? ' is-dense' : ''}`} style={{ '--slots': guessers.length + 1 }} data-review-id="sketch:got">
+    <p class="eyebrow">Got it · {correct.length} of {guessers.length}</p>
+    <ol class="sketch-got__list">
+      {correct.map((c, i) => <li key={c.player} class="sketch-plate fx-rubber-stamp">
+        <span class="sketch-plate__place">{ordinal(i + 1)}</span>
+        <span class="sketch-plate__name sketch-name" style={{ '--id': colorOf(c.player) }}>{nameOf(c.player)}</span>
+        <span class="sketch-plate__ms readout readout--ms">{fmtTime(c.ms)}</span>
+        <span class="sketch-plate__pts readout">+{c.points}</span>
+      </li>)}
+      {rest && <li key="rest" class="sketch-plate is-rest">{rest}</li>}
     </ol>
   </div>
 }
@@ -348,8 +363,6 @@ export function MissFeed({ misses, nameOf, colorOf }: { misses: SketchMiss[]; na
     {misses.map((m) => <li key={m.seq} data-key={String(m.seq)} class="fx-fade"><Said miss={m} nameOf={nameOf} colorOf={colorOf} /></li>)}
   </ol>
 }
-
-export const fmtTime = (ms: number) => `${(ms / 1000).toFixed(1)}s`
 
 export function RightGuess({ points, place, ms }: { points: number; place: number; ms: number }) {
   return <div class="sketch-right">
