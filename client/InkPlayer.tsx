@@ -50,7 +50,7 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
   const other = TEAM_LABEL[ink.turn === 'sun' ? 'moon' : 'sun']
   const myVote = ink.votes.find((vote) => vote.player === playerId)?.choice ?? ''
   const vote = (choice: string) => input({ kind: 'vote', choice: myVote === choice ? '' : choice })
-  const force = <HoldButton label="Hold 2 s: take the leading vote" disabled={!ink.votes.length} onHeld={() => input({ kind: 'force' })} />
+  const force = <div class="ink-vote__foot" data-overlap><HoldButton label="Hold 2 s: take the leading vote" disabled={!ink.votes.length} onHeld={() => input({ kind: 'force' })} /></div>
   const voteRow = (target: string, selected: boolean, onPress: () => void, counts: (choice: string) => boolean, children: ComponentChildren) =>
     <VoteRow key={target} state={state} self={playerId} target={target} touches={touches} onTouch={touch} selected={selected} onPress={onPress}
       pips={<VotePips state={state} votes={ink.votes} choice={counts} />}>{children}</VoteRow>
