@@ -26,7 +26,7 @@ function useTick(ms: number, on: boolean) {
 }
 
 export function Host() {
-  const { state, link, current, send, now, actionMessage, minigameFrame } = useSocket('host')
+  const { state, link, current, send, now, actionMessage, actionResult, minigameFrame } = useSocket('host')
   const act = (action: HostAction) => send({ t: 'host', action })
   const fire = (a: string, data?: unknown) => send({ t: 'act', act: a, data })
   const { open } = useOpen(state?.round, now)
@@ -38,7 +38,7 @@ export function Host() {
   const [flash, setFlash] = useState<string | null>(null)
   const [said, setSaid] = useState<string | null>(null)
   const shift = useRef<number | null>(null)
-  const asked = useRef<{ label: string; was: string; at: number } | null>(null)
+  const asked = useRef<string | null>(null)
   const [pick, setPick] = useState<string[]>([])
   const offline = link !== 'online' || !current
   const lostAt = useRef(0)
@@ -86,15 +86,14 @@ export function Host() {
     const label = state?.desk?.undo[0]
     if (!label || undoOff || offline) return
     act({ a: 'undo' })
-    asked.current = { label, was: state.desk!.undo.join('\n'), at: Date.now() }
+    asked.current = label
   }
-  const taken = state?.desk?.undo.join('\n')
   useEffect(() => {
-    const ask = asked.current
-    if (!ask || taken === undefined || taken === ask.was) return
+    const label = asked.current
+    if (!label || actionResult?.action !== 'undo') return
     asked.current = null
-    if (Date.now() - ask.at < FLASH_MS) setFlash(ask.label)
-  }, [taken])
+    if (actionResult.result.status === 'applied') setFlash(label)
+  }, [actionResult])
   const sendStep = (msg: GoSend) => {
     setSaid(null)
     if (msg.t === 'host' && msg.action.a === 'undo') undo()

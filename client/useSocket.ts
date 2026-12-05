@@ -107,6 +107,7 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
   const [link, setLink] = useState<Link>(fixture?.link ?? (fixture?.connected ? 'online' : 'connecting'))
   const [current, setCurrent] = useState(!!fixture?.state)
   const [actionMessage, setActionMessage] = useState<string | null>(null)
+  const [actionResult, setActionResult] = useState<Extract<ServerMsg, { t: 'actionResult' }> | null>(null)
   const [minigameFrame, setMinigameFrame] = useState<MinigameFrame | null>(fixture?.frame ?? null)
   const [minigameAck, setMinigameAck] = useState<MinigameInputAck | null>(null)
   const [minigameTouches, setMinigameTouches] = useState<TimedTouch[]>([])
@@ -237,7 +238,10 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
           const at = performance.now()
           setReactions((list) => recordReaction(list, msg.receipt, questionId.current, at))
         }
-        else if (msg.t === 'actionResult') setActionMessage(actionFeedback(msg.action, msg.result))
+        else if (msg.t === 'actionResult') {
+          setActionMessage(actionFeedback(msg.action, msg.result))
+          setActionResult(msg)
+        }
         else if (msg.t === 'minigameFrame') setMinigameFrame(msg.frame)
         else if (msg.t === 'minigameAck') setMinigameAck(msg.ack)
         else if (msg.t === 'minigameTouch') {
@@ -311,6 +315,7 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
     link,
     current,
     actionMessage,
+    actionResult,
     minigameFrame,
     minigameAck,
     minigameTouches,
