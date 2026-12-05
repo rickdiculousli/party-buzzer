@@ -1986,7 +1986,15 @@ waits until the card that changed it has turned face up.
 Hands turn one seat at a time with the winner last (a runout's hands are
 up before the river); the line keeps the last action until the call. Then the
 winner's name lands in the call slot with the hand and amount on the line
-and a brass lamp at each winner's seat, the pot slides to them a beat later,
+and a brass lamp at each winner's seat. Once the name has landed, the
+winner's two hole cards slide in from the seat and lie beside the board row
+at the board cards' size, a third of a card from it, so the seven cards read
+as one hand: left of the row for a winner on the left half or the axis, right
+of it for a winner on the right half, so the pair never crosses the call's
+lines on the way. A split between two winners puts one pair on each side, the
+winner seated further left on the left; three or more winners, or a win by
+folds, leave the cards at the seats. The pairs at the seats keep clear of both
+of those places from the moment they are shown. The pot slides to them a beat later,
 and their stack counts up and takes a brass "+N" stamp when the chips land, not when the
 frame arrives. A split pot names both winners; side pots name each winner
 with their amount at the stack's size. Board cards that do not play dim
