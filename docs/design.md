@@ -1842,9 +1842,12 @@ the slab's place.
 Below the slab or plate: the line saying what happens next (`.desk-then`), a
 note such as which step Z would take back, and the other steps (`.desk-also`)
 as plain buttons with their key caps, cancel and close as ghost buttons. Cancel
-match is the faintest of them, dim and dashed, so the one control that throws
-a match away is never the brightest thing in the centre while it runs. Open a
-duel is a menu there until the setlist is spent, and Skip block a button.
+match is the faintest of them, dim in a solid frame, so the one control that
+throws a match away is never the brightest thing in the centre while it runs.
+A dashed frame is kept for what does nothing: the plate and Undo while it is
+off. Open a duel is a menu there once a player is in and until the setlist is
+spent, and Skip block a button. When the night is over its three choices are
+three equal panels in the slab's place.
 
 **Right: the room** (`.desk-room`). The head names what the list is sorted by
 (`Room · by score`, `Room · match`, `Room · votes`) and how many are here. Each
@@ -1890,9 +1893,10 @@ per game (`.host__game`), its labels in one column left of their fields and
 the setlist as a table under one header row; a refusal that covers the whole
 drawer (a round in flight) is said once at its top and the fields dim. Players
 is one row per player: lamp, name field, score stepper and a dim Remove, then
-a dashed `Removed Bea` row with its own Undo while that removal is the newest
+a `Removed Bea` row with its own Undo while that removal is the newest
 step, then Play as teams with its team rows, Open lobby for a late phone, and
-Clear night. `#games` and `#players` in the
+Clear night. Clear night and Clear setlist are drawn quieter than the
+controls around them. `#games` and `#players` in the
 URL open them. The drawer spaces its blocks itself, so no control inside it
 sets its own margin. The teams switch and Add team sit together; a control
 separated from the switch that enables it reads as belonging to neither.

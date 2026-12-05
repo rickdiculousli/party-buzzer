@@ -162,7 +162,7 @@ function stepsOf(state: State, local: { open?: boolean; now?: number }): Moves {
   if (r.award || (r.questionId && r.armedAt > 0)) return moves(nextQ, [redo])
   if (state.readingActive) return waiting('Reading', 'The next question is coming')
   if (!state.players.length && !r.played && !setlistSpent(state)) {
-    return moves(s('openLobby', 'Open lobby', { a: 'openLobby' }), [s('arm', 'Arm', { a: 'arm' })])
+    return moves(s('openLobby', 'Open lobby', { a: 'openLobby' }))
   }
   return begin()
 }

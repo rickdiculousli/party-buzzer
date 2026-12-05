@@ -345,7 +345,7 @@ export function HostPlayers({ state, act }: { state: State; act: Act }) {
       <section class="host__toggles">
         <span class="muted">The recap remembers every verdict since the room was last cleared.</span>
         <button
-          class="btn btn--ghost"
+          class="btn btn--ghost host__clear"
           disabled={!!refuses(state, { a: 'clearNight' })}
           onClick={() => act({ a: 'clearNight' })}
         >

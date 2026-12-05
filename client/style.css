@@ -1371,7 +1371,8 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .host__away { flex: none; width: 2.5rem; }
 .host__player .btn { padding: var(--s1) var(--s2); }
 .host__remove.btn { color: var(--dim); border-color: transparent; }
-.host__removed { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s2); padding: var(--s1) var(--s3); border: 1px dashed var(--rule); color: var(--paper); font-size: var(--t-sm); }
+.host__clear.btn { color: var(--paper); border-color: var(--rule); }
+.host__removed { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s2); padding: var(--s1) var(--s3); border: 1px solid var(--rule); color: var(--paper); font-size: var(--t-sm); }
 .host__removed span { flex: 1; }
 .host__toggles { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
 
@@ -1425,6 +1426,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-band.has-num .desk-band__sub { flex: 1 0 100%; }
 .desk-band__num { font: 800 4rem/0.9 var(--display); color: var(--cyan); font-variant-numeric: tabular-nums; }
 .has-drawer .desk-band { --glow: var(--stage); --ink: var(--paper); border-color: var(--rule); }
+.has-drawer .desk-answer b { color: var(--paper); }
 
 .desk-clock { display: flex; align-items: center; gap: var(--s3); flex: none; height: 1.25rem; }
 .desk-clock__bar { flex: 1; height: 5px; background: var(--raise); position: relative; border-radius: 3px; overflow: hidden; }
@@ -1456,7 +1458,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-checks .btn { margin-left: auto; padding: var(--s1) var(--s3); white-space: nowrap; }
 .desk-wall__empty { margin: 0; color: var(--dim); font-size: var(--t-sm); }
 .desk-tools { margin-top: auto; display: grid; gap: var(--s2); flex: none; }
-.desk-tools__status { line-height: 1.4; }
+.desk-tools__status { line-height: 1.4; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .desk-tools__row { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
 .desk-tools__row .btn { padding: var(--s1) var(--s3); white-space: nowrap; }
 .desk-tools__row .input { flex: 1; padding: var(--s1) var(--s2); }
@@ -1501,7 +1503,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-also { display: flex; flex-wrap: wrap; gap: var(--s2); flex: none; min-height: 2.25rem; }
 .desk-also .btn { padding: var(--s2) var(--s3); }
 .desk-also .btn.is-quiet { color: var(--paper); border-color: var(--rule); }
-.desk-also .btn.is-faint { color: var(--dim); border-style: dashed; }
+.desk-also .btn.is-faint { color: var(--dim); }
 .desk-also__menu { width: auto; max-width: 100%; padding: var(--s2) var(--s3); font-weight: 600; }
 .desk-also.is-first { height: 6rem; flex-wrap: nowrap; gap: var(--s3); }
 .desk-also.is-first .btn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: var(--s2); font: 700 1.375rem/1.1 var(--display); }
@@ -1558,6 +1560,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 
 .is-offline .desk-band { --ink: var(--dim); --subink: var(--dim); --glow: var(--stage); border-color: var(--rule); }
 .is-offline :is(.desk-card, .desk-bill, .desk-room__rows, .desk-room__head) :is(*, *::before) { color: var(--dim); }
+.is-offline .desk-bill .chip { border-color: var(--rule); }
 .is-offline .desk-room .row { border-left-color: color-mix(in srgb, var(--c) 45%, var(--panel)); }
 .is-offline .desk-room .lamp-dot.is-on { background: var(--dim); box-shadow: none; }
 

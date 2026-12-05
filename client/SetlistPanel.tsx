@@ -236,7 +236,7 @@ export function SetlistPanel({
         <button class="btn" disabled={!!edits} onClick={add}>+ block</button>
         {blocks.length > 0 && (
           <button
-            class="btn btn--ghost"
+            class="btn btn--ghost host__clear"
             disabled={!!clear}
             onClick={() => act({ a: 'clearSetlist' })}
           >

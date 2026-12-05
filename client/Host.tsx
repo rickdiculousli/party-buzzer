@@ -34,7 +34,7 @@ function extrasOf(state: State, act: (a: HostAction) => void, pick: string[], cl
   }
   const scoreless = !!state.games.find((g) => g.id === state.game.id)?.scoreless
   const duel = state.duel
-  if (!duel && !state.minigame && !scoreless && state.round.phase === 'IDLE' && !state.arrival && state.setlist?.spentAt === undefined && state.duelRules[0]) {
+  if (!duel && !state.minigame && !scoreless && state.round.phase === 'IDLE' && !state.arrival && state.setlist?.spentAt === undefined && state.players.length > 0 && state.duelRules[0]) {
     out.push({
       label: 'Open a duel…',
       choices: state.duelRules.map((rule) => ({ value: rule.id, label: rule.name })),

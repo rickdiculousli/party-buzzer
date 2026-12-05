@@ -27,7 +27,7 @@ const match = (phase: 'ready' | 'countdown' | 'playing' | 'results', id: 'ink' |
 
 type Want = { primary?: string; wait: boolean; also: string[]; refusal?: string; closed?: true }
 const ROWS: [string, (s: State) => void, Want][] = [
-  ['first run', empty, { primary: 'openLobby', wait: false, also: ['arm'] }],
+  ['first run', empty, { primary: 'openLobby', wait: false, also: [] }],
   ['lobby open', (s) => { empty(s); s.arrival = { kind: 'lobby', id: 'l', testedPlayerIds: [] } }, { primary: 'closeLobby', wait: false, also: [] }],
   ['quiz title card', (s) => {
     s.setlist = { blocks: [block('trivia', 'p.txt')], at: 0, done: 0 }
