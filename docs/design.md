@@ -90,7 +90,7 @@ opaque block of `--stage`.
 
 ### Identity ramp
 
-`--id-1` … `--id-6`. The one place outside the core palette. Players and teams
+`--id-1` … `--id-10`. The one place outside the core palette. Players and teams
 need hues that stay apart across a room, which a warm-only set can't supply.
 Assigned by index or by a hash of the id — **never by meaning**. A player is not
 red because they are losing.
@@ -98,7 +98,11 @@ red because they are losing.
 **No identity colour may equal a signal colour.** A name rendered in `--cyan`
 reads as a measurement and a name in `--tungsten` reads as armed, which is
 exactly the confusion section 1 exists to prevent. If you extend the ramp, check
-the new hue against the signal table first.
+the new hue against the signal table first: `node tools/hues.ts` prints each
+hue's nearest hue and nearest signal as an OKLab distance, and its contrast on
+`--stage`. `tools/hues.test.ts` holds the floors: 9 between two hues, 5 between
+a hue and a signal. `--id-4` (5.1 from `--brass-lit`) and `--id-2` (5.3 from
+`--tally`) sit closest to the signals.
 
 Use `colorFor(key)` from `client/ui.ts`, which hashes the id so a player keeps
 their colour when someone above them leaves.
