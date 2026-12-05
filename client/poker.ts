@@ -192,7 +192,7 @@ export function stackShown(view: PokerShared, moment: PokerMoment, player: Playe
 export const lastAction = (view: PokerShared, moment: PokerMoment): PokerFeedEntry | null =>
   handFeed(view.feed).findLast((entry) => moment.at !== 'showdown' || (entry.kind !== 'win' && entry.kind !== 'bust')) ?? null
 
-export const POKER_BEATS = { turnGapMs: 450, turnsMs: 1500, afterTurnMs: 560, bustMs: 1200, clockMs: 5000 }
+export const POKER_BEATS = { firstTurnMs: 300, turnGapMs: 450, turnsMs: 1500, afterTurnMs: 650, payAfterMs: 350, bustMs: 1200, clockMs: 5000 }
 
 export function handFeed(feed: PokerFeedEntry[]): PokerFeedEntry[] {
   const blindAt = feed.findLastIndex((entry) => entry.kind === 'blind')
@@ -214,7 +214,7 @@ const turnGap = (hands: number) => Math.min(POKER_BEATS.turnGapMs, POKER_BEATS.t
 
 export function showdownCallMs(view: PokerShared): number {
   const hands = view.seats.filter((seat) => !seat.busted && !seat.folded && seat.cards).length
-  return view.phase !== 'showdown' || view.runout || !hands ? 0 : (hands - 1) * turnGap(hands) + POKER_BEATS.afterTurnMs
+  return view.phase !== 'showdown' || view.runout || !hands ? 0 : POKER_BEATS.firstTurnMs + (hands - 1) * turnGap(hands) + POKER_BEATS.afterTurnMs
 }
 
 export type PokerMoment = {
@@ -245,11 +245,11 @@ export function pokerMoment(view: PokerShared, now: number): PokerMoment {
     if (busters.length && now >= bustAt)
       return { ...base, at: 'bust', players: busters, turned: order.length, call, place: busters.length === 1 ? live.length : null, until: ends }
     if (view.phase === 'showdown' && !view.runout && order.length) {
-      const start = ends - POKER_SHOWDOWN_MS
+      const first = ends - POKER_SHOWDOWN_MS + POKER_BEATS.firstTurnMs
       const gap = turnGap(order.length)
-      const callAt = start + showdownCallMs(view)
-      const turned = Math.min(order.length, Math.max(1, Math.floor((now - start) / gap) + 1))
-      if (now < callAt) return { ...base, at: 'showdown', players: order, turned, until: turned < order.length ? start + turned * gap : callAt }
+      const callAt = ends - POKER_SHOWDOWN_MS + showdownCallMs(view)
+      const turned = now < first ? 0 : Math.min(order.length, Math.floor((now - first) / gap) + 1)
+      if (now < callAt) return { ...base, at: 'showdown', players: order, turned, until: turned < order.length ? first + turned * gap : callAt }
     }
     return { ...base, at: 'win', players: [...won], turned: order.length, call, until: busters.length ? bustAt : ends }
   }

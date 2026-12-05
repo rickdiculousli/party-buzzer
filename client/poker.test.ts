@@ -196,9 +196,10 @@ test('a showdown turns one hand at a time with the winner last, then calls the w
   const shown = view({ phase: 'showdown', actor: null, actBy: null, phaseEnds: 15_000, seats, showdown: [{ winners: ['a'], name: 'Two pair', five: [], amount: 900 }] },
     [...BLINDS, { player: 'a', kind: 'win', amount: 900, hand: 'Two pair' }])
   const first = pokerMoment(shown, 10_000)
-  assert.deepEqual([first.at, first.players, first.turned, first.until], ['showdown', ['b', 'c', 'a'], 1, 10_450])
-  assert.equal(pokerMoment(shown, 10_900).turned, 3)
-  const callAt = 10_000 + 2 * POKER_BEATS.turnGapMs + POKER_BEATS.afterTurnMs
+  assert.deepEqual([first.at, first.players, first.turned, first.until], ['showdown', ['b', 'c', 'a'], 0, 10_000 + POKER_BEATS.firstTurnMs])
+  assert.equal(pokerMoment(shown, 10_000 + POKER_BEATS.firstTurnMs).turned, 1)
+  assert.equal(pokerMoment(shown, 10_000 + POKER_BEATS.firstTurnMs + 2 * POKER_BEATS.turnGapMs).turned, 3)
+  const callAt = 10_000 + POKER_BEATS.firstTurnMs + 2 * POKER_BEATS.turnGapMs + POKER_BEATS.afterTurnMs
   assert.equal(pokerMoment(shown, callAt - 1).at, 'showdown')
   const win = pokerMoment(shown, callAt)
   assert.deepEqual([win.at, win.players, win.call?.winners[0].hand, win.until], ['win', ['a'], 'Two pair', 15_000 - POKER_BEATS.bustMs])
@@ -289,7 +290,7 @@ test('the win cue waits for the call and the bust cue plays with its stamp, not 
   const seats = [{ ...seat('a'), cards }, { ...seat('b'), cards, stack: 0, allIn: true }]
   const shown = view({ phase: 'showdown', actor: null, actBy: null, phaseEnds: 15_000, seats }, [...BLINDS, { player: 'a', kind: 'win', amount: 900 }])
   assert.deepEqual(pokerCues(before, shown, 'board'), [
-    { cue: 'poker-win', offsetMs: POKER_BEATS.turnGapMs + POKER_BEATS.afterTurnMs },
+    { cue: 'poker-win', offsetMs: POKER_BEATS.firstTurnMs + POKER_BEATS.turnGapMs + POKER_BEATS.afterTurnMs },
     { cue: 'poker-bust', offsetMs: 5000 - POKER_BEATS.bustMs },
   ])
   const next = view({ handNo: 2, phase: 'deal', seats: [seat('a'), { ...seat('b'), busted: true }] }, [...BLINDS, { player: 'a', kind: 'win', amount: 900 }, { player: 'b', kind: 'bust', amount: 2 }])
