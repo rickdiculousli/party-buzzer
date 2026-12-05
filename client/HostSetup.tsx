@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import { ChoiceField, GameSettings, NumberField, OptionField, ToggleField } from './GameSettings.tsx'
 import { SetlistPanel } from './SetlistPanel.tsx'
-import { REFUSAL_TEXT, colorForPlayer, packLabel, playerName, standings } from './ui.ts'
+import { REFUSAL_TEXT, packLabel, standings } from './ui.ts'
 import { MINIGAME_INFO } from './minigame-info.ts'
 import { refuses } from '../shared/legality.ts'
 import { MINIGAME_OPTIONS } from '../shared/protocol.ts'
@@ -268,8 +268,6 @@ export function HostPlayers({ state, act }: { state: State; act: Act }) {
         )}
       </section>
 
-      <LobbyTeams state={state} />
-
       <section>
         <p class="eyebrow">Teams</p>
         <div class="host__toggles">
@@ -354,37 +352,5 @@ export function HostPlayers({ state, act }: { state: State; act: Act }) {
         </button>
       </section>
     </>
-  )
-}
-
-export function LobbyTeams({ state }: { state: State }) {
-  const session = state.minigame
-  if (!session?.lobby || session.phase !== 'ready' || !MINIGAME_INFO[session.id].picksTeams) return null
-  const { teams } = session.lobby
-  const connected = state.players.filter((p) => p.connected)
-  const side = (team: string | undefined) => connected.filter((p) => teams[p.id] === team)
-  const rows: [string, typeof connected][] = [
-    ['Sun', side('sun')],
-    ['Moon', side('moon')],
-    ['Not picked', side(undefined)],
-  ]
-  return (
-    <section>
-      <p class="eyebrow">{MINIGAME_INFO[session.id].name} sides</p>
-      {rows.map(([label, people]) => (
-        <div key={label} class="host__minor host__side">
-          <span class="row__label">{label}</span>
-          {people.length === 0 ? (
-            <span class="muted">—</span>
-          ) : (
-            people.map((p) => (
-              <span key={p.id} class="chip" style={{ borderLeft: `3px solid ${colorForPlayer(state, p.id)}` }}>
-                {playerName(state, p.id)}
-              </span>
-            ))
-          )}
-        </div>
-      ))}
-    </section>
   )
 }
