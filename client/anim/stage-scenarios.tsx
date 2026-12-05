@@ -1,10 +1,11 @@
 import '../arrival-board.css'
 import type { ComponentChildren } from 'preact'
 import { useMemo, useRef } from 'preact/hooks'
-import { Hero } from '../Board.tsx'
+import { FaceOff, Hero } from '../Board.tsx'
 import { Countdown } from '../Countdown.tsx'
 import { Burst } from '../fx.tsx'
-import { Stage, useShake } from '../Stage.tsx'
+import { rigOf, Stage, useShake, type Rig } from '../Stage.tsx'
+import type { MatchLight } from '../minigames.tsx'
 import type { Light } from '../../shared/wall.ts'
 import type { Dial, Scenario } from './scenarios.tsx'
 
@@ -23,9 +24,10 @@ const SWEEP: Dial[] = [
   ms('--rig-settle-dur', 'Settle', 3000),
 ]
 
-function Lit({ light, id, flash = '', miss = '', above, mid, below, over }: {
+function Lit({ light, id, beams, flash = '', miss = '', above, mid, below, over }: {
   light: Light
   id?: string
+  beams?: Rig['beams']
   flash?: string
   miss?: string
   above?: ComponentChildren
@@ -35,8 +37,9 @@ function Lit({ light, id, flash = '', miss = '', above, mid, below, over }: {
 }) {
   const wall = useRef<HTMLElement>(null)
   useShake(wall, flash)
+  const rig = rigOf({ light, color: id, beams })
   return (
-    <main class="board" data-light={light} style={{ height: 'auto', flex: 1, minHeight: 0, gridTemplateColumns: '1fr', '--rig-id': id, '--wall-w': '60vw' }}>
+    <main class="board" {...rig} style={{ ...rig.style, height: 'auto', flex: 1, minHeight: 0, gridTemplateColumns: '1fr', '--wall-w': '60vw' }}>
       <Stage flash={flash} miss={miss} />
       <section ref={wall} class="board__wall">
         {over}
@@ -59,6 +62,29 @@ function Clock({ lead }: { lead: boolean }) {
   )
 }
 
+const PAIR = { left: { color: 'var(--id-1)' }, right: { color: 'var(--id-5)' } }
+const cutting = (left: boolean, right: boolean) => ({ left: { ...PAIR.left, cut: left }, right: { ...PAIR.right, cut: right } })
+const ALL_IN: MatchLight = { light: 'open', beams: { left: { color: 'var(--id-1)' }, right: { color: 'var(--id-5)', cut: true } } }
+
+function Cut({ lead, left, right, light = 'open' }: { lead: boolean; left: boolean; right: boolean; light?: Light }) {
+  return <Lit light={light} beams={lead ? PAIR : cutting(left, right)} mid={<FaceOff pair={['Rick', 'Ada']} />} />
+}
+
+function MatchRig({ lit }: { lit: MatchLight }) {
+  return (
+    <div class="board board--match" {...rigOf(lit)} style={{ ...rigOf(lit).style, height: 'auto', flex: 1, minHeight: 0 }}>
+      <Stage />
+      <div style={{ display: 'grid', placeItems: 'center' }}>
+        <p class="board__faceoff">
+          <span class="board__hero">Rick</span>
+          <span class="board__idle">vs</span>
+          <span class="board__hero">Ada</span>
+        </p>
+      </div>
+    </div>
+  )
+}
+
 const ROSTER = [
   { name: 'Ada', id: 'var(--id-4)' },
   { name: 'Bo', id: 'var(--id-1)' },
@@ -66,6 +92,53 @@ const ROSTER = [
 ]
 
 export const STAGE_SCENARIOS: Scenario[] = [
+  {
+    id: 'stage-split',
+    family: 'Stage',
+    label: 'Two beams, one per player',
+    note: 'Standing by with the beams turned away. Two players are seated: each beam swings onto its own half of the wall at spot strength, the left in the first player’s colour and the right in the second’s, while the key and floor stay on the standby light.',
+    subject: '.board',
+    dials: AIM,
+    render: (lead) => (
+      <Lit light="standby" beams={lead ? undefined : PAIR} mid={<FaceOff pair={['Rick', 'Ada']} />} />
+    ),
+  },
+  {
+    id: 'stage-cut-left',
+    family: 'Stage',
+    label: 'The left beam is cut',
+    note: 'The buzzers are open under split beams. The left player is out: their beam snaps to almost nothing and splays away, their fixture goes dark, and the right beam does not move.',
+    subject: '.board',
+    dials: AIM,
+    render: (lead) => <Cut lead={lead} left right={false} />,
+  },
+  {
+    id: 'stage-cut-right',
+    family: 'Stage',
+    label: 'The right beam is cut',
+    note: 'The mirror of the left cut: the right beam snaps out and splays away, the left holds.',
+    subject: '.board',
+    dials: AIM,
+    render: (lead) => <Cut lead={lead} left={false} right />,
+  },
+  {
+    id: 'stage-cut-both',
+    family: 'Stage',
+    label: 'Both beams are cut',
+    note: 'Standing by under split beams, then both players are out: both beams snap out and splay away, and the key and floor keep the standby light.',
+    subject: '.board',
+    dials: AIM,
+    render: (lead) => <Cut lead={lead} left right light="standby" />,
+  },
+  {
+    id: 'stage-match-split',
+    family: 'Stage',
+    label: 'Split beams in a minigame',
+    note: 'A minigame names its light as a MatchLight with a colour and a cut per beam, the way an all-in between two poker players would: open, the left beam in its player’s colour, the right player’s beam cut. The same rig rules hold inside the minigame wrapper.',
+    subject: '.board',
+    dials: AIM,
+    render: (lead) => <MatchRig lit={lead ? { ...ALL_IN, beams: PAIR } : ALL_IN} />,
+  },
   {
     id: 'stage-takeover',
     family: 'Stage',
