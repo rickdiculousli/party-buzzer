@@ -2191,7 +2191,8 @@ measurement (`+997 ms`) is printed large in cyan.
 | Sitting out a duel | Duel | Duel: Rick vs Ada |
 | Sitting out a duel's rebound | *The misser*, in tally | Missed · −200 · Rick may buzz |
 | Duel, both seated players missed (seated or not) | Nobody, in the waiting dress | Both missed · no winner, until the answer is shown; then Both missed · the answer is on the board |
-| Nobody answered | Nobody | No right answer · watch the board, until the answer is shown; then No right answer · the answer is on the board |
+| Nobody answered | Nobody | No one got it · watch the board, until the answer is shown; then No one got it · the answer is on the board |
+| Pick or guess in, still open or revealing | Locked | Your pick · Saturn; Your guess · 1,700 steps |
 | Locked, no press | Locked | Someone else is answering; in a duel, the other duellist's name: Ada is answering |
 | Correct answer | Right | The points actually awarded, including a mode bonus; in a duel, +400 · you win the duel |
 | Someone else scored | *Their name*, in brass | +400 · right; in a duel, +400 · wins the duel, for the loser and everyone sitting out |
@@ -2271,11 +2272,21 @@ lower half. "I'm in" is one key with two states, and the key carries them,
 since the eye rests on it: before the tap a live key with a tungsten edge and
 label on its dark ground; after it a latched key, filled tungsten with dark
 ink, still "I'm in" in the same place, and the plate says "You're in · tap
-again to back off". Under the label a small mono line counts who is in ("2
-in"), its space held while it is empty so the label never moves; when more are
-in than the two seats it reads "3 in · 2 seats" in a heavier weight (tungsten
-on an unlatched key), plays a tada as it turns over, and the plate of a player
-who is in says "Too many in · tap again to back off". When the host picks the
+again to back off". The latched key is lit like a lamp, not printed: lighter at
+its upper edge, as the domes are lit from above, with a soft tungsten spill on
+the housing round it. Under the label a small mono line counts who is in ("2
+in"), its space held while it is empty so the label never moves. Under a rule
+that draws two from everyone in, more in than seats is no trouble: the line
+reads "3 in · 2 are drawn" and nothing else changes. Under the back-off rule it
+is news, and it lands on the key: a key that is in drops from the full lamp to
+a half state (the dark tungsten fill, a doubled tungsten edge, tungsten ink,
+with a squash as it turns over), its label becomes "3 in · 2 seats" and the
+line under it "I'm in · tap to back off", while the plate says "Too many in ·
+someone has to back off". A key that is not in keeps "I'm in", its line reads
+"3 in · 2 seats" in a heavier tungsten weight with a tada as it turns over,
+and the plate stops inviting: "3 in for 2 seats · someone has to back off".
+The key's box and its label's baseline hold still through every state. A
+readout of two parts breaks after its dot, never inside a part. When the host picks the
 pair, the phone keeps its dome: Wait, "The host is picking". A seated duel
 player gets one line over the dome naming the pair in display type, each in
 their identity colour with a dim "vs" (a missed name dim and struck), with no

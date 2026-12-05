@@ -660,7 +660,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     }
   }
   if (f.dead) {
-    return { label: 'Nobody', sub: f.answerShown ? 'Both missed · the answer is on the board' : 'Both missed · no winner', mood: 'waiting', talk: false }
+    return { label: 'Nobody', sub: f.answerShown ? 'Both missed\u00a0· the\u00a0answer\u00a0is\u00a0on\u00a0the\u00a0board' : 'Both missed · no winner', mood: 'waiting', talk: false }
   }
   if (f.barred) {
     return {
@@ -688,7 +688,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     return verdict(f.told!)
   }
   if (m === 'verdict:unanswered') {
-    return { label: 'Nobody', sub: f.answerShown ? 'No right answer · the answer is on the board' : 'No right answer · watch the board', mood: 'waiting', talk: false }
+    return { label: 'Nobody', sub: f.answerShown ? 'No one got it\u00a0· the\u00a0answer\u00a0is\u00a0on\u00a0the\u00a0board' : 'No one got it\u00a0· watch\u00a0the\u00a0board', mood: 'waiting', talk: false }
   }
   if (m === 'duel:nominating') return { label: 'Wait', sub: 'The host is picking', mood: 'waiting', talk: false }
   if (m === 'choice:listening') {
@@ -698,7 +698,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     if (f.pick === undefined && f.closed) return { label: 'Time’s up', sub: 'Watch the board', mood: 'waiting', talk: false }
     return f.pick === undefined
       ? { label: 'Pick', sub: '', mood: 'open', talk: false }
-      : { label: 'Locked', sub: f.choices?.[f.pick] ?? '', mood: 'placed', talk: false }
+      : { label: 'Locked', sub: `Your pick · ${f.choices?.[f.pick] ?? ''}`, mood: 'placed', talk: false }
   }
   if (m === 'choice:reveal') {
     if (f.pick !== undefined && f.pick === f.correct) {
@@ -711,7 +711,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     return { label: 'Listen', sub: 'Guess once the question is read', mood: 'waiting', talk: false }
   }
   if (m === 'closest:guessing') {
-    if (f.guess !== undefined) return { label: 'Locked', sub: withUnit(f.guess, f.unit, f.plain), mood: 'placed', talk: false }
+    if (f.guess !== undefined) return { label: 'Locked', sub: `Your guess · ${withUnit(f.guess, f.unit, f.plain)}`, mood: 'placed', talk: false }
     return f.closed
       ? { label: 'Time’s up', sub: 'Watch the board', mood: 'waiting', talk: false }
       : { label: 'Guess', sub: '', mood: 'open', talk: false }

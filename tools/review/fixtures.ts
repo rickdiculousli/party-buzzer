@@ -226,6 +226,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
   }
   const volunteering = opening('volunteer-backoff')
   volunteering.duel!.pool = ['rick', 'ada', 'bo'].map((playerId) => ({ playerId, votes: [], in: true }))
+  const drawing = opening('volunteer-random')
+  drawing.duel!.pool = structuredClone(volunteering.duel!.pool)
   const volunteerIn = opening('volunteer-backoff')
   volunteerIn.duel!.pool = ['rick', 'ada'].map((playerId) => ({ playerId, votes: [], in: true }))
   const seated = room()
@@ -632,6 +634,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     two(build('duel-six', 'Duel votes, six to choose from', six, at())),
     two(build('duel-volunteer-in', 'Duel volunteers, two in', volunteerIn, at())),
     two(build('duel-volunteers-in', 'Duel volunteers, three in', volunteering, at())),
+    two(build('duel-volunteers-drawn', 'Duel volunteers drawn at random, three in', drawing, at())),
     two(build('duel-seated', 'Duel seated, standing by', seated, at())),
     two(build('duel-buzzers-open', 'Duel question, buzzers open', duelOpen, at({ open: true }))),
     two(build('duel-answering', 'Duel question, Ada answering', duelAnswering, at())),
