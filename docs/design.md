@@ -327,22 +327,6 @@ element's attributes and style (`data-light`, `data-beams="split"`,
 colours, not player ids: the caller resolves ids. The rules hang off
 `.board[data-…]`, so they hold inside a minigame's `.board--match` too.
 
-**Two beams, one per player.** On top of any light, the beams can split: each
-aims at its own half of the wall, where a seated pair stands, instead of both
-converging on the centre. A split beam burns at the spot's strength in its own
-colour (`--rig-id-l`, `--rig-id-r`; a beam with no colour keeps the light's
-beam colour), under `standby` and `open` alike, while the key and floor keep
-following `data-light`. Either beam can be cut: it snaps to almost nothing on
-`--fast`, its fixture glow goes out with it, and it splays a few degrees away;
-the other beam does not move. Lifting the cut brings the beam back on the
-colour wash. Under reduced motion the states apply at once. A surface never
-writes these attributes by hand: `rigOf` in `client/Stage.tsx` turns a light,
-a colour, and optionally a colour and a cut per beam into the `.board`
-element's attributes and style (`data-light`, `data-beams="split"`,
-`data-cut="l"`, `"r"` or `"l r"`, and the colour properties). It takes
-colours, not player ids: the caller resolves ids. The rules hang off
-`.board[data-…]`, so they hold inside a minigame's `.board--match` too.
-
 **Light during a match.** A minigame chooses whether the rig is in its picture
 (section 1, "Each game is its own world"). One that wants it names its light
 through the optional `light` function on its row in `client/minigames.tsx`,
