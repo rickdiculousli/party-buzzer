@@ -337,9 +337,9 @@ export function ShotRing({ until, total, now, tick = false, class: cls = '' }: {
   </svg>
 }
 
-export function SeatClock({ until, total, now, quiet = false }: { until: number; total: number; now: () => number; quiet?: boolean }) {
+export function SeatClock({ until, total, now, quiet = false, side }: { until: number; total: number; now: () => number; quiet?: boolean; side: 'left' | 'right' }) {
   const seconds = useSecondsLeft(until, now)
-  return <span class="poker-clock">
+  return <span class={`poker-clock poker-clock--${side}`}>
     <ShotRing until={until} total={total} now={now} tick={!quiet} />
     {!quiet && seconds > 0 && seconds <= 5 && <b key={seconds} class="poker-clock__secs fx-pop" data-overlap>{seconds}</b>}
   </span>

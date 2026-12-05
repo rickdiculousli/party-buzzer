@@ -29,7 +29,6 @@ const REACTION_MS = 1_800
 const SHOVE_HOLD_MS = 900
 const SETTLE_MS = 1_200
 const BAND = { call: 1.47, line: 1.36 }
-const CLOCK_BESIDE = { across: 1.9, along: 1.7 }
 const SPOKEN = new Set(['fold', 'check', 'call', 'bet', 'raise', 'allIn', 'show'])
 const HOLE_IN = { across: 1.9, along: 1.75 }
 const BET_BESIDE = 1.35
@@ -525,7 +524,8 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
           style={{ transform: `translate(${spot.x}px, ${spot.y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, seat.player) }}
         >
           <div key={won ? `w${poker.handNo}` : 'seat'} class={won ? 'fx-tada' : ''}>
-            <p class="poker-seat__name">{nameOf(seat.player)}</p>
+            <p class="poker-seat__name">{nameOf(seat.player)}{actor === i && shover < 0 && poker.actBy &&
+              <SeatClock until={poker.actBy} total={(seat.away ? 2 : session.options.shotSec) * 1000} now={now} quiet={seat.away} side={spot.x > centre.x + 1 ? 'right' : 'left'} />}</p>
             {tagged(seat)
               ? <p key="allin" class={`poker-allin fx-zoom ${seat.player === newest ? 'poker-allin--lit' : ''}`}>All in</p>
               : <p class="poker-seat__stack">{seat.busted || busting.has(seat.player) ? '' : <Chips amount={seat.stack - owed(i)} />}</p>}
@@ -534,9 +534,6 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
               : won && !owed(i) ? <p key={`won-${poker.handNo}`} class="poker-seat__won fx-rubber-stamp">+{call!.winners.find((winner) => winner.player === seat.player)!.amount.toLocaleString()}</p> : seat.away && <p class="poker-seat__away">Away</p>}
             {won && <Burst kind="stars" />}
           </div>
-          {actor === i && shover < 0 && poker.actBy && <span class="poker-seat__clock" style={{ transform: `translate(-50%, -50%) translate(${inward(i).y * cardW * CLOCK_BESIDE.across}px, ${-inward(i).x * cardW * CLOCK_BESIDE.along}px)` }}>
-            <SeatClock until={poker.actBy} total={(seat.away ? 2 : session.options.shotSec) * 1000} now={now} quiet={seat.away} />
-          </span>}
           {(seat.busted || busting.has(seat.player)) && <span key="out" class={`poker-seat__out fx-rubber-stamp ${busting.has(seat.player) ? 'poker-seat__out--fresh' : ''}`} data-overlap={busting.has(seat.player) || undefined}>{(seat.place ?? moment?.place) ? `Out in ${ordinal((seat.place ?? moment?.place)!)}` : 'Out'}</span>}
         </div>
       })}

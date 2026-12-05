@@ -1511,8 +1511,13 @@ more in dim chalk, both scaling with the viewport. The hand number is not
 shown.
 
 **Whose turn.** The pool at the actor's seat takes their colour, their name
-steps up, and a ring beside the seat drains with their clock; its last five
-seconds are numerals with the tick. An away seat's short clock has neither.
+steps up, and a shot-clock disc beside the name runs with their clock: a
+table object in the dealer puck's family, a dark face whose brass rim burns
+down, with an edge and a shadow on the felt. It sits level with the name on
+the side away from the table, anchored to the name's box so any name fits:
+left of the name for seats on the left half and on the vertical axis, right
+of it for seats on the right half. Its last five seconds are numerals with
+the tick. An away seat's short clock has neither.
 For 900 ms after a live all in the shover keeps the stepped-up name and the
 pool in their colour, and the next actor's pool, name step and ring wait;
 only the board's hand-off waits, not the actor's clock.
