@@ -10,6 +10,8 @@ export function Bill({ bill, colorOf }: { bill: BillData; colorOf: ColorOf }) {
 
 function BillCard({ bill, colorOf }: { bill: BillData; colorOf: ColorOf }) {
   const firstLine = useRef(bill.line)
+  const moved = useRef(false)
+  if (bill.line !== firstLine.current) moved.current = true
   const cast = !!bill.cast?.length && (
     <span class="bill__cast">
       {bill.cast.map((c, i) => (
@@ -21,7 +23,7 @@ function BillCard({ bill, colorOf }: { bill: BillData; colorOf: ColorOf }) {
     </span>
   )
   const line = bill.line && (
-    <span key={bill.line} class={bill.line === firstLine.current ? 'bill__line' : 'bill__line fx-flip'}>{bill.line}</span>
+    <span key={bill.line} class={moved.current ? 'bill__line fx-flip' : 'bill__line'}>{bill.line}</span>
   )
   if (bill.marquee) {
     return (
