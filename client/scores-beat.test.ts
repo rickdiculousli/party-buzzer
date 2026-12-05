@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { SCORES_SCHEDULE, scoresStart, scoresStep } from '../shared/wall.ts'
-import { BEAT, countSlot, leaveDelay, reached, slideMs } from './scores-beat.ts'
+import { BEAT, countOrder, countSlot, leaveDelay, reached, slideMs } from './scores-beat.ts'
 
 const paying = (gainers: number, still = false) => ({ gains: Object.fromEntries(Array.from({ length: gainers }, (_, i) => [`p${i}`, 100])), still })
 
@@ -51,4 +51,14 @@ test('rows leave bottom to top and are gone well before the beat ends, so the ca
   }
   assert.equal(leaveDelay(BEAT.leave - 600, 6, 5), 0, 'a board that mounts late leaves at once')
   assert.ok(reached('call', 'count') && !reached('rows', 'count'))
+})
+
+test('gains count from the lowest final score up, so the row that ends highest counts last', () => {
+  const rows = [
+    { name: 'Rick', gain: 0, after: 600 },
+    { name: 'Ada', gain: 700, after: 1100 },
+    { name: 'Cy', gain: 700, after: 800 },
+    { name: 'Zed', gain: 100, after: 100 },
+  ]
+  assert.deepEqual(countOrder(rows).map((r) => r.name), ['Zed', 'Cy', 'Ada'])
 })

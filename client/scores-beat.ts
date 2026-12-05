@@ -8,6 +8,9 @@ export const moveMark = (n: number) => `${n > 0 ? '▲' : '▼'}${Math.abs(n)}`
 
 export const BEAT = { arrive: 55, slide: 600, slideSpread: 500, swing: 450, leave: 1300, leaveGap: 70 }
 
+export const countOrder = <T extends { gain: number; after: number }>(rows: T[]): T[] =>
+  rows.filter((r) => r.gain !== 0).sort((a, b) => a.after - b.after)
+
 export function countSlot(gainers: number, nth: number): { delay: number; ms: number } {
   const ms = countSlotMs(gainers)
   return { delay: nth * ms, ms }

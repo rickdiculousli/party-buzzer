@@ -6,7 +6,7 @@ import { few } from '../shared/recap.ts'
 import { ordinal, rankClass } from './ui.ts'
 import { Burst, CountUp, reduced, useFlip } from './fx.tsx'
 import { play } from './sound.ts'
-import { BEAT, countSlot, leaveDelay, moveMark, reached, signed, slideMs } from './scores-beat.ts'
+import { BEAT, countOrder, countSlot, leaveDelay, moveMark, reached, signed, slideMs } from './scores-beat.ts'
 
 export function ScoresBeat({ scores, step, colorOf, sound, left, still = false }: {
   scores: ScoresWall
@@ -36,7 +36,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, still = false }
   if (!called) leaving.current = undefined
   else if (leaving.current === undefined) leaving.current = left
 
-  const gainers = scores.rows.filter((r) => r.gain !== 0)
+  const gainers = countOrder(scores.rows)
   const rows = climbed ? [...scores.rows].sort((a, b) => b.after - a.after) : scores.rows
   const slides = watched && rows.some((r, i) => r !== scores.rows[i])
   const wide = rows.length > 6
@@ -76,7 +76,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, still = false }
               slide={slideMs(rows.length, i)}
               slides={slides}
               arrive={step === 'rows' ? (i % per) * BEAT.arrive : null}
-              leave={called && leaving.current !== undefined ? leaveDelay(leaving.current, per, i) : null}
+              leave={called && leaving.current !== undefined ? leaveDelay(leaving.current, rows.length, i) : null}
             />
           )
         })}

@@ -3,13 +3,13 @@ import { SCORES_COUNT, mine, type ScoresStep, type ScoresWall } from '../shared/
 import { ordinal, rankClass } from './ui.ts'
 import { few } from '../shared/recap.ts'
 import { CountUp } from './fx.tsx'
-import { countSlot, moveMark, reached } from './scores-beat.ts'
+import { countOrder, countSlot, moveMark, reached } from './scores-beat.ts'
 import { useAfter } from './ScoresBeat.tsx'
 
 export function ScoresPhone({ scores, scoreKey, step, team }: { scores: ScoresWall; scoreKey?: string | null; step: ScoresStep; team: boolean }) {
   const row = scores.rows.find((r) => r.key === scoreKey)
   const me = row && mine(scores, row.key)
-  const gainers = scores.rows.filter((r) => r.gain !== 0)
+  const gainers = countOrder(scores.rows)
   const slot = row && row.gain !== 0 ? countSlot(gainers.length, gainers.indexOf(row)) : { delay: 0, ms: SCORES_COUNT.max }
   const due = useAfter(slot.delay, step === 'count')
   if (!row || !me) {
