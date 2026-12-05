@@ -1386,7 +1386,9 @@ sidebar's names and scores stand at about 60% chalk while the card is up.
 whole and on the axis (`fx-zoom`, from `--title-name-at`), while the running
 order and eyebrow fade in place; the goal and stakes rise under it; the cast rises
 from the axis outward from `--title-cast-at`, `--title-cast-step` apart, and
-the foot follows the last plate. A state update, or the match opening under a
+the foot follows the last plate. The cast starts after the stakes have risen,
+and after a scores beat the sidebar fades back in last, once the cast is in,
+so nothing beside the axis changes while the name lands. A state update, or the match opening under a
 card already up, does not replay it: the cast regroups into its sides in
 place. Under reduced motion the card is simply there.
 

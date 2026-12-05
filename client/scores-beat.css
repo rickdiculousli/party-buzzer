@@ -1,7 +1,7 @@
 @media (min-width: 40rem) {
   .board:has(.beat) > :is(.rig, .rig-flash, .board__wall) { grid-area: 1 / 1 / 2 / -1; }
   .board:has(.beat) .board__side { grid-area: 1 / 2; z-index: 1; translate: 100% 0; opacity: 0; transition-duration: var(--base); }
-  .board:has(.title-card) .board__side { transition: opacity calc(var(--base) * 2) var(--ease) var(--title-cast-at), translate 0s linear var(--title-cast-at); }
+  .board:has(.title-card) .board__side { transition: opacity calc(var(--base) * 2) var(--ease) calc(var(--title-cast-at) + 540ms), translate 0s linear calc(var(--title-cast-at) + 540ms); }
   .board[data-light]:has(.beat) { --wall-w: calc(100vw - 2 * var(--s6)); }
 }
 

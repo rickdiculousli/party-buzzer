@@ -1875,7 +1875,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   --faceoff-slide-dur: 520ms;
   --faceoff-dust-amp: 6em;
   --title-name-at: 400ms;
-  --title-cast-at: 760ms;
+  --title-cast-at: 1160ms;
   --title-cast-step: 45ms;
 
   --fx-light: 0.68;
