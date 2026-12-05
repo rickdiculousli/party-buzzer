@@ -1420,7 +1420,9 @@ change prints over a dark oval so it reads over the play.
 A player out of the tournament is stamped, not announced: a thin boxed word in
 faded `--stamp-ink`, masked by `--stamp-wear` so the rubber takes unevenly,
 across the lower edge of their dimmed name. It never floats on a plate or a
-shadow, because by then it is the least important thing on the table. Tunables live in `TOSS`; the harness's Poker
+shadow, because by then it is the least important thing on the table. Only
+during the bust's own beat is it fresh ink: full tally, unworn, at the stack's
+size, under a tally lamp at the seat. Tunables live in `TOSS`; the harness's Poker
 scenarios preview the deal and the three kinds of fold.
 
 **The hand's moment.** One pure function, `pokerMoment` in `client/poker.ts`,
@@ -1441,24 +1443,36 @@ blinds going up and "Heads up" in tungsten, the winner's name in their
 colour. The line, below the board cards, says the last action with the
 player's name in their colour ("Cy raises to 240") and, at the winner's call,
 the hand and the amount in brass, with any other winner and their amount
-beneath. Bets sit beside their seat's hole cards so both slots stay clear.
-A seat is a name, a stack at wall size and one row of notes; what a seat
-said clears when its betting round closes.
+beneath. Bets sit beside their seat's hole cards so both slots stay clear:
+each on the side toward the seat that acted before it and nearer its own
+cards than a neighbour's, with the clock ring and the dealer puck on the
+other side. A bet's amount shows when its chips land, and a call that
+closes the betting slides once, from the seat into the pot. A seat is a
+name, a stack at wall size and one row of notes; the notes, the "+N" stamp
+and the win % hang below the stack, so the name and stack never move. What
+a seat said clears when its betting round closes.
 
 **Whose turn.** The pool at the actor's seat takes their colour, their name
 steps up, and a ring beside the seat drains with their clock; its last five
 seconds are numerals with the tick. An away seat's short clock has neither.
+For 900 ms after a live all in the shover keeps the stepped-up name and the
+pool in their colour, and the next actor's pool, name step and ring wait;
+only the board's hand-off waits, not the actor's clock.
 
 **All in and the runout.** A shove slams "All in" in the call slot with its
-cue and the seat wears a tally tag in place of its stack. In a runout every
+cue and the seat wears a tally tag, at the stack's size, in place of its
+stack. In a runout every
 seat in the hand is lit in its colour and the rest dim. Win % is a
-measurement: a cyan mono readout over a bar, never a state colour, and each
+measurement: a cyan mono readout over a bar on one fixed track, never a
+state colour. A seat's % waits until its own cards have turned up, and each
 % waits until the card that changed it has turned face up.
 
 **The showdown's beats** fit inside the showdown the server already times.
 Hands turn one seat at a time with the winner last (a runout's hands are
-already up). Then the winner's name lands in the call slot under gold with
-the hand and amount on the line, the pot slides to them, and their stack
+already up); the line keeps the last action until the call. Then the
+winner's name lands in the call slot under gold with the hand and amount on
+the line and a brass lamp at each winner's seat, the pot slides to them a
+beat later, and their stack
 counts up and takes a brass "+N" stamp when the chips land, not when the
 frame arrives. A split pot names both winners; side pots name each winner
 with their amount. A bust takes the last beat: the seat is stamped with its
