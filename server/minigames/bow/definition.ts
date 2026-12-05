@@ -1,7 +1,7 @@
 import type { BowInput } from '../../../shared/protocol.ts'
 import { type Clock, type MinigameDefinition } from '../definition.ts'
 import { BOW_FIELD, BOW_STEP_MS, type BowPlayer, type BowWorld } from './types.ts'
-import { bowResults, createBowWorld, releaseBow, sampleBowTrajectory, setBowAim, stepBow } from './world.ts'
+import { BOW_HIT, bowResults, createBowWorld, releaseBow, sampleBowTrajectory, setBowAim, stepBow } from './world.ts'
 
 const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n)
 
@@ -12,6 +12,7 @@ const projectPlayer = (player: BowPlayer, clock: Clock) => ({
 
 export const bow: MinigameDefinition<BowWorld> = {
   stepMs: BOW_STEP_MS,
+  stakes: () => `${BOW_HIT.outer} to ${BOW_HIT.bull} points a hit`,
   create: (seed, participants, options) => ({
     world: createBowWorld({ seed, playerIds: participants, config: { reloadMs: options.reloadMs } }),
   }),
@@ -49,9 +50,9 @@ export const bow: MinigameDefinition<BowWorld> = {
   hostStatus(world) {
     const [best, next] = Object.values(world.players).sort((a, b) => b.score - a.score)
     if (!best?.score) return [{ text: 'No hits yet', role: 'headline' }]
-    if (best.score === next?.score) return [{ text: `Level · ${best.score} points`, role: 'headline' }]
+    if (best.score === next?.score) return [{ text: `Tied at ${best.score} points`, role: 'headline' }]
     return [{ text: `ahead · ${best.score} points`, players: [best.id], role: 'headline' }]
   },
   hostRows: (world) => Object.values(world.players).map((player) =>
-    ({ players: [player.id], score: player.score, ...(player.shots === 0 ? { word: 'no shot' } : {}) })),
+    ({ players: [player.id], score: player.score, ...(player.shots === 0 ? { word: 'no shot yet', tone: 'wait' as const } : {}) })),
 }

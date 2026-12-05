@@ -35,10 +35,14 @@ function table(seed: number, deckSeed: number, opts: PokerOptions, seats: PokerC
   }
 }
 
-export function createTable(seed: number, participants: PlayerId[], opts: PokerOptions, deckSeed = seed): PokerWorld {
+export function seating(seed: number, participants: PlayerId[]): { order: PlayerId[]; button: number } {
   const rand = mulberry32(seed)
   const order = shuffle(rand, participants)
-  const button = (Math.floor(rand() * order.length) + order.length - 1) % order.length
+  return { order, button: (Math.floor(rand() * order.length) + order.length - 1) % order.length }
+}
+
+export function createTable(seed: number, participants: PlayerId[], opts: PokerOptions, deckSeed = seed): PokerWorld {
+  const { order, button } = seating(seed, participants)
   const w = table(seed, deckSeed, opts, order.map((player) => ({ player, stack: opts.stack, out: false })), button)
   startHand(w)
   return w

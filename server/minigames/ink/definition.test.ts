@@ -119,7 +119,7 @@ test('the game is finished once over', () => {
 test('host rows: a team per row, unscored, each naming its part of the step', () => {
   const { ink, world } = setup()
   assert.deepEqual(ink.hostRows!(world, clock), [
-    { players: ['sw', 's1'], word: 'choosing' }, { players: ['mw', 'm1'], word: 'choosing' },
+    { players: ['sw', 's1'], word: 'choosing', side: { name: 'Sun', key: 'sun' } }, { players: ['mw', 'm1'], word: 'choosing', side: { name: 'Moon', key: 'moon' } },
   ])
   const words: [InkStep, string, string][] = [
     [{ at: 'choosing' }, 'choosing', 'choosing'],

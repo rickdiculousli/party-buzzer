@@ -3,12 +3,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { MAX_STROKE_POINTS, quantizePoint, type InkPoint, type InkStrokeView } from '../shared/protocol.ts'
 import { DRAFT_MS, FORCE_MS, draftClear, draftStroke, draftUndo, liveDraft, strokePath, type InkDraft } from './ink.ts'
 import { HoldButton, PenIcon } from './InkParts.tsx'
-import { CHAT_SLIDE_MS, FEW_UP_TO, LAST_SECONDS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtTime, ordinal, plateStep, pushChat, rankOf, secondsLeft, whoLine, wipeCut, wordSpans, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
+import { CHAT_SLIDE_MS, FEW_UP_TO, LAST_SECONDS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtTime, ordinal, plateStep, pushChat, secondsLeft, whoLine, wipeCut, wordSpans, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
 import { play } from './sound.ts'
 import { haptic } from './haptics.ts'
 import { CountUp, ScoreChange, reduced, useFlip } from './fx.tsx'
 import type { SketchCorrect, SketchEnd, SketchMiss } from '../shared/protocol.ts'
 import { JoinCode } from './JoinCode.tsx'
+import { placeLabel, rankClass } from './ui.ts'
+import { placed } from '../shared/scoring.ts'
 
 const W = 400
 const H = 300
@@ -65,16 +67,14 @@ export function SketchStandings({ title, rows, join }: { title: string; rows: Sk
 function StandingRows({ rows }: { rows: SketchRow[] }) {
   const list = useRef<HTMLOListElement>(null)
   useFlip(list)
-  const scores = rows.map((r) => r.score)
   return <ol class="stack" ref={list} style={{ '--n': rows.length }}>
-    {rows.map((r) => {
-      const rank = rankOf(scores, r.score)
-      return <li key={r.key} data-key={r.key} class="row fx-pop" style={{ borderLeftColor: r.color }}>
-        <span class={rank && rank <= 3 ? `rank rank--${rank}` : 'rank'}>{rank && rank <= 3 ? ordinal(rank) : ''}</span>
+    {placed(rows).map((r) => (
+      <li key={r.key} data-key={r.key} class="row fx-pop" style={{ borderLeftColor: r.color }}>
+        <span class={rankClass(r)}>{placeLabel(r)}</span>
         <span class="row__label">{r.label}</span>
         <ScoreChange class="row__score readout" score={r.score} />
       </li>
-    })}
+    ))}
   </ol>
 }
 

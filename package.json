@@ -31,6 +31,7 @@
     "qa:tour": "node tools/qa/tour.ts",
     "qa:states": "node tools/qa/states.ts",
     "qa:drawn": "node tools/qa/drawn.ts",
+    "qa:night": "node tools/qa/night.ts",
     "qa:link": "node tools/qa/link.ts",
     "qa:poker": "node tools/qa/poker-tour.ts",
     "bench": "node tools/qa/bench.ts",

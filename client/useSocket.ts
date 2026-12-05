@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { ARM_DELAY_MS, BEAT_MISSES, BEAT_MS } from '../shared/protocol.ts'
-import { finaleStep, finaleTiers, type FinaleStep } from '../shared/wall.ts'
+import { finaleStep, finaleTiers, scoresStep, type FinaleStep, type ScoresStep } from '../shared/wall.ts'
 import { setlistSpent } from '../shared/recap.ts'
-import type { MinigameInputAck, ClientMsg, MinigameFrame, Night, Role, ServerMsg, State } from '../shared/protocol.ts'
+import type { MinigameInputAck, ClientMsg, MinigameFrame, Night, Role, ScoresBeat, ServerMsg, State } from '../shared/protocol.ts'
 import { actionFeedback } from './ui.ts'
 import { freshTouches, type TimedTouch } from './ink.ts'
 import { emptyPractice, practiceLobbyId, prunePractice, recordPractice, type PracticeFeedback } from './arrival-feedback.ts'
@@ -70,6 +70,17 @@ export function useFinale(
   return { step, elapsed }
 }
 
+export function useScores(beat: ScoresBeat | undefined, now: () => number, active: boolean): ScoresStep | 'over' {
+  const [ticks, tick] = useState(0)
+  const { step, until } = beat ? scoresStep(beat, now() - beat.at) : { step: 'over' as const, until: Infinity }
+  useEffect(() => {
+    if (!active || !beat || until === Infinity) return
+    const t = setTimeout(() => tick((n) => n + 1), Math.max(0, until - (now() - beat.at)))
+    return () => clearTimeout(t)
+  }, [active, beat?.id, until, ticks])
+  return step
+}
+
 export function useOpen(
   round: State['round'] | undefined,
   now: () => number,
@@ -105,7 +116,9 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
     () => fixture?.playerId ?? localStorage.getItem('playerId'),
   )
   const [link, setLink] = useState<Link>(fixture?.link ?? (fixture?.connected ? 'online' : 'connecting'))
+  const [current, setCurrent] = useState(!!fixture?.state)
   const [actionMessage, setActionMessage] = useState<string | null>(null)
+  const [actionResult, setActionResult] = useState<Extract<ServerMsg, { t: 'actionResult' }> | null>(null)
   const [minigameFrame, setMinigameFrame] = useState<MinigameFrame | null>(fixture?.frame ?? null)
   const [minigameAck, setMinigameAck] = useState<MinigameInputAck | null>(null)
   const [minigameTouches, setMinigameTouches] = useState<TimedTouch[]>([])
@@ -175,6 +188,7 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
       probe = undefined
       if (closed) return
       setLink(wasOnline ? 'reconnecting' : 'connecting')
+      setCurrent(false)
       lobbyId.current = undefined
       setPractice(emptyPractice())
       questionId.current = undefined
@@ -220,6 +234,7 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
         else if (msg.t === 'state') {
           held.current = heldBuzz(held.current, msg.state.round.attemptId)
           setState({ ...msg.state, night: night.current })
+          setCurrent(true)
           if (!msg.state.minigame) setMinigameFrame(null)
           lobbyId.current = practiceLobbyId(msg.state)
           questionId.current = msg.state.round.questionId
@@ -234,7 +249,10 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
           const at = performance.now()
           setReactions((list) => recordReaction(list, msg.receipt, questionId.current, at))
         }
-        else if (msg.t === 'actionResult') setActionMessage(actionFeedback(msg.action, msg.result))
+        else if (msg.t === 'actionResult') {
+          setActionMessage(actionFeedback(msg.action, msg.result))
+          setActionResult(msg)
+        }
         else if (msg.t === 'minigameFrame') setMinigameFrame(msg.frame)
         else if (msg.t === 'minigameAck') setMinigameAck(msg.ack)
         else if (msg.t === 'minigameTouch') {
@@ -306,7 +324,9 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
     playerId,
     connected: link === 'online',
     link,
+    current,
     actionMessage,
+    actionResult,
     minigameFrame,
     minigameAck,
     minigameTouches,

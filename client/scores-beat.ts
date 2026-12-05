@@ -1,0 +1,25 @@
+import { countSlotMs, type ScoresStep } from '../shared/wall.ts'
+
+const STEPS: ScoresStep[] = ['rows', 'count', 'climb', 'call']
+export const reached = (step: ScoresStep, at: ScoresStep) => STEPS.indexOf(step) >= STEPS.indexOf(at)
+
+export const signed = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`
+export const moveMark = (n: number) => `${n > 0 ? '▲' : '▼'}${Math.abs(n)}`
+
+export const BEAT = { arrive: 55, slide: 600, slideSpread: 500, swing: 450, leave: 1300, leaveGap: 70 }
+
+export const countOrder = <T extends { gain: number; after: number }>(rows: T[]): T[] =>
+  rows.filter((r) => r.gain !== 0).sort((a, b) => a.after - b.after)
+
+export function countSlot(gainers: number, nth: number): { delay: number; ms: number } {
+  const ms = countSlotMs(gainers)
+  return { delay: nth * ms, ms }
+}
+
+export function slideMs(rows: number, index: number): number {
+  return Math.round(BEAT.slide + (rows - 1 - index) * (rows > 1 ? Math.min(90, BEAT.slideSpread / (rows - 1)) : 0))
+}
+
+export function leaveDelay(left: number, per: number, index: number): number {
+  return Math.max(0, left - BEAT.leave + (per - 1 - (index % per)) * BEAT.leaveGap)
+}

@@ -120,6 +120,7 @@ test('preparing a minigame stops reader work before the new state is published',
       state.minigame = { id: 'bow', matchId: 'm', phase: 'ready', options: { durationSec: 40, reloadMs: 700, seed: 1 }, participants: [] }
       return { status: 'applied' }
     },
+    refreshSides() {},
   } as never)
   host.send = (message) => {
     if (message.t === 'state') assert.equal(stopped, 1, 'reader stops before the minigame state broadcast')

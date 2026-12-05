@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FINALE_SCHEDULE, finaleCalled, finaleStep, finaleTiers, groovesAt, lastUp, momentOf, phoneOf, wallOf, type Local, type Wall } from './wall.ts'
+import { FINALE_SCHEDULE, SCORES_SCHEDULE, countSlotMs, finaleCalled, finalePlace, finaleStep, finaleTiers, groovesAt, lastUp, mine, momentOf, phoneOf, scoresLeft, scoresOf, scoresStep, scoresStepAt, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
 import type { State } from './protocol.ts'
 
 const LOCAL: Local = { open: false, settled: true, retired: false }
@@ -525,6 +525,18 @@ test('a payoff on the last question outranks the finale', () => {
   assert.equal(momentOf(s, LOCAL), 'verdict:award')
 })
 
+test('a phone has a place at the finale that agrees with the wall, also when nobody scored', () => {
+  const s = room()
+  s.players = [{ id: 'a', name: 'Ada', hue: 1, connected: true }, { id: 'b', name: 'Bo', hue: 2, connected: true }, { id: 'c', name: 'Cy', hue: 3, connected: true }]
+  s.scores = {}
+  assert.deepEqual(['a', 'b', 'c'].map((k) => finalePlace(s, k)), [1, 1, 1], 'the wall calls everyone first on a night of zeros')
+  assert.deepEqual(finaleTiers(s).map((t) => [t.place, t.names]), [[1, ['Ada', 'Bo', 'Cy']]])
+  assert.equal(finaleCalled(finaleStep(finaleTiers(s), FINALE_SCHEDULE.build).step, finalePlace(s, 'a')!), true)
+  s.scores = { a: 300, b: 300 }
+  assert.deepEqual(['a', 'b', 'c'].map((k) => finalePlace(s, k)), [1, 1, 3])
+  assert.equal(finalePlace(s, 'stranger'), undefined, 'a phone that is not in the room has no place')
+})
+
 test('the finale tells each phone where it finished, once the wall has called its place', () => {
   const mine = { frozen: false, barred: false, spectator: false, dead: false, won: false, pressed: false, armed: false, open: false, judging: false, called: true }
   assert.equal(phoneOf('idle:finale', { ...mine, place: 1 }).label, 'Winner')
@@ -910,3 +922,306 @@ test('a timed buzz window keeps its countdown through the beat between the first
   s.round.order = [{ playerId: 'a', name: 'Ada', at: 1100, deltaMs: 0 }]
   assert.equal(wallOf(s, { ...LOCAL, open: true }).countdown, null)
 })
+
+function night(at: number, done = 0): State {
+  const s = room()
+  s.scores = { a: 600, b: 400 }
+  s.setlist = {
+    blocks: [
+      { game: 'trivia', options: {}, count: 2, value: 400 },
+      { game: 'tug', options: {}, count: 1 },
+      { game: 'bow', options: {}, count: 1 },
+      { game: 'trivia', options: {}, count: 1 },
+    ],
+    at,
+    done,
+  }
+  return s
+}
+
+test('a block that has not begun shows its title card, with a host driving', () => {
+  const waiting = { frozen: false, barred: false, spectator: false, dead: false, won: false, pressed: false, armed: false, open: false, judging: false }
+  const cases = [
+    { at: 1, why: 'quiz to minigame', game: 'tug', waits: 'Waiting for the host to open the match' },
+    { at: 2, why: 'minigame to minigame', game: 'bow', waits: 'Waiting for the host to open the match' },
+    { at: 3, why: 'minigame to quiz', game: 'trivia', waits: 'Waiting for the host' },
+  ]
+  for (const c of cases) {
+    const s = night(c.at)
+    const w = wallOf(s, LOCAL)
+    assert.equal(w.moment, 'block:title', c.why)
+    assert.equal(w.title?.game, c.game, c.why)
+    assert.equal(w.title?.place, 'next', c.why)
+    assert.equal(w.title?.waits, c.waits, c.why)
+    assert.equal(w.light, 'house', c.why)
+    assert.equal(w.next, null, `${c.why}: no next-question card under it`)
+    assert.equal(w.value, null, c.why)
+    assert.ok(groovesAt(w.moment), c.why)
+    assert.deepEqual(phoneOf(w.moment, { ...waiting, waits: w.title!.waits }), { label: 'Wait', sub: c.waits, mood: 'waiting', talk: false, react: false }, c.why)
+  }
+
+  const first = night(0)
+  first.scores = { a: 0, b: 0 }
+  const w = wallOf(first, LOCAL)
+  assert.equal(w.moment, 'block:title', 'the first block after its introduction is dismissed, before the first arm')
+  assert.deepEqual(w.title, {
+    game: 'trivia', title: 'Trivia', goal: 'Answer questions to earn points', phone: 'Buzz to answer. If choices appear, pick one.',
+    place: 'first', stakes: '2 questions · 400 points',
+    running: [
+      { title: 'Trivia', state: 'now' }, { title: 'Tug of war', state: 'ahead' }, { title: 'Bow', state: 'ahead' }, { title: 'Trivia', state: 'ahead' },
+    ],
+    cast: [{ members: [{ id: 'a', name: 'Ada', away: false, ready: false }, { id: 'b', name: 'Bo', away: false, ready: false }] }],
+    ready: null,
+    waits: 'Waiting for the host',
+  })
+  assert.equal(w.call, null, 'not the welcome sign')
+})
+
+test('the title card gives way to play and is absent without a block to open', () => {
+  const armed = night(3)
+  armed.round.phase = 'ARMED'
+  armed.round.armedAt = 1000
+  assert.equal(momentOf(armed, LOCAL), 'buzz:arming')
+
+  const typed = night(3)
+  typed.typed = 'Which river'
+  assert.equal(momentOf(typed, LOCAL), 'idle:ready', 'a typed clue wins over the card')
+  assert.equal(wallOf(typed, LOCAL).clue?.shown, 'Which river')
+
+  const reading = night(3)
+  reading.readingActive = true
+  assert.notEqual(momentOf(reading, LOCAL), 'block:title', 'a read clue wins over the card')
+
+  const begun = night(0, 1)
+  assert.equal(momentOf(begun, LOCAL), 'idle:ready', 'a quiz block past its first question has begun')
+
+  const spent = night(4)
+  assert.equal(momentOf(spent, LOCAL), 'idle:finale')
+  assert.equal(titleCardOf(spent), null)
+
+  const plain = room()
+  assert.equal(momentOf(plain, LOCAL), 'idle:welcome', 'a night with no setlist')
+  assert.equal(titleCardOf(plain), null)
+  assert.equal(wallOf(plain, LOCAL).title, null)
+})
+
+test('the title card says what it waits for, and never the host while the night runs itself', () => {
+  const intro = (at: number, autoplay: boolean) => {
+    const s = night(at)
+    s.autoplay.on = autoplay
+    s.arrival = { kind: 'introduction', id: 'i', blockAt: at, blockKey: `${at}:x` }
+    return s
+  }
+  assert.equal(wallOf(intro(1, true), LOCAL).title?.waits, 'Starting in a moment', 'a later block under autoplay')
+  assert.equal(wallOf(intro(0, true), LOCAL).title?.waits, 'Waiting for the host', 'the first block waits for the host')
+  assert.equal(wallOf(intro(1, false), LOCAL).title?.waits, 'Waiting for the host')
+  assert.equal(wallOf(intro(1, false), LOCAL).moment, 'arrival:introduction')
+  assert.equal(wallOf(intro(1, false), LOCAL).title?.place, 'next')
+
+  const auto = night(1)
+  auto.autoplay.on = true
+  assert.equal(titleCardOf(auto)?.waits, 'Starting in a moment', 'a minigame the night prepares itself')
+  auto.setlist!.blocks[1] = { game: 'poker', options: {}, count: 1 }
+  assert.equal(titleCardOf(auto)?.waits, 'Waiting for the host to open the match', 'poker waits for the host under autoplay too')
+
+  const ready = night(1)
+  ready.autoplay.on = true
+  ready.minigame = match('tug')
+  assert.deepEqual([titleCardOf(ready)?.game, titleCardOf(ready)?.waits], ['tug', 'Starts when everyone is ready'])
+  ready.autoplay.on = false
+  assert.equal(titleCardOf(ready)?.waits, 'Waiting for the host to start')
+  ready.autoplay.on = true
+  ready.minigame = match('bow')
+  assert.deepEqual([titleCardOf(ready)?.game, titleCardOf(ready)?.place, titleCardOf(ready)?.waits], ['bow', 'only', 'Waiting for the host to start'], 'a match opened by hand is not the block, so the night does not start it')
+})
+
+function match(id: NonNullable<State['minigame']>['id'], ready: string[] = []): State['minigame'] {
+  return { id, matchId: 'm', phase: 'ready', options: { durationSec: 30, seed: 1, value: 300 }, participants: [], lobby: { teams: {}, volunteers: [], ready }, ...(id === 'tug' && { stakes: '300 points to each winner' }) }
+}
+
+test('a match waiting on Ready shows the title card on every surface, with or without a setlist', () => {
+  const s = night(1)
+  s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: false })
+  s.minigame = match('tug', ['a', 'c'])
+  s.round.questionId = 'old'
+  s.round.kind = 'choice'
+  assert.equal(momentOf(s, LOCAL), 'block:title', 'a ready match outranks whatever the round last showed')
+  const w = wallOf(s, LOCAL)
+  assert.equal(w.light, 'house')
+  assert.deepEqual([w.title?.game, w.title?.place, w.title?.stakes], ['tug', 'next', '300 points to each winner'])
+  assert.equal(w.title?.ready, null, 'with a host driving, phones have no Ready and the card counts none')
+  s.autoplay.on = true
+  assert.deepEqual(titleCardOf(s)?.ready, { count: 1, of: 2 }, 'only connected players count, and only their Ready')
+  assert.deepEqual(w.title?.running?.map((r) => r.state), ['done', 'now', 'ahead', 'ahead'])
+
+  const plain = room()
+  plain.minigame = match('tug')
+  const card = titleCardOf(plain)!
+  assert.deepEqual([card.place, card.running, card.waits, card.ready], ['only', null, 'Waiting for the host to start', null])
+  assert.equal(momentOf(plain, LOCAL), 'block:title')
+
+  plain.minigame!.phase = 'playing'
+  assert.equal(titleCardOf(plain), null, 'the card gives way once the match starts')
+  assert.notEqual(momentOf(plain, LOCAL), 'block:title')
+})
+
+test('poker collects no Ready and waits for the host to start', () => {
+  const s = night(1)
+  s.autoplay.on = true
+  s.setlist!.blocks[1] = { game: 'poker', options: {}, count: 1 }
+  s.minigame = match('poker', ['a'])
+  const card = titleCardOf(s)!
+  assert.equal(card.ready, null)
+  assert.equal(card.stakes, null, 'poker pays the night nothing')
+  assert.equal(card.waits, 'Waiting for the host to start')
+})
+
+test('the cast groups by the match sides, else by team, else everyone in join order', () => {
+  assert.deepEqual(titleCardOf(night(1))?.cast.map((g) => g.members.map((m) => m.id)), [['a', 'b']])
+
+  const teams = night(1)
+  teams.grouping = 'teams'
+  teams.teams = [{ id: 't1', name: 'Owls', color: 'gold' }, { id: 't2', name: 'Bats', color: 'red' }]
+  teams.players = [
+    { id: 'a', name: 'Ada', hue: 1, connected: true, teamId: 't2' },
+    { id: 'b', name: 'Bo', hue: 2, connected: true },
+    { id: 'c', name: 'Cy', hue: 3, connected: false, teamId: 't2' },
+  ]
+  assert.deepEqual(titleCardOf(teams)?.cast, [
+    { name: 'Bats', color: 'red', members: [{ id: 'a', name: 'Ada', away: false, ready: false }, { id: 'c', name: 'Cy', away: true, ready: false }] },
+    { members: [{ id: 'b', name: 'Bo', away: false, ready: false }] },
+  ], 'an empty team is left out; a player with no team stands apart')
+
+  const sided = night(1)
+  sided.minigame = match('tank', ['b'])
+  sided.minigame!.sides = [{ id: 'crew-0', name: 'Crew 1', members: [{ id: 'b', role: 'driver' }, { id: 'a', role: 'gunner' }] }]
+  assert.deepEqual(titleCardOf(sided)?.cast, [{
+    name: 'Crew 1',
+    members: [{ id: 'b', name: 'Bo', away: false, ready: true, role: 'driver' }, { id: 'a', name: 'Ada', away: false, ready: false, role: 'gunner' }],
+  }])
+  sided.minigame!.sides = [{ id: '0', name: 'Red', color: 'var(--id-2)', members: [{ id: 'a' }] }, { id: '1', name: 'Blue', color: 'var(--id-3)', members: [{ id: 'b' }] }]
+  assert.deepEqual(titleCardOf(sided)?.cast.map((g) => [g.name, g.color, g.members.map((m) => m.name)]), [['Red', 'var(--id-2)', ['Ada']], ['Blue', 'var(--id-3)', ['Bo']]])
+})
+
+test('the stakes line is the one the block or the waiting match carries', () => {
+  assert.equal(titleCardOf(night(3))?.stakes, '1 question')
+  const s = night(1)
+  s.setlist!.blocks[1] = { game: 'tug', options: { value: 0 }, count: 1 }
+  assert.equal(titleCardOf(s)?.stakes, null, 'a match that pays nothing has no stakes line')
+  s.setlist!.blocks[1] = { game: 'bow', options: {}, count: 1, stakes: '10 to 30 points a hit' }
+  assert.equal(titleCardOf(s)?.stakes, '10 to 30 points a hit')
+  s.minigame = { ...match('bow')!, stakes: 'from the match' }
+  assert.equal(titleCardOf(s)?.stakes, 'from the match', 'a waiting match states its own')
+})
+
+function beaten(scores: Record<string, number>, gains: Record<string, number>, winners: { key: string; name: string }[] = []): State {
+  const s = night(1)
+  s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true }, { id: 'd', name: 'Dee', hue: 4, connected: true })
+  s.scores = scores
+  s.scoresBeat = { id: 'beat', at: 10_000, game: 'trivia', gains, winners }
+  return s
+}
+
+test('a scores beat stands in front of a duel that opens with the next block only while its clock runs', () => {
+  const s = room()
+  s.duel = { rule: 'vote', pool: [{ playerId: 'a', votes: ['b'], in: true }], missed: [] }
+  s.scoresBeat = { id: 'beat', at: 10_000, game: 'trivia', gains: { a: 100 }, winners: [] }
+  const at = (now: number | undefined) => momentOf(s, { ...LOCAL, scoresStep: scoresStepAt(s.scoresBeat, now) })
+  assert.equal(at(10_000), 'block:scores')
+  assert.equal(at(10_000 + scoresLeft(s.scoresBeat, 10_000) - 1), 'block:scores')
+  assert.equal(at(10_000 + scoresLeft(s.scoresBeat, 10_000)), 'duel:nominating')
+  assert.equal(at(undefined), 'duel:nominating', 'a reader with no clock never holds the beat up')
+})
+
+test('the scores beat runs rows, count, climb and call, or rows and call when the block paid nothing', () => {
+  const { rows, climb, call } = SCORES_SCHEDULE
+  const count = SCORES_SCHEDULE.count + countSlotMs(1)
+  const paid = { gains: { a: 100 } }
+  assert.deepEqual(scoresStep(paid, 0), { step: 'rows', until: rows })
+  assert.deepEqual(scoresStep(paid, rows), { step: 'count', until: rows + count })
+  assert.deepEqual(scoresStep(paid, rows + count), { step: 'climb', until: rows + count + climb })
+  assert.deepEqual(scoresStep(paid, rows + count + climb), { step: 'call', until: rows + count + climb + call })
+  assert.deepEqual(scoresStep(paid, rows + count + climb + call), { step: 'over', until: Infinity })
+  assert.deepEqual(scoresStep({ gains: {} }, rows), { step: 'call', until: rows + call })
+  assert.equal(scoresStep({ gains: {} }, rows + call).step, 'over')
+  const beat = { id: 'b', at: 1_000, game: 'tug', gains: { a: 1 }, winners: [] }
+  assert.equal(scoresLeft(beat, 1_000), rows + count + climb + call)
+  assert.equal(scoresLeft(beat, 2_000), rows + count + climb + call - 1_000)
+  assert.equal(scoresLeft(beat, 99_000), 0)
+  assert.equal(scoresLeft(undefined, 0), 0)
+})
+
+test('the scores beat comes before the next introduction and title card, and yields to play, a match, a lobby and its own end', () => {
+  const s = beaten({ a: 600, b: 400, c: 0, d: 0 }, { a: 200 })
+  assert.equal(momentOf(s, LOCAL), 'block:scores', 'before the title card')
+  s.arrival = { kind: 'introduction', id: 'i', blockAt: 1, blockKey: '1:tug' }
+  assert.equal(momentOf(s, LOCAL), 'block:scores', 'before a blocking introduction')
+  assert.equal(momentOf(s, { ...LOCAL, scoresStep: 'call' }), 'block:scores')
+  assert.equal(momentOf(s, { ...LOCAL, scoresStep: 'over' }), 'arrival:introduction', 'the card takes the wall when the beat ends')
+  delete s.arrival
+  s.round.phase = 'ARMED'
+  s.round.armedAt = 1
+  assert.equal(momentOf(s, LOCAL), 'buzz:arming', 'an armed round')
+  s.round.phase = 'IDLE'
+  s.minigame = match('tug')
+  assert.equal(momentOf(s, LOCAL), 'block:title', 'an open match')
+  delete s.minigame
+  s.arrival = { kind: 'lobby', id: 'l', testedPlayerIds: [] }
+  assert.equal(momentOf(s, LOCAL), 'arrival:lobby')
+  delete s.arrival
+  s.typed = 'Which river'
+  assert.notEqual(momentOf(s, LOCAL), 'block:scores', 'a typed clue')
+})
+
+test('the scores wall carries before, after, shared places and moves, and lights gold only on a new leader or a tie at the call', () => {
+  const s = beaten({ a: 500, b: 600, c: 600, d: 0 }, { b: 400, c: 400 })
+  const w = wallOf(s, LOCAL)
+  assert.equal(w.moment, 'block:scores')
+  assert.equal(w.light, 'show')
+  assert.equal(w.title, null)
+  assert.equal(w.call, null, 'nothing in the middle until the look is drawn')
+  const scores = w.scores!
+  assert.equal(scores.title, 'After Trivia')
+  assert.deepEqual(scores.rows.map((r) => [r.key, r.before, r.after, r.gain, r.placeBefore, r.placeAfter, r.moved]), [
+    ['a', 500, 500, 0, 1, 3, -2],
+    ['b', 200, 600, 400, 2, 1, 1],
+    ['c', 200, 600, 400, 2, 1, 1],
+    ['d', 0, 0, 0, 4, 4, 0],
+  ])
+  assert.deepEqual(scores.call, { kind: 'tie', names: ['Bo', 'Cy'], keys: ['b', 'c'], fresh: true })
+  assert.equal(wallOf(s, { ...LOCAL, scoresStep: 'count' }).light, 'show')
+  assert.equal(wallOf(s, { ...LOCAL, scoresStep: 'call' }).light, 'gold')
+  const plain = beaten({ a: 900, b: 300, c: 0, d: 0 }, { a: 300 })
+  assert.equal(wallOf(plain, { ...LOCAL, scoresStep: 'call' }).light, 'show', 'a plain state line keeps the show light')
+})
+
+test('the call is a new leader, else a tie at the top, else the biggest climb, else the plain state', () => {
+  const call = (scores: Record<string, number>, gains: Record<string, number>, winners: { key: string; name: string }[] = []) => scoresOf(beaten(scores, gains, winners))!.call
+  assert.deepEqual(call({ a: 100, b: 0, c: 0, d: 0 }, { a: 100 }), { kind: 'leader', names: ['Ada'], keys: ['a'] }, 'the first points of the night')
+  assert.deepEqual(call({ a: 300, b: 500, c: 0, d: 0 }, { b: 400 }), { kind: 'leader', names: ['Bo'], keys: ['b'] })
+  assert.deepEqual(call({ a: 500, b: 500, c: 0, d: 0 }, { b: 100 }), { kind: 'tie', names: ['Ada', 'Bo'], keys: ['a', 'b'], fresh: true })
+  assert.deepEqual(call({ a: 500, b: 500, c: 300, d: 0 }, { c: 300 }), { kind: 'tie', names: ['Ada', 'Bo'], keys: ['a', 'b'], fresh: false }, 'a still-tied top')
+  assert.deepEqual(call({ a: 900, b: 500, c: 400, d: 700 }, { d: 400 }), { kind: 'climb', name: 'Dee', keys: ['d'], to: 2 }, 'from 4th to 2nd')
+  const five = beaten({ a: 1000, b: 900, c: 800, d: 950, e: 920 }, { d: 850, e: 870 })
+  five.players.push({ id: 'e', name: 'Eve', hue: 5, connected: true })
+  assert.deepEqual(scoresOf(five)!.call, { kind: 'climb', name: 'Dee', keys: ['d'], to: 2 }, 'a tie for the biggest climb goes to the higher finisher')
+  assert.deepEqual(call({ a: 900, b: 500, c: 300, d: 0 }, { b: 100 }), { kind: 'state', text: 'Ada leads by 400' })
+  assert.deepEqual(call({ a: 0, b: 0, c: 0, d: 0 }, { a: 100, b: -100 }), { kind: 'state', text: 'All level' })
+  assert.deepEqual(call({ a: 900, b: 500, c: 300, d: 0 }, {}, [{ key: 'b', name: 'Bo' }]), { kind: 'result', winners: ['Bo'], keys: ['b'] }, 'no gains: the result, standings unchanged')
+  const twins = beaten({ a: 900, b: 500, c: 300, d: 0 }, {}, [{ key: 'b', name: 'Bo' }])
+  twins.players[2]!.name = 'Bo'
+  assert.deepEqual(scoresOf(twins)!.call, { kind: 'result', winners: ['Bo'], keys: ['b'] }, 'a second player of the same name is not a winner')
+  assert.ok(scoresOf(beaten({ a: 9, b: 0, c: 0, d: 0 }, {}, [{ key: 'b', name: 'Bo' }]))!.rows.every((r) => r.gain === 0 && r.moved === 0))
+})
+
+test('a phone reads its own gain, place, move and gap from the scores wall', () => {
+  const scores = scoresOf(beaten({ a: 900, b: 500, c: 500, d: 100 }, { b: 300, d: 100 }))!
+  assert.deepEqual(mine(scores, 'a'), { gain: 0, place: 1, moved: 0, gap: 'Leading by 400' })
+  assert.deepEqual(mine(scores, 'b'), { gain: 300, place: 2, moved: 1, gap: 'Level with Cy' })
+  assert.deepEqual(mine(scores, 'd'), { gain: 100, place: 4, moved: 0, gap: '400 behind Cy' }, 'the nearest score above')
+  assert.equal(mine(scores, 'zz'), null)
+  const waiting = { frozen: false, barred: false, spectator: false, dead: false, won: false, pressed: false, armed: false, open: false, judging: false }
+  assert.deepEqual(phoneOf('block:scores', { ...waiting, gain: 300 }), { label: 'Scores', sub: '+300', mood: 'waiting', talk: false, react: false })
+  assert.equal(phoneOf('block:scores', { ...waiting, gain: 0 }).sub, 'No points this block')
+})
+

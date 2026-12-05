@@ -1,6 +1,6 @@
 import type { MinigameDefinition, Clock } from '../definition.ts'
 import { START_RULES } from '../../../shared/legality.ts'
-import { createTugWorld, pull, stepTug, TUG_STEP_MS, tugFinished, tugPresence, tugResults, type TugWorld } from './world.ts'
+import { createTugWorld, pull, splitSides, stepTug, TUG_STEP_MS, tugFinished, tugPresence, tugResults, type TugWorld } from './world.ts'
 
 const shared = (world: TugWorld, clock: Clock) => ({
   sides: world.sides.map((side) => ({ ...side, members: [...side.members] })),
@@ -12,9 +12,12 @@ const shared = (world: TugWorld, clock: Clock) => ({
 
 export const tug: MinigameDefinition<TugWorld> = {
   stepMs: TUG_STEP_MS,
+  stakes: (options) => (options.value > 0 ? `${options.value} points to each winner` : null),
   create: (_seed, participants, options, _lobby, room = { grouping: 'solo', players: [], teams: [], scores: {} }) => ({
     world: createTugWorld({ participants, room, durationSec: options.durationSec, value: options.value }),
   }),
+  sides: (_seed, participants, _options, _lobby, room) => splitSides(participants, room).map((side, i) =>
+    ({ id: String(i), name: side.name, color: side.color, members: side.members.map((id) => ({ id })) })),
   startable: START_RULES.tug,
   classify: (input) => (input as { kind?: unknown } | null)?.kind === 'pull' ? 'continuous' : null,
   apply(world, playerId) {
@@ -35,9 +38,14 @@ export const tug: MinigameDefinition<TugWorld> = {
   hostStatus: (world) => [{
     text: world.endedAtMs === undefined
       ? `${world.sides[0].name} v ${world.sides[1].name}`
-      : world.winner == null ? 'Level' : `${world.sides[world.winner].name} wins`,
+      : world.winner == null ? 'Tied' : `${world.sides[world.winner].name} wins`,
     role: 'headline',
   }],
-  hostRows: (world) => Object.entries(world.pullers).map(([id, puller]) =>
-    ({ players: [id], score: Math.round(puller.pull), word: world.sides[puller.side].name })),
+  hostRows: (world) => Object.entries(world.pullers).map(([id, puller]) => {
+    const idle = world.tick > 0 && world.endedAtMs === undefined && puller.pull === 0
+    const won = world.endedAtMs !== undefined && world.winner === puller.side
+    const side = world.sides[puller.side]
+    return { players: [id], score: Math.round(puller.pull), side: { name: side.name, color: side.color }, ...(idle ? { word: 'not pulling', tone: 'wait' as const } : won ? { word: 'won', tone: 'good' as const } : {}) }
+  }),
+  hostMeter: (world) => ({ sides: [{ label: world.sides[0].name, color: world.sides[0].color }, { label: world.sides[1].name, color: world.sides[1].color }], lean: world.flag }),
 }
