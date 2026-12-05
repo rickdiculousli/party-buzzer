@@ -120,7 +120,7 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
   if (drawer && sketch.step === 'drawing') return <main class={`player sketch-phone sketch-phone--draw ${sidewaysClass(rotation)}`}>
     <SketchCanvas strokes={strokes} author={me} processed={sketch.inkOps} send={input} onPass={() => input({ kind: 'pass' })}>
       <PlayerBar state={state} playerId={playerId} connected={connected} score={score}>{clock}</PlayerBar>
-      <p class="sketch-phone__word">{sketch.word}</p>
+      <p class="sketch-phone__word" style={{ '--chars': sketch.word?.length }}>{sketch.word}</p>
       {pips}
       <MissLine miss={sketch.misses.at(-1)} nameOf={nameOf} colorOf={colorOf} />
     </SketchCanvas>
@@ -145,10 +145,11 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
         : <p class="sketch-phone__step">{sketch.end === 'pass' ? 'You passed' : 'Nobody got it'}</p>
       : right
         ? <p class="sketch-phone__outcome is-paid">+{right.points} · {ordinal(place + 1)}</p>
-        : <p class="sketch-phone__step">Missed this one</p>}
+        : <p class="sketch-phone__step">{sketch.end === 'pass' ? 'No points this turn' : 'Missed this one'}</p>}
   />
 
   if (right) return <Screen
+    tight
     bar={bar}
     line={clock}
     card={<>

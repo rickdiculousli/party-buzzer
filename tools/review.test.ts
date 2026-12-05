@@ -212,7 +212,7 @@ test('review scenarios cover the main board and phone moments', async () => {
     'ink-discard-full',
     'sketch-lobby',
     'sketch-choosing',
-    'sketch-drawing',
+    'sketch-drawing', 'sketch-drawing-long',
     'sketch-drawing-last',
     'sketch-reveal-time',
     'sketch-reveal-all',

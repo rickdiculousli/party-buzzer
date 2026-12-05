@@ -576,6 +576,10 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.misses(4).guess(game.guessers[2], game.word).wait(20)
       game.close(game.guessers[0]).misses(6).guess(game.guessers[4], game.word).wait(24)
     }),
+    sketch('sketch-drawing-long', 'Sketch drawing, long names', (game) => {
+      game.pick().wait(3).draw()
+      game.misses(3).guess(game.guessers[1], game.word).wait(10)
+    }, SKETCH_PLAYERS.map((player, i) => ({ ...player, name: ['Alexandrina', 'Bartholomew', 'Clementine', 'Dominique', 'Evangeline', 'Ferdinand'][i] }))),
     sketch('sketch-drawing-last', 'Sketch drawing, three seconds left', (game) => {
       game.pick().draw().misses(5).guess(game.guessers[3], game.word).wait(77)
     }),
