@@ -1,5 +1,5 @@
 import { isMinigameId, isPenalty, type HostRow, type MinigameId, type MinigamePhase, type QuestionKind, type State } from './protocol.ts'
-import { scoresOf, scoresStepAt, titleFor, wallOf, type Light, type Moment } from './wall.ts'
+import { scoresOf, scoresStart, scoresStepAt, titleFor, wallOf, type Light, type Moment } from './wall.ts'
 import { arrivalPresentation, introductionFor } from './arrival.ts'
 import { eligibleForDuel, readyAsked, refuses } from './legality.ts'
 import { ordinal, setlistSpent } from './recap.ts'
@@ -88,6 +88,8 @@ function clockOf(state: State, m: Moment, wall: ReturnType<typeof wallOf>): Desk
     if (tick) return { until: tick.until!, label: tick.text }
     return mg.phase === 'playing' && mg.endsAt !== undefined ? { until: mg.endsAt, label: 'Match ends' } : null
   }
+  const beat = state.scoresBeat
+  if (m === 'block:scores' && beat) return { until: beat.at + scoresStart(beat, 'over'), label: 'Scores end' }
   const r = state.round
   if (r.judge?.until !== undefined) return { until: r.judge.until, label: 'The box calls Wrong' }
   if (m === 'buzz:arming') return { until: r.armedAt, label: 'Buzzers open' }
@@ -249,6 +251,11 @@ function matchNow(state: State, moves: Moves, board: DeskBoard, base: DeskNow): 
 }
 
 export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: number): DeskNow {
+  const card = cardOf(state, moves, board, now)
+  return board.moment === 'block:scores' ? { ...card, eyebrow: 'Now · the scores are up' } : card
+}
+
+function cardOf(state: State, moves: Moves, board: DeskBoard, now: number): DeskNow {
   const r = state.round
   const base: DeskNow = {
     eyebrow: moves.wait ? `Now · ${moves.wait.sub.toLowerCase()}` : 'Now',

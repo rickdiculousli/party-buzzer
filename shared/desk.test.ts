@@ -4,6 +4,7 @@ import { deskBandOf, deskBoardOf, deskCastOf, deskNowOf } from './desk.ts'
 import { goOf, STALL_MS } from './go.ts'
 import type { HostRow, State } from './protocol.ts'
 import { room } from './fixtures.ts'
+import { scoresLeft } from './wall.ts'
 
 
 
@@ -170,6 +171,19 @@ test('desk: a title card is named the same way on a block at rest and in a waiti
   assert.equal(deskBoardOf(s, true).label, 'Title card')
   assert.equal(nowOf(s).eyebrow, 'Now · the title card is up')
   assert.deepEqual(band(s), { label: 'Tug of war', sub: '' })
+})
+
+test('desk: the scores beat is named above the go and its end is the one clock, until the beat has run out', () => {
+  const s = room()
+  s.setlist = { blocks: [{ game: 'trivia', options: {}, count: 2 }, { game: 'tug', options: {}, count: 1 }], at: 1, done: 0 }
+  s.scores.a = 200
+  s.scoresBeat = { id: 'beat', at: 10_000, game: 'trivia', gains: { a: 200 }, winners: [] }
+  const end = 10_000 + scoresLeft(s.scoresBeat, 10_000)
+  const card = (at: number) => deskNowOf(s, goOf(s, { open: true, now: at }), deskBoardOf(s, true, at), at)
+  assert.deepEqual([deskBoardOf(s, true, 10_500).label, deskBoardOf(s, true, 10_500).clock], ['Scores', { until: end, label: 'Scores end' }])
+  assert.equal(card(10_500).eyebrow, 'Now · the scores are up')
+  assert.deepEqual([deskBoardOf(s, true, end).label, deskBoardOf(s, true, end).clock], ['Title card', null])
+  assert.equal(card(end).eyebrow, 'Now · the title card is up')
 })
 
 test('desk now: judging names who answers, the answer, what was heard, and who Wrong reopens for', () => {
