@@ -103,8 +103,19 @@ function Aimed({ lit, children }: { lit: MatchLight; children: ComponentChildren
   )
 }
 
+function OnStage({ lit, children }: { lit: MatchLight; children: ComponentChildren }) {
+  const rig = rigOf(lit)
+  return (
+    <div class="board" {...rig} style={{ ...rig.style, height: 'auto', flex: 1, minHeight: 0, gridTemplateColumns: '100%' }}>
+      <Stage />
+      <div style={{ gridArea: '1 / 1', position: 'relative', display: 'grid' }}>{children}</div>
+    </div>
+  )
+}
+
 const mark = (on: boolean, side = '') => (on ? side : undefined)
 
+const INK = 'color-mix(in oklab, var(--chalk) calc(var(--rig-ink, 1) * 100%), transparent)'
 const PLAYERS = { left: { name: 'Rick', id: 'var(--id-3)', count: '7 blocks' }, right: { name: 'Ada', id: 'var(--id-5)', count: '5 blocks' } }
 
 function Stations({ on, title, split = false }: { on: 'left' | 'right' | 'both' | null; title: ComponentChildren; split?: boolean }) {
@@ -113,7 +124,7 @@ function Stations({ on, title, split = false }: { on: 'left' | 'right' | 'both' 
       <p style={{ ...WORDS, gridColumn: '1 / -1' }}>{title}</p>
       {(['left', 'right'] as const).map((side) => (
         <div key={side} data-rig-target={mark(on === side || on === 'both', split ? side : '')} style={{ ...PANEL, display: 'grid', alignContent: 'center', justifyItems: 'center', gap: '2vh', padding: '3vh 2vw' }}>
-          <p style={{ ...WORDS, fontSize: 'var(--t-mega)' }}>{PLAYERS[side].count}</p>
+          <p style={{ ...WORDS, fontSize: 'var(--t-mega)', color: INK }}>{PLAYERS[side].count}</p>
           <p style={{ ...WORDS, color: PLAYERS[side].id }}>{PLAYERS[side].name}</p>
         </div>
       ))}
@@ -122,6 +133,7 @@ function Stations({ on, title, split = false }: { on: 'left' | 'right' | 'both' 
 }
 
 const ALL_IN_TITLE = <>All in · <span style={{ color: PLAYERS.left.id }}>Rick</span> v <span style={{ color: PLAYERS.right.id }}>Ada</span></>
+const DUEL_TITLE = <>Duel · <span style={{ color: PLAYERS.left.id }}>Rick</span> v <span style={{ color: PLAYERS.right.id }}>Ada</span></>
 const BUILD = <>Build it <span style={{ color: 'var(--dim)' }}>· first to ten blocks</span></>
 
 function Swing({ lead }: { lead: boolean }) {
@@ -136,13 +148,13 @@ function Swing({ lead }: { lead: boolean }) {
 
 function Headline({ on }: { on: boolean }) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '40fr 60fr', gridTemplateRows: 'auto 1fr', gap: '4vh 3vw', padding: '3vh 2vw 5vh' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '35fr 65fr', gridTemplateRows: 'auto 1fr', gap: '4vh 3vw', padding: '3vh 2vw 5vh' }}>
       <p style={{ ...WORDS, fontSize: 'var(--t-mega)' }}><span style={{ color: 'var(--id-1)' }}>Sun</span> · writing</p>
       <span />
       <span />
-      <div data-rig-target={mark(on)} style={{ ...PANEL, display: 'grid', alignContent: 'space-between', padding: '4vh 2.5vw' }}>
-        <p style={WORDS}>Ada writes. Bo and Cy can press Stop.</p>
-        <p style={{ ...LINE, color: 'var(--id-1)' }}>Sun · Ada, Bo, Cy</p>
+      <div data-rig-target={mark(on)} style={{ ...PANEL, display: 'grid', gridTemplateRows: '1fr auto', placeItems: 'center', textAlign: 'center', padding: '4vh 2.5vw' }}>
+        <p style={{ ...WORDS, fontSize: 'var(--t-mega)', lineHeight: 1.05 }}>Ada writes.<br />Bo and Cy can<br />press Stop.</p>
+        <p style={{ ...LINE, color: 'var(--chalk)' }}>Sun · Ada, Bo, Cy</p>
       </div>
     </div>
   )
@@ -182,7 +194,7 @@ function Seats({ on, actor = 2 }: { on: number | null; actor?: number }) {
   return (
     <div style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', padding: '6vh 4vw 10vh', gap: '4vh' }}>
       <p style={WORDS}><span style={{ color: SEATS[actor][1] }}>{SEATS[actor][0]}</span> <span style={{ color: 'var(--dim)' }}>to act · 400 to call</span></p>
-      <p style={{ ...WORDS, alignSelf: 'center', textAlign: 'center', color: 'var(--dim)' }}>Pot 1,200</p>
+      <p style={{ ...WORDS, alignSelf: 'center', textAlign: 'center', fontSize: 'var(--t-hero)' }}>Pot 1,200</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '1.5vw' }}>
         {SEATS.map(([name, id], i) => (
           <div key={name} data-rig-target={mark(on === i)} style={{ ...PANEL, background: 'var(--raise)', borderLeft: `4px solid ${id}`, padding: '1.2vh 1vw', display: 'flex', justifyContent: 'space-between' }}>
@@ -201,7 +213,7 @@ function Notebooks({ left }: { left: boolean }) {
   const book = (side: 'left' | 'right', on: boolean, id: string, team: string, words: string[]) => (
     <div data-rig-target={mark(on, side)} style={{ ...PANEL, display: 'grid', gridTemplateRows: 'repeat(6, 1fr) auto', padding: '2vh 1.5vw' }}>
       {[0, 1, 2, 3, 4, 5].map((n) => (
-        <p key={n} style={{ ...WORDS, borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'end', gap: '1vw', paddingBottom: '0.6vh' }}>
+        <p key={n} style={{ ...WORDS, color: INK, borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'end', gap: '1vw', paddingBottom: '0.6vh' }}>
           <span class="readout" style={{ fontSize: 'var(--t-lg)', color: 'var(--dim)' }}>{n + 1}</span>
           {words[n] ?? ''}
         </p>
@@ -485,6 +497,24 @@ export const STAGE_SCENARIOS: Scenario[] = [
     subject: '.board',
     dials: SETTLE,
     render: (lead) => <Aimed lit={{ light: 'standby', beams: lead ? undefined : { left: { color: PLAYERS.left.id }, right: { color: PLAYERS.right.id } } }}><Stations on={lead ? null : 'both'} split title={ALL_IN_TITLE} /></Aimed>,
+  },
+  {
+    id: 'stage-aim-stage-split',
+    family: 'Stage',
+    label: 'Split beams on the quiz board, both sides marked',
+    note: 'Outside a minigame, a duel marks both names: each beam ends on its own side and the wall carries no shared pool, so the gap between the names stays dark.',
+    subject: '.board',
+    dials: SETTLE,
+    render: (lead) => <OnStage lit={{ light: 'open', beams: { left: { color: PLAYERS.left.id }, right: { color: PLAYERS.right.id } } }}><Stations on={lead ? null : 'both'} split title={DUEL_TITLE} /></OnStage>,
+  },
+  {
+    id: 'stage-aim-stage-split-one',
+    family: 'Stage',
+    label: 'Split beams on the quiz board, one side marked',
+    note: 'Outside a minigame, the duel’s rebound leaves only Rick marked: the pool sits under his name, his beam ends on it, and Ada’s beam goes out.',
+    subject: '.board',
+    dials: SETTLE,
+    render: (lead) => <OnStage lit={{ light: 'open', beams: { left: { color: PLAYERS.left.id }, right: { color: PLAYERS.right.id } } }}><Stations on={lead ? 'both' : 'left'} split title={DUEL_TITLE} /></OnStage>,
   },
   {
     id: 'stage-aim-split-one',

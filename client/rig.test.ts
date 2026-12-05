@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FIXTURE, POOL, SHAFT, aimOf, type Box, type Spot } from './rig.ts'
+import { ACROSS, CONE, FIXTURE, POOL, SHAFT, aimOf, type Box, type Spot } from './rig.ts'
 
 const W = 1920
 const H = 1080
@@ -43,21 +43,49 @@ test('a panel half the wall wide gets no pool wider than itself', () => {
   assert.ok(wall.w <= POOL.max * W + 0.01 && wall.h <= POOL.max * H + 0.01)
 })
 
-test('each shaft ends on its object, at its far edge when the beam reaches it', () => {
+test('each shaft enters its object at the near edge and ends at the far edge', () => {
   for (const box of [plate, panel, { x: 1500, y: 80, w: 300, h: 200 }]) {
     const a = aimOf(W, H, box, box)!
     for (const side of ['l', 'r'] as const) {
       const p = end(a[side]!, side)
       assert.ok(inside(p, box), `${side} ends at ${p.x},${p.y}`)
       const near = Math.min(Math.abs(p.x - box.x), Math.abs(p.x - box.x - box.w), Math.abs(p.y - box.y), Math.abs(p.y - box.y - box.h))
-      if (a[side]!.reach < 1) assert.ok(near < 0.5, `${side} ends inside the face, not at its edge`)
+      assert.ok(near < 0.5, `${side} ends inside the face, not at its edge`)
+      const len = a[side]!.reach * SHAFT * Math.max(W, H)
+      const fx = FIXTURE[side] * W
+      const fy = FIXTURE.y * H
+      const k = a[side]!.enter * len / Math.hypot(a[side]!.x - fx, a[side]!.y - fy)
+      const into = { x: fx + (a[side]!.x - fx) * k, y: fy + (a[side]!.y - fy) * k }
+      assert.ok(inside(into, box), `${side} enters at ${into.x},${into.y}`)
+      const edge = Math.min(Math.abs(into.x - box.x), Math.abs(into.x - box.x - box.w), Math.abs(into.y - box.y), Math.abs(into.y - box.y - box.h))
+      assert.ok(edge < 0.5, `${side} enters at the near edge`)
     }
   }
 })
 
-test('a reach never outruns the beam', () => {
-  const a = aimOf(W, H, { x: 0, y: H - 10, w: 10, h: 10 }, { x: W - 10, y: H - 10, w: 10, h: 10 })!
-  assert.ok(a.l!.reach <= 1 && a.r!.reach <= 1)
+test('a beam that would cross more than half the wall goes out, and one just inside it stays', () => {
+  const at = (cx: number): Box => ({ x: cx - 50, y: 900, w: 100, h: 60 })
+  const near = aimOf(W, H, at(FIXTURE.l * W + (ACROSS - 0.01) * W), null)!
+  const far = aimOf(W, H, at(FIXTURE.l * W + (ACROSS + 0.01) * W), null)!
+  assert.equal(near.l!.out, false)
+  assert.equal(far.l!.out, true)
+  const seat = aimOf(W, H, at(1708), at(1708))!
+  assert.deepEqual([seat.l!.out, seat.r!.out], [true, false])
+  const middle = aimOf(W, H, plate, plate)!
+  assert.deepEqual([middle.l!.out, middle.r!.out], [false, false])
+})
+
+test('a shaft ends no wider than twice its object\'s short side', () => {
+  for (const box of [plate, panel]) {
+    const a = aimOf(W, H, box, box)!
+    for (const side of ['l', 'r'] as const) {
+      const s = a[side]!
+      const len = s.reach * SHAFT * Math.max(W, H)
+      assert.ok(Math.abs(s.narrow * CONE * len - 2 * Math.min(box.w, box.h)) < 0.5)
+    }
+  }
+  assert.ok(aimOf(W, H, plate, null)!.l!.narrow < 0.7)
+  assert.ok(aimOf(W, H, panel, null)!.l!.narrow > 1.4)
 })
 
 test('an object off the wall is aimed at the nearest point on it', () => {

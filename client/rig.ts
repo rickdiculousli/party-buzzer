@@ -1,10 +1,12 @@
 export type Box = { x: number; y: number; w: number; h: number }
-export type Spot = { x: number; y: number; reach: number }
+export type Spot = { x: number; y: number; reach: number; enter: number; narrow: number; out: boolean }
 export type Aim = { l?: Spot; r?: Spot; pool: { x: number; y: number; sx: number; sy: number } }
 
 export const FIXTURE = { l: 0.12, r: 0.88, y: -0.08 }
 export const SHAFT = 0.74 * 1.18
 export const POOL = { min: 0.24, max: 0.69, edge: 0.8 }
+export const ACROSS = 0.5
+export const CONE = 2 * Math.tan((12 * Math.PI) / 180)
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
@@ -15,7 +17,15 @@ function spot(b: Box, w: number, h: number, side: 'l' | 'r'): Spot {
   const dy = y - FIXTURE.y * h
   const d = Math.hypot(dx, dy)
   const exit = Math.min(dx ? b.w / 2 / Math.abs(dx / d) : Infinity, b.h / 2 / (dy / d))
-  return { x, y, reach: clamp((d + exit) / (SHAFT * Math.max(w, h)), 0.1, 1) }
+  const len = d + exit
+  return {
+    x,
+    y,
+    reach: clamp(len / (SHAFT * Math.max(w, h)), 0.1, 2),
+    enter: clamp((d - exit) / len, 0, 1),
+    narrow: (2 * Math.min(b.w, b.h)) / (CONE * len),
+    out: Math.abs(dx) > ACROSS * w,
+  }
 }
 
 export function aimOf(w: number, h: number, left: Box | null, right: Box | null): Aim | null {

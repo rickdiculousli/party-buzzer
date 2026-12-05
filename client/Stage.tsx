@@ -51,6 +51,7 @@ function useAim(rig: RefObject<HTMLElement>) {
     let frame = 0
     let watched: Element[] = []
     let last: (Element | null)[] = [null, null]
+    let lit = new Map<HTMLElement, string>()
     const sizes = new ResizeObserver(() => soon())
     const measure = () => {
       frame = 0
@@ -61,8 +62,19 @@ function useAim(rig: RefObject<HTMLElement>) {
         for (const t of next) sizes.observe(t)
         watched = next
       }
+      const now = new Set([l, r].filter((t): t is HTMLElement => t instanceof HTMLElement))
+      for (const [t, face] of lit) {
+        if (now.has(t) || !t.isConnected) continue
+        t.style.setProperty('--rig-was', face)
+        t.setAttribute('data-rig-leaving', '')
+      }
+      lit = new Map([...now].map((t) => {
+        t.removeAttribute('data-rig-leaving')
+        return [t, getComputedStyle(t).boxShadow]
+      }))
       if (!l && !r) {
         last = [null, null]
+        el.removeAttribute('data-out')
         return el.removeAttribute('data-aim')
       }
       const at = el.getBoundingClientRect()
@@ -78,7 +90,13 @@ function useAim(rig: RefObject<HTMLElement>) {
         el.style.setProperty(`--rig-${side}x`, px(s.x))
         el.style.setProperty(`--rig-${side}y`, px(s.y))
         el.style.setProperty(`--rig-${side}-reach`, s.reach.toFixed(4))
+        el.style.setProperty(`--rig-${side}-enter`, s.enter.toFixed(4))
+        el.style.setProperty(`--rig-${side}-narrow`, s.narrow.toFixed(4))
       }
+      const out = [aim.l?.out && 'l', aim.r?.out && 'r'].filter(Boolean).join(' ')
+      if (out) el.setAttribute('data-out', out)
+      else el.removeAttribute('data-out')
+      for (const t of now) t.style.setProperty('--rig-h', px(t.getBoundingClientRect().height))
       el.style.setProperty('--rig-px', px(aim.pool.x))
       el.style.setProperty('--rig-py', px(aim.pool.y))
       el.style.setProperty('--rig-pool-sx', aim.pool.sx.toFixed(4))
@@ -91,7 +109,14 @@ function useAim(rig: RefObject<HTMLElement>) {
       el.setAttribute('data-travel', '')
     }
     const soon = () => { frame ||= requestAnimationFrame(measure) }
-    const ended = (e: Event) => { if (!el.contains(e.target as Node)) soon() }
+    const ended = (e: Event) => {
+      const t = e.target as HTMLElement
+      if (e instanceof AnimationEvent && e.animationName === 'rig-leave') {
+        t.removeAttribute('data-rig-leaving')
+        t.style.removeProperty('--rig-was')
+      }
+      if (!el.contains(t)) soon()
+    }
     const marks = new MutationObserver(soon)
     marks.observe(board, { attributes: true, attributeFilter: ['data-rig-target', 'data-beams'], childList: true, subtree: true })
     board.addEventListener('transitionend', ended)
