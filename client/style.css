@@ -596,7 +596,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .board__hero.is-penalised { color: var(--tally); --fx-color: var(--tally); }
 .board__hero--toned { animation: fx-hero-slam var(--fx-dur, var(--slam-dur)) var(--slam); }
 .board__hero-tone {
-  text-shadow: 0 0 0.3em color-mix(in oklab, currentColor 60%, transparent);
+  text-shadow: 0 0 0.3em color-mix(in oklab, var(--fx-color, currentColor) 60%, transparent);
   animation: fx-hero-glow var(--flare-dur) var(--flare-fall);
 }
 .board[data-light='gold'] :is(.board__hero.is-awarded, .board__answer, .board__spoken.is-hit) {
