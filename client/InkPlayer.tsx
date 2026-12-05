@@ -55,10 +55,10 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
     <VoteRow key={target} state={state} self={playerId} target={target} touches={touches} onTouch={touch} selected={selected} onPress={onPress}
       pips={<VotePips state={state} votes={ink.votes} choice={counts} />}>{children}</VoteRow>
 
-  const row = (team: InkTeamName, index: number) =>
-    <InkRowCell state={state} frame={ink} row={pad[team][index]} team={team} index={index} touches={[]}
+  const row = (team: InkTeamName, index: number, current = false) =>
+    <InkRowCell state={state} frame={ink} row={pad[team][index]} team={team} index={index} touches={[]} current={current}
       class={`ink-phone__row ink-phone__row--${team}`} label={`${TEAM_LABEL[team]} ${index + 1}`} />
-  const turnRow = row(ink.turn, ink.row)
+  const turnRow = row(ink.turn, ink.row, s.at === 'guess')
   const kept = ink.kept && <p class="ink-phone__kept">Prompt: <strong>{ink.kept}</strong></p>
   const canvas = (team: InkTeamName, index: number, done: boolean, apart?: ComponentChildren, stopped = false) => <section class={stopped ? 'ink-write is-stopped' : 'ink-write'}>
     <InkCanvas row={pad[team][index]} author={playerId ?? ''} processed={ink.inkOps} canUndo={ink.canUndo} send={(value) => input(value)} apart={apart}>
