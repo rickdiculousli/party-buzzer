@@ -448,9 +448,9 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
               <StreakLine key={streak.id} streak={streak} color={color(streak.crew)} onLand={() => arrive(streak.id)} onEnd={() => fade(streak.id)} />
             ))}
           </Table>
+          {join && <JoinCode small />}
         </div>
       </div>
-      {join && <JoinCode small />}
     </main>
   )
 }
