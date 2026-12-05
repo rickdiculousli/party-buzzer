@@ -63,7 +63,7 @@ export function momentOf(state: State, local: Local): Moment {
   if (r.award && r.phase !== 'COLLECTING' && !handedBack && (!local.retired || rebounding)) {
     return isPenalty(r.award) ? 'verdict:penalty' : 'verdict:award'
   }
-  if (r.phase === 'IDLE' && r.questionId && !r.award) return 'verdict:unanswered'
+  if (r.phase === 'IDLE' && r.questionId && (!r.award || isPenalty(r.award))) return 'verdict:unanswered'
 
   if (state.duel && !state.duel.seated) return 'duel:nominating'
   if (r.buzzable?.length === 0) return 'duel:dead'

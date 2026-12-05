@@ -183,6 +183,18 @@ test('a wrong that cost nothing is still a miss, not a payoff of zero', () => {
   assert.deepEqual(wallOf(s, LOCAL).hero, { name: 'Ada', tone: 'awarded' })
 })
 
+test('a miss nobody follows up shows the answer once the penalty has had its dwell', () => {
+  const s = room()
+  s.round = { ...s.round, questionId: 'q', attemptId: 'a2', phase: 'IDLE', armedAt: 1000, answer: 'The Pacific Ocean' }
+  s.round.award = { name: 'Ada', points: -200, penalty: true }
+  assert.equal(momentOf(s, LOCAL), 'verdict:penalty', 'the miss first')
+  const dead = wallOf(s, { ...LOCAL, retired: true })
+  assert.equal(dead.moment, 'verdict:unanswered')
+  assert.deepEqual(dead.unanswered, { answer: 'The Pacific Ocean' })
+  assert.equal(dead.award, null)
+  oneOf(dead, 'a dead question')
+})
+
 test('idle:welcome ends at the first arm, not at the first buzz', () => {
   const s = room()
   assert.equal(momentOf(s, LOCAL), 'idle:welcome')

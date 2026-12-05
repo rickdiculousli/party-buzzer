@@ -1388,7 +1388,9 @@ stays brighter than the gold-lit wall. The standings wait for the verdict too:
 while a spoken line is still typing they hold the scores the wall last showed,
 so the sidebar never tells the room first. A miss is the tally flash,
 the name shaken hard and the beams cut away. Nobody answering takes the lights
-down to `standby`.
+down to `standby` and puts up a tungsten stamp, "Nobody" (`.board__award.is-none`),
+over the answer; a question that dies after a miss shows the miss for its dwell,
+then the same.
 
 **Nominations** for a duel are a ranked list at room scale in the standings'
 row vocabulary. The names lit as leading come from `willSeat`, the host desk's

@@ -758,7 +758,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
             </>
           ) : w.unanswered ? (
             <>
-              <p data-review-id="board:award" class="board__award fx-anchor">Nobody</p>
+              <p data-review-id="board:award" class="board__award fx-anchor is-none">Nobody</p>
               {w.unanswered.answer ? (
                 <p class="board__answer fx-rise" data-review-id="board:answer">{w.unanswered.answer}</p>
               ) : (
