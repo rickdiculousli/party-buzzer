@@ -245,7 +245,7 @@ test('desk now: a start the server would refuse says why on the plate, and only 
   s.minigame = { id: 'ink', matchId: 'm', phase: 'ready', options: { durationSec: 30, seed: 1 }, participants: [], lobby: { teams: { a: 'sun' }, volunteers: [], ready: [] } }
   const n = nowOf(s)
   assert.equal(n.headline, '1 of 2 on a team')
-  assert.equal(n.plate, 'The match starts once everyone is on a team.')
+  assert.equal(n.plate, 'Everyone needs a team first.')
   assert.equal(n.sub, '')
   assert.deepEqual(tagOf(s, 'c'), { text: 'no team', kind: 'wait' })
   const a = deskCastOf(s, null).rows.find((r) => r.key === 'a')

@@ -216,7 +216,7 @@ function matchNow(state: State, moves: Moves, board: DeskBoard, base: DeskNow): 
       ? `${here.length - sideless.length} of ${here.length} on a team`
       : readyAsked(state) ? `${here.filter((p) => ready.includes(p.id)).length} of ${here.length} ready` : game
     const sub = refusal === 'unpicked' || moves.unready.length ? '' : board.headline ?? ''
-    const plate = refusal === 'unpicked' ? 'The match starts once everyone is on a team.' : ''
+    const plate = refusal === 'unpicked' ? 'Everyone needs a team first.' : ''
     const then = moves.unready.length ? `Starting now takes ${listed(moves.unready)} in as they are.` : `Then: ${game} starts on a short countdown.`
     return { ...base, eyebrow: 'Now · the title card is up', headline, sub, then, plate }
   }
