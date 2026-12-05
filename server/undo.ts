@@ -5,7 +5,7 @@ import type { GameSnapshot } from './snapshot.ts'
 
 export type UndoStep = HostAction | { a: 'results'; id: string }
 
-export type UndoEntry = { snapshot: GameSnapshot; label: string; step: UndoStep['a']; merge?: string }
+export type UndoEntry = { id: number; snapshot: GameSnapshot; label: string; step: UndoStep['a']; merge?: string }
 
 const signed = (n: number) => (n > 0 ? ` +${n}` : n < 0 ? ` −${-n}` : '')
 const onOff = (on: boolean) => (on ? 'on' : 'off')

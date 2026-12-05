@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bump, closestAwards, leaderValue, lockedPlayerIds, resumeReveal, revealHeldAt, revealProgress, revealValue, scoreKey } from './scoring.ts'
+import { bump, closestAwards, leaderValue, lockedPlayerIds, placed, resumeReveal, revealHeldAt, revealProgress, revealValue, scoreKey, sharedPlace } from './scoring.ts'
 import type { Round } from './protocol.ts'
 
 test('scoring and lockouts use the same team key while unassigned players remain independent', () => {
@@ -78,4 +78,15 @@ test('a held reveal resumes from where it stood, and the leader is paid by the p
   assert.equal(revealHeldAt({ reveal: resumed, order }), 22_600, 'the leader holds the picture')
   assert.equal(revealHeldAt({ reveal: held, order: [] }), 4000, 'a miss holds it with nobody in the order')
   assert.equal(revealHeldAt({ reveal: resumed, order: [] }), undefined, 'refining')
+})
+
+test('a shared place is one more than the rows strictly above, so a tie shares it', () => {
+  const rows = [{ score: 1100 }, { score: 1100 }, { score: 600 }, { score: 0 }, { score: 0 }, { score: -100 }]
+  assert.deepEqual(rows.map((r) => sharedPlace(rows, r.score)), [1, 1, 3, 4, 4, 6])
+})
+
+test('nobody has a place until somebody has scored', () => {
+  assert.deepEqual(placed([{ score: 0 }, { score: 0 }, { score: 0 }]), [{ score: 0 }, { score: 0 }, { score: 0 }])
+  assert.deepEqual(placed([{ score: 0 }, { score: -100 }]).map((r) => r.place), [1, 2])
+  assert.deepEqual(placed([]), [])
 })

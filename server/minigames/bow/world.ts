@@ -160,6 +160,7 @@ function surfaceHit(world: BowWorld, start: Vec2, velocity: Vec2, seconds: numbe
   return first
 }
 
+export const BOW_HIT = { bull: 30, inner: 20, outer: 10 }
 const lexical = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0
 
 function lodge(world: BowWorld, arrow: BowArrow, hit: SurfaceHit): void {
@@ -172,7 +173,7 @@ function lodge(world: BowWorld, arrow: BowArrow, hit: SurfaceHit): void {
       arrow.position = add(hit.point, scale(dir, Math.max(0, dot(sub(center, hit.point), dir))))
     }
     const miss = length(sub(center, arrow.position))
-    arrow.points = miss <= 0.28 * radius ? 30 : miss <= 0.62 * radius ? 20 : 10
+    arrow.points = miss <= 0.28 * radius ? BOW_HIT.bull : miss <= 0.62 * radius ? BOW_HIT.inner : BOW_HIT.outer
     world.players[arrow.playerId].score += arrow.points
     world.players[arrow.playerId].hits++
     arrow.targetId = id

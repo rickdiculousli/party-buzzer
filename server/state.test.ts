@@ -78,7 +78,7 @@ test('correct and wrong keep today\'s scoring when the module defines no hooks',
   state.round.order = [{ playerId: 'p1', name: 'Ada', at: 1, deltaMs: 0 }]
   applyHostAction(state, { a: 'correct' })
   assert.equal(state.scores.p1, 400, '300 + the round value of 100')
-  assert.deepEqual(state.round.award, { name: 'Ada', points: 100 })
+  assert.deepEqual(state.round.award, { name: 'Ada', playerId: 'p1', points: 100 })
 })
 
 test('setMode with the current id updates options and keeps scores', () => {

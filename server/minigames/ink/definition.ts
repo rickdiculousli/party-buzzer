@@ -1,11 +1,11 @@
 import type { InkPrivate, InkShared, InkStepView, InkTeamName, PlayerId } from '../../../shared/protocol.ts'
 import type { MinigameDefinition } from '../definition.ts'
 import { validPoints } from '../../../shared/protocol.ts'
-import { lobbyStartable } from '../../../shared/legality.ts'
+import { lobbyStartable, teamMembers } from '../../../shared/legality.ts'
 import { INK_CARDS_PATH, INK_SAMPLE_PATH, loadInkDeck, type InkCards } from './cards.ts'
 import { TEAMS, type InkStep, type InkWorld } from './types.ts'
 import {
-  applyInk, createInkWorld, inkFinished, inkResults, inkTarget, peekTargets, roleOf,
+  INK_WIN_POINTS, applyInk, createInkWorld, inkFinished, inkResults, inkTarget, peekTargets, roleOf,
 } from './world.ts'
 
 const STEP_MS = 50
@@ -44,6 +44,8 @@ function shared(w: InkWorld): InkShared {
     secret: w.step.at === 'over' ? w.secret : null,
   }
 }
+
+const teamName = (team: InkTeamName | null) => team === 'sun' ? 'Sun' : team === 'moon' ? 'Moon' : 'Nobody'
 
 export function inkTeamWord(step: InkStep, turn: InkTeamName, team: InkTeamName): string {
   switch (step.at) {
@@ -102,6 +104,7 @@ export function makeInk(load: () => InkCards | string, rand: () => number = Math
   return {
     stepMs: STEP_MS,
     untimed: true,
+    stakes: () => `${INK_WIN_POINTS} ${INK_WIN_POINTS === 1 ? 'point' : 'points'} to each on the winning team`,
     prepare() {
       const loaded = load()
       if (typeof loaded === 'string') return 'ink-cards'
@@ -109,6 +112,15 @@ export function makeInk(load: () => InkCards | string, rand: () => number = Math
       return null
     },
     startable: lobbyStartable,
+    sides(_seed, participants, _options, lobby, room) {
+      const joined = room.players.map((p) => p.id).filter((id) => participants.includes(id))
+      const picking = joined.filter((id) => !lobby.teams[id])
+      return [
+        { id: 'sun', name: 'Sun', color: 'var(--team-sun)', members: teamMembers(lobby, joined, 'sun').map((id) => ({ id })) },
+        { id: 'moon', name: 'Moon', color: 'var(--team-moon)', members: teamMembers(lobby, joined, 'moon').map((id) => ({ id })) },
+        ...(picking.length ? [{ id: 'picking', name: 'Picking a team', members: picking.map((id) => ({ id })) }] : []),
+      ]
+    },
     create(_seed, participants, _options, lobby) {
       return { world: createInkWorld({ rand, cards: cards!, lobby, participants }) }
     },
@@ -142,16 +154,16 @@ export function makeInk(load: () => InkCards | string, rand: () => number = Math
     results: inkResults,
     hostStatus(world) {
       const step = world.step
-      const name = (team: InkTeamName | null) => team === 'sun' ? 'Sun' : team === 'moon' ? 'Moon' : 'Nobody'
       const team = step.at === 'peekWrite' ? step.team : world.turn
       const text = step.at === 'choosing' ? 'Writers choosing their cards'
-        : step.at === 'over' ? (step.winner === null ? 'Out of rows' : `${name(step.winner)} won`)
-        : `${name(team)} up · ${inkTeamWord(step, world.turn, team)}`
+        : step.at === 'over' ? (step.winner === null ? 'Out of rows' : `${teamName(step.winner)} won`)
+        : `${teamName(team)} up · ${inkTeamWord(step, world.turn, team)}`
       return [{ text, role: 'headline' }]
     },
     hostRows: (world) => TEAMS.map((team) => ({
       players: [world.roster[team].writer, ...world.roster[team].guessers],
       word: inkTeamWord(world.step, world.turn, team),
+      side: { name: teamName(team), key: team },
     })),
     touchAudience(world, playerId, target) {
       if (!touchable(world, playerId, target)) return null

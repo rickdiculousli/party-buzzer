@@ -1,4 +1,6 @@
 import type { GameModule } from '../../shared/modes/types.ts'
+import { awardTo } from '../../shared/protocol.ts'
+import { scoreKey } from '../../shared/scoring.ts'
 
 export const buzzer: GameModule = {
   id: 'buzzer',
@@ -8,10 +10,10 @@ export const buzzer: GameModule = {
   init: () => ({}),
   onCorrect(state) {
     const leader = state.round.order[0]
-    if (leader) state.round.award = { name: leader.name, points: 0 }
+    if (leader) state.round.award = awardTo(leader, scoreKey(state, leader.playerId), 0)
   },
   onWrong(state) {
     const leader = state.round.order[0]
-    if (leader) state.round.award = { name: leader.name, points: 0, penalty: true }
+    if (leader) state.round.award = { ...awardTo(leader, scoreKey(state, leader.playerId), 0), penalty: true }
   },
 }

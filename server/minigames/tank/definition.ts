@@ -1,8 +1,9 @@
-import type { TankInput } from '../../../shared/protocol.ts'
+import type { MinigameSide, TankCrew, TankInput } from '../../../shared/protocol.ts'
+import { mulberry32 } from '../../../shared/random.ts'
 import type { Clock, MinigameDefinition } from '../definition.ts'
 import { encodeCover } from './cover.ts'
 import { TANK_FIELD, TANK_STEP_MS, type Tank, type TankWorld, type Weapon } from './types.ts'
-import { applyTankInput, createTankWorld, formCrews, stepTank, tankOf, tankResults } from './world.ts'
+import { DEFAULT_TANK_CONFIG, applyTankInput, createTankWorld, formCrews, stepTank, tankOf, tankResults } from './world.ts'
 
 const FULL_COVER_EVERY_TICKS = 60
 const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n)
@@ -19,12 +20,22 @@ const projectWeapon = (world: TankWorld, tank: Tank, weapon: Weapon, clock: Cloc
   reloadMs: world.config[weapon].reloadMs,
 })
 
+const crewsFor = (seed: number, participants: string[]) => formCrews(mulberry32(seed), participants)
+
+const crewSide = (crew: TankCrew, i: number): MinigameSide => ({
+  id: crew.id,
+  name: `Crew ${i + 1}`,
+  members: crew.driver === crew.gunner ? [{ id: crew.driver }] : [{ id: crew.driver, role: 'driver' }, { id: crew.gunner, role: 'gunner' }],
+})
+
 export const tank: MinigameDefinition<TankWorld> = {
   stepMs: TANK_STEP_MS,
+  stakes: () => `Points for damage dealt, ${DEFAULT_TANK_CONFIG.killPoints} a kill`,
   create(seed, participants, options) {
-    const crews = formCrews(Math.random, participants)
+    const crews = crewsFor(seed, participants)
     return { world: createTankWorld({ seed, crews, config: { ceaseFireMs: options.durationSec * 1_000 } }), crews }
   },
+  sides: (seed, participants) => crewsFor(seed, participants).map(crewSide),
   classify(input) {
     const i = input as { kind?: unknown; turns?: unknown; rate?: unknown; angle?: unknown; part?: unknown; dir?: unknown; weapon?: unknown; down?: unknown; at?: unknown } | null
     if (i?.kind === 'wheel') return finite(i.turns) && (i.part === undefined || i.part === 'hull' || i.part === 'turret') ? 'continuous' : null
@@ -71,11 +82,11 @@ export const tank: MinigameDefinition<TankWorld> = {
   finished: (world) => world.nowMs >= world.config.ceaseFireMs && world.projectiles.length === 0,
   hostStatus(world) {
     const [best, next] = [...world.tanks].sort((a, b) => b.score - a.score)
-    if (!best || best.score === (next?.score ?? 0)) return [{ text: `Level · ${best?.score ?? 0}`, role: 'headline' }]
+    if (!best || best.score === (next?.score ?? 0)) return [{ text: `Tied at ${best?.score ?? 0}`, role: 'headline' }]
     return [{ text: `ahead ${best.score}–${next?.score ?? 0}`, players: [...new Set([best.crew.driver, best.crew.gunner])], role: 'headline' }]
   },
   hostRows: (world) => world.tanks.map((tank) => ({
     players: [...new Set([tank.crew.driver, tank.crew.gunner])], score: tank.score,
-    ...(tank.deadUntilMs !== null ? { word: 'destroyed' } : {}),
+    ...(tank.deadUntilMs !== null ? { word: 'destroyed', tone: 'bad' as const } : {}),
   })),
 }

@@ -1880,33 +1880,86 @@ through, for a critic who cannot sit at the laptop.
 Builds the client into a private directory (`--no-build` serves `dist/`),
 starts its own server on a spare port with a throwaway state file and a copy
 of `setlists/`, and opens one `/host` page per size beside a 1280x720 board.
-The first desk page is driven by real clicks and keys (Space, W, C, N, Z, the
-tabs, the Games folds, the setlist loader); five bot players press, vote and
-ready up through real sockets. The minigame stages run the `sim-*` tools
-against that server and shoot the desk at each phase change.
+The first desk page is driven by real keys and clicks (Space, A, C, W, N, Z,
+G, L and Esc for the drawers, the Games folds, the setlist loader); five bot
+players press, vote and ready up through real sockets. The minigame stages run
+the `sim-*` tools against that server and shoot the desk at each phase change.
 
-Stages, for `--only`: `first` (empty desk, each tab, lobby, idle), `round`
-(arm, buzzes, judging, an award and the undo label naming it, a miss and its
-rebound, two value steps taken back by one Z, a stall), `choice`, `duel` (Space
-pressed while the duel has no pair, votes, seating, a faceoff), `players`
-(remove, Z on the Players tab, the roster's own Undo line, a removed player's
-buzz, teams),
-`read`, `refused` (a start the server would refuse, dimmed with its reason
-before a press), `bow` (launched by hand from
-Games), `tug`, `tank`, `sketch`, `ink`, `poker`, `setlist` (build, load, run
-to the finale).
+Stages, for `--only`: `first` (empty desk, each drawer, lobby, idle), `round`
+(arm, buzzes, judging, the slab asleep after a verdict, an award and the undo
+label naming it, Players open while a player has the floor, a miss and its
+rebound, two value steps taken back by one Z, a stall, the stalled room with
+Time up as the go and Space on it), `choice`, `duel` (Space pressed while the
+duel has no pair, votes, seating, a faceoff), `players` (remove, Z with Players
+open, the roster's own Undo line, a removed player's buzz, teams), `read`,
+`refused` (a start the server would refuse, dimmed with its reason before a
+press), `bow` (launched by hand from Games), `tug`, `tank`, `sketch`, `ink`,
+`poker`, `setlist` (build, load, run to the finale), `offline` (fresh desk
+pages whose socket is cut, shot 3 s later).
 
-Per state it writes `NN-<state>.<size>.png` (what fits the window),
+Per state it writes `NN-<state>.<size>.png` (the window at that size),
 `NN-<state>.full.png` (the whole page of the first size),
 `NN-<state>.board.png` (the board at the same instant), and one row in
-`states.json`: page height, the status line, and every visible button with
-whether it is disabled, lit and below the fold. A stage that fails is logged
-and the tour carries on.
+`states.json`, read from the desk's `data-desk` hooks: the lamp, the band's
+label, the card's eyebrow and headline and whether it waits, the go and
+whether it is asleep, the plate, the line under the go, the open drawer, the
+room list's names and tags, and every visible button with whether it is
+disabled or lit. Its `fit` names, per size, whether the page scrolls, which
+hooked part clips its content, whether the drawer scrolls inside, and any
+button outside the window; the run ends by listing the shots that scroll, clip
+or push a button off. A shot waits out the slab's sleep unless sleep is what it
+shows. A stage that fails is logged and the tour carries on.
 
 Phantom Ink runs on `packs/ink-sample.txt` (`INK_SAMPLE=1` is set for the
 tour's server). The reader has no voice off macOS, so `read` shows the desk
-with fragments arriving at once. A desk that has lost its server is not shot.
-Timing, sound and how the keys feel still need a person.
+with fragments arriving at once. Timing, sound and how the keys feel still need
+a person.
+
+## tools/qa/night.ts
+
+A scripted setlist night shot at its seams: the lobby, each block change, the
+door into every minigame, a phone that drops and returns, and the finale. The
+tour covers the quiz's question moments; this covers what sits between blocks.
+
+  npm run qa:night                                   # every part, into .qa/night/
+  npm run qa:night -- --only manual --out .qa/seams
+  npm run qa:night -- --board 1280x720 --phone 360x640
+  INK_SAMPLE=1 npm run qa:night -- --only doors      # Phantom Ink opens without a pack file
+
+It empties `--out` before it shoots, so it refuses a folder outside `.qa/` and
+`cache/` that holds anything but an earlier capture of its own. Its temp build
+folder is removed when it exits, also on a failed build or an interrupt.
+
+Builds and serves the way the tour does (`--no-build` serves `dist/`), then
+opens a board, a host desk and three phone pages beside three bot players. One
+phone's socket can be cut and restored, so each seam is also shot from a phone
+that was away for it. It writes numbered PNGs per surface
+(`14-tug-ready.board.png`, `14-tug-ready.rick.png`), and for each film both a
+contact sheet (`21-match-close.board.film.png`) and its frames as JPEGs in a
+folder of the same number (`21-match-close/board.01300.jpg`), so a frame can be
+placed on a sheet of your own.
+
+Parts, for `--only`:
+
+- `manual`: a host drives a setlist of quiz, Tug of war, Bow and quiz blocks.
+  A question and then a match each change the leader, and the night ends in a
+  finale, a recap page, a guest who joins after the end, and reloads of a phone
+  and of the board.
+  The close of the first quiz block and of the Tug of war are filmed for
+  nine seconds on the board and two phones, long enough to hold the scores
+  beat and the hand-over to what follows. The Tug film starts on the match's
+  result, and `match-open` films the title card giving way to the match.
+- `auto`: the same seams with autoplay on: the title cards, a film of the Tug
+  title card's entrance as the scores beat ends, a film of three Ready lights
+  landing one after another, the card with half the players ready, the last
+  Ready presses through to the countdown (`auto-match-open`), and a match that
+  closes itself, filmed through its scores beat into the next title card.
+- `doors`: with no setlist, each minigame's title card in turn. A minigame
+  that does not open is logged and skipped.
+
+The lobby is always shot. Unlike the tour, `--only` chooses what plays. It
+exits 1 if any page logged an error. Like the tour, it shows order and rough
+length, not sound, haptics or a dropped frame.
 
 ## tools/qa/arcade.ts
 
@@ -1963,6 +2016,7 @@ pixel row of a whole-page shot, to show what a window of that height cuts off;
 `inset` lays a second image over the frame's bottom-right corner.
 `rotate` is 90 or -90 and turns a frame shot sideways, such as a Tank phone,
 upright.
+`night.ts` imports `contactSheet` for its films.
 
 ## tools/qa/poker-tour.ts
 

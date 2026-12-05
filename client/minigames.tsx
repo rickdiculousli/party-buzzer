@@ -1,6 +1,7 @@
-import type { ComponentType } from 'preact'
+import type { ComponentType, JSX } from 'preact'
 import type { ClientMsg, MinigameFrame, MinigameId, MinigameInputAck, State } from '../shared/protocol.ts'
 import type { Rig } from './Stage.tsx'
+import type { CastMember, Light, TitleCard } from '../shared/wall.ts'
 import type { TimedTouch } from './ink.ts'
 import { MINIGAME_INFO } from './minigame-info.ts'
 import { BowBoard } from './BowBoard.tsx'
@@ -15,6 +16,8 @@ import { PokerBoard } from './PokerBoard.tsx'
 import { PokerPlayer } from './PokerPlayer.tsx'
 import { TugBoard } from './TugBoard.tsx'
 import { TugPlayer } from './TugPlayer.tsx'
+import { InkLobby } from './InkParts.tsx'
+import { PokerGestures, PokerTable } from './PokerTitle.tsx'
 
 export type MinigamePlayerProps = {
   state: State
@@ -37,6 +40,20 @@ export type MinigameBoardProps = {
 
 export type MatchLight = Rig & { until?: number }
 
+export type TitlePartProps = {
+  state: State
+  card: TitleCard
+  playerId?: string | null
+  send?: (message: ClientMsg) => void
+  plate?: (member: CastMember) => JSX.Element
+}
+
+export type TitleParts = {
+  under?: ComponentType<TitlePartProps>
+  cast?: ComponentType<TitlePartProps>
+  phone?: ComponentType<TitlePartProps>
+}
+
 export type MinigameEntry = {
   name: string
   timed: boolean
@@ -44,13 +61,14 @@ export type MinigameEntry = {
   player: ComponentType<MinigamePlayerProps>
   board: ComponentType<MinigameBoardProps>
   light?: (state: State, frame: MinigameFrame | null, now: number) => MatchLight
+  title?: TitleParts
 }
 
 export const MINIGAMES: Record<MinigameId, MinigameEntry> = {
   bow: { ...MINIGAME_INFO.bow, player: BowPlayer, board: BowBoard },
   tank: { ...MINIGAME_INFO.tank, player: TankPlayer, board: TankBoard },
-  ink: { ...MINIGAME_INFO.ink, player: InkPlayer, board: InkBoard },
+  ink: { ...MINIGAME_INFO.ink, player: InkPlayer, board: InkBoard, title: { phone: InkLobby } },
   sketch: { ...MINIGAME_INFO.sketch, player: SketchPlayer, board: SketchBoard },
-  poker: { ...MINIGAME_INFO.poker, player: PokerPlayer, board: PokerBoard },
+  poker: { ...MINIGAME_INFO.poker, player: PokerPlayer, board: PokerBoard, title: { under: PokerGestures, cast: PokerTable } },
   tug: { ...MINIGAME_INFO.tug, player: TugPlayer, board: TugBoard },
 }

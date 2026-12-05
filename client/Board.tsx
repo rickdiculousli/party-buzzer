@@ -1,15 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { createPortal } from 'preact/compat'
 import type { RefObject } from 'preact'
-import { useFinale, useOpen, useSocket, type SocketFixture } from './useSocket.ts'
-import { colorForPlayer, lockedNames, ordinal, setlistPosition, standings, type Standing } from './ui.ts'
+import { useFinale, useOpen, useScores, useSocket, type SocketFixture } from './useSocket.ts'
+import { colorForPlayer, lockedNames, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
 import { bedIntensity, markGap, onGesture, play, playSpaced, prime, setMix, startBed, stopBed } from './sound.ts'
 import { JOIN_GAP_MS, arrivals, finaleCue, joinRate, type FinaleSeen } from './board-cues.ts'
 import { rigOf, Stage, useShake } from './Stage.tsx'
 import { Votes } from './Votes.tsx'
 import { Spoken } from './Spoken.tsx'
-import { groovesAt, lastUp, wallOf, type ChoiceWall, type FinaleStep, type RevealWall, type Tier, type Wall } from '../shared/wall.ts'
+import { groovesAt, lastUp, scoresLeft, wallOf, type ChoiceWall, type FinaleStep, type RevealWall, type Tier, type Wall } from '../shared/wall.ts'
 import { LETTERS } from '../shared/choice.ts'
 import { recapCards, type RecapCard } from '../shared/recap.ts'
 import { isPenalty } from '../shared/protocol.ts'
@@ -19,6 +19,8 @@ import { MINIGAMES, type MinigameBoardProps } from './minigames.tsx'
 import { joinShown } from './minigame-info.ts'
 import { JoinCode } from './JoinCode.tsx'
 import { ArrivalBoard } from './ArrivalBoard.tsx'
+import { TitleCard } from './TitleCard.tsx'
+import { ScoresBeat } from './ScoresBeat.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { useLitTime, usePracticeTime } from './usePractice.ts'
 import { LIFTS, PILL_CAP, PILL_FADE_MS, PILL_MS, freshReactions, shownPills, type Pill } from './reactions.ts'
@@ -58,7 +60,7 @@ export function Finale({ tiers, step, elapsedMs, cards = [] }: { tiers: Tier[]; 
 
 function Podium({ tier }: { tier: Tier }) {
   return (
-    <p class={`board__finale-step rank--${tier.place} fx-anchor`} data-review-id="board:podium">
+    <p class={`board__finale-step rank--${tier.place} fx-anchor`} data-review-id="board:podium" data-rig-target>
       <span class={`rank rank--${tier.place} board__finale-place fx-pop`}>{ordinal(tier.place)}</span>
       <span class="board__hero board__hero--toned board__finale-name">
         <span class="board__hero-tone">{tier.names.join(' & ')}</span>
@@ -109,7 +111,7 @@ function FinaleShow({ names, cards, settled }: { names: string[]; cards: RecapCa
   }, [])
   return (
     <div class="board__finale-stack">
-      <p ref={name} class={`board__hero board__finale fx-anchor${settled ? ' is-settled' : ''}`} data-review-id="board:finale" style={{ '--tie': names.length }}>
+      <p ref={name} class={`board__hero board__finale fx-anchor${settled ? ' is-settled' : ''}`} data-review-id="board:finale" data-rig-target style={{ '--tie': names.length }}>
         <Letters text={names.join(' & ')} class="fx-rainbow" />
         {!settled && <Burst kind="confetti" from="top" />}
         {again && <Burst kind="confetti" from="top" />}
@@ -449,8 +451,6 @@ export type BoardPreview = {
   retired: boolean
 }
 
-const MATCH_HOLD_MS = 1000
-
 function Match({ state, frame, now, touches }: Omit<MinigameBoardProps, 'join'>) {
   const session = state.minigame!
   const { board: Surface, light } = MINIGAMES[session.id]
@@ -472,22 +472,6 @@ function Match({ state, frame, now, touches }: Omit<MinigameBoardProps, 'join'>)
   )
 }
 
-function useMatchHold(state: State | null, shown: State['scores'], active: boolean): State['scores'] {
-  const seen = useRef<State['scores']>()
-  const held = useRef<{ match: string; scores: State['scores'] }>()
-  const [doneFor, setDoneFor] = useState('')
-  if (state?.minigame && seen.current) held.current = { match: state.minigame.matchId, scores: seen.current }
-  const key = active && state && !state.minigame ? held.current?.match ?? '' : ''
-  useEffect(() => {
-    if (!key) return
-    const t = setTimeout(() => setDoneFor(key), MATCH_HOLD_MS)
-    return () => clearTimeout(t)
-  }, [key])
-  const scores = key && doneFor !== key ? held.current!.scores : shown
-  if (state && !state.minigame) seen.current = scores
-  return scores
-}
-
 function StandingRow({ r, i, top, popped, joins }: { r: Standing; i: number; top: boolean; popped: Set<string>; joins?: Joins }) {
   const d = useDelta(r.score)
   const fresh = !!joins?.fresh(r.key)
@@ -502,9 +486,7 @@ function StandingRow({ r, i, top, popped, joins }: { r: Standing; i: number; top
       onAnimationEnd={(e) => { if (e.target === e.currentTarget && (e.animationName === 'fx-pop' || e.animationName === 'fx-drop')) popped.add(r.key) }}
     >
       {d.n > 0 && <span key={d.n} class={d.up ? 'row__flash' : 'row__flash is-down'} aria-hidden="true" />}
-      <span class={i < 3 ? `rank rank--${i + 1}` : 'rank'}>
-        {i < 3 ? ['1st', '2nd', '3rd'][i] : ''}
-      </span>
+      <span class={rankClass(r)}>{placeLabel(r)}</span>
       <span class="row__label">{r.label}</span>
       {r.away && <span class="chip chip--away">away</span>}
       <ScoreChange class="row__score readout" score={r.score} delta />
@@ -629,10 +611,11 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const scoresNow = state ? (holding ? scoresBeforeClosest(state) : state.scores) : {}
   const judged = useRef<State['scores'] | null>(null)
   if (settled || !judged.current) judged.current = scoresNow
-  const scoresShown = useMatchHold(state, judged.current, !preview)
+  const scoresShown = judged.current
   const finale = useFinale(state, now, !preview)
+  const scoresStep = useScores(state?.scoresBeat, now, !preview)
 
-  const wall = state && !state.minigame ? wallOf(state, { open, settled, retired, revealing: holding }) : null
+  const wall = state && (!state.minigame || state.minigame.phase === 'ready') ? wallOf(state, { open, settled, retired, revealing: holding, scoresStep }) : null
 
   const here = state?.players.filter((p) => p.connected).length ?? 0
   const grooving = !!state && (state.minigame ? state.minigame.phase === 'ready' : groovesAt(wall!.moment))
@@ -679,10 +662,11 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   useShake(wallEl, takeover.current, !!state)
 
   if (!state) return <main class="board"><p class="board__idle">Connecting</p></main>
-  if (state.minigame) return <Match state={state} frame={minigameFrame} now={now} touches={minigameTouches} />
+  if (!wall) return <Match state={state} frame={minigameFrame} now={now} touches={minigameTouches} />
 
   const { round } = state
   const w = wall!
+  const staged = !!w.title || (!!w.scores && scoresStep !== 'over')
   const heroId = w.hero && (round.order.find((b) => b.name === w.hero!.name)?.playerId ?? state.players.find((p) => p.name === w.hero!.name)?.id)
   const heroColor = heroId ? colorForPlayer(state, heroId) : undefined
   const armed = round.phase === 'ARMED' || round.phase === 'COLLECTING'
@@ -690,7 +674,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const barred = lockedNames(state)
   const seating = willSeat(state)
   const setlistLabel = setlistPosition(state)
-  const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby' || state.arrival?.kind === 'introduction'
+  const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby'
 
   return (
     <main class="board" data-review-id="board:root" {...rigOf({ light: w.light, color: heroColor })}>
@@ -707,7 +691,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
             onZero={() => setSpent(w.countdown!.until)}
           />
         )}
-        {w.light === 'gold' && (
+        {w.light === 'gold' && !w.scores && (
           <span key={`${round.questionId}:${w.hero?.name ?? ''}`} class="board__cannons board__cannons--award" aria-hidden="true">
             <Burst kind="confetti" count={22} from="left" angle={-62} spread={30} />
             <Burst kind="confetti" count={22} from="right" angle={-118} spread={30} />
@@ -716,10 +700,12 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         <div class="board__status" data-review-id="board:status">
           {open && <span class="chip chip--open">Open</span>}
           {armed && !open && <span class="chip chip--armed">Standing by</span>}
-          <span class="chip">
-            {here === total ? here : `${here} of ${total}`} {(here === total ? here : total) === 1 ? 'player' : 'players'}
-          </span>
-          {setlistLabel && (
+          {!staged && (
+            <span class="chip">
+              {here === total ? here : `${here} of ${total}`} {(here === total ? here : total) === 1 ? 'player' : 'players'}
+            </span>
+          )}
+          {setlistLabel && !staged && (
             <span key={state.setlist?.at} class="chip chip--setlist fx-flip" data-review-id="board:setlist">
               {setlistLabel}
             </span>
@@ -727,8 +713,12 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           {!audible && <span class="chip">Press any key for sound</span>}
         </div>
 
-        {w.arrival ? (
-          <ArrivalBoard state={state} arrival={w.arrival} feedback={practice} pulseNow={pulseNow} joins={joins} />
+        {w.title ? (
+          <TitleCard state={state} card={w.title} live={live} still={!!preview} />
+        ) : w.arrival ? (
+          <ArrivalBoard state={state} feedback={practice} pulseNow={pulseNow} joins={joins} />
+        ) : w.scores && scoresStep !== 'over' ? (
+          <ScoresBeat key={w.scores.id} scores={w.scores} step={scoresStep} colorOf={(r) => r.color ?? colorForPlayer(state, r.key)} sound={live} left={preview ? undefined : scoresLeft(state.scoresBeat, now())} still={!!preview} />
         ) : (<>
         <div class="board__above">
           {(w.transcript || w.award) ? (
@@ -866,7 +856,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <span key={w.milestone} class="board__milestone fx-rise" data-review-id="board:milestone">{w.milestone}</span>
         )}
 
-        {!w.arrival && barred.length > 0 && (
+        {!w.arrival && !w.title && barred.length > 0 && (
           <div class="board__barred" data-review-id="board:lockouts">
             {barred.map((n) => (
               <span key={n} class="chip chip--barred">{n} out</span>
@@ -874,7 +864,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           </div>
         )}
 
-        {!w.arrival && (
+        {!w.arrival && !w.title && (
           <Reactions state={state} reacted={reacted} rows={w.timeline ? rowsOf(round.order) : 0} lockouts={barred.length > 0} now={pillNow} frozen={!!preview} />
         )}
       </section>
