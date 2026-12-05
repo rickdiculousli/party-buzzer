@@ -1522,7 +1522,7 @@ test('the title card says what it waits for, and never the host while the night 
 
   const auto = night(1)
   auto.autoplay.on = true
-  assert.equal(titleCardOf(auto)?.waits, 'Starting in a moment', 'a minigame the night prepares itself')
+  assert.equal(titleCardOf(auto)?.waits, 'Waiting for the host to open the match', 'the box opens a match only as it ends an introduction, so a block at rest waits for the host')
   auto.setlist!.blocks[1] = { game: 'poker', options: {}, count: 1 }
   assert.equal(titleCardOf(auto)?.waits, 'Waiting for the host to open the match', 'poker waits for the host under autoplay too')
 
