@@ -65,7 +65,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const [tableRef, { w, h }] = useSize<HTMLDivElement>()
 
   const [ghosts, setGhosts] = useState<Ghost[]>([])
-  const [heroes, setHeroes] = useState<{ key: string; kind: 'allin' | 'level'; text: string; ms: number }[]>([])
+  const [heroes, setHeroes] = useState<{ key: string; kind: 'allin' | 'level' | 'headsup'; text: string; ms: number; players?: PlayerId[] }[]>([])
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
   const later = (fn: () => void, ms: number) => {
     const timer = setTimeout(() => { timers.current.delete(timer); fn() }, ms)
@@ -208,6 +208,10 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     return () => clearTimeout(timer)
   }, [called, poker?.handNo])
 
+  const duel = moment?.at === 'headsUp' ? moment.players : null
+  useEffect(() => {
+    if (duel) setHeroes((all) => [{ key: `h${poker!.handNo}`, kind: 'headsup', text: 'Heads up', ms: BANNER_MS, players: duel }, ...all.filter((other) => other.kind !== 'headsup')])
+  }, [duel?.join()])
   const hero = heroes[0]
   useEffect(() => {
     if (!hero) return
@@ -479,7 +483,9 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         </p>}
       </div>
       <div class="poker-line" style={{ transform: `translate(${centre.x}px, ${centre.y + cardW * BAND.line}px) translate(-50%, -50%)` }}>
-        {called && call ? <div key={`won-${poker.handNo}`} class="poker-line__won fx-fade">
+        {hero?.players ? <p key={hero.key} class="poker-line__said fx-fade">
+          {hero.players.map((id, k) => <span key={id}>{k > 0 && ' v '}<span style={{ color: colorForPlayer(state, id) }}>{nameOf(id)}</span></span>)}
+        </p> : called && call ? <div key={`won-${poker.handNo}`} class="poker-line__won fx-fade">
           <p><b>{top[0].hand ?? 'Takes the pot'}</b> +{top[0].amount.toLocaleString()}{top.length > 1 && ' each'}</p>
           {rest.length > 0 && <p class="poker-line__rest">{rest.map((winner) => <span key={winner.player}>
             <b style={{ color: colorForPlayer(state, winner.player) }}>{nameOf(winner.player)}</b> +{winner.amount.toLocaleString()}{winner.hand && winner.hand !== top[0].hand ? ` ${winner.hand}` : ''}
