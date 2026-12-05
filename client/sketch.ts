@@ -99,6 +99,13 @@ export type RevealTone = 'won' | 'none' | 'pass'
 
 export const revealTone = (v: Pick<SketchShared, 'end' | 'correct'>): RevealTone => v.correct.length ? 'won' : v.end === 'pass' ? 'pass' : 'none'
 
+const guessKey = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase()
+
+export function closeGuess(sent: string[], missed: string[], close: number): string {
+  const wrong = new Set(missed.map(guessKey))
+  return sent.filter((text) => !wrong.has(guessKey(text)))[close - 1]?.trim() ?? ''
+}
+
 export function revealStamp(v: Pick<SketchShared, 'end' | 'correct'>): string {
   if (v.correct.length) return `${v.correct.length} got it`
   return v.end === 'pass' ? 'Passed' : 'Nobody'

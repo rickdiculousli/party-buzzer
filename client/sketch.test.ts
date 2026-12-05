@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { allAbove, rightFrom, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, fmtTime, holdScores, plateStep, pushChat, rankOf, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
+import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, fmtTime, holdScores, plateStep, pushChat, rankOf, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
@@ -116,6 +116,13 @@ test('hints, the last five seconds, the way a turn ends, and the end of the matc
 test('a close guess cues only the phone that made it', () => {
   assert.deepEqual(cues(view({ close: 0 }), view({ close: 1 }), 'g'), ['sketch-close'])
   assert.deepEqual(cues(view({ close: 1 }), view({ close: 1 }), 'g'), [])
+})
+
+test('the So close flash names the guess it answers, not the last one sent', () => {
+  assert.equal(closeGuess(['hors', 'cow'], [], 1), 'hors')
+  assert.equal(closeGuess(['hors', 'cow'], ['cow'], 1), 'hors')
+  assert.equal(closeGuess(['Cow ', 'hors', 'barn', 'horze'], ['cow', 'barn'], 2), 'horze')
+  assert.equal(closeGuess([], [], 1), '')
 })
 
 test('places and times read the way the board shows them', () => {

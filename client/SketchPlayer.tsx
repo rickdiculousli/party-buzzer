@@ -10,7 +10,7 @@ import { StandingsDial } from './Player.tsx'
 import { Blanks, GotPips, GuessForm, MissFeed, MissLine, RightGuess, SketchCanvas, PhoneClock, SketchInk, useSketchCues, useSketchStrokes } from './SketchParts.tsx'
 import { PlayerBar } from './PlayerBar.tsx'
 import { haptic } from './haptics.ts'
-import { SKETCH_RULES, ordinal, stepLine } from './sketch.ts'
+import { SKETCH_RULES, closeGuess, ordinal, stepLine } from './sketch.ts'
 import { colorForPlayer, playerName } from './ui.ts'
 import { sidewaysClass, useSideways } from './useSideways.ts'
 
@@ -32,7 +32,7 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
   const sketch = matchFrame(frame, 'sketch', 'player', session.matchId)
   const strokes = useSketchStrokes(sketch)
   const [closeText, setCloseText] = useState<string | null>(null)
-  const sent = useRef('')
+  const sent = useRef<string[]>([])
   const tried = useRef({ key: '', list: [] as SketchMiss[] })
   const rotation = useSideways()
   useSketchCues(sketch, playerId)
@@ -43,7 +43,7 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
     closeSeen.current = close
     if (!close) setCloseText(null)
     if (!rose) return
-    setCloseText(sent.current)
+    setCloseText(closeGuess(sent.current, tried.current.list.map((m) => m.text), close))
     const timer = setTimeout(() => setCloseText(null), CLOSE_MS)
     return () => clearTimeout(timer)
   }, [close])
@@ -164,7 +164,10 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
   />
 
   const turnKey = `${session.matchId}:${sketch.turn}`
-  if (tried.current.key !== turnKey) tried.current = { key: turnKey, list: [] }
+  if (tried.current.key !== turnKey) {
+    tried.current = { key: turnKey, list: [] }
+    sent.current = []
+  }
   for (const m of sketch.misses) if (m.player === playerId && !tried.current.list.some((t) => t.seq === m.seq)) tried.current.list.push(m)
   const mine = tried.current.list
   return <Screen
@@ -177,7 +180,7 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
     </>}
     foot={<GuessForm key={turnKey} tried={mine.slice(-MINE)} close={closeText} missed={mine.at(-1)?.seq ?? 0}
       onGuess={(text) => {
-        sent.current = text.trim()
+        sent.current.push(text)
         haptic('pick')
         input({ kind: 'guess', text })
       }} />}
