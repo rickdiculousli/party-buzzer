@@ -335,7 +335,7 @@ export function SeatClock({ until, total, now, quiet = false }: { until: number;
   const seconds = useSecondsLeft(until, now)
   return <span class="poker-clock">
     <ShotRing until={until} total={total} now={now} tick={!quiet} />
-    {!quiet && seconds > 0 && seconds <= 5 && <b key={seconds} class="poker-clock__secs fx-pop">{seconds}</b>}
+    {!quiet && seconds > 0 && seconds <= 5 && <b key={seconds} class="poker-clock__secs fx-pop" data-overlap>{seconds}</b>}
   </span>
 }
 
