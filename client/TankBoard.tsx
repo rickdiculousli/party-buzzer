@@ -31,6 +31,7 @@ const DWELL: Record<FxKind, number> = {
 }
 const TABLE_VARS = { ...Object.fromEntries(Object.entries(MOTION_MS).map(([name, ms]) => [`--tank-${name}`, `${ms}ms`])), '--sand-grain': `url("${SAND_GRAIN}")` }
 const STREAK_FALLBACK_MS = 2000
+const SETTLE_MS = 900
 const TAIL: Record<Shot['weapon'], number> = { cannon: 60, gun: 30 }
 const deg = (radians: number) => radians * 180 / Math.PI
 
@@ -230,7 +231,7 @@ function Ending({ state }: { state: State }) {
   )
 }
 
-function Table({ path, low, pulse = 0, floor, children, over, count }: { path: string; low: boolean; pulse?: number; floor?: ComponentChildren; children?: ComponentChildren; over?: ComponentChildren; count?: ComponentChildren }) {
+function Table({ path, low, dusk = false, pulse = 0, floor, children, over, count }: { path: string; low: boolean; dusk?: boolean; pulse?: number; floor?: ComponentChildren; children?: ComponentChildren; over?: ComponentChildren; count?: ComponentChildren }) {
   return (
     <div class="tank-table__set" data-overlap style={TABLE_VARS}>
       <div class="tank-table__sand" />
@@ -264,6 +265,7 @@ function Table({ path, low, pulse = 0, floor, children, over, count }: { path: s
         </defs>
         {floor}
         <Walls path={path} />
+        <rect x="-10" y="-10" width="1620" height="920" class={dusk ? 'tank-table__dusk is-low' : 'tank-table__dusk'} />
         {children}
       </svg>
       {over && <div class="tank-table__over">{over}</div>}
@@ -286,6 +288,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
   const count = useRef(0)
   const lands = useRef(new Map<string, number>())
   const lines = useRef<Streak[]>([])
+  const settle = useRef(0)
   const root = useRef<HTMLElement>(null)
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
   const [, again] = useState(0)
@@ -296,6 +299,9 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
     if (!line || line.landed) return
     line.landed = true
     lands.current.set(line.crew, (lands.current.get(line.crew) ?? 0) + 1)
+    settle.current = performance.now() + SETTLE_MS
+    const timer = setTimeout(() => { timers.current.delete(timer); again((n) => n + 1) }, SETTLE_MS)
+    timers.current.add(timer)
     again((n) => n + 1)
   }
   const fade = (id: number) => {
@@ -316,6 +322,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
     gunAt.current.clear()
     lands.current.clear()
     lines.current = []
+    settle.current = 0
     fx.current = []
     seen.current = null
   }
@@ -376,7 +383,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
   fx.current = fx.current.filter((f) => t - f.at < DWELL[f.kind])
   const scorches = fx.current.filter((f) => f.kind === 'scorch').slice(-SCORCHES_MAX)
 
-  if (session.phase === 'results' && lines.current.length === 0) return (
+  if (session.phase === 'results' && lines.current.length === 0 && t >= settle.current) return (
     <main class="bow-board tank-board">
       <header class="bow-board__header">
         <MatchClock session={session} now={now} />
@@ -419,7 +426,8 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
         <div class="tank-table">
           <Table
             path={path.current}
-            low={session.phase === 'countdown' || out}
+            low={out}
+            dusk={session.phase === 'countdown'}
             pulse={lastSecond(session, now)}
             count={<>
               <MatchCount session={session} now={now} x={800} y={527} />

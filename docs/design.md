@@ -2359,12 +2359,15 @@ keeps its shape (1600 by 900) and its place on the wall through play.
   the top goes dark in the frame the new leader's plate takes its score. A wrecked crew's plate
   stands at half strength.
 - **The lamp.** It is low through the count-in, the numeral full chalk over
-  the table, and comes up as play starts.
+  the table, and comes up as play starts. The count-in dims the sand, the
+  walls and the rim only: the tanks keep full strength, since those seconds
+  are when a player finds theirs.
 - **Time.** When the clock runs out the lamp drops to its count-in level and
   "Time" stands in the count's place in full chalk while the last shells
   land. Aim dashes and steering pointers go; shots in the air, bursts and a
   kill's line still play and score. The ending follows once the last shell
-  has landed and any line has reached its plate.
+  has landed; after a last kill the plate's final score stands for most of a
+  second before the ending appears.
 
 Fire is the table's own light: warm, white-hot at the core and brass toward
 the edge, never a player's colour, landing on the sand, walls and tanks around
@@ -2380,7 +2383,8 @@ of light and the plate. Each board event is drawn where it happened:
 - **A cannon burst.** A white-hot core at the point, a soft pool of warm light
   out to twice the blast's reach that is brightest at once and fades evenly
   over about half a second, lying only on the sand inside the rim; sparks
-  that are small points thrown wide and gone in about a third of a second;
+  that are small points thrown wide, gone in about a third of a second and
+  never past the rim;
   and a dark scorch on the sand that fades over about five seconds. A burst near one still fading restarts that pool rather
   than stacking a second. Where it bites a wall, the missing cells are the
   mark. A machine-gun round lands as a small spark, without a pool.
