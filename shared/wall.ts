@@ -5,6 +5,7 @@ import { allGuessed, formatNumber, lineScale, placeOn } from './closest.ts'
 import { closestOff, placed, revealHeldAt, sharedPlace } from './scoring.ts'
 import { arrivalPresentation, blockCopy, blockStakes, introductionFor, minigameStakes, titleWaits, type ArrivalPresentation, type IntroductionCopy } from './arrival.ts'
 import { isMinigameId, type Award, type Player, type ScoresBeat, type State } from './protocol.ts'
+import { readyAsked } from './cue.ts'
 
 export type Moment =
   | 'arrival:lobby'
@@ -688,7 +689,7 @@ function titleCard(state: State, blockAt: number | null, blocking: boolean): Tit
     stakes: ready ? minigameStakes(ready.id, ready.options) : block ? blockStakes(state, block) : null,
     running: s ? s.blocks.map((b, i) => ({ title: introductionFor(b.game).title, state: i < s.at ? 'done' : i === s.at ? 'now' : 'ahead' })) : null,
     cast: castOf(state),
-    ready: ready && ready.id !== 'poker' ? readyCount(state, ready.lobby?.ready ?? []) : null,
+    ready: readyAsked(state) ? readyCount(state, ready?.lobby?.ready ?? []) : null,
     waits: titleWaits(state, blockAt, blocking),
   }
 }

@@ -532,7 +532,9 @@ export function makeReviewScenarios(): ReviewScenario[] {
     Array.from({ length: 6 }, (_, i) => ({ id: `crew-${i}`, name: `Crew ${i + 1}`, members: [{ id: CAST_TWELVE[i * 2].id, role: 'driver' }, { id: CAST_TWELVE[i * 2 + 1].id, role: 'gunner' }] })),
     ['ada', 'cy', 'eve', 'gus', 'maximilianus'])
   titleTank.players[3].connected = false
+  titleTank.autoplay.on = true
   const titleInk = inkState('ready')
+  titleInk.autoplay.on = true
   titleInk.minigame!.lobby = { teams: { ada: 'sun', bo: 'sun', cy: 'moon', di: 'moon' }, volunteers: ['ada'], ready: ['ada', 'cy'] }
   titleInk.minigame!.sides = [
     { id: 'sun', name: 'Sun', color: 'var(--team-sun)', members: [{ id: 'ada' }, { id: 'bo' }] },

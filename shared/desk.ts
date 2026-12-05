@@ -1,5 +1,5 @@
 import { isPenalty, type MinigameId, type MinigamePhase, type QuestionKind, type State } from './protocol.ts'
-import { wallOf, type Light, type Moment } from './wall.ts'
+import { scoresOf, titleFor, wallOf, type Light, type Moment } from './wall.ts'
 import { arrivalPresentation } from './arrival.ts'
 import { pickers } from './choice.ts'
 import { formatNumber } from './closest.ts'
@@ -45,6 +45,8 @@ function words(state: State, m: Moment): [string, string] {
       const shown = arrivalPresentation(state)
       return ['Title card', shown?.kind === 'introduction' ? shown.title : '']
     }
+    case 'block:title': return ['Title card', titleFor(state, m)?.title ?? '']
+    case 'block:scores': return ['Scores', scoresOf(state)?.title ?? '']
     case 'choice:listening':
     case 'closest:listening': return ['Question', 'The room is listening']
     case 'choice:picking': return ['Picking', count(r.picks, 'picked')]

@@ -1339,7 +1339,11 @@ then the plunger: lit "Ready" while the match collects Ready, unlit "Wait"
 with the card's wait line otherwise. It fits 360×640 without scrolling, the
 plunger as large as the lobby's Test buzzer.
 
-**Ready.** A press toggles the player's Ready. On the board the plate fills
+**Ready.** The card collects Ready when `readyAsked` (`shared/cue.ts`) says
+phones have a Ready button: the night runs itself and the game is not Poker.
+The desk's count follows the same function, so the two agree. With a host
+driving, plates carry no lamp, the foot has no count and the phone's plunger
+is the unlit "Wait". A press toggles the player's Ready. On the board the plate fills
 in its colour with an `fx-pop`, its lamp goes hot and the count steps; each
 new Ready plays one `stamp` through `playSpaced`, and the card plays no other
 sound.

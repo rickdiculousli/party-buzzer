@@ -1037,13 +1037,15 @@ test('a match waiting on Ready shows the title card on every surface, with or wi
   const w = wallOf(s, LOCAL)
   assert.equal(w.light, 'house')
   assert.deepEqual([w.title?.game, w.title?.place, w.title?.stakes], ['tug', 'next', '300 points to each winner'])
-  assert.deepEqual(w.title?.ready, { count: 1, of: 2 }, 'only connected players count, and only their Ready')
+  assert.equal(w.title?.ready, null, 'with a host driving, phones have no Ready and the card counts none')
+  s.autoplay.on = true
+  assert.deepEqual(titleCardOf(s)?.ready, { count: 1, of: 2 }, 'only connected players count, and only their Ready')
   assert.deepEqual(w.title?.running?.map((r) => r.state), ['done', 'now', 'ahead', 'ahead'])
 
   const plain = room()
   plain.minigame = match('tug')
   const card = titleCardOf(plain)!
-  assert.deepEqual([card.place, card.running, card.waits, card.ready], ['only', null, 'Waiting for the host to start', { count: 0, of: 2 }])
+  assert.deepEqual([card.place, card.running, card.waits, card.ready], ['only', null, 'Waiting for the host to start', null])
   assert.equal(momentOf(plain, LOCAL), 'block:title')
 
   plain.minigame!.phase = 'playing'
