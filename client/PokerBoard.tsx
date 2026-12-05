@@ -766,7 +766,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
             <p class="poker-seat__name">{nameOf(seat.player)}{actor === i && shover < 0 && poker.actBy &&
               <SeatClock until={poker.actBy} total={(seat.away ? 2 : session.options.shotSec) * 1000} now={now} quiet={seat.away} side={spot.x > centre.x + 1 ? 'right' : 'left'} />}</p>
             {tagged(seat)
-              ? <p key="allin" class={`poker-allin fx-zoom ${seat.player === newest ? 'poker-allin--lit' : ''}`}>All in</p>
+              ? <p key="allin" class={`poker-allin fx-zoom ${handsUp ? 'poker-allin--quiet' : seat.player === newest ? 'poker-allin--lit' : ''}`}>All in</p>
               : <p class="poker-seat__stack">{seat.busted || busting.has(seat.player) ? '' : <Chips amount={seat.stack - owed(i)} ms={POKER_BEATS.countMs} />}</p>}
             {odds !== undefined
               ? <p class={`poker-odds ${leads.includes(seat.player) ? 'poker-odds--lead' : ''}`}><b class="readout">{Math.round(odds * 100)}%</b><i style={{ '--p': odds }} /></p>

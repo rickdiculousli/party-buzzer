@@ -1987,7 +1987,9 @@ its stack: a table object in the dealer puck's family, red acrylic with an
 edge, a bevel and a shadow on the felt, and engraved chalk letters. The
 newest shove of the hand (`newestShove`: its last all in, or a blind that put
 its seat all in when no shove follows) has the lit plaque, full tally with a
-glow; earlier all-ins have unlit plaques, darker red with no glow. The plaque
+glow; earlier all-ins have unlit plaques, darker red with no glow. Once a
+runout's hands are face up every plaque steps down to one quiet level, dimmer
+than the leader's chance and lamp, so the leader holds the only warm light. The plaque
 reads the stack before the payout, not the paid stack, so every
 player who is all in wears it, and their phone's "All in" plate, until the
 winner's call and no plaque tells the result early. A runout gives the call a beat: the chips go in, then the hands turn
