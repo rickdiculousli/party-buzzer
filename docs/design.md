@@ -1290,7 +1290,9 @@ sidebar is off it, and one layout holds the drawing and the reveal with the
 picture's box the same in both (`SketchBoard`; parts in
 `client/SketchParts.tsx`, rules in `client/sketch.ts`). A head row over the
 picture carries who draws, the blanks and the seconds left, and stops at the
-picture's right edge. Under it stands the easel. Beside it `.sketch-column` runs the wall's full height: the got-it rail
+picture's right edge. The blanks are centred on the canvas whatever the
+drawer's name is, and a hint letter stands on its blank in the display face,
+uppercase, as the reveal word will (`.sketch-blanks`, on the phone too). Under it stands the easel. Beside it `.sketch-column` runs the wall's full height: the got-it rail
 on top, the chat under it, the small join code at the foot.
 
 - **Choosing** (`.sketch-choose`). The drawer is the subject: the name in its
@@ -1308,7 +1310,8 @@ on top, the chat under it, the small join code at the foot.
   who is still guessing (`.is-rest`, chalk on `--panel`); two or fewer stand
   in their colours on a row of the first plate's height however many plates
   are above it (`.is-few`), and past four names it counts them
-  (`whoLine`). The easel pulses brass once for each right guess
+  (`whoLine`). The row has one form at every count: centred, names joined by
+  a dot, then "still guessing". The easel pulses brass once for each right guess
   (`.sketch-easel__pulse`).
 - **Empty canvas** (`.sketch-easel__who`). Until the first stroke the canvas
   shows the drawer's name large in their colour, where the chooser's

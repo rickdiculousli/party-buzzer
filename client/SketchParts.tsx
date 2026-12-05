@@ -43,7 +43,7 @@ export function useSketchCues(frame: SketchView | null, who: string | null) {
 }
 
 export function Blanks({ text, class: cls = '' }: { text: string; class?: string }) {
-  return <p class={`sketch-blanks ${cls}`} aria-label={`${text.split('_').length - 1} letters hidden`}>
+  return <p class={`sketch-blanks ${cls}`} style={{ '--chars': text.length }} aria-label={`${text.split('_').length - 1} letters hidden`}>
     {wordSpans(text).map(({ from, chars }) => <span key={from} class="sketch-blanks__word">
       {chars.map((ch, j) => <span key={j} class="sketch-blanks__slot">{ch === '_' ? '' : ch}</span>)}
     </span>)}
@@ -231,9 +231,9 @@ export function SketchGot({ correct, guessers, nameOf, colorOf, payout }: {
         <span class="sketch-plate__ms">drew</span>
         <span class="sketch-plate__pts readout">+{payout!.points}</span>
       </li>}
-      {few && <li key="rest" class="sketch-plate is-rest is-few" style={{ '--chars': open.map(nameOf).join(' & ').length + 13 }}>
-        {open.map((id, i) => [i ? ' & ' : null, <span key={id} class="sketch-name" style={{ '--id': colorOf(id) }}>{nameOf(id)}</span>])}
-        <span class="sketch-plate__verb"> · still guessing</span>
+      {few && <li key="rest" class="sketch-plate is-rest is-few" style={{ '--chars': open.map(nameOf).join(' · ').length + 13 }}>
+        {open.map((id, i) => [i ? ' · ' : null, <span key={id} class="sketch-name" style={{ '--id': colorOf(id) }}>{nameOf(id)}</span>])}
+        <span class="sketch-plate__verb"> still guessing</span>
       </li>}
       {rest && <li key="rest" class={payout ? 'sketch-plate is-rest is-missed' : 'sketch-plate is-rest'} style={{ '--chars': rest.length }}>{rest}</li>}
     </ol>
