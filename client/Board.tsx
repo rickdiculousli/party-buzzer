@@ -5,7 +5,7 @@ import { useFinale, useOpen, useSocket, type SocketFixture } from './useSocket.t
 import { colorForPlayer, lockedNames, ordinal, setlistPosition, standings, willSeat, type Standing } from './ui.ts'
 import { bedIntensity, markGap, onGesture, play, playSpaced, prime, setMix, startBed, stopBed } from './sound.ts'
 import { JOIN_GAP_MS, arrivals, finaleCue, joinRate, type FinaleSeen } from './board-cues.ts'
-import { Stage, useShake } from './Stage.tsx'
+import { rigOf, Stage, useShake } from './Stage.tsx'
 import { Votes } from './Votes.tsx'
 import { Spoken } from './Spoken.tsx'
 import { groovesAt, lastUp, wallOf, type ChoiceWall, type FinaleStep, type RevealWall, type Tier, type Wall } from '../shared/wall.ts'
@@ -461,7 +461,7 @@ function Match({ state, frame, now, touches }: Omit<MinigameBoardProps, 'join'>)
     return () => clearTimeout(timer)
   }, [lit.until])
   return (
-    <div class="board board--match" data-light={lit.light} style={{ '--rig-id': lit.color }}>
+    <div class="board board--match" {...rigOf(lit)}>
       <Stage />
       <Surface key={session.matchId} state={state} frame={frame} now={now} touches={touches} join={joinShown(session.id, session.phase)} />
     </div>
@@ -689,7 +689,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby' || state.arrival?.kind === 'introduction'
 
   return (
-    <main class="board" data-review-id="board:root" data-light={w.light} style={{ '--rig-id': heroColor }}>
+    <main class="board" data-review-id="board:root" {...rigOf({ light: w.light, color: heroColor })}>
       <Stage flash={takeover.current} miss={missed.current} />
       <section ref={wallEl} class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') ? 'board__wall is-choice' : 'board__wall'}>
         {w.countdown && (

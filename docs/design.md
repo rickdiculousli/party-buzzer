@@ -240,17 +240,36 @@ A closest reveal stays in `standby` until its line has played, then goes gold
 with the stamp, so the light never tells the room somebody won before the
 marks drop.
 
+**Two beams, one per player.** On top of any light, the beams can split: each
+aims at its own half of the wall, where a seated pair stands, instead of both
+converging on the centre. A split beam burns at the spot's strength in its own
+colour (`--rig-id-l`, `--rig-id-r`; a beam with no colour keeps the light's
+beam colour), under `standby` and `open` alike, while the key and floor keep
+following `data-light`. Either beam can be cut: it snaps to almost nothing on
+`--fast`, its fixture glow goes out with it, and it splays a few degrees away;
+the other beam does not move. Lifting the cut brings the beam back on the
+colour wash. Under reduced motion the states apply at once. A surface never
+writes these attributes by hand: `rigOf` in `client/Stage.tsx` turns a light,
+a colour, and optionally a colour and a cut per beam into the `.board`
+element's attributes and style (`data-light`, `data-beams="split"`,
+`data-cut="l"`, `"r"` or `"l r"`, and the colour properties). It takes
+colours, not player ids: the caller resolves ids. The rules hang off
+`.board[data-…]`, so they hold inside a minigame's `.board--match` too.
+
 **Light during a match.** The rig stays on behind every minigame: the board
 mounts it under the minigame's own board, and a minigame names its light
 through the optional `light` function on its row in `client/minigames.tsx`,
 from the state, its board frame and the clock, returning one of the lights
-above, an optional colour for the beams (`--rig-id`) and, when the light will
-change at a known time with no new state or frame, that time as `until`. A
+above, an optional colour for the beams (`--rig-id`), optional split beams
+(`beams: { left: { color, cut }, right: { color, cut } }`, as above) and, when
+the light will change at a known time with no new state or frame, that time as
+`until`. A
 minigame with no function is lit `standby`. A match speaks with these lights
 and a player's or a team's colour, and no others: `house` while the room
 gathers, `standby` between turns, `spot` with a colour for that player's or
 team's moment, `clock` for a timer's last seconds, `gold` when points land,
-`red` when a turn fails, `show` for the ending. `open` stays the quiz's: it
+`red` when a turn fails, `show` for the ending, and split beams when two
+players face each other, a beam cut when one of them is out. `open` stays the quiz's: it
 means the buzzers are taking presses. A minigame's field, table or set sits on
 the lit floor, so its own surfaces give way to the light instead of painting
 an opaque page over it.
@@ -258,7 +277,9 @@ an opaque page over it.
 Layers, back to front, all `aria-hidden` and taking no pointer events: the
 floor glow, the key pool, the two beams, a glow at each fixture, a vignette
 and the grain. Colours are tokens mixed toward transparent; the leader's
-colour reaches the rig as `--rig-id` on `.board`.
+colour reaches the rig as `--rig-id` on `.board`. Each beam and its fixture
+glow read their own side's colour (`--rig-beam-l`, `--rig-beam-r`), which is
+the light's `--rig-beam` unless the beams are split or cut.
 
 How it moves:
 
