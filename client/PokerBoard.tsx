@@ -8,7 +8,7 @@ import { JoinCode } from './JoinCode.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { Burst } from './fx.tsx'
 import { Chips, ChipStack, Corral, DealerPuck, LevelClock, FeltMark, PaintPile, Piece, PlayingCard, SeatClock, reducedMotion, useMoment, usePokerCues, useSize, type PieceSound } from './PokerParts.tsx'
-import { ELLIPSE, POKER_BEATS, allInThisHand, callLeaders, dealTimes, feedLine, handCall, handFeed, holeRest, newestShove, lie, oddsShown, potInPlay, seatPositions, seedOf, toAct, FANFARE_AFTER_BUST_MS, POKER_RULES, type OddsSeen } from './poker.ts'
+import { ELLIPSE, POKER_BEATS, allInThisHand, callLeaders, dealTimes, feedLine, handCall, handFeed, holeRest, newestShove, lie, oddsShown, potInPlay, seatPlaces, seedOf, toAct, FANFARE_AFTER_BUST_MS, POKER_RULES, type OddsSeen } from './poker.ts'
 import { bowAround, chain, chipStack, gather, potOf, CHIP_FACE, flop, turnUp, pitch, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, type Box, type Frame, type Pose, type PotStack } from './toss.ts'
 import { colorForPlayer, ordinal, playerName, setlistPosition } from './ui.ts'
 
@@ -129,7 +129,8 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const centre = { x: ELLIPSE.cx * w, y: ELLIPSE.cy * h }
   const lineRx = ELLIPSE.rx * w * 0.66
   const lineRy = ELLIPSE.ry * h * 0.6
-  const spots = useMemo(() => seatPositions(seats.length).map((p) => ({ x: p.x * w, y: p.y * h })), [seats.length, w, h])
+  const layout = seats.map((seat) => `${seat.busted}${seat.place}`).join()
+  const spots = useMemo(() => seatPlaces(seats).map((p) => ({ ...p, x: p.x * w, y: p.y * h })), [layout, w, h])
   const board = (i: number): Pose => {
     const hand = poker?.handNo ?? 0
     return { x: centre.x + (i - 2) * cardW * 1.14 + lie(cardW * 0.06, hand, 'bx', i), y: centre.y + lie(cardW * 0.05, hand, 'by', i), rot: lie(2, hand, 'b', i) }

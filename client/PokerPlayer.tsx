@@ -345,7 +345,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
     const node = hole.current
     if (!turning || !node || reducedMotion()) return setFaceUp(shown)
     const seat = poker!.seats.findIndex((s) => s.player === me)
-    const way = showsRight(poker!.seats.length, seat, hand) ? -1 : 1
+    const way = showsRight(poker!.seats, seat, hand) ? -1 : 1
     const half = { duration: FLIP_MS / 2, fill: 'forwards' as const }
     const out = node.animate([{ transform: 'perspective(900px) rotateY(0deg)' }, { transform: `perspective(900px) rotateY(${90 * way}deg) scale(1.04)` }], { ...half, delay: SQUARE_MS, easing: 'ease-in' })
     let back: Animation | null = null

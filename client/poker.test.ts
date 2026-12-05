@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { PokerFeedEntry, PokerSeatView } from '../shared/protocol.ts'
-import { showdownBustMs, allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, seatPositions, stackShown, toAct, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
+import { showdownBustMs, allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, seatPlaces, seatPositions, showsRight, stackShown, toAct, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
 import { POKER_SHOWDOWN_MS } from '../shared/protocol.ts'
 
 function line(dx: number, dy: number, ms: number, t0 = 0): TracePoint[] {
@@ -41,6 +41,24 @@ test('seats sit on the ellipse, the first at bottom centre', () => {
     assert.ok(Math.abs(r - 1) < 1e-9)
   }
   assert.ok(seatPositions(4)[1].x < seatPositions(4)[0].x)
+})
+
+test('two live seats face each other at the ends of the long axis, the one further left on the left', () => {
+  const ends = { left: { x: ELLIPSE.cx - ELLIPSE.rx, y: ELLIPSE.cy }, right: { x: ELLIPSE.cx + ELLIPSE.rx, y: ELLIPSE.cy } }
+  const table = (n: number, live: number[]) => Array.from({ length: n }, (_, i) => ({ busted: !live.includes(i), place: live.includes(i) ? null : n - i }))
+  for (let n = 2; n <= 8; n++) {
+    for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) {
+      const ring = seatPositions(n)
+      const placed = seatPlaces(table(n, [a, b]))
+      const left = Math.abs(ring[a].x - ring[b].x) > 1e-9 && ring[b].x < ring[a].x ? b : a
+      const right = left === a ? b : a
+      assert.deepEqual(placed[left], ends.left, `${n} seats, ${a} and ${b}`)
+      assert.deepEqual(placed[right], ends.right, `${n} seats, ${a} and ${b}`)
+      assert.ok(showsRight(table(n, [a, b]), left, 1) && !showsRight(table(n, [a, b]), right, 1))
+    }
+  }
+  assert.deepEqual(seatPlaces(table(2, [0, 1])), [ends.left, ends.right])
+  assert.deepEqual(seatPlaces(table(6, [0, 1, 2])), seatPositions(6))
 })
 
 const seat = (player: string) => ({ player, stack: 1000, bet: 0, button: false, sb: false, bb: false, folded: false, allIn: false, busted: false, place: null, away: false, cards: null })

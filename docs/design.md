@@ -1577,6 +1577,12 @@ winner's stack has finished counting up, however many hands turned
 call and the bust cue with the stamp. When a bust leaves two, "Heads up"
 and the two names are called as the next hand is dealt.
 
+**Heads-up is a final.** When exactly two seats are live, they sit at the two
+ends of the table's long axis, facing each other across the centre: name,
+cards, bet, then the board (`seatPlaces` in `client/poker.ts`). The seat that
+was further left takes the left end. A match that starts with two players sits
+this way from its first hand.
+
 **Poker's light** is the table's own (section 1, "Each game is its own
 world"): the stage's rig, its fixtures and its lit floor are left out of the
 match, so the board has no `light` function on its row. One lamp hangs over

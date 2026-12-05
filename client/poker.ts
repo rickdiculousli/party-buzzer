@@ -74,8 +74,8 @@ export const lie = (spread: number, ...parts: (string | number)[]) => (mulberry3
 
 export const holeRest = (handNo: number, seat: number, k: 0 | 1) => (k ? 3 : -2) + lie(2, handNo, seat, k)
 
-export function showsRight(seats: number, seat: number, handNo: number): boolean {
-  const at = seatPositions(seats)[seat]
+export function showsRight(seats: Placed[], seat: number, handNo: number): boolean {
+  const at = seatPlaces(seats)[seat]
   const dx = ELLIPSE.cx - at.x
   if (Math.abs(dx) > 1e-6) return dx > 0
   const tilt = (holeRest(handNo, seat, 0) + holeRest(handNo, seat, 1)) / 2
@@ -91,6 +91,17 @@ export function seatPositions(n: number): { x: number; y: number }[] {
     const y = ELLIPSE.cy + ELLIPSE.ry * Math.sin(angle)
     return i === 0 ? { x: ELLIPSE.cx, y: ELLIPSE.cy + ELLIPSE.ry } : { x, y }
   })
+}
+
+type Placed = { busted: boolean; place: number | null }
+export type SeatPlace = { x: number; y: number }
+
+export function seatPlaces(seats: Placed[]): SeatPlace[] {
+  const ring = seatPositions(seats.length)
+  const live = seats.flatMap((seat, i) => seat.busted ? [] : [i])
+  if (live.length !== 2) return ring
+  const [left, right] = live.sort((a, b) => Math.abs(ring[a].x - ring[b].x) > 1e-9 ? ring[a].x - ring[b].x : a - b)
+  return ring.map((at, i) => i === left ? { x: ELLIPSE.cx - ELLIPSE.rx, y: ELLIPSE.cy } : i === right ? { x: ELLIPSE.cx + ELLIPSE.rx, y: ELLIPSE.cy } : at)
 }
 
 const TICK_FROM = 5
