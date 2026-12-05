@@ -445,7 +445,7 @@ export type MinigameFrame =
       cover?: string
       coverChanged: number[]
       tanks: TankFrameTank[]
-      projectiles: { id: string; weapon: 'gun' | 'cannon'; position: { x: number; y: number } }[]
+      projectiles: { id: string; weapon: 'gun' | 'cannon'; position: { x: number; y: number }; by: string }[]
       blasts: { position: { x: number; y: number }; radius: number; weapon: 'gun' | 'cannon' }[]
     })
   | (FrameBase<'tank'> & {

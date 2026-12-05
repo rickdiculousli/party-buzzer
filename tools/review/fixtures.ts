@@ -427,7 +427,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     world.tanks[3].deadUntilMs = world.nowMs + 2_000
     world.tanks[3].hp = 0
     const shot = (n: number, weapon: 'gun' | 'cannon', x: number, y: number) =>
-      ({ id: `shot-${n}`, tankId: 'crew-0', weapon, position: { x, y }, velocity: { x: 0, y: 0 }, bornAtMs: world.nowMs })
+      ({ id: `shot-${n}`, tankId: weapon === 'gun' ? 'crew-4' : 'crew-0', weapon, position: { x, y }, velocity: { x: 0, y: 0 }, bornAtMs: world.nowMs })
     world.projectiles = [shot(1, 'cannon', 790, 360), shot(2, 'cannon', 1240, 420), shot(3, 'gun', 330, 712), shot(4, 'gun', 362, 694), shot(5, 'gun', 394, 676)]
     return { ...build(id, label, state, at()), phones: [], boardFrame: tankFrame(world, session.matchId) }
   }

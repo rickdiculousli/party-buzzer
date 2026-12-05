@@ -49,7 +49,7 @@ export const tank: MinigameDefinition<TankWorld> = {
     ...(world.tick >= world.nextFullCoverTick ? { cover: encodeCover(world.cover) } : {}),
     coverChanged: [...world.coverChanged],
     tanks: world.tanks.map((tank) => projectTank(world, tank)),
-    projectiles: world.projectiles.map((shot) => ({ id: shot.id, weapon: shot.weapon, position: { ...shot.position } })),
+    projectiles: world.projectiles.map((shot) => ({ id: shot.id, weapon: shot.weapon, position: { ...shot.position }, by: shot.tankId })),
     blasts: world.blasts.map((blast) => ({ ...blast, position: { ...blast.position } })),
   }),
   playerFrame(world, playerId, clock) {
