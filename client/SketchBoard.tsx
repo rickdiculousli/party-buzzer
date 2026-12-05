@@ -100,6 +100,7 @@ export function SketchBoard({ state, frame, now, join }: MinigameBoardProps) {
             </div>
             <div class="sketch-easel" data-review-id="sketch:easel" style={{ '--id': colorForPlayer(state, sketch.drawer) }}>
               <SketchInk strokes={strokes} live={sketch.live} />
+              {sketch.step === 'drawing' && <p class={strokes.length || sketch.live?.length ? 'sketch-easel__who sketch-name is-gone' : 'sketch-easel__who sketch-name'} style={{ '--chars': [...nameOf(sketch.drawer)].length }} aria-hidden="true">{nameOf(sketch.drawer)}</p>}
               {sketch.step === 'drawing' && newest > seen.current.seq && <span key={newest} class="sketch-easel__pulse fx-fade fx-fade--out" aria-hidden="true" />}
               {sketch.word && <div key={`reveal:${turnKey}`} class="sketch-call">
                 {tone === 'won' && <p class="board__award">{sketch.correct.length} got it</p>}
