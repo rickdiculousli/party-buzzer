@@ -2217,13 +2217,18 @@ limbs bend and the string follows the nock. The draw ticks through detents
 that close up toward full draw, and a hard stop (`stop`) meets the thumb at
 full draw and at the side limit. The nocked arrow is dim while the draw is too
 short to shoot, chalk once it will, and its head glows brass at full draw.
-Let go short and the bow eases back with a small tick and nothing is shot; let
-go past it and the arrow flies off along its line (`loose`) while the string
-snaps back. No arrow sits on the string while the bow reloads, and the whole
-bow dims to half when it cannot shoot. The verdict lands where the arrow left
+Let go short and the bow eases back upright with a small tick, the arrow
+still on it, and the top line reads "Draw further back" for about a second;
+let go past it and the arrow flies off along its line (`loose`) while the
+string snaps back and the bow stands upright and empty. The bow stays empty
+until the shot's verdict has cleared or the next touch, so a shot never looks
+like a draw that was cancelled. The ring at the nock is full chalk while the
+bow can shoot, and the whole bow dims to half when it cannot. The verdict
+lands where the arrow left
 the screen, in the top line of the instruction block, for about a second: a
 hit pops the points it paid ("+20", brass) over a wash of your colour with the
-`award` haptic, a miss reads "Miss" in dim ink with a light tick. The second
+`award` haptic, a miss reads "Miss" in chalk, with no brass and no wash, and a
+light tick. The second
 line says where your bow stands on the board ("Your bow: 3rd from the left",
 "in the middle") beside a swatch of your colour.
 

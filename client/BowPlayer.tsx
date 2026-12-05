@@ -41,7 +41,9 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
   const raf = useRef(0)
   const [flight, setFlight] = useState<{ n: number; nock: Point; head: Point; by: Point } | null>(null)
   const tally = useRef<{ hits: number; misses: number; score: number } | null>(null)
-  const [verdict, setVerdict] = useState<{ n: number; text: string; hit: boolean } | null>(null)
+  const [verdict, setVerdict] = useState<{ n: number; text: string; hit: boolean; short?: boolean } | null>(null)
+  const [spent, setSpent] = useState(false)
+  const eased = useRef({ angle: 0, tension: 1 })
 
   useEffect(() => {
     if (ack?.matchId === session.matchId && ack.status === 'refused') haptic('refuse')
@@ -76,9 +78,18 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
 
   useEffect(() => {
     if (!verdict?.text) return
-    const timer = setTimeout(() => setVerdict((v) => v && { ...v, text: '' }), 1100)
+    const timer = setTimeout(() => {
+      setVerdict((v) => v && { ...v, text: '' })
+      setSpent(false)
+    }, 1100)
     return () => clearTimeout(timer)
   }, [verdict?.n])
+
+  useEffect(() => {
+    if (!spent) return
+    const timer = setTimeout(() => setSpent(false), 3000)
+    return () => clearTimeout(timer)
+  }, [spent])
 
   const full = fullDrawPx(size.w)
   const span = Math.min(110, size.w * 0.29)
@@ -119,9 +130,10 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
   const letGo = (last: { angle: number; tension: number }) => {
     start.current = null
     const angle = blend(last)
-    restAngle.current = angle
+    eased.current = { angle, tension: Math.max(last.tension, 0.001) }
+    restAngle.current = 0
     send({ t: 'minigameInput', matchId: session.matchId, seq: nextBowSequence(localStorage), input: { kind: 'aim', angle, tension: 0 } })
-    setAim({ angle, tension: 0 })
+    setAim({ angle: 0, tension: 0 })
     settle(last.tension, false)
   }
 
@@ -131,14 +143,16 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
     if (!looses(shot.tension)) {
       letGo(shot)
       tick(6)
+      if (shot.tension >= 0.05) setVerdict((v) => ({ n: (v?.n ?? 0) + 1, text: 'Draw further back', hit: false, short: true }))
       return
     }
     start.current = null
     send({ t: 'minigameInput', matchId: session.matchId, seq: nextBowSequence(localStorage), input: { kind: 'release', at: now() } })
     haptic('loose')
     const angle = blend(shot)
-    restAngle.current = angle
-    setAim({ angle, tension: 0 })
+    restAngle.current = 0
+    setAim({ angle: 0, tension: 0 })
+    setSpent(true)
     if (!reduced()) {
       const { nock, head } = bowShape(rest, { angle, tension: shot.tension }, span, full)
       const reach = 700 / Math.hypot(head.x - nock.x, head.y - nock.y)
@@ -150,10 +164,10 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
   const reloading = !!mine && now() < mine.player.reloadUntilMs
   const landing = session.phase === 'playing' && !!session.endsAt && now() >= session.endsAt
   const open = canBowShoot(session.phase, session.endsAt, now(), !!mine, false)
-  const shownAngle = blend(aim)
+  const shownAngle = recoil && !recoil.snap ? eased.current.angle * recoil.tension / eased.current.tension : blend(aim)
   const tension = recoil?.tension ?? aim.tension
   const shape = bowShape(rest, { angle: shownAngle, tension }, span, full)
-  const nocked = !reloading && !recoil?.snap
+  const nocked = open ? !reloading && !recoil?.snap && !spent : !landing
   const slot = !spectator && session.phase !== 'results' ? bowSlot(session.participants, playerId) : null
 
   return (
@@ -162,7 +176,7 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
       {session.phase === 'results' ? <MatchResult state={state} playerId={playerId} frame={frame} /> : <>
         <header class="bow-phone__instructions">
           <strong>{verdict?.text
-            ? <span key={verdict.n} class={verdict.hit ? 'bow-phone__verdict fx-pop' : 'bow-phone__verdict fx-pop is-miss'}>{verdict.text}</span>
+            ? <span key={verdict.n} class={verdict.short ? 'fx-pop' : verdict.hit ? 'bow-phone__verdict fx-pop' : 'bow-phone__verdict fx-pop is-miss'}>{verdict.text}</span>
             : spectator ? WATCHING : waitingLine(state, playerId, now()) ?? (landing ? 'Last arrows landing' : 'Draw back and let go')}</strong>
           <span>{spectator ? NEXT_ONE : slot ? <><i class="bow-phone__swatch" aria-hidden="true" />Your bow: {slot}</> : ' '}</span>
         </header>
@@ -176,6 +190,7 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
             drawn.current = 0
             cancelAnimationFrame(raf.current)
             setRecoil(null)
+            setSpent(false)
           }}
           onPointerMove={update}
           onPointerUp={release}
