@@ -112,6 +112,8 @@ export function pushChat(lines: ChatLine[], incoming: ChatLine[], max: number): 
 }
 
 export const DENSE_FROM = 6
+
+export const rankOf = (scores: number[], score: number): number => score > 0 ? 1 + scores.filter((s) => s > score).length : 0
 const NAMED_UP_TO = 4
 
 export function whoLine(names: string[], verb: string): string | null {

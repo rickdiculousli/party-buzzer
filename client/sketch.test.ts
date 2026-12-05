@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { allAbove, rightFrom, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, fmtTime, pushChat, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
+import { allAbove, rightFrom, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, fmtTime, pushChat, rankOf, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
@@ -122,6 +122,12 @@ test('places and times read the way the board shows them', () => {
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd'])
   assert.equal(fmtSeconds(410), '+0.41s')
   assert.equal(fmtTime(4_730), '4.7s')
+})
+
+test('a rank is shared by tied scores and given only to scores above zero', () => {
+  const scores = [98, 86, 86, 40, 0, 0]
+  assert.deepEqual(scores.map((s) => rankOf(scores, s)), [1, 2, 2, 4, 0, 0])
+  assert.deepEqual([0, 0, 0].map((s) => rankOf([0, 0, 0], s)), [0, 0, 0])
 })
 
 test('the rail names a few players and counts a crowd', () => {

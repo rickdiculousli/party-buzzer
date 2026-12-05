@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { MAX_STROKE_POINTS, quantizePoint, type InkPoint, type InkStrokeView } from '../shared/protocol.ts'
 import { DRAFT_MS, FORCE_MS, draftClear, draftStroke, draftUndo, liveDraft, strokePath, type InkDraft } from './ink.ts'
 import { HoldButton, PenIcon } from './InkParts.tsx'
-import { CHAT_SLIDE_MS, DENSE_FROM, LAST_SECONDS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtTime, ordinal, pushChat, secondsLeft, whoLine, wipeCut, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
+import { CHAT_SLIDE_MS, DENSE_FROM, LAST_SECONDS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtTime, ordinal, pushChat, rankOf, secondsLeft, whoLine, wipeCut, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
 import { play } from './sound.ts'
 import { CountUp, ScoreChange, reduced, useFlip } from './fx.tsx'
 import type { SketchCorrect, SketchEnd, SketchMiss } from '../shared/protocol.ts'
@@ -54,23 +54,29 @@ export function Blanks({ text, word, class: cls = '' }: { text: string; word?: s
 export type SketchRow = { key: string; label: string; color: string; score: number }
 
 export function SketchStandings({ title, rows, join }: { title: string; rows: SketchRow[]; join: boolean }) {
-  const list = useRef<HTMLOListElement>(null)
-  useFlip(list)
   return <aside class="board__side">
     <div class="board__standings" data-review-id="board:standings">
       <p class="eyebrow">{title}</p>
-      <ol class="stack" ref={list}>
-        {rows.map((r, i) => (
-          <li key={r.key} data-key={r.key} class="row fx-pop" style={{ borderLeftColor: r.color }}>
-            <span class={i < 3 ? `rank rank--${i + 1}` : 'rank'}>{i < 3 ? ['1st', '2nd', '3rd'][i] : ''}</span>
-            <span class="row__label">{r.label}</span>
-            <ScoreChange class="row__score readout" score={r.score} />
-          </li>
-        ))}
-      </ol>
+      <StandingRows key={title} rows={rows} />
     </div>
     {join && <JoinCode small />}
   </aside>
+}
+
+function StandingRows({ rows }: { rows: SketchRow[] }) {
+  const list = useRef<HTMLOListElement>(null)
+  useFlip(list)
+  const scores = rows.map((r) => r.score)
+  return <ol class="stack" ref={list}>
+    {rows.map((r) => {
+      const rank = rankOf(scores, r.score)
+      return <li key={r.key} data-key={r.key} class="row fx-pop" style={{ borderLeftColor: r.color }}>
+        <span class={rank && rank <= 3 ? `rank rank--${rank}` : 'rank'}>{rank && rank <= 3 ? ordinal(rank) : ''}</span>
+        <span class="row__label">{r.label}</span>
+        <ScoreChange class="row__score readout" score={r.score} />
+      </li>
+    })}
+  </ol>
 }
 
 const CHAT_MAX = 10

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { InkStrokeView, SketchCorrect } from '../../shared/protocol.ts'
-import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchRail } from '../SketchParts.tsx'
+import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchRail, SketchStandings } from '../SketchParts.tsx'
 import type { RevealTone } from '../sketch.ts'
 import type { Scenario } from './scenarios.tsx'
 
@@ -102,6 +102,17 @@ function Reveal({ lead, tone }: { lead: boolean; tone: RevealTone }) {
   return <Wall correct={correct} pulse={0} clock={useClock(true)} reveal={lead ? undefined : tone} />
 }
 
+const row = (key: string, score: number) => ({ key, label: nameOf(key), color: colorOf(key), score })
+const NIGHT = [row('cy', 400), row('ada', 0), row('bo', 0), row('di', 0), row('eve', 0), row('fay', 0)]
+const MATCH = [row('ada', 0), row('bo', 0), row('cy', 0), row('di', 0), row('eve', 0), row('fay', 0)]
+
+function Swap({ lead }: { lead: boolean }) {
+  return <main class="board" style={{ height: '36rem' }}>
+    <section class="board__wall" />
+    <SketchStandings title={lead ? 'Standings' : 'Sketch points'} rows={lead ? NIGHT : MATCH} join={false} />
+  </main>
+}
+
 function LastSeconds({ lead }: { lead: boolean }) {
   return <Wall correct={[]} pulse={0} clock={useClock(lead)} />
 }
@@ -150,4 +161,13 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     sound: tone === 'won' ? 'sketch-timeup' : tone === 'none' ? 'sketch-timeup' : 'sketch-pass',
     render: (lead) => <Reveal lead={lead} tone={tone} />,
   })),
+  {
+    id: 'sketch-standings-swap',
+    family: 'Sketch',
+    label: 'The sidebar swaps to the match',
+    note: 'The night\'s standings give way to the match\'s points: the list is keyed on its title, so its rows are replaced in one fx-pop entrance and no score counts down from 400 to 0, no row slides. A rank shows only above 0 points, and tied scores share it.',
+    subject: '.row',
+    dials: [{ var: '--fx-pop-dur', label: 'Pop', min: 80, max: 1000, step: 10, unit: 'ms' }],
+    render: (lead) => <Swap lead={lead} />,
+  },
 ]
