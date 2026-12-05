@@ -11,6 +11,7 @@ import { Blanks, GotPips, GuessForm, MissFeed, MissLine, RightGuess, SketchCanva
 import { PlayerBar } from './PlayerBar.tsx'
 import { haptic } from './haptics.ts'
 import { SKETCH_RULES, closeGuess, ordinal, stepLine } from './sketch.ts'
+import { scoreKey } from '../shared/scoring.ts'
 import { colorForPlayer, playerName } from './ui.ts'
 import { sidewaysClass, useSideways } from './useSideways.ts'
 
@@ -50,7 +51,7 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
 
   const nameOf = (id: string) => playerName(state, id)
   const me = playerId ?? ''
-  const score = sketch && session.phase === 'playing' ? sketch.scores[me] ?? 0 : state.scores[me] ?? 0
+  const score = sketch && session.phase === 'playing' ? sketch.scores[me] ?? 0 : state.scores[scoreKey(state, me)] ?? 0
   const bar = <PlayerBar state={state} playerId={playerId} connected={connected} score={score} />
 
   if (session.phase === 'ready') return <Screen
