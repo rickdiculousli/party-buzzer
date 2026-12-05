@@ -2,6 +2,7 @@ import './stage.css'
 import type { RefObject } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import { reduced } from './fx.tsx'
+import { aimOf, type Box } from './rig.ts'
 import type { Light } from '../shared/wall.ts'
 
 export type RigBeam = { color?: string; cut?: boolean }
@@ -32,11 +33,87 @@ export function useShake(target: RefObject<HTMLElement>, key: string, ready = tr
   }, [key, ready])
 }
 
+const ONE = '[data-rig-target]:not([data-rig-target="left"], [data-rig-target="right"])'
+
+function marked(board: HTMLElement) {
+  if (board.dataset.beams !== 'split') {
+    const one = board.querySelector(ONE)
+    return [one, one]
+  }
+  return [board.querySelector('[data-rig-target="left"]'), board.querySelector('[data-rig-target="right"]')]
+}
+
+function useAim(rig: RefObject<HTMLElement>) {
+  useLayoutEffect(() => {
+    const el = rig.current
+    const board = el?.parentElement
+    if (!el || !board) return
+    let frame = 0
+    let watched: Element[] = []
+    let last: (Element | null)[] = [null, null]
+    const sizes = new ResizeObserver(() => soon())
+    const measure = () => {
+      frame = 0
+      const [l, r] = marked(board)
+      const next = [board, ...new Set([l, r].filter((t): t is Element => !!t))]
+      if (next.length !== watched.length || next.some((t, i) => t !== watched[i])) {
+        sizes.disconnect()
+        for (const t of next) sizes.observe(t)
+        watched = next
+      }
+      if (!l && !r) {
+        last = [null, null]
+        return el.removeAttribute('data-aim')
+      }
+      const at = el.getBoundingClientRect()
+      const box = (t: Element | null): Box | null => {
+        const b = t?.getBoundingClientRect()
+        return b && b.width && b.height ? { x: b.left - at.left, y: b.top - at.top, w: b.width, h: b.height } : null
+      }
+      const aim = aimOf(at.width, at.height, box(l), box(r))
+      if (!aim) return el.removeAttribute('data-aim')
+      const px = (n: number) => `${n.toFixed(1)}px`
+      for (const [side, s] of [['l', aim.l], ['r', aim.r]] as const) {
+        if (!s) continue
+        el.style.setProperty(`--rig-${side}x`, px(s.x))
+        el.style.setProperty(`--rig-${side}y`, px(s.y))
+        el.style.setProperty(`--rig-${side}-reach`, s.reach.toFixed(4))
+      }
+      el.style.setProperty('--rig-px', px(aim.pool.x))
+      el.style.setProperty('--rig-py', px(aim.pool.y))
+      el.style.setProperty('--rig-pool-sx', aim.pool.sx.toFixed(4))
+      el.style.setProperty('--rig-pool-sy', aim.pool.sy.toFixed(4))
+      el.setAttribute('data-aim', [aim.l && 'l', aim.r && 'r'].filter(Boolean).join(' '))
+      if (l === last[0] && r === last[1]) return
+      last = [l, r]
+      el.removeAttribute('data-travel')
+      void el.offsetWidth
+      el.setAttribute('data-travel', '')
+    }
+    const soon = () => { frame ||= requestAnimationFrame(measure) }
+    const ended = (e: Event) => { if (!el.contains(e.target as Node)) soon() }
+    const marks = new MutationObserver(soon)
+    marks.observe(board, { attributes: true, attributeFilter: ['data-rig-target', 'data-beams'], childList: true, subtree: true })
+    board.addEventListener('transitionend', ended)
+    board.addEventListener('animationend', ended)
+    measure()
+    return () => {
+      cancelAnimationFrame(frame)
+      marks.disconnect()
+      sizes.disconnect()
+      board.removeEventListener('transitionend', ended)
+      board.removeEventListener('animationend', ended)
+    }
+  }, [])
+}
+
 export function Stage({ flash = '', miss = '' }: { flash?: string; miss?: string }) {
   const first = useRef({ flash, miss })
+  const rig = useRef<HTMLDivElement>(null)
+  useAim(rig)
   return (
     <>
-      <div class="rig" aria-hidden="true">
+      <div ref={rig} class="rig" aria-hidden="true">
         <span class="rig__floor" />
         <span class="rig__key" />
         <span class="rig__beam rig__beam--l" />

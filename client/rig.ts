@@ -1,0 +1,40 @@
+export type Box = { x: number; y: number; w: number; h: number }
+export type Spot = { x: number; y: number; reach: number }
+export type Aim = { l?: Spot; r?: Spot; pool: { x: number; y: number; sx: number; sy: number } }
+
+export const FIXTURE = { l: 0.12, r: 0.88, y: -0.08 }
+export const SHAFT = 0.74 * 1.18
+export const POOL = { min: 0.24, max: 0.69, edge: 0.8 }
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+
+function spot(b: Box, w: number, h: number, side: 'l' | 'r'): Spot {
+  const x = clamp(b.x + b.w / 2, 0, w)
+  const y = clamp(b.y + b.h / 2, 0, h)
+  const dx = x - FIXTURE[side] * w
+  const dy = y - FIXTURE.y * h
+  const d = Math.hypot(dx, dy)
+  const exit = Math.min(dx ? b.w / 2 / Math.abs(dx / d) : Infinity, b.h / 2 / (dy / d))
+  return { x, y, reach: clamp((d + exit) / (SHAFT * Math.max(w, h)), 0.1, 1) }
+}
+
+export function aimOf(w: number, h: number, left: Box | null, right: Box | null): Aim | null {
+  const boxes = [left, right].filter((b): b is Box => !!b)
+  if (!boxes.length || !w || !h) return null
+  const x0 = Math.min(...boxes.map((b) => b.x))
+  const y0 = Math.min(...boxes.map((b) => b.y))
+  const x1 = Math.max(...boxes.map((b) => b.x + b.w))
+  const y1 = Math.max(...boxes.map((b) => b.y + b.h))
+  const pw = clamp(x1 - x0, POOL.min * w, POOL.max * w)
+  const ph = clamp(y1 - y0, POOL.min * h, POOL.max * h)
+  return {
+    l: left ? spot(left, w, h, 'l') : undefined,
+    r: right ? spot(right, w, h, 'r') : undefined,
+    pool: {
+      x: clamp((x0 + x1) / 2, 0, w),
+      y: clamp((y0 + y1) / 2, 0, h),
+      sx: pw / (POOL.edge * w),
+      sy: ph / (POOL.edge * h),
+    },
+  }
+}
