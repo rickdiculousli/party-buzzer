@@ -617,7 +617,8 @@ their own:
   board's clock (`deskBoardOf`) beside the card. It reads
   the moves from `goOf` rather than deciding the step again. Under
   autoplay a waiting match's sub-line says whether the box starts it
-  (`autoStarts` in `shared/arrival.ts`) or Space alone does. The component
+  (`autoStarts` in `shared/arrival.ts`) or Space alone does, and that the box
+  cannot start it yet while the start would be refused. The component
   puts the clock in the plate when Space is off and on the card when the slab
   is live, so it is drawn once.
 - `deskCastOf` is the room list: rows in score order, or in match score from

@@ -2410,7 +2410,9 @@ choices are the row under it, equal in width and weight, one line each.
 The scores beat between two blocks is a wait like the podium: Space is off,
 the plate counts it down (`Scores end in 6 s`), the headline says whose
 scores they are (`Scores after Trivia`), and the step Space will hold next
-stands in the row, where a click still takes it early. The rail keeps the
+stands in the row, where a click or the step's own letter key still takes
+it early: Space is off because Space is the reflex, and a letter is a
+deliberate press. The rail keeps the
 block that paid as the current block with its Scores chip lit and the block
 that follows in its Next slot, so the card does not name what follows. On a
 match block the
@@ -2421,7 +2423,8 @@ starts play. On the block's introduction the go names what the press does:
 the press, and `End introduction` where the press ends the introduction and
 the title card stays (autoplay off, or Poker). Under autoplay the
 waiting match's sub-line says who starts it: the box once everyone is ready
-or after a minute, or Space alone when the box did not open the match.
+or after a minute, Space alone when the box did not open the match, and
+that the box cannot start it yet while the start would be refused.
 
 **Right: the room** (`.desk-room`). The head names what the list is sorted by
 (`Room · by score`, `Room · match`, `Room · votes`) and how many are here. The

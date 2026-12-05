@@ -196,6 +196,8 @@ test('desk now: under autoplay a waiting match says whether the box or Space sta
   assert.equal(nowOf(s).sub, 'This match starts on Space, not by itself.')
   s.autoMatch = 'm'
   assert.equal(nowOf(s).sub, 'The box starts it once everyone is ready, or after a minute.')
+  for (const p of s.players) p.connected = false
+  assert.equal(nowOf(s).sub, 'The box cannot start it yet.', 'a start the box would be refused is not promised')
   s.autoplay.on = false
   assert.equal(nowOf(s).sub, '')
 })
