@@ -3025,7 +3025,9 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-result { display: grid; justify-items: center; gap: var(--s2); padding: var(--s5) var(--s4); background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r-lg); text-align: center; }
 .ink-result__call { margin: 0; font: 700 var(--t-lg)/1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; color: var(--team, var(--dim)); }
 .ink-result__word { margin: 0; font: 900 clamp(3rem, 16vw, 5rem)/0.9 var(--display); text-transform: uppercase; color: var(--chalk); overflow-wrap: anywhere; }
-.ink-result__call.is-none { color: var(--dim); }
+.ink-result__call.is-none { color: var(--chalk); }
+.ink-result:not(.is-won) .ink-result__call { font-size: var(--t-xl); }
+.ink-result:not(.is-won) .ink-result__word { color: color-mix(in srgb, var(--chalk) 60%, var(--stage)); }
 .ink-result.is-won { border-color: var(--brass); box-shadow: 0 0 1.25rem -0.25rem color-mix(in srgb, var(--brass) 60%, transparent); }
 .ink-result.is-won .ink-result__word { color: var(--brass); text-shadow: 0 0 0.3em color-mix(in oklab, currentColor 45%, transparent); }
 .ink-phone__more { display: grid; gap: var(--s2); color: var(--dim); }
