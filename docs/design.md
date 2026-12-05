@@ -2079,9 +2079,9 @@ takes no lamp while another player answers; in a runout the leader's seat
 is the lit seat, in its colour, once the chances show, and the other live
 seats are marked by their face-up cards. When a card changes the lead the
 lamp travels to the new leader with the chances, after the card has turned;
-when the river has turned, the river is the call: the seat whose hand wins
-takes the lamp at once with its chance reading "100%" (each winning seat
-reading "Split" on a tie), and every other seat goes to rest with no lamp and
+when the river has turned, the river is the call: each seat whose hand wins a
+pot (a side pot too) takes the lamp at once with its chance reading "100%"
+(each winning seat reading "Split" on a tie), and every other seat goes to rest with no lamp and
 no chance (`chanceWords`); a winner's seat is lit brass at the call and a bust's seat tally under
 its stamp. While one seat is the moment, the text on the seats that wait
 steps down, bet amounts sit a step under the stacks, folded seats lower

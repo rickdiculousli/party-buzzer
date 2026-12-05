@@ -127,6 +127,19 @@ test('a runout reaching the river carries exact equity: the winner at 1, a split
   assert.deepEqual(split, { a: 1 / 3, b: 1 / 3, c: 1 / 3 })
 })
 
+test('at the river a side pot winner is a winner too: each pot winner at 1, every other seat at 0', () => {
+  const w = createTable(7, ['a', 'b', 'c'], OPTS)
+  setStack(seatOf(w, 'a'), 100)
+  setStack(seatOf(w, 'b'), 500)
+  setStack(seatOf(w, 'c'), 500)
+  rig(w, { a: ['Ah', 'As'], b: ['Kh', 'Ks'], c: ['7c', '2d'] }, ['3s', '8h', 'Td', 'Jc', '4d'])
+  untilBet(w)
+  while (w.phase.at === 'bet') act(w, actorId(w), { kind: 'allIn' })
+  for (let i = 0; i < 2_000 && w.board.length < 5; i++) stepTable(w)
+  assert.equal(w.phase.at, 'runout')
+  assert.deepEqual(w.equity, { a: 1, b: 1, c: 0 })
+})
+
 test('showdown awards side pots to different winners', () => {
   const w = createTable(7, ['a', 'b', 'c'], OPTS)
   setStack(seatOf(w, 'a'), 100)

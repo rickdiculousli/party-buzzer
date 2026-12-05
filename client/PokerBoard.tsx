@@ -659,7 +659,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const handsUp = moment?.at === 'runout' && tabled >= runOrder.current.order.length && !seats.some((_, i) => turning(i))
   const shownCards = turned.hand === poker.handNo ? turned.cards : 0
   const chances = handsUp && held.odds ? Object.fromEntries(Object.entries(held.odds).filter(([, chance]) => chanceWords(chance, shownCards) !== null)) : null
-  const leads = runoutLeaders(chances)
+  const leads = runoutLeaders(chances, shownCards)
   const showGrow = seats.some((seat) => seat.cards && !seat.folded && !seat.busted) ? placeShown().grow : SHOW.grow
   return <main class={`board poker-room ${allIn ? 'poker-room--allin' : ''}`} style={{ '--glide': `${HEADS_UP_GLIDE_MS}ms` }}>
     <div class="felt felt--board felt--stage" ref={tableRef}>

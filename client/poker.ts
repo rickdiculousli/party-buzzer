@@ -268,8 +268,9 @@ export const turnGap = (hands: number) => Math.min(POKER_BEATS.turnGapMs, POKER_
 export const runoutOrder = (players: PlayerId[], chances: Record<PlayerId, number> | null): PlayerId[] =>
   players.map((player, seat) => ({ player, seat, chance: chances?.[player] ?? 0 })).sort((a, b) => a.chance - b.chance || a.seat - b.seat).map((hand) => hand.player)
 
-export function runoutLeaders(chances: Record<PlayerId, number> | null): PlayerId[] {
+export function runoutLeaders(chances: Record<PlayerId, number> | null, boardCount = 0): PlayerId[] {
   const all = Object.entries(chances ?? {})
+  if (boardCount >= 5) return all.filter(([, chance]) => chance > 0).map(([player]) => player)
   const top = Math.max(...all.map(([, chance]) => chance))
   return all.filter(([, chance]) => chance > 0 && top - chance < 1e-9).map(([player]) => player)
 }

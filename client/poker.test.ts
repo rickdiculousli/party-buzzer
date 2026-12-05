@@ -390,6 +390,7 @@ test('the runout leader is the highest chance, a tie marks both, and no chances 
   assert.deepEqual(runoutLeaders({ bo: 4 / 42, cy: 34 / 42, fay: 4 / 42 }), ['cy'])
   assert.deepEqual(runoutLeaders({ bo: 0.45, cy: 0.1, fay: 0.45 }), ['bo', 'fay'])
   assert.deepEqual(runoutLeaders(null), [])
+  assert.deepEqual(runoutLeaders({ bo: 1, cy: 0.5, fay: 0 }, 5), ['bo', 'cy'])
   assert.deepEqual(runoutLeaders({}), [])
 })
 

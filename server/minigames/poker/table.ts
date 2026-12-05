@@ -273,7 +273,19 @@ function dealStreet(w: PokerWorld): void {
 
 function updateEquity(w: PokerWorld): void {
   const hands = Object.fromEntries(w.seats.filter(inHand).map((seat) => [seat.player, seat.hole!]))
+  if (w.board.length === 5) return void (w.equity = potShares(w, hands))
   w.equity = equity(hands, w.board, mulberry32((w.seed ^ Math.imul(w.handNo, 31) ^ w.board.length) >>> 0), w.evaluations)
+}
+
+function potShares(w: PokerWorld, hands: Record<PlayerId, [string, string]>): Record<PlayerId, number> {
+  const scores = Object.fromEntries(Object.entries(hands).map(([id, hole]) => [id, best([...hole, ...w.board]).score]))
+  const share: Record<PlayerId, number> = Object.fromEntries(Object.keys(hands).map((id) => [id, 0]))
+  for (const pot of w.pots.filter((pot) => pot.eligible.length > 1)) {
+    const top = pot.eligible.reduce((a, b) => compare(scores[b], scores[a]) > 0 ? b : a)
+    const winners = pot.eligible.filter((id) => compare(scores[id], scores[top]) === 0)
+    for (const id of winners) share[id] = Math.max(share[id], 1 / winners.length)
+  }
+  return share
 }
 
 function award(w: PokerWorld, won: Record<PlayerId, number>, hands: Record<PlayerId, string> = {}): void {

@@ -130,7 +130,7 @@ function RailView({ state, poker, moment, odds, cards, hand, seenStreet, place }
   const pot = potInPlay(poker)
   const last = lastAction(poker, moment)
   const chances = moment.at === 'runout' && odds ? Object.fromEntries(Object.entries(odds).filter(([, chance]) => chanceWords(chance, cards) !== null)) : null
-  const lead = runoutLeaders(chances)
+  const lead = runoutLeaders(chances, cards)
   const decision = toAct(poker)
   const lastId = last?.id ?? 0
   const [settled, setSettled] = useState<number | null>(null)
