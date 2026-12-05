@@ -1926,6 +1926,10 @@ tour covers the quiz's question moments; this covers what sits between blocks.
   npm run qa:night -- --board 1280x720 --phone 360x640
   INK_SAMPLE=1 npm run qa:night -- --only doors      # Phantom Ink opens without a pack file
 
+It empties `--out` before it shoots, so it refuses a folder outside `.qa/` and
+`cache/` that holds anything but an earlier capture of its own. Its temp build
+folder is removed when it exits, also on a failed build or an interrupt.
+
 Builds and serves the way the tour does (`--no-build` serves `dist/`), then
 opens a board, a host desk and three phone pages beside three bot players. One
 phone's socket can be cut and restored, so each seam is also shot from a phone
