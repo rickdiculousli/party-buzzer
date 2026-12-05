@@ -1,3 +1,4 @@
+import './tank-phone.css'
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { TankFrameWeapon, TankInput } from '../shared/protocol.ts'
@@ -142,7 +143,8 @@ export function TankPlayer({ state, playerId, connected, frame, now, send }: Min
   const role = solo ? 'Solo crew' : driver ? 'Driver' : 'Gunner'
   const spectator = watching(state, playerId, frame)
   const waiting = waitingLine(state, playerId, now())
-  const status = spectator ? WATCHING : waiting ?? (respawn !== null ? `Respawning in ${respawn}` : role)
+  const landing = session.phase === 'playing' && !!session.endsAt && now() >= session.endsAt
+  const status = spectator ? WATCHING : waiting ?? (landing ? 'Time' : respawn !== null ? `Respawning in ${respawn}` : role)
   const under = spectator ? NEXT_ONE
     : !crew ? 'Crews are drawn at the start'
     : `${role}${partner && !solo ? ` with ${partner}` : ''} · ${mine?.tank.hp ?? 100} HP`
@@ -171,7 +173,7 @@ export function TankPlayer({ state, playerId, connected, frame, now, send }: Min
             </section>
           )}
           {gunner && (
-            <section class="tank-role tank-role--gunner">
+            <section class={landing ? 'tank-role tank-role--gunner is-resting' : 'tank-role tank-role--gunner'}>
               {solo
                 ? <div class="tank-turret-lock"><strong>Turret forward</strong><span>Aim by steering the hull</span></div>
                 : <Crank label="Point where you want to fire" viewRotation={viewRotation} onAim={(angle) => input({ kind: 'turretAim', angle })} />}
