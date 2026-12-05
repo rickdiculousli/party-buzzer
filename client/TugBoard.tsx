@@ -124,7 +124,7 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
         <MatchClock session={session} now={now} endsAt={board?.endsAt ?? session.endsAt} hidden={decided} />
       </header>
       <svg class="tug-field" viewBox="0 0 1600 500" aria-label="Tug of war rope">
-        <line x1={CENTRE} y1="60" x2={CENTRE} y2="440" class="tug-field__centre" />
+        <line x1={CENTRE} y1={session.phase === 'countdown' ? 215 : 60} x2={CENTRE} y2="440" class="tug-field__centre" />
         {[0, 1].map((s) => {
           const x = CENTRE + (s === 0 ? -MARK_DISTANCE : MARK_DISTANCE)
           return (
