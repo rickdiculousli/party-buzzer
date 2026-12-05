@@ -38,6 +38,7 @@ const BET_LANE = { from: 0.6, to: 0.85, top: 0.5 }
 const PILE = { x: 1, y: 0.3, slot: 2.2 }
 const AMOUNT = { vw: 0.025, min: 24, max: 48, advance: 0.6, stack: 0.3, step: 0.032, pad: 0.25, beside: 0.45 }
 const PUCK = { beside: 1.2, ahead: 0.3 }
+const DEAL_IN = 0.8
 const KEEP_CLEAR = { across: 4, along: 1.6 }
 
 const toward = (p: Point, c: Point, by: number): Point => ({ x: p.x + (c.x - p.x) * by, y: p.y + (c.y - p.y) * by })
@@ -129,7 +130,6 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const lineRx = ELLIPSE.rx * w * 0.66
   const lineRy = ELLIPSE.ry * h * 0.6
   const spots = useMemo(() => seatPositions(seats.length).map((p) => ({ x: p.x * w, y: p.y * h })), [seats.length, w, h])
-  const dealer = { x: centre.x, y: -cardW * 1.6 }
   const board = (i: number): Pose => {
     const hand = poker?.handNo ?? 0
     return { x: centre.x + (i - 2) * cardW * 1.14 + lie(cardW * 0.06, hand, 'bx', i), y: centre.y + lie(cardW * 0.05, hand, 'by', i), rot: lie(2, hand, 'b', i) }
@@ -246,6 +246,9 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     const { x, y } = holeOf(i, 0)
     return { x: x + away.x * cardW * PUCK.beside + u.x * cardW * PUCK.ahead, y: y + away.y * cardW * PUCK.beside + u.y * cardW * PUCK.ahead }
   }
+  const buttonAt = seats.findIndex((seat) => seat.button)
+  const puck = buttonAt >= 0 && spots[buttonAt] ? puckOf(buttonAt) : null
+  const dealer = puck ?? { x: centre.x, y: centre.y - lineRy + cardW * DEAL_IN }
   const seatIndex = (id: PlayerId | null) => seats.findIndex((seat) => seat.player === id)
   const BETS = new Set(['call', 'bet', 'raise', 'allIn', 'blind'])
   const gathered = (entry: { kind: string; player?: PlayerId | null; amount?: number }) =>
@@ -263,8 +266,9 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         const wild = wildCard(mulberry32(seedOf(entry.id, 'wild')))
         for (const k of [0, 1] as const) {
           const thrown = toss(holeOf(i, k), centre, entry.flick ?? null, mulberry32(seedOf(entry.id, k)), into(i, KEEP_CLEAR), k === wild)
-          const end = thrown.frames[thrown.frames.length - 1]
-          add.push({ key: `f${entry.id}-${k}`, kind: 'fold', sound: k ? undefined : FOLDED, pose: thrown.rest, frames: chain(thrown.frames, LINGER_MS + k * 60, [end]) })
+          const home = { ...dealer, rot: thrown.rest.rot }
+          const back = slide(thrown.rest, home, mulberry32(seedOf(entry.id, k, 'back')), { hand: 0.5, lift: 0, wobble: 0 })
+          add.push({ key: `f${entry.id}-${k}`, kind: 'fold', sound: k ? undefined : FOLDED, pose: home, frames: chain(thrown.frames, LINGER_MS + k * 60, back) })
         }
       }
       if (BETS.has(entry.kind) && !gathered(entry) && i >= 0 && motion) {
@@ -438,7 +442,6 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const actorId = actor >= 0 ? seats[actor].player : null
   const tagged = (seat: PokerSeatView) => !busting.has(seat.player) && !winners.has(seat.player) && allInThisHand(poker, moment!, seat.player)
   const waits = (i: number) => called ? !winners.has(seats[i].player) && !busting.has(seats[i].player) : actor >= 0 && actor !== i
-  const buttonAt = seats.findIndex((seat) => seat.button)
   const newest = newestShove(poker)
 
   const pitches = [...times.values()].flat().sort((a, b) => a - b)
@@ -468,7 +471,6 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const pushing = poker.phase === 'showdown' || poker.phase === 'muck'
   const potShown = !pushing || !called || pot.current.wins.length > 0
   const inPlay = potInPlay(poker)
-  const puck = buttonAt >= 0 ? puckOf(buttonAt) : null
 
   const allIn = moment?.at === 'allIn' || moment?.at === 'runout'
   const settled = !!decision && shover < 0 && (decided === decideKey || !spoken)

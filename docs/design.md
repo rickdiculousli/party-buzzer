@@ -1453,7 +1453,11 @@ fingertip toss, low and short, that always stops a few card widths short of
 the board cards (`KEEP_CLEAR`); seats sit far enough back to leave it room.
 Its spin varies widely but mostly low, and now and then one card of the pair,
 never both, gets away and spins (`wildCard`). A fold lies where it stopped
-for a beat, then pops away (`fx-poof`); there is no discard pile on the table. Bets slide to the line and are
+for a beat, then the dealer draws it to the puck, where it pops away
+(`fx-poof`); there is no discard pile on the table. Every card is pitched
+from the dealer puck, the dealer's place, never from the room's edge, so a
+dealt card never crosses a name; before a button is out the deal comes from
+the top of the betting line. Bets slide to the line and are
 swept into the pot as a street closes; the pot slides to the winner. A level
 change prints over a dark oval so it reads over the play.
 
