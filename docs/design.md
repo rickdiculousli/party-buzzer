@@ -1420,8 +1420,10 @@ the match ("Next up") is another layout, with the night's standings beside it
   (`.sketch-easel__who`, entering with `fx-rise`). The head row's left slot is
   empty. In the clock's place stand "Choosing a word" at 60% chalk and the
   count as the numeral in half-strength cyan (`.sketch-wait`). The column
-  holds the Sketch points at rest. At the cut from a reveal the drawing and
-  its band are wiped in one cut and the name rises on the empty canvas.
+  holds the Sketch points at rest. At the cut from a reveal the canvas
+  changes first: the drawing and its band are wiped in one cut and the name
+  rises on the empty canvas. "Choosing a word" and a lit leader's row coming
+  to rest follow two beats later (`--base` twice).
 - **The drawer's name.** It stands in one place at a time. When the word is
   picked the work light comes up on the canvas first and the clock starts,
   with the name still on the canvas and the head slot still empty; the

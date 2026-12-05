@@ -241,7 +241,7 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     id: 'sketch-next-drawer',
     family: 'Sketch',
     label: 'The cut to the next drawer',
-    note: 'The column is already at rest on the new totals, so the canvas is the only place that changes: the drawing and its band are wiped and the next drawer\'s name comes up on an unlit canvas (fx-rise), with "Choosing a word" and its count in the clock\'s place. When the word is picked the work light comes up in the drawer\'s colour and the clock starts. At the first stroke the canvas name fades and "FAY draws" comes up in the head row\'s left slot in the same instant; under reduced motion it is a cut.',
+    note: 'The column is already on the new totals, so the canvas changes first: the drawing and its band are wiped and the next drawer\'s name comes up on an unlit canvas (fx-rise); "Choosing a word" with its count in the clock\'s place and the lit leader\'s row coming to rest follow two beats later. When the word is picked the work light comes up in the drawer\'s colour and the clock starts, and the got-it rail follows a beat after the light. At the first stroke the canvas name fades and "FAY draws" comes up in the head row\'s left slot in the same instant; under reduced motion it is a cut.',
     subject: '.sketch-easel, .sketch-head',
     dials: [{ var: '--fx-rise-dur', label: 'Rise', min: 80, max: 1000, step: 10, unit: 'ms' }],
     sound: 'sketch-turn',
