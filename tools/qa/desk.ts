@@ -116,7 +116,6 @@ try {
       band: text('[data-desk=band] .desk-band__label'),
       eyebrow: text('[data-desk=now] .eyebrow'),
       headline: text('[data-desk=now] h1'),
-      waits: !!document.querySelector('[data-desk=now].is-wait'),
       go: slab?.textContent ?? null,
       asleep: !!slab?.classList.contains('is-asleep'),
       plate: text('[data-desk=plate]'),
