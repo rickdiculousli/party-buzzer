@@ -3277,8 +3277,13 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-wait { grid-column: 3; justify-self: end; margin: 0; display: flex; align-items: baseline; gap: var(--s4); font: 600 var(--t-xl)/1 var(--display); color: color-mix(in srgb, var(--chalk) 60%, var(--stage)); white-space: nowrap; }
 .sketch-wait__n { min-width: 2ch; text-align: right; font: 800 var(--head-h)/1 var(--display); color: color-mix(in srgb, var(--cyan) 50%, var(--stage)); }
 .sketch-tally .sketch-plate { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "place name pts"; background: var(--panel); box-shadow: inset 0 0 0 1px var(--rule); }
-.sketch-tally .sketch-plate > * { opacity: 0.6; }
+.sketch-tally .sketch-plate { position: relative; isolation: isolate; }
+.sketch-tally .sketch-plate::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in oklab, var(--brass) 16%, var(--raise)); box-shadow: inset 0 0 0 2px var(--brass); opacity: 0; transition: opacity var(--base) var(--ease); }
+.sketch-tally .sketch-plate > * { opacity: 0.6; transition: opacity var(--base) var(--ease), color var(--base) var(--ease); }
 .sketch-tally .sketch-plate__pts { color: var(--chalk); }
+.sketch-tally .sketch-plate.is-lit { --fx-dur: 600ms; animation-delay: var(--rank-slide-dur); }
+.sketch-tally .sketch-plate.is-lit::before, .sketch-tally .sketch-plate.is-lit > * { opacity: 1; transition-delay: var(--rank-slide-dur); }
+.sketch-tally .sketch-plate.is-lit .sketch-plate__pts { color: var(--brass-lit); }
 .sketch-tally.is-dense .sketch-plate { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name pts"; }
 .sketch-tally.is-dense .sketch-plate__place { display: none; }
 .sketch-points > .board__qr.is-small { margin: auto calc(var(--s6) - var(--s5)) calc(var(--s6) - var(--s5)) auto; }
@@ -3337,6 +3342,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-plate.is-drawer .sketch-plate__ms { font: 600 0.5em/1 var(--display); color: var(--dim); text-transform: uppercase; letter-spacing: var(--track-label); }
 @media (prefers-reduced-motion: reduce) {
   .sketch-plate, .sketch-got__list { transition: none; }
+  .sketch-tally .sketch-plate.is-lit, .sketch-tally .sketch-plate.is-lit::before, .sketch-tally .sketch-plate.is-lit > * { transition-delay: 0s; animation-delay: 0s; }
 }
 
 .sketch-chat {

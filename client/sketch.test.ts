@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { REVEAL_TICKS, STEP_MS } from '../server/minigames/sketch/world.ts'
-import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtTime, plateStep, pushChat, REVEAL_MS, revealBeat, turnBefore, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
+import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtTime, leadChange, plateStep, pushChat, REVEAL_MS, revealBeat, turnBefore, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
@@ -146,6 +146,15 @@ test('the totals before a turn are the scores less what the turn paid', () => {
     { ada: 100, bo: 40, cy: 0, eve: 100 },
   )
   assert.deepEqual(turnBefore({ scores: { ada: 5, eve: 7 }, correct: [], drawer: 'eve', drawerPoints: 0 }), { ada: 5, eve: 7 })
+})
+
+test('a lead change names every player newly in first place', () => {
+  assert.deepEqual(leadChange({ ada: 98, cy: 92 }, { ada: 98, cy: 190 }), ['cy'])
+  assert.deepEqual(leadChange({ ada: 98, cy: 92 }, { ada: 150, cy: 120 }), [])
+  assert.deepEqual(leadChange({ ada: 0, bo: 0, cy: 0 }, { ada: 0, bo: 90, cy: 90 }), ['bo', 'cy'])
+  assert.deepEqual(leadChange({ ada: 0, bo: 0 }, { ada: 0, bo: 0 }), [])
+  assert.deepEqual(leadChange({ ada: 98, cy: 92 }, { ada: 190, cy: 190 }), ['cy'])
+  assert.deepEqual(leadChange({ ada: 90, cy: 90 }, { ada: 90, cy: 150 }), [])
 })
 
 test('blanks split into words that keep their place in the phrase', () => {

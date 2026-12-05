@@ -144,6 +144,16 @@ export function turnBefore(v: Pick<SketchShared, 'scores' | 'correct' | 'drawer'
   return Object.fromEntries(Object.entries(v.scores).map(([id, score]) => [id, score - (gained[id] ?? 0)]))
 }
 
+const leaders = (scores: Record<string, number>): string[] => {
+  const top = Math.max(0, ...Object.values(scores))
+  return top > 0 ? Object.keys(scores).filter((id) => scores[id] === top) : []
+}
+
+export function leadChange(before: Record<string, number>, after: Record<string, number>): string[] {
+  const was = new Set(leaders(before))
+  return leaders(after).filter((id) => !was.has(id))
+}
+
 const NAMED_UP_TO = 4
 const NAMED_CHARS = 24
 

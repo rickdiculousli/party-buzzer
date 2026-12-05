@@ -2,7 +2,7 @@ import type { MinigameBoardProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { useRef } from 'preact/hooks'
 import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchPoints, SketchStandings, useSketchCues, useSketchStrokes, type SketchRow } from './SketchParts.tsx'
-import { SKETCH_RULES, revealBeat, revealTone, secondsLeft, turnBefore } from './sketch.ts'
+import { SKETCH_RULES, leadChange, revealBeat, revealTone, secondsLeft, turnBefore } from './sketch.ts'
 import { JoinCode } from './JoinCode.tsx'
 import { colorForPlayer, playerName, setlistPosition, standings } from './ui.ts'
 
@@ -57,6 +57,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   const quiet = choosing || sketch.step === 'over'
   const beat = sketch.step === 'reveal' ? revealBeat(sketch.endsAt, sketch.serverTime) : null
   const tally = quiet || beat === 'before' || beat === 'count'
+  const lit = beat === 'count' ? leadChange(turnBefore(sketch), sketch.scores) : []
   const rows = Object.entries(beat === 'before' ? turnBefore(sketch) : sketch.scores)
     .map(([id, score]) => rowOf(id, score))
     .sort((a, b) => b.score - a.score || (a.key < b.key ? -1 : 1))
@@ -105,7 +106,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
           </div>
           <div class="sketch-column">
             {tally
-              ? <SketchPoints rows={rows} />
+              ? <SketchPoints rows={rows} lit={lit} />
               : <SketchGot
                 correct={sketch.correct}
                 guessers={guessers}
