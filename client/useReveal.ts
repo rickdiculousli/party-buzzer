@@ -4,6 +4,7 @@ import { isPenalty } from '../shared/protocol.ts'
 import type { State } from '../shared/protocol.ts'
 import { revealTimes, type Revealing } from '../shared/wall.ts'
 import { holdStep } from '../shared/reveal-hold.ts'
+import { reduced } from './fx.tsx'
 
 export type Reveal = {
   settled: boolean
@@ -56,7 +57,7 @@ export function useReveal(round?: State['round'], active = true): Reveal {
 }
 
 export function useRevealHold(round: State['round'] | undefined, now: () => number, active: boolean): Revealing | undefined {
-  const times = active && round ? revealTimes(round) : null
+  const times = active && round && !(round.kind === 'choice' && reduced()) ? revealTimes(round) : null
   const at = times ? round!.settledAt : undefined
   const [ticks, tick] = useState(0)
   const { step, until } = times && at !== undefined ? holdStep(times, now() - at) : { step: undefined, until: Infinity }

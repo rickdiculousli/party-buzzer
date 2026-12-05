@@ -2313,7 +2313,7 @@ its final place. The standings, the milestone and the phones keep the old
 picture until the reveal has played and 800 ms more, so the room reads the
 last line before they change (one reveal hold, `useRevealHold`, shared with
 the closest question; under reduced motion a choice reveal is up at once and
-holds nothing, while the closest line keeps its timing and its hold): a phone shows its pick locked, or "Time's up ·
+holds nothing on the board and the phones alike, while the closest line keeps its timing and its hold on both): a phone shows its pick locked, or "Time's up ·
 Watch the board", until then. Its moments are `choice:listening`, `choice:picking` and
 `choice:reveal`; there is no hero. The option box (`.choice__cell`,
 `.choice__letter`) is shared with the phone, which shows the same panels as its

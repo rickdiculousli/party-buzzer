@@ -810,7 +810,8 @@ The board plays the reveal on the `closestTimes` schedule, a choice reveal on
 `choiceTimes`; `revealTimes` in `shared/wall.ts` gives either reveal's light
 and end from the round, the phones and the board's standings hold the
 pre-settle picture until it is done (`useRevealHold` in `client/useReveal.ts`,
-feeding `Local.revealing` and `heldMoment`), and under autoplay the reader adds
+feeding `Local.revealing` and `heldMoment`; under reduced motion it holds no
+choice reveal, on every surface), and under autoplay the reader adds
 that time to the dwell. Both settles stamp `round.settledAt`, and the hold
 belongs to that stamp, not to the question: a settle after an undo carries a
 new stamp and plays its own hold from dark. `holdStep` in

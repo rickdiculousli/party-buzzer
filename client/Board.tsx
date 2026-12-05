@@ -25,7 +25,7 @@ import { ScoresBeat } from './ScoresBeat.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { useLitTime, usePracticeTime } from './usePractice.ts'
 import { LIFTS, PILL_CAP, PILL_FADE_MS, PILL_MS, freshReactions, shownPills, type Pill } from './reactions.ts'
-import { Burst, Letters, reduced, ScoreChange, useDelta, useFlip } from './fx.tsx'
+import { Burst, Letters, ScoreChange, useDelta, useFlip } from './fx.tsx'
 import { Countdown } from './Countdown.tsx'
 import { ClosestLine, closestStamp, closestStampDelay } from './ClosestLine.tsx'
 import { allGuessed } from '../shared/closest.ts'
@@ -684,7 +684,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const settled = preview?.settled ?? reveal.settled
   const retired = preview?.retired ?? reveal.retired
   const onSettled = preview ? undefined : reveal.onSettled
-  const hold = useRevealHold(state?.round, now, !preview && (!reduced() || state?.round.kind === 'closest'))
+  const hold = useRevealHold(state?.round, now, !preview)
   const holding = preview ? preview.revealing : hold
   const settledAt = state?.round.settledAt
   const behind = useRef<{ at?: number; ms: number }>({ ms: 0 })
