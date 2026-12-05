@@ -143,6 +143,17 @@ const KILL: Script = {
   acts: [...cannon(700, 0, { x: 1150, y: 460 })],
 }
 
+const TIE: Script = {
+  names: CREWS.slice(0, 3), loopMs: 5200,
+  walls: [[760, 140, 840, 260], [700, 640, 800, 720]],
+  seats: [
+    { at: { x: 330, y: 460 }, hull: 0, turret: { x: 1150, y: 460 }, score: 120 },
+    { at: { x: 1300, y: 180 }, hull: 2.4, score: 120 },
+    { at: { x: 1150, y: 460 }, hull: Math.PI / 2, hp: 30, score: 40 },
+  ],
+  acts: [...cannon(700, 0, { x: 1150, y: 460 })],
+}
+
 const VOLLEY: Script = {
   names: CREWS, loopMs: 13_200, countMs: COUNT_MS, playMs: 9000,
   walls: [[420, 200, 500, 330], [760, 380, 860, 520], [1120, 600, 1200, 720], [1100, 150, 1240, 210], [360, 640, 480, 700]],
@@ -180,7 +191,9 @@ export const TANK_SCENARIOS: Scenario[] = [
   board('tank-burst', 'Tank: a machine-gun clip', BURST,
     'A full clip, the first rounds wide and the rest into a tank that survives: pale tracers, one steady glow at the muzzle, a small spark per hit and the gauge running down. Loops.'),
   board('tank-kill', 'Tank: a kill takes the lead', KILL,
-    'Ada and Bo, second, destroy Eli and Fay\'s tank with a shell: sparks and a ring at the wreck, "+50" above it, then a streak to their plate, which squashes, takes the score and lights as the new leader. Loops.'),
+    'Ada and Bo, second, destroy Eli and Fay\'s tank with a shell: sparks and a ring at the wreck, "+50" above it, then a soft line of light in their colour to their plate, which squashes, takes the score and lights as the new leader. Loops.'),
+  board('tank-tie', 'Tank: a kill breaks a tie', TIE,
+    'Ada and Bo level with Cy and Dee on top, both plates lit; Ada and Bo destroy Eli and Fay\'s tank: Cy and Dee\'s plate goes dark with the kill, and Ada and Bo\'s stays lit and takes the score as the line lands. Loops.'),
   board('tank-volley', 'Tank: a whole match', VOLLEY,
     'Five tanks: the count-in from 3 under a low lamp, then play with cannon, machine guns and a kill, the last five seconds and the clock out. Loops.'),
 ]

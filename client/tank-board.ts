@@ -1,5 +1,7 @@
 import type { MinigameResult, TankCrew } from '../shared/protocol.ts'
 
+type Point = { x: number; y: number }
+
 const COLS = 160
 const CELL = 10
 const RING = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]] as const
@@ -28,9 +30,38 @@ export function coverOutline(cells: Uint8Array): string {
   return d
 }
 
-export function tankLeader(tanks: { id: string; score: number }[]): string | null {
-  const [first, second] = [...tanks].sort((a, b) => b.score - a.score)
-  return first && first.score > 0 && first.score !== second?.score ? first.id : null
+export function tankLeaders(tanks: { id: string; score: number }[]): Set<string> {
+  const top = Math.max(0, ...tanks.map((tank) => tank.score))
+  return new Set(top > 0 ? tanks.filter((tank) => tank.score === top).map((tank) => tank.id) : [])
+}
+
+export const STAMP_CLEAR = 52
+export const STAMP_FLIP_Y = 140
+const STAMP_TALL = 72
+const LINE_CLEAR = 20
+const WRECK_RING = 36
+
+export function lineSkip(from: Point, to: Point, label: string): number {
+  const reach = Math.hypot(to.x - from.x, to.y - from.y) || 1
+  const u = [(to.x - from.x) / reach, (to.y - from.y) / reach]
+  const half = 14 * label.length + 4
+  const below = from.y < STAMP_FLIP_Y
+  const box = [[-half, half], below ? [STAMP_CLEAR, STAMP_CLEAR + STAMP_TALL] : [-STAMP_CLEAR - STAMP_TALL, -STAMP_CLEAR]]
+  let enter = 0
+  let exit = Infinity
+  for (let axis = 0; axis < 2; axis++) {
+    const [lo, hi] = box[axis]
+    if (u[axis] === 0) {
+      if (lo > 0 || hi < 0) exit = -Infinity
+      continue
+    }
+    const a = lo / u[axis]
+    const b = hi / u[axis]
+    enter = Math.max(enter, Math.min(a, b))
+    exit = Math.min(exit, Math.max(a, b))
+  }
+  const skip = enter <= exit ? Math.max(WRECK_RING, exit) : WRECK_RING
+  return Math.min(skip + LINE_CLEAR, reach / 2)
 }
 
 export function crewStandings(crews: TankCrew[] | undefined, results: MinigameResult[]): { crew: TankCrew; points: number; place: number }[] {

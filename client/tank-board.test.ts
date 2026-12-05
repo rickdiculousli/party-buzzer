@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { coverOutline, crewStandings, tankLeader } from './tank-board.ts'
+import { coverOutline, crewStandings, lineSkip, STAMP_CLEAR, tankLeaders } from './tank-board.ts'
 
 function polygons(d: string): [number, number][][] {
   const out: [number, number][][] = []
@@ -51,13 +51,23 @@ test('the cover outline holds every solid cell and leaves every empty one, cutti
   })))
 })
 
-test('the leader is the one crew strictly ahead with points; a tie or a scoreless field has none', () => {
+test('the leaders are every crew level on the top score with points; a scoreless field has none', () => {
   const tanks = (...scores: number[]) => scores.map((score, i) => ({ id: `t${i}`, score }))
-  assert.equal(tankLeader(tanks(150, 300, 100)), 't1')
-  assert.equal(tankLeader(tanks(300, 300, 100)), null)
-  assert.equal(tankLeader(tanks(0, 0)), null)
-  assert.equal(tankLeader(tanks(40)), 't0')
-  assert.equal(tankLeader([]), null)
+  assert.deepEqual([...tankLeaders(tanks(150, 300, 100))], ['t1'])
+  assert.deepEqual([...tankLeaders(tanks(300, 100, 300))], ['t0', 't2'])
+  assert.deepEqual([...tankLeaders(tanks(0, 0))], [])
+  assert.deepEqual([...tankLeaders([])], [])
+})
+
+test('the kill line starts outside the wreck ring and clear of the stamp in its way', () => {
+  const wreck = { x: 800, y: 500 }
+  assert.equal(lineSkip(wreck, { x: 800, y: -60 }, '+50'), STAMP_CLEAR + 72 + 20)
+  assert.equal(lineSkip(wreck, { x: 1500, y: -60 }, '+50'), 36 + 20)
+  assert.equal(lineSkip(wreck, { x: 100, y: 900 }, '+50'), 36 + 20)
+  assert.equal(lineSkip({ x: 800, y: 100 }, { x: 800, y: -60 }, '+50'), 36 + 20)
+  assert.equal(lineSkip(wreck, { x: 800, y: 300 }, '+50'), 100)
+  const slant = lineSkip(wreck, { x: 900, y: -60 }, '+50')
+  assert.ok(slant > 36 + 20 && slant < STAMP_CLEAR + 72 + 20 + 30)
 })
 
 test('standings are one row per crew, in points order, equal points sharing a place', () => {

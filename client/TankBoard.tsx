@@ -7,7 +7,7 @@ import { JoinCode } from './JoinCode.tsx'
 import { MatchClock, MatchCount } from './MatchClock.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { nearestAngleDegrees } from './tank-control.ts'
-import { coverOutline, crewStandings, tankLeader } from './tank-board.ts'
+import { coverOutline, crewStandings, lineSkip, STAMP_CLEAR, STAMP_FLIP_Y, tankLeaders } from './tank-board.ts'
 import { Burst, reduced, useDelta } from './fx.tsx'
 import { colorForPlayer, playerName } from './ui.ts'
 
@@ -18,7 +18,7 @@ type Shot = TankBoardFrame['projectiles'][number]
 type Trail = { tip: Point; angle: number }
 type FxKind = 'flash' | 'pool' | 'core' | 'spark' | 'scorch' | 'sparks' | 'wreck' | 'ring' | 'stamp'
 type Fx = { id: number; kind: FxKind; x: number; y: number; r: number; angle: number; at: number; still: boolean; by?: string }
-type Streak = { id: number; from: Point; to: Point; held: number }
+type Streak = { id: number; crew: string; from: Point; to: Point; skip: number; held: number }
 
 const AIM_DASHES = [0, 1, 2, 3, 4, 5, 6, 7]
 const BARREL_TIP = 36
@@ -28,8 +28,6 @@ const POOL_REACH = 150
 const SCORCHES_MAX = 40
 const DWELL: Record<FxKind, number> = { flash: 240, pool: 650, core: 160, spark: 180, scorch: 5000, sparks: 900, wreck: 1000, ring: 560, stamp: 950 }
 const STREAK_FALLBACK_MS = 2000
-const STAMP_CLEAR = 52
-const STAMP_FLIP_Y = 140
 const TAIL: Record<Shot['weapon'], number> = { cannon: 60, gun: 16 }
 const deg = (radians: number) => radians * 180 / Math.PI
 
@@ -138,21 +136,16 @@ function Light({ fx }: { fx: Fx }) {
   )
 }
 
-function StreakLine({ streak, color, onEnd }: { streak: Streak; color: string; onEnd: () => void }) {
-  const { from, to } = streak
+function StreakLine({ streak, color, onLand, onEnd }: { streak: Streak; color: string; onLand: () => void; onEnd: () => void }) {
+  const { from, to, skip } = streak
   const dx = to.x - from.x
   const dy = to.y - from.y
   const reach = Math.hypot(dx, dy)
-  const clip = `tank-streak-${streak.id}`
   return (
     <g transform={`translate(${from.x} ${from.y}) rotate(${deg(Math.atan2(dy, dx))})`} style={{ color }}>
-      <mask id={clip} maskUnits="userSpaceOnUse" x="-60" y="-60" width={reach + 120} height="120">
-        <rect x="-60" y="-60" width={reach + 120} height="120" fill="url(#tank-streak-fade)" />
-      </mask>
-      <g mask={`url(#${clip})`}>
-        <g class="tank-streak" style={{ '--reach': reach }} onAnimationEnd={onEnd}>
-          <line x1={-170} x2="0" class="tank-streak__tail" />
-          <line x1={-70} x2="0" class="tank-streak__core" />
+      <g class="tank-streak" style={{ transformOrigin: `${reach}px 0` }} onAnimationEnd={(e) => e.target === e.currentTarget && onEnd()}>
+        <g class="tank-streak__run" style={{ transformOrigin: `${skip}px 0` }} onAnimationEnd={onLand}>
+          <line x1={skip} x2={reach} class="tank-streak__line" />
         </g>
       </g>
     </g>
@@ -256,10 +249,6 @@ function Table({ path, low, floor, children, over, count }: { path: string; low:
             <stop offset="0" class="tank-tracer__end" />
             <stop offset="1" class="tank-tracer__core" />
           </linearGradient>
-          <linearGradient id="tank-streak-fade" gradientUnits="userSpaceOnUse" x1="-10" x2="40" y1="0" y2="0">
-            <stop offset="0" stop-color="#000" />
-            <stop offset="1" stop-color="#fff" />
-          </linearGradient>
         </defs>
         {floor}
         <Walls path={path} />
@@ -285,7 +274,8 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
   const count = useRef(0)
   const streaks = useRef(new Map<string, Streak>())
   const lands = useRef(new Map<string, number>())
-  const lit = useRef<string | null>(null)
+  const lines = useRef<Streak[]>([])
+  const lit = useRef(new Set<string>())
   const root = useRef<HTMLElement>(null)
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
   const [, again] = useState(0)
@@ -295,6 +285,10 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
     if (streaks.current.get(crew)?.id !== id) return
     streaks.current.delete(crew)
     lands.current.set(crew, (lands.current.get(crew) ?? 0) + 1)
+    again((n) => n + 1)
+  }
+  const fade = (id: number) => {
+    lines.current = lines.current.filter((line) => line.id !== id)
     again((n) => n + 1)
   }
   const plateAt = (crew: string): Point => {
@@ -311,7 +305,8 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
     gunAt.current.clear()
     streaks.current.clear()
     lands.current.clear()
-    lit.current = null
+    lines.current = []
+    lit.current = new Set()
     fx.current = []
     seen.current = null
   }
@@ -358,9 +353,11 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
       add('stamp', kill.position, kill.points, 0, color)
       if (still) continue
       const held = streaks.current.get(kill.by)?.held ?? prev?.tanks.find((k) => k.id === kill.by)?.score ?? 0
-      const streak = { id: ++count.current, from: kill.position, to: plateAt(kill.by), held }
+      const to = plateAt(kill.by)
+      const streak = { id: ++count.current, crew: kill.by, from: kill.position, to, skip: lineSkip(kill.position, to, `+${kill.points}`), held }
       streaks.current.set(kill.by, streak)
-      const timer = setTimeout(() => { timers.current.delete(timer); arrive(kill.by, streak.id) }, STREAK_FALLBACK_MS)
+      lines.current.push(streak)
+      const timer = setTimeout(() => { timers.current.delete(timer); arrive(kill.by, streak.id); fade(streak.id) }, STREAK_FALLBACK_MS)
       timers.current.add(timer)
     }
     if (board.cover) cells.current = Uint8Array.from(board.cover, (digit) => digit === '1' ? 1 : 0)
@@ -388,9 +385,8 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
   )
 
   const crews = session.crews ?? board?.tanks.map((tank) => tank.crew) ?? []
-  const live = board ? tankLeader(board.tanks) : null
-  const leader = live && streaks.current.has(live) && lit.current !== live ? null : live
-  lit.current = leader
+  const leaders = new Set([...tankLeaders(board?.tanks ?? [])].filter((crew) => !streaks.current.has(crew) || lit.current.has(crew)))
+  lit.current = leaders
   const color = (crew: string) => colorForPlayer(state, crews.find((c) => c.id === crew)?.driver ?? crew)
   return (
     <main ref={root} class="bow-board tank-board">
@@ -404,7 +400,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
               crew={crew}
               tank={board?.tanks.find((k) => k.id === crew.id)}
               score={streaks.current.get(crew.id)?.held ?? board?.tanks.find((k) => k.id === crew.id)?.score ?? 0}
-              leader={crew.id === leader}
+              leader={leaders.has(crew.id)}
               lands={lands.current.get(crew.id) ?? 0}
             />
           ))}
@@ -440,8 +436,8 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
             <g class="tank-light">
               {fx.current.filter((f) => f.kind === 'flash' || f.kind === 'pool' || f.kind === 'core' || f.kind === 'spark' || f.kind === 'ring').map((f) => <Light key={f.id} fx={f} />)}
             </g>
-            {[...streaks.current].map(([crew, streak]) => (
-              <StreakLine key={streak.id} streak={streak} color={color(crew)} onEnd={() => arrive(crew, streak.id)} />
+            {lines.current.map((streak) => (
+              <StreakLine key={streak.id} streak={streak} color={color(streak.crew)} onLand={() => arrive(streak.crew, streak.id)} onEnd={() => fade(streak.id)} />
             ))}
           </Table>
         </div>
