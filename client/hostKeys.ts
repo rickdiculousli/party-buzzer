@@ -23,6 +23,7 @@ export const KEYS: Record<string, Command | GoId[]> = {
 }
 
 export const ASLEEP_MS = 600
+export const SLEEPS = [' ', 'n', 'c', 'w', 'x', 'shift']
 export const SHIFT_MS = 1000
 
 export function shiftAlone(heldAt: number | null, ev: 'down' | 'other' | 'up', at: number): { heldAt: number | null; fire: boolean } {
@@ -69,7 +70,7 @@ export function keyHit(key: string, moves: Moves, ctx: KeyContext): KeyHit {
   if (entry === 'mute') return { send: { t: 'act', act: 'sound', data: { muted: !ctx.muted } } }
   if (ctx.panel) return null
   if (entry === 'pause') return ctx.reading ? { send: { t: 'act', act: ctx.reading === 'paused' ? 'resumeRead' : 'pauseRead' } } : null
-  if (ctx.asleep && (key === ' ' || key === 'n')) return null
+  if (ctx.asleep && SLEEPS.includes(key)) return null
   const step = stepFor(key, moves)
   if (!step) return null
   return step.refusal ? { refused: step.refusal } : { send: step.action }

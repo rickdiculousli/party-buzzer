@@ -24,11 +24,16 @@ test('keys: judging puts Correct on Space and C, Wrong on W and Shift, no penalt
   assert.equal(hit(s, 'r'), null)
 })
 
-test('keys: Space and N sleep after the go changes, the rest do not', () => {
+test('keys: Space, N and every scoring key sleep after the go or the floor changes; Z and M do not', () => {
   const s = judging()
-  assert.equal(hit(s, ' ', { asleep: true }), null)
-  assert.equal(hit(s, 'n', { asleep: true }), null)
-  assert.ok(hit(s, 'w', { asleep: true }))
+  for (const key of [' ', 'n', 'c', 'w', 'x', 'shift']) assert.equal(hit(s, key, { asleep: true }), null, `${key} sleeps`)
+  assert.ok(hit(s, 'z', { asleep: true }))
+  assert.ok(hit(s, 'm', { asleep: true }))
+  const held = judging()
+  held.round.held = true
+  held.round.order = []
+  held.round.award = { name: 'Ada', points: -200, penalty: true }
+  assert.ok(hit(held, 'r', { asleep: true }), 'R opens the rebound at once')
 })
 
 test('keys: after a verdict Space and N move on and R redoes', () => {

@@ -124,14 +124,15 @@ export function Host() {
       const up = e.type === 'keyup'
       if (up && key !== 'shift') return
       const plain = !typing && !e.metaKey && !e.ctrlKey && !e.altKey
-      const held = shiftAlone(shift.current, key === 'shift' && plain ? (up ? 'up' : 'down') : 'other', performance.now())
+      const downAt = shift.current
+      const held = shiftAlone(downAt, key === 'shift' && plain ? (up ? 'up' : 'down') : 'other', performance.now())
       shift.current = held.heldAt
       if (!plain || (key === 'shift' && !held.fire)) return
       if (el?.tagName === 'INPUT' && key !== 'z' && key !== 'm') return
       const { moves, ctx, sendStep, setPanel, setSaid } = live.current
       if (!ctx) return
       if (key === ' ' && !(ctx.panel && el?.closest('[data-desk="drawer"]'))) e.preventDefault()
-      const hit = keyHit(key, moves, { ...ctx, repeat: e.repeat, asleep: asleep() })
+      const hit = keyHit(key, moves, { ...ctx, repeat: e.repeat, asleep: asleep() || (key === 'shift' && downAt !== null && downAt < woke.current.at) })
       if (!hit) return
       e.preventDefault()
       if ('panel' in hit) setPanel(hit.panel)
