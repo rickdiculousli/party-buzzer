@@ -1,0 +1,9 @@
+.match-result { grid-row: 2 / -1; min-height: 0; display: grid; align-content: center; justify-items: center; gap: var(--s3); padding: var(--s4); text-align: center; }
+.match-result__head { margin: 0; font: 800 var(--t-mega)/0.95 var(--display); color: var(--tungsten); text-transform: uppercase; }
+.match-result__points { margin: 0; font: 600 var(--t-xl)/1 var(--mono); color: var(--brass); }
+.match-result__none { margin: 0; color: var(--dim); font: 600 var(--t-md)/1.4 var(--mono); }
+
+:is(.bow-phone, .tug-phone) .bow-phone__instructions { grid-template-rows: auto auto; }
+:is(.bow-phone, .tug-phone) .bow-phone__instructions > * { white-space: nowrap; }
+:is(.bow-phone, .tug-phone) .bow-phone__instructions strong { font-size: min(var(--t-lg), 5.2vw); }
+.tug-phone__top > .player__bar { padding: var(--s3) var(--s4) 0; }

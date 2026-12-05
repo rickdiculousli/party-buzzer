@@ -1,25 +1,21 @@
 import { useRef } from 'preact/hooks'
-import type { MinigameResult } from '../shared/protocol.ts'
 import { tapWorth } from '../server/minigames/tug/world.ts'
+import { scoreKey } from '../shared/scoring.ts'
 import { tick } from './haptics.ts'
+import { NEXT_ONE, WATCHING, waitingLine, watching } from './match-words.ts'
+import { MatchResult } from './MatchResult.tsx'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
+import { PlayerBar } from './PlayerBar.tsx'
 
-function resultTitle(results: MinigameResult[], playerId: string | null): string {
-  const mine = results.find((r) => r.playerId === playerId)
-  if (!results.some((r) => r.points > 0)) return 'Match complete'
-  return mine && mine.points > 0 ? `Your side wins · +${mine.points}` : 'Your side lost the pull'
-}
-
-export function TugPlayer({ state, playerId, frame, now, send }: MinigamePlayerProps) {
+export function TugPlayer({ state, playerId, connected, frame, now, send }: MinigamePlayerProps) {
   const session = state.minigame!
   const mine = matchFrame(frame, 'tug', 'player', session.matchId)
-  const spectator = frame?.matchId === session.matchId && frame.role === 'spectator'
+  const spectator = watching(state, playerId, frame)
   const seq = useRef(Date.now())
   const handle = useRef<HTMLDivElement>(null)
   const tired = useRef({ fatigue: 0, at: -Infinity })
 
-  const countdown = session.startsAt ? Math.max(0, Math.ceil((session.startsAt - now()) / 1000)) : 0
   const stopped = session.phase === 'results' || mine?.winner !== undefined
   const pulling = session.phase === 'playing' && !!mine && !stopped
   const side = mine ? mine.sides[mine.side] : null
@@ -41,21 +37,37 @@ export function TugPlayer({ state, playerId, frame, now, send }: MinigamePlayerP
   }
 
   const winner = mine?.winner
-  const title = session.phase === 'countdown' ? `Starts in ${countdown}`
-    : winner === null ? 'Draw'
+  const title = spectator ? WATCHING
+    : waitingLine(state, playerId, now())
+    ?? (winner === null ? 'Draw'
     : winner !== undefined && mine ? `${mine.sides[winner].name} wins` + (winner === mine.side ? ` · +${session.options.value}` : '')
-    : session.phase === 'results' && session.results ? resultTitle(session.results, playerId)
     : stopped ? 'Rope stopped'
-    : session.phase === 'playing' ? 'Tap to pull'
-    : 'Waiting for host'
+    : 'Tap to pull')
   const flag = mine?.flag ?? 0
+  const bar = <PlayerBar state={state} playerId={playerId} connected={connected} score={state.scores[scoreKey(state, playerId ?? '')] ?? 0} />
+
+  if (session.phase === 'results') return (
+    <main class="tug-phone">
+      <div class="tug-phone__top">{bar}</div>
+      <MatchResult
+        state={state}
+        playerId={playerId}
+        frame={frame}
+        headline={winner === undefined ? undefined : winner === null ? 'Draw' : `${mine!.sides[winner].name} wins`}
+        color={winner === undefined || winner === null ? undefined : mine!.sides[winner].color}
+      />
+    </main>
+  )
 
   return (
     <main class="tug-phone">
-      <header class="bow-phone__instructions">
-        <strong>{title}</strong>
-        <span>{spectator ? 'Spectating until the next match' : side ? `You're on ${side.name}` : ' '}</span>
-      </header>
+      <div class="tug-phone__top">
+        {bar}
+        <header class="bow-phone__instructions">
+          <strong>{title}</strong>
+          <span>{spectator ? NEXT_ONE : side ? `You're on ${side.name}` : '\u00a0'}</span>
+        </header>
+      </div>
       <div ref={handle} class="tug-press">
         <div
           class={pulling ? 'tug-handle is-active' : 'tug-handle'}

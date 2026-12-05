@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { aimDegrees, aimFromDrag, canBowShoot, drawTicks, hardStop, nextBowSequence } from './bow-control.ts'
 import { haptic, tick } from './haptics.ts'
+import { NEXT_ONE, WATCHING, waitingLine, watching } from './match-words.ts'
+import { MatchResult } from './MatchResult.tsx'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { PlayerBar } from './PlayerBar.tsx'
 
 export function BowPlayer({ state, playerId, connected, frame, now, send, ack }: MinigamePlayerProps) {
   const session = state.minigame!
   const mine = frame?.matchId === session.matchId && frame.role === 'player' && frame.id === 'bow' ? frame : null
-  const spectator = frame?.matchId === session.matchId && frame.role === 'spectator'
+  const spectator = watching(state, playerId, frame)
   const start = useRef<{ x: number; y: number } | null>(null)
   const [aim, setAim] = useState({ angle: 0, tension: 0 })
   const restAngle = useRef(0)
@@ -47,7 +49,6 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
     setAim({ angle: shot.angle, tension: 0 })
   }
 
-  const countdown = session.startsAt ? Math.max(0, Math.ceil((session.startsAt - now()) / 1000)) : 0
   const reloading = !!mine && now() < mine.player.reloadUntilMs
   const landing = session.phase === 'playing' && !!session.endsAt && now() >= session.endsAt
   const active = canBowShoot(session.phase, session.endsAt, now(), !!mine, reloading)
@@ -57,33 +58,34 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
   return (
     <main class="bow-phone">
       <PlayerBar state={state} playerId={playerId} connected={connected} score={mine?.player.score ?? state.scores[playerId ?? ''] ?? 0} />
-      <header class="bow-phone__instructions">
-        <strong>{session.phase === 'countdown' ? `Starts in ${countdown}` : landing ? 'Finishing arrows' : session.phase === 'playing' ? 'Drag down and release' : session.phase === 'results' ? 'Match complete' : 'Waiting for host'}</strong>
-        {(spectator || reloading) && <span>{spectator ? 'Spectating until the next match' : 'Reloading…'}</span>}
-        {ack?.matchId === session.matchId && <small>{ack.status === 'accepted' ? 'Shot sent' : 'Shot refused'}</small>}
-      </header>
-      <div
-        class={active ? 'bow-control is-active' : 'bow-control'}
-        onPointerDown={(event) => {
-          if (!active) return
-          ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
-          start.current = { x: event.clientX, y: event.clientY }
-          drawn.current = 0
-        }}
-        onPointerMove={update}
-        onPointerUp={release}
-        onPointerCancel={() => { start.current = null; setAim((last) => ({ angle: last.angle, tension: 0 })) }}
-      >
-        <svg viewBox="0 0 400 600" aria-label="Bow control">
-          <g transform={`rotate(${aimDegrees(shownAngle)} 200 203)`}>
-            <path d="M 95 255 Q 200 150 305 255" class="bow-control__body" />
-            <path d={`M 95 255 L 200 ${nockY} L 305 255`} class="bow-control__string" />
-            <line x1="200" y1={nockY} x2="200" y2="120" class="bow-control__arrow" />
-            <circle cx="200" cy={nockY} r="15" class="bow-control__touch-outer" />
-            <circle cx="200" cy={nockY} r="7" class="bow-control__touch-inner" />
-          </g>
-        </svg>
-      </div>
+      {session.phase === 'results' ? <MatchResult state={state} playerId={playerId} frame={frame} /> : <>
+        <header class="bow-phone__instructions">
+          <strong>{spectator ? WATCHING : waitingLine(state, playerId, now()) ?? (landing ? 'Last arrows landing' : 'Draw back and let go')}</strong>
+          <span>{spectator ? NEXT_ONE : '\u00a0'}</span>
+        </header>
+        <div
+          class={active ? 'bow-control is-active' : 'bow-control'}
+          onPointerDown={(event) => {
+            if (!active) return
+            ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+            start.current = { x: event.clientX, y: event.clientY }
+            drawn.current = 0
+          }}
+          onPointerMove={update}
+          onPointerUp={release}
+          onPointerCancel={() => { start.current = null; setAim((last) => ({ angle: last.angle, tension: 0 })) }}
+        >
+          <svg viewBox="0 0 400 600" aria-label="Bow control">
+            <g transform={`rotate(${aimDegrees(shownAngle)} 200 203)`}>
+              <path d="M 95 255 Q 200 150 305 255" class="bow-control__body" />
+              <path d={`M 95 255 L 200 ${nockY} L 305 255`} class="bow-control__string" />
+              <line x1="200" y1={nockY} x2="200" y2="120" class="bow-control__arrow" />
+              <circle cx="200" cy={nockY} r="15" class="bow-control__touch-outer" />
+              <circle cx="200" cy={nockY} r="7" class="bow-control__touch-inner" />
+            </g>
+          </svg>
+        </div>
+      </>}
     </main>
   )
 }

@@ -221,11 +221,19 @@ try {
     }
   }
 
-  const playPhone = async (surface: Surface, tag: string) => {
+  const live = () => host.state()?.minigame?.phase === 'playing'
+  const whilePlaying = async (tag: string, stage: () => Promise<void>) => {
+    if (!live()) return console.log(`  ${tag}: the match is over`)
+    await stage().catch((e) => {
+      if (live()) throw e
+      console.log(`  ${tag}: the match ended mid-stage`)
+    })
+  }
+  const playPhone = (surface: Surface, tag: string) => whilePlaying(tag, async () => {
     if (game === 'bow') await drawBow(surface, tag, surface === 'phone390' ? 110 : -90)
     else if (game === 'tank') await playTank(surface, tag)
     else await tapTug(surface, 2500, 7, tag)
-  }
+  })
 
   await Promise.all([pages.board1080.goto(`${url}/board`), pages.board720.goto(`${url}/board`), pages.host.goto(`${url}/host`)])
   for (const s of ['board1080', 'board720'] as const) {
@@ -324,8 +332,8 @@ try {
     const lateJoin = joinPhone(late, 'Lou').then(() => sleep(900)).then(() => shot('late-joiner', ['phone390'])).catch((e) => console.log(`  late joiner: ${e.message}`))
     await playPhone('phone360', 'play-small')
     await lateJoin
-    if (game === 'bow') await quickShots('phone360', 6)
-    if (game === 'tug') await tapTug('phone360', 3000, 6)
+    if (game === 'bow') await whilePlaying('quick-shots', () => quickShots('phone360', 6))
+    if (game === 'tug') await whilePlaying('taps', () => tapTug('phone360', 3000, 6))
 
     const left = () => session.endsAt! - host.now()
     if (host.state()?.minigame?.phase === 'playing' && left() > 5200) await sleep(left() - 5000)
