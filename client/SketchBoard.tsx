@@ -60,7 +60,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
       <div class="sketch-win">
         {stamp && <p class="board__award">{stamp}</p>}
         {stamp
-          ? <p key="winner" class="board__hero is-awarded sketch-win__name" style={{ '--chars': winChars(winners) }}>{winners.join(' & ')}</p>
+          ? <p key="winner" class="board__hero is-awarded sketch-win__name" style={{ '--chars': winChars(winners) }}>{winners.join('\u00a0& ')}</p>
           : <p class="board__idle">Match over</p>}
       </div>
     </>}>
