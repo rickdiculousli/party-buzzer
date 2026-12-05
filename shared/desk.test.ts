@@ -330,6 +330,10 @@ test('desk cast: on a team night a player with no team has a row after the block
   s.scores.d = 200
   const c = deskCastOf(s, null)
   assert.deepEqual(c.rows.map((r) => [r.key, r.score, r.place]), [['sun', 300, 1], ['c', null, null], ['a', null, null], ['moon', 100, 3], ['b', null, null], ['d', 200, 2]])
+  assert.deepEqual(c.rows.filter((r) => r.teamless).map((r) => r.key), ['d'], 'only the player with no team is marked, so the list can set it apart')
+  s.grouping = 'solo'
+  assert.equal(deskCastOf(s, null).rows.some((r) => r.teamless), false)
+  s.grouping = 'teams'
   assert.equal(c.count, '4 of 4 here')
   assert.equal(c.rows.filter((r) => !r.head).length, 4)
 })
@@ -460,6 +464,13 @@ test('desk cast: a side comes from the host rows; a crew with no side is one row
   assert.deepEqual(cast([{ players: ['a'], score: 1 }]), [
     ['t', 'Owls', undefined, '#0aa', undefined, null], ['a', 'Ada', undefined, '#0aa', undefined, 1], ['b', 'Bo', undefined, undefined, undefined, null], ['c', 'Cy', undefined, undefined, undefined, null],
   ], 'a match with no sides of its own keeps the night blocks, with match numbers on member rows')
+})
+
+test('desk cast: the rows of a side the host rows mark as resting are marked, and the blocks follow the host rows\' order', () => {
+  const s = room()
+  s.minigame = { id: 'ink', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b'] }
+  const rows = deskCastOf(s, [{ players: ['b'], word: 'guessing', side: { name: 'Moon', key: 'moon' } }, { players: ['a'], word: 'waiting', resting: true, side: { name: 'Sun', key: 'sun' } }]).rows
+  assert.deepEqual(rows.map((r) => [r.key, r.resting]), [['b', undefined], ['a', true]])
 })
 
 test('desk cast: in a team match a row carries its team and colour, and a player outside the match is marked out', () => {

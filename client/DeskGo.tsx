@@ -22,9 +22,9 @@ function Meter({ meter }: { meter: HostMeter }) {
   const lean = Math.max(-1, Math.min(1, meter.lean))
   return (
     <div class="desk-meter" data-desk="meter">
-      <span class={lean < -0.05 ? 'desk-meter__side is-ahead' : 'desk-meter__side'}><i style={{ background: l.color }} />{l.label}</span>
+      <span class={lean < -0.05 ? 'desk-meter__side is-ahead' : 'desk-meter__side'}><i style={{ background: l.color }} />{l.label}{l.total !== undefined && <b class="desk-meter__total">{l.total}</b>}</span>
       <span class="desk-meter__bar">{Math.abs(lean) <= 0.05 ? <em>Level</em> : <><b style={{ left: `${50 + Math.min(0, lean) * 50}%`, width: `${Math.abs(lean) * 50}%`, background: lean > 0 ? r.color : l.color }} /><u /></>}</span>
-      <span class={lean > 0.05 ? 'desk-meter__side is-ahead' : 'desk-meter__side'}><i style={{ background: r.color }} />{r.label}</span>
+      <span class={lean > 0.05 ? 'desk-meter__side is-ahead' : 'desk-meter__side'}>{r.total !== undefined && <b class="desk-meter__total">{r.total}</b>}<i style={{ background: r.color }} />{r.label}</span>
     </div>
   )
 }

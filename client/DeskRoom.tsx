@@ -21,6 +21,7 @@ export function DeskRoom({ state, cast, pick, onPick }: {
         <span class="eyebrow">{cast.head}</span>
         <span class="chip">{cast.count}</span>
       </div>
+      {onPick && <p class="desk-room__hint">Click two names to seat them</p>}
       <div class="desk-room__cols desk-tiny">{cast.column}</div>
       {cast.rows.length === 0 ? <p class="desk-room__empty">Nobody yet. Names land here as phones join.</p> : (
         <ol class="desk-room__rows">
@@ -38,7 +39,7 @@ export function DeskRoom({ state, cast, pick, onPick }: {
               )
             }
             const picked = pick.includes(row.key)
-            const cls = ['row', row.tag?.kind === 'floor' && 'is-lead', (!row.connected || row.outside || row.tag?.kind === 'out') && 'is-quiet', picked && 'is-picked'].filter(Boolean).join(' ')
+            const cls = ['row', row.tag?.kind === 'floor' && 'is-lead', (!row.connected || row.outside || row.resting || row.tag?.kind === 'out') && 'is-quiet', row.teamless && 'is-teamless', picked && 'is-picked'].filter(Boolean).join(' ')
             const body = <>
               {rank}
               <span class={row.connected ? 'lamp-dot is-on' : 'lamp-dot is-off'} />

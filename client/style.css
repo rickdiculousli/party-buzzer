@@ -1468,6 +1468,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-meter__side i { width: 12px; height: 12px; border-radius: 2px; }
 .desk-meter__bar { flex: 1; height: 1.25rem; position: relative; border-radius: 4px; overflow: hidden; background: var(--stage); border: 1px solid var(--rule); }
 .desk-meter__side.is-ahead { color: var(--chalk); }
+.desk-meter__total { font-variant-numeric: tabular-nums; color: var(--chalk); }
 .desk-meter__bar b { position: absolute; top: 0; bottom: 0; }
 .desk-meter__bar em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: var(--t-sm); letter-spacing: 0.12em; text-transform: uppercase; color: var(--chalk); }
 .desk-meter__bar u { position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; background: var(--chalk); }
@@ -1499,12 +1500,15 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 
 .desk-room__head { display: flex; align-items: center; gap: var(--s2); flex: none; white-space: nowrap; }
 .desk-room__head .eyebrow { flex: 1; }
+.desk-room__hint { flex: none; margin: calc(-1 * var(--s2)) 0 0; color: var(--paper); font-size: var(--t-sm); }
 .desk-room__cols { flex: none; height: 0.875rem; margin-bottom: calc(-1 * var(--s2)); padding: 0 var(--s3); text-align: right; color: var(--paper); }
 .desk-room__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; align-content: start; min-height: 0; overflow: hidden auto; }
 .desk-room .row { padding: 0.4375rem var(--s2) 0.4375rem var(--s3); gap: 6px; border-left-color: var(--c); min-width: 0; }
 .desk-room .row.is-lead { background: #241d0c; }
 .desk-room .row.is-quiet { border-left-color: color-mix(in srgb, var(--c) 45%, var(--panel)); }
 .desk-room .row.is-quiet :is(.row__label, .row__score) { color: var(--dim); }
+.desk-room .row.is-quiet .desk-side.is-team { color: color-mix(in srgb, var(--c) 45%, var(--dim)); }
+.desk-room :not(.is-teamless) + .row.is-teamless { margin-top: var(--s2); }
 .desk-room .row.is-picked { outline: 1px solid var(--chalk); }
 .desk-room__pick { all: unset; display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; cursor: pointer; }
 .desk-room .rank { width: 1.75rem; font-size: var(--t-xs); }

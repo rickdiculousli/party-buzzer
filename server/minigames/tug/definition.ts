@@ -44,5 +44,8 @@ export const tug: MinigameDefinition<TugWorld> = {
     const side = world.sides[puller.side]
     return { players: [id], score: Math.round(puller.pull), side: { name: side.name, color: side.color }, ...(idle ? { word: 'not pulling', tone: 'wait' as const } : {}) }
   }),
-  hostMeter: (world) => ({ sides: [{ label: world.sides[0].name, color: world.sides[0].color }, { label: world.sides[1].name, color: world.sides[1].color }], lean: world.flag }),
+  hostMeter: (world) => {
+    const [l, r] = world.sides.map((side, i) => ({ label: side.name, color: side.color, total: Object.values(world.pullers).reduce((sum, p) => sum + (p.side === i ? Math.round(p.pull) : 0), 0) }))
+    return { sides: [l, r], lean: world.flag }
+  },
 }
