@@ -112,6 +112,8 @@ export function Host() {
     return () => clearTimeout(t)
   }, [said])
 
+  useEffect(() => setSaid(null), [wake])
+
   const undoOff = state?.minigame?.phase === 'countdown' || state?.minigame?.phase === 'playing'
   const undo = () => {
     const label = state?.desk?.undo[0]
