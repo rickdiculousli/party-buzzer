@@ -371,6 +371,8 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     gain: beat && key ? myScores(beat, key)?.gain : undefined,
   })
 
+  const dial = !!shownState && moment !== 'block:scores'
+  const ranked = dial && !!key && standings(shownState).some((r) => r.key === key)
   const question = round?.fragments?.join(' ') || state?.typed
   const can = open && !barred && !pressed && !frozen && !spectator && !choice
   const dead = round?.buzzable?.length === 0
@@ -400,12 +402,12 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           {me?.name ?? name.trim()}
         </span>
         <Lamp />
-        {moment === 'block:scores' && beat && key
+        {!ranked && (moment === 'block:scores' && beat && key
           ? <span class="player__score readout">{countedIn ? score : score - (myScores(beat, key)?.gain ?? 0)}</span>
-          : <ScoreChange class="player__score readout" score={score} />}
+          : <ScoreChange class="player__score readout" score={score} />)}
       </div>
 
-      {shownState && moment !== 'block:scores' && <StandingsDial state={shownState} playerId={playerId} held={dialHeld} />}
+      {dial && <StandingsDial state={shownState} playerId={playerId} held={dialHeld} />}
 
       {state?.arrival?.kind === 'lobby' && state ? (
         <ArrivalPhone

@@ -2676,7 +2676,8 @@ screen takes a wash and an edge glow in the state's colour (`.player[data-mood]`
 so the corner of an eye is enough.
 
 Top to bottom: the status bar (name in identity colour, so you can tell whose
-phone you picked up; the link lamp; the score), the standings window (see
+phone you picked up; the link lamp; the score only while the standings window
+is away or holds no row of yours, since your row already carries it), the standings window (see
 `.dial`), the mirrored question or picture, the duel line, the pick countdown,
 then the housing filling the rest of the screen down to the safe area, with the
 reaction tray and items under it. The thumb's best ground belongs to the dome.
