@@ -130,7 +130,7 @@ export function Host() {
       if (el?.tagName === 'INPUT' && key !== 'z' && key !== 'm') return
       const { moves, ctx, sendStep, setPanel, setSaid } = live.current
       if (!ctx) return
-      if (key === ' ') e.preventDefault()
+      if (key === ' ' && !(ctx.panel && el?.closest('[data-desk="drawer"]'))) e.preventDefault()
       const hit = keyHit(key, moves, { ...ctx, repeat: e.repeat, asleep: asleep() })
       if (!hit) return
       e.preventDefault()
