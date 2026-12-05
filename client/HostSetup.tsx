@@ -218,6 +218,7 @@ function Reading({ state, act }: { state: State; act: Act }) {
 export function HostPlayers({ state, act }: { state: State; act: Act }) {
   const step = state.round.value
   const removal = state.desk?.undoStep === 'kick' ? state.desk.undo[0] : null
+  const lobbyRefusal = refuses(state, { a: 'openLobby' })
   const teams = state.grouping === 'teams'
   const stepper = (key: ScoreKey) => {
     const score = state.scores[key] ?? 0
@@ -325,6 +326,18 @@ export function HostPlayers({ state, act }: { state: State; act: Act }) {
             {stepper(t.id)}
           </div>
         ))}
+      </section>
+
+      <section class="host__toggles">
+        <span class="muted">{state.arrival?.kind === 'lobby' ? 'The lobby is open: phones are testing their buzzers.' : 'The lobby gives late phones a test buzzer. No points.'}</span>
+        <button
+          class="btn btn--ghost"
+          disabled={state.arrival?.kind === 'lobby' || !!lobbyRefusal}
+          title={lobbyRefusal ? REFUSAL_TEXT[lobbyRefusal] : undefined}
+          onClick={() => act({ a: 'openLobby' })}
+        >
+          Open lobby
+        </button>
       </section>
 
       <section class="host__toggles">
