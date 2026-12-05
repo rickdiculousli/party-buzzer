@@ -3127,7 +3127,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 }
 .sketch-call > .sketch-call__word { max-width: 100%; font-size: min(var(--t-hero), var(--ink-w) * 0.92 / (var(--chars) * 0.52 + 0.3)); line-height: 0.9; overflow-wrap: anywhere; }
 .sketch-call > .board__hero--toned { color: var(--chalk); }
-.sketch-call__line { margin: 0; font: 700 var(--t-xl)/1 var(--display); color: var(--dim); }
+.sketch-call__line { margin: 0; padding: 0.15em 0.6em; border-radius: var(--r-sm); background: var(--panel); box-shadow: inset 0 0 0 1px var(--rule); font: 700 var(--t-xl)/1 var(--display); color: var(--dim); }
 .sketch-call__line .sketch-name { font-weight: 800; }
 .sketch-frame.is-won .sketch-easel > .sketch-ink { box-shadow: 0 0 0 3px var(--brass), 0 0 2.5em color-mix(in srgb, var(--brass) 35%, transparent); }
 .sketch-frame.is-none .sketch-easel > .sketch-ink { box-shadow: 0 0 0 3px var(--tally); }
@@ -3228,7 +3228,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   display: block;
   line-height: calc(var(--slot) - 2px);
   text-align: center;
-  background: none;
+  background: color-mix(in srgb, var(--stage) 60%, transparent);
   box-shadow: none;
   border: 1px dashed var(--rule);
   color: var(--dim);
@@ -3252,7 +3252,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   justify-content: flex-end;
   overflow: hidden;
   text-align: left;
-  font: 600 clamp(var(--t-md), var(--ink-w) * 3 / 4 / 18, var(--t-lg))/1.2 var(--display);
+  font: 600 clamp(var(--t-md), 3.6cqh, var(--t-xl))/1.2 var(--display);
   color: var(--chalk);
   pointer-events: none;
 }

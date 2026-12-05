@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { allAbove, rightFrom, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, fmtTime, pushChat, rankOf, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
+import type { MinigameFrame, State } from '../shared/protocol.ts'
+import { newState } from '../server/state.ts'
+import { allAbove, rightFrom, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, fmtTime, pushChat, rankOf, sketchLight, GOT_LIGHT_MS, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
@@ -230,4 +232,24 @@ test('the chat moves like a train through random bursts: lines never touch, new 
   for (let at = t; at < t + 400; at += 5) check(at)
   for (const l of lines) assert.ok(Math.abs(offset(slides.get(l.seq)!, t + 400)) < 0.01, 'every line comes to rest')
   assert.ok(checks > 10_000)
+})
+
+test('the light follows the drawer, each right guess, the last seconds and the outcome', () => {
+  const state = { ...newState(), players: [{ id: 'd', name: 'Dee', hue: 3, connected: true }], minigame: { id: 'sketch', matchId: 'm', phase: 'playing', options: { drawSec: 60 } } } as unknown as State
+  const frame = (over: Partial<SketchView>) => ({ id: 'sketch', role: 'board', ...view({ endsAt: 70_000, ...over }) }) as unknown as MinigameFrame
+  const spot = sketchLight(state, frame({ step: 'choosing' }), 0)
+  assert.equal(spot.light, 'spot')
+  assert.ok(spot.color)
+  assert.deepEqual(sketchLight(state, frame({}), 20_000), { ...spot, until: 65_000 })
+  const got = frame({ correct: [{ seq: 1, player: 'a', ms: 4_000, points: 97 }, { seq: 2, player: 'b', ms: 12_000, points: 90 }] })
+  assert.deepEqual(sketchLight(state, got, 22_500), { light: 'gold', until: 22_000 + GOT_LIGHT_MS })
+  assert.equal(sketchLight(state, got, 23_000).light, 'spot')
+  assert.deepEqual(sketchLight(state, frame({}), 65_000), { light: 'clock' })
+  assert.deepEqual(sketchLight(state, got, 66_000), { light: 'clock' })
+  assert.deepEqual(sketchLight(state, frame({ step: 'reveal', end: 'all', correct: [{ seq: 1, player: 'a', ms: 1, points: 99 }] }), 0), { light: 'gold' })
+  assert.deepEqual(sketchLight(state, frame({ step: 'reveal', end: 'timeup' }), 0), { light: 'red' })
+  assert.deepEqual(sketchLight(state, frame({ step: 'reveal', end: 'pass' }), 0), { light: 'standby' })
+  assert.deepEqual(sketchLight(state, null, 0), { light: 'standby' })
+  assert.deepEqual(sketchLight({ ...state, minigame: { ...state.minigame!, phase: 'ready' } }, null, 0), { light: 'house' })
+  assert.deepEqual(sketchLight({ ...state, minigame: { ...state.minigame!, phase: 'results' } }, null, 0), { light: 'show' })
 })
