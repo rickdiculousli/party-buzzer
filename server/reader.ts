@@ -60,6 +60,7 @@ export class Reader {
   private picker = new Picker()
   private loop: Promise<void> = Promise.resolve()
   private running = false
+  private played = false
   private waiters = new Set<() => void>()
   private session = new AbortController()
 
@@ -95,7 +96,7 @@ export class Reader {
     const now = this.running && !!this.hub.state.round.questionId
     const pack = now ? this.pack : this.nextPack() ?? this.pack
     const questions = pack ? this.loaded.get(pack) ?? this.peek(pack) : undefined
-    const index = this.pos.get(pack) ?? 0
+    const index = (this.pos.get(pack) ?? 0) + (this.running && this.played && !now && pack === this.pack ? 1 : 0)
     const q = questions?.[index]
     if (!q) return undefined
     return {
@@ -318,6 +319,7 @@ export class Reader {
     this.voiceEpoch += 1
     this.quipback?.stop()
     this.running = true
+    this.played = false
     this.paused = false
     this.session = new AbortController()
     this.publish({})
@@ -434,6 +436,7 @@ export class Reader {
         const stamp = this.hub.state.round.armedAt
 
         const questionId = this.hub.state.round.questionId
+        this.played = true
         const stillMine = () => this.hub.state.round.questionId === questionId
 
         const sig = AbortSignal.any([session.signal, this.watch(() => mine && stillMine())])
@@ -453,6 +456,7 @@ export class Reader {
           }
           if (stillMine()) this.hub.dispatch({ a: 'next' })
           this.qIndex += 1
+          this.played = false
           this.publish({})
           continue
         }
@@ -509,6 +513,7 @@ export class Reader {
           this.hub.dispatch({ a: 'next' })
         }
         this.qIndex += 1
+        this.played = false
         this.publish({})
       } catch (e) {
         if (!(e instanceof DOMException && e.name === 'AbortError')) throw e
