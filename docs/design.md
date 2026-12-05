@@ -347,18 +347,6 @@ means the buzzers are taking presses. Under the rig a minigame's field, table
 or set sits on the lit floor, so its own surfaces give way to the light
 instead of painting an opaque page over it.
 
-Bow's ladder (`bowLight` in `client/bow-board.ts`) is the worked example:
-`house` at ready, `standby` through the count and through plain play, and a
-`spot` only while play has one object (`bowSpot`). An archer who takes the
-lead gets the spot in their colour on their plate for a few seconds. A hit
-that lands alone, with no other hit just before it, gets the spot in its
-archer's colour on the target it struck, and a bullseye takes it over from a
-lesser hit; in a flurry no hit is alone, so the light stays at standby rather
-than chase hits it cannot reach in time. The last five seconds are `clock`
-(the light's `until` is that moment, so it turns with no new frame), `standby`
-again while the last arrows land after time, and `show` for results, aimed at
-the winner's name.
-
 **Aiming at an object.** This and the next two paragraphs hold on the stage
 and in any minigame that keeps the rig (see §1). A surface marks the moment's
 object by putting `data-rig-target` on an element inside its `.board`; it
@@ -1853,9 +1841,14 @@ air carries its archer's colour on the shaft and a chalk head; an arrow that
 scored stays in the ring it scored, and a landed arrow dims once its moment
 has passed, so the fresh hit stands out. Under each bow a plate (`.bow-plate`) carries the
 archer's name in their colour over the live score, with a colour edge on top;
-the leader's plate wears a brass edge, and a tied lead has none. Scores sit a
-step under full chalk; a plate the spot is on (`data-rig-target`) takes the
-light's colour on its face and shows its name and score in full chalk.
+a tied lead has no leader. Scores sit a step under full chalk, so the plate
+that is lit is the brightest thing in the band.
+
+The gallery has no rig: its picture is an archery gallery in the dark, and its
+light is its own ([Each game is its own world](#each-game-is-its-own-world)).
+A target flashes when it is hit, and the leader's plate is lit: its face takes
+the leader's colour and glows at its edge, its name and score turn full chalk
+and it wears a brass edge.
 
 Every board event comes from `bowEvents`, and each is drawn where it
 happened:
@@ -1865,18 +1858,15 @@ happened:
   line, and the archer's plate takes the new score with a brief brass tint.
   Stamps that land on one target together step clear of each other, in rows
   above it, or side by side where the target hangs too near the top rail for
-  a row. A hit
-  that lands alone takes the spot: the beams swing to the target and a halo
-  in the archer's colour comes up behind its face.
+  a row. The target flashes: a halo in the archer's colour comes up behind
+  its face with the hit and fades with the stamp, larger for a bullseye.
 - **A bullseye.** The same, a larger stamp, brass sparks at the target and
   the `award` cue.
 - **A new leader.** A streak of light in the leader's colour, soft-edged and
   headless so it cannot pass for an arrow, runs from the hit down to their
   plate, the eye trace of [How a frame is read](#how-a-frame-is-read). The
-  spot goes to the new leader's plate with the hit, so the beams swing there
-  while the streak flies, and holds on it for a few seconds. The brass edge
-  leaves the old plate with the hit; when the streak lands the plate squashes
-  under it (`fx-squash`), the edge comes on and `climb` plays. A lead taken
+  old leader's plate goes dark with the hit; when the streak lands the new
+  leader's plate squashes under it (`fx-squash`), lights and `climb` plays. A lead taken
   while another streak is flying replaces it: the old streak goes out and the
   new one sets off from its own hit.
 - **An arc.** A drawn bow lays a dotted arc in its archer's colour along the

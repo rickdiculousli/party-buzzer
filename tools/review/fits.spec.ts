@@ -83,7 +83,7 @@ function measure(): Finding {
   return { scroll, bounds: [...new Set(bounds)], overlaps: [...new Set(overlaps)] }
 }
 
-const AIMED: string[] = ['bow-play', 'bow-last5']
+const AIMED: string[] = []
 const AIM_ALL = process.env.REVIEW_AIM === 'all'
 const HARNESS_AIMED = ['stage-aim-left', 'stage-aim-right', 'stage-aim-swing', 'stage-aim-large', 'stage-aim-small', 'stage-aim-small-edge', 'stage-aim-headline']
 

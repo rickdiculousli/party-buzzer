@@ -4,7 +4,6 @@ import type { Rig } from './Stage.tsx'
 import type { TimedTouch } from './ink.ts'
 import { MINIGAME_INFO } from './minigame-info.ts'
 import { BowBoard } from './BowBoard.tsx'
-import { bowLight } from './bow-board.ts'
 import { BowPlayer } from './BowPlayer.tsx'
 import { TankBoard } from './TankBoard.tsx'
 import { TankPlayer } from './TankPlayer.tsx'
@@ -48,7 +47,7 @@ export type MinigameEntry = {
 }
 
 export const MINIGAMES: Record<MinigameId, MinigameEntry> = {
-  bow: { ...MINIGAME_INFO.bow, player: BowPlayer, board: BowBoard, light: bowLight },
+  bow: { ...MINIGAME_INFO.bow, player: BowPlayer, board: BowBoard },
   tank: { ...MINIGAME_INFO.tank, player: TankPlayer, board: TankBoard },
   ink: { ...MINIGAME_INFO.ink, player: InkPlayer, board: InkBoard },
   sketch: { ...MINIGAME_INFO.sketch, player: SketchPlayer, board: SketchBoard },

@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Burst, reduced, useDelta } from './fx.tsx'
 import { play } from './sound.ts'
 import { bowShape } from './bow-shape.ts'
-import { bowEvents, bowLeader, bowLight, bowSpot, type BowEvent } from './bow-board.ts'
+import { bowEvents, bowLeader, type BowEvent } from './bow-board.ts'
 
 type BoardFrame = Extract<MinigameFrame, { role: 'board'; id: 'bow' }>
 
@@ -151,7 +151,7 @@ function Arc({ player, color }: { player: BoardFrame['players'][number]; color: 
   )
 }
 
-function Target({ target, kick, lit }: { target: BoardFrame['targets'][number]; kick?: Moment; lit: boolean }) {
+function Target({ target, kick, color }: { target: BoardFrame['targets'][number]; kick?: HitMoment; color?: string }) {
   const { center: { x, y }, radius: r } = target
   const near = 0.6 + 0.4 * y / 900
   const kicked = kick && !kick.still
@@ -159,7 +159,7 @@ function Target({ target, kick, lit }: { target: BoardFrame['targets'][number]; 
     <g>
       <line x1={x} y1={2} x2={x} y2={y - r - 5} class="bow-gallery__wire" />
       <ellipse cx={x} cy={894} rx={r * 1.1 * near} ry={7 * near} fill-opacity={0.35 * near} class="bow-gallery__shadow" />
-      <circle cx={x} cy={y} r={r * 1.7} class="bow-gallery__halo" data-rig-target={lit ? '' : undefined} />
+      {kick && <circle key={kick.id} cx={x} cy={y} r={r * (kick.event.points === 30 ? 2.1 : 1.7)} class="bow-gallery__halo" style={{ color }} />}
       <g transform={kicked ? `rotate(${kick.angle * 180 / Math.PI - 90} ${x} ${y})` : undefined}>
         <g key={kicked ? kick.id : 'still'} class={kicked ? 'bow-gallery__face fx-nudge' : 'bow-gallery__face'}>
           <circle cx={x} cy={y} r={r + 5} class="bow-gallery__backing" />
@@ -197,7 +197,7 @@ function Stamp({ moment, color, target }: { moment: HitMoment; color: string; ta
   )
 }
 
-function Plate({ name, score, color, x, edge, lead, lit }: { name: string; score: number; color: string; x: number; edge: boolean; lead: number; lit: boolean }) {
+function Plate({ name, score, color, x, edge, lead }: { name: string; score: number; color: string; x: number; edge: boolean; lead: number }) {
   const d = useDelta(score)
   const plate = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -208,7 +208,7 @@ function Plate({ name, score, color, x, edge, lead, lit }: { name: string; score
     el.classList.add('fx-squash')
   }, [lead])
   return (
-    <div ref={plate} class={`bow-plate${edge ? ' is-leader' : ''}`} style={{ left: `${x / 16}%`, '--id': color }} data-rig-target={lit ? '' : undefined}>
+    <div ref={plate} class={`bow-plate${edge ? ' is-leader' : ''}`} style={{ left: `${x / 16}%`, '--id': color }}>
       <span class="bow-plate__name">{name}</span>
       <span key={d.n} class={d.n ? 'bow-plate__score is-lit' : 'bow-plate__score'}>{score}</span>
     </div>
@@ -242,7 +242,7 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
           const place = matchPlace(state, result.playerId)?.place ?? index + 1
           return (
             <li key={result.playerId} class={place === 1 ? 'is-first' : undefined}>
-              <span data-rig-target={index ? undefined : ''}>{place}. {playerName(state, result.playerId)}</span>
+              <span>{place}. {playerName(state, result.playerId)}</span>
               <strong>{result.points}</strong>
             </li>
           )
@@ -257,7 +257,6 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
   const kicks = new Map(hits.map((m) => [m.event.target, m]))
   const fresh = new Set(hits.map((m) => m.event.arrowId))
   const clock = now()
-  const spot = board && bowLight(state, frame, clock).light === 'spot' ? bowSpot(board, clock) : null
   return (
     <main class="bow-board">
       <header class="bow-board__header">
@@ -278,7 +277,7 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
             <line x1="0" y1="900" x2="1600" y2="900" class="bow-gallery__rail" />
             <line x1="2" y1="2" x2="2" y2="900" class="bow-gallery__rail" />
             <line x1="1598" y1="2" x2="1598" y2="900" class="bow-gallery__rail" />
-            {board?.targets.map((target) => <Target key={target.id} target={target} kick={kicks.get(target.id)} lit={spot?.target === target.id} />)}
+            {board?.targets.map((target) => <Target key={target.id} target={target} kick={kicks.get(target.id)} color={kicks.has(target.id) ? colorForPlayer(state, kicks.get(target.id)!.event.playerId) : undefined} />)}
             {players.map((player) => player.arc && <Arc key={player.id} player={player} color={colorForPlayer(state, player.id)} />)}
             {players.map((player) => (
               <Bow key={player.id} player={player} color={colorForPlayer(state, player.id)} reloading={player.reloadUntilMs > clock} />
@@ -304,7 +303,6 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
                 x={player.origin.x}
                 edge={player.id === edge}
                 lead={leads[player.id] ?? 0}
-                lit={!!spot && !spot.target && player.id === spot.playerId}
               />
             ))}
             {moments.map((moment) => isHit(moment)

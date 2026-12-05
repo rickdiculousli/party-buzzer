@@ -42,7 +42,7 @@ export const bow: MinigameDefinition<BowWorld> = {
     arrows: world.arrows.map((arrow) => ({
       id: arrow.id, playerId: arrow.playerId, position: { ...arrow.position }, angle: arrow.angle,
       state: arrow.state, tailKick: arrow.tailKick, knocks: arrow.knocks,
-      ...(arrow.state === 'lodged-target' ? { hit: { target: arrow.targetId!, points: arrow.points!, at: clock(arrow.lodgedAtMs!) } } : {}),
+      ...(arrow.state === 'lodged-target' ? { hit: { target: arrow.targetId!, points: arrow.points! } } : {}),
     })),
   }),
   playerFrame(world, playerId, clock) {

@@ -318,16 +318,12 @@ short sampled path) to each player whose bow is drawn, and `knocks` (how many
 contacts it has had) and `tailKick` to each arrow. An arrow that lodges in a
 target is moved along its line to the point nearest the centre, the point it
 was scored from, so the drawn arrow sits in the ring it paid, and from then on
-it carries `hit`: the target, the points it paid and when it landed. `bowEvents`
+it carries `hit`: the target and the points it paid. `bowEvents`
 in `client/bow-board.ts` is the one place board events come from: it diffs each
 board frame against the one before it into hits (an arrow that gained `hit`),
 clanks (a rise in `knocks`, near pairs merged) and a lead change, and returns
 nothing across a gap, a new match or a rewind, so a board that joins mid-match
-replays no events. `bowSpot` beside it reads one frame and the clock and names
-the object of Bow's light, so the rig's colour (`bowLight`) and the element
-the board marks for it agree: the plate of an archer whose hit took the lead
-a moment ago, else the target of a hit that landed with no other hit just
-before it (a bullseye takes over from a lesser hit), else none.
+replays no events.
 
 `Hub.fragmentEnded(questionId, completed)` is a dedicated playback-to-mode
 boundary. It rejects stale questions and non-armed phases, calls the current

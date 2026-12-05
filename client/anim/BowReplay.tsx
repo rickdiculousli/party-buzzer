@@ -6,10 +6,8 @@ import type { BowTarget, BowWorld } from '../../server/minigames/bow/types.ts'
 import { createBowWorld } from '../../server/minigames/bow/world.ts'
 import { BowBoard } from '../BowBoard.tsx'
 import { BowPlayer } from '../BowPlayer.tsx'
-import { bowLight } from '../bow-board.ts'
 import { fullDrawPx } from '../bow-control.ts'
 import { LinkContext } from '../PlayerBar.tsx'
-import { rigOf, Stage } from '../Stage.tsx'
 import { advance, archers, boardFrame, bowWorld, drive, NAMES, playerFrame, type BowScript, type Shot } from './bow-script.ts'
 
 type View = { state: State; frame: MinigameFrame | null; round: number }
@@ -70,10 +68,7 @@ export function BowReplay({ lead, script }: { lead: boolean; script: BowScript }
   const { state, frame } = view
   return (
     <div class="harness-bow">
-      <div class="board board--match" {...rigOf(bowLight(state, frame, now()))}>
-        <Stage />
-        <BowBoard key={view.round} state={state} frame={frame} now={now} touches={[]} join={false} />
-      </div>
+      <BowBoard key={view.round} state={state} frame={frame} now={now} touches={[]} join={false} />
     </div>
   )
 }
