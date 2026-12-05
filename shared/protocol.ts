@@ -622,6 +622,7 @@ export type State = {
   night?: Night
   scoresBeat?: ScoresBeat
   autoMatch?: string
+  unplayable?: Partial<Record<MinigameId, Refusal>>
   desk?: DeskView
 }
 

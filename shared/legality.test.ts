@@ -241,6 +241,13 @@ test('arm waits for a duel\'s pair and is legal once it is seated', () => {
   assert.equal(refuses(s, { a: 'prepareMinigame', id: 'tug', options: {} }), 'duel-active')
 })
 
+test('a minigame whose pack is unusable refuses to open with the pack\'s reason', () => {
+  const s = room()
+  s.unplayable = { ink: 'ink-cards' }
+  assert.equal(refuses(s, { a: 'prepareMinigame', id: 'ink', options: {} }), 'ink-cards')
+  assert.equal(refuses(s, { a: 'prepareMinigame', id: 'tug', options: {} }), null)
+})
+
 test('Random draw opens only with two to draw from, on two teams on a team night; volunteers wait for their window', () => {
   const s = room()
   s.duelRules = [

@@ -284,6 +284,16 @@ of zero.
 Each minigame's host-settable options are `MINIGAME_OPTIONS` in
 `shared/protocol.ts`, the same `OptionSpec` schema the modes ship: the runtime
 sanitizes `prepareMinigame` against it and the host renders its form from it.
+
+A definition's `prepare` loads its pack (Ink's cards, Sketch's words) and
+returns a refusal when the file is missing or malformed, so it stays a cheap,
+idempotent load-and-cache. It also serves as the pack check:
+`MinigameRuntime.checkPacks` runs every `prepare` (`unplayable` in the
+registry) and keeps the refusals in `state.unplayable`, a runtime fact on every
+role's view, outside undo snapshots and disk. It runs at boot, on a host
+`hello`, and on any `.txt` change in `packs/` (a watch wired in
+`server/index.ts`), so `refuses(prepareMinigame)` greys the desk's Open match
+with the pack's reason and a fixed pack opens without a restart.
 A setlist block may name a minigame (`isMinigameId`). Entering one leaves the
 quiz mode alone; with autoplay off the host opens the match with the desk's go
 (autoplay opens it, as below), and the hub moves
@@ -298,7 +308,8 @@ after `autoplay.introSec`, for blocks after the first only: the first block's
 introduction waits for the host's Continue, which also dismisses the others.
 Dismissal starts the block: `prepareMinigame` with the block's options for a
 minigame other than Poker (folded into the dismissal's undo step, so one Undo
-restores the introduction with no match), `reader.carryOn()` for a block with a
+restores the introduction with no match; refused while its pack is unusable,
+and the go reads End introduction), `reader.carryOn()` for a block with a
 pack, nothing for Poker, a packless block, or any block while a minigame is
 still open. `carryOn` is `start()` without the spent-pack rewind, and both cut a
 still-playing announcement. The match it opened is remembered by `matchId` in `state.autoMatch` (live state: on every role's view, outside the undo snapshot and disk; an undo keeps it only while the restored match is the same one, and the night's timers are armed again), so the title card's wait line and the desk say the box starts a match only when it will (`autoStarts`); while it waits in `ready`,

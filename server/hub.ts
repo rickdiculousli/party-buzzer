@@ -150,6 +150,7 @@ export class Hub {
         if (msg.role === 'player') this.join(conn, msg.playerId, msg.name, msg.rejoin)
         else {
           this.ledgerSent.delete(conn)
+          if (msg.role === 'host' && this.minigame?.checkPacks()) this.changed('packs')
           this.sendState(msg.role === 'board' ? [...this.conns].filter((c) => c === conn || c.role === 'host') : [conn])
         }
         if (this.minigame) {

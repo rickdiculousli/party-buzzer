@@ -41,6 +41,7 @@ const lifetimes = {
   desk: { undo: 'no', disk: 'no', phone: 'none' },
   scoresBeat: { undo: 'yes', disk: 'no', phone: 'full' },
   autoMatch: { undo: 'no', disk: 'no', phone: 'full' },
+  unplayable: { undo: 'live', disk: 'no', phone: 'full' },
 } satisfies Record<keyof State, Lifetime> as Record<keyof State, Lifetime>
 
 function everyField(): State {
@@ -54,6 +55,7 @@ function everyField(): State {
   state.packs = ['one.txt']
   state.packSizes = { 'one.txt': 3 }
   state.packCost = { 'one.txt': 0 }
+  state.unplayable = { ink: 'ink-cards' }
   state.setlists = ['night.json']
   state.sound = { volume: 0.4, music: false, muted: true }
   state.round = {

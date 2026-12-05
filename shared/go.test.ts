@@ -37,6 +37,16 @@ test('the go on an introduction names what the press does: the first question, t
   assert.deepEqual([label('trivia', false), label('tug', true), label('tug', false), label('poker', true)], ['Question 1', 'Open match', 'End introduction', 'End introduction'])
 })
 
+test('an unusable pack greys Open match with its reason, and autoplay\'s introduction ends instead of opening it', () => {
+  const s = room()
+  s.setlist = { blocks: [block('ink')], at: 0, done: 0 }
+  s.unplayable = { ink: 'ink-cards' }
+  assert.deepEqual(goOf(s, { open: true }).primary, { id: 'openMatch', label: 'Open match', action: { t: 'host', action: { a: 'prepareMinigame', id: 'ink', options: {} } }, refusal: 'ink-cards' })
+  s.arrival = { kind: 'introduction', id: 'i', blockAt: 0, blockKey: 'k' }
+  s.autoplay = { ...s.autoplay, on: true }
+  assert.equal(goOf(s, { open: true }).primary?.label, 'End introduction')
+})
+
 type Want = { primary?: string; wait: boolean; also: string[]; refusal?: string; closed?: true }
 const ROWS: [string, (s: State) => void, Want][] = [
   ['first run', empty, { primary: 'openLobby', wait: false, also: [] }],

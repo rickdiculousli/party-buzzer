@@ -4,7 +4,7 @@ import { resumeReveal, revealHeldAt } from '../shared/scoring.ts'
 import { nextHue } from '../shared/hues.ts'
 
 export function gameSnapshot(state: State) {
-  const { reading, readingActive, typed, games, duelRules, packs, packSizes, packCost, setlists, sound, desk, autoMatch, ...game } = state
+  const { reading, readingActive, typed, games, duelRules, packs, packSizes, packCost, setlists, sound, desk, autoMatch, unplayable, ...game } = state
   const snapshot = structuredClone(game)
   delete snapshot.round.judge
   if (snapshot.arrival?.kind === 'lobby') delete snapshot.arrival
@@ -21,7 +21,7 @@ export function restoreGame(state: State, snapshot: GameSnapshot): void {
   const joined = state.players.filter((p) => !snapshot.players.some((old) => old.id === p.id))
   const scores = Object.fromEntries(joined.map((p) => [p.id, state.scores[p.id] ?? 0]))
   const restored = structuredClone(snapshot)
-  const runtime = new Set(['games', 'duelRules', 'packs', 'packSizes', 'packCost', 'setlists', 'typed', 'sound', 'autoMatch'])
+  const runtime = new Set(['games', 'duelRules', 'packs', 'packSizes', 'packCost', 'setlists', 'typed', 'sound', 'autoMatch', 'unplayable'])
   for (const key of Object.keys(state)) {
     if (!runtime.has(key)) Reflect.deleteProperty(state, key)
   }
