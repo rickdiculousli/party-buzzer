@@ -11,9 +11,9 @@ function room(): State {
   const state = newState()
   state.games = catalog()
   state.players = [
-    { id: 'b', name: 'Bea', connected: true },
-    { id: 'm', name: 'Milo', connected: true },
-    { id: 'r', name: 'Ruth', connected: true },
+    { id: 'b', name: 'Bea', hue: 1, connected: true },
+    { id: 'm', name: 'Milo', hue: 2, connected: true },
+    { id: 'r', name: 'Ruth', hue: 3, connected: true },
   ]
   state.scores = { b: 0, m: 0, r: 0 }
   return state

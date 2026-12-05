@@ -5,8 +5,8 @@ export function room(): State {
     grouping: 'solo',
     readingActive: false,
     players: [
-      { id: 'a', name: 'Ada', connected: true },
-      { id: 'b', name: 'Bo', connected: false },
+      { id: 'a', name: 'Ada', hue: 1, connected: true },
+      { id: 'b', name: 'Bo', hue: 2, connected: false },
     ],
     teams: [],
     scores: { a: 0, b: 0 },

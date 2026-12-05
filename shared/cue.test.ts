@@ -92,7 +92,7 @@ test('cue: a running finale is a wait', () => {
 
 test('cue: the ready phase names who has not readied', () => {
   const s = room()
-  s.players.push({ id: 'c', name: 'Cy', connected: true })
+  s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true })
   match('ready')(s)
   s.minigame!.lobby!.ready = ['a']
   assert.deepEqual(cueOf(s).unready, ['Cy'])
