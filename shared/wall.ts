@@ -657,9 +657,11 @@ function blockMoment(state: State, local: Local): Moment | null {
   return state.minigame?.phase === 'ready' ? 'block:title' : null
 }
 
+const clued = (state: State) => state.round.clued ?? (!!state.round.fragments?.length || !!state.typed)
+
 function atRest(state: State): boolean {
   const r = state.round
-  return r.phase === 'IDLE' && !r.questionId && !r.fragments?.length && !state.typed && !state.readingActive
+  return r.phase === 'IDLE' && !r.questionId && !clued(state) && !state.readingActive
 }
 
 export function titleCardOf(state: State): TitleCard | null {
@@ -793,7 +795,7 @@ export function scoresLeft(beat: ScoresBeat | undefined, now: number): number {
 function scoresUp(state: State, local: Local): boolean {
   const r = state.round
   return !!state.scoresBeat && local.scoresStep !== 'over' && !state.minigame && state.arrival?.kind !== 'lobby' &&
-    r.phase === 'IDLE' && !r.fragments?.length && !state.typed && !state.readingActive
+    r.phase === 'IDLE' && !clued(state) && !state.readingActive
 }
 
 export function scoresOf(state: State): ScoresWall | null {

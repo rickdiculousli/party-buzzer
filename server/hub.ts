@@ -686,6 +686,7 @@ export class Hub {
           .filter((b) => b.playerId === conn.playerId)
           .map((b) => ({ ...b, leader: round.order[0]?.playerId === b.playerId })),
         fragments: mirror ? round.fragments : undefined,
+        clued: !!round.fragments?.length || !!this.state.typed,
         whole: undefined,
         image: round.kind === 'reveal'
           ? (this.state.mirrorFragments && round.phase === 'IDLE' ? round.image : undefined)

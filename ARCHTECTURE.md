@@ -398,6 +398,9 @@ without the ledger; every phone gets its own:
   is never in `State` itself, undo snapshots or `state.json`, and the board's
   view carries no answer before the reveal (`server/desk.test.ts`).
 - Phones receive only their own order entries, plus the total buzz count.
+  A phone's round also carries `clued`, whether a typed line or read fragments
+  are up: the one fact about them that moment selection needs when their text
+  is withheld, so a phone leaves a title card or a scores beat when the board does.
   Their own entry marks whether it leads; a rounded `0 ms` margin can also
   belong to a later buzz.
   Reader progress and `round.whole` are always omitted, mirror or not:

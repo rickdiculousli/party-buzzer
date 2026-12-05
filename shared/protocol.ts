@@ -64,6 +64,7 @@ export type Round = {
   spoken?: { name: string; transcript: string; hit: boolean }
   held?: boolean
   fragments?: string[]
+  clued?: boolean
   whole?: string
   image?: string
   answer?: string
