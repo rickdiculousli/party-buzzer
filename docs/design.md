@@ -80,15 +80,29 @@ Three tests for any frame: squint (the heaviest blur sits on the subject),
 glance (one second tells what the moment is about), trace (each line and each
 motion, followed to its end, arrives somewhere on the path).
 
+### Each game is its own world
+
+The show has a stage: the quiz, and the title card that opens a block and the
+scores beat that closes it. The rig, the lit floor and the tally light belong
+to that stage. A minigame is a place of its own (a gallery, a card table, a
+drawing board), and a device from the stage is used inside it only where it
+looks as if it belongs there. For each device the choice is one of three, made
+by looking at the frame: keep it, make it again in the game's own materials,
+or leave it out. Every game shares how a frame is read, the identity colours,
+the type and the words. How it is lit, dressed and moved is the game's own.
+Anything that looks laid over the picture from another picture is a defect.
+
 ### The light lands on its object
 
-On the board, whatever the room should look at is the thing the beams end on,
-the pool sits under and the face is lit on. The shafts point there and stop
-there, and nothing beside it is brighter: full chalk belongs to the lit object
-and to one headline that names it, and text on anything unlit steps down. When
-the subject changes, the light travels from one object to the next and the
-room's eye travels with it. A spot never lands on bare wall. How a moment names
-its object is under "The rig" in section 4.
+Whatever the room should look at is the thing the frame's light falls on, and
+nothing beside it is brighter: full chalk belongs to the lit object and to one
+headline that names it, and text on anything unlit steps down. When the
+subject changes, the light travels from one object to the next and the room's
+eye travels with it. On the stage the light is the rig: the beams end on the
+object, the pool sits under it, its face is lit, and a spot never lands on
+bare wall ("The rig", section 4). In a game with a light of its own (a target
+that flashes, a seat that glows, a tube that lights a row), that light does
+the same job.
 
 ### Why this and not something else
 
@@ -329,23 +343,26 @@ element's attributes and style (`data-light`, `data-beams="split"`,
 colours, not player ids: the caller resolves ids. The rules hang off
 `.board[data-…]`, so they hold inside a minigame's `.board--match` too.
 
-**Light during a match.** The rig stays on behind every minigame: the board
-mounts it under the minigame's own board, and a minigame names its light
+**Light during a match.** A minigame chooses whether the rig is in its picture
+(section 1, "Each game is its own world"). One that wants it names its light
 through the optional `light` function on its row in `client/minigames.tsx`,
-from the state, its board frame and the clock, returning one of the lights
+and the board mounts the rig under that minigame's own board; the function
+reads
+the state, its board frame and the clock, and returns one of the lights
 above, an optional colour for the beams (`--rig-id`), optional split beams
 (`beams: { left: { color, cut }, right: { color, cut } }`, as above) and, when
 the light will change at a known time with no new state or frame, that time as
 `until`. A
-minigame with no function is lit `standby`. A match speaks with these lights
+minigame with no function has no rig: its board is the whole picture. A match
+that keeps the rig speaks with these lights
 and a player's or a team's colour, and no others: `house` while the room
 gathers, `standby` between turns, `spot` with a colour for that player's or
 team's moment, `clock` for a timer's last seconds, `gold` when points land,
 `red` when a turn fails, `show` for the ending, and split beams when two
 players face each other, a beam cut when one of them is out. `open` stays the quiz's: it
-means the buzzers are taking presses. A minigame's field, table or set sits on
-the lit floor, so its own surfaces give way to the light instead of painting
-an opaque page over it.
+means the buzzers are taking presses. Under the rig a minigame's field, table
+or set sits on the lit floor, so its own surfaces give way to the light
+instead of painting an opaque page over it.
 
 **Aiming at an object.** A surface marks the moment's object by putting
 `data-rig-target` on an element inside its `.board`; it never positions the

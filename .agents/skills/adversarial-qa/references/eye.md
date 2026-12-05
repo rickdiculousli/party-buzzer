@@ -36,8 +36,14 @@ any text in it closely. Then answer, briefly:
 6. **Composition.** Weight and balance around the subject, alignment, margins,
    the rhythm of repeated things, crowding, leftover space, tangents (two
    edges that almost touch).
-7. **Beauty.** Would this hold as a still from a well-made stage show? The
-   strongest element, the weakest, and the one change that would help most.
+7. **Belonging.** Is the frame one world? Say in a few words what place or
+   thing the picture is (a stage, a card table, an archery range, a notebook).
+   Name anything that looks laid over it from a different picture: a light, a
+   panel, a texture, a shape, a typeface. Say what that place's own version of
+   it would be, or that it should go.
+8. **Beauty.** Would this hold as a still from a well-made picture of that
+   place? The strongest element, the weakest, and the one change that would
+   help most.
 
 ## For frames in time order
 
