@@ -3095,7 +3095,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-vote { display: grid; gap: var(--s2); }
 .ink-pips { display: inline-flex; gap: 3px; }
 .ink-pip { width: 0.6rem; height: 0.6rem; border-radius: 50%; }
-.ink-force { background-image: linear-gradient(var(--tungsten), var(--tungsten)); background-repeat: no-repeat; background-size: 0 100%; }
+.ink-force { background-image: linear-gradient(var(--tungsten), var(--tungsten)); background-repeat: no-repeat; background-size: 0 100%; touch-action: none; }
 .ink-force.is-holding { background-size: 100% 100%; transition: background-size var(--force-ms) linear; color: var(--stage); }
 .ink-words { list-style: none; padding: 0; display: grid; grid-template-columns: min(100%, max-content); gap: var(--s2); }
 .ink-word { display: flex; align-items: center; gap: var(--s2); }
