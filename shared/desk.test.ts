@@ -91,3 +91,28 @@ test('desk board: an upcoming question is all unread', () => {
   assert.equal(q?.answer, '12 eggs')
   assert.equal(q?.position, 'Up next 1 of 3')
 })
+
+test('desk board: a minigame headline names its players, and its clock line is the clock', () => {
+  const s = room()
+  s.minigame = {
+    id: 'poker', matchId: 'm', phase: 'playing', options: { durationSec: 0, seed: 1 }, participants: ['a', 'b'],
+    status: [
+      { text: 'to act · pot 240', players: ['a'], role: 'headline' },
+      { text: 'Hand 3' },
+      { text: 'Blinds 10 / 20', until: 9000, role: 'clock' },
+    ],
+  }
+  const d = deskBoardOf(s, false)
+  assert.equal(d.headline, 'Ada to act · pot 240')
+  assert.deepEqual(d.clock, { until: 9000, label: 'Blinds 10 / 20' })
+})
+
+test('desk board: a timed match with no clock line uses the match clock; a mode headline rides game status', () => {
+  const s = room()
+  s.minigame = { id: 'tug', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a'], endsAt: 31000, status: [{ text: 'Level', role: 'headline' }] }
+  assert.deepEqual(deskBoardOf(s, false).clock, { until: 31000, label: 'Match clock' })
+  assert.equal(deskBoardOf(s, false).headline, 'Level')
+  delete s.minigame
+  s.game.status = { label: 'Power open', tone: 'active', headline: 'Power open · correct buzz worth 250' }
+  assert.equal(deskBoardOf(s, false).headline, 'Power open · correct buzz worth 250')
+})

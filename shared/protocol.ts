@@ -87,7 +87,7 @@ export type GameState = {
   status?: ModeStatus
 }
 
-export type ModeStatus = { label: string; tone: 'active' | 'inactive' }
+export type ModeStatus = { label: string; tone: 'active' | 'inactive'; headline?: string }
 
 export type OptionSpec =
   | { kind: 'int'; key: string; label: string; hint?: string; default: number; min: number; max: number }
@@ -291,8 +291,10 @@ export type MinigameState = {
   crews?: TankCrew[]
   lobby?: MinigameLobby
   checkpoint?: MinigameCheckpoint
-  status?: { text: string; until?: number }[]
+  status?: HostStatusLine[]
 }
+
+export type HostStatusLine = { text: string; until?: number; role?: 'headline' | 'clock'; players?: PlayerId[] }
 
 export type MinigameCheckpoint = { version: number; label: string; data?: unknown }
 

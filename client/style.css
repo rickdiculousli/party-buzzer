@@ -1395,6 +1395,17 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   color: var(--dim);
 }
 .desk-wall__read { color: var(--chalk); }
+.desk-wall__headline, .host__headline {
+  font-family: var(--display);
+  font-size: var(--t-lg);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--chalk);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.host__headline { margin: var(--s2) 0; }
 .desk-wall__choices { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); font-size: var(--t-sm); color: var(--dim); }
 .desk-wall__choices .is-right { color: var(--tungsten); }
 .desk-wall__answer {

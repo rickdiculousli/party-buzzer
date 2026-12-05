@@ -33,7 +33,7 @@ export function DeskWall({ state, now, open }: { state: State; now: () => number
       </div>
       <div class="desk-wall__question">
         {q ? <>
-          <p class="eyebrow">{q.position}</p>
+          <p class="eyebrow">{[q.position, b.headline].filter(Boolean).join(' · ')}</p>
           <p class="desk-wall__text"><span class="desk-wall__read">{q.read}</span>{q.unread}</p>
           {q.choices && <p class="desk-wall__choices">
             {q.choices.map((c, i) => <span key={i} class={i === q.correct ? 'is-right' : undefined}>{LETTERS[i]} {c}</span>)}
@@ -42,7 +42,11 @@ export function DeskWall({ state, now, open }: { state: State; now: () => number
             {q.answer}
             {!q.onBoard && <span class="chip chip--armed">only on this desk</span>}
           </p>
-        </> : <p class="desk-wall__text">{b.match ? 'The board shows the match.' : 'No pack question. Read a pack, or type a question for the wall.'}</p>}
+        </> : b.match ? <>
+          <p class="eyebrow">The room is watching</p>
+          <p class="desk-wall__headline">{b.headline ?? 'The match on the board'}</p>
+          {b.clock && b.clock.until !== b.countdown?.until && <Clock key={`c${b.clock.until}`} clock={b.clock} now={now} />}
+        </> : <p class="desk-wall__text">No pack question. Read a pack, or type a question for the wall.</p>}
       </div>
     </section>
   )

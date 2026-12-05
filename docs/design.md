@@ -1605,6 +1605,17 @@ right one in tungsten, and the answer in tungsten with an `only on this desk`
 chip until the board shows it. The panel names states in canon words: "Open",
 never "Live"; "Hold" for the beat before a rebound.
 
+**The lit control is the cue.** One button on the Play tab takes the lit
+treatment (`btn--primary`, or `btn--go` for Correct): the step `cueOf` names
+as the one that moves the night forward. Arm is lit only when arming is that
+step, Next question after a verdict, Read when a pack question is ready, Seat
+them when the vote has a pair, Close after a match's results. While the room is
+acting (buzzers open, picking, guessing, the hold, a match counting down or
+playing, the finale) nothing is lit; Cancel match is a plain button. A step
+the server would refuse is dimmed, with its reason in the notes under it,
+before anyone presses it. In a minigame's ready phase the names not yet ready
+sit under Start match, and the match's headline sits above its rows.
+
 The "up" strip naming who Correct and Wrong land on stays dim until judging
 opens, so a lit name means the keys are live, and the judging notes always
 reserve two lines so the keys never move. While a duel has no pair yet, Arm is

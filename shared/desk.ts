@@ -13,6 +13,8 @@ export type DeskBoard = {
   sub: string
   match: { id: MinigameId; phase: MinigamePhase } | null
   countdown: DeskClock | null
+  headline: string | null
+  clock: DeskClock | null
   heard: { name: string; transcript: string; hit: boolean } | null
   players: { connected: number; total: number }
   question: {
@@ -104,6 +106,19 @@ function questionOf(state: State): DeskBoard['question'] {
   }
 }
 
+function statusOf(state: State): Pick<DeskBoard, 'headline' | 'clock'> {
+  const mg = state.minigame
+  if (!mg) return { headline: state.game.status?.headline ?? null, clock: null }
+  const name = (id: string) => state.players.find((p) => p.id === id)?.name ?? '?'
+  const head = mg.status?.find((line) => line.role === 'headline')
+  const tick = mg.status?.find((line) => line.role === 'clock' && line.until !== undefined)
+  return {
+    headline: head ? [head.players?.map(name).join(' & '), head.text].filter(Boolean).join(' ') : null,
+    clock: tick ? { until: tick.until!, label: tick.text }
+      : mg.phase === 'playing' && mg.endsAt !== undefined ? { until: mg.endsAt, label: 'Match clock' } : null,
+  }
+}
+
 export function deskBoardOf(state: State, open: boolean): DeskBoard {
   const wall = wallOf(state, { open, settled: true, retired: isPenalty(state.round.award) })
   const mg = state.minigame
@@ -116,6 +131,7 @@ export function deskBoardOf(state: State, open: boolean): DeskBoard {
     sub,
     match: mg ? { id: mg.id, phase: mg.phase } : null,
     countdown: countdownOf(state, wall.moment, wall),
+    ...statusOf(state),
     heard: spoken && !mg ? { name: spoken.name, transcript: spoken.transcript, hit: spoken.hit } : null,
     players: { connected: state.players.filter((p) => p.connected).length, total: state.players.length },
     question: mg ? null : questionOf(state),

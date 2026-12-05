@@ -51,7 +51,7 @@ are objects in the same process as `Hub`. The composition root is
 | Undo labels | `server/undo.ts` | Name each undo step and say which steps join one run |
 | Playback | `server/reader.ts`, `speech.ts`, `align.ts` | Pack preparation, cancellation, playback, reveal boundaries and autoplay |
 | Spoken judging | `server/judge.ts`, `stt.ts`, `match.ts` | Attempt-scoped answers, local transcription, matching and verdict |
-| Shared contracts | `shared/protocol.ts`, `legality.ts`, `scoring.ts`, `modes/types.ts` | Messages, state types, host legality and reusable rule primitives |
+| Shared contracts | `shared/protocol.ts`, `legality.ts`, `cue.ts`, `scoring.ts`, `modes/types.ts` | Messages, state types, host legality, the host's next step and reusable rule primitives |
 | Shared presentation | `shared/wall.ts`, `shared/desk.ts` | Pure semantic moments and wall/phone projections; the host desk's "on the board" projection |
 | Browser runtime | `client/useSocket.ts`, `link.ts`, `useReveal.ts`, `sound.ts` | Connection/clock lifecycle, reveal timing and browser audio |
 | Browser surfaces | `client/Host.tsx`, `Player.tsx`, `Board.tsx` | Role-specific controls and rendering |
@@ -207,8 +207,15 @@ Start, a session holding a checkpoint calls `resume` instead of `create`, and
 `resume` names the participants. The disk snapshot needs no special case: its
 reset of a playing match spreads the session, so the checkpoint rides along.
 `presence` hands the definition the connected player ids before each pump's
-steps. `hostStatus` returns lines for the host desk, stored in
-`state.minigame.status` when they change. Every minigame also
+steps. `hostStatus` returns lines for the host desk (`HostStatusLine`), stored
+in `state.minigame.status` when they change. Every minigame has one: its
+`headline` line says what the room is watching in about 48 characters, from
+facts every role has, and names players by id in `players`, which the desk
+projection resolves to names ahead of the text; a `clock` line is a deadline
+the desk shows (Poker's blinds, Sketch's turn), and a timed match without one
+shows its match clock. A new minigame adds a headline the same way and a test
+in `server/minigames/headlines.test.ts`. A mode's `hostStatus` may add a
+`headline` to its `ModeStatus` the same way. Every minigame also
 has `hostRows`, the live match for the desk: a row per player, crew or team,
 with an optional score and word. Rows are never state; they ride the host's own
 frame at the board's cadence, and the desk adds each player's colour and lamp. Poker checkpoints at the start of
@@ -403,13 +410,28 @@ table cannot read the board's `settled` and `retired`.
 
 `shared/desk.ts` (`deskBoardOf`) projects a host's `State` for the desk's "on
 the board" panel (`client/DeskWall.tsx`) through `wallOf`, so the desk names
-the board's moment and light from the same ladder: a label and sub-line in
+the board's moment and light from the same ladder, and the match headline and
+clock from the status lines: a label and sub-line in
 canon words, the running countdown (`{ until, label }`: arm delay, answer
 window, buzzers, picking or guessing closing, a match starting or ending),
 what was heard, how many players are connected, and the desk question split
 into read and unread text, with whether its answer is on the board yet. It
 skips the board's typing and penalty dwell (settled, and retired for a
 penalty), and shows no countdown for the hold, which `State` does not time.
+
+`shared/cue.ts` (`cueOf`) is beside `shared/legality.ts` and answers the
+desk's other question: for every state of the night, the one step that moves
+it forward (`primary`), the room's action when the host has none (`wait`), the
+other legal steps (`also`), and in a minigame's ready phase who has not
+readied (`unready`). Each step carries the exact message the desk sends and,
+from `refuses`, the reason the server would refuse it, so the desk dims a
+button and says why before a press. It never decides legality itself:
+`refuses(startMinigame)` asks each minigame's start rule (`START_RULES`, the
+same functions the definitions' `startable` hooks use; Sketch adds its word
+count, which only the server knows). The desk lights the button the cue
+names and no other; `STEP_KEYS` maps step ids to today's keys as data, and key
+handling does not read it. `willSeat` (whether the duel vote has a pair) lives
+there because the cue, the board and the duel panel all ask it.
 
 The wall also carries what the board's lighting and clock need, so the board
 never branches on moments for them: `Wall.light` (`lightOf`) is one of eight

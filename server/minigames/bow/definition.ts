@@ -46,6 +46,11 @@ export const bow: MinigameDefinition<BowWorld> = {
     return { player: projectPlayer(world.players[playerId], clock), trajectory: sampleBowTrajectory(world, playerId, 18) }
   },
   results: bowResults,
+  hostStatus(world) {
+    const best = Object.values(world.players).sort((a, b) => b.score - a.score)[0]
+    if (!best?.score) return [{ text: 'No hits yet', role: 'headline' }]
+    return [{ text: `leads · ${best.score} points`, players: [best.id], role: 'headline' }]
+  },
   hostRows: (world) => Object.values(world.players).map((player) =>
     ({ players: [player.id], score: player.score, ...(player.shots === 0 ? { word: 'no shot' } : {}) })),
 }

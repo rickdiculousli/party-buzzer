@@ -342,9 +342,8 @@ try {
     act({ a: 'prepareMinigame', id: 'ink', options: {} })
     await sleep(600)
     await tab('play')
-    await click('Start match')
     await sleep(500)
-    await shot('ink-start-refused', 'Phantom Ink: Start match with nobody on a side')
+    await shot('ink-start-refused', 'Phantom Ink: Start match dimmed with nobody on a side, the reason under it')
     await settle()
   })
 

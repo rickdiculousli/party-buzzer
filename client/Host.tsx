@@ -13,6 +13,8 @@ import { MINIGAMES } from './minigames.tsx'
 import { MINIGAME_CATALOG } from './minigame-info.ts'
 import { HostSound } from './HostSound.tsx'
 import { DeskWall } from './DeskWall.tsx'
+import { cueOf, type Cue } from '../shared/cue.ts'
+import { deskBoardOf } from '../shared/desk.ts'
 import { setMix } from './sound.ts'
 
 const TABS = ['play', 'games', 'players'] as const
@@ -45,16 +47,20 @@ function MatchRows({ state, rows }: { state: State; rows: HostRow[] }) {
   </ol>
 }
 
-function MatchDesk({ state, act, now, frame }: {
+function MatchDesk({ state, act, now, frame, cue }: {
   state: State
   act: (action: HostAction) => void
   now: () => number
   frame: MinigameFrame | null
+  cue: Cue
 }) {
   const session = state.minigame!
   const game = MINIGAMES[session.id]
   const remaining = session.endsAt ? Math.max(0, Math.ceil((session.endsAt - now()) / 1000)) : session.options.durationSec
-  const close = <button class="btn" onClick={() => act({ a: 'closeMinigame' })}>Close {game.name}</button>
+  const lit = (id: string) => cue.primary?.id === id
+  const refusal = cue.primary?.refusal
+  const headline = deskBoardOf(state, false).headline
+  const close = <button class={lit('scores') ? 'btn btn--primary' : 'btn'} onClick={() => act({ a: 'closeMinigame' })}>Close {game.name}</button>
   return <>
     <section class="bow-host__panel">
       <p class="eyebrow">Match control</p>
@@ -64,18 +70,21 @@ function MatchDesk({ state, act, now, frame }: {
       {session.phase === 'ready' && game.picksTeams && <p class="muted">Players pick sides on their phones.</p>}
       {session.phase === 'ready' && session.id !== 'poker' && <p class="muted readout">{readyCount(state)} of {state.players.filter((p) => p.connected).length} ready</p>}
       <p class="muted">{session.participants.length} players in this match</p>
-      {session.status?.map((line) => <p key={line.text}>
+      {headline && <p class="host__headline">{headline}</p>}
+      {session.status?.filter((line) => line.role !== 'headline').map((line) => <p key={line.text}>
         {line.text}{line.until !== undefined && <> · <span class="readout">{clockLeft(line.until - now())}</span></>}
       </p>)}
       {session.phase === 'ready' && <div class="host__minor">
-        <button class="btn btn--major btn--primary" onClick={() => act({ a: 'startMinigame' })}>
+        <button class={lit('start') ? 'btn btn--major btn--primary' : 'btn btn--major'} disabled={!!refusal} onClick={() => act({ a: 'startMinigame' })}>
           {session.checkpoint ? `Resume from ${session.checkpoint.label}` : 'Start match'}
         </button>
         {close}
       </div>}
+      {session.phase === 'ready' && refusal && <p class="muted host__note">{REFUSAL_TEXT[refusal]}</p>}
+      {session.phase === 'ready' && cue.unready.length > 0 && <p class="muted host__note">Not ready: {cue.unready.join(', ')}</p>}
       {(session.phase === 'countdown' || session.phase === 'playing') && frame?.role === 'host' && frame.matchId === session.matchId && frame.rows.length > 0 &&
         <MatchRows state={state} rows={frame.rows} />}
-      {(session.phase === 'countdown' || session.phase === 'playing') && <button class="btn btn--major btn--no" onClick={() => act({ a: 'cancelMinigame' })}>Cancel match</button>}
+      {(session.phase === 'countdown' || session.phase === 'playing') && <button class="btn" onClick={() => act({ a: 'cancelMinigame' })}>Cancel match</button>}
       {session.phase === 'results' && <>
         <ol class="host__order">
           {[...session.results ?? []].sort((a, b) => (a.place ?? 0) - (b.place ?? 0)).map((result) => <li key={result.playerId} class="row">
@@ -84,7 +93,7 @@ function MatchDesk({ state, act, now, frame }: {
           </li>)}
         </ol>
         <div class="host__minor">
-          <button class="btn btn--primary" onClick={() => act({ a: 'cancelMinigame' })}>Play again</button>
+          <button class="btn" onClick={() => act({ a: 'cancelMinigame' })}>Play again</button>
           {close}
         </div>
       </>}
@@ -262,6 +271,7 @@ export function Host() {
   if (!state) return <main class="host"><p class="muted">Connecting…</p></main>
 
   const undoNext = state.desk?.undo[0]
+  const cue = cueOf(state, { open, now: now() })
   const nowLabel = state.minigame
     ? `${MINIGAMES[state.minigame.id].name} · ${state.minigame.phase}`
     : `${state.games.find((g) => g.id === state.game.id)?.name ?? 'Quiz'} · ${state.round.phase}`
@@ -296,8 +306,8 @@ export function Host() {
       {tab === 'players' && <HostPlayers state={state} act={act} />}
       {tab === 'play' && <DeskWall state={state} now={now} open={open} />}
       {tab === 'play' && (state.minigame
-        ? <MatchDesk state={state} act={act} now={now} frame={minigameFrame} />
-        : <QuizDesk state={state} act={act} fire={fire} open={open} upNext={upNext}
+        ? <MatchDesk state={state} act={act} now={now} frame={minigameFrame} cue={cue} />
+        : <QuizDesk state={state} act={act} fire={fire} open={open} upNext={upNext} cue={cue}
             judgeableRef={judgeableRef} reopenableRef={reopenableRef} />)}
     </main>
   )
@@ -335,8 +345,9 @@ function TypedClue({ state, fire }: { state: State; fire: (a: string, data?: unk
   )
 }
 
-function QuizDesk({ state, act, fire, open, upNext, judgeableRef, reopenableRef }: {
+function QuizDesk({ state, act, fire, open, upNext, cue, judgeableRef, reopenableRef }: {
   state: State
+  cue: Cue
   act: (action: HostAction) => void
   fire: (a: string, data?: unknown) => void
   open: boolean
@@ -358,6 +369,8 @@ function QuizDesk({ state, act, fire, open, upNext, judgeableRef, reopenableRef 
   const notes = notesFor(moment, { leader: !!leader, scored })
   const judgeReason = judgeable ? null : notes.judge
   const armNote = notes.arm
+  const lit = (...ids: string[]) => !!cue.primary && ids.includes(cue.primary.id)
+  const cueNote = cue.primary?.refusal ? REFUSAL_TEXT[cue.primary.refusal] : null
 
   const setlist = !!state.setlist
   const block = state.setlist?.blocks[state.setlist.at]
@@ -371,7 +384,7 @@ function QuizDesk({ state, act, fire, open, upNext, judgeableRef, reopenableRef 
 
   return (
     <>
-      <ArrivalHost state={state} act={act} />
+      <ArrivalHost state={state} act={act} cue={cue} />
       <div class="host__bar">
         {state.game.status && (
           <span class={state.game.status.tone === 'inactive' ? 'chip chip--barred' : 'chip chip--data'}>
@@ -442,7 +455,7 @@ function QuizDesk({ state, act, fire, open, upNext, judgeableRef, reopenableRef 
         {upNext ? (
           <div class="host__controls">
             <button
-              class="btn btn--major btn--primary"
+              class={lit('openMatch') ? 'btn btn--major btn--primary' : 'btn btn--major'}
               onClick={() => act({ a: 'prepareMinigame', id: upNext, options: block?.options ?? {} })}
               disabled={introBlocked}
             >
@@ -459,15 +472,15 @@ function QuizDesk({ state, act, fire, open, upNext, judgeableRef, reopenableRef 
           <span class="host__up-name">{leader?.name ?? '—'}</span>
         </p>
         <div class="host__controls">
-          <button class="btn btn--major btn--primary" onClick={() => act({ a: 'arm' })} disabled={(open && !missed) || !!armRefusal}>
+          <button class={lit('arm', 'redo', 'revive') ? 'btn btn--major btn--primary' : 'btn btn--major'} onClick={() => act({ a: 'arm' })} disabled={(open && !missed) || !!armRefusal}>
             {open && !missed ? 'Buzzers open' : 'Arm'}<span class="key">{missed ? 'Shift' : 'Space'}</span>
           </button>
           {reopenable ? (
-            <button class="btn btn--major btn--go" onClick={() => act({ a: 'rebound' })}>
+            <button class="btn btn--major" onClick={() => act({ a: 'rebound' })}>
               Reopen now<span class="key">R</span>
             </button>
           ) : (
-            <button class="btn btn--major btn--go" onClick={() => act({ a: 'correct' })} disabled={!judgeable}>
+            <button class={lit('correct') ? 'btn btn--major btn--go' : 'btn btn--major'} onClick={() => act({ a: 'correct' })} disabled={!judgeable}>
               Correct<span class="key">Space</span>
             </button>
           )}
@@ -482,12 +495,13 @@ function QuizDesk({ state, act, fire, open, upNext, judgeableRef, reopenableRef 
         <div class="host__notes">
           {judgeReason && <p class="muted host__note">{judgeReason}</p>}
           {armNote && !scoreless && <p class="muted host__note">{armNote}</p>}
+          {cueNote && cueNote !== armNote && <p class="muted host__note">{cueNote}</p>}
         </div>
         <div class="host__minor" style={{ marginTop: 'var(--s3)' }}>
           {!scoreless && <button class="btn" onClick={() => act({ a: 'wrong', neg: 0 })} disabled={!judgeable}>
             Wrong, no penalty
           </button>}
-          {(!scoreless || setlist) && <button class="btn" onClick={() => act({ a: 'next' })}>
+          {(!scoreless || setlist) && <button class={lit('next') ? 'btn btn--primary' : 'btn'} onClick={() => act({ a: 'next' })}>
             Next question<span class="key">N</span>
           </button>}
           {moment === 'choice:picking' && (
@@ -524,7 +538,7 @@ function QuizDesk({ state, act, fire, open, upNext, judgeableRef, reopenableRef 
               </button>
             ) : !(state.reading?.rendering && !setlist) && (
               <>
-                <button class="btn btn--primary" disabled={!readable || !!readNote} onClick={() => fire('read')}>
+                <button class={lit('read') ? 'btn btn--primary' : 'btn'} disabled={!readable || !!readNote} onClick={() => fire('read')}>
                   Read
                 </button>
                 {readNote && <span class="muted">{readNote}</span>}
@@ -605,7 +619,7 @@ function QuizDesk({ state, act, fire, open, upNext, judgeableRef, reopenableRef 
         )}
       </section>}
 
-      {!scoreless && <DuelPanel state={state} act={act} />}
+      {!scoreless && <DuelPanel state={state} act={act} seatLit={cue.primary?.id === 'seat'} />}
       </>}
     </>
   )

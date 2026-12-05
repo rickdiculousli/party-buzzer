@@ -1,0 +1,107 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { cueOf } from './cue.ts'
+import { room } from './fixtures.ts'
+import type { State } from './protocol.ts'
+
+const armed = (s: State) => {
+  s.round = { ...s.round, questionId: 'q', attemptId: 't', phase: 'ARMED', armedAt: 5000, played: true }
+}
+const locked = (s: State) => {
+  armed(s)
+  s.round.phase = 'LOCKED'
+  s.round.order = [{ playerId: 'a', name: 'Ada', at: 5100, deltaMs: 0 }]
+}
+const empty = (s: State) => {
+  s.players = []
+  s.scores = {}
+}
+const block = (game: string, pack?: string) => ({ game, options: {}, count: 3, ...(pack && { pack }) })
+const voteDuel = (s: State) => {
+  s.duelRules = [{ id: 'vote', name: 'Room votes', entry: 'vote', resolve: 'votes' }]
+  s.duel = { rule: 'vote', pool: [], missed: [] }
+}
+const match = (phase: 'ready' | 'countdown' | 'playing' | 'results', id: 'ink' | 'tug' = 'tug') => (s: State) => {
+  s.minigame = { id, matchId: 'm', phase, options: { durationSec: 30, seed: 1 }, participants: [], lobby: { teams: {}, volunteers: [], ready: [] } }
+}
+
+type Want = { primary?: string; wait: boolean; also: string[]; refusal?: string; closed?: true }
+const ROWS: [string, (s: State) => void, Want][] = [
+  ['first run', empty, { primary: 'openLobby', wait: false, also: ['arm'] }],
+  ['lobby open', (s) => { empty(s); s.arrival = { kind: 'lobby', id: 'l', testedPlayerIds: [] } }, { primary: 'closeLobby', wait: false, also: [] }],
+  ['quiz title card', (s) => {
+    s.setlist = { blocks: [block('trivia', 'p.txt')], at: 0, done: 0 }
+    s.arrival = { kind: 'introduction', id: 'i', blockAt: 0, blockKey: 'k' }
+  }, { primary: 'continue', wait: false, also: [] }],
+  ['idle, a pack ready', (s) => { s.reading = { pack: 'p.txt', qIndex: 0, qTotal: 3, fragIndex: 0, fragTotal: 0, paused: false } }, { primary: 'read', wait: false, also: ['arm'] }],
+  ['idle, no pack', () => {}, { primary: 'arm', wait: false, also: [] }],
+  ['arm delay', armed, { wait: true, also: [], closed: true }],
+  ['buzzers open', (s) => { armed(s) }, { wait: true, also: ['timeUp'] }],
+  ['reader running, buzzers open', (s) => { armed(s); s.readingActive = true }, { wait: true, also: ['timeUp'] }],
+  ['judging', locked, { primary: 'correct', wait: false, also: ['wrong', 'wrongFree', 'skip'] }],
+  ['after a verdict', (s) => { locked(s); s.round.phase = 'IDLE'; s.round.award = { name: 'Ada', points: 200 } }, { primary: 'next', wait: false, also: ['redo'] }],
+  ['a miss held', (s) => {
+    locked(s)
+    s.round.held = true
+    s.round.order = []
+    s.round.award = { name: 'Ada', points: -200, penalty: true }
+  }, { wait: true, also: ['rebound', 'timeUp'] }],
+  ['rebound open', (s) => {
+    armed(s)
+    s.round.lockedOut = ['a']
+    s.round.award = { name: 'Ada', points: -200, penalty: true }
+  }, { wait: true, also: ['timeUp'] }],
+  ['choice picking', (s) => { armed(s); s.round.kind = 'choice'; s.round.choices = ['x', 'y'] }, { wait: true, also: ['closePicking'] }],
+  ['closest guessing', (s) => { armed(s); s.round.kind = 'closest'; s.round.guessing = { closesAt: 9000 } }, { wait: true, also: ['closeGuessing'] }],
+  ['duel nominating, no pair', voteDuel, { primary: 'arm', wait: false, also: ['cancelDuel'], refusal: 'duel-nominating' }],
+  ['duel nominating, a pair leads', (s) => {
+    voteDuel(s)
+    s.players[1].connected = true
+    s.duel!.pool = [{ playerId: 'a', votes: ['b'], in: true }, { playerId: 'b', votes: ['a'], in: true }]
+  }, { primary: 'seat', wait: false, also: ['cancelDuel'] }],
+  ['duel seated', (s) => { voteDuel(s); s.duel!.seated = ['a', 'b'] }, { primary: 'arm', wait: false, also: [] }],
+  ['duel dead', (s) => { voteDuel(s); s.duel!.seated = ['a', 'b']; armed(s); s.round.buzzable = [] }, { primary: 'next', wait: false, also: ['revive', 'cancelDuel'] }],
+  ['minigame block up next', (s) => { s.setlist = { blocks: [block('tug')], at: 0, done: 0 } }, { primary: 'openMatch', wait: false, also: [] }],
+  ['minigame ready', (s) => { s.players[1].connected = true; match('ready')(s) }, { primary: 'start', wait: false, also: ['closeMatch'] }],
+  ['Phantom Ink ready, a player on no side', match('ready', 'ink'), { primary: 'start', wait: false, also: ['closeMatch'], refusal: 'unpicked' }],
+  ['countdown', match('countdown'), { wait: true, also: ['cancelMatch'] }],
+  ['playing', match('playing'), { wait: true, also: ['cancelMatch'] }],
+  ['results', match('results'), { primary: 'scores', wait: false, also: ['again'] }],
+  ['night complete', (s) => { s.setlist = { blocks: [block('trivia')], at: 1, done: 0, spentAt: 0 } }, { wait: false, also: ['newNight', 'keepPlaying'] }],
+]
+
+for (const [name, set, want] of ROWS) {
+  test(`cue: ${name}`, () => {
+    const s = room()
+    set(s)
+    const c = cueOf(s, { open: !want.closed, now: 1_000_000 })
+    assert.equal(c.primary?.id, want.primary)
+    assert.equal(!!c.wait, want.wait)
+    assert.deepEqual(c.also.map((step) => step.id), want.also)
+    assert.equal(c.primary?.refusal, want.refusal)
+  })
+}
+
+test('cue: a running finale is a wait', () => {
+  const s = room()
+  s.setlist = { blocks: [block('trivia')], at: 1, done: 0, spentAt: 0 }
+  const c = cueOf(s, { now: 100 })
+  assert.ok(c.wait)
+  assert.equal(c.primary, undefined)
+})
+
+test('cue: the ready phase names who has not readied', () => {
+  const s = room()
+  s.players.push({ id: 'c', name: 'Cy', connected: true })
+  match('ready')(s)
+  s.minigame!.lobby!.ready = ['a']
+  assert.deepEqual(cueOf(s).unready, ['Cy'])
+})
+
+test('cue: each step carries the message the desk sends', () => {
+  const s = room()
+  locked(s)
+  const c = cueOf(s)
+  assert.deepEqual(c.primary?.action, { t: 'host', action: { a: 'correct' } })
+  assert.deepEqual(c.also[0].action, { t: 'host', action: { a: 'wrong', neg: 200 } })
+})

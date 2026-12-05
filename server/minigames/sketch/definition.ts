@@ -1,6 +1,7 @@
 import { validPoints } from '../../../shared/protocol.ts'
 import type { PlayerId, SketchCorrect, SketchPrivate, SketchShared } from '../../../shared/protocol.ts'
 import type { Clock, MinigameDefinition } from '../definition.ts'
+import { START_RULES } from '../../../shared/legality.ts'
 import { blanks } from './match.ts'
 import { CHOICES, SKETCH_WORDS_PATH, loadSketchWords } from './words.ts'
 import {
@@ -65,9 +66,8 @@ export function makeSketch(load: () => string[] | null, rand: () => number = Mat
       words = loaded
       return null
     },
-    startable(_lobby, connected) {
-      if (connected.length < 2) return 'too-few-players'
-      return words.length < CHOICES * connected.length ? 'sketch-words' : null
+    startable(lobby, connected) {
+      return START_RULES.sketch!(lobby, connected) ?? (words.length < CHOICES * connected.length ? 'sketch-words' : null)
     },
     create(_seed, participants, options) {
       return { world: createSketchWorld({ rand, words, participants, drawSec: options.drawSec, drawers: options.drawers }) }
@@ -96,6 +96,15 @@ export function makeSketch(load: () => string[] | null, rand: () => number = Mat
       return mine && { ...shared(world, clock), ...mine }
     },
     results: sketchResults,
+    hostStatus(world, clock) {
+      const drawer = drawerOf(world)
+      const turn = `turn ${Math.min(world.turn, world.order.length - 1) + 1} of ${world.order.length}`
+      if (world.step === 'over' || !drawer) return [{ text: 'Sketch over', role: 'headline' }]
+      return [
+        { text: `${world.step === 'choosing' ? 'choosing a word' : world.step === 'reveal' ? 'drew it' : 'drawing'} · ${turn}`, players: [drawer], role: 'headline' },
+        ...(world.step === 'drawing' ? [{ text: 'Turn clock', until: clock(world.stepEnds * STEP_MS), role: 'clock' as const }] : []),
+      ]
+    },
     hostRows(world) {
       const drawer = drawerOf(world)
       return world.participants.map((id) => {

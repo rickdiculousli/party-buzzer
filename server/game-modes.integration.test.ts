@@ -23,7 +23,7 @@ test('a quizbowl round: power bonus, fragments on the board but never on phones'
     assert.equal(host.last.game.id, 'quizbowl')
     assert.equal(host.last.game.options.powerBonus, 50, 'options ride the state')
     assert.ok(host.last.games.some((g) => g.id === 'quizbowl'), 'the catalog rides too')
-    assert.deepEqual(host.last.game.status, { label: 'Power open', tone: 'active' })
+    assert.deepEqual(host.last.game.status, { label: 'Power open', tone: 'active', headline: 'Power open · correct buzz worth 150' })
     await board.until((s) => s.game.id === 'quizbowl', 'quizbowl on the board')
     await amy.until((s) => s.game.id === 'quizbowl', 'quizbowl on Amy’s phone')
     assert.equal(board.last.game.status, undefined, 'mode status is host-only')
@@ -44,7 +44,7 @@ test('a quizbowl round: power bonus, fragments on the board but never on phones'
     host.send({ t: 'act', act: 'powerEnds' })
     await host.until((s) => s.game.status?.label === 'Power ended', 'power to end')
     await host.until((s) => s.round.phase === 'LOCKED', 'the window to close')
-    assert.deepEqual(host.last.game.status, { label: 'Power ended', tone: 'inactive' })
+    assert.deepEqual(host.last.game.status, { label: 'Power ended', tone: 'inactive', headline: 'Power ended · correct buzz worth 200' })
 
     await host.request({ t: 'host', action: { a: 'correct' } })
     assert.equal(host.last.scores[amy.playerId], 250, '200 + the 50 power bonus')

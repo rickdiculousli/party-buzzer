@@ -1852,7 +1852,8 @@ rebound, two value steps taken back by one Z, a stall), `choice`, `duel` (Space
 pressed while the duel has no pair, votes, seating, a faceoff), `players`
 (remove, Z on the Players tab, the roster's own Undo line, a removed player's
 buzz, teams),
-`read`, `refused` (a start the server refuses), `bow` (launched by hand from
+`read`, `refused` (a start the server would refuse, dimmed with its reason
+before a press), `bow` (launched by hand from
 Games), `tug`, `tank`, `sketch`, `ink`, `poker`, `setlist` (build, load, run
 to the finale).
 

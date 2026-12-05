@@ -1,0 +1,77 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mulberry32 } from './bow/world.ts'
+import { bow } from './bow/definition.ts'
+import { tank } from './tank/definition.ts'
+import { tug } from './tug/definition.ts'
+import { poker } from './poker/definition.ts'
+import { makeSketch } from './sketch/definition.ts'
+import { makeInk } from './ink/definition.ts'
+import { CARDS } from './ink/fixtures.ts'
+import type { HostStatusLine } from '../../shared/protocol.ts'
+
+const clock = (ms: number) => 1_000 + ms
+const lobby = () => ({ teams: {}, volunteers: [], ready: [] })
+const headline = (lines: HostStatusLine[]) => {
+  const heads = lines.filter((line) => line.role === 'headline')
+  assert.equal(heads.length, 1, 'one headline')
+  const words = [heads[0].players?.join(' & '), heads[0].text].filter(Boolean).join(' ')
+  assert.ok(words.length <= 48, `${words} fits the desk`)
+  return heads[0]
+}
+
+test('tug: level, then the side ahead', () => {
+  const { world } = tug.create(1, ['a', 'b'], { durationSec: 30, value: 100 }, lobby())
+  assert.equal(headline(tug.hostStatus!(world, clock)).text, 'Level')
+  world.flag = 0.4
+  assert.equal(headline(tug.hostStatus!(world, clock)).text, `${world.sides[1].name} ahead`)
+})
+
+test('bow: who leads and on what', () => {
+  const { world } = bow.create(1, ['a', 'b'], { reloadMs: 100 }, lobby())
+  assert.equal(headline(bow.hostStatus!(world, clock)).text, 'No hits yet')
+  world.players.b.score = 3
+  assert.deepEqual(headline(bow.hostStatus!(world, clock)), { text: 'leads · 3 points', players: ['b'], role: 'headline' })
+})
+
+test('tank: which crew leads and the score', () => {
+  const { world } = tank.create(1, ['a', 'b', 'c', 'd'], { durationSec: 40 }, lobby())
+  assert.equal(headline(tank.hostStatus!(world, clock)).text, 'Level · 0')
+  world.tanks[1].score = 2
+  const head = headline(tank.hostStatus!(world, clock))
+  assert.equal(head.text, 'lead 2–0')
+  assert.deepEqual(head.players, [...new Set([world.tanks[1].crew.driver, world.tanks[1].crew.gunner])])
+})
+
+test('sketch: who is drawing and which turn, with the turn clock', () => {
+  const sketch = makeSketch(() => ['banana', 'cherry', 'dragon', 'eggplant', 'fennel', 'grapes'], mulberry32(1))
+  assert.equal(sketch.prepare!(), null)
+  const { world } = sketch.create(0, ['a', 'b'], { drawSec: 30, drawers: 0 }, lobby())
+  const lines = sketch.hostStatus!(world, clock)
+  const head = headline(lines)
+  assert.match(head.text, /^choosing a word · turn 1 of 2$/)
+  assert.equal(head.players?.length, 1)
+  world.step = 'drawing'
+  assert.ok(sketch.hostStatus!(world, clock).some((line) => line.role === 'clock' && line.until !== undefined))
+})
+
+test('ink: which team is up and what it is doing', () => {
+  const ink = makeInk(() => CARDS, mulberry32(5))
+  assert.equal(ink.prepare?.(), null)
+  const teams = { sw: 'sun', s1: 'sun', mw: 'moon', m1: 'moon' } as const
+  const { world } = ink.create(1, ['m1', 'mw', 's1', 'sw'], {}, { teams: { ...teams }, volunteers: ['sw', 'mw'], ready: [] })
+  assert.equal(headline(ink.hostStatus!(world, clock)).text, 'Writers choosing their cards')
+  world.step = { at: 'guess', holder: null }
+  assert.equal(headline(ink.hostStatus!(world, clock)).text, `${world.turn === 'sun' ? 'Sun' : 'Moon'} up · guessing`)
+  world.step = { at: 'over', winner: 'moon' }
+  assert.equal(headline(ink.hostStatus!(world, clock)).text, 'Moon won')
+})
+
+test('poker: whose turn and the pot, with the blinds as the clock', () => {
+  const { world } = poker.create(1, ['a', 'b', 'c'], { stack: 1500, bigBlind: 20, levelMin: 10, shotSec: 30 }, lobby())
+  const lines = poker.hostStatus!(world, clock)
+  const head = headline(lines)
+  assert.match(head.text, /pot \d+$/)
+  assert.equal(lines.filter((line) => line.role === 'clock').length, 1)
+  assert.ok(lines.some((line) => line.text.startsWith('Hand ')), 'the hand line stays')
+})
