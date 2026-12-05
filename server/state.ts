@@ -277,14 +277,19 @@ function mutateHostAction(state: State, action: HostAction): void {
       round.value = action.value
       return
 
-    case 'settleChoice':
+    case 'settleChoice': {
+      const paid: Record<string, number> = {}
       for (const [playerId, pick] of Object.entries(round.picks ?? {})) {
-        if (pick === action.correct) bump(state, scoreKey(state, playerId), round.value)
+        if (pick !== action.correct) continue
+        bump(state, scoreKey(state, playerId), round.value)
+        paid[playerId] = round.value
       }
+      round.paid = paid
       round.correct = action.correct
-      round.rightPicks = Object.values(round.picks ?? {}).filter((p) => p === action.correct).length
+      round.rightPicks = Object.keys(paid).length
       round.phase = 'IDLE'
       return
+    }
 
     case 'settleClosest': {
       const paid = closestAwards(round.guesses ?? {}, action.truth, round.value)

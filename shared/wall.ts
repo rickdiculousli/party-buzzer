@@ -422,11 +422,8 @@ export function revealTimes(r: Round): { lightAt: number; doneAt: number } | nul
 
 export function scoresBeforeReveal(state: State): Record<ScoreKey, number> {
   const r = state.round
-  const paid = r.kind === 'choice' && r.correct !== undefined
-    ? Object.entries(r.picks ?? {}).filter(([, p]) => p === r.correct).map(([id]) => [id, r.value] as const)
-    : Object.entries(r.paid ?? {})
   const scores = { ...state.scores }
-  for (const [id, points] of paid) {
+  for (const [id, points] of Object.entries(r.paid ?? {})) {
     const key = scoreKey(state, id)
     scores[key] = (scores[key] ?? 0) - points
   }

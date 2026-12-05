@@ -643,8 +643,9 @@ question's options after the question is read, reads them, publishes
 `closesAt` when that clip ends, and waits for every eligible picker
 (`shared/choice.ts`), the deadline, or the host's `closeChoice`. It then
 dispatches `settleChoice`, which pays every right pick without calling the
-mode's scoring hooks and records how many were right (`rightPicks`), a count
-a phone may see where it may not see the picks. The round stays `ARMED` while picking and never passes
+mode's scoring hooks and records what it paid (`paid`, as a closest question
+does) and how many were right (`rightPicks`), which a phone may see where it
+may not see the picks. The round stays `ARMED` while picking and never passes
 through `COLLECTING` or `LOCKED`. Phones submit a `pick` act; `viewFor` redacts
 `picks` to the viewer's own and sends shown and choice text regardless of the
 mirror.

@@ -398,7 +398,8 @@ export function Choices({ c, call, times, now, colorOf }: { c: ChoiceWall; call:
     const head = root?.querySelector<HTMLElement>('.call__headline')
     const tag = head?.querySelector<HTMLElement>('.call__tag')
     const option = root?.querySelector<HTMLElement>('.board__choice.is-right .choice__option')
-    if (!root || !head || !tag || !option) return
+    const tile = root?.querySelector<HTMLElement>('.board__choice.is-right .choice__letter')
+    if (!root || !head || !tag || !option || !tile) return
     const at = (el: HTMLElement) => {
       let x = 0
       let y = 0
@@ -415,10 +416,20 @@ export function Choices({ c, call, times, now, colorOf }: { c: ChoiceWall; call:
     const t = at(tag)
     const to = { x: t.x + tag.offsetWidth / 2 + parseFloat(css(tag).marginRight), y: t.y }
     const h = at(head)
+    const s = parseFloat(css(option).fontSize) / parseFloat(css(head).fontSize)
     head.style.setProperty('--travel-x', `${from.x - to.x}px`)
     head.style.setProperty('--travel-y', `${from.y - to.y}px`)
-    head.style.setProperty('--travel-s', `${parseFloat(css(option).fontSize) / parseFloat(css(head).fontSize)}`)
+    head.style.setProperty('--travel-s', `${s}`)
     head.style.transformOrigin = `calc(50% + ${to.x - h.x}px) calc(50% + ${to.y - h.y}px)`
+    const k = parseFloat(css(tile).fontSize) / parseFloat(css(tag).fontSize) / s
+    const l = at(tile)
+    tag.style.setProperty('--tag-x', `${(l.x - from.x) / s - (t.x - to.x)}px`)
+    tag.style.setProperty('--tag-y', `${(l.y - from.y) / s - (t.y - to.y)}px`)
+    tag.style.setProperty('--tag-s', `${k}`)
+    tag.style.setProperty('--tag-bx', `${tile.offsetWidth / (tag.offsetWidth * k * s)}`)
+    tag.style.setProperty('--tag-by', `${tile.offsetHeight / (tag.offsetHeight * k * s)}`)
+    const r = parseFloat(css(tile).borderTopLeftRadius)
+    tag.style.setProperty('--tag-r', `${r * tag.offsetWidth / tile.offsetWidth}px / ${r * tag.offsetHeight / tile.offsetHeight}px`)
   }, [revealed, c.correct])
   const ms = (n: number) => `${n}ms`
   const wrong = c.options.map((_, i) => i).filter((i) => i !== c.correct)
@@ -432,7 +443,8 @@ export function Choices({ c, call, times, now, colorOf }: { c: ChoiceWall; call:
         '--lit-at': ms(times.litAt),
         '--call-headline-at': ms(times.headlineAt),
         '--call-names-at': ms(times.namesAt),
-        '--call-step': ms(CHOICE_REVEAL.nameStepMs),
+        '--call-step': ms(times.stepMs),
+        '--call-rest-gap': ms(times.restAt - times.stampAt),
       } : undefined}
     >
       <div class={revealed ? 'board__status-row is-gone' : 'board__status-row'}>
@@ -666,7 +678,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const settled = preview?.settled ?? reveal.settled
   const retired = preview?.retired ?? reveal.retired
   const onSettled = preview ? undefined : reveal.onSettled
-  const hold = useRevealHold(state?.round, !preview && !reduced())
+  const hold = useRevealHold(state?.round, !preview && (!reduced() || state?.round.kind === 'closest'))
   const holding = preview ? preview.revealing : hold
   const scoresNow = state ? (holding ? scoresBeforeReveal(state) : state.scores) : {}
   const judged = useRef<State['scores'] | null>(null)

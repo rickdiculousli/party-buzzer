@@ -212,8 +212,9 @@ read as a control desk, and it gives tabular figures everywhere for free.
 On the board the split is by what the room does with the words. A sentence the
 room reads from the sofa (the lobby and introduction lines, the welcome line,
 a milestone, the answer, a standings name) is Big Shoulders at weight 500 to
-700. Mono stays for chips, labels and readouts: the status chips, the stakes,
-a score, a millisecond.
+700. Mono stays for chips, labels and readouts: the status chips, a question's
+stake chip, a score, a millisecond. A bill's stake is drama and is set as
+display type.
 
 There is no third face. If something needs a new one, it needs a new role, and
 it probably doesn't have one.
@@ -222,7 +223,7 @@ it probably doesn't have one.
 
 | Token | Size | Use |
 |---|---|---|
-| `--t-hero` | `clamp(4rem, 15vw, 14rem)` | Board only. The name, the call, the welcome sign (bounded by the wall's width so it stays on one line). |
+| `--t-hero` | `clamp(4rem, 15vw, 14rem)` | Board only. The name, the prompt, the welcome sign (bounded by the wall's width so it stays on one line). |
 | `--t-mega` | `clamp(2.5rem, 7vw, 6rem)` | Board titles: the lobby and introduction title, the next-question value, a recap name. |
 | `--t-xl` | `clamp(1.75rem, 3.4vw, 3rem)` | Board sentences: the question (1.25× on a choice or closest wall), the choice cells, the lobby and welcome lines, the stamp, the milestone; the answer at 0.8×. |
 | `--t-lg` | `1.5rem` | Section heads, host major buttons. |
@@ -1598,7 +1599,10 @@ its call: the lights go down to `standby` and the tungsten stamp "Nobody"
 verdict's award stamp sits, over the question while the reader's question is on
 the wall. Once the answer is shown it lands directly under the stamp as the
 call's headline in tungsten at hero scale, and the question steps up above the
-stamp, smaller and dim: question, stamp, answer, top to bottom. The stamp does
+stamp, smaller and dim: question, stamp, answer, top to bottom. A question
+that gives way to its answer, here or in a choice reveal, steps back one way:
+chalk at 0.8 of its size and 0.7 opacity (`--aside-scale`, `--aside-opacity`
+on `.board__wall`). The stamp does
 not move when the answer lands, because the middle lane keeps its verdict
 height (`.board__wall.is-dead`) and a two-line answer runs down from its top.
 Ready never shows over a dead question. One that dies after a miss shows the miss for its dwell first.
@@ -1634,15 +1638,15 @@ act from a hand-built object and its own `colorOf`. The wall's middle word
   (`fx-flip`) in place.
 - The **call** (`.call`) is one centred column for an act with no buzz hero:
   the headline (a brass letter tile and the thing that was right, as large as
-  two lines allow between 1.5 × `--t-xl` and `--t-hero`, and no taller than a
-  fifth of the screen; brass-lit under gold, tungsten when nobody had it), the
+  two lines allow between 1.5 × `--t-xl` and `--t-hero`, each line no taller
+  than a fifth of the screen, two lines at most; brass-lit under gold, tungsten when nobody had it), the
   names in chalk on their identity plates (at hero size when there is no
   headline, shrinking by count; under a headline `--t-mega` for up to four,
   stepping down so seven fit on one or two rows), the stamp
   (`.board__award`, tungsten `is-none` when nobody won) and the rest, who fell
   for what, in one chalk row of up to two lines. The parts arrive in that
   order, each on `animation-delay: var(--call-at)` built from
-  `--call-headline-at`, `--call-names-at` and `--call-step`, which a caller
+  `--call-headline-at`, `--call-names-at`, `--call-step` and `--call-rest-gap`, which a caller
   sets to retime them; under reduced motion they are all up at once.
 - On the quiz board a call never moves the hero: with a hero up, the award
   stamp reads the call's stamp. With no hero the call is the middle. A
@@ -1655,7 +1659,8 @@ act from a hand-built object and its own `colorOf`. The wall's middle word
   (`.has-late-answer`, `--dead-answer-at`); under reduced motion both are up at once. A reveal that lands its
   headline first, as a choice does, puts the stamp after it in the names'
   row, beside any names. A call may have a headline and no stamp, and a
-  stamp alone stands at `--t-mega`.
+  lone stamp stays at award size, so it does not change size when an answer
+  lands under it.
 - Words are not a face. The call's headline and a duel's names carry
   `data-rig-target`, so the beams end on them and the pool sits under them,
   and they keep their own glow with no wash behind them (`box-shadow: none`
@@ -1743,24 +1748,31 @@ phones, the light and the reader's dwell all read:
    somebody had it, tungsten when nobody did.
 2. The right option. It leaves its cell and travels to the middle of the
    band, growing into the call's headline (`--rate-even`) as the grid fades.
-   The right option turns uppercase when it lights, so the case never changes
-   at the hand-off; the headline starts at the option text's size and place,
-   its tag beside it standing in for the letter tile, and the cell's tile and
-   text go out the instant the headline appears, so there is one object; the gold light arrives on
+   The right option turns uppercase, heavy and glowing when it lights, so
+   case, weight and glow never change at the hand-off; the headline starts at
+   the option text's size and place, its tag starts on the letter tile's box
+   and narrows to its place beside the text over the travel, and the cell's
+   tile and text go out the instant the headline appears, so there is one
+   object; the gold light arrives on
    the landing, with the headline's flare and the award's confetti. The
-   question stays above it, stepping back to chalk at 0.85 scale. The
+   question stays above it and steps back as a dead question's does. The
    headline carries `data-rig-target`.
 3. The names. Whoever had it lands one by one under the headline on their
-   plates, then the stamp ("+400" for one, "+400 each" for several, the
-   tungsten "Nobody" for none), then the rest: each wrong option somebody
+   plates, 240 ms apart, closer for more than five so that all of them take
+   at most 1.2 s (`choiceTimes` returns the step), then the stamp one step
+   after the last name ("+400" for one, "+400 each" for several, the
+   tungsten "Nobody" for none), then, 480 ms after the stamp however many
+   names there were, the rest: each wrong option somebody
    picked, by its text without its letter ("Mercury: Sam, Bo"), with who picked it, then "No pick" and who did not. Then the frame
    holds still.
 
 The call hangs from the top of the grid's place (`.board__choices > .call`),
 so nothing above it moves. Under reduced motion every part is up at once in
 its final place. The standings, the milestone and the phones keep the old
-picture until the reveal has played (one reveal hold, `useRevealHold`, shared
-with the closest question): a phone shows its pick locked, or "Time's up ·
+picture until the reveal has played and 800 ms more, so the room reads the
+last line before they change (one reveal hold, `useRevealHold`, shared with
+the closest question; under reduced motion a choice reveal is up at once and
+holds nothing, while the closest line keeps its timing and its hold): a phone shows its pick locked, or "Time's up ·
 Watch the board", until then. Its moments are `choice:listening`, `choice:picking` and
 `choice:reveal`; there is no hero. The option box (`.choice__cell`,
 `.choice__letter`) is shared with the phone, which shows the same panels as its
@@ -1772,7 +1784,7 @@ as width, so a short board shrinks the grid rather than cropping it.
 and the autoplay buzz window (`Wall.countdown`). From five seconds the numeral
 comes forward, brighter each second with one heartbeat per second
 (`--count-beat-dur`, `--count-beat-amp`), and turns tally for 3, 2 and 1. The
-last seconds are a call to the room, like "Buzz", not a readout, which is why
+last seconds are a prompt to the room, like "Buzz", not a readout, which is why
 they may be warm and may beat; the measurement is the thin cyan rail
 (`.board__rail`), which drains across the wall's top edge on one CSS animation
 started from the time left when the countdown appeared, and is hidden under

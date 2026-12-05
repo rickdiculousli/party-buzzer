@@ -382,7 +382,7 @@ export const STAGE_SCENARIOS: Scenario[] = [
     id: 'stage-open',
     family: 'Stage',
     label: 'The open light breathes',
-    note: 'Standing by, then open: the wash goes tally, the call glows and the key and floor breathe slowly until somebody buzzes.',
+    note: 'Standing by, then open: the wash goes tally, the prompt glows and the key and floor breathe slowly until somebody buzzes.',
     subject: '.board',
     dials: [
       ms('--rig-breathe-dur', 'Breath', 8000),

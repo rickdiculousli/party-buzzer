@@ -75,7 +75,7 @@ export function Call({ call, colorOf }: { call: CallData; colorOf: ColorOf }) {
       </div>
       {!headline && stamp}
       {!!call.rest?.length && (
-        <p class="call__rest fx-rise" style={{ '--call-at': `calc(${nameAt(n)} + var(--_step) * 2)` }}>{call.rest.join(' · ')}</p>
+        <p class="call__rest fx-rise" style={{ '--call-at': `calc(${nameAt(n)} + var(--_rest-gap))` }}>{call.rest.join(' · ')}</p>
       )}
     </div>
   )

@@ -17,8 +17,9 @@ const who = (id: string) => ({ id, name: id[0].toUpperCase() + id.slice(1) })
 const ms = (name: string, label: string, max: number): Dial => ({ var: name, label, min: 0, max, step: 10, unit: 'ms' })
 const CALL_DIALS: Dial[] = [ms('--call-names-at', 'Names at', 3000), ms('--call-step', 'Name step', 1000)]
 
-function Wall({ light, beams, bill, above, mid, stakes, milestone, dead, late }: {
+function Wall({ light, chip, beams, bill, above, mid, stakes, milestone, dead, late, timing }: {
   light: Light
+  chip?: 'open' | 'standby'
   beams?: Rig['beams']
   bill?: BillData
   above?: ComponentChildren
@@ -27,16 +28,17 @@ function Wall({ light, beams, bill, above, mid, stakes, milestone, dead, late }:
   milestone?: string
   dead?: boolean
   late?: boolean
+  timing?: Record<string, string>
 }) {
   const rig = rigOf({ light, color: 'var(--id-5)', beams })
   return (
     <main class="board" {...rig} style={{ ...rig.style, height: 'auto', flex: 1, minHeight: 0 }}>
       <Stage />
-      <section class={dead ? `board__wall is-dead${late ? ' has-late-answer' : ''}` : 'board__wall'}>
+      <section class={dead ? `board__wall is-dead${late ? ' has-late-answer' : ''}` : 'board__wall'} style={timing}>
         <div class="board__status">
-          <span class="chip chip--armed">Standing by</span>
+          {chip === 'open' && <span class="chip chip--open">Open</span>}
+          {chip === 'standby' && <span class="chip chip--armed">Standing by</span>}
           <span class="chip">7 players</span>
-          <span class="chip chip--setlist">Question 3 of 10</span>
         </div>
         {bill && !bill.marquee && <Bill bill={bill} colorOf={colorOf} />}
         <div class="board__above">{above}</div>
@@ -70,9 +72,11 @@ const pair = (out?: 'ada') => <FaceOff pair={[RICK, out ? { ...ADA, out: true } 
 const stamp = (text: string, cls = '') => <p key={text} class={`board__award fx-anchor${cls}`}>{text}</p>
 
 function called(call: CallData, light: Light = call.tone === 'won' ? 'gold' : 'standby') {
+  const t = choiceTimes(PLANETS.length - 1, call.names.length)
   return (lead: boolean) => (
     <Wall
       light={lead ? 'standby' : light}
+      timing={{ '--call-names-at': `${t.namesAt - t.headlineAt}ms`, '--call-step': `${t.stepMs}ms`, '--call-rest-gap': `${t.restAt - t.stampAt}ms` }}
       above={<p class="board__question">Which planet has the shortest day?</p>}
       mid={!lead && <Call call={call} colorOf={colorOf} />}
     />
@@ -125,7 +129,6 @@ function ChoiceReveal({ lead, options, correct, picks }: { lead: boolean; option
       >
         <div class="board__status">
           <span class="chip">7 players</span>
-          <span class="chip chip--setlist">Question 3 of 10</span>
         </div>
         <div class="board__above" />
         <div class="board__mid"><p class="board__question">Which planet has the shortest day?</p></div>
@@ -207,6 +210,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     render: (lead) => (
       <Wall
         light="open"
+        chip="open"
         bill={lead ? DUEL : { ...DUEL, cast: [who('rick'), { ...who('ada'), out: true }], line: 'Rick may buzz' }}
         mid={<FaceOff pair={[who('rick'), who('ada')]} colorOf={colorOf} />}
       />
@@ -374,6 +378,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     render: (lead) => (
       <Wall
         light={lead ? 'spot' : 'red'}
+        chip={lead ? undefined : 'open'}
         bill={lead ? SEATED : ADA_OUT}
         above={!lead && stamp('−200', ' is-neg')}
         mid={<Hero name="Ada" tone={lead ? 'answering' : 'penalised'} color={colorOf('ada')} />}
@@ -390,6 +395,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     render: (lead) => (
       <Wall
         light={lead ? 'red' : 'open'}
+        chip="open"
         beams={lead ? undefined : split(false, true)}
         bill={lead ? ADA_OUT : { ...ADA_OUT, line: 'Rebound: Rick may buzz' }}
         above={lead && stamp('−200', ' is-neg')}
@@ -404,7 +410,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     note: 'Inside a live split, one beam snaps out with its fixture while the other holds: the same cut the rebound shows, played from the split.',
     subject: '.board',
     dials: [],
-    render: (lead) => <Wall light="open" beams={split(false, !lead)} bill={lead ? SEATED : ADA_OUT} mid={pair(lead ? undefined : 'ada')} />,
+    render: (lead) => <Wall light="open" chip="open" beams={split(false, !lead)} bill={lead ? SEATED : ADA_OUT} mid={pair(lead ? undefined : 'ada')} />,
   },
   {
     id: 'duel-win',

@@ -306,6 +306,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
   const revealed = structuredClone(picking)
   revealed.round.correct = 2
   revealed.round.rightPicks = 2
+  revealed.round.paid = { ada: 400, cy: 400 }
   revealed.round.phase = 'IDLE'
   revealed.scores = { ada: 1000, bo: 400, cy: 600, di: 0 }
 
@@ -313,6 +314,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
   revealedOne.round.picks = { ada: 2, bo: 3, cy: 0 }
   revealedOne.round.correct = 2
   revealedOne.round.rightPicks = 1
+  revealedOne.round.paid = { ada: 400 }
   revealedOne.round.phase = 'IDLE'
   revealedOne.scores = { ada: 1000, bo: 400, cy: 200, di: 0 }
 
@@ -323,6 +325,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
   revealedSeven.round.picks = Object.fromEntries(revealedSeven.players.map((p) => [p.id, 2]))
   revealedSeven.round.correct = 2
   revealedSeven.round.rightPicks = 7
+  revealedSeven.round.paid = Object.fromEntries(revealedSeven.players.map((p) => [p.id, 400]))
   revealedSeven.round.phase = 'IDLE'
   revealedSeven.scores = Object.fromEntries(revealedSeven.players.map((p) => [p.id, (picking.scores[p.id] ?? 0) + 400]))
 
@@ -333,6 +336,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
   revealedNobody.round.picks = { ada: 0, bo: 0, cy: 1 }
   revealedNobody.round.correct = 2
   revealedNobody.round.rightPicks = 0
+  revealedNobody.round.paid = {}
   revealedNobody.round.phase = 'IDLE'
 
   const guessing = question()

@@ -1193,7 +1193,8 @@ function revealed(picks: Record<string, number>, players: [string, string][] = [
   const s = choiceRoom()
   s.players = players.map(([id, name], i) => ({ id, name, hue: i, connected: true }))
   s.scores = Object.fromEntries(players.map(([id]) => [id, 0]))
-  s.round = { ...s.round, phase: 'IDLE', value: 400, choices: PLANETS, picks, correct: 1 }
+  const paid = Object.fromEntries(Object.entries(picks).filter(([, p]) => p === 1).map(([id]) => [id, 400]))
+  s.round = { ...s.round, phase: 'IDLE', value: 400, choices: PLANETS, picks, correct: 1, paid }
   return s
 }
 
@@ -1284,4 +1285,11 @@ test('the scores before a closest question paid', () => {
   s.scores = { red: 300, b: 100 }
   s.round = { ...s.round, kind: 'closest', paid: { a: 200, b: 100 } }
   assert.deepEqual(scoresBeforeReveal(s), { red: 100, b: 0 })
+})
+
+test('a phone holding a choice reveal takes back what the room was paid, not only its own pick', () => {
+  const s = revealed({ a: 1, b: 1 })
+  s.scores = { a: 400, b: 400 }
+  s.round.picks = { b: 1 }
+  assert.deepEqual(scoresBeforeReveal(s), { a: 0, b: 0 })
 })

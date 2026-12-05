@@ -13,12 +13,25 @@ test('the wrong options fall one at a time, then the right one is lit, travels a
 
 test('each name takes one step, and nobody right goes straight to the stamp', () => {
   const one = choiceTimes(3, 1)
+  const five = choiceTimes(3, 5)
   const seven = choiceTimes(3, 7)
   const none = choiceTimes(3, 0)
-  assert.equal(seven.stampAt - one.stampAt, 6 * CHOICE_REVEAL.nameStepMs)
+  assert.equal(one.stepMs, CHOICE_REVEAL.nameStepMs)
+  assert.equal(five.stampAt - five.namesAt, 5 * CHOICE_REVEAL.nameStepMs, 'five or fewer keep the full step')
+  assert.equal(seven.stampAt - seven.namesAt, 7 * seven.stepMs)
+  assert.equal(seven.restAt - seven.stampAt, one.restAt - one.stampAt, 'the last line keeps its gap after the stamp')
   assert.equal(none.stampAt, none.namesAt)
   assert.equal(one.lightAt, seven.lightAt, 'the names do not move the landing')
   assert.ok(none.doneAt < one.doneAt && one.doneAt < seven.doneAt)
+})
+
+test('a crowd of right names still lands the stamp within about 1.2 s', () => {
+  for (const names of [6, 7, 9, 12, 14, 30]) {
+    const t = choiceTimes(3, names)
+    assert.ok(t.stepMs < CHOICE_REVEAL.nameStepMs, `${names} names step faster`)
+    assert.ok(t.stampAt - t.namesAt <= CHOICE_REVEAL.namesMaxMs, `${names} names take at most 1.2 s`)
+    assert.ok(t.stampAt - t.namesAt > CHOICE_REVEAL.namesMaxMs - names, `${names} names use the whole 1.2 s`)
+  }
 })
 
 test('fewer options mean fewer falls and an earlier landing', () => {

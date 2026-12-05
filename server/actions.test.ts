@@ -152,6 +152,7 @@ test('settleChoice pays each right pick the value and costs a wrong pick nothing
   assert.equal(state.scores.bo, 300)
   assert.equal(state.scores.cy ?? 0, 0)
   assert.equal(state.round.correct, 1)
+  assert.deepEqual(state.round.paid, { ada: 300, bo: 300 }, 'what the reveal paid, for a phone that holds it')
   assert.equal(state.round.phase, 'IDLE')
   assert.equal(state.round.award, undefined, 'no hero, no stamp')
   assert.deepEqual(applyHostAction(state, { a: 'settleChoice', correct: 1 }), { status: 'refused', reason: 'no-choice' })
