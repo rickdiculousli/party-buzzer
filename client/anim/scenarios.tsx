@@ -7,8 +7,8 @@ import { bedIntensity, startBed, stopBed, type Bed, type Cue } from '../sound.ts
 import { FM, NUMERIC, PRODUCED, type Field } from '../cues.ts'
 import { Votes } from '../Votes.tsx'
 import { Spoken } from '../Spoken.tsx'
-import { Burst, CountUp, Glitch, Letters, useFlip } from '../fx.tsx'
-import { FaceOff, Finale, Standings } from '../Board.tsx'
+import { Burst, CountUp, Glitch, Letters } from '../fx.tsx'
+import { FaceOff, Finale } from '../Board.tsx'
 import { ClosestLine, closestStamp, closestStampDelay } from '../ClosestLine.tsx'
 import { formatNumber, lineScale, placeOn } from '../../shared/closest.ts'
 import { closestAwards } from '../../shared/scoring.ts'
@@ -244,28 +244,6 @@ function RevealScene({ lead }: { lead: boolean }) {
       <div class="board__below" />
       {!lead && <RevealStakes value={200} reveal={wall} now={now} />}
     </section>
-  )
-}
-
-const NIGHT = [
-  { key: 'ada', label: 'Ada', color: 'var(--id-1)', before: 300, after: 300 },
-  { key: 'cy', label: 'Cy', color: 'var(--id-6)', before: 200, after: 200 },
-  { key: 'dee', label: 'Dee', color: 'var(--id-2)', before: 180, after: 180 },
-  { key: 'nia', label: 'Nia', color: 'var(--id-4)', before: 140, after: 240 },
-  { key: 'bo', label: 'Bo', color: 'var(--id-3)', before: 90, after: 190 },
-]
-
-function MatchCloseScene({ paid }: { paid: boolean }) {
-  const list = useRef<HTMLOListElement>(null)
-  useFlip(list, () => {})
-  const rows = NIGHT.map((r) => ({ key: r.key, label: r.label, color: r.color, score: paid ? r.after : r.before })).sort((a, b) => b.score - a.score)
-  return (
-    <aside class="board__side" style={{ width: '22rem' }}>
-      <div class="board__standings">
-        <p class="eyebrow">Standings</p>
-        <Standings rows={rows} list={list} />
-      </div>
-    </aside>
   )
 }
 
@@ -961,21 +939,6 @@ export const SCENARIOS: Scenario[] = [
     render: (lead) => (
       <Stage mid={lead ? <Finale tiers={PODIUM} step={3} elapsedMs={4000} /> : <Finale tiers={PODIUM} step={2} elapsedMs={5500} />} />
     ),
-  },
-  {
-    id: 'match-close',
-    label: 'The night after a match',
-    family: 'Quiz',
-    note: 'A tug of war closed and gave the board back. The standings held the night as it stood before the match; now its points land on the winning side: Nia and Bo count up in brass with their deltas stamped beside the score; Nia slides from 4th to 2nd and Bo from 5th to 4th, each lifted with a rank chip for the length of the slide, and the rows they pass give way without popping.',
-    subject: '.row',
-    dials: [
-      ms('--rank-slide-dur', 1500, 'Slide'),
-      ms('--fx-flash-dur', 1200, 'Flash'),
-      amount('--rank-lift', 1, 1.2, 0.01, '', 'Lift'),
-      ms('--rank-chip-dur', 3000, 'Rank chip'),
-      ms('--fx-delta-dur', 3000, 'Delta'),
-    ],
-    render: (lead) => <MatchCloseScene paid={!lead} />,
   },
   {
     id: 'scores-beat',

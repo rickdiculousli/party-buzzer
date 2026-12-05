@@ -1196,7 +1196,8 @@ phone never names a place before the board does.
 ### Scores beat — `.beat`, `.beat-phone`
 
 The standings moment that closes every block (`ScoresBeat`, `ScoresPhone`).
-Each step has one subject and the eye runs down one path. While it is up the
+Each step has one subject and the eye runs down one path (§1, "How a frame is
+read"). While it is up the
 board's sidebar is off screen, as at the finale, and the rows sit on the
 wall's centre axis under the beams; it comes back already at the new scores.
 Up to six rows stand in one column; seven to twelve in two, filled top to
@@ -1343,7 +1344,7 @@ in its colour with an `fx-pop`, its lamp goes hot and the count steps; each
 new Ready plays one `stamp` through `playSpaced`, and the card plays no other
 sound.
 
-**Eye path.** Everything sits on one vertical axis, the centre of the wall
+**Eye path** (§1, "How a frame is read"). Everything sits on one vertical axis, the centre of the wall
 under the point where the beams meet. The name is the largest and brightest
 thing on the wall; goal and stakes stack tight under it; the cast is one
 balanced mass under those (two sides flank the axis with "vs" on it, crews
