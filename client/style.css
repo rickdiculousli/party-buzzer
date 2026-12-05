@@ -3029,7 +3029,8 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-phone__more summary { cursor: pointer; line-height: 2.75rem; }
 .ink-phone__more ul { margin: 0 0 var(--s2); padding-left: var(--s4); }
 .ink-stop { width: 100%; min-height: 6rem; font-size: var(--t-xl); }
-.ink-stop__why { margin: 0; font-size: var(--t-sm); text-align: center; color: var(--chalk); }
+.ink-stop:disabled { opacity: 1; background: color-mix(in srgb, var(--tally) 16%, var(--panel)); border-color: color-mix(in srgb, var(--tally) 35%, var(--panel)); color: color-mix(in srgb, var(--chalk) 60%, var(--stage)); }
+.ink-stop__why { margin: 0; font-size: var(--t-sm); text-align: center; color: var(--dim); }
 
 .ink-phone--sun, .ink-phone__side--sun { --team: var(--team-sun); }
 .ink-phone--moon, .ink-phone__side--moon { --team: var(--team-moon); }
