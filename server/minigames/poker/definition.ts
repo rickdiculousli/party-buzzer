@@ -48,6 +48,7 @@ function shared(w: PokerWorld, clock: Clock): PokerShared {
     pots: w.pots.map((pot) => pot.amount),
     actor: actor?.player ?? null,
     actBy: w.actBy === null ? null : clock(w.actBy * STEP_MS),
+    phaseEnds: 'until' in w.phase ? clock(w.phase.until * STEP_MS) : null,
     handNo: w.handNo,
     sb: w.sb,
     bb: w.bb,

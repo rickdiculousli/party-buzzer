@@ -1,4 +1,4 @@
-import { pokerDealSpan, type PlayerId, type PokerFeedEntry } from '../../../shared/protocol.ts'
+import { pokerDealSpan, POKER_SHOWDOWN_MS, type PlayerId, type PokerFeedEntry } from '../../../shared/protocol.ts'
 import { mulberry32 } from '../../../shared/random.ts'
 import type { InputOutcome } from '../definition.ts'
 import { shuffle } from '../shuffle.ts'
@@ -9,7 +9,7 @@ import { awardPots, buildPots } from './pots.ts'
 import type { Legal, PokerAction, PokerCheckpoint, PokerOptions, PokerWorld, Seat } from './types.ts'
 
 export const STEP_MS = 50
-export const PACE = { dealLandMs: 500, revealMs: 1200, runoutMs: 2500, showdownMs: 5000, muckMs: 4000, awayShotMs: 2000 }
+export const PACE = { dealLandMs: 500, revealMs: 1200, runoutMs: 2500, showdownMs: POKER_SHOWDOWN_MS, muckMs: 4000, awayShotMs: 2000 }
 const FEED_MAX = 20
 
 const ticks = (ms: number) => Math.round(ms / STEP_MS)
