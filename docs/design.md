@@ -1512,7 +1512,9 @@ drop to 35% (`.is-target`). While the letter is added, the ring and the
 monitor's bezel take the colour of the set that holds the row. Before a guess
 has its first letter the monitor is empty, so the guessing set keeps its clues
 at full brightness (`.ink-head.is-blank`). A discard column shows its label
-once it holds a slip.
+once it holds a slip. A player's touch on a row shows on the wall as a ring
+in their colour around that row's number, never over the letters and with no
+name.
 
 Stop is a hit: the call's second line cuts to "STOP" with one pop and no
 fade, and the monitor's bezel flares once and stays chalk until the writer
@@ -1542,14 +1544,17 @@ shows their name once. A clue offered for a peek carries its set's name in
 that set's colour. Prompts shown to a player who cannot pick them are plain
 text beside a rule, never a boxed card. Force says what it does ("Hold 2 s: take the leading
 vote"), is disabled until a vote exists, and stays pinned at the foot of the
-screen under a long list of prompts. Hold keys set `touch-action: none`, so a
+screen under a long list of prompts (`.ink-vote__foot`, marked `data-overlap`
+because the list passes under it). Hold keys set `touch-action: none`, so a
 drifting thumb does not scroll the page mid-hold. The pad steps aside while
 the team picks a clue to peek. The writer adding a peek letter gets Done only
 once a stroke is added. Stop carries a dim line on why to press early; once
 pressed it stays as a dark red plate with "Stopped" readable at 60% chalk.
 For as long as the last miss shows, it leads the now card at the sentence's
 size with the wrong letter struck in `--tally`, and the sentence under it
-steps down. Peek eyes on the pads take their row number's grey. The over card
+steps down. While a guess is spelled, the strip under the now card carries
+the blinking cursor after its last letter. Peek eyes on the pads take their
+row number's grey. The over card
 shows the secret word in brass with a brass edge and glow only on the winning
 team's phones; on the other team's phone and after a match nobody won the
 line that says who won leads in larger type and the word steps down to 60%
