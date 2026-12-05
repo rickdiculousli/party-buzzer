@@ -2949,7 +2949,8 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-set.is-dim::after { opacity: 1; }
 .ink-set.is-dim .ink-letter { opacity: 0.55; }
 .ink-head.is-live ~ .ink-pad--sets .ink-set:is(.is-on, .is-miss)::after { opacity: 0.6; }
-.ink-discard ol { opacity: 0.22; }
+.ink-discard { opacity: 0.22; transition: opacity var(--fx-fade-dur) var(--ease); }
+.ink-discard.is-dim { opacity: 0.04; }
 .ink-head.is-blank ~ .ink-pad--sets .ink-set.is-on::after { opacity: 0; }
 
 .ink-head {
