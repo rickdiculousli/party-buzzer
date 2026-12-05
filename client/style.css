@@ -1456,11 +1456,9 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-go { padding: var(--s5) var(--s5) var(--s4); }
 .desk-now { height: 12rem; flex: none; overflow: hidden; align-content: start; background: var(--raise); border-left: 6px solid var(--rule); padding: var(--s3) var(--s4); display: grid; grid-template-rows: auto auto; gap: var(--s1); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
 .desk-now .eyebrow { color: var(--paper); }
-.desk-now h1 { margin: 0; font: 800 3.25rem/1 var(--display); letter-spacing: 0.01em; overflow-wrap: anywhere; }
+.desk-now h1 { margin: 0; color: var(--chalk); font: 800 3.25rem/1 var(--display); letter-spacing: 0.01em; overflow-wrap: anywhere; }
 .desk-now h1.is-long { font-size: 2.25rem; }
 .desk-now p { margin: 0; color: var(--paper); font-size: var(--t-sm); }
-.desk-now.is-wait { background: var(--panel); }
-.desk-now.is-wait h1 { color: var(--paper); }
 .desk-now.is-alarm { background: #241703; border-left-color: var(--tungsten); }
 .desk-now.is-alarm h1 { color: var(--tungsten); }
 .desk-now.is-alarm p.is-lead { color: var(--chalk); }
@@ -1500,7 +1498,10 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-also { display: flex; flex-wrap: wrap; gap: var(--s2); flex: none; min-height: 2.25rem; }
 .desk-also .btn { padding: var(--s2) var(--s3); }
 .desk-also .btn.is-quiet { color: var(--paper); border-color: var(--rule); }
-.desk-also .btn.is-faint { color: var(--dim); }
+.desk-also.is-weighty { flex-wrap: nowrap; }
+.desk-also.is-weighty > * { flex: 1 1 0; min-width: 0; height: 3rem; }
+.desk-also.is-weighty .btn { display: flex; align-items: center; justify-content: center; gap: var(--s2); padding: 0 var(--s3); font-size: 1.0625rem; font-weight: 600; color: var(--chalk); border-color: var(--paper); }
+.desk-also.is-weighty .btn[aria-disabled='true'] { opacity: 1; color: var(--dim); border-color: var(--rule); }
 .desk-also__menu { width: auto; max-width: 100%; padding: var(--s2) var(--s3); font-weight: 600; }
 .desk-also.is-first { height: 6rem; flex-wrap: nowrap; gap: var(--s3); }
 .desk-also.is-first .btn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: var(--s2); font: 700 1.375rem/1.1 var(--display); }

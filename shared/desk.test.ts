@@ -143,7 +143,6 @@ test('desk now: judging names who answers, the answer, what was heard, and who W
   s.desk = { undo: [], boards: 1, question: { pack: 'p', index: 0, total: 3, fragments: ['Q?'], read: 1, now: true, answer: 'Gold' } }
   const n = nowOf(s)
   assert.equal(n.headline, 'Ada')
-  assert.equal(n.waits, false)
   assert.deepEqual(n.facts.map((f) => f.k), ['Answer', 'Heard'])
   assert.deepEqual(n.heard, { hit: false, text: 'Heard does not match the answer' })
   assert.equal(n.then, 'Wrong puts Ada out and reopens for Cy.')
@@ -187,7 +186,6 @@ test('desk now: a held miss waits, with who is still in', () => {
   s.round.lockedOut = ['a']
   s.round.award = { name: 'Ada', playerId: 'a', points: -200, penalty: true }
   const n = nowOf(s)
-  assert.equal(n.waits, true)
   assert.equal(n.headline, 'Ada −200')
   assert.deepEqual(n.facts.at(-1), { k: 'Still in', v: 'Cy' })
   assert.deepEqual(tagOf(s, 'a'), { text: 'out', kind: 'bad' })
@@ -204,7 +202,6 @@ test('desk now: a choice question counts picks and lights who has not picked', (
   const n = nowOf(s)
   assert.equal(n.headline, '1 of 2 picked')
   assert.equal(n.sub, 'Cy has not picked.')
-  assert.equal(n.waits, true)
   assert.deepEqual(tagOf(s, 'a'), { text: 'picked', kind: 'done' })
   assert.deepEqual(tagOf(s, 'c'), { text: 'no pick yet', kind: 'wait' })
 })
@@ -216,7 +213,6 @@ test('desk now: a long silence with the buzzers open is a stall', () => {
   const n = nowOf(s, 5000 + STALL_MS + 4000)
   assert.equal(n.stall, true)
   assert.equal(n.headline, 'No buzz for 14 s')
-  assert.equal(n.waits, false)
 })
 
 test('desk now: a start the server would refuse is grey and names the players with no team', () => {
@@ -224,7 +220,6 @@ test('desk now: a start the server would refuse is grey and names the players wi
   third(s)
   s.minigame = { id: 'ink', matchId: 'm', phase: 'ready', options: { durationSec: 30, seed: 1 }, participants: [], lobby: { teams: { a: 'sun' }, volunteers: [], ready: [] } }
   const n = nowOf(s)
-  assert.equal(n.waits, true)
   assert.equal(n.headline, '1 of 2 on a team')
   assert.equal(n.sub, 'Cy has not picked a team.')
   assert.deepEqual(tagOf(s, 'c'), { text: 'no team', kind: 'wait' })
@@ -249,7 +244,6 @@ test('desk cast: a running match shows its own numbers and no places', () => {
   assert.deepEqual(early.map((r) => r.tag?.text), [undefined, 'Blue'], 'nobody is waited on before the match starts')
   s.minigame.phase = 'playing'
   const n = nowOf(s)
-  assert.equal(n.waits, true)
   assert.equal(n.eyebrow, 'Now · the match is running')
 })
 
@@ -331,7 +325,6 @@ test('desk now: a duel vote names the leading pair and lights who has not voted'
   s.duel = { rule: 'vote', pool: [{ playerId: 'a', votes: ['b'], in: true }, { playerId: 'b', votes: ['a'], in: true }], missed: [] }
   const n = nowOf(s)
   assert.equal(n.headline, 'Ada and Bo')
-  assert.equal(n.waits, false)
   assert.deepEqual(tagOf(s, 'a'), { text: '1 vote', kind: 'floor' })
   assert.deepEqual(tagOf(s, 'c'), { text: 'no vote yet', kind: 'wait' })
   assert.equal(deskCastOf(s, null).head, 'Room · votes')

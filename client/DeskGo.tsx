@@ -41,7 +41,7 @@ function Card({ card, clock, meter, offline, lostFor, now }: { card: DeskNow; cl
     )
   }
   return (
-    <div class={card.waits ? 'desk-now is-wait' : 'desk-now'} data-desk="now">
+    <div class="desk-now" data-desk="now">
       <span class="eyebrow">{card.eyebrow}</span>
       <h1 class={card.headline.length > 17 ? 'is-long' : undefined}>{card.headline}</h1>
       {meter && <Meter meter={meter} />}
@@ -73,8 +73,8 @@ function Menu({ label, steps, send, refuse }: { label: string; steps: Go[]; send
   )
 }
 
-function Step({ step, moves, send, refuse, off }: { step: Go; moves: Moves; send: (m: GoSend) => void; refuse: (why: string) => void; off: boolean }) {
-  const cls = step.id === 'cancelMatch' ? 'btn btn--ghost is-quiet is-faint' : step.id === 'cancelDuel' || step.id === 'closeMatch' ? 'btn btn--ghost is-quiet' : 'btn'
+function Step({ step, moves, send, refuse, off, weighty }: { step: Go; moves: Moves; send: (m: GoSend) => void; refuse: (why: string) => void; off: boolean; weighty: boolean }) {
+  const cls = !weighty && (step.id === 'cancelDuel' || step.id === 'closeMatch') ? 'btn btn--ghost is-quiet' : 'btn'
   return (
     <button class={cls} disabled={off} aria-disabled={!!step.refusal} title={step.refusal && REFUSAL_TEXT[step.refusal]}
       onClick={() => (step.refusal ? refuse(REFUSAL_TEXT[step.refusal]) : send(step.action))}>
@@ -107,10 +107,11 @@ export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostF
   const line = offline ? ''
     : said ?? message ?? (refusal ? '' : asleep && go ? 'Asleep for 0.6 s, so a double tap cannot skip this.' : noBoard ? 'No board open yet: phones join from the QR it shows.' : card.then)
   const warn = !offline && (!!said || !!message)
+  const weighty = !offline && !first && (!go || !!refusal)
   const row = (cls: string) => (
     <div class={cls} data-desk="also">
       {also.map((s, i) => !s.menu
-        ? <Step key={s.id} step={s} moves={moves} send={send} refuse={refuse} off={offline} />
+        ? <Step key={s.id} step={s} moves={moves} send={send} refuse={refuse} off={offline} weighty={weighty} />
         : also.findIndex((x) => x.menu === s.menu) === i && <Menu key={s.menu} label={s.menu} steps={also.filter((x) => x.menu === s.menu)} send={send} refuse={refuse} />)}
     </div>
   )
@@ -139,7 +140,7 @@ export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostF
           {offline ? <span>The desk picks up where the box is when it is back.</span> : clock ? <Countdown clock={clock} now={now} /> : <span>{card.plate}</span>}
         </div>
       )}
-      {!first && !offline && row('desk-also')}
+      {!first && !offline && row(weighty ? 'desk-also is-weighty' : 'desk-also')}
       <p class={warn ? 'desk-then is-warn' : 'desk-then'} role={warn ? 'status' : undefined} data-desk="then">{line}</p>
       <p class="desk-note">{offline ? '' : card.note}</p>
     </section>

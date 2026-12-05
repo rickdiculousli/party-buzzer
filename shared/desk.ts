@@ -157,7 +157,6 @@ export type DeskNow = {
   facts: DeskFact[]
   lines: { text: string; until?: number }[]
   heard: { hit: boolean; text: string } | null
-  waits: boolean
   then: string
   note: string
   plate: string
@@ -246,7 +245,6 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     eyebrow: moves.wait ? `Now · ${moves.wait.sub.toLowerCase()}` : 'Now',
     headline: moves.wait?.title ?? moves.primary?.label ?? '',
     sub: '', facts: [], lines: [], heard: null,
-    waits: !moves.primary || !!moves.primary.refusal,
     then: '', note: '', plate: 'The room has the floor.', stall: false,
   }
   if (state.minigame) return matchNow(state, moves, board, base)
@@ -364,7 +362,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     case 'idle:finale':
       if (moves.wait) return { ...base, eyebrow: 'Now · the podium is running', headline: 'Finale', plate: 'Space is off so a stray tap cannot cut the podium.' }
       return {
-        ...base, eyebrow: 'Done · the night is over', headline: 'Good night', waits: false,
+        ...base, eyebrow: 'Done · the night is over', headline: 'Good night',
         sub: 'The recap is saved. Scores stay up until you choose.',
         then: 'Space is off: ending a night is never one stray tap. Z takes back a new night.',
       }
