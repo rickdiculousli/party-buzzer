@@ -4,6 +4,7 @@ import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
 import { MatchClock, MatchCount, lastSecond, useOnChange } from './MatchClock.tsx'
 import { matchFrame } from './minigame-info.ts'
+import { tugVerdict } from './match-words.ts'
 import { play } from './sound.ts'
 import { NO_CROSSING, easeToward, follow, lean, tense as strained, watchCrossing, type Crossing, type Rope } from './tug.ts'
 import { playerName } from './ui.ts'
@@ -92,6 +93,7 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
     const rest = results.filter((r) => r.points <= 0)
     const w = winnerSeen.current
     const winSide = w === 0 || w === 1 ? sides?.[w] : won.length ? sides?.find((s) => s.members.includes(won[0].playerId)) : undefined
+    const ending = winSide ? { text: `${winSide.name} wins`, color: winSide.color } : w === null ? { text: 'Draw' } : tugVerdict(state, null)
     const row = (r: (typeof results)[number]) => (
       <li key={r.playerId}>
         <span>{playerName(state, r.playerId)}</span>
@@ -100,8 +102,8 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
     return (
       <main class="tug-results">
         <p class="eyebrow">Tug of war</p>
-        <h2 class="tug-results__verdict" style={{ color: winSide?.color }}>
-          {winSide ? `${winSide.name} wins` : won.length === 0 ? 'Draw' : 'Winners'}
+        <h2 class="tug-results__verdict" style={{ color: ending?.color }}>
+          {ending?.text ?? (won.length ? 'Winners' : 'Match over')}
         </h2>
         <div class="tug-results__lists">
           {won.length > 0 && <ol class="tug-results__list fx-rise">{won.map(row)}</ol>}

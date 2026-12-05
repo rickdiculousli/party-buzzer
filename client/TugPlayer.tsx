@@ -2,7 +2,7 @@ import { useRef } from 'preact/hooks'
 import { tapWorth } from '../server/minigames/tug/world.ts'
 import { scoreKey } from '../shared/scoring.ts'
 import { tick } from './haptics.ts'
-import { NEXT_ONE, WATCHING, waitingLine, watching } from './match-words.ts'
+import { NEXT_ONE, tugVerdict, WATCHING, waitingLine, watching } from './match-words.ts'
 import { MatchResult } from './MatchResult.tsx'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
@@ -46,16 +46,13 @@ export function TugPlayer({ state, playerId, connected, frame, now, send }: Mini
   const flag = mine?.flag ?? 0
   const bar = <PlayerBar state={state} playerId={playerId} connected={connected} score={state.scores[scoreKey(state, playerId ?? '')] ?? 0} />
 
+  const ending = winner === undefined ? tugVerdict(state, playerId)
+    : winner === null ? { text: 'Draw' } : { text: `${mine!.sides[winner].name} wins`, color: mine!.sides[winner].color }
+
   if (session.phase === 'results') return (
     <main class="tug-phone">
       <div class="tug-phone__top">{bar}</div>
-      <MatchResult
-        state={state}
-        playerId={playerId}
-        frame={frame}
-        headline={winner === undefined ? undefined : winner === null ? 'Draw' : `${mine!.sides[winner].name} wins`}
-        color={winner === undefined || winner === null ? undefined : mine!.sides[winner].color}
-      />
+      <MatchResult state={state} playerId={playerId} frame={frame} headline={ending?.text} color={ending?.color} />
     </main>
   )
 

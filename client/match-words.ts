@@ -29,3 +29,19 @@ export function matchPlace(state: State, playerId: PlayerId | null): { place: nu
   const points = [...best.values()]
   return { place: 1 + points.filter((p) => p > mine.points).length, of: points.length }
 }
+
+export function tugVerdict(state: State, playerId: PlayerId | null): { text: string; color?: string } | null {
+  const session = state.minigame
+  const results = session?.results ?? []
+  const won = results.filter((r) => r.points > 0)
+  if (!results.length) return null
+  if (!won.length) return (session?.options.value ?? 0) > 0 ? { text: 'Draw' } : null
+  const teamOf = (id: PlayerId) => state.players.find((p) => p.id === id)?.teamId
+  const winners = new Set(won.map((r) => teamOf(r.playerId)))
+  const [teamId] = winners
+  const team = state.grouping === 'teams' && winners.size === 1 && !results.some((r) => r.points <= 0 && teamOf(r.playerId) === teamId)
+    ? state.teams.find((t) => t.id === teamId) : undefined
+  if (team) return { text: `${team.name} wins`, color: team.color }
+  const mine = results.find((r) => r.playerId === playerId)
+  return mine ? { text: mine.points > 0 ? 'Your side wins' : 'Your side lost the pull' } : null
+}

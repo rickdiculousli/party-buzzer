@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { matchPlace, waitingLine, watching } from './match-words.ts'
+import { matchPlace, tugVerdict, waitingLine, watching } from './match-words.ts'
 import { newState } from '../server/state.ts'
 import type { MinigameState } from '../shared/protocol.ts'
 
@@ -48,4 +48,25 @@ test('places share the better rank on a tie and count crews, not crew mates', ()
   assert.deepEqual(matchPlace(tank, 'a'), { place: 2, of: 3 })
   assert.deepEqual(matchPlace(tank, 'b'), { place: 2, of: 3 })
   assert.deepEqual(matchPlace(tank, 'd'), { place: 3, of: 3 })
+})
+
+test('a Tug ending read from results alone names a single winning team, else the side of the phone', () => {
+  const pulled = (points: [string, number][], value = 100) => room({
+    id: 'tug', phase: 'results', options: { durationSec: 30, seed: 1, value },
+    results: points.map(([playerId, p]) => ({ playerId, points: p, shots: 3 })),
+  })
+  const solo = pulled([['a', 100], ['b', 100], ['c', 0], ['d', 0]])
+  assert.deepEqual(tugVerdict(solo, 'a'), { text: 'Your side wins' })
+  assert.deepEqual(tugVerdict(solo, 'c'), { text: 'Your side lost the pull' })
+  assert.equal(tugVerdict(solo, null), null)
+  assert.deepEqual(tugVerdict(pulled([['a', 0], ['c', 0]]), 'a'), { text: 'Draw' })
+  assert.equal(tugVerdict(pulled([['a', 0], ['c', 0]], 0), 'a'), null)
+  const teams = pulled([['a', 100], ['b', 100], ['c', 0], ['d', 0]])
+  teams.grouping = 'teams'
+  teams.teams = [{ id: 'red', name: 'Reds', color: '#e33' }, { id: 'blue', name: 'Blues', color: '#33e' }] as typeof teams.teams
+  teams.players = teams.players.map((p) => ({ ...p, teamId: p.id < 'c' ? 'red' : 'blue' }))
+  assert.deepEqual(tugVerdict(teams, 'c'), { text: 'Reds wins', color: '#e33' })
+  assert.deepEqual(tugVerdict(teams, null), { text: 'Reds wins', color: '#e33' })
+  teams.players = teams.players.map((p) => ({ ...p, teamId: p.id === 'a' || p.id === 'c' ? 'red' : 'blue' }))
+  assert.deepEqual(tugVerdict(teams, 'c'), { text: 'Your side lost the pull' })
 })
