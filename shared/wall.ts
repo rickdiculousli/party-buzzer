@@ -213,6 +213,12 @@ export function finaleTiers(state: Pick<State, 'grouping' | 'players' | 'teams' 
   return tiers
 }
 
+export function finalePlace(state: Pick<State, 'grouping' | 'players' | 'teams' | 'scores'>, key: string): number | undefined {
+  const keys = state.grouping === 'teams' ? state.teams : state.players
+  if (!keys.some((k) => k.id === key)) return undefined
+  return sharedPlace(keys.map((k) => ({ score: state.scores[k.id] ?? 0 })), state.scores[key] ?? 0)
+}
+
 export const FINALE_SCHEDULE = { build: 2400, third: 2600, second: 2600 }
 
 export type FinaleStep = 'build' | 3 | 2 | 1

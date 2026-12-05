@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FINALE_SCHEDULE, SCORES_SCHEDULE, countSlotMs, finaleCalled, finaleStep, finaleTiers, groovesAt, lastUp, mine, momentOf, phoneOf, scoresLeft, scoresOf, scoresStep, scoresStepAt, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
+import { FINALE_SCHEDULE, SCORES_SCHEDULE, countSlotMs, finaleCalled, finalePlace, finaleStep, finaleTiers, groovesAt, lastUp, mine, momentOf, phoneOf, scoresLeft, scoresOf, scoresStep, scoresStepAt, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
 import type { State } from './protocol.ts'
 
 const LOCAL: Local = { open: false, settled: true, retired: false }
@@ -523,6 +523,18 @@ test('a payoff on the last question outranks the finale', () => {
   s.round.award = { name: 'Ada', points: 400 }
   s.round.armedAt = 1
   assert.equal(momentOf(s, LOCAL), 'verdict:award')
+})
+
+test('a phone has a place at the finale that agrees with the wall, also when nobody scored', () => {
+  const s = room()
+  s.players = [{ id: 'a', name: 'Ada', hue: 1, connected: true }, { id: 'b', name: 'Bo', hue: 2, connected: true }, { id: 'c', name: 'Cy', hue: 3, connected: true }]
+  s.scores = {}
+  assert.deepEqual(['a', 'b', 'c'].map((k) => finalePlace(s, k)), [1, 1, 1], 'the wall calls everyone first on a night of zeros')
+  assert.deepEqual(finaleTiers(s).map((t) => [t.place, t.names]), [[1, ['Ada', 'Bo', 'Cy']]])
+  assert.equal(finaleCalled(finaleStep(finaleTiers(s), FINALE_SCHEDULE.build).step, finalePlace(s, 'a')!), true)
+  s.scores = { a: 300, b: 300 }
+  assert.deepEqual(['a', 'b', 'c'].map((k) => finalePlace(s, k)), [1, 1, 3])
+  assert.equal(finalePlace(s, 'stranger'), undefined, 'a phone that is not in the room has no place')
 })
 
 test('the finale tells each phone where it finished, once the wall has called its place', () => {
