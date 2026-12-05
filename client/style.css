@@ -3234,6 +3234,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-frame.is-late { --sketch-late: calc(var(--strike-dur) + var(--base)); }
 .sketch-frame.is-late .sketch-call { animation: fx-fade var(--fast) var(--ease) var(--sketch-late) both; }
 .sketch-frame.is-late .sketch-call > * { animation-delay: var(--sketch-late); }
+.sketch-frame.is-late .sketch-plate.is-drawer { animation-delay: calc(var(--sketch-late) + 400ms); }
 .sketch-chat__list { opacity: 0.6; }
 .sketch-plate__place, .sketch-plate .sketch-plate__ms, .sketch-plate__verb, .sketch-plate.is-rest:not(.is-few) { color: color-mix(in srgb, var(--chalk) 60%, var(--stage)); }
 .sketch-rules { margin: 0; max-width: 40rem; font: 500 var(--t-xl)/1.2 var(--display); color: var(--dim); }
