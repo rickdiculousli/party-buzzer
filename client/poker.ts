@@ -274,38 +274,6 @@ export function pokerMoment(view: PokerShared, now: number): PokerMoment {
   return { ...base, at: 'deal' }
 }
 
-function beamsFor(state: State, view: PokerShared, pair: PlayerId[], cut: PlayerId[]): NonNullable<MatchLight['beams']> {
-  const at = seatPositions(view.seats.length)
-  const x = (id: PlayerId) => at[view.seats.findIndex((seat) => seat.player === id)].x
-  const [left, right] = x(pair[0]) <= x(pair[1]) ? pair : [pair[1], pair[0]]
-  const beam = (id: PlayerId) => ({ color: colorForPlayer(state, id), ...(cut.includes(id) ? { cut: true } : {}) })
-  return { left: beam(left), right: beam(right) }
-}
-
-export function pokerLight(state: State, frame: MinigameFrame | null, now: number): MatchLight {
-  const session = state.minigame
-  if (session?.phase === 'results') return { light: 'show' }
-  const view = session ? matchFrame(frame, 'poker', 'board', session.matchId) : null
-  if (!view) return { light: 'standby' }
-  const moment = pokerMoment(view, now)
-  const until = moment.until ?? undefined
-  const inHand = view.seats.filter((seat) => !seat.folded && !seat.busted).map((seat) => seat.player)
-  const faced = moment.at === 'headsUp' || (moment.at !== 'deal' && moment.at !== 'act' && handFeed(view.feed).some((entry) => entry.kind === 'allIn'))
-  const beams = faced && inHand.length === 2 ? { beams: beamsFor(state, view, inHand, moment.at === 'bust' ? moment.players : []) } : {}
-  switch (moment.at) {
-    case 'act':
-    case 'allIn':
-      return moment.clock ? { light: 'clock', ...beams } : { light: 'spot', color: colorForPlayer(state, moment.shover ?? moment.players[0]), ...beams, until }
-    case 'runout':
-    case 'showdown':
-    case 'headsUp':
-      return { light: 'spot', ...beams, until }
-    case 'win': return { light: 'gold', ...beams, until }
-    case 'bust': return { light: 'red', ...beams, until }
-    default: return { light: 'standby' }
-  }
-}
-
 export type OddsSeen = { hand: number; byCards: Map<number, Record<PlayerId, number>> }
 
 export function oddsShown(seen: OddsSeen | null, view: PokerShared, turned: number): { seen: OddsSeen; odds: Record<PlayerId, number> | null } {

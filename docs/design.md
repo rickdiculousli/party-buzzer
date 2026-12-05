@@ -1479,20 +1479,19 @@ beat later, and their stack
 counts up and takes a brass "+N" stamp when the chips land, not when the
 frame arrives. A split pot names both winners; side pots name each winner
 with their amount. A bust takes the last beat: the seat is stamped with its
-place under the red light before the next deal. The win cue plays with the
+place under a tally seat lamp before the next deal. The win cue plays with the
 call and the bust cue with the stamp. When a bust leaves two, "Heads up"
 and the two names are called as the next hand is dealt.
 
-**Poker's light** (`pokerLight`): `standby` between hands and through the
-deal; `spot` in the actor's colour; `clock` for their last five seconds;
-`spot` in the shover's colour for an all in, uncoloured for a runout and for
-hands turning; `gold` through the winner's call; `red` for a bust's beat;
-`spot` for heads-up; `show` for the champion. When an all in leaves exactly
-two players in the hand, the beams split, one per player in their colours, the
-left beam to the player seated further left, from the shove through the runout,
-the hands turning and the winner's call; the bust's beat cuts the busted
-player's beam. The heads-up call splits the beams the same way for the two
-players left.
+**Poker's light** is the table's own (section 1, "Each game is its own
+world"): the stage's rig, its fixtures and its lit floor are left out of the
+match, so the board has no `light` function on its row. One lamp hangs over
+the felt. The seat to act is lit in its player's colour and is the brightest
+seat; every seat that is all in, and every live seat in a runout, keeps a
+smaller lamp in its colour, so two players facing each other are two lit
+seats; a winner's seat is lit brass at the call and a bust's seat tally under
+its stamp. While one seat is the moment, the text on the seats that wait
+steps down, and folded seats lower still.
 
 Every Poker surface takes the first frame it sees as its baseline: nothing older
 is animated or cued, a dealt hand is not dealt again, and board cards already

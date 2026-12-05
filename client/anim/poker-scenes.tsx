@@ -4,8 +4,6 @@ import { POKER_SHOWDOWN_MS } from '../../shared/protocol.ts'
 import { HUE_ORDER } from '../../shared/hues.ts'
 import { PokerBoard } from '../PokerBoard.tsx'
 import { PokerPlayer } from '../PokerPlayer.tsx'
-import { pokerLight } from '../poker.ts'
-import { rigOf, Stage } from '../Stage.tsx'
 import type { Scenario } from './scenarios.tsx'
 
 type Step = [at: number, name: string, change: (view: PokerShared, t0: number) => PokerShared]
@@ -173,19 +171,11 @@ function PokerScene({ lead, script, me }: { lead: boolean; script: Script; me?: 
   }, [lead])
   const state = room(run, script.shotSec ?? 30)
   const frame: MinigameFrame = { ...shown.view, id: 'poker', matchId: `scene-${run}`, role: 'board', tick: 0, serverTime: Date.now() }
-  const lit = pokerLight(state, frame, Date.now())
   const phone: MinigameFrame | null = me ? { ...shown.view, ...mine(shown.view, me), id: 'poker', matchId: `scene-${run}`, role: 'player', tick: 0, serverTime: Date.now() } : null
-  const [, again] = useState(0)
-  useEffect(() => {
-    if (lit.until === undefined) return
-    const timer = setTimeout(() => again((n) => n + 1), Math.max(0, lit.until - Date.now()) + 20)
-    return () => clearTimeout(timer)
-  }, [lit.until])
   if (phone) return <div class="poker-scene poker-scene--phone" data-step={shown.step}>
     <PokerPlayer key={run} state={state} frame={phone} now={Date.now} playerId={me!} connected send={() => {}} ack={null} touches={[]} />
   </div>
-  return <div class="board board--match poker-scene" data-step={shown.step} {...rigOf(lit)}>
-    <Stage />
+  return <div class="board board--match poker-scene" data-step={shown.step}>
     <PokerBoard key={run} state={state} frame={frame} now={Date.now} touches={[]} join={false} />
   </div>
 }

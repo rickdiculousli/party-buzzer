@@ -13,7 +13,6 @@ import { SketchBoard } from './SketchBoard.tsx'
 import { SketchPlayer } from './SketchPlayer.tsx'
 import { PokerBoard } from './PokerBoard.tsx'
 import { PokerPlayer } from './PokerPlayer.tsx'
-import { pokerLight } from './poker.ts'
 import { TugBoard } from './TugBoard.tsx'
 import { TugPlayer } from './TugPlayer.tsx'
 
@@ -52,6 +51,6 @@ export const MINIGAMES: Record<MinigameId, MinigameEntry> = {
   tank: { ...MINIGAME_INFO.tank, player: TankPlayer, board: TankBoard },
   ink: { ...MINIGAME_INFO.ink, player: InkPlayer, board: InkBoard },
   sketch: { ...MINIGAME_INFO.sketch, player: SketchPlayer, board: SketchBoard },
-  poker: { ...MINIGAME_INFO.poker, player: PokerPlayer, board: PokerBoard, light: pokerLight },
+  poker: { ...MINIGAME_INFO.poker, player: PokerPlayer, board: PokerBoard },
   tug: { ...MINIGAME_INFO.tug, player: TugPlayer, board: TugBoard },
 }
