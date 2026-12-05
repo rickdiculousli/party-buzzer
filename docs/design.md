@@ -1347,9 +1347,10 @@ on top, the chat under it, the small join code at the foot.
   (`holdScores`, `COUNT_AFTER_MS`): the reveal is the hit and the count is its
   release. A rank shows only above 0 points and tied scores share it
   (`rankOf`).
-- **Results** (`.sketch-results`). The winner's name and "Wins Sketch" in
-  `--brass-lit`, centred, under the points plate; the name keeps a soft glow
-  of its own colour and once landed it holds still. In the points list beside
+- **Results** (`.sketch-results`). The winner's name in `--brass-lit`,
+  centred, over one line that says the win and its total ("Wins Sketch with
+  612"); the name keeps a soft glow of its own colour and once landed it holds
+  still. The results carry no plus sign: a gain is the scores beat's to show. In the points list beside
   it the winner's row is lit `--brass-lit` and the other rows sit at 60%.
 - **Light.** Sketch is a drawing board with a room guessing at it, and it has
   no stage rig (section 1, "Each game is its own world"). While the drawer
@@ -1387,7 +1388,7 @@ on top, the chat under it, the small join code at the foot.
   outcome; under the picture this player's own result stands in one line: a
   guesser's points and place at title size in brass (`+81 · 2nd`), "Missed
   this one" dim, or for the drawer "3 of 5 got it" and the payout. The results
-  card gives the place in the match and what it paid toward the night, brass
+  card gives the place in the match and its points as a plain total, brass
   for first place and 60% chalk for every other so the points paid lead, and
   the dial under it is labelled
   "The night".
@@ -1474,7 +1475,10 @@ names; when a second game uses them, move them to a shared defs component.
 #### Phantom Ink
 
 Each team's page is a CRT set; each team's discarded prompts stack as paper
-slips on its set's outer side. Sun and Moon are `--team-sun` (`--id-1`) and
+slips on its set's outer side. The board keeps clear wall above its highest
+element and below its lowest, 44 px at 1080 and in proportion at other
+heights (`.ink-board` padding in `vh`); the sets give up the room, the monitor
+keeps its size. Sun and Moon are `--team-sun` (`--id-1`) and
 `--team-moon` (`--id-3`): identity hues, never signal ones. Set `--team` from
 the `--sun`/`--moon` modifiers. A peek letter is written in the page's team
 colour, and a peek row carries an eye. Typed guess letters are Plex Mono through
