@@ -1,5 +1,5 @@
 import type { ClientMsg, PlayerId, State } from '../shared/protocol.ts'
-import { readyAsked } from '../shared/cue.ts'
+import { readyAsked } from '../shared/legality.ts'
 
 export function readyShown(state: State, playerId: PlayerId | null): boolean {
   return readyAsked(state) && !!playerId

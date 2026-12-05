@@ -48,6 +48,13 @@ const TYPES: Record<string, string> = {
 const ROUTES = new Set(['/', '/host', '/board', '/recap'])
 
 const PACK_MEDIA = '/pack-media/'
+const PACK_MEDIA_TYPES = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'])
+
+export function packMediaFile(path: string): string | null {
+  const file = normalize(path).replace(/^[/\\]+/, '')
+  if (/^\.\.([/\\]|$)/.test(file) || !PACK_MEDIA_TYPES.has(extname(file).toLowerCase())) return null
+  return file
+}
 
 export const etagOf = (body: Uint8Array) => `"${createHash('sha256').update(body).digest('base64url')}"`
 
@@ -67,8 +74,13 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, packDir: s
   }
   let root = dist
   if (path.startsWith(PACK_MEDIA)) {
+    const media = packMediaFile(path.slice(PACK_MEDIA.length))
+    if (!media) {
+      res.writeHead(404).end('not found')
+      return
+    }
     root = packDir
-    path = path.slice(PACK_MEDIA.length - 1)
+    path = `/${media}`
   }
   const file = ROUTES.has(path) && root === dist ? 'index.html' : normalize(path).replace(/^(\.\.[/\\])+/, '')
   const full = join(root, file)

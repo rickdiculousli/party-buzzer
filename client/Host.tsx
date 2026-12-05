@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { useOpen, useSocket } from './useSocket.ts'
 import { REFUSAL_TEXT, colorForPlayer, credits, ordinal, playerName, sortHostRows, standings } from './ui.ts'
-import { clueBlockReason, refuses } from '../shared/legality.ts'
+import { clueBlockReason, readyAsked, refuses } from '../shared/legality.ts'
 import { DuelPanel } from './DuelPanel.tsx'
 import { HostGames, HostPlayers, LobbyTeams } from './HostSetup.tsx'
 import { Spoken } from './Spoken.tsx'
@@ -13,7 +13,7 @@ import { MINIGAMES } from './minigames.tsx'
 import { MINIGAME_CATALOG } from './minigame-info.ts'
 import { HostSound } from './HostSound.tsx'
 import { DeskWall } from './DeskWall.tsx'
-import { cueOf, readyAsked, type Cue } from '../shared/cue.ts'
+import { goOf, type Moves } from '../shared/go.ts'
 import { deskBoardOf } from '../shared/desk.ts'
 import { setMix } from './sound.ts'
 
@@ -47,18 +47,18 @@ function MatchRows({ state, rows }: { state: State; rows: HostRow[] }) {
   </ol>
 }
 
-function MatchDesk({ state, act, now, frame, cue }: {
+function MatchDesk({ state, act, now, frame, moves }: {
   state: State
   act: (action: HostAction) => void
   now: () => number
   frame: MinigameFrame | null
-  cue: Cue
+  moves: Moves
 }) {
   const session = state.minigame!
   const game = MINIGAMES[session.id]
   const remaining = session.endsAt ? Math.max(0, Math.ceil((session.endsAt - now()) / 1000)) : session.options.durationSec
-  const lit = (id: string) => cue.primary?.id === id
-  const refusal = cue.primary?.refusal
+  const lit = (id: string) => moves.primary?.id === id
+  const refusal = moves.primary?.refusal
   const headline = deskBoardOf(state, false).headline
   const close = <button class={lit('scores') ? 'btn btn--primary' : 'btn'} onClick={() => act({ a: 'closeMinigame' })}>Close {game.name}</button>
   return <>
@@ -69,7 +69,7 @@ function MatchDesk({ state, act, now, frame, cue }: {
         : session.phase === 'playing' ? `${remaining} seconds left` : `${session.options.durationSec} second match`}</p>
       {session.phase === 'ready' && game.picksTeams && <p class="muted">Players pick sides on their phones.</p>}
       {readyAsked(state) && <p class="muted readout">{readyCount(state)} of {state.players.filter((p) => p.connected).length} ready</p>}
-      <p class="muted">{session.participants.length} players in this match</p>
+      {session.participants.length > 0 && <p class="muted">{session.participants.length} players in this match</p>}
       {headline && <p class="host__headline">{headline}</p>}
       {session.status?.filter((line) => line.role !== 'headline').map((line) => <p key={line.text}>
         {line.text}{line.until !== undefined && <> · <span class="readout">{clockLeft(line.until - now())}</span></>}
@@ -81,7 +81,7 @@ function MatchDesk({ state, act, now, frame, cue }: {
         {close}
       </div>}
       {session.phase === 'ready' && refusal && <p class="muted host__note">{REFUSAL_TEXT[refusal]}</p>}
-      {session.phase === 'ready' && cue.unready.length > 0 && <p class="muted host__note">Not ready: {cue.unready.join(', ')}</p>}
+      {session.phase === 'ready' && moves.unready.length > 0 && <p class="muted host__note">Not ready: {moves.unready.join(', ')}</p>}
       {(session.phase === 'countdown' || session.phase === 'playing') && frame?.role === 'host' && frame.matchId === session.matchId && frame.rows.length > 0 &&
         <MatchRows state={state} rows={frame.rows} />}
       {(session.phase === 'countdown' || session.phase === 'playing') && <button class="btn" onClick={() => act({ a: 'cancelMinigame' })}>Cancel match</button>}
@@ -272,7 +272,7 @@ export function Host() {
   if (!state) return <main class="host"><p class="muted">Connecting…</p></main>
 
   const undoNext = state.desk?.undo[0]
-  const cue = cueOf(state, { open, now: now() })
+  const moves = goOf(state, { open, now: now() })
   const nowLabel = state.minigame
     ? `${MINIGAMES[state.minigame.id].name} · ${state.minigame.phase}`
     : `${state.games.find((g) => g.id === state.game.id)?.name ?? 'Quiz'} · ${state.round.phase}`
@@ -307,8 +307,8 @@ export function Host() {
       {tab === 'players' && <HostPlayers state={state} act={act} />}
       {tab === 'play' && <DeskWall state={state} now={now} open={open} />}
       {tab === 'play' && (state.minigame
-        ? <MatchDesk state={state} act={act} now={now} frame={minigameFrame} cue={cue} />
-        : <QuizDesk state={state} act={act} fire={fire} open={open} upNext={upNext} cue={cue}
+        ? <MatchDesk state={state} act={act} now={now} frame={minigameFrame} moves={moves} />
+        : <QuizDesk state={state} act={act} fire={fire} open={open} upNext={upNext} moves={moves}
             judgeableRef={judgeableRef} reopenableRef={reopenableRef} />)}
     </main>
   )
@@ -346,9 +346,9 @@ function TypedClue({ state, fire }: { state: State; fire: (a: string, data?: unk
   )
 }
 
-function QuizDesk({ state, act, fire, open, upNext, cue, judgeableRef, reopenableRef }: {
+function QuizDesk({ state, act, fire, open, upNext, moves, judgeableRef, reopenableRef }: {
   state: State
-  cue: Cue
+  moves: Moves
   act: (action: HostAction) => void
   fire: (a: string, data?: unknown) => void
   open: boolean
@@ -370,8 +370,8 @@ function QuizDesk({ state, act, fire, open, upNext, cue, judgeableRef, reopenabl
   const notes = notesFor(moment, { leader: !!leader, scored })
   const judgeReason = judgeable ? null : notes.judge
   const armNote = notes.arm
-  const lit = (...ids: string[]) => !!cue.primary && ids.includes(cue.primary.id)
-  const cueNote = cue.primary?.refusal ? REFUSAL_TEXT[cue.primary.refusal] : null
+  const lit = (...ids: string[]) => !!moves.primary && ids.includes(moves.primary.id)
+  const goNote = moves.primary?.refusal ? REFUSAL_TEXT[moves.primary.refusal] : null
 
   const setlist = !!state.setlist
   const block = state.setlist?.blocks[state.setlist.at]
@@ -385,7 +385,7 @@ function QuizDesk({ state, act, fire, open, upNext, cue, judgeableRef, reopenabl
 
   return (
     <>
-      <ArrivalHost state={state} act={act} cue={cue} />
+      <ArrivalHost state={state} act={act} moves={moves} />
       <div class="host__bar">
         {state.game.status && (
           <span class={state.game.status.tone === 'inactive' ? 'chip chip--barred' : 'chip chip--data'}>
@@ -496,7 +496,7 @@ function QuizDesk({ state, act, fire, open, upNext, cue, judgeableRef, reopenabl
         <div class="host__notes">
           {judgeReason && <p class="muted host__note">{judgeReason}</p>}
           {armNote && !scoreless && <p class="muted host__note">{armNote}</p>}
-          {cueNote && cueNote !== armNote && <p class="muted host__note">{cueNote}</p>}
+          {goNote && goNote !== armNote && <p class="muted host__note">{goNote}</p>}
         </div>
         <div class="host__minor" style={{ marginTop: 'var(--s3)' }}>
           {!scoreless && <button class="btn" onClick={() => act({ a: 'wrong', neg: 0 })} disabled={!judgeable}>
@@ -620,7 +620,7 @@ function QuizDesk({ state, act, fire, open, upNext, cue, judgeableRef, reopenabl
         )}
       </section>}
 
-      {!scoreless && <DuelPanel state={state} act={act} seatLit={cue.primary?.id === 'seat'} />}
+      {!scoreless && <DuelPanel state={state} act={act} seatLit={moves.primary?.id === 'seat'} />}
       </>}
     </>
   )

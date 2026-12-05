@@ -51,7 +51,7 @@ are objects in the same process as `Hub`. The composition root is
 | Undo labels | `server/undo.ts` | Name each undo step and say which steps join one run |
 | Playback | `server/reader.ts`, `speech.ts`, `align.ts` | Pack preparation, cancellation, playback, reveal boundaries and autoplay |
 | Spoken judging | `server/judge.ts`, `stt.ts`, `match.ts` | Attempt-scoped answers, local transcription, matching and verdict |
-| Shared contracts | `shared/protocol.ts`, `legality.ts`, `cue.ts`, `scoring.ts`, `modes/types.ts` | Messages, state types, host legality, the host's next step and reusable rule primitives |
+| Shared contracts | `shared/protocol.ts`, `legality.ts`, `go.ts`, `scoring.ts`, `modes/types.ts` | Messages, state types, host legality, the host's next step and reusable rule primitives |
 | Shared presentation | `shared/wall.ts`, `shared/desk.ts` | Pure semantic moments and wall/phone projections; the host desk's "on the board" projection |
 | Browser runtime | `client/useSocket.ts`, `link.ts`, `useReveal.ts`, `sound.ts` | Connection/clock lifecycle, reveal timing and browser audio |
 | Browser surfaces | `client/Host.tsx`, `Player.tsx`, `Board.tsx` | Role-specific controls and rendering |
@@ -165,7 +165,16 @@ message from that socket except `hello` and `ping`. The Hub remembers removed
 ids in memory: a `hello` carrying one binds the socket and sends state without
 seating the player, unless it carries `rejoin`, which the phone sets only from
 its join screen. `bump` in `shared/scoring.ts` scores only a key on the roster
-(a player or a team), so no path can score a removed player. A compound setting
+(a player or a team), so no path can score a removed player. `kick` takes the
+player off the roster and their score, and leaves every running record alone,
+so until it ends a removed player still holds: their place in the current buzz
+order (`round.order`, which a verdict can still name in `round.award` while
+scoring zero), a duel seat (`duel.seated` and `round.buzzable`, until the duel
+is resolved or cancelled; an unseated nominee's pool entry stays, and
+`willSeat` skips it because only connected roster players are eligible), and
+their seat in a running match (`minigame.participants` and the world's seat;
+Tug and Poker's `presence` count them as away, so Poker's shot clock runs short
+for them, and their match result scores zero). A compound setting
 (`setSetlist`, `setAutoplay`) is always sent whole, so the server merges no
 partial values. The `sound` act is the exception on both
 counts: the host and the board may send it, and it carries a partial
@@ -403,7 +412,11 @@ or recap stays on the wall in between.
 The whole question **can be present in State** for board layout before it is
 spoken. Phone redaction prevents reading ahead. Unrevealed accepted answers
 remain private in Reader/Judge memory; the display answer enters State when
-revealed. Keep those separate when adding content or projections.
+revealed. Keep those separate when adding content or projections. The board
+receives the whole question text (`round.whole`) at arm, because it is a
+trusted display that lays the clue out before the reveal. `/pack-media/`
+serves a pack's images only (`packMediaFile` in `server/index.ts`), so a
+pack's own text, which holds its answers, never leaves the server that way.
 
 `shared/wall.ts` chooses a semantic moment from public gameplay facts plus local
 presentation inputs (`open`, `settled`, `retired`, and `revealing` while a closest
@@ -433,20 +446,20 @@ into read and unread text, with whether its answer is on the board yet. It
 skips the board's typing and penalty dwell (settled, and retired for a
 penalty), and shows no countdown for the hold, which `State` does not time.
 
-`shared/cue.ts` (`cueOf`) is beside `shared/legality.ts` and answers the
-desk's other question: for every state of the night, the one step that moves
+`shared/go.ts` (`goOf`) is beside `shared/legality.ts` and answers the
+desk's other question: for every state of the night, the go, the one step that moves
 it forward (`primary`), the room's action when the host has none (`wait`), the
 other legal steps (`also`), and in a minigame's ready phase who has not
 readied (`unready`), listed only when phones are asked to ready up
-(`readyAsked`, the rule the phone's Ready button uses). Each step carries the exact message the desk sends and,
+(`readyAsked` in `shared/legality.ts`, the rule the phone's Ready button uses). Each step carries the exact message the desk sends and,
 from `refuses`, the reason the server would refuse it, so the desk dims a
 button and says why before a press. It never decides legality itself:
 `refuses(startMinigame)` asks each minigame's start rule (`START_RULES`, the
 same functions the definitions' `startable` hooks use; Sketch adds its word
-count, which only the server knows). The desk lights the button the cue
-names and no other; key handling does not read the cue: Space arms and N moves
+count, which only the server knows). The desk lights the button the go
+names and no other; key handling does not read the go: Space arms and N moves
 on, whatever is lit. `willSeat` (whether the duel vote has a pair) lives
-there because the cue, the board and the duel panel all ask it.
+there because the go, the board and the duel panel all ask it.
 
 The wall also carries what the board's lighting and clock need, so the board
 never branches on moments for them: `Wall.light` (`lightOf`) is one of eight

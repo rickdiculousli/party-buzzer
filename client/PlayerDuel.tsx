@@ -1,5 +1,5 @@
 import { colorForPlayer } from './ui.ts'
-import { eligibleForDuel } from '../shared/cue.ts'
+import { eligibleForDuel } from '../shared/go.ts'
 import { Votes } from './Votes.tsx'
 import type { ClientMsg, State } from '../shared/protocol.ts'
 

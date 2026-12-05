@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import type { DuelRuleInfo, DuelState, HostAction, PlayerId, State } from '../shared/protocol.ts'
 import { Votes } from './Votes.tsx'
 import { REFUSAL_TEXT } from './ui.ts'
-import { eligibleForDuel, willSeat as seatPrediction } from '../shared/cue.ts'
+import { eligibleForDuel, willSeat as seatPrediction } from '../shared/go.ts'
 import { refuses } from '../shared/legality.ts'
 
 const teamOf = (state: State, id: PlayerId) => state.players.find((p) => p.id === id)?.teamId

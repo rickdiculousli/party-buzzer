@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cueOf } from './cue.ts'
+import { goOf } from './go.ts'
 import { room } from './fixtures.ts'
 import type { State } from './protocol.ts'
 
@@ -71,10 +71,10 @@ const ROWS: [string, (s: State) => void, Want][] = [
 ]
 
 for (const [name, set, want] of ROWS) {
-  test(`cue: ${name}`, () => {
+  test(`go: ${name}`, () => {
     const s = room()
     set(s)
-    const c = cueOf(s, { open: !want.closed, now: 1_000_000 })
+    const c = goOf(s, { open: !want.closed, now: 1_000_000 })
     assert.equal(c.primary?.id, want.primary)
     assert.equal(!!c.wait, want.wait)
     assert.deepEqual(c.also.map((step) => step.id), want.also)
@@ -82,30 +82,30 @@ for (const [name, set, want] of ROWS) {
   })
 }
 
-test('cue: a running finale is a wait', () => {
+test('go: a running finale is a wait', () => {
   const s = room()
   s.setlist = { blocks: [block('trivia')], at: 1, done: 0, spentAt: 0 }
-  const c = cueOf(s, { now: 100 })
+  const c = goOf(s, { now: 100 })
   assert.ok(c.wait)
   assert.equal(c.primary, undefined)
 })
 
-test('cue: the ready phase names who has not readied', () => {
+test('go: the ready phase names who has not readied', () => {
   const s = room()
   s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true })
   match('ready')(s)
   s.minigame!.lobby!.ready = ['a']
-  assert.deepEqual(cueOf(s).unready, [], 'phones show no Ready button with autoplay off')
+  assert.deepEqual(goOf(s).unready, [], 'phones show no Ready button with autoplay off')
   s.autoplay.on = true
-  assert.deepEqual(cueOf(s).unready, ['Cy'])
+  assert.deepEqual(goOf(s).unready, ['Cy'])
   s.minigame!.id = 'poker'
-  assert.deepEqual(cueOf(s).unready, [], 'nor in Poker')
+  assert.deepEqual(goOf(s).unready, [], 'nor in Poker')
 })
 
-test('cue: each step carries the message the desk sends', () => {
+test('go: each button carries the message the desk sends', () => {
   const s = room()
   locked(s)
-  const c = cueOf(s)
+  const c = goOf(s)
   assert.deepEqual(c.primary?.action, { t: 'host', action: { a: 'correct' } })
   assert.deepEqual(c.also[0].action, { t: 'host', action: { a: 'wrong', neg: 200 } })
 })
