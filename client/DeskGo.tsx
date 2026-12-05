@@ -1,4 +1,4 @@
-import type { DeskNow } from '../shared/desk.ts'
+import type { DeskClock, DeskNow } from '../shared/desk.ts'
 import type { Go, GoSend, Moves } from '../shared/go.ts'
 import type { HostMeter } from '../shared/protocol.ts'
 import { REFUSAL_TEXT } from './ui.ts'
@@ -10,6 +10,11 @@ const Key = ({ k }: { k: string | null }) => (k ? <span class="key">{k}</span> :
 function Line({ text, until, now }: { text: string; until: number; now: () => number }) {
   const left = useSecondsLeft(until, now)
   return <p>{text} · <span class="readout">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span></p>
+}
+
+function Countdown({ clock, now }: { clock: DeskClock; now: () => number }) {
+  const left = useSecondsLeft(clock.until, now)
+  return <span class="desk-count">{clock.label} in <b class="readout">{left < 60 ? `${left} s` : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}</b></span>
 }
 
 function Meter({ meter }: { meter: HostMeter }) {
@@ -24,7 +29,7 @@ function Meter({ meter }: { meter: HostMeter }) {
   )
 }
 
-function Card({ card, meter, offline, lostFor, now }: { card: DeskNow; meter?: HostMeter; offline: boolean; lostFor: number; now: () => number }) {
+function Card({ card, clock, meter, offline, lostFor, now }: { card: DeskNow; clock: DeskClock | null; meter?: HostMeter; offline: boolean; lostFor: number; now: () => number }) {
   if (offline) {
     return (
       <div class="desk-now is-alarm" data-desk="now">
@@ -41,6 +46,7 @@ function Card({ card, meter, offline, lostFor, now }: { card: DeskNow; meter?: H
       <h1 class={card.headline.length > 17 ? 'is-long' : undefined}>{card.headline}</h1>
       {meter && <Meter meter={meter} />}
       {card.sub && <p>{card.sub}</p>}
+      {clock && <p><Countdown clock={clock} now={now} /></p>}
       {card.lines.map((line) => line.until === undefined
         ? <p key={line.text}>{line.text}</p>
         : <Line key={line.text} text={line.text} until={line.until} now={now} />)}
@@ -77,9 +83,10 @@ function Step({ step, moves, send, refuse, off }: { step: Go; moves: Moves; send
   )
 }
 
-export function DeskGo({ moves, card, meter, send, asleep, offline, lostFor, noBoard, message, said, refuse, now }: {
+export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostFor, noBoard, message, said, refuse, now }: {
   moves: Moves
   card: DeskNow
+  clock: DeskClock | null
   meter?: HostMeter
   send: (m: GoSend) => void
   asleep: boolean
@@ -109,7 +116,7 @@ export function DeskGo({ moves, card, meter, send, asleep, offline, lostFor, noB
   )
   return (
     <section class="desk-go" data-desk="go">
-      <Card card={card} meter={meter} offline={offline} lostFor={lostFor} now={now} />
+      <Card card={card} clock={offline || !go ? null : clock} meter={meter} offline={offline} lostFor={lostFor} now={now} />
       {go && refusal ? (
         <div class="desk-plate" data-desk="plate">
           <b>{go.label} is off</b>
@@ -129,7 +136,7 @@ export function DeskGo({ moves, card, meter, send, asleep, offline, lostFor, noB
       ) : first ? row('desk-also is-first') : (
         <div class="desk-plate" data-desk="plate">
           <b>{offline ? 'Every key is off' : 'Nothing on Space'}</b>
-          <span>{offline ? 'The desk picks up where the box is when it is back.' : card.plate}</span>
+          {offline ? <span>The desk picks up where the box is when it is back.</span> : clock ? <Countdown clock={clock} now={now} /> : <span>{card.plate}</span>}
         </div>
       )}
       {!first && !offline && row('desk-also')}

@@ -165,8 +165,8 @@ export function Host() {
   return (
     <main class={['desk', panel && 'has-drawer', offline && 'is-offline'].filter(Boolean).join(' ')}>
       <DeskTop state={state} offline={offline} panel={panel} setPanel={setPanel} />
-      <DeskWall state={state} board={board} now={now} act={act} fire={fire} boards={boards} panel={!!panel} openGames={() => setPanel('games')} />
-      <DeskGo moves={moves} card={card} meter={state.minigame?.phase === 'playing' ? hostFrame?.meter : undefined} send={sendStep}
+      <DeskWall state={state} board={board} act={act} fire={fire} boards={boards} panel={!!panel} openGames={() => setPanel('games')} />
+      <DeskGo moves={moves} card={card} clock={board.clock} meter={state.minigame?.phase === 'playing' ? hostFrame?.meter : undefined} send={sendStep}
         asleep={asleep()} offline={offline} lostFor={Math.round((Date.now() - lostAt.current) / 1000)}
         noBoard={boards === 0 && !state.players.length} message={actionMessage} said={said} refuse={setSaid} now={now} />
       <DeskRoom state={state} cast={cast} pick={pick} onPick={nominating ? togglePick : null} />

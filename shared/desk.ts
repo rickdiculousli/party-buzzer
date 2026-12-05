@@ -15,9 +15,8 @@ export type DeskBoard = {
   label: string
   sub: string
   match: { id: MinigameId; phase: MinigamePhase } | null
-  countdown: DeskClock | null
-  headline: string | null
   clock: DeskClock | null
+  headline: string | null
   heard: { name: string; transcript: string; hit: boolean } | null
   players: { connected: number; total: number }
   question: {
@@ -79,14 +78,17 @@ function words(state: State, m: Moment): [string, string] {
   }
 }
 
-function countdownOf(state: State, m: Moment, wall: ReturnType<typeof wallOf>): DeskClock | null {
+function clockOf(state: State, m: Moment, wall: ReturnType<typeof wallOf>): DeskClock | null {
   const mg = state.minigame
   if (mg?.phase === 'countdown' && mg.startsAt !== undefined) return { until: mg.startsAt, label: 'Match starts' }
-  if (mg?.phase === 'playing' && mg.endsAt !== undefined) return { until: mg.endsAt, label: 'Match ends' }
-  if (mg) return null
+  if (mg) {
+    const tick = mg.status?.find((line) => line.role === 'clock' && line.until !== undefined)
+    if (tick) return { until: tick.until!, label: tick.text }
+    return mg.phase === 'playing' && mg.endsAt !== undefined ? { until: mg.endsAt, label: 'Match ends' } : null
+  }
   const r = state.round
-  if (r.judge?.until !== undefined) return { until: r.judge.until, label: 'Answer window' }
-  if (m === 'buzz:arming') return { until: r.armedAt, label: 'Arm delay' }
+  if (r.judge?.until !== undefined) return { until: r.judge.until, label: 'The box calls Wrong' }
+  if (m === 'buzz:arming') return { until: r.armedAt, label: 'Buzzers open' }
   if (!wall.countdown) return null
   const label = m === 'choice:picking' ? 'Picking closes' : m === 'closest:guessing' ? 'Guessing closes' : 'Buzzers close'
   return { until: wall.countdown.until, label }
@@ -119,17 +121,12 @@ export function asking(state: State): boolean {
   return !state.minigame && !setlistSpent(state) && !(block && isMinigameId(block.game))
 }
 
-function statusOf(state: State): Pick<DeskBoard, 'headline' | 'clock'> {
+function headlineOf(state: State): string | null {
   const mg = state.minigame
-  if (!mg) return { headline: state.game.status?.headline ?? null, clock: null }
+  if (!mg) return state.game.status?.headline ?? null
   const name = (id: string) => state.players.find((p) => p.id === id)?.name ?? '?'
   const head = mg.status?.find((line) => line.role === 'headline')
-  const tick = mg.status?.find((line) => line.role === 'clock' && line.until !== undefined)
-  return {
-    headline: head ? [head.players?.map(name).join(' & '), head.text].filter(Boolean).join(' ') : null,
-    clock: tick ? { until: tick.until!, label: tick.text }
-      : mg.phase === 'playing' && mg.endsAt !== undefined ? { until: mg.endsAt, label: 'Match clock' } : null,
-  }
+  return head ? [head.players?.map(name).join(' & '), head.text].filter(Boolean).join(' ') : null
 }
 
 export function deskBoardOf(state: State, open: boolean): DeskBoard {
@@ -143,8 +140,8 @@ export function deskBoardOf(state: State, open: boolean): DeskBoard {
     label,
     sub,
     match: mg ? { id: mg.id, phase: mg.phase } : null,
-    countdown: countdownOf(state, wall.moment, wall),
-    ...statusOf(state),
+    clock: clockOf(state, wall.moment, wall),
+    headline: headlineOf(state),
     heard: spoken && !mg ? { name: spoken.name, transcript: spoken.transcript, hit: spoken.hit } : null,
     players: { connected: state.players.filter((p) => p.connected).length, total: state.players.length },
     question: asking(state) ? questionOf(state) : null,
@@ -217,14 +214,14 @@ function matchNow(state: State, moves: Moves, board: DeskBoard, base: DeskNow): 
     const then = moves.unready.length ? `Starting now takes ${listed(moves.unready)} in as they are.` : `Then: ${game} starts on a short countdown.`
     return { ...base, eyebrow: 'Now · the title card is up', headline, sub, then }
   }
-  if (mg.phase === 'countdown') return { ...base, eyebrow: 'Now · the match is starting', headline: 'Match starting', plate: 'The match runs on its clock.' }
+  if (mg.phase === 'countdown') return { ...base, eyebrow: 'Now · the match is starting', headline: 'Match starting' }
   if (mg.phase === 'playing') {
     return {
       ...base,
       eyebrow: 'Now · the match is running',
       headline: board.headline ?? game,
       lines: (mg.status ?? []).filter((line) => !line.role).map((line) => ({ text: line.text, ...(line.until !== undefined && { until: line.until }) })),
-      plate: mg.endsAt !== undefined ? 'It ends on its clock.' : 'It ends by its own rules.',
+      plate: 'It ends by its own rules.',
     }
   }
   const results = mg.results ?? []
@@ -361,7 +358,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     case 'duel:dead':
       return { ...base, eyebrow: 'Done · the pair is out', headline: 'Both missed', sub: 'Next shows the answer and clears the wall.' }
     case 'buzz:arming':
-      return { ...base, eyebrow: 'Now · wait', headline: 'Buzzers opening', plate: 'The buzzers open by themselves.' }
+      return { ...base, eyebrow: 'Now · wait', headline: 'Buzzers opening' }
     case 'buzz:collecting':
       return { ...base, eyebrow: 'Now · buzzes are coming in', headline: r.order[0]?.name ?? 'Buzzes', plate: 'The floor is decided in a moment.' }
     case 'idle:finale':

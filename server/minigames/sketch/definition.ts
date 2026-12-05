@@ -102,7 +102,7 @@ export function makeSketch(load: () => string[] | null, rand: () => number = Mat
       if (world.step === 'over' || !drawer) return [{ text: 'Sketch over', role: 'headline' }]
       return [
         { text: `${world.step === 'choosing' ? 'choosing a word' : world.step === 'reveal' ? 'drew it' : 'drawing'} · ${turn}`, players: [drawer], role: 'headline' },
-        ...(world.step === 'drawing' ? [{ text: 'Turn clock', until: clock(world.stepEnds * STEP_MS), role: 'clock' as const }] : []),
+        ...(world.step === 'drawing' ? [{ text: 'Turn ends', until: clock(world.stepEnds * STEP_MS), role: 'clock' as const }] : []),
       ]
     },
     hostRows(world) {

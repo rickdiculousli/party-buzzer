@@ -136,7 +136,8 @@ export const poker: MinigameDefinition<PokerWorld> = {
         ? { text: `to act · pot ${pot}`, players: [actor], role: 'headline' as const }
         : { text: `${PHASE_WORD[w.phase.at]} · pot ${pot}`, role: 'headline' as const },
       { text: `Hand ${w.handNo}` },
-      { text: `Blinds ${w.sb} / ${w.bb}`, until: clock(levelOf(w).nextAtTick * STEP_MS), role: 'clock' as const },
+      { text: `Blinds ${w.sb} / ${w.bb}` },
+      { text: 'Blinds rise', until: clock(levelOf(w).nextAtTick * STEP_MS), role: 'clock' as const },
       { text: `${seats} seats left` },
     ]
   },

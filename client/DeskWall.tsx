@@ -1,30 +1,13 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
-import type { DeskBoard, DeskClock } from '../shared/desk.ts'
+import type { DeskBoard } from '../shared/desk.ts'
 import { asking, gameName } from '../shared/desk.ts'
 import { clueBlockReason } from '../shared/legality.ts'
 import { LETTERS } from '../shared/choice.ts'
 import type { HostAction, State } from '../shared/protocol.ts'
 import { colorForPlayer, credits } from './ui.ts'
-import { useSecondsLeft } from './useSocket.ts'
 
 type Fire = (a: string, data?: unknown) => void
-
-function Clock({ clock, now }: { clock: DeskClock | null; now: () => number }) {
-  const left = useSecondsLeft(clock?.until ?? 0, now)
-  const span = useRef({ until: 0, total: 1 })
-  if (clock && span.current.until !== clock.until) span.current = { until: clock.until, total: Math.max(1, clock.until - now()) }
-  if (!clock) return <div class="desk-clock is-off"><span class="desk-clock__bar" /><span class="desk-clock__what">no clock running</span></div>
-  const pct = Math.min(100, Math.max(0, ((clock.until - now()) / span.current.total) * 100))
-  const text = left >= 60 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : `${left} s`
-  return (
-    <div class="desk-clock" data-desk="clock">
-      <span class="desk-clock__bar"><i style={{ width: `${pct}%` }} /></span>
-      <span class="desk-clock__t readout">{text}</span>
-      <span class="desk-clock__what">{clock.label}</span>
-    </div>
-  )
-}
 
 function bill(state: State, b: DeskBoard): string {
   const list = state.setlist
@@ -94,10 +77,9 @@ function Checks({ state, boards, openGames }: { state: State; boards: number; op
   )
 }
 
-export function DeskWall({ state, board: b, now, act, fire, boards, panel, openGames }: {
+export function DeskWall({ state, board: b, act, fire, boards, panel, openGames }: {
   state: State
   board: DeskBoard
-  now: () => number
   act: (a: HostAction) => void
   fire: Fire
   boards: number
@@ -110,20 +92,16 @@ export function DeskWall({ state, board: b, now, act, fire, boards, panel, openG
   const blank = boards === 0 && !state.players.length
   const label = blank ? 'No board yet' : b.match ? gameName(state, b.match.id) : b.label
   const sub = blank ? 'No TV has the board open' : b.match ? [b.label, b.headline].filter(Boolean).join(' · ') : b.sub
-  const countdown = b.countdown?.label === 'Match starts' ? b.countdown : null
-  const left = useSecondsLeft(countdown?.until ?? 0, now)
   const scoreless = !!state.games.find((g) => g.id === state.game.id)?.scoreless
   const picks = (i: number) => Object.values(r.picks ?? {}).filter((p) => p === i).length
   return (
     <section class="desk-wall" data-desk="wall">
-      <div class={['desk-band', countdown && 'has-num', label.length > 14 && 'is-long'].filter(Boolean).join(' ')} data-light={panel ? 'house' : blank ? 'standby' : b.light}
+      <div class={label.length > 14 ? 'desk-band is-long' : 'desk-band'} data-light={panel ? 'house' : blank ? 'standby' : b.light}
         style={lead && b.light === 'spot' ? { '--c': colorForPlayer(state, lead) } : undefined} data-desk="band">
         <span class="chip desk-band__tag">On the board</span>
-        {countdown && <span class="desk-band__num">{left}</span>}
         <span class="desk-band__label">{label}</span>
         {sub && <span class="desk-band__sub">{sub}</span>}
       </div>
-      <Clock key={(b.countdown ?? b.clock)?.until ?? 0} clock={b.countdown ?? b.clock} now={now} />
       <div class="desk-bill">
         <span>{bill(state, b)}</span>
         {state.game.status && asking(state) && <span class={state.game.status.tone === 'inactive' ? 'chip chip--barred' : 'chip chip--data'}>{state.game.status.label}</span>}
