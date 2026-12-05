@@ -208,8 +208,8 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
   return <main class={`ink-phone ink-phone--${ink.me.team}`}>
     {header}
 
-    {s.at === 'over' && <section class="ink-result fx-rise">
-      <p class={winner ? `ink-result__call ink-result__call--${winner}` : 'ink-result__call'}>
+    {s.at === 'over' && <section class={winner === ink.me.team ? 'ink-result is-won fx-rise' : 'ink-result fx-rise'}>
+      <p class={winner ? `ink-result__call ink-result__call--${winner}` : 'ink-result__call is-none'}>
         {winner ? (winner === ink.me.team ? 'Your team wins' : `${TEAM_LABEL[winner]} wins`) : 'Both teams lose'}
       </p>
       {ink.secret && <p class="ink-result__word">{ink.secret}</p>}
