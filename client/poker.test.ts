@@ -183,26 +183,23 @@ test('while the hands turn, a winning shover and a losing shover wear the same a
 const BLINDS: Omit<PokerFeedEntry, 'id'>[] = [{ player: 'a', kind: 'blind', amount: 10 }, { player: 'b', kind: 'blind', amount: 20 }]
 const three = () => [seat('a'), seat('b'), seat('c')]
 
-test('the moment while betting is the actor, and their last five seconds are the clock', () => {
-  const act = pokerMoment(view({}, BLINDS), 40_000 - POKER_BEATS.clockMs - 1)
-  assert.deepEqual([act.at, act.players, act.clock, act.until], ['act', ['a'], false, 40_000 - POKER_BEATS.clockMs])
-  assert.equal(pokerMoment(view({}, BLINDS), 40_000 - POKER_BEATS.clockMs).clock, true)
-  const away = view({ seats: [{ ...seat('a'), away: true }, seat('b')], actBy: 12_000 }, BLINDS)
-  assert.equal(pokerMoment(away, 11_000).clock, false, 'an away seat is folded by a short clock, which is not a countdown')
+test('the moment while betting is the actor', () => {
+  const act = pokerMoment(view({}, BLINDS), 0)
+  assert.deepEqual([act.at, act.players], ['act', ['a']])
 })
 
 test('a shove on this street is the all-in moment until its chips are gathered', () => {
   const shoved = view({ seats: [seat('a'), { ...seat('b'), bet: 500, allIn: true }] }, [...BLINDS, { player: 'b', kind: 'allIn', amount: 500 }])
-  assert.deepEqual([pokerMoment(shoved, 0).at, pokerMoment(shoved, 0).shover], ['allIn', 'b'])
+  assert.equal(pokerMoment(shoved, 0).at, 'allIn')
   const nextStreet = view({ seats: [seat('a'), { ...seat('b'), allIn: true }, seat('c')], street: 'flop' }, [...BLINDS, { player: 'b', kind: 'allIn', amount: 500 }])
   assert.equal(pokerMoment(nextStreet, 0).at, 'act')
 })
 
-test('a runout names who is in the hand and who shoved last', () => {
+test('a runout names who is in the hand', () => {
   const run = view({ phase: 'runout', runout: true, actor: null, actBy: null, seats: [seat('a'), { ...seat('b'), folded: true }, seat('c')] },
     [...BLINDS, { player: 'c', kind: 'allIn', amount: 500 }, { player: 'a', kind: 'call', amount: 500 }])
   const moment = pokerMoment(run, 0)
-  assert.deepEqual([moment.at, moment.players, moment.shover], ['runout', ['a', 'c'], 'c'])
+  assert.deepEqual([moment.at, moment.players], ['runout', ['a', 'c']])
 })
 
 test('a showdown turns one hand at a time with the winner last, then calls the winner, then gives a bust its beat', () => {
@@ -226,7 +223,7 @@ test('a showdown turns one hand at a time with the winner last, then calls the w
 test('a hand won by a fold is called for the whole muck, with no hand name and no bust', () => {
   const muck = view({ phase: 'muck', actor: null, actBy: null, phaseEnds: 14_000, seats: [seat('a'), { ...seat('b'), folded: true }] }, [...BLINDS, { player: 'b', kind: 'fold' }, { player: 'a', kind: 'win', amount: 30 }])
   const moment = pokerMoment(muck, 10_000)
-  assert.deepEqual([moment.at, moment.call, moment.until], ['win', { winners: [{ player: 'a', amount: 30 }], split: false }, 14_000])
+  assert.deepEqual([moment.at, moment.call, moment.until], ['win', { winners: [{ player: 'a', amount: 30 }] }, 14_000])
 })
 
 test('the deal after the bust that leaves two is the heads-up moment; a later deal is a deal', () => {
@@ -238,10 +235,10 @@ test('the deal after the bust that leaves two is the heads-up moment; a later de
   assert.equal(pokerMoment(view({ phase: 'deal', actor: null, actBy: null, seats: three() }, [{ player: 'd', kind: 'bust', amount: 4 }, ...BLINDS]), 0).at, 'deal')
 })
 
-test('the call lists every winner of the hand with their amount, largest first, and knows a split pot', () => {
+test('the call lists every winner of the hand with their amount, largest first', () => {
   const split = view({ showdown: [{ winners: ['a', 'b'], name: 'Straight', five: [], amount: 400 }] },
     [{ player: 'c', kind: 'win', amount: 999 }, ...BLINDS, { player: 'a', kind: 'win', amount: 200, hand: 'Straight' }, { player: 'b', kind: 'win', amount: 320, hand: 'Straight' }])
-  assert.deepEqual(handCall(split), { winners: [{ player: 'b', amount: 320, hand: 'Straight' }, { player: 'a', amount: 200, hand: 'Straight' }], split: true })
+  assert.deepEqual(handCall(split), { winners: [{ player: 'b', amount: 320, hand: 'Straight' }, { player: 'a', amount: 200, hand: 'Straight' }] })
   assert.equal(handCall(view({}, BLINDS)), null)
 })
 

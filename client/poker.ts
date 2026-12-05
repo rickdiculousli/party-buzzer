@@ -201,7 +201,7 @@ export const lastAction = (view: PokerShared, moment: PokerMoment): PokerFeedEnt
 
 export const ODDS_HOLD = { flopMs: 2_100, streetMs: 1_600 }
 
-export const POKER_BEATS = { firstTurnMs: 300, turnGapMs: 450, turnsMs: 1500, afterTurnMs: 650, payAfterMs: 350, bustMs: 1200, clockMs: 5000 }
+export const POKER_BEATS = { firstTurnMs: 300, turnGapMs: 450, turnsMs: 1500, afterTurnMs: 650, payAfterMs: 350, bustMs: 1200 }
 
 export function handFeed(feed: PokerFeedEntry[]): PokerFeedEntry[] {
   const blindAt = feed.findLastIndex((entry) => entry.kind === 'blind')
@@ -210,13 +210,13 @@ export function handFeed(feed: PokerFeedEntry[]): PokerFeedEntry[] {
 
 export const potInPlay = (view: PokerShared) => view.pots.reduce((a, b) => a + b, 0) + view.seats.reduce((a, seat) => a + seat.bet, 0)
 
-export type PokerCall = { winners: { player: PlayerId; amount: number; hand?: string }[]; split: boolean }
+export type PokerCall = { winners: { player: PlayerId; amount: number; hand?: string }[] }
 
 export function handCall(view: PokerShared): PokerCall | null {
   const winners = handFeed(view.feed).flatMap((entry) => entry.kind === 'win' && entry.player
     ? [{ player: entry.player, amount: entry.amount ?? 0, ...(entry.hand ? { hand: entry.hand } : {}) }] : [])
   if (!winners.length) return null
-  return { winners: winners.sort((a, b) => b.amount - a.amount), split: !!view.showdown?.some((pot) => pot.winners.length > 1) }
+  return { winners: winners.sort((a, b) => b.amount - a.amount) }
 }
 
 export function callLeaders(view: PokerShared, call: PokerCall): PokerCall['winners'] {
@@ -235,8 +235,6 @@ export function showdownCallMs(view: PokerShared): number {
 export type PokerMoment = {
   at: 'deal' | 'headsUp' | 'act' | 'allIn' | 'runout' | 'showdown' | 'win' | 'bust'
   players: PlayerId[]
-  shover: PlayerId | null
-  clock: boolean
   turned: number
   call: PokerCall | null
   place: number | null
@@ -244,7 +242,7 @@ export type PokerMoment = {
 }
 
 export function pokerMoment(view: PokerShared, now: number): PokerMoment {
-  const base = { players: [] as PlayerId[], shover: null as PlayerId | null, clock: false, turned: 0, call: null as PokerCall | null, place: null as number | null, until: null as number | null }
+  const base = { players: [] as PlayerId[], turned: 0, call: null as PokerCall | null, place: null as number | null, until: null as number | null }
   const hand = handFeed(view.feed)
   const live = view.seats.filter((seat) => !seat.busted)
   const seatOf = (id: PlayerId | null) => view.seats.find((seat) => seat.player === id)
@@ -270,15 +268,12 @@ export function pokerMoment(view: PokerShared, now: number): PokerMoment {
   }
 
   if (view.runout && view.phase !== 'deal') {
-    const shover = hand.findLast((entry) => entry.kind === 'allIn')?.player ?? null
-    return { ...base, at: 'runout', players: live.filter((seat) => !seat.folded).map((seat) => seat.player), shover }
+    return { ...base, at: 'runout', players: live.filter((seat) => !seat.folded).map((seat) => seat.player) }
   }
 
   if (view.phase === 'bet' && view.actor) {
-    const clockAt = view.actBy === null || seatOf(view.actor)?.away ? null : view.actBy - POKER_BEATS.clockMs
-    const clock = clockAt !== null && now >= clockAt
-    const shover = hand.findLast((entry) => entry.kind === 'allIn' && (seatOf(entry.player)?.bet ?? 0) > 0)?.player ?? null
-    return { ...base, at: shover ? 'allIn' : 'act', players: [view.actor], shover, clock, until: clock ? null : clockAt }
+    const shoved = hand.some((entry) => entry.kind === 'allIn' && (seatOf(entry.player)?.bet ?? 0) > 0)
+    return { ...base, at: shoved ? 'allIn' : 'act', players: [view.actor] }
   }
 
   if (view.phase === 'deal' && live.length === 2) {
