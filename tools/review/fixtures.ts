@@ -558,6 +558,16 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.vote('guess')
       game.spell(Infinity)
     }),
+    ink('ink-peek-write', 'Ink writer adds a peek letter', (game) => {
+      game.chooseWord()
+      for (let i = 0; i < 6; i++) game.clueTurn()
+      const step = game.view.step
+      if (step.at === 'peekPick') game.vote(step.targets[0])
+    }),
+    ink('ink-over-none', 'Ink pad full, both teams lose', (game) => {
+      game.chooseWord()
+      for (let i = 0; i < 16; i++) game.clueTurn()
+    }),
     inkDiscardFull,
     build('sketch-lobby', 'Sketch lobby', sketchState(sketchSession('ready')), at()),
     sketch('sketch-choosing', 'Sketch word choice', () => {}),
@@ -572,6 +582,12 @@ export function makeReviewScenarios(): ReviewScenario[] {
     sketch('sketch-reveal-all', 'Sketch everyone got it', (game) => {
       game.pick().draw().misses(3)
       for (const [i, id] of game.guessers.entries()) game.wait(2 + i).guess(id, game.word)
+    }),
+    sketch('sketch-reveal-pass', 'Sketch drawer passed', (game) => {
+      game.pick().draw().misses(2).play(game.drawer, { kind: 'pass' })
+    }),
+    sketch('sketch-reveal-none', 'Sketch time ran out, nobody got it', (game) => {
+      game.pick().draw().misses(5).wait(80)
     }),
     sketch('sketch-drawing-crowd', 'Sketch drawing, twelve players', (game) => {
       game.pick().wait(3).draw()

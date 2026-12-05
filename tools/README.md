@@ -1951,6 +1951,57 @@ shot. Stills are `NN-stage.board.png`, `.board-720.png`, `.phone.png` and
 Sound, haptics and feel under a thumb are not captured, and a film samples a
 few frames a second.
 
+## tools/qa/states.ts
+
+Frozen review states as one captioned contact sheet, for a critic who needs
+every state of a surface side by side.
+
+  npm run qa:states -- --list
+  npm run qa:states -- --name sketch-board board:sketch-choosing board:sketch-drawing="drawing, 2 of 5 got it"
+  npm run qa:states -- --name ink-phone --phone 360x640 phone:ink-clue:ada="writer" phone:ink-clue:bo="guesser"
+
+Each argument is `board:<scenario>` or `phone:<scenario>:<player>`, with an
+optional `=caption`; scenarios are the review workbench's, from
+`tools/review/fixtures.ts`. It starts the review Vite on a spare port, shoots
+each state in headless Chromium (boards at `--board`, 1920x1080 by default;
+phones at `--phone`, 390x844 by default, as a touch device at twice the
+density), and writes the frames to `<out>/<name>/` and the sheet to
+`<out>/<name>.png`, in the order given. `--out` defaults to `.qa/states`,
+`--cols` to 3 for boards and 6 for phones.
+
+A frozen state has no motion, sound or socket: use `tools/qa/drawn.ts` or
+`tools/qa/tour.ts` for what happens between two states.
+
+## tools/qa/drawn.ts
+
+A live Sketch or Phantom Ink match on the real surfaces, shot at every step
+and filmed across every change.
+
+  npm run qa:drawn -- sketch                 # into .qa/drawn/sketch/
+  npm run qa:drawn -- ink --tick 350         # into .qa/drawn/ink/; --tick is the bots' pace in ms
+  npm run qa:drawn -- sketch --board 1280x720 --phone 360x640 --out .qa/small
+
+Builds the client into a private directory (`--no-build` serves `dist/`
+instead), starts its own server on a spare port with a throwaway state file,
+and opens a board and phones in headless Chromium. It writes numbered PNGs per
+surface and films in the form `tools/qa/tour.ts` writes them, and each log line
+counts the synth voices each page started since the last capture.
+
+`sketch`: one phone joins beside five bots, a quiz question gives the night a
+score, and six turns play: the phone guesses wrong, close and right, draws a
+turn with real pointer input and undoes a stroke, one turn runs out of time
+and one is passed. It ends with the results, the host's close and the quiz
+board after it.
+
+`ink`: three phones join (one writer, two guessers) and `tools/sim-ink.ts`
+plays the other seats and the phones' moves through the protocol, with the
+built-in sample words. It shoots each step change, holds the win, closes the
+match itself and shoots the quiz board after it.
+
+Sound, haptics and feel under a thumb are not captured. A step that lasts
+less than a capture is named for the step the script saw, and the picture may
+already show the next one.
+
 ## tools/qa/link.ts
 
 The phone's and board's connection to the server, checked in a real browser.
