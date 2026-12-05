@@ -1857,14 +1857,17 @@ three equal panels in the slab's place.
 (`Room · by score`, `Room · match`, `Room · votes`) and how many are here. Each
 row is a player, or a team when the night plays as teams: rank, lamp, name,
 tag, the last award's delta and the score, edged in the player's identity
-colour; an away player dims. The tags:
+colour; an away player dims. A rank is carried only by a score above zero, so
+players who have not scored are not ranked against each other. A tinted row
+means the moment is about that player: answering, in the pair a vote would
+seat, seated, drawing, to act. The tags:
 
 | Tag | Means |
 |---|---|
-| Lit, outlined | The player the desk waits on: not tested, no pick yet, no vote yet, no team, not ready |
+| Lit, outlined | The player the desk waits on: not tested, no pick yet, no vote yet, no team, not ready. Outlined only while some rows differ; when every player carries the same one it is plain paper, since the headline already counts them |
 | Paper with a check | Done: tested, picked, guessed, ready |
-| Tungsten | Has the floor (`answering`), or is in the pair a vote would seat, or seated |
-| Brass | Points: correct, a match's winner |
+| Tungsten | Has the floor (`answering`), or is in the pair a vote would seat, or seated, or has the turn in a match (`drawing`, `to act`) |
+| Brass | Points: correct, right on a choice question, a match's top scorers |
 | Paper, tabular figures | A measurement or a count: `buzzed +40 ms`, a place, a vote count, a match word |
 | Paper | Watching a seated duel |
 | Red | Out: locked out of the question, out of a match, destroyed. Nothing else is red |
