@@ -3422,7 +3422,8 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-seat p { margin-block: 0; }
 .poker-seat--folded { opacity: 0.5; }
 .poker-seat--waits:not(.poker-seat--folded, .poker-seat--out) { opacity: 0.7; }
-.poker-seat--out > :not(.poker-seat__out) { opacity: 0.55; }
+.poker-seat--out > :not(.poker-seat__out) { opacity: 0.35; }
+.poker-seat__out:not(.poker-seat__out--fresh) { opacity: 0.6; }
 .poker-seat__name { font-family: var(--display); font-weight: 800; font-size: clamp(2rem, 2.9vw, 3.5rem); line-height: 0.95; text-transform: uppercase; letter-spacing: 0.04em; color: var(--id, var(--chalk)); text-shadow: 0 2px 4px rgb(0 0 0 / 0.7), 0 0 22px rgb(0 0 0 / 0.75); }
 .poker-seat__stack { font-family: var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; font-size: clamp(1.5rem, 2.5vw, 3rem); line-height: 1.1; color: var(--chalk); text-shadow: 0 1px 6px rgb(0 0 0 / 0.9); min-height: 1.2em; }
 .poker-seat__notes { display: flex; justify-content: center; gap: var(--s2); align-items: baseline; }
@@ -3485,6 +3486,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-bet__amount, .poker-pot__amount { font-family: var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--chalk); text-shadow: 0 1px 6px rgb(0 0 0 / 0.9); }
 .poker-bet__amount { position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); font-size: clamp(1.5rem, 2.5vw, 3rem); line-height: 1; }
 .poker-bet--up .poker-bet__amount { top: auto; bottom: calc(100% + 2px); }
+.poker-bet__amount { opacity: 0.72; }
 .poker-centre, .poker-line { position: absolute; left: 0; top: 0; display: grid; place-items: center; white-space: nowrap; pointer-events: none; }
 .poker-centre > *, .poker-line > * { grid-area: 1 / 1; margin: 0; }
 .poker-pot { display: flex; align-items: baseline; gap: 0.5em; font-size: clamp(1.2rem, 2.2vw, 2.6rem); }

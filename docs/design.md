@@ -1488,12 +1488,15 @@ and the two names are called as the next hand is dealt.
 **Poker's light** is the table's own (section 1, "Each game is its own
 world"): the stage's rig, its fixtures and its lit floor are left out of the
 match, so the board has no `light` function on its row. One lamp hangs over
-the felt. The seat to act is lit in its player's colour and is the brightest
-seat; every seat that is all in, and every live seat in a runout, keeps a
-smaller lamp in its colour, so two players facing each other are two lit
+the felt. The seat to act is lit in its player's colour and is the only lit
+seat while a decision is open, so a seat that is all in shows its tag and
+takes no lamp while another player answers; in a runout every live seat takes
+a smaller lamp in its colour, so two players facing each other are two lit
 seats; a winner's seat is lit brass at the call and a bust's seat tally under
 its stamp. While one seat is the moment, the text on the seats that wait
-steps down, and folded seats lower still.
+steps down, bet amounts sit a step under the stacks, folded seats lower
+still, and a seat that is out is the quietest thing on the felt with its old
+stamp faded.
 
 Every Poker surface takes the first frame it sees as its baseline: nothing older
 is animated or cued, a dealt hand is not dealt again, and board cards already

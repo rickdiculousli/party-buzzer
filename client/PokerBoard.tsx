@@ -400,7 +400,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     <div class="felt felt--board felt--stage" ref={tableRef}>
       <div class="felt__cloth" aria-hidden="true" />
       <div class="felt__lamp felt__lamp--centre" aria-hidden="true" />
-      {allIn && seats.map((seat, i) => (seat.allIn || (moment?.at === 'runout' && !seat.folded && !seat.busted)) && spots[i] && <div key={seat.player} class="felt__lamp felt__lamp--seat felt__lamp--allin" aria-hidden="true"
+      {moment?.at === 'runout' && seats.map((seat, i) => !seat.folded && !seat.busted && spots[i] && <div key={seat.player} class="felt__lamp felt__lamp--seat felt__lamp--allin" aria-hidden="true"
         style={{ transform: `translate(${spots[i].x}px, ${spots[i].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, seat.player) }} />)}
       {actor >= 0 && <div class="felt__lamp felt__lamp--seat" aria-hidden="true" style={{ transform: `translate(${spots[actor].x}px, ${spots[actor].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, actorId!) }} />}
       {seats.map((seat, i) => (winners.has(seat.player) || busting.has(seat.player)) && spots[i] && <div key={`lit-${seat.player}`} class="felt__lamp felt__lamp--seat" aria-hidden="true"
