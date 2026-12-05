@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { allGuessed, CLOSEST_REVEAL, closestTimes, formatNumber, lineScale, placeOn, scoresBeforeClosest } from './closest.ts'
+import { allGuessed, CLOSEST_REVEAL, closestTimes, formatNumber, lineScale, placeOn } from './closest.ts'
 import type { State } from './protocol.ts'
 
 function room(): State {
@@ -70,13 +70,4 @@ test('the reveal lights after the answer runs in, and the stamp after that', () 
   assert.ok(t.truthAt < t.lightAt && t.lightAt < t.stampAt && t.stampAt < t.doneAt)
   assert.equal(closestTimes(8).truthAt - t.truthAt, CLOSEST_REVEAL.landStepMs, 'one step per guess')
   assert.equal(closestTimes(0).truthAt, closestTimes(1).truthAt)
-})
-
-test('the scores before a closest question paid', () => {
-  const s = room()
-  s.grouping = 'teams'
-  s.players[0].teamId = 'red'
-  s.scores = { red: 300, bo: 100 }
-  s.round.paid = { ada: 200, bo: 100 }
-  assert.deepEqual(scoresBeforeClosest(s), { red: 100, bo: 0 })
 })

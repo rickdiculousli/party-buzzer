@@ -5,7 +5,8 @@ import { render as realRender, play as realPlay, type Clip, type Playback, type 
 import type { Question } from '../shared/pack.ts'
 import type { DeskQuestion, State } from '../shared/protocol.ts'
 import { allPicked, optionsText } from '../shared/choice.ts'
-import { allGuessed, closestTimes } from '../shared/closest.ts'
+import { allGuessed } from '../shared/closest.ts'
+import { revealTimes } from '../shared/wall.ts'
 import type { Judge } from './judge.ts'
 import { Picker, type Pools, type Verdict } from './quips.ts'
 import { isPenalty } from '../shared/protocol.ts'
@@ -449,7 +450,7 @@ export class Reader {
           if (q.kind === 'choice') await this.runChoice(q, stillMine, sig)
           else await this.runClosest(q, stillMine, sig)
           const dwell = this.dwellMs()
-          const reveal = q.kind === 'closest' ? closestTimes(this.hub.state.round.guessed ?? 0).doneAt : 0
+          const reveal = revealTimes(this.hub.state.round)?.doneAt ?? 0
           await this.until(() => !stillMine(), dwell === undefined ? undefined : dwell + reveal, session.signal)
           if (!stillMine() && this.hub.state.round.questionId) {
             throw new DOMException('Question replaced', 'AbortError')

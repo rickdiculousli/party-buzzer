@@ -1,8 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { CAPTURE_MARK, emptiable } from './out.ts'
 
 test('a capture tool empties only scratch, an empty folder or its own earlier output', () => {
@@ -19,5 +21,20 @@ test('a capture tool empties only scratch, an empty folder or its own earlier ou
     assert.equal(ok('.qa/../src'), false, 'a path that only looks like scratch')
   } finally {
     rmSync(root, { recursive: true })
+  }
+})
+
+test('the night and quiz tours refuse to empty a folder of someone else\'s files', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pb-out-'))
+  try {
+    writeFileSync(join(dir, 'kept.txt'), '')
+    for (const tool of ['night.ts', 'around.ts']) {
+      const run = spawnSync(process.execPath, [fileURLToPath(new URL(tool, import.meta.url)), '--out', dir], { encoding: 'utf8' })
+      assert.equal(run.status, 1, tool)
+      assert.match(run.stderr, /refusing to empty/, tool)
+      assert.ok(existsSync(join(dir, 'kept.txt')), tool)
+    }
+  } finally {
+    rmSync(dir, { recursive: true })
   }
 })

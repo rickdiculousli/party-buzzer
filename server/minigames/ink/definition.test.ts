@@ -116,10 +116,23 @@ test('the game is finished once over', () => {
   assert.equal(ink.finished!(world), true)
 })
 
-test('host rows: a team per row, unscored, each naming its part of the step', () => {
+test('host rows: the side that is up stands first and has the turn; neither has it while both act or after the match', () => {
+  const { ink, world } = setup()
+  const look = () => ink.hostRows!(world, clock).map((row) => [row.side!.key, row.tone])
+  assert.deepEqual(look(), [['sun', undefined], ['moon', undefined]])
+  ;(world as InkWorld).turn = 'moon'
+  ;(world as InkWorld).step = { at: 'guess', holder: null }
+  assert.deepEqual(look(), [['moon', 'turn'], ['sun', undefined]])
+  ;(world as InkWorld).step = { at: 'peekWrite', team: 'sun', row: 2, from: 0 }
+  assert.deepEqual(look(), [['sun', 'turn'], ['moon', undefined]], 'the peeking side is up')
+  ;(world as InkWorld).step = { at: 'over', winner: 'sun' }
+  assert.deepEqual(look(), [['sun', undefined], ['moon', undefined]])
+})
+
+test('host rows: a team per row, unscored and wordless; the headline names each team\'s part of the step', () => {
   const { ink, world } = setup()
   assert.deepEqual(ink.hostRows!(world, clock), [
-    { players: ['sw', 's1'], word: 'choosing', side: { name: 'Sun', key: 'sun' } }, { players: ['mw', 'm1'], word: 'choosing', side: { name: 'Moon', key: 'moon' } },
+    { players: ['sw', 's1'], side: { name: 'Sun', key: 'sun' } }, { players: ['mw', 'm1'], side: { name: 'Moon', key: 'moon' } },
   ])
   const words: [InkStep, string, string][] = [
     [{ at: 'choosing' }, 'choosing', 'choosing'],

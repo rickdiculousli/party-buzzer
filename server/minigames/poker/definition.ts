@@ -123,10 +123,11 @@ export const poker: MinigameDefinition<PokerWorld> = {
     const world = resumeTable(data as PokerCheckpoint, optionsOf(options))
     return { world, participants: world.seats.map((seat) => seat.player) }
   },
+  hostUnit: 'chips',
   hostRows: (w) => w.seats.map((seat) => {
     const acting = w.actor !== null && w.seats[w.actor] === seat
     const word = seat.out ? 'out' : acting ? 'to act' : seat.folded ? 'folded' : seat.hole && seat.stack === 0 ? 'all in' : undefined
-    return { players: [seat.player], score: seat.stack, ...(word ? { word } : {}), ...(seat.out ? { tone: 'bad' as const } : acting ? { tone: 'turn' as const } : {}) }
+    return { players: [seat.player], score: seat.stack, ...(word ? { word } : {}), ...(acting ? { tone: 'turn' as const } : seat.out || seat.folded ? { tone: 'out' as const } : {}) }
   }),
   hostStatus(w, clock) {
     const seats = w.seats.filter((seat) => !seat.out).length
@@ -137,7 +138,7 @@ export const poker: MinigameDefinition<PokerWorld> = {
         ? { text: `to act · pot ${pot}`, players: [actor], role: 'headline' as const }
         : { text: `${PHASE_WORD[w.phase.at]} · pot ${pot}`, role: 'headline' as const },
       { text: `Hand ${w.handNo}` },
-      { text: `Blinds ${w.sb} / ${w.bb}`, until: clock(levelOf(w).nextAtTick * STEP_MS), role: 'clock' as const },
+      { text: `Blinds ${w.sb} / ${w.bb}, rising`, until: clock(levelOf(w).nextAtTick * STEP_MS) },
       { text: `${seats} seats left` },
     ]
   },

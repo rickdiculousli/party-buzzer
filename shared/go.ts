@@ -2,6 +2,7 @@ import { isMinigameId, isPenalty, type ClientMsg, type HostAction, type PlayerId
 import { eligibleForDuel, readyAsked, refuses, type Refusal } from './legality.ts'
 import { finaleStep, finaleTiers, momentOf, scoresStepAt } from './wall.ts'
 import { setlistSpent } from './recap.ts'
+import { autoPrepares } from './arrival.ts'
 
 export type GoId =
   | 'openLobby' | 'closeLobby' | 'continue' | 'read' | 'arm' | 'timeUp'
@@ -105,14 +106,21 @@ function stepsOf(state: State, local: { open?: boolean; now?: number }): Moves {
 
   const arrival = state.arrival
   if (arrival?.kind === 'lobby') return moves(s('closeLobby', 'Close lobby', { a: 'closeArrival', arrivalId: arrival.id }))
+
+  const m = momentOf(state, { open: local.open ?? true, settled: true, retired: isPenalty(r.award), scoresStep: scoresStepAt(state.scoresBeat, local.now) })
+  if (m === 'block:scores') {
+    const after = stepsOf({ ...state, scoresBeat: undefined }, local)
+    return waiting('Scores', 'The scores are up', [...(after.primary ? [after.primary] : []), ...after.also])
+  }
   if (arrival?.kind === 'introduction') {
-    const game = state.setlist?.blocks[arrival.blockAt]?.game ?? ''
-    return moves(s('continue', isMinigameId(game) ? 'Start match' : 'Question 1', { a: 'closeArrival', arrivalId: arrival.id }))
+    const block = state.setlist?.blocks[arrival.blockAt]
+    const label = !block || !isMinigameId(block.game) ? 'Question 1' : autoPrepares(state, block) ? 'Open match' : 'End introduction'
+    return moves(s('continue', label, { a: 'closeArrival', arrivalId: arrival.id }))
   }
 
   const block = state.setlist?.blocks[state.setlist.at]
   if (block && isMinigameId(block.game) && !state.duel) {
-    return moves(s('openMatch', 'Show title card', { a: 'prepareMinigame', id: block.game, options: block.options }))
+    return moves(s('openMatch', 'Open match', { a: 'prepareMinigame', id: block.game, options: block.options }))
   }
 
   const nextQ = s('next', 'Next question', { a: 'next' })
@@ -123,7 +131,6 @@ function stepsOf(state: State, local: { open?: boolean; now?: number }): Moves {
     ? moves(act('read', 'Read', 'read'), [s('arm', 'Arm', { a: 'arm' })])
     : moves(s('arm', 'Arm', { a: 'arm' }))
 
-  const m = momentOf(state, { open: local.open ?? true, settled: true, retired: isPenalty(r.award), scoresStep: scoresStepAt(state.scoresBeat, local.now) })
   switch (m) {
     case 'choice:listening':
     case 'closest:listening':
