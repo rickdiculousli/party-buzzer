@@ -1524,7 +1524,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-room [data-side="moon"] { --c: var(--team-moon); }
 .desk-tag { font-size: var(--t-xs); color: var(--paper); white-space: nowrap; flex: none; }
 .desk-tag.is-cold { font-variant-numeric: tabular-nums; }
-.desk-tag.is-floor { color: var(--tungsten); }
+.desk-tag.is-floor { color: var(--chalk); font-weight: 600; }
 .desk-tag.is-gold { color: var(--brass-lit); }
 .desk-tag.is-bad { color: #e8776c; }
 .desk-tag.is-done::before { content: '✓ '; }
