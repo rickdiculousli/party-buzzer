@@ -223,6 +223,8 @@ test('review scenarios cover the main board and phone moments', async () => {
     'tug-results',
     'poker-ready',
     'poker-results',
+    'poker-act', 'poker-clock', 'poker-all-in', 'poker-runout', 'poker-showdown',
+    'poker-win', 'poker-split', 'poker-bust', 'poker-muck', 'poker-heads-up',
     'lobby-empty',
     'lobby-crowd',
     'lobby-own-pulse',
