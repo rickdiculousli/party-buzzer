@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { createServer as createSecureServer } from 'node:https'
 import { readFile } from 'node:fs/promises'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, watch, type FSWatcher } from 'node:fs'
 import { join, extname, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
@@ -141,6 +141,21 @@ export async function startServer(opts: {
     onComplete: (matchId, results) => hub.completeMinigame(matchId, results),
   })
   hub.setMinigameRuntime(minigame)
+  minigame.checkPacks()
+  let packWatch: FSWatcher | undefined
+  try {
+    packWatch = watch(join(ROOT, 'packs'), (_event, name) => {
+      if ((!name || name.endsWith('.txt')) && minigame.checkPacks()) hub.minigameChanged('packs')
+    })
+    packWatch.on('error', (err) => {
+      console.warn(`[packs] watch stopped (${err.message}); a desk reload re-checks minigame packs`)
+      packWatch?.close()
+    })
+    packWatch.unref()
+  } catch (err) {
+    console.warn(`[packs] no watch (${(err as Error).message}); a desk reload re-checks minigame packs`)
+    packWatch = undefined
+  }
   const minigameTimer = setInterval(() => minigame.pump(), 16)
   minigameTimer.unref?.()
 
@@ -381,6 +396,7 @@ export async function startServer(opts: {
     hub,
     close: async () => {
       clearInterval(minigameTimer)
+      packWatch?.close()
       clearInterval(heartbeat)
       minigame.stop()
       for (const client of wss.clients) client.terminate()

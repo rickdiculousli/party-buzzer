@@ -6,7 +6,7 @@ import type {
 import { MINIGAME_OPTIONS } from '../../shared/protocol.ts'
 import { numberOption, type MinigameDefinition, type TouchAudience } from './definition.ts'
 import { applyLobby } from './lobby.ts'
-import { MINIGAMES } from './registry.ts'
+import { MINIGAMES, unplayable } from './registry.ts'
 
 const COUNTDOWN_MS = 3_000
 const LANDING_GRACE_MS = 3_000
@@ -270,6 +270,14 @@ export class MinigameRuntime {
   }
 
   stop(): void { this.resetTransient() }
+
+  checkPacks(): boolean {
+    const found = unplayable()
+    if (JSON.stringify(found) === JSON.stringify(this.state.unplayable ?? {})) return false
+    if (Object.keys(found).length) this.state.unplayable = found
+    else delete this.state.unplayable
+    return true
+  }
 
   private saveProgress(definition: MinigameDefinition<unknown>): void {
     const session = this.state.minigame!

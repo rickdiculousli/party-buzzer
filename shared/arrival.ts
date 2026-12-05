@@ -84,7 +84,7 @@ export function introductionFor(gameId: string): IntroductionCopy {
 }
 
 export function autoPrepares(state: State, block: SetlistBlock): boolean {
-  return state.autoplay.on && isMinigameId(block.game) && block.game !== 'poker'
+  return state.autoplay.on && isMinigameId(block.game) && block.game !== 'poker' && !state.unplayable?.[block.game]
 }
 
 export function autoStarts(state: State): boolean {
