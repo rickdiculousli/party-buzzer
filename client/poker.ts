@@ -1,11 +1,9 @@
-import type { MinigameFrame, PlayerId, PokerFeedEntry, PokerFlick, PokerSeatView, PokerShared, State } from '../shared/protocol.ts'
+import type { PlayerId, PokerFeedEntry, PokerFlick, PokerSeatView, PokerShared } from '../shared/protocol.ts'
 import { POKER_DEAL, POKER_SHOWDOWN_MS, pokerDealSpan } from '../shared/protocol.ts'
 import { mulberry32 } from '../shared/random.ts'
-import { matchFrame } from './minigame-info.ts'
-import type { MatchLight } from './minigames.tsx'
 import type { Cue } from './sound.ts'
 import { dealSchedule } from './toss.ts'
-import { colorForPlayer, ordinal } from './ui.ts'
+import { ordinal } from './ui.ts'
 
 export type PokerView = PokerShared & { matchId: string; serverTime: number }
 
