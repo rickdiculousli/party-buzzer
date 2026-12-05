@@ -351,7 +351,7 @@ export function SketchCanvas({ strokes, author, processed, send, onPass, childre
     <aside class="sketch-side">
       {children}
       <div class="sketch-tools">
-        <HoldButton label="Hold to clear" ms={HOLD_MS} onHeld={() => { if (shown.length) commit(draftClear(draft.current, server, performance.now()), { kind: 'clear' }) }} />
+        <HoldButton label="Hold to clear" ms={HOLD_MS} disabled={!shown.length} onHeld={() => commit(draftClear(draft.current, server, performance.now()), { kind: 'clear' })} />
         <HoldButton label="Hold to pass" ms={HOLD_MS} onHeld={onPass} />
       </div>
       <button class="btn sketch-undo" disabled={!shown.length} onClick={() => commit(draftUndo(draft.current, server, performance.now()), { kind: 'undo' })}>Undo</button>
