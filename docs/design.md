@@ -1307,11 +1307,12 @@ on top, the chat under it, the small join code at the foot.
   the place and the time drop out. All plates step down together. The rail
   takes the room of its rows and the chat takes the rest. The last row names
   who is still guessing (`.is-rest`, chalk on `--panel`); two or fewer stand
-  in their colours (`.is-few`), and past four names it counts them
+  in their colours on a row of the first plate's height however many plates
+  are above it (`.is-few`), and past four names it counts them
   (`whoLine`). The easel pulses brass once for each right guess
   (`.sketch-easel__pulse`).
 - **Empty canvas** (`.sketch-easel__who`). Until the first stroke the canvas
-  shows the drawer's name large in their colour at 55%, where the chooser's
+  shows the drawer's name large in their colour, where the chooser's
   name stood, so the eye has a place to stay through the cut; the first stroke
   fades it.
 - **Clock** (`SketchClock`, `SketchRail`). While drawing, the seconds sit at
@@ -1326,8 +1327,9 @@ on top, the chat under it, the small join code at the foot.
   shrinks to 66% from the canvas's top edge (`.sketch-ink__art`), so the whole
   picture stands above its word, and the spent clock rail is hidden. One thing
   first:
-  the head row's blanks keep their underlines and each letter pops in chalk
-  only after the slam has settled (`--sketch-fill-at`). When the last right
+  the head row's blanks keep their underlines and each letter pops in at 60%
+  chalk and regular weight only after the slam has settled
+  (`--sketch-fill-at`), so the band's word is the one bright copy. When the last right
   guess arrives in the same frame as the reveal, its plate stamps first and
   the band waits one stamp and a beat (`.is-late`, `--sketch-late`). Tone
   follows the outcome. Somebody got it: brass word,
@@ -1386,7 +1388,8 @@ on top, the chat under it, the small join code at the foot.
   guesser's points and place at title size in brass (`+81 · 2nd`), "Missed
   this one" dim, or for the drawer "3 of 5 got it" and the payout. The results
   card gives the place in the match and what it paid toward the night, brass
-  for first place and chalk for every other, and the dial under it is labelled
+  for first place and 60% chalk for every other so the points paid lead, and
+  the dial under it is labelled
   "The night".
 - Blanks wrap between words, never inside one (`wordSpans`).
 
