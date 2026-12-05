@@ -3389,8 +3389,10 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-phone__step { margin: 0; font: 600 var(--t-lg)/1.2 var(--display); color: var(--dim); }
 .sketch-phone__outcome { margin: 0; font: 800 var(--t-xl)/1.1 var(--display); color: var(--chalk); }
 .sketch-phone__outcome.is-paid, .sketch-phone__outcome .is-paid { color: var(--brass); }
+.sketch-phone__step.is-head { color: var(--chalk); }
 .sketch-card__paid { margin: 0; font: 600 var(--t-lg)/1.2 var(--display); color: var(--dim); }
 .sketch-card__paid .readout { font-weight: 700; color: var(--brass); }
+.sketch-phone__outcome.is-paid { font-size: var(--t-mega); }
 .sketch-phone__night { flex: none; margin: 0; }
 .sketch-right { display: grid; justify-items: center; gap: var(--s1); }
 .sketch-right__points { margin: 0; font: 800 var(--t-hero)/0.9 var(--display); color: var(--brass); }

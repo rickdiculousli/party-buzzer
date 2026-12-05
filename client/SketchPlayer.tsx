@@ -134,7 +134,7 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
   if (sketch.step === 'reveal' || sketch.step === 'over') return <Screen
     tight
     bar={bar}
-    line={<p class="sketch-phone__step">{stepLine(sketch, nameOf)}</p>}
+    line={<p class="sketch-phone__step is-head">{stepLine(sketch, nameOf)}</p>}
     card={<>
       {drawing}
       <p class="sketch-card__word fx-rise">{sketch.word}</p>
