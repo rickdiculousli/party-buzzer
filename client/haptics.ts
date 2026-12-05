@@ -7,9 +7,27 @@ export const PATTERNS = {
   refuse: [12],
   verdict: [20, 70, 20, 70, 20],
   pick: [30],
+  stop: [40],
+  loose: [55],
+  thud: [90],
+  hurt: [50, 40, 50],
 } as const satisfies Record<string, readonly number[]>
 
 export type Haptic = keyof typeof PATTERNS
+
+export const RANKS: Record<Haptic, number> = {
+  refuse: 1, pick: 1, stop: 1, press: 1, loose: 1, open: 1,
+  thud: 2, hurt: 2, up: 2,
+  award: 3, verdict: 3, out: 3,
+}
+
+let playing = { rank: -1, until: -Infinity }
+
+export function admit(rank: number, ms: number, at = performance.now()): boolean {
+  if (rank < playing.rank && at < playing.until) return false
+  playing = { rank, until: at + ms }
+  return true
+}
 
 export function pulses(pattern: readonly number[]): number[] {
   const starts: number[] = []
@@ -39,9 +57,19 @@ function switchTicker(): HTMLLabelElement | null {
   return (ticker = label)
 }
 
+export function tick(ms = 10): void {
+  if (typeof navigator === 'undefined' || !admit(0, ms)) return
+  if (typeof navigator.vibrate === 'function') {
+    navigator.vibrate(ms)
+    return
+  }
+  if (navigator.userActivation?.isActive === false) return
+  switchTicker()?.click()
+}
+
 export function haptic(name: Haptic): void {
-  if (typeof navigator === 'undefined') return
   const pattern = PATTERNS[name]
+  if (typeof navigator === 'undefined' || !admit(RANKS[name], pattern.reduce<number>((sum, ms) => sum + ms, 0))) return
   if (typeof navigator.vibrate === 'function') {
     navigator.vibrate([...pattern])
     return

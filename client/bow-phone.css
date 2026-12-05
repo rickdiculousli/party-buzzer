@@ -1,0 +1,26 @@
+.bow-control { position: relative; min-height: 0; overflow: hidden; }
+.bow-control svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bow-control:not(.is-active) svg { opacity: .5; }
+.bow-control__limbs { fill: none; stroke: var(--bow-color); stroke-width: 16; stroke-linecap: round; }
+.bow-control__string { fill: none; stroke: var(--bow-color); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.bow-control__arrow { color: var(--chalk); }
+.bow-control__arrow line { stroke: currentColor; stroke-width: 5; stroke-linecap: round; }
+.bow-control__arrow polygon { fill: currentColor; }
+.bow-control__arrow.is-dim { color: var(--dim); }
+.bow-control__arrow.is-full polygon { fill: var(--brass-lit); }
+.bow-control__ring { fill: none; stroke: var(--chalk); stroke-width: 3; opacity: .6; }
+.bow-control.is-active .bow-control__ring { stroke-width: 4; opacity: 1; }
+.bow-control__flight { animation: bow-loose 160ms cubic-bezier(.5, 0, 1, 1) both; }
+.bow-control__flight-fade { animation: bow-loose-fade 160ms linear both; }
+@keyframes bow-loose { to { transform: translate(var(--fly-x), var(--fly-y)); } }
+@keyframes bow-loose-fade { 66% { opacity: 1; } to { opacity: 0; } }
+.bow-phone { position: relative; }
+.bow-phone__wash { position: absolute; inset: 0; background: radial-gradient(130% 75% at 50% 0%, var(--bow-color), transparent 72%); pointer-events: none; animation: bow-wash 320ms var(--ease) both; }
+@keyframes bow-wash { from { opacity: .4; } to { opacity: 0; } }
+.bow-phone__swatch { display: inline-block; width: .75em; height: .75em; margin-right: .5em; border-radius: 2px; background: var(--bow-color); vertical-align: -.05em; }
+.bow-phone .bow-phone__instructions strong { height: 3rem; display: grid; place-items: center; }
+.bow-phone__verdict { font: 800 3rem/1 var(--display); color: var(--brass-lit); }
+.bow-phone__verdict.is-miss { font-size: 2.5rem; color: var(--chalk); }
+.bow-phone.is-watching .bow-phone__instructions { grid-row: 2 / -1; align-content: center; }
+.bow-phone.is-watching .bow-control { display: none; }
+.bow-phone__verdict.is-short { font-size: 2rem; color: var(--chalk); }
