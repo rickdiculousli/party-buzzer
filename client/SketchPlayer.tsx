@@ -6,9 +6,9 @@ import { matchFrame } from './minigame-info.ts'
 import { nextBowSequence } from './bow-control.ts'
 import { PendingBar } from './InkParts.tsx'
 import { StandingsDial } from './Player.tsx'
-import { Blanks, SketchCanvas, SketchInk, focusInPlace, useKeyboardLift, useSketchCues, useSketchStrokes } from './SketchParts.tsx'
+import { Blanks, GotPips, MissLine, SketchCanvas, SketchClock, SketchInk, focusInPlace, useKeyboardLift, useSketchCues, useSketchStrokes } from './SketchParts.tsx'
 import { PlayerBar } from './PlayerBar.tsx'
-import { SKETCH_RULES, fmtSeconds, ordinal, revealStamp, secondsLeft, stepLine } from './sketch.ts'
+import { SKETCH_RULES, fmtSeconds, ordinal, revealStamp, stepLine } from './sketch.ts'
 import { colorForPlayer, playerName } from './ui.ts'
 import { sidewaysClass, useSideways } from './useSideways.ts'
 
@@ -84,8 +84,11 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
     input: (value.kind === 'ink' ? value : { ...value, at: now() }) as SketchInput,
   })
   const drawer = sketch.drawer === playerId
-  const clock = <p class="player__countdown" aria-label="seconds left">{secondsLeft(sketch.endsAt, now())}</p>
-  const who = <span class="sketch-name" style={{ '--id': colorForPlayer(state, sketch.drawer) }}>{nameOf(sketch.drawer)}</span>
+  const clock = <SketchClock endsAt={sketch.endsAt} now={now()} />
+  const colorOf = (id: string) => colorForPlayer(state, id)
+  const guessers = Object.keys(sketch.scores).filter((id) => id !== sketch.drawer)
+  const pips = <GotPips key={`${session.matchId}:${sketch.turn}`} guessers={guessers} correct={sketch.correct} nameOf={nameOf} colorOf={colorOf} />
+  const who = <span class="sketch-name" style={{ '--id': colorOf(sketch.drawer) }}>{nameOf(sketch.drawer)}</span>
 
   if (sketch.step === 'choosing') return drawer
     ? <Screen
@@ -110,12 +113,12 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
       />
 
   if (drawer && sketch.step === 'drawing') return <main class={`player sketch-phone sketch-phone--draw ${sidewaysClass(rotation)}`}>
-    {bar}
-    <div class="sketch-phone__row">
+    <SketchCanvas strokes={strokes} author={me} processed={sketch.inkOps} send={input} onPass={() => input({ kind: 'pass' })}>
+      <PlayerBar state={state} playerId={playerId} connected={connected} score={score}>{clock}</PlayerBar>
       <p class="sketch-phone__word">{sketch.word}</p>
-      {clock}
-    </div>
-    <SketchCanvas strokes={strokes} author={me} processed={sketch.inkOps} send={input} onPass={() => input({ kind: 'pass' })} />
+      {pips}
+      <MissLine miss={sketch.misses.at(-1)} nameOf={nameOf} colorOf={colorOf} />
+    </SketchCanvas>
   </main>
 
   const place = sketch.correct.findIndex((c) => c.player === playerId)

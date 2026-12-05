@@ -3217,22 +3217,68 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-guess__send { min-height: 3rem; }
 
 .sketch-phone--draw {
+  --short: 100dvh;
+  --ink-w: calc((var(--short) - 2 * var(--s2)) * 4 / 3);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(10rem, 28%, 14rem);
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  grid-template-areas: "stage bar" "stage word" "stage ." "stage tools";
-  gap: var(--s2) var(--s4);
-  padding: var(--s3) var(--s4);
+  grid-template-columns: minmax(0, 1fr) max(9.5rem, 100% - var(--ink-w) - var(--s3));
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--s3);
+  padding: var(--s2);
 }
-.sketch-phone--draw .player__bar { grid-area: bar; }
+.sketch-phone--draw:is(.sideways--cw, .sideways--ccw) { --short: 100dvw; }
 .sketch-phone--draw .player__bar .player__lamp { display: none; }
-.sketch-phone__row { grid-area: word; display: flex; align-items: center; gap: var(--s3); min-height: 3rem; }
-.sketch-phone__word { flex: 1; min-width: 0; margin: 0; font: 800 var(--t-xl)/1 var(--display); color: var(--brass); text-transform: uppercase; overflow-wrap: anywhere; }
-.sketch-phone--draw .sketch-stage { grid-area: stage; }
+.sketch-phone--draw .sketch-stage { grid-area: auto; }
+.sketch-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--s1); }
+.sketch-side .player__bar { align-items: baseline; }
+.sketch-side .player__score { order: 1; }
+.sketch-phone__word { flex: none; margin: 0; font: 800 var(--t-xl)/1 var(--display); color: var(--brass); text-transform: uppercase; overflow-wrap: anywhere; }
 .sketch-canvas { border-color: var(--tungsten); touch-action: none; }
 .sketch-canvas-area { touch-action: none; }
-.sketch-tools { grid-area: tools; display: grid; gap: var(--s2); }
-.sketch-tools .btn { min-height: 3rem; padding-inline: var(--s2); }
+.sketch-tools { flex: none; margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.sketch-tools .btn { min-width: 0; min-height: 2.75rem; padding: var(--s1) var(--s2); font-size: var(--t-xs); line-height: 1.15; color: var(--dim); }
+.sketch-tools .btn.is-holding { color: var(--stage); }
+.sketch-undo { flex: none; min-height: 4.5rem; margin-top: var(--s4); font: 800 var(--t-xl)/1 var(--display); text-transform: uppercase; color: var(--chalk); background: var(--raise); }
+
+.sketch-clock { flex: none; margin: 0; display: inline-flex; align-items: baseline; gap: var(--s1); font: 800 var(--t-xl)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--chalk); }
+.sketch-clock__unit { font: 600 var(--t-xs)/1 var(--mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--dim); }
+.sketch-clock.is-urgent, .sketch-clock.is-urgent .sketch-clock__unit { color: var(--tally); }
+
+.sketch-pips { flex: none; display: grid; gap: var(--s1); min-width: 0; }
+.sketch-pips__label { display: block; margin: 0; font-size: var(--t-sm); white-space: nowrap; }
+.sketch-pips__count { color: var(--chalk); }
+.sketch-pips__row { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s1); }
+.sketch-pip { flex: none; width: 0.875rem; height: 0.875rem; border: 2px solid color-mix(in srgb, var(--dim) 50%, transparent); border-radius: 50%; }
+.sketch-pip.is-got { border-color: var(--id); background: var(--id); }
+.sketch-pips__row.is-named .sketch-pip {
+  width: auto;
+  height: auto;
+  max-width: 7rem;
+  padding: 0.125rem var(--s2);
+  border-width: 1px;
+  border-radius: var(--r-sm);
+  font: 700 var(--t-sm)/1.2 var(--display);
+  text-transform: uppercase;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sketch-pips__row.is-named .sketch-pip.is-got { color: var(--stage); }
+
+.sketch-said {
+  display: block;
+  padding: var(--s1) var(--s2);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--stone) 55%, transparent);
+  font: 600 var(--t-md)/1.25 var(--display);
+  color: var(--chalk);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sketch-said .sketch-name { font-weight: 800; }
+.sketch-said.is-none { background: none; color: var(--dim); }
+.sketch-miss { flex: none; margin: 0; min-width: 0; height: calc(var(--t-md) * 1.25 + 2 * var(--s1)); }
 
 .felt {
   position: relative;

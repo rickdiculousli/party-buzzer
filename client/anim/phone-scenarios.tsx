@@ -3,6 +3,7 @@ import { useMemo } from 'preact/hooks'
 import { COLLECT_MS } from '../../shared/protocol.ts'
 import { Buzzer, type Look } from '../Buzzer.tsx'
 import { LinkContext, Lamp } from '../PlayerBar.tsx'
+import { GotPips, MissLine } from '../SketchParts.tsx'
 import type { Dial, Scenario } from './scenarios.tsx'
 
 const ms = (name: string, label: string, max: number): Dial => ({ var: name, label, min: 0, max, step: 10, unit: 'ms' })
@@ -32,6 +33,28 @@ function Phone({ mood, children }: { mood: Look; children: ComponentChildren }) 
   )
 }
 
+const GUESSERS = ['ada', 'bo', 'cy', 'di', 'fay']
+const SEATS: Record<string, { name: string; color: string }> = {
+  ada: { name: 'Ada', color: 'var(--id-1)' },
+  bo: { name: 'Bo', color: 'var(--id-2)' },
+  cy: { name: 'Cy', color: 'var(--id-3)' },
+  di: { name: 'Di', color: 'var(--id-4)' },
+  fay: { name: 'Fay', color: 'var(--id-5)' },
+}
+const nameOf = (id: string) => SEATS[id].name
+const colorOf = (id: string) => SEATS[id].color
+
+function DrawerSide({ lead }: { lead: boolean }) {
+  const correct = lead ? [{ player: 'cy' }] : [{ player: 'cy' }, { player: 'fay' }]
+  const miss = lead ? { seq: 4, player: 'bo', text: 'church' } : { seq: 5, player: 'di', text: 'is that a very sad horse' }
+  return (
+    <div class="sketch-side" style={{ width: '12rem', margin: '4rem auto 0' }}>
+      <GotPips guessers={GUESSERS} correct={correct} nameOf={nameOf} colorOf={colorOf} />
+      <MissLine miss={miss} nameOf={nameOf} colorOf={colorOf} />
+    </div>
+  )
+}
+
 function Count({ lead }: { lead: boolean }) {
   const since = useMemo(() => performance.now(), [lead])
   return (
@@ -50,6 +73,15 @@ function Count({ lead }: { lead: boolean }) {
 }
 
 export const PHONE_SCENARIOS: Scenario[] = [
+  {
+    id: 'sketch-drawer-room',
+    family: 'Phone',
+    label: 'Sketch: the drawer sees the room',
+    note: 'Beside the drawer’s canvas: Fay gets the word, so her pip fills with her colour and pops once, and the latest wrong guess swaps in place with a fade. Nothing in the column moves.',
+    subject: '.sketch-side',
+    dials: [ms('--fx-pop-dur', 'Pip pop', 800), ms('--fx-fade-dur', 'Guess fade', 800)],
+    render: (lead) => <DrawerSide lead={lead} />,
+  },
   {
     id: 'phone-open',
     family: 'Phone',

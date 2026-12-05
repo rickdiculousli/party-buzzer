@@ -1,8 +1,9 @@
+import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { MAX_STROKE_POINTS, quantizePoint, type InkPoint, type InkStrokeView } from '../shared/protocol.ts'
 import { DRAFT_MS, FORCE_MS, draftClear, draftStroke, draftUndo, liveDraft, strokePath, type InkDraft } from './ink.ts'
 import { HoldButton } from './InkParts.tsx'
-import { CHAT_SLIDE_MS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtSeconds, pushChat, wipeCut, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
+import { CHAT_SLIDE_MS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtSeconds, pushChat, secondsLeft, wipeCut, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
 import { play } from './sound.ts'
 import { ScoreChange, reduced, useFlip } from './fx.tsx'
 import type { SketchCorrect, SketchMiss } from '../shared/protocol.ts'
@@ -222,12 +223,13 @@ export function SketchInk({ strokes, live, class: cls = '' }: { strokes: InkStro
   </svg>
 }
 
-export function SketchCanvas({ strokes, author, processed, send, onPass }: {
+export function SketchCanvas({ strokes, author, processed, send, onPass, children }: {
   strokes: InkStrokeView[]
   author: string
   processed: number
   send: (input: { kind: 'ink'; points: InkPoint[] } | { kind: 'stroke'; points: InkPoint[] } | { kind: 'undo' } | { kind: 'clear' }) => void
   onPass: () => void
+  children?: ComponentChildren
 }) {
   const svg = useRef<SVGSVGElement>(null)
   const points = useRef<InkPoint[] | null>(null)
@@ -282,10 +284,59 @@ export function SketchCanvas({ strokes, author, processed, send, onPass }: {
         {points.current && <path d={strokePath(points.current, W, H)} class="ink-stroke is-live" />}
       </svg>
     </div>
-    <div class="sketch-tools">
-      <button class="btn" disabled={!shown.length} onClick={() => commit(draftUndo(draft.current, server, performance.now()), { kind: 'undo' })}>Undo</button>
-      <HoldButton label="Hold to clear" ms={HOLD_MS} onHeld={() => { if (shown.length) commit(draftClear(draft.current, server, performance.now()), { kind: 'clear' }) }} />
-      <HoldButton label="Hold to pass" ms={HOLD_MS} onHeld={onPass} />
-    </div>
+    <aside class="sketch-side">
+      {children}
+      <div class="sketch-tools">
+        <HoldButton label="Hold to clear" ms={HOLD_MS} onHeld={() => { if (shown.length) commit(draftClear(draft.current, server, performance.now()), { kind: 'clear' }) }} />
+        <HoldButton label="Hold to pass" ms={HOLD_MS} onHeld={onPass} />
+      </div>
+      <button class="btn sketch-undo" disabled={!shown.length} onClick={() => commit(draftUndo(draft.current, server, performance.now()), { kind: 'undo' })}>Undo</button>
+    </aside>
   </>
+}
+
+const NAMED_PIPS = 6
+const URGENT_FROM = 5
+
+export function SketchClock({ endsAt, now }: { endsAt: number; now: number }) {
+  const left = secondsLeft(endsAt, now)
+  return <p class={left > 0 && left <= URGENT_FROM ? 'sketch-clock is-urgent' : 'sketch-clock'} aria-label={`${left} seconds left`}>
+    <span class="sketch-clock__n">{left}</span>
+    <span class="sketch-clock__unit" aria-hidden="true">sec</span>
+  </p>
+}
+
+export function GotPips({ guessers, correct, nameOf, colorOf }: {
+  guessers: string[]
+  correct: { player: string }[]
+  nameOf: (id: string) => string
+  colorOf: (id: string) => string
+}) {
+  const got = new Set(correct.map((c) => c.player))
+  const lit = useRef<Set<string> | null>(null)
+  lit.current ??= new Set(got)
+  const named = guessers.length <= NAMED_PIPS
+  return <div class="sketch-pips">
+    <p class="eyebrow sketch-pips__label">Got it · <span class="sketch-pips__count">{got.size}</span> of {guessers.length}</p>
+    <ol class={named ? 'sketch-pips__row is-named' : 'sketch-pips__row'}>
+      {guessers.map((id) => <li key={id} aria-label={nameOf(id)} style={{ '--id': colorOf(id) }}
+        class={got.has(id) ? (lit.current!.has(id) ? 'sketch-pip is-got' : 'sketch-pip is-got fx-pop') : 'sketch-pip'}>
+        {named && nameOf(id)}
+      </li>)}
+    </ol>
+  </div>
+}
+
+function Said({ miss, nameOf, colorOf, class: cls = '' }: { miss: SketchMiss; nameOf: (id: string) => string; colorOf: (id: string) => string; class?: string }) {
+  return <span class={`sketch-said ${cls}`}>
+    <span class="sketch-name" style={{ '--id': colorOf(miss.player) }}>{nameOf(miss.player)}</span> {miss.text}
+  </span>
+}
+
+export function MissLine({ miss, nameOf, colorOf }: { miss: SketchMiss | undefined; nameOf: (id: string) => string; colorOf: (id: string) => string }) {
+  return <p class="sketch-miss" aria-live="polite">
+    {miss
+      ? <Said key={miss.seq} miss={miss} nameOf={nameOf} colorOf={colorOf} class="fx-fade" />
+      : <span class="sketch-said is-none">No wrong guesses yet</span>}
+  </p>
 }
