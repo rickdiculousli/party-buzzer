@@ -8,7 +8,7 @@ import { JoinCode } from './JoinCode.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { Burst } from './fx.tsx'
 import { Chips, ChipStack, Corral, DealerPuck, LevelClock, FeltMark, PaintPile, Piece, PlayingCard, SeatClock, reducedMotion, useMoment, usePokerCues, useSize, type PieceSound } from './PokerParts.tsx'
-import { ELLIPSE, POKER_BEATS, allInThisHand, callLeaders, dealTimes, feedLine, handCall, handFeed, holeRest, newestShove, lie, oddsShown, potInPlay, seatPlaces, seedOf, headsUpCalled, HEADS_UP_GLIDE_MS, RAIL, toAct, FANFARE_AFTER_BUST_MS, POKER_RULES, runoutOrder, turnGap, runoutLeaders, madeCards, type OddsSeen } from './poker.ts'
+import { ELLIPSE, POKER_BEATS, allInThisHand, callLeaders, dealTimes, feedLine, handCall, handFeed, holeRest, newestShove, lie, oddsShown, potInPlay, seatPlaces, seedOf, headsUpCalled, HEADS_UP_GLIDE_MS, RAIL, toAct, FANFARE_AFTER_BUST_MS, POKER_RULES, runoutOrder, turnGap, runoutLeaders, madeCards, chanceWords, type OddsSeen } from './poker.ts'
 import { bowAround, chain, chipStack, gather, potOf, CHIP_FACE, flop, turnUp, pitch, SHOW, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, type Box, type Frame, type Pose, type PotStack } from './toss.ts'
 import { colorForPlayer, ordinal, playerName, setlistPosition } from './ui.ts'
 
@@ -657,7 +657,8 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const amounts = amountPlaces()
   const turning = (i: number) => !reducedMotion() && !!seats[i].cards && seenDown.current.cards.has(`${i}-0`) && !(upDone.hand === poker.handNo && upDone.seats.includes(i))
   const handsUp = moment?.at === 'runout' && tabled >= runOrder.current.order.length && !seats.some((_, i) => turning(i))
-  const chances = handsUp && !(turned.hand === poker.handNo && turned.cards >= 5) ? held.odds : null
+  const shownCards = turned.hand === poker.handNo ? turned.cards : 0
+  const chances = handsUp && held.odds ? Object.fromEntries(Object.entries(held.odds).filter(([, chance]) => chanceWords(chance, shownCards) !== null)) : null
   const leads = runoutLeaders(chances)
   const showGrow = seats.some((seat) => seat.cards && !seat.folded && !seat.busted) ? placeShown().grow : SHOW.grow
   return <main class={`board poker-room ${allIn ? 'poker-room--allin' : ''}`} style={{ '--glide': `${HEADS_UP_GLIDE_MS}ms` }}>
@@ -768,6 +769,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         </div>
         const won = winners.has(seat.player)
         const odds = chances?.[seat.player]
+        const words = odds === undefined ? null : chanceWords(odds, shownCards)
         return <div key={seat.player}
           class={`poker-seat ${glide ? 'poker-seat--glide' : ''} ${actor === i ? 'poker-seat--turn' : ''} ${waits(i) ? 'poker-seat--waits' : ''} ${seat.folded ? 'poker-seat--folded' : ''} ${seat.busted || busting.has(seat.player) ? 'poker-seat--out' : ''} ${low(i) ? 'poker-seat--low' : ''}`}
           style={{ transform: `translate(${spot.x}px, ${spot.y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, seat.player) }}
@@ -778,8 +780,8 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
             {tagged(seat)
               ? <p key="allin" class={`poker-allin fx-zoom ${handsUp ? 'poker-allin--quiet' : seat.player === newest ? 'poker-allin--lit' : ''}`}>All in</p>
               : <p class="poker-seat__stack">{seat.busted || busting.has(seat.player) ? '' : <Chips amount={seat.stack - owed(i)} ms={POKER_BEATS.countMs} />}</p>}
-            {odds !== undefined
-              ? <p class={`poker-odds ${leads.includes(seat.player) ? 'poker-odds--lead' : ''}`}><b class="readout">{Math.round(odds * 100)}%</b><i style={{ '--p': odds }} /></p>
+            {words
+              ? <p class={`poker-odds ${leads.includes(seat.player) ? 'poker-odds--lead' : ''}`}><b class="readout">{words}</b><i style={{ '--p': odds }} /></p>
               : won && !owed(i) ? <p key={`won-${poker.handNo}`} class="poker-seat__won fx-rubber-stamp">+{call!.winners.find((winner) => winner.player === seat.player)!.amount.toLocaleString()}</p> : seat.away && <p class="poker-seat__away">Away</p>}
             {won && <Burst kind="stars" />}
           </div>

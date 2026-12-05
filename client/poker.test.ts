@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { PokerFeedEntry, PokerSeatView } from '../shared/protocol.ts'
-import { showdownBustMs, allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, HEADS_UP_GLIDE_MS, RAIL, seatPlaces, seatPositions, showsRight, stackShown, toAct, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, runoutOrder, runoutLeaders, madeCards, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
+import { showdownBustMs, allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, HEADS_UP_GLIDE_MS, RAIL, seatPlaces, seatPositions, showsRight, stackShown, toAct, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, runoutOrder, runoutLeaders, madeCards, chanceWords, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
 import { POKER_DEAL, POKER_SHOWDOWN_MS, pokerDealSpan } from '../shared/protocol.ts'
 
 function line(dx: number, dy: number, ms: number, t0 = 0): TracePoint[] {
@@ -398,4 +398,13 @@ test('the cards that make a hand are those whose rank repeats in the five; with 
   assert.deepEqual(madeCards(['8h', '8d', '8s', 'Ah', 'Kd']), { made: ['8h', '8d', '8s'], kickers: ['Ah', 'Kd'] })
   assert.deepEqual(madeCards(['Ah', '9h', '7h', '4h', '2h']), { made: ['Ah', '9h', '7h', '4h', '2h'], kickers: [] })
   assert.deepEqual(madeCards(['Qh', 'Qd', 'Qs', '6c', '6h']), { made: ['Qh', 'Qd', 'Qs', '6c', '6h'], kickers: [] })
+})
+
+test('a chance reads as a percentage before the river, and at five cards as 100%, Split or nothing', () => {
+  assert.equal(chanceWords(0.741, 3), '74%')
+  assert.equal(chanceWords(0, 4), '0%')
+  assert.equal(chanceWords(1, 5), '100%')
+  assert.equal(chanceWords(1 / 3, 5), 'Split')
+  assert.equal(chanceWords(0.5, 5), 'Split')
+  assert.equal(chanceWords(0, 5), null)
 })

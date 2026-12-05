@@ -369,7 +369,7 @@ export function stepTable(w: PokerWorld): void {
     case 'runout':
       if (w.board.length === 5) return showdown(w)
       dealStreet(w)
-      if (w.board.length < 5) updateEquity(w)
+      updateEquity(w)
       w.phase = { at: 'runout', until: w.tick + ticks(PACE.runoutMs) }
       return
     case 'showdown':

@@ -40,6 +40,17 @@ const OUT = { ada: { folded: true }, di: { folded: true }, eve: { folded: true }
 const RIVER_BET = (t0: number, over: Record<string, Partial<PokerSeatView>>, pots: number[], actor: string) =>
   table(t0, { ...OUT, ...over }, { street: 'river', board: RIVER, pots, actor, actBy: t0 + 30_000 }, [{ player: 'bo', kind: 'bet', amount: 200 }])
 
+const RUNOUT: Script = {
+  start: (t0) => table(t0, { ...OUT, bo: { bet: 470, stack: 0, allIn: true }, cy: { stack: 900 }, fay: { bet: 210, stack: 0, allIn: true } },
+    { actor: 'cy', actBy: t0 + 30_000 }, [{ player: 'fay', kind: 'allIn', amount: 210 }, { player: 'bo', kind: 'allIn', amount: 470 }]),
+  steps: [
+    [300, 'Cy calls: the runout', (v) => ({ ...v, phase: 'runout', runout: true, actor: null, actBy: null, pots: [750, 520],
+      seats: gathered({ ...v, seats: seated(v, { cy: { stack: 430 } }, shown('bo', 'cy', 'fay')) }),
+      equity: { bo: 0.78, cy: 0.1, fay: 0.12 }, feed: said(v, { player: 'cy', kind: 'call', amount: 470 }) })],
+    [2_800, 'The turn: the ten of spades', (v) => ({ ...v, street: 'turn', board: [...FLOP, 'Ts'], equity: { bo: 0.09, cy: 0.05, fay: 0.86 } })],
+  ],
+}
+
 const SCRIPTS: Record<string, Script> = {
   'poker-act-clock': {
     shotSec: 8,
@@ -75,16 +86,9 @@ const SCRIPTS: Record<string, Script> = {
       [300, 'Bo shoves', (v, t0) => ({ ...v, seats: seated(v, { bo: { bet: 1_000, stack: 0, allIn: true } }), actor: 'cy', actBy: t0 + 30_300, feed: said(v, { player: 'bo', kind: 'allIn', amount: 1_000 }) })],
     ],
   },
-  'poker-runout-turn': {
-    start: (t0) => table(t0, { ...OUT, bo: { bet: 470, stack: 0, allIn: true }, cy: { stack: 900 }, fay: { bet: 210, stack: 0, allIn: true } },
-      { actor: 'cy', actBy: t0 + 30_000 }, [{ player: 'fay', kind: 'allIn', amount: 210 }, { player: 'bo', kind: 'allIn', amount: 470 }]),
-    steps: [
-      [300, 'Cy calls: the runout', (v) => ({ ...v, phase: 'runout', runout: true, actor: null, actBy: null, pots: [750, 520],
-        seats: gathered({ ...v, seats: seated(v, { cy: { stack: 430 } }, shown('bo', 'cy', 'fay')) }),
-        equity: { bo: 0.78, cy: 0.1, fay: 0.12 }, feed: said(v, { player: 'cy', kind: 'call', amount: 470 }) })],
-      [2_800, 'The turn: the ten of spades', (v) => ({ ...v, street: 'turn', board: [...FLOP, 'Ts'], equity: { bo: 0.09, cy: 0.05, fay: 0.86 } })],
-    ],
-  },
+  'poker-runout-turn': RUNOUT,
+  'poker-runout-river': { ...RUNOUT, steps: [...RUNOUT.steps,
+    [5_300, 'The river: the king of hearts', (v) => ({ ...v, street: 'river', board: [...FLOP, 'Ts', 'Kh'], equity: { bo: 1, cy: 0, fay: 0 } })]] },
   'poker-showdown-beats': {
     start: (t0) => RIVER_BET(t0, { bo: { bet: 200, stack: 430 }, cy: { bet: 200, stack: 430 }, fay: { stack: 630 } }, [340], 'fay'),
     steps: [
@@ -197,6 +201,7 @@ export const POKER_SCENES: Scenario[] = [
   pokerScenario('poker-late-sweep', 'A street closes while a call still slides', 'Real board. Cy calls Bo\'s bet and Di folds before Cy\'s chips reach the line: the call finishes its slide, then both bets sweep into the pot once.'),
   pokerScenario('poker-shove', 'A shove', 'Real board. Bo moves all in: "All in" slams in the call slot in tally, Bo\'s seat takes its tag and the room lights Bo\'s colour; when the hero leaves, the slot goes back to the pot.'),
   pokerScenario('poker-runout-turn', 'The runout: the turn changes the odds', 'Real board. Cy calls two shoves: the hands turn up one at a time, Cy\'s lowest chance first and Bo, the leader, last; then each seat shows its chance in chalk over a brass bar, Bo\'s larger and brass-lit under the only seat lamp. The turn card flies in with the old chances held; once it has turned Fay leads, and her chance and the lamp take the lead together.'),
+  pokerScenario('poker-runout-river', 'The runout: the river decides', 'Real board. As the turn, then the river card lands: the king of hearts fills Bo\'s house, and once it has turned the lamp travels from Fay to Bo, whose chance reads 100% while every other seat goes to rest.'),
   pokerScenario('poker-showdown-beats', 'A showdown reached by betting', 'Real board. Fay calls on the river: three hands turn one at a time with Bo, the winner, last; Bo\'s name lands at the centre, the hand and amount fade in under it, Bo\'s two cards slide in beside the board row, the pot slides to Bo and the stack counts up and takes its stamp.'),
   pokerScenario('poker-showdown-bust', 'A showdown with a bust', 'Real board. Cy calls with Fay all in: the hands turn, Bo is called for both pots, and in the last beat Fay\'s seat is stamped "Out in 6th".'),
   pokerScenario('poker-heads-up-call', 'A bust between two, then heads-up is called', 'Real board. Cy and Eve are all in against each other with a beam each: Cy is called, Eve is stamped out in 3rd and Eve\'s beam cuts; the next hand deals with two players left and "Heads up" lands with Bo v Cy, a beam each.'),

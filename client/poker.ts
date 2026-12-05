@@ -274,6 +274,11 @@ export function runoutLeaders(chances: Record<PlayerId, number> | null): PlayerI
   return all.filter(([, chance]) => chance > 0 && top - chance < 1e-9).map(([player]) => player)
 }
 
+export function chanceWords(value: number, boardCount: number): string | null {
+  if (boardCount < 5) return `${Math.round(value * 100)}%`
+  return value >= 1 - 1e-9 ? '100%' : value > 1e-9 ? 'Split' : null
+}
+
 export function madeCards(five: string[]): { made: string[]; kickers: string[] } {
   const made = five.filter((card) => five.filter((other) => other[0] === card[0]).length > 1)
   return made.length ? { made, kickers: five.filter((card) => !made.includes(card)) } : { made: [...five], kickers: [] }

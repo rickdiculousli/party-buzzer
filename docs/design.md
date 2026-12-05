@@ -2078,8 +2078,10 @@ takes no lamp while another player answers; in a runout the leader's seat
 is the lit seat, in its colour, once the chances show, and the other live
 seats are marked by their face-up cards. When a card changes the lead the
 lamp travels to the new leader with the chances, after the card has turned;
-when the river has turned, the chances and the lamp leave until the call,
-since the server's last chances are the turn's; a winner's seat is lit brass at the call and a bust's seat tally under
+when the river has turned, the river is the call: the seat whose hand wins
+takes the lamp at once with its chance reading "100%" (each winning seat
+reading "Split" on a tie), and every other seat goes to rest with no lamp and
+no chance (`chanceWords`); a winner's seat is lit brass at the call and a bust's seat tally under
 its stamp. While one seat is the moment, the text on the seats that wait
 steps down, bet amounts sit a step under the stacks, folded seats lower
 still, and a seat that is out is the quietest thing on the felt with its old
@@ -2090,10 +2092,9 @@ is animated or cued, a dealt hand is not dealt again, and board cards already
 out lie face up and still, so a reload replays nothing. A phone reads the
 board's deal times (`dealTimes`) and turnover direction, and a street card waits
 for the board to turn it, so no phone shows a card before the room sees it. In
-a runout the river gets its own beat and the odds stay as the turn left them,
-since a full board's odds would name the winner while the river lands; the
-flop's and the turn's odds are held on each surface until their cards have
-turned (`oddsShown`).
+a runout each street's odds, the river's exact ones included, are held on each
+surface until their card has turned (`oddsShown`), so no surface names a
+winner while the river lands.
 
 Nothing on the phone's table moves under a thumb: five board-card slots are
 always laid out, the raise sheet rises over the rail rather than replacing it,
