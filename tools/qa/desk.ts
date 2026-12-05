@@ -179,7 +179,7 @@ try {
     if (s.arrival) act({ a: 'closeArrival', arrivalId: s.arrival.id })
     await sleep(300)
   }
-  const watch = async (id: string, script: string, simArgs: string[], capMs: number) => {
+  const watch = async (id: string, script: string, simArgs: string[], capMs: number, laterMs = 9000) => {
     const child = spawn('node', [script, ...simArgs], { cwd: ROOT, stdio: 'ignore' })
     const gone = new Promise<void>((done) => child.on('exit', () => done()))
     const t0 = Date.now()
@@ -194,9 +194,9 @@ try {
         if (phase === 'playing') playingAt = Date.now()
         await sleep(phase === 'playing' ? 1500 : 500)
         await shot(`${id}-${phase}`, `${id}: ${phase}`)
-      } else if (phase === 'playing' && !mid && Date.now() - playingAt > 9000) {
+      } else if (phase === 'playing' && !mid && Date.now() - playingAt > laterMs) {
         mid = true
-        await shot(`${id}-playing-later`, `${id}: playing, 9 s in`)
+        await shot(`${id}-playing-later`, `${id}: playing, ${laterMs / 1000} s in`)
       }
       await sleep(200)
     }
@@ -430,7 +430,7 @@ try {
 
   await stage('tug', () => watch('tug', 'tools/sim-tug.ts', ['1', '12', url], 40000))
   await stage('tank', () => watch('tank', 'tools/sim-tank.ts', ['1', '14', url], 45000))
-  await stage('sketch', () => watch('sketch', 'tools/sim-sketch.ts', ['300', url], 45000))
+  await stage('sketch', () => watch('sketch', 'tools/sim-sketch.ts', ['300', url], 45000, 13000))
   await stage('ink', async () => {
     const sides = (async () => {
       for (let i = 0; i < 100 && host.state()?.minigame?.id !== 'ink'; i++) await sleep(100)
