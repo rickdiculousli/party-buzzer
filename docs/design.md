@@ -39,6 +39,27 @@ words. The rig is drama, so it is warm, with one exception: the beams on a
 leader are tinted with that player's identity colour, because they say whose
 moment it is. The one cold thing on a lit wall is still a measurement.
 
+### Every act runs in four beats
+
+An act is anything the night stops for: a question, a duel, an item, a whole
+minigame block. Whatever the game, the board tells it in the same order.
+
+1. **Bill.** What this is, what it is worth and who may act, up before the act
+   starts.
+2. **Play.** The act itself: one subject, and the light says the state.
+3. **Call.** The outcome lands on names at hero scale, under the light, in the
+   game's own terms.
+4. **Standings.** What moved, shown on the rows.
+
+An act that drops a beat is a defect: the room is owed the stake before it
+plays and the result before the next thing starts. A block's bill is its title
+card and its standings are the scores beat; the match between them bills,
+plays and calls in its own world.
+
+A plus sign means points going onto the night's score. A question's call
+carries one, because the points land with it. A match's call states the
+match's own totals, and the plus arrives with the scores beat.
+
 ### How a frame is read
 
 A frame is read in an order, and the order is designed before the layout. This
@@ -91,6 +112,7 @@ by looking at the frame: keep it, make it again in the game's own materials,
 or leave it out. Every game shares how a frame is read, the identity colours,
 the type and the words. How it is lit, dressed and moved is the game's own.
 Anything that looks laid over the picture from another picture is a defect.
+Every minigame in the box lights its own match, and none uses the rig.
 
 ### The light lands on its object
 
@@ -102,7 +124,51 @@ eye travels with it. On the stage the light is the rig: the beams end on the
 object, the pool sits under it, its face is lit, and a spot never lands on
 bare wall ("The rig", section 4). In a game with a light of its own (a target
 that flashes, a seat that glows, a tube that lights a row), that light does
-the same job.
+the same job. Where a light passes behind words on its way to its object, it
+drops behind them: words keep quiet ground under any light.
+
+### What each light says
+
+The stage has eight lights, and each says one thing about the room. How each
+is built is under "The rig" in section 4.
+
+| Light | What it tells the room |
+|---|---|
+| `house` | The room is gathering and nothing is at stake |
+| `standby` | Between acts: the show waits on the host |
+| `open` | Anyone may act now |
+| `spot` | One player has the floor, in that player's colour |
+| `gold` | Points were won |
+| `red` | A miss |
+| `clock` | Time is running for everyone |
+| `show` | The night is over and belongs to its winners |
+
+A light keeps its meaning wherever it is made again. The lamp at the seat to
+act on a card table is the spot, a winner's seat in brass is gold, and a game
+never uses one of these looks to say something else.
+
+### One fact, one home
+
+A second statement of a fact is a second pull on the eye, and a fact that
+moves between frames has to be found again each time.
+
+- **Stated once.** In one frame a score, a time, a name's state or a reason
+  appears once. A plate that repeats the headline, or a reason told in three
+  sentences, is cut to the one statement.
+- **One home.** On a surface a kind of fact always stands in the same place,
+  so a glance goes straight to it.
+- **A mark that asks for attention is for what the next step waits on.** A
+  saturated fill, a box, a pulse or a lit slab is spent on the one thing that
+  moves the show forward, and on nothing else in the frame. On the host desk
+  amber is the live Space action and no other thing.
+- **A clock is the subject only when time is.** While time is plentiful the
+  clock rests dim under or beside the subject. It gains strength as it
+  empties, and in the last seconds it can take the subject's place. Where a
+  surface waits on the clock alone, the countdown is the subject from the
+  start and is set at headline scale.
+- **Furniture stays furniture.** What stands in every frame (the join code, a
+  player bar, a setlist strip) is never the brightest thing while an act is
+  running.
 
 ### Why this and not something else
 
