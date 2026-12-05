@@ -3005,6 +3005,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   background: var(--raise); border: 1px solid var(--tungsten); border-radius: var(--r-md);
 }
 .ink-letters__input:focus-visible { outline: 2px solid var(--brass); }
+.ink-letters__input::placeholder { color: color-mix(in srgb, var(--chalk) 60%, var(--stage)); opacity: 1; }
 
 .ink-canvas {
   overflow: visible; width: min(100cqw, 100cqh * var(--ink-aspect)); aspect-ratio: var(--ink-aspect); display: block; touch-action: none;
