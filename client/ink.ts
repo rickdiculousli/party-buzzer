@@ -1,4 +1,4 @@
-import { type InkMissView, type InkPoint, type InkRoster, type InkRowView, type InkStepView, type InkStrokeView, type InkTeamName, type MinigameTouch, type State } from '../shared/protocol.ts'
+import type { InkMissView, InkPoint, InkRoster, InkRowView, InkStepView, InkStrokeView, InkTeamName, MinigameTouch, State } from '../shared/protocol.ts'
 
 export const TOUCH_MS = 600
 export const FORCE_MS = 2_000
