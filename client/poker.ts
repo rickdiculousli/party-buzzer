@@ -319,11 +319,14 @@ export function pokerMoment(view: PokerShared, now: number): PokerMoment {
     return { ...base, at: shoved ? 'allIn' : 'act', players: [view.actor] }
   }
 
-  if (view.phase === 'deal' && live.length === 2) {
-    const before = view.feed.slice(0, view.feed.length - hand.length).filter((entry) => entry.kind !== 'level')
-    if (before.at(-1)?.kind === 'bust') return { ...base, at: 'headsUp', players: live.map((seat) => seat.player), until: view.phaseEnds }
-  }
+  if (view.phase === 'deal' && headsUpCalled(view)) return { ...base, at: 'headsUp', players: live.map((seat) => seat.player), until: view.phaseEnds }
   return { ...base, at: 'deal' }
+}
+
+export function headsUpCalled(view: PokerShared): boolean {
+  if (view.seats.filter((seat) => !seat.busted).length !== 2) return false
+  const before = view.feed.slice(0, view.feed.length - handFeed(view.feed).length).filter((entry) => entry.kind !== 'level')
+  return before.at(-1)?.kind === 'bust'
 }
 
 export type OddsSeen = { hand: number; byCards: Map<number, Record<PlayerId, number>> }

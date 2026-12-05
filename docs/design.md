@@ -1574,8 +1574,7 @@ place under a tally seat lamp before the next deal, at least 150 ms after the
 winner's stack has finished counting up, however many hands turned
 (`showdownBustMs`: the call, the pay's wait, its slide and the count, each a
 `POKER_BEATS` length the board keeps to). The win cue plays with the
-call and the bust cue with the stamp. When a bust leaves two, "Heads up"
-and the two names are called as the next hand is dealt.
+call and the bust cue with the stamp.
 
 **Heads-up is a final.** When exactly two seats are live, they sit at the two
 ends of the table's long axis, facing each other across the centre: name,
@@ -1593,6 +1592,12 @@ under reduced motion); the bust stamp stays at the old seat until its hand
 ends. The blinds slide in and the deal goes out after the glide: `dealTimes`
 starts that hand's schedule at the glide's end and fits it in the rest of the
 deal span the server times, on the board and the phone alike.
+The call: "Heads up" lands in the call slot, and under it, at the centre, the
+two names stand large (two thirds of the hero's size, display face), each in
+its colour and on its own player's side of a small "v". The title fades when
+the first card is dealt, at the glide's end on the frame clock, so a frozen
+frame holds the call; the names stay until the hand's first action, when the
+line takes over (`headsUpCalled`, from facts every surface has).
 
 **Poker's light** is the table's own (section 1, "Each game is its own
 world"): the stage's rig, its fixtures and its lit floor are left out of the
