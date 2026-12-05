@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { quantizePoint, type ClientMsg, type InkPoint, type InkRowView, type InkTeamName, type MinigameFrame, type State } from '../shared/protocol.ts'
 import {
-  DRAFT_MS, FORCE_MS, LETTER_TYPE, ROW_ASPECT, TEAM_LABEL, TOUCH_MS, draftCanUndo, draftStroke, draftUndo, liveDraft, lobbyColumns,
+  DRAFT_MS, FORCE_MS, LETTER_TYPE, ROW_ASPECT, TEAM_LABEL, TOUCH_MS, ballotCells, ballotFoot, ballotStep, draftCanUndo, draftStroke, draftUndo, liveDraft, lobbyColumns,
   letterAdvance, signalType, strokePath, type InkDraft, type LiveRow, type TimedTouch,
 } from './ink.ts'
 import { Letters } from './fx.tsx'
@@ -496,6 +496,29 @@ export function InkMonitor({ frame, pad, live, team, missed }: { frame: InkFrame
       <div key={missed ? 'miss' : 'live'} class={missed ? 'ink-monitor__signal fx-shake' : 'ink-monitor__signal'}>
         <InkRowSvg row={pad[live.team][live.row]} extra={extra} cursor={!missed && frame.step.at === 'guess'} type={signalType(pad[live.team][live.row].letters.length, W)} />
       </div>
+    </div>
+  </figure>
+}
+
+export function InkBallot({ state, frame, team }: { state: State; frame: InkFrame; team: InkTeamName }) {
+  const ballot = frame.ballot
+  if (!ballot) return null
+  const guessers = frame.roster[team].guessers
+  const nameOf = (id: string) => playerName(state, id)
+  const cells = ballotCells(frame.step, ballot)
+  return <figure class={`ink-monitor ink-monitor--${team} ink-ballot ink-ballot--${ballotStep(guessers.length)} fx-fade`} style={ASPECT}>
+    <div class={`ink-screen ink-screen--${team} ink-monitor__tube ink-ballot__tube`}>
+      <ul class="ink-ballot__cells" style={{ '--chars': cells.reduce((sum, cell) => sum + Math.max(cell.word.length * 1.7, cell.voters.map(nameOf).join('  ').length) + 3, 0) }}>
+        {cells.map((cell) => (
+          <li key={cell.choice} class={`ink-ballot__cell${cell.leading ? ' is-leading' : ''}${cell.voters.length ? '' : ' is-empty'}`}>
+            <span class="ink-ballot__word">{cell.word}</span>
+            <span class="ink-ballot__names">
+              {cell.voters.map((id) => <span key={id} class="ink-ballot__name fx-pop" style={{ color: colorForPlayer(state, id) }}>{nameOf(id)}</span>)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p class="ink-ballot__foot">{ballotFoot(guessers, ballot, nameOf)}</p>
     </div>
   </figure>
 }

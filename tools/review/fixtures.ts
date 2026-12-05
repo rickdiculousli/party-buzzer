@@ -12,7 +12,7 @@ import type { MinigameFrame, MinigameState, PokerFeedEntry, PokerPrivate, PokerS
 import { MINIGAME_OPTIONS } from '../../shared/protocol.ts'
 import { MINIGAME_INFO } from '../../client/minigame-info.ts'
 import type { ReviewScenario } from '../../client/review/model.ts'
-import { INK_LONG_NAMES, INK_PLAYERS, InkGame, inkSession } from './ink.ts'
+import { INK_CROWD, INK_LONG_NAMES, INK_PLAYERS, InkGame, inkSession } from './ink.ts'
 import { SKETCH_CROWD, SKETCH_PLAYERS, SketchGame, sketchSession } from './sketch.ts'
 
 const NOW = 1_800_000_000_000
@@ -250,17 +250,17 @@ export function makeReviewScenarios(): ReviewScenario[] {
     const stakes = stakesOf(session.id, session.options)
     return stakes ? { ...session, stakes } : session
   }
-  const inkState = (phase: 'ready' | 'playing', names: Record<string, string> = {}) => {
+  const inkState = (phase: 'ready' | 'playing', names: Record<string, string> = {}, players = INK_PLAYERS) => {
     const state = base()
-    state.players = INK_PLAYERS.map((player) => ({ ...player, name: names[player.id] ?? player.name }))
-    state.scores = Object.fromEntries(INK_PLAYERS.map((player) => [player.id, 0]))
-    state.minigame = withStakes(inkSession(phase))
+    state.players = players.map((player) => ({ ...player, name: names[player.id] ?? player.name }))
+    state.scores = Object.fromEntries(players.map((player) => [player.id, 0]))
+    state.minigame = withStakes(inkSession(phase, players))
     return state
   }
-  const ink = (id: string, label: string, reach: (game: InkGame) => void, names?: Record<string, string>): ReviewScenario => {
-    const game = new InkGame()
+  const ink = (id: string, label: string, reach: (game: InkGame) => void, names?: Record<string, string>, players = INK_PLAYERS): ReviewScenario => {
+    const game = new InkGame(players)
     reach(game)
-    const state = inkState('playing', names)
+    const state = inkState('playing', names, players)
     return {
       id, label,
       board: project(state, 'board'),
@@ -607,6 +607,18 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.chooseWord()
       game.vote('ask', [game.guessers()[0]])
     }),
+    ink('ink-choose-split', 'Ink ask or guess vote, split', (game) => {
+      game.chooseWord()
+      game.vote('ask', [game.guessers()[0]]).vote('guess', [game.guessers()[1]])
+    }),
+    ink('ink-choose-five', 'Ink ask or guess vote, five guessers', (game) => {
+      game.chooseWord()
+      game.vote('ask', ['bo', 'gus', 'hal']).vote('guess', ['cy'])
+    }, undefined, INK_CROWD),
+    ink('ink-choose-long-names', 'Ink ask or guess vote, five guessers with long names', (game) => {
+      game.chooseWord()
+      game.vote('ask', ['bo', 'gus', 'hal']).vote('guess', ['cy'])
+    }, { ...INK_LONG_NAMES, gus: 'Maximilian', hal: 'Bartholomew', ivy: 'Wolfgang Amadeus Mozart' }, INK_CROWD),
     ink('ink-offer', 'Ink prompt offer', (game) => {
       game.chooseWord().vote('ask')
     }),

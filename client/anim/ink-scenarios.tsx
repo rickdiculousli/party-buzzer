@@ -11,7 +11,7 @@ const ARCH: InkPoint[] = [[0.12, 0.78], [0.14, 0.4], [0.2, 0.22], [0.28, 0.24], 
 
 const room = (): State => ({
   grouping: 'solo', teams: [], scores: {},
-  players: PLAYERS.map(([id, name]) => ({ id, name, connected: true })),
+  players: PLAYERS.map(([id, name], i) => ({ id, name, hue: i + 1, connected: true })),
   minigame: {
     id: 'ink', matchId: 'anim-ink', phase: 'playing', options: { durationSec: 0, seed: 1 },
     participants: PLAYERS.map(([id]) => id),
@@ -24,7 +24,7 @@ const clue = (author: string): InkRowView => ({ ...blank(), kind: 'clue', stroke
 const guess = (letters: string, end: Partial<InkRowView> = {}): InkRowView => ({ ...blank(), kind: 'guess', letters: [...letters], ...end })
 const page = (...rows: InkRowView[]) => [...rows, ...Array.from({ length: 8 - rows.length }, blank)]
 
-function frame(view: Pick<InkShared, 'turn' | 'row' | 'step' | 'pad'>): MinigameFrame {
+function frame(view: Pick<InkShared, 'turn' | 'row' | 'step' | 'pad'> & Partial<Pick<InkShared, 'ballot'>>): MinigameFrame {
   return {
     id: 'ink', role: 'board', matchId: 'anim-ink', tick: 0, serverTime: 0,
     roster: { sun: { writer: 'ada', guessers: ['bo', 'cy'] }, moon: { writer: 'di', guessers: ['eve', 'fay'] } },
@@ -48,9 +48,11 @@ function InkReplay({ lead, from, to, miss }: { lead: boolean; from: MinigameFram
 }
 
 const SUN_WRITING = frame({ turn: 'sun', row: 1, step: { at: 'clue', stopped: true }, pad: { sun: page(clue('ada'), clue('ada')), moon: page(clue('di')) } })
-const MOON_VOTING = frame({ turn: 'moon', row: 1, step: { at: 'choose', canRedraw: true }, pad: { sun: page(clue('ada'), { ...clue('ada'), ended: true }), moon: page(clue('di')) } })
+const NO_VOTES = { votes: [], leading: null }
+const MOON_VOTING = frame({ turn: 'moon', row: 1, step: { at: 'choose', canRedraw: true }, ballot: NO_VOTES, pad: { sun: page(clue('ada'), { ...clue('ada'), ended: true }), moon: page(clue('di')) } })
+const MOON_VOTED = { ...MOON_VOTING, ballot: { votes: [{ player: 'eve', choice: 'ask' }], leading: 'ask' } } as MinigameFrame
 const SUN_GUESSING = (letters: string) => frame({ turn: 'sun', row: 1, step: { at: 'guess', holder: 'bo' }, pad: { sun: page(clue('ada'), guess(letters)), moon: page(clue('di')) } })
-const MOON_AFTER_MISS = frame({ turn: 'moon', row: 1, step: { at: 'choose', canRedraw: true }, pad: { sun: page(clue('ada'), guess('SNZ', { wrong: true, ended: true })), moon: page(clue('di')) } })
+const MOON_AFTER_MISS = frame({ turn: 'moon', row: 1, step: { at: 'choose', canRedraw: true }, ballot: NO_VOTES, pad: { sun: page(clue('ada'), guess('SNZ', { wrong: true, ended: true })), moon: page(clue('di')) } })
 const SUN_KEEPING = frame({ turn: 'sun', row: 1, step: { at: 'keep' }, pad: { sun: page(clue('ada')), moon: page(clue('di')) } })
 const SUN_WRITING_LIVE = { ...frame({ turn: 'sun', row: 1, step: { at: 'clue', stopped: false }, pad: { sun: page(clue('ada')), moon: page(clue('di')) } }), live: [{ player: 'ada', team: 'sun', row: 1, points: ARCH.slice(0, 4) }] } as MinigameFrame
 const PEEK_PAD = { sun: page(clue('ada'), clue('ada'), clue('ada')), moon: page(clue('di'), clue('di'), clue('di')) }
@@ -86,11 +88,14 @@ function InkTurn({ lead }: { lead: boolean }) {
 
 export const INK_SCENARIOS: Scenario[] = [
   { id: 'ink-turn-cross', family: 'Minigames', label: 'Phantom Ink: the turn crosses', subject: '.ink-board', dials: [],
-    note: 'Sun ends a clue; the light crosses to Moon’s set: Sun’s ring fades and its set dims while Moon’s set brightens and takes its ring. The monitor closes and the call fades in centred as MOON · ASK OR GUESS, in the same fade as the rings.',
+    note: 'Sun ends a clue; the light crosses to Moon’s set: Sun’s ring fades and its set dims while Moon’s set brightens and takes its ring. The monitor closes and Moon’s ballot tunes in in its place, ASK, GUESS and REDRAW dim over “Waiting for Eve and Fay”; the call stays stacked at its left and reads MOON / ASK OR GUESS, in the same fade as the rings.',
     render: (lead) => <InkReplay lead={lead} from={SUN_WRITING} to={MOON_VOTING} /> },
   { id: 'ink-miss-hold', family: 'Minigames', label: 'Phantom Ink: a wrong letter holds', subject: '.ink-board', dials: [],
-    note: 'Bo types a wrong third letter. The server already gives Moon the turn; the board holds Sun for one second: its set takes the tally ring, a flare cools over the hold, the monitor shows the guess with the wrong letter struck in red, takes a tally bezel and a flare that cools over the hold, its signal shakes once, and the call reads SUN / MISSED. Then the monitor closes and the light crosses to Moon.',
+    note: 'Bo types a wrong third letter. The server already gives Moon the turn; the board holds Sun for one second: its set takes the tally ring, a flare cools over the hold, the monitor shows the guess with the wrong letter struck in red, takes a tally bezel and a flare that cools over the hold, its signal shakes once, and the call reads SUN / MISSED. Then the monitor closes, the light crosses to Moon and Moon’s ballot opens where the monitor stood.',
     render: (lead) => <InkReplay lead={lead} miss from={SUN_GUESSING('SN')} to={MOON_AFTER_MISS} /> },
+  { id: 'ink-vote-lands', family: 'Minigames', label: 'Phantom Ink: a vote lands', subject: '.ink-ballot', dials: [],
+    note: 'Moon votes ask or guess. The ballot stands in the monitor’s place in Moon’s bezel: ASK, GUESS and REDRAW dim, “Waiting for Eve and Fay” at its foot. Eve votes Ask: her name pops in under ASK in her colour, ASK steps up to full chalk and takes a rule in Moon’s colour, and the foot reads “Waiting for Fay”. Nothing else in the frame moves.',
+    render: (lead) => <InkReplay lead={lead} from={MOON_VOTING} to={MOON_VOTED} /> },
   { id: 'ink-row-live', family: 'Minigames', label: 'Phantom Ink: a row goes live', subject: '.ink-board', dials: [],
     note: 'Ada keeps a prompt and starts writing. The centred call steps left and stacks as SUN / WRITING while the monitor tunes in at the top centre, a CRT line opening with a slip, showing row 2 at twice its size with the pen’s beam; row 2 on Sun’s set takes a quiet orange marker.',
     render: (lead) => <InkReplay lead={lead} from={SUN_KEEPING} to={SUN_WRITING_LIVE} /> },

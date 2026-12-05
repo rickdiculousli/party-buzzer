@@ -28,17 +28,28 @@ export const INK_PLAYERS: Player[] = [
   { id: 'fay', name: 'Fay', hue: 5, connected: true },
 ]
 
+export const INK_CROWD: Player[] = [
+  ...INK_PLAYERS,
+  { id: 'gus', name: 'Gus', hue: 1, connected: true },
+  { id: 'hal', name: 'Hal', hue: 2, connected: true },
+  { id: 'ivy', name: 'Ivy', hue: 4, connected: true },
+  { id: 'jo', name: 'Jo', hue: 10, connected: true },
+  { id: 'kit', name: 'Kit', hue: 7, connected: true },
+  { id: 'lou', name: 'Lou', hue: 9, connected: true },
+]
+const CROWD_TEAMS: Record<PlayerId, InkTeamName> = { ...TEAMS, gus: 'sun', hal: 'sun', ivy: 'sun', jo: 'moon', kit: 'moon', lou: 'moon' }
+
 export const INK_LONG_NAMES: Record<PlayerId, string> = {
   ada: 'Maximilian', bo: 'Alexandrina', cy: 'Bartholomew', di: 'Wolfgang Amadeus Mozart', eve: 'Evangelina', fay: 'Fitzgerald',
 }
 
-export const inkSession = (phase: MinigameState['phase']): MinigameState => ({
+export const inkSession = (phase: MinigameState['phase'], players: Player[] = INK_PLAYERS): MinigameState => ({
   id: 'ink',
   matchId: MATCH,
   phase,
   options: { durationSec: 0, seed: 7 },
-  participants: INK_PLAYERS.map((player) => player.id),
-  lobby: { teams: TEAMS, volunteers: WRITERS, ready: [] },
+  participants: players.map((player) => player.id),
+  lobby: { teams: players === INK_PLAYERS ? TEAMS : CROWD_TEAMS, volunteers: WRITERS, ready: [] },
 })
 
 function mulberry32(seed: number): () => number {
@@ -54,11 +65,11 @@ export class InkGame {
   private readonly def: MinigameDefinition<InkWorld>
   private readonly world: InkWorld
 
-  constructor() {
+  constructor(players: Player[] = INK_PLAYERS) {
     const cards = loadInkCards(INK_CARDS_PATH)
     this.def = makeInk(() => (typeof cards === 'string' ? CARDS : cards), mulberry32(7))
     if (this.def.prepare?.()) throw new Error('Ink review fixtures could not load the card pack')
-    this.world = this.def.create(7, INK_PLAYERS.map((player) => player.id), {}, inkSession('playing').lobby!).world
+    this.world = this.def.create(7, players.map((player) => player.id), {}, inkSession('playing', players).lobby!).world
   }
 
   get turn(): InkTeamName { return this.world.turn }

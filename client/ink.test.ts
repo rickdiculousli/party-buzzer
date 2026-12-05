@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quantizePoint } from '../shared/protocol.ts'
-import { DRAFT_MS, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, MISS_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
+import { DRAFT_MS, ballotCells, ballotFoot, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, MISS_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
 import type { InkRowView, InkStepView, InkTeamName } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
 
@@ -170,4 +170,23 @@ test('the monitor types a guess large and steps down so a long word still fits t
   assert.equal(signalType(7, 500), 84)
   assert.equal(signalType(9, 500), 71)
   assert.equal(signalType(12, 500), 58)
+})
+
+test('the ballot has a cell per open option, each with its voters, and marks the one a hold would take', () => {
+  const votes = [{ player: 'bo', choice: 'guess' }, { player: 'cy', choice: 'ask' }]
+  assert.deepEqual(ballotCells({ at: 'choose', canRedraw: true }, { votes, leading: 'guess' }), [
+    { choice: 'ask', word: 'Ask', voters: ['cy'], leading: false },
+    { choice: 'guess', word: 'Guess', voters: ['bo'], leading: true },
+    { choice: 'redraw', word: 'Redraw', voters: [], leading: false },
+  ])
+  assert.deepEqual(ballotCells({ at: 'choose', canRedraw: false }, { votes: [], leading: null }).map((cell) => cell.word), ['Ask', 'Guess'])
+  assert.deepEqual(ballotCells({ at: 'offer' }, { picked: [], same: true }), [])
+  assert.deepEqual(ballotCells({ at: 'choose', canRedraw: true }, null), [])
+})
+
+test('the ballot names each guesser still to vote once, and nobody when all have', () => {
+  const name = (id: string) => id.toUpperCase()
+  assert.equal(ballotFoot(['bo', 'cy'], { votes: [{ player: 'bo', choice: 'ask' }], leading: 'ask' }, name), 'Waiting for CY')
+  assert.equal(ballotFoot(['bo', 'cy', 'di'], { votes: [], leading: null }, name), 'Waiting for BO, CY and DI')
+  assert.equal(ballotFoot(['bo', 'cy'], { votes: [{ player: 'bo', choice: 'ask' }, { player: 'cy', choice: 'guess' }], leading: 'ask' }, name), '')
 })

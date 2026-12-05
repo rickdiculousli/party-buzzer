@@ -1,4 +1,4 @@
-import type { InkMissView, InkPoint, InkRoster, InkRowView, InkStepView, InkStrokeView, InkTeamName, MinigameTouch, State } from '../shared/protocol.ts'
+import type { InkBallotView, InkMissView, InkPoint, InkRoster, InkRowView, InkStepView, InkStrokeView, InkTeamName, MinigameTouch, PlayerId, State } from '../shared/protocol.ts'
 
 export const TOUCH_MS = 600
 export const FORCE_MS = 2_000
@@ -149,6 +149,28 @@ export function callLine(
       : { team: null, action: 'Nobody found it', line: 'The pad is full. Both teams lose.' }
   }
 }
+
+const BALLOT_WORD: Record<string, string> = { ask: 'Ask', guess: 'Guess', redraw: 'Redraw' }
+
+export type BallotCell = { choice: string; word: string; voters: PlayerId[]; leading: boolean }
+
+export function ballotCells(step: InkStepView, ballot: InkBallotView | null): BallotCell[] {
+  if (step.at !== 'choose' || !ballot || !('votes' in ballot)) return []
+  return ['ask', 'guess', ...(step.canRedraw ? ['redraw'] : [])].map((choice) => ({
+    choice,
+    word: BALLOT_WORD[choice],
+    voters: ballot.votes.filter((vote) => vote.choice === choice).map((vote) => vote.player),
+    leading: ballot.leading === choice,
+  }))
+}
+
+export function ballotFoot(guessers: PlayerId[], ballot: InkBallotView, nameOf: (id: string) => string): string {
+  if ('picked' in ballot) return ''
+  const waiting = guessers.filter((id) => !ballot.votes.some((vote) => vote.player === id))
+  return waiting.length ? `Waiting for ${listOf(waiting.map(nameOf))}` : ''
+}
+
+export const ballotStep = (guessers: number): 'large' | 'mid' | 'dense' => guessers <= 2 ? 'large' : guessers <= 4 ? 'mid' : 'dense'
 
 export const MISS_HOLD_MS = 1_000
 
