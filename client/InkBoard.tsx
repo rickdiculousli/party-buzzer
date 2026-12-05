@@ -49,10 +49,10 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
     : lights(ink.turn)
   return <main class={ending ? 'ink-board is-over' : 'ink-board'} data-step={ink.step.at} style={{ '--ink-hold': `${MISS_HOLD_MS}ms` }}>
     <InkDefs />
-    <header class={`ink-head${call.team ? ` ink-head--${call.team}` : ''}${call.miss ? ' is-miss' : ''}${live ? ' is-live' : ''}`}>
-      <h1 key={`${call.team}:${call.action}`} class={call.miss ? 'ink-head__call' : 'ink-head__call fx-fade'}>
+    <header class={`ink-head${call.team ? ` ink-head--${call.team}` : ''}${call.miss ? ' is-miss' : ''}${call.stop ? ' is-stop' : ''}${live ? ' is-live' : ''}`}>
+      <h1 key={`${call.team}:${call.action}`} class={call.miss || call.stop ? 'ink-head__call' : 'ink-head__call fx-fade'}>
         {call.team && <span class="ink-head__team">{TEAM_LABEL[call.team]}</span>}
-        <span class="ink-head__action">{call.action}</span>
+        <span class={call.stop ? 'ink-head__action fx-pop' : 'ink-head__action'}>{call.action}</span>
       </h1>
       {live && call.team && <InkMonitor key={`${live.team}:${live.row}`} frame={ink} pad={pad} live={live} team={call.team} missed={!!held} />}
       <span class="chip ink-head__place">{place}</span>

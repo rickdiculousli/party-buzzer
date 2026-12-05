@@ -2962,6 +2962,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-monitor--sun { --team: var(--team-sun); }
 .ink-monitor--moon { --team: var(--team-moon); }
 .ink-monitor.is-miss { --glow: var(--tally); }
+.ink-monitor.is-stop { --glow: var(--chalk); }
 .ink-monitor__tube { --on-air: 100%; display: flex; align-items: center; gap: var(--s3); padding: 0.8vh var(--s5) 0.8vh var(--s4); border-radius: 1rem / 1.3rem; animation: ink-tune 420ms var(--ease) both; }
 .ink-monitor__num { font: 600 min(var(--t-lg), 3vh)/1 var(--mono); color: var(--team); }
 .ink-monitor__signal { position: relative; z-index: 1; }
@@ -2969,6 +2970,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-monitor .ink-row__svg { width: calc(var(--ink-sig) * var(--ink-aspect)); height: var(--ink-sig); filter: drop-shadow(0 0 2px var(--chalk)) drop-shadow(0 0 12px var(--phosphor)); }
 .ink-monitor .ink-stroke, .ink-monitor .ink-strike { stroke-width: 6; }
 .ink-monitor__flare { --fx-dur: var(--ink-hold); position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 0.4rem var(--tally), 0 0 5rem 1rem color-mix(in srgb, var(--tally) 60%, transparent); }
+.ink-monitor__flare--stop { --fx-dur: calc(var(--base) * 4); box-shadow: 0 0 0 0.4rem var(--chalk), 0 0 5rem 1rem color-mix(in srgb, var(--chalk) 55%, transparent); }
 
 .ink-win {
   --ink-win-beat: 400ms; --ink-win-letter: 120ms; --ink-win-name: 160ms;

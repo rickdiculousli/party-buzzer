@@ -344,13 +344,13 @@ type BoardMarks = { missRow?: number; live?: LiveRow | null; targets?: string[] 
 
 export function InkScreen({ state, frame, pad, touches, onTouch, peekRows, team, missRow, live, targets }: PadProps & BoardMarks & { team: InkTeamName }) {
   const inked = pad[team].findLastIndex((row, i) => row.strokes.length || row.letters.length || frame.live.some((e) => e.team === team && e.row === i)) + 1
-  const current = frame.turn === team && frame.step.at !== 'over' ? frame.row + 1 : 0
+  const current = frame.turn === team && frame.step.at !== 'over' && frame.step.at !== 'choosing' ? frame.row + 1 : 0
   const onAir = Math.max(inked, current) / pad[team].length
   const mark = (i: number) => [missRow === i && 'is-missed', live?.team === team && live.row === i && 'is-live', targets?.includes(`${team}:${i}`) && 'is-target'].filter(Boolean).join(' ') || undefined
   return <div class={`ink-screen ink-screen--${team}${targets?.length ? ' has-targets' : ''}`} style={{ '--on-air': `${onAir * 100}%` } as Record<string, string>}>
     {pad[team].map((row, i) => (
       <InkRowCell key={i} state={state} frame={frame} row={row} team={team} index={i} touches={touches} onTouch={onTouch}
-        current={frame.turn === team && frame.row === i && frame.step.at !== 'over' && !row.ended && (!live || (live.team === team && live.row === i))}
+        current={frame.turn === team && frame.row === i && frame.step.at !== 'over' && frame.step.at !== 'choosing' && !row.ended && (!live || (live.team === team && live.row === i))}
         class={mark(i)}
         label={<>{i + 1}{peekRows[team].includes(i + 1) && <span class="ink-row__eye" role="img" aria-label="peek row"><EyeIcon /></span>}</>}
       />
@@ -374,8 +374,8 @@ export function InkPad(props: PadProps & BoardMarks & { sets?: boolean; aside?: 
             <span class="ink-set__writer"><PenIcon /><span>{nameOf(frame.roster[team].writer)}</span></span>
             <FitNames names={frame.roster[team].guessers.map(nameOf)} />
           </span>
-          <span class={frame.turn === team && frame.step.at !== 'over' ? 'ink-set__pilot is-on' : 'ink-set__pilot'} role="img"
-            aria-label={frame.turn === team ? 'this team’s turn' : 'waiting'} />
+          <span class={frame.turn === team && frame.step.at !== 'over' && frame.step.at !== 'choosing' ? 'ink-set__pilot is-on' : 'ink-set__pilot'} role="img"
+            aria-label={frame.turn === team && frame.step.at !== 'choosing' ? 'this team’s turn' : 'waiting'} />
         </figcaption>
       </figure>
       : <InkScreen key={team} {...props} team={team} />)}
@@ -485,8 +485,10 @@ export function InkWin({ state, frame, settled }: { state: State; frame: InkFram
 
 export function InkMonitor({ frame, pad, live, team, missed }: { frame: InkFrame; pad: NonNullable<InkFrame['pad']>; live: LiveRow; team: InkTeamName; missed: boolean }) {
   const extra = frame.live.filter((entry) => entry.team === live.team && entry.row === live.row).map((entry) => entry.points)
-  return <figure class={`ink-monitor ink-monitor--${team} fx-fade${missed ? ' is-miss' : ''}`}>
+  const stopped = frame.step.at === 'clue' && frame.step.stopped
+  return <figure class={`ink-monitor ink-monitor--${team} fx-fade${missed ? ' is-miss' : ''}${stopped ? ' is-stop' : ''}`}>
     {missed && <span class="ink-monitor__flare fx-fade fx-fade--out" aria-hidden="true" />}
+    {stopped && <span class="ink-monitor__flare ink-monitor__flare--stop fx-fade fx-fade--out" aria-hidden="true" />}
     <div class={`ink-screen ink-screen--${live.team} ink-monitor__tube`}>
       <span class="ink-monitor__num">{live.row + 1}</span>
       <div key={missed ? 'miss' : 'live'} class={missed ? 'ink-monitor__signal fx-shake' : 'ink-monitor__signal'}>

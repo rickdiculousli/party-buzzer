@@ -133,7 +133,7 @@ type TurnView = { turn: InkTeamName; row: number; step: InkStepView }
 const listOf = (names: string[], type: 'conjunction' | 'disjunction' = 'conjunction') =>
   new Intl.ListFormat('en-GB', { type }).format(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names)
 
-export type InkCall = { team: InkTeamName | null; action: string; line: string; miss?: true }
+export type InkCall = { team: InkTeamName | null; action: string; line: string; miss?: true; stop?: true }
 
 export function callLine(
   view: TurnView & { roster: InkRoster },
@@ -158,7 +158,7 @@ export function callLine(
     case 'offer': return { team, action: 'Picking prompts', line: `${crew} pick two prompts for ${writer}.` }
     case 'keep': return { team, action: 'Keeping one', line: `${writer} keeps one of the two prompts.` }
     case 'clue': return s.stopped
-      ? { team, action: 'Stop', line: `Stop is called. ${writer} ends the clue.` }
+      ? { team, action: 'Stop', line: `Stop is called. ${writer} ends the clue.`, stop: true }
       : { team, action: 'Writing', line: `${writer} writes. ${crew} can press Stop.` }
     case 'guess': return { team, action: 'Guessing', line: `${s.holder ? nameOf(s.holder) : guessers.length ? listOf(guessers, 'disjunction') : TEAM_LABEL[team]} spells the word. A wrong letter ends the turn.` }
     case 'over': return s.winner
