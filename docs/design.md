@@ -2707,7 +2707,10 @@ reason is the worst thing this app can do. The quiz buzzer's label, reason and
 mood come from `phoneOf` in `shared/wall.ts`; `Player` only swaps the barred
 dress for the waiting one on Locked, and the component adds the link's dress
 and the type. A reason that is a
-measurement (`+997 ms`) is printed large in cyan.
+measurement (`+997 ms`) is printed large in cyan. When the line changes while
+the plate stays up, the new line rises in (`fx-rise`, keyed by its text), so a
+changed reason is seen to change; a plate's first line is simply there, and
+under reduced motion the change is a cut. The nomination card's plate does the same.
 
 | State | Label | Reason |
 |---|---|---|

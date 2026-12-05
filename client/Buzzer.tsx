@@ -21,6 +21,12 @@ export function lostWhy(link: Link, saved = false): string | undefined {
   return saved ? 'Reconnecting — your press is saved' : 'Reconnecting'
 }
 
+export function useChanged(text: string): boolean {
+  const seen = useRef({ text, changed: false })
+  if (text !== seen.current.text) seen.current = { text, changed: true }
+  return seen.current.changed
+}
+
 export function Buzzer({
   id,
   look,
@@ -92,6 +98,7 @@ export function Buzzer({
   const why = lost ?? sub
   const said = typeof why === 'string' ? why : ''
   const shown = face(label)
+  const arrives = useChanged(said)
   const wired = !still && !inert
 
   const refuse = (node: HTMLElement) => {
@@ -174,7 +181,7 @@ export function Buzzer({
     >
       <span class="plunger__plate">
         {why ? (
-          <span class={MEASURE.test(said) ? 'plunger__why readout readout--ms' : 'plunger__why'} style={{ '--len': Math.max(24, said.length) }}>
+          <span key={said} class={`${MEASURE.test(said) ? 'plunger__why readout readout--ms' : 'plunger__why'}${arrives ? ' fx-rise' : ''}`} style={{ '--len': Math.max(24, said.length) }}>
             {why}
           </span>
         ) : (

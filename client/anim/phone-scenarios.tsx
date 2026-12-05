@@ -174,6 +174,19 @@ export const PHONE_SCENARIOS: Scenario[] = [
     ),
   },
   {
+    id: 'phone-plate-line',
+    family: 'Phone',
+    label: 'The plate’s line changes',
+    note: 'The dome stays Wait while the reason changes from “The host has not armed yet” to “Any moment”: the new line rises into the plate instead of swapping, and the plate and the dome stay put.',
+    subject: '.plunger__plate',
+    dials: [ms('--fx-rise-dur', 'Line rise', 1000)],
+    render: (lead) => (
+      <Phone mood="waiting">
+        <Buzzer id="phone:buzzer" look="waiting" label="Wait" sub={lead ? 'The host has not armed yet' : 'Any moment'} live={false} />
+      </Phone>
+    ),
+  },
+  {
     id: 'phone-press',
     family: 'Phone',
     label: 'Your press registers',

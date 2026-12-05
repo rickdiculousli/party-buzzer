@@ -1,6 +1,7 @@
 import { colorForPlayer } from './ui.ts'
 import { eligibleForDuel } from '../shared/legality.ts'
 import { Votes } from './Votes.tsx'
+import { useChanged } from './Buzzer.tsx'
 import type { ClientMsg, State } from '../shared/protocol.ts'
 
 export function PlayerDuel({ state, playerId }: { state: State; playerId: string | null }) {
@@ -62,11 +63,12 @@ export function Nominate({
         ? `You voted ${nameOf(myVoteFor)}\u00a0· tap\u00a0again\u00a0to\u00a0take\u00a0it\u00a0back`
         : entry === 'vote' ? 'Vote: who plays the duel?' : mine?.in && 'or vote: who plays the duel?'),
   ].filter(Boolean).join(' · ')
+  const arrives = useChanged(said)
 
   return (
     <div class="plunger player__nominate" data-review-id="phone:nominate" data-mood="waiting">
       <span class="plunger__plate">
-        <span class="plunger__why" style={{ '--len': Math.max(24, said.length) }}>{said}</span>
+        <span key={said} class={arrives ? 'plunger__why fx-rise' : 'plunger__why'} style={{ '--len': Math.max(24, said.length) }}>{said}</span>
       </span>
       <div class="player__nominees">
         {volunteers && (
