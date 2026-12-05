@@ -183,7 +183,7 @@ const awardText = (state: State) => {
   return award ? `${award.name}${award.points ? ` ${signed(award.points)}` : ''}` : ''
 }
 
-const awardee = (state: State) => state.players.find((p) => p.name === state.round.award?.name)?.id ?? null
+const awardee = (state: State) => state.players.find((p) => p.id === state.round.award?.playerId)?.id ?? null
 
 function stillIn(state: State, except?: string): string[] {
   const r = state.round
@@ -530,8 +530,7 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
   if (mg?.phase === 'results') {
     for (const res of mg.results ?? []) if (res.points) deltas.set(res.playerId, res.points)
   } else if (state.round.award && !mg) {
-    const who = awardee(state)
-    const key = state.grouping === 'teams' ? state.players.find((p) => p.id === who)?.teamId ?? who : who
+    const key = state.round.award.teamId ?? awardee(state)
     if (key) deltas.set(key, state.round.award.points)
   }
   const lobby = state.arrival?.kind === 'lobby' || mg?.phase === 'ready'

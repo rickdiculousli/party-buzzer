@@ -164,7 +164,7 @@ test('desk now: the card shows the answer only for the question in play', () => 
 
 test('desk now: after a verdict the card names the points and Undo, and the roster shows the change', () => {
   const s = room()
-  s.round = { ...s.round, questionId: 'q', armedAt: 5000, award: { name: 'Ada', points: 200 }, order: [leader, { playerId: 'b', name: 'Bo', at: 5150, deltaMs: 50 }] }
+  s.round = { ...s.round, questionId: 'q', armedAt: 5000, award: { name: 'Ada', playerId: 'a', points: 200 }, order: [leader, { playerId: 'b', name: 'Bo', at: 5150, deltaMs: 50 }] }
   s.scores.a = 200
   s.desk = { undo: ['Correct · Ada +200'], boards: 1 }
   const n = nowOf(s)
@@ -183,7 +183,7 @@ test('desk now: a held miss waits, with who is still in', () => {
   s.round.phase = 'LOCKED'
   s.round.held = true
   s.round.lockedOut = ['a']
-  s.round.award = { name: 'Ada', points: -200, penalty: true }
+  s.round.award = { name: 'Ada', playerId: 'a', points: -200, penalty: true }
   const n = nowOf(s)
   assert.equal(n.waits, true)
   assert.equal(n.headline, 'Ada −200')
@@ -298,7 +298,7 @@ test('desk cast: on a team night a player with no team has a row after the block
 test('desk cast: a team award puts the delta on the head and the tag on the member who scored', () => {
   const s = room()
   teamNight(s)
-  s.round = { ...s.round, questionId: 'q', armedAt: 5000, award: { name: 'Ada', points: 200 } }
+  s.round = { ...s.round, questionId: 'q', armedAt: 5000, award: { name: 'Ada', playerId: 'a', teamId: 'sun', points: 200 } }
   const rows = deskCastOf(s, null).rows
   assert.deepEqual(rows.filter((r) => r.delta !== undefined || r.tag).map((r) => [r.key, r.delta, r.tag?.text]), [['sun', 200, undefined], ['a', undefined, 'correct']])
 })
@@ -396,4 +396,17 @@ test('desk cast: in a team match a row carries its team and colour, and a player
   s.players.pop()
   const rows = deskCastOf(s, [{ players: ['a'], score: 4, side: red }, { players: ['b'], score: 0, side: red, word: 'not pulling', tone: 'wait' }]).rows
   assert.deepEqual(rows.map((r) => [r.key, r.side, r.sideColor, r.out, r.tag?.text]), [['a', 'Red', '#e33', undefined, undefined], ['b', 'Red', '#e33', undefined, 'not pulling'], ['c', undefined, undefined, true, undefined]])
+})
+
+test('desk cast: the award names its player by id, so two players with one name keep their own tag, delta and card', () => {
+  const s = room()
+  s.players = [{ id: 'a', name: 'Player', hue: 1, connected: true }, { id: 'b', name: 'Player', hue: 2, connected: true }]
+  s.scores = { a: 0, b: 200 }
+  s.round = { ...s.round, questionId: 'q', armedAt: 5000, award: { name: 'Player', playerId: 'b', points: 200 } }
+  const rows = deskCastOf(s, null).rows
+  assert.deepEqual(rows.map((r) => [r.key, r.tag?.text, r.delta]), [['b', 'correct', 200], ['a', undefined, undefined]])
+  assert.equal(nowOf(s).playerId, 'b')
+  delete s.round.award!.playerId
+  assert.deepEqual(deskCastOf(s, null).rows.map((r) => [r.key, r.tag?.text, r.delta]), [['b', undefined, undefined], ['a', undefined, undefined]], 'an award saved without an id names nobody')
+  assert.equal(nowOf(s).playerId, null)
 })

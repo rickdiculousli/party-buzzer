@@ -87,7 +87,7 @@ test('the leader shows early, and a slow packet with an early stamp takes the le
     await sleep(50)
     assert.equal(host.last.scores[bea.playerId], 100)
     assert.equal(host.last.scores[amy.playerId], 0, 'only the winner scores')
-    assert.deepEqual(host.last.round.award, { name: 'Bea', points: 100 })
+    assert.deepEqual(host.last.round.award, { name: 'Bea', playerId: bea.playerId, points: 100 })
     assert.equal(host.last.round.order.length, 2, 'the order stays up after scoring')
 
     for (const c of [host, amy, bea]) c.close()

@@ -48,7 +48,7 @@ test('a quizbowl round: power bonus, fragments on the board but never on phones'
 
     await host.request({ t: 'host', action: { a: 'correct' } })
     assert.equal(host.last.scores[amy.playerId], 250, '200 + the 50 power bonus')
-    assert.deepEqual(host.last.round.award, { name: 'Amy', points: 250 })
+    assert.deepEqual(host.last.round.award, { name: 'Amy', playerId: amy.playerId, points: 250 })
 
     host.send({ t: 'act', act: 'revealAnswer', data: 'The answer' })
     await board.until((s) => s.round.answer !== undefined, 'the answer on the board')
@@ -94,14 +94,14 @@ test('quizbowl wrong: configured neg, lockout, and an unpowered rebound', async 
     assert.equal(host.last.scores[amy.playerId], -50, 'the module neg wins over the button')
     assert.deepEqual(host.last.round.lockedOut, [amy.playerId])
     assert.equal(host.last.round.phase, 'ARMED', 'rebound')
-    assert.deepEqual(host.last.round.award, { name: 'Amy', points: -50, penalty: true })
+    assert.deepEqual(host.last.round.award, { name: 'Amy', playerId: amy.playerId, points: -50, penalty: true })
 
     await host.untilOpen()
     bo.buzz()
     await host.until((s) => s.round.phase === 'LOCKED', 'Bo’s buzz to lock the rebound')
     await host.request({ t: 'host', action: { a: 'correct' } })
     assert.equal(host.last.scores[bo.playerId], 200, 'no power on a rebound')
-    assert.deepEqual(host.last.round.award, { name: 'Bo', points: 200 }, 'the payoff replaces it')
+    assert.deepEqual(host.last.round.award, { name: 'Bo', playerId: bo.playerId, points: 200 }, 'the payoff replaces it')
     assert.equal(Object.keys(host.last.items).length, 1)
 
     for (const c of [host, amy, bo]) c.close()

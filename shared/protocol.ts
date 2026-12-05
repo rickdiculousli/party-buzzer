@@ -38,7 +38,11 @@ export const COLLECT_MS = 1000
 export const BEAT_MS = 2000
 export const BEAT_MISSES = 3
 
-export type Award = { name: string; points: number; penalty?: true }
+export type Award = { name: string; playerId?: PlayerId; teamId?: TeamId; points: number; penalty?: true }
+
+export function awardTo(leader: BuzzEntry, key: ScoreKey, points: number): Award {
+  return { name: leader.name, playerId: leader.playerId, ...(key !== leader.playerId && { teamId: key }), points }
+}
 
 export function isPenalty(award: Award | undefined): boolean {
   return !!award && (award.penalty === true || award.points < 0)
