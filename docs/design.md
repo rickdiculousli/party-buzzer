@@ -1524,9 +1524,10 @@ it): the frame carries the last miss and its time, and while it is fresh
 `--tally` under "MISSED", with a red bezel, one flare and one shake, then the
 board crosses to the other team. After the hold the struck letter stays on its
 set in dim red. A board that loads after the hold shows the turn as it stands.
-A win empties the band, drops the pad to 7% under a pool of `--stage`, and
-spells the secret word at the centre in brass, letter by letter, capped to the
-gap between the discard columns; then the team's name lands and its players'
+A win clears the wall: the band, both sets, the discard columns and the join
+code fade out, so the word stands alone on flat `--stage` with no gradient
+under it. The secret word is spelled at the centre in `--brass-lit`, letter by
+letter, the brightest thing in the frame; then the team's name lands and its players'
 names rise one after another (`InkWin`). When the pad fills with no winner the
 word appears at once in chalk under "Nobody found it". The frozen workbench
 mounts the win finished.
@@ -1567,7 +1568,7 @@ does, and "End clue" steps down so Done is the one lit key.
 stage rig (section 1, "Each game is its own world"). The room's light is its
 glass: the monitor's bezel and glow while a row is live, the acting set's
 outline otherwise, `--tally` on the monitor for the second a wrong letter
-holds, and the word's own brass at the win. Text off the lit object steps down
+holds, and the word's own bright brass at the win. Text off the lit object steps down
 to about 60%: the set behind a live monitor and the other team's set, where
 a past guess's heavy letters drop to 55% so they never outweigh the lit set's
 thin clues. The discard slips sit at 22%, paper and type together, and every
