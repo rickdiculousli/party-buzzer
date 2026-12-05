@@ -17,15 +17,16 @@ function Rail({ state }: { state: State }) {
     return <div class="desk-rail"><div class="desk-rail__b is-here">{text}</div></div>
   }
   const title = (state.arrival?.kind === 'introduction' && state.arrival.blockAt === list.at) ||
-    (isMinigameId(block.game) && (!state.minigame || state.minigame.phase === 'ready'))
+    (isMinigameId(block.game) && state.minigame?.phase === 'ready')
+  const ahead = isMinigameId(block.game) && !state.minigame
   const after = (i: number) => list.blocks[i] ? `${i + 1} · ${gameName(state, list.blocks[i].game)}` : 'Finale'
   return (
     <div class="desk-rail">
       <div class="desk-rail__b is-here">
         <span class="desk-rail__name">{list.at + 1} of {list.blocks.length} · {gameName(state, block.game)}</span>
         <span class="desk-rail__beats">
-          <Beat label="Title" now={title} done={!title} />
-          {isMinigameId(block.game) ? <Beat label="Match" now={!title} /> : (
+          <Beat label="Title" now={title} done={!title && !ahead} />
+          {isMinigameId(block.game) ? <Beat label="Match" now={!title && !ahead} /> : (
             <span class={title ? 'desk-rail__beat' : 'desk-rail__beat is-now'}>
               Questions {block.count > 10
                 ? `${Math.min(list.done + 1, block.count)} of ${block.count}`
