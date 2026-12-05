@@ -378,6 +378,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
       { cy: { ...hole('cy'), legal: FACING }, ada: {} }),
     pokerHand('poker-clock', 'Poker, the last five seconds of a clock', BET_ROUND, { actor: 'cy', actBy: NOW + 3_200 }, BET_FEED,
       { cy: { ...hole('cy'), legal: FACING } }),
+    pokerHand('poker-clock-last', 'Poker, two seconds left on the clock', BET_ROUND, { actor: 'cy', actBy: NOW + 1_600 }, BET_FEED,
+      { cy: { ...hole('cy'), legal: FACING } }),
     pokerHand('poker-all-in', 'Poker, a shove with a player still to act',
       [{ folded: true }, { bet: 470, stack: 0, allIn: true }, { stack: 900 }, { folded: true }, { folded: true }, { bet: 210, stack: 0, allIn: true }],
       { actor: 'cy', actBy: NOW + 24_000 }, [{ player: 'ada', kind: 'fold' }, { player: 'fay', kind: 'allIn', amount: 210 }, { player: 'bo', kind: 'allIn', amount: 470 }],
