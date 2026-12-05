@@ -40,7 +40,7 @@
   display: grid;
   place-items: center;
 }
-.beat__call > [data-rig-target] { box-shadow: none; background: radial-gradient(closest-side, var(--rig-on-hot), transparent); }
+.beat__call > [data-rig-target] { box-shadow: none; background: radial-gradient(closest-side, color-mix(in oklab, var(--rig-on) var(--rig-lit), transparent), transparent); }
 .beat__aim { display: grid; justify-items: center; min-width: 0; max-width: 100%; }
 .beat__crown { display: grid; justify-items: center; min-width: 0; max-width: 100%; }
 .beat__eyebrow {
