@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { RecapCard } from '../shared/recap.ts'
+import { placeLabel, rankClass } from './ui.ts'
 
 type Keepsake = {
   date: string
-  standings: { key: string; label: string; score: number }[]
+  standings: { key: string; label: string; score: number; place?: number }[]
   cards: RecapCard[]
 }
 
@@ -36,9 +37,9 @@ export function Recap() {
       )}
       <p class="eyebrow">Final standings</p>
       <ol class="stack">
-        {night.standings.map((r, i) => (
+        {night.standings.map((r) => (
           <li key={r.key} class="row">
-            <span class={i < 3 ? `rank rank--${i + 1}` : 'rank'}>{i < 3 ? ['1st', '2nd', '3rd'][i] : ''}</span>
+            <span class={rankClass(r)}>{placeLabel(r)}</span>
             <span class="row__label">{r.label}</span>
             <span class="row__score readout">{r.score}</span>
           </li>

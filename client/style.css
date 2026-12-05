@@ -1172,9 +1172,9 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .board__side .row { position: relative; padding: 0.22em 0.4em; gap: 0.35em; background: var(--raise); }
 .board__side .row__label { font-family: var(--display); font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1.15; }
 .board__side .row__score { position: relative; font-size: 0.8em; }
-.board__side .rank { width: 3ch; font-size: 0.5em; align-self: center; }
+.board__side .rank { width: 4ch; font-size: 0.5em; align-self: center; }
 .board__side .row .chip { font-size: 0.4em; }
-.board__side .row.is-top {
+:is(.board__side, .beat) .row.is-top {
   background: linear-gradient(90deg, color-mix(in srgb, var(--brass) 26%, var(--raise)), color-mix(in srgb, var(--brass) 8%, var(--raise)));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brass) 55%, transparent), 0 0 1.2em color-mix(in srgb, var(--brass) 18%, transparent);
 }
@@ -1256,6 +1256,8 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .board__qr.is-small .board__addr, .board__qr.is-small .board__addr-hint { display: none; }
 .board__qr.is-small { max-width: 6.5rem; margin-left: auto; margin-right: auto; flex: none; min-height: 0; }
 .board__qr.is-small p { font-size: var(--t-xs); }
+.board__qr.is-dim img { opacity: 0.45; }
+:is(.bow-results, .tug-results) > .board__qr.is-small { position: fixed; right: var(--s5); bottom: var(--s5); width: 6.5rem; margin: 0; }
 
 .slider {
   --thumb: 1rem;
@@ -1883,6 +1885,9 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   --rank-slide-dur: 480ms;
   --faceoff-slide-dur: 520ms;
   --faceoff-dust-amp: 6em;
+  --title-name-at: 400ms;
+  --title-cast-at: 1160ms;
+  --title-cast-step: 45ms;
 
   --fx-light: 0.68;
   --fx-chroma: 0.13;
@@ -3699,26 +3704,6 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-hole--gpu-peek > .poker-peek-canvas { visibility: visible; }
 .poker-hole--gpu-peek > .poker-hole__card > .poker-card { visibility: hidden; }
 .poker-hole--peek-fallback .poker-card__turn { transform: rotateY(0deg); }
-
-.minigame-ready {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 5;
-  padding: var(--s3) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom));
-  background: var(--panel);
-}
-.minigame-stage { display: contents; }
-.minigame-stage--ready {
-  display: block;
-  height: 100dvh;
-  padding-bottom: calc(var(--s3) * 2 + 3.5rem + env(safe-area-inset-bottom));
-  box-sizing: border-box;
-}
-.minigame-stage--ready > :first-child { height: 100%; min-height: 0; overflow-y: auto; }
-.minigame-ready__btn { width: 100%; min-height: 3.5rem; }
-.minigame-ready__btn.is-on { border-color: var(--brass); color: var(--brass); }
 
 .recap {
   min-height: 100dvh;

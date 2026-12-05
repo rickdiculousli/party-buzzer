@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { goOf } from './go.ts'
+import { scoresLeft } from './wall.ts'
 import { room } from './fixtures.ts'
 import type { State } from './protocol.ts'
 
@@ -143,4 +144,17 @@ test('go: an idle room offers each duel rule under one menu and Skip block; an u
     ['skipBlock', 'Skip block'],
   ])
   assert.deepEqual(goOf(s, { pick: ['a'] }).also.map((g) => g.id), ['cancelDuel', 'drawTwo', 'skipBlock'])
+})
+
+test('the go reaches the duel once the scores beat in front of it has run out', () => {
+  const s = room()
+  voteDuel(s)
+  s.players[1].connected = true
+  s.duel!.pool = [{ playerId: 'a', votes: ['b'], in: true }, { playerId: 'b', votes: ['a'], in: true }]
+  s.scoresBeat = { id: 'beat', at: 10_000, game: 'trivia', gains: { a: 100 }, winners: [] }
+  const during = goOf(s, { open: true, now: 10_500 })
+  assert.notEqual(during.primary?.id, 'seat')
+  const after = goOf(s, { open: true, now: 10_000 + scoresLeft(s.scoresBeat, 10_000) })
+  assert.equal(after.primary?.id, 'seat')
+  assert.deepEqual(after.also.map((m) => m.id), ['cancelDuel'])
 })

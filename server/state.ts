@@ -8,6 +8,7 @@ import { duelOnArm, duelOnWrong, duelRule, resolveDuel, seatDuel } from './duel.
 import { advanceSetlist, applySetup, enterBlock, introduceBlock, sanitizeBlocks } from './setlist.ts'
 import { refuses } from '../shared/legality.ts'
 import { persistedSnapshot } from './snapshot.ts'
+import { stakesOf } from './minigames/registry.ts'
 import { bump, closestAwards, closestOff, leaderValue, resumeReveal, scoreKey } from '../shared/scoring.ts'
 import { arrivalBlocksPlay, endLobby } from '../shared/arrival.ts'
 import { HUE_ORDER, nextHue } from '../shared/hues.ts'
@@ -157,6 +158,7 @@ function mutateHostAction(state: State, action: HostAction): void {
       round.questionId = randomUUID()
       round.attemptId = randomUUID()
       round.played = true
+      delete state.scoresBeat
       round.phase = 'ARMED'
       round.armedAt = Date.now() + ARM_DELAY_MS
       round.order = []
@@ -315,6 +317,7 @@ function mutateHostAction(state: State, action: HostAction): void {
 
     case 'clearNight':
       state.night = { facts: [] }
+      delete state.scoresBeat
       return
 
     case 'rename': {
@@ -396,6 +399,7 @@ function mutateHostAction(state: State, action: HostAction): void {
       return
 
     case 'setSetlist': {
+      delete state.scoresBeat
       const blocks = sanitizeBlocks(action.blocks, knownGame, (id) => !!duelRule(id))
       if (blocks.length === 0) {
         delete state.setlist
@@ -422,6 +426,7 @@ function mutateHostAction(state: State, action: HostAction): void {
       const at = Number.isFinite(action.at) ? Math.round(action.at) : 0
       setlist.at = Math.min(Math.max(0, at), setlist.blocks.length)
       setlist.done = 0
+      delete state.scoresBeat
       dropIntroduction(state)
       if (setlist.at >= setlist.blocks.length) dropQuestion(state)
       enterBlock(state, apply, true, Date.now())
@@ -431,6 +436,7 @@ function mutateHostAction(state: State, action: HostAction): void {
 
     case 'clearSetlist':
       delete state.setlist
+      delete state.scoresBeat
       dropIntroduction(state)
       return
   }
@@ -493,6 +499,11 @@ export function loadState(path: string): State {
       }
     }
     if (loaded.minigame?.lobby) loaded.minigame.lobby.ready ??= []
+    if (loaded.minigame && isMinigameId(loaded.minigame.id)) {
+      const stakes = stakesOf(loaded.minigame.id, loaded.minigame.options ?? {})
+      if (stakes) loaded.minigame.stakes = stakes
+      else delete loaded.minigame.stakes
+    }
     delete loaded.duel
     delete loaded.round.buzzable
     delete loaded.arrival

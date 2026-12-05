@@ -11,12 +11,14 @@ import { listPacks, packSizes } from './packs.ts'
 import { listSetlists, readSetlist, writeSetlist } from './setlists.ts'
 import { clueBlockReason, refuses } from '../shared/legality.ts'
 import { arrivalBlocksPlay, arrivalPresentation, endLobby, introductionLine, practiceAllowed } from '../shared/arrival.ts'
-import { READY_FALLBACK_MS, beginFor, everyoneReady } from './night.ts'
+import { READY_FALLBACK_MS, READY_SHOWN_MS, beginFor, everyoneReady } from './night.ts'
 import { COLLECT_MS, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type QuizReactKind } from '../shared/protocol.ts'
 import { makeTracer, type Tracer } from './trace.ts'
 import { gameSnapshot, restoreGame, type GameSnapshot } from './snapshot.ts'
 import { mergeKey, undoLabel, type UndoEntry, type UndoStep } from './undo.ts'
 import { nightFacts } from './ledger.ts'
+import { closeBlock } from './setlist.ts'
+import { scoresLeft } from '../shared/wall.ts'
 import { nextHue } from '../shared/hues.ts'
 import type { MinigameRuntime } from './minigames/runtime.ts'
 import type {
@@ -74,6 +76,7 @@ export class Hub {
   private removed = new Set<PlayerId>()
   private timer: NodeJS.Timeout | undefined
   private revealTimer: NodeJS.Timeout | undefined
+  private announceTimer: NodeJS.Timeout | undefined
   private revealed = false
   private revealMs: number
   private collectMs: number
@@ -86,7 +89,7 @@ export class Hub {
   private practiceSeq = 0
   private reactSeq = 0
   private reactedAt = new Map<PlayerId, number>()
-  private night = new Map<'intro' | 'ready' | 'results', { key: string; handle: NodeJS.Timeout; fired: boolean }>()
+  private night = new Map<'intro' | 'ready' | 'set' | 'results', { key: string; handle: NodeJS.Timeout; fired: boolean }>()
   private nightMatch: string | undefined
   private nightBusy = false
   private nightDirty = false
@@ -229,6 +232,9 @@ export class Hub {
         if (action.a === 'closeMinigame' && setlist && setlist.blocks[setlist.at]?.game === before.minigame?.id) {
           applyHostAction(this.state, { a: 'setlistJump', at: setlist.at + 1 })
         }
+        if (action.a === 'closeMinigame' && before.minigame) {
+          closeBlock(this.state, before.minigame.id, { matchId: before.minigame.matchId }, Date.now())
+        }
         if (action.a === 'prepareMinigame') {
           endLobby(this.state)
           this.stopReaderQuietly()
@@ -263,10 +269,29 @@ export class Hub {
       this.changed(`host:${action.a}`)
       if (action.a === 'startMinigame') this.broadcastMinigame()
       const shown = this.state.autoplay.on && raisedIntro ? arrivalPresentation(this.state) : null
-      if (shown?.kind === 'introduction') this.reader?.announce(introductionLine(shown))
+      if (shown?.kind === 'introduction') this.announceAfterScores(introductionLine(shown), this.state.arrival?.id)
       if (dismissedIntro) this.nightBegin()
     }
     return result
+  }
+
+  private announceAfterScores(line: string, arrivalId: string | undefined): void {
+    const say = () => {
+      if (this.state.autoplay.on && this.state.arrival?.id === arrivalId) this.reader?.announce(line)
+    }
+    this.announceClear()
+    const wait = scoresLeft(this.state.scoresBeat, Date.now())
+    if (wait <= 0) return say()
+    this.announceTimer = setTimeout(() => {
+      this.announceTimer = undefined
+      say()
+    }, wait)
+    this.announceTimer.unref?.()
+  }
+
+  private announceClear(): void {
+    clearTimeout(this.announceTimer)
+    this.announceTimer = undefined
   }
 
   private remember(step: UndoStep, before: GameSnapshot): void {
@@ -431,6 +456,7 @@ export class Hub {
     if (action.a === 'openLobby') {
       if (this.state.arrival?.kind === 'lobby') return { status: 'unchanged' }
       this.state.arrival = { kind: 'lobby', id: randomUUID(), testedPlayerIds: [] }
+      delete this.state.scoresBeat
       this.practiceSeq = 0
     } else {
       delete this.state.arrival
@@ -671,6 +697,7 @@ export class Hub {
           .filter((b) => b.playerId === conn.playerId)
           .map((b) => ({ ...b, leader: round.order[0]?.playerId === b.playerId })),
         fragments: mirror ? round.fragments : undefined,
+        clued: !!round.fragments?.length || !!this.state.typed,
         whole: undefined,
         image: round.kind === 'reveal'
           ? (this.state.mirrorFragments && round.phase === 'IDLE' ? round.image : undefined)
@@ -753,7 +780,9 @@ export class Hub {
 
   private changed(cause = 'change'): void {
     this.changes += 1
+    if (!this.state.scoresBeat) this.announceClear()
     if (this.restoring) return
+    this.minigame?.refreshSides()
     this.trace(cause, this.state)
     this.broadcast()
     this.onChange(this.state)
@@ -784,7 +813,7 @@ export class Hub {
       return
     }
     const intro = s.arrival?.kind === 'introduction' && s.arrival.blockAt > 0 ? s.arrival.id : undefined
-    this.nightTimer('intro', intro, s.autoplay.introSec * 1000, (key) => {
+    this.nightTimer('intro', intro, s.autoplay.introSec * 1000 + scoresLeft(s.scoresBeat, Date.now()), (key) => {
       this.dispatch({ a: 'closeArrival', arrivalId: key })
     })
 
@@ -792,7 +821,8 @@ export class Hub {
     const mine = mg !== undefined && mg.matchId === this.nightMatch
     const waiting = mine && mg.phase === 'ready' ? mg.matchId : undefined
     this.nightTimer('ready', waiting, READY_FALLBACK_MS, () => this.nightStart())
-    if (waiting && (everyoneReady(s) || this.night.get('ready')?.fired)) this.nightStart()
+    this.nightTimer('set', waiting && everyoneReady(s) ? waiting : undefined, READY_SHOWN_MS, () => this.nightStart())
+    if (waiting && this.night.get('ready')?.fired) this.nightStart()
 
     const done = mine && mg.phase === 'results' ? mg.matchId : undefined
     this.nightTimer('results', done, s.autoplay.nextSec * 1000, (key) => {
@@ -805,7 +835,7 @@ export class Hub {
     if (mg && mg.matchId === this.nightMatch && mg.phase === 'ready') this.dispatch({ a: 'startMinigame' })
   }
 
-  private nightTimer(slot: 'intro' | 'ready' | 'results', key: string | undefined, ms: number, fire: (key: string) => void): void {
+  private nightTimer(slot: 'intro' | 'ready' | 'set' | 'results', key: string | undefined, ms: number, fire: (key: string) => void): void {
     const held = this.night.get(slot)
     if (held && held.key === key) return
     if (held) clearTimeout(held.handle)
@@ -824,6 +854,7 @@ export class Hub {
   private nightClear(forgetMatch: boolean): void {
     for (const entry of this.night.values()) clearTimeout(entry.handle)
     this.night.clear()
+    this.announceClear()
     if (forgetMatch) this.nightMatch = undefined
   }
 

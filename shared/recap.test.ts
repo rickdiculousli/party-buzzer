@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { milestoneFor, milestones, nightKeepsake, nightStart, recapCards, setlistSpent, type RecapCard } from './recap.ts'
+import { blockGains, matchWinners, milestoneFor, milestones, nightKeepsake, nightStart, recapCards, setlistSpent, type RecapCard } from './recap.ts'
 import type { Night, NightFact, State } from './protocol.ts'
 import { newState } from '../server/state.ts'
 
@@ -116,7 +116,7 @@ test('a teams night labels teams and groups minigame results by team', () => {
     ],
   }
   const cards = recapCards(night(mini), r)
-  assert.deepEqual(card(cards, 'minigame-m1'), { id: 'minigame-m1', title: 'Ink', name: 'Reds', detail: '70 points' })
+  assert.deepEqual(card(cards, 'minigame-m1'), { id: 'minigame-m1', title: 'Phantom Ink', name: 'Reds', detail: '70 points' })
   assert.deepEqual(card(cards, 'closest'), { id: 'closest', title: 'Closest finish', name: 'Blues over Reds', detail: 'by 200 points' })
   const lead = milestones(night(verdict({ q: '1', key: 'red' })), r)
   assert.equal(lead[0]!.text, 'First correct: Reds')
@@ -139,6 +139,26 @@ test('closest finish names a tie, and needs two keys', () => {
     id: 'closest', title: 'Closest finish', name: 'Ada & Bo', detail: 'tied at 400',
   })
   assert.equal(card(recapCards(night(), roster(['a'])), 'closest'), undefined)
+})
+
+test('closest finish names every key tied at its margin, and past three says how many more', () => {
+  const five = ['a', 'b', 'c', 'd', 'e']
+  const name = (scores: Record<string, number>, ids = five) => card(recapCards(night(), roster(ids, scores)), 'closest')?.name
+  assert.equal(name({ a: 400, b: 400, c: 400, d: 100 }), 'Ada, Bo & Cy')
+  assert.equal(name({ a: 400, b: 400, c: 400, d: 400, e: 100 }), 'Ada, Bo & 2 more')
+  assert.equal(name({ a: 500, b: 400, c: 400, d: 100 }), 'Ada over Bo & Cy')
+  assert.equal(name({ a: 500, b: 400, c: 400, d: 400, e: 400 }), 'Ada over Bo, Cy & 2 more')
+})
+
+test('a match nobody scored in gets no card, and a match card is titled with the game', () => {
+  const bow = (points: number[]): NightFact => ({
+    kind: 'minigame', at: 0, id: 'bow', matchId: 'b1',
+    results: points.map((p, i) => ({ playerId: 'abc'[i]!, key: 'abc'[i]!, name: NAMES['abc'[i]!]!, points: p })),
+  })
+  assert.equal(card(recapCards(night(bow([0, 0, 0])), roster()), 'minigame-b1'), undefined)
+  assert.deepEqual(card(recapCards(night(bow([0, 30, 0])), roster()), 'minigame-b1'), { id: 'minigame-b1', title: 'Bow', name: 'Bo', detail: '30 points' })
+  const tug: NightFact = { kind: 'minigame', at: 0, id: 'tug', matchId: 't1', results: [{ playerId: 'a', key: 'a', name: 'Ada', points: 700 }] }
+  assert.equal(card(recapCards(night(tug), roster()), 'minigame-t1')?.title, 'Tug of war')
 })
 
 test('milestoneFor says at most one thing per question, leader over streak, and none elsewhere', () => {
@@ -181,7 +201,9 @@ test('the keepsake carries the standings, the cards and the facts', () => {
   const k = nightKeepsake(state, '2026-10-14')
   assert.equal(k.version, 1)
   assert.equal(k.date, '2026-10-14')
-  assert.deepEqual(k.standings, [{ key: 'b', label: 'Bo', score: 300 }, { key: 'a', label: 'Ada', score: 100 }])
+  assert.deepEqual(k.standings, [{ key: 'b', label: 'Bo', score: 300, place: 1 }, { key: 'a', label: 'Ada', score: 100, place: 2 }])
+  state.scores = { a: 300, b: 300 }
+  assert.deepEqual(nightKeepsake(state, '2026-10-14').standings.map((r) => r.place), [1, 1], 'a tie shares its place on the recap')
   assert.deepEqual(k.players[0], { id: 'a', name: 'Ada', teamId: undefined })
   assert.equal(k.facts.length, 1)
   assert.ok(k.cards.some((c) => c.id === 'fastest'))
@@ -218,4 +240,37 @@ test('nightStart is the first fact, so a party past midnight keeps its evening',
   assert.equal(nightStart(undefined), undefined)
   assert.equal(nightStart(night()), undefined)
   assert.equal(nightStart(night({ ...verdict({ q: 'q1', key: 'a' }), at: 42 })), 42)
+})
+
+test('a quiz block gains its own verdicts by standings key, and a replay counts only the latest play', () => {
+  const v = (key: string, points: number, block?: number): NightFact =>
+    ({ kind: 'verdict', at: 0, questionId: `${key}${points}`, block, playerId: key, key, name: NAMES[key]!, points, hit: points > 0, source: 'buzz' })
+  const facts = night(
+    v('a', 100, 0), v('b', -100, 0), standings(['a', 'b']), v('a', 200, 0), v('c', 100, 0), v('c', -100, 0),
+    v('a', 500, 1),
+    v('b', 300, 0),
+  )
+  assert.deepEqual(blockGains(night(...facts.facts.slice(0, 6)), { block: 0 }), { a: 300, b: -100 }, 'a zero sum is left out')
+  assert.deepEqual(blockGains(facts, { block: 0 }), { b: 300 }, 'block 0 played again after block 1')
+  assert.deepEqual(blockGains(facts, { block: 1 }), {})
+  assert.deepEqual(blockGains(undefined, { block: 0 }), {})
+})
+
+test('a match gains its own results summed by key, and its winners are place 1, else the top scorers above 0', () => {
+  const match = (matchId: string, results: [string, string, number, number?][]): NightFact => ({
+    kind: 'minigame', at: 0, id: 'tug', matchId, block: 0,
+    results: results.map(([playerId, key, points, place]) => ({ playerId, key, name: NAMES[playerId]!, points, place })),
+  })
+  const teams: Roster = { ...roster(['a', 'b', 'c']), grouping: 'teams', teams: [{ id: 'T', name: 'Owls', color: 'gold' }] }
+  const facts = night(
+    match('m1', [['a', 'T', 100], ['b', 'T', 100], ['c', 'c', 0]]),
+    match('m2', [['a', 'a', 0, 2], ['b', 'b', 0, 1]]),
+    match('m3', [['a', 'a', 0], ['b', 'b', 0]]),
+  )
+  assert.deepEqual(blockGains(facts, { matchId: 'm1' }), { T: 200 })
+  assert.deepEqual(matchWinners(facts, teams, 'm1'), [{ key: 'T', name: 'Owls' }])
+  assert.deepEqual(blockGains(facts, { matchId: 'm2' }), {})
+  assert.deepEqual(matchWinners(facts, roster(), 'm2'), [{ key: 'b', name: 'Bo' }])
+  assert.deepEqual(matchWinners(facts, roster(), 'm3'), [], 'nobody scored, nobody won')
+  assert.deepEqual(matchWinners(facts, roster(), 'gone'), [])
 })
