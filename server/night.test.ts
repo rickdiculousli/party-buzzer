@@ -379,7 +379,7 @@ test('a quiz block that paid points closes with a scores beat that undo, a jump 
   winQuestion(r, 'ada')
   r.dispatch({ a: 'next' })
   const beat = r.state.scoresBeat!
-  assert.deepEqual([beat.game, beat.block, beat.gains, beat.winners, beat.at], ['trivia', 0, { ada: 300 }, [], Date.now()])
+  assert.deepEqual([beat.game, beat.block, beat.gains, beat.winners, beat.at, beat.match], ['trivia', 0, { ada: 300 }, [], Date.now(), undefined])
   assert.deepEqual(r.hub.viewFor(r.conns.bo!).scoresBeat, beat, 'a phone carries the beat')
   r.dispatch({ a: 'undo' })
   assert.equal(r.state.scoresBeat, undefined, 'undo of the close removes the beat')
@@ -412,7 +412,7 @@ test('a match closes with its gains and winners, in a setlist or opened by hand,
   r.dispatch({ a: 'prepareMinigame', id: 'tug', options: {} })
   playMatch(r, [{ playerId: 'bo', points: 100 }, { playerId: 'ada', points: 0 }])
   assert.equal(r.state.setlist?.at, 1)
-  assert.deepEqual([r.state.scoresBeat?.game, r.state.scoresBeat?.block, r.state.scoresBeat?.gains, r.state.scoresBeat?.winners], ['tug', 0, { bo: 100 }, [{ key: 'bo', name: 'Bo' }]])
+  assert.deepEqual([r.state.scoresBeat?.game, r.state.scoresBeat?.block, r.state.scoresBeat?.gains, r.state.scoresBeat?.winners, r.state.scoresBeat?.match], ['tug', 0, { bo: 100 }, [{ key: 'bo', name: 'Bo' }], true])
   r.dispatch({ a: 'undo' })
   assert.equal(r.state.scoresBeat, undefined)
 
