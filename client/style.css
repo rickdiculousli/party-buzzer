@@ -631,7 +631,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .board__wall:has(.board__hero-team) .board__above { padding-bottom: calc(var(--s5) + var(--s3) + var(--t-xl)); }
 @keyframes board-plate { from { transform: scaleX(0); } }
 .board__hero > .fx-burst--sparks { --fx-amp: 6em; --fx-dur: 700ms; }
-.board__call {
+.board__prompt {
   font-family: var(--display);
   font-size: var(--t-hero);
   font-weight: 900;
@@ -1963,7 +1963,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 }
 
 .fx-buzz-snap,
-.board__call { animation: fx-buzz-snap var(--fx-dur, var(--punch-dur)) var(--slam); }
+.board__prompt { animation: fx-buzz-snap var(--fx-dur, var(--punch-dur)) var(--slam); }
 @keyframes fx-buzz-snap {
   from { transform: scale(var(--punch-scale)); }
   to { transform: scale(1); }

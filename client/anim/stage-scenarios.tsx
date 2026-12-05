@@ -152,7 +152,7 @@ export const STAGE_SCENARIOS: Scenario[] = [
         light={lead ? 'open' : 'spot'}
         id="var(--id-3)"
         flash={lead ? '' : 'attempt'}
-        mid={lead ? <p class="board__call">Buzz</p> : <Hero name="Evelyn" tone="answering" color="var(--id-3)" />}
+        mid={lead ? <p class="board__prompt">Buzz</p> : <Hero name="Evelyn" tone="answering" color="var(--id-3)" />}
       />
     ),
   },
@@ -245,7 +245,7 @@ export const STAGE_SCENARIOS: Scenario[] = [
     ],
     sound: 'open',
     render: (lead) => (
-      <Lit light={lead ? 'standby' : 'open'} mid={lead ? <div class="harness__ghost" /> : <p class="board__call">Buzz</p>} />
+      <Lit light={lead ? 'standby' : 'open'} mid={lead ? <div class="harness__ghost" /> : <p class="board__prompt">Buzz</p>} />
     ),
   },
   {

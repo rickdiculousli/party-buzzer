@@ -116,7 +116,7 @@ export type Wall = {
   clue: { whole?: string; shown: string; image?: string } | null
   nominations: 'solo' | 'teams' | null
   faceoff: [string, string] | null
-  call: 'buzz' | 'ready' | 'dead' | 'welcome' | null
+  prompt: 'buzz' | 'ready' | 'dead' | 'welcome' | null
   finale: Tier[] | null
   next: number | null
   unanswered: { answer?: string } | null
@@ -175,7 +175,7 @@ type Middle =
   | { clue: NonNullable<Wall['clue']> }
   | { nominations: NonNullable<Wall['nominations']> }
   | { faceoff: NonNullable<Wall['faceoff']> }
-  | { call: NonNullable<Wall['call']> }
+  | { prompt: NonNullable<Wall['prompt']> }
   | { finale: NonNullable<Wall['finale']> }
   | { next: number }
 
@@ -184,10 +184,10 @@ const EMPTY_MIDDLE = {
   clue: null,
   nominations: null,
   faceoff: null,
-  call: null,
+  prompt: null,
   finale: null,
   next: null,
-} satisfies Pick<Wall, 'hero' | 'clue' | 'nominations' | 'faceoff' | 'call' | 'finale' | 'next'>
+} satisfies Pick<Wall, 'hero' | 'clue' | 'nominations' | 'faceoff' | 'prompt' | 'finale' | 'next'>
 
 export type Tier = { place: 1 | 2 | 3; names: string[]; score: number }
 
@@ -246,7 +246,7 @@ function middleOf(state: State, m: Moment): Middle {
   }
 
   const or = (...xs: (Middle | null | undefined)[]): Middle =>
-    xs.find((x) => x != null) ?? { call: 'ready' }
+    xs.find((x) => x != null) ?? { prompt: 'ready' }
 
   const clue: Middle | null =
     state.readingActive || r.fragments?.length
@@ -264,7 +264,7 @@ function middleOf(state: State, m: Moment): Middle {
   switch (m) {
     case 'arrival:lobby':
     case 'arrival:introduction':
-      return { call: 'ready' }
+      return { prompt: 'ready' }
     case 'choice:listening':
     case 'choice:picking':
     case 'choice:reveal':
@@ -283,25 +283,25 @@ function middleOf(state: State, m: Moment): Middle {
       return or(clue)
     case 'answer:locked':
     case 'buzz:collecting':
-      return or(leader, clue, pair, { call: 'buzz' })
+      return or(leader, clue, pair, { prompt: 'buzz' })
     case 'duel:nominating':
       return { nominations: state.grouping === 'teams' ? 'teams' : 'solo' }
     case 'duel:dead':
-      return { call: 'dead' }
+      return { prompt: 'dead' }
     case 'duel:faceoff':
       return or(clue, pair)
     case 'buzz:open':
-      return or(clue, { call: 'buzz' })
+      return or(clue, { prompt: 'buzz' })
     case 'buzz:arming':
       return or(clue, isPenalty(r.award) ? scorer : null, { next: r.value })
     case 'idle:finale': {
       const tiers = finaleTiers(state)
-      return tiers.length ? { finale: tiers } : { call: 'ready' }
+      return tiers.length ? { finale: tiers } : { prompt: 'ready' }
     }
     case 'idle:ready':
       return or(r.fragments?.length || state.typed ? clue : null, { next: r.value })
     case 'idle:welcome':
-      return or(clue, { call: 'welcome' })
+      return or(clue, { prompt: 'welcome' })
   }
 }
 
@@ -421,7 +421,7 @@ export function wallOf(state: State, local: Local): Wall {
 
   const scoreless = scorelessOf(state)
   const full = middleOf(state, m)
-  const middle = scoreless && ('call' in full || 'next' in full) ? {} : full
+  const middle = scoreless && ('prompt' in full || 'next' in full) ? {} : full
 
   const wall = {
     moment: m,

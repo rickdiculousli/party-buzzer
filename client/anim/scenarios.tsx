@@ -815,14 +815,14 @@ export const SCENARIOS: Scenario[] = [
     family: 'Signature',
     label: 'The buzzers open',
     note: 'Waiting, then live. The same element changes class here exactly as it does on the board, so the punch fires off the class and not a remount.',
-    subject: '.board__call',
+    subject: '.board__prompt',
     dials: [
       { var: '--punch-dur', label: 'Punch', min: 30, max: 500, step: 10, unit: 'ms' },
       { var: '--punch-scale', label: 'From scale', min: 1, max: 1.6, step: 0.02, unit: '' },
     ],
     render: (lead) => (
       <Stage
-        mid={lead ? <p class="board__idle">Ready</p> : <p class="board__call">Buzz</p>}
+        mid={lead ? <p class="board__idle">Ready</p> : <p class="board__prompt">Buzz</p>}
       />
     ),
   },

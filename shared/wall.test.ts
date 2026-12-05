@@ -35,7 +35,7 @@ function room(): State {
 }
 
 function oneOf(w: Wall, why: string) {
-  const up = [w.hero, w.clue, w.nominations, w.faceoff, w.call, w.finale, w.next].filter((x) => x !== null)
+  const up = [w.hero, w.clue, w.nominations, w.faceoff, w.prompt, w.finale, w.next].filter((x) => x !== null)
   assert.equal(up.length, 1, `${why}: expected one middle-band occupant, got ${up.length} (${w.moment})`)
 }
 
@@ -48,7 +48,7 @@ test('a question end to end, one occupant the whole way', () => {
   }
 
   assert.equal(at().moment, 'idle:welcome')
-  assert.ok(at().call === 'welcome')
+  assert.ok(at().prompt === 'welcome')
 
   s.round.phase = 'ARMED'
   s.round.armedAt = 1000
@@ -56,7 +56,7 @@ test('a question end to end, one occupant the whole way', () => {
   assert.equal(at().next, 200, 'the card holds through the lead')
   assert.equal(at().value, null, 'without the chip repeating it')
   assert.equal(at({ open: true }).moment, 'buzz:open')
-  assert.equal(at({ open: true }).call, 'buzz')
+  assert.equal(at({ open: true }).prompt, 'buzz')
 
   s.round.phase = 'COLLECTING'
   assert.equal(at({ open: true }).moment, 'buzz:collecting')
@@ -130,7 +130,7 @@ test('a duel: nominations, the seat, and both missing', () => {
 
   s.round.buzzable = []
   assert.equal(momentOf(s, LOCAL), 'duel:dead')
-  assert.equal(wallOf(s, LOCAL).call, 'dead')
+  assert.equal(wallOf(s, LOCAL).prompt, 'dead')
 })
 
 test('a duel rebound keeps the miss up until the other one buzzes', () => {
@@ -215,7 +215,7 @@ test('a face-off survives its own rebound narrowing buzzable to one', () => {
   const w = wallOf(s, { ...LOCAL, open: true, retired: true })
   oneOf(w, 'a penalty-free rebound')
   assert.deepEqual(w.faceoff, ['Ada', 'Bo'])
-  assert.equal(w.call, null)
+  assert.equal(w.prompt, null)
 })
 
 test('a wrong that cost nothing is still a miss, not a payoff of zero', () => {
@@ -636,7 +636,7 @@ test('between questions the stage names the next one and what it is worth', () =
   const s = room()
   assert.equal(wallOf(s, LOCAL).moment, 'idle:welcome')
   assert.equal(wallOf(s, LOCAL).next, null)
-  assert.equal(wallOf(s, LOCAL).call, 'welcome', 'the sign, not a dim Ready')
+  assert.equal(wallOf(s, LOCAL).prompt, 'welcome', 'the sign, not a dim Ready')
   s.scores = { a: 200, b: 0 }
   const ready = wallOf(s, LOCAL)
   oneOf(ready, 'ready')
@@ -803,7 +803,7 @@ test('a scoreless mode starts blank, never calls Buzz, and holds a miss until th
   s.game.id = 'buzzer'
   const open: Local = { open: true, settled: true, retired: true }
   const blank = (w: Wall) =>
-    [w.hero, w.clue, w.call, w.next, w.award, w.value].every((x) => x === null)
+    [w.hero, w.clue, w.prompt, w.next, w.award, w.value].every((x) => x === null)
   assert.ok(blank(wallOf(s, open)), 'idle')
   s.round = { ...s.round, questionId: 'q', attemptId: 'x', phase: 'ARMED', armedAt: 1 }
   assert.ok(blank(wallOf(s, open)), 'armed')

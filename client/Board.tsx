@@ -184,7 +184,7 @@ function Held({ class: cls }: { class: string }) {
   return <p class={cls} style={{ visibility: 'hidden' }} aria-hidden="true">{'\u00a0'}</p>
 }
 
-const CALL_TEXT: Record<Exclude<NonNullable<Wall['call']>, 'welcome'>, string> = {
+const PROMPT_TEXT: Record<Exclude<NonNullable<Wall['prompt']>, 'welcome'>, string> = {
   buzz: 'Buzz',
   ready: 'Ready',
   dead: 'Both missed — waiting for the host',
@@ -831,15 +831,15 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           )}
           {w.clue && <Question {...w.clue} reveal={w.reveal} now={now} />}
           {w.faceoff && <FaceOff pair={w.faceoff} />}
-          {w.call === 'welcome' ? (
-            <p data-review-id="board:call" class="board__sign fx-neon">Party Buzzer</p>
-          ) : w.call && (
-            <p data-review-id="board:call" class={w.call === 'buzz' ? 'board__call' : 'board__idle'}>{CALL_TEXT[w.call]}</p>
+          {w.prompt === 'welcome' ? (
+            <p data-review-id="board:prompt" class="board__sign fx-neon">Party Buzzer</p>
+          ) : w.prompt && (
+            <p data-review-id="board:prompt" class={w.prompt === 'buzz' ? 'board__prompt' : 'board__idle'}>{PROMPT_TEXT[w.prompt]}</p>
           )}
         </div>
 
         <div class="board__below">
-          {w.call === 'welcome' && <p class="board__lead fx-rise" data-review-id="board:lead">Scan to join · your phone is the buzzer</p>}
+          {w.prompt === 'welcome' && <p class="board__lead fx-rise" data-review-id="board:lead">Scan to join · your phone is the buzzer</p>}
           {w.choices && <Choices c={w.choices} now={now} colorOf={(id) => colorForPlayer(state, id)} />}
           {w.closest && (
             <ClosestLine
