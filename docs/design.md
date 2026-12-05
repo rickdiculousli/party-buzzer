@@ -1778,10 +1778,8 @@ not move when the answer lands, because the middle lane keeps its verdict
 height (`.board__wall.is-dead`) and a two-line answer runs down from its top.
 Ready never shows over a dead question. One that dies after a miss shows the miss for its dwell first.
 
-**Every act is told in four steps: bill, play, call, standings.** The bill
-says what is about to happen, for what, and who may act; the call says how it
-came out. A quiz question is one act; a duel, a minigame and a block change are
-others. Both are plain data on the wall (`Wall.bill`, `Wall.call` in
+**The bill and the call** are two of an act's four beats (section 1, "Every
+act runs in four beats"). Both are plain data on the wall (`Wall.bill`, `Wall.call` in
 `shared/wall.ts`, ids and words, never colours) and two board components in
 `client/Act.tsx`, `<Bill bill colorOf />` and `<Call call colorOf />`, which
 read only what they are handed, so a minigame board can bill and call its own
