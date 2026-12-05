@@ -19,7 +19,7 @@ if (!id) { console.error('usage: node tools/qa/filmstrip.ts <scenario-id> [--fra
 const out = resolve(flag('out') ?? join(ROOT, '.qa', id))
 mkdirSync(out, { recursive: true })
 
-const vite = spawn('npx', ['vite', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { cwd: ROOT, env: { ...process.env, BROWSER: 'none' }, stdio: 'ignore' })
+const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { cwd: ROOT, env: { ...process.env, BROWSER: 'none' }, stdio: 'ignore' })
 const base = `http://127.0.0.1:${PORT}`
 try {
   for (let i = 0; ; i++) {
