@@ -2,7 +2,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { REVEAL_TICKS, STEP_MS } from '../server/minigames/sketch/world.ts'
-import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtTime, justPicked, leadChange, PICK_HOLD_MS, leaders, plateStep, pushChat, REVEAL_MS, revealBeat, turnBefore, winLine, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView, winChars } from './sketch.ts'
+import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtTime, justPicked, leadChange, PICK_HOLD_MS, leaders, plateStep, pushChat, REVEAL_MS, revealBeat, turnBefore, winLine, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
@@ -287,10 +287,3 @@ test('the chat moves like a train through random bursts: lines never touch, new 
   assert.ok(checks > 10_000)
 })
 
-
-test('the win name is sized by its whole line, or by its longest name when a tie runs past one line', () => {
-  assert.equal(winChars(['Cy']), 2)
-  assert.equal(winChars(['Ada', 'Cy']), 8)
-  assert.equal(winChars(['Maximiliana', 'Bartholomew']), 14)
-  assert.equal(winChars(['Bo', 'Wolfeschlegelstein']), 20)
-})

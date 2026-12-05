@@ -3,11 +3,11 @@ import type { MinigameBoardProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { useRef } from 'preact/hooks'
 import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchPoints, SketchStandings, useSketchCues, useSketchStrokes, type SketchRow } from './SketchParts.tsx'
-import { SKETCH_RULES, justPicked, leadChange, leaders, revealBeat, revealTone, secondsLeft, turnBefore, winChars, winLine } from './sketch.ts'
+import { SKETCH_RULES, justPicked, leadChange, leaders, revealBeat, revealTone, secondsLeft, turnBefore, winLine } from './sketch.ts'
 import { JoinCode } from './JoinCode.tsx'
 import { colorForPlayer, playerName, setlistPosition, standings } from './ui.ts'
 
-function Wall({ chips, mood, left, tint, head, easel, chat, join, children }: {
+function Wall({ chips, mood, left, tint, head, easel, chat, call, join, children }: {
   chips: string[]
   mood: string
   left?: number
@@ -15,6 +15,7 @@ function Wall({ chips, mood, left, tint, head, easel, chat, join, children }: {
   head?: ComponentChildren
   easel: ComponentChildren
   chat?: ComponentChildren
+  call?: ComponentChildren
   join: boolean
   children: ComponentChildren
 }) {
@@ -32,6 +33,7 @@ function Wall({ chips, mood, left, tint, head, easel, chat, join, children }: {
           </div>
         </div>
       </div>
+      {call}
     </section>
   </main>
 }
@@ -56,17 +58,16 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   if (totals) {
     const stamp = winLine(Object.values(totals))
     const top = leaders(totals)
-    const winners = rowsOf(totals).filter((r) => top.includes(r.key)).map((r) => r.label)
-    return <Wall chips={[place]} mood="is-win" join={join} easel={<>
-      <SketchInk strokes={[]} live={null} />
-      <div class="sketch-win">
-        {stamp && <p class="board__award" style={{ '--chars': stamp.length }}>{stamp}</p>}
-        {stamp
-          ? <p key="winner" class="board__hero is-awarded sketch-win__name" style={{ '--chars': winChars(winners) }} data-handover-headline>{winners.join('\u00a0& ')}</p>
-          : <p class="board__idle" style={{ '--chars': 10 }} data-handover-headline>Match over</p>}
-      </div>
-    </>}>
-      <SketchPoints rows={rowsOf(totals)} lit={top} />
+    const winners = rowsOf(totals).filter((r) => top.includes(r.key))
+    return <Wall chips={[place]} mood="is-win" join={join} easel={<><SketchInk strokes={[]} live={null} /></>} call={<div class="sketch-win">
+      {stamp
+        ? <p key="winner" class="board__hero is-awarded sketch-win__name" style={{ '--chars': Math.max(...winners.map((r) => [...r.label].length)), '--lines': winners.length }} data-handover-headline>
+          {winners.map((r) => <span key={r.key}>{r.label}</span>)}
+        </p>
+        : <p class="board__idle" data-handover-headline>Match over</p>}
+      {stamp && <p class="board__award">{stamp}</p>}
+    </div>}>
+      <SketchPoints rows={rowsOf(totals)} lit={[]} />
     </Wall>
   }
 
