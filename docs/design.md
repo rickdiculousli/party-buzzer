@@ -1245,7 +1245,9 @@ scales with the column's height.
 carriages:
 
 - **Deque.** `pushChat` adds new lines to the back; past ten it drops the
-  oldest. Order never changes, and nothing fades mid-column.
+  oldest. Order never changes, and nothing fades mid-column. The column shows
+  whole lines only: a line that no longer fits under the rail fades out
+  (`.is-cut`), with no mask at the top.
 - **Train.** A new line pushes every line above it up one slot together. Each
   line slides from wherever it is drawn right now (`chatStarts`), so a line
   arriving mid-slide continues the motion instead of restarting it. A new
@@ -1283,39 +1285,56 @@ Reuse it for any list the room watches fill in real time.
 
 ### Sketch board — `.sketch-frame`
 
-One layout holds the drawing and the reveal, and the picture's box is the same
-in both (`SketchBoard`; parts in `client/SketchParts.tsx`, rules in
-`client/sketch.ts`). A head row carries who draws, the blanks and the seconds
-left. Under it stands the easel with the clock rail along its foot, and beside
-it a column with the got-it rail over the chat.
+During a turn the wall belongs to the turn (`.board.sketch-turn`): the points
+sidebar is off it, and one layout holds the drawing and the reveal with the
+picture's box the same in both (`SketchBoard`; parts in
+`client/SketchParts.tsx`, rules in `client/sketch.ts`). A head row over the
+picture carries who draws, the blanks and the seconds left, and stops at the
+picture's right edge. Under it stands the easel with the clock rail along its
+foot. Beside it `.sketch-column` runs the wall's full height: the got-it rail
+on top, the chat under it, the small join code at the foot.
 
+- **Choosing** (`.sketch-choose`). The drawer is the subject: the name in its
+  colour at hero size, scaled by its length, over "Choosing a word" and the
+  seconds left as a small cyan clock.
 - **Got-it rail** (`SketchGot`, `.sketch-plate`). Each right guess stamps in a
-  plate (`fx-rubber-stamp`): the place, the name in its identity colour,
-  `+points` in brass and the time as a small cyan readout with no plus sign,
-  because a plus reads as points. The rail reserves a slot for every guesser
-  from the first frame, so a landing plate never moves another, and each plate
-  runs its own entrance however fast they arrive. From six guessers the plates
-  are one line each (`DENSE_FROM`); eleven fit at 1280x720. A dashed last slot
-  names who is still guessing, or counts them past four names (`whoLine`). The
-  easel pulses brass once for each right guess (`.sketch-easel__pulse`).
-- **Clock** (`SketchClock`, `SketchRail`). Choosing keeps the wall countdown.
-  While drawing, the seconds sit at the right of the head row in cyan and the
-  rail drains under the picture on one CSS animation, offset by the time
-  already gone, so a board that loads mid-turn shows the right length. In the
-  last five seconds the numeral beats on each second; for 3, 2 and 1 the
-  numeral and the rail turn `--tally` (`LAST_SECONDS`).
-- **Reveal** (`.sketch-call`, `revealTone`). The word slams over the foot of
-  the picture and the head row's blanks fill with its letters. Tone follows
-  the outcome. Somebody got it: brass word, a brass "N got it" plate, a brass
-  edge on the easel. Time ran out on nobody: chalk word, a `--tally` plate and
-  edge. The drawer passed: chalk word and a dim line on a `--panel` plate, no
+  plate (`fx-rubber-stamp`) on an opaque `--raise` ground with a brass edge,
+  one line: the place, the name in its identity colour, the time as a cyan
+  readout with no plus sign (a plus reads as points), and `+points` in brass.
+  A plate's size follows how many rows have landed, not how many players are
+  in the room (`plateStep`): large to six rows, mid to nine, then dense, where
+  the place and the time drop out. All plates step down together. The rail
+  takes the room of its rows and the chat takes the rest. The last row names
+  who is still guessing (`.is-rest`, chalk on `--panel`); two or fewer stand
+  in their colours (`.is-few`), and past four names it counts them
+  (`whoLine`). The easel pulses brass once for each right guess
+  (`.sketch-easel__pulse`).
+- **Clock** (`SketchClock`, `SketchRail`). While drawing, the seconds sit at
+  the right of the head row in cyan and the rail drains under the picture on
+  one CSS animation, offset by the time already gone, so a board that loads
+  mid-turn shows the right length. In the last five seconds the numeral beats
+  on each second; for 3, 2 and 1 the numeral and the rail turn `--tally`
+  (`LAST_SECONDS`).
+- **Reveal** (`.sketch-call`, `revealTone`). The word slams on a solid
+  `--panel` band across the foot of the picture, so no stroke shows through a
+  letter, with the outcome's stamp on the band's top edge. One thing first:
+  the head row's blanks fill in chalk only after the slam has settled
+  (`--sketch-fill-at`). Tone follows the outcome. Somebody got it: brass word,
+  a brass "N got it" stamp, a brass edge. Time ran out on nobody: chalk word,
+  a `--tally` stamp and edge. The drawer passed: chalk word and a dim line, no
   gold and no red. After 400 ms the drawer's payout joins the rail as its own
-  plate (the pen, "drew"); after a time-up the last slot names who missed.
-- **Sidebar** (`SketchStandings`). The night's standings before the match, the
-  match's points during it. The list is keyed on its title, so the swap
-  replaces the rows in one `fx-pop` entrance and no score counts between the
-  two lists. A rank shows only above 0 points and tied scores share it
+  plate (the pen, "drew"); after a time-up the last row names who missed, dim
+  (`.is-missed`).
+- **Points** (`SketchStandings`). The night's standings before the match; the
+  match's points while a drawer chooses and on the results. The list is keyed
+  on its title, so the swap replaces the rows in one `fx-pop` entrance and no
+  score counts between the two lists. After a turn the list comes back with
+  the points as they stood before it, then counts up and re-sorts
+  (`holdScores`, `COUNT_AFTER_MS`): the reveal is the hit and the count is its
+  release. A rank shows only above 0 points and tied scores share it
   (`rankOf`).
+- **Results** (`.sketch-results`). The winner's name and "Wins Sketch" in
+  `--brass-lit`, centred, under the points plate; once landed it holds still.
 - **Light** (`sketchLight`). `spot` in the drawer's colour while they choose
   and draw, `gold` for a second on each right guess, `clock` for the last five
   seconds, then `gold`, `red` or `standby` with the reveal's tone, and `show`
@@ -2383,9 +2402,10 @@ disagree, the code is what gets renamed.
   a player's number on a closest question (`round.guesses`), never a pick or a
   buzz; the drawer is the player drawing this Sketch turn.
   A Sketch turn is not a round.
-- **plate / got-it rail** — a plate is one right Sketch guess on the board
-  (place, name, points, time); the got-it rail is the column of them. The
-  chat holds wrong guesses only.
+- **plate / got-it rail / holdout** — a plate is one right Sketch guess on
+  the board (place, name, time, points); the got-it rail is the column of
+  them; a holdout is a guesser who has not got it yet, named in the rail's
+  last row. The chat holds wrong guesses only.
 - **call / live row / monitor / now card** — in Phantom Ink the call is the
   board's headline for the turn (team, action, names); the live row is the
   one being written, spelled or added to; the monitor is the large tube at the
