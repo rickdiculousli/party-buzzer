@@ -1502,6 +1502,11 @@ with a number say a bet or a blind, the line says a check or a fold, and a
 folded seat is dim with no cards. "Away", the "+N" stamp and the win % hang
 below the stack at the stack's size, so the name and stack never move.
 
+**The header** reads from four metres: "Blinds 10 / 20" at 34 px or more at
+1080 in a heavier weight, then the level clock as "Up in 1:37" at 30 px or
+more in dim chalk, both scaling with the viewport. The hand number is not
+shown.
+
 **Whose turn.** The pool at the actor's seat takes their colour, their name
 steps up, and a ring beside the seat drains with their clock; its last five
 seconds are numerals with the tick. An away seat's short clock has neither.

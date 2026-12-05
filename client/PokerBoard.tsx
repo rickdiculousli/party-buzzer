@@ -562,8 +562,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     <header class="poker-hud">
       <span class="chip">{place}</span>
       <p class="poker-hud__blinds">Blinds <span class="poker-hud__num">{poker.sb} / {poker.bb}</span></p>
-      <p class="poker-hud__next">Next level <LevelClock until={poker.nextLevelAt} now={now} /></p>
-      <p class="poker-hud__hand">Hand {poker.handNo}</p>
+      <p class="poker-hud__next">Up in <LevelClock until={poker.nextLevelAt} now={now} /></p>
     </header>
   </main>
 }

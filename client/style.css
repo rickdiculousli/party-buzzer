@@ -3516,9 +3516,9 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-float { position: absolute; translate: -50% -100%; margin: 0; padding: 0.2em 0.7em; border-radius: 999px; background: rgb(12 10 8 / 0.72); color: var(--id, var(--chalk)); font-family: var(--display); font-weight: 700; font-size: clamp(1rem, 1.3vw, 1.5rem); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; pointer-events: none; }
 .poker-hud { position: absolute; top: var(--s4); left: var(--s5); z-index: 1; display: flex; align-items: baseline; gap: var(--s4); }
 .poker-hud p { margin: 0; font-family: var(--display); text-transform: uppercase; letter-spacing: 0.06em; }
-.poker-hud__blinds { font-size: var(--t-lg); color: var(--chalk); }
+.poker-hud__blinds { font-size: clamp(1.25rem, 1.85vw, 2.6rem); font-weight: 700; color: var(--chalk); }
 .poker-hud__num { font-variant-numeric: tabular-nums; }
-.poker-hud__next, .poker-hud__hand { font-size: var(--t-md); color: var(--dim); }
+.poker-hud__next { font-size: clamp(1.1rem, 1.6vw, 2.25rem); font-weight: 600; color: color-mix(in oklab, var(--chalk) 60%, transparent); }
 .felt--board > .board__qr { position: absolute; top: var(--s4); right: var(--s5); z-index: 1; margin: 0; }
 .poker-final { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s4); text-align: center; }
 .poker-final__name { position: relative; margin: 0; font-family: var(--display); font-weight: 800; font-size: var(--t-hero); line-height: 0.9; text-transform: uppercase; color: var(--id, var(--chalk)); }
