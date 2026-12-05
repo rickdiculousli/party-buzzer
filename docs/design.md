@@ -1998,7 +1998,11 @@ of those places from the moment they are shown. The pot slides to them a beat la
 and their stack counts up and takes a brass "+N" stamp when the chips land, not when the
 frame arrives. A split pot names both winners; side pots name each winner
 with their amount at the stack's size. Board cards that do not play dim
-hard; a losing hand dims one step only, so the room can still read what it
+hard; of the five that play, the cards whose rank repeats (a pair, two
+pair, trips, a full house, quads) lift highest with a gold rim and the
+kickers lift half as far with a thinner rim, and with no repeat (high card, a
+straight, a flush) all five lift alike (`madeCards`); a winner's hole cards
+follow the same rule for their own pot's five; a losing hand dims one step only, so the room can still read what it
 lost with. A bust takes the last beat: the seat is stamped with its
 place under a tally seat lamp before the next deal, at least 150 ms after the
 winner's stack has finished counting up, however many hands turned

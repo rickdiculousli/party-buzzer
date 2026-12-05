@@ -274,6 +274,11 @@ export function runoutLeaders(chances: Record<PlayerId, number> | null): PlayerI
   return all.filter(([, chance]) => chance > 0 && top - chance < 1e-9).map(([player]) => player)
 }
 
+export function madeCards(five: string[]): { made: string[]; kickers: string[] } {
+  const made = five.filter((card) => five.filter((other) => other[0] === card[0]).length > 1)
+  return made.length ? { made, kickers: five.filter((card) => !made.includes(card)) } : { made: [...five], kickers: [] }
+}
+
 export function showdownCallMs(view: PokerShared): number {
   const hands = view.seats.filter((seat) => !seat.busted && !seat.folded && seat.cards).length
   return view.phase !== 'showdown' || view.runout || !hands ? 0 : POKER_BEATS.firstTurnMs + (hands - 1) * turnGap(hands) + POKER_BEATS.afterTurnMs

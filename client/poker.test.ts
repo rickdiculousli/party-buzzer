@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { PokerFeedEntry, PokerSeatView } from '../shared/protocol.ts'
-import { showdownBustMs, allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, HEADS_UP_GLIDE_MS, RAIL, seatPlaces, seatPositions, showsRight, stackShown, toAct, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, runoutOrder, runoutLeaders, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
+import { showdownBustMs, allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, HEADS_UP_GLIDE_MS, RAIL, seatPlaces, seatPositions, showsRight, stackShown, toAct, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, runoutOrder, runoutLeaders, madeCards, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
 import { POKER_DEAL, POKER_SHOWDOWN_MS, pokerDealSpan } from '../shared/protocol.ts'
 
 function line(dx: number, dy: number, ms: number, t0 = 0): TracePoint[] {
@@ -391,4 +391,11 @@ test('the runout leader is the highest chance, a tie marks both, and no chances 
   assert.deepEqual(runoutLeaders({ bo: 0.45, cy: 0.1, fay: 0.45 }), ['bo', 'fay'])
   assert.deepEqual(runoutLeaders(null), [])
   assert.deepEqual(runoutLeaders({}), [])
+})
+
+test('the cards that make a hand are those whose rank repeats in the five; with no repeat all five make it', () => {
+  assert.deepEqual(madeCards(['As', 'Ks', 'Ah', 'Kd', '9h']), { made: ['As', 'Ks', 'Ah', 'Kd'], kickers: ['9h'] })
+  assert.deepEqual(madeCards(['8h', '8d', '8s', 'Ah', 'Kd']), { made: ['8h', '8d', '8s'], kickers: ['Ah', 'Kd'] })
+  assert.deepEqual(madeCards(['Ah', '9h', '7h', '4h', '2h']), { made: ['Ah', '9h', '7h', '4h', '2h'], kickers: [] })
+  assert.deepEqual(madeCards(['Qh', 'Qd', 'Qs', '6c', '6h']), { made: ['Qh', 'Qd', 'Qs', '6c', '6h'], kickers: [] })
 })
