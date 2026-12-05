@@ -1,4 +1,4 @@
-import type { InkBallotView, InkMissView, InkPoint, InkRoster, InkRowView, InkStepView, InkStrokeView, InkTeamName, MinigameTouch, PlayerId, State } from '../shared/protocol.ts'
+import type { InkBallotView, InkDecidedView, InkMissView, InkPoint, InkRoster, InkRowView, InkStepView, InkStrokeView, InkTeamName, MinigameTouch, PlayerId, State } from '../shared/protocol.ts'
 
 export const TOUCH_MS = 600
 export const FORCE_MS = 2_000
@@ -208,6 +208,11 @@ export const MISS_HOLD_MS = 1_000
 
 export const heldMiss = (frame: { miss: InkMissView | null }, now: number): InkMissView | null =>
   frame.miss && now < frame.miss.at + MISS_HOLD_MS ? frame.miss : null
+
+export const VOTE_HOLD_MS = 600
+
+export const heldVote = (frame: { miss: InkMissView | null; decided: InkDecidedView | null }, now: number): InkDecidedView | null =>
+  frame.decided && now < frame.decided.at + VOTE_HOLD_MS && !(frame.miss && frame.decided.at < frame.miss.at + MISS_HOLD_MS) ? frame.decided : null
 
 
 export type LiveRow = { team: InkTeamName; row: number }

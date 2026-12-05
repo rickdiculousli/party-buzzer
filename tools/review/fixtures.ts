@@ -297,6 +297,11 @@ export function makeReviewScenarios(): ReviewScenario[] {
   })
   const heldFrame = inkMissHeld.boardFrame as Extract<MinigameFrame, { id: 'ink'; role: 'board' }>
   heldFrame.miss = { ...heldFrame.miss!, at: NOW - 300 }
+  const inkDecided = (scenario: ReviewScenario) => {
+    const frame = scenario.boardFrame as Extract<MinigameFrame, { id: 'ink'; role: 'board' }>
+    frame.decided = { ...frame.decided!, at: NOW - 300 }
+    return scenario
+  }
 
   const sketchState = (session: ReturnType<typeof sketchSession>, players = SKETCH_PLAYERS) => {
     const state = base()
@@ -623,6 +628,9 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.chooseWord()
       game.vote('ask', ['bo', 'gus', 'hal']).vote('guess', ['cy'])
     }, { ...INK_LONG_NAMES, gus: 'Christabel', hal: 'Montgomery', ivy: 'Persephone Ottoline' }, INK_CROWD),
+    inkDecided(ink('ink-choose-decided', 'Ink ask or guess vote, the deciding vote held', (game) => {
+      game.chooseWord().vote('ask')
+    })),
     ink('ink-offer', 'Ink prompt offer', (game) => {
       game.chooseWord().vote('ask')
     }),
@@ -638,6 +646,10 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.chooseWord().vote('ask')
       game.vote(game.pair(0), ['bo', 'hal']).vote(game.pair(1), ['cy'])
     }, undefined, INK_CROWD),
+    inkDecided(ink('ink-offer-decided', 'Ink prompt offer, the deciding pick held', (game) => {
+      game.chooseWord().vote('ask')
+      game.vote(game.pair(0))
+    })),
     ink('ink-keep', 'Ink writer keeps a prompt', (game) => {
       game.chooseWord().offer()
     }),

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quantizePoint } from '../shared/protocol.ts'
-import { DRAFT_MS, ballotCells, ballotNames, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, MISS_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
+import { DRAFT_MS, ballotCells, ballotNames, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, heldVote, MISS_HOLD_MS, VOTE_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
 import type { InkBallotView, InkRowView, InkStepView, InkTeamName } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
 
@@ -135,6 +135,19 @@ test('a wrong letter is held for a second from its own time', () => {
   assert.equal(heldMiss({ miss }, 10_000 + MISS_HOLD_MS - 1), miss)
   assert.equal(heldMiss({ miss }, 10_000 + MISS_HOLD_MS), null)
   assert.equal(heldMiss({ miss: null }, 10_000), null)
+})
+
+test('the deciding vote holds for its moment, never beside a miss and never for a board that loads late', () => {
+  const decided = { step: { at: 'choose', canRedraw: true } as const, ballot: { votes: [{ player: 'jax', choice: 'ask' }], leading: 'ask' }, at: 20_000 }
+  assert.equal(heldVote({ miss: null, decided }, 20_000), decided)
+  assert.equal(heldVote({ miss: null, decided }, 20_000 + VOTE_HOLD_MS - 1), decided)
+  assert.equal(heldVote({ miss: null, decided }, 20_000 + VOTE_HOLD_MS), null)
+  assert.equal(heldVote({ miss: null, decided }, 90_000), null, 'a board that loads after the hold shows the step as it stands')
+  assert.equal(heldVote({ miss: null, decided: null }, 20_000), null)
+  const miss = { team: 'moon' as const, row: 1, holder: 'rex', at: 19_500 }
+  assert.equal(heldVote({ miss, decided }, 20_000), null, 'a vote decided inside a miss hold is not held')
+  assert.equal(heldVote({ miss: { ...miss, at: 20_500 }, decided }, 20_550), null, 'a fact from before the latest miss belongs to an earlier step')
+  assert.equal(heldVote({ miss: { ...miss, at: 10_000 }, decided }, 20_000), decided)
 })
 
 test('the call names the team, the action and who does what', () => {
