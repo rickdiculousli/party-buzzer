@@ -108,6 +108,8 @@
   letter-spacing: 0.08em;
   border-color: var(--brass);
   color: var(--brass);
+  max-width: min(100%, 27em);
+  text-wrap: balance;
   white-space: normal;
 }
 .title-card__part { max-width: 100%; }
@@ -175,12 +177,11 @@
 .title-cast__name { min-width: 0; max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title-cast__role {
   font-family: var(--mono);
-  font-size: 0.42em;
+  font-size: max(0.42em, calc(var(--t-chip-board) * 0.7));
   font-weight: 600;
   letter-spacing: var(--track-label);
-  opacity: 0.85;
 }
-.title-cast__plate .chip--away { font-size: 0.4em; }
+.title-cast__plate .chip--away { font-size: max(0.4em, calc(var(--t-chip-board) * 0.7)); }
 .title-cast__lamp {
   flex: none;
   width: 0.4em;
@@ -212,7 +213,7 @@
   text-transform: uppercase;
   color: color-mix(in oklab, var(--chalk) 60%, transparent);
 }
-.title-card__count { color: var(--tungsten); font-weight: 800; }
+.title-card__count { color: color-mix(in oklab, var(--tungsten) 75%, transparent); font-weight: 800; }
 .title-card__tally { font-size: 1.25em; }
 .title-card__count + .title-card__wait::before { content: '·'; margin-right: 0.6em; color: var(--dim); }
 
@@ -224,5 +225,5 @@
 .title-card.is-entering .title-cast__seat { animation-delay: calc(var(--title-cast-at) + var(--out, var(--i)) * var(--title-cast-step)); }
 .title-card.is-entering .title-card__waits { animation-delay: calc(var(--title-cast-at) + var(--cast-n) * var(--title-cast-step)); }
 
-.board:has(.title-card) .board__side .row__label,
-.board:has(.title-card) .board__side .row:not(.is-top) .row__score { color: color-mix(in oklab, var(--chalk) 60%, transparent); }
+.board:has(.title-card) .board__side .row :is(.row__label, .row__score) { color: color-mix(in oklab, var(--chalk) 60%, transparent); }
+.board:has(.title-card) .board__side .row.is-top { background: var(--raise); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brass) 30%, transparent); }

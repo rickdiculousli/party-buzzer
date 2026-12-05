@@ -20,7 +20,7 @@
   width: 2.3em;
   height: 2.3em;
   fill: none;
-  stroke: var(--chalk);
+  stroke: color-mix(in oklab, var(--chalk) 70%, transparent);
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -34,7 +34,7 @@
   line-height: 1;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--chalk);
+  color: color-mix(in oklab, var(--chalk) 62%, transparent);
 }
 .poker-title__how {
   align-self: start;
