@@ -1587,6 +1587,9 @@ The phone's plates over the cards share one build, the brass win plate's:
 dark ground, a coloured edge and letters (brass for a win, tally for all in),
 clear of the card tops by a visible gap. In a runout the all-in plate's
 second line is the chance, "Win 51%", a cyan readout over its bar.
+The win plate's second line is my stack counting up to its paid total, so
+the payoff lands at the cards; the header steps to the paid stack without
+counting.
 
 ---
 

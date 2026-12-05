@@ -5,7 +5,7 @@ import { mulberry32 } from '../shared/random.ts'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { nextBowSequence } from './bow-control.ts'
-import { FeltArc, FeltMark, PlayingCard, ShotRing, cardName, fitFlight, reducedMotion, useMoment, usePokerCues } from './PokerParts.tsx'
+import { Chips, FeltArc, FeltMark, PlayingCard, ShotRing, cardName, fitFlight, reducedMotion, useMoment, usePokerCues } from './PokerParts.tsx'
 import { classifyGesture, dealTimes, feedLine, lastAction, lie, lostLine, oddsShown, peekTip, phonePlate, potInPlay, raiseStops, showsRight, stackShown, GESTURE, ODDS_HOLD, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
 import { contacts, pitch, simplifyFrames } from './toss.ts'
 import { play } from './sound.ts'
@@ -15,7 +15,6 @@ import { Lamp } from './PlayerBar.tsx'
 import { colorForPlayer, ordinal, playerName } from './ui.ts'
 import { useSecondsLeft } from './useSocket.ts'
 import { haptic } from './haptics.ts'
-import { CountUp } from './fx.tsx'
 
 const AUTO_NOTE_MS = 2_000
 const REACTS = Object.keys(REACT_LABEL) as ReactKind[]
@@ -23,6 +22,7 @@ const REST = [0, -24]
 const SQUARE = [-3, 3]
 const SQUARE_MS = 280
 const PICKUP_LIFT = 0.035
+const WIN_COUNT_MS = 900
 const TURN_LIFT = 4
 const TURN_LIFT_MS = 520
 function Meters({ ofPot, cost, stack }: { ofPot: number | null; cost: number; stack: number }) {
@@ -55,11 +55,12 @@ function StreetCard({ card, hand, index, fresh, mark }: { card: string; hand: nu
     <PlayingCard card={card} up={up} class={mark} />
   </span>
 }
-function Plate({ plate, odds }: { plate: PhonePlate; odds: number | null }) {
+function Plate({ plate, odds, stack }: { plate: PhonePlate; odds: number | null; stack: number }) {
   if (plate.kind === 'out') return <p class="poker-plate poker-plate--out fx-rubber-stamp" role="status">{plate.place ? `Out in ${ordinal(plate.place)}` : 'Out'}</p>
-  if (plate.kind === 'win') return <p class="poker-plate poker-plate--win fx-pop" role="status">
-    <b class="poker-plate__amount">+{plate.amount.toLocaleString()}</b>{plate.hand && <span> · {plate.hand}</span>}
-  </p>
+  if (plate.kind === 'win') return <div class="poker-plate poker-plate--win fx-pop" role="status">
+    <p class="poker-plate__head"><b class="poker-plate__amount">+{plate.amount.toLocaleString()}</b>{plate.hand && <span> · {plate.hand}</span>}</p>
+    <p class="poker-plate__stack">Stack <b class="poker-plate__amount"><Chips from={stack - plate.amount} amount={stack} ms={WIN_COUNT_MS} /></b></p>
+  </div>
   return <div class="poker-plate poker-plate--all-in fx-pop" role="status">
     <p class="poker-plate__line"><span>All in</span>{plate.amount > 0 && <b class="poker-plate__amount">{plate.amount.toLocaleString()}</b>}</p>
     {odds !== null && <p class="poker-plate__odds" aria-label={`${Math.round(odds * 100)}% to win`}>
@@ -420,7 +421,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const top = <header class="poker-phone__top">
     {name}
     <p class="poker-phone__money">
-      {mine && <span>Stack <b>{plate?.kind === 'win' ? <CountUp key={hand} from={stack - plate.amount} to={stack} /> : stack.toLocaleString()}</b></span>}
+      {mine && <span>Stack <b>{stack.toLocaleString()}</b></span>}
       <span>Pot <b>{pot.toLocaleString()}</b></span>
     </p>
     {legal && poker.actBy && <ShotRing until={poker.actBy} total={session.options.shotSec * 1000} now={now} tick />}
@@ -629,7 +630,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
           <svg viewBox="0 0 40 64"><path d="M12 14 20 6 28 14" /><circle cx="20" cy="42" r="15" /></svg>
         </span>}
         {railing && !flying && <RailView state={state} poker={poker} moment={moment!} odds={odds?.odds ?? null} hand={hand} seenStreet={seenStreet} place={poker.place} />}
-        {plate && !(railing && plate.kind === 'out') && <Plate key={plate.kind} plate={plate} odds={plate.kind === 'allIn' && moment?.at === 'runout' ? odds?.odds?.[me] ?? null : null} />}
+        {plate && !(railing && plate.kind === 'out') && <Plate key={plate.kind} plate={plate} stack={stack} odds={plate.kind === 'allIn' && moment?.at === 'runout' ? odds?.odds?.[me] ?? null : null} />}
         {lost && <p class="poker-phone__lost fx-rise" role="status">{lost}</p>}
         {clockUntil !== null && <LastSeconds until={clockUntil} now={now} />}
         {note && <p class="poker-phone__note fx-shake">{note}</p>}

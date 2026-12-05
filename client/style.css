@@ -3567,9 +3567,12 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-phone__note { position: absolute; bottom: -0.5rem; margin: 0; font-family: var(--display); font-weight: 800; font-size: var(--t-lg); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tally); text-shadow: 0 2px 8px rgb(0 0 0 / 0.8); }
 .poker-plate { position: absolute; z-index: 4; top: var(--s2); left: 0; right: 0; width: fit-content; max-width: calc(100% - 2 * var(--s3)); margin: 0 auto; pointer-events: none; font-family: var(--display); font-weight: 800; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; }
 .poker-plate__amount { font-family: var(--mono); font-weight: 700; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-.poker-plate--win { padding: 0.35em 0.7em 0.3em; border: 1.5px solid var(--brass); border-radius: 8px; background: rgb(14 10 4 / 0.84); color: var(--brass-lit); font-size: var(--t-xl); box-shadow: 0 6px 20px rgb(0 0 0 / 0.55), 0 0 30px color-mix(in oklab, var(--brass-lit) 45%, transparent); }
+.poker-plate--win { display: grid; justify-items: center; gap: 0.3em; padding: 0.35em 0.7em 0.3em; border: 1.5px solid var(--brass); border-radius: 8px; background: rgb(14 10 4 / 0.84); color: var(--brass-lit); font-size: var(--t-xl); box-shadow: 0 6px 20px rgb(0 0 0 / 0.55), 0 0 30px color-mix(in oklab, var(--brass-lit) 45%, transparent); }
 .poker-plate--all-in { display: grid; gap: var(--s2); min-width: 72%; padding: var(--s2) var(--s3); border: 1.5px solid var(--tally); border-radius: 8px; background: rgb(14 6 4 / 0.86); color: var(--tally); box-shadow: 0 6px 20px rgb(0 0 0 / 0.55), 0 0 30px rgb(255 59 47 / 0.35); }
 .poker-plate__line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); margin: 0; font-size: var(--t-xl); }
+.poker-plate__head, .poker-plate__stack { margin: 0; }
+.poker-plate__stack { font-size: var(--t-md); letter-spacing: 0.12em; color: var(--brass); }
+.poker-plate__stack b { margin-left: 0.3em; font-size: var(--t-lg); color: var(--brass-lit); }
 .poker-plate__odds { display: flex; align-items: center; gap: var(--s3); margin: 0; padding-top: var(--s2); border-top: 1px solid rgb(255 59 47 / 0.3); }
 .poker-plate__win { font-size: var(--t-md); letter-spacing: 0.1em; color: var(--cyan); }
 .poker-plate__bar { flex: 1; height: 0.6rem; border-radius: 99px; background: linear-gradient(var(--cyan), var(--cyan)) 0 0 / calc(var(--p) * 100%) 100% no-repeat, rgb(77 216 230 / 0.14); box-shadow: inset 0 0 0 1px rgb(77 216 230 / 0.5); }

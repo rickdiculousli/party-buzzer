@@ -271,9 +271,9 @@ export function usePokerCues(frame: PokerView | null, who: string | null) {
   }, [frame, who])
 }
 
-export function Chips({ amount, ms = 500 }: { amount: number; ms?: number }) {
-  const shown = useRef(amount)
-  const [n, setN] = useState(amount)
+export function Chips({ amount, from = amount, ms = 500 }: { amount: number; from?: number; ms?: number }) {
+  const shown = useRef(from)
+  const [n, setN] = useState(from)
   useEffect(() => {
     const from = shown.current
     if (amount <= from || reducedMotion()) { shown.current = amount; setN(amount); return }
