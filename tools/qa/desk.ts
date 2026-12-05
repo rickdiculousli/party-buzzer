@@ -307,7 +307,7 @@ try {
   })
 
   await stage('duel', async () => {
-    await main.locator('select.desk-also__menu').selectOption('vote')
+    await main.locator('select.desk-also__menu').selectOption({ label: 'Room votes — most voted go' })
     await sleep(500)
     await shot('duel-open', 'Duel opened from the desk (Room votes)')
     await key('Space')
@@ -338,7 +338,7 @@ try {
     await sleep(2800)
     await shot('duel-dead', 'Duel: both missed')
     await settle()
-    await main.locator('select.desk-also__menu').selectOption('volunteer-random')
+    await main.locator('select.desk-also__menu').selectOption({ label: 'Volunteers, random draw' })
     await sleep(500)
     for (const d of desks) await d.page.getByRole('button', { name: 'Draw two' }).click({ force: true })
     await shot('duel-draw-refused', 'Draw two clicked with no volunteers: the line under the slab says why')
@@ -374,6 +374,13 @@ try {
     await click('Add team')
     await click('Add team')
     await shot('players-teams', 'Teams on, two teams added')
+    const night = host.state()!
+    night.players.forEach((p, i) => i < 3 && act({ a: 'assign', playerId: p.id, teamId: night.teams[i % 2].id }))
+    await drawer(null)
+    await sleep(400)
+    await shot('teams-room', 'A team night: the room list in blocks, one player on no team')
+    host.state()!.players.forEach((p) => act({ a: 'assign', playerId: p.id }))
+    await drawer('Players')
     await main.locator('label', { hasText: 'Play as teams' }).locator('input').uncheck()
     await sleep(300)
     await drawer(null)
