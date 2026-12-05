@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { MinigameFrame, PokerFeedEntry, PokerSeatView, State } from '../shared/protocol.ts'
-import { allInThisHand, classifyGesture, dealTimes, handCall, lastAction, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, roundSaid, seatPositions, stackShown, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
+import { allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, roundSaid, seatPositions, stackShown, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
 
 function line(dx: number, dy: number, ms: number, t0 = 0): TracePoint[] {
   const steps = Math.max(1, Math.round(ms / 10))
@@ -243,6 +243,17 @@ test('the call lists every winner of the hand with their amount, largest first, 
     [{ player: 'c', kind: 'win', amount: 999 }, ...BLINDS, { player: 'a', kind: 'win', amount: 200, hand: 'Straight' }, { player: 'b', kind: 'win', amount: 320, hand: 'Straight' }])
   assert.deepEqual(handCall(split), { winners: [{ player: 'b', amount: 320, hand: 'Straight' }, { player: 'a', amount: 200, hand: 'Straight' }], split: true })
   assert.equal(handCall(view({}, BLINDS)), null)
+})
+
+test('the call names the winners of the largest pot: both sides of a chop with an odd chip, one of two equal pots', () => {
+  const chop = view({ showdown: [{ winners: ['a', 'b'], name: 'Two pair', five: [], amount: 125 }] },
+    [...BLINDS, { player: 'a', kind: 'win', amount: 63, hand: 'Two pair' }, { player: 'b', kind: 'win', amount: 62, hand: 'Two pair' }])
+  assert.deepEqual(callLeaders(chop, handCall(chop)!).map((w) => w.player), ['a', 'b'])
+  const sides = view({ showdown: [{ winners: ['a'], name: 'Flush', five: [], amount: 600 }, { winners: ['b'], name: 'Two pair', five: [], amount: 600 }] },
+    [...BLINDS, { player: 'b', kind: 'win', amount: 600, hand: 'Two pair' }, { player: 'a', kind: 'win', amount: 600, hand: 'Flush' }])
+  assert.deepEqual(callLeaders(sides, handCall(sides)!).map((w) => w.player), ['a'])
+  const muck = view({}, [...BLINDS, { player: 'a', kind: 'win', amount: 30 }])
+  assert.deepEqual(callLeaders(muck, handCall(muck)!).map((w) => w.player), ['a'])
 })
 
 test('the pot is every chip in play: the gathered pots and the bets still in front of seats', () => {

@@ -217,6 +217,12 @@ export function handCall(view: PokerShared): PokerCall | null {
   return { winners: winners.sort((a, b) => b.amount - a.amount), split: !!view.showdown?.some((pot) => pot.winners.length > 1) }
 }
 
+export function callLeaders(view: PokerShared, call: PokerCall): PokerCall['winners'] {
+  const lead = view.showdown?.length ? view.showdown.reduce((a, b) => (b.amount > a.amount ? b : a)).winners : []
+  const top = call.winners.filter((winner) => lead.includes(winner.player))
+  return top.length ? top : [call.winners[0]]
+}
+
 const turnGap = (hands: number) => Math.min(POKER_BEATS.turnGapMs, POKER_BEATS.turnsMs / Math.max(1, hands))
 
 export function showdownCallMs(view: PokerShared): number {
