@@ -7,7 +7,8 @@ import type { PokerWorld } from './types.ts'
 const clock = (worldMs: number) => 1_000 + worldMs
 const lobby = { teams: {}, volunteers: [], ready: [] }
 const OPTS = { durationSec: 40, seed: 3, stack: 1500, bigBlind: 20, levelMin: 10, shotSec: 30 }
-const start = (players = ['a', 'b', 'c']) => poker.create(3, players, OPTS, lobby).world as PokerWorld
+const TABLE = { stack: 1500, bigBlind: 20, levelMin: 10, shotSec: 30 }
+const start = (players = ['a', 'b', 'c']) => createTable(3, players, TABLE, 7)
 const untilBet = (w: PokerWorld) => { for (let i = 0; i < 2_000 && w.phase.at !== 'bet'; i++) poker.step(w) }
 const actorId = (w: PokerWorld) => w.seats[w.actor!].player
 
@@ -61,14 +62,32 @@ test('reactions: a busted player may react; a second within 3 s is too-soon', ()
   assert.deepEqual(w.reactions.map((r) => r.kind), ['wow', 'ouch'])
 })
 
-test('results give places and zero points', () => {
+function allInHeadsUp(holes: Record<string, [string, string]>, board: string[]) {
   const w = start(['a', 'b'])
+  for (const seat of w.seats) seat.hole = holes[seat.player]
+  w.deck = board
   untilBet(w)
   while (w.phase.at === 'bet') act(w, actorId(w), { kind: 'allIn' })
+  for (let i = 0; i < 10_000 && w.phase.at !== 'showdown'; i++) poker.step(w)
+  return w
+}
+
+test('results give places and zero points', () => {
+  const w = allInHeadsUp({ a: ['Ah', 'As'], b: ['7c', '2d'] }, ['4s', '9h', 'Td', 'Jc', 'Kd'])
   for (let i = 0; i < 10_000 && !poker.finished!(w); i++) poker.step(w)
   assert.ok(poker.finished!(w))
   const results = poker.results(w)
-  assert.deepEqual(results.map((row) => [row.points, row.shots, row.place]).sort(), [[0, 0, 1], [0, 0, 2]])
+  assert.deepEqual(results.map((row) => [row.playerId, row.points, row.shots, row.place]).sort(), [['a', 0, 0, 1], ['b', 0, 0, 2]])
+})
+
+test('a chopped all-in pot busts no one and the match goes on', () => {
+  const w = allInHeadsUp({ a: ['Jd', '2d'], b: ['8h', 'Jh'] }, ['Kc', 'Tc', '4h', '4s', 'Th'])
+  assert.deepEqual([...w.showdown![0].winners].sort(), ['a', 'b'])
+  assert.deepEqual(w.seats.map((seat) => seat.stack), [1500, 1500])
+  for (let i = 0; i < 10_000 && w.handNo === 1; i++) poker.step(w)
+  assert.equal(poker.finished!(w), false)
+  assert.deepEqual(w.busted, [])
+  assert.deepEqual(poker.results(w).map((row) => row.place), [1, 1])
 })
 
 test('a room of one cannot start', () => {
@@ -87,9 +106,10 @@ test('host lines name the hand, the blinds with the next level, and the seats le
 
 test('the deck is secret: the match seed alone does not decide the cards', () => {
   const holes = (w: PokerWorld) => w.seats.map((seat) => seat.hole!.join()).join('|')
-  const deals = new Set(Array.from({ length: 4 }, () => holes(start())))
+  const create = () => poker.create(3, ['a', 'b', 'c'], OPTS, lobby).world as PokerWorld
+  const deals = new Set(Array.from({ length: 4 }, () => holes(create())))
   assert.ok(deals.size > 1, 'same seed dealt the same cards every time')
-  const w = start()
+  const w = create()
   const saved = poker.checkpoint!(w)!.data as { deckSeed: number }
   const back = poker.resume!(saved, OPTS).world as PokerWorld
   assert.equal(holes(back), holes(w))
