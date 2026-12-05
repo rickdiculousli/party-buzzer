@@ -484,8 +484,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
     const scenario = build(id, label, state, at({ now: NOW + elapsed }))
     return phones ? scenario : { ...scenario, phones: [] }
   }
-  const SIX = ['Rick', 'Ada', 'Bo', 'Cy', 'Nia', 'Zed']
-  const tugBeat = beat(SIX, [600, 400, 300, 100, 0, 0], [0, 700, 0, 700, 700, 0], 'tug', ['Ada', 'Cy', 'Nia'])
+  const SIX_NAMES = ['Rick', 'Ada', 'Bo', 'Cy', 'Nia', 'Zed']
+  const tugBeat = beat(SIX_NAMES, [600, 400, 300, 100, 0, 0], [0, 700, 0, 700, 700, 0], 'tug', ['Ada', 'Cy', 'Nia'])
   const TWELVE = ['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jun', 'Kit', 'Maximiliana']
   const crowdBeat = beat(TWELVE, [900, 800, 700, 650, 600, 500, 400, 300, 200, 100, 100, 0], [0, 0, 400, 0, 0, 500, 0, 0, 900, 0, 0, 400], 'trivia')
   const tieBeat = beat(['Ada', 'Bo', 'Cy', 'Di'], [800, 500, 300, 100], [0, 300, 200, 0], 'bow', ['Bo'])
