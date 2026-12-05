@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
-import type { Card } from '../shared/protocol.ts'
-import { pokerClockCue, pokerCues, type PokerView } from './poker.ts'
+import type { Card, PokerShared } from '../shared/protocol.ts'
+import { pokerClockCue, pokerCues, pokerMoment, type PokerMoment, type PokerView } from './poker.ts'
 import { useSecondsLeft } from './useSocket.ts'
 import { play, type Cue } from './sound.ts'
 import { recipeFor, span } from './cues.ts'
@@ -263,6 +263,17 @@ export function usePokerCues(frame: PokerView | null, who: string | null) {
     for (const { cue, offsetMs } of pokerCues(prev.current, frame, who)) play(cue, { offsetMs })
     prev.current = frame
   }, [frame, who])
+}
+
+export function useMoment(view: PokerShared | null, now: () => number): PokerMoment | null {
+  const [, again] = useState(0)
+  const moment = view ? pokerMoment(view, now()) : null
+  useEffect(() => {
+    if (!moment?.until) return
+    const timer = setTimeout(() => again((n) => n + 1), Math.max(0, moment.until - now()) + 20)
+    return () => clearTimeout(timer)
+  }, [moment?.at, moment?.until])
+  return moment
 }
 
 export function ShotRing({ until, total, now, tick = false, class: cls = '' }: { until: number; total: number; now: () => number; tick?: boolean; class?: string }) {

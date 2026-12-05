@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { play } from './sound.ts'
-import type { PlayerId, PokerFeedEntry } from '../shared/protocol.ts'
+import type { PlayerId } from '../shared/protocol.ts'
 import { REACT_LABEL } from '../shared/protocol.ts'
 import { mulberry32 } from '../shared/random.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { Burst, Letters } from './fx.tsx'
-import { ChipStack, Corral, DealerPuck, LevelClock, FeltMark, PaintPile, Piece, PlayingCard, ShotRing, reducedMotion, usePokerCues, useSize, type PieceSound } from './PokerParts.tsx'
-import { ELLIPSE, dealTimes, feedLine, holeRest, lie, oddsShown, seatPositions, seedOf, FANFARE_AFTER_BUST_MS, POKER_RULES, type OddsSeen } from './poker.ts'
+import { ChipStack, Corral, DealerPuck, LevelClock, FeltMark, PaintPile, Piece, PlayingCard, ShotRing, reducedMotion, useMoment, usePokerCues, useSize, type PieceSound } from './PokerParts.tsx'
+import { ELLIPSE, dealTimes, feedLine, holeRest, lie, oddsShown, roundSaid, seatPositions, seedOf, FANFARE_AFTER_BUST_MS, POKER_RULES, type OddsSeen } from './poker.ts'
 import { chain, chipStack, gather, potOf, CHIP_FACE, flop, turnUp, pitch, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, type Frame, type Pose, type PotStack } from './toss.ts'
 import { colorForPlayer, ordinal, playerName, setlistPosition } from './ui.ts'
 
@@ -50,6 +50,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const session = state.minigame!
   const poker = matchFrame(frame, 'poker', 'board', session.matchId)
   usePokerCues(poker, 'board')
+  const moment = useMoment(poker, now)
   const shownPhase = useRef(session.phase)
   useEffect(() => {
     if (session.phase === 'results' && shownPhase.current !== 'results') play('fanfare', { offsetMs: FANFARE_AFTER_BUST_MS })
@@ -70,6 +71,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const [floats, setFloats] = useState<{ key: string; player: PlayerId; text: string }[]>([])
   const [turned, setTurned] = useState({ hand: -1, cards: 0 })
   const oddsSeen = useRef<OddsSeen | null>(null)
+  const round = useRef({ hand: -1, since: 0 })
   const laid = useRef<{ hand: number; cards: { frames: Frame[] | null; delay: number; hinge?: number }[]; busy: number } | null>(null)
   const seenDown = useRef<{ hand: number; cards: Set<string> }>({ hand: -1, cards: new Set() })
   if (poker && seenDown.current.hand !== poker.handNo) seenDown.current = { hand: poker.handNo, cards: new Set() }
@@ -288,10 +290,10 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     </div>
   </main>
 
-  const lastBy = new Map<PlayerId, PokerFeedEntry>()
-  const blindAt = poker.feed.findLastIndex((entry) => entry.kind === 'blind')
-  const handStart = blindAt > 0 && poker.feed[blindAt - 1].kind === 'blind' ? blindAt - 1 : Math.max(0, blindAt)
-  for (const entry of poker.feed.slice(handStart)) if (entry.player && entry.kind !== 'win' && entry.kind !== 'bust') lastBy.set(entry.player, entry)
+  if (round.current.hand !== poker.handNo) round.current = { hand: poker.handNo, since: 0 }
+  if (poker.phase !== 'bet') round.current.since = Math.max(0, ...poker.feed.map((entry) => entry.id))
+  const lastBy = roundSaid(poker, round.current.since)
+  const busting = new Set(moment?.at === 'bust' ? moment.players : [])
   const winners = new Set(poker.showdown?.flatMap((pot) => pot.winners) ?? [])
   const five = new Set(poker.showdown?.[0]?.five ?? [])
   const handName = poker.showdown?.[0]?.name
@@ -423,12 +425,12 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         const won = winners.has(seat.player)
         const odds = held.odds?.[seat.player]
         return <div key={seat.player}
-          class={`poker-seat ${seat.folded ? 'poker-seat--folded' : ''} ${seat.busted ? 'poker-seat--out' : ''}`}
+          class={`poker-seat ${seat.folded ? 'poker-seat--folded' : ''} ${seat.busted || busting.has(seat.player) ? 'poker-seat--out' : ''}`}
           style={{ transform: `translate(${spot.x}px, ${spot.y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, seat.player) }}
         >
           <div key={won ? `w${poker.handNo}` : 'seat'} class={won ? 'fx-tada' : ''}>
             <p class="poker-seat__name">{nameOf(seat.player)}</p>
-            <p class="poker-seat__stack">{seat.busted ? '' : seat.stack.toLocaleString()}</p>
+            <p class="poker-seat__stack">{seat.busted || busting.has(seat.player) ? '' : seat.stack.toLocaleString()}</p>
             <p class="poker-seat__notes">
               {seat.sb && <span class="poker-seat__blind">Small blind</span>}
               {seat.bb && <span class="poker-seat__blind">Big blind</span>}
@@ -438,10 +440,10 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
             {won && <Burst kind="stars" />}
           </div>
           {actor === i && poker.actBy && <ShotRing class="poker-seat__ring" until={poker.actBy} total={(seat.away ? 2 : session.options.shotSec) * 1000} now={now} />}
-          {last && !seat.busted && (last.kind === 'allIn'
-            ? <span key={last.id} class="poker-allin fx-zoom">All in</span>
-            : <span key={last.id} class="poker-seat__said fx-fade">{capital(feedLine(last, () => '').trim())}</span>)}
-          {seat.busted && <span class="poker-seat__out fx-fade">{seat.place ? `Out in ${ordinal(seat.place)}` : 'Out'}</span>}
+          {seat.allIn && !busting.has(seat.player)
+            ? <span key="allin" class="poker-allin fx-zoom">All in</span>
+            : last && !seat.busted && <span key={last.id} class="poker-seat__said fx-fade">{capital(feedLine(last, () => '').trim())}</span>}
+          {(seat.busted || busting.has(seat.player)) && <span key="out" class="poker-seat__out fx-rubber-stamp">{(seat.place ?? moment?.place) ? `Out in ${ordinal((seat.place ?? moment?.place)!)}` : 'Out'}</span>}
         </div>
       })}
 
