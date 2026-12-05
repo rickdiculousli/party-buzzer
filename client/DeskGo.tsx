@@ -8,13 +8,12 @@ import { capFor } from './hostKeys.ts'
 const Key = ({ k }: { k: string | null }) => (k ? <span class="key">{k}</span> : null)
 
 function Line({ text, until, now }: { text: string; until: number; now: () => number }) {
-  const left = useSecondsLeft(until, now)
-  return <p>{text} · <span class="readout">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span></p>
+  return <p><Countdown clock={{ until, label: text }} now={now} /></p>
 }
 
 function Countdown({ clock, now }: { clock: DeskClock; now: () => number }) {
   const left = useSecondsLeft(clock.until, now)
-  return <span class="desk-count">{clock.label} in <b class="readout">{left < 60 ? `${left} s` : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}</b></span>
+  return <span class="desk-count">{clock.label} in <b class="readout">{left < 60 ? left : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}</b>{left < 60 && <small> s</small>}</span>
 }
 
 function Meter({ meter }: { meter: HostMeter }) {
