@@ -3382,7 +3382,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-card .sketch-ink { width: 100%; max-height: 100%; border: 0; background: none; }
 .sketch-card__title { margin: 0; font: 800 var(--t-mega)/0.9 var(--display); color: var(--tungsten); text-transform: uppercase; }
 .sketch-card__title.is-won { color: var(--brass); }
-.sketch-card__title.is-rest { color: var(--chalk); }
+.sketch-card__title.is-rest { color: color-mix(in srgb, var(--chalk) 60%, var(--stage)); }
 .sketch-card__head { margin: 0; font: 700 var(--t-xl)/1.1 var(--display); }
 .sketch-card__note { margin: 0; max-width: 22rem; color: var(--dim); line-height: 1.4; }
 .sketch-card:has(> .sketch-card__head) { justify-content: flex-end; }
