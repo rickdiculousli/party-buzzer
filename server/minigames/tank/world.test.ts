@@ -236,6 +236,34 @@ test('a kill scores 50; the tank respawns after 3 s far from enemies, briefly in
   assert.equal(target.hp, 100, 'invulnerable tanks take no damage')
 })
 
+test('a kill reaches the board frame once, with its scorer, place and points', () => {
+  const world = open([DG, YZ], [{ x: 800, y: 450 }, { x: 1000, y: 450 }])
+  world.tanks[1].hp = 5
+  pullGun(world)
+  while (world.tanks[1].deadUntilMs === null) stepTank(world)
+  assert.deepEqual((tank.boardFrame(world, (ms) => ms) as { kills: unknown }).kills, [{ victim: 'crew-1', by: 'crew-0', position: { x: 1000, y: 450 }, points: 5 + world.config.killPoints }])
+  tank.afterFrame!(world)
+  assert.deepEqual((tank.boardFrame(world, (ms) => ms) as { kills: unknown }).kills, [])
+})
+
+test('a killing shell is one kill whose points are everything that shot gained on its victim', () => {
+  const world = open([DG, YZ], [{ x: 800, y: 450 }, { x: 1300, y: 450 }])
+  world.tanks[1].hp = 20
+  cannon(world)
+  while (world.tanks[1].deadUntilMs === null && world.nowMs < 2_500) stepTank(world)
+  assert.equal(world.tanks[0].score, 20 + world.config.killPoints)
+  assert.deepEqual(world.kills.map(({ victim, by, points }) => ({ victim, by, points })), [{ victim: 'crew-1', by: 'crew-0', points: world.tanks[0].score }])
+})
+
+test('a tank that destroys itself is its own scorer for no points', () => {
+  const world = open([DG, YZ], [{ x: 800, y: 450 }, { x: 1400, y: 800 }])
+  world.tanks[0].hp = 5
+  world.cover[45 * COLS + 83] = 1
+  cannon(world)
+  stepTank(world)
+  assert.deepEqual(world.kills.map(({ victim, by, points }) => ({ victim, by, points })), [{ victim: 'crew-0', by: 'crew-0', points: 0 }])
+})
+
 test('weapons fall silent at the match deadline while tanks can still move', () => {
   const world = createTankWorld({ seed: 1, crews: [DG], cover: new Uint8Array(COLS * ROWS), config: { ceaseFireMs: 50 } })
   applyTankInput(world, 'g', { kind: 'trigger', weapon: 'gun', down: true, at: 0 })
@@ -245,6 +273,21 @@ test('weapons fall silent at the match deadline while tanks can still move', () 
     applyTankInput(world, 'g', { kind: 'trigger', weapon: 'cannon', down: true, at: 0 }),
     { status: 'refused', reason: 'not-playing' },
   )
+})
+
+test('the match finishes once weapons are silent and the last shell has landed, and its kill still scores', () => {
+  const world = open([DG, YZ], [{ x: 800, y: 450 }, { x: 1300, y: 450 }])
+  world.config.ceaseFireMs = 100
+  world.tanks[1].hp = 5
+  cannon(world)
+  assert.equal(tank.finished!(world), false)
+  while (world.nowMs < world.config.ceaseFireMs) stepTank(world)
+  assert.equal(world.projectiles.length, 1)
+  assert.equal(tank.finished!(world), false)
+  while (world.projectiles.length > 0) stepTank(world)
+  assert.equal(tank.finished!(world), true)
+  assert.equal(world.tanks[1].deadUntilMs !== null, true)
+  assert.equal(world.tanks[0].score > 0, true)
 })
 
 test('results give each crew member the crew score, and a solo player once', () => {
