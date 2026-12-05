@@ -7,11 +7,11 @@ const args = process.argv.slice(2)
 const flag = (name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined }
 
 if (args.includes('--help') || !flag('spec')) {
-  console.log('usage: node tools/qa/sheet.ts --spec sheets.json\n  spec: [{ "out": "a.png", "title": "…", "cols": 2, "width": 2000, "frames": [{ "img": "x.png", "caption": "…", "inset": "y.png", "fold": 800 }] }]\n  paths resolve from the spec file\'s directory')
+  console.log('usage: node tools/qa/sheet.ts --spec sheets.json\n  spec: [{ "out": "a.png", "title": "…", "cols": 2, "width": 2000, "frames": [{ "img": "x.png", "caption": "…", "inset": "y.png", "fold": 800, "rotate": -90 }] }]\n  paths resolve from the spec file\'s directory')
   process.exit(0)
 }
 
-type Frame = { img: string; caption: string; inset?: string; fold?: number }
+type Frame = { img: string; caption: string; inset?: string; fold?: number; rotate?: 90 | -90 }
 type Sheet = { out: string; title: string; cols?: number; width?: number; frames: Frame[] }
 
 const specPath = resolve(flag('spec')!)
@@ -30,13 +30,21 @@ try {
       <div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:10px;padding:0 10px 10px">
       ${sheet.frames.map((f, i) => `<figure style="margin:0;position:relative;border:1px solid #555">
         <figcaption style="padding:6px 8px;background:#333">${i + 1}. ${esc(f.caption)}</figcaption>
-        <div style="position:relative"><img class="shot" data-fold="${f.fold ?? ''}" style="width:100%;display:block" src="${at(f.img)}"></div>
+        <div style="position:relative"><img class="shot" data-fold="${f.fold ?? ''}" data-rotate="${f.rotate ?? ''}" style="width:100%;display:block" src="${at(f.img)}"></div>
         ${f.inset ? `<img style="position:absolute;right:0;bottom:0;width:38%;border:2px solid #ffb454" src="${at(f.inset)}">` : ''}
       </figure>`).join('')}
       </div></body>`)
     await page.waitForFunction(() => [...document.images].every((img) => img.complete))
     await page.evaluate(() => {
       for (const img of document.querySelectorAll<HTMLImageElement>('img.shot')) {
+        const turn = Number(img.dataset.rotate)
+        if (turn) {
+          const box = img.parentElement!
+          const height = box.clientWidth * img.naturalWidth / img.naturalHeight
+          box.style.height = `${height}px`
+          box.style.overflow = 'hidden'
+          img.style.cssText = `position:absolute;left:50%;top:50%;width:${height}px;transform:translate(-50%,-50%) rotate(${turn}deg)`
+        }
         const fold = Number(img.dataset.fold)
         if (!fold || fold >= img.naturalHeight) continue
         const line = document.createElement('div')
