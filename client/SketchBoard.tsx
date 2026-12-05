@@ -73,6 +73,8 @@ export function SketchBoard({ state, frame, now, join }: MinigameBoardProps) {
   if (seen.current.turn !== turnKey) seen.current = { turn: turnKey, seq: newest }
   if (sketch.step === 'drawing') drawn.current = { turn: turnKey, seq: newest }
   const late = !!sketch.word && drawn.current.turn === turnKey && newest > drawn.current.seq
+  const drawMs = (session.options.drawSec ?? 80) * 1000
+  const resting = sketch.step === 'drawing' && sketch.endsAt - sketch.serverTime > drawMs / 3
 
   return <main class={choosing ? 'board' : 'board sketch-turn'}>
     <section class="board__wall sketch-wall">
@@ -90,7 +92,7 @@ export function SketchBoard({ state, frame, now, join }: MinigameBoardProps) {
         </div>
       ) : (
         <div class="sketch-stage">
-          <div class={sketch.word ? `sketch-frame is-${tone}${late ? ' is-late' : ''}` : 'sketch-frame'} data-left={sketch.step === 'drawing' ? Math.min(secondsLeft(sketch.endsAt, sketch.serverTime), 6) : undefined}>
+          <div class={sketch.word ? `sketch-frame is-${tone}${late ? ' is-late' : ''}` : resting ? 'sketch-frame is-rest' : 'sketch-frame'} data-left={sketch.step === 'drawing' ? Math.min(secondsLeft(sketch.endsAt, sketch.serverTime), 6) : undefined}>
             <div class="sketch-head">
               <p class="sketch-who">{drawer} {sketch.word ? 'drew' : 'draws'}</p>
               <Blanks text={sketch.blanks} word={sketch.word ?? undefined} />
@@ -107,7 +109,7 @@ export function SketchBoard({ state, frame, now, join }: MinigameBoardProps) {
                 <p class={tone === 'won' ? 'board__hero is-awarded sketch-call__word' : 'board__hero board__hero--toned sketch-call__word'} style={{ '--chars': [...sketch.word].length }}>{sketch.word}</p>
               </div>}
             </div>
-            <SketchRail turn={turnKey} endsAt={sketch.endsAt} serverTime={sketch.serverTime} now={now} drawMs={(session.options.drawSec ?? 80) * 1000} live={sketch.step === 'drawing'} />
+            <SketchRail turn={turnKey} endsAt={sketch.endsAt} serverTime={sketch.serverTime} now={now} drawMs={drawMs} live={sketch.step === 'drawing'} />
             <div class="sketch-column">
               <SketchGot
                 correct={sketch.correct}
