@@ -7,7 +7,7 @@ import { JoinCode } from './JoinCode.tsx'
 import { MatchClock, MatchCount, lastSecond } from './MatchClock.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { nearestAngleDegrees } from './tank-control.ts'
-import { coverOutline, crewStandings, lineSkip, SAND_GRAIN, shownScore, STAMP_CLEAR, STAMP_FLIP_Y, tankLeaders } from './tank-board.ts'
+import { aimReach, coverOutline, crewStandings, lineSkip, SAND_GRAIN, shownScore, STAMP_CLEAR, STAMP_FLIP_Y, tankLeaders } from './tank-board.ts'
 import { Burst, reduced, useDelta } from './fx.tsx'
 import { colorForPlayer, playerName } from './ui.ts'
 
@@ -16,18 +16,22 @@ type Angles = { hull: number; turret: number; heading?: number }
 type Point = { x: number; y: number }
 type Shot = TankBoardFrame['projectiles'][number]
 type Trail = { tip: Point; angle: number }
-type FxKind = 'flash' | 'pool' | 'core' | 'spark' | 'scorch' | 'sparks' | 'wreck' | 'ring' | 'stamp'
-type Fx = { id: number; kind: FxKind; x: number; y: number; r: number; angle: number; at: number; still: boolean; by?: string }
+type FxKind = 'flash' | 'pool' | 'core' | 'spark' | 'scorch' | 'sparks' | 'puff' | 'wreck' | 'ring' | 'stamp' | 'arc'
+type Fx = { id: number; kind: FxKind; x: number; y: number; r: number; angle: number; at: number; still: boolean; by?: string; small?: boolean }
 type Streak = { id: number; crew: string; from: Point; to: Point; skip: number; points: number; landed: boolean }
 
 const AIM_DASHES = [0, 1, 2, 3, 4, 5, 6, 7]
 const BARREL_TIP = 36
-const MOTION_MS = { stamp: 900, ring: 500, pool: 600, scorch: 5000, glow: 150 }
+const MOTION_MS = { stamp: 900, ring: 500, pool: 600, scorch: 5000, glow: 150, arc: 300 }
 const SLACK_MS = 50
 const POOL_REACH = 150
+const HIT_REACH = 30
+const APRON = 24
+const AIM_START = 44
+const AIM_END = 56 + (AIM_DASHES.length - 1) * 25
 const SCORCHES_MAX = 40
 const DWELL: Record<FxKind, number> = {
-  flash: 240, pool: MOTION_MS.pool + SLACK_MS, core: 160, spark: 180, scorch: MOTION_MS.scorch, sparks: 900, wreck: 1000, ring: MOTION_MS.ring + SLACK_MS, stamp: MOTION_MS.stamp + SLACK_MS,
+  flash: 240, pool: MOTION_MS.pool + SLACK_MS, core: 160, spark: 180, scorch: MOTION_MS.scorch, sparks: 900, puff: 500, wreck: 1000, ring: MOTION_MS.ring + SLACK_MS, stamp: MOTION_MS.stamp + SLACK_MS, arc: MOTION_MS.arc + SLACK_MS,
 }
 const TABLE_VARS = { ...Object.fromEntries(Object.entries(MOTION_MS).map(([name, ms]) => [`--tank-${name}`, `${ms}ms`])), '--sand-grain': `url("${SAND_GRAIN}")` }
 const STREAK_FALLBACK_MS = 2000
@@ -47,7 +51,7 @@ function Walls({ path }: { path: string }) {
   )
 }
 
-function Model({ hull, turret, aim, glow }: { hull: number; turret: number; aim?: boolean; glow?: boolean }) {
+function Model({ hull, turret, aim, glow, reach = AIM_END }: { hull: number; turret: number; aim?: boolean; glow?: boolean; reach?: number }) {
   return (
     <g class="tank-field__rotation" transform={`rotate(${hull})`}>
       <rect x="-25" y="-17" width="50" height="7" rx="2" class="tank-model__track" />
@@ -58,8 +62,8 @@ function Model({ hull, turret, aim, glow }: { hull: number; turret: number; aim?
       <rect x="-24" y="-10" width="11" height="20" class="tank-model__deck" />
       <rect x="-25" y="-17" width="50" height="34" rx="3" class="tank-model__outline" />
       <g class="tank-field__rotation" transform={`rotate(${turret})`}>
-        {aim && AIM_DASHES.map((i) => (
-          <line key={i} x1={44 + i * 25} x2={56 + i * 25} class="tank-model__aim" opacity={0.45 * (1 - i / AIM_DASHES.length)} />
+        {aim && AIM_DASHES.filter((i) => AIM_START + i * 25 < reach - 4).map((i) => (
+          <line key={i} x1={AIM_START + i * 25} x2={Math.min(56 + i * 25, reach - 4)} class="tank-model__aim" opacity={0.45 * (1 - i / AIM_DASHES.length)} />
         ))}
         <rect x="4" y="-4" width="32" height="8" rx="1.5" class="tank-model__barrel" />
         <circle r="12" class="tank-model__turret" />
@@ -69,14 +73,16 @@ function Model({ hull, turret, aim, glow }: { hull: number; turret: number; aim?
   )
 }
 
-function Tank({ tank, angles, driver, gunner, firing, out }: { tank: TankFrameTank; angles: Angles; driver: string; gunner: string; firing: boolean; out: boolean }) {
+function Tank({ tank, angles, driver, gunner, firing, out, leader, reach, arcs }: { tank: TankFrameTank; angles: Angles; driver: string; gunner: string; firing: boolean; out: boolean; leader: boolean; reach: number; arcs: Fx[] }) {
   const { x, y } = tank.position
   return (
     <g class="tank-field__position" transform={`translate(${x} ${y})`} style={{ '--driver': driver, '--gunner': gunner }}>
+      {leader && <circle r={tank.invulnerable ? 47 : 42.5} class="tank-base__lead" />}
       {tank.dead ? <><circle r="34" class="tank-base__scorch" /><circle r="36" class="tank-base__wreck" /></> : (
         <>
           <circle r="36" class="tank-base" />
           <circle r="36" pathLength={100} stroke-dasharray={`${tank.hp} 100`} transform="rotate(-90)" class="tank-base__gauge" />
+          {arcs.map((arc) => <circle key={arc.id} r="36" pathLength={100} stroke-dasharray={`${arc.r - arc.angle} 100`} stroke-dashoffset={-arc.angle} transform="rotate(-90)" class="tank-base__lost" />)}
           {tank.invulnerable && <circle r="43" class="tank-base__shield" />}
           {angles.heading !== undefined && !out && (
             <g class="tank-field__rotation" transform={`rotate(${angles.heading})`}>
@@ -86,7 +92,7 @@ function Tank({ tank, angles, driver, gunner, firing, out }: { tank: TankFrameTa
         </>
       )}
       <g transform="translate(3 5)" class="tank-model is-shadow"><Model hull={angles.hull} turret={angles.turret} /></g>
-      <g class={tank.dead ? 'tank-model is-wreck' : 'tank-model'}><Model hull={angles.hull} turret={angles.turret} aim={!tank.dead && !out && !firing} glow={tank.dead ? undefined : firing} /></g>
+      <g class={tank.dead ? 'tank-model is-wreck' : 'tank-model'}><Model hull={angles.hull} turret={angles.turret} aim={!tank.dead && !out && !firing} glow={tank.dead ? undefined : firing} reach={reach} /></g>
     </g>
   )
 }
@@ -166,7 +172,7 @@ function Stamp({ fx, color }: { fx: Fx; color: string }) {
   const below = fx.y < STAMP_FLIP_Y
   return (
     <div class={below ? 'tank-fx is-below' : 'tank-fx'} style={{ left: `${fx.x / 16}%`, top: `${(fx.y + (below ? STAMP_CLEAR : -STAMP_CLEAR)) / 9}%`, '--id': color }}>
-      <span class={fx.still ? 'tank-stamp is-still' : 'tank-stamp'} data-n={`+${fx.r}`}>+{fx.r}</span>
+      <span class={`tank-stamp${fx.small ? ' is-small' : ''}${fx.still ? ' is-still' : ''}`} data-n={`+${fx.r}`}>+{fx.r}</span>
     </div>
   )
 }
@@ -187,9 +193,9 @@ function Plate({ state, crew, tank, score, leader, lands }: { state: State; crew
   useLayoutEffect(() => {
     const el = plate.current
     if (!el || !lands) return
-    el.classList.remove('fx-squash')
+    el.classList.remove('fx-squash', 'is-landed')
     void el.offsetWidth
-    el.classList.add('fx-squash')
+    el.classList.add('fx-squash', 'is-landed')
   }, [lands])
   return (
     <div
@@ -257,7 +263,7 @@ function Table({ path, low, dusk = false, pulse = 0, floor, children, over, coun
             <stop offset="1" class="tank-tail__core" />
           </linearGradient>
           <pattern id="tank-grain" patternUnits="userSpaceOnUse" width="200" height="200"><image href={SAND_GRAIN} width="200" height="200" /></pattern>
-          <clipPath id="tank-sand"><rect width="1600" height="900" /></clipPath>
+          <clipPath id="tank-sand"><rect x={-APRON} y={-APRON} width={1600 + 2 * APRON} height={900 + 2 * APRON} /></clipPath>
           <linearGradient id="tank-tracer" gradientUnits="userSpaceOnUse" x1={-TAIL.gun} x2="0" y1="0" y2="0">
             <stop offset="0" class="tank-tracer__end" />
             <stop offset="1" class="tank-tracer__core" />
@@ -265,7 +271,7 @@ function Table({ path, low, dusk = false, pulse = 0, floor, children, over, coun
         </defs>
         {floor}
         <Walls path={path} />
-        <rect x="-10" y="-10" width="1620" height="920" class={dusk ? 'tank-table__dusk is-low' : 'tank-table__dusk'} />
+        <rect x={-APRON} y={-APRON} width={1600 + 2 * APRON} height={900 + 2 * APRON} class={dusk ? 'tank-table__dusk is-low' : 'tank-table__dusk'} />
         {children}
       </svg>
       {over && <div class="tank-table__over">{over}</div>}
@@ -336,17 +342,43 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
       }
       trails.current.set(shot.id, trail)
     }
+    const was = new Map(prev?.tanks.map((tank) => [tank.id, tank]) ?? [])
+    const hits = fresh ? board.hits : []
+    const struck = new Set(hits.map((hit) => hit.target))
+    const killed = new Set(board.kills.map((kill) => kill.victim))
+    if (!still) for (const tank of board.tanks) {
+      const before = was.get(tank.id)
+      if (struck.has(tank.id) && !tank.dead && before && !before.dead && tank.hp < before.hp) add('arc', tank.position, before.hp, tank.hp, tank.id)
+    }
     for (const blast of board.blasts) {
       if (blast.weapon === 'gun') {
         add('spark', blast.position, blast.radius, Math.random() * Math.PI)
         continue
       }
       const { x, y } = blast.position
+      const near = (p: Point) => Math.hypot(p.x - x, p.y - y) < blast.radius + HIT_REACH
+      if (!hits.some((hit) => hit.weapon === 'cannon' && near(hit.position)) && !board.kills.some((kill) => near(kill.position))) {
+        add('core', blast.position, blast.radius * 0.5)
+        add('puff', blast.position, blast.radius)
+        add('scorch', blast.position, blast.radius * 0.45)
+        continue
+      }
       fx.current = fx.current.filter((f) => f.kind !== 'pool' || t - f.at >= MOTION_MS.pool || Math.hypot(f.x - x, f.y - y) >= POOL_REACH)
       add('pool', blast.position, blast.radius)
       add('core', blast.position, blast.radius)
       add('sparks', blast.position, blast.radius)
       add('scorch', blast.position, blast.radius)
+    }
+    const gains = new Map<string, Fx>()
+    for (const hit of hits) {
+      if (hit.weapon !== 'cannon' || hit.points <= 0 || killed.has(hit.target)) continue
+      const key = `${hit.target} ${hit.by}`
+      const stamp = gains.get(key)
+      if (stamp) { stamp.r += hit.points; continue }
+      const scorer = board.tanks.find((k) => k.id === hit.by)
+      const next: Fx = { id: ++count.current, kind: 'stamp', ...hit.position, r: hit.points, angle: 0, at: t, still, by: scorer ? colorForPlayer(state, scorer.crew.driver) : 'var(--chalk)', small: true }
+      gains.set(key, next)
+      fx.current.push(next)
     }
     for (const kill of fresh ? board.kills : []) {
       add('wreck', kill.position)
@@ -422,11 +454,13 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
               {out && <text x={800} y={489} class="match-count tank-table__call fx-pop">Time</text>}
             </>}
             floor={scorches.map((f) => <circle key={f.id} cx={f.x} cy={f.y} r={f.r * 0.8} class={f.still ? 'tank-scorch is-still' : 'tank-scorch'} />)}
-            over={fx.current.filter((f) => f.kind === 'sparks' || f.kind === 'wreck' || f.kind === 'stamp').map((f) => f.kind === 'stamp'
+            over={fx.current.filter((f) => f.kind === 'sparks' || f.kind === 'puff' || f.kind === 'wreck' || f.kind === 'stamp').map((f) => f.kind === 'stamp'
               ? <Stamp key={f.id} fx={f} color={f.by!} />
               : (
                 <div key={f.id} class="tank-fx" style={{ left: `${f.x / 16}%`, top: `${f.y / 9}%` }}>
-                  <span class={`tank-fx__sparks fx-anchor${f.kind === 'wreck' ? ' is-wreck' : ''}`}><Burst kind="sparks" tint="var(--brass-lit)" /></span>
+                  <span class={`tank-fx__sparks fx-anchor is-${f.kind}`}>
+                    {f.kind === 'puff' ? <Burst kind="sparks" count={5} tint="var(--paper)" /> : <Burst kind="sparks" tint="var(--brass-lit)" />}
+                  </span>
                 </div>
               ))}
           >
@@ -438,7 +472,9 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
               const next = { hull, turret, heading }
               angles.current.set(tank.id, next)
               const firing = t - (gunAt.current.get(tank.id) ?? -Infinity) < MOTION_MS.glow
-              return <Tank key={tank.id} tank={tank} angles={next} driver={colorForPlayer(state, tank.crew.driver)} gunner={colorForPlayer(state, tank.crew.gunner)} firing={firing} out={out} />
+              const reach = cells.current ? aimReach(cells.current, tank.position, tank.hull + tank.turret, AIM_START, AIM_END) : AIM_END
+              const arcs = fx.current.filter((f) => f.kind === 'arc' && f.by === tank.id)
+              return <Tank key={tank.id} tank={tank} angles={next} driver={colorForPlayer(state, tank.crew.driver)} gunner={colorForPlayer(state, tank.crew.gunner)} firing={firing} out={out} leader={leaders.has(tank.id)} reach={reach} arcs={arcs} />
             })}
             {board?.projectiles.map((shot) => <ShotMark key={shot.id} shot={shot} trail={trails.current.get(shot.id)!} />)}
             <g class="tank-light" clip-path="url(#tank-sand)">
