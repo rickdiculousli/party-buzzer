@@ -265,6 +265,26 @@ export function usePokerCues(frame: PokerView | null, who: string | null) {
   }, [frame, who])
 }
 
+export function Chips({ amount, ms = 500 }: { amount: number; ms?: number }) {
+  const shown = useRef(amount)
+  const [n, setN] = useState(amount)
+  useEffect(() => {
+    const from = shown.current
+    if (amount <= from || reducedMotion()) { shown.current = amount; setN(amount); return }
+    const t0 = performance.now()
+    let raf = 0
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms)
+      shown.current = Math.round(from + (amount - from) * (1 - (1 - k) ** 3))
+      setN(shown.current)
+      if (k < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [amount, ms])
+  return <span class="fx-count">{n.toLocaleString()}</span>
+}
+
 export function useMoment(view: PokerShared | null, now: () => number): PokerMoment | null {
   const [, again] = useState(0)
   const moment = view ? pokerMoment(view, now()) : null
