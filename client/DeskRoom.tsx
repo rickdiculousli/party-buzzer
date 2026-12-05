@@ -49,7 +49,7 @@ export function DeskRoom({ state, cast, pick, onPick }: {
               </span>
               {row.tag && <span class={`desk-tag is-${row.tag.kind}`}>{row.tag.text}</span>}
               {delta}
-              <span class="row__score readout">{row.score ?? ''}</span>
+              {cast.column !== 'ready' && <span class="row__score readout">{row.score ?? ''}</span>}
             </>
             return (
               <li key={row.key} class={cls} data-side={row.sideKey} style={row.sideKey ? undefined : { '--c': row.sideColor ?? (row.outside ? 'transparent' : colorOf(state, row)) }}>
