@@ -652,7 +652,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
       {leads.map((player, k) => spots[seatIndex(player)] && <div key={`lead-${k}`} class="felt__lamp felt__lamp--seat" aria-hidden="true"
         style={{ transform: `translate(${spots[seatIndex(player)].x}px, ${spots[seatIndex(player)].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, player) }} />)}
       {actor >= 0 && <div class="felt__lamp felt__lamp--seat" aria-hidden="true" style={{ transform: `translate(${spots[actor].x}px, ${spots[actor].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, actorId!) }} />}
-      {seats.map((seat, i) => (winners.has(seat.player) || busting.has(seat.player)) && spots[i] && <div key={`lit-${seat.player}`} class="felt__lamp felt__lamp--seat" aria-hidden="true"
+      {seats.map((seat, i) => (winners.has(seat.player) || busting.has(seat.player)) && spots[i] && <div key={`lit-${seat.player}`} class={`felt__lamp felt__lamp--seat ${busting.has(seat.player) ? '' : 'felt__lamp--won'}`} aria-hidden="true"
         style={{ transform: `translate(${spots[i].x}px, ${spots[i].y}px) translate(-50%, -50%)`, '--id': busting.has(seat.player) ? 'var(--tally)' : 'var(--brass-lit)' }} />)}
       <svg class="felt-line" viewBox={`0 0 ${w || 1} ${h || 1}`} aria-hidden="true">
         <ellipse class="felt-line__shade" cx={centre.x} cy={centre.y - 1} rx={lineRx} ry={lineRy} />

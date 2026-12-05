@@ -3849,6 +3849,10 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   width: 46vmin;
   background: radial-gradient(circle, color-mix(in oklab, var(--id, var(--tungsten)) 30%, transparent), color-mix(in oklab, var(--id, var(--tungsten)) 9%, transparent) 46%, transparent 70%);
 }
+.felt--stage > .felt__lamp--won {
+  width: 31vmin;
+  background: radial-gradient(circle, color-mix(in oklab, var(--id) 46%, transparent), color-mix(in oklab, var(--id) 20%, transparent) 38%, transparent 68%);
+}
 .poker-allin {
   --acrylic: color-mix(in oklab, var(--tally) 44%, #2a0604);
   width: fit-content;
