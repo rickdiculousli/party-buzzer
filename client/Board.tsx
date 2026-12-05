@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { createPortal } from 'preact/compat'
 import type { RefObject } from 'preact'
-import { useFinale, useOpen, useSocket, type SocketFixture } from './useSocket.ts'
+import { useFinale, useOpen, useScores, useSocket, type SocketFixture } from './useSocket.ts'
 import { colorForPlayer, lockedNames, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
 import { bedIntensity, markGap, onGesture, play, playSpaced, prime, setMix, startBed, stopBed } from './sound.ts'
@@ -629,8 +629,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   if (settled || !judged.current) judged.current = scoresNow
   const scoresShown = useMatchHold(state, judged.current, !preview)
   const finale = useFinale(state, now, !preview)
+  const scoresStep = useScores(state?.scoresBeat, now, !preview)
 
-  const wall = state && !state.minigame ? wallOf(state, { open, settled, retired, revealing: holding }) : null
+  const wall = state && !state.minigame ? wallOf(state, { open, settled, retired, revealing: holding, scoresStep }) : null
 
   const here = state?.players.filter((p) => p.connected).length ?? 0
   const grooving = !!state && (state.minigame ? state.minigame.phase === 'ready' : groovesAt(wall!.moment))

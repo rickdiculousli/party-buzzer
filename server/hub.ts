@@ -17,6 +17,8 @@ import { makeTracer, type Tracer } from './trace.ts'
 import { gameSnapshot, restoreGame, type GameSnapshot } from './snapshot.ts'
 import { mergeKey, undoLabel, type UndoEntry, type UndoStep } from './undo.ts'
 import { nightFacts } from './ledger.ts'
+import { closeBlock } from './setlist.ts'
+import { scoresLeft } from '../shared/wall.ts'
 import { nextHue } from '../shared/hues.ts'
 import type { MinigameRuntime } from './minigames/runtime.ts'
 import type {
@@ -228,6 +230,9 @@ export class Hub {
         if (action.a === 'closeMinigame' && setlist && setlist.blocks[setlist.at]?.game === before.minigame?.id) {
           applyHostAction(this.state, { a: 'setlistJump', at: setlist.at + 1 })
         }
+        if (action.a === 'closeMinigame' && before.minigame) {
+          closeBlock(this.state, before.minigame.id, { matchId: before.minigame.matchId }, Date.now())
+        }
         if (action.a === 'prepareMinigame') {
           endLobby(this.state)
           this.stopReaderQuietly()
@@ -430,6 +435,7 @@ export class Hub {
     if (action.a === 'openLobby') {
       if (this.state.arrival?.kind === 'lobby') return { status: 'unchanged' }
       this.state.arrival = { kind: 'lobby', id: randomUUID(), testedPlayerIds: [] }
+      delete this.state.scoresBeat
       this.practiceSeq = 0
     } else {
       delete this.state.arrival
@@ -778,7 +784,7 @@ export class Hub {
       return
     }
     const intro = s.arrival?.kind === 'introduction' && s.arrival.blockAt > 0 ? s.arrival.id : undefined
-    this.nightTimer('intro', intro, s.autoplay.introSec * 1000, (key) => {
+    this.nightTimer('intro', intro, s.autoplay.introSec * 1000 + scoresLeft(s.scoresBeat, Date.now()), (key) => {
       this.dispatch({ a: 'closeArrival', arrivalId: key })
     })
 

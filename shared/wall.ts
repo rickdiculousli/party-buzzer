@@ -2,9 +2,9 @@ import { isPenalty } from './protocol.ts'
 import { milestoneFor, setlistSpent } from './recap.ts'
 import { allPicked, pickers } from './choice.ts'
 import { allGuessed, formatNumber, lineScale, placeOn } from './closest.ts'
-import { closestOff, revealHeldAt, sharedPlace } from './scoring.ts'
+import { closestOff, placed, revealHeldAt, sharedPlace } from './scoring.ts'
 import { arrivalPresentation, blockCopy, blockStakes, introductionFor, minigameStakes, titleWaits, type ArrivalPresentation, type IntroductionCopy } from './arrival.ts'
-import { isMinigameId, type Award, type Player, type State } from './protocol.ts'
+import { isMinigameId, type Award, type Player, type ScoresBeat, type State } from './protocol.ts'
 
 export type Moment =
   | 'arrival:lobby'
@@ -31,8 +31,9 @@ export type Moment =
   | 'idle:ready'
   | 'idle:welcome'
   | 'block:title'
+  | 'block:scores'
 
-export type Local = { open: boolean; settled: boolean; retired: boolean; revealing?: boolean }
+export type Local = { open: boolean; settled: boolean; retired: boolean; revealing?: boolean; scoresStep?: ScoresStep | 'over' }
 
 export type Family = 'arrival' | 'choice' | 'closest' | 'answer' | 'verdict' | 'duel' | 'buzz' | 'idle' | 'block'
 export function isFamily<F extends Family>(m: Moment, f: F): m is Extract<Moment, `${F}:${string}`> {
@@ -43,7 +44,7 @@ const scorelessOf = (state: State) => !!state.games?.find((g) => g.id === state.
 
 export function momentOf(state: State, local: Local): Moment {
   const r = state.round
-  const block = blockMoment(state)
+  const block = blockMoment(state, local)
   if (block) return block
 
   if (state.arrival) return state.arrival.kind === 'lobby' ? 'arrival:lobby' : 'arrival:introduction'
@@ -87,10 +88,11 @@ export type HeroTone = 'answering' | 'awarded' | 'penalised'
 export type Light = 'house' | 'standby' | 'open' | 'spot' | 'gold' | 'red' | 'clock' | 'show'
 
 export function lightOf(
-  w: Pick<Wall, 'moment' | 'hero' | 'choices' | 'closest'>,
-  local: Pick<Local, 'open' | 'retired' | 'revealing'>,
+  w: Pick<Wall, 'moment' | 'hero' | 'choices' | 'closest' | 'scores'>,
+  local: Pick<Local, 'open' | 'retired' | 'revealing' | 'scoresStep'>,
 ): Light {
   const m = w.moment
+  if (m === 'block:scores') return scoresLight(w, local)
   if (m === 'idle:finale') return 'show'
   if (reopened(m, local)) return 'open'
   if (isFamily(m, 'arrival') || m === 'idle:welcome' || m === 'duel:nominating') return 'house'
@@ -132,6 +134,7 @@ export type Wall = {
   closest: ClosestWall | null
   arrival: ArrivalPresentation | null
   title: TitleCard | null
+  scores: ScoresWall | null
   milestone: string | null
   reveal: RevealWall | null
   countdown: { until: number; early: boolean } | null
@@ -259,6 +262,7 @@ function middleOf(state: State, m: Moment): Middle {
     case 'arrival:lobby':
     case 'arrival:introduction':
     case 'block:title':
+    case 'block:scores':
       return { call: 'ready' }
     case 'choice:listening':
     case 'choice:picking':
@@ -403,6 +407,7 @@ export function wallOf(state: State, local: Local): Wall {
       closest: null,
       arrival: arrivalPresentation(state),
       title: titleFor(state, m),
+      scores: null,
       milestone: null,
       reveal: null,
       countdown: null,
@@ -410,6 +415,7 @@ export function wallOf(state: State, local: Local): Wall {
     }
   }
 
+  if (m === 'block:scores') return scoresWallOf(state, local)
   const showAward = !!r.award && (m === 'verdict:award' || m === 'verdict:penalty' || m === 'verdict:hold')
 
   const leader = m === 'answer:locked' || m === 'buzz:collecting' ? r.order[0] : undefined
@@ -435,6 +441,7 @@ export function wallOf(state: State, local: Local): Wall {
     reveal: revealWall(state),
     arrival: null,
     title: null,
+    scores: null,
     milestone:
       state.night && m !== 'idle:finale'
         ? milestoneFor(state.night, state, {
@@ -491,6 +498,7 @@ export type Mine = {
   awardPoints?: number
   told?: Award
   waits?: string
+  gain?: number
 }
 
 export function phoneOf(m: Moment, f: Mine): Phone {
@@ -502,6 +510,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   if (m === 'arrival:lobby') {
     return { label: 'Test buzzer', sub: 'Practice only · no points', mood: 'waiting', talk: false }
   }
+  if (m === 'block:scores') return scoresCard(f)
   if (m === 'arrival:introduction' || m === 'block:title') {
     return { label: 'Wait', sub: f.waits ?? 'Waiting for the host', mood: 'waiting', talk: false }
   }
@@ -648,7 +657,8 @@ export type TitleCard = IntroductionCopy & {
   waits: string
 }
 
-function blockMoment(state: State): Moment | null {
+function blockMoment(state: State, local: Local): Moment | null {
+  if (scoresUp(state, local)) return 'block:scores'
   return state.minigame?.phase === 'ready' ? 'block:title' : null
 }
 
@@ -713,4 +723,133 @@ function castOf(state: State): CastGroup[] {
 
 export function titleFor(state: State, m: Moment): TitleCard | null {
   return m === 'arrival:introduction' || m === 'block:title' ? titleCardOf(state) : null
+}
+
+export const SCORES_SCHEDULE = { rows: 700, count: 1900, climb: 1300, call: 2900 }
+
+export type ScoresStep = 'rows' | 'count' | 'climb' | 'call'
+
+export type ScoresRow = {
+  key: string
+  name: string
+  color?: string
+  before: number
+  after: number
+  gain: number
+  placeBefore: number | null
+  placeAfter: number | null
+  moved: number
+}
+
+export type ScoresCall =
+  | { kind: 'leader'; names: string[] }
+  | { kind: 'tie'; names: string[]; fresh: boolean }
+  | { kind: 'climb'; name: string; to: number }
+  | { kind: 'state'; text: string }
+  | { kind: 'result'; winners: string[] }
+
+export type ScoresWall = { id: string; at: number; title: string; rows: ScoresRow[]; call: ScoresCall }
+
+const stepsOf = (beat: Pick<ScoresBeat, 'gains'>): ScoresStep[] =>
+  Object.keys(beat.gains).length ? ['rows', 'count', 'climb', 'call'] : ['rows', 'call']
+
+export function scoresStep(beat: Pick<ScoresBeat, 'gains'>, elapsedMs: number): { step: ScoresStep | 'over'; until: number } {
+  let until = 0
+  for (const step of stepsOf(beat)) {
+    until += SCORES_SCHEDULE[step]
+    if (elapsedMs < until) return { step, until }
+  }
+  return { step: 'over', until: Infinity }
+}
+
+export function scoresLeft(beat: ScoresBeat | undefined, now: number): number {
+  return beat ? Math.max(0, beat.at + stepsOf(beat).reduce((n, step) => n + SCORES_SCHEDULE[step], 0) - now) : 0
+}
+
+function scoresUp(state: State, local: Local): boolean {
+  const r = state.round
+  return !!state.scoresBeat && local.scoresStep !== 'over' && !state.minigame && state.arrival?.kind !== 'lobby' &&
+    r.phase === 'IDLE' && !r.fragments?.length && !state.typed && !state.readingActive
+}
+
+export function scoresOf(state: State): ScoresWall | null {
+  const beat = state.scoresBeat
+  if (!beat) return null
+  const keys: { key: string; name: string; color?: string }[] = state.grouping === 'teams'
+    ? state.teams.map((t) => ({ key: t.id, name: t.name, color: t.color }))
+    : state.players.map((p) => ({ key: p.id, name: p.name }))
+  const after = placed(keys.map((k) => ({ score: state.scores[k.key] ?? 0 })))
+  const before = placed(after.map((a, i) => ({ score: a.score - (beat.gains[keys[i]!.key] ?? 0) })))
+  const rows = keys.map((k, i): ScoresRow => {
+    const placeBefore = before[i]!.place ?? null
+    const placeAfter = after[i]!.place ?? null
+    return {
+      ...k, before: before[i]!.score, after: after[i]!.score, gain: after[i]!.score - before[i]!.score, placeBefore, placeAfter,
+      moved: placeBefore !== null && placeAfter !== null ? placeBefore - placeAfter : 0,
+    }
+  }).sort((a, b) => b.before - a.before)
+  return { id: beat.id, at: beat.at, title: `After ${introductionFor(beat.game).title}`, rows, call: callOf(beat, rows) }
+}
+
+function callOf(beat: ScoresBeat, rows: ScoresRow[]): ScoresCall {
+  if (Object.keys(beat.gains).length === 0) return { kind: 'result', winners: beat.winners }
+  if (rows.every((r) => r.after === 0)) return { kind: 'state', text: 'All level' }
+  const topOf = (score: (r: ScoresRow) => number) => rows.filter((r) => score(r) === Math.max(...rows.map(score)))
+  const now = topOf((r) => r.after)
+  const was = rows.every((r) => r.before === 0) ? [] : topOf((r) => r.before)
+  if (now.length > 1) {
+    return { kind: 'tie', names: now.map((r) => r.name), fresh: was.length !== now.length || was.some((r) => !now.includes(r)) }
+  }
+  const leader = now[0]!
+  if (was.length !== 1 || was[0] !== leader) return { kind: 'leader', names: [leader.name] }
+  const climb = rows.filter((r) => r.moved >= 2).sort((a, b) => b.moved - a.moved || a.placeAfter! - b.placeAfter!)[0]
+  if (climb) return { kind: 'climb', name: climb.name, to: climb.placeAfter! }
+  const rest = rows.filter((r) => r !== leader)
+  return { kind: 'state', text: rest.length ? `${leader.name} leads by ${leader.after - Math.max(...rest.map((r) => r.after))}` : `${leader.name} leads` }
+}
+
+export function mine(scores: ScoresWall, key: string): { gain: number; place: number | null; moved: number; gap: string } | null {
+  const me = scores.rows.find((r) => r.key === key)
+  if (!me) return null
+  const others = scores.rows.filter((r) => r !== me)
+  const level = others.find((r) => r.after === me.after)
+  const above = others.filter((r) => r.after > me.after).sort((a, b) => a.after - b.after)[0]
+  const gap = level
+    ? `level with ${level.name}`
+    : above
+      ? `${above.after - me.after} behind ${above.name}`
+      : others.length ? `leading by ${me.after - Math.max(...others.map((r) => r.after))}` : ''
+  return { gain: me.gain, place: me.placeAfter, moved: me.moved, gap }
+}
+
+function scoresWallOf(state: State, local: Local): Wall {
+  const wall = {
+    moment: 'block:scores' as const,
+    ...EMPTY_MIDDLE,
+    unanswered: null,
+    transcript: null,
+    award: null,
+    timeline: false,
+    value: null,
+    choices: null,
+    closest: null,
+    reveal: null,
+    arrival: null,
+    title: null,
+    scores: scoresOf(state),
+    milestone: null,
+    countdown: null,
+    takeover: null,
+  }
+  return { ...wall, light: lightOf(wall, local) }
+}
+
+function scoresLight(w: Pick<Wall, 'scores'>, local: Pick<Local, 'scoresStep'>): Light {
+  const kind = w.scores?.call.kind
+  return local.scoresStep === 'call' && (kind === 'leader' || kind === 'tie') ? 'gold' : 'show'
+}
+
+function scoresCard(f: Mine): Omit<Phone, 'react'> {
+  const sub = f.gain ? `${f.gain > 0 ? '+' : '−'}${Math.abs(f.gain)}` : 'No points this block'
+  return { label: 'Scores', sub, mood: 'waiting', talk: false }
 }

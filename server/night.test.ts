@@ -59,8 +59,27 @@ function room(opts: { introSec?: number; nextSec?: number; autoplay?: boolean } 
   }
   const timers = () => (hub as unknown as { night: Map<string, unknown> }).night.size
   const arrival = () => state.arrival
-  return { state, hub, arrival, dispatch, go, ready, conns, reads, said, finishMatch, timers }
+  return { state, hub, runtime, arrival, dispatch, go, ready, conns, reads, said, finishMatch, timers }
 }
+
+function winQuestion(r: ReturnType<typeof room>, id: string) {
+  r.dispatch({ a: 'arm' })
+  tick(400)
+  r.hub.handle(r.conns[id], { t: 'buzz', at: Date.now(), attemptId: r.state.round.attemptId })
+  tick(1_100)
+  r.dispatch({ a: 'correct' })
+}
+
+function playMatch(r: ReturnType<typeof room>, results: { playerId: string; points: number; place?: number }[]) {
+  r.dispatch({ a: 'startMinigame' })
+  tick(3_100)
+  r.runtime.pump()
+  r.hub.completeMinigame(r.state.minigame!.matchId, results.map((x) => ({ ...x, shots: 0 })))
+  r.dispatch({ a: 'closeMinigame' })
+}
+
+const TRIVIA: SetlistBlock = { game: 'trivia', options: {}, count: 1, value: 300 }
+const TUG: SetlistBlock = { game: 'tug', options: { durationSec: 10 }, count: 1 }
 
 test('an introduction is raised for each fresh block under autoplay, and only the first without it', () => {
   const quiet = room({ autoplay: false })
@@ -307,4 +326,71 @@ test('no block begins beside a minigame that is still open, quiz blocks included
   assert.equal(beginFor(state), null, 'a jump to a quiz block with a match open reads nothing')
   state.setlist!.at = 1
   assert.equal(beginFor(state), null)
+})
+
+test('a quiz block that paid points closes with a scores beat that undo, a jump and the next arm take back', () => {
+  const r = room({ autoplay: false })
+  r.dispatch({ a: 'setSetlist', blocks: [TRIVIA, TRIVIA, TRIVIA] })
+  r.go()
+  winQuestion(r, 'ada')
+  r.dispatch({ a: 'next' })
+  const beat = r.state.scoresBeat!
+  assert.deepEqual([beat.game, beat.gains, beat.winners, beat.at], ['trivia', { ada: 300 }, [], Date.now()])
+  assert.deepEqual(r.hub.viewFor(r.conns.bo!).scoresBeat, beat, 'a phone carries the beat')
+  r.dispatch({ a: 'undo' })
+  assert.equal(r.state.scoresBeat, undefined, 'undo of the close removes the beat')
+  r.dispatch({ a: 'next' })
+  assert.ok(r.state.scoresBeat)
+  r.dispatch({ a: 'arm' })
+  assert.equal(r.state.scoresBeat, undefined, 'play takes the beat away')
+  r.dispatch({ a: 'undo' })
+  r.dispatch({ a: 'setlistJump', at: 0 })
+  assert.equal(r.state.scoresBeat, undefined, 'a jump is not this close')
+})
+
+test('a block nobody scored in closes with no beat, and a close that spends the setlist leaves it to the finale', () => {
+  const r = room({ autoplay: false })
+  r.dispatch({ a: 'setSetlist', blocks: [TRIVIA, TRIVIA] })
+  r.go()
+  r.dispatch({ a: 'arm' })
+  r.dispatch({ a: 'next' })
+  assert.equal(r.state.scoresBeat, undefined)
+  winQuestion(r, 'bo')
+  r.dispatch({ a: 'next' })
+  assert.equal(r.state.setlist?.at, 2)
+  assert.equal(r.state.scoresBeat, undefined, 'the finale owns a spent setlist')
+})
+
+test('a match closes with its gains and winners, in a setlist or opened by hand, and a placed table pays a beat of winners only', () => {
+  const r = room({ autoplay: false })
+  r.dispatch({ a: 'setSetlist', blocks: [TUG, TRIVIA] })
+  r.go()
+  r.dispatch({ a: 'prepareMinigame', id: 'tug', options: {} })
+  playMatch(r, [{ playerId: 'bo', points: 100 }, { playerId: 'ada', points: 0 }])
+  assert.equal(r.state.setlist?.at, 1)
+  assert.deepEqual([r.state.scoresBeat?.game, r.state.scoresBeat?.gains, r.state.scoresBeat?.winners], ['tug', { bo: 100 }, ['Bo']])
+  r.dispatch({ a: 'undo' })
+  assert.equal(r.state.scoresBeat, undefined)
+
+  const hand = room({ autoplay: false })
+  hand.dispatch({ a: 'prepareMinigame', id: 'poker', options: {} })
+  playMatch(hand, [{ playerId: 'ada', points: 0, place: 1 }, { playerId: 'bo', points: 0, place: 2 }])
+  assert.deepEqual([hand.state.scoresBeat?.game, hand.state.scoresBeat?.gains, hand.state.scoresBeat?.winners], ['poker', {}, ['Ada']])
+
+  hand.dispatch({ a: 'prepareMinigame', id: 'tug', options: {} })
+  playMatch(hand, [{ playerId: 'ada', points: 0 }, { playerId: 'bo', points: 0 }])
+  assert.equal(hand.state.scoresBeat, undefined, 'a tied tug paid nobody and named nobody')
+})
+
+test('under autoplay the next introduction waits out the scores beat before its own introSec', () => {
+  const r = room({ introSec: 5 })
+  r.dispatch({ a: 'setSetlist', blocks: [TRIVIA, TRIVIA, TRIVIA] })
+  r.go()
+  winQuestion(r, 'ada')
+  r.dispatch({ a: 'next' })
+  assert.equal(r.arrival()?.kind, 'introduction')
+  tick(5_000 + 6_700)
+  assert.equal(r.arrival()?.kind, 'introduction', 'the beat still holds the wall')
+  tick(200)
+  assert.equal(r.arrival(), undefined)
 })

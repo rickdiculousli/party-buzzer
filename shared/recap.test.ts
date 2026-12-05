@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { milestoneFor, milestones, nightKeepsake, nightStart, recapCards, setlistSpent, type RecapCard } from './recap.ts'
+import { blockGains, matchWinners, milestoneFor, milestones, nightKeepsake, nightStart, recapCards, setlistSpent, type RecapCard } from './recap.ts'
 import type { Night, NightFact, State } from './protocol.ts'
 import { newState } from '../server/state.ts'
 
@@ -240,4 +240,37 @@ test('nightStart is the first fact, so a party past midnight keeps its evening',
   assert.equal(nightStart(undefined), undefined)
   assert.equal(nightStart(night()), undefined)
   assert.equal(nightStart(night({ ...verdict({ q: 'q1', key: 'a' }), at: 42 })), 42)
+})
+
+test('a quiz block gains its own verdicts by standings key, and a replay counts only the latest play', () => {
+  const v = (key: string, points: number, block?: number): NightFact =>
+    ({ kind: 'verdict', at: 0, questionId: `${key}${points}`, block, playerId: key, key, name: NAMES[key]!, points, hit: points > 0, source: 'buzz' })
+  const facts = night(
+    v('a', 100, 0), v('b', -100, 0), standings(['a', 'b']), v('a', 200, 0), v('c', 100, 0), v('c', -100, 0),
+    v('a', 500, 1),
+    v('b', 300, 0),
+  )
+  assert.deepEqual(blockGains(night(...facts.facts.slice(0, 6)), { block: 0 }), { a: 300, b: -100 }, 'a zero sum is left out')
+  assert.deepEqual(blockGains(facts, { block: 0 }), { b: 300 }, 'block 0 played again after block 1')
+  assert.deepEqual(blockGains(facts, { block: 1 }), {})
+  assert.deepEqual(blockGains(undefined, { block: 0 }), {})
+})
+
+test('a match gains its own results summed by key, and its winners are place 1, else the top scorers above 0', () => {
+  const match = (matchId: string, results: [string, string, number, number?][]): NightFact => ({
+    kind: 'minigame', at: 0, id: 'tug', matchId, block: 0,
+    results: results.map(([playerId, key, points, place]) => ({ playerId, key, name: NAMES[playerId]!, points, place })),
+  })
+  const teams: Roster = { ...roster(['a', 'b', 'c']), grouping: 'teams', teams: [{ id: 'T', name: 'Owls', color: 'gold' }] }
+  const facts = night(
+    match('m1', [['a', 'T', 100], ['b', 'T', 100], ['c', 'c', 0]]),
+    match('m2', [['a', 'a', 0, 2], ['b', 'b', 0, 1]]),
+    match('m3', [['a', 'a', 0], ['b', 'b', 0]]),
+  )
+  assert.deepEqual(blockGains(facts, { matchId: 'm1' }), { T: 200 })
+  assert.deepEqual(matchWinners(facts, teams, 'm1'), ['Owls'])
+  assert.deepEqual(blockGains(facts, { matchId: 'm2' }), {})
+  assert.deepEqual(matchWinners(facts, roster(), 'm2'), ['Bo'])
+  assert.deepEqual(matchWinners(facts, roster(), 'm3'), [], 'nobody scored, nobody won')
+  assert.deepEqual(matchWinners(facts, roster(), 'gone'), [])
 })

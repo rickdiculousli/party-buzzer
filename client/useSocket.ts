@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { ARM_DELAY_MS, BEAT_MISSES, BEAT_MS } from '../shared/protocol.ts'
-import { finaleStep, finaleTiers, type FinaleStep } from '../shared/wall.ts'
+import { finaleStep, finaleTiers, scoresStep, type FinaleStep, type ScoresStep } from '../shared/wall.ts'
 import { setlistSpent } from '../shared/recap.ts'
-import type { MinigameInputAck, ClientMsg, MinigameFrame, Night, Role, ServerMsg, State } from '../shared/protocol.ts'
+import type { MinigameInputAck, ClientMsg, MinigameFrame, Night, Role, ScoresBeat, ServerMsg, State } from '../shared/protocol.ts'
 import { actionFeedback } from './ui.ts'
 import { freshTouches, type TimedTouch } from './ink.ts'
 import { emptyPractice, practiceLobbyId, prunePractice, recordPractice, type PracticeFeedback } from './arrival-feedback.ts'
@@ -68,6 +68,17 @@ export function useFinale(
     return () => clearTimeout(t)
   }, [active, spentAt, until, ticks])
   return { step, elapsed }
+}
+
+export function useScores(beat: ScoresBeat | undefined, now: () => number, active: boolean): ScoresStep | 'over' {
+  const [ticks, tick] = useState(0)
+  const { step, until } = beat ? scoresStep(beat, now() - beat.at) : { step: 'over' as const, until: Infinity }
+  useEffect(() => {
+    if (!active || !beat || until === Infinity) return
+    const t = setTimeout(() => tick((n) => n + 1), Math.max(0, until - (now() - beat.at)))
+    return () => clearTimeout(t)
+  }, [active, beat?.id, until, ticks])
+  return step
 }
 
 export function useOpen(

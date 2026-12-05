@@ -558,6 +558,8 @@ export type NightFact =
 
 export type Night = { facts: NightFact[] }
 
+export type ScoresBeat = { id: string; at: number; game: string; gains: Record<ScoreKey, number>; winners: string[] }
+
 export type SoundSettings = { volume: number; music: boolean; muted: boolean }
 
 export type State = {
@@ -589,6 +591,7 @@ export type State = {
   minigame?: MinigameState
   arrival?: Arrival
   night?: Night
+  scoresBeat?: ScoresBeat
   desk?: DeskView
 }
 

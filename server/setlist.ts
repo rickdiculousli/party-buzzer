@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { SetlistBlock, HostAction, State } from '../shared/protocol.ts'
 import { isMinigameId } from '../shared/protocol.ts'
+import { blockGains, matchWinners, setlistSpent, type BlockEnd } from '../shared/recap.ts'
 
 export type Apply = (action: HostAction) => void
 
@@ -33,6 +34,8 @@ export function advanceSetlist(state: State, apply: Apply, now: number): void {
   const setlist = state.setlist
   if (!setlist || !setlist.blocks[setlist.at]) return
   setlist.done += 1
+  const ended = setlist.at
+  const game = setlist.blocks[ended].game
   let fresh = false
   if (setlist.done >= setlist.blocks[setlist.at].count) {
     setlist.at += 1
@@ -40,7 +43,19 @@ export function advanceSetlist(state: State, apply: Apply, now: number): void {
     fresh = true
   }
   enterBlock(state, apply, fresh, now)
-  if (fresh) introduceBlock(state, false)
+  if (fresh) {
+    introduceBlock(state, false)
+    closeBlock(state, game, { block: ended }, now)
+  }
+}
+
+export function closeBlock(state: State, game: string, end: BlockEnd, now: number): void {
+  delete state.scoresBeat
+  if (setlistSpent(state)) return
+  const gains = blockGains(state.night, end)
+  const winners = 'matchId' in end ? matchWinners(state.night, state, end.matchId) : []
+  if (Object.keys(gains).length === 0 && winners.length === 0) return
+  state.scoresBeat = { id: randomUUID(), at: now, game, gains, winners }
 }
 
 export function introduceBlock(state: State, force: boolean): void {

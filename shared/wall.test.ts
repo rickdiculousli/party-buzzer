@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FINALE_SCHEDULE, finaleCalled, finaleStep, finaleTiers, groovesAt, lastUp, momentOf, phoneOf, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
+import { FINALE_SCHEDULE, SCORES_SCHEDULE, finaleCalled, finaleStep, finaleTiers, groovesAt, lastUp, mine, momentOf, phoneOf, scoresLeft, scoresOf, scoresStep, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
 import type { State } from './protocol.ts'
 
 const LOCAL: Local = { open: false, settled: true, retired: false }
@@ -1099,3 +1099,100 @@ test('the stakes line comes from the block or the match options', () => {
   s.setlist!.blocks[1] = { game: 'bow', options: {}, count: 1 }
   assert.equal(titleCardOf(s)?.stakes, '10 to 30 points a hit')
 })
+
+function beaten(scores: Record<string, number>, gains: Record<string, number>, winners: string[] = []): State {
+  const s = night(1)
+  s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true }, { id: 'd', name: 'Dee', hue: 4, connected: true })
+  s.scores = scores
+  s.scoresBeat = { id: 'beat', at: 10_000, game: 'trivia', gains, winners }
+  return s
+}
+
+test('the scores beat runs rows, count, climb and call, or rows and call when the block paid nothing', () => {
+  const { rows, count, climb, call } = SCORES_SCHEDULE
+  const paid = { gains: { a: 100 } }
+  assert.deepEqual(scoresStep(paid, 0), { step: 'rows', until: rows })
+  assert.deepEqual(scoresStep(paid, rows), { step: 'count', until: rows + count })
+  assert.deepEqual(scoresStep(paid, rows + count), { step: 'climb', until: rows + count + climb })
+  assert.deepEqual(scoresStep(paid, rows + count + climb), { step: 'call', until: rows + count + climb + call })
+  assert.deepEqual(scoresStep(paid, rows + count + climb + call), { step: 'over', until: Infinity })
+  assert.deepEqual(scoresStep({ gains: {} }, rows), { step: 'call', until: rows + call })
+  assert.equal(scoresStep({ gains: {} }, rows + call).step, 'over')
+  const beat = { id: 'b', at: 1_000, game: 'tug', gains: { a: 1 }, winners: [] }
+  assert.equal(scoresLeft(beat, 1_000), rows + count + climb + call)
+  assert.equal(scoresLeft(beat, 2_000), rows + count + climb + call - 1_000)
+  assert.equal(scoresLeft(beat, 99_000), 0)
+  assert.equal(scoresLeft(undefined, 0), 0)
+})
+
+test('the scores beat comes before the next introduction and title card, and yields to play, a match, a lobby and its own end', () => {
+  const s = beaten({ a: 600, b: 400, c: 0, d: 0 }, { a: 200 })
+  assert.equal(momentOf(s, LOCAL), 'block:scores', 'before the title card')
+  s.arrival = { kind: 'introduction', id: 'i', blockAt: 1, blockKey: '1:tug' }
+  assert.equal(momentOf(s, LOCAL), 'block:scores', 'before a blocking introduction')
+  assert.equal(momentOf(s, { ...LOCAL, scoresStep: 'call' }), 'block:scores')
+  assert.equal(momentOf(s, { ...LOCAL, scoresStep: 'over' }), 'arrival:introduction', 'the card takes the wall when the beat ends')
+  delete s.arrival
+  s.round.phase = 'ARMED'
+  s.round.armedAt = 1
+  assert.equal(momentOf(s, LOCAL), 'buzz:arming', 'an armed round')
+  s.round.phase = 'IDLE'
+  s.minigame = match('tug')
+  assert.equal(momentOf(s, LOCAL), 'block:title', 'an open match')
+  delete s.minigame
+  s.arrival = { kind: 'lobby', id: 'l', testedPlayerIds: [] }
+  assert.equal(momentOf(s, LOCAL), 'arrival:lobby')
+  delete s.arrival
+  s.typed = 'Which river'
+  assert.notEqual(momentOf(s, LOCAL), 'block:scores', 'a typed clue')
+})
+
+test('the scores wall carries before, after, shared places and moves, and lights gold only on a new leader or a tie at the call', () => {
+  const s = beaten({ a: 500, b: 600, c: 600, d: 0 }, { b: 400, c: 400 })
+  const w = wallOf(s, LOCAL)
+  assert.equal(w.moment, 'block:scores')
+  assert.equal(w.light, 'show')
+  assert.equal(w.title, null)
+  assert.equal(w.call, null, 'nothing in the middle until the look is drawn')
+  const scores = w.scores!
+  assert.equal(scores.title, 'After Trivia')
+  assert.deepEqual(scores.rows.map((r) => [r.key, r.before, r.after, r.gain, r.placeBefore, r.placeAfter, r.moved]), [
+    ['a', 500, 500, 0, 1, 3, -2],
+    ['b', 200, 600, 400, 2, 1, 1],
+    ['c', 200, 600, 400, 2, 1, 1],
+    ['d', 0, 0, 0, 4, 4, 0],
+  ])
+  assert.deepEqual(scores.call, { kind: 'tie', names: ['Bo', 'Cy'], fresh: true })
+  assert.equal(wallOf(s, { ...LOCAL, scoresStep: 'count' }).light, 'show')
+  assert.equal(wallOf(s, { ...LOCAL, scoresStep: 'call' }).light, 'gold')
+  const plain = beaten({ a: 900, b: 300, c: 0, d: 0 }, { a: 300 })
+  assert.equal(wallOf(plain, { ...LOCAL, scoresStep: 'call' }).light, 'show', 'a plain state line keeps the show light')
+})
+
+test('the call is a new leader, else a tie at the top, else the biggest climb, else the plain state', () => {
+  const call = (scores: Record<string, number>, gains: Record<string, number>, winners: string[] = []) => scoresOf(beaten(scores, gains, winners))!.call
+  assert.deepEqual(call({ a: 100, b: 0, c: 0, d: 0 }, { a: 100 }), { kind: 'leader', names: ['Ada'] }, 'the first points of the night')
+  assert.deepEqual(call({ a: 300, b: 500, c: 0, d: 0 }, { b: 400 }), { kind: 'leader', names: ['Bo'] })
+  assert.deepEqual(call({ a: 500, b: 500, c: 0, d: 0 }, { b: 100 }), { kind: 'tie', names: ['Ada', 'Bo'], fresh: true })
+  assert.deepEqual(call({ a: 500, b: 500, c: 300, d: 0 }, { c: 300 }), { kind: 'tie', names: ['Ada', 'Bo'], fresh: false }, 'a still-tied top')
+  assert.deepEqual(call({ a: 900, b: 500, c: 400, d: 700 }, { d: 400 }), { kind: 'climb', name: 'Dee', to: 2 }, 'from 4th to 2nd')
+  const five = beaten({ a: 1000, b: 900, c: 800, d: 950, e: 920 }, { d: 850, e: 870 })
+  five.players.push({ id: 'e', name: 'Eve', hue: 5, connected: true })
+  assert.deepEqual(scoresOf(five)!.call, { kind: 'climb', name: 'Dee', to: 2 }, 'a tie for the biggest climb goes to the higher finisher')
+  assert.deepEqual(call({ a: 900, b: 500, c: 300, d: 0 }, { b: 100 }), { kind: 'state', text: 'Ada leads by 400' })
+  assert.deepEqual(call({ a: 0, b: 0, c: 0, d: 0 }, { a: 100, b: -100 }), { kind: 'state', text: 'All level' })
+  assert.deepEqual(call({ a: 900, b: 500, c: 300, d: 0 }, {}, ['Bo']), { kind: 'result', winners: ['Bo'] }, 'no gains: the result, standings unchanged')
+  assert.ok(scoresOf(beaten({ a: 9, b: 0, c: 0, d: 0 }, {}, ['Bo']))!.rows.every((r) => r.gain === 0 && r.moved === 0))
+})
+
+test('a phone reads its own gain, place, move and gap from the scores wall', () => {
+  const scores = scoresOf(beaten({ a: 900, b: 500, c: 500, d: 100 }, { b: 300, d: 100 }))!
+  assert.deepEqual(mine(scores, 'a'), { gain: 0, place: 1, moved: 0, gap: 'leading by 400' })
+  assert.deepEqual(mine(scores, 'b'), { gain: 300, place: 2, moved: 1, gap: 'level with Cy' })
+  assert.deepEqual(mine(scores, 'd'), { gain: 100, place: 4, moved: 0, gap: '400 behind Cy' }, 'the nearest score above')
+  assert.equal(mine(scores, 'zz'), null)
+  const waiting = { frozen: false, barred: false, spectator: false, dead: false, won: false, pressed: false, armed: false, open: false, judging: false }
+  assert.deepEqual(phoneOf('block:scores', { ...waiting, gain: 300 }), { label: 'Scores', sub: '+300', mood: 'waiting', talk: false, react: false })
+  assert.equal(phoneOf('block:scores', { ...waiting, gain: 0 }).sub, 'No points this block')
+})
+

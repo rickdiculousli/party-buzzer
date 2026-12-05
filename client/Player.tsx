@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { useFinale, useOpen, useSecondsLeft, useSocket, type SocketFixture } from './useSocket.ts'
+import { useFinale, useOpen, useScores, useSecondsLeft, useSocket, type SocketFixture } from './useSocket.ts'
 import { Talk } from './Talk.tsx'
 import { colorForPlayer, placeLabel, rankClass, standings, windowAround } from './ui.ts'
 import { settleMs } from './Spoken.tsx'
 import { PlayerDuel } from './PlayerDuel.tsx'
 import { PlayerItems } from './PlayerItems.tsx'
-import { finaleCalled, lastUp, momentOf, phoneOf, titleCardOf, titleFor } from '../shared/wall.ts'
+import { finaleCalled, lastUp, mine as myScores, momentOf, phoneOf, scoresOf, titleCardOf, titleFor } from '../shared/wall.ts'
 import { isPenalty, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type Award, type QuizReactKind, type State } from '../shared/protocol.ts'
 import { scoreKey } from '../shared/scoring.ts'
 import { MINIGAMES } from './minigames.tsx'
@@ -315,13 +315,15 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     play('phone-press')
   }
 
+  const scoresStep = useScores(state?.scoresBeat, now, !preview)
   const reached = state
-    ? momentOf(state, { open, settled: true, retired: true })
+    ? momentOf(state, { open, settled: true, retired: true, scoresStep })
     : ('idle:welcome' as const)
   const moment = holding && reached === 'closest:reveal' ? 'closest:guessing' : reached
   const guessingClosed = holding || round?.truth !== undefined || (!!round?.guessing && now() >= round.guessing.closesAt)
   const place = shownState ? standings(shownState).find((r) => r.key === key)?.place : undefined
   const finale = useFinale(state, now, !preview).step
+  const beat = state ? scoresOf(state) : null
   const called = place !== undefined && finaleCalled(finale, place)
   const dialHeld = moment === 'idle:finale' && finale !== 1
   const me = state?.players.find((p) => p.id === playerId)
@@ -358,6 +360,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     awardPoints: round?.award && !round.award.penalty ? round.award.points : undefined,
     told: told && told.name !== me?.name ? told : undefined,
     waits: title?.waits,
+    gain: beat && key ? myScores(beat, key)?.gain : undefined,
   })
 
   const question = round?.fragments?.join(' ') || state?.typed

@@ -5,6 +5,7 @@ import { introductionFor } from './arrival.ts'
 type Roster = Pick<State, 'players' | 'teams' | 'grouping' | 'scores'>
 type Verdict = Extract<NightFact, { kind: 'verdict' }>
 type Standings = Extract<NightFact, { kind: 'standings' }>
+type Match = Extract<NightFact, { kind: 'minigame' }>
 
 export type Milestone = {
   kind: 'first-correct' | 'leader' | 'streak' | 'comeback'
@@ -228,26 +229,15 @@ export function recapCards(night: Night, roster: Roster): RecapCard[] {
   }
 
   for (const f of night.facts) {
-    if (f.kind !== 'minigame' || f.results.length === 0) continue
-    const teams = new Map<ScoreKey, { name: string; points: number; place?: number }>()
-    for (const r of f.results) {
-      const t = teams.get(r.key) ?? { name: label(r.key) === '?' ? r.name : label(r.key), points: 0 }
-      t.points += r.points
-      if (r.place !== undefined) t.place = Math.min(t.place ?? r.place, r.place)
-      teams.set(r.key, t)
-    }
-    const groups = [...teams]
-    const placed = groups.filter(([, t]) => t.place !== undefined)
-    const winners = placed.length > 0
-      ? bestKeys(placed, (t) => t.place!, true)
-      : bestKeys(groups, (t) => t.points, false)
-    if (!winners || (placed.length === 0 && winners.value <= 0)) continue
-    const first = teams.get(winners.keys[0]!)!
+    if (f.kind !== 'minigame') continue
+    const top = matchTop(f, label)
+    if (!top) continue
+    const first = top.teams.get(top.keys[0]!)!
     cards.push({
       id: `minigame-${f.matchId}`,
       title: introductionFor(f.id).title,
-      name: join(winners.keys.map((k) => teams.get(k)!.name)),
-      detail: placed.length > 0 ? `${ordinal(first.place!)} place` : `${first.points} points`,
+      name: join(top.keys.map((k) => top.teams.get(k)!.name)),
+      detail: top.placed ? `${ordinal(first.place!)} place` : `${first.points} points`,
     })
   }
 
@@ -260,6 +250,49 @@ export function recapCards(night: Night, roster: Roster): RecapCard[] {
       : { id: 'closest', title: 'Closest finish', name: `${label(a.key)} over ${at(b.score)}`, detail: `by ${a.score - b.score} points` })
   }
   return cards
+}
+
+function matchTop(f: Match, label: (key: ScoreKey) => string) {
+  const teams = new Map<ScoreKey, { name: string; points: number; place?: number }>()
+  for (const r of f.results) {
+    const t = teams.get(r.key) ?? { name: label(r.key) === '?' ? r.name : label(r.key), points: 0 }
+    t.points += r.points
+    if (r.place !== undefined) t.place = Math.min(t.place ?? r.place, r.place)
+    teams.set(r.key, t)
+  }
+  const groups = [...teams]
+  const placed = groups.filter(([, t]) => t.place !== undefined)
+  const winners = placed.length > 0
+    ? bestKeys(placed, (t) => t.place!, true)
+    : bestKeys(groups, (t) => t.points, false)
+  if (!winners || (placed.length === 0 && winners.value <= 0)) return null
+  return { keys: winners.keys, teams, placed: placed.length > 0 }
+}
+
+export type BlockEnd = { block: number } | { matchId: string }
+
+const lastMatch = (night: Night | undefined, matchId: string) =>
+  night?.facts.findLast((f): f is Match => f.kind === 'minigame' && f.matchId === matchId)
+
+export function blockGains(night: Night | undefined, end: BlockEnd): Record<ScoreKey, number> {
+  const sums: Record<ScoreKey, number> = {}
+  const add = (key: ScoreKey, points: number) => { sums[key] = (sums[key] ?? 0) + points }
+  if ('matchId' in end) {
+    for (const r of lastMatch(night, end.matchId)?.results ?? []) add(r.key, r.points)
+  } else {
+    for (const f of [...night?.facts ?? []].reverse()) {
+      if (f.kind !== 'verdict' && f.kind !== 'minigame') continue
+      if (f.block !== end.block) break
+      if (f.kind === 'verdict') add(f.key, f.points)
+    }
+  }
+  return Object.fromEntries(Object.entries(sums).filter(([, n]) => n !== 0))
+}
+
+export function matchWinners(night: Night | undefined, roster: Roster, matchId: string): string[] {
+  const f = lastMatch(night, matchId)
+  const top = f && matchTop(f, (key) => labelOf(roster, key, night))
+  return top ? top.keys.map((k) => top.teams.get(k)!.name) : []
 }
 
 export function nightKeepsake(state: State, date: string) {

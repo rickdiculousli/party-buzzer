@@ -2192,6 +2192,8 @@ disagree, the code is what gets renamed.
   **running order** (the setlist drawn as a strip, never "the order"), the
   **cast** (the players it names, grouped into sides where the game has them)
   and what it waits for.
+- **scores beat** — the standings moment that closes a block: what each row
+  won in it, the climb, and one call.
 - **value / points / score** — `round.value` is what is at stake,
   `award.points` is what was awarded, `state.scores` is what has accumulated.
 - **pick / buzz** — a pick is a player's answer on a choice question

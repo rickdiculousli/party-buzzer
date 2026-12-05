@@ -38,6 +38,7 @@ const lifetimes = {
   arrival: { undo: 'yes', disk: 'no', phone: 'full' },
   night: { undo: 'yes', disk: 'yes', phone: 'none' },
   desk: { undo: 'no', disk: 'no', phone: 'none' },
+  scoresBeat: { undo: 'yes', disk: 'no', phone: 'full' },
 } satisfies Record<keyof State, Lifetime> as Record<keyof State, Lifetime>
 
 function everyField(): State {
@@ -79,6 +80,7 @@ function everyField(): State {
     checkpoint: { version: 1, label: 'Hand 3', data: { deckSeed: 42 } },
   }
   state.arrival = { kind: 'introduction', id: 'arr', blockAt: 0, blockKey: 'k' }
+  state.scoresBeat = { id: 'beat', at: 1, game: 'trivia', gains: { a: 100 }, winners: [] }
   state.night = {
     facts: [{
       kind: 'verdict', at: 1, questionId: 'q', playerId: 'a', key: 'a', name: 'Ada',

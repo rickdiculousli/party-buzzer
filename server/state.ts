@@ -157,6 +157,7 @@ function mutateHostAction(state: State, action: HostAction): void {
       round.questionId = randomUUID()
       round.attemptId = randomUUID()
       round.played = true
+      delete state.scoresBeat
       round.phase = 'ARMED'
       round.armedAt = Date.now() + ARM_DELAY_MS
       round.order = []
@@ -314,6 +315,7 @@ function mutateHostAction(state: State, action: HostAction): void {
 
     case 'clearNight':
       state.night = { facts: [] }
+      delete state.scoresBeat
       return
 
     case 'rename': {
@@ -395,6 +397,7 @@ function mutateHostAction(state: State, action: HostAction): void {
       return
 
     case 'setSetlist': {
+      delete state.scoresBeat
       const blocks = sanitizeBlocks(action.blocks, knownGame, (id) => !!duelRule(id))
       if (blocks.length === 0) {
         delete state.setlist
@@ -421,6 +424,7 @@ function mutateHostAction(state: State, action: HostAction): void {
       const at = Number.isFinite(action.at) ? Math.round(action.at) : 0
       setlist.at = Math.min(Math.max(0, at), setlist.blocks.length)
       setlist.done = 0
+      delete state.scoresBeat
       dropIntroduction(state)
       if (setlist.at >= setlist.blocks.length) dropQuestion(state)
       enterBlock(state, apply, true, Date.now())
@@ -430,6 +434,7 @@ function mutateHostAction(state: State, action: HostAction): void {
 
     case 'clearSetlist':
       delete state.setlist
+      delete state.scoresBeat
       dropIntroduction(state)
       return
   }

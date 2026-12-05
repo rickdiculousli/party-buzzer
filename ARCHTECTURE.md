@@ -435,8 +435,8 @@ serves a pack's images only (`packMediaFile` in `server/index.ts`), so a
 pack's own text, which holds its answers, never leaves the server that way.
 
 `shared/wall.ts` chooses a semantic moment from public gameplay facts plus local
-presentation inputs (`open`, `settled`, `retired`, and `revealing` while a closest
-reveal is still playing out). Its 24 moments belong to nine
+presentation inputs (`open`, `settled`, `retired`, `revealing` while a closest
+reveal is still playing out, and `scoresStep`). Its 25 moments belong to nine
 families; the `arrival` family (lobby, introduction) ranks above everything and, while
 it is up, empties every other wall lane so retained verdicts and choices cannot show through;
 `block:title` is derived and non-blocking: `titleCardOf` raises it for a setlist
@@ -446,7 +446,11 @@ arm, a started match or a clue on the wall replaces it. It and the blocking
 introduction fill `Wall.title`, the one title card both render: the block's
 words and stakes, the running order, the cast (the match's sides, else the
 teams, else every player), the Ready count while a match other than Poker
-collects it, and what the card waits for; the `choice` family ranks first while a choice question is up, and the `closest` family likewise for a closest question.
+collects it, and what the card waits for. `block:scores` ranks above all of
+them while `state.scoresBeat` is set and its step is not over, with the round
+idle, no clue up, no match open and no lobby; it fills `Wall.scores`
+(`scoresOf`: rows with scores and shared places before and after, and one
+call), and a phone reads its own line from it with `mine`; the `choice` family ranks first while a choice question is up, and the `closest` family likewise for a closest question.
 A choice question keeps the clue in the middle band and puts `Wall.choices`, a
 grid, in the band below, so no hero appears. Wall and phone projections use this shared decision; the wall selects
 one middle occupant, such as a clue or hero. Browser effects supply clock and
@@ -691,6 +695,21 @@ when the setlist is spent (re-stamped by a jump to its end, which is Replay),
 and `finaleStep` in `shared/wall.ts` turns the elapsed time into the
 ceremony's step; `useFinale` re-renders the board and the phones at each
 boundary on their synced clocks, so nothing writes state on a timer.
+The scores beat closing each block follows it too. `closeBlock` in
+`server/setlist.ts` writes `state.scoresBeat` (an id, the close time, the
+block's game, its `gains` by standings key and its `winners`) when a quiz block
+advances past its last question and when any match closes, in the setlist or
+opened by hand. `blockGains` in `shared/recap.ts` sums the night's facts: the
+`verdict` facts of that block, back to the last fact of another block (so a
+replayed block counts only its latest play), or the `minigame` fact of that
+match; `matchWinners` names a match's place 1, else its top scorers above 0.
+A close with no gains and no winners, or one that spends the setlist, leaves
+no beat. The beat is undo state and never written to disk; a phone sees it
+whole. `setSetlist`, `clearSetlist`, `setlistJump`, `clearNight`, `openLobby`
+and `arm` clear it, and the match close re-writes it after its own jump.
+`scoresStep` turns the elapsed time into the beat's step, `useScores` hands it
+to `wallOf` as `Local.scoresStep` (`'over'` once it has run), and under
+autoplay the next introduction's timer adds `scoresLeft` to `introSec`.
 The board places the guesses on a line scaled by `shared/closest.ts` only at
 the reveal, so no number is up while the room is still guessing.
 
