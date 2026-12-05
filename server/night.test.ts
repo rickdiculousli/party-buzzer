@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Hub, type Conn, type ReaderControls } from './hub.ts'
 import { newState } from './state.ts'
 import { beginFor } from './night.ts'
-import { scoresLeft } from '../shared/wall.ts'
+import { scoresLeft, titleCardOf } from '../shared/wall.ts'
 import { MinigameRuntime } from './minigames/runtime.ts'
 import type { HostAction, SetlistBlock } from '../shared/protocol.ts'
 
@@ -243,6 +243,21 @@ test('a minigame block opens itself, starts when everyone is ready, and closes a
   tick(2_000)
   assert.equal(r.reads.length, 1, 'the next block reads once its introduction is done')
   assert.equal(r.timers(), 0)
+})
+
+test('the title card says the box starts a match only while the match is the one the box opened', () => {
+  const r = room({ introSec: 0 })
+  r.dispatch({ a: 'setSetlist', blocks: [BOW, QUIZ] })
+  r.go()
+  assert.equal(titleCardOf(r.state)?.waits, 'Starts when everyone is ready')
+  r.dispatch({ a: 'startMinigame' })
+  r.dispatch({ a: 'cancelMinigame' })
+  assert.equal(r.state.minigame?.phase, 'ready')
+  assert.equal(titleCardOf(r.state)?.waits, 'Waiting for the host to start', 'the host took the match over')
+  r.ready('ada')
+  r.ready('bo')
+  tick(120_000)
+  assert.equal(r.state.minigame?.phase, 'ready', 'and the box leaves it to the host')
 })
 
 test('Ready waits for a connected player to join or leave, and 60 s starts the match anyway', () => {

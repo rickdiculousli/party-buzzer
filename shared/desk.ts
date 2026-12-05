@@ -1,6 +1,6 @@
 import { isMinigameId, isPenalty, type HostRow, type MinigameId, type MinigamePhase, type QuestionKind, type State } from './protocol.ts'
 import { scoresOf, scoresStart, scoresStepAt, titleFor, wallOf, type Light, type Moment } from './wall.ts'
-import { arrivalPresentation, introductionFor } from './arrival.ts'
+import { arrivalPresentation, autoStarts, introductionFor } from './arrival.ts'
 import { eligibleForDuel, readyAsked, refuses } from './legality.ts'
 import { ordinal, setlistSpent } from './recap.ts'
 import { placed } from './scoring.ts'
@@ -220,7 +220,8 @@ function matchNow(state: State, moves: Moves, board: DeskBoard, base: DeskNow): 
     const headline = refusal === 'unpicked' || refusal === 'team-too-small'
       ? `${here.length - sideless.length} of ${here.length} on a team`
       : readyAsked(state) ? `${here.filter((p) => ready.includes(p.id)).length} of ${here.length} ready` : game
-    const sub = refusal === 'unpicked' || moves.unready.length ? '' : board.headline ?? ''
+    const starts = !readyAsked(state) ? '' : autoStarts(state) ? 'The box starts it once everyone is ready, or after a minute.' : 'This match starts on Space, not by itself.'
+    const sub = refusal === 'unpicked' ? '' : starts || (moves.unready.length ? '' : board.headline ?? '')
     const plate = refusal === 'unpicked' ? 'Everyone needs a team first.' : ''
     const then = moves.unready.length ? `Starting now takes ${listed(moves.unready)} in as they are.` : `Then: ${game} starts on a short countdown.`
     return { ...base, eyebrow: 'Now · the title card is up', headline, sub, then, plate }

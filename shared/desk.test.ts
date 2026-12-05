@@ -186,6 +186,17 @@ test('desk: the scores beat is named above the go and its end is the one clock, 
   assert.equal(card(end).eyebrow, 'Now · the title card is up')
 })
 
+test('desk now: under autoplay a waiting match says whether the box or Space starts it', () => {
+  const s = room()
+  s.autoplay.on = true
+  s.minigame = waiting('bow')
+  assert.equal(nowOf(s).sub, 'This match starts on Space, not by itself.')
+  s.autoMatch = 'm'
+  assert.equal(nowOf(s).sub, 'The box starts it once everyone is ready, or after a minute.')
+  s.autoplay.on = false
+  assert.equal(nowOf(s).sub, '')
+})
+
 test('desk now: judging names who answers, the answer, what was heard, and who Wrong reopens for', () => {
   const s = room()
   third(s)

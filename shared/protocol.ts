@@ -602,6 +602,7 @@ export type State = {
   arrival?: Arrival
   night?: Night
   scoresBeat?: ScoresBeat
+  autoMatch?: string
   desk?: DeskView
 }
 

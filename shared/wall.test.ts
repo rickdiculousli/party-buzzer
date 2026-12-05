@@ -1027,10 +1027,13 @@ test('the title card says what it waits for, and never the host while the night 
   const ready = night(1)
   ready.autoplay.on = true
   ready.minigame = match('tug')
-  assert.deepEqual([titleCardOf(ready)?.game, titleCardOf(ready)?.waits], ['tug', 'Starts when everyone is ready'])
+  assert.deepEqual([titleCardOf(ready)?.game, titleCardOf(ready)?.waits], ['tug', 'Waiting for the host to start'], 'the host opened the block\'s match by hand, so the box does not start it')
+  ready.autoMatch = 'm'
+  assert.equal(titleCardOf(ready)?.waits, 'Starts when everyone is ready', 'the box opened it')
   ready.autoplay.on = false
   assert.equal(titleCardOf(ready)?.waits, 'Waiting for the host to start')
   ready.autoplay.on = true
+  ready.autoMatch = 'older'
   ready.minigame = match('bow')
   assert.deepEqual([titleCardOf(ready)?.game, titleCardOf(ready)?.place, titleCardOf(ready)?.waits], ['bow', 'only', 'Waiting for the host to start'], 'a match opened by hand is not the block, so the night does not start it')
 })
