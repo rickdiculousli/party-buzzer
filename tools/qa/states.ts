@@ -35,7 +35,7 @@ const size = (surface: string) => {
 }
 mkdirSync(join(out, name), { recursive: true })
 
-const vite = spawn('npx', ['vite', '--config', 'vite.review.config.ts', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { cwd: ROOT, env: { ...process.env, BROWSER: 'none' }, stdio: 'ignore' })
+const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--config', 'vite.review.config.ts', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { cwd: ROOT, env: { ...process.env, BROWSER: 'none' }, stdio: 'ignore' })
 const base = `http://127.0.0.1:${PORT}`
 try {
   for (let i = 0; ; i++) {
