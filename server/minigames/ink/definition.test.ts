@@ -116,7 +116,7 @@ test('the game is finished once over', () => {
   assert.equal(ink.finished!(world), true)
 })
 
-test('host rows: the side whose turn it is stands first, every row plain, and a guesser who has voted is marked; the headline counts the votes', () => {
+test('host rows: the side whose turn it is stands first, no row lit, each writer tagged, and a guesser who has voted is marked; the headline counts the votes', () => {
   const { ink, world } = setup()
   const w = world as InkWorld
   const look = () => ink.hostRows!(world, clock).map((row) => [row.players[0], row.word])
