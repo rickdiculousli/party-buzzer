@@ -51,5 +51,6 @@ export type InkWorld = {
   voteSeq: number
   live: Record<PlayerId, InkPoint[]>
   undoable: { team: InkTeamName; row: number; player: PlayerId } | null
+  miss: { team: InkTeamName; row: number; holder: PlayerId; tick: number } | null
   inkOps: Record<PlayerId, number>
 }
