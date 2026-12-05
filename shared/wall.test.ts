@@ -1024,7 +1024,7 @@ test('the title card says what it waits for, and never the host while the night 
 })
 
 function match(id: NonNullable<State['minigame']>['id'], ready: string[] = []): State['minigame'] {
-  return { id, matchId: 'm', phase: 'ready', options: { durationSec: 30, seed: 1, value: 300 }, participants: [], lobby: { teams: {}, volunteers: [], ready } }
+  return { id, matchId: 'm', phase: 'ready', options: { durationSec: 30, seed: 1, value: 300 }, participants: [], lobby: { teams: {}, volunteers: [], ready }, ...(id === 'tug' && { stakes: '300 points to each winner' }) }
 }
 
 test('a match waiting on Ready shows the title card on every surface, with or without a setlist', () => {
@@ -1091,14 +1091,15 @@ test('the cast groups by the match sides, else by team, else everyone in join or
   assert.deepEqual(titleCardOf(sided)?.cast.map((g) => [g.name, g.color, g.members.map((m) => m.name)]), [['Red', 'var(--id-2)', ['Ada']], ['Blue', 'var(--id-3)', ['Bo']]])
 })
 
-test('the stakes line comes from the block or the match options', () => {
+test('the stakes line is the one the block or the waiting match carries', () => {
   assert.equal(titleCardOf(night(3))?.stakes, '1 question')
-  assert.equal(titleCardOf(night(1))?.stakes, '100 points to each winner', 'tug at its default value')
   const s = night(1)
   s.setlist!.blocks[1] = { game: 'tug', options: { value: 0 }, count: 1 }
   assert.equal(titleCardOf(s)?.stakes, null, 'a match that pays nothing has no stakes line')
-  s.setlist!.blocks[1] = { game: 'bow', options: {}, count: 1 }
+  s.setlist!.blocks[1] = { game: 'bow', options: {}, count: 1, stakes: '10 to 30 points a hit' }
   assert.equal(titleCardOf(s)?.stakes, '10 to 30 points a hit')
+  s.minigame = { ...match('bow')!, stakes: 'from the match' }
+  assert.equal(titleCardOf(s)?.stakes, 'from the match', 'a waiting match states its own')
 })
 
 function beaten(scores: Record<string, number>, gains: Record<string, number>, winners: { key: string; name: string }[] = []): State {

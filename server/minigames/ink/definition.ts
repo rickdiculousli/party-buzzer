@@ -5,7 +5,7 @@ import { lobbyStartable, teamMembers } from '../../../shared/legality.ts'
 import { INK_CARDS_PATH, INK_SAMPLE_PATH, loadInkDeck, type InkCards } from './cards.ts'
 import { TEAMS, type InkStep, type InkWorld } from './types.ts'
 import {
-  applyInk, createInkWorld, inkFinished, inkResults, inkTarget, peekTargets, roleOf,
+  INK_WIN_POINTS, applyInk, createInkWorld, inkFinished, inkResults, inkTarget, peekTargets, roleOf,
 } from './world.ts'
 
 const STEP_MS = 50
@@ -104,6 +104,7 @@ export function makeInk(load: () => InkCards | string, rand: () => number = Math
   return {
     stepMs: STEP_MS,
     untimed: true,
+    stakes: () => `${INK_WIN_POINTS} ${INK_WIN_POINTS === 1 ? 'point' : 'points'} to each on the winning team`,
     prepare() {
       const loaded = load()
       if (typeof loaded === 'string') return 'ink-cards'

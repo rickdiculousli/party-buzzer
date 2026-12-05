@@ -135,6 +135,7 @@ export type SetlistBlock = {
   pack?: string
   value?: number
   duel?: string
+  stakes?: string
 }
 
 export type SetlistState = {
@@ -300,6 +301,7 @@ export type MinigameState = {
   results?: MinigameResult[]
   crews?: TankCrew[]
   sides?: MinigameSide[]
+  stakes?: string
   lobby?: MinigameLobby
   checkpoint?: MinigameCheckpoint
   status?: HostStatusLine[]

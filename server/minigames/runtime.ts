@@ -67,9 +67,11 @@ export class MinigameRuntime {
         seed: numberOption(action.options.seed, Math.floor(this.now()), 0, 2_147_483_647),
       }
       this.resetTransient()
+      const stakes = MINIGAMES[action.id].stakes?.(options)
       this.state.minigame = {
         id: action.id, matchId: randomUUID(), phase: 'ready', options, participants: [],
         lobby: { teams: {}, volunteers: [], ready: [] },
+        ...(stakes ? { stakes } : {}),
       }
       this.refreshSides()
       return { status: 'applied' }

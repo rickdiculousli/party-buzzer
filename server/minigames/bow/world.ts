@@ -156,6 +156,7 @@ function surfaceHit(world: BowWorld, start: Vec2, velocity: Vec2, seconds: numbe
   return first
 }
 
+export const BOW_HIT = { bull: 30, inner: 20, outer: 10 }
 const lexical = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0
 
 function lodge(world: BowWorld, arrow: BowArrow, hit: SurfaceHit): void {
@@ -165,7 +166,7 @@ function lodge(world: BowWorld, arrow: BowArrow, hit: SurfaceHit): void {
     const miss = speed === 0 ? Math.hypot(center.x - arrow.position.x, center.y - arrow.position.y)
       : Math.abs((center.x - arrow.position.x) * arrow.velocity.y
         - (center.y - arrow.position.y) * arrow.velocity.x) / speed
-    world.players[arrow.playerId].score += miss <= 0.28 * radius ? 30 : miss <= 0.62 * radius ? 20 : 10
+    world.players[arrow.playerId].score += miss <= 0.28 * radius ? BOW_HIT.bull : miss <= 0.62 * radius ? BOW_HIT.inner : BOW_HIT.outer
     arrow.targetId = id
     arrow.state = 'lodged-target'
   } else {

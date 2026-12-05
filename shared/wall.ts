@@ -3,7 +3,7 @@ import { milestoneFor, ordinal, setlistSpent } from './recap.ts'
 import { allPicked, pickers } from './choice.ts'
 import { allGuessed, formatNumber, lineScale, placeOn } from './closest.ts'
 import { closestOff, placed, revealHeldAt, sharedPlace } from './scoring.ts'
-import { arrivalPresentation, blockCopy, blockStakes, introductionFor, minigameStakes, titleWaits, type ArrivalPresentation, type IntroductionCopy } from './arrival.ts'
+import { arrivalPresentation, blockCopy, blockStakes, introductionFor, titleWaits, type ArrivalPresentation, type IntroductionCopy } from './arrival.ts'
 import { isMinigameId, type Award, type Player, type ScoresBeat, type State } from './protocol.ts'
 import { readyAsked } from './legality.ts'
 
@@ -683,7 +683,7 @@ function titleCard(state: State, blockAt: number | null, blocking: boolean): Tit
   return {
     game, title, goal, phone,
     place: blockAt === null ? 'only' : blockAt > 0 ? 'next' : 'first',
-    stakes: ready ? minigameStakes(ready.id, ready.options) : block ? blockStakes(state, block) : null,
+    stakes: ready ? ready.stakes ?? null : block ? blockStakes(state, block) : null,
     running: s ? s.blocks.map((b, i) => ({ title: introductionFor(b.game).title, state: i < s.at ? 'done' : i === s.at ? 'now' : 'ahead' })) : null,
     cast: castOf(state),
     ready: readyAsked(state) ? readyCount(state, ready?.lobby?.ready ?? []) : null,

@@ -8,6 +8,7 @@ import { duelOnArm, duelOnWrong, duelRule, resolveDuel, seatDuel } from './duel.
 import { advanceSetlist, applySetup, enterBlock, introduceBlock, sanitizeBlocks } from './setlist.ts'
 import { refuses } from '../shared/legality.ts'
 import { persistedSnapshot } from './snapshot.ts'
+import { stakesOf } from './minigames/registry.ts'
 import { bump, closestAwards, closestOff, leaderValue, resumeReveal, scoreKey } from '../shared/scoring.ts'
 import { arrivalBlocksPlay, endLobby } from '../shared/arrival.ts'
 import { HUE_ORDER, nextHue } from '../shared/hues.ts'
@@ -498,6 +499,11 @@ export function loadState(path: string): State {
       }
     }
     if (loaded.minigame?.lobby) loaded.minigame.lobby.ready ??= []
+    if (loaded.minigame && isMinigameId(loaded.minigame.id)) {
+      const stakes = stakesOf(loaded.minigame.id, loaded.minigame.options ?? {})
+      if (stakes) loaded.minigame.stakes = stakes
+      else delete loaded.minigame.stakes
+    }
     delete loaded.duel
     delete loaded.round.buzzable
     delete loaded.arrival

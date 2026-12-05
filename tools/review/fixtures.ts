@@ -1,5 +1,6 @@
 import { Hub } from '../../server/hub.ts'
 import { newState } from '../../server/state.ts'
+import { stakesOf } from '../../server/minigames/registry.ts'
 import type { Conn } from '../../server/hub.ts'
 import type { State } from '../../shared/protocol.ts'
 import { closestAwards } from '../../shared/scoring.ts'
@@ -245,11 +246,15 @@ export function makeReviewScenarios(): ReviewScenario[] {
   tied.round.phase = 'IDLE'
   tied.scores = Object.fromEntries(CROWD.map(([id]) => [id, tied.round.paid?.[id] ?? 0]))
 
+  const withStakes = (session: MinigameState): MinigameState => {
+    const stakes = stakesOf(session.id, session.options)
+    return stakes ? { ...session, stakes } : session
+  }
   const inkState = (phase: 'ready' | 'playing', names: Record<string, string> = {}) => {
     const state = base()
     state.players = INK_PLAYERS.map((player) => ({ ...player, name: names[player.id] ?? player.name }))
     state.scores = Object.fromEntries(INK_PLAYERS.map((player) => [player.id, 0]))
-    state.minigame = inkSession(phase)
+    state.minigame = withStakes(inkSession(phase))
     return state
   }
   const ink = (id: string, label: string, reach: (game: InkGame) => void, names?: Record<string, string>): ReviewScenario => {
@@ -327,13 +332,13 @@ export function makeReviewScenarios(): ReviewScenario[] {
       ...(id === 'poker' ? { points: 0, place: i + 1 } : { points: id === 'tug' ? (i % 2 ? 0 : 100) : 900 - i * 110 }),
     }))
     state.scores = Object.fromEntries(EIGHT.map((p) => [p.id, phase === 'results' ? results.find((r) => r.playerId === p.id)!.points : 0]))
-    state.minigame = {
+    state.minigame = withStakes({
       id, matchId: `review-${id}`, phase,
       options: { durationSec: id === 'poker' ? 0 : 40, seed: 7, ...Object.fromEntries(MINIGAME_OPTIONS[id].map((o) => [o.key, o.default])) },
       participants: EIGHT.map((p) => p.id),
       lobby: { teams: {}, volunteers: [], ready: [] },
       ...(phase === 'results' ? { results } : {}),
-    }
+    })
     return state
   }
   const matchScenarios = (['bow', 'tank', 'tug', 'poker'] as const).flatMap((id) => [
@@ -509,18 +514,21 @@ export function makeReviewScenarios(): ReviewScenario[] {
     return state
   }
   const ready = (state: State, id: MinigameState['id'], sides: MinigameState['sides'], readied: string[]) => {
-    state.minigame = {
+    state.minigame = withStakes({
       id, matchId: `review-title-${id}`, phase: 'ready',
       options: { durationSec: id === 'poker' ? 0 : 40, seed: 7, ...Object.fromEntries(MINIGAME_OPTIONS[id].map((o) => [o.key, o.default])), ...(id === 'tug' && { value: 700 }) },
       participants: state.players.map((p) => p.id),
       lobby: { teams: {}, volunteers: [], ready: readied },
       ...(sides && { sides }),
-    }
+    })
     return state
   }
   const phonesOf = (scenario: ReviewScenario, ...ids: string[]): ReviewScenario => ({ ...scenario, phones: scenario.phones.filter((p) => ids.includes(p.playerId)) })
   const quiz = (count: number, game = 'trivia'): SetlistBlock => ({ game, options: {}, count, value: 400 })
-  const match = (game: string, options: Record<string, number> = {}): SetlistBlock => ({ game, options, count: 1 })
+  const match = (game: MinigameState['id'], options: Record<string, number> = {}): SetlistBlock => {
+    const stakes = stakesOf(game, options)
+    return { game, options, count: 1, ...(stakes && { stakes }) }
+  }
   const titleQuiz = titled(base().players, [quiz(3), match('tug', { value: 700 }), match('bow'), quiz(2)], 0)
   const CAST_SIX = cast(['Rick', 'Ada', 'Bo', 'Cy', 'Nia', 'Zed'])
   const titleTug = ready(titled(CAST_SIX, [quiz(2), match('tug', { value: 700 }), match('bow'), quiz(1)], 1), 'tug', [

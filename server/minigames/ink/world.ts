@@ -10,6 +10,7 @@ import {
 const OK: Outcome = { status: 'accepted' }
 const NO: Outcome = { status: 'refused', reason: 'not-allowed' }
 
+export const INK_WIN_POINTS = 1
 export const otherTeam = (team: InkTeamName): InkTeamName => team === 'sun' ? 'moon' : 'sun'
 
 const emptyRow = (): InkRow => ({ kind: null, strokes: [], letters: [], strikes: [], ended: false })
@@ -305,5 +306,5 @@ export const inkFinished = (w: InkWorld) => w.step.at === 'over'
 export function inkResults(w: InkWorld): MinigameResult[] {
   if (w.step.at !== 'over' || !w.step.winner) return []
   const { writer, guessers } = w.roster[w.step.winner]
-  return [writer, ...guessers].map((playerId) => ({ playerId, points: 1, shots: 0 }))
+  return [writer, ...guessers].map((playerId) => ({ playerId, points: INK_WIN_POINTS, shots: 0 }))
 }

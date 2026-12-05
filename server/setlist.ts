@@ -3,6 +3,7 @@ import type { SetlistBlock, HostAction, State } from '../shared/protocol.ts'
 import { isMinigameId } from '../shared/protocol.ts'
 import { blockGains, matchWinners, setlistSpent, type BlockEnd } from '../shared/recap.ts'
 import { scoresStill } from '../shared/wall.ts'
+import { stakesOf } from './minigames/registry.ts'
 
 export type Apply = (action: HostAction) => void
 
@@ -96,6 +97,8 @@ export function sanitizeBlocks(
     }
     if (isMinigameId(b.game)) {
       block.count = 1
+      const stakes = stakesOf(b.game, block.options)
+      if (stakes) block.stakes = stakes
       out.push(block)
       continue
     }

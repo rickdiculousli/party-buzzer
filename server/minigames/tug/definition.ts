@@ -12,6 +12,7 @@ const shared = (world: TugWorld, clock: Clock) => ({
 
 export const tug: MinigameDefinition<TugWorld> = {
   stepMs: TUG_STEP_MS,
+  stakes: (options) => (options.value > 0 ? `${options.value} points to each winner` : null),
   create: (_seed, participants, options, _lobby, room = { grouping: 'solo', players: [], teams: [], scores: {} }) => ({
     world: createTugWorld({ participants, room, durationSec: options.durationSec, value: options.value }),
   }),

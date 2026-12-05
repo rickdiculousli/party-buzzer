@@ -442,7 +442,8 @@ test('the host gets a host frame of rows while a phone still gets its own frame'
 
 test('a tug meter rides only the host frame', () => {
   const r = rig()
-  r.runtime.host({ a: 'prepareMinigame', id: 'tug', options: { seed: 7 } })
+  r.runtime.host({ a: 'prepareMinigame', id: 'tug', options: { seed: 7, value: 9999 } })
+  assert.equal(r.state.minigame?.stakes, '1000 points to each winner', 'a waiting match states its stakes from its clamped options')
   r.runtime.host({ a: 'startMinigame' })
   const host = r.runtime.frameFor('host')
   assert.ok(host?.role === 'host' && host.meter)

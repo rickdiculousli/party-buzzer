@@ -261,6 +261,13 @@ sides from the same seed and players: Tug's two sides, Tank's crews with
 driver and gunner, Ink's Sun and Moon plus whoever is still picking, and
 Poker's seat order. Bow and Sketch have none.
 
+A definition may also state its `stakes`: one line saying what a match pays,
+built from its own scoring constants and its clamped options. The server
+stamps the line where a title card can read it without the registry:
+`sanitizeBlocks` on a minigame's setlist block, and prepare (and a load from
+disk) on `state.minigame`. Poker states none, and Tug states none at a value
+of zero.
+
 Each minigame's host-settable options are `MINIGAME_OPTIONS` in
 `shared/protocol.ts`, the same `OptionSpec` schema the modes ship: the runtime
 sanitizes `prepareMinigame` against it and the host renders its form from it.

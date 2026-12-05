@@ -3,7 +3,7 @@ import { mulberry32 } from '../../../shared/random.ts'
 import type { Clock, MinigameDefinition } from '../definition.ts'
 import { encodeCover } from './cover.ts'
 import { TANK_FIELD, TANK_STEP_MS, type Tank, type TankWorld, type Weapon } from './types.ts'
-import { applyTankInput, createTankWorld, formCrews, stepTank, tankOf, tankResults } from './world.ts'
+import { DEFAULT_TANK_CONFIG, applyTankInput, createTankWorld, formCrews, stepTank, tankOf, tankResults } from './world.ts'
 
 const FULL_COVER_EVERY_TICKS = 60
 const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n)
@@ -30,6 +30,7 @@ const crewSide = (crew: TankCrew, i: number): MinigameSide => ({
 
 export const tank: MinigameDefinition<TankWorld> = {
   stepMs: TANK_STEP_MS,
+  stakes: () => `Points for damage dealt, ${DEFAULT_TANK_CONFIG.killPoints} a kill`,
   create(seed, participants, options) {
     const crews = crewsFor(seed, participants)
     return { world: createTankWorld({ seed, crews, config: { ceaseFireMs: options.durationSec * 1_000 } }), crews }
