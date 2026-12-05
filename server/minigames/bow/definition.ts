@@ -36,15 +36,20 @@ export const bow: MinigameDefinition<BowWorld> = {
   boardFrame: (world, clock) => ({
     field: BOW_FIELD,
     targets: world.targets.map((target) => ({ ...target, center: { ...target.center } })),
-    players: Object.values(world.players).map((player) => projectPlayer(player, clock)),
+    players: Object.values(world.players).map((player) => ({
+      ...projectPlayer(player, clock),
+      ...(player.aim.tension > 0 ? { arc: sampleBowTrajectory(world, player.id, 12, 2).map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })) } : {}),
+    })),
     arrows: world.arrows.map((arrow) => ({
       id: arrow.id, playerId: arrow.playerId, position: { ...arrow.position }, angle: arrow.angle,
-      state: arrow.state, tailKick: arrow.tailKick,
+      state: arrow.state, tailKick: arrow.tailKick, knocks: arrow.knocks,
+      ...(arrow.state === 'lodged-target' ? { hit: { target: arrow.targetId!, points: arrow.points! } } : {}),
     })),
   }),
   playerFrame(world, playerId, clock) {
     if (!Object.hasOwn(world.players, playerId)) return null
-    return { player: projectPlayer(world.players[playerId], clock), trajectory: sampleBowTrajectory(world, playerId, 18) }
+    const player = world.players[playerId]
+    return { player: { ...projectPlayer(player, clock), hits: player.hits, misses: player.misses } }
   },
   results: bowResults,
   hostStatus(world) {

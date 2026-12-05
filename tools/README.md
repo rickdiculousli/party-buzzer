@@ -2010,6 +2010,52 @@ The lobby is always shot. Unlike the tour, `--only` chooses what plays. It
 exits 1 if any page logged an error. Like the tour, it shows order and rough
 length, not sound, haptics or a dropped frame.
 
+## tools/qa/arcade.ts
+
+One action minigame (Bow, Tank battle or Tug of war) played on the real
+surfaces and shot at every state, for a critic who cannot sit in the room.
+
+  node tools/qa/arcade.ts bow                       # into .qa/arcade/bow/
+  node tools/qa/arcade.ts tank --seconds 30 --out .qa/tank
+  node tools/qa/arcade.ts tug --night --seconds 12  # the same game as a setlist block under autoplay
+  node tools/qa/arcade.ts bow --dist cache/dist     # serve a build made earlier
+
+It empties `--out` before it shoots, so it refuses a folder outside `.qa/` and
+`cache/` that holds anything but an earlier capture of its own. When it exits,
+also on a failed build or step or an interrupt, its temp build folder is
+removed and its bots, browser and server stop.
+
+Builds the client into a private directory (`--dist` serves one built
+earlier; give Vite an absolute `--outDir`, since its root is `client/`),
+starts its own server on a spare port with a throwaway state file and opens
+two boards (1920x1080, 1280x720), two phones that join as players (390x844,
+360x640) and a host desk. It shoots ready, then runs the game's `sim-*` bots
+for one match against that server and shoots the countdown, play, the last
+seconds, results and the return to the quiz. Meanwhile it drives the phones'
+own controls with a pointer (a draw to full tension, past the side limit and
+a release; the wheel, drive and both weapons; taps on the rope), shoots each
+stage, and joins a third phone mid-match for the spectator's view. In Tank it
+also shoots a phone and the board the moment that phone's tank is killed.
+In Bow each scripted draw's release is recorded from its phone about every
+60 ms (`rec-play-release/` and the like), and the small phone then looses six
+quick shots; in Tug of war it taps on for a few more seconds. A stage that would start after the
+match has ended is skipped with a line in the log instead of failing the run.
+
+`rec-match/` holds the big board recorded about every 100 ms through the
+match, named by millisecond, with `frames.json` giving the game's state at
+each frame (scores, hit points, the flag) and the board's light (`data-light`),
+so the frames around a hit, a kill or a lead change can be found by number
+instead of by eye. Each still's line in the log carries the light too.
+
+`--night` plays the game as the first block of a two-block setlist with
+autoplay on, with no sim: the introduction, the Ready bar, the ready count,
+the match, results, and the next block's introduction. The big board is recorded
+through it into `rec-night/`.
+
+Tank phones are shot as the portrait screen shows them; a sheet frame's
+`rotate` turns them upright. Sound, haptics and feel under a thumb are not captured, and the
+pointer is a mouse, so multi-touch (steering while firing) is not exercised.
+
 ## tools/qa/sheet.ts
 
 Captioned contact sheets from screenshots already on disk.
@@ -2017,11 +2063,13 @@ Captioned contact sheets from screenshots already on disk.
   node tools/qa/sheet.ts --spec cache/desk/sheets.json
 
 The spec is a list of sheets: `{ "out", "title", "cols", "width", "frames" }`,
-each frame `{ "img", "caption", "inset", "fold" }`. Paths resolve from the
+each frame `{ "img", "caption", "inset", "fold", "rotate" }`. Paths resolve from the
 spec file's directory. `cols` defaults to 2 and `width` to 2000 px; six frames
 of a desk at two columns stay readable. `fold` draws a dashed line at that
 pixel row of a whole-page shot, to show what a window of that height cuts off;
 `inset` lays a second image over the frame's bottom-right corner.
+`rotate` is 90 or -90 and turns a frame shot sideways, such as a Tank phone,
+upright.
 `night.ts` imports `contactSheet` for its films.
 
 ## tools/qa/poker-tour.ts

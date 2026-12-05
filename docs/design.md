@@ -205,6 +205,7 @@ opaque block of `--stage`.
 | Token | Hex | Use |
 |---|---|---|
 | `--chalk` | `#f5f0e6` | Anything being read now. Warm white, so it belongs to the set. |
+| `--chalk-rest` | `--chalk` 62% into `--stage` | Text that rests under the subject: read when wanted, never where the eye enters. Unlit plate scores, a match clock that is not yet news. |
 | `--dim` | `#8a8073` | Eyebrows, chips, hints, anything not being read now. |
 
 ### Signal — warm carries drama
@@ -2456,6 +2457,193 @@ running down the scores does not end on it. Tug of war draws its rope as a dampe
 server's flag, and the verdict, the swing cues and a win at the mark follow the
 drawn flag, never the frame, so sound and crossing are one event.
 
+**An action match shares one frame.** Bow, Tank battle and Tug of war put
+the game's name small at the top left and the clock at the top right
+(`MatchClock` in `client/MatchClock.tsx`): the seconds left in display type,
+shown only while the match plays, with `stamp` as play starts. Its strength
+rises in four steps. At rest it is `--chalk-rest`, so the field, not the
+corner, is where the eye enters. The last ten seconds turn it full chalk. The
+last five also grow the numeral and pop it once a second to a `tick`, and each
+of those ticks pulses the game's own light once (`.match-pulse`, keyed by
+`lastSecond`, opacity only): Bow's floor strip warms, Tug of war's two marks
+glow and Tank battle's timber rim catches the lamp, so the field builds with
+the clock; reduced motion shows no pulse. At zero
+it goes out to `--dim` without a pop. Before play, the count (`MatchCount`) is one huge chalk numeral on the
+field, popping each second. Tug of war hides the clock once a
+side is decided, and its result names the winning side and lists each side's
+players with no points: what the night gained is counted at the scores beat.
+When nobody scored there is no place and no brass: the Bow wall lists the
+archers without places under the line "No hits", a Bow phone reads "No hits"
+in chalk, and Tank battle and a level Tug of war pull read "Draw".
+
+**Bow is a gallery.** The field and a plate band under it keep one shape
+(1600 by 1010) and scale whole into whatever box the board gives them. A rail
+runs along the top and the floor and a post stands at each side, where a wide
+shot sticks; targets hang on wires from the top rail. A face shows only the zones that score: a chalk ring (10), a dark
+inner ring (20) and a brass bull (30). Each archer's bow stands on the floor,
+drawn in their colour, its limbs bending and its string following the draw,
+with a chalk arrow nocked that fades while the bow reloads. An arrow in the
+air carries its archer's colour on the shaft and a chalk head; an arrow that
+scored stays in the ring it scored, and a landed arrow dims once its moment
+has passed, so the fresh hit stands out. Under each bow a plate (`.bow-plate`) carries the
+archer's name in their colour over the live score, with a colour edge on top.
+Every archer sharing the top score above zero leads, so a tie lights every
+tied plate. Scores sit a step under full chalk (`--chalk-rest`), so the plates
+that are lit are the brightest things in the band.
+
+The gallery has no rig: its picture is an archery gallery in the dark, and its
+light is its own ([Each game is its own world](#each-game-is-its-own-world)).
+A target flashes when it is hit, and each leader's plate is lit: its face is
+the archer's colour darkened toward a neutral black, so it keeps the hue of
+their bow, line and stamp, and it glows at its edge, its name and score turn
+full chalk and it wears a brass edge.
+
+Every board event comes from `bowEvents`, and each is drawn where it
+happened:
+
+- **A hit.** A stamp (`+20`) in the archer's colour pops just above the
+  target, clear of the arrow in its face, rises and fades in under a second; the target's face kicks along the arrow's
+  line, and the archer's plate takes the new score with a brief brass tint
+  that comes a quarter second after the hit, once the stamp has popped, so
+  the two changes follow each other along the eye's path.
+  A target that hangs too near the top rail for a stamp above it takes the
+  stamp at its side, the side nearer the middle of the field, so no stamp
+  crosses the rail, and stands a third of its height clear of the face.
+  Stamps that land on one target together stack straight above the first
+  while there are rows above it, then go down its side nearer the middle,
+  then its far side. No stamp sits nearer another target's centre than its
+  own, so a target crowded by its neighbours shows fewer. A target shows
+  three stamps at most: a hit past that inside the moment retires the
+  oldest. A stamp's dark outline fades before its colour, so a fading stamp
+  never reads as a dark shape on its halo. The target flashes: a halo in the archer's colour comes up behind
+  its face with the hit and fades with the stamp, larger for a bullseye.
+- **A bullseye.** The same, a larger stamp, small bright brass sparks that
+  leave the face at once, and the `award` cue.
+- **A new leader.** An archer who scores into the top, alone or level with
+  those already there, gets a soft line of light in their colour, with no
+  bright core and no head so it cannot pass for an arrow, grows from just
+  under the struck target down into their plate, passing behind the bow, and
+  then draws in after itself into the plate, the eye trace of [How a frame is read](#how-a-frame-is-read). The
+  line carries the score: while it travels, its archer's plate holds the
+  score it had and the plates already lit stay lit, so the lit plates are
+  always the top of the scores shown (`bowLit`). When the line lands the
+  plate takes the new score, squashes under it (`fx-squash`), lights and
+  `climb` plays, beside any plate already lit for a tie, and a plate whose
+  archer fell out of the top goes dark in the same instant. A leader who
+  pulls ahead alone gets no line: their plate stays lit as the others go
+  dark with the hit. Each archer who takes the top in the same frame gets
+  their own line in their colour, and each plate holds its old score until
+  its own line lands. A lead taken while lines are flying replaces them: the
+  old lines go out and their archers' plates take their scores at once, lit
+  if they still share the top. A line whose archer falls
+  out of the top before it lands goes out where it is, so no line ends on a
+  dark plate.
+- **An arc.** A drawn bow lays a dotted arc in its archer's colour along the
+  path its arrow would take, the dots shrinking and fading along it, the whole
+  arc stronger as the draw grows.
+- **A clank.** Arrows that knock, two in the air or one striking an arrow
+  that has landed, throw small chalk sparks where they meet; the landed arrow
+  wags about its tip.
+- **Time.** While the last arrows land after the clock runs out, "Time" is
+  called where the count stood, in its type at half its size, and pops once
+  (`fx-pop`). The bows drop to half strength, as do the halos of the hits that
+still land, and the arcs go; lit plates
+  stay lit, and arrows already in the air land and score as always. No cue
+  plays.
+
+Under reduced motion the stamp stands still, the target does not kick, and no
+sparks fly and no streak runs: the edge moves to the new leader at once and `climb` still plays.
+
+**Tank battle is a sand table.** A model battlefield seen from straight above
+in a dark room, under one lamp hung a little up and left of the table; it has
+no rig ([Each game is its own world](#each-game-is-its-own-world)). The field
+keeps its shape (1600 by 900) and its place on the wall through play.
+
+- **The table.** Packed sand, warm dark khaki with a fine grain, brightest in
+  a wide pool around the middle and falling off toward a dark timber rim. The
+  rim's top and left edges catch a thin line of light and throw a shadow onto
+  the sand inside them.
+- **One light.** Everything raised throws a short shadow down and to the
+  right. Cover is sandbag walls: a shadow, a dark side, a tan top with a lit
+  up-left edge, the top carrying the sand's grain at half strength. A blast bites the cover in 10-unit cells, and the drawing
+  follows the cells on the diagonal (`coverOutline` in `client/tank-board.ts`),
+  so a bitten wall reads as chewed, never as stairs.
+- **A tank is a model on a round base.** The base and hull are in the
+  driver's colour, the turret and barrel in the gunner's, with dashes along
+  the gunner's aim. The base's ring is the health gauge, full colour for the
+  health left; a small pointer on it shows where the driver is steering. A
+  dashed chalk ring stands outside the base while a respawned tank is safe;
+  a destroyed tank is a dark wreck on a scorch until it returns, with a faint
+  ring in the driver's colour where its base was. No names on the field.
+- **The plate rail.** Between the title and the clock, one plate per tank in
+  tank order, standing on the far rim: a top edge in the crew's two colours,
+  the names each in their player's colour, the score in chalk taking each
+  change with a brass tint. Every crew level on the top score above zero has
+  a lit plate, its face plainly the driver's colour, with a brass edge. The
+  lit plates are always the top of the scores shown, so a crew that drops off
+  the top goes dark in the frame the new leader's plate takes its score. A wrecked crew's plate
+  stands at half strength.
+- **The lamp.** It is low through the count-in, the numeral full chalk over
+  the table, and comes up as play starts. The count-in dims the sand, the
+  walls and the rim only: the tanks keep full strength, since those seconds
+  are when a player finds theirs.
+- **Time.** When the clock runs out the lamp drops to its count-in level and
+  "Time" stands in the count's place in full chalk while the last shells
+  land. Aim dashes and steering pointers go; shots in the air, bursts and a
+  kill's line still play and score. The ending follows once the last shell
+  has landed; after a last kill the plate's final score stands for most of a
+  second before the ending appears.
+
+Fire is the table's own light: warm, white-hot at the core and brass toward
+the edge, never a player's colour, landing on the sand, walls and tanks around
+it. A player's colour marks whose event it is: the ring, the stamp, the line
+of light and the plate. Each board event is drawn where it happened:
+
+- **A cannon shot.** A short warm flash at the barrel's tip with a small pool
+  on the sand under it; the shell is a bright dot trailing a fading tail.
+- **Machine-gun fire.** Each round is a bright head with a long fading tail.
+  While the gun fires its muzzle holds one small steady glow and the gunner's
+  aim dashes stand down, so a burst reads as rounds in flight, never as a
+  dashed line, and the table never flashes.
+- **A cannon burst.** A white-hot core at the point, a soft pool of warm light
+  out to twice the blast's reach that is brightest at once and fades evenly
+  over about half a second, lying only on the sand inside the rim; sparks
+  that are small points thrown wide, gone in about a third of a second and
+  never past the rim;
+  and a dark scorch on the sand that fades over about five seconds. A burst near one still fading restarts that pool rather
+  than stacking a second. Where it bites a wall, the missing cells are the
+  mark. A machine-gun round lands as a small spark, without a pool.
+- **A kill.** A larger burst of sparks opens from the wreck, a ring of light
+  in the scorer's driver colour opens once from just outside the wreck's base
+  ring, so the wreck never wears the scorer's colour, and a stamp in that colour
+  with the killing shot's whole gain from that tank, its damage and the kill's
+  points (`+80` for a 30-point hit that kills), pops above it (below it near the top rim), holds, rises and fades. About
+  150 ms later a soft line in the scorer's driver colour, with no bright core
+  and no head, grows from just outside the wreck's ring, clear of the stamp,
+  to the bottom edge of their plate and lands within about 450 ms of the
+  kill. The line carries exactly the stamp's points: while it travels the
+  plate shows the score less the points still in the air, so one shot moves
+  the plate once, by the stamp's number. In the frame the line
+  lands the plate takes those points, squashes and, if that puts the crew on
+  top, lights; the line then draws in after itself into the plate. A line
+  whose crew is not on top still delivers the score. Two kills by one crew
+  run two lines, each bringing its own points. A tank that destroys itself
+  gets the burst and the wreck, no stamp or line.
+- **Damage.** Points for a hit that does not kill reach the plate with the
+  brass tint alone.
+- **The ending.** The table stays, the lamp low and the tanks gone. Over the
+  middle the call names the winning crew in their colours with "win" in chalk
+  ("Rex & Ivy win", "Ivo wins" for a solo tank); a shared top score is "Draw"
+  over the tied crews' names, and a scoreless match is "Draw" alone. Under it
+  each crew has one row, place, names and points, equal points sharing a
+  place; the first place stays at full strength and the rest step down. The
+  call and the list sit on near-black ground that fades out at its edges, so
+  no wall shows through a glyph and the table still shows around them.
+
+Under reduced motion the stamp stands still, no light or sparks fly and no
+line runs: the plate takes the score and the lead at once, and the scorch
+stands until it goes.
+
 The `groove` bed plays from the board while the room is gathering: on the
 welcome screen, in the lobby and over an introduction (`groovesAt`), and while
 a minigame sits ready. It is as full as the room, reaching the whole pattern at
@@ -2986,6 +3174,52 @@ gets the long side. Sketch's guess field sits just under the drawing near the
 phone's middle, so the keyboard opens below it; a phone that shrinks for its
 keyboard shrinks the drawing, never the field.
 
+**The Bow phone is a bow.** It is drawn in your colour at your phone's size,
+and a touch anywhere on it takes the string: the nock follows your thumb, the
+limbs bend and the string follows the nock. The draw ticks through detents
+that close up toward full draw, and a hard stop (`stop`) meets the thumb at
+full draw and at the side limit. The nocked arrow is dim while the draw is too
+short to shoot, chalk once it will, and its head glows brass at full draw.
+Let go short and the bow eases back upright with a small tick, the arrow
+still on it, and the top line reads "Draw further back" in the verdict's
+face and chalk, a step smaller than a result, for about a second;
+let go past it and the arrow flies off along its line (`loose`) while the
+string snaps back; the bow holds its aim for a tenth of a second as the arrow
+leaves, then stands upright and empty. The bow stays empty
+until the shot's verdict has cleared or the next touch, so a shot never looks
+like a draw that was cancelled. The ring at the nock is full chalk while the
+bow can be drawn, and the whole bow dims to half when it cannot; the arrow on
+the string says whether a release will shoot. A release with no arrow on the
+string, while the bow reloads or after time is up, lets the string down: the
+limbs ease back and no arrow flies. The verdict
+lands where the arrow left
+the screen, in the top line of the instruction block, for about a second: a
+hit pops the points it paid ("+20", brass, a size step larger than a miss)
+over a wash of your colour with the `award` haptic, a miss reads "Miss" in
+chalk, with no brass and no wash, and a light tick. The second
+line says where your bow stands on the board ("Your bow: 3rd from the left",
+"in the middle") beside a swatch of your colour.
+
+**Every action phone waits and ends in the same words.** The instruction
+block's top line comes from `client/match-words.ts` before play: "Tap Ready
+when you are set", "Waiting for the others" or "The host starts the match" at
+ready, "Starts in 3" through the count. A phone that is not in the match reads
+"Watching this match" over "You play the next one", which the Bow phone
+centres on its screen. At the end each phone
+shows `MatchResult`: its place in the field ("2nd of 8", a Tank crew placed
+as one), brass for the winner, or Tug of war's verdict ("Red wins") in the
+side's colour, with the match's points under it as a total ("100 points": a
+total wears no plus sign) or "No points this match". A Tug of war phone
+with no frame at results still shows its side's result, never a place: the
+winning team's name in its colour when that is known, otherwise "Your side
+wins" or "Your side lost the pull", and "Draw" for a level pull. A watcher reads "You watched this one", a step smaller than a
+place, and no points line.
+Through play and the results the bar on a Bow or Tank phone carries the
+match's own score, 0 before the first frame; a phone with no frame reads it
+from the results (a Tank crew's for either member), and the night's total
+returns with the scores beat. The Tug of war phone has no match score and
+shows the standing.
+
 ---
 
 ## 8. Writing
@@ -3100,6 +3334,10 @@ disagree, the code is what gets renamed.
 - **side / mark / flag** — Tug of war splits the room into two sides; a side
   wins when the flag passes its mark. A side is not a team: a teams grouping
   fills each side with whole teams.
+- **gallery / plate / arc / clank** — Bow's field is the gallery; a plate is
+  an archer's name and score under their bow; an arc is the dotted path a
+  drawn bow shows on the board; a clank is two arrows knocking. A plate is
+  not a standings row. "Time" is the gallery's call when the clock runs out.
 - **street / hand / table** — in Poker a street is one betting round (preflop,
   flop, turn, river), a hand is one deal to its pot, and the match is the whole
   tournament. The table is Poker's field. None of them is a round. Pressing the
