@@ -1224,7 +1224,7 @@ takes the gold light as a soft bloom behind its words, with no panel edge, and
 "After Tug of war" fades as a leader or tie call lands directly under it.
 
 A block that paid nothing plays `rows` then `call` only, and its call names
-the match's winner over "Standings unchanged". The winner's line is the largest type on the wall (0.6 of the beat's hero size, fitted to the wall's width), so the eye takes the win before the lit top row. About 1.3 s before the beat
+the match's winner over "Standings unchanged". The winner's line is the largest type on the wall (0.6 of the beat's hero size, fitted to the wall's width) and the rows under it are sized from the wall's width at 3.75vw, so a row name stays about two thirds of the line on every wall and the eye takes the win before the lit top row. "Standings unchanged" is full chalk, because it is the line that squares the winner above with the leader below. About 1.3 s before the beat
 ends the rows leave from last place to first (in two columns the right column goes before the left, so the last rows standing are the leaders and never two unrelated tops), the call stands alone, and the next moment
 takes the wall when the beat is over.
 
