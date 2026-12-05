@@ -5,8 +5,10 @@ import { FaceOff, Hero } from '../Board.tsx'
 import { Countdown } from '../Countdown.tsx'
 import { Burst } from '../fx.tsx'
 import { rigOf, Stage, useShake, type Rig } from '../Stage.tsx'
+import { TitleCard } from '../TitleCard.tsx'
 import type { MatchLight } from '../minigames.tsx'
-import type { Cast, Light } from '../../shared/wall.ts'
+import type { State } from '../../shared/protocol.ts'
+import type { Cast, Light, TitleCard as Card } from '../../shared/wall.ts'
 import type { Dial, Scenario } from './scenarios.tsx'
 
 const ms = (name: string, label: string, max: number): Dial => ({ var: name, label, min: 0, max, step: 10, unit: 'ms' })
@@ -24,7 +26,7 @@ const SWEEP: Dial[] = [
   ms('--rig-settle-dur', 'Settle', 3000),
 ]
 
-function Lit({ light, id, beams, flash = '', miss = '', above, mid, below, over }: {
+function Lit({ light, id, beams, flash = '', miss = '', above, mid, below, over, whole }: {
   light: Light
   id?: string
   beams?: Rig['beams']
@@ -34,6 +36,7 @@ function Lit({ light, id, beams, flash = '', miss = '', above, mid, below, over 
   mid?: ComponentChildren
   below?: ComponentChildren
   over?: ComponentChildren
+  whole?: ComponentChildren
 }) {
   const wall = useRef<HTMLElement>(null)
   useShake(wall, flash)
@@ -43,9 +46,11 @@ function Lit({ light, id, beams, flash = '', miss = '', above, mid, below, over 
       <Stage flash={flash} miss={miss} />
       <section ref={wall} class="board__wall">
         {over}
-        <div class="board__above">{above}</div>
-        <div class="board__mid">{mid}</div>
-        <div class="board__below">{below}</div>
+        {whole ?? (<>
+          <div class="board__above">{above}</div>
+          <div class="board__mid">{mid}</div>
+          <div class="board__below">{below}</div>
+        </>)}
       </section>
     </main>
   )
@@ -236,6 +241,28 @@ const ROSTER = [
   { name: 'Bo', id: 'var(--id-1)' },
   { name: 'Cy', id: 'var(--id-2)' },
 ]
+
+const CREW = ['Ada', 'Bo', 'Cy', 'Nia', 'Rick', 'Zed']
+const ROOM = { players: CREW.map((name, i) => ({ id: name.toLowerCase(), name, hue: i + 1, connected: true })), teams: [], grouping: 'solo' } as unknown as State
+
+function tug(ready: number): Card {
+  const member = (i: number) => ({ id: CREW[i].toLowerCase(), name: CREW[i], away: false, ready: i < ready })
+  return {
+    game: 'tug',
+    title: 'Tug of War',
+    goal: 'Tap faster than the other side to drag the rope over the line',
+    phone: 'Tap as fast as you can',
+    place: 'next',
+    stakes: '300 to each on the winning side',
+    running: [{ title: 'Trivia', state: 'done' }, { title: 'Tug of War', state: 'now' }, { title: 'Bow', state: 'ahead' }],
+    cast: [
+      { name: 'Red', color: 'var(--id-2)', members: [0, 2, 4].map(member) },
+      { name: 'Blue', color: 'var(--id-3)', members: [1, 3, 5].map(member) },
+    ],
+    ready: { count: ready, of: CREW.length },
+    waits: 'Starts when everyone is ready',
+  }
+}
 
 export const STAGE_SCENARIOS: Scenario[] = [
   {
@@ -541,5 +568,24 @@ export const STAGE_SCENARIOS: Scenario[] = [
     subject: '.board',
     dials: SETTLE,
     render: (lead) => <Aimed lit={lead ? { light: 'standby' } : SPOT('var(--id-8)')}><Easel on={false} /></Aimed>,
+  },
+  {
+    id: 'title-entrance',
+    family: 'Stage',
+    label: 'A block’s title card comes up',
+    note: 'The next block is Tug of War. The running order and eyebrow settle, the name lands letter by letter, then the cast rises side by side and the Ready count follows.',
+    subject: '.title-card',
+    dials: [ms('--title-name-at', 'Name lands', 1500), ms('--title-cast-at', 'Cast rises', 2000), ms('--title-cast-step', 'Cast step', 200)],
+    render: (lead) => <Lit light="house" whole={lead ? <div class="harness__ghost" /> : <TitleCard state={ROOM} card={tug(0)} live={false} />} />,
+  },
+  {
+    id: 'title-ready',
+    family: 'Stage',
+    label: 'A Ready light lands',
+    note: 'Three of six are ready on the Tug title card. Nia presses Ready: her plate fills in her colour with a pop, its lamp goes hot, one stamp sounds and the count turns to 4.',
+    subject: '.title-card__body',
+    dials: [ms('--fx-pop-dur', 'Pop', 1200)],
+    sound: 'stamp',
+    render: (lead) => <Lit light="house" whole={<TitleCard state={ROOM} card={tug(lead ? 3 : 4)} live={false} still />} />,
   },
 ]

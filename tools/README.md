@@ -1947,6 +1947,52 @@ tour's server). The reader has no voice off macOS, so `read` shows the desk
 with fragments arriving at once. Timing, sound and how the keys feel still need
 a person.
 
+## tools/qa/night.ts
+
+A scripted setlist night shot at its seams: the lobby, each block change, the
+door into every minigame, a phone that drops and returns, and the finale. The
+tour covers the quiz's question moments; this covers what sits between blocks.
+
+  npm run qa:night                                   # every part, into .qa/night/
+  npm run qa:night -- --only manual --out .qa/seams
+  npm run qa:night -- --board 1280x720 --phone 360x640
+  INK_SAMPLE=1 npm run qa:night -- --only doors      # Phantom Ink opens without a pack file
+
+It empties `--out` before it shoots, so it refuses a folder outside `.qa/` and
+`cache/` that holds anything but an earlier capture of its own. Its temp build
+folder is removed when it exits, also on a failed build or an interrupt.
+
+Builds and serves the way the tour does (`--no-build` serves `dist/`), then
+opens a board, a host desk and three phone pages beside three bot players. One
+phone's socket can be cut and restored, so each seam is also shot from a phone
+that was away for it. It writes numbered PNGs per surface
+(`14-tug-ready.board.png`, `14-tug-ready.rick.png`), and for each film both a
+contact sheet (`21-match-close.board.film.png`) and its frames as JPEGs in a
+folder of the same number (`21-match-close/board.01300.jpg`), so a frame can be
+placed on a sheet of your own.
+
+Parts, for `--only`:
+
+- `manual`: a host drives a setlist of quiz, Tug of war, Bow and quiz blocks.
+  A question and then a match each change the leader, and the night ends in a
+  finale, a recap page, a guest who joins after the end, and reloads of a phone
+  and of the board.
+  The close of the first quiz block and of the Tug of war are filmed for
+  nine seconds on the board and two phones, long enough to hold the scores
+  beat and the hand-over to what follows. The Tug film starts on the match's
+  result, and `match-open` films the title card giving way to the match.
+- `auto`: the same seams with autoplay on: the title cards, a film of the Tug
+  title card's entrance as the scores beat ends, a film of three Ready lights
+  landing one after another, the card with half the players ready, the last
+  Ready presses through to the countdown (`auto-match-open`), and a match that
+  closes itself, filmed through its scores beat into the next title card.
+- `doors`: with no setlist, each minigame's title card in turn. A minigame
+  that does not open is logged and skipped.
+
+The lobby is always shot. Unlike the tour, `--only` chooses what plays. It
+exits 1 if any page logged an error. Like the tour, it shows order and rough
+length, not sound, haptics or a dropped frame.
+
 ## tools/qa/sheet.ts
 
 Captioned contact sheets from screenshots already on disk.
@@ -1959,6 +2005,7 @@ spec file's directory. `cols` defaults to 2 and `width` to 2000 px; six frames
 of a desk at two columns stay readable. `fold` draws a dashed line at that
 pixel row of a whole-page shot, to show what a window of that height cuts off;
 `inset` lays a second image over the frame's bottom-right corner.
+`night.ts` imports `contactSheet` for its films.
 
 ## tools/qa/poker-tour.ts
 

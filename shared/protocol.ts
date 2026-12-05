@@ -64,6 +64,7 @@ export type Round = {
   spoken?: { name: string; transcript: string; hit: boolean }
   held?: boolean
   fragments?: string[]
+  clued?: boolean
   whole?: string
   image?: string
   answer?: string
@@ -136,6 +137,7 @@ export type SetlistBlock = {
   pack?: string
   value?: number
   duel?: string
+  stakes?: string
 }
 
 export type SetlistState = {
@@ -286,6 +288,8 @@ export type LobbyChange =
   | { do: 'volunteer'; on: boolean }
   | { do: 'ready'; on: boolean }
 
+export type MinigameSide = { id: string; name: string; color?: string; members: { id: PlayerId; role?: string }[] }
+
 export type MinigameTouch = { playerId: PlayerId; name: string; target: string; x: number; y: number }
 
 export type MinigameState = {
@@ -298,6 +302,8 @@ export type MinigameState = {
   endsAt?: number
   results?: MinigameResult[]
   crews?: TankCrew[]
+  sides?: MinigameSide[]
+  stakes?: string
   lobby?: MinigameLobby
   checkpoint?: MinigameCheckpoint
   status?: HostStatusLine[]
@@ -563,6 +569,8 @@ export type NightFact =
 
 export type Night = { facts: NightFact[] }
 
+export type ScoresBeat = { id: string; at: number; game: string; gains: Record<ScoreKey, number>; winners: { key: ScoreKey; name: string }[]; still?: boolean }
+
 export type SoundSettings = { volume: number; music: boolean; muted: boolean }
 
 export type State = {
@@ -594,6 +602,7 @@ export type State = {
   minigame?: MinigameState
   arrival?: Arrival
   night?: Night
+  scoresBeat?: ScoresBeat
   desk?: DeskView
 }
 

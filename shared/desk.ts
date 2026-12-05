@@ -1,5 +1,5 @@
 import { isMinigameId, isPenalty, type HostRow, type MinigameId, type MinigamePhase, type QuestionKind, type State } from './protocol.ts'
-import { wallOf, type Light, type Moment } from './wall.ts'
+import { scoresOf, scoresStepAt, titleFor, wallOf, type Light, type Moment } from './wall.ts'
 import { arrivalPresentation, introductionFor } from './arrival.ts'
 import { eligibleForDuel, readyAsked, refuses } from './legality.ts'
 import { ordinal, setlistSpent } from './recap.ts'
@@ -48,6 +48,8 @@ function words(state: State, m: Moment): [string, string] {
       const shown = arrivalPresentation(state)
       return ['Title card', shown?.kind === 'introduction' ? shown.title : '']
     }
+    case 'block:title': return ['Title card', titleFor(state, m)?.title ?? '']
+    case 'block:scores': return ['Scores', scoresOf(state)?.title ?? '']
     case 'choice:listening':
     case 'closest:listening': return ['Question', 'The room is listening']
     case 'choice:picking': return ['Picking', count(r.picks, 'picked')]
@@ -132,8 +134,8 @@ function statusOf(state: State): Pick<DeskBoard, 'headline' | 'clock'> {
   }
 }
 
-export function deskBoardOf(state: State, open: boolean): DeskBoard {
-  const wall = wallOf(state, { open, settled: true, retired: isPenalty(state.round.award) })
+export function deskBoardOf(state: State, open: boolean, now?: number): DeskBoard {
+  const wall = wallOf(state, { open, settled: true, retired: isPenalty(state.round.award), scoresStep: scoresStepAt(state.scoresBeat, now) })
   const mg = state.minigame
   const [label, sub] = mg ? [MATCH_LABEL[mg.phase], ''] : words(state, wall.moment)
   const spoken = state.round.spoken

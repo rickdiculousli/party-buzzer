@@ -5,6 +5,7 @@ import { Hub, type Conn } from './hub.ts'
 import { newState } from './state.ts'
 import { gameSnapshot, persistedSnapshot, restoreGame } from './snapshot.ts'
 import type { State } from '../shared/protocol.ts'
+import { momentOf } from '../shared/wall.ts'
 
 type Lifetime = { undo: 'yes' | 'no' | 'live'; disk: 'yes' | 'no' | 'reset'; phone: 'full' | 'own' | 'none' }
 
@@ -38,6 +39,7 @@ const lifetimes = {
   arrival: { undo: 'yes', disk: 'no', phone: 'full' },
   night: { undo: 'yes', disk: 'yes', phone: 'none' },
   desk: { undo: 'no', disk: 'no', phone: 'none' },
+  scoresBeat: { undo: 'yes', disk: 'no', phone: 'full' },
 } satisfies Record<keyof State, Lifetime> as Record<keyof State, Lifetime>
 
 function everyField(): State {
@@ -79,6 +81,7 @@ function everyField(): State {
     checkpoint: { version: 1, label: 'Hand 3', data: { deckSeed: 42 } },
   }
   state.arrival = { kind: 'introduction', id: 'arr', blockAt: 0, blockKey: 'k' }
+  state.scoresBeat = { id: 'beat', at: 1, game: 'trivia', gains: { a: 100 }, winners: [] }
   state.night = {
     facts: [{
       kind: 'verdict', at: 1, questionId: 'q', playerId: 'a', key: 'a', name: 'Ada',
@@ -148,4 +151,28 @@ test('a phone sees full fields as the host does, its own projection of others, a
     assert.notEqual(view[key], undefined, `${key} reaches a phone`)
     assert.notDeepEqual(view[key], host[key], `${key} is projected for a phone`)
   }
+})
+
+test('a phone picks the same moment as the board when a clue it cannot read is up', () => {
+  const state = newState()
+  state.players = [{ id: 'a', name: 'Ada', hue: 1, connected: true }]
+  state.scores = { a: 100 }
+  state.setlist = { blocks: [{ game: 'trivia', options: {}, count: 3 }], at: 0, done: 0 }
+  const hub = new Hub(state)
+  const phone: Conn = { id: 'pa', role: 'player', playerId: 'a', send() {} }
+  const board: Conn = { id: 'b', role: 'board', send() {} }
+  const local = { open: false, settled: true, retired: false, scoresStep: 'count' as const }
+  const both = () => [momentOf(hub.viewFor(board), local), momentOf(hub.viewFor(phone), local)]
+  assert.deepEqual(both(), ['block:title', 'block:title'])
+  state.typed = 'Which Beatle was the youngest?'
+  assert.equal(hub.viewFor(phone).typed, undefined)
+  assert.equal(both()[0], both()[1], 'a typed line takes the title card down on both')
+  assert.notEqual(both()[1], 'block:title')
+  delete state.typed
+  state.scoresBeat = { id: 'beat', at: 1, game: 'trivia', gains: { a: 100 }, winners: [] }
+  assert.deepEqual(both(), ['block:scores', 'block:scores'])
+  state.round.fragments = ['Which', 'Beatle']
+  assert.equal(hub.viewFor(phone).round.fragments, undefined)
+  assert.equal(both()[0], both()[1], 'a read fragment ends the scores beat on both')
+  assert.notEqual(both()[1], 'block:scores')
 })

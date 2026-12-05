@@ -252,6 +252,22 @@ see, and a checkpoint's `data` never leaves the server: every view gets only its
 `version` and `label`. Minigame results may carry a finishing `place` in place
 of points.
 
+A definition may name its `sides` before the match starts: a pure hook over the
+seed, the connected players, the options, the lobby and the room. The runtime
+stores them as `state.minigame.sides` at prepare, refreshes them on every Hub
+`changed()` while the match is `ready` (so joins, leaves, lobby changes, cancel
+and undo all reach them), and drops them at start. `create` forms the same
+sides from the same seed and players: Tug's two sides, Tank's crews with
+driver and gunner, Ink's Sun and Moon plus whoever is still picking, and
+Poker's seat order. Bow and Sketch have none.
+
+A definition may also state its `stakes`: one line saying what a match pays,
+built from its own scoring constants and its clamped options. The server
+stamps the line where a title card can read it without the registry:
+`sanitizeBlocks` on a minigame's setlist block, and prepare (and a load from
+disk) on `state.minigame`. Poker states none, and Tug states none at a value
+of zero.
+
 Each minigame's host-settable options are `MINIGAME_OPTIONS` in
 `shared/protocol.ts`, the same `OptionSpec` schema the modes ship: the runtime
 sanitizes `prepareMinigame` against it and the host renders its form from it.
@@ -272,8 +288,7 @@ minigame other than Poker (folded into the dismissal's undo step, so one Undo
 restores the introduction with no match), `reader.carryOn()` for a block with a
 pack, nothing for Poker, a packless block, or any block while a minigame is
 still open. `carryOn` is `start()` without the spent-pack rewind, and both cut a
-still-playing announcement. The phone Ready bar renders only under autoplay and
-the surface above it gives up the bar's height. The match it opened is remembered by `matchId`; while it waits in `ready`,
+still-playing announcement. The match it opened is remembered by `matchId`; while it waits in `ready`,
 every connected player tapping Ready (`MinigameLobby.ready`) or a 60 s fallback
 dispatches `startMinigame` (a fallback refused when it fires stays fired, so
 the first change that makes the start legal starts the match), and `nextSec`
@@ -292,11 +307,13 @@ timed flag, lobby side-picking, player surface, board surface — and
 `client/minigame-info.ts` holds the JSX-free half of it, including
 `MINIGAME_CATALOG` for the host's pickers and `matchFrame`, which every surface
 uses to reject a frame from another game, role, or match.
-The board passes every minigame board a `join` flag (`joinShown`: always in an
-untimed match, at ready and results of a timed one), and each board places
+A match waiting in `ready` is the block's title card on every surface, so a
+game's own board and player surfaces mount from the countdown on. The board
+passes every minigame board a `join` flag (`joinShown`: always in an untimed
+match, at results of a timed one), and each board places
 `<JoinCode small />` (`client/JoinCode.tsx`) inside its own layout, so a guest
-can scan in mid-match. A new board places it too and adds ready and results
-review scenarios, so the fit check sees where it went.
+can scan in mid-match. A new board places it too and adds results review
+scenarios, so the fit check sees where it went.
 
 `Hub.fragmentEnded(questionId, completed)` is a dedicated playback-to-mode
 boundary. It rejects stale questions and non-armed phases, calls the current
@@ -388,6 +405,9 @@ without the ledger; every phone gets its own:
   is never in `State` itself, undo snapshots or `state.json`, and the board's
   view carries no answer before the reveal (`server/desk.test.ts`).
 - Phones receive only their own order entries, plus the total buzz count.
+  A phone's round also carries `clued`, whether a typed line or read fragments
+  are up: the one fact about them that moment selection needs when their text
+  is withheld, so a phone leaves a title card or a scores beat when the board does.
   Their own entry marks whether it leads; a rounded `0 ms` margin can also
   belong to a later buzz.
   Reader progress and `round.whole` are always omitted, mirror or not:
@@ -428,10 +448,22 @@ serves a pack's images only (`packMediaFile` in `server/index.ts`), so a
 pack's own text, which holds its answers, never leaves the server that way.
 
 `shared/wall.ts` chooses a semantic moment from public gameplay facts plus local
-presentation inputs (`open`, `settled`, `retired`, and `revealing` while a closest
-reveal is still playing out). Its 23 moments belong to eight
+presentation inputs (`open`, `settled`, `retired`, `revealing` while a closest
+reveal is still playing out, and `scoresStep`). Its 25 moments belong to nine
 families; the `arrival` family (lobby, introduction) ranks above everything and, while
-it is up, empties every other wall lane so retained verdicts and choices cannot show through; the `choice` family ranks first while a choice question is up, and the `closest` family likewise for a closest question.
+it is up, empties every other wall lane so retained verdicts and choices cannot show through;
+`block:title` is derived and non-blocking: `titleCardOf` raises it for a setlist
+block that has not begun with the round at rest, and for any match waiting in
+`ready` (ahead of every other moment), it changes no legality, and an
+arm, a started match or a clue on the wall replaces it. It and the blocking
+introduction fill `Wall.title`, the one title card both render: the block's
+words and stakes, the running order, the cast (the match's sides, else the
+teams, else every player), the Ready count while a match other than Poker
+collects it, and what the card waits for. `block:scores` ranks above all of
+them while `state.scoresBeat` is set and its step is not over, with the round
+idle, no clue up, no match open and no lobby; it fills `Wall.scores`
+(`scoresOf`: rows with scores and shared places before and after, and one
+call), and a phone reads its own line from it with `mine`; the `choice` family ranks first while a choice question is up, and the `closest` family likewise for a closest question.
 A choice question keeps the clue in the middle band and puts `Wall.choices`, a
 grid, in the band below, so no hero appears. Wall and phone projections use this shared decision; the wall selects
 one middle occupant, such as a clue or hero. Browser effects supply clock and
@@ -452,6 +484,15 @@ moment plays the lobby bed. `client/Stage.tsx` renders the rig from `data-light`
 pitches, countdown ticks, finale steps), and `client/Board.tsx` supplies the
 clocks and calls `client/sound.ts`.
 
+`Wall.title` has one board component and one phone component.
+`client/TitleCard.tsx` renders it inside the board's quiz wall (the board
+mounts the wall, not the game's board, for a match in `ready`), and
+`client/TitlePhone.tsx` is the whole phone while a title card is up, its
+plunger sending `minigameLobby` Ready. A game adds to both only through its
+registry row's `title` in `client/minigames.tsx` (`under`, `cast`, `phone`
+components given the state and card); Poker's live in `client/PokerTitle.tsx`
+and Phantom Ink's phone part is its `InkLobby` team pick.
+
 Arrival state (`State.arrival`: an open lobby or a block introduction) is public
 to every role, so `arrivalPresentation` in `shared/arrival.ts` serves the board and
 phone alike. The Hub owns a lobby directly: `openLobby`/`closeArrival` for a lobby bypass
@@ -460,7 +501,7 @@ history and `onChange`, and `practiceBuzz` marks a player tested in State, then 
 sequence counter and pulses are private runtime. Browsers keep the latest receipt per
 player with local receipt time (`client/arrival-feedback.ts`, `usePracticeTime`); the
 pulse lasts `PRACTICE_PULSE_MS` and is lobby-scoped, so a stale lobby's receipt is ignored.
-`ArrivalBoard` and `ArrivalPhone` are mounted by their surfaces; the desk shows an
+`ArrivalBoard` and `ArrivalPhone` (the lobby) are mounted by their surfaces; the desk shows an
 arrival through its projections, and its steps are refused by `refuses`, which asks
 `arrivalBlocksPlay`, rather than by a second ladder.
 The two kinds behave oppositely: an introduction holds play until the host
@@ -599,7 +640,9 @@ and says why before a press. It never decides legality itself:
 `refuses(startMinigame)` asks each minigame's start rule (`START_RULES`, the
 same functions the definitions' `startable` hooks use; Sketch adds its word
 count, which only the server knows). `goOf` takes the browser's `open` and
-`now`, because two goes depend on the clock: the finale has no go while its
+`now`, because three goes depend on the clock: a scores beat stands in front
+of the next moment only while its clock runs (`scoresStepAt`, the step the
+board computes; `deskBoardOf` takes the same `now`), the finale has no go while its
 podium runs, and a stalled room (`stalled`: buzzers open for `STALL_MS` with
 no buzz, no reader and no answer window) has Time up as its go instead of a
 wait. `willSeat` (whether the duel vote has a pair) lives there because the
@@ -767,15 +810,39 @@ and end from the round, the phones and the board's standings hold the
 pre-settle picture until it is done (`useRevealHold` in `client/useReveal.ts`,
 feeding `Local.revealing` and `heldMoment`), and under autoplay the reader adds
 that time to the dwell.
-A match pays the night while the board shows only its minigame, so the
-board's standings come back holding what they last showed for a beat
-(`useMatchHold` in `client/Board.tsx`) and then count and slide to the paid
-scores; a board loaded mid-match holds nothing.
 The finale follows the same pattern: `enterBlock` stamps `setlist.spentAt`
 when the setlist is spent (re-stamped by a jump to its end, which is Replay),
 and `finaleStep` in `shared/wall.ts` turns the elapsed time into the
 ceremony's step; `useFinale` re-renders the board and the phones at each
 boundary on their synced clocks, so nothing writes state on a timer.
+The scores beat closing each block follows it too. `closeBlock` in
+`server/setlist.ts` writes `state.scoresBeat` (an id, the close time, the
+block's game, its `gains` by standings key, its `winners` (each a standings key with the name to show), and `still` when no
+row changes position) when a quiz block
+advances past its last question and when any match closes, in the setlist or
+opened by hand. `blockGains` in `shared/recap.ts` sums the night's facts: the
+`verdict` facts of that block, back to the last fact of another block (so a
+replayed block counts only its latest play), or the `minigame` fact of that
+match; `matchWinners` names a match's place 1, else its top scorers above 0.
+A close with no gains and no winners, or one that spends the setlist, leaves
+no beat. The beat is undo state and never written to disk; a phone sees it
+whole. `setSetlist`, `clearSetlist`, `setlistJump`, `clearNight`, `openLobby`
+and `arm` clear it, and the match close re-writes it after its own jump.
+`scoresStep` turns the elapsed time into the beat's step from the beat alone
+(the count lasts one slot per gainer, a `still` beat has no climb), so the
+server's `scoresLeft` and every surface agree; `useScores` hands it
+to `wallOf` as `Local.scoresStep` (`'over'` once it has run), and under
+autoplay the next introduction's timer adds `scoresLeft` to `introSec` and
+the voice's line for that introduction waits the same `scoresLeft`. A match
+the night opened starts `READY_SHOWN_MS` after everyone is ready, so the last
+Ready is seen.
+`scoresOf` projects the beat as `Wall.scores` (`ScoresWall`: each row's
+before and after, gain, places and move, and the one call); the board draws it
+with `client/ScoresBeat.tsx` and a phone draws its own line, read through
+`mine`, with `client/ScoresPhone.tsx`. Neither decides who leads or who moved.
+The board's stagger, slide and leave times are pure functions in
+`client/scores-beat.ts`. While the beat is up the board's sidebar is off
+screen, so the standings come back already at the paid scores.
 The board places the guesses on a line scaled by `shared/closest.ts` only at
 the reveal, so no number is up while the room is still guessing.
 

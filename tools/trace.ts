@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { momentOf, type Moment } from '../shared/wall.ts'
+import { momentOf, scoresStepAt, type Moment } from '../shared/wall.ts'
 import type { Frame } from '../server/trace.ts'
 import type { State } from '../shared/protocol.ts'
 
@@ -35,7 +35,7 @@ export function diffStates(a: State, b: State): Change[] {
 
 export function momentOfFrame(f: Frame): Moment {
   const armedAt = f.state.round.armedAt
-  return momentOf(f.state, { open: armedAt != null && f.t >= armedAt, settled: false, retired: false })
+  return momentOf(f.state, { open: armedAt != null && f.t >= armedAt, settled: false, retired: false, scoresStep: scoresStepAt(f.state.scoresBeat, f.t) })
 }
 
 const clip = (s: string) => (s.length > 40 ? s.slice(0, 39) + '…' : s)

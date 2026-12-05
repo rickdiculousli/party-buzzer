@@ -1,6 +1,6 @@
 import { isMinigameId, isPenalty, type ClientMsg, type HostAction, type PlayerId, type ScoreKey, type State } from './protocol.ts'
 import { eligibleForDuel, readyAsked, refuses, type Refusal } from './legality.ts'
-import { finaleStep, finaleTiers, momentOf } from './wall.ts'
+import { finaleStep, finaleTiers, momentOf, scoresStepAt } from './wall.ts'
 import { setlistSpent } from './recap.ts'
 
 export type GoId =
@@ -123,7 +123,7 @@ function stepsOf(state: State, local: { open?: boolean; now?: number }): Moves {
     ? moves(act('read', 'Read', 'read'), [s('arm', 'Arm', { a: 'arm' })])
     : moves(s('arm', 'Arm', { a: 'arm' }))
 
-  const m = momentOf(state, { open: local.open ?? true, settled: true, retired: isPenalty(r.award) })
+  const m = momentOf(state, { open: local.open ?? true, settled: true, retired: isPenalty(r.award), scoresStep: scoresStepAt(state.scoresBeat, local.now) })
   switch (m) {
     case 'choice:listening':
     case 'closest:listening':

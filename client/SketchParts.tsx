@@ -7,6 +7,8 @@ import { play } from './sound.ts'
 import { ScoreChange, reduced, useFlip } from './fx.tsx'
 import type { SketchCorrect, SketchMiss } from '../shared/protocol.ts'
 import { JoinCode } from './JoinCode.tsx'
+import { placeLabel, rankClass } from './ui.ts'
+import { placed } from '../shared/scoring.ts'
 
 const W = 400
 const H = 300
@@ -56,9 +58,9 @@ export function SketchStandings({ title, rows, join }: { title: string; rows: Sk
     <div class="board__standings" data-review-id="board:standings">
       <p class="eyebrow">{title}</p>
       <ol class="stack" ref={list}>
-        {rows.map((r, i) => (
+        {placed(rows).map((r) => (
           <li key={r.key} data-key={r.key} class="row fx-pop" style={{ borderLeftColor: r.color }}>
-            <span class={i < 3 ? `rank rank--${i + 1}` : 'rank'}>{i < 3 ? ['1st', '2nd', '3rd'][i] : ''}</span>
+            <span class={rankClass(r)}>{placeLabel(r)}</span>
             <span class="row__label">{r.label}</span>
             <ScoreChange class="row__score readout" score={r.score} />
           </li>

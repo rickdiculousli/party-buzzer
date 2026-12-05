@@ -137,9 +137,11 @@ test('cancel clears transient play without awarding', () => {
   r.runtime.host({ a: 'prepareMinigame', id: 'bow', options: {} })
   r.runtime.host({ a: 'startMinigame' })
   const first = r.state.minigame!.matchId
+  const seed = r.state.minigame!.options.seed
   assert.deepEqual(r.runtime.host({ a: 'cancelMinigame' }), { status: 'applied' })
   assert.equal(r.state.minigame?.phase, 'ready')
   assert.notEqual(r.state.minigame?.matchId, first)
+  assert.notEqual(r.state.minigame?.options.seed, seed, 'a replay deals from a fresh seed, so crews and seats are not repeated')
   assert.equal(r.completions.length, 0)
 })
 
@@ -440,7 +442,8 @@ test('the host gets a host frame of rows while a phone still gets its own frame'
 
 test('a tug meter rides only the host frame', () => {
   const r = rig()
-  r.runtime.host({ a: 'prepareMinigame', id: 'tug', options: { seed: 7 } })
+  r.runtime.host({ a: 'prepareMinigame', id: 'tug', options: { seed: 7, value: 9999 } })
+  assert.equal(r.state.minigame?.stakes, '1000 points to each winner', 'a waiting match states its stakes from its clamped options')
   r.runtime.host({ a: 'startMinigame' })
   const host = r.runtime.frameFor('host')
   assert.ok(host?.role === 'host' && host.meter)

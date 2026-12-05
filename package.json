@@ -29,6 +29,7 @@
     "qa:film": "node tools/qa/filmstrip.ts",
     "qa:scene": "node tools/qa/scene-film.ts",
     "qa:tour": "node tools/qa/tour.ts",
+    "qa:night": "node tools/qa/night.ts",
     "qa:link": "node tools/qa/link.ts",
     "qa:around": "node tools/qa/around.ts",
     "qa:poker": "node tools/qa/poker-tour.ts",

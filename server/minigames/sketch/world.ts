@@ -13,6 +13,7 @@ export const CHOOSE_TICKS = 10 * TICKS_PER_SEC
 export const REVEAL_TICKS = 5 * TICKS_PER_SEC
 export const FEED = 8
 export const GUESS_MAX = 40
+export const SKETCH_POINTS = { guess: 50, quick: 50, drawing: 100 }
 
 export type SketchCorrectEntry = { seq: number; player: PlayerId; at: number; tick: number }
 
@@ -106,7 +107,7 @@ function startDrawing(w: SketchWorld, word: string): void {
 }
 
 function endTurn(w: SketchWorld, end: SketchEnd): void {
-  w.scores[drawerOf(w)!] += Math.round(100 * w.correct.length / (w.participants.length - 1))
+  w.scores[drawerOf(w)!] += Math.round(SKETCH_POINTS.drawing * w.correct.length / (w.participants.length - 1))
   w.step = 'reveal'
   w.end = end
   w.live = null
@@ -139,7 +140,7 @@ function guess(w: SketchWorld, player: PlayerId, raw: string, at: number): Input
   if (!text || text.length > GUESS_MAX) return INVALID
   const seq = ++w.guessSeq
   if (isCorrect(text, w.word!)) {
-    w.scores[player] += 50 + Math.round(50 * Math.max(0, w.stepEnds - w.tick) / w.drawTicks)
+    w.scores[player] += SKETCH_POINTS.guess + Math.round(SKETCH_POINTS.quick * Math.max(0, w.stepEnds - w.tick) / w.drawTicks)
     w.correct.push({ seq, player, at, tick: w.tick })
     if (w.correct.length === w.participants.length - 1) endTurn(w, 'all')
   } else if (isClose(text, w.word!) || normalize(text).includes(normalize(w.word!))) {
