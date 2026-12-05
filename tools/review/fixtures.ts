@@ -325,6 +325,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
       presentation: at(),
     }
   }
+  const SKETCH_LONG = SKETCH_CROWD.slice(0, 7).map((player, i) => ({ ...player, name: ['Maximiliana', 'Bartholomew', 'Christabella', 'Dimitrios', 'Evangeline', 'Fitzgerald', 'Guinevere'][i] }))
   const sketchResults = sketchState(sketchSession('results', [
     { playerId: 'cy', points: 612, shots: 0 },
     { playerId: 'ada', points: 540, shots: 0 },
@@ -738,7 +739,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.pick().wait(2).draw().misses(5)
       for (const id of game.guessers.slice(0, 4)) game.wait(2).guess(id, game.word)
       game.misses(2)
-    }, SKETCH_CROWD.slice(0, 7).map((player, i) => ({ ...player, name: ['Maximiliana', 'Bartholomew', 'Christabella', 'Dimitrios', 'Evangeline', 'Fitzgerald', 'Guinevere'][i] }))),
+    }, SKETCH_LONG),
     sketch('sketch-choosing-next', 'Sketch twelve players, the next drawer choosing after a turn', (game) => {
       game.pick().wait(2).draw().misses(4)
       for (const id of game.guessers.slice(0, 8)) game.wait(1).guess(id, game.word)
@@ -747,6 +748,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
     build('sketch-results', 'Sketch results', sketchResults, at()),
     build('sketch-results-crowd', 'Sketch results, twelve players', sketchState(sketchSession('results',
       SKETCH_CROWD.map((player, i) => ({ playerId: player.id, points: Math.max(0, 640 - i * 57), shots: 0 })), SKETCH_CROWD), SKETCH_CROWD), at()),
+    build('sketch-results-tie', 'Sketch results, two long names share the win', sketchState(sketchSession('results',
+      SKETCH_LONG.map((player, i) => ({ playerId: player.id, points: [500, 500, 340, 310, 280, 250, 220][i], shots: 0 })), SKETCH_LONG), SKETCH_LONG), at()),
     ...matchScenarios,
     ...pokerScenarios,
     emptyLobbyScenario,

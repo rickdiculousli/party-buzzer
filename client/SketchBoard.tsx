@@ -3,7 +3,7 @@ import type { MinigameBoardProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { useRef } from 'preact/hooks'
 import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchPoints, SketchStandings, useSketchCues, useSketchStrokes, type SketchRow } from './SketchParts.tsx'
-import { SKETCH_RULES, leadChange, leaders, revealBeat, revealTone, secondsLeft, turnBefore, winLine } from './sketch.ts'
+import { SKETCH_RULES, leadChange, leaders, revealBeat, revealTone, secondsLeft, turnBefore, winChars, winLine } from './sketch.ts'
 import { JoinCode } from './JoinCode.tsx'
 import { colorForPlayer, playerName, setlistPosition, standings } from './ui.ts'
 
@@ -52,13 +52,13 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
     const totals = Object.fromEntries((session.results ?? []).map((r) => [r.playerId, r.points]))
     const stamp = winLine(Object.values(totals))
     const top = leaders(totals)
-    const names = rowsOf(totals).filter((r) => top.includes(r.key)).map((r) => r.label).join(' & ')
+    const winners = rowsOf(totals).filter((r) => top.includes(r.key)).map((r) => r.label)
     return <Wall chips={[place]} mood={stamp ? 'is-win' : 'is-idle'} join={join} easel={<>
       <SketchInk strokes={[]} live={null} />
       <div class="sketch-win">
         {stamp && <p class="board__award">{stamp}</p>}
         {stamp
-          ? <p key="winner" class="board__hero is-awarded sketch-win__name" style={{ '--chars': [...names].length }}>{names}</p>
+          ? <p key="winner" class="board__hero is-awarded sketch-win__name" style={{ '--chars': winChars(winners) }}>{winners.join(' & ')}</p>
           : <p class="board__idle">Match over</p>}
       </div>
     </>}>

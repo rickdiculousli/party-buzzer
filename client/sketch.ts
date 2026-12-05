@@ -154,6 +154,13 @@ export function leadChange(before: Record<string, number>, after: Record<string,
   return leaders(after).filter((id) => !was.has(id))
 }
 
+const WIN_LINE = 14
+export function winChars(names: string[]): number {
+  const lengths = names.map((name) => [...name].length)
+  const joined = lengths.reduce((sum, n) => sum + n, 0) + 3 * (names.length - 1)
+  return Math.min(joined, Math.max(WIN_LINE, ...lengths.map((n) => n + 2)))
+}
+
 export function winLine(points: number[]): string | null {
   const [first = 0, second] = [...points].sort((a, b) => b - a)
   if (first <= 0) return null

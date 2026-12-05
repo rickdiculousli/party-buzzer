@@ -1501,7 +1501,8 @@ the match ("Next up") is another layout, with the night's standings beside it
   `--t-hero`, landing with the hero slam the reveal word uses. Its stamp
   lands a beat after it and states the margin over second place ("Wins Sketch
   by 72"; "Wins Sketch" for a lone player; "Share the win" on a tie for first,
-  the names joined by " & "). The column holds the final Sketch points, already
+  the names joined by " & "). A tie too long for one line breaks after the
+  "&" and is sized by its longest name (`winChars`). The column holds the final Sketch points, already
   counted, with the winner's row lit as a lead change is. When every score is
   0 the canvas says "Match over" with no stamp and no lit row.
 - **Light.** Sketch is a drawing board with a room guessing at it, and it has

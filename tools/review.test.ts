@@ -231,6 +231,7 @@ test('review scenarios cover the main board and phone moments', async () => {
     'sketch-choosing-next',
     'sketch-results',
     'sketch-results-crowd',
+    'sketch-results-tie',
     'bow-ready',
     'bow-results',
     'tank-ready',

@@ -3258,7 +3258,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 }
 .sketch-easel__name { display: inline-block; }
 .sketch-win { grid-area: 1 / 1; place-self: center; display: grid; justify-items: center; gap: calc(var(--t-xl) * 1.1); max-width: 92%; text-align: center; }
-.sketch-win > .sketch-win__name { font-size: min(var(--t-hero) * 2, var(--ink-w) * 0.4, var(--ink-w) * 0.86 / (var(--chars) * 0.52 + 0.3)); color: var(--brass-lit); --fx-color: var(--brass-lit); text-shadow: 0 0 0.16em color-mix(in oklab, currentColor 30%, transparent); }
+.sketch-win > .sketch-win__name { line-height: 1; text-wrap: balance; font-size: min(var(--t-hero) * 2, var(--ink-w) * 0.4, var(--ink-w) * 0.86 / (var(--chars) * 0.52 + 0.3)); color: var(--brass-lit); --fx-color: var(--brass-lit); text-shadow: 0 0 0.16em color-mix(in oklab, currentColor 30%, transparent); }
 .sketch-win > .board__award { animation-delay: var(--slam-dur); animation-fill-mode: backwards; }
 .sketch-easel__who { grid-area: 1 / 1; place-self: center; margin: 0; max-width: 90%; font: 800 min(var(--t-hero), 60cqw / (var(--chars) * 0.52 + 0.3))/0.86 var(--display); letter-spacing: var(--track-hero); opacity: 1; transition: opacity var(--base) var(--ease); pointer-events: none; }
 .sketch-easel__who.is-gone, .sketch-who.is-gone { opacity: 0; }
