@@ -1767,8 +1767,9 @@ read the way section 1 says a frame is read ("How a frame is read"), and its
 subject is the go (section 9).
 
 **Left: what the room sees** (`.desk-wall`). The band (`.desk-band`) names the
-board's moment in canon words, lit by the board's light (`data-light`), with a
-spot in the answering player's colour; under it the clock as a cyan bar and
+board's moment in canon words, lit by the board's light (`data-light`); while
+a player has the floor it shows that player's name in their colour, as the
+board does, with `Answering` under it; under it the clock as a cyan bar and
 readout with its name, then the value stepper. On first open and while the
 lobby is up a checklist sits here: the board open on the TV, phones joined,
 tonight's plan with Change. The pack question follows, the heard part in chalk
@@ -1782,7 +1783,12 @@ host is not looking at the room through it.
 the moment: an eyebrow, a headline, short lines, and facts such as the answer
 and what was heard. Its left edge takes the answering player's colour. The
 headline is white when the host acts and paper-grey, on a quieter panel, when
-the host waits on the room.
+the host waits on the room. The answer appears on the card only for the
+question in play; a pack question the room has not been asked stays in the
+left column under `Up next`. A running match may put one meter on the card
+(Tug of war: a bar between the two sides, filled from the middle toward the
+leader in that side's colour), so who is ahead is a picture and the headline
+stays the fixture.
 
 Under the card, always at the same place and height, sits either the slab or
 the plate. The slab (`.desk-slab`) is the go: one amber button carrying its
@@ -1799,8 +1805,10 @@ the slab's place.
 
 Below the slab or plate: the line saying what happens next (`.desk-then`), a
 note such as which step Z would take back, and the other steps (`.desk-also`)
-as plain buttons with their key caps, cancel and close as ghost buttons. Open a
-duel is a menu there, and Skip block a button.
+as plain buttons with their key caps, cancel and close as ghost buttons. Cancel
+match is the faintest of them, dim and dashed, so the one control that throws
+a match away is never the brightest thing in the centre while it runs. Open a
+duel is a menu there until the setlist is spent, and Skip block a button.
 
 **Right: the room** (`.desk-room`). The head names what the list is sorted by
 (`Room · by score`, `Room · match`, `Room · votes`) and how many are here. Each
@@ -1816,7 +1824,7 @@ colour; an away player dims. The tags:
 | Brass | Points: correct, a match's winner |
 | Paper, tabular figures | A measurement or a count: `buzzed +40 ms`, a place, a vote count, a match word |
 | Paper | Watching a seated duel |
-| Red | Out, and nothing else |
+| Red | Out: locked out of the question, out of a match, destroyed. Nothing else is red |
 
 While a host-picked duel waits for its pair, the rows are buttons; two picked
 rows offer Seat them.
@@ -1842,11 +1850,14 @@ which keys are off while it is open, and has Close with `Esc`. A line under the
 head says what is on the desk and what Space will do once the drawer closes;
 while a player has the floor that line is lit tungsten: `Bea has the floor.
 Esc to judge.` Games holds how the night runs, the setlist builder and one fold
-per game (`.host__game`); Players holds the roster, with a `Removed Bea` line
-and its own Undo while that removal is the newest step, then teams and scores.
-`#games` and `#players` in the URL open them. Every block inside a drawer
-carries an eyebrow and the drawer spaces them itself, so no control inside it
-sets its own margin. The teams grouping and Add team sit together; a control
+per game (`.host__game`), its labels in one column left of their fields and
+the setlist as a table under one header row; a refusal that covers the whole
+drawer (a round in flight) is said once at its top and the fields dim. Players
+is one row per player: lamp, name field, score stepper and a dim Remove, then
+a dashed `Removed Bea` row with its own Undo while that removal is the newest
+step, then Play as teams with its team rows. `#games` and `#players` in the
+URL open them. The drawer spaces its blocks itself, so no control inside it
+sets its own margin. The teams switch and Add team sit together; a control
 separated from the switch that enables it reads as belonging to neither.
 
 **Offline.** When the desk loses the box, the card turns tungsten and reads

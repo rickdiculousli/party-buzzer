@@ -540,18 +540,31 @@ their own:
   words, the running countdown (`{ until, label }`: arm delay, answer window,
   buzzers, picking or guessing closing, a match starting or ending), what was
   heard, how many players are connected, and the desk question split into read
-  and unread text, with whether its answer is on the board yet. It skips the
+  and unread text, with whether its answer is on the board yet. While a
+  player has the floor its label is that player's name, as the board shows it,
+  with "Answering" under it. It skips the
   board's typing and penalty dwell (settled, and retired for a penalty), and
   shows no countdown for the hold, which `State` does not time.
 - `deskNowOf` is the centre card: eyebrow, headline, sub-lines and facts (the
-  answer, what was heard), whether the desk is waiting on the room (`waits`),
+  answer, only while the desk question is the one in play, `desk.question.now`;
+  what was heard), whether the desk is waiting on the room (`waits`),
   the line under the go (`then`), and the plate's words when Space is off. It
   reads the moves from `goOf` rather than deciding the step again.
 - `deskCastOf` is the room list: rows in score order, or in match score from
   the host's frame rows while a match plays, each with a tag of one kind
   (`wait`, `done`, `floor`, `bad`, `cold`, `gold`, `quiet`) and the delta of
-  the last award or match. A spent buzz order gives no tags once the question
-  is settled.
+  the last award or match. A match row's tag kind comes from the row's
+  optional `tone` (`wait`, `done`, `good`, `bad`), which the minigame sets; a
+  row with a word and no tone gets a plain tag. A tag can carry a second fact
+  before it (`before`): a duel vote row shows its vote count and "no vote
+  yet". A spent buzz order gives no tags once the question is settled.
+
+A match can lend the centre card one picture: the host frame's optional
+`meter` (`HostMeter`: two sides, each a label and the colour the board gives
+that side, and a lean from -1 to 1, negative toward the first side). It comes
+from the definition's `hostMeter(world)` hook, rides only the `role: 'host'`
+frame, and the desk draws it while the match is playing. Tug of war fills it;
+no desk component names a game.
 
 `shared/go.ts` (`goOf`) is beside `shared/legality.ts` and answers the desk's
 other question. For every state of the night it returns `Moves`: the go, the
