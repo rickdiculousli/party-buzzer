@@ -2930,6 +2930,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-head.is-live ~ .ink-pad--sets .ink-cursor { display: none; }
 .ink-set::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: color-mix(in srgb, var(--stage) 55%, transparent); opacity: 0; transition: opacity var(--fx-fade-dur) var(--ease); }
 .ink-set.is-dim::after { opacity: 1; }
+.ink-set.is-dim .ink-letter { opacity: 0.55; }
 .ink-head.is-live ~ .ink-pad--sets .ink-set:is(.is-on, .is-miss)::after { opacity: 0.6; }
 .ink-discard ol { opacity: 0.22; }
 .ink-head.is-blank ~ .ink-pad--sets .ink-set.is-on::after { opacity: 0; }
