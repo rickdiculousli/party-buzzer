@@ -10,9 +10,10 @@ const HOUSE: InkStrokeView[] = [
   [[0.2, 0.52], [0.5, 0.2], [0.8, 0.52]],
 ].map((points) => ({ points: points as InkStrokeView['points'], author: 'eve' }))
 
-const NAMES: Record<string, string> = { ada: 'Ada', bo: 'Bo', cy: 'Cy', di: 'Di', fay: 'Fay', eve: 'Eve' }
-const COLORS: Record<string, string> = { ada: 'var(--id-1)', bo: 'var(--id-2)', cy: 'var(--id-3)', di: 'var(--id-4)', fay: 'var(--id-5)', eve: 'var(--id-6)' }
+const NAMES: Record<string, string> = { ada: 'Ada', bo: 'Bo', cy: 'Cy', di: 'Di', fay: 'Fay', eve: 'Eve', gus: 'Gus', hana: 'Hana', ivo: 'Ivo', jun: 'Jun', kit: 'Kit', lu: 'Lu' }
+const COLORS: Record<string, string> = { ada: 'var(--id-1)', bo: 'var(--id-2)', cy: 'var(--id-3)', di: 'var(--id-4)', fay: 'var(--id-5)', eve: 'var(--id-6)', gus: 'var(--id-7)', hana: 'var(--id-8)', ivo: 'var(--id-9)', jun: 'var(--id-10)', kit: 'var(--id-1)', lu: 'var(--id-2)' }
 const GUESSERS = ['ada', 'bo', 'cy', 'di', 'fay']
+const CROWD = ['ada', 'bo', 'cy', 'di', 'fay', 'gus', 'hana', 'ivo', 'jun', 'kit', 'lu']
 const MISSES = [
   { seq: 1, player: 'bo', text: 'barn' },
   { seq: 2, player: 'di', text: 'is that a very sad horse' },
@@ -53,7 +54,7 @@ const WORD = 'lighthouse'
 const BLANKS = '__g_______'
 const drawer = <span class="sketch-name" style={{ '--id': colorOf('eve') }}>Eve</span>
 
-function Wall({ correct, pulse, clock, reveal }: { correct: SketchCorrect[]; pulse: number; clock: { endsAt: number; at: number }; reveal?: RevealTone }) {
+function Wall({ correct, pulse, clock, reveal, guessers = GUESSERS }: { correct: SketchCorrect[]; pulse: number; clock: { endsAt: number; at: number }; reveal?: RevealTone; guessers?: string[] }) {
   const left = Math.max(0, Math.ceil((clock.endsAt - clock.at) / 1000))
   return (
     <div class="board__wall sketch-wall" style={{ height: '36rem', width: '100%', padding: 'var(--s4)' }}>
@@ -78,7 +79,7 @@ function Wall({ correct, pulse, clock, reveal }: { correct: SketchCorrect[]; pul
           <div class="sketch-column">
             <SketchGot
               correct={correct}
-              guessers={GUESSERS}
+              guessers={guessers}
               nameOf={nameOf}
               colorOf={colorOf}
               payout={reveal && { drawer: 'eve', points: Math.round(100 * correct.length / GUESSERS.length), end: reveal === 'won' ? 'timeup' : reveal === 'none' ? 'timeup' : 'pass' }}
@@ -95,6 +96,14 @@ function GotRun({ lead }: { lead: boolean }) {
   const n = useArrivals(lead, GOT_RUN_MS)
   const correct = GUESSERS.slice(0, n).map((player, i) => ({ seq: 10 + i, player, ms: 3_000 + GOT_RUN_MS[i], points: 98 - i * 2 }))
   return <Wall correct={correct} pulse={n} clock={useClock(true)} />
+}
+
+export const GOT_STEPS_MS = CROWD.slice(0, 10).map((_, i) => i * 700)
+
+function GotSteps({ lead }: { lead: boolean }) {
+  const n = useArrivals(lead, GOT_STEPS_MS)
+  const correct = CROWD.slice(0, n).map((player, i) => ({ seq: 10 + i, player, ms: 3_000 + GOT_STEPS_MS[i], points: 98 - i }))
+  return <Wall correct={correct} pulse={n} clock={useClock(true)} guessers={CROWD} />
 }
 
 function Reveal({ lead, tone }: { lead: boolean; tone: RevealTone }) {
@@ -139,7 +148,7 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     id: 'sketch-got-run',
     family: 'Sketch',
     label: 'Five right guesses in two seconds',
-    note: 'Each right guess stamps its plate into the got-it rail (fx-rubber-stamp) and pulses the easel gold once (fx-fade--out on a brass border and glow). Plates take reserved slots, so none waits, none is cut short and the rail never shifts; the dashed slot under them names who is still guessing.',
+    note: 'Each right guess stamps its plate into the got-it rail (fx-rubber-stamp) and pulses the easel gold once (fx-fade--out on a brass border and glow). A plate lands under the plates before it, so none above it moves; the row under them names who is still guessing, and with two or fewer left names them in their colours. The guesses below give up the room, a whole line at a time.',
     subject: '.sketch-plate, .sketch-easel',
     dials: [
       { var: '--strike-dur', label: 'Strike', min: 80, max: 900, step: 10, unit: 'ms' },
@@ -147,6 +156,16 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     ],
     sound: 'sketch-got',
     render: (lead) => <GotRun lead={lead} />,
+  },
+  {
+    id: 'sketch-got-steps',
+    family: 'Sketch',
+    label: 'Ten of eleven get it: the plates step down',
+    note: 'Plates are large while few have landed. When the seventh row arrives (six plates and the holdout row) every plate resizes together to the middle step, and at the tenth to the densest, which drops the place and the time; each landing plate keeps its own stamp. Under reduced motion the sizes change at once.',
+    subject: '.sketch-plate',
+    dials: [{ var: '--strike-dur', label: 'Strike', min: 80, max: 900, step: 10, unit: 'ms' }],
+    sound: 'sketch-got',
+    render: (lead) => <GotSteps lead={lead} />,
   },
   {
     id: 'sketch-last-seconds',

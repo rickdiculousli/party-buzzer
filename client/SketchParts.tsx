@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { MAX_STROKE_POINTS, quantizePoint, type InkPoint, type InkStrokeView } from '../shared/protocol.ts'
 import { DRAFT_MS, FORCE_MS, draftClear, draftStroke, draftUndo, liveDraft, strokePath, type InkDraft } from './ink.ts'
 import { HoldButton, PenIcon } from './InkParts.tsx'
-import { CHAT_SLIDE_MS, DENSE_FROM, LAST_SECONDS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtTime, ordinal, pushChat, rankOf, secondsLeft, whoLine, wipeCut, wordSpans, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
+import { CHAT_SLIDE_MS, FEW_UP_TO, LAST_SECONDS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtTime, ordinal, plateStep, pushChat, rankOf, secondsLeft, whoLine, wipeCut, wordSpans, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
 import { play } from './sound.ts'
 import { haptic } from './haptics.ts'
 import { CountUp, ScoreChange, reduced, useFlip } from './fx.tsx'
@@ -181,7 +181,22 @@ export function SketchChat({ turn, misses, nameOf, colorOf }: {
   })
 
 
-  return <div class="sketch-chat" aria-live="polite">
+  const box = useRef<HTMLDivElement>(null)
+  const fit = () => {
+    const ol = list.current
+    if (!ol) return
+    for (const row of ol.children as HTMLCollectionOf<HTMLElement>) {
+      if (!row.classList.contains('is-gone')) row.classList.toggle('is-cut', ol.offsetTop + row.offsetTop < 0)
+    }
+  }
+  useLayoutEffect(fit)
+  useEffect(() => {
+    const observer = new ResizeObserver(fit)
+    observer.observe(box.current!)
+    return () => observer.disconnect()
+  }, [])
+
+  return <div class="sketch-chat" ref={box} aria-live="polite">
     <ol class="sketch-chat__list" ref={list}>
       {shown.map((l) => {
         const gone = chat.current.leaving.has(l.seq)
@@ -199,9 +214,12 @@ export function SketchGot({ correct, guessers, nameOf, colorOf, payout }: {
   payout?: { drawer: string; points: number; end: SketchEnd | null }
 }) {
   const got = new Set(correct.map((c) => c.player))
-  const open = guessers.filter((id) => !got.has(id)).map(nameOf)
-  const rest = !payout ? whoLine(open, 'still guessing') : payout.end === 'timeup' ? whoLine(open, 'missed') : null
-  return <div class={`sketch-got${guessers.length >= DENSE_FROM ? ' is-dense' : ''}`} style={{ '--slots': guessers.length + 1 }} data-review-id="sketch:got">
+  const open = guessers.filter((id) => !got.has(id))
+  const few = !payout && open.length > 0 && open.length <= FEW_UP_TO
+  const rest = few ? null : !payout ? whoLine(open.map(nameOf), 'still guessing') : payout.end === 'timeup' ? whoLine(open.map(nameOf), 'missed') : null
+  const paid = !!payout && payout.points > 0
+  const step = plateStep(correct.length + (paid ? 1 : 0) + (few || rest ? 1 : 0))
+  return <div class={`sketch-got is-${step}`} data-review-id="sketch:got">
     <p class="eyebrow">Got it · {correct.length} of {guessers.length}</p>
     <ol class="sketch-got__list">
       {correct.map((c, i) => <li key={c.player} class="sketch-plate fx-rubber-stamp">
@@ -210,13 +228,17 @@ export function SketchGot({ correct, guessers, nameOf, colorOf, payout }: {
         <span class="sketch-plate__ms readout readout--ms">{fmtTime(c.ms)}</span>
         <span class="sketch-plate__pts readout">+{c.points}</span>
       </li>)}
-      {payout && payout.points > 0 && <li key="drawer" class="sketch-plate is-drawer fx-rubber-stamp">
+      {paid && <li key="drawer" class="sketch-plate is-drawer fx-rubber-stamp">
         <span class="sketch-plate__place"><PenIcon /></span>
         <span class="sketch-plate__name sketch-name" style={{ '--id': colorOf(payout.drawer) }}>{nameOf(payout.drawer)}</span>
         <span class="sketch-plate__ms">drew</span>
-        <span class="sketch-plate__pts readout">+{payout.points}</span>
+        <span class="sketch-plate__pts readout">+{payout!.points}</span>
       </li>}
-      {rest && <li key="rest" class="sketch-plate is-rest">{rest}</li>}
+      {few && <li key="rest" class="sketch-plate is-rest is-few" style={{ '--chars': open.map(nameOf).join(' & ').length + 13 }}>
+        {open.map((id, i) => [i ? ' & ' : null, <span key={id} class="sketch-name" style={{ '--id': colorOf(id) }}>{nameOf(id)}</span>])}
+        <span class="sketch-plate__verb"> · still guessing</span>
+      </li>}
+      {rest && <li key="rest" class={payout ? 'sketch-plate is-rest is-missed' : 'sketch-plate is-rest'} style={{ '--chars': rest.length }}>{rest}</li>}
     </ol>
   </div>
 }

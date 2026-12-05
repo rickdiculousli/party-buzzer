@@ -129,7 +129,11 @@ export function pushChat(lines: ChatLine[], incoming: ChatLine[], max: number): 
   return { lines: all.slice(cut), evicted: all.slice(0, cut) }
 }
 
-export const DENSE_FROM = 6
+export type PlateStep = 'large' | 'mid' | 'dense'
+const LARGE_UP_TO = 6
+const MID_UP_TO = 9
+export const plateStep = (rows: number): PlateStep => rows <= LARGE_UP_TO ? 'large' : rows <= MID_UP_TO ? 'mid' : 'dense'
+export const FEW_UP_TO = 2
 
 export function wordSpans(text: string): { from: number; chars: string[] }[] {
   let from = 0
@@ -147,10 +151,12 @@ export const holdScores = (held: TurnScores, turn: string, scores: Record<string
 
 export const rankOf = (scores: number[], score: number): number => score > 0 ? 1 + scores.filter((s) => s > score).length : 0
 const NAMED_UP_TO = 4
+const NAMED_CHARS = 24
 
 export function whoLine(names: string[], verb: string): string | null {
   if (!names.length) return null
-  return `${names.length > NAMED_UP_TO ? names.length : names.join(' · ')} ${verb}`
+  const named = names.join(' · ')
+  return `${names.length > NAMED_UP_TO || named.length > NAMED_CHARS ? names.length : named} ${verb}`
 }
 
 export const CHAT_SLIDE_MS = 260

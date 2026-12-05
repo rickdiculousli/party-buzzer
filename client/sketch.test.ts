@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { MinigameFrame, State } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
-import { allAbove, rightFrom, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, fmtTime, holdScores, pushChat, rankOf, sketchLight, wordSpans, GOT_LIGHT_MS, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
+import { allAbove, rightFrom, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, fmtTime, holdScores, plateStep, pushChat, rankOf, sketchLight, wordSpans, GOT_LIGHT_MS, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
@@ -152,6 +152,11 @@ test('the rail names a few players and counts a crowd', () => {
   assert.equal(whoLine([], 'missed'), null)
   assert.equal(whoLine(['BO', 'DI'], 'still guessing'), 'BO · DI still guessing')
   assert.equal(whoLine(['A', 'B', 'C', 'D', 'E'], 'missed'), '5 missed')
+  assert.equal(whoLine(['MAXIMILIAN', 'BARTHOLOMEW', 'CY'], 'still guessing'), '3 still guessing')
+})
+
+test('plates step down together as more land, and twelve rows take the densest step', () => {
+  assert.deepEqual([1, 6, 7, 9, 10, 12].map(plateStep), ['large', 'large', 'mid', 'mid', 'dense', 'dense'])
 })
 
 test('the chat keeps the newest wrong guesses and drops the oldest past the cap', () => {

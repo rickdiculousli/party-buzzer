@@ -626,6 +626,11 @@ export function makeReviewScenarios(): ReviewScenario[] {
       for (const id of game.guessers.slice(0, 4)) game.wait(2).guess(id, game.word)
       game.misses(2)
     }, SKETCH_CROWD.slice(0, 7)),
+    sketch('sketch-drawing-long-names', 'Sketch drawing, long names, four got it and two still guessing', (game) => {
+      game.pick().wait(2).draw().misses(5)
+      for (const id of game.guessers.slice(0, 4)) game.wait(2).guess(id, game.word)
+      game.misses(2)
+    }, SKETCH_CROWD.slice(0, 7).map((player, i) => ({ ...player, name: ['Maximiliana', 'Bartholomew', 'Christabella', 'Dimitrios', 'Evangeline', 'Fitzgerald', 'Guinevere'][i] }))),
     sketch('sketch-choosing-next', 'Sketch twelve players, the next drawer choosing after a turn', (game) => {
       game.pick().wait(2).draw().misses(4)
       for (const id of game.guessers.slice(0, 8)) game.wait(1).guess(id, game.word)
