@@ -454,17 +454,20 @@ const MATCH_HOLD_MS = 1000
 function Match({ state, frame, now, touches }: Omit<MinigameBoardProps, 'join'>) {
   const session = state.minigame!
   const { board: Surface, light } = MINIGAMES[session.id]
-  const lit = light?.(state, frame?.matchId === session.matchId ? frame : null, now()) ?? { light: 'standby' as const }
+  const lit = light?.(state, frame?.matchId === session.matchId ? frame : null, now())
+  const until = lit?.until
   const [, again] = useState(0)
   useEffect(() => {
-    if (lit.until === undefined) return
-    const timer = setTimeout(() => again((n) => n + 1), Math.max(0, lit.until - now()) + 20)
+    if (until === undefined) return
+    const timer = setTimeout(() => again((n) => n + 1), Math.max(0, until - now()) + 20)
     return () => clearTimeout(timer)
-  }, [lit.until])
+  }, [until])
+  const surface = <Surface key={session.matchId} state={state} frame={frame} now={now} touches={touches} join={joinShown(session.id, session.phase)} />
+  if (!lit) return surface
   return (
     <div class="board board--match" {...rigOf(lit)}>
       <Stage />
-      <Surface key={session.matchId} state={state} frame={frame} now={now} touches={touches} join={joinShown(session.id, session.phase)} />
+      {surface}
     </div>
   )
 }
