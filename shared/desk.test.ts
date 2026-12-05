@@ -181,7 +181,7 @@ test('desk: the scores beat is a wait named by its headline with its end as the 
   const end = 10_000 + scoresLeft(s.scoresBeat, 10_000)
   const card = (at: number) => deskNowOf(s, goOf(s, { open: true, now: at }), deskBoardOf(s, true, at), at)
   assert.deepEqual([deskBoardOf(s, true, 10_500).label, deskBoardOf(s, true, 10_500).clock], ['Scores', { until: end, label: 'Scores end' }])
-  assert.deepEqual([card(10_500).eyebrow, card(10_500).headline, card(10_500).then], ['Now · the scores are up', 'Scores after Trivia', 'Then: block 2 · Tug of war.'])
+  assert.deepEqual([card(10_500).eyebrow, card(10_500).headline, card(10_500).then], ['Now · the scores are up', 'Scores after Trivia', ''], 'the rail already names the block that follows')
   const during = goOf(s, { open: true, now: 10_500 })
   assert.deepEqual([during.primary, during.also.map((step) => step.id)], [undefined, ['openMatch', 'skipBlock']], 'the next step waits in the row, so a stray Space cannot cut the scores')
   assert.equal(goOf(s, { open: true, now: end }).primary?.id, 'openMatch')

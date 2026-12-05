@@ -2403,7 +2403,8 @@ choices are the row under it, equal in width and weight, one line each.
 The scores beat between two blocks is a wait like the podium: Space is off,
 the plate counts it down (`Scores end in 6 s`), the headline says whose
 scores they are (`Scores after Trivia`), and the step Space will hold next
-stands in the row, where a click still takes it early. On a match block the
+stands in the row, where a click still takes it early; the rail names the
+block that follows, so the card does not. On a match block the
 title card is up before the match is open, so Space there is `Open match`,
 then `Start match` once it waits. Under autoplay the
 waiting match's sub-line says who starts it: the box once everyone is ready

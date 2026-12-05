@@ -261,15 +261,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     then: '', plate: moves.wait ? 'The room has the floor.' : '', stall: false,
   }
   if (state.minigame) return matchNow(state, moves, board, base)
-  if (board.moment === 'block:scores') {
-    const list = state.setlist
-    const next = list?.blocks[list.at]
-    return {
-      ...base,
-      headline: `Scores after ${gameName(state, state.scoresBeat!.game)}`,
-      then: next && list ? `Then: block ${list.at + 1} · ${gameName(state, next.game)}.` : '',
-    }
-  }
+  if (board.moment === 'block:scores') return { ...base, headline: `Scores after ${gameName(state, state.scoresBeat!.game)}` }
   const q = board.question
   const answer: DeskFact[] = q?.now ? [{ k: 'Answer', v: q.answer, answer: true }] : []
   const heard: DeskFact[] = r.spoken ? [{ k: 'Heard', v: `“${r.spoken.transcript || 'no answer'}”` }] : []
