@@ -1810,6 +1810,10 @@ from its first frame for `<ms>`, one shot every `--every` ms (150 by default),
 and `timing.json` lists each shot's elapsed time. The frames are real time, so
 two runs differ by a few milliseconds.
 
+The plain Vite config forwards `/qr.svg` and `/ws` to the game server on
+8080, which may be a live room, so both film tools answer `/qr.svg` with a
+blank image themselves; a new harness tool does the same and opens no socket.
+
 The harness stage is a patch of felt, not the whole board, and sound is not
 captured. Timing, audio and touch feel still need a person.
 
