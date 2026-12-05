@@ -1,4 +1,4 @@
-import type { InkPoint, InkStepView, InkStrokeView, InkTeamName, MinigameTouch, State } from '../shared/protocol.ts'
+import { INK_PEEK_ROWS, type InkPoint, type InkRoster, type InkRowView, type InkStepView, type InkStrokeView, type InkTeamName, type MinigameTouch, type PlayerId, type State } from '../shared/protocol.ts'
 
 export const TOUCH_MS = 600
 export const FORCE_MS = 2_000
@@ -87,3 +87,85 @@ export function draftClear(draft: InkDraft | null, server: { processed: number; 
 
 export const draftCanUndo = (draft: InkDraft | null, serverCanUndo: boolean) =>
   draft ? draft.lastOp === 'stroke' : serverCanUndo
+
+type TurnView = { turn: InkTeamName; row: number; step: InkStepView }
+type InkPadView = Record<InkTeamName, InkRowView[]>
+
+export type InkMiss = { team: InkTeamName; row: number; holder: PlayerId | null }
+
+export function missOf(prev: TurnView | null, next: TurnView): InkMiss | null {
+  if (!prev || prev.step.at !== 'guess' || next.turn === prev.turn) return null
+  return { team: prev.turn, row: prev.row, holder: prev.step.holder }
+}
+
+export type StepState = 'done' | 'now' | 'next' | 'skip' | 'miss'
+export type TurnStep = { id: string; label: string; state: StepState; alt?: true }
+
+const STEP_ORDER = [
+  { at: 'peekPick', id: 'peek', label: 'Peek a clue' },
+  { at: 'peekWrite', id: 'letter', label: 'Add a letter' },
+  { at: 'choose', id: 'vote', label: 'Ask or guess' },
+  { at: 'offer', id: 'prompts', label: 'Pick prompts' },
+  { at: 'keep', id: 'keep', label: 'Keep one' },
+  { at: 'clue', id: 'write', label: 'Write' },
+] as const
+
+function peeksThisTurn(view: TurnView, pad: InkPadView | null, peekRows: Record<InkTeamName, number[]>): boolean {
+  if (!peekRows[view.turn].includes(view.row + 1)) return false
+  if (view.step.at === 'peekPick' || view.step.at === 'peekWrite') return true
+  return !!pad && (['sun', 'moon'] as const).some((team) => pad[team].some((row, i) =>
+    row.kind === 'clue' && !row.ended && row.strokes.length > 0 && !(team === view.turn && i === view.row)))
+}
+
+export function turnSteps(view: TurnView, pad: InkPadView | null, peekRows: Record<InkTeamName, number[]> = INK_PEEK_ROWS): TurnStep[] {
+  const at = view.step.at
+  if (at === 'choosing' || at === 'over') return []
+  const path = STEP_ORDER.filter((step) => step.at !== 'peekPick' && step.at !== 'peekWrite' || peeksThisTurn(view, pad, peekRows))
+  const vote = path.findIndex((step) => step.at === 'choose')
+  const now = at === 'guess' ? vote + 0.5 : path.findIndex((step) => step.at === at)
+  const steps: TurnStep[] = path.map((step, i) => ({
+    id: step.id, label: step.label,
+    state: i < now ? 'done' : i === now ? 'now' : at === 'guess' ? 'skip' : 'next',
+  }))
+  const spell: StepState = at === 'guess' ? 'now' : now > vote ? 'skip' : 'next'
+  return [...steps, { id: 'spell', label: 'Spell the word', state: spell, alt: true }]
+}
+
+const listOf = (names: string[], type: 'conjunction' | 'disjunction' = 'conjunction') =>
+  new Intl.ListFormat('en-GB', { type }).format(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names)
+
+export type InkCall = { team: InkTeamName | null; action: string; line: string; miss?: true }
+
+export function callLine(
+  view: TurnView & { roster: InkRoster },
+  nameOf: (id: string) => string,
+  miss?: InkMiss & { letters: string[] },
+): InkCall {
+  const team = view.turn
+  const writer = nameOf(view.roster[team].writer)
+  const guessers = view.roster[team].guessers.map(nameOf)
+  const crew = guessers.length ? listOf(guessers) : TEAM_LABEL[team]
+  if (miss) {
+    const who = miss.holder ? nameOf(miss.holder) : TEAM_LABEL[miss.team]
+    const wrong = miss.letters.at(-1) ?? ''
+    return { team: miss.team, action: 'Missed', line: `${who} spelled ${miss.letters.join('')}: the ${wrong} is wrong.`, miss: true }
+  }
+  const s = view.step
+  switch (s.at) {
+    case 'choosing': return { team: null, action: 'Choosing the word', line: `${listOf([nameOf(view.roster.sun.writer), nameOf(view.roster.moon.writer)])} pick the secret word together.` }
+    case 'peekPick': return { team, action: 'Peeking', line: `${crew} pick a clue to get one more letter.` }
+    case 'peekWrite': return { team, action: 'Peeking', line: `${nameOf(view.roster[s.team].writer)} adds one letter to row ${s.row + 1} of ${TEAM_LABEL[s.team]}’s clues.` }
+    case 'choose': return { team, action: 'Ask or guess', line: `${crew} vote: ask ${writer} for a clue, or guess the word.` }
+    case 'offer': return { team, action: 'Picking prompts', line: `${crew} pick two prompts for ${writer}.` }
+    case 'keep': return { team, action: 'Keeping one', line: `${writer} keeps one of the two prompts.` }
+    case 'clue': return s.stopped
+      ? { team, action: 'Stop', line: `Stop is called. ${writer} ends the clue.` }
+      : { team, action: 'Writing', line: `${writer} writes. ${crew} can press Stop.` }
+    case 'guess': return { team, action: 'Guessing', line: `${s.holder ? nameOf(s.holder) : guessers.length ? listOf(guessers, 'disjunction') : TEAM_LABEL[team]} spells the word. A wrong letter ends the turn.` }
+    case 'over': return s.winner
+      ? { team: s.winner, action: 'Wins', line: `${listOf([view.roster[s.winner].writer, ...view.roster[s.winner].guessers].map(nameOf))} found the word.` }
+      : { team: null, action: 'Nobody found it', line: 'The pad is full. Both teams lose.' }
+  }
+}
+
+export const MISS_HOLD_MS = 1_000

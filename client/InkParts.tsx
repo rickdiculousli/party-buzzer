@@ -1,10 +1,11 @@
-import type { ComponentChildren } from 'preact'
+import { Fragment, type ComponentChildren } from 'preact'
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { quantizePoint, type ClientMsg, type InkPoint, type InkRowView, type InkTeamName, type MinigameFrame, type State } from '../shared/protocol.ts'
 import {
   DRAFT_MS, FORCE_MS, ROW_ASPECT, TEAM_LABEL, TOUCH_MS, draftCanUndo, draftStroke, draftUndo, liveDraft, lobbyColumns,
-  strokePath, type InkDraft, type TimedTouch,
+  strokePath, type InkDraft, type TimedTouch, type TurnStep,
 } from './ink.ts'
+import { Letters } from './fx.tsx'
 import { colorForPlayer, playerName } from './ui.ts'
 import { mulberry32 } from '../shared/random.ts'
 
@@ -291,28 +292,32 @@ type PadProps = {
   peekRows: Record<InkTeamName, number[]>
 }
 
-export function InkScreen({ state, frame, pad, touches, onTouch, peekRows, team }: PadProps & { team: InkTeamName }) {
+export function InkScreen({ state, frame, pad, touches, onTouch, peekRows, team, missRow }: PadProps & { team: InkTeamName; missRow?: number }) {
   const inked = pad[team].findLastIndex((row, i) => row.strokes.length || row.letters.length || frame.live.some((e) => e.team === team && e.row === i)) + 1
   const current = frame.turn === team && frame.step.at !== 'over' ? frame.row + 1 : 0
   const onAir = Math.max(inked, current) / pad[team].length
   return <div class={`ink-screen ink-screen--${team}`} style={{ '--on-air': `${onAir * 100}%` } as Record<string, string>}>
     {pad[team].map((row, i) => (
       <InkRowCell key={i} state={state} frame={frame} row={row} team={team} index={i} touches={touches} onTouch={onTouch}
-        current={frame.turn === team && frame.row === i && frame.step.at !== 'over'}
+        current={frame.turn === team && frame.row === i && frame.step.at !== 'over' && !row.ended}
+        class={missRow === i ? 'is-missed fx-shake' : undefined}
         label={<>{i + 1}{peekRows[team].includes(i + 1) && <span class="ink-row__eye" role="img" aria-label="peek row"><EyeIcon /></span>}</>}
       />
     ))}
   </div>
 }
 
-export function InkPad(props: PadProps & { sets?: boolean; aside?: (team: InkTeamName) => ComponentChildren }) {
-  const { state, frame, sets, aside } = props
+export type SetLight = 'on' | 'dim' | 'miss'
+
+export function InkPad(props: PadProps & { sets?: boolean; aside?: (team: InkTeamName) => ComponentChildren; lit?: Partial<Record<InkTeamName, SetLight>>; missRow?: number }) {
+  const { state, frame, sets, aside, lit, missRow } = props
   const nameOf = (id: string) => playerName(state, id)
-  return <div class={sets ? 'ink-pad ink-pad--sets' : 'ink-pad'}>
+  return <div class={sets ? 'ink-pad ink-pad--sets' : 'ink-pad'} style={sets ? { '--row-aspect': ROW_ASPECT } : undefined}>
     {sets && aside?.('sun')}
     {(['sun', 'moon'] as const).map((team) => sets
-      ? <figure key={team} class={`ink-set ink-set--${team}`}>
-        <InkScreen {...props} team={team} />
+      ? <figure key={team} class={`ink-set ink-set--${team}${lit?.[team] ? ` is-${lit[team]}` : ''}`}>
+        {lit?.[team] === 'miss' && <span class="ink-set__flare fx-fade fx-fade--out" aria-hidden="true" />}
+        <InkScreen {...props} team={team} missRow={lit?.[team] === 'miss' ? missRow : undefined} />
         <figcaption class="ink-set__chin">
           <span class="ink-team-name">{TEAM_LABEL[team]}</span>
           <span class="ink-set__roster">
@@ -402,4 +407,34 @@ export function InkCanvas({ row, author, processed, canUndo, send, children }: {
       {children}
     </div>
   </>
+}
+
+export function InkStrip({ steps }: { steps: TurnStep[] }) {
+  return <ol class="ink-strip" aria-label="This turn’s steps">
+    {steps.map((step) => <Fragment key={step.id}>
+      {step.alt && <li class="ink-strip__or" aria-hidden="true">or</li>}
+      <li class={`ink-strip__step is-${step.state}`} aria-current={step.state === 'now' || step.state === 'miss' ? 'step' : undefined}>{step.label}</li>
+    </Fragment>)}
+  </ol>
+}
+
+export function InkWin({ state, frame, settled }: { state: State; frame: InkFrame; settled: boolean }) {
+  const winner = frame.step.at === 'over' ? frame.step.winner : null
+  const word = frame.secret ?? ''
+  const nameOf = (id: string) => playerName(state, id)
+  const cls = `ink-win fx-fade${winner ? ` ink-win--${winner}` : ' ink-win--none'}${settled ? ' is-settled' : ''}`
+  if (!winner) return <div class={cls} data-review-id="board:ink-win" data-overlap style={{ '--n': [...word].length }}>
+    <p class="ink-win__none">Nobody found it</p>
+    <p class="ink-win__word">{word}</p>
+  </div>
+  const { writer, guessers } = frame.roster[winner]
+  return <div class={cls} data-review-id="board:ink-win" data-overlap style={{ '--n': [...word].length }}>
+    <p class="ink-win__word"><Letters text={word} class="fx-cascade" /></p>
+    <p class="ink-win__team fx-drop">{TEAM_LABEL[winner]} wins</p>
+    <ul class="ink-win__names">
+      {[writer, ...guessers].map((id, k) => <li key={id} class="fx-rise" style={{ '--k': k, color: colorForPlayer(state, id) }}>
+        {id === writer && <PenIcon />}{nameOf(id)}
+      </li>)}
+    </ul>
+  </div>
 }
