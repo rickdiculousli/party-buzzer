@@ -528,8 +528,8 @@ a top bar, three columns and a bottom strip (`.desk`, one CSS grid).
 | Part | Owner | What it holds |
 | --- | --- | --- |
 | Top bar | `client/DeskBars.tsx` (`DeskTop`) | The desk and board lamps, the setlist rail, the Games and Players buttons |
-| Left column | `client/DeskWall.tsx` | What the room sees: the board's moment in its light, the clock, the value, the pack question and its answer, the reader and the typed line |
-| Centre column | `client/DeskGo.tsx` | The card that names the moment, the go as one slab on Space or a plate when Space is off, the line under it and the other steps |
+| Left column | `client/DeskWall.tsx` | What the room sees: the board's moment in its light, the value, the pack question and its answer, the reader and the typed line |
+| Centre column | `client/DeskGo.tsx` | The card that names the moment, the slot (the go as one slab on Space, or a plate with its reason or the running countdown when Space is off), the other steps and the line under them |
 | Right column | `client/DeskRoom.tsx` | The room list: a row per player or team with its lamp, tag, last delta and score |
 | Bottom strip | `client/DeskBars.tsx` (`DeskTape`) | Undo and the steps it would take back, the sound controls |
 | Drawers | `client/HostSetup.tsx` (`HostGames`, `HostPlayers`) | Games and Players, laid over the centre and right columns |
@@ -538,52 +538,71 @@ a top bar, three columns and a bottom strip (`.desk`, one CSS grid).
 `#games` or `#players`), key handling and the sleep timer, and hands each part
 its projection.
 
-Three pure functions in `shared/desk.ts` project a host's `State` for the
+Pure functions in `shared/desk.ts` project a host's `State` for the
 parts, so host components render words and tags and keep no rules ladder of
 their own:
 
 - `deskBoardOf` is the left column. It goes through `wallOf`, so the desk names
   the board's moment and light from the same ladder, and takes a match's
   headline and clock from the status lines: a label and sub-line in canon
-  words, the running countdown (`{ until, label }`: arm delay, answer window,
-  buzzers, picking or guessing closing, a match starting or ending), what was
-  heard, how many players are connected, and the desk question split into read
-  and unread text, with whether its answer is on the board yet (`asking`
-  says whether the moment can be a question: no match up, the block is not a
-  match, the setlist is not spent; otherwise the question is left out). While a
-  player has the floor its label is that player's name, as the board shows it,
-  with "Answering" under it. It skips the
-  board's typing and penalty dwell (settled, and retired for a penalty), and
-  shows no countdown for the hold, which `State` does not time.
+  words, the one running clock (`clock`: `{ until, label }`), what was heard,
+  how many players are connected, and the desk question split into read and
+  unread text, with whether its answer is on the board yet (`asking` says
+  whether the moment can be a question: no match up, the block is not a
+  match, the setlist is not spent; otherwise the question is left out). A
+  clock's `label` is subject and verb for what happens at zero, so the desk
+  can print it before "in 11 s": `Match starts`, `Match ends`, `Buzzers
+  open`, `Buzzers close`, `Picking closes`, `Guessing closes`, `The box calls
+  Wrong` (the answer window). A game's `role: 'clock'` status line follows
+  the same form (`Blinds rise`, `Turn ends`) and wins over the match's own
+  end. While a player has the floor the label is that player's name, as the
+  board shows it. It skips the board's typing and penalty dwell (settled, and
+  retired for a penalty), and has no clock for the hold, which `State` does
+  not time.
+- `deskBandOf` is the band at the head of the left column: the board card's
+  title and sub-line. It drops any part of the sub-line that the title or the
+  centre headline already says, compared without case.
 - `deskNowOf` is the centre card: eyebrow, headline, sub-lines and facts (the
   answer, only while the desk question is the one in play, `desk.question.now`;
-  what was heard), whether the desk is waiting on the room (`waits`),
-  the line under the go (`then`), and the plate's words when Space is off. It
-  reads the moves from `goOf` rather than deciding the step again.
+  what was heard), the clock it passes on from the board, the line under the
+  steps (`then`), and the plate's reason when Space is off (`plate`; a
+  refused go with no reason of its own shows its refusal's text). It reads
+  the moves from `goOf` rather than deciding the step again. The component
+  puts the clock in the plate when Space is off and on the card when the slab
+  is live, so it is drawn once.
 - `deskCastOf` is the room list: rows in score order, or in match score from
   the host's frame rows while a match plays, each with a tag of one kind
-  (`wait`, `done`, `floor`, `bad`, `cold`, `gold`, `quiet`) and the delta of
+  (`wait`, `done`, `floor`, `out`, `cold`, `gold`, `quiet`) and the delta of
   the last award or match. A match row's tag kind comes from the row's
-  optional `tone` (`wait`, `done`, `good`, `bad`, `turn`), which the minigame
+  optional `tone` (`wait`, `done`, `good`, `out`, `turn`), which the minigame
   sets; a row with a word and no tone gets a plain tag, and so does `wait`,
-  since a running match waits on its clock. A match's sides reach
-  the desk only through a host row's optional `side` (`{ name, color?, key? }`),
-  which the game's definition fills in `hostRows`; `shared/desk.ts` holds no
-  game's naming or colour. A side with a `key` is coloured by the stylesheet
-  (`data-side`), one with a `color` carries it. A host row with a side gives
-  one row per player; a host row with several players and no side is one row
-  naming them all, edged as its first player. While a match with its own
-  sides runs, a player with no side is marked `out`. On a team night each
-  team has a head row (`head`: name, colour, place, score, delta) with its
-  members' own rows under it and players with no team after the blocks. The
-  award carries `playerId` and `teamId`, so the desk never finds a player by
-  name. A spent buzz order gives no tags once the question is settled.
+  since a running match waits on its clock. `out` is a row out of play
+  (folded, busted, destroyed) and draws dim. A host row's optional `resting`
+  flag dims a side that waits its turn; a game sends its rows with the side
+  that is up first. A match's sides reach the desk only through a host row's
+  optional `side` (`{ name, color?, key? }`), which the game's definition
+  fills in `hostRows`; `shared/desk.ts` holds no game's naming or colour. A
+  side with a `key` is coloured by the stylesheet (`data-side`), one with a
+  `color` carries it. A host row with a side gives one row per player; a host
+  row with several players and no side is one row naming them all, edged as
+  its first player. While a match with its own sides runs, a player with no
+  side is marked `outside`. On a team night each team has a head row (`head`:
+  name, colour, place, score, delta) with its members' own rows under it and
+  players with no team after the blocks, marked `teamless`. The number
+  column's header is the host frame's `unit` during a match (a definition's
+  optional `hostUnit`: what its row number counts) and `score` outside one,
+  and is empty when no row has a number. A match's results are tagged by
+  place, from the result's `place` or ranked by points above zero with ties
+  sharing. The award carries `playerId` and `teamId`, so the desk never finds
+  a player by name. A spent buzz order gives no tags once the question is
+  settled.
 
 A match can lend the centre card one picture: the host frame's optional
-`meter` (`HostMeter`: two sides, each a label and the colour the board gives
-that side, and a lean from -1 to 1, negative toward the first side). It comes
-from the definition's `hostMeter(world)` hook, rides only the `role: 'host'`
-frame, and the desk draws it while the match is playing. Tug of war fills it;
+`meter` (`HostMeter`: two sides, each a label, the colour the board gives
+that side and an optional total, and a lean from -1 to 1, negative toward
+the first side). It comes from the definition's `hostMeter(world)` hook,
+rides only the `role: 'host'` frame, and the desk draws it while the match is
+playing. Tug of war fills it, each total the sum of that side's row numbers;
 no desk component names a game.
 
 `shared/go.ts` (`goOf`) is beside `shared/legality.ts` and answers the desk's
