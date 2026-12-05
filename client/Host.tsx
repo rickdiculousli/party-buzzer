@@ -12,6 +12,7 @@ import type { HostAction, HostRow, MinigameFrame, MinigameId, State } from '../s
 import { MINIGAMES } from './minigames.tsx'
 import { MINIGAME_CATALOG } from './minigame-info.ts'
 import { HostSound } from './HostSound.tsx'
+import { DeskWall } from './DeskWall.tsx'
 import { setMix } from './sound.ts'
 
 const TABS = ['play', 'games', 'players'] as const
@@ -293,6 +294,7 @@ export function Host() {
       {actionMessage && <p class="muted" role="status">{actionMessage}</p>}
       {tab === 'games' && <HostGames state={state} act={act} fire={fire} play={() => go('play')} />}
       {tab === 'players' && <HostPlayers state={state} act={act} />}
+      {tab === 'play' && <DeskWall state={state} now={now} open={open} />}
       {tab === 'play' && (state.minigame
         ? <MatchDesk state={state} act={act} now={now} frame={minigameFrame} />
         : <QuizDesk state={state} act={act} fire={fire} open={open} upNext={upNext}

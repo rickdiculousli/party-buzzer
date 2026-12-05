@@ -3,7 +3,7 @@ import type { Hub, Conn } from './hub.ts'
 import { loadPack } from './packs.ts'
 import { render as realRender, play as realPlay, type Clip, type Playback, type Speech } from './speech.ts'
 import type { Question } from '../shared/pack.ts'
-import type { State } from '../shared/protocol.ts'
+import type { DeskQuestion, State } from '../shared/protocol.ts'
 import { allPicked, optionsText } from '../shared/choice.ts'
 import { allGuessed, closestTimes } from '../shared/closest.ts'
 import type { Judge } from './judge.ts'
@@ -40,6 +40,7 @@ export class Reader {
   private speech: Speech
   private conn: Conn
   private loaded = new Map<string, Question[]>()
+  private peeked = new Map<string, Question[]>()
   private pos = new Map<string, number>()
   private clips = new Map<string, string>()
   private aligned = new Map<string, { clip: Clip; folds: Fold[] }>()
@@ -88,6 +89,33 @@ export class Reader {
 
   private set qIndex(n: number) {
     this.pos.set(this.pack, n)
+  }
+
+  deskQuestion(): DeskQuestion | undefined {
+    const now = this.running && !!this.hub.state.round.questionId
+    const pack = now ? this.pack : this.nextPack() ?? this.pack
+    const questions = pack ? this.loaded.get(pack) ?? this.peek(pack) : undefined
+    const index = this.pos.get(pack) ?? 0
+    const q = questions?.[index]
+    if (!q) return undefined
+    return {
+      pack, index, total: questions!.length, fragments: q.fragments, read: now ? this.fragIndex : 0, now, answer: q.answer,
+      ...(q.kind && { kind: q.kind }),
+      ...(q.choices && { choices: q.choices, correct: q.correct }),
+      ...(q.truth !== undefined && { truth: q.truth }),
+      ...(q.unit && { unit: q.unit }),
+    }
+  }
+
+  private peek(name: string): Question[] | undefined {
+    if (!this.peeked.has(name)) {
+      try {
+        this.peeked.set(name, loadPack(this.opts.packDir, name).questions)
+      } catch {
+        this.peeked.set(name, [])
+      }
+    }
+    return this.peeked.get(name)
   }
 
   rewind(): void {
@@ -424,6 +452,7 @@ export class Reader {
           }
           if (stillMine()) this.hub.dispatch({ a: 'next' })
           this.qIndex += 1
+          this.publish({})
           continue
         }
 
@@ -479,6 +508,7 @@ export class Reader {
           this.hub.dispatch({ a: 'next' })
         }
         this.qIndex += 1
+        this.publish({})
       } catch (e) {
         if (!(e instanceof DOMException && e.name === 'AbortError')) throw e
         return

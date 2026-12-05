@@ -52,7 +52,7 @@ are objects in the same process as `Hub`. The composition root is
 | Playback | `server/reader.ts`, `speech.ts`, `align.ts` | Pack preparation, cancellation, playback, reveal boundaries and autoplay |
 | Spoken judging | `server/judge.ts`, `stt.ts`, `match.ts` | Attempt-scoped answers, local transcription, matching and verdict |
 | Shared contracts | `shared/protocol.ts`, `legality.ts`, `scoring.ts`, `modes/types.ts` | Messages, state types, host legality and reusable rule primitives |
-| Shared presentation | `shared/wall.ts` | Pure semantic moments and wall/phone projections |
+| Shared presentation | `shared/wall.ts`, `shared/desk.ts` | Pure semantic moments and wall/phone projections; the host desk's "on the board" projection |
 | Browser runtime | `client/useSocket.ts`, `link.ts`, `useReveal.ts`, `sound.ts` | Connection/clock lifecycle, reveal timing and browser audio |
 | Browser surfaces | `client/Host.tsx`, `Player.tsx`, `Board.tsx` | Role-specific controls and rendering |
 | Local instruments | `tools/`, `client/anim/`, `client/bench/`, `client/review/`, `vite.config.ts`, `vite.review.config.ts` | Simulations, trace analysis, visual/audio tuning, loudness standard, QA evidence (`tools/qa/`: kinematics, sound character, filmstrips, the link check), the sound bench (`tools/qa/bench.ts`: real-engine renders, metrics, pictures, rules and takes, auditioned at `/bench.html`), the band renderer (`tools/band/`: Strudel charts to committed WAVs), frozen-state review and Codex delivery |
@@ -344,8 +344,14 @@ without the ledger; every phone gets its own:
 - Host and board receive the full buzz order and reader progress. Only the host
   receives computed `game.status` from the current mode's `hostStatus` hook,
   and `desk`, the host-only `DeskView` built in one place in `viewFor`: the
-  newest three undo labels, newest first. `desk` is never in `State` itself,
-  undo snapshots or `state.json`.
+  newest three undo labels, newest first, and `question`, the pack question
+  the Reader is reading or judging (`now`), or else the next one in the pack it
+  would read: its fragments, how many the reader has started (`read`), the
+  answer, and a choice question's options and right one or a closest
+  question's true number. The Reader's `deskQuestion()` is the read accessor;
+  it parses a pack the Reader has not loaded yet without rendering it. `desk`
+  is never in `State` itself, undo snapshots or `state.json`, and the board's
+  view carries no answer before the reveal (`server/desk.test.ts`).
 - Phones receive only their own order entries, plus the total buzz count.
   Their own entry marks whether it leads; a rounded `0 ms` margin can also
   belong to a later buzz.
@@ -394,6 +400,16 @@ it answers "may I press": a dead duel outranks a miss still being read, and it
 shows no other name than the award's, which the wall shows too. The host desk's
 notes (`notesFor`) are a lookup on the moment, not on `refuses`, because the
 table cannot read the board's `settled` and `retired`.
+
+`shared/desk.ts` (`deskBoardOf`) projects a host's `State` for the desk's "on
+the board" panel (`client/DeskWall.tsx`) through `wallOf`, so the desk names
+the board's moment and light from the same ladder: a label and sub-line in
+canon words, the running countdown (`{ until, label }`: arm delay, answer
+window, buzzers, picking or guessing closing, a match starting or ending),
+what was heard, how many players are connected, and the desk question split
+into read and unread text, with whether its answer is on the board yet. It
+skips the board's typing and penalty dwell (settled, and retired for a
+penalty), and shows no countdown for the hold, which `State` does not time.
 
 The wall also carries what the board's lighting and clock need, so the board
 never branches on moments for them: `Wall.light` (`lightOf`) is one of eight

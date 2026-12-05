@@ -19,7 +19,7 @@ import { mergeKey, undoLabel, type UndoEntry, type UndoStep } from './undo.ts'
 import { nightFacts } from './ledger.ts'
 import type { MinigameRuntime } from './minigames/runtime.ts'
 import type {
-  ClientMsg, DeskView, NightFact, PlayerId, Role, ServerMsg, State, ReadingUpdate, HostAction, ActionResult,
+  ClientMsg, DeskQuestion, DeskView, NightFact, PlayerId, Role, ServerMsg, State, ReadingUpdate, HostAction, ActionResult,
 } from '../shared/protocol.ts'
 
 export type Conn = {
@@ -48,6 +48,7 @@ export type ReaderControls = {
   rewind(): void
   closeChoice(): void
   announce(text: string): void
+  deskQuestion?(): DeskQuestion | undefined
 }
 
 export type HubOpts = {
@@ -628,8 +629,9 @@ export class Hub {
       ? { ...session, checkpoint: { version: session.checkpoint.version, label: session.checkpoint.label } }
       : session
     if (conn.role !== 'player') {
+      const question = conn.role === 'host' ? this.reader?.deskQuestion?.() : undefined
       const desk: DeskView | undefined = conn.role === 'host'
-        ? { undo: this.history.slice(-3).reverse().map((entry) => entry.label) }
+        ? { undo: this.history.slice(-3).reverse().map((entry) => entry.label), ...(question && { question }) }
         : undefined
       return { ...this.state, game, minigame, desk }
     }

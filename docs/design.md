@@ -1594,6 +1594,17 @@ the buzzers are up, because re-arming there throws the question away. During a
 held rebound Reopen takes Correct's slot and `C` and `R` fire it, which is safe
 because the server's `rebound` changes nothing when no miss is held.
 
+The Play tab opens with the **on-the-board panel** (`.desk-wall`), one fixed
+height so nothing under it moves: on the left the board's moment as a display
+label in the board's light (its rail takes the same colour), a sub-line, the
+running countdown as a cyan readout with its name, what was heard with a
+`match` or `no match` chip, and how many phones are here; on the right the
+question being read or the next one in the pack, the heard part in chalk and
+the rest dim, clamped to three lines, a choice question's options with the
+right one in tungsten, and the answer in tungsten with an `only on this desk`
+chip until the board shows it. The panel names states in canon words: "Open",
+never "Live"; "Hold" for the beat before a rebound.
+
 The "up" strip naming who Correct and Wrong land on stays dim until judging
 opens, so a lit name means the keys are live, and the judging notes always
 reserve two lines so the keys never move. While a duel has no pair yet, Arm is

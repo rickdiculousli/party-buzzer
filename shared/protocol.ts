@@ -584,7 +584,22 @@ export type State = {
   desk?: DeskView
 }
 
-export type DeskView = { undo: string[] }
+export type DeskView = { undo: string[]; question?: DeskQuestion }
+
+export type DeskQuestion = {
+  pack: string
+  index: number
+  total: number
+  fragments: string[]
+  read: number
+  now: boolean
+  answer: string
+  kind?: QuestionKind
+  choices?: string[]
+  correct?: number
+  truth?: number
+  unit?: string
+}
 
 export type HostAction =
   | { a: 'arm'; kind?: QuestionKind }
