@@ -124,24 +124,21 @@ test('undo takes back an award, including the one before it', async () => {
     await host.open()
     await amy.open('Amy')
 
-    const award = async () => {
-      host.send({ t: 'host', action: { a: 'arm' } })
+    const award = async (score: number) => {
+      await host.request({ t: 'host', action: { a: 'arm' } })
       await sleep(ARM_DELAY_MS + 20)
       amy.buzz()
-      await sleep(SETTLE)
-      host.send({ t: 'host', action: { a: 'correct' } })
-      await sleep(50)
+      await host.until((s) => s.round.phase === 'LOCKED', 'the buzz locked')
+      await host.request({ t: 'host', action: { a: 'correct' } })
+      await host.until((s) => s.scores[amy.playerId] === score, `score ${score}`)
     }
 
-    await award()
-    await award()
-    assert.equal(host.last.scores[amy.playerId], 200, 'two correct answers at 100')
+    await award(100)
+    await award(200)
 
-    host.send({ t: 'host', action: { a: 'undo' } })
-    await sleep(50)
-    assert.equal(host.last.scores[amy.playerId], 100)
-    host.send({ t: 'host', action: { a: 'undo' } })
-    await sleep(50)
+    await host.request({ t: 'host', action: { a: 'undo' } })
+    await host.until((s) => s.scores[amy.playerId] === 100, 'the second award undone')
+    assert.equal((await host.request({ t: 'host', action: { a: 'undo' } })).status, 'applied')
     assert.equal(host.last.scores[amy.playerId], 100, 'undoing the arm keeps the score')
 
     for (const c of [host, amy]) c.close()
