@@ -1,6 +1,7 @@
 import { mulberry32 } from '../../../shared/random.ts'
 import { add, sub, scale, dot, length, normalize, segmentCircleHit, sweptSegmentHit, tipCapsuleHit } from './geometry.ts'
 import { BOW_FIELD, BOW_STEP_MS } from './types.ts'
+import { BOW_GRAVITY, BOW_LAUNCH_Y, BOW_MAX_SPEED, BOW_MIN_SPEED, BOW_TURN_DEG, bowSpeed } from '../../../shared/bow.ts'
 import type {
   BowResult, BowArrow, Vec2, BowAim, BowCommandResult, BowConfig, BowPlayer, BowReleaseResult,
   BowTarget, BowWorld, CreateBowWorld,
@@ -8,9 +9,9 @@ import type {
 
 const DEFAULT_CONFIG: Readonly<BowConfig> = {
   reloadMs: 100,
-  gravity: 980,
-  minSpeed: 700,
-  maxSpeed: 1500,
+  gravity: BOW_GRAVITY,
+  minSpeed: BOW_MIN_SPEED,
+  maxSpeed: BOW_MAX_SPEED,
   flyingLifetimeMs: 6000,
   lodgedLifetimeMs: 12000,
   entityCap: 256,
@@ -111,10 +112,10 @@ export function releaseBow(world: BowWorld, playerId: string): BowReleaseResult 
 }
 
 function launchBow(player: BowPlayer, config: BowConfig): { position: Vec2; velocity: Vec2 } {
-  const fromUp = player.aim.angle * 65 * Math.PI / 180
-  const speed = config.minSpeed + (config.maxSpeed - config.minSpeed) * player.aim.tension
+  const fromUp = player.aim.angle * BOW_TURN_DEG * Math.PI / 180
+  const speed = bowSpeed(player.aim.tension, config.minSpeed, config.maxSpeed)
   const velocity = { x: Math.sin(fromUp) * speed, y: -Math.cos(fromUp) * speed }
-  const position = { x: player.origin.x, y: player.origin.y - 20 }
+  const position = { x: player.origin.x, y: player.origin.y - BOW_LAUNCH_Y }
   return { position, velocity }
 }
 

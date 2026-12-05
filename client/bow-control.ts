@@ -1,3 +1,4 @@
+import { BOW_TURN_DEG } from '../shared/bow.ts'
 import { ordinal } from './ui.ts'
 
 export const MIN_DRAW = 0.15
@@ -7,13 +8,13 @@ export const looses = (tension: number) => tension >= MIN_DRAW
 export function aimFromDrag(dx: number, dy: number, full = 220) {
   const down = Math.max(0, dy)
   return {
-    angle: Math.max(-1, Math.min(1, -Math.atan2(dx, down) * 180 / Math.PI / 65)),
+    angle: Math.max(-1, Math.min(1, -Math.atan2(dx, down) * 180 / Math.PI / BOW_TURN_DEG)),
     tension: Math.max(0, Math.min(1, Math.hypot(dx, down) / full)),
   }
 }
 
 export function fullDrawPx(width: number): number {
-  return Math.min(220, (width / 2 - 30) / Math.sin(65 * Math.PI / 180))
+  return Math.min(220, (width / 2 - 30) / Math.sin(BOW_TURN_DEG * Math.PI / 180))
 }
 
 export const SNAP_MS = 180

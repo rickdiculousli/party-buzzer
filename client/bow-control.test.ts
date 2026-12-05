@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { BOW_TURN_DEG } from '../shared/bow.ts'
 import { aimFromDrag, bowSlot, canBowShoot, drawTicks, fullDrawPx, hardStop, looses, MIN_DRAW, nextBowSequence, springBack } from './bow-control.ts'
 
 test('pulling the string horizontally aims in the opposite direction', () => {
@@ -48,7 +49,7 @@ test('the full draw is the distance given, and a narrow phone keeps the nock on 
   assert.equal(aimFromDrag(0, 500, 110).tension, 1)
   assert.equal(fullDrawPx(1000), 220)
   const full = fullDrawPx(360)
-  assert.ok(Math.abs(full * Math.sin(65 * Math.PI / 180) - (180 - 30)) < 1e-9)
+  assert.ok(Math.abs(full * Math.sin(BOW_TURN_DEG * Math.PI / 180) - (180 - 30)) < 1e-9)
 })
 
 test('a draw under the minimum shoots nothing', () => {

@@ -1,5 +1,6 @@
 import type { MinigameFrame } from '../../shared/protocol.ts'
 import { mulberry32 } from '../../shared/random.ts'
+import { BOW_GRAVITY, BOW_LAUNCH_Y, BOW_TURN_DEG, bowSpeed } from '../../shared/bow.ts'
 import { bow } from '../../server/minigames/bow/definition.ts'
 import { BOW_STEP_MS, type BowTarget, type BowWorld, type Vec2 } from '../../server/minigames/bow/types.ts'
 import { createBowWorld, releaseBow, setBowAim, stepBow } from '../../server/minigames/bow/world.ts'
@@ -10,16 +11,13 @@ export type BowScript = { players: number; targets: BowTarget[]; shots: Shot[]; 
 export const NAMES = ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal']
 export const archers = (n: number) => NAMES.slice(0, n).map((name) => name.toLowerCase())
 
-const GRAVITY = 980
-const LAUNCH_Y = 20
-
 export function aimAt(origin: Vec2, point: Vec2, tension: number): number {
-  const v = 700 + 800 * tension
+  const v = bowSpeed(tension)
   const dx = point.x - origin.x
-  const h = origin.y - LAUNCH_Y - point.y
-  const room = v ** 4 - GRAVITY * (GRAVITY * dx * dx + 2 * h * v * v)
-  const rise = Math.abs(dx) < 1e-6 ? Math.PI / 2 : Math.atan((v * v - Math.sqrt(Math.max(0, room))) / (GRAVITY * Math.abs(dx)))
-  return Math.sign(dx) * (90 - rise * 180 / Math.PI) / 65
+  const h = origin.y - BOW_LAUNCH_Y - point.y
+  const room = v ** 4 - BOW_GRAVITY * (BOW_GRAVITY * dx * dx + 2 * h * v * v)
+  const rise = Math.abs(dx) < 1e-6 ? Math.PI / 2 : Math.atan((v * v - Math.sqrt(Math.max(0, room))) / (BOW_GRAVITY * Math.abs(dx)))
+  return Math.sign(dx) * (90 - rise * 180 / Math.PI) / BOW_TURN_DEG
 }
 
 const target = (id: number, x: number, y: number, radius: number): BowTarget => ({ id: `target-${id}`, center: { x, y }, radius })

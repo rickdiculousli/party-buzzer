@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { bowShape } from './bow-shape.ts'
+import { BOW_TURN_DEG } from '../shared/bow.ts'
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`)
 
@@ -23,7 +24,7 @@ test('the arrow points where the server launches it', () => {
   const shape = bowShape({ x: 0, y: 0 }, { angle: 1, tension: 0.5 }, 100, 180)
   const along = { x: shape.head.x - shape.nock.x, y: shape.head.y - shape.nock.y }
   const length = Math.hypot(along.x, along.y)
-  const launch = 65 * Math.PI / 180
+  const launch = BOW_TURN_DEG * Math.PI / 180
   near(along.x / length, Math.sin(launch))
   near(along.y / length, -Math.cos(launch))
   assert.ok(shape.nock.x < 0 && shape.nock.y > 0)
