@@ -105,7 +105,7 @@ export function DeskGo({ state, moves, card, meter, send, extras, asleep, offlin
       <Card state={state} card={card} meter={meter} offline={offline} lostFor={lostFor} now={now} />
       {go ? (
         <div class="desk-slab">
-          <button class={asleep ? 'btn btn--major btn--primary is-asleep' : 'btn btn--major btn--primary'} disabled={!!refusal} onClick={() => send(go.action)} data-desk="slab">
+          <button class={asleep ? 'btn btn--major btn--primary is-asleep' : 'btn btn--major btn--primary'} disabled={!!refusal} onClick={() => asleep || send(go.action)} data-desk="slab">
             {go.label}<span class="key">Space</span>{capFor(go, moves) === 'N' && <span class="key">N</span>}
           </button>
           {wrong && (

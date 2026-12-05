@@ -54,9 +54,10 @@ export function capFor(step: Go, moves: Moves): string | null {
 
 export function keyHit(key: string, moves: Moves, ctx: KeyContext): KeyHit {
   const entry = KEYS[key]
-  if (!entry || !ctx.online || ctx.repeat) return null
+  if (!entry || ctx.repeat) return null
   if (entry === 'games' || entry === 'players') return { panel: ctx.panel === entry ? null : entry }
   if (entry === 'close') return ctx.panel ? { panel: null } : null
+  if (!ctx.online) return null
   if (entry === 'undo') return ctx.undoOff ? null : { send: { t: 'host', action: { a: 'undo' } } }
   if (entry === 'mute') return { send: { t: 'act', act: 'sound', data: { muted: !ctx.muted } } }
   if (ctx.panel) return null

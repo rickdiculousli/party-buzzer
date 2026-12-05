@@ -73,6 +73,8 @@ test('keys: offline, repeats and a running match turn keys off', () => {
   const s = judging()
   assert.equal(hit(s, ' ', { online: false }), null)
   assert.equal(hit(s, 'z', { online: false }), null)
+  assert.deepEqual(hit(s, 'g', { online: false }), { panel: 'games' })
+  assert.deepEqual(hit(s, 'escape', { online: false, panel: 'games' }), { panel: null })
   assert.equal(hit(s, 'z', { repeat: true }), null)
   assert.equal(hit(s, 'm', { repeat: true }), null)
   assert.equal(hit(s, 'z', { undoOff: true }), null)
