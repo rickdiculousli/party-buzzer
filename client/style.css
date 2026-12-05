@@ -913,6 +913,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   --fx-color: var(--tungsten);
   text-shadow: 0 0 0.25em color-mix(in oklab, currentColor 45%, transparent);
 }
+.call__headline[data-rig-target], .board__charger[data-rig-target] { box-shadow: none; }
 .call.is-won .call__headline { color: var(--brass); --fx-color: var(--brass); }
 .board[data-light='gold'] .call.is-won .call__headline { color: var(--brass-lit); --fx-color: var(--brass-lit); }
 .call__tag {

@@ -1542,6 +1542,10 @@ act from a hand-built object and its own `colorOf`. The wall's middle word
   stepping up above the stamp; before the headline that stamp stands there
   alone or over the question. With names the stamp stays beside them. A call
   may have a headline and no stamp, and a stamp alone stands at `--t-mega`.
+- Words are not a face. The call's headline and a duel's names carry
+  `data-rig-target`, so the beams end on them and the pool sits under them,
+  and they keep their own glow with no wash behind them (`box-shadow: none`
+  over the rig's default lit face).
 
 **A duel** is an act, told by its bill (`billOf` in `shared/wall.ts`) from
 opening to ending, each step with one subject:
