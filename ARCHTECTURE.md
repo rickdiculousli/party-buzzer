@@ -323,10 +323,13 @@ and last-seconds cues) and `useOnChange`, which fires once per change of a
 value and never for the value a surface mounted with.
 `client/match-words.ts` owns what a phone says around play: `watching` (not a
 participant, or handed a spectator frame), `waitingLine` for ready and the
-count, and `matchPlace`, which places a Tank crew as one. `client/MatchResult.tsx`
+count, `matchPlace`, which places a Tank crew as one and gives no place when
+nobody scored, `scoreless`, and `tugVerdict`, a Tug of war ending read from
+the results alone for a surface that has no frame. `client/MatchResult.tsx`
 renders a phone's ending from those, taking an optional headline and colour
-(Tug of war's verdict). Every haptic a phone plays goes through
-`client/haptics.ts`.
+(Tug of war's verdict, Bow's "No hits", Tank's "Draw"). The Bow, Tank and Tug
+of war phones play every haptic through `client/haptics.ts`; the Poker phone
+also calls `navigator.vibrate` directly.
 
 Bow's frames carry what its surfaces draw. Each player projection, on the
 board and on that player's phone, carries `hits` and `misses`, so the phone
