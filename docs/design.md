@@ -1186,8 +1186,7 @@ always three rows tall, so the housing under it never moves when the order does.
 Identity colour is the left border, same rule as `.row`, and scores are
 `.readout` but never `--ms`. Each row leads with its ordinal in the whole
 field, not in the window: 1st, 2nd, 3rd in brass, silver, and bronze, the rest
-in `--dim`. Ties share a score but not an ordinal; the dial is a ranking, not a
-photo finish. Your own row (`.is-mine`) is larger, in `--chalk`, on a raised
+in `--dim`. Players tied on points share one place. Your own row (`.is-mine`) is larger, in `--chalk`, on a raised
 band; the neighbours are `--chalk` mixed toward the stage. A row that changes place slides
 (`useFlip`), and one that enters the window pops. While the finale is being
 called the rows are held back and the window reads "Watch the board", so the
@@ -1211,9 +1210,9 @@ one right edge.
 | Step | What shows |
 |---|---|
 | `rows` | "After Tug of war" small over the standings as they stood before the block; rows rise in top to bottom |
-| `count` | One row at a time, top to bottom: its chip pops ("+700" brass, a loss tally) and its score counts up; its name and score are full chalk while it counts |
-| `climb` | Rows slide to their new places, the one landing highest landing last; each row that moved shows ▲n or ▼n; `climb` plays once |
-| `call` | One call directly above the top row. A new sole leader: "New leader" over the name at hero scale in its colour, under the gold light, with a small confetti burst and `leader`. A tie at the top: "Tied at the top" over the names, gold, `leader` only when the tie is new. A climb of two or more ("Cy climbs to 2nd") or the plain state ("Ada leads by 400") is one `--t-xl` line under the show light, no cue. In a call, the names carry the colour and the joining words ("&", "climbs to 2nd", "wins the match") stand at 60%. The gain chips of rows the call does not name dim |
+| `count` | One row at a time, top to bottom: its chip pops ("+700" brass, a loss tally) and its score counts up; its name and score are full chalk while it counts. Each row counts for at least 0.3 s (`countSlotMs`), so the step lasts as long as its gainers need |
+| `climb` | Rows slide to their new places, the one landing highest landing last; a row shows its new place and ▲n or ▼n as it lands, not before; `climb` plays once. The light stays on the top slot and lands again when a new top row arrives. A block that changed no row's position skips this step (`still` on the beat) |
+| `call` | One call directly above the top row. The light swings to the call's place first and the call hits as it lands (`BEAT.swing`). A new sole leader: "New leader" over the name at hero scale in its colour, under the gold light, with a small confetti burst and `leader`. A tie at the top: "Tied at the top" over the names, gold, `leader` only when the tie is new. A climb of two or more ("Cy climbs to 2nd") or the plain state ("Ada leads by 400") is one `--t-xl` line under the show light, no cue. In a call, the names carry the colour and the joining words ("&", "climbs to 2nd", "wins the match") stand at 60%. The gain chips of rows the call does not name dim |
 
 **Light** (§1, "The light lands on its object"). The beat marks its object for
 the rig (`data-rig-target`, §4 "The rig"): the top row until the call, then
@@ -1348,7 +1347,7 @@ word on the plate. The foot says what the card waits for, led by the Ready
 count while the match collects Ready. The setlist chip hides while the card is
 up. On the phone: the bar, eyebrow, name, the phone line, the stakes and the
 player's side ("You’re on Red with Ada and Nia", "Crew 2 · gunner, with Ada"),
-then the plunger: lit "Ready" while the match collects Ready, unlit "Wait"
+then the plunger: lit "Ready?" while the match collects Ready, unlit "Wait"
 with the card's wait line otherwise. It fits 360×640 without scrolling, the
 plunger as large as the lobby's Test buzzer.
 
@@ -1946,7 +1945,7 @@ never needs it, but the host glancing at the wall does.
 
 **The standings climb.** The standings mark
 the podium with `.rank` medals (1st/2nd/3rd in brass, silver, bronze); below
-third there is no number, because the order already says it. Names are Big
+third the place is in `--dim`. Names are Big
 Shoulders and scores are readouts. Once anyone has points the top row is
 brass-lit (`.row.is-top`), and so is every row tied with it. A row whose score
 changes takes a wash across the whole row (`--row-flash-dur`, brass up, tally

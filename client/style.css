@@ -1175,7 +1175,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .board__side .row__score { position: relative; font-size: 0.8em; }
 .board__side .rank { width: 4ch; font-size: 0.5em; align-self: center; }
 .board__side .row .chip { font-size: 0.4em; }
-.board__side .row.is-top {
+:is(.board__side, .beat) .row.is-top {
   background: linear-gradient(90deg, color-mix(in srgb, var(--brass) 26%, var(--raise)), color-mix(in srgb, var(--brass) 8%, var(--raise)));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brass) 55%, transparent), 0 0 1.2em color-mix(in srgb, var(--brass) 18%, transparent);
 }
@@ -1874,7 +1874,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   --rank-slide-dur: 480ms;
   --faceoff-slide-dur: 520ms;
   --faceoff-dust-amp: 6em;
-  --title-name-at: 0ms;
+  --title-name-at: 400ms;
   --title-cast-at: 760ms;
   --title-cast-step: 45ms;
 
