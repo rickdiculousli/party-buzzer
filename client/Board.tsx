@@ -60,7 +60,7 @@ export function Finale({ tiers, step, elapsedMs, cards = [] }: { tiers: Tier[]; 
 
 function Podium({ tier }: { tier: Tier }) {
   return (
-    <p class={`board__finale-step rank--${tier.place} fx-anchor`} data-review-id="board:podium">
+    <p class={`board__finale-step rank--${tier.place} fx-anchor`} data-review-id="board:podium" data-rig-target>
       <span class={`rank rank--${tier.place} board__finale-place fx-pop`}>{ordinal(tier.place)}</span>
       <span class="board__hero board__hero--toned board__finale-name">
         <span class="board__hero-tone">{tier.names.join(' & ')}</span>
@@ -111,7 +111,7 @@ function FinaleShow({ names, cards, settled }: { names: string[]; cards: RecapCa
   }, [])
   return (
     <div class="board__finale-stack">
-      <p ref={name} class={`board__hero board__finale fx-anchor${settled ? ' is-settled' : ''}`} data-review-id="board:finale" style={{ '--tie': names.length }}>
+      <p ref={name} class={`board__hero board__finale fx-anchor${settled ? ' is-settled' : ''}`} data-review-id="board:finale" data-rig-target style={{ '--tie': names.length }}>
         <Letters text={names.join(' & ')} class="fx-rainbow" />
         {!settled && <Burst kind="confetti" from="top" />}
         {again && <Burst kind="confetti" from="top" />}

@@ -55,7 +55,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left }: {
           const score = climbed ? r.after : r.before
           const top = place === 1 && score > 0
           const lit = named ? named.includes(r.name) : top
-          const quiet = called ? rows.some((x) => (named ? named.includes(x.name) : x.placeAfter === 1 && x.after > 0)) && !lit : counted && paid && r.gain === 0
+          const quiet = called ? rows.some((x) => (named ? named.includes(x.name) : x.placeAfter === 1 && x.after > 0)) && !lit : counted && paid && r.gain === 0 && i > 0
           return (
             <BeatRow
               key={r.key}
@@ -65,6 +65,8 @@ export function ScoresBeat({ scores, step, colorOf, sound, left }: {
               score={score}
               top={top}
               quiet={quiet}
+              lit={called ? lit : i === 0}
+              aim={!called && i === 0}
               count={step === 'count' && r.gain !== 0 ? countSlot(gainers.length, gainers.indexOf(r)) : null}
               shown={climbed && r.gain !== 0}
               climbed={climbed}
@@ -89,13 +91,15 @@ export function useAfter(ms: number, on: boolean): boolean {
   return on && (done || ms <= 0 || reduced())
 }
 
-function BeatRow({ r, color, place, score, top, quiet, count, shown, climbed, slide, arrive, leave }: {
+function BeatRow({ r, color, place, score, top, quiet, lit, aim, count, shown, climbed, slide, arrive, leave }: {
   r: ScoresRow
   color: string
   place?: number
   score: number
   top: boolean
   quiet: boolean
+  lit: boolean
+  aim: boolean
   count: { delay: number; ms: number } | null
   shown: boolean
   climbed: boolean
@@ -104,13 +108,15 @@ function BeatRow({ r, color, place, score, top, quiet, count, shown, climbed, sl
   leave: number | null
 }) {
   const counting = useAfter(count?.delay ?? 0, !!count)
+  const settled = useAfter((count?.delay ?? 0) + (count?.ms ?? 0), !!count)
   const chip = shown || counting
   return (
     <li
       data-key={r.key}
       data-score={score}
       data-review-id={`board:beat:${r.key}`}
-      class={`row beat__row${arrive !== null ? ' fx-rise' : ''}${leave !== null ? ' is-leaving' : ''}${quiet ? ' is-quiet' : ''}${chip && r.gain > 0 ? ' is-gain' : ''}${top ? ' is-top' : ''}`}
+      data-rig-target={aim ? '' : undefined}
+      class={`row beat__row${lit || (counting && !settled) ? ' is-lit' : ''}${arrive !== null ? ' fx-rise' : ''}${leave !== null ? ' is-leaving' : ''}${quiet ? ' is-quiet' : ''}${chip && r.gain > 0 ? ' is-gain' : ''}${top ? ' is-top' : ''}`}
       style={{
         '--id': color,
         '--rank-slide-dur': `${slide}ms`,
@@ -156,7 +162,7 @@ function Call({ call, rows, colorOf }: { call: ScoresCall; rows: ScoresRow[]; co
   if (call.kind === 'leader' || call.kind === 'tie') {
     const text = call.kind === 'leader' ? call.names[0]! : few(call.names)
     return (
-      <div class="beat__crown">
+      <div class="beat__crown" data-rig-target>
         <p class="beat__eyebrow fx-rise">{call.kind === 'leader' ? 'New leader' : 'Tied at the top'}</p>
         <p class="board__hero board__hero--toned beat__hero" style={{ '--len': text.length }}>
           <span class="board__hero-tone"><Names names={call.names} rows={rows} colorOf={colorOf} /></span>
@@ -166,11 +172,11 @@ function Call({ call, rows, colorOf }: { call: ScoresCall; rows: ScoresRow[]; co
     )
   }
   if (call.kind === 'climb') {
-    return <p class="beat__line fx-rise"><Names names={[call.name]} rows={rows} colorOf={colorOf} /> climbs to {ordinal(call.to)}</p>
+    return <p class="beat__line fx-rise" data-rig-target><Names names={[call.name]} rows={rows} colorOf={colorOf} /> climbs to {ordinal(call.to)}</p>
   }
-  if (call.kind === 'state') return <p class="beat__line fx-rise">{call.text}</p>
+  if (call.kind === 'state') return <p class="beat__line fx-rise" data-rig-target>{call.text}</p>
   return (
-    <div class="beat__result">
+    <div class="beat__result" data-rig-target>
       {call.winners.length > 0 && (
         <p class="beat__line fx-rise">
           <Names names={call.winners} rows={rows} colorOf={colorOf} /> {call.winners.length === 1 ? 'wins' : 'win'} the match
