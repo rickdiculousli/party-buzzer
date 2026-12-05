@@ -251,8 +251,8 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     id: 'sketch-win',
     family: 'Sketch',
     label: 'The win lands on the same wall',
-    note: 'After the last reveal\'s count the wall stays: the drawing and its band are wiped and the canvas fades to the dark wall, and the winner\'s name slams in on the wall\'s centre line (the middle of the screen, where the night\'s scores beat will rise) at up to twice hero size, as wide as that line allows short of the column, with its stamp a beat after ("Wins Sketch by 72", the margin over second place). The column does not move or flash: the totals are already counted, and the winner\'s row stays lit while the others sit at 60%. Nothing counts and no total wears a plus sign.',
-    subject: '.sketch-win',
+    note: 'After the last reveal\'s count the wall stays: the drawing and its band are wiped, and the canvas\'s panel and the points column fade out together to the dark wall, with no row lighting or flashing on the way. The winner\'s name slams in alone on the wall\'s centre line (the middle of the screen, where the night\'s scores beat will rise) at up to twice hero size, fitted to the wall\'s width, and its line lands under it a beat later ("Wins Sketch by 72", the margin over second place).',
+    subject: '.sketch-win, .sketch-tally, .sketch-easel > .sketch-ink',
     dials: [
       { var: '--slam-dur', label: 'Slam', min: 60, max: 800, step: 10, unit: 'ms' },
       { var: '--strike-dur', label: 'Strike', min: 80, max: 900, step: 10, unit: 'ms' },

@@ -1517,23 +1517,26 @@ the match ("Next up") is another layout, with the night's standings beside it
   the totals, with no flash at all (the kit's 1 ms flash still paints one
   bright frame, so the column turns it off).
 - **Win** (`.sketch-frame.is-win`, `.sketch-win`, `winLine`). The match ends
-  on the same wall. The canvas's drawing is wiped and its panel, edge and wash
-  fade out, so the win stands on the dark wall. The winner's name and its
-  stamp are centred on the wall's centre line (the middle of the screen,
-  where the night's scores beat rises next), not on the canvas, and keep at
-  least 24 px from the points column: the name is one element in
-  `--brass-lit` at the smaller of twice `--t-hero` and what fits twice the
-  distance from the centre line to that margin, landing with the hero slam
-  the reveal word uses, so a long name stands much smaller than a short one.
-  Its stamp lands a beat after it and states the margin over second place
-  ("Wins Sketch by 72"; "Wins Sketch" for a lone player; "Share the win" on a
-  tie for first, the names joined by " & "). A name of several words wraps
-  at its spaces, balanced; a tie breaks after the "&" and is sized by its
-  longest name (`winChars`). The column holds the final Sketch points,
-  already counted and not moving, with the winner's row lit as a lead change
-  is but without a flash: the name's slam is the hit. When every score is 0
-  "Match over" stands on the same centre line in chalk, with no stamp and no
-  lit row. The name, or "Match over", carries `data-handover-headline`. The
+  on the same wall. The canvas's drawing is wiped, and its panel, edge and
+  wash fade out together with the Sketch points and their heading (the same
+  `SketchPoints`, faded to 0, so no row remounts, lights or flashes on the
+  way out). The win stands alone on the dark wall, and the night's scores
+  beat that follows carries the standings. The join code stays in its corner
+  at its usual 45%. The call reads name first: the winner's name stands on
+  the wall's centre line (the middle of the screen, where the night's scores
+  beat rises next) in `--brass-lit`, at the smaller of twice `--t-hero` and
+  what fits the wall's width less `--s6` each side, landing with the hero
+  slam the reveal word uses, so a long name stands much smaller than a short
+  one. Its line lands under it a beat later, on the same axis, at the
+  stamp's own size, and states the margin over second place ("Wins Sketch by
+  72"; "Wins Sketch" for a lone player; "Share the win" on a tie for first).
+  A shared win stacks the names one per line in the one element, with no
+  "&", all at the size the longest name allows, and the stack is also capped
+  so it fits between the join code's top and that height mirrored above
+  (`--lines`), which keeps a two-name tie clear of the join code on a small
+  board. A name of several words wraps at its spaces, balanced. When every
+  score is 0 "Match over" stands alone on the same centre in chalk, with no
+  line. The name, or "Match over", carries `data-handover-headline`. The
   win starts on the match's last frame (the `over` step), the one that plays
   its cue, and the results that follow change nothing on the wall. A phone
   on that frame says "Match over" with no turn outcome under it.
