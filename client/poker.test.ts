@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { PokerFeedEntry, PokerSeatView } from '../shared/protocol.ts'
-import { allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, seatPositions, stackShown, toAct, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
+import { showdownBustMs, allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, seatPositions, stackShown, toAct, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
+import { POKER_SHOWDOWN_MS } from '../shared/protocol.ts'
 
 function line(dx: number, dy: number, ms: number, t0 = 0): TracePoint[] {
   const steps = Math.max(1, Math.round(ms / 10))
@@ -327,4 +328,23 @@ test('the newest shove is the last all in of the hand, or a blind that put its s
   assert.equal(newestShove(view({ seats: [seat('a'), allIn('b'), allIn('c')] }, [...BLINDS, { player: 'c', kind: 'allIn', amount: 300 }])), 'c')
   const lastHand = [{ player: 'c', kind: 'allIn' as const, amount: 300 }, { player: 'c', kind: 'win' as const, amount: 600 }, ...BLINDS]
   assert.equal(newestShove(view({ seats: [seat('a'), seat('b'), seat('c')] }, lastHand)), null, 'a shove from the hand before')
+})
+
+test('the bust stamp lands at least 150 ms after the winner\'s count-up ends, and inside the showdown, for two, four and six hands', () => {
+  const cards = ['As', 'Ks'] as [string, string]
+  for (const hands of [2, 4, 6]) {
+    const ids = Array.from({ length: hands }, (_, k) => String.fromCharCode(97 + k))
+    const seats = ids.map((id, k) => ({ ...seat(id), cards, ...(k === 1 ? { stack: 0, allIn: true } : {}) }))
+    const ends = 20_000
+    const start = ends - POKER_SHOWDOWN_MS
+    const shown = view({ phase: 'showdown', actor: null, actBy: null, phaseEnds: ends, seats, showdown: [{ winners: ['a'], name: 'Two pair', five: [], amount: 900 }] },
+      [...BLINDS, { player: 'a', kind: 'win', amount: 900, hand: 'Two pair' }])
+    let stamp = start
+    while (pokerMoment(shown, stamp).at !== 'bust') stamp += 1
+    const callAt = start + [...Array(POKER_SHOWDOWN_MS).keys()].find((t) => pokerMoment(shown, start + t).at === 'win')!
+    const counted = callAt + POKER_BEATS.payAfterMs + POKER_BEATS.payMs + POKER_BEATS.countMs
+    assert.ok(stamp - counted >= 150, `${hands} hands: stamp ${stamp - counted} ms after the count-up`)
+    assert.ok(stamp < ends, `${hands} hands: stamp at ${stamp} after the showdown ends at ${ends}`)
+    assert.equal(start + showdownBustMs(shown), stamp)
+  }
 })

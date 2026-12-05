@@ -1570,7 +1570,10 @@ frame arrives. A split pot names both winners; side pots name each winner
 with their amount at the stack's size. Board cards that do not play dim
 hard; a losing hand dims one step only, so the room can still read what it
 lost with. A bust takes the last beat: the seat is stamped with its
-place under a tally seat lamp before the next deal. The win cue plays with the
+place under a tally seat lamp before the next deal, at least 150 ms after the
+winner's stack has finished counting up, however many hands turned
+(`showdownBustMs`: the call, the pay's wait, its slide and the count, each a
+`POKER_BEATS` length the board keeps to). The win cue plays with the
 call and the bust cue with the stamp. When a bust leaves two, "Heads up"
 and the two names are called as the next hand is dealt.
 

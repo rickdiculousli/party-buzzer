@@ -126,7 +126,7 @@ export function pokerCues(prev: PokerView | null, next: PokerView, who: 'board' 
     if (next.reactions.some((r) => r.id > reacted)) add('poker-react')
     return out.map((cue) => {
       if (cue === 'poker-win' && shown && showdownCallMs(next)) return { cue, offsetMs: showdownCallMs(next) }
-      if (cue === 'poker-bust' && shown) return { cue, offsetMs: POKER_SHOWDOWN_MS - POKER_BEATS.bustMs }
+      if (cue === 'poker-bust' && shown) return { cue, offsetMs: showdownBustMs(next) }
       return cue === 'poker-level' && out.includes('poker-bust') ? { cue, offsetMs: LEVEL_AFTER_BUST_MS } : { cue }
     })
   }
@@ -217,7 +217,7 @@ export function toAct(view: PokerShared): { player: PlayerId; words: string } | 
 
 export const ODDS_HOLD ={ flopMs: 2_100, streetMs: 1_600 }
 
-export const POKER_BEATS = { firstTurnMs: 300, turnGapMs: 450, turnsMs: 1500, afterTurnMs: 650, payAfterMs: 350, bustMs: 1200 }
+export const POKER_BEATS = { firstTurnMs: 300, turnGapMs: 450, turnsMs: 1500, afterTurnMs: 650, payAfterMs: 350, payMs: 900, countMs: 500, stampAfterCountMs: 150, bustMs: 1200 }
 
 export function handFeed(feed: PokerFeedEntry[]): PokerFeedEntry[] {
   const blindAt = feed.findLastIndex((entry) => entry.kind === 'blind')
@@ -253,6 +253,11 @@ export function showdownCallMs(view: PokerShared): number {
   return view.phase !== 'showdown' || view.runout || !hands ? 0 : POKER_BEATS.firstTurnMs + (hands - 1) * turnGap(hands) + POKER_BEATS.afterTurnMs
 }
 
+export function showdownBustMs(view: PokerShared): number {
+  const counted = showdownCallMs(view) + POKER_BEATS.payAfterMs + POKER_BEATS.payMs + POKER_BEATS.countMs
+  return Math.max(POKER_SHOWDOWN_MS - POKER_BEATS.bustMs, counted + POKER_BEATS.stampAfterCountMs)
+}
+
 export type PokerMoment = {
   at: 'deal' | 'headsUp' | 'act' | 'allIn' | 'runout' | 'showdown' | 'win' | 'bust'
   players: PlayerId[]
@@ -275,7 +280,7 @@ export function pokerMoment(view: PokerShared, now: number): PokerMoment {
     const up = live.filter((seat) => !seat.folded && seat.cards).map((seat) => seat.player)
     const order = [...up.filter((id) => !won.has(id)), ...up.filter((id) => won.has(id))]
     const busters = view.phase === 'showdown' ? live.filter((seat) => seat.allIn).map((seat) => seat.player) : []
-    const bustAt = ends - POKER_BEATS.bustMs
+    const bustAt = ends - POKER_SHOWDOWN_MS + showdownBustMs(view)
     if (busters.length && now >= bustAt)
       return { ...base, at: 'bust', players: busters, turned: order.length, call, place: busters.length === 1 ? live.length : null, until: ends }
     if (view.phase === 'showdown' && !view.runout && order.length) {
