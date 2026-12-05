@@ -44,8 +44,10 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
   const raf = useRef(0)
   const [flight, setFlight] = useState<{ n: number; nock: Point; head: Point; by: Point } | null>(null)
   const tally = useRef<{ hits: number; misses: number; score: number } | null>(null)
-  const [verdict, setVerdict] = useState<{ n: number; text: string; hit: boolean; short?: boolean } | null>(null)
-  const [spent, setSpent] = useState(false)
+  const [verdict, setVerdict] = useState<{ n: number; text: string; hit: boolean; short?: boolean; shot?: number } | null>(null)
+  const [spent, setSpent] = useState(0)
+  const loosed = useRef(0)
+  const landed = useRef(0)
   const eased = useRef({ angle: 0, tension: 1 })
 
   useEffect(() => {
@@ -70,11 +72,13 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
     const last = tally.current
     tally.current = { hits, misses, score }
     if (!last) return
+    landed.current = hits < last.hits || misses < last.misses ? loosed.current : landed.current + hits - last.hits + misses - last.misses
+    const shot = landed.current
     if (hits > last.hits) {
-      setVerdict((v) => ({ n: (v?.n ?? 0) + 1, text: `+${score - last.score}`, hit: true }))
+      setVerdict((v) => ({ n: (v?.n ?? 0) + 1, text: `+${score - last.score}`, hit: true, shot }))
       haptic('award')
     } else if (misses > last.misses) {
-      setVerdict((v) => ({ n: (v?.n ?? 0) + 1, text: 'Miss', hit: false }))
+      setVerdict((v) => ({ n: (v?.n ?? 0) + 1, text: 'Miss', hit: false, shot }))
       tick(12)
     }
   }, [connected, mine?.player.hits, mine?.player.misses])
@@ -83,14 +87,17 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
     if (!verdict?.text) return
     const timer = setTimeout(() => {
       setVerdict((v) => v && { ...v, text: '' })
-      setSpent(false)
+      setSpent((s) => verdict.shot !== undefined && s <= verdict.shot ? 0 : s)
     }, 1100)
     return () => clearTimeout(timer)
   }, [verdict?.n])
 
   useEffect(() => {
     if (!spent) return
-    const timer = setTimeout(() => setSpent(false), 3000)
+    const timer = setTimeout(() => {
+      landed.current = Math.max(landed.current, spent)
+      setSpent(0)
+    }, 3000)
     return () => clearTimeout(timer)
   }, [spent])
 
@@ -159,7 +166,7 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
     eased.current = { angle, tension: Math.max(shot.tension, 0.001) }
     restAngle.current = 0
     setAim({ angle: 0, tension: 0 })
-    setSpent(true)
+    setSpent(++loosed.current)
     if (!reduced()) {
       const { nock, head } = bowShape(rest, { angle, tension: shot.tension }, span, full)
       const reach = 700 / Math.hypot(head.x - nock.x, head.y - nock.y)
@@ -197,7 +204,7 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
             drawn.current = 0
             cancelAnimationFrame(raf.current)
             setRecoil(null)
-            setSpent(false)
+            setSpent(0)
           }}
           onPointerMove={update}
           onPointerUp={release}
