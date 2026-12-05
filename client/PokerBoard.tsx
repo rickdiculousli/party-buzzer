@@ -36,6 +36,7 @@ const BET_IN = 0.6
 const BET_CLEAR = 0.55
 const BET_LANE = { from: 0.6, to: 0.85, top: 0.5 }
 const PILE = { x: 1, y: 0.3, slot: 2.2 }
+const AMOUNT = { vw: 0.025, min: 24, max: 48, advance: 0.6, stack: 0.3, step: 0.032, pad: 0.25, beside: 0.45 }
 const PUCK = { beside: 1.2, ahead: 0.3 }
 const KEEP_CLEAR = { across: 4, along: 1.6 }
 
@@ -135,6 +136,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   }
   const chipW = cardW * 0.64
   const [potRow, { w: potW }] = useSize<HTMLParagraphElement>()
+  const [lineRow, { w: lineW, h: lineH }] = useSize<HTMLDivElement>()
   const potAt = { x: centre.x - (potW || cardW * 5) / 2 + chipW * PILE.x, y: centre.y - cardW * BAND.call + chipW * PILE.y }
   const potStackAt = (stack: PotStack): Pose => ({ x: potAt.x - stack.x * chipW, y: potAt.y + stack.y * chipW * CHIP_FACE, rot: 0 })
   const pushPot = (): Ghost[] => {
@@ -192,11 +194,49 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     const beside = cardW * BET_BESIDE * (1 - t)
     return { x: spots[i].x + u.x * reach + side.x * beside, y: spots[i].y + u.y * reach + side.y * beside }
   }
-  const amountSide = (i: number) => {
-    const u = inward(i)
-    if (u.y > BET_LANE.top) return outOf(i) < 0 ? 'left' : 'right'
-    if (u.y < 0.2 && laneOf(i) > 0.5) return outOf(i) < 0 ? 'right' : 'left'
-    return 'below'
+  const amountSide = (i: number) => laneOf(i) < 0.5 ? (outOf(i) < 0 ? 'left' : 'right') : inward(i).y < 0 ? 'above' : 'below'
+  type Area = { left: number; right: number; top: number; bottom: number; gap?: number }
+  const amountOptions = (i: number, amount: number, chips: number) => {
+    const side = amountSide(i)
+    const em = Math.min(AMOUNT.max, Math.max(AMOUNT.min, w * AMOUNT.vw))
+    const wide = amount.toLocaleString().length * em * AMOUNT.advance
+    const at = betOf(i)
+    const half = cardW * AMOUNT.stack
+    const pad = em * AMOUNT.pad
+    const clash: Area[] = [
+      { x: potW ? potW / 2 : cardW * 2.5, y: cardW * 0.55, cy: centre.y - cardW * BAND.call, gap: em },
+      { x: cardW * 2.85, y: cardW * 0.8, cy: centre.y, gap: pad },
+      { x: lineW / 2, y: lineH / 2, cy: centre.y + cardW * BAND.line, gap: em },
+    ].map((box) => ({ left: centre.x - box.x, right: centre.x + box.x, top: box.cy - box.y, bottom: box.cy + box.y, gap: box.gap }))
+    const apart = (box: Area, o: Area) => box.left > o.right + (o.gap ?? pad) || box.right < o.left - (o.gap ?? pad) || box.top > o.bottom + pad || box.bottom < o.top - pad
+    if (side === 'left' || side === 'right') return { fallback: side, options: [], apart }
+    const into = outOf(i) < 0 ? 'east' : 'west'
+    const leans = ['mid', into, into === 'east' ? 'west' : 'east']
+    const stacked = [side, side === 'above' ? 'below' : 'above'].flatMap((s) => leans.map((lean) => {
+      const top = s === 'above' ? at.y - half - (chips - 1) * cardW * AMOUNT.step - em : at.y + half
+      const left = lean === 'mid' ? at.x - wide / 2 : lean === 'east' ? at.x : at.x - wide
+      return { name: `${s} poker-bet--${lean}`, box: { left, right: left + wide, top, bottom: top + em } }
+    }))
+    const reach = cardW * AMOUNT.beside
+    const left = into === 'east' ? at.x + reach : at.x - reach - wide
+    const beside = { name: into === 'east' ? 'right' : 'left', box: { left, right: left + wide, top: at.y - em / 2, bottom: at.y + em / 2 } }
+    const onFelt = (box: Area) => [[box.left, box.top], [box.right, box.top], [box.left, box.bottom], [box.right, box.bottom]]
+      .every(([x, y]) => ((x - centre.x) / (lineRx - pad)) ** 2 + ((y - centre.y) / (lineRy - pad)) ** 2 < 1)
+    const options = [...stacked, beside].map((option) => ({ ...option, ok: onFelt(option.box) && clash.every((o) => apart(option.box, o)) }))
+    return { fallback: `${side} poker-bet--mid`, options, apart }
+  }
+  const amountPlaces = () => {
+    const wanted = seats.flatMap((seat, i) => seat.bet > 0 ? [{ i, ...amountOptions(i, seat.bet, (piles.current.get(i)?.chips ?? chipStack(seat.bet)).length) }] : [])
+    const placed: Area[] = []
+    const names = new Map<number, string>()
+    const free = (want: (typeof wanted)[number]) => want.options.filter((option) => option.ok).length
+    for (const want of [...wanted].sort((a, b) => free(a) - free(b))) {
+      const clear = (box: Area) => placed.every((o) => want.apart(box, o))
+      const pick = want.options.find((option) => option.ok && clear(option.box)) ?? want.options.find((option) => clear(option.box))
+      if (pick) placed.push(pick.box)
+      names.set(want.i, pick?.name ?? want.fallback)
+    }
+    return names
   }
   const puckOf = (i: number) => {
     const u = inward(i)
@@ -432,6 +472,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
 
   const allIn = moment?.at === 'allIn' || moment?.at === 'runout'
   const settled = !!decision && shover < 0 && (decided === decideKey || !spoken)
+  const amounts = amountPlaces()
   return <main class={`board poker-room ${allIn ? 'poker-room--allin' : ''}`}>
     <div class="felt felt--board felt--stage" ref={tableRef}>
       <div class="felt__cloth" aria-hidden="true" />
@@ -489,8 +530,8 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         }))}
 
         {seats.map((seat, i) => seat.bet > 0 && <Piece key={`bet-${i}`} pose={{ ...betOf(i), rot: 0 }}>
-          <span class={`poker-bet poker-bet--${amountSide(i)}`}>{(({ chips, top } = piles.current.get(i) ?? { chips: chipStack(seat.bet), top: 0 }) =>
-            <ChipStack chips={chips} pending={incomingBet.has(i) ? top : 0} />)()}<span class="poker-bet__amount" style={{ visibility: incomingBet.has(i) ? 'hidden' : undefined }}>{seat.bet.toLocaleString()}</span></span>
+          {(({ chips, top } = piles.current.get(i) ?? { chips: chipStack(seat.bet), top: 0 }) => <span class={`poker-bet poker-bet--${amounts.get(i)}`} style={{ '--n': chips.length }}>
+            <ChipStack chips={chips} pending={incomingBet.has(i) ? top : 0} /><span class="poker-bet__amount" style={{ visibility: incomingBet.has(i) ? 'hidden' : undefined }}>{seat.bet.toLocaleString()}</span></span>)()}
         </Piece>)}
 
         {ghosts.map((g) => {
@@ -546,7 +587,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
           <span class="poker-pot__amount"><Chips key={poker.handNo} amount={inPlay} /></span>
         </p>}
       </div>
-      <div class="poker-line" style={{ transform: `translate(${centre.x}px, ${centre.y + cardW * BAND.line}px) translate(-50%, -50%)` }}>
+      <div ref={lineRow} class="poker-line" style={{ transform: `translate(${centre.x}px, ${centre.y + cardW * BAND.line}px) translate(-50%, -50%)` }}>
         {hero?.players ? <p key={hero.key} class="poker-line__said fx-fade">
           {hero.players.map((id, k) => <span key={id}>{k > 0 && ' v '}<span style={{ color: colorForPlayer(state, id) }}>{nameOf(id)}</span></span>)}
         </p> : called && call ? <div key={`won-${poker.handNo}`} class="poker-line__won fx-fade">

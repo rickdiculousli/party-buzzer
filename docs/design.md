@@ -1495,8 +1495,13 @@ inside the line. A seat at or near the top or bottom centre has a slot in
 that lane, so its chips sit beside its own cards instead, on the side away
 from the axis (right of the cards at the centre, away from the "Pot" label);
 the two placements blend by how far the seat is from the vertical axis. The
-amount sits against its chips: below them, or beside them where below would
-touch a slot, a card or the gold line. The dealer puck sits by its own
+amount sits against its chips and never shares a row with the pot or the
+line: above them for a seat in the lower half, below them for a seat in the
+upper half, beside them for a seat at the top or bottom centre. It is centred
+on the chips, or leans toward the centre or away from it, whichever keeps it
+inside the gold line and clear of the board cards, the pot row, the line and
+the other amounts; a seat with no such place takes the side toward the
+centre. The dealer puck sits by its own
 seat's cards on the side away from that seat's bet, never in the gap between
 two players' things (section 1, "How a frame is read": nothing almost
 touches). A bet's amount shows when its chips land, and a call that

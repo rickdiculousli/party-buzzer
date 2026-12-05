@@ -3531,6 +3531,9 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-bet--left .poker-bet__amount, .poker-bet--right .poker-bet__amount { top: 50%; transform: translateY(-50%); }
 .poker-bet--left .poker-bet__amount { left: auto; right: calc(100% + 0.25em); }
 .poker-bet--right .poker-bet__amount { left: calc(100% + 0.25em); }
+.poker-bet--above .poker-bet__amount { top: auto; bottom: calc(100% + (var(--n, 1) - 1) * var(--card-w) * 0.032 + 2px); }
+.poker-bet--east .poker-bet__amount { transform: none; }
+.poker-bet--west .poker-bet__amount { left: auto; right: 50%; transform: none; }
 .poker-bet__amount { opacity: 0.72; }
 .poker-centre, .poker-line { position: absolute; left: 0; top: 0; display: grid; place-items: center; white-space: nowrap; pointer-events: none; }
 .poker-centre > *, .poker-line > * { grid-area: 1 / 1; margin: 0; }
