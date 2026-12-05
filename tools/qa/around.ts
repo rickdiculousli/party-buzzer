@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -7,6 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { chromium, type Page } from '@playwright/test'
 import { startServer } from '../../server/index.ts'
 import { connect, type Conn } from '../conn.ts'
+import { CAPTURE_MARK, emptiable } from './out.ts'
 import type { HostAction, QuestionKind, QuizReactKind, State } from '../../shared/protocol.ts'
 import { CHOICE_REVEAL, choiceTimes } from '../../shared/choice.ts'
 
@@ -24,12 +25,20 @@ if (args.includes('--help')) {
   process.exit(0)
 }
 
+if (!emptiable(out, ROOT)) {
+  console.error(`refusing to empty ${out}: it is outside .qa/ and cache/ and is not an earlier capture of this tool`)
+  process.exit(1)
+}
+
 const dir = mkdtempSync(join(tmpdir(), 'buzzer-around-'))
+process.on('exit', () => rmSync(dir, { recursive: true, force: true }))
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => process.exit(1))
 const built = !args.includes('--no-build')
 const filming = !args.includes('--no-film')
 if (built) execFileSync('npx', ['vite', 'build', '--outDir', join(dir, 'dist'), '--emptyOutDir'], { cwd: ROOT, stdio: 'ignore' })
 rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
+writeFileSync(join(out, CAPTURE_MARK), '')
 
 const server = await startServer({
   port: 0,
@@ -651,7 +660,6 @@ try {
 } finally {
   await browser.close()
   await server.close()
-  rmSync(dir, { recursive: true, force: true })
 }
 
 console.log(`\n  ${n} captures in ${out}`)
