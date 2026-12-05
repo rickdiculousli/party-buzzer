@@ -57,11 +57,10 @@
 .bow-streak { opacity: 0; animation: bow-streak 350ms cubic-bezier(0.5, 0, 1, 1) 150ms forwards; }
 @keyframes bow-streak {
   from { opacity: 1; transform: none; }
-  to { opacity: 1; transform: translateX(calc(var(--reach) * 1px)) scaleX(0.15); }
+  to { opacity: 1; transform: translateX(calc(var(--reach) * 1px)); }
 }
-.bow-streak__tail { stroke: currentColor; stroke-width: 14; stroke-linecap: round; }
-.bow-streak__core { stroke: var(--hot); stroke-width: 5; stroke-linecap: round; }
-.bow-streak__head { fill: var(--hot); stroke: currentColor; stroke-width: 4; }
+.bow-streak__tail { stroke: currentColor; stroke-width: 26; stroke-linecap: round; opacity: 0.6; filter: blur(7px); }
+.bow-streak__core { stroke: var(--hot); stroke-width: 7; stroke-linecap: round; filter: blur(1.5px); }
 .bow-gallery__face { transform-box: fill-box; transform-origin: center; --fx-amp: 6px; --fx-dur: 220ms; }
 
 .bow-hit { position: absolute; width: 0; height: 0; }
@@ -69,7 +68,7 @@
   position: absolute;
   left: 0;
   bottom: 0;
-  translate: calc(-50% + var(--fan-x) * 2cqw) calc(-0.5cqw + var(--fan-y) * 5.2cqw);
+  translate: calc(-50% + var(--fan-x) * 1cqw) calc(var(--fan-y) * 6.2cqw);
   font: 800 4.2cqw/1 var(--display);
   color: var(--id);
   -webkit-text-stroke: 0.14em var(--stage);

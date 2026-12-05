@@ -1842,7 +1842,8 @@ side is decided.
 
 **Bow is a gallery.** The field and a plate band under it keep one shape
 (1600 by 1010) and scale whole into whatever box the board gives them. A rail
-runs along the top and the floor; targets hang on wires from the top rail,
+runs along the top and the floor and a post stands at each side, where a wide
+shot sticks; targets hang on wires from the top rail,
 each casting a shadow on the floor that is larger and darker the lower it
 hangs. A face shows only the zones that score: a chalk ring (10), a dark
 inner ring (20) and a brass bull (30). Each archer's bow stands on the floor,
@@ -1859,21 +1860,25 @@ light's colour on its face and shows its name and score in full chalk.
 Every board event comes from `bowEvents`, and each is drawn where it
 happened:
 
-- **A hit.** A stamp (`+20`) in the archer's colour pops at the target, rises
-  and fades in under a second; the target's face kicks along the arrow's
+- **A hit.** A stamp (`+20`) in the archer's colour pops just above the
+  target, clear of the arrow in its face, rises and fades in under a second; the target's face kicks along the arrow's
   line, and the archer's plate takes the new score with a brief brass tint.
-  Stamps that land on one target together step clear of each other. A hit
+  Stamps that land on one target together step clear of each other, in rows
+  above it, or side by side where the target hangs too near the top rail for
+  a row. A hit
   that lands alone takes the spot: the beams swing to the target and a halo
   in the archer's colour comes up behind its face.
 - **A bullseye.** The same, a larger stamp, brass sparks at the target and
   the `award` cue.
-- **A new leader.** A streak in the leader's colour runs from the hit down to
-  their plate, the eye trace of [How a frame is read](#how-a-frame-is-read).
-  The spot goes to the new leader's plate with the hit, so the beams swing
-  there while the streak flies, and holds on it for a few seconds. The brass edge leaves the old plate as
-  the streak sets off; when it lands the plate squashes under it
-  (`fx-squash`), the edge comes on and `climb` plays. A lead taken while
-  another streak is flying gets its own streak once that one lands.
+- **A new leader.** A streak of light in the leader's colour, soft-edged and
+  headless so it cannot pass for an arrow, runs from the hit down to their
+  plate, the eye trace of [How a frame is read](#how-a-frame-is-read). The
+  spot goes to the new leader's plate with the hit, so the beams swing there
+  while the streak flies, and holds on it for a few seconds. The brass edge
+  leaves the old plate with the hit; when the streak lands the plate squashes
+  under it (`fx-squash`), the edge comes on and `climb` plays. A lead taken
+  while another streak is flying replaces it: the old streak goes out and the
+  new one sets off from its own hit.
 - **An arc.** A drawn bow lays a dotted arc in its archer's colour along the
   path its arrow would take, the dots shrinking and fading along it, the whole
   arc stronger as the draw grows.
