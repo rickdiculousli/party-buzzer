@@ -1,5 +1,6 @@
 import { gameName } from '../shared/desk.ts'
 import { isMinigameId, type State } from '../shared/protocol.ts'
+import type { Moment } from '../shared/wall.ts'
 import type { Panel } from './hostKeys.ts'
 import { HostSound } from './HostSound.tsx'
 
@@ -9,15 +10,14 @@ function Beat({ label, now, done }: { label: string; now: boolean; done?: boolea
   return <span class={['desk-rail__beat', now && 'is-now', done && 'is-done'].filter(Boolean).join(' ')}>{label}</span>
 }
 
-function Rail({ state }: { state: State }) {
+function Rail({ state, moment }: { state: State; moment: Moment }) {
   const list = state.setlist
   const block = list?.blocks[list.at]
   if (!list || !block) {
     const text = list ? 'Finale' : `Tonight · direct play · ${gameName(state, state.minigame?.id ?? state.game.id)}`
     return <div class="desk-rail"><div class="desk-rail__b is-here">{text}</div></div>
   }
-  const title = (state.arrival?.kind === 'introduction' && state.arrival.blockAt === list.at) ||
-    (isMinigameId(block.game) && state.minigame?.phase === 'ready')
+  const title = moment === 'arrival:introduction' || (moment === 'block:title' && (!state.minigame || isMinigameId(block.game)))
   const ahead = isMinigameId(block.game) && !state.minigame
   const after = (i: number) => list.blocks[i] ? `${i + 1} · ${gameName(state, list.blocks[i].game)}` : 'Finale'
   return (
@@ -42,7 +42,8 @@ function Rail({ state }: { state: State }) {
   )
 }
 
-export function DeskTop({ state, offline, panel, setPanel }: {
+export function DeskTop({ state, moment, offline, panel, setPanel }: {
+  moment: Moment
   state: State
   offline: boolean
   panel: Panel | null
@@ -56,7 +57,7 @@ export function DeskTop({ state, offline, panel, setPanel }: {
       {boards !== undefined && !offline && (
         <span class="lamp"><span class={boards ? 'lamp-dot is-on' : 'lamp-dot is-off'} />{boards ? 'Board' : 'No board open'}</span>
       )}
-      <Rail state={state} />
+      <Rail state={state} moment={moment} />
       <button class="btn btn--ghost" aria-pressed={panel === 'games'} onClick={() => setPanel(panel === 'games' ? null : 'games')}>Games<span class="key">G</span></button>
       <button class="btn btn--ghost" aria-pressed={panel === 'players'} onClick={() => setPanel(panel === 'players' ? null : 'players')}>Players<span class="key">L</span></button>
     </header>
