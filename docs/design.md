@@ -1589,7 +1589,10 @@ clear of the card tops by a visible gap. In a runout the all-in plate's
 second line is the chance, "Win 51%", a cyan readout over its bar.
 The win plate's second line is my stack counting up to its paid total, so
 the payoff lands at the cards; the header steps to the paid stack without
-counting.
+counting. When the clock folds me, my cards pop away and a tungsten "Folded by
+the clock" plate lands where they lay for 900 ms before the rail view takes
+over; a fold I flick myself goes straight to the rail once the cards have
+flown.
 
 ---
 

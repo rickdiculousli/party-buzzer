@@ -3580,6 +3580,8 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-plate--win, .poker-plate--all-in { top: auto; bottom: calc(50cqh + 0.8 * min(58vw, 16rem, 52cqh) + min(var(--s3), 2cqh)); }
 .poker-phone__spot:has(> .poker-hole:not(.poker-hole--square)) > :is(.poker-plate--win, .poker-plate--all-in) { bottom: calc(50cqh + 0.9 * min(58vw, 16rem, 52cqh) + min(var(--s3), 2cqh)); }
 .poker-plate--out { top: 38%; rotate: -7deg; padding: 0.08em 0.4em 0; border: 0.12em solid currentColor; border-radius: 0.14em; color: var(--tally); font-size: var(--t-mega); letter-spacing: 0.1em; white-space: nowrap; -webkit-mask: var(--stamp-wear) 0 0 / 160px 160px; mask: var(--stamp-wear) 0 0 / 160px 160px; }
+.poker-plate--clock { top: 50%; translate: 0 -50%; padding: 0.35em 0.7em 0.3em; border: 1.5px solid var(--tungsten); border-radius: 8px; background: rgb(14 10 4 / 0.86); color: var(--tungsten); font-size: var(--t-xl); white-space: nowrap; box-shadow: 0 6px 20px rgb(0 0 0 / 0.55), 0 0 30px rgb(255 180 84 / 0.35); animation-delay: 200ms; }
+.poker-hole--clocked { --fx-dur: 320ms; }
 .poker-phone__spot:has(> .poker-plate--out) .poker-hole { opacity: 0.07; filter: saturate(0); }
 .poker-phone__seconds { position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; margin: 0; pointer-events: none; font-family: var(--display); font-weight: 800; font-size: calc(var(--t-mega) * 2.2); line-height: 1; color: var(--tungsten); text-shadow: 0 0 2px rgb(0 0 0 / 0.9), 0 4px 24px rgb(0 0 0 / 0.85); }
 .poker-watch { display: grid; justify-items: center; gap: var(--s3); width: 100%; }

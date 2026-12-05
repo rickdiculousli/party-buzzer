@@ -23,6 +23,7 @@ const SQUARE = [-3, 3]
 const SQUARE_MS = 280
 const PICKUP_LIFT = 0.035
 const WIN_COUNT_MS = 900
+const CLOCK_FOLD_MS = 900
 const TURN_LIFT = 4
 const TURN_LIFT_MS = 520
 function Meters({ ofPot, cost, stack }: { ofPot: number | null; cost: number; stack: number }) {
@@ -255,6 +256,12 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const [raiseTo, setRaiseTo] = useState(0)
   const [note, setNote] = useState<string | null>(null)
   const [lastFold, setLastFold] = useState<{ hand: number; auto: boolean } | null>(null)
+  const [clockFold, setClockFold] = useState<number | null>(null)
+  useEffect(() => {
+    if (clockFold === null) return
+    const timer = setTimeout(() => setClockFold(null), CLOCK_FOLD_MS)
+    return () => clearTimeout(timer)
+  }, [clockFold])
   const streetSeen = useRef<{ hand: number; count: number } | null>(null)
   const noteTimer = useRef<ReturnType<typeof setTimeout>>()
   const [hint, setHint] = useState(0)
@@ -375,10 +382,12 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   }, [ack])
   useEffect(() => {
     if (!poker) return
+    const primed = seenFeed.current > 0
     const fresh = poker.feed.filter((entry) => entry.id > seenFeed.current)
     seenFeed.current = Math.max(seenFeed.current, ...poker.feed.map((entry) => entry.id))
     const fold = poker.feed.findLast((entry) => entry.player === me && entry.kind === 'fold')
     if (fold && fresh.includes(fold)) setLastFold({ hand: poker.handNo, auto: !!fold.auto })
+    if (fold?.auto && primed && fresh.includes(fold)) { setClockFold(poker.handNo); haptic('out') }
     if (!fresh.some((entry) => entry.player === me && entry.auto && entry.kind === 'check')) return
     setNote('Auto-checked')
     clearTimeout(noteTimer.current)
@@ -429,7 +438,8 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
 
   const inHand = !!poker.hole && !!mine && !mine.folded
   const clocked = lastFold?.hand === poker.handNo && lastFold.auto
-  const railing = !mine || poker.place !== null || (!inHand && mine.folded)
+  const timedOut = clockFold === poker.handNo
+  const railing = (!mine || poker.place !== null || (!inHand && mine.folded)) && !timedOut
   const outLine = poker.place === null && !inHand && mine?.folded ? `${clocked ? 'Folded by the clock' : 'Folded'}\nnext hand after this one` : null
   if (streetSeen.current?.hand !== poker.handNo) streetSeen.current = { hand: poker.handNo, count: poker.board.length }
   const seenStreet = streetSeen.current.count
@@ -611,11 +621,11 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
     <section class={`poker-phone__table ${railing && !flying ? 'poker-phone__table--rail' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {!(railing && !flying) && <FeltArc text={topLine} bow="up" class={legal && inHand && !legal.canCheck ? '' : 'felt-arc--dim'} />}
       <div class="poker-phone__spot">
-        {((inHand && retired !== hand) || flying) && poker.hole && <div
+        {((inHand && retired !== hand) || flying || timedOut) && poker.hole && <div
           key={hand}
           ref={hole}
           role="group" aria-label="Your cards"
-          class={`poker-hole ${shown ? 'poker-hole--square' : ''} ${faceUp && shown ? 'poker-hole--turned' : ''}`}
+          class={`poker-hole ${shown ? 'poker-hole--square' : ''} ${faceUp && shown ? 'poker-hole--turned' : ''} ${timedOut ? 'poker-hole--clocked fx-poof' : ''}`}
         >
           {([0, 1] as const).map((k) => <DealtCard key={`${hand}-${k}`} card={poker.hole![k]} up={faceUp && !!mine?.cards} turned={faceUp && shown} squared={shown} index={k}
             delay={dealing ? [first, second][k] : null} seed={hand * 2 + k} />)}
@@ -631,6 +641,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
         </span>}
         {railing && !flying && <RailView state={state} poker={poker} moment={moment!} odds={odds?.odds ?? null} hand={hand} seenStreet={seenStreet} place={poker.place} />}
         {plate && !(railing && plate.kind === 'out') && <Plate key={plate.kind} plate={plate} stack={stack} odds={plate.kind === 'allIn' && moment?.at === 'runout' ? odds?.odds?.[me] ?? null : null} />}
+        {timedOut && <p class="poker-plate poker-plate--clock fx-pop" role="status">Folded by the clock</p>}
         {lost && <p class="poker-phone__lost fx-rise" role="status">{lost}</p>}
         {clockUntil !== null && <LastSeconds until={clockUntil} now={now} />}
         {note && <p class="poker-phone__note fx-shake">{note}</p>}
