@@ -5,18 +5,52 @@ import { JoinCode } from './JoinCode.tsx'
 import { MatchClock, MatchCount } from './MatchClock.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { colorForPlayer, playerName } from './ui.ts'
-import { aimDegrees } from './bow-control.ts'
+import { ScoreChange } from './fx.tsx'
+import { bowShape } from './bow-shape.ts'
+import { bowLeader } from './bow-board.ts'
 
 type BoardFrame = Extract<MinigameFrame, { role: 'board'; id: 'bow' }>
 
+const SHAFT = 48
+
 function Arrow({ arrow, color }: { arrow: BoardFrame['arrows'][number]; color: string }) {
-  const length = 48
-  const tailX = arrow.position.x - Math.cos(arrow.angle) * length
-  const tailY = arrow.position.y - Math.sin(arrow.angle) * length
+  const { x, y } = arrow.position
+  const ux = Math.cos(arrow.angle)
+  const uy = Math.sin(arrow.angle)
+  const head = `${x + ux * 9},${y + uy * 9} ${x - ux * 5 - uy * 7},${y - uy * 5 + ux * 7} ${x - ux * 5 + uy * 7},${y - uy * 5 - ux * 7}`
   return (
     <g style={{ color }}>
-      <line x1={tailX} y1={tailY} x2={arrow.position.x} y2={arrow.position.y} class="bow-field__arrow" />
-      <circle cx={arrow.position.x} cy={arrow.position.y} r="5" class="bow-field__tip" />
+      <line x1={x - ux * SHAFT} y1={y - uy * SHAFT} x2={x} y2={y} class="bow-gallery__arrow" />
+      <polygon points={head} class="bow-gallery__head" />
+    </g>
+  )
+}
+
+function Target({ target }: { target: BoardFrame['targets'][number] }) {
+  const { center: { x, y }, radius: r } = target
+  const near = 0.6 + 0.4 * y / 900
+  return (
+    <g>
+      <line x1={x} y1={2} x2={x} y2={y - r - 5} class="bow-gallery__wire" />
+      <ellipse cx={x} cy={894} rx={r * 1.1 * near} ry={7 * near} fill-opacity={0.35 * near} class="bow-gallery__shadow" />
+      <circle cx={x} cy={y} r={r + 5} class="bow-gallery__backing" />
+      <circle cx={x} cy={y} r={r} class="bow-gallery__ring" />
+      <circle cx={x} cy={y} r={r * 0.62} class="bow-gallery__inner" />
+      <circle cx={x} cy={y} r={r * 0.28} class="bow-gallery__bull" />
+    </g>
+  )
+}
+
+function Bow({ player, color, reloading }: { player: BoardFrame['players'][number]; color: string; reloading: boolean }) {
+  const shape = bowShape(player.origin, player.aim, 44, 36)
+  const dx = shape.head.x - shape.nock.x
+  const dy = shape.head.y - shape.nock.y
+  const k = SHAFT / Math.hypot(dx, dy)
+  return (
+    <g style={{ color }}>
+      <path d={shape.string} class="bow-gallery__string" />
+      <line x1={shape.nock.x} y1={shape.nock.y} x2={shape.nock.x + dx * k} y2={shape.nock.y + dy * k} class={`bow-gallery__nocked${reloading ? ' is-reloading' : ''}`} />
+      <path d={shape.body} class="bow-gallery__limbs" />
     </g>
   )
 }
@@ -40,39 +74,48 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
     </main>
   )
 
+  const players = board?.players ?? []
+  const leader = bowLeader(players)
+  const clock = now()
   return (
     <main class="bow-board">
       <header class="bow-board__header">
         <strong>Bow</strong>
         <MatchClock session={session} now={now} />
       </header>
-      <svg class="bow-field" viewBox="0 0 1600 900" aria-label="Shared bow field">
-        <line x1="0" y1="899" x2="1600" y2="899" class="bow-field__floor" />
-        {board?.targets.map((target) => (
-          <g key={target.id}>
-            <circle cx={target.center.x} cy={target.center.y} r={target.radius + 5} class="bow-field__target-outline" />
-            <circle cx={target.center.x} cy={target.center.y} r={target.radius} class="bow-field__target-white" />
-            <circle cx={target.center.x} cy={target.center.y} r={target.radius * .8} class="bow-field__target-black" />
-            <circle cx={target.center.x} cy={target.center.y} r={target.radius * .6} class="bow-field__target-blue" />
-            <circle cx={target.center.x} cy={target.center.y} r={target.radius * .4} class="bow-field__target-red" />
-            <circle cx={target.center.x} cy={target.center.y} r={target.radius * .2} class="bow-field__target-yellow" />
-          </g>
-        ))}
-        {board?.players.map((player) => {
-          const color = colorForPlayer(state, player.id)
-          const name = state.players.find((candidate) => candidate.id === player.id)?.name ?? '?'
-          const { x, y } = player.origin
-          return <g key={player.id} style={{ color }}>
-            <g transform={`rotate(${aimDegrees(player.aim.angle)} ${x} ${y - 14})`}>
-              <line x1={x} y1={y - 20} x2={x} y2={y - 50 - player.aim.tension * 60} class="bow-field__aim" />
-              <path d={`M ${x - 35} ${y} Q ${x} ${y - 28} ${x + 35} ${y}`} class="bow-field__bow" />
-            </g>
-            <text x={player.origin.x} y={player.origin.y + 30} class="bow-field__name">{name} · {player.score}</text>
-          </g>
-        })}
-        {board?.arrows.map((arrow) => <Arrow key={arrow.id} arrow={arrow} color={colorForPlayer(state, arrow.playerId)} />)}
-        <MatchCount session={session} now={now} x={800} y={527} />
-      </svg>
+      <div class="bow-board__field">
+        <div class="bow-gallery">
+          <svg viewBox="0 0 1600 1010" aria-label="Shared bow field">
+            <defs>
+              <linearGradient id="bow-gallery-glow" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" class="bow-gallery__glow-top" />
+                <stop offset="1" class="bow-gallery__glow-end" />
+              </linearGradient>
+            </defs>
+            <rect x="0" y="900" width="1600" height="110" fill="url(#bow-gallery-glow)" />
+            <line x1="0" y1="2" x2="1600" y2="2" class="bow-gallery__rail" />
+            <line x1="0" y1="900" x2="1600" y2="900" class="bow-gallery__rail" />
+            {board?.targets.map((target) => <Target key={target.id} target={target} />)}
+            {players.map((player) => (
+              <Bow key={player.id} player={player} color={colorForPlayer(state, player.id)} reloading={player.reloadUntilMs > clock} />
+            ))}
+            {board?.arrows.map((arrow) => <Arrow key={arrow.id} arrow={arrow} color={colorForPlayer(state, arrow.playerId)} />)}
+            <MatchCount session={session} now={now} x={800} y={527} />
+          </svg>
+          <div class="bow-gallery__over" data-overlap style={{ '--count': players.length }}>
+            {players.map((player) => (
+              <div
+                key={player.id}
+                class={`bow-plate${player.id === leader ? ' is-leader' : ''}`}
+                style={{ left: `${player.origin.x / 16}%`, '--id': colorForPlayer(state, player.id) }}
+              >
+                <span class="bow-plate__name">{playerName(state, player.id)}</span>
+                <ScoreChange score={player.score} class="bow-plate__score" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
       {join && <JoinCode small />}
     </main>
   )
