@@ -63,16 +63,17 @@ test('each shaft enters its object at the near edge and ends at the far edge', (
   }
 })
 
-test('a beam that would cross more than half the wall goes out, and one just inside it stays', () => {
-  const at = (cx: number): Box => ({ x: cx - 50, y: 900, w: 100, h: 60 })
-  const near = aimOf(W, H, at(FIXTURE.l * W + (ACROSS - 0.01) * W), null)!
-  const far = aimOf(W, H, at(FIXTURE.l * W + (ACROSS + 0.01) * W), null)!
-  assert.equal(near.l!.out, false)
-  assert.equal(far.l!.out, true)
-  const seat = aimOf(W, H, at(1708), at(1708))!
-  assert.deepEqual([seat.l!.out, seat.r!.out], [true, false])
-  const middle = aimOf(W, H, plate, plate)!
-  assert.deepEqual([middle.l!.out, middle.r!.out], [false, false])
+test('a far beam goes out only when its lit stretch would run behind a headline', () => {
+  const seat: Box = { x: 1573, y: 906, w: 270, h: 66 }
+  assert.deepEqual([aimOf(W, H, seat, seat)!.l!.out, aimOf(W, H, seat, seat)!.r!.out], [false, false])
+  const across: Box = { x: 1380, y: 720, w: 180, h: 50 }
+  const blocked = aimOf(W, H, seat, seat, [across])!
+  assert.deepEqual([blocked.l!.out, blocked.r!.out], [true, false])
+  const nearFixture: Box = { x: 300, y: 20, w: 200, h: 60 }
+  assert.equal(aimOf(W, H, seat, seat, [nearFixture])!.l!.out, false)
+  const near: Box = { x: FIXTURE.l * W + (ACROSS - 0.01) * W - 50, y: 900, w: 100, h: 60 }
+  const ahead: Box = { x: 700, y: 500, w: 200, h: 60 }
+  assert.equal(aimOf(W, H, near, null, [ahead])!.l!.out, false)
 })
 
 test('a shaft ends no wider than twice its object\'s short side', () => {

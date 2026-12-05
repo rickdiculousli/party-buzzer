@@ -190,9 +190,8 @@ const SEATS = [['Ada', 'var(--id-4)'], ['Bo', 'var(--id-1)'], ['Cy', 'var(--id-2
 
 function Seats({ on, actor = 2 }: { on: number | null; actor?: number }) {
   return (
-    <div style={{ display: 'grid', gridTemplateRows: 'auto 1fr auto', padding: '6vh 4vw 10vh', gap: '4vh' }}>
+    <div style={{ display: 'grid', gridTemplateRows: '1fr auto', padding: '6vh 4vw 10vh', gap: '4vh' }}>
       <p style={WORDS}><span style={{ color: SEATS[actor][1] }}>{SEATS[actor][0]}</span> <span style={{ color: 'var(--dim)' }}>to act · 400 to call</span></p>
-      <p style={{ ...WORDS, alignSelf: 'center', textAlign: 'center', fontSize: 'var(--t-hero)' }}>Pot 1,200</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '1.5vw' }}>
         {SEATS.map(([name, id], i) => (
           <div key={name} data-rig-target={mark(on === i)} style={{ ...PANEL, background: 'var(--raise)', borderLeft: `4px solid ${id}`, padding: '1.2vh 1vw', display: 'flex', justifyContent: 'space-between' }}>
