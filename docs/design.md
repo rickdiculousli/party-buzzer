@@ -2685,7 +2685,9 @@ undo, `Took back …` stands beside it for a few seconds and Undo stays
 pressable. It is off during a match and offline, and says so. Mute (`M`), volume and music sit at the right.
 
 **Undo is server-side**, goes back 20 host actions, and names the one it takes
-back (`Correct · Bea +100`, `Removed Bea`, `Value 300`). A run of one setting
+back (`Correct · Bea +100`, `Removed Bea`, `Value 300`), in the terms of
+what the screen shows: a Next that ended a block is `Ended block 1 · Trivia`,
+since the scores and the next title card stand where a question was. A run of one setting
 (the value, one score, one player's name, the answer window, choice or reveal
 time, autoplay) is one step, so clicking the value stepper five times takes one
 Undo. Awarding points to the wrong player is the mistake a host actually makes.

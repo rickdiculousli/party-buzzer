@@ -49,7 +49,10 @@ export function undoLabel(step: UndoStep, before: GameSnapshot, after: State): s
       return `Wrong · ${who}${signed(delta)}`
     }
     case 'arm': return 'Armed'
-    case 'next': return 'Next question'
+    case 'next': {
+      const ended = before.setlist && after.setlist && after.setlist.at > before.setlist.at ? before.setlist.blocks[before.setlist.at] : undefined
+      return ended ? `Ended block ${before.setlist!.at + 1} · ${introductionFor(ended.game).title}` : 'Next question'
+    }
     case 'timeUp': return 'Time up'
     case 'rebound': return 'Reopened'
     case 'resetRound': return 'Reset the round'
