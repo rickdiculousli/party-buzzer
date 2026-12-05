@@ -206,7 +206,7 @@ function Plate({ state, crew, tank, score, leader, lands }: { state: State; crew
 
 function Ending({ state }: { state: State }) {
   const standings = crewStandings(state.minigame?.crews, state.minigame?.results ?? [])
-  const top = standings.filter((row) => row.place === 1 && row.points > 0)
+  const top = standings.filter((row) => row.place === 1)
   const solo = top[0]?.crew.driver === top[0]?.crew.gunner
   return (
     <div class="tank-call">

@@ -70,11 +70,12 @@ export function lineSkip(from: Point, to: Point, label: string): number {
   return Math.min(skip + LINE_CLEAR, reach / 2)
 }
 
-export function crewStandings(crews: TankCrew[] | undefined, results: MinigameResult[]): { crew: TankCrew; points: number; place: number }[] {
+export function crewStandings(crews: TankCrew[] | undefined, results: MinigameResult[]): { crew: TankCrew; points: number; place: number | null }[] {
   const units = crews ?? results.map((r) => ({ id: r.playerId, driver: r.playerId, gunner: r.playerId }))
   const rows = units
     .map((crew) => ({ crew, points: results.find((r) => r.playerId === crew.driver || r.playerId === crew.gunner)?.points }))
     .filter((row): row is { crew: TankCrew; points: number } => row.points !== undefined)
     .sort((a, b) => b.points - a.points)
-  return rows.map((row) => ({ ...row, place: 1 + rows.filter((other) => other.points > row.points).length }))
+  const scored = rows.some((row) => row.points > 0)
+  return rows.map((row) => ({ ...row, place: scored ? 1 + rows.filter((other) => other.points > row.points).length : null }))
 }

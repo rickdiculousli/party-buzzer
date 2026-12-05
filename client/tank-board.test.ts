@@ -70,7 +70,7 @@ test('the kill line starts outside the wreck ring and clear of the stamp in its 
   assert.ok(slant > 36 + 20 && slant < STAMP_CLEAR + 72 + 20 + 30)
 })
 
-test('standings are one row per crew, in points order, equal points sharing a place', () => {
+test('standings are one row per crew, in points order, equal points sharing a place; when nobody scored no row has a place', () => {
   const crews = [
     { id: 'c0', driver: 'a', gunner: 'b' },
     { id: 'c1', driver: 'c', gunner: 'd' },
@@ -83,6 +83,9 @@ test('standings are one row per crew, in points order, equal points sharing a pl
     ['c1', 450, 1], ['c0', 300, 2], ['c2', 300, 2], ['c3', 0, 4],
   ])
   assert.deepEqual(crewStandings(undefined, results.slice(0, 2)).map((row) => [row.crew.driver, row.place]), [['a', 1], ['b', 1]])
+  assert.deepEqual(crewStandings(crews.slice(3), results.slice(5)).map((row) => row.place), [null])
+  const zero = results.map((r) => ({ ...r, points: 0 }))
+  assert.deepEqual(crewStandings(crews, zero).map((row) => row.place), [null, null, null, null])
 })
 
 test('a plate holds back only the kill points still in the air for its crew', () => {
