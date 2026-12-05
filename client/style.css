@@ -1346,16 +1346,16 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   gap: 0.3em;
   font-size: min(var(--t-hero), (var(--wall-w, 80vw) - 4rem) / (var(--len) * 0.56 + 0.6));
 }
-.board__seat { display: flex; }
+.board__seat { display: flex; --rig-name-flare: var(--rig-flare); }
 .board__seat > .board__charger { font-size: 1em; }
 .board__faceoff { clip-path: inset(-100vh calc(50% - var(--wall-w, 80vw) / 2 - var(--s6))); }
 .board__charger {
   --fx-dur: var(--faceoff-slide-dur);
   --fx-amp: calc(var(--wall-w, 80vw) / 2 + var(--s6));
-  color: var(--chalk);
+  color: color-mix(in oklab, var(--chalk) calc(64% + 36% * var(--rig-level)), transparent);
   --fx-color: var(--id, var(--tungsten));
-  text-shadow: 0 0 0.3em color-mix(in oklab, var(--id, var(--tungsten)) 55%, transparent);
-  transition: color var(--base) var(--ease), text-shadow var(--base) var(--ease);
+  text-shadow: 0 0 0.3em color-mix(in oklab, var(--id, var(--tungsten)) calc(55% * var(--rig-level) + var(--rig-name-flare, 0%) * 0.42), transparent);
+  transition: color var(--base) var(--ease), text-shadow var(--base) var(--ease), --rig-level var(--rig-settle-dur) var(--ease);
 }
 .board__charger > .board__plate { animation-delay: var(--faceoff-slide-dur); }
 .board__charger.is-out { color: var(--dim); text-shadow: none; opacity: 0.35; }

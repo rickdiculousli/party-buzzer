@@ -369,6 +369,15 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     render: (lead) => <Wall light={lead ? 'house' : 'standby'} beams={lead ? undefined : split()} bill={lead ? DUEL_OPEN : SEATED} mid={!lead && pair()} />,
   },
   {
+    id: 'duel-arm',
+    family: 'Duel',
+    label: 'The buzzers open on the seated pair',
+    note: 'The pair stands seated under split beams at the standby level; the host arms, the beams, pools and names rise to full and each name flares once, and the Open chip lands.',
+    subject: '.board',
+    dials: [],
+    render: (lead) => <Wall light={lead ? 'standby' : 'open'} chip={lead ? undefined : 'open'} beams={split()} bill={SEATED} mid={pair()} timing={{ '--faceoff-slide-dur': '1ms' }} />,
+  },
+  {
     id: 'duel-miss',
     family: 'Duel',
     label: 'A duellist misses',

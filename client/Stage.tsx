@@ -106,9 +106,32 @@ function useAim(rig: RefObject<HTMLElement>) {
     let watched: Element[] = []
     let last: (Element | null)[] = [null, null]
     let lit = new Map<HTMLElement, string[]>()
+    let light = board.dataset.light
+    let painted = false
+    const swings = new Map<Element, Animation>()
+    const beams = () => [...el.querySelectorAll('.rig__beam')]
+    const turn = (b: Element) => {
+      const cs = getComputedStyle(b)
+      const m = new DOMMatrix(cs.transform)
+      return (Math.atan2(m.b, m.a) * 180) / Math.PI + (parseFloat(cs.rotate) || 0)
+    }
+    const swing = (from: number[]) => {
+      const cs = getComputedStyle(el)
+      const settle = cs.getPropertyValue('--rig-settle-dur').trim()
+      const ms = parseFloat(settle) * (settle.endsWith('ms') ? 1 : 1000) * 0.35
+      beams().forEach((b, i) => {
+        for (const a of b.getAnimations()) if (a instanceof CSSTransition && a.transitionProperty === 'transform') a.cancel()
+        swings.get(b)?.cancel()
+        const d = ((from[i] - turn(b) + 540) % 360) - 180
+        if (Math.abs(d) < 0.05 || reduced() || !ms) return
+        swings.set(b, b.animate([{ rotate: `${d}deg` }, { rotate: '0deg' }], { duration: ms, easing: cs.getPropertyValue('--ease').trim() || 'ease', composite: 'add' }))
+      })
+    }
     const sizes = new ResizeObserver(() => soon())
     const measure = () => {
       frame = 0
+      requestAnimationFrame(() => (painted = true))
+      const from = beams().map(turn)
       const [l, r] = marked(board)
       const subject = l || r || board.classList.contains('board--match') ? null : board.querySelector('[data-rig-subject]')
       const next = [board, ...new Set([l, r, subject].filter((t): t is Element => !!t))]
@@ -132,6 +155,11 @@ function useAim(rig: RefObject<HTMLElement>) {
         else t.style.removeProperty('--rig-from-lit')
         t.removeAttribute('data-rig-leaving')
         t.setAttribute('data-rig-lit', '')
+      }
+      const armed = light === 'standby' && board.dataset.light === 'open' && board.dataset.beams === 'split'
+      light = board.dataset.light
+      if (armed && !reduced()) {
+        for (const t of now) if (lit.has(t)) for (const a of t.getAnimations()) if (a instanceof CSSAnimation && a.animationName === 'rig-land') a.currentTime = 0
       }
       lit = new Map([...now].map((t) => {
         const cs = getComputedStyle(t)
@@ -173,6 +201,7 @@ function useAim(rig: RefObject<HTMLElement>) {
       el.style.setProperty('--rig-pool-sx', aim.pool.sx.toFixed(4))
       el.style.setProperty('--rig-pool-sy', aim.pool.sy.toFixed(4))
       el.setAttribute('data-aim', [aim.l && 'l', aim.r && 'r'].filter(Boolean).join(' '))
+      if (painted && (l !== last[0] || r !== last[1])) swing(from)
       if (l === last[0] && r === last[1]) return
       last = [l, r]
       el.removeAttribute('data-travel')

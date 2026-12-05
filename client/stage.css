@@ -6,6 +6,7 @@
 @property --rig-l-enter { syntax: '<number>'; inherits: true; initial-value: 0.5; }
 @property --rig-r-enter { syntax: '<number>'; inherits: true; initial-value: 0.5; }
 @property --rig-gather { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --rig-level { syntax: '<number>'; inherits: true; initial-value: 1; }
 
 .rig {
   position: relative;
@@ -32,6 +33,7 @@
     --rig-beam-r var(--rig-wash-r, var(--rig-wash-dur)) var(--ease),
     --rig-floor var(--rig-wash-dur) var(--ease),
     --rig-sweep var(--rig-settle-dur) var(--ease),
+    --rig-level var(--rig-settle-dur) var(--ease),
     --rig-l-enter calc(var(--rig-settle-dur) * 0.35) var(--ease),
     --rig-r-enter calc(var(--rig-settle-dur) * 0.35) var(--ease),
     translate var(--finale-side-dur, 700ms) var(--ease) var(--finale-side-wait, 0s);
@@ -140,6 +142,8 @@
     --rig-lit-r: oklch(from var(--rig-id-r) calc(l + 0.05) c h / 0.62);
   }
 }
+.board[data-beams='split'][data-light='standby'] { --rig-level: 0.45; }
+.board:not(.board--match)[data-beams='split'] > .rig :is(.rig__beam, .rig__lamps) { opacity: var(--rig-level); }
 .board[data-cut~='l'] > .rig { --rig-beam-l: color-mix(in oklab, var(--tungsten) 2%, transparent); --rig-wash-l: var(--fast); }
 .board[data-cut~='r'] > .rig { --rig-beam-r: color-mix(in oklab, var(--tungsten) 2%, transparent); --rig-wash-r: var(--fast); }
 .board[data-cut~='l'] > .rig .rig__beam--l,
@@ -263,8 +267,8 @@
   .board[data-beams='split'] > .rig[data-aim='r'] > .rig__floor { background: var(--rig-floor-r); }
   .board[data-beams='split'] > .rig[data-aim='l r'] > .rig__floor { background: var(--rig-floor-l), var(--rig-floor-r); }
   .board[data-beams='split'] > .rig[data-aim] {
-    --rig-floor-l: radial-gradient(ellipse 24cqw 26cqh at var(--rig-lx) 104%, color-mix(in oklab, var(--rig-c-l) 18%, transparent), transparent 75%);
-    --rig-floor-r: radial-gradient(ellipse 24cqw 26cqh at var(--rig-rx) 104%, color-mix(in oklab, var(--rig-c-r) 18%, transparent), transparent 75%);
+    --rig-floor-l: radial-gradient(ellipse 24cqw 26cqh at var(--rig-lx) 104%, color-mix(in oklab, var(--rig-c-l) calc(18% * var(--rig-level)), transparent), transparent 75%);
+    --rig-floor-r: radial-gradient(ellipse 24cqw 26cqh at var(--rig-rx) 104%, color-mix(in oklab, var(--rig-c-r) calc(18% * var(--rig-level)), transparent), transparent 75%);
   }
 }
 

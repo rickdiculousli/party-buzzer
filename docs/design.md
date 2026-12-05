@@ -380,10 +380,14 @@ the headline, and goes gold on that landing.
 
 **Two beams, one per player.** On top of any light, the beams can split: each
 aims at its own half of the wall, where a seated pair stands, instead of both
-converging on the centre. A split beam burns at the spot's strength in its own
-colour (`--rig-id-l`, `--rig-id-r`; a beam with no colour keeps the light's
-beam colour), under `standby` and `open` alike, while the key and floor keep
-following `data-light`. Either beam can be cut: it snaps to almost nothing on
+converging on the centre. A split beam burns in its own colour (`--rig-id-l`,
+`--rig-id-r`; a beam with no colour keeps the light's beam colour) at the
+spot's strength under `open`, and at about 45% of it under `standby`
+(`--rig-level`): the beams, their fixture glows and pools, and the seated
+names' text and halo step down together, so a pair waiting for the arm stands
+lower than a pair that may buzz. The arm raises them over `--rig-settle-dur`
+and each name takes the arrival flare once; the key and floor keep following
+`data-light`. Either beam can be cut: it snaps to almost nothing on
 `--fast`, its fixture glow goes out with it, and it splays a few degrees away;
 the other beam does not move. Lifting the cut brings the beam back on the
 colour wash. Under reduced motion the states apply at once. A surface never
@@ -462,8 +466,11 @@ none) counts, and the first one in document order wins; with split beams an
 unqualified mark is ignored. When the mark moves to another element, the two
 faces cross-fade over `--rig-settle-dur`: the face it leaves starts to fall at
 once and falls steadily over most of the settle, its text stepping down with
-it; the beams, the pool and the floor reach the new object in the first third
-(`--ease`), dimmed while they cross (`--rig-travel`, dipped by `data-travel`
+it; a beam takes its new reach and narrowing at once, so from its first frame
+it ends at its spot and never runs past it, and only its angle travels: the
+stage plays that swing from the beam's previous angle as a `rotate` added over
+the settled transform. The swing, the pool and the floor reach the new object
+in the first third (`--ease`), dimmed while they cross (`--rig-travel`, dipped by `data-travel`
 on `.rig`), before the new face is half lit; the new face starts to rise at
 about a fifth of the settle, while the old one is still lit, and as it reaches
 full, when its text reaches full chalk, it flares to about one and a half times
@@ -1861,7 +1868,10 @@ opening to ending, each step with one subject:
   name never crosses the standings. The beams split, the left on the
   first seated and the right on the second (each name's seat, the still box
   it lands in, carries `data-rig-target`, so both beams wait there while the
-  names charge in), at `standby` and then `open` when the buzzers open.
+  names charge in), at the `standby` level until the host arms. When the
+  buzzers open the beams, pools and names rise to full over the rig's settle
+  and each name flares once (reduced motion: a cut), so the arm reads at the
+  names, not only on the Open chip.
 - A duellist answering is the hero under today's spot; a miss is the red miss,
   and the strip strikes the misser from the cast. While a bill with a cast is
   up the lockout chips stand down, since the cast already marks who is out.
