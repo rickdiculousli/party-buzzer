@@ -412,6 +412,7 @@ export function Choices({ c, call, times, now, colorOf }: { c: ChoiceWall; call:
     const css = (el: HTMLElement) => getComputedStyle(el)
     const o = at(option)
     const line = parseFloat(css(option).lineHeight) || option.offsetHeight
+    root.style.setProperty('--handoff-dur', option.offsetHeight > line * 1.5 ? `${CHOICE_REVEAL.handoffMs}ms` : '1ms')
     const from = { x: o.x - option.offsetWidth / 2, y: o.y - option.offsetHeight / 2 + line / 2 }
     const t = at(tag)
     const to = { x: t.x + tag.offsetWidth / 2 + parseFloat(css(tag).marginRight), y: t.y }
@@ -465,7 +466,7 @@ export function Choices({ c, call, times, now, colorOf }: { c: ChoiceWall; call:
           >
             <div class="choice__cell">
               <span class="choice__letter">{LETTERS[i]}</span>
-              <span class="choice__option">{o}</span>
+              <span class="choice__option" data-lit={o}><span>{o}</span></span>
             </div>
           </li>
         ))}

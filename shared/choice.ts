@@ -16,7 +16,7 @@ export function allPicked(state: State): boolean {
   return who.length > 0 && who.every((id) => state.round.picks?.[id] !== undefined)
 }
 
-export const CHOICE_REVEAL = { leadMs: 350, fallStepMs: 420, fallMs: 320, holdMs: 520, travelMs: 620, namesGapMs: 240, nameStepMs: 240, namesMaxMs: 1200, settleMs: 800 }
+export const CHOICE_REVEAL = { leadMs: 350, fallStepMs: 420, fallMs: 320, holdMs: 520, travelMs: 620, handoffMs: 150, namesGapMs: 240, nameStepMs: 240, namesMaxMs: 1200, settleMs: 800 }
 
 export type ChoiceTimes = {
   fallAt: number[]

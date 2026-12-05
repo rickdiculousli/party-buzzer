@@ -864,7 +864,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   color: var(--dim);
 }
 .bill__who + .bill__who { margin-left: 0.5em; }
-.bill__who.is-out { color: var(--dim); text-decoration: line-through 0.08em; }
+.bill__who.is-out, .player__faceoff .is-out { color: var(--dim); text-decoration: line-through 0.08em; }
 .bill__vs { margin-inline: 0.4em; color: var(--dim); text-transform: none; }
 .bill--marquee .bill__vs { margin: 0; align-self: center; font-size: var(--t-xl); }
 .bill__line { display: inline-block; }
@@ -1040,6 +1040,17 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   background: none;
   border-color: color-mix(in srgb, var(--dim) 45%, transparent);
 }
+.board__choice .choice__option { display: grid; align-items: center; }
+.board__choice .choice__option > span,
+.board__choice .choice__option::after {
+  grid-area: 1 / 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-wrap: balance;
+}
+.board__choice .choice__option::after { content: attr(data-lit); visibility: hidden; text-transform: uppercase; font-weight: 800; }
 .board__wall.is-choice .board__question {
   font-size: min(calc(var(--t-xl) * 1.25), 7vh);
   text-shadow: 0 0 0.12em var(--stage), 0 0 0.4em color-mix(in srgb, var(--stage) 60%, transparent);
@@ -1061,17 +1072,21 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   transition: background-color var(--base) var(--ease) var(--lit-at), color var(--base) var(--ease) var(--lit-at);
 }
 .board__choices.is-revealed .board__grid { animation: fx-fade var(--fx-fade-dur) var(--ease) var(--call-headline-at) reverse both; }
-.board__choices.is-revealed .board__choice.is-right .choice__letter { animation: fx-fade 1ms linear var(--call-headline-at) reverse both; }
+.board__choices.is-revealed .board__choice.is-right .choice__letter {
+  animation:
+    choice-caps 1ms step-end var(--lit-at) forwards,
+    fx-fade var(--handoff-dur, 1ms) linear var(--call-headline-at) reverse both;
+}
 .board__choices.is-revealed .board__choice.is-right .choice__option {
   animation:
     choice-caps 1ms step-end var(--lit-at) forwards,
-    fx-fade 1ms linear var(--call-headline-at) reverse both;
+    fx-fade var(--handoff-dur, 1ms) linear var(--call-headline-at) reverse both;
 }
 @keyframes choice-caps { from, to { text-transform: uppercase; font-weight: 800; } }
 .board__choices > .call { position: absolute; top: 0; inset-inline: 0; margin-inline: auto; }
 .board__choices .call .call__headline {
   animation:
-    fx-fade 1ms linear var(--call-at) backwards,
+    fx-fade var(--handoff-dur, 1ms) linear var(--call-at) backwards,
     choice-travel var(--travel-dur) var(--rate-even) var(--call-at) backwards,
     fx-hero-glow var(--flare-dur) var(--flare-fall) calc(var(--call-at) + var(--travel-dur));
 }

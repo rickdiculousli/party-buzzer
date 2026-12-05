@@ -7,11 +7,14 @@ export function PlayerDuel({ state, playerId }: { state: State; playerId: string
   const seated = state.duel?.seated
   if (!seated?.includes(playerId ?? '')) return null
   const nameOf = (id: string) => state.players.find((p) => p.id === id)?.name ?? '?'
+  const who = (id: string) => state.duel!.missed.includes(id)
+    ? <span class="is-out">{nameOf(id)}</span>
+    : <span style={{ color: colorForPlayer(state, id) }}>{nameOf(id)}</span>
   return (
     <div class="player__duel fx-tada" data-review-id="phone:duel">
       <p class="eyebrow">Duel</p>
       <p class="player__faceoff">
-        <span style={{ color: colorForPlayer(state, seated[0]) }}>{nameOf(seated[0])}</span> <span class="muted">vs</span> <span style={{ color: colorForPlayer(state, seated[1]) }}>{nameOf(seated[1])}</span>
+        {who(seated[0])} <span class="muted">vs</span> {who(seated[1])}
       </p>
       <p class="muted">You’re one of them</p>
     </div>

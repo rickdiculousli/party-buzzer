@@ -1756,12 +1756,15 @@ phones, the light and the reader's dwell all read:
    somebody had it, tungsten when nobody did.
 2. The right option. It leaves its cell and travels to the middle of the
    band, growing into the call's headline (`--rate-even`) as the grid fades.
-   The right option turns uppercase, heavy and glowing when it lights, so
-   case, weight and glow never change at the hand-off; the headline starts at
+   The right option turns uppercase, heavy and glowing when it lights, its
+   letter as heavy as the headline's tag, so case, weight and glow never
+   change at the hand-off; the headline starts at
    the option text's size and place, its tag starts on the letter tile's box
    and narrows to its place beside the text over the travel, and the cell's
    tile and text go out the instant the headline appears, so there is one
-   object; the gold light arrives on
+   object. An option whose text spans two lines cannot hand off exactly (the
+   headline's second line runs under its tag), so its cell and the headline
+   cross-fade over the travel's first 150 ms instead. The gold light arrives on
    the landing, with the headline's flare and the award's confetti. The
    question stays above it and steps back as a dead question's does. The
    headline carries `data-rig-target`.
@@ -1785,8 +1788,11 @@ Watch the board", until then. Its moments are `choice:listening`, `choice:pickin
 `choice:reveal`; there is no hero. The option box (`.choice__cell`,
 `.choice__letter`) is shared with the phone, which shows the same panels as its
 pick buttons and the seconds left above them (`.player__countdown`). Option
-text clamps to two lines and cell type is bounded by viewport height as well
-as width, so a short board shrinks the grid rather than cropping it.
+text clamps to two lines, balanced, and cell type is bounded by viewport height as well
+as width, so a short board shrinks the grid rather than cropping it. On the
+board every option's cell is sized from the start for its lit form (a hidden
+uppercase, heavy copy), so no cell grows when the right one lights and the
+grid's heights give no tell before the reveal.
 
 **A countdown builds tension.** It is up for choice picking, closest guessing
 and the autoplay buzz window (`Wall.countdown`). From five seconds the numeral
