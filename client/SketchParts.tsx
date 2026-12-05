@@ -55,13 +55,28 @@ export function Blanks({ text, class: cls = '' }: { text: string; class?: string
 export type SketchRow = { key: string; label: string; color: string; score: number }
 
 export function SketchStandings({ title, rows, join }: { title: string; rows: SketchRow[]; join: boolean }) {
-  return <aside class={title === 'Standings' ? 'board__side' : 'board__side sketch-points'}>
+  return <aside class="board__side">
     <div class="board__standings" data-review-id="board:standings">
       <p class="eyebrow">{title}</p>
       <StandingRows key={title} rows={rows} />
     </div>
     {join && <JoinCode small />}
   </aside>
+}
+
+export function SketchPoints({ rows, lit }: { rows: SketchRow[]; lit: string[] }) {
+  const list = useRef<HTMLOListElement>(null)
+  useFlip(list)
+  return <div class={`sketch-got sketch-tally is-${plateStep(rows.length)}`} data-review-id="sketch:points">
+    <p class="eyebrow">Sketch points</p>
+    <ol class="sketch-got__list" ref={list}>
+      {placed(rows).map((r) => <li key={r.key} data-key={r.key} class={lit.includes(r.key) ? 'sketch-plate is-lit fx-flash' : 'sketch-plate'}>
+        <span class="sketch-plate__place">{r.place && r.place <= 3 && r.score > 0 ? ordinal(r.place) : ''}</span>
+        <span class="sketch-plate__name sketch-name" style={{ '--id': r.color }}>{r.label}</span>
+        <ScoreChange class="sketch-plate__pts readout" score={r.score} />
+      </li>)}
+    </ol>
+  </div>
 }
 
 function StandingRows({ rows }: { rows: SketchRow[] }) {

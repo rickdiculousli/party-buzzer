@@ -129,10 +129,40 @@ export function wordSpans(text: string): { from: number; chars: string[] }[] {
   }).filter((span) => span.chars.length)
 }
 
-export const COUNT_AFTER_MS = 900
-export type TurnScores = { turn: string; start: Record<string, number>; before: Record<string, number> | null }
-export const holdScores = (held: TurnScores, turn: string, scores: Record<string, number>): TurnScores =>
-  held.turn === turn ? held : { turn, start: scores, before: held.turn ? held.start : null }
+export const PICK_HOLD_MS = 160
+export const justPicked = (endsAt: number, now: number, drawMs: number) => drawMs - (endsAt - now) < PICK_HOLD_MS
+
+export const REVEAL_MS = 5_000
+const PLATES_MS = 2_400
+const COUNT_FROM_MS = 3_000
+export type RevealBeat = 'plates' | 'before' | 'count'
+export function revealBeat(endsAt: number, now: number): RevealBeat {
+  const into = REVEAL_MS - (endsAt - now)
+  return into < PLATES_MS ? 'plates' : into < COUNT_FROM_MS ? 'before' : 'count'
+}
+
+export function turnBefore(v: Pick<SketchShared, 'scores' | 'correct' | 'drawer' | 'drawerPoints'>): Record<string, number> {
+  const gained: Record<string, number> = { [v.drawer]: v.drawerPoints }
+  for (const c of v.correct) gained[c.player] = (gained[c.player] ?? 0) + c.points
+  return Object.fromEntries(Object.entries(v.scores).map(([id, score]) => [id, score - (gained[id] ?? 0)]))
+}
+
+export const leaders = (scores: Record<string, number>): string[] => {
+  const top = Math.max(0, ...Object.values(scores))
+  return top > 0 ? Object.keys(scores).filter((id) => scores[id] === top) : []
+}
+
+export function leadChange(before: Record<string, number>, after: Record<string, number>): string[] {
+  const was = new Set(leaders(before))
+  return leaders(after).filter((id) => !was.has(id))
+}
+
+export function winLine(points: number[]): string | null {
+  const [first = 0, second] = [...points].sort((a, b) => b - a)
+  if (first <= 0) return null
+  if (second === first) return 'Share the win'
+  return second === undefined ? 'Wins Sketch' : `Wins Sketch by ${first - second}`
+}
 
 const NAMED_UP_TO = 4
 const NAMED_CHARS = 24

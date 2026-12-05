@@ -1431,19 +1431,45 @@ Reuse it for any list the room watches fill in real time.
 
 ### Sketch board — `.sketch-frame`
 
-During a turn the wall belongs to the turn (`.board.sketch-turn`): the points
-sidebar is off it, and one layout holds the drawing and the reveal with the
-picture's box the same in both (`SketchBoard`; parts in
-`client/SketchParts.tsx`, rules in `client/sketch.ts`). A head row over the
-picture carries who draws, the blanks and the seconds left, and stops at the
-picture's right edge. The blanks are centred on the canvas whatever the
-drawer's name is, and a hint letter stands on its blank in the display face,
-uppercase, as the reveal word will (`.sketch-blanks`, on the phone too). Under it stands the easel. Beside it `.sketch-column` runs the wall's full height: the got-it rail
-on top, the chat under it, the small join code at the foot.
+From the first drawer's choice to the match's end the board is one picture
+(`.board.sketch-turn`, `Wall` in `SketchBoard`; parts in
+`client/SketchParts.tsx`, rules in `client/sketch.ts`): a head row, the canvas
+under it and one column to its right, each in the same rectangle in every
+step, so nothing cuts to another layout. The head row stops at the canvas's
+right edge and carries who draws, the blanks and the seconds left. The blanks
+are centred on the canvas whatever the drawer's name is, and a hint letter
+stands on its blank in the display face, uppercase, as the reveal word will
+(`.sketch-blanks`, on the phone too). Beside the canvas `.sketch-column` runs
+the wall's full height: the got-it rail or the Sketch points on top, the chat
+under the rail, the small join code at the foot. Only the ready screen before
+the match ("Next up") is another layout, with the night's standings beside it
+(`SketchStandings`).
 
-- **Choosing** (`.sketch-choose`). The drawer is the subject: the name in its
-  colour at hero size, scaled by its length, over "Choosing a word" and the
-  seconds left as a small cyan clock.
+- **Choosing** (`.sketch-frame.is-idle`). The canvas is empty and unlit, and
+  the drawer's name is chalked on it in the drawer's colour
+  (`.sketch-easel__who`, entering with `fx-rise`). The head row's left slot is
+  empty. In the clock's place stand "Choosing a word" at 60% chalk and the
+  count as the numeral in half-strength cyan (`.sketch-wait`), close to its
+  label and left-aligned in a two-digit box, so the label holds still as the
+  count drops to one digit. The column
+  holds the Sketch points at rest. At the cut from a reveal the canvas
+  changes first: the drawing and its band are wiped in one cut and the name
+  rises on the empty canvas. "Choosing a word" and a lit leader's row coming
+  to rest follow two beats later (`--base` twice), as cuts under reduced
+  motion.
+- **The drawer's name.** It stands in one place at a time. When the word is
+  picked the work light comes up on the canvas first and the clock starts,
+  with the name still on the canvas and the head slot still empty. The
+  Sketch points hold the column for that first beat (`justPicked`, whose
+  `PICK_HOLD_MS` equals `--base`), then the got-it rail and the chat take
+  their place, the rail fading in at the swap (`fx-fade`), so the column is
+  never empty. At the first stroke the canvas name fades and "EVE draws" comes up in
+  the head row's left slot in the same instant and over the same time
+  (`.sketch-who`, `.is-gone` on whichever is out); under reduced motion it is
+  a cut. The move happens once a turn: clearing the canvas later does not
+  bring the canvas name back. At the reveal the head slot says "EVE drew"
+  only when something was drawn and the drawer did not pass, since a pass
+  names the drawer on the band.
 - **Got-it rail** (`SketchGot`, `.sketch-plate`). Each right guess stamps in a
   plate (`fx-rubber-stamp`) on an opaque `--raise` ground with a brass edge,
   one line: the place, the name in its identity colour, the time as a grey
@@ -1461,10 +1487,6 @@ on top, the chat under it, the small join code at the foot.
   (`whoLine`). The row has one form at every count: centred, names joined by
   a dot, then "still guessing". The easel pulses brass once for each right guess
   (`.sketch-easel__pulse`).
-- **Empty canvas** (`.sketch-easel__who`). Until the first stroke the canvas
-  shows the drawer's name large in their colour, where the chooser's
-  name stood, so the eye has a place to stay through the cut; the first stroke
-  fades it.
 - **Clock** (`SketchClock`). The seconds at the right of the head row are the
   one statement of the time (section 1, "One fact, one home"); no bar repeats
   it. While more than a third of the turn is left the numeral rests at half
@@ -1480,7 +1502,8 @@ on top, the chat under it, the small join code at the foot.
   the head row's blanks clear at the reveal, so the band states the word once
   (§1, "One fact, one home"). When the last right
   guess arrives in the same frame as the reveal, its plate stamps first and
-  the band waits one stamp and a beat (`.is-late`, `--sketch-late`). Tone
+  the band waits one stamp and a beat (`.is-late`, `--sketch-late`); the
+  drawer's plate then waits for the band, so the word lands before it. Tone
   follows the outcome. Somebody got it: brass word,
   a brass "N got it" stamp, a brass edge. Time ran out on nobody: chalk word,
   a `--tally` stamp and edge. The drawer passed: the word at 70% chalk and a
@@ -1491,28 +1514,73 @@ on top, the chat under it, the small join code at the foot.
   turn" when nobody scored. The stamp stands clear of the word's cap tops by
   at least half its own height, and on a board under 800 px tall the drawing
   shrinks to 54% so the stamp never touches it.
-- **Points** (`SketchStandings`). The night's standings before the match; the
-  match's points while a drawer chooses and on the results. The list is keyed
-  on its title, so the swap replaces the rows in one `fx-pop` entrance and no
-  score counts between the two lists. After a turn the list comes back with
-  the points as they stood before it, then counts up and re-sorts
-  (`holdScores`, `COUNT_AFTER_MS`): the reveal is the hit and the count is its
-  release. Places come from the wall's one place function (`placed`): none
-  until a score is above 0, and tied scores share one.
-- **Results** (`.sketch-results`). The winner's name in `--brass-lit`,
-  centred, over one line that says the win and its total ("Wins Sketch with
-  612"); the name keeps a soft glow of its own colour and once landed it holds
-  still. The results carry no plus sign: a gain is the scores beat's to show. In the points list beside
-  it the winner's row is lit `--brass-lit` and the other rows sit at 60%.
+- **Sketch points** (`SketchPoints`, `.sketch-tally`). The match's totals
+  stand in the got-it plates' slots and sizes (`plateStep` by row count) as
+  quiet rows: `--panel` ground, a hairline edge, the name at 80% so every
+  identity colour still reads, the place and the chalk total at 60%.
+  The first three places are marked once any score is above 0, tied scores
+  share one (`placed`), and the densest step drops the places. The column's
+  row gap never falls under `--s4`, and on a board up to 640 px tall the
+  densest slots shrink a little, so twelve rows stand clear of the join code. A total never
+  wears a plus sign (section 1, "Every act runs in four beats").
+- **Count** (`revealBeat`, `turnBefore`). The standings beat runs inside the
+  reveal step. The turn's plates stand until they have been read (2.4 s into
+  the step); then the column changes once, from the plates and the guesses to
+  the Sketch points as they stood before the turn. From 3 s the totals count
+  up to what the turn paid (`ScoreChange`) and the rows slide to their new
+  order (`useFlip`), at rest about a second before the step ends. The word
+  stays on its band throughout, and hands the light over when the column
+  changes: the band darkens (its stamp and edge to 45% brightness, the word to
+  35%, kept opaque so the edge never shows through the stamp), the drawing goes
+  to 50%, the canvas's edge to 60% and its glow goes, and "EVE drew" in the
+  head row steps to 60%, so the column leads (`.sketch-frame.is-counted`). The beat is read from the frame's clock, so a
+  board that loads mid-reveal lands in the right half, and at the cut to the
+  next drawer the column is already at rest and does not count again.
+- **Lead change** (`leadChange`, `.sketch-plate.is-lit`). When the count puts
+  a player into first place who was not there before the turn (every newly
+  first player on a tie; on the first turn whoever leads once a score is above
+  0), that row lights as it arrives: a brass edge and wash, the name at full
+  strength, the place in brass, the total in `--brass-lit`, and one
+  `fx-flash`. It stays lit until
+  the reveal step ends and rests with the others when the next drawer
+  chooses. It has no sound of its own. Under reduced motion the row lights with
+  the totals, with no flash at all (the kit's 1 ms flash still paints one
+  bright frame, so the column turns it off).
+- **Win** (`.sketch-frame.is-win`, `.sketch-win`, `winLine`). The match ends
+  on the same wall. The canvas's drawing is wiped, and its panel, edge and
+  wash fade out together with the Sketch points and their heading (the same
+  `SketchPoints`, faded to 0, so no row remounts, lights or flashes on the
+  way out). The win stands alone on the dark wall, and the night's scores
+  beat that follows carries the standings. The join code stays in its corner
+  at its usual 45%. The call reads name first: the winner's name stands on
+  the wall's centre line (the middle of the screen, where the night's scores
+  beat rises next) in `--brass-lit`, at the smaller of twice `--t-hero` and
+  what fits the wall's width less `--s6` each side, landing with the hero
+  slam the reveal word uses, so a long name stands much smaller than a short
+  one. Its line lands under it a beat later, on the same axis, at the
+  stamp's own size, and states the margin over second place ("Wins Sketch by
+  72"; "Wins Sketch" for a lone player; "Share the win" on a tie for first).
+  A shared win stacks the names one per line in the one element, with no
+  "&", all at the size the longest name allows, and the stack is also capped
+  so it fits between the join code's top and that height mirrored above
+  (`--lines`), which keeps a two-name tie clear of the join code on a small
+  board. A name of several words wraps at its spaces, balanced. When every
+  score is 0 "Match over" stands alone on the same centre in chalk, with no
+  line. The name, or "Match over", carries `data-handover-headline`. The
+  win starts on the match's last frame (the `over` step), the one that plays
+  its cue, and the results that follow change nothing on the wall. A phone
+  on that frame says "Match over" with no turn outcome under it.
 - **Light.** Sketch is a drawing board with a room guessing at it, and it has
   no stage rig (section 1, "Each game is its own world"). While the drawer
   draws, the canvas takes a work light in the drawer's colour: a wash that is
   strongest at the top and a small spill at the edge. Each right guess pulses
   the easel brass, the last seconds turn the numeral `--tally`,
   and at the reveal the work light goes out: the easel's edge and the band's
-  wash take the outcome's colour, and a pass stays neutral. Text off the lit
-  object steps down to about 60%: the points list, the guesses, the places and
-  times on the plates, "still guessing" and the holdout row past two names.
+  wash take the outcome's colour, and a pass stays neutral. While a drawer
+  chooses the canvas is unlit, and at the win it goes dark. Text off the
+  lit object steps down to about 60%: the Sketch points, the guesses, the
+  places and times on the plates, "still guessing" and the holdout row past
+  two names.
 
 ### Sketch phone
 
@@ -1752,10 +1820,57 @@ the band shows the monitor (`InkMonitor`, `.ink-monitor`): one tube with that
 row at `--ink-sig` height, its bezel in the colour of the set that holds the
 row, opened with `ink-tune`. A typed guess stands as tall as the call and steps down for a
 long word (`signalType`). The call stands stacked at the monitor's left: the
-team in its colour, then the action. With no live row the band shows the call
-alone, centred on one line. One dim line of names (`callLine`) sits under the
-band. The call, the bezel and the lit set's ring change together in one fade
-(`--fx-fade-dur`).
+team in its colour, then the action. While a team votes ask or guess, or
+picks prompts, the band shows the ballot in the monitor's place (`InkBallot`,
+`.ink-ballot`): the same bezel in the acting team's colour, the same
+footprint, the call stacked at its left. So the head always reads who and
+what on the left and the act itself in the device on the right. With neither
+a live row nor a vote the band shows the call alone, centred on one line. One
+dim line of names (`callLine`) sits under the band. The call, the bezel and
+the lit set's ring change together in one fade (`--fx-fade-dur`).
+
+The ballot is the vote as it stands (the frame's `ballot`; `ballotCells` is
+the only source of its cells). The tube holds the act only; the line under
+the head (`callLine`) says what is awaited. Ask or guess gets one cell per
+option the step offers (`inkChoices` in `shared/ink.ts`, the same rule the
+server refuses by): Ask only while the team holds two prompts, Redraw only
+while the team may still redraw. Without Ask the call reads "Guess or redraw"
+or "Vote to guess" (so the call never repeats the lone cell's word) and the line
+starts "Too few prompts to ask."; with Ask the line names every option offered; a lone Guess is
+still a vote, with one cell. Each cell holds the option's word
+in the display face and under it the names of the guessers who chose it,
+each in the player's colour, popped in once as the vote lands (`fx-pop`).
+The words are as wide as their letters and spread with equal space between
+them and at the tube's ends; names are centred under their word and never
+widen it, and every row of names is as tall as the guesser count sets, so
+a landing vote moves no word. Before any vote every word is full chalk;
+once a vote stands, the option a hold would take is the one bright word,
+with a rule in the team's colour, and every other word stands at 60%
+chalk. The line names the guessers still to vote, then reads "Split vote:
+hold to take Ask" once all have voted and disagree, so a guesser is named
+once at a time: in the tube once voted, in the line while awaited. Prompts
+are the team's secret, so while they are picked the ballot shows no prompt:
+one plate per guesser, outlined and dim until that guesser has picked a
+pair and filled in the player's colour after; the line says each guesser
+picks two prompts, then "Different pairs: hold to take the leading pair".
+Each option fits its own names (`ballotNames`): they start at the size for
+the guesser count (`ballotStep`), step down to a floor while they are wider
+than the option's room (its word plus the space beside it), and past that
+the first names that fit stand with "+N" at 60% chalk, so names never run
+under a neighbour's. Past four guessers the plates take two rows. The vote
+stands centred in the tube, clear of the glass above and below. The vote that
+decides is the moment the room watches: the deciding name lands as any vote
+does and the ballot holds for `VOTE_HOLD_MS` (0.6 s, `heldVote`, from the
+frame's `decided`) with the taken option the one bright word (for a pick, the
+plates as they ended), under the step's own call, with the line under it empty
+(what it said, "Waiting for Fay.", stopped being true as her name landed).
+Then the head makes the next call. A board that loads after that moment, or a
+vote decided inside a wrong letter's hold, skips it. A redraw opens the
+ballot again as a new act with two options.
+Every size in the ballot is a share of `--ink-sig` (`--u`), so it scales with
+the monitor. During a vote the ballot is the brightest thing in the frame and
+the acting set keeps its full ring as the next step of the eye path (section
+1, "How a frame is read"). A peek pick has no ballot: its rows are the vote.
 
 The sets are the memory. The set on turn wears a ring and an underglow in its
 team colour (`.ink-set.is-on`), at 45% while the monitor is live; the other
@@ -1832,14 +1947,20 @@ does, and "End clue" steps down so Done is the one lit key.
 
 **Light.** Phantom Ink is a dark room with two sets and a tube, and it has no
 stage rig (section 1, "Each game is its own world"). The room's light is its
-glass: the monitor's bezel and glow while a row is live, the acting set's
-outline otherwise, `--tally` on the monitor for the second a wrong letter
+glass: the monitor's bezel and glow while a row is live, the ballot's while a
+team votes, the acting set's outline otherwise, `--tally` on the monitor for the second a wrong letter
 holds, and the word's own bright brass at the win. Text off the lit object steps down
 to about 60%: the set behind a live monitor and the other team's set, where
 a past guess's heavy letters drop to 55% so they never outweigh the lit set's
-thin clues. The discard slips sit at 22%, paper and type together, and every
-slip but the newest is darkened to 40% of that, so a full column of paper
-stays darker than either set.
+thin clues. A discard column (`.ink-discard`) sets its slips and its label apart:
+beside a lit set the slips stand at 22% and the label at its own level,
+bright enough to read and still below the set's outline; beside an unlit set
+(`.is-dim`) both stand at 4%. Both change in the sets' fade, and every slip
+but the newest is darkened to 40% of the slips' level. Nothing in a column
+is brighter than the outline of the set it stands beside, and no slip is
+brighter than that set's row lines. The level is set by measuring a
+frame, the column's brightest pixel against the set's outline and row lines,
+and is measured again whenever either changes.
 
 #### Poker — the late room (`.felt`, `.poker-card`, `.poker-rail`)
 
@@ -2470,8 +2591,8 @@ with a room-scale slot per player, filling in that player's colour when they pic
 order, so the room sees who is still out but never what anyone chose, and the
 countdown is the seconds left, huge and faded behind the whole wall
 (`.board__countdown`); the grid is one sheet of smoked glass with outlined
-cells, so the numeral shows through it whole. Sketch uses the same countdown while its drawer
-chooses a word; while drawing, its seconds sit in the head row. The row keeps its space at the reveal so the grid never
+cells, so the numeral shows through it whole. Sketch's seconds sit in its head
+row, while its drawer chooses a word and while drawing. The row keeps its space at the reveal so the grid never
 moves. When the last pick lands, or the countdown runs out, the bar warms to
 brass for a beat (`.is- closed`, with a brass `fx-ripple`) so the room sees
 that everyone is in before it is told who was right. The reveal is the
@@ -3633,6 +3754,10 @@ disagree, the code is what gets renamed.
   the board (place, name, time, points); the got-it rail is the column of
   them; a holdout is a guesser who has not got it yet, named in the rail's
   last row. The chat holds wrong guesses only.
+- **Sketch points / count / lead change** — the Sketch points are the match's
+  totals, shown in the plates' slots; the count is the part of a reveal where
+  they catch up with the turn; a lead change is a player newly in first place
+  at a count.
 - **call / live row / monitor / now card** — in Phantom Ink the call is the
   board's headline for the turn (team, action, names); the live row is the
   one being written, spelled or added to; the monitor is the large tube at the

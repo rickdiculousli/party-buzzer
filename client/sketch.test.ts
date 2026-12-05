@@ -1,6 +1,8 @@
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtTime, holdScores, plateStep, pushChat, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
+import { REVEAL_TICKS, STEP_MS } from '../server/minigames/sketch/world.ts'
+import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtTime, justPicked, leadChange, PICK_HOLD_MS, leaders, plateStep, pushChat, REVEAL_MS, revealBeat, turnBefore, winLine, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
@@ -130,15 +132,47 @@ test('places and times read the way the board shows them', () => {
   assert.equal(fmtTime(4_730), '4.7s')
 })
 
-test('the next choosing state holds the points from before the last turn, and the first turn holds none', () => {
-  const none = { turn: '', start: {}, before: null }
-  const first = holdScores(none, 'm:0', { ada: 0, bo: 0 })
-  assert.equal(first.before, null)
-  const midTurn = holdScores(first, 'm:0', { ada: 98, bo: 0 })
-  assert.equal(midTurn, first)
-  const second = holdScores(midTurn, 'm:1', { ada: 98, bo: 40 })
-  assert.deepEqual(second.before, { ada: 0, bo: 0 })
-  assert.deepEqual(holdScores(second, 'm:2', { ada: 150, bo: 40 }).before, { ada: 98, bo: 40 })
+test('the reveal shows the turn\'s plates, then the totals before the turn, then the count', () => {
+  assert.equal(REVEAL_MS, REVEAL_TICKS * STEP_MS)
+  const at = (into: number) => revealBeat(10_000 + REVEAL_MS, 10_000 + into)
+  assert.deepEqual([0, 2_399].map(at), ['plates', 'plates'])
+  assert.deepEqual([2_400, 2_999].map(at), ['before', 'before'])
+  assert.deepEqual([3_000, 4_990, 6_000].map(at), ['count', 'count', 'count'])
+})
+
+test('the points hold the column for the first beat of a drawing, a beat as long as --base', () => {
+  const at = (into: number) => justPicked(10_000 + 80_000, 10_000 + into, 80_000)
+  assert.deepEqual([0, PICK_HOLD_MS - 1, PICK_HOLD_MS, 40_000].map(at), [true, true, false, false])
+  assert.match(readFileSync(new URL('./tokens.css', import.meta.url), 'utf8'), new RegExp(`--base: ${PICK_HOLD_MS}ms;`))
+})
+
+test('the totals before a turn are the scores less what the turn paid', () => {
+  const correct = [{ seq: 1, player: 'ada', ms: 2_000, points: 98 }, { seq: 2, player: 'cy', ms: 9_000, points: 90 }]
+  assert.deepEqual(
+    turnBefore({ scores: { ada: 198, bo: 40, cy: 90, eve: 150 }, correct, drawer: 'eve', drawerPoints: 50 }),
+    { ada: 100, bo: 40, cy: 0, eve: 100 },
+  )
+  assert.deepEqual(turnBefore({ scores: { ada: 5, eve: 7 }, correct: [], drawer: 'eve', drawerPoints: 0 }), { ada: 5, eve: 7 })
+})
+
+test('a lead change names every player newly in first place', () => {
+  assert.deepEqual(leadChange({ ada: 98, cy: 92 }, { ada: 98, cy: 190 }), ['cy'])
+  assert.deepEqual(leadChange({ ada: 98, cy: 92 }, { ada: 150, cy: 120 }), [])
+  assert.deepEqual(leadChange({ ada: 0, bo: 0, cy: 0 }, { ada: 0, bo: 90, cy: 90 }), ['bo', 'cy'])
+  assert.deepEqual(leadChange({ ada: 0, bo: 0 }, { ada: 0, bo: 0 }), [])
+  assert.deepEqual(leadChange({ ada: 98, cy: 92 }, { ada: 190, cy: 190 }), ['cy'])
+  assert.deepEqual(leadChange({ ada: 90, cy: 90 }, { ada: 90, cy: 150 }), [])
+})
+
+test('the win is called by its margin, shared on a tie, and not called at all on zero', () => {
+  assert.equal(winLine([612, 540, 488]), 'Wins Sketch by 72')
+  assert.equal(winLine([540, 612]), 'Wins Sketch by 72')
+  assert.equal(winLine([95]), 'Wins Sketch')
+  assert.equal(winLine([300, 300, 10]), 'Share the win')
+  assert.equal(winLine([0, 0, 0]), null)
+  assert.equal(winLine([]), null)
+  assert.deepEqual(leaders({ ada: 300, bo: 300, cy: 10 }), ['ada', 'bo'])
+  assert.deepEqual(leaders({ ada: 0, bo: 0 }), [])
 })
 
 test('blanks split into words that keep their place in the phrase', () => {

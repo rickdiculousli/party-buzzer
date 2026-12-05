@@ -1,4 +1,4 @@
-import type { InkMissView, InkPoint, InkRoster, InkRowView, InkStepView, InkStrokeView, InkTeamName, MinigameTouch, State } from '../shared/protocol.ts'
+import type { InkBallotView, InkDecidedView, InkMissView, InkPoint, InkRoster, InkRowView, InkStepView, InkStrokeView, InkTeamName, MinigameTouch, PlayerId, State } from '../shared/protocol.ts'
 
 export const TOUCH_MS = 600
 export const FORCE_MS = 2_000
@@ -49,9 +49,13 @@ export function nowLine(frame: NowFrame, playerId: string, nameOf: (id: string) 
         ? act(`Agree on the secret word with ${nameOf(frame.roster[other].writer)}.`)
         : wait(`${nameOf(frame.roster.sun.writer)} and ${nameOf(frame.roster.moon.writer)} are picking the secret word.`)
     }
-    case 'choose':
-      if (guesser) return act('Vote: Ask for a clue, or Guess the word.')
-      return wait(ours ? 'Your team is voting: ask or guess.' : `${team} is voting: ask or guess.`)
+    case 'choose': {
+      const voting = s.options.length > 1 ? `voting: ${voteTitle(s.options).toLowerCase()}` : 'voting to guess'
+      if (guesser) return act(s.options.includes('ask') ? 'Vote: Ask for a clue, or Guess the word.'
+        : s.options.includes('redraw') ? 'Too few prompts to ask. Vote: Guess the word, or Redraw your hand.'
+        : 'Too few prompts to ask. Vote to guess the word.')
+      return wait(ours ? `Your team is ${voting}.` : `${team} is ${voting}.`)
+    }
     case 'offer':
       if (guesser) return act(`Pick two prompts. ${turnWriter} answers one of them.`)
       return wait(ours ? 'Your team is picking two prompts for you.' : `${team} is picking prompts.`)
@@ -111,7 +115,7 @@ export function draftClear(draft: InkDraft | null, server: { processed: number; 
 export const draftCanUndo = (draft: InkDraft | null, serverCanUndo: boolean) =>
   draft ? draft.lastOp === 'stroke' : serverCanUndo
 
-type TurnView = { turn: InkTeamName; row: number; step: InkStepView }
+type TurnView = { turn: InkTeamName; row: number; step: InkStepView; ballot?: InkBallotView | null }
 
 const listOf = (names: string[], type: 'conjunction' | 'disjunction' = 'conjunction') =>
   new Intl.ListFormat('en-GB', { type }).format(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names)
@@ -137,8 +141,11 @@ export function callLine(
     case 'choosing': return { team: null, action: 'Choosing the word', line: `${listOf([nameOf(view.roster.sun.writer), nameOf(view.roster.moon.writer)])} pick the secret word together.` }
     case 'peekPick': return { team, action: 'Peeking', line: `${crew} pick a clue to get one more letter.` }
     case 'peekWrite': return { team, action: 'Peeking', line: `${nameOf(view.roster[s.team].writer)} adds one letter to row ${s.row + 1} of ${TEAM_LABEL[s.team]}’s clues.` }
-    case 'choose': return { team, action: 'Ask or guess', line: `${crew} vote: ask ${writer} for a clue, or guess the word.` }
-    case 'offer': return { team, action: 'Picking prompts', line: `${crew} pick two prompts for ${writer}.` }
+    case 'choose': return { team, action: voteTitle(s.options), line: voteLine(view, nameOf) ?? (
+      s.options.includes('ask') ? `${crew} vote: ask ${writer} for a clue, ${s.options.includes('redraw') ? 'guess the word, or redraw the hand' : 'or guess the word'}.`
+      : s.options.includes('redraw') ? `Too few prompts to ask. ${crew} vote: guess, or redraw the hand.`
+      : `Too few prompts to ask. ${crew} guess the word.`) }
+    case 'offer': return { team, action: 'Picking prompts', line: voteLine(view, nameOf) ?? `Each guesser picks two prompts for ${writer}.` }
     case 'keep': return { team, action: 'Keeping one', line: `${writer} keeps one of the two prompts.` }
     case 'clue': return s.stopped
       ? { team, action: 'Stop', line: `Stop is called. ${writer} ends the clue.`, stop: true }
@@ -150,10 +157,72 @@ export function callLine(
   }
 }
 
+export const voteTitle = (options: string[]) =>
+  options.includes('ask') ? 'Ask or guess' : options.includes('redraw') ? 'Guess or redraw' : 'Vote to guess'
+
+const BALLOT_WORD: Record<string, string> = { ask: 'Ask', guess: 'Guess', redraw: 'Redraw' }
+
+function voteLine(view: TurnView & { roster: InkRoster }, nameOf: (id: string) => string): string | null {
+  const ballot = view.ballot
+  const guessers = view.roster[view.turn].guessers
+  if (!ballot) return null
+  if ('picked' in ballot) return guessers.every((id) => ballot.picked.includes(id)) && !ballot.same ? 'Different pairs: hold to take the leading pair.' : null
+  if (!ballot.votes.length) return null
+  const waiting = guessers.filter((id) => !ballot.votes.some((vote) => vote.player === id))
+  if (waiting.length) return `Waiting for ${listOf(waiting.map(nameOf))}.`
+  return new Set(ballot.votes.map((vote) => vote.choice)).size > 1 && ballot.leading ? `Split vote: hold to take ${BALLOT_WORD[ballot.leading]}.` : null
+}
+
+export type BallotCell = { choice: string; word: string; voters: PlayerId[]; leading: boolean }
+
+export function ballotCells(step: InkStepView, ballot: InkBallotView | null): BallotCell[] {
+  if (step.at !== 'choose' || !ballot || !('votes' in ballot)) return []
+  return step.options.map((choice) => ({
+    choice,
+    word: BALLOT_WORD[choice],
+    voters: ballot.votes.filter((vote) => vote.choice === choice).map((vote) => vote.player),
+    leading: ballot.leading === choice,
+  }))
+}
+
+export const NAME_UNITS = { large: 27, mid: 24, dense: 20 }
+const TUBE_UNITS = 490
+const NAME_FLOOR = 20
+const NAME_AIR = 8
+const WORD_UNITS = 36
+const WORD_EM = 0.48
+const NAME_EM = 0.46
+const NAME_GAP_EM = 0.45
+
+export type BallotNames = { size: number; shown: PlayerId[]; more: number }
+
+export function ballotNames(cells: BallotCell[], nameOf: (id: string) => string, guessers: number): BallotNames[] {
+  const words = cells.map((cell) => cell.word.length * WORD_EM * WORD_UNITS)
+  const space = (TUBE_UNITS - words.reduce((sum, word) => sum + word, 0)) / (cells.length + 1)
+  return cells.map((cell, i) => {
+    const room = words[i] + space - NAME_AIR
+    const names = cell.voters.map(nameOf)
+    const line = (count: number) => count < names.length ? [...names.slice(0, count), `+${names.length - count}`] : names
+    const width = (shown: string[], size: number) => size * (NAME_EM * shown.join('').length + NAME_GAP_EM * (shown.length - 1))
+    let size = NAME_UNITS[ballotStep(guessers)]
+    while (size > NAME_FLOOR && width(names, size) > room) size--
+    let count = names.length
+    while (count > 1 && width(line(count), size) > room) count--
+    return { size, shown: cell.voters.slice(0, count), more: names.length - count }
+  })
+}
+
+export const ballotStep = (guessers: number): 'large' | 'mid' | 'dense' => guessers <= 2 ? 'large' : guessers <= 4 ? 'mid' : 'dense'
+
 export const MISS_HOLD_MS = 1_000
 
 export const heldMiss = (frame: { miss: InkMissView | null }, now: number): InkMissView | null =>
   frame.miss && now < frame.miss.at + MISS_HOLD_MS ? frame.miss : null
+
+export const VOTE_HOLD_MS = 600
+
+export const heldVote = (frame: { miss: InkMissView | null; decided: InkDecidedView | null }, now: number): InkDecidedView | null =>
+  frame.decided && now < frame.decided.at + VOTE_HOLD_MS && !(frame.miss && frame.decided.at < frame.miss.at + MISS_HOLD_MS) ? frame.decided : null
 
 
 export type LiveRow = { team: InkTeamName; row: number }

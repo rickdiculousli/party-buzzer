@@ -1,11 +1,11 @@
-import type { InkPrivate, InkShared, InkStepView, InkTeamName, PlayerId } from '../../../shared/protocol.ts'
+import type { InkPrivate, InkShared, InkTeamName, PlayerId } from '../../../shared/protocol.ts'
 import type { Clock, MinigameDefinition } from '../definition.ts'
 import { validPoints } from '../../../shared/protocol.ts'
 import { lobbyStartable, teamMembers } from '../../../shared/legality.ts'
 import { INK_CARDS_PATH, INK_SAMPLE_PATH, loadInkDeck, type InkCards } from './cards.ts'
 import { TEAMS, type InkStep, type InkWorld } from './types.ts'
 import {
-  INK_WIN_POINTS, applyInk, createInkWorld, inkFinished, inkResults, inkTarget, peekTargets, roleOf,
+  INK_WIN_POINTS, applyInk, ballot, choices, createInkWorld, inkFinished, inkResults, inkTarget, peekTargets, roleOf, stepView,
 } from './world.ts'
 
 const STEP_MS = 50
@@ -13,18 +13,6 @@ const PAD_EVERY_TICKS = 20
 const DISCRETE = new Set(['pickWord', 'vote', 'force', 'keep', 'stroke', 'undo', 'stop', 'done', 'endClue', 'letter'])
 
 const sendsPad = (w: InkWorld) => w.padVersion !== w.sentVersion || w.tick >= w.nextPadTick
-
-function stepView(w: InkWorld): InkStepView {
-  const s = w.step
-  switch (s.at) {
-    case 'peekPick': return { at: 'peekPick', targets: peekTargets(w) }
-    case 'peekWrite': return { at: 'peekWrite', team: s.team, row: s.row, from: s.from }
-    case 'choose': return { at: 'choose', canRedraw: !w.redrawn[w.turn] }
-    case 'keep': return { at: 'keep' }
-    case 'clue': return { at: 'clue', stopped: s.stopped }
-    default: return s
-  }
-}
 
 function shared(w: InkWorld, clock: Clock): InkShared {
   const live: InkShared['live'] = []
@@ -43,6 +31,8 @@ function shared(w: InkWorld, clock: Clock): InkShared {
     deck: w.deck.length,
     secret: w.step.at === 'over' ? w.secret : null,
     miss: w.miss && { team: w.miss.team, row: w.miss.row, holder: w.miss.holder, at: clock(w.miss.tick * STEP_MS) },
+    ballot: ballot(w),
+    decided: w.decided && w.decided.after === w.step ? { step: w.decided.step, ballot: w.decided.ballot, at: clock(w.decided.tick * STEP_MS) } : null,
   }
 }
 
@@ -96,7 +86,7 @@ function touchable(w: InkWorld, playerId: PlayerId, target: string): boolean {
     return me.role === 'writer' && kind === 'word' && w.wordCard[Number(value)] !== undefined
   }
   if (me.role !== 'guesser' || me.team !== w.turn) return false
-  if (w.step.at === 'choose') return kind === 'vote' && (value === 'ask' || value === 'guess' || (value === 'redraw' && !w.redrawn[w.turn]))
+  if (w.step.at === 'choose') return kind === 'vote' && choices(w).some((option) => option === value)
   if (w.step.at === 'offer') return kind === 'card' && w.hands[w.turn].includes(Number(value))
   if (w.step.at === 'peekPick') return kind === 'row' && peekTargets(w).includes(value)
   return false

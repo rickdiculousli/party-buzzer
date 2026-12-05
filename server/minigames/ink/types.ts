@@ -1,5 +1,5 @@
 import { INK_PEEK_ROWS } from '../../../shared/protocol.ts'
-import type { InkPoint, InkRoster, InkRowView, InkStrokeView, InkTeamName, PlayerId } from '../../../shared/protocol.ts'
+import type { InkBallotView, InkPoint, InkRoster, InkStepView, InkRowView, InkStrokeView, InkTeamName, PlayerId } from '../../../shared/protocol.ts'
 import type { InputOutcome } from '../definition.ts'
 import type { InkCards } from './cards.ts'
 
@@ -52,5 +52,6 @@ export type InkWorld = {
   live: Record<PlayerId, InkPoint[]>
   undoable: { team: InkTeamName; row: number; player: PlayerId } | null
   miss: { team: InkTeamName; row: number; holder: PlayerId; tick: number } | null
+  decided: { step: InkStepView; ballot: InkBallotView; tick: number; after: InkStep } | null
   inkOps: Record<PlayerId, number>
 }

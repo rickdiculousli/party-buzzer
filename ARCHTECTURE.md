@@ -206,7 +206,16 @@ role that may know it (Poker cards once face up, Sketch's word at the reveal,
 Ink's secret to its writers). A frame also carries the facts a surface would
 otherwise have to infer from an earlier frame: Sketch's points for each right
 guess and the drawer's payout, and Ink's last wrong letter with its time, so a
-board that loads mid-turn agrees. Heavy fields (Sketch strokes, the Ink pad, Tank
+board that loads mid-turn agrees. Ink's frame carries the standing vote for
+every role (`ballot`): each voter and choice with the option a hold would take
+while a team votes ask or guess, and while it picks prompts only who has
+picked and whether the picked pairs agree, never a pair, a card id or a
+prompt. The step after a resolved vote carries how it ended (`decided`: the
+step voted on, its last ballot and the resolve time) until the step changes,
+so the board can hold the deciding vote; the step's ask-or-guess options come
+from `inkChoices` in `shared/ink.ts`, which the server's refusal also reads,
+so no surface offers an option the server refuses and the board never learns
+the hand. A peek pick has no ballot: its rows are the vote. Heavy fields (Sketch strokes, the Ink pad, Tank
 cover) ride a frame when they change and once a second, so a surface that
 missed one recovers within a second. Poker's browser shot ring, level clock
 and final-second tick cues run locally between pushes; they never rerender the

@@ -3,8 +3,8 @@ import { INK_PEEK_ROWS, type InkTeamName } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
 import { matchFrame } from './minigame-info.ts'
-import { MISS_HOLD_MS, TEAM_LABEL, callLine, heldMiss, liveRow } from './ink.ts'
-import { DiscardSlip, InkDefs, InkLobby, InkMonitor, InkPad, InkWin, useInkPad, type SetLight } from './InkParts.tsx'
+import { MISS_HOLD_MS, TEAM_LABEL, VOTE_HOLD_MS, callLine, heldMiss, heldVote, liveRow } from './ink.ts'
+import { DiscardSlip, InkBallot, InkDefs, InkLobby, InkMonitor, InkPad, InkWin, useInkPad, type SetLight } from './InkParts.tsx'
 import { playerName, setlistPosition } from './ui.ts'
 
 const other = (team: InkTeamName): InkTeamName => team === 'sun' ? 'moon' : 'sun'
@@ -20,11 +20,13 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
   const sawPlay = useRef(false)
   if (ink && ink.step.at !== 'over') sawPlay.current = true
   const held = ink ? heldMiss(ink, now()) : null
+  const decided = ink ? heldVote(ink, now()) : null
+  const until = held ? held.at + MISS_HOLD_MS : decided ? decided.at + VOTE_HOLD_MS : null
   useEffect(() => {
-    if (!held) return
-    const timer = setTimeout(() => again((n) => n + 1), held.at + MISS_HOLD_MS - now() + 20)
+    if (until === null) return
+    const timer = setTimeout(() => again((n) => n + 1), until - now() + 20)
     return () => clearTimeout(timer)
-  }, [held?.at])
+  }, [until])
 
   if (session.phase === 'ready' || !ink || !pad) {
     return <main class="ink-board">
@@ -36,31 +38,35 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
       {join && <JoinCode small />}
     </main>
   }
-  const shown = held ? { ...ink, turn: held.team, row: held.row, step: { at: 'guess' as const, holder: held.holder } } : ink
-  const winner = ink.step.at === 'over' ? ink.step.winner : null
-  const ending = ink.step.at === 'over' && !held
+  const shown = held ? { ...ink, turn: held.team, row: held.row, step: { at: 'guess' as const, holder: held.holder } }
+    : decided ? { ...ink, step: decided.step, ballot: decided.ballot } : ink
+  const step = shown.step
+  const winner = step.at === 'over' ? step.winner : null
+  const ending = step.at === 'over'
   const call = callLine(shown, nameOf, held ? { ...held, letters: pad[held.team][held.row].letters } : undefined)
-  const live = liveRow(ink, held)
-  const targets = ink.step.at === 'peekPick' ? ink.step.targets : undefined
-  const blank = ink.step.at === 'guess' && !held && !pad[ink.turn][ink.row].letters.length
-  const lit = held ? lights(held.team, 'miss')
-    : ink.step.at === 'choosing' ? {}
-    : ink.step.at === 'peekPick' ? { [ink.turn]: 'on' } as const
-    : ink.step.at === 'peekWrite' ? lights(ink.step.team)
-    : ink.step.at === 'over' ? (winner ? lights(winner) : { sun: 'dim', moon: 'dim' } as const)
+  const live = liveRow(shown, held)
+  const voting = !held && (step.at === 'choose' || step.at === 'offer') && !!shown.ballot
+  const targets = step.at === 'peekPick' ? step.targets : undefined
+  const blank = step.at === 'guess' && !held && !pad[ink.turn][ink.row].letters.length
+  const lit: Partial<Record<InkTeamName, SetLight>> = held ? lights(held.team, 'miss')
+    : step.at === 'choosing' ? {}
+    : step.at === 'peekPick' ? { [ink.turn]: 'on' } as const
+    : step.at === 'peekWrite' ? lights(step.team)
+    : step.at === 'over' ? (winner ? lights(winner) : { sun: 'dim', moon: 'dim' } as const)
     : lights(ink.turn)
-  return <main class={ending ? 'ink-board is-over' : 'ink-board'} data-step={ink.step.at} style={{ '--ink-hold': `${MISS_HOLD_MS}ms` }}>
+  return <main class={ending ? 'ink-board is-over' : 'ink-board'} data-step={step.at} style={{ '--ink-hold': `${MISS_HOLD_MS}ms` }}>
     <InkDefs />
-    <header class={`ink-head${call.team ? ` ink-head--${call.team}` : ''}${call.miss ? ' is-miss' : ''}${call.stop ? ' is-stop' : ''}${live ? ' is-live' : ''}${blank ? ' is-blank' : ''}`}>
+    <header class={`ink-head${call.team ? ` ink-head--${call.team}` : ''}${call.miss ? ' is-miss' : ''}${call.stop ? ' is-stop' : ''}${live ? ' is-live' : ''}${voting ? ' is-vote' : ''}${blank ? ' is-blank' : ''}`}>
       <h1 key={`${call.team}:${call.action}`} class={call.miss || call.stop ? 'ink-head__call' : 'ink-head__call fx-fade'}>
         {call.team && <span class="ink-head__team">{TEAM_LABEL[call.team]}</span>}
         <span class={call.stop ? 'ink-head__action fx-pop' : 'ink-head__action'}>{call.action}</span>
       </h1>
       {live && call.team && <InkMonitor key={`${live.team}:${live.row}`} frame={ink} pad={pad} live={live} team={call.team} missed={!!held} />}
+      {voting && call.team && <InkBallot key={`${call.team}:${step.at}:${step.at === 'choose' && step.options.join()}`} state={state} frame={shown} team={call.team} />}
       <span class="chip ink-head__place">{place}</span>
-      <p key={`${call.team}:${call.action}`} class={call.miss ? 'ink-head__line' : 'ink-head__line fx-fade'}>{call.line}</p>
+      <p key={`${call.team}:${call.action}${decided ? ':decided' : ''}`} class={call.miss || decided ? 'ink-head__line' : 'ink-head__line fx-fade'}>{decided ? '' : call.line}</p>
     </header>
-    <InkPad state={state} frame={shown} pad={pad} touches={touches} peekRows={INK_PEEK_ROWS} sets lit={lit} missRow={held?.row} live={live} targets={targets} aside={(team) => <aside key={`discard-${team}`} class={`ink-discard ink-discard--${team}`}>
+    <InkPad state={state} frame={shown} pad={pad} touches={touches} peekRows={INK_PEEK_ROWS} sets lit={lit} missRow={held?.row} live={live} targets={targets} aside={(team) => <aside key={`discard-${team}`} class={`ink-discard ink-discard--${team}${lit[team] === 'dim' ? ' is-dim' : ''}`}>
       {ink.discard[team].length > 0 && <>
         <span class="chip">{TEAM_LABEL[team]} discarded</span>
         <ol>{ink.discard[team].map((text, i) => <DiscardSlip key={i} text={text} />).reverse()}</ol>

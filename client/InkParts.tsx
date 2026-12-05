@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { quantizePoint, type ClientMsg, type InkPoint, type InkRowView, type InkTeamName, type MinigameFrame, type State } from '../shared/protocol.ts'
 import {
-  DRAFT_MS, FORCE_MS, LETTER_TYPE, ROW_ASPECT, TEAM_LABEL, TOUCH_MS, draftCanUndo, draftStroke, draftUndo, liveDraft, lobbyColumns,
+  DRAFT_MS, FORCE_MS, LETTER_TYPE, NAME_UNITS, ROW_ASPECT, TEAM_LABEL, TOUCH_MS, ballotCells, ballotNames, ballotStep, draftCanUndo, draftStroke, draftUndo, liveDraft, lobbyColumns,
   letterAdvance, signalType, strokePath, type InkDraft, type LiveRow, type TimedTouch,
 } from './ink.ts'
 import { Letters } from './fx.tsx'
@@ -496,6 +496,39 @@ export function InkMonitor({ frame, pad, live, team, missed }: { frame: InkFrame
       <div key={missed ? 'miss' : 'live'} class={missed ? 'ink-monitor__signal fx-shake' : 'ink-monitor__signal'}>
         <InkRowSvg row={pad[live.team][live.row]} extra={extra} cursor={!missed && frame.step.at === 'guess'} type={signalType(pad[live.team][live.row].letters.length, W)} />
       </div>
+    </div>
+  </figure>
+}
+
+export function InkBallot({ state, frame, team }: { state: State; frame: InkFrame; team: InkTeamName }) {
+  const ballot = frame.ballot
+  if (!ballot) return null
+  const guessers = frame.roster[team].guessers
+  const nameOf = (id: string) => playerName(state, id)
+  const cells = ballotCells(frame.step, ballot)
+  const names = ballotNames(cells, nameOf, guessers.length)
+  const voted = cells.some((cell) => cell.leading)
+  return <figure class={`ink-monitor ink-monitor--${team} ink-ballot ink-ballot--${ballotStep(guessers.length)} fx-fade`} style={ASPECT}>
+    <div class={`ink-screen ink-screen--${team} ink-monitor__tube ink-ballot__tube`}>
+      {'picked' in ballot
+        ? <ul class="ink-ballot__plates" style={{ '--cols': guessers.length <= 4 ? guessers.length : Math.ceil(guessers.length / 2) }}>
+          {guessers.map((id) => {
+            const picked = ballot.picked.includes(id)
+            return <li key={`${id}:${picked}`} class={picked ? 'ink-ballot__plate is-picked fx-pop' : 'ink-ballot__plate'}
+              style={{ '--id': colorForPlayer(state, id), '--chars': nameOf(id).length + 2.5 }}>{nameOf(id)}</li>
+          })}
+        </ul>
+        : <ul class="ink-ballot__cells" style={{ '--row': NAME_UNITS[ballotStep(guessers.length)] }}>
+          {cells.map((cell, i) => (
+            <li key={cell.choice} class={`ink-ballot__cell${cell.leading ? ' is-leading' : voted ? ' is-dim' : ''}`}>
+              <span class="ink-ballot__word">{cell.word}</span>
+              <span class="ink-ballot__names" style={{ '--name': names[i].size }}>
+                {names[i].shown.map((id) => <span key={id} class="ink-ballot__name fx-pop" style={{ color: colorForPlayer(state, id) }}>{nameOf(id)}</span>)}
+                {names[i].more > 0 && <span class="ink-ballot__more">+{names[i].more}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>}
     </div>
   </figure>
 }

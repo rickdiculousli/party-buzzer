@@ -1,3 +1,4 @@
+import type { InkChoice } from './ink.ts'
 import type { Refusal } from './legality.ts'
 
 export type PlayerId = string
@@ -496,7 +497,7 @@ export type InkStepView =
   | { at: 'choosing' }
   | { at: 'peekPick'; targets: string[] }
   | { at: 'peekWrite'; team: InkTeamName; row: number; from: number }
-  | { at: 'choose'; canRedraw: boolean }
+  | { at: 'choose'; options: InkChoice[] }
   | { at: 'offer' }
   | { at: 'keep' }
   | { at: 'clue'; stopped: boolean }
@@ -514,7 +515,15 @@ export type InkShared = {
   deck: number
   secret: string | null
   miss: InkMissView | null
+  ballot: InkBallotView | null
+  decided: InkDecidedView | null
 }
+
+export type InkBallotView =
+  | { votes: { player: PlayerId; choice: string }[]; leading: string | null }
+  | { picked: PlayerId[]; same: boolean }
+
+export type InkDecidedView = { step: InkStepView; ballot: InkBallotView; at: number }
 
 export type InkMissView = { team: InkTeamName; row: number; holder: PlayerId; at: number }
 

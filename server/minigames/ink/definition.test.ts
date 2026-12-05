@@ -4,6 +4,7 @@ import { mulberry32 } from '../bow/world.ts'
 import { inkTeamWord, makeInk } from './definition.ts'
 import { CARDS } from './fixtures.ts'
 import type { InkStep, InkWorld } from './types.ts'
+import type { InkShared } from '../../../shared/protocol.ts'
 
 const lobby = { teams: { sw: 'sun', s1: 'sun', mw: 'moon', m1: 'moon' } as const, volunteers: ['sw', 'mw'], ready: [] }
 const clock = (ms: number) => ms
@@ -36,7 +37,7 @@ test('classify accepts well-formed inputs only', () => {
   assert.equal(ink.classify({ kind: 'nope', at: 1 }), null)
 })
 
-test('the board never sees the secret word, hands, votes or word card', () => {
+test('the board never sees the secret word, hands or word card', () => {
   const { ink, world } = setup()
   ink.apply(world, 'sw', { kind: 'pickWord', index: 0, at: 1 })
   ink.apply(world, 'mw', { kind: 'pickWord', index: 0, at: 2 })
@@ -44,9 +45,75 @@ test('the board never sees the secret word, hands, votes or word card', () => {
   const board = JSON.stringify(ink.boardFrame(world, clock))
   assert.ok(!board.includes('Apple'))
   assert.ok(!board.includes('"hand"'))
-  assert.ok(!board.includes('"votes"'))
   const shared = ink.boardFrame(world, clock) as { secret: string | null }
   assert.equal(shared.secret, null)
+})
+
+function crowd() {
+  const ink = makeInk(() => CARDS, mulberry32(5))
+  ink.prepare?.()
+  const teams = { sw: 'sun', s1: 'sun', s2: 'sun', mw: 'moon', m1: 'moon' } as const
+  const { world } = ink.create(1, Object.keys(teams), {}, { teams: { ...teams }, volunteers: ['sw', 'mw'], ready: [] })
+  ink.apply(world, 'sw', { kind: 'pickWord', index: 0, at: 1 })
+  ink.apply(world, 'mw', { kind: 'pickWord', index: 0, at: 2 })
+  const ballot = (playerId?: string) => (playerId ? ink.playerFrame(world, playerId, clock) : ink.boardFrame(world, clock)) as Pick<InkShared, 'ballot'>
+  return { ink, world, ballot }
+}
+
+test('the board frame carries the standing ask-or-guess vote and the option a hold would take, and no ballot for a peek pick', () => {
+  const { ink, world, ballot } = crowd()
+  const choosing = setup()
+  assert.equal((choosing.ink.boardFrame(choosing.world, clock) as InkShared).ballot, null)
+  assert.deepEqual(ballot().ballot, { votes: [], leading: null })
+  ink.apply(world, 's1', { kind: 'vote', choice: 'guess', at: 3 })
+  ink.apply(world, 's2', { kind: 'vote', choice: 'ask', at: 4 })
+  assert.deepEqual(ballot().ballot, { votes: [{ player: 's1', choice: 'guess' }, { player: 's2', choice: 'ask' }], leading: 'guess' })
+  assert.deepEqual(ballot('m1').ballot, ballot().ballot, 'the other team reads the same vote the wall shows')
+  world.step = { at: 'peekPick' }
+  assert.equal(ballot().ballot, null, 'a peek pick sends no ballot: its rows are the vote')
+})
+
+test('while prompts are picked the board frame names who has picked and never a prompt', () => {
+  const { ink, world, ballot } = crowd()
+  for (const id of ['s1', 's2']) ink.apply(world, id, { kind: 'vote', choice: 'ask', at: 3 })
+  assert.deepEqual(ballot().ballot, { picked: [], same: true })
+  const [a, b, c] = world.hands.sun
+  ink.apply(world, 's1', { kind: 'vote', choice: `${a},${b}`, at: 4 })
+  assert.deepEqual(ballot().ballot, { picked: ['s1'], same: true })
+  ink.apply(world, 's2', { kind: 'vote', choice: `${b},${c}`, at: 5 })
+  assert.deepEqual(ballot().ballot, { picked: ['s1', 's2'], same: false })
+  for (const frame of [ink.boardFrame(world, clock), ink.playerFrame(world, 'm1', clock)]) {
+    const sent = JSON.stringify(frame)
+    for (const id of world.hands.sun) assert.ok(!sent.includes(JSON.stringify(CARDS.prompts[id])), `prompt ${id} left the server`)
+  }
+  ink.apply(world, 's2', { kind: 'vote', choice: `${a},${b}`, at: 6 })
+  assert.equal(world.step.at, 'keep')
+  assert.equal(ballot().ballot, null)
+  for (const frame of [ink.boardFrame(world, clock), ink.playerFrame(world, 'm1', clock)] as InkShared[]) {
+    assert.deepEqual(frame.decided, { step: { at: 'offer' }, ballot: { picked: ['s1', 's2'], same: true }, at: 0 }, 'the decided pick names who picked and never a pair')
+    const sent = JSON.stringify(frame)
+    for (const id of [...world.hands.sun, a, b]) assert.ok(!sent.includes(JSON.stringify(CARDS.prompts[id])), `prompt ${id} left the server`)
+  }
+})
+
+test('the step after a resolved vote carries how it ended, by the last vote, a hold or a redraw, and only that step', () => {
+  const { ink, world } = crowd()
+  const decided = () => (ink.boardFrame(world, clock) as InkShared).decided
+  assert.equal(decided(), null)
+  ink.apply(world, 's1', { kind: 'vote', choice: 'redraw', at: 3 })
+  world.tick = 4
+  ink.apply(world, 's2', { kind: 'vote', choice: 'redraw', at: 4 })
+  assert.deepEqual(decided(), { step: { at: 'choose', options: ['ask', 'guess', 'redraw'] }, ballot: { votes: [{ player: 's1', choice: 'redraw' }, { player: 's2', choice: 'redraw' }], leading: 'redraw' }, at: 200 })
+  assert.deepEqual((ink.boardFrame(world, clock) as InkShared).step, { at: 'choose', options: ['ask', 'guess'] })
+  ink.apply(world, 's1', { kind: 'vote', choice: 'guess', at: 5 })
+  assert.deepEqual(decided()?.ballot, { votes: [{ player: 's1', choice: 'redraw' }, { player: 's2', choice: 'redraw' }], leading: 'redraw' }, 'a new vote on the same step keeps the fact until the step changes')
+  world.tick = 9
+  ink.apply(world, 's2', { kind: 'force', at: 6 })
+  assert.equal(world.step.at, 'guess')
+  assert.deepEqual(decided(), { step: { at: 'choose', options: ['ask', 'guess'] }, ballot: { votes: [{ player: 's1', choice: 'guess' }], leading: 'guess' }, at: 450 })
+  ink.apply(world, 's1', { kind: 'letter', value: 'Q', at: 7 })
+  assert.equal(world.turn, 'moon')
+  assert.equal(decided(), null, 'a miss moves the step on and the fact goes with it')
 })
 
 test('guessers see their hand and votes; the other team does not; writers see the secret word', () => {
@@ -62,6 +129,19 @@ test('guessers see their hand and votes; the other team does not; writers see th
   assert.deepEqual(sw.hand, [])
   assert.ok(m1.hand.every((card) => world.hands.moon.includes(card.id)))
   assert.equal(ink.playerFrame(world, 'stranger', clock), null)
+})
+
+test('the frame offers Ask only while the team holds two prompts, and a phone cannot touch what is not offered', () => {
+  const { ink, world } = crowd()
+  const step = () => (ink.boardFrame(world, clock) as InkShared).step
+  assert.deepEqual(step(), { at: 'choose', options: ['ask', 'guess', 'redraw'] })
+  world.deck = []
+  world.discard = { sun: [], moon: [] }
+  world.hands.sun = [world.hands.sun[0]]
+  assert.deepEqual(step(), { at: 'choose', options: ['guess', 'redraw'] })
+  assert.equal(ink.touchAudience?.(world, 's1', 'vote:ask'), null)
+  assert.deepEqual(ink.touchAudience?.(world, 's1', 'vote:guess'), { players: ['sw', 's1', 's2'], board: false })
+  assert.ok(!JSON.stringify(ink.boardFrame(world, clock)).includes('"hand"'))
 })
 
 test('the full pad rides a frame only when it changed or once a second', () => {

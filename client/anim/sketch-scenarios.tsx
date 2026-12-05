@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks'
-import type { InkStrokeView, SketchCorrect } from '../../shared/protocol.ts'
-import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchStandings } from '../SketchParts.tsx'
-import { COUNT_AFTER_MS, type RevealTone } from '../sketch.ts'
+import type { InkStrokeView, MinigameFrame, SketchCorrect, SketchShared, State } from '../../shared/protocol.ts'
+import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk } from '../SketchParts.tsx'
+import { SketchBoard } from '../SketchBoard.tsx'
+import { REVEAL_MS, type RevealTone } from '../sketch.ts'
 import type { Scenario } from './scenarios.tsx'
 
 const HOUSE: InkStrokeView[] = [
@@ -110,33 +111,64 @@ function Reveal({ lead, tone }: { lead: boolean; tone: RevealTone }) {
   return <Wall correct={correct} pulse={0} clock={useClock(true)} reveal={lead ? undefined : tone} />
 }
 
-const row = (key: string, score: number) => ({ key, label: nameOf(key), color: colorOf(key), score })
-const NIGHT = [row('cy', 400), row('ada', 0), row('bo', 0), row('di', 0), row('eve', 0), row('fay', 0)]
-const MATCH = [row('ada', 0), row('bo', 0), row('cy', 0), row('di', 0), row('eve', 0), row('fay', 0)]
+const HUES: Record<string, number> = { ada: 7, bo: 9, cy: 8, di: 3, eve: 6, fay: 5 }
+const CAST = ['ada', 'bo', 'cy', 'di', 'eve', 'fay']
+const room = (phase: 'playing' | 'results', results?: Record<string, number>): State => ({
+  grouping: 'solo', teams: [], scores: {},
+  players: CAST.map((id) => ({ id, name: nameOf(id), hue: HUES[id], connected: true })),
+  minigame: {
+    id: 'sketch', matchId: 'anim-sketch', phase, options: { durationSec: 0, seed: 1, drawSec: 80, drawers: 0 },
+    participants: CAST, lobby: { teams: {}, volunteers: [], ready: [] },
+    ...(results && { results: Object.entries(results).map(([playerId, points]) => ({ playerId, points, shots: 0 })).sort((a, b) => b.points - a.points) }),
+  },
+} as unknown as State)
 
-function Swap({ lead }: { lead: boolean }) {
-  return <main class="board" style={{ height: '36rem' }}>
-    <section class="board__wall" />
-    <SketchStandings title={lead ? 'Standings' : 'Sketch points'} rows={lead ? NIGHT : MATCH} join={false} />
-  </main>
-}
+const BEFORE = { ada: 98, cy: 92, fay: 85, eve: 60, bo: 0, di: 0 }
+const TURN: SketchCorrect[] = [
+  { seq: 11, player: 'cy', ms: 4_100, points: 98 },
+  { seq: 12, player: 'fay', ms: 9_400, points: 90 },
+  { seq: 13, player: 'bo', ms: 21_700, points: 80 },
+]
+const AFTER = { ada: 98, cy: 190, fay: 175, eve: 120, bo: 80, di: 0 }
 
-const BEFORE = [row('ada', 98), row('cy', 92), row('bo', 0), row('di', 0), row('eve', 0), row('fay', 0)]
-const AFTER = [row('cy', 190), row('fay', 177), row('ada', 98), row('eve', 60), row('bo', 0), row('di', 0)]
+const board = (now: number, endsIn: number, view: Partial<SketchShared>): MinigameFrame => ({
+  id: 'sketch', role: 'board', matchId: 'anim-sketch', tick: 1, serverTime: now, endsAt: now + endsIn,
+  step: 'drawing', drawer: 'eve', turn: 1, turns: 6, blanks: '', strokes: [], live: null,
+  misses: [], correct: [], end: null, drawerPoints: 0, scores: BEFORE, word: null, ...view,
+} as MinigameFrame)
+const reveal = (now: number, into: number) =>
+  board(now, REVEAL_MS - into, { step: 'reveal', strokes: HOUSE, correct: TURN, end: 'timeup', drawerPoints: 60, scores: AFTER, word: WORD, misses: MISSES })
 
-function Release({ lead }: { lead: boolean }) {
-  const [counted, setCounted] = useState(false)
+const ROOM = room('playing')
+const FINAL = { cy: 612, ada: 540, fay: 488, bo: 301, di: 220, eve: 95 }
+const WON = room('results', FINAL)
+
+function Replay({ lead, at, won }: { lead: boolean; at: (ms: number, now: number) => MinigameFrame; won?: boolean }) {
+  const [ms, setMs] = useState(-1)
   useEffect(() => {
-    setCounted(false)
+    setMs(-1)
     if (lead) return
-    const timer = setTimeout(() => setCounted(true), COUNT_AFTER_MS)
-    return () => clearTimeout(timer)
+    const t0 = performance.now()
+    const id = setInterval(() => setMs(performance.now() - t0), 50)
+    return () => clearInterval(id)
   }, [lead])
-  return <main class="board" style={{ height: '36rem' }}>
-    <section class="board__wall" />
-    {!lead && <SketchStandings title="Sketch points" rows={counted ? AFTER : BEFORE} join={false} />}
-  </main>
+  return <div class="harness-sketch">
+    <SketchBoard state={won && ms >= 0 ? WON : ROOM} frame={at(ms, performance.now())} now={() => performance.now()} touches={[]} join={false} />
+  </div>
 }
+
+const COUNT_LEAD_MS = 2_000
+const countAt = (ms: number, now: number) => reveal(now, Math.min(REVEAL_MS - 50, COUNT_LEAD_MS + Math.max(0, ms)))
+
+const lastAt = (_ms: number, now: number) =>
+  board(now, 50, { step: 'reveal', turn: 5, strokes: HOUSE, correct: TURN, end: 'timeup', drawerPoints: 60, scores: FINAL, word: WORD })
+
+const CHOOSE_FOR_MS = 1_500
+const STROKE_AT_MS = 2_700
+const nextAt = (ms: number, now: number) =>
+  ms < 0 ? reveal(now, REVEAL_MS - 50)
+    : ms < CHOOSE_FOR_MS ? board(now, 6_000 + CHOOSE_FOR_MS - ms, { step: 'choosing', drawer: 'fay', turn: 2, scores: AFTER })
+      : board(now, 80_000 - (ms - CHOOSE_FOR_MS), { step: 'drawing', drawer: 'fay', turn: 2, scores: AFTER, blanks: '_______', strokes: ms < STROKE_AT_MS ? [] : HOUSE.slice(0, 1) })
 
 function LastSeconds({ lead }: { lead: boolean }) {
   return <Wall correct={[]} pulse={0} clock={useClock(lead)} />
@@ -197,21 +229,35 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     render: (lead) => <Reveal lead={lead} tone={tone} />,
   })),
   {
-    id: 'sketch-standings-swap',
+    id: 'sketch-count',
     family: 'Sketch',
-    label: 'The sidebar swaps to the match',
-    note: 'The night\'s standings give way to the match\'s points: the list is keyed on its title, so its rows are replaced in one fx-pop entrance and no score counts down from 400 to 0, no row slides. A rank shows only above 0 points, and tied scores share it.',
-    subject: '.row',
-    dials: [{ var: '--fx-pop-dur', label: 'Pop', min: 80, max: 1000, step: 10, unit: 'ms' }],
-    render: (lead) => <Swap lead={lead} />,
+    label: 'The count inside the reveal, with a new leader',
+    note: 'The reveal holds its plates until they have been read (2.4 s into the step; this scene starts 2 s in). Then the column changes once, from the turn\'s plates and the guesses to the Sketch points as they stood before the turn, in the same slots. At 3 s the totals count up to what the turn paid (ScoreChange, no plus sign) and the rows slide to their new order (useFlip). Cy passes Ada for first place: once the row has arrived it lights (a brass edge and wash, the name at full strength, the total in brass) with one flash (fx-flash), and stays lit until the step ends. The word stays on its band the whole time, darkening with its stamp and edge (word 35%, stamp 45%), the drawing to 50% and the head row\'s name to 60% as the column changes, and nothing else on the wall moves. Under reduced motion the new totals, the order and the lit row land at once.',
+    subject: '.sketch-tally',
+    dials: [{ var: '--rank-slide-dur', label: 'Slide', min: 100, max: 1200, step: 10, unit: 'ms' }],
+    render: (lead) => <Replay lead={lead} at={countAt} />,
   },
   {
-    id: 'sketch-points-release',
+    id: 'sketch-next-drawer',
     family: 'Sketch',
-    label: 'The next drawer chooses: the points catch up',
-    note: 'During a turn the points are off the wall. When the next drawer chooses, the list enters showing the points from before the turn just revealed (fx-pop), holds a beat, then counts up (ScoreChange) and re-sorts (useFlip). The reveal was the hit; this is the release. Under reduced motion the new points and order land at once.',
-    subject: '.row',
-    dials: [{ var: '--rank-slide-dur', label: 'Slide', min: 100, max: 1200, step: 10, unit: 'ms' }],
-    render: (lead) => <Release lead={lead} />,
+    label: 'The cut to the next drawer',
+    note: 'The column is already on the new totals, so the canvas changes first: the drawing and its band are wiped and the next drawer\'s name comes up on an unlit canvas (fx-rise); "Choosing a word" with its count in the clock\'s place and the lit leader\'s row coming to rest follow two beats later. When the word is picked the work light comes up in the drawer\'s colour and the clock starts; the Sketch points hold the column for that beat, then the got-it rail fades in in their place, so the column is never empty. At the first stroke the canvas name fades and "FAY draws" comes up in the head row\'s left slot in the same instant; under reduced motion it is a cut.',
+    subject: '.sketch-easel, .sketch-head',
+    dials: [{ var: '--fx-rise-dur', label: 'Rise', min: 80, max: 1000, step: 10, unit: 'ms' }],
+    sound: 'sketch-turn',
+    render: (lead) => <Replay lead={lead} at={nextAt} />,
+  },
+  {
+    id: 'sketch-win',
+    family: 'Sketch',
+    label: 'The win lands on the same wall',
+    note: 'After the last reveal\'s count the wall stays: the drawing and its band are wiped, and the canvas\'s panel and the points column fade out together to the dark wall, with no row lighting or flashing on the way. The winner\'s name slams in alone on the wall\'s centre line (the middle of the screen, where the night\'s scores beat will rise) at up to twice hero size, fitted to the wall\'s width, and its line lands under it a beat later ("Wins Sketch by 72", the margin over second place).',
+    subject: '.sketch-win, .sketch-tally, .sketch-easel > .sketch-ink',
+    dials: [
+      { var: '--slam-dur', label: 'Slam', min: 60, max: 800, step: 10, unit: 'ms' },
+      { var: '--strike-dur', label: 'Strike', min: 80, max: 900, step: 10, unit: 'ms' },
+    ],
+    sound: 'sketch-over',
+    render: (lead) => <Replay lead={lead} at={lastAt} won />,
   },
 ]

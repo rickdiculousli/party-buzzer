@@ -21,7 +21,7 @@ import { tank } from '../../server/minigames/tank/definition.ts'
 import { TANK_STEP_MS, type TankWorld } from '../../server/minigames/tank/types.ts'
 import { createTankWorld } from '../../server/minigames/tank/world.ts'
 import { carve } from '../../server/minigames/tank/cover.ts'
-import { INK_LONG_NAMES, INK_PLAYERS, InkGame, inkSession } from './ink.ts'
+import { INK_CROWD, INK_LONG_NAMES, INK_PLAYERS, InkGame, inkSession } from './ink.ts'
 import { SKETCH_CROWD, SKETCH_PLAYERS, SketchGame, sketchSession } from './sketch.ts'
 
 const NOW = 1_800_000_000_000
@@ -402,17 +402,17 @@ export function makeReviewScenarios(): ReviewScenario[] {
     const stakes = stakesOf(session.id, session.options)
     return stakes ? { ...session, stakes } : session
   }
-  const inkState = (phase: 'ready' | 'playing', names: Record<string, string> = {}) => {
+  const inkState = (phase: 'ready' | 'playing', names: Record<string, string> = {}, players = INK_PLAYERS) => {
     const state = base()
-    state.players = INK_PLAYERS.map((player) => ({ ...player, name: names[player.id] ?? player.name }))
-    state.scores = Object.fromEntries(INK_PLAYERS.map((player) => [player.id, 0]))
-    state.minigame = withStakes(inkSession(phase))
+    state.players = players.map((player) => ({ ...player, name: names[player.id] ?? player.name }))
+    state.scores = Object.fromEntries(players.map((player) => [player.id, 0]))
+    state.minigame = withStakes(inkSession(phase, players))
     return state
   }
-  const ink = (id: string, label: string, reach: (game: InkGame) => void, names?: Record<string, string>): ReviewScenario => {
-    const game = new InkGame()
+  const ink = (id: string, label: string, reach: (game: InkGame) => void, names?: Record<string, string>, players = INK_PLAYERS): ReviewScenario => {
+    const game = new InkGame(players)
     reach(game)
-    const state = inkState('playing', names)
+    const state = inkState('playing', names, players)
     return {
       id, label,
       board: project(state, 'board'),
@@ -449,6 +449,11 @@ export function makeReviewScenarios(): ReviewScenario[] {
   })
   const heldFrame = inkMissHeld.boardFrame as Extract<MinigameFrame, { id: 'ink'; role: 'board' }>
   heldFrame.miss = { ...heldFrame.miss!, at: NOW - 300 }
+  const inkDecided = (scenario: ReviewScenario) => {
+    const frame = scenario.boardFrame as Extract<MinigameFrame, { id: 'ink'; role: 'board' }>
+    frame.decided = { ...frame.decided!, at: NOW - 300 }
+    return scenario
+  }
 
   const sketchState = (session: ReturnType<typeof sketchSession>, players = SKETCH_PLAYERS) => {
     const state = base()
@@ -477,6 +482,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
       presentation: at(),
     }
   }
+  const SKETCH_LONG = SKETCH_CROWD.slice(0, 7).map((player, i) => ({ ...player, name: ['Maximiliana', 'Bartholomew', 'Christabella', 'Dimitrios', 'Evangeline', 'Fitzgerald', 'Guinevere'][i] }))
+  const SKETCH_MAXI = SKETCH_PLAYERS.map((player) => player.id === 'cy' ? { ...player, name: 'Maximiliana' } : player)
   const sketchResults = sketchState(sketchSession('results', [
     { playerId: 'cy', points: 612, shots: 0 },
     { playerId: 'ada', points: 540, shots: 0 },
@@ -1011,13 +1018,50 @@ export function makeReviewScenarios(): ReviewScenario[] {
     ink('ink-choosing', 'Ink word choice', (game) => {
       game.play('di', { kind: 'pickWord', index: 2, at: 0 })
     }),
+    ink('ink-choose-open', 'Ink ask or guess vote, no votes yet', (game) => {
+      game.chooseWord()
+    }),
     ink('ink-choose', 'Ink ask or guess vote', (game) => {
       game.chooseWord()
       game.vote('ask', [game.guessers()[0]])
     }),
+    ink('ink-choose-split', 'Ink ask or guess vote, split', (game) => {
+      game.chooseWord()
+      game.vote('ask', [game.guessers()[0]]).vote('guess', [game.guessers()[1]])
+    }),
+    ink('ink-choose-five', 'Ink ask or guess vote, five guessers', (game) => {
+      game.chooseWord()
+      game.vote('ask', ['bo', 'gus', 'hal']).vote('guess', ['cy'])
+    }, undefined, INK_CROWD),
+    ink('ink-choose-long-names', 'Ink ask or guess vote, five guessers with long names', (game) => {
+      game.chooseWord()
+      game.vote('ask', ['bo', 'gus', 'hal']).vote('guess', ['cy'])
+    }, { ...INK_LONG_NAMES, gus: 'Christabel', hal: 'Montgomery', ivy: 'Persephone Ottoline' }, INK_CROWD),
+    inkDecided(ink('ink-choose-decided', 'Ink ask or guess vote, the deciding vote held', (game) => {
+      game.chooseWord().vote('ask')
+    })),
+    ink('ink-choose-no-ask', 'Ink vote with one prompt left and the redraw spent: Guess alone', (game) => {
+      game.chooseWord().spendHand()
+    }),
     ink('ink-offer', 'Ink prompt offer', (game) => {
       game.chooseWord().vote('ask')
     }),
+    ink('ink-offer-one', 'Ink prompt offer, one of two picked', (game) => {
+      game.chooseWord().vote('ask')
+      game.vote(game.pair(0), [game.guessers()[0]])
+    }),
+    ink('ink-offer-differ', 'Ink prompt offer, two different pairs', (game) => {
+      game.chooseWord().vote('ask')
+      game.vote(game.pair(0), [game.guessers()[0]]).vote(game.pair(1), [game.guessers()[1]])
+    }),
+    ink('ink-offer-five', 'Ink prompt offer, five guessers', (game) => {
+      game.chooseWord().vote('ask')
+      game.vote(game.pair(0), ['bo', 'hal']).vote(game.pair(1), ['cy'])
+    }, undefined, INK_CROWD),
+    inkDecided(ink('ink-offer-decided', 'Ink prompt offer, the deciding pick held', (game) => {
+      game.chooseWord().vote('ask')
+      game.vote(game.pair(0))
+    })),
     ink('ink-keep', 'Ink writer keeps a prompt', (game) => {
       game.chooseWord().offer()
     }),
@@ -1114,6 +1158,11 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.pick().draw().misses(3)
       for (const [i, id] of game.guessers.entries()) game.wait(2 + i).guess(id, game.word)
     }),
+    sketch('sketch-reveal-count', 'Sketch reveal, the points counted and a new leader lit', (game) => {
+      game.pick().draw().misses(3)
+      for (const [i, id] of game.guessers.entries()) game.wait(2 + i).guess(id, game.word)
+      game.wait(4.5)
+    }),
     sketch('sketch-reveal-pass', 'Sketch drawer passed', (game) => {
       game.pick().draw().misses(2).play(game.drawer, { kind: 'pass' })
     }),
@@ -1142,15 +1191,20 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.pick().wait(2).draw().misses(5)
       for (const id of game.guessers.slice(0, 4)) game.wait(2).guess(id, game.word)
       game.misses(2)
-    }, SKETCH_CROWD.slice(0, 7).map((player, i) => ({ ...player, name: ['Maximiliana', 'Bartholomew', 'Christabella', 'Dimitrios', 'Evangeline', 'Fitzgerald', 'Guinevere'][i] }))),
+    }, SKETCH_LONG),
     sketch('sketch-choosing-next', 'Sketch twelve players, the next drawer choosing after a turn', (game) => {
       game.pick().wait(2).draw().misses(4)
       for (const id of game.guessers.slice(0, 8)) game.wait(1).guess(id, game.word)
       game.wait(80)
     }, SKETCH_CROWD),
     build('sketch-results', 'Sketch results', sketchResults, at()),
+    build('sketch-results-long', 'Sketch results, one winner with an eleven-letter name', sketchState(sketchResults.minigame!, SKETCH_MAXI), at()),
     build('sketch-results-crowd', 'Sketch results, twelve players', sketchState(sketchSession('results',
       SKETCH_CROWD.map((player, i) => ({ playerId: player.id, points: Math.max(0, 640 - i * 57), shots: 0 })), SKETCH_CROWD), SKETCH_CROWD), at()),
+    build('sketch-results-tie', 'Sketch results, two long names share the win', sketchState(sketchSession('results',
+      SKETCH_LONG.map((player, i) => ({ playerId: player.id, points: [500, 500, 340, 310, 280, 250, 220][i], shots: 0 })), SKETCH_LONG), SKETCH_LONG), at()),
+    build('sketch-results-none', 'Sketch results, nobody scored', sketchState(sketchSession('results',
+      ['ada', 'bo', 'cy', 'di', 'eve', 'fay'].map((playerId) => ({ playerId, points: 0, shots: 0 })))), at()),
     ...matchScenarios,
     ...pokerScenarios,
     emptyLobbyScenario,
