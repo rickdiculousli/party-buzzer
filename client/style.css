@@ -2902,7 +2902,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-set__more { flex: none; color: var(--chalk); }
 .ink-set__pilot { flex: none; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--rule); }
 .ink-set__pilot.is-on { background: var(--team); box-shadow: 0 0 10px var(--team); }
-.ink-board { --aside: clamp(10rem, 17vw, 17rem); --ink-band: 22vh; --ink-sig: 13.5vh; }
+.ink-board { --aside: clamp(10rem, 17vw, 17rem); --ink-band: 22vh; --ink-sig: 12.5vh; }
 .ink-board .chip { font-size: var(--t-chip-board); }
 .ink-board .ink-row:is(.is-current, .is-live) .ink-row__num { color: var(--team); }
 .ink-board .ink-cursor { fill: var(--team); }
@@ -2944,7 +2944,8 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   content: ''; position: absolute; inset: -1rem -2rem; z-index: -1; pointer-events: none;
   background: radial-gradient(ellipse 50% 70% at 50% 45%, color-mix(in srgb, var(--stage) 75%, transparent), transparent);
 }
-.ink-head.is-live { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "call monitor ." "line line line"; }
+.ink-head.is-live { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "call monitor ." "line line line"; }
+.ink-head.is-live .ink-head__line { margin-top: var(--s2); font-size: min(var(--t-xl), 3vh); }
 .ink-head--sun { --team: var(--team-sun); }
 .ink-head--moon { --team: var(--team-moon); }
 .ink-head__call { grid-area: call; container-type: inline-size; margin: 0; display: flex; justify-content: center; align-items: baseline; gap: 0.25em; min-width: 0; font: 800 1rem/0.9 var(--display); text-transform: uppercase; letter-spacing: 0.02em; color: var(--chalk); white-space: nowrap; }
@@ -2965,7 +2966,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-monitor--moon { --team: var(--team-moon); }
 .ink-monitor.is-miss { --glow: var(--tally); }
 .ink-monitor.is-stop { --glow: var(--chalk); }
-.ink-monitor__tube { --on-air: 100%; display: flex; align-items: center; gap: var(--s3); padding: 0.8vh var(--s5) 0.8vh var(--s4); border-radius: 1rem / 1.3rem; animation: ink-tune 420ms var(--ease) both; }
+.ink-monitor__tube { --on-air: 100%; display: flex; align-items: center; gap: var(--s3); padding: 0.3vh var(--s5) 0.3vh var(--s4); border-radius: 1rem / 1.3rem; animation: ink-tune 420ms var(--ease) both; }
 .ink-monitor__num { font: 600 min(var(--t-lg), 3vh)/1 var(--mono); color: var(--team); }
 .ink-monitor__signal { position: relative; z-index: 1; }
 .ink-monitor__signal.fx-shake { --fx-amp: var(--s3); }
