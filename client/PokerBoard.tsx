@@ -32,6 +32,10 @@ const CLOCK_BESIDE = { across: 1.9, along: 1.7 }
 const SPOKEN = new Set(['fold', 'check', 'call', 'bet', 'raise', 'allIn', 'show'])
 const HOLE_IN = { across: 1.9, along: 1.75 }
 const BET_BESIDE = 1.35
+const BET_IN = 0.6
+const BET_CLEAR = 0.55
+const BET_LANE = { from: 0.6, to: 0.85, top: 0.5 }
+const PUCK = { beside: 1.2, ahead: 0.3 }
 const KEEP_CLEAR = { across: 4, along: 1.6 }
 
 const toward = (p: Point, c: Point, by: number): Point => ({ x: p.x + (c.x - p.x) * by, y: p.y + (c.y - p.y) * by })
@@ -110,6 +114,8 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const seats = poker?.seats ?? []
   const cardW = Math.round(Math.min(92, Math.max(44, w * 0.046)))
   const centre = { x: ELLIPSE.cx * w, y: ELLIPSE.cy * h }
+  const lineRx = ELLIPSE.rx * w * 0.66
+  const lineRy = ELLIPSE.ry * h * 0.6
   const spots = useMemo(() => seatPositions(seats.length).map((p) => ({ x: p.x * w, y: p.y * h })), [seats.length, w, h])
   const dealer = { x: centre.x, y: -cardW * 1.6 }
   const board = (i: number): Pose => {
@@ -159,10 +165,34 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     const tilt = ((spots[i].x - centre.x) / w) * -18
     return { x: at.x + (k ? 0.14 : -0.14) * cardW, y: at.y + (k ? 2 : 0), rot: tilt + holeRest(poker?.handNo ?? 0, i, k) }
   }
+  const outOf = (i: number) => Math.abs(spots[i].x - centre.x) > 1 ? Math.sign(spots[i].x - centre.x) : 1
+  const besideOf = (i: number) => ({ x: outOf(i), y: 0 })
+  const lineAt = (i: number) => {
+    const u = inward(i)
+    return Math.hypot(centre.x - spots[i].x, centre.y - spots[i].y) - 1 / Math.hypot(u.x / lineRx, u.y / lineRy)
+  }
+  const laneOf = (i: number) => inward(i).y > BET_LANE.top ? 0 : Math.min(1, Math.max(0, (inward(i).across - BET_LANE.from) / (BET_LANE.to - BET_LANE.from)))
   const betOf = (i: number) => {
     const u = inward(i)
-    const reach = into(i, HOLE_IN)
-    return { x: spots[i].x + u.x * reach - u.y * cardW * BET_BESIDE, y: spots[i].y + u.y * reach + u.x * cardW * BET_BESIDE }
+    const side = besideOf(i)
+    const t = laneOf(i)
+    const reach = Math.min(into(i, HOLE_IN), lineAt(i) - cardW * BET_CLEAR) * (1 - t) + (lineAt(i) + cardW * BET_IN) * t
+    const beside = cardW * BET_BESIDE * (1 - t)
+    return { x: spots[i].x + u.x * reach + side.x * beside, y: spots[i].y + u.y * reach + side.y * beside }
+  }
+  const amountSide = (i: number) => {
+    const u = inward(i)
+    if (u.y > BET_LANE.top) return outOf(i) < 0 ? 'left' : 'right'
+    if (u.y < 0.2 && laneOf(i) > 0.5) return outOf(i) < 0 ? 'right' : 'left'
+    return 'below'
+  }
+  const puckOf = (i: number) => {
+    const u = inward(i)
+    const down = Math.sign(spots[i].y - centre.y) || 1
+    const f = (Math.sign(u.x) || 1) * down
+    const away = laneOf(i) < 0.5 ? { x: -outOf(i), y: 0 } : { x: -u.y * f, y: u.x * f }
+    const { x, y } = holeOf(i, 0)
+    return { x: x + away.x * cardW * PUCK.beside + u.x * cardW * PUCK.ahead, y: y + away.y * cardW * PUCK.beside + u.y * cardW * PUCK.ahead }
   }
   const seatIndex = (id: PlayerId | null) => seats.findIndex((seat) => seat.player === id)
   const BETS = new Set(['call', 'bet', 'raise', 'allIn', 'blind'])
@@ -389,13 +419,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const potShown = !pushing || !called || pot.current.wins.length > 0
   const inPlay = potInPlay(poker)
   const spoken = handFeed(poker.feed).findLast((entry) => entry.player && SPOKEN.has(entry.kind))
-  const puck = buttonAt >= 0 ? (({ x, y }, u) => {
-    const d = { x: u.y ** 3 + u.x ** 3, y: u.x * u.y * (u.x - u.y) }
-    const reach = (cardW * 1.35) / Math.hypot(d.x, d.y)
-    return { x: x + d.x * reach, y: y + d.y * reach }
-  })(holeOf(buttonAt, 1), inward(buttonAt)) : null
-  const lineRx = ELLIPSE.rx * w * 0.66
-  const lineRy = ELLIPSE.ry * h * 0.6
+  const puck = buttonAt >= 0 ? puckOf(buttonAt) : null
 
   const allIn = moment?.at === 'allIn' || moment?.at === 'runout'
   return <main class={`board poker-room ${allIn ? 'poker-room--allin' : ''}`}>
@@ -455,7 +479,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         }))}
 
         {seats.map((seat, i) => seat.bet > 0 && <Piece key={`bet-${i}`} pose={{ ...betOf(i), rot: 0 }}>
-          <span class={`poker-bet ${inward(i).x < -0.5 ? 'poker-bet--up' : ''}`}>{(({ chips, top } = piles.current.get(i) ?? { chips: chipStack(seat.bet), top: 0 }) =>
+          <span class={`poker-bet poker-bet--${amountSide(i)}`}>{(({ chips, top } = piles.current.get(i) ?? { chips: chipStack(seat.bet), top: 0 }) =>
             <ChipStack chips={chips} pending={incomingBet.has(i) ? top : 0} />)()}<span class="poker-bet__amount" style={{ visibility: incomingBet.has(i) ? 'hidden' : undefined }}>{seat.bet.toLocaleString()}</span></span>
         </Piece>)}
 

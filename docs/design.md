@@ -1482,13 +1482,17 @@ blinds going up and "Heads up" in tungsten, the winner's name in their
 colour. The line, below the board cards, says the last action with the
 player's name in their colour ("Cy raises to 240") and, at the winner's call,
 the hand and the amount in brass, with any other winner and their amount
-beneath. Bets sit beside their seat's hole cards so both slots stay clear:
-each on the side toward the seat that acted before it, its chips clear of
-its own cards and nearer them than a neighbour's, its amount on the far
-side of the chips, with the clock ring on the other side. The dealer puck
-sits in front of its own seat's cards, toward the centre at a side seat,
-never in the gap between two players' things (section 1, "How a frame is
-read": nothing almost touches). A bet's amount shows when its chips land, and a call that
+beneath. The gold oval is the betting line: hole cards lie on it or outside,
+and a bet's chips are pushed across it, between the seat and the pot, just
+inside the line. A seat at or near the top or bottom centre has a slot in
+that lane, so its chips sit beside its own cards instead, on the side away
+from the axis (right of the cards at the centre, away from the "Pot" label);
+the two placements blend by how far the seat is from the vertical axis. The
+amount sits against its chips: below them, or beside them where below would
+touch a slot, a card or the gold line. The dealer puck sits by its own
+seat's cards on the side away from that seat's bet, never in the gap between
+two players' things (section 1, "How a frame is read": nothing almost
+touches). A bet's amount shows when its chips land, and a call that
 closes the betting slides once, from the seat into the pot. A seat is a
 name, a stack at wall size and one row of notes; the notes, the "+N" stamp
 and the win % hang below the stack, so the name and stack never move. What
