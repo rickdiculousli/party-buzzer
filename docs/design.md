@@ -2806,18 +2806,21 @@ the plate and the standings window, nothing scrolls and the card has no dead
 lower half. "I'm in" is one key with two states, and the key carries them,
 since the eye rests on it: before the tap a live key with a tungsten edge and
 label on its dark ground; after it a latched key, filled tungsten with dark
-ink, still "I'm in" in the same place, and the plate says "You're in · tap
-again to back off". The latched key is lit like a lamp, not printed: lighter at
+ink, reading "You're in" in the same place with "tap to back off" under it, so
+the key says both what you are and what a tap does, and the plate says no more
+than the key: "Who plays the duel?", or "Or vote: who plays the duel?" when
+votes are open too. The latched key is lit like a lamp, not printed: lighter at
 its upper edge, as the domes are lit from above, with a soft tungsten spill on
-the housing round it. Under the label a small mono line counts who is in ("2
+the housing round it. Under the label of a key that is not in, a small mono line counts who is in ("2
 in"), its space held while it is empty so the label never moves. Under a rule
 that draws two from everyone in, more in than seats is no trouble: the line
-reads "3 in · a draw picks 2" and nothing else changes. Under the back-off rule it
+reads "3 in · a draw picks 2", on a key that is in "3 in · a draw picks 2 · tap
+to back off" (two lines at most, broken after a dot), and nothing else changes. Under the back-off rule it
 is news, and it lands on the key: a key that is in drops from the full lamp to
 a half-lit one (a dimmer fill inside the full tungsten edge, with a faint spill, still filled, because the fill is
-what says "in"; a squash as it turns over), still "I'm in", its line now "3 in ·
-2 seats" in a heavier weight, while the plate names the tap: "Too many in · tap
-to back off". A key that is not in dims its "I'm in" and its edge, its line reads
+what says "in"; the same bevel and top light as the full lamp, so it still reads as a key; a squash as it turns over), still "You're in", its line now "3 in ·
+2 seats · tap to back off" in a heavier weight, while the plate adds only
+"Too many in". A key that is not in dims its "I'm in" and its edge, its line reads
 "3 in · 2 seats" in a heavier chalk weight with a tada as it turns over (tungsten on this key is kept for the invitation),
 and the plate stops inviting: "Too many in · someone has to back off". The
 count stands on the key alone.

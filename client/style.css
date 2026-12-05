@@ -2055,8 +2055,13 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .player__in.is-mine.is-over {
   --fx-amp: 0.05;
   border-color: var(--tungsten);
-  background: linear-gradient(180deg, color-mix(in oklab, var(--tungsten) 74%, #241703), color-mix(in oklab, var(--tungsten) 66%, #241703));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 0 var(--s2) color-mix(in oklab, var(--tungsten) 22%, transparent);
+  background:
+    radial-gradient(ellipse 75% 60% at 50% 0%, rgb(255 255 255 / 0.3), transparent 70%),
+    linear-gradient(180deg, color-mix(in oklab, var(--tungsten) 74%, #241703), color-mix(in oklab, var(--tungsten) 66%, #241703));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 -2px 0 rgb(0 0 0 / 0.16),
+    0 0 var(--s2) color-mix(in oklab, var(--tungsten) 22%, transparent);
 }
 .player__in.is-full { border-color: color-mix(in oklab, var(--tungsten) 45%, transparent); color: var(--dim); }
 .player__in-count {
@@ -2066,7 +2071,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   font-weight: 400;
   letter-spacing: var(--track-label);
   text-transform: uppercase;
-  white-space: nowrap;
+  text-wrap: balance;
   color: var(--dim);
 }
 .player__in.is-mine .player__in-count { color: inherit; }
