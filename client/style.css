@@ -2287,6 +2287,8 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   --rig-settle-dur: 900ms;
   --rig-sweep-dur: 9000ms;
   --rig-sweep-amp: 8deg;
+  --rig-fixture-l: 24;
+  --rig-fixture-r: 76;
   --rig-breathe-dur: 3200ms;
   --rig-breathe-low: 0.55;
   --rig-flash-dur: 220ms;

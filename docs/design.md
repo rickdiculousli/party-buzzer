@@ -457,13 +457,16 @@ state, keeps its shafts as they are. The key
 pool centres on the object and sizes to it, never smaller than about a quarter
 of the wall (so a seat plate still gets a pool) and never larger than the
 object once the object is bigger than that, capped at the spot's pool; the
-floor glow leans part of the way toward it. Split beams take a side each:
+floor glow becomes a pool under the object's bottom edge, centred on it and as
+wide as the key pool, so it never sits at the wall's foot unless the object
+does. Split beams take a side each:
 `data-rig-target="left"` and `"right"` aim the left and the right beam at their
 own objects. With one side marked, the other side's beam goes out and the pool
 sits under the marked object; with both marked there is no shared pool, since
 it would light the gap between them. Under split beams the floor glow takes
-each marked side's colour under its own object and stays dark in the gap; with
-one side marked, only that side's. With neither marked the beams keep their
+each marked side's colour in a pool under its own object's bottom edge and
+stays dark in the gap; with one side marked, only that side's, and a cut side
+has no pool. With neither marked the beams keep their
 halves of the wall. Without split beams only an unqualified mark (any other value, or
 none) counts, and the first one in document order wins; with split beams an
 unqualified mark is ignored. When the mark moves to another element, the two
@@ -546,7 +549,11 @@ shafts and pool no stronger than standby's, and no face. A shaft's strongest par
 
 Layers, back to front, all `aria-hidden` and taking no pointer events: the
 floor glow, the key pool, the two beams, a glow at each fixture, a vignette
-and the grain. Colours are tokens mixed toward transparent; the leader's
+and the grain. The fixtures hang inboard of the corner labels, at
+`--rig-fixture-l` and `--rig-fixture-r` (percent of the wall's width, in
+`anim:tunables`), so a shaft traced upward ends on its lamp and not on a chip
+or the bill; the glows, the shafts, their aim and the gather all read those
+two tokens (`FIXTURE` in `client/rig.ts` is only their fallback). Colours are tokens mixed toward transparent; the leader's
 colour reaches the rig as `--rig-id` on `.board`. Each beam and its fixture
 glow read their own side's colour (`--rig-beam-l`, `--rig-beam-r`), which is
 the light's `--rig-beam` unless the beams are split or cut.

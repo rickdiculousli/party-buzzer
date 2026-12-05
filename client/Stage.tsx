@@ -2,7 +2,7 @@ import './stage.css'
 import type { RefObject } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import { reduced } from './fx.tsx'
-import { HEADER, HEADLINE, aimOf, inLight, restOf, type Box } from './rig.ts'
+import { FIXTURE, HEADER, HEADLINE, aimOf, inLight, restOf, type Box, type Fixture } from './rig.ts'
 import type { Light } from '../shared/wall.ts'
 
 export type RigBeam = { color?: string; cut?: boolean }
@@ -128,6 +128,11 @@ function useAim(rig: RefObject<HTMLElement>) {
       })
     }
     const sizes = new ResizeObserver(() => soon())
+    const fixture = (): Fixture => {
+      const cs = getComputedStyle(el)
+      const at = (side: 'l' | 'r') => parseFloat(cs.getPropertyValue(`--rig-fixture-${side}`)) / 100
+      return { l: at('l') || FIXTURE.l, r: at('r') || FIXTURE.r, y: FIXTURE.y }
+    }
     const measure = () => {
       frame = 0
       requestAnimationFrame(() => (painted = true))
@@ -180,17 +185,19 @@ function useAim(rig: RefObject<HTMLElement>) {
         return rest(box(subject), header(board, [subject], at), at)
       }
       el.removeAttribute('data-gather')
-      const aim = aimOf(at.width, at.height, box(l), box(r), headlines(board, [l, r], at))
+      const fx = fixture()
+      const aim = aimOf(at.width, at.height, box(l), box(r), headlines(board, [l, r], at), fx)
       if (!aim) return el.removeAttribute('data-aim')
       const px = (n: number) => `${n.toFixed(1)}px`
       const top = header(board, [l, r], at)
       for (const [side, s] of [['l', aim.l], ['r', aim.r]] as const) {
-        const hit = s ? inLight(at.width, at.height, side, s, top) : []
+        const hit = s ? inLight(at.width, at.height, side, s, top, 1, fx) : []
         el.style.setProperty(`--rig-${side}-gather`, hit.length ? '1' : '0')
         if (hit.length) el.style.setProperty(`--rig-${side}-holes`, holes(at.width, at.height, hit))
         if (!s) continue
         el.style.setProperty(`--rig-${side}x`, px(s.x))
         el.style.setProperty(`--rig-${side}y`, px(s.y))
+        el.style.setProperty(`--rig-${side}b`, px(s.bottom))
         el.style.setProperty(`--rig-${side}-reach`, s.reach.toFixed(4))
         el.style.setProperty(`--rig-${side}-enter`, s.enter.toFixed(4))
         el.style.setProperty(`--rig-${side}-narrow`, s.narrow.toFixed(4))
@@ -201,6 +208,7 @@ function useAim(rig: RefObject<HTMLElement>) {
       for (const t of now) t.style.setProperty('--rig-h', px(t.getBoundingClientRect().height))
       el.style.setProperty('--rig-px', px(aim.pool.x))
       el.style.setProperty('--rig-py', px(aim.pool.y))
+      el.style.setProperty('--rig-pb', px(aim.pool.bottom))
       el.style.setProperty('--rig-pool-sx', aim.pool.sx.toFixed(4))
       el.style.setProperty('--rig-pool-sy', aim.pool.sy.toFixed(4))
       el.setAttribute('data-aim', [aim.l && 'l', aim.r && 'r'].filter(Boolean).join(' '))
@@ -213,7 +221,8 @@ function useAim(rig: RefObject<HTMLElement>) {
     }
     const rest = (b: Box | null, top: Box[], at: DOMRect) => {
       const cs = getComputedStyle(el)
-      const aim = Math.atan2(0.38 * at.width, 0.58 * at.height)
+      const fx = fixture()
+      const aims = { l: Math.atan2((0.5 - fx.l) * at.width, 0.58 * at.height), r: Math.atan2((fx.r - 0.5) * at.width, 0.58 * at.height) }
       const splay = (parseFloat(cs.getPropertyValue('--rig-splay')) * Math.PI) / 180
       const spread = parseFloat(cs.getPropertyValue('--rig-spread'))
       const gather = (el.getAttribute('data-gather') ?? '').split(' ').filter(Boolean)
@@ -221,8 +230,8 @@ function useAim(rig: RefObject<HTMLElement>) {
       for (const side of ['l', 'r'] as const) {
         const beam = el.querySelector(`.rig__beam--${side}`)
         const cut = beam ? (parseFloat(getComputedStyle(beam).getPropertyValue('--rig-cut-splay')) * Math.PI) / 180 || 0 : 0
-        const s = b && restOf(at.width, at.height, side, side === 'l' ? splay + cut - aim : aim - splay - cut, b)
-        const hit = s ? inLight(at.width, at.height, side, s, top, spread) : []
+        const s = b && restOf(at.width, at.height, side, side === 'l' ? splay + cut - aims.l : aims.r - splay - cut, b, fx)
+        const hit = s ? inLight(at.width, at.height, side, s, top, spread, fx) : []
         el.style.setProperty(`--rig-${side}-gather`, hit.length ? '1' : '0')
         if (hit.length) {
           el.style.setProperty(`--rig-${side}-holes`, holes(at.width, at.height, hit))

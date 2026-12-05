@@ -28,6 +28,7 @@ test('the pool centres on the marked object', () => {
   assert.deepEqual([a.pool.x, a.pool.y], [panel.x + panel.w / 2, panel.y + panel.h / 2])
   assert.deepEqual([a.l!.x, a.l!.y], [a.pool.x, a.pool.y])
   assert.deepEqual([a.r!.x, a.r!.y], [a.pool.x, a.pool.y])
+  assert.equal(a.pool.bottom, panel.y + panel.h)
 })
 
 test('a seat plate still gets a pool that reads as a pool', () => {
@@ -91,8 +92,8 @@ test('a shaft ends no wider than twice its object\'s short side', () => {
 
 test('a side is covered by header text in its fixture glow or along its shaft, and the sides are decided apart', () => {
   const s = aimOf(W, H, plate, plate)!
-  const title: Box = { x: 173, y: 65, w: 267, h: 45 }
-  const chip: Box = { x: 1640, y: 30, w: 120, h: 36 }
+  const title: Box = { x: FIXTURE.l * W - 57, y: 65, w: 267, h: 45 }
+  const chip: Box = { x: FIXTURE.r * W - 50, y: 30, w: 120, h: 36 }
   const onPath: Box = { x: 1350, y: 150, w: 150, h: 40 }
   const between: Box = { x: 900, y: 20, w: 100, h: 40 }
   assert.deepEqual(inLight(W, H, 'l', s.l!, [title, chip, onPath, between]), [title])
@@ -102,7 +103,7 @@ test('a side is covered by header text in its fixture glow or along its shaft, a
 
 test('an object off the wall is aimed at the nearest point on it', () => {
   const a = aimOf(W, H, { x: W + 100, y: -300, w: 200, h: 100 }, null)!
-  assert.deepEqual([a.l!.x, a.l!.y, a.pool.x, a.pool.y], [W, 0, W, 0])
+  assert.deepEqual([a.l!.x, a.l!.y, a.l!.bottom, a.pool.x, a.pool.y, a.pool.bottom], [W, 0, 0, W, 0, 0])
 })
 
 test('split beams aim each at its own side and pool on both', () => {
@@ -112,6 +113,7 @@ test('split beams aim each at its own side and pool on both', () => {
   assert.equal(a.l!.x, 670)
   assert.equal(a.r!.x, 1240)
   assert.equal(a.pool.x, 950)
+  assert.deepEqual([a.l!.bottom, a.r!.bottom], [1070, 1070])
   const one = aimOf(W, H, null, right)!
   assert.equal(one.l, undefined)
   assert.equal(one.pool.x, 1240)
