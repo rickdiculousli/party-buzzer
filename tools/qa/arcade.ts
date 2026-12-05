@@ -8,6 +8,7 @@ import { chromium, type Page } from '@playwright/test'
 import { startServer } from '../../server/index.ts'
 import { connect, type Conn } from '../conn.ts'
 import type { HostAction, MinigameFrame, State } from '../../shared/protocol.ts'
+import { CAPTURE_MARK, emptiable } from './out.ts'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const GAMES = ['bow', 'tank', 'tug'] as const
@@ -24,11 +25,16 @@ if (!GAMES.includes(game)) {
 }
 
 const out = resolve(flag('out') ?? join(ROOT, '.qa', 'arcade', night ? `${game}-night` : game))
+if (!emptiable(out, ROOT)) {
+  console.error(`refusing to empty ${out}: it is outside .qa/ and cache/ and is not an earlier capture of this tool`)
+  process.exit(1)
+}
 const dir = mkdtempSync(join(tmpdir(), 'buzzer-arcade-'))
 const distDir = flag('dist') ? resolve(flag('dist')!) : join(dir, 'dist')
 if (!flag('dist')) execFileSync('npx', ['vite', 'build', '--outDir', distDir, '--emptyOutDir'], { cwd: ROOT, stdio: 'ignore' })
 rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
+writeFileSync(join(out, CAPTURE_MARK), '')
 
 const server = await startServer({
   port: 0,

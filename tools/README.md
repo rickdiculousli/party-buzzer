@@ -1971,6 +1971,9 @@ surfaces and shot at every state, for a critic who cannot sit in the room.
   node tools/qa/arcade.ts tug --night --seconds 12  # the same game as a setlist block under autoplay
   node tools/qa/arcade.ts bow --dist cache/dist     # serve a build made earlier
 
+It empties `--out` before it shoots, so it refuses a folder outside `.qa/` and
+`cache/` that holds anything but an earlier capture of its own.
+
 Builds the client into a private directory (`--dist` serves one built
 earlier; give Vite an absolute `--outDir`, since its root is `client/`),
 starts its own server on a spare port with a throwaway state file and opens
