@@ -1299,8 +1299,9 @@ on top, the chat under it, the small join code at the foot.
   seconds left as a small cyan clock.
 - **Got-it rail** (`SketchGot`, `.sketch-plate`). Each right guess stamps in a
   plate (`fx-rubber-stamp`) on an opaque `--raise` ground with a brass edge,
-  one line: the place, the name in its identity colour, the time as a cyan
+  one line: the place, the name in its identity colour, the time as a grey
   readout with no plus sign (a plus reads as points), and `+points` in brass.
+  Cyan belongs to the clock alone.
   A plate's size follows how many rows have landed, not how many players are
   in the room (`plateStep`): large to six rows, mid to nine, then dense, where
   the place and the time drop out. All plates step down together. The rail
@@ -1309,6 +1310,10 @@ on top, the chat under it, the small join code at the foot.
   in their colours (`.is-few`), and past four names it counts them
   (`whoLine`). The easel pulses brass once for each right guess
   (`.sketch-easel__pulse`).
+- **Empty canvas** (`.sketch-easel__who`). Until the first stroke the canvas
+  shows the drawer's name large in their colour at 55%, where the chooser's
+  name stood, so the eye has a place to stay through the cut; the first stroke
+  fades it.
 - **Clock** (`SketchClock`, `SketchRail`). While drawing, the seconds sit at
   the right of the head row in cyan and the rail drains under the picture on
   one CSS animation, offset by the time already gone, so a board that loads
@@ -1317,15 +1322,18 @@ on top, the chat under it, the small join code at the foot.
   (`LAST_SECONDS`).
 - **Reveal** (`.sketch-call`, `revealTone`). The word slams on a solid
   `--panel` band across the foot of the picture, so no stroke shows through a
-  letter, with the outcome's stamp on the band's top edge. One thing first:
+  letter, with the outcome's stamp on the band's top edge. The drawing
+  shrinks to 66% from the canvas's top edge (`.sketch-ink__art`), so the whole
+  picture stands above its word, and the spent clock rail is hidden. One thing
+  first:
   the head row's blanks keep their underlines and each letter pops in chalk
   only after the slam has settled (`--sketch-fill-at`). When the last right
   guess arrives in the same frame as the reveal, its plate stamps first and
   the band waits one stamp and a beat (`.is-late`, `--sketch-late`). Tone
   follows the outcome. Somebody got it: brass word,
   a brass "N got it" stamp, a brass edge. Time ran out on nobody: chalk word,
-  a `--tally` stamp and edge. The drawer passed: chalk word and a dim line, no
-  gold and no red. After 400 ms the drawer's payout joins the rail as its own
+  a `--tally` stamp and edge. The drawer passed: the word at 70% chalk and a
+  dim line, no gold and no red, so a skipped turn sits below a scored one. After 400 ms the drawer's payout joins the rail as its own
   plate (the pen, "drew"); after a time-up the last row names who missed, dim
   (`.is-missed`). A pass with no right guesses heads the rail "No points this
   turn".
@@ -1338,7 +1346,9 @@ on top, the chat under it, the small join code at the foot.
   release. A rank shows only above 0 points and tied scores share it
   (`rankOf`).
 - **Results** (`.sketch-results`). The winner's name and "Wins Sketch" in
-  `--brass-lit`, centred, under the points plate; once landed it holds still.
+  `--brass-lit`, centred, under the points plate; the name keeps a soft glow
+  of its own colour and once landed it holds still. In the points list beside
+  it the winner's row is lit `--brass-lit` and the other rows sit at 60%.
 - **Light.** Sketch is a drawing board with a room guessing at it, and it has
   no stage rig (section 1, "Each game is its own world"). While the drawer
   draws, the canvas takes a work light in the drawer's colour: a wash that is
@@ -1346,8 +1356,8 @@ on top, the chat under it, the small join code at the foot.
   the easel brass, the last seconds turn the numeral and the rail `--tally`,
   and at the reveal the work light goes out: the easel's edge and the band's
   wash take the outcome's colour, and a pass stays neutral. Text off the lit
-  object steps down to about 60%: the points list, the guesses, the places on
-  the plates and the holdout row past two names.
+  object steps down to about 60%: the points list, the guesses, the places and
+  times on the plates, "still guessing" and the holdout row past two names.
 
 ### Sketch phone
 
@@ -1362,15 +1372,22 @@ on top, the chat under it, the small join code at the foot.
   then filled in their colour with one pop. Up to six guessers a pip carries
   the name; past six it is a dot.
 - **Guesser** (`GuessForm`). A wrong guess of the player's own shakes the
-  field once; the line under it keeps the last three tries, or "So close:
-  word" in tungsten for two seconds. The field and Send never move. A right
+  field once; the line under it keeps the last three tries as struck-through
+  text with no box (a box reads as a key), or "So close: word" in tungsten for
+  two seconds. The field and Send never move. A right
   guess replaces the form with `+points` at hero size in brass, counting up,
   over the place and the time (`RightGuess`); until the turn ends the picture
   stays live above the pips and the room's latest wrong guesses (`MissFeed`).
-- **Reveal and results.** The reveal states this player's outcome in one line
-  (`+81 · 2nd`, "Missed this one", or for the drawer "3 of 5 got it" and the
-  payout). The results card gives the place in the match and what it paid
-  toward the night, and the dial under it is labelled "The night".
+- **Word choice.** The heading and the sideways note sit at the foot of the
+  card, next to the three words, and the note is chalk: it warns of a full
+  turn of the screen.
+- **Reveal and results.** The reveal's heading is chalk and states the
+  outcome; under the picture this player's own result stands in one line: a
+  guesser's points and place at title size in brass (`+81 · 2nd`), "Missed
+  this one" dim, or for the drawer "3 of 5 got it" and the payout. The results
+  card gives the place in the match and what it paid toward the night, brass
+  for first place and chalk for every other, and the dial under it is labelled
+  "The night".
 - Blanks wrap between words, never inside one (`wordSpans`).
 
 ### Set dressing — props on the studio floor
@@ -1468,8 +1485,8 @@ written, a guess spelled or a peek letter added, and for the second a wrong
 letter holds (`liveRow` is the only source). `.ink-head` is a band of fixed
 height (`--ink-band`), so the sets under it never move. While a row is live
 the band shows the monitor (`InkMonitor`, `.ink-monitor`): one tube with that
-row at `--ink-sig` height, its bezel in the colour of the team on turn, opened
-with `ink-tune`. A typed guess stands as tall as the call and steps down for a
+row at `--ink-sig` height, its bezel in the colour of the set that holds the
+row, opened with `ink-tune`. A typed guess stands as tall as the call and steps down for a
 long word (`signalType`). The call stands stacked at the monitor's left: the
 team in its colour, then the action. With no live row the band shows the call
 alone, centred on one line. One dim line of names (`callLine`) sits under the
@@ -1481,8 +1498,14 @@ team colour (`.ink-set.is-on`), at 45% while the monitor is live; the other
 takes `.is-dim` (a translucent `--stage` shade, never `filter`, so its clues
 stay readable). Both are neutral during the word choice. The live row carries
 a small mark in its team's colour, and no row on Moon's set wears Sun's
-orange. While a team picks a clue to peek, neither set is dimmed, the clues
-that can be picked glow and the other rows drop to 35% (`.is-target`).
+orange. A peek is the peeking team's turn and another set's row: the call
+reads "Peeking" for the pick and for the letter. While the team picks, neither
+set is ringed or dimmed, the clues that can be picked glow and the other rows
+drop to 35% (`.is-target`). While the letter is added, the ring and the
+monitor's bezel take the colour of the set that holds the row. Before a guess
+has its first letter the monitor is empty, so the guessing set keeps its clues
+at full brightness (`.ink-head.is-blank`). A discard column shows its label
+once it holds a slip.
 
 Stop is a hit: the call's second line cuts to "STOP" with one pop and no
 fade, and the monitor's bezel flares once and stays chalk until the writer
@@ -1494,7 +1517,7 @@ it): the frame carries the last miss and its time, and while it is fresh
 `--tally` under "MISSED", with a red bezel, one flare and one shake, then the
 board crosses to the other team. After the hold the struck letter stays on its
 set in dim red. A board that loads after the hold shows the turn as it stands.
-A win empties the band, drops the pad to 12% under a pool of `--stage`, and
+A win empties the band, drops the pad to 7% under a pool of `--stage`, and
 spells the secret word at the centre in brass, letter by letter, capped to the
 gap between the discard columns; then the team's name lands and its players'
 names rise one after another (`InkWin`). When the pad fills with no winner the
@@ -1508,12 +1531,21 @@ the display face. `nowLine` is the only source of those sentences. A vote is a
 whole row (`VoteRow`, at least 3.5rem tall): a check slot, the body, and a
 fixed gutter at the right for teammates' pips and touch names, so a touch
 never covers a label and a vote never moves a target; a teammate's touch
-shows their name once. Force says what it does ("Hold 2 s: take the leading
+shows their name once. A clue offered for a peek carries its set's name in
+that set's colour. Prompts shown to a player who cannot pick them are plain
+text beside a rule, never a boxed card. Force says what it does ("Hold 2 s: take the leading
 vote"), is disabled until a vote exists, and stays pinned at the foot of the
 screen under a long list of prompts. Hold keys set `touch-action: none`, so a
 drifting thumb does not scroll the page mid-hold. The pad steps aside while
 the team picks a clue to peek. The writer adding a peek letter gets Done only
-once a stroke is added. Stop carries a line on why to press early. Both teams' rows stay on screen under
+once a stroke is added. Stop carries a dim line on why to press early; once
+pressed it stays as a dark red plate with "Stopped" readable at 60% chalk.
+For as long as the last miss shows, it leads the now card at the sentence's
+size with the wrong letter struck in `--tally`, and the sentence under it
+steps down. Peek eyes on the pads take their row number's grey. The over card
+shows the secret word in brass with a brass edge and glow only on the winning
+team's phones; the other team and a match nobody won show it in chalk, and
+"Both teams lose" is dim. Both teams' rows stay on screen under
 the step's controls as two compact tubes with the row in play tinted. The
 writer's strip and every row share one aspect (`ROW_ASPECT`), and "End clue:
 answer complete" sits at the far end of the strip from Undo and Done.
@@ -1524,7 +1556,7 @@ glass: the monitor's bezel and glow while a row is live, the acting set's
 outline otherwise, `--tally` on the monitor for the second a wrong letter
 holds, and the word's own brass at the win. Text off the lit object steps down
 to about 60%: the set behind a live monitor and the other team's set. The
-discard slips sit at 36%, paper and type together, so a full column of paper
+discard slips sit at 22%, paper and type together, so a full column of paper
 stays darker than either set.
 
 #### Poker — the late room (`.felt`, `.poker-card`, `.poker-rail`)
