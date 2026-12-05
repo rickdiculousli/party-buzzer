@@ -425,6 +425,7 @@ export class Reader {
         }
         await this.until((s) => refuses(s, { a: 'arm' }) !== 'duel-nominating', undefined, session.signal)
         await Promise.all([this.cue(this.opts.nextCue), this.opts.nextCardMs && sleep(this.opts.nextCardMs, session.signal)])
+        await this.until((s) => refuses(s, { a: 'arm' }) !== 'duel-nominating', undefined, session.signal)
         session.signal.throwIfAborted()
         if (this.hub.dispatch({ a: 'arm', ...(q.kind && { kind: q.kind }) }).status !== 'applied') return
         if (q.kind !== 'choice' && q.kind !== 'closest') this.opts.judge?.prime(q.answers)

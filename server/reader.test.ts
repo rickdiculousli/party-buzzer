@@ -35,6 +35,13 @@ async function wait(ms: number) {
   }
 }
 
+async function until(ok: () => boolean, ms = 5000) {
+  for (let left = ms; !ok(); left -= STEP_MS) {
+    assert.ok(left > 0, 'timed out')
+    await wait(STEP_MS)
+  }
+}
+
 async function settled(reader: Reader) {
   let done = false
   const finished = reader.settled().then(() => { done = true })
@@ -469,7 +476,39 @@ test('a duel block waits for its pair before the reader arms, then reads on', as
   assert.deepEqual(speech.spoken, [])
 
   hub.dispatch({ a: 'closeDuel', playerIds: [phones[0], phones[1]] })
-  while (speech.spoken.length < 1) await wait(5)
+  await until(() => speech.spoken.length >= 1)
+  assert.deepEqual(state.round.buzzable, phones, 'armed for the seated pair')
+  reader.stop()
+  await settled(reader)
+})
+
+test('a duel opened while the next-question cue plays holds the question for its pair', async () => {
+  const packDir = mkdtempSync(join(tmpdir(), 'pb-reader-'))
+  writeFileSync(join(packDir, 'a.txt'), 'A one.\nA: a\n')
+  const state = newState()
+  const hub = new Hub(state)
+  const speech = fakeSpeech()
+  const reader = new Reader(hub, { packDir, cacheDir: join(packDir, '.cache'), speech, nextCardMs: 300 })
+  hub.setOnChange((s) => reader.onStateChange(s))
+  hub.setReader(reader)
+  const phones = ['Ada', 'Bo'].map((name) => {
+    const phone = { id: name, role: 'player' as const, playerId: undefined as string | undefined, send: () => {} }
+    hub.add(phone)
+    hub.handle(phone, { t: 'hello', role: 'player', name })
+    return phone.playerId!
+  })
+
+  hub.dispatch({ a: 'setSetlist', blocks: [{ game: 'trivia', options: {}, count: 1, pack: 'a.txt' }] })
+  hub.dispatch({ a: 'closeArrival', arrivalId: state.arrival!.id })
+  autoplay(hub, 0.1, 0)
+  reader.start()
+  await wait(100)
+  assert.equal(hub.dispatch({ a: 'openDuel', rule: 'vote' }).status, 'applied')
+  await wait(600)
+  assert.deepEqual(speech.spoken, [], 'nominating: the reader holds the question')
+
+  hub.dispatch({ a: 'closeDuel', playerIds: [phones[0], phones[1]] })
+  await until(() => speech.spoken.length >= 1)
   assert.deepEqual(state.round.buzzable, phones, 'armed for the seated pair')
   reader.stop()
   await settled(reader)
