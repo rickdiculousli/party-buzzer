@@ -1423,9 +1423,10 @@ the match ("Next up") is another layout, with the night's standings beside it
   holds the Sketch points at rest. At the cut from a reveal the drawing and
   its band are wiped in one cut and the name rises on the empty canvas.
 - **The drawer's name.** It stands in one place at a time. When the word is
-  picked one thing changes: the work light comes up on the canvas and the
-  clock starts, with the name still on the canvas and the head slot still
-  empty. At the first stroke the canvas name fades and "EVE draws" comes up in
+  picked the work light comes up on the canvas first and the clock starts,
+  with the name still on the canvas and the head slot still empty; the
+  got-it rail takes the points' place in the column one beat after the light
+  (`fx-fade`, delayed by `--base`). At the first stroke the canvas name fades and "EVE draws" comes up in
   the head row's left slot in the same instant and over the same time
   (`.sketch-who`, `.is-gone` on whichever is out); under reduced motion it is
   a cut. The move happens once a turn: clearing the canvas later does not
