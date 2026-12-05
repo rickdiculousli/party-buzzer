@@ -603,6 +603,9 @@ export function makeReviewScenarios(): ReviewScenario[] {
     ink('ink-choosing', 'Ink word choice', (game) => {
       game.play('di', { kind: 'pickWord', index: 2, at: 0 })
     }),
+    ink('ink-choose-open', 'Ink ask or guess vote, no votes yet', (game) => {
+      game.chooseWord()
+    }),
     ink('ink-choose', 'Ink ask or guess vote', (game) => {
       game.chooseWord()
       game.vote('ask', [game.guessers()[0]])
@@ -618,7 +621,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     ink('ink-choose-long-names', 'Ink ask or guess vote, five guessers with long names', (game) => {
       game.chooseWord()
       game.vote('ask', ['bo', 'gus', 'hal']).vote('guess', ['cy'])
-    }, { ...INK_LONG_NAMES, gus: 'Maximilian', hal: 'Bartholomew', ivy: 'Wolfgang Amadeus Mozart' }, INK_CROWD),
+    }, { ...INK_LONG_NAMES, gus: 'Christabel', hal: 'Montgomery', ivy: 'Persephone Ottoline' }, INK_CROWD),
     ink('ink-offer', 'Ink prompt offer', (game) => {
       game.chooseWord().vote('ask')
     }),

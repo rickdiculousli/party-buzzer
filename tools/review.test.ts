@@ -196,6 +196,7 @@ test('review scenarios cover the main board and phone moments', async () => {
     'closest-crowd',
     'ink-lobby',
     'ink-choosing',
+    'ink-choose-open',
     'ink-choose',
     'ink-choose-split',
     'ink-choose-five',

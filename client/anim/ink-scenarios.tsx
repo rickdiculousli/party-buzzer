@@ -88,13 +88,13 @@ function InkTurn({ lead }: { lead: boolean }) {
 
 export const INK_SCENARIOS: Scenario[] = [
   { id: 'ink-turn-cross', family: 'Minigames', label: 'Phantom Ink: the turn crosses', subject: '.ink-board', dials: [],
-    note: 'Sun ends a clue; the light crosses to Moon’s set: Sun’s ring fades and its set dims while Moon’s set brightens and takes its ring. The monitor closes and Moon’s ballot tunes in in its place, ASK, GUESS and REDRAW dim over “Waiting for Eve and Fay”; the call stays stacked at its left and reads MOON / ASK OR GUESS, in the same fade as the rings.',
+    note: 'Sun ends a clue; the light crosses to Moon’s set: Sun’s ring fades and its set dims while Moon’s set brightens and takes its ring. The monitor closes and Moon’s ballot tunes in in its place, ASK, GUESS and REDRAW in full chalk, and the line under the head reads “Eve and Fay vote: ask Di for a clue, or guess the word.”; the call stays stacked at its left and reads MOON / ASK OR GUESS, in the same fade as the rings.',
     render: (lead) => <InkReplay lead={lead} from={SUN_WRITING} to={MOON_VOTING} /> },
   { id: 'ink-miss-hold', family: 'Minigames', label: 'Phantom Ink: a wrong letter holds', subject: '.ink-board', dials: [],
     note: 'Bo types a wrong third letter. The server already gives Moon the turn; the board holds Sun for one second: its set takes the tally ring, a flare cools over the hold, the monitor shows the guess with the wrong letter struck in red, takes a tally bezel and a flare that cools over the hold, its signal shakes once, and the call reads SUN / MISSED. Then the monitor closes, the light crosses to Moon and Moon’s ballot opens where the monitor stood.',
     render: (lead) => <InkReplay lead={lead} miss from={SUN_GUESSING('SN')} to={MOON_AFTER_MISS} /> },
   { id: 'ink-vote-lands', family: 'Minigames', label: 'Phantom Ink: a vote lands', subject: '.ink-ballot', dials: [],
-    note: 'Moon votes ask or guess. The ballot stands in the monitor’s place in Moon’s bezel: ASK, GUESS and REDRAW dim, “Waiting for Eve and Fay” at its foot. Eve votes Ask: her name pops in under ASK in her colour, ASK steps up to full chalk and takes a rule in Moon’s colour, and the foot reads “Waiting for Fay”. Nothing else in the frame moves.',
+    note: 'Moon votes ask or guess. The ballot stands in the monitor’s place in Moon’s bezel: ASK, GUESS and REDRAW in full chalk, evenly spaced. Eve votes Ask: her name pops in under ASK in her colour, ASK takes a rule in Moon’s colour while GUESS and REDRAW step down to 60%, and the line under the head reads “Waiting for Fay.”. No word moves, and nothing else in the frame moves.',
     render: (lead) => <InkReplay lead={lead} from={MOON_VOTING} to={MOON_VOTED} /> },
   { id: 'ink-row-live', family: 'Minigames', label: 'Phantom Ink: a row goes live', subject: '.ink-board', dials: [],
     note: 'Ada keeps a prompt and starts writing. The centred call steps left and stacks as SUN / WRITING while the monitor tunes in at the top centre, a CRT line opening with a slip, showing row 2 at twice its size with the pen’s beam; row 2 on Sun’s set takes a quiet orange marker.',

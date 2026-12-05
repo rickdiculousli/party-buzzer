@@ -1744,21 +1744,32 @@ a live row nor a vote the band shows the call alone, centred on one line. One
 dim line of names (`callLine`) sits under the band. The call, the bezel and
 the lit set's ring change together in one fade (`--fx-fade-dur`).
 
-The ballot is the vote as it stands (the frame's `ballot`; `ballotCells` and
-`ballotFoot` are the only sources of its cells and its line). Ask or guess
-gets one cell per open option, Redraw only while the team may still redraw:
-the option's word in the display face and under it the names of the guessers
-who chose it, each in the player's colour, popped in once as the vote lands
-(`fx-pop`). A word with no vote stands at 60% chalk, and the option a hold
-would take wears a rule in the team's colour. One line at the foot names who
-has still to vote, so no guesser is named twice. Prompts are the team's
-secret, so while they are picked the ballot shows no prompt: one plate per
-guesser, outlined and dim until that guesser has picked a pair and filled in
-the player's colour after, and the foot counts the picks or reads "Two
-different pairs". Names step down by the number of guessers (`ballotStep`)
-and stay on one line: a cell crowded with long names widens, then its names
-shrink to what fits beside the other options' words (`ballotNameUnits`). Past
-four guessers the plates take two rows.
+The ballot is the vote as it stands (the frame's `ballot`; `ballotCells` is
+the only source of its cells). The tube holds the act only; the line under
+the head (`callLine`) says what is awaited. Ask or guess gets one cell per
+open option, Redraw only while the team may still redraw: the option's word
+in the display face and under it the names of the guessers who chose it,
+each in the player's colour, popped in once as the vote lands (`fx-pop`).
+The words are as wide as their letters and spread with equal space between
+them and at the tube's ends; names are centred under their word and never
+widen it, and every row of names is as tall as the guesser count sets, so
+a landing vote moves no word. Before any vote every word is full chalk;
+once a vote stands, the option a hold would take is the one bright word,
+with a rule in the team's colour, and every other word stands at 60%
+chalk. The line names the guessers still to vote, then reads "Split vote:
+hold to take Ask" once all have voted and disagree, so a guesser is named
+once at a time: in the tube once voted, in the line while awaited. Prompts
+are the team's secret, so while they are picked the ballot shows no prompt:
+one plate per guesser, outlined and dim until that guesser has picked a
+pair and filled in the player's colour after; the line says each guesser
+picks two prompts, then "Different pairs: hold to take the leading pair".
+Each option fits its own names (`ballotNames`): they start at the size for
+the guesser count (`ballotStep`), step down to a floor while they are wider
+than the option's room (its word plus the space beside it), and past that
+the first names that fit stand with "+N" at 60% chalk, so names never run
+under a neighbour's. Past four guessers the plates take two rows. The vote
+stands centred in the tube, clear of the glass above and below. A redraw
+opens the ballot again as a new act with two options.
 Every size in the ballot is a share of `--ink-sig` (`--u`), so it scales with
 the monitor. During a vote the ballot is the brightest thing in the frame and
 the acting set keeps its full ring as the next step of the eye path (section
@@ -1844,11 +1855,13 @@ team votes, the acting set's outline otherwise, `--tally` on the monitor for the
 holds, and the word's own bright brass at the win. Text off the lit object steps down
 to about 60%: the set behind a live monitor and the other team's set, where
 a past guess's heavy letters drop to 55% so they never outweigh the lit set's
-thin clues. A discard column takes one level for its label and its slips
-together (`.ink-discard`): 22% beside a lit set and 4% beside an unlit one
-(`.is-dim`), changing in the sets' fade, and every slip but the newest is
-darkened to 40% of that. Nothing in a column is brighter than the outline or
-the row lines of the set it stands beside. The level is set by measuring a
+thin clues. A discard column (`.ink-discard`) sets its slips and its label apart:
+beside a lit set the slips stand at 22% and the label at its own level,
+bright enough to read and still below the set's outline; beside an unlit set
+(`.is-dim`) both stand at 4%. Both change in the sets' fade, and every slip
+but the newest is darkened to 40% of the slips' level. Nothing in a column
+is brighter than the outline of the set it stands beside, and no slip is
+brighter than that set's row lines. The level is set by measuring a
 frame, the column's brightest pixel against the set's outline and row lines,
 and is measured again whenever either changes.
 
