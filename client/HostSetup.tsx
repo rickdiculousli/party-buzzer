@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import { ChoiceField, GameSettings, NumberField, OptionField, ToggleField } from './GameSettings.tsx'
 import { SetlistPanel } from './SetlistPanel.tsx'
-import { REFUSAL_TEXT, packLabel, standings } from './ui.ts'
+import { REFUSAL_TEXT, colorForPlayer, packLabel } from './ui.ts'
 import { MINIGAME_INFO } from './minigame-info.ts'
 import { refuses } from '../shared/legality.ts'
 import { MINIGAME_OPTIONS } from '../shared/protocol.ts'
@@ -219,26 +219,46 @@ function Reading({ state, act }: { state: State; act: Act }) {
 export function HostPlayers({ state, act }: { state: State; act: Act }) {
   const step = state.round.value
   const removal = state.desk?.undoStep === 'kick' ? state.desk.undo[0] : null
+  const teams = state.grouping === 'teams'
+  const stepper = (key: ScoreKey) => {
+    const score = state.scores[key] ?? 0
+    return (
+      <span class="stepper">
+        <button class="btn btn--ghost" onClick={() => act({ a: 'setScore', key, score: score - step })}>−</button>
+        <input
+          class="input input--num"
+          type="number"
+          aria-label="Score"
+          value={score}
+          onChange={(e) => act({ a: 'setScore', key, score: Number((e.target as HTMLInputElement).value) })}
+        />
+        <button class="btn btn--ghost" onClick={() => act({ a: 'setScore', key, score: score + step })}>+</button>
+      </span>
+    )
+  }
+
   return (
     <>
-      <section>
-        <p class="eyebrow">Players</p>
+      <section class="host__players">
         {state.players.length === 0 ? (
           <p class="muted">Nobody has joined yet. The QR on the board is how they get in.</p>
         ) : (
           state.players.map((p) => (
-            <div key={p.id} class="host__player">
+            <div key={p.id} class="host__player" style={{ '--c': colorForPlayer(state, p.id) }}>
               <span class={p.connected ? 'lamp-dot is-on' : 'lamp-dot is-off'} />
               <input
                 class="input"
+                aria-label="Name"
                 value={p.name}
                 onChange={(e) =>
                   act({ a: 'rename', playerId: p.id, name: (e.target as HTMLInputElement).value })
                 }
               />
-              {state.grouping === 'teams' && (
+              <span class="desk-tiny host__away">{p.connected ? '' : 'away'}</span>
+              {teams ? (
                 <select
-                  class="input"
+                  class="input host__team"
+                  aria-label="Team"
                   value={p.teamId ?? ''}
                   onChange={(e) =>
                     act({
@@ -253,29 +273,29 @@ export function HostPlayers({ state, act }: { state: State; act: Act }) {
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
                 </select>
-              )}
-              <button class="btn btn--ghost" onClick={() => act({ a: 'kick', playerId: p.id })}>
+              ) : stepper(p.id)}
+              <button class="btn btn--ghost host__remove" onClick={() => act({ a: 'kick', playerId: p.id })}>
                 Remove
               </button>
             </div>
           ))
         )}
         {removal && (
-          <div class="host__player host__removed">
-            <span class="muted">{removal}</span>
+          <div class="host__removed">
+            <span>{removal}</span>
             <button class="btn btn--ghost" onClick={() => act({ a: 'undo' })}>Undo</button>
           </div>
         )}
       </section>
 
-      <section>
-        <p class="eyebrow">Teams</p>
+      <section class="host__players">
         <div class="host__toggles">
-          <label class="field">
+          <label class="field desk-tiny">
             Play as teams
             <input
+              class="toggle"
               type="checkbox"
-              checked={state.grouping === 'teams'}
+              checked={teams}
               disabled={!!state.minigame}
               onChange={(e) =>
                 act({
@@ -285,14 +305,7 @@ export function HostPlayers({ state, act }: { state: State; act: Act }) {
               }
             />
           </label>
-        </div>
-        {state.grouping === 'teams' && (
-          <div class="host__minor">
-            {state.teams.map((t) => (
-              <span key={t.id} class="chip" style={{ borderLeft: `3px solid ${t.color}` }}>
-                {t.name}
-              </span>
-            ))}
+          {teams && (
             <button
               class="btn"
               onClick={() =>
@@ -305,44 +318,18 @@ export function HostPlayers({ state, act }: { state: State; act: Act }) {
             >
               Add team
             </button>
-          </div>
-        )}
-      </section>
-
-      <section>
-        <p class="eyebrow">Scores</p>
-        <div class="host__scores">
-          {standings(state, false).map((r) => (
-            <div key={r.key} class="host__score-row" style={{ borderLeftColor: r.color }}>
-              <span class="row__label">{r.label}</span>
-              <span class="stepper">
-                <button class="btn btn--ghost" onClick={() => act({ a: 'setScore', key: r.key, score: r.score - step })}>
-                  −
-                </button>
-                <input
-                  class="input input--num"
-                  type="number"
-                  value={r.score}
-                  onChange={(e) =>
-                    act({
-                      a: 'setScore',
-                      key: r.key as ScoreKey,
-                      score: Number((e.target as HTMLInputElement).value),
-                    })
-                  }
-                />
-                <button class="btn btn--ghost" onClick={() => act({ a: 'setScore', key: r.key, score: r.score + step })}>
-                  +
-                </button>
-              </span>
-            </div>
-          ))}
+          )}
         </div>
+        {teams && state.teams.map((t) => (
+          <div key={t.id} class="host__player" style={{ '--c': t.color }}>
+            <span class="row__label">{t.name}</span>
+            {stepper(t.id)}
+          </div>
+        ))}
       </section>
 
-      <section>
-        <p class="eyebrow">Night</p>
-        <p class="muted">The recap remembers every verdict since the room was last cleared.</p>
+      <section class="host__toggles">
+        <span class="muted">The recap remembers every verdict since the room was last cleared.</span>
         <button
           class="btn btn--ghost"
           disabled={!!refuses(state, { a: 'clearNight' })}
@@ -351,6 +338,8 @@ export function HostPlayers({ state, act }: { state: State; act: Act }) {
           Clear night
         </button>
       </section>
+
+      <p class="muted">Score steps follow the question's value: {step}. Typing in a name field turns every key off.</p>
     </>
   )
 }
