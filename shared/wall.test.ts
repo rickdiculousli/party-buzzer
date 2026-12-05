@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FINALE_SCHEDULE, finaleCalled, finaleStep, finaleTiers, groovesAt, lastUp, momentOf, phoneOf, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
+import { FINALE_SCHEDULE, finaleCalled, finaleStep, finaleTiers, groovesAt, lastUp, momentOf, phoneOf, readyCardOf, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
 import type { State } from './protocol.ts'
 
 const LOCAL: Local = { open: false, settled: true, retired: false }
@@ -1005,4 +1005,13 @@ test('the title card says what it waits for, and never the host while the night 
   assert.equal(titleCardOf(auto)?.waits, 'Starting in a moment', 'a minigame the night prepares itself')
   auto.setlist!.blocks[1] = { game: 'poker', options: {}, count: 1 }
   assert.equal(titleCardOf(auto)?.waits, 'Waiting for the host to open the match', 'poker waits for the host under autoplay too')
+
+  const ready = night(1)
+  ready.autoplay.on = true
+  assert.equal(readyCardOf(ready), null, 'no match is waiting on Ready')
+  ready.minigame = { id: 'tug', matchId: 'm', phase: 'ready' } as State['minigame']
+  assert.deepEqual([readyCardOf(ready)?.game, readyCardOf(ready)?.waits], ['tug', 'Starts when everyone is ready'])
+  assert.equal(readyCardOf(ready)?.detail, undefined, 'the match is open, so no tap-Ready-when-it-opens line')
+  ready.minigame = { id: 'bow', matchId: 'm', phase: 'ready' } as State['minigame']
+  assert.equal(readyCardOf(ready), null, 'a match opened by hand outside the setlist keeps its own screen')
 })

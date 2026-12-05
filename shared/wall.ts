@@ -648,6 +648,11 @@ function titleCard(state: State, blockAt: number, blocking: boolean): TitleCard 
   return { ...blockCopy(state, blockAt), place: blockAt > 0 ? 'next' : 'first', waits: titleWaits(state, blockAt, blocking) }
 }
 
+export function readyCardOf(state: State): TitleCard | null {
+  const s = state.setlist
+  return s && state.minigame?.phase === 'ready' && s.blocks[s.at]?.game === state.minigame.id ? titleCard(state, s.at, false) : null
+}
+
 export function titleFor(state: State, m: Moment): TitleCard | null {
   return m === 'arrival:introduction' || m === 'block:title' ? titleCardOf(state) : null
 }

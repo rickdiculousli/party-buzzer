@@ -88,7 +88,7 @@ export function autoPrepares(state: State, block: SetlistBlock): boolean {
 }
 
 function blockDetail(state: State, block: SetlistBlock): string | undefined {
-  if (isMinigameId(block.game)) return autoPrepares(state, block) ? 'Tap Ready when the match opens' : undefined
+  if (isMinigameId(block.game)) return autoPrepares(state, block) && !state.minigame ? 'Tap Ready when the match opens' : undefined
   const parts = [`${block.count} ${block.count === 1 ? 'question' : 'questions'}`]
   if (block.value !== undefined) parts.push(`${block.value} points`)
   if (block.duel) parts.push(`Duels: ${state.duelRules.find((rule) => rule.id === block.duel)?.name ?? block.duel}`)
@@ -118,6 +118,7 @@ export function blockCopy(state: State, blockAt: number): IntroductionCopy & { g
 export function titleWaits(state: State, blockAt: number, blocking: boolean): string {
   const block = state.setlist?.blocks[blockAt]
   const minigame = !!block && isMinigameId(block.game)
+  if (minigame && state.minigame?.phase === 'ready') return state.autoplay.on ? 'Starts when everyone is ready' : 'Waiting for the host to start'
   const itself = blocking ? state.autoplay.on && blockAt > 0 : !!block && (minigame ? autoPrepares(state, block) : state.autoplay.on && !!block.pack)
   if (itself) return 'Starting in a moment'
   return minigame && !blocking ? 'Waiting for the host to open the match' : 'Waiting for the host'

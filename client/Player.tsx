@@ -5,7 +5,7 @@ import { colorForPlayer, placeLabel, rankClass, standings, windowAround } from '
 import { settleMs } from './Spoken.tsx'
 import { PlayerDuel } from './PlayerDuel.tsx'
 import { PlayerItems } from './PlayerItems.tsx'
-import { finaleCalled, lastUp, momentOf, phoneOf, titleFor } from '../shared/wall.ts'
+import { finaleCalled, lastUp, momentOf, phoneOf, readyCardOf, titleFor } from '../shared/wall.ts'
 import { isPenalty, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type Award, type QuizReactKind, type State } from '../shared/protocol.ts'
 import { scoreKey } from '../shared/scoring.ts'
 import { MINIGAMES } from './minigames.tsx'
@@ -19,7 +19,7 @@ import { practiceLobbyId } from './arrival-feedback.ts'
 import { usePracticeTime } from './usePractice.ts'
 import { ScoreChange, useFlip } from './fx.tsx'
 import { Buzzer, lostWhy } from './Buzzer.tsx'
-import { LinkContext, Lamp } from './PlayerBar.tsx'
+import { LinkContext, Lamp, PlayerBar } from './PlayerBar.tsx'
 import { haptic } from './haptics.ts'
 import { play, prime, setMix, unlock } from './sound.ts'
 import { pressLag } from './link.ts'
@@ -248,9 +248,17 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
 
   if (state?.minigame) {
     const Surface = MINIGAMES[state.minigame.id].player
+    const card = readyShown(state, playerId) && state.minigame.id !== 'ink' ? readyCardOf(state) : null
     return <LinkContext.Provider value={link}>
       <div class={readyShown(state, playerId) ? 'minigame-stage minigame-stage--ready' : 'minigame-stage'}>
-        <Surface key={state.minigame.matchId} state={state} playerId={playerId} connected={connected} frame={minigameFrame} now={now} send={send} ack={minigameAck} touches={minigameTouches} />
+        {card ? (
+          <main class="player" data-review-id="phone:root">
+            <PlayerBar state={state} playerId={playerId} connected={connected} score={score} />
+            <ArrivalPhone state={state} title={card} playerId={playerId} link={link} still={!!preview} feedback={practice} pulseNow={pulseNow} onPractice={() => {}} />
+          </main>
+        ) : (
+          <Surface key={state.minigame.matchId} state={state} playerId={playerId} connected={connected} frame={minigameFrame} now={now} send={send} ack={minigameAck} touches={minigameTouches} />
+        )}
         <MinigameReady state={state} playerId={playerId} send={send} />
       </div>
     </LinkContext.Provider>

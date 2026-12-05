@@ -1807,8 +1807,8 @@ being read and the stamp must not sit over it; a payoff never retires. The
 rebound dwell under autoplay (`autoplay.reboundSec`, 4 s) is sized to that
 whole beat: at 2 s the voice comes back while the penalty is still landing.
 
-The QR is full size while the room is arriving (nobody yet, the lobby, a first
-block's introduction), with the join address printed under it for a phone that
+The QR is full size while the room is arriving (nobody yet, the lobby, the first
+block's title card), with the join address printed under it for a phone that
 will not scan, scheme included, since a bare host typed into a phone tries http
 first and the server is https; then it shrinks to a corner. The standings win the sidebar: a
 long lobby roster shrinks the code, never the list.
@@ -1889,7 +1889,10 @@ block and its goal on the title card; the phone shows what the card waits for
 in a chip ("Waiting for the host", or "Starting in a moment" when the night
 runs itself) and no control. The same title card stays up after the
 introduction closes, or appears on its own with a host driving, until the
-block's first arm or its match opens. Neither is a round: no points, no readiness gate, no new keyframes.
+block's first arm or its match opens. Under autoplay a setlist minigame that
+waits on Ready shows the same card on the phone, "Starts when everyone is
+ready", above the Ready button instead of the game's own ready screen; Phantom
+Ink keeps its own, which holds the team pick. Neither is a round: no points, no readiness gate, no new keyframes.
 The board covers its old content while one is up; the QR and identity bars stay.
 Each surface claims only what the server saw: the board takes names and colours
 from the roster, never from practice receipts, and a phone says "Buzzer tested"
