@@ -412,7 +412,8 @@ const MAX_CHIPS = 10
 export function chipStack(amount: number, max = MAX_CHIPS): number[] {
   const out: number[] = []
   let left = Math.max(0, Math.floor(amount))
-  for (const value of DENOMINATIONS) {
+  const top = DENOMINATIONS.findIndex((value) => left >= value * 4)
+  for (const value of DENOMINATIONS.slice(top < 0 ? -1 : top)) {
     while (left >= value && out.length < max) {
       out.push(value)
       left -= value
@@ -423,8 +424,8 @@ export function chipStack(amount: number, max = MAX_CHIPS): number[] {
 
 export type PotStack = { x: number; y: number; chips: number[] }
 const around = (count: number, r: number, turn: number) => Array.from({ length: count }, (_, k) => (turn + (k * 360) / count) % 360)
-  .sort((a, b) => Math.abs(((a + 180) % 360) - 180) - Math.abs(((b + 180) % 360) - 180))
   .map((deg) => [Math.cos((deg * Math.PI) / 180) * r, Math.sin((deg * Math.PI) / 180) * r])
+  .sort(([ax, ay], [bx, by]) => (ay * 1.5 - ax) - (by * 1.5 - bx))
 const POT_SPOTS = [[0, 0], ...around(6, 1, 0), ...around(12, 1.95, 15)]
 const POT_STACK_MAX = 10
 

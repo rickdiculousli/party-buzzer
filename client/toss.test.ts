@@ -108,9 +108,15 @@ test('the dealer sweeps without throwing', () => {
   assert.deepEqual(frames[frames.length - 1], { ...frames[frames.length - 1], x: 700, y: 300, rot: 0 })
 })
 
-test('a bet stacks as the fewest chips, biggest at the bottom', () => {
-  assert.deepEqual(chipStack(137), [100, 25, 5, 5, 1, 1])
+test('a bet stacks from the largest chip that still makes four, biggest at the bottom, and a bigger bet stands taller', () => {
+  assert.deepEqual(chipStack(20), [5, 5, 5, 5])
+  assert.deepEqual(chipStack(137), [25, 25, 25, 25, 25, 5, 5, 1, 1])
   assert.deepEqual(chipStack(0), [])
+  assert.deepEqual(chipStack(3), [1, 1, 1])
+  const bets = [20, 120, 470, 1_000]
+  for (const amount of bets) assert.equal(chipStack(amount).reduce((a, b) => a + b, 0), amount, `${amount} lost value`)
+  const heights = bets.map((amount) => chipStack(amount).length)
+  heights.slice(1).forEach((height, i) => assert.ok(height >= heights[i], `${bets[i + 1]} stands ${height}, under ${bets[i]} at ${heights[i]}`))
   assert.ok(chipStack(99_999).length <= 10)
   assert.equal(chipStack(99_999)[0], 500)
 })

@@ -1409,7 +1409,10 @@ Backs are a
 white margin around an oxblood `--card-back` diamond lattice. A card has both
 sides, so turning it over is a real flip. Suits are drawn SVG, never glyphs.
 Chips are casino chips in five `--chip-*` inks with edge spots, stacked by
-`chipStack`. Slightly oval tops, the table seen a little from the front, sit above thin striped edges, every chip the
+`chipStack`: the largest chip that still makes four or more, then the rest
+from the next ones down, up to ten chips, so a bigger bet stands taller and a
+shove is the tallest pile on the felt. The pot fills its stacks out to the
+side and away from the board cards first. Slightly oval tops, the table seen a little from the front, sit above thin striped edges, every chip the
 same size, each raising the top of the stack by a small amount; a stack stands
 on its spot and rises from there. Shadow length conveys height without a long
 extrusion. A call or raise lands on top of the bet already there. The pot is a
