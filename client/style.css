@@ -3235,12 +3235,12 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   box-shadow: inset 0 0 0 3px var(--brass), 0 0 2.5em color-mix(in srgb, var(--brass) 45%, transparent);
   pointer-events: none;
   --fx-dur: 700ms;
+}
 .sketch-easel .sketch-ink__art { transform-origin: 50% 0; transition: transform var(--base) var(--ease); }
 .sketch-frame:is(.is-won, .is-none, .is-pass) .sketch-easel .sketch-ink__art { transform: scale(0.66); }
 .sketch-frame:is(.is-won, .is-none, .is-pass) .sketch-rail { visibility: hidden; }
 .sketch-easel__who { grid-area: 1 / 1; place-self: center; margin: 0; max-width: 90%; font: 800 min(var(--t-hero), 60cqw / (var(--chars) * 0.52 + 0.3))/0.86 var(--display); letter-spacing: var(--track-hero); opacity: 0.55; transition: opacity var(--base) var(--ease); pointer-events: none; }
 .sketch-easel__who.is-gone { opacity: 0; }
-}
 .sketch-clock { flex: none; margin: 0 0 0 auto; min-width: 2ch; text-align: right; font: 800 var(--head-h)/1 var(--display); color: var(--cyan); }
 .sketch-clock__n { display: inline-block; }
 .sketch-clock[data-left] > .sketch-clock__n { animation: board-beat var(--count-beat-dur) var(--ease); }
