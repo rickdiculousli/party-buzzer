@@ -105,6 +105,12 @@ function stepsOf(state: State, local: { open?: boolean; now?: number }): Moves {
 
   const arrival = state.arrival
   if (arrival?.kind === 'lobby') return moves(s('closeLobby', 'Close lobby', { a: 'closeArrival', arrivalId: arrival.id }))
+
+  const m = momentOf(state, { open: local.open ?? true, settled: true, retired: isPenalty(r.award), scoresStep: scoresStepAt(state.scoresBeat, local.now) })
+  if (m === 'block:scores') {
+    const after = stepsOf({ ...state, scoresBeat: undefined }, local)
+    return waiting('Scores', 'The scores are up', [...(after.primary ? [after.primary] : []), ...after.also])
+  }
   if (arrival?.kind === 'introduction') {
     const game = state.setlist?.blocks[arrival.blockAt]?.game ?? ''
     return moves(s('continue', isMinigameId(game) ? 'Start match' : 'Question 1', { a: 'closeArrival', arrivalId: arrival.id }))
@@ -123,7 +129,6 @@ function stepsOf(state: State, local: { open?: boolean; now?: number }): Moves {
     ? moves(act('read', 'Read', 'read'), [s('arm', 'Arm', { a: 'arm' })])
     : moves(s('arm', 'Arm', { a: 'arm' }))
 
-  const m = momentOf(state, { open: local.open ?? true, settled: true, retired: isPenalty(r.award), scoresStep: scoresStepAt(state.scoresBeat, local.now) })
   switch (m) {
     case 'choice:listening':
     case 'closest:listening':

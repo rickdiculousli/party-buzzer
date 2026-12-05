@@ -253,11 +253,6 @@ function matchNow(state: State, moves: Moves, board: DeskBoard, base: DeskNow): 
 }
 
 export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: number): DeskNow {
-  const card = cardOf(state, moves, board, now)
-  return board.moment === 'block:scores' ? { ...card, eyebrow: 'Now · the scores are up' } : card
-}
-
-function cardOf(state: State, moves: Moves, board: DeskBoard, now: number): DeskNow {
   const r = state.round
   const base: DeskNow = {
     eyebrow: moves.wait ? `Now · ${moves.wait.sub.toLowerCase()}` : 'Now',
@@ -266,6 +261,15 @@ function cardOf(state: State, moves: Moves, board: DeskBoard, now: number): Desk
     then: '', plate: moves.wait ? 'The room has the floor.' : '', stall: false,
   }
   if (state.minigame) return matchNow(state, moves, board, base)
+  if (board.moment === 'block:scores') {
+    const list = state.setlist
+    const next = list?.blocks[list.at]
+    return {
+      ...base,
+      headline: `Scores after ${gameName(state, state.scoresBeat!.game)}`,
+      then: next && list ? `Then: block ${list.at + 1} · ${gameName(state, next.game)}.` : '',
+    }
+  }
   const q = board.question
   const answer: DeskFact[] = q?.now ? [{ k: 'Answer', v: q.answer, answer: true }] : []
   const heard: DeskFact[] = r.spoken ? [{ k: 'Heard', v: `“${r.spoken.transcript || 'no answer'}”` }] : []
