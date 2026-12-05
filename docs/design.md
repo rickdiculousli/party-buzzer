@@ -1544,19 +1544,24 @@ For as long as the last miss shows, it leads the now card at the sentence's
 size with the wrong letter struck in `--tally`, and the sentence under it
 steps down. Peek eyes on the pads take their row number's grey. The over card
 shows the secret word in brass with a brass edge and glow only on the winning
-team's phones; the other team and a match nobody won show it in chalk, and
-"Both teams lose" is dim. Both teams' rows stay on screen under
+team's phones; on the other team's phone and after a match nobody won the
+line that says who won leads in larger type and the word steps down to 60%
+chalk. Both teams' rows stay on screen under
 the step's controls as two compact tubes with the row in play tinted. The
 writer's strip and every row share one aspect (`ROW_ASPECT`), and "End clue:
-answer complete" sits at the far end of the strip from Undo and Done.
+answer complete" sits at the far end of the strip from Undo and Done. When
+Stop is called the strip's edge turns chalk with a glow, as the board's monitor
+does, and "End clue" steps down so Done is the one lit key.
 
 **Light.** Phantom Ink is a dark room with two sets and a tube, and it has no
 stage rig (section 1, "Each game is its own world"). The room's light is its
 glass: the monitor's bezel and glow while a row is live, the acting set's
 outline otherwise, `--tally` on the monitor for the second a wrong letter
 holds, and the word's own brass at the win. Text off the lit object steps down
-to about 60%: the set behind a live monitor and the other team's set. The
-discard slips sit at 22%, paper and type together, so a full column of paper
+to about 60%: the set behind a live monitor and the other team's set, where
+a past guess's heavy letters drop to 55% so they never outweigh the lit set's
+thin clues. The discard slips sit at 22%, paper and type together, and every
+slip but the newest is darkened to 40% of that, so a full column of paper
 stays darker than either set.
 
 #### Poker — the late room (`.felt`, `.poker-card`, `.poker-rail`)
