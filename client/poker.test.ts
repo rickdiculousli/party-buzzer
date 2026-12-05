@@ -229,7 +229,9 @@ test('each win % is held until the card that changed it has turned', () => {
 
 test('what a seat said clears when the betting round closes and ignores the round before', () => {
   const feed = [...BLINDS, { player: 'a', kind: 'call' as const, amount: 20 }, { player: 'b', kind: 'check' as const }, { player: 'a', kind: 'bet' as const, amount: 40 }]
-  assert.deepEqual([...roundSaid(view({}, feed), 4)].map(([id, entry]) => [id, entry.kind]), [['a', 'bet']])
-  assert.deepEqual([...roundSaid(view({}, feed), 0).keys()], ['a', 'b'])
-  assert.equal(roundSaid(view({ phase: 'reveal' }, feed), 0).size, 0)
+  const betting = { seats: [{ ...seat('a'), bet: 40 }, seat('b')] }
+  assert.deepEqual([...roundSaid(view(betting, feed), 4)].map(([id, entry]) => [id, entry.kind]), [['a', 'bet']])
+  assert.deepEqual([...roundSaid(view(betting, feed), 0).keys()], ['a', 'b'])
+  assert.deepEqual([...roundSaid(view({}, feed), 0).keys()], ['b'], 'a bet whose chips are gathered is the round before')
+  assert.equal(roundSaid(view({ ...betting, phase: 'reveal' }, feed), 0).size, 0)
 })

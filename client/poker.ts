@@ -273,7 +273,12 @@ export function oddsShown(seen: OddsSeen | null, view: PokerShared, turned: numb
 export function roundSaid(view: PokerShared, sinceId: number): Map<PlayerId, PokerFeedEntry> {
   const said = new Map<PlayerId, PokerFeedEntry>()
   if (view.phase !== 'bet') return said
-  for (const entry of handFeed(view.feed))
-    if (entry.player && entry.id > sinceId && entry.kind !== 'blind' && entry.kind !== 'win' && entry.kind !== 'bust') said.set(entry.player, entry)
+  const chips = new Set(['call', 'bet', 'raise', 'allIn'])
+  const bet = (id: PlayerId) => view.seats.find((seat) => seat.player === id)?.bet ?? 0
+  for (const entry of handFeed(view.feed)) {
+    if (!entry.player || entry.id <= sinceId || entry.kind === 'blind' || entry.kind === 'win' || entry.kind === 'bust') continue
+    if (chips.has(entry.kind) && !bet(entry.player)) continue
+    said.set(entry.player, entry)
+  }
   return said
 }
