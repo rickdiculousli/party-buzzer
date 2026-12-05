@@ -2,7 +2,7 @@ import { INK_PEEK_ROWS, type InkPoint, type InkRoster, type InkRowView, type Ink
 
 export const TOUCH_MS = 600
 export const FORCE_MS = 2_000
-export const ROW_ASPECT = 5
+export const ROW_ASPECT = 4.5
 export const TEAM_LABEL: Record<InkTeamName, string> = { sun: 'Sun', moon: 'Moon' }
 
 export type TimedTouch = MinigameTouch & { at: number }

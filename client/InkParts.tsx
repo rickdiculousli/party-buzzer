@@ -12,6 +12,7 @@ import { mulberry32 } from '../shared/random.ts'
 type InkFrame = Extract<MinigameFrame, { id: 'ink'; role: 'board' | 'player' }>
 const W = 500
 const H = W / ROW_ASPECT
+const ASPECT = { '--ink-aspect': ROW_ASPECT } as Record<string, number>
 
 export function useInkPad(frame: InkFrame | null) {
   const pad = useRef<InkFrame['pad'] | null>(null)
@@ -273,7 +274,7 @@ const LETTER_ADVANCE = 58 * 0.6 + 6
 
 
 export function InkRowSvg({ row, extra = [], cursor }: { row: InkRowView; extra?: InkPoint[][]; cursor?: boolean }) {
-  return <svg class="ink-row__svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+  return <svg class="ink-row__svg" style={ASPECT} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
     <line x1="0" x2={W} y1={H * 0.8} y2={H * 0.8} class="ink-row__rule" />
     <RowInk row={row} extra={extra} />
     {cursor && row.kind === 'guess' && <rect class="ink-cursor" x={14 + row.letters.length * LETTER_ADVANCE} y={H * 0.28} width={20} height={H * 0.5} />}
@@ -360,7 +361,7 @@ export type SetLight = 'on' | 'dim' | 'miss'
 export function InkPad(props: PadProps & { sets?: boolean; aside?: (team: InkTeamName) => ComponentChildren; lit?: Partial<Record<InkTeamName, SetLight>>; missRow?: number }) {
   const { state, frame, sets, aside, lit, missRow } = props
   const nameOf = (id: string) => playerName(state, id)
-  return <div class={sets ? 'ink-pad ink-pad--sets' : 'ink-pad'} style={sets ? { '--row-aspect': ROW_ASPECT } : undefined}>
+  return <div class={sets ? 'ink-pad ink-pad--sets' : 'ink-pad'}>
     {sets && aside?.('sun')}
     {(['sun', 'moon'] as const).map((team) => sets
       ? <figure key={team} class={`ink-set ink-set--${team}${lit?.[team] ? ` is-${lit[team]}` : ''}`}>
@@ -381,12 +382,13 @@ export function InkPad(props: PadProps & { sets?: boolean; aside?: (team: InkTea
   </div>
 }
 
-export function InkCanvas({ row, author, processed, canUndo, send, children }: {
+export function InkCanvas({ row, author, processed, canUndo, send, apart, children }: {
   row: InkRowView
   author: string
   processed: number
   canUndo: boolean
   send: (input: { kind: 'ink'; points: InkPoint[] } | { kind: 'stroke'; points: InkPoint[] } | { kind: 'undo' }) => void
+  apart?: ComponentChildren
   children?: ComponentChildren
 }) {
   const svg = useRef<SVGSVGElement>(null)
@@ -445,13 +447,14 @@ export function InkCanvas({ row, author, processed, canUndo, send, children }: {
       onPointerUp={finish}
       onPointerCancel={finish}
     >
-      <svg ref={svg} class="ink-canvas" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+      <svg ref={svg} class="ink-canvas" style={ASPECT} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
         <line x1="0" x2={W} y1={H * 0.8} y2={H * 0.8} class="ink-row__rule" />
         <RowInk row={shown} extra={points.current ? [points.current] : []} />
       </svg>
     </div>
     <div class="ink-write__buttons">
-      <button class="btn" disabled={!undoable} onClick={undo}>Undo last stroke</button>
+      {apart}
+      <button class="btn ink-write__undo" disabled={!undoable} onClick={undo}>Undo</button>
       {children}
     </div>
   </>
