@@ -1806,6 +1806,35 @@ frame is exactly what the room sees at that instant. Writes `sheet.png`
 The harness stage is a patch of felt, not the whole board, and sound is not
 captured. Timing, audio and touch feel still need a person.
 
+## tools/qa/scene-film.ts
+
+A film of a scripted motion scene: a scenario whose root carries `data-step`
+and changes state on its own timers, such as the Poker hands in
+`client/anim/poker-scenes.tsx`, where `filmstrip.ts` cannot step the clock
+because the scene's beats come from timers and state, not one set of
+animations.
+
+```sh
+npm run qa:scene -- poker-showdown-beats --ms 5600 --every 120
+npm run qa:scene -- poker-shove --ms 3600 --every 150 --reduced
+npm run qa:scene -- poker-phone-win --phone --ms 5600 --every 200
+```
+
+Starts its own Vite on a spare port, opens the scenario full screen in
+headless Chromium (1920x1080, or 390x844 with `--phone`) and slows the page's
+clocks, timers and animations to `--rate` (0.1 by default), so a slow screencast
+catches every beat. It presses Retrigger, records, and reads each captured
+frame's page time back from a row of marker squares drawn at the bottom edge.
+Writes `sheet.png` (one frame every `--every` ms of page time for `--ms`,
+starting `--pre` ms before the first step, each captioned with its page time
+and the step in force), the frames, and `steps.json` (step times, each
+frame's page time, page errors) to `.qa/<scene-id>` or `--out`. A film is a
+heavy command.
+
+The marker squares and the yellow clock are the tool's, not the surface's.
+Sound, haptics and touch are not captured: a press-and-hold scene is for a
+hand in `npm run motion`.
+
 ## tools/qa/tour.ts
 
 A scripted night on the real surfaces, shot at every key state, for a critic
@@ -1923,6 +1952,36 @@ spec file's directory. `cols` defaults to 2 and `width` to 2000 px; six frames
 of a desk at two columns stay readable. `fold` draws a dashed line at that
 pixel row of a whole-page shot, to show what a window of that height cuts off;
 `inset` lays a second image over the frame's bottom-right corner.
+
+## tools/qa/poker-tour.ts
+
+A scripted Poker tournament on the real surfaces, shot at every state a
+player or the room passes through.
+
+  npm run qa:poker                                   # into .qa/poker-tour/
+  npm run qa:poker -- --phone 360x640 --out .qa/poker-360
+
+Builds the client into a private directory (`--no-build` serves `dist/`),
+starts its own server on a spare port with a throwaway state file, and opens
+two boards (1920x1080 and 1280x720), a phone and a host desk in headless
+Chromium. The phone page joins as a guest and plays through its own controls:
+synthetic pointer events for the peek, the double tap and the flick, taps for
+the plaques and the raise sheet, and a press held past the hold time for All in. Five bots and a bot host play beside it on
+real sockets. It runs a setlist of a Poker block and a Trivia block under
+autoplay, so the introduction, the Ready screen, the results and the next
+block's introduction are shot too.
+
+The hands are scripted by behaviour, since the deck is random: a limped hand
+to a showdown, a raise everyone folds to (and Show), a fold with an all-in
+behind it, the phone bled down to an all-in, the shot clock run out, a busted
+seat watching, an away seat, side pots, heads-up and the winner. Which seat
+wins differs per run, so a state that depends on it (the phone busting before
+the last two, side pots) can be missing from one run; the log lists what was
+shot. Stills are `NN-stage.board.png`, `.board-720.png`, `.phone.png` and
+`.host.png`; films are contact sheets as in the tour. The log notes how full the All in plaque is partway through its hold, since a still is too slow to catch it. About six minutes.
+
+Sound, haptics and feel under a thumb are not captured, and a film samples a
+few frames a second.
 
 ## tools/qa/link.ts
 

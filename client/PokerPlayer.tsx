@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import type { PokerFlick, PokerInput, ReactKind } from '../shared/protocol.ts'
+import type { PokerFlick, PokerInput, PokerShared, ReactKind, State } from '../shared/protocol.ts'
 import { REACT_LABEL } from '../shared/protocol.ts'
 import { mulberry32 } from '../shared/random.ts'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { nextBowSequence } from './bow-control.ts'
-import { FeltArc, FeltMark, PlayingCard, ShotRing, cardName, fitFlight, reducedMotion, usePokerCues } from './PokerParts.tsx'
-import { classifyGesture, dealTimes, lie, peekTip, raiseStops, showsRight, GESTURE, PEEK, type Point, type TracePoint } from './poker.ts'
+import { FeltArc, FeltMark, PlayingCard, ShotRing, cardName, fitFlight, reducedMotion, useMoment, usePokerCues } from './PokerParts.tsx'
+import { classifyGesture, dealTimes, feedLine, lastAction, lie, oddsShown, peekTip, phonePlate, potInPlay, raiseStops, showsRight, stackShown, GESTURE, ODDS_HOLD, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
 import { contacts, pitch, simplifyFrames } from './toss.ts'
 import { play } from './sound.ts'
 import { PokerPeekRenderer } from './poker-peek-renderer.ts'
 import { bendProfile } from './poker-bend.ts'
 import { Lamp } from './PlayerBar.tsx'
 import { colorForPlayer, ordinal, playerName } from './ui.ts'
+import { useSecondsLeft } from './useSocket.ts'
+import { haptic } from './haptics.ts'
+import { CountUp } from './fx.tsx'
 
 const AUTO_NOTE_MS = 2_000
 const REACTS = Object.keys(REACT_LABEL) as ReactKind[]
@@ -49,6 +52,93 @@ function StreetCard({ card, hand, index, fresh, mark }: { card: string; hand: nu
   return <span class={`poker-phone__slot ${fresh ? 'fx-fade' : ''}`} style={{ gridColumn: index + 1, rotate: `${lie(2, hand, 'b', index)}deg` }}>
     <PlayingCard card={card} up={up} class={mark} />
   </span>
+}
+function Plate({ plate, odds }: { plate: PhonePlate; odds: number | null }) {
+  if (plate.kind === 'out') return <p class="poker-plate poker-plate--out fx-rubber-stamp" role="status">{plate.place ? `Out in ${ordinal(plate.place)}` : 'Out'}</p>
+  if (plate.kind === 'win') return <p class="poker-plate poker-plate--win fx-pop" role="status">
+    <b class="poker-plate__amount">+{plate.amount.toLocaleString()}</b>{plate.hand && <span> · {plate.hand}</span>}
+  </p>
+  return <div class="poker-plate poker-plate--all-in fx-pop" role="status">
+    <p class="poker-plate__line"><span>All in</span>{plate.amount > 0 && <b class="poker-plate__amount">{plate.amount.toLocaleString()}</b>}</p>
+    {odds !== null && <p class="poker-plate__odds" aria-label={`${Math.round(odds * 100)}% to win`}>
+      <span class="poker-plate__bar" style={{ '--p': odds }} /><span class="readout">{Math.round(odds * 100)}%</span>
+    </p>}
+  </div>
+}
+function LastSeconds({ until, now }: { until: number; now: () => number }) {
+  const seconds = useSecondsLeft(until, now)
+  const live = seconds >= 1 && seconds <= 5
+  useEffect(() => { if (live) haptic('press') }, [seconds])
+  return live ? <p class="poker-phone__seconds readout" aria-hidden="true">{seconds}</p> : null
+}
+const HOLD_MS = 600
+const HOLD_HINT_MS = 1_600
+const HOLD_RAMP = [[0, 'refuse'], [HOLD_MS / 3, 'pick'], [(HOLD_MS * 2) / 3, 'press']] as const
+function HoldPlaque({ disabled, onHold, onTap }: { disabled: boolean; onHold: () => void; onTap: () => void }) {
+  const fill = useRef<HTMLSpanElement>(null)
+  const run = useRef<Animation | null>(null)
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const from = useRef<number | null>(null)
+  const clear = () => { timers.current.forEach(clearTimeout); timers.current = [] }
+  const reset = () => { run.current?.cancel(); run.current = null; fill.current?.style.removeProperty('transform') }
+  useEffect(() => { if (disabled) { clear(); from.current = null; reset() } }, [disabled])
+  useEffect(() => () => { clear(); reset() }, [])
+  const press = () => {
+    if (disabled || from.current !== null) return
+    from.current = performance.now()
+    reset()
+    if (reducedMotion()) fill.current!.style.transform = 'scaleX(1)'
+    else run.current = fill.current!.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: HOLD_MS, easing: 'linear', fill: 'forwards' })
+    timers.current = [...HOLD_RAMP.map(([at, name]) => setTimeout(() => haptic(name), at)), setTimeout(() => { from.current = null; onHold() }, HOLD_MS)]
+  }
+  const release = () => {
+    if (from.current === null) return
+    const short = performance.now() - from.current < HOLD_MS / 2
+    from.current = null
+    clear()
+    navigator.vibrate?.(0)
+    if (run.current) { run.current.playbackRate = -3; run.current.onfinish = reset } else reset()
+    if (short) onTap()
+  }
+  const key = (e: KeyboardEvent) => e.key === ' ' || e.key === 'Enter'
+  return <button class="poker-plaque poker-plaque--hold" disabled={disabled} aria-label="All in, press and hold"
+    onPointerDown={(e) => { (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId); press() }}
+    onPointerUp={release} onPointerLeave={release} onPointerCancel={release} onBlur={release}
+    onKeyDown={(e) => { if (!key(e)) return; e.preventDefault(); if (!e.repeat) press() }}
+    onKeyUp={(e) => { if (key(e)) release() }}
+    onContextMenu={(e) => e.preventDefault()}>
+    <span ref={fill} class="poker-plaque__fill" aria-hidden="true" /><span class="poker-plaque__label">All in</span>
+  </button>
+}
+const LAMP_LOW = 0.7
+function RailView({ state, poker, moment, odds, hand, seenStreet, place }: {
+  state: State; poker: PokerShared; moment: PokerMoment; odds: Record<string, number> | null; hand: number; seenStreet: number; place: number | null
+}) {
+  const five = new Set(moment.at === 'showdown' ? [] : poker.showdown?.[0]?.five ?? [])
+  const pot = potInPlay(poker)
+  const last = lastAction(poker, moment)
+  const chances = moment.at === 'runout' ? odds : null
+  return <div class="poker-watch fx-fade">
+    <ul class="poker-watch__seats" style={{ '--cols': Math.min(3, poker.seats.length) }}>
+      {poker.seats.map((seat) => {
+        const chance = chances?.[seat.player]
+        return <li key={seat.player} style={{ '--id': colorForPlayer(state, seat.player) }}
+          class={`poker-watch__seat ${seat.folded && !seat.busted ? 'is-folded' : ''} ${seat.busted ? 'is-out' : ''} ${poker.actor === seat.player ? 'is-acting' : ''}`}>
+          <span class="poker-watch__name">{playerName(state, seat.player)}</span>
+          {seat.busted ? <span class="poker-watch__place">{seat.place ? ordinal(seat.place) : 'Out'}</span>
+            : <span class="poker-watch__stack readout">{stackShown(poker, moment, seat.player).toLocaleString()}</span>}
+          {chance !== undefined && <span class="poker-watch__odds" aria-label={`${Math.round(chance * 100)}% to win`}>
+            <span class="poker-plate__bar" style={{ '--p': chance }} /><span class="readout">{Math.round(chance * 100)}%</span>
+          </span>}
+        </li>
+      })}
+    </ul>
+    <div class="poker-phone__board">{poker.board.map((card, i) => <StreetCard key={`${hand}-${i}`} card={card} hand={hand} index={i} fresh={i >= seenStreet}
+      mark={five.size ? (five.has(card) ? 'poker-card--win' : 'poker-card--dim') : ''} />)}</div>
+    <span key={pot} class="poker-bump"><FeltMark text={`Pot ${pot.toLocaleString()}`} class="poker-phone__small" /></span>
+    <p class="poker-watch__said">{last ? feedLine(last, (id) => playerName(state, id)) : ' '}</p>
+    {place !== null && <p class="poker-plate poker-plate--out poker-plate--set">Out in {ordinal(place)}</p>}
+  </div>
 }
 const FLY_MAX_MS = 600
 const FLIP_MS = 420
@@ -133,6 +223,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const [peekCanvas, setPeekCanvas] = useState<HTMLCanvasElement | null>(null)
   const peekRenderer = useRef<PokerPeekRenderer | null>(null)
   const peekLine = useRef<SVGSVGElement | null>(null)
+  const ghost = useRef<HTMLSpanElement | null>(null)
   const placeLine = useCallback(() => {
     const node = hole.current
     const line = peekLine.current
@@ -146,8 +237,12 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
       low = Math.max(low, card.offsetTop + h / 2 + Math.abs((w / 2) * Math.sin(a)) + Math.abs((h / 2) * Math.cos(a)))
     })
     line.style.top = `${node.offsetTop + low - PEEK.line * w}px`
+    ghost.current?.style.setProperty('top', line.style.top)
   }, [])
   const lineRef = useCallback((el: SVGSVGElement | null) => { peekLine.current = el; placeLine() }, [placeLine])
+  const ghostRef = useCallback((el: HTMLSpanElement | null) => { ghost.current = el; placeLine() }, [placeLine])
+  const [peeked, setPeeked] = useState<string | null>(null)
+  const [pending, setPending] = useState<number | null>(null)
   useEffect(() => {
     addEventListener('resize', placeLine)
     return () => removeEventListener('resize', placeLine)
@@ -159,12 +254,45 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const [lastFold, setLastFold] = useState<{ hand: number; auto: boolean } | null>(null)
   const streetSeen = useRef<{ hand: number; count: number } | null>(null)
   const noteTimer = useRef<ReturnType<typeof setTimeout>>()
+  const [hint, setHint] = useState(0)
+  useEffect(() => {
+    if (!hint) return
+    const timer = setTimeout(() => setHint(0), HOLD_HINT_MS)
+    return () => clearTimeout(timer)
+  }, [hint])
 
   const deal = useRef<{ hand: number; dealing: boolean } | null>(null)
   if (poker && deal.current?.hand !== poker.handNo) deal.current = { hand: poker.handNo, dealing: !!deal.current || poker.phase === 'deal' }
 
   const myTurn = !!poker?.legal
   const hand = poker?.handNo ?? 0
+  const moment = useMoment(poker, now)
+  const plate = poker && moment ? phonePlate(poker, moment, me) : null
+  const plateKey = plate ? (plate.kind === 'out' ? 'out' : `${plate.kind}:${hand}`) : ''
+  useEffect(() => { if (plate) haptic(plate.kind === 'win' ? 'award' : plate.kind === 'allIn' ? 'verdict' : 'out') }, [plateKey])
+  const streetBase = useRef<{ hand: number; count: number } | null>(null)
+  if (poker && streetBase.current?.hand !== hand) streetBase.current = { hand, count: poker.board.length }
+  const [landed, setLanded] = useState({ hand: 0, count: 0 })
+  const boardCount = poker?.board.length ?? 0
+  useEffect(() => {
+    const timer = setTimeout(() => setLanded({ hand, count: boardCount }), reducedMotion() ? 0 : boardCount === 3 ? ODDS_HOLD.flopMs : ODDS_HOLD.streetMs)
+    return () => clearTimeout(timer)
+  }, [hand, boardCount])
+  const turned = Math.max(streetBase.current?.count ?? 0, landed.hand === hand ? landed.count : 0)
+  const clockUntil = poker?.legal ? poker.actBy : null
+  const lamp = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const node = lamp.current
+    if (!node || clockUntil === null || reducedMotion()) return
+    const remaining = Math.max(0, clockUntil - now())
+    const share = Math.min(1, remaining / (session.options.shotSec * 1000))
+    const run = node.animate([{ filter: `opacity(${share})`, transform: `scale(${LAMP_LOW + (1 - LAMP_LOW) * share})` }, { filter: 'opacity(0)', transform: `scale(${LAMP_LOW})` }],
+      { duration: remaining, easing: 'linear', fill: 'forwards' })
+    return () => run.cancel()
+  }, [clockUntil])
+  const oddsSeen = useRef<OddsSeen | null>(null)
+  const odds = poker ? oddsShown(oddsSeen.current, poker, turned) : null
+  if (odds) oddsSeen.current = odds.seen
   const flying = thrown === hand && retired !== hand
   useEffect(() => { setSheet(false); setNote(null) }, [hand])
   const stopPeel = useCallback(() => {
@@ -229,7 +357,9 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
     return () => { live = false }
   }, [hand])
   useEffect(() => { if (myTurn) navigator.vibrate?.(60) }, [myTurn, hand, poker?.street])
-  useEffect(() => { if (!myTurn) setSheet(false) }, [myTurn])
+  useEffect(() => { if (!myTurn) setSheet(false); lastTap.current = null }, [myTurn])
+  useEffect(() => { if (!poker?.legal) setPending(null) }, [poker?.legal])
+  useEffect(() => { if (ack?.seq === pending && ack.status === 'refused') setPending(null) }, [ack])
   useEffect(() => {
     if (ack && ack.seq === reactSeq.current && ack.status === 'refused') { play('poker-nope'); setReactRefused((n) => n + 1) }
   }, [ack])
@@ -250,7 +380,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
 
   if (session.phase === 'results') {
     const place = session.results?.find((row) => row.playerId === me)?.place
-    return <main class="player poker-phone felt felt--phone"><div class="felt__lamp felt__lamp--phone" />
+    return <main class="player poker-phone felt felt--phone"><div class="felt__lamp felt__lamp--phone" aria-hidden="true" />
       <header class="poker-phone__top">{name}</header>
       <section class="poker-phone__still">
         <FeltMark text={place ? `${ordinal(place)} place` : 'Game over'} class="poker-phone__big" />
@@ -258,10 +388,10 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
       </section>
     </main>
   }
-  if (!poker) return <main class="player poker-phone felt felt--phone"><div class="felt__lamp felt__lamp--phone" />
+  if (!poker) return <main class="player poker-phone felt felt--phone"><div class="felt__lamp felt__lamp--phone" aria-hidden="true" />
     <header class="poker-phone__top">{name}</header>
     <section class="poker-phone__still">
-      <FeltMark text={frame?.role === 'spectator' ? 'Watching this game' : 'Shuffling up'} class="poker-phone__small" />
+      <FeltMark text="Shuffling up" class="poker-phone__small" />
     </section>
   </main>
 
@@ -273,14 +403,15 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const mine = poker.seats.find((seat) => seat.player === me)
   const legal = poker.legal
   const actorName = poker.actor ? playerName(state, poker.actor) : null
-  const pot = poker.pots.reduce((a, b) => a + b, 0) + poker.seats.reduce((a, seat) => a + seat.bet, 0)
+  const pot = potInPlay(poker)
+  const stack = stackShown(poker, moment!, me)
   const reactions = <div key={reactRefused} class={`poker-tokens ${reactRefused ? 'fx-shake' : ''}`}>
     {REACTS.map((kind) => <button key={kind} class="poker-token" onClick={() => { play('poker-react'); reactSeq.current = input({ kind: 'react', react: kind }) }}>{REACT_LABEL[kind]}</button>)}
   </div>
   const top = <header class="poker-phone__top">
     {name}
     <p class="poker-phone__money">
-      <span>Stack <b>{(mine?.stack ?? 0).toLocaleString()}</b></span>
+      {mine && <span>Stack <b>{plate?.kind === 'win' ? <CountUp key={hand} from={stack - plate.amount} to={stack} /> : stack.toLocaleString()}</b></span>}
       <span>Pot <b>{pot.toLocaleString()}</b></span>
     </p>
     {legal && poker.actBy && <ShotRing until={poker.actBy} total={session.options.shotSec * 1000} now={now} tick />}
@@ -288,12 +419,10 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
 
   const inHand = !!poker.hole && !!mine && !mine.folded
   const clocked = lastFold?.hand === poker.handNo && lastFold.auto
-  const outLine = poker.place !== null ? `Out · you finished ${ordinal(poker.place)}`
-    : !inHand && mine?.folded ? `${clocked ? 'Folded by the clock' : 'Folded'}\nnext hand after this one` : null
+  const railing = !mine || poker.place !== null || (!inHand && mine.folded)
+  const outLine = poker.place === null && !inHand && mine?.folded ? `${clocked ? 'Folded by the clock' : 'Folded'}\nnext hand after this one` : null
   if (streetSeen.current?.hand !== poker.handNo) streetSeen.current = { hand: poker.handNo, count: poker.board.length }
   const seenStreet = streetSeen.current.count
-  const swept = poker.pots.reduce((a, b) => a + b, 0)
-  const five = new Set(poker.showdown?.[0]?.five ?? [])
   streetSeen.current.count = poker.board.length
   const point = (e: PointerEvent): TracePoint => ({ x: e.clientX, y: e.clientY, t: e.timeStamp })
   const down = (e: PointerEvent) => {
@@ -316,6 +445,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const startPeel = (x: number, y: number) => {
     const cards = holeCards()
     if (cards.length !== 2) return
+    setPeeked(session.matchId)
     hole.current!.style.removeProperty('transition')
     hole.current!.style.removeProperty('transform')
     cancelAnimationFrame(peel.current?.raf ?? 0)
@@ -444,7 +574,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   }
 
   const waiting = actorName ? `${actorName} to act` : ''
-  const topLine = inHand ? 'Flick here to fold' : ''
+  const topLine = inHand && !plate ? 'Flick here to fold' : ''
   const tapLine = !inHand ? waiting : !legal ? waiting : legal.canCheck ? 'Double tap to check' : `Double tap to call ${legal.call.toLocaleString()}`
   const highBet = Math.max(0, ...poker.seats.map((seat) => seat.bet))
   const unopened = poker.street === 'preflop' && highBet <= poker.bb
@@ -458,17 +588,17 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const confirmRaise = () => {
     if (!legal) return
     play('poker-chips')
-    input(raiseTo >= legal.maxTo ? { kind: 'allIn' } : { kind: 'raise', to: raiseTo })
+    setPending(input(raiseTo >= legal.maxTo ? { kind: 'allIn' } : { kind: 'raise', to: raiseTo }))
     setSheet(false)
   }
   const dealing = deal.current?.dealing ?? false
   const [first, second] = dealTimes(poker.seats, hand).get(poker.seats.indexOf(mine!)) ?? [0, 0]
 
   return <main class={`player poker-phone felt felt--phone ${legal ? 'poker-phone--turn' : ''}`}>
-    <div class="felt__lamp felt__lamp--phone" />
+    <div ref={lamp} class="felt__lamp felt__lamp--phone" aria-hidden="true" />
     {top}
-    <section class="poker-phone__table" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      <FeltArc text={topLine} bow="up" class={legal && inHand ? '' : 'felt-arc--dim'} />
+    <section class={`poker-phone__table ${railing && !flying ? 'poker-phone__table--rail' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      {!(railing && !flying) && <FeltArc text={topLine} bow="up" class={legal && inHand && !legal.canCheck ? '' : 'felt-arc--dim'} />}
       <div class="poker-phone__spot">
         {((inHand && retired !== hand) || flying) && poker.hole && <div
           key={hand}
@@ -485,22 +615,23 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
           <line class="felt-line__shade" x1="0" y1="3.5" x2="100" y2="3.5" />
           <line class="felt-line__sheen" x1="0" y1="3" x2="100" y2="3" />
         </svg>}
-        {outLine && !flying && <div class="poker-phone__street fx-fade">
-          <div class="poker-phone__board">{poker.board.map((card, i) => <StreetCard key={`${hand}-${i}`} card={card} hand={hand} index={i} fresh={i >= seenStreet}
-            mark={five.size ? (five.has(card) ? 'poker-card--win' : 'poker-card--dim') : ''} />)}</div>
-          {swept > 0 && <span key={swept} class="poker-bump"><FeltMark text={`Pot ${swept.toLocaleString()}`} class="poker-phone__small" /></span>}
-        </div>}
+        {inHand && !shown && hand === 1 && peeked !== session.matchId && <span ref={ghostRef} class="poker-peek-ghost fx-bob" aria-hidden="true">
+          <svg viewBox="0 0 40 64"><path d="M12 14 20 6 28 14" /><circle cx="20" cy="42" r="15" /></svg>
+        </span>}
+        {railing && !flying && <RailView state={state} poker={poker} moment={moment!} odds={odds?.odds ?? null} hand={hand} seenStreet={seenStreet} place={poker.place} />}
+        {plate && !(railing && plate.kind === 'out') && <Plate key={plate.kind} plate={plate} odds={plate.kind === 'allIn' && moment?.at === 'runout' ? odds?.odds?.[me] ?? null : null} />}
+        {clockUntil !== null && <LastSeconds until={clockUntil} now={now} />}
         {note && <p class="poker-phone__note fx-shake">{note}</p>}
       </div>
-      {outLine ? <div class="poker-phone__foot"><FeltMark text={outLine} class={`poker-phone__out ${poker.place !== null ? 'fx-rubber-stamp' : 'fx-fade'}`} /></div> : <div class="poker-phone__foot">
+      {railing ? <div class="poker-phone__foot">{outLine && <FeltMark text={outLine} class="poker-phone__out fx-fade" />}</div> : <div class="poker-phone__foot">
         <div class={`poker-call ${facing > 0 ? '' : 'is-off'}`} aria-hidden={facing > 0 ? undefined : true}>
           <FeltArc class="poker-call__arc" text={`Call ${facing.toLocaleString()} · win ${(pot + facing).toLocaleString()}`} bow="down" bend={36} />
-          <div class="poker-call__meters"><Meters ofPot={facing / Math.max(1, pot - facing)} cost={facing} stack={mine?.stack ?? 0} /></div>
+          <div class="poker-call__meters" data-overlap><Meters ofPot={facing / Math.max(1, pot - facing)} cost={facing} stack={mine?.stack ?? 0} /></div>
         </div>
         <FeltArc text={tapLine} bow="down" class={legal ? '' : 'felt-arc--dim'} />
       </div>}
     </section>
-    {reactions}
+    {mine && reactions}
     {sheet && legal && <div class="poker-rail poker-rail--sheet">
           <p class="poker-sheet__amount">
             <span key={stops[stop]?.label} class="poker-bump">{stops[stop]?.label}</span>
@@ -521,10 +652,11 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
           </div>
         </div>}
     <div class="poker-rail">
-      <div class={`poker-rail__row ${outLine ? 'is-off' : ''}`} aria-hidden={outLine ? true : undefined}>
+      {hint > 0 && <p key={hint} class="poker-rail__hint fx-fade" role="status">Hold to go all in</p>}
+      <div class={`poker-rail__row poker-rail__row--three ${railing ? 'is-off' : ''}`} aria-hidden={railing ? true : undefined} inert={pending !== null}>
         <button class="poker-plaque" disabled={!legal?.canRaise} onClick={openSheet}>{highBet > 0 ? 'Raise' : 'Bet'}</button>
-        <button class="poker-plaque" disabled={!legal?.canAllIn} onClick={() => { play('poker-chips'); input({ kind: 'allIn' }) }}>All in</button>
-        {poker.canShow && <button class="poker-plaque poker-plaque--go fx-pop" onClick={() => { play('poker-flip'); input({ kind: 'show' }) }}>Show</button>}
+        <HoldPlaque disabled={!legal?.canAllIn} onHold={() => { play('poker-chips'); input({ kind: 'allIn' }) }} onTap={() => setHint((n) => n + 1)} />
+        {poker.canShow ? <button class="poker-plaque poker-plaque--go fx-pop" onClick={() => { play('poker-flip'); input({ kind: 'show' }) }}>Show</button> : <span aria-hidden="true" />}
       </div>
     </div>
   </main>

@@ -249,14 +249,15 @@ function duck(depth: number, from: number, to: number): void {
   gain.setTargetAtTime(1, ducked, DUCK_BACK)
 }
 
-export function play(cue: Cue, { rateScale = 1, offsetMs = 0, recipe }: PlayOpts = {}): void {
+export function play(cue: Cue, { rateScale = 1, offsetMs = 0, recipe }: PlayOpts = {}): () => void {
   const r = recipe ?? dialled?.[cue] ?? recipeFor(cue)
-  if (!r || cold()) return
-  playRecipe(r, rateScale, offsetMs)
+  if (!r || cold()) return () => {}
+  const stop = playRecipe(r, rateScale, offsetMs)
   const depth = duckOf(cue)
-  if (depth === 1) return
+  if (depth === 1) return stop
   const from = unlock().currentTime + Math.max(0, offsetMs) / 1000
   duck(depth, from, from + span(r) / 1000 / Math.max(0.05, rateScale))
+  return stop
 }
 
 export function markGap(scope?: Element): number {
