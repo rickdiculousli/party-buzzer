@@ -47,6 +47,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   const place = setlistPosition(state) ?? 'Sketch'
   const seen = useRef({ turn: '', seq: 0 })
   const drawn = useRef({ turn: '', seq: 0 })
+  const signedTurn = useRef('')
 
   if (session.phase === 'results') {
     const totals = Object.fromEntries((session.results ?? []).map((r) => [r.playerId, r.points]))
@@ -98,8 +99,8 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   const late = !!sketch.word && drawn.current.turn === turnKey && newest > drawn.current.seq
   const drawMs = (session.options.drawSec ?? 80) * 1000
   const resting = drawing && sketch.endsAt - sketch.serverTime > drawMs / 3
-  const empty = !strokes.length && !sketch.live?.length
-  const unsigned = drawing && empty
+  if (!choosing && (strokes.length || sketch.live?.length)) signedTurn.current = turnKey
+  const signed = signedTurn.current === turnKey
   const mood = sketch.word ? `is-${tone}${late ? ' is-late' : ''}` : choosing || over ? 'is-idle' : resting ? 'is-rest' : ''
 
   return <Wall
@@ -109,14 +110,14 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
     tint={colorOf(sketch.drawer)}
     join={join}
     head={<>
-      {(drawing || sketch.word) && <p class={unsigned ? 'sketch-who is-gone' : 'sketch-who'} aria-hidden={unsigned}>{drawer} {sketch.word ? 'drew' : 'draws'}</p>}
+      {(drawing || (sketch.word && signed && tone !== 'pass')) && <p class={signed ? 'sketch-who' : 'sketch-who is-gone'} aria-hidden={!signed}>{drawer} {sketch.word ? 'drew' : 'draws'}</p>}
       {drawing && <Blanks text={sketch.blanks} />}
       {choosing && <p class="sketch-wait">Choosing a word <span class="sketch-wait__n readout" data-review-id="sketch:clock">{secondsLeft(sketch.endsAt, sketch.serverTime)}</span></p>}
       {drawing && <SketchClock endsAt={sketch.endsAt} serverTime={sketch.serverTime} live />}
     </>}
     easel={<>
       <SketchInk strokes={strokes} live={sketch.live} />
-      {(choosing || drawing) && <p key={turnKey} class={empty ? 'sketch-easel__who sketch-name' : 'sketch-easel__who sketch-name is-gone'} style={{ '--chars': [...drawerName].length }} aria-hidden={!empty}>
+      {(choosing || drawing) && <p key={turnKey} class={signed ? 'sketch-easel__who sketch-name is-gone' : 'sketch-easel__who sketch-name'} style={{ '--chars': [...drawerName].length }} aria-hidden={signed}>
         <span class="sketch-easel__name fx-rise">{drawerName}</span>
       </p>}
       {drawing && newest > seen.current.seq && <span key={newest} class="sketch-easel__pulse fx-fade fx-fade--out" aria-hidden="true" />}

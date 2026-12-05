@@ -1428,7 +1428,10 @@ the match ("Next up") is another layout, with the night's standings beside it
   empty. At the first stroke the canvas name fades and "EVE draws" comes up in
   the head row's left slot in the same instant and over the same time
   (`.sketch-who`, `.is-gone` on whichever is out); under reduced motion it is
-  a cut.
+  a cut. The move happens once a turn: clearing the canvas later does not
+  bring the canvas name back. At the reveal the head slot says "EVE drew"
+  only when something was drawn and the drawer did not pass, since a pass
+  names the drawer on the band.
 - **Got-it rail** (`SketchGot`, `.sketch-plate`). Each right guess stamps in a
   plate (`fx-rubber-stamp`) on an opaque `--raise` ground with a brass edge,
   one line: the place, the name in its identity colour, the time as a grey
