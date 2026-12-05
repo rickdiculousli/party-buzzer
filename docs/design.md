@@ -1212,6 +1212,15 @@ one right edge.
 | `climb` | Rows slide to their new places, the one landing highest landing last; each row that moved shows ▲n or ▼n; `climb` plays once |
 | `call` | One call directly above the top row. A new sole leader: "New leader" over the name at hero scale in its colour, under the gold light, with a small confetti burst and `leader`. A tie at the top: "Tied at the top" over the names, gold, `leader` only when the tie is new. A climb of two or more ("Cy climbs to 2nd") or the plain state ("Ada leads by 400") is one `--t-xl` line under the show light, no cue. Every row the call does not name dims |
 
+**Light** (§1, "The light lands on its object"). The beat marks its object for
+the rig (`data-rig-target`, §4 "The rig"): the top row until the call, then
+the call, so the beams end on whatever occupies the band under them and never
+on the empty band. A row's name and score are full chalk (`is-lit`) only on
+the top row before the call, on a row while its score counts, and on the rows
+the call names; every other row's stand at 60% (`--beat-unlit`). The call
+takes the gold light as a soft bloom behind its words, with no panel edge, and
+"After Tug of war" fades as a leader or tie call lands directly under it.
+
 A block that paid nothing plays `rows` then `call` only, and its call names
 the match's winner over "Standings unchanged". About 1.3 s before the beat
 ends the rows leave bottom to top, the call stands alone, and the next moment
@@ -1357,6 +1366,9 @@ and the Poker table centre on it); the foot is last. The stakes chip is the
 only brass on the wall, plates carry colour with less light than the name,
 and the running order is the quietest thing: small, unlit, above the name.
 Nothing off the path moves or shines: the join code is small and dim (Board, §7).
+The name is the rig's object (`data-rig-target`; §1, "The light lands on its
+object"), and it alone is at full strength: the goal, the foot and the
+sidebar's names and scores stand at about 60% chalk while the card is up.
 
 **Entrance.** Three beats when the card's block changes: the name lands first,
 whole and on the axis (`fx-zoom`, from `--title-name-at`), while the running
@@ -1903,7 +1915,9 @@ first and the server is https. From the first block's title card on it sits
 small in a corner at 45% (`.board__qr.is-dim`) and does not pulse, on the quiz
 wall and on every minigame's board: a white square is the brightest thing in
 any frame it is in, and a late phone still scans it. The finale's code, which
-points at the recap, is small and at full strength. The standings win the sidebar: a
+points at the recap, is small and at full strength. The full-size code is the
+lobby's object for the rig (`data-rig-target`); the finale marks the place
+being called. The standings win the sidebar: a
 long lobby roster shrinks the code, never the list.
 Between questions it is still there for latecomers, just not eating the wall.
 A minigame board places the same small code (`JoinCode`) inside its own layout,

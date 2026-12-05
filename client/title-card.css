@@ -37,7 +37,7 @@
   padding: 0.3em 0.7em;
   border: 1px solid var(--rule);
   border-radius: var(--r-sm);
-  color: color-mix(in oklab, var(--chalk) 70%, transparent);
+  color: color-mix(in oklab, var(--chalk) 45%, transparent);
   white-space: nowrap;
 }
 .title-running > li + li::before {
@@ -53,8 +53,8 @@
 .title-running__block.is-done { color: var(--dim); opacity: 0.6; }
 .title-running__block.is-now {
   flex-shrink: 0;
-  border-color: color-mix(in oklab, var(--chalk) 60%, transparent);
-  color: var(--chalk);
+  border-color: color-mix(in oklab, var(--chalk) 45%, transparent);
+  color: color-mix(in oklab, var(--chalk) 65%, transparent);
   font-weight: 600;
 }
 .title-running__more { flex-shrink: 0; border-style: dashed; color: var(--dim); }
@@ -97,8 +97,7 @@
   font-weight: 500;
   letter-spacing: 0.03em;
   line-height: 1.1;
-  color: var(--chalk);
-  opacity: 0.85;
+  color: color-mix(in oklab, var(--chalk) 62%, transparent);
   text-wrap: balance;
 }
 .board .title-card__stakes {
@@ -211,7 +210,7 @@
   line-height: 1.15;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: color-mix(in oklab, var(--chalk) 80%, transparent);
+  color: color-mix(in oklab, var(--chalk) 60%, transparent);
 }
 .title-card__count { color: var(--tungsten); font-weight: 800; }
 .title-card__tally { font-size: 1.25em; }
@@ -224,3 +223,6 @@
 .title-card.is-entering :is(.title-cast__side, .title-cast__vs) { animation-delay: var(--title-cast-at); }
 .title-card.is-entering .title-cast__seat { animation-delay: calc(var(--title-cast-at) + var(--out, var(--i)) * var(--title-cast-step)); }
 .title-card.is-entering .title-card__waits { animation-delay: calc(var(--title-cast-at) + var(--cast-n) * var(--title-cast-step)); }
+
+.board:has(.title-card) .board__side .row__label,
+.board:has(.title-card) .board__side .row:not(.is-top) .row__score { color: color-mix(in oklab, var(--chalk) 60%, transparent); }
