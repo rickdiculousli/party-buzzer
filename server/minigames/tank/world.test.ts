@@ -241,9 +241,18 @@ test('a kill reaches the board frame once, with its scorer, place and points', (
   world.tanks[1].hp = 5
   pullGun(world)
   while (world.tanks[1].deadUntilMs === null) stepTank(world)
-  assert.deepEqual((tank.boardFrame(world, (ms) => ms) as { kills: unknown }).kills, [{ victim: 'crew-1', by: 'crew-0', position: { x: 1000, y: 450 }, points: world.config.killPoints }])
+  assert.deepEqual((tank.boardFrame(world, (ms) => ms) as { kills: unknown }).kills, [{ victim: 'crew-1', by: 'crew-0', position: { x: 1000, y: 450 }, points: 5 + world.config.killPoints }])
   tank.afterFrame!(world)
   assert.deepEqual((tank.boardFrame(world, (ms) => ms) as { kills: unknown }).kills, [])
+})
+
+test('a killing shell is one kill whose points are everything that shot gained on its victim', () => {
+  const world = open([DG, YZ], [{ x: 800, y: 450 }, { x: 1300, y: 450 }])
+  world.tanks[1].hp = 20
+  cannon(world)
+  while (world.tanks[1].deadUntilMs === null && world.nowMs < 2_500) stepTank(world)
+  assert.equal(world.tanks[0].score, 20 + world.config.killPoints)
+  assert.deepEqual(world.kills.map(({ victim, by, points }) => ({ victim, by, points })), [{ victim: 'crew-1', by: 'crew-0', points: world.tanks[0].score }])
 })
 
 test('a tank that destroys itself is its own scorer for no points', () => {

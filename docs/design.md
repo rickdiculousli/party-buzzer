@@ -2390,20 +2390,22 @@ of light and the plate. Each board event is drawn where it happened:
   mark. A machine-gun round lands as a small spark, without a pool.
 - **A kill.** A larger burst of sparks opens from the wreck, a ring of light
   in the scorer's driver colour opens once from just outside the wreck's base
-  ring, so the wreck never wears the scorer's colour, and a stamp (`+50`) in that colour
-  pops above it (below it near the top rim), holds, rises and fades. About
+  ring, so the wreck never wears the scorer's colour, and a stamp in that colour
+  with the killing shot's whole gain from that tank, its damage and the kill's
+  points (`+80` for a 30-point hit that kills), pops above it (below it near the top rim), holds, rises and fades. About
   150 ms later a soft line in the scorer's driver colour, with no bright core
   and no head, grows from just outside the wreck's ring, clear of the stamp,
   to the bottom edge of their plate and lands within about 450 ms of the
-  kill. The line carries exactly the stamp's points: the killing shot's
-  damage reaches the plate at once, and while the line travels the plate
-  shows the score less the points still in the air. In the frame the line
+  kill. The line carries exactly the stamp's points: while it travels the
+  plate shows the score less the points still in the air, so one shot moves
+  the plate once, by the stamp's number. In the frame the line
   lands the plate takes those points, squashes and, if that puts the crew on
   top, lights; the line then draws in after itself into the plate. A line
   whose crew is not on top still delivers the score. Two kills by one crew
   run two lines, each bringing its own points. A tank that destroys itself
   gets the burst and the wreck, no stamp or line.
-- **Damage.** Points for damage reach the plate with the brass tint alone.
+- **Damage.** Points for a hit that does not kill reach the plate with the
+  brass tint alone.
 - **The ending.** The table stays, the lamp low and the tanks gone. Over the
   middle the call names the winning crew in their colours with "win" in chalk
   ("Rex & Ivy win", "Ivo wins" for a solo tank); a shared top score is "Draw"

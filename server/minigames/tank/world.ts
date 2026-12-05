@@ -169,7 +169,7 @@ function damage(world: TankWorld, shooter: Tank, victim: Tank, amount: number): 
   victim.deadUntilMs = world.nowMs + world.config.respawnMs
   const points = shooter === victim ? 0 : world.config.killPoints
   shooter.score += points
-  world.kills.push({ victim: victim.id, by: shooter.id, position: { ...victim.position }, points })
+  world.kills.push({ victim: victim.id, by: shooter.id, position: { ...victim.position }, points: points ? dealt + points : 0 })
 }
 
 function explode(world: TankWorld, at: Vec2, shot: Projectile, direct: Tank | undefined): void {
