@@ -1880,11 +1880,12 @@ opening to ending, each step with one subject:
   While a bill is up the lockout chips stand down, since the middle or the
   strip's cast already marks who is out.
 - The rebound comes in two steps, because a miss is a call and the rebound is
-  play resuming. Once the miss has had its dwell the pair returns, the misser
-  dim and unlit with their beam cut (the misser's seat drops `data-rig-target`, so the
-  rig aims at the survivor alone, and fades up plainly to that struck look,
-  with no slam or glow, as the survivor lands), the survivor at the seated
-  level while the red clears. `REBOUND_HOLD_MS` later (`client/useReveal.ts`)
+  play resuming. Once the miss has had its dwell the pair returns in place:
+  both names fade up where they stood, with no charge from the edges and no
+  dust, since the pair is already seated. The misser is dim and unlit with
+  their beam cut (the misser's seat drops `data-rig-target`, so the rig aims
+  at the survivor alone); the survivor stands at the seated level while the
+  red clears. `REBOUND_HOLD_MS` later (`client/useReveal.ts`)
   the survivor's beam, pool and name rise to full as on an arm, and the
   strip's line turns over to "Rebound: Rick may buzz". The server opens the
   rebound at once: the Open chip stays lit through the hold, and a press in

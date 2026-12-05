@@ -144,18 +144,19 @@ function Cannons() {
 }
 
 export function FaceOff({ pair, colorOf }: { pair: [Cast, Cast]; colorOf: (id: string) => string | undefined }) {
+  const [back] = useState(pair.some((p) => p.out))
   return (
-    <p class="board__faceoff" data-review-id="board:faceoff" style={{ '--len': pair[0].name.length + pair[1].name.length }}>
-      <Charger key={pair[0].id} who={pair[0]} color={colorOf(pair[0].id)} from={-1} />
+    <p class={`board__faceoff${back ? ' is-back' : ''}`} data-review-id="board:faceoff" style={{ '--len': pair[0].name.length + pair[1].name.length }}>
+      <Charger key={pair[0].id} who={pair[0]} color={colorOf(pair[0].id)} from={-1} back={back} />
       <span class="board__vs fx-pop">vs</span>
-      <Charger key={pair[1].id} who={pair[1]} color={colorOf(pair[1].id)} from={1} />
+      <Charger key={pair[1].id} who={pair[1]} color={colorOf(pair[1].id)} from={1} back={back} />
     </p>
   )
 }
 
-function Charger({ who, color, from }: { who: Cast; color?: string; from: number }) {
+function Charger({ who, color, from, back }: { who: Cast; color?: string; from: number; back: boolean }) {
   const [landed, setLanded] = useState(false)
-  const [entered] = useState(!who.out)
+  const [entered] = useState(!back)
   return (
     <span class="board__seat" data-rig-target={who.out ? undefined : from < 0 ? 'left' : 'right'}>
       <span

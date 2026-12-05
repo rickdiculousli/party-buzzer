@@ -1359,7 +1359,8 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 }
 .board__charger > .board__plate { animation-delay: var(--faceoff-slide-dur); }
 .board__charger.is-out { color: var(--dim); text-shadow: none; opacity: 0.35; }
-.board__faceoff:has(.is-out) .board__charger:not(.is-out) { text-shadow: 0 0 0.06em var(--hot), 0 0 0.35em color-mix(in oklab, var(--id, var(--tungsten)) 75%, transparent); }
+.board__faceoff.is-back { --faceoff-slide-dur: 0ms; }
+.board:not([data-light='standby']) .board__faceoff:has(.is-out) .board__charger:not(.is-out) { text-shadow: 0 0 0.06em var(--hot), 0 0 0.35em color-mix(in oklab, var(--id, var(--tungsten)) 75%, transparent); }
 .board__charger.fx-fade { --fx-dur: var(--fx-fade-dur); --fx-delay: var(--faceoff-slide-dur); }
 .board__charger.is-out > .board__plate { background: var(--dim); box-shadow: none; animation: none; }
 .board__charger > .fx-burst { --fx-dur: initial; --fx-amp: var(--faceoff-dust-amp); }
