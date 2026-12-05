@@ -705,6 +705,11 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.pick().draw().misses(3)
       for (const [i, id] of game.guessers.entries()) game.wait(2 + i).guess(id, game.word)
     }),
+    sketch('sketch-reveal-count', 'Sketch reveal, the points counted and a new leader lit', (game) => {
+      game.pick().draw().misses(3)
+      for (const [i, id] of game.guessers.entries()) game.wait(2 + i).guess(id, game.word)
+      game.wait(4.5)
+    }),
     sketch('sketch-reveal-pass', 'Sketch drawer passed', (game) => {
       game.pick().draw().misses(2).play(game.drawer, { kind: 'pass' })
     }),
