@@ -181,8 +181,8 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     render: (lead) => <LastSeconds lead={lead} />,
   },
   ...([
-    ['won', 'somebody got it', 'The word slams over the lower picture in brass under its stamp ("3 got it"), the head row\'s blanks fill with its letters in the same moment, the easel border turns brass, and about 400 ms later the drawer\'s plate stamps into the rail under the guessers\' plates; those who missed are one dim line.'],
-    ['none', 'nobody got it', 'No gold anywhere: the word in plain chalk, a red "Nobody got it" stamp, a red easel border, and everyone named as missed.'],
+    ['won', 'somebody got it', 'The word slams in brass under its stamp ("3 got it") on a solid band across the foot of the picture, edged in brass like the easel; about 400 ms later the drawer\'s plate stamps into the rail under the guessers\' plates, those who missed are one dim line, and once the slam has settled (--sketch-fill-at) the head row\'s blanks fill with the letters in chalk.'],
+    ['none', 'nobody got it', 'No gold anywhere: the word in plain chalk on its band, a red "Nobody got it" stamp, a red easel border and band edge, and everyone named as missed.'],
     ['pass', 'the drawer passed', 'No gold and no red: the word in plain chalk under a dim "Eve passed" line.'],
   ] as const).map(([tone, label, note]): Scenario => ({
     id: `sketch-reveal-${tone}`,
@@ -193,6 +193,7 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     dials: [
       { var: '--slam-dur', label: 'Slam', min: 60, max: 800, step: 10, unit: 'ms' },
       { var: '--strike-dur', label: 'Strike', min: 80, max: 900, step: 10, unit: 'ms' },
+      { var: '--sketch-fill-at', label: 'Blanks fill at', min: 0, max: 1500, step: 10, unit: 'ms' },
     ],
     sound: tone === 'won' ? 'sketch-timeup' : tone === 'none' ? 'sketch-timeup' : 'sketch-pass',
     render: (lead) => <Reveal lead={lead} tone={tone} />,
