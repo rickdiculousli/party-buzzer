@@ -287,6 +287,12 @@ test('one duellist answering takes the spot, a miss strikes them from the cast, 
   assert.equal(phoneOf(rebound.moment, survivor).label, 'Buzz', 'then the dome opens')
   s.round = { ...s.round, phase: 'LOCKED', order: [{ playerId: 'b', name: 'Bo', at: 1500, deltaMs: 0 }] }
   assert.equal(phoneOf(momentOf(s, { ...LOCAL, retired: true }), watching).sub, 'Only they may buzz', 'not once Bo is answering')
+  assert.equal(wallOf(s, { ...LOCAL, retired: true }).bill?.line, 'Rebound', 'the survivor answering is the rebound, with nobody left to buzz')
+  s.round.spoken = { name: 'Bo', transcript: 'jupiter', hit: true }
+  assert.equal(wallOf(s, { ...LOCAL, settled: false, retired: true }).bill?.line, 'Rebound', 'judged')
+  delete s.round.spoken
+  s.round.phase = 'COLLECTING'
+  assert.equal(wallOf(s, { ...LOCAL, open: true, retired: true }).bill?.line, 'Rebound', 'pressed')
 })
 
 test('a duel win stamps the winner with the duel under gold light', () => {

@@ -369,6 +369,7 @@ function billOf(state: State, m: Moment, held: boolean, named: boolean): Bill | 
   const line =
     paid || left.length === 0 || (r.phase === 'IDLE' && r.questionId) ? undefined
     : left.length === 2 || missing || held ? 'Only they may buzz'
+    : m === 'buzz:collecting' || isFamily(m, 'answer') ? 'Rebound'
     : `Rebound: ${left[0].name} may buzz`
   return { title: 'Duel', stake, ...(!named && { cast }), ...(line && { line }) }
 }
