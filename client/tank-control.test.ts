@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as tankControl from './tank-control.ts'
 import {
-  coverPath, reloadProgress, tankFelt, type TankPlayerTank,
+  reloadProgress, tankFelt, type TankPlayerTank,
 } from './tank-control.ts'
 
 const close = (actual: number, expected: number) => assert.ok(
@@ -39,13 +39,6 @@ test('tank view rotates to one fixed landscape side for every reported orientati
     rotate?.(-90, true),
     rotate?.(0, true),
   ], [90, -90, 0, 180, 180, 0])
-})
-
-test('cover becomes one path with a rectangle per run of solid cells', () => {
-  const cells = new Uint8Array(160 * 90)
-  cells[2] = cells[3] = cells[4] = 1
-  cells[160] = 1
-  assert.equal(coverPath(cells), 'M20 0h30v10h-30zM0 10h10v10h-10z')
 })
 
 const tank = (over: Partial<TankPlayerTank> = {}): TankPlayerTank => ({

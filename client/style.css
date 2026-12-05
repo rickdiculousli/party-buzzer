@@ -106,17 +106,6 @@ body {
 .tank-phone__roles { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .tank-role { padding: var(--s2) var(--s4) var(--s3); }
 .tank-btn { min-height: 4.5rem; }
-.tank-field__cover { fill: #6b645a; }
-.tank-field__position, .tank-field__rotation { transition: transform 40ms linear; }
-.tank-field__hull { fill: currentColor; stroke: #24211e; stroke-width: 3; }
-.tank-field__turret { fill: #24211e; }
-.tank-field__barrel { stroke: #24211e; stroke-width: 7; stroke-linecap: round; }
-.tank-field__aim { stroke: currentColor; stroke-width: 4; }
-.tank-field__heading { stroke: currentColor; stroke-width: 4; stroke-linecap: round; opacity: .45; }
-.tank-field__hp-back { fill: #24211e; }
-.tank-field__hp { fill: #6fbf73; }
-.tank-field__shot { fill: #b6b0a6; }
-.tank-field__blast { fill: #d5ad45; }
 
 h1, h2, h3 { margin: 0; font-weight: 600; }
 

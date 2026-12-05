@@ -44,20 +44,3 @@ export function tankFelt(prev: TankPlayerTank, next: TankPlayerTank): (Haptic | 
   else if (next.hp < prev.hp && !next.dead) felt.push('hurt')
   return felt
 }
-
-const COLS = 160
-const CELL = 10
-
-export function coverPath(cells: Uint8Array): string {
-  let d = ''
-  for (let row = 0; row * COLS < cells.length; row++) {
-    for (let col = 0; col < COLS; col++) {
-      if (!cells[row * COLS + col]) continue
-      const start = col
-      while (col + 1 < COLS && cells[row * COLS + col + 1]) col++
-      const width = (col - start + 1) * CELL
-      d += `M${start * CELL} ${row * CELL}h${width}v${CELL}h-${width}z`
-    }
-  }
-  return d
-}
