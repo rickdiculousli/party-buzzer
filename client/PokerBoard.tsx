@@ -115,7 +115,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const deal = useRef<{ hand: number; at: number | null } | null>(null)
   if (poker && deal.current?.hand !== poker.handNo) deal.current = { hand: poker.handNo, at: deal.current || poker.phase === 'deal' ? performance.now() : null }
   const piles = useRef(new Map<number, { hand: number; street: string; total: number; chips: number[]; top: number }>())
-  const pot = useRef<{ hand: number; total: number; stacks: PotStack[]; landing: { key: string; seat: number; stack: number; base: number; count: number; straight?: boolean; sent?: boolean }[]; wins: { id: number; seat: number; amount: number }[] }>({ hand: -1, total: 0, stacks: [], landing: [], wins: [] })
+  const pot = useRef<{ hand: number; total: number; stacks: PotStack[]; landing: { key: string; seat: number; stack: number; base: number; count: number; chips: number[]; straight?: boolean; sent?: boolean }[]; wins: { id: number; seat: number; amount: number }[] }>({ hand: -1, total: 0, stacks: [], landing: [], wins: [] })
   const paths = useRef<{ key: string; deals: Map<number, [Frame[], Frame[]]>; shows: Map<number, ReturnType<typeof turnUp>> }>({ key: '', deals: new Map(), shows: new Map() })
   const pathKey = `${session.matchId}:${poker?.handNo}:${w}:${h}:${poker?.seats.map((s) => `${s.button}-${s.busted}`).join(',')}`
   if (paths.current.key !== pathKey) paths.current = { key: pathKey, deals: new Map(), shows: new Map() }
@@ -260,6 +260,16 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const gathered = (entry: { kind: string; player?: PlayerId | null; amount?: number }) =>
     BETS.has(entry.kind) && (seats.find((seat) => seat.player === entry.player)?.bet ?? 0) < (entry.amount ?? 0)
 
+  const ghostsNow = useRef(ghosts)
+  ghostsNow.current = ghosts
+  const sendLandings = (flying: Set<number>): Ghost[] => pot.current.landing.flatMap((land) => {
+    if (land.sent || (!land.straight && flying.has(land.seat))) return []
+    land.sent = true
+    const stack = pot.current.stacks[land.stack]
+    const from = { ...(land.straight ? toward(spots[land.seat], centre, 0.12) : betOf(land.seat)), rot: 0 }
+    return [{ key: land.key, kind: 'chips' as const, sound: land.straight ? BET : SWEPT, chips: stack.chips, held: land.base, pending: stack.chips.length - land.base - land.count, pose: potStackAt(stack), frames: sweep(from, potStackAt(stack), bowAround(from, potStackAt(stack), [boardBox()], chipW * 0.6)) }]
+  })
+
   useEffect(() => {
     if (!poker || !w) return
     const before = prev.current
@@ -296,13 +306,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         }
       }
     }
-    for (const land of pot.current.landing) {
-      if (land.sent) continue
-      land.sent = true
-      const stack = pot.current.stacks[land.stack]
-      const from = { ...(land.straight ? toward(spots[land.seat], centre, 0.12) : betOf(land.seat)), rot: 0 }
-      add.push({ key: land.key, kind: 'chips', sound: land.straight ? BET : SWEPT, chips: stack.chips, held: land.base, pending: stack.chips.length - land.base - land.count, pose: potStackAt(stack), frames: sweep(from, potStackAt(stack), bowAround(from, potStackAt(stack), [boardBox()], chipW * 0.6)) })
-    }
+    add.push(...sendLandings(new Set([...ghosts, ...add].filter((g) => g.kind === 'bet').map((g) => g.seat!))))
     if (!pot.current.landing.length && paying) add.push(...pushPot())
     const newHand = before && before.handNo !== poker.handNo
     if (add.length || newHand) setGhosts((all) => [...(newHand ? all.filter((g) => !g.stay) : all), ...add])
@@ -392,7 +396,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
           swept.forEach((bet, k) => {
             const base = height[onto[k]] ?? 0
             height[onto[k]] = base + bet.chips.length
-            table.landing.push({ key: `s${poker.handNo}-${table.total}-${bet.seat}${bet.straight ? 's' : ''}`, seat: bet.seat, stack: onto[k], base, count: bet.chips.length, straight: bet.straight })
+            table.landing.push({ key: `s${poker.handNo}-${table.total}-${bet.seat}${bet.straight ? 's' : ''}`, seat: bet.seat, stack: onto[k], base, count: bet.chips.length, chips: bet.chips, straight: bet.straight })
           })
         }
         table.stacks = stacks
@@ -538,6 +542,13 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
           </Piece>
         }))}
 
+        {seats.map((seat, i) => {
+          const waiting = seat.bet ? undefined : pot.current.landing.find((land) => land.seat === i && !land.sent && !land.straight)
+          const sliding = ghosts.find((g) => g.kind === 'bet' && g.seat === i)
+          return waiting && <Piece key={`bet-${i}`} pose={{ ...betOf(i), rot: 0 }}>
+            <span class="poker-bet"><ChipStack chips={waiting.chips} pending={sliding ? sliding.chips!.length - sliding.held! : 0} /></span>
+          </Piece>
+        })}
         {seats.map((seat, i) => seat.bet > 0 && <Piece key={`bet-${i}`} pose={{ ...betOf(i), rot: 0 }}>
           {(({ chips, top } = piles.current.get(i) ?? { chips: chipStack(seat.bet), top: 0 }) => <span class={`poker-bet poker-bet--${amounts.get(i)}`} style={{ '--n': chips.length }}>
             <ChipStack chips={chips} pending={incomingBet.has(i) ? top : 0} /><span class="poker-bet__amount" style={{ visibility: incomingBet.has(i) ? 'hidden' : undefined }}>{seat.bet.toLocaleString()}</span></span>)()}
@@ -548,8 +559,9 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
           const hand = poker.handNo
           const arrived = g.kind === 'fold' ? () => (play('poker-poof'), setGhosts((all) => all.map((other) => other.key === g.key ? { ...other, popping: true } : other))) : g.stay ? () => setPaid((seen) => ({ hand, seats: [...(seen.hand === hand ? seen.seats : []), g.seat!] })) : () => {
             pot.current.landing = pot.current.landing.filter((land) => land.key !== g.key)
+            const sent = g.kind === 'bet' ? sendLandings(new Set(ghostsNow.current.filter((other) => other.kind === 'bet' && other.key !== g.key).map((other) => other.seat!))) : []
             const pushed = pot.current.landing.length || !payingNow.current ? [] : pushPot()
-            setGhosts((all) => [...all.filter((other) => other.key !== g.key), ...pushed])
+            setGhosts((all) => [...all.filter((other) => other.key !== g.key), ...sent, ...pushed])
           }
           return <Piece key={g.key} pose={g.pose} frames={g.frames} sound={g.sound} done={arrived}>
             {g.kind === 'fold'

@@ -60,6 +60,15 @@ const SCRIPTS: Record<string, Script> = {
       [4_800, 'The turn, Fay to act', (v, t0) => ({ ...v, phase: 'bet', street: 'turn', board: [...FLOP, '2s'], actor: 'fay', actBy: t0 + 34_800 })],
     ],
   },
+  'poker-late-sweep': {
+    start: (t0) => table(t0, { ada: { folded: true }, eve: { folded: true }, fay: { folded: true }, bo: { bet: 120, stack: 880 } }, { actor: 'cy', actBy: t0 + 30_000 },
+      [{ player: 'ada', kind: 'fold' }, { player: 'bo', kind: 'bet', amount: 120 }]),
+    steps: [
+      [300, 'Cy calls', (v, t0) => ({ ...v, seats: seated(v, { cy: { bet: 120, stack: 880 } }), actor: 'di', actBy: t0 + 30_300, feed: said(v, { player: 'cy', kind: 'call', amount: 120 }) })],
+      [600, 'Di folds: the street closes while the call still slides', (v) => ({ ...v, phase: 'reveal', actor: null, actBy: null, pots: [360], seats: gathered({ ...v, seats: seated(v, { di: { folded: true } }) }), feed: said(v, { player: 'di', kind: 'fold' }) })],
+      [2_600, 'The turn, Bo to act', (v, t0) => ({ ...v, phase: 'bet', street: 'turn', board: [...FLOP, '2s'], actor: 'bo', actBy: t0 + 32_600 })],
+    ],
+  },
   'poker-shove': {
     start: (t0) => table(t0, { ada: { folded: true } }, { actor: 'bo', actBy: t0 + 30_000 }, [{ player: 'ada', kind: 'fold' }]),
     steps: [
@@ -185,6 +194,7 @@ const pokerScenario = (id: string, label: string, note: string, phone?: { script
 export const POKER_SCENES: Scenario[] = [
   pokerScenario('poker-act-clock', 'Whose turn, then the last five seconds', 'Real board under the rig. Bo bets and Cy is to act with an eight-second shot clock: the pool turns Cy\'s colour and the name steps up; the line settles to "Cy to call 120"; the disc\'s brass rim drains, and in the last five seconds its face lights, the numerals count 5 to 1, the rim pulses tally and the board ticks; Cy times out and folds.'),
   pokerScenario('poker-bet-street', 'A bet lands, the street closes', 'Real board. Bo bets, Cy calls, Di and Eve fold, Fay calls: each bet slides in and the centre pot counts up. The street closes, the bets sweep into the pot, the turn is dealt.'),
+  pokerScenario('poker-late-sweep', 'A street closes while a call still slides', 'Real board. Cy calls Bo\'s bet and Di folds before Cy\'s chips reach the line: the call finishes its slide, then both bets sweep into the pot once.'),
   pokerScenario('poker-shove', 'A shove', 'Real board. Bo moves all in: "All in" slams in the call slot in tally, Bo\'s seat takes its tag and the room lights Bo\'s colour; when the hero leaves, the slot goes back to the pot.'),
   pokerScenario('poker-runout-turn', 'The runout: the turn changes the odds', 'Real board. Cy calls two shoves: the hands turn up, the three seats are lit in their colours and the rest dim, each with a win % and bar. The turn card flies in with the old % held, and the % and bars move once it has turned.'),
   pokerScenario('poker-showdown-beats', 'A showdown reached by betting', 'Real board. Fay calls on the river: three hands turn one at a time with Bo, the winner, last; Bo\'s name lands at the centre, the hand and amount fade in under it, the pot slides to Bo and the stack counts up and takes its stamp.'),

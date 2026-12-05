@@ -1513,7 +1513,8 @@ centre. The dealer puck sits by its own
 seat's cards on the side away from that seat's bet, never in the gap between
 two players' things (section 1, "How a frame is read": nothing almost
 touches). A bet's amount shows when its chips land, and a call that
-closes the betting slides once, from the seat into the pot. A seat is a
+closes the betting slides once, from the seat into the pot; a bet still
+sliding when the street closes finishes its slide and is then swept, once. A seat is a
 name and a stack at wall size. It carries no note of what it did: chips
 with a number say a bet or a blind, the line says a check or a fold, and a
 folded seat is dim with no cards. "Away", the "+N" stamp and the win % hang
