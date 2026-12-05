@@ -228,6 +228,21 @@ A closest reveal stays in `standby` until its line has played, then goes gold
 with the stamp, so the light never tells the room somebody won before the
 marks drop.
 
+**Light during a match.** The rig stays on behind every minigame: the board
+mounts it under the minigame's own board, and a minigame names its light
+through the optional `light` function on its row in `client/minigames.tsx`,
+from the state, its board frame and the clock, returning one of the lights
+above, an optional colour for the beams (`--rig-id`) and, when the light will
+change at a known time with no new state or frame, that time as `until`. A
+minigame with no function is lit `standby`. A match speaks with these lights
+and a player's or a team's colour, and no others: `house` while the room
+gathers, `standby` between turns, `spot` with a colour for that player's or
+team's moment, `clock` for a timer's last seconds, `gold` when points land,
+`red` when a turn fails, `show` for the ending. `open` stays the quiz's: it
+means the buzzers are taking presses. A minigame's field, table or set sits on
+the lit floor, so its own surfaces give way to the light instead of painting
+an opaque page over it.
+
 Layers, back to front, all `aria-hidden` and taking no pointer events: the
 floor glow, the key pool, the two beams, a glow at each fixture, a vignette
 and the grain. Colours are tokens mixed toward transparent; the leader's

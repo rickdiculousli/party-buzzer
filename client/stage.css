@@ -200,3 +200,7 @@
   .rig-flash { display: none; }
   .board__wall[data-shake] { animation: none; }
 }
+
+.board[data-light].board--match { grid-template-columns: 100%; --wall-w: initial; }
+.board[data-light].board--match > * { grid-area: 1 / 1; }
+.board[data-light].board--match > :not(.rig, .rig-flash) { position: relative; }

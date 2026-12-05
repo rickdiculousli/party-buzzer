@@ -14,7 +14,7 @@ import { recapCards, type RecapCard } from '../shared/recap.ts'
 import { isPenalty } from '../shared/protocol.ts'
 import { useReveal } from './useReveal.ts'
 import { COLLECT_MS, QUIZ_REACT_LABEL, type BuzzEntry, type State } from '../shared/protocol.ts'
-import { MINIGAMES } from './minigames.tsx'
+import { MINIGAMES, type MinigameBoardProps } from './minigames.tsx'
 import { joinShown } from './minigame-info.ts'
 import { JoinCode } from './JoinCode.tsx'
 import { ArrivalBoard } from './ArrivalBoard.tsx'
@@ -450,6 +450,24 @@ export type BoardPreview = {
 
 const MATCH_HOLD_MS = 1000
 
+function Match({ state, frame, now, touches }: Omit<MinigameBoardProps, 'join'>) {
+  const session = state.minigame!
+  const { board: Surface, light } = MINIGAMES[session.id]
+  const lit = light?.(state, frame?.matchId === session.matchId ? frame : null, now()) ?? { light: 'standby' as const }
+  const [, again] = useState(0)
+  useEffect(() => {
+    if (lit.until === undefined) return
+    const timer = setTimeout(() => again((n) => n + 1), Math.max(0, lit.until - now()) + 20)
+    return () => clearTimeout(timer)
+  }, [lit.until])
+  return (
+    <div class="board board--match" data-light={lit.light} style={{ '--rig-id': lit.color }}>
+      <Stage />
+      <Surface key={session.matchId} state={state} frame={frame} now={now} touches={touches} join={joinShown(session.id, session.phase)} />
+    </div>
+  )
+}
+
 function useMatchHold(state: State | null, shown: State['scores'], active: boolean): State['scores'] {
   const seen = useRef<State['scores']>()
   const held = useRef<{ match: string; scores: State['scores'] }>()
@@ -657,10 +675,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   useShake(wallEl, takeover.current, !!state)
 
   if (!state) return <main class="board"><p class="board__idle">Connecting</p></main>
-  if (state.minigame) {
-    const Surface = MINIGAMES[state.minigame.id].board
-    return <Surface key={state.minigame.matchId} state={state} frame={minigameFrame} now={now} touches={minigameTouches} join={joinShown(state.minigame.id, state.minigame.phase)} />
-  }
+  if (state.minigame) return <Match state={state} frame={minigameFrame} now={now} touches={minigameTouches} />
 
   const { round } = state
   const w = wall!
