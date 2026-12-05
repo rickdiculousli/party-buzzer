@@ -3188,8 +3188,8 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 @media (prefers-reduced-motion: reduce) {
   .sketch-rail__fill { animation: none; }
 }
-.sketch-side { grid-area: side; min-height: 0; container-type: size; display: flex; flex-direction: column; gap: 2.5cqh; }
-.sketch-side > .sketch-chat { flex: 1; min-height: 0; contain: size; mask-image: linear-gradient(transparent, var(--stage) 1.2em); }
+.sketch-column { grid-area: side; min-height: 0; container-type: size; display: flex; flex-direction: column; gap: 2.5cqh; }
+.sketch-column > .sketch-chat { flex: 1; min-height: 0; contain: size; mask-image: linear-gradient(transparent, var(--stage) 1.2em); }
 
 .sketch-got { flex: none; --slot: 8.4cqh; --slot-gap: 1cqh; display: grid; gap: 1.2cqh; }
 .sketch-got.is-dense { --slot: 4.9cqh; --slot-gap: 0.6cqh; }

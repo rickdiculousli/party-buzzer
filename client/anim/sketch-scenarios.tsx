@@ -75,7 +75,7 @@ function Wall({ correct, pulse, clock, reveal }: { correct: SketchCorrect[]; pul
             </div>}
           </div>
           <SketchRail turn={`anim:${clock.endsAt}`} endsAt={clock.endsAt} serverTime={clock.at} now={() => performance.now()} drawMs={DRAW_MS} live={!reveal} />
-          <div class="sketch-side">
+          <div class="sketch-column">
             <SketchGot
               correct={correct}
               guessers={GUESSERS}

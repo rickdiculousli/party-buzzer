@@ -97,7 +97,7 @@ export function SketchBoard({ state, frame, now, join }: MinigameBoardProps) {
               </div>}
             </div>
             <SketchRail turn={turnKey} endsAt={sketch.endsAt} serverTime={sketch.serverTime} now={now} drawMs={(session.options.drawSec ?? 80) * 1000} live={sketch.step === 'drawing'} />
-            <div class="sketch-side">
+            <div class="sketch-column">
               <SketchGot
                 correct={sketch.correct}
                 guessers={guessers}
