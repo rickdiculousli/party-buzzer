@@ -2011,7 +2011,7 @@ waits until the card that changed it has turned face up.
 Hands turn one seat at a time with the winner last (a runout's hands are
 up before the river); the line is blank until the call. Then the
 winner's name lands in the call slot with the hand and amount on the line
-and a brass lamp at each winner's seat, a tight pool brightest at its centre that reads as one lit seat. Once the name has landed, the
+and a brass lamp at each winner's seat, a tight pool brightest at its centre that reads as one lit seat; a winner of a side pot only has a weaker pool than the main winner. Once the name has landed, the
 winner's two hole cards slide in from the seat and lie beside the board row
 at the board cards' size, a third of a card from it, so the seven cards read
 as one hand: left of the row for a winner on the left half or the axis, right
@@ -2028,8 +2028,10 @@ the name in the player's colour, a middle dot, the hand, the amount. Board cards
 hard; of the five that play, the cards whose rank repeats (a pair, two
 pair, trips, a full house, quads) lift highest with a gold rim and the
 kickers lift half as far with a thinner rim, and with no repeat (high card, a
-straight, a flush) all five lift alike (`madeCards`); a winner's hole cards
-follow the same rule for their own pot's five; a losing hand dims one step only, so the room can still read what it
+straight, a flush) all five lift alike (`madeCards`); hole cards that travelled
+to the centre follow the same rule for their own pot's five, and a winner
+whose cards stay at the seat shows them plain at the turned-up size, so only
+the centre carries win marks; a losing hand dims one step only, so the room can still read what it
 lost with. A bust takes the last beat: the seat is stamped with its
 place under a tally seat lamp before the next deal, at least 150 ms after the
 winner's stack has finished counting up, however many hands turned

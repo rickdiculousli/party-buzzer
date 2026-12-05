@@ -4135,6 +4135,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   width: 31vmin;
   background: radial-gradient(circle, color-mix(in oklab, var(--id) 46%, transparent), color-mix(in oklab, var(--id) 20%, transparent) 38%, transparent 68%);
 }
+.felt--stage > .felt__lamp--side { opacity: 0.45; }
 .poker-allin {
   --acrylic: color-mix(in oklab, var(--tally) 44%, #2a0604);
   width: fit-content;

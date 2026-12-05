@@ -657,7 +657,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
       {leads.map((player, k) => spots[seatIndex(player)] && <div key={`lead-${k}`} class="felt__lamp felt__lamp--seat" aria-hidden="true"
         style={{ transform: `translate(${spots[seatIndex(player)].x}px, ${spots[seatIndex(player)].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, player) }} />)}
       {actor >= 0 && <div class="felt__lamp felt__lamp--seat" aria-hidden="true" style={{ transform: `translate(${spots[actor].x}px, ${spots[actor].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, actorId!) }} />}
-      {seats.map((seat, i) => (winners.has(seat.player) || busting.has(seat.player)) && spots[i] && <div key={`lit-${seat.player}`} class={`felt__lamp felt__lamp--seat ${busting.has(seat.player) ? '' : 'felt__lamp--won'}`} aria-hidden="true"
+      {seats.map((seat, i) => (winners.has(seat.player) || busting.has(seat.player)) && spots[i] && <div key={`lit-${seat.player}`} class={`felt__lamp felt__lamp--seat ${busting.has(seat.player) ? '' : `felt__lamp--won ${top.some((winner) => winner.player === seat.player) ? '' : 'felt__lamp--side'}`}`} aria-hidden="true"
         style={{ transform: `translate(${spots[i].x}px, ${spots[i].y}px) translate(-50%, -50%)`, '--id': busting.has(seat.player) ? 'var(--tally)' : 'var(--brass-lit)' }} />)}
       <svg class="felt-line" viewBox={`0 0 ${w || 1} ${h || 1}`} aria-hidden="true">
         <ellipse class="felt-line__shade" cx={centre.x} cy={centre.y - 1} rx={lineRx} ry={lineRy} />
@@ -690,14 +690,14 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
           const frames = dealtTo(i)?.[k] ?? null
           const won = winners.has(seat.player)
           const card = turnedUp(seat.player) ? seat.cards?.[k] ?? null : null
-          const mark = card && five.size ? (won ? plays(card, handOf(seat.player)) : 'poker-card--lost') : ''
+          const side = travels.indexOf(seat.player)
+          const mark = card && five.size ? (!won ? 'poker-card--lost' : side >= 0 ? plays(card, handOf(seat.player)) : '') : ''
           if (!card) {
             seenDown.current.cards.add(`${i}-${k}`)
             return <Piece key={`${poker.handNo}-${i}-${k}`} pose={holeOf(i, k)} frames={frames} delay={delay ?? 0} hiddenFirst sound={k ? DEALT_SECOND : DEALT} class={frames ? 'poker-piece--dealt' : ''}>
               <PlayingCard card={null} up={false} />
             </Piece>
           }
-          const side = travels.indexOf(seat.player)
           if (side >= 0) {
             const at = callSeen.current.at
             return <Piece key={`${poker.handNo}-${i}-${k}-call`} pose={calledAt(side, k)} frames={at === null ? null : travelOf(i, k, side)} delay={at === null ? 0 : Math.max(0, at + CALL.afterMs - performance.now())}>
