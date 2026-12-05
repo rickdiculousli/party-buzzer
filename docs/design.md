@@ -375,7 +375,12 @@ with a soft edge. The frame keeps its light source while header text sits on
 quiet ground (see §1, “The light lands on its object”). A side with nothing in
 its light keeps its full glow and shaft. Each side is decided on its own
 whenever the mark or the header text changes (`inLight` in `client/rig.ts`),
-and a side that changes fades over `--rig-settle-dur`. The key
+and a side that changes fades over `--rig-settle-dur`. The same rule holds
+for unaimed shafts whose board has a subject the light is for: the plain hero
+and the bill's marquee carry `data-rig-subject`, which asks for the gather
+only (no aim, face, pool or ink), and the header test runs along the unaimed
+shafts as they stand (`restOf`). A board with no subject, like the house
+state, keeps its shafts as they are. The key
 pool centres on the object and sizes to it, never smaller than about a quarter
 of the wall (so a seat plate still gets a pool) and never larger than the
 object once the object is bigger than that, capped at the spot's pool; the

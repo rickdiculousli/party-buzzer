@@ -2,7 +2,7 @@ import './stage.css'
 import type { RefObject } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import { reduced } from './fx.tsx'
-import { HEADER, HEADLINE, aimOf, inLight, type Box } from './rig.ts'
+import { HEADER, HEADLINE, aimOf, inLight, restOf, type Box } from './rig.ts'
 import type { Light } from '../shared/wall.ts'
 
 export type RigBeam = { color?: string; cut?: boolean }
@@ -110,7 +110,8 @@ function useAim(rig: RefObject<HTMLElement>) {
     const measure = () => {
       frame = 0
       const [l, r] = marked(board)
-      const next = [board, ...new Set([l, r].filter((t): t is Element => !!t))]
+      const subject = l || r || board.classList.contains('board--match') ? null : board.querySelector('[data-rig-subject]')
+      const next = [board, ...new Set([l, r, subject].filter((t): t is Element => !!t))]
       if (next.length !== watched.length || next.some((t, i) => t !== watched[i])) {
         sizes.disconnect()
         for (const t of next) sizes.observe(t)
@@ -136,18 +137,18 @@ function useAim(rig: RefObject<HTMLElement>) {
         const cs = getComputedStyle(t)
         return [t, ON.map((p) => cs.getPropertyValue(p))]
       }))
-      if (!l && !r) {
-        last = [null, null]
-        el.style.setProperty('--rig-l-gather', '0')
-        el.style.setProperty('--rig-r-gather', '0')
-        el.removeAttribute('data-out')
-        return el.removeAttribute('data-aim')
-      }
       const at = el.getBoundingClientRect()
       const box = (t: Element | null): Box | null => {
         const b = t?.getBoundingClientRect()
         return b && b.width && b.height ? { x: b.left - at.left, y: b.top - at.top, w: b.width, h: b.height } : null
       }
+      if (!l && !r) {
+        last = [null, null]
+        el.removeAttribute('data-out')
+        el.removeAttribute('data-aim')
+        return rest(box(subject), header(board, [subject], at), at)
+      }
+      el.removeAttribute('data-gather')
       const aim = aimOf(at.width, at.height, box(l), box(r), headlines(board, [l, r], at))
       if (!aim) return el.removeAttribute('data-aim')
       const px = (n: number) => `${n.toFixed(1)}px`
@@ -178,6 +179,30 @@ function useAim(rig: RefObject<HTMLElement>) {
       void el.offsetWidth
       el.setAttribute('data-travel', '')
     }
+    const rest = (b: Box | null, top: Box[], at: DOMRect) => {
+      const cs = getComputedStyle(el)
+      const aim = Math.atan2(0.38 * at.width, 0.58 * at.height)
+      const splay = (parseFloat(cs.getPropertyValue('--rig-splay')) * Math.PI) / 180
+      const spread = parseFloat(cs.getPropertyValue('--rig-spread'))
+      const gather = (el.getAttribute('data-gather') ?? '').split(' ').filter(Boolean)
+      const on: string[] = []
+      for (const side of ['l', 'r'] as const) {
+        const beam = el.querySelector(`.rig__beam--${side}`)
+        const cut = beam ? (parseFloat(getComputedStyle(beam).getPropertyValue('--rig-cut-splay')) * Math.PI) / 180 || 0 : 0
+        const s = b && restOf(at.width, at.height, side, side === 'l' ? splay + cut - aim : aim - splay - cut, b)
+        const hit = s ? inLight(at.width, at.height, side, s, top, spread) : []
+        el.style.setProperty(`--rig-${side}-gather`, hit.length ? '1' : '0')
+        if (hit.length) {
+          el.style.setProperty(`--rig-${side}-holes`, holes(at.width, at.height, hit))
+          el.style.setProperty(`--rig-${side}-enter`, s!.enter.toFixed(4))
+        }
+        const wrap = el.querySelector(`.rig__side--${side}`)
+        const fading = gather.includes(side) && !reduced() && !!wrap && parseFloat(getComputedStyle(wrap).getPropertyValue('--rig-gather')) > 0
+        if (hit.length || fading) on.push(side)
+      }
+      if (on.length) el.setAttribute('data-gather', on.join(' '))
+      else el.removeAttribute('data-gather')
+    }
     const soon = () => { frame ||= requestAnimationFrame(measure) }
     const ended = (e: Event) => {
       const t = e.target as HTMLElement
@@ -186,10 +211,10 @@ function useAim(rig: RefObject<HTMLElement>) {
         for (const p of WAS) t.style.removeProperty(p)
         for (const p of FROM) t.style.removeProperty(`--rig-from-${p}`)
       }
-      if (!el.contains(t)) soon()
+      if (!el.contains(t) || (e instanceof TransitionEvent && e.propertyName === '--rig-gather')) soon()
     }
     const marks = new MutationObserver(soon)
-    marks.observe(board, { attributes: true, attributeFilter: ['data-rig-target', 'data-beams'], childList: true, characterData: true, subtree: true })
+    marks.observe(board, { attributes: true, attributeFilter: ['data-rig-target', 'data-rig-subject', 'data-beams', 'data-light', 'data-cut'], childList: true, characterData: true, subtree: true })
     board.addEventListener('transitionend', ended)
     board.addEventListener('animationend', ended)
     measure()

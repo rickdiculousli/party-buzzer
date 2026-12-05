@@ -384,9 +384,11 @@
 .rig__side--r { --rig-gather: var(--rig-r-gather, 0); --rig-holes: var(--rig-r-holes); }
 .rig__side { transition: --rig-gather var(--rig-settle-dur) var(--ease); }
 @media (prefers-reduced-motion: reduce) { .rig__side { transition: none; } }
-.board:not(.board--match) > .rig[data-aim~='l'] .rig__beam--l { --rig-enter: var(--rig-l-enter); }
-.board:not(.board--match) > .rig[data-aim~='r'] .rig__beam--r { --rig-enter: var(--rig-r-enter); }
-.board:not(.board--match) > .rig[data-aim] .rig__beam {
+.board:not(.board--match) > .rig:is([data-aim~='l'], [data-gather~='l']) .rig__beam--l { --rig-enter: var(--rig-l-enter); }
+.board:not(.board--match) > .rig:is([data-aim~='r'], [data-gather~='r']) .rig__beam--r { --rig-enter: var(--rig-r-enter); }
+.board:not(.board--match) > .rig[data-aim] .rig__beam,
+.board:not(.board--match) > .rig[data-gather~='l'] .rig__beam--l,
+.board:not(.board--match) > .rig[data-gather~='r'] .rig__beam--r {
   --rig-e: calc(var(--rig-enter, 0.5) * 74%);
   --rig-at: calc(1 - 0.2 * min(var(--rig-enter, 0.5) * 74, 34) / 34 - 0.3 * clamp(0, var(--rig-enter, 0.5) * 74 - 34, 16) / 16 - 0.5 * clamp(0, var(--rig-enter, 0.5) * 74 - 50, 24) / 24);
   --rig-rise: radial-gradient(
@@ -405,7 +407,9 @@
   -webkit-mask-composite: source-over, source-in;
   mask-composite: add, intersect;
 }
-.board:not(.board--match) > .rig[data-aim] .rig__side {
+.board:not(.board--match) > .rig[data-aim] .rig__side,
+.board:not(.board--match) > .rig[data-gather~='l'] .rig__side--l,
+.board:not(.board--match) > .rig[data-gather~='r'] .rig__side--r {
   --rig-hush: linear-gradient(rgb(0 0 0 / calc(0.88 * var(--rig-gather))) 0 0);
   -webkit-mask-image: linear-gradient(#000 0 0), var(--rig-hush), var(--rig-holes, linear-gradient(transparent 0 0));
   mask-image: linear-gradient(#000 0 0), var(--rig-hush), var(--rig-holes, linear-gradient(transparent 0 0));

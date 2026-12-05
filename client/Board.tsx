@@ -35,6 +35,7 @@ export function Hero({ name, tone, color, team }: NonNullable<Wall['hero']> & { 
   return (
     <p
       data-review-id="board:hero"
+      data-rig-subject=""
       key={name}
       class={`board__hero board__hero--toned fx-anchor${tone === 'answering' ? '' : ` is-${tone}`}`}
       style={{ '--id': color }}

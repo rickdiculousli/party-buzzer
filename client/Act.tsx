@@ -25,7 +25,7 @@ function BillCard({ bill, colorOf }: { bill: BillData; colorOf: ColorOf }) {
   )
   if (bill.marquee) {
     return (
-      <div class="bill bill--marquee fx-rise" data-review-id="board:bill">
+      <div class="bill bill--marquee fx-rise" data-review-id="board:bill" data-rig-subject="">
         <p class="bill__title">{bill.title}</p>
         {bill.stake && <p class="board__award bill__stake">{bill.stake}</p>}
         {cast && <p class="bill__row bill__row--cast">{cast}</p>}
