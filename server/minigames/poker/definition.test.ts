@@ -103,7 +103,7 @@ test('a busted seat carries its place, however long ago it went out', () => {
   assert.equal(seats.find((seat) => seat.player === w.seats[1].player)?.place, null)
 })
 
-test('host rows: chip stacks, then folded, all in and out as each happens', () => {
+test('host rows: chip stacks, to act for the player whose turn it is, then folded, all in and out as each happens', () => {
   const w = createTable(13, ['a', 'b', 'c', 'd', 'e'], { stack: 1500, bigBlind: 20, levelMin: 10, shotSec: 30, evaluations: 100 })
   const seat = (id: string) => w.seats.find((s) => s.player === id)!
   Object.assign(seat('a'), { stack: 300, startStack: 300 })
@@ -112,7 +112,7 @@ test('host rows: chip stacks, then folded, all in and out as each happens', () =
   w.deck = ['4s', '9h', 'Td', 'Jc', 'Kd']
   untilBet(w)
   const rowOf = (id: string) => poker.hostRows!(w, clock).find((row) => row.players[0] === id)!
-  assert.equal(rowOf('b').word, undefined)
+  assert.deepEqual([rowOf(actorId(w)).word, rowOf(actorId(w)).tone], ['to act', 'turn'])
   while (w.phase.at === 'bet') {
     const id = actorId(w)
     act(w, id, { kind: id === 'a' || id === 'c' ? 'allIn' : 'fold' })

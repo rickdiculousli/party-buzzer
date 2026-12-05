@@ -26,7 +26,7 @@ export function DeskRoom({ state, cast, pick, onPick }: {
         <ol class="desk-room__rows">
           {cast.rows.map((row) => {
             const picked = pick.includes(row.key)
-            const cls = ['row', row.tag?.kind === 'floor' && 'is-lead', !row.connected && 'is-quiet', picked && 'is-picked'].filter(Boolean).join(' ')
+            const cls = ['row', (row.tag?.kind === 'floor' || row.tag?.before?.kind === 'floor') && 'is-lead', !row.connected && 'is-quiet', picked && 'is-picked'].filter(Boolean).join(' ')
             const body = <>
               <span class={row.place && row.place <= 3 ? `rank rank--${row.place}` : 'rank'}>{row.place ? ordinal(row.place) : ''}</span>
               <span class={row.connected ? 'lamp-dot is-on' : 'lamp-dot is-off'} />

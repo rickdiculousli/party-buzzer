@@ -219,7 +219,7 @@ function matchNow(state: State, moves: Moves, board: DeskBoard, base: DeskNow): 
       ...base,
       eyebrow: 'Now · the match is running',
       headline: board.headline ?? game,
-      lines: (mg.status ?? []).filter((line) => line.role !== 'headline').map((line) => ({ text: line.text, ...(line.until !== undefined && { until: line.until }) })),
+      lines: (mg.status ?? []).filter((line) => !line.role).map((line) => ({ text: line.text, ...(line.until !== undefined && { until: line.until }) })),
       plate: mg.endsAt !== undefined ? 'It ends on its clock.' : 'It ends by its own rules.',
     }
   }
@@ -413,7 +413,7 @@ export type CastRow = {
 
 export type DeskCast = { head: string; count: string; column: string; rows: CastRow[] }
 
-const TONE: Record<NonNullable<HostRow['tone']> | 'cold', CastTag['kind']> = { wait: 'wait', done: 'done', good: 'gold', bad: 'bad', cold: 'cold' }
+const TONE: Record<NonNullable<HostRow['tone']> | 'cold', CastTag['kind']> = { wait: 'wait', done: 'done', good: 'gold', bad: 'bad', turn: 'floor', cold: 'cold' }
 
 function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> {
   const tags = new Map<string, CastTag>()
@@ -515,7 +515,7 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
     .map((row) => ({
       ...row,
       score: live ? match.get(row.key) ?? null : scored(row.key),
-      place: ranked ? 1 + base.filter((o) => scored(o.key) > scored(row.key)).length : null,
+      place: ranked && (scored(row.key) !== 0 || base.filter((o) => scored(o.key) === 0).length === 1) ? 1 + base.filter((o) => scored(o.key) > scored(row.key)).length : null,
       ...(deltas.has(row.key) && { delta: deltas.get(row.key) }),
     }))
     .sort((a, b) => {

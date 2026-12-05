@@ -282,3 +282,13 @@ test('desk now: a duel vote names the leading pair and lights who has not voted'
   s.duel.pool = [{ playerId: 'a', votes: ['b'], in: true }, { playerId: 'b', votes: [], in: true }]
   assert.deepEqual(tagOf(s, 'a'), { text: 'no vote yet', kind: 'wait', before: { text: '1 vote', kind: 'cold' } }, 'a player with votes who has not voted shows both')
 })
+
+test('desk cast: players tied at zero carry no place; a lone zero and other ties do', () => {
+  const s = room()
+  s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true }, { id: 'd', name: 'Di', hue: 4, connected: true })
+  s.scores = { a: 200, b: 0, c: 0, d: 200 }
+  const places = () => Object.fromEntries(deskCastOf(s, null).rows.map((r) => [r.key, r.place]))
+  assert.deepEqual(places(), { a: 1, d: 1, b: null, c: null })
+  s.scores.c = -100
+  assert.deepEqual(places(), { a: 1, d: 1, b: 3, c: 4 })
+})
