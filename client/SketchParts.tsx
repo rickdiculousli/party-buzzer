@@ -64,6 +64,21 @@ export function SketchStandings({ title, rows, join }: { title: string; rows: Sk
   </aside>
 }
 
+export function SketchPoints({ rows }: { rows: SketchRow[] }) {
+  const list = useRef<HTMLOListElement>(null)
+  useFlip(list)
+  return <div class={`sketch-got sketch-tally is-${plateStep(rows.length)}`} data-review-id="sketch:points">
+    <p class="eyebrow">Sketch points</p>
+    <ol class="sketch-got__list" ref={list}>
+      {placed(rows).map((r) => <li key={r.key} data-key={r.key} class="sketch-plate">
+        <span class="sketch-plate__place">{r.place && r.place <= 3 && r.score > 0 ? ordinal(r.place) : ''}</span>
+        <span class="sketch-plate__name sketch-name" style={{ '--id': r.color }}>{r.label}</span>
+        <ScoreChange class="sketch-plate__pts readout" score={r.score} />
+      </li>)}
+    </ol>
+  </div>
+}
+
 function StandingRows({ rows }: { rows: SketchRow[] }) {
   const list = useRef<HTMLOListElement>(null)
   useFlip(list)
