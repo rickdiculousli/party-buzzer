@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { allAbove, rightFrom, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtSeconds, pushChat, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
+import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtTime, holdScores, plateStep, pushChat, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
-  blanks: '______', live: null, endsAt: 60_000, misses: [], correct: [], end: null, scores: {}, word: null, ...over,
+  blanks: '______', live: null, endsAt: 60_000, misses: [], correct: [], end: null, drawerPoints: 0, scores: {}, word: null, ...over,
 })
 const cues = (prev: SketchView | null, next: SketchView, who = 'board') => sketchCues(prev, next, who).map((c) => c.cue)
 
@@ -40,8 +40,8 @@ test('a new wrong guess cues once, even when the feed is full and trimmed', () =
 })
 
 test('a right guess cues the board, the drawer and that guesser, rising with place', () => {
-  const one = [{ seq: 3, player: 'g', ms: 1200 }]
-  const two = [...one, { seq: 5, player: 'h', ms: 2400 }]
+  const one = [{ seq: 3, player: 'g', ms: 1200, points: 80 }]
+  const two = [...one, { seq: 5, player: 'h', ms: 2400, points: 80 }]
   assert.deepEqual(cues(view(), view({ correct: one })), ['sketch-got'])
   assert.deepEqual(cues(view(), view({ correct: one }), 'd'), ['sketch-got'])
   assert.deepEqual(cues(view(), view({ correct: one }), 'g'), ['sketch-right'])
@@ -54,7 +54,7 @@ test('a right guess cues the board, the drawer and that guesser, rising with pla
 test('each place rings the bell on G a step up the C pentatonic, never off it', () => {
   let prev = view()
   for (let place = 0; place < 8; place++) {
-    const correct = [...prev.correct, { seq: place + 1, player: `p${place}`, ms: 1000 }]
+    const correct = [...prev.correct, { seq: place + 1, player: `p${place}`, ms: 1000, points: 80 }]
     const next = view({ correct })
     const [{ rateScale = 1 }] = sketchCues(prev, next, 'board')
     const semis = 12 * Math.log2(rateScale) + 7
@@ -72,7 +72,7 @@ const notes = (recipe: { freq?: number; fm?: unknown; delay?: number }[]) =>
 test("the guesser's phone starts on the board's bell for that place and lands on the C above it", () => {
   let prev = view()
   for (let place = 0; place < 7; place++) {
-    const correct = [...prev.correct, { seq: place + 1, player: `p${place}`, ms: 1000 }]
+    const correct = [...prev.correct, { seq: place + 1, player: `p${place}`, ms: 1000, points: 80 }]
     const next = view({ correct })
     const [{ rateScale = 1 }] = sketchCues(prev, next, 'board')
     const [right] = sketchCues(prev, next, `p${place}`)
@@ -95,7 +95,7 @@ test('everyone-got-it starts on the first chord tone above the last bell and kee
   assert.deepEqual(at(1318.51), [{ at: 0, note: 91 }, { at: 110, note: 96 }])
   assert.deepEqual(at(1567.98), [{ at: 0, note: 96 }])
   assert.ok(allAbove(1567.98).some((l) => l.source === 'sine' && (l.freq ?? 0) < 200), 'the low C stays under the last note')
-  const one = [{ seq: 1, player: 'g', ms: 900 }, { seq: 2, player: 'h', ms: 1200 }, { seq: 3, player: 'i', ms: 1500 }]
+  const one = [{ seq: 1, player: 'g', ms: 900, points: 80 }, { seq: 2, player: 'h', ms: 1200, points: 80 }, { seq: 3, player: 'i', ms: 1500, points: 80 }]
   const [all] = sketchCues(view({ correct: one.slice(0, 2) }), view({ step: 'reveal', end: 'all', correct: one }), 'board').filter((c) => c.cue === 'sketch-all')
   assert.equal(notes(all.recipe!)[0].note, 88, 'the third guesser rang C6, so the arpeggio starts on E6')
 })
@@ -118,26 +118,55 @@ test('a close guess cues only the phone that made it', () => {
   assert.deepEqual(cues(view({ close: 1 }), view({ close: 1 }), 'g'), [])
 })
 
-test('places and times read the way the board shows them', () => {
-  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd'])
-  assert.equal(fmtSeconds(410), '+0.41s')
+test('the So close flash names the guess it answers, not the last one sent', () => {
+  assert.equal(closeGuess(['hors', 'cow'], [], 1), 'hors')
+  assert.equal(closeGuess(['hors', 'cow'], ['cow'], 1), 'hors')
+  assert.equal(closeGuess(['Cow ', 'hors', 'barn', 'horze'], ['cow', 'barn'], 2), 'horze')
+  assert.equal(closeGuess([], [], 1), '')
 })
 
-test('the chat drops its oldest wrong guess past the cap and keeps every right one in place', () => {
+test('places and times read the way the board shows them', () => {
+  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd'])
+  assert.equal(fmtTime(4_730), '4.7s')
+})
+
+test('the next choosing state holds the points from before the last turn, and the first turn holds none', () => {
+  const none = { turn: '', start: {}, before: null }
+  const first = holdScores(none, 'm:0', { ada: 0, bo: 0 })
+  assert.equal(first.before, null)
+  const midTurn = holdScores(first, 'm:0', { ada: 98, bo: 0 })
+  assert.equal(midTurn, first)
+  const second = holdScores(midTurn, 'm:1', { ada: 98, bo: 40 })
+  assert.deepEqual(second.before, { ada: 0, bo: 0 })
+  assert.deepEqual(holdScores(second, 'm:2', { ada: 150, bo: 40 }).before, { ada: 98, bo: 40 })
+})
+
+test('blanks split into words that keep their place in the phrase', () => {
+  assert.deepEqual(wordSpans('_c_ __e_m'), [{ from: 0, chars: ['_', 'c', '_'] }, { from: 4, chars: ['_', '_', 'e', '_', 'm'] }])
+  assert.deepEqual(wordSpans(''), [])
+})
+
+test('the rail names a few players and counts a crowd', () => {
+  assert.equal(whoLine([], 'missed'), null)
+  assert.equal(whoLine(['BO', 'DI'], 'still guessing'), 'BO · DI still guessing')
+  assert.equal(whoLine(['A', 'B', 'C', 'D', 'E'], 'missed'), '5 missed')
+  assert.equal(whoLine(['MAXIMILIAN', 'BARTHOLOMEW', 'CY'], 'still guessing'), '3 still guessing')
+})
+
+test('plates step down together as more land, and twelve rows take the densest step', () => {
+  assert.deepEqual([1, 6, 7, 9, 10, 12].map(plateStep), ['large', 'large', 'mid', 'mid', 'dense', 'dense'])
+})
+
+test('the chat keeps the newest wrong guesses and drops the oldest past the cap', () => {
   const miss = (seq: number) => ({ seq, player: 'g', text: `w${seq}` })
-  const got = (seq: number) => ({ seq, player: 'h', text: null, ms: seq })
-  let chat = pushChat([], [miss(1), got(2), miss(3)], 3)
+  let chat = pushChat([], [miss(1), miss(2), miss(3)], 3)
   assert.deepEqual(chat.lines.map((l) => l.seq), [1, 2, 3])
   chat = pushChat(chat.lines, [miss(4)], 3)
   assert.deepEqual(chat.lines.map((l) => l.seq), [2, 3, 4])
   assert.deepEqual(chat.evicted.map((l) => l.seq), [1])
-  chat = pushChat(chat.lines, [miss(5), got(6)], 3)
-  assert.deepEqual(chat.lines.map((l) => l.seq), [2, 5, 6])
-  assert.deepEqual(chat.evicted.map((l) => l.seq), [3, 4])
-  chat = pushChat(chat.lines, [got(7)], 3)
-  assert.deepEqual(chat.lines.map((l) => l.seq), [2, 6, 7])
-  chat = pushChat(chat.lines, [got(8)], 3)
-  assert.deepEqual(chat.lines.map((l) => l.seq), [6, 7, 8])
+  chat = pushChat(chat.lines, [miss(6), miss(5)], 3)
+  assert.deepEqual(chat.lines.map((l) => l.seq), [4, 5, 6])
+  assert.deepEqual(chat.evicted.map((l) => l.seq), [2, 3])
 })
 
 test('a chat slide started mid-slide ends about when the last one would, and never runs long', () => {
@@ -190,9 +219,7 @@ test('the chat moves like a train through random bursts: lines never touch, new 
     for (let at = t; at < t + wait; at += 5) check(at)
     t += wait
     const burst = rand() < 0.2 ? 2 + Math.floor(rand() * 2) : 1
-    const incoming: ChatLine[] = Array.from({ length: burst }, () => (++seq, rand() < 0.15
-      ? { seq, player: 'p', text: null, ms: seq }
-      : { seq, player: 'p', text: `w${seq}` }))
+    const incoming: ChatLine[] = Array.from({ length: burst }, () => (++seq, { seq, player: 'p', text: `w${seq}` }))
     const { lines: next, evicted } = pushChat(lines, incoming, MAX)
     const ms = settles > t ? chatSlideMs(t, settles) : CHAT_SLIDE_MS
     settles = t + ms
@@ -225,3 +252,4 @@ test('the chat moves like a train through random bursts: lines never touch, new 
   for (const l of lines) assert.ok(Math.abs(offset(slides.get(l.seq)!, t + 400)) < 0.01, 'every line comes to rest')
   assert.ok(checks > 10_000)
 })
+

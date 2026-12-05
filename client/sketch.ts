@@ -11,6 +11,7 @@ export type SketchView = SketchShared & { matchId: string; tick: number; serverT
 export const MISS_GAP_MS = 120
 export const COMPLETES_MS = 110
 const TICK_FROM = 5
+export const LAST_SECONDS = TICK_FROM
 const LAST_FROM = 3
 const NEAR = 1.03
 const PLACE_RATES = [1, 1.122, 1.335, 1.498, 1.682, 2]
@@ -94,24 +95,52 @@ export function stepLine(v: Pick<SketchShared, 'step' | 'drawer' | 'end'>, nameO
   }
 }
 
-export function revealStamp(v: Pick<SketchShared, 'end' | 'correct'>): string {
-  if (v.correct.length) return `${v.correct.length} got it`
-  return v.end === 'pass' ? 'Passed' : 'Nobody'
+export type RevealTone = 'won' | 'none' | 'pass'
+
+export const revealTone = (v: Pick<SketchShared, 'end' | 'correct'>): RevealTone => v.correct.length ? 'won' : v.end === 'pass' ? 'pass' : 'none'
+
+const guessKey = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase()
+
+export function closeGuess(sent: string[], missed: string[], close: number): string {
+  const wrong = new Set(missed.map(guessKey))
+  return sent.filter((text) => !wrong.has(guessKey(text)))[close - 1]?.trim() ?? ''
 }
 
-export type ChatLine = { seq: number; player: string; text: string | null; ms?: number }
+export type ChatLine = { seq: number; player: string; text: string }
 
 export function pushChat(lines: ChatLine[], incoming: ChatLine[], max: number): { lines: ChatLine[]; evicted: ChatLine[] } {
-  const next = [...lines]
-  const evicted: ChatLine[] = []
-  for (const line of [...incoming].sort((a, b) => a.seq - b.seq)) {
-    next.push(line)
-    while (next.length > max) {
-      const miss = next.findIndex((l) => l.text !== null)
-      evicted.push(...next.splice(miss < 0 ? 0 : miss, 1))
-    }
-  }
-  return { lines: next, evicted }
+  const all = [...lines, ...[...incoming].sort((a, b) => a.seq - b.seq)]
+  const cut = Math.max(0, all.length - max)
+  return { lines: all.slice(cut), evicted: all.slice(0, cut) }
+}
+
+export type PlateStep = 'large' | 'mid' | 'dense'
+const LARGE_UP_TO = 6
+const MID_UP_TO = 9
+export const plateStep = (rows: number): PlateStep => rows <= LARGE_UP_TO ? 'large' : rows <= MID_UP_TO ? 'mid' : 'dense'
+export const FEW_UP_TO = 2
+
+export function wordSpans(text: string): { from: number; chars: string[] }[] {
+  let from = 0
+  return text.split(' ').map((word) => {
+    const span = { from, chars: [...word] }
+    from += span.chars.length + 1
+    return span
+  }).filter((span) => span.chars.length)
+}
+
+export const COUNT_AFTER_MS = 900
+export type TurnScores = { turn: string; start: Record<string, number>; before: Record<string, number> | null }
+export const holdScores = (held: TurnScores, turn: string, scores: Record<string, number>): TurnScores =>
+  held.turn === turn ? held : { turn, start: scores, before: held.turn ? held.start : null }
+
+const NAMED_UP_TO = 4
+const NAMED_CHARS = 24
+
+export function whoLine(names: string[], verb: string): string | null {
+  if (!names.length) return null
+  const named = names.join(' · ')
+  return `${names.length > NAMED_UP_TO || named.length > NAMED_CHARS ? names.length : named} ${verb}`
 }
 
 export const CHAT_SLIDE_MS = 260
@@ -136,5 +165,5 @@ export function wipeCut(top: number, bottom: number, nextTop: number | null, gap
   return Math.min(bottom - top, Math.max(0, bottom - nextTop + gap))
 }
 
-export const fmtSeconds = (ms: number) => `+${(ms / 1000).toFixed(2)}s`
+export const fmtTime = (ms: number) => `${(ms / 1000).toFixed(1)}s`
 
