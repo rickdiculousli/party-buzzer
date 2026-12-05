@@ -4423,8 +4423,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 
 .poker-call { display: grid; gap: 0.3rem; justify-items: stretch; padding: 0 var(--s3); pointer-events: none; color: var(--felt-ink); -webkit-mask: var(--paint-fibre) 0 0 / 48px 48px; mask: var(--paint-fibre) 0 0 / 48px 48px; transition: opacity 240ms ease; }
 .poker-call.is-off { opacity: 0; }
-.poker-call:not(.is-off) { opacity: 0.5; }
-.poker-call .poker-meter__bar { height: 1.5rem; }
+.poker-call:not(.is-off) { opacity: 0.8; }
 .poker-call .poker-meter__print b { font-size: var(--t-md); }
 .poker-phone--turn .poker-plaque:not(:disabled, .poker-plaque--go) { color: rgb(236 223 196 / 0.6); }
 .poker-call { margin-top: 1.25rem; }
@@ -4432,12 +4431,16 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-call__arc text { font-size: 24px; }
 .poker-call__meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); width: min(100%, 24rem); justify-self: center; }
 .poker-call .poker-meter { width: auto; justify-self: stretch; }
-.poker-call .poker-meter__bar { background: transparent; box-shadow: inset 0 0 0 1.5px rgb(from var(--felt-ink) r g b / 0.55), 0 1.2px 1px var(--felt-press); }
-.poker-call .poker-meter__bar i { background: var(--felt-ink); opacity: 0.9; }
+.poker-call__arc.felt-arc { -webkit-mask: none; mask: none; }
+.poker-call__arc .felt-arc__ink { opacity: 1; }
+.poker-call .poker-meter__bar { height: 1.7rem; border-radius: 2px; background: linear-gradient(rgb(from var(--felt-ink) r g b / 0.28)) left bottom / 100% 0.3rem no-repeat; box-shadow: none; }
+.poker-call .poker-meter__bar i { top: auto; height: 0.3rem; border-radius: 2px; background: var(--felt-ink); }
+.poker-call .poker-meter__bar.is-over::before { top: auto; bottom: -0.2rem; height: 0.7rem; }
 .poker-call .poker-meter__bar i + i { background: #d9574a; }
 .poker-call .poker-meter--stack .poker-meter__bar i { background: color-mix(in oklab, #d9574a calc(var(--fill) * 100%), var(--felt-ink)); }
-.poker-call .poker-meter__print { color: var(--felt-ink); text-shadow: 0 1.2px 1px var(--felt-press); }
-.poker-call .poker-meter__print.is-inv { color: var(--felt); text-shadow: none; }
+.poker-call .poker-meter__print { inset: 0 0 0.45rem; padding: 0; color: var(--felt-ink); text-shadow: 0 1.2px 1px var(--felt-press); }
+.poker-call .poker-meter__print span { opacity: 0.75; }
+.poker-call .poker-meter__print.is-inv { display: none; }
 .poker-phone__foot { transform: translateY(0.6rem); }
 .poker-phone__foot > .felt-arc { transform: translateY(0.4rem); }
 
