@@ -412,7 +412,11 @@ or recap stays on the wall in between.
 The whole question **can be present in State** for board layout before it is
 spoken. Phone redaction prevents reading ahead. Unrevealed accepted answers
 remain private in Reader/Judge memory; the display answer enters State when
-revealed. Keep those separate when adding content or projections.
+revealed. Keep those separate when adding content or projections. The board
+receives the whole question text (`round.whole`) at arm, because it is a
+trusted display that lays the clue out before the reveal. `/pack-media/`
+serves a pack's images only (`packMediaFile` in `server/index.ts`), so a
+pack's own text, which holds its answers, never leaves the server that way.
 
 `shared/wall.ts` chooses a semantic moment from public gameplay facts plus local
 presentation inputs (`open`, `settled`, `retired`, and `revealing` while a closest
