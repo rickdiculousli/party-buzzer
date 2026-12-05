@@ -7,6 +7,7 @@ import { MatchResult } from './MatchResult.tsx'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { haptic, PATTERNS, tick } from './haptics.ts'
 import { PlayerBar } from './PlayerBar.tsx'
+import { scoreKey } from '../shared/scoring.ts'
 import { useSideways } from './useSideways.ts'
 import { reloadProgress, tankFelt, wheelTurns, type TankPlayerTank, type TankViewRotation } from './tank-control.ts'
 
@@ -152,7 +153,7 @@ export function TankPlayer({ state, playerId, connected, frame, now, send }: Min
 
   return (
     <main class={`tank-phone${rotationClass}`}>
-      <PlayerBar state={state} playerId={playerId} connected={connected} score={mine?.tank.score ?? state.scores[playerId ?? ''] ?? 0} />
+      <PlayerBar state={state} playerId={playerId} connected={connected} score={mine?.tank.score ?? state.scores[scoreKey(state, playerId ?? '')] ?? 0} />
       {session.phase === 'results' ? <MatchResult state={state} playerId={playerId} frame={frame} /> : <>
         <header class="bow-phone__instructions">
           <strong>{status}</strong>

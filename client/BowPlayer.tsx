@@ -8,6 +8,7 @@ import { NEXT_ONE, WATCHING, waitingLine, watching } from './match-words.ts'
 import { MatchResult } from './MatchResult.tsx'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { PlayerBar } from './PlayerBar.tsx'
+import { scoreKey } from '../shared/scoring.ts'
 import { colorForPlayer } from './ui.ts'
 
 const AIM_HOLD_MS = 100
@@ -175,8 +176,8 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
   const slot = !spectator && session.phase !== 'results' ? bowSlot(session.participants, playerId) : null
 
   return (
-    <main class="bow-phone" style={{ '--bow-color': colorForPlayer(state, playerId ?? '') }}>
-      <PlayerBar state={state} playerId={playerId} connected={connected} score={mine?.player.score ?? state.scores[playerId ?? ''] ?? 0} />
+    <main class={spectator && session.phase !== 'results' ? 'bow-phone is-watching' : 'bow-phone'} style={{ '--bow-color': colorForPlayer(state, playerId ?? '') }}>
+      <PlayerBar state={state} playerId={playerId} connected={connected} score={mine?.player.score ?? state.scores[scoreKey(state, playerId ?? '')] ?? 0} />
       {session.phase === 'results' ? <MatchResult state={state} playerId={playerId} frame={frame} /> : <>
         <header class="bow-phone__instructions">
           <strong>{verdict?.text
