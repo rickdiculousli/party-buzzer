@@ -50,6 +50,7 @@ export function momentOf(state: State, local: Local): Moment {
   if (block) return block
 
   if (state.arrival) return state.arrival.kind === 'lobby' ? 'arrival:lobby' : 'arrival:introduction'
+  if (state.duel && !state.duel.seated) return 'duel:nominating'
 
   if (r.kind === 'choice' && r.questionId) {
     if (r.correct !== undefined) return 'choice:reveal'
@@ -71,7 +72,6 @@ export function momentOf(state: State, local: Local): Moment {
   }
   if (r.phase === 'IDLE' && r.questionId && (!r.award || isPenalty(r.award))) return 'verdict:unanswered'
 
-  if (state.duel && !state.duel.seated) return 'duel:nominating'
   if (r.buzzable?.length === 0) return 'duel:dead'
   if (r.phase === 'COLLECTING') return 'buzz:collecting'
   const paid = !!r.award && !isPenalty(r.award)
@@ -551,7 +551,7 @@ export function wallOf(state: State, local: Local): Wall {
     call: callOf(state, m),
     ...EMPTY_MIDDLE,
     ...middle,
-    transcript: r.spoken
+    transcript: r.spoken && m !== 'duel:nominating'
       ? { name: r.spoken.name, text: r.spoken.transcript, hit: r.spoken.hit }
       : null,
     award:
@@ -675,6 +675,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
       ? { label: 'Winner', sub: 'Top of the standings', mood: 'first', talk: false }
       : { label: 'Final', sub: f.place ? `${ordinal(f.place)} place` : '', mood: 'waiting', talk: false }
   }
+  if (m === 'duel:nominating') return { label: 'Wait', sub: 'The host is picking', mood: 'waiting', talk: false }
   if (f.told && !isPenalty(f.told) && !f.won && (m === 'verdict:award' || m === 'idle:ready')) {
     return verdict(f.told, f.duel)
   }
@@ -717,7 +718,6 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   if (m === 'verdict:unanswered') {
     return { label: 'Nobody', sub: f.answerShown ? 'No one got it\u00a0· the\u00a0answer\u00a0is\u00a0on\u00a0the\u00a0board' : 'No one got it\u00a0· watch\u00a0the\u00a0board', mood: 'waiting', talk: false }
   }
-  if (m === 'duel:nominating') return { label: 'Wait', sub: 'The host is picking', mood: 'waiting', talk: false }
   if (m === 'choice:listening') {
     return { label: 'Listen', sub: 'The choices come after the question', mood: 'waiting', talk: false }
   }

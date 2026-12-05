@@ -161,6 +161,61 @@ test('a duel with nominees: the bill is a strip, the nominations take the middle
   assert.equal(wallOf(s, LOCAL).nominations, 'teams')
 })
 
+test('a duel opened over a finished question goes to nomination on the board and on every phone', () => {
+  const PHONE: Local = { open: false, settled: true, retired: true }
+  const bystander = {
+    frozen: false, barred: false, spectator: false, dead: false,
+    won: false, pressed: false, armed: false, open: false, judging: false,
+  }
+  const nominating = (s: State, why: string) => {
+    for (const local of [LOCAL, { ...LOCAL, retired: true }, { ...LOCAL, settled: false }]) {
+      const w = wallOf(s, local)
+      assert.equal(w.moment, 'duel:nominating', why)
+      assert.deepEqual([w.call, w.clue, w.hero, w.award, w.transcript, w.choices, w.closest], [null, null, null, null, null, null, null], `${why}: nothing left of the finished question`)
+      assert.deepEqual(w.bill, { title: 'Duel', stake: '400 pts', line: 'Vote on your phone: who plays?', marquee: true }, why)
+    }
+    const m = momentOf(s, PHONE)
+    assert.equal(m, 'duel:nominating', `${why}: the phone`)
+    for (const f of [bystander, { ...bystander, barred: true, told: s.round.award }, { ...bystander, spectator: true, dead: true, frozen: true }]) {
+      assert.deepEqual(Object.values(phoneOf(m, f)).slice(0, 3), ['Wait', 'The host is picking', 'waiting'], why)
+    }
+  }
+
+  const s = duelRoom()
+  s.duel = { rule: 'vote', pool: [], missed: [] }
+  s.round = {
+    ...s.round, questionId: 'q', attemptId: 'a2', phase: 'IDLE', armedAt: 1000, answer: 'Jupiter',
+    award: { name: 'Ada', points: -400, penalty: true }, spoken: { name: 'Ada', transcript: 'saturn', hit: false },
+    whole: 'Which planet is largest?', fragments: ['Which planet', 'is largest?'],
+  }
+  nominating(s, 'a miss nobody followed')
+
+  s.duel.pool = [{ playerId: 'b', votes: [], in: true }]
+  const listed = wallOf(s, { ...LOCAL, retired: true })
+  assert.equal(listed.nominations, 'solo', 'the list comes up once someone is in')
+  assert.deepEqual(listed.bill, { title: 'Duel', stake: '400 pts', line: 'Vote on your phone: who plays?' })
+  assert.equal(listed.call, null)
+  s.duel.pool = []
+
+  delete s.round.award
+  delete s.round.spoken
+  nominating(s, 'a question nobody pressed')
+
+  s.round.award = { name: 'Ada', points: 400 }
+  nominating(s, 'a won question')
+
+  delete s.round.award
+  s.round ={ ...s.round, buzzable: ['b'] }
+  nominating(s, 'a duel question that died, under a new duel')
+  delete s.round.buzzable
+
+  s.round = { ...s.round, kind: 'choice', choices: ['Mars', 'Jupiter'], picks: { a: 1 }, correct: 1, paid: { a: 400 } }
+  nominating(s, 'a choice question settled')
+
+  s.round = { ...s.round, kind: 'closest', choices: undefined, correct: undefined, guessing: { closesAt: 1 }, guesses: { a: 10 }, truth: 12, paid: { a: 400 } }
+  nominating(s, 'a closest question settled')
+})
+
 test('a seated pair stands under split beams, standby until the buzzers open', () => {
   const s = duelRoom()
   s.duel = { rule: 'vote', pool: [], seated: ['a', 'b'], missed: [] }
