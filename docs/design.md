@@ -326,23 +326,26 @@ element's attributes and style (`data-light`, `data-beams="split"`,
 colours, not player ids: the caller resolves ids. The rules hang off
 `.board[data-…]`, so they hold inside a minigame's `.board--match` too.
 
-**Light during a match.** The rig stays on behind every minigame: the board
-mounts it under the minigame's own board, and a minigame names its light
+**Light during a match.** A minigame chooses whether the rig is in its picture
+(section 1, "Each game is its own world"). One that wants it names its light
 through the optional `light` function on its row in `client/minigames.tsx`,
-from the state, its board frame and the clock, returning one of the lights
+and the board mounts the rig under that minigame's own board; the function
+reads
+the state, its board frame and the clock, and returns one of the lights
 above, an optional colour for the beams (`--rig-id`), optional split beams
 (`beams: { left: { color, cut }, right: { color, cut } }`, as above) and, when
 the light will change at a known time with no new state or frame, that time as
 `until`. A
-minigame with no function is lit `standby`. A match speaks with these lights
+minigame with no function has no rig: its board is the whole picture. A match
+that keeps the rig speaks with these lights
 and a player's or a team's colour, and no others: `house` while the room
 gathers, `standby` between turns, `spot` with a colour for that player's or
 team's moment, `clock` for a timer's last seconds, `gold` when points land,
 `red` when a turn fails, `show` for the ending, and split beams when two
 players face each other, a beam cut when one of them is out. `open` stays the quiz's: it
-means the buzzers are taking presses. A minigame's field, table or set sits on
-the lit floor, so its own surfaces give way to the light instead of painting
-an opaque page over it.
+means the buzzers are taking presses. Under the rig a minigame's field, table
+or set sits on the lit floor, so its own surfaces give way to the light
+instead of painting an opaque page over it.
 
 **Aiming at an object.** A surface marks the moment's object by putting
 `data-rig-target` on an element inside its `.board`; it never positions the
