@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { play } from './sound.ts'
-import type { PlayerId } from '../shared/protocol.ts'
+import type { PlayerId, PokerSeatView } from '../shared/protocol.ts'
 import { REACT_LABEL } from '../shared/protocol.ts'
 import { mulberry32 } from '../shared/random.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
@@ -81,6 +81,13 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const round = useRef({ hand: -1, since: 0 })
   const [paid, setPaid] = useState<{ hand: number; seats: number[] }>({ hand: -1, seats: [] })
   const called = moment?.at === 'win' || moment?.at === 'bust'
+  const running = moment?.at === 'runout'
+  const [tabled, setTabled] = useState(running)
+  useEffect(() => {
+    if (!running || reducedMotion()) return setTabled(running)
+    const timer = setTimeout(() => setTabled(true), POKER_BEATS.firstTurnMs + POKER_BEATS.turnGapMs)
+    return () => clearTimeout(timer)
+  }, [running])
   const [payable, setPayable] = useState(-1)
   const paying = called && payable === poker?.handNo
   const payingNow = useRef(paying)
@@ -339,7 +346,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const top = call?.winners.filter((winner) => winner.amount === call.winners[0].amount) ?? []
   const five = new Set(called ? poker.showdown?.find((pot) => pot.winners.includes(top[0]?.player))?.five ?? [] : [])
   const rest = call?.winners.slice(top.length) ?? []
-  const turnedUp = (player: PlayerId) => moment?.at !== 'showdown' || moment.players.indexOf(player) < moment.turned
+  const turnedUp = (player: PlayerId) => moment?.at === 'runout' ? tabled : moment?.at !== 'showdown' || moment.players.indexOf(player) < moment.turned
   const owed = (i: number) => paid.hand === poker.handNo && paid.seats.includes(i) ? 0 : call?.winners.find((winner) => winner.player === seats[i].player)?.amount ?? 0
   const potTotal = poker.pots.reduce((a, b) => a + b, 0)
   const held = oddsShown(oddsSeen.current, poker, turned.hand === poker.handNo ? turned.cards : 0)
@@ -347,6 +354,9 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const shover = shove && poker.feed.some((entry) => entry.id === shove.id) ? seatIndex(shove.player) : -1
   const actor = shover >= 0 ? shover : seatIndex(poker.actor)
   const actorId = actor >= 0 ? seats[actor].player : null
+  const shoved = new Set(handFeed(poker.feed).filter((entry) => entry.kind === 'allIn').map((entry) => entry.player))
+  const tagged = (seat: PokerSeatView) => !busting.has(seat.player) && (called ? seat.allIn && !winners.has(seat.player) : seat.allIn || shoved.has(seat.player))
+  const waits = (i: number) => called ? !winners.has(seats[i].player) && !busting.has(seats[i].player) : actor >= 0 && actor !== i
   const buttonAt = seats.findIndex((seat) => seat.button)
 
   const pitches = [...times.values()].flat().sort((a, b) => a - b)
@@ -434,11 +444,11 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
             const hand = poker.handNo
             const up = () => setUpDone((seen) => seen.hand === hand && seen.seats.includes(i) ? seen : { hand, seats: [...(seen.hand === hand ? seen.seats : []), i] })
             return <Piece key={`${poker.handNo}-${i}-${k}-up`} pose={shown.rest} frames={shown.frames} done={up} sound={k ? undefined : SHOWN}>
-              <PlayingCard card={card} up hinge={shown.hinge} class={five.size ? (won && five.has(card) ? 'poker-card--win' : won ? '' : 'poker-card--dim') : ''} />
+              <PlayingCard card={card} up hinge={shown.hinge} class={five.size ? (won && five.has(card) ? 'poker-card--win' : won ? '' : 'poker-card--lost') : ''} />
             </Piece>
           }
           return <Piece key={`${poker.handNo}-${i}-${k}`} pose={holeOf(i, k)} frames={frames} delay={delay ?? 0} sound={k ? DEALT_SECOND : DEALT} class={frames ? 'poker-piece--dealt' : ''}>
-            <PlayingCard card={card} up={!!card} class={card && five.size ? (won && five.has(card) ? 'poker-card--win' : won ? '' : 'poker-card--dim') : ''} />
+            <PlayingCard card={card} up={!!card} class={card && five.size ? (won && five.has(card) ? 'poker-card--win' : won ? '' : 'poker-card--lost') : ''} />
           </Piece>
         }))}
 
@@ -475,12 +485,12 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         const turning = !reducedMotion() && !!seat.cards && seenDown.current.cards.has(`${i}-0`) && !(upDone.hand === poker.handNo && upDone.seats.includes(i))
         const odds = turning ? undefined : held.odds?.[seat.player]
         return <div key={seat.player}
-          class={`poker-seat ${actor === i ? 'poker-seat--turn' : ''} ${seat.folded ? 'poker-seat--folded' : ''} ${seat.busted || busting.has(seat.player) ? 'poker-seat--out' : ''}`}
+          class={`poker-seat ${actor === i ? 'poker-seat--turn' : ''} ${waits(i) ? 'poker-seat--waits' : ''} ${seat.folded ? 'poker-seat--folded' : ''} ${seat.busted || busting.has(seat.player) ? 'poker-seat--out' : ''}`}
           style={{ transform: `translate(${spot.x}px, ${spot.y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, seat.player) }}
         >
           <div key={won ? `w${poker.handNo}` : 'seat'} class={won ? 'fx-tada' : ''}>
             <p class="poker-seat__name">{nameOf(seat.player)}</p>
-            {seat.allIn && !busting.has(seat.player)
+            {tagged(seat)
               ? <p key="allin" class="poker-allin fx-zoom">All in</p>
               : <p class="poker-seat__stack">{seat.busted || busting.has(seat.player) ? '' : <Chips amount={seat.stack - owed(i)} />}</p>}
             {odds !== undefined

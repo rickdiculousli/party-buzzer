@@ -1331,10 +1331,9 @@ alert is always laid out and only hidden.
 A card room after midnight: one lamp over the table, felt to every edge, dark
 all round. There is no rail and no table border on either surface. On the phone
 the cloth runs off the screen and a vignette drops it into `--felt-rim`, so the
-table feels bigger than the screen. On the board the table sits on the lit
-stage: the cloth (`.felt--stage`, `.felt__cloth`) fades out at its edges and
-the rig shows round it, so the lamp is the table's key and the rig lights the
-room. The felt is layered, not flat: `--felt-grain`
+table feels bigger than the screen. On the board the cloth (`.felt--stage`, `.felt__cloth`) fades out at its
+edges into the dark room, and the lamp is the table's only key. The felt is
+layered, not flat: `--felt-grain`
 (fine noise), `--felt-nap` (a faint directional sheen) and `--felt-mottle`
 (slow blotches), all inline SVG noise, over a `--felt` to `--felt-deep`
 gradient. A warm lamp pool sits over the middle; on the board a second pool
@@ -1464,8 +1463,10 @@ only the board's hand-off waits, not the actor's clock.
 
 **All in and the runout.** A shove slams "All in" in the call slot with its
 cue and the seat wears a tally tag, at the stack's size, in place of its
-stack. In a runout every
-seat in the hand is lit in its colour and the rest dim. Win % is a
+stack. The tag follows the hand's feed, not the paid stack, so every player
+who is all in wears it until the winner's call and no tag tells the result
+early. A runout gives the call a beat: the chips go in, then the hands turn
+up. In a runout every seat in the hand is lit in its colour and the rest dim. Win % is a
 measurement: a cyan mono readout over a bar on one fixed track, never a
 state colour. A seat's % waits until its own cards have turned up, and each
 % waits until the card that changed it has turned face up.
@@ -1473,12 +1474,13 @@ state colour. A seat's % waits until its own cards have turned up, and each
 **The showdown's beats** fit inside the showdown the server already times.
 Hands turn one seat at a time with the winner last (a runout's hands are
 already up); the line keeps the last action until the call. Then the
-winner's name lands in the call slot under gold with the hand and amount on
-the line and a brass lamp at each winner's seat, the pot slides to them a
-beat later, and their stack
-counts up and takes a brass "+N" stamp when the chips land, not when the
+winner's name lands in the call slot with the hand and amount on the line
+and a brass lamp at each winner's seat, the pot slides to them a beat later,
+and their stack counts up and takes a brass "+N" stamp when the chips land, not when the
 frame arrives. A split pot names both winners; side pots name each winner
-with their amount. A bust takes the last beat: the seat is stamped with its
+with their amount at the stack's size. Board cards that do not play dim
+hard; a losing hand dims one step only, so the room can still read what it
+lost with. A bust takes the last beat: the seat is stamped with its
 place under a tally seat lamp before the next deal. The win cue plays with the
 call and the bust cue with the stamp. When a bust leaves two, "Heads up"
 and the two names are called as the next hand is dealt.
