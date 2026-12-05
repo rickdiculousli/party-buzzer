@@ -1270,10 +1270,10 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .slider::-webkit-slider-runnable-track {
   height: 0.25rem;
   border-radius: var(--r-sm);
-  background: linear-gradient(to right, var(--brass) calc(var(--pos) * 100%), var(--rule) 0);
+  background: linear-gradient(to right, var(--paper) calc(var(--pos) * 100%), var(--rule) 0);
 }
 .slider::-moz-range-track { height: 0.25rem; border-radius: var(--r-sm); background: var(--rule); }
-.slider::-moz-range-progress { height: 0.25rem; border-radius: var(--r-sm); background: var(--brass); }
+.slider::-moz-range-progress { height: 0.25rem; border-radius: var(--r-sm); background: var(--paper); }
 .slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: var(--thumb);
