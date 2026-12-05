@@ -3190,6 +3190,10 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-results :is(.board__hero.is-awarded, .board__answer) { color: var(--brass-lit); --fx-color: var(--brass-lit); }
 .sketch-rules { margin: 0; max-width: 40rem; font: 500 var(--t-xl)/1.2 var(--display); color: var(--dim); }
 
+.sketch-results .board__hero.is-awarded { text-shadow: 0 0 0.3em color-mix(in oklab, currentColor 45%, transparent); }
+.sketch-results ~ .sketch-points .stack { opacity: 1; }
+.sketch-results ~ .sketch-points .row { opacity: 0.6; }
+.sketch-results ~ .sketch-points .row:has(.rank--1) { opacity: 1; color: var(--brass-lit); }
 .sketch-stage { grid-area: stage; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; }
 .sketch-wall { --side-col: clamp(18rem, 26vw, 36rem); --col-gap: var(--s5); --head-h: var(--t-mega); --rail-h: clamp(6px, 1vh, 12px); }
 .sketch-frame {
