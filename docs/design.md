@@ -1329,13 +1329,17 @@ alert is always laid out and only hidden.
 #### Poker — the late room (`.felt`, `.poker-card`, `.poker-rail`)
 
 A card room after midnight: one lamp over the table, felt to every edge, dark
-all round. There is no rail and no table border on either surface; the cloth
-runs off the screen and a vignette drops it into `--felt-rim`, so the table
-feels bigger than the screen. The felt is layered, not flat: `--felt-grain`
+all round. There is no rail and no table border on either surface. On the phone
+the cloth runs off the screen and a vignette drops it into `--felt-rim`, so the
+table feels bigger than the screen. On the board the table sits on the lit
+stage: the cloth (`.felt--stage`, `.felt__cloth`) fades out at its edges and
+the rig shows round it, so the lamp is the table's key and the rig lights the
+room. The felt is layered, not flat: `--felt-grain`
 (fine noise), `--felt-nap` (a faint directional sheen) and `--felt-mottle`
 (slow blotches), all inline SVG noise, over a `--felt` to `--felt-deep`
 gradient. A warm lamp pool sits over the middle; on the board a second pool
-follows the player to act, and on the phone the lamp brightens on your turn.
+in the actor's colour follows the player to act, and on the phone the lamp
+brightens on your turn.
 
 Marks on the cloth are paint soaked into the pile, never UI type or a flat
 film: `FeltMark`, `FeltArc` and the betting line take `--felt-ink` casino
@@ -1346,9 +1350,10 @@ overlaid on it, and the felt's own grain and nap lie over it at the felt's
 scale (`PaintPile` does the same inside SVG), so a painted stroke is never a
 flat colour. A soft
 `--felt-press` shadow of the surrounding pile seats it in the cloth. The phone carries its two instructions on arcs, the way a table
-carries "insurance pays 2 to 1". The board has a painted betting line and the
-Party Buzzer mark in the middle, where the board cards and the pot lie on top
-of it as they would on a real table; no printed mark ever crosses another.
+carries "insurance pays 2 to 1". The board has a painted betting line; the
+Party Buzzer mark is painted on the table only while no hand is out, and
+gives way to the centre line during a hand. No printed mark ever crosses
+another.
 Every noise tile's frequency times its size is whole, so tiles meet without a
 seam, and the slow mottle is one untiled sheet.
 
@@ -1418,13 +1423,65 @@ across the lower edge of their dimmed name. It never floats on a plate or a
 shadow, because by then it is the least important thing on the table. Tunables live in `TOSS`; the harness's Poker
 scenarios preview the deal and the three kinds of fold.
 
+**The hand's moment.** One pure function, `pokerMoment` in `client/poker.ts`,
+names where the hand is from facts every surface has: the deal, a player to
+act (and their last five seconds), an all in, the runout, the hands turning
+at a showdown, the winner's call, a bust, heads-up. Board, phone and the
+light all read it; no surface keeps its own ladder, and hole cards a phone
+must not see never enter it. The frame carries when a timed phase ends
+(`phaseEnds`), so the beats inside a showdown are read from the frame and the
+clock.
+
+**The board's centre.** Wall type on the table is 48 px or more at 1080.
+Two slots hold everything the room must read. The call slot, above the board
+cards, shows the pot (every chip in play, gathered or still in front of a
+seat, counting up as bets land, with main and side pots beside it) and gives
+way to a hero line when the table has something to call: "All in" in tally,
+blinds going up and "Heads up" in tungsten, the winner's name in their
+colour. The line, below the board cards, says the last action with the
+player's name in their colour ("Cy raises to 240") and, at the winner's call,
+the hand and the amount in brass, with any other winner and their amount
+beneath. Bets sit beside their seat's hole cards so both slots stay clear.
+A seat is a name, a stack at wall size and one row of notes; what a seat
+said clears when its betting round closes.
+
+**Whose turn.** The pool at the actor's seat takes their colour, their name
+steps up, and a ring beside the seat drains with their clock; its last five
+seconds are numerals with the tick. An away seat's short clock has neither.
+
+**All in and the runout.** A shove slams "All in" in the call slot with its
+cue and the seat wears a tally tag in place of its stack. In a runout every
+seat in the hand is lit in its colour and the rest dim. Win % is a
+measurement: a cyan mono readout over a bar, never a state colour, and each
+% waits until the card that changed it has turned face up.
+
+**The showdown's beats** fit inside the showdown the server already times.
+Hands turn one seat at a time with the winner last (a runout's hands are
+already up). Then the winner's name lands in the call slot under gold with
+the hand and amount on the line, the pot slides to them, and their stack
+counts up and takes a brass "+N" stamp when the chips land, not when the
+frame arrives. A split pot names both winners; side pots name each winner
+with their amount. A bust takes the last beat: the seat is stamped with its
+place under the red light before the next deal. The win cue plays with the
+call and the bust cue with the stamp. When a bust leaves two, "Heads up"
+and the two names are called as the next hand is dealt.
+
+**Poker's light** (`pokerLight`): `standby` between hands and through the
+deal; `spot` in the actor's colour; `clock` for their last five seconds;
+`spot` in the shover's colour for an all in and for a runout between two
+players, uncoloured for a runout between three or more and for hands
+turning; `gold` through the winner's call; `red` for a bust's beat; `spot`
+for heads-up; `show` for the champion.
+
 Every Poker surface takes the first frame it sees as its baseline: nothing older
 is animated or cued, a dealt hand is not dealt again, and board cards already
 out lie face up and still, so a reload replays nothing. A phone reads the
 board's deal times (`dealTimes`) and turnover direction, and a street card waits
 for the board to turn it, so no phone shows a card before the room sees it. In
 a runout the river gets its own beat and the odds stay as the turn left them,
-since a full board's odds would name the winner while the river lands.
+since a full board's odds would name the winner while the river lands; the
+flop's and the turn's odds are held on each surface until their cards have
+turned (`oddsShown`).
 
 Nothing on the phone's table moves under a thumb: five board-card slots are
 always laid out, the raise sheet rises over the rail rather than replacing it,
@@ -2122,7 +2179,11 @@ disagree, the code is what gets renamed.
   tournament. The table is Poker's field. None of them is a round. Pressing the
   cards to see them is a **peek**, and folded cards pausing mid-table
   **linger**; neither is a hold. Players still contesting a pot are "in the
-  hand", never live.
+  hand", never live. The hand's **moment** is where the hand is (deal, act,
+  all in, runout, showdown, win, bust, heads-up). On the board the **call
+  slot** is the hero line above the board cards and the **line** is the one
+  below; a bare "call" in Poker is the bet, so the table naming a winner is
+  always "the winner's call".
 - **guess / drawer** — a guess is a typed answer in Sketch or Phantom Ink, or
   a player's number on a closest question (`round.guesses`), never a pick or a
   buzz; the drawer is the player drawing this Sketch turn.
