@@ -237,6 +237,11 @@ function gather(w: PokerWorld): void {
   w.actor = null
   w.actBy = null
   const dealt = w.seats.filter((seat) => seat.hole)
+  const [top, second] = [...dealt].sort((a, b) => b.contributed - a.contributed)
+  if (top.contributed > second.contributed) {
+    top.stack += top.contributed - second.contributed
+    top.contributed = second.contributed
+  }
   w.pots = buildPots(
     Object.fromEntries(dealt.map((seat) => [seat.player, seat.contributed])),
     dealt.filter((seat) => seat.folded).map((seat) => seat.player),

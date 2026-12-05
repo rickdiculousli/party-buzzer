@@ -287,6 +287,9 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         table.landing = []
       } else {
         let missed = total - table.total - swept.reduce((a, b) => a + b.amount, 0)
+        const back = swept.length && missed < 0 ? swept.reduce((a, b) => (b.amount > a.amount ? b : a)) : null
+        if (back) { back.amount += missed; back.chips = chipStack(back.amount); missed = 0 }
+        if (back && !back.amount) swept.splice(swept.indexOf(back), 1)
         const caller = missed > 0 ? seatIndex(fresh.findLast(gathered)?.player ?? null) : -1
         if (caller >= 0) { swept.push({ seat: caller, chips: chipStack(missed), amount: missed, straight: true }); missed = 0 }
         const bets = [...swept.map((bet) => bet.chips), ...(missed > 0 ? [chipStack(missed)] : [])]
