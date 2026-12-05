@@ -44,7 +44,8 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
   const targets = ink.step.at === 'peekPick' ? ink.step.targets : undefined
   const blank = ink.step.at === 'guess' && !held && !pad[ink.turn][ink.row].letters.length
   const lit = held ? lights(held.team, 'miss')
-    : ink.step.at === 'choosing' || ink.step.at === 'peekPick' ? {}
+    : ink.step.at === 'choosing' ? {}
+    : ink.step.at === 'peekPick' ? { [ink.turn]: 'on' } as const
     : ink.step.at === 'peekWrite' ? lights(ink.step.team)
     : ink.step.at === 'over' ? (winner ? lights(winner) : { sun: 'dim', moon: 'dim' } as const)
     : lights(ink.turn)

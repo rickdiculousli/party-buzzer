@@ -1504,10 +1504,12 @@ takes `.is-dim` (a translucent `--stage` shade, never `filter`, so its clues
 stay readable). Both are neutral during the word choice. The live row carries
 a small mark in its team's colour, and no row on Moon's set wears Sun's
 orange. A peek is the peeking team's turn and another set's row: the call
-reads "Peeking" for the pick and for the letter. While the team picks, neither
-set is ringed or dimmed, the clues that can be picked glow and the other rows
-drop to 35% (`.is-target`). While the letter is added, the ring and the
-monitor's bezel take the colour of the set that holds the row. Before a guess
+reads "Peeking" for the pick and for the letter. While the team picks, its
+own set keeps its ring, as in a vote, and neither set is dimmed; the clues
+that can be picked glow on both sets and the other rows drop to 35%
+(`.is-target`). While the letter is added, the monitor's bezel takes the
+peeking team's colour, the one the call names; the letter keeps the colour of
+the set that holds the row, and that set wears the ring. Before a guess
 has its first letter the monitor is empty, so the guessing set keeps its clues
 at full brightness (`.ink-head.is-blank`). A discard column shows its label
 once it holds a slip. A player's touch on a row shows on the wall as a ring
