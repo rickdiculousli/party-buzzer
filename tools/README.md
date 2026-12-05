@@ -1981,6 +1981,9 @@ and filmed across every change.
   npm run qa:drawn -- ink --tick 350         # into .qa/drawn/ink/; --tick is the bots' pace in ms
   npm run qa:drawn -- sketch --board 1280x720 --phone 360x640 --out .qa/small
 
+The `--out` folder is emptied before the run. The tool refuses a folder that
+is not inside the repo's `.qa/` or `cache/`.
+
 Builds the client into a private directory (`--no-build` serves `dist/`
 instead), starts its own server on a spare port with a throwaway state file,
 and opens a board and phones in headless Chromium. It writes numbered PNGs per

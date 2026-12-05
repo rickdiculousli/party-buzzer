@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { chromium, type Page } from '@playwright/test'
@@ -18,6 +18,11 @@ if (!game) {
   process.exit(2)
 }
 const out = resolve(flag('out') ?? join(ROOT, '.qa', 'drawn', game))
+const scratch = [join(ROOT, '.qa'), join(ROOT, 'cache')]
+if (!scratch.some((base) => out.startsWith(base + sep))) {
+  console.error(`--out is emptied before the run, so it must be a folder inside ${scratch.join(' or ')}: ${out}`)
+  process.exit(2)
+}
 const [boardW, boardH] = (flag('board') ?? '1920x1080').split('x').map(Number)
 const [phoneW, phoneH] = (flag('phone') ?? '390x844').split('x').map(Number)
 
