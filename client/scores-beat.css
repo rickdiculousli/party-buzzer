@@ -100,7 +100,7 @@
   transition: background var(--base) var(--ease);
 }
 .beat .row[data-climb]::after { content: none; }
-.beat .row[data-climb]:not([data-rig-target]) { animation: none; }
+.beat .row[data-climb]:not([data-rig-target], .is-leaving) { animation: none; }
 .beat .row[data-climb]:not([data-rig-target])::before { content: none; }
 .beat .beat__row.is-leaving { animation: fx-fade var(--fx-fade-dur) var(--ease) var(--leave-at) reverse both; }
 .beat .row.is-top { background-color: var(--raise); }
