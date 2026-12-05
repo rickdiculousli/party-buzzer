@@ -1,11 +1,15 @@
+import './tank-phone.css'
 import type { ComponentChildren } from 'preact'
-import { useRef, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import type { TankFrameWeapon, TankInput } from '../shared/protocol.ts'
 import { nextBowSequence } from './bow-control.ts'
+import { NEXT_ONE, scoreless, WATCHING, waitingLine, watching } from './match-words.ts'
+import { MatchResult } from './MatchResult.tsx'
 import type { MinigamePlayerProps } from './minigames.tsx'
+import { haptic, PATTERNS, tick } from './haptics.ts'
 import { PlayerBar } from './PlayerBar.tsx'
 import { useSideways } from './useSideways.ts'
-import { reloadProgress, wheelTurns, type TankViewRotation } from './tank-control.ts'
+import { reloadProgress, tankFelt, wheelTurns, type TankPlayerTank, type TankViewRotation } from './tank-control.ts'
 
 const CRANK_SPOKES = [0, 60, 120, 180, 240, 300]
 
@@ -36,7 +40,7 @@ function Crank({ label, viewRotation, onAim }: { label: string; viewRotation: Ta
         const before = unwrapped.current
         unwrapped.current += wheelTurns(last.current, next) * Math.PI * 2
         last.current = next
-        if (Math.floor(before / (Math.PI / 2)) !== Math.floor(unwrapped.current / (Math.PI / 2))) navigator.vibrate?.(8)
+        if (Math.floor(before / (Math.PI / 2)) !== Math.floor(unwrapped.current / (Math.PI / 2))) tick(8)
         setShown(next)
         onAim(next)
       }}
@@ -106,6 +110,27 @@ export function TankPlayer({ state, playerId, connected, frame, now, send }: Min
   const solo = driver && gunner
   const partner = crew && state.players.find((p) => p.id === (driver ? crew.gunner : crew.driver))?.name
 
+  const lastTank = useRef<TankPlayerTank | null>(null)
+  const felts = useRef(new Set<ReturnType<typeof setTimeout>>())
+  useEffect(() => () => felts.current.forEach(clearTimeout), [])
+  useEffect(() => {
+    if (!connected) lastTank.current = null
+    if (!connected || !mine) return
+    const prev = lastTank.current
+    lastTank.current = mine.tank
+    if (!prev) return
+    let at = 0
+    for (const felt of tankFelt(prev, mine.tank)) {
+      const play = () => (felt === 'tick' ? tick() : haptic(felt))
+      if (at === 0) play()
+      else {
+        const timer = setTimeout(() => { felts.current.delete(timer); play() }, at)
+        felts.current.add(timer)
+      }
+      at += (felt === 'tick' ? 10 : PATTERNS[felt].reduce<number>((sum, ms) => sum + ms, 0)) + 40
+    }
+  }, [connected, mine])
+
   const sendRef = useRef(send)
   sendRef.current = send
   const input = (value: TankInput) =>
@@ -119,14 +144,15 @@ export function TankPlayer({ state, playerId, connected, frame, now, send }: Min
   }
   const trigger = (weapon: 'gun' | 'cannon', down: boolean) => input({ kind: 'trigger', weapon, down, at: now() })
 
-  const countdown = session.startsAt ? Math.max(0, Math.ceil((session.startsAt - now()) / 1000)) : 0
   const respawn = mine?.tank.respawnAt ? Math.max(0, Math.ceil((mine.tank.respawnAt - now()) / 1000)) : null
-  const role = solo ? 'Solo crew' : driver ? 'Driver' : gunner ? 'Gunner' : 'Spectating'
-  const status = session.phase === 'countdown' ? `Starts in ${countdown}`
-    : session.phase === 'results' ? 'Match complete'
-    : session.phase === 'ready' ? 'Waiting for host'
-    : respawn !== null ? `Respawning in ${respawn}`
-    : role
+  const role = solo ? 'Solo crew' : driver ? 'Driver' : 'Gunner'
+  const spectator = watching(state, playerId, frame)
+  const waiting = waitingLine(state, playerId, now())
+  const landing = session.phase === 'playing' && !!session.endsAt && now() >= session.endsAt
+  const status = spectator ? WATCHING : waiting ?? (landing ? 'Time' : respawn !== null ? `Respawning in ${respawn}` : role)
+  const under = spectator ? NEXT_ONE
+    : !crew ? 'Crews are drawn at the start'
+    : `${partner && !solo ? `with ${partner} · ` : ''}${mine?.tank.hp ?? 100} HP`
   const rotationClass = viewRotation === 90 ? ' tank-phone--rotate-cw'
     : viewRotation === -90 ? ' tank-phone--rotate-ccw'
     : viewRotation === 180 ? ' tank-phone--rotate-half'
@@ -134,34 +160,36 @@ export function TankPlayer({ state, playerId, connected, frame, now, send }: Min
 
   return (
     <main class={`tank-phone${rotationClass}`}>
-      <PlayerBar state={state} playerId={playerId} connected={connected} score={mine?.tank.score ?? state.scores[playerId ?? ''] ?? 0} />
-      <header class="bow-phone__instructions">
-        <strong>{status}</strong>
-        <span>{crew ? `${role}${partner && !solo ? ` with ${partner}` : ''} · ${mine?.tank.hp ?? 100} HP` : 'Spectating until the next match'}</span>
-        {viewRotation !== 0 && <span class="tank-orientation-hint">Turn sideways · speaker end left</span>}
-      </header>
-      <div class={mine && session.phase === 'playing' ? 'tank-phone__roles is-active' : 'tank-phone__roles'}>
-        {driver && (
-          <section class="tank-role tank-role--driver">
-            <Crank label="Point where you want to go" viewRotation={viewRotation} onAim={(angle) => input({ kind: 'hullAim', angle })} />
-            <div class="tank-buttons">
-              <HoldButton class="tank-btn" onHold={(down) => drive('forward', down)}><span class="tank-btn__text">Forward</span></HoldButton>
-              <HoldButton class="tank-btn" onHold={(down) => drive('back', down)}><span class="tank-btn__text">Back</span></HoldButton>
-            </div>
-          </section>
-        )}
-        {gunner && (
-          <section class="tank-role tank-role--gunner">
-            {solo
-              ? <div class="tank-turret-lock"><strong>Turret forward</strong><span>Aim by steering the hull</span></div>
-              : <Crank label="Point where you want to fire" viewRotation={viewRotation} onAim={(angle) => input({ kind: 'turretAim', angle })} />}
-            <div class="tank-buttons">
-              <WeaponButton name="Gun" weapon={mine?.tank.gun} now={now()} onHold={(down) => trigger('gun', down)} />
-              <WeaponButton name="Cannon" weapon={mine?.tank.cannon} now={now()} onHold={(down) => trigger('cannon', down)} />
-            </div>
-          </section>
-        )}
-      </div>
+      <PlayerBar state={state} playerId={playerId} connected={connected} score={mine?.tank.score ?? session.results?.find((r) => r.playerId === crew?.driver || r.playerId === crew?.gunner)?.points ?? 0} />
+      {session.phase === 'results' ? <MatchResult state={state} playerId={playerId} frame={frame} headline={scoreless(state) ? 'Draw' : undefined} /> : <>
+        <header class="bow-phone__instructions">
+          <strong>{status}</strong>
+          <span>{under}</span>
+          {viewRotation !== 0 && waiting && <span class="tank-orientation-hint">Turn sideways · speaker end left</span>}
+        </header>
+        <div class={mine && session.phase === 'playing' && !mine.tank.dead ? 'tank-phone__roles is-active' : 'tank-phone__roles'}>
+          {driver && (
+            <section class="tank-role tank-role--driver">
+              <Crank label="Point where you want to go" viewRotation={viewRotation} onAim={(angle) => input({ kind: 'hullAim', angle })} />
+              <div class="tank-buttons">
+                <HoldButton class="tank-btn" onHold={(down) => drive('forward', down)}><span class="tank-btn__text">Forward</span></HoldButton>
+                <HoldButton class="tank-btn" onHold={(down) => drive('back', down)}><span class="tank-btn__text">Back</span></HoldButton>
+              </div>
+            </section>
+          )}
+          {gunner && (
+            <section class={landing ? 'tank-role tank-role--gunner is-resting' : 'tank-role tank-role--gunner'}>
+              {solo
+                ? <div class="tank-turret-lock"><strong>Turret forward</strong><span>Aim by steering the hull</span></div>
+                : <Crank label="Point where you want to fire" viewRotation={viewRotation} onAim={(angle) => input({ kind: 'turretAim', angle })} />}
+              <div class="tank-buttons">
+                <WeaponButton name="Gun" weapon={mine?.tank.gun} now={now()} onHold={(down) => trigger('gun', down)} />
+                <WeaponButton name="Cannon" weapon={mine?.tank.cannon} now={now()} onHold={(down) => trigger('cannon', down)} />
+              </div>
+            </section>
+          )}
+        </div>
+      </>}
     </main>
   )
 }

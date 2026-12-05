@@ -67,7 +67,7 @@ export function createTankWorld(input: {
     seed: input.seed, tick: 0, nowMs: 0, nextProjectile: 0, config,
     cover: input.cover ?? createCover(input.seed, SPAWNS),
     coverChanged: [], nextFullCoverTick: 0, spawns: SPAWNS,
-    tanks, projectiles: [], blasts: [],
+    tanks, projectiles: [], blasts: [], kills: [],
   }
 }
 
@@ -167,7 +167,9 @@ function damage(world: TankWorld, shooter: Tank, victim: Tank, amount: number): 
   if (shooter !== victim) shooter.score += dealt
   if (victim.hp > 0) return
   victim.deadUntilMs = world.nowMs + world.config.respawnMs
-  if (shooter !== victim) shooter.score += world.config.killPoints
+  const points = shooter === victim ? 0 : world.config.killPoints
+  shooter.score += points
+  world.kills.push({ victim: victim.id, by: shooter.id, position: { ...victim.position }, points: points ? dealt + points : 0 })
 }
 
 function explode(world: TankWorld, at: Vec2, shot: Projectile, direct: Tank | undefined): void {

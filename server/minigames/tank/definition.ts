@@ -52,6 +52,7 @@ export const tank: MinigameDefinition<TankWorld> = {
   afterFrame(world) {
     world.coverChanged = []
     world.blasts = []
+    world.kills = []
     if (world.tick >= world.nextFullCoverTick) world.nextFullCoverTick = world.tick + FULL_COVER_EVERY_TICKS
   },
   tick: (world) => world.tick,
@@ -60,8 +61,9 @@ export const tank: MinigameDefinition<TankWorld> = {
     ...(world.tick >= world.nextFullCoverTick ? { cover: encodeCover(world.cover) } : {}),
     coverChanged: [...world.coverChanged],
     tanks: world.tanks.map((tank) => projectTank(world, tank)),
-    projectiles: world.projectiles.map((shot) => ({ id: shot.id, weapon: shot.weapon, position: { ...shot.position } })),
+    projectiles: world.projectiles.map((shot) => ({ id: shot.id, weapon: shot.weapon, position: { ...shot.position }, by: shot.tankId })),
     blasts: world.blasts.map((blast) => ({ ...blast, position: { ...blast.position } })),
+    kills: world.kills.map((kill) => ({ ...kill, position: { ...kill.position } })),
   }),
   playerFrame(world, playerId, clock) {
     const mine = tankOf(world, playerId)
@@ -77,6 +79,7 @@ export const tank: MinigameDefinition<TankWorld> = {
     }
   },
   results: tankResults,
+  finished: (world) => world.nowMs >= world.config.ceaseFireMs && world.projectiles.length === 0,
   hostStatus(world) {
     const [best, next] = [...world.tanks].sort((a, b) => b.score - a.score)
     if (!best || best.score === (next?.score ?? 0)) return [{ text: `Tied at ${best?.score ?? 0}`, role: 'headline' }]
