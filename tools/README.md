@@ -1806,6 +1806,35 @@ frame is exactly what the room sees at that instant. Writes `sheet.png`
 The harness stage is a patch of felt, not the whole board, and sound is not
 captured. Timing, audio and touch feel still need a person.
 
+## tools/qa/scene-film.ts
+
+A film of a scripted motion scene: a scenario whose root carries `data-step`
+and changes state on its own timers, such as the Poker hands in
+`client/anim/poker-scenes.tsx`, where `filmstrip.ts` cannot step the clock
+because the scene's beats come from timers and state, not one set of
+animations.
+
+```sh
+npm run qa:scene -- poker-showdown-beats --ms 5600 --every 120
+npm run qa:scene -- poker-shove --ms 3600 --every 150 --reduced
+npm run qa:scene -- poker-phone-win --phone --ms 5600 --every 200
+```
+
+Starts its own Vite on a spare port, opens the scenario full screen in
+headless Chromium (1920x1080, or 390x844 with `--phone`) and slows the page's
+clocks, timers and animations to `--rate` (0.1 by default), so a slow screencast
+catches every beat. It presses Retrigger, records, and reads each captured
+frame's page time back from a row of marker squares drawn at the bottom edge.
+Writes `sheet.png` (one frame every `--every` ms of page time for `--ms`,
+starting `--pre` ms before the first step, each captioned with its page time
+and the step in force), the frames, and `steps.json` (step times, each
+frame's page time, page errors) to `.qa/<scene-id>` or `--out`. A film is a
+heavy command.
+
+The marker squares and the yellow clock are the tool's, not the surface's.
+Sound, haptics and touch are not captured: a press-and-hold scene is for a
+hand in `npm run motion`.
+
 ## tools/qa/tour.ts
 
 A scripted night on the real surfaces, shot at every key state, for a critic

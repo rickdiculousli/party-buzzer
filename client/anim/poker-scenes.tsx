@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'preact/hooks'
-import type { Card, MinigameFrame, PokerFeedEntry, PokerSeatView, PokerShared, State } from '../../shared/protocol.ts'
+import type { Card, MinigameFrame, PokerFeedEntry, PokerPrivate, PokerSeatView, PokerShared, State } from '../../shared/protocol.ts'
 import { POKER_SHOWDOWN_MS } from '../../shared/protocol.ts'
 import { HUE_ORDER } from '../../shared/hues.ts'
 import { PokerBoard } from '../PokerBoard.tsx'
+import { PokerPlayer } from '../PokerPlayer.tsx'
 import { pokerLight } from '../poker.ts'
 import { rigOf, Stage } from '../Stage.tsx'
 import type { Scenario } from './scenarios.tsx'
@@ -99,14 +100,16 @@ const SCRIPTS: Record<string, Script> = {
   'poker-heads-up-call': {
     start: (t0) => table(t0, {
       ada: { busted: true, place: 5 }, di: { busted: true, place: 4, button: false }, eve: { busted: true, place: 6, sb: false },
-      bo: { stack: 2_890, button: true, cards: HOLE.bo }, cy: { stack: 3_030, sb: true, cards: HOLE.cy }, fay: { stack: 0, allIn: true, cards: HOLE.fay },
-    }, { phase: 'showdown', street: 'river', board: RIVER, runout: true, pots: [1_580], phaseEnds: t0 + 2_400,
-      showdown: [{ winners: ['cy'], name: 'Pair of eights', five: ['8h', '8d', 'Ah', 'Kd', '9h'], amount: 1_580 }] },
-    [{ player: 'fay', kind: 'allIn', amount: 790 }, { player: 'cy', kind: 'call', amount: 790 }, { player: 'cy', kind: 'win', amount: 1_580, hand: 'Pair of eights' }]),
+      bo: { stack: 2_890, button: true, folded: true }, cy: { stack: 2_240, sb: true }, fay: { bet: 790, stack: 0, allIn: true },
+    }, { street: 'river', board: RIVER, pots: [0], actor: 'cy', actBy: t0 + 30_000 }, [{ player: 'fay', kind: 'allIn', amount: 790 }]),
     steps: [
-      [2_400, 'Fay is out: the next hand deals heads-up', (v, t0) => ({ ...v, handNo: 8, phase: 'deal', street: 'preflop', board: [], pots: [], runout: false, showdown: null, sb: 40, bb: 80,
-        phaseEnds: t0 + 2_400 + 1_400,
-        seats: seated(v, { fay: { busted: true, place: 3, allIn: false, cards: null }, bo: { cards: null, bet: 40, stack: 2_850, sb: true, button: true }, cy: { cards: null, bet: 80, stack: 2_950, bb: true, sb: false } })
+      [300, 'Cy calls: the showdown', (v, t0) => ({ ...v, phase: 'showdown', actor: null, actBy: null, pots: [1_580], phaseEnds: t0 + 300 + POKER_SHOWDOWN_MS,
+        seats: gathered({ ...v, seats: seated(v, { cy: { stack: 3_030 } }, shown('cy', 'fay')) }),
+        showdown: [{ winners: ['cy'], name: 'Pair of eights', five: ['8h', '8d', 'Ah', 'Kd', '9h'], amount: 1_580 }],
+        feed: said(v, { player: 'cy', kind: 'call', amount: 790 }, { player: 'cy', kind: 'win', amount: 1_580, hand: 'Pair of eights' }) })],
+      [300 + POKER_SHOWDOWN_MS, 'Fay is out: the next hand deals heads-up', (v, t0) => ({ ...v, handNo: 8, phase: 'deal', street: 'preflop', board: [], pots: [], runout: false, showdown: null, sb: 40, bb: 80,
+        phaseEnds: t0 + 300 + POKER_SHOWDOWN_MS + 1_400,
+        seats: seated(v, { fay: { busted: true, place: 3, allIn: false, cards: null }, bo: { folded: false, bet: 40, stack: 2_850, sb: true, button: true }, cy: { cards: null, bet: 80, stack: 2_950, bb: true, sb: false } })
           .map((s) => s.player === 'di' || s.player === 'eve' || s.player === 'fay' ? { ...s, button: false, sb: false, bb: false } : s),
         feed: said(v, { player: 'fay', kind: 'bust', amount: 3 }, { player: 'bo', kind: 'blind', amount: 40 }, { player: 'cy', kind: 'blind', amount: 80 }) })],
     ],
@@ -140,7 +143,17 @@ function room(run: number, shotSec: number): State {
   } as unknown as State
 }
 
-function PokerScene({ lead, script }: { lead: boolean; script: Script }) {
+function mine(view: PokerShared, me: string): PokerPrivate {
+  const seat = view.seats.find((s) => s.player === me)!
+  const high = Math.max(...view.seats.map((s) => s.bet))
+  const call = Math.min(seat.stack, high - seat.bet)
+  const legal = view.phase === 'bet' && view.actor === me
+    ? { canCheck: call === 0, call, canRaise: seat.stack > call, canAllIn: seat.stack > 0, minTo: Math.max(view.bb, high * 2), maxTo: seat.bet + seat.stack }
+    : null
+  return { hole: seat.busted ? null : HOLE[me] ?? null, legal, canShow: false, place: seat.place }
+}
+
+function PokerScene({ lead, script, me }: { lead: boolean; script: Script; me?: string }) {
   const [run, setRun] = useState(0)
   const [shown, setShown] = useState<{ step: string; view: PokerShared }>(() => ({ step: 'lead', view: script.start(Date.now()) }))
   useEffect(() => {
@@ -161,20 +174,24 @@ function PokerScene({ lead, script }: { lead: boolean; script: Script }) {
   const state = room(run, script.shotSec ?? 30)
   const frame: MinigameFrame = { ...shown.view, id: 'poker', matchId: `scene-${run}`, role: 'board', tick: 0, serverTime: Date.now() }
   const lit = pokerLight(state, frame, Date.now())
+  const phone: MinigameFrame | null = me ? { ...shown.view, ...mine(shown.view, me), id: 'poker', matchId: `scene-${run}`, role: 'player', tick: 0, serverTime: Date.now() } : null
   const [, again] = useState(0)
   useEffect(() => {
     if (lit.until === undefined) return
     const timer = setTimeout(() => again((n) => n + 1), Math.max(0, lit.until - Date.now()) + 20)
     return () => clearTimeout(timer)
   }, [lit.until])
+  if (phone) return <div class="poker-scene poker-scene--phone" data-step={shown.step}>
+    <PokerPlayer key={run} state={state} frame={phone} now={Date.now} playerId={me!} connected send={() => {}} ack={null} touches={[]} />
+  </div>
   return <div class="board board--match poker-scene" data-step={shown.step} {...rigOf(lit)}>
     <Stage />
     <PokerBoard key={run} state={state} frame={frame} now={Date.now} touches={[]} join={false} />
   </div>
 }
 
-const pokerScenario = (id: string, label: string, note: string): Scenario =>
-  ({ id, label, note, family: 'Poker', subject: '.poker-scene', dials: [], render: (lead) => <PokerScene lead={lead} script={SCRIPTS[id]} /> })
+const pokerScenario = (id: string, label: string, note: string, phone?: { script: string; me: string }): Scenario =>
+  ({ id, label, note, family: 'Poker', subject: '.poker-scene', dials: [], render: (lead) => <PokerScene lead={lead} script={SCRIPTS[phone?.script ?? id]} me={phone?.me} /> })
 
 export const POKER_SCENES: Scenario[] = [
   pokerScenario('poker-act-clock', 'Whose turn, then the last five seconds', 'Real board under the rig. Bo bets and Cy is to act with an eight-second shot clock: the pool turns Cy\'s colour and the name steps up; three seconds in the room goes to the clock, the ring drains and the numerals count 5 to 1; Cy times out and folds.'),
@@ -183,7 +200,12 @@ export const POKER_SCENES: Scenario[] = [
   pokerScenario('poker-runout-turn', 'The runout: the turn changes the odds', 'Real board. Cy calls two shoves: the hands turn up, the three seats are lit in their colours and the rest dim, each with a win % and bar. The turn card flies in with the old % held, and the % and bars move once it has turned.'),
   pokerScenario('poker-showdown-beats', 'A showdown reached by betting', 'Real board. Fay calls on the river: three hands turn one at a time with Bo, the winner, last; Bo\'s name lands at the centre, the hand and amount fade in under it, the pot slides to Bo and the stack counts up and takes its stamp.'),
   pokerScenario('poker-showdown-bust', 'A showdown with a bust', 'Real board. Cy calls with Fay all in: the hands turn, Bo is called for both pots, and in the last beat Fay\'s seat is stamped "Out in 6th".'),
-  pokerScenario('poker-heads-up-call', 'Heads-up is called', 'Real board. Cy has won Fay\'s last chips: Fay is stamped out in 3rd, then the next hand deals with two players left and "Heads up" lands with Bo v Cy.'),
+  pokerScenario('poker-heads-up-call', 'A bust between two, then heads-up is called', 'Real board. Cy and Fay are all in against each other with a beam each: Cy is called, Fay is stamped out in 3rd and Fay\'s beam cuts; the next hand deals with two players left and "Heads up" lands with Bo v Cy, a beam each.'),
   pokerScenario('poker-split-call', 'A split pot is called', 'Real board. The board plays on the river: both hands turn, Cy & Fay are called together and the line reads +270 each.'),
   pokerScenario('poker-side-pot-call', 'A main and a side pot are called', 'Real board. Fay, all in, wins the main pot with three eights and Bo takes the side pot with two pair: Fay is called at the centre and Bo +520 is named under the line.'),
+  pokerScenario('poker-phone-clock', 'Phone: my turn and my last five seconds', 'Real phone, Cy\'s. Bo bets and it is my turn with an eight-second shot clock: the lamp drains with the clock and the last five seconds stand over my cards; the clock folds me and the rail view takes over.', { script: 'poker-act-clock', me: 'cy' }),
+  pokerScenario('poker-phone-hold', 'Phone: hold to go all in', 'Real phone, Cy\'s. Bo shoves and it is my turn: press and hold All in to fill the plaque, let go early to drain it, tap for the hint. Nothing is sent.', { script: 'poker-shove', me: 'cy' }),
+  pokerScenario('poker-phone-win', 'Phone: the win plate', 'Real phone, Bo\'s. Fay calls on the river: the plate waits for the board\'s call, then "+940 · Two pair" lands on my cards and the Stack counts up.', { script: 'poker-showdown-beats', me: 'bo' }),
+  pokerScenario('poker-phone-out', 'Phone: all in, then out', 'Real phone, Fay\'s. I am all in with the tally plate up; Cy calls, the hands turn, and in the last beat my cards fade under the "Out" stamp.', { script: 'poker-showdown-bust', me: 'fay' }),
+  pokerScenario('poker-phone-rail', 'Phone: the rail view through a runout', 'Real phone, Ada\'s, folded. Cy calls two shoves: the seats show each live player\'s win % and bar, the turn lands and the odds move once it has turned.', { script: 'poker-runout-turn', me: 'ada' }),
 ]
