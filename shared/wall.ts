@@ -912,9 +912,9 @@ export type ScoresCall =
 
 export type ScoresWall = { id: string; at: number; lead: number; title: string; rows: ScoresRow[]; call: ScoresCall }
 
-type ScoresClock = Pick<ScoresBeat, 'gains' | 'still'> & { game?: string }
+type ScoresClock = Pick<ScoresBeat, 'gains' | 'still' | 'match'>
 
-export const scoresLead = (beat: { game?: string }): number => (beat.game && isMinigameId(beat.game) ? HANDOVER.dim + HANDOVER.rise : 0)
+export const scoresLead = (beat: { match?: true }): number => (beat.match ? HANDOVER.dim + HANDOVER.rise : 0)
 
 export const countSlotMs = (gainers: number) =>
   Math.round(Math.min(SCORES_COUNT.max, Math.max(SCORES_COUNT.min, SCORES_COUNT.span / Math.max(1, gainers))))

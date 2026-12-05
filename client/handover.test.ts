@@ -21,7 +21,7 @@ test('a match hands the wall back: its world dims, the stage rises under its hea
   assert.deepEqual(handoverAt('close', HANDOVER.dim, false), { out: 'held', in: 'up' })
   assert.deepEqual(handoverAt('close', risen - HANDOVER.drop, false), { out: 'down', in: 'up' })
   assert.deepEqual(handoverAt('close', risen, false), { out: null, in: 'on' }, 'a name is never replaced in place by another player\'s row')
-  assert.equal(scoresLead({ game: 'tug' }), risen, 'the rows of the scores beat wait exactly as long as the stage takes to rise')
+  assert.equal(scoresLead({ match: true }), risen, 'the rows of the scores beat wait exactly as long as the stage takes to rise')
 })
 
 test('a phone crosses both boundaries as one short dissolve: the next page is whole under the old one as it fades', () => {

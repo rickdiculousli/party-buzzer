@@ -506,7 +506,8 @@ fade and the scores beat's first row run from the same paint; the component
 keeps two timers: one hides all of the outgoing side but its headline once
 the dim has run, the other unmounts it.
 `HANDOVER` in `shared/wall.ts` holds the lengths, and `scoresLead` adds the
-close's dim and rise to the `rows` step of a beat that follows a match, on
+close's dim and rise to the `rows` step of a beat the server marked `match`
+(it closed a match, not a block left by Next), on
 every surface and in the server's `scoresLeft`. A frozen review, and reduced
 motion, mount no outgoing layer.
 

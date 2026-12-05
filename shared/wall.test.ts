@@ -1646,10 +1646,10 @@ test('the scores beat runs rows, count, climb and call, or rows and call when th
   assert.deepEqual(scoresStep(paid, rows + count + climb + call), { step: 'over', until: Infinity })
   assert.deepEqual(scoresStep({ gains: {} }, rows), { step: 'call', until: rows + call })
   assert.equal(scoresStep({ gains: {} }, rows + call).step, 'over')
-  const beat = { id: 'b', at: 1_000, game: 'tug', gains: { a: 1 }, winners: [] }
+  const beat = { id: 'b', at: 1_000, game: 'tug', gains: { a: 1 }, winners: [], match: true as const }
   const lead = HANDOVER.dim + HANDOVER.rise
   assert.equal(scoresLead(beat), lead, 'after a match the rows wait for the game to hand the wall back')
-  assert.equal(scoresLead({ game: 'trivia' }), 0)
+  assert.equal(scoresLead({ ...beat, match: undefined }), 0, 'a minigame block closed by Next had no match to hand the wall back')
   assert.deepEqual(scoresStep(beat, rows + lead - 1), { step: 'rows', until: rows + lead })
   assert.equal(scoresLeft(beat, 1_000), lead + rows + count + climb + call)
   assert.equal(scoresLeft(beat, 2_000), lead + rows + count + climb + call - 1_000)
