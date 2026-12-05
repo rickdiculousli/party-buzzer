@@ -8,7 +8,7 @@ import { JoinCode } from './JoinCode.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { Burst } from './fx.tsx'
 import { Chips, ChipStack, Corral, DealerPuck, LevelClock, FeltMark, PaintPile, Piece, PlayingCard, SeatClock, reducedMotion, useMoment, usePokerCues, useSize, type PieceSound } from './PokerParts.tsx'
-import { ELLIPSE, POKER_BEATS, allInThisHand, callLeaders, dealTimes, feedLine, handCall, handFeed, holeRest, newestShove, lie, oddsShown, potInPlay, seatPlaces, seedOf, headsUpCalled, HEADS_UP_GLIDE_MS, RAIL, toAct, FANFARE_AFTER_BUST_MS, POKER_RULES, type OddsSeen } from './poker.ts'
+import { ELLIPSE, POKER_BEATS, allInThisHand, callLeaders, dealTimes, feedLine, handCall, handFeed, holeRest, newestShove, lie, oddsShown, potInPlay, seatPlaces, seedOf, headsUpCalled, HEADS_UP_GLIDE_MS, RAIL, toAct, FANFARE_AFTER_BUST_MS, POKER_RULES, runoutOrder, turnGap, type OddsSeen } from './poker.ts'
 import { bowAround, chain, chipStack, gather, potOf, CHIP_FACE, flop, turnUp, pitch, SHOW, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, type Box, type Frame, type Pose, type PotStack } from './toss.ts'
 import { colorForPlayer, ordinal, playerName, setlistPosition } from './ui.ts'
 
@@ -102,11 +102,16 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const [paid, setPaid] = useState<{ hand: number; seats: number[] }>({ hand: -1, seats: [] })
   const called = moment?.at === 'win' || moment?.at === 'bust'
   const running = moment?.at === 'runout'
-  const [tabled, setTabled] = useState(running)
+  const runOrder = useRef<{ hand: number; order: PlayerId[] }>({ hand: -1, order: [] })
+  if (running && poker && runOrder.current.hand !== poker.handNo)
+    runOrder.current = { hand: poker.handNo, order: runoutOrder(poker.seats.filter((seat) => !seat.folded && !seat.busted).map((seat) => seat.player), poker.equity) }
+  const [tabled, setTabled] = useState(running ? Infinity : 0)
   useEffect(() => {
-    if (!running || reducedMotion()) return setTabled(running)
-    const timer = setTimeout(() => setTabled(true), POKER_BEATS.firstTurnMs + POKER_BEATS.turnGapMs)
-    return () => clearTimeout(timer)
+    if (!running || reducedMotion()) return setTabled(running ? Infinity : 0)
+    const { order } = runOrder.current
+    const gap = turnGap(order.length)
+    const timers = order.map((_, k) => setTimeout(() => setTabled((was) => Math.max(was, k + 1)), POKER_BEATS.firstTurnMs + POKER_BEATS.turnGapMs + k * gap))
+    return () => timers.forEach(clearTimeout)
   }, [running])
   const [payable, setPayable] = useState(-1)
   const paying = called && payable === poker?.handNo
@@ -531,7 +536,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const top = call ? callLeaders(poker, call) : []
   const five = new Set(called ? poker.showdown?.find((pot) => pot.winners.includes(top[0]?.player))?.five ?? [] : [])
   const rest = call?.winners.filter((winner) => !top.includes(winner)) ?? []
-  const turnedUp = (player: PlayerId) => moment?.at === 'runout' ? tabled : moment?.at !== 'showdown' || moment.players.indexOf(player) < moment.turned
+  const turnedUp = (player: PlayerId) => moment?.at === 'runout' ? !runOrder.current.order.includes(player) || runOrder.current.order.indexOf(player) < tabled : moment?.at !== 'showdown' || moment.players.indexOf(player) < moment.turned
   const owed = (i: number) => paid.hand === poker.handNo && paid.seats.includes(i) ? 0 : call?.winners.find((winner) => winner.player === seats[i].player)?.amount ?? 0
   const potTotal = poker.pots.reduce((a, b) => a + b, 0)
   const held = oddsShown(oddsSeen.current, poker, turned.hand === poker.handNo ? turned.cards : 0)

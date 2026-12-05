@@ -1968,7 +1968,8 @@ glow; earlier all-ins have unlit plaques, darker red with no glow. The plaque
 reads the stack before the payout, not the paid stack, so every
 player who is all in wears it, and their phone's "All in" plate, until the
 winner's call and no plaque tells the result early. A runout gives the call a beat: the chips go in, then the hands turn
-up. A turned-up pair, in a runout or at a showdown, turns over where it lay
+up one at a time at the showdown's rhythm, the lowest chance first and the
+leader last (`runoutOrder`), every hand up before the next board card lands. A turned-up pair, in a runout or at a showdown, turns over where it lay
 and then slides apart so both faces show whole, slightly fanned and a quarter
 larger than a face-down card (`SHOW` in `client/toss.ts`). Each pair takes the
 nearest place to its own seat that is clear of every name, the pot row, the
@@ -1980,7 +1981,7 @@ state colour. A seat's % waits until its own cards have turned up, and each
 
 **The showdown's beats** fit inside the showdown the server already times.
 Hands turn one seat at a time with the winner last (a runout's hands are
-already up); the line keeps the last action until the call. Then the
+up before the river); the line keeps the last action until the call. Then the
 winner's name lands in the call slot with the hand and amount on the line
 and a brass lamp at each winner's seat, the pot slides to them a beat later,
 and their stack counts up and takes a brass "+N" stamp when the chips land, not when the

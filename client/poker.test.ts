@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { PokerFeedEntry, PokerSeatView } from '../shared/protocol.ts'
-import { showdownBustMs, allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, HEADS_UP_GLIDE_MS, RAIL, seatPlaces, seatPositions, showsRight, stackShown, toAct, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
+import { showdownBustMs, allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, HEADS_UP_GLIDE_MS, RAIL, seatPlaces, seatPositions, showsRight, stackShown, toAct, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, runoutOrder, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
 import { POKER_DEAL, POKER_SHOWDOWN_MS, pokerDealSpan } from '../shared/protocol.ts'
 
 function line(dx: number, dy: number, ms: number, t0 = 0): TracePoint[] {
@@ -378,3 +378,10 @@ test('the bust stamp lands at least 150 ms after the winner\'s count-up ends, an
     assert.equal(start + showdownBustMs(shown), stamp)
   }
 })
+
+test('a runout turns the lowest chance first and the leader last, seat order breaking ties', () => {
+  assert.deepEqual(runoutOrder(['bo', 'cy', 'fay'], { bo: 0.741, cy: 0.068, fay: 0.191 }), ['cy', 'fay', 'bo'])
+  assert.deepEqual(runoutOrder(['ada', 'bo', 'cy', 'di'], { ada: 0.3, bo: 0.2, cy: 0.3, di: 0.2 }), ['bo', 'di', 'ada', 'cy'])
+  assert.deepEqual(runoutOrder(['ada', 'bo'], null), ['ada', 'bo'])
+})
+

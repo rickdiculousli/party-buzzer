@@ -263,7 +263,10 @@ export function callLeaders(view: PokerShared, call: PokerCall): PokerCall['winn
   return top.length ? top : [call.winners[0]]
 }
 
-const turnGap = (hands: number) => Math.min(POKER_BEATS.turnGapMs, POKER_BEATS.turnsMs / Math.max(1, hands))
+export const turnGap = (hands: number) => Math.min(POKER_BEATS.turnGapMs, POKER_BEATS.turnsMs / Math.max(1, hands))
+
+export const runoutOrder = (players: PlayerId[], chances: Record<PlayerId, number> | null): PlayerId[] =>
+  players.map((player, seat) => ({ player, seat, chance: chances?.[player] ?? 0 })).sort((a, b) => a.chance - b.chance || a.seat - b.seat).map((hand) => hand.player)
 
 export function showdownCallMs(view: PokerShared): number {
   const hands = view.seats.filter((seat) => !seat.busted && !seat.folded && seat.cards).length
