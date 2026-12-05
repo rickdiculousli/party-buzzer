@@ -21,14 +21,9 @@ export type Cue = {
   unready: string[]
 }
 
-export const STEP_KEYS: Partial<Record<StepId, string>> = {
-  arm: 'Space',
-  redo: 'Space',
-  correct: 'Space',
-  wrong: 'Shift',
-  next: 'N',
-  skip: 'N',
-  rebound: 'R',
+export function readyAsked(state: State): boolean {
+  const session = state.minigame
+  return state.autoplay.on && session?.phase === 'ready' && session.id !== 'poker'
 }
 
 export function eligibleForDuel(state: State) {
@@ -75,7 +70,7 @@ export function cueOf(state: State, local: { open?: boolean; now?: number } = {}
       return {
         primary: s('start', 'Start match', { a: 'startMinigame' }),
         also: [s('closeMatch', 'Close match', { a: 'closeMinigame' })],
-        unready: state.players.filter((p) => p.connected && !ready.includes(p.id)).map((p) => p.name),
+        unready: readyAsked(state) ? state.players.filter((p) => p.connected && !ready.includes(p.id)).map((p) => p.name) : [],
       }
     }
     if (mg.phase === 'results') {

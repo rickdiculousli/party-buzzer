@@ -95,7 +95,11 @@ test('cue: the ready phase names who has not readied', () => {
   s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true })
   match('ready')(s)
   s.minigame!.lobby!.ready = ['a']
+  assert.deepEqual(cueOf(s).unready, [], 'phones show no Ready button with autoplay off')
+  s.autoplay.on = true
   assert.deepEqual(cueOf(s).unready, ['Cy'])
+  s.minigame!.id = 'poker'
+  assert.deepEqual(cueOf(s).unready, [], 'nor in Poker')
 })
 
 test('cue: each step carries the message the desk sends', () => {

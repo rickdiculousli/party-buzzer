@@ -219,8 +219,8 @@ in `state.minigame.status` when they change. Every minigame has one: its
 `headline` line says what the room is watching in about 48 characters, from
 facts every role has, and names players by id in `players`, which the desk
 projection resolves to names ahead of the text; a `clock` line is a deadline
-the desk shows (Poker's blinds, Sketch's turn), and a timed match without one
-shows its match clock. A new minigame adds a headline the same way and a test
+the desk shows (Poker's blinds, Sketch's turn), and a timed
+match without one shows its match clock. A new minigame adds a headline the same way and a test
 in `server/minigames/headlines.test.ts`. A mode's `hostStatus` may add a
 `headline` to its `ModeStatus` the same way. Every minigame also
 has `hostRows`, the live match for the desk: a row per player, crew or team,
@@ -433,14 +433,15 @@ penalty), and shows no countdown for the hold, which `State` does not time.
 desk's other question: for every state of the night, the one step that moves
 it forward (`primary`), the room's action when the host has none (`wait`), the
 other legal steps (`also`), and in a minigame's ready phase who has not
-readied (`unready`). Each step carries the exact message the desk sends and,
+readied (`unready`), listed only when phones are asked to ready up
+(`readyAsked`, the rule the phone's Ready button uses). Each step carries the exact message the desk sends and,
 from `refuses`, the reason the server would refuse it, so the desk dims a
 button and says why before a press. It never decides legality itself:
 `refuses(startMinigame)` asks each minigame's start rule (`START_RULES`, the
 same functions the definitions' `startable` hooks use; Sketch adds its word
 count, which only the server knows). The desk lights the button the cue
-names and no other; `STEP_KEYS` maps step ids to today's keys as data, and key
-handling does not read it. `willSeat` (whether the duel vote has a pair) lives
+names and no other; key handling does not read the cue: Space arms and N moves
+on, whatever is lit. `willSeat` (whether the duel vote has a pair) lives
 there because the cue, the board and the duel panel all ask it.
 
 The wall also carries what the board's lighting and clock need, so the board

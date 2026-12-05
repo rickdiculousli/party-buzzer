@@ -1662,7 +1662,7 @@ acting (buzzers open, picking, guessing, the hold, a match counting down or
 playing, the finale) nothing is lit; Cancel match is a plain button. A step
 the server would refuse is dimmed, with its reason in the notes under it,
 before anyone presses it. In a minigame's ready phase the names not yet ready
-sit under Start match, and the match's headline sits above its rows.
+sit under Start match when phones show a Ready button (autoplay on, not Poker), and the match's headline sits above its rows.
 
 The "up" strip naming who Correct and Wrong land on stays dim until judging
 opens, so a lit name means the keys are live, and the judging notes always
