@@ -137,9 +137,11 @@ test('cancel clears transient play without awarding', () => {
   r.runtime.host({ a: 'prepareMinigame', id: 'bow', options: {} })
   r.runtime.host({ a: 'startMinigame' })
   const first = r.state.minigame!.matchId
+  const seed = r.state.minigame!.options.seed
   assert.deepEqual(r.runtime.host({ a: 'cancelMinigame' }), { status: 'applied' })
   assert.equal(r.state.minigame?.phase, 'ready')
   assert.notEqual(r.state.minigame?.matchId, first)
+  assert.notEqual(r.state.minigame?.options.seed, seed, 'a replay deals from a fresh seed, so crews and seats are not repeated')
   assert.equal(r.completions.length, 0)
 })
 

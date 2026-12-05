@@ -113,6 +113,7 @@ export class MinigameRuntime {
       this.resetTransient()
       this.state.minigame = {
         ...session, matchId: randomUUID(), phase: 'ready', participants: [],
+        options: { ...session.options, seed: (session.options.seed + 1) % 2_147_483_647 },
         startsAt: undefined, endsAt: undefined, results: undefined, crews: undefined, status: undefined,
       }
       return { status: 'applied' }
