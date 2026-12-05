@@ -111,8 +111,11 @@ export function TankPlayer({ state, playerId, connected, frame, now, send }: Min
   const partner = crew && state.players.find((p) => p.id === (driver ? crew.gunner : crew.driver))?.name
 
   const lastTank = useRef<TankPlayerTank | null>(null)
+  const felts = useRef(new Set<ReturnType<typeof setTimeout>>())
+  useEffect(() => () => felts.current.forEach(clearTimeout), [])
   useEffect(() => {
-    if (!mine) return
+    if (!connected) lastTank.current = null
+    if (!connected || !mine) return
     const prev = lastTank.current
     lastTank.current = mine.tank
     if (!prev) return
@@ -120,10 +123,13 @@ export function TankPlayer({ state, playerId, connected, frame, now, send }: Min
     for (const felt of tankFelt(prev, mine.tank)) {
       const play = () => (felt === 'tick' ? tick() : haptic(felt))
       if (at === 0) play()
-      else setTimeout(play, at)
+      else {
+        const timer = setTimeout(() => { felts.current.delete(timer); play() }, at)
+        felts.current.add(timer)
+      }
       at += (felt === 'tick' ? 10 : PATTERNS[felt].reduce<number>((sum, ms) => sum + ms, 0)) + 40
     }
-  }, [mine])
+  }, [connected, mine])
 
   const sendRef = useRef(send)
   sendRef.current = send
