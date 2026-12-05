@@ -61,8 +61,10 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
     </header>
     <InkPad state={state} frame={shown} pad={pad} touches={touches} peekRows={INK_PEEK_ROWS} sets lit={lit} missRow={held?.row} live={live} targets={targets} aside={(team) => {
       const discard = <aside key={`discard-${team}`} class={`ink-discard ink-discard--${team}`}>
-        <span class="chip">{TEAM_LABEL[team]} discarded</span>
-        {ink.discard[team].length > 0 && <ol>{ink.discard[team].map((text, i) => <DiscardSlip key={i} text={text} />).reverse()}</ol>}
+        {ink.discard[team].length > 0 && <>
+          <span class="chip">{TEAM_LABEL[team]} discarded</span>
+          <ol>{ink.discard[team].map((text, i) => <DiscardSlip key={i} text={text} />).reverse()}</ol>
+        </>}
       </aside>
       return team === 'moon' && join
         ? <div key="moon-side" class="ink-board__moon">{discard}<JoinCode small /></div>
