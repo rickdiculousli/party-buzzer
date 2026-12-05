@@ -6,7 +6,7 @@ import type { MinigamePlayerProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { nextBowSequence } from './bow-control.ts'
 import { FeltArc, FeltMark, PlayingCard, ShotRing, cardName, fitFlight, reducedMotion, usePokerCues } from './PokerParts.tsx'
-import { classifyGesture, dealTimes, feedLine, lastAction, lie, oddsShown, peekTip, phonePlate, pokerMoment, potInPlay, raiseStops, showsRight, stackShown, GESTURE, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
+import { classifyGesture, dealTimes, feedLine, lastAction, lie, oddsShown, peekTip, phonePlate, pokerMoment, potInPlay, raiseStops, showsRight, stackShown, GESTURE, ODDS_HOLD, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
 import { contacts, pitch, simplifyFrames } from './toss.ts'
 import { play } from './sound.ts'
 import { PokerPeekRenderer } from './poker-peek-renderer.ts'
@@ -281,7 +281,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const [landed, setLanded] = useState({ hand: 0, count: 0 })
   const boardCount = poker?.board.length ?? 0
   useEffect(() => {
-    const timer = setTimeout(() => setLanded({ hand, count: boardCount }), reducedMotion() ? 0 : STREET_TURN_MS)
+    const timer = setTimeout(() => setLanded({ hand, count: boardCount }), reducedMotion() ? 0 : boardCount === 3 ? ODDS_HOLD.flopMs : ODDS_HOLD.streetMs)
     return () => clearTimeout(timer)
   }, [hand, boardCount])
   const turned = Math.max(streetBase.current?.count ?? 0, landed.hand === hand ? landed.count : 0)

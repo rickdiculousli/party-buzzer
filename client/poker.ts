@@ -199,6 +199,8 @@ export function stackShown(view: PokerShared, moment: PokerMoment, player: Playe
 export const lastAction = (view: PokerShared, moment: PokerMoment): PokerFeedEntry | null =>
   handFeed(view.feed).findLast((entry) => moment.at !== 'showdown' || (entry.kind !== 'win' && entry.kind !== 'bust')) ?? null
 
+export const ODDS_HOLD = { flopMs: 2_100, streetMs: 1_600 }
+
 export const POKER_BEATS = { firstTurnMs: 300, turnGapMs: 450, turnsMs: 1500, afterTurnMs: 650, payAfterMs: 350, bustMs: 1200, clockMs: 5000 }
 
 export function handFeed(feed: PokerFeedEntry[]): PokerFeedEntry[] {
