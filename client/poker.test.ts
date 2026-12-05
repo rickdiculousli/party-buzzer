@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { PokerFeedEntry, PokerSeatView } from '../shared/protocol.ts'
-import { showdownBustMs, allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, seatPlaces, seatPositions, showsRight, stackShown, toAct, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
+import { showdownBustMs, allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, RAIL, seatPlaces, seatPositions, showsRight, stackShown, toAct, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
 import { POKER_SHOWDOWN_MS } from '../shared/protocol.ts'
 
 function line(dx: number, dy: number, ms: number, t0 = 0): TracePoint[] {
@@ -58,6 +58,9 @@ test('two live seats face each other at the ends of the long axis, the one furth
     }
   }
   assert.deepEqual(seatPlaces(table(2, [0, 1])), [ends.left, ends.right])
+  const rail = seatPlaces(table(6, [1, 2]))
+  assert.deepEqual([5, 4, 3, 0].map((i) => rail[i].x), [-1.5, -0.5, 0.5, 1.5].map((k) => ELLIPSE.cx + k * RAIL.gap), 'best finish first, centred')
+  assert.ok([0, 3, 4, 5].every((i) => rail[i].rail && rail[i].y === RAIL.y))
   assert.deepEqual(seatPlaces(table(6, [0, 1, 2])), seatPositions(6))
 })
 

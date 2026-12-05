@@ -1581,7 +1581,12 @@ and the two names are called as the next hand is dealt.
 ends of the table's long axis, facing each other across the centre: name,
 cards, bet, then the board (`seatPlaces` in `client/poker.ts`). The seat that
 was further left takes the left end. A match that starts with two players sits
-this way from its first hand.
+this way from its first hand. The players who are out leave the rim for a
+quiet rail: one row along the board's bottom edge, centred, best finish first,
+each a small name in the player's colour at low strength beside its place
+("Fay 3rd") in dim chalk, no larger than the header's small print, with no
+stamp and no tilt. With more than two live seats an out seat keeps its place
+and its stamp.
 
 **Poker's light** is the table's own (section 1, "Each game is its own
 world"): the stage's rig, its fixtures and its lit floor are left out of the

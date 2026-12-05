@@ -94,14 +94,17 @@ export function seatPositions(n: number): { x: number; y: number }[] {
 }
 
 type Placed = { busted: boolean; place: number | null }
-export type SeatPlace = { x: number; y: number }
+export type SeatPlace = { x: number; y: number; rail?: true }
+export const RAIL = { y: 0.955, gap: 0.085 }
 
 export function seatPlaces(seats: Placed[]): SeatPlace[] {
   const ring = seatPositions(seats.length)
   const live = seats.flatMap((seat, i) => seat.busted ? [] : [i])
   if (live.length !== 2) return ring
   const [left, right] = live.sort((a, b) => Math.abs(ring[a].x - ring[b].x) > 1e-9 ? ring[a].x - ring[b].x : a - b)
-  return ring.map((at, i) => i === left ? { x: ELLIPSE.cx - ELLIPSE.rx, y: ELLIPSE.cy } : i === right ? { x: ELLIPSE.cx + ELLIPSE.rx, y: ELLIPSE.cy } : at)
+  const out = seats.flatMap((seat, i) => seat.busted ? [i] : []).sort((a, b) => (seats[a].place ?? 0) - (seats[b].place ?? 0) || a - b)
+  return ring.map((_, i) => i === left ? { x: ELLIPSE.cx - ELLIPSE.rx, y: ELLIPSE.cy } : i === right ? { x: ELLIPSE.cx + ELLIPSE.rx, y: ELLIPSE.cy }
+    : { x: ELLIPSE.cx + (out.indexOf(i) - (out.length - 1) / 2) * RAIL.gap, y: RAIL.y, rail: true })
 }
 
 const TICK_FROM = 5
