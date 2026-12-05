@@ -1,6 +1,6 @@
 import type { Scenario } from './scenarios.tsx'
 import { BowPhoneReplay, BowReplay, type Gesture } from './BowReplay.tsx'
-import { BOW_ARCS, BOW_BULLSEYE, BOW_CLANK, BOW_HIT, BOW_LEAD, BOW_TIE, BOW_VOLLEY, PHONE_HIT, PHONE_MISS, type BowScript } from './bow-script.ts'
+import { BOW_ARCS, BOW_BULLSEYE, BOW_CLANK, BOW_DOUBLE, BOW_HIT, BOW_LEAD, BOW_TIE, BOW_VOLLEY, PHONE_HIT, PHONE_MISS, type BowScript } from './bow-script.ts'
 
 const board = (id: string, label: string, script: BowScript, note: string): Scenario => ({
   id, label, note, family: 'Bow', subject: '.harness-bow', dials: [], tune: ['award', 'climb', 'tick'],
@@ -23,6 +23,8 @@ export const BOW_SCENARIOS: Scenario[] = [
     'Ada hits a 20 and leads: her plate lights in her colour with a brass edge. Then Bo hits the bull and overtakes: Ada\'s plate goes dark, his streak runs to his plate and it lights as the streak lands. Loops.'),
   board('bow-tie', 'Bow: a tie at the top', BOW_TIE,
     'Ada hits a 20 and leads: her streak runs to her plate and it lights. Bo hits a 20 and draws level: his streak runs to his plate and both plates are lit. Ada hits again and is ahead alone: Bo\'s plate goes dark with the hit and Ada\'s stays lit, with no streak. Loops.'),
+  board('bow-double', 'Bow: two leads in one frame', BOW_DOUBLE,
+    'Ada and Bo loose together at mirrored targets and both hit a 20 in the same frame: each streak runs in its archer\'s colour to its own plate, each plate holds 0 until its own streak lands, then both plates light. Loops.'),
   board('bow-clank', 'Bow: arrows clank', BOW_CLANK,
     'Ada and Cy loose at each other and the arrows knock out of the air in chalk sparks. Bo lodges an arrow, then strikes its tail with the next: the lodged arrow wags about its tip. Loops.'),
   board('bow-arcs', 'Bow: bows drawing', BOW_ARCS,

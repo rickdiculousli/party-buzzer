@@ -54,6 +54,16 @@ export const BOW_TIE: BowScript = {
   ],
 }
 
+const MIRROR = [target(0, 330, 300, 46), target(1, 800, 380, 50), target(2, 1270, 300, 46)]
+
+export const BOW_DOUBLE: BowScript = {
+  players: 2, targets: MIRROR, endsAt: 60_000, loopMs: 4200,
+  shots: [
+    { who: 0, at: 900, draw: 600, tension: 0.8, to: off(MIRROR[0], 0.45) },
+    { who: 1, at: 900, draw: 600, tension: 0.8, to: off(MIRROR[2], -0.45) },
+  ],
+}
+
 const CLANK_TARGETS = [target(0, 260, 300, 46), target(1, 800, 440, 50), target(2, 1340, 300, 46)]
 
 export const BOW_CLANK: BowScript = {

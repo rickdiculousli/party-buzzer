@@ -28,13 +28,13 @@ type Moment = { id: number; event: Exclude<BowEvent, { kind: 'lead' }>; angle: n
 type HitMoment = Moment & { event: Hit }
 const isHit = (m: Moment): m is HitMoment => m.event.kind === 'hit'
 type Streak = { id: number; playerId: string; from: Point; to: Point; skip: number; held: number }
-type Shown = { moments: Moment[]; leads: Record<string, number>; edge: string[]; streak: Streak | null; scores: Record<string, number> }
+type Shown = { moments: Moment[]; leads: Record<string, number>; edge: string[]; streaks: Streak[]; scores: Record<string, number> }
 
 function useMoments(board: BoardFrame | null) {
-  const [shown, setShown] = useState<Shown>({ moments: [], leads: {}, edge: [], streak: null, scores: {} })
+  const [shown, setShown] = useState<Shown>({ moments: [], leads: {}, edge: [], streaks: [], scores: {} })
   const prev = useRef<BoardFrame | null>(null)
   const count = useRef(0)
-  const flying = useRef<Streak | null>(null)
+  const flying = useRef<Streak[]>([])
   const latest = useRef<BoardFrame['players']>([])
   const heard = useRef({ award: -Infinity, climb: -Infinity })
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
@@ -49,14 +49,14 @@ function useMoments(board: BoardFrame | null) {
     play(name)
   }
   const lit = () => bowLit(latest.current, flying.current)
-  const scores = () => Object.fromEntries(latest.current.map((p) => [p.id, p.id === flying.current?.playerId ? flying.current.held : p.score]))
-  const launch = (streak: Streak) => {
-    flying.current = streak
-    later(STREAK_FALLBACK_MS, () => { arrive(streak.id, streak.playerId); fade(streak.id) })
+  const scores = () => Object.fromEntries(latest.current.map((p) => [p.id, flying.current.find((f) => f.playerId === p.id)?.held ?? p.score]))
+  const launch = (streaks: Streak[]) => {
+    flying.current = streaks
+    for (const streak of streaks) later(STREAK_FALLBACK_MS, () => { arrive(streak.id, streak.playerId); fade(streak.id) })
   }
   const arrive = (id: number, playerId: string) => {
-    if (flying.current?.id !== id) return
-    flying.current = null
+    if (!flying.current.some((f) => f.id === id)) return
+    flying.current = flying.current.filter((f) => f.id !== id)
     const arrived = bowLeaders(latest.current).includes(playerId)
     if (arrived) cue('climb', CLIMB_GAP_MS)
     const edge = lit()
@@ -65,7 +65,7 @@ function useMoments(board: BoardFrame | null) {
       leads: arrived ? { ...s.leads, [playerId]: ++count.current } : s.leads,
     }))
   }
-  const fade = (id: number) => setShown((s) => s.streak?.id === id ? { ...s, streak: null } : s)
+  const fade = (id: number) => setShown((s) => s.streaks.some((x) => x.id === id) ? { ...s, streaks: s.streaks.filter((x) => x.id !== id) } : s)
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   useLayoutEffect(() => {
     if (!board) return
@@ -76,12 +76,12 @@ function useMoments(board: BoardFrame | null) {
     latest.current = board.players
     const still = reduced()
     const hits: Omit<Moment, 'slot'>[] = []
-    let streak: Streak | null = null
+    const streaks: Streak[] = []
     for (const event of events) {
       if (event.kind === 'lead') {
         if (still) { cue('climb', CLIMB_GAP_MS); continue }
         const origin = board.players.find((p) => p.id === event.playerId)!.origin
-        streak = { id: ++count.current, playerId: event.playerId, from: event.at, to: { x: origin.x, y: PLATE_Y }, skip: clearOf(board.targets, event.at, { x: origin.x, y: PLATE_Y }), held: before?.players.find((p) => p.id === event.playerId)?.score ?? 0 }
+        streaks.push({ id: ++count.current, playerId: event.playerId, from: event.at, to: { x: origin.x, y: PLATE_Y }, skip: clearOf(board.targets, event.at, { x: origin.x, y: PLATE_Y }), held: before?.players.find((p) => p.id === event.playerId)?.score ?? 0 })
         continue
       }
       if (event.kind === 'clank') {
@@ -92,13 +92,14 @@ function useMoments(board: BoardFrame | null) {
       const angle = board.arrows.find((arrow) => arrow.id === event.arrowId)?.angle ?? -Math.PI / 2
       hits.push({ id: ++count.current, event, angle, still })
     }
-    const lost = !streak && !!flying.current && !leaders.includes(flying.current.playerId)
-    if (lost) flying.current = null
-    if (streak) launch(streak)
+    const kept = streaks.length ? flying.current : flying.current.filter((f) => leaders.includes(f.playerId))
+    const lost = kept.length < flying.current.length
+    if (lost) flying.current = kept
+    if (streaks.length) launch(streaks)
     const edge = lit()
     const shownScores = scores()
     setShown((s) => {
-      if (!hits.length && !streak && !lost && edge.join() === s.edge.join() && JSON.stringify(shownScores) === JSON.stringify(s.scores)) return s
+      if (!hits.length && !streaks.length && !lost && edge.join() === s.edge.join() && JSON.stringify(shownScores) === JSON.stringify(s.scores)) return s
       const moments = [...s.moments]
       for (const hit of hits) {
         const target = hit.event.kind === 'hit' ? hit.event.target : null
@@ -110,7 +111,7 @@ function useMoments(board: BoardFrame | null) {
         while (taken.has(slot)) slot++
         moments.push({ ...hit, slot })
       }
-      return { ...s, moments: moments.slice(-MOMENTS_MAX), streak: streak ?? (lost ? null : s.streak), edge, scores: shownScores }
+      return { ...s, moments: moments.slice(-MOMENTS_MAX), streaks: streaks.length ? streaks : s.streaks.filter((x) => kept.some((k) => k.id === x.id)), edge, scores: shownScores }
     })
     for (const hit of hits) later(MOMENT_MS, () => setShown((s) => ({ ...s, moments: s.moments.filter((m) => m.id !== hit.id) })))
   }, [board])
@@ -253,7 +254,7 @@ function Bow({ player, color, reloading }: { player: BoardFrame['players'][numbe
 export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
   const session = state.minigame!
   const board = matchFrame(frame, 'bow', 'board', session.matchId)
-  const { moments, leads, edge, streak, scores, arrive, fade } = useMoments(board)
+  const { moments, leads, edge, streaks, scores, arrive, fade } = useMoments(board)
 
   if (session.phase === 'results') return (
     <main class="bow-results">
@@ -308,7 +309,7 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
             <line x1="1598" y1="2" x2="1598" y2="900" class="bow-gallery__rail" />
             {board?.targets.map((target) => <Target key={target.id} target={target} kick={kicks.get(target.id)} color={kicks.has(target.id) ? colorForPlayer(state, kicks.get(target.id)!.event.playerId) : undefined} />)}
             {!out && players.map((player) => player.arc && <Arc key={player.id} player={player} color={colorForPlayer(state, player.id)} />)}
-            {streak && (
+            {streaks.map((streak) => (
               <StreakLine
                 key={streak.id}
                 streak={streak}
@@ -316,7 +317,7 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
                 onLand={() => arrive(streak.id, streak.playerId)}
                 onEnd={() => fade(streak.id)}
               />
-            )}
+            ))}
             <g class={out ? 'bow-gallery__bows is-out' : 'bow-gallery__bows'}>
               {players.map((player) => (
                 <Bow key={player.id} player={player} color={colorForPlayer(state, player.id)} reloading={player.reloadUntilMs > clock} />

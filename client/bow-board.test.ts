@@ -19,10 +19,14 @@ test('the leaders are every archer sharing the top score above zero', () => {
 
 test('while a line is in the air the lit plates are the top of the scores shown, with its archer at the score held', () => {
   const players = [archer('a', 90), archer('b', 100)]
-  assert.deepEqual(bowLit(players, null), ['b'])
-  assert.deepEqual(bowLit(players, { playerId: 'b', held: 70 }), ['a'])
-  assert.deepEqual(bowLit(players, { playerId: 'b', held: 90 }), ['a', 'b'])
-  assert.deepEqual(bowLit([archer('a', 0), archer('b', 30)], { playerId: 'b', held: 0 }), [])
+  assert.deepEqual(bowLit(players, []), ['b'])
+  assert.deepEqual(bowLit(players, [{ playerId: 'b', held: 70 }]), ['a'])
+  assert.deepEqual(bowLit(players, [{ playerId: 'b', held: 90 }]), ['a', 'b'])
+  assert.deepEqual(bowLit([archer('a', 0), archer('b', 30)], [{ playerId: 'b', held: 0 }]), [])
+  const pair = [archer('a', 20), archer('b', 20), archer('c', 10)]
+  assert.deepEqual(bowLit(pair, [{ playerId: 'a', held: 0 }, { playerId: 'b', held: 0 }]), ['c'])
+  assert.deepEqual(bowLit(pair, [{ playerId: 'b', held: 0 }]), ['a'])
+  assert.deepEqual(bowLit(pair, []), ['a', 'b'])
 })
 
 type BoardFrame = Extract<MinigameFrame, { role: 'board'; id: 'bow' }>
