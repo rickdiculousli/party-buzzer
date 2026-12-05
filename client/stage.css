@@ -5,8 +5,7 @@
 @property --rig-sweep { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
 @property --rig-l-enter { syntax: '<number>'; inherits: true; initial-value: 0.5; }
 @property --rig-r-enter { syntax: '<number>'; inherits: true; initial-value: 0.5; }
-@property --rig-l-band { syntax: '<number>'; inherits: true; initial-value: 0; }
-@property --rig-r-band { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --rig-gather { syntax: '<number>'; inherits: true; initial-value: 0; }
 
 .rig {
   position: relative;
@@ -35,14 +34,14 @@
     --rig-sweep var(--rig-settle-dur) var(--ease),
     --rig-l-enter calc(var(--rig-settle-dur) * 0.35) var(--ease),
     --rig-r-enter calc(var(--rig-settle-dur) * 0.35) var(--ease),
-    --rig-l-band calc(var(--rig-settle-dur) * 0.35) var(--ease),
-    --rig-r-band calc(var(--rig-settle-dur) * 0.35) var(--ease),
     translate var(--finale-side-dur, 700ms) var(--ease) var(--finale-side-wait, 0s);
 }
 @supports (rotate: atan2(1px, 1px)) {
   .rig { --rig-aim: atan2(38cqw, 58cqh); }
 }
-.rig > * { position: absolute; inset: 0; }
+.rig > *,
+.rig__side > *,
+.rig__lamps > * { position: absolute; inset: 0; }
 
 .board[data-light='house'] > .rig {
   --rig-key: color-mix(in oklab, var(--tungsten) 22%, transparent);
@@ -143,8 +142,8 @@
 }
 .board[data-cut~='l'] > .rig { --rig-beam-l: color-mix(in oklab, var(--tungsten) 2%, transparent); --rig-wash-l: var(--fast); }
 .board[data-cut~='r'] > .rig { --rig-beam-r: color-mix(in oklab, var(--tungsten) 2%, transparent); --rig-wash-r: var(--fast); }
-.board[data-cut~='l'] > .rig > .rig__beam--l,
-.board[data-cut~='r'] > .rig > .rig__beam--r { --rig-cut-splay: 10deg; }
+.board[data-cut~='l'] > .rig .rig__beam--l,
+.board[data-cut~='r'] > .rig .rig__beam--r { --rig-cut-splay: 10deg; }
 
 .rig__key {
   background: radial-gradient(
@@ -157,15 +156,12 @@
   transition: transform var(--rig-wash-dur) var(--ease);
 }
 .rig__floor { background: radial-gradient(ellipse 85% 30% at 50% 106%, var(--rig-floor), transparent 75%); }
-.rig__lamps {
-  background:
-    radial-gradient(circle 9cqmax at 12% 0, var(--rig-beam-l), transparent),
-    radial-gradient(circle 9cqmax at 88% 0, var(--rig-beam-r), transparent);
-}
+.rig__lamp--l { background: radial-gradient(circle 9cqmax at 12% 0, var(--rig-beam-l), transparent); }
+.rig__lamp--r { background: radial-gradient(circle 9cqmax at 88% 0, var(--rig-beam-r), transparent); }
 .rig__vignette { background: radial-gradient(ellipse 80% 80% at 50% 48%, transparent 50%, rgb(0 0 0 / 0.6)); }
 .rig__grain { background-image: var(--rig-grain); opacity: 0.07; }
 
-.rig > .rig__beam {
+.rig .rig__beam {
   inset: -8cqh auto auto 0;
   width: 50cqmax;
   height: 118cqmax;
@@ -184,19 +180,19 @@
   transition: transform var(--rig-aim-dur) var(--slam);
   animation: rig-sweep var(--rig-sweep-dur) ease-in-out infinite alternate paused;
 }
-.rig > .rig__beam--l {
+.rig .rig__beam--l {
   left: calc(12cqw - 25cqmax);
   transform: rotate(calc(var(--rig-splay) + var(--rig-cut-splay, 0deg) - var(--rig-aim))) scaleX(var(--rig-spread));
   --rig-lamp: var(--rig-beam-l);
 }
-.rig > .rig__beam--r {
+.rig .rig__beam--r {
   left: calc(88cqw - 25cqmax);
   transform: rotate(calc(var(--rig-aim) - var(--rig-splay) - var(--rig-cut-splay, 0deg))) scaleX(var(--rig-spread));
   --rig-lamp: var(--rig-beam-r);
   animation-duration: calc(var(--rig-sweep-dur) * 1.3);
   animation-direction: alternate-reverse;
 }
-.board:is([data-light='house'], [data-light='show']) > .rig > .rig__beam { animation-play-state: running; }
+.board:is([data-light='house'], [data-light='show']) > .rig .rig__beam { animation-play-state: running; }
 @keyframes rig-sweep {
   from { rotate: calc(var(--rig-sweep) * -1); }
   to { rotate: var(--rig-sweep); }
@@ -251,15 +247,16 @@
     background: radial-gradient(ellipse 85cqw 30cqh at 50% 106%, var(--rig-floor), transparent 75%);
     translate: calc((var(--rig-px) - 50cqw) * 0.6) 0;
   }
-  .rig[data-aim~='l'] > .rig__beam--l {
+  .rig[data-aim~='l'] .rig__beam--l {
     transform: rotate(calc(var(--rig-splay) + var(--rig-cut-splay, 0deg) - atan2(calc(var(--rig-lx) - 12cqw), calc(var(--rig-ly) + 8cqh))))
       scale(calc(min(var(--rig-spread), var(--rig-l-narrow)) * var(--rig-l-reach)), var(--rig-l-reach));
   }
-  .rig[data-aim~='r'] > .rig__beam--r {
+  .rig[data-aim~='r'] .rig__beam--r {
     transform: rotate(calc(atan2(calc(88cqw - var(--rig-rx)), calc(var(--rig-ry) + 8cqh)) - var(--rig-splay) - var(--rig-cut-splay, 0deg)))
       scale(calc(min(var(--rig-spread), var(--rig-r-narrow)) * var(--rig-r-reach)), var(--rig-r-reach));
   }
-  .rig[data-aim] > :is(.rig__key, .rig__beam) { transition: transform calc(var(--rig-settle-dur) * 0.35) var(--ease); }
+  .rig[data-aim] > .rig__key,
+  .rig[data-aim] .rig__beam { transition: transform calc(var(--rig-settle-dur) * 0.35) var(--ease); }
   .rig[data-aim] > .rig__floor { transition: translate calc(var(--rig-settle-dur) * 0.35) var(--ease); }
   .board[data-beams='split'] > .rig[data-aim] > .rig__floor { inset: 0; translate: none; }
   .board[data-beams='split'] > .rig[data-aim='l'] > .rig__floor { background: var(--rig-floor-l); }
@@ -356,21 +353,21 @@
   40%, 100% { --rig-travel: 1; }
 }
 
-.board.board--match > .rig > .rig__beam {
+.board.board--match > .rig .rig__beam {
   opacity: 0.4;
   -webkit-mask-image: radial-gradient(circle 118cqmax at 50% 0, rgb(0 0 0 / 0.1) 0, rgb(0 0 0 / 0.25) 30%, #000 62%, transparent 74%);
   mask-image: radial-gradient(circle 118cqmax at 50% 0, rgb(0 0 0 / 0.1) 0, rgb(0 0 0 / 0.25) 30%, #000 62%, transparent 74%);
 }
 .board.board--match > .rig > .rig__lamps { opacity: 0.15; }
 .board.board--match > .rig > .rig__floor { opacity: 0.35; }
-.board.board--match > .rig[data-aim] > .rig__beam {
+.board.board--match > .rig[data-aim] .rig__beam {
   opacity: calc(0.26 * var(--rig-travel));
   --rig-hot: radial-gradient(circle 118cqmax at 50% 0, rgb(0 0 0 / 0.1) 0, rgb(0 0 0 / 0.3) calc(var(--rig-enter, 0.5) * 60%), #000 calc((1 + var(--rig-enter, 0.5)) * 37%), #000 72%, transparent 74%);
   -webkit-mask-image: var(--rig-hot);
   mask-image: var(--rig-hot);
 }
-.board.board--match > .rig[data-aim~='l'] > .rig__beam--l { --rig-enter: var(--rig-l-enter); }
-.board.board--match > .rig[data-aim~='r'] > .rig__beam--r { --rig-enter: var(--rig-r-enter); }
+.board.board--match > .rig[data-aim~='l'] .rig__beam--l { --rig-enter: var(--rig-l-enter); }
+.board.board--match > .rig[data-aim~='r'] .rig__beam--r { --rig-enter: var(--rig-r-enter); }
 .board.board--match:is([data-light='spot'], [data-light='gold'], [data-light='red']) > .rig[data-aim] { --rig-key: color-mix(in oklab, var(--rig-c) calc(11% * var(--rig-travel)), transparent); }
 .board.board--match[data-beams='split'] > .rig[data-aim='l'] { --rig-key: color-mix(in oklab, var(--rig-c-l) calc(11% * var(--rig-travel)), transparent); }
 .board.board--match[data-beams='split'] > .rig[data-aim='r'] { --rig-key: color-mix(in oklab, var(--rig-c-r) calc(11% * var(--rig-travel)), transparent); }
@@ -383,13 +380,39 @@
   --rig-pool-w: 0.8;
   --rig-pool-h: 0.7;
 }
-.board:not(.board--match) > .rig[data-aim~='l'] > .rig__beam--l { --rig-band: var(--rig-l-band); }
-.board:not(.board--match) > .rig[data-aim~='r'] > .rig__beam--r { --rig-band: var(--rig-r-band); }
-.board:not(.board--match) > .rig[data-aim] > .rig__beam {
-  --rig-clear: radial-gradient(circle 118cqmax at 50% 0, rgb(0 0 0 / 0.025) calc(var(--rig-band, 0) * 74%), #000 calc(var(--rig-band, 0) * 74% + 6%));
-  -webkit-mask-image: radial-gradient(circle 118cqmax at 50% 0, #000 0, rgb(0 0 0 / 0.8) 34%, rgb(0 0 0 / 0.5) 50%, transparent 74%), var(--rig-clear);
-  mask-image: radial-gradient(circle 118cqmax at 50% 0, #000 0, rgb(0 0 0 / 0.8) 34%, rgb(0 0 0 / 0.5) 50%, transparent 74%), var(--rig-clear);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
+.rig__side--l { --rig-gather: var(--rig-l-gather, 0); --rig-holes: var(--rig-l-holes); }
+.rig__side--r { --rig-gather: var(--rig-r-gather, 0); --rig-holes: var(--rig-r-holes); }
+.rig__side { transition: --rig-gather var(--rig-settle-dur) var(--ease); }
+@media (prefers-reduced-motion: reduce) { .rig__side { transition: none; } }
+.board:not(.board--match) > .rig[data-aim~='l'] .rig__beam--l { --rig-enter: var(--rig-l-enter); }
+.board:not(.board--match) > .rig[data-aim~='r'] .rig__beam--r { --rig-enter: var(--rig-r-enter); }
+.board:not(.board--match) > .rig[data-aim] .rig__beam {
+  --rig-e: calc(var(--rig-enter, 0.5) * 74%);
+  --rig-at: calc(1 - 0.2 * min(var(--rig-enter, 0.5) * 74, 34) / 34 - 0.3 * clamp(0, var(--rig-enter, 0.5) * 74 - 34, 16) / 16 - 0.5 * clamp(0, var(--rig-enter, 0.5) * 74 - 50, 24) / 24);
+  --rig-rise: radial-gradient(
+    circle 118cqmax at 50% 0,
+    rgb(0 0 0 / calc(var(--rig-gather) * min(0.03, var(--rig-at)))) 0,
+    rgb(0 0 0 / calc(var(--rig-gather) * min(0.05, var(--rig-at)))) calc(var(--rig-e) * 0.15),
+    rgb(0 0 0 / calc(var(--rig-gather) * min(0.22, var(--rig-at)))) calc(var(--rig-e) * 0.4),
+    rgb(0 0 0 / calc(var(--rig-gather) * min(0.6, var(--rig-at)))) calc(var(--rig-e) * 0.62),
+    rgb(0 0 0 / calc(var(--rig-gather) * min(0.9, var(--rig-at)))) calc(var(--rig-e) * 0.85),
+    rgb(0 0 0 / calc(var(--rig-gather) * var(--rig-at))) var(--rig-e),
+    transparent var(--rig-e)
+  );
+  --rig-past: radial-gradient(circle 118cqmax at 50% 0, rgb(0 0 0 / calc(1 - var(--rig-gather))) var(--rig-e), #000 var(--rig-e));
+  -webkit-mask-image: var(--rig-rise), var(--rig-past), radial-gradient(circle 118cqmax at 50% 0, #000 0, rgb(0 0 0 / 0.8) 34%, rgb(0 0 0 / 0.5) 50%, transparent 74%);
+  mask-image: var(--rig-rise), var(--rig-past), radial-gradient(circle 118cqmax at 50% 0, #000 0, rgb(0 0 0 / 0.8) 34%, rgb(0 0 0 / 0.5) 50%, transparent 74%);
+  -webkit-mask-composite: source-over, source-in;
+  mask-composite: add, intersect;
 }
-.board:not(.board--match) > .rig[data-aim] > .rig__lamps { opacity: 0.15; }
+.board:not(.board--match) > .rig[data-aim] .rig__side {
+  --rig-hush: linear-gradient(rgb(0 0 0 / calc(0.88 * var(--rig-gather))) 0 0);
+  -webkit-mask-image: linear-gradient(#000 0 0), var(--rig-hush), var(--rig-holes, linear-gradient(transparent 0 0));
+  mask-image: linear-gradient(#000 0 0), var(--rig-hush), var(--rig-holes, linear-gradient(transparent 0 0));
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-composite: xor, source-in;
+  mask-composite: exclude, intersect;
+}
