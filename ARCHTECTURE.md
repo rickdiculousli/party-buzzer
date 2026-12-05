@@ -611,8 +611,7 @@ their own:
   what was heard), the clock it passes on from the board, the line under the
   steps (`then`), and the plate's reason when Space is off (`plate`; a
   refused go with no reason of its own shows its refusal's text). It reads
-  the moves from `goOf` rather than deciding the step again. During the
-  scores beat the eyebrow names the beat whichever step Space holds; under
+  the moves from `goOf` rather than deciding the step again. Under
   autoplay a waiting match's sub-line says whether the box starts it
   (`autoStarts` in `shared/arrival.ts`) or Space alone does. The component
   puts the clock in the plate when Space is off and on the card when the slab
@@ -666,9 +665,10 @@ and says why before a press. It never decides legality itself:
 `refuses(startMinigame)` asks each minigame's start rule (`START_RULES`, the
 same functions the definitions' `startable` hooks use; Sketch adds its word
 count, which only the server knows). `goOf` takes the browser's `open` and
-`now`, because three goes depend on the clock: a scores beat stands in front
-of the next moment only while its clock runs (`scoresStepAt`, the step the
-board computes; `deskBoardOf` takes the same `now`), the finale has no go while its
+`now`, because three goes depend on the clock: while a scores beat runs
+(`scoresStepAt`, the step the board computes; `deskBoardOf` takes the same
+`now`) there is no go and the step that follows it waits among the other
+steps, the finale has no go while its
 podium runs, and a stalled room (`stalled`: buzzers open for `STALL_MS` with
 no buzz, no reader and no answer window) has Time up as its go instead of a
 wait. `willSeat` (whether the duel vote has a pair) lives there because the

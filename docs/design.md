@@ -2123,9 +2123,9 @@ through it.
 
 **Centre: what the host does next** (`.desk-go`). The card (`.desk-now`) names
 the moment: an eyebrow, a headline, short lines, and facts such as the answer
-and what was heard. While a title card is up the eyebrow reads `Now · the
-title card is up`, and during the scores beat `Now · the scores are up`,
-whichever step Space holds. The headline is full chalk in every state and the card's
+and what was heard. While a block's title card is up and its match is not
+open the eyebrow reads `Now · the title card is up`; once the match is open
+and waits it reads `Now · the match is open`. The headline is full chalk in every state and the card's
 left edge is the neutral rule in every state: whether Space is live is the
 slot's job alone, and a player's colour beside a verdict would read as the
 verdict. The answer appears on the card only for the question in play; a pack
@@ -2154,12 +2154,12 @@ does nothing, and carries one line under the heading:
   digits (`Match ends in 11 s`, `Picking closes in 0:45`, `Turn ends in
   48 s`). This is the clock's one home while the desk waits on it. A game's
   own clock line names what happens at zero in the same form. While the slab
-  is live and a clock runs (an answer being judged inside its window, the
-  scores beat: `Scores end in 4 s`) the same sentence is one body-size line
-  of the card instead, so a clock is stated once in every state. A timed fact
-  the desk does not wait on (Poker's blind level) is a card line with its
-  time at body size and never the plate's countdown, by section 1's rule for
-  when a clock is the subject.
+  is live and a clock runs (an answer being judged inside its window) the
+  same sentence is one body-size line of the card instead, so a clock is
+  stated once in every state. A timed fact the desk does not wait on
+  (Poker's blind level) is a plain line of the card with small cyan digits
+  and never the plate's countdown, by section 1's rule for when a clock is
+  the subject.
 
 A refusal is one sentence in bold chalk that flashes once (`fx-flash`): a
 press of a refused step's key or a click on it sends no message and puts the
@@ -2183,8 +2183,12 @@ and until the setlist is spent, and Skip block a button. When the night is
 over the plate says ending a night is never one stray tap and the three
 choices are the row under it, equal in width and weight, one line each.
 
-On a match block the title card is up before the match is open, so Space
-there is `Open match`, then `Start match` once it waits. Under autoplay the
+The scores beat between two blocks is a wait like the podium: Space is off,
+the plate counts it down (`Scores end in 6 s`), the headline says whose
+scores they are (`Scores after Trivia`), and the step Space will hold next
+stands in the row, where a click still takes it early. On a match block the
+title card is up before the match is open, so Space there is `Open match`,
+then `Start match` once it waits. Under autoplay the
 waiting match's sub-line says who starts it: the box once everyone is ready
 or after a minute, or Space alone when the box did not open the match.
 
@@ -2207,8 +2211,8 @@ says one side waits (Phantom Ink between turns) the side that is up stands
 first at full strength and the waiting side's rows are dim. A Tank battle
 crew is one row naming both members (`Kai & Rex`), edged in the tank's
 colour; a solo tank is one name. On a team night the list stands one block
-per team: a quiet head line carries the team's name, place, score and last
-delta, its members stand under it as their own rows with their own tags,
+per team: a quiet head line carries the team's name, place, last delta and
+its score at a player's score size, its members stand under it as their own rows with their own tags,
 edged in the team's colour, and players with no team stand below the last
 block under a head line of their own, `No team`, with the gap a team gets
 and no place. A player's own colour appears nowhere on a
