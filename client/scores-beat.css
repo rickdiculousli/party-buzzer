@@ -101,11 +101,12 @@
 }
 .beat .row[data-climb]::after { content: none; }
 .beat .beat__row.is-leaving { animation: fx-fade var(--fx-fade-dur) var(--ease) var(--leave-at) reverse both; }
+.beat .row.is-top { background-color: var(--raise); }
 .beat .row.is-gain { background: color-mix(in srgb, var(--brass) 14%, var(--raise)); }
 .beat .row.is-quiet { background: var(--panel); }
 .beat .row.is-quiet .beat__gain { opacity: 0.45; }
 .beat .row[data-rig-target] {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--brass-lit) 34%, var(--raise)), color-mix(in srgb, var(--brass) 14%, var(--raise)));
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--brass-lit) 34%, var(--raise)), color-mix(in srgb, var(--brass) 14%, var(--raise)));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brass-lit) 60%, transparent), 0 0 1.4em color-mix(in srgb, var(--brass-lit) 26%, transparent);
 }
 
