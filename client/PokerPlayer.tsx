@@ -433,7 +433,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
       {mine && <span>Stack <b>{stack.toLocaleString()}</b></span>}
       <span>Pot <b>{pot.toLocaleString()}</b></span>
     </p>
-    {legal && poker.actBy && <ShotRing until={poker.actBy} total={session.options.shotSec * 1000} now={now} tick />}
+    {legal && poker.actBy && <ShotRing until={poker.actBy} total={session.options.shotSec * 1000} now={now} />}
   </header>
 
   const inHand = !!poker.hole && !!mine && !mine.folded

@@ -896,8 +896,9 @@ buzzing as the phone's wrong answer does, without the thud. A refused action
 is `phone-refuse`'s tick with a second one a fourth under it, the clock acting
 for you is two plain mallets falling E to A, a reaction is a pop up to a mallet
 on G, the blinds rising are two vibraphone strikes on G (700 ms after a bust that lands
-in the same moment, so they do not strike on its fall), the shot clock ticks
-with `tick` and its last three seconds with `tick-last`, and a run-out's
+in the same moment, so they do not strike on its fall), the board's shot clock
+ticks with `poker-tick` and its last three seconds with `tick-last` while a
+phone's clock is silent, and a run-out's
 drumroll is a snare roll that quickens and grows. Cards, chips and the pot are foley: a transient, a body and a short
 tail, unpitched apart from the dealer button's knock on C and a check's double
 knock falling from a low C. A card's sound in flight keeps its length, because
@@ -1520,8 +1521,8 @@ of it for seats on the right half. It gets louder as it empties: calm, the
 brass rim drains on a dark face with no digit; in the last five seconds the
 face lights tungsten, a heavy display numeral fills it, the rim turns tally
 red and pulses once a second (`fx-heartbeat`), and the seat's lamp steps up,
-so the last state is the brightest thing at the seat. The board ticks with
-it. An away seat's short clock has neither.
+so the last state is the brightest thing at the seat. The board ticks once
+a second through those five seconds; a phone's clock makes no sound. An away seat's short clock has neither.
 For 900 ms after a live all in the shover keeps the stepped-up name and the
 pool in their colour, and the next actor's pool, name step and ring wait;
 only the board's hand-off waits, not the actor's clock.

@@ -302,13 +302,12 @@ export function useMoment(view: PokerShared | null, now: () => number): PokerMom
   return moment
 }
 
-export function ShotRing({ until, total, now, tick = false, class: cls = '' }: { until: number; total: number; now: () => number; tick?: boolean; class?: string }) {
+export function ShotRing({ until, total, now, class: cls = '' }: { until: number; total: number; now: () => number; class?: string }) {
   const seconds = useSecondsLeft(until, now)
   const clock = useRef(now)
   clock.current = now
   const arc = useRef<SVGCircleElement>(null)
   const running = useRef<{ run: Animation; until: number; total: number; remaining: number; started: number } | null>(null)
-  const previous = useRef<{ until: number; seconds: number } | null>(null)
   const left = Math.max(0, until - now())
   const share = Math.min(1, left / total)
   const r = 45
@@ -326,11 +325,6 @@ export function ShotRing({ until, total, now, tick = false, class: cls = '' }: {
     if (run) running.current = { run, until, total, remaining, started: performance.now() }
   })
   useLayoutEffect(() => () => { running.current?.run.cancel(); running.current = null }, [])
-  useEffect(() => {
-    const cue = pokerClockCue(previous.current?.until === until ? previous.current.seconds : null, seconds)
-    previous.current = { until, seconds }
-    if (tick && cue) play(cue)
-  }, [until, seconds, tick])
   return <svg class={`poker-ring ${seconds > 0 && seconds <= 5 ? 'fx-heartbeat' : ''} ${cls}`} viewBox="0 0 100 100" role="img" aria-label={`${seconds} seconds to act`}>
     <circle class="poker-ring__track" cx="50" cy="50" r={r} />
     <circle ref={arc} class="poker-ring__left" cx="50" cy="50" r={r} transform="rotate(-90 50 50)" style={{ strokeDasharray: around, strokeDashoffset: around * (1 - share) }} />
@@ -340,8 +334,14 @@ export function ShotRing({ until, total, now, tick = false, class: cls = '' }: {
 export function SeatClock({ until, total, now, quiet = false, side }: { until: number; total: number; now: () => number; quiet?: boolean; side: 'left' | 'right' }) {
   const seconds = useSecondsLeft(until, now)
   const last = !quiet && seconds > 0 && seconds <= 5
+  const previous = useRef<{ until: number; seconds: number } | null>(null)
+  useEffect(() => {
+    const cue = pokerClockCue(previous.current?.until === until ? previous.current.seconds : null, seconds)
+    previous.current = { until, seconds }
+    if (!quiet && cue) play(cue)
+  }, [until, seconds, quiet])
   return <span class={`poker-clock poker-clock--${side} ${last ? 'poker-clock--last' : ''}`}>
-    <ShotRing until={until} total={total} now={now} tick={!quiet} />
+    <ShotRing until={until} total={total} now={now} />
     {last && <b key={seconds} class="poker-clock__secs fx-pop" data-overlap>{seconds}</b>}
   </span>
 }
