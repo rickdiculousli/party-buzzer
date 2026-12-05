@@ -221,7 +221,7 @@ test('one duellist answering takes the spot, a miss strikes them from the cast, 
   const missed = phoneOf(rebound.moment, watching)
   assert.deepEqual([missed.label, missed.sub, missed.tone], ['Ada', '−200 · Bo may buzz', 'penalised'], 'a phone outside the duel sees the miss and who may buzz')
   s.round = { ...s.round, phase: 'LOCKED', order: [{ playerId: 'b', name: 'Bo', at: 1500, deltaMs: 0 }] }
-  assert.equal(phoneOf(momentOf(s, { ...LOCAL, retired: true }), watching).sub, 'Duel: Ada v Bo', 'not once Bo is answering')
+  assert.equal(phoneOf(momentOf(s, { ...LOCAL, retired: true }), watching).sub, 'Duel: Ada vs Bo', 'not once Bo is answering')
 })
 
 test('a duel win stamps the winner with the duel under gold light', () => {
@@ -243,14 +243,14 @@ test('a duel win stamps the winner with the duel under gold light', () => {
   assert.equal(wallOf(s, LOCAL).call, null, 'a plain payoff has no call')
 })
 
-test('both duellists missing is a call: Both missed, then the answer with Both missed as its stamp', () => {
+test('both duellists missing is a call: the Both missed stamp, then the answer under it', () => {
   const s = duelRoom()
   s.duel = { rule: 'vote', pool: [], seated: ['a', 'b'], missed: ['a', 'b'] }
   s.round = { ...s.round, questionId: 'q', attemptId: 'a3', phase: 'ARMED', armedAt: 1000, buzzable: [], lockedOut: ['a', 'b'], award: { name: 'Bo', points: -200, penalty: true } }
   assert.equal(momentOf(s, { ...LOCAL, open: true }), 'verdict:penalty', 'the second miss first')
   const dead = wallOf(s, { ...LOCAL, open: true, retired: true })
   assert.equal(dead.moment, 'duel:dead')
-  assert.deepEqual(dead.call, { tone: 'none', headline: { text: 'Both missed' }, names: [] })
+  assert.deepEqual(dead.call, { tone: 'none', names: [], stamp: 'Both missed' })
   assert.deepEqual([dead.prompt, dead.hero, dead.faceoff, dead.chip], [null, null, null, null])
   assert.equal(dead.light, 'standby')
   assert.deepEqual(dead.beams, { left: { id: 'a', cut: true }, right: { id: 'b', cut: true } })
@@ -270,6 +270,7 @@ test('both duellists missing is a call: Both missed, then the answer with Both m
   }
   assert.equal(phoneOf(dead.moment, seatedPhone).sub, 'Both missed · nobody scores this one', 'a duellist reads both missed, not the lockout')
   assert.equal(phoneOf(dead.moment, { ...seatedPhone, barred: false, spectator: true }).sub, 'Both missed · nobody scores this one')
+  assert.equal(phoneOf(timeUp.moment, { ...seatedPhone, answerShown: true }).sub, 'Both missed · the answer is on the board', 'once the answer is shown the phone points to it')
 })
 
 test('a teams duel casts and lights the players, not the teams', () => {
@@ -474,7 +475,7 @@ test('the phone: a question from second place, and the rebound', () => {
     'not "reopening in a moment" and not waiting for anyone: nothing is going to reopen',
   )
   const watching = phoneOf('duel:faceoff', { ...mine, spectator: true, armed: true, open: true, pairNames: ['Ada', 'Bo'] })
-  assert.deepEqual([watching.label, watching.sub, watching.mood], ['Duel', 'Duel: Ada v Bo', 'barred'], 'never Open')
+  assert.deepEqual([watching.label, watching.sub, watching.mood], ['Duel', 'Duel: Ada vs Bo', 'barred'], 'never Open')
   assert.equal(phoneOf('answer:locked', { ...mine, won: true, frozen: true }).label, 'Frozen')
   assert.equal(phoneOf('answer:locked', { ...mine, won: true, barred: true }).label, 'Out')
 })

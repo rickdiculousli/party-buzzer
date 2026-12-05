@@ -132,8 +132,8 @@ function Stations({ on, title, split = false }: { on: 'left' | 'right' | 'both' 
   )
 }
 
-const ALL_IN_TITLE = <>All in · <span style={{ color: PLAYERS.left.id }}>Rick</span> v <span style={{ color: PLAYERS.right.id }}>Ada</span></>
-const DUEL_TITLE = <>Duel · <span style={{ color: PLAYERS.left.id }}>Rick</span> v <span style={{ color: PLAYERS.right.id }}>Ada</span></>
+const ALL_IN_TITLE = <>All in · <span style={{ color: PLAYERS.left.id }}>Rick</span> vs <span style={{ color: PLAYERS.right.id }}>Ada</span></>
+const DUEL_TITLE = <>Duel · <span style={{ color: PLAYERS.left.id }}>Rick</span> vs <span style={{ color: PLAYERS.right.id }}>Ada</span></>
 const BUILD = <>Build it <span style={{ color: 'var(--dim)' }}>· first to ten blocks</span></>
 
 function Swing({ lead }: { lead: boolean }) {

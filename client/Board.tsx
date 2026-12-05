@@ -157,14 +157,14 @@ function Charger({ who, color, from }: { who: Cast; color?: string; from: number
   const [entered] = useState(!who.out)
   return (
     <span
-      class={`board__hero board__charger fx-anchor${entered ? ' fx-slide fx-slide--charge' : ''}${who.out ? ' is-out' : ''}`}
+      class={`board__hero board__charger fx-anchor${entered ? ' fx-slide fx-slide--charge' : ' fx-fade'}${who.out ? ' is-out' : ''}`}
       style={{ '--fx-from': from, '--id': color }}
       data-rig-target={who.out ? undefined : from < 0 ? 'left' : 'right'}
       onAnimationEnd={(e) => e.target === e.currentTarget && setLanded(true)}
     >
       {who.name}
       <span class="board__plate" aria-hidden="true" />
-      {landed && <Burst kind="dust" count={16} from="bottom" />}
+      {landed && entered && <Burst kind="dust" count={16} from="bottom" />}
     </span>
   )
 }
@@ -720,6 +720,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   if (state && wall?.hero?.tone === 'penalised') missed.current = `${state.round.questionId}:${wall.hero.name}`
   const wallEl = useRef<HTMLElement>(null)
   useShake(wallEl, takeover.current, !!state)
+  const dead = wall && !wall.hero && !wall.choices && wall.call?.tone === 'none' && !wall.call.names.length ? wall.call : null
+  const stampedAlone = useRef<string | null>(null)
+  if (state && dead && !dead.headline) stampedAlone.current = state.round.questionId
 
   if (!state) return <main class="board"><p class="board__idle">Connecting</p></main>
   if (state.minigame) return <Match state={state} frame={minigameFrame} now={now} touches={minigameTouches} />
@@ -737,7 +740,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     left: { color: colorOf(w.beams.left.id), cut: w.beams.left.cut },
     right: { color: colorOf(w.beams.right.id), cut: w.beams.right.cut },
   }
-  const dead = !w.hero && !w.choices && w.call?.tone === 'none' && !w.call.names.length ? w.call : null
+  const late = !!dead?.headline && stampedAlone.current !== round.questionId
   const aside = !!dead?.headline && w.clue
   const revealAt = w.choices && w.call ? choiceTimes(w.choices.options.length - 1, w.call.names.length) : null
   const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby' || state.arrival?.kind === 'introduction'
@@ -747,7 +750,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
       <Stage flash={takeover.current} miss={missed.current} />
       <section
         ref={wallEl}
-        class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') ? `board__wall is-choice${revealAt ? ' is-called' : ''}` : dead ? 'board__wall is-dead' : 'board__wall'}
+        class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') ? `board__wall is-choice${revealAt ? ' is-called' : ''}` : dead ? `board__wall is-dead${late ? ' has-late-answer' : ''}` : 'board__wall'}
         style={revealAt ? { '--headline-at': `${revealAt.headlineAt}ms`, '--travel-dur': `${CHOICE_REVEAL.travelMs}ms` } : undefined}
       >
         {w.countdown && (

@@ -1,3 +1,4 @@
+import { Fragment } from 'preact'
 import { useRef } from 'preact/hooks'
 import type { Bill as BillData, Call as CallData } from '../shared/wall.ts'
 
@@ -11,8 +12,11 @@ function BillCard({ bill, colorOf }: { bill: BillData; colorOf: ColorOf }) {
   const firstLine = useRef(bill.line)
   const cast = !!bill.cast?.length && (
     <span class="bill__cast">
-      {bill.cast.map((c) => (
-        <span key={c.id} class={c.out ? 'bill__who is-out' : 'bill__who'} style={{ color: colorOf(c.id) }}>{c.name}</span>
+      {bill.cast.map((c, i) => (
+        <Fragment key={c.id}>
+          {i === 1 && bill.cast!.length === 2 && <span class="bill__vs">vs</span>}
+          <span class={c.out ? 'bill__who is-out' : 'bill__who'} style={c.out ? undefined : { color: colorOf(c.id) }}>{c.name}</span>
+        </Fragment>
       ))}
     </span>
   )

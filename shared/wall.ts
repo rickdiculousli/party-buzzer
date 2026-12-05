@@ -568,8 +568,7 @@ function callOf(state: State, m: Moment): Call | null {
   }
   if (m !== 'verdict:unanswered' && m !== 'duel:dead') return null
   const stamp = state.duel && bothMissed(state) ? 'Both missed' : 'Nobody'
-  if (r.answer) return { tone: 'none', headline: { text: r.answer }, names: [], stamp }
-  return stamp === 'Both missed' ? { tone: 'none', headline: { text: stamp }, names: [] } : { tone: 'none', names: [], stamp }
+  return { tone: 'none', ...(r.answer && { headline: { text: r.answer } }), names: [], stamp }
 }
 
 function chipOf(state: State, m: Moment, local: Local): Wall['chip'] {
@@ -663,7 +662,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     }
   }
   if (f.dead) {
-    return { label: 'Duel', sub: 'Both missed · nobody scores this one', mood: 'barred', talk: false }
+    return { label: 'Duel', sub: f.answerShown ? 'Both missed · the answer is on the board' : 'Both missed · nobody scores this one', mood: 'barred', talk: false }
   }
   if (f.barred) {
     return {
@@ -682,7 +681,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   if (f.spectator) {
     return {
       label: 'Duel',
-      sub: `Duel: ${f.pairNames?.join(' v ')}`,
+      sub: `Duel: ${f.pairNames?.join(' vs ')}`,
       mood: 'barred',
       talk: false,
     }

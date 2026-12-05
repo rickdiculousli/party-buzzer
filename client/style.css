@@ -834,7 +834,11 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .board__wall:not(.is-dead):has(> .board__mid > :is(.call, .bill--marquee, .board__noms)) > .board__mid { height: auto; }
 .board__wall.is-dead > .board__mid { justify-content: flex-start; }
 .board__wall.is-dead > .board__above { display: flex; flex-direction: column; align-items: center; }
-.board__wall.is-dead > .board__above > .board__question.is-aside { margin-bottom: var(--s4); }
+.board__wall.is-dead > .board__above > .board__question.is-aside { margin-bottom: var(--s4); --fx-delay: calc(var(--call-headline-at, 0ms) + var(--dead-aside-after)); }
+.board__wall.has-late-answer { --call-headline-at: var(--dead-answer-at); }
+@media (prefers-reduced-motion: reduce) {
+  .board__wall.is-dead > .board__above > .board__question.is-aside { --fx-delay: 0s; }
+}
 .bill__title {
   font-size: var(--t-xl);
   font-weight: 800;
@@ -859,7 +863,9 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   color: var(--dim);
 }
 .bill__who + .bill__who { margin-left: 0.5em; }
-.bill__who.is-out { opacity: 0.3; text-decoration: line-through 0.08em; }
+.bill__who.is-out { color: var(--dim); opacity: 0.6; text-decoration: line-through 0.08em; }
+.bill__vs { margin-inline: 0.4em; color: var(--dim); text-transform: none; }
+.bill--marquee .bill__vs { margin: 0; align-self: center; font-size: var(--t-xl); }
 .bill__line { display: inline-block; }
 .bill__stake { color: var(--tungsten); }
 .board__award.bill__stake { background: var(--tungsten); color: var(--stage); }
@@ -1320,7 +1326,8 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .board__charger > .board__plate { animation-delay: var(--faceoff-slide-dur); }
 .board__charger.is-out { color: var(--dim); text-shadow: none; opacity: 0.35; }
 .board__faceoff:has(.is-out) > .board__charger:not(.is-out) { text-shadow: 0 0 0.06em var(--hot), 0 0 0.35em color-mix(in oklab, var(--id, var(--tungsten)) 75%, transparent); }
-.board__charger.is-out > .board__plate { background: var(--dim); box-shadow: none; }
+.board__charger.fx-fade { --fx-dur: var(--fx-fade-dur); --fx-delay: var(--faceoff-slide-dur); }
+.board__charger.is-out > .board__plate { background: var(--dim); box-shadow: none; animation: none; }
 .board__charger > .fx-burst { --fx-dur: initial; --fx-amp: var(--faceoff-dust-amp); }
 .board__vs {
   font-family: var(--display);
@@ -1333,6 +1340,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .board__vs.fx-pop { animation-delay: var(--faceoff-slide-dur); }
 @media (prefers-reduced-motion: reduce) {
   .board__vs.fx-pop { animation-delay: 0s; }
+  .board__charger.fx-fade { --fx-delay: 0s; }
 }
 
 .board__noms { width: min(44rem, var(--wall-w, 80vw)); }
@@ -1360,7 +1368,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 }
 .board__sidepool { min-width: 0; }
 .board__sidepool .board__pool { width: 100%; }
-.board__sidepool .eyebrow { font-size: var(--t-sm); }
+.board__sidepool .eyebrow { font-size: var(--t-chip-board); }
 .board__sidepool .eyebrow::after { background: currentColor; opacity: 0.4; }
 
 @media (max-width: 60rem) {
@@ -2113,6 +2121,8 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   --hero-shake-amp: 0.09em;
   --rank-slide-dur: 480ms;
   --faceoff-slide-dur: 520ms;
+  --dead-answer-at: 800ms;
+  --dead-aside-after: 300ms;
   --faceoff-dust-amp: 6em;
 
   --fx-light: 0.68;

@@ -1618,7 +1618,8 @@ act from a hand-built object and its own `colorOf`. The wall's middle word
   the left of that row and reach past its centre once the setlist chip is
   up. The title is tungsten at `--t-xl`, and under it run two chalk rows:
   the stake and the cast in their identity colours (a cast member who may not
-  act now dims to 0.3 and is struck through), separated by a middle dot, then
+  act now turns `--dim` at 0.6 and is struck through; a cast of two has a dim
+  lower-case "vs" between them), separated by a middle dot, then
   the line on its own, so no dot ever starts or ends a row. The stake is drama, not a measurement, so it stays in Big
   Shoulders, in tungsten as the question's value. While a bill with a stake is up the stakes chip stands down; a
   bill without one hangs under the chip, and a milestone hangs under the
@@ -1648,7 +1649,10 @@ act from a hand-built object and its own `colorOf`. The wall's middle word
   stamp stays where it first stood, so its place follows the order the call
   lands in. A dead act's stamp is up before its answer, in the band above,
   alone or over the question; the answer lands under it as the headline and
-  a question on the wall steps up above the stamp. A reveal that lands its
+  a question on the wall fades up above the stamp 300 ms after the headline.
+  When stamp and answer reach the wall together (autoplay sends the answer
+  with the time-up), the stamp lands first and the headline 800 ms after it
+  (`.has-late-answer`, `--dead-answer-at`); under reduced motion both are up at once. A reveal that lands its
   headline first, as a choice does, puts the stamp after it in the names'
   row, beside any names. A call may have a headline and no stamp, and a
   stamp alone stands at `--t-mega`.
@@ -1688,16 +1692,17 @@ opening to ending, each step with one subject:
   up the lockout chips stand down, since the cast already marks who is out.
 - The rebound: once the miss has had its dwell the pair returns, the misser
   dim and unlit with their beam cut (the misser drops `data-rig-target`, so the
-  rig aims at the survivor alone), the one who may still buzz charging in
+  rig aims at the survivor alone, and fades up plainly to that struck look,
+  with no slam or glow, as the survivor lands), the one who may still buzz charging in
   lit and glowing brighter, and the strip's line turns over to "Rebound: Rick
   may buzz". A rebound line never says steal (Steal is an item).
 - A win is the hero in gold whose stamp is the call's, "+400 · wins the duel".
   As on any award, the answer line between the stamp and the hero keeps a
   clear gap to each.
-- Both missed is a call: "Both missed" in tungsten as the headline at call
-  scale, both beams cut, `standby`, no Open chip; once the answer is shown the
-  answer is the headline and "Both missed" the stamp above it, as a dead
-  question's "Nobody" is, and it stays Both missed when the host calls time.
+- Both missed is a dead act: a tungsten "Both missed" stamp where a dead
+  question's "Nobody" stands, both beams cut, `standby`, no Open chip; once
+  the answer is shown it lands under the stamp as the headline, and the stamp
+  neither moves nor changes size. It stays Both missed when the host calls time.
 
 **Reactions** (`.board__pills`) float over the lower band: each is a pill in
 its sender's identity colour that rises from above the lockout chips
@@ -2064,9 +2069,9 @@ measurement (`+997 ms`) is printed large in cyan.
 | Lost the race | Locked | +20 ms |
 | Locked out | Out | Wrong answer — you sit out the rest of this question |
 | Team locked out by a teammate's miss | Out | Your team missed · Red is out for this question |
-| Sitting out a duel | Duel | Duel: Rick v Ada |
+| Sitting out a duel | Duel | Duel: Rick vs Ada |
 | Sitting out a duel's rebound | *The misser*, in tally | −200 · Rick may buzz |
-| Duel, both seated players missed (seated or not) | Duel | Both missed · nobody scores this one |
+| Duel, both seated players missed (seated or not) | Duel | Both missed · nobody scores this one, until the answer is shown; then Both missed · the answer is on the board |
 | Nobody answered | Nobody | Watch the board, until the answer is shown; then The answer is on the board |
 | Locked, no press | Locked | Someone else is answering |
 | Correct answer | Right | The points actually awarded, including a mode bonus; in a duel, +400 · you win the duel |
@@ -2144,10 +2149,10 @@ two columns that share the housing's height, each between 56px and 96px
 tall and centred in the space under the plate, so six fit at 360x640 with
 the plate and the standings window, nothing scrolls and the card has no dead
 lower half. A seated duel player gets a "Duel"
-panel, because "Wait" means two things then. The panel is one fixed line and
+panel naming the pair, each in their identity colour with a dim "vs", because "Wait" means two things then. The panel is one fixed line and
 keeps its place through the duel, so the dome does not grow under a hovering
 thumb at the arm. A player who is not seated gets no panel: the plate reads
-"Duel: Rick v Ada" over a dark barred dome, from the moment the pair is
+"Duel: Rick vs Ada" over a dark barred dome, from the moment the pair is
 seated, and never Open; while a rebound is open it shows the miss and who may
 still buzz. On a choice or closest question the cells and the
 pad keys are the live control, so they carry the tally edge (and the cells lit

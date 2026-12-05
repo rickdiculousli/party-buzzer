@@ -11,7 +11,7 @@ export function PlayerDuel({ state, playerId }: { state: State; playerId: string
     <div class="player__duel fx-tada" data-review-id="phone:duel">
       <p class="eyebrow">Duel</p>
       <p class="player__faceoff">
-        {nameOf(seated[0])} <span class="muted">vs</span> {nameOf(seated[1])}
+        <span style={{ color: colorForPlayer(state, seated[0]) }}>{nameOf(seated[0])}</span> <span class="muted">vs</span> <span style={{ color: colorForPlayer(state, seated[1]) }}>{nameOf(seated[1])}</span>
       </p>
       <p class="muted">You’re one of them</p>
     </div>

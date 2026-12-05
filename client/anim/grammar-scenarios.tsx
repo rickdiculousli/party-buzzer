@@ -17,7 +17,7 @@ const who = (id: string) => ({ id, name: id[0].toUpperCase() + id.slice(1) })
 const ms = (name: string, label: string, max: number): Dial => ({ var: name, label, min: 0, max, step: 10, unit: 'ms' })
 const CALL_DIALS: Dial[] = [ms('--call-names-at', 'Names at', 3000), ms('--call-step', 'Name step', 1000)]
 
-function Wall({ light, beams, bill, above, mid, stakes, milestone, dead }: {
+function Wall({ light, beams, bill, above, mid, stakes, milestone, dead, late }: {
   light: Light
   beams?: Rig['beams']
   bill?: BillData
@@ -26,12 +26,13 @@ function Wall({ light, beams, bill, above, mid, stakes, milestone, dead }: {
   stakes?: boolean
   milestone?: string
   dead?: boolean
+  late?: boolean
 }) {
   const rig = rigOf({ light, color: 'var(--id-5)', beams })
   return (
     <main class="board" {...rig} style={{ ...rig.style, height: 'auto', flex: 1, minHeight: 0 }}>
       <Stage />
-      <section class={dead ? 'board__wall is-dead' : 'board__wall'}>
+      <section class={dead ? `board__wall is-dead${late ? ' has-late-answer' : ''}` : 'board__wall'}>
         <div class="board__status">
           <span class="chip chip--armed">Standing by</span>
           <span class="chip">7 players</span>
@@ -66,7 +67,7 @@ const ADA_OUT: BillData = { ...SEATED, cast: [RICK, { ...ADA, out: true }] }
 const BOTH_OUT: BillData = { title: 'Duel', stake: '400 pts', cast: [{ ...RICK, out: true }, { ...ADA, out: true }] }
 const split = (left?: boolean, right?: boolean) => ({ left: { color: colorOf('rick'), cut: left }, right: { color: colorOf('ada'), cut: right } })
 const pair = (out?: 'ada') => <FaceOff pair={[RICK, out ? { ...ADA, out: true } : ADA]} colorOf={colorOf} />
-const stamp = (text: string, cls = '') => <p class={`board__award fx-anchor${cls}`}>{text}</p>
+const stamp = (text: string, cls = '') => <p key={text} class={`board__award fx-anchor${cls}`}>{text}</p>
 
 function called(call: CallData, light: Light = call.tone === 'won' ? 'gold' : 'standby') {
   return (lead: boolean) => (
@@ -311,6 +312,15 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     render: (lead) => <Wall dead light="standby" stakes above={NOBODY} mid={!lead && ANSWER} />,
   },
   {
+    id: 'dead-auto-answer',
+    family: 'Dead question',
+    label: 'Time up and the answer together',
+    note: 'Under autoplay the time-up and the answer arrive in one tick: the Nobody stamp lands first and the answer lands under it about 800 ms later, never both at once.',
+    subject: '.board__wall',
+    dials: [ms('--dead-answer-at', 'Answer at', 2000)],
+    render: (lead) => <Wall dead late light="standby" stakes above={!lead && NOBODY} mid={!lead && ANSWER} />,
+  },
+  {
     id: 'dead-read',
     family: 'Dead question',
     label: 'A read question dies',
@@ -323,8 +333,8 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     id: 'dead-read-answer',
     family: 'Dead question',
     label: 'A read question gives way to its answer',
-    note: 'The answer lands under the stamp as the call; the question steps up above the stamp, smaller and dim: question, stamp, answer, top to bottom.',
-    subject: '.call',
+    note: 'The answer lands under the stamp as the call; 300 ms later the question fades up above the stamp, smaller and dim: question, stamp, answer, top to bottom.',
+    subject: '.board__wall',
     dials: CALL_DIALS,
     render: (lead) => (
       <Wall
@@ -416,17 +426,17 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     id: 'duel-both-missed',
     family: 'Duel',
     label: 'Both duellists miss',
-    note: 'Rick misses the rebound too: Both missed lands as the call in tungsten, both beams are cut and the light stands by, with no Open chip and no word about waiting.',
-    subject: '.call',
-    dials: CALL_DIALS,
+    note: 'Rick misses the rebound too: Both missed is stamped in tungsten where a dead question’s Nobody stands, both beams are cut and the light stands by, with no Open chip and no word about waiting.',
+    subject: '.board__award',
+    dials: [],
     render: (lead) => (
       <Wall
         dead={!lead}
         light={lead ? 'red' : 'standby'}
         beams={lead ? undefined : split(true, true)}
         bill={lead ? ADA_OUT : BOTH_OUT}
-        above={lead && stamp('−200', ' is-neg')}
-        mid={lead ? <Hero name="Rick" tone="penalised" color={colorOf('rick')} /> : <Call call={{ tone: 'none', headline: { text: 'Both missed' }, names: [] }} colorOf={colorOf} />}
+        above={lead ? stamp('−200', ' is-neg') : stamp('Both missed', ' is-none')}
+        mid={lead && <Hero name="Rick" tone="penalised" color={colorOf('rick')} />}
       />
     ),
   },
@@ -434,7 +444,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     id: 'duel-both-missed-answer',
     family: 'Duel',
     label: 'Both missed, then the answer',
-    note: 'The answer is shown: it becomes the headline and Both missed becomes the stamp above it, as a dead question’s Nobody is.',
+    note: 'The answer is shown: it lands under the Both missed stamp as the headline, as a dead question’s answer lands under Nobody; the stamp does not move or change size.',
     subject: '.call',
     dials: CALL_DIALS,
     render: (lead) => (
@@ -443,8 +453,8 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
         light="standby"
         beams={split(true, true)}
         bill={BOTH_OUT}
-        above={!lead && stamp('Both missed', ' is-none')}
-        mid={<Call key={lead ? 'missed' : 'answer'} call={{ tone: 'none', headline: { text: lead ? 'Both missed' : 'Jupiter' }, names: [] }} colorOf={colorOf} />}
+        above={stamp('Both missed', ' is-none')}
+        mid={!lead && <Call call={{ tone: 'none', headline: { text: 'Jupiter' }, names: [] }} colorOf={colorOf} />}
       />
     ),
   },
