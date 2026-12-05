@@ -1485,6 +1485,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-meter__bar { flex: 1; height: 1.25rem; position: relative; border-radius: 4px; overflow: hidden; background: var(--stage); border: 1px solid var(--rule); }
 .desk-meter__side.is-ahead { color: var(--chalk); }
 .desk-meter__bar b { position: absolute; top: 0; bottom: 0; }
+.desk-meter__bar em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: var(--t-xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--paper); }
 .desk-meter__bar u { position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; background: var(--chalk); }
 .desk-now p.desk-heard.is-hit { color: var(--brass-lit); }
 .desk-now p.desk-heard.is-miss { color: #e8776c; border: 1px solid #e8776c; border-radius: var(--r-sm); padding: 2px var(--s2); }

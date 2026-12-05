@@ -1923,8 +1923,8 @@ the host waits on the room. The answer appears on the card only for the
 question in play; a pack question the room has not been asked stays in the
 left column under `Up next`. A running match may put one meter on the card
 (Tug of war: a bar between the two sides, filled from the middle toward the
-leader in that side's colour), so who is ahead is a picture and the headline
-stays the fixture.
+leader in that side's colour, with the word `Level` in the bar while neither
+leads), so who is ahead is a picture and the headline stays the fixture.
 
 Under the card, always at the same place and height, sits either the slab or
 the plate. The slab (`.desk-slab`) is the go: one amber button carrying its
@@ -1966,15 +1966,19 @@ tag, the last award's delta and the score, edged in the player's identity
 colour; an away player dims. A rank is carried only by a score above zero, so
 players who have not scored are not ranked against each other. A tinted row
 means the moment is about that player: answering, in the pair a vote would
-seat, seated, drawing, to act. In a match played in teams the row's edge is
-the team's colour and the team's name stands beside the player's in that
-colour, an idle teammate included; a player's own colour appears nowhere on
-the row, and a player outside the match has no edge colour and sits dim under
-those who are in. The tags:
+seat, seated, drawing, to act. Whenever players stand on sides and a row is
+one player, the row's edge is the side's colour and the side's name stands
+beside the player's in that colour, an idle member included: a match's own
+teams (Tug of war's two sides, Phantom Ink's Sun and Moon), a Tank battle crew
+(the tank's colour and `with` the crew-mate's name), and the night's teams
+during a match or a duel vote. A player's own colour appears nowhere on such
+a row. While a match with its own sides runs, a player outside it has no edge
+colour and sits dim; rows with equal numbers keep side-mates together. The
+tags:
 
 | Tag | Means |
 |---|---|
-| Lit, outlined | The player the desk waits on: not tested, no pick yet, no vote yet, no team, not ready. Outlined only while some rows differ; when every player carries the same one it is plain paper, since the headline already counts them |
+| Lit, outlined | The player the go waits on: not tested, no pick yet, no vote yet, no team, not ready. Outlined only while some rows differ; when every player carries the same one it is plain paper, since the headline already counts them. A running match waits on its clock, so an idle player's word there (`no shot yet`, `not pulling`) is plain paper. A row holds one fact: a player with votes shows the votes, and the card's sub line names who has not voted |
 | Paper with a check | Done: tested, picked, guessed, ready |
 | Tungsten | Has the floor (`answering`), or is in the pair a vote would seat, or seated, or has the turn in a match (`drawing`, `to act`) |
 | Brass | Points: correct, right on a choice question, a match's top scorers |
@@ -1990,7 +1994,8 @@ when no TV has it), the setlist rail (`.desk-rail`, section 5), and the Games
 (`G`) and Players (`L`) buttons, brass while their drawer is open.
 
 **Bottom strip** (`.desk-tape`). Undo with its `Z` cap names the step it takes
-back, with the next steps after it in muted text. Once the box confirms an
+back, with the next steps after it in muted text. Each time a new step becomes
+the one Z takes back, the button flashes once (`fx-flash`). Once the box confirms an
 undo, `Took back …` stands beside it for a few seconds and Undo stays
 pressable. It is off during a match and offline, and says so. Mute (`M`), volume and music sit at the right.
 

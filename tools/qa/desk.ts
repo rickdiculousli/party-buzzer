@@ -425,7 +425,15 @@ try {
   await stage('tug', () => watch('tug', 'tools/sim-tug.ts', ['1', '12', url], 40000))
   await stage('tank', () => watch('tank', 'tools/sim-tank.ts', ['1', '14', url], 45000))
   await stage('sketch', () => watch('sketch', 'tools/sim-sketch.ts', ['300', url], 45000))
-  await stage('ink', () => watch('ink', 'tools/sim-ink.ts', ['700', url], 45000))
+  await stage('ink', async () => {
+    const sides = (async () => {
+      for (let i = 0; i < 100 && host.state()?.minigame?.id !== 'ink'; i++) await sleep(100)
+      await sleep(300)
+      ;[...bots.values()].forEach((conn, i) => conn.send({ t: 'minigameLobby', change: { do: 'join', team: i % 2 ? 'moon' : 'sun' } }))
+    })()
+    await watch('ink', 'tools/sim-ink.ts', ['700', url], 45000)
+    await sides
+  })
   await stage('poker', () => watch('poker', 'tools/sim-poker.ts', ['250', url], 60000))
 
   await stage('setlist', async () => {

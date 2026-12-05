@@ -564,11 +564,14 @@ their own:
   (`wait`, `done`, `floor`, `bad`, `cold`, `gold`, `quiet`) and the delta of
   the last award or match. A match row's tag kind comes from the row's
   optional `tone` (`wait`, `done`, `good`, `bad`, `turn`), which the minigame
-  sets; a row with a word and no tone gets a plain tag. A match played in
-  teams sets the row's optional `side` (`{ name, color }`); the cast then
-  gives each row its team and colour and marks a player with no side `out`. A tag can carry a second fact
-  before it (`before`): a duel vote row shows its vote count and "no vote
-  yet". A spent buzz order gives no tags once the question is settled.
+  sets; a row with a word and no tone gets a plain tag, and so does `wait`,
+  since a running match waits on its clock. `sidesOf` in `shared/desk.ts` is
+  the one place a player row gets its side, from what the match state already
+  gives the host: a row's optional `side` (`{ name, color }`, Tug of war), the
+  lobby's `teams` (Phantom Ink), the match's `crews` (Tank battle, coloured as
+  the driver), and otherwise the night's teams. While a match with its own
+  sides runs, a player with no side is marked `out`. A spent buzz order gives
+  no tags once the question is settled.
 
 A match can lend the centre card one picture: the host frame's optional
 `meter` (`HostMeter`: two sides, each a label and the colour the board gives

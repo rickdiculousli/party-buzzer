@@ -409,7 +409,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
 
 type TagKind = 'wait' | 'done' | 'floor' | 'bad' | 'cold' | 'gold' | 'quiet'
 
-export type CastTag = { text: string; kind: TagKind; before?: { text: string; kind: TagKind } }
+export type CastTag = { text: string; kind: TagKind }
 
 export type CastRow = {
   key: string
@@ -419,6 +419,7 @@ export type CastRow = {
   place: number | null
   side?: string
   sideColor?: string
+  sidePlayer?: string
   out?: true
   tag?: CastTag
   delta?: number
@@ -427,7 +428,7 @@ export type CastRow = {
 
 export type DeskCast = { head: string; count: string; column: string; rows: CastRow[] }
 
-const TONE: Record<NonNullable<HostRow['tone']> | 'cold', CastTag['kind']> = { wait: 'wait', done: 'done', good: 'gold', bad: 'bad', turn: 'floor', cold: 'cold' }
+const TONE: Record<NonNullable<HostRow['tone']> | 'cold', CastTag['kind']> = { wait: 'quiet', done: 'done', good: 'gold', bad: 'bad', turn: 'floor', cold: 'cold' }
 
 function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> {
   const tags = new Map<string, CastTag>()
@@ -471,9 +472,7 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
     }
     if (voting) {
       for (const p of eligibleForDuel(state)) {
-        if (voted.has(p.id)) continue
-        const had = tags.get(p.id)
-        tags.set(p.id, { text: 'no vote yet', kind: had?.kind === 'floor' ? 'quiet' : 'wait', ...(had && { before: had }) })
+        if (!voted.has(p.id)) set(p.id, 'no vote yet', 'wait')
       }
     }
     return tags
@@ -502,19 +501,34 @@ function duelHead(state: State): string {
   return !rule || rule.resolve === 'votes' ? 'votes' : rule.entry === 'volunteer' ? 'volunteers' : 'duel'
 }
 
+type Side = { name: string; color: string } | { name: string; player: string }
+
+function sidesOf(state: State, hostRows: HostRow[] | null): Map<string, Side> {
+  const sides = new Map<string, Side>()
+  const mg = state.minigame
+  const name = (id: string) => state.players.find((p) => p.id === id)?.name ?? ''
+  for (const [id, team] of Object.entries(mg?.lobby?.teams ?? {})) sides.set(id, { name: team[0].toUpperCase() + team.slice(1), color: `var(--team-${team})` })
+  if (!hostRows) return sides
+  for (const crew of mg?.crews ?? []) {
+    const solo = crew.driver === crew.gunner
+    sides.set(crew.driver, { name: solo ? '' : `with ${name(crew.gunner)}`, player: crew.driver })
+    sides.set(crew.gunner, { name: solo ? '' : `with ${name(crew.driver)}`, player: crew.driver })
+  }
+  for (const row of hostRows) for (const id of row.players) if (row.side) sides.set(id, row.side)
+  return sides
+}
+
 export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
   const mg = state.minigame
   const live = !!mg && (mg.phase === 'countdown' || mg.phase === 'playing')
   const tags = tagsOf(state, live ? hostRows : null)
   const waits = [...tags.values()].filter((t) => t.kind === 'wait')
   const everyone = waits.length > 1 && waits.length === tags.size && waits.length >= state.players.filter((p) => p.connected).length
-  if (everyone && waits.every((t) => t.text === waits[0].text && !t.before)) for (const t of waits) t.kind = 'quiet'
+  if (everyone && waits.every((t) => t.text === waits[0].text)) for (const t of waits) t.kind = 'quiet'
   const match = new Map<string, number | undefined>()
-  const sides = new Map<string, NonNullable<HostRow['side']>>()
-  if (live) for (const row of hostRows ?? []) for (const id of row.players) {
-    match.set(id, row.score)
-    if (row.side) sides.set(id, row.side)
-  }
+  if (live) for (const row of hostRows ?? []) for (const id of row.players) match.set(id, row.score)
+  const sides = sidesOf(state, live ? hostRows : null)
+  const night = new Map(state.grouping === 'teams' && sides.size === 0 ? state.teams.map((t) => [t.id, t]) : [])
   const deltas = new Map<string, number>()
   if (mg?.phase === 'results') {
     for (const res of mg.results ?? []) if (res.points) deltas.set(res.playerId, res.points)
@@ -535,18 +549,17 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
       })
     : state.players.map((p) => {
         const tag = tags.get(p.id)
-        const side = mg?.phase === 'ready' ? mg.lobby?.teams[p.id] : undefined
-        const team = sides.get(p.id)
+        const team = sides.get(p.id) ?? night.get(p.teamId ?? '')
         return {
           key: p.id, label: p.name, playerId: p.id, connected: p.connected, ...(tag && { tag }),
-          ...(side && { side: side[0].toUpperCase() + side.slice(1) }),
-          ...(team && { side: team.name, sideColor: team.color }),
-          ...(sides.size > 0 && !team && { out: true as const }),
+          ...(team?.name && { side: team.name }),
+          ...(team && ('color' in team ? { sideColor: team.color } : { sidePlayer: team.player })),
+          ...(live && sides.size > 0 && !team && { out: true as const }),
         }
       })
   const ranked = !live && !lobby && base.some((row) => scored(row.key) !== 0)
   const rows: CastRow[] = base
-    .map((row) => ({
+    .map((row): CastRow => ({
       ...row,
       score: live ? match.get(row.key) ?? null : scored(row.key),
       place: ranked && scored(row.key) > 0 ? 1 + base.filter((o) => scored(o.key) > scored(row.key)).length : null,
@@ -554,7 +567,7 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
     }))
     .sort((a, b) => {
       const [x, y] = live ? [a.score ?? -Infinity, b.score ?? -Infinity] : [scored(a.key), scored(b.key)]
-      return x === y ? 0 : y > x ? 1 : -1
+      return x === y ? (a.sidePlayer ?? a.side ?? '').localeCompare(b.sidePlayer ?? b.side ?? '') : y > x ? 1 : -1
     })
   const connected = state.players.filter((p) => p.connected).length
   return {
