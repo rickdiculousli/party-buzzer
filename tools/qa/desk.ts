@@ -142,6 +142,7 @@ try {
 
   const shot = async (id: string, caption: string, on: Desk[] = desks, awake = true) => {
     if (awake) await on[0].page.waitForSelector('[data-desk=slab].is-asleep', { state: 'detached', timeout: ASLEEP_MS + 400 }).catch(() => {})
+    await Promise.all(on.map((d) => d.page.mouse.move(2, 2)))
     const tag = `${String(++n).padStart(2, '0')}-${id}`
     const [[first, ...rest]] = await Promise.all([
       Promise.all(on.map((d) => factsOf(d.page))),
@@ -281,7 +282,8 @@ try {
     await opened()
     await sleep(4000)
     await shot('open-stall', 'Buzzers open 4 s, nobody buzzes')
-    await sleep(Math.max(0, host.state()!.round.armedAt + 10_500 - host.now()))
+    await sleep(Math.max(0, host.state()!.round.armedAt + 10_000 - host.now()))
+    await Promise.all(desks.map((d) => d.page.waitForSelector('[data-desk=slab]', { timeout: 4000 })))
     await shot('stalled', 'Buzzers open 10 s, nobody buzzes: Time up is the go')
     await key('Space')
     await sleep(400)
@@ -466,6 +468,8 @@ try {
     await drawer('Players')
     await shot('night-end', 'Players: end of the night')
     await drawer(null)
+    await Promise.all(desks.map((d) => d.page.waitForFunction(() => /Good night/.test(document.body.innerText), undefined, { timeout: 90000 })))
+    await shot('night-over', 'The podium is done: Keep playing, Replay finale or New night')
   })
 
   await stage('offline', async () => {
