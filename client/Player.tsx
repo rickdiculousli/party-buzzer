@@ -1,23 +1,23 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { useFinale, useOpen, useSecondsLeft, useSocket, type SocketFixture } from './useSocket.ts'
+import { useFinale, useOpen, useScores, useSecondsLeft, useSocket, type SocketFixture } from './useSocket.ts'
 import { Talk } from './Talk.tsx'
-import { colorForPlayer, ordinal, standings, windowAround } from './ui.ts'
+import { colorForPlayer, placeLabel, rankClass, standings, windowAround } from './ui.ts'
 import { settleMs } from './Spoken.tsx'
 import { PlayerDuel } from './PlayerDuel.tsx'
 import { PlayerItems } from './PlayerItems.tsx'
-import { finaleCalled, lastUp, momentOf, phoneOf } from '../shared/wall.ts'
+import { finaleCalled, finalePlace, lastUp, mine as myScores, momentOf, phoneOf, scoresOf, titleFor } from '../shared/wall.ts'
 import { isPenalty, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type Award, type QuizReactKind, type State } from '../shared/protocol.ts'
 import { scoreKey } from '../shared/scoring.ts'
 import { MINIGAMES } from './minigames.tsx'
-import { MinigameReady, readyShown } from './MinigameReady.tsx'
 import { LETTERS } from '../shared/choice.ts'
 import { GuessPad } from './GuessPad.tsx'
 import { useClosestHold } from './ClosestLine.tsx'
 import { scoresBeforeClosest } from '../shared/closest.ts'
 import { ArrivalPhone } from './ArrivalPhone.tsx'
+import { TitlePhone } from './TitlePhone.tsx'
+import { ScoresPhone, useCountedIn } from './ScoresPhone.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { usePracticeTime } from './usePractice.ts'
-import { arrivalPresentation } from '../shared/arrival.ts'
 import { ScoreChange, useFlip } from './fx.tsx'
 import { Buzzer, lostWhy } from './Buzzer.tsx'
 import { LinkContext, Lamp } from './PlayerBar.tsx'
@@ -52,9 +52,7 @@ export function StandingsDial({ state, playerId, held = false }: { state: State;
       <ol class="dial__list" ref={list}>
         {rows.map((r, i) => (
           <li key={r.key} data-key={r.key} data-review-id={`phone:standing:${r.key}`} class={`dial__row fx-pop${r.away ? ' is-away' : ''}${r.key === mine ? ' is-mine' : ''}`} style={{ '--id': r.color }}>
-            <span class={start + i < 3 ? `dial__rank rank rank--${start + i + 1}` : 'dial__rank rank'}>
-              {ordinal(start + i + 1)}
-            </span>
+            <span class={`dial__rank ${rankClass(r)}`}>{placeLabel(r)}</span>
             <span class="dial__name">{r.label}</span>
             {r.away && <span class="chip chip--away">away</span>}
             <ScoreChange class="dial__score readout" score={r.score} />
@@ -249,13 +247,10 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     )
   }
 
-  if (state?.minigame) {
+  if (state?.minigame && state.minigame.phase !== 'ready') {
     const Surface = MINIGAMES[state.minigame.id].player
     return <LinkContext.Provider value={link}>
-      <div class={readyShown(state, playerId) ? 'minigame-stage minigame-stage--ready' : 'minigame-stage'}>
-        <Surface key={state.minigame.matchId} state={state} playerId={playerId} connected={connected} frame={minigameFrame} now={now} send={send} ack={minigameAck} touches={minigameTouches} />
-        <MinigameReady state={state} playerId={playerId} send={send} />
-      </div>
+      <Surface key={state.minigame.matchId} state={state} playerId={playerId} connected={connected} frame={minigameFrame} now={now} send={send} ack={minigameAck} touches={minigameTouches} />
     </LinkContext.Provider>
   }
 
@@ -309,16 +304,20 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     play('phone-press')
   }
 
+  const scoresStep = useScores(state?.scoresBeat, now, !preview)
   const reached = state
-    ? momentOf(state, { open, settled: true, retired: true })
+    ? momentOf(state, { open, settled: true, retired: true, scoresStep })
     : ('idle:welcome' as const)
   const moment = holding && reached === 'closest:reveal' ? 'closest:guessing' : reached
   const guessingClosed = holding || round?.truth !== undefined || (!!round?.guessing && now() >= round.guessing.closesAt)
-  const place = shownState ? 1 + standings(shownState).filter((r) => r.score > score).length : undefined
+  const place = shownState && key ? finalePlace(shownState, key) : undefined
   const finale = useFinale(state, now, !preview).step
+  const beat = state ? scoresOf(state) : null
+  const countedIn = useCountedIn(beat, key, scoresStep)
   const called = place !== undefined && finaleCalled(finale, place)
   const dialHeld = moment === 'idle:finale' && finale !== 1
   const me = state?.players.find((p) => p.id === playerId)
+  const title = state ? titleFor(state, moment) : null
   const { label, sub, mood, talk, tone, react } = phoneOf(moment, {
     frozen,
     barred,
@@ -350,9 +349,10 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     value: round?.value,
     awardPoints: round?.award && !round.award.penalty ? round.award.points : undefined,
     told: told && told.name !== me?.name ? told : undefined,
+    waits: title?.waits,
+    gain: beat && key ? myScores(beat, key)?.gain : undefined,
   })
 
-  const arrival = state ? arrivalPresentation(state) : null
   const question = round?.fragments?.join(' ') || state?.typed
   const can = open && !barred && !pressed && !frozen && !spectator && !choice
   const dead = round?.buzzable?.length === 0
@@ -368,6 +368,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     collecting.current = { attemptId: round.attemptId, at: performance.now() }
   const counted = collecting.current.attemptId === round?.attemptId ? collecting.current.at : Infinity
   const since = !pressed || !armed ? undefined : Math.min(pressedAt.current, counted)
+  if (title && state) return <LinkContext.Provider value={link}><TitlePhone state={state} card={title} playerId={playerId} link={link} score={score} still={!!preview} send={send} /></LinkContext.Provider>
 
   return (
     <LinkContext.Provider value={link}>
@@ -380,15 +381,16 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           {me?.name ?? name.trim()}
         </span>
         <Lamp />
-        <ScoreChange class="player__score readout" score={score} />
+        {moment === 'block:scores' && beat && key
+          ? <span class="player__score readout">{countedIn ? score : score - (myScores(beat, key)?.gain ?? 0)}</span>
+          : <ScoreChange class="player__score readout" score={score} />}
       </div>
 
-      {shownState && <StandingsDial state={shownState} playerId={playerId} held={dialHeld} />}
+      {shownState && moment !== 'block:scores' && <StandingsDial state={shownState} playerId={playerId} held={dialHeld} />}
 
-      {arrival && state ? (
+      {state?.arrival?.kind === 'lobby' && state ? (
         <ArrivalPhone
           state={state}
-          arrival={arrival}
           playerId={playerId}
           link={link}
           still={!!preview}
@@ -396,6 +398,8 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           pulseNow={pulseNow}
           onPractice={practiceBuzz}
         />
+      ) : moment === 'block:scores' && beat && scoresStep !== 'over' ? (
+        <ScoresPhone scores={beat} scoreKey={key} step={scoresStep} team={state?.grouping === 'teams'} />
       ) : (
         <>
         {round?.image && <img class="player__image" data-review-id="phone:image" src={round.image} alt="" />}

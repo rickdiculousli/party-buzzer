@@ -237,6 +237,22 @@ test('review scenarios cover the main board and phone moments', async () => {
     'intro-minigame',
     'intro-over-verdict',
     'intro-over-choice',
+    'title-quiz-first',
+    'title-tug-ready',
+    'title-tank-crews',
+    'title-ink-picking',
+    'title-poker',
+    'title-sketch-long',
+    'scores-rows',
+    'scores-count',
+    'scores-climb',
+    'scores-leader',
+    'scores-twelve',
+    'scores-tie',
+    'scores-result',
+    'scores-sketch',
+    'scores-state',
+    'scores-team',
   ])
 })
 

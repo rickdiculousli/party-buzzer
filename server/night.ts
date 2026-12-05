@@ -1,6 +1,7 @@
 import { isMinigameId, type MinigameId, type PlayerId, type State } from '../shared/protocol.ts'
 
 export const READY_FALLBACK_MS = 60_000
+export const READY_SHOWN_MS = 700
 
 export function connectedIds(state: State): PlayerId[] {
   return state.players.filter((p) => p.connected).map((p) => p.id)

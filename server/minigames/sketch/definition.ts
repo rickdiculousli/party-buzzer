@@ -5,7 +5,7 @@ import { START_RULES } from '../../../shared/legality.ts'
 import { blanks } from './match.ts'
 import { CHOICES, SKETCH_WORDS_PATH, loadSketchWords } from './words.ts'
 import {
-  STEP_MS, TICKS_PER_SEC, applySketch, createSketchWorld, drawerOf, sketchFinished, sketchResults, stepSketch,
+  SKETCH_POINTS, STEP_MS, TICKS_PER_SEC, applySketch, createSketchWorld, drawerOf, sketchFinished, sketchResults, stepSketch,
   type SketchWorld,
 } from './world.ts'
 
@@ -62,6 +62,7 @@ export function makeSketch(load: () => string[] | null, rand: () => number = Mat
   return {
     stepMs: STEP_MS,
     untimed: true,
+    stakes: () => `${SKETCH_POINTS.guess} to ${SKETCH_POINTS.guess + SKETCH_POINTS.quick} points a right guess, up to ${SKETCH_POINTS.drawing} a drawing`,
     prepare() {
       const loaded = load()
       if (!loaded || loaded.length < CHOICES) return 'sketch-words'
