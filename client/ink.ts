@@ -164,6 +164,20 @@ export function ballotCells(step: InkStepView, ballot: InkBallotView | null): Ba
   }))
 }
 
+const NAME_UNITS = { large: 27, mid: 24, dense: 20 }
+const WORD_UNITS = 21
+const CELL_GAP_UNITS = 16
+const CHAR_EM = 0.46
+
+export function ballotNameUnits(cells: BallotCell[], nameOf: (id: string) => string, guessers: number): number {
+  const room = 100 * ROW_ASPECT - CELL_GAP_UNITS * Math.max(0, cells.length - 1)
+  const names = cells.map((cell) => cell.voters.map(nameOf).join('  ').length)
+  const width = (size: number) => cells.reduce((sum, cell, i) => sum + Math.max(cell.word.length * WORD_UNITS, names[i] * CHAR_EM * size), 0)
+  let size = NAME_UNITS[ballotStep(guessers)]
+  while (size > 8 && width(size) > room) size--
+  return size
+}
+
 export function ballotFoot(guessers: PlayerId[], ballot: InkBallotView, nameOf: (id: string) => string): string {
   if ('picked' in ballot) {
     const picked = guessers.filter((id) => ballot.picked.includes(id)).length

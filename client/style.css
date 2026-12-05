@@ -2994,14 +2994,12 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-monitor__flare--stop { --fx-dur: calc(var(--base) * 4); box-shadow: 0 0 0 0.4rem var(--chalk), 0 0 5rem 1rem color-mix(in srgb, var(--chalk) 55%, transparent); }
 .ink-ballot { --u: calc(var(--ink-sig) / 100); }
 .ink-ballot__tube { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0; box-sizing: content-box; width: calc(var(--ink-sig) * var(--ink-aspect) + var(--s3) + 0.6 * min(var(--t-lg), 3vh)); height: var(--ink-sig); }
-.ink-ballot__cells { container-type: inline-size; position: relative; z-index: 1; list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); gap: calc(9 * var(--u)); align-items: center; text-shadow: 0 0 calc(9 * var(--u)) var(--phosphor); }
+.ink-ballot__cells { position: relative; z-index: 1; list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); gap: calc(16 * var(--u)); align-items: center; text-shadow: 0 0 calc(9 * var(--u)) var(--phosphor); }
 .ink-ballot__cell { display: grid; justify-items: center; gap: calc(2 * var(--u)); }
 .ink-ballot__word { padding-bottom: calc(2 * var(--u)); border-bottom: calc(2.5 * var(--u)) solid transparent; font: 800 calc(44 * var(--u))/0.9 var(--display); text-transform: uppercase; letter-spacing: 0.02em; color: var(--chalk); transition: color var(--fx-fade-dur) var(--ease), border-color var(--fx-fade-dur) var(--ease); }
 .ink-ballot__cell.is-empty .ink-ballot__word { color: color-mix(in srgb, var(--chalk) 60%, var(--stage)); }
 .ink-ballot__cell.is-leading .ink-ballot__word { border-bottom-color: var(--team); }
-.ink-ballot__names { --name: calc(27 * var(--u)); min-height: 1.05em; display: flex; justify-content: center; gap: 0.45em; font: 700 min(var(--name), 100cqi / (var(--chars) * 0.46))/1.05 var(--display); text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
-.ink-ballot--mid .ink-ballot__names { --name: calc(24 * var(--u)); }
-.ink-ballot--dense .ink-ballot__names { --name: calc(20 * var(--u)); }
+.ink-ballot__names { min-height: 1.05em; display: flex; justify-content: center; gap: 0.45em; font: 700 calc(var(--name) * var(--u))/1.05 var(--display); text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
 .ink-ballot__plates { container-type: inline-size; position: relative; z-index: 1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, max-content)); gap: calc(5 * var(--u)) calc(14 * var(--u)); place-content: center; justify-items: center; }
 .ink-ballot__plate { --name: calc(40 * var(--u)); max-width: 100%; padding: 0.18em 0.5em 0.12em; border: calc(2 * var(--u)) solid color-mix(in srgb, var(--id) 50%, var(--stage)); border-radius: var(--r-sm); font: 800 min(var(--name), (100cqi / var(--cols) - 14 * var(--u)) / (var(--chars) * 0.46))/1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; color: color-mix(in srgb, var(--id) 55%, var(--stage)); white-space: nowrap; }
 .ink-ballot--mid .ink-ballot__plate { --name: calc(32 * var(--u)); }

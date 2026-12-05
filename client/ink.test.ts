@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quantizePoint } from '../shared/protocol.ts'
-import { DRAFT_MS, ballotCells, ballotFoot, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, MISS_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
+import { DRAFT_MS, ballotCells, ballotFoot, ballotNameUnits, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, MISS_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
 import type { InkRowView, InkStepView, InkTeamName } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
 
@@ -198,4 +198,15 @@ test('while prompts are picked the ballot counts the picks, then says the pairs 
   assert.equal(ballotFoot(['bo', 'cy'], { picked: ['cy', 'bo'], same: false }, name), 'Two different pairs')
   assert.equal(ballotFoot(['bo', 'cy', 'di'], { picked: ['cy', 'bo'], same: false }, name), '2 of 3 picked')
   assert.equal(ballotFoot(['bo', 'cy', 'di'], { picked: ['cy', 'bo', 'di'], same: false }, name), 'Different pairs')
+})
+
+test('ballot names step down by the number of guessers, and further only when a crowded cell would not fit', () => {
+  const cell = (word: string, ...voters: string[]) => ({ choice: word, word, voters, leading: false })
+  const name = (id: string) => id
+  const open = [cell('Ask', 'bo'), cell('Guess', 'cy'), cell('Redraw')]
+  assert.deepEqual([2, 4, 5].map((guessers) => ballotNameUnits(open, name, guessers)), [27, 24, 20])
+  const crowded = [cell('Ask', 'alexandrina', 'maximilian', 'bartholomew'), cell('Guess', 'evangelina'), cell('Redraw')]
+  const size = ballotNameUnits(crowded, name, 5)
+  assert.ok(size < 20 && size >= 8, `${size}`)
+  assert.ok(36 * 0.46 * size + 5 * 21 + 6 * 21 + 2 * 16 <= 450)
 })
