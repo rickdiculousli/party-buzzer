@@ -169,24 +169,38 @@ test('desk: a title card is named on a block at rest and in a waiting match, and
   assert.equal(goOf(s, { open: true, now: 6000 }).primary?.label, 'Open match')
   s.minigame = waiting('tug')
   assert.equal(deskBoardOf(s, true).label, 'Title card')
-  assert.equal(nowOf(s).eyebrow, 'Now · the match is open')
-  assert.deepEqual(band(s), { label: 'Tug of war', sub: 'Title card' })
+  assert.deepEqual([nowOf(s).eyebrow, nowOf(s).headline], ['Now · the match waits to start', 'Title card · Tug of war'], 'the headline names what the room sees')
+  assert.deepEqual(band(s), { label: 'Title card', sub: '' }, 'every title card is Title card on the band; the game stands in the headline here')
+  s.autoplay.on = true
+  s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true })
+  s.scores = { a: 0, b: 200, c: 100 }
+  s.players[1]!.connected = true
+  s.minigame.lobby!.ready = ['b']
+  const cast = deskCastOf(s, null)
+  assert.equal(nowOf(s).headline, 'Title card · 1 of 3 ready')
+  assert.deepEqual(band(s), { label: 'Title card', sub: 'Tug of war' })
+  assert.deepEqual([cast.column, cast.rows.map((r) => [r.key, r.score, r.tag?.text])], ['ready', [['a', null, 'not ready'], ['b', null, 'ready'], ['c', null, 'not ready']]], 'while the room readies the rows stand in join order with no score')
+  assert.equal(nowOf(s).then, 'Starting now takes Ada and Cy in as they are.', 'in the rows\' order')
+  s.autoplay.on = false
+  assert.deepEqual(deskCastOf(s, null).rows.map((r) => [r.key, r.score]), [['b', 200], ['c', 100], ['a', 0]], 'a waiting match that asks no Ready keeps the score order')
 })
 
-test('desk: the scores beat is a wait named by its headline with its end as the one clock, and Space holds the next step once it has run out', () => {
+test('desk: the scores beat is a wait named by its headline whose clock names what the board shows at zero, and Space holds the next step once it has run out', () => {
   const s = room()
   s.setlist = { blocks: [{ game: 'trivia', options: {}, count: 2 }, { game: 'tug', options: {}, count: 1 }], at: 1, done: 0 }
   s.scores.a = 200
   s.scoresBeat = { id: 'beat', at: 10_000, game: 'trivia', gains: { a: 200 }, winners: [] }
   const end = 10_000 + scoresLeft(s.scoresBeat, 10_000)
   const card = (at: number) => deskNowOf(s, goOf(s, { open: true, now: at }), deskBoardOf(s, true, at), at)
-  assert.deepEqual([deskBoardOf(s, true, 10_500).label, deskBoardOf(s, true, 10_500).clock], ['Scores', { until: end, label: 'Scores end' }])
+  assert.deepEqual([deskBoardOf(s, true, 10_500).label, deskBoardOf(s, true, 10_500).clock], ['Scores', { until: end, label: 'Title card' }])
   assert.deepEqual([card(10_500).eyebrow, card(10_500).headline, card(10_500).then], ['Now · the scores are up', 'Scores after Trivia', ''], 'the rail already names the block that follows')
   const during = goOf(s, { open: true, now: 10_500 })
   assert.deepEqual([during.primary, during.also.map((step) => step.id)], [undefined, ['openMatch', 'skipBlock']], 'the next step waits in the row, so a stray Space cannot cut the scores')
   assert.equal(goOf(s, { open: true, now: end }).primary?.id, 'openMatch')
   assert.deepEqual([deskBoardOf(s, true, end).label, deskBoardOf(s, true, end).clock], ['Title card', null])
   assert.equal(card(end).eyebrow, 'Now · the title card is up')
+  s.setlist = undefined
+  assert.equal(deskBoardOf(s, true, 10_500).clock?.label, 'Standings', 'after a match opened by hand the standings come back')
 })
 
 test('desk now: under autoplay a waiting match says whether the box or Space starts it', () => {
@@ -288,7 +302,7 @@ test('desk now: a start the server would refuse says why on the plate, and only 
   third(s)
   s.minigame = { id: 'ink', matchId: 'm', phase: 'ready', options: { durationSec: 30, seed: 1 }, participants: [], lobby: { teams: { a: 'sun' }, volunteers: [], ready: [] } }
   const n = nowOf(s)
-  assert.equal(n.headline, '1 of 2 on a team')
+  assert.equal(n.headline, 'Title card · 1 of 2 on a team')
   assert.equal(n.plate, 'Everyone needs a team first.')
   assert.equal(n.sub, '')
   assert.deepEqual(tagOf(s, 'c'), { text: 'no team', kind: 'wait' })
@@ -516,11 +530,12 @@ test('desk cast: a side comes from the host rows; a crew with no side is one row
   ], 'a match with no sides of its own keeps the night blocks, with match numbers on member rows')
 })
 
-test('desk cast: the rows of the side whose turn it is are marked up with no tag of their own, and the blocks follow the host rows\' order', () => {
+test('desk cast: the blocks follow the host rows\' order, and a side\'s done word marks only its own rows', () => {
   const s = room()
+  s.players[1]!.connected = true
   s.minigame = { id: 'ink', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b'] }
-  const rows = deskCastOf(s, [{ players: ['b'], tone: 'turn', side: { name: 'Moon', key: 'moon' } }, { players: ['a'], side: { name: 'Sun', key: 'sun' } }]).rows
-  assert.deepEqual(rows.map((r) => [r.key, r.up, r.tag]), [['b', true, undefined], ['a', undefined, undefined]])
+  const rows = deskCastOf(s, [{ players: ['b'], word: 'voted', tone: 'done', side: { name: 'Moon', key: 'moon' } }, { players: ['a'], side: { name: 'Sun', key: 'sun' } }]).rows
+  assert.deepEqual(rows.map((r) => [r.key, r.tag]), [['b', { text: 'voted', kind: 'done' }], ['a', undefined]])
 })
 
 test('desk cast: in a team match a row carries its team and colour, and a player outside the match is marked out', () => {

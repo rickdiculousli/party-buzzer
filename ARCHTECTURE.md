@@ -654,8 +654,9 @@ their own:
   clock's `label` is subject and verb for what happens at zero, so the desk
   can print it before "in 11 s": `Match starts`, `Match ends`, `Buzzers
   open`, `Buzzers close`, `Picking closes`, `Guessing closes`, `The box calls
-  Wrong` (the answer window), `Scores end` (the scores beat, from
-  `scoresStart`). A game's `role: 'clock'` status line follows
+  Wrong` (the answer window), and for the scores beat (its end from
+  `scoresStart`) the band label of the moment the board shows after it,
+  `Title card` or `Standings`. A game's `role: 'clock'` status line follows
   the same form (`Turn ends`) and wins over the match's own
   end. A waiting match is labelled `Title card`, as a block's title card at
   rest is. While a player has the floor the label is that player's name, as the
@@ -684,10 +685,10 @@ their own:
   optional `tone` (`wait`, `done`, `out`, `turn`), which the minigame
   sets; a row with a word and no tone gets a plain tag, and so does `wait`,
   since a running match waits on its clock. `out` is a row out of play
-  (folded, busted, destroyed) and draws dim. A row whose `tone` is `turn`
-  takes the lit ground whether or not it has a word, so a side that is up is
-  lit as one player to act is; a game sends its rows with the side that is up
-  first, and a waiting side keeps plain rows. A match's sides reach the desk
+  (folded, busted, destroyed) and draws dim. `turn` with a word lights the
+  one player who acts. A game whose whole side acts sends its rows with that
+  side first and lights none; it marks a member who has done their part with
+  a `done` word (Phantom Ink's `voted`). A match's sides reach the desk
   only through a host row's
   optional `side` (`{ name, color?, key? }`), which the game's definition
   fills in `hostRows`; `shared/desk.ts` holds no game's naming or colour. A
@@ -700,8 +701,9 @@ their own:
   players with no team after the blocks, under a `No team` head row. A
   row's `place` comes from `placed` in `shared/scoring.ts` over the same
   keys the board and phones rank (the teams on a team night, else the
-  players), so a tie shares its place on every surface, and no surface
-  states a place until a score is above zero. The number
+  players), so a tie shares its place on every surface, and no standings
+  list states a place until a score is above zero (the finale's podium
+  crowns the top score, even a room of zeros). The number
   column's header is the host frame's `unit` during a match (a definition's
   optional `hostUnit`: what its row number counts) and `score` outside one,
   and is empty when no row has a number. A match's results carry their points as the
@@ -711,11 +713,10 @@ their own:
 
 A match can lend the centre card one picture: the host frame's optional
 `meter` (`HostMeter`: two sides, each a label, the colour the board gives
-that side and an optional total, and a lean from -1 to 1, negative toward
-the first side). It comes from the definition's `hostMeter(world)` hook,
+that side, and a lean from -1 to 1, negative toward the first side). It comes from the definition's `hostMeter(world)` hook,
 rides only the `role: 'host'` frame, and the desk draws it while the match is
-playing. Tug of war fills it, each total the sum of that side's row numbers;
-no desk component names a game.
+playing. Tug of war fills it with the rope's position, the only quantity
+that decides its match; no desk component names a game.
 
 `shared/go.ts` (`goOf`) is beside `shared/legality.ts` and answers the desk's
 other question. For every state of the night it returns `Moves`: the go, the

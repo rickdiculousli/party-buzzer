@@ -26,6 +26,11 @@ export function mergeKey(step: UndoStep): string | undefined {
   }
 }
 
+function endedBlock(before: GameSnapshot, after: State): string | null {
+  const ended = before.setlist && after.setlist && after.setlist.at > before.setlist.at ? before.setlist.blocks[before.setlist.at] : undefined
+  return ended ? `Ended block ${before.setlist!.at + 1} · ${introductionFor(ended.game).title}` : null
+}
+
 export function undoLabel(step: UndoStep, before: GameSnapshot, after: State): string {
   const name = (id: string) =>
     after.players.find((p) => p.id === id)?.name ?? before.players.find((p) => p.id === id)?.name ?? '?'
@@ -49,7 +54,7 @@ export function undoLabel(step: UndoStep, before: GameSnapshot, after: State): s
       return `Wrong · ${who}${signed(delta)}`
     }
     case 'arm': return 'Armed'
-    case 'next': return 'Next question'
+    case 'next': return endedBlock(before, after) ?? 'Next question'
     case 'timeUp': return 'Time up'
     case 'rebound': return 'Reopened'
     case 'resetRound': return 'Reset the round'
@@ -88,7 +93,7 @@ export function undoLabel(step: UndoStep, before: GameSnapshot, after: State): s
     case 'prepareMinigame': return `Opened ${minigame(step.id)}`
     case 'startMinigame': return `Started ${minigame(before.minigame?.id)}`
     case 'cancelMinigame': return `Cancelled ${minigame(before.minigame?.id)}`
-    case 'closeMinigame': return `Closed ${minigame(before.minigame?.id)}`
+    case 'closeMinigame': return endedBlock(before, after) ?? `Closed ${minigame(before.minigame?.id)}`
     case 'results': return `${minigame(step.id)} results`
     case 'closeArrival': return 'Continued'
     case 'openLobby': return 'Opened the lobby'

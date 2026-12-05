@@ -1687,7 +1687,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-opt.is-right b { color: var(--brass-lit); }
 .desk-checks div { display: flex; gap: var(--s3); align-items: center; font-size: var(--t-sm); }
 .desk-checks .btn { margin-left: auto; padding: var(--s1) var(--s3); white-space: nowrap; }
-.desk-wall__empty { margin: 0; color: var(--dim); font-size: var(--t-sm); }
+.desk-wall__empty { margin: 0; color: color-mix(in oklab, var(--chalk) 60%, transparent); font-size: var(--t-sm); }
 .desk-tools { margin-top: auto; display: grid; gap: var(--s2); flex: none; }
 .desk-tools__status { line-height: 1.4; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .desk-tools__row { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
@@ -1705,16 +1705,15 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-facts > span:nth-child(even) { font-size: 1.0625rem; overflow-wrap: anywhere; }
 .desk-facts > span.is-answer { color: var(--chalk); font-weight: 700; font-size: 1.25rem; }
 .desk-now p.desk-heard { color: var(--chalk); font-weight: 600; justify-self: start; }
-.desk-meter { display: flex; align-items: center; gap: var(--s3); margin: var(--s1) 0; font-size: var(--t-sm); font-weight: 600; color: var(--paper); }
+.desk-meter { display: flex; align-items: center; gap: var(--s3); margin: var(--s2) 0 var(--s1); font-size: var(--t-md); font-weight: 600; color: var(--paper); }
 .desk-meter__side { display: flex; align-items: center; gap: 6px; flex: none; }
-.desk-meter__side i { width: 12px; height: 12px; border-radius: 2px; }
-.desk-meter__bar { flex: 1; height: 1.25rem; position: relative; border-radius: 4px; overflow: hidden; background: var(--stage); border: 1px solid var(--rule); }
+.desk-meter__side i { width: 14px; height: 14px; border-radius: 2px; }
+.desk-meter__bar { flex: 1; height: 2.25rem; position: relative; border-radius: 4px; overflow: hidden; background: var(--stage); border: 1px solid var(--rule); }
 .desk-meter__side.is-ahead { color: var(--chalk); }
-.desk-meter__total { font-variant-numeric: tabular-nums; color: var(--chalk); }
 .desk-meter__bar b { position: absolute; top: 0; bottom: 0; }
 .desk-meter__bar em { position: absolute; top: 0; bottom: 0; left: calc(50% + var(--s3)); display: grid; place-items: center; font-style: normal; font-size: var(--t-xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--paper); }
 .desk-meter__bar u { position: absolute; top: 0; bottom: 0; left: calc(50% - 0.5px); width: 1px; background: var(--rule); }
-.desk-meter__flag { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--chalk); }
+.desk-meter__flag { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; background: var(--chalk); }
 
 .desk-slab { display: flex; gap: var(--s3); flex: none; height: 6rem; }
 .desk-slab .btn { flex: 1; min-width: 0; padding: 0 var(--s4); font-size: 2.125rem; line-height: 1; display: flex; align-items: center; justify-content: center; gap: var(--s2); }
@@ -1723,7 +1722,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-slab__wrong.btn { flex: 0 0 42%; font-size: 1.75rem; background: transparent; border: 2px solid var(--tally); color: var(--tally); }
 .desk-slab__wrong small { font: 600 var(--t-xs)/1 var(--mono); letter-spacing: 0.04em; }
 .desk-plate { height: 6rem; flex: none; border: 1px dashed var(--rule); border-radius: var(--r-md); padding: var(--s3) var(--s4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s1); text-align: center; background: color-mix(in oklab, var(--panel) 60%, transparent); }
-.desk-plate > b { font: 700 0.875rem/1.2 var(--mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--chalk); }
+.desk-plate > b { font: 400 var(--t-sm)/1.2 var(--mono); color: color-mix(in oklab, var(--chalk) 60%, transparent); }
 .desk-plate > span { color: var(--paper); font-size: var(--t-md); }
 .desk-count { color: var(--chalk); font-weight: 600; }
 .desk-count b { color: var(--cyan); font-weight: 700; }

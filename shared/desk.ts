@@ -1,5 +1,5 @@
 import { isMinigameId, isPenalty, type HostRow, type MinigameId, type MinigamePhase, type QuestionKind, type State } from './protocol.ts'
-import { scoresOf, scoresStart, scoresStepAt, titleFor, wallOf, type Light, type Moment } from './wall.ts'
+import { momentOf, scoresOf, scoresStart, scoresStepAt, titleFor, wallOf, type Light, type Moment } from './wall.ts'
 import { arrivalPresentation, autoStarts, introductionFor } from './arrival.ts'
 import { eligibleForDuel, readyAsked, refuses } from './legality.ts'
 import { ordinal, setlistSpent } from './recap.ts'
@@ -90,7 +90,10 @@ function clockOf(state: State, m: Moment, wall: ReturnType<typeof wallOf>): Desk
     return mg.phase === 'playing' && mg.endsAt !== undefined ? { until: mg.endsAt, label: 'Match ends' } : null
   }
   const beat = state.scoresBeat
-  if (m === 'block:scores' && beat) return { until: beat.at + scoresStart(beat, 'over'), label: 'Scores end' }
+  if (m === 'block:scores' && beat) {
+    const after = momentOf(state, { open: true, settled: true, retired: isPenalty(state.round.award), scoresStep: 'over' })
+    return { until: beat.at + scoresStart(beat, 'over'), label: words(state, after)[0] }
+  }
   const r = state.round
   if (r.judge?.until !== undefined) return { until: r.judge.until, label: 'The box calls Wrong' }
   if (m === 'buzz:arming') return { until: r.armedAt, label: 'Buzzers open' }
@@ -155,9 +158,10 @@ export function deskBoardOf(state: State, open: boolean, now?: number): DeskBoar
 
 export function deskBandOf(state: State, board: DeskBoard, blank: boolean, card: Pick<DeskNow, 'eyebrow' | 'headline'>): { label: string; sub: string } {
   if (blank) return { label: 'No board yet', sub: 'No TV has the board open' }
-  const label = board.match ? gameName(state, board.match.id) : board.label
+  const waiting = board.match?.phase === 'ready'
+  const label = board.match && !waiting ? gameName(state, board.match.id) : board.label
   const said = [label, card.headline, card.eyebrow].map((text) => text.toLowerCase())
-  const parts = board.match ? [board.label, board.headline ?? ''] : [board.sub]
+  const parts = waiting ? [gameName(state, board.match!.id)] : board.match ? [board.label, board.headline ?? ''] : [board.sub]
   return { label, sub: parts.filter((part) => part && !said.some((text) => text.includes(part.toLowerCase()))).join(' · ') }
 }
 
@@ -217,14 +221,15 @@ function matchNow(state: State, moves: Moves, board: DeskBoard, base: DeskNow): 
     const teams = mg.lobby?.teams ?? {}
     const sideless = here.filter((p) => !teams[p.id]).map((p) => p.name)
     const ready = mg.lobby?.ready ?? []
-    const headline = refusal === 'unpicked' || refusal === 'team-too-small'
+    const count = refusal === 'unpicked' || refusal === 'team-too-small'
       ? `${here.length - sideless.length} of ${here.length} on a team`
       : readyAsked(state) ? `${here.filter((p) => ready.includes(p.id)).length} of ${here.length} ready` : game
+    const headline = `Title card · ${count}`
     const starts = !readyAsked(state) ? '' : !autoStarts(state) ? 'This match starts on Space, not by itself.' : refusal ? 'The box cannot start it yet.' : 'The box starts it once everyone is ready, or after a minute.'
     const sub = refusal === 'unpicked' ? '' : starts || (moves.unready.length ? '' : board.headline ?? '')
     const plate = refusal === 'unpicked' ? 'Everyone needs a team first.' : ''
     const then = moves.unready.length ? `Starting now takes ${listed(moves.unready)} in as they are.` : `Then: ${game} starts on a short countdown.`
-    return { ...base, eyebrow: 'Now · the match is open', headline, sub, then, plate }
+    return { ...base, eyebrow: 'Now · the match waits to start', headline, sub, then, plate }
   }
   if (mg.phase === 'countdown') return { ...base, eyebrow: 'Now · the match is starting', headline: game }
   if (mg.phase === 'playing') {
@@ -430,7 +435,6 @@ export type CastRow = {
   sideColor?: string
   sideKey?: string
   outside?: true
-  up?: true
   tag?: CastTag
   delta?: number
   score: number | null
@@ -527,7 +531,6 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null, unit?: stri
   const match = new Map<string, number | undefined>()
   if (live) for (const row of hostRows ?? []) for (const id of row.players) match.set(id, row.score)
   const sides = sidesOf(state, live ? hostRows : null)
-  const up = new Set(live ? (hostRows ?? []).flatMap((row) => row.tone === 'turn' ? row.players : []) : [])
   const here = new Set(state.players.map((p) => p.id))
   const crews = new Map((live ? hostRows ?? [] : []).flatMap((row) => {
     const crew = row.players.filter((id) => here.has(id))
@@ -543,6 +546,7 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null, unit?: stri
     if (key) deltas.set(key, state.round.award.points)
   }
   const lobby = state.arrival?.kind === 'lobby' || mg?.phase === 'ready'
+  const readying = mg?.phase === 'ready' && readyAsked(state)
   const scored = (k: string) => state.scores[k] ?? 0
   const people = state.players.filter((p) => (crews.get(p.id)?.[0] ?? p.id) === p.id)
   const standing = placed((state.grouping === 'teams' ? state.teams : state.players).map((k) => ({ key: k.id, score: scored(k.id) })))
@@ -569,12 +573,12 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null, unit?: stri
         ...((side?.color ?? team?.color) && { sideColor: side?.color ?? team?.color }),
         ...(side?.key && { sideKey: side.key }),
         ...(live && sides.size > 0 && !side && { outside: true as const }),
-        ...(up.has(p.id) && { up: true as const }),
-      }, live ? match.get(p.id) ?? null : team ? null : scored(p.id))
+      }, live ? match.get(p.id) ?? null : team || readying ? null : scored(p.id))
     })
     .sort((a, b) => {
       const [g, h] = [block(a), block(b)]
       if (live && g !== h) return g - h
+      if (readying) return 0
       const [x, y] = live ? [a.score ?? -Infinity, b.score ?? -Infinity] : [scored(a.key), scored(b.key)]
       return x === y ? (a.sideKey ?? a.side ?? '').localeCompare(b.sideKey ?? b.side ?? '') : y > x ? 1 : -1
     })
@@ -582,7 +586,7 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null, unit?: stri
     ...[...night].sort((a, b) => scored(b.id) - scored(a.id)).flatMap((t) => {
       const members = players.filter((row) => teamOf.get(row.key) === t.id)
       const on = state.players.some((p) => p.teamId === t.id && p.connected)
-      return [finish({ key: t.id, label: t.name, playerId: null, head: true, connected: on, sideColor: t.color }, live ? null : scored(t.id)), ...members]
+      return [finish({ key: t.id, label: t.name, playerId: null, head: true, connected: on, sideColor: t.color }, live || readying ? null : scored(t.id)), ...members]
     }),
     ...(night.length && players.some((row) => !teamOf.has(row.key)) ? [finish({ key: 'no-team', label: 'No team', playerId: null, head: true, connected: true }, null)] : []),
     ...players.filter((row) => !teamOf.has(row.key)),
@@ -591,7 +595,7 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null, unit?: stri
   return {
     head: live ? 'Room · match' : state.duel && !state.duel.seated ? `Room · ${duelHead(state)}` : ranked ? 'Room · by score' : 'Room',
     count: state.players.length ? `${connected} of ${state.players.length} here` : '0 joined',
-    column: !rows.some((row) => row.score !== null) ? '' : live ? unit ?? '' : 'score',
+    column: readying ? 'ready' : !rows.some((row) => row.score !== null) ? '' : live ? unit ?? '' : 'score',
     rows,
   }
 }

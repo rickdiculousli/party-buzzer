@@ -426,7 +426,7 @@ type FrameBase<Id extends MinigameId> = { id: Id; matchId: string; tick: number;
 
 export type HostRow = { players: PlayerId[]; score?: number; word?: string; tone?: 'wait' | 'done' | 'out' | 'turn'; side?: { name: string; color?: string; key?: string } }
 
-type HostMeterSide = { label: string; color: string; total?: number }
+type HostMeterSide = { label: string; color: string }
 export type HostMeter = { sides: [HostMeterSide, HostMeterSide]; lean: number }
 
 export type TankFrameTank = {

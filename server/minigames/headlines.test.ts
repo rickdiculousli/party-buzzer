@@ -62,14 +62,14 @@ test('sketch: who is drawing and which turn, with the turn clock', () => {
   assert.ok(sketch.hostStatus!(world, clock).some((line) => line.role === 'clock' && line.until !== undefined))
 })
 
-test('ink: which team is up and what it is doing', () => {
+test('ink: whose turn it is and what the side is doing', () => {
   const ink = makeInk(() => CARDS, mulberry32(5))
   assert.equal(ink.prepare?.(), null)
   const teams = { sw: 'sun', s1: 'sun', mw: 'moon', m1: 'moon' } as const
   const { world } = ink.create(1, ['m1', 'mw', 's1', 'sw'], {}, { teams: { ...teams }, volunteers: ['sw', 'mw'], ready: [] })
   assert.equal(headline(ink.hostStatus!(world, clock)).text, 'Writers choosing their cards')
   world.step = { at: 'guess', holder: null }
-  assert.equal(headline(ink.hostStatus!(world, clock)).text, `${world.turn === 'sun' ? 'Sun' : 'Moon'} up · guessing`)
+  assert.equal(headline(ink.hostStatus!(world, clock)).text, `${world.turn === 'sun' ? 'Sun' : 'Moon'}'s turn · guessing`)
   world.step = { at: 'over', winner: 'moon' }
   assert.equal(headline(ink.hostStatus!(world, clock)).text, 'Moon won')
 })
