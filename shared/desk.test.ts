@@ -283,14 +283,14 @@ test('desk now: a duel vote names the leading pair and lights who has not voted'
   assert.deepEqual(tagOf(s, 'a'), { text: 'no vote yet', kind: 'wait', before: { text: '1 vote', kind: 'cold' } }, 'a player with votes who has not voted shows both')
 })
 
-test('desk cast: players tied at zero carry no place; a lone zero and other ties do', () => {
+test('desk cast: a place is carried only by scores above zero, and ties share it', () => {
   const s = room()
   s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true }, { id: 'd', name: 'Di', hue: 4, connected: true })
   s.scores = { a: 200, b: 0, c: 0, d: 200 }
   const places = () => Object.fromEntries(deskCastOf(s, null).rows.map((r) => [r.key, r.place]))
   assert.deepEqual(places(), { a: 1, d: 1, b: null, c: null })
-  s.scores.c = -100
-  assert.deepEqual(places(), { a: 1, d: 1, b: 3, c: 4 })
+  s.scores = { a: 200, b: 100, c: -100, d: 0 }
+  assert.deepEqual(places(), { a: 1, b: 2, c: null, d: null })
 })
 
 test('desk cast: after a choice reveal the players who picked the right option are marked', () => {
@@ -298,4 +298,13 @@ test('desk cast: after a choice reveal the players who picked the right option a
   s.round = { ...s.round, kind: 'choice', choices: ['Mars', 'Jupiter'], picks: { a: 1, b: 0 }, correct: 1 }
   const tags = Object.fromEntries(deskCastOf(s, null).rows.map((r) => [r.key, r.tag]))
   assert.deepEqual(tags, { a: { text: 'right', kind: 'gold' }, b: undefined })
+})
+
+test('desk cast: a waited-on tag is outlined only while some rows differ', () => {
+  const s = room()
+  s.players[1].connected = true
+  s.arrival = { kind: 'lobby', id: 'l', testedPlayerIds: [] }
+  assert.deepEqual([tagOf(s, 'a'), tagOf(s, 'b')], [{ text: 'not tested', kind: 'quiet' }, { text: 'not tested', kind: 'quiet' }])
+  s.arrival.testedPlayerIds = ['a']
+  assert.deepEqual([tagOf(s, 'a'), tagOf(s, 'b')], [{ text: 'tested', kind: 'done' }, { text: 'not tested', kind: 'wait' }])
 })

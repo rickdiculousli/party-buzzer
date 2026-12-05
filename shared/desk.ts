@@ -60,7 +60,11 @@ function words(state: State, m: Moment): [string, string] {
     case 'verdict:award': return ['Correct', r.award ? `${r.award.name} ${pts(r.award.points)}` : '']
     case 'verdict:penalty': return ['Miss', r.award ? `${r.award.name}${r.award.points ? ` ${pts(r.award.points)}` : ''}` : '']
     case 'verdict:unanswered': return ['Unanswered', 'Nobody got it']
-    case 'duel:nominating': return ['Duel vote', 'The room picks two']
+    case 'duel:nominating': {
+      const rule = state.duelRules.find((x) => x.id === state.duel?.rule)
+      if (!rule || rule.resolve === 'votes') return ['Duel vote', 'The room picks two']
+      return ['Duel', rule.entry === 'volunteer' ? 'The room volunteers' : 'Two are being picked']
+    }
     case 'duel:dead': return ['Duel dead', 'Both seated players missed']
     case 'duel:faceoff': {
       const seated = (state.duel?.seated ?? r.buzzable ?? []).map((id) => state.players.find((p) => p.id === id)?.name ?? '?')
@@ -97,13 +101,14 @@ function questionOf(state: State): DeskBoard['question'] {
   const n = shown.reduce((sum, part, i) => sum + (i ? 1 : 0) + Math.min(part.length, q.fragments[i]?.length ?? 0), 0)
   const answer = q.kind === 'closest' && q.unit ? `${q.answer} ${q.unit}` : q.answer
   const onBoard = q.now && (r.answer !== undefined || r.correct !== undefined || r.truth !== undefined)
+  const block = state.setlist?.blocks[state.setlist.at]
   return {
     read: text.slice(0, n),
     unread: text.slice(n),
     now: q.now,
     answer,
     onBoard,
-    position: `${q.now ? 'Question' : 'Up next'} ${q.index + 1} of ${q.total}`,
+    position: `${q.now ? 'Question' : 'Up next'} ${block ? Math.min(state.setlist!.done + 1, block.count) : q.index + 1} of ${block ? block.count : q.total}`,
     ...(q.kind && { kind: q.kind }),
     ...(q.choices && { choices: q.choices, correct: q.correct }),
   }
@@ -331,9 +336,17 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
       const rule = state.duelRules.find((x) => x.id === state.duel?.rule)
       if (rule?.resolve !== 'votes') {
         const random = rule?.resolve === 'random'
+        if (rule?.entry === 'volunteer') {
+          const ins = state.duel?.pool.filter((e) => e.in).length ?? 0
+          return {
+            ...base, eyebrow: 'Now · the room volunteers', headline: `${ins} of ${eligibleForDuel(state).length} in`,
+            sub: ins < 2 ? 'A draw needs two volunteers.' : 'Draw two seats two of them at random.',
+            note: 'Or click two names in the room list.',
+          }
+        }
         return {
-          ...base, eyebrow: 'Now · a duel needs two', headline: random ? 'Draw two' : 'Pick two',
-          sub: random ? 'Draw two seats two at random from those who are in.' : 'Click two names in the room list, then seat them.',
+          ...base, eyebrow: 'Now · a duel needs two', headline: random ? 'Random draw' : 'Pick two',
+          sub: random ? 'Draw two seats two players at random.' : 'Click two names in the room list, then seat them.',
           note: random ? 'Or click two names in the room list.' : '',
         }
       }
@@ -436,9 +449,10 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
       }
     }
     if (mg.phase === 'results') {
+      const best = Math.max(...(mg.results ?? []).map((res) => res.points))
       for (const res of mg.results ?? []) {
         if (res.place) set(res.playerId, ordinal(res.place), res.place === 1 ? 'gold' : 'cold')
-        else if (res.points > 0) set(res.playerId, 'won', 'gold')
+        else if (res.points > 0 && res.points === best) set(res.playerId, 'won', 'gold')
       }
     }
     const waitable = mg.phase !== 'countdown'
@@ -482,10 +496,18 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
   return tags
 }
 
+function duelHead(state: State): string {
+  const rule = state.duelRules.find((x) => x.id === state.duel?.rule)
+  return !rule || rule.resolve === 'votes' ? 'votes' : rule.entry === 'volunteer' ? 'volunteers' : 'duel'
+}
+
 export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
   const mg = state.minigame
   const live = !!mg && (mg.phase === 'countdown' || mg.phase === 'playing')
   const tags = tagsOf(state, live ? hostRows : null)
+  const waits = [...tags.values()].filter((t) => t.kind === 'wait')
+  const everyone = waits.length > 1 && waits.length === tags.size && waits.length >= state.players.filter((p) => p.connected).length
+  if (everyone && waits.every((t) => t.text === waits[0].text && !t.before)) for (const t of waits) t.kind = 'quiet'
   const match = new Map<string, number | undefined>()
   if (live) for (const row of hostRows ?? []) for (const id of row.players) match.set(id, row.score)
   const deltas = new Map<string, number>()
@@ -516,7 +538,7 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
     .map((row) => ({
       ...row,
       score: live ? match.get(row.key) ?? null : scored(row.key),
-      place: ranked && (scored(row.key) !== 0 || base.filter((o) => scored(o.key) === 0).length === 1) ? 1 + base.filter((o) => scored(o.key) > scored(row.key)).length : null,
+      place: ranked && scored(row.key) > 0 ? 1 + base.filter((o) => scored(o.key) > scored(row.key)).length : null,
       ...(deltas.has(row.key) && { delta: deltas.get(row.key) }),
     }))
     .sort((a, b) => {
@@ -525,7 +547,7 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
     })
   const connected = state.players.filter((p) => p.connected).length
   return {
-    head: live ? 'Room · match' : state.duel && !state.duel.seated ? 'Room · votes' : ranked ? 'Room · by score' : 'Room',
+    head: live ? 'Room · match' : state.duel && !state.duel.seated ? `Room · ${duelHead(state)}` : ranked ? 'Room · by score' : 'Room',
     count: state.players.length ? `${connected} of ${state.players.length} here` : '0 joined',
     column: live ? 'match' : ranked ? 'score' : '',
     rows,
