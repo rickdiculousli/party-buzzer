@@ -1,5 +1,5 @@
 export type Box = { x: number; y: number; w: number; h: number }
-export type Spot = { x: number; y: number; reach: number; enter: number; narrow: number; out: boolean }
+export type Spot = { x: number; y: number; reach: number; enter: number; narrow: number; band: number; out: boolean }
 export type Aim = { l?: Spot; r?: Spot; pool: { x: number; y: number; sx: number; sy: number } }
 
 export const FIXTURE = { l: 0.12, r: 0.88, y: -0.08 }
@@ -9,6 +9,7 @@ export const ACROSS = 0.5
 export const CONE = 2 * Math.tan((12 * Math.PI) / 180)
 export const BRIGHT = 60 / 74
 export const HEADLINE = 0.04
+export const BAND = 0.16
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
@@ -38,6 +39,7 @@ function spot(b: Box, w: number, h: number, side: 'l' | 'r', blocks: Box[]): Spo
     reach: clamp(len / (SHAFT * Math.max(w, h)), 0.1, 2),
     enter: clamp((d - exit) / len, 0, 1),
     narrow: (2 * Math.min(b.w, b.h)) / (CONE * len),
+    band: clamp(((BAND * h - fy) * d) / dy / len, 0, 1),
     out: Math.abs(dx) > ACROSS * w && behind(fx + dx * lit, fy + dy * lit, x, y, blocks, 0.02 * w),
   }
 }

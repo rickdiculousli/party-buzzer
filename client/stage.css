@@ -5,6 +5,8 @@
 @property --rig-sweep { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
 @property --rig-l-enter { syntax: '<number>'; inherits: true; initial-value: 0.5; }
 @property --rig-r-enter { syntax: '<number>'; inherits: true; initial-value: 0.5; }
+@property --rig-l-band { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --rig-r-band { syntax: '<number>'; inherits: true; initial-value: 0; }
 
 .rig {
   position: relative;
@@ -33,6 +35,8 @@
     --rig-sweep var(--rig-settle-dur) var(--ease),
     --rig-l-enter calc(var(--rig-settle-dur) * 0.35) var(--ease),
     --rig-r-enter calc(var(--rig-settle-dur) * 0.35) var(--ease),
+    --rig-l-band calc(var(--rig-settle-dur) * 0.35) var(--ease),
+    --rig-r-band calc(var(--rig-settle-dur) * 0.35) var(--ease),
     translate var(--finale-side-dur, 700ms) var(--ease) var(--finale-side-wait, 0s);
 }
 @supports (rotate: atan2(1px, 1px)) {
@@ -295,7 +299,7 @@
 @property --rig-lit { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
 @property --rig-ink { syntax: '<number>'; inherits: true; initial-value: 1; }
 .board:is([data-light='spot'], [data-light='gold'], [data-light='red'], [data-beams='split']):has(> .rig[data-aim]) { --rig-ink: 0.6; }
-:where([data-rig-target], [data-rig-leaving]) {
+:where([data-rig-lit], [data-rig-leaving]) {
   --rig-on-step: color-mix(in oklab, var(--rig-on-shade) calc(var(--rig-lit) * 0.3), transparent);
   --rig-fall: min(calc(var(--rig-h, 0px) * 0.2), 8vh);
   box-shadow:
@@ -310,20 +314,23 @@
     0 0 var(--s3) color-mix(in oklab, var(--rig-on-spill) var(--rig-lit), transparent);
 }
 :where([data-rig-target]) {
-  --rig-ink: 1;
   --rig-on: var(--rig-face, transparent);
   --rig-on-shade: var(--rig-shade, transparent);
   --rig-on-spill: var(--rig-spill, transparent);
-  transition: --rig-ink calc(var(--rig-settle-dur) * 0.27) var(--ease) calc(var(--rig-settle-dur) * 0.18);
+}
+:where([data-rig-lit]) {
+  --rig-ink: 1;
+  transition: --rig-ink calc(var(--rig-settle-dur) * 0.29) var(--ease) calc(var(--rig-settle-dur) * 0.18);
   animation: rig-land calc(var(--rig-settle-dur) * 0.82) linear calc(var(--rig-settle-dur) * 0.18) both;
 }
 :where([data-rig-target='left']) { --rig-on: var(--rig-face-l, transparent); --rig-on-shade: var(--rig-shade-l, transparent); --rig-on-spill: var(--rig-spill-l, transparent); }
 :where([data-rig-target='right']) { --rig-on: var(--rig-face-r, transparent); --rig-on-shade: var(--rig-shade-r, transparent); --rig-on-spill: var(--rig-spill-r, transparent); }
 @keyframes rig-land {
-  0% { --rig-lit: 0%; --rig-flare: 0%; animation-timing-function: ease-out; }
-  35% { --rig-lit: 100%; --rig-flare: 0%; }
-  60% { --rig-flare: 50%; }
-  100% { --rig-lit: 100%; --rig-flare: 0%; }
+  0% { --rig-lit: var(--rig-from-lit, 0%); --rig-flare: 0%; animation-timing-function: ease-out; }
+  27% { --rig-flare: 0%; animation-timing-function: ease-in; }
+  35% { --rig-lit: 100%; --rig-flare: 66%; }
+  38% { --rig-flare: 66%; animation-timing-function: ease-out; }
+  58%, 100% { --rig-lit: 100%; --rig-flare: 0%; }
 }
 :where([data-rig-leaving]) {
   --rig-on: var(--rig-was);
@@ -332,11 +339,11 @@
   animation: rig-leave calc(var(--rig-settle-dur) * 0.85) linear forwards;
 }
 @keyframes rig-leave {
-  from { --rig-lit: 100%; --rig-ink: 1; }
-  to { --rig-lit: 0%; --rig-ink: 0.6; }
+  from { --rig-lit: var(--rig-from-lit, 100%); --rig-flare: var(--rig-from-flare, 0%); --rig-ink: var(--rig-from-ink, 1); }
+  to { --rig-lit: 0%; --rig-flare: 0%; --rig-ink: 0.6; }
 }
 @media (prefers-reduced-motion: reduce) {
-  :where([data-rig-target]) { transition-delay: 0s; animation-delay: 0s; }
+  :where([data-rig-lit]) { transition-delay: 0s; animation-delay: 0s; }
 }
 .board > .rig[data-out~='l'] { --rig-beam-l: color-mix(in oklab, var(--tungsten) 2%, transparent); --rig-wash-l: var(--fast); }
 .board > .rig[data-out~='r'] { --rig-beam-r: color-mix(in oklab, var(--tungsten) 2%, transparent); --rig-wash-r: var(--fast); }
@@ -376,3 +383,13 @@
   --rig-pool-w: 0.8;
   --rig-pool-h: 0.7;
 }
+.board:not(.board--match) > .rig[data-aim~='l'] > .rig__beam--l { --rig-band: var(--rig-l-band); }
+.board:not(.board--match) > .rig[data-aim~='r'] > .rig__beam--r { --rig-band: var(--rig-r-band); }
+.board:not(.board--match) > .rig[data-aim] > .rig__beam {
+  --rig-clear: radial-gradient(circle 118cqmax at 50% 0, rgb(0 0 0 / 0.025) calc(var(--rig-band, 0) * 74%), #000 calc(var(--rig-band, 0) * 74% + 6%));
+  -webkit-mask-image: radial-gradient(circle 118cqmax at 50% 0, #000 0, rgb(0 0 0 / 0.8) 34%, rgb(0 0 0 / 0.5) 50%, transparent 74%), var(--rig-clear);
+  mask-image: radial-gradient(circle 118cqmax at 50% 0, #000 0, rgb(0 0 0 / 0.8) 34%, rgb(0 0 0 / 0.5) 50%, transparent 74%), var(--rig-clear);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.board:not(.board--match) > .rig[data-aim] > .rig__lamps { opacity: 0.15; }

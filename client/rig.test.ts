@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ACROSS, CONE, FIXTURE, POOL, SHAFT, aimOf, type Box, type Spot } from './rig.ts'
+import { ACROSS, BAND, CONE, FIXTURE, POOL, SHAFT, aimOf, type Box, type Spot } from './rig.ts'
 
 const W = 1920
 const H = 1080
@@ -87,6 +87,19 @@ test('a shaft ends no wider than twice its object\'s short side', () => {
   }
   assert.ok(aimOf(W, H, plate, null)!.l!.narrow < 0.7)
   assert.ok(aimOf(W, H, panel, null)!.l!.narrow > 1.4)
+})
+
+test('each shaft knows where it leaves the band where headers sit', () => {
+  for (const box of [plate, panel, { x: 1500, y: 600, w: 300, h: 200 }]) {
+    const a = aimOf(W, H, box, box)!
+    for (const side of ['l', 'r'] as const) {
+      const s = a[side]!
+      const len = s.reach * SHAFT * Math.max(W, H)
+      const fy = FIXTURE.y * H
+      const y = fy + ((s.y - fy) * s.band * len) / Math.hypot(s.x - FIXTURE[side] * W, s.y - fy)
+      assert.ok(Math.abs(y - BAND * H) < 0.5, `${side} leaves the band at ${y}`)
+    }
+  }
 })
 
 test('an object off the wall is aimed at the nearest point on it', () => {
