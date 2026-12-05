@@ -2874,6 +2874,11 @@ with no frame at results still shows its side's result, never a place: the
 winning team's name in its colour when that is known, otherwise "Your side
 wins" or "Your side lost the pull", and "Draw" for a level pull. A watcher reads "You watched this one", a step smaller than a
 place, and no points line.
+Through play and the results the bar on a Bow or Tank phone carries the
+match's own score, 0 before the first frame; a phone with no frame reads it
+from the results (a Tank crew's for either member), and the night's total
+returns with the scores beat. The Tug of war phone has no match score and
+shows the standing.
 
 ---
 
