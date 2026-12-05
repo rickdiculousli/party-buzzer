@@ -1625,7 +1625,9 @@ that always says what is running and holds Undo:
   Inside a fold every control is a desk-grammar field, so the controls of
   every game sit in one column and each label's reason sits under it.
 - **Players** — roster, the minigame lobby's sides, teams, scores. Reachable
-  during a match, and the roster actions stay legal there.
+  during a match, and the roster actions stay legal there. While a removal is
+  the newest undo step, the foot of the roster reads `Removed Bea` with its own
+  Undo button.
 
 Every block carries an eyebrow and the page spaces them itself, so no control
 inside it sets its own margin. The teams grouping and Add team sit together; a

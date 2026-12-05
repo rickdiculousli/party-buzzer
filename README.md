@@ -390,7 +390,11 @@ the host desk shows beside the Undo button (`Correct · Bea +100`). Repeated
 edits of one setting (the value, one score, one player's name, the answer
 window, choice or reveal time, autoplay) share one step, so one Undo takes back
 the whole run. Undo preserves live connections and newly joined players, stops
-automated reading, and invalidates old answer attempts. A restored settled leader can be judged manually; an
+automated reading, and invalidates old answer attempts. Each restored player's
+lamp follows whether a socket for them is open, so undoing a removal brings
+back a connected phone lit. A removed player's phone stays connected but its
+buzzes, picks, votes and other input are dropped; it returns to the join
+screen, and joining again keeps its id. A restored settled leader can be judged manually; an
 unfinished collection reopens because its original timers and packets are gone.
 Refused actions and unchanged settings do not consume an undo step. Playback
 controls and other runtime updates are not all undoable.

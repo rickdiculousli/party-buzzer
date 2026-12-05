@@ -108,8 +108,12 @@ export class Hub {
   remove(conn: Conn): void {
     if (!this.conns.delete(conn)) return
     const player = this.state.players.find((p) => p.id === conn.playerId)
-    if (player && ![...this.conns].some((c) => c.playerId === player.id)) player.connected = false
+    if (player && !this.online(player.id)) player.connected = false
     this.changed('leave')
+  }
+
+  private online(playerId: PlayerId): boolean {
+    return [...this.conns].some((c) => c.playerId === playerId)
   }
 
   setOnChange(fn: (state: State) => void): void {
@@ -129,6 +133,7 @@ export class Hub {
   }
 
   handle(conn: Conn, msg: ClientMsg): void {
+    if (msg.t !== 'hello' && msg.t !== 'ping' && conn.playerId && !this.state.players.some((p) => p.id === conn.playerId)) return
     switch (msg.t) {
       case 'hello':
         if (msg.role !== 'player' && msg.role !== 'host' && msg.role !== 'board') return
@@ -581,6 +586,7 @@ export class Hub {
       this.reader?.stop()
       this.minigame?.stop()
       restoreGame(this.state, prev.snapshot)
+      for (const player of this.state.players) player.connected = this.online(player.id)
     } finally {
       this.restoring = false
     }

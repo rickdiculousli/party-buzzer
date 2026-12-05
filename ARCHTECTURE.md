@@ -155,7 +155,10 @@ runtime publications such as fragments, revealed answers, and judge windows.
 Those paths do not automatically inherit dispatch acknowledgments or undo.
 Items, duel entry, picks and guesses are the only acts a player may send; every
 other act is host-scoped (the Reader and Judge connect as host), so a phone can
-never reveal a fragment or close a window for itself. A compound setting
+never reveal a fragment or close a window for itself. A phone's socket stays
+bound to its player id after a `kick`, so an undo of the removal restores a
+connected player; while the id is off the roster, `Hub.handle` drops every
+message from that socket except `hello` and `ping`. A compound setting
 (`setSetlist`, `setAutoplay`) is always sent whole, so the server merges no
 partial values. The `sound` act is the exception on both
 counts: the host and the board may send it, and it carries a partial
