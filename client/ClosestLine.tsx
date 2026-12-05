@@ -47,19 +47,20 @@ function groups(marks: ClosestMark[]): Group[] {
   return out
 }
 
-export function ClosestLine({ c, closed, colorOf }: { c: ClosestWall; closed: boolean; colorOf: (id: string) => string }) {
+export function ClosestLine({ c, closed, late = 0, colorOf }: { c: ClosestWall; closed: boolean; late?: number; colorOf: (id: string) => string }) {
   const revealed = c.truth !== undefined
   const marks = c.marks ?? []
   const lined = groups(marks)
   const t = closestTimes(marks.length)
   const r = CLOSEST_REVEAL
   const ms = (n: number) => `${n}ms`
+  const at = (n: number) => ms(n - late)
   let i = 0
   return (
     <div
       class="closest fx-rise"
       data-review-id="board:closest"
-      style={{ '--lanes': Math.max(3, ...lined.map((g) => g.lane + 1)), '--light-at': ms(t.lightAt) }}
+      style={{ '--lanes': Math.max(3, ...lined.map((g) => g.lane + 1)), '--light-at': at(t.lightAt) }}
     >
       <div class={revealed ? 'board__status-row is-gone' : 'board__status-row'}>
         <ol class={closed ? 'board__slots is-closed fx-ripple' : 'board__slots'} data-review-id="board:guessers">
@@ -82,18 +83,18 @@ export function ClosestLine({ c, closed, colorOf }: { c: ClosestWall; closed: bo
                 key={m.id}
                 class="closest__dot fx-drop"
                 data-overlap
-                style={{ '--id': colorOf(m.id), '--fx-dur': ms(r.dropMs), animationDelay: ms(i++ * r.landStepMs) }}
+                style={{ '--id': colorOf(m.id), '--fx-dur': ms(r.dropMs), animationDelay: at(i++ * r.landStepMs) }}
               />
             ))
             return (
               <li
                 key={first.id}
                 class={`closest__mark ${place === 1 ? 'is-won' : place === 2 ? 'is-second' : 'is-dim'}${g.shift === 0 ? ' is-start' : g.shift === 1 ? ' is-end' : ''}`}
-                style={{ '--at': g.at, '--lane': g.lane, '--shift': g.shift, '--id': colorOf(first.id), '--land-at': ms(landAt + r.dropMs / 2) }}
+                style={{ '--at': g.at, '--lane': g.lane, '--shift': g.shift, '--id': colorOf(first.id), '--land-at': at(landAt + r.dropMs / 2) }}
               >
                 {dots}
                 <span class="closest__label">
-                  <span class="closest__box fx-tada" style={place === 1 ? { '--fx-dur': ms(r.tadaMs), animationDelay: ms(t.lightAt) } : { animation: 'none' }}>
+                  <span class="closest__box fx-tada" style={place === 1 ? { '--fx-dur': ms(r.tadaMs), animationDelay: at(t.lightAt) } : { animation: 'none' }}>
                     <span class="closest__face">
                       <span class="closest__names">
                         {g.marks.map((m, k) => (
@@ -120,7 +121,7 @@ export function ClosestLine({ c, closed, colorOf }: { c: ClosestWall; closed: bo
           <p
             class="closest__truth fx-slide fx-slide--even"
             data-review-id="board:truth"
-            style={{ '--at': c.truth.at, '--shift': shiftAt(c.truth.at), '--fx-from': 1, '--fx-dur': ms(r.slideMs), animationDelay: ms(t.truthAt) }}
+            style={{ '--at': c.truth.at, '--shift': shiftAt(c.truth.at), '--fx-from': 1, '--fx-dur': ms(r.slideMs), animationDelay: at(t.truthAt) }}
           >
             <span class="closest__tick" data-overlap />
             <span class="closest__value">
@@ -142,6 +143,6 @@ function Arrow({ flip = false }: { flip?: boolean }) {
   )
 }
 
-export function closestStampDelay(c: ClosestWall): string {
-  return `${closestTimes(c.marks?.length ?? 0).stampAt}ms`
+export function closestStampDelay(c: ClosestWall, late = 0): string {
+  return `${closestTimes(c.marks?.length ?? 0).stampAt - late}ms`
 }

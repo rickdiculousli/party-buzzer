@@ -811,8 +811,12 @@ pre-settle picture until it is done (`useRevealHold` in `client/useReveal.ts`,
 feeding `Local.revealing` and `heldMoment`), and under autoplay the reader adds
 that time to the dwell. Both settles stamp `round.settledAt`, and the hold
 belongs to that stamp, not to the question: a settle after an undo carries a
-new stamp and plays its own hold from dark, and `holdStep` in
-`shared/reveal-hold.ts` turns the time since the hold began into its step.
+new stamp and plays its own hold from dark. `holdStep` in
+`shared/reveal-hold.ts` turns the time since the stamp, on the synced clock,
+into the step, so a surface that loads mid-reveal joins the step the room is
+on and one that loads after it shows the result at once. The board starts its
+CSS reveal (`Choices`, `ClosestLine`) that far into its schedule, measured
+once per stamp.
 The finale follows the same pattern: `enterBlock` stamps `setlist.spentAt`
 when the setlist is spent (re-stamped by a jump to its end, which is Replay),
 and `finaleStep` in `shared/wall.ts` turns the elapsed time into the

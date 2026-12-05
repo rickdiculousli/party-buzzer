@@ -140,7 +140,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const pairNames = state?.duel?.seated?.map(nameOf)
   const rival = state?.duel?.seated?.includes(playerId ?? '') ? state.duel.seated.find((id) => id !== playerId) : undefined
 
-  const hold = useRevealHold(round, !preview)
+  const hold = useRevealHold(round, now, !preview)
   const holding = preview ? preview.revealing : hold
   const told = useTold(round, !!preview)
   const before = useRef<State['scores']>()

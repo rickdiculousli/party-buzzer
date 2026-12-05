@@ -394,6 +394,20 @@ function NomList({
   )
 }
 
+function sooner(t: ChoiceTimes, ms: number): ChoiceTimes {
+  return {
+    ...t,
+    fallAt: t.fallAt.map((n) => n - ms),
+    litAt: t.litAt - ms,
+    headlineAt: t.headlineAt - ms,
+    lightAt: t.lightAt - ms,
+    namesAt: t.namesAt - ms,
+    stampAt: t.stampAt - ms,
+    restAt: t.restAt - ms,
+    doneAt: t.doneAt - ms,
+  }
+}
+
 export function Choices({ c, call, times, now, colorOf }: { c: ChoiceWall; call: CallData | null; times: ChoiceTimes | null; now: () => number; colorOf: (id: string) => string }) {
   const box = useRef<HTMLDivElement>(null)
   const revealed = !!times && !!call && c.correct !== undefined
@@ -664,8 +678,11 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const settled = preview?.settled ?? reveal.settled
   const retired = preview?.retired ?? reveal.retired
   const onSettled = preview ? undefined : reveal.onSettled
-  const hold = useRevealHold(state?.round, !preview && (!reduced() || state?.round.kind === 'closest'))
+  const hold = useRevealHold(state?.round, now, !preview && (!reduced() || state?.round.kind === 'closest'))
   const holding = preview ? preview.revealing : hold
+  const settledAt = state?.round.settledAt
+  const behind = useRef<{ at?: number; ms: number }>({ ms: 0 })
+  if (behind.current.at !== settledAt) behind.current = { at: settledAt, ms: settledAt === undefined || preview ? 0 : Math.max(0, now() - settledAt) }
   const scoresNow = state ? (holding ? scoresBeforeReveal(state) : state.scores) : {}
   const judged = useRef<State['scores'] | null>(null)
   if (settled || !judged.current) judged.current = scoresNow
@@ -743,7 +760,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   }
   const late = !!dead?.headline && stampedAlone.current !== round.questionId
   const aside = !!dead?.headline && w.clue
-  const revealAt = w.choices && w.call ? choiceTimes(w.choices.options.length - 1, w.call.names.length) : null
+  const revealAt = w.choices && w.call ? sooner(choiceTimes(w.choices.options.length - 1, w.call.names.length), behind.current.ms) : null
   const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby'
 
   return (
@@ -837,7 +854,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
             <p
               data-review-id="board:award"
               class={w.closest.winners?.length ? 'board__award is-closest fx-anchor' : 'board__award is-closest fx-anchor is-none'}
-              style={{ animationDelay: closestStampDelay(w.closest), '--stamp-at': closestStampDelay(w.closest) }}
+              style={{ animationDelay: closestStampDelay(w.closest, behind.current.ms), '--stamp-at': closestStampDelay(w.closest, behind.current.ms) }}
             >
               {closestStamp(w.closest)}
               {!!w.closest.winners?.length && <Burst kind="stars" from={['left', 'bottom', 'right']} />}
@@ -908,6 +925,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
             <ClosestLine
               key={round.questionId}
               c={w.closest}
+              late={behind.current.ms}
               closed={w.closest.truth === undefined && (allGuessed(state) || (w.closest.closesAt !== undefined && now() >= w.closest.closesAt))}
               colorOf={colorOf}
             />
