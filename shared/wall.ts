@@ -674,7 +674,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   }
   if (f.spectator && f.told && isPenalty(f.told) && m === 'duel:faceoff') {
     const left = f.pairNames?.filter((n) => n !== f.told!.name) ?? []
-    return { ...verdict(f.told), sub: [f.told.points !== 0 && `−${Math.abs(f.told.points)}`, left.length === 1 && `${left[0]} may buzz`].filter(Boolean).join(' · ') }
+    return { ...verdict(f.told), sub: ['Missed', f.told.points !== 0 && `−${Math.abs(f.told.points)}`, left.length === 1 && `${left[0]} may buzz`].filter(Boolean).join(' · ') }
   }
   if (f.spectator) {
     return {
@@ -688,7 +688,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     return verdict(f.told!)
   }
   if (m === 'verdict:unanswered') {
-    return { label: 'Nobody', sub: f.answerShown ? 'The answer is on the board' : 'Watch the board', mood: 'waiting', talk: false }
+    return { label: 'Nobody', sub: f.answerShown ? 'No right answer · the answer is on the board' : 'No right answer · watch the board', mood: 'waiting', talk: false }
   }
   if (m === 'duel:nominating') return { label: 'Wait', sub: 'The host is picking', mood: 'waiting', talk: false }
   if (m === 'choice:listening') {

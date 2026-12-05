@@ -219,7 +219,7 @@ test('one duellist answering takes the spot, a miss strikes them from the cast, 
     won: false, pressed: false, armed: true, open: true, judging: false, told: s.round.award,
   }
   const missed = phoneOf(rebound.moment, watching)
-  assert.deepEqual([missed.label, missed.sub, missed.tone], ['Ada', '−200 · Bo may buzz', 'penalised'], 'a phone outside the duel sees the miss and who may buzz')
+  assert.deepEqual([missed.label, missed.sub, missed.tone], ['Ada', 'Missed · −200 · Bo may buzz', 'penalised'], 'a phone outside the duel sees the miss and who may buzz')
   s.round = { ...s.round, phase: 'LOCKED', order: [{ playerId: 'b', name: 'Bo', at: 1500, deltaMs: 0 }] }
   assert.equal(phoneOf(momentOf(s, { ...LOCAL, retired: true }), watching).sub, 'Duel: Ada vs Bo', 'not once Bo is answering')
 })
@@ -389,14 +389,14 @@ test('a question armed without reading dies: the stamp alone, then the answer as
     frozen: false, barred: false, spectator: false, dead: false,
     won: false, pressed: false, armed: false, open: false, judging: false,
   }
-  assert.deepEqual([phoneOf(before.moment, phone).label, phoneOf(before.moment, phone).sub], ['Nobody', 'Watch the board'], 'no answer line before the answer')
+  assert.deepEqual([phoneOf(before.moment, phone).label, phoneOf(before.moment, phone).sub], ['Nobody', 'No right answer · watch the board'], 'no answer line before the answer')
 
   s.round.answer = 'The Treaty of Westphalia, 1648'
   const shown = wallOf(s, { ...LOCAL, retired: true })
   assert.deepEqual(shown.call?.headline, { text: 'The Treaty of Westphalia, 1648' })
   assert.equal(shown.call?.stamp, before.call?.stamp, 'the stamp stays as the answer lands under it')
   assert.equal(shown.prompt, null)
-  assert.equal(phoneOf(shown.moment, { ...phone, answerShown: true }).sub, 'The answer is on the board')
+  assert.equal(phoneOf(shown.moment, { ...phone, answerShown: true }).sub, 'No right answer · the answer is on the board')
 })
 
 test('a read question that dies keeps its question on the wall while the answer is its call', () => {

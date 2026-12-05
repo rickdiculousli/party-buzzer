@@ -2189,9 +2189,9 @@ measurement (`+997 ms`) is printed large in cyan.
 | Locked out | Out | Wrong answer — you sit out the rest of this question |
 | Team locked out by a teammate's miss | Out | Your team missed · Red is out for this question |
 | Sitting out a duel | Duel | Duel: Rick vs Ada |
-| Sitting out a duel's rebound | *The misser*, in tally | −200 · Rick may buzz |
+| Sitting out a duel's rebound | *The misser*, in tally | Missed · −200 · Rick may buzz |
 | Duel, both seated players missed (seated or not) | Nobody, in the waiting dress | Both missed · no winner, until the answer is shown; then Both missed · the answer is on the board |
-| Nobody answered | Nobody | Watch the board, until the answer is shown; then The answer is on the board |
+| Nobody answered | Nobody | No right answer · watch the board, until the answer is shown; then No right answer · the answer is on the board |
 | Locked, no press | Locked | Someone else is answering; in a duel, the other duellist's name: Ada is answering |
 | Correct answer | Right | The points actually awarded, including a mode bonus; in a duel, +400 · you win the duel |
 | Someone else scored | *Their name*, in brass | +400 · right; in a duel, +400 · wins the duel, for the loser and everyone sitting out |
@@ -2262,15 +2262,20 @@ haptic: both would land in the recording.
 
 While a duel is nominating by vote or by volunteers there is no buzz to make, so the nomination card
 takes the housing's place and there is no dome: its plate says what to do
-("Vote: who plays the duel?", "Tap I'm in"), says
+("Vote: who plays the duel?", "Who plays the duel? Tap I'm in"), says
 whether you are in or whom you voted for, and under it the nominee keys sit in
 two columns that share the housing's height, each between 56px and 96px
 tall and centred in the space under the plate, so six fit at 360x640 with
 the plate and the standings window, nothing scrolls and the card has no dead
-lower half. "I'm in" is one key with two states, like a vote: before the tap a
-live key with a tungsten edge and label on its dark ground; after it the voted
-key's dress with its mark, still "I'm in", and the plate says "You're in · tap
-again to back off". Neither state is a filled slab. When the host picks the
+lower half. "I'm in" is one key with two states, and the key carries them,
+since the eye rests on it: before the tap a live key with a tungsten edge and
+label on its dark ground; after it a latched key, filled tungsten with dark
+ink, still "I'm in" in the same place, and the plate says "You're in · tap
+again to back off". Under the label a small mono line counts who is in ("2
+in"), its space held while it is empty so the label never moves; when more are
+in than the two seats it reads "3 in · 2 seats" in a heavier weight (tungsten
+on an unlatched key), plays a tada as it turns over, and the plate of a player
+who is in says "Too many in · tap again to back off". When the host picks the
 pair, the phone keeps its dome: Wait, "The host is picking". A seated duel
 player gets one line over the dome naming the pair in display type, each in
 their identity colour with a dim "vs" (a missed name dim and struck), with no

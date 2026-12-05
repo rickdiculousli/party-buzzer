@@ -44,17 +44,16 @@ export function Nominate({
     (p) => p.id !== playerId && (state.grouping !== 'teams' || p.teamId === myTeam),
   )
 
+  const over = inCount > 2
   const said = [
     volunteers && (!mine?.in
-      ? `Tap I’m in${inCount ? ` · ${inCount} in` : ''}`
-      : inCount > 2
-        ? `${inCount} in · ${inCount === 3 ? 'one has' : `${inCount - 2} have`} to back\u00a0off\u00a0· tap again to back off`
-        : 'You’re in · tap again to back off'),
+      ? `Who plays the duel? Tap I’m in${entry === 'both' ? ' or vote' : ''}`
+      : `${over ? 'Too many in' : 'You’re in'}\u00a0· tap\u00a0again\u00a0to\u00a0back\u00a0off`),
     votes && (!canNominate
       ? 'You are not on a team yet · ask the host to put you on one'
       : myVoteFor
         ? `You voted ${nameOf(myVoteFor)} · tap again to take it back`
-        : entry === 'both' ? 'or vote: who plays the duel?' : 'Vote: who plays the duel?'),
+        : entry === 'vote' ? 'Vote: who plays the duel?' : mine?.in && 'or vote: who plays the duel?'),
   ].filter(Boolean).join(' · ')
 
   return (
@@ -69,8 +68,10 @@ export function Nominate({
             aria-pressed={!!mine?.in}
             onPointerDown={() => send({ t: 'act', act: mine?.in ? 'duelBackOff' : 'duelVolunteer' })}
           >
-            I’m in
-            {mine?.in && <span class="vote" aria-hidden="true" />}
+            <span>I’m in</span>
+            <span key={over ? 'over' : 'count'} class={over ? 'player__in-count is-over fx-tada' : 'player__in-count'}>
+              {inCount ? `${inCount} in${over ? ' · 2 seats' : ''}` : '\u00a0'}
+            </span>
           </button>
         )}
         {votes && canNominate && nominees.map((p) => (
