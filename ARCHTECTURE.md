@@ -235,8 +235,9 @@ in `state.minigame.status` when they change. Every minigame has one: its
 `headline` line says what the room is watching in about 48 characters, from
 facts every role has, and names players by id in `players`, which the desk
 projection resolves to names ahead of the text; a `clock` line is a deadline
-the desk shows (Poker's blinds, Sketch's turn), and a timed
-match without one shows its match clock. A status line changes only on an
+the desk waits on (Sketch's turn), and a timed
+match without one shows its match clock; a plain line may carry an `until`
+for a time the desk shows without waiting on it (Poker's blinds). A status line changes only on an
 event of the match (a hit, a turn, a hand), never with a quantity that moves
 every step: each change is a full state broadcast and a save, so Tug of war's
 headline names the two sides and its winner, and the moving flag stays in the
@@ -288,7 +289,7 @@ minigame other than Poker (folded into the dismissal's undo step, so one Undo
 restores the introduction with no match), `reader.carryOn()` for a block with a
 pack, nothing for Poker, a packless block, or any block while a minigame is
 still open. `carryOn` is `start()` without the spent-pack rewind, and both cut a
-still-playing announcement. The match it opened is remembered by `matchId`; while it waits in `ready`,
+still-playing announcement. The match it opened is remembered by `matchId` in `state.autoMatch` (live state: on every role's view, outside undo and disk), so the title card's wait line and the desk say the box starts a match only when it will (`autoStarts`); while it waits in `ready`,
 every connected player tapping Ready (`MinigameLobby.ready`) or a 60 s fallback
 dispatches `startMinigame` (a fallback refused when it fires stays fired, so
 the first change that makes the start legal starts the match), and `nextSec`
@@ -594,9 +595,11 @@ their own:
   clock's `label` is subject and verb for what happens at zero, so the desk
   can print it before "in 11 s": `Match starts`, `Match ends`, `Buzzers
   open`, `Buzzers close`, `Picking closes`, `Guessing closes`, `The box calls
-  Wrong` (the answer window). A game's `role: 'clock'` status line follows
-  the same form (`Blinds rise`, `Turn ends`) and wins over the match's own
-  end. While a player has the floor the label is that player's name, as the
+  Wrong` (the answer window), `Scores end` (the scores beat, from
+  `scoresStart`). A game's `role: 'clock'` status line follows
+  the same form (`Turn ends`) and wins over the match's own
+  end. A waiting match is labelled `Title card`, as a block's title card at
+  rest is. While a player has the floor the label is that player's name, as the
   board shows it. It skips the board's typing and penalty dwell (settled, and
   retired for a penalty), and has no clock for the hold, which `State` does
   not time.
@@ -608,7 +611,10 @@ their own:
   what was heard), the clock it passes on from the board, the line under the
   steps (`then`), and the plate's reason when Space is off (`plate`; a
   refused go with no reason of its own shows its refusal's text). It reads
-  the moves from `goOf` rather than deciding the step again. The component
+  the moves from `goOf` rather than deciding the step again. During the
+  scores beat the eyebrow names the beat whichever step Space holds; under
+  autoplay a waiting match's sub-line says whether the box starts it
+  (`autoStarts` in `shared/arrival.ts`) or Space alone does. The component
   puts the clock in the plate when Space is off and on the card when the slab
   is live, so it is drawn once.
 - `deskCastOf` is the room list: rows in score order, or in match score from
@@ -629,7 +635,10 @@ their own:
   its first player. While a match with its own sides runs, a player with no
   side is marked `outside`. On a team night each team has a head row (`head`:
   name, colour, place, score, delta) with its members' own rows under it and
-  players with no team after the blocks, marked `teamless`. The number
+  players with no team after the blocks, under a `No team` head row. A
+  row's `place` comes from `placed` in `shared/scoring.ts` over the same
+  keys the board and phones rank (the teams on a team night, else the
+  players), so a tie shares its place on every surface. The number
   column's header is the host frame's `unit` during a match (a definition's
   optional `hostUnit`: what its row number counts) and `score` outside one,
   and is empty when no row has a number. A match's results carry their points as the

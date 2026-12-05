@@ -2104,7 +2104,9 @@ by the board's light (`data-light`) in the board's own colours; while a
 player has the floor it shows that player's name in their colour, as the
 board does. Its sub-line drops any part the band's own title or the centre's
 eyebrow or headline already says, so after Correct it reads `Correct` alone. The band
-carries no clock. Under it, only while a question can be asked, one line: the
+carries no clock. Every title card is `Title card` here, whether the block is
+at rest, its introduction is up or its match waits for a start, and the
+scores beat is `Scores`. Under it, only while a question can be asked, one line: the
 question's place and kind, or `Points for this question`, with the mode's
 chip and the value stepper. On first open and while the lobby is up a
 checklist sits here: the board open on the TV, phones joined, tonight's plan
@@ -2121,7 +2123,9 @@ through it.
 
 **Centre: what the host does next** (`.desk-go`). The card (`.desk-now`) names
 the moment: an eyebrow, a headline, short lines, and facts such as the answer
-and what was heard. The headline is full chalk in every state and the card's
+and what was heard. While a title card is up the eyebrow reads `Now · the
+title card is up`, and during the scores beat `Now · the scores are up`,
+whichever step Space holds. The headline is full chalk in every state and the card's
 left edge is the neutral rule in every state: whether Space is live is the
 slot's job alone, and a player's colour beside a verdict would read as the
 verdict. The answer appears on the card only for the question in play; a pack
@@ -2146,12 +2150,16 @@ does nothing, and carries one line under the heading:
   refuse is this same plate with the refusal's reason. The reason repeats
   neither the headline nor the card's sub-line.
 - **The countdown**, while a clock runs: what happens at zero, the word `in`
-  and the time in cyan at headline scale (`Match ends in 11 s`, `Picking
-  closes in 0:45`, `Blinds rise in 59 s`). This is the clock's one home while
-  the desk waits on it. A game's own clock line names what happens at zero in
-  the same form. While the slab is live and a clock runs (an answer being
-  judged inside its window) the same sentence is one body-size line of the
-  card instead, so a clock is stated once in every state.
+  and the time in cyan at headline scale, its unit small in chalk beside the
+  digits (`Match ends in 11 s`, `Picking closes in 0:45`, `Turn ends in
+  48 s`). This is the clock's one home while the desk waits on it. A game's
+  own clock line names what happens at zero in the same form. While the slab
+  is live and a clock runs (an answer being judged inside its window, the
+  scores beat: `Scores end in 4 s`) the same sentence is one body-size line
+  of the card instead, so a clock is stated once in every state. A timed fact
+  the desk does not wait on (Poker's blind level) is a card line with its
+  time at body size and never the plate's countdown, by section 1's rule for
+  when a clock is the subject.
 
 A refusal is one sentence in bold chalk that flashes once (`fx-flash`): a
 press of a refused step's key or a click on it sends no message and puts the
@@ -2173,17 +2181,22 @@ would take back. A dashed frame is kept for what does nothing: the plate and
 Undo while it is off. Open a duel is a menu in the row once a player is in
 and until the setlist is spent, and Skip block a button. When the night is
 over the plate says ending a night is never one stray tap and the three
-choices are the row under it, equal in width and weight.
+choices are the row under it, equal in width and weight, one line each.
+
+On a match block the title card is up before the match is open, so Space
+there is `Open match`, then `Start match` once it waits. Under autoplay the
+waiting match's sub-line says who starts it: the box once everyone is ready
+or after a minute, or Space alone when the box did not open the match.
 
 **Right: the room** (`.desk-room`). The head names what the list is sorted by
-(`Room · by score`, `Room · match`, `Room · votes`) and how many are here;
-while the rows are buttons it also says `Click two names to seat them`. The
+(`Room · by score`, `Room · match`, `Room · votes`) and how many are here. The
 number column is headed by what it counts: the game's own unit during a match
 (`pulls`, `points`, `chips`), `score` outside one, and no header over a
 column with no number. Each row is a player: rank, lamp, name, tag, the last
 award's delta and the number, edged in the player's identity colour; an away
-player dims. A rank is carried only by a score above zero, so players who
-have not scored are not ranked against each other. A tinted row means the
+player dims. The rank is the shared place the board and phones show (`placed`
+in `shared/scoring.ts`): a tie shares its place, nobody is placed before a
+score is on the room, and on a team night the teams are placed. A tinted row means the
 moment is about that player: answering, in the pair a vote would seat,
 seated, drawing, to act. In a match with its own teams (Tug of war's two
 sides, Phantom Ink's Sun and Moon) the row's edge is the side's colour and
@@ -2196,8 +2209,9 @@ crew is one row naming both members (`Kai & Rex`), edged in the tank's
 colour; a solo tank is one name. On a team night the list stands one block
 per team: a quiet head line carries the team's name, place, score and last
 delta, its members stand under it as their own rows with their own tags,
-edged in the team's colour, and players with no team stand apart below the
-last block with rows of their own. A player's own colour appears nowhere on a
+edged in the team's colour, and players with no team stand below the last
+block under a head line of their own, `No team`, with the gap a team gets
+and no place. A player's own colour appears nowhere on a
 row that stands on a side. The tags:
 
 | Tag | Means |
@@ -2216,8 +2230,8 @@ only where the game itself gives places, so a row never carries two. A row's
 word never repeats the number beside it or the headline: Tug of war's rows
 are a name, a side and pulls, Phantom Ink's a name and a side.
 
-While a host-picked duel waits for its pair, the rows are buttons; two picked
-rows offer Seat them.
+While a duel waits for its pair, the rows are buttons and the plate's line
+says so (`or click two names`); two picked rows offer Seat them.
 
 **Top bar** (`.desk-top`). The desk's lamp, the board's lamp (`No board open`
 when no TV has it), the setlist rail (`.desk-rail`, section 5), and the Games
