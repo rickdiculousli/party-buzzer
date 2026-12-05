@@ -2126,7 +2126,9 @@ second line is the chance, "Win 51%", a brass readout over a brass bar on a
 dark track, the board's materials; a live player who is not all in gets the
 same chance line alone on a plate with a quiet paint edge, since the tally edge
 means all in; the rail view shows each live seat's chance
-the same way and only the leader's readout is brass-lit.
+the same way and only the leader's readout is brass-lit. When the river has
+turned, as on the board, only the winning hand keeps a chance, "100%" (or
+"Split" on a tie); every other seat and plate drops its chance.
 The win plate's second line is my stack counting up to its paid total, so
 the payoff lands at the cards; the header steps to the paid stack without
 counting. When the clock folds me, my cards pop away and a tungsten "Folded by
@@ -2139,7 +2141,8 @@ view: the table at the phone's width, a seat per player (name over stack, at
 the header's name size) and the board's five slots across the screen, with
 the pot under them, then one line: the last action, settling after 1.2 s to
 the board's decision line ("Cy to call 120", the name in the lit seat's
-colour) while someone is to act. It has no leather rail, since it has
+colour) while someone is to act; once the hands are face up the line is blank
+until the call, as on the board. It has no leather rail, since it has
 no actions. Its foot says why I am watching: "Folded, next hand after this
 one", or, for a player who joined after the match began, "Watching, you join
 the next match".
