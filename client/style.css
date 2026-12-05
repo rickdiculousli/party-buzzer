@@ -3362,7 +3362,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-plate.is-drawer .sketch-plate__ms { font: 600 0.5em/1 var(--display); color: var(--dim); text-transform: uppercase; letter-spacing: var(--track-label); }
 @media (prefers-reduced-motion: reduce) {
   .sketch-plate, .sketch-got__list { transition: none; }
-  .sketch-tally .sketch-plate, .sketch-tally .sketch-plate::before, .sketch-tally .sketch-plate > *, .sketch-wait { transition-delay: 0s; animation-delay: 0s; }
+  .sketch-frame .sketch-tally .sketch-plate.is-lit, .sketch-frame .sketch-tally .sketch-plate.is-lit::before, .sketch-frame .sketch-tally .sketch-plate.is-lit > * { transition-delay: 0s; animation-delay: 0s; }
   .sketch-tally .fx-flash { animation: none; }
 }
 
