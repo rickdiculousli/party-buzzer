@@ -2847,6 +2847,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-row__rule { stroke: var(--rule); stroke-width: 1; }
 .ink-stroke { fill: none; stroke: var(--chalk); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .ink-stroke.is-peek { stroke: var(--team, var(--chalk)); }
+.ink-vote .ink-stroke.is-peek { stroke: var(--chalk); }
 .ink-stroke.is-live { stroke: var(--tungsten); }
 .ink-stroke.is-struck { opacity: 0.45; }
 .ink-strike { stroke: var(--tally); stroke-width: 4; }
@@ -3004,7 +3005,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-letters__input {
   width: min(100%, 14rem); min-height: 5rem; padding: var(--s2); text-align: center; text-transform: uppercase;
   font: 800 var(--t-xl)/1 var(--display); color: var(--chalk);
-  background: var(--raise); border: 1px solid var(--tungsten); border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--team) 38%, var(--raise)); border: 2px solid var(--team); border-radius: var(--r-md);
 }
 .ink-letters__input:focus-visible { outline: 2px solid var(--chalk); outline-offset: 2px; }
 .ink-letters__input::placeholder { color: var(--chalk); opacity: 1; }
@@ -3065,6 +3066,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-vote__foot { position: sticky; bottom: calc(var(--s2) - var(--s4)); z-index: 1; display: grid; }
 .ink-vote__foot > .ink-force { background-color: var(--raise); box-shadow: 0 0 0 var(--s2) var(--stage); }
 .ink-vote__foot > .ink-force:disabled { opacity: 1; color: var(--dim); }
+.ink-vote .ink-force:not(:disabled) { background-color: color-mix(in srgb, var(--team) 38%, var(--raise)); border-color: var(--team); }
 .ink-vote-row__gutter { position: relative; align-self: stretch; min-width: 0; overflow: hidden; }
 .ink-vote-row__gutter > .ink-pips { position: absolute; top: 0; right: 0; flex-wrap: wrap; justify-content: end; }
 .ink-vote-row .ink-pip { box-shadow: 0 0 0 1.5px var(--stage); }

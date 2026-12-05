@@ -1556,8 +1556,10 @@ fixed gutter at the right for teammates' pips and touch names, so a touch
 never covers a label and a vote never moves a target; a teammate's touch
 shows their name once. A clue offered for a peek carries its set's name in
 that set's colour. Prompts shown to a player who cannot pick them are plain
-text beside a rule, never a boxed card. Force says what it does ("Hold 2 s: take the leading
-vote"), is disabled until a vote exists, and stays pinned at the foot of the
+text beside a rule, never a boxed card. In a list of clues to peek every
+stroke is chalk; the row's label carries its set's colour. Force says what it does ("Hold 2 s: take the leading
+vote"), is dark and dim until a vote exists, then takes a face tinted in the
+team's colour with a team-colour edge, and stays pinned at the foot of the
 screen under a long list of prompts (`.ink-vote__foot`, marked `data-overlap`
 because the list passes under it). Hold keys set `touch-action: none`, so a
 drifting thumb does not scroll the page mid-hold. The pad steps aside while
