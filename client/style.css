@@ -1503,7 +1503,8 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-also .btn.is-quiet { color: var(--paper); border-color: var(--rule); }
 .desk-also .btn.is-faint { color: var(--dim); border-style: dashed; }
 .desk-also__menu { width: auto; max-width: 100%; padding: var(--s2) var(--s3); font-weight: 600; }
-.desk-also.is-first { height: 6rem; align-content: start; }
+.desk-also.is-first { height: 6rem; flex-wrap: nowrap; gap: var(--s3); }
+.desk-also.is-first .btn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: var(--s2); font: 700 1.375rem/1.1 var(--display); }
 
 .desk-room__head { display: flex; align-items: center; gap: var(--s2); flex: none; white-space: nowrap; }
 .desk-room__head .eyebrow { flex: 1; }
