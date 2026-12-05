@@ -9,11 +9,11 @@ import { rigOf, Stage, useShake } from './Stage.tsx'
 import { Bill, Call } from './Act.tsx'
 import { Votes } from './Votes.tsx'
 import { Spoken } from './Spoken.tsx'
-import { groovesAt, lastUp, nominees, wallOf, type Cast, type ChoiceWall, type FinaleStep, type RevealWall, type Tier, type Wall } from '../shared/wall.ts'
-import { LETTERS } from '../shared/choice.ts'
+import { groovesAt, lastUp, nominees, scoresBeforeReveal, wallOf, type Call as CallData, type Cast, type ChoiceWall, type FinaleStep, type Revealing, type RevealWall, type Tier, type Wall } from '../shared/wall.ts'
+import { CHOICE_REVEAL, choiceTimes, LETTERS, type ChoiceTimes } from '../shared/choice.ts'
 import { recapCards, type RecapCard } from '../shared/recap.ts'
 import { isPenalty } from '../shared/protocol.ts'
-import { useReveal } from './useReveal.ts'
+import { useReveal, useRevealHold } from './useReveal.ts'
 import { COLLECT_MS, QUIZ_REACT_LABEL, type BuzzEntry, type State } from '../shared/protocol.ts'
 import { MINIGAMES, type MinigameBoardProps } from './minigames.tsx'
 import { joinShown } from './minigame-info.ts'
@@ -22,10 +22,10 @@ import { ArrivalBoard } from './ArrivalBoard.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { useLitTime, usePracticeTime } from './usePractice.ts'
 import { LIFTS, PILL_CAP, PILL_FADE_MS, PILL_MS, freshReactions, shownPills, type Pill } from './reactions.ts'
-import { Burst, Letters, ScoreChange, useDelta, useFlip } from './fx.tsx'
+import { Burst, Letters, reduced, ScoreChange, useDelta, useFlip } from './fx.tsx'
 import { Countdown } from './Countdown.tsx'
-import { ClosestLine, closestStamp, closestStampDelay, useClosestHold } from './ClosestLine.tsx'
-import { allGuessed, scoresBeforeClosest } from '../shared/closest.ts'
+import { ClosestLine, closestStamp, closestStampDelay } from './ClosestLine.tsx'
+import { allGuessed } from '../shared/closest.ts'
 import { RevealPicture, RevealStakes } from './RevealPicture.tsx'
 
 type Mark = BuzzEntry & { lane: number }
@@ -388,11 +388,48 @@ function NomList({
   )
 }
 
-function Choices({ c, now, colorOf }: { c: ChoiceWall; now: () => number; colorOf: (id: string) => string }) {
-  const revealed = c.correct !== undefined
+export function Choices({ c, call, times, now, colorOf }: { c: ChoiceWall; call: CallData | null; times: ChoiceTimes | null; now: () => number; colorOf: (id: string) => string }) {
+  const box = useRef<HTMLDivElement>(null)
+  const revealed = !!times && !!call && c.correct !== undefined
   const closed = !revealed && (c.pickers.every((p) => p.picked) || (c.closesAt !== undefined && now() >= c.closesAt))
+  useLayoutEffect(() => {
+    const root = box.current
+    const head = root?.querySelector<HTMLElement>('.call__headline')
+    const tag = head?.querySelector<HTMLElement>('.call__tag')
+    const letter = root?.querySelector<HTMLElement>('.board__choice.is-right .choice__letter')
+    if (!root || !head || !tag || !letter) return
+    const at = (el: HTMLElement) => {
+      let x = 0
+      let y = 0
+      for (let e: HTMLElement | null = el; e && e !== root; e = e.offsetParent as HTMLElement | null) {
+        x += e.offsetLeft
+        y += e.offsetTop
+      }
+      return { x: x + el.offsetWidth / 2, y: y + el.offsetHeight / 2 }
+    }
+    const from = at(letter)
+    const to = at(tag)
+    const h = at(head)
+    head.style.setProperty('--travel-x', `${from.x - to.x}px`)
+    head.style.setProperty('--travel-y', `${from.y - to.y}px`)
+    head.style.setProperty('--travel-s', `${letter.offsetHeight / tag.offsetHeight}`)
+    head.style.transformOrigin = `calc(50% + ${to.x - h.x}px) calc(50% + ${to.y - h.y}px)`
+  }, [revealed, c.correct])
+  const ms = (n: number) => `${n}ms`
+  const wrong = c.options.map((_, i) => i).filter((i) => i !== c.correct)
+  const fall = (i: number) => ({ '--fx-dur': ms(CHOICE_REVEAL.fallMs), animationDelay: ms(times!.fallAt[wrong.indexOf(i)]) })
   return (
-    <div class="board__choices fx-rise" data-review-id="board:choices">
+    <div
+      ref={box}
+      class={revealed ? `board__choices fx-rise is-revealed${call.tone === 'won' ? ' is-won' : ''}` : 'board__choices fx-rise'}
+      data-review-id="board:choices"
+      style={revealed ? {
+        '--lit-at': ms(times.litAt),
+        '--call-headline-at': ms(times.headlineAt),
+        '--call-names-at': ms(times.namesAt),
+        '--call-step': ms(CHOICE_REVEAL.nameStepMs),
+      } : undefined}
+    >
       <div class={revealed ? 'board__status-row is-gone' : 'board__status-row'}>
         <ol class={closed ? 'board__slots is-closed fx-ripple' : 'board__slots'} data-review-id="board:pickers">
           {c.pickers.map((p, i) => (
@@ -403,25 +440,20 @@ function Choices({ c, now, colorOf }: { c: ChoiceWall; now: () => number; colorO
         </ol>
       </div>
       <ol class="board__grid">
-          {c.options.map((o, i) => (
-            <li
-              key={i}
-              class={!revealed ? 'board__choice' : i === c.correct ? 'board__choice is-right fx-tada' : 'board__choice is-dim'}
-            >
-              {revealed && !!c.by?.[i]?.length && (
-                <span class="board__who" data-overlap>
-                  {c.by[i].map((id) => (
-                    <span key={id} class="board__dot fx-pop" style={{ '--id': colorOf(id) }} />
-                  ))}
-                </span>
-              )}
-              <div class="choice__cell">
-                <span class="choice__letter">{LETTERS[i]}</span>
-                <span class="choice__option">{o}</span>
-              </div>
-            </li>
-          ))}
+        {c.options.map((o, i) => (
+          <li
+            key={i}
+            class={!revealed ? 'board__choice' : i === c.correct ? 'board__choice is-right fx-flash' : 'board__choice is-wrong fx-poof'}
+            style={!revealed ? undefined : i === c.correct ? { animationDelay: ms(times.litAt) } : fall(i)}
+          >
+            <div class="choice__cell">
+              <span class="choice__letter">{LETTERS[i]}</span>
+              <span class="choice__option">{o}</span>
+            </div>
+          </li>
+        ))}
       </ol>
+      {revealed && <Call call={call} colorOf={colorOf} />}
     </div>
   )
 }
@@ -450,6 +482,7 @@ export type BoardPreview = {
   open: boolean
   settled: boolean
   retired: boolean
+  revealing?: Revealing
 }
 
 const MATCH_HOLD_MS = 1000
@@ -625,8 +658,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const settled = preview?.settled ?? reveal.settled
   const retired = preview?.retired ?? reveal.retired
   const onSettled = preview ? undefined : reveal.onSettled
-  const holding = useClosestHold(state?.round, !preview)
-  const scoresNow = state ? (holding ? scoresBeforeClosest(state) : state.scores) : {}
+  const hold = useRevealHold(state?.round, !preview && !reduced())
+  const holding = preview ? preview.revealing : hold
+  const scoresNow = state ? (holding ? scoresBeforeReveal(state) : state.scores) : {}
   const judged = useRef<State['scores'] | null>(null)
   if (settled || !judged.current) judged.current = scoresNow
   const scoresShown = useMatchHold(state, judged.current, !preview)
@@ -695,14 +729,19 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     left: { color: colorOf(w.beams.left.id), cut: w.beams.left.cut },
     right: { color: colorOf(w.beams.right.id), cut: w.beams.right.cut },
   }
-  const dead = !w.hero && w.call?.tone === 'none' && !w.call.names.length ? w.call : null
+  const dead = !w.hero && !w.choices && w.call?.tone === 'none' && !w.call.names.length ? w.call : null
   const aside = !!dead?.headline && w.clue
+  const revealAt = w.choices && w.call ? choiceTimes(w.choices.options.length - 1, w.call.names.length) : null
   const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby' || state.arrival?.kind === 'introduction'
 
   return (
     <main class="board" data-review-id="board:root" {...rigOf({ light: w.light, color: heroColor, beams: beams ?? undefined })}>
       <Stage flash={takeover.current} miss={missed.current} />
-      <section ref={wallEl} class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') ? 'board__wall is-choice' : dead ? 'board__wall is-dead' : 'board__wall'}>
+      <section
+        ref={wallEl}
+        class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') ? `board__wall is-choice${revealAt ? ' is-called' : ''}` : dead ? 'board__wall is-dead' : 'board__wall'}
+        style={revealAt ? { '--headline-at': `${revealAt.headlineAt}ms`, '--travel-dur': `${CHOICE_REVEAL.travelMs}ms` } : undefined}
+      >
         {w.countdown && (
           <Countdown
             until={w.countdown.until}
@@ -776,11 +815,6 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
               {aside && <p class="board__question is-aside fx-fade" data-review-id="board:question">{aside.whole ?? aside.shown}</p>}
               {dead.stamp && <p data-review-id="board:award" class="board__award fx-anchor is-none">{dead.stamp}</p>}
             </>
-          ) : w.choices?.correct !== undefined ? (
-            <p data-review-id="board:award" class={w.choices.winners?.length ? 'board__award fx-anchor' : 'board__award fx-anchor is-none'}>
-              {w.choices.winners?.length ? `+${w.choices.points} · ${w.choices.winners.length} right` : 'Nobody'}
-              {!!w.choices.winners?.length && <Burst kind="stars" from={['left', 'bottom', 'right']} />}
-            </p>
           ) : w.closest?.truth ? (
             <p
               data-review-id="board:award"
@@ -796,7 +830,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         <div class="board__mid">
           {w.hero && <Hero {...w.hero} color={heroColor} />}
           {w.bill?.marquee && <Bill bill={w.bill} colorOf={colorOf} />}
-          {w.call && !w.hero && (!dead || dead.headline) && <Call call={dead ? { ...dead, stamp: undefined } : w.call} colorOf={colorOf} />}
+          {w.call && !w.hero && !w.choices && (!dead || dead.headline) && <Call call={dead ? { ...dead, stamp: undefined } : w.call} colorOf={colorOf} />}
           {w.finale && (
             <Finale key={state.setlist?.spentAt} tiers={w.finale} step={finale.step} elapsedMs={finale.elapsed} cards={state.night ? recapCards(state.night, state) : []} />
           )}
@@ -851,7 +885,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
 
         <div class="board__below">
           {w.prompt === 'welcome' && <p class="board__lead fx-rise" data-review-id="board:lead">Scan to join · your phone is the buzzer</p>}
-          {w.choices && <Choices c={w.choices} now={now} colorOf={colorOf} />}
+          {w.choices && <Choices c={w.choices} call={w.call} times={revealAt} now={now} colorOf={colorOf} />}
           {w.closest && (
             <ClosestLine
               key={round.questionId}

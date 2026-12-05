@@ -5,15 +5,14 @@ import { colorForPlayer, ordinal, standings, windowAround } from './ui.ts'
 import { settleMs } from './Spoken.tsx'
 import { Nominate, PlayerDuel } from './PlayerDuel.tsx'
 import { PlayerItems } from './PlayerItems.tsx'
-import { finaleCalled, lastUp, momentOf, phoneOf } from '../shared/wall.ts'
+import { finaleCalled, heldMoment, lastUp, momentOf, phoneOf, scoresBeforeReveal, type Revealing } from '../shared/wall.ts'
 import { isPenalty, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type Award, type QuizReactKind, type State } from '../shared/protocol.ts'
 import { scoreKey } from '../shared/scoring.ts'
 import { MINIGAMES } from './minigames.tsx'
 import { MinigameReady, readyShown } from './MinigameReady.tsx'
 import { LETTERS } from '../shared/choice.ts'
 import { GuessPad } from './GuessPad.tsx'
-import { useClosestHold } from './ClosestLine.tsx'
-import { scoresBeforeClosest } from '../shared/closest.ts'
+import { useRevealHold } from './useReveal.ts'
 import { ArrivalPhone } from './ArrivalPhone.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { usePracticeTime } from './usePractice.ts'
@@ -75,6 +74,7 @@ export type PlayerPreview = {
   practiceNow?: number
   open: boolean
   pressed: boolean
+  revealing?: Revealing
 }
 
 function PickCountdown({ until, now }: { until: number; now: () => number }) {
@@ -141,9 +141,12 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const nameOf = (id: string) => state?.players.find((p) => p.id === id)?.name ?? '?'
   const pairNames = state?.duel?.seated?.map(nameOf)
 
-  const holding = useClosestHold(round, !preview)
+  const hold = useRevealHold(round, !preview)
+  const holding = preview ? preview.revealing : hold
   const told = useTold(round, !!preview)
-  const shownState = state && holding ? { ...state, scores: scoresBeforeClosest(state) } : state
+  const before = useRef<State['scores']>()
+  if (state && !holding) before.current = state.scores
+  const shownState = state && holding ? { ...state, scores: before.current ?? scoresBeforeReveal(state) } : state
   const score = key ? shownState?.scores[key] ?? 0 : 0
   const armed = round?.phase === 'ARMED' || round?.phase === 'COLLECTING'
   const pressed = !!round && pressedFor === round.attemptId && !!round.attemptId
@@ -314,8 +317,8 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const reached = state
     ? momentOf(state, { open, settled: true, retired: true })
     : ('idle:welcome' as const)
-  const moment = holding && reached === 'closest:reveal' ? 'closest:guessing' : reached
-  const guessingClosed = holding || round?.truth !== undefined || (!!round?.guessing && now() >= round.guessing.closesAt)
+  const moment = heldMoment(reached, holding)
+  const guessingClosed = !!holding || round?.truth !== undefined || (!!round?.guessing && now() >= round.guessing.closesAt)
   const place = shownState ? 1 + standings(shownState).filter((r) => r.score > score).length : undefined
   const finale = useFinale(state, now, !preview).step
   const called = place !== undefined && finaleCalled(finale, place)
@@ -410,14 +413,14 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
 
         {state && <PlayerDuel state={state} playerId={playerId} />}
 
-        {moment === 'choice:picking' && (round?.closesAt !== undefined
+        {moment === 'choice:picking' && (round?.closesAt !== undefined && !holding
           ? <PickCountdown until={round.closesAt} now={now} />
           : <p class="player__countdown is-stowed" aria-hidden="true">0</p>)}
         {moment === 'closest:guessing' && round?.guessing && (
           <PickCountdown until={round.guessing.closesAt} now={now} />
         )}
 
-        {moment === 'choice:picking' && myPick === undefined && !frozen && !spectator ? (
+        {moment === 'choice:picking' && myPick === undefined && !holding && !frozen && !spectator ? (
           <div class="player__choices" data-review-id="phone:choices">
             {round!.choices!.map((c, i) => (
               <button key={i} class="choice__cell player__choice" onClick={() => pick(i)}>

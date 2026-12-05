@@ -1,8 +1,10 @@
 import type { ComponentChildren } from 'preact'
+import { useEffect, useState } from 'preact/hooks'
 import { Bill, Call } from '../Act.tsx'
-import { FaceOff, Hero } from '../Board.tsx'
+import { Choices, FaceOff, Hero } from '../Board.tsx'
 import { rigOf, Stage, type Rig } from '../Stage.tsx'
-import type { Bill as BillData, Call as CallData, Light } from '../../shared/wall.ts'
+import type { Bill as BillData, Call as CallData, ChoiceWall, Light } from '../../shared/wall.ts'
+import { CHOICE_REVEAL, choiceTimes, LETTERS } from '../../shared/choice.ts'
 import type { Dial, Scenario } from './scenarios.tsx'
 
 const COLORS: Record<string, string> = {
@@ -76,7 +78,100 @@ function called(call: CallData, light: Light = call.tone === 'won' ? 'gold' : 's
   )
 }
 
+const ROOM = ['rick', 'ada', 'sam', 'bo', 'cy', 'dee', 'evelyn']
+
+function choiceCall(options: string[], correct: number, picks: Record<string, number>): CallData {
+  const names = Object.keys(picks).filter((id) => picks[id] === correct).map(who)
+  const fell = options.flatMap((o, i) => {
+    const by = Object.keys(picks).filter((id) => i !== correct && picks[id] === i).map((id) => who(id).name)
+    return by.length ? [`${LETTERS[i]} ${o}: ${by.join(', ')}`] : []
+  })
+  const silent = ROOM.filter((id) => picks[id] === undefined).map((id) => who(id).name)
+  const rest = [...fell, ...(silent.length ? [`No pick: ${silent.join(', ')}`] : [])]
+  return {
+    tone: names.length ? 'won' : 'none',
+    headline: { text: options[correct], tag: LETTERS[correct] },
+    names,
+    stamp: names.length ? `+400${names.length > 1 ? ' each' : ''}` : 'Nobody',
+    ...(rest.length && { rest }),
+  }
+}
+
+function ChoiceReveal({ lead, options, correct, picks }: { lead: boolean; options: string[]; correct: number; picks: Record<string, number> }) {
+  const call = choiceCall(options, correct, picks)
+  const times = choiceTimes(options.length - 1, call.names.length)
+  const [lit, setLit] = useState(false)
+  useEffect(() => {
+    setLit(false)
+    if (lead) return
+    const t = setTimeout(() => setLit(true), times.lightAt)
+    return () => clearTimeout(t)
+  }, [lead])
+  const c: ChoiceWall = {
+    options,
+    points: 400,
+    pickers: ROOM.map((id) => ({ id, picked: picks[id] !== undefined })),
+    ...(!lead && { correct }),
+  }
+  const light: Light = lead ? 'clock' : lit && call.tone === 'won' ? 'gold' : 'standby'
+  const rig = rigOf({ light })
+  return (
+    <main class="board" {...rig} style={{ ...rig.style, height: 'auto', flex: 1, minHeight: 0 }}>
+      <Stage />
+      <section
+        class={lead ? 'board__wall is-choice' : 'board__wall is-choice is-called'}
+        style={{ '--headline-at': `${times.headlineAt}ms`, '--travel-dur': `${CHOICE_REVEAL.travelMs}ms` }}
+      >
+        <div class="board__status">
+          <span class="chip">7 players</span>
+          <span class="chip chip--setlist">Question 3 of 10</span>
+        </div>
+        <div class="board__above" />
+        <div class="board__mid"><p class="board__question">Which planet has the shortest day?</p></div>
+        <div class="board__below">
+          <Choices c={c} call={lead ? null : call} times={lead ? null : times} now={() => 0} colorOf={colorOf} />
+        </div>
+        <span class="chip board__stakes">400 pts</span>
+      </section>
+      <aside class="board__side" />
+    </main>
+  )
+}
+
+const PLANETS = ['Mercury', 'Jupiter', 'Saturn', 'Neptune']
+const LONG_PLANETS = ['Mercury', 'Jupiter, at under ten hours a turn', 'Saturn', 'Neptune']
+const choiceScene = (id: string, label: string, note: string, options: string[], picks: Record<string, number>): Scenario => ({
+  id,
+  family: 'Choice reveal',
+  label,
+  note,
+  subject: '.board__wall',
+  dials: [],
+  render: (lead) => <ChoiceReveal lead={lead} options={options} correct={1} picks={picks} />,
+})
+
 export const GRAMMAR_SCENARIOS: Scenario[] = [
+  choiceScene(
+    'choice-reveal-one',
+    'One right',
+    'The wrong options poof away top to bottom and the right one lights brass. Then it travels from its cell to the middle, growing into the headline, and the gold light lands with it. Rick drops in under it on his plate, then the +400 stamp, then a quiet line of who fell for what.',
+    PLANETS,
+    { sam: 0, bo: 0, rick: 1, cy: 3, ada: 3 },
+  ),
+  choiceScene(
+    'choice-reveal-seven',
+    'Seven right',
+    'Everyone had it: seven names step down in size to fit two rows under the headline, one by one, and the stamp reads +400 each.',
+    PLANETS,
+    Object.fromEntries(ROOM.map((id) => [id, 1])),
+  ),
+  choiceScene(
+    'choice-reveal-none',
+    'Nobody right, a long answer',
+    'Nobody had it: the long right option travels up and lands on two lines in tungsten under standby light, the Nobody stamp under it and who fell for what.',
+    LONG_PLANETS,
+    { sam: 0, bo: 0, rick: 0, cy: 3, ada: 3 },
+  ),
   {
     id: 'grammar-bill-strip',
     family: 'Grammar',

@@ -305,8 +305,35 @@ export function makeReviewScenarios(): ReviewScenario[] {
 
   const revealed = structuredClone(picking)
   revealed.round.correct = 2
+  revealed.round.rightPicks = 2
   revealed.round.phase = 'IDLE'
   revealed.scores = { ada: 1000, bo: 400, cy: 600, di: 0 }
+
+  const revealedOne = structuredClone(picking)
+  revealedOne.round.picks = { ada: 2, bo: 3, cy: 0 }
+  revealedOne.round.correct = 2
+  revealedOne.round.rightPicks = 1
+  revealedOne.round.phase = 'IDLE'
+  revealedOne.scores = { ada: 1000, bo: 400, cy: 200, di: 0 }
+
+  const revealedSeven = structuredClone(picking)
+  for (const [id, name] of [['ed', 'Ed'], ['fen', 'Fen'], ['gus', 'Gus']]) {
+    revealedSeven.players.push({ id, name, hue: nextHue(revealedSeven.players.map((p) => p.hue)), connected: true })
+  }
+  revealedSeven.round.picks = Object.fromEntries(revealedSeven.players.map((p) => [p.id, 2]))
+  revealedSeven.round.correct = 2
+  revealedSeven.round.rightPicks = 7
+  revealedSeven.round.phase = 'IDLE'
+  revealedSeven.scores = Object.fromEntries(revealedSeven.players.map((p) => [p.id, (picking.scores[p.id] ?? 0) + 400]))
+
+  const revealedNobody = structuredClone(picking)
+  revealedNobody.round.fragments = ['Which of these elements is a noble gas?']
+  revealedNobody.round.whole = 'Which of these elements is a noble gas?'
+  revealedNobody.round.choices = ['Nitrogen', 'Chlorine', 'Krypton, the hidden one from the right-hand column', 'Oxygen']
+  revealedNobody.round.picks = { ada: 0, bo: 0, cy: 1 }
+  revealedNobody.round.correct = 2
+  revealedNobody.round.rightPicks = 0
+  revealedNobody.round.phase = 'IDLE'
 
   const guessing = question()
   for (const [id, name] of [['di', 'Di'], ['ed', 'Ed'], ['fen', 'Fen'], ['gus', 'Gus']]) {
@@ -539,7 +566,11 @@ export function makeReviewScenarios(): ReviewScenario[] {
     build('finale-second', 'Finale, 2nd called', second, at()),
     build('choice-picking', 'Choice question, picking', picking, at({ open: true })),
     build('choice-closing', 'Choice question, last three seconds', closing, at({ open: true })),
-    build('choice-reveal', 'Choice question, revealed', revealed, at()),
+    build('choice-reveal', 'Choice question, revealed, two right', revealed, at()),
+    build('choice-reveal-one', 'Choice question, revealed, one right', revealedOne, at()),
+    build('choice-reveal-seven', 'Choice question, revealed, seven right', revealedSeven, at()),
+    build('choice-reveal-nobody', 'Choice question, revealed, nobody right, a long answer', revealedNobody, at()),
+    build('choice-reveal-playing', 'Choice question, the reveal still playing', revealedOne, at({ revealing: 'dark' })),
     build('closest-guessing', 'Closest question, guessing', guessing, at({ open: true })),
     build('closest-reveal', 'Closest question, revealed', lined, at()),
     build('closest-crowd', 'Closest question, a tied crowd', tied, at()),

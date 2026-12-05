@@ -1,10 +1,10 @@
 import { isPenalty } from './protocol.ts'
 import { milestoneFor, setlistSpent } from './recap.ts'
-import { allPicked, pickers } from './choice.ts'
-import { allGuessed, formatNumber, lineScale, placeOn } from './closest.ts'
-import { closestOff, revealHeldAt } from './scoring.ts'
+import { allPicked, choiceTimes, LETTERS, pickers } from './choice.ts'
+import { allGuessed, closestTimes, formatNumber, lineScale, placeOn } from './closest.ts'
+import { closestOff, revealHeldAt, scoreKey } from './scoring.ts'
 import { arrivalPresentation, type ArrivalPresentation } from './arrival.ts'
-import type { Award, State } from './protocol.ts'
+import type { Award, Round, ScoreKey, State } from './protocol.ts'
 
 export type Moment =
   | 'arrival:lobby'
@@ -31,7 +31,8 @@ export type Moment =
   | 'idle:ready'
   | 'idle:welcome'
 
-export type Local = { open: boolean; settled: boolean; retired: boolean; revealing?: boolean; closed?: boolean }
+export type Revealing = 'dark' | 'lit'
+export type Local = { open: boolean; settled: boolean; retired: boolean; revealing?: Revealing; closed?: boolean }
 
 export type Family = 'arrival' | 'choice' | 'closest' | 'answer' | 'verdict' | 'duel' | 'buzz' | 'idle'
 export function isFamily<F extends Family>(m: Moment, f: F): m is Extract<Moment, `${F}:${string}`> {
@@ -84,7 +85,7 @@ export type HeroTone = 'answering' | 'awarded' | 'penalised'
 export type Light = 'house' | 'standby' | 'open' | 'spot' | 'gold' | 'red' | 'clock' | 'show'
 
 export function lightOf(
-  w: Pick<Wall, 'moment' | 'hero' | 'choices' | 'closest'>,
+  w: Pick<Wall, 'moment' | 'hero' | 'call' | 'closest'>,
   local: Pick<Local, 'open' | 'retired' | 'revealing'>,
 ): Light {
   const m = w.moment
@@ -92,7 +93,7 @@ export function lightOf(
   if (reopened(m, local)) return 'open'
   if (isFamily(m, 'arrival') || m === 'idle:welcome' || m === 'duel:nominating') return 'house'
   if (m === 'choice:picking' || m === 'closest:guessing') return 'clock'
-  if (m === 'choice:reveal') return w.choices?.winners?.length ? 'gold' : 'standby'
+  if (m === 'choice:reveal') return local.revealing !== 'dark' && w.call?.tone === 'won' ? 'gold' : 'standby'
   if (m === 'closest:reveal') return !local.revealing && w.closest?.winners?.length ? 'gold' : 'standby'
   if (w.hero) return w.hero.tone === 'awarded' ? 'gold' : w.hero.tone === 'penalised' ? 'red' : 'spot'
   if (m === 'verdict:award') return 'gold'
@@ -157,8 +158,6 @@ export type ChoiceWall = {
   pickers: { id: string; picked: boolean }[]
   closesAt?: number
   correct?: number
-  by?: string[][]
-  winners?: string[]
 }
 
 export type ClosestWall = {
@@ -375,7 +374,6 @@ function choiceWall(state: State, m: Moment): ChoiceWall | null {
   const r = state.round
   if (!isFamily(m, 'choice') || !r.choices) return null
   const picks = Object.entries(r.picks ?? {})
-  const nameOf = (id: string) => state.players.find((p) => p.id === id)?.name ?? '?'
   return {
     options: r.choices,
     points: r.value,
@@ -384,12 +382,55 @@ function choiceWall(state: State, m: Moment): ChoiceWall | null {
       ...pickers(state).filter((id) => r.picks?.[id] === undefined).map((id) => ({ id, picked: false })),
     ],
     closesAt: r.closesAt,
-    ...(r.correct !== undefined && {
-      correct: r.correct,
-      by: r.choices.map((_, i) => picks.filter(([, p]) => p === i).map(([id]) => id)),
-      winners: picks.filter(([, p]) => p === r.correct).map(([id]) => nameOf(id)),
-    }),
+    ...(r.correct !== undefined && { correct: r.correct }),
   }
+}
+
+function choiceCall(state: State): Call | null {
+  const r = state.round
+  if (r.correct === undefined || !r.choices) return null
+  const picks = Object.entries(r.picks ?? {})
+  const who = (ids: string[]) => ids.map((id) => ({ id, name: state.players.find((p) => p.id === id)?.name ?? '?' }))
+  const names = who(picks.filter(([, p]) => p === r.correct).map(([id]) => id))
+  const fell = r.choices.flatMap((option, i) => {
+    const by = who(picks.filter(([, p]) => p === i && i !== r.correct).map(([id]) => id))
+    return by.length ? [`${LETTERS[i]} ${option}: ${by.map((n) => n.name).join(', ')}`] : []
+  })
+  const silent = who(pickers(state).filter((id) => r.picks?.[id] === undefined))
+  const rest = [...fell, ...(silent.length ? [`No pick: ${silent.map((n) => n.name).join(', ')}`] : [])]
+  return {
+    tone: names.length ? 'won' : 'none',
+    headline: { text: r.choices[r.correct], tag: LETTERS[r.correct] },
+    names,
+    stamp: names.length ? `+${r.value}${names.length > 1 ? ' each' : ''}` : 'Nobody',
+    ...(rest.length && { rest }),
+  }
+}
+
+export function revealTimes(r: Round): { lightAt: number; doneAt: number } | null {
+  if (r.kind === 'choice' && r.choices && r.correct !== undefined) {
+    const right = r.rightPicks ?? Object.values(r.picks ?? {}).filter((p) => p === r.correct).length
+    const t = choiceTimes(r.choices.length - 1, right)
+    return { lightAt: t.lightAt, doneAt: t.doneAt }
+  }
+  if (r.kind === 'closest' && r.truth !== undefined) {
+    const { doneAt } = closestTimes(r.guessed ?? 0)
+    return { lightAt: doneAt, doneAt }
+  }
+  return null
+}
+
+export function scoresBeforeReveal(state: State): Record<ScoreKey, number> {
+  const r = state.round
+  const paid = r.kind === 'choice' && r.correct !== undefined
+    ? Object.entries(r.picks ?? {}).filter(([, p]) => p === r.correct).map(([id]) => [id, r.value] as const)
+    : Object.entries(r.paid ?? {})
+  const scores = { ...state.scores }
+  for (const [id, points] of paid) {
+    const key = scoreKey(state, id)
+    scores[key] = (scores[key] ?? 0) - points
+  }
+  return scores
 }
 
 function revealWall(state: State): RevealWall | null {
@@ -519,6 +560,7 @@ export function wallOf(state: State, local: Local): Wall {
 
 function callOf(state: State, m: Moment): Call | null {
   const r = state.round
+  if (m === 'choice:reveal') return choiceCall(state)
   const won = r.award && !isPenalty(r.award) ? r.award : null
   if (m === 'verdict:award' && won && state.duel?.seated && !scorelessOf(state)) {
     const id = r.order[0]?.playerId ?? state.players.find((p) => p.name === won.name)?.id ?? won.name
@@ -585,6 +627,12 @@ export type Mine = {
   answerShown?: boolean
 }
 
+const BEFORE_REVEAL: Partial<Record<Moment, Moment>> = { 'choice:reveal': 'choice:picking', 'closest:reveal': 'closest:guessing' }
+
+export function heldMoment(m: Moment, revealing?: Revealing): Moment {
+  return (revealing && BEFORE_REVEAL[m]) || m
+}
+
 export function phoneOf(m: Moment, f: Mine): Phone {
   const react = !isFamily(m, 'arrival') && ((!!f.locked && !f.won) || !!f.scored)
   return { ...card(m, f), react }
@@ -649,6 +697,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     return { label: 'Listen', sub: 'The choices come after the question', mood: 'waiting', talk: false }
   }
   if (m === 'choice:picking') {
+    if (f.pick === undefined && f.closed) return { label: 'Time’s up', sub: 'Watch the board', mood: 'waiting', talk: false }
     return f.pick === undefined
       ? { label: 'Pick', sub: '', mood: 'open', talk: false }
       : { label: 'Locked', sub: f.choices?.[f.pick] ?? '', mood: 'placed', talk: false }

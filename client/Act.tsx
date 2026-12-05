@@ -46,7 +46,7 @@ function BillCard({ bill, colorOf }: { bill: BillData; colorOf: ColorOf }) {
 export function Call({ call, colorOf }: { call: CallData; colorOf: ColorOf }) {
   const n = call.names.length
   const headline = call.headline
-  const nameAt = (i: number) => `calc(var(--call-names-at) + ${i} * var(--call-step))`
+  const nameAt = (i: number) => `calc(var(--_names-at) + ${i} * var(--_step))`
   const stamp = call.stamp && (
     <p class={call.tone === 'won' ? 'board__award call__stamp' : 'board__award call__stamp is-none'} style={{ '--call-at': nameAt(n) }}>
       {call.stamp}
@@ -55,9 +55,9 @@ export function Call({ call, colorOf }: { call: CallData; colorOf: ColorOf }) {
   return (
     <div class={`call is-${call.tone}${headline ? ' has-headline' : ''}`} style={{ '--n': Math.max(1, n) }} data-review-id="board:call">
       {headline && (
-        <p class="call__headline fx-hero-slam-glow" style={{ '--len': headline.text.length }}>
+        <p class="call__headline fx-hero-slam-glow" data-rig-target style={{ '--len': headline.text.length }}>
           {headline.tag && <span class="call__tag">{headline.tag}</span>}
-          <span class="call__text">{headline.text}</span>
+          {headline.text}
         </p>
       )}
       <div class="call__names">
@@ -71,7 +71,7 @@ export function Call({ call, colorOf }: { call: CallData; colorOf: ColorOf }) {
       </div>
       {!headline && stamp}
       {!!call.rest?.length && (
-        <p class="call__rest fx-rise" style={{ '--call-at': `calc(${nameAt(n)} + var(--call-step) * 2)` }}>{call.rest.join(' · ')}</p>
+        <p class="call__rest fx-rise" style={{ '--call-at': `calc(${nameAt(n)} + var(--_step) * 2)` }}>{call.rest.join(' · ')}</p>
       )}
     </div>
   )

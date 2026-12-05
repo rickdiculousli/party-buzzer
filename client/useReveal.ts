@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { play, tune } from './sound.ts'
 import { isPenalty } from '../shared/protocol.ts'
 import type { State } from '../shared/protocol.ts'
+import { revealTimes, type Revealing } from '../shared/wall.ts'
 
 export type Reveal = {
   settled: boolean
@@ -51,4 +52,22 @@ export function useReveal(round?: State['round'], active = true): Reveal {
     retired: !!awardKey && retiredKey === awardKey,
     onSettled: () => setSettledKey(spokenKey),
   }
+}
+
+export function useRevealHold(round: State['round'] | undefined, active: boolean): Revealing | undefined {
+  const times = active && round ? revealTimes(round) : null
+  const key = times ? round!.questionId : ''
+  const [seen, setSeen] = useState<{ key: string; step: Revealing | 'done' }>({ key: '', step: 'dark' })
+  useEffect(() => {
+    if (!key || !times) return
+    const lit = setTimeout(() => setSeen({ key, step: 'lit' }), times.lightAt)
+    const done = setTimeout(() => setSeen({ key, step: 'done' }), times.doneAt)
+    return () => {
+      clearTimeout(lit)
+      clearTimeout(done)
+    }
+  }, [key])
+  if (!key) return undefined
+  if (seen.key !== key) return 'dark'
+  return seen.step === 'done' ? undefined : seen.step
 }

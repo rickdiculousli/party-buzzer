@@ -238,7 +238,8 @@ light from a moment; a new moment that needs its own light extends `lightOf`.
 
 A closest reveal stays in `standby` until its line has played, then goes gold
 with the stamp, so the light never tells the room somebody won before the
-marks drop.
+marks drop. A choice reveal stays in `standby` until the right option lands as
+the headline, and goes gold on that landing.
 
 **Two beams, one per player.** On top of any light, the beams can split: each
 aims at its own half of the wall, where a seated pair stands, instead of both
@@ -1460,7 +1461,7 @@ act from a hand-built object and its own `colorOf`. The wall's middle word
   (`fx-flip`) in place.
 - The **call** (`.call`) is one centred column for an act with no buzz hero:
   the headline (a brass letter tile and the thing that was right, as large as
-  two lines allow between `--t-mega` and `--t-hero`, and no taller than a
+  two lines allow between 1.5 × `--t-xl` and `--t-hero`, and no taller than a
   fifth of the screen; brass-lit under gold, tungsten when nobody had it), the
   names in chalk on their identity plates (at hero size when there is no
   headline, shrinking by count; under a headline `--t-mega` for up to four,
@@ -1540,11 +1541,32 @@ but while drawing it sits on the drawing, centred and sized to it, over the
 drawing's opaque fill, so it looms through the picture. The row keeps its space at the reveal so the grid never
 moves. When the last pick lands, or the countdown runs out, the bar warms to
 brass for a beat (`.is- closed`, with a brass `fx-ripple`) so the room sees
-that everyone is in before it is told who was right. On the reveal each pick's
-dot lands on the top edge of the answer it chose, three quarters showing
-(`.board__who`); the right cell turns brass with `fx- tada`, the rest dim
-(`.is-dim`) with their dots, and the brass stamp above reads "+400 · 2 right",
-or "Nobody" in the tungsten stamp. Its moments are `choice:listening`, `choice:picking` and
+that everyone is in before it is told who was right. The reveal is the
+question's call, told in three beats, one subject each, on the schedule
+`choiceTimes` in `shared/choice.ts` (`CHOICE_REVEAL`), which the board, the
+phones, the light and the reader's dwell all read:
+
+1. The grid. The wrong options leave one at a time, top to bottom, skipping
+   the right one (`fx-poof`), and the one left flashes and lights: brass when
+   somebody had it, tungsten when nobody did.
+2. The right option. It leaves its cell and travels to the middle of the
+   band, growing into the call's headline (letter tile and option, measured
+   from the cell, `--rate-even`) as the grid fades; the gold light arrives on
+   the landing, with the headline's flare and the award's confetti. The
+   question stays above it, stepping back to chalk at 0.85 scale. The
+   headline carries `data-rig-target`.
+3. The names. Whoever had it lands one by one under the headline on their
+   plates, then the stamp ("+400" for one, "+400 each" for several, the
+   tungsten "Nobody" for none), then the rest: each wrong option somebody
+   picked with who picked it, then "No pick" and who did not. Then the frame
+   holds still.
+
+The call hangs from the top of the grid's place (`.board__choices > .call`),
+so nothing above it moves. Under reduced motion every part is up at once in
+its final place. The standings, the milestone and the phones keep the old
+picture until the reveal has played (one reveal hold, `useRevealHold`, shared
+with the closest question): a phone shows its pick locked, or "Time's up ·
+Watch the board", until then. Its moments are `choice:listening`, `choice:picking` and
 `choice:reveal`; there is no hero. The option box (`.choice__cell`,
 `.choice__letter`) is shared with the phone, which shows the same panels as its
 pick buttons and the seconds left above them (`.player__countdown`). Option
@@ -1679,7 +1701,7 @@ none of it, and a known player reconnecting is not a join.
 **The milestone is a murmur, the recap is the encore.** A milestone (`.board__milestone`)
 is one line in the stakes corner, under the chip, for the question or match
 it belongs to; it never enters the middle band and never covers the hero. It
-waits for a closest reveal to finish playing, as the standings do. "New leader"
+waits for a choice or closest reveal to finish playing, as the standings do. "New leader"
 needs the new top to have scored to get there: a lead handed over by someone
 else's miss is not called, nor is the old leader taking it back.
 

@@ -16,6 +16,31 @@ export function allPicked(state: State): boolean {
   return who.length > 0 && who.every((id) => state.round.picks?.[id] !== undefined)
 }
 
+export const CHOICE_REVEAL = { leadMs: 350, fallStepMs: 420, fallMs: 320, holdMs: 520, travelMs: 620, namesGapMs: 240, nameStepMs: 240, settleMs: 360 }
+
+export type ChoiceTimes = {
+  fallAt: number[]
+  litAt: number
+  headlineAt: number
+  lightAt: number
+  namesAt: number
+  stampAt: number
+  restAt: number
+  doneAt: number
+}
+
+export function choiceTimes(wrong: number, names: number): ChoiceTimes {
+  const r = CHOICE_REVEAL
+  const fallAt = Array.from({ length: Math.max(0, wrong) }, (_, i) => r.leadMs + i * r.fallStepMs)
+  const litAt = fallAt.length ? fallAt[fallAt.length - 1] + r.fallMs : r.leadMs
+  const headlineAt = litAt + r.holdMs
+  const lightAt = headlineAt + r.travelMs
+  const namesAt = lightAt + r.namesGapMs
+  const stampAt = namesAt + names * r.nameStepMs
+  const restAt = stampAt + 2 * r.nameStepMs
+  return { fallAt, litAt, headlineAt, lightAt, namesAt, stampAt, restAt, doneAt: restAt + r.settleMs }
+}
+
 export function optionsText(choices: string[]): string {
   return choices.map((c, i) => `${LETTERS[i]}, ${c}.`).join(' ')
 }

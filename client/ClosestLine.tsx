@@ -1,23 +1,9 @@
-import { useEffect, useState } from 'preact/hooks'
 import type { ClosestMark, ClosestWall } from '../shared/wall.ts'
 import { CLOSEST_REVEAL, closestTimes, formatNumber } from '../shared/closest.ts'
-import type { Round } from '../shared/protocol.ts'
 
 const LABEL_BASE = 0.02
 const LABEL_CHAR = 0.014
 const MAX_LANES = 4
-
-export function useClosestHold(round: Round | undefined, active: boolean): boolean {
-  const key = active && round?.kind === 'closest' && round.truth !== undefined ? round.questionId : ''
-  const [doneFor, setDoneFor] = useState('')
-  const ms = closestTimes(round?.guessed ?? 0).doneAt
-  useEffect(() => {
-    if (!key) return
-    const t = setTimeout(() => setDoneFor(key), ms)
-    return () => clearTimeout(t)
-  }, [key])
-  return !!key && doneFor !== key
-}
 
 export function closestStamp(c: ClosestWall): string {
   const w = c.winners ?? []

@@ -8,6 +8,7 @@ import { chromium, type Page } from '@playwright/test'
 import { startServer } from '../../server/index.ts'
 import { connect, type Conn } from '../conn.ts'
 import type { HostAction, QuestionKind, QuizReactKind, State } from '../../shared/protocol.ts'
+import { CHOICE_REVEAL, choiceTimes } from '../../shared/choice.ts'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const args = process.argv.slice(2)
@@ -391,7 +392,7 @@ try {
     await rick.locator('.player__choice').nth(1).tap()
     await tap
     await sam.locator('.player__choice').nth(0).tap()
-    bots.get('Ada')!.send({ t: 'act', act: 'pick', data: 1 })
+    bots.get('Ada')!.send({ t: 'act', act: 'pick', data: 3 })
     bots.get('Bo')!.send({ t: 'act', act: 'pick', data: 0 })
     bots.get('Cy')!.send({ t: 'act', act: 'pick', data: 3 })
     await sleep(700)
@@ -399,11 +400,36 @@ try {
     await sleep(Math.max(0, host.state()!.round.closesAt! - host.now() - 3400))
     await film('choice-last-seconds', board, 3900, 240)
     await shot('choice-closed')
-    const reveal = film('choice-reveal', board, 2400)
-    const mine = film('choice-reveal-phone', rick, 1400, 100)
+    const oneRight = choiceTimes(3, 1)
+    const reveal = film('choice-reveal-one-right', board, oneRight.doneAt + 400, 200)
+    const mine = film('choice-reveal-phone', rick, oneRight.doneAt + 400, 250)
     act({ a: 'settleChoice', correct: 1 })
     await Promise.all([reveal, mine])
-    await shot('choice-reveal')
+    await shot('choice-reveal-one-right')
+    await next()
+
+    const beats = async (stage: string, correct: number, right: number) => {
+      const t = choiceTimes(3, right)
+      const t0 = performance.now()
+      act({ a: 'settleChoice', correct })
+      for (const [beat, at] of [['falling', t.fallAt[1] + 150], ['travelling', t.headlineAt + CHOICE_REVEAL.travelMs / 2], ['names', t.stampAt + 100]] as const) {
+        await sleep(Math.max(0, at - (performance.now() - t0)))
+        await shot(`${stage}-${beat}`, { board: true, rick: true })
+      }
+      await sleep(Math.max(0, t.doneAt + 400 - (performance.now() - t0)))
+      await shot(stage)
+    }
+
+    await arm('choice')
+    say('fragment', 'Which planet has the shortest day?')
+    say('choices', ['Mercury', 'Jupiter', 'Saturn', 'Neptune'])
+    say('closesAt', Math.round(host.now()) + 20000)
+    await sleep(700)
+    for (const name of bots.keys()) bots.get(name)!.send({ t: 'act', act: 'pick', data: 1 })
+    await rick.locator('.player__choice').nth(1).tap()
+    await sam.locator('.player__choice').nth(1).tap()
+    await sleep(700)
+    await beats('choice-seven-right', 1, 7)
     await next()
 
     await arm('choice')
@@ -418,9 +444,7 @@ try {
     await sam.locator('.player__choice').nth(3).tap()
     await allIn
     await shot('choice-all-in')
-    act({ a: 'settleChoice', correct: 2 })
-    await sleep(1800)
-    await shot('choice-nobody')
+    await beats('choice-nobody-right', 2, 0)
     await next()
   }
 

@@ -112,6 +112,7 @@ function clearQuestion(round: State['round']): void {
   delete round.closesAt
   delete round.picks
   delete round.correct
+  delete round.rightPicks
   delete round.guessing
   delete round.guesses
   delete round.truth
@@ -281,6 +282,7 @@ function mutateHostAction(state: State, action: HostAction): void {
         if (pick === action.correct) bump(state, scoreKey(state, playerId), round.value)
       }
       round.correct = action.correct
+      round.rightPicks = Object.values(round.picks ?? {}).filter((p) => p === action.correct).length
       round.phase = 'IDLE'
       return
 

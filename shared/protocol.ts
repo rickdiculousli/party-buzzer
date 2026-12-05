@@ -68,6 +68,7 @@ export type Round = {
   closesAt?: number
   picks?: Record<PlayerId, number>
   correct?: number
+  rightPicks?: number
   guessing?: { unit?: string; closesAt: number; plain?: true }
   guesses?: Record<PlayerId, number>
   truth?: number
