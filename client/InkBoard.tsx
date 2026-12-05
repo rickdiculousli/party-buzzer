@@ -50,13 +50,13 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
   return <main class={ending ? 'ink-board is-over' : 'ink-board'} data-step={ink.step.at} style={{ '--ink-hold': `${MISS_HOLD_MS}ms` }}>
     <InkDefs />
     <header class={`ink-head${call.team ? ` ink-head--${call.team}` : ''}${call.miss ? ' is-miss' : ''}${live ? ' is-live' : ''}`}>
-      <h1 key={`${call.team}:${call.action}`} class="ink-head__call fx-fade">
+      <h1 key={`${call.team}:${call.action}`} class={call.miss ? 'ink-head__call' : 'ink-head__call fx-fade'}>
         {call.team && <span class="ink-head__team">{TEAM_LABEL[call.team]}</span>}
         <span class="ink-head__action">{call.action}</span>
       </h1>
       {live && call.team && <InkMonitor key={`${live.team}:${live.row}`} frame={ink} pad={pad} live={live} team={call.team} missed={!!held} />}
       <span class="chip ink-head__place">{place}</span>
-      <p key={`${call.team}:${call.action}`} class="ink-head__line fx-fade">{call.line}</p>
+      <p key={`${call.team}:${call.action}`} class={call.miss ? 'ink-head__line' : 'ink-head__line fx-fade'}>{call.line}</p>
     </header>
     <InkPad state={state} frame={shown} pad={pad} touches={touches} peekRows={INK_PEEK_ROWS} sets lit={lit} missRow={held?.row} live={live} targets={targets} aside={(team) => {
       const discard = <aside key={`discard-${team}`} class={`ink-discard ink-discard--${team}`}>
