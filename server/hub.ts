@@ -68,6 +68,7 @@ export class Hub {
   private conns = new Set<Conn>()
   private pending: RawBuzz[] = []
   private history: UndoEntry[] = []
+  private steps = 0
   private changes = 0
   private mergeAt = -1
   private removed = new Set<PlayerId>()
@@ -146,7 +147,7 @@ export class Hub {
         if (msg.role === 'player') this.join(conn, msg.playerId, msg.name, msg.rejoin)
         else {
           this.ledgerSent.delete(conn)
-          this.sendState([conn])
+          this.sendState(msg.role === 'board' ? [...this.conns].filter((c) => c === conn || c.role === 'host') : [conn])
         }
         if (this.minigame) {
           const frame = this.minigame.frameFor(msg.role, conn.playerId)
@@ -277,7 +278,7 @@ export class Hub {
       top.label = undoLabel(step, top.snapshot, this.state)
       return
     }
-    this.history.push({ snapshot: before, label: undoLabel(step, before, this.state), step: step.a, merge })
+    this.history.push({ id: ++this.steps, snapshot: before, label: undoLabel(step, before, this.state), step: step.a, merge })
     if (this.history.length > UNDO_DEPTH) this.history.shift()
   }
 
@@ -645,7 +646,13 @@ export class Hub {
     if (conn.role !== 'player') {
       const question = conn.role === 'host' ? this.reader?.deskQuestion?.() : undefined
       const desk: DeskView | undefined = conn.role === 'host'
-        ? { undo: this.history.slice(-3).reverse().map((entry) => entry.label), undoStep: this.history.at(-1)?.step, ...(question && { question }) }
+        ? {
+            undo: this.history.slice(-3).reverse().map((entry) => entry.label),
+            undoStep: this.history.at(-1)?.step,
+            undoId: this.history.at(-1)?.id,
+            ...(question && { question }),
+            boards: [...this.conns].filter((c) => c.role === 'board').length,
+          }
         : undefined
       return { ...this.state, game, minigame, desk }
     }

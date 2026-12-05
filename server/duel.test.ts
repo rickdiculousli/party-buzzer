@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { applyHostAction, newState } from './state.ts'
-import { resolveDuel, duelAct, seatDuel } from './duel.ts'
+import { resolveDuel, duelAct, seatDuel, duelCatalog } from './duel.ts'
 import type { Grouping, PlayerId, State } from '../shared/protocol.ts'
 
 function stateWith(players: [PlayerId, string?][], grouping: Grouping = 'solo'): State {
@@ -178,7 +178,8 @@ test('random seats instantly; one team total cannot fill two seats', () => {
   assert.notEqual(seated[0], seated[1])
 
   const teamed = stateWith([['a', 'ta'], ['b', 'ta']], 'teams')
-  applyHostAction(teamed, { a: 'openDuel', rule: 'random' })
+  teamed.duelRules = duelCatalog()
+  assert.deepEqual(applyHostAction(teamed, { a: 'openDuel', rule: 'random' }), { status: 'refused', reason: 'duel-no-pair' })
   assert.equal(teamed.duel, undefined, 'refused: nothing to close later')
 })
 

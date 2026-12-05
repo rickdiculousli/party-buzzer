@@ -37,12 +37,12 @@ test('bow: who is ahead and on what, or level', () => {
   world.players.b.score = 3
   assert.deepEqual(headline(bow.hostStatus!(world, clock)), { text: 'ahead · 3 points', players: ['b'], role: 'headline' })
   world.players.a.score = 3
-  assert.deepEqual(headline(bow.hostStatus!(world, clock)), { text: 'Level · 3 points', role: 'headline' })
+  assert.deepEqual(headline(bow.hostStatus!(world, clock)), { text: 'Tied at 3 points', role: 'headline' })
 })
 
 test('tank: which crew is ahead and the score', () => {
   const { world } = tank.create(1, ['a', 'b', 'c', 'd'], { durationSec: 40 }, lobby())
-  assert.equal(headline(tank.hostStatus!(world, clock)).text, 'Level · 0')
+  assert.equal(headline(tank.hostStatus!(world, clock)).text, 'Tied at 0')
   world.tanks[1].score = 2
   const head = headline(tank.hostStatus!(world, clock))
   assert.equal(head.text, 'ahead 2–0')

@@ -433,7 +433,19 @@ test('the host gets a host frame of rows while a phone still gets its own frame'
   r.runtime.host({ a: 'startMinigame' })
   const host = r.runtime.frameFor('host')
   assert.equal(host?.role, 'host')
-  assert.deepEqual(host?.role === 'host' && host.rows.map((row) => row.word), ['no shot', 'no shot'])
+  assert.deepEqual(host?.role === 'host' && host.rows.map((row) => row.word), ['no shot yet', 'no shot yet'])
   assert.equal(r.runtime.frameFor('player', 'ada')?.role, 'player')
   assert.equal(r.runtime.frameFor('player', 'stranger')?.role, 'spectator')
+})
+
+test('a tug meter rides only the host frame', () => {
+  const r = rig()
+  r.runtime.host({ a: 'prepareMinigame', id: 'tug', options: { seed: 7 } })
+  r.runtime.host({ a: 'startMinigame' })
+  const host = r.runtime.frameFor('host')
+  assert.ok(host?.role === 'host' && host.meter)
+  assert.deepEqual(host.meter.sides.map((side) => side.label), ['Red', 'Blue'])
+  for (const frame of [r.runtime.frameFor('board'), r.runtime.frameFor('player', 'ada'), r.runtime.frameFor('player', 'stranger')]) {
+    assert.ok(frame && !('meter' in frame) && !('rows' in frame), `${frame?.role} gets no host fields`)
+  }
 })

@@ -4,7 +4,7 @@ These records hold the decisions that would otherwise live in code comments, whi
 
 ## Architecture and server core
 
-- [0001 Host-action legality is one shared table of refusal codes](0001-host-legality-table.md): `refuses` answers "may the host do this now" for server and surfaces alike; hints stay in the surface
+- [0001 Host-action legality is one shared table of refusal codes](0001-host-legality-table.md): `refuses` answers "may the host do this now" for server and surfaces alike; it also refuses a payload the room alone makes a no-op
 - [0002 Display moments come only from facts every role receives](0002-moments-from-public-facts.md): board and phones compute the same moment from differently redacted state; clocks arrive as `Local`
 - [0003 Buzzers open at a scheduled server instant, on each surface's own clock](0003-scheduled-arm-delay.md): `armedAt` sits `ARM_DELAY_MS` ahead so every surface opens together
 - [0004 A miss is marked by `award.penalty`, never by the sign of `points`](0004-award-penalty-flag.md): `isPenalty`, because `-0` does not survive JSON

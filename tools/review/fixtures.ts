@@ -131,7 +131,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
   const correct = structuredClone(answering)
   delete correct.round.judge
   correct.round.spoken = { name: 'Ada', transcript: 'the Pacific Ocean', hit: true }
-  correct.round.award = { name: 'Ada', points: 400 }
+  correct.round.award = { name: 'Ada', playerId: 'ada', points: 400 }
   correct.round.answer = 'Pacific Ocean'
   correct.scores.ada += 400
   correct.round.phase = 'IDLE'
@@ -143,7 +143,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
   wrong.round.lockedOut = ['ada']
   wrong.round.held = true
   wrong.round.spoken = { name: 'Ada', transcript: 'the Atlantic Ocean', hit: false }
-  wrong.round.award = { name: 'Ada', points: -100, penalty: true }
+  wrong.round.award = { name: 'Ada', playerId: 'ada', points: -100, penalty: true }
   wrong.round.answer = 'Pacific Ocean'
   wrong.scores.ada -= 100
 

@@ -262,7 +262,7 @@ test('host rows: one per crew with its score, "destroyed" while down', () => {
   pullGun(world)
   while (world.tanks[1].deadUntilMs === null) stepTank(world)
   assert.deepEqual(tank.hostRows!(world, (ms) => ms), [
-    { players: ['d', 'g'], score: 55 }, { players: ['y', 'z'], score: 0, word: 'destroyed' },
+    { players: ['d', 'g'], score: 55 }, { players: ['y', 'z'], score: 0, word: 'destroyed', tone: 'bad' },
   ])
   steps(world, 180)
   assert.equal(tank.hostRows!(world, (ms) => ms)[1].word, undefined)

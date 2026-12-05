@@ -45,6 +45,8 @@ function shared(w: InkWorld): InkShared {
   }
 }
 
+const teamName = (team: InkTeamName | null) => team === 'sun' ? 'Sun' : team === 'moon' ? 'Moon' : 'Nobody'
+
 export function inkTeamWord(step: InkStep, turn: InkTeamName, team: InkTeamName): string {
   switch (step.at) {
     case 'choosing': return 'choosing'
@@ -142,16 +144,16 @@ export function makeInk(load: () => InkCards | string, rand: () => number = Math
     results: inkResults,
     hostStatus(world) {
       const step = world.step
-      const name = (team: InkTeamName | null) => team === 'sun' ? 'Sun' : team === 'moon' ? 'Moon' : 'Nobody'
       const team = step.at === 'peekWrite' ? step.team : world.turn
       const text = step.at === 'choosing' ? 'Writers choosing their cards'
-        : step.at === 'over' ? (step.winner === null ? 'Out of rows' : `${name(step.winner)} won`)
-        : `${name(team)} up · ${inkTeamWord(step, world.turn, team)}`
+        : step.at === 'over' ? (step.winner === null ? 'Out of rows' : `${teamName(step.winner)} won`)
+        : `${teamName(team)} up · ${inkTeamWord(step, world.turn, team)}`
       return [{ text, role: 'headline' }]
     },
     hostRows: (world) => TEAMS.map((team) => ({
       players: [world.roster[team].writer, ...world.roster[team].guessers],
       word: inkTeamWord(world.step, world.turn, team),
+      side: { name: teamName(team), key: team },
     })),
     touchAudience(world, playerId, target) {
       if (!touchable(world, playerId, target)) return null

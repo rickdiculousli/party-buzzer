@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
-import { ARM_DELAY_MS, isMinigameId } from '../shared/protocol.ts'
+import { ARM_DELAY_MS, awardTo, isMinigameId } from '../shared/protocol.ts'
 import { knownModule, moduleFor, sanitizeOptions } from './modes/index.ts'
 import { executeGrants } from './items.ts'
 import { duelOnArm, duelOnWrong, duelRule, resolveDuel, seatDuel } from './duel.ts'
@@ -184,8 +184,9 @@ function mutateHostAction(state: State, action: HostAction): void {
         mod.onCorrect(state)
       } else {
         const points = leaderValue(round)
-        bump(state, scoreKey(state, leader.playerId), points)
-        round.award = { name: leader.name, points }
+        const key = scoreKey(state, leader.playerId)
+        bump(state, key, points)
+        round.award = awardTo(leader, key, points)
       }
       round.phase = 'IDLE'
       round.lockedOut = []
@@ -205,7 +206,7 @@ function mutateHostAction(state: State, action: HostAction): void {
       } else {
         if (action.neg) bump(state, key, -action.neg)
         if (!round.lockedOut.includes(key)) round.lockedOut.push(key)
-        round.award = { name: leader.name, points: -action.neg, penalty: true }
+        round.award = { ...awardTo(leader, key, -action.neg), penalty: true }
       }
       delete round.judge
       round.order = []
