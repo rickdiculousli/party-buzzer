@@ -507,7 +507,12 @@ export type InkShared = {
   deck: number
   secret: string | null
   miss: InkMissView | null
+  ballot: InkBallotView | null
 }
+
+export type InkBallotView =
+  | { votes: { player: PlayerId; choice: string }[]; leading: string | null }
+  | { picked: PlayerId[]; same: boolean }
 
 export type InkMissView = { team: InkTeamName; row: number; holder: PlayerId; at: number }
 

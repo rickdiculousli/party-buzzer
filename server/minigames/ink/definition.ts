@@ -1,11 +1,11 @@
-import type { InkPrivate, InkShared, InkStepView, InkTeamName, PlayerId } from '../../../shared/protocol.ts'
+import type { InkBallotView, InkPrivate, InkShared, InkStepView, InkTeamName, PlayerId } from '../../../shared/protocol.ts'
 import type { Clock, MinigameDefinition } from '../definition.ts'
 import { validPoints } from '../../../shared/protocol.ts'
 import { lobbyStartable, teamMembers } from '../../../shared/legality.ts'
 import { INK_CARDS_PATH, INK_SAMPLE_PATH, loadInkDeck, type InkCards } from './cards.ts'
 import { TEAMS, type InkStep, type InkWorld } from './types.ts'
 import {
-  INK_WIN_POINTS, applyInk, createInkWorld, inkFinished, inkResults, inkTarget, peekTargets, roleOf,
+  INK_WIN_POINTS, applyInk, createInkWorld, inkFinished, inkResults, inkTarget, leadingChoice, peekTargets, roleOf,
 } from './world.ts'
 
 const STEP_MS = 50
@@ -26,6 +26,13 @@ function stepView(w: InkWorld): InkStepView {
   }
 }
 
+function ballot(w: InkWorld): InkBallotView | null {
+  const at = w.step.at
+  if (at === 'offer') return { picked: w.votes.map((vote) => vote.player), same: new Set(w.votes.map((vote) => vote.choice)).size < 2 }
+  if (at !== 'choose' && at !== 'peekPick') return null
+  return { votes: w.votes.map(({ player, choice }) => ({ player, choice })), leading: leadingChoice(w.votes) }
+}
+
 function shared(w: InkWorld, clock: Clock): InkShared {
   const live: InkShared['live'] = []
   for (const [player, points] of Object.entries(w.live)) {
@@ -43,6 +50,7 @@ function shared(w: InkWorld, clock: Clock): InkShared {
     deck: w.deck.length,
     secret: w.step.at === 'over' ? w.secret : null,
     miss: w.miss && { team: w.miss.team, row: w.miss.row, holder: w.miss.holder, at: clock(w.miss.tick * STEP_MS) },
+    ballot: ballot(w),
   }
 }
 

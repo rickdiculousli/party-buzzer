@@ -28,7 +28,7 @@ function frame(view: Pick<InkShared, 'turn' | 'row' | 'step' | 'pad'>): Minigame
   return {
     id: 'ink', role: 'board', matchId: 'anim-ink', tick: 0, serverTime: 0,
     roster: { sun: { writer: 'ada', guessers: ['bo', 'cy'] }, moon: { writer: 'di', guessers: ['eve', 'fay'] } },
-    live: [], discard: { sun: [], moon: [] }, deck: 20, secret: WORD, miss: null,
+    live: [], discard: { sun: [], moon: [] }, deck: 20, secret: WORD, miss: null, ballot: null,
     ...view,
   }
 }
