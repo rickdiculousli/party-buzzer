@@ -679,8 +679,8 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   if (f.spectator) {
     return {
       label: 'Duel',
-      sub: `Duel: ${f.pairNames?.join(' vs ')}`,
-      mood: 'barred',
+      sub: 'Only they may buzz',
+      mood: 'waiting',
       talk: false,
     }
   }

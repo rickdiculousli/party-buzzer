@@ -221,7 +221,7 @@ test('one duellist answering takes the spot, a miss strikes them from the cast, 
   const missed = phoneOf(rebound.moment, watching)
   assert.deepEqual([missed.label, missed.sub, missed.tone], ['Ada', 'Missed · −200 · Bo may buzz', 'penalised'], 'a phone outside the duel sees the miss and who may buzz')
   s.round = { ...s.round, phase: 'LOCKED', order: [{ playerId: 'b', name: 'Bo', at: 1500, deltaMs: 0 }] }
-  assert.equal(phoneOf(momentOf(s, { ...LOCAL, retired: true }), watching).sub, 'Duel: Ada vs Bo', 'not once Bo is answering')
+  assert.equal(phoneOf(momentOf(s, { ...LOCAL, retired: true }), watching).sub, 'Only they may buzz', 'not once Bo is answering')
 })
 
 test('a duel win stamps the winner with the duel under gold light', () => {
@@ -479,7 +479,7 @@ test('the phone: a question from second place, and the rebound', () => {
     'not "reopening in a moment" and not waiting for anyone: nothing is going to reopen',
   )
   const watching = phoneOf('duel:faceoff', { ...mine, spectator: true, armed: true, open: true, pairNames: ['Ada', 'Bo'] })
-  assert.deepEqual([watching.label, watching.sub, watching.mood], ['Duel', 'Duel: Ada vs Bo', 'barred'], 'never Open')
+  assert.deepEqual([watching.label, watching.sub, watching.mood], ['Duel', 'Only they may buzz', 'waiting'], 'never Open')
   assert.equal(phoneOf('answer:locked', { ...mine, won: true, frozen: true }).label, 'Frozen')
   assert.equal(phoneOf('answer:locked', { ...mine, won: true, barred: true }).label, 'Out')
 })

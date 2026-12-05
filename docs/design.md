@@ -2193,7 +2193,7 @@ measurement (`+997 ms`) is printed large in cyan.
 | Lost the race | Locked | +20 ms |
 | Locked out | Out | Wrong answer — you sit out the rest of this question |
 | Team locked out by a teammate's miss | Out | Your team missed · Red is out for this question |
-| Sitting out a duel | Duel | Duel: Rick vs Ada |
+| Sitting out a duel | Duel | Only they may buzz |
 | Sitting out a duel's rebound | *The misser*, in tally | Missed · −200 · Rick may buzz |
 | Duel, both seated players missed (seated or not) | Nobody, in the waiting dress | Both missed · no winner, until the answer is shown; then Both missed · the answer is on the board |
 | Nobody answered | Nobody | No one got it · watch the board, until the answer is shown; then No one got it · the answer is on the board |
@@ -2284,26 +2284,26 @@ in"), its space held while it is empty so the label never moves. Under a rule
 that draws two from everyone in, more in than seats is no trouble: the line
 reads "3 in · 2 are drawn" and nothing else changes. Under the back-off rule it
 is news, and it lands on the key: a key that is in drops from the full lamp to
-a half state (the dark tungsten fill, a doubled tungsten edge, tungsten ink,
-with a squash as it turns over), its label becomes "3 in · 2 seats" and the
-line under it "I'm in · tap to back off", while the plate says "Too many in ·
-someone has to back off". A key that is not in keeps "I'm in", its line reads
+a half-lit one (a dimmer fill with no spill, still filled, because the fill is
+what says "in"; a squash as it turns over), still "I'm in", its line now "3 in ·
+2 seats" in a heavier weight, while the plate says "Too many in · someone has to
+back off". A key that is not in dims its "I'm in" and its edge, its line reads
 "3 in · 2 seats" in a heavier tungsten weight with a tada as it turns over,
 and the plate stops inviting: "3 in for 2 seats · someone has to back off".
 The key's box and its label's baseline hold still through every state. A
 readout of two parts breaks after its dot, never inside a part. When the host picks the
-pair, the phone keeps its dome: Wait, "The host is picking". A seated duel
-player gets one line over the dome naming the pair in display type, each in
-their identity colour with a dim "vs" (a missed name dim and struck), with no
-frame, because "Wait" means two things then. The line keeps its place through
-the duel, so the dome does not grow under a hovering thumb at the arm, and it
-is short so the dome keeps nearly the size it has on a phone outside the duel.
-Inside a duel Locked names the other duellist as the one answering. A
-player who is not seated gets no line: the plate reads "Duel: Rick vs Ada"
-over a dark barred dome, from the moment the pair is seated, and never Open;
-while a rebound is open it shows the miss and who may still buzz. When both
+pair, the phone keeps its dome: Wait, "The host is picking". Once the pair is
+seated every phone gets one line over the dome naming the pair in display type,
+each in their identity colour with a dim "vs" (a missed name dim and struck),
+with no frame. The line keeps its place through the duel, so the dome does not
+grow under a hovering thumb at the arm. Inside a duel Locked names the other
+duellist as the one answering. A player who is not seated reads Duel on a
+dormant dome in the waiting dress, "Only they may buzz", and never Open: the
+barred dress and its stripes are kept for a player who is shut out or wrong, so
+watching a duel never wears the penalty's look. While a rebound is open that
+phone shows the miss and who may still buzz. When both
 missed, every phone, seated or not, shows Nobody in the waiting dress, as a
-dead question's phone does, never the barred Duel dome that announces a duel. On a choice or closest question the cells and the
+dead question's phone does. On a choice or closest question the cells and the
 pad keys are the live control, so they carry the tally edge (and the cells lit
 letter tiles); the open cue and haptic fire when they appear, not at the arm,
 and the countdown's row is held before the countdown starts. The countdown's

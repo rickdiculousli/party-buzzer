@@ -5,7 +5,7 @@ import type { ClientMsg, State } from '../shared/protocol.ts'
 
 export function PlayerDuel({ state, playerId }: { state: State; playerId: string | null }) {
   const seated = state.duel?.seated
-  if (!seated?.includes(playerId ?? '')) return null
+  if (!seated) return null
   const nameOf = (id: string) => state.players.find((p) => p.id === id)?.name ?? '?'
   const who = (id: string) => state.duel!.missed.includes(id)
     ? <span class="is-out">{nameOf(id)}</span>
@@ -71,13 +71,13 @@ export function Nominate({
       <div class="player__nominees">
         {volunteers && (
           <button
-            class={half ? 'btn player__in is-mine is-over fx-squash' : mine?.in ? 'btn player__in is-mine fx-nudge' : 'btn player__in'}
+            class={half ? 'btn player__in is-mine is-over fx-squash' : mine?.in ? 'btn player__in is-mine fx-nudge' : over ? 'btn player__in is-full' : 'btn player__in'}
             aria-pressed={!!mine?.in}
             onPointerDown={() => send({ t: 'act', act: mine?.in ? 'duelBackOff' : 'duelVolunteer' })}
           >
-            <span>{half ? `${inCount} in · 2 seats` : 'I’m in'}</span>
-            <span key={over ? 'over' : 'count'} class={half ? 'player__in-count' : over ? 'player__in-count is-over fx-tada' : 'player__in-count'}>
-              {half ? 'I’m in · tap to back off' : inCount > 2 ? `${inCount} in · ${draws ? '2 are drawn' : '2 seats'}` : inCount ? `${inCount} in` : '\u00a0'}
+            <span>I’m in</span>
+            <span key={over ? 'over' : 'count'} class={over ? 'player__in-count is-over fx-tada' : 'player__in-count'}>
+              {inCount > 2 ? `${inCount} in · ${draws ? '2 are drawn' : '2 seats'}` : inCount ? `${inCount} in` : '\u00a0'}
             </span>
           </button>
         )}
