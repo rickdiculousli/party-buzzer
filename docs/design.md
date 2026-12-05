@@ -360,7 +360,10 @@ to reach its object goes out only when the lit stretch of that shaft, from
 where it brightens to the object, would run behind headline-sized text (text
 at least `HEADLINE` of the board's height, outside the marked objects;
 `ACROSS`, `BRIGHT` and `HEADLINE` in `client/rig.ts`, `data-out` on `.rig`).
-A beam that goes out fades on `--fast`. The key
+A beam that goes out fades on `--fast`. Outside a match, an aimed shaft and
+its fixture glow stay at the in-match faint level through the top band of the
+wall (`BAND`, the top 16%, where headers, status chips and a bill strip sit)
+and reach their full strength below it, on the way to the object. The key
 pool centres on the object and sizes to it, never smaller than about a quarter
 of the wall (so a seat plate still gets a pool) and never larger than the
 object once the object is bigger than that, capped at the spot's pool; the
@@ -379,10 +382,13 @@ once and falls steadily over most of the settle, its text stepping down with
 it; the beams, the pool and the floor reach the new object in the first third
 (`--ease`), dimmed while they cross (`--rig-travel`, dipped by `data-travel`
 on `.rig`), before the new face is half lit; the new face starts to rise at
-about a fifth of the settle, while the old one is still lit, overshoots to
-about one and a half times its settled level at about two thirds and settles.
-The two faces overlap around the middle, and at no moment do both sit below
-half their settled level. Under reduced motion they cut. With no mark the rig
+about a fifth of the settle, while the old one is still lit, and as it reaches
+full, when its text reaches full chalk, it flares to about one and a half times
+its settled level, holds under a tenth of a second and is back to settled
+within a fifth of a second. The two faces overlap around the middle, and at no
+moment do both sit below half their settled level. A mark that moves again
+mid-swing takes each face over from its current level, so a face flares at
+most once per arrival. Under reduced motion they cut. With no mark the rig
 aims exactly as above.
 
 The stage measures on mount, when a mark appears, moves or leaves, or the
@@ -414,10 +420,12 @@ past its edge; all of it sits over the background and under the content. The
 default sits in `:where()`, so it has no specificity: an area restyles its own
 lit face with one ordinary rule that reads the same properties, and an element
 that already has a `box-shadow` composes the light into it that way. The
-landing animates `--rig-lit` and `--rig-flare` (`rig-land`); the stage keeps
-each lit face's colours, and the face the light leaves keeps them while
-`--rig-lit` falls to zero (`data-rig-leaving`, `--rig-was`, `--rig-was-shade`,
-`--rig-was-spill`). An unmarked panel keeps its own colour.
+stage marks a lit face `data-rig-lit`, and its landing animates `--rig-lit`
+and `--rig-flare` (`rig-land`); the stage keeps each lit face's colours, and
+the face the light leaves keeps them while `--rig-lit` falls to zero
+(`data-rig-leaving`, `--rig-was`, `--rig-was-shade`, `--rig-was-spill`). Each
+animation starts from the level the face had when the mark moved
+(`--rig-from-lit`, `--rig-from-flare`, `--rig-from-ink`). An unmarked panel keeps its own colour.
 
 **Text steps down with its light.** While the light names an object and an
 object is marked, the board sets `--rig-ink` to 0.6 and a marked object sets

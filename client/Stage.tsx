@@ -45,6 +45,7 @@ function marked(board: HTMLElement) {
 
 const ON = ['--rig-on', '--rig-on-shade', '--rig-on-spill']
 const WAS = ['--rig-was', '--rig-was-shade', '--rig-was-spill']
+const FROM = ['lit', 'flare', 'ink']
 
 function headlines(board: Element, marks: (Element | null)[], at: DOMRect): Box[] {
   const blocks: Box[] = []
@@ -83,11 +84,20 @@ function useAim(rig: RefObject<HTMLElement>) {
       const now = new Set([l, r].filter((t): t is HTMLElement => t instanceof HTMLElement))
       for (const [t, face] of lit) {
         if (now.has(t) || !t.isConnected) continue
+        const cs = getComputedStyle(t)
+        for (const p of FROM) t.style.setProperty(`--rig-from-${p}`, cs.getPropertyValue(`--rig-${p}`))
         WAS.forEach((p, i) => t.style.setProperty(p, face[i]))
+        t.removeAttribute('data-rig-lit')
         t.setAttribute('data-rig-leaving', '')
       }
-      lit = new Map([...now].map((t) => {
+      for (const t of now) {
+        if (lit.has(t)) continue
+        if (t.hasAttribute('data-rig-leaving')) t.style.setProperty('--rig-from-lit', getComputedStyle(t).getPropertyValue('--rig-lit'))
+        else t.style.removeProperty('--rig-from-lit')
         t.removeAttribute('data-rig-leaving')
+        t.setAttribute('data-rig-lit', '')
+      }
+      lit = new Map([...now].map((t) => {
         const cs = getComputedStyle(t)
         return [t, ON.map((p) => cs.getPropertyValue(p))]
       }))
@@ -111,6 +121,7 @@ function useAim(rig: RefObject<HTMLElement>) {
         el.style.setProperty(`--rig-${side}-reach`, s.reach.toFixed(4))
         el.style.setProperty(`--rig-${side}-enter`, s.enter.toFixed(4))
         el.style.setProperty(`--rig-${side}-narrow`, s.narrow.toFixed(4))
+        el.style.setProperty(`--rig-${side}-band`, s.band.toFixed(4))
       }
       const out = [aim.l?.out && 'l', aim.r?.out && 'r'].filter(Boolean).join(' ')
       if (out) el.setAttribute('data-out', out)
@@ -133,6 +144,7 @@ function useAim(rig: RefObject<HTMLElement>) {
       if (e instanceof AnimationEvent && e.animationName === 'rig-leave') {
         t.removeAttribute('data-rig-leaving')
         for (const p of WAS) t.style.removeProperty(p)
+        for (const p of FROM) t.style.removeProperty(`--rig-from-${p}`)
       }
       if (!el.contains(t)) soon()
     }
