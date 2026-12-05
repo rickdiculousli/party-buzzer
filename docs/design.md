@@ -1545,7 +1545,8 @@ pool in their colour, and the next actor's pool, name step and ring wait;
 only the board's hand-off waits, not the actor's clock.
 
 **All in and the runout.** A shove slams "All in" in the call slot with its
-cue and the seat wears an all-in plaque, at the stack's size, in place of
+cue, holds for the shove's 900 ms and fades out (`fx-fade--out`) as the lamp
+passes to the next player or the runout takes the slot, and the seat wears an all-in plaque, at the stack's size, in place of
 its stack: a table object in the dealer puck's family, red acrylic with an
 edge, a bevel and a shadow on the felt, and engraved chalk letters. The
 newest shove of the hand (`newestShove`: its last all in, or a blind that put

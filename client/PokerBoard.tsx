@@ -450,6 +450,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   oddsSeen.current = held.seen
   const shover = shove && poker.feed.some((entry) => entry.id === shove.id) ? seatIndex(shove.player) : -1
   const actor = shover >= 0 ? shover : seatIndex(poker.actor)
+  const heroLeaves = hero?.kind === 'allin' && shover < 0
   const actorId = actor >= 0 ? seats[actor].player : null
   const tagged = (seat: PokerSeatView) => !busting.has(seat.player) && !winners.has(seat.player) && allInThisHand(poker, moment!, seat.player)
   const waits = (i: number) => called ? !winners.has(seats[i].player) && !busting.has(seats[i].player) : actor >= 0 && actor !== i
@@ -601,7 +602,8 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
       })}
 
       <div class="poker-centre" style={{ transform: `translate(${centre.x}px, ${centre.y - cardW * BAND.call}px) translate(-50%, -50%)` }}>
-        {hero ? <p key={hero.key} class={`poker-hero poker-hero--${hero.kind} fx-hero-slam-glow`}>{hero.text}</p> : called && call ? <p key={`call-${poker.handNo}`} class={`poker-hero poker-hero--call fx-hero-slam-glow ${top.length > 1 ? 'poker-hero--shared' : ''}`}>
+        {hero ? <p key={hero.key} class={`poker-hero poker-hero--${hero.kind} ${heroLeaves ? 'fx-fade fx-fade--out' : 'fx-hero-slam-glow'}`}
+          onAnimationEnd={heroLeaves ? () => setHeroes((all) => all.filter((other) => other.key !== hero.key)) : undefined}>{hero.text}</p> : called && call ? <p key={`call-${poker.handNo}`} class={`poker-hero poker-hero--call fx-hero-slam-glow ${top.length > 1 ? 'poker-hero--shared' : ''}`}>
           {top.map((winner, k) => <span key={winner.player}>{k > 0 && <i>&amp;</i>}<b style={{ color: colorForPlayer(state, winner.player) }}>{nameOf(winner.player)}</b></span>)}
         </p> : inPlay > 0 && !called && <p ref={potRow} class="poker-pot" style={{ paddingLeft: `${chipW * PILE.slot}px` }}>
           <span class="poker-pot__word">Pot</span>
