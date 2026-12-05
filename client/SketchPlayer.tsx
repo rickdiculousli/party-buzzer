@@ -7,7 +7,7 @@ import { matchFrame } from './minigame-info.ts'
 import { nextBowSequence } from './bow-control.ts'
 import { PendingBar } from './InkParts.tsx'
 import { StandingsDial } from './Player.tsx'
-import { Blanks, GotPips, GuessForm, MissFeed, MissLine, RightGuess, SketchCanvas, SketchClock, SketchInk, useSketchCues, useSketchStrokes } from './SketchParts.tsx'
+import { Blanks, GotPips, GuessForm, MissFeed, MissLine, RightGuess, SketchCanvas, PhoneClock, SketchInk, useSketchCues, useSketchStrokes } from './SketchParts.tsx'
 import { PlayerBar } from './PlayerBar.tsx'
 import { SKETCH_RULES, ordinal, stepLine } from './sketch.ts'
 import { colorForPlayer, playerName } from './ui.ts'
@@ -88,7 +88,7 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
     input: (value.kind === 'ink' ? value : { ...value, at: now() }) as SketchInput,
   })
   const drawer = sketch.drawer === playerId
-  const clock = <SketchClock endsAt={sketch.endsAt} now={now()} />
+  const clock = <PhoneClock endsAt={sketch.endsAt} now={now()} />
   const colorOf = (id: string) => colorForPlayer(state, id)
   const guessers = Object.keys(sketch.scores).filter((id) => id !== sketch.drawer)
   const pips = <GotPips key={`${session.matchId}:${sketch.turn}`} guessers={guessers} correct={sketch.correct} nameOf={nameOf} colorOf={colorOf} />

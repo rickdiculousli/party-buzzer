@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { InkStrokeView, SketchCorrect } from '../../shared/protocol.ts'
-import { SketchChat, SketchGot, SketchInk } from '../SketchParts.tsx'
+import { SketchChat, SketchClock, SketchGot, SketchInk, SketchRail } from '../SketchParts.tsx'
 import type { Scenario } from './scenarios.tsx'
 
 const HOUSE: InkStrokeView[] = [
@@ -33,16 +33,36 @@ function useArrivals(lead: boolean, times: number[]): number {
   return n
 }
 
-function Wall({ correct, pulse }: { correct: SketchCorrect[]; pulse: number }) {
+const DRAW_MS = 30_000
+const CLOCK_FROM_MS = 7_500
+
+function useClock(lead: boolean): { endsAt: number; at: number } {
+  const [clock, setClock] = useState(() => ({ endsAt: performance.now() + CLOCK_FROM_MS, at: performance.now() }))
+  useEffect(() => {
+    const endsAt = performance.now() + (lead ? DRAW_MS : CLOCK_FROM_MS)
+    setClock({ endsAt, at: performance.now() })
+    if (lead) return
+    const id = setInterval(() => setClock({ endsAt, at: Math.min(endsAt - 1, performance.now()) }), 50)
+    return () => clearInterval(id)
+  }, [lead])
+  return clock
+}
+
+function Wall({ correct, pulse, clock }: { correct: SketchCorrect[]; pulse: number; clock: { endsAt: number; at: number } }) {
+  const left = Math.max(0, Math.ceil((clock.endsAt - clock.at) / 1000))
   return (
     <div class="board__wall sketch-wall" style={{ height: '36rem', width: '100%', padding: 'var(--s4)' }}>
       <div class="sketch-stage">
-        <div class="sketch-frame">
-          <div class="sketch-head"><p class="sketch-who"><span class="sketch-name" style={{ '--id': colorOf('eve') }}>Eve</span> draws</p></div>
+        <div class="sketch-frame" data-left={Math.min(left, 6)}>
+          <div class="sketch-head">
+            <p class="sketch-who"><span class="sketch-name" style={{ '--id': colorOf('eve') }}>Eve</span> draws</p>
+            <SketchClock endsAt={clock.endsAt} serverTime={clock.at} live />
+          </div>
           <div class="sketch-easel">
             <SketchInk strokes={HOUSE} live={null} />
             {pulse > 0 && <span key={pulse} class="sketch-easel__pulse fx-fade fx-fade--out" aria-hidden="true" />}
           </div>
+          <SketchRail turn={`anim:${clock.endsAt}`} endsAt={clock.endsAt} serverTime={clock.at} now={() => performance.now()} drawMs={DRAW_MS} live />
           <div class="sketch-side">
             <SketchGot correct={correct} guessers={GUESSERS} nameOf={nameOf} colorOf={colorOf} />
             <SketchChat turn="anim" misses={MISSES} nameOf={nameOf} colorOf={colorOf} />
@@ -56,7 +76,11 @@ function Wall({ correct, pulse }: { correct: SketchCorrect[]; pulse: number }) {
 function GotRun({ lead }: { lead: boolean }) {
   const n = useArrivals(lead, GOT_RUN_MS)
   const correct = GUESSERS.slice(0, n).map((player, i) => ({ seq: 10 + i, player, ms: 3_000 + GOT_RUN_MS[i], points: 98 - i * 2 }))
-  return <Wall correct={correct} pulse={n} />
+  return <Wall correct={correct} pulse={n} clock={useClock(true)} />
+}
+
+function LastSeconds({ lead }: { lead: boolean }) {
+  return <Wall correct={[]} pulse={0} clock={useClock(lead)} />
 }
 
 export const SKETCH_SCENARIOS: Scenario[] = [
@@ -72,5 +96,18 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     ],
     sound: 'sketch-got',
     render: (lead) => <GotRun lead={lead} />,
+  },
+  {
+    id: 'sketch-last-seconds',
+    family: 'Sketch',
+    label: 'The last seconds of a drawing',
+    note: 'The clock numeral sits at the right of the head row in cyan and the rail drains under the picture on one linear animation started from the time left. On 5, 4, 3, 2 and 1 the numeral beats (board-beat, as the quiz countdown does), and from 3 the numeral and the rail turn tally. Under reduced motion the rail is set from each frame instead.',
+    subject: '.sketch-clock',
+    dials: [
+      { var: '--count-beat-dur', label: 'Beat', min: 100, max: 1000, step: 10, unit: 'ms' },
+      { var: '--count-beat-amp', label: 'Beat scale', min: 1, max: 1.4, step: 0.01, unit: '' },
+    ],
+    sound: 'tick-last',
+    render: (lead) => <LastSeconds lead={lead} />,
   },
 ]

@@ -321,8 +321,9 @@ try {
           await wait
           await sleep(1800)
           await shot(`t${turn}-waiting-after-got-it`)
-          const left = () => (sk()?.endsAt ?? 0) - eye.now()
-          while (sk()?.turn === turn && sk()?.step === 'drawing' && left() > 6200) await sleep(100)
+          const clock = board.locator('[data-review-id="sketch:clock"]')
+          const shown = async () => Number(await clock.textContent({ timeout: 500 }).catch(() => '')) || 0
+          for (const t0 = performance.now(); performance.now() - t0 < 40_000 && (await shown()) > 6;) await sleep(100)
           await film(`t${turn}-last-seconds-to-reveal`, board, 9000, 300)
           await shot(`t${turn}-reveal-timeup`)
         } else {

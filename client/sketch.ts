@@ -11,6 +11,7 @@ export type SketchView = SketchShared & { matchId: string; tick: number; serverT
 export const MISS_GAP_MS = 120
 export const COMPLETES_MS = 110
 const TICK_FROM = 5
+export const LAST_SECONDS = TICK_FROM
 const LAST_FROM = 3
 const NEAR = 1.03
 const PLACE_RATES = [1, 1.122, 1.335, 1.498, 1.682, 2]

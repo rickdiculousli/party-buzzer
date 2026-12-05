@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { MAX_STROKE_POINTS, quantizePoint, type InkPoint, type InkStrokeView } from '../shared/protocol.ts'
 import { DRAFT_MS, FORCE_MS, draftClear, draftStroke, draftUndo, liveDraft, strokePath, type InkDraft } from './ink.ts'
 import { HoldButton } from './InkParts.tsx'
-import { CHAT_SLIDE_MS, DENSE_FROM, MISS_GAP_MS, chatSlideMs, chatStarts, fmtTime, ordinal, pushChat, secondsLeft, whoLine, wipeCut, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
+import { CHAT_SLIDE_MS, DENSE_FROM, LAST_SECONDS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtTime, ordinal, pushChat, secondsLeft, whoLine, wipeCut, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
 import { play } from './sound.ts'
 import { CountUp, ScoreChange, reduced, useFlip } from './fx.tsx'
 import type { SketchCorrect, SketchMiss } from '../shared/protocol.ts'
@@ -202,6 +202,31 @@ export function SketchGot({ correct, guessers, nameOf, colorOf }: {
   </div>
 }
 
+export function SketchClock({ endsAt, serverTime, live }: { endsAt: number; serverTime: number; live: boolean }) {
+  const left = secondsLeft(endsAt, serverTime)
+  const last = live && left >= 1 && left <= LAST_SECONDS ? left : undefined
+  return <p class="sketch-clock readout" data-left={last} aria-label={live ? `${left} seconds` : undefined} data-review-id="sketch:clock">
+    {live && <span key={last ?? 'calm'} class="sketch-clock__n">{left}</span>}
+  </p>
+}
+
+export function SketchRail({ turn, endsAt, serverTime, now, drawMs, live }: {
+  turn: string
+  endsAt: number
+  serverTime: number
+  now: () => number
+  drawMs: number
+  live: boolean
+}) {
+  const held = useRef({ turn: '', gone: 0 })
+  if (live && held.current.turn !== turn) held.current = { turn, gone: Math.min(0, endsAt - now() - drawMs) }
+  const shown = held.current.turn === turn
+  const k = live ? Math.max(0, Math.min(1, (endsAt - serverTime) / drawMs)) : 0
+  return <span class="sketch-rail" aria-hidden="true">
+    {shown && <span key={turn} class={live ? 'sketch-rail__fill' : 'sketch-rail__fill is-over'} style={{ '--draw': `${drawMs}ms`, '--gone': `${held.current.gone}ms`, '--k': k }} />}
+  </span>
+}
+
 export function useKeyboardLift(ref: { current: HTMLElement | null }) {
   useEffect(() => {
     const vv = window.visualViewport
@@ -313,7 +338,7 @@ export function SketchCanvas({ strokes, author, processed, send, onPass, childre
 const NAMED_PIPS = 6
 const URGENT_FROM = 5
 
-export function SketchClock({ endsAt, now }: { endsAt: number; now: number }) {
+export function PhoneClock({ endsAt, now }: { endsAt: number; now: number }) {
   const left = secondsLeft(endsAt, now)
   return <p class={left > 0 && left <= URGENT_FROM ? 'sketch-clock is-urgent' : 'sketch-clock'} aria-label={`${left} seconds left`}>
     <span class="sketch-clock__n">{left}</span>

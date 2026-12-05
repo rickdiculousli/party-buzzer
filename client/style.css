@@ -3147,13 +3147,26 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   pointer-events: none;
   --fx-dur: 700ms;
 }
-.sketch-easel > .board__countdown {
-  grid-area: 1 / 1;
-  place-self: center;
-  position: relative;
-  inset: auto;
-  z-index: 1;
-  font-size: min(70vh, var(--ink-w) * 0.68);
+.sketch-clock { flex: none; margin: 0 0 0 auto; min-width: 2ch; text-align: right; font: 800 var(--head-h)/1 var(--display); color: var(--cyan); }
+.sketch-clock__n { display: inline-block; }
+.sketch-clock[data-left] > .sketch-clock__n { animation: board-beat var(--count-beat-dur) var(--ease); }
+.sketch-rail { grid-area: rail; position: relative; overflow: hidden; border-radius: var(--r-sm); background: color-mix(in srgb, var(--cyan) 14%, transparent); }
+.sketch-rail__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--cyan);
+  box-shadow: 0 0 1.2vh color-mix(in srgb, var(--cyan) 60%, transparent);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--k));
+  transition: opacity var(--base) var(--ease), background-color var(--base) var(--ease);
+  animation: sketch-drain var(--draw) linear var(--gone);
+}
+@keyframes sketch-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.sketch-rail__fill.is-over { opacity: 0; animation-play-state: paused; }
+.sketch-frame:is([data-left='3'], [data-left='2'], [data-left='1']) .sketch-clock { color: var(--tally); }
+.sketch-frame:is([data-left='3'], [data-left='2'], [data-left='1']) .sketch-rail__fill { background: var(--tally); box-shadow: 0 0 1.2vh color-mix(in srgb, var(--tally) 60%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .sketch-rail__fill { animation: none; }
 }
 .sketch-side { grid-area: side; min-height: 0; container-type: size; display: flex; flex-direction: column; gap: 2.5cqh; }
 .sketch-side > .sketch-chat { flex: 1; min-height: 0; contain: size; mask-image: linear-gradient(transparent, var(--stage) 1.2em); }
