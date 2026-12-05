@@ -10,6 +10,7 @@
   pointer-events: none;
   animation: handover-down var(--handover-out-ms) ease-in-out var(--handover-out-delay) both;
 }
+.handover[data-handover='out'][data-phone] { background: var(--stage); }
 .handover[data-handover='out']:not([data-phone], [data-held])::after {
   content: '';
   position: absolute;
