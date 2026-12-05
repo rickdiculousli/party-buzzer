@@ -2590,13 +2590,13 @@ refusal is boxed or lit.
 Directly below the slot: the other steps (`.desk-also`) with their key caps,
 in a row that keeps its place whether or not it holds a step. While the slab
 is live they are small buttons, cancel and close as ghosts. While the plate
-shows and the row holds a likely next act (Time up, Close picking, Draw two,
-the night's three choices), its steps stand as equal buttons across the row
-at a hand's height, chalk on a paper border, never amber; one the server
-would refuse is dim and answers a click with its reason. A row that holds
-only a way out (Cancel match while a match runs) keeps it the small ghost
-button it is beside the slab, so the wide outlined place means the likely
-next act and is empty during a match. Under the row is the line saying what happens next (`.desk-then`).
+shows, the likely next acts (Time up, Close picking, Draw two, the match the
+scores lead to, the night's three choices) stand as equal buttons across a
+row at a hand's height, chalk on a paper border, never amber; one the server
+would refuse is dim and answers a click with its reason. The ways out and
+aside (Cancel match, Cancel duel, Open a duel, Skip block) stay small plain
+buttons in the row under it, so the wide outlined place means the likely
+next act and is empty during a match. Under the rows is the line saying what happens next (`.desk-then`).
 Undo has one home, the bottom strip: the centre never repeats which step Z
 would take back. A dashed frame is kept for what does nothing: the plate and
 Undo while it is off. Open a duel is a menu in the row once a player is in
@@ -2605,7 +2605,8 @@ over the plate says ending a night is never one stray tap and the three
 choices are the row under it, equal in width and weight, one line each.
 
 The scores beat between two blocks is a wait like the podium: Space is off,
-the plate counts it down (`Scores end in 6 s`), the headline says whose
+the plate counts it down to what the board shows next (`Title card in 6 s`),
+the headline says whose
 scores they are (`Scores after Trivia`), and the step Space will hold next
 stands in the row, where a click or the step's own letter key still takes
 it early: Space is off because Space is the reflex, and a letter is a

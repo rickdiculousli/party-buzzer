@@ -1,5 +1,5 @@
 import { isMinigameId, isPenalty, type HostRow, type MinigameId, type MinigamePhase, type QuestionKind, type State } from './protocol.ts'
-import { scoresOf, scoresStart, scoresStepAt, titleFor, wallOf, type Light, type Moment } from './wall.ts'
+import { momentOf, scoresOf, scoresStart, scoresStepAt, titleFor, wallOf, type Light, type Moment } from './wall.ts'
 import { arrivalPresentation, autoStarts, introductionFor } from './arrival.ts'
 import { eligibleForDuel, readyAsked, refuses } from './legality.ts'
 import { ordinal, setlistSpent } from './recap.ts'
@@ -90,7 +90,10 @@ function clockOf(state: State, m: Moment, wall: ReturnType<typeof wallOf>): Desk
     return mg.phase === 'playing' && mg.endsAt !== undefined ? { until: mg.endsAt, label: 'Match ends' } : null
   }
   const beat = state.scoresBeat
-  if (m === 'block:scores' && beat) return { until: beat.at + scoresStart(beat, 'over'), label: 'Scores end' }
+  if (m === 'block:scores' && beat) {
+    const after = momentOf(state, { open: true, settled: true, retired: isPenalty(state.round.award), scoresStep: 'over' })
+    return { until: beat.at + scoresStart(beat, 'over'), label: words(state, after)[0] }
+  }
   const r = state.round
   if (r.judge?.until !== undefined) return { until: r.judge.until, label: 'The box calls Wrong' }
   if (m === 'buzz:arming') return { until: r.armedAt, label: 'Buzzers open' }

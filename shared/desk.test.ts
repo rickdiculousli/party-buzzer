@@ -173,20 +173,22 @@ test('desk: a title card is named on a block at rest and in a waiting match, and
   assert.deepEqual(band(s), { label: 'Tug of war', sub: 'Title card' })
 })
 
-test('desk: the scores beat is a wait named by its headline with its end as the one clock, and Space holds the next step once it has run out', () => {
+test('desk: the scores beat is a wait named by its headline whose clock names what the board shows at zero, and Space holds the next step once it has run out', () => {
   const s = room()
   s.setlist = { blocks: [{ game: 'trivia', options: {}, count: 2 }, { game: 'tug', options: {}, count: 1 }], at: 1, done: 0 }
   s.scores.a = 200
   s.scoresBeat = { id: 'beat', at: 10_000, game: 'trivia', gains: { a: 200 }, winners: [] }
   const end = 10_000 + scoresLeft(s.scoresBeat, 10_000)
   const card = (at: number) => deskNowOf(s, goOf(s, { open: true, now: at }), deskBoardOf(s, true, at), at)
-  assert.deepEqual([deskBoardOf(s, true, 10_500).label, deskBoardOf(s, true, 10_500).clock], ['Scores', { until: end, label: 'Scores end' }])
+  assert.deepEqual([deskBoardOf(s, true, 10_500).label, deskBoardOf(s, true, 10_500).clock], ['Scores', { until: end, label: 'Title card' }])
   assert.deepEqual([card(10_500).eyebrow, card(10_500).headline, card(10_500).then], ['Now · the scores are up', 'Scores after Trivia', ''], 'the rail already names the block that follows')
   const during = goOf(s, { open: true, now: 10_500 })
   assert.deepEqual([during.primary, during.also.map((step) => step.id)], [undefined, ['openMatch', 'skipBlock']], 'the next step waits in the row, so a stray Space cannot cut the scores')
   assert.equal(goOf(s, { open: true, now: end }).primary?.id, 'openMatch')
   assert.deepEqual([deskBoardOf(s, true, end).label, deskBoardOf(s, true, end).clock], ['Title card', null])
   assert.equal(card(end).eyebrow, 'Now · the title card is up')
+  s.setlist = undefined
+  assert.equal(deskBoardOf(s, true, 10_500).clock?.label, 'Standings', 'after a match opened by hand the standings come back')
 })
 
 test('desk now: under autoplay a waiting match says whether the box or Space starts it', () => {

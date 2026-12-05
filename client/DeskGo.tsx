@@ -78,6 +78,7 @@ function Menu({ label, steps, send, refuse }: { label: string; steps: Go[]; send
 }
 
 const QUIET = ['cancelDuel', 'closeMatch', 'cancelMatch']
+const aside = (step: Go) => !!step.menu || step.id === 'skipBlock' || QUIET.includes(step.id)
 
 function Step({ step, moves, send, refuse, weighty }: { step: Go; moves: Moves; send: (m: GoSend) => void; refuse: (why: string) => void; weighty: boolean }) {
   const cls = !weighty && QUIET.includes(step.id) ? 'btn btn--ghost is-quiet' : 'btn'
@@ -110,7 +111,8 @@ export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostF
   const refusal = go?.refusal
   const weighty = !offline && (!go || !!refusal)
   const counting = weighty && !go && !!clock
-  const wide = weighty && also.some((s) => !QUIET.includes(s.id))
+  const lead = weighty ? also.filter((s) => !aside(s)) : []
+  const rest = also.filter((s) => !lead.includes(s))
   const shout = weighty && !counting ? null : said?.text ? said : null
   const line = offline ? ''
     : shout ? shout.text : refusal ? '' : asleep && go ? 'Asleep for 0.6 s, so a double tap cannot skip this.' : noBoard ? 'No board open yet: phones join from the QR it shows.' : card.then
@@ -139,11 +141,18 @@ export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostF
         </div>
       )}
       {!offline && (
-        <div class={wide ? 'desk-also is-weighty' : 'desk-also'} data-desk="also">
-          {also.map((s, i) => !s.menu
-            ? <Step key={s.id} step={s} moves={moves} send={send} refuse={refuse} weighty={wide} />
-            : also.findIndex((x) => x.menu === s.menu) === i && <Menu key={s.menu} label={s.menu} steps={also.filter((x) => x.menu === s.menu)} send={send} refuse={refuse} />)}
-        </div>
+        <>
+          {lead.length > 0 && (
+            <div class="desk-also is-weighty" data-desk="lead">
+              {lead.map((s) => <Step key={s.id} step={s} moves={moves} send={send} refuse={refuse} weighty />)}
+            </div>
+          )}
+          <div class="desk-also" data-desk="also">
+            {rest.map((s, i) => !s.menu
+              ? <Step key={s.id} step={s} moves={moves} send={send} refuse={refuse} weighty={false} />
+              : rest.findIndex((x) => x.menu === s.menu) === i && <Menu key={s.menu} label={s.menu} steps={rest.filter((x) => x.menu === s.menu)} send={send} refuse={refuse} />)}
+          </div>
+        </>
       )}
       <p key={shout?.n} class={shout ? 'desk-then desk-said fx-flash' : 'desk-then'} role={shout ? 'status' : undefined} data-desk="then">{line}</p>
     </section>

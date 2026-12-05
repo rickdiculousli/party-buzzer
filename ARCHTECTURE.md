@@ -599,8 +599,9 @@ their own:
   clock's `label` is subject and verb for what happens at zero, so the desk
   can print it before "in 11 s": `Match starts`, `Match ends`, `Buzzers
   open`, `Buzzers close`, `Picking closes`, `Guessing closes`, `The box calls
-  Wrong` (the answer window), `Scores end` (the scores beat, from
-  `scoresStart`). A game's `role: 'clock'` status line follows
+  Wrong` (the answer window), and for the scores beat (its end from
+  `scoresStart`) the band label of the moment the board shows after it,
+  `Title card` or `Standings`. A game's `role: 'clock'` status line follows
   the same form (`Turn ends`) and wins over the match's own
   end. A waiting match is labelled `Title card`, as a block's title card at
   rest is. While a player has the floor the label is that player's name, as the
