@@ -187,7 +187,7 @@ const TIME: Script = {
     { at: { x: 560, y: 780 }, hull: -0.4, turret: { x: 1040, y: 620 }, score: 120 },
     { at: { x: 1400, y: 300 }, hull: 2.4, hp: 30, score: 90 },
   ],
-  acts: [steer(0, 1, { x: 900, y: 700 }), steer(0, 2, { x: 1200, y: 200 }), ...cannon(2150, 0, 2), ...cannon(2450, 1, { x: 1040, y: 620 })],
+  acts: [steer(0, 1, { x: 900, y: 700 }), ...cannon(2150, 0, 2), ...cannon(2450, 1, { x: 1560, y: 830 })],
 }
 
 const board = (id: string, label: string, script: Script, note: string): Scenario => ({

@@ -369,7 +369,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
   fx.current = fx.current.filter((f) => t - f.at < DWELL[f.kind])
   const scorches = fx.current.filter((f) => f.kind === 'scorch').slice(-SCORCHES_MAX)
 
-  if (session.phase === 'results') return (
+  if (session.phase === 'results' && lines.current.length === 0) return (
     <main class="bow-board tank-board">
       <header class="bow-board__header">
         <MatchClock session={session} now={now} />
@@ -385,7 +385,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
   )
 
   const crews = session.crews ?? board?.tanks.map((tank) => tank.crew) ?? []
-  const out = session.phase === 'playing' && !!session.endsAt && now() >= session.endsAt
+  const out = session.phase !== 'countdown' && !!session.endsAt && now() >= session.endsAt
   const flying = (crew: string) => lines.current.some((line) => line.crew === crew && !line.landed)
   const leaders = new Set([...tankLeaders(board?.tanks ?? [])].filter((crew) => !flying(crew) || lit.current.has(crew)))
   lit.current = leaders
