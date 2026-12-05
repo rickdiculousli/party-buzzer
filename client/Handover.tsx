@@ -55,6 +55,7 @@ export function Handover({ side, id = '', phone = false, still = false, children
   useLayoutEffect(() => {
     const now = leaving.current
     if (!now || phone || now.hole !== undefined || !outEl.current) return
+    for (const old of outEl.current.querySelectorAll('[data-handover-held]')) old.removeAttribute('data-handover-held')
     const headline = headlineOf(outEl.current)
     const box = headline?.getBoundingClientRect()
     headline?.setAttribute('data-handover-held', '')

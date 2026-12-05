@@ -2002,9 +2002,9 @@ Parts, for `--only`:
   screencast on the board and one phone: frames
   `07-sketch-open/board.p00242.jpg` (`p` is milliseconds after the host's
   action was sent, `m` before it) and a sheet `07-sketch-open.board.cast.png`.
-  A frame's time is the browser's paint time. Frames are kept at least 45 ms
-  apart, so a shorter gap is thinning; a longer one is a gap in what was
-  painted. The phone is cut after the Tug of war and restored at the end.
+  A frame's time is the browser's paint time. A frame is kept only 45 ms or
+  more after the last kept one, so a gap under about 90 ms can be thinning;
+  a longer one is a gap in what was painted. The phone is cut after the Tug of war and restored at the end.
 
 The lobby is always shot. Unlike the tour, `--only` chooses what plays. It
 exits 1 if any page logged an error. Like the tour, it shows order and rough
