@@ -666,6 +666,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
 
   const { round } = state
   const w = wall!
+  const staged = !!w.title || (!!w.scores && scoresStep !== 'over')
   const heroId = w.hero && (round.order.find((b) => b.name === w.hero!.name)?.playerId ?? state.players.find((p) => p.name === w.hero!.name)?.id)
   const heroColor = heroId ? colorForPlayer(state, heroId) : undefined
   const armed = round.phase === 'ARMED' || round.phase === 'COLLECTING'
@@ -699,10 +700,12 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         <div class="board__status" data-review-id="board:status">
           {open && <span class="chip chip--open">Open</span>}
           {armed && !open && <span class="chip chip--armed">Standing by</span>}
-          <span class="chip">
-            {here === total ? here : `${here} of ${total}`} {(here === total ? here : total) === 1 ? 'player' : 'players'}
-          </span>
-          {setlistLabel && !w.title && !(w.scores && scoresStep !== 'over') && (
+          {!staged && (
+            <span class="chip">
+              {here === total ? here : `${here} of ${total}`} {(here === total ? here : total) === 1 ? 'player' : 'players'}
+            </span>
+          )}
+          {setlistLabel && !staged && (
             <span key={state.setlist?.at} class="chip chip--setlist fx-flip" data-review-id="board:setlist">
               {setlistLabel}
             </span>

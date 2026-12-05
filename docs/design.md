@@ -1201,7 +1201,9 @@ board's sidebar is off screen, as at the finale, and the rows sit on the
 wall's centre axis under the beams; it comes back already at the new scores,
 fading in with the next title card's cast, after that card's name has landed.
 The corner's block chip is hidden for the beat, so the wall never names the
-next block before its title card does.
+next block before its title card does. The corner's players chip is hidden on
+a title card and for the beat: the cast and the rows already say who is in
+(§1, "One fact, one home").
 Up to six rows stand in one column; seven to twelve in two, filled top to
 bottom. A row is a `.row`: the shared place, the name in Big Shoulders over
 its identity bar, the score as a readout. Gain chips share one x and scores
