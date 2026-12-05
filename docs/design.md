@@ -2304,7 +2304,7 @@ phones, the light and the reader's dwell all read:
    after the last name ("+400" for one, "+400 each" for several, the
    tungsten "Nobody got it" for none), then, 480 ms after the stamp however many
    names there were, the rest: each wrong option somebody
-   picked, by its text without its letter ("Mercury: Sam, Bo"), with who picked it, then "No pick" and who did not. Then the frame
+   picked, by its text without its letter ("Mercury: Sam, Bo"), with who picked it, then "No pick" and who did not, in the stepped-back question's chalk at `--aside-opacity`, so it reads below the question. Then the frame
    holds still.
 
 The call hangs from the top of the grid's place (`.board__choices > .call`),

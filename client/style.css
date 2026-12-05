@@ -1094,6 +1094,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .board__choices .call .call__tag::before { animation: choice-tag-box var(--travel-dur) var(--rate-even) var(--call-at) backwards; }
 @keyframes choice-tag { from { transform: translate(var(--tag-x, 0px), var(--tag-y, 0px)) scale(var(--tag-s, 1)); } }
 @keyframes choice-tag-box { from { transform: scale(var(--tag-bx, 1), var(--tag-by, 1)); border-radius: var(--tag-r, var(--r-sm)); } }
+.board__wall.is-called .call__rest { opacity: var(--aside-opacity); }
 .board__wall.is-called .board__question {
   opacity: var(--aside-opacity);
   scale: var(--aside-scale);
