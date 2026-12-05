@@ -413,6 +413,7 @@ try {
     kick('Nia')
     kick('Zed')
     act({ a: 'setSetlist', blocks: [
+      trivia(1),
       { game: 'tug', options: { durationSec: 10, value: 700 }, count: 1 },
       { game: 'sketch', options: { drawSec: 30, drawers: 1 }, count: 1 },
       { game: 'poker', options: { stack: 100, bigBlind: 20, levelMin: 1, shotSec: 5 }, count: 1 },
@@ -454,10 +455,23 @@ try {
         }
       },
     }
-    for (const game of ['tug', 'sketch', 'poker'] as const) {
+    const enter = async () => {
       await sleep(600)
       const arrival = host.state()!.arrival
       if (arrival?.kind === 'introduction') act({ a: 'closeArrival', arrivalId: arrival.id })
+    }
+    await enter()
+    act({ a: 'arm' })
+    await opened()
+    press('Ada', 300)
+    await until((s) => s.round.phase === 'LOCKED')
+    act({ a: 'correct' })
+    await sleep(1800)
+    await shot('quiz-before-match', B, R)
+    act({ a: 'next' })
+    await sleep(6000)
+    for (const game of ['tug', 'sketch', 'poker'] as const) {
+      await enter()
       const block = host.state()!.setlist!.blocks.find((b) => b.game === game)!
       act({ a: 'prepareMinigame', id: game, options: block.options })
       await until((s) => s.minigame?.id === game && s.minigame.phase === 'ready')
@@ -471,6 +485,13 @@ try {
       await cast(`${game}-close`, 400, 4200, () => act({ a: 'closeMinigame' }), ...seen)
       if (game === 'tug') rick.cut()
     }
+    await sleep(6000)
+    await shot('quiz-title-after-match', B)
+    await enter()
+    act({ a: 'arm' })
+    await opened()
+    await sleep(600)
+    await shot('quiz-after-match', B)
   }
 
   if (want('doors')) {
