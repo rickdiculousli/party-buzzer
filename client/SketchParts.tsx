@@ -42,13 +42,10 @@ export function useSketchCues(frame: SketchView | null, who: string | null) {
   }, [frame, who])
 }
 
-export function Blanks({ text, word, class: cls = '' }: { text: string; word?: string; class?: string }) {
-  const letters = word ? [...word] : []
-  return <p class={`sketch-blanks ${cls}`} aria-label={word ?? `${text.split('_').length - 1} letters hidden`}>
+export function Blanks({ text, class: cls = '' }: { text: string; class?: string }) {
+  return <p class={`sketch-blanks ${cls}`} aria-label={`${text.split('_').length - 1} letters hidden`}>
     {wordSpans(text).map(({ from, chars }) => <span key={from} class="sketch-blanks__word">
-      {chars.map((ch, j) => ch === '_' && letters[from + j]
-        ? <span key={j} class="sketch-blanks__slot is-filled"><span key={letters[from + j]} class="sketch-blanks__letter fx-pop">{letters[from + j]}</span></span>
-        : <span key={j} class="sketch-blanks__slot">{ch === '_' ? '' : ch}</span>)}
+      {chars.map((ch, j) => <span key={j} class="sketch-blanks__slot">{ch === '_' ? '' : ch}</span>)}
     </span>)}
   </p>
 }

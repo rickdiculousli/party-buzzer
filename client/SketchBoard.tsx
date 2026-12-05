@@ -95,7 +95,7 @@ export function SketchBoard({ state, frame, now, join }: MinigameBoardProps) {
           <div class={sketch.word ? `sketch-frame is-${tone}${late ? ' is-late' : ''}` : resting ? 'sketch-frame is-rest' : 'sketch-frame'} data-left={sketch.step === 'drawing' ? Math.min(secondsLeft(sketch.endsAt, sketch.serverTime), 6) : undefined}>
             <div class="sketch-head">
               <p class="sketch-who">{drawer} {sketch.word ? 'drew' : 'draws'}</p>
-              <Blanks text={sketch.blanks} word={sketch.word ?? undefined} />
+              {!sketch.word && <Blanks text={sketch.blanks} />}
               <SketchClock endsAt={sketch.endsAt} serverTime={sketch.serverTime} live={sketch.step === 'drawing'} />
             </div>
             <div class="sketch-easel" data-review-id="sketch:easel" style={{ '--id': colorForPlayer(state, sketch.drawer) }}>

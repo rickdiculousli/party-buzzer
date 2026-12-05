@@ -62,7 +62,7 @@ function Wall({ correct, pulse, clock, reveal, guessers = GUESSERS }: { correct:
         <div class={reveal ? `sketch-frame is-${reveal}` : 'sketch-frame'} data-left={reveal ? undefined : Math.min(left, 6)}>
           <div class="sketch-head">
             <p class="sketch-who">{drawer} {reveal ? 'drew' : 'draws'}</p>
-            <Blanks text={BLANKS} word={reveal && WORD} />
+            {!reveal && <Blanks text={BLANKS} />}
             <SketchClock endsAt={clock.endsAt} serverTime={clock.at} live={!reveal} />
           </div>
           <div class="sketch-easel">
@@ -181,7 +181,7 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     render: (lead) => <LastSeconds lead={lead} />,
   },
   ...([
-    ['won', 'somebody got it', 'The word slams in brass under its stamp ("3 got it") on a solid band across the foot of the picture, edged in brass like the easel; about 400 ms later the drawer\'s plate stamps into the rail under the guessers\' plates, those who missed are one dim line, and once the slam has settled (--sketch-fill-at) the head row\'s blanks fill with the letters in chalk.'],
+    ['won', 'somebody got it', 'The word slams in brass under its stamp ("3 got it") on a solid band across the foot of the picture, edged in brass like the easel; about 400 ms later the drawer\'s plate stamps into the rail under the guessers\' plates, those who missed are one dim line, and the head row\'s blanks clear so the band states the word once.'],
     ['none', 'nobody got it', 'No gold anywhere: the word in plain chalk on its band, a red "Nobody got it" stamp, a red easel border and band edge, and everyone named as missed.'],
     ['pass', 'the drawer passed', 'No gold and no red: the word in plain chalk under a dim "Eve passed" line.'],
   ] as const).map(([tone, label, note]): Scenario => ({
@@ -189,11 +189,10 @@ export const SKETCH_SCENARIOS: Scenario[] = [
     family: 'Sketch',
     label: `Reveal: ${label}`,
     note: `${note} The picture keeps its place and size.`,
-    subject: '.sketch-call, .sketch-blanks, .sketch-plate.is-drawer',
+    subject: '.sketch-call, .sketch-plate.is-drawer',
     dials: [
       { var: '--slam-dur', label: 'Slam', min: 60, max: 800, step: 10, unit: 'ms' },
       { var: '--strike-dur', label: 'Strike', min: 80, max: 900, step: 10, unit: 'ms' },
-      { var: '--sketch-fill-at', label: 'Blanks fill at', min: 0, max: 1500, step: 10, unit: 'ms' },
     ],
     sound: tone === 'won' ? 'sketch-timeup' : tone === 'none' ? 'sketch-timeup' : 'sketch-pass',
     render: (lead) => <Reveal lead={lead} tone={tone} />,

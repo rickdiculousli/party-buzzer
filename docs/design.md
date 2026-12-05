@@ -1327,9 +1327,8 @@ on top, the chat under it, the small join code at the foot.
   shrinks to 66% from the canvas's top edge (`.sketch-ink__art`), so the whole
   picture stands above its word, and the spent clock rail is hidden. One thing
   first:
-  the head row's blanks keep their underlines and each letter pops in at 60%
-  chalk and regular weight only after the slam has settled
-  (`--sketch-fill-at`), so the band's word is the one bright copy. When the last right
+  the head row's blanks clear at the reveal, so the band states the word once
+  (§1, "One fact, one home"). When the last right
   guess arrives in the same frame as the reveal, its plate stamps first and
   the band waits one stamp and a beat (`.is-late`, `--sketch-late`). Tone
   follows the outcome. Somebody got it: brass word,
