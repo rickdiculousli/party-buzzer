@@ -2917,7 +2917,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .board--match > .ink-board { background: none; }
 .ink-board > .ink-head, .ink-board > .ink-pad--sets { transition: opacity var(--fx-fade-dur) var(--ease); }
 .ink-board.is-over > .ink-head { visibility: hidden; }
-.ink-board.is-over > .ink-pad--sets { opacity: 0.3; }
+.ink-board.is-over > .ink-pad--sets { opacity: 0.2; }
 .ink-set { --glow: var(--team); position: relative; }
 .ink-set.is-miss { --glow: var(--tally); }
 .ink-set::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
@@ -2971,13 +2971,14 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-win {
   --ink-win-beat: 400ms; --ink-win-letter: 120ms; --ink-win-name: 160ms;
   --ink-team-at: calc(var(--ink-win-beat) + var(--n, 0) * var(--ink-win-letter) + var(--fx-cascade-dur));
-  position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: var(--s4); padding: var(--s6);
+  position: absolute; inset: 0; z-index: 3; isolation: isolate; container-type: size; display: grid; place-content: center; justify-items: center; gap: var(--s4); padding: var(--s6);
   text-align: center;
 }
+.ink-win::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 40% 45% at 50% 50%, color-mix(in srgb, var(--stage) 85%, transparent), transparent); }
 .ink-win--sun { --team: var(--team-sun); }
 .ink-win--moon { --team: var(--team-moon); }
 .ink-win__word {
-  margin: 0; font: 900 min(var(--t-hero), calc(150vw / var(--n, 6)))/0.85 var(--display); text-transform: uppercase; letter-spacing: 0.04em;
+  margin: 0; font: 900 min(var(--t-hero), calc((100cqw - 2 * var(--aside) - 2 * var(--s8)) / (var(--n, 6) * 0.62)))/0.85 var(--display); text-transform: uppercase; letter-spacing: 0.04em;
   color: var(--brass); text-shadow: 0 0 1.5rem color-mix(in srgb, var(--brass) 45%, transparent);
 }
 .ink-win--none .ink-win__word { color: var(--chalk); text-shadow: none; }
