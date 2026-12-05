@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { PokerStress } from './PokerStress.tsx'
+import { POKER_SCENES } from './poker-scenes.tsx'
 import { TugReplay } from './TugReplay.tsx'
 import { COLLECT_MS, QUIZ_REACT_LABEL } from '../../shared/protocol.ts'
 import { bedIntensity, startBed, stopBed, type Bed, type Cue } from '../sound.ts'
@@ -1003,6 +1004,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'poker-phone-stress', label: 'Phone gesture stress', family: 'Poker', subject: '.poker-stress__surface', dials: [],
     note: 'Real phone: peek, flick and countdown. Synthetic frames only; the room is untouched.',
     render: (lead) => <PokerStress lead={lead} surface="phone" /> },
+  ...POKER_SCENES,
   { id: 'tug-rope', label: 'Tug of war rope', family: 'Minigames', subject: '.tug-board', dials: [], tune: ['stamp', 'leader', 'award'],
     note: 'A scripted match on the real board and world: even, Blue surges, Red claws back, Blue drags it past the mark. The board fires its own cues. Retrigger to replay.',
     render: (lead) => <TugReplay lead={lead} /> },

@@ -221,3 +221,6 @@
 
 .harness-tug { width: 100%; aspect-ratio: 16 / 9; max-height: 100%; margin: auto; }
 .harness-tug .tug-board { height: 100%; }
+
+.board.poker-scene { width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: 100%; margin: auto; }
+.poker-scene > .board { height: 100%; }
