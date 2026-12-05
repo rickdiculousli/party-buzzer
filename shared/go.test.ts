@@ -26,6 +26,17 @@ const match = (phase: 'ready' | 'countdown' | 'playing' | 'results', id: 'ink' |
   s.minigame = { id, matchId: 'm', phase, options: { durationSec: 30, seed: 1 }, participants: [], lobby: { teams: {}, volunteers: [], ready: [] } }
 }
 
+test('the go on an introduction names what the press does: the first question, the match the box then opens, or the introduction\'s end', () => {
+  const label = (game: string, autoplay: boolean) => {
+    const s = room()
+    s.setlist = { blocks: [block(game)], at: 0, done: 0 }
+    s.arrival = { kind: 'introduction', id: 'i', blockAt: 0, blockKey: 'k' }
+    s.autoplay = { ...s.autoplay, on: autoplay }
+    return goOf(s, { open: true }).primary?.label
+  }
+  assert.deepEqual([label('trivia', false), label('tug', true), label('tug', false), label('poker', true)], ['Question 1', 'Open match', 'End introduction', 'End introduction'])
+})
+
 type Want = { primary?: string; wait: boolean; also: string[]; refusal?: string; closed?: true }
 const ROWS: [string, (s: State) => void, Want][] = [
   ['first run', empty, { primary: 'openLobby', wait: false, also: [] }],

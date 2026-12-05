@@ -87,6 +87,11 @@ export function autoPrepares(state: State, block: SetlistBlock): boolean {
   return state.autoplay.on && isMinigameId(block.game) && block.game !== 'poker'
 }
 
+export function autoStarts(state: State): boolean {
+  const session = state.minigame
+  return state.autoplay.on && session?.phase === 'ready' && session.matchId === state.autoMatch
+}
+
 function blockDetail(state: State, block: SetlistBlock): string | undefined {
   if (isMinigameId(block.game)) return autoPrepares(state, block) && !state.minigame ? 'Tap Ready when the match opens' : undefined
   const parts = [`${block.count} ${block.count === 1 ? 'question' : 'questions'}`]
@@ -124,7 +129,7 @@ export function titleWaits(state: State, blockAt: number | null, blocking: boole
   const minigame = !!block && isMinigameId(block.game)
   const ready = state.minigame?.phase === 'ready' ? state.minigame : undefined
   if (ready?.checkpoint) return `Waiting for the host to resume from ${ready.checkpoint.label}`
-  if (ready) return block?.game === ready.id && autoPrepares(state, block) ? 'Starts when everyone is ready' : 'Waiting for the host to start'
+  if (ready) return autoStarts(state) ? 'Starts when everyone is ready' : 'Waiting for the host to start'
   const itself = blocking ? state.autoplay.on && blockAt !== null && blockAt > 0 : !!block && (minigame ? autoPrepares(state, block) : state.autoplay.on && !!block.pack)
   if (itself) return 'Starting in a moment'
   return minigame && !blocking ? 'Waiting for the host to open the match' : 'Waiting for the host'
