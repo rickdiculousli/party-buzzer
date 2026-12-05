@@ -1,3 +1,5 @@
+import type { MinigameResult, TankCrew } from '../shared/protocol.ts'
+
 const COLS = 160
 const CELL = 10
 const RING = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]] as const
@@ -24,4 +26,18 @@ export function coverOutline(cells: Uint8Array): string {
     }
   }
   return d
+}
+
+export function tankLeader(tanks: { id: string; score: number }[]): string | null {
+  const [first, second] = [...tanks].sort((a, b) => b.score - a.score)
+  return first && first.score > 0 && first.score !== second?.score ? first.id : null
+}
+
+export function crewStandings(crews: TankCrew[] | undefined, results: MinigameResult[]): { crew: TankCrew; points: number; place: number }[] {
+  const units = crews ?? results.map((r) => ({ id: r.playerId, driver: r.playerId, gunner: r.playerId }))
+  const rows = units
+    .map((crew) => ({ crew, points: results.find((r) => r.playerId === crew.driver || r.playerId === crew.gunner)?.points }))
+    .filter((row): row is { crew: TankCrew; points: number } => row.points !== undefined)
+    .sort((a, b) => b.points - a.points)
+  return rows.map((row) => ({ ...row, place: 1 + rows.filter((other) => other.points > row.points).length }))
 }

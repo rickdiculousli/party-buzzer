@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { coverOutline } from './tank-board.ts'
+import { coverOutline, crewStandings, tankLeader } from './tank-board.ts'
 
 function polygons(d: string): [number, number][][] {
   const out: [number, number][][] = []
@@ -49,4 +49,28 @@ test('the cover outline holds every solid cell and leaves every empty one, cutti
     const [nx, ny] = shape[(i + 1) % shape.length]
     return nx !== x && ny !== y
   })))
+})
+
+test('the leader is the one crew strictly ahead with points; a tie or a scoreless field has none', () => {
+  const tanks = (...scores: number[]) => scores.map((score, i) => ({ id: `t${i}`, score }))
+  assert.equal(tankLeader(tanks(150, 300, 100)), 't1')
+  assert.equal(tankLeader(tanks(300, 300, 100)), null)
+  assert.equal(tankLeader(tanks(0, 0)), null)
+  assert.equal(tankLeader(tanks(40)), 't0')
+  assert.equal(tankLeader([]), null)
+})
+
+test('standings are one row per crew, in points order, equal points sharing a place', () => {
+  const crews = [
+    { id: 'c0', driver: 'a', gunner: 'b' },
+    { id: 'c1', driver: 'c', gunner: 'd' },
+    { id: 'c2', driver: 'e', gunner: 'e' },
+    { id: 'c3', driver: 'f', gunner: 'g' },
+  ]
+  const results = [['a', 300], ['b', 300], ['c', 450], ['d', 450], ['e', 300], ['f', 0], ['g', 0]]
+    .map(([playerId, points]) => ({ playerId: playerId as string, points: points as number, shots: 0 }))
+  assert.deepEqual(crewStandings(crews, results).map((row) => [row.crew.id, row.points, row.place]), [
+    ['c1', 450, 1], ['c0', 300, 2], ['c2', 300, 2], ['c3', 0, 4],
+  ])
+  assert.deepEqual(crewStandings(undefined, results.slice(0, 2)).map((row) => [row.crew.driver, row.place]), [['a', 1], ['b', 1]])
 })

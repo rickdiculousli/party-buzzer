@@ -1,13 +1,14 @@
 import './tank-board.css'
 import type { ComponentChildren } from 'preact'
 import { useRef } from 'preact/hooks'
-import type { MinigameFrame, TankFrameTank } from '../shared/protocol.ts'
+import type { MinigameFrame, State, TankCrew, TankFrameTank } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
 import { MatchClock, MatchCount } from './MatchClock.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { nearestAngleDegrees } from './tank-control.ts'
-import { coverOutline } from './tank-board.ts'
+import { coverOutline, tankLeader } from './tank-board.ts'
+import { useDelta } from './fx.tsx'
 import { colorForPlayer, playerName } from './ui.ts'
 
 type TankBoardFrame = Extract<MinigameFrame, { role: 'board'; id: 'tank' }>
@@ -67,6 +68,30 @@ function Tank({ tank, angles, driver, gunner }: { tank: TankFrameTank; angles: A
       <g transform="translate(3 5)" class="tank-model is-shadow"><Model hull={angles.hull} turret={angles.turret} /></g>
       <g class={tank.dead ? 'tank-model is-wreck' : 'tank-model'}><Model hull={angles.hull} turret={angles.turret} aim={!tank.dead} /></g>
     </g>
+  )
+}
+
+function Names({ state, crew }: { state: State; crew: TankCrew }) {
+  const name = (id: string) => <span class="tank-names__name" style={{ '--id': colorForPlayer(state, id) }}>{playerName(state, id)}</span>
+  return (
+    <span class="tank-names">
+      {name(crew.driver)}
+      {crew.gunner !== crew.driver && <><span class="tank-names__and">&amp;</span>{name(crew.gunner)}</>}
+    </span>
+  )
+}
+
+function Plate({ state, crew, tank, leader }: { state: State; crew: TankCrew; tank?: TankFrameTank; leader: boolean }) {
+  const score = tank?.score ?? 0
+  const d = useDelta(score)
+  return (
+    <div
+      class={`tank-plate${leader ? ' is-leader' : ''}${tank?.dead ? ' is-wreck' : ''}`}
+      style={{ '--driver': colorForPlayer(state, crew.driver), '--gunner': colorForPlayer(state, crew.gunner) }}
+    >
+      <Names state={state} crew={crew} />
+      <span key={d.n} class={d.n ? 'tank-plate__score is-lit' : 'tank-plate__score'}>{score}</span>
+    </div>
   )
 }
 
@@ -138,10 +163,17 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
     </main>
   )
 
+  const crews = session.crews ?? board?.tanks.map((tank) => tank.crew) ?? []
+  const leader = board ? tankLeader(board.tanks) : null
   return (
     <main class="bow-board tank-board">
-      <header class="bow-board__header">
+      <header class="bow-board__header tank-board__header">
         <strong>Tank battle</strong>
+        <div class="tank-rail">
+          {crews.map((crew) => (
+            <Plate key={crew.id} state={state} crew={crew} tank={board?.tanks.find((t) => t.id === crew.id)} leader={crew.id === leader} />
+          ))}
+        </div>
         <MatchClock session={session} now={now} />
       </header>
       <div class="tank-board__field">

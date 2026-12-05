@@ -69,3 +69,32 @@
 .tank-blast__core { stop-color: var(--hot); stop-opacity: 0.85; }
 .tank-blast__mid { stop-color: var(--tungsten); stop-opacity: 0.4; }
 .tank-blast__end { stop-color: var(--tungsten); stop-opacity: 0; }
+
+.tank-board__header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; column-gap: var(--s6); }
+.tank-rail { position: relative; z-index: 1; align-self: end; min-width: 0; display: flex; justify-content: center; gap: var(--s3); margin-bottom: -0.15rem; }
+.tank-plate {
+  flex: 0 1 15rem;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.15em;
+  padding: calc(0.3rem + var(--s1)) var(--s2) var(--s1);
+  border: 1px solid color-mix(in oklab, var(--brass) 45%, transparent);
+  border-radius: var(--r-sm);
+  background: linear-gradient(90deg, var(--driver) 50%, var(--gunner) 50%) top / 100% 0.3rem no-repeat, var(--panel);
+  transition: opacity var(--base) var(--ease), background var(--base) var(--ease), box-shadow var(--base) var(--ease), border-color var(--base) var(--ease);
+}
+.tank-plate.is-leader {
+  border-color: var(--brass-lit);
+  background: linear-gradient(90deg, var(--driver) 50%, var(--gunner) 50%) top / 100% 0.3rem no-repeat, color-mix(in oklab, var(--driver) 34%, var(--panel));
+  box-shadow: 0 0 1.4rem color-mix(in oklab, var(--driver) 45%, transparent), inset 0 0 0 1px color-mix(in oklab, var(--brass-lit) 50%, transparent);
+}
+.tank-plate.is-wreck { opacity: 0.5; }
+.tank-names { max-width: 100%; display: flex; gap: 0.3em; font: 800 clamp(0.9rem, 1.15vw, 1.35rem)/1 var(--display); text-transform: uppercase; white-space: nowrap; }
+.tank-names__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--id); }
+.tank-names__and { flex: none; color: var(--dim); }
+.tank-plate.is-leader :is(.tank-names__name, .tank-names__and) { color: var(--chalk); }
+.tank-plate__score { font: 800 clamp(1.5rem, 2.1vw, 2.4rem)/1 var(--display); color: color-mix(in oklab, var(--chalk) 62%, var(--stage)); font-variant-numeric: tabular-nums; }
+.tank-plate.is-leader .tank-plate__score { color: var(--chalk); }
+.tank-plate__score.is-lit { animation: tank-plate-lit 300ms linear; }
+@keyframes tank-plate-lit { from, 60% { color: var(--brass-lit); } }
