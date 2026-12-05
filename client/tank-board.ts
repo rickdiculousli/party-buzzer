@@ -1,4 +1,5 @@
 import type { MinigameResult, TankCrew } from '../shared/protocol.ts'
+import { placed } from '../shared/scoring.ts'
 
 type Point = { x: number; y: number }
 
@@ -76,6 +77,5 @@ export function crewStandings(crews: TankCrew[] | undefined, results: MinigameRe
     .map((crew) => ({ crew, points: results.find((r) => r.playerId === crew.driver || r.playerId === crew.gunner)?.points }))
     .filter((row): row is { crew: TankCrew; points: number } => row.points !== undefined)
     .sort((a, b) => b.points - a.points)
-  const scored = rows.some((row) => row.points > 0)
-  return rows.map((row) => ({ ...row, place: scored ? 1 + rows.filter((other) => other.points > row.points).length : null }))
+  return placed(rows.map((row) => ({ ...row, score: row.points }))).map(({ crew, points, place }) => ({ crew, points, place: place ?? null }))
 }
