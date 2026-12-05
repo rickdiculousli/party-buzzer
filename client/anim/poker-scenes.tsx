@@ -174,7 +174,7 @@ function PokerScene({ lead, script, me }: { lead: boolean; script: Script; me?: 
   if (phone) return <div class="poker-scene poker-scene--phone" data-step={shown.step}>
     <PokerPlayer key={run} state={state} frame={phone} now={Date.now} playerId={me!} connected send={() => {}} ack={null} touches={[]} />
   </div>
-  return <div class="board board--match poker-scene" data-step={shown.step}>
+  return <div class="poker-scene poker-scene--board" data-step={shown.step}>
     <PokerBoard key={run} state={state} frame={frame} now={Date.now} touches={[]} join={false} />
   </div>
 }
