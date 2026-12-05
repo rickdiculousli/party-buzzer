@@ -1214,7 +1214,29 @@ test('a removed player\'s phone stays bound but none of its input counts, and it
     assert.deepEqual(state.round, before, 'no window, no order, no "?" on the floor')
     assert.equal(state.players.some((p) => p.id === bea.playerId), false)
     hub.handle(bea, { t: 'hello', role: 'player', playerId: bea.playerId, name: 'Bea' })
-    assert.equal(state.players.find((p) => p.id === bea.playerId)?.name, 'Bea', 'a hello joins again under the same id')
+    assert.equal(state.players.some((p) => p.id === bea.playerId), false, 'a reconnect does not bring the player back')
+    hub.handle(bea, { t: 'hello', role: 'player', playerId: bea.playerId, name: 'Bea', rejoin: true })
+    assert.equal(state.players.find((p) => p.id === bea.playerId)?.name, 'Bea', 'joining by hand does, under the same id')
+  } finally {
+    mock.timers.reset()
+  }
+})
+
+test('a leader removed before the verdict scores nothing', () => {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 })
+  try {
+    const { state, hub, conn } = rig()
+    const ada = conn('player')
+    const bea = conn('player')
+    joinAs(hub, ada, 'Ada')
+    joinAs(hub, bea, 'Bea')
+    hub.dispatch({ a: 'arm' })
+    mock.timers.tick(ARM_DELAY_MS + 80)
+    buzz(hub, bea)
+    mock.timers.tick(COLLECT_MS)
+    hub.dispatch({ a: 'kick', playerId: bea.playerId! })
+    hub.dispatch({ a: 'correct' })
+    assert.equal(bea.playerId! in state.scores, false)
   } finally {
     mock.timers.reset()
   }

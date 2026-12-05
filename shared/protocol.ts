@@ -643,7 +643,7 @@ export type HostAction =
   | { a: 'clearNight' }
 
 export type ClientMsg =
-  | { t: 'hello'; role: Role; playerId?: PlayerId; name?: string }
+  | { t: 'hello'; role: Role; playerId?: PlayerId; name?: string; rejoin?: boolean }
   | { t: 'ping'; t0: number }
   | { t: 'buzz'; at: number; attemptId: string }
   | { t: 'host'; action: HostAction }

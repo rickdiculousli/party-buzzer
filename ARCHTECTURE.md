@@ -161,7 +161,11 @@ other act is host-scoped (the Reader and Judge connect as host), so a phone can
 never reveal a fragment or close a window for itself. A phone's socket stays
 bound to its player id after a `kick`, so an undo of the removal restores a
 connected player; while the id is off the roster, `Hub.handle` drops every
-message from that socket except `hello` and `ping`. A compound setting
+message from that socket except `hello` and `ping`. The Hub remembers removed
+ids in memory: a `hello` carrying one binds the socket and sends state without
+seating the player, unless it carries `rejoin`, which the phone sets only from
+its join screen. `bump` in `shared/scoring.ts` scores only a key on the roster
+(a player or a team), so no path can score a removed player. A compound setting
 (`setSetlist`, `setAutoplay`) is always sent whole, so the server merges no
 partial values. The `sound` act is the exception on both
 counts: the host and the board may send it, and it carries a partial

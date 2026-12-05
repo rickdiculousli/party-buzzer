@@ -70,6 +70,7 @@ export class Hub {
   private history: UndoEntry[] = []
   private changes = 0
   private mergeAt = -1
+  private removed = new Set<PlayerId>()
   private timer: NodeJS.Timeout | undefined
   private revealTimer: NodeJS.Timeout | undefined
   private revealed = false
@@ -142,7 +143,7 @@ export class Hub {
       case 'hello':
         if (msg.role !== 'player' && msg.role !== 'host' && msg.role !== 'board') return
         conn.role = msg.role
-        if (msg.role === 'player') this.join(conn, msg.playerId, msg.name)
+        if (msg.role === 'player') this.join(conn, msg.playerId, msg.name, msg.rejoin)
         else {
           this.ledgerSent.delete(conn)
           this.sendState([conn])
@@ -245,6 +246,7 @@ export class Hub {
       before = gameSnapshot(this.state)
       result = applyHostAction(this.state, action)
       if (result.status === 'applied') {
+        if (action.a === 'kick') this.removed.add(action.playerId)
         this.remember(action, before)
         if (this.introRaised(before)) {
           raisedIntro = true
@@ -478,10 +480,16 @@ export class Hub {
     }
   }
 
-  private join(conn: Conn, playerId: PlayerId | undefined, name?: string): void {
+  private join(conn: Conn, playerId: PlayerId | undefined, name?: string, rejoin = false): void {
     const id = playerId ?? conn.playerId
     let player = id ? this.state.players.find((p) => p.id === id) : undefined
 
+    if (!player && id && this.removed.has(id) && !rejoin) {
+      conn.playerId = id
+      this.sendState([conn])
+      return
+    }
+    if (id) this.removed.delete(id)
     if (!player) {
       player = {
         id: playerId ?? randomUUID(),

@@ -394,8 +394,12 @@ them as separate steps. Undo preserves live connections and newly joined players
 automated reading, and invalidates old answer attempts. Each restored player's
 lamp follows whether a socket for them is open, so undoing a removal brings
 back a connected phone lit. A removed player's phone stays connected but its
-buzzes, picks, votes and other input are dropped; it returns to the join
-screen, and joining again keeps its id. A restored settled leader can be judged manually; an
+buzzes, picks, votes and other input are dropped. Removal holds through a
+reconnect or a reload: the phone returns to the join screen, and only a tap on
+Join there brings the player back, under the same id with a score of 0. A
+restart of the server forgets who was removed. A player off the roster scores
+nothing, so a verdict or match result for a removed player changes no score. A
+restored settled leader can be judged manually; an
 unfinished collection reopens because its original timers and packets are gone.
 Refused actions and unchanged settings do not consume an undo step. Playback
 controls and other runtime updates are not all undoable.

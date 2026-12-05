@@ -13,11 +13,13 @@ test('scoring and lockouts use the same team key while unassigned players remain
     questionId: '', attemptId: '', armedAt: 0, value: 100,
     phase: 'IDLE', order: [], total: 0, lockedOut: ['red'],
   }
-  const teamState = { players, grouping: 'teams' as const, round, scores: {} as Record<string, number> }
+  const teams = [{ id: 'red', name: 'Red', color: '#f00' }]
+  const teamState = { players, teams, grouping: 'teams' as const, round, scores: {} as Record<string, number> }
   bump(teamState, scoreKey(teamState, 'ada'), 200)
   bump(teamState, scoreKey(teamState, 'bo'), -50)
   bump(teamState, scoreKey(teamState, 'cy'), 100)
-  assert.deepEqual(teamState.scores, { red: 150, cy: 100 })
+  bump(teamState, scoreKey(teamState, 'gone'), 100)
+  assert.deepEqual(teamState.scores, { red: 150, cy: 100 }, 'a player off the roster scores nothing')
   assert.deepEqual(lockedPlayerIds(teamState), ['ada', 'bo'])
   const solo = { ...teamState, grouping: 'solo' as const }
   assert.equal(scoreKey(solo, 'ada'), 'ada')

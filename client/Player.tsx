@@ -200,7 +200,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
         for (const t of s.getTracks()) t.stop()
       })
       .catch(() => {})
-    if (returning) send({ t: 'hello', role: 'player', playerId: playerId ?? undefined, name: trimmed })
+    if (returning) send({ t: 'hello', role: 'player', playerId: playerId ?? undefined, name: trimmed, rejoin: removed })
     setReady(true)
   }
 
