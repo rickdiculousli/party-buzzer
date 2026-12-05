@@ -1721,7 +1721,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-opt.is-right b { color: var(--brass-lit); }
 .desk-checks div { display: flex; gap: var(--s3); align-items: center; font-size: var(--t-sm); }
 .desk-checks .btn { margin-left: auto; padding: var(--s1) var(--s3); white-space: nowrap; }
-.desk-wall__empty { margin: 0; color: var(--dim); font-size: var(--t-sm); }
+.desk-wall__empty { margin: 0; color: rgb(245 240 230 / 0.6); font-size: var(--t-sm); }
 .desk-tools { margin-top: auto; display: grid; gap: var(--s2); flex: none; }
 .desk-tools__status { line-height: 1.4; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .desk-tools__row { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
