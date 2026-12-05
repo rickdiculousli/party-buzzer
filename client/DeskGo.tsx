@@ -43,9 +43,9 @@ function Card({ state, card, offline, lostFor, now }: { state: State; card: Desk
 }
 
 function Step({ step, moves, send, off }: { step: Go; moves: Moves; send: (m: GoSend) => void; off: boolean }) {
-  const quiet = step.id === 'cancelMatch' || step.id === 'cancelDuel' || step.id === 'closeMatch'
+  const cls = step.id === 'cancelMatch' ? 'btn btn--ghost is-quiet is-faint' : step.id === 'cancelDuel' || step.id === 'closeMatch' ? 'btn btn--ghost is-quiet' : 'btn'
   return (
-    <button class={quiet ? 'btn btn--ghost is-quiet' : 'btn'} disabled={off || !!step.refusal} title={step.refusal && REFUSAL_TEXT[step.refusal]} onClick={() => send(step.action)}>
+    <button class={cls} disabled={off || !!step.refusal} title={step.refusal && REFUSAL_TEXT[step.refusal]} onClick={() => send(step.action)}>
       {step.label}<Key k={capFor(step, moves)} />
     </button>
   )
