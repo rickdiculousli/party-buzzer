@@ -3479,9 +3479,10 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-ring { width: 2.25rem; height: 2.25rem; }
 .poker-ring__track { fill: none; stroke: rgb(0 0 0 / 0.45); stroke-width: 10; }
 .poker-ring__left { fill: none; stroke: var(--tungsten); stroke-width: 10; stroke-linecap: round; }
-.poker-bet { display: grid; justify-items: center; gap: 2px; }
+.poker-bet { position: relative; display: grid; justify-items: center; }
 .poker-bet__amount, .poker-pot__amount { font-family: var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--chalk); text-shadow: 0 1px 6px rgb(0 0 0 / 0.9); }
-.poker-bet__amount { font-size: clamp(1rem, 1.5vw, 1.8rem); }
+.poker-bet__amount { position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); font-size: clamp(1rem, 1.5vw, 1.8rem); }
+.poker-bet--up .poker-bet__amount { top: auto; bottom: calc(100% + 2px); }
 .poker-centre, .poker-line { position: absolute; left: 0; top: 0; display: grid; place-items: center; white-space: nowrap; pointer-events: none; }
 .poker-centre > *, .poker-line > * { grid-area: 1 / 1; margin: 0; }
 .poker-pot { display: flex; align-items: baseline; gap: 0.5em; font-size: clamp(1.2rem, 2.2vw, 2.6rem); }

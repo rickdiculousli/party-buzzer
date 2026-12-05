@@ -31,7 +31,7 @@ const BAND = { call: 1.47, line: 1.36 }
 const CLOCK_BESIDE = { across: 1.9, along: 1.7 }
 const SPOKEN = new Set(['fold', 'check', 'call', 'bet', 'raise', 'allIn', 'show'])
 const HOLE_IN = { across: 1.9, along: 1.75 }
-const BET_BESIDE = 1.3
+const BET_BESIDE = 1.35
 const KEEP_CLEAR = { across: 4, along: 1.6 }
 
 const toward = (p: Point, c: Point, by: number): Point => ({ x: p.x + (c.x - p.x) * by, y: p.y + (c.y - p.y) * by })
@@ -377,7 +377,11 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const potShown = !pushing || !called || pot.current.wins.length > 0
   const inPlay = potInPlay(poker)
   const spoken = handFeed(poker.feed).findLast((entry) => entry.player && SPOKEN.has(entry.kind))
-  const puck = buttonAt >= 0 ? (({ x, y }, u) => ({ x: x + u.y * cardW * 1.35, y: y - u.x * cardW * 1.35 }))(holeOf(buttonAt, 1), inward(buttonAt)) : null
+  const puck = buttonAt >= 0 ? (({ x, y }, u) => {
+    const d = { x: u.y ** 3 + u.x ** 3, y: u.x * u.y * (u.x - u.y) }
+    const reach = (cardW * 1.35) / Math.hypot(d.x, d.y)
+    return { x: x + d.x * reach, y: y + d.y * reach }
+  })(holeOf(buttonAt, 1), inward(buttonAt)) : null
   const lineRx = ELLIPSE.rx * w * 0.66
   const lineRy = ELLIPSE.ry * h * 0.6
 
@@ -439,7 +443,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         }))}
 
         {seats.map((seat, i) => seat.bet > 0 && <Piece key={`bet-${i}`} pose={{ ...betOf(i), rot: 0 }}>
-          <span class="poker-bet">{(({ chips, top } = piles.current.get(i) ?? { chips: chipStack(seat.bet), top: 0 }) =>
+          <span class={`poker-bet ${inward(i).x < -0.5 ? 'poker-bet--up' : ''}`}>{(({ chips, top } = piles.current.get(i) ?? { chips: chipStack(seat.bet), top: 0 }) =>
             <ChipStack chips={chips} pending={incomingBet.has(i) ? top : 0} />)()}<span class="poker-bet__amount" style={{ visibility: incomingBet.has(i) ? 'hidden' : undefined }}>{seat.bet.toLocaleString()}</span></span>
         </Piece>)}
 
