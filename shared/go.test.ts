@@ -63,6 +63,8 @@ const ROWS: [string, (s: State) => void, Want][] = [
   ['duel seated', (s) => { voteDuel(s); s.duel!.seated = ['a', 'b'] }, { primary: 'arm', wait: false, also: ['cancelDuel'] }],
   ['duel dead', (s) => { voteDuel(s); s.duel!.seated = ['a', 'b']; armed(s); s.round.buzzable = [] }, { primary: 'next', wait: false, also: ['revive', 'cancelDuel'] }],
   ['minigame block up next', (s) => { s.setlist = { blocks: [block('tug')], at: 0, done: 0 } }, { primary: 'openMatch', wait: false, also: ['skipBlock'] }],
+  ['a duel opened while a match block is next', (s) => { voteDuel(s); s.setlist = { blocks: [block('tug')], at: 0, done: 0 } }, { primary: 'arm', wait: false, also: ['cancelDuel', 'skipBlock'], refusal: 'duel-nominating' }],
+  ['a seated duel while a match block is next', (s) => { voteDuel(s); s.duel!.seated = ['a', 'b']; s.setlist = { blocks: [block('tug')], at: 0, done: 0 } }, { primary: 'arm', wait: false, also: ['cancelDuel', 'skipBlock'] }],
   ['minigame ready', (s) => { s.players[1].connected = true; match('ready')(s) }, { primary: 'start', wait: false, also: ['closeMatch'] }],
   ['Phantom Ink ready, a player on no side', match('ready', 'ink'), { primary: 'start', wait: false, also: ['closeMatch'], refusal: 'unpicked' }],
   ['countdown', match('countdown'), { wait: true, also: ['cancelMatch'] }],

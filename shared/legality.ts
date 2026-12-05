@@ -133,6 +133,7 @@ export function refuses(s: State, a: HostAction): Refusal | null {
 
     case 'prepareMinigame':
       if (arrivalBlocksPlay(s)) return 'introduction-active'
+      if (s.duel) return s.duel.seated ? 'duel-active' : 'duel-nominating'
       return idle ?? (s.minigame?.phase === 'playing' || s.minigame?.phase === 'countdown' ? 'not-idle' : null)
 
     case 'startMinigame': {
