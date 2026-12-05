@@ -4,7 +4,7 @@ import { REFUSAL_TEXT, playerName } from './ui.ts'
 import { refuses } from '../shared/legality.ts'
 import { HostGames, HostPlayers } from './HostSetup.tsx'
 import type { HostAction, State } from '../shared/protocol.ts'
-import { eligibleForDuel, goOf, type GoSend, type Moves } from '../shared/go.ts'
+import { goOf, type GoSend, type Moves } from '../shared/go.ts'
 import { deskBoardOf, deskCastOf, deskNowOf } from '../shared/desk.ts'
 import { setMix } from './sound.ts'
 import { ASLEEP_MS, keyHit, type KeyContext, type Panel } from './hostKeys.ts'
@@ -34,7 +34,7 @@ function extrasOf(state: State, act: (a: HostAction) => void, pick: string[], cl
   }
   const scoreless = !!state.games.find((g) => g.id === state.game.id)?.scoreless
   const duel = state.duel
-  if (!duel && !state.minigame && !scoreless && state.round.phase === 'IDLE' && !state.arrival && state.setlist?.spentAt === undefined && eligibleForDuel(state).length >= 2 && state.duelRules[0]) {
+  if (!duel && !state.minigame && !scoreless && state.round.phase === 'IDLE' && !state.arrival && state.setlist?.spentAt === undefined && state.duelRules[0]) {
     out.push({
       label: 'Open a duel…',
       choices: state.duelRules.map((rule) => ({ value: rule.id, label: rule.name })),
@@ -69,6 +69,7 @@ export function Host() {
     history.replaceState(null, '', p ? `#${p}` : location.pathname + location.search)
   }
   const [flash, setFlash] = useState<string | null>(null)
+  const asked = useRef<{ label: string; was: string; at: number } | null>(null)
   const [pick, setPick] = useState<string[]>([])
   const offline = link !== 'online'
   const lostAt = useRef(0)
@@ -108,8 +109,15 @@ export function Host() {
     const label = state?.desk?.undo[0]
     if (!label || undoOff || offline) return
     act({ a: 'undo' })
-    setFlash(label)
+    asked.current = { label, was: state.desk!.undo.join('\n'), at: Date.now() }
   }
+  const taken = state?.desk?.undo.join('\n')
+  useEffect(() => {
+    const ask = asked.current
+    if (!ask || taken === undefined || taken === ask.was) return
+    asked.current = null
+    if (Date.now() - ask.at < FLASH_MS) setFlash(ask.label)
+  }, [taken])
   const sendStep = (msg: GoSend) => (msg.t === 'host' && msg.action.a === 'undo' ? undo() : send(msg))
 
   const live = useRef({ moves, ctx: null as Omit<KeyContext, 'repeat' | 'asleep'> | null, sendStep, setPanel })
