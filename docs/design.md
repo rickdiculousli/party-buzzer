@@ -822,7 +822,7 @@ ear. The buzz-in slam sits at the top of the hero tier.
 
 | Cue | Plays when | Tier |
 |---|---|---|
-| `leader` | A player buzzes in first: a crack, a kick with a sub under it, and a brass stab on a clean suspended chord, trumpets on F and C over horns and a tuba on G | hero |
+| `leader` | A player buzzes in first, or the scores beat calls a new leader or a new tie at the top: a crack, a kick with a sub under it, and a brass stab on a clean suspended chord, trumpets on F and C over horns and a tuba on G | hero |
 | `award` | A right answer is scored: a thud onto a low C with a tick of air, then a glockenspiel rising G to C with a vibraphone blooming under it, over a low C | hero |
 | `penalty` | A wrong answer is scored: the same thud onto a low A, then distorted trombones stepping down E to A, each note buzzing against a trombone a semitone above it, a quiet C over the A | hero |
 | `fanfare` | The winner is named: a brass call up the C chord to C on top, the last chord hit and ringing down into its hall over a timpani note, a cymbal and a wash of air | hero |
@@ -834,7 +834,7 @@ ear. The buzz-in slam sits at the top of the hero tier.
 | `stamp` | A mark lands on the timeline: a dry key click with a small thud under it, falling G to C | foley |
 | `type` | The spoken line types a chunk | foley |
 | `tick` | Seconds 10 to 4 of a countdown: a wood tick | foley |
-| `climb` | A standings row overtakes another: a swish into the award's first bell and a mallet note on the E of its second strike | foley |
+| `climb` | A standings row overtakes another, on the sidebar or in the scores beat: a swish into the award's first bell and a mallet note on the E of its second strike | foley |
 | `phone-up` | Your phone, when you won the buzz and the round locks: the board's call an octave up on a vibraphone, two notes, C to G | event |
 | `phone-award` | Your phone, when your answer is told right: the award's glockenspiel and vibraphone, small, G to C | signal |
 | `phone-open` | Your phone, when the buzzers open: one mallet note on C, where `phone-up` is two | signal |
@@ -1192,6 +1192,38 @@ band; the neighbours are `--chalk` mixed toward the stage. A row that changes pl
 (`useFlip`), and one that enters the window pops. While the finale is being
 called the rows are held back and the window reads "Watch the board", so the
 phone never names a place before the board does.
+
+### Scores beat — `.beat`, `.beat-phone`
+
+The standings moment that closes every block (`ScoresBeat`, `ScoresPhone`).
+Each step has one subject and the eye runs down one path. While it is up the
+board's sidebar is off screen, as at the finale, and the rows sit on the
+wall's centre axis under the beams; it comes back already at the new scores.
+Up to six rows stand in one column; seven to twelve in two, filled top to
+bottom. A row is a `.row`: the shared place, the name in Big Shoulders over
+its identity bar, the score as a readout. Gain chips share one x and scores
+one right edge.
+
+| Step | What shows |
+|---|---|
+| `rows` | "After Tug of war" small over the standings as they stood before the block; rows rise in top to bottom |
+| `count` | One row at a time, top to bottom: its chip pops ("+700" brass, a loss tally) and its score counts up; rows that gained nothing go quiet |
+| `climb` | Rows slide to their new places, the one landing highest landing last; each row that moved shows ▲n or ▼n; `climb` plays once |
+| `call` | One call directly above the top row. A new sole leader: "New leader" over the name at hero scale in its colour, under the gold light, with a small confetti burst and `leader`. A tie at the top: "Tied at the top" over the names, gold, `leader` only when the tie is new. A climb of two or more ("Cy climbs to 2nd") or the plain state ("Ada leads by 400") is one `--t-xl` line under the show light, no cue. Every row the call does not name dims |
+
+A block that paid nothing plays `rows` then `call` only, and its call names
+the match's winner over "Standings unchanged". About 1.3 s before the beat
+ends the rows leave bottom to top, the call stands alone, and the next moment
+takes the wall when the beat is over.
+
+The phone shows one column under its bar: the gain at the largest size,
+counting in at `count` ("+700", or "No points this block"), then the place and
+its move at `climb` ("2nd ▲2"), then the gap in words at `call` ("400 behind
+Ada"). The dial is hidden and the bar's score changes without animating, so
+one thing moves at a time. A team night shows the team's line.
+
+Reduced motion: rows do not travel or rise, scores and gains show their end
+values at once, and each step simply appears.
 
 ### Spoken line — `.board__spoken`
 

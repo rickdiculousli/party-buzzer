@@ -696,10 +696,6 @@ own. The result (`truth`, `paid`, `nearest`, `guessed`) is public once settled.
 The board plays the reveal on the `closestTimes` schedule, and phones and the
 board's standings hold the pre-settle picture until it is done
 (`useClosestHold`); under autoplay the reader adds that time to the dwell.
-A match pays the night while the board shows only its minigame, so the
-board's standings come back holding what they last showed for a beat
-(`useMatchHold` in `client/Board.tsx`) and then count and slide to the paid
-scores; a board loaded mid-match holds nothing.
 The finale follows the same pattern: `enterBlock` stamps `setlist.spentAt`
 when the setlist is spent (re-stamped by a jump to its end, which is Replay),
 and `finaleStep` in `shared/wall.ts` turns the elapsed time into the
@@ -720,6 +716,13 @@ and `arm` clear it, and the match close re-writes it after its own jump.
 `scoresStep` turns the elapsed time into the beat's step, `useScores` hands it
 to `wallOf` as `Local.scoresStep` (`'over'` once it has run), and under
 autoplay the next introduction's timer adds `scoresLeft` to `introSec`.
+`scoresOf` projects the beat as `Wall.scores` (`ScoresWall`: each row's
+before and after, gain, places and move, and the one call); the board draws it
+with `client/ScoresBeat.tsx` and a phone draws its own line, read through
+`mine`, with `client/ScoresPhone.tsx`. Neither decides who leads or who moved.
+The board's stagger, slide and leave times are pure functions in
+`client/scores-beat.ts`. While the beat is up the board's sidebar is off
+screen, so the standings come back already at the paid scores.
 The board places the guesses on a line scaled by `shared/closest.ts` only at
 the reveal, so no number is up while the room is still guessing.
 

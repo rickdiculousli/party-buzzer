@@ -9,7 +9,7 @@ import { JOIN_GAP_MS, arrivals, finaleCue, joinRate, type FinaleSeen } from './b
 import { rigOf, Stage, useShake } from './Stage.tsx'
 import { Votes } from './Votes.tsx'
 import { Spoken } from './Spoken.tsx'
-import { groovesAt, lastUp, wallOf, type ChoiceWall, type FinaleStep, type RevealWall, type Tier, type Wall } from '../shared/wall.ts'
+import { groovesAt, lastUp, scoresLeft, wallOf, type ChoiceWall, type FinaleStep, type RevealWall, type Tier, type Wall } from '../shared/wall.ts'
 import { LETTERS } from '../shared/choice.ts'
 import { recapCards, type RecapCard } from '../shared/recap.ts'
 import { isPenalty } from '../shared/protocol.ts'
@@ -20,6 +20,7 @@ import { joinShown } from './minigame-info.ts'
 import { JoinCode } from './JoinCode.tsx'
 import { ArrivalBoard } from './ArrivalBoard.tsx'
 import { TitleCard } from './TitleCard.tsx'
+import { ScoresBeat } from './ScoresBeat.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { useLitTime, usePracticeTime } from './usePractice.ts'
 import { LIFTS, PILL_CAP, PILL_FADE_MS, PILL_MS, freshReactions, shownPills, type Pill } from './reactions.ts'
@@ -450,8 +451,6 @@ export type BoardPreview = {
   retired: boolean
 }
 
-const MATCH_HOLD_MS = 1000
-
 function Match({ state, frame, now, touches }: Omit<MinigameBoardProps, 'join'>) {
   const session = state.minigame!
   const { board: Surface, light } = MINIGAMES[session.id]
@@ -471,22 +470,6 @@ function Match({ state, frame, now, touches }: Omit<MinigameBoardProps, 'join'>)
       {surface}
     </div>
   )
-}
-
-function useMatchHold(state: State | null, shown: State['scores'], active: boolean): State['scores'] {
-  const seen = useRef<State['scores']>()
-  const held = useRef<{ match: string; scores: State['scores'] }>()
-  const [doneFor, setDoneFor] = useState('')
-  if (state?.minigame && seen.current) held.current = { match: state.minigame.matchId, scores: seen.current }
-  const key = active && state && !state.minigame ? held.current?.match ?? '' : ''
-  useEffect(() => {
-    if (!key) return
-    const t = setTimeout(() => setDoneFor(key), MATCH_HOLD_MS)
-    return () => clearTimeout(t)
-  }, [key])
-  const scores = key && doneFor !== key ? held.current!.scores : shown
-  if (state && !state.minigame) seen.current = scores
-  return scores
 }
 
 function StandingRow({ r, i, top, popped, joins }: { r: Standing; i: number; top: boolean; popped: Set<string>; joins?: Joins }) {
@@ -628,7 +611,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const scoresNow = state ? (holding ? scoresBeforeClosest(state) : state.scores) : {}
   const judged = useRef<State['scores'] | null>(null)
   if (settled || !judged.current) judged.current = scoresNow
-  const scoresShown = useMatchHold(state, judged.current, !preview)
+  const scoresShown = judged.current
   const finale = useFinale(state, now, !preview)
   const scoresStep = useScores(state?.scoresBeat, now, !preview)
 
@@ -707,7 +690,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
             onZero={() => setSpent(w.countdown!.until)}
           />
         )}
-        {w.light === 'gold' && (
+        {w.light === 'gold' && !w.scores && (
           <span key={`${round.questionId}:${w.hero?.name ?? ''}`} class="board__cannons board__cannons--award" aria-hidden="true">
             <Burst kind="confetti" count={22} from="left" angle={-62} spread={30} />
             <Burst kind="confetti" count={22} from="right" angle={-118} spread={30} />
@@ -731,6 +714,8 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <TitleCard state={state} card={w.title} live={live} still={!!preview} />
         ) : w.arrival ? (
           <ArrivalBoard state={state} feedback={practice} pulseNow={pulseNow} joins={joins} />
+        ) : w.scores && scoresStep !== 'over' ? (
+          <ScoresBeat key={w.scores.id} scores={w.scores} step={scoresStep} colorOf={(r) => r.color ?? colorForPlayer(state, r.key)} sound={live} left={preview ? undefined : scoresLeft(state.scoresBeat, now())} />
         ) : (<>
         <div class="board__above">
           {(w.transcript || w.award) ? (

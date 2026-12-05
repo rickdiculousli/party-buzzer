@@ -56,7 +56,7 @@ function ordinal(n: number): string {
 
 const join = (labels: string[]) => [...new Set(labels)].join(' & ')
 
-const few = (labels: string[]) =>
+export const few = (labels: string[]) =>
   labels.length <= 2 ? labels.join(' & ') : `${labels.slice(0, 2).join(', ')} & ${labels.length > 3 ? `${labels.length - 2} more` : labels[2]}`
 
 const verdicts = (night: Night): Verdict[] =>

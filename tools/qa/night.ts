@@ -213,7 +213,7 @@ try {
     await shot('leader-change', B, R, N)
 
     act({ a: 'next' })
-    await film('quiz-to-minigame', 2400, 300, B, R)
+    await film('quiz-to-minigame', 9000, 250, B, R, N)
     await shot('block-entered-tug', B, R, H)
 
     act({ a: 'prepareMinigame', id: 'tug', options: { durationSec: 10, value: 700 } })
@@ -244,7 +244,7 @@ try {
     zed.cut()
     await sleep(500)
     act({ a: 'closeMinigame' })
-    await film('match-close', 3600, 110, B, R)
+    await film('match-close', 9000, 250, B, R, N)
     await zed.restore()
     await shot('after-tug', B, R, Z, H)
 
@@ -346,7 +346,7 @@ try {
     await sleep(800)
     await shot('auto-results', B, R)
     await until((s) => !s.minigame, 15000)
-    await film('auto-match-close', 3600, 110, B, R)
+    await film('auto-match-close', 9000, 250, B, R, N)
     await shot('auto-intro-trivia', B, R, H)
     await until((s) => !s.arrival, 15000)
     await sleep(900)

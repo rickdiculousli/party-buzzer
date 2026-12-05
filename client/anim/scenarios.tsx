@@ -13,7 +13,10 @@ import { ClosestLine, closestStamp, closestStampDelay } from '../ClosestLine.tsx
 import { formatNumber, lineScale, placeOn } from '../../shared/closest.ts'
 import { closestAwards } from '../../shared/scoring.ts'
 import type { ClosestWall, Tier } from '../../shared/wall.ts'
-import { useFinale } from '../useSocket.ts'
+import { useFinale, useScores } from '../useSocket.ts'
+import { ScoresBeat } from '../ScoresBeat.tsx'
+import { scoresLeft, scoresOf } from '../../shared/wall.ts'
+import type { State } from '../../shared/protocol.ts'
 import { ChipStack, Corral, Piece, PlayingCard } from '../PokerParts.tsx'
 import { chain, flop, gather, pitch, receive, scatter, street, sweep, toss, turnUp, CHIP_FACE, FOLD, RECEIVE, REVEAL, TOSS } from '../toss.ts'
 import { mulberry32 } from '../../shared/random.ts'
@@ -289,6 +292,30 @@ function FinaleScene() {
         { id: 'minigame-1', title: 'Sketch', name: 'Ada', detail: '300 points' },
       ]}
     />
+  )
+}
+
+function BeatScene() {
+  const [at] = useState(() => performance.now() + 400)
+  const names = ['Rick', 'Ada', 'Bo', 'Cy', 'Nia', 'Zed']
+  const before = [600, 400, 300, 100, 0, 0]
+  const gains = [0, 700, 0, 700, 700, 0]
+  const room = {
+    grouping: 'solo',
+    teams: [],
+    players: names.map((name, i) => ({ id: name.toLowerCase(), name, hue: [7, 9, 8, 3, 6, 5][i], connected: true })),
+    scores: Object.fromEntries(names.map((name, i) => [name.toLowerCase(), before[i]! + gains[i]!])),
+    scoresBeat: { id: 'harness', at, game: 'tug', winners: ['Ada', 'Cy', 'Nia'], gains: Object.fromEntries(names.flatMap((name, i) => (gains[i] ? [[name.toLowerCase(), gains[i]!]] : []))) },
+  } as unknown as State
+  const now = () => performance.now()
+  const step = useScores(room.scoresBeat, now, true)
+  const scores = scoresOf(room)!
+  return (
+    <section class="board__wall">
+      {step !== 'over' && (
+        <ScoresBeat scores={scores} step={step} colorOf={(r) => `var(--id-${room.players.find((p) => p.id === r.key)!.hue})`} sound left={scoresLeft(room.scoresBeat, now())} />
+      )}
+    </section>
   )
 }
 
@@ -949,6 +976,15 @@ export const SCENARIOS: Scenario[] = [
       ms('--fx-delta-dur', 3000, 'Delta'),
     ],
     render: (lead) => <MatchCloseScene paid={!lead} />,
+  },
+  {
+    id: 'scores-beat',
+    label: 'The scores beat',
+    family: 'Quiz',
+    note: 'Tug of war closed. The standings take the wall as they stood before it, top to bottom; the three winners\u2019 +700 chips land one row at a time as their scores count up; the rows climb to their new places, the top row landing last; Ada is called as the new leader over her row while the rest dim; then the rows leave bottom to top and the call stands alone.',
+    subject: '.beat__row, .beat__call, .beat__chip, .beat__hero',
+    dials: [],
+    render: (lead) => (lead ? <section class="board__wall" /> : <BeatScene />),
   },
   {
     id: 'faceoff',

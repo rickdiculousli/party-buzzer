@@ -4,7 +4,7 @@ import type { Conn } from '../../server/hub.ts'
 import type { State } from '../../shared/protocol.ts'
 import { closestAwards } from '../../shared/scoring.ts'
 import { HUE_ORDER, nextHue } from '../../shared/hues.ts'
-import { FINALE_SCHEDULE } from '../../shared/wall.ts'
+import { FINALE_SCHEDULE, SCORES_SCHEDULE } from '../../shared/wall.ts'
 import type { PracticeFeedback } from '../../client/arrival-feedback.ts'
 import { recordReaction, type TimedReaction } from '../../client/reactions.ts'
 import type { MinigameFrame, MinigameState, PokerFeedEntry, PokerPrivate, PokerSeatView, PokerShared, QuizReactKind, SetlistBlock } from '../../shared/protocol.ts'
@@ -466,6 +466,38 @@ export function makeReviewScenarios(): ReviewScenario[] {
     phones: scenario.phones.map((phone) => ({ ...phone, connected: false, link: 'reconnecting' as const })),
   })
   const disconnectedScenario = cut(arrivalScenario('lobby-disconnected', 'Arrival lobby, phone reconnecting', disconnectedLobby))
+  const beat = (
+    names: string[], before: number[], gains: number[], game: string, winners: string[] = [],
+  ) => {
+    const state = base()
+    state.players = names.map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[i % HUE_ORDER.length], connected: true }))
+    state.scores = Object.fromEntries(state.players.map((p, i) => [p.id, before[i]! + gains[i]!]))
+    state.scoresBeat = {
+      id: `review-${game}`, at: NOW, game, winners,
+      gains: Object.fromEntries(state.players.flatMap((p, i) => (gains[i] ? [[p.id, gains[i]!]] : []))),
+    }
+    return state
+  }
+  const { rows: ROWS_MS, count: COUNT_MS, climb: CLIMB_MS } = SCORES_SCHEDULE
+  const STEP_AT = { rows: 300, count: ROWS_MS + COUNT_MS - 200, climb: ROWS_MS + COUNT_MS + CLIMB_MS - 200, call: ROWS_MS + COUNT_MS + CLIMB_MS + 1500 }
+  const beatAt = (id: string, label: string, state: State, step: keyof typeof STEP_AT, phones = false): ReviewScenario => {
+    const elapsed = Object.keys(state.scoresBeat!.gains).length || step !== 'call' ? STEP_AT[step] : ROWS_MS + 1500
+    const scenario = build(id, label, state, at({ now: NOW + elapsed }))
+    return phones ? scenario : { ...scenario, phones: [] }
+  }
+  const SIX = ['Rick', 'Ada', 'Bo', 'Cy', 'Nia', 'Zed']
+  const tugBeat = beat(SIX, [600, 400, 300, 100, 0, 0], [0, 700, 0, 700, 700, 0], 'tug', ['Ada', 'Cy', 'Nia'])
+  const TWELVE = ['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jun', 'Kit', 'Maximiliana']
+  const crowdBeat = beat(TWELVE, [900, 800, 700, 650, 600, 500, 400, 300, 200, 100, 100, 0], [0, 0, 400, 0, 0, 500, 0, 0, 900, 0, 0, 400], 'trivia')
+  const tieBeat = beat(['Ada', 'Bo', 'Cy', 'Di'], [800, 500, 300, 100], [0, 300, 200, 0], 'bow', ['Bo'])
+  const pokerBeat = beat(['Ada', 'Bo', 'Cy', 'Di'], [900, 500, 200, 0], [0, 0, 0, 0], 'poker', ['Bo'])
+  const stateBeat = beat(['Ada', 'Bo', 'Cy', 'Di', 'Eve'], [900, 400, 200, 100, 0], [200, 0, 100, 0, 0], 'trivia')
+  const teamBeat = beat(['Ada', 'Bo', 'Cy', 'Di'], [0, 0, 0, 0], [0, 0, 0, 0], 'tug', ['Sun'])
+  teamBeat.grouping = 'teams'
+  teamBeat.teams = [{ id: 'sun', name: 'Sun', color: 'var(--team-sun)' }, { id: 'moon', name: 'Moon', color: 'var(--team-moon)' }]
+  teamBeat.players = teamBeat.players.map((p, i) => ({ ...p, teamId: i % 2 ? 'moon' : 'sun' }))
+  teamBeat.scores = { ...teamBeat.scores, sun: 1300, moon: 900 }
+  teamBeat.scoresBeat!.gains = { sun: 700 }
 
   const cast = (names: string[]) => names.map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[i % HUE_ORDER.length], connected: true }))
   const titled = (players: State['players'], blocks: SetlistBlock[], at: number) => {
@@ -489,15 +521,15 @@ export function makeReviewScenarios(): ReviewScenario[] {
   const quiz = (count: number, game = 'trivia'): SetlistBlock => ({ game, options: {}, count, value: 400 })
   const match = (game: string, options: Record<string, number> = {}): SetlistBlock => ({ game, options, count: 1 })
   const titleQuiz = titled(base().players, [quiz(3), match('tug', { value: 700 }), match('bow'), quiz(2)], 0)
-  const SIX = cast(['Rick', 'Ada', 'Bo', 'Cy', 'Nia', 'Zed'])
-  const titleTug = ready(titled(SIX, [quiz(2), match('tug', { value: 700 }), match('bow'), quiz(1)], 1), 'tug', [
+  const CAST_SIX = cast(['Rick', 'Ada', 'Bo', 'Cy', 'Nia', 'Zed'])
+  const titleTug = ready(titled(CAST_SIX, [quiz(2), match('tug', { value: 700 }), match('bow'), quiz(1)], 1), 'tug', [
     { id: '0', name: 'Red', color: 'var(--id-2)', members: [{ id: 'rick' }, { id: 'bo' }, { id: 'nia' }] },
     { id: '1', name: 'Blue', color: 'var(--id-3)', members: [{ id: 'ada' }, { id: 'cy' }, { id: 'zed' }] },
   ], ['rick', 'bo', 'ada', 'cy'])
   titleTug.autoplay.on = true
-  const TWELVE = cast(['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jun', 'Maximilianus', 'Lu'])
-  const titleTank = ready(titled(structuredClone(TWELVE), [quiz(2), match('tank'), match('sketch'), quiz(2)], 1), 'tank',
-    Array.from({ length: 6 }, (_, i) => ({ id: `crew-${i}`, name: `Crew ${i + 1}`, members: [{ id: TWELVE[i * 2].id, role: 'driver' }, { id: TWELVE[i * 2 + 1].id, role: 'gunner' }] })),
+  const CAST_TWELVE = cast(['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jun', 'Maximilianus', 'Lu'])
+  const titleTank = ready(titled(structuredClone(CAST_TWELVE), [quiz(2), match('tank'), match('sketch'), quiz(2)], 1), 'tank',
+    Array.from({ length: 6 }, (_, i) => ({ id: `crew-${i}`, name: `Crew ${i + 1}`, members: [{ id: CAST_TWELVE[i * 2].id, role: 'driver' }, { id: CAST_TWELVE[i * 2 + 1].id, role: 'gunner' }] })),
     ['ada', 'cy', 'eve', 'gus', 'maximilianus'])
   titleTank.players[3].connected = false
   const titleInk = inkState('ready')
@@ -510,7 +542,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
   const titlePoker = ready(titled(structuredClone(EIGHT), [], 0), 'poker', [
     { id: 'table', name: 'Table', members: ['cy', 'hana', 'ada', 'fay', 'bo', 'gus', 'di', 'eve'].map((id) => ({ id })) },
   ], [])
-  const titleSketch = titled(structuredClone(TWELVE), [
+  const titleSketch = titled(structuredClone(CAST_TWELVE), [
     quiz(2), match('tug'), quiz(2, 'quizbowl'), match('bow'), match('ink'), match('sketch'), match('tank'), match('poker'), quiz(2),
   ], 5)
 
@@ -651,5 +683,14 @@ export function makeReviewScenarios(): ReviewScenario[] {
     phonesOf(build('title-ink-picking', 'Title card, Phantom Ink with two still picking', titleInk, at()), 'eve', 'ada'),
     phonesOf(build('title-poker', 'Title card, Poker with eight seated', titlePoker, at()), 'cy'),
     phonesOf(build('title-sketch-long', 'Title card, Sketch in a nine-block running order, twelve players', titleSketch, at()), 'maximilianus'),
+    beatAt('scores-rows', 'Scores beat after Tug of war, rows', tugBeat, 'rows'),
+    beatAt('scores-count', 'Scores beat after Tug of war, count', tugBeat, 'count', true),
+    beatAt('scores-climb', 'Scores beat after Tug of war, climb', tugBeat, 'climb'),
+    beatAt('scores-leader', 'Scores beat after Tug of war, a new leader called', tugBeat, 'call', true),
+    beatAt('scores-twelve', 'Scores beat, twelve players climbing', crowdBeat, 'climb'),
+    beatAt('scores-tie', 'Scores beat, a fresh tie at the top', tieBeat, 'call'),
+    beatAt('scores-result', 'Scores beat after Poker, no points paid', pokerBeat, 'call', true),
+    beatAt('scores-state', 'Scores beat, the leader holds', stateBeat, 'call'),
+    beatAt('scores-team', 'Scores beat on a team night', teamBeat, 'call', true),
   ]
 }

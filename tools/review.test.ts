@@ -243,6 +243,15 @@ test('review scenarios cover the main board and phone moments', async () => {
     'title-ink-picking',
     'title-poker',
     'title-sketch-long',
+    'scores-rows',
+    'scores-count',
+    'scores-climb',
+    'scores-leader',
+    'scores-twelve',
+    'scores-tie',
+    'scores-result',
+    'scores-state',
+    'scores-team',
   ])
 })
 

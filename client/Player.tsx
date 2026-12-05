@@ -15,6 +15,7 @@ import { useClosestHold } from './ClosestLine.tsx'
 import { scoresBeforeClosest } from '../shared/closest.ts'
 import { ArrivalPhone } from './ArrivalPhone.tsx'
 import { TitlePhone } from './TitlePhone.tsx'
+import { ScoresPhone } from './ScoresPhone.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { usePracticeTime } from './usePractice.ts'
 import { ScoreChange, useFlip } from './fx.tsx'
@@ -379,10 +380,12 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           {me?.name ?? name.trim()}
         </span>
         <Lamp />
-        <ScoreChange class="player__score readout" score={score} />
+        {moment === 'block:scores' && beat && key
+          ? <span class="player__score readout">{scoresStep === 'rows' ? score - (myScores(beat, key)?.gain ?? 0) : score}</span>
+          : <ScoreChange class="player__score readout" score={score} />}
       </div>
 
-      {shownState && <StandingsDial state={shownState} playerId={playerId} held={dialHeld} />}
+      {shownState && moment !== 'block:scores' && <StandingsDial state={shownState} playerId={playerId} held={dialHeld} />}
 
       {state?.arrival?.kind === 'lobby' && state ? (
         <ArrivalPhone
@@ -394,6 +397,8 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           pulseNow={pulseNow}
           onPractice={practiceBuzz}
         />
+      ) : moment === 'block:scores' && beat && scoresStep !== 'over' ? (
+        <ScoresPhone scores={beat} scoreKey={key} step={scoresStep} team={state?.grouping === 'teams'} />
       ) : (
         <>
         {round?.image && <img class="player__image" data-review-id="phone:image" src={round.image} alt="" />}
