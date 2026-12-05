@@ -119,11 +119,13 @@ function StreakLine({ streak, color, onEnd }: { streak: Streak; color: string; o
   )
 }
 
+function rowsAbove(top: number) {
+  return Math.min(2, Math.max(0, Math.floor((top - 130) / 100)))
+}
+
 function fan(slot: number, top: number) {
-  const rows = Math.min(2, Math.max(0, Math.floor((top - 130) / 100)))
-  const s = slot % (rows ? 1 + 2 * rows : 3)
-  const side = s ? (s % 2 ? 1 : -1) : 0
-  return rows ? { '--fan-x': side * 3.9, '--fan-y': -Math.ceil(s / 2) } : { '--fan-x': side * 7.8, '--fan-y': 0 }
+  const s = slot % (1 + 2 * rowsAbove(top))
+  return { '--fan-x': (s ? (s % 2 ? 1 : -1) : 0) * 5, '--fan-y': -Math.ceil(s / 2) }
 }
 
 function Arrow({ arrow, color, fresh }: { arrow: BoardFrame['arrows'][number]; color: string; fresh: boolean }) {
@@ -183,7 +185,8 @@ function Clank({ at }: { at: Point }) {
 function Stamp({ moment, color, target }: { moment: HitMoment; color: string; target?: BoardFrame['targets'][number] }) {
   const { at, points } = moment.event
   const over = target ? { x: target.center.x, y: target.center.y - target.radius - 5 } : at
-  const side = target && over.y < 140 ? (target.center.x < 800 ? 1 : -1) : 0
+  const beside = moment.slot % 3 - (over.y < 140 ? 0 : 1)
+  const side = target && !rowsAbove(over.y) && beside >= 0 ? (target.center.x < 800 ? 1 : -1) : 0
   const place = side && target ? { x: target.center.x + side * (target.radius + 10), y: target.center.y } : over
   return (
     <>
@@ -192,7 +195,7 @@ function Stamp({ moment, color, target }: { moment: HitMoment; color: string; ta
           <span class="bow-hit__sparks fx-anchor"><Burst kind="sparks" tint="var(--brass)" /></span>
         </div>
       )}
-      <div class={`bow-hit${side ? (side > 0 ? ' is-right' : ' is-left') : ''}`} style={{ left: `${place.x / 16}%`, top: `${place.y / 10.1}%`, '--id': color, ...(side ? { '--fan-y': moment.slot % 3 } : fan(moment.slot, over.y)) }}>
+      <div class={`bow-hit${side ? (side > 0 ? ' is-right' : ' is-left') : ''}`} style={{ left: `${place.x / 16}%`, top: `${place.y / 10.1}%`, '--id': color, ...(side ? { '--fan-y': beside } : fan(moment.slot, over.y)) }}>
         <span class={`bow-hit__stamp${points === 30 ? ' is-bull' : ''}${moment.still ? ' is-still' : ''}`}>+{points}</span>
       </div>
     </>

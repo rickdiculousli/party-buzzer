@@ -1859,8 +1859,9 @@ happened:
   A target that hangs too near the top rail for a stamp above it takes the
   stamp at its side, the side nearer the middle of the field, so no stamp
   crosses the rail. Stamps that land on one target together step clear of
-  each other: in rows above it, side by side where there is room for one row
-  only, or down its side. The target flashes: a halo in the archer's colour comes up behind
+  each other: in rows above it, each a bullseye stamp's width from the next,
+  or, where there is room for one stamp only above it, the later ones down
+  its side. The target flashes: a halo in the archer's colour comes up behind
   its face with the hit and fades with the stamp, larger for a bullseye.
 - **A bullseye.** The same, a larger stamp, brass sparks at the target and
   the `award` cue.
