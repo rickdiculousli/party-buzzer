@@ -531,6 +531,13 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.stroke(game.writer())
       game.play(game.guessers()[0], { kind: 'stop', at: 0 })
     }),
+    ink('ink-guess-blank', 'Ink guess before the first letter', (game) => {
+      game.chooseWord()
+      game.clueTurn()
+      game.clueTurn()
+      game.leavePeek()
+      game.vote('guess')
+    }),
     ink('ink-guess', 'Ink guess in progress', (game) => {
       game.chooseWord()
       game.clueTurn()
@@ -583,6 +590,9 @@ export function makeReviewScenarios(): ReviewScenario[] {
     inkMissHeld,
     build('sketch-lobby', 'Sketch lobby', sketchState(sketchSession('ready')), at()),
     sketch('sketch-choosing', 'Sketch word choice', () => {}),
+    sketch('sketch-drawing-empty', 'Sketch drawing, before the first stroke', (game) => {
+      game.pick().wait(1)
+    }),
     sketch('sketch-drawing', 'Sketch drawing, guesses flying', (game) => {
       game.pick().wait(3).draw()
       game.misses(4).guess(game.guessers[2], game.word).wait(20)
@@ -590,9 +600,6 @@ export function makeReviewScenarios(): ReviewScenario[] {
     }),
     sketch('sketch-drawing-long', 'Sketch drawing, long names', (game) => {
       game.pick().wait(3).draw()
-    sketch('sketch-drawing-empty', 'Sketch drawing, before the first stroke', (game) => {
-      game.pick().wait(1)
-    }),
       game.misses(3).guess(game.guessers[1], game.word).wait(10)
     }, SKETCH_PLAYERS.map((player, i) => ({ ...player, name: ['Alexandrina', 'Bartholomew', 'Clementine', 'Dominique', 'Evangeline', 'Ferdinand'][i] }))),
     sketch('sketch-drawing-last', 'Sketch drawing, three seconds left', (game) => {
