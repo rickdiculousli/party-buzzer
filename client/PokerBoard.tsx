@@ -8,7 +8,7 @@ import { JoinCode } from './JoinCode.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { Burst } from './fx.tsx'
 import { Chips, ChipStack, Corral, DealerPuck, LevelClock, FeltMark, PaintPile, Piece, PlayingCard, SeatClock, reducedMotion, useMoment, usePokerCues, useSize, type PieceSound } from './PokerParts.tsx'
-import { ELLIPSE, POKER_BEATS, allInThisHand, callLeaders, dealTimes, feedLine, handCall, handFeed, holeRest, newestShove, lie, oddsShown, potInPlay, seatPlaces, seedOf, headsUpCalled, HEADS_UP_GLIDE_MS, RAIL, toAct, FANFARE_AFTER_BUST_MS, POKER_RULES, runoutOrder, turnGap, type OddsSeen } from './poker.ts'
+import { ELLIPSE, POKER_BEATS, allInThisHand, callLeaders, dealTimes, feedLine, handCall, handFeed, holeRest, newestShove, lie, oddsShown, potInPlay, seatPlaces, seedOf, headsUpCalled, HEADS_UP_GLIDE_MS, RAIL, toAct, FANFARE_AFTER_BUST_MS, POKER_RULES, runoutOrder, turnGap, runoutLeaders, type OddsSeen } from './poker.ts'
 import { bowAround, chain, chipStack, gather, potOf, CHIP_FACE, flop, turnUp, pitch, SHOW, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, type Box, type Frame, type Pose, type PotStack } from './toss.ts'
 import { colorForPlayer, ordinal, playerName, setlistPosition } from './ui.ts'
 
@@ -207,6 +207,11 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     return { x: at.x + (k ? 0.14 : -0.14) * cardW, y: at.y + (k ? 2 : 0), rot: tilt + holeRest(poker?.handNo ?? 0, i, k) }
   }
   const shownOf = (i: number) => placeShown().pairs.get(i) ?? turnUp([holeOf(i, 0), holeOf(i, 1)], centre, cardW)
+  const low = (i: number) => {
+    const em = Math.min(56, Math.max(32, w * 0.029))
+    const sf = Math.min(48, Math.max(24, w * 0.025))
+    return spots[i].y + (0.95 * em + 1.3 * sf) / 2 + sf * 1.6 > h * 0.98
+  }
   const placeShown = () => {
     if (paths.current.shown) return paths.current.shown
     const em = Math.min(56, Math.max(32, w * 0.029))
@@ -216,7 +221,8 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
       if (!spots[i]) return []
       const half = Math.max(nameOf(seat.player).length * 0.49 * em, 3.5 * sf) / 2
       const tall = (0.95 * em + 1.3 * sf) / 2
-      return [{ left: spots[i].x - half, right: spots[i].x + half, top: spots[i].y - tall, bottom: spots[i].y + tall + (seat.folded || seat.busted ? 0 : sf * 1.6) }]
+      const odds = seat.folded || seat.busted ? 0 : sf * 1.6
+      return [{ left: spots[i].x - half, right: spots[i].x + half + (low(i) ? odds * 2.4 : 0), top: spots[i].y - tall, bottom: spots[i].y + tall + (low(i) ? 0 : odds) }]
     })
     const potHalf = (potW || cardW * 5) / 2
     const callY = centre.y - cardW * BAND.call
@@ -585,6 +591,10 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const allIn = moment?.at === 'allIn' || moment?.at === 'runout'
   const settled = !!decision && shover < 0 && (decided === decideKey || !spoken)
   const amounts = amountPlaces()
+  const turning = (i: number) => !reducedMotion() && !!seats[i].cards && seenDown.current.cards.has(`${i}-0`) && !(upDone.hand === poker.handNo && upDone.seats.includes(i))
+  const handsUp = moment?.at === 'runout' && tabled >= runOrder.current.order.length && !seats.some((_, i) => turning(i))
+  const chances = handsUp ? held.odds : null
+  const leads = runoutLeaders(chances)
   const showGrow = seats.some((seat) => seat.cards && !seat.folded && !seat.busted) ? placeShown().grow : SHOW.grow
   return <main class={`board poker-room ${allIn ? 'poker-room--allin' : ''}`} style={{ '--glide': `${HEADS_UP_GLIDE_MS}ms` }}>
     <div class="felt felt--board felt--stage" ref={tableRef}>
@@ -686,10 +696,9 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
           <p class="poker-seat__rail"><span>{nameOf(seat.player)}</span> {seat.place ? ordinal(seat.place) : ''}</p>
         </div>
         const won = winners.has(seat.player)
-        const turning = !reducedMotion() && !!seat.cards && seenDown.current.cards.has(`${i}-0`) && !(upDone.hand === poker.handNo && upDone.seats.includes(i))
-        const odds = turning ? undefined : held.odds?.[seat.player]
+        const odds = chances?.[seat.player]
         return <div key={seat.player}
-          class={`poker-seat ${glide ? 'poker-seat--glide' : ''} ${actor === i ? 'poker-seat--turn' : ''} ${waits(i) ? 'poker-seat--waits' : ''} ${seat.folded ? 'poker-seat--folded' : ''} ${seat.busted || busting.has(seat.player) ? 'poker-seat--out' : ''}`}
+          class={`poker-seat ${glide ? 'poker-seat--glide' : ''} ${actor === i ? 'poker-seat--turn' : ''} ${waits(i) ? 'poker-seat--waits' : ''} ${seat.folded ? 'poker-seat--folded' : ''} ${seat.busted || busting.has(seat.player) ? 'poker-seat--out' : ''} ${low(i) ? 'poker-seat--low' : ''}`}
           style={{ transform: `translate(${spot.x}px, ${spot.y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, seat.player) }}
         >
           <div key={won ? `w${poker.handNo}` : 'seat'} class={won ? 'fx-tada' : ''}>
@@ -699,7 +708,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
               ? <p key="allin" class={`poker-allin fx-zoom ${seat.player === newest ? 'poker-allin--lit' : ''}`}>All in</p>
               : <p class="poker-seat__stack">{seat.busted || busting.has(seat.player) ? '' : <Chips amount={seat.stack - owed(i)} ms={POKER_BEATS.countMs} />}</p>}
             {odds !== undefined
-              ? <p class="poker-odds"><b class="readout">{Math.round(odds * 100)}%</b><i style={{ '--p': odds }} /></p>
+              ? <p class={`poker-odds ${leads.includes(seat.player) ? 'poker-odds--lead' : ''}`}><b class="readout">{Math.round(odds * 100)}%</b><i style={{ '--p': odds }} /></p>
               : won && !owed(i) ? <p key={`won-${poker.handNo}`} class="poker-seat__won fx-rubber-stamp">+{call!.winners.find((winner) => winner.player === seat.player)!.amount.toLocaleString()}</p> : seat.away && <p class="poker-seat__away">Away</p>}
             {won && <Burst kind="stars" />}
           </div>

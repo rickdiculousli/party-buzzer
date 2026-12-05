@@ -1842,8 +1842,8 @@ CSS layers fake the depth without
 3D geometry or a blur on every chip. The dealer puck is a white disc marked
 Dealer. The phone's
 actions sit on a stitched leather rail (`--leather`) as plaques; reactions
-are printed tokens on the cloth. Win % and the shot clock stay cyan readouts
-without effects.
+are printed tokens on the cloth. On the phone, win % and the shot clock stay
+cyan readouts without effects.
 
 The motion dials in `client/toss.ts` don't carry their units in their names: times (`*Ms`, `skidTau`, `tapGap`, `spreadLag`) are ms; angles (`*Rot`, `stackTwist`, `heading`, `bend`) are degrees, `bend` at a full sideways flick; spins (`spin`, `spinQuiet`, `spinWild`) are deg/ms, signed, `spinFriction` deg/ms²; `skidFriction` is px/ms²; `tapDepth` is a share of the card's size.
 
@@ -1974,10 +1974,13 @@ and then slides apart so both faces show whole, slightly fanned and a quarter
 larger than a face-down card (`SHOW` in `client/toss.ts`). Each pair takes the
 nearest place to its own seat that is clear of every name, the pot row, the
 line, the board row, the dealer puck and the other pairs; a table too crowded
-for that steps every pair down to 1.15 or 1.06 times. In a runout every seat in the hand is lit in its colour and the rest dim. Win % is a
-measurement: a cyan mono readout over a bar on one fixed track, never a
-state colour. A seat's % waits until its own cards have turned up, and each
-% waits until the card that changed it has turned face up.
+for that steps every pair down to 1.15 or 1.06 times. In a runout every seat in the hand is lit in its colour and the rest dim. The board's chance
+is a table object: once the last hand has turned, each live seat shows its %
+in dim chalk numerals over a brass bar on a dark inset track (the bar 0.32 em
+tall), and the leader's (`runoutLeaders`, every leader on a tie) is 1.4 times
+larger with brass-lit numerals and a full-strength bar. It hangs under the
+stack, or beside the name for a seat too low on the screen for that. Each %
+waits until the card that changed it has turned face up.
 
 **The showdown's beats** fit inside the showdown the server already times.
 Hands turn one seat at a time with the winner last (a runout's hands are

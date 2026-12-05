@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { PokerFeedEntry, PokerSeatView } from '../shared/protocol.ts'
-import { showdownBustMs, allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, HEADS_UP_GLIDE_MS, RAIL, seatPlaces, seatPositions, showsRight, stackShown, toAct, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, runoutOrder, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
+import { showdownBustMs, allInThisHand, callLeaders, classifyGesture, dealTimes, handCall, lastAction, lostLine, newestShove, oddsShown, phonePlate, peekTip, pokerClockCue, pokerCues, pokerMoment, potInPlay, raiseStops, HEADS_UP_GLIDE_MS, RAIL, seatPlaces, seatPositions, showsRight, stackShown, toAct, ELLIPSE, LEVEL_AFTER_BUST_MS, POKER_BEATS, runoutOrder, runoutLeaders, type OddsSeen, type PokerView, type TracePoint } from './poker.ts'
 import { POKER_DEAL, POKER_SHOWDOWN_MS, pokerDealSpan } from '../shared/protocol.ts'
 
 function line(dx: number, dy: number, ms: number, t0 = 0): TracePoint[] {
@@ -385,3 +385,10 @@ test('a runout turns the lowest chance first and the leader last, seat order bre
   assert.deepEqual(runoutOrder(['ada', 'bo'], null), ['ada', 'bo'])
 })
 
+test('the runout leader is the highest chance, a tie marks both, and no chances mark no one', () => {
+  assert.deepEqual(runoutLeaders({ bo: 0.741, cy: 0.068, fay: 0.191 }), ['bo'])
+  assert.deepEqual(runoutLeaders({ bo: 4 / 42, cy: 34 / 42, fay: 4 / 42 }), ['cy'])
+  assert.deepEqual(runoutLeaders({ bo: 0.45, cy: 0.1, fay: 0.45 }), ['bo', 'fay'])
+  assert.deepEqual(runoutLeaders(null), [])
+  assert.deepEqual(runoutLeaders({}), [])
+})

@@ -3791,10 +3791,14 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-seat__stack { font-family: var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; font-size: clamp(1.5rem, 2.5vw, 3rem); line-height: 1.1; color: var(--chalk); text-shadow: 0 1px 6px rgb(0 0 0 / 0.9); min-height: 1.2em; }
 .poker-seat__away, .poker-seat__won, .poker-odds { position: absolute; top: 100%; left: 50%; translate: -50% 0; width: max-content; }
 .poker-seat__away { font-family: var(--display); font-weight: 700; font-size: clamp(1.5rem, 2.5vw, 3rem); line-height: 1.1; letter-spacing: 0.1em; text-transform: uppercase; color: var(--felt-ink); }
-.poker-odds { display: grid; justify-items: stretch; gap: 0.12em; width: 2.6em; padding-top: 0.12em; font-size: clamp(1.5rem, 2.5vw, 3rem); }
-.poker-odds > .readout { font: 600 1em/1 var(--mono); color: var(--cyan); }
-.poker-odds > i { position: relative; height: 0.22em; border: 1px solid color-mix(in oklab, var(--cyan) 60%, transparent); border-radius: 2px; }
-.poker-odds > i::after { content: ''; position: absolute; inset: 0; background: var(--cyan); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1); }
+.poker-odds { --odds-size: clamp(1.5rem, 2.5vw, 3rem); display: grid; justify-items: stretch; gap: 0.14em; width: 2.6em; padding-top: 0.14em; font-size: var(--odds-size); transition: font-size 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+.poker-odds > .readout { font: 600 1em/1 var(--mono); color: color-mix(in oklab, var(--chalk) 58%, transparent); text-shadow: 0 1px 6px rgb(0 0 0 / 0.9); transition: color 420ms ease; }
+.poker-odds > i { position: relative; height: 0.32em; overflow: hidden; border-radius: 0.16em; background: rgb(6 8 6 / 0.72); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.8), 0 1px 0 rgb(255 255 255 / 0.1); }
+.poker-odds > i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, color-mix(in oklab, var(--brass) 62%, white), var(--brass) 55%, color-mix(in oklab, var(--brass) 66%, black)); opacity: 0.5; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1), opacity 420ms ease; }
+.poker-seat--low .poker-odds { top: auto; bottom: 0; left: 100%; translate: 0.35em 0; }
+.poker-odds--lead { font-size: calc(var(--odds-size) * 1.4); }
+.poker-odds--lead > .readout { color: var(--brass-lit); text-shadow: 0 0 0.45em color-mix(in oklab, var(--brass-lit) 55%, transparent), 0 1px 6px rgb(0 0 0 / 0.9); }
+.poker-odds--lead > i::after { opacity: 1; }
 .poker-room--allin .poker-seat--folded, .poker-room--allin .poker-seat--out { opacity: 0.28; }
 .felt--stage > .felt__lamp--allin { width: 38vmin; }
 .poker-hero { font-family: var(--display); font-weight: 900; font-size: min(10vh, 6vw); line-height: 0.9; letter-spacing: 0.03em; text-transform: uppercase; color: var(--tungsten); text-shadow: 0 2px 18px rgb(0 0 0 / 0.8); }
