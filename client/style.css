@@ -3510,9 +3510,11 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-phone__money b { font-family: var(--mono); font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--chalk); }
 .poker-phone .poker-ring { width: 1.75rem; height: 1.75rem; flex: none; }
 .poker-phone__table { position: relative; z-index: 1; flex: 1; min-height: 0; display: grid; grid-template-rows: auto 1fr auto; align-items: center; padding: var(--s2) var(--s3); touch-action: none; }
-.poker-phone__spot { position: relative; display: grid; place-items: center; min-height: 0; }
-.poker-hole { --card-w: min(58vw, 16rem); position: relative; display: flex; transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease; }
+.poker-phone__spot { position: relative; display: grid; place-items: center; align-self: stretch; min-height: 0; container-type: size; }
+.poker-hole { --card-w: min(58vw, 16rem, 52cqh); position: relative; display: flex; transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease; }
 .poker-peek-line { z-index: 0; position: absolute; left: 6%; width: 88%; height: 6px; margin-top: -3px; overflow: visible; pointer-events: none; -webkit-mask: var(--paint-fibre) 0 0 / 48px 48px; mask: var(--paint-fibre) 0 0 / 48px 48px; }
+.poker-peek-ghost { position: absolute; z-index: 2; left: 50%; width: 2.6rem; margin: -0.4rem 0 0 -1.3rem; pointer-events: none; opacity: 0.55; --fx-amp: 0.5rem; }
+.poker-peek-ghost svg { display: block; width: 100%; fill: rgb(246 234 208 / 0.12); stroke: #f6ead0; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.8)); }
 .poker-peek-line line { stroke-dasharray: 10 8; vector-effect: non-scaling-stroke; stroke-width: 2.5; }
 .poker-hole__card { display: block; position: relative; border-radius: calc(var(--card-w) * 0.056); }
 .poker-hole__card.fx-ripple { --fx-dur: 800ms; --fx-amp: 1.06; }
@@ -3595,6 +3597,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 }
 .poker-rail::before { content: ''; position: absolute; left: var(--s4); right: var(--s4); top: 7px; border-top: 1px dashed var(--stitch); }
 .poker-rail__row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s2); }
+.poker-rail__row--three { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .poker-plaque {
   min-height: 3.4rem;
   border: 1px solid #120b06;

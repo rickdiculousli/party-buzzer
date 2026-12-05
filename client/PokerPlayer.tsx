@@ -223,6 +223,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const [peekCanvas, setPeekCanvas] = useState<HTMLCanvasElement | null>(null)
   const peekRenderer = useRef<PokerPeekRenderer | null>(null)
   const peekLine = useRef<SVGSVGElement | null>(null)
+  const ghost = useRef<HTMLSpanElement | null>(null)
   const placeLine = useCallback(() => {
     const node = hole.current
     const line = peekLine.current
@@ -236,8 +237,12 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
       low = Math.max(low, card.offsetTop + h / 2 + Math.abs((w / 2) * Math.sin(a)) + Math.abs((h / 2) * Math.cos(a)))
     })
     line.style.top = `${node.offsetTop + low - PEEK.line * w}px`
+    ghost.current?.style.setProperty('top', line.style.top)
   }, [])
   const lineRef = useCallback((el: SVGSVGElement | null) => { peekLine.current = el; placeLine() }, [placeLine])
+  const ghostRef = useCallback((el: HTMLSpanElement | null) => { ghost.current = el; placeLine() }, [placeLine])
+  const [peeked, setPeeked] = useState<string | null>(null)
+  const [pending, setPending] = useState<number | null>(null)
   useEffect(() => {
     addEventListener('resize', placeLine)
     return () => removeEventListener('resize', placeLine)
@@ -359,6 +364,8 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   }, [hand])
   useEffect(() => { if (myTurn) navigator.vibrate?.(60) }, [myTurn, hand, poker?.street])
   useEffect(() => { if (!myTurn) setSheet(false) }, [myTurn])
+  useEffect(() => { if (!poker?.legal) setPending(null) }, [poker?.legal])
+  useEffect(() => { if (ack?.seq === pending && ack.status === 'refused') setPending(null) }, [ack])
   useEffect(() => {
     if (ack && ack.seq === reactSeq.current && ack.status === 'refused') { play('poker-nope'); setReactRefused((n) => n + 1) }
   }, [ack])
@@ -444,6 +451,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const startPeel = (x: number, y: number) => {
     const cards = holeCards()
     if (cards.length !== 2) return
+    setPeeked(session.matchId)
     hole.current!.style.removeProperty('transition')
     hole.current!.style.removeProperty('transform')
     cancelAnimationFrame(peel.current?.raf ?? 0)
@@ -586,7 +594,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const confirmRaise = () => {
     if (!legal) return
     play('poker-chips')
-    input(raiseTo >= legal.maxTo ? { kind: 'allIn' } : { kind: 'raise', to: raiseTo })
+    setPending(input(raiseTo >= legal.maxTo ? { kind: 'allIn' } : { kind: 'raise', to: raiseTo }))
     setSheet(false)
   }
   const dealing = deal.current?.dealing ?? false
@@ -596,7 +604,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
     <div ref={lamp} class="felt__lamp felt__lamp--phone" />
     {top}
     <section class="poker-phone__table" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      <FeltArc text={topLine} bow="up" class={legal && inHand ? '' : 'felt-arc--dim'} />
+      <FeltArc text={topLine} bow="up" class={legal && inHand && !legal.canCheck ? '' : 'felt-arc--dim'} />
       <div class="poker-phone__spot">
         {((inHand && retired !== hand) || flying) && poker.hole && <div
           key={hand}
@@ -613,6 +621,9 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
           <line class="felt-line__shade" x1="0" y1="3.5" x2="100" y2="3.5" />
           <line class="felt-line__sheen" x1="0" y1="3" x2="100" y2="3" />
         </svg>}
+        {inHand && !shown && hand === 1 && peeked !== session.matchId && <span ref={ghostRef} class="poker-peek-ghost fx-bob" aria-hidden="true">
+          <svg viewBox="0 0 40 64"><path d="M12 14 20 6 28 14" /><circle cx="20" cy="42" r="15" /></svg>
+        </span>}
         {railing && !flying && <RailView state={state} poker={poker} moment={moment!} odds={odds?.odds ?? null} hand={hand} seenStreet={seenStreet} place={poker.place} />}
         {plate && !(railing && plate.kind === 'out') && <Plate key={plate.kind} plate={plate} odds={plate.kind === 'allIn' && moment?.at === 'runout' ? odds?.odds?.[me] ?? null : null} />}
         {clockUntil !== null && <LastSeconds until={clockUntil} now={now} />}
@@ -648,10 +659,10 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
         </div>}
     <div class="poker-rail">
       {hint > 0 && <p key={hint} class="poker-rail__hint fx-fade" role="status">Hold to go all in</p>}
-      <div class={`poker-rail__row ${railing ? 'is-off' : ''}`} aria-hidden={railing ? true : undefined}>
+      <div class={`poker-rail__row poker-rail__row--three ${railing ? 'is-off' : ''}`} aria-hidden={railing ? true : undefined} inert={pending !== null}>
         <button class="poker-plaque" disabled={!legal?.canRaise} onClick={openSheet}>{highBet > 0 ? 'Raise' : 'Bet'}</button>
         <HoldPlaque disabled={!legal?.canAllIn} onHold={() => { play('poker-chips'); input({ kind: 'allIn' }) }} onTap={() => setHint((n) => n + 1)} />
-        {poker.canShow && <button class="poker-plaque poker-plaque--go fx-pop" onClick={() => { play('poker-flip'); input({ kind: 'show' }) }}>Show</button>}
+        {poker.canShow ? <button class="poker-plaque poker-plaque--go fx-pop" onClick={() => { play('poker-flip'); input({ kind: 'show' }) }}>Show</button> : <span aria-hidden="true" />}
       </div>
     </div>
   </main>

@@ -387,10 +387,10 @@ try {
     if (!others.length) break
     const shover = nameOf(others[0].player)
     const short = mineNow.stack + mineNow.bet <= Math.max(120, f.bb * 3)
-    const callers = new Set(others.slice(0, 2).map((s) => nameOf(s.player)))
+    const callers = new Set(others.slice(0, 1).map((s) => nameOf(s.player)))
     const bleed: Policy = (name, h, x) => {
       const mineBet = seat(x, me)
-      if (mineBet.allIn) return callers.has(name) ? { kind: h.legal!.canCheck ? 'check' : 'call' } : folder(name, h, x)
+      if (mineBet.allIn) return callers.has(name) ? { kind: h.legal!.canCheck ? 'check' : 'call' } : { kind: 'fold' }
       if (mineBet.bet <= x.bb || mineBet.folded) return x.street === 'preflop' && !mineBet.folded ? passive(name, h, x) : folder(name, h, x)
       if (x.seats.some((s) => s.allIn)) return folder(name, h, x)
       return name === shover ? { kind: 'allIn' } : folder(name, h, x)
@@ -402,7 +402,11 @@ try {
       const mineShove = shoved ? null : film('my-all-in', phone, 1600, 90)
       await sleep(150)
       const shovedAt = mark(table()!)
-      await hold(900, shoved ? undefined : () => sleep(300).then(() => phone.screenshot({ path: join(out, `${id('my-all-in-holding')}.phone.png`) })))
+      if (!shoved) {
+        await hold(380, () => sleep(220).then(() => phone.screenshot({ path: join(out, `${id('my-all-in-holding')}.phone.png`) })))
+        await sleep(500)
+      }
+      await hold(900)
       await mineShove
       await changed(shovedAt)
       if (!shoved) await shot('my-all-in')
