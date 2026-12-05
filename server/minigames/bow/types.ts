@@ -26,6 +26,8 @@ export type BowPlayer = {
   reloadUntilMs: number
   score: number
   shots: number
+  hits: number
+  misses: number
 }
 
 export type BowConfig = {

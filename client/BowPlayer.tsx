@@ -1,10 +1,29 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
-import { aimDegrees, aimFromDrag, canBowShoot, drawTicks, hardStop, nextBowSequence } from './bow-control.ts'
+import './bow-phone.css'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { aimFromDrag, bowSlot, canBowShoot, drawTicks, fullDrawPx, hardStop, looses, MIN_DRAW, nextBowSequence, springBack } from './bow-control.ts'
+import { bowShape } from './bow-shape.ts'
+import { reduced } from './fx.tsx'
 import { haptic, tick } from './haptics.ts'
 import { NEXT_ONE, WATCHING, waitingLine, watching } from './match-words.ts'
 import { MatchResult } from './MatchResult.tsx'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { PlayerBar } from './PlayerBar.tsx'
+import { colorForPlayer } from './ui.ts'
+
+type Point = { x: number; y: number }
+
+function Arrow({ nock, head, class: cls }: { nock: Point; head: Point; class: string }) {
+  const long = Math.hypot(head.x - nock.x, head.y - nock.y) || 1
+  const u = { x: (head.x - nock.x) / long, y: (head.y - nock.y) / long }
+  const back = { x: head.x - u.x * 18, y: head.y - u.y * 18 }
+  const barb = (side: number) => `${back.x - u.y * 8 * side},${back.y + u.x * 8 * side}`
+  return (
+    <g class={cls}>
+      <line x1={nock.x} y1={nock.y} x2={back.x} y2={back.y} />
+      <polygon points={`${head.x},${head.y} ${barb(1)} ${barb(-1)}`} />
+    </g>
+  )
+}
 
 export function BowPlayer({ state, playerId, connected, frame, now, send, ack }: MinigamePlayerProps) {
   const session = state.minigame!
@@ -16,16 +35,74 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
   const drawn = useRef(0)
   const fullDraw = useRef(true)
   const sideLimit = useRef(true)
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  const [recoil, setRecoil] = useState<{ tension: number; snap: boolean } | null>(null)
+  const raf = useRef(0)
+  const [flight, setFlight] = useState<{ n: number; nock: Point; head: Point; by: Point } | null>(null)
+  const tally = useRef<{ hits: number; misses: number; score: number } | null>(null)
+  const [verdict, setVerdict] = useState<{ n: number; text: string; hit: boolean } | null>(null)
 
   useEffect(() => {
     if (ack?.matchId === session.matchId && ack.status === 'refused') haptic('refuse')
   }, [ack])
 
+  useLayoutEffect(() => {
+    if (!box) return
+    const measure = () => setSize({ w: box.clientWidth, h: box.clientHeight })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [box])
+
+  useEffect(() => () => cancelAnimationFrame(raf.current), [])
+
+  useEffect(() => {
+    if (!connected) tally.current = null
+    if (!connected || !mine) return
+    const { hits, misses, score } = mine.player
+    const last = tally.current
+    tally.current = { hits, misses, score }
+    if (!last) return
+    if (hits > last.hits) {
+      setVerdict((v) => ({ n: (v?.n ?? 0) + 1, text: `+${score - last.score}`, hit: true }))
+      haptic('award')
+    } else if (misses > last.misses) {
+      setVerdict((v) => ({ n: (v?.n ?? 0) + 1, text: 'Miss', hit: false }))
+      tick(12)
+    }
+  }, [connected, mine?.player.hits, mine?.player.misses])
+
+  useEffect(() => {
+    if (!verdict?.text) return
+    const timer = setTimeout(() => setVerdict((v) => v && { ...v, text: '' }), 1100)
+    return () => clearTimeout(timer)
+  }, [verdict?.n])
+
+  const full = fullDrawPx(size.w)
+  const span = Math.min(110, size.w * 0.29)
+  const rest = { x: size.w / 2, y: Math.min(Math.max(size.h * 0.34, full + span * 0.67 + 16), size.h - full - 44) }
+  const blend = (to: { angle: number; tension: number }) =>
+    restAngle.current + (to.angle - restAngle.current) * Math.min(1, to.tension / 0.1)
+
+  const settle = (from: number, snap: boolean) => {
+    cancelAnimationFrame(raf.current)
+    if (reduced() || from <= 0) return setRecoil(null)
+    const begin = performance.now()
+    const step = () => {
+      const tension = springBack(from, performance.now() - begin, snap)
+      setRecoil(tension === null ? null : { tension, snap })
+      if (tension !== null) raf.current = requestAnimationFrame(step)
+    }
+    step()
+  }
+
   const update = (event: PointerEvent) => {
     if (!start.current) return
     const dx = event.clientX - start.current.x
     const dy = Math.max(0, event.clientY - start.current.y)
-    const next = aimFromDrag(dx, dy)
+    const next = aimFromDrag(dx, dy, full)
     const ticks = Math.min(2, drawTicks(drawn.current, next.tension))
     drawn.current = next.tension
     for (let i = 0; i < ticks; i++) tick()
@@ -39,52 +116,94 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
     return next
   }
 
+  const letGo = (last: { angle: number; tension: number }) => {
+    start.current = null
+    const angle = blend(last)
+    restAngle.current = angle
+    send({ t: 'minigameInput', matchId: session.matchId, seq: nextBowSequence(localStorage), input: { kind: 'aim', angle, tension: 0 } })
+    setAim({ angle, tension: 0 })
+    settle(last.tension, false)
+  }
+
   const release = (event: PointerEvent) => {
     if (!start.current) return
     const shot = update(event)!
+    if (!looses(shot.tension)) {
+      letGo(shot)
+      tick(6)
+      return
+    }
     start.current = null
     send({ t: 'minigameInput', matchId: session.matchId, seq: nextBowSequence(localStorage), input: { kind: 'release', at: now() } })
     haptic('loose')
-    restAngle.current = shot.angle
-    setAim({ angle: shot.angle, tension: 0 })
+    const angle = blend(shot)
+    restAngle.current = angle
+    setAim({ angle, tension: 0 })
+    if (!reduced()) {
+      const { nock, head } = bowShape(rest, { angle, tension: shot.tension }, span, full)
+      const reach = 700 / Math.hypot(head.x - nock.x, head.y - nock.y)
+      setFlight((f) => ({ n: (f?.n ?? 0) + 1, nock, head, by: { x: (head.x - nock.x) * reach, y: (head.y - nock.y) * reach } }))
+    }
+    settle(shot.tension, true)
   }
 
   const reloading = !!mine && now() < mine.player.reloadUntilMs
   const landing = session.phase === 'playing' && !!session.endsAt && now() >= session.endsAt
-  const active = canBowShoot(session.phase, session.endsAt, now(), !!mine, reloading)
-  const nockY = 255 + aim.tension * 190
-  const shownAngle = restAngle.current + (aim.angle - restAngle.current) * Math.min(1, aim.tension / 0.1)
+  const open = canBowShoot(session.phase, session.endsAt, now(), !!mine, false)
+  const shownAngle = blend(aim)
+  const tension = recoil?.tension ?? aim.tension
+  const shape = bowShape(rest, { angle: shownAngle, tension }, span, full)
+  const nocked = !reloading && !recoil?.snap
+  const slot = !spectator && session.phase !== 'results' ? bowSlot(session.participants, playerId) : null
 
   return (
-    <main class="bow-phone">
+    <main class="bow-phone" style={{ '--bow-color': colorForPlayer(state, playerId ?? '') }}>
       <PlayerBar state={state} playerId={playerId} connected={connected} score={mine?.player.score ?? state.scores[playerId ?? ''] ?? 0} />
       {session.phase === 'results' ? <MatchResult state={state} playerId={playerId} frame={frame} /> : <>
         <header class="bow-phone__instructions">
-          <strong>{spectator ? WATCHING : waitingLine(state, playerId, now()) ?? (landing ? 'Last arrows landing' : 'Draw back and let go')}</strong>
-          <span>{spectator ? NEXT_ONE : '\u00a0'}</span>
+          <strong>{verdict?.text
+            ? <span key={verdict.n} class={verdict.hit ? 'bow-phone__verdict fx-pop' : 'bow-phone__verdict fx-pop is-miss'}>{verdict.text}</span>
+            : spectator ? WATCHING : waitingLine(state, playerId, now()) ?? (landing ? 'Last arrows landing' : 'Draw back and let go')}</strong>
+          <span>{spectator ? NEXT_ONE : slot ? <><i class="bow-phone__swatch" aria-hidden="true" />Your bow: {slot}</> : ' '}</span>
         </header>
         <div
-          class={active ? 'bow-control is-active' : 'bow-control'}
+          ref={setBox}
+          class={open ? 'bow-control is-active' : 'bow-control'}
           onPointerDown={(event) => {
-            if (!active) return
+            if (!open) return
             ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
             start.current = { x: event.clientX, y: event.clientY }
             drawn.current = 0
+            cancelAnimationFrame(raf.current)
+            setRecoil(null)
           }}
           onPointerMove={update}
           onPointerUp={release}
-          onPointerCancel={() => { start.current = null; setAim((last) => ({ angle: last.angle, tension: 0 })) }}
+          onPointerCancel={() => { if (start.current) letGo(aim) }}
         >
-          <svg viewBox="0 0 400 600" aria-label="Bow control">
-            <g transform={`rotate(${aimDegrees(shownAngle)} 200 203)`}>
-              <path d="M 95 255 Q 200 150 305 255" class="bow-control__body" />
-              <path d={`M 95 255 L 200 ${nockY} L 305 255`} class="bow-control__string" />
-              <line x1="200" y1={nockY} x2="200" y2="120" class="bow-control__arrow" />
-              <circle cx="200" cy={nockY} r="15" class="bow-control__touch-outer" />
-              <circle cx="200" cy={nockY} r="7" class="bow-control__touch-inner" />
-            </g>
-          </svg>
+          {size.w > 0 && !spectator && (
+            <svg aria-label="Bow control">
+              <path d={shape.body} class="bow-control__limbs" />
+              <path d={shape.string} class="bow-control__string" />
+              {nocked && (
+                <Arrow
+                  nock={shape.nock}
+                  head={shape.head}
+                  class={tension < MIN_DRAW ? 'bow-control__arrow is-dim' : aim.tension >= 1 ? 'bow-control__arrow is-full' : 'bow-control__arrow'}
+                />
+              )}
+              {flight && (
+                <g key={flight.n} class="bow-control__flight" style={{ '--fly-x': `${flight.by.x}px`, '--fly-y': `${flight.by.y}px` }}>
+                  <g class="bow-control__flight-fade">
+                    <Arrow nock={flight.nock} head={flight.head} class="bow-control__arrow" />
+                  </g>
+                </g>
+              )}
+              <circle cx={shape.nock.x} cy={shape.nock.y} r="28" class="bow-control__ring" />
+            </svg>
+          )}
         </div>
+        {verdict?.hit && <div key={verdict.n} class="bow-phone__wash" />}
       </>}
     </main>
   )

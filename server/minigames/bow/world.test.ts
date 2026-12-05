@@ -29,6 +29,8 @@ test('creation sorts and deduplicates players without mutating inputs', () => {
     assert.equal(p.reloadUntilMs, 0)
     assert.equal(p.score, 0)
     assert.equal(p.shots, 0)
+    assert.equal(p.hits, 0)
+    assert.equal(p.misses, 0)
   }
   assert.deepEqual(createBowWorld({ seed: 0, playerIds: [], targets: [] }).targets, [])
 })
@@ -279,6 +281,30 @@ test('bottom exits remove misses and earlier surfaces win regardless of target o
   stepBow(outside)
   assert.equal(outside.arrows[0].state, 'lodged-boundary')
   assert.equal(outside.players.ada.score, 0)
+})
+
+test('each archer counts a target as a hit and a wall, the bottom or a flight that runs out as a miss', () => {
+  const counts = (w: BowWorld) => ({ hits: w.players.ada.hits, misses: w.players.ada.misses })
+  const hit = empty()
+  hit.targets = [{ id: 't', center: { x: 800, y: 300 }, radius: 100 }]
+  hit.arrows.push(arrow('a', 800, 420, 0, -18000))
+  stepBow(hit)
+  stepBow(hit)
+  assert.deepEqual(counts(hit), { hits: 1, misses: 0 })
+  const wall = empty()
+  wall.arrows.push(arrow('a', 10, 200, -1200, 0))
+  stepBow(wall)
+  stepBow(wall)
+  assert.deepEqual(counts(wall), { hits: 0, misses: 1 })
+  const fall = empty()
+  fall.arrows.push(arrow('a', 800, 890, 0, 1200))
+  stepBow(fall)
+  assert.deepEqual(counts(fall), { hits: 0, misses: 1 })
+  const lost = empty({ flyingLifetimeMs: BOW_STEP_MS })
+  lost.arrows.push(arrow('a', 800, 400, 0, 0))
+  stepBow(lost)
+  assert.deepEqual(counts(lost), { hits: 0, misses: 1 })
+  assert.equal(lost.arrows.length, 0)
 })
 
 const tail = (a: BowArrow) => ({

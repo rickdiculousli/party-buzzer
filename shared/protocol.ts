@@ -386,6 +386,8 @@ export type BowFramePlayer = {
   aim: { angle: number; tension: number }
   score: number
   reloadUntilMs: number
+  hits: number
+  misses: number
 }
 
 export type BowFrameArrow = {

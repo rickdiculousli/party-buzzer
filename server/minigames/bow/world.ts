@@ -55,6 +55,8 @@ export function createBowWorld(input: CreateBowWorld): BowWorld {
     reloadUntilMs: 0,
     score: 0,
     shots: 0,
+    hits: 0,
+    misses: 0,
   }]))
   return {
     seed: input.seed,
@@ -166,14 +168,21 @@ function lodge(world: BowWorld, arrow: BowArrow, hit: SurfaceHit): void {
       : Math.abs((center.x - arrow.position.x) * arrow.velocity.y
         - (center.y - arrow.position.y) * arrow.velocity.x) / speed
     world.players[arrow.playerId].score += miss <= 0.28 * radius ? 30 : miss <= 0.62 * radius ? 20 : 10
+    world.players[arrow.playerId].hits++
     arrow.targetId = id
     arrow.state = 'lodged-target'
   } else {
+    world.players[arrow.playerId].misses++
     arrow.state = 'lodged-boundary'
   }
   arrow.position = hit.point
   arrow.velocity = { x: 0, y: 0 }
   arrow.lodgedAtMs = world.nowMs
+}
+
+function fall(world: BowWorld, removed: Set<BowArrow>, arrow: BowArrow): void {
+  removed.add(arrow)
+  world.players[arrow.playerId].misses++
 }
 
 const SHAFT_LENGTH = 48
@@ -221,7 +230,9 @@ export function stepBow(world: BowWorld): void {
     const flying = arrow.state === 'flying'
     const start = flying ? arrow.bornAtMs : arrow.lodgedAtMs ?? arrow.bornAtMs
     const lifetime = flying ? world.config.flyingLifetimeMs : world.config.lodgedLifetimeMs
-    return world.nowMs + 1e-9 < start + lifetime
+    const kept = world.nowMs + 1e-9 < start + lifetime
+    if (!kept && flying) world.players[arrow.playerId].misses++
+    return kept
   })
   const arrows = [...world.arrows].sort((a, b) => lexical(a.id, b.id))
   for (const arrow of arrows) {
@@ -269,7 +280,7 @@ export function stepBow(world: BowWorld): void {
     if (!first) break
     remaining -= elapsed
     if ('surface' in first) {
-      if (first.surface.bottom) removed.add(first.arrow)
+      if (first.surface.bottom) fall(world, removed, first.arrow)
       else lodge(world, first.arrow, first.surface)
     } else {
       paired.add(first.key)
@@ -278,7 +289,7 @@ export function stepBow(world: BowWorld): void {
         if (arrow.state !== 'flying') continue
         const delta = scale(first.normal, sign * share)
         const hit = surfaceHit(world, arrow.position, delta, 1)
-        if (hit?.bottom) removed.add(arrow)
+        if (hit?.bottom) fall(world, removed, arrow)
         else if (hit) lodge(world, arrow, hit)
         else arrow.position = add(arrow.position, delta)
       }
