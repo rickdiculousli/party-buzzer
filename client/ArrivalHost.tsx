@@ -3,15 +3,15 @@ import { NEXT_LABEL, arrivalBlocksPlay, arrivalPresentation } from '../shared/ar
 import { refuses } from '../shared/legality.ts'
 import type { HostAction, State } from '../shared/protocol.ts'
 import { REFUSAL_TEXT } from './ui.ts'
-import type { Cue } from '../shared/cue.ts'
+import type { Moves } from '../shared/go.ts'
 
 export function readBlockedReason(state: State): string | null {
   return arrivalBlocksPlay(state) ? REFUSAL_TEXT['introduction-active'] : null
 }
 
-export function ArrivalHost({ state, act, cue }: { state: State; act: (action: HostAction) => void; cue: Cue }) {
+export function ArrivalHost({ state, act, moves }: { state: State; act: (action: HostAction) => void; moves: Moves }) {
   const arrival = state.arrival
-  const lit = (id: string) => (cue.primary?.id === id ? 'btn btn--primary' : 'btn')
+  const lit = (id: string) => (moves.primary?.id === id ? 'btn btn--primary' : 'btn')
 
   if (arrival?.kind === 'introduction') {
     const shown = arrivalPresentation(state)

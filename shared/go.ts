@@ -3,21 +3,21 @@ import { refuses, type Refusal } from './legality.ts'
 import { finaleStep, finaleTiers, momentOf } from './wall.ts'
 import { setlistSpent } from './recap.ts'
 
-export type StepId =
+export type GoId =
   | 'openLobby' | 'closeLobby' | 'continue' | 'read' | 'arm' | 'timeUp'
   | 'correct' | 'wrong' | 'wrongFree' | 'skip' | 'next' | 'redo' | 'rebound'
   | 'closePicking' | 'closeGuessing' | 'seat' | 'cancelDuel' | 'revive'
   | 'openMatch' | 'start' | 'closeMatch' | 'cancelMatch' | 'scores' | 'again'
   | 'newNight' | 'keepPlaying'
 
-export type CueSend = Extract<ClientMsg, { t: 'host' } | { t: 'act' }>
+export type GoSend = Extract<ClientMsg, { t: 'host' } | { t: 'act' }>
 
-export type Step = { id: StepId; label: string; action: CueSend; refusal?: Refusal }
+export type Go = { id: GoId; label: string; action: GoSend; refusal?: Refusal }
 
-export type Cue = {
-  primary?: Step
+export type Moves = {
+  primary?: Go
   wait?: { title: string; sub: string }
-  also: Step[]
+  also: Go[]
   unready: string[]
 }
 
@@ -49,19 +49,19 @@ export function willSeat(state: State): [ScoreKey, ScoreKey] | null {
   return second ? [first, second] : null
 }
 
-function host(state: State, id: StepId, label: string, action: HostAction): Step {
+function host(state: State, id: GoId, label: string, action: HostAction): Go {
   const refusal = refuses(state, action)
   return { id, label, action: { t: 'host', action }, ...(refusal && { refusal }) }
 }
 
-const act = (id: StepId, label: string, name: string): Step => ({ id, label, action: { t: 'act', act: name } })
+const act = (id: GoId, label: string, name: string): Go => ({ id, label, action: { t: 'act', act: name } })
 
-export function cueOf(state: State, local: { open?: boolean; now?: number } = {}): Cue {
+export function goOf(state: State, local: { open?: boolean; now?: number } = {}): Moves {
   const r = state.round
-  const s = (id: StepId, label: string, action: HostAction) => host(state, id, label, action)
-  const cue = (primary: Step | undefined, also: Step[] = [], wait?: Cue['wait']): Cue =>
+  const s = (id: GoId, label: string, action: HostAction) => host(state, id, label, action)
+  const moves = (primary: Go | undefined, also: Go[] = [], wait?: Moves['wait']): Moves =>
     ({ ...(primary && { primary }), ...(wait && { wait }), also, unready: [] })
-  const waiting = (title: string, sub: string, also: Step[] = []) => cue(undefined, also, { title, sub })
+  const waiting = (title: string, sub: string, also: Go[] = []) => moves(undefined, also, { title, sub })
 
   const mg = state.minigame
   if (mg) {
@@ -74,21 +74,21 @@ export function cueOf(state: State, local: { open?: boolean; now?: number } = {}
       }
     }
     if (mg.phase === 'results') {
-      return cue(s('scores', 'Show scores', { a: 'closeMinigame' }), [s('again', 'Play again', { a: 'cancelMinigame' })])
+      return moves(s('scores', 'Show scores', { a: 'closeMinigame' }), [s('again', 'Play again', { a: 'cancelMinigame' })])
     }
     return waiting(mg.phase === 'countdown' ? 'Starting' : 'Match on', 'The room is playing', [s('cancelMatch', 'Cancel match', { a: 'cancelMinigame' })])
   }
 
   const arrival = state.arrival
-  if (arrival?.kind === 'lobby') return cue(s('closeLobby', 'Close lobby', { a: 'closeArrival', arrivalId: arrival.id }))
+  if (arrival?.kind === 'lobby') return moves(s('closeLobby', 'Close lobby', { a: 'closeArrival', arrivalId: arrival.id }))
   if (arrival?.kind === 'introduction') {
     const game = state.setlist?.blocks[arrival.blockAt]?.game ?? ''
-    return cue(s('continue', isMinigameId(game) ? 'Start match' : 'Question 1', { a: 'closeArrival', arrivalId: arrival.id }))
+    return moves(s('continue', isMinigameId(game) ? 'Start match' : 'Question 1', { a: 'closeArrival', arrivalId: arrival.id }))
   }
 
   const block = state.setlist?.blocks[state.setlist.at]
   if (block && isMinigameId(block.game)) {
-    return cue(s('openMatch', 'Next block', { a: 'prepareMinigame', id: block.game, options: block.options }))
+    return moves(s('openMatch', 'Next block', { a: 'prepareMinigame', id: block.game, options: block.options }))
   }
 
   const nextQ = s('next', 'Next question', { a: 'next' })
@@ -96,8 +96,8 @@ export function cueOf(state: State, local: { open?: boolean; now?: number } = {}
   const timeUp = s('timeUp', 'Time up', { a: 'timeUp' })
   const readable = state.setlist ? !!block?.pack : !!state.reading?.pack
   const begin = () => readable
-    ? cue(act('read', 'Read', 'read'), [s('arm', 'Arm', { a: 'arm' })])
-    : cue(s('arm', 'Arm', { a: 'arm' }))
+    ? moves(act('read', 'Read', 'read'), [s('arm', 'Arm', { a: 'arm' })])
+    : moves(s('arm', 'Arm', { a: 'arm' }))
 
   const m = momentOf(state, { open: local.open ?? true, settled: true, retired: isPenalty(r.award) })
   switch (m) {
@@ -110,26 +110,26 @@ export function cueOf(state: State, local: { open?: boolean; now?: number } = {}
       return waiting('Guessing', 'The room guesses on their phones', [act('closeGuessing', 'Close guessing', 'closeChoice')])
     case 'choice:reveal':
     case 'closest:reveal':
-      return cue(nextQ, [redo])
+      return moves(nextQ, [redo])
     case 'answer:judging':
     case 'answer:locked':
       if (!refuses(state, { a: 'correct' })) {
-        return cue(s('correct', 'Correct', { a: 'correct' }), [
+        return moves(s('correct', 'Correct', { a: 'correct' }), [
           s('wrong', 'Wrong', { a: 'wrong', neg: r.value }),
           s('wrongFree', 'Wrong, no penalty', { a: 'wrong', neg: 0 }),
           s('skip', 'No verdict, next', { a: 'next' }),
         ])
       }
-      return cue(nextQ, [redo])
+      return moves(nextQ, [redo])
     case 'verdict:hold':
       return waiting('Hold', 'The rebound opens next', [s('rebound', 'Open the rebound now', { a: 'rebound' }), timeUp])
     case 'duel:nominating': {
       const arm = s('arm', 'Arm', { a: 'arm' })
       const cancel = s('cancelDuel', 'Cancel duel', { a: 'cancelDuel' })
-      return willSeat(state) ? cue(s('seat', 'Seat them', { a: 'closeDuel' }), [cancel]) : cue(arm, [cancel])
+      return willSeat(state) ? moves(s('seat', 'Seat them', { a: 'closeDuel' }), [cancel]) : moves(arm, [cancel])
     }
     case 'duel:dead':
-      return cue(nextQ, [s('revive', 'Put both back in', { a: 'arm' }), s('cancelDuel', 'Cancel duel', { a: 'cancelDuel' })])
+      return moves(nextQ, [s('revive', 'Put both back in', { a: 'arm' }), s('cancelDuel', 'Cancel duel', { a: 'cancelDuel' })])
     case 'buzz:collecting':
       return waiting('Buzzes', 'The floor is being decided')
     case 'buzz:arming':
@@ -139,7 +139,7 @@ export function cueOf(state: State, local: { open?: boolean; now?: number } = {}
       const running = local.now !== undefined && spentAt !== undefined &&
         finaleStep(finaleTiers(state), local.now - spentAt).until !== Infinity
       if (running) return waiting('Finale', 'The podium runs itself')
-      return cue(undefined, [s('newNight', 'New night', { a: 'clearNight' }), s('keepPlaying', 'Keep playing', { a: 'clearSetlist' })])
+      return moves(undefined, [s('newNight', 'New night', { a: 'clearNight' }), s('keepPlaying', 'Keep playing', { a: 'clearSetlist' })])
     }
   }
 
@@ -148,10 +148,10 @@ export function cueOf(state: State, local: { open?: boolean; now?: number } = {}
     return waiting(r.lockedOut.length || r.award ? 'Rebound open' : 'Buzzers open', 'The room can buzz', [timeUp])
   }
   if (r.phase !== 'IDLE') return waiting('Buzzes', 'The floor is being decided')
-  if (r.award || (r.questionId && r.armedAt > 0)) return cue(nextQ, [redo])
+  if (r.award || (r.questionId && r.armedAt > 0)) return moves(nextQ, [redo])
   if (state.readingActive) return waiting('Reading', 'The next question is coming')
   if (!state.players.length && !r.played && !setlistSpent(state)) {
-    return cue(s('openLobby', 'Open lobby', { a: 'openLobby' }), [s('arm', 'Arm', { a: 'arm' })])
+    return moves(s('openLobby', 'Open lobby', { a: 'openLobby' }), [s('arm', 'Arm', { a: 'arm' })])
   }
   return begin()
 }
