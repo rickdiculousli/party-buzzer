@@ -540,7 +540,9 @@ their own:
   words, the running countdown (`{ until, label }`: arm delay, answer window,
   buzzers, picking or guessing closing, a match starting or ending), what was
   heard, how many players are connected, and the desk question split into read
-  and unread text, with whether its answer is on the board yet. While a
+  and unread text, with whether its answer is on the board yet (`asking`
+  says whether the moment can be a question: no match up, the block is not a
+  match, the setlist is not spent; otherwise the question is left out). While a
   player has the floor its label is that player's name, as the board shows it,
   with "Answering" under it. It skips the
   board's typing and penalty dwell (settled, and retired for a penalty), and

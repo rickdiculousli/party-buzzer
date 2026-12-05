@@ -94,7 +94,7 @@ function stepsOf(state: State, local: { open?: boolean; now?: number }): Moves {
 
   const block = state.setlist?.blocks[state.setlist.at]
   if (block && isMinigameId(block.game)) {
-    return moves(s('openMatch', 'Next block', { a: 'prepareMinigame', id: block.game, options: block.options }))
+    return moves(s('openMatch', 'Title card', { a: 'prepareMinigame', id: block.game, options: block.options }))
   }
 
   const nextQ = s('next', 'Next question', { a: 'next' })

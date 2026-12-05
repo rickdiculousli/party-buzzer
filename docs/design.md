@@ -1803,8 +1803,11 @@ lobby is up a checklist sits here: the board open on the TV, phones joined,
 tonight's plan with Change. The pack question follows, the heard part in chalk
 and the rest dim, a choice question's options with the right one marked and
 their picks, and the answer in tungsten marked `only on this desk` until the
-board shows it. The reader (Pause, Stop, Read) and the typed line for the wall
-sit at the foot. With a drawer open the band drops to house light, since the
+board shows it. The question, the value stepper and the mode's chip show only
+when the moment can be a question: not during a match, a block that is a
+match, or after the setlist is spent, so the column never offers an answer to
+a question that is not in play. The reader (Pause, Stop, Read) and the typed
+line for the wall sit at the foot. With a drawer open the band drops to house light, since the
 host is not looking at the room through it.
 
 **Centre: what the host does next** (`.desk-go`). The card (`.desk-now`) names

@@ -1,8 +1,8 @@
-import { isPenalty, type HostRow, type MinigameId, type MinigamePhase, type QuestionKind, type State } from './protocol.ts'
+import { isMinigameId, isPenalty, type HostRow, type MinigameId, type MinigamePhase, type QuestionKind, type State } from './protocol.ts'
 import { wallOf, type Light, type Moment } from './wall.ts'
 import { arrivalPresentation, introductionFor } from './arrival.ts'
 import { eligibleForDuel, readyAsked, refuses } from './legality.ts'
-import { ordinal } from './recap.ts'
+import { ordinal, setlistSpent } from './recap.ts'
 import { stalled, willSeat, type Moves } from './go.ts'
 import { pickers } from './choice.ts'
 import { formatNumber } from './closest.ts'
@@ -109,6 +109,11 @@ function questionOf(state: State): DeskBoard['question'] {
   }
 }
 
+export function asking(state: State): boolean {
+  const block = state.setlist?.blocks[state.setlist.at]
+  return !state.minigame && !setlistSpent(state) && !(block && isMinigameId(block.game))
+}
+
 function statusOf(state: State): Pick<DeskBoard, 'headline' | 'clock'> {
   const mg = state.minigame
   if (!mg) return { headline: state.game.status?.headline ?? null, clock: null }
@@ -137,7 +142,7 @@ export function deskBoardOf(state: State, open: boolean): DeskBoard {
     ...statusOf(state),
     heard: spoken && !mg ? { name: spoken.name, transcript: spoken.transcript, hit: spoken.hit } : null,
     players: { connected: state.players.filter((p) => p.connected).length, total: state.players.length },
-    question: mg ? null : questionOf(state),
+    question: asking(state) ? questionOf(state) : null,
   }
 }
 
@@ -276,7 +281,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
   }
   if (id === 'openMatch') {
     const block = state.setlist!.blocks[state.setlist!.at]
-    return { ...base, eyebrow: `Now · block ${state.setlist!.at + 1}`, headline: gameName(state, block.game), sub: 'Puts up its title card. Phones get ready.' }
+    return { ...base, eyebrow: `Next · block ${state.setlist!.at + 1} of ${state.setlist!.blocks.length}`, headline: gameName(state, block.game), sub: 'Space puts up its title card. Phones get ready.' }
   }
 
   switch (board.moment) {

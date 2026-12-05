@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
 import type { DeskBoard, DeskClock } from '../shared/desk.ts'
-import { gameName } from '../shared/desk.ts'
+import { asking, gameName } from '../shared/desk.ts'
 import { clueBlockReason } from '../shared/legality.ts'
 import { LETTERS } from '../shared/choice.ts'
 import type { HostAction, State } from '../shared/protocol.ts'
@@ -125,8 +125,8 @@ export function DeskWall({ state, board: b, now, act, fire, boards, panel, openG
       <Clock key={(b.countdown ?? b.clock)?.until ?? 0} clock={b.countdown ?? b.clock} now={now} />
       <div class="desk-bill">
         <span>{bill(state, b)}</span>
-        {state.game.status && !state.minigame && <span class={state.game.status.tone === 'inactive' ? 'chip chip--barred' : 'chip chip--data'}>{state.game.status.label}</span>}
-        {!state.minigame && !scoreless && (
+        {state.game.status && asking(state) && <span class={state.game.status.tone === 'inactive' ? 'chip chip--barred' : 'chip chip--data'}>{state.game.status.label}</span>}
+        {asking(state) && !scoreless && (
           <span class="stepper">
             <button class="btn btn--ghost" aria-label="Lower the value" onClick={() => act({ a: 'setValue', value: Math.max(0, r.value - 100) })}>−</button>
             <input class="input input--num" type="number" step={100} aria-label="Points for this question" value={r.value}
@@ -142,7 +142,7 @@ export function DeskWall({ state, board: b, now, act, fire, boards, panel, openG
             <span class="desk-tiny">{q.onBoard ? 'answer · on the board' : 'answer · only on this desk'}</span>
             <b>{q.answer}</b>
           </div>
-          <span class="desk-tiny">{q.now ? (q.unread ? 'Question · white is read · grey is still to come' : 'Question') : `${q.position} · the room has not heard it`}</span>
+          <span class="desk-tiny">{q.now ? (q.unread ? 'Question · white is read · grey is still to come' : 'Question') : 'Up next · the room has not heard it'}</span>
           <p class={q.now ? undefined : 'is-unseen'}>{q.read}<span class="desk-unread">{q.unread}</span></p>
           {q.choices && <div class="desk-opts">
             {q.choices.map((c, i) => <div key={i} class={i === q.correct ? 'desk-opt is-right' : 'desk-opt'}>
@@ -151,7 +151,7 @@ export function DeskWall({ state, board: b, now, act, fire, boards, panel, openG
           </div>}
         </div>
       )}
-      {!q && !state.minigame && !scoreless && state.players.length > 0 && <p class="desk-wall__empty">No pack question. Read a pack, or type a line for the wall.</p>}
+      {!q && asking(state) && !scoreless && state.players.length > 0 && <p class="desk-wall__empty">No pack question. Read a pack, or type a line for the wall.</p>}
       <div class="desk-tools">
         <Reader state={state} fire={fire} />
         <Typed state={state} fire={fire} />
