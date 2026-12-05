@@ -2747,7 +2747,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 
 .ink-board, .ink-phone { min-height: 100dvh; background: var(--stage); color: var(--chalk); padding: var(--s4); display: grid; gap: var(--s4); align-content: start; }
 .ink-phone { gap: var(--s3); }
-.ink-board { height: 100dvh; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; padding: var(--s4) var(--s5); overflow: hidden; position: relative; }
+.ink-board { height: 100dvh; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; padding: max(var(--s4), 4.2vh) var(--s5) max(var(--s4), 4.8vh); overflow: hidden; position: relative; }
 .ink-defs { position: absolute; width: 0; height: 0; }
 
 .ink-set--sun, .ink-screen--sun, .ink-lobby__team--sun, .ink-team-chip--sun, .ink-board__call--sun, .ink-result__call--sun, .ink-phone__row--sun { --team: var(--team-sun); }
