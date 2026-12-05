@@ -990,8 +990,9 @@ buzzing as the phone's wrong answer does, without the thud. A refused action
 is `phone-refuse`'s tick with a second one a fourth under it, the clock acting
 for you is two plain mallets falling E to A, a reaction is a pop up to a mallet
 on G, the blinds rising are two vibraphone strikes on G (700 ms after a bust that lands
-in the same moment, so they do not strike on its fall), the shot clock ticks
-with `tick` and its last three seconds with `tick-last`, and a run-out's
+in the same moment, so they do not strike on its fall), the board's shot clock
+ticks with `poker-tick` and its last three seconds with `tick-last` while a
+phone's clock is silent, and a run-out's
 drumroll is a snare roll that quickens and grows. Cards, chips and the pot are foley: a transient, a body and a short
 tail, unpitched apart from the dealer button's knock on C and a check's double
 knock falling from a low C. A card's sound in flight keeps its length, because
@@ -1845,7 +1846,7 @@ layered, not flat: `--felt-grain`
 (slow blotches), all inline SVG noise, over a `--felt` to `--felt-deep`
 gradient. A warm lamp pool sits over the middle; on the board a second pool
 in the actor's colour follows the player to act, and on the phone the lamp
-brightens on your turn.
+over your cards brightens in your colour on your turn.
 
 Marks on the cloth are paint soaked into the pile, never UI type or a flat
 film: `FeltMark`, `FeltArc` and the betting line take `--felt-ink` casino
@@ -1875,7 +1876,10 @@ Backs are a
 white margin around an oxblood `--card-back` diamond lattice. A card has both
 sides, so turning it over is a real flip. Suits are drawn SVG, never glyphs.
 Chips are casino chips in five `--chip-*` inks with edge spots, stacked by
-`chipStack`. Slightly oval tops, the table seen a little from the front, sit above thin striped edges, every chip the
+`chipStack`: the exact amount in at least four chips from the largest chip
+that can, biggest at the bottom, up to ten chips; a bet ten chips cannot hold
+shows the most the ten can. The pot fills its stacks out to the
+side and away from the board cards first. Slightly oval tops, the table seen a little from the front, sit above thin striped edges, every chip the
 same size, each raising the top of the stack by a small amount; a stack stands
 on its spot and rises from there. Shadow length conveys height without a long
 extrusion. A call or raise lands on top of the bet already there. The pot is a
@@ -1890,11 +1894,12 @@ top of a lower neighbour on the side away from the lamp: its chip-sized column
 drawn out into an oval, one chip step per chip of drop, clipped to that top. A tight dark
 contact edge and a lightly softened cast shadow give the stack weight.
 CSS layers fake the depth without
-3D geometry or a blur on every chip. The dealer puck is a white disc marked
-Dealer. The phone's
+3D geometry or a blur on every chip. The dealer puck is a disc of card cream marked
+Dealer, a step darker than the cards and the lit seat so it never outshines
+them, and darker again during the winner's call. The phone's
 actions sit on a stitched leather rail (`--leather`) as plaques; reactions
-are printed tokens on the cloth. Win % and the shot clock stay cyan readouts
-without effects.
+are printed tokens on the cloth. On the phone, win % and the shot clock stay
+cyan readouts without effects.
 
 The motion dials in `client/toss.ts` don't carry their units in their names: times (`*Ms`, `skidTau`, `tapGap`, `spreadLag`) are ms; angles (`*Rot`, `stackTwist`, `heading`, `bend`) are degrees, `bend` at a full sideways flick; spins (`spin`, `spinQuiet`, `spinWild`) are deg/ms, signed, `spinFriction` deg/ms²; `skidFriction` is px/ms²; `tapDepth` is a share of the card's size.
 
@@ -1919,8 +1924,17 @@ fingertip toss, low and short, that always stops a few card widths short of
 the board cards (`KEEP_CLEAR`); seats sit far enough back to leave it room.
 Its spin varies widely but mostly low, and now and then one card of the pair,
 never both, gets away and spins (`wildCard`). A fold lies where it stopped
-for a beat, then pops away (`fx-poof`); there is no discard pile on the table. Bets slide to the line and are
-swept into the pot as a street closes; the pot slides to the winner. A level
+for a beat, then pops away there (`fx-poof`); there is no discard pile on
+the table and no folded card rests by the pot row. Every card is pitched
+from the dealer puck, the dealer's place, never from the room's edge, so a
+dealt card never crosses a name; before a button is out the deal comes from
+the top of the betting line. A card waiting for its pitch is not shown, so the
+only backs by a seat are its own landed cards and a card leaving the puck. Bets slide to the line and are
+swept into the pot as a street closes; the pot slides to the winner. A swept
+bet and the winner's pile bow round the board
+cards (the winner's pile also round the winner's hole cards) instead of
+crossing them (`bowAround`), and pass beneath the lettering: the pot row, the
+call and the line sit above every chip and card. A level
 change prints over a dark oval so it reads over the play.
 
 A player out of the tournament is stamped, not announced: a thin boxed word in
@@ -1943,63 +1957,165 @@ clock.
 **The board's centre.** Wall type on the table is 48 px or more at 1080.
 Two slots hold everything the room must read. The call slot, above the board
 cards, shows the pot (every chip in play, gathered or still in front of a
-seat, counting up as bets land, with main and side pots beside it) and gives
-way to a hero line when the table has something to call: "All in" in tally,
+seat, counting up as bets land; one total, with no main and side
+breakdown during play) as one
+block on the board cards' axis: the pot's chips at its left end, then "Pot",
+then the number, so no chips lie right of the board cards; the pile grows
+leftward, away from the word. The slot gives way to a hero line when the table has something to call: "All in" in tally,
 blinds going up and "Heads up" in tungsten, the winner's name in their
 colour. The line, below the board cards, says the last action with the
-player's name in their colour ("Cy raises to 240") and, at the winner's call,
-the hand and the amount in brass, with any other winner and their amount
-beneath. Bets sit beside their seat's hole cards so both slots stay clear:
-each on the side toward the seat that acted before it, its chips clear of
-its own cards and nearer them than a neighbour's, its amount on the far
-side of the chips, with the clock ring on the other side. The dealer puck
-sits in front of its own seat's cards, toward the centre at a side seat,
-never in the gap between two players' things (section 1, "How a frame is
-read": nothing almost touches). A bet's amount shows when its chips land, and a call that
-closes the betting slides once, from the seat into the pot. A seat is a
-name, a stack at wall size and one row of notes; the notes, the "+N" stamp
-and the win % hang below the stack, so the name and stack never move. What
-a seat said clears when its betting round closes.
+player's name in their colour ("Cy raises to 240"), then about 1.2 s later
+crossfades to the decision in hand (`toAct`): "Bo to call 240", what that
+player must add capped by their stack, or "Bo to act" with nothing to call. A
+shove's line holds for its 900 ms and passes with the lamp. With no seat to
+act it keeps the last action, until the hands are face up: through a runout
+and while a showdown's hands turn the line is blank. At the winner's call it says the hand and the
+amount in brass, with any other winner and their amount beneath. The gold oval is the betting line: hole cards lie on it or outside,
+and a bet's chips are pushed across it, between the seat and the pot, just
+inside the line. A seat at or near the top or bottom centre has a slot in
+that lane, so its chips sit beside its own cards instead, on the side away
+from the axis (right of the cards at the centre, away from the "Pot" label);
+the two placements blend by how far the seat is from the vertical axis. The
+amount sits against its chips and never shares a row with the pot or the
+line: above them for a seat in the lower half, below them for a seat in the
+upper half, beside them for a seat at the top or bottom centre. It is centred
+on the chips, or leans toward the centre or away from it, whichever keeps it
+inside the gold line and clear of the board cards, the pot row, the line and
+the other amounts; a seat with no such place takes the side toward the
+centre. The dealer puck sits by its own
+seat's cards on the side away from that seat's bet, never in the gap between
+two players' things (section 1, "How a frame is read": nothing almost
+touches). A bet's amount shows when its chips land, and a call that
+closes the betting slides once, from the seat into the pot; a bet still
+sliding when the street closes finishes its slide and is then swept, once. A seat is a
+name and a stack at wall size. It carries no note of what it did: chips
+with a number say a bet or a blind, the line says a check or a fold, and a
+folded seat is dim with no cards. "Away", the "+N" stamp and the win % hang
+below the stack at the stack's size, so the name and stack never move.
+
+**The header** reads from four metres: "Blinds 10 / 20" at 34 px or more at
+1080 in a heavier weight, then the level clock as "Up in 1:37" at 30 px or
+more in dim chalk, both scaling with the viewport. The hand number is not
+shown.
 
 **Whose turn.** The pool at the actor's seat takes their colour, their name
-steps up, and a ring beside the seat drains with their clock; its last five
-seconds are numerals with the tick. An away seat's short clock has neither.
+steps up, and a shot-clock disc beside the name runs with their clock: a
+table object in the dealer puck's family, a dark face whose brass rim burns
+down, with an edge and a shadow on the felt. It sits level with the name on
+the side away from the table, anchored to the name's box so any name fits:
+left of the name for seats on the left half and on the vertical axis, right
+of it for seats on the right half. It gets louder as it empties: calm, the
+brass rim drains on a dark face with no digit; in the last five seconds the
+face lights tungsten, a heavy display numeral fills it, the rim turns tally
+red and pulses once a second (`fx-heartbeat`), and the seat's lamp steps up,
+so the last state is the brightest thing at the seat. The board ticks once
+a second through those five seconds; a phone's clock makes no sound. An away seat's short clock has neither.
 For 900 ms after a live all in the shover keeps the stepped-up name and the
 pool in their colour, and the next actor's pool, name step and ring wait;
 only the board's hand-off waits, not the actor's clock.
 
 **All in and the runout.** A shove slams "All in" in the call slot with its
-cue and the seat wears a tally tag, at the stack's size, in place of its
-stack. The tag reads the stack before the payout, not the paid stack, so every
+cue, holds for the shove's 900 ms and fades out (`fx-fade--out`) as the lamp
+passes to the next player or the runout takes the slot, and the seat wears an all-in plaque, at the stack's size, in place of
+its stack: a table object in the dealer puck's family, red acrylic with an
+edge, a bevel and a shadow on the felt, and engraved chalk letters. The
+newest shove of the hand (`newestShove`: its last all in, or a blind that put
+its seat all in when no shove follows) has the lit plaque, full tally with a
+glow; earlier all-ins have unlit plaques, darker red with no glow. Once a
+runout's hands are face up every plaque steps down to one quiet level, dimmer
+than the leader's chance and lamp, so the leader holds the only warm light. The plaque
+reads the stack before the payout, not the paid stack, so every
 player who is all in wears it, and their phone's "All in" plate, until the
-winner's call and no tag tells the result early. A runout gives the call a beat: the chips go in, then the hands turn
-up. In a runout every seat in the hand is lit in its colour and the rest dim. Win % is a
-measurement: a cyan mono readout over a bar on one fixed track, never a
-state colour. A seat's % waits until its own cards have turned up, and each
-% waits until the card that changed it has turned face up.
+winner's call and no plaque tells the result early. A runout gives the call a beat: the chips go in, then the hands turn
+up one at a time at the showdown's rhythm, the lowest chance first and the
+leader last (`runoutOrder`), every hand up before the next board card lands. A turned-up pair, in a runout or at a showdown, turns over where it lay
+and then slides apart so both faces show whole, slightly fanned and a quarter
+larger than a face-down card (`SHOW` in `client/toss.ts`). Each pair takes the
+nearest place to its own seat that is clear of every name, the pot row, the
+line, the board row, the dealer puck and the other pairs; a table too crowded
+for that steps every pair down to 1.15 or 1.06 times. In a runout the folded and out seats dim. The board's chance
+is a table object: once the last hand has turned, each live seat shows its %
+in dim chalk numerals over a brass bar on a dark inset track (the bar 0.32 em
+tall), and the leader's (`runoutLeaders`, every leader on a tie) is 1.4 times
+larger with brass-lit numerals and a full-strength bar. It hangs under the
+stack, or beside the name for a seat too low on the screen for that. Each %
+waits until the card that changed it has turned face up.
 
 **The showdown's beats** fit inside the showdown the server already times.
 Hands turn one seat at a time with the winner last (a runout's hands are
-already up); the line keeps the last action until the call. Then the
+up before the river); the line is blank until the call. Then the
 winner's name lands in the call slot with the hand and amount on the line
-and a brass lamp at each winner's seat, the pot slides to them a beat later,
+and a brass lamp at each winner's seat, a tight pool brightest at its centre that reads as one lit seat; a winner of a side pot only has a weaker pool than the main winner. Once the name has landed, the
+winner's two hole cards slide in from the seat and lie beside the board row
+at the board cards' size, a third of a card from it, so the seven cards read
+as one hand: left of the row for a winner on the left half or the axis, right
+of it for a winner on the right half, so the pair never crosses the call's
+lines on the way. A split between two winners puts one pair on each side, the
+winner seated further left on the left; three or more winners, or a win by
+folds, leave the cards at the seats. The pairs at the seats keep clear of both
+of those places from the moment they are shown. The pot slides to them a beat later,
 and their stack counts up and takes a brass "+N" stamp when the chips land, not when the
 frame arrives. A split pot names both winners; side pots name each winner
-with their amount at the stack's size. Board cards that do not play dim
-hard; a losing hand dims one step only, so the room can still read what it
+with their amount at the stack's size, and under the main line ("Two pair
++940") each other pot's winner reads in the same order, "Bo · Two pair +520":
+the name in the player's colour, a middle dot, the hand, the amount. Board cards that do not play dim
+hard; of the five that play, the cards whose rank repeats (a pair, two
+pair, trips, a full house, quads) lift highest with a gold rim and the
+kickers lift half as far with a thinner rim, and with no repeat (high card, a
+straight, a flush) all five lift alike (`madeCards`); hole cards that travelled
+to the centre follow the same rule for their own pot's five, and a winner
+whose cards stay at the seat shows them plain at the turned-up size, so only
+the centre carries win marks; a losing hand dims one step only, so the room can still read what it
 lost with. A bust takes the last beat: the seat is stamped with its
-place under a tally seat lamp before the next deal. The win cue plays with the
-call and the bust cue with the stamp. When a bust leaves two, "Heads up"
-and the two names are called as the next hand is dealt.
+place under a tally seat lamp before the next deal, at least 150 ms after the
+winner's stack has finished counting up, however many hands turned
+(`showdownBustMs`: the call, the pay's wait, its slide and the count, each a
+`POKER_BEATS` length the board keeps to). The win cue plays with the
+call and the bust cue with the stamp.
+
+**Heads-up is a final.** When exactly two seats are live, they sit at the two
+ends of the table's long axis, facing each other across the centre: name,
+cards, bet, then the board (`seatPlaces` in `client/poker.ts`). The seat that
+was further left takes the left end. A match that starts with two players sits
+this way from its first hand. The players who are out leave the rim for a
+quiet rail: one row along the board's bottom edge, centred, best finish first,
+each a small name in the player's colour at low strength beside its place
+("Fay 3rd") in dim chalk, no larger than the header's small print, with no
+stamp and no tilt. With more than two live seats an out seat keeps its place
+and its stamp.
+The hand after the bust that leaves two, the finalists glide to the ends and
+the out seats to the rail over `HEADS_UP_GLIDE_MS` (600 ms, placed at once
+under reduced motion); the bust stamp stays at the old seat until its hand
+ends. The blinds slide in and the deal goes out after the glide: `dealTimes`
+starts that hand's schedule at the glide's end and lets its last pitch run one
+dealer gap past the usual deal span, still inside the deal phase the server
+times, so the far seat's first card lies still before its second arrives; the
+board and the phone read the same schedule. In this layout a bet's chips sit
+under the seat's cards on the board's lower side, with the amount beneath
+them, and the dealer puck sits above the cards, so the lane from the puck to
+either pair crosses no chips, name or amount.
+The call: "Heads up" lands in the call slot when the seats' glide ends, and
+under it, at the centre, the two names stand large (two thirds of the hero's
+size, display face), each in its colour and on its own player's side of a
+small "v". The title holds until the last card of the hand's deal has landed,
+so a frozen frame holds the call; the names stay through the deal and leave when the
+line names the first decision (`headsUpCalled`, from facts every surface
+has). A card dealt across the table bows under the two names, never over
+them.
 
 **Poker's light** is the table's own (section 1, "Each game is its own
 world"): the stage's rig, its fixtures and its lit floor are left out of the
 match, so the board has no `light` function on its row. One lamp hangs over
 the felt. The seat to act is lit in its player's colour and is the only lit
-seat while a decision is open, so a seat that is all in shows its tag and
-takes no lamp while another player answers; in a runout every live seat takes
-a smaller lamp in its colour, so two players facing each other are two lit
-seats; a winner's seat is lit brass at the call and a bust's seat tally under
+seat while a decision is open, so a seat that is all in shows its plaque and
+takes no lamp while another player answers; in a runout the leader's seat
+is the lit seat, in its colour, once the chances show, and the other live
+seats are marked by their face-up cards. When a card changes the lead the
+lamp travels to the new leader with the chances, after the card has turned;
+when the river has turned, the river is the call: each seat whose hand wins a
+pot (a side pot too) takes the lamp at once with its chance reading "100%"
+(each winning seat reading "Split" on a tie), and every other seat goes to rest with no lamp and
+no chance (`chanceWords`); a winner's seat is lit brass at the call and a bust's seat tally under
 its stamp. While one seat is the moment, the text on the seats that wait
 steps down, bet amounts sit a step under the stacks, folded seats lower
 still, and a seat that is out is the quietest thing on the felt with its old
@@ -2010,10 +2126,9 @@ is animated or cued, a dealt hand is not dealt again, and board cards already
 out lie face up and still, so a reload replays nothing. A phone reads the
 board's deal times (`dealTimes`) and turnover direction, and a street card waits
 for the board to turn it, so no phone shows a card before the room sees it. In
-a runout the river gets its own beat and the odds stay as the turn left them,
-since a full board's odds would name the winner while the river lands; the
-flop's and the turn's odds are held on each surface until their cards have
-turned (`oddsShown`).
+a runout each street's odds, the river's exact ones included, are held on each
+surface until their card has turned (`oddsShown`), so no surface names a
+winner while the river lands.
 
 Nothing on the phone's table moves under a thumb: five board-card slots are
 always laid out, the raise sheet rises over the rail rather than replacing it,
@@ -2022,6 +2137,48 @@ sides, where an edge swipe changes apps. A raise is sized in big blinds while
 preflop is unopened, otherwise against the pot. `GESTURE` and `PEEK` in
 `client/poker.ts` are calibration set on real phones, not derived values;
 retune them on one.
+
+**The phone's read.** One subject: my cards. On my turn the move is the first
+words read: the call line ("Double tap to call 120") is chalk at full strength
+with no paint wear and larger than any other print, the pot and stack meters
+and the rail's plaques step down under it, and when the turn arrives the
+cards lift and settle once with the turn's buzz. Above it the stakes line
+("Call 120 · win 340") is the brightest paint, and each meter prints its label
+and value on the felt over a thin gauge, never on its own fill. Off my turn
+the felt is quiet and the line says who acts ("Cy to act"), in unworn paint at
+least as bright as the banter chips; while cards are dealt it says "Dealing",
+or "Heads up against Cy" for the final's first deal, so a seated player's
+phone always carries a line.
+A hand I lose names the winner and the hand under my cards ("Bo wins · Two
+pair", "Bo wins" for a hand won by folds, both names for a split), from the
+winner's call on (`lostLine`, the largest pot's winners).
+The phone's plates over the cards share one build, the brass win plate's:
+dark ground, a coloured edge and letters (brass for a win, tally for all in),
+clear of the card tops by a visible gap. In a runout the all-in plate's
+second line is the chance, "Win 51%", a brass readout over a brass bar on a
+dark track, the board's materials; a live player who is not all in gets the
+same chance line alone on a plate with a quiet paint edge, since the tally edge
+means all in; the rail view shows each live seat's chance
+the same way and only the leader's readout is brass-lit. When the river has
+turned, as on the board, only the winning hand keeps a chance, "100%" (or
+"Split" on a tie); every other seat and plate drops its chance.
+The win plate's second line is my stack counting up to its paid total, so
+the payoff lands at the cards; the header steps to the paid stack without
+counting. When the clock folds me, my cards pop away and a tungsten "Folded by
+the clock" plate lands where they lay for 900 ms before the rail view takes
+over; a fold I flick myself goes straight to the rail once the cards have
+flown.
+
+A player without cards in the hand (folded, out, or not seated) gets the rail
+view: the table at the phone's width, a seat per player (name over stack, at
+the header's name size) and the board's five slots across the screen, with
+the pot under them, then one line: the last action, settling after 1.2 s to
+the board's decision line ("Cy to call 120", the name in the lit seat's
+colour) while someone is to act; once the hands are face up the line is blank
+until the call, as on the board. It has no leather rail, since it has
+no actions. Its foot says why I am watching: "Folded, next hand after this
+one", or, for a player who joined after the match began, "Watching, you join
+the next match".
 
 ---
 

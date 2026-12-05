@@ -61,12 +61,15 @@ export const seedOf = (...parts: (string | number)[]) => {
   return h >>> 0
 }
 
-export function dealTimes(seats: PokerSeatView[], handNo: number): Map<number, [number, number]> {
+export const HEADS_UP_GLIDE_MS = 600
+
+export function dealTimes(seats: PokerSeatView[], handNo: number, after = 0): Map<number, [number, number]> {
   const buttonAt = seats.findIndex((seat) => seat.button)
   const live = seats.map((seat, i) => ({ seat, i })).filter(({ seat }) => !seat.busted)
   const start = Math.max(0, live.findIndex(({ i }) => i > buttonAt))
   const order = [...live.slice(start), ...live.slice(0, start)].map(({ i }) => i)
-  const schedule = dealSchedule(order.length, POKER_DEAL.gapMs, POKER_DEAL.roundMs, pokerDealSpan(order.length), mulberry32(seedOf(handNo, 'deal')))
+  const window = after ? pokerDealSpan(order.length) + POKER_DEAL.gapMs - after : pokerDealSpan(order.length)
+  const schedule = dealSchedule(order.length, POKER_DEAL.gapMs, POKER_DEAL.roundMs, window, mulberry32(seedOf(handNo, 'deal'))).map((t) => t + after)
   return new Map(order.map((i, at) => [i, [schedule[at], schedule[order.length + at]]]))
 }
 
@@ -74,8 +77,8 @@ export const lie = (spread: number, ...parts: (string | number)[]) => (mulberry3
 
 export const holeRest = (handNo: number, seat: number, k: 0 | 1) => (k ? 3 : -2) + lie(2, handNo, seat, k)
 
-export function showsRight(seats: number, seat: number, handNo: number): boolean {
-  const at = seatPositions(seats)[seat]
+export function showsRight(seats: Placed[], seat: number, handNo: number): boolean {
+  const at = seatPlaces(seats)[seat]
   const dx = ELLIPSE.cx - at.x
   if (Math.abs(dx) > 1e-6) return dx > 0
   const tilt = (holeRest(handNo, seat, 0) + holeRest(handNo, seat, 1)) / 2
@@ -91,6 +94,20 @@ export function seatPositions(n: number): { x: number; y: number }[] {
     const y = ELLIPSE.cy + ELLIPSE.ry * Math.sin(angle)
     return i === 0 ? { x: ELLIPSE.cx, y: ELLIPSE.cy + ELLIPSE.ry } : { x, y }
   })
+}
+
+type Placed = { busted: boolean; place: number | null }
+export type SeatPlace = { x: number; y: number; rail?: true }
+export const RAIL = { y: 0.955, gap: 0.085 }
+
+export function seatPlaces(seats: Placed[]): SeatPlace[] {
+  const ring = seatPositions(seats.length)
+  const live = seats.flatMap((seat, i) => seat.busted ? [] : [i])
+  if (live.length !== 2) return ring
+  const [left, right] = live.sort((a, b) => Math.abs(ring[a].x - ring[b].x) > 1e-9 ? ring[a].x - ring[b].x : a - b)
+  const out = seats.flatMap((seat, i) => seat.busted ? [i] : []).sort((a, b) => (seats[a].place ?? 0) - (seats[b].place ?? 0) || a - b)
+  return ring.map((_, i) => i === left ? { x: ELLIPSE.cx - ELLIPSE.rx, y: ELLIPSE.cy } : i === right ? { x: ELLIPSE.cx + ELLIPSE.rx, y: ELLIPSE.cy }
+    : { x: ELLIPSE.cx + (out.indexOf(i) - (out.length - 1) / 2) * RAIL.gap, y: RAIL.y, rail: true })
 }
 
 const TICK_FROM = 5
@@ -126,7 +143,7 @@ export function pokerCues(prev: PokerView | null, next: PokerView, who: 'board' 
     if (next.reactions.some((r) => r.id > reacted)) add('poker-react')
     return out.map((cue) => {
       if (cue === 'poker-win' && shown && showdownCallMs(next)) return { cue, offsetMs: showdownCallMs(next) }
-      if (cue === 'poker-bust' && shown) return { cue, offsetMs: POKER_SHOWDOWN_MS - POKER_BEATS.bustMs }
+      if (cue === 'poker-bust' && shown) return { cue, offsetMs: showdownBustMs(next) }
       return cue === 'poker-level' && out.includes('poker-bust') ? { cue, offsetMs: LEVEL_AFTER_BUST_MS } : { cue }
     })
   }
@@ -182,6 +199,16 @@ export function phonePlate(view: PokerShared & { place: number | null }, moment:
   return { kind: 'allIn', amount: handFeed(view.feed).findLast((entry) => entry.player === me && (entry.kind === 'allIn' || entry.kind === 'blind'))?.amount ?? 0 }
 }
 
+export function lostLine(view: PokerShared, moment: PokerMoment, me: PlayerId, nameOf: (id: PlayerId) => string): string | null {
+  if ((moment.at !== 'win' && moment.at !== 'bust') || !moment.call) return null
+  const seat = view.seats.find((s) => s.player === me)
+  if (!seat || seat.folded || seat.busted || moment.call.winners.some((winner) => winner.player === me)) return null
+  const leaders = callLeaders(view, moment.call)
+  const names = leaders.map((winner) => nameOf(winner.player))
+  const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} win` : `${names[0]} wins`
+  return leaders[0].hand ? `${who} · ${leaders[0].hand}` : who
+}
+
 export function allInThisHand(view: PokerShared, moment: PokerMoment, player: PlayerId): boolean {
   const seat = view.seats.find((s) => s.player === player)
   if (!seat || seat.busted || seat.folded) return false
@@ -197,13 +224,26 @@ export function stackShown(view: PokerShared, moment: PokerMoment, player: Playe
 export const lastAction = (view: PokerShared, moment: PokerMoment): PokerFeedEntry | null =>
   handFeed(view.feed).findLast((entry) => moment.at !== 'showdown' || (entry.kind !== 'win' && entry.kind !== 'bust')) ?? null
 
-export const ODDS_HOLD = { flopMs: 2_100, streetMs: 1_600 }
+export function toAct(view: PokerShared): { player: PlayerId; words: string } | null {
+  const seat = view.phase === 'bet' && !view.runout ? view.seats.find((s) => s.player === view.actor) : undefined
+  if (!seat) return null
+  const high = Math.max(view.street === 'preflop' ? view.bb : 0, ...view.seats.map((s) => s.bet))
+  const owe = Math.min(seat.stack, high - seat.bet)
+  return { player: seat.player, words: owe > 0 ? `to call ${owe.toLocaleString()}` : 'to act' }
+}
 
-export const POKER_BEATS = { firstTurnMs: 300, turnGapMs: 450, turnsMs: 1500, afterTurnMs: 650, payAfterMs: 350, bustMs: 1200 }
+export const ODDS_HOLD ={ flopMs: 2_100, streetMs: 1_600 }
+
+export const POKER_BEATS = { firstTurnMs: 300, turnGapMs: 450, turnsMs: 1500, afterTurnMs: 650, payAfterMs: 350, payMs: 900, countMs: 500, stampAfterCountMs: 150, bustMs: 1200 }
 
 export function handFeed(feed: PokerFeedEntry[]): PokerFeedEntry[] {
   const blindAt = feed.findLastIndex((entry) => entry.kind === 'blind')
   return feed.slice(blindAt > 0 && feed[blindAt - 1].kind === 'blind' ? blindAt - 1 : Math.max(0, blindAt))
+}
+
+export function newestShove(view: PokerShared): PlayerId | null {
+  const allIn = (id: PlayerId | null | undefined) => !!view.seats.find((seat) => seat.player === id)?.allIn
+  return handFeed(view.feed).findLast((entry) => entry.kind === 'allIn' || (entry.kind === 'blind' && allIn(entry.player)))?.player ?? null
 }
 
 export const potInPlay = (view: PokerShared) => view.pots.reduce((a, b) => a + b, 0) + view.seats.reduce((a, seat) => a + seat.bet, 0)
@@ -223,11 +263,36 @@ export function callLeaders(view: PokerShared, call: PokerCall): PokerCall['winn
   return top.length ? top : [call.winners[0]]
 }
 
-const turnGap = (hands: number) => Math.min(POKER_BEATS.turnGapMs, POKER_BEATS.turnsMs / Math.max(1, hands))
+export const turnGap = (hands: number) => Math.min(POKER_BEATS.turnGapMs, POKER_BEATS.turnsMs / Math.max(1, hands))
+
+export const runoutOrder = (players: PlayerId[], chances: Record<PlayerId, number> | null): PlayerId[] =>
+  players.map((player, seat) => ({ player, seat, chance: chances?.[player] ?? 0 })).sort((a, b) => a.chance - b.chance || a.seat - b.seat).map((hand) => hand.player)
+
+export function runoutLeaders(chances: Record<PlayerId, number> | null, boardCount = 0): PlayerId[] {
+  const all = Object.entries(chances ?? {})
+  if (boardCount >= 5) return all.filter(([, chance]) => chance > 0).map(([player]) => player)
+  const top = Math.max(...all.map(([, chance]) => chance))
+  return all.filter(([, chance]) => chance > 0 && top - chance < 1e-9).map(([player]) => player)
+}
+
+export function chanceWords(value: number, boardCount: number): string | null {
+  if (boardCount < 5) return `${Math.round(value * 100)}%`
+  return value >= 1 - 1e-9 ? '100%' : value > 1e-9 ? 'Split' : null
+}
+
+export function madeCards(five: string[]): { made: string[]; kickers: string[] } {
+  const made = five.filter((card) => five.filter((other) => other[0] === card[0]).length > 1)
+  return made.length ? { made, kickers: five.filter((card) => !made.includes(card)) } : { made: [...five], kickers: [] }
+}
 
 export function showdownCallMs(view: PokerShared): number {
   const hands = view.seats.filter((seat) => !seat.busted && !seat.folded && seat.cards).length
   return view.phase !== 'showdown' || view.runout || !hands ? 0 : POKER_BEATS.firstTurnMs + (hands - 1) * turnGap(hands) + POKER_BEATS.afterTurnMs
+}
+
+export function showdownBustMs(view: PokerShared): number {
+  const counted = showdownCallMs(view) + POKER_BEATS.payAfterMs + POKER_BEATS.payMs + POKER_BEATS.countMs
+  return Math.max(POKER_SHOWDOWN_MS - POKER_BEATS.bustMs, counted + POKER_BEATS.stampAfterCountMs)
 }
 
 export type PokerMoment = {
@@ -252,7 +317,7 @@ export function pokerMoment(view: PokerShared, now: number): PokerMoment {
     const up = live.filter((seat) => !seat.folded && seat.cards).map((seat) => seat.player)
     const order = [...up.filter((id) => !won.has(id)), ...up.filter((id) => won.has(id))]
     const busters = view.phase === 'showdown' ? live.filter((seat) => seat.allIn).map((seat) => seat.player) : []
-    const bustAt = ends - POKER_BEATS.bustMs
+    const bustAt = ends - POKER_SHOWDOWN_MS + showdownBustMs(view)
     if (busters.length && now >= bustAt)
       return { ...base, at: 'bust', players: busters, turned: order.length, call, place: busters.length === 1 ? live.length : null, until: ends }
     if (view.phase === 'showdown' && !view.runout && order.length) {
@@ -274,11 +339,14 @@ export function pokerMoment(view: PokerShared, now: number): PokerMoment {
     return { ...base, at: shoved ? 'allIn' : 'act', players: [view.actor] }
   }
 
-  if (view.phase === 'deal' && live.length === 2) {
-    const before = view.feed.slice(0, view.feed.length - hand.length).filter((entry) => entry.kind !== 'level')
-    if (before.at(-1)?.kind === 'bust') return { ...base, at: 'headsUp', players: live.map((seat) => seat.player), until: view.phaseEnds }
-  }
+  if (view.phase === 'deal' && headsUpCalled(view)) return { ...base, at: 'headsUp', players: live.map((seat) => seat.player), until: view.phaseEnds }
   return { ...base, at: 'deal' }
+}
+
+export function headsUpCalled(view: PokerShared): boolean {
+  if (view.seats.filter((seat) => !seat.busted).length !== 2) return false
+  const before = view.feed.slice(0, view.feed.length - handFeed(view.feed).length).filter((entry) => entry.kind !== 'level')
+  return before.at(-1)?.kind === 'bust'
 }
 
 export type OddsSeen = { hand: number; byCards: Map<number, Record<PlayerId, number>> }
@@ -291,15 +359,3 @@ export function oddsShown(seen: OddsSeen | null, view: PokerShared, turned: numb
   return { seen: next, odds: next.byCards.get(at) ?? null }
 }
 
-export function roundSaid(view: PokerShared, sinceId: number): Map<PlayerId, PokerFeedEntry> {
-  const said = new Map<PlayerId, PokerFeedEntry>()
-  if (view.phase !== 'bet') return said
-  const chips = new Set(['call', 'bet', 'raise', 'allIn'])
-  const bet = (id: PlayerId) => view.seats.find((seat) => seat.player === id)?.bet ?? 0
-  for (const entry of handFeed(view.feed)) {
-    if (!entry.player || entry.id <= sinceId || entry.kind === 'blind' || entry.kind === 'win' || entry.kind === 'bust') continue
-    if (chips.has(entry.kind) && !bet(entry.player)) continue
-    said.set(entry.player, entry)
-  }
-  return said
-}

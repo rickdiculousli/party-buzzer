@@ -18,7 +18,7 @@ import { ScoresBeat } from '../ScoresBeat.tsx'
 import { scoresLeft, scoresOf } from '../../shared/wall.ts'
 import type { State } from '../../shared/protocol.ts'
 import { ChipStack, Corral, Piece, PlayingCard } from '../PokerParts.tsx'
-import { chain, flop, gather, pitch, receive, scatter, street, sweep, toss, turnUp, CHIP_FACE, FOLD, RECEIVE, REVEAL, TOSS } from '../toss.ts'
+import { chain, flop, gather, pitch, receive, scatter, street, sweep, toss, turnUp, CHIP_FACE, FOLD, RECEIVE, REVEAL, SHOW, TOSS } from '../toss.ts'
 import { mulberry32 } from '../../shared/random.ts'
 import type { BurstFrom } from '../fx.ts'
 import { RANGE, type Recipe } from '../synth.ts'
@@ -528,7 +528,7 @@ const pokerStage = (children: preact.ComponentChildren) => (
   <div class="fx-stage">
     <div class="felt felt--board poker-patch" style={{ width: `${PATCH.w}px`, height: `${PATCH.h}px`, '--card-w': '56px' }}>
       <div class="felt__lamp felt__lamp--centre" />
-      <div class="poker-layer" style={{ '--lamp-x': PATCH.w / 2, '--lamp-y': PATCH.h / 2, '--lamp-reach': Math.hypot(PATCH.w, PATCH.h) / 2 }}>{children}</div>
+      <div class="poker-layer" style={{ '--show-grow': SHOW.grow, '--lamp-x': PATCH.w / 2, '--lamp-y': PATCH.h / 2, '--lamp-reach': Math.hypot(PATCH.w, PATCH.h) / 2 }}>{children}</div>
     </div>
   </div>
 )
@@ -671,7 +671,7 @@ const showdownScenario: Scenario = {
   id: 'poker-showdown',
   label: 'Showdown',
   family: 'Poker',
-  note: 'A player shows their pair: it turns over as one on the edge nearer the middle and comes down mirrored there. Tune REVEAL in client/toss.ts.',
+  note: 'A player shows their pair: it turns over as one on the edge nearer the middle, comes down mirrored there, then spreads a quarter larger so both faces show. Tune REVEAL and SHOW in client/toss.ts.',
   subject: '.poker-piece',
   dials: [...TURN, ...SHADOW],
   tune: 'poker-flip',
@@ -682,7 +682,7 @@ const showdownScenario: Scenario = {
     return pokerStage(pair.map((faceDown, k) => {
       return lead
         ? <Piece key={`${k}-down`} pose={faceDown}><PlayingCard card={null} up={false} /></Piece>
-        : <Piece key={`${k}-up`} pose={shown[k].rest} frames={shown[k].frames} sound={k ? undefined : { flip: 'poker-flip' }}><PlayingCard card={k ? 'Kh' : 'Ks'} up hinge={shown[k].hinge} /></Piece>
+        : <Piece key={`${k}-up`} pose={shown[k].rest} frames={shown[k].frames} sound={k ? undefined : { flip: 'poker-flip' }}><PlayingCard card={k ? 'Kh' : 'Ks'} up hinge={shown[k].hinge} class="poker-card--shown" /></Piece>
     }))
   },
 }

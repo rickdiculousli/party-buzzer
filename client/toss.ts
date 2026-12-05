@@ -53,7 +53,7 @@ export const TOSS = {
   minMs: 180,
 }
 
-type Options = Partial<typeof TOSS>
+type Options = Partial<typeof TOSS> & { bow?: number }
 
 const between = (rand: () => number, lo: number, hi: number) => lo + (hi - lo) * rand()
 const sign = (rand: () => number) => (rand() < 0.5 ? -1 : 1)
@@ -100,7 +100,7 @@ export function slide(from: Pose, to: Pose, rand: () => number, options: Options
   }
 
   const r = rand() * 2 - 1
-  const bow = d * o.wobble * (r < 0 ? -1 : 1) * (0.3 + 0.7 * Math.abs(r))
+  const bow = o.bow ?? d * o.wobble * (r < 0 ? -1 : 1) * (0.3 + 0.7 * Math.abs(r))
   const nx = d ? -dy / d : 0
   const ny = d ? dx / d : 0
   const frames: Frame[] = []
@@ -133,11 +133,12 @@ export function slide(from: Pose, to: Pose, rand: () => number, options: Options
   return frames
 }
 
-export function pitch(dealer: { x: number; y: number }, spot: Pose, rand: () => number, spin: readonly [number, number] = [0.35, 0.9]): Frame[] {
+export function pitch(dealer: { x: number; y: number }, spot: Pose, rand: () => number, spin: readonly [number, number] = [0.35, 0.9], bow?: number): Frame[] {
   const frames = slide({ x: dealer.x, y: dealer.y, rot: spot.rot }, spot, rand, {
     spin: sign(rand) * between(rand, ...spin),
     airShare: between(rand, 0.46, 0.64),
     skidTau: TOSS.skidTau * between(rand, 0.8, 1.2),
+    ...(bow ? { bow } : {}),
   })
   const extra = frames[frames.length - 1].rot - spot.rot
   return frames.map((f) => ({ ...f, rot: f.rot - extra }))
@@ -268,7 +269,33 @@ export function flop(dealer: { x: number; y: number }, slots: Pose[], cardW: num
   return { frames, turnAt, hinge }
 }
 
-export function turnUp(faceDown: Pose[], toward: { x: number; y: number }, cardW: number): { frames: Frame[]; rest: Pose; hinge: number }[] {
+export const SHOW = { grow: 1.25, apart: 1.12, fan: 2.5, spreadAt: 0.55, spreadMs: 320 }
+
+const cornersOf = (p: Pose, w: number) => {
+  const r = (p.rot * Math.PI) / 180
+  const h = (w * 88) / 63
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ x: p.x + (i * w * Math.cos(r)) / 2 - (j * h * Math.sin(r)) / 2, y: p.y + (i * w * Math.sin(r)) / 2 + (j * h * Math.cos(r)) / 2 }))
+}
+
+export function spreadPair(faceDown: Pose[], flipped: Pose[], toward: { x: number; y: number }, cardW: number, s = SHOW): Pose[] {
+  const a = flipped.reduce((sum, p) => sum + p.rot, 0) / flipped.length
+  const across = { x: Math.cos((a * Math.PI) / 180), y: Math.sin((a * Math.PI) / 180) }
+  const mid = flipped.reduce((sum, p) => ({ x: sum.x + p.x / flipped.length, y: sum.y + p.y / flipped.length }), { x: 0, y: 0 })
+  const order = flipped.map((p, k) => ({ k, at: p.x * across.x + p.y * across.y })).sort((p, q) => p.at - q.at).map((o) => o.k)
+  const w = cardW * s.grow
+  const spread = flipped.map((): Pose => ({ ...mid, rot: a }))
+  order.forEach((k, n) => {
+    const side = n - (order.length - 1) / 2
+    spread[k] = { x: mid.x + across.x * side * s.apart * w, y: mid.y + across.y * side * s.apart * w, rot: a + side * 2 * s.fan }
+  })
+  const len = Math.hypot(toward.x - mid.x, toward.y - mid.y) || 1
+  const u = { x: (toward.x - mid.x) / len, y: (toward.y - mid.y) / len }
+  const reach = (poses: Pose[], width: number) => Math.max(...poses.flatMap((p) => cornersOf(p, width).map((c) => -(c.x * u.x + c.y * u.y))))
+  const push = Math.max(0, reach(spread, w) - reach(faceDown, cardW))
+  return spread.map((p) => ({ ...p, x: p.x + u.x * push, y: p.y + u.y * push }))
+}
+
+export function turnUp(faceDown: Pose[], toward: { x: number; y: number }, cardW: number, nudge = { x: 0, y: 0 }, s = SHOW): { frames: Frame[]; rest: Pose; hinge: number }[] {
   const a = (faceDown.reduce((sum, p) => sum + p.rot, 0) / faceDown.length) * (Math.PI / 180)
   const across = { x: Math.cos(a), y: Math.sin(a) }
   const at = faceDown.map((p) => p.x * across.x + p.y * across.y)
@@ -276,13 +303,23 @@ export function turnUp(faceDown: Pose[], toward: { x: number; y: number }, cardW
   const forward = (toward.x - mid.x) * across.x + (toward.y - mid.y) * across.y >= 0
   const inset = (1 - REVEAL.hinge) * cardW
   const pivot = forward ? Math.max(...at) + cardW / 2 - inset : Math.min(...at) - cardW / 2 + inset
-  return faceDown.map((p, k) => {
+  const flipped = faceDown.map((p, k) => {
     const hinge = (at[k] - pivot) / cardW + 0.5
     const r = (p.rot * Math.PI) / 180
     const swing = (1 - 2 * hinge) * cardW
-    const rest = { x: p.x + Math.cos(r) * swing, y: p.y + Math.sin(r) * swing, rot: p.rot }
-    const still = [{ ...rest, t: 0, lift: 0 }, { ...rest, t: REVEAL.turnMs, lift: 0 }]
-    const frames = turnedOver(still, 0, hinge).map((f) => ({ ...f, z: Math.abs(f.turn!) > 90 ? k + 1 : faceDown.length - k }))
+    return { pose: { x: p.x + Math.cos(r) * swing, y: p.y + Math.sin(r) * swing, rot: p.rot }, hinge }
+  })
+  const rests = spreadPair(faceDown, flipped.map((f) => f.pose), toward, cardW, s).map((p) => ({ ...p, x: p.x + nudge.x, y: p.y + nudge.y }))
+  const small = 1 / s.grow - 1
+  const from = REVEAL.turnMs * s.spreadAt
+  return flipped.map(({ pose, hinge }, k) => {
+    const rest = rests[k]
+    const glide = Array.from({ length: Math.ceil(s.spreadMs / TOSS.stepMs) + 1 }, (_, n) => {
+      const t = Math.min(s.spreadMs, n * TOSS.stepMs)
+      const e = 1 - (1 - t / s.spreadMs) ** 3
+      return { t: from + t, x: pose.x + (rest.x - pose.x) * e, y: pose.y + (rest.y - pose.y) * e, rot: pose.rot + (rest.rot - pose.rot) * e, lift: small * (1 - e) }
+    }).filter((f, n, all) => n === 0 || f.t > all[n - 1].t)
+    const frames = turnedOver([{ ...pose, t: 0, lift: small }, ...glide], 0, hinge).map((f) => ({ ...f, z: Math.abs(f.turn!) > 90 ? k + 1 : faceDown.length - k }))
     return { frames, rest, hinge }
   })
 }
@@ -343,8 +380,38 @@ export function wildCard(rand: () => number): -1 | 0 | 1 {
   return rand() < 0.5 ? 0 : 1
 }
 
-export function sweep(from: Pose, pile: Pose): Frame[] {
-  return slide(from, pile, () => 0.5, { hand: 0.5, lift: 0, wobble: 0, skidTau: 110 })
+export function sweep(from: Pose, pile: Pose, bow = 0): Frame[] {
+  return slide(from, pile, () => 0.5, { hand: 0.5, lift: 0, wobble: 0, skidTau: 110, bow })
+}
+
+export type Box = { left: number; top: number; right: number; bottom: number }
+
+export function bowAround(from: { x: number; y: number }, to: { x: number; y: number }, boxes: Box[], margin = 0): number {
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const d = Math.hypot(dx, dy)
+  if (!d) return 0
+  const inside = (p: { x: number; y: number }, b: Box) => p.x > b.left - margin && p.x < b.right + margin && p.y > b.top - margin && p.y < b.bottom + margin
+  const live = boxes.filter((b) => !inside(from, b) && !inside(to, b))
+  const hits = (bow: number) => {
+    let n = 0
+    for (let k = 1; k < 48; k++) {
+      const s = k / 48
+      const side = bow * Math.sin(Math.PI * s)
+      const p = { x: from.x + dx * s - (dy / d) * side, y: from.y + dy * s + (dx / d) * side }
+      if (live.some((b) => inside(p, b))) n++
+    }
+    return n
+  }
+  let best = 0
+  let fewest = hits(0)
+  for (let step = 1; fewest && step <= 32; step++) {
+    for (const bow of [step, -step].map((k) => (k * d) / 32)) {
+      const n = hits(bow)
+      if (n < fewest) { best = bow; fewest = n }
+    }
+  }
+  return best
 }
 
 export function contacts(frames: Frame[]): { air: number; tap: number[]; flip: number[]; stop: number } {
@@ -379,10 +446,10 @@ export function chain(a: Frame[], holdMs: number, b: Frame[]): Frame[] {
 const DENOMINATIONS = [500, 100, 25, 5, 1]
 const MAX_CHIPS = 10
 
-export function chipStack(amount: number, max = MAX_CHIPS): number[] {
+function greedy(amount: number, from: number, max: number): number[] {
   const out: number[] = []
-  let left = Math.max(0, Math.floor(amount))
-  for (const value of DENOMINATIONS) {
+  let left = amount
+  for (const value of DENOMINATIONS.slice(from)) {
     while (left >= value && out.length < max) {
       out.push(value)
       left -= value
@@ -391,10 +458,18 @@ export function chipStack(amount: number, max = MAX_CHIPS): number[] {
   return out
 }
 
+export function chipStack(amount: number, max = MAX_CHIPS): number[] {
+  const whole = Math.max(0, Math.floor(amount))
+  const exact = DENOMINATIONS.map((_, i) => greedy(whole, i, Infinity)).filter((stack) => stack.length <= max)
+  return exact.find((stack) => stack.length >= 4)
+    ?? exact.reduce<number[] | null>((tall, stack) => !tall || stack.length > tall.length ? stack : tall, null)
+    ?? greedy(whole, 0, max)
+}
+
 export type PotStack = { x: number; y: number; chips: number[] }
 const around = (count: number, r: number, turn: number) => Array.from({ length: count }, (_, k) => (turn + (k * 360) / count) % 360)
-  .sort((a, b) => Math.abs(((a + 180) % 360) - 180) - Math.abs(((b + 180) % 360) - 180))
   .map((deg) => [Math.cos((deg * Math.PI) / 180) * r, Math.sin((deg * Math.PI) / 180) * r])
+  .sort(([ax, ay], [bx, by]) => (ay * 1.5 - ax) - (by * 1.5 - bx))
 const POT_SPOTS = [[0, 0], ...around(6, 1, 0), ...around(12, 1.95, 15)]
 const POT_STACK_MAX = 10
 

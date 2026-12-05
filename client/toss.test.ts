@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mulberry32 } from '../shared/random.ts'
-import { chipStack, contacts, soundPlan, simplifyFrames, dealSchedule, gather, potOf, topShades, flop, turnUp, pitch, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, REVEAL, TOSS, type Frame, type Pose } from './toss.ts'
+import { bowAround, chipStack, contacts, soundPlan, simplifyFrames, dealSchedule, gather, potOf, topShades, flop, turnUp, pitch, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, REVEAL, SHOW, TOSS, type Frame, type Pose } from './toss.ts'
 
 const along = (frames: Frame[], dx: number, dy: number) => {
   const len = Math.hypot(dx, dy)
@@ -108,10 +108,21 @@ test('the dealer sweeps without throwing', () => {
   assert.deepEqual(frames[frames.length - 1], { ...frames[frames.length - 1], x: 700, y: 300, rot: 0 })
 })
 
-test('a bet stacks as the fewest chips, biggest at the bottom', () => {
+test('a bet stacks at least four chips from the largest chip that can, biggest at the bottom, and keeps its value', () => {
+  assert.deepEqual(chipStack(20), [5, 5, 5, 5])
   assert.deepEqual(chipStack(137), [100, 25, 5, 5, 1, 1])
+  assert.deepEqual(chipStack(300), [100, 100, 100])
   assert.deepEqual(chipStack(0), [])
-  assert.ok(chipStack(99_999).length <= 10)
+  assert.deepEqual(chipStack(3), [1, 1, 1])
+  const sum = (amount: number) => chipStack(amount).reduce((a, b) => a + b, 0)
+  for (const amount of [20, 40, 60, 80, 100, 120, 180, 240, 300, 460, 470, 1_000, 1_200, 1_600, 2_000]) assert.equal(sum(amount), amount, `${amount} lost value`)
+  const tenFromTop = (amount: number) => [500, 100, 25, 5, 1].reduce(([left, n, shown], value) => {
+    const take = Math.min(Math.floor(left / value), 10 - n)
+    return [left - take * value, n + take, shown + take * value]
+  }, [amount, 0, 0])[2]
+  for (let amount = 10; amount <= 5_000; amount += 10) assert.ok(sum(amount) >= tenFromTop(amount), `${amount} shows ${sum(amount)}`)
+  assert.ok(chipStack(60).length < chipStack(180).length, 'an open to 60 stands under a raise to 180')
+  for (let amount = 0; amount <= 99_999; amount += 7) assert.ok(chipStack(amount).length <= 10)
   assert.equal(chipStack(99_999)[0], 500)
 })
 
@@ -415,14 +426,16 @@ test('a player shows their pair by turning it over as one, toward the middle, fr
     const a = ((pair[0].rot + pair[1].rot) / 2) * (Math.PI / 180)
     const across = { x: Math.cos(a), y: Math.sin(a) }
     const pivots = shown.map((card, k) => {
-      const r = (card.rest.rot * Math.PI) / 180
+      const start = card.frames[0]
+      const r = (start.rot * Math.PI) / 180
       const swing = (2 * card.hinge - 1) * CARD_W
-      assert.ok(Math.hypot(card.rest.x + Math.cos(r) * swing - pair[k].x, card.rest.y + Math.sin(r) * swing - pair[k].y) < 1e-6, `card ${k} jumped when it started turning`)
+      assert.ok(Math.hypot(start.x + Math.cos(r) * swing - pair[k].x, start.y + Math.sin(r) * swing - pair[k].y) < 1e-6, `card ${k} jumped when it started turning`)
+      assert.ok(Math.abs(start.lift - (1 / SHOW.grow - 1)) < 1e-9, `card ${k} does not start at the face-down size`)
       const toMiddle = { x: middle.x - pair[k].x, y: middle.y - pair[k].y }
       const square = Math.abs(toMiddle.x * across.x + toMiddle.y * across.y) < 0.3 * Math.hypot(toMiddle.x, toMiddle.y)
-      if (!square) assert.ok((card.rest.x - pair[k].x) * toMiddle.x + (card.rest.y - pair[k].y) * toMiddle.y > 0, `card ${k} turned away from the middle`)
+      if (!square) assert.ok((start.x - pair[k].x) * toMiddle.x + (start.y - pair[k].y) * toMiddle.y > 0, `card ${k} turned away from the middle`)
       turnsOnce(card.frames, 0, card.hinge > 0.5 ? 180 : -180)
-      return ((card.rest.x + pair[k].x) / 2) * across.x + ((card.rest.y + pair[k].y) / 2) * across.y
+      return ((start.x + pair[k].x) / 2) * across.x + ((start.y + pair[k].y) / 2) * across.y
     })
     assert.ok(Math.abs(pivots[0] - pivots[1]) < 1.5, `the two cards turn about lines ${(pivots[0] - pivots[1]).toFixed(1)}px apart`)
     assert.deepEqual(shown[0].frames.map((f) => [f.t, f.turn]), shown[1].frames.map((f) => [f.t, f.turn]), 'the two cards turn at different times')
@@ -492,6 +505,35 @@ test('sample thinning retains exact touchdown, linger, tap and stacking landmark
   }
 })
 
+test('a shown pair ends spread and a quarter larger, both faces clear, no nearer its seat than it lay', () => {
+  const middle = { x: 500, y: 300 }
+  for (const pair of [
+    [{ x: 192, y: 300, rot: 3 }, { x: 208, y: 302, rot: 8 }],
+    [{ x: 792, y: 300, rot: -7 }, { x: 808, y: 302, rot: -2 }],
+    [{ x: 492, y: 600, rot: 178 }, { x: 508, y: 602, rot: 183 }],
+    [{ x: 492, y: 40, rot: -1 }, { x: 508, y: 42, rot: 4 }],
+  ]) {
+    const shown = turnUp(pair, middle, CARD_W)
+    const [a, b] = shown.map((card) => card.rest)
+    assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 1.05 * SHOW.grow * CARD_W, 'the two faces overlap')
+    assert.ok(Math.abs(a.rot - b.rot) <= 4 * SHOW.fan + 1e-9 && Math.abs(a.rot - b.rot) > 0, 'the pair is not a slight fan')
+    for (const card of shown) {
+      const last = card.frames.at(-1)!
+      assert.ok(last.lift === 0 && last.turn === 0, 'the card does not end flat and face up')
+      assert.ok(Math.hypot(last.x - card.rest.x, last.y - card.rest.y) < 1e-9, 'the card stops short of its rest')
+    }
+    const mid = { x: (pair[0].x + pair[1].x) / 2, y: (pair[0].y + pair[1].y) / 2 }
+    const len = Math.hypot(middle.x - mid.x, middle.y - mid.y)
+    const u = { x: (middle.x - mid.x) / len, y: (middle.y - mid.y) / len }
+    const reach = (poses: { x: number; y: number; rot: number }[], w: number) => Math.max(...poses.flatMap((p) => {
+      const r = (p.rot * Math.PI) / 180
+      const h = (w * 88) / 63
+      return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => -((p.x + (i * w * Math.cos(r)) / 2 - (j * h * Math.sin(r)) / 2) * u.x + (p.y + (i * w * Math.sin(r)) / 2 + (j * h * Math.cos(r)) / 2) * u.y))
+    }))
+    assert.ok(reach([a, b], SHOW.grow * CARD_W) <= reach(pair, CARD_W) + 1e-6, 'the shown pair reaches back over its seat')
+  }
+})
+
 test('a dealt card sounds at each tap, and a street once as it starts to turn over', () => {
   const rand = mulberry32(5)
   const flight = pitch({ x: 0, y: -200 }, { x: 0, y: 100, rot: 0 }, rand)
@@ -526,4 +568,20 @@ test('a whoosh starts at release and lasts the flight; contact sounds land on th
   assert.deepEqual(plan[0], { cue: 'poker-deal', at: 0, airMs: at.air })
   assert.deepEqual(plan.slice(1).map((h) => h.at), at.tap)
   assert.deepEqual(soundPlan({ air: 'poker-fold' }, sweep({ x: 0, y: 0, rot: 0 }, { x: 50, y: 0, rot: 0 })), [])
+})
+
+test('a slide whose straight path crosses the board bows round it, and a clear path stays straight', () => {
+  const board = { left: 400, top: 450, right: 900, bottom: 600 }
+  const from = { x: 500, y: 380, rot: 0 }
+  const to = { x: 1000, y: 700, rot: 0 }
+  const bow = bowAround(from, to, [board], 30)
+  assert.notEqual(bow, 0)
+  const frames = slide(from, to, mulberry32(9), { hand: 0.35, lift: 0, bow })
+  const crossed = frames.filter((f) => f.x > board.left - 30 && f.x < board.right + 30 && f.y > board.top - 30 && f.y < board.bottom + 30)
+  assert.equal(crossed.length, 0, `${crossed.length} frames over the board`)
+  assert.equal(bowAround({ x: 0, y: 0 }, { x: 300, y: 0 }, [board], 30), 0)
+})
+
+test('a box the path starts or ends in is not an obstacle', () => {
+  assert.equal(bowAround({ x: 450, y: 500 }, { x: 1000, y: 500 }, [{ left: 400, top: 450, right: 500, bottom: 550 }]), 0)
 })
