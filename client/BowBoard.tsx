@@ -1,3 +1,4 @@
+import './bow-board.css'
 import type { MinigameFrame } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
@@ -46,7 +47,7 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
         <MatchClock session={session} now={now} />
       </header>
       <svg class="bow-field" viewBox="0 0 1600 900" aria-label="Shared bow field">
-        <rect width="1600" height="900" class="bow-field__ground" />
+        <line x1="0" y1="899" x2="1600" y2="899" class="bow-field__floor" />
         {board?.targets.map((target) => (
           <g key={target.id}>
             <circle cx={target.center.x} cy={target.center.y} r={target.radius + 5} class="bow-field__target-outline" />
