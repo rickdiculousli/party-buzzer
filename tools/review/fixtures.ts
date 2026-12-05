@@ -637,6 +637,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
       game.wait(80)
     }, SKETCH_CROWD),
     build('sketch-results', 'Sketch results', sketchResults, at()),
+    build('sketch-results-crowd', 'Sketch results, twelve players', sketchState(sketchSession('results',
+      SKETCH_CROWD.map((player, i) => ({ playerId: player.id, points: Math.max(0, 640 - i * 57), shots: 0 })), SKETCH_CROWD), SKETCH_CROWD), at()),
     ...matchScenarios,
     ...pokerScenarios,
     emptyLobbyScenario,

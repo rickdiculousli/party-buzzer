@@ -31,7 +31,7 @@ export function SketchBoard({ state, frame, now, join }: MinigameBoardProps) {
     const results = session.results ?? []
     const top = results.filter((r) => r.points === results[0]?.points)
     return <main class="board">
-      <section class="board__wall">
+      <section class="board__wall sketch-results">
         <div class="board__status"><span class="chip">{place}</span></div>
         <div class="board__above">
           {results[0] && <p class="board__award fx-anchor">+{results[0].points}</p>}
