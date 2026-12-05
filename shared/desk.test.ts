@@ -170,7 +170,7 @@ test('desk now: after a verdict the card names the points and Undo, and the rost
   const n = nowOf(s)
   assert.equal(n.eyebrow, 'Done · correct')
   assert.equal(n.headline, 'Ada +200')
-  assert.equal(n.note, 'Wrong call? Z takes back Correct · Ada +200.')
+  assert.equal(n.note, '', 'undo has one home, the strip')
   const row = deskCastOf(s, null).rows[0]
   assert.deepEqual([row.key, row.place, row.delta, row.tag?.kind], ['a', 1, 200, 'gold'])
   assert.equal(tagOf(s, 'b'), undefined, 'the buzz order is spent once the question is settled')
@@ -307,4 +307,13 @@ test('desk cast: a waited-on tag is outlined only while some rows differ', () =>
   assert.deepEqual([tagOf(s, 'a'), tagOf(s, 'b')], [{ text: 'not tested', kind: 'quiet' }, { text: 'not tested', kind: 'quiet' }])
   s.arrival.testedPlayerIds = ['a']
   assert.deepEqual([tagOf(s, 'a'), tagOf(s, 'b')], [{ text: 'tested', kind: 'done' }, { text: 'not tested', kind: 'wait' }])
+})
+
+test('desk cast: in a team match a row carries its team and colour, and a player outside the match is marked out', () => {
+  const s = room()
+  s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true })
+  s.minigame = { id: 'tug', matchId: 'm', phase: 'playing', options: { durationSec: 30, seed: 1 }, participants: ['a', 'b'], startsAt: 1000, endsAt: 31000 }
+  const red = { name: 'Red', color: '#e33' }
+  const rows = deskCastOf(s, [{ players: ['a'], score: 4, side: red }, { players: ['b'], score: 0, side: red, word: 'not pulling', tone: 'wait' }]).rows
+  assert.deepEqual(rows.map((r) => [r.key, r.side, r.sideColor, r.out, r.tag?.text]), [['a', 'Red', '#e33', undefined, undefined], ['b', 'Red', '#e33', undefined, 'not pulling'], ['c', undefined, undefined, true, undefined]])
 })

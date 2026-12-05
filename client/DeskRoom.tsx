@@ -26,13 +26,13 @@ export function DeskRoom({ state, cast, pick, onPick }: {
         <ol class="desk-room__rows">
           {cast.rows.map((row) => {
             const picked = pick.includes(row.key)
-            const cls = ['row', (row.tag?.kind === 'floor' || row.tag?.before?.kind === 'floor') && 'is-lead', !row.connected && 'is-quiet', picked && 'is-picked'].filter(Boolean).join(' ')
+            const cls = ['row', (row.tag?.kind === 'floor' || row.tag?.before?.kind === 'floor') && 'is-lead', (!row.connected || row.out) && 'is-quiet', picked && 'is-picked'].filter(Boolean).join(' ')
             const body = <>
               <span class={row.place && row.place <= 3 ? `rank rank--${row.place}` : 'rank'}>{row.place ? ordinal(row.place) : ''}</span>
               <span class={row.connected ? 'lamp-dot is-on' : 'lamp-dot is-off'} />
               <span class="row__label">
                 {row.label}
-                {row.side && <span class="desk-side">{row.side}</span>}
+                {row.side && <span class={row.sideColor ? 'desk-side is-team' : 'desk-side'} style={row.sideColor ? { color: row.sideColor } : undefined}>{row.side}</span>}
                 {!row.connected && <span class="desk-side">away</span>}
               </span>
               {row.tag?.before && <span class={`desk-tag is-${row.tag.before.kind}`}>{row.tag.before.text}</span>}
@@ -41,7 +41,7 @@ export function DeskRoom({ state, cast, pick, onPick }: {
               <span class="row__score readout">{row.score ?? ''}</span>
             </>
             return (
-              <li key={row.key} class={cls} style={{ '--c': colorOf(state, row) }}>
+              <li key={row.key} class={cls} style={{ '--c': row.sideColor ?? (row.out ? 'transparent' : colorOf(state, row)) }}>
                 {onPick && row.playerId && row.connected
                   ? <button class="desk-room__pick" aria-pressed={picked} onClick={() => onPick(row.key)}>{body}</button>
                   : body}

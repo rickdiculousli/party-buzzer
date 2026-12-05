@@ -1842,9 +1842,11 @@ never lit for a refusal: amber in the slot means Space is live. When the night o
 (after the finale: Keep playing, Replay finale, New night), those steps take
 the slab's place.
 
-Below the slab or plate: the line saying what happens next (`.desk-then`), a
-note such as which step Z would take back, and the other steps (`.desk-also`)
-as plain buttons with their key caps, cancel and close as ghost buttons. Cancel
+Directly below the slab or plate: the other steps (`.desk-also`) as plain
+buttons with their key caps, cancel and close as ghost buttons, in a row that
+keeps its place whether or not it holds a step; under it the line saying what
+happens next (`.desk-then`) and a short note. Undo has one home, the bottom
+strip: the centre never repeats which step Z would take back. Cancel
 match is the faintest of them, dim in a solid frame, so the one control that
 throws a match away is never the brightest thing in the centre while it runs.
 A dashed frame is kept for what does nothing: the plate and Undo while it is
@@ -1859,7 +1861,11 @@ tag, the last award's delta and the score, edged in the player's identity
 colour; an away player dims. A rank is carried only by a score above zero, so
 players who have not scored are not ranked against each other. A tinted row
 means the moment is about that player: answering, in the pair a vote would
-seat, seated, drawing, to act. The tags:
+seat, seated, drawing, to act. In a match played in teams the row's edge is
+the team's colour and the team's name stands beside the player's in that
+colour, an idle teammate included; a player's own colour appears nowhere on
+the row, and a player outside the match has no edge colour and sits dim under
+those who are in. The tags:
 
 | Tag | Means |
 |---|---|

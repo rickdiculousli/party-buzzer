@@ -257,7 +257,6 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
   const q = board.question
   const answer: DeskFact[] = q?.now ? [{ k: 'Answer', v: q.answer, answer: true }] : []
   const heard: DeskFact[] = r.spoken ? [{ k: 'Heard', v: `“${r.spoken.transcript || 'no answer'}”` }] : []
-  const undo = state.desk?.undo[0] ? `Wrong call? Z takes back ${state.desk.undo[0]}.` : ''
   const here = state.players.filter((p) => p.connected)
   const id = moves.primary?.id
   const arrival = state.arrival
@@ -306,17 +305,17 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
       return {
         ...base, eyebrow: 'Done · wrong', headline: awardText(state), playerId: awardee(state),
         facts: [...heard, { k: 'Still in', v: listed(stillIn(state, awardee(state) ?? undefined)) || 'nobody' }],
-        plate: 'The rebound opens by itself.', note: undo,
+        plate: 'The rebound opens by itself.',
       }
     case 'verdict:award':
-      return { ...base, eyebrow: 'Done · correct', headline: awardText(state), playerId: awardee(state), facts: answer, note: undo }
+      return { ...base, eyebrow: 'Done · correct', headline: awardText(state), playerId: awardee(state), facts: answer }
     case 'verdict:penalty':
-      return { ...base, eyebrow: 'Done · wrong', headline: awardText(state), playerId: awardee(state), facts: answer, note: undo }
+      return { ...base, eyebrow: 'Done · wrong', headline: awardText(state), playerId: awardee(state), facts: answer }
     case 'verdict:unanswered':
-      return { ...base, eyebrow: 'Done · time up', headline: 'Nobody got it', facts: answer, note: undo }
+      return { ...base, eyebrow: 'Done · time up', headline: 'Nobody got it', facts: answer }
     case 'choice:reveal':
     case 'closest:reveal':
-      return { ...base, eyebrow: 'Done · the reveal', headline: board.sub || board.label, note: undo }
+      return { ...base, eyebrow: 'Done · the reveal', headline: board.sub || board.label }
     case 'choice:picking':
     case 'closest:guessing': {
       const picking = board.moment === 'choice:picking'
@@ -355,13 +354,13 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
       const silent = eligibleForDuel(state).filter((p) => !voted.has(p.id)).map((p) => p.name)
       return {
         ...base, eyebrow: 'Now · the room picks two',
-        headline: pair ? listed(pair.map((k) => nameOf(state, k))) : 'Duel vote',
+        headline: pair ? listed(pair.map((k) => nameOf(state, k))) : `${voted.size} of ${eligibleForDuel(state).length} voted`,
         sub: [pair ? 'They lead the vote.' : 'No two lead the vote yet.', silent.length ? `${listed(silent)} ${silent.length === 1 ? 'has' : 'have'} not voted.` : ''].filter(Boolean).join(' '),
         note: 'Or click two names in the room list.',
       }
     }
     case 'duel:dead':
-      return { ...base, eyebrow: 'Done · the pair is out', headline: 'Both missed', sub: 'Next shows the answer and clears the wall.', note: undo }
+      return { ...base, eyebrow: 'Done · the pair is out', headline: 'Both missed', sub: 'Next shows the answer and clears the wall.' }
     case 'buzz:arming':
       return { ...base, eyebrow: 'Now · wait', headline: 'Buzzers opening', plate: 'The buzzers open by themselves.' }
     case 'buzz:collecting':
@@ -387,11 +386,11 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
       then: stall ? 'Time up shows the answer and scores no one.' : '',
       sub: stall ? 'The room can still buzz; a buzz brings up Correct and Wrong.'
         : rebound && out.length ? `${listed(out)} ${out.length === 1 ? 'is' : 'are'} out. ${listed(stillIn(state)) || 'Nobody'} can still buzz.` : '',
-      plate: 'Off while the room can buzz.', stall, note: rebound ? undo : '',
+      plate: 'Off while the room can buzz.', stall,
     }
   }
 
-  if (id === 'next') return { ...base, eyebrow: 'Done · this question', headline: 'Question settled', facts: answer, note: undo }
+  if (id === 'next') return { ...base, eyebrow: 'Done · this question', headline: 'Question settled', facts: answer }
   if (id === 'read' || id === 'arm') {
     const seated = state.duel?.seated
     const list = state.setlist
@@ -419,6 +418,8 @@ export type CastRow = {
   connected: boolean
   place: number | null
   side?: string
+  sideColor?: string
+  out?: true
   tag?: CastTag
   delta?: number
   score: number | null
@@ -472,7 +473,7 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
       for (const p of eligibleForDuel(state)) {
         if (voted.has(p.id)) continue
         const had = tags.get(p.id)
-        tags.set(p.id, { text: 'no vote yet', kind: 'wait', ...(had && { before: had }) })
+        tags.set(p.id, { text: 'no vote yet', kind: had?.kind === 'floor' ? 'quiet' : 'wait', ...(had && { before: had }) })
       }
     }
     return tags
@@ -509,7 +510,11 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
   const everyone = waits.length > 1 && waits.length === tags.size && waits.length >= state.players.filter((p) => p.connected).length
   if (everyone && waits.every((t) => t.text === waits[0].text && !t.before)) for (const t of waits) t.kind = 'quiet'
   const match = new Map<string, number | undefined>()
-  if (live) for (const row of hostRows ?? []) for (const id of row.players) match.set(id, row.score)
+  const sides = new Map<string, NonNullable<HostRow['side']>>()
+  if (live) for (const row of hostRows ?? []) for (const id of row.players) {
+    match.set(id, row.score)
+    if (row.side) sides.set(id, row.side)
+  }
   const deltas = new Map<string, number>()
   if (mg?.phase === 'results') {
     for (const res of mg.results ?? []) if (res.points) deltas.set(res.playerId, res.points)
@@ -531,7 +536,13 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null): DeskCast {
     : state.players.map((p) => {
         const tag = tags.get(p.id)
         const side = mg?.phase === 'ready' ? mg.lobby?.teams[p.id] : undefined
-        return { key: p.id, label: p.name, playerId: p.id, connected: p.connected, ...(tag && { tag }), ...(side && { side: side[0].toUpperCase() + side.slice(1) }) }
+        const team = sides.get(p.id)
+        return {
+          key: p.id, label: p.name, playerId: p.id, connected: p.connected, ...(tag && { tag }),
+          ...(side && { side: side[0].toUpperCase() + side.slice(1) }),
+          ...(team && { side: team.name, sideColor: team.color }),
+          ...(sides.size > 0 && !team && { out: true as const }),
+        }
       })
   const ranked = !live && !lobby && base.some((row) => scored(row.key) !== 0)
   const rows: CastRow[] = base

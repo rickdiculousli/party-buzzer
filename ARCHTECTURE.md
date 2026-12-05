@@ -556,8 +556,10 @@ their own:
   the host's frame rows while a match plays, each with a tag of one kind
   (`wait`, `done`, `floor`, `bad`, `cold`, `gold`, `quiet`) and the delta of
   the last award or match. A match row's tag kind comes from the row's
-  optional `tone` (`wait`, `done`, `good`, `bad`), which the minigame sets; a
-  row with a word and no tone gets a plain tag. A tag can carry a second fact
+  optional `tone` (`wait`, `done`, `good`, `bad`, `turn`), which the minigame
+  sets; a row with a word and no tone gets a plain tag. A match played in
+  teams sets the row's optional `side` (`{ name, color }`); the cast then
+  gives each row its team and colour and marks a player with no side `out`. A tag can carry a second fact
   before it (`before`): a duel vote row shows its vote count and "no vote
   yet". A spent buzz order gives no tags once the question is settled.
 
