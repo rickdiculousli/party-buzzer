@@ -2750,8 +2750,8 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-board { height: 100dvh; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; padding: var(--s4) var(--s5); overflow: hidden; position: relative; }
 .ink-defs { position: absolute; width: 0; height: 0; }
 
-.ink-set--sun, .ink-screen--sun, .ink-lobby__team--sun, .ink-team-chip--sun, .ink-board__call--sun, .ink-result__call--sun { --team: var(--team-sun); }
-.ink-set--moon, .ink-screen--moon, .ink-lobby__team--moon, .ink-team-chip--moon, .ink-board__call--moon, .ink-result__call--moon { --team: var(--team-moon); }
+.ink-set--sun, .ink-screen--sun, .ink-lobby__team--sun, .ink-team-chip--sun, .ink-board__call--sun, .ink-result__call--sun, .ink-phone__row--sun { --team: var(--team-sun); }
+.ink-set--moon, .ink-screen--moon, .ink-lobby__team--moon, .ink-team-chip--moon, .ink-board__call--moon, .ink-result__call--moon, .ink-phone__row--moon { --team: var(--team-moon); }
 .ink-team-name { font: 800 var(--t-lg)/1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; color: var(--team, var(--chalk)); }
 .ink-team-chip { color: var(--team); border-color: color-mix(in srgb, var(--team) 45%, var(--rule)); }
 .ink-icon { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.125em; }
@@ -3064,7 +3064,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-vote-row__touches { position: absolute; right: 0; bottom: 0; left: 0; display: grid; justify-items: end; gap: 1px; }
 .ink-vote-row__touch { max-width: 100%; padding: 0 var(--s1); border-radius: var(--r-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--t-xs)/1.3 var(--mono); background: var(--stage); animation: fx-touch-ring-still var(--touch-ms) linear forwards; }
 .ink-vote-row .ink-phone__row { grid-template-columns: 2.75rem minmax(0, 1fr); gap: var(--s1); padding: var(--s1) var(--s2); }
-.ink-vote-row .ink-phone__row .ink-row__num { font-size: var(--t-xs); }
+.ink-vote-row .ink-phone__row .ink-row__num { font-size: var(--t-xs); color: var(--team); }
 .ink-vote .ink-force { min-height: 3rem; }
 
 .ink-phone__pad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s2); }

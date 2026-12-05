@@ -57,7 +57,7 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
 
   const row = (team: InkTeamName, index: number) =>
     <InkRowCell state={state} frame={ink} row={pad[team][index]} team={team} index={index} touches={[]}
-      class="ink-phone__row" label={`${TEAM_LABEL[team]} ${index + 1}`} />
+      class={`ink-phone__row ink-phone__row--${team}`} label={`${TEAM_LABEL[team]} ${index + 1}`} />
   const turnRow = row(ink.turn, ink.row)
   const kept = ink.kept && <p class="ink-phone__kept">Prompt: <strong>{ink.kept}</strong></p>
   const canvas = (team: InkTeamName, index: number, done: boolean, apart?: ComponentChildren) => <section class="ink-write">
