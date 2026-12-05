@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -30,6 +30,12 @@ if (!emptiable(out, ROOT)) {
   process.exit(1)
 }
 const dir = mkdtempSync(join(tmpdir(), 'buzzer-arcade-'))
+let simChild: ChildProcess | undefined
+process.on('exit', () => {
+  if (simChild && simChild.exitCode === null && simChild.signalCode === null) simChild.kill('SIGKILL')
+  rmSync(dir, { recursive: true, force: true })
+})
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => process.exit(1))
 const distDir = flag('dist') ? resolve(flag('dist')!) : join(dir, 'dist')
 if (!flag('dist')) execFileSync('npx', ['vite', 'build', '--outDir', distDir, '--emptyOutDir'], { cwd: ROOT, stdio: 'ignore' })
 rmSync(out, { recursive: true, force: true })
@@ -312,6 +318,7 @@ try {
     await until((s) => !s.minigame, 4000).catch(() => {})
 
     const sim = spawn('node', [`tools/sim-${game}.ts`, '1', String(seconds), url], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] })
+    simChild = sim
     let simLog = ''
     sim.stdout.on('data', (d) => { simLog += d })
     sim.stderr.on('data', (d) => { simLog += d })
@@ -373,7 +380,6 @@ try {
 } finally {
   await browser.close()
   await server.close()
-  rmSync(dir, { recursive: true, force: true })
 }
 
 console.log(`\n  ${n} captures in ${out}`)
