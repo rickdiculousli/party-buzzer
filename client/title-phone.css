@@ -17,6 +17,7 @@
   color: var(--tungsten);
   text-shadow: 0 0 0.3em color-mix(in oklab, var(--tungsten) 40%, transparent);
   overflow-wrap: anywhere;
+  transform-origin: left center;
 }
 .title-phone__line {
   margin: 0;
@@ -26,7 +27,7 @@
   overflow-wrap: anywhere;
 }
 .title-phone__facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); min-width: 0; }
-.title-phone__stakes { font-size: var(--t-sm); letter-spacing: 0.08em; border-color: var(--brass); color: var(--brass); white-space: normal; flex-wrap: wrap; gap: 0 0.6em; }
+.title-phone__stakes { font-size: var(--t-sm); letter-spacing: 0.08em; padding: 0; border: 0; color: var(--brass); white-space: normal; flex-wrap: wrap; gap: 0 0.6em; }
 .title-phone__side {
   margin: 0;
   min-width: 0;

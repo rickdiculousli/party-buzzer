@@ -34,7 +34,7 @@ export function TitlePhone({ state, card, playerId, link, score, still, send }: 
   const ready = card.ready
   const unpicked = !!ready && !on && unpickedIn(card.cast, playerId)
   const look: Look = !ready || unpicked ? 'waiting' : on ? 'first' : 'primary'
-  const sub = unpicked ? 'Pick a team first' : ready && on ? `${ready.count} of ${ready.of} ready · tap to undo` : card.waits
+  const sub = unpicked ? 'Join a team above' : ready && on ? `${ready.count} of ${ready.of} ready · tap to undo` : card.waits
   const Part = state.minigame?.phase === 'ready' ? partsOf(card)?.phone : undefined
   const mine = Part ? null : sideOf(card.cast, playerId)
   const press = () => {
@@ -69,7 +69,7 @@ export function TitlePhone({ state, card, playerId, link, score, still, send }: 
       <Buzzer
         id="phone:ready"
         look={look}
-        label={!ready || unpicked ? 'Wait' : on ? 'Ready' : 'Ready?'}
+        label={unpicked ? 'Pick a team' : !ready ? 'Wait' : on ? 'Ready' : 'Ready?'}
         sub={sub}
         lost={lostWhy(link)}
         live={!!ready && !unpicked && link === 'online'}

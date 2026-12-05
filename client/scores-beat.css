@@ -100,12 +100,14 @@
   transition: background var(--base) var(--ease);
 }
 .beat .row[data-climb]::after { content: none; }
+.beat .row[data-climb]:not([data-rig-target]) { animation: none; }
+.beat .row[data-climb]:not([data-rig-target])::before { content: none; }
 .beat .beat__row.is-leaving { animation: fx-fade var(--fx-fade-dur) var(--ease) var(--leave-at) reverse both; }
 .beat .row.is-top { background-color: var(--raise); }
-.beat .row.is-gain { background: color-mix(in srgb, var(--brass) 14%, var(--raise)); }
-.beat .row.is-quiet { background: var(--panel); }
+.beat[data-step='count'] .row.is-gain { background: color-mix(in srgb, var(--brass) 14%, var(--raise)); }
+.beat .row.is-quiet { background: var(--panel); box-shadow: none; }
 .beat .row.is-quiet .beat__gain { opacity: 0.45; }
-.beat .row[data-rig-target] {
+.beat .row[data-rig-target], .beat:not([data-step='call']) .row.is-top {
   background-image: linear-gradient(180deg, color-mix(in srgb, var(--brass-lit) 34%, var(--raise)), color-mix(in srgb, var(--brass) 14%, var(--raise)));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brass-lit) 60%, transparent), 0 0 1.4em color-mix(in srgb, var(--brass-lit) 26%, transparent);
 }
@@ -167,6 +169,8 @@
 }
 .beat-phone__gain.is-loss { color: var(--tally); }
 .beat-phone__gain.is-none { display: flex; align-items: flex-end; font-size: min(11vw, 7vh); line-height: 1; color: var(--chalk); white-space: normal; }
+.beat-phone__gain.is-won { color: var(--brass-lit); }
+.beat-phone__gain.is-other { font-size: var(--t-lg); line-height: 1.3; }
 .beat-phone__place {
   display: flex;
   align-items: baseline;

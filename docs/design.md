@@ -1210,16 +1210,16 @@ one right edge.
 | Step | What shows |
 |---|---|
 | `rows` | "After Tug of war" small over the standings as they stood before the block; rows rise in top to bottom |
-| `count` | One row at a time, top to bottom: its chip pops ("+700" brass, a loss tally) and its score counts up; its name and score are full chalk while it counts. Each row counts for at least 0.3 s (`countSlotMs`), so the step lasts as long as its gainers need |
-| `climb` | Rows slide to their new places, the one landing highest landing last; a row shows its new place and ▲n or ▼n as it lands, not before; `climb` plays once. From the start of the climb the light is on the row that ends on top and rides up with it, so the eye travels with the riser; the row it overtakes keeps its brass until it lands in its new place. A block that changed no row's position skips this step (`still` on the beat) |
-| `call` | One call directly above the top row. The light swings to the call's place first and the call hits as it lands (`BEAT.swing`). A new sole leader: "New leader" over the name at hero scale in its colour, under the gold light, with a small confetti burst and `leader`. A tie at the top: "Tied at the top" over the names, gold, `leader` only when the tie is new. A climb of two or more ("Cy climbs to 2nd") or the plain state ("Ada leads by 400") is one `--t-xl` line under the show light, no cue. In a call, the names carry the colour and the joining words ("&", "climbs to 2nd", "wins the match") stand at 60%. The gain chips of rows the call does not name dim |
+| `count` | One row at a time, top to bottom: its chip pops ("+700" brass, a loss tally) and its score counts up; its name and score are full chalk while it counts, and a counted row keeps a brass tint until the step ends. Each row counts for at least 0.3 s (`countSlotMs`), so the step lasts as long as its gainers need |
+| `climb` | Rows slide to their new places, the one landing highest landing last; a row wears its new place from the start of the climb, so the row travelling up already says "1st", and shows ▲n or ▼n as it lands; `climb` plays once. From the climb on only the chip marks a gain, so the top is the one lit plate. From the start of the climb the light is on the row that ends on top and rides up with it, so the eye travels with the riser; the row it overtakes gives up its brass as the climb starts. Only the row that ends on top lifts as it travels; every other row slides flat, so two columns never show two lifted plates at once. A block that changed no row's position skips this step (`still` on the beat) |
+| `call` | One call directly above the top row. The light swings to the call's place first and the call hits as it lands (`BEAT.swing`). A new sole leader: "New leader" over the name at hero scale in its colour, under the gold light, with a small confetti burst and `leader`. A tie at the top: "Tied at the top" over the names, gold, `leader` only when the tie is new. A climb of two or more ("Cy climbs to 2nd") or the plain state ("Ada leads by 400") is one `--t-xl` line under the show light, no cue. In a call, the names carry the colour and the joining words ("&", "climbs to 2nd") stand at 60%; a match winner's "won the match" is full chalk, because that line is the whole call. The gain chips of rows the call does not name dim |
 
 **Light** (§1, "The light lands on its object"). The beat marks its object for
 the rig (`data-rig-target`, §4 "The rig"): the top row until the call, then
 the call, so the beams end on whatever occupies the band under them and never
 on the empty band. A row's name and score are full chalk (`is-lit`) only on
-the top row before the call (every row tied at the top), on a row while its
-score counts, and on the rows the call names; every other row's stand at 60% (`--beat-unlit`). The call
+the top row before the call (every row tied at the top, and they share one lit face), on a row while its
+score counts, and on the rows the call names; every other row's stand at 60% (`--beat-unlit`). A row the call does not name is quiet and carries no frame, the top row included. The call
 takes the gold light as a soft bloom behind its words, with no panel edge, and
 "After Tug of war" fades as a leader or tie call lands directly under it.
 
@@ -1230,7 +1230,7 @@ takes the wall when the beat is over.
 
 The phone shows one column under its bar: the gain at the largest size,
 counting in at `count` ("+700", or "No points this block"; when the block paid
-nobody, "You won the match" or "Bo won the match"), then the place and
+nobody, "You won the match" in the gain's gold, or "Bo won the match" as a small line so the player's own place leads), then the place and
 its move at `climb` ("2nd ▲2"), then the gap in words at `call` ("400 behind
 Ada"). The dial is hidden and the bar's score changes without animating, so
 one thing moves at a time. A team night shows the team's line.
@@ -1351,8 +1351,8 @@ count while the match collects Ready. The setlist chip hides while the card is
 up. On the phone: the bar, eyebrow, name, the phone line, the stakes and the
 player's side ("You’re on Red with Ada and Nia", "Crew 2 · gunner, with Ada"),
 then the plunger: lit "Ready?" while the match collects Ready, unlit "Wait"
-with the card's wait line otherwise. The phone's name lands with `fx-zoom`
-when the card's block changes. It fits 360×640 without scrolling, the
+with the card's wait line otherwise. The phone's stakes are a brass line with no outline, so an outline on the phone always means a button. The phone's name lands with `fx-zoom`
+from its left edge when the card's block changes. It fits 360×640 without scrolling, the
 plunger as large as the lobby's Test buzzer.
 
 **Ready.** The card collects Ready when `readyAsked` (`shared/legality.ts`) says
@@ -1365,7 +1365,7 @@ in its colour and is pressed in place (`fx-squash`: a plate already on the
 wall never leaves it to light), its lamp goes hot and the count steps; each
 new Ready plays one `stamp` through `playSpaced`, and the card plays no other
 sound. Where a cast has coloured sides and a group still to pick one, a phone
-in that group has the unlit "Wait" plunger over "Pick a team first" and its
+in that group has an unlit plunger that says "Pick a team" over "Join a team above" and its
 part's buttons are the lit ones; once the player has a side, the part's
 selected buttons are outlines, so the plunger is the phone's one filled warm
 shape.

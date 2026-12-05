@@ -113,7 +113,7 @@ function BeatRow({ r, color, called, lit, quiet, aim, count, climbed, slide, sli
   const settled = useAfter((count?.delay ?? 0) + (count?.ms ?? 0), !!count)
   const landed = useAfter(slide, climbed && slides) || (climbed && !slides)
   const chip = (climbed && r.gain !== 0) || counting
-  const place = (landed ? r.placeAfter : r.placeBefore) ?? undefined
+  const place = (climbed ? r.placeAfter : r.placeBefore) ?? undefined
   const score = climbed ? r.after : r.before
   const top = place === 1 && score > 0
   return (
@@ -185,7 +185,7 @@ function Call({ call, rows, colorOf }: { call: ScoresCall; rows: ScoresRow[]; co
     <div class="beat__result">
       {call.winners.length > 0 && (
         <p class="beat__line fx-rise">
-          <Names names={call.winners} rows={rows} colorOf={colorOf} /> <span class="beat__and">won the match</span>
+          <Names names={call.winners} rows={rows} colorOf={colorOf} /> won the match
         </p>
       )}
       <p class="beat__sub fx-rise">Standings unchanged</p>

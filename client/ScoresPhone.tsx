@@ -24,11 +24,13 @@ export function ScoresPhone({ scores, scoreKey, step, team }: { scores: ScoresWa
   const counted = !paid || reached(step, 'climb') || due
   const climbed = !paid || reached(step, 'climb')
   const { call } = scores
-  const won = call.kind === 'result' && call.winners.length ? `${call.winners.includes(row.name) ? (team ? row.name : 'You') : few(call.winners)} won the match` : null
+  const winner = call.kind === 'result' && call.winners.length > 0
+  const own = winner && call.winners.includes(row.name)
+  const won = winner ? `${own ? (team ? row.name : 'You') : few(call.winners)} won the match` : null
   return (
     <section class="beat-phone" data-review-id="phone:beat">
       <p class="eyebrow beat-phone__title">{team ? `${scores.title} · ${row.name}` : scores.title}</p>
-      <p class={`beat-phone__gain${me.gain === 0 ? ' is-none' : me.gain < 0 ? ' is-loss' : ''}`} data-review-id="phone:beat-gain">
+      <p class={`beat-phone__gain${me.gain === 0 ? ` is-none${own ? ' is-won' : won ? ' is-other' : ''}` : me.gain < 0 ? ' is-loss' : ''}`} data-review-id="phone:beat-gain">
         {counted && (me.gain === 0
           ? <span class="fx-rise">{won ?? 'No points this block'}</span>
           : <span class="fx-pop">{me.gain < 0 ? '−' : '+'}{step === 'count' ? <CountUp to={Math.abs(me.gain)} ms={slot.ms} /> : Math.abs(me.gain)}</span>)}
