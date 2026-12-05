@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quantizePoint } from '../shared/protocol.ts'
-import { DRAFT_MS, ballotCells, ballotNameUnits, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, MISS_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
+import { DRAFT_MS, ballotCells, ballotNames, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, MISS_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
 import type { InkBallotView, InkRowView, InkStepView, InkTeamName } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
 
@@ -202,13 +202,21 @@ test('while prompts are picked, the line under the head says what each guesser d
   assert.equal(offer({ picked: ['cy', 'bo'], same: false }), 'Different pairs: hold to take the leading pair.')
 })
 
-test('ballot names step down by the number of guessers, and further only when a crowded cell would not fit', () => {
+test('each cell fits its own names: the guesser count sets the size, a crowded cell steps down to 16, then shows the first names and a count', () => {
   const cell = (word: string, ...voters: string[]) => ({ choice: word, word, voters, leading: false })
   const name = (id: string) => id
   const open = [cell('Ask', 'bo'), cell('Guess', 'cy'), cell('Redraw')]
-  assert.deepEqual([2, 4, 5].map((guessers) => ballotNameUnits(open, name, guessers)), [27, 24, 20])
-  const crowded = [cell('Ask', 'alexandrina', 'maximilian', 'bartholomew'), cell('Guess', 'evangelina'), cell('Redraw')]
-  const size = ballotNameUnits(crowded, name, 5)
-  assert.ok(size < 20 && size >= 8, `${size}`)
-  assert.ok(36 * 0.46 * size + 5 * 21 + 6 * 21 + 2 * 16 <= 450)
+  assert.deepEqual([2, 4, 5].map((guessers) => ballotNames(open, name, guessers)[0].size), [27, 24, 20])
+  assert.deepEqual(ballotNames(open, name, 2)[2], { size: 27, shown: [], more: 0 })
+  const tight = ballotNames([cell('Ask', 'gus', 'hal', 'kit'), cell('Guess', 'cy'), cell('Redraw')], name, 5)
+  assert.ok(tight[0].size < 20 && tight[0].size >= 16, `${tight[0].size}`)
+  assert.deepEqual(tight[0].shown, ['gus', 'hal', 'kit'])
+  assert.equal(tight[1].size, 20)
+  const crowded = ballotNames([cell('Ask', 'alexandrina', 'maximilian', 'bartholomew', 'evangeline'), cell('Guess', 'cy')], name, 5)
+  assert.equal(crowded[0].size, 16)
+  assert.ok(crowded[0].shown.length >= 1 && crowded[0].shown.length < 4)
+  assert.equal(crowded[0].more, 4 - crowded[0].shown.length)
+  assert.deepEqual(crowded[0].shown, ['alexandrina', 'maximilian', 'bartholomew', 'evangeline'].slice(0, crowded[0].shown.length))
+  const lone = ballotNames([cell('Ask', 'wolfgangamadeusmozart', 'bo'), cell('Guess'), cell('Redraw')], name, 5)
+  assert.deepEqual([lone[0].shown, lone[0].more], [['wolfgangamadeusmozart'], 1])
 })

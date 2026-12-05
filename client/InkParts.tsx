@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { quantizePoint, type ClientMsg, type InkPoint, type InkRowView, type InkTeamName, type MinigameFrame, type State } from '../shared/protocol.ts'
 import {
-  DRAFT_MS, FORCE_MS, LETTER_TYPE, ROW_ASPECT, TEAM_LABEL, TOUCH_MS, ballotCells, ballotNameUnits, ballotStep, draftCanUndo, draftStroke, draftUndo, liveDraft, lobbyColumns,
+  DRAFT_MS, FORCE_MS, LETTER_TYPE, ROW_ASPECT, TEAM_LABEL, TOUCH_MS, ballotCells, ballotNames, ballotStep, draftCanUndo, draftStroke, draftUndo, liveDraft, lobbyColumns,
   letterAdvance, signalType, strokePath, type InkDraft, type LiveRow, type TimedTouch,
 } from './ink.ts'
 import { Letters } from './fx.tsx'
@@ -506,6 +506,7 @@ export function InkBallot({ state, frame, team }: { state: State; frame: InkFram
   const guessers = frame.roster[team].guessers
   const nameOf = (id: string) => playerName(state, id)
   const cells = ballotCells(frame.step, ballot)
+  const names = ballotNames(cells, nameOf, guessers.length)
   return <figure class={`ink-monitor ink-monitor--${team} ink-ballot ink-ballot--${ballotStep(guessers.length)} fx-fade`} style={ASPECT}>
     <div class={`ink-screen ink-screen--${team} ink-monitor__tube ink-ballot__tube`}>
       {'picked' in ballot
@@ -516,12 +517,13 @@ export function InkBallot({ state, frame, team }: { state: State; frame: InkFram
               style={{ '--id': colorForPlayer(state, id), '--chars': nameOf(id).length + 2.5 }}>{nameOf(id)}</li>
           })}
         </ul>
-        : <ul class="ink-ballot__cells" style={{ '--name': ballotNameUnits(cells, nameOf, guessers.length) }}>
-          {cells.map((cell) => (
+        : <ul class="ink-ballot__cells">
+          {cells.map((cell, i) => (
             <li key={cell.choice} class={`ink-ballot__cell${cell.leading ? ' is-leading' : ''}${cell.voters.length ? '' : ' is-empty'}`}>
               <span class="ink-ballot__word">{cell.word}</span>
-              <span class="ink-ballot__names">
-                {cell.voters.map((id) => <span key={id} class="ink-ballot__name fx-pop" style={{ color: colorForPlayer(state, id) }}>{nameOf(id)}</span>)}
+              <span class="ink-ballot__names" style={{ '--name': names[i].size }}>
+                {names[i].shown.map((id) => <span key={id} class="ink-ballot__name fx-pop" style={{ color: colorForPlayer(state, id) }}>{nameOf(id)}</span>)}
+                {names[i].more > 0 && <span class="ink-ballot__more">+{names[i].more}</span>}
               </span>
             </li>
           ))}

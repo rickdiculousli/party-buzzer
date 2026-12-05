@@ -176,17 +176,29 @@ export function ballotCells(step: InkStepView, ballot: InkBallotView | null): Ba
 }
 
 const NAME_UNITS = { large: 27, mid: 24, dense: 20 }
-const WORD_UNITS = 21
-const CELL_GAP_UNITS = 16
-const CHAR_EM = 0.46
+const NAME_FLOOR = 16
+const NAME_AIR = 8
+const WORD_UNITS = 44
+const WORD_EM = 0.48
+const NAME_EM = 0.46
+const NAME_GAP_EM = 0.45
 
-export function ballotNameUnits(cells: BallotCell[], nameOf: (id: string) => string, guessers: number): number {
-  const room = 100 * ROW_ASPECT - CELL_GAP_UNITS * Math.max(0, cells.length - 1)
-  const names = cells.map((cell) => cell.voters.map(nameOf).join('  ').length)
-  const width = (size: number) => cells.reduce((sum, cell, i) => sum + Math.max(cell.word.length * WORD_UNITS, names[i] * CHAR_EM * size), 0)
-  let size = NAME_UNITS[ballotStep(guessers)]
-  while (size > 8 && width(size) > room) size--
-  return size
+export type BallotNames = { size: number; shown: PlayerId[]; more: number }
+
+export function ballotNames(cells: BallotCell[], nameOf: (id: string) => string, guessers: number): BallotNames[] {
+  const words = cells.map((cell) => cell.word.length * WORD_EM * WORD_UNITS)
+  const space = (100 * ROW_ASPECT - words.reduce((sum, word) => sum + word, 0)) / (cells.length + 1)
+  return cells.map((cell, i) => {
+    const room = words[i] + space - NAME_AIR
+    const names = cell.voters.map(nameOf)
+    const line = (count: number) => count < names.length ? [...names.slice(0, count), `+${names.length - count}`] : names
+    const width = (shown: string[], size: number) => size * (NAME_EM * shown.join('').length + NAME_GAP_EM * (shown.length - 1))
+    let size = NAME_UNITS[ballotStep(guessers)]
+    while (size > NAME_FLOOR && width(names, size) > room) size--
+    let count = names.length
+    while (count > 1 && width(line(count), size) > room) count--
+    return { size, shown: cell.voters.slice(0, count), more: names.length - count }
+  })
 }
 
 export const ballotStep = (guessers: number): 'large' | 'mid' | 'dense' => guessers <= 2 ? 'large' : guessers <= 4 ? 'mid' : 'dense'
