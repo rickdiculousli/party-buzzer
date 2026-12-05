@@ -10,6 +10,7 @@ import { Reader } from './reader.ts'
 import { buzz } from './e2e.ts'
 import type { Speech } from './speech.ts'
 import { ARM_DELAY_MS, COLLECT_MS } from '../shared/protocol.ts'
+import { momentOf, phoneOf, wallOf } from '../shared/wall.ts'
 
 const STEP_MS = 5
 
@@ -404,6 +405,48 @@ test('a penalty rides the rebound without the reader calling the question over',
   assert.equal(speech.spoken[1], 'First fragment.', 'the cut fragment resumes')
   assert.deepEqual(state.round.award, { name: 'Ada', playerId: 'p1', points: -10, penalty: true }, 'still up')
   assert.equal(state.round.answer, undefined, 'still not revealed')
+  reader.stop()
+  await settled(reader)
+})
+
+test('a miss nobody follows up shows the answer on the wall and Nobody on the phone', async () => {
+  const { hub, state, reader, speech } = rig('V: 300\nWhich ocean is the largest?\nA: The Pacific Ocean\n')
+  speech.play = (path) => {
+    speech.spoken.push(path.replace('/fake/', ''))
+    if (speech.spoken.length > 1) return { done: Promise.resolve(), started: Promise.resolve(), stop: () => {} }
+    let end = () => {}
+    return { done: new Promise<void>((r) => (end = r)), started: Promise.resolve(), stop: () => end() }
+  }
+  hub.handle({ id: 'h', role: 'host', send: () => {} }, {
+    t: 'host',
+    action: { a: 'setAutoplay', on: true, nextSec: 5, buzzSec: 1, reboundSec: 0, introSec: 0.1 },
+  })
+  await reader.select('one.txt')
+  reader.start()
+  while (speech.spoken.length < 1) await wait(5)
+
+  const host = { id: 'h', role: 'host' as const, send: () => {} }
+  const ada = { id: 'p', role: 'player' as const, playerId: 'p1', send: () => {} }
+  hub.handle(ada, { t: 'hello', role: 'player', name: 'Ada', playerId: 'p1' })
+  await wait(ARM_DELAY_MS + 20)
+  buzz(hub, ada)
+  await wait(COLLECT_MS + 30)
+  hub.handle(host, { t: 'host', action: { a: 'wrong', neg: 200 } })
+  const phase = () => state.round.phase
+  while (phase() !== 'ARMED') await wait(5)
+  while (phase() !== 'IDLE') await wait(5)
+
+  assert.equal(state.round.award?.penalty, true, 'the miss is still the award')
+  const wall = wallOf(state, { open: false, settled: true, retired: true })
+  assert.equal(wall.moment, 'verdict:unanswered')
+  assert.deepEqual(wall.call?.headline, { text: 'The Pacific Ocean' })
+  const bo = { id: 'b', role: 'player' as const, playerId: 'p2', send: () => {} }
+  const view = hub.viewFor(bo)
+  const phone = phoneOf(momentOf(view, { open: false, settled: true, retired: true }), {
+    frozen: false, barred: false, spectator: false, dead: false,
+    won: false, pressed: false, armed: false, open: false, judging: false,
+  })
+  assert.equal(phone.label, 'Nobody')
   reader.stop()
   await settled(reader)
 })

@@ -8,7 +8,7 @@ import { rigOf, Stage, useShake, type Rig } from '../Stage.tsx'
 import { TitleCard } from '../TitleCard.tsx'
 import type { MatchLight } from '../minigames.tsx'
 import type { State } from '../../shared/protocol.ts'
-import type { Light, TitleCard as Card } from '../../shared/wall.ts'
+import type { Cast, Light, TitleCard as Card } from '../../shared/wall.ts'
 import type { Dial, Scenario } from './scenarios.tsx'
 
 const ms = (name: string, label: string, max: number): Dial => ({ var: name, label, min: 0, max, step: 10, unit: 'ms' })
@@ -68,11 +68,13 @@ function Clock({ lead }: { lead: boolean }) {
 }
 
 const PAIR = { left: { color: 'var(--id-1)' }, right: { color: 'var(--id-5)' } }
+const RICK_ADA: [Cast, Cast] = [{ id: 'rick', name: 'Rick' }, { id: 'ada', name: 'Ada' }]
+const pairColor = (id: string) => (id === 'rick' ? PAIR.left.color : PAIR.right.color)
 const cutting = (left: boolean, right: boolean) => ({ left: { ...PAIR.left, cut: left }, right: { ...PAIR.right, cut: right } })
 const ALL_IN: MatchLight = { light: 'open', beams: { left: { color: 'var(--id-1)' }, right: { color: 'var(--id-5)', cut: true } } }
 
 function Cut({ lead, left, right, light = 'open' }: { lead: boolean; left: boolean; right: boolean; light?: Light }) {
-  return <Lit light={light} beams={lead ? PAIR : cutting(left, right)} mid={<FaceOff pair={['Rick', 'Ada']} />} />
+  return <Lit light={light} beams={lead ? PAIR : cutting(left, right)} mid={<FaceOff pair={RICK_ADA} colorOf={pairColor} />} />
 }
 
 function MatchRig({ lit }: { lit: MatchLight }) {
@@ -135,8 +137,8 @@ function Stations({ on, title, split = false }: { on: 'left' | 'right' | 'both' 
   )
 }
 
-const ALL_IN_TITLE = <>All in · <span style={{ color: PLAYERS.left.id }}>Rick</span> v <span style={{ color: PLAYERS.right.id }}>Ada</span></>
-const DUEL_TITLE = <>Duel · <span style={{ color: PLAYERS.left.id }}>Rick</span> v <span style={{ color: PLAYERS.right.id }}>Ada</span></>
+const ALL_IN_TITLE = <>All in · <span style={{ color: PLAYERS.left.id }}>Rick</span> vs <span style={{ color: PLAYERS.right.id }}>Ada</span></>
+const DUEL_TITLE = <>Duel · <span style={{ color: PLAYERS.left.id }}>Rick</span> vs <span style={{ color: PLAYERS.right.id }}>Ada</span></>
 const BUILD = <>Build it <span style={{ color: 'var(--dim)' }}>· first to ten blocks</span></>
 
 function Swing({ lead }: { lead: boolean }) {
@@ -271,7 +273,7 @@ export const STAGE_SCENARIOS: Scenario[] = [
     subject: '.board',
     dials: AIM,
     render: (lead) => (
-      <Lit light="standby" beams={lead ? undefined : PAIR} mid={<FaceOff pair={['Rick', 'Ada']} />} />
+      <Lit light="standby" beams={lead ? undefined : PAIR} mid={<FaceOff pair={RICK_ADA} colorOf={pairColor} />} />
     ),
   },
   {
@@ -323,7 +325,7 @@ export const STAGE_SCENARIOS: Scenario[] = [
         light={lead ? 'open' : 'spot'}
         id="var(--id-3)"
         flash={lead ? '' : 'attempt'}
-        mid={lead ? <p class="board__call">Buzz</p> : <Hero name="Evelyn" tone="answering" color="var(--id-3)" />}
+        mid={lead ? <p class="board__prompt">Buzz</p> : <Hero name="Evelyn" tone="answering" color="var(--id-3)" />}
       />
     ),
   },
@@ -407,7 +409,7 @@ export const STAGE_SCENARIOS: Scenario[] = [
     id: 'stage-open',
     family: 'Stage',
     label: 'The open light breathes',
-    note: 'Standing by, then open: the wash goes tally, the call glows and the key and floor breathe slowly until somebody buzzes.',
+    note: 'Standing by, then open: the wash goes tally, the prompt glows and the key and floor breathe slowly until somebody buzzes.',
     subject: '.board',
     dials: [
       ms('--rig-breathe-dur', 'Breath', 8000),
@@ -416,7 +418,7 @@ export const STAGE_SCENARIOS: Scenario[] = [
     ],
     sound: 'open',
     render: (lead) => (
-      <Lit light={lead ? 'standby' : 'open'} mid={lead ? <div class="harness__ghost" /> : <p class="board__call">Buzz</p>} />
+      <Lit light={lead ? 'standby' : 'open'} mid={lead ? <div class="harness__ghost" /> : <p class="board__prompt">Buzz</p>} />
     ),
   },
   {

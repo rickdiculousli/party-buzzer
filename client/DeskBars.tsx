@@ -1,5 +1,6 @@
 import { gameName } from '../shared/desk.ts'
 import { isMinigameId, type State } from '../shared/protocol.ts'
+import type { Moment } from '../shared/wall.ts'
 import type { Panel } from './hostKeys.ts'
 import { HostSound } from './HostSound.tsx'
 
@@ -9,40 +10,44 @@ function Beat({ label, now, done }: { label: string; now: boolean; done?: boolea
   return <span class={['desk-rail__beat', now && 'is-now', done && 'is-done'].filter(Boolean).join(' ')}>{label}</span>
 }
 
-function Rail({ state }: { state: State }) {
+function Rail({ state, moment }: { state: State; moment: Moment }) {
   const list = state.setlist
-  const block = list?.blocks[list.at]
+  const paid = moment === 'block:scores' ? state.scoresBeat?.block : undefined
+  const at = paid ?? list?.at ?? 0
+  const block = list?.blocks[at]
   if (!list || !block) {
     const text = list ? 'Finale' : `Tonight · direct play · ${gameName(state, state.minigame?.id ?? state.game.id)}`
     return <div class="desk-rail"><div class="desk-rail__b is-here">{text}</div></div>
   }
-  const title = (state.arrival?.kind === 'introduction' && state.arrival.blockAt === list.at) ||
-    (isMinigameId(block.game) && state.minigame?.phase === 'ready')
-  const ahead = isMinigameId(block.game) && !state.minigame
+  const scores = paid !== undefined
+  const done = scores ? block.count : list.done
+  const title = !scores && (moment === 'arrival:introduction' || (moment === 'block:title' && (!state.minigame || isMinigameId(block.game))))
+  const ahead = !scores && isMinigameId(block.game) && !state.minigame
   const after = (i: number) => list.blocks[i] ? `${i + 1} · ${gameName(state, list.blocks[i].game)}` : 'Finale'
   return (
     <div class="desk-rail">
       <div class="desk-rail__b is-here">
-        <span class="desk-rail__name">{list.at + 1} of {list.blocks.length} · {gameName(state, block.game)}</span>
+        <span class="desk-rail__name">{at + 1} of {list.blocks.length} · {gameName(state, block.game)}</span>
         <span class="desk-rail__beats">
           <Beat label="Title" now={title} done={!title && !ahead} />
-          {isMinigameId(block.game) ? <Beat label="Match" now={!title && !ahead} /> : (
-            <span class={title ? 'desk-rail__beat' : 'desk-rail__beat is-now'}>
+          {isMinigameId(block.game) ? <Beat label="Match" now={!title && !ahead && !scores} done={scores} /> : (
+            <span class={scores ? 'desk-rail__beat is-done' : title ? 'desk-rail__beat' : 'desk-rail__beat is-now'}>
               Questions {block.count > 10
-                ? `${Math.min(list.done + 1, block.count)} of ${block.count}`
-                : <span class="desk-rail__pips">{Array.from({ length: block.count }, (_, i) => <i key={i} class={i < list.done ? 'is-done' : i === list.done && !title ? 'is-now' : undefined} />)}</span>}
+                ? `${Math.min(done + 1, block.count)} of ${block.count}`
+                : <span class="desk-rail__pips">{Array.from({ length: block.count }, (_, i) => <i key={i} class={i < done ? 'is-done' : i === done && !title ? 'is-now' : undefined} />)}</span>}
             </span>
           )}
-          <Beat label="Scores" now={false} />
+          <Beat label="Scores" now={scores} />
         </span>
       </div>
-      <div class="desk-rail__b is-next"><span class="desk-rail__name"><b>Next</b> {after(list.at + 1)}</span></div>
-      {list.blocks[list.at + 1] && <div class="desk-rail__b is-then"><span class="desk-rail__name">then {after(list.at + 2)}</span></div>}
+      <div class="desk-rail__b is-next"><span class="desk-rail__name"><b>Next</b> {after(at + 1)}</span></div>
+      {list.blocks[at + 1] && <div class="desk-rail__b is-then"><span class="desk-rail__name">then {after(at + 2)}</span></div>}
     </div>
   )
 }
 
-export function DeskTop({ state, offline, panel, setPanel }: {
+export function DeskTop({ state, moment, offline, panel, setPanel }: {
+  moment: Moment
   state: State
   offline: boolean
   panel: Panel | null
@@ -56,7 +61,7 @@ export function DeskTop({ state, offline, panel, setPanel }: {
       {boards !== undefined && !offline && (
         <span class="lamp"><span class={boards ? 'lamp-dot is-on' : 'lamp-dot is-off'} />{boards ? 'Board' : 'No board open'}</span>
       )}
-      <Rail state={state} />
+      <Rail state={state} moment={moment} />
       <button class="btn btn--ghost" aria-pressed={panel === 'games'} onClick={() => setPanel(panel === 'games' ? null : 'games')}>Games<span class="key">G</span></button>
       <button class="btn btn--ghost" aria-pressed={panel === 'players'} onClick={() => setPanel(panel === 'players' ? null : 'players')}>Players<span class="key">L</span></button>
     </header>

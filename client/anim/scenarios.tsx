@@ -28,6 +28,7 @@ import { LIFTS, PILL_CAP } from '../reactions.ts'
 import { PHONE_SCENARIOS } from './phone-scenarios.tsx'
 import { INK_SCENARIOS } from './ink-scenarios.tsx'
 import { STAGE_SCENARIOS } from './stage-scenarios.tsx'
+import { GRAMMAR_SCENARIOS } from './grammar-scenarios.tsx'
 import { SKETCH_SCENARIOS } from './sketch-scenarios.tsx'
 
 export type Dial =
@@ -823,18 +824,19 @@ export const SCENARIOS: Scenario[] = [
     family: 'Signature',
     label: 'The buzzers open',
     note: 'Waiting, then live. The same element changes class here exactly as it does on the board, so the punch fires off the class and not a remount.',
-    subject: '.board__call',
+    subject: '.board__prompt',
     dials: [
       { var: '--punch-dur', label: 'Punch', min: 30, max: 500, step: 10, unit: 'ms' },
       { var: '--punch-scale', label: 'From scale', min: 1, max: 1.6, step: 0.02, unit: '' },
     ],
     render: (lead) => (
       <Stage
-        mid={lead ? <p class="board__idle">Ready</p> : <p class="board__call">Buzz</p>}
+        mid={lead ? <p class="board__idle">Ready</p> : <p class="board__prompt">Buzz</p>}
       />
     ),
   },
   ...STAGE_SCENARIOS,
+  ...GRAMMAR_SCENARIOS,
   ...PHONE_SCENARIOS,
   ...INK_SCENARIOS,
   ...SKETCH_SCENARIOS,
@@ -969,7 +971,7 @@ export const SCENARIOS: Scenario[] = [
     note: 'The host seats the pair. Each name charges in from its side and the dust goes up where they stop.',
     subject: '.board__faceoff',
     dials: [ms('--faceoff-slide-dur', 1500, 'Charge'), amount('--faceoff-dust-amp', 0, 20, 0.5, 'em', 'Dust')],
-    render: (lead) => <Stage mid={lead ? <div class="harness__ghost" /> : <FaceOff pair={['Ada', 'Bo']} />} />,
+    render: (lead) => <Stage mid={lead ? <div class="harness__ghost" /> : <FaceOff pair={[{ id: 'ada', name: 'Ada' }, { id: 'bo', name: 'Bo' }]} colorOf={(id) => (id === 'ada' ? 'var(--id-3)' : 'var(--id-6)')} />} />,
   },
   dealScenario,
   flopScenario,

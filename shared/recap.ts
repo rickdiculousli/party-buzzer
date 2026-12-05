@@ -135,11 +135,14 @@ function ranked(night: Night, roster: Roster): { at: number; m: Milestone }[] {
     out.push({ at: firstHit, m: { kind: 'first-correct', text: `First correct: ${labelFor(roster, f.key)}`, questionId: f.questionId } })
   }
   let previous: Standings | undefined
+  let leader: ScoreKey | null = null
   night.facts.forEach((f, at) => {
     if (f.kind !== 'standings') return
     const top = uniqueTop(f)
-    if (previous && top !== null && top !== uniqueTop(previous)) {
+    if (!previous || top === null) leader = top
+    else if (top !== leader) {
       out.push({ at, m: { kind: 'leader', text: `New leader: ${labelFor(roster, top)}`, questionId: f.questionId, matchId: f.matchId } })
+      leader = top
     }
     previous = f
   })
@@ -269,7 +272,7 @@ function matchTop(f: Match, label: (key: ScoreKey) => string) {
   return { keys: winners.keys, teams, placed: placed.length > 0 }
 }
 
-export type BlockEnd = { block: number } | { matchId: string }
+export type BlockEnd = { block: number } | { matchId: string; block?: number }
 
 const lastMatch = (night: Night | undefined, matchId: string) =>
   night?.facts.findLast((f): f is Match => f.kind === 'minigame' && f.matchId === matchId)

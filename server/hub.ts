@@ -90,8 +90,8 @@ export class Hub {
   private reactSeq = 0
   private reactedAt = new Map<PlayerId, number>()
   private night = new Map<'intro' | 'ready' | 'set' | 'results', { key: string; handle: NodeJS.Timeout; fired: boolean }>()
-  private nightMatch: string | undefined
   private nightBusy = false
+  private opening = false
   private nightDirty = false
   private ledgerSent = new WeakMap<Conn, { facts: NightFact[] | undefined; length: number | undefined }>()
 
@@ -229,11 +229,12 @@ export class Hub {
       result = reason ? { status: 'refused', reason } : this.minigame?.host(action) ?? { status: 'unchanged' }
       if (result.status === 'applied') {
         const setlist = this.state.setlist
-        if (action.a === 'closeMinigame' && setlist && setlist.blocks[setlist.at]?.game === before.minigame?.id) {
-          applyHostAction(this.state, { a: 'setlistJump', at: setlist.at + 1 })
+        const block = setlist && setlist.blocks[setlist.at]?.game === before.minigame?.id ? setlist.at : undefined
+        if (action.a === 'closeMinigame' && block !== undefined) {
+          applyHostAction(this.state, { a: 'setlistJump', at: block + 1 })
         }
         if (action.a === 'closeMinigame' && before.minigame) {
-          closeBlock(this.state, before.minigame.id, { matchId: before.minigame.matchId }, Date.now())
+          closeBlock(this.state, before.minigame.id, { matchId: before.minigame.matchId, block }, Date.now())
         }
         if (action.a === 'prepareMinigame') {
           endLobby(this.state)
@@ -243,11 +244,12 @@ export class Hub {
           raisedIntro = true
           this.stopReaderQuietly()
         }
-        if (action.a === 'startMinigame' && this.nightMatch !== undefined && before.minigame?.matchId === this.nightMatch) {
-          this.nightMatch = this.state.minigame?.matchId
+        if (action.a === 'startMinigame' && this.state.autoMatch !== undefined && before.minigame?.matchId === this.state.autoMatch) {
+          this.state.autoMatch = this.state.minigame?.matchId
         }
-        if (action.a === 'closeMinigame') this.nightMatch = undefined
-        this.remember(action, before)
+        if (action.a === 'closeMinigame') delete this.state.autoMatch
+        if (this.opening) this.state.autoMatch = this.state.minigame?.matchId
+        else this.remember(action, before)
       }
     } else {
       before = gameSnapshot(this.state)
@@ -264,7 +266,7 @@ export class Hub {
     }
     if (result.status === 'applied') {
       if (before && action.a !== 'undo') this.state.night?.facts.push(...nightFacts(before, this.state, { action }, Date.now()))
-      if (action.a === 'undo' || action.a === 'clearSetlist' || action.a === 'setlistJump') this.nightClear(true)
+      if (action.a === 'undo' || action.a === 'clearSetlist' || action.a === 'setlistJump') this.nightClear(action.a !== 'undo')
       if (RESETS.has(action.a)) this.clearWindow()
       this.changed(`host:${action.a}`)
       if (action.a === 'startMinigame') this.broadcastMinigame()
@@ -703,6 +705,7 @@ export class Hub {
           ? (this.state.mirrorFragments && round.phase === 'IDLE' ? round.image : undefined)
           : mirror ? round.image : undefined,
         answer: this.state.mirrorFragments ? round.answer : undefined,
+        answerShown: round.answer !== undefined,
         picks: own(round.picks),
         guesses: own(round.guesses),
       },
@@ -818,7 +821,7 @@ export class Hub {
     })
 
     const mg = s.minigame
-    const mine = mg !== undefined && mg.matchId === this.nightMatch
+    const mine = mg !== undefined && mg.matchId === s.autoMatch
     const waiting = mine && mg.phase === 'ready' ? mg.matchId : undefined
     this.nightTimer('ready', waiting, READY_FALLBACK_MS, () => this.nightStart())
     this.nightTimer('set', waiting && everyoneReady(s) ? waiting : undefined, READY_SHOWN_MS, () => this.nightStart())
@@ -832,7 +835,7 @@ export class Hub {
 
   private nightStart(): void {
     const mg = this.state.minigame
-    if (mg && mg.matchId === this.nightMatch && mg.phase === 'ready') this.dispatch({ a: 'startMinigame' })
+    if (mg && mg.matchId === this.state.autoMatch && mg.phase === 'ready') this.dispatch({ a: 'startMinigame' })
   }
 
   private nightTimer(slot: 'intro' | 'ready' | 'set' | 'results', key: string | undefined, ms: number, fire: (key: string) => void): void {
@@ -855,7 +858,7 @@ export class Hub {
     for (const entry of this.night.values()) clearTimeout(entry.handle)
     this.night.clear()
     this.announceClear()
-    if (forgetMatch) this.nightMatch = undefined
+    if (forgetMatch) delete this.state.autoMatch
   }
 
   private nightBegin(): void {
@@ -863,12 +866,11 @@ export class Hub {
     if (begin?.do === 'read') {
       this.reader?.carryOn()
     } else if (begin?.do === 'prepare') {
-      const result = this.dispatch({ a: 'prepareMinigame', id: begin.id, options: begin.options })
-      if (result.status === 'applied') {
-        this.history.pop()
-        this.broadcast()
-        this.nightMatch = this.state.minigame?.matchId
-        this.nightEval()
+      this.opening = true
+      try {
+        this.dispatch({ a: 'prepareMinigame', id: begin.id, options: begin.options })
+      } finally {
+        this.opening = false
       }
     }
   }

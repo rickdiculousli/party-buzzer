@@ -33,6 +33,7 @@
     "qa:drawn": "node tools/qa/drawn.ts",
     "qa:night": "node tools/qa/night.ts",
     "qa:link": "node tools/qa/link.ts",
+    "qa:around": "node tools/qa/around.ts",
     "qa:poker": "node tools/qa/poker-tour.ts",
     "bench": "node tools/qa/bench.ts",
     "band": "node tools/band/band.ts",

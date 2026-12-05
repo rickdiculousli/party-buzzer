@@ -151,11 +151,15 @@ export function makeInk(load: () => InkCards | string, rand: () => number = Math
         : `${teamName(team)} up · ${inkTeamWord(step, world.turn, team)}`
       return [{ text, role: 'headline' }]
     },
-    hostRows: (world) => TEAMS.map((team) => ({
-      players: [world.roster[team].writer, ...world.roster[team].guessers],
-      word: inkTeamWord(world.step, world.turn, team),
-      side: { name: teamName(team), key: team },
-    })),
+    hostRows(world) {
+      const step = world.step
+      const up = step.at === 'choosing' || step.at === 'over' ? null : step.at === 'peekWrite' ? step.team : world.turn
+      return (up ? [up, ...TEAMS.filter((team) => team !== up)] : TEAMS).map((team) => ({
+        players: [world.roster[team].writer, ...world.roster[team].guessers],
+        ...(team === up && { tone: 'turn' as const }),
+        side: { name: teamName(team), key: team },
+      }))
+    },
     touchAudience(world, playerId, target) {
       if (!touchable(world, playerId, target)) return null
       if (world.step.at === 'choosing') {
