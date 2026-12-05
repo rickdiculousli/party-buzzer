@@ -1,4 +1,5 @@
-import type { TankFrameWeapon } from '../shared/protocol.ts'
+import type { MinigameFrame, TankFrameWeapon } from '../shared/protocol.ts'
+import type { Haptic } from './haptics.ts'
 
 const radians = (degrees: number) => degrees * Math.PI / 180
 const degrees = (value: number) => value * 180 / Math.PI
@@ -32,19 +33,14 @@ export function reloadProgress(weapon: TankFrameWeapon, now: number): number {
   return Math.max(0, 1 - (weapon.reloadUntil - now) / weapon.reloadMs)
 }
 
-const COLS = 160
-const CELL = 10
+export type TankPlayerTank = Extract<MinigameFrame, { id: 'tank'; role: 'player' }>['tank']
 
-export function coverPath(cells: Uint8Array): string {
-  let d = ''
-  for (let row = 0; row * COLS < cells.length; row++) {
-    for (let col = 0; col < COLS; col++) {
-      if (!cells[row * COLS + col]) continue
-      const start = col
-      while (col + 1 < COLS && cells[row * COLS + col + 1]) col++
-      const width = (col - start + 1) * CELL
-      d += `M${start * CELL} ${row * CELL}h${width}v${CELL}h-${width}z`
-    }
-  }
-  return d
+export function tankFelt(prev: TankPlayerTank, next: TankPlayerTank): (Haptic | 'tick')[] {
+  const felt: (Haptic | 'tick')[] = []
+  if (next.cannon.clip < prev.cannon.clip) felt.push('thud')
+  for (let i = 0; i < Math.min(3, prev.gun.clip - next.gun.clip); i++) felt.push('tick')
+  for (const weapon of ['gun', 'cannon'] as const) if (prev[weapon].clip === 0 && next[weapon].clip > 0) felt.push('tick')
+  if (!prev.dead && next.dead) felt.push('out')
+  else if (next.hp < prev.hp && !next.dead) felt.push('hurt')
+  return felt
 }

@@ -305,9 +305,13 @@ and autoplay off; the Reader stays the only `arm` issuer.
 A definition's `create` receives the room (`MinigameRoom`: players, teams,
 grouping, scores) as well as the participants, so a game can split sides from
 standings or teams (Tug of war does). `finished` may end a timed match before
-its clock (Tug of war stops at the mark); see `server/minigames/definition.ts`.
+its clock (Tug of war stops at the mark) or after it (Tank battle ends once
+its last shell has landed, ahead of the landing grace); see
+`server/minigames/definition.ts`.
 On the client, `client/minigames.tsx` holds one registry row per minigame — name,
-timed flag, lobby side-picking, player surface, board surface — and
+timed flag, lobby side-picking, player surface, board surface and an optional
+`light` that names the rig's light from the state, the board frame and the
+clock (design guide §4, "Light during a match") — and
 `client/minigame-info.ts` holds the JSX-free half of it, including
 `MINIGAME_CATALOG` for the host's pickers and `matchFrame`, which every surface
 uses to reject a frame from another game, role, or match.
@@ -318,6 +322,42 @@ match, at results of a timed one), and each board places
 `<JoinCode small />` (`client/JoinCode.tsx`) inside its own layout, so a guest
 can scan in mid-match. A new board places it too and adds results review
 scenarios, so the fit check sees where it went.
+
+Bow, Tank battle and Tug of war share their match pieces. `client/MatchClock.tsx`
+owns the board's count (`MatchCount`) and clock (`MatchClock`, with its play
+and last-seconds cues) and `useOnChange`, which fires once per change of a
+value and never for the value a surface mounted with.
+`client/match-words.ts` owns what a phone says around play: `watching` (not a
+participant, or handed a spectator frame), `waitingLine` for ready and the
+count, `matchPlace`, which places a Tank crew as one and gives no place when
+nobody scored, `scoreless`, and `tugVerdict`, a Tug of war ending read from
+the results alone for a surface that has no frame. `client/MatchResult.tsx`
+renders a phone's ending from those, taking an optional headline and colour
+(Tug of war's verdict, Bow's "No hits", Tank's "Draw"). The Bow, Tank and Tug
+of war phones play every haptic through `client/haptics.ts`; the Poker phone
+also calls `navigator.vibrate` directly. Each pattern there has a rank
+(`RANKS`, with `tick()` lowest), and a pattern asked for while one of higher
+rank is still playing is skipped, so a gun's tick never cuts a cannon's thud.
+
+Bow's frames carry what its surfaces draw. A phone's own projection carries
+`hits` and `misses`, so the phone reads its own verdict from a rise in either. The board frame adds `arc` (a
+short sampled path) to each player whose bow is drawn, and `knocks` (how many
+contacts it has had) and `tailKick` to each arrow. An arrow that lodges in a
+target is moved along its line to the point nearest the centre, the point it
+was scored from, so the drawn arrow sits in the ring it paid, and from then on
+it carries `hit`: the target and the points it paid. `bowEvents`
+in `client/bow-board.ts` is the one place board events come from: it diffs each
+board frame against the one before it into hits (an arrow that gained `hit`),
+clanks (a rise in `knocks`, near pairs merged) and a lead change, and returns
+nothing across a gap, a new match or a rewind, so a board that joins mid-match
+replays no events.
+
+Tank's board frame gives each projectile `by`, the tank that fired it, so the
+board flashes that tank's muzzle, and carries `kills`: each tank destroyed
+since the last broadcast, with its victim, its scorer (`by`), where it fell
+and the points it paid. The world fills `kills` during the pump's steps and
+`afterFrame` empties it after each broadcast, so a board draws each kill once
+and a board that mounts mid-match draws none.
 
 `Hub.fragmentEnded(questionId, completed)` is a dedicated playback-to-mode
 boundary. It rejects stale questions and non-armed phases, calls the current
@@ -496,6 +536,21 @@ plunger sending `minigameLobby` Ready. A game adds to both only through its
 registry row's `title` in `client/minigames.tsx` (`under`, `cast`, `phone`
 components given the state and card); Poker's live in `client/PokerTitle.tsx`
 and Phantom Ink's phone part is its `InkLobby` team pick.
+
+`client/Handover.tsx` wraps what the board and the phone return, as the
+`stage` side or the `match` side (keyed on `matchId`). When the side changes
+it keeps the outgoing side's last render mounted, frozen at its last props,
+over the incoming one for the length of `handoverPlan` (`client/handover.ts`,
+pure: which layer shows from when to when, for `open` and `close`, wall and
+phone). The spans go to CSS as delays set once at the change, so the outgoing
+fade and the scores beat's first row run from the same paint; the component
+keeps two timers: one hides all of the outgoing side but its headline once
+the dim has run, the other unmounts it.
+`HANDOVER` in `shared/wall.ts` holds the lengths, and `scoresLead` adds the
+close's dim and rise to the `rows` step of a beat the server marked `match`
+(it closed a match, not a block left by Next), on
+every surface and in the server's `scoresLeft`. A frozen review, and reduced
+motion, mount no outgoing layer.
 
 Arrival state (`State.arrival`: an open lobby or a block introduction) is public
 to every role, so `arrivalPresentation` in `shared/arrival.ts` serves the board and

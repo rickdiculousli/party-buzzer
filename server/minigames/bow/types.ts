@@ -14,9 +14,11 @@ export type BowArrow = {
   angle: number
   bornAtMs: number
   lodgedAtMs?: number
+  points?: number
   state: 'flying' | 'lodged-target' | 'lodged-boundary'
   targetId?: string
   tailKick: number
+  knocks: number
 }
 
 export type BowPlayer = {
@@ -26,6 +28,8 @@ export type BowPlayer = {
   reloadUntilMs: number
   score: number
   shots: number
+  hits: number
+  misses: number
 }
 
 export type BowConfig = {

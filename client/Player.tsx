@@ -9,6 +9,7 @@ import { finaleCalled, finalePlace, heldMoment, lastUp, mine as myScores, moment
 import { isPenalty, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type Award, type QuizReactKind, type State } from '../shared/protocol.ts'
 import { scoreKey } from '../shared/scoring.ts'
 import { MINIGAMES } from './minigames.tsx'
+import { Handover } from './Handover.tsx'
 import { LETTERS } from '../shared/choice.ts'
 import { GuessPad } from './GuessPad.tsx'
 import { useReboundHold, useRevealHold } from './useReveal.ts'
@@ -261,9 +262,9 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
 
   if (state?.minigame && state.minigame.phase !== 'ready') {
     const Surface = MINIGAMES[state.minigame.id].player
-    return <LinkContext.Provider value={link}>
+    return <Handover side="match" id={state.minigame.matchId} phone still={!!preview}><LinkContext.Provider value={link}>
       <Surface key={state.minigame.matchId} state={state} playerId={playerId} connected={connected} frame={minigameFrame} now={now} send={send} ack={minigameAck} touches={minigameTouches} />
-    </LinkContext.Provider>
+    </LinkContext.Provider></Handover>
   }
 
   const choice = round?.kind === 'choice' || round?.kind === 'closest'
@@ -387,9 +388,9 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     collecting.current = { attemptId: round.attemptId, at: performance.now() }
   const counted = collecting.current.attemptId === round?.attemptId ? collecting.current.at : Infinity
   const since = !pressed || !armed ? undefined : Math.min(pressedAt.current, counted)
-  if (title && state) return <LinkContext.Provider value={link}><TitlePhone state={state} card={title} playerId={playerId} link={link} score={score} still={!!preview} send={send} /></LinkContext.Provider>
+  if (title && state) return <Handover side="stage" phone still={!!preview}><LinkContext.Provider value={link}><TitlePhone state={state} card={title} playerId={playerId} link={link} score={score} still={!!preview} send={send} /></LinkContext.Provider></Handover>
 
-  return (
+  const stage = (
     <LinkContext.Provider value={link}>
     <main class="player" data-review-id="phone:root" data-mood={look} data-tone={tone} data-link={link}>
       <div class="player__bar" data-review-id="phone:identity">
@@ -493,4 +494,5 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     </main>
     </LinkContext.Provider>
   )
+  return <Handover side="stage" phone still={!!preview}>{stage}</Handover>
 }

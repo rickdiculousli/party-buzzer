@@ -408,6 +408,8 @@ export type BowFrameArrow = {
   angle: number
   state: 'flying' | 'lodged-target' | 'lodged-boundary'
   tailKick: number
+  knocks: number
+  hit?: { target: string; points: number }
 }
 
 export type TugSide = { name: string; color: string; members: PlayerId[] }
@@ -447,18 +449,19 @@ export type MinigameFrame =
       role: 'board'
       field: { width: number; height: number }
       targets: { id: string; center: { x: number; y: number }; radius: number }[]
-      players: BowFramePlayer[]
+      players: (BowFramePlayer & { arc?: { x: number; y: number }[] })[]
       arrows: BowFrameArrow[]
     })
-  | (FrameBase<'bow'> & { role: 'player'; player: BowFramePlayer; trajectory: { x: number; y: number }[] })
+  | (FrameBase<'bow'> & { role: 'player'; player: BowFramePlayer & { hits: number; misses: number } })
   | (FrameBase<'tank'> & {
       role: 'board'
       field: { width: number; height: number }
       cover?: string
       coverChanged: number[]
       tanks: TankFrameTank[]
-      projectiles: { id: string; weapon: 'gun' | 'cannon'; position: { x: number; y: number } }[]
+      projectiles: { id: string; weapon: 'gun' | 'cannon'; position: { x: number; y: number }; by: string }[]
       blasts: { position: { x: number; y: number }; radius: number; weapon: 'gun' | 'cannon' }[]
+      kills: { victim: string; by: string; position: { x: number; y: number }; points: number }[]
     })
   | (FrameBase<'tank'> & {
       role: 'player'
@@ -574,7 +577,7 @@ export type NightFact =
 
 export type Night = { facts: NightFact[] }
 
-export type ScoresBeat = { id: string; at: number; game: string; block?: number; gains: Record<ScoreKey, number>; winners: { key: ScoreKey; name: string }[]; still?: boolean }
+export type ScoresBeat = { id: string; at: number; game: string; block?: number; gains: Record<ScoreKey, number>; winners: { key: ScoreKey; name: string }[]; still?: boolean; match?: true }
 
 export type SoundSettings = { volume: number; music: boolean; muted: boolean }
 

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { MinigameFrame, TugSide } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
+import { MatchClock, MatchCount, lastSecond, useOnChange } from './MatchClock.tsx'
 import { matchFrame } from './minigame-info.ts'
+import { tugVerdict } from './match-words.ts'
 import { play } from './sound.ts'
 import { NO_CROSSING, easeToward, follow, lean, tense as strained, watchCrossing, type Crossing, type Rope } from './tug.ts'
 import { playerName } from './ui.ts'
@@ -54,15 +56,6 @@ function useDrawn(board: BoardFrame | null, onSwing: () => void): Drawn {
   return drawn
 }
 
-function useOnChange<T>(value: T, fire: (value: T) => void, mounted: T = value) {
-  const seen = useRef(mounted)
-  useEffect(() => {
-    if (seen.current === value) return
-    seen.current = value
-    fire(value)
-  }, [value])
-}
-
 function SideCard({ side, effort, state }: { side?: TugSide; effort: number; state: MinigameBoardProps['state'] }) {
   return (
     <section class="tug-side" style={{ color: side?.color ?? 'var(--dim)' }}>
@@ -90,7 +83,6 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
   const winner = arrived ? board?.winner : undefined
 
   useOnChange(session.phase, (phase) => {
-    if (phase === 'playing') play('stamp')
     if (phase === 'results' && session.results?.some((r) => r.points > 0)) play('award', { offsetMs: AWARD_AFTER_WIN_MS })
   })
   useOnChange(winner, (w) => { if (w === 0 || w === 1) play('podium') }, board?.winner)
@@ -101,17 +93,17 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
     const rest = results.filter((r) => r.points <= 0)
     const w = winnerSeen.current
     const winSide = w === 0 || w === 1 ? sides?.[w] : won.length ? sides?.find((s) => s.members.includes(won[0].playerId)) : undefined
+    const ending = winSide ? { text: `${winSide.name} wins`, color: winSide.color } : w === null ? { text: 'Draw' } : tugVerdict(state, null)
     const row = (r: (typeof results)[number]) => (
       <li key={r.playerId}>
         <span>{playerName(state, r.playerId)}</span>
-        {r.points > 0 && <strong class="tug-results__points">+{r.points}</strong>}
       </li>
     )
     return (
       <main class="tug-results">
         <p class="eyebrow">Tug of war</p>
-        <h2 class="tug-results__verdict" style={{ color: winSide?.color }}>
-          {winSide ? `${winSide.name} wins` : won.length === 0 ? 'Draw' : 'Winners'}
+        <h2 class="tug-results__verdict" style={{ color: ending?.color }}>
+          {ending?.text ?? (won.length ? 'Winners' : 'Match over')}
         </h2>
         <div class="tug-results__lists">
           {won.length > 0 && <ol class="tug-results__list fx-rise">{won.map(row)}</ol>}
@@ -123,8 +115,7 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
   }
 
   const decided = winner !== undefined
-  const remaining = Math.max(0, Math.ceil(((board?.endsAt ?? session.endsAt ?? 0) - now()) / 1000))
-  const countdown = session.startsAt ? Math.max(0, Math.ceil((session.startsAt - now()) / 1000)) : 0
+  const pulse = decided ? 0 : lastSecond(session, now, board?.endsAt ?? session.endsAt)
   const flagX = CENTRE + rope.x * MARK_DISTANCE
   const verdict = !decided || !sides ? null : winner === null ? 'Draw' : `${sides[winner].name} wins`
 
@@ -132,14 +123,15 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
     <main class={verdict ? 'tug-board is-decided' : 'tug-board'}>
       <header class="tug-board__header">
         <strong class="tug-board__title">Tug of war</strong>
-        {session.phase === 'playing' && !decided && <span key={remaining <= 5 ? remaining : 'clock'} class={remaining <= 5 ? 'tug-clock fx-pop' : 'tug-clock'}>{remaining}</span>}
+        <MatchClock session={session} now={now} endsAt={board?.endsAt ?? session.endsAt} hidden={decided} />
       </header>
       <svg class="tug-field" viewBox="0 0 1600 500" aria-label="Tug of war rope">
-        <line x1={CENTRE} y1="60" x2={CENTRE} y2="440" class="tug-field__centre" />
+        <line x1={CENTRE} y1={session.phase === 'countdown' ? 215 : 60} x2={CENTRE} y2="440" class="tug-field__centre" />
         {[0, 1].map((s) => {
           const x = CENTRE + (s === 0 ? -MARK_DISTANCE : MARK_DISTANCE)
           return (
             <g key={s} style={{ color: sides?.[s].color ?? 'var(--dim)' }}>
+              {pulse > 0 && <line key={pulse} x1={x} y1="60" x2={x} y2="440" class="tug-field__glow match-pulse" />}
               <line x1={x} y1="60" x2={x} y2="440" class="tug-field__mark" />
             </g>
           )
@@ -159,9 +151,7 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
           </g>
           <circle r="15" class="tug-flag__knot" />
         </g>
-        {session.phase === 'countdown' && countdown > 0 && (
-          <text key={countdown} x={CENTRE} y="190" class="tug-field__count fx-pop">{countdown}</text>
-        )}
+        <MatchCount session={session} now={now} x={CENTRE} y={190} />
       </svg>
       {verdict && (
         <div class="tug-board__verdict">
