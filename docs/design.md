@@ -2104,7 +2104,10 @@ and the rail's plaques step down under it, and when the turn arrives the
 cards lift and settle once with the turn's buzz. Above it the stakes line
 ("Call 120 · win 340") is the brightest paint, and each meter prints its label
 and value on the felt over a thin gauge, never on its own fill. Off my turn
-the felt is quiet and the line says who acts, in paint.
+the felt is quiet and the line says who acts ("Cy to act"), in unworn paint at
+least as bright as the banter chips; while cards are dealt it says "Dealing",
+or "Heads up against Cy" for the final's first deal, so a seated player's
+phone always carries a line.
 A hand I lose names the winner and the hand under my cards ("Bo wins · Two
 pair", "Bo wins" for a hand won by folds, both names for a split), from the
 winner's call on (`lostLine`, the largest pot's winners).

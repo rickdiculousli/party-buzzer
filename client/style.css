@@ -4443,6 +4443,8 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-call .poker-meter__print.is-inv { display: none; }
 .poker-phone__foot { transform: translateY(0.6rem); }
 .poker-phone__foot > .felt-arc { transform: translateY(0.4rem); }
+.felt-arc.poker-phone__wait { -webkit-mask: none; mask: none; }
+.poker-phone__wait .felt-arc__ink { opacity: 1; }
 
 .poker-peek-canvas { position: absolute; visibility: hidden; pointer-events: none; z-index: 5; }
 .poker-hole--gpu-peek > .poker-peek-canvas { visibility: visible; }

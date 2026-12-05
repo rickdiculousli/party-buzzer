@@ -606,7 +606,8 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
     }
   }
 
-  const waiting = actorName ? `${actorName} to act` : ''
+  const rival = poker.seats.find((seat) => !seat.busted && seat.player !== me)?.player
+  const waiting = actorName ? `${actorName} to act` : moment?.at === 'headsUp' && rival ? `Heads up against ${playerName(state, rival)}` : moment?.at === 'deal' ? 'Dealing' : ''
   const lost = inHand ? lostLine(poker, moment!, me, (id) => playerName(state, id)) : null
   const topLine = inHand && !plate && !lost && poker.phase !== 'showdown' && poker.phase !== 'muck' && !poker.runout ? 'Flick here to fold' : ''
   const tapLine = !inHand ? waiting : !legal ? waiting : legal.canCheck ? 'Double tap to check' : `Double tap to call ${legal.call.toLocaleString()}`
@@ -664,7 +665,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
           <FeltArc class="poker-call__arc" text={`Call ${facing.toLocaleString()} · win ${(pot + facing).toLocaleString()}`} bow="down" bend={36} />
           <div class="poker-call__meters" data-overlap><Meters ofPot={facing / Math.max(1, pot - facing)} cost={facing} stack={mine?.stack ?? 0} /></div>
         </div>
-        <FeltArc text={tapLine} bow="down" class={legal ? 'felt-arc--call' : 'felt-arc--dim'} />
+        <FeltArc text={tapLine} bow="down" class={legal ? 'felt-arc--call' : 'poker-phone__wait'} />
       </div>}
     </section>
     {mine && reactions}
