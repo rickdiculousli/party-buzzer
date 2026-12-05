@@ -1917,7 +1917,7 @@ seat watching, an away seat, side pots, heads-up and the winner. Which seat
 wins differs per run, so a state that depends on it (the phone busting before
 the last two, side pots) can be missing from one run; the log lists what was
 shot. Stills are `NN-stage.board.png`, `.board-720.png`, `.phone.png` and
-`.host.png`; films are contact sheets as in the tour. About six minutes.
+`.host.png`; films are contact sheets as in the tour. The log notes how full the All in plaque is partway through its hold, since a still is too slow to catch it. About six minutes.
 
 Sound, haptics and feel under a thumb are not captured, and a film samples a
 few frames a second.

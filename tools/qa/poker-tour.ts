@@ -191,10 +191,10 @@ try {
     const b = await box('.poker-plaque--hold')
     await phone.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
     await phone.mouse.down()
-    const t0 = performance.now()
-    await midway?.()
-    await sleep(Math.max(0, ms - (performance.now() - t0)))
+    const during = midway?.()
+    await sleep(ms)
     await phone.mouse.up()
+    await during
   }
 
   const play = async (stop: (f: Table) => boolean, bot: Policy, mine: Mine, gap = 650): Promise<Table> => {
@@ -402,11 +402,11 @@ try {
       const mineShove = shoved ? null : film('my-all-in', phone, 1600, 90)
       await sleep(150)
       const shovedAt = mark(table()!)
-      if (!shoved) {
-        await hold(380, () => sleep(220).then(() => phone.screenshot({ path: join(out, `${id('my-all-in-holding')}.phone.png`) })))
-        await sleep(500)
-      }
-      await hold(900)
+      await hold(900, async () => {
+        await sleep(300)
+        const fill = await phone.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.poker-plaque__fill')!).transform).a)
+        console.log(`  all-in plaque filled to ${Math.round(fill * 100)}% at 300 ms of the hold`)
+      })
       await mineShove
       await changed(shovedAt)
       if (!shoved) await shot('my-all-in')
