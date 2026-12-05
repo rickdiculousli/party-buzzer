@@ -595,7 +595,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
 
   const waiting = actorName ? `${actorName} to act` : ''
   const lost = inHand ? lostLine(poker, moment!, me, (id) => playerName(state, id)) : null
-  const topLine = inHand && !plate && !lost ? 'Flick here to fold' : ''
+  const topLine = inHand && !plate && !lost && poker.phase !== 'showdown' && poker.phase !== 'muck' && !poker.runout ? 'Flick here to fold' : ''
   const tapLine = !inHand ? waiting : !legal ? waiting : legal.canCheck ? 'Double tap to check' : `Double tap to call ${legal.call.toLocaleString()}`
   const highBet = Math.max(0, ...poker.seats.map((seat) => seat.bet))
   const unopened = poker.street === 'preflop' && highBet <= poker.bb
