@@ -59,6 +59,7 @@
   --stitch: rgb(214 176 126 / 0.4);
 
   --chalk: #f5f0e6;
+  --chalk-rest: color-mix(in oklab, var(--chalk) 62%, var(--stage));
   --dim: #8a8073;
 
   --tungsten: #ffb454;

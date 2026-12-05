@@ -8,7 +8,8 @@
 :is(.bow-phone, .tug-phone) .bow-phone__instructions strong { font-size: min(var(--t-lg), 5.2vw); }
 .tug-phone__top > .player__bar { padding: var(--s3) var(--s4) 0; }
 
-.match-clock { display: inline-block; font: 800 var(--t-mega)/1 var(--display); font-variant-numeric: tabular-nums; transform-origin: 100% 0; }
+.match-clock { display: inline-block; font: 800 var(--t-mega)/1 var(--display); font-variant-numeric: tabular-nums; transform-origin: 100% 0; color: var(--chalk-rest); transition: color 300ms var(--ease); }
+.match-clock.is-late { color: var(--chalk); }
 .match-clock.is-last { scale: 1.3; }
 .match-clock.is-out { color: var(--dim); }
 .match-count { fill: var(--chalk); text-anchor: middle; font: 800 220px var(--display); transform-box: fill-box; transform-origin: center; }

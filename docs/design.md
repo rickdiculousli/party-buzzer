@@ -138,6 +138,7 @@ opaque block of `--stage`.
 | Token | Hex | Use |
 |---|---|---|
 | `--chalk` | `#f5f0e6` | Anything being read now. Warm white, so it belongs to the set. |
+| `--chalk-rest` | `--chalk` 62% into `--stage` | Text that rests under the subject: read when wanted, never where the eye enters. Unlit plate scores, a match clock that is not yet news. |
 | `--dim` | `#8a8073` | Eyebrows, chips, hints, anything not being read now. |
 
 ### Signal — warm carries drama
@@ -1822,9 +1823,11 @@ drawn flag, never the frame, so sound and crossing are one event.
 **An action match shares one frame.** Bow, Tank battle and Tug of war put
 the game's name small at the top left and the clock at the top right
 (`MatchClock` in `client/MatchClock.tsx`): the seconds left in display type,
-shown only while the match plays, with `stamp` as play starts. The last five
-seconds grow the numeral and pop it once a second to a `tick`, and at zero it
-dims. Before play, the count (`MatchCount`) is one huge chalk numeral on the
+shown only while the match plays, with `stamp` as play starts. Its strength
+rises in four steps. At rest it is `--chalk-rest`, so the field, not the
+corner, is where the eye enters. The last ten seconds turn it full chalk. The
+last five also grow the numeral and pop it once a second to a `tick`. At zero
+it is out, `--dim`. Before play, the count (`MatchCount`) is one huge chalk numeral on the
 field, popping each second. Tug of war hides the clock once a
 side is decided.
 

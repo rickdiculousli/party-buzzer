@@ -162,7 +162,7 @@
 .tank-names__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--id); }
 .tank-names__and { flex: none; color: var(--dim); }
 .tank-plate.is-leader :is(.tank-names__name, .tank-names__and) { color: var(--chalk); }
-.tank-plate__score { font: 800 42cqh/1 var(--display); color: color-mix(in oklab, var(--chalk) 62%, var(--stage)); font-variant-numeric: tabular-nums; }
+.tank-plate__score { font: 800 42cqh/1 var(--display); color: var(--chalk-rest); font-variant-numeric: tabular-nums; }
 .tank-plate.is-leader .tank-plate__score { color: var(--chalk); }
 .tank-plate__score.is-lit { animation: tank-plate-lit 300ms linear; }
 @keyframes tank-plate-lit { from, 60% { color: var(--brass-lit); } }

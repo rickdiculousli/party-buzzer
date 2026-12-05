@@ -4,6 +4,7 @@ import type { MinigameState } from '../shared/protocol.ts'
 import { play } from './sound.ts'
 
 const LAST = 5
+const LATE = 10
 
 export function useOnChange<T>(value: T, fire: (value: T) => void, mounted: T = value) {
   const seen = useRef(mounted)
@@ -34,7 +35,7 @@ export function MatchClock({ session, now, endsAt = session.endsAt, hidden = fal
   return (
     <span
       key={last ? left : 'clock'}
-      class={`match-clock${last ? ' is-last fx-pop' : ''}${shown && left === 0 ? ' is-out' : ''}`}
+      class={`match-clock${shown && left <= LATE ? ' is-late' : ''}${last ? ' is-last fx-pop' : ''}${shown && left === 0 ? ' is-out' : ''}`}
       aria-hidden={!shown}
     >
       {shown ? left : ' '}
