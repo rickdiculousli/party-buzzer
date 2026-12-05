@@ -9,6 +9,7 @@ import { startServer } from '../../server/index.ts'
 import { connect, type Conn } from '../conn.ts'
 import type { HostAction, State } from '../../shared/protocol.ts'
 import { ASLEEP_MS } from '../../client/hostKeys.ts'
+import { CAPTURE_MARK, emptiable } from './out.ts'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const args = process.argv.slice(2)
@@ -22,25 +23,14 @@ if (args.includes('--help')) {
   process.exit(0)
 }
 
+if (!emptiable(out, ROOT)) {
+  console.error(`refusing to empty ${out}: it is outside .qa/ and cache/ and is not an earlier capture of this tool`)
+  process.exit(1)
+}
+
 const dir = mkdtempSync(join(tmpdir(), 'buzzer-desk-'))
 const built = !args.includes('--no-build')
-if (built) execFileSync('npx', ['vite', 'build', '--outDir', join(dir, 'dist'), '--emptyOutDir'], { cwd: ROOT, stdio: 'ignore' })
-rmSync(out, { recursive: true, force: true })
-mkdirSync(out, { recursive: true })
-cpSync(join(ROOT, 'setlists'), join(dir, 'setlists'), { recursive: true })
-process.env.INK_SAMPLE = '1'
-
-const server = await startServer({
-  port: 0,
-  tls: false,
-  transcribe: null,
-  distDir: built ? join(dir, 'dist') : undefined,
-  statePath: join(dir, 'state.json'),
-  setlistDir: join(dir, 'setlists'),
-  nightsDir: join(dir, 'nights'),
-})
-const url = `http://127.0.0.1:${server.port}`
-const browser = await chromium.launch({ headless: true })
+const closers: (() => Promise<unknown>)[] = []
 const errors: string[] = []
 const failed: string[] = []
 const states: Record<string, unknown>[] = []
@@ -50,6 +40,26 @@ let n = 0
 type Desk = { name: string; page: Page; h: number }
 
 try {
+  if (built) execFileSync('npx', ['vite', 'build', '--outDir', join(dir, 'dist'), '--emptyOutDir'], { cwd: ROOT, stdio: 'ignore' })
+  rmSync(out, { recursive: true, force: true })
+  mkdirSync(out, { recursive: true })
+  writeFileSync(join(out, CAPTURE_MARK), '')
+  cpSync(join(ROOT, 'setlists'), join(dir, 'setlists'), { recursive: true })
+  process.env.INK_SAMPLE = '1'
+
+  const server = await startServer({
+    port: 0,
+    tls: false,
+    transcribe: null,
+    distDir: built ? join(dir, 'dist') : undefined,
+    statePath: join(dir, 'state.json'),
+    setlistDir: join(dir, 'setlists'),
+    nightsDir: join(dir, 'nights'),
+  })
+  closers.push(() => server.close())
+  const url = `http://127.0.0.1:${server.port}`
+  const browser = await chromium.launch({ headless: true })
+  closers.push(() => browser.close())
   const desks: Desk[] = []
   for (const [w, h] of sizes) {
     const page = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage()
@@ -186,24 +196,27 @@ try {
     let last = ''
     let mid = false
     let playingAt = 0
-    await drawer(null)
-    while (Date.now() - t0 < capMs && child.exitCode === null) {
-      const phase = host.state()?.minigame?.phase ?? ''
-      if (phase && phase !== last) {
-        last = phase
-        if (phase === 'playing') playingAt = Date.now()
-        await sleep(phase === 'playing' ? 1500 : 500)
-        await shot(`${id}-${phase}`, `${id}: ${phase}`)
-      } else if (phase === 'playing' && !mid && Date.now() - playingAt > laterMs) {
-        mid = true
-        await shot(`${id}-playing-later`, `${id}: playing, ${laterMs / 1000} s in`)
+    try {
+      await drawer(null)
+      while (Date.now() - t0 < capMs && child.exitCode === null) {
+        const phase = host.state()?.minigame?.phase ?? ''
+        if (phase && phase !== last) {
+          last = phase
+          if (phase === 'playing') playingAt = Date.now()
+          await sleep(phase === 'playing' ? 1500 : 500)
+          await shot(`${id}-${phase}`, `${id}: ${phase}`)
+        } else if (phase === 'playing' && !mid && Date.now() - playingAt > laterMs) {
+          mid = true
+          await shot(`${id}-playing-later`, `${id}: playing, ${laterMs / 1000} s in`)
+        }
+        await sleep(200)
       }
-      await sleep(200)
+    } finally {
+      if (child.exitCode === null) child.kill('SIGINT')
+      await Promise.race([gone, sleep(4000)])
+      if (child.exitCode === null) child.kill('SIGKILL')
+      await settle()
     }
-    if (child.exitCode === null) child.kill('SIGINT')
-    await Promise.race([gone, sleep(4000)])
-    if (child.exitCode === null) child.kill('SIGKILL')
-    await settle()
   }
 
   await board.goto(`${url}/board`)
