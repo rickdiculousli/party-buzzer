@@ -137,6 +137,19 @@ test('players see mirrored fragments only when the mirror is on', () => {
   assert.equal(on.round.answer, 'gold')
 })
 
+test('a phone learns the answer is on the board without learning the answer', () => {
+  const { state, hub, conn } = rig()
+  const phone = conn('player')
+  hub.handle(phone, { t: 'hello', role: 'player', name: 'Ada' })
+  assert.equal(hub.viewFor(phone).round.answerShown, false)
+
+  state.round.answer = 'The Treaty of Westphalia'
+  const view = hub.viewFor(phone)
+  assert.equal(view.round.answerShown, true)
+  assert.equal(view.round.answer, undefined)
+  assert.equal(JSON.stringify(view).includes('Westphalia'), false)
+})
+
 test('the unspoken remainder never reaches a phone, mirror or no mirror', () => {
   const { state, hub, conn } = rig()
   const phone = conn('player')

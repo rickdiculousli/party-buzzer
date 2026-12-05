@@ -51,7 +51,7 @@ function Wall({ light, beams, bill, above, mid, stakes, milestone, dead }: {
 
 const DUEL: BillData = { title: 'Duel', stake: '400 pts', cast: [who('rick'), who('ada')], line: 'Rick and Ada only' }
 const POKER: BillData = { title: 'Poker', stake: 'Winner takes the pot', cast: [who('rick'), who('ada'), { ...who('sam'), out: true }, who('bo')] }
-const REST = ['A Mercury: Sam, Bo', 'D Neptune: Cy', 'No pick: Dee, Evelyn']
+const REST = ['Mercury: Sam, Bo', 'Neptune: Cy', 'No pick: Dee, Evelyn']
 const JUPITER = { text: 'Jupiter', tag: 'B' }
 const WESTPHALIA_Q = 'Which peace ended the Thirty Years War?'
 const DEAD: CallData = { tone: 'none', headline: { text: 'The Treaty of Westphalia, 1648' }, names: [], stamp: 'Nobody' }
@@ -84,7 +84,7 @@ function choiceCall(options: string[], correct: number, picks: Record<string, nu
   const names = Object.keys(picks).filter((id) => picks[id] === correct).map(who)
   const fell = options.flatMap((o, i) => {
     const by = Object.keys(picks).filter((id) => i !== correct && picks[id] === i).map((id) => who(id).name)
-    return by.length ? [`${LETTERS[i]} ${o}: ${by.join(', ')}`] : []
+    return by.length ? [`${o}: ${by.join(', ')}`] : []
   })
   const silent = ROOM.filter((id) => picks[id] === undefined).map((id) => who(id).name)
   const rest = [...fell, ...(silent.length ? [`No pick: ${silent.join(', ')}`] : [])]
@@ -279,7 +279,7 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     note: 'The right option lands in tungsten under standby light, the stamp reads Nobody, and the rest still lists who fell for what.',
     subject: '.call',
     dials: CALL_DIALS,
-    render: called({ tone: 'none', headline: JUPITER, names: [], stamp: 'Nobody', rest: ['A Mercury: Sam, Bo', 'D Neptune: Cy, Rick, Ada'] }),
+    render: called({ tone: 'none', headline: JUPITER, names: [], stamp: 'Nobody', rest: ['Mercury: Sam, Bo', 'Neptune: Cy, Rick, Ada'] }),
   },
   {
     id: 'grammar-call-names',

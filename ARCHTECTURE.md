@@ -386,7 +386,8 @@ without the ledger; every phone gets its own:
   `fragIndex`/`fragTotal` would tell a player the question is about to end
   before the room has heard it.
 - Phones receive revealed fragments and the revealed answer only when text
-  mirroring is enabled. Mode memory is hidden by default; `viewModuleState`
+  mirroring is enabled; `round.answerShown`, set only in the phone's view,
+  tells every phone that the answer is up without the answer. Mode memory is hidden by default; `viewModuleState`
   can explicitly project it.
 - `readingActive` is public so all surfaces can select the same semantic moment
   without needing private playback progress.

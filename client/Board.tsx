@@ -159,7 +159,7 @@ function Charger({ who, color, from }: { who: Cast; color?: string; from: number
     <span
       class={`board__hero board__charger fx-anchor${entered ? ' fx-slide fx-slide--charge' : ''}${who.out ? ' is-out' : ''}`}
       style={{ '--fx-from': from, '--id': color }}
-      data-rig-target={from < 0 ? 'left' : 'right'}
+      data-rig-target={who.out ? undefined : from < 0 ? 'left' : 'right'}
       onAnimationEnd={(e) => e.target === e.currentTarget && setLanded(true)}
     >
       {who.name}
@@ -397,8 +397,8 @@ export function Choices({ c, call, times, now, colorOf }: { c: ChoiceWall; call:
     const root = box.current
     const head = root?.querySelector<HTMLElement>('.call__headline')
     const tag = head?.querySelector<HTMLElement>('.call__tag')
-    const letter = root?.querySelector<HTMLElement>('.board__choice.is-right .choice__letter')
-    if (!root || !head || !tag || !letter) return
+    const option = root?.querySelector<HTMLElement>('.board__choice.is-right .choice__option')
+    if (!root || !head || !tag || !option) return
     const at = (el: HTMLElement) => {
       let x = 0
       let y = 0
@@ -408,12 +408,16 @@ export function Choices({ c, call, times, now, colorOf }: { c: ChoiceWall; call:
       }
       return { x: x + el.offsetWidth / 2, y: y + el.offsetHeight / 2 }
     }
-    const from = at(letter)
-    const to = at(tag)
+    const css = (el: HTMLElement) => getComputedStyle(el)
+    const o = at(option)
+    const line = parseFloat(css(option).lineHeight) || option.offsetHeight
+    const from = { x: o.x - option.offsetWidth / 2, y: o.y - option.offsetHeight / 2 + line / 2 }
+    const t = at(tag)
+    const to = { x: t.x + tag.offsetWidth / 2 + parseFloat(css(tag).marginRight), y: t.y }
     const h = at(head)
     head.style.setProperty('--travel-x', `${from.x - to.x}px`)
     head.style.setProperty('--travel-y', `${from.y - to.y}px`)
-    head.style.setProperty('--travel-s', `${letter.offsetHeight / tag.offsetHeight}`)
+    head.style.setProperty('--travel-s', `${parseFloat(css(option).fontSize) / parseFloat(css(head).fontSize)}`)
     head.style.transformOrigin = `calc(50% + ${to.x - h.x}px) calc(50% + ${to.y - h.y}px)`
   }, [revealed, c.correct])
   const ms = (n: number) => `${n}ms`

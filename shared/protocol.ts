@@ -63,6 +63,7 @@ export type Round = {
   whole?: string
   image?: string
   answer?: string
+  answerShown?: boolean
   kind?: QuestionKind
   choices?: string[]
   closesAt?: number

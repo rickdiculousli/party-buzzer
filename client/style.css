@@ -861,6 +861,8 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .bill__who + .bill__who { margin-left: 0.5em; }
 .bill__who.is-out { opacity: 0.3; text-decoration: line-through 0.08em; }
 .bill__line { display: inline-block; }
+.bill__stake { color: var(--tungsten); }
+.board__award.bill__stake { background: var(--tungsten); color: var(--stage); }
 .bill--marquee {
   display: flex;
   flex-direction: column;
@@ -911,7 +913,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   line-height: 0.98;
   color: var(--tungsten);
   --fx-color: var(--tungsten);
-  text-shadow: 0 0 0.25em color-mix(in oklab, currentColor 45%, transparent);
+  text-shadow: 0 0 0.25em color-mix(in oklab, var(--fx-color) 45%, transparent);
 }
 .call__headline[data-rig-target], .board__charger[data-rig-target] { box-shadow: none; }
 .call.is-won .call__headline { color: var(--brass); --fx-color: var(--brass); }
@@ -1040,6 +1042,13 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   transition: background-color var(--base) var(--ease) var(--lit-at), color var(--base) var(--ease) var(--lit-at);
 }
 .board__choices.is-revealed .board__grid { animation: fx-fade var(--fx-fade-dur) var(--ease) var(--call-headline-at) reverse both; }
+.board__choices.is-revealed .board__choice.is-right .choice__letter { animation: fx-fade 1ms linear var(--call-headline-at) reverse both; }
+.board__choices.is-revealed .board__choice.is-right .choice__option {
+  animation:
+    choice-caps 1ms step-end var(--lit-at) forwards,
+    fx-fade 1ms linear var(--call-headline-at) reverse both;
+}
+@keyframes choice-caps { from, to { text-transform: uppercase; } }
 .board__choices > .call { position: absolute; top: 0; inset-inline: 0; margin-inline: auto; }
 .board__choices .call .call__headline {
   animation:
@@ -1055,7 +1064,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   transition: opacity var(--fx-fade-dur) var(--ease) var(--headline-at), scale var(--travel-dur) var(--rate-even) var(--headline-at), color var(--fx-fade-dur) var(--ease) var(--headline-at);
 }
 @media (prefers-reduced-motion: reduce) {
-  .board__choices.is-revealed :is(.board__grid, .call .call__headline) { animation-delay: 0s; }
+  .board__choices.is-revealed :is(.board__grid, .call .call__headline, .is-right .choice__letter, .is-right .choice__option) { animation-delay: 0s; }
   .board__wall.is-called .board__question { transition-delay: 0s; }
 }
 .board__dot { display: block; width: var(--_dot); height: var(--_dot); border-radius: 50%; background: var(--id); }
@@ -1289,6 +1298,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   margin: var(--s3) 0 0;
   color: var(--brass);
 }
+.board__award + .board__answer { margin-block: var(--s5) var(--s4); }
 
 .board__faceoff {
   display: flex;
@@ -1298,9 +1308,10 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   font-size: min(var(--t-hero), (var(--wall-w, 80vw) - 4rem) / (var(--len) * 0.56 + 0.6));
 }
 .board__faceoff > .board__charger { font-size: 1em; }
+.board__faceoff { clip-path: inset(-100vh calc(50% - var(--wall-w, 80vw) / 2 - var(--s6))); }
 .board__charger {
   --fx-dur: var(--faceoff-slide-dur);
-  --fx-amp: 40vw;
+  --fx-amp: calc(var(--wall-w, 80vw) / 2 + var(--s6));
   color: var(--chalk);
   --fx-color: var(--id, var(--tungsten));
   text-shadow: 0 0 0.3em color-mix(in oklab, var(--id, var(--tungsten)) 55%, transparent);
@@ -1318,7 +1329,10 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--chalk);
-  animation-delay: var(--faceoff-slide-dur);
+}
+.board__vs.fx-pop { animation-delay: var(--faceoff-slide-dur); }
+@media (prefers-reduced-motion: reduce) {
+  .board__vs.fx-pop { animation-delay: 0s; }
 }
 
 .board__noms { width: min(44rem, var(--wall-w, 80vw)); }
@@ -1368,7 +1382,9 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   text-align: left;
 }
 .nom__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nom.is-lead { background: #241d0c; border-left-color: var(--brass); color: var(--brass); }
+.nom.is-lead { background: #241d0c; color: var(--chalk); }
+.nom.is-lead > .votes { color: var(--brass); }
+.board__pool:has(> .nom.is-lead) > .nom:not(.is-lead) { color: var(--dim); }
 
 .board__side {
   background: var(--panel);

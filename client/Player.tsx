@@ -360,7 +360,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     told: told && told.name !== me?.name ? told : undefined,
     duel: !!state?.duel?.seated,
     teamMissed,
-    answerShown: !!round?.answer,
+    answerShown: !!(round?.answerShown || round?.answer),
   })
 
   const arrival = state ? arrivalPresentation(state) : null

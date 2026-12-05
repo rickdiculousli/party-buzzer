@@ -386,7 +386,7 @@ test('a question armed without reading dies: the stamp alone, then the answer as
     frozen: false, barred: false, spectator: false, dead: false,
     won: false, pressed: false, armed: false, open: false, judging: false,
   }
-  assert.deepEqual([phoneOf(before.moment, phone).label, phoneOf(before.moment, phone).sub], ['Nobody', ''], 'no answer line before the answer')
+  assert.deepEqual([phoneOf(before.moment, phone).label, phoneOf(before.moment, phone).sub], ['Nobody', 'Watch the board'], 'no answer line before the answer')
 
   s.round.answer = 'The Treaty of Westphalia, 1648'
   const shown = wallOf(s, { ...LOCAL, retired: true })
@@ -1204,7 +1204,7 @@ test('a choice reveal calls the right option, who had it and who fell for what',
     headline: { text: 'Jupiter', tag: 'B' },
     names: [{ id: 'a', name: 'Ada' }],
     stamp: '+400',
-    rest: ['A Mercury: Sam, Bo', 'D Neptune: Cy', 'No pick: Rick, Dee, Evelyn'],
+    rest: ['Mercury: Sam, Bo', 'Neptune: Cy', 'No pick: Rick, Dee, Evelyn'],
   })
   assert.ok(!call?.rest?.some((r) => r.startsWith('C ')), 'an option nobody picked is left out')
 })
@@ -1225,7 +1225,7 @@ test('nobody right lands the right option in tungsten with the Nobody stamp and 
   assert.deepEqual(call.headline, { text: 'Jupiter', tag: 'B' })
   assert.deepEqual(call.names, [])
   assert.equal(call.stamp, 'Nobody')
-  assert.deepEqual(call.rest, ['A Mercury: Ada', 'D Neptune: Bo'])
+  assert.deepEqual(call.rest, ['Mercury: Ada', 'Neptune: Bo'])
   assert.equal(wallOf(s, LOCAL).light, 'standby')
 })
 

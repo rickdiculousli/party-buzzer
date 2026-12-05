@@ -669,6 +669,7 @@ export class Hub {
           ? (this.state.mirrorFragments && round.phase === 'IDLE' ? round.image : undefined)
           : mirror ? round.image : undefined,
         answer: this.state.mirrorFragments ? round.answer : undefined,
+        answerShown: round.answer !== undefined,
         picks: own(round.picks),
         guesses: own(round.guesses),
       },

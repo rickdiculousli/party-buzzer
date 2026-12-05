@@ -394,7 +394,7 @@ function choiceCall(state: State): Call | null {
   const names = who(picks.filter(([, p]) => p === r.correct).map(([id]) => id))
   const fell = r.choices.flatMap((option, i) => {
     const by = who(picks.filter(([, p]) => p === i && i !== r.correct).map(([id]) => id))
-    return by.length ? [`${LETTERS[i]} ${option}: ${by.map((n) => n.name).join(', ')}`] : []
+    return by.length ? [`${option}: ${by.map((n) => n.name).join(', ')}`] : []
   })
   const silent = who(pickers(state).filter((id) => r.picks?.[id] === undefined))
   const rest = [...fell, ...(silent.length ? [`No pick: ${silent.map((n) => n.name).join(', ')}`] : [])]
@@ -691,7 +691,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     return verdict(f.told!)
   }
   if (m === 'verdict:unanswered') {
-    return { label: 'Nobody', sub: f.answerShown ? 'The answer is on the board' : '', mood: 'waiting', talk: false }
+    return { label: 'Nobody', sub: f.answerShown ? 'The answer is on the board' : 'Watch the board', mood: 'waiting', talk: false }
   }
   if (m === 'choice:listening') {
     return { label: 'Listen', sub: 'The choices come after the question', mood: 'waiting', talk: false }

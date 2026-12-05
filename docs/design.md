@@ -1588,14 +1588,14 @@ act from a hand-built object and its own `colorOf`. The wall's middle word
   the stake and the cast in their identity colours (a cast member who may not
   act now dims to 0.3 and is struck through), separated by a middle dot, then
   the line on its own, so no dot ever starts or ends a row. The stake is drama, not a measurement, so it stays in Big
-  Shoulders. While a bill with a stake is up the stakes chip stands down; a
+  Shoulders, in tungsten as the question's value. While a bill with a stake is up the stakes chip stands down; a
   bill without one hangs under the chip, and a milestone hangs under the
   bill. On a board under 50rem tall with the band above in use, the rows
   drop and the title stays.
 - The **bill marquee** (`.bill--marquee`) is the middle lane, which then
   sizes to its content with the outer bands at 0.8 to 1.2, as it does for a
   call: the title at
-  hero size, the stake as the brass stamp, the cast at `--t-mega` in colours,
+  hero size, the stake as a tungsten stamp (a value, not a result), the cast at `--t-mega` in colours,
   the line at `--t-xl`.
 - A bill rises in once per title (`fx-rise`); a new line alone turns over
   (`fx-flip`) in place.
@@ -1612,12 +1612,14 @@ act from a hand-built object and its own `colorOf`. The wall's middle word
   `--call-headline-at`, `--call-names-at` and `--call-step`, which a caller
   sets to retime them; under reduced motion they are all up at once.
 - On the quiz board a call never moves the hero: with a hero up, the award
-  stamp reads the call's stamp. With no hero the call is the middle. A call
-  with a headline and no names (a dead act's answer) puts its stamp in the
-  band above rather than under the headline, with a question on the wall
-  stepping up above the stamp; before the headline that stamp stands there
-  alone or over the question. With names the stamp stays beside them. A call
-  may have a headline and no stamp, and a stamp alone stands at `--t-mega`.
+  stamp reads the call's stamp. With no hero the call is the middle. A
+  stamp stays where it first stood, so its place follows the order the call
+  lands in. A dead act's stamp is up before its answer, in the band above,
+  alone or over the question; the answer lands under it as the headline and
+  a question on the wall steps up above the stamp. A reveal that lands its
+  headline first, as a choice does, puts the stamp after it in the names'
+  row, beside any names. A call may have a headline and no stamp, and a
+  stamp alone stands at `--t-mega`.
 - Words are not a face. The call's headline and a duel's names carry
   `data-rig-target`, so the beams end on them and the pool sits under them,
   and they keep their own glow with no wash behind them (`box-shadow: none`
@@ -1633,24 +1635,33 @@ opening to ending, each step with one subject:
 - Nominating: the bill steps up to a quiet strip and the **nominations** take
   the middle, centred on the wall's height, a ranked list at room scale in the standings' row vocabulary,
   each row edged in its player's colour, two columns from four names. Only
-  names with a vote or an "In" are listed. The names lit as leading come from
+  names with a vote or an "In" are listed. The leading pair is the brightest
+  thing in the list: each leading row keeps its colour edge and sets its name
+  in chalk on a brass-lit face with brass vote dots, while the other rows'
+  names and dots step down to `--dim`; with no leading pair every row is full
+  chalk. The names lit as leading come from
   `willSeat`, the host desk's prediction of what the close will seat, never
   simply the top two; in teams each side nominates in its own equal column,
   empty or not, because the seat takes the top of each.
 - Seated: the strip casts the pair in their colours with the line "Only they
   may buzz", and the pair is the middle (`FaceOff`): each name in chalk on its
   colour's plate and glow, sized so two eight-letter names fit, with a small
-  chalk "vs", charging in from its side. The beams split, the left on the
+  chalk "vs" that pops in once both have landed. Each name charges in from
+  just off its own edge of the wall, and the pair is clipped to the wall so a
+  name never crosses the standings. The beams split, the left on the
   first seated and the right on the second (each name carries
   `data-rig-target`), at `standby` and then `open` when the buzzers open.
 - A duellist answering is the hero under today's spot; a miss is the red miss,
   and the strip strikes the misser from the cast. While a bill with a cast is
   up the lockout chips stand down, since the cast already marks who is out.
 - The rebound: once the miss has had its dwell the pair returns, the misser
-  dim and unlit with their beam cut, the one who may still buzz charging in
+  dim and unlit with their beam cut (the misser drops `data-rig-target`, so the
+  rig aims at the survivor alone), the one who may still buzz charging in
   lit and glowing brighter, and the strip's line turns over to "Rebound: Rick
   may buzz". A rebound line never says steal (Steal is an item).
 - A win is the hero in gold whose stamp is the call's, "+400 · wins the duel".
+  As on any award, the answer line between the stamp and the hero keeps a
+  clear gap to each.
 - Both missed is a call: "Both missed" in tungsten as the headline at call
   scale, both beams cut, `standby`, no Open chip; once the answer is shown the
   answer is the headline and "Both missed" the stamp above it, as a dead
@@ -1694,15 +1705,18 @@ phones, the light and the reader's dwell all read:
    the right one (`fx-poof`), and the one left flashes and lights: brass when
    somebody had it, tungsten when nobody did.
 2. The right option. It leaves its cell and travels to the middle of the
-   band, growing into the call's headline (letter tile and option, measured
-   from the cell, `--rate-even`) as the grid fades; the gold light arrives on
+   band, growing into the call's headline (`--rate-even`) as the grid fades.
+   The right option turns uppercase when it lights, so the case never changes
+   at the hand-off; the headline starts at the option text's size and place,
+   its tag beside it standing in for the letter tile, and the cell's tile and
+   text go out the instant the headline appears, so there is one object; the gold light arrives on
    the landing, with the headline's flare and the award's confetti. The
    question stays above it, stepping back to chalk at 0.85 scale. The
    headline carries `data-rig-target`.
 3. The names. Whoever had it lands one by one under the headline on their
    plates, then the stamp ("+400" for one, "+400 each" for several, the
    tungsten "Nobody" for none), then the rest: each wrong option somebody
-   picked with who picked it, then "No pick" and who did not. Then the frame
+   picked, by its text without its letter ("Mercury: Sam, Bo"), with who picked it, then "No pick" and who did not. Then the frame
    holds still.
 
 The call hangs from the top of the grid's place (`.board__choices > .call`),
@@ -2021,7 +2035,7 @@ measurement (`+997 ms`) is printed large in cyan.
 | Sitting out a duel | Duel | Duel: Rick v Ada |
 | Sitting out a duel's rebound | *The misser*, in tally | −200 · Rick may buzz |
 | Duel, both seated players missed (seated or not) | Duel | Both missed · nobody scores this one |
-| Nobody answered | Nobody | The answer is on the board, once it is shown; empty before |
+| Nobody answered | Nobody | Watch the board, until the answer is shown; then The answer is on the board |
 | Locked, no press | Locked | Someone else is answering |
 | Correct answer | Right | The points actually awarded, including a mode bonus; in a duel, +400 · you win the duel |
 | Someone else scored | *Their name*, in brass | +400 · right; in a duel, +400 · wins the duel, for the loser and everyone sitting out |
