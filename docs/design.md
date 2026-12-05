@@ -1972,8 +1972,8 @@ thing, and the countdown is the subject while the desk waits on a clock alone.
 small monitor of the board: it names the board's moment in canon words, lit
 by the board's light (`data-light`) in the board's own colours; while a
 player has the floor it shows that player's name in their colour, as the
-board does. Its sub-line drops any part the band's own title or the centre
-headline already says, so after Correct it reads `Correct` alone. The band
+board does. Its sub-line drops any part the band's own title or the centre's
+eyebrow or headline already says, so after Correct it reads `Correct` alone. The band
 carries no clock. Under it, only while a question can be asked, one line: the
 question's place and kind, or `Points for this question`, with the mode's
 chip and the value stepper. On first open and while the lobby is up a
@@ -2072,17 +2072,19 @@ row that stands on a side. The tags:
 
 | Tag | Means |
 |---|---|
-| Chalk, outlined | The player the go waits on: not tested, no pick yet, no vote yet, no team, not ready. Outlined only while some rows differ; when every player carries the same one it is plain paper, since the headline already counts them. A running match waits on its clock, so an idle player's word there (`no shot yet`, `not pulling`) is plain paper. A row holds one fact: a player with votes shows the votes, and the card's sub line names who has not voted |
+| Chalk, outlined | The player the go waits on: not tested, no pick yet, no vote yet, no team, not ready. Outlined only while some rows differ; when every player carries the same one it is plain paper, since the headline already counts them. A running match waits on its clock, so an idle player's word there (`no shot yet`) is plain paper. A player's state is said here and not in the centre: the card counts (`2 of 5 picked`) and the rows say who. A row holds one fact, so a player who leads a vote shows the votes, and only then does the card's sub-line name that player as not having voted |
 | Paper with a check | Done: tested, picked, guessed, ready |
 | Bold chalk, on a tinted row | Has the floor (`answering`), or is in the pair a vote would seat, or seated, or has the turn in a match (`drawing`, `to act`) |
-| Brass | Points: `correct` for an answer the room got right, by a verdict or a choice pick; first place in a match's results |
+| Brass | Points: `correct` for an answer the room got right, by a verdict or a choice pick; first place where a game's results give places |
 | Paper, tabular figures | A measurement or a count: `buzzed +40 ms`, a place below first, a vote count, a match word |
 | Paper | Watching a seated duel |
 | Paper, on a dim row | Out of play: locked out of the question, missed in a duel, out of a match, folded, destroyed |
 
 Red on the room list is a negative delta, points lost, and no other thing. A
-match's result is tagged with its place alone, shared on a tie, with the
-points gained as the delta beside it.
+match's result is the points gained, as the gold delta; a place is tagged
+only where the game itself gives places, so a row never carries two. A row's
+word never repeats the number beside it or the headline: Tug of war's rows
+are a name, a side and pulls, Phantom Ink's a name and a side.
 
 While a host-picked duel waits for its pair, the rows are buttons; two picked
 rows offer Seat them.

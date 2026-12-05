@@ -561,7 +561,7 @@ their own:
   not time.
 - `deskBandOf` is the band at the head of the left column: the board card's
   title and sub-line. It drops any part of the sub-line that the title or the
-  centre headline already says, compared without case.
+  centre's eyebrow or headline already says, compared without case.
 - `deskNowOf` is the centre card: eyebrow, headline, sub-lines and facts (the
   answer, only while the desk question is the one in play, `desk.question.now`;
   what was heard), the clock it passes on from the board, the line under the
@@ -591,9 +591,8 @@ their own:
   players with no team after the blocks, marked `teamless`. The number
   column's header is the host frame's `unit` during a match (a definition's
   optional `hostUnit`: what its row number counts) and `score` outside one,
-  and is empty when no row has a number. A match's results are tagged by
-  place, from the result's `place` or ranked by points above zero with ties
-  sharing. The award carries `playerId` and `teamId`, so the desk never finds
+  and is empty when no row has a number. A match's results carry their points as the
+  delta and are tagged by place only when the result has a `place`. The award carries `playerId` and `teamId`, so the desk never finds
   a player by name. A spent buzz order gives no tags once the question is
   settled.
 
