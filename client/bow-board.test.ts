@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { MinigameFrame, MinigamePhase, State } from '../shared/protocol.ts'
-import { bowEvents, bowLeaders, bowLit, stampSpots } from './bow-board.ts'
+import { bowCall, bowEvents, bowLeaders, bowLit, callSize, stampSpots } from './bow-board.ts'
 import { bow } from '../server/minigames/bow/definition.ts'
 import { createBowWorld, releaseBow, setBowAim, stepBow } from '../server/minigames/bow/world.ts'
 import type { BowWorld } from '../server/minigames/bow/types.ts'
@@ -143,4 +143,23 @@ test('events: over a real volley the hits pay exactly what the archers scored', 
   assert.ok(Object.values(scores).reduce((sum, n) => sum + n, 0) > 300)
   assert.ok(leads > 0)
   assert.deepEqual(paid, scores)
+})
+
+test('the call names the winner and the margin over the runner-up, or the archers sharing the win', () => {
+  const name = (id: string) => id.toUpperCase()
+  const r = (playerId: string, points: number) => ({ playerId, points, shots: 0 })
+  assert.equal(bowCall([], name), null)
+  assert.equal(bowCall([r('a', 0), r('b', 0)], name), null)
+  assert.deepEqual(bowCall([r('a', 90), r('b', 60), r('c', 0)], name), { stamp: 'Wins Bow by 30', name: 'A', winners: ['a'] })
+  assert.deepEqual(bowCall([r('a', 40), r('b', 0)], name), { stamp: 'Wins Bow by 40', name: 'A', winners: ['a'] })
+  assert.deepEqual(bowCall([r('a', 40)], name), { stamp: 'Wins Bow', name: 'A', winners: ['a'] })
+  assert.deepEqual(bowCall([r('a', 50), r('b', 50), r('c', 10)], name), { stamp: 'Share the win', name: 'A & B', winners: ['a', 'b'] })
+  assert.equal(bowCall([r('a', 50), r('b', 50), r('c', 50)], name)?.name, 'A, B & C')
+  assert.equal(bowCall([r('a', 5), r('b', 5), r('c', 5), r('d', 5)], name)?.name, '4 archers')
+})
+
+test('a long call steps its size down to fit the room and a short one keeps the full size', () => {
+  assert.equal(callSize('Eve'), 110)
+  assert.ok(callSize('Bartholomew-Alexandra & Maximiliana') * 0.55 * 35 <= 1100)
+  assert.ok(callSize('Bartholomew-Alexandra & Maximiliana') < 110)
 })

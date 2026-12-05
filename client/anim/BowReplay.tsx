@@ -3,7 +3,7 @@ import type { BowInput, MinigameFrame, State } from '../../shared/protocol.ts'
 import { HUE_ORDER } from '../../shared/hues.ts'
 import { bow } from '../../server/minigames/bow/definition.ts'
 import type { BowTarget, BowWorld } from '../../server/minigames/bow/types.ts'
-import { createBowWorld } from '../../server/minigames/bow/world.ts'
+import { bowResults, createBowWorld } from '../../server/minigames/bow/world.ts'
 import { BowBoard } from '../BowBoard.tsx'
 import { BowPlayer } from '../BowPlayer.tsx'
 import { fullDrawPx } from '../bow-control.ts'
@@ -29,7 +29,7 @@ function session(round: number, n: number, t0: number, endsIn: number): Session 
 
 type Project = (world: BowWorld, matchId: string, clock: (ms: number) => number) => MinigameFrame
 
-function useReplay(lead: boolean, n: number, loopMs: number, endsIn: number, make: () => BowWorld, step: (world: BowWorld) => void, project: Project) {
+function useReplay(lead: boolean, n: number, loopMs: number, endsIn: number, make: () => BowWorld, step: (world: BowWorld) => void, project: Project, resultsAt = Infinity) {
   const [view, setView] = useState<View | null>(null)
   const live = useRef<BowWorld | null>(null)
   useEffect(() => {
@@ -50,6 +50,7 @@ function useReplay(lead: boolean, n: number, loopMs: number, endsIn: number, mak
     begin()
     const timer = setInterval(() => {
       if (now() - t0 >= loopMs) begin()
+      if (now() - t0 >= resultsAt) return setView({ state: { ...base, minigame: { ...match, phase: 'results', results: bowResults(world) } }, frame: null, round })
       advance(world, now() - t0, () => step(world))
       setView({ state: { ...base, minigame: { ...match } }, frame: project(world, match.matchId, (ms) => t0 + ms), round })
     }, 50)
@@ -63,7 +64,7 @@ export function BowReplay({ lead, script }: { lead: boolean; script: BowScript }
   const { view } = useReplay(lead, script.players, script.loopMs, script.endsAt, () => {
     done.current = new Set()
     return bowWorld(script)
-  }, (world) => drive(world, script, done.current), boardFrame)
+  }, (world) => drive(world, script, done.current), boardFrame, script.resultsAt)
   if (!view) return <div class="harness-bow" />
   const { state, frame } = view
   return (

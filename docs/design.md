@@ -2226,9 +2226,10 @@ Between questions it is still there for latecomers, just not eating the wall.
 A minigame board places the same small code (`JoinCode`) inside its own layout,
 clear of its field: shown throughout an untimed match, and at results of a
 timed one. During a match it rests at 45% of full white, so it is never the
-brightest thing on the wall and a phone held close still reads it; on a results list (Bow, Tank
+brightest thing on the wall and a phone held close still reads it; on a results list (Tank
 battle, Tug of war) it stands in the wall's bottom-right corner, outside the list, so the eye
-running down the scores does not end on it. Tug of war draws its rope as a damped spring chasing the
+running down the scores does not end on it. Bow keeps its gallery centred on the wall, with
+a column the code's width on each side, and the code stands in the right one. Tug of war draws its rope as a damped spring chasing the
 server's flag, and the verdict, the swing cues and a win at the mark follow the
 drawn flag, never the frame, so sound and crossing are one event.
 
@@ -2247,8 +2248,8 @@ it goes out to `--dim` without a pop. Before play, the count (`MatchCount`) is o
 field, popping each second. Tug of war hides the clock once a
 side is decided, and its result names the winning side and lists each side's
 players with no points: what the night gained is counted at the scores beat.
-When nobody scored there is no place and no brass: the Bow wall lists the
-archers without places under the line "No hits", a Bow phone reads "No hits"
+When nobody scored there is no place and no brass: the Bow wall reads "No hits"
+in chalk in its gallery, a Bow phone reads "No hits"
 in chalk, and Tank battle and a level Tug of war pull read "Draw".
 
 **Bow is a gallery.** The field and a plate band under it keep one shape
@@ -2325,6 +2326,21 @@ happened:
 still land, and the arcs go; lit plates
   stay lit, and arrows already in the air land and score as always. No cue
   plays.
+- **The ending.** The results stay in the gallery, drawn from the last frame
+  the board saw: "Time" and the clock's zero leave, arrows in the air or
+  stopped at a wall or the rail go, the arrows lodged in targets stay, and
+  the target faces drop to half strength. Where "Time" stood the winner's name
+  pops in brass display type, stepped down to fit a long name, with the stamp
+  "Wins Bow by N" under it (N over the runner-up; "Wins Bow" alone with one
+  archer), so the eye enters on the name and reads down. A soft brass line
+  runs once from under the stamp to the winner's plate, and as it lands the
+  plate turns gold with its total one size larger: the total stands only
+  there. The winner's bow returns to full strength in their colour. A tie
+  reads the tied names ("Di & Eve", or "N archers" past three) over "Share
+  the win", with a line and a gold plate for each. When nobody scored the
+  gallery reads "No hits" in chalk, with no stamp, line or gold. A board that
+  loads during the results has no frame: it draws the empty gallery with the
+  plates spread along the rail and the same call.
 
 Under reduced motion the stamp stands still, the target does not kick, and no
 sparks fly and no streak runs: the edge moves to the new leader at once and `climb` still plays.

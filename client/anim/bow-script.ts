@@ -6,7 +6,7 @@ import { BOW_STEP_MS, type BowTarget, type BowWorld, type Vec2 } from '../../ser
 import { createBowWorld, releaseBow, setBowAim, stepBow } from '../../server/minigames/bow/world.ts'
 
 export type Shot = { who: number; at: number; draw: number; tension: number; to: Vec2 | number; sway?: number }
-export type BowScript = { players: number; targets: BowTarget[]; shots: Shot[]; endsAt: number; loopMs: number }
+export type BowScript = { players: number; targets: BowTarget[]; shots: Shot[]; endsAt: number; loopMs: number; resultsAt?: number }
 
 export const NAMES = ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal']
 export const archers = (n: number) => NAMES.slice(0, n).map((name) => name.toLowerCase())
@@ -100,6 +100,20 @@ function volley(): Shot[] {
 }
 
 export const BOW_VOLLEY: BowScript = { players: 8, targets: VOLLEY_TARGETS, endsAt: 10_000, loopMs: 12_500, shots: volley() }
+
+const ENDING_TARGETS = [target(0, 260, 280, 48), target(1, 800, 330, 54), target(2, 1340, 250, 46)]
+
+export const BOW_ENDING: BowScript = {
+  players: 4, targets: ENDING_TARGETS, endsAt: 2000, resultsAt: 3000, loopMs: 7000,
+  shots: [
+    { who: 0, at: 200, draw: 150, tension: 0.8, to: off(ENDING_TARGETS[0], 0.3) },
+    { who: 1, at: 300, draw: 200, tension: 0.8, to: off(ENDING_TARGETS[1], 0.1) },
+    { who: 2, at: 500, draw: 250, tension: 0.8, to: off(ENDING_TARGETS[2], 0.6) },
+    { who: 1, at: 900, draw: 300, tension: 0.8, to: off(ENDING_TARGETS[1], -0.2) },
+    { who: 3, at: 1300, draw: 400, tension: 0.7, to: 0.6 },
+    { who: 1, at: 1850, draw: 500, tension: 0.8, to: off(ENDING_TARGETS[2], 0.1) },
+  ],
+}
 
 export function bowWorld(script: BowScript): BowWorld {
   return createBowWorld({ seed: 1, playerIds: archers(script.players), targets: script.targets })

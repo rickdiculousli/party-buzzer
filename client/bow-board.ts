@@ -70,3 +70,21 @@ export function stampSpots(target: Disc, targets: Disc[]): StampSpot[] {
   })
   return fits.length ? fits.slice(0, 3) : spots.slice(0, 1)
 }
+
+export type BowCall = { stamp: string; name: string; winners: string[] }
+
+export function bowCall(results: { playerId: string; points: number }[], nameOf: (id: string) => string): BowCall | null {
+  const top = Math.max(0, ...results.map((r) => r.points))
+  if (top <= 0) return null
+  const winners = results.filter((r) => r.points === top).map((r) => r.playerId)
+  if (winners.length === 1) {
+    const rest = results.filter((r) => r.playerId !== winners[0])
+    const stamp = rest.length ? `Wins Bow by ${top - Math.max(0, ...rest.map((r) => r.points))}` : 'Wins Bow'
+    return { stamp, name: nameOf(winners[0]), winners }
+  }
+  const names = winners.map(nameOf)
+  const name = names.length > 3 ? `${names.length} archers` : `${names.slice(0, -1).join(', ')} & ${names.at(-1)}`
+  return { stamp: 'Share the win', name, winners }
+}
+
+export const callSize = (text: string, room = 1100, size = 110) => Math.min(size, Math.floor(room / (0.55 * text.length)))

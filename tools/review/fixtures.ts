@@ -375,10 +375,15 @@ export function makeReviewScenarios(): ReviewScenario[] {
     [205, 'eve', 0.5, 0.7], [220, 'di', -0.25, 0.85], [236, 'bo', 0.2, 0.95], [246, 'gus', -0.1, 0.75],
   ]
   const BOW_SCRIPT_TICKS = 260
+  const BOW_TWELVE = [
+    ...EIGHT.map((p, i) => i % 3 ? p : { ...p, name: ['Maximiliana', 'Bartholomew-Jones', 'Anastasia Quinn'][i / 3] }),
+    ...['Jo', 'Kai', 'Lux', 'Montgomery'].map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[(8 + i) % HUE_ORDER.length], connected: true })),
+  ]
   const BOW_DRAWN: [string, number, number][] = [['cy', 0.25, 0.8], ['fay', -0.25, 0.7], ['hana', 0.05, 0.45]]
-  const bowPlay = (id: string, label: string, leftMs: number, extra: typeof BOW_SHOTS = [], tie: string[] = []) => {
-    const state = matchState('bow', 'playing')
+  const bowPlay = (id: string, label: string, leftMs: number, extra: typeof BOW_SHOTS = [], tie: string[] = [], over?: { cast?: typeof EIGHT; lead?: string; none?: boolean }) => {
+    const state = matchState('bow', over ? 'results' : 'playing')
     const session = state.minigame!
+    if (over?.cast) { state.players = structuredClone(over.cast); session.participants = over.cast.map((p) => p.id) }
     const { world } = bow.create(session.options.seed, session.participants, session.options, session.lobby!)
     const end = Math.round((session.options.durationSec * 1000 - leftMs) / BOW_STEP_MS)
     while (world.tick < end) {
@@ -392,6 +397,15 @@ export function makeReviewScenarios(): ReviewScenario[] {
     if (leftMs > 0) for (const [playerId, angle, tension] of BOW_DRAWN) setBowAim(world, playerId, { angle, tension })
     const top = Math.max(...Object.values(world.players).map((p) => p.score))
     for (const playerId of tie) world.players[playerId].score = top
+    if (over?.lead) world.players[over.lead].score = top + 30
+    if (over?.none) {
+      for (const player of Object.values(world.players)) player.score = 0
+      world.arrows = world.arrows.filter((arrow) => arrow.state !== 'lodged-target')
+    }
+    if (over) {
+      session.results = Object.values(world.players).map((p) => ({ playerId: p.id, points: p.score, shots: p.shots })).sort((a, b) => b.points - a.points)
+      state.scores = Object.fromEntries(state.players.map((p) => [p.id, session.results!.find((r) => r.playerId === p.id)?.points ?? 0]))
+    }
     session.startsAt = NOW - world.nowMs
     session.endsAt = session.startsAt + session.options.durationSec * 1000
     const clock = (ms: number) => session.startsAt! + ms
@@ -401,7 +415,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
       return (player ? { ...frame, role: 'player', ...player } : { ...frame, role: 'spectator' }) as MinigameFrame
     }
     return {
-      ...withPhones(build(id, label, state, at()), { bo: 'Bo, at rest', ivo: 'Ivo, joined late' }, { bo: phoneFrame('bo'), ivo: phoneFrame('ivo') }),
+      ...(over ? withPhones(build(id, label, state, at()), over.none ? { ada: 'Ada, no hits' } : { [session.results![0].playerId]: 'Winner', [session.results!.at(-1)!.playerId]: 'Fewest points', ivo: 'Ivo, watching' })
+        : withPhones(build(id, label, state, at()), { bo: 'Bo, at rest', ivo: 'Ivo, joined late' }, { bo: phoneFrame('bo'), ivo: phoneFrame('ivo') })),
       boardFrame: { ...frame, role: 'board', ...bow.boardFrame(world, clock) } as MinigameFrame,
     }
   }
@@ -492,12 +507,6 @@ export function makeReviewScenarios(): ReviewScenario[] {
     const frame = { id: 'tug' as const, matchId: session.matchId, tick: world.tick, serverTime: NOW }
     return Object.fromEntries(session.participants.map((playerId) => [playerId, { ...frame, role: 'player', ...tug.playerFrame(world, playerId, clock) } as MinigameFrame]))
   }
-  const bowScoreless = () => {
-    const state = matchState('bow', 'results')
-    state.minigame!.results = state.minigame!.results!.map((r, i) => ({ ...r, points: 0, shots: 6 - (i % 3) }))
-    state.scores = Object.fromEntries(state.players.map((p) => [p.id, 0]))
-    return state
-  }
   const RESULT_PHONES = { ada: 'Ada, winner', hana: 'Hana, no points', ivo: 'Ivo, watching' }
   const matchScenarios = (['bow', 'tank', 'tug', 'poker'] as const).flatMap((id) => {
     const results = matchState(id, 'results')
@@ -522,10 +531,16 @@ export function makeReviewScenarios(): ReviewScenario[] {
         tankResults('tank-results-draw', 'Tank results, two crews share first', [450, 450, 300, 150, 0], { ada: 'Ada, sharing first', cy: 'Cy, sharing first' }),
       ] : [
         id === 'poker' ? { ...resultsScenario, phones: [] }
+          : id === 'bow' ? bowPlay('bow-results', 'Bow results, eight archers, a clear winner', -150, [], [], { lead: 'eve' })
           : id === 'tug' ? withPhones(resultsScenario, { ada: 'Ada, winning side', bo: 'Bo, losing side', ivo: 'Ivo, watching' }, tugEnd(results))
           : withPhones(resultsScenario, RESULT_PHONES),
       ]),
-      ...(id === 'bow' ? [withPhones(build('bow-results-none', 'Bow results, nobody hit', bowScoreless(), at()), { ada: 'Ada, no hits' })] : []),
+      ...(id === 'bow' ? [
+        bowPlay('bow-results-tie', 'Bow results, two archers level on top', -150, [], ['eve', 'di'], {}),
+        bowPlay('bow-results-12', 'Bow results, twelve archers, long names', -150, [], [], { cast: BOW_TWELVE, lead: 'di' }),
+        { ...build('bow-results-bare', 'Bow results, loaded after the match with no frame', results, at()), phones: [] },
+        bowPlay('bow-results-none', 'Bow results, nobody hit', -150, [], [], { none: true }),
+      ] : []),
     ]
   })
 
