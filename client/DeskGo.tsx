@@ -8,7 +8,7 @@ import { capFor } from './hostKeys.ts'
 const Key = ({ k }: { k: string | null }) => (k ? <span class="key">{k}</span> : null)
 
 function Line({ text, until, now }: { text: string; until: number; now: () => number }) {
-  return <p><Countdown clock={{ until, label: text }} now={now} /></p>
+  return <p class="desk-timed"><Countdown clock={{ until, label: text }} now={now} /></p>
 }
 
 function Countdown({ clock, now }: { clock: DeskClock; now: () => number }) {

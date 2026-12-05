@@ -1487,6 +1487,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-count { color: var(--chalk); font-weight: 600; }
 .desk-count b { color: var(--cyan); font-weight: 700; }
 .desk-now .desk-count { font-size: var(--t-md); }
+.desk-now .desk-timed :is(.desk-count, small) { font-size: inherit; font-weight: 400; color: inherit; }
 .desk-plate .desk-count { color: var(--chalk); font-size: 1.25rem; line-height: 1; }
 .desk-plate .desk-count b { font: 800 2.75rem/1 var(--display); }
 .desk-count small { font-size: inherit; font-weight: 600; color: var(--chalk); }
