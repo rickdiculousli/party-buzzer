@@ -477,7 +477,12 @@ try {
       await key('Space')
       await sleep(600)
       await shot('seam-match-by-hand', 'Autoplay is on and the host opened the match by hand')
+      await key('Space')
+      await until((s) => s.minigame?.phase === 'playing')
+      await sleep(800)
+      await shot('seam-tug-level', 'Tug of war running with nobody pulling: the rope is level')
     } finally {
+      act({ a: 'cancelMinigame' })
       act({ a: 'closeMinigame' })
       act({ a: 'setAutoplay', ...host.state()!.autoplay, on: false })
       act({ a: 'clearSetlist' })
