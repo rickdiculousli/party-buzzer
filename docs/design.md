@@ -2540,7 +2540,9 @@ through it.
 the moment: an eyebrow, a headline, short lines, and facts such as the answer
 and what was heard. While a block's title card is up and its match is not
 open the eyebrow reads `Now · the title card is up`; once the match is open
-and waits it reads `Now · the match is open`. The headline is full chalk in every state and the card's
+and waits it reads `Now · the match waits to start` and the headline names
+what the room sees, `Title card`, with the count the start waits on
+(`Title card · 0 of 5 ready`). The headline is full chalk in every state and the card's
 left edge is the neutral rule in every state: whether Space is live is the
 slot's job alone, and a player's colour beside a verdict would read as the
 verdict. The answer appears on the card only for the question in play; a pack
@@ -2627,8 +2629,10 @@ that the box cannot start it yet while the start would be refused.
 **Right: the room** (`.desk-room`). The head names what the list is sorted by
 (`Room · by score`, `Room · match`, `Room · votes`) and how many are here. The
 number column is headed by what it counts: the game's own unit during a match
-(`pulls`, `points`, `chips`), `score` outside one, and no header over a
-column with no number. Each row is a player: rank, lamp, name, tag, the last
+(`pulls`, `points`, `chips`), `score` outside one, `ready` while the room
+readies for a match (the rows then stand in join order with no number, so
+the line naming who is not ready lists them in the same order), and no
+header over a column with no number. Each row is a player: rank, lamp, name, tag, the last
 award's delta and the number, edged in the player's identity colour; an away
 player dims. The rank is the shared place the board and phones show (`placed`
 in `shared/scoring.ts`): a tie shares its place, nobody is placed until

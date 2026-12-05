@@ -169,8 +169,17 @@ test('desk: a title card is named on a block at rest and in a waiting match, and
   assert.equal(goOf(s, { open: true, now: 6000 }).primary?.label, 'Open match')
   s.minigame = waiting('tug')
   assert.equal(deskBoardOf(s, true).label, 'Title card')
-  assert.equal(nowOf(s).eyebrow, 'Now · the match is open')
-  assert.deepEqual(band(s), { label: 'Tug of war', sub: 'Title card' })
+  assert.deepEqual([nowOf(s).eyebrow, nowOf(s).headline], ['Now · the match waits to start', 'Title card · Tug of war'], 'the headline names what the room sees')
+  assert.deepEqual(band(s), { label: 'Tug of war', sub: '' }, 'the band does not repeat the headline')
+  s.autoplay.on = true
+  s.players.push({ id: 'c', name: 'Cy', hue: 3, connected: true })
+  s.scores = { a: 0, b: 200, c: 100 }
+  s.players[1]!.connected = true
+  s.minigame.lobby!.ready = ['b']
+  const cast = deskCastOf(s, null)
+  assert.equal(nowOf(s).headline, 'Title card · 1 of 3 ready')
+  assert.deepEqual([cast.column, cast.rows.map((r) => [r.key, r.score, r.tag?.text])], ['ready', [['a', null, 'not ready'], ['b', null, 'ready'], ['c', null, 'not ready']]], 'while the room readies the rows stand in join order with no score')
+  assert.equal(nowOf(s).then, 'Starting now takes Ada and Cy in as they are.', 'in the rows\' order')
 })
 
 test('desk: the scores beat is a wait named by its headline whose clock names what the board shows at zero, and Space holds the next step once it has run out', () => {
@@ -290,7 +299,7 @@ test('desk now: a start the server would refuse says why on the plate, and only 
   third(s)
   s.minigame = { id: 'ink', matchId: 'm', phase: 'ready', options: { durationSec: 30, seed: 1 }, participants: [], lobby: { teams: { a: 'sun' }, volunteers: [], ready: [] } }
   const n = nowOf(s)
-  assert.equal(n.headline, '1 of 2 on a team')
+  assert.equal(n.headline, 'Title card · 1 of 2 on a team')
   assert.equal(n.plate, 'Everyone needs a team first.')
   assert.equal(n.sub, '')
   assert.deepEqual(tagOf(s, 'c'), { text: 'no team', kind: 'wait' })
