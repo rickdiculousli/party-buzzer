@@ -87,10 +87,13 @@ try {
     return {}
   }
 
+  const lightOf = (page: Page) => page.evaluate(() => (document.querySelector('.board') as HTMLElement | null)?.dataset.light)
+
   const shot = async (stage: string, surfaces: Surface[] = ALL) => {
     const id = `${String(++n).padStart(2, '0')}-${stage}`
+    const light = await lightOf(pages.board1080)
     await Promise.all(surfaces.map((s) => pages[s].screenshot({ path: join(out, `${id}.${s}.png`) })))
-    console.log(`  ${id}  [${surfaces.join(' ')}]  ${JSON.stringify(summary(watch.frame()))}`)
+    console.log(`  ${id}  [${surfaces.join(' ')}]  ${JSON.stringify({ light, ...summary(watch.frame()) })}`)
   }
 
   const record = (surface: Surface, name: string, everyMs = 100) => {
@@ -104,7 +107,8 @@ try {
         const t = Math.round(performance.now() - t0)
         const file = `${String(t).padStart(6, '0')}.jpg`
         await pages[surface].screenshot({ path: join(into, file), type: 'jpeg', quality: 72 })
-        log.push({ t, file, phase: host.state()?.minigame?.phase ?? host.state()?.arrival?.kind ?? 'quiz', ...summary(watch.frame()) })
+        const light = await lightOf(pages[surface])
+        log.push({ t, file, phase: host.state()?.minigame?.phase ?? host.state()?.arrival?.kind ?? 'quiz', light, ...summary(watch.frame()) })
         await sleep(Math.max(0, everyMs - (performance.now() - t0 - t)))
       }
     })()

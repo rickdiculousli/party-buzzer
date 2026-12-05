@@ -102,6 +102,7 @@ export function releaseBow(world: BowWorld, playerId: string): BowReleaseResult 
     bornAtMs: world.nowMs,
     state: 'flying',
     tailKick: 0,
+    knocks: 0,
   })
   player.aim = { angle: player.aim.angle, tension: 0 }
   player.shots++
@@ -202,6 +203,8 @@ function collide(a: BowArrow, b: BowArrow, normal: Vec2): number {
   const aFree = a.state === 'flying', bFree = b.state === 'flying'
   const relativeNormal = dot(sub(motion(a), motion(b)), normal)
   if (relativeNormal < 0) {
+    a.knocks++
+    b.knocks++
     const impulse = -(1 + RESTITUTION) * relativeNormal / (Number(aFree) + Number(bFree))
     const speedA = length(a.velocity), speedB = length(b.velocity)
     if (aFree) a.velocity = add(a.velocity, scale(normal, impulse))
@@ -301,16 +304,16 @@ export function stepBow(world: BowWorld): void {
   world.arrows = world.arrows.filter(arrow => !removed.has(arrow))
 }
 
-export function sampleBowTrajectory(world: BowWorld, playerId: string, count: number): Vec2[] {
+export function sampleBowTrajectory(world: BowWorld, playerId: string, count: number, stride = 1): Vec2[] {
   if (!Object.hasOwn(world.players, playerId) || !Number.isFinite(count)) return []
   const { position, velocity } = launchBow(world.players[playerId], world.config)
   const samples: Vec2[] = []
   const dt = BOW_STEP_MS / 1000
-  for (let i = 0; i < Math.min(24, Math.floor(count)); i++) {
+  for (let step = 1; samples.length < Math.min(24, Math.floor(count)); step++) {
     velocity.y += world.config.gravity * dt
     position.x += velocity.x * dt
     position.y += velocity.y * dt
-    samples.push({ ...position })
+    if (step % stride === 0) samples.push({ ...position })
   }
   return samples
 }

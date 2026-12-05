@@ -397,6 +397,7 @@ export type BowFrameArrow = {
   angle: number
   state: 'flying' | 'lodged-target' | 'lodged-boundary'
   tailKick: number
+  knocks: number
 }
 
 export type TugSide = { name: string; color: string; members: PlayerId[] }
@@ -433,7 +434,7 @@ export type MinigameFrame =
       role: 'board'
       field: { width: number; height: number }
       targets: { id: string; center: { x: number; y: number }; radius: number }[]
-      players: BowFramePlayer[]
+      players: (BowFramePlayer & { arc?: { x: number; y: number }[] })[]
       arrows: BowFrameArrow[]
     })
   | (FrameBase<'bow'> & { role: 'player'; player: BowFramePlayer; trajectory: { x: number; y: number }[] })

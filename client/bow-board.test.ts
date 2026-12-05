@@ -51,7 +51,7 @@ const frameOf = (world: BowWorld, matchId = 'm1') =>
 test('events: a hit names its archer, target and ring, and a new leader is announced once', () => {
   const w = createBowWorld({ seed: 1, playerIds: ['a', 'b'], targets: [{ id: 't', center: { x: 800, y: 300 }, radius: 100 }] })
   const before = frameOf(w)
-  const hit = (x: number, y: number, playerId = 'a', id = 'x') => ({ id, playerId, position: { x, y }, angle: -Math.PI / 2, state: 'lodged-target' as const, tailKick: 0 })
+  const hit = (x: number, y: number, playerId = 'a', id = 'x') => ({ id, playerId, position: { x, y }, angle: -Math.PI / 2, state: 'lodged-target' as const, tailKick: 0, knocks: 0 })
   const after = (arrows: BoardFrame['arrows'], a = 0, b = 0, tick = 3) => ({
     ...before, tick, arrows, players: before.players.map((p) => ({ ...p, score: p.id === 'a' ? a : b })),
   })
@@ -72,12 +72,29 @@ test('events: a hit names its archer, target and ring, and a new leader is annou
   assert.deepEqual(bowEvents(after([], 20, 10), after([], 20, 20, 6)), [])
 })
 
+test('events: a knock is one clank at the tips, however many arrows it struck', () => {
+  const w = createBowWorld({ seed: 1, playerIds: ['a'], targets: [] })
+  const base = frameOf(w)
+  const shaft = (id: string, x: number, y: number, knocks: number) => ({ id, playerId: 'a', position: { x, y }, angle: 0, state: 'flying' as const, tailKick: 0, knocks })
+  const pair = (arrows: BoardFrame['arrows'], tick: number) => ({ ...base, tick, arrows })
+  const clanks = (a: BoardFrame['arrows'], b: BoardFrame['arrows']) => bowEvents(pair(a, 3), pair(b, 6))
+  assert.deepEqual(clanks([shaft('p', 500, 400, 0), shaft('q', 540, 400, 0)], [shaft('p', 500, 400, 1), shaft('q', 540, 400, 1)]),
+    [{ kind: 'clank', at: { x: 500, y: 400 } }])
+  assert.deepEqual(clanks([shaft('p', 500, 400, 0), shaft('q', 900, 400, 0)], [shaft('p', 500, 400, 1), shaft('q', 900, 400, 1)]),
+    [{ kind: 'clank', at: { x: 500, y: 400 } }, { kind: 'clank', at: { x: 900, y: 400 } }])
+  assert.deepEqual(clanks([shaft('p', 500, 400, 1)], [shaft('p', 520, 400, 1)]), [])
+  assert.deepEqual(clanks([], [shaft('n', 520, 400, 1)]), [{ kind: 'clank', at: { x: 520, y: 400 } }])
+  const stuck = { ...shaft('s', 500, 400, 1), state: 'lodged-target' as const }
+  assert.deepEqual(clanks([{ ...stuck, knocks: 0 }, shaft('f', 470, 380, 0)], [stuck, shaft('f', 470, 380, 1)]),
+    [{ kind: 'clank', at: { x: 470, y: 380 } }])
+})
+
 test('events: none on the first frame, across matches, backwards or after a gap a reconnect leaves', () => {
   const w = createBowWorld({ seed: 1, playerIds: ['a'], targets: [{ id: 't', center: { x: 800, y: 300 }, radius: 100 }] })
   const quiet = { ...frameOf(w), tick: 10 }
   const loud = (tick: number, matchId = 'm1') => ({
     ...quiet, tick, matchId, players: quiet.players.map((p) => ({ ...p, score: 30 })),
-    arrows: [{ id: 'x', playerId: 'a', position: { x: 800, y: 300 }, angle: 0, state: 'lodged-target' as const, tailKick: 0 }],
+    arrows: [{ id: 'x', playerId: 'a', position: { x: 800, y: 300 }, angle: 0, state: 'lodged-target' as const, tailKick: 0, knocks: 0 }],
   })
   assert.equal(bowEvents(null, loud(13)).length, 0)
   assert.equal(bowEvents(quiet, loud(13, 'm2')).length, 0)

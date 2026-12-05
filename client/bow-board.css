@@ -14,6 +14,8 @@
 .bow-gallery__string { fill: none; stroke: currentColor; stroke-width: 3; }
 .bow-gallery__nocked { stroke: var(--chalk); stroke-width: 5; stroke-linecap: round; transition: opacity var(--base) var(--ease); }
 .bow-gallery__nocked.is-reloading { opacity: .25; }
+.bow-gallery__arc { fill: currentColor; }
+.bow-gallery .is-spent { opacity: 0.4; transition: opacity var(--base) var(--ease); }
 .bow-gallery__arrow { stroke: currentColor; stroke-width: 8; stroke-linecap: round; }
 .bow-gallery__head { fill: var(--chalk); }
 .bow-gallery__over { position: absolute; inset: 0; pointer-events: none; }
@@ -56,6 +58,7 @@
   to { opacity: 1; transform: translateX(calc(var(--reach) * 1px)) scaleX(0.15); }
 }
 .bow-streak__tail { stroke: currentColor; stroke-width: 14; stroke-linecap: round; }
+.bow-streak__core { stroke: var(--hot); stroke-width: 5; stroke-linecap: round; }
 .bow-streak__head { fill: var(--hot); stroke: currentColor; stroke-width: 4; }
 .bow-gallery__face { transform-box: fill-box; transform-origin: center; --fx-amp: 6px; --fx-dur: 220ms; }
 
@@ -64,15 +67,15 @@
   position: absolute;
   left: 0;
   bottom: 0;
-  translate: calc(-50% + var(--fan-x) * 0.6em) calc(-0.15em + var(--fan-y) * 0.85em);
-  font: 800 3.4cqw/1 var(--display);
+  translate: calc(-50% + var(--fan-x) * 2cqw) calc(-0.5cqw + var(--fan-y) * 5.2cqw);
+  font: 800 4.2cqw/1 var(--display);
   color: var(--id);
   -webkit-text-stroke: 0.14em var(--stage);
   paint-order: stroke fill;
   white-space: nowrap;
   animation: bow-stamp 900ms var(--ease) both;
 }
-.bow-hit__stamp.is-bull { font-size: 4.6cqw; }
+.bow-hit__stamp.is-bull { font-size: 6cqw; }
 .bow-hit__stamp.is-still { animation: none; }
 @keyframes bow-stamp {
   from { opacity: 0; transform: scale(0.5); }
@@ -82,4 +85,6 @@
   to { opacity: 0; transform: translateY(-0.25em); }
 }
 .bow-hit__sparks { position: absolute; left: 0; top: 0; width: 0; height: 0; font-size: 6cqw; --id: var(--brass-lit); }
+.bow-hit__clank { position: absolute; left: 0; top: 0; width: 0; height: 0; font-size: 3.5cqw; --id: var(--hot); }
+.bow-hit__clank > .fx-burst { font-size: 0.5em; --fx-amp: 2em; --fx-dur: 500ms; }
 .bow-hit__sparks > .fx-burst { font-size: 0.5em; --fx-amp: 2.6em; --fx-dur: 700ms; }

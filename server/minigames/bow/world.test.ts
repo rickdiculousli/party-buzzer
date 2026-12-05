@@ -209,7 +209,7 @@ function arrow(id: string, x: number, y: number, vx: number, vy: number): BowArr
   return {
     id, playerId: 'ada', position: { x, y }, previous: { x, y },
     velocity: { x: vx, y: vy }, angle: Math.atan2(vy, vx),
-    bornAtMs: 0, state: 'flying', tailKick: 0,
+    bornAtMs: 0, state: 'flying', tailKick: 0, knocks: 0,
   }
 }
 const empty = (config: CreateBowWorld['config'] = {}) =>
@@ -350,11 +350,13 @@ test('a lodged shaft deflects a swept arrow, loses energy, and kicks without mov
   near(Math.hypot(flying.velocity.x, flying.velocity.y), 9600)
   assert.ok(tipGap(flying, fixed) > 4)
   assert.ok(Math.abs(fixed.tailKick) > 0 && Math.abs(fixed.tailKick) <= 1)
-  assert.deepEqual({ ...fixed, tailKick: 0 }, before)
+  assert.deepEqual([flying.knocks, fixed.knocks], [1, 1])
+  assert.deepEqual({ ...fixed, tailKick: 0, knocks: 0 }, before)
   const kick = Math.abs(fixed.tailKick)
   stepBow(w)
   assert.ok(Math.abs(fixed.tailKick) < kick)
-  assert.deepEqual({ ...fixed, tailKick: 0 }, before)
+  assert.deepEqual([flying.knocks, fixed.knocks], [1, 1])
+  assert.deepEqual({ ...fixed, tailKick: 0, knocks: 0 }, before)
   assert.equal(w.players.ada.score, 0)
 })
 
@@ -371,9 +373,11 @@ test('flying arrows exchange normal momentum at restitution 0.35 and keep tangen
   assert.equal(a.state, 'flying')
   assert.equal(b.state, 'flying')
   assert.ok(segmentDistance(a.position, tail(a), b.position, tail(b)) > 8)
+  assert.deepEqual([a.knocks, b.knocks], [1, 1])
   const velocities = [structuredClone(a.velocity), structuredClone(b.velocity)]
   stepBow(w)
   assert.deepEqual([a.velocity, b.velocity], velocities)
+  assert.deepEqual([a.knocks, b.knocks], [1, 1])
 })
 
 test('parallel near misses and separated moving-away arrows keep their velocity', () => {
@@ -384,6 +388,7 @@ test('parallel near misses and separated moving-away arrows keep their velocity'
     stepBow(w)
     assert.deepEqual(a.velocity, { x: av, y: 0 })
     assert.deepEqual(b.velocity, { x: bv, y: 0 })
+    assert.deepEqual([a.knocks, b.knocks], [0, 0])
   }
 })
 
@@ -559,4 +564,20 @@ test('host rows: a score per archer, "no shot" until their first release', () =>
   ])
   assert.equal(releaseBow(w, 'ada').status, 'accepted')
   assert.deepEqual(bow.hostRows!(w, (ms) => ms)[0], { players: ['ada'], score: 0 })
+})
+
+test('the board frame carries a drawn bow\'s arc, every second step of its flight in whole units, and none at rest', () => {
+  const w = createBowWorld({ seed: 3, playerIds: ['ada', 'bo'], targets: [] })
+  setBowAim(w, 'ada', { angle: 0.3, tension: 0.6 })
+  const frame = bow.boardFrame(w, (ms) => ms) as { players: { id: string; arc?: { x: number; y: number }[] }[]; arrows: { knocks: number }[] }
+  const [ada, bo] = ['ada', 'bo'].map((id) => frame.players.find((p) => p.id === id)!)
+  const path = sampleBowTrajectory(w, 'ada', 24)
+  assert.equal(ada.arc!.length, 12)
+  assert.deepEqual(ada.arc, path.filter((_, i) => i % 2 === 1).map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })))
+  assert.deepEqual(sampleBowTrajectory(w, 'ada', 12, 2).length, 12)
+  assert.equal('arc' in bo, false)
+  releaseBow(w, 'ada')
+  const after = bow.boardFrame(w, (ms) => ms) as typeof frame
+  assert.equal('arc' in after.players.find((p) => p.id === 'ada')!, false)
+  assert.equal(after.arrows[0].knocks, 0)
 })

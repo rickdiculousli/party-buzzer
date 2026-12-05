@@ -17,6 +17,7 @@ export type BowArrow = {
   state: 'flying' | 'lodged-target' | 'lodged-boundary'
   targetId?: string
   tailKick: number
+  knocks: number
 }
 
 export type BowPlayer = {

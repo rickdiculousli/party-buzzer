@@ -1932,8 +1932,9 @@ also shoots a phone and the board the moment that phone's tank is killed.
 
 `rec-match/` holds the big board recorded about every 100 ms through the
 match, named by millisecond, with `frames.json` giving the game's state at
-each frame (scores, hit points, the flag), so the frames around a hit, a kill
-or a lead change can be found by number instead of by eye.
+each frame (scores, hit points, the flag) and the board's light (`data-light`),
+so the frames around a hit, a kill or a lead change can be found by number
+instead of by eye. Each still's line in the log carries the light too.
 
 `--night` plays the game as the first block of a two-block setlist with
 autoplay on, with no sim: the introduction, the Ready bar, the ready count,
