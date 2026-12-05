@@ -1934,6 +1934,10 @@ disagree, the code is what gets renamed.
 - **cue / recipe / layer / bed / clip** — a cue is what a moment plays; a
   recipe is its layers; a layer is one source under an envelope; a bed is a
   loop; a clip is a rendered file. A "sample" is just a file-sourced layer.
+- **the desk's cue** — on the host desk only, the cue is the one lit step that
+  moves the night forward (`cueOf` in `shared/cue.ts`), as a stage manager's
+  cue to go; its `Step` is one host action with its label. Everywhere else a
+  cue is a sound and a step is the finale's.
 - **band / chart / phrase / voice / slot / loop** — band audio is what Strudel's
   instruments play, rendered to a file. A chart is the Strudel code of one
   file, or of one file per layer. A phrase is a chart that is a whole one-shot
