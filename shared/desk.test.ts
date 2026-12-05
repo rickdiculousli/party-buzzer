@@ -328,10 +328,10 @@ test('desk cast: on a team night a player with no team has a row after the block
   s.players.push({ id: 'd', name: 'Di', hue: 4, connected: true })
   s.scores.d = 200
   const c = deskCastOf(s, null)
-  assert.deepEqual(c.rows.map((r) => [r.key, r.score, r.place]), [['sun', 300, 1], ['c', null, null], ['a', null, null], ['moon', 100, 3], ['b', null, null], ['d', 200, 2]])
-  assert.deepEqual(c.rows.filter((r) => r.teamless).map((r) => r.key), ['d'], 'only the player with no team is marked, so the list can set it apart')
+  assert.deepEqual(c.rows.map((r) => [r.key, r.score, r.place]), [['sun', 300, 1], ['c', null, null], ['a', null, null], ['moon', 100, 3], ['b', null, null], ['no-team', null, null], ['d', 200, 2]])
+  assert.deepEqual(c.rows.filter((r) => r.head).map((r) => r.label), ['Sun', 'Moon', 'No team'], 'players with no team stand under a head of their own')
   s.grouping = 'solo'
-  assert.equal(deskCastOf(s, null).rows.some((r) => r.teamless), false)
+  assert.equal(deskCastOf(s, null).rows.some((r) => r.head), false)
   s.grouping = 'teams'
   assert.equal(c.count, '4 of 4 here')
   assert.equal(c.rows.filter((r) => !r.head).length, 4)
@@ -462,7 +462,7 @@ test('desk cast: a side comes from the host rows; a crew with no side is one row
   s.teams = [{ id: 't', name: 'Owls', color: '#0aa' }]
   s.players[0].teamId = 't'
   assert.deepEqual(cast([{ players: ['a'], score: 1 }]), [
-    ['t', 'Owls', undefined, '#0aa', undefined, null], ['a', 'Ada', undefined, '#0aa', undefined, 1], ['b', 'Bo', undefined, undefined, undefined, null], ['c', 'Cy', undefined, undefined, undefined, null],
+    ['t', 'Owls', undefined, '#0aa', undefined, null], ['a', 'Ada', undefined, '#0aa', undefined, 1], ['no-team', 'No team', undefined, undefined, undefined, null], ['b', 'Bo', undefined, undefined, undefined, null], ['c', 'Cy', undefined, undefined, undefined, null],
   ], 'a match with no sides of its own keeps the night blocks, with match numbers on member rows')
 })
 

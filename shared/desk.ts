@@ -419,7 +419,6 @@ export type CastRow = {
   sideKey?: string
   outside?: true
   resting?: true
-  teamless?: true
   tag?: CastTag
   delta?: number
   score: number | null
@@ -572,7 +571,8 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null, unit?: stri
       const on = state.players.some((p) => p.teamId === t.id && p.connected)
       return [finish({ key: t.id, label: t.name, playerId: null, head: true, connected: on, sideColor: t.color }, live ? null : scored(t.id)), ...members]
     }),
-    ...players.filter((row) => !teamOf.has(row.key)).map((row) => night.length ? { ...row, teamless: true as const } : row),
+    ...(night.length && players.some((row) => !teamOf.has(row.key)) ? [finish({ key: 'no-team', label: 'No team', playerId: null, head: true, connected: true }, null)] : []),
+    ...players.filter((row) => !teamOf.has(row.key)),
   ]
   const connected = state.players.filter((p) => p.connected).length
   return {

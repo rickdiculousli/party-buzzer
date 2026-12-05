@@ -1507,7 +1507,6 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-room .row.is-quiet { border-left-color: color-mix(in srgb, var(--c) 45%, var(--panel)); }
 .desk-room .row.is-quiet :is(.row__label, .row__score) { color: var(--dim); }
 .desk-room .row.is-quiet .desk-side.is-team { color: color-mix(in srgb, var(--c) 45%, var(--dim)); }
-.desk-room :not(.is-teamless) + .row.is-teamless { margin-top: var(--s2); }
 .desk-room .row.is-picked { outline: 1px solid var(--chalk); }
 .desk-room__pick { all: unset; display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; cursor: pointer; }
 .desk-room .rank { width: 1.75rem; font-size: var(--t-xs); }
