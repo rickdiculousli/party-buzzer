@@ -1926,16 +1926,17 @@ keeps its shape (1600 by 900) and its place on the wall through play.
 - **The plate rail.** Between the title and the clock, one plate per tank in
   tank order, standing on the far rim: a top edge in the crew's two colours,
   the names each in their player's colour, the score in chalk taking each
-  change with a brass tint. The one crew strictly ahead with points is the
-  leader, its plate lit in the driver's colour with a brass edge; a tie has
-  no leader. A wrecked crew's plate stands at half strength.
+  change with a brass tint. Every crew level on the top score above zero has
+  a lit plate, its face plainly the driver's colour, with a brass edge. A
+  crew that drops off the top goes dark at once. A wrecked crew's plate
+  stands at half strength.
 - **The lamp.** It is low through the count-in, the numeral full chalk over
   the table, and comes up as play starts.
 
 Fire is the table's own light: warm, white-hot at the core and brass toward
 the edge, never a player's colour, landing on the sand, walls and tanks around
-it. A player's colour marks whose event it is: the ring, the stamp, the streak
-and the plate. Each board event is drawn where it happened:
+it. A player's colour marks whose event it is: the ring, the stamp, the line
+of light and the plate. Each board event is drawn where it happened:
 
 - **A cannon shot.** A short warm flash at the barrel's tip with a small pool
   on the sand under it; the shell is a bright dot trailing a fading tail.
@@ -1950,16 +1951,19 @@ and the plate. Each board event is drawn where it happened:
   mark. A machine-gun round lands as a small spark, without a pool.
 - **A kill.** A larger burst of sparks and a ring of light in the scorer's
   driver colour open once from the wreck, and a stamp (`+50`) in that colour
-  pops above it (below it near the top rim), holds, rises and fades. Then a
-  soft, headless streak runs from the wreck into the scorer's plate, which
-  squashes as it lands and takes the new score. A lead taken with the kill
-  lights the plate as the streak lands; the old leader's plate goes dark with
-  the kill. A newer kill by the same crew replaces a streak in flight. A tank
-  that destroys itself gets the burst and the wreck, no stamp or streak.
+  pops above it (below it near the top rim), holds, rises and fades. About
+  150 ms later a soft line in the scorer's driver colour, with no bright core
+  and no head, grows from just outside the wreck's ring, clear of the stamp,
+  to their plate and lands within about 450 ms of the kill. The plate takes
+  the new score and squashes as it lands, and the line draws in after itself
+  into the plate. A crew that reaches the top by the kill lights as its line
+  lands; a line whose crew is no longer on top still delivers the score. A
+  newer kill by the same crew replaces a line in flight. A tank that destroys
+  itself gets the burst and the wreck, no stamp or line.
 - **Damage.** Points for damage reach the plate with the brass tint alone.
 
 Under reduced motion the stamp stands still, no light or sparks fly and no
-streak runs: the plate takes the score and the lead at once, and the scorch
+line runs: the plate takes the score and the lead at once, and the scorch
 stands until it goes.
 - **The ending.** The table stays, the lamp low and the tanks gone. Over the
   middle the call names the winning crew in their colours with "win" in chalk

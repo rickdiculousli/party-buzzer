@@ -164,13 +164,14 @@
 .tank-plate__score.is-lit { animation: tank-plate-lit 300ms linear; }
 @keyframes tank-plate-lit { from, 60% { color: var(--brass-lit); } }
 
-.tank-call { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 2.4cqw; padding: 2cqw; background: radial-gradient(ellipse 42% 48% at 50% 50%, rgb(0 0 0 / 0.5), transparent); }
+.tank-call { position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content; max-width: calc(100% - 4cqw); display: grid; justify-items: center; gap: 2.4cqw; }
+.tank-call::before { content: ''; position: absolute; inset: -18% -34%; z-index: -1; background: radial-gradient(closest-side, rgb(0 0 0 / 0.5), transparent); }
 .tank-call__head { margin: 0; display: grid; justify-items: center; gap: 0.6cqw; max-width: 100%; }
 p.tank-call__head { display: flex; align-items: baseline; gap: 0.3em; font: 800 clamp(2.4rem, 5.5cqw, 6rem)/1 var(--display); text-transform: uppercase; }
 .tank-call__head .tank-names { font: inherit; text-transform: inherit; min-width: 0; }
 .tank-call__verb { margin: 0; flex: none; font: 800 clamp(2.4rem, 5.5cqw, 6rem)/1 var(--display); text-transform: uppercase; color: var(--chalk); }
 .tank-call__tied { margin: 0; max-width: 100%; font: 800 clamp(1.75rem, 3.2cqw, 3.4rem)/1 var(--display); text-transform: uppercase; }
-.tank-call__list { width: min(100%, max(46cqw, 30rem)); margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s3); }
+.tank-call__list { width: max(46cqw, 30rem); max-width: 100%; margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s3); }
 .tank-call__list li { display: grid; grid-template-columns: 1.4em minmax(0, 1fr) auto; align-items: baseline; gap: var(--s4); font: 600 var(--t-xl)/1 var(--display); color: var(--chalk); }
 .tank-call__list .tank-names { font: inherit; text-transform: none; }
 .tank-call__list strong { font-weight: 800; font-variant-numeric: tabular-nums; }
