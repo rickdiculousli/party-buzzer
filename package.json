@@ -29,6 +29,7 @@
     "qa:film": "node tools/qa/filmstrip.ts",
     "qa:tour": "node tools/qa/tour.ts",
     "qa:link": "node tools/qa/link.ts",
+    "qa:around": "node tools/qa/around.ts",
     "bench": "node tools/qa/bench.ts",
     "band": "node tools/band/band.ts",
     "tunes": "node tools/qa/tunes.ts",
