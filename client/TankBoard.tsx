@@ -413,7 +413,7 @@ export function TankBoard({ state, frame, now, join }: MinigameBoardProps) {
             />
           ))}
         </div>
-        <MatchClock session={session} now={now} />
+        {session.phase === 'results' ? <span class="match-clock is-last is-out" aria-hidden="true">0</span> : <MatchClock session={session} now={now} />}
       </header>
       <div class="tank-board__field">
         <div class="tank-table">
