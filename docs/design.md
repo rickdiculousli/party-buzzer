@@ -136,7 +136,7 @@ is built is under "The rig" in section 4.
 | Light | What it tells the room |
 |---|---|
 | `house` | The room is gathering and nothing is at stake |
-| `standby` | Between acts: the show waits on the host |
+| `standby` | Between acts: the show waits on the host or on the room |
 | `open` | Anyone may act now |
 | `spot` | One player has the floor, in that player's colour |
 | `gold` | Points were won |
