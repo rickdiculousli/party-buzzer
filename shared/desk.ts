@@ -590,7 +590,7 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null, unit?: stri
       return x === y ? (a.sideKey ?? a.side ?? '').localeCompare(b.sideKey ?? b.side ?? '') : y > x ? 1 : -1
     })
   const rows = [
-    ...[...night].sort((a, b) => scored(b.id) - scored(a.id)).flatMap((t) => {
+    ...[...night].sort((a, b) => readying ? 0 : scored(b.id) - scored(a.id)).flatMap((t) => {
       const members = players.filter((row) => teamOf.get(row.key) === t.id)
       const on = state.players.some((p) => p.teamId === t.id && p.connected)
       return [finish({ key: t.id, label: t.name, playerId: null, head: true, connected: on, sideColor: t.color }, live || readying ? null : scored(t.id)), ...members]

@@ -3228,7 +3228,8 @@ that the box cannot start it yet while the start would be refused.
 (`Room · by score`, `Room · match`, `Room · votes`) and how many are here. The
 number column is headed by what it counts: the game's own unit during a match
 (`pulls`, `points`, `chips`), `score` outside one, `ready` while the room
-readies for a match (the rows then stand in join order with each row's ready
+readies for a match (the rows then stand in join order, a team night's blocks
+in team order, with each row's ready
 tag under the header in place of a number, so
 the line naming who is not ready lists them in the same order), and no
 header over a column with no number. Each row is a player: rank, lamp, name, tag, the last

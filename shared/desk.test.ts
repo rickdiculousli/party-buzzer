@@ -383,6 +383,18 @@ test('desk cast: a team night stands one block per team, its head carrying the s
   assert.deepEqual(look(s).map((r) => r[2]), [undefined, 'tested', 'not tested', undefined, 'not tested'], 'an untested member shows beside a tested one')
 })
 
+test('desk cast: while the room readies, team blocks stand in team order, since their scores are hidden', () => {
+  const s = room()
+  teamNight(s)
+  s.scores = { sun: 100, moon: 300 }
+  assert.deepEqual(deskCastOf(s, null).rows.filter((r) => r.head).map((r) => r.key), ['moon', 'sun'])
+  s.autoplay.on = true
+  s.minigame = waiting('bow')
+  const c = deskCastOf(s, null)
+  assert.equal(c.column, 'ready')
+  assert.deepEqual(c.rows.filter((r) => r.head).map((r) => [r.key, r.score]), [['sun', null], ['moon', null]])
+})
+
 test('desk cast: on a team night a player with no team has a row after the blocks, and the count agrees', () => {
   const s = room()
   teamNight(s)
