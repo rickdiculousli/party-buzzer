@@ -122,7 +122,7 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
   if (sketch.step === 'reveal' || sketch.step === 'over') return <Screen
     tight
     bar={bar}
-    head={sheet(<span class={`sketch-phone__call is-${revealTone(sketch)}`}>{stepLine(sketch, nameOf)}</span>)}
+    head={<p class={`sketch-phone__call is-${revealTone(sketch)}`}>{stepLine(sketch, nameOf)}</p>}
     card={<>
       {drawing}
       <p class={revealTone(sketch) === 'won' ? 'sketch-card__word fx-rise' : 'sketch-card__word is-toned fx-rise'}>{sketch.word}</p>
@@ -139,8 +139,7 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
   if (right) return <Screen
     tight
     bar={bar}
-    head={sheet('You got it. Wait for the reveal.')}
-    line={clock}
+    head={<div class="sketch-phone__bar"><span class="sketch-phone__prompt">You got it · wait for the reveal</span>{clock}</div>}
     card={<>
       {drawing}
       {word}
@@ -162,8 +161,7 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
   return <Screen
     tight
     bar={bar}
-    head={sheet(<>{who} draws. Type your guess.</>)}
-    line={clock}
+    head={<div class="sketch-phone__bar"><span class="sketch-phone__prompt">{who} draws</span>{clock}</div>}
     card={<>
       {drawing}
       {word}

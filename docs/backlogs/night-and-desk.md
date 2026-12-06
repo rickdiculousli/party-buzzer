@@ -11,9 +11,8 @@ Focus: The living-room show shell — lobby, title cards, scores beat, finale, h
 ## Game feel & playtest
 
 - Play a real night on a TV and phones to drive the next pass from human feel (pacing, audio energy, touch ergonomics, reconnects) instead of synthetic stills.
-- Selectively merge the stage-call improvements from `d9b66cff` (`t3/stage-fixes-round-two`): held verbs on match endings, confetti bursting from sides of leader/winner calls, and the finale `"Winner of the night"` label.
 - Clean up stale agent worktrees once the active branch lands.
 
 ## Bugs & polish
 
-- Fix `NEW LEADER` tag overlapping the `STANDINGS` heading on the quiz board.
+- (None blocking a live playtest.)

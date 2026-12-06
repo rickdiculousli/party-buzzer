@@ -5,7 +5,6 @@ Focus: Buzzer, Trivia, Quizbowl, Closest, Choice, Teams, and Heads-Up Duels — 
 
 ## Open decisions
 
-- Open chip red sits next to miss red; recommendation is `--hot` white for Open so red means miss only.
 - Duel-at-the-seat visual layout (early harness prototype parked on `t3/quiz-duel-at-seat-parked`).
 
 ## Game feel & playtest

@@ -172,5 +172,5 @@ test('a minigame block carries the stakes line its own definition states', () =>
   assert.equal(stakes('tug'), '100 points to each winner', 'tug at its default value')
   assert.equal(stakes('tug', { value: 700 }), '700 points to each winner')
   assert.equal(stakes('tug', { value: 0 }), undefined, 'a match that pays nothing has no stakes line')
-  assert.equal(stakes('poker'), undefined, 'poker pays the night nothing')
+  assert.equal(stakes('poker'), '200 points for 1st, 100 for 2nd')
 })

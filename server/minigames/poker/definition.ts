@@ -13,6 +13,7 @@ const REACTIONS_MAX = 10
 const KINDS = new Set(['fold', 'check', 'call', 'raise', 'allIn', 'show', 'react'])
 const UNSEATED: PokerPrivate = { hole: null, legal: null, canShow: false, place: null }
 const INVALID: InputOutcome = { status: 'refused', reason: 'invalid' }
+export const POKER_PAYOUT = [200, 100] as const
 
 const optionsOf = (options: Record<string, number>): PokerOptions =>
   ({ stack: options.stack, bigBlind: options.bigBlind, levelMin: options.levelMin, shotSec: options.shotSec })
@@ -80,6 +81,7 @@ const PHASE_WORD: Record<PokerWorld['phase']['at'], string> = {
 export const poker: MinigameDefinition<PokerWorld> = {
   stepMs: STEP_MS,
   untimed: true,
+  stakes: () => `${POKER_PAYOUT[0]} points for 1st, ${POKER_PAYOUT[1]} for 2nd`,
   startable: START_RULES.poker,
   create: (seed, participants, options) => ({ world: createTable(seed, participants, optionsOf(options), randomInt(2 ** 31)) }),
   sides: (seed, participants) => [{ id: 'table', name: 'Table', members: seating(seed, participants).order.map((id) => ({ id })) }],
@@ -116,7 +118,7 @@ export const poker: MinigameDefinition<PokerWorld> = {
     levelOf(w).nextAtTick, ...w.seats.map((seat) => Number(seat.connected))].join('|'),
   boardFrame: (w, clock) => shared(w, clock),
   playerFrame: (w, player, clock) => ({ ...shared(w, clock), ...(personal(w, player) ?? UNSEATED) }),
-  results: (w) => places(w).map(({ playerId, place }) => ({ playerId, points: 0, shots: 0, place })),
+  results: (w) => places(w).map(({ playerId, place }) => ({ playerId, points: POKER_PAYOUT[place - 1] ?? 0, shots: 0, place })),
   presence: setPresence,
   checkpoint: tableCheckpoint,
   resume(data, options) {

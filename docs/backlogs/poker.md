@@ -5,7 +5,7 @@ Focus: Table drama, card/chip feel, and fast thumb betting on phones.
 
 ## Open decisions
 
-- Decide whether Poker pays into the night's standings (currently pays nothing, so the scores beat reads `"Standings unchanged"` after a full match; recommendation: pay champion and runner-up like other blocks).
+- Tune Poker's night payout if needed after playtesting (currently 200 for 1st, 100 for 2nd).
 
 ## Game feel & playtest
 

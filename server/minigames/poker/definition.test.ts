@@ -72,12 +72,12 @@ function allInHeadsUp(holes: Record<string, [string, string]>, board: string[]) 
   return w
 }
 
-test('results give places and zero points', () => {
+test('results give places and night points to champion and runner-up', () => {
   const w = allInHeadsUp({ a: ['Ah', 'As'], b: ['7c', '2d'] }, ['4s', '9h', 'Td', 'Jc', 'Kd'])
   for (let i = 0; i < 10_000 && !poker.finished!(w); i++) poker.step(w)
   assert.ok(poker.finished!(w))
   const results = poker.results(w)
-  assert.deepEqual(results.map((row) => [row.playerId, row.points, row.shots, row.place]).sort(), [['a', 0, 0, 1], ['b', 0, 0, 2]])
+  assert.deepEqual(results.map((row) => [row.playerId, row.points, row.shots, row.place]).sort(), [['a', 200, 0, 1], ['b', 100, 0, 2]])
 })
 
 test('a chopped all-in pot busts no one and the match goes on', () => {

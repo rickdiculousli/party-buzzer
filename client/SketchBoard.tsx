@@ -40,7 +40,8 @@ function Wall({ chips, mood, left, tint, head, easel, chat, call, join, children
 
 function WinName({ rows }: { rows: SketchRow[] }) {
   const ref = useRef<HTMLParagraphElement>(null)
-  const names = rows.map((r) => r.label).join('\n')
+  const lines = rows.map((r, i) => ({ key: r.key, text: i === 1 && rows.length === 2 ? `& ${r.label}` : r.label }))
+  const names = lines.map((l) => l.text).join('\n')
   useLayoutEffect(() => {
     const centre = () => {
       const ctx = document.createElement('canvas').getContext('2d')
@@ -58,8 +59,8 @@ function WinName({ rows }: { rows: SketchRow[] }) {
     centre()
     document.fonts.ready.then(centre)
   }, [names])
-  return <p ref={ref} class="board__hero is-awarded sketch-win__name" style={{ '--chars': Math.max(...rows.map((r) => [...r.label].length)), '--lines': rows.length }} data-handover-headline>
-    {rows.map((r) => <span key={r.key}>{r.label}</span>)}
+  return <p ref={ref} class="board__hero is-awarded sketch-win__name" style={{ '--chars': Math.max(...lines.map((l) => [...l.text].length)), '--lines': lines.length }}>
+    {lines.map((l) => <span key={l.key}>{l.text}</span>)}
   </p>
 }
 
