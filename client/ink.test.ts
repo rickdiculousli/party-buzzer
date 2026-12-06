@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quantizePoint } from '../shared/protocol.ts'
-import { DRAFT_MS, ballotCells, ballotNames, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, heldPad, heldVote, MISS_HOLD_MS, VOTE_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
+import { DRAFT_MS, ballotCells, ballotNames, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, heldPad, heldVote, queueVote, MISS_HOLD_MS, VOTE_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
 import type { InkChoice } from '../shared/ink.ts'
 import type { InkBallotView, InkRowView, InkStepView, InkTeamName } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
@@ -253,4 +253,21 @@ test('each cell fits its own names: the guesser count sets the size, a crowded c
   assert.deepEqual(crowded[0].shown, ['alexandrina', 'maximilian', 'bartholomew', 'evangeline'].slice(0, crowded[0].shown.length))
   const lone = ballotNames([cell('ask', 'wolfgangamadeusmozart', 'bo'), cell('guess'), cell('redraw')], name, 5)
   assert.deepEqual([lone[0].shown, lone[0].more], [['wolfgangamadeusmozart'], 1])
+})
+
+test('two decisions inside one hold each reach the wall, the second after the first', () => {
+  const first = { step: { at: 'choose', options: ['ask', 'guess', 'redraw'] } as InkStepView, ballot: { votes: [{ player: 'jax', choice: 'redraw' as const }], leading: 'redraw' as const }, at: 20_000 }
+  const second = { step: { at: 'choose', options: ['ask', 'guess'] } as InkStepView, ballot: { votes: [{ player: 'jax', choice: 'guess' as const }], leading: 'guess' as const }, at: 20_200 }
+  let queue = queueVote([], first, 20_000)
+  queue = queueVote(queue, second, 20_200)
+  assert.equal(queueVote(queue, second, 20_300).length, 2, 'the same decision seen again is queued once')
+  const frame = { miss: null, decided: second }
+  assert.equal(heldVote(frame, 20_300, queue), first, 'the first holds its full time')
+  assert.deepEqual(heldVote(frame, 20_000 + VOTE_HOLD_MS, queue), { ...second, at: 20_000 + VOTE_HOLD_MS }, 'then the second holds')
+  assert.equal(heldVote(frame, 20_000 + 2 * VOTE_HOLD_MS, queue), null)
+  const miss = { team: 'sun' as const, row: 0, holder: 'rex', at: 19_900 }
+  assert.equal(heldVote({ miss, decided: second }, 20_300, queue), null, 'both wait for a miss to finish')
+  assert.equal(heldVote({ miss, decided: second }, 19_900 + MISS_HOLD_MS, queue)?.step, first.step)
+  assert.equal(heldVote({ miss, decided: second }, 19_900 + MISS_HOLD_MS + VOTE_HOLD_MS, queue)?.step, second.step)
+  assert.equal(queueVote(queue, null, 40_000).length, 0, 'old decisions leave the queue')
 })

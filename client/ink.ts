@@ -221,12 +221,22 @@ export const heldMiss = (frame: { miss: InkMissView | null }, now: number): InkM
 
 export const VOTE_HOLD_MS = 600
 
-export function heldVote(frame: { miss: InkMissView | null; decided: InkDecidedView | null }, now: number): InkDecidedView | null {
-  const { decided, miss } = frame
-  if (!decided || (miss && decided.at < miss.at)) return null
-  const at = miss ? Math.max(decided.at, miss.at + MISS_HOLD_MS) : decided.at
-  if (now < at || now >= at + VOTE_HOLD_MS) return null
-  return at === decided.at ? decided : { ...decided, at }
+export const queueVote = (queue: InkDecidedView[], decided: InkDecidedView | null, now: number): InkDecidedView[] => {
+  const kept = queue.filter((d) => now - d.at < 10_000)
+  return !decided || kept.some((d) => d.at === decided.at && d.step.at === decided.step.at) ? kept : [...kept, decided]
+}
+
+export function heldVote(frame: { miss: InkMissView | null; decided: InkDecidedView | null }, now: number, queue = frame.decided ? [frame.decided] : []): InkDecidedView | null {
+  const { miss } = frame
+  let free = miss ? miss.at + MISS_HOLD_MS : -Infinity
+  for (const decided of queue) {
+    if (miss && decided.at < miss.at) continue
+    const at = Math.max(decided.at, free)
+    if (now < at) return null
+    if (now < at + VOTE_HOLD_MS) return at === decided.at ? decided : { ...decided, at }
+    free = at + VOTE_HOLD_MS
+  }
+  return null
 }
 
 export function heldPad(pad: Record<InkTeamName, InkRowView[]>, frame: { turn: InkTeamName; row: number; step: InkStepView }, holding: boolean): Record<InkTeamName, InkRowView[]> {

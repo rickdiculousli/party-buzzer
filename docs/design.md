@@ -1898,15 +1898,19 @@ Each option fits its own names (`ballotNames`): they start at the size for
 the guesser count (`ballotStep`), step down to a floor while they are wider
 than the option's room (its word plus the space beside it), and past that
 the first names that fit stand with "+N" at 60% chalk, so names never run
-under a neighbour's. Past four guessers the plates take two rows. The vote
+under a neighbour's. The vote
 stands centred in the tube, clear of the glass above and below. The vote that
 decides is the moment the room watches: the deciding name lands as any vote
 does and the ballot holds for `VOTE_HOLD_MS` (0.6 s, `heldVote`, from the
 frame's `decided`) with the taken option the one bright word (for a pick, the
 plates as they ended), under the step's own call, with the line under it empty
 (what it said, "Waiting for Fay.", stopped being true as her name landed).
-Then the head makes the next call. A board that loads after that moment, or a
-vote decided inside a wrong letter's hold, skips it. A redraw opens the
+Then the head makes the next call. A board that loads after that moment
+skips it. A vote decided inside a wrong letter's hold waits for the hold to
+end, and a second decision inside a hold waits for the first (`queueVote`
+keeps the decisions a board has seen), so each reaches the wall in turn;
+two decisions inside one server frame show only the later, since the frame
+carries one. A redraw opens the
 ballot again as a new act with two options.
 Every size in the ballot is a share of `--ink-sig` (`--u`), so it scales with
 the monitor. During a vote the ballot is the brightest thing in the frame and

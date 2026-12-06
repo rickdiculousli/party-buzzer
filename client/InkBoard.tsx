@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { INK_PEEK_ROWS, type InkTeamName } from '../shared/protocol.ts'
+import { INK_PEEK_ROWS, type InkDecidedView, type InkTeamName } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
 import { matchFrame } from './minigame-info.ts'
-import { MISS_HOLD_MS, TEAM_LABEL, VOTE_HOLD_MS, callLine, heldMiss, heldPad, heldVote, liveRow } from './ink.ts'
+import { MISS_HOLD_MS, TEAM_LABEL, VOTE_HOLD_MS, callLine, heldMiss, heldPad, heldVote, liveRow, queueVote } from './ink.ts'
 import { DiscardSlip, InkBallot, InkDefs, InkLobby, InkMonitor, InkPad, InkWin, useInkPad, type SetLight } from './InkParts.tsx'
 import { playerName, setlistPosition } from './ui.ts'
 
@@ -20,7 +20,9 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
   const sawPlay = useRef(false)
   if (ink && ink.step.at !== 'over') sawPlay.current = true
   const held = ink ? heldMiss(ink, now()) : null
-  const decided = ink ? heldVote(ink, now()) : null
+  const votes = useRef<InkDecidedView[]>([])
+  if (ink) votes.current = queueVote(votes.current, ink.decided, now())
+  const decided = ink ? heldVote(ink, now(), votes.current) : null
   const until = held ? held.at + MISS_HOLD_MS : decided ? decided.at + VOTE_HOLD_MS : null
   useEffect(() => {
     if (until === null) return
