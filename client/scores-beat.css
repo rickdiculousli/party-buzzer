@@ -59,6 +59,7 @@
   line-height: 0.92;
   text-transform: uppercase;
   white-space: nowrap;
+  transform-origin: 50% 0;
 }
 .beat__hero > .fx-burst { --fx-amp: 3.5em; font-size: 0.25em; }
 .beat__and { color: var(--beat-unlit); text-shadow: none; }
