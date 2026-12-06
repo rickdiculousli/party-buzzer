@@ -956,7 +956,7 @@ export const SCENARIOS: Scenario[] = [
     note: 'Tug of war closed. The standings take the wall as they stood before it, top to bottom; the three winners\u2019 +700 chips land one row at a time as their scores count up; the rows climb to their new places, the top row landing last; Ada is called as the new leader over her row while the rest dim; then the rows leave bottom to top and the call stands alone.',
     subject: '.beat__row, .beat__call, .beat__chip, .beat__hero',
     dials: [],
-    render: (lead) => (lead ? <section class="board__wall" /> : <BeatScene />),
+    render: (lead) => (lead ? <section class="board__wall" data-step="lead" /> : <BeatScene />),
   },
   {
     id: 'scores-beat-crowd',
@@ -965,7 +965,7 @@ export const SCENARIOS: Scenario[] = [
     note: 'A quiz block closed with twelve players in two columns. Gains count from the lowest final score up, so the last count is on the row that takes the top; that row alone lifts as it climbs with the light, lower rows slide flat; the call lands above it and the rows leave from last place to first.',
     subject: '.beat__row, .beat__call, .beat__chip, .beat__hero',
     dials: [],
-    render: (lead) => (lead ? <section class="board__wall" /> : <BeatScene crowd />),
+    render: (lead) => (lead ? <section class="board__wall" data-step="lead" /> : <BeatScene crowd />),
   },
   {
     id: 'scores-beat-late-close',
@@ -974,7 +974,7 @@ export const SCENARIOS: Scenario[] = [
     note: 'A board that gets a match\u2019s close 600 ms late waits the stage\u2019s rise from its own change, so its rows come up after the wall\u2019s count has begun. Every row rises in; none appears at the count.',
     subject: '.beat__row',
     dials: [],
-    render: (lead) => (lead ? <section class="board__wall" /> : <BeatScene late={600} />),
+    render: (lead) => (lead ? <section class="board__wall" data-step="lead" /> : <BeatScene late={600} />),
   },
   {
     id: 'scores-beat-joined-count',
@@ -983,7 +983,7 @@ export const SCENARIOS: Scenario[] = [
     note: 'A board that loads 700 ms into the count shows the first gain counted, the second partway, and the third still to come, then follows the wall to the climb.',
     subject: '.beat__row, .beat__chip',
     dials: [],
-    render: (lead) => (lead ? <section class="board__wall" /> : <BeatScene late={2100} />),
+    render: (lead) => (lead ? <section class="board__wall" data-step="lead" /> : <BeatScene late={2100} />),
   },
   {
     id: 'faceoff',

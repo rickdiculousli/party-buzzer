@@ -498,7 +498,7 @@ try {
       await until((s) => s.minigame?.phase === 'results', 150000)
       await sleep(3000)
       await shot(`${game}-result`, ...seen)
-      await cast(`${game}-close`, 400, 4200, () => act({ a: 'closeMinigame' }), ...seen)
+      await cast(`${game}-close`, 400, 11000, () => act({ a: 'closeMinigame' }), ...seen)
       if (game === 'tug') rick.cut()
     }
     await rick.restore()
