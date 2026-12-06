@@ -520,7 +520,7 @@ export type InkShared = {
 }
 
 export type InkBallotView =
-  | { votes: { player: PlayerId; choice: string }[]; leading: string | null }
+  | { votes: { player: PlayerId; choice: InkChoice }[]; leading: InkChoice | null }
   | { picked: PlayerId[]; same: boolean }
 
 export type InkDecidedView = { step: InkStepView; ballot: InkBallotView; at: number }

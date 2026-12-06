@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quantizePoint } from '../shared/protocol.ts'
 import { DRAFT_MS, ballotCells, ballotNames, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, heldPad, heldVote, MISS_HOLD_MS, VOTE_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
+import type { InkChoice } from '../shared/ink.ts'
 import type { InkBallotView, InkRowView, InkStepView, InkTeamName } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
 
@@ -141,7 +142,7 @@ test('a wrong letter is held for a second from its own time', () => {
 })
 
 test('the deciding vote holds for its moment, after any miss hold, and never for a board that loads late', () => {
-  const decided = { step: { at: 'choose', options: ['ask', 'guess', 'redraw'] } as InkStepView, ballot: { votes: [{ player: 'jax', choice: 'ask' }], leading: 'ask' }, at: 20_000 }
+  const decided = { step: { at: 'choose', options: ['ask', 'guess', 'redraw'] } as InkStepView, ballot: { votes: [{ player: 'jax', choice: 'ask' as const }], leading: 'ask' as const }, at: 20_000 }
   assert.equal(heldVote({ miss: null, decided }, 20_000), decided)
   assert.equal(heldVote({ miss: null, decided }, 20_000 + VOTE_HOLD_MS - 1), decided)
   assert.equal(heldVote({ miss: null, decided }, 20_000 + VOTE_HOLD_MS), null)
@@ -206,7 +207,7 @@ test('the monitor types a guess large and steps down so a long word still fits t
 })
 
 test('the ballot has a cell per open option, each with its voters, and marks the one a hold would take', () => {
-  const votes = [{ player: 'bo', choice: 'guess' }, { player: 'cy', choice: 'ask' }]
+  const votes = [{ player: 'bo', choice: 'guess' as const }, { player: 'cy', choice: 'ask' as const }]
   assert.deepEqual(ballotCells({ at: 'choose', options: ['ask', 'guess', 'redraw'] }, { votes, leading: 'guess' }), [
     { choice: 'ask', word: 'Ask', voters: ['cy'], leading: false },
     { choice: 'guess', word: 'Guess', voters: ['bo'], leading: true },
@@ -236,20 +237,20 @@ test('while prompts are picked, the line under the head says what each guesser d
 })
 
 test('each cell fits its own names: the guesser count sets the size, a crowded cell steps down to 20, then shows the first names and a count', () => {
-  const cell = (word: string, ...voters: string[]) => ({ choice: word, word, voters, leading: false })
+  const cell = (choice: InkChoice, ...voters: string[]) => ({ choice, word: choice[0].toUpperCase() + choice.slice(1), voters, leading: false })
   const name = (id: string) => id
-  const open = [cell('Ask', 'bo'), cell('Guess', 'cy'), cell('Redraw')]
+  const open = [cell('ask', 'bo'), cell('guess', 'cy'), cell('redraw')]
   assert.deepEqual([2, 4, 5].map((guessers) => ballotNames(open, name, guessers)[0].size), [27, 24, 20])
   assert.deepEqual(ballotNames(open, name, 2)[2], { size: 27, shown: [], more: 0 })
-  const tight = ballotNames([cell('Ask', 'gus', 'hal', 'kitty'), cell('Guess', 'cy'), cell('Redraw')], name, 5)
+  const tight = ballotNames([cell('ask', 'gus', 'hal', 'kitty'), cell('guess', 'cy'), cell('redraw')], name, 5)
   assert.equal(tight[0].size, 20)
   assert.equal(tight[0].shown.length + tight[0].more, 3)
   assert.equal(tight[1].size, 20)
-  const crowded = ballotNames([cell('Ask', 'alexandrina', 'maximilian', 'bartholomew', 'evangeline'), cell('Guess', 'cy')], name, 5)
+  const crowded = ballotNames([cell('ask', 'alexandrina', 'maximilian', 'bartholomew', 'evangeline'), cell('guess', 'cy')], name, 5)
   assert.equal(crowded[0].size, 20)
   assert.ok(crowded[0].shown.length >= 1 && crowded[0].shown.length < 4)
   assert.equal(crowded[0].more, 4 - crowded[0].shown.length)
   assert.deepEqual(crowded[0].shown, ['alexandrina', 'maximilian', 'bartholomew', 'evangeline'].slice(0, crowded[0].shown.length))
-  const lone = ballotNames([cell('Ask', 'wolfgangamadeusmozart', 'bo'), cell('Guess'), cell('Redraw')], name, 5)
+  const lone = ballotNames([cell('ask', 'wolfgangamadeusmozart', 'bo'), cell('guess'), cell('redraw')], name, 5)
   assert.deepEqual([lone[0].shown, lone[0].more], [['wolfgangamadeusmozart'], 1])
 })

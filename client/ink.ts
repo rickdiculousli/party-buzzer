@@ -1,3 +1,4 @@
+import type { InkChoice } from '../shared/ink.ts'
 import type { InkBallotView, InkDecidedView, InkMissView, InkPoint, InkRoster, InkRowView, InkStepView, InkStrokeView, InkTeamName, MinigameTouch, PlayerId, State } from '../shared/protocol.ts'
 
 export const TOUCH_MS = 600
@@ -157,10 +158,10 @@ export function callLine(
   }
 }
 
-export const voteTitle = (options: string[]) =>
+export const voteTitle = (options: InkChoice[]) =>
   options.includes('ask') ? 'Ask or guess' : options.includes('redraw') ? 'Guess or redraw' : 'Vote to guess'
 
-const BALLOT_WORD: Record<string, string> = { ask: 'Ask', guess: 'Guess', redraw: 'Redraw' }
+const BALLOT_WORD: Record<InkChoice, string> = { ask: 'Ask', guess: 'Guess', redraw: 'Redraw' }
 
 function voteLine(view: TurnView & { roster: InkRoster }, nameOf: (id: string) => string): string | null {
   const ballot = view.ballot
@@ -173,7 +174,7 @@ function voteLine(view: TurnView & { roster: InkRoster }, nameOf: (id: string) =
   return new Set(ballot.votes.map((vote) => vote.choice)).size > 1 && ballot.leading ? `Split vote: hold to take ${BALLOT_WORD[ballot.leading]}.` : null
 }
 
-export type BallotCell = { choice: string; word: string; voters: PlayerId[]; leading: boolean }
+export type BallotCell = { choice: InkChoice; word: string; voters: PlayerId[]; leading: boolean }
 
 export function ballotCells(step: InkStepView, ballot: InkBallotView | null): BallotCell[] {
   if (step.at !== 'choose' || !ballot || !('votes' in ballot)) return []
