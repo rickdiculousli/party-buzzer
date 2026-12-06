@@ -560,7 +560,12 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   .board:not(.board--match) > .board__wall > .board__status > :is(.chip--open, .chip--armed) { order: 1; }
 }
 .board .chip { font-size: var(--t-chip-board); }
-.board .chip--setlist { font-size: calc(var(--t-chip-board) * 1.2); color: var(--chalk); }
+.board .chip--setlist { gap: 0; font-size: calc(var(--t-chip-board) * 1.2); color: var(--chalk); }
+.board .chip--setlist > .chip__part + .chip__part::before { content: ' · '; white-space: pre; }
+@media (max-width: 1439px) {
+  .board:not(.board--match) > .board__wall > .board__status > .chip--setlist { flex-direction: column; align-items: start; font-size: calc(var(--t-chip-board) * 0.85); line-height: 1.35; }
+  .board:not(.board--match) > .board__wall > .board__status > .chip--setlist > .chip__part::before { content: none; }
+}
 .board__hero {
   font-family: var(--display);
   font-size: var(--t-hero);

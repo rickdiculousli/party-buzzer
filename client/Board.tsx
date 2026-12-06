@@ -762,7 +762,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
 
   const { round } = state
   const w = wall!
-  const staged = !!w.title || (!!w.scores && scoresStep !== 'over')
+  const staged = !!w.title || !!w.finale || (!!w.scores && scoresStep !== 'over')
   const heroId = w.hero && (round.order.find((b) => b.name === w.hero!.name)?.playerId ?? state.players.find((p) => p.name === w.hero!.name)?.id)
   const heroColor = state.teams.find((t) => t.id === w.hero?.team?.id)?.color ?? (heroId ? colorForPlayer(state, heroId) : undefined)
   const total = state.players.length
@@ -814,7 +814,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           )}
           {setlistLabel && !staged && (
             <span key={state.setlist?.at} class="chip chip--setlist fx-flip" data-review-id="board:setlist">
-              {setlistLabel}
+              {setlistLabel.split(' · ').map((part) => <span key={part} class="chip__part">{part}</span>)}
             </span>
           )}
           {!audible && <span class="chip">Press any key for sound</span>}

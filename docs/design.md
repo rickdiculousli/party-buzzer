@@ -1308,8 +1308,8 @@ rows sit on the wall's centre axis under the beams; it comes back already at
 the new scores when a question next takes the wall.
 The corner's block chip is hidden for the beat, so the wall never names the
 next block before its title card does. The corner's players chip is hidden on
-a title card and for the beat: the cast and the rows already say who is in
-(§1, "One fact, one home").
+a title card, for the beat and at the finale: the cast, the rows and the
+podium already say who is in (§1, "One fact, one home").
 Up to six rows stand in one column; seven to twelve in two, filled top to
 bottom. A row is a `.row`: the shared place, the name in Big Shoulders over
 its identity bar, the score as a readout. Gain chips share one x and scores
@@ -2432,7 +2432,9 @@ wall is `--t-xl` or larger, except the status chips, which sit top-left at
 board under 1440 px wide the chips wrap before the left lamp's glow (they end
 at least 4.5% of the wall short of `--rig-fixture-l`), and "Open" or
 "Standing by" comes last, under the player count and the block chip, so the
-chips already up never change line when it arrives.
+chips already up never change line when it arrives. There the block chip
+stands its parts one under another, a step smaller, so it keeps to that
+column.
 
 The wall is three bands (`minmax(0, 1fr) auto minmax(0, 1fr)`) at the
 screen's full height: the equal outer bands pin a middle lane one hero line
