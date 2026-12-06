@@ -1714,8 +1714,12 @@ old one as it fades. No light.
 Under reduced motion, and in a frozen review, both boundaries are cuts, and
 the scores beat's rows are there at the cut. The rows' wait runs from the
 board's own change, so a board that gets the close late still sees the stage
-rise first; a board that joins a beat after its rows were due (a reload) has
-no change to wait for and brings them up at once.
+rise first, and a row still rising when the count begins finishes its rise; a
+board that joins a beat after its rows were due (a reload) has no change to
+wait for and brings them up at once. A board that joins during the count
+takes each row up where the wall has it (counted, partway, or still to come,
+with no chip popping for a count already under way), and one that joins
+during the call shows the call already landed.
 
 ### Set dressing — props on the studio floor
 
