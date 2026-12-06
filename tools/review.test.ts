@@ -229,6 +229,7 @@ test('review scenarios cover the main board and phone moments', async () => {
     'ink-choose-five',
     'ink-choose-long-names',
     'ink-choose-decided',
+    'ink-miss-then-decided',
     'ink-choose-no-ask',
     'ink-offer',
     'ink-offer-one',

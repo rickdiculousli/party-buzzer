@@ -221,8 +221,13 @@ export const heldMiss = (frame: { miss: InkMissView | null }, now: number): InkM
 
 export const VOTE_HOLD_MS = 600
 
-export const heldVote = (frame: { miss: InkMissView | null; decided: InkDecidedView | null }, now: number): InkDecidedView | null =>
-  frame.decided && now < frame.decided.at + VOTE_HOLD_MS && !(frame.miss && frame.decided.at < frame.miss.at + MISS_HOLD_MS) ? frame.decided : null
+export function heldVote(frame: { miss: InkMissView | null; decided: InkDecidedView | null }, now: number): InkDecidedView | null {
+  const { decided, miss } = frame
+  if (!decided || (miss && decided.at < miss.at)) return null
+  const at = miss ? Math.max(decided.at, miss.at + MISS_HOLD_MS) : decided.at
+  if (now < at || now >= at + VOTE_HOLD_MS) return null
+  return at === decided.at ? decided : { ...decided, at }
+}
 
 
 export type LiveRow = { team: InkTeamName; row: number }

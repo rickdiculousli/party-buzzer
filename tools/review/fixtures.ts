@@ -449,9 +449,10 @@ export function makeReviewScenarios(): ReviewScenario[] {
   })
   const heldFrame = inkMissHeld.boardFrame as Extract<MinigameFrame, { id: 'ink'; role: 'board' }>
   heldFrame.miss = { ...heldFrame.miss!, at: NOW - 300 }
-  const inkDecided = (scenario: ReviewScenario) => {
+  const inkDecided = (scenario: ReviewScenario, missAt?: number) => {
     const frame = scenario.boardFrame as Extract<MinigameFrame, { id: 'ink'; role: 'board' }>
     frame.decided = { ...frame.decided!, at: NOW - 300 }
+    if (missAt !== undefined) frame.miss = { ...frame.miss!, at: missAt }
     return scenario
   }
 
@@ -1040,6 +1041,17 @@ export function makeReviewScenarios(): ReviewScenario[] {
     inkDecided(ink('ink-choose-decided', 'Ink ask or guess vote, the deciding vote held', (game) => {
       game.chooseWord().vote('ask')
     })),
+    inkDecided(ink('ink-miss-then-decided', 'Ink vote decided during a miss, held once the miss ends', (game) => {
+      game.chooseWord()
+      game.clueTurn()
+      game.clueTurn()
+      game.leavePeek()
+      game.vote('guess')
+      game.spell(2)
+      game.missLetter()
+      game.leavePeek()
+      game.vote('ask')
+    }), NOW - 1_200),
     ink('ink-choose-no-ask', 'Ink vote with one prompt left and the redraw spent: Guess alone', (game) => {
       game.chooseWord().spendHand()
     }),
