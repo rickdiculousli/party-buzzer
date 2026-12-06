@@ -139,7 +139,7 @@ test('a minigame block is one visit: no pack, duel or value, and the quiz mode s
     [{ game: 'ink', options: {}, count: 4, pack: 'x.txt', duel: 'volunteer', value: 300 }],
     isMinigameId, () => true,
   )
-  assert.deepEqual(b, { game: 'ink', options: {}, count: 1, stakes: '1 point to each on the winning team' })
+  assert.deepEqual(b, { game: 'ink', options: {}, count: 1, stakes: '200 points to each winner' })
   const state = stateWithSetlist([b])
   const { seen, apply } = recorder()
   enterBlock(state, apply, true, 0)

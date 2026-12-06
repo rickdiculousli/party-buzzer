@@ -1,9 +1,10 @@
 import type { ComponentChildren } from 'preact'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
-import { useLayoutEffect, useRef } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchPoints, SketchStandings, useSketchCues, useSketchStrokes, type SketchRow } from './SketchParts.tsx'
 import { SKETCH_RULES, inkShift, justPicked, leadChange, leaders, revealBeat, revealTone, secondsLeft, turnBefore, winLine } from './sketch.ts'
+import { play } from './sound.ts'
 import { JoinCode } from './JoinCode.tsx'
 import { colorForPlayer, playerName, setlistPosition, standings } from './ui.ts'
 
@@ -77,6 +78,16 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   const place = setlistPosition(state) ?? 'Sketch'
   const seen = useRef({ turn: '', seq: 0 })
   const drawn = useRef({ turn: '', seq: 0 })
+  const leadSound = useRef<string | null>(null)
+  const countLeadKey = sketch?.step === 'reveal'
+    && revealBeat(sketch.endsAt, sketch.serverTime) === 'count'
+    && leadChange(turnBefore(sketch), sketch.scores).length > 0
+    ? `${sketch.matchId}:${sketch.turn}` : ''
+  useEffect(() => {
+    const was = leadSound.current
+    leadSound.current = countLeadKey
+    if (was !== null && countLeadKey && countLeadKey !== was) play('leader')
+  }, [countLeadKey])
 
   const totals = session.phase === 'results' ? Object.fromEntries((session.results ?? []).map((r) => [r.playerId, r.points]))
     : sketch?.step === 'over' ? sketch.scores : null

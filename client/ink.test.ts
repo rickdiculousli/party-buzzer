@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quantizePoint } from '../shared/protocol.ts'
-import { DRAFT_MS, ballotCells, ballotNames, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, heldPad, heldVote, queueVote, MISS_HOLD_MS, VOTE_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
+import { DRAFT_MS, ballotCells, ballotNames, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, inkCues, lastMiss, lobbyColumns, heldMiss, heldPad, heldVote, queueVote, MISS_HOLD_MS, VOTE_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType, type InkCueFrame } from './ink.ts'
 import type { InkChoice } from '../shared/ink.ts'
 import type { InkBallotView, InkRowView, InkStepView, InkTeamName } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
@@ -283,4 +283,33 @@ test('a guesser who has voted reads the board\'s vote line: who is awaited, then
   assert.equal(line({ votes: [{ player: 'bo', choice: 'ask' }, { player: 'cy', choice: 'guess' }], leading: 'ask' }), 'act: Split vote: hold to take Ask.')
   const offer = nowLine({ step: { at: 'offer' }, turn: 'sun', row: 0, roster: ROSTER, me: { team: 'sun', role: 'guesser' }, ballot: { picked: ['bo', 'cy'], same: false } }, 'bo', (id) => NAMES[id])
   assert.equal(offer.text, 'Different pairs: hold to take the leading pair.')
+})
+
+test('inkCues fires board and phone audio cues on transitions without firing on first sight', () => {
+  const f = (over: Partial<InkCueFrame> = {}): InkCueFrame => ({
+    matchId: 'm1', turn: 'sun', row: 0, step: { at: 'choosing' }, miss: null, ballot: null, letters: 0, ...over,
+  })
+  assert.deepEqual(inkCues(null, f(), 'board'), [])
+  assert.deepEqual(inkCues(f(), f({ matchId: 'm2', step: { at: 'over', winner: 'sun' } }), 'board'), [])
+  assert.deepEqual(inkCues(f(), f({ step: { at: 'choose', options: ['ask', 'guess'] } }), 'board').map((c) => c.cue), ['open'])
+  assert.deepEqual(
+    inkCues(
+      f({ step: { at: 'choose', options: ['ask', 'guess'] }, ballot: { votes: [{ player: 'bo', choice: 'ask' }], leading: 'ask' } }),
+      f({ step: { at: 'choose', options: ['ask', 'guess'] }, ballot: { votes: [{ player: 'bo', choice: 'ask' }, { player: 'cy', choice: 'ask' }], leading: 'ask' } }),
+      'board',
+    ).map((c) => c.cue),
+    ['tick'],
+  )
+  assert.deepEqual(inkCues(f({ step: { at: 'keep' } }), f({ step: { at: 'clue', stopped: false } }), 'board').map((c) => c.cue), ['sketch-go'])
+  assert.deepEqual(inkCues(f({ step: { at: 'clue', stopped: false } }), f({ step: { at: 'clue', stopped: true } }), 'board').map((c) => c.cue), ['stamp'])
+  const letter = inkCues(f({ step: { at: 'guess', holder: 'bo' }, letters: 2 }), f({ step: { at: 'guess', holder: 'bo' }, letters: 3 }), 'board')
+  assert.equal(letter[0].cue, 'type')
+  assert.ok((letter[0].rateScale ?? 1) > 1)
+  assert.deepEqual(inkCues(f({ step: { at: 'guess', holder: 'bo' }, letters: 2 }), f({ step: { at: 'choose', options: ['ask', 'guess'] }, turn: 'moon', miss: { team: 'sun', row: 0, holder: 'bo', at: 5000 } }), 'board').map((c) => c.cue), ['penalty'])
+  assert.deepEqual(inkCues(f({ step: { at: 'guess', holder: 'bo' } }), f({ step: { at: 'over', winner: 'sun' } }), 'board').map((c) => c.cue), ['fanfare'])
+  assert.deepEqual(inkCues(f({ step: { at: 'guess', holder: 'bo' } }), f({ step: { at: 'over', winner: null } }), 'board').map((c) => c.cue), ['time-up'])
+  const me = { team: 'sun' as const, role: 'guesser' as const }
+  assert.deepEqual(inkCues(f({ me }), f({ me, step: { at: 'choose', options: ['ask', 'guess'] } }), 'bo').map((c) => c.cue), ['phone-up'])
+  assert.deepEqual(inkCues(f({ me, step: { at: 'guess', holder: 'bo' } }), f({ me, turn: 'moon', step: { at: 'choose', options: ['ask', 'guess'] }, miss: { team: 'sun', row: 0, holder: 'bo', at: 5000 } }), 'bo').map((c) => c.cue), ['phone-out'])
+  assert.deepEqual(inkCues(f({ me, step: { at: 'guess', holder: 'bo' } }), f({ me, step: { at: 'over', winner: 'sun' } }), 'bo').map((c) => c.cue), ['phone-award'])
 })

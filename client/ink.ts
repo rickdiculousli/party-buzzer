@@ -1,6 +1,7 @@
 import { voteTitle, type InkChoice } from '../shared/ink.ts'
 export { voteTitle }
 import type { InkBallotView, InkDecidedView, InkMissView, InkPoint, InkRoster, InkRowView, InkStepView, InkStrokeView, InkTeamName, MinigameTouch, PlayerId, State } from '../shared/protocol.ts'
+import type { Cue, PlayOpts } from './sound.ts'
 
 export const TOUCH_MS = 600
 export const FORCE_MS = 2_000
@@ -262,4 +263,63 @@ export function liveRow(view: TurnView, held: InkMissView | null): LiveRow | nul
   const s = view.step
   if (s.at === 'peekWrite') return { team: s.team, row: s.row }
   return s.at === 'clue' || s.at === 'guess' ? { team: view.turn, row: view.row } : null
+}
+
+export type InkCue = { cue: Cue } & PlayOpts
+
+export type InkCueFrame = {
+  matchId: string
+  turn: InkTeamName
+  row: number
+  step: InkStepView
+  miss: InkMissView | null
+  ballot?: InkBallotView | null
+  letters: number
+  me?: { team: InkTeamName; role: 'writer' | 'guesser' }
+}
+
+const ballotCount = (b?: InkBallotView | null) => !b ? 0 : 'picked' in b ? b.picked.length : b.votes.length
+
+function inkActing(f: InkCueFrame): boolean {
+  const me = f.me
+  if (!me) return false
+  const s = f.step
+  if (me.role === 'writer') {
+    return (s.at === 'keep' && f.turn === me.team)
+      || (s.at === 'clue' && !s.stopped && f.turn === me.team)
+      || (s.at === 'peekWrite' && s.team === me.team)
+  }
+  return f.turn === me.team && (s.at === 'choose' || s.at === 'offer' || s.at === 'guess' || s.at === 'peekPick')
+}
+
+export function inkCues(prev: InkCueFrame | null, next: InkCueFrame, who: 'board' | string): InkCue[] {
+  if (!prev || prev.matchId !== next.matchId) return []
+  const missed = !!next.miss && next.miss.at !== prev.miss?.at
+  const ended = prev.step.at !== 'over' && next.step.at === 'over'
+  if (who !== 'board') {
+    const me = next.me
+    if (!me) return []
+    const out: InkCue[] = []
+    if (ended && next.step.at === 'over' && next.step.winner === me.team) out.push({ cue: 'phone-award' })
+    if (missed && next.miss!.team === me.team) out.push({ cue: 'phone-out' })
+    if (!ended && inkActing(next) && (!inkActing(prev) || prev.step.at !== next.step.at || prev.turn !== next.turn)) out.push({ cue: 'phone-up' })
+    return out
+  }
+  const out: InkCue[] = []
+  if (ended) {
+    out.push({ cue: next.step.at === 'over' && next.step.winner ? 'fanfare' : 'time-up' })
+    return out
+  }
+  if (missed) out.push({ cue: 'penalty' })
+  if (prev.step.at === 'clue' && !prev.step.stopped && next.step.at === 'clue' && next.step.stopped) out.push({ cue: 'stamp' })
+  if (prev.step.at === 'choosing' && next.step.at !== 'choosing') out.push({ cue: 'open' })
+  if (prev.step.at !== 'clue' && next.step.at === 'clue') out.push({ cue: 'sketch-go' })
+  if (!missed && next.step.at === 'guess') {
+    const had = prev.step.at === 'guess' && prev.turn === next.turn && prev.row === next.row ? prev.letters : 0
+    if (next.letters > had) out.push({ cue: 'type', rateScale: Math.min(1.5, 1 + 0.05 * (next.letters - 1)) })
+  }
+  if ((next.step.at === 'choose' || next.step.at === 'offer') && prev.step.at === next.step.at && prev.turn === next.turn) {
+    if (ballotCount(next.ballot) > ballotCount(prev.ballot)) out.push({ cue: 'tick' })
+  }
+  return out
 }

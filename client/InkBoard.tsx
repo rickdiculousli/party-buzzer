@@ -3,8 +3,10 @@ import { INK_PEEK_ROWS, type InkDecidedView, type InkTeamName } from '../shared/
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
 import { matchFrame } from './minigame-info.ts'
-import { MISS_HOLD_MS, TEAM_LABEL, VOTE_HOLD_MS, callLine, heldMiss, heldPad, heldVote, liveRow, queueVote } from './ink.ts'
+import { MISS_HOLD_MS, TEAM_LABEL, VOTE_HOLD_MS, callLine, heldMiss, heldPad, heldVote, inkCues, liveRow, queueVote, type InkCueFrame } from './ink.ts'
 import { DiscardSlip, InkBallot, InkDefs, InkLobby, InkMonitor, InkPad, InkWin, useInkPad, type SetLight } from './InkParts.tsx'
+import { useShake } from './Stage.tsx'
+import { play } from './sound.ts'
 import { playerName, setlistPosition } from './ui.ts'
 
 const other = (team: InkTeamName): InkTeamName => team === 'sun' ? 'moon' : 'sun'
@@ -29,6 +31,19 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
     const timer = setTimeout(() => again((n) => n + 1), until - now() + 20)
     return () => clearTimeout(timer)
   }, [until])
+
+  const boardRef = useRef<HTMLElement>(null)
+  const prevCue = useRef<InkCueFrame | null>(null)
+  const cueFrame: InkCueFrame | null = ink && latest
+    ? { matchId: session.matchId, turn: ink.turn, row: ink.row, step: ink.step, miss: ink.miss, ballot: ink.ballot, letters: latest[ink.turn][ink.row]?.letters.length ?? 0 }
+    : null
+  useEffect(() => {
+    if (!cueFrame) return
+    for (const { cue, ...opts } of inkCues(prevCue.current, cueFrame, 'board')) play(cue, opts)
+    prevCue.current = cueFrame
+  }, [ink, latest])
+  const shakeKey = !ink ? '' : held ? `miss:${held.at}` : ink.step.at === 'clue' && ink.step.stopped ? `stop:${ink.turn}:${ink.row}` : ''
+  useShake(boardRef, shakeKey, !!ink)
 
   const pad = ink && latest && heldPad(latest, ink, !!(held || decided))
   if (session.phase === 'ready' || !ink || !pad) {
@@ -57,7 +72,7 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
     : step.at === 'peekWrite' ? lights(step.team)
     : step.at === 'over' ? (winner ? lights(winner) : { sun: 'dim', moon: 'dim' } as const)
     : lights(ink.turn)
-  return <main class={ending ? 'ink-board is-over' : 'ink-board'} data-step={step.at} style={{ '--ink-hold': `${MISS_HOLD_MS}ms` }}>
+  return <main ref={boardRef} class={ending ? 'ink-board is-over' : 'ink-board'} data-step={step.at} style={{ '--ink-hold': `${MISS_HOLD_MS}ms` }}>
     <InkDefs />
     <header class={`ink-head${call.team ? ` ink-head--${call.team}` : ''}${call.miss ? ' is-miss' : ''}${call.stop ? ' is-stop' : ''}${live ? ' is-live' : ''}${voting ? ' is-vote' : ''}${blank ? ' is-blank' : ''}`}>
       <h1 key={`${call.team}:${call.action}`} class={call.miss || call.stop ? 'ink-head__call' : 'ink-head__call fx-fade'}>

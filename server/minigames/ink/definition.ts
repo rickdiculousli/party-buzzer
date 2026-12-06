@@ -98,7 +98,7 @@ export function makeInk(load: () => InkCards | string, rand: () => number = Math
   return {
     stepMs: STEP_MS,
     untimed: true,
-    stakes: () => `${INK_WIN_POINTS} ${INK_WIN_POINTS === 1 ? 'point' : 'points'} to each on the winning team`,
+    stakes: () => `${INK_WIN_POINTS} points to each winner`,
     prepare() {
       const loaded = load()
       if (typeof loaded === 'string') return 'ink-cards'

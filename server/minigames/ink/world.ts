@@ -11,7 +11,7 @@ import {
 const OK: Outcome = { status: 'accepted' }
 const NO: Outcome = { status: 'refused', reason: 'not-allowed' }
 
-export const INK_WIN_POINTS = 1
+export const INK_WIN_POINTS = 200
 export const otherTeam = (team: InkTeamName): InkTeamName => team === 'sun' ? 'moon' : 'sun'
 
 const emptyRow = (): InkRow => ({ kind: null, strokes: [], letters: [], strikes: [], ended: false })

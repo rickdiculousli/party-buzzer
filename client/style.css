@@ -3613,7 +3613,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-frame.is-won.is-counted .sketch-easel > .sketch-ink { box-shadow: 0 0 0 3px color-mix(in srgb, var(--brass) 60%, var(--raise)); transition: box-shadow var(--base) var(--ease); }
 .sketch-frame.is-none.is-counted .sketch-easel > .sketch-ink { box-shadow: 0 0 0 3px color-mix(in srgb, var(--tally) 60%, var(--raise)); transition: box-shadow var(--base) var(--ease); }
 .sketch-frame.is-counted .sketch-who:not(.is-gone) { opacity: 0.6; }
-.sketch-frame.is-late { --sketch-late: calc(var(--strike-dur) + var(--base)); }
+.sketch-frame.is-late { --sketch-late: calc(var(--strike-dur) + 40ms); }
 .sketch-frame.is-late .sketch-call { animation: fx-fade var(--fast) var(--ease) var(--sketch-late) both; }
 .sketch-frame.is-late .sketch-call > * { animation-delay: var(--sketch-late); }
 .sketch-frame.is-late .sketch-plate.is-drawer { animation-delay: calc(var(--sketch-late) + 400ms); }

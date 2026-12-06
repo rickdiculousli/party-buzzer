@@ -230,7 +230,7 @@
 }
 @keyframes rig-flash { from { opacity: var(--rig-flash-peak); } }
 
-.board__wall[data-shake] { animation: rig-shake var(--rig-shake-dur) linear; }
+:is(.board__wall, .ink-board)[data-shake] { animation: rig-shake var(--rig-shake-dur) linear; }
 @keyframes rig-shake {
   0% { transform: translate(calc(var(--rig-shake-amp) * -1), calc(var(--rig-shake-amp) * 0.6)); }
   14% { transform: translate(var(--rig-shake-amp), calc(var(--rig-shake-amp) * -0.5)); }
@@ -244,7 +244,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rig-flash { display: none; }
-  .board__wall[data-shake] { animation: none; }
+  :is(.board__wall, .ink-board)[data-shake] { animation: none; }
 }
 
 .board[data-light].board--match { grid-template-columns: 100%; --wall-w: initial; }
