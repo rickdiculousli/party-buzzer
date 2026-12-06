@@ -3010,8 +3010,9 @@ eyebrow's mono capitals, "wins at the mark" or "wins on time"; a level pull
 reads "Draw" in chalk over "level at time". A low wash of the winner's
 colour falls off from their edge of the wall and is gone before their post,
 so the stretch under the call stays dark. The winner's plates kick together
-and stay lit while the losers' dim, and every plate shows its player's pull
-count as a plain number under the name, chalk on the winning side and
+and stay lit while the losers' dim, and every plate shows its player's pulls
+(each tap weighted by fatigue, the number the desk's rows show) as a plain
+number under the name, chalk on the winning side and
 `--chalk-rest` on the losing one; no count shows during play. The results
 phase keeps this picture when the board saw the match, since every name is
 already on it; a board that loads during results shows the verdict and each

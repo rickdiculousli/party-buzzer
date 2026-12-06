@@ -126,7 +126,7 @@ function Plates({ side, s, state, marks, t, lit, knotX, pulls }: {
             <text x={px} y={y + height / 2 + font * 0.36} class="tug-plate__name" style={{ fontSize: `${font}px` }}>
               {name.length > fits ? `${name.slice(0, fits - 1)}…` : name}
             </text>
-            {pulls && <text x={px} y={y + height + count / 2 - 2} class="tug-plate__pulls fx-fade" style={{ fontSize: `${font}px` }}>{pulls[id] ?? 0}</text>}
+            {pulls && <text x={px} y={y + height + count / 2 - 2} class="tug-plate__pulls fx-fade" style={{ fontSize: `${font}px` }}>{Math.round(pulls[id] ?? 0)}</text>}
             <circle cx={px} cy={tie} r="6" fill={colorForPlayer(state, id)} class="tug-plate__knot" />
           </g>
         )

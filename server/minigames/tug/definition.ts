@@ -28,7 +28,7 @@ export const tug: MinigameDefinition<TugWorld> = {
   finished: tugFinished,
   presence: tugPresence,
   tick: (world) => world.tick,
-  boardFrame: (world, clock) => ({ ...shared(world, clock), pulls: Object.fromEntries(Object.entries(world.pullers).map(([id, p]) => [id, p.taps])) }),
+  boardFrame: (world, clock) => ({ ...shared(world, clock), pulls: Object.fromEntries(Object.entries(world.pullers).map(([id, p]) => [id, p.pull])) }),
   playerFrame(world, playerId, clock) {
     const puller = world.pullers[playerId]
     if (!puller) return null
