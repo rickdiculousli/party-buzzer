@@ -864,7 +864,7 @@ test('finaleStep walks build, 3rd, 2nd, 1st at the schedule, skipping places the
   assert.equal(finaleStep(three, Infinity).step, 1)
 })
 
-test('a milestone shows for its question, not the next one, and not at the finale', () => {
+test('a new leader is called on the rail for its question, not the next one, and not at the finale', () => {
   const s = room()
   s.round.questionId = 'q1'
   s.scores = { a: 200, b: 0 }
@@ -875,16 +875,18 @@ test('a milestone shows for its question, not the next one, and not at the final
       { kind: 'standings', at: 3, questionId: 'q1', order: [{ key: 'a', score: 200 }, { key: 'b', score: 0 }] },
     ],
   }
-  assert.equal(wallOf(s, LOCAL).milestone, 'New leader: Ada')
+  assert.deepEqual([wallOf(s, LOCAL).newTop, wallOf(s, LOCAL).milestone], ['a', null], 'the rail calls it; the stage keeps no leader line')
+  s.night.facts.push({ kind: 'verdict', at: 3, questionId: 'q1', playerId: 'a', key: 'a', name: 'Ada', points: 200, hit: true, source: 'buzz' })
+  assert.deepEqual([wallOf(s, LOCAL).newTop, wallOf(s, LOCAL).milestone], ['a', 'First correct: Ada'], 'other milestones keep the stage')
   s.round.questionId = 'q2'
-  assert.equal(wallOf(s, LOCAL).milestone, null)
+  assert.deepEqual([wallOf(s, LOCAL).newTop, wallOf(s, LOCAL).milestone], [null, null])
   s.round.questionId = ''
   s.setlist = { blocks: [{ game: 'trivia', options: {}, count: 1 }], at: 1, done: 0 }
   assert.equal(wallOf(s, LOCAL).moment, 'idle:finale')
-  assert.equal(wallOf(s, LOCAL).milestone, null)
+  assert.deepEqual([wallOf(s, LOCAL).newTop, wallOf(s, LOCAL).milestone], [null, null])
 })
 
-test('a milestone waits for a closest reveal to finish playing', () => {
+test('a leader call waits for a closest reveal to finish playing', () => {
   const s = room()
   s.round = { ...s.round, questionId: 'q1', attemptId: 'a1', phase: 'IDLE', kind: 'closest', guessing: { closesAt: 1 }, truth: 10, guesses: { a: 9 }, paid: { a: 200 } }
   s.scores = { a: 200, b: 0 }
@@ -894,8 +896,8 @@ test('a milestone waits for a closest reveal to finish playing', () => {
       { kind: 'standings', at: 2, questionId: 'q1', order: [{ key: 'a', score: 200 }, { key: 'b', score: 0 }] },
     ],
   }
-  assert.equal(wallOf(s, { ...LOCAL, revealing: 'dark' }).milestone, null)
-  assert.equal(wallOf(s, LOCAL).milestone, 'New leader: Ada')
+  assert.equal(wallOf(s, { ...LOCAL, revealing: 'dark' }).newTop, null)
+  assert.equal(wallOf(s, LOCAL).newTop, 'a')
 })
 
 test('a state without a night has no milestone', () => {
@@ -1405,12 +1407,12 @@ test('the reveal hold keeps the milestone, the gold light and the phone verdict 
   }
   const dark = wallOf(s, { ...LOCAL, revealing: 'dark' })
   assert.equal(dark.light, 'standby', 'the light waits for the headline to land')
-  assert.equal(dark.milestone, null)
+  assert.equal(dark.newTop, null)
   assert.ok(dark.call, 'the call is there to play')
   const lit = wallOf(s, { ...LOCAL, revealing: 'lit' })
   assert.equal(lit.light, 'gold', 'gold arrives on the landing')
-  assert.equal(lit.milestone, null, 'the milestone waits for the names')
-  assert.equal(wallOf(s, LOCAL).milestone, 'New leader: Ada')
+  assert.equal(lit.newTop, null, 'the leader call waits for the names')
+  assert.equal(wallOf(s, LOCAL).newTop, 'a')
   assert.deepEqual(scoresBeforeReveal(s), { a: 0, b: 0 }, 'the standings hold the old scores')
 
   const teams = revealed({ a: 1, b: 1, c: 0 }, [['a', 'Ada'], ['b', 'Bo'], ['c', 'Cy']])

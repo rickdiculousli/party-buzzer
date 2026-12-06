@@ -567,8 +567,9 @@ function Match({ state, frame, now, touches }: Omit<MinigameBoardProps, 'join'>)
   )
 }
 
-function StandingRow({ r, i, top, popped, joins }: { r: Standing; i: number; top: boolean; popped: Set<string>; joins?: Joins }) {
+function StandingRow({ r, i, top, called, popped, joins }: { r: Standing; i: number; top: boolean; called: boolean; popped: Set<string>; joins?: Joins }) {
   const d = useDelta(r.score)
+  const tag = useGone(called || null, false)
   const fresh = !!joins?.fresh(r.key)
   const enter = popped.has(r.key) ? '' : fresh ? ' fx-drop' : ' fx-pop'
   return (
@@ -581,6 +582,15 @@ function StandingRow({ r, i, top, popped, joins }: { r: Standing; i: number; top
       onAnimationEnd={(e) => { if (e.target === e.currentTarget && (e.animationName === 'fx-pop' || e.animationName === 'fx-drop')) popped.add(r.key) }}
     >
       {d.n > 0 && <span key={d.n} class={d.up ? 'row__flash' : 'row__flash is-down'} aria-hidden="true" />}
+      {tag.shown && (
+        <span
+          class={tag.leaving ? 'row__tag fx-fade fx-fade--out' : 'row__tag fx-rubber-stamp'}
+          data-review-id="board:new-leader"
+          onAnimationEnd={(e) => tag.leaving && e.target === e.currentTarget && tag.gone()}
+        >
+          New leader
+        </span>
+      )}
       <span class={rankClass(r)}>{placeLabel(r)}</span>
       <span class="row__label">{r.label}</span>
       {r.away && <span class="chip chip--away">away</span>}
@@ -590,11 +600,14 @@ function StandingRow({ r, i, top, popped, joins }: { r: Standing; i: number; top
   )
 }
 
-export function Standings({ rows, list, joins }: { rows: Standing[]; list: RefObject<HTMLOListElement>; joins?: Joins }) {
+export function Standings({ rows, list, joins, newTop }: { rows: Standing[]; list: RefObject<HTMLOListElement>; joins?: Joins; newTop?: string | null }) {
   const popped = useRef(new Set<string>())
   return (
     <ol class="stack" ref={list} style={{ '--n': rows.length }}>
-      {rows.map((r, i) => <StandingRow key={r.key} r={r} i={i} top={r.score > 0 && r.score === rows[0].score} popped={popped.current} joins={joins} />)}
+      {rows.map((r, i) => {
+        const top = r.score > 0 && r.score === rows[0].score
+        return <StandingRow key={r.key} r={r} i={i} top={top} called={top && r.key === newTop} popped={popped.current} joins={joins} />
+      })}
     </ol>
   )
 }
@@ -1011,7 +1024,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
       <aside class="board__side">
         <div class="board__standings" data-review-id="board:standings">
           <p class="eyebrow">Standings</p>
-          <Standings list={standingsList} rows={standings({ ...state, scores: scoresShown })} joins={joins} />
+          <Standings list={standingsList} rows={standings({ ...state, scores: scoresShown })} joins={joins} newTop={w.newTop} />
         </div>
 
         {!w.title && <JoinCode small={!qrBig} finale={!!w.finale} />}

@@ -10,6 +10,7 @@ type Match = Extract<NightFact, { kind: 'minigame' }>
 export type Milestone = {
   kind: 'first-correct' | 'leader' | 'streak' | 'comeback'
   text: string
+  key?: ScoreKey
   questionId?: string
   matchId?: string
 }
@@ -141,7 +142,7 @@ function ranked(night: Night, roster: Roster): { at: number; m: Milestone }[] {
     const top = uniqueTop(f)
     if (!previous) leader = top
     else if (top !== null && top !== leader) {
-      out.push({ at, m: { kind: 'leader', text: `New leader: ${labelFor(roster, top)}`, questionId: f.questionId, matchId: f.matchId } })
+      out.push({ at, m: { kind: 'leader', text: `New leader: ${labelFor(roster, top)}`, key: top, questionId: f.questionId, matchId: f.matchId } })
       leader = top
     }
     previous = f
@@ -165,18 +166,14 @@ export function milestones(night: Night, roster: Roster): Milestone[] {
 
 const RANK: Record<Milestone['kind'], number> = { 'first-correct': 4, leader: 3, comeback: 2, streak: 1 }
 
-export function milestoneFor(
-  night: Night,
-  roster: Roster,
-  at: { questionId?: string; matchId?: string },
-): string | null {
-  let best: Milestone | null = null
-  for (const m of milestones(night, roster)) {
-    const here = (at.questionId !== undefined && m.questionId === at.questionId) ||
-      (at.matchId !== undefined && m.matchId === at.matchId)
-    if (here && (!best || RANK[m.kind] > RANK[best.kind])) best = m
-  }
-  return best?.text ?? null
+export function milestonesAt(night: Night, roster: Roster, at: { questionId?: string; matchId?: string }): Milestone[] {
+  return milestones(night, roster)
+    .filter((m) => (at.questionId !== undefined && m.questionId === at.questionId) || (at.matchId !== undefined && m.matchId === at.matchId))
+    .sort((a, b) => RANK[b.kind] - RANK[a.kind])
+}
+
+export function milestoneFor(night: Night, roster: Roster, at: { questionId?: string; matchId?: string }): string | null {
+  return milestonesAt(night, roster, at)[0]?.text ?? null
 }
 
 function currentOrder(roster: Roster): { key: ScoreKey; score: number }[] {

@@ -3121,10 +3121,15 @@ none of it, and a known player reconnecting is not a join.
 **The milestone is a murmur, the recap is the encore.** A milestone (`.board__milestone`)
 is one line in the stakes corner, under the chip, for the question or match
 it belongs to; it never enters the middle band and never covers the hero. It
-waits for a choice or closest reveal to finish playing, as the standings do. "New leader"
-is called when the sole top above zero changes hands, whatever moved it, a miss below
-included, and not again while that player keeps it. With nobody above zero there is no
-leader and no call, as the standings place nobody.
+waits for a choice or closest reveal to finish playing, as the standings do. The
+lead is a standings fact, so its call lives on the rail, not the stage
+(`Wall.newTop`): when the sole top above zero changes hands, whatever moved
+it, a miss below included, the brass moves to the new top row and a small
+brass tag "New leader" (`.row__tag`) stamps onto that row's top-left corner,
+over its border, once the row has finished its climb. It stays for the
+question or match, as a milestone does, then fades. It is not called again
+while that player keeps the lead, and with nobody above zero there is no
+leader, no tag and no brass, as the standings place nobody.
 
 **The finale is a podium.** The server stamps the spend (`setlist.spentAt`),
 and every surface reads the ceremony's step from that stamp on its own synced
@@ -3847,7 +3852,8 @@ disagree, the code is what gets renamed.
   second the board keeps it.
 - **night / fact / milestone / recap card** — the night is the ledger of what
   happened since the room was last cleared; a fact is one entry in it; a
-  milestone is the one-line recognition shown mid-night ("New leader: Dee");
+  milestone is the one-line recognition shown mid-night ("First correct: Dee"),
+  and the new leader's call is its tag on the standings rail;
   a recap card is one finale card (title, name, detail). A milestone's "leader"
   is the top of the standings, not `order[0]`, and only appears in its copy.
 - **game / quiz** — a game is anything in the host's Games drawer: the quiz or a

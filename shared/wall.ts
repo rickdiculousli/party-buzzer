@@ -1,5 +1,5 @@
 import { isPenalty } from './protocol.ts'
-import { milestoneFor, ordinal, setlistSpent } from './recap.ts'
+import { milestonesAt, ordinal, setlistSpent } from './recap.ts'
 import { allPicked, choiceTimes, LETTERS, pickers } from './choice.ts'
 import { allGuessed, closestTimes, formatNumber, lineScale, placeOn } from './closest.ts'
 import { closestOff, placed, revealHeldAt, scoreKey, sharedPlace } from './scoring.ts'
@@ -155,6 +155,7 @@ export type Wall = {
   title: TitleCard | null
   scores: ScoresWall | null
   milestone: string | null
+  newTop: ScoreKey | null
   reveal: RevealWall | null
   countdown: { until: number; early: boolean } | null
   takeover: string | null
@@ -536,6 +537,7 @@ export function wallOf(state: State, local: Local): Wall {
       title: titleFor(state, m),
       scores: null,
       milestone: null,
+      newTop: null,
       reveal: null,
       countdown: null,
       takeover: null,
@@ -552,6 +554,12 @@ export function wallOf(state: State, local: Local): Wall {
   const full = middleOf(state, m)
   const middle = !full || (scoreless && ('prompt' in full || 'next' in full)) ? {} : full
   const called = calledAt(m, local)
+  const here = state.night && m !== 'idle:finale' && !local.revealing
+    ? milestonesAt(state.night, state, {
+        questionId: r.questionId || undefined,
+        matchId: state.minigame?.phase === 'results' ? state.minigame.matchId : undefined,
+      })
+    : []
 
   const wall = {
     moment: m,
@@ -573,13 +581,8 @@ export function wallOf(state: State, local: Local): Wall {
     arrival: null,
     title: null,
     scores: null,
-    milestone:
-      state.night && m !== 'idle:finale' && !local.revealing
-        ? milestoneFor(state.night, state, {
-            questionId: r.questionId || undefined,
-            matchId: state.minigame?.phase === 'results' ? state.minigame.matchId : undefined,
-          })
-        : null,
+    milestone: here.find((x) => x.kind !== 'leader')?.text ?? null,
+    newTop: here.find((x) => x.kind === 'leader')?.key ?? null,
     countdown: countdownOf(state, m, local),
     takeover: full && 'hero' in full && full.hero.tone === 'answering' && r.order.length > 0 ? r.attemptId : null,
     chip: chipOf(state, m, local),
@@ -1053,6 +1056,7 @@ function scoresWallOf(state: State, local: Local): Wall {
     title: null,
     scores: scoresOf(state),
     milestone: null,
+    newTop: null,
     countdown: null,
     takeover: null,
     bill: null,
