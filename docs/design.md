@@ -2184,7 +2184,7 @@ waits until the card that changed it has turned face up.
 Hands turn one seat at a time with the winner last (a runout's hands are
 up before the river); the line is blank until the call. Then the
 winner's name lands in the call slot with the hand and amount on the line
-and a brass lamp at each winner's seat, a tight pool brightest at its centre that reads as one lit seat; a winner of a side pot only has a weaker pool than the main winner. Once the name has landed, the
+and a gold lamp (`--lamp-gold`) at each winner's seat, a tight pool brightest at its centre that reads as one lit seat; a winner of a side pot only has a weaker pool than the main winner. Once the name has landed, the
 winner's two hole cards slide in from the seat and lie beside the board row
 at the board cards' size, a third of a card from it, so the seven cards read
 as one hand: left of the row for a winner on the left half or the axis, right

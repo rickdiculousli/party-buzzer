@@ -151,7 +151,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const layout = seats.map((seat) => `${seat.busted}${seat.place}`).join()
   const spots = useMemo(() => seatPlaces(seats).map((p) => ({ ...p, x: p.x * w, y: p.y * h })), [layout, w, h])
   const callWinners = called && poker ? handCall(poker) : null
-  const travel = callWinners ? callLeaders(poker!, callWinners).map((winner) => winner.player).filter((id) => poker!.seats.find((seat) => seat.player === id)?.cards) : []
+  const travel = callWinners && poker!.phase !== 'muck' ? callLeaders(poker!, callWinners).map((winner) => winner.player).filter((id) => poker!.seats.find((seat) => seat.player === id)?.cards) : []
   const seatX = (id: PlayerId) => seatPlaces(poker!.seats)[poker!.seats.findIndex((seat) => seat.player === id)].x
   const travels = travel.length === 1 ? (seatX(travel[0]) > ELLIPSE.cx + 0.01 ? ['', travel[0]] : travel)
     : travel.length === 2 ? [...travel].sort((a, b) => seatX(a) - seatX(b)) : []
@@ -166,7 +166,6 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     return { x: centre.x + (side ? 1 : -1) * (edge + out * step * cardW), y: centre.y + lie(cardW * 0.04, poker?.handNo ?? 0, 'cy', side, k), rot: lie(2, poker?.handNo ?? 0, 'cr', side, k) }
   }
   const wonByFolds = called && !!poker?.board.length && poker.phase === 'muck'
-  const callX = wonByFolds ? (board(0).x + board(poker!.board.length - 1).x) / 2 : centre.x
   const lastOpen = useRef(-1)
   const callSeen = useRef<{ hand: number; at: number | null }>({ hand: -1, at: null })
   if (poker && !called) lastOpen.current = poker.handNo
@@ -489,6 +488,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     if (final) setFinalists({ hand: poker!.handNo, players: poker!.seats.filter((seat) => !seat.busted).map((seat) => seat.player) })
   }, [final, poker?.handNo])
   const hero = heroes[0]
+  const callX = wonByFolds ? (board(0).x + board(poker!.board.length - 1).x) / 2 : centre.x
   useEffect(() => {
     if (!hero || hero.kind === 'headsup') return
     const timer = setTimeout(() => setHeroes((all) => all.filter((other) => other.key !== hero.key)), hero.ms)
@@ -793,7 +793,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         </div>
       })}
 
-      <div class="poker-centre" style={{ transform: `translate(${callX}px, ${centre.y - cardW * BAND.call}px) translate(-50%, -50%)` }}>
+      <div class="poker-centre" style={{ transform: `translate(${hero ? centre.x : callX}px, ${centre.y - cardW * BAND.call}px) translate(-50%, -50%)` }}>
         {hero ? <p key={hero.key} class={`poker-hero poker-hero--${hero.kind} ${heroLeaves ? 'fx-fade fx-fade--out' : 'fx-hero-slam-glow'}`} style={hero.delay && !heroLeaves ? { animationDelay: `${hero.delay}ms`, animationFillMode: 'backwards' } : undefined}
           onAnimationEnd={heroLeaves ? () => setHeroes((all) => all.filter((other) => other.key !== hero.key)) : undefined}>{hero.text}</p> : called && call ? <p key={`call-${poker.handNo}`} class={`poker-hero poker-hero--call fx-hero-slam-glow ${top.length > 1 ? 'poker-hero--shared' : ''}`}>
           {top.map((winner, k) => <span key={winner.player}>{k > 0 && <i>&amp;</i>}<b style={{ color: colorForPlayer(state, winner.player) }}>{nameOf(winner.player)}</b></span>)}
