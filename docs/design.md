@@ -294,7 +294,7 @@ it probably doesn't have one.
 | Token | Size | Use |
 |---|---|---|
 | `--t-hero` | `clamp(4rem, 15vw, 14rem)` | Board only. The name, the prompt, the welcome sign (bounded by the wall's width so it stays on one line). |
-| `--t-mega` | `clamp(2.5rem, 7vw, 6rem)` | Board titles: the lobby and introduction title, the next-question value, a recap name. |
+| `--t-mega` | `clamp(2.5rem, 7vw, 6rem)` | Board titles: the lobby and introduction title, the next-question value. |
 | `--t-xl` | `clamp(1.75rem, 3.4vw, 3rem)` | Board sentences: the question (1.25× on a choice or closest wall), the choice cells, the lobby and welcome lines, the stamp, the milestone; the answer at 0.8×. |
 | `--t-lg` | `1.5rem` | Section heads, host major buttons. |
 | `--t-md` | `1rem` | Body. |
@@ -3175,9 +3175,9 @@ confetti, under a brass line that says what they are ("Winner of the night",
 sweeping, and a board that loads mid-ceremony plays no cue for a step it did
 not watch. A tie for first shrinks the name so every winner fits the wall.
 About 2.5 s after the name appears, a recap band
-(`.board__recap`) hangs under it, a clear gap below the name and each card's
-title tight over its own name, so a card's title never reads as a caption of
-the winner, and cycles the night's recap cards, one every
+(`.board__recap`) hangs under it, a clear gap below the name, each card a
+small panel with its title tight over its own name at `--t-xl`, so a card never
+reads as a caption of the winner or its points as the winner's total, and cycles the night's recap cards, one every
 4 s, each rising in. Cards are only positive or neutral facts (no slowest, no
 most wrong): a recap that embarrasses a guest is not a keepsake. The sidebar stays off-screen until the winner is up, and
 the phone's dial is blank until then, so the standings never call a place first,

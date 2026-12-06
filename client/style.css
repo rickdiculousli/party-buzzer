@@ -508,7 +508,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   max-width: 90vw;
   text-align: center;
 }
-.board__recap-card { display: grid; gap: var(--s1); justify-items: center; }
+.board__recap-card { display: grid; gap: var(--s1); justify-items: center; padding: var(--s3) var(--s6); border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--panel); }
 .board__recap-card p { margin: 0; }
 .board__recap-title {
   font-size: var(--t-lg);
@@ -517,8 +517,8 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   color: var(--chalk);
   opacity: 0.7;
 }
-.board__recap-name { font-family: var(--display); font-weight: 800; font-size: var(--t-mega); line-height: 0.95; color: var(--chalk); }
-.board__recap-detail { color: var(--chalk); opacity: 0.85; font-size: var(--t-xl); }
+.board__recap-name { font-family: var(--display); font-weight: 800; font-size: var(--t-xl); line-height: 0.95; color: var(--chalk); }
+.board__recap-detail { color: var(--chalk); opacity: 0.85; font-size: var(--t-lg); }
 
 .board__cannons {
   position: absolute;
