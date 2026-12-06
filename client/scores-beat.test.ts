@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { SCORES_SCHEDULE, scoresLead, scoresStart, scoresStep } from '../shared/wall.ts'
-import { BEAT, countInto, countOrder, countSlot, leaveDelay, reached, slideMs } from './scores-beat.ts'
+import { BEAT, countInto, countOrder, countSlot, leaveDelay, reached, rowLight, slideMs } from './scores-beat.ts'
 
 const paying = (gainers: number, still = false) => ({ gains: Object.fromEntries(Array.from({ length: gainers }, (_, i) => [`p${i}`, 100])), still })
 
@@ -76,4 +76,15 @@ test('a board that joins during the count takes up each row where the wall has i
     assert.ok(slots[1]!.delay < 0 && slots[1]!.delay + ms > 0, 'the second is mid-count')
     assert.equal(slots[2]!.delay, 2 * ms - 700, 'the third waits only what is left of its turn')
   }
+})
+
+test('a match winner\'s row lights first, the top row lights and takes the beam from the climb, and no beam falls on a row at zero', () => {
+  assert.deepEqual(rowLight('a', true, true, [], false), { lit: true, brass: true, aim: true }, 'a quiz block lights its top row')
+  assert.deepEqual(rowLight('a', false, true, [], false), { lit: false, brass: false, aim: false }, 'a top row at zero takes no light and no beam')
+  assert.deepEqual(rowLight('b', true, false, [], false), { lit: true, brass: true, aim: false }, 'a tied top shares the face, the beam stays on the first')
+  assert.deepEqual(rowLight('a', true, true, ['c'], false), { lit: false, brass: false, aim: false }, 'the leader waits while the winner is lit')
+  assert.deepEqual(rowLight('c', false, true, ['c'], false), { lit: true, brass: false, aim: false }, 'a winner is lit, the beam is on the whole table')
+  assert.deepEqual(rowLight('d', false, false, ['c', 'd'], false), { lit: true, brass: false, aim: false }, 'winners light together')
+  assert.deepEqual(rowLight('a', true, true, ['c'], true), { lit: true, brass: true, aim: true }, 'from the climb the light is on the top row')
+  assert.deepEqual(rowLight('c', false, false, ['c'], true), { lit: false, brass: false, aim: false })
 })

@@ -1316,16 +1316,21 @@ one right edge.
 
 | Step | What shows |
 |---|---|
-| `rows` | "After Tug of war" small over the standings as they stood before the block; rows rise in top to bottom |
+| `rows` | "After Tug of war" small over the standings as they stood before the block; rows rise in top to bottom. After a match the first rows lit are the match winner's (several winners light together), so the result the room just saw lands on its rows before any gain counts; the leader's row lights at the climb |
 | `count` | One row at a time, from the lowest final score up, so the row that ends highest counts last and the eye is on it when the climb starts: its chip pops ("+700" brass, a loss tally) and its score counts up; its name and score are full chalk while it counts, and a counted row keeps a brass tint until the step ends. Each row counts for at least 0.3 s (`countSlotMs`), so the step lasts as long as its gainers need |
 | `climb` | Rows slide to their new places, the one landing highest landing last; a row wears its new place from the start of the climb, so the row travelling up already says "1st", and shows ▲n or ▼n as it lands; `climb` plays once. From the climb on only the chip marks a gain, so the top is the one lit plate. From the start of the climb the light is on the row that ends on top and rides up with it, so the eye travels with the riser; the row it overtakes gives up its brass as the climb starts. Only the row that ends on top lifts as it travels; every other row slides flat, so two columns never show two lifted plates at once. A block that changed no row's position skips this step (`still` on the beat) |
-| `call` | One call directly above the top row. The light swings to the call's place first and the call hits as it lands (`BEAT.swing`). A new sole leader: "New leader" over the name at hero scale in its colour, under the gold light, with a small confetti burst and `leader`. A tie at the top: "Tied at the top" over the names, gold, `leader` only when the tie is new. A climb of two or more ("Cy climbs to 2nd") or the plain state ("Ada leads by 400") is one `--t-xl` line under the show light, no cue. In a call, the names carry the colour and the joining words ("&", "climbs to 2nd") stand at 60%; a match winner's "won the match" is full chalk, because that line is the whole call. The gain chips of rows the call does not name dim |
+| `call` | One call directly above the top row. The call rises in as the light swings to it, so the beam never lands on empty wall, and the call hits (the name's slam, its cue and confetti) as it lands (`BEAT.swing`). A new sole leader: "New leader" over the name at hero scale in its colour, under the gold light, with a small confetti burst and `leader`. A tie at the top: "Tied at the top" over the names, gold, `leader` only when the tie is new. A climb of two or more ("Cy climbs to 2nd") or the plain state ("Ada leads by 400") is one `--t-xl` line under the show light, no cue. In a call, the names carry the colour and the joining words ("&", "climbs to 2nd") stand at 60%; a match winner's "won the match" is full chalk, because that line is the whole call. The gain chips of rows the call does not name dim |
 
 **Light** (§1, "The light lands on its object"). The beat marks its object for
-the rig (`data-rig-target`, §4 "The rig"): the top row until the call, then
-the call, so the beams end on whatever occupies the band under them and never
+the rig (`data-rig-target`, §4 "The rig"): after a match the whole table until
+the climb (a beam on a lower row ends on the rows above it, so it would read
+as theirs), otherwise the top row, then the call. The top row takes the beam only while it
+leads with a score above zero, so a wall where nobody is above zero has no beam
+and no brass. The beams end on whatever occupies the band under them and never
 on the empty band. A row's name and score are full chalk (`is-lit`) only on
-the top row before the call (every row tied at the top, and they share one lit face), on a row while its
+the match winner's rows until the climb, on the top row before the call (every
+row tied at the top, and they share one lit face; after a match, from the
+climb), on a row while its
 score counts, and on the rows the call names; every other row's stand at 60% (`--beat-unlit`). A row the call does not name is quiet and carries no frame; under a match winner's call the leader's row stays lit as the top, so a lit plate always means the lead, and the winner's row carries its name in the winner's colour, the same word in the same colour as in the call. The row that climbs to the top travels above every other row, and the call's small line stands over its confetti. The call
 takes the gold light as a soft bloom behind its words, with no panel edge, and
 "After Tug of war" fades as a leader or tie call lands directly under it.

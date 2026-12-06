@@ -6,7 +6,7 @@ import { few } from '../shared/recap.ts'
 import { ordinal, rankClass } from './ui.ts'
 import { Burst, CountUp, reduced, useFlip } from './fx.tsx'
 import { play } from './sound.ts'
-import { BEAT, countInto, countOrder, countSlot, leaveDelay, moveMark, reached, signed, slideMs } from './scores-beat.ts'
+import { BEAT, countInto, countOrder, countSlot, leaveDelay, moveMark, reached, rowLight, signed, slideMs } from './scores-beat.ts'
 
 export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, still = false }: {
   scores: ScoresWall
@@ -59,12 +59,12 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
       <p class="beat__title">{scores.title}</p>
       <div class="beat__call" data-review-id="board:beat-call">
         {called && (
-          <div class="beat__aim" data-rig-target style={swung ? undefined : { visibility: 'hidden' }}>
-            <Call key={swung ? 'hit' : 'wait'} call={call} rows={scores.rows} colorOf={colorOf} landed={!heard} />
+          <div class="beat__aim" data-rig-target>
+            <Call call={call} rows={scores.rows} colorOf={colorOf} landed={!heard} hit={swung} />
           </div>
         )}
       </div>
-      <ol class="beat__rows" ref={list}>
+      <ol class="beat__rows" ref={list} data-rig-target={!called && !climbed && scores.winners.length ? '' : undefined}>
         {rows.map((r, i) => {
           const leads = r.placeAfter === 1 && r.after > 0
           const lit = named ? named.includes(r.key) || (call.kind === 'result' && leads) : leads
@@ -76,7 +76,8 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
               called={called}
               lit={lit}
               quiet={called && !lit && rows.some((x) => (named ? named.includes(x.key) : x.placeAfter === 1 && x.after > 0))}
-              aim={!called && i === 0}
+              first={i === 0}
+              winners={scores.winners}
               count={step === 'count' && r.gain !== 0 ? countSlot(gainers.length, gainers.indexOf(r), into) : null}
               climbed={climbed}
               slide={slideMs(rows.length, i)}
@@ -102,13 +103,14 @@ export function useAfter(ms: number, on: boolean, cut = true): boolean {
   return on && (done || ms <= 0 || (cut && reduced()))
 }
 
-function BeatRow({ r, color, called, lit, quiet, aim, count, climbed, slide, slides, joined: late, arrive, leave }: {
+function BeatRow({ r, color, called, lit, quiet, first, winners, count, climbed, slide, slides, joined: late, arrive, leave }: {
   r: ScoresRow
   color: string
   called: boolean
   lit: boolean
   quiet: boolean
-  aim: boolean
+  first: boolean
+  winners: string[]
   count: { delay: number; ms: number } | null
   climbed: boolean
   slide: number
@@ -127,14 +129,15 @@ function BeatRow({ r, color, called, lit, quiet, aim, count, climbed, slide, sli
   const place = (climbed ? r.placeAfter : r.placeBefore) ?? undefined
   const score = climbed ? r.after : r.before
   const top = place === 1 && score > 0
+  const early = rowLight(r.key, top, first, winners, climbed)
   return (
     <li
       data-key={r.key}
       data-score={score}
       data-review-id={`board:beat:${r.key}`}
-      data-rig-target={aim ? '' : undefined}
+      data-rig-target={!called && early.aim ? '' : undefined}
       onAnimationEnd={(e) => { if (e.target === e.currentTarget && e.animationName === 'fx-rise') setRisen(true) }}
-      class={`row beat__row${(called ? lit : top) || (counting && !settled) ? ' is-lit' : ''}${rising ? ' fx-rise' : ''}${leave !== null ? ' is-leaving' : ''}${quiet ? ' is-quiet' : ''}${chip && r.gain > 0 ? ' is-gain' : ''}${top ? ' is-top' : ''}`}
+      class={`row beat__row${(called ? lit : early.lit) || (counting && !settled) ? ' is-lit' : ''}${rising ? ' fx-rise' : ''}${leave !== null ? ' is-leaving' : ''}${quiet ? ' is-quiet' : ''}${chip && r.gain > 0 ? ' is-gain' : ''}${(called ? top : early.brass) ? ' is-top' : ''}`}
       style={{
         '--id': color,
         '--rank-slide-dur': `${slide}ms`,
@@ -176,16 +179,16 @@ function Names({ names, keys, rows, colorOf }: { names: string[]; keys: string[]
   )
 }
 
-function Call({ call, rows, colorOf, landed }: { call: ScoresCall; rows: ScoresRow[]; colorOf: (row: ScoresRow) => string; landed: boolean }) {
+function Call({ call, rows, colorOf, landed, hit }: { call: ScoresCall; rows: ScoresRow[]; colorOf: (row: ScoresRow) => string; landed: boolean; hit: boolean }) {
   const rise = landed ? '' : ' fx-rise'
   if (call.kind === 'leader' || call.kind === 'tie') {
     const text = call.kind === 'leader' ? call.names[0]! : few(call.names)
     return (
       <div class="beat__crown">
         <p class={`beat__eyebrow${rise}`}>{call.kind === 'leader' ? 'New leader' : 'Tied at the top'}</p>
-        <p class="board__hero board__hero--toned beat__hero" style={{ '--len': text.length }}>
+        <p key={hit ? 'hit' : 'wait'} class="board__hero board__hero--toned beat__hero" style={{ '--len': text.length, visibility: hit ? undefined : 'hidden' }}>
           <span class="board__hero-tone"><Names names={call.names} keys={call.keys} rows={rows} colorOf={colorOf} /></span>
-          {call.kind === 'leader' && !landed && <Burst kind="confetti" count={26} from="top" />}
+          {call.kind === 'leader' && !landed && hit && <Burst kind="confetti" count={26} from="top" />}
         </p>
       </div>
     )
