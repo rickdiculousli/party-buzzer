@@ -185,6 +185,7 @@ function useAim(rig: RefObject<HTMLElement>) {
         return rest(box(subject), header(board, [subject], at), at)
       }
       el.removeAttribute('data-gather')
+      el.removeAttribute('data-pool')
       const fx = fixture()
       const aim = aimOf(at.width, at.height, box(l), box(r), headlines(board, [l, r], at), fx)
       if (!aim) return el.removeAttribute('data-aim')
@@ -222,6 +223,13 @@ function useAim(rig: RefObject<HTMLElement>) {
     const rest = (b: Box | null, top: Box[], at: DOMRect) => {
       const cs = getComputedStyle(el)
       const fx = fixture()
+      const pool = b && aimOf(at.width, at.height, b, null, [], fx)?.pool
+      if (pool) {
+        el.style.setProperty('--rig-px', `${pool.x.toFixed(1)}px`)
+        el.style.setProperty('--rig-pb', `${pool.bottom.toFixed(1)}px`)
+        el.style.setProperty('--rig-pool-sx', pool.sx.toFixed(4))
+        el.setAttribute('data-pool', '')
+      } else el.removeAttribute('data-pool')
       const aims = { l: Math.atan2((0.5 - fx.l) * at.width, 0.58 * at.height), r: Math.atan2((fx.r - 0.5) * at.width, 0.58 * at.height) }
       const splay = (parseFloat(cs.getPropertyValue('--rig-splay')) * Math.PI) / 180
       const spread = parseFloat(cs.getPropertyValue('--rig-spread'))

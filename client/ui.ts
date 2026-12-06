@@ -88,15 +88,6 @@ export function colorForPlayer(state: State, playerId: string): string {
   return team?.color ?? (player ? hueColor(player.hue) : 'var(--dim)')
 }
 
-export function lockedNames(state: State): string[] {
-  return state.round.lockedOut.map(
-    (k) =>
-      state.teams.find((t) => t.id === k)?.name ??
-      state.players.find((p) => p.id === k)?.name ??
-      '?',
-  )
-}
-
 export function packLabel(state: State, pack: string): string {
   const cost = state.packCost[pack]
   if (cost === undefined) return pack

@@ -163,6 +163,31 @@ export function makeReviewScenarios(): ReviewScenario[] {
   rebound.round.armedAt = NOW - 100
   delete rebound.round.held
 
+  const asTeams = (state: State) => {
+    state.grouping = 'teams'
+    state.teams = [{ id: 'red', name: 'Red', color: 'var(--id-2)' }, { id: 'blue', name: 'Blue', color: 'var(--id-3)' }]
+    for (const p of state.players) p.teamId = p.id === 'bo' ? 'blue' : 'red'
+    state.scores = { red: 600, blue: 400 }
+    if (state.round.lockedOut.length) state.round.lockedOut = ['red']
+    return state
+  }
+  const teamsMiss = asTeams(structuredClone(wrong))
+  const teamsLockout = asTeams(structuredClone(rebound))
+
+  const newLeader = structuredClone(correct)
+  newLeader.round.order = [{ playerId: 'bo', name: 'Bo', at: NOW - 300, deltaMs: 0 }]
+  newLeader.round.spoken = { name: 'Bo', transcript: 'the Pacific Ocean', hit: true }
+  newLeader.round.award = { name: 'Bo', playerId: 'bo', points: 400 }
+  newLeader.scores = { ada: 600, bo: 800, cy: 200 }
+  newLeader.night = {
+    facts: [
+      { kind: 'verdict', at: NOW - 60_000, questionId: 'review-earlier', playerId: 'ada', key: 'ada', name: 'Ada', points: 400, hit: true, source: 'buzz' },
+      { kind: 'standings', at: NOW - 60_000, questionId: 'review-earlier', order: [{ key: 'ada', score: 600 }, { key: 'bo', score: 400 }, { key: 'cy', score: 200 }] },
+      { kind: 'verdict', at: NOW - 1_000, questionId: 'review-question', playerId: 'bo', key: 'bo', name: 'Bo', points: 400, hit: true, source: 'buzz' },
+      { kind: 'standings', at: NOW - 1_000, questionId: 'review-question', order: [{ key: 'bo', score: 800 }, { key: 'ada', score: 600 }, { key: 'cy', score: 200 }] },
+    ],
+  }
+
   const deadArmed = base()
   deadArmed.round = {
     questionId: 'review-dead', attemptId: 'review-dead', value: 400, phase: 'IDLE',
@@ -995,6 +1020,9 @@ export function makeReviewScenarios(): ReviewScenario[] {
     build('wrong-hold', 'Wrong answer hold', wrong, at({ settled: true })),
     build('rebound', 'Rebound with lockout', rebound, at({ open: true })),
     { ...build('rebound-reactions', 'Rebound with lockout, eight reactions', rebound, at({ open: true })), reactions: reacting(8), practiceNow: PULSE_NOW },
+    build('teams-miss', 'Teams, Red misses', teamsMiss, at({ settled: true })),
+    build('teams-lockout', 'Teams rebound, Red out', teamsLockout, at({ open: true })),
+    build('new-leader', 'Correct award, Bo takes the lead', newLeader, at()),
     build('dead-armed', 'Time up with no buzz, no answer shown', deadArmed, at({ retired: true })),
     build('dead-armed-answer', 'Time up with no buzz, the answer shown', deadArmedAnswer, at({ retired: true })),
     build('dead-read', 'A read question dies, no answer shown', deadRead, at({ retired: true })),

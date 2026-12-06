@@ -254,7 +254,7 @@
   .rig[data-aim] > .rig__key {
     transform: translate(calc(var(--rig-px) - 50cqw), calc(var(--rig-py) - 50cqh)) scale(var(--rig-pool-sx), var(--rig-pool-sy));
   }
-  .rig[data-aim] > .rig__floor {
+  .rig:is([data-aim], [data-pool]) > .rig__floor {
     inset: -100cqh -50cqw;
     background: radial-gradient(ellipse 48cqw 11cqh at 50% 50%, var(--rig-floor), transparent 75%);
     translate: calc(var(--rig-px) - 50cqw) calc(var(--rig-pb) - 50cqh);
@@ -270,7 +270,7 @@
   }
   .rig[data-aim] > .rig__key,
   .rig[data-aim] .rig__beam { transition: transform calc(var(--rig-settle-dur) * 0.35) var(--ease); }
-  .rig[data-aim] > .rig__floor { transition: translate calc(var(--rig-settle-dur) * 0.35) var(--ease), scale calc(var(--rig-settle-dur) * 0.35) var(--ease); }
+  .rig:is([data-aim], [data-pool]) > .rig__floor { transition: translate calc(var(--rig-settle-dur) * 0.35) var(--ease), scale calc(var(--rig-settle-dur) * 0.35) var(--ease); }
   .board[data-beams='split'] > .rig[data-aim] > .rig__floor { inset: 0; translate: none; scale: none; }
   .board[data-beams='split'] > .rig[data-aim='l'] > .rig__floor { background: var(--rig-floor-l); }
   .board[data-beams='split'] > .rig[data-aim='r'] > .rig__floor { background: var(--rig-floor-r); }

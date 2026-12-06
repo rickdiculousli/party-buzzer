@@ -452,7 +452,8 @@ whenever the mark or the header text changes (`inLight` in `client/rig.ts`),
 and a side that changes fades over `--rig-settle-dur`. The same rule holds
 for unaimed shafts whose board has a subject the light is for: the plain hero
 and the bill's marquee carry `data-rig-subject`, which asks for the gather
-only (no aim, face, pool or ink), and the header test runs along the unaimed
+and the floor pool under the subject's bottom edge (no aim, face or ink:
+§1, “the pool sits under it”), and the header test runs along the unaimed
 shafts as they stand (`restOf`). A board with no subject, like the house
 state, keeps its shafts as they are. The key
 pool centres on the object and sizes to it, never smaller than about a quarter
@@ -2434,8 +2435,11 @@ screen's full height: the equal outer bands pin a middle lane one hero line
 tall at the exact centre whatever mounts above or below, and each outer band
 grows away from it. The band above holds three lanes (what was said, the
 stamp, the answer), each held open while another is up, so one arriving never
-pushes another along. Lockout chips are status and sit at the stage's foot, so
-a rebound's chips never move the timeline.
+pushes another along. Who is out is status and stands with the stake, top
+right: one line in the strip line's type under the stakes chip, at the chip's
+step-down (opacity 0.8), not full chalk ("Ada out", "Red, Blue out", `Wall.out`), so a rebound's lockouts never move the
+timeline and leave the foot to reactions. It goes with the stake at the call,
+and a duel never shows it, since its pair or its strip's cast marks who is out.
 
 States, in priority order:
 
@@ -2465,9 +2469,10 @@ Its glow rides an inner element keyed on the tone, so a verdict arrives already
 lit in brass or tally instead of the old glow cooling in the wrong colour. The
 arrival is the takeover described in section 4; the plate under the name stays
 in the leader's colour through an award and goes out on a miss. In teams the
-name wears an eyebrow, the team's name at `--t-xl` in the team's colour
-(`.board__hero-team`), hung above it without adding height to the middle lane;
-the band above sits that much higher while it is up.
+name wears an eyebrow, the team's name at `--t-xl` in dim chalk caps after a
+small square pip in the team's colour (`.board__hero-team`), never the team
+colour or the miss red as text, hung above it without adding height to the
+middle lane; the band above sits that much higher while it is up.
 
 **Verdicts are told by the light as well as the stamp.** An award turns the rig
 gold, throws stars off the stamp and one light volley of confetti from the
@@ -2513,6 +2518,16 @@ act from a hand-built object and its own `colorOf`. The wall's middle word
   bill without one hangs under the chip, and a milestone hangs under the
   bill. On a board under 50rem tall with the band above in use, the rows
   drop and the title stays.
+- **The corner clears at the call.** Once an act is called (an award with its
+  stamp, a dead call, a choice or closest reveal's call once it lands, a
+  duel's win or both missed) the top right is empty: no strip and no stakes
+  chip, since the stamp states the gain and a stake beside a dead question
+  invites a wrong link (`calledAt` in `shared/wall.ts`). The strip, the chip
+  (a picture reveal's too) and the out line under it fade out
+  (`fx-fade--out`) as the call lands, a cut under reduced motion, and a
+  milestone new at the call rises in only once they have gone; one already
+  up stays. A miss with a rebound to come
+  is not a call and keeps the stake.
 - The **bill marquee** (`.bill--marquee`) is the middle lane, which then
   sizes to its content with the outer bands at 0.8 to 1.2, as it does for a
   call: the title at
@@ -2557,22 +2572,30 @@ opening to ending, each step with one subject:
   light, Duel at hero size, the stake stamped, and a line saying how the
   room picks ("Vote on your phone: who plays?", "Tap I'm in on your phone",
   "The host picks two").
-- Nominating: the bill steps up to a quiet strip, the wall takes the
-  `standby` light (faint steep shafts, so no beam glows between the rows or
-  pools under the list), and the **nominations** take the middle, centred on the wall's height, a ranked list at room scale in the standings' row vocabulary,
-  each row edged in its player's colour, two columns from four names. Only
-  names with a vote or an "In" are listed. The leading pair is the brightest
-  thing in the list: each leading row keeps its colour edge and sets its name
-  in chalk on a brass-lit face with brass vote dots, while the other rows'
-  names and dots step down to `--dim`; with no leading pair every row is full
-  chalk. The names lit as leading come from
-  `willSeat`, the host desk's prediction of what the close will seat, never
-  simply the top two; in teams each side nominates in its own equal column,
-  empty or not, because the seat takes the top of each.
-- Seated: the pair is the middle (`FaceOff`) and the strip keeps the title,
-  the stake and the line "Only they may buzz". A duel's strip casts the pair
-  only while no name stands in the middle (a clue, or the Both missed stamp),
-  so a frame never names the pair twice (section 1, "One fact, one home").
+- Nominating: the bill steps up to a quiet strip of title and stake, and the
+  **nominations** take the middle, centred on the wall's height, a list at
+  room scale in the standings' row vocabulary, each row edged in its player's
+  colour, two columns from four names. How the room picks ("Vote on your
+  phone: who plays?", the volunteer wording) stands directly over the list as
+  its heading, on its left edge (`Wall.nominations.line`). The list is the
+  rig's subject: it carries `data-rig-target`, so under the `standby` light
+  both beams end on it and its pool sits under it. Only names with a vote or
+  an "In" are listed. The leading pair is the brightest thing in the list:
+  each leading row keeps its colour edge and its warm fill and comes first,
+  in seat order, while the other rows follow by votes with names and dots
+  stepped down to `--dim`; with no leading pair every row is full chalk. Vote
+  dots are one colour, chalk at the row's level. The names lit as leading
+  come from `willSeat`, the host desk's prediction of what the close will
+  seat, never simply the top two; in teams each side nominates in its own
+  equal column, empty or not, because the seat takes the top of each.
+- Seated: the pair is the middle (`FaceOff`) and the strip keeps the title
+  and the stake. Who may buzz is the pair's line (`Wall.pairLine`), one
+  chalk line in the strip line's type centred under the pair ("Only they may
+  buzz", "Rebound: Rick may buzz"), placed outside the pair's box so nothing
+  moves when it comes or goes; it shows only while someone may buzz and turns
+  over (`fx-flip`) when it changes. A duel's strip casts the pair, with that
+  line, only while no name stands in the middle (a clue up), so a frame never
+  names the pair twice (section 1, "One fact, one home").
   Each name is in chalk on its
   colour's plate and glow, sized so two eight-letter names fit, with a small
   chalk "vs" that pops in once both have landed. Each name charges in from
@@ -2590,7 +2613,7 @@ opening to ending, each step with one subject:
   Open chip. The level drops to its seated value at once and only its rise is
   eased, so a beam never shows at full on a name that is held back.
 - A duellist answering is the hero under today's spot; a miss is the red miss.
-  While a bill is up the lockout chips stand down, since the middle or the
+  The out line stands down for the whole duel, since the middle or the
   strip's cast already marks who is out.
 - The rebound comes in two steps, because a miss is a call and the rebound is
   play resuming. Once the miss has had its dwell the pair returns in place:
@@ -2598,9 +2621,9 @@ opening to ending, each step with one subject:
   dust, since the pair is already seated. The misser is dim and unlit with
   their beam cut (the misser's seat drops `data-rig-target`, so the rig aims
   at the survivor alone); the survivor stands at the seated level while the
-  red clears. `REBOUND_HOLD_MS` later (`client/useReveal.ts`)
-  the survivor's beam, pool and name rise to full as on an arm, and the
-  strip's line turns over to "Rebound: Rick may buzz". The server opens the
+  red clears, with no line under the pair. `REBOUND_HOLD_MS` later
+  (`client/useReveal.ts`) the survivor's beam, pool and name rise to full as
+  on an arm, and "Rebound: Rick may buzz" turns in under the pair. The server opens the
   rebound at once: the Open chip stays lit through the hold, and a press in
   it counts and takes the stage at once, cutting the miss's dwell short. The
   phone opens first and the wall holds the call for the room: a phone has no
@@ -2612,19 +2635,24 @@ opening to ending, each step with one subject:
   As on any award, the answer line between the stamp and the hero keeps a
   clear gap to each.
 - Both missed is a dead act: a tungsten "Both missed" stamp where a dead
-  question's "Nobody got it" stands, both beams cut, `standby`, no Open chip; once
-  the answer is shown it lands under the stamp as the headline, and the stamp
-  neither moves nor changes size. It stays Both missed when the host calls time.
+  question's "Nobody got it" stands, over the pair in its slots, both names
+  dim and struck; both beams cut, `standby`, no Open chip. Once the answer is
+  shown it lands under the stamp as the headline and the pair steps up above
+  the stamp as one small struck row (`.board__pair-aside`, the dead
+  question's aside), and the stamp neither moves nor changes size. It stays
+  Both missed when the host calls time. Time running out on a seated pair is
+  the same call with "Nobody got it": the pair stays in its slots, dim, the
+  one who missed struck.
 
 **Reactions** (`.board__pills`) float over the lower band: each is a pill in
-its sender's identity colour that rises from above the lockout chips
+its sender's identity colour that rises from above the foot row
 (`fx-rise`), holds, and fades (`fx-fade--out` on its slot) under the timeline,
 at most six up, one column each, with a `+N` chip at the band's foot for the
 rest, which never take a column. The type is chip type and a half because six
 "Too slow" must fit across the wall. A pill never rests over a timeline name
 or delta: the board measures the band under the lowest readout. Where it is too
-short for a pill above the foot row (a two-row timeline on a 720p board) and no
-lockout chip is up, the pills rest in the foot row, shrinking toward the
+short for a pill above the foot row (a two-row timeline on a 720p board), the
+pills rest in the foot row, shrinking toward the
 deltas' 1.2× type and leaving the count chip's lane free; shorter still, every
 reaction counts in the chip instead. A pill keeps the lane it was born in, and
 one whose band shrinks below that lane fades early where it is. They are never stage content: the hero,
@@ -3104,10 +3132,15 @@ none of it, and a known player reconnecting is not a join.
 **The milestone is a murmur, the recap is the encore.** A milestone (`.board__milestone`)
 is one line in the stakes corner, under the chip, for the question or match
 it belongs to; it never enters the middle band and never covers the hero. It
-waits for a choice or closest reveal to finish playing, as the standings do. "New leader"
-is called when the sole top above zero changes hands, whatever moved it, a miss below
-included, and not again while that player keeps it. With nobody above zero there is no
-leader and no call, as the standings place nobody.
+waits for a choice or closest reveal to finish playing, as the standings do. The
+lead is a standings fact, so its call lives on the rail, not the stage
+(`Wall.newTop`): when the sole top above zero changes hands, whatever moved
+it, a miss below included, the brass moves to the new top row and a brass
+tag "New leader" (`.row__tag`, at the rank's size) stamps onto that row's
+top-left corner, standing mostly above its top border, once the row has finished its climb. It stays for the
+question or match, as a milestone does, then fades. It is not called again
+while that player keeps the lead, and with nobody above zero there is no
+leader, no tag and no brass, as the standings place nobody.
 
 **The finale is a podium.** The server stamps the spend (`setlist.spentAt`),
 and every surface reads the ceremony's step from that stamp on its own synced
@@ -3830,7 +3863,8 @@ disagree, the code is what gets renamed.
   second the board keeps it.
 - **night / fact / milestone / recap card** — the night is the ledger of what
   happened since the room was last cleared; a fact is one entry in it; a
-  milestone is the one-line recognition shown mid-night ("New leader: Dee");
+  milestone is the one-line recognition shown mid-night ("First correct: Dee"),
+  and the new leader's call is its tag on the standings rail;
   a recap card is one finale card (title, name, detail). A milestone's "leader"
   is the top of the standings, not `order[0]`, and only appears in its copy.
 - **game / quiz** — a game is anything in the host's Games drawer: the quiz or a

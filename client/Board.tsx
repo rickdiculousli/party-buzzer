@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { createPortal } from 'preact/compat'
-import type { RefObject } from 'preact'
+import { Fragment, type RefObject } from 'preact'
 import { useFinale, useOpen, useScores, useSocket, type SocketFixture } from './useSocket.ts'
-import { colorForPlayer, lockedNames, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
+import { colorForPlayer, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
 import { bedIntensity, markGap, onGesture, play, playSpaced, prime, setMix, startBed, stopBed } from './sound.ts'
 import { JOIN_GAP_MS, arrivals, finaleCue, joinRate, type FinaleSeen } from './board-cues.ts'
@@ -43,7 +43,12 @@ export function Hero({ name, tone, color, team }: NonNullable<Wall['hero']> & { 
       class={`board__hero board__hero--toned fx-anchor${tone === 'answering' ? '' : ` is-${tone}`}`}
       style={{ '--id': color }}
     >
-      {team && <span class="board__hero-team" data-review-id="board:hero-team" style={{ color }}>{team.name}</span>}
+      {team && (
+        <span class="board__hero-team" data-review-id="board:hero-team">
+          <span class="board__hero-pip" style={{ background: color }} aria-hidden="true" />
+          {team.name}
+        </span>
+      )}
       <span key={tone} class="board__hero-tone">
         {tone === 'penalised' ? <span class="board__hero-hit fx-shake">{name}</span> : name}
       </span>
@@ -146,22 +151,24 @@ function Cannons() {
   )
 }
 
-export function FaceOff({ pair, colorOf }: { pair: [Cast, Cast]; colorOf: (id: string) => string | undefined }) {
-  const [back] = useState(pair.some((p) => p.out))
+export function FaceOff({ pair, line, dead, colorOf }: { pair: [Cast, Cast]; line?: string | null; dead?: boolean; colorOf: (id: string) => string | undefined }) {
+  const [back] = useState(dead || pair.some((p) => p.out))
+  const firstLine = useRef(line)
   return (
-    <p class={`board__faceoff${back ? ' is-back' : ''}`} data-review-id="board:faceoff" style={{ '--len': pair[0].name.length + pair[1].name.length }}>
-      <Charger key={pair[0].id} who={pair[0]} color={colorOf(pair[0].id)} from={-1} back={back} />
+    <p class={`board__faceoff${back ? ' is-back' : ''}${dead ? ' is-dead' : ''}`} data-review-id="board:faceoff" style={{ '--len': pair[0].name.length + pair[1].name.length }}>
+      <Charger key={pair[0].id} who={pair[0]} color={colorOf(pair[0].id)} from={-1} back={back} dark={dead} />
       <span class="board__vs fx-pop">vs</span>
-      <Charger key={pair[1].id} who={pair[1]} color={colorOf(pair[1].id)} from={1} back={back} />
+      <Charger key={pair[1].id} who={pair[1]} color={colorOf(pair[1].id)} from={1} back={back} dark={dead} />
+      {line && <span key={line} class={line === firstLine.current ? 'board__pair-line fx-fade' : 'board__pair-line fx-flip'} data-review-id="board:pair-line">{line}</span>}
     </p>
   )
 }
 
-function Charger({ who, color, from, back }: { who: Cast; color?: string; from: number; back: boolean }) {
+function Charger({ who, color, from, back, dark }: { who: Cast; color?: string; from: number; back: boolean; dark?: boolean }) {
   const [landed, setLanded] = useState(false)
   const [entered] = useState(!back)
   return (
-    <span class="board__seat" data-rig-target={who.out ? undefined : from < 0 ? 'left' : 'right'}>
+    <span class="board__seat" data-rig-target={who.out || dark ? undefined : from < 0 ? 'left' : 'right'}>
       <span
         class={`board__hero board__charger fx-anchor${entered ? ' fx-slide fx-slide--charge' : ' fx-fade'}${who.out ? ' is-out' : ''}`}
         style={{ '--fx-from': from, '--id': color }}
@@ -173,6 +180,21 @@ function Charger({ who, color, from, back }: { who: Cast; color?: string; from: 
       </span>
     </span>
   )
+}
+
+function useGone<T>(now: T | null, drop: boolean) {
+  const last = useRef<T | null>(null)
+  const [, rerender] = useState(0)
+  if (drop) last.current = null
+  else if (now !== null) last.current = now
+  return {
+    shown: now ?? last.current,
+    leaving: now === null && last.current !== null,
+    gone: () => {
+      last.current = null
+      rerender((n) => n + 1)
+    },
+  }
 }
 
 function Said({ text }: { text: string }) {
@@ -241,11 +263,10 @@ function roomUnder(wall: HTMLElement): number | null {
 type Placed = { mode: 'high' | 'low'; under: number | null; cleared?: true }
 const RANK = { none: 0, low: 1, high: 2 }
 
-function Reactions({ state, reacted, rows, lockouts, now, frozen }: {
+function Reactions({ state, reacted, rows, now, frozen }: {
   state: State
   reacted: { pills: Pill[]; more: number }
   rows: number
-  lockouts: boolean
   now: number
   frozen: boolean
 }) {
@@ -258,14 +279,14 @@ function Reactions({ state, reacted, rows, lockouts, now, frozen }: {
     const measure = () => {
       const under = roomUnder(wall)
       const need = (name: string) => parseFloat(getComputedStyle(el).getPropertyValue(name))
-      const mode = under === null || under >= need('--pill-high') ? 'high' : !lockouts && under >= need('--pill-low') ? 'low' : 'none'
+      const mode = under === null || under >= need('--pill-high') ? 'high' : under >= need('--pill-low') ? 'low' : 'none'
       setRoom((r) => (r?.under === under && r.mode === mode ? r : { under, mode }))
     }
     measure()
     const watch = new ResizeObserver(measure)
     watch.observe(wall)
     return () => watch.disconnect()
-  }, [rows, lockouts])
+  }, [rows])
   const fate = useRef(new Map<number, Placed | 'count'>())
   const chipAt = useRef<number | undefined>(undefined)
   const empty = <div ref={layer} class="board__pills" />
@@ -371,10 +392,13 @@ function NomList({
 }) {
   const list = useRef<HTMLOListElement>(null)
   useFlip(list)
-  const rank = entries
-    .slice()
-    .sort((a, b) => b.votes.length - a.votes.length)
-    .map((e) => e.playerId)
+  const rank = [
+    ...(seating ?? []).filter((id) => entries.some((e) => e.playerId === id)),
+    ...entries
+      .filter((e) => !seating?.includes(e.playerId))
+      .sort((a, b) => b.votes.length - a.votes.length)
+      .map((e) => e.playerId),
+  ]
   return (
     <ol class="board__pool" ref={list}>
       {entries.map((e) => (
@@ -550,8 +574,9 @@ function Match({ state, frame, now, touches }: Omit<MinigameBoardProps, 'join'>)
   )
 }
 
-function StandingRow({ r, i, top, popped, joins }: { r: Standing; i: number; top: boolean; popped: Set<string>; joins?: Joins }) {
+function StandingRow({ r, i, top, called, popped, joins }: { r: Standing; i: number; top: boolean; called: boolean; popped: Set<string>; joins?: Joins }) {
   const d = useDelta(r.score)
+  const tag = useGone(called || null, false)
   const fresh = !!joins?.fresh(r.key)
   const enter = popped.has(r.key) ? '' : fresh ? ' fx-drop' : ' fx-pop'
   return (
@@ -564,6 +589,15 @@ function StandingRow({ r, i, top, popped, joins }: { r: Standing; i: number; top
       onAnimationEnd={(e) => { if (e.target === e.currentTarget && (e.animationName === 'fx-pop' || e.animationName === 'fx-drop')) popped.add(r.key) }}
     >
       {d.n > 0 && <span key={d.n} class={d.up ? 'row__flash' : 'row__flash is-down'} aria-hidden="true" />}
+      {tag.shown && (
+        <span
+          class={tag.leaving ? 'row__tag fx-fade fx-fade--out' : 'row__tag fx-rubber-stamp'}
+          data-review-id="board:new-leader"
+          onAnimationEnd={(e) => tag.leaving && e.target === e.currentTarget && tag.gone()}
+        >
+          New leader
+        </span>
+      )}
       <span class={rankClass(r)}>{placeLabel(r)}</span>
       <span class="row__label">{r.label}</span>
       {r.away && <span class="chip chip--away">away</span>}
@@ -573,11 +607,14 @@ function StandingRow({ r, i, top, popped, joins }: { r: Standing; i: number; top
   )
 }
 
-export function Standings({ rows, list, joins }: { rows: Standing[]; list: RefObject<HTMLOListElement>; joins?: Joins }) {
+export function Standings({ rows, list, joins, newTop }: { rows: Standing[]; list: RefObject<HTMLOListElement>; joins?: Joins; newTop?: string | null }) {
   const popped = useRef(new Set<string>())
   return (
     <ol class="stack" ref={list} style={{ '--n': rows.length }}>
-      {rows.map((r, i) => <StandingRow key={r.key} r={r} i={i} top={r.score > 0 && r.score === rows[0].score} popped={popped.current} joins={joins} />)}
+      {rows.map((r, i) => {
+        const top = r.score > 0 && r.score === rows[0].score
+        return <StandingRow key={r.key} r={r} i={i} top={top} called={top && r.key === newTop} popped={popped.current} joins={joins} />
+      })}
     </ol>
   )
 }
@@ -754,6 +791,14 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const stampedAlone = useRef<string | null>(null)
   if (state && dead && !dead.headline) stampedAlone.current = state.round.questionId
 
+  const strip = useGone(wall?.bill && !wall.bill.marquee ? wall.bill : null, !wall)
+  const stake = useGone(wall && wall.value !== null && !wall.bill?.stake && !wall.reveal ? wall.value : null, !wall)
+  const revealStake = useGone(wall && wall.value !== null && !wall.bill?.stake && wall.reveal ? { value: wall.value, reveal: wall.reveal } : null, !wall)
+  const outs = useGone(wall && wall.out.length > 0 ? wall.out.join(', ') : null, !wall)
+  const lastMilestone = useRef<string | null>(null)
+  const milestone = wall?.milestone && (wall.milestone === lastMilestone.current || (!strip.leaving && !stake.leaving && !revealStake.leaving)) ? wall.milestone : null
+  lastMilestone.current = milestone
+
   if (!state) return <main class="board"><p class="board__idle">Connecting</p></main>
   if (!wall) return <Handover side="match" id={state.minigame!.matchId} still={!!preview}><Match state={state} frame={minigameFrame} now={now} touches={minigameTouches} /></Handover>
 
@@ -763,7 +808,6 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const heroId = w.hero && (round.order.find((b) => b.name === w.hero!.name)?.playerId ?? state.players.find((p) => p.name === w.hero!.name)?.id)
   const heroColor = state.teams.find((t) => t.id === w.hero?.team?.id)?.color ?? (heroId ? colorForPlayer(state, heroId) : undefined)
   const total = state.players.length
-  const barred = lockedNames(state)
   const seating = willSeat(state)
   const setlistLabel = setlistPosition(state)
   const colorOf = (id: string) => colorForPlayer(state, id)
@@ -773,6 +817,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   }
   const late = !!dead?.headline && stampedAlone.current !== round.questionId
   const aside = !!dead?.headline && w.clue
+  const pairAside = !!dead?.headline && w.faceoff
   const revealAt = w.choices && w.call ? sooner(choiceTimes(w.choices.options.length - 1, w.call.names.length), behind.current.ms) : null
   const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby'
 
@@ -817,7 +862,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           {!audible && <span class="chip">Press any key for sound</span>}
         </div>
 
-        {w.bill && !w.bill.marquee && <Bill bill={w.bill} colorOf={colorOf} />}
+        {strip.shown && <Bill bill={strip.shown} colorOf={colorOf} leaving={strip.leaving} onGone={strip.gone} />}
 
         {w.title ? (
           <TitleCard state={state} card={w.title} live={live} still={!!preview} />
@@ -861,6 +906,16 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           ) : dead ? (
             <>
               {aside && <p class="board__question is-aside fx-fade" data-review-id="board:question">{aside.whole ?? aside.shown}</p>}
+              {pairAside && (
+                <p class="board__question is-aside board__pair-aside fx-fade" data-review-id="board:faceoff">
+                  {pairAside.map((who, i) => (
+                    <Fragment key={who.id}>
+                      {i === 1 && <span class="bill__vs">vs</span>}
+                      <span class={who.out ? 'is-out' : undefined}>{who.name}</span>
+                    </Fragment>
+                  ))}
+                </p>
+              )}
               {dead.stamp && <p key="dead" data-review-id="board:award" class="board__award fx-anchor is-none">{dead.stamp}</p>}
             </>
           ) : w.closest?.truth ? (
@@ -898,8 +953,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
             </div>
           )}
           {w.nominations && (
-            <div class="board__noms" data-review-id="board:nominations">
-              {w.nominations === 'teams' ? (
+            <div class="board__noms" data-review-id="board:nominations" data-rig-target>
+              <p class="board__noms-head">{w.nominations.line}</p>
+              {w.nominations.grouping === 'teams' ? (
                 <div class="board__sides">
                   {state.teams.map((team) => (
                     <div key={team.id} class="board__sidepool">
@@ -923,7 +979,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
             </div>
           )}
           {w.clue && !aside && <Question {...w.clue} reveal={w.reveal} now={now} />}
-          {w.faceoff && <FaceOff pair={w.faceoff} colorOf={colorOf} />}
+          {w.faceoff && !pairAside && <FaceOff pair={w.faceoff} line={w.pairLine} dead={!!dead} colorOf={colorOf} />}
           {w.prompt === 'welcome' ? (
             <p data-review-id="board:prompt" class="board__sign fx-neon">Party Buzzer</p>
           ) : w.prompt && (
@@ -947,35 +1003,43 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         </div>
         </>)}
 
-        {w.value !== null && !w.bill?.stake && (w.reveal ? (
-          <RevealStakes value={w.value} reveal={w.reveal} now={now} />
-        ) : (
-          <span class="chip board__stakes" data-review-id="board:stakes">{w.value} pts</span>
-        ))}
+        {revealStake.shown && <RevealStakes value={revealStake.shown.value} reveal={revealStake.shown.reveal} now={now} leaving={revealStake.leaving} onGone={revealStake.gone} />}
+        {stake.shown !== null && (
+          <span
+            class={stake.leaving ? 'chip board__stakes fx-fade fx-fade--out' : 'chip board__stakes'}
+            data-review-id="board:stakes"
+            onAnimationEnd={(e) => stake.leaving && e.target === e.currentTarget && stake.gone()}
+          >
+            {stake.shown} pts
+          </span>
+        )}
 
-        {w.milestone && (
-          <span key={w.milestone} class="board__milestone fx-rise" data-review-id="board:milestone">{w.milestone}</span>
+        {milestone && (
+          <span key={milestone} class="board__milestone fx-rise" data-review-id="board:milestone">{milestone}</span>
         )}
 
         {w.title && <JoinCode small={!qrBig} />}
 
-        {!w.arrival && !w.title && barred.length > 0 && !w.bill && (
-          <div class="board__barred" data-review-id="board:lockouts">
-            {barred.map((n) => (
-              <span key={n} class="chip chip--barred">{n} out</span>
-            ))}
-          </div>
+        {outs.shown !== null && (
+          <p
+            key={outs.shown}
+            class={outs.leaving ? 'board__outs fx-fade fx-fade--out' : 'board__outs fx-rise'}
+            data-review-id="board:lockouts"
+            onAnimationEnd={(e) => outs.leaving && e.target === e.currentTarget && outs.gone()}
+          >
+            {outs.shown} out
+          </p>
         )}
 
         {!w.arrival && !w.title && (
-          <Reactions state={state} reacted={reacted} rows={w.timeline ? rowsOf(round.order) : 0} lockouts={barred.length > 0 && !w.bill} now={pillNow} frozen={!!preview} />
+          <Reactions state={state} reacted={reacted} rows={w.timeline ? rowsOf(round.order) : 0} now={pillNow} frozen={!!preview} />
         )}
       </section>
 
       <aside class="board__side">
         <div class="board__standings" data-review-id="board:standings">
           <p class="eyebrow">Standings</p>
-          <Standings list={standingsList} rows={standings({ ...state, scores: scoresShown })} joins={joins} />
+          <Standings list={standingsList} rows={standings({ ...state, scores: scoresShown })} joins={joins} newTop={w.newTop} />
         </div>
 
         {!w.title && <JoinCode small={!qrBig} finale={!!w.finale} />}
