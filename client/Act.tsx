@@ -4,11 +4,13 @@ import type { Bill as BillData, Call as CallData } from '../shared/wall.ts'
 
 type ColorOf = (id: string) => string | undefined
 
-export function Bill({ bill, colorOf }: { bill: BillData; colorOf: ColorOf }) {
-  return <BillCard key={`${bill.marquee ? 'marquee' : 'strip'}:${bill.title}`} bill={bill} colorOf={colorOf} />
+type Leaving = { leaving?: boolean; onGone?: () => void }
+
+export function Bill({ bill, colorOf, leaving, onGone }: { bill: BillData; colorOf: ColorOf } & Leaving) {
+  return <BillCard key={`${bill.marquee ? 'marquee' : 'strip'}:${bill.title}`} bill={bill} colorOf={colorOf} leaving={leaving} onGone={onGone} />
 }
 
-function BillCard({ bill, colorOf }: { bill: BillData; colorOf: ColorOf }) {
+function BillCard({ bill, colorOf, leaving, onGone }: { bill: BillData; colorOf: ColorOf } & Leaving) {
   const firstLine = useRef(bill.line)
   const moved = useRef(false)
   if (bill.line !== firstLine.current) moved.current = true
@@ -36,7 +38,11 @@ function BillCard({ bill, colorOf }: { bill: BillData; colorOf: ColorOf }) {
     )
   }
   return (
-    <div class="bill fx-rise" data-review-id="board:bill">
+    <div
+      class={leaving ? 'bill fx-fade fx-fade--out' : 'bill fx-rise'}
+      data-review-id="board:bill"
+      onAnimationEnd={(e) => leaving && e.target === e.currentTarget && onGone?.()}
+    >
       <p class="bill__title">{bill.title}</p>
       {(bill.stake || cast) && (
         <p class="bill__row">

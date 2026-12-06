@@ -306,7 +306,7 @@ test('a duel win stamps the winner with the duel under gold light', () => {
   assert.deepEqual(w.call, { tone: 'won', names: [BO], stamp: '+400 · wins the duel' })
   assert.equal(w.light, 'gold')
   assert.equal(w.beams, null)
-  assert.deepEqual(w.bill, { title: 'Duel', stake: '400 pts' })
+  assert.equal(w.bill, null, 'the stamp states the gain, so the corner clears')
 
   delete s.duel
   delete s.round.buzzable
@@ -590,6 +590,36 @@ test('the phone: a question from second place, and the rebound', () => {
   assert.deepEqual([watching.label, watching.sub, watching.mood], ['Duel', 'Only they may buzz', 'waiting'], 'never Open')
   assert.equal(phoneOf('answer:locked', { ...mine, won: true, frozen: true }).label, 'Frozen')
   assert.equal(phoneOf('answer:locked', { ...mine, won: true, barred: true }).label, 'Out')
+})
+
+test('the corner clears when a question is called, and keeps the stake through a miss with a rebound to come', () => {
+  const s = room()
+  s.round = { ...s.round, questionId: 'q', attemptId: 'a1', phase: 'ARMED', armedAt: 1000, lockedOut: ['a'], award: { name: 'Ada', points: -200, penalty: true } }
+  const miss = wallOf(s, { ...LOCAL, open: true })
+  assert.equal(miss.moment, 'verdict:penalty')
+  assert.equal(miss.value, 200, 'a miss is not a call')
+
+  s.round = { ...s.round, phase: 'IDLE', lockedOut: [], order: [{ playerId: 'b', name: 'Bo', at: 1200, deltaMs: 0 }], award: { name: 'Bo', points: 200 } }
+  const award = wallOf(s, LOCAL)
+  assert.equal(award.moment, 'verdict:award')
+  assert.equal(award.value, null, 'the stamp states the gain')
+
+  s.round = { ...s.round, order: [] }
+  delete s.round.award
+  const dead = wallOf(s, { ...LOCAL, retired: true })
+  assert.equal(dead.moment, 'verdict:unanswered')
+  assert.equal(dead.value, null, 'no stake beside a dead question')
+
+  const d = duelRoom()
+  d.duel = { rule: 'vote', pool: [], seated: ['a', 'b'], missed: ['a'] }
+  d.round = { ...d.round, questionId: 'q', attemptId: 'a2', phase: 'ARMED', armedAt: 1000, buzzable: ['b'], lockedOut: ['a'], award: { name: 'Ada', points: -200, penalty: true } }
+  assert.deepEqual(wallOf(d, { ...LOCAL, open: true }).bill, { title: 'Duel', stake: '400 pts' }, 'a duel miss keeps the stake')
+  assert.deepEqual(wallOf(d, { ...LOCAL, open: true, retired: true }).bill, { title: 'Duel', stake: '400 pts' }, 'and so does its rebound')
+  d.duel.missed = ['a', 'b']
+  d.round = { ...d.round, buzzable: [], lockedOut: ['a', 'b'], award: { name: 'Bo', points: -200, penalty: true } }
+  assert.equal(wallOf(d, { ...LOCAL, open: true, retired: true }).bill, null, 'both missed')
+  d.round.phase = 'IDLE'
+  assert.equal(wallOf(d, { ...LOCAL, retired: true }).bill, null, 'both missed once time is up')
 })
 
 test('a correct answerer sees the actual award before the next question', () => {
@@ -1010,7 +1040,8 @@ test('a choice question: listening, picking, reveal, with the clue in the middle
   assert.equal(w.award, null)
   assert.equal(w.hero, null)
   assert.ok(w.clue)
-  assert.equal(w.value, 200)
+  assert.equal(w.value, null, 'the corner clears once the call has landed')
+  assert.equal(wallOf(s, { ...LOCAL, revealing: 'dark' }).value, 200, 'the stake holds while the reveal plays')
 })
 
 test('the phone during a choice question', () => {
@@ -1063,7 +1094,8 @@ test('a closest question: listening, guessing with no numbers up, then the line 
   assert.ok(at[0] < at[1] && at[1] < c.truth!.at && c.truth!.at < at[2], 'low to high along the line')
   assert.deepEqual(c.winners, [{ name: 'Ada', paid: 200, off: 35 }])
   assert.equal(w.award, null)
-  assert.equal(w.value, 200)
+  assert.equal(w.value, null, 'the corner clears once the stamp has landed')
+  assert.equal(wallOf(s, { ...LOCAL, revealing: 'dark' }).value, 200, 'the stake holds while the line plays')
 })
 
 test('a closest reveal ranks by distance, not by points', () => {

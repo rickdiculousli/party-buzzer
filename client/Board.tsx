@@ -177,6 +177,21 @@ function Charger({ who, color, from, back, dark }: { who: Cast; color?: string; 
   )
 }
 
+function useGone<T>(now: T | null, drop: boolean) {
+  const last = useRef<T | null>(null)
+  const [, rerender] = useState(0)
+  if (drop) last.current = null
+  else if (now !== null) last.current = now
+  return {
+    shown: now ?? last.current,
+    leaving: now === null && last.current !== null,
+    gone: () => {
+      last.current = null
+      rerender((n) => n + 1)
+    },
+  }
+}
+
 function Said({ text }: { text: string }) {
   const cuts = useRef<number[]>([])
   if (text.length < (cuts.current[cuts.current.length - 1] ?? 0)) cuts.current = []
@@ -756,6 +771,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const stampedAlone = useRef<string | null>(null)
   if (state && dead && !dead.headline) stampedAlone.current = state.round.questionId
 
+  const strip = useGone(wall?.bill && !wall.bill.marquee ? wall.bill : null, !wall)
+  const stake = useGone(wall && wall.value !== null && !wall.bill?.stake && !wall.reveal ? wall.value : null, !wall)
+
   if (!state) return <main class="board"><p class="board__idle">Connecting</p></main>
   if (!wall) return <Handover side="match" id={state.minigame!.matchId} still={!!preview}><Match state={state} frame={minigameFrame} now={now} touches={minigameTouches} /></Handover>
 
@@ -820,7 +838,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           {!audible && <span class="chip">Press any key for sound</span>}
         </div>
 
-        {w.bill && !w.bill.marquee && <Bill bill={w.bill} colorOf={colorOf} />}
+        {strip.shown && <Bill bill={strip.shown} colorOf={colorOf} leaving={strip.leaving} onGone={strip.gone} />}
 
         {w.title ? (
           <TitleCard state={state} card={w.title} live={live} still={!!preview} />
@@ -960,19 +978,24 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         </div>
         </>)}
 
-        {w.value !== null && !w.bill?.stake && (w.reveal ? (
-          <RevealStakes value={w.value} reveal={w.reveal} now={now} />
-        ) : (
-          <span class="chip board__stakes" data-review-id="board:stakes">{w.value} pts</span>
-        ))}
+        {w.value !== null && !w.bill?.stake && w.reveal && <RevealStakes value={w.value} reveal={w.reveal} now={now} />}
+        {stake.shown !== null && (
+          <span
+            class={stake.leaving ? 'chip board__stakes fx-fade fx-fade--out' : 'chip board__stakes'}
+            data-review-id="board:stakes"
+            onAnimationEnd={(e) => stake.leaving && e.target === e.currentTarget && stake.gone()}
+          >
+            {stake.shown} pts
+          </span>
+        )}
 
-        {w.milestone && (
+        {w.milestone && !strip.leaving && !stake.leaving && (
           <span key={w.milestone} class="board__milestone fx-rise" data-review-id="board:milestone">{w.milestone}</span>
         )}
 
         {w.title && <JoinCode small={!qrBig} />}
 
-        {!w.arrival && !w.title && barred.length > 0 && !w.bill && (
+        {!w.arrival && !w.title && barred.length > 0 && !state.duel && (
           <div class="board__barred" data-review-id="board:lockouts">
             {barred.map((n) => (
               <span key={n} class="chip chip--barred">{n} out</span>
@@ -981,7 +1004,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         )}
 
         {!w.arrival && !w.title && (
-          <Reactions state={state} reacted={reacted} rows={w.timeline ? rowsOf(round.order) : 0} lockouts={barred.length > 0 && !w.bill} now={pillNow} frozen={!!preview} />
+          <Reactions state={state} reacted={reacted} rows={w.timeline ? rowsOf(round.order) : 0} lockouts={barred.length > 0 && !state.duel} now={pillNow} frozen={!!preview} />
         )}
       </section>
 

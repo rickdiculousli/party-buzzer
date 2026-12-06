@@ -365,9 +365,15 @@ function mayBuzz(state: State, m: Moment, held: boolean, paired: boolean): strin
   return `Rebound: ${left[0].name} may buzz`
 }
 
-function billOf(state: State, m: Moment, held: boolean, named: boolean): Bill | null {
+function calledAt(m: Moment, local: Pick<Local, 'revealing'>): boolean {
+  if (m === 'choice:reveal') return local.revealing !== 'dark'
+  if (m === 'closest:reveal') return !local.revealing
+  return m === 'verdict:award' || m === 'verdict:unanswered' || m === 'duel:dead'
+}
+
+function billOf(state: State, m: Moment, held: boolean, named: boolean, called: boolean): Bill | null {
   const duel = state.duel
-  if (!duel) return null
+  if (!duel || called) return null
   const stake = `${state.round.value} pts`
   if (!duel.seated) {
     const entry = state.duelRules.find((x) => x.id === duel.rule)?.entry ?? 'none'
@@ -545,10 +551,11 @@ export function wallOf(state: State, local: Local): Wall {
   const scoreless = scorelessOf(state)
   const full = middleOf(state, m)
   const middle = !full || (scoreless && ('prompt' in full || 'next' in full)) ? {} : full
+  const called = calledAt(m, local)
 
   const wall = {
     moment: m,
-    bill: billOf(state, m, !!local.reboundHeld, 'faceoff' in middle || 'hero' in middle),
+    bill: billOf(state, m, !!local.reboundHeld, 'faceoff' in middle || 'hero' in middle, called),
     call: callOf(state, m),
     ...EMPTY_MIDDLE,
     ...middle,
@@ -559,7 +566,7 @@ export function wallOf(state: State, local: Local): Wall {
     award:
       showAward && r.award ? { ...r.award, answer: r.answer, ...(scoreless && { scoreless: true as const }) } : null,
     timeline: !!leader && r.order.length > 1,
-    value: 'next' in middle || scoreless ? null : r.phase !== 'IDLE' || isFamily(m, 'answer') || isFamily(m, 'verdict') || isFamily(m, 'choice') || isFamily(m, 'closest') ? r.value : null,
+    value: 'next' in middle || scoreless || called ? null : r.phase !== 'IDLE' || isFamily(m, 'answer') || isFamily(m, 'verdict') || isFamily(m, 'choice') || isFamily(m, 'closest') ? r.value : null,
     choices: choiceWall(state, m),
     closest: closestWall(state, m),
     reveal: revealWall(state),
