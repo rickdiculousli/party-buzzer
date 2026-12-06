@@ -308,8 +308,9 @@ after `autoplay.introSec`, for blocks after the first only: the first block's
 introduction waits for the host's Continue, which also dismisses the others.
 Dismissal starts the block: `prepareMinigame` with the block's options for a
 minigame other than Poker (folded into the dismissal's undo step, so one Undo
-restores the introduction with no match; refused while its pack is unusable,
-and the go reads End introduction), `reader.carryOn()` for a block with a
+restores the introduction with no match, and dispatched before the dismissal's
+broadcast, so no frame shows the block at rest between the two; skipped while
+its pack is unusable, and the go reads End introduction), `reader.carryOn()` for a block with a
 pack, nothing for Poker, a packless block, or any block while a minigame is
 still open. `carryOn` is `start()` without the spent-pack rewind, and both cut a
 still-playing announcement. The match it opened is remembered by `matchId` in `state.autoMatch` (live state: on every role's view, outside the undo snapshot and disk; an undo keeps it only while the restored match is the same one, and the night's timers are armed again), so the title card's wait line and the desk say the box starts a match only when it will (`autoStarts`); while it waits in `ready`,
