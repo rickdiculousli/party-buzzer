@@ -1727,8 +1727,8 @@ wait for it.
 name is never replaced in place by another player's row. The rows of a beat
 that follows a match wait for the stage to rise (`scoresLead`). While they
 wait, the beat marks the held headline's box for the rig, so the light comes
-up on the headline wherever its game drew it, and swings to the table as the
-rows rise.
+up on the headline wherever its game drew it, and leaves it as it starts to
+fade (`HANDOVER.drop`), so the pool reaches the table with its first row.
 
 While a headline is held it is the only thing of its side still drawn.
 

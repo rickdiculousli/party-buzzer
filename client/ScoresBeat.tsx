@@ -1,7 +1,7 @@
 import './scores-beat.css'
 import { Fragment } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import type { ScoresCall, ScoresRow, ScoresStep, ScoresWall } from '../shared/wall.ts'
+import { HANDOVER, type ScoresCall, type ScoresRow, type ScoresStep, type ScoresWall } from '../shared/wall.ts'
 import { few } from '../shared/recap.ts'
 import { ordinal, rankClass } from './ui.ts'
 import { Burst, CountUp, reduced, useFlip } from './fx.tsx'
@@ -22,7 +22,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
   const rose = useRef(step === 'rows').current
   const lead = reduced() ? 0 : scores.lead
   const held = useHeld(rose && !still && lead > late)
-  const risen = useAfter(lead - late, rose)
+  const risen = useAfter(lead - HANDOVER.drop - late, rose)
   const list = useRef<HTMLOListElement>(null)
   const loud = useRef(sound)
   loud.current = sound
