@@ -8,6 +8,9 @@ const origin = `http://127.0.0.1:${port}`
 export default defineConfig({
   testDir: './tools/review',
   testMatch: '*.spec.ts',
+  timeout: 30_000,
+  globalTimeout: 10 * 60_000,
+  expect: { timeout: 10_000 },
   workers: Math.max(1, Math.min(4, Math.floor(availableParallelism() / 4))),
   use: { baseURL: origin },
   webServer: {

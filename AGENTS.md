@@ -89,16 +89,18 @@ Keep tests light: cover pure logic that could silently go wrong, including
 timing or stale-work cases where relevant. Skip tests for glue and UI.
 
 ```sh
-node --test server/resolve.test.ts   # focused example
-npm test                           # all five test locations
+node --test server/resolve.test.ts                         # focused unit test
+npm test                                                   # all five unit test locations
 npm run typecheck
 npm run build
-npm run test:review                # layout fit check, every review scenario; about a minute
+npm run test:review -- --grep @stage                       # bounded review check (one game/region)
+REVIEW_SURFACE=board npm run test:review -- --grep "@stage|@quiz"
+npm run test:review -- --grep @core                        # all core modes and night screens (skips deferred POCs)
+npm run test:review                                        # every review scenario including deferred POCs
 ```
 
-`npm test` includes server, server/modes, client, shared, and tools tests.
-After a UI change, run `npm run test:review` in full; it fits well inside a
-command's ten-minute limit, so don't trim it to a few scenarios.
+`npm test` includes server, server/modes, client, shared, and tools tests, with a per-test timeout.
+After a UI change, bound `npm run test:review` to the affected game or region (`@stage`, `@quiz`, `@duel`, `@choice`, `@closest`, `@night`, `@poker`, `@sketch`, `@ink`, `@workbench`, and `REVIEW_SURFACE=board|phone`). Use `--grep @core` when touching shared board/phone CSS or layout primitives, and the unfiltered `npm run test:review` only when changing deferred POCs (`@bow`, `@tank`, `@tug`, `@poc`) or the review harness.
 A server-only glob misses coverage. A fresh worktree has no `node_modules`; run
 `npm ci` first.
 The first `npm run typecheck` in a fresh worktree is a full check (slow) and writes

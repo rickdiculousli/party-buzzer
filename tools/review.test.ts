@@ -497,3 +497,28 @@ test('reportBatch acknowledges and completes only the named saved batch', async 
     mod.reportBatch!(root, '44444444-4444-4444-8444-444444444444', 'ready'),
   )
 })
+
+test('reviewTags classifies every review scenario into bounded game/region and tier tags', async () => {
+  const { makeReviewScenarios } = await import('./review/fixtures.ts')
+  const { reviewTags, reviewSurface } = await import('./review/scope.ts')
+  const scenarios = makeReviewScenarios()
+  const known = new Set(['@quiz', '@duel', '@choice', '@closest', '@night', '@poker', '@sketch', '@ink', '@bow', '@tank', '@tug'])
+  for (const s of scenarios) {
+    const tags = reviewTags(s.id, 'board')
+    assert.ok(tags.includes('@board'), `${s.id} carries surface tag`)
+    assert.ok(tags.includes('@core') !== tags.includes('@poc'), `${s.id} is either @core or @poc`)
+    assert.ok(tags.some((t) => known.has(t)), `${s.id} carries at least one game/region tag`)
+  }
+  assert.ok(reviewTags('poker-act', 'board').includes('@poker'))
+  assert.ok(reviewTags('sketch-drawing', 'phone').includes('@sketch'))
+  assert.ok(reviewTags('ink-clue', 'board').includes('@ink'))
+  assert.ok(reviewTags('duel-rebound', 'board').includes('@duel'))
+  assert.ok(reviewTags('duel-rebound', 'board').includes('@quiz'))
+  assert.ok(reviewTags('bow-play', 'board').includes('@poc'))
+  assert.ok(reviewTags('title-bow-ready', 'board').includes('@core'))
+  assert.ok(reviewTags('title-bow-ready', 'board').includes('@night'))
+  assert.equal(reviewSurface('board'), 'board')
+  assert.equal(reviewSurface('phone'), 'phone')
+  assert.equal(reviewSurface(''), null)
+  assert.throws(() => reviewSurface('tablet'))
+})

@@ -10,6 +10,8 @@ async function openPhone(page: Page) {
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.review__drawer--phone')!).transform === 'none')
 }
 
+test.describe('review workbench', { tag: ['@workbench', '@core'] }, () => {
+
 test('a frozen phone preview opens no socket, microphone, audio, or spoken request', async ({ page }) => {
   const sockets: string[] = []
   const spoken: string[] = []
@@ -195,4 +197,6 @@ test('a located suggestion is outlined on the shot, an unlocatable one is not', 
   expect(await shot('phone:nothing-here')).toEqual(plain)
   expect(await shot('phone:buzzer')).not.toEqual(plain)
   await rm(dir, { recursive: true, force: true })
+})
+
 })

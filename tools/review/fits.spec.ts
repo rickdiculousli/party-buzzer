@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { makeReviewScenarios } from './fixtures.ts'
+import { reviewSurface, reviewTags } from './scope.ts'
 
 const SIZES = {
   board: [
@@ -108,15 +109,19 @@ async function expectAimed(page: Page, at: string) {
 
 const STILL = '*, *::before, *::after { animation-delay: -10s !important; animation-iteration-count: 1 !important; transition: none !important; }'
 
-for (const id of HARNESS_AIMED) {
-  test(`${id} board pool lands on its object`, async ({ page }) => {
-    await page.addInitScript((s) => sessionStorage.setItem('anim:scenario', s), id)
-    await page.goto('/anim.html')
-    await page.addStyleTag({ content: STILL })
-    await page.locator('.harness__preview .board--match').waitFor()
-    await page.waitForTimeout(1900)
-    await expectAimed(page, 'in the harness')
-  })
+const SURFACE = reviewSurface()
+
+if (SURFACE !== 'phone') {
+  for (const id of HARNESS_AIMED) {
+    test(`${id} board pool lands on its object`, { tag: ['@stage', '@board', '@core'] }, async ({ page }) => {
+      await page.addInitScript((s) => sessionStorage.setItem('anim:scenario', s), id)
+      await page.goto('/anim.html')
+      await page.addStyleTag({ content: STILL })
+      await page.locator('.harness__preview .board--match').waitFor()
+      await page.waitForTimeout(1900)
+      await expectAimed(page, 'in the harness')
+    })
+  }
 }
 
 test.describe.configure({ mode: 'parallel' })
@@ -125,9 +130,9 @@ for (const scenario of makeReviewScenarios()) {
   const targets = [
     { surface: 'board' as const, player: undefined },
     ...scenario.phones.map((p) => ({ surface: 'phone' as const, player: p.playerId })),
-  ]
+  ].filter((t) => !SURFACE || t.surface === SURFACE)
   for (const { surface, player } of targets) {
-    test(`${scenario.id} ${surface}${player ? `:${player}` : ''} fits`, async ({ page }) => {
+    test(`${scenario.id} ${surface}${player ? `:${player}` : ''} fits`, { tag: reviewTags(scenario.id, surface) }, async ({ page }) => {
       for (const size of SIZES[surface]) {
         await page.setViewportSize(size)
         const url = new URLSearchParams({ scenario: scenario.id, surface, ...(player && { player }) })
