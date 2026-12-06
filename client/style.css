@@ -3876,7 +3876,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   opacity: 0.4;
   transition: opacity 420ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-.poker-phone--turn .felt__lamp--phone { opacity: 1; background: radial-gradient(ellipse 80% 48% at 50% 44%, color-mix(in oklab, var(--id) 38%, transparent), transparent 72%); }
+.poker-phone--turn .felt__lamp--phone { opacity: 1; mix-blend-mode: color-dodge; background: radial-gradient(ellipse 80% 48% at 50% 44%, color-mix(in oklab, var(--id) 65%, transparent), transparent 72%); }
 
 .felt-mark { display: inline-grid; font-family: var(--display); text-transform: uppercase; letter-spacing: 0.14em; line-height: 1; }
 .felt-mark > * { grid-area: 1 / 1; }
@@ -4190,11 +4190,12 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-clock--last .poker-ring__left { stroke: var(--tally); }
 .poker-clock__secs { font-family: var(--display); font-weight: 900; font-size: 0.86em; line-height: 1; color: var(--stage); text-shadow: none; }
 .felt--stage:has(.poker-clock--last) > .felt__lamp--seat {
-  background: radial-gradient(circle, color-mix(in oklab, var(--id, var(--tungsten)) 46%, transparent), color-mix(in oklab, var(--id, var(--tungsten)) 15%, transparent) 46%, transparent 70%);
+  background: radial-gradient(circle, color-mix(in oklab, var(--id, var(--tungsten)) 85%, transparent), color-mix(in oklab, var(--id, var(--tungsten)) 28%, transparent) 46%, transparent 70%);
 }
 .felt--stage > .felt__lamp--seat {
   width: 46vmin;
-  background: radial-gradient(circle, color-mix(in oklab, var(--id, var(--tungsten)) 30%, transparent), color-mix(in oklab, var(--id, var(--tungsten)) 9%, transparent) 46%, transparent 70%);
+  mix-blend-mode: color-dodge;
+  background: radial-gradient(circle, color-mix(in oklab, var(--id, var(--tungsten)) 60%, transparent), color-mix(in oklab, var(--id, var(--tungsten)) 20%, transparent) 46%, transparent 70%);
 }
 .felt--stage > .felt__lamp--won {
   width: 31vmin;

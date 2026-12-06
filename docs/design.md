@@ -2256,7 +2256,9 @@ them.
 **Poker's light** is the table's own (section 1, "Each game is its own
 world"): the stage's rig, its fixtures and its lit floor are left out of the
 match, so the board has no `light` function on its row. One lamp hangs over
-the felt. The seat to act is lit in its player's colour and is the only lit
+the felt. Every seat lamp, and the phone's lamp on my turn, adds light to the
+cloth (`mix-blend-mode: color-dodge`), so the felt under it brightens and
+takes the lamp's hue instead of lying under a film of colour. The seat to act is lit in its player's colour and is the only lit
 seat while a decision is open, so a seat that is all in shows its plaque and
 takes no lamp while another player answers; in a runout the leader's seat
 is the lit seat, in its colour, once the chances show, and the other live
