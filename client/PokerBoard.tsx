@@ -165,7 +165,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     const out = side ? k : 1 - k
     return { x: centre.x + (side ? 1 : -1) * (edge + out * step * cardW), y: centre.y + lie(cardW * 0.04, poker?.handNo ?? 0, 'cy', side, k), rot: lie(2, poker?.handNo ?? 0, 'cr', side, k) }
   }
-  const wonByFolds = called && !!poker?.board.length && !poker.seats.some((seat) => seat.cards && !seat.folded && !seat.busted)
+  const wonByFolds = called && !!poker?.board.length && poker.phase === 'muck'
   const callX = wonByFolds ? (board(0).x + board(poker!.board.length - 1).x) / 2 : centre.x
   const lastOpen = useRef(-1)
   const callSeen = useRef<{ hand: number; at: number | null }>({ hand: -1, at: null })
@@ -476,7 +476,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
 
   const duel = moment?.at === 'headsUp' ? moment.players : null
   useEffect(() => {
-    if (duel) setHeroes((all) => [{ key: `h${poker!.handNo}`, kind: 'headsup', text: 'Heads up', ms: BANNER_MS, delay: reducedMotion() ? 0 : Math.max(0, opened.current!.at + glide - now()) }, ...all.filter((other) => other.kind !== 'headsup')])
+    if (duel) setHeroes((all) => [{ key: `h${poker!.handNo}`, kind: 'headsup', text: 'Heads up', ms: BANNER_MS, delay: reducedMotion() ? 0 : Math.max(0, opened.current!.at + glide - now()) }, ...all.filter((other) => other.kind !== 'headsup' && other.kind !== 'level')])
   }, [duel?.join()])
   const final = !!poker && headsUpCalled(poker) && !spoken && !decision
   const dealDown = useRef<number | null>(null)
@@ -568,7 +568,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     const winner = rows[0]
     return <main class="board poker-room">
       <div class="felt felt--board felt--stage"><div class="felt__cloth" aria-hidden="true" /><div class="felt__lamp felt__lamp--centre" aria-hidden="true" />
-        {winner && <div class="felt__lamp felt__lamp--seat felt__lamp--won felt__lamp--champion" aria-hidden="true" style={{ '--id': 'var(--brass-lit)' }} />}
+        {winner && <div class="felt__lamp felt__lamp--seat felt__lamp--won felt__lamp--champion" aria-hidden="true" />}
         <section class="poker-final">
           {winner && <div class="poker-final__call" data-handover-headline>
             <p class="poker-final__name fx-hero-slam-glow" style={{ '--id': colorForPlayer(state, winner.playerId) }}>
@@ -672,8 +672,8 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
       {leads.map((player, k) => spots[seatIndex(player)] && <div key={`lead-${k}`} class="felt__lamp felt__lamp--seat" aria-hidden="true"
         style={{ transform: `translate(${spots[seatIndex(player)].x}px, ${spots[seatIndex(player)].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, player) }} />)}
       {actor >= 0 && <div class="felt__lamp felt__lamp--seat" aria-hidden="true" style={{ transform: `translate(${spots[actor].x}px, ${spots[actor].y}px) translate(-50%, -50%)`, '--id': colorForPlayer(state, actorId!) }} />}
-      {seats.map((seat, i) => (winners.has(seat.player) || busting.has(seat.player)) && spots[i] && <div key={`lit-${seat.player}`} class={`felt__lamp felt__lamp--seat ${busting.has(seat.player) ? '' : `felt__lamp--won ${top.some((winner) => winner.player === seat.player) ? '' : 'felt__lamp--side'}`}`} aria-hidden="true"
-        style={{ transform: `translate(${spots[i].x}px, ${spots[i].y}px) translate(-50%, -50%)`, '--id': busting.has(seat.player) ? 'var(--tally)' : 'var(--brass-lit)' }} />)}
+      {seats.map((seat, i) => (winners.has(seat.player) || busting.has(seat.player)) && spots[i] && <div key={`lit-${seat.player}`} class={`felt__lamp felt__lamp--seat ${busting.has(seat.player) ? 'felt__lamp--bust' : `felt__lamp--won ${top.some((winner) => winner.player === seat.player) ? '' : 'felt__lamp--side'}`}`} aria-hidden="true"
+        style={{ transform: `translate(${spots[i].x}px, ${spots[i].y}px) translate(-50%, -50%)`, '--id': busting.has(seat.player) ? 'var(--tally)' : 'var(--lamp-gold)' }} />)}
       <svg class="felt-line" viewBox={`0 0 ${w || 1} ${h || 1}`} aria-hidden="true">
         <ellipse class="felt-line__shade" cx={centre.x} cy={centre.y - 1} rx={lineRx} ry={lineRy} />
         <PaintPile id="line-pile" />

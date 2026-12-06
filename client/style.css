@@ -4165,7 +4165,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-duel i { font-style: normal; font-weight: 700; font-size: 0.45em; color: var(--felt-ink); }
 .poker-hero--allin { --fx-color: var(--tally); color: var(--tally); text-shadow: 0 0 0.5em color-mix(in oklab, var(--tally) 70%, transparent), 0 2px 18px rgb(0 0 0 / 0.8); }
 .poker-seat__name { transform-origin: 50% 100%; transition: scale 420ms cubic-bezier(0.16, 1, 0.3, 1); }
-.poker-seat--turn .poker-seat__name { scale: 1.3; text-shadow: 0 2px 4px rgb(0 0 0 / 0.7), 0 0 0.6em color-mix(in oklab, var(--id, var(--chalk)) 70%, transparent); }
+.poker-seat--turn .poker-seat__name { scale: 1.3; text-shadow: 0 2px 4px rgb(0 0 0 / 0.8), 0 0 0.35em rgb(0 0 0 / 0.75), 0 0 0.8em color-mix(in oklab, var(--id, var(--chalk)) 55%, transparent); }
 .poker-seat__name:has(> .poker-clock) { position: relative; width: fit-content; margin-inline: auto; }
 .poker-clock {
   --clock-face: #16120d;
@@ -4190,8 +4190,9 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-clock--last .poker-ring__left { stroke: var(--tally); }
 .poker-clock__secs { font-family: var(--display); font-weight: 900; font-size: 0.86em; line-height: 1; color: var(--stage); text-shadow: none; }
 .felt--stage:has(.poker-clock--last) > .felt__lamp--seat {
-  background: radial-gradient(circle, color-mix(in oklab, var(--id, var(--tungsten)) 85%, transparent), color-mix(in oklab, var(--id, var(--tungsten)) 28%, transparent) 46%, transparent 70%);
+  background: radial-gradient(circle, color-mix(in oklab, var(--id, var(--tungsten)) 70%, transparent), color-mix(in oklab, var(--id, var(--tungsten)) 24%, transparent) 46%, transparent 70%);
 }
+.felt--stage { --lamp-gold: color-mix(in oklab, var(--tungsten), var(--tally) 15%); }
 .felt--stage > .felt__lamp--seat {
   width: 46vmin;
   mix-blend-mode: color-dodge;
@@ -4202,6 +4203,10 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
   background: radial-gradient(circle, color-mix(in oklab, var(--id) 46%, transparent), color-mix(in oklab, var(--id) 20%, transparent) 38%, transparent 68%);
 }
 .felt--stage > .felt__lamp--side { opacity: 0.45; }
+.felt--stage > .felt__lamp--bust {
+  mix-blend-mode: normal;
+  background: radial-gradient(circle, color-mix(in oklab, var(--tally) 30%, transparent), color-mix(in oklab, var(--tally) 9%, transparent) 46%, transparent 70%);
+}
 .poker-allin {
   --acrylic: color-mix(in oklab, var(--tally) 44%, #2a0604);
   width: fit-content;
@@ -4278,10 +4283,11 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .poker-final__call { display: grid; justify-items: center; gap: var(--s3); }
 .poker-final__name { position: relative; margin: 0; font-family: var(--display); font-weight: 800; font-size: var(--t-hero); line-height: 0.9; text-transform: uppercase; color: var(--id, var(--chalk)); text-shadow: 0 0 0.3em color-mix(in oklab, var(--id, var(--chalk)) 40%, transparent), 0 2px 18px rgb(0 0 0 / 0.8); }
 .poker-final__sub { --fx-delay: 450ms; margin: 0; font-family: var(--display); font-weight: 800; font-size: var(--t-xl); line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); text-shadow: 0 2px 10px rgb(0 0 0 / 0.85); }
-.poker-final__places { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2) var(--s5); margin: var(--s4) 0 0; padding: 0; list-style: none; font-family: var(--display); font-weight: 600; font-size: clamp(1.25rem, 1.85vw, 2.6rem); letter-spacing: 0.06em; text-transform: uppercase; color: color-mix(in oklab, var(--chalk) 42%, transparent); }
-.poker-final__places span { color: color-mix(in oklab, var(--id, var(--chalk)) 55%, transparent); }
-.felt--stage > .felt__lamp--champion { left: 50%; top: 44%; translate: -50% -50%; width: 64vmin; mix-blend-mode: color-dodge; background: radial-gradient(circle, color-mix(in oklab, var(--brass-lit) 55%, transparent), color-mix(in oklab, var(--brass-lit) 18%, transparent) 42%, transparent 68%); }
-.handover[data-handover='out'] .felt__lamp--champion { opacity: 0; transition: opacity var(--handover-dim) ease-in-out; }
+.poker-final__places { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2) var(--s5); margin: var(--s4) 0 0; padding: 0; list-style: none; font-family: var(--display); font-weight: 600; font-size: clamp(1.5rem, 2.5vw, 3rem); letter-spacing: 0.06em; text-transform: uppercase; color: color-mix(in oklab, var(--chalk) 55%, transparent); text-shadow: 0 2px 8px rgb(0 0 0 / 0.8); }
+.poker-final__places span { color: color-mix(in oklab, var(--id, var(--chalk)) 85%, transparent); }
+.felt--stage > .felt__lamp--champion { left: 50%; top: 44%; translate: -50% -50%; width: 64vmin; mix-blend-mode: color-dodge; background: radial-gradient(circle, color-mix(in oklab, var(--lamp-gold) 55%, transparent), color-mix(in oklab, var(--lamp-gold) 18%, transparent) 42%, transparent 68%); }
+.handover[data-handover='out'] .felt--stage { box-shadow: inset 0 0 0 100vmax var(--stage); transition: box-shadow var(--handover-dim) ease-in-out; }
+.handover[data-handover='out'] .felt--stage::before, .handover[data-handover='out'] .felt--stage > :is(.felt__cloth, .felt__lamp) { opacity: 0; transition: opacity var(--handover-dim) ease-in-out; }
 .poker-waiting { margin: 0; font-family: var(--display); font-size: var(--t-xl); text-transform: uppercase; color: var(--chalk); }
 .poker-rules { margin: 0; max-width: 46ch; color: rgb(245 240 230 / 0.72); }
 .poker-patch { position: relative; border-radius: var(--r-lg); }

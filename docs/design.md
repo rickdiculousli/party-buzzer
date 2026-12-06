@@ -2191,8 +2191,8 @@ as one hand: left of the row for a winner on the left half or the axis, right
 of it for a winner on the right half, so the pair never crosses the call's
 lines on the way. A split between two winners puts one pair on each side, the
 winner seated further left on the left; three or more winners, or a win by
-folds, leave the cards at the seats. A hand won by folds, with no face-up hand on the table, centres
-its call and line on the board cards dealt so far. The pairs at the seats keep clear of both
+folds, leave the cards at the seats. A hand won by folds centres
+its call and line on the board cards dealt so far, and keeps them there if the winner shows. The pairs at the seats keep clear of both
 of those places from the moment they are shown. The pot slides to them a beat later,
 and their stack counts up and takes a brass "+N" stamp when the chips land, not when the
 frame arrives. A split pot names both winners; side pots name each winner
@@ -2218,10 +2218,11 @@ are the smallest call (two thirds of the hero's size), a bust is its fresh
 stamp at the seat, "Heads up" takes the full hero size with the finalists'
 names, and the champion is the largest type the table shows. When one player
 holds every chip the table gives way to the champion's call: the name at
-`--t-hero` in its colour under a brass pool, "Takes the table" in brass
+`--t-hero` in its colour under a gold pool, "Takes the table" in brass
 display caps under it, and the other places in one quiet row beneath
-("Bo 2nd"), names in their colour at low strength, the rail's grammar. The
-name and its line are the call the handover holds into the scores beat.
+("Bo 2nd"), names in their colour above the quieter ordinals, the rail's grammar. A blinds call still queued when
+"Heads up" lands gives way to it. The name and its line are the call the handover holds into the scores beat;
+as the dim closes in, the felt, its cloth and its lamps darken with it, so the call is held on the stage's dark.
 
 **Heads-up is a final.** When exactly two seats are live, they sit at the two
 ends of the table's long axis, facing each other across the centre: name,
@@ -2258,7 +2259,10 @@ world"): the stage's rig, its fixtures and its lit floor are left out of the
 match, so the board has no `light` function on its row. One lamp hangs over
 the felt. Every seat lamp, and the phone's lamp on my turn, adds light to the
 cloth (`mix-blend-mode: color-dodge`), so the felt under it brightens and
-takes the lamp's hue instead of lying under a film of colour. The seat to act is lit in its player's colour and is the only lit
+takes the lamp's hue instead of lying under a film of colour. A winner's lamp and the
+champion's pool take `--lamp-gold`, tungsten leaning to tally, because brass added to green
+cloth turns lime; a bust's tally lamp lies over the cloth unblended, so it stays quieter
+than the winner's light. The lit seat's name keeps a dark halo, so it reads on a pool of its own colour. The seat to act is lit in its player's colour and is the only lit
 seat while a decision is open, so a seat that is all in shows its plaque and
 takes no lamp while another player answers; in a runout the leader's seat
 is the lit seat, in its colour, once the chances show, and the other live
