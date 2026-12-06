@@ -1,4 +1,5 @@
 import './title-phone.css'
+import type { ComponentChildren } from 'preact'
 import type { ClientMsg, State } from '../shared/protocol.ts'
 import type { CastGroup, TitleCard } from '../shared/wall.ts'
 import type { Link } from './link.ts'
@@ -8,7 +9,7 @@ import { Clauses, eyebrowOf, partsOf } from './TitleCard.tsx'
 import { haptic } from './haptics.ts'
 import { play } from './sound.ts'
 
-const and = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
+export const and = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
 
 function sideOf(cast: CastGroup[], playerId: string | null) {
   const side = cast.find((g) => g.name && g.members.some((m) => m.id === playerId))
@@ -17,6 +18,37 @@ function sideOf(cast: CastGroup[], playerId: string | null) {
   const role = side.members.find((m) => m.id === playerId)?.role
   return { side, role, with: mates.length ? and(mates) : '' }
 }
+
+export function SideWords({ name, color, role, mates }: { name: string; color?: string; role?: string; mates: string }) {
+  const side = <b style={{ color }}>{name}</b>
+  return role ? <>{side} · {role}{mates && `, with ${mates}`}</> : <>You’re on {side}{mates && ` with ${mates}`}</>
+}
+
+export function TitleSheet({ eyebrow, title, zoom = false, line, stakes, side, review = false }: {
+  eyebrow: string
+  title: string
+  zoom?: boolean
+  line?: ComponentChildren
+  stakes?: string | null
+  side?: ComponentChildren
+  review?: boolean
+}) {
+  return (
+    <div class="title-phone__card" data-review-id={review ? 'phone:title' : undefined}>
+      <p class="eyebrow title-phone__eyebrow">{eyebrow}</p>
+      <h2 key={title} class={zoom ? 'title-phone__name fx-zoom' : 'title-phone__name'}>{title}</h2>
+      {line !== undefined && <p class="title-phone__line">{line}</p>}
+      {(stakes || side) && (
+        <div class="title-phone__facts">
+          {stakes && <span class="chip title-phone__stakes"><Clauses text={stakes} /></span>}
+          {side && <p class="title-phone__side" data-review-id={review ? 'phone:title-side' : undefined}>{side}</p>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export const matchEyebrow = (card: TitleCard | null) => !card ? '' : card.place === 'only' ? 'Now' : eyebrowOf(card)
 
 const unpickedIn = (cast: CastGroup[], playerId: string | null) =>
   cast.some((g) => g.color) && cast.some((g) => !g.color && g.members.some((m) => m.id === playerId))
@@ -46,25 +78,15 @@ export function TitlePhone({ state, card, playerId, link, score, still, send }: 
   return (
     <main class="player title-phone" data-review-id="phone:root" data-mood={look} data-link={link} data-unpicked={unpicked ? '' : undefined}>
       <PlayerBar state={state} playerId={playerId} score={score} />
-      <div class="title-phone__card" data-review-id="phone:title">
-        <p class="eyebrow title-phone__eyebrow">{eyebrowOf(card)}</p>
-        <h2 key={card.title} class={still ? 'title-phone__name' : 'title-phone__name fx-zoom'}>{card.title}</h2>
-        {!Part && <p class="title-phone__line">{card.phone}</p>}
-        {(card.stakes || mine) && (
-          <div class="title-phone__facts">
-            {card.stakes && <span class="chip title-phone__stakes"><Clauses text={card.stakes} /></span>}
-            {mine && (
-              <p class="title-phone__side" data-review-id="phone:title-side">
-                {mine.role ? (
-                  <><b style={{ color: mine.side.color }}>{mine.side.name}</b> · {mine.role}{mine.with && `, with ${mine.with}`}</>
-                ) : (
-                  <>You’re on <b style={{ color: mine.side.color }}>{mine.side.name}</b>{mine.with && ` with ${mine.with}`}</>
-                )}
-              </p>
-            )}
-          </div>
-        )}
-      </div>
+      <TitleSheet
+        eyebrow={eyebrowOf(card)}
+        title={card.title}
+        zoom={!still}
+        line={Part ? undefined : card.phone}
+        stakes={card.stakes}
+        side={mine && <SideWords name={mine.side.name ?? ''} color={mine.side.color} role={mine.role} mates={mine.with} />}
+        review
+      />
       {Part && <div class="title-phone__part"><Part state={state} card={card} playerId={playerId} send={send} /></div>}
       <Buzzer
         id="phone:ready"

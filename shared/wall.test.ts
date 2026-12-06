@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { COUNT_IN_MS, FINALE_SCHEDULE, HANDOVER, countIn, SCORES_SCHEDULE, countSlotMs, finaleCalled, finalePlace, finaleStep, finaleTiers, groovesAt, heldMoment, lastUp, mine, momentOf, phoneOf, revealTimes, scoresBeforeReveal, scoresLead, scoresLeft, scoresOf, scoresStep, scoresStepAt, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
+import { COUNT_IN_MS, FINALE_SCHEDULE, HANDOVER, countIn, matchCardOf, SCORES_SCHEDULE, countSlotMs, finaleCalled, finalePlace, finaleStep, finaleTiers, groovesAt, heldMoment, lastUp, mine, momentOf, phoneOf, revealTimes, scoresBeforeReveal, scoresLead, scoresLeft, scoresOf, scoresStep, scoresStepAt, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
 import { choiceTimes } from './choice.ts'
 import { closestTimes } from './closest.ts'
 import type { State } from './protocol.ts'
@@ -1748,4 +1748,16 @@ test('the count-in numerals wait for the opening, then run 3, 2, 1 to the start'
   assert.deepEqual(seen, [3, 2, 1])
   assert.equal(countIn(startsAt, startsAt), 0)
   assert.equal(countIn(undefined, 0), 0)
+})
+
+test('a match phone reads the same block and game as the title card it follows', () => {
+  const room = night(1)
+  room.minigame = match('tug')
+  const title = titleCardOf(room)!
+  assert.equal(matchCardOf(room), null, 'the title card is up')
+  room.minigame = { ...room.minigame!, phase: 'playing' }
+  const card = matchCardOf(room)!
+  assert.deepEqual([card.game, card.title, card.place, card.running], [title.game, title.title, title.place, title.running])
+  room.minigame = { ...match('bow')!, phase: 'countdown' }
+  assert.deepEqual([matchCardOf(room)?.game, matchCardOf(room)?.place], ['bow', 'only'], 'a match opened by hand is not the block')
 })

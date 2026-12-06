@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: min(var(--s2), 1.2vh);
 }
-.title-phone .title-phone__eyebrow { margin: min(var(--s2), 1vh) 0 0; }
+.title-phone__card .title-phone__eyebrow { margin: min(var(--s2), 1vh) 0 0; }
 .title-phone__name {
   margin: 0;
   font-family: var(--display);

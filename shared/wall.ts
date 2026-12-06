@@ -838,11 +838,18 @@ export function titleCardOf(state: State): TitleCard | null {
   return atRest(state) && (isMinigameId(block.game) || s.done === 0) ? titleCard(state, s.at, false) : null
 }
 
+export function matchCardOf(state: State): TitleCard | null {
+  const mg = state.minigame
+  if (!mg || mg.phase === 'ready') return null
+  const s = state.setlist
+  return titleCard(state, s?.blocks[s.at]?.game === mg.id ? s.at : null, false)
+}
+
 function titleCard(state: State, blockAt: number | null, blocking: boolean): TitleCard {
   const s = state.setlist
   const ready = state.minigame?.phase === 'ready' ? state.minigame : undefined
   const block = blockAt === null ? undefined : s?.blocks[blockAt]
-  const { game, title, goal, phone } = blockAt === null ? { game: ready!.id, ...introductionFor(ready!.id) } : blockCopy(state, blockAt)
+  const { game, title, goal, phone } = blockAt === null ? { game: state.minigame!.id, ...introductionFor(state.minigame!.id) } : blockCopy(state, blockAt)
   return {
     game, title, goal, phone,
     place: blockAt === null ? 'only' : blockAt > 0 ? 'next' : 'first',

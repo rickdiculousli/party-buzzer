@@ -572,7 +572,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     }
   }
   const TUG_TWELVE = [...EIGHT, ...['Ivo', 'Jun', 'Kai', 'Lux'].map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[(8 + i) % HUE_ORDER.length], connected: true }))]
-  const tugPlay = (id: string, label: string, leftMs: number, end: { flag?: number; winner?: 0 | 1 | null; phase?: 'countdown' | 'results'; cast?: typeof EIGHT } = {}) => {
+  const tugPlay = (id: string, label: string, leftMs: number, end: { flag?: number; winner?: 0 | 1 | null; phase?: 'countdown' | 'results'; cast?: typeof EIGHT; phones?: Record<string, string> } = {}) => {
     const state = matchState('tug', end.phase === 'results' ? 'results' : 'playing')
     const session = state.minigame!
     if (end.cast) {
@@ -591,7 +591,12 @@ export function makeReviewScenarios(): ReviewScenario[] {
     session.startsAt = end.phase === 'countdown' ? NOW + 2_200 : NOW - world.nowMs + Math.min(0, leftMs)
     session.endsAt = session.startsAt + session.options.durationSec * 1000
     const frame = { id: 'tug' as const, matchId: session.matchId, tick: world.tick, serverTime: NOW }
-    return { ...build(id, label, state, at()), phones: [], boardFrame: { ...frame, role: 'board', ...tug.boardFrame(world, (ms) => session.startsAt! + ms) } as MinigameFrame }
+    const clock = (ms: number) => session.startsAt! + ms
+    const phoneFrames = Object.fromEntries(Object.keys(end.phones ?? {}).map((playerId) => {
+      const player = tug.playerFrame(world, playerId, clock)
+      return [playerId, (player ? { ...frame, role: 'player', ...player } : { ...frame, role: 'spectator' }) as MinigameFrame]
+    }))
+    return { ...withPhones(build(id, label, state, at()), end.phones ?? {}, phoneFrames), boardFrame: { ...frame, role: 'board', ...tug.boardFrame(world, clock) } as MinigameFrame }
   }
   const TANK_CREWS = [['ada', 'bo'], ['cy', 'di'], ['eve', 'fay'], ['gus', 'hana'], ['ivo', 'ivo']]
     .map(([driver, gunner], i) => ({ id: `crew-${i}`, driver, gunner }))
@@ -678,9 +683,9 @@ export function makeReviewScenarios(): ReviewScenario[] {
         bowPlay('bow-time', 'Bow time up, two archers tied on top, the last arrows landing', -150, [], ['eve', 'di']),
       ] : []),
       ...(id === 'tug' ? [
-        tugPlay('tug-play', 'Tug of war mid-match, 26 seconds left, level', 26_000, { flag: 0 }),
+        tugPlay('tug-play', 'Tug of war mid-match, 26 seconds left, level', 26_000, { flag: 0, phones: { ada: 'Ada, Red', ivo: 'Ivo, watching' } }),
         tugPlay('tug-last5', 'Tug of war, five seconds left', 4_400),
-        tugPlay('tug-count', 'Tug of war count-in at 3', 40_000, { phase: 'countdown' }),
+        tugPlay('tug-count', 'Tug of war count-in at 3', 40_000, { phase: 'countdown', phones: { ada: 'Ada, Red' } }),
         tugPlay('tug-ahead', 'Tug of war, Blue ahead halfway to its mark', 18_000, { flag: 0.5 }),
         tugPlay('tug-near', 'Tug of war, the knot nine tenths of the way to Red\'s mark', 12_000, { flag: -0.9 }),
         tugPlay('tug-win', 'Tug of war won at the mark by Red', 9_000, { flag: -1, winner: 0 }),
@@ -940,6 +945,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
     { id: '1', name: 'Blue', color: 'var(--id-3)', members: [{ id: 'ada' }, { id: 'cy' }, { id: 'zed' }] },
   ], ['rick', 'bo', 'ada', 'cy'])
   titleTug.autoplay.on = true
+  const titleBow = ready(titled(structuredClone(CAST_SIX), [quiz(2), match('bow'), quiz(1)], 1), 'bow', undefined, ['ada'])
+  titleBow.autoplay.on = true
   const CAST_TWELVE = cast(['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jun', 'Maximilianus', 'Lu'])
   const titleTank = ready(titled(structuredClone(CAST_TWELVE), [quiz(2), match('tank'), match('sketch'), quiz(2)], 1), 'tank',
     Array.from({ length: 6 }, (_, i) => ({ id: `crew-${i}`, name: `Crew ${i + 1}`, members: [{ id: CAST_TWELVE[i * 2].id, role: 'driver' }, { id: CAST_TWELVE[i * 2 + 1].id, role: 'gunner' }] })),
@@ -1250,6 +1257,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     phonesOf(build('title-quiz-first', 'Title card, a quiz block first, three players', titleQuiz, at()), 'ada'),
     build('title-empty', 'Title card with nobody joined yet', titleEmpty, at()),
     phonesOf(build('title-tug-ready', 'Title card, Tug of war sides, four of six ready', titleTug, at()), 'rick', 'nia'),
+    phonesOf(build('title-bow-ready', 'Title card, Bow, one of six ready', titleBow, at()), 'rick'),
     phonesOf(build('title-tank-crews', 'Title card, Tank crews, twelve players', titleTank, at()), 'ada', 'maximilianus'),
     phonesOf(build('title-ink-picking', 'Title card, Phantom Ink with two still picking', titleInk, at()), 'eve', 'ada'),
     phonesOf(build('title-poker', 'Title card, Poker with eight seated', titlePoker, at()), 'cy'),
