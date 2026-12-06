@@ -179,7 +179,8 @@
   color: var(--stage);
   box-shadow: 0 0 0.6em color-mix(in oklab, var(--id) 50%, transparent);
 }
-.title-cast__plate.is-away { opacity: 0.5; }
+.title-cast__plate.is-away { border-color: color-mix(in oklab, var(--id) 50%, transparent); background: none; }
+.title-cast__plate.is-away > :not(.chip--away) { opacity: 0.5; }
 .title-cast__name { min-width: 0; max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title-cast__role {
   font-family: var(--mono);
@@ -187,7 +188,7 @@
   font-weight: 600;
   letter-spacing: var(--track-label);
 }
-.title-cast__plate .chip--away { font-size: max(0.4em, calc(var(--t-chip-board) * 0.7)); }
+.title-cast__plate .chip--away { padding: 0; border: 0; font-size: max(0.5em, calc(var(--t-chip-board) * 0.8)); color: var(--chalk-rest); }
 .title-cast__lamp {
   flex: none;
   width: 0.4em;
@@ -219,17 +220,21 @@
   text-transform: uppercase;
   color: color-mix(in oklab, var(--chalk) 60%, transparent);
 }
-.title-card__count { color: color-mix(in oklab, var(--tungsten) 75%, transparent); font-weight: 800; }
-.title-card__tally { font-size: 1.25em; }
+.title-card__count { color: var(--tungsten); font-weight: 800; }
+.title-card__tally { font-size: 1.6em; }
+.title-card:has(.title-card__count) .title-card__name { font-size: calc(min(var(--t-hero), var(--wall-w) * 1.75 / var(--len), 19vh) * 0.7); }
 .title-card__count + .title-card__wait::before { content: '·'; margin-right: 0.6em; color: var(--dim); }
 
-.title-card.is-entering .title-card__name { animation-delay: calc(var(--title-name-at) - var(--title-early, 0ms)); }
-.title-card.is-entering .title-card__goal { animation-delay: calc(var(--title-name-at) + 320ms - var(--title-early, 0ms)); }
-.title-card.is-entering .title-card__stakes { animation-delay: calc(var(--title-name-at) + 400ms - var(--title-early, 0ms)); }
-.title-card.is-entering .title-card__part { animation-delay: calc(var(--title-name-at) + 460ms - var(--title-early, 0ms)); }
-.title-card.is-entering :is(.title-cast__side, .title-cast__vs) { animation-delay: calc(var(--title-cast-at) - var(--title-early, 0ms)); }
-.title-card.is-entering .title-cast__seat { animation-delay: calc(var(--title-cast-at) + var(--out, var(--i)) * var(--title-cast-step) - var(--title-early, 0ms)); }
-.title-card.is-entering .title-card__waits { animation-delay: calc(var(--title-cast-at) + var(--cast-n) * var(--title-cast-step) - var(--title-early, 0ms)); }
+.title-card.is-entering { --title-shift: calc(var(--title-lead, 0ms) - var(--title-early, 0ms)); }
+.title-card.is-entering :is(.title-running, .title-card__eyebrow) { animation-delay: var(--title-lead, 0ms); }
+.title-card.is-entering .title-card__name { animation-delay: calc(var(--title-name-at) + var(--title-shift)); }
+.title-card.is-entering.is-led .title-card__name { animation: fx-fade 1ms var(--title-lead, 0ms) both, fx-flash var(--_d) var(--ease) var(--title-lead, 0ms); }
+.title-card.is-entering .title-card__goal { animation-delay: calc(var(--title-name-at) + 320ms + var(--title-shift)); }
+.title-card.is-entering .title-card__stakes { animation-delay: calc(var(--title-name-at) + 400ms + var(--title-shift)); }
+.title-card.is-entering .title-card__part { animation-delay: calc(var(--title-name-at) + 460ms + var(--title-shift)); }
+.title-card.is-entering :is(.title-cast__side, .title-cast__vs) { animation-delay: calc(var(--title-cast-at) + var(--title-shift)); }
+.title-card.is-entering .title-cast__seat { animation-delay: calc(var(--title-cast-at) + var(--out, var(--i)) * var(--title-cast-step) + var(--title-shift)); }
+.title-card.is-entering .title-card__waits { animation-delay: calc(var(--title-cast-at) + var(--cast-n) * var(--title-cast-step) + var(--title-shift)); }
 
 .board__wall > .board__qr { position: absolute; right: var(--s6); bottom: var(--s6); width: 6.5rem; margin: 0; }
 .board__wall > .board__qr:not(.is-small) { width: calc(var(--side-w) - 2 * var(--s5)); }

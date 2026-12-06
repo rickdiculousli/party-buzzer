@@ -120,16 +120,24 @@ function FinaleShow({ names, cards, settled }: { names: string[]; cards: RecapCa
   }, [])
   return (
     <div class="board__finale-stack">
+      <p class="board__finale-label">{names.length > 1 ? 'Winners of the night' : 'Winner of the night'}</p>
       <p ref={name} class={`board__hero board__finale fx-anchor${settled ? ' is-settled' : ''}`} data-review-id="board:finale" data-rig-target style={{ '--tie': names.length }}>
         <Letters text={names.join(' & ')} class="fx-rainbow" />
-        {!settled && <Burst kind="confetti" from="top" />}
-        {again && <Burst kind="confetti" from="top" />}
+        {!settled && <Sides />}
+        {again && <Sides />}
         {wall && !settled && createPortal(<Cannons />, wall)}
       </p>
       {cards.length > 0 && <RecapBand cards={cards} settled={settled} />}
     </div>
   )
 }
+
+const Sides = () => (
+  <>
+    <Burst kind="confetti" from="left" angle={-160} spread={25} />
+    <Burst kind="confetti" from="right" angle={-20} spread={25} />
+  </>
+)
 
 function Cannons() {
   const [again, setAgain] = useState(false)
@@ -793,6 +801,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const beatWasUp = useRef(false)
   const fromBeat = beatWasUp.current
   beatWasUp.current = !!wall?.scores && scoresStep !== 'over'
+  const matchWasUp = useRef(false)
+  const fromMatch = matchWasUp.current
+  matchWasUp.current = !!state && !wall
 
   const strip = useGone(wall?.bill && !wall.bill.marquee ? wall.bill : null, !wall)
   const stake = useGone(wall && wall.value !== null && !wall.bill?.stake && !wall.reveal ? wall.value : null, !wall)
@@ -868,7 +879,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         {strip.shown && <Bill bill={strip.shown} colorOf={colorOf} leaving={strip.leaving} onGone={strip.gone} />}
 
         {w.title ? (
-          <TitleCard state={state} card={w.title} live={live} still={!!preview} afterBeat={fromBeat} />
+          <TitleCard state={state} card={w.title} live={live} still={!!preview} after={fromBeat ? 'beat' : fromMatch ? 'match' : undefined} />
         ) : w.arrival ? (
           <ArrivalBoard state={state} feedback={practice} pulseNow={pulseNow} joins={joins} />
         ) : w.scores && scoresStep !== 'over' ? (

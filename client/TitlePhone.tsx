@@ -37,13 +37,9 @@ export function TitleSheet({ eyebrow, title, zoom = false, line, stakes, side, r
     <div class="title-phone__card" data-review-id={review ? 'phone:title' : undefined}>
       <p class="eyebrow title-phone__eyebrow">{eyebrow}</p>
       <h2 key={title} class={zoom ? 'title-phone__name fx-zoom' : 'title-phone__name'}>{title}</h2>
+      {side && <p class="title-phone__side" data-review-id={review ? 'phone:title-side' : undefined}>{side}</p>}
       {line !== undefined && <p class="title-phone__line">{line}</p>}
-      {(stakes || side) && (
-        <div class="title-phone__facts">
-          {stakes && <span class="chip title-phone__stakes"><Clauses text={stakes} /></span>}
-          {side && <p class="title-phone__side" data-review-id={review ? 'phone:title-side' : undefined}>{side}</p>}
-        </div>
-      )}
+      {stakes && <span class="chip title-phone__stakes"><Clauses text={stakes} /></span>}
     </div>
   )
 }
@@ -65,7 +61,7 @@ export function TitlePhone({ state, card, playerId, link, score, still, send }: 
   const on = !!playerId && !!state.minigame?.lobby?.ready.includes(playerId)
   const ready = card.ready
   const unpicked = !!ready && !on && unpickedIn(card.cast, playerId)
-  const look: Look = !ready || unpicked ? 'waiting' : on ? 'first' : 'primary'
+  const look: Look = !ready || unpicked ? 'waiting' : on ? 'placed' : 'primary'
   const sub = unpicked ? 'Join a team above' : ready && on ? `${ready.count} of ${ready.of} ready · tap to undo` : card.waits
   const Part = state.minigame?.phase === 'ready' ? partsOf(card)?.phone : undefined
   const mine = Part ? null : sideOf(card.cast, playerId)
@@ -95,6 +91,7 @@ export function TitlePhone({ state, card, playerId, link, score, still, send }: 
         sub={sub}
         lost={lostWhy(link)}
         live={!!ready && !unpicked && link === 'online'}
+        latched={on}
         still={still}
         onPress={press}
       />

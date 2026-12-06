@@ -140,10 +140,10 @@ function useCall(on: boolean, winners: string[]) {
 
 function Call({ stamp, name }: { stamp: string; name: string }) {
   return (
-    <>
-      <text x={800} y={690} class="match-count bow-call__name fx-pop" style={{ fontSize: `${callSize(name)}px` }} data-handover-headline>{name}</text>
+    <g data-handover-headline>
+      <text x={800} y={690} class="match-count bow-call__name fx-pop" style={{ fontSize: `${callSize(name)}px` }}>{name}</text>
       <text x={800} y={762} class="bow-call__stamp fx-rubber-stamp">{stamp}</text>
-    </>
+    </g>
   )
 }
 
