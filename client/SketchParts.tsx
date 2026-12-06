@@ -78,7 +78,7 @@ export function SketchPoints({ rows, lit }: { rows: SketchRow[]; lit: string[] }
   }, [sig])
   const show = reduced() ? labels : shown
   const label = (key: string) => show.get(key) === labels.get(key) || !show.has(key) ? labels.get(key) : ''
-  const unplaced = ranked.every((r) => !label(r.key))
+  const unplaced = ranked.every((r) => !labels.get(r.key))
   return <div class={`sketch-got sketch-tally is-${plateStep(rows.length)}${unplaced ? ' is-unplaced' : ''}`} data-review-id="sketch:points">
     <p class="eyebrow">Sketch points</p>
     <ol class="sketch-got__list" ref={list}>

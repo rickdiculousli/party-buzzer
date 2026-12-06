@@ -1533,12 +1533,12 @@ the match ("Next up") is another layout, with the night's standings beside it
 - **Sketch points** (`SketchPoints`, `.sketch-tally`). The match's totals
   stand in the got-it plates' slots and sizes (`plateStep` by row count) as
   quiet rows: `--panel` ground, a hairline edge, the name at 80% so every
-  identity colour still reads, the place and the total in chalk dimmed so they
-  stand below the darkest identity colour, so the names lead each row.
+  identity colour still reads, the place and the total in `--chalk-rest` (at the rows' 60%) so they
+  stand below the darkest identity colour and the names lead each row.
   The first three places are marked once any score is above 0, tied scores
   share one (`placed`), and the densest step drops the places. While no row
-  has a place (every score 0) the place column closes, and it opens with the
-  first places once the rows have slid (`.is-unplaced`). The column's
+  has a place (every score 0) the place column closes, and it opens as the
+  rows slide, its places fading in once they have slid (`.is-unplaced`). The column's
   row gap never falls under `--s4`, and on a board up to 640 px tall the
   densest slots shrink a little, so twelve rows stand clear of the join code. A total never
   wears a plus sign (section 1, "Every act runs in four beats").
@@ -1627,7 +1627,8 @@ the match ("Next up") is another layout, with the night's standings beside it
 - **Page.** Every screen but the sideways drawer's is a state of the title
   phone's page, as in the other minigames: the bar, then the title sheet
   (`TitleSheet`: eyebrow, the game's name, the stakes) whose line says what
-  the board says and what to do now ("Eve is choosing a word", "Eve draws.
+  the board says and what to do now ("Choosing a word" over the drawer's
+  name on the card, "Eve draws.
   Type your guess.", "You got it. Wait for the reveal."), then the clock and
   the card.
 - **Word choice.** The sheet's line is "Choose a word to draw"; the sideways
@@ -2020,7 +2021,7 @@ but the newest is darkened to 40% of the slips' level. Beside a lit set
 nothing in a column is brighter than the set's outline and no slip is
 brighter than its row lines. Beside an unlit set a slip stands a little
 above that set's dim outline, since anything under it cannot be read, and
-well under the lit side's slips (on the 1920 frame: 31 against 46). The level is set by measuring a
+well under the lit side's slips (brightest pixel on the 1920 frame: 31 against 46). The level is set by measuring a
 frame, the column's brightest pixel against the set's outline and row lines,
 and is measured again whenever either changes.
 

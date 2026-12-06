@@ -99,7 +99,7 @@ export function SketchPlayer({ state, playerId, connected = true, frame, now, se
       />
     : <Screen
         bar={bar}
-        head={sheet(<>{who} is choosing a word</>)}
+        head={sheet('Choosing a word')}
         line={clock}
         card={<p class="sketch-card__title">{who}</p>}
         foot={<PendingBar label="Get ready to guess" />}
