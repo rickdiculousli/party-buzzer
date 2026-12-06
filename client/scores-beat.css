@@ -78,6 +78,7 @@
   letter-spacing: 0.02em;
   white-space: nowrap;
   color: var(--chalk);
+  --fx-amp: 0.25em;
 }
 .beat__result { display: grid; justify-items: center; gap: var(--s2); }
 .beat__result .beat__sub { color: var(--chalk); }
