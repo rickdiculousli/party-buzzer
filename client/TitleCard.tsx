@@ -76,7 +76,7 @@ function Shown({ state, card, live, still, afterBeat }: { state: State; card: Ca
       {card.running ? <Running running={card.running} class={fx('title-running', 'fx-fade')} /> : <span />}
       <div class="title-card__body">
         <p class={fx('title-card__eyebrow', 'fx-fade')}>{eyebrowOf(card)}</p>
-        <h2 class={fx('title-card__name', 'fx-zoom')} data-review-id="board:title-name" data-rig-target>{card.title}</h2>
+        <h2 class={fx('title-card__name', early ? 'fx-flash' : 'fx-zoom')} data-review-id="board:title-name" data-rig-target>{card.title}</h2>
         <p class={fx('title-card__goal', 'fx-rise')}>{card.goal}</p>
         {card.stakes && <p class={fx('chip title-card__stakes', 'fx-rise')} data-review-id="board:title-stakes"><Clauses text={card.stakes} /></p>}
         {Under && <div class={fx('title-card__part', 'fx-rise')}><Under state={state} card={card} /></div>}

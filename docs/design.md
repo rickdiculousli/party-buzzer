@@ -1692,7 +1692,9 @@ order and eyebrow fade in place; the goal and stakes rise under it; the cast ris
 from the axis outward from `--title-cast-at`, `--title-cast-step` apart, and
 the foot follows the last plate. The cast starts after the stakes have risen.
 A card that follows a scores beat skips the name's wait (`--title-early`), so
-the stage the beat clears holds its next name at once. A state update, or the match opening under a
+the stage the beat clears holds its next name at once: the name is whole and
+sharp in the card's first frame and flares (`fx-flash`) instead of zooming in
+from a blur, so the lit stage is never empty where the call stood. A state update, or the match opening under a
 card already up, does not replay it: the cast regroups into its sides in
 place. Under reduced motion the card is simply there.
 
