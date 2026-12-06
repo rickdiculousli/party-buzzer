@@ -1970,7 +1970,8 @@ full chalk with a thick team edge when the step waits on this player, at
 they say what the board says: a guesser who has voted reads the board's
 vote line ("Waiting for Cy.", "Split vote: hold to take Ask.", "Different
 pairs: hold to take the leading pair."), and a vote lists every option on
-the ballot, Redraw included. A writer's secret word stands under the sheet.
+the ballot, Redraw included. At the end the sheet drops its line and stakes,
+and the result stands under it. A writer's secret word stands under the sheet.
 The sideways writing screen keeps the now card (`NowCard`, `.ink-now`): the
 "Your move" tag in the team's colour or "Waiting", then the sentence, with
 the secret word in the bar. A filled block is a control and a label is an

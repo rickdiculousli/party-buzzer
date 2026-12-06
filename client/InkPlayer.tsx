@@ -216,7 +216,7 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
       eyebrow={matchEyebrow(card)}
       title={card?.title ?? 'Phantom Ink'}
       line={s.at === 'over' ? undefined : <span key={line.text} class={line.mine ? 'ink-phone__now is-mine fx-rise' : 'ink-phone__now fx-rise'}>{missed}{missed && ' '}{line.text}</span>}
-      stakes={session.stakes ?? card?.stakes}
+      stakes={s.at === 'over' ? undefined : session.stakes ?? card?.stakes}
       side={<SideWords name={TEAM_LABEL[ink.me.team]} color={`var(--team-${ink.me.team})`} role={writer ? 'writer' : 'guesser'} mates={and(mates)} />}
     />
     {secret}
