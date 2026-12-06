@@ -8,7 +8,7 @@ import { tugVerdict } from './match-words.ts'
 import { play } from './sound.ts'
 import { reduced } from './fx.tsx'
 import {
-  CENTRE, CORD, FIELD_H, FIELD_W, MARK_DISTANCE, NO_CROSSING, POST_FOOT, POST_TOP, PULSE_MS, ROPE_Y,
+  CENTRE, CORD, FIELD_H, FIELD_W, MARK_DISTANCE, NO_CROSSING, POST_FOOT, POST_TOP, PULSE_MS, RIBBON, ROPE_Y,
   easeToward, follow, glowNear, kick, lean, pulse, stations, tense as strained, watchCrossing, type Crossing, type Rope,
 } from './tug.ts'
 import { colorForPlayer, playerName } from './ui.ts'
@@ -73,7 +73,8 @@ function useDrawn(board: BoardFrame | null, onSwing: () => void): Drawn & { mark
       if (live.current.t < callAt && t >= callAt && (winner === 0 || winner === 1) && !still) {
         for (const id of frame!.sides[winner].members) m.kickAt[id] = t
       }
-      live.current = { rope, lean: lean(live.current.lean, rope.v, dt), effort, tense: !decided && strained(live.current.tense, effort, rope.v), arrived, t, decidedAt }
+      const hung = lean(live.current.lean, rope.v, dt)
+      live.current = { rope, lean: won && arrived && hung.x * frame!.flag < 0 ? { x: 0, v: 0 } : hung, effort, tense: !decided && strained(live.current.tense, effort, rope.v), arrived, t, decidedAt }
       setDrawn(live.current)
       raf = requestAnimationFrame(tick)
     }
@@ -237,7 +238,7 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
         <g transform={`translate(${knotX} ${ROPE_Y})`}>
           <g transform={`rotate(${hang.x})`}>
             <g class={tense ? 'tug-flag is-tense' : 'tug-flag'}>
-              <path d="M -26 8 L 26 8 L 18 150 L 0 132 L -18 150 Z" class="tug-flag__ribbon" />
+              <path d={`M ${-RIBBON.top} 8 L ${RIBBON.top} 8 L ${RIBBON.foot} ${RIBBON.long} L 0 ${RIBBON.notch} L ${-RIBBON.foot} ${RIBBON.long} Z`} class="tug-flag__ribbon" />
             </g>
           </g>
           <circle r="15" class="tug-flag__knot" />

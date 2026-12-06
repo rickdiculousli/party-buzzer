@@ -572,12 +572,12 @@ export function makeReviewScenarios(): ReviewScenario[] {
     }
   }
   const TUG_TWELVE = [...EIGHT, ...['Ivo', 'Jun', 'Kai', 'Lux'].map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[(8 + i) % HUE_ORDER.length], connected: true }))]
-  const tugPlay = (id: string, label: string, leftMs: number, end: { flag?: number; winner?: 0 | 1 | null; phase?: 'countdown' | 'results'; twelve?: boolean } = {}) => {
+  const tugPlay = (id: string, label: string, leftMs: number, end: { flag?: number; winner?: 0 | 1 | null; phase?: 'countdown' | 'results'; cast?: typeof EIGHT } = {}) => {
     const state = matchState('tug', end.phase === 'results' ? 'results' : 'playing')
     const session = state.minigame!
-    if (end.twelve) {
-      state.players = structuredClone(TUG_TWELVE)
-      session.participants = TUG_TWELVE.map((p) => p.id)
+    if (end.cast) {
+      state.players = structuredClone(end.cast)
+      session.participants = end.cast.map((p) => p.id)
     }
     const { world } = tug.create(session.options.seed, session.participants, session.options, session.lobby!, { ...state, scores: {} })
     const elapsed = end.phase === 'countdown' ? 0 : session.options.durationSec * 1000 - Math.max(0, leftMs)
@@ -684,9 +684,11 @@ export function makeReviewScenarios(): ReviewScenario[] {
         tugPlay('tug-ahead', 'Tug of war, Blue ahead halfway to its mark', 18_000, { flag: 0.5 }),
         tugPlay('tug-near', 'Tug of war, the knot nine tenths of the way to Red\'s mark', 12_000, { flag: -0.9 }),
         tugPlay('tug-win', 'Tug of war won at the mark by Red', 9_000, { flag: -1, winner: 0 }),
+        tugPlay('tug-win-2', 'Tug of war won at the mark by Red, two a side', 9_000, { flag: -1, winner: 0, cast: EIGHT.slice(0, 4) }),
+        tugPlay('tug-win-6', 'Tug of war won at the mark by Red, six a side', 9_000, { flag: -1, winner: 0, cast: TUG_TWELVE }),
         tugPlay('tug-time-win', 'Tug of war time up, Blue ahead at 0.4', 0, { flag: 0.4, winner: 1 }),
         tugPlay('tug-draw', 'Tug of war time up, level', 0, { flag: 0, winner: null }),
-        tugPlay('tug-12', 'Tug of war mid-match, twelve players', 20_000, { flag: 0.3, twelve: true }),
+        tugPlay('tug-12', 'Tug of war mid-match, twelve players', 20_000, { flag: 0.3, cast: TUG_TWELVE }),
         tugPlay('tug-results-picture', 'Tug of war results after Red won at the mark, the board saw the match', 9_000, { flag: -1, winner: 0, phase: 'results' }),
       ] : []),
       ...(id === 'tank' ? [

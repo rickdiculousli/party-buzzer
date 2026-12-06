@@ -297,6 +297,8 @@ test('review scenarios cover the main board and phone moments', async () => {
     'tug-ahead',
     'tug-near',
     'tug-win',
+    'tug-win-2',
+    'tug-win-6',
     'tug-time-win',
     'tug-draw',
     'tug-12',
