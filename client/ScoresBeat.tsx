@@ -164,7 +164,7 @@ function BeatRow({ r, color, called, crowned, won, lit, quiet, first, winners, c
       <span class={`beat__place ${rankClass({ place, score })}`}>{place ? ordinal(place) : ''}</span>
       <span class="beat__name">{r.name}</span>
       <span class="beat__gain">
-        {chip && <span class={`beat__chip${joined ? '' : ' fx-pop'}${r.gain < 0 ? ' is-loss' : ''}`}>{signed(r.gain)}</span>}
+        {chip && <span class={`beat__chip${joined ? '' : ' fx-pop'}${r.gain < 0 ? ' is-loss' : ''}${climbed || settled ? ' is-spent' : ''}`}>{signed(r.gain)}</span>}
       </span>
       <span class="beat__score readout">
         {count ? (counting ? <CountUp from={r.before} to={r.after} ms={count.ms} skip={Math.max(0, -count.delay)} /> : r.before) : score}
@@ -210,9 +210,9 @@ function Call({ call, rows, colorOf, landed, hit }: { call: ScoresCall; rows: Sc
     )
   }
   if (call.kind === 'climb') {
-    return <p class={`beat__line${rise}`}><Names names={[call.name]} keys={call.keys} rows={rows} colorOf={colorOf} /> <span class="beat__and">climbs to {ordinal(call.to)}</span></p>
+    return <p class={`beat__line${rise}`} style={{ '--len': call.name.length + 14 }}><Names names={[call.name]} keys={call.keys} rows={rows} colorOf={colorOf} /> <span class="beat__and">climbs to {ordinal(call.to)}</span></p>
   }
-  if (call.kind === 'state') return <p class={`beat__line${rise}`}>{call.text}</p>
+  if (call.kind === 'state') return <p class={`beat__line${rise}`} style={{ '--len': call.text.length }}>{call.text}</p>
   return (
     <div class="beat__result">
       {call.winners.length > 0 && (
