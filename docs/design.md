@@ -3172,7 +3172,8 @@ clock (`finaleStep` in `shared/wall.ts`): the brass build, then 3rd in bronze
 and 2nd in silver each take the middle lane (`.board__finale-step`: the place
 over the name, the score under it, the hero's slam and glow) to a `podium`
 cue, the second a step higher, then the winner arrives to the `fanfare` with
-confetti, under a brass line that says what they are ("Winner of the night",
+confetti thrown from both sides of the name, so it never crosses the brass line
+over it, under a brass line that says what they are ("Winner of the night",
 "Winners of the night" for a tie). The whole ceremony plays under the `show` light, its white-hot beams
 sweeping, and a board that loads mid-ceremony plays no cue for a step it did
 not watch. A tie for first shrinks the name so every winner fits the wall.

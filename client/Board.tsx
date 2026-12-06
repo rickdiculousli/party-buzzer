@@ -123,14 +123,21 @@ function FinaleShow({ names, cards, settled }: { names: string[]; cards: RecapCa
       <p class="board__finale-label">{names.length > 1 ? 'Winners of the night' : 'Winner of the night'}</p>
       <p ref={name} class={`board__hero board__finale fx-anchor${settled ? ' is-settled' : ''}`} data-review-id="board:finale" data-rig-target style={{ '--tie': names.length }}>
         <Letters text={names.join(' & ')} class="fx-rainbow" />
-        {!settled && <Burst kind="confetti" from="top" />}
-        {again && <Burst kind="confetti" from="top" />}
+        {!settled && <Sides />}
+        {again && <Sides />}
         {wall && !settled && createPortal(<Cannons />, wall)}
       </p>
       {cards.length > 0 && <RecapBand cards={cards} settled={settled} />}
     </div>
   )
 }
+
+const Sides = () => (
+  <>
+    <Burst kind="confetti" from="left" angle={-160} spread={25} />
+    <Burst kind="confetti" from="right" angle={-20} spread={25} />
+  </>
+)
 
 function Cannons() {
   const [again, setAgain] = useState(false)
