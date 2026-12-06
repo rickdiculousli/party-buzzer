@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FINALE_SCHEDULE, HANDOVER, SCORES_SCHEDULE, countSlotMs, finaleCalled, finalePlace, finaleStep, finaleTiers, groovesAt, heldMoment, lastUp, mine, momentOf, phoneOf, revealTimes, scoresBeforeReveal, scoresLead, scoresLeft, scoresOf, scoresStep, scoresStepAt, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
+import { COUNT_IN_MS, FINALE_SCHEDULE, HANDOVER, countIn, SCORES_SCHEDULE, countSlotMs, finaleCalled, finalePlace, finaleStep, finaleTiers, groovesAt, heldMoment, lastUp, mine, momentOf, phoneOf, revealTimes, scoresBeforeReveal, scoresLead, scoresLeft, scoresOf, scoresStep, scoresStepAt, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
 import { choiceTimes } from './choice.ts'
 import { closestTimes } from './closest.ts'
 import type { State } from './protocol.ts'
@@ -1736,3 +1736,16 @@ test('a phone reads its own gain, place, move and gap from the scores wall', () 
   assert.equal(phoneOf('block:scores', { ...waiting, gain: 0 }).sub, 'No points this block')
 })
 
+
+test('the count-in numerals wait for the opening, then run 3, 2, 1 to the start', () => {
+  const startsAt = 10_000
+  const opened = startsAt - COUNT_IN_MS + HANDOVER.narrow + HANDOVER.cross
+  assert.equal(countIn(startsAt, startsAt - COUNT_IN_MS), 0)
+  assert.equal(countIn(startsAt, opened - 1), 0)
+  assert.equal(countIn(startsAt, opened), 3)
+  const seen = []
+  for (let t = opened; t < startsAt; t += 10) if (seen.at(-1) !== countIn(startsAt, t)) seen.push(countIn(startsAt, t))
+  assert.deepEqual(seen, [3, 2, 1])
+  assert.equal(countIn(startsAt, startsAt), 0)
+  assert.equal(countIn(undefined, 0), 0)
+})

@@ -588,7 +588,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     if (end.flag !== undefined) world.flag = end.flag
     if (end.winner !== undefined) Object.assign(world, { winner: end.winner, endedAtMs: world.nowMs })
     if (end.phase === 'countdown') session.phase = 'countdown'
-    session.startsAt = end.phase === 'countdown' ? NOW + 2_500 : NOW - world.nowMs + Math.min(0, leftMs)
+    session.startsAt = end.phase === 'countdown' ? NOW + 2_200 : NOW - world.nowMs + Math.min(0, leftMs)
     session.endsAt = session.startsAt + session.options.durationSec * 1000
     const frame = { id: 'tug' as const, matchId: session.matchId, tick: world.tick, serverTime: NOW }
     return { ...build(id, label, state, at()), phones: [], boardFrame: { ...frame, role: 'board', ...tug.boardFrame(world, (ms) => session.startsAt! + ms) } as MinigameFrame }
@@ -609,7 +609,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     session.participants = [...EIGHT.map((p) => p.id), 'ivo']
     session.crews = TANK_CREWS
     const elapsed = session.options.durationSec * 1000 - leftMs
-    session.startsAt = phase === 'countdown' ? NOW + 2_500 : NOW - elapsed
+    session.startsAt = phase === 'countdown' ? NOW + 2_200 : NOW - elapsed
     session.endsAt = session.startsAt + session.options.durationSec * 1000
     return session
   }

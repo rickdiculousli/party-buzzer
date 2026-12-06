@@ -2,13 +2,13 @@ import { useEffect, useState } from 'preact/hooks'
 import type { MinigameFrame, State } from '../../shared/protocol.ts'
 import { mulberry32 } from '../../shared/random.ts'
 import { HUE_ORDER } from '../../shared/hues.ts'
+import { COUNT_IN_MS } from '../../shared/wall.ts'
 import { createTugWorld, pull, stepTug, tugFinished, tugResults, TUG_STEP_MS } from '../../server/minigames/tug/world.ts'
 import { TugBoard } from '../TugBoard.tsx'
 import { joinShown } from '../minigame-info.ts'
 import { tugRate } from './tug-script.ts'
 
 const NAMES = ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay']
-const COUNTDOWN_MS = 3000
 const DURATION_SEC = 30
 
 function room(): State {
@@ -27,7 +27,7 @@ export function TugReplay({ lead }: { lead: boolean }) {
     const world = createTugWorld({ participants: ids, room: base, durationSec: DURATION_SEC, value: 100 })
     const random = mulberry32(7)
     const t0 = performance.now()
-    const startsAt = t0 + COUNTDOWN_MS
+    const startsAt = t0 + COUNT_IN_MS
     const session: NonNullable<State['minigame']> = { id: 'tug', matchId: 'replay', phase: 'countdown', options: { durationSec: DURATION_SEC, value: 100, seed: 1 }, participants: ids, startsAt, endsAt: startsAt + DURATION_SEC * 1000 }
     const frame = (): MinigameFrame => ({
       id: 'tug', role: 'board', matchId: 'replay', tick: world.tick, serverTime: performance.now(),

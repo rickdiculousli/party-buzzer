@@ -21,9 +21,10 @@ test('the waiting line follows autoplay, the Ready tap and the count', () => {
   assert.equal(waitingLine(state, 'a', 0), 'Tap Ready when you are set')
   assert.equal(waitingLine(state, 'b', 0), 'Waiting for the others')
   const counting = room({ phase: 'countdown', startsAt: 3_000 })
-  assert.equal(waitingLine(counting, 'a', 0), 'Starts in 3')
-  assert.equal(waitingLine(counting, 'a', 2_001), 'Starts in 1')
-  assert.equal(waitingLine(counting, 'a', 4_000), 'Starts in 0')
+  assert.equal(waitingLine(counting, 'a', 0), 'Starting')
+  assert.equal(waitingLine(counting, 'a', 800), 'Starts in 3')
+  assert.equal(waitingLine(counting, 'a', 2_500), 'Starts in 1')
+  assert.equal(waitingLine(counting, 'a', 4_000), 'Starting')
   assert.equal(waitingLine(room({ phase: 'playing' }), 'a', 0), null)
 })
 

@@ -4,11 +4,11 @@ import type {
   MinigameResult, Role, State,
 } from '../../shared/protocol.ts'
 import { MINIGAME_OPTIONS } from '../../shared/protocol.ts'
+import { COUNT_IN_MS } from '../../shared/wall.ts'
 import { numberOption, type MinigameDefinition, type TouchAudience } from './definition.ts'
 import { applyLobby } from './lobby.ts'
 import { MINIGAMES, unplayable } from './registry.ts'
 
-const COUNTDOWN_MS = 3_000
 const LANDING_GRACE_MS = 3_000
 const INPUT_GRACE_MS = 250
 const FRAME_MS = 50
@@ -88,7 +88,7 @@ export class MinigameRuntime {
       const lobby: MinigameLobby = session.lobby ?? { teams: {}, volunteers: [], ready: [] }
       const startRefusal = definition.prepare?.() ?? definition.startable?.(lobby, participants)
       if (startRefusal) return { status: 'refused', reason: startRefusal }
-      const startsAt = this.now() + COUNTDOWN_MS
+      const startsAt = this.now() + COUNT_IN_MS
       session.matchId = randomUUID()
       session.phase = 'countdown'
       session.participants = participants

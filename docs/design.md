@@ -1694,7 +1694,11 @@ no slide, no zoom, no per-game rule.
 (`HANDOVER.narrow`), then the game's world comes up under the name
 (`HANDOVER.cross`), which stands whole over it, as a film's title stands over
 its opening shot, and leaves last in a short fade (`HANDOVER.leave`). The
-world, and its countdown numeral with it, is dark while the stage is lit. The match clock, the cues and the phones do not wait for it.
+world is dark while the stage is lit. The count-in waits for the opening on
+the board and the phones alike (`countIn`): no numeral while the name stands,
+then 3, 2, 1 in even steps over what is left of the countdown, and the phone
+reads "Starting" until its first numeral. The match clock and the cues do not
+wait for it.
 
 **Match to scores beat.** The game's world dims to black around its headline
 (`HANDOVER.dim`), the stage and its beams come up under the held headline
@@ -3608,7 +3612,7 @@ line says where your bow stands on the board ("Your bow: 3rd from the left",
 **Every action phone waits and ends in the same words.** The instruction
 block's top line comes from `client/match-words.ts` before play: "Tap Ready
 when you are set", "Waiting for the others" or "The host starts the match" at
-ready, "Starts in 3" through the count. A phone that is not in the match reads
+ready, "Starting" through the opening and "Starts in 3" through the count. A phone that is not in the match reads
 "Watching this match" over "You play the next one", which the Bow phone
 centres on its screen. At the end each phone
 shows `MatchResult`: its place in the field ("2nd of 8", a Tank crew placed
