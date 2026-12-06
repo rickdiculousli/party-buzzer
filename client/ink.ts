@@ -1,4 +1,5 @@
-import type { InkChoice } from '../shared/ink.ts'
+import { voteTitle, type InkChoice } from '../shared/ink.ts'
+export { voteTitle }
 import type { InkBallotView, InkDecidedView, InkMissView, InkPoint, InkRoster, InkRowView, InkStepView, InkStrokeView, InkTeamName, MinigameTouch, PlayerId, State } from '../shared/protocol.ts'
 
 export const TOUCH_MS = 600
@@ -32,7 +33,7 @@ export function strokePath(points: InkPoint[], width: number, height: number): s
 
 export const freshTouches = (touches: TimedTouch[], now: number) => touches.filter((touch) => now - touch.at <= TOUCH_MS)
 
-type NowFrame = { step: InkStepView; turn: InkTeamName; roster: InkRoster; me: { team: InkTeamName; role: 'writer' | 'guesser' } }
+type NowFrame = { step: InkStepView; turn: InkTeamName; row: number; roster: InkRoster; me: { team: InkTeamName; role: 'writer' | 'guesser' }; ballot?: InkBallotView | null }
 
 export function nowLine(frame: NowFrame, playerId: string, nameOf: (id: string) => string): { mine: boolean; text: string } {
   const s = frame.step
@@ -43,6 +44,10 @@ export function nowLine(frame: NowFrame, playerId: string, nameOf: (id: string) 
   const turnWriter = nameOf(frame.roster[frame.turn].writer)
   const wait = (text: string) => ({ mine: false, text })
   const act = (text: string) => ({ mine: true, text })
+  const ballot = frame.ballot
+  const cast = !!ballot && ('picked' in ballot ? ballot.picked.includes(playerId) : ballot.votes.some((vote) => vote.player === playerId))
+  const tally = guesser && cast ? voteLine(frame, nameOf) : null
+  if (tally && (s.at === 'choose' || s.at === 'offer')) return tally.startsWith('Waiting') ? wait(tally) : act(tally)
   switch (s.at) {
     case 'choosing': {
       const other = frame.me.team === 'sun' ? 'moon' : 'sun'
@@ -51,8 +56,8 @@ export function nowLine(frame: NowFrame, playerId: string, nameOf: (id: string) 
         : wait(`${nameOf(frame.roster.sun.writer)} and ${nameOf(frame.roster.moon.writer)} are picking the secret word.`)
     }
     case 'choose': {
-      const voting = s.options.length > 1 ? `voting: ${voteTitle(s.options).toLowerCase()}` : 'voting to guess'
-      if (guesser) return act(s.options.includes('ask') ? 'Vote: Ask for a clue, or Guess the word.'
+      const voting = s.options.length > 1 ? `voting: ${listOf(s.options, 'disjunction')}` : 'voting to guess'
+      if (guesser) return act(s.options.includes('ask') ? (s.options.includes('redraw') ? 'Vote: Ask for a clue, Guess the word, or Redraw your hand.' : 'Vote: Ask for a clue, or Guess the word.')
         : s.options.includes('redraw') ? 'Too few prompts to ask. Vote: Guess the word, or Redraw your hand.'
         : 'Too few prompts to ask. Vote to guess the word.')
       return wait(ours ? `Your team is ${voting}.` : `${team} is ${voting}.`)
@@ -80,7 +85,7 @@ export function nowLine(frame: NowFrame, playerId: string, nameOf: (id: string) 
       const peeker = frame.roster[s.team].writer
       return peeker === playerId ? act('Add one letter to this clue, then press Done.') : wait(`${nameOf(peeker)} is adding one letter.`)
     }
-    case 'over': return wait(s.winner ? `${TEAM_LABEL[s.winner]} wins` : 'Both teams lose')
+    case 'over': return wait(s.winner ? `${TEAM_LABEL[s.winner]} wins` : 'Nobody found it')
   }
 }
 
@@ -158,8 +163,6 @@ export function callLine(
   }
 }
 
-export const voteTitle = (options: InkChoice[]) =>
-  options.includes('ask') ? 'Ask or guess' : options.includes('redraw') ? 'Guess or redraw' : 'Vote to guess'
 
 const BALLOT_WORD: Record<InkChoice, string> = { ask: 'Ask', guess: 'Guess', redraw: 'Redraw' }
 
@@ -222,12 +225,22 @@ export const heldMiss = (frame: { miss: InkMissView | null }, now: number): InkM
 
 export const VOTE_HOLD_MS = 600
 
-export function heldVote(frame: { miss: InkMissView | null; decided: InkDecidedView | null }, now: number): InkDecidedView | null {
-  const { decided, miss } = frame
-  if (!decided || (miss && decided.at < miss.at)) return null
-  const at = miss ? Math.max(decided.at, miss.at + MISS_HOLD_MS) : decided.at
-  if (now < at || now >= at + VOTE_HOLD_MS) return null
-  return at === decided.at ? decided : { ...decided, at }
+export const queueVote = (queue: InkDecidedView[], decided: InkDecidedView | null, now: number): InkDecidedView[] => {
+  const kept = queue.filter((d) => now - d.at < 10_000)
+  return !decided || kept.some((d) => d.at === decided.at && d.step.at === decided.step.at) ? kept : [...kept, decided]
+}
+
+export function heldVote(frame: { miss: InkMissView | null; decided: InkDecidedView | null }, now: number, queue = frame.decided ? [frame.decided] : []): InkDecidedView | null {
+  const { miss } = frame
+  let free = miss ? miss.at + MISS_HOLD_MS : -Infinity
+  for (const decided of queue) {
+    if (miss && decided.at < miss.at) continue
+    const at = Math.max(decided.at, free)
+    if (now < at) return null
+    if (now < at + VOTE_HOLD_MS) return at === decided.at ? decided : { ...decided, at }
+    free = at + VOTE_HOLD_MS
+  }
+  return null
 }
 
 export function heldPad(pad: Record<InkTeamName, InkRowView[]>, frame: { turn: InkTeamName; row: number; step: InkStepView }, holding: boolean): Record<InkTeamName, InkRowView[]> {

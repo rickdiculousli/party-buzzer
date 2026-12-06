@@ -508,14 +508,15 @@ export function InkBallot({ state, frame, team }: { state: State; frame: InkFram
   const cells = ballotCells(frame.step, ballot)
   const names = ballotNames(cells, nameOf, guessers.length)
   const voted = cells.some((cell) => cell.leading)
+  const cols = guessers.length <= 4 ? guessers.length : Math.ceil(guessers.length / 2)
   return <figure class={`ink-monitor ink-monitor--${team} ink-ballot ink-ballot--${ballotStep(guessers.length)} fx-fade`} style={ASPECT}>
     <div class={`ink-screen ink-screen--${team} ink-monitor__tube ink-ballot__tube`}>
       {'picked' in ballot
-        ? <ul class="ink-ballot__plates" style={{ '--cols': guessers.length <= 4 ? guessers.length : Math.ceil(guessers.length / 2) }}>
-          {guessers.map((id) => {
+        ? <ul class={guessers.length > 4 ? 'ink-ballot__plates is-two-rows' : 'ink-ballot__plates'} style={{ '--cols': cols }}>
+          {guessers.map((id, i) => {
             const picked = ballot.picked.includes(id)
             return <li key={`${id}:${picked}`} class={picked ? 'ink-ballot__plate is-picked fx-pop' : 'ink-ballot__plate'}
-              style={{ '--id': colorForPlayer(state, id), '--chars': nameOf(id).length + 2.5 }}>{nameOf(id)}</li>
+              style={{ '--id': colorForPlayer(state, id), '--chars': nameOf(id).length + 2.5, gridColumnStart: i === cols && guessers.length % 2 ? 2 : undefined }}>{nameOf(id)}</li>
           })}
         </ul>
         : <ul class="ink-ballot__cells" style={{ '--row': NAME_UNITS[ballotStep(guessers.length)] }}>

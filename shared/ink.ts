@@ -7,3 +7,6 @@ export const inkChoices = (hand: number, redrawn: boolean): InkChoice[] => [
   'guess',
   ...(redrawn ? [] : ['redraw' as const]),
 ]
+
+export const voteTitle = (options: InkChoice[]) =>
+  options.includes('ask') ? 'Ask or guess' : options.includes('redraw') ? 'Guess or redraw' : 'Vote to guess'

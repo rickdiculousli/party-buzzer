@@ -86,11 +86,11 @@ export function sketchCues(prev: SketchView | null, next: SketchView, who: 'boar
   return out
 }
 
-export function stepLine(v: Pick<SketchShared, 'step' | 'drawer' | 'end'>, nameOf: (id: string) => string): string {
+export function stepLine(v: Pick<SketchShared, 'step' | 'drawer' | 'end' | 'correct'>, nameOf: (id: string) => string): string {
   switch (v.step) {
     case 'choosing': return `${nameOf(v.drawer)} is choosing a word`
     case 'drawing': return `${nameOf(v.drawer)} is drawing`
-    case 'reveal': return v.end === 'pass' ? `${nameOf(v.drawer)} passed` : v.end === 'all' ? 'Everyone got it' : "Time's up"
+    case 'reveal': return v.correct.length ? `${v.correct.length} got it` : v.end === 'pass' ? `${nameOf(v.drawer)} passed` : 'Nobody got it'
     case 'over': return 'Match over'
   }
 }
@@ -163,6 +163,9 @@ export function winLine(points: number[]): string | null {
   if (second === first) return 'Share the win'
   return second === undefined ? 'Wins Sketch' : `Wins Sketch by ${first - second}`
 }
+
+export const inkShift = (ink: { left: number; right: number; width: number }, size: number, track: number): number =>
+  Math.round(((ink.width - ink.right + ink.left) / (2 * size) - track / 2) * 1000) / 1000
 
 const NAMED_UP_TO = 4
 const NAMED_CHARS = 24

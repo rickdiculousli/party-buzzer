@@ -1465,9 +1465,9 @@ the match ("Next up") is another layout, with the night's standings beside it
   the drawer's name is chalked on it in the drawer's colour
   (`.sketch-easel__who`, entering with `fx-rise`). The head row's left slot is
   empty. In the clock's place stand "Choosing a word" at 60% chalk and the
-  count as the numeral in half-strength cyan (`.sketch-wait`), close to its
-  label and left-aligned in a two-digit box, so the label holds still as the
-  count drops to one digit. The column
+  count as the numeral in half-strength cyan (`.sketch-wait`), right-aligned in
+  a two-digit box, so the numeral ends where the drawing clock will stand and
+  the label holds still as the count drops to one digit. The column
   holds the Sketch points at rest. At the cut from a reveal the canvas
   changes first: the drawing and its band are wiped in one cut and the name
   rises on the empty canvas. "Choosing a word" and a lit leader's row coming
@@ -1533,9 +1533,12 @@ the match ("Next up") is another layout, with the night's standings beside it
 - **Sketch points** (`SketchPoints`, `.sketch-tally`). The match's totals
   stand in the got-it plates' slots and sizes (`plateStep` by row count) as
   quiet rows: `--panel` ground, a hairline edge, the name at 80% so every
-  identity colour still reads, the place and the chalk total at 60%.
+  identity colour still reads, the place and the total in `--chalk-rest` (at the rows' 60%) so they
+  stand below the darkest identity colour and the names lead each row.
   The first three places are marked once any score is above 0, tied scores
-  share one (`placed`), and the densest step drops the places. The column's
+  share one (`placed`), and the densest step drops the places. While no row
+  has a place (every score 0) the place column closes, and it opens as the
+  rows slide, its places fading in once they have slid (`.is-unplaced`). The column's
   row gap never falls under `--s4`, and on a board up to 640 px tall the
   densest slots shrink a little, so twelve rows stand clear of the join code. A total never
   wears a plus sign (section 1, "Every act runs in four beats").
@@ -1572,7 +1575,9 @@ the match ("Next up") is another layout, with the night's standings beside it
   beat that follows carries the standings. The join code stays in its corner
   at its usual 45%. The call reads name first: the winner's name stands on
   the wall's centre line (the middle of the screen, where the night's scores
-  beat rises next) in `--brass-lit`, at the smaller of twice `--t-hero` and
+  beat rises next) in `--brass-lit`, centred by its ink rather than its letter boxes (a name
+  like "CY" whose first letter carries more side space is moved by half the
+  difference, `inkShift`), at the smaller of twice `--t-hero` and
   what fits the wall's width less `--s6` each side, landing with the hero
   slam the reveal word uses, so a long name stands much smaller than a short
   one. Its line lands under it a beat later, on the same axis, at the
@@ -1619,17 +1624,24 @@ the match ("Next up") is another layout, with the night's standings beside it
   guess replaces the form with `+points` at hero size in brass, counting up,
   over the place and the time (`RightGuess`); until the turn ends the picture
   stays live above the pips and the room's latest wrong guesses (`MissFeed`).
-- **Word choice.** The heading and the sideways note sit at the foot of the
-  card, next to the three words, and the note is chalk: it warns of a full
+- **Page.** Every screen but the sideways drawer's is a state of the title
+  phone's page, as in the other minigames: the bar, then the title sheet
+  (`TitleSheet`: eyebrow, the game's name, the stakes) whose line says what
+  the board says and what to do now ("Choosing a word" over the drawer's
+  name on the card, "Eve draws.
+  Type your guess.", "You got it. Wait for the reveal."), then the clock and
+  the card.
+- **Word choice.** The sheet's line is "Choose a word to draw"; the sideways
+  note sits in the card above the three words, in chalk: it warns of a full
   turn of the screen.
-- **Reveal and results.** The reveal's heading is chalk and states the
-  outcome; under the picture this player's own result stands in one line: a
+- **Reveal and results.** The sheet's line is the board's call in its tone:
+  "3 got it" in brass, "Nobody got it" in `--tally`, "Eve passed" in chalk,
+  and the word under the picture is brass only when someone got it, as on
+  the board. Under the picture this player's own result stands in one line: a
   guesser's points and place at title size in brass (`+81 · 2nd`), "Missed
-  this one" dim, or for the drawer "3 of 5 got it" and the payout. The results
-  card gives the place in the match and its points as a plain total, brass
-  for first place and 60% chalk for every other so the points lead, and
-  the dial under it is labelled
-  "The night".
+  this one" dim, "No points this turn" after a pass, or for the drawer
+  "+60 for your drawing". The results are `MatchResult`, as in the other
+  minigames, with "Match over" when nobody scored.
 - Blanks wrap between words, never inside one (`wordSpans`).
 
 ### Title card — `.title-card`, `.title-phone`
@@ -1900,21 +1912,27 @@ hold to take Ask" once all have voted and disagree, so a guesser is named
 once at a time: in the tube once voted, in the line while awaited. Prompts
 are the team's secret, so while they are picked the ballot shows no prompt:
 one plate per guesser, outlined and dim until that guesser has picked a
-pair and filled in the player's colour after; the line says each guesser
+pair and filled in the player's colour after. Up to four plates stand in
+one row; more stand in two rows, the second centred under the first (a
+grid of half-plate tracks, `.is-two-rows`). The line says each guesser
 picks two prompts, then "Different pairs: hold to take the leading pair".
 Each option fits its own names (`ballotNames`): they start at the size for
 the guesser count (`ballotStep`), step down to a floor while they are wider
 than the option's room (its word plus the space beside it), and past that
 the first names that fit stand with "+N" at 60% chalk, so names never run
-under a neighbour's. Past four guessers the plates take two rows. The vote
+under a neighbour's. The vote
 stands centred in the tube, clear of the glass above and below. The vote that
 decides is the moment the room watches: the deciding name lands as any vote
 does and the ballot holds for `VOTE_HOLD_MS` (0.6 s, `heldVote`, from the
 frame's `decided`) with the taken option the one bright word (for a pick, the
 plates as they ended), under the step's own call, with the line under it empty
 (what it said, "Waiting for Fay.", stopped being true as her name landed).
-Then the head makes the next call. A board that loads after that moment, or a
-vote decided inside a wrong letter's hold, skips it. A redraw opens the
+Then the head makes the next call. A board that loads after that moment
+skips it. A vote decided inside a wrong letter's hold waits for the hold to
+end, and a second decision inside a hold waits for the first (`queueVote`
+keeps the decisions a board has seen), so each reaches the wall in turn;
+two decisions inside one server frame show only the later, since the frame
+carries one. A redraw opens the
 ballot again as a new act with two options.
 Every size in the ballot is a share of `--ink-sig` (`--u`), so it scales with
 the monitor. During a vote the ballot is the brightest thing in the frame and
@@ -1957,13 +1975,23 @@ names rise one after another (`InkWin`). When the pad fills with no winner the
 word appears at once in chalk under "Nobody found it". The frozen workbench
 mounts the win finished.
 
-**On the phone.** A filled block is a control and a label is an outline:
-"Your move" on the now card is an outlined tag in the team's colour, like the
-role tag beside it, and the letter key ("First letter", "Next letter") has a
-face tinted in the team's colour with a chalk label. Every step opens with the now card (`NowCard`, `.ink-now`):
-the "Your move" tag on a tinted panel with a
-thick team edge, or "Waiting" dim on a hairline panel, then one sentence in
-the display face. `nowLine` is the only source of those sentences. A vote is a
+**On the phone.** The match page is a state of the title phone's page, as
+in the other minigames: the bar with the night's score, then the title sheet
+(`TitleSheet`: eyebrow, the game's name, the line, the stakes, and the
+player's side, "Sun · guesser, with Ada and Cy"), then the step's controls.
+The line is the now sentence in the display face (`.ink-phone__now`): at
+full chalk with a thick team edge when the step waits on this player, at
+60% chalk otherwise. `nowLine` is the only source of those sentences, and
+they say what the board says: a guesser who has voted reads the board's
+vote line ("Waiting for Cy.", "Split vote: hold to take Ask.", "Different
+pairs: hold to take the leading pair."), and a vote lists every option on
+the ballot, Redraw included. At the end the sheet drops its line and stakes,
+and the result stands under it. A writer's secret word stands under the sheet.
+The sideways writing screen keeps the now card (`NowCard`, `.ink-now`): the
+"Your move" tag in the team's colour or "Waiting", then the sentence, with
+the secret word in the bar. A filled block is a control and a label is an
+outline: the letter key ("First letter", "Next letter") has a face tinted in
+the team's colour with a chalk label. A vote is a
 whole row (`VoteRow`, at least 3.5rem tall): a check slot, the body, and a
 fixed gutter at the right for teammates' pips and touch names, so a touch
 never covers a label and a vote never moves a target; a teammate's touch
@@ -1979,9 +2007,8 @@ drifting thumb does not scroll the page mid-hold. The pad steps aside while
 the team picks a clue to peek. The writer adding a peek letter gets Done only
 once a stroke is added. Stop carries a dim line on why to press early; once
 pressed it stays as a dark red plate with "Stopped" readable at 60% chalk.
-For as long as the last miss shows, it leads the now card at the sentence's
-size with the wrong letter struck in `--tally`, and the sentence under it
-steps down. While a guess is spelled, the strip under the now card carries
+For as long as the last miss shows, it leads the line at full chalk with
+the wrong letter struck in `--tally`. While a guess is spelled, the strip under the line carries
 the blinking cursor after its last letter. Peek eyes on the pads take their
 row number's grey. The over card
 shows the secret word in brass with a brass edge and glow only on the winning
@@ -2004,10 +2031,13 @@ a past guess's heavy letters drop to 55% so they never outweigh the lit set's
 thin clues. A discard column (`.ink-discard`) sets its slips and its label apart:
 beside a lit set the slips stand at 22% and the label at its own level,
 bright enough to read and still below the set's outline; beside an unlit set
-(`.is-dim`) both stand at 4%. Both change in the sets' fade, and every slip
-but the newest is darkened to 40% of the slips' level. Nothing in a column
-is brighter than the outline of the set it stands beside, and no slip is
-brighter than that set's row lines. The level is set by measuring a
+(`.is-dim`) they step down to about 60% of that (slips 13%, label 29%),
+so the other team's discards stay readable while their set is unlit. Both change in the sets' fade, and every slip
+but the newest is darkened to 40% of the slips' level. Beside a lit set
+nothing in a column is brighter than the set's outline and no slip is
+brighter than its row lines. Beside an unlit set a slip stands a little
+above that set's dim outline, since anything under it cannot be read, and
+well under the lit side's slips (brightest pixel on the 1920 frame: 31 against 46). The level is set by measuring a
 frame, the column's brightest pixel against the set's outline and row lines,
 and is measured again whenever either changes.
 
@@ -3360,7 +3390,8 @@ and a player outside the match has no edge colour and sits dim. Where a game
 says one side has the move (Phantom Ink between turns) that side stands
 first and both sides keep the same plain rows, since a block of lit rows
 makes the other side read as out; the headline names the side and the step
-(`Sun's turn · 3 of 6 voted`), a member who has voted carries a small
+and, during a vote, what is voted on in the board's words
+(`Sun's turn · ask or guess · 2 of 3 voted`, `voteTitle` in `shared/ink.ts`), a member who has voted carries a small
 `voted` tag and each side's writer, who casts no vote, a plain `writer`
 tag, so the bare rows are the votes still owed. No name dims for waiting its turn. A Tank battle
 crew is one row naming both members (`Kai & Rex`), edged in the tank's
@@ -3882,12 +3913,15 @@ disagree, the code is what gets renamed.
   totals, shown in the plates' slots; the count is the part of a reveal where
   they catch up with the turn; a lead change is a player newly in first place
   at a count.
-- **call / live row / monitor / now card** — in Phantom Ink the call is the
+- **call / live row / monitor / now line** — in Phantom Ink the call is the
   board's headline for the turn (team, action, names); the live row is the
   one being written, spelled or added to; the monitor is the large tube at the
   top of the board that shows it; a set is one team's tube of eight rows. The
-  now card is the phone's first line of every step ("Your move" or "Waiting",
-  then one sentence). A miss is a wrong letter in a guess; the hold is the
+  now line is the phone's sentence for the step, under the game's name
+  (on the sideways writing screen, the now card: "Your move" or "Waiting",
+  then the sentence). The ballot is the vote as the board shows it in the
+  monitor's place while a team chooses or picks prompts (`InkBallot`, the
+  frame's `ballot`); a vote is one guesser's choice in it. A miss is a wrong letter in a guess; the hold is the
   second the board keeps it.
 - **night / fact / milestone / recap card** — the night is the ledger of what
   happened since the room was last cleared; a fact is one entry in it; a

@@ -9,6 +9,9 @@ import { TEAM_LABEL, lastMiss, nowLine } from './ink.ts'
 import { sidewaysClass, useSideways } from './useSideways.ts'
 import { playerName } from './ui.ts'
 import { PlayerBar } from './PlayerBar.tsx'
+import { and, matchEyebrow, SideWords, TitleSheet } from './TitlePhone.tsx'
+import { matchCardOf } from '../shared/wall.ts'
+import { scoreKey } from '../shared/scoring.ts'
 import { haptic } from './haptics.ts'
 import { HoldButton, InkCanvas, InkDefs, InkLobby, InkRowCell, InkScreen, LetterEntry, NowCard, Touchable, VotePips, VoteRow, useInkPad } from './InkParts.tsx'
 
@@ -35,7 +38,7 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
   }, [ink?.miss?.team, ink?.miss?.row, stepAt])
 
   const nameOf = (id: string) => playerName(state, id)
-  const bar = (extra?: ComponentChildren) => <PlayerBar state={state} playerId={playerId} connected={connected}>{extra}</PlayerBar>
+  const bar = (extra?: ComponentChildren) => <PlayerBar state={state} playerId={playerId} connected={connected} score={extra ? undefined : state.scores[scoreKey(state, playerId ?? '')] ?? 0}>{extra}</PlayerBar>
 
   if (session.phase === 'ready') return <main class="ink-phone">{bar()}<InkLobby state={state} playerId={playerId} send={send} /></main>
   if (!ink || !pad) return <main class="ink-phone">{bar()}<p class="ink-phone__status">{frame?.role === 'spectator' ? 'Watching this game' : 'Starting…'}</p></main>
@@ -183,35 +186,44 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
   const line = nowLine(ink, playerId ?? '', nameOf)
   const miss = lastMiss(pad, ink)
   const role = <span class={`chip ink-team-chip ink-team-chip--${ink.me.team}`}>{TEAM_LABEL[ink.me.team]} · {writer ? 'Writer' : 'Guesser'}</span>
-  const header = <>
-    <InkDefs />
-    {bar(writer && s.at !== 'over' && ink.secret && <span class="ink-phone__secret"><span class="ink-phone__secret-label">Secret word</span>{ink.secret}</span>)}
-    {s.at === 'over'
-      ? <div class="ink-phone__role">{role}</div>
-      : <NowCard mine={line.mine} text={line.text}>
-        {role}
-        {miss && <p class="ink-now__miss">
-          {TEAM_LABEL[miss.team]} missed with <span class="ink-now__word">{miss.letters.slice(0, -1).join('')}<span class="is-wrong">{miss.letters.at(-1)}</span></span>.
-        </p>}
-      </NowCard>}
-  </>
+  const secret = writer && s.at !== 'over' && ink.secret && <span class="ink-phone__secret"><span class="ink-phone__secret-label">Secret word</span>{ink.secret}</span>
+  const missed = miss && <span class="ink-phone__miss">
+    {TEAM_LABEL[miss.team]} missed with <span class="ink-now__word">{miss.letters.slice(0, -1).join('')}<span class="is-wrong">{miss.letters.at(-1)}</span></span>.
+  </span>
   const writing =
     (writer && ours && s.at === 'clue') ||
     (s.at === 'peekWrite' && ink.roster[s.team].writer === playerId)
   if (writing) {
     return <main class={`ink-phone ink-phone--${ink.me.team} ink-phone--write ${sidewaysClass(rotation)}`}>
-      {header}
+      <InkDefs />
+      {bar(secret)}
+      <NowCard mine={line.mine} text={line.text}>
+        {role}
+        {missed && <p class="ink-now__miss">{missed}</p>}
+      </NowCard>
       {focus}
     </main>
   }
+  const card = matchCardOf(state)
+  const team = ink.roster[ink.me.team]
+  const mates = [team.writer, ...team.guessers].filter((id) => id !== playerId).map(nameOf)
   const winner = s.at === 'over' ? s.winner : null
 
   return <main class={`ink-phone ink-phone--${ink.me.team}`}>
-    {header}
+    <InkDefs />
+    {bar()}
+    <TitleSheet
+      eyebrow={matchEyebrow(card)}
+      title={card?.title ?? 'Phantom Ink'}
+      line={s.at === 'over' ? undefined : <span key={line.text} class={line.mine ? 'ink-phone__now is-mine fx-rise' : 'ink-phone__now fx-rise'}>{missed}{missed && ' '}{line.text}</span>}
+      stakes={s.at === 'over' ? undefined : session.stakes ?? card?.stakes}
+      side={<SideWords name={TEAM_LABEL[ink.me.team]} color={`var(--team-${ink.me.team})`} role={writer ? 'writer' : 'guesser'} mates={and(mates)} />}
+    />
+    {secret}
 
     {s.at === 'over' && <section class={winner === ink.me.team ? 'ink-result is-won fx-rise' : 'ink-result fx-rise'}>
       <p class={winner ? `ink-result__call ink-result__call--${winner}` : 'ink-result__call is-none'}>
-        {winner ? (winner === ink.me.team ? 'Your team wins' : `${TEAM_LABEL[winner]} wins`) : 'Both teams lose'}
+        {winner ? (winner === ink.me.team ? 'Your team wins' : `${TEAM_LABEL[winner]} wins`) : 'Nobody found it'}
       </p>
       {ink.secret && <p class="ink-result__word">{ink.secret}</p>}
     </section>}
