@@ -517,7 +517,14 @@ function duelHead(state: State): string {
 type Side = { name?: string; color?: string; key?: string }
 
 function sidesOf(state: State, hostRows: HostRow[] | null): Map<string, Side> {
-  if (!hostRows) return new Map(Object.entries(state.minigame?.lobby?.teams ?? {}).map(([id, key]) => [id, { key }]))
+  if (!hostRows) {
+    const mg = state.minigame
+    const drawn = mg?.phase === 'ready' ? (mg.sides ?? []).filter((side) => side.color) : []
+    return new Map<string, Side>([
+      ...Object.entries(mg?.lobby?.teams ?? {}).map(([id, key]) => [id, { key }] as const),
+      ...drawn.flatMap((side) => side.members.map((m) => [m.id, { name: side.name, color: side.color }] as const)),
+    ])
+  }
   return new Map(hostRows.flatMap((row) => row.side ? row.players.map((id) => [id, row.side!] as const) : []))
 }
 
