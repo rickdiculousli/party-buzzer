@@ -83,18 +83,17 @@ function header(board: Element, marks: (Element | null)[], at: DOMRect): Box[] {
   return boxes
 }
 
-function holes(w: number, h: number, boxes: Box[]) {
-  const rest = boxes.slice(3)
-  const four = boxes.length > 4 ? [...boxes.slice(0, 3), {
-    x: Math.min(...rest.map((b) => b.x)),
-    y: Math.min(...rest.map((b) => b.y)),
-    w: Math.max(...rest.map((b) => b.x + b.w)) - Math.min(...rest.map((b) => b.x)),
-    h: Math.max(...rest.map((b) => b.y + b.h)) - Math.min(...rest.map((b) => b.y)),
-  }] : boxes
-  const soft = (14 * h) / 1080
-  const rects = four.map((b) => `<rect x="${Math.round(b.x - soft)}" y="${Math.round(b.y - soft)}" width="${Math.round(b.w + 2 * soft)}" height="${Math.round(b.h + 2 * soft)}"/>`).join('')
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.round(w)} ${Math.round(h)}" preserveAspectRatio="none"><filter id="s" filterUnits="userSpaceOnUse" x="0" y="0" width="${Math.round(w)}" height="${Math.round(h)}"><feGaussianBlur stdDeviation="${soft.toFixed(1)}"/></filter><g filter="url(#s)">${rects}</g></svg>`
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+const QUIET_TREE = '.timeline, .fx-burst, .board__pills, .board__cannons, .board__side'
+
+function setProp(el: HTMLElement, name: string, value: string) {
+  if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value)
+}
+
+function relevant(records: MutationRecord[]) {
+  return records.some((r) => {
+    const t = r.target instanceof Element ? r.target : r.target.parentElement
+    return !t || !t.closest(QUIET_TREE)
+  })
 }
 
 function useAim(rig: RefObject<HTMLElement>) {
@@ -191,27 +190,29 @@ function useAim(rig: RefObject<HTMLElement>) {
       if (!aim) return el.removeAttribute('data-aim')
       const px = (n: number) => `${n.toFixed(1)}px`
       const top = header(board, [l, r], at)
+      const gatherOn: string[] = []
       for (const [side, s] of [['l', aim.l], ['r', aim.r]] as const) {
         const hit = s ? inLight(at.width, at.height, side, s, top, 1, fx) : []
-        el.style.setProperty(`--rig-${side}-gather`, hit.length ? '1' : '0')
-        if (hit.length) el.style.setProperty(`--rig-${side}-holes`, holes(at.width, at.height, hit))
+        if (hit.length) gatherOn.push(side)
         if (!s) continue
-        el.style.setProperty(`--rig-${side}x`, px(s.x))
-        el.style.setProperty(`--rig-${side}y`, px(s.y))
-        el.style.setProperty(`--rig-${side}b`, px(s.bottom))
-        el.style.setProperty(`--rig-${side}-reach`, s.reach.toFixed(4))
-        el.style.setProperty(`--rig-${side}-enter`, s.enter.toFixed(4))
-        el.style.setProperty(`--rig-${side}-narrow`, s.narrow.toFixed(4))
+        setProp(el, `--rig-${side}x`, px(s.x))
+        setProp(el, `--rig-${side}y`, px(s.y))
+        setProp(el, `--rig-${side}b`, px(s.bottom))
+        setProp(el, `--rig-${side}-reach`, s.reach.toFixed(4))
+        setProp(el, `--rig-${side}-enter`, s.enter.toFixed(4))
+        setProp(el, `--rig-${side}-narrow`, s.narrow.toFixed(4))
       }
+      if (gatherOn.length) el.setAttribute('data-gather', gatherOn.join(' '))
+      else el.removeAttribute('data-gather')
       const out = [aim.l?.out && 'l', aim.r?.out && 'r'].filter(Boolean).join(' ')
       if (out) el.setAttribute('data-out', out)
       else el.removeAttribute('data-out')
-      for (const t of now) t.style.setProperty('--rig-h', px(t.getBoundingClientRect().height))
-      el.style.setProperty('--rig-px', px(aim.pool.x))
-      el.style.setProperty('--rig-py', px(aim.pool.y))
-      el.style.setProperty('--rig-pb', px(aim.pool.bottom))
-      el.style.setProperty('--rig-pool-sx', aim.pool.sx.toFixed(4))
-      el.style.setProperty('--rig-pool-sy', aim.pool.sy.toFixed(4))
+      for (const t of now) setProp(t, '--rig-h', px(t.getBoundingClientRect().height))
+      setProp(el, '--rig-px', px(aim.pool.x))
+      setProp(el, '--rig-py', px(aim.pool.y))
+      setProp(el, '--rig-pb', px(aim.pool.bottom))
+      setProp(el, '--rig-pool-sx', aim.pool.sx.toFixed(4))
+      setProp(el, '--rig-pool-sy', aim.pool.sy.toFixed(4))
       el.setAttribute('data-aim', [aim.l && 'l', aim.r && 'r'].filter(Boolean).join(' '))
       if (painted && (l !== last[0] || r !== last[1])) swing(from)
       if (l === last[0] && r === last[1]) return
@@ -225,29 +226,24 @@ function useAim(rig: RefObject<HTMLElement>) {
       const fx = fixture()
       const pool = b && aimOf(at.width, at.height, b, null, [], fx)?.pool
       if (pool) {
-        el.style.setProperty('--rig-px', `${pool.x.toFixed(1)}px`)
-        el.style.setProperty('--rig-pb', `${pool.bottom.toFixed(1)}px`)
-        el.style.setProperty('--rig-pool-sx', pool.sx.toFixed(4))
+        setProp(el, '--rig-px', `${pool.x.toFixed(1)}px`)
+        setProp(el, '--rig-pb', `${pool.bottom.toFixed(1)}px`)
+        setProp(el, '--rig-pool-sx', pool.sx.toFixed(4))
         el.setAttribute('data-pool', '')
       } else el.removeAttribute('data-pool')
       const aims = { l: Math.atan2((0.5 - fx.l) * at.width, 0.58 * at.height), r: Math.atan2((fx.r - 0.5) * at.width, 0.58 * at.height) }
       const splay = (parseFloat(cs.getPropertyValue('--rig-splay')) * Math.PI) / 180
       const spread = parseFloat(cs.getPropertyValue('--rig-spread'))
-      const gather = (el.getAttribute('data-gather') ?? '').split(' ').filter(Boolean)
       const on: string[] = []
       for (const side of ['l', 'r'] as const) {
         const beam = el.querySelector(`.rig__beam--${side}`)
         const cut = beam ? (parseFloat(getComputedStyle(beam).getPropertyValue('--rig-cut-splay')) * Math.PI) / 180 || 0 : 0
         const s = b && restOf(at.width, at.height, side, side === 'l' ? splay + cut - aims.l : aims.r - splay - cut, b, fx)
         const hit = s ? inLight(at.width, at.height, side, s, top, spread, fx) : []
-        el.style.setProperty(`--rig-${side}-gather`, hit.length ? '1' : '0')
         if (hit.length) {
-          el.style.setProperty(`--rig-${side}-holes`, holes(at.width, at.height, hit))
-          el.style.setProperty(`--rig-${side}-enter`, s!.enter.toFixed(4))
+          setProp(el, `--rig-${side}-enter`, s!.enter.toFixed(4))
+          on.push(side)
         }
-        const wrap = el.querySelector(`.rig__side--${side}`)
-        const fading = gather.includes(side) && !reduced() && !!wrap && parseFloat(getComputedStyle(wrap).getPropertyValue('--rig-gather')) > 0
-        if (hit.length || fading) on.push(side)
       }
       if (on.length) el.setAttribute('data-gather', on.join(' '))
       else el.removeAttribute('data-gather')
@@ -260,9 +256,9 @@ function useAim(rig: RefObject<HTMLElement>) {
         for (const p of WAS) t.style.removeProperty(p)
         for (const p of FROM) t.style.removeProperty(`--rig-from-${p}`)
       }
-      if (!el.contains(t) || (e instanceof TransitionEvent && e.propertyName === '--rig-gather')) soon()
+      if (!el.contains(t) && !t.closest(QUIET_TREE)) soon()
     }
-    const marks = new MutationObserver(soon)
+    const marks = new MutationObserver((records) => { if (relevant(records)) soon() })
     marks.observe(board, { attributes: true, attributeFilter: ['data-rig-target', 'data-rig-subject', 'data-beams', 'data-light', 'data-cut', ...(reduced() ? ['class'] : [])], childList: true, characterData: true, subtree: true })
     board.addEventListener('transitionend', ended)
     board.addEventListener('animationend', ended)

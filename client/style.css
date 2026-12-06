@@ -341,11 +341,13 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   z-index: calc(10 - var(--lane, 0));
 }
 .timeline__pin {
+  position: relative;
   width: 2px;
   height: calc(1.5rem + var(--lane, 0) * var(--lane-h));
   background: var(--id);
 }
 .timeline__name {
+  position: relative;
   font-family: var(--display);
   font-size: var(--t-lg);
   font-weight: 700;
@@ -581,10 +583,29 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 }
 .board__hero.is-awarded { color: var(--brass); --fx-color: var(--brass); }
 .board__hero.is-penalised { color: var(--tally); --fx-color: var(--tally); }
-.board__hero--toned { animation: fx-hero-slam var(--fx-dur, var(--slam-dur)) var(--slam); }
+.board__hero--toned { will-change: transform, opacity; animation: fx-hero-slam var(--fx-dur, var(--slam-dur)) var(--slam); }
 .board__hero-tone {
+  position: relative;
+  display: inline-block;
   text-shadow: 0 0 0.3em color-mix(in oklab, var(--fx-color, currentColor) 60%, transparent);
-  animation: fx-hero-glow var(--flare-dur) var(--flare-fall);
+}
+.board__hero-tone[data-text]::after,
+.board__hero-hit[data-text]::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: inherit;
+  text-shadow:
+    0 0 var(--flare-core) var(--hot),
+    0 0 var(--flare-body) var(--fx-color, var(--brass)),
+    0 0 var(--flare-throw) var(--fx-color, var(--brass));
+  will-change: opacity;
+  animation: fx-hero-flare var(--flare-dur) var(--flare-fall) both;
+}
+@keyframes fx-hero-flare {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 .board[data-light='gold'] :is(.board__hero.is-awarded, .board__answer, .board__spoken.is-hit) {
   color: var(--brass-lit);
@@ -2361,36 +2382,50 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 /* /anim:tunables */
 
 .fx-pin-flash-drop,
-.timeline__mark { animation: fx-pin-drop var(--fx-dur, var(--stamp-dur)) var(--slam) var(--enter, 0ms) backwards; }
+.timeline__mark {
+  will-change: transform, opacity;
+  animation: fx-pin-drop var(--fx-dur, var(--stamp-dur)) var(--slam) var(--enter, 0ms) backwards;
+}
 @keyframes fx-pin-drop {
   from { opacity: 0; transform: translateX(-50%) scale(var(--stamp-scale)); }
   to { opacity: 1; transform: translateX(-50%) scale(1); }
 }
-.timeline__pin { animation: fx-pin-flash var(--bloom-dur) var(--ease) var(--enter, 0ms) backwards; }
-@keyframes fx-pin-flash {
-  0% {
-    box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent;
-    animation-timing-function: var(--bloom-rise);
-  }
-  16% {
-    box-shadow:
-      0 0 var(--bloom-core) var(--bloom-core-spread) var(--id),
-      0 0 var(--bloom-halo) var(--bloom-halo-spread) var(--id);
-  }
-  100% { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; }
+.timeline__pin::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--id);
+  box-shadow:
+    0 0 var(--bloom-core) var(--bloom-core-spread) var(--id),
+    0 0 var(--bloom-halo) var(--bloom-halo-spread) var(--id);
+  opacity: 0;
+  will-change: opacity;
+  animation: fx-pin-bloom var(--bloom-dur) var(--ease) var(--enter, 0ms) backwards;
 }
-.timeline__name { animation: fx-pin-flash-name var(--bloom-dur) var(--ease) var(--enter, 0ms) backwards; }
-@keyframes fx-pin-flash-name {
-  0% {
-    text-shadow: 0 0 0 transparent, 0 0 0 transparent;
-    animation-timing-function: var(--bloom-rise);
-  }
-  16% {
-    text-shadow:
-      0 0 var(--bloom-name-core) var(--id),
-      0 0 var(--bloom-name-halo) var(--id);
-  }
-  100% { text-shadow: 0 0 0 transparent, 0 0 0 transparent; }
+.timeline__name[data-text]::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  pointer-events: none;
+  color: inherit;
+  text-shadow:
+    0 0 var(--bloom-name-core) var(--id),
+    0 0 var(--bloom-name-halo) var(--id);
+  opacity: 0;
+  will-change: opacity;
+  animation: fx-pin-bloom var(--bloom-dur) var(--ease) var(--enter, 0ms) backwards;
+}
+@keyframes fx-pin-bloom {
+  0% { opacity: 0; animation-timing-function: var(--bloom-rise); }
+  16% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board__hero-tone[data-text]::after,
+  .board__hero-hit[data-text]::after,
+  .timeline__pin::after,
+  .timeline__name[data-text]::after { display: none; }
 }
 
 .fx-rubber-stamp,
@@ -2398,7 +2433,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .board__award.is-closest { animation-fill-mode: backwards; }
 .board__award.is-closest > .fx-burst > i { animation-delay: calc(var(--delay) + var(--stamp-at) + var(--strike-dur) * 0.55); }
 .board__award > .fx-burst > i { animation-delay: calc(var(--delay) + var(--strike-dur) * 0.55); }
-.board__hero-hit { display: inline-block; }
+.board__hero-hit { position: relative; display: inline-block; }
 .board__hero-hit { --fx-amp: var(--hero-shake-amp); }
 @keyframes fx-rubber-stamp {
   from { opacity: 0; transform: scale(var(--strike-scale)); }
@@ -2407,7 +2442,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 }
 
 .fx-hero-slam-glow,
-.board__hero { animation: fx-hero-slam var(--fx-dur, var(--slam-dur)) var(--slam), fx-hero-glow var(--flare-dur) var(--flare-fall); }
+.board__hero:not(.board__hero--toned) { animation: fx-hero-slam var(--fx-dur, var(--slam-dur)) var(--slam), fx-hero-glow var(--flare-dur) var(--flare-fall); }
 @keyframes fx-hero-slam {
   from { opacity: 0; transform: scale(var(--slam-scale)); }
   to { opacity: 1; transform: scale(1); }

@@ -166,7 +166,7 @@ function Timeline({ held = 0 }: { held?: number }) {
             style={{ '--at': `${(m.ms / COLLECT_MS) * 100}%`, '--lane': 0, '--id': m.id }}
           >
             <span class="timeline__pin" />
-            <span class="timeline__name">{m.name}</span>
+            <span class="timeline__name" data-text={m.name}>{m.name}</span>
             <span class="timeline__ms readout">{m.ms === 0 ? '' : `+${m.ms}`}</span>
           </li>
         ))}

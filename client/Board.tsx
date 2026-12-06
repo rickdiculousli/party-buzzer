@@ -49,8 +49,8 @@ export function Hero({ name, tone, color, team }: NonNullable<Wall['hero']> & { 
           {team.name}
         </span>
       )}
-      <span key={tone} class="board__hero-tone">
-        {tone === 'penalised' ? <span class="board__hero-hit fx-shake">{name}</span> : name}
+      <span key={tone} class="board__hero-tone" data-text={tone === 'penalised' ? undefined : name}>
+        {tone === 'penalised' ? <span class="board__hero-hit fx-shake" data-text={name}>{name}</span> : name}
       </span>
       <span class="board__plate" aria-hidden="true" />
       {tone === 'answering' && <Burst kind="sparks" from={['left', 'top', 'right', 'bottom']} />}
@@ -280,7 +280,9 @@ function Reactions({ state, reacted, rows, now, frozen }: {
 }) {
   const layer = useRef<HTMLDivElement>(null)
   const [room, setRoom] = useState<{ under: number | null; mode: 'high' | 'low' | 'none' }>()
+  const active = reacted.pills.length > 0 || reacted.more > 0
   useLayoutEffect(() => {
+    if (!active) return
     const el = layer.current
     const wall = el?.parentElement
     if (!el || !wall) return
@@ -294,7 +296,7 @@ function Reactions({ state, reacted, rows, now, frozen }: {
     const watch = new ResizeObserver(measure)
     watch.observe(wall)
     return () => watch.disconnect()
-  }, [rows])
+  }, [rows, active])
   const fate = useRef(new Map<number, Placed | 'count'>())
   const chipAt = useRef<number | undefined>(undefined)
   const empty = <div ref={layer} class="board__pills" />
@@ -378,7 +380,7 @@ function Timeline({
             }}
           >
             <span class="timeline__pin" />
-            <span class="timeline__name">{b.name}</span>
+            <span class="timeline__name" data-text={b.name}>{b.name}</span>
             <span class="timeline__ms readout">
               {b.deltaMs === 0 ? '' : `+${b.deltaMs}`}
             </span>
@@ -673,12 +675,14 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     enter.current = new Map()
   }
   const nowMs = performance.now()
-  const gap = markGap()
-  for (const b of order) {
-    if (enter.current.has(b.playerId)) continue
-    const at = Math.max(nowMs, nextSlot.current)
-    enter.current.set(b.playerId, Math.round(at - nowMs))
-    nextSlot.current = at + gap
+  if (order.some((b) => !enter.current.has(b.playerId))) {
+    const gap = markGap()
+    for (const b of order) {
+      if (enter.current.has(b.playerId)) continue
+      const at = Math.max(nowMs, nextSlot.current)
+      enter.current.set(b.playerId, Math.round(at - nowMs))
+      nextSlot.current = at + gap
+    }
   }
 
   const joined = useRef({ known: null as Set<string> | null, stale: state, at: new Map<string, number>(), landed: new Set<string>(), chime: [] as string[] })

@@ -443,13 +443,11 @@ header text (any text in the top fifth of the wall, `HEADER`: status chips,
 the stake, a bill strip's lines) sits in its fixture glow or along its shaft
 gathers: the shaft starts at a few percent at the fixture and rises smoothly
 to its strength at the object by about four fifths of the way, so the eye
-finds no start and travels down to the object, and the fixture glow stays
-full except behind that text, where glow and shaft drop to about an eighth
-with a soft edge. The frame keeps its light source while header text sits on
-quiet ground (see §1, “The light lands on its object”). A side with nothing in
-its light keeps its full glow and shaft. Each side is decided on its own
-whenever the mark or the header text changes (`inLight` in `client/rig.ts`),
-and a side that changes fades over `--rig-settle-dur`. The same rule holds
+finds no start and travels down to the object, and its fixture glow steps down
+so header text sits on quiet ground (see §1, “The light lands on its object”).
+A side with nothing in its light keeps its full glow and shaft. Each side is
+decided on its own whenever the mark or the header text changes (`inLight` in
+`client/rig.ts`). The same rule holds
 for unaimed shafts whose board has a subject the light is for: the plain hero
 and the bill's marquee carry `data-rig-subject`, which asks for the gather
 and the floor pool under the subject's bottom edge (no aim, face or ink:
@@ -568,10 +566,10 @@ How it moves:
 - The aim that lands the beams on the hero is computed in CSS from the wall's
   own shape (`atan2()` on container units), so it holds at any aspect ratio.
   Each light sets how far the beams splay from that aim.
-- Aim changes arrive on `--slam` (`--rig-aim-dur`); colour and pool changes
-  take `--rig-wash-dur`, about half a second. The colour wash is the rig's one
-  paint animation: it repaints the rig's gradients for that half second and
-  nothing else in the rig animates paint.
+- Aim changes arrive on `--slam` (`--rig-aim-dur`), and pool size changes take
+  `--rig-wash-dur`. Light shifts, cuts and gather dims stay on the GPU
+  compositor (`transform` and `opacity`) with no per-frame gradient or mask
+  repaints.
 - The spot's beams keep the leader's colour at its full chroma, a little
   lighter, so they read as that player's light on any identity hue, and they
   fade out just past the name. The gold light is brass warmed with tungsten,
