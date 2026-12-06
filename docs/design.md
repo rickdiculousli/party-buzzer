@@ -1331,7 +1331,7 @@ on the empty band. A row's name and score are full chalk (`is-lit`) only on
 the match winner's rows until the climb, on the top row before the call (every
 row tied at the top, and they share one lit face; after a match, from the
 climb), on a row while its
-score counts, and on the rows the call names; every other row's stand at 60% (`--beat-unlit`). A row the call does not name is quiet and carries no frame; under a match winner's call the leader's row stays lit as the top, so a lit plate always means the lead, and the winner's row carries its name in the winner's colour, the same word in the same colour as in the call. The row that climbs to the top travels above every other row, and the call's small line stands over its confetti. The call
+score counts, and on the rows the call names; every other row's stand at 60% (`--beat-unlit`). A row the call does not name is quiet and carries no frame; under a match winner's call the leader's row lights as the top once the call has landed (`BEAT.swing`), so a lit plate always means the lead and the win is read first, and the winner's row carries its name in the winner's colour, the same word in the same colour as in the call. The row that climbs to the top travels above every other row, and the call's small line stands over its confetti. The call
 takes the gold light as a soft bloom behind its words, with no panel edge, and
 "After Tug of war" fades as a leader or tie call lands directly under it.
 
@@ -1689,7 +1689,8 @@ whole and on the axis (`fx-zoom`, from `--title-name-at`), while the running
 order and eyebrow fade in place; the goal and stakes rise under it; the cast rises
 from the axis outward from `--title-cast-at`, `--title-cast-step` apart, and
 the foot follows the last plate. The cast starts after the stakes have risen.
-A state update, or the match opening under a
+A card that follows a scores beat skips the name's wait (`--title-early`), so
+the name lands where the beat's call has just stood. A state update, or the match opening under a
 card already up, does not replay it: the cast regroups into its sides in
 place. Under reduced motion the card is simply there.
 

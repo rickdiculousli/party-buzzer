@@ -19,9 +19,9 @@ export function eyebrowOf(card: Card): string {
 
 export const partsOf = (card: Card): TitleParts | undefined => (isMinigameId(card.game) ? MINIGAMES[card.game].title : undefined)
 
-export function TitleCard({ state, card, live, still = false }: { state: State; card: Card; live: boolean; still?: boolean }) {
+export function TitleCard({ state, card, live, still = false, afterBeat = false }: { state: State; card: Card; live: boolean; still?: boolean; afterBeat?: boolean }) {
   const at = card.running?.findIndex((r) => r.state === 'now') ?? -1
-  return <Shown key={`${card.game}:${at}`} state={state} card={card} live={live} still={still} />
+  return <Shown key={`${card.game}:${at}`} state={state} card={card} live={live} still={still} afterBeat={afterBeat} />
 }
 
 function useLights(card: Card, live: boolean): Map<string, number> {
@@ -45,8 +45,9 @@ function useLights(card: Card, live: boolean): Map<string, number> {
   return pops.current
 }
 
-function Shown({ state, card, live, still }: { state: State; card: Card; live: boolean; still: boolean }) {
+function Shown({ state, card, live, still, afterBeat }: { state: State; card: Card; live: boolean; still: boolean; afterBeat: boolean }) {
   const [entering, setEntering] = useState(() => !still && !reduced())
+  const [early] = useState(afterBeat)
   useEffect(() => {
     if (!entering) return
     const t = setTimeout(() => setEntering(false), ENTER_MS)
@@ -70,7 +71,7 @@ function Shown({ state, card, live, still }: { state: State; card: Card; live: b
       ref={root}
       class={`title-card${entering ? ' is-entering' : ''}${order.length > 8 ? ' is-crowd' : ''}`}
       data-review-id="board:title"
-      style={{ '--len': Math.max(6, card.title.length), '--cast-n': order.length }}
+      style={{ '--len': Math.max(6, card.title.length), '--cast-n': order.length, ...(early && { '--title-early': 'var(--title-name-at)' }) }}
     >
       {card.running ? <Running running={card.running} class={fx('title-running', 'fx-fade')} /> : <span />}
       <div class="title-card__body">

@@ -753,6 +753,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const dead = wall && !wall.hero && !wall.choices && wall.call?.tone === 'none' && !wall.call.names.length ? wall.call : null
   const stampedAlone = useRef<string | null>(null)
   if (state && dead && !dead.headline) stampedAlone.current = state.round.questionId
+  const beatWasUp = useRef(false)
+  const fromBeat = beatWasUp.current
+  beatWasUp.current = !!wall?.scores && scoresStep !== 'over'
 
   if (!state) return <main class="board"><p class="board__idle">Connecting</p></main>
   if (!wall) return <Handover side="match" id={state.minigame!.matchId} still={!!preview}><Match state={state} frame={minigameFrame} now={now} touches={minigameTouches} /></Handover>
@@ -820,7 +823,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         {w.bill && !w.bill.marquee && <Bill bill={w.bill} colorOf={colorOf} />}
 
         {w.title ? (
-          <TitleCard state={state} card={w.title} live={live} still={!!preview} />
+          <TitleCard state={state} card={w.title} live={live} still={!!preview} afterBeat={fromBeat} />
         ) : w.arrival ? (
           <ArrivalBoard state={state} feedback={practice} pulseNow={pulseNow} joins={joins} />
         ) : w.scores && scoresStep !== 'over' ? (
