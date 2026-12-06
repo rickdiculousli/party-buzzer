@@ -58,12 +58,12 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
     const stamp = winLine(Object.values(totals))
     const top = leaders(totals)
     const winners = rowsOf(totals).filter((r) => top.includes(r.key))
-    return <Wall chips={[place]} mood="is-win" join={join} easel={<><SketchInk strokes={[]} live={null} /></>} call={<div class="sketch-win">
+    return <Wall chips={[place]} mood="is-win" join={join} easel={<><SketchInk strokes={[]} live={null} /></>} call={<div class="sketch-win" data-handover-headline>
       {stamp
-        ? <p key="winner" class="board__hero is-awarded sketch-win__name" style={{ '--chars': Math.max(...winners.map((r) => [...r.label].length)), '--lines': winners.length }} data-handover-headline>
+        ? <p key="winner" class="board__hero is-awarded sketch-win__name" style={{ '--chars': Math.max(...winners.map((r) => [...r.label].length)), '--lines': winners.length }}>
           {winners.map((r) => <span key={r.key}>{r.label}</span>)}
         </p>
-        : <p class="board__idle" data-handover-headline>Match over</p>}
+        : <p class="board__idle">Match over</p>}
       {stamp && <p class="board__award">{stamp}</p>}
     </div>}>
       <SketchPoints rows={rowsOf(totals)} lit={[]} />
