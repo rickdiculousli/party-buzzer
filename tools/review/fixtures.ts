@@ -930,6 +930,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     return { game, options, count: 1, ...(stakes && { stakes }) }
   }
   const titleQuiz = titled(base().players, [quiz(3), match('tug', { value: 700 }), match('bow'), quiz(2)], 0)
+  const titleEmpty = titled([], [quiz(3), match('tug', { value: 700 }), match('bow'), quiz(2)], 0)
   const CAST_SIX = cast(['Rick', 'Ada', 'Bo', 'Cy', 'Nia', 'Zed'])
   const titleTug = ready(titled(CAST_SIX, [quiz(2), match('tug', { value: 700 }), match('bow'), quiz(1)], 1), 'tug', [
     { id: '0', name: 'Red', color: 'var(--id-2)', members: [{ id: 'rick' }, { id: 'bo' }, { id: 'nia' }] },
@@ -1226,6 +1227,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     arrivalScenario('intro-over-verdict', 'Introduction over a retained verdict', introOverVerdict),
     arrivalScenario('intro-over-choice', 'Introduction over a retained choice reveal', introOverChoice),
     phonesOf(build('title-quiz-first', 'Title card, a quiz block first, three players', titleQuiz, at()), 'ada'),
+    build('title-empty', 'Title card with nobody joined yet', titleEmpty, at()),
     phonesOf(build('title-tug-ready', 'Title card, Tug of war sides, four of six ready', titleTug, at()), 'rick', 'nia'),
     phonesOf(build('title-tank-crews', 'Title card, Tank crews, twelve players', titleTank, at()), 'ada', 'maximilianus'),
     phonesOf(build('title-ink-picking', 'Title card, Phantom Ink with two still picking', titleInk, at()), 'eve', 'ada'),

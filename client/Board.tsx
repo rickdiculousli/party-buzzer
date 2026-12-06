@@ -957,7 +957,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <span key={w.milestone} class="board__milestone fx-rise" data-review-id="board:milestone">{w.milestone}</span>
         )}
 
-        {w.title && <JoinCode small />}
+        {w.title && <JoinCode small={!qrBig} />}
 
         {!w.arrival && !w.title && barred.length > 0 && !w.bill && (
           <div class="board__barred" data-review-id="board:lockouts">

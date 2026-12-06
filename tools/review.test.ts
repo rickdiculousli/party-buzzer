@@ -316,6 +316,7 @@ test('review scenarios cover the main board and phone moments', async () => {
     'intro-over-verdict',
     'intro-over-choice',
     'title-quiz-first',
+    'title-empty',
     'title-tug-ready',
     'title-tank-crews',
     'title-ink-picking',
