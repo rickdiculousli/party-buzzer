@@ -579,7 +579,8 @@ How it moves:
 - The idle sweep (`house` and `show` only) is a second rotation whose reach
   eases to zero in the still lights (`--rig-settle-dur`), so a beam caught
   mid-sweep finishes exactly on the name. The two beams run on different
-  periods, both nine seconds or longer.
+  periods, both nine seconds or longer. While the scores beat is up the sweep
+  stands still, so both beams end on the beat's object.
 - The `open` light breathes by fading its key and floor (`--rig-breathe-dur`,
   `--rig-breathe-low`).
 
@@ -1308,8 +1309,8 @@ rows sit on the wall's centre axis under the beams; it comes back already at
 the new scores when a question next takes the wall.
 The corner's block chip is hidden for the beat, so the wall never names the
 next block before its title card does. The corner's players chip is hidden on
-a title card and for the beat: the cast and the rows already say who is in
-(§1, "One fact, one home").
+a title card, for the beat and at the finale: the cast, the rows and the
+podium already say who is in (§1, "One fact, one home").
 Up to six rows stand in one column; seven to twelve in two, filled top to
 bottom. A row is a `.row`: the shared place, the name in Big Shoulders over
 its identity bar, the score as a readout. Gain chips share one x and scores
@@ -1319,8 +1320,8 @@ one right edge.
 |---|---|
 | `rows` | "After Tug of war" small over the standings as they stood before the block; rows rise in top to bottom. After a match the first rows lit are the match winner's (several winners light together), so the result the room just saw lands on its rows before any gain counts; the leader's row lights at the climb |
 | `count` | One row at a time, from the lowest final score up, so the row that ends highest counts last and the eye is on it when the climb starts: its chip pops ("+700" brass, a loss tally) and its score counts up; its name and score are full chalk while it counts, and a counted row keeps a brass tint until the step ends. Each row counts for at least 0.3 s (`countSlotMs`), so the step lasts as long as its gainers need |
-| `climb` | Rows slide to their new places, the one landing highest landing last; a row wears its new place from the start of the climb, so the row travelling up already says "1st", and shows ▲n or ▼n as it lands; `climb` plays once. From the climb on only the chip marks a gain, so the top is the one lit plate. From the start of the climb the light is on the row that ends on top and rides up with it, so the eye travels with the riser; the row it overtakes gives up its brass as the climb starts. Only the row that ends on top lifts as it travels; every other row slides flat, so two columns never show two lifted plates at once. A block that changed no row's position skips this step (`still` on the beat) |
-| `call` | One call directly above the top row. The call rises in as the light swings to it, so the beam never lands on empty wall, and the call hits (the name's slam, its cue and confetti) as it lands (`BEAT.swing`). A new sole leader: "New leader" over the name at hero scale in its colour, under the gold light, with a small confetti burst and `leader`. A tie at the top: "Tied at the top" over the names, gold, `leader` only when the tie is new. A climb of two or more ("Cy climbs to 2nd") or the plain state ("Ada leads by 400") is one `--t-xl` line under the show light, no cue. In a call, the names carry the colour and the joining words ("&", "climbs to 2nd") stand at 60%; a match winner's "won the match" is full chalk, because that line is the whole call. The gain chips of rows the call does not name dim |
+| `climb` | Rows slide to their new places, the one landing highest landing last; a row wears its new place from the start of the climb, so the row travelling up already says "1st", and shows ▲n or ▼n as it lands; `climb` plays once. From the climb on only the chip marks a gain, so the top is the one lit plate. From the start of the climb the light is on the row that ends on top and rides up with it, so the eye travels with the riser; the row it overtakes gives up its brass as the climb starts. Only the row that ends on top lifts as it travels; every other row slides flat, so two columns never show two lifted plates at once. Climbing rows are drawn in the order they land, the highest over the rest, so of two rows that pass each other the one climbing further is on top; a row that drops in rank dims while it is passed (`--beat-sink`), so a half-covered name never reads as a second name. A block that changed no row's position skips this step (`still` on the beat) |
+| `call` | One call directly above the top row. The call rises in as the light swings to it, so the beam never lands on empty wall, and the call hits (the name's slam, its cue and confetti) as it lands (`BEAT.swing`). The name slams down from its top edge, so it never crosses the line over it. A new sole leader: "New leader" over the name at hero scale in its colour, under the gold light, with a small confetti burst and `leader`. A tie at the top: "Tied at the top" over the names, gold, `leader` only when the tie is new. A climb of two or more ("Cy climbs to 2nd") or the plain state ("Ada leads by 400") is one `--t-xl` line under the show light, no cue. In a call, the names carry the colour and the joining words ("&", "climbs to 2nd") stand at 60%; a match winner's "won the match" is full chalk, because that line is the whole call. The gain chips of rows the call does not name dim |
 
 **Light** (§1, "The light lands on its object"). The beat marks its object for
 the rig (`data-rig-target`, §4 "The rig"): after a match the whole table until
@@ -1332,7 +1333,7 @@ on the empty band. A row's name and score are full chalk (`is-lit`) only on
 the match winner's rows until the climb, on the top row before the call (every
 row tied at the top, and they share one lit face; after a match, from the
 climb), on a row while its
-score counts, and on the rows the call names; every other row's stand at 60% (`--beat-unlit`). A row the call does not name is quiet and carries no frame; under a match winner's call the leader's row stays lit as the top, so a lit plate always means the lead, and the winner's row carries its name in the winner's colour, the same word in the same colour as in the call. The row that climbs to the top travels above every other row, and the call's small line stands over its confetti. The call
+score counts, and on the rows the call names; every other row's stand at 60% (`--beat-unlit`). A row the call does not name is quiet and carries no frame; under a match winner's call the leader's row lights as the top once the call has landed (`BEAT.swing`), so a lit plate always means the lead and the win is read first, and the winner's row carries its name in the winner's colour, the same word in the same colour as in the call. The row that climbs to the top travels above every other row, and the call's small line stands over its confetti. The call
 takes the gold light as a soft bloom behind its words, with no panel edge, and
 "After Tug of war" fades as a leader or tie call lands directly under it.
 
@@ -1690,7 +1691,8 @@ whole and on the axis (`fx-zoom`, from `--title-name-at`), while the running
 order and eyebrow fade in place; the goal and stakes rise under it; the cast rises
 from the axis outward from `--title-cast-at`, `--title-cast-step` apart, and
 the foot follows the last plate. The cast starts after the stakes have risen.
-A state update, or the match opening under a
+A card that follows a scores beat skips the name's wait (`--title-early`), so
+the stage the beat clears holds its next name at once. A state update, or the match opening under a
 card already up, does not replay it: the cast regroups into its sides in
 place. Under reduced motion the card is simply there.
 
@@ -1711,6 +1713,8 @@ no slide, no zoom, no per-game rule.
 (`HANDOVER.narrow`), then the game's world comes up under the name
 (`HANDOVER.cross`), which stands whole over it, as a film's title stands over
 its opening shot, and leaves last in a short fade (`HANDOVER.leave`). The
+world stays dark in a soft ellipse around the held name, so the name stands on
+quiet ground and nothing of the world touches it. The
 world is dark while the stage is lit. The count-in waits for the opening on
 the board and the phones alike (`countIn`): no numeral while the name stands,
 then 3, 2, 1 in even steps over what is left of the countdown, and the phone
@@ -1722,7 +1726,10 @@ wait for it.
 (`HANDOVER.rise`), and the headline fades over the end of that rise
 (`HANDOVER.drop`), so it has gone when the first standings row is drawn: a
 name is never replaced in place by another player's row. The rows of a beat
-that follows a match wait for the stage to rise (`scoresLead`).
+that follows a match wait for the stage to rise (`scoresLead`). While they
+wait, the beat marks the held headline's box for the rig, so the light comes
+up on the headline wherever its game drew it, and leaves it as it starts to
+fade (`HANDOVER.drop`), so the pool reaches the table with its first row.
 
 While a headline is held it is the only thing of its side still drawn.
 
@@ -2428,7 +2435,9 @@ wall is `--t-xl` or larger, except the status chips, which sit top-left at
 board under 1440 px wide the chips wrap before the left lamp's glow (they end
 at least 4.5% of the wall short of `--rig-fixture-l`), and "Open" or
 "Standing by" comes last, under the player count and the block chip, so the
-chips already up never change line when it arrives.
+chips already up never change line when it arrives. There the block chip
+stands its parts one under another, a step smaller, so it keeps to that
+column.
 
 The wall is three bands (`minmax(0, 1fr) auto minmax(0, 1fr)`) at the
 screen's full height: the equal outer bands pin a middle lane one hero line

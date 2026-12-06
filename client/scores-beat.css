@@ -9,6 +9,7 @@
   --beat-call-h: calc(var(--t-xl) * 1.3);
   --beat-row: clamp(1.1rem, min(5vw, (100dvh - 2 * var(--s6) - var(--beat-call-h) - 7rem) / var(--per, 6) / 1.62), 4.5rem);
   --beat-unlit: color-mix(in srgb, var(--chalk) 60%, var(--stage));
+  --beat-sink: 0.5;
   grid-row: 1 / -1;
   align-self: center;
   width: min(100%, calc(var(--beat-row) * 15));
@@ -21,6 +22,8 @@
 .beat.is-result { --beat-call-h: calc(var(--beat-hero) * 0.66 + var(--t-chip-board) * 1.8); --beat-row: clamp(1.1rem, min(3.75vw, (100dvh - 2 * var(--s6) - var(--beat-call-h) - 7rem) / var(--per, 6) / 1.62), 4.5rem); }
 .beat.is-wide { width: min(100%, calc(var(--beat-row) * 28)); }
 .beat.is-wide { --beat-row: clamp(1rem, min(3.4vw, (100dvh - 2 * var(--s6) - var(--beat-call-h) - 7rem) / var(--per, 6) / 1.62), 4.5rem); }
+
+.beat__held { position: fixed; pointer-events: none; }
 
 .beat__title {
   margin: 0;
@@ -58,6 +61,7 @@
   line-height: 0.92;
   text-transform: uppercase;
   white-space: nowrap;
+  transform-origin: 50% 0;
 }
 .beat__hero > .fx-burst { --fx-amp: 3.5em; font-size: 0.25em; }
 .beat__and { color: var(--beat-unlit); text-shadow: none; }
@@ -103,7 +107,10 @@
   transition: background var(--base) var(--ease);
 }
 .beat .row[data-climb]::after { content: none; }
-.beat .row[data-rig-target] { z-index: 2 !important; }
+.beat .row[data-rig-target] { z-index: 99; }
+.beat .row[data-sink]:not(.is-leaving) { animation: beat-sink var(--rank-slide-dur) var(--rate-even); }
+.beat .row[data-sink][data-rig-leaving]:not(.is-leaving) { animation: beat-sink var(--rank-slide-dur) var(--rate-even), rig-leave calc(var(--rig-settle-dur) * 0.85) linear forwards; }
+@keyframes beat-sink { 30%, 70% { opacity: var(--beat-sink); } }
 .beat .row[data-climb]:not([data-rig-target], .is-leaving) { animation: none; }
 .beat .row[data-climb]:not([data-rig-target])::before { content: none; }
 .beat .beat__row.is-leaving { animation: fx-fade var(--fx-fade-dur) var(--ease) var(--leave-at) reverse both; }
@@ -133,7 +140,7 @@
   transition: color var(--base) var(--ease);
 }
 .beat .row.is-lit :is(.beat__name, .beat__score) { color: var(--chalk); }
-.beat.is-result .row.is-lit:not(.is-top) .beat__name { color: var(--id); }
+.beat.is-result .row.is-won .beat__name { color: var(--id); }
 .beat__gain { flex: none; width: 5.6ch; font-size: 0.4em; text-align: right; }
 .beat__chip {
   display: inline-block;

@@ -1,7 +1,7 @@
 import './scores-beat.css'
 import { Fragment } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import type { ScoresCall, ScoresRow, ScoresStep, ScoresWall } from '../shared/wall.ts'
+import { HANDOVER, type ScoresCall, type ScoresRow, type ScoresStep, type ScoresWall } from '../shared/wall.ts'
 import { few } from '../shared/recap.ts'
 import { ordinal, rankClass } from './ui.ts'
 import { Burst, CountUp, reduced, useFlip } from './fx.tsx'
@@ -21,6 +21,8 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
   const [into] = useState(countInto(since, scores.lead))
   const rose = useRef(step === 'rows').current
   const lead = reduced() ? 0 : scores.lead
+  const held = useHeld(rose && !still && lead > late)
+  const risen = useAfter(lead - HANDOVER.drop - late, rose)
   const list = useRef<HTMLOListElement>(null)
   const loud = useRef(sound)
   loud.current = sound
@@ -48,6 +50,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
   const wide = rows.length > 6
   const per = wide ? Math.ceil(rows.length / 2) : rows.length
   const named = !called ? null : call.kind === 'climb' || call.kind === 'result' ? call.keys : null
+  const crowned = called && (call.kind !== 'result' || swung)
 
   return (
     <div
@@ -56,6 +59,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
       data-step={step}
       style={{ '--per': per }}
     >
+      {held && !risen && <span class="beat__held" data-rig-target style={{ left: `${held.x}px`, top: `${held.y}px`, width: `${held.width}px`, height: `${held.height}px` }} />}
       <p class="beat__title">{scores.title}</p>
       <div class="beat__call" data-review-id="board:beat-call">
         {called && (
@@ -67,15 +71,17 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
       <ol class="beat__rows" ref={list} data-rig-target={!called && !climbed && scores.winners.length ? '' : undefined}>
         {rows.map((r, i) => {
           const leads = r.placeAfter === 1 && r.after > 0
-          const lit = named ? named.includes(r.key) || (call.kind === 'result' && leads) : leads
+          const lit = named ? named.includes(r.key) || (crowned && call.kind === 'result' && leads) : leads
           return (
             <BeatRow
               key={r.key}
               r={r}
               color={colorOf(r)}
               called={called}
+              crowned={crowned}
+              won={call.kind === 'result' && called && call.keys.includes(r.key)}
               lit={lit}
-              quiet={called && !lit && rows.some((x) => (named ? named.includes(x.key) : x.placeAfter === 1 && x.after > 0))}
+              quiet={called && !lit && !(leads && !crowned) && rows.some((x) => (named ? named.includes(x.key) : x.placeAfter === 1 && x.after > 0))}
               first={i === 0}
               winners={scores.winners}
               count={step === 'count' && r.gain !== 0 ? countSlot(gainers.length, gainers.indexOf(r), into) : null}
@@ -93,6 +99,14 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
   )
 }
 
+function useHeld(on: boolean): DOMRect | null {
+  const [box, setBox] = useState<DOMRect | null>(null)
+  useEffect(() => {
+    if (on) setBox(document.querySelector('[data-handover-held]')?.getBoundingClientRect() ?? null)
+  }, [])
+  return box
+}
+
 export function useAfter(ms: number, on: boolean, cut = true): boolean {
   const [done, setDone] = useState(false)
   useEffect(() => {
@@ -103,10 +117,12 @@ export function useAfter(ms: number, on: boolean, cut = true): boolean {
   return on && (done || ms <= 0 || (cut && reduced()))
 }
 
-function BeatRow({ r, color, called, lit, quiet, first, winners, count, climbed, slide, slides, joined: late, arrive, leave }: {
+function BeatRow({ r, color, called, crowned, won, lit, quiet, first, winners, count, climbed, slide, slides, joined: late, arrive, leave }: {
   r: ScoresRow
   color: string
   called: boolean
+  crowned: boolean
+  won: boolean
   lit: boolean
   quiet: boolean
   first: boolean
@@ -137,7 +153,7 @@ function BeatRow({ r, color, called, lit, quiet, first, winners, count, climbed,
       data-review-id={`board:beat:${r.key}`}
       data-rig-target={!called && early.aim ? '' : undefined}
       onAnimationEnd={(e) => { if (e.target === e.currentTarget && e.animationName === 'fx-rise') setRisen(true) }}
-      class={`row beat__row${(called ? lit : early.lit) || (counting && !settled) ? ' is-lit' : ''}${rising ? ' fx-rise' : ''}${leave !== null ? ' is-leaving' : ''}${quiet ? ' is-quiet' : ''}${chip && r.gain > 0 ? ' is-gain' : ''}${(called ? top : early.brass) ? ' is-top' : ''}`}
+      class={`row beat__row${(called ? lit : early.lit) || (counting && !settled) ? ' is-lit' : ''}${rising ? ' fx-rise' : ''}${leave !== null ? ' is-leaving' : ''}${quiet ? ' is-quiet' : ''}${won ? ' is-won' : ''}${chip && r.gain > 0 ? ' is-gain' : ''}${(called ? top && crowned : early.brass) ? ' is-top' : ''}`}
       style={{
         '--id': color,
         '--rank-slide-dur': `${slide}ms`,

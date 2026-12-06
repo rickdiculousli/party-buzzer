@@ -790,6 +790,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const dead = wall && !wall.hero && !wall.choices && wall.call?.tone === 'none' && !wall.call.names.length ? wall.call : null
   const stampedAlone = useRef<string | null>(null)
   if (state && dead && !dead.headline) stampedAlone.current = state.round.questionId
+  const beatWasUp = useRef(false)
+  const fromBeat = beatWasUp.current
+  beatWasUp.current = !!wall?.scores && scoresStep !== 'over'
 
   const strip = useGone(wall?.bill && !wall.bill.marquee ? wall.bill : null, !wall)
   const stake = useGone(wall && wall.value !== null && !wall.bill?.stake && !wall.reveal ? wall.value : null, !wall)
@@ -804,7 +807,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
 
   const { round } = state
   const w = wall!
-  const staged = !!w.title || (!!w.scores && scoresStep !== 'over')
+  const staged = !!w.title || !!w.finale || (!!w.scores && scoresStep !== 'over')
   const heroId = w.hero && (round.order.find((b) => b.name === w.hero!.name)?.playerId ?? state.players.find((p) => p.name === w.hero!.name)?.id)
   const heroColor = state.teams.find((t) => t.id === w.hero?.team?.id)?.color ?? (heroId ? colorForPlayer(state, heroId) : undefined)
   const total = state.players.length
@@ -856,7 +859,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           )}
           {setlistLabel && !staged && (
             <span key={state.setlist?.at} class="chip chip--setlist fx-flip" data-review-id="board:setlist">
-              {setlistLabel}
+              {setlistLabel.split(' · ').map((part) => <span key={part} class="chip__part">{part}</span>)}
             </span>
           )}
           {!audible && <span class="chip">Press any key for sound</span>}
@@ -865,7 +868,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         {strip.shown && <Bill bill={strip.shown} colorOf={colorOf} leaving={strip.leaving} onGone={strip.gone} />}
 
         {w.title ? (
-          <TitleCard state={state} card={w.title} live={live} still={!!preview} />
+          <TitleCard state={state} card={w.title} live={live} still={!!preview} afterBeat={fromBeat} />
         ) : w.arrival ? (
           <ArrivalBoard state={state} feedback={practice} pulseNow={pulseNow} joins={joins} />
         ) : w.scores && scoresStep !== 'over' ? (

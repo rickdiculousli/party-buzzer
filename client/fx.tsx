@@ -1,6 +1,6 @@
 import { Fragment, type RefObject } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { BURST_COUNT, countAt, flashTimes, flipDeltas, glitchCut, particles, rankMoves, words, type Aim, type BurstKind, type Particle } from './fx.ts'
+import { BURST_COUNT, climbStack, countAt, flashTimes, flipDeltas, glitchCut, particles, rankMoves, words, type Aim, type BurstKind, type Particle } from './fx.ts'
 import { parseTune } from './sound.ts'
 
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -167,12 +167,14 @@ export function useFlip(list: RefObject<HTMLElement>, onClimb?: () => void) {
     const ranked = keyed.map((r) => r.dataset.key!)
     const scored = new Map(rows.filter((r) => r.dataset.key && r.dataset.score).map((r) => [r.dataset.key!, Number(r.dataset.score)]))
     const rose = (key: string) => !scored.has(key) || scored.get(key)! > (scores.current.get(key) ?? Infinity)
-    const moved = climbed.current ? rankMoves(order.current, ranked) : new Map<string, number>()
+    const ranks = rankMoves(order.current, ranked)
+    const moved = climbed.current ? ranks : new Map<string, number>()
     const gains = new Map([...moved].filter(([key, n]) => n > 0 && rose(key)))
     order.current = ranked
     scores.current = scored
     if (gains.size) climbed.current?.()
     if (reduced()) return
+    const stack = climbStack(ranks, ranked)
     for (const r of rows) {
       const dy = moves.get(r.dataset.key ?? '') ?? 0
       const dx = slides.get(r.dataset.key ?? '') ?? 0
@@ -180,12 +182,14 @@ export function useFlip(list: RefObject<HTMLElement>, onClimb?: () => void) {
       const gain = gains.get(r.dataset.key ?? '') ?? 0
       r.style.transition = 'none'
       r.style.translate = `${dx}px ${dy}px`
-      r.style.zIndex = dy > 0 ? '1' : ''
+      r.style.zIndex = String(stack.get(r.dataset.key ?? '') ?? '')
       delete r.dataset.climb
+      delete r.dataset.sink
       void r.offsetWidth
       r.style.transition = 'translate var(--rank-slide-dur) var(--rate-even)'
       r.style.translate = ''
       if (gain > 0) r.dataset.climb = String(gain)
+      if ((ranks.get(r.dataset.key ?? '') ?? 0) < 0) r.dataset.sink = ''
     }
   })
 }
