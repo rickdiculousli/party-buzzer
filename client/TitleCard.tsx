@@ -2,7 +2,7 @@ import './title-card.css'
 import { Fragment, type JSX } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { isMinigameId, type State } from '../shared/protocol.ts'
-import type { CastGroup, CastMember, RunningEntry, TitleCard as Card } from '../shared/wall.ts'
+import { HANDOVER, type CastGroup, type CastMember, type RunningEntry, type TitleCard as Card } from '../shared/wall.ts'
 import { MINIGAMES, type TitleParts } from './minigames.tsx'
 import { reduced } from './fx.tsx'
 import { colorForPlayer } from './ui.ts'
@@ -19,9 +19,11 @@ export function eyebrowOf(card: Card): string {
 
 export const partsOf = (card: Card): TitleParts | undefined => (isMinigameId(card.game) ? MINIGAMES[card.game].title : undefined)
 
-export function TitleCard({ state, card, live, still = false, afterBeat = false }: { state: State; card: Card; live: boolean; still?: boolean; afterBeat?: boolean }) {
+type After = 'beat' | 'match'
+
+export function TitleCard({ state, card, live, still = false, after }: { state: State; card: Card; live: boolean; still?: boolean; after?: After }) {
   const at = card.running?.findIndex((r) => r.state === 'now') ?? -1
-  return <Shown key={`${card.game}:${at}`} state={state} card={card} live={live} still={still} afterBeat={afterBeat} />
+  return <Shown key={`${card.game}:${at}`} state={state} card={card} live={live} still={still} after={after} />
 }
 
 function useLights(card: Card, live: boolean): Map<string, number> {
@@ -45,12 +47,13 @@ function useLights(card: Card, live: boolean): Map<string, number> {
   return pops.current
 }
 
-function Shown({ state, card, live, still, afterBeat }: { state: State; card: Card; live: boolean; still: boolean; afterBeat: boolean }) {
+function Shown({ state, card, live, still, after }: { state: State; card: Card; live: boolean; still: boolean; after?: After }) {
   const [entering, setEntering] = useState(() => !still && !reduced())
-  const [early] = useState(afterBeat)
+  const [early] = useState(after)
+  const lead = early === 'match' ? HANDOVER.dim + HANDOVER.rise : 0
   useEffect(() => {
     if (!entering) return
-    const t = setTimeout(() => setEntering(false), ENTER_MS)
+    const t = setTimeout(() => setEntering(false), ENTER_MS + lead)
     return () => clearTimeout(t)
   }, [])
   const root = useRef<HTMLDivElement>(null)
@@ -71,7 +74,7 @@ function Shown({ state, card, live, still, afterBeat }: { state: State; card: Ca
       ref={root}
       class={`title-card${entering ? ' is-entering' : ''}${order.length > 8 ? ' is-crowd' : ''}`}
       data-review-id="board:title"
-      style={{ '--len': Math.max(6, card.title.length), '--cast-n': order.length, ...(early && { '--title-early': 'var(--title-name-at)' }) }}
+      style={{ '--len': Math.max(6, card.title.length), '--cast-n': order.length, ...(early && { '--title-early': 'var(--title-name-at)' }), ...(lead > 0 && { '--title-lead': `${lead}ms` }) }}
     >
       {card.running ? <Running running={card.running} class={fx('title-running', 'fx-fade')} /> : <span />}
       <div class="title-card__body">

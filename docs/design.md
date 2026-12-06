@@ -1694,7 +1694,12 @@ the foot follows the last plate. The cast starts after the stakes have risen.
 A card that follows a scores beat skips the name's wait (`--title-early`), so
 the stage the beat clears holds its next name at once: the name is whole and
 sharp in the card's first frame and flares (`fx-flash`) instead of zooming in
-from a blur, so the lit stage is never empty where the call stood. A state update, or the match opening under a
+from a blur, so the lit stage is never empty where the call stood.
+A card a match hands to directly (a match that paid nothing and named no
+winner has no scores beat) waits for the match's held call to leave
+(`--title-lead`, the close's dim and rise; Handover below): then its running
+order, eyebrow and name come in together, the name whole where the call stood,
+so the call never reads as the card's name under its eyebrow. A state update, or the match opening under a
 card already up, does not replay it: the cast regroups into its sides in
 place. Under reduced motion the card is simply there.
 

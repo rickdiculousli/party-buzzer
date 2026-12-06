@@ -223,13 +223,16 @@
 .title-card__tally { font-size: 1.25em; }
 .title-card__count + .title-card__wait::before { content: '·'; margin-right: 0.6em; color: var(--dim); }
 
-.title-card.is-entering .title-card__name { animation-delay: calc(var(--title-name-at) - var(--title-early, 0ms)); }
-.title-card.is-entering .title-card__goal { animation-delay: calc(var(--title-name-at) + 320ms - var(--title-early, 0ms)); }
-.title-card.is-entering .title-card__stakes { animation-delay: calc(var(--title-name-at) + 400ms - var(--title-early, 0ms)); }
-.title-card.is-entering .title-card__part { animation-delay: calc(var(--title-name-at) + 460ms - var(--title-early, 0ms)); }
-.title-card.is-entering :is(.title-cast__side, .title-cast__vs) { animation-delay: calc(var(--title-cast-at) - var(--title-early, 0ms)); }
-.title-card.is-entering .title-cast__seat { animation-delay: calc(var(--title-cast-at) + var(--out, var(--i)) * var(--title-cast-step) - var(--title-early, 0ms)); }
-.title-card.is-entering .title-card__waits { animation-delay: calc(var(--title-cast-at) + var(--cast-n) * var(--title-cast-step) - var(--title-early, 0ms)); }
+.title-card.is-entering { --title-shift: calc(var(--title-lead, 0ms) - var(--title-early, 0ms)); }
+.title-card.is-entering :is(.title-running, .title-card__eyebrow) { animation-delay: var(--title-lead, 0ms); }
+.title-card.is-entering .title-card__name { animation-delay: calc(var(--title-name-at) + var(--title-shift)); }
+.title-card.is-entering .title-card__name.fx-flash { animation: fx-fade 1ms var(--title-lead, 0ms) both, fx-flash var(--_d) var(--ease) var(--title-lead, 0ms); }
+.title-card.is-entering .title-card__goal { animation-delay: calc(var(--title-name-at) + 320ms + var(--title-shift)); }
+.title-card.is-entering .title-card__stakes { animation-delay: calc(var(--title-name-at) + 400ms + var(--title-shift)); }
+.title-card.is-entering .title-card__part { animation-delay: calc(var(--title-name-at) + 460ms + var(--title-shift)); }
+.title-card.is-entering :is(.title-cast__side, .title-cast__vs) { animation-delay: calc(var(--title-cast-at) + var(--title-shift)); }
+.title-card.is-entering .title-cast__seat { animation-delay: calc(var(--title-cast-at) + var(--out, var(--i)) * var(--title-cast-step) + var(--title-shift)); }
+.title-card.is-entering .title-card__waits { animation-delay: calc(var(--title-cast-at) + var(--cast-n) * var(--title-cast-step) + var(--title-shift)); }
 
 .board__wall > .board__qr { position: absolute; right: var(--s6); bottom: var(--s6); width: 6.5rem; margin: 0; }
 .board__wall > .board__qr:not(.is-small) { width: calc(var(--side-w) - 2 * var(--s5)); }
