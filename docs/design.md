@@ -1726,9 +1726,9 @@ that follows a match wait for the stage to rise (`scoresLead`).
 While a headline is held it is the only thing of its side still drawn.
 
 The headline a game's result is held on is its largest line of type, or the
-one element it marks `data-handover-headline`. Bow, Tank battle, Tug of war and Sketch
+one element it marks `data-handover-headline`. Bow, Tank battle, Tug of war, Sketch and Poker
 mark their call: the winner's name, or the line that stands for it ("No
-hits", "Draw").
+hits", "Draw"); Poker's call is the champion's name with "Takes the table".
 
 **Phone.** One dissolve of `HANDOVER.phone`: the next page is whole under the
 old one as it fades. No light.
@@ -2075,7 +2075,8 @@ The dealer keeps no metronome either: `dealSchedule` varies the gap before
 each card, and every pitch leaves the fingers at its own speed and spin. Cards come to rest a few degrees off square,
 fixed per card. The flop lands face down and turns together; a fold is a light
 fingertip toss, low and short, that always stops a few card widths short of
-the board cards (`KEEP_CLEAR`); seats sit far enough back to leave it room.
+the board cards, and from a seat above or below them short of the pot row and
+the line (`KEEP_CLEAR`); seats sit far enough back to leave it room.
 Its spin varies widely but mostly low, and now and then one card of the pair,
 never both, gets away and spins (`wildCard`). A fold lies where it stopped
 for a beat, then pops away there (`fx-poof`); there is no discard pile on
@@ -2199,14 +2200,15 @@ waits until the card that changed it has turned face up.
 Hands turn one seat at a time with the winner last (a runout's hands are
 up before the river); the line is blank until the call. Then the
 winner's name lands in the call slot with the hand and amount on the line
-and a brass lamp at each winner's seat, a tight pool brightest at its centre that reads as one lit seat; a winner of a side pot only has a weaker pool than the main winner. Once the name has landed, the
+and a gold lamp (`--lamp-gold`) at each winner's seat, a tight pool brightest at its centre that reads as one lit seat; a winner of a side pot only has a weaker pool than the main winner. Once the name has landed, the
 winner's two hole cards slide in from the seat and lie beside the board row
 at the board cards' size, a third of a card from it, so the seven cards read
 as one hand: left of the row for a winner on the left half or the axis, right
 of it for a winner on the right half, so the pair never crosses the call's
 lines on the way. A split between two winners puts one pair on each side, the
 winner seated further left on the left; three or more winners, or a win by
-folds, leave the cards at the seats. The pairs at the seats keep clear of both
+folds, leave the cards at the seats. A hand won by folds centres
+its call and line on the board cards dealt so far, and keeps them there if the winner shows. The pairs at the seats keep clear of both
 of those places from the moment they are shown. The pot slides to them a beat later,
 and their stack counts up and takes a brass "+N" stamp when the chips land, not when the
 frame arrives. A split pot names both winners; side pots name each winner
@@ -2227,6 +2229,17 @@ winner's stack has finished counting up, however many hands turned
 `POKER_BEATS` length the board keeps to). The win cue plays with the
 call and the bust cue with the stamp.
 
+**The match's end.** The stakes grow toward the champion: blinds going up
+are the smallest call (two thirds of the hero's size), a bust is its fresh
+stamp at the seat, "Heads up" takes the full hero size with the finalists'
+names, and the champion is the largest type the table shows. When one player
+holds every chip the table gives way to the champion's call: the name at
+`--t-hero` in its colour under a gold pool, "Takes the table" in brass
+display caps under it, and the other places in one quiet row beneath
+("Bo 2nd"), names in their colour above the quieter ordinals, the rail's grammar. A blinds call still queued when
+"Heads up" lands gives way to it. The name and its line are the call the handover holds into the scores beat;
+as the dim closes in, the felt, its cloth and its lamps darken with it, so the call is held on the stage's dark.
+
 **Heads-up is a final.** When exactly two seats are live, they sit at the two
 ends of the table's long axis, facing each other across the centre: name,
 cards, bet, then the board (`seatPlaces` in `client/poker.ts`). The seat that
@@ -2240,11 +2253,11 @@ and its stamp.
 The hand after the bust that leaves two, the finalists glide to the ends and
 the out seats to the rail over `HEADS_UP_GLIDE_MS` (600 ms, placed at once
 under reduced motion); the bust stamp stays at the old seat until its hand
-ends. The blinds slide in and the deal goes out after the glide: `dealTimes`
-starts that hand's schedule at the glide's end and lets its last pitch run one
-dealer gap past the usual deal span, still inside the deal phase the server
-times, so the far seat's first card lies still before its second arrives; the
-board and the phone read the same schedule. In this layout a bet's chips sit
+ends. The blinds slide in and the deal goes out after the glide: the server's deal
+phase for that hand is longer by the glide, and `dealTimes` shifts the usual
+two-seat schedule to start at the glide's end, so the last card has the same
+time to land inside the phase as any deal; the board and the phone read the
+same schedule. In this layout a bet's chips sit
 under the seat's cards on the board's lower side, with the amount beneath
 them, and the dealer puck sits above the cards, so the lane from the puck to
 either pair crosses no chips, name or amount.
@@ -2260,7 +2273,12 @@ them.
 **Poker's light** is the table's own (section 1, "Each game is its own
 world"): the stage's rig, its fixtures and its lit floor are left out of the
 match, so the board has no `light` function on its row. One lamp hangs over
-the felt. The seat to act is lit in its player's colour and is the only lit
+the felt. Every seat lamp, and the phone's lamp on my turn, adds light to the
+cloth (`mix-blend-mode: color-dodge`), so the felt under it brightens and
+takes the lamp's hue instead of lying under a film of colour. A winner's lamp and the
+champion's pool take `--lamp-gold`, tungsten leaning to tally, because brass added to green
+cloth turns lime; a bust's tally lamp lies over the cloth unblended, so it stays quieter
+than the winner's light. The lit seat's name keeps a dark halo, so it reads on a pool of its own colour. The seat to act is lit in its player's colour and is the only lit
 seat while a decision is open, so a seat that is all in shows its plaque and
 takes no lamp while another player answers; in a runout the leader's seat
 is the lit seat, in its colour, once the chances show, and the other live
@@ -2318,7 +2336,8 @@ turned, as on the board, only the winning hand keeps a chance, "100%" (or
 "Split" on a tie); every other seat and plate drops its chance.
 The win plate's second line is my stack counting up to its paid total, so
 the payoff lands at the cards; the header steps to the paid stack without
-counting. When the clock folds me, my cards pop away and a tungsten "Folded by
+counting. When I bust, my cards stay where they lay as unlit objects, darkened and
+flattened rather than see-through, under the tally "Out" stamp. When the clock folds me, my cards pop away and a tungsten "Folded by
 the clock" plate lands where they lay for 900 ms before the rail view takes
 over; a fold I flick myself goes straight to the rail once the cards have
 flown.

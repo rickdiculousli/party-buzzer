@@ -1,4 +1,4 @@
-import { pokerDealSpan, POKER_SHOWDOWN_MS, type PlayerId, type PokerFeedEntry } from '../../../shared/protocol.ts'
+import { HEADS_UP_GLIDE_MS, pokerDealSpan, POKER_SHOWDOWN_MS, type PlayerId, type PokerFeedEntry } from '../../../shared/protocol.ts'
 import { mulberry32 } from '../../../shared/random.ts'
 import type { InputOutcome } from '../definition.ts'
 import { shuffle } from '../shuffle.ts'
@@ -109,6 +109,7 @@ export function startHand(w: PokerWorld): void {
   if (level.bb !== w.bb) feed(w, { player: null, kind: 'level', amount: level.bb })
   w.bb = level.bb
   w.sb = Math.floor(level.bb / 2)
+  const headsUp = live.length === 2 && w.feed.findLast((entry) => entry.kind !== 'level')?.kind === 'bust'
   w.handNo++
   for (const seat of w.seats) {
     Object.assign(seat, { hole: null, bet: 0, contributed: 0, folded: false, acted: false, mayRaise: true, faceUp: false, startStack: seat.stack })
@@ -131,7 +132,7 @@ export function startHand(w: PokerWorld): void {
   feed(w, { player: w.seats[w.bbSeat].player, kind: 'blind', amount: pay(w, w.seats[w.bbSeat], w.bb) })
   w.highBet = w.bb
   w.raiseSize = w.bb
-  w.phase = { at: 'deal', until: w.tick + ticks(pokerDealSpan(live.length) + PACE.dealLandMs) }
+  w.phase = { at: 'deal', until: w.tick + ticks(pokerDealSpan(live.length) + PACE.dealLandMs + (headsUp ? HEADS_UP_GLIDE_MS : 0)) }
 }
 
 function nextActor(w: PokerWorld, from: number): number {

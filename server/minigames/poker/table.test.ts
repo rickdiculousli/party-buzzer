@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mulberry32 } from '../../../shared/random.ts'
-import { act, createTable, finished, legal, places, resumeTable, setPresence, startHand, stepTable, tableCheckpoint, STEP_MS, PACE } from './table.ts'
+import { act, createTable, feed, finished, legal, places, resumeTable, setPresence, startHand, stepTable, tableCheckpoint, STEP_MS, PACE } from './table.ts'
+import { HEADS_UP_GLIDE_MS, pokerDealSpan } from '../../../shared/protocol.ts'
 import type { PokerWorld, Seat } from './types.ts'
 
 const OPTS = { stack: 1500, bigBlind: 20, levelMin: 10, shotSec: 30, evaluations: 100 }
@@ -170,6 +171,19 @@ test('heads-up after a bust: button posts small blind and acts first preflop', (
   act(w, actorId(w), { kind: 'check' })
   untilBet(w)
   assert.notEqual(actorId(w), button.player)
+})
+
+test('the deal after the bust that leaves two waits out the finalists\' glide; the next deal does not', () => {
+  const w = createTable(8, ['a', 'b', 'c'], OPTS)
+  const gone = w.seats.find((seat, i) => i !== w.button)!
+  Object.assign(gone, { out: true, stack: 0 })
+  feed(w, { player: gone.player, kind: 'bust', amount: 3 })
+  startHand(w)
+  const dealMs = () => w.phase.at === 'deal' ? (w.phase.until - w.tick) * STEP_MS : 0
+  const first = dealMs()
+  startHand(w)
+  assert.ok(Math.abs(dealMs() - pokerDealSpan(2) - PACE.dealLandMs) <= STEP_MS / 2)
+  assert.ok(Math.abs(first - dealMs() - HEADS_UP_GLIDE_MS) <= STEP_MS / 2)
 })
 
 test('a second action after the turn passed is refused and changes nothing', () => {
