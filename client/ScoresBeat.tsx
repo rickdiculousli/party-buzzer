@@ -204,7 +204,7 @@ function Call({ call, rows, colorOf, landed, hit }: { call: ScoresCall; rows: Sc
         <p class={`beat__eyebrow${rise}`}>{call.kind === 'leader' ? 'New leader' : 'Tied at the top'}</p>
         <p key={hit ? 'hit' : 'wait'} class="board__hero board__hero--toned beat__hero" style={{ '--len': text.length, visibility: hit ? undefined : 'hidden' }}>
           <span class="board__hero-tone"><Names names={call.names} keys={call.keys} rows={rows} colorOf={colorOf} /></span>
-          {call.kind === 'leader' && !landed && hit && <Burst kind="confetti" count={26} from="top" />}
+          {call.kind === 'leader' && !landed && hit && <><Burst kind="confetti" count={13} from="left" angle={-160} spread={25} /><Burst kind="confetti" count={13} from="right" angle={-20} spread={25} /></>}
         </p>
       </div>
     )
