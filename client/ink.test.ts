@@ -79,7 +79,7 @@ test('the now card tells each seat whether to act and what to do, on turn and of
     [{ at: 'clue', stopped: false }, 'ivy', 'act: Write your answer, one letter at a time. End clue when it is complete.'],
     [{ at: 'clue', stopped: false }, 'bo', 'act: Press Stop as soon as you know the answer.'],
     [{ at: 'clue', stopped: false }, 'rex', 'wait: Ivy is writing Sun’s clue. You can read it too.'],
-    [{ at: 'clue', stopped: true }, 'ivy', 'act: Stop is called. Finish this letter, then press Done.'],
+    [{ at: 'clue', stopped: true }, 'ivy', 'act: Stop called! Finish this letter, then tap Done.'],
     [{ at: 'clue', stopped: true }, 'cy', 'wait: Ivy is finishing the letter.'],
     [{ at: 'clue', stopped: true }, 'lux', 'wait: Sun called Stop. Ivy is finishing the letter.'],
     [{ at: 'guess', holder: 'bo' }, 'bo', 'act: Spell the secret word. A wrong letter ends your turn.'],

@@ -289,7 +289,7 @@ test('one duellist answering takes the spot, a miss strikes them from the cast, 
   assert.deepEqual([phoneOf(rebound.moment, { ...survivor, missHeld: true }).label, phoneOf(rebound.moment, { ...survivor, missHeld: true }).sub], ['Ada', 'Missed · −200'], 'the survivor sees the miss first')
   assert.equal(phoneOf(rebound.moment, survivor).label, 'Buzz', 'then the dome opens')
   s.round = { ...s.round, phase: 'LOCKED', order: [{ playerId: 'b', name: 'Bo', at: 1500, deltaMs: 0 }] }
-  assert.equal(phoneOf(momentOf(s, { ...LOCAL, retired: true }), watching).sub, 'Only they may buzz', 'not once Bo is answering')
+  assert.equal(phoneOf(momentOf(s, { ...LOCAL, retired: true }), watching).sub, 'Duel in progress', 'not once Bo is answering')
   assert.deepEqual([wallOf(s, { ...LOCAL, retired: true }).bill?.line, wallOf(s, { ...LOCAL, retired: true }).pairLine], [undefined, null], 'the survivor answering is the hero, with nobody left to buzz')
   s.round.spoken = { name: 'Bo', transcript: 'jupiter', hit: true }
   assert.equal(wallOf(s, { ...LOCAL, settled: false, retired: true }).bill?.line, undefined, 'judged')
@@ -341,10 +341,10 @@ test('both duellists missing is a call: the Both missed stamp, then the answer u
     won: false, pressed: false, armed: true, open: true, judging: false,
   }
   const seatedDead = phoneOf(dead.moment, seatedPhone)
-  assert.deepEqual([seatedDead.label, seatedDead.sub, seatedDead.mood], ['Nobody', 'Both missed · no winner', 'waiting'], 'a duellist reads both missed, not the lockout or a duel')
+  assert.deepEqual([seatedDead.label, seatedDead.sub, seatedDead.mood], ['Both missed', 'No winner', 'waiting'], 'a duellist reads both missed, not the lockout or a duel')
   const watchingDead = phoneOf(dead.moment, { ...seatedPhone, barred: false, spectator: true })
-  assert.deepEqual([watchingDead.label, watchingDead.sub, watchingDead.mood], ['Nobody', 'Both missed · no winner', 'waiting'], 'a phone outside the duel reads the result, not the duel')
-  assert.equal(phoneOf(timeUp.moment, { ...seatedPhone, answerShown: true }).sub, 'Both missed\u00a0· the\u00a0answer\u00a0is\u00a0on\u00a0the\u00a0board', 'once the answer is shown the phone points to it')
+  assert.deepEqual([watchingDead.label, watchingDead.sub, watchingDead.mood], ['Both missed', 'No winner', 'waiting'], 'a phone outside the duel reads the result, not the duel')
+  assert.equal(phoneOf(timeUp.moment, { ...seatedPhone, answerShown: true }).sub, 'Answer on the board', 'once the answer is shown the phone points to it')
 })
 
 test('a duel question that runs out of time is Nobody on every surface, with no one left who may buzz', () => {
@@ -355,12 +355,12 @@ test('a duel question that runs out of time is Nobody on every surface, with no 
   const nobody = (s: State, phones: Record<string, typeof phone & { told?: State['round']['award'] }>, why: string) => {
     const w = wallOf(s, { ...LOCAL, retired: true })
     assert.equal(w.moment, 'verdict:unanswered', why)
-    assert.equal(w.call?.stamp, 'Nobody got it', why)
+    assert.equal(w.call?.stamp, 'Time’s up', why)
     assert.equal(w.bill?.line, undefined, `${why}: the stamp is the only call`)
     assert.equal(wallOf(s, LOCAL).bill?.line, undefined, `${why}: also while the miss is still up`)
     const m = momentOf(s, { open: false, settled: true, retired: true })
     for (const [who, f] of Object.entries(phones)) {
-      assert.deepEqual(Object.values(phoneOf(m, f)).slice(0, 2), ['Nobody', 'Watch the board'], `${why}: ${who}`)
+      assert.deepEqual(Object.values(phoneOf(m, f)).slice(0, 2), ['Time’s up', 'Watch the board'], `${why}: ${who}`)
     }
     return w
   }
@@ -440,7 +440,7 @@ test('in teams the hero carries its team, and a teammate locked out by another\'
     frozen: false, barred: true, spectator: false, dead: false,
     won: false, pressed: false, armed: true, open: true, judging: false,
   }
-  assert.equal(phoneOf('buzz:open', mine).sub, 'Wrong answer — you sit out the rest of this question')
+  assert.equal(phoneOf('buzz:open', mine).sub, 'Wrong answer — locked out for this question')
   const team = phoneOf('buzz:open', { ...mine, teamMissed: 'Red' })
   assert.deepEqual([team.label, team.sub], ['Out', 'Your team missed · Red is out for this question'])
 })
@@ -479,7 +479,7 @@ test('a miss nobody follows up shows the answer once the penalty has had its dwe
   assert.equal(momentOf(s, LOCAL), 'verdict:penalty', 'the miss first')
   const dead = wallOf(s, { ...LOCAL, retired: true })
   assert.equal(dead.moment, 'verdict:unanswered')
-  assert.deepEqual(dead.call, { tone: 'none', headline: { text: 'The Pacific Ocean' }, names: [], stamp: 'Nobody got it' })
+  assert.deepEqual(dead.call, { tone: 'none', headline: { text: 'The Pacific Ocean' }, names: [], stamp: 'Time’s up' })
   assert.equal(dead.award, null)
   assert.equal(dead.prompt, null, 'never Ready while a dead question is up')
   assert.equal(dead.light, 'standby')
@@ -491,21 +491,21 @@ test('a question armed without reading dies: the stamp alone, then the answer as
   s.round.phase = 'IDLE'
   const before = wallOf(s, { ...LOCAL, retired: true })
   assert.equal(before.moment, 'verdict:unanswered', 'time up with no buzz')
-  assert.deepEqual(before.call, { tone: 'none', names: [], stamp: 'Nobody got it' })
+  assert.deepEqual(before.call, { tone: 'none', names: [], stamp: 'Time’s up' })
   assert.deepEqual([before.prompt, before.clue, before.hero, before.next], [null, null, null, null], 'the stamp alone')
 
   const phone = {
     frozen: false, barred: false, spectator: false, dead: false,
     won: false, pressed: false, armed: false, open: false, judging: false,
   }
-  assert.deepEqual([phoneOf(before.moment, phone).label, phoneOf(before.moment, phone).sub], ['Nobody', 'Watch the board'], 'no answer line before the answer')
+  assert.deepEqual([phoneOf(before.moment, phone).label, phoneOf(before.moment, phone).sub], ['Time’s up', 'Watch the board'], 'no answer line before the answer')
 
   s.round.answer = 'The Treaty of Westphalia, 1648'
   const shown = wallOf(s, { ...LOCAL, retired: true })
   assert.deepEqual(shown.call?.headline, { text: 'The Treaty of Westphalia, 1648' })
   assert.equal(shown.call?.stamp, before.call?.stamp, 'the stamp stays as the answer lands under it')
   assert.equal(shown.prompt, null)
-  assert.equal(phoneOf(shown.moment, { ...phone, answerShown: true }).sub, 'The answer is on the board')
+  assert.equal(phoneOf(shown.moment, { ...phone, answerShown: true }).sub, 'Answer on the board')
 })
 
 test('a read question that dies keeps its question on the wall while the answer is its call', () => {
@@ -518,13 +518,13 @@ test('a read question that dies keeps its question on the wall while the answer 
   const before = wallOf(s, { ...LOCAL, retired: true })
   assert.equal(before.moment, 'verdict:unanswered')
   assert.equal(before.call?.headline, undefined)
-  assert.equal(before.call?.stamp, 'Nobody got it')
+  assert.equal(before.call?.stamp, 'Time’s up')
   assert.equal(before.clue?.whole, 'Which peace ended the Thirty Years War?')
   oneOf(before, 'the question with its stamp')
 
   s.round.answer = 'The Treaty of Westphalia, 1648'
   const shown = wallOf(s, { ...LOCAL, retired: true })
-  assert.deepEqual(shown.call, { tone: 'none', headline: { text: 'The Treaty of Westphalia, 1648' }, names: [], stamp: 'Nobody got it' })
+  assert.deepEqual(shown.call, { tone: 'none', headline: { text: 'The Treaty of Westphalia, 1648' }, names: [], stamp: 'Time’s up' })
   assert.ok(shown.clue, 'the question stays, to give way to the call')
   assert.equal(shown.prompt, null)
 })
@@ -580,15 +580,15 @@ test('the phone: a question from second place, and the rebound', () => {
 
   assert.equal(phoneOf('answer:judging', { ...mine, armed: true, open: true }).label, 'Buzz')
 
-  assert.equal(phoneOf('duel:dead', { ...mine, dead: true }).label, 'Nobody')
+  assert.equal(phoneOf('duel:dead', { ...mine, dead: true }).label, 'Both missed')
   assert.equal(phoneOf('duel:nominating', mine).sub, 'The host is picking')
   assert.equal(
     phoneOf('verdict:hold', { ...mine, dead: true }).sub,
-    'Both missed · no winner',
+    'No winner',
     'not "reopening in a moment" and not waiting for anyone: nothing is going to reopen',
   )
   const watching = phoneOf('duel:faceoff', { ...mine, spectator: true, armed: true, open: true, pairNames: ['Ada', 'Bo'] })
-  assert.deepEqual([watching.label, watching.sub, watching.mood], ['Duel', 'Only they may buzz', 'waiting'], 'never Open')
+  assert.deepEqual([watching.label, watching.sub, watching.mood], ['Duel', 'Duel in progress', 'waiting'], 'never Open')
   assert.equal(phoneOf('answer:locked', { ...mine, won: true, frozen: true }).label, 'Frozen')
   assert.equal(phoneOf('answer:locked', { ...mine, won: true, barred: true }).label, 'Out')
 })
@@ -1004,7 +1004,7 @@ test('between questions the stage names the next one and what it is worth', () =
 test('a waiting phone reads the next question and its value', () => {
   const mine = { frozen: false, barred: false, spectator: false, dead: false, won: false, pressed: false, armed: false, open: false, judging: false }
   assert.equal(phoneOf('idle:ready', { ...mine, next: 300 }).sub, 'Next question · 300 points')
-  assert.equal(phoneOf('idle:welcome', { ...mine, next: 300 }).sub, 'The host has not armed yet')
+  assert.equal(phoneOf('idle:welcome', { ...mine, next: 300 }).sub, 'Waiting for host')
 })
 
 test('the next-question card holds the stage while the reader waits to arm', () => {
@@ -1410,7 +1410,7 @@ test('nobody right lands the right option in tungsten with the Nobody got it sta
   assert.equal(call.tone, 'none')
   assert.deepEqual(call.headline, { text: 'Jupiter', tag: 'B' })
   assert.deepEqual(call.names, [])
-  assert.equal(call.stamp, 'Nobody got it')
+  assert.equal(call.stamp, 'No winners')
   assert.deepEqual(call.rest, ['Mercury: Ada', 'Neptune: Bo'])
   assert.equal(wallOf(s, LOCAL).light, 'standby')
 })
@@ -1778,7 +1778,7 @@ test('the call is a new leader, else a tie at the top, else the biggest climb, e
   assert.deepEqual(scoresOf(five)!.call, { kind: 'climb', name: 'Dee', keys: ['d'], to: 2 }, 'a tie for the biggest climb goes to the higher finisher')
   assert.deepEqual(call({ a: 900, b: 500, c: 300, d: 0 }, { b: 100 }), { kind: 'state', text: 'Ada leads by 400' })
   assert.deepEqual(call({ a: 0, b: 0, c: 0, d: 0 }, { a: 100, b: -100 }), { kind: 'state', text: 'All level' })
-  assert.deepEqual(call({ a: 0, b: -100, c: -200, d: -200 }, { b: -100 }), { kind: 'state', text: 'Nobody above zero' }, 'a top at zero is no leader')
+  assert.deepEqual(call({ a: 0, b: -100, c: -200, d: -200 }, { b: -100 }), { kind: 'state', text: 'Still at zero' }, 'a top at zero is no leader')
   assert.deepEqual(call({ a: 100, b: -100, c: 0, d: 0 }, { a: 100 }), { kind: 'leader', names: ['Ada'], keys: ['a'] }, 'the first leader above zero after a board at or below zero')
   assert.deepEqual(call({ a: 900, b: 500, c: 300, d: 0 }, {}, [{ key: 'b', name: 'Bo' }]), { kind: 'result', winners: ['Bo'], keys: ['b'] }, 'no gains: the result, standings unchanged')
   const twins = beaten({ a: 900, b: 500, c: 300, d: 0 }, {}, [{ key: 'b', name: 'Bo' }])

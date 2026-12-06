@@ -37,10 +37,10 @@ function Card({ card, clock, meter, offline, lostFor, now }: { card: DeskNow; cl
   if (offline) {
     return (
       <div class="desk-now" data-desk="now">
-        <span class="eyebrow">Now · reconnecting</span>
+        <span class="eyebrow">Reconnecting</span>
         <h1>Desk offline</h1>
-        <p>Lost the box {lostFor} s ago. Trying again every second.</p>
-        <p>The game carries on in the box; the room may still be buzzing.</p>
+        <p>Disconnected {lostFor} s ago. Reconnecting…</p>
+        <p>The game is still running on the server.</p>
       </div>
     )
   }
@@ -115,7 +115,7 @@ export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostF
   const rest = also.filter((s) => !lead.includes(s))
   const shout = weighty && !counting ? null : said?.text ? said : null
   const line = offline ? ''
-    : shout ? shout.text : refusal ? '' : asleep && go ? 'Asleep for 0.6 s, so a double tap cannot skip this.' : noBoard ? 'No board open yet: phones join from the QR it shows.' : card.then
+    : shout ? shout.text : refusal ? '' : asleep && go ? 'Cooldown active (prevents accidental double-press).' : noBoard ? 'Open /board on a TV so players can scan the QR code.' : card.then
   return (
     <section class="desk-go" data-desk="go">
       <Card card={card} clock={offline || !go ? null : clock} meter={meter} offline={offline} lostFor={lostFor} now={now} />
@@ -132,8 +132,8 @@ export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostF
         </div>
       ) : (
         <div class="desk-plate" data-desk="plate">
-          <b>{offline ? 'Every key is off' : 'Space does nothing now'}</b>
-          {offline ? <span>The desk catches up when the box is back.</span>
+          <b>{offline ? 'Controls paused' : 'Stand by'}</b>
+          {offline ? <span>Controls return once reconnected.</span>
             : counting ? <Countdown clock={clock} now={now} />
             : <span key={said?.n ?? 0} class={said ? (said.text ? 'desk-said fx-flash' : 'fx-flash') : undefined} role={said ? 'status' : undefined}>
               {said?.text ?? (card.plate || (refusal ? REFUSAL_TEXT[refusal] : ''))}

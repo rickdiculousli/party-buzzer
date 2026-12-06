@@ -149,7 +149,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
       {drawing && newest > seen.current.seq && <span key={newest} class="sketch-easel__pulse fx-fade fx-fade--out" aria-hidden="true" />}
       {sketch.word && <div key={`reveal:${turnKey}`} class="sketch-call">
         {tone === 'won' && <p class="board__award">{sketch.correct.length} got it</p>}
-        {tone === 'none' && <p class="board__award is-neg">Nobody got it</p>}
+        {tone === 'none' && <p class="board__award is-neg">Time’s up</p>}
         {tone === 'pass' && <p class="sketch-call__line">{drawer} passed</p>}
         <p class={tone === 'won' ? 'board__hero is-awarded sketch-call__word' : 'board__hero board__hero--toned sketch-call__word'} style={{ '--chars': [...sketch.word].length }}>{sketch.word}</p>
       </div>}

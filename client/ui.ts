@@ -6,37 +6,37 @@ import { placed } from '../shared/scoring.ts'
 import { ordinal } from '../shared/recap.ts'
 
 export const REFUSAL_TEXT: Record<Refusal, string> = {
-  'not-idle': 'A round is in flight — this waits for it to end.',
-  'no-leader': 'Nobody is locked in — there is nothing to judge yet.',
-  'already-scored': 'This round is already scored — Undo first to change it.',
-  'nothing-held': 'No miss is being held — there is no rebound to open.',
-  'no-duel': 'No duel is open — there is nothing to close.',
-  'duel-seated': 'The pair is already seated — Cancel ends the duel.',
-  'duel-no-pair': 'A duel needs two players to seat, on different teams if the night has teams.',
-  'unknown-mode': 'This room has no game by that name.',
-  'unknown-duel-rule': 'This room has no duel rule by that name.',
-  'no-setlist': 'There is no setlist to move through.',
-  'no-players': 'No players are connected — wait for someone to join.',
-  'minigame-active': 'A minigame is active — close it before changing the quiz.',
-  'unpicked': 'Someone connected has not picked a team yet.',
+  'not-idle': 'Finish the current round first.',
+  'no-leader': 'Wait for a buzz before judging.',
+  'already-scored': 'Already scored — press Undo first to change it.',
+  'nothing-held': 'No rebound waiting.',
+  'no-duel': 'No active duel.',
+  'duel-seated': 'Duelists are already seated — cancel to end the duel.',
+  'duel-no-pair': 'A duel needs two players (on different teams in team mode).',
+  'unknown-mode': 'Unknown game mode.',
+  'unknown-duel-rule': 'Unknown duel rule.',
+  'no-setlist': 'No setlist loaded.',
+  'no-players': 'Waiting for players to join.',
+  'minigame-active': 'Close the active minigame first.',
+  'unpicked': 'Waiting for everyone to pick a team.',
   'team-too-small': 'Each team needs at least two players.',
   'ink-cards': 'Phantom Ink needs packs/phantom-ink.txt with at least 16 P: prompts and one W: word card.',
   'too-few-players': 'This game needs at least two players.',
   'sketch-words': 'Sketch needs packs/sketch-words.txt with at least three words per player.',
-  'no-choice': 'No choice question is taking picks.',
-  'no-guessing': 'No closest question is taking guesses.',
-  'not-open': 'Time up works only while the buzzers are open and nobody has buzzed.',
-  'arrival-changed': 'That lobby or introduction has already moved on.',
-  'introduction-active': 'The introduction is up — press Continue first.',
-  'reading-active': 'The reader is running — stop it first.',
-  'duel-active': 'A duel is open — finish or cancel it first.',
-  'duel-nominating': 'The duel has no pair yet — seat two or cancel it first.',
+  'no-choice': 'No choice question is active.',
+  'no-guessing': 'No closest question is active.',
+  'not-open': 'Only available while buzzers are open with no buzzes.',
+  'arrival-changed': 'Already moved past that screen.',
+  'introduction-active': 'Dismiss the title card first.',
+  'reading-active': 'Stop the reader first.',
+  'duel-active': 'Finish or cancel the active duel first.',
+  'duel-nominating': 'Seat two duelists or cancel the duel first.',
 }
 
 export function actionFeedback(action: HostAction['a'] | 'loadSetlist', result: ActionResult): string | null {
   if (result.status === 'refused') return REFUSAL_TEXT[result.reason]
   if (result.status === 'failed') return result.message
-  if (result.status === 'unchanged' && action === 'undo') return 'Nothing to undo.'
+  if (result.status === 'unchanged' && action === 'undo') return 'No steps to undo.'
   return null
 }
 

@@ -22,7 +22,7 @@ export function DeskRoom({ state, cast, pick, onPick }: {
         <span class="chip">{cast.count}</span>
       </div>
       <div class="desk-room__cols desk-tiny">{cast.column}</div>
-      {cast.rows.length === 0 ? <p class="desk-room__empty">Nobody yet. Names land here as phones join.</p> : (
+      {cast.rows.length === 0 ? <p class="desk-room__empty">Waiting for players to join.</p> : (
         <ol class="desk-room__rows">
           {cast.rows.map((row) => {
             const rank = <span class={row.place && row.place <= 3 ? `rank rank--${row.place}` : 'rank'}>{row.place ? ordinal(row.place) : ''}</span>

@@ -470,7 +470,7 @@ export function InkWin({ state, frame, settled }: { state: State; frame: InkFram
   const nameOf = (id: string) => playerName(state, id)
   const cls = `ink-win fx-fade${winner ? ` ink-win--${winner}` : ' ink-win--none'}${settled ? ' is-settled' : ''}`
   if (!winner) return <div class={cls} data-review-id="board:ink-win" data-overlap style={{ '--n': [...word].length }}>
-    <p class="ink-win__none">Nobody found it</p>
+    <p class="ink-win__none">No winner</p>
     <p class="ink-win__word">{word}</p>
   </div>
   const { writer, guessers } = frame.roster[winner]

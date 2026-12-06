@@ -56,8 +56,8 @@ export function HostGames({ state, act, fire, play }: { state: State; act: Act; 
         </div>
         <p class="muted">
           {setlist
-            ? 'Each block carries its own game, quiz or minigame. Switching to direct play discards the setlist.'
-            : 'You pick each game and drive the night by hand.'}
+            ? 'Run a sequence of quiz and minigame blocks. Switching to Direct play clears the setlist.'
+            : 'Pick games and advance manually.'}
         </p>
       </section>
 
@@ -101,7 +101,7 @@ function Launcher({ state, id, act, play, said }: { state: State; id: MinigameId
   const refusal = refuses(state, { a: 'prepareMinigame', id, options })
   return (
     <section>
-      {MINIGAME_INFO[id].timed || <p class="muted">No time limit — it ends on its own rules.</p>}
+      {MINIGAME_INFO[id].timed || <p class="muted">No time limit — plays to completion.</p>}
       {MINIGAME_OPTIONS[id].map((spec) => (
         <OptionField
           key={spec.key}
@@ -142,7 +142,7 @@ function Reading({ state, act }: { state: State; act: Act }) {
         <>
           <NumberField
             label="Answer window"
-            hint="Seconds; 0 means you end a stall by hand"
+            hint="Seconds (0 = manual time-up)"
             value={state.answerWindowSec}
             min={0}
             max={120}
@@ -150,7 +150,7 @@ function Reading({ state, act }: { state: State; act: Act }) {
           />
           <NumberField
             label="Choice time"
-            hint="Seconds after the options are read, or a closest question"
+            hint="Seconds to answer choice and closest questions"
             value={state.choiceSec}
             min={5}
             max={120}
@@ -166,7 +166,7 @@ function Reading({ state, act }: { state: State; act: Act }) {
           />
           <ToggleField
             label="Autoplay"
-            hint="The reader presses N for you"
+            hint="Advances automatically between questions"
             checked={state.autoplay.on}
             onChange={(on) => autoplay({ on })}
           />
@@ -174,8 +174,8 @@ function Reading({ state, act }: { state: State; act: Act }) {
           {state.autoplay.on && (
             <>
               <NumberField
-                label="Answer sits for"
-                hint="Seconds, then the next question arms"
+                label="Answer hold"
+                hint="Seconds before arming the next question"
                 value={state.autoplay.nextSec}
                 min={0}
                 max={60}
@@ -183,8 +183,8 @@ function Reading({ state, act }: { state: State; act: Act }) {
                 onChange={(nextSec) => autoplay({ nextSec })}
               />
               <NumberField
-                label="Buzzers stay open"
-                hint="Seconds after the read, then the answer shows"
+                label="Buzz timeout"
+                hint="Seconds after reading before showing the answer"
                 value={state.autoplay.buzzSec}
                 min={0}
                 max={60}
@@ -193,7 +193,7 @@ function Reading({ state, act }: { state: State; act: Act }) {
               />
               <NumberField
                 label="Rebound pause"
-                hint="Seconds after a wrong answer, before the clue resumes"
+                hint="Seconds after a wrong answer before resuming"
                 value={state.autoplay.reboundSec}
                 min={0}
                 max={60}
@@ -201,8 +201,8 @@ function Reading({ state, act }: { state: State; act: Act }) {
                 onChange={(reboundSec) => autoplay({ reboundSec })}
               />
               <NumberField
-                label="Introductions last"
-                hint="Seconds between blocks, then the next block begins"
+                label="Title card duration"
+                hint="Seconds between blocks before starting"
                 value={state.autoplay.introSec}
                 min={0}
                 max={60}
@@ -243,7 +243,7 @@ export function HostPlayers({ state, act }: { state: State; act: Act }) {
     <>
       <section class="host__players">
         {state.players.length === 0 ? (
-          <p class="muted">Nobody has joined yet. The QR on the board is how they get in.</p>
+          <p class="muted">Waiting for players — scan the QR code on the board to join.</p>
         ) : (
           state.players.map((p) => (
             <div key={p.id} class="host__player" style={{ '--c': colorForPlayer(state, p.id) }}>
@@ -331,7 +331,7 @@ export function HostPlayers({ state, act }: { state: State; act: Act }) {
       </section>
 
       <section class="host__toggles">
-        <span class="muted">{state.arrival?.kind === 'lobby' ? 'The lobby is open: phones are testing their buzzers.' : 'The lobby gives late phones a test buzzer. No points.'}</span>
+        <span class="muted">{state.arrival?.kind === 'lobby' ? 'Lobby open — players can test their buzzers.' : 'Let players test their buzzers before starting (no points).'}</span>
         <button
           class="btn btn--ghost"
           disabled={state.arrival?.kind === 'lobby' || !!lobbyRefusal}
@@ -343,7 +343,7 @@ export function HostPlayers({ state, act }: { state: State; act: Act }) {
       </section>
 
       <section class="host__toggles">
-        <span class="muted">The recap remembers every verdict since the room was last cleared.</span>
+        <span class="muted">Tracks all results since the last reset.</span>
         <button
           class="btn btn--ghost host__clear"
           disabled={!!refuses(state, { a: 'clearNight' })}
@@ -353,7 +353,7 @@ export function HostPlayers({ state, act }: { state: State; act: Act }) {
         </button>
       </section>
 
-      <p class="muted">Score steps follow the question's value: {step}. Typing in a name field turns every key off.</p>
+      <p class="muted">Score buttons step by {step} pts. Shortcuts pause while typing.</p>
     </>
   )
 }

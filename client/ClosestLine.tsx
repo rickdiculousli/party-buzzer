@@ -7,7 +7,7 @@ const MAX_LANES = 4
 
 export function closestStamp(c: ClosestWall): string {
   const w = c.winners ?? []
-  if (!w.length) return 'Nobody'
+  if (!w.length) return 'No winner'
   const off = w[0].off === 0 ? 'spot on' : `${formatNumber(w[0].off, c.plain)} off`
   const who = w.length > 2 ? `${w.length} tied` : w.map((x) => x.name).join(' & ')
   return `${who} +${w[0].paid}${w.length > 1 ? ' each' : ''} · ${off}`

@@ -34,7 +34,7 @@ test('the go on an introduction names what the press does: the first question, t
     s.autoplay = { ...s.autoplay, on: autoplay }
     return goOf(s, { open: true }).primary?.label
   }
-  assert.deepEqual([label('trivia', false), label('tug', true), label('tug', false), label('poker', true)], ['Question 1', 'Open match', 'End introduction', 'End introduction'])
+  assert.deepEqual([label('trivia', false), label('tug', true), label('tug', false), label('poker', true)], ['Question 1', 'Open match', 'Continue', 'Continue'])
 })
 
 test('an unusable pack greys Open match with its reason, and autoplay\'s introduction ends instead of opening it', () => {
@@ -44,7 +44,7 @@ test('an unusable pack greys Open match with its reason, and autoplay\'s introdu
   assert.deepEqual(goOf(s, { open: true }).primary, { id: 'openMatch', label: 'Open match', action: { t: 'host', action: { a: 'prepareMinigame', id: 'ink', options: {} } }, refusal: 'ink-cards' })
   s.arrival = { kind: 'introduction', id: 'i', blockAt: 0, blockKey: 'k' }
   s.autoplay = { ...s.autoplay, on: true }
-  assert.equal(goOf(s, { open: true }).primary?.label, 'End introduction')
+  assert.equal(goOf(s, { open: true }).primary?.label, 'Continue')
 })
 
 type Want = { primary?: string; wait: boolean; also: string[]; refusal?: string; closed?: true }

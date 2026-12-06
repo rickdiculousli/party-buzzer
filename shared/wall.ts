@@ -427,7 +427,7 @@ function choiceCall(state: State): Call | null {
     tone: names.length ? 'won' : 'none',
     headline: { text: r.choices[r.correct], tag: LETTERS[r.correct] },
     names,
-    stamp: names.length ? `+${r.value}${names.length > 1 ? ' each' : ''}` : 'Nobody got it',
+    stamp: names.length ? `+${r.value}${names.length > 1 ? ' each' : ''}` : 'No winners',
     ...(rest.length && { rest }),
   }
 }
@@ -600,7 +600,7 @@ function callOf(state: State, m: Moment): Call | null {
     return { tone: 'won', names: [{ id, name: won.name }], stamp: `${won.points > 0 ? '+' : ''}${won.points} · wins the duel` }
   }
   if (m !== 'verdict:unanswered' && m !== 'duel:dead') return null
-  const stamp = state.duel && bothMissed(state) ? 'Both missed' : 'Nobody got it'
+  const stamp = state.duel && bothMissed(state) ? 'Both missed' : 'Time’s up'
   return { tone: 'none', ...(r.answer && { headline: { text: r.answer } }), names: [], stamp }
 }
 
@@ -695,23 +695,23 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   if (f.frozen) {
     return {
       label: 'Frozen',
-      sub: 'A freeze item shut you out of this question',
+      sub: 'Frozen out for this question',
       mood: 'barred',
       talk: false,
     }
   }
   if (f.dead) {
-    return { label: 'Nobody', sub: f.answerShown ? 'Both missed\u00a0· the\u00a0answer\u00a0is\u00a0on\u00a0the\u00a0board' : 'Both missed · no winner', mood: 'waiting', talk: false }
+    return { label: 'Both missed', sub: f.answerShown ? 'Answer on the board' : 'No winner', mood: 'waiting', talk: false }
   }
   if (m === 'verdict:unanswered') {
-    return { label: 'Nobody', sub: f.answerShown ? 'The answer is on the board' : 'Watch the board', mood: 'waiting', talk: false }
+    return { label: 'Time’s up', sub: f.answerShown ? 'Answer on the board' : 'Watch the board', mood: 'waiting', talk: false }
   }
   if (f.barred) {
     return {
       label: 'Out',
       sub: f.teamMissed
         ? `Your team missed · ${f.teamMissed} is out for this question`
-        : 'Wrong answer — you sit out the rest of this question',
+        : 'Wrong answer — locked out for this question',
       mood: 'barred',
       talk: false,
     }
@@ -723,7 +723,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   if (f.spectator) {
     return {
       label: 'Duel',
-      sub: 'Only they may buzz',
+      sub: 'Duel in progress',
       mood: 'waiting',
       talk: false,
     }
@@ -732,7 +732,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     return verdict(f.told!)
   }
   if (m === 'choice:listening') {
-    return { label: 'Listen', sub: 'The choices come after the question', mood: 'waiting', talk: false }
+    return { label: 'Listen', sub: 'Choices appear after the question', mood: 'waiting', talk: false }
   }
   if (m === 'choice:picking') {
     if (f.pick === undefined && f.closed) return { label: 'Time’s up', sub: 'Watch the board', mood: 'waiting', talk: false }
@@ -774,7 +774,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
 
   if (f.won && shut) return { label: 'You’re up', sub: 'Answer it', mood: 'first', talk: f.judging }
   if (f.pressed && f.armed) {
-    return { label: 'In', sub: 'Counting the rest of the field', mood: 'placed', talk: false }
+    return { label: 'In', sub: 'Checking buzz order…', mood: 'placed', talk: false }
   }
   if (shut) {
     return {
@@ -796,7 +796,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   if (m === 'idle:ready' && f.next !== undefined) {
     return { label: 'Wait', sub: `${f.last ? 'Last' : 'Next'} question · ${f.next} points`, mood: 'waiting', talk: false }
   }
-  return { label: 'Wait', sub: 'The host has not armed yet', mood: 'waiting', talk: false }
+  return { label: 'Wait', sub: 'Waiting for host', mood: 'waiting', talk: false }
 }
 
 function verdict(a: Award, duel?: boolean): Omit<Phone, 'react'> {
@@ -1012,7 +1012,7 @@ export function scoresOf(state: State): ScoresWall | null {
 function scoresCallOf(beat: ScoresBeat, rows: ScoresRow[]): ScoresCall {
   if (Object.keys(beat.gains).length === 0) return { kind: 'result', winners: beat.winners.map((w) => w.name), keys: beat.winners.map((w) => w.key) }
   if (rows.every((r) => r.after === 0)) return { kind: 'state', text: 'All level' }
-  if (rows.every((r) => r.after <= 0)) return { kind: 'state', text: 'Nobody above zero' }
+  if (rows.every((r) => r.after <= 0)) return { kind: 'state', text: 'Still at zero' }
   const topOf = (score: (r: ScoresRow) => number) => rows.filter((r) => score(r) === Math.max(...rows.map(score)))
   const now = topOf((r) => r.after)
   const was = rows.every((r) => r.before <= 0) ? [] : topOf((r) => r.before)

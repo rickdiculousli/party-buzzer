@@ -69,7 +69,7 @@ export function nowLine(frame: NowFrame, playerId: string, nameOf: (id: string) 
       if (ours && writer) return act('Keep the prompt you want to answer.')
       return wait(ours ? `${turnWriter} is choosing which of these to answer.` : `${turnWriter} is choosing a prompt.`)
     case 'clue':
-      if (ours && writer) return act(s.stopped ? 'Stop is called. Finish this letter, then press Done.' : 'Write your answer, one letter at a time. End clue when it is complete.')
+      if (ours && writer) return act(s.stopped ? 'Stop called! Finish this letter, then tap Done.' : 'Write your answer, one letter at a time. End clue when it is complete.')
       if (s.stopped) return wait(ours ? `${turnWriter} is finishing the letter.` : `${team} called Stop. ${turnWriter} is finishing the letter.`)
       if (guesser) return act('Press Stop as soon as you know the answer.')
       return wait(`${turnWriter} is writing ${team}’s clue. You can read it too.`)
@@ -85,7 +85,7 @@ export function nowLine(frame: NowFrame, playerId: string, nameOf: (id: string) 
       const peeker = frame.roster[s.team].writer
       return peeker === playerId ? act('Add one letter to this clue, then press Done.') : wait(`${nameOf(peeker)} is adding one letter.`)
     }
-    case 'over': return wait(s.winner ? `${TEAM_LABEL[s.winner]} wins` : 'Nobody found it')
+    case 'over': return wait(s.winner ? `${TEAM_LABEL[s.winner]} wins` : 'No winner')
   }
 }
 
@@ -154,12 +154,12 @@ export function callLine(
     case 'offer': return { team, action: 'Picking prompts', line: voteLine(view, nameOf) ?? `Each guesser picks two prompts for ${writer}.` }
     case 'keep': return { team, action: 'Keeping one', line: `${writer} keeps one of the two prompts.` }
     case 'clue': return s.stopped
-      ? { team, action: 'Stop', line: `Stop is called. ${writer} ends the clue.`, stop: true }
+      ? { team, action: 'Stop', line: `Stop called! ${writer} is finishing the letter.`, stop: true }
       : { team, action: 'Writing', line: `${writer} writes. ${crew} can press Stop.` }
     case 'guess': return { team, action: 'Guessing', line: `${s.holder ? nameOf(s.holder) : guessers.length ? listOf(guessers, 'disjunction') : TEAM_LABEL[team]} spells the word. A wrong letter ends the turn.` }
     case 'over': return s.winner
       ? { team: s.winner, action: 'Wins', line: `${listOf([view.roster[s.winner].writer, ...view.roster[s.winner].guessers].map(nameOf))} found the word.` }
-      : { team: null, action: 'Nobody found it', line: 'The pad is full. Both teams lose.' }
+      : { team: null, action: 'No winner', line: 'Out of rows — both teams lose.' }
   }
 }
 

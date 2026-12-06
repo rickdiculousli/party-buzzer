@@ -23,7 +23,7 @@ export function Recap() {
     <main class="recap" data-review-id="recap">
       <p class="recap__date">{night.date}</p>
       {night.cards.length === 0 ? (
-        <p class="muted">Nothing to tell yet</p>
+        <p class="muted">No results yet</p>
       ) : (
         <div class="recap__cards">
           {night.cards.map((c) => (

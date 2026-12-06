@@ -90,7 +90,7 @@ export function stepLine(v: Pick<SketchShared, 'step' | 'drawer' | 'end' | 'corr
   switch (v.step) {
     case 'choosing': return `${nameOf(v.drawer)} is choosing a word`
     case 'drawing': return `${nameOf(v.drawer)} is drawing`
-    case 'reveal': return v.correct.length ? `${v.correct.length} got it` : v.end === 'pass' ? `${nameOf(v.drawer)} passed` : 'Nobody got it'
+    case 'reveal': return v.correct.length ? `${v.correct.length} got it` : v.end === 'pass' ? `${nameOf(v.drawer)} passed` : 'Time’s up'
     case 'over': return 'Match over'
   }
 }

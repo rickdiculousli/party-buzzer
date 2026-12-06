@@ -446,7 +446,7 @@ test('a miss nobody follows up shows the answer on the wall and Nobody on the ph
     frozen: false, barred: false, spectator: false, dead: false,
     won: false, pressed: false, armed: false, open: false, judging: false,
   })
-  assert.equal(phone.label, 'Nobody')
+  assert.equal(phone.label, 'Time’s up')
   reader.stop()
   await settled(reader)
 })

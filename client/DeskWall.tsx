@@ -17,7 +17,7 @@ function Typed({ state, fire }: { state: State; fire: Fire }) {
   const blocked = !!clueBlockReason(state)
   return (
     <form class="desk-tools__row" onSubmit={(e) => { e.preventDefault(); fire('typeClue', draft) }}>
-      <input class="input" placeholder={blocked ? 'No typed line in this state' : 'Type a line for the wall'} aria-label="Line for the wall"
+      <input class="input" placeholder={blocked ? 'Unavailable right now' : 'Display custom text on board'} aria-label="Custom board text"
         value={draft} disabled={blocked} onInput={(e) => setDraft((e.target as HTMLInputElement).value)} />
       <button class="btn" type="submit" disabled={blocked || !draft.trim()}>Show<span class="key">Enter</span></button>
       {state.typed && <button class="btn btn--ghost" type="button" onClick={() => fire('typeClue', '')}>Clear</button>}
@@ -30,7 +30,7 @@ function Reader({ state, fire }: { state: State; fire: Fire }) {
   const list = state.setlist
   const pack = list ? list.blocks[list.at]?.pack : r?.pack
   const unpaid = state.packCost[pack ?? ''] ?? 0
-  const status = state.minigame ? 'Reader · no questions in a match'
+  const status = state.minigame ? 'Reader · inactive during match'
     : r ? [
         `Reader · question ${r.qIndex + 1} of ${r.qTotal}`,
         state.readingActive && r.fragTotal > 0 && `fragment ${r.fragIndex} of ${r.fragTotal}`,
@@ -40,7 +40,7 @@ function Reader({ state, fire }: { state: State; fire: Fire }) {
         unpaid > 0 && `~${credits(unpaid)} credits to read`,
         state.autoplay.on && 'autoplay',
       ].filter(Boolean).join(' · ')
-    : pack ? `Reader · ${pack}` : list ? 'Reader · this block names no pack' : 'Reader · no pack chosen'
+    : pack ? `Reader · ${pack}` : list ? 'Reader · no pack for this block' : 'Reader · no pack selected'
   const off = !!state.minigame || !pack
   return <>
     <span class="desk-tiny desk-tools__status">{status}</span>
@@ -58,8 +58,8 @@ function Checks({ state, boards, openGames }: { state: State; boards: number; op
   const here = state.players.filter((p) => p.connected).length
   const tonight = state.setlist ? `setlist · ${state.setlist.blocks.length} blocks, then the finale` : `direct play · ${gameName(state, state.game.id)} · ${state.reading?.pack ?? 'no pack'}`
   const items: [boolean, string, ComponentChildren?][] = [
-    [boards > 0, boards > 0 ? 'The board is open on the TV' : `Open the board on the TV: ${location.host}/board`],
-    [here > 0, `Phones join at ${location.host} or by the QR on the board · ${here} joined`],
+    [boards > 0, boards > 0 ? 'Board connected' : `Open the board on a TV: ${location.host}/board`],
+    [here > 0, `Phones join at ${location.host} or via QR code · ${here} joined`],
     [true, `Tonight: ${tonight}`, <button class="btn" onClick={openGames}>Change</button>],
   ]
   return (
@@ -113,7 +113,7 @@ export function DeskWall({ state, board: b, card, act, fire, boards, panel, open
             <span class="desk-tiny">{q.onBoard ? 'answer · on the board' : 'answer · only on this desk'}</span>
             <b>{q.answer}</b>
           </div>
-          <span class="desk-tiny">{q.now ? (q.unread ? 'Question · white is read · grey is still to come' : 'Question') : 'Up next · the room has not heard it'}</span>
+          <span class="desk-tiny">{q.now ? (q.unread ? 'Question · white = read · grey = upcoming' : 'Question') : 'Up next'}</span>
           <p class={q.now ? undefined : 'is-unseen'}>{q.read}<span class="desk-unread">{q.unread}</span></p>
           {q.choices && <div class="desk-opts">
             {q.choices.map((c, i) => <div key={i} class={i === q.correct ? 'desk-opt is-right' : 'desk-opt'}>
@@ -122,7 +122,7 @@ export function DeskWall({ state, board: b, card, act, fire, boards, panel, open
           </div>}
         </div>
       )}
-      {!q && asking(state) && !scoreless && state.players.length > 0 && <p class="desk-wall__empty">No pack question. Read a pack, or type a line for the wall.</p>}
+      {!q && asking(state) && !scoreless && state.players.length > 0 && <p class="desk-wall__empty">No pack loaded. Pick a pack or type a question below.</p>}
       <div class="desk-tools">
         <Reader state={state} fire={fire} />
         <Typed state={state} fire={fire} />

@@ -51,31 +51,31 @@ function words(state: State, m: Moment): [string, string] {
     case 'block:title': return ['Title card', titleFor(state, m)?.title ?? '']
     case 'block:scores': return ['Scores', scoresOf(state)?.title ?? '']
     case 'choice:listening':
-    case 'closest:listening': return ['Question', 'The room is listening']
+    case 'closest:listening': return ['Question', 'Listening']
     case 'choice:picking': return ['Picking', count(r.picks, 'picked')]
     case 'choice:reveal': return ['Reveal', r.choices?.[r.correct ?? -1] ?? '']
     case 'closest:guessing': return ['Guessing', count(r.guesses, 'guessed')]
     case 'closest:reveal': return ['Reveal', r.truth === undefined ? '' : formatNumber(r.truth, r.guessing?.plain)]
     case 'answer:judging': return [r.spoken?.name ?? r.order[0]?.name ?? 'Answering', 'Answering']
-    case 'answer:locked': return r.order[0] ? [r.order[0].name, 'Answering'] : ['Answering', 'Nobody buzzed']
-    case 'verdict:hold': return ['Hold', `${r.award?.name ?? 'A miss'} · rebound next`]
+    case 'answer:locked': return r.order[0] ? [r.order[0].name, 'Answering'] : ['Answering', 'No buzz']
+    case 'verdict:hold': return ['Hold', `${r.award?.name ?? 'Miss'} · rebound next`]
     case 'verdict:award': return ['Correct', r.award ? `${r.award.name} ${pts(r.award.points)}` : '']
     case 'verdict:penalty': return ['Miss', r.award ? `${r.award.name}${r.award.points ? ` ${pts(r.award.points)}` : ''}` : '']
-    case 'verdict:unanswered': return ['Unanswered', 'Nobody got it']
+    case 'verdict:unanswered': return ['Unanswered', 'Time’s up']
     case 'duel:nominating': {
       const rule = state.duelRules.find((x) => x.id === state.duel?.rule)
-      if (!rule || rule.resolve === 'votes') return ['Duel vote', 'The room picks two']
-      return ['Duel', rule.entry === 'volunteer' ? 'The room volunteers' : 'Two are being picked']
+      if (!rule || rule.resolve === 'votes') return ['Duel vote', 'Players are voting']
+      return ['Duel', rule.entry === 'volunteer' ? 'Taking volunteers' : 'Picking two']
     }
-    case 'duel:dead': return ['Duel dead', 'Both seated players missed']
+    case 'duel:dead': return ['Duel over', 'Both missed']
     case 'duel:faceoff': {
       const seated = (state.duel?.seated ?? r.buzzable ?? []).map((id) => state.players.find((p) => p.id === id)?.name ?? '?')
       return ['Duel', seated.join(' vs ')]
     }
     case 'buzz:collecting': return r.order[0] ? [r.order[0].name, 'Answering'] : ['Buzzes', '']
     case 'buzz:open': return ['Open', '']
-    case 'buzz:arming': return ['Standing by', 'The buzzers are about to open']
-    case 'idle:finale': return ['Finale', 'The podium']
+    case 'buzz:arming': return ['Standing by', 'Buzzers opening']
+    case 'idle:finale': return ['Finale', 'Podium']
     case 'idle:ready': return ['Standings', 'Between questions']
     case 'idle:welcome': return ['Welcome', 'Join code up']
   }
@@ -95,7 +95,7 @@ function clockOf(state: State, m: Moment, wall: ReturnType<typeof wallOf>): Desk
     return { until: beat.at + scoresStart(beat, 'over'), label: words(state, after)[0] }
   }
   const r = state.round
-  if (r.judge?.until !== undefined) return { until: r.judge.until, label: 'The box calls Wrong' }
+  if (r.judge?.until !== undefined) return { until: r.judge.until, label: 'Auto-wrong' }
   if (m === 'buzz:arming') return { until: r.armedAt, label: 'Buzzers open' }
   if (!wall.countdown) return null
   const label = m === 'choice:picking' ? 'Picking closes' : m === 'closest:guessing' ? 'Guessing closes' : 'Buzzers close'
@@ -157,7 +157,7 @@ export function deskBoardOf(state: State, open: boolean, now?: number): DeskBoar
 }
 
 export function deskBandOf(state: State, board: DeskBoard, blank: boolean, card: Pick<DeskNow, 'eyebrow' | 'headline'>): { label: string; sub: string } {
-  if (blank) return { label: 'No board yet', sub: 'No TV has the board open' }
+  if (blank) return { label: 'No board open', sub: 'Open /board on a TV' }
   const waiting = board.match?.phase === 'ready'
   const label = board.match && !waiting ? gameName(state, board.match.id) : board.label
   const said = [label, card.headline, card.eyebrow].map((text) => text.toLowerCase())
@@ -225,20 +225,20 @@ function matchNow(state: State, moves: Moves, board: DeskBoard, base: DeskNow): 
       ? `${here.length - sideless.length} of ${here.length} on a team`
       : readyAsked(state) ? `${here.filter((p) => ready.includes(p.id)).length} of ${here.length} ready` : game
     const headline = `Title card · ${count}`
-    const starts = !readyAsked(state) ? '' : !autoStarts(state) ? 'This match starts on Space, not by itself.' : refusal ? 'The box cannot start it yet.' : 'The box starts it once everyone is ready, or after a minute.'
+    const starts = !readyAsked(state) ? '' : !autoStarts(state) ? 'Press Space when ready to start.' : refusal ? 'Waiting to start.' : 'Starts automatically when everyone is ready (or after 60 s).'
     const sub = refusal === 'unpicked' ? '' : starts || (moves.unready.length ? '' : board.headline ?? '')
     const plate = refusal === 'unpicked' ? 'Everyone needs a team first.' : ''
-    const then = moves.unready.length ? `Starting now takes ${listed(moves.unready)} in as they are.` : `Then: ${game} starts on a short countdown.`
-    return { ...base, eyebrow: 'Now · the match waits to start', headline, sub, then, plate }
+    const then = moves.unready.length ? `Starting now includes ${listed(moves.unready)} without waiting.` : `Next: ${game} starts after a short countdown.`
+    return { ...base, eyebrow: 'Match ready', headline, sub, then, plate }
   }
-  if (mg.phase === 'countdown') return { ...base, eyebrow: 'Now · the match is starting', headline: game }
+  if (mg.phase === 'countdown') return { ...base, eyebrow: 'Starting match', headline: game }
   if (mg.phase === 'playing') {
     return {
       ...base,
-      eyebrow: 'Now · the match is running',
+      eyebrow: 'Match live',
       headline: board.headline ?? game,
       lines: (mg.status ?? []).filter((line) => !line.role).map((line) => ({ text: line.text, ...(line.until !== undefined && { until: line.until }) })),
-      plate: 'It ends by its own rules.',
+      plate: 'Match ends automatically.',
     }
   }
   const results = mg.results ?? []
@@ -250,20 +250,20 @@ function matchNow(state: State, moves: Moves, board: DeskBoard, base: DeskNow): 
   const even = gainers.length > 0 && gainers.every((r) => r.points === gainers[0].points)
   return {
     ...base,
-    eyebrow: 'Done · the match is over',
+    eyebrow: 'Match complete',
     headline: names.length ? `${listed(names)} ${names.length > 1 ? 'win' : 'wins'}` : 'Match over',
-    sub: even ? `${listed(gainers.map((r) => nameOf(state, r.playerId)))} ${gainers.length > 1 ? 'take' : 'takes'} ${gainers[0].points}${gainers.length > 1 ? ' each' : ''}.` : '',
-    then: state.setlist ? `Then: the scores, then ${nextBlock(state)}.` : '',
+    sub: even ? `${listed(gainers.map((r) => nameOf(state, r.playerId)))} ${gainers.length > 1 ? 'earn' : 'earns'} ${gainers[0].points}${gainers.length > 1 ? ' each' : ''}.` : '',
+    then: state.setlist ? `Next: scores, then ${nextBlock(state)}.` : '',
   }
 }
 
 export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: number): DeskNow {
   const r = state.round
   const base: DeskNow = {
-    eyebrow: moves.wait ? `Now · ${moves.wait.sub.toLowerCase()}` : 'Now',
+    eyebrow: moves.wait ? moves.wait.sub : 'Now',
     headline: moves.wait?.title ?? moves.primary?.label ?? '',
     sub: '', facts: [], lines: [], heard: null,
-    then: '', plate: moves.wait ? 'The room has the floor.' : '', stall: false,
+    then: '', plate: moves.wait ? 'In play.' : '', stall: false,
   }
   if (state.minigame) return matchNow(state, moves, board, base)
   if (board.moment === 'block:scores') return { ...base, headline: `Scores after ${gameName(state, state.scoresBeat!.game)}` }
@@ -278,30 +278,30 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     const untested = here.filter((p) => !arrival.testedPlayerIds.includes(p.id)).map((p) => p.name)
     const first = state.setlist?.blocks[0]
     return {
-      ...base, eyebrow: 'Now · the lobby is open',
+      ...base, eyebrow: 'Lobby open',
       headline: `${here.length - untested.length} of ${here.length} tested`,
-      then: first ? `Then: the title card for block 1 · ${gameName(state, first.game)} goes up.` : 'Then: the night starts.',
+      then: first ? `Next: title card for block 1 · ${gameName(state, first.game)}.` : 'Next: game starts.',
     }
   }
   if (arrival?.kind === 'introduction') {
     const block = state.setlist?.blocks[arrival.blockAt]
     return {
-      ...base, eyebrow: 'Now · the title card is up',
+      ...base, eyebrow: 'Title card',
       headline: `Block ${arrival.blockAt + 1} · ${gameName(state, block?.game ?? state.game.id)}`,
-      sub: state.autoplay.on ? `Continues by itself after ${state.autoplay.introSec} s.` : 'Say the rules out loud, then go.',
-      then: 'Reading and arming wait until you continue.',
+      sub: state.autoplay.on ? `Advances automatically in ${state.autoplay.introSec} s.` : 'Introduce the round, then press Space.',
+      then: 'Press Space when ready to start.',
     }
   }
   if (id === 'openLobby') {
-    return { ...base, eyebrow: 'Now · let people in', headline: 'Nobody in yet', sub: 'The lobby gives phones a test buzzer. No points.', then: 'After this, Space closes the lobby and the night starts.' }
+    return { ...base, eyebrow: 'Lobby', headline: 'Waiting for players', sub: 'Opens a practice buzzer on phones (no points).', then: 'Press Space again to close the lobby and start.' }
   }
   if (id === 'openMatch') {
     const block = state.setlist!.blocks[state.setlist!.at]
     const up = board.moment === 'block:title'
     return {
-      ...base, eyebrow: up ? 'Now · the title card is up' : `Next · block ${state.setlist!.at + 1} of ${state.setlist!.blocks.length}`,
+      ...base, eyebrow: up ? 'Title card' : `Next · block ${state.setlist!.at + 1} of ${state.setlist!.blocks.length}`,
       headline: gameName(state, block.game),
-      sub: moves.primary?.refusal ? '' : 'Space opens the match. Phones get ready.',
+      sub: moves.primary?.refusal ? '' : 'Press Space to open the match.',
     }
   }
 
@@ -312,39 +312,39 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
       if (id !== 'correct' || !leader) break
       const left = stillIn(state, leader.playerId)
       return {
-        ...base, eyebrow: 'Now · judge the answer', headline: leader.name,
+        ...base, eyebrow: 'Judge answer', headline: leader.name,
         facts: [...answer, ...heard],
-        heard: r.spoken ? { hit: r.spoken.hit, text: r.spoken.hit ? 'Heard matches the answer' : 'Heard does not match the answer' } : null,
-        then: left.length ? `Wrong puts ${leader.name} out and reopens for ${listed(left)}.` : `Wrong puts ${leader.name} out. Nobody is left to buzz.`,
+        heard: r.spoken ? { hit: r.spoken.hit, text: r.spoken.hit ? 'Matches answer' : 'Does not match answer' } : null,
+        then: left.length ? `Wrong locks out ${leader.name} and reopens for ${listed(left)}.` : `Wrong locks out ${leader.name} — no eligible players left.`,
       }
     }
     case 'verdict:hold':
       return {
-        ...base, eyebrow: 'Done · wrong', headline: awardText(state),
-        facts: [...heard, { k: 'Still in', v: listed(stillIn(state, awardee(state) ?? undefined)) || 'nobody' }],
-        plate: 'The rebound opens by itself.',
+        ...base, eyebrow: 'Wrong', headline: awardText(state),
+        facts: [...heard, { k: 'Still in', v: listed(stillIn(state, awardee(state) ?? undefined)) || 'none' }],
+        plate: 'Rebound opens automatically.',
       }
     case 'verdict:award':
-      return { ...base, eyebrow: 'Done · correct', headline: awardText(state), facts: answer }
+      return { ...base, eyebrow: 'Correct', headline: awardText(state), facts: answer }
     case 'verdict:penalty':
-      return { ...base, eyebrow: 'Done · wrong', headline: awardText(state), facts: answer }
+      return { ...base, eyebrow: 'Wrong', headline: awardText(state), facts: answer }
     case 'verdict:unanswered':
-      return { ...base, eyebrow: 'Done · time up', headline: 'Nobody got it', facts: answer }
+      return { ...base, eyebrow: 'Time up', headline: 'No winner', facts: answer }
     case 'choice:reveal':
     case 'closest:reveal':
-      return { ...base, eyebrow: 'Done · the reveal', headline: board.sub || board.label }
+      return { ...base, eyebrow: 'Reveal', headline: board.sub || board.label }
     case 'choice:picking':
     case 'closest:guessing': {
       const picking = board.moment === 'choice:picking'
       return {
-        ...base, eyebrow: picking ? 'Now · the room is picking' : 'Now · the room is guessing', headline: board.sub,
+        ...base, eyebrow: picking ? 'Picking' : 'Guessing', headline: board.sub,
         facts: picking ? [] : answer,
-        plate: `It settles when all have ${picking ? 'picked' : 'guessed'}.`,
+        plate: `Closes once everyone ${picking ? 'picks' : 'guesses'}.`,
       }
     }
     case 'choice:listening':
     case 'closest:listening':
-      return { ...base, eyebrow: 'Now · the box is reading', headline: 'Reading', plate: 'The room answers on phones once it is read.' }
+      return { ...base, eyebrow: 'Reading question', headline: 'Reading', plate: 'Phones unlock once reading finishes.' }
     case 'duel:nominating': {
       const rule = state.duelRules.find((x) => x.id === state.duel?.rule)
       if (rule?.resolve !== 'votes') {
@@ -352,37 +352,37 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
         if (rule?.entry === 'volunteer') {
           const ins = state.duel?.pool.filter((e) => e.in).length ?? 0
           return {
-            ...base, eyebrow: 'Now · the room volunteers', headline: `${ins} of ${eligibleForDuel(state).length} in`,
+            ...base, eyebrow: 'Volunteers', headline: `${ins} of ${eligibleForDuel(state).length} in`,
             plate: ins < 2 ? 'Needs two volunteers, or click two names.' : 'Draw two, or click two names.',
           }
         }
         return {
-          ...base, eyebrow: 'Now · a duel needs two', headline: random ? 'Random draw' : 'Pick two',
-          plate: random ? 'Draw two, or click two names.' : 'Click two names in the room list.',
+          ...base, eyebrow: 'Pick duelists', headline: random ? 'Random draw' : 'Pick two',
+          plate: random ? 'Draw two, or click two names.' : 'Click two names on the right.',
         }
       }
       const pair = willSeat(state)
       const voted = new Set(state.duel?.pool.flatMap((e) => e.votes))
       return {
-        ...base, eyebrow: 'Now · the room picks two',
+        ...base, eyebrow: 'Duel vote',
         headline: pair ? listed(pair.map((k) => nameOf(state, k))) : `${voted.size} of ${eligibleForDuel(state).length} voted`,
-        sub: pair ? 'They lead the vote.' : '',
-        ...(pair ? { then: 'Or click two names in the room list to seat another pair.' } : { plate: 'No pair leads yet, or click two names.' }),
+        sub: pair ? 'Leading the vote.' : '',
+        ...(pair ? { then: 'Or click two names on the right to pick manually.' } : { plate: 'Waiting for votes — or click two names.' }),
       }
     }
     case 'duel:dead':
-      return { ...base, eyebrow: 'Done · the pair is out', headline: 'Both missed', sub: 'Next shows the answer and clears the wall.' }
+      return { ...base, eyebrow: 'Duel missed', headline: 'Both missed', sub: 'Press Next to reveal the answer.' }
     case 'buzz:arming':
-      return { ...base, eyebrow: 'Now · wait', headline: 'Buzzers opening' }
+      return { ...base, eyebrow: 'Arming', headline: 'Buzzers opening' }
     case 'buzz:collecting':
-      return { ...base, eyebrow: 'Now · buzzes are coming in', headline: r.order[0]?.name ?? 'Buzzes', plate: 'The floor is decided in a moment.' }
+      return { ...base, eyebrow: 'Buzzes in', headline: r.order[0]?.name ?? 'Buzzes', plate: 'Locking in fastest buzz…' }
     case 'idle:finale':
-      if (moves.wait) return { ...base, eyebrow: 'Now · the podium is running', headline: 'Finale', plate: 'A stray tap cannot cut the podium.' }
+      if (moves.wait) return { ...base, eyebrow: 'Finale', headline: 'Finale', plate: 'Locked while finale plays.' }
       return {
-        ...base, eyebrow: 'Done · the night is over', headline: 'Good night',
-        sub: 'The recap is saved. Scores stay up until you choose.',
-        plate: 'Ending a night is never one stray tap.',
-        then: 'Z takes back a new night.',
+        ...base, eyebrow: 'Game over', headline: 'Good night',
+        sub: 'Recap saved. Scores stay up until you pick a next step.',
+        plate: 'Pick an option below to continue.',
+        then: 'Press Z to undo New night.',
       }
   }
 
@@ -393,27 +393,27 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     const rebound = out.length > 0 || !!r.award
     return {
       ...base,
-      eyebrow: stall ? 'Now · a long silence' : state.readingActive ? 'Now · the box is reading' : rebound ? 'Now · the rest of the room has the floor' : 'Now · the room has the floor',
+      eyebrow: stall ? 'Waiting for buzzes' : state.readingActive ? 'Reading question' : rebound ? 'Rebound open' : 'Buzzers open',
       headline: stall ? `No buzz for ${Math.floor(silent / 1000)} s` : state.readingActive ? 'Reading' : moves.wait?.title ?? 'Buzzers open',
-      then: stall ? 'Time up shows the answer and scores no one.' : '',
-      sub: stall ? 'The room can still buzz; a buzz brings up Correct and Wrong.'
-        : rebound && out.length ? `${listed(out)} ${out.length === 1 ? 'is' : 'are'} out. ${listed(stillIn(state)) || 'Nobody'} can still buzz.` : '',
-      plate: 'Space is back at the first buzz.', stall,
+      then: stall ? 'Time up reveals the answer with no points awarded.' : '',
+      sub: stall ? 'Buzzers are still live.'
+        : rebound && out.length ? `${listed(out)} ${out.length === 1 ? 'is' : 'are'} out. ${stillIn(state).length ? `${listed(stillIn(state))} can still buzz.` : 'No eligible players left.'}` : '',
+      plate: 'Space returns on the first buzz.', stall,
     }
   }
 
-  if (state.readingActive && moves.wait) return { ...base, plate: 'The buzzers open once it is read.' }
-  if (id === 'next') return { ...base, eyebrow: 'Done · this question', headline: 'Question settled', facts: answer }
+  if (state.readingActive && moves.wait) return { ...base, plate: 'Buzzers open once reading finishes.' }
+  if (id === 'next') return { ...base, eyebrow: 'Question done', headline: 'Question settled', facts: answer }
   if (id === 'read' || id === 'arm') {
     const seated = state.duel?.seated
     const list = state.setlist
     const block = list?.blocks[list.at]
     return {
       ...base,
-      eyebrow: seated ? 'Now · the pair is seated' : 'Now · between questions',
+      eyebrow: seated ? 'Duel ready' : 'Ready',
       headline: seated ? seated.map((k) => nameOf(state, k)).join(' vs ') : q && !q.now ? `Question ${(state.desk?.question?.index ?? 0) + 1} ready` : id === 'read' ? 'Question ready' : 'Ready to arm',
-      sub: seated ? 'They stay seated for every question until you cancel the duel.'
-        : id === 'read' ? 'The box reads it and opens the buzzers.' : 'Arm opens the buzzers. You read the question.',
+      sub: seated ? 'Stays seated until you cancel the duel.'
+        : id === 'read' ? 'Reads the question, then opens buzzers.' : 'Opens buzzers while you read the question.',
       then: block && list ? `After question ${block.count}: scores, then ${nextBlock(state)}.` : '',
     }
   }
@@ -601,7 +601,7 @@ export function deskCastOf(state: State, hostRows: HostRow[] | null, unit?: stri
   const connected = state.players.filter((p) => p.connected).length
   return {
     head: live ? 'Room · match' : state.duel && !state.duel.seated ? `Room · ${duelHead(state)}` : ranked ? 'Room · by score' : 'Room',
-    count: state.players.length ? `${connected} of ${state.players.length} here` : '0 joined',
+    count: state.players.length ? `${connected} / ${state.players.length} online` : '0 joined',
     column: readying ? 'ready' : !rows.some((row) => row.score !== null) ? '' : live ? unit ?? '' : 'score',
     rows,
   }

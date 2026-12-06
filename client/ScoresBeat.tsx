@@ -220,7 +220,7 @@ function Call({ call, rows, colorOf, landed, hit }: { call: ScoresCall; rows: Sc
           <Names names={call.winners} keys={call.keys} rows={rows} colorOf={colorOf} /> won the match
         </p>
       )}
-      <p class={`beat__sub${rise}`}>Standings unchanged</p>
+      <p class={`beat__sub${rise}`}>No score change</p>
     </div>
   )
 }

@@ -28,8 +28,8 @@ test('board setlist position names the mode, block, and question', () => {
 })
 
 test('action feedback explains refusals and empty undo without announcing successful edits', () => {
-  assert.match(actionFeedback('correct', { status: 'refused', reason: 'no-leader' })!, /Nobody is locked in/)
-  assert.equal(actionFeedback('undo', { status: 'unchanged' }), 'Nothing to undo.')
+  assert.match(actionFeedback('correct', { status: 'refused', reason: 'no-leader' })!, /Wait for a buzz/)
+  assert.equal(actionFeedback('undo', { status: 'unchanged' }), 'No steps to undo.')
   assert.equal(actionFeedback('setValue', { status: 'unchanged' }), null)
   assert.equal(actionFeedback('correct', { status: 'applied' }), null)
   assert.equal(actionFeedback('loadSetlist', { status: 'failed', message: 'Cannot load.' }), 'Cannot load.')
