@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
 import { INK_PEEK_ROWS } from '../shared/protocol.ts'
 import type { InkInput, InkTeamName } from '../shared/protocol.ts'
+import type { InkChoice } from '../shared/ink.ts'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { TEAM_LABEL, lastMiss, nowLine } from './ink.ts'
@@ -11,7 +12,7 @@ import { PlayerBar } from './PlayerBar.tsx'
 import { haptic } from './haptics.ts'
 import { HoldButton, InkCanvas, InkDefs, InkLobby, InkRowCell, InkScreen, LetterEntry, NowCard, Touchable, VotePips, VoteRow, useInkPad } from './InkParts.tsx'
 
-const CHOICES: Record<string, string> = { ask: 'Ask', guess: 'Guess', redraw: 'Redraw hand' }
+const CHOICES: Record<InkChoice, string> = { ask: 'Ask', guess: 'Guess', redraw: 'Redraw hand' }
 
 export function InkPlayer({ state, playerId, connected = true, frame, now, send, touches }: MinigamePlayerProps) {
   const session = state.minigame!
@@ -116,7 +117,7 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
     if (s.at === 'guess' && !ours) return turnRow
     if (!ours || s.at === 'over') return null
     if (s.at === 'choose') {
-      const notes: Record<string, string> = {
+      const notes: Record<InkChoice, string> = {
         ask: `${nameOf(ink.roster[ink.turn].writer)} writes a clue`,
         guess: 'Spell the secret word',
         redraw: 'Once a match: new prompts',

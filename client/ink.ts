@@ -1,3 +1,4 @@
+import type { InkChoice } from '../shared/ink.ts'
 import type { InkBallotView, InkDecidedView, InkMissView, InkPoint, InkRoster, InkRowView, InkStepView, InkStrokeView, InkTeamName, MinigameTouch, PlayerId, State } from '../shared/protocol.ts'
 
 export const TOUCH_MS = 600
@@ -157,10 +158,10 @@ export function callLine(
   }
 }
 
-export const voteTitle = (options: string[]) =>
+export const voteTitle = (options: InkChoice[]) =>
   options.includes('ask') ? 'Ask or guess' : options.includes('redraw') ? 'Guess or redraw' : 'Vote to guess'
 
-const BALLOT_WORD: Record<string, string> = { ask: 'Ask', guess: 'Guess', redraw: 'Redraw' }
+const BALLOT_WORD: Record<InkChoice, string> = { ask: 'Ask', guess: 'Guess', redraw: 'Redraw' }
 
 function voteLine(view: TurnView & { roster: InkRoster }, nameOf: (id: string) => string): string | null {
   const ballot = view.ballot
@@ -173,7 +174,7 @@ function voteLine(view: TurnView & { roster: InkRoster }, nameOf: (id: string) =
   return new Set(ballot.votes.map((vote) => vote.choice)).size > 1 && ballot.leading ? `Split vote: hold to take ${BALLOT_WORD[ballot.leading]}.` : null
 }
 
-export type BallotCell = { choice: string; word: string; voters: PlayerId[]; leading: boolean }
+export type BallotCell = { choice: InkChoice; word: string; voters: PlayerId[]; leading: boolean }
 
 export function ballotCells(step: InkStepView, ballot: InkBallotView | null): BallotCell[] {
   if (step.at !== 'choose' || !ballot || !('votes' in ballot)) return []
@@ -221,9 +222,19 @@ export const heldMiss = (frame: { miss: InkMissView | null }, now: number): InkM
 
 export const VOTE_HOLD_MS = 600
 
-export const heldVote = (frame: { miss: InkMissView | null; decided: InkDecidedView | null }, now: number): InkDecidedView | null =>
-  frame.decided && now < frame.decided.at + VOTE_HOLD_MS && !(frame.miss && frame.decided.at < frame.miss.at + MISS_HOLD_MS) ? frame.decided : null
+export function heldVote(frame: { miss: InkMissView | null; decided: InkDecidedView | null }, now: number): InkDecidedView | null {
+  const { decided, miss } = frame
+  if (!decided || (miss && decided.at < miss.at)) return null
+  const at = miss ? Math.max(decided.at, miss.at + MISS_HOLD_MS) : decided.at
+  if (now < at || now >= at + VOTE_HOLD_MS) return null
+  return at === decided.at ? decided : { ...decided, at }
+}
 
+export function heldPad(pad: Record<InkTeamName, InkRowView[]>, frame: { turn: InkTeamName; row: number; step: InkStepView }, holding: boolean): Record<InkTeamName, InkRowView[]> {
+  if (!holding || frame.step.at === 'over' || frame.step.at === 'choosing') return pad
+  const blank: InkRowView = { kind: null, strokes: [], letters: [], strikes: [], ended: false }
+  return { ...pad, [frame.turn]: pad[frame.turn].map((row, i) => i === frame.row ? blank : row) }
+}
 
 export type LiveRow = { team: InkTeamName; row: number }
 

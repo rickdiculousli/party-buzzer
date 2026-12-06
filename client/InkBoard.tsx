@@ -3,7 +3,7 @@ import { INK_PEEK_ROWS, type InkTeamName } from '../shared/protocol.ts'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { JoinCode } from './JoinCode.tsx'
 import { matchFrame } from './minigame-info.ts'
-import { MISS_HOLD_MS, TEAM_LABEL, VOTE_HOLD_MS, callLine, heldMiss, heldVote, liveRow } from './ink.ts'
+import { MISS_HOLD_MS, TEAM_LABEL, VOTE_HOLD_MS, callLine, heldMiss, heldPad, heldVote, liveRow } from './ink.ts'
 import { DiscardSlip, InkBallot, InkDefs, InkLobby, InkMonitor, InkPad, InkWin, useInkPad, type SetLight } from './InkParts.tsx'
 import { playerName, setlistPosition } from './ui.ts'
 
@@ -13,7 +13,7 @@ const lights = (on: InkTeamName, light: SetLight = 'on') => ({ [on]: light, [oth
 export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProps) {
   const session = state.minigame!
   const ink = matchFrame(frame, 'ink', 'board', session.matchId)
-  const pad = useInkPad(ink)
+  const latest = useInkPad(ink)
   const nameOf = (id: string) => playerName(state, id)
   const place = setlistPosition(state) ?? 'Phantom Ink'
   const [, again] = useState(0)
@@ -28,6 +28,7 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
     return () => clearTimeout(timer)
   }, [until])
 
+  const pad = ink && latest && heldPad(latest, ink, !!(held || decided))
   if (session.phase === 'ready' || !ink || !pad) {
     return <main class="ink-board">
       <header class="ink-board__bar">

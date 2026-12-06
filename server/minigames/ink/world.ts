@@ -100,15 +100,15 @@ function beginTurn(w: InkWorld, team: InkTeamName): void {
 const endTurn = (w: InkWorld) => beginTurn(w, otherTeam(w.turn))
 const turnRow = (w: InkWorld) => w.pad[w.turn][w.row]
 
-export function leadingChoice(votes: InkVote[]): string | null {
-  const tally = new Map<string, { count: number; reached: number }>()
+export function leadingChoice<C extends string>(votes: (InkVote & { choice: C })[]): C | null {
+  const tally = new Map<C, { count: number; reached: number }>()
   for (const vote of votes) {
     const entry = tally.get(vote.choice) ?? { count: 0, reached: 0 }
     entry.count++
     entry.reached = Math.max(entry.reached, vote.seq)
     tally.set(vote.choice, entry)
   }
-  let best: string | null = null
+  let best: C | null = null
   let top = { count: 0, reached: Infinity }
   for (const [choice, entry] of tally) {
     if (entry.count > top.count || (entry.count === top.count && entry.reached < top.reached)) {
@@ -137,7 +137,8 @@ export function ballot(w: InkWorld): InkBallotView | null {
   const at = w.step.at
   if (at === 'offer') return { picked: w.votes.map((vote) => vote.player), same: new Set(w.votes.map((vote) => vote.choice)).size < 2 }
   if (at !== 'choose') return null
-  return { votes: w.votes.map(({ player, choice }) => ({ player, choice })), leading: leadingChoice(w.votes) }
+  const votes = w.votes as (InkVote & { choice: InkChoice })[]
+  return { votes: votes.map(({ player, choice }) => ({ player, choice })), leading: leadingChoice(votes) }
 }
 
 function promptPair(w: InkWorld, choice: string): [number, number] | null {

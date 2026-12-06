@@ -144,6 +144,25 @@ test('the frame offers Ask only while the team holds two prompts, and a phone ca
   assert.ok(!JSON.stringify(ink.boardFrame(world, clock)).includes('"hand"'))
 })
 
+test('a vote for an option not offered is refused and leaves the match as it was', () => {
+  const { ink, world } = crowd()
+  const snapshot = () => JSON.stringify({ ...world, rand: null })
+  const vote = (choice: string) => ink.apply(world, 's1', { kind: 'vote', choice, at: 1 })
+  world.deck = []
+  world.discard = { sun: [], moon: [] }
+  world.hands.sun = [world.hands.sun[0]]
+  assert.equal(vote('guess').status, 'accepted')
+  for (const choice of ['ask', 'fly', '0,1', 'sun:0']) {
+    const before = snapshot()
+    assert.deepEqual(vote(choice), { status: 'refused', reason: 'not-allowed' }, choice)
+    assert.equal(snapshot(), before, choice)
+  }
+  world.redrawn.sun = true
+  const before = snapshot()
+  assert.equal(vote('redraw').status, 'refused')
+  assert.equal(snapshot(), before)
+})
+
 test('the full pad rides a frame only when it changed or once a second', () => {
   const { ink, world } = setup()
   const hasPad = () => 'pad' in (ink.boardFrame(world, clock) as object)
