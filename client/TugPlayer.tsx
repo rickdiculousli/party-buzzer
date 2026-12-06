@@ -1,12 +1,15 @@
 import { useRef } from 'preact/hooks'
 import { scoreKey } from '../shared/scoring.ts'
 import { tapWorth } from '../shared/tug.ts'
+import { countIn, matchCardOf } from '../shared/wall.ts'
 import { tick } from './haptics.ts'
 import { NEXT_ONE, tugVerdict, WATCHING, waitingLine, watching } from './match-words.ts'
 import { MatchResult } from './MatchResult.tsx'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { PlayerBar } from './PlayerBar.tsx'
+import { and, matchEyebrow, SideWords, TitleSheet } from './TitlePhone.tsx'
+import { playerName } from './ui.ts'
 
 export function TugPlayer({ state, playerId, connected, frame, now, send }: MinigamePlayerProps) {
   const session = state.minigame!
@@ -51,39 +54,45 @@ export function TugPlayer({ state, playerId, connected, frame, now, send }: Mini
 
   if (session.phase === 'results') return (
     <main class="tug-phone">
-      <div class="tug-phone__top">{bar}</div>
+      {bar}
       <MatchResult state={state} playerId={playerId} frame={frame} headline={ending?.text} color={ending?.color} />
     </main>
   )
 
+  const card = matchCardOf(state)
+  const count = session.phase === 'countdown' ? countIn(session.startsAt, now()) : 0
+  const mates = side ? and(side.members.filter((id) => id !== playerId).map((id) => playerName(state, id))) : ''
   return (
-    <main class="tug-phone">
-      <div class="tug-phone__top">
-        {bar}
-        <header class="bow-phone__instructions">
-          <strong>{title}</strong>
-          <span>{spectator ? NEXT_ONE : side ? `You're on ${side.name}` : '\u00a0'}</span>
-        </header>
+    <main class="player match-phone">
+      {bar}
+      <TitleSheet
+        eyebrow={matchEyebrow(card)}
+        title={card?.title ?? 'Tug of war'}
+        line={title}
+        stakes={session.stakes ?? card?.stakes}
+        side={!spectator && side && <SideWords name={side.name} color={side.color} mates={mates} />}
+      />
+      <div class="match-phone__panel">
+        {spectator ? <p class="match-phone__wait">{NEXT_ONE}</p> : <div ref={handle} class="tug-press">
+          <div
+            class={pulling ? 'tug-handle is-active' : 'tug-handle'}
+            style={{ '--tug-side': side?.color ?? 'var(--dim)' }}
+            onPointerDown={pull}
+            onContextMenu={(event) => event.preventDefault()}
+          >
+            <span key={count} class={count ? 'tug-handle__grip is-count fx-pop' : 'tug-handle__grip'}>{pulling ? 'PULL' : count || ''}</span>
+          </div>
+        </div>}
+        {mine && (
+          <div
+            class="tug-mini"
+            style={{ '--tug-left': mine.sides[0].color, '--tug-right': mine.sides[1].color }}
+            aria-label="Where the flag is"
+          >
+            <span class="tug-mini__flag" style={{ left: `${(flag + 1) * 50}%` }} />
+          </div>
+        )}
       </div>
-      <div ref={handle} class="tug-press">
-        <div
-          class={pulling ? 'tug-handle is-active' : 'tug-handle'}
-          style={{ '--tug-side': side?.color ?? 'var(--dim)' }}
-          onPointerDown={pull}
-          onContextMenu={(event) => event.preventDefault()}
-        >
-          <span class="tug-handle__grip">{pulling ? 'PULL' : ''}</span>
-        </div>
-      </div>
-      {mine && (
-        <div
-          class="tug-mini"
-          style={{ '--tug-left': mine.sides[0].color, '--tug-right': mine.sides[1].color }}
-          aria-label="Where the flag is"
-        >
-          <span class="tug-mini__flag" style={{ left: `${(flag + 1) * 50}%` }} />
-        </div>
-      )}
     </main>
   )
 }

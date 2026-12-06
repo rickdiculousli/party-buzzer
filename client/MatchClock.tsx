@@ -1,6 +1,7 @@
 import './match.css'
 import { useEffect, useRef } from 'preact/hooks'
 import type { MinigameState } from '../shared/protocol.ts'
+import { countIn } from '../shared/wall.ts'
 import { play } from './sound.ts'
 
 const LAST = 5
@@ -16,8 +17,8 @@ export function useOnChange<T>(value: T, fire: (value: T) => void, mounted: T = 
 }
 
 export function MatchCount({ session, now, x, y }: { session: MinigameState; now: () => number; x: number; y: number }) {
-  const count = session.startsAt ? Math.max(0, Math.ceil((session.startsAt - now()) / 1000)) : 0
-  if (session.phase !== 'countdown' || count === 0) return null
+  const count = session.phase === 'countdown' ? countIn(session.startsAt, now()) : 0
+  if (!count) return null
   return <text key={count} x={x} y={y} class="match-count fx-pop">{count}</text>
 }
 

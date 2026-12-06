@@ -4,11 +4,6 @@
 .match-result__points { margin: 0; font: 800 var(--t-xl)/1 var(--display); color: var(--brass); }
 .match-result__none { margin: 0; color: var(--dim); font: 600 var(--t-md)/1.4 var(--mono); }
 
-:is(.bow-phone, .tug-phone) .bow-phone__instructions { grid-template-rows: auto auto; }
-:is(.bow-phone, .tug-phone) .bow-phone__instructions > * { white-space: nowrap; }
-:is(.bow-phone, .tug-phone) .bow-phone__instructions strong { font-size: min(var(--t-lg), 5.2vw); }
-.tug-phone__top > .player__bar { padding: var(--s3) var(--s4) 0; }
-
 .match-clock { display: inline-block; font: 800 min(var(--t-mega), 5vw)/1 var(--display); font-variant-numeric: tabular-nums; transform-origin: 100% 0; color: var(--chalk-rest); transition: color 300ms var(--ease); }
 .match-clock.is-late { color: var(--chalk); }
 .match-clock.is-last { scale: 1.3; }

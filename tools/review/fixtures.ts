@@ -572,12 +572,12 @@ export function makeReviewScenarios(): ReviewScenario[] {
     }
   }
   const TUG_TWELVE = [...EIGHT, ...['Ivo', 'Jun', 'Kai', 'Lux'].map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[(8 + i) % HUE_ORDER.length], connected: true }))]
-  const tugPlay = (id: string, label: string, leftMs: number, end: { flag?: number; winner?: 0 | 1 | null; phase?: 'countdown' | 'results'; twelve?: boolean } = {}) => {
+  const tugPlay = (id: string, label: string, leftMs: number, end: { flag?: number; winner?: 0 | 1 | null; phase?: 'countdown' | 'results'; cast?: typeof EIGHT; phones?: Record<string, string> } = {}) => {
     const state = matchState('tug', end.phase === 'results' ? 'results' : 'playing')
     const session = state.minigame!
-    if (end.twelve) {
-      state.players = structuredClone(TUG_TWELVE)
-      session.participants = TUG_TWELVE.map((p) => p.id)
+    if (end.cast) {
+      state.players = structuredClone(end.cast)
+      session.participants = end.cast.map((p) => p.id)
     }
     const { world } = tug.create(session.options.seed, session.participants, session.options, session.lobby!, { ...state, scores: {} })
     const elapsed = end.phase === 'countdown' ? 0 : session.options.durationSec * 1000 - Math.max(0, leftMs)
@@ -588,10 +588,15 @@ export function makeReviewScenarios(): ReviewScenario[] {
     if (end.flag !== undefined) world.flag = end.flag
     if (end.winner !== undefined) Object.assign(world, { winner: end.winner, endedAtMs: world.nowMs })
     if (end.phase === 'countdown') session.phase = 'countdown'
-    session.startsAt = end.phase === 'countdown' ? NOW + 2_500 : NOW - world.nowMs + Math.min(0, leftMs)
+    session.startsAt = end.phase === 'countdown' ? NOW + 2_200 : NOW - world.nowMs + Math.min(0, leftMs)
     session.endsAt = session.startsAt + session.options.durationSec * 1000
     const frame = { id: 'tug' as const, matchId: session.matchId, tick: world.tick, serverTime: NOW }
-    return { ...build(id, label, state, at()), phones: [], boardFrame: { ...frame, role: 'board', ...tug.boardFrame(world, (ms) => session.startsAt! + ms) } as MinigameFrame }
+    const clock = (ms: number) => session.startsAt! + ms
+    const phoneFrames = Object.fromEntries(Object.keys(end.phones ?? {}).map((playerId) => {
+      const player = tug.playerFrame(world, playerId, clock)
+      return [playerId, (player ? { ...frame, role: 'player', ...player } : { ...frame, role: 'spectator' }) as MinigameFrame]
+    }))
+    return { ...withPhones(build(id, label, state, at()), end.phones ?? {}, phoneFrames), boardFrame: { ...frame, role: 'board', ...tug.boardFrame(world, clock) } as MinigameFrame }
   }
   const TANK_CREWS = [['ada', 'bo'], ['cy', 'di'], ['eve', 'fay'], ['gus', 'hana'], ['ivo', 'ivo']]
     .map(([driver, gunner], i) => ({ id: `crew-${i}`, driver, gunner }))
@@ -609,11 +614,12 @@ export function makeReviewScenarios(): ReviewScenario[] {
     session.participants = [...EIGHT.map((p) => p.id), 'ivo']
     session.crews = TANK_CREWS
     const elapsed = session.options.durationSec * 1000 - leftMs
-    session.startsAt = phase === 'countdown' ? NOW + 2_500 : NOW - elapsed
+    session.startsAt = phase === 'countdown' ? NOW + 2_200 : NOW - elapsed
     session.endsAt = session.startsAt + session.options.durationSec * 1000
     return session
   }
-  const tankPlay = (id: string, label: string, leftMs: number) => {
+  type Gunner = { arm: (tank: TankWorld['tanks'][number], nowMs: number) => void; pressed?: boolean }
+  const tankPlay = (id: string, label: string, leftMs: number, gunner?: Gunner) => {
     const state = matchState('tank', 'playing')
     const session = tankSession(state, 'playing', leftMs)
     const world = tankWorld(NOW - session.startsAt!)
@@ -635,7 +641,12 @@ export function makeReviewScenarios(): ReviewScenario[] {
     const shot = (n: number, weapon: 'gun' | 'cannon', x: number, y: number) =>
       ({ id: `shot-${n}`, tankId: weapon === 'gun' ? 'crew-4' : 'crew-0', weapon, position: { x, y }, velocity: { x: 0, y: 0 }, bornAtMs: world.nowMs })
     world.projectiles = [shot(1, 'cannon', 790, 360), shot(2, 'cannon', 1240, 420), shot(3, 'gun', 330, 712), shot(4, 'gun', 362, 694), shot(5, 'gun', 394, 676)]
-    return { ...build(id, label, state, at()), phones: [], boardFrame: tankFrame(world, session.matchId) }
+    if (!gunner) return { ...build(id, label, state, at()), phones: [], boardFrame: tankFrame(world, session.matchId) }
+    gunner.arm(world.tanks.find((t) => t.crew.gunner === 'bo')!, world.nowMs)
+    const clock = (ms: number) => NOW + ms - world.nowMs
+    const frame = { id: 'tank', matchId: session.matchId, tick: world.tick, serverTime: NOW, role: 'player', ...tank.playerFrame(world, 'bo', clock) } as MinigameFrame
+    const scenario = withPhones(build(id, label, state, at()), { bo: 'Bo, gunner' }, { bo: frame })
+    return { ...scenario, phones: scenario.phones.map((phone) => ({ ...phone, pressed: !!gunner.pressed })), boardFrame: tankFrame(world, session.matchId) }
   }
   const tankCount = () => {
     const state = matchState('tank', 'ready')
@@ -678,21 +689,26 @@ export function makeReviewScenarios(): ReviewScenario[] {
         bowPlay('bow-time', 'Bow time up, two archers tied on top, the last arrows landing', -150, [], ['eve', 'di']),
       ] : []),
       ...(id === 'tug' ? [
-        tugPlay('tug-play', 'Tug of war mid-match, 26 seconds left, level', 26_000, { flag: 0 }),
+        tugPlay('tug-play', 'Tug of war mid-match, 26 seconds left, level', 26_000, { flag: 0, phones: { ada: 'Ada, Red', ivo: 'Ivo, watching' } }),
         tugPlay('tug-last5', 'Tug of war, five seconds left', 4_400),
-        tugPlay('tug-count', 'Tug of war count-in at 3', 40_000, { phase: 'countdown' }),
+        tugPlay('tug-count', 'Tug of war count-in at 3', 40_000, { phase: 'countdown', phones: { ada: 'Ada, Red' } }),
         tugPlay('tug-ahead', 'Tug of war, Blue ahead halfway to its mark', 18_000, { flag: 0.5 }),
         tugPlay('tug-near', 'Tug of war, the knot nine tenths of the way to Red\'s mark', 12_000, { flag: -0.9 }),
         tugPlay('tug-win', 'Tug of war won at the mark by Red', 9_000, { flag: -1, winner: 0 }),
+        tugPlay('tug-win-2', 'Tug of war won at the mark by Red, two a side', 9_000, { flag: -1, winner: 0, cast: EIGHT.slice(0, 4) }),
+        tugPlay('tug-win-6', 'Tug of war won at the mark by Red, six a side', 9_000, { flag: -1, winner: 0, cast: TUG_TWELVE }),
         tugPlay('tug-time-win', 'Tug of war time up, Blue ahead at 0.4', 0, { flag: 0.4, winner: 1 }),
         tugPlay('tug-draw', 'Tug of war time up, level', 0, { flag: 0, winner: null }),
-        tugPlay('tug-12', 'Tug of war mid-match, twelve players', 20_000, { flag: 0.3, twelve: true }),
+        tugPlay('tug-12', 'Tug of war mid-match, twelve players', 20_000, { flag: 0.3, cast: TUG_TWELVE }),
         tugPlay('tug-results-picture', 'Tug of war results after Red won at the mark, the board saw the match', 9_000, { flag: -1, winner: 0, phase: 'results' }),
       ] : []),
       ...(id === 'tank' ? [
         tankPlay('tank-play', 'Tank mid-match, four crews and a solo tank', 26_000),
         tankPlay('tank-last5', 'Tank mid-match, five seconds left', 5_000),
         tankPlay('tank-time', 'Tank time up, two shells still in the air', -150),
+        tankPlay('tank-gunner-held', 'Tank gunner holding the gun down, 13 of 20 left', 26_000, { arm: (t) => { t.gunHeld = true; t.gunClip = 13 }, pressed: true }),
+        tankPlay('tank-gunner-empty', 'Tank gunner still holding an empty gun as it starts to reload, cannon spent', 26_000, { arm: (t, ms) => { Object.assign(t, { gunHeld: true, gunClip: 0, gunReloadUntilMs: ms + 2_000, cannonClip: 0, cannonReloadUntilMs: ms + 3_900 }) }, pressed: true }),
+        tankPlay('tank-gunner-reloading', 'Tank gunner reloading, the gun most of the way back and the cannon a quarter', 26_000, { arm: (t, ms) => { Object.assign(t, { gunClip: 0, gunReloadUntilMs: ms + 600, cannonClip: 0, cannonReloadUntilMs: ms + 3_000 }) } }),
         tankCount(),
         tankResults('tank-results', 'Tank results, five crews', [450, 300, 300, 150, 0], { ada: 'Ada, winner', hana: 'Hana, fourth', ivo: 'Ivo, solo, no points' }),
         tankResults('tank-results-draw', 'Tank results, two crews share first', [450, 450, 300, 150, 0], { ada: 'Ada, sharing first', cy: 'Cy, sharing first' }),
@@ -938,6 +954,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
     { id: '1', name: 'Blue', color: 'var(--id-3)', members: [{ id: 'ada' }, { id: 'cy' }, { id: 'zed' }] },
   ], ['rick', 'bo', 'ada', 'cy'])
   titleTug.autoplay.on = true
+  const titleBow = ready(titled(structuredClone(CAST_SIX), [quiz(2), match('bow'), quiz(1)], 1), 'bow', undefined, ['ada'])
+  titleBow.autoplay.on = true
   const CAST_TWELVE = cast(['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jun', 'Maximilianus', 'Lu'])
   const titleTank = ready(titled(structuredClone(CAST_TWELVE), [quiz(2), match('tank'), match('sketch'), quiz(2)], 1), 'tank',
     Array.from({ length: 6 }, (_, i) => ({ id: `crew-${i}`, name: `Crew ${i + 1}`, members: [{ id: CAST_TWELVE[i * 2].id, role: 'driver' }, { id: CAST_TWELVE[i * 2 + 1].id, role: 'gunner' }] })),
@@ -1248,6 +1266,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     phonesOf(build('title-quiz-first', 'Title card, a quiz block first, three players', titleQuiz, at()), 'ada'),
     build('title-empty', 'Title card with nobody joined yet', titleEmpty, at()),
     phonesOf(build('title-tug-ready', 'Title card, Tug of war sides, four of six ready', titleTug, at()), 'rick', 'nia'),
+    phonesOf(build('title-bow-ready', 'Title card, Bow, one of six ready', titleBow, at()), 'rick'),
     phonesOf(build('title-tank-crews', 'Title card, Tank crews, twelve players', titleTank, at()), 'ada', 'maximilianus'),
     phonesOf(build('title-ink-picking', 'Title card, Phantom Ink with two still picking', titleInk, at()), 'eve', 'ada'),
     phonesOf(build('title-poker', 'Title card, Poker with eight seated', titlePoker, at()), 'cy'),

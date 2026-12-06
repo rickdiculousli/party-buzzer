@@ -1694,7 +1694,11 @@ no slide, no zoom, no per-game rule.
 (`HANDOVER.narrow`), then the game's world comes up under the name
 (`HANDOVER.cross`), which stands whole over it, as a film's title stands over
 its opening shot, and leaves last in a short fade (`HANDOVER.leave`). The
-world, and its countdown numeral with it, is dark while the stage is lit. The match clock, the cues and the phones do not wait for it.
+world is dark while the stage is lit. The count-in waits for the opening on
+the board and the phones alike (`countIn`): no numeral while the name stands,
+then 3, 2, 1 in even steps over what is left of the countdown, and the phone
+reads "Starting" until its first numeral. The match clock and the cues do not
+wait for it.
 
 **Match to scores beat.** The game's world dims to black around its headline
 (`HANDOVER.dim`), the stage and its beams come up under the held headline
@@ -1706,7 +1710,9 @@ that follows a match wait for the stage to rise (`scoresLead`).
 While a headline is held it is the only thing of its side still drawn.
 
 The headline a game's result is held on is its largest line of type, or the
-one element it marks `data-handover-headline`.
+one element it marks `data-handover-headline`. Bow, Tank battle, Tug of war and Sketch
+mark their call: the winner's name, or the line that stands for it ("No
+hits", "Draw").
 
 **Phone.** One dissolve of `HANDOVER.phone`: the next page is whole under the
 old one as it fades. No light.
@@ -3598,19 +3604,27 @@ the string says whether a release will shoot. A release with no arrow on the
 string, while the bow reloads or after time is up, lets the string down: the
 limbs ease back and no arrow flies. The verdict
 lands where the arrow left
-the screen, in the top line of the instruction block, for about a second: a
+the screen, at the top of the bow's panel, for about a second: a
 hit pops the points it paid ("+20", brass, a size step larger than a miss)
 over a wash of your colour with the `award` haptic, a miss reads "Miss" in
-chalk, with no brass and no wash, and a light tick. The second
-line says where your bow stands on the board ("Your bow: 3rd from the left",
-"in the middle") beside a swatch of your colour.
+chalk, with no brass and no wash, and a light tick. The panel's strip, where
+the title phone asks for Ready, says where your bow stands on the board
+("Your bow: 3rd from the left", "in the middle") beside a swatch of your
+colour.
 
-**Every action phone waits and ends in the same words.** The instruction
-block's top line comes from `client/match-words.ts` before play: "Tap Ready
+**Bow and Tug of war phones are the title phone in another state.** The head,
+the block eyebrow, the game's name, the stakes and the side line ("You're on
+RED with Bo") stay where and as the title phone sets them (`TitleSheet`); the
+title's line gives way to the match's status line, and the control stands in
+the Ready dome's panel. A match opened outside a setlist, whose title card
+reads "Next", reads "Now" once it runs. The Tug of war pad is a dim wash of the side's colour
+with the count-in numeral large in chalk, then lights full with "PULL", and the flag's position runs along the panel's foot.
+
+**Every action phone waits and ends in the same words.** The status line comes from `client/match-words.ts` before play: "Tap Ready
 when you are set", "Waiting for the others" or "The host starts the match" at
-ready, "Starts in 3" through the count. A phone that is not in the match reads
-"Watching this match" over "You play the next one", which the Bow phone
-centres on its screen. At the end each phone
+ready, "Starting" through the opening and "Starts in 3" through the count. A phone that is not in the match reads
+"Watching this match" over "You play the next one", which Bow and Tug of war
+phones set in the middle of the control's empty panel. At the end each phone
 shows `MatchResult`: its place in the field ("2nd of 8", a Tank crew placed
 as one), brass for the winner, or Tug of war's verdict ("Red wins") in the
 side's colour, with the match's points under it as a total ("100 points": a

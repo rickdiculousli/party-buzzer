@@ -838,11 +838,18 @@ export function titleCardOf(state: State): TitleCard | null {
   return atRest(state) && (isMinigameId(block.game) || s.done === 0) ? titleCard(state, s.at, false) : null
 }
 
+export function matchCardOf(state: State): TitleCard | null {
+  const mg = state.minigame
+  if (!mg || mg.phase === 'ready') return null
+  const s = state.setlist
+  return titleCard(state, s?.blocks[s.at]?.game === mg.id ? s.at : null, false)
+}
+
 function titleCard(state: State, blockAt: number | null, blocking: boolean): TitleCard {
   const s = state.setlist
   const ready = state.minigame?.phase === 'ready' ? state.minigame : undefined
   const block = blockAt === null ? undefined : s?.blocks[blockAt]
-  const { game, title, goal, phone } = blockAt === null ? { game: ready!.id, ...introductionFor(ready!.id) } : blockCopy(state, blockAt)
+  const { game, title, goal, phone } = blockAt === null ? { game: state.minigame!.id, ...introductionFor(state.minigame!.id) } : blockCopy(state, blockAt)
   return {
     game, title, goal, phone,
     place: blockAt === null ? 'only' : blockAt > 0 ? 'next' : 'first',
@@ -887,6 +894,13 @@ export function titleFor(state: State, m: Moment): TitleCard | null {
 
 export const SCORES_SCHEDULE = { rows: 700, count: 400, climb: 1300, call: 2900 }
 export const HANDOVER = { narrow: 300, cross: 400, leave: 150, dim: 300, rise: 400, drop: 200, phone: 200 }
+export const COUNT_IN_MS = 3_000
+
+export function countIn(startsAt: number | undefined, now: number): number {
+  const run = COUNT_IN_MS - HANDOVER.narrow - HANDOVER.cross
+  const left = (startsAt ?? 0) - now
+  return left > 0 && left <= run ? Math.ceil((3 * left) / run) : 0
+}
 export const SCORES_COUNT = { span: 1500, min: 300, max: 800 }
 
 export type ScoresStep = 'rows' | 'count' | 'climb' | 'call'

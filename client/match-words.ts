@@ -1,4 +1,5 @@
 import type { MinigameFrame, PlayerId, State } from '../shared/protocol.ts'
+import { countIn } from '../shared/wall.ts'
 
 export const WATCHING = 'Watching this match'
 export const NEXT_ONE = 'You play the next one'
@@ -12,7 +13,8 @@ export function watching(state: State, playerId: PlayerId | null, frame: Minigam
 
 export function waitingLine(state: State, playerId: PlayerId | null, now: number): string | null {
   const session = state.minigame
-  if (session?.phase === 'countdown') return `Starts in ${session.startsAt ? Math.max(0, Math.ceil((session.startsAt - now) / 1000)) : 0}`
+  const count = session?.phase === 'countdown' ? countIn(session.startsAt, now) : 0
+  if (session?.phase === 'countdown') return count ? `Starts in ${count}` : 'Starting'
   if (session?.phase !== 'ready') return null
   if (!state.autoplay.on) return 'The host starts the match'
   return session.lobby?.ready.includes(playerId ?? '') ? 'Waiting for the others' : 'Tap Ready when you are set'

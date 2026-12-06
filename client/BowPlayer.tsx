@@ -1,4 +1,5 @@
 import './bow-phone.css'
+import { matchCardOf } from '../shared/wall.ts'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { aimFromDrag, bowSlot, canBowShoot, drawTicks, fullDrawPx, hardStop, looses, MIN_DRAW, nextBowSequence, SNAP_MS, springBack } from './bow-control.ts'
 import { bowShape } from './bow-shape.ts'
@@ -8,6 +9,7 @@ import { NEXT_ONE, scoreless, WATCHING, waitingLine, watching } from './match-wo
 import { MatchResult } from './MatchResult.tsx'
 import type { MinigamePlayerProps } from './minigames.tsx'
 import { PlayerBar } from './PlayerBar.tsx'
+import { matchEyebrow, TitleSheet } from './TitlePhone.tsx'
 import { colorForPlayer } from './ui.ts'
 
 const AIM_HOLD_MS = 100
@@ -183,16 +185,28 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
   const nocked = open ? !reloading && !recoil?.snap && !spent : !landing
   const slot = !spectator && session.phase !== 'results' ? bowSlot(session.participants, playerId) : null
 
+  const bar = <PlayerBar state={state} playerId={playerId} connected={connected} score={mine?.player.score ?? session.results?.find((r) => r.playerId === playerId)?.points ?? 0} />
+  if (session.phase === 'results') return (
+    <main class="bow-phone" style={{ '--bow-color': colorForPlayer(state, playerId ?? '') }}>
+      {bar}
+      <MatchResult state={state} playerId={playerId} frame={frame} headline={scoreless(state) ? 'No hits' : undefined} />
+    </main>
+  )
+
+  const card = matchCardOf(state)
   return (
-    <main class={spectator && session.phase !== 'results' ? 'bow-phone is-watching' : 'bow-phone'} style={{ '--bow-color': colorForPlayer(state, playerId ?? '') }}>
-      <PlayerBar state={state} playerId={playerId} connected={connected} score={mine?.player.score ?? session.results?.find((r) => r.playerId === playerId)?.points ?? 0} />
-      {session.phase === 'results' ? <MatchResult state={state} playerId={playerId} frame={frame} headline={scoreless(state) ? 'No hits' : undefined} /> : <>
-        <header class="bow-phone__instructions">
-          <strong>{verdict?.text
-            ? <span key={verdict.n} class={verdict.short ? 'bow-phone__verdict fx-pop is-short' : verdict.hit ? 'bow-phone__verdict fx-pop' : 'bow-phone__verdict fx-pop is-miss'}>{verdict.text}</span>
-            : spectator ? WATCHING : waitingLine(state, playerId, now()) ?? (landing ? 'Last arrows landing' : 'Draw back and let go')}</strong>
-          <span>{spectator ? NEXT_ONE : slot ? <><i class="bow-phone__swatch" aria-hidden="true" />Your bow: {slot}</> : ' '}</span>
-        </header>
+    <main class="player match-phone" style={{ '--bow-color': colorForPlayer(state, playerId ?? '') }}>
+      {bar}
+      <TitleSheet
+        eyebrow={matchEyebrow(card)}
+        title={card?.title ?? 'Bow'}
+        line={spectator ? WATCHING : waitingLine(state, playerId, now()) ?? (landing ? 'Last arrows landing' : 'Draw back and let go')}
+        stakes={session.stakes ?? card?.stakes}
+      />
+      {spectator ? <div class="match-phone__panel"><p class="match-phone__wait">{NEXT_ONE}</p></div> : <div class="match-phone__panel bow-panel">
+        <span class="plunger__plate">
+          <span class="plunger__why" style={{ '--len': Math.max(24, (slot?.length ?? 0) + 12) }}>{slot ? <><i class="bow-phone__swatch" aria-hidden="true" />Your bow: {slot}</> : '\u00a0'}</span>
+        </span>
         <div
           ref={setBox}
           class={open ? 'bow-control is-active' : 'bow-control'}
@@ -209,7 +223,8 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
           onPointerUp={release}
           onPointerCancel={() => { if (start.current) letGo(aim) }}
         >
-          {size.w > 0 && !spectator && (
+          {verdict?.text && <span key={verdict.n} class={verdict.short ? 'bow-phone__verdict fx-pop is-short' : verdict.hit ? 'bow-phone__verdict fx-pop' : 'bow-phone__verdict fx-pop is-miss'}>{verdict.text}</span>}
+          {size.w > 0 && (
             <svg aria-label="Bow control">
               <path d={shape.body} class="bow-control__limbs" />
               <path d={shape.string} class="bow-control__string" />
@@ -231,8 +246,8 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
             </svg>
           )}
         </div>
-        {verdict?.hit && <div key={verdict.n} class="bow-phone__wash" />}
-      </>}
+      </div>}
+      {verdict?.hit && <div key={verdict.n} class="bow-phone__wash" />}
     </main>
   )
 }

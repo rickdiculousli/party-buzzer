@@ -9,7 +9,7 @@ import { startServer } from '../../server/index.ts'
 import { connect, type Conn } from '../conn.ts'
 import { contactSheet } from './sheet.ts'
 import { CAPTURE_MARK, emptiable } from './out.ts'
-import type { HostAction, PokerInput, SetlistBlock, SketchInput, State } from '../../shared/protocol.ts'
+import type { BowInput, HostAction, PokerInput, SetlistBlock, SketchInput, State } from '../../shared/protocol.ts'
 import { scoresLeft } from '../../shared/wall.ts'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
@@ -415,6 +415,8 @@ try {
     act({ a: 'setSetlist', blocks: [
       trivia(1),
       { game: 'tug', options: { durationSec: 10, value: 700 }, count: 1 },
+      { game: 'bow', options: { durationSec: 8 }, count: 1 },
+      { game: 'tank', options: { durationSec: 8 }, count: 1 },
       { game: 'sketch', options: { drawSec: 30, drawers: 1 }, count: 1 },
       { game: 'poker', options: { stack: 100, bigBlind: 20, levelMin: 1, shotSec: 5 }, count: 1 },
       trivia(1),
@@ -425,6 +427,19 @@ try {
     }
     const plays: Record<string, (matchId: string) => Promise<unknown>> = {
       tug: () => pull(['Ada', 'Bo', 'Cy'], 7),
+      bow: async (matchId) => {
+        let seq = Date.now()
+        let k = 0
+        while (playing(matchId)) {
+          for (const conn of bots.values()) {
+            const send = (input: BowInput) => conn.send({ t: 'minigameInput', matchId, seq: seq++, input })
+            send({ kind: 'aim', angle: 0.4 * Math.sin(k++), tension: 0.9 })
+            send({ kind: 'release', at: conn.now() })
+          }
+          await sleep(700)
+        }
+      },
+      tank: async () => {},
       sketch: async (matchId) => {
         let seq = Date.now()
         let ticks = 0
@@ -470,7 +485,7 @@ try {
     await shot('quiz-before-match', B, R)
     act({ a: 'next' })
     await sleep(6000)
-    for (const game of ['tug', 'sketch', 'poker'] as const) {
+    for (const game of ['tug', 'bow', 'tank', 'sketch', 'poker'] as const) {
       await enter()
       const block = host.state()!.setlist!.blocks.find((b) => b.game === game)!
       act({ a: 'prepareMinigame', id: game, options: block.options })

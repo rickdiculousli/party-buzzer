@@ -2052,7 +2052,7 @@ Parts, for `--only`:
 - `doors`: with no setlist, each minigame's title card in turn. A minigame
   that does not open is logged and skipped.
 - `handover`: only when named. A quiz question opens and closes it, so the
-  stage on both sides of a match is the quiz's. Bots play a Tug of war, a Sketch and a Poker
+  stage on both sides of a match is the quiz's. Bots play a Tug of war, a Bow, a Tank battle, a Sketch and a Poker
   match to their ends, and each title card giving way to its match and each
   result giving way to the scores beat is recorded from the browser's
   screencast on the board and one phone: frames

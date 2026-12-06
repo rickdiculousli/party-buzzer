@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { MinigameFrame, State, TankCrew } from '../../shared/protocol.ts'
+import { COUNT_IN_MS } from '../../shared/wall.ts'
 import { HUE_ORDER } from '../../shared/hues.ts'
 import { tank as definition } from '../../server/minigames/tank/definition.ts'
 import { COLS, ROWS, CELL, TANK_STEP_MS, type Tank, type TankWorld } from '../../server/minigames/tank/types.ts'
@@ -13,7 +14,6 @@ type Act = { at: number; run: (world: TankWorld) => void }
 type Script = { names: string[][]; seats: Seat[]; walls: [number, number, number, number][]; acts: Act[]; loopMs: number; countMs?: number; playMs?: number; ends?: boolean }
 
 const now = () => performance.now()
-const COUNT_MS = 3000
 
 const angleTo = (tank: Tank, p: Point) => Math.atan2(p.y - tank.position.y, p.x - tank.position.x)
 const aim = (at: number, who: number, p: Point | number): Act => ({
@@ -178,7 +178,7 @@ const TIE: Script = {
 }
 
 const VOLLEY: Script = {
-  names: CREWS, loopMs: 13_200, countMs: COUNT_MS, playMs: 9000,
+  names: CREWS, loopMs: 13_200, countMs: COUNT_IN_MS, playMs: 9000,
   walls: [[420, 200, 500, 330], [760, 380, 860, 520], [1120, 600, 1200, 720], [1100, 150, 1240, 210], [360, 640, 480, 700]],
   seats: [
     { at: { x: 150, y: 150 }, hull: 0.5, score: 0 },

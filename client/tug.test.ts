@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { CENTRE, FIELD_W, KICK, MARK_DISTANCE, NAME_MAX, NAME_MIN, NO_CROSSING, PULSE_LEN, PULSE_MS, easeToward, follow, glowNear, kick, nameSize, pulse, stations, tense, watchCrossing } from './tug.ts'
+import { CENTRE, CORD, FIELD_W, KICK, MARK_DISTANCE, NAME_MAX, RIBBON, NAME_MIN, NO_CROSSING, PULSE_LEN, PULSE_MS, easeToward, follow, glowNear, kick, nameSize, pulse, stations, tense, watchCrossing } from './tug.ts'
 
 test('a swing cues on the frame the flag crosses the centre, once armed past the margin', () => {
   let c = watchCrossing(NO_CROSSING, 0.03, 0).next
@@ -58,7 +58,7 @@ test('plates stand outside the posts, alternate above and below the rope, never 
     for (const side of [0, 1] as const) {
       const { width, at } = stations(n, side)
       const post = side ? CENTRE + MARK_DISTANCE : CENTRE - MARK_DISTANCE
-      if (n <= 6) assert.ok(width >= 95, `${n} a side keep plates wide enough for a name (${width})`)
+      if (n <= 6) assert.ok(Math.floor((width - 14) / (nameSize(n) * 0.5)) >= 6, `${n} a side keep plates wide enough for a six-letter name (${width})`)
       assert.equal(at.some((s) => s.above), n >= 3, `${n}: one or two hang in one row below the rope`)
       for (const [k, s] of at.entries()) {
         const l = s.x - width / 2, r = s.x + width / 2
@@ -66,6 +66,8 @@ test('plates stand outside the posts, alternate above and below the rope, never 
         const fromPost = side ? l - post : post - r
         assert.ok(fromPost >= (s.above ? 60 : 20), `${n}: plate ${k} clears the post${s.above ? ' and the side name on it' : ''} (${fromPost})`)
         if (k > 0) assert.ok(Math.abs(s.x - CENTRE) > Math.abs(at[k - 1].x - CENTRE), `${n}: stations run outward from the mark`)
+        const ribbon = RIBBON.top - (RIBBON.top - RIBBON.foot) * (8 + CORD - 8) / (RIBBON.long - 8)
+        if (!s.above) assert.ok(fromPost - ribbon >= 12, `${n}: plate ${k} stands clear of the flag's ribbon when the knot stops at the post (${fromPost - ribbon})`)
       }
       for (const a of at) for (const b of at) {
         if (a !== b && a.above === b.above) assert.ok(Math.abs(a.x - b.x) >= width + KICK + 8, `${n}: plates in a row stay apart through a kick`)

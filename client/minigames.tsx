@@ -28,6 +28,7 @@ export type MinigamePlayerProps = {
   send: (message: ClientMsg) => void
   ack?: MinigameInputAck | null
   touches: TimedTouch[]
+  pressed?: boolean
 }
 
 export type MinigameBoardProps = {
