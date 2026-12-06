@@ -1710,9 +1710,9 @@ that follows a match wait for the stage to rise (`scoresLead`).
 While a headline is held it is the only thing of its side still drawn.
 
 The headline a game's result is held on is its largest line of type, or the
-one element it marks `data-handover-headline`. Bow, Tank battle, Tug of war and Sketch
+one element it marks `data-handover-headline`. Bow, Tank battle, Tug of war, Sketch and Poker
 mark their call: the winner's name, or the line that stands for it ("No
-hits", "Draw").
+hits", "Draw"); Poker's call is the champion's name with "Takes the table".
 
 **Phone.** One dissolve of `HANDOVER.phone`: the next page is whole under the
 old one as it fades. No light.
@@ -2210,6 +2210,16 @@ winner's stack has finished counting up, however many hands turned
 (`showdownBustMs`: the call, the pay's wait, its slide and the count, each a
 `POKER_BEATS` length the board keeps to). The win cue plays with the
 call and the bust cue with the stamp.
+
+**The match's end.** The stakes grow toward the champion: blinds going up
+are the smallest call (two thirds of the hero's size), a bust is its fresh
+stamp at the seat, "Heads up" takes the full hero size with the finalists'
+names, and the champion is the largest type the table shows. When one player
+holds every chip the table gives way to the champion's call: the name at
+`--t-hero` in its colour under a brass pool, "Takes the table" in brass
+display caps under it, and the other places in one quiet row beneath
+("Bo 2nd"), names in their colour at low strength, the rail's grammar. The
+name and its line are the call the handover holds into the scores beat.
 
 **Heads-up is a final.** When exactly two seats are live, they sit at the two
 ends of the table's long axis, facing each other across the centre: name,

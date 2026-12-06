@@ -566,14 +566,16 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
     const winner = rows[0]
     return <main class="board poker-room">
       <div class="felt felt--board felt--stage"><div class="felt__cloth" aria-hidden="true" /><div class="felt__lamp felt__lamp--centre" aria-hidden="true" />
+        {winner && <div class="felt__lamp felt__lamp--seat felt__lamp--won felt__lamp--champion" aria-hidden="true" style={{ '--id': 'var(--brass-lit)' }} />}
         <section class="poker-final">
-          {winner && <p class="poker-final__name fx-hero-slam-glow" style={{ '--id': colorForPlayer(state, winner.playerId) }}>
-            {nameOf(winner.playerId)}<Burst kind="confetti" />
-          </p>}
-          <FeltMark text="Takes the table" class="poker-final__sub" />
-          <ol class="poker-final__places">{rows.slice(1).map((row) => <li key={row.playerId}>
-            <span class="poker-final__place">{row.place ? ordinal(row.place) : ''}</span>
-            <span style={{ color: colorForPlayer(state, row.playerId) }}>{nameOf(row.playerId)}</span>
+          {winner && <div class="poker-final__call" data-handover-headline>
+            <p class="poker-final__name fx-hero-slam-glow" style={{ '--id': colorForPlayer(state, winner.playerId) }}>
+              {nameOf(winner.playerId)}<Burst kind="confetti" />
+            </p>
+            <p class="poker-final__sub fx-fade">Takes the table</p>
+          </div>}
+          <ol class="poker-final__places">{rows.slice(1).map((row) => <li key={row.playerId} style={{ '--id': colorForPlayer(state, row.playerId) }}>
+            <span>{nameOf(row.playerId)}</span> {row.place ? ordinal(row.place) : ''}
           </li>)}</ol>
         </section>
         {join && <JoinCode small />}
