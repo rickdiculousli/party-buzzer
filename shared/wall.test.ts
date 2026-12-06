@@ -154,11 +154,11 @@ test('a duel with nominees: the bill is a strip, the nominations take the middle
   s.duel = { rule: 'vote', pool: [{ playerId: 'a', votes: ['b'], in: false }], missed: [] }
   const w = wallOf(s, LOCAL)
   oneOf(w, 'nominating')
-  assert.equal(w.nominations, 'solo')
-  assert.deepEqual(w.bill, { title: 'Duel', stake: '400 pts', line: 'Vote on your phone: who plays?' })
+  assert.deepEqual(w.nominations, { grouping: 'solo', line: 'Vote on your phone: who plays?' }, 'how the room picks heads the list')
+  assert.deepEqual(w.bill, { title: 'Duel', stake: '400 pts' }, 'the strip keeps the title and the stake')
   assert.equal(w.light, 'standby')
   s.grouping = 'teams'
-  assert.equal(wallOf(s, LOCAL).nominations, 'teams')
+  assert.equal(wallOf(s, LOCAL).nominations?.grouping, 'teams')
 })
 
 test('a duel opened over a finished question goes to nomination on the board and on every phone', () => {
@@ -192,8 +192,8 @@ test('a duel opened over a finished question goes to nomination on the board and
 
   s.duel.pool = [{ playerId: 'b', votes: [], in: true }]
   const listed = wallOf(s, { ...LOCAL, retired: true })
-  assert.equal(listed.nominations, 'solo', 'the list comes up once someone is in')
-  assert.deepEqual(listed.bill, { title: 'Duel', stake: '400 pts', line: 'Vote on your phone: who plays?' })
+  assert.deepEqual(listed.nominations, { grouping: 'solo', line: 'Vote on your phone: who plays?' }, 'the list comes up once someone is in')
+  assert.deepEqual(listed.bill, { title: 'Duel', stake: '400 pts' })
   assert.equal(listed.call, null)
   s.duel.pool = []
 

@@ -388,10 +388,13 @@ function NomList({
 }) {
   const list = useRef<HTMLOListElement>(null)
   useFlip(list)
-  const rank = entries
-    .slice()
-    .sort((a, b) => b.votes.length - a.votes.length)
-    .map((e) => e.playerId)
+  const rank = [
+    ...(seating ?? []).filter((id) => entries.some((e) => e.playerId === id)),
+    ...entries
+      .filter((e) => !seating?.includes(e.playerId))
+      .sort((a, b) => b.votes.length - a.votes.length)
+      .map((e) => e.playerId),
+  ]
   return (
     <ol class="board__pool" ref={list}>
       {entries.map((e) => (
@@ -942,8 +945,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
             </div>
           )}
           {w.nominations && (
-            <div class="board__noms" data-review-id="board:nominations">
-              {w.nominations === 'teams' ? (
+            <div class="board__noms" data-review-id="board:nominations" data-rig-target>
+              <p class="board__noms-head">{w.nominations.line}</p>
+              {w.nominations.grouping === 'teams' ? (
                 <div class="board__sides">
                   {state.teams.map((team) => (
                     <div key={team.id} class="board__sidepool">

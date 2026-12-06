@@ -2565,18 +2565,22 @@ opening to ending, each step with one subject:
   light, Duel at hero size, the stake stamped, and a line saying how the
   room picks ("Vote on your phone: who plays?", "Tap I'm in on your phone",
   "The host picks two").
-- Nominating: the bill steps up to a quiet strip, the wall takes the
-  `standby` light (faint steep shafts, so no beam glows between the rows or
-  pools under the list), and the **nominations** take the middle, centred on the wall's height, a ranked list at room scale in the standings' row vocabulary,
-  each row edged in its player's colour, two columns from four names. Only
-  names with a vote or an "In" are listed. The leading pair is the brightest
-  thing in the list: each leading row keeps its colour edge and sets its name
-  in chalk on a brass-lit face with brass vote dots, while the other rows'
-  names and dots step down to `--dim`; with no leading pair every row is full
-  chalk. The names lit as leading come from
-  `willSeat`, the host desk's prediction of what the close will seat, never
-  simply the top two; in teams each side nominates in its own equal column,
-  empty or not, because the seat takes the top of each.
+- Nominating: the bill steps up to a quiet strip of title and stake, and the
+  **nominations** take the middle, centred on the wall's height, a list at
+  room scale in the standings' row vocabulary, each row edged in its player's
+  colour, two columns from four names. How the room picks ("Vote on your
+  phone: who plays?", the volunteer wording) stands directly over the list as
+  its heading, on its left edge (`Wall.nominations.line`). The list is the
+  rig's subject: it carries `data-rig-target`, so under the `standby` light
+  both beams end on it and its pool sits under it. Only names with a vote or
+  an "In" are listed. The leading pair is the brightest thing in the list:
+  each leading row keeps its colour edge and its warm fill and comes first,
+  in seat order, while the other rows follow by votes with names and dots
+  stepped down to `--dim`; with no leading pair every row is full chalk. Vote
+  dots are one colour, chalk at the row's level. The names lit as leading
+  come from `willSeat`, the host desk's prediction of what the close will
+  seat, never simply the top two; in teams each side nominates in its own
+  equal column, empty or not, because the seat takes the top of each.
 - Seated: the pair is the middle (`FaceOff`) and the strip keeps the title
   and the stake. Who may buzz is the pair's line (`Wall.pairLine`), one
   chalk line in the strip line's type centred under the pair ("Only they may

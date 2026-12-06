@@ -1436,7 +1436,18 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 }
 .nom__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nom.is-lead { background: #241d0c; color: var(--chalk); }
-.nom.is-lead > .votes { color: var(--brass); }
+.board__noms { box-shadow: none; }
+.board__noms-head {
+  margin: 0 0 var(--s4);
+  font-family: var(--display);
+  font-size: calc(var(--t-xl) * 0.62);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--chalk);
+}
 .board__pool:has(> .nom.is-lead) > .nom:not(.is-lead) { color: var(--dim); }
 
 .board__side {

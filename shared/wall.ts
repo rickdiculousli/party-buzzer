@@ -138,7 +138,7 @@ export type Wall = {
   beams: Beams | null
   hero: { name: string; tone: HeroTone; team?: { id: string; name: string } } | null
   clue: { whole?: string; shown: string; image?: string } | null
-  nominations: 'solo' | 'teams' | null
+  nominations: { grouping: 'solo' | 'teams'; line: string } | null
   faceoff: [Cast, Cast] | null
   pairLine: string | null
   prompt: 'buzz' | 'ready' | 'welcome' | null
@@ -318,7 +318,7 @@ function middleOf(state: State, m: Moment): Middle | null {
     case 'buzz:collecting':
       return or(leader, clue, pair, { prompt: 'buzz' })
     case 'duel:nominating':
-      return nominees(state).length ? { nominations: state.grouping === 'teams' ? 'teams' : 'solo' } : null
+      return nominees(state).length ? { nominations: { grouping: state.grouping === 'teams' ? 'teams' : 'solo', line: entryLine(state) } } : null
     case 'duel:dead':
       return pair ?? clue
     case 'duel:faceoff':
@@ -372,14 +372,13 @@ function calledAt(m: Moment, local: Pick<Local, 'revealing'>): boolean {
   return m === 'verdict:award' || m === 'verdict:unanswered' || m === 'duel:dead'
 }
 
+const entryLine = (state: State) => ENTRY_LINE[state.duelRules.find((x) => x.id === state.duel?.rule)?.entry ?? 'none']
+
 function billOf(state: State, m: Moment, held: boolean, named: boolean, called: boolean): Bill | null {
   const duel = state.duel
   if (!duel || called) return null
   const stake = `${state.round.value} pts`
-  if (!duel.seated) {
-    const entry = state.duelRules.find((x) => x.id === duel.rule)?.entry ?? 'none'
-    return { title: 'Duel', stake, line: ENTRY_LINE[entry], ...(!nominees(state).length && { marquee: true }) }
-  }
+  if (!duel.seated) return nominees(state).length ? { title: 'Duel', stake } : { title: 'Duel', stake, line: entryLine(state), marquee: true }
   const line = !named && mayBuzz(state, m, held, false)
   return { title: 'Duel', stake, ...(!named && { cast: castOf(state, duel.seated) }), ...(line && { line }) }
 }
