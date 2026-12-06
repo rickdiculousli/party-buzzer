@@ -82,7 +82,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
       </div>
       <div class="board__below"><p class="sketch-rules">{SKETCH_RULES}</p></div>
     </section>
-    <SketchStandings title="Standings" rows={standings(state)} join={join} />
+    <SketchStandings rows={standings(state)} join={join} />
   </main>
 
   const turnKey = `${sketch.matchId}:${sketch.turn}`
