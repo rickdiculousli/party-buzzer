@@ -2398,7 +2398,11 @@ Grid: the wall (`.board__wall`) on the left, a `clamp(17rem, 23vw, 26rem)`
 sidebar on the right. The rig (section 4) shares the wall's cell and sits
 behind it; the wall has no fill, and the sidebar is an unlit panel. Type on the
 wall is `--t-xl` or larger, except the status chips, which sit top-left at
-`--t-chip-board` so the centre stays clear for the moment that matters.
+`--t-chip-board` so the centre stays clear for the moment that matters. On a
+board under 1440 px wide the chips wrap before the left lamp's glow (they end
+at least 4.5% of the wall short of `--rig-fixture-l`), and "Open" or
+"Standing by" comes last, under the player count and the block chip, so the
+chips already up never change line when it arrives.
 
 The wall is three bands (`minmax(0, 1fr) auto minmax(0, 1fr)`) at the
 screen's full height: the equal outer bands pin a middle lane one hero line

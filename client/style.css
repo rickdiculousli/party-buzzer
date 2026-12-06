@@ -551,6 +551,10 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   flex-wrap: wrap;
   max-width: calc(100% - 7 * var(--t-chip-board) - 2 * var(--s6));
 }
+@media (max-width: 1439px) {
+  .board:not(.board--match) > .board__wall > .board__status { max-width: min(calc(100% - 7 * var(--t-chip-board) - 2 * var(--s6)), calc(var(--rig-fixture-l) * 1% - var(--s6) - 4.5%)); }
+  .board:not(.board--match) > .board__wall > .board__status > :is(.chip--open, .chip--armed) { order: 1; }
+}
 .board .chip { font-size: var(--t-chip-board); }
 .board .chip--setlist { font-size: calc(var(--t-chip-board) * 1.2); color: var(--chalk); }
 .board__hero {
