@@ -229,6 +229,11 @@ export function heldVote(frame: { miss: InkMissView | null; decided: InkDecidedV
   return at === decided.at ? decided : { ...decided, at }
 }
 
+export function heldPad(pad: Record<InkTeamName, InkRowView[]>, frame: { turn: InkTeamName; row: number; step: InkStepView }, holding: boolean): Record<InkTeamName, InkRowView[]> {
+  if (!holding || frame.step.at === 'over' || frame.step.at === 'choosing') return pad
+  const blank: InkRowView = { kind: null, strokes: [], letters: [], strikes: [], ended: false }
+  return { ...pad, [frame.turn]: pad[frame.turn].map((row, i) => i === frame.row ? blank : row) }
+}
 
 export type LiveRow = { team: InkTeamName; row: number }
 

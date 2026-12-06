@@ -1041,6 +1041,10 @@ export function makeReviewScenarios(): ReviewScenario[] {
     inkDecided(ink('ink-choose-decided', 'Ink ask or guess vote, the deciding vote held', (game) => {
       game.chooseWord().vote('ask')
     })),
+    inkDecided(ink('ink-guess-decided-letter', 'Ink guess vote held, the first letter already typed', (game) => {
+      game.chooseWord().vote('guess')
+      game.spell(1)
+    })),
     inkDecided(ink('ink-miss-then-decided', 'Ink vote decided during a miss, held once the miss ends', (game) => {
       game.chooseWord()
       game.clueTurn()

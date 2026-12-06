@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quantizePoint } from '../shared/protocol.ts'
-import { DRAFT_MS, ballotCells, ballotNames, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, heldVote, MISS_HOLD_MS, VOTE_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
+import { DRAFT_MS, ballotCells, ballotNames, callLine, draftCanUndo, draftStroke, draftUndo, liveDraft, freshTouches, lastMiss, lobbyColumns, heldMiss, heldPad, heldVote, MISS_HOLD_MS, VOTE_HOLD_MS, nowLine, strokePath, teamCap, TOUCH_MS, liveRow, signalType } from './ink.ts'
 import type { InkBallotView, InkRowView, InkStepView, InkTeamName } from '../shared/protocol.ts'
 import { newState } from '../server/state.ts'
 
@@ -155,6 +155,15 @@ test('the deciding vote holds for its moment, after any miss hold, and never for
   assert.equal(heldVote({ miss, decided }, after.at + VOTE_HOLD_MS), null)
   assert.equal(heldVote({ miss: { ...miss, at: 20_500 }, decided }, 20_550), null, 'a fact from before the latest miss belongs to an earlier step')
   assert.equal(heldVote({ miss: { ...miss, at: 10_000 }, decided }, 20_000), decided)
+})
+
+test('while a miss or a deciding vote holds, the turn’s row stays as it was before the decision', () => {
+  const row = (letters: string[]): InkRowView => ({ kind: letters.length ? 'guess' : null, strokes: [], letters, strikes: [], ended: false })
+  const pad = { sun: [row(['P', 'X']), row([])], moon: [row(['P'])] }
+  const guess = { turn: 'moon' as const, row: 0, step: { at: 'guess', holder: 'rex' } as InkStepView }
+  assert.deepEqual(heldPad(pad, guess, true), { sun: pad.sun, moon: [row([])] })
+  assert.equal(heldPad(pad, guess, false), pad)
+  assert.equal(heldPad(pad, { ...guess, step: { at: 'over', winner: null } }, true), pad, 'a miss that ends the game keeps every row')
 })
 
 test('the call names the team, the action and who does what', () => {
