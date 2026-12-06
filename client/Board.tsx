@@ -32,7 +32,7 @@ import { ClosestLine, closestStamp, closestStampDelay } from './ClosestLine.tsx'
 import { allGuessed } from '../shared/closest.ts'
 import { RevealPicture, RevealStakes } from './RevealPicture.tsx'
 
-type Mark = BuzzEntry & { lane: number }
+type Mark = BuzzEntry & { lane: number; shift: number }
 
 export function Hero({ name, tone, color, team }: NonNullable<Wall['hero']> & { color?: string }) {
   return (
@@ -236,9 +236,12 @@ const GROOVE_FULL = 6
 
 export type Joins = { fresh: (id: string) => boolean; landed: Set<string> }
 
-function labelWidth(name: string): number {
-  const rem = Math.max(5.5, name.length * 1.5)
-  return (rem / 58) * 100
+const MAX_TIMELINE_LANES = 6
+
+function labelWidth(name: string, deltaMs: number): number {
+  const nameW = Math.max(3, name.length) * 2.3
+  const msW = deltaMs > 0 ? (`+${deltaMs}`.length * 1.45 + 1.4) : 0
+  return Math.min(48, nameW + msW + 2.4)
 }
 
 function lay(entries: BuzzEntry[], width: number): Mark[] {
@@ -247,16 +250,18 @@ function lay(entries: BuzzEntry[], width: number): Mark[] {
     .slice()
     .sort((a, b) => a.deltaMs - b.deltaMs)
     .map((e) => {
-      const at = (e.deltaMs / width) * 100
-      const half = labelWidth(e.name) / 2
-      let lane = rowEnd.findIndex((end) => at - half >= end)
+      const at = Math.min(100, (e.deltaMs / width) * 100)
+      const w = labelWidth(e.name, e.deltaMs)
+      const left = Math.max(0, Math.min(100 - w, at - w / 2))
+      const shift = w > 0 ? -((at - left) / w) * 100 : -50
+      let lane = rowEnd.findIndex((end) => left >= end)
       if (lane === -1) lane = rowEnd.length
-      rowEnd[lane] = at + half + 1.5
-      return { ...e, lane }
+      rowEnd[lane] = left + w + 1.2
+      return { ...e, lane, shift }
     })
 }
 
-const rowsOf = (order: BuzzEntry[]) => Math.max(0, ...lay(order, COLLECT_MS).map((m) => m.lane)) + 1
+const rowsOf = (order: BuzzEntry[]) => Math.min(MAX_TIMELINE_LANES, Math.max(0, ...lay(order, COLLECT_MS).map((m) => m.lane)) + 1)
 
 function roomUnder(wall: HTMLElement): number | null {
   let low: number | null = null
@@ -334,7 +339,7 @@ function Reactions({ state, reacted, rows, now, frozen }: {
         <span
           key={p.seq}
           class={`board__pill-slot fx-fade fx-fade--out${p.f.mode === 'low' ? ' is-low' : ''}${p.f.cleared ? ' is-cleared' : ''}`}
-          style={{ '--col': p.col, '--lift': rows > 1 ? 1 : LIFTS[p.col], '--under': p.f.under === null ? undefined : `${p.f.under}px` }}
+          style={{ '--col': p.col, '--lift': LIFTS[p.col], '--under': p.f.under === null ? undefined : `${p.f.under}px` }}
         >
           <span class="board__pill fx-rise" style={{ '--id': colorForPlayer(state, p.playerId) }}>{QUIZ_REACT_LABEL[p.kind]}</span>
         </span>
@@ -357,36 +362,62 @@ function Timeline({
   round: State['round']
   enter: Map<string, number>
 }) {
-  const marks = lay(round.order, COLLECT_MS)
-  const lanes = rowsOf(round.order)
+  const all = lay(round.order, COLLECT_MS)
+  const shown = all.filter((m) => m.lane < MAX_TIMELINE_LANES)
+  const hidden = all.length - shown.length
+  const lanes = Math.max(1, ...shown.map((m) => m.lane + 1))
 
   return (
-    <div class="timeline" data-review-id="board:timeline">
+    <div
+      class="timeline"
+      data-review-id="board:timeline"
+      data-crowd={lanes >= 3 ? '' : undefined}
+      style={{ '--lanes': lanes }}
+    >
       <div class="timeline__scale">
         <span>0 ms</span>
         <span>{COLLECT_MS} ms</span>
       </div>
       <div class="timeline__rail" />
-      <ol class="timeline__marks" style={{ '--lanes': lanes }}>
-        {marks.map((b) => (
-          <li
-            key={b.playerId}
-            class="timeline__mark"
-            style={{
-              '--at': `${Math.min(100, (b.deltaMs / COLLECT_MS) * 100)}%`,
-              '--lane': b.lane,
-              '--id': colorForPlayer(state, b.playerId),
-              '--enter': `${enter.get(b.playerId) ?? 0}ms`,
-            }}
-          >
-            <span class="timeline__pin" />
-            <span class="timeline__name" data-text={b.name}>{b.name}</span>
-            <span class="timeline__ms readout">
-              {b.deltaMs === 0 ? '' : `+${b.deltaMs}`}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <div class="timeline__field">
+        <div class="timeline__pins" aria-hidden="true">
+          {shown.map((b) => (
+            <span
+              key={b.playerId}
+              class="timeline__pin"
+              style={{
+                '--at': `${Math.min(100, (b.deltaMs / COLLECT_MS) * 100)}%`,
+                '--lane': b.lane,
+                '--id': colorForPlayer(state, b.playerId),
+                '--enter': `${enter.get(b.playerId) ?? 0}ms`,
+              }}
+            />
+          ))}
+        </div>
+        <ol class="timeline__marks">
+          {shown.map((b) => (
+            <li
+              key={b.playerId}
+              class="timeline__mark"
+              style={{
+                '--at': `${Math.min(100, (b.deltaMs / COLLECT_MS) * 100)}%`,
+                '--lane': b.lane,
+                '--shift': `${b.shift.toFixed(1)}%`,
+                '--id': colorForPlayer(state, b.playerId),
+                '--enter': `${enter.get(b.playerId) ?? 0}ms`,
+              }}
+            >
+              <span class="timeline__tag">
+                <span class="timeline__name" data-text={b.name}>{b.name}</span>
+                {b.deltaMs > 0 && (
+                  <span class="timeline__ms readout">+{b.deltaMs}</span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ol>
+        {hidden > 0 && <span class="chip timeline__more">+{hidden} more</span>}
+      </div>
     </div>
   )
 }

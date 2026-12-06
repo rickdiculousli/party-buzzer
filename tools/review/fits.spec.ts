@@ -78,7 +78,13 @@ function measure(): Finding {
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue
       const w = Math.min(a.r.r, b.r.r) - Math.max(a.r.l, b.r.l)
       const h = Math.min(a.r.b, b.r.b) - Math.max(a.r.t, b.r.t)
-      if (w > EPS && h > EPS) overlaps.push(`${name(a.el)} × ${name(b.el)}`)
+      if (w > EPS && h > EPS) {
+        const ma = a.el.closest('.timeline[data-crowd] .timeline__mark')
+        const mb = b.el.closest('.timeline[data-crowd] .timeline__mark')
+        const upperH = Math.min(a.r.b - a.r.t, b.r.b - b.r.t)
+        if (ma && mb && ma !== mb && h <= upperH * 0.3 + EPS) continue
+        overlaps.push(`${name(a.el)} × ${name(b.el)}`)
+      }
     }
   }
   return { scroll, bounds: [...new Set(bounds)], overlaps: [...new Set(overlaps)] }

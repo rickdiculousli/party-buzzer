@@ -152,25 +152,37 @@ const REACTIONS = [
 function Timeline({ held = 0 }: { held?: number }) {
   const shown = MARKS.slice(0, MARKS.length - held)
   return (
-    <div class="timeline">
+    <div class="timeline" style={{ '--lanes': 1 }}>
       <div class="timeline__scale">
         <span>0 ms</span>
         <span>{COLLECT_MS} ms</span>
       </div>
       <div class="timeline__rail" />
-      <ol class="timeline__marks" style={{ '--lanes': 1 }}>
-        {shown.map((m) => (
-          <li
-            key={m.name}
-            class="timeline__mark"
-            style={{ '--at': `${(m.ms / COLLECT_MS) * 100}%`, '--lane': 0, '--id': m.id }}
-          >
-            <span class="timeline__pin" />
-            <span class="timeline__name" data-text={m.name}>{m.name}</span>
-            <span class="timeline__ms readout">{m.ms === 0 ? '' : `+${m.ms}`}</span>
-          </li>
-        ))}
-      </ol>
+      <div class="timeline__field">
+        <div class="timeline__pins" aria-hidden="true">
+          {shown.map((m) => (
+            <span
+              key={m.name}
+              class="timeline__pin"
+              style={{ '--at': `${(m.ms / COLLECT_MS) * 100}%`, '--lane': 0, '--id': m.id }}
+            />
+          ))}
+        </div>
+        <ol class="timeline__marks">
+          {shown.map((m) => (
+            <li
+              key={m.name}
+              class="timeline__mark"
+              style={{ '--at': `${(m.ms / COLLECT_MS) * 100}%`, '--lane': 0, '--id': m.id }}
+            >
+              <span class="timeline__tag">
+                <span class="timeline__name" data-text={m.name}>{m.name}</span>
+                {m.ms > 0 && <span class="timeline__ms readout">+{m.ms}</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
     </div>
   )
 }

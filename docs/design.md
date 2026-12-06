@@ -2437,16 +2437,17 @@ exactly one second, so the rail always means the same thing: a photo finish
 reads as a photo finish instead of being stretched across the wall, and two
 questions can be compared by eye.
 
-**Marks stack into rows.** A mark drops to the next row down whenever its labels
-would collide with what is already beside it, so a cluster becomes a staircase
-rather than a pile. Its connector then runs the whole way from the rail to its
-own name — and the names carry a backing so a connector passing
-behind one breaks around it instead of striking through. That is the
-entire reason the labels have one. On the board the backing is a soft-edged
-translucent veil of `--stage`, because an opaque block would punch a hole in
-the lit wall. The scale sits above the rail, because the
-last mark can land at full scale and would collide with it underneath, and
-first place's delta is blank: it is the datum the rest are measured from.
+**Marks stack into rows.** Each mark sets its name and millisecond delta side by
+side on one baseline (first place's delta is blank: it is the datum the rest are
+measured from) and drops to the next row down whenever its label would collide
+horizontally with what is already beside it. Pins render in a layer behind the
+labels so a connector passing behind an upper name never strikes through it.
+When three or more rows stack, lower rows tuck up by ~20% over the bottom edge
+of the row above with a dark top veil shadow — keeping every name recognizable
+while fitting crowded photo finishes inside the screen without clipping. Any
+crowd beyond six rows folds into a `+N more` chip. The scale sits above the
+rail, because the last mark can land at full scale and would collide with it
+underneath.
 
 **Marks land as a run.** The Hub publishes the first 150 ms of buzzes in one
 packet and later ones a packet each, so the board gives each new mark the next

@@ -177,6 +177,7 @@ test('review scenarios cover the main board and phone moments', async () => {
     'collecting',
     'leader-answering',
     'answering-reactions',
+    'answering-crowd',
     'correct-reactions',
     'correct',
     'wrong-hold',

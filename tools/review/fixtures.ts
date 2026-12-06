@@ -885,6 +885,22 @@ export function makeReviewScenarios(): ReviewScenario[] {
     { playerId: 'bo', name: 'Bo', at: NOW - 240, deltaMs: 60 },
   ]
   answeringTwoRows.round.total = 2
+  const answeringCrowd = structuredClone(answering)
+  answeringCrowd.players = [
+    ...answeringCrowd.players,
+    { id: 'di', name: 'Di', hue: HUE_ORDER[3], connected: true },
+    { id: 'eve', name: 'Eve', hue: HUE_ORDER[4], connected: true },
+    { id: 'fay', name: 'Fay', hue: HUE_ORDER[5], connected: true },
+  ]
+  answeringCrowd.round.order = [
+    { playerId: 'ada', name: 'Ada', at: NOW - 300, deltaMs: 0 },
+    { playerId: 'bo', name: 'Bo', at: NOW - 285, deltaMs: 15 },
+    { playerId: 'cy', name: 'Cy', at: NOW - 270, deltaMs: 30 },
+    { playerId: 'di', name: 'Di', at: NOW - 252, deltaMs: 48 },
+    { playerId: 'eve', name: 'Eve', at: NOW - 230, deltaMs: 70 },
+    { playerId: 'fay', name: 'Fay', at: NOW - 205, deltaMs: 95 },
+  ]
+  answeringCrowd.round.total = 6
   const arrivalScenario = (
     id: string, label: string, state: State, extra: Partial<ReviewScenario> = {},
   ): ReviewScenario => ({ ...build(id, label, state, at()), ...extra })
@@ -1015,6 +1031,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
     build('collecting', 'Collecting buzzes', collecting, at({ open: true })),
     build('leader-answering', 'Leader answering', answering, at()),
     { ...build('answering-reactions', 'Ada answering, a two-row timeline, the room reacting', answeringTwoRows, at()), reactions: reacting(6), practiceNow: PULSE_NOW },
+    phonesOf(build('answering-crowd', 'Ada answering, six-player photo finish on the timeline', answeringCrowd, at()), 'ada', 'bo'),
     { ...build('correct-reactions', 'Correct award, nine reactions', correct, at()), reactions: reacting(9), practiceNow: PULSE_NOW },
     build('correct', 'Correct award', correct, at()),
     build('wrong-hold', 'Wrong answer hold', wrong, at({ settled: true })),
