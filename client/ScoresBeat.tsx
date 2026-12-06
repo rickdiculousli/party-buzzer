@@ -80,7 +80,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
               called={called}
               crowned={crowned}
               lit={lit}
-              quiet={called && !lit && rows.some((x) => (named ? named.includes(x.key) : x.placeAfter === 1 && x.after > 0))}
+              quiet={called && !lit && !(leads && !crowned) && rows.some((x) => (named ? named.includes(x.key) : x.placeAfter === 1 && x.after > 0))}
               first={i === 0}
               winners={scores.winners}
               count={step === 'count' && r.gain !== 0 ? countSlot(gainers.length, gainers.indexOf(r), into) : null}
