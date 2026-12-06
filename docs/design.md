@@ -1650,10 +1650,13 @@ role as a small word on the plate. A coloured side's name stands over a rule
 in that colour as wide as its plates, because plates wear player colours and
 only the rule says whose side they are on. A stakes line with a comma breaks
 at the comma, on the board and the phone (`Clauses`). The foot says what the card waits for, led by the Ready
-count while the match collects Ready. The setlist chip hides while the card is
-up. On the phone: the bar, eyebrow, name, the phone line, the stakes and the
-player's side ("You’re on Red with Ada and Nia", "Crew 2 · gunner, with Ada"),
-then the plunger: lit "Ready?" while the match collects Ready, unlit "Wait"
+count while the match collects Ready: then the count is full tungsten and
+larger, and the name steps down to 0.7 of its size, because the room is now
+waiting on the plates and the count. An away player's plate keeps its colour
+at half strength and says "Away" in `--chalk-rest`. The setlist chip hides while the card is
+up. On the phone: the bar, eyebrow, name, the player's side directly under the
+name ("You’re on Red with Ada and Nia", "Crew 2 · gunner, with Ada"), the
+phone line and the stakes, then the plunger: lit "Ready?" while the match collects Ready, unlit "Wait"
 with the card's wait line otherwise. The phone's stakes are a brass line with no outline, so an outline on the phone always means a button. The phone's name lands with `fx-zoom`
 from its left edge when the card's block changes. It fits 360×640 without scrolling, the
 plunger as large as the lobby's Test buzzer.
@@ -1663,7 +1666,8 @@ phones have a Ready button: the night runs itself and the game is not Poker.
 The desk's count follows the same function, so the two agree. With a host
 driving, plates carry no lamp, the foot has no count and the phone's plunger
 is the unlit "Wait". The plunger asks "Ready?" and, once pressed, says "Ready"
-under its sunburst. A press toggles the player's Ready. On the board the plate fills
+on a sunk dark dome (`placed`, latched), with no sunburst, so it reads as
+pressed down rather than as a second invitation. A press toggles the player's Ready. On the board the plate fills
 in its colour and is pressed in place (`fx-squash`: a plate already on the
 wall never leaves it to light), its lamp goes hot and the count steps; each
 new Ready plays one `stamp` through `playSpaced`, and the card plays no other
