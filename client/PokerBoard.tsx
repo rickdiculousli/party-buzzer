@@ -21,7 +21,7 @@ const FOLDED: PieceSound = { air: 'poker-fold' }
 const BET: PieceSound = { stop: 'poker-chips' }
 const SWEPT: PieceSound = { start: 'poker-sweep', stop: 'poker-chips' }
 const PUSHED: PieceSound = { start: 'poker-sweep', stop: 'poker-push' }
-const LINGER_MS = 800
+const LINGER_MS = 400
 const BANNER_MS = 2_600
 const HERO_MS = 2_000
 const REACTION_MS = 1_800
@@ -39,8 +39,8 @@ const AMOUNT = { vw: 0.025, min: 24, max: 48, advance: 0.6, stack: 0.3, step: 0.
 const PUCK = { beside: 1.2, ahead: 0.3 }
 const FACING_BET = { inward: 0.2, below: 1.45 }
 const DEAL_IN = 0.8
-const KEEP_CLEAR = { across: 4, along: 1.6 }
-const CALL = { gap: 1 / 3, afterMs: 240, travelMs: 560, step: 1.14 }
+const KEEP_CLEAR = { across: 4, along: 2.4 }
+const CALL = { gap: 1 / 3, afterMs: 240, travelMs: 560, step: 1.18 }
 const SHOWN_ROOM = { pad: 0.12, steps: [0, 0.25, 0.5, 0.75, 1, 1.3, 1.6, 2, 2.4, 2.8], grows: [SHOW.grow, 1.15, 1.06] }
 
 const within = (frames: Frame[], ms: number) => frames.map((f) => ({ ...f, t: f.t * Math.min(1, ms / (frames.at(-1)!.t || 1)) }))
@@ -158,13 +158,15 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const step = travels.filter(Boolean).length === 2 ? Math.min(CALL.step, (lineRx / cardW - CALL.gap - 1.5 - 0.3) / 3) : CALL.step
   const board = (i: number): Pose => {
     const hand = poker?.handNo ?? 0
-    return { x: centre.x + (i - 2) * cardW * step + lie(cardW * 0.06, hand, 'bx', i), y: centre.y + lie(cardW * 0.05, hand, 'by', i), rot: lie(2, hand, 'b', i) }
+    return { x: centre.x + (i - 2) * cardW * step + lie(cardW * 0.03, hand, 'bx', i), y: centre.y + lie(cardW * 0.05, hand, 'by', i), rot: lie(1.5, hand, 'b', i) }
   }
   const calledAt = (side: number, k: 0 | 1): Pose => {
     const edge = (2 * step + 0.5 + CALL.gap + 0.5) * cardW
     const out = side ? k : 1 - k
     return { x: centre.x + (side ? 1 : -1) * (edge + out * step * cardW), y: centre.y + lie(cardW * 0.04, poker?.handNo ?? 0, 'cy', side, k), rot: lie(2, poker?.handNo ?? 0, 'cr', side, k) }
   }
+  const wonByFolds = called && !!poker?.board.length && !poker.seats.some((seat) => seat.cards && !seat.folded && !seat.busted)
+  const callX = wonByFolds ? (board(0).x + board(poker!.board.length - 1).x) / 2 : centre.x
   const lastOpen = useRef(-1)
   const callSeen = useRef<{ hand: number; at: number | null }>({ hand: -1, at: null })
   if (poker && !called) lastOpen.current = poker.handNo
@@ -791,7 +793,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         </div>
       })}
 
-      <div class="poker-centre" style={{ transform: `translate(${centre.x}px, ${centre.y - cardW * BAND.call}px) translate(-50%, -50%)` }}>
+      <div class="poker-centre" style={{ transform: `translate(${callX}px, ${centre.y - cardW * BAND.call}px) translate(-50%, -50%)` }}>
         {hero ? <p key={hero.key} class={`poker-hero poker-hero--${hero.kind} ${heroLeaves ? 'fx-fade fx-fade--out' : 'fx-hero-slam-glow'}`} style={hero.delay && !heroLeaves ? { animationDelay: `${hero.delay}ms`, animationFillMode: 'backwards' } : undefined}
           onAnimationEnd={heroLeaves ? () => setHeroes((all) => all.filter((other) => other.key !== hero.key)) : undefined}>{hero.text}</p> : called && call ? <p key={`call-${poker.handNo}`} class={`poker-hero poker-hero--call fx-hero-slam-glow ${top.length > 1 ? 'poker-hero--shared' : ''}`}>
           {top.map((winner, k) => <span key={winner.player}>{k > 0 && <i>&amp;</i>}<b style={{ color: colorForPlayer(state, winner.player) }}>{nameOf(winner.player)}</b></span>)}
@@ -804,7 +806,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         style={{ transform: `translate(${centre.x}px, ${centre.y}px) translate(-50%, -50%)` }}>
         {facing.map((id, k) => <span key={id}>{k > 0 && <i>v</i>}<b style={{ color: colorForPlayer(state, id) }}>{nameOf(id)}</b></span>)}
       </p>}
-      <div ref={lineRow} class="poker-line" style={{ transform: `translate(${centre.x}px, ${centre.y + cardW * BAND.line}px) translate(-50%, -50%)` }}>
+      <div ref={lineRow} class="poker-line" style={{ transform: `translate(${callX}px, ${centre.y + cardW * BAND.line}px) translate(-50%, -50%)` }}>
         {called && call ? <div key={`won-${poker.handNo}`} class="poker-line__won fx-fade">
           <p><b>{top[0].hand ?? 'Takes the pot'}</b> {top.every((win) => win.amount === top[0].amount)
             ? `+${top[0].amount.toLocaleString()}${top.length > 1 ? ' each' : ''}`

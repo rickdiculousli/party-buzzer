@@ -2059,7 +2059,8 @@ The dealer keeps no metronome either: `dealSchedule` varies the gap before
 each card, and every pitch leaves the fingers at its own speed and spin. Cards come to rest a few degrees off square,
 fixed per card. The flop lands face down and turns together; a fold is a light
 fingertip toss, low and short, that always stops a few card widths short of
-the board cards (`KEEP_CLEAR`); seats sit far enough back to leave it room.
+the board cards, and from a seat above or below them short of the pot row and
+the line (`KEEP_CLEAR`); seats sit far enough back to leave it room.
 Its spin varies widely but mostly low, and now and then one card of the pair,
 never both, gets away and spins (`wildCard`). A fold lies where it stopped
 for a beat, then pops away there (`fx-poof`); there is no discard pile on
@@ -2190,7 +2191,8 @@ as one hand: left of the row for a winner on the left half or the axis, right
 of it for a winner on the right half, so the pair never crosses the call's
 lines on the way. A split between two winners puts one pair on each side, the
 winner seated further left on the left; three or more winners, or a win by
-folds, leave the cards at the seats. The pairs at the seats keep clear of both
+folds, leave the cards at the seats. A hand won by folds, with no face-up hand on the table, centres
+its call and line on the board cards dealt so far. The pairs at the seats keep clear of both
 of those places from the moment they are shown. The pot slides to them a beat later,
 and their stack counts up and takes a brass "+N" stamp when the chips land, not when the
 frame arrives. A split pot names both winners; side pots name each winner
@@ -2312,7 +2314,8 @@ turned, as on the board, only the winning hand keeps a chance, "100%" (or
 "Split" on a tie); every other seat and plate drops its chance.
 The win plate's second line is my stack counting up to its paid total, so
 the payoff lands at the cards; the header steps to the paid stack without
-counting. When the clock folds me, my cards pop away and a tungsten "Folded by
+counting. When I bust, my cards stay where they lay as unlit objects, darkened and
+flattened rather than see-through, under the tally "Out" stamp. When the clock folds me, my cards pop away and a tungsten "Folded by
 the clock" plate lands where they lay for 900 ms before the rail view takes
 over; a fold I flick myself goes straight to the rail once the cards have
 flown.
