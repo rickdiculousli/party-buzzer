@@ -20,6 +20,14 @@
   animation: handover-up var(--handover-dim) var(--ease) both;
 }
 .handover[data-handover='out'][data-held] { visibility: hidden; }
+.handover[data-handover='out'][data-held][data-kind='open']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  visibility: visible;
+  background: radial-gradient(ellipse calc(var(--hole-w) * 0.9) calc(var(--hole-h) * 1.1) at var(--hole-x) var(--hole-y), var(--stage) 50%, transparent 100%);
+}
 .handover[data-handover='out'][data-held] [data-handover-held] { visibility: visible; }
 
 @keyframes handover-up { from { opacity: 0; } }

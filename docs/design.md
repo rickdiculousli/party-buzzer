@@ -1712,6 +1712,8 @@ no slide, no zoom, no per-game rule.
 (`HANDOVER.narrow`), then the game's world comes up under the name
 (`HANDOVER.cross`), which stands whole over it, as a film's title stands over
 its opening shot, and leaves last in a short fade (`HANDOVER.leave`). The
+world stays dark in a soft ellipse around the held name, so the name stands on
+quiet ground and nothing of the world touches it. The
 world is dark while the stage is lit. The count-in waits for the opening on
 the board and the phones alike (`countIn`): no numeral while the name stands,
 then 3, 2, 1 in even steps over what is left of the countdown, and the phone
