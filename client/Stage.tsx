@@ -83,7 +83,7 @@ function header(board: Element, marks: (Element | null)[], at: DOMRect): Box[] {
   return boxes
 }
 
-const QUIET_TREE = '.timeline, .fx-burst, .board__pills, .board__cannons, .board__side'
+const QUIET_TREE = '.timeline, .fx-burst, .board__pills, .board__cannons, .board__side, .board__warm'
 
 function setProp(el: HTMLElement, name: string, value: string) {
   if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value)
@@ -133,6 +133,7 @@ function useAim(rig: RefObject<HTMLElement>) {
       return { l: at('l') || FIXTURE.l, r: at('r') || FIXTURE.r, y: FIXTURE.y }
     }
     const measure = () => {
+      if (frame) cancelAnimationFrame(frame)
       frame = 0
       requestAnimationFrame(() => (painted = true))
       const from = beams().map(turn)
@@ -258,7 +259,7 @@ function useAim(rig: RefObject<HTMLElement>) {
       }
       if (!el.contains(t) && !t.closest(QUIET_TREE)) soon()
     }
-    const marks = new MutationObserver((records) => { if (relevant(records)) soon() })
+    const marks = new MutationObserver((records) => { if (relevant(records)) measure() })
     marks.observe(board, { attributes: true, attributeFilter: ['data-rig-target', 'data-rig-subject', 'data-beams', 'data-light', 'data-cut', ...(reduced() ? ['class'] : [])], childList: true, characterData: true, subtree: true })
     board.addEventListener('transitionend', ended)
     board.addEventListener('animationend', ended)

@@ -397,12 +397,24 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .board__wall {
   position: relative;
   isolation: isolate;
+  will-change: transform;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
   justify-items: center;
   padding: var(--s6);
   text-align: center;
   min-width: 0;
+}
+.board__warm {
+  position: fixed;
+  left: 0;
+  top: 50vh;
+  width: 1px;
+  height: 1px;
+  opacity: 0.001;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
 }
 .board__mid {
   height: calc(var(--t-hero) * 0.86);

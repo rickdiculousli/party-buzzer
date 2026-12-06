@@ -636,11 +636,30 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const reacted = shownPills(reactions, state?.round.questionId, pillNow)
 
   const [audible, setAudible] = useState(!!preview)
+  const [warming, setWarming] = useState(!preview)
   const live = audible && !preview
   const heard = useRef(live)
   heard.current = live
+  useEffect(() => {
+    if (preview) return
+    const fonts = document.fonts
+    if (fonts) {
+      for (const spec of ['800 96px "Big Shoulders"', '700 32px "Big Shoulders"', '400 16px "Plex Mono"', '600 16px "Plex Mono"']) {
+        void fonts.load(spec).catch(() => {})
+      }
+    }
+    let a = 0
+    let b = 0
+    a = requestAnimationFrame(() => {
+      b = requestAnimationFrame(() => setWarming(false))
+    })
+    return () => {
+      cancelAnimationFrame(a)
+      cancelAnimationFrame(b)
+    }
+  }, [preview])
   useEffect(() => (preview ? undefined : onGesture(() => {
-    prime('open', 'leader', 'award', 'penalty', 'time-up', 'podium', 'fanfare')
+    prime('open', 'leader', 'stamp', 'award', 'penalty', 'join', 'climb', 'tick', 'tick-last', 'time-up', 'podium', 'fanfare')
     setAudible(true)
   })), [preview])
 
@@ -1051,6 +1070,14 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
 
         {!w.arrival && !w.title && (
           <Reactions state={state} reacted={reacted} rows={w.timeline ? rowsOf(round.order) : 0} now={pillNow} frozen={!!preview} />
+        )}
+        {warming && (
+          <div class="board__warm" aria-hidden="true">
+            <span class="rig-flash" />
+            <span class="board__hero board__hero--toned"><span class="board__hero-tone" data-text="W">W</span></span>
+            <span class="timeline__pin" />
+            <span class="timeline__name" data-text="W">W</span>
+          </div>
         )}
       </section>
 

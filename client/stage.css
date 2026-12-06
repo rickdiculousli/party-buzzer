@@ -412,4 +412,4 @@
   mask-image: var(--rig-mask);
 }
 .board:not(.board--match) > .rig[data-gather~='l'] .rig__lamp--l,
-.board:not(.board--match) > .rig[data-gather~='r'] .rig__lamp--r { opacity: 0.28; }
+.board:not(.board--match) > .rig[data-gather~='r'] .rig__lamp--r { opacity: 0.28; transition: none; }
