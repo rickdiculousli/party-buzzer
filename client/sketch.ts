@@ -86,11 +86,11 @@ export function sketchCues(prev: SketchView | null, next: SketchView, who: 'boar
   return out
 }
 
-export function stepLine(v: Pick<SketchShared, 'step' | 'drawer' | 'end'>, nameOf: (id: string) => string): string {
+export function stepLine(v: Pick<SketchShared, 'step' | 'drawer' | 'end' | 'correct'>, nameOf: (id: string) => string): string {
   switch (v.step) {
     case 'choosing': return `${nameOf(v.drawer)} is choosing a word`
     case 'drawing': return `${nameOf(v.drawer)} is drawing`
-    case 'reveal': return v.end === 'pass' ? `${nameOf(v.drawer)} passed` : v.end === 'all' ? 'Everyone got it' : "Time's up"
+    case 'reveal': return v.correct.length ? `${v.correct.length} got it` : v.end === 'pass' ? `${nameOf(v.drawer)} passed` : 'Nobody got it'
     case 'over': return 'Match over'
   }
 }

@@ -33,7 +33,7 @@ export function strokePath(points: InkPoint[], width: number, height: number): s
 
 export const freshTouches = (touches: TimedTouch[], now: number) => touches.filter((touch) => now - touch.at <= TOUCH_MS)
 
-type NowFrame = { step: InkStepView; turn: InkTeamName; roster: InkRoster; me: { team: InkTeamName; role: 'writer' | 'guesser' } }
+type NowFrame = { step: InkStepView; turn: InkTeamName; row: number; roster: InkRoster; me: { team: InkTeamName; role: 'writer' | 'guesser' }; ballot?: InkBallotView | null }
 
 export function nowLine(frame: NowFrame, playerId: string, nameOf: (id: string) => string): { mine: boolean; text: string } {
   const s = frame.step
@@ -44,6 +44,10 @@ export function nowLine(frame: NowFrame, playerId: string, nameOf: (id: string) 
   const turnWriter = nameOf(frame.roster[frame.turn].writer)
   const wait = (text: string) => ({ mine: false, text })
   const act = (text: string) => ({ mine: true, text })
+  const ballot = frame.ballot
+  const cast = !!ballot && ('picked' in ballot ? ballot.picked.includes(playerId) : ballot.votes.some((vote) => vote.player === playerId))
+  const tally = guesser && cast ? voteLine(frame, nameOf) : null
+  if (tally && (s.at === 'choose' || s.at === 'offer')) return tally.startsWith('Waiting') ? wait(tally) : act(tally)
   switch (s.at) {
     case 'choosing': {
       const other = frame.me.team === 'sun' ? 'moon' : 'sun'
@@ -52,8 +56,8 @@ export function nowLine(frame: NowFrame, playerId: string, nameOf: (id: string) 
         : wait(`${nameOf(frame.roster.sun.writer)} and ${nameOf(frame.roster.moon.writer)} are picking the secret word.`)
     }
     case 'choose': {
-      const voting = s.options.length > 1 ? `voting: ${voteTitle(s.options).toLowerCase()}` : 'voting to guess'
-      if (guesser) return act(s.options.includes('ask') ? 'Vote: Ask for a clue, or Guess the word.'
+      const voting = s.options.length > 1 ? `voting: ${listOf(s.options, 'disjunction')}` : 'voting to guess'
+      if (guesser) return act(s.options.includes('ask') ? (s.options.includes('redraw') ? 'Vote: Ask for a clue, Guess the word, or Redraw your hand.' : 'Vote: Ask for a clue, or Guess the word.')
         : s.options.includes('redraw') ? 'Too few prompts to ask. Vote: Guess the word, or Redraw your hand.'
         : 'Too few prompts to ask. Vote to guess the word.')
       return wait(ours ? `Your team is ${voting}.` : `${team} is ${voting}.`)
@@ -81,7 +85,7 @@ export function nowLine(frame: NowFrame, playerId: string, nameOf: (id: string) 
       const peeker = frame.roster[s.team].writer
       return peeker === playerId ? act('Add one letter to this clue, then press Done.') : wait(`${nameOf(peeker)} is adding one letter.`)
     }
-    case 'over': return wait(s.winner ? `${TEAM_LABEL[s.winner]} wins` : 'Both teams lose')
+    case 'over': return wait(s.winner ? `${TEAM_LABEL[s.winner]} wins` : 'Nobody found it')
   }
 }
 

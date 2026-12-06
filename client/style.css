@@ -3425,7 +3425,10 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .ink-offer { display: grid; gap: var(--s2); }
 .ink-offer > .ink-card { width: 100%; min-height: 3.5rem; align-content: center; text-align: left; }
 .ink-offer > div.ink-card { min-height: 0; background: none; border: 0; border-left: 2px solid var(--rule); border-radius: 0; }
-.ink-phone__role { display: grid; gap: var(--s2); justify-items: start; }
+.ink-phone__now { display: block; font: 600 var(--t-lg)/1.2 var(--display); color: var(--chalk-rest); text-wrap: pretty; }
+.ink-phone__now.is-mine { font-weight: 800; color: var(--chalk); padding-left: var(--s2); border-left: var(--s1) solid var(--team); }
+.ink-phone__miss { color: var(--chalk); }
+.ink-phone > .ink-phone__secret { margin: 0; justify-items: start; }
 .ink-phone__secret { margin-left: auto; display: inline-grid; justify-items: end; gap: 2px; font: 800 var(--t-lg)/1 var(--display); color: var(--chalk); text-transform: uppercase; letter-spacing: 0.03em; }
 .ink-phone__secret-label { font: 600 var(--t-xs)/1 var(--mono); letter-spacing: var(--track-label); color: var(--dim); }
 .ink-phone__status { margin: 0; color: var(--dim); }
@@ -3812,11 +3815,14 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-card__title { margin: 0; font: 800 var(--t-mega)/0.9 var(--display); color: var(--tungsten); text-transform: uppercase; }
 .sketch-card__title.is-won { color: var(--brass); }
 .sketch-card__title.is-rest { color: color-mix(in srgb, var(--chalk) 60%, var(--stage)); }
-.sketch-card__head { margin: 0; font: 700 var(--t-xl)/1.1 var(--display); }
 .sketch-card__note { margin: 0; max-width: 22rem; color: var(--dim); line-height: 1.4; }
-.sketch-card:has(> .sketch-card__head) { justify-content: flex-end; }
-.sketch-card__head + .sketch-card__note { color: var(--chalk); }
 .sketch-card__word { margin: 0; font: 800 var(--t-xl)/1 var(--display); color: var(--brass); text-transform: uppercase; overflow-wrap: anywhere; }
+.sketch-card__word.is-toned { color: var(--chalk); }
+.sketch-phone__call { font: 700 var(--t-lg)/1.2 var(--display); }
+.sketch-phone__call.is-won { color: var(--brass); }
+.sketch-phone__call.is-none { color: var(--tally); }
+.sketch-phone .title-phone__card { margin-bottom: var(--s1); }
+.sketch-phone > .match-result { flex: 1; }
 .sketch-card .sketch-blanks { gap: var(--s2) 0.36em; font-size: var(--t-mega); }
 .sketch-card .sketch-blanks__word { gap: var(--s1); }
 .sketch-phone__foot { flex: none; display: grid; gap: var(--s2); text-align: center; }
@@ -3825,13 +3831,9 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-phone--tight::after { content: ''; flex: 1; }
 .sketch-phone__foot > .pending { text-align: left; }
 .sketch-phone__step { margin: 0; font: 600 var(--t-lg)/1.2 var(--display); color: var(--dim); }
-.sketch-phone__step.is-head { color: var(--chalk); }
 .sketch-phone__outcome { margin: 0; font: 800 var(--t-xl)/1.1 var(--display); color: var(--chalk); }
 .sketch-phone__outcome.is-paid, .sketch-phone__outcome .is-paid { color: var(--brass); }
 .sketch-phone__outcome.is-paid { font-size: var(--t-mega); }
-.sketch-card__paid { margin: 0; font: 600 var(--t-lg)/1.2 var(--display); color: var(--dim); }
-.sketch-card__paid .readout { font-weight: 700; color: var(--brass); }
-.sketch-phone__night { flex: none; margin: 0; }
 .sketch-right { display: grid; justify-items: center; gap: var(--s1); }
 .sketch-right__points { margin: 0; font: 800 var(--t-hero)/0.9 var(--display); color: var(--brass); }
 .sketch-right__sub { margin: 0; font: 600 var(--t-lg)/1.2 var(--display); color: var(--chalk); }

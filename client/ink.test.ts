@@ -55,7 +55,7 @@ const NAMES: Record<string, string> = { ivy: 'Ivy', bo: 'Bo', cy: 'Cy', lux: 'Lu
 const now = (step: InkStepView, playerId: string, turn: InkTeamName = 'sun') => {
   const team = playerId === 'lux' || playerId === 'rex' ? 'moon' : 'sun'
   const role = playerId === 'ivy' || playerId === 'lux' ? 'writer' : 'guesser'
-  const line = nowLine({ step, turn, roster: ROSTER, me: { team, role } }, playerId, (id) => NAMES[id])
+  const line = nowLine({ step, turn, row: 0, roster: ROSTER, me: { team, role } }, playerId, (id) => NAMES[id])
   return `${line.mine ? 'act' : 'wait'}: ${line.text}`
 }
 
@@ -63,10 +63,10 @@ test('the now card tells each seat whether to act and what to do, on turn and of
   const cases: [InkStepView, string, string][] = [
     [{ at: 'choosing' }, 'ivy', 'act: Agree on the secret word with Lux.'],
     [{ at: 'choosing' }, 'bo', 'wait: Ivy and Lux are picking the secret word.'],
-    [{ at: 'choose', options: ['ask', 'guess', 'redraw'] }, 'bo', 'act: Vote: Ask for a clue, or Guess the word.'],
-    [{ at: 'choose', options: ['ask', 'guess', 'redraw'] }, 'ivy', 'wait: Your team is voting: ask or guess.'],
-    [{ at: 'choose', options: ['ask', 'guess', 'redraw'] }, 'rex', 'wait: Sun is voting: ask or guess.'],
-    [{ at: 'choose', options: ['ask', 'guess', 'redraw'] }, 'lux', 'wait: Sun is voting: ask or guess.'],
+    [{ at: 'choose', options: ['ask', 'guess', 'redraw'] }, 'bo', 'act: Vote: Ask for a clue, Guess the word, or Redraw your hand.'],
+    [{ at: 'choose', options: ['ask', 'guess', 'redraw'] }, 'ivy', 'wait: Your team is voting: ask, guess or redraw.'],
+    [{ at: 'choose', options: ['ask', 'guess', 'redraw'] }, 'rex', 'wait: Sun is voting: ask, guess or redraw.'],
+    [{ at: 'choose', options: ['ask', 'guess', 'redraw'] }, 'lux', 'wait: Sun is voting: ask, guess or redraw.'],
     [{ at: 'choose', options: ['guess', 'redraw'] }, 'bo', 'act: Too few prompts to ask. Vote: Guess the word, or Redraw your hand.'],
     [{ at: 'choose', options: ['guess'] }, 'bo', 'act: Too few prompts to ask. Vote to guess the word.'],
     [{ at: 'choose', options: ['guess'] }, 'rex', 'wait: Sun is voting to guess.'],
@@ -270,4 +270,17 @@ test('two decisions inside one hold each reach the wall, the second after the fi
   assert.equal(heldVote({ miss, decided: second }, 19_900 + MISS_HOLD_MS, queue)?.step, first.step)
   assert.equal(heldVote({ miss, decided: second }, 19_900 + MISS_HOLD_MS + VOTE_HOLD_MS, queue)?.step, second.step)
   assert.equal(queueVote(queue, null, 40_000).length, 0, 'old decisions leave the queue')
+})
+
+test('a guesser who has voted reads the board\'s vote line: who is awaited, then the split and the hold', () => {
+  const step: InkStepView = { at: 'choose', options: ['ask', 'guess'] }
+  const line = (ballot: InkBallotView, playerId = 'bo') => {
+    const said = nowLine({ step, turn: 'sun', row: 0, roster: ROSTER, me: { team: 'sun', role: 'guesser' }, ballot }, playerId, (id) => NAMES[id])
+    return `${said.mine ? 'act' : 'wait'}: ${said.text}`
+  }
+  assert.equal(line({ votes: [{ player: 'bo', choice: 'ask' }], leading: 'ask' }), 'wait: Waiting for Cy.')
+  assert.equal(line({ votes: [{ player: 'bo', choice: 'ask' }], leading: 'ask' }, 'cy'), 'act: Vote: Ask for a clue, or Guess the word.', 'a guesser still to vote is asked to vote')
+  assert.equal(line({ votes: [{ player: 'bo', choice: 'ask' }, { player: 'cy', choice: 'guess' }], leading: 'ask' }), 'act: Split vote: hold to take Ask.')
+  const offer = nowLine({ step: { at: 'offer' }, turn: 'sun', row: 0, roster: ROSTER, me: { team: 'sun', role: 'guesser' }, ballot: { picked: ['bo', 'cy'], same: false } }, 'bo', (id) => NAMES[id])
+  assert.equal(offer.text, 'Different pairs: hold to take the leading pair.')
 })

@@ -1624,17 +1624,23 @@ the match ("Next up") is another layout, with the night's standings beside it
   guess replaces the form with `+points` at hero size in brass, counting up,
   over the place and the time (`RightGuess`); until the turn ends the picture
   stays live above the pips and the room's latest wrong guesses (`MissFeed`).
-- **Word choice.** The heading and the sideways note sit at the foot of the
-  card, next to the three words, and the note is chalk: it warns of a full
+- **Page.** Every screen but the sideways drawer's is a state of the title
+  phone's page, as in the other minigames: the bar, then the title sheet
+  (`TitleSheet`: eyebrow, the game's name, the stakes) whose line says what
+  the board says and what to do now ("Eve is choosing a word", "Eve draws.
+  Type your guess.", "You got it. Wait for the reveal."), then the clock and
+  the card.
+- **Word choice.** The sheet's line is "Choose a word to draw"; the sideways
+  note sits in the card above the three words, in chalk: it warns of a full
   turn of the screen.
-- **Reveal and results.** The reveal's heading is chalk and states the
-  outcome; under the picture this player's own result stands in one line: a
+- **Reveal and results.** The sheet's line is the board's call in its tone:
+  "3 got it" in brass, "Nobody got it" in `--tally`, "Eve passed" in chalk,
+  and the word under the picture is brass only when someone got it, as on
+  the board. Under the picture this player's own result stands in one line: a
   guesser's points and place at title size in brass (`+81 · 2nd`), "Missed
-  this one" dim, or for the drawer "3 of 5 got it" and the payout. The results
-  card gives the place in the match and its points as a plain total, brass
-  for first place and 60% chalk for every other so the points lead, and
-  the dial under it is labelled
-  "The night".
+  this one" dim, "No points this turn" after a pass, or for the drawer
+  "+60 for your drawing". The results are `MatchResult`, as in the other
+  minigames, with "Match over" when nobody scored.
 - Blanks wrap between words, never inside one (`wordSpans`).
 
 ### Title card — `.title-card`, `.title-phone`
@@ -1953,13 +1959,22 @@ names rise one after another (`InkWin`). When the pad fills with no winner the
 word appears at once in chalk under "Nobody found it". The frozen workbench
 mounts the win finished.
 
-**On the phone.** A filled block is a control and a label is an outline:
-"Your move" on the now card is an outlined tag in the team's colour, like the
-role tag beside it, and the letter key ("First letter", "Next letter") has a
-face tinted in the team's colour with a chalk label. Every step opens with the now card (`NowCard`, `.ink-now`):
-the "Your move" tag on a tinted panel with a
-thick team edge, or "Waiting" dim on a hairline panel, then one sentence in
-the display face. `nowLine` is the only source of those sentences. A vote is a
+**On the phone.** The match page is a state of the title phone's page, as
+in the other minigames: the bar with the night's score, then the title sheet
+(`TitleSheet`: eyebrow, the game's name, the line, the stakes, and the
+player's side, "Sun · guesser, with Ada and Cy"), then the step's controls.
+The line is the now sentence in the display face (`.ink-phone__now`): at
+full chalk with a thick team edge when the step waits on this player, at
+60% chalk otherwise. `nowLine` is the only source of those sentences, and
+they say what the board says: a guesser who has voted reads the board's
+vote line ("Waiting for Cy.", "Split vote: hold to take Ask.", "Different
+pairs: hold to take the leading pair."), and a vote lists every option on
+the ballot, Redraw included. A writer's secret word stands under the sheet.
+The sideways writing screen keeps the now card (`NowCard`, `.ink-now`): the
+"Your move" tag in the team's colour or "Waiting", then the sentence, with
+the secret word in the bar. A filled block is a control and a label is an
+outline: the letter key ("First letter", "Next letter") has a face tinted in
+the team's colour with a chalk label. A vote is a
 whole row (`VoteRow`, at least 3.5rem tall): a check slot, the body, and a
 fixed gutter at the right for teammates' pips and touch names, so a touch
 never covers a label and a vote never moves a target; a teammate's touch
@@ -1975,9 +1990,8 @@ drifting thumb does not scroll the page mid-hold. The pad steps aside while
 the team picks a clue to peek. The writer adding a peek letter gets Done only
 once a stroke is added. Stop carries a dim line on why to press early; once
 pressed it stays as a dark red plate with "Stopped" readable at 60% chalk.
-For as long as the last miss shows, it leads the now card at the sentence's
-size with the wrong letter struck in `--tally`, and the sentence under it
-steps down. While a guess is spelled, the strip under the now card carries
+For as long as the last miss shows, it leads the line at full chalk with
+the wrong letter struck in `--tally`. While a guess is spelled, the strip under the line carries
 the blinking cursor after its last letter. Peek eyes on the pads take their
 row number's grey. The over card
 shows the secret word in brass with a brass edge and glow only on the winning
@@ -3878,12 +3892,13 @@ disagree, the code is what gets renamed.
   totals, shown in the plates' slots; the count is the part of a reveal where
   they catch up with the turn; a lead change is a player newly in first place
   at a count.
-- **call / live row / monitor / now card** — in Phantom Ink the call is the
+- **call / live row / monitor / now line** — in Phantom Ink the call is the
   board's headline for the turn (team, action, names); the live row is the
   one being written, spelled or added to; the monitor is the large tube at the
   top of the board that shows it; a set is one team's tube of eight rows. The
-  now card is the phone's first line of every step ("Your move" or "Waiting",
-  then one sentence). The ballot is the vote as the board shows it in the
+  now line is the phone's sentence for the step, under the game's name
+  (on the sideways writing screen, the now card: "Your move" or "Waiting",
+  then the sentence). The ballot is the vote as the board shows it in the
   monitor's place while a team chooses or picks prompts (`InkBallot`, the
   frame's `ballot`); a vote is one guesser's choice in it. A miss is a wrong letter in a guess; the hold is the
   second the board keeps it.
