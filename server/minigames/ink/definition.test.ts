@@ -230,7 +230,7 @@ test('host rows: the side whose turn it is stands first, no row lit, each writer
   w.step = { at: 'choose' }
   w.votes = [{ player: 'm1', choice: 'ask', seq: 1 }]
   assert.deepEqual(look(), [['mw', 'writer'], ['m1', 'voted'], ['sw', 'writer'], ['s1', undefined]])
-  assert.equal(headline(), "Moon's turn · 1 of 1 voted")
+  assert.equal(headline(), "Moon's turn · ask or guess · 1 of 1 voted")
   w.step = { at: 'over', winner: 'sun' }
   assert.deepEqual(look().map(([, word]) => word), ['writer', undefined, 'writer', undefined])
 })
