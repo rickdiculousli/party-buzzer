@@ -63,20 +63,26 @@ function Crank({ label, viewRotation, onAim }: { label: string; viewRotation: Ta
   )
 }
 
-function HoldButton({ class: className, onHold, children }: {
+function HoldButton({ class: className, held = false, onHold, children }: {
   class: string
+  held?: boolean
   onHold: (down: boolean) => void
   children: ComponentChildren
 }) {
+  const [down, setDown] = useState(held)
+  const hold = (on: boolean) => {
+    setDown(on)
+    onHold(on)
+  }
   return (
     <button
-      class={className}
+      class={down ? `${className} is-held` : className}
       onPointerDown={(event) => {
         ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
-        onHold(true)
+        hold(true)
       }}
-      onPointerUp={() => onHold(false)}
-      onPointerCancel={() => onHold(false)}
+      onPointerUp={() => hold(false)}
+      onPointerCancel={() => hold(false)}
       onContextMenu={(event) => event.preventDefault()}
     >
       {children}
@@ -84,24 +90,25 @@ function HoldButton({ class: className, onHold, children }: {
   )
 }
 
-function WeaponButton({ name, weapon, now, onHold }: {
+function WeaponButton({ name, weapon, now, held, onHold }: {
   name: string
   weapon: TankFrameWeapon | undefined
   now: number
+  held?: boolean
   onHold: (down: boolean) => void
 }) {
   const progress = weapon ? reloadProgress(weapon, now) : 1
   const empty = !weapon || weapon.clip === 0
   return (
-    <HoldButton class={empty ? 'tank-btn is-empty' : 'tank-btn'} onHold={onHold}>
-      {progress < 1 && <span class="tank-btn__reload" style={{ width: `${progress * 100}%` }} />}
+    <HoldButton class={empty ? 'tank-btn is-empty' : 'tank-btn'} held={held} onHold={onHold}>
+      {progress < 1 && <span class="tank-btn__reload" aria-hidden="true" style={{ width: `${progress * 100}%` }} />}
       <span class="tank-btn__text">{name}</span>
       <span class="tank-btn__text">{weapon ? `${weapon.clip}/${weapon.size}` : '–'}</span>
     </HoldButton>
   )
 }
 
-export function TankPlayer({ state, playerId, connected, frame, now, send }: MinigamePlayerProps) {
+export function TankPlayer({ state, playerId, connected, frame, now, send, pressed }: MinigamePlayerProps) {
   const session = state.minigame!
   const mine = frame?.matchId === session.matchId && frame.role === 'player' && frame.id === 'tank' ? frame : null
   const crew = session.crews?.find((c) => c.driver === playerId || c.gunner === playerId)
@@ -183,7 +190,7 @@ export function TankPlayer({ state, playerId, connected, frame, now, send }: Min
                 ? <div class="tank-turret-lock"><strong>Turret forward</strong><span>Aim by steering the hull</span></div>
                 : <Crank label="Point where you want to fire" viewRotation={viewRotation} onAim={(angle) => input({ kind: 'turretAim', angle })} />}
               <div class="tank-buttons">
-                <WeaponButton name="Gun" weapon={mine?.tank.gun} now={now()} onHold={(down) => trigger('gun', down)} />
+                <WeaponButton name="Gun" weapon={mine?.tank.gun} now={now()} held={pressed} onHold={(down) => trigger('gun', down)} />
                 <WeaponButton name="Cannon" weapon={mine?.tank.cannon} now={now()} onHold={(down) => trigger('cannon', down)} />
               </div>
             </section>

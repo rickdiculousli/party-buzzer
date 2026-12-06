@@ -93,9 +93,9 @@ body {
 .tank-turret-lock span { color: var(--dim); font-size: var(--t-sm); }
 .tank-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
 .tank-btn { position: relative; overflow: hidden; min-height: 6rem; display: grid; place-content: center; gap: var(--s2); border: 0; border-radius: 1rem; background: var(--tungsten); color: var(--stage); font: 600 var(--t-lg)/1 var(--mono); touch-action: none; }
-.tank-btn:active { filter: brightness(1.2); }
-.tank-btn.is-empty { background: #77736d; color: #c8c3ba; }
-.tank-btn__reload { position: absolute; inset: 0 auto 0 0; background: #c8c3ba; opacity: .35; }
+.tank-btn.is-held { filter: brightness(1.2); }
+.tank-btn.is-empty { background: var(--graphite); color: var(--chalk); }
+.tank-btn__reload { position: absolute; inset: 0 auto 0 0; background: var(--tungsten); opacity: .45; }
 .tank-btn__text { position: relative; }
 .tank-orientation-hint { color: var(--tungsten); }
 .tank-phone--rotate-cw, .tank-phone--rotate-ccw { position: fixed; top: 50%; left: 50%; width: 100dvh; height: 100dvw; }

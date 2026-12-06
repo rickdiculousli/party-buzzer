@@ -618,7 +618,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
     session.endsAt = session.startsAt + session.options.durationSec * 1000
     return session
   }
-  const tankPlay = (id: string, label: string, leftMs: number) => {
+  type Gunner = { arm: (tank: TankWorld['tanks'][number], nowMs: number) => void; pressed?: boolean }
+  const tankPlay = (id: string, label: string, leftMs: number, gunner?: Gunner) => {
     const state = matchState('tank', 'playing')
     const session = tankSession(state, 'playing', leftMs)
     const world = tankWorld(NOW - session.startsAt!)
@@ -640,7 +641,12 @@ export function makeReviewScenarios(): ReviewScenario[] {
     const shot = (n: number, weapon: 'gun' | 'cannon', x: number, y: number) =>
       ({ id: `shot-${n}`, tankId: weapon === 'gun' ? 'crew-4' : 'crew-0', weapon, position: { x, y }, velocity: { x: 0, y: 0 }, bornAtMs: world.nowMs })
     world.projectiles = [shot(1, 'cannon', 790, 360), shot(2, 'cannon', 1240, 420), shot(3, 'gun', 330, 712), shot(4, 'gun', 362, 694), shot(5, 'gun', 394, 676)]
-    return { ...build(id, label, state, at()), phones: [], boardFrame: tankFrame(world, session.matchId) }
+    if (!gunner) return { ...build(id, label, state, at()), phones: [], boardFrame: tankFrame(world, session.matchId) }
+    gunner.arm(world.tanks.find((t) => t.crew.gunner === 'bo')!, world.nowMs)
+    const clock = (ms: number) => NOW + ms - world.nowMs
+    const frame = { id: 'tank', matchId: session.matchId, tick: world.tick, serverTime: NOW, role: 'player', ...tank.playerFrame(world, 'bo', clock) } as MinigameFrame
+    const scenario = withPhones(build(id, label, state, at()), { bo: 'Bo, gunner' }, { bo: frame })
+    return { ...scenario, phones: scenario.phones.map((phone) => ({ ...phone, pressed: !!gunner.pressed })), boardFrame: tankFrame(world, session.matchId) }
   }
   const tankCount = () => {
     const state = matchState('tank', 'ready')
@@ -700,6 +706,9 @@ export function makeReviewScenarios(): ReviewScenario[] {
         tankPlay('tank-play', 'Tank mid-match, four crews and a solo tank', 26_000),
         tankPlay('tank-last5', 'Tank mid-match, five seconds left', 5_000),
         tankPlay('tank-time', 'Tank time up, two shells still in the air', -150),
+        tankPlay('tank-gunner-held', 'Tank gunner holding the gun down, 13 of 20 left', 26_000, { arm: (t) => { t.gunHeld = true; t.gunClip = 13 }, pressed: true }),
+        tankPlay('tank-gunner-empty', 'Tank gunner still holding an empty gun as it starts to reload, cannon spent', 26_000, { arm: (t, ms) => { Object.assign(t, { gunHeld: true, gunClip: 0, gunReloadUntilMs: ms + 2_000, cannonClip: 0, cannonReloadUntilMs: ms + 3_900 }) }, pressed: true }),
+        tankPlay('tank-gunner-reloading', 'Tank gunner reloading, the gun most of the way back and the cannon a quarter', 26_000, { arm: (t, ms) => { Object.assign(t, { gunClip: 0, gunReloadUntilMs: ms + 600, cannonClip: 0, cannonReloadUntilMs: ms + 3_000 }) } }),
         tankCount(),
         tankResults('tank-results', 'Tank results, five crews', [450, 300, 300, 150, 0], { ada: 'Ada, winner', hana: 'Hana, fourth', ivo: 'Ivo, solo, no points' }),
         tankResults('tank-results-draw', 'Tank results, two crews share first', [450, 450, 300, 150, 0], { ada: 'Ada, sharing first', cy: 'Cy, sharing first' }),

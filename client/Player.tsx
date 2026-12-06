@@ -263,7 +263,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   if (state?.minigame && state.minigame.phase !== 'ready') {
     const Surface = MINIGAMES[state.minigame.id].player
     return <Handover side="match" id={state.minigame.matchId} phone still={!!preview}><LinkContext.Provider value={link}>
-      <Surface key={state.minigame.matchId} state={state} playerId={playerId} connected={connected} frame={minigameFrame} now={now} send={send} ack={minigameAck} touches={minigameTouches} />
+      <Surface key={state.minigame.matchId} state={state} playerId={playerId} connected={connected} frame={minigameFrame} now={now} send={send} ack={minigameAck} touches={minigameTouches} pressed={preview?.pressed} />
     </LinkContext.Provider></Handover>
   }
 
