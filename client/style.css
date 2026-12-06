@@ -497,17 +497,18 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .board__finale-score { top: calc(100% + var(--s3)); font-size: var(--t-xl); font-weight: 600; color: var(--chalk); }
 
 .board__finale-stack { position: relative; display: flex; flex-direction: column; align-items: center; }
+.board__finale-label { margin: 0 0 calc(var(--t-chip-board) * 0.3); font-family: var(--mono); font-size: min(calc(var(--t-chip-board) * 1.3), 3.4vh); font-weight: 600; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--brass-lit); }
 .board__finale { max-width: var(--wall-w); font-size: calc(var(--t-hero) / max(1, var(--tie, 1) * 0.5)); }
 .board__recap {
   position: absolute;
-  top: calc(100% + var(--s5));
+  top: calc(100% + var(--s7));
   left: 50%;
   translate: -50% 0;
   width: max-content;
   max-width: 90vw;
   text-align: center;
 }
-.board__recap-card { display: grid; gap: var(--s2); justify-items: center; }
+.board__recap-card { display: grid; gap: var(--s1); justify-items: center; }
 .board__recap-card p { margin: 0; }
 .board__recap-title {
   font-size: var(--t-lg);

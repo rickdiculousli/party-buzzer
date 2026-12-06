@@ -120,6 +120,7 @@ function FinaleShow({ names, cards, settled }: { names: string[]; cards: RecapCa
   }, [])
   return (
     <div class="board__finale-stack">
+      <p class="board__finale-label">{names.length > 1 ? 'Winners of the night' : 'Winner of the night'}</p>
       <p ref={name} class={`board__hero board__finale fx-anchor${settled ? ' is-settled' : ''}`} data-review-id="board:finale" data-rig-target style={{ '--tie': names.length }}>
         <Letters text={names.join(' & ')} class="fx-rainbow" />
         {!settled && <Burst kind="confetti" from="top" />}
