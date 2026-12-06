@@ -164,6 +164,9 @@ export function winLine(points: number[]): string | null {
   return second === undefined ? 'Wins Sketch' : `Wins Sketch by ${first - second}`
 }
 
+export const inkShift = (ink: { left: number; right: number; width: number }, size: number, track: number): number =>
+  Math.round(((ink.width - ink.right + ink.left) / (2 * size) - track / 2) * 1000) / 1000
+
 const NAMED_UP_TO = 4
 const NAMED_CHARS = 24
 

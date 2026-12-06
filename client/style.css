@@ -3658,7 +3658,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-win { position: absolute; inset: 0; container-type: size; display: grid; grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); justify-items: center; text-align: center; pointer-events: none; }
 .sketch-win > :is(.sketch-win__name, .board__idle) { grid-row: 2; }
 .sketch-win > .sketch-win__name { --fit: min(var(--t-hero) * 2, (100cqw - 2 * var(--s6)) / (var(--chars) * 0.52 + 0.3)); padding-inline-end: calc(-1 * var(--track-hero)); line-height: 1; text-wrap: balance; font-size: var(--fit); color: var(--brass-lit); --fx-color: var(--brass-lit); text-shadow: 0 0 0.16em color-mix(in oklab, currentColor 30%, transparent); }
-.sketch-win__name > span { display: block; }
+.sketch-win__name > span { display: block; translate: var(--ink-x, 0); }
 .sketch-win > .sketch-win__name:has(> span + span) { font-size: min(var(--fit), (100cqh - 2 * (var(--s6) + 8rem + var(--s5))) / var(--lines)); }
 .sketch-win > .board__award { grid-row: 3; align-self: start; margin-top: calc(var(--t-xl) * 1.1); animation-delay: var(--slam-dur); animation-fill-mode: backwards; white-space: nowrap; }
 .sketch-win > .board__idle { color: var(--chalk); font-weight: 600; white-space: nowrap; }
@@ -3675,14 +3675,16 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-column > .sketch-chat:last-child { grid-column: 1 / -1; }
 .sketch-column > .board__qr { grid-column: 2; grid-row: 2; align-self: end; margin: 0; }
 .sketch-wait { animation: fx-fade var(--base) var(--ease) calc(var(--base) * 2) backwards; grid-column: 3; justify-self: end; margin: 0; display: flex; align-items: baseline; gap: var(--s2); font: 600 var(--t-xl)/1 var(--display); color: color-mix(in srgb, var(--chalk) 60%, var(--stage)); white-space: nowrap; }
-.sketch-wait__n { min-width: 2ch; text-align: left; font: 800 var(--head-h)/1 var(--display); color: color-mix(in srgb, var(--cyan) 50%, var(--stage)); }
+.sketch-wait__n { min-width: 2ch; text-align: right; font: 800 var(--head-h)/1 var(--display); color: color-mix(in srgb, var(--cyan) 50%, var(--stage)); }
 .sketch-frame:not(.is-won, .is-none, .is-pass) .sketch-got:not(.sketch-tally) { animation: fx-fade var(--base) var(--ease) backwards; }
 .sketch-tally .sketch-plate { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "place name pts"; background: var(--panel); box-shadow: inset 0 0 0 1px var(--rule); }
 .sketch-tally .sketch-plate { position: relative; isolation: isolate; }
 .sketch-tally .sketch-plate::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in oklab, var(--brass) 16%, var(--raise)); box-shadow: inset 0 0 0 2px var(--brass); opacity: 0; transition: opacity var(--base) var(--ease) calc(var(--base) * 2); }
 .sketch-tally .sketch-plate > * { opacity: 0.6; transition: opacity var(--base) var(--ease) calc(var(--base) * 2), color var(--base) var(--ease) calc(var(--base) * 2); }
 .sketch-tally .sketch-plate > .sketch-plate__name { opacity: 0.8; }
-.sketch-tally :is(.sketch-plate__pts, .sketch-plate__place) { color: var(--chalk); }
+.sketch-tally :is(.sketch-plate__pts, .sketch-plate__place) { color: color-mix(in srgb, var(--chalk) 55%, var(--panel)); }
+.sketch-tally .sketch-plate > .sketch-plate__place { width: 2.2em; min-width: 0; overflow: hidden; transition: opacity var(--base) var(--ease) calc(var(--base) * 2), color var(--base) var(--ease) calc(var(--base) * 2), width var(--base) var(--ease), margin var(--base) var(--ease); }
+.sketch-tally.is-unplaced .sketch-plate > .sketch-plate__place { width: 0; margin-inline-end: calc(-0.45em / 0.55); }
 .sketch-tally .sketch-plate.is-lit { --fx-dur: 600ms; animation-delay: var(--rank-slide-dur); }
 .sketch-tally .sketch-plate.is-lit::before, .sketch-tally .sketch-plate.is-lit > * { opacity: 1; transition-delay: var(--rank-slide-dur); }
 .sketch-tally .sketch-plate.is-lit .sketch-plate__pts { color: var(--brass-lit); }
@@ -3749,6 +3751,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-plate.is-drawer .sketch-plate__ms { font: 600 0.5em/1 var(--display); color: var(--dim); text-transform: uppercase; letter-spacing: var(--track-label); }
 @media (prefers-reduced-motion: reduce) {
   .sketch-plate, .sketch-got__list { transition: none; }
+  .sketch-tally .sketch-plate > .sketch-plate__place { transition-property: opacity, color; }
   .sketch-frame .sketch-tally .sketch-plate.is-lit, .sketch-frame .sketch-tally .sketch-plate.is-lit::before, .sketch-frame .sketch-tally .sketch-plate.is-lit > * { transition-delay: 0s; animation-delay: 0s; }
 }
 

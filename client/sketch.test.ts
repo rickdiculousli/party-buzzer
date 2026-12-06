@@ -2,7 +2,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { REVEAL_TICKS, STEP_MS } from '../server/minigames/sketch/world.ts'
-import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtTime, justPicked, leadChange, PICK_HOLD_MS, leaders, plateStep, pushChat, REVEAL_MS, revealBeat, turnBefore, winLine, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
+import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlideMs, chatStarts, fmtTime, justPicked, leadChange, PICK_HOLD_MS, leaders, plateStep, pushChat, REVEAL_MS, revealBeat, turnBefore, winLine, inkShift, wordSpans, whoLine, wipeCut, type ChatLine, ordinal, sketchCues, type SketchView } from './sketch.ts'
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
@@ -287,3 +287,10 @@ test('the chat moves like a train through random bursts: lines never touch, new 
   assert.ok(checks > 10_000)
 })
 
+
+test('a winning name moves so its ink, not its advance box, sits on the axis', () => {
+  assert.equal(inkShift({ left: 0, right: 100, width: 100 }, 100, 0), 0, 'ink that fills its box stays put')
+  assert.equal(inkShift({ left: -4, right: 100, width: 100 }, 100, 0), -0.02, 'ink that starts inside its box moves left by half the gap')
+  assert.equal(inkShift({ left: 0, right: 90, width: 100 }, 100, 0), 0.05, 'ink that stops short of its box moves right')
+  assert.equal(inkShift({ left: 0, right: 100, width: 100 }, 100, -0.01), 0.005, 'the padding that balances negative tracking is half undone')
+})

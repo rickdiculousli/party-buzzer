@@ -1,9 +1,9 @@
 import type { ComponentChildren } from 'preact'
 import type { MinigameBoardProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
-import { useRef } from 'preact/hooks'
+import { useLayoutEffect, useRef } from 'preact/hooks'
 import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchPoints, SketchStandings, useSketchCues, useSketchStrokes, type SketchRow } from './SketchParts.tsx'
-import { SKETCH_RULES, justPicked, leadChange, leaders, revealBeat, revealTone, secondsLeft, turnBefore, winLine } from './sketch.ts'
+import { SKETCH_RULES, inkShift, justPicked, leadChange, leaders, revealBeat, revealTone, secondsLeft, turnBefore, winLine } from './sketch.ts'
 import { JoinCode } from './JoinCode.tsx'
 import { colorForPlayer, playerName, setlistPosition, standings } from './ui.ts'
 
@@ -38,6 +38,31 @@ function Wall({ chips, mood, left, tint, head, easel, chat, call, join, children
   </main>
 }
 
+function WinName({ rows }: { rows: SketchRow[] }) {
+  const ref = useRef<HTMLParagraphElement>(null)
+  const names = rows.map((r) => r.label).join('\n')
+  useLayoutEffect(() => {
+    const centre = () => {
+      const ctx = document.createElement('canvas').getContext('2d')
+      if (!ctx || !ref.current) return
+      for (const span of ref.current.children as HTMLCollectionOf<HTMLElement>) {
+        const css = getComputedStyle(span)
+        const size = parseFloat(css.fontSize)
+        ctx.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`
+        ctx.letterSpacing = css.letterSpacing
+        const text = css.textTransform === 'uppercase' ? (span.textContent ?? '').toUpperCase() : span.textContent ?? ''
+        const m = ctx.measureText(text)
+        span.style.setProperty('--ink-x', `${inkShift({ left: m.actualBoundingBoxLeft, right: m.actualBoundingBoxRight, width: m.width }, size, (parseFloat(css.letterSpacing) || 0) / size)}em`)
+      }
+    }
+    centre()
+    document.fonts.ready.then(centre)
+  }, [names])
+  return <p ref={ref} class="board__hero is-awarded sketch-win__name" style={{ '--chars': Math.max(...rows.map((r) => [...r.label].length)), '--lines': rows.length }} data-handover-headline>
+    {rows.map((r) => <span key={r.key}>{r.label}</span>)}
+  </p>
+}
+
 export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   const session = state.minigame!
   const sketch = matchFrame(frame, 'sketch', 'board', session.matchId)
@@ -60,9 +85,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
     const winners = rowsOf(totals).filter((r) => top.includes(r.key))
     return <Wall chips={[place]} mood="is-win" join={join} easel={<><SketchInk strokes={[]} live={null} /></>} call={<div class="sketch-win">
       {stamp
-        ? <p key="winner" class="board__hero is-awarded sketch-win__name" style={{ '--chars': Math.max(...winners.map((r) => [...r.label].length)), '--lines': winners.length }} data-handover-headline>
-          {winners.map((r) => <span key={r.key}>{r.label}</span>)}
-        </p>
+        ? <WinName key="winner" rows={winners} />
         : <p class="board__idle" data-handover-headline>Match over</p>}
       {stamp && <p class="board__award">{stamp}</p>}
     </div>}>

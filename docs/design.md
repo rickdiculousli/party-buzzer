@@ -1465,9 +1465,9 @@ the match ("Next up") is another layout, with the night's standings beside it
   the drawer's name is chalked on it in the drawer's colour
   (`.sketch-easel__who`, entering with `fx-rise`). The head row's left slot is
   empty. In the clock's place stand "Choosing a word" at 60% chalk and the
-  count as the numeral in half-strength cyan (`.sketch-wait`), close to its
-  label and left-aligned in a two-digit box, so the label holds still as the
-  count drops to one digit. The column
+  count as the numeral in half-strength cyan (`.sketch-wait`), right-aligned in
+  a two-digit box, so the numeral ends where the drawing clock will stand and
+  the label holds still as the count drops to one digit. The column
   holds the Sketch points at rest. At the cut from a reveal the canvas
   changes first: the drawing and its band are wiped in one cut and the name
   rises on the empty canvas. "Choosing a word" and a lit leader's row coming
@@ -1533,9 +1533,12 @@ the match ("Next up") is another layout, with the night's standings beside it
 - **Sketch points** (`SketchPoints`, `.sketch-tally`). The match's totals
   stand in the got-it plates' slots and sizes (`plateStep` by row count) as
   quiet rows: `--panel` ground, a hairline edge, the name at 80% so every
-  identity colour still reads, the place and the chalk total at 60%.
+  identity colour still reads, the place and the total in chalk dimmed so they
+  stand below the darkest identity colour, so the names lead each row.
   The first three places are marked once any score is above 0, tied scores
-  share one (`placed`), and the densest step drops the places. The column's
+  share one (`placed`), and the densest step drops the places. While no row
+  has a place (every score 0) the place column closes, and it opens with the
+  first places once the rows have slid (`.is-unplaced`). The column's
   row gap never falls under `--s4`, and on a board up to 640 px tall the
   densest slots shrink a little, so twelve rows stand clear of the join code. A total never
   wears a plus sign (section 1, "Every act runs in four beats").
@@ -1572,7 +1575,9 @@ the match ("Next up") is another layout, with the night's standings beside it
   beat that follows carries the standings. The join code stays in its corner
   at its usual 45%. The call reads name first: the winner's name stands on
   the wall's centre line (the middle of the screen, where the night's scores
-  beat rises next) in `--brass-lit`, at the smaller of twice `--t-hero` and
+  beat rises next) in `--brass-lit`, centred by its ink rather than its letter boxes (a name
+  like "CY" whose first letter carries more side space is moved by half the
+  difference, `inkShift`), at the smaller of twice `--t-hero` and
   what fits the wall's width less `--s6` each side, landing with the hero
   slam the reveal word uses, so a long name stands much smaller than a short
   one. Its line lands under it a beat later, on the same axis, at the
