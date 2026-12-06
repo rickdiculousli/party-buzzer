@@ -21,6 +21,8 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
   const [into] = useState(countInto(since, scores.lead))
   const rose = useRef(step === 'rows').current
   const lead = reduced() ? 0 : scores.lead
+  const held = useHeld(rose && !still && lead > late)
+  const risen = useAfter(lead - late, rose)
   const list = useRef<HTMLOListElement>(null)
   const loud = useRef(sound)
   loud.current = sound
@@ -56,6 +58,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
       data-step={step}
       style={{ '--per': per }}
     >
+      {held && !risen && <span class="beat__held" data-rig-target style={{ left: `${held.x}px`, top: `${held.y}px`, width: `${held.width}px`, height: `${held.height}px` }} />}
       <p class="beat__title">{scores.title}</p>
       <div class="beat__call" data-review-id="board:beat-call">
         {called && (
@@ -91,6 +94,14 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
       </ol>
     </div>
   )
+}
+
+function useHeld(on: boolean): DOMRect | null {
+  const [box, setBox] = useState<DOMRect | null>(null)
+  useEffect(() => {
+    if (on) setBox(document.querySelector('[data-handover-held]')?.getBoundingClientRect() ?? null)
+  }, [])
+  return box
 }
 
 export function useAfter(ms: number, on: boolean, cut = true): boolean {

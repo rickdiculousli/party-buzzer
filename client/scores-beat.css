@@ -23,6 +23,8 @@
 .beat.is-wide { width: min(100%, calc(var(--beat-row) * 28)); }
 .beat.is-wide { --beat-row: clamp(1rem, min(3.4vw, (100dvh - 2 * var(--s6) - var(--beat-call-h) - 7rem) / var(--per, 6) / 1.62), 4.5rem); }
 
+.beat__held { position: fixed; pointer-events: none; }
+
 .beat__title {
   margin: 0;
   font-size: var(--t-chip-board);
