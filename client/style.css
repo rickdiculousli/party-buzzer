@@ -3690,7 +3690,9 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-tally .sketch-plate > .sketch-plate__name { opacity: 0.8; }
 .sketch-tally :is(.sketch-plate__pts, .sketch-plate__place) { color: color-mix(in srgb, var(--chalk) 55%, var(--panel)); }
 .sketch-tally .sketch-plate > .sketch-plate__place { width: 2.2em; min-width: 0; overflow: hidden; transition: opacity var(--base) var(--ease) calc(var(--base) * 2), color var(--base) var(--ease) calc(var(--base) * 2), width var(--base) var(--ease), margin var(--base) var(--ease); }
-.sketch-tally.is-unplaced .sketch-plate > .sketch-plate__place { width: 0; margin-inline-end: calc(-0.45em / 0.55); }
+.sketch-tally .sketch-plate > .sketch-plate__name { transition: opacity var(--base) var(--ease) calc(var(--base) * 2), color var(--base) var(--ease) calc(var(--base) * 2), margin var(--base) var(--ease); }
+.sketch-tally.is-unplaced .sketch-plate > .sketch-plate__place { width: 0; }
+.sketch-tally.is-unplaced .sketch-plate > .sketch-plate__name { margin-inline-start: -0.45em; }
 .sketch-tally .sketch-plate.is-lit { --fx-dur: 600ms; animation-delay: var(--rank-slide-dur); }
 .sketch-tally .sketch-plate.is-lit::before, .sketch-tally .sketch-plate.is-lit > * { opacity: 1; transition-delay: var(--rank-slide-dur); }
 .sketch-tally .sketch-plate.is-lit .sketch-plate__pts { color: var(--brass-lit); }
@@ -3757,7 +3759,7 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 .sketch-plate.is-drawer .sketch-plate__ms { font: 600 0.5em/1 var(--display); color: var(--dim); text-transform: uppercase; letter-spacing: var(--track-label); }
 @media (prefers-reduced-motion: reduce) {
   .sketch-plate, .sketch-got__list { transition: none; }
-  .sketch-tally .sketch-plate > .sketch-plate__place { transition-property: opacity, color; }
+  .sketch-tally .sketch-plate > :is(.sketch-plate__place, .sketch-plate__name) { transition-property: opacity, color; }
   .sketch-frame .sketch-tally .sketch-plate.is-lit, .sketch-frame .sketch-tally .sketch-plate.is-lit::before, .sketch-frame .sketch-tally .sketch-plate.is-lit > * { transition-delay: 0s; animation-delay: 0s; }
 }
 
