@@ -2436,8 +2436,8 @@ tall at the exact centre whatever mounts above or below, and each outer band
 grows away from it. The band above holds three lanes (what was said, the
 stamp, the answer), each held open while another is up, so one arriving never
 pushes another along. Who is out is status and stands with the stake, top
-right: one chalk line in the strip line's type under the stakes chip ("Ada
-out", "Red, Blue out", `Wall.out`), so a rebound's lockouts never move the
+right: one line in the strip line's type under the stakes chip, at the chip's
+step-down (opacity 0.8), not full chalk ("Ada out", "Red, Blue out", `Wall.out`), so a rebound's lockouts never move the
 timeline and leave the foot to reactions. It goes with the stake at the call,
 and a duel never shows it, since its pair or its strip's cast marks who is out.
 
@@ -3133,9 +3133,9 @@ it belongs to; it never enters the middle band and never covers the hero. It
 waits for a choice or closest reveal to finish playing, as the standings do. The
 lead is a standings fact, so its call lives on the rail, not the stage
 (`Wall.newTop`): when the sole top above zero changes hands, whatever moved
-it, a miss below included, the brass moves to the new top row and a small
-brass tag "New leader" (`.row__tag`) stamps onto that row's top-left corner,
-over its border, once the row has finished its climb. It stays for the
+it, a miss below included, the brass moves to the new top row and a brass
+tag "New leader" (`.row__tag`, at the rank's size) stamps onto that row's
+top-left corner, standing mostly above its top border, once the row has finished its climb. It stays for the
 question or match, as a milestone does, then fades. It is not called again
 while that player keeps the lead, and with nobody above zero there is no
 leader, no tag and no brass, as the standings place nobody.

@@ -54,7 +54,7 @@ function Wall({ light, chip, beams, bill, above, mid, stakes, milestone, dead, l
   )
 }
 
-const DUEL: BillData = { title: 'Duel', stake: '400 pts', cast: [who('rick'), who('ada')], line: 'Rick and Ada only' }
+const DUEL: BillData = { title: 'Duel', stake: '400 pts', cast: [who('rick'), who('ada')], line: 'Only they may buzz' }
 const POKER: BillData = { title: 'Poker', stake: 'Winner takes the pot', cast: [who('rick'), who('ada'), { ...who('sam'), out: true }, who('bo')] }
 const REST = ['Mercury: Sam, Bo', 'Neptune: Cy', 'No pick: Dee, Evelyn']
 const JUPITER = { text: 'Jupiter', tag: 'B' }
