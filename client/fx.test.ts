@@ -177,7 +177,7 @@ test('sparks fly every way from the name, in warm tones or its player colour', (
   for (const p of ps) assert.match(p.color, /^var\(--(hot|tungsten|id, var\(--tungsten\))\)$/)
 })
 
-test('climbStack draws the row that climbs furthest over every row it passes', () => {
-  const stack = climbStack(new Map([['ada', 120], ['cy', 40], ['rick', -80], ['bo', -80]]))
-  assert.deepEqual([...stack], [['cy', 1], ['ada', 2]])
+test('climbStack draws climbers by where they land, the row landing highest over every other', () => {
+  const stack = climbStack(new Map([['ada', 1], ['cy', 2], ['rick', -1], ['bo', -2]]), ['ada', 'cy', 'rick', 'bo', 'nia'])
+  assert.deepEqual([...stack], [['ada', 2], ['cy', 1]])
 })

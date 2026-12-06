@@ -167,13 +167,14 @@ export function useFlip(list: RefObject<HTMLElement>, onClimb?: () => void) {
     const ranked = keyed.map((r) => r.dataset.key!)
     const scored = new Map(rows.filter((r) => r.dataset.key && r.dataset.score).map((r) => [r.dataset.key!, Number(r.dataset.score)]))
     const rose = (key: string) => !scored.has(key) || scored.get(key)! > (scores.current.get(key) ?? Infinity)
-    const moved = climbed.current ? rankMoves(order.current, ranked) : new Map<string, number>()
+    const ranks = rankMoves(order.current, ranked)
+    const moved = climbed.current ? ranks : new Map<string, number>()
     const gains = new Map([...moved].filter(([key, n]) => n > 0 && rose(key)))
     order.current = ranked
     scores.current = scored
     if (gains.size) climbed.current?.()
     if (reduced()) return
-    const stack = climbStack(moves)
+    const stack = climbStack(ranks, ranked)
     for (const r of rows) {
       const dy = moves.get(r.dataset.key ?? '') ?? 0
       const dx = slides.get(r.dataset.key ?? '') ?? 0
@@ -188,7 +189,7 @@ export function useFlip(list: RefObject<HTMLElement>, onClimb?: () => void) {
       r.style.transition = 'translate var(--rank-slide-dur) var(--rate-even)'
       r.style.translate = ''
       if (gain > 0) r.dataset.climb = String(gain)
-      if (dy < 0) r.dataset.sink = ''
+      if ((ranks.get(r.dataset.key ?? '') ?? 0) < 0) r.dataset.sink = ''
     }
   })
 }
