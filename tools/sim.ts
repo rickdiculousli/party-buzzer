@@ -6,7 +6,7 @@ import type { State } from '../shared/protocol.ts'
 const argv = process.argv.slice(2)
 const gi = argv.indexOf('--game')
 const GAME = gi >= 0 ? argv[gi + 1] : process.env.GAME
-const positional = argv.filter((a, i) => a !== '--game' && i !== gi + 1)
+const positional = argv.filter((_, i) => gi < 0 || (i !== gi && i !== gi + 1))
 const [argRounds, argPace, argUrl] = positional
 const ROUNDS = Number(argRounds ?? process.env.ROUNDS ?? Infinity)
 const PACE = Number(argPace ?? process.env.PACE ?? 1)
