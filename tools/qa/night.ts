@@ -19,9 +19,10 @@ const only = flag('only')?.split(',')
 const out = resolve(flag('out') ?? join(ROOT, '.qa', 'night'))
 const [boardW, boardH] = (flag('board') ?? '1920x1080').split('x').map(Number)
 const [phoneW, phoneH] = (flag('phone') ?? '390x844').split('x').map(Number)
+const reducedMotion = args.includes('--reduce') ? 'reduce' as const : 'no-preference' as const
 
 if (args.includes('--help')) {
-  console.log('usage: node tools/qa/night.ts [--out dir] [--only manual,auto,doors,handover] [--board 1920x1080] [--phone 390x844] [--no-build]')
+  console.log('usage: node tools/qa/night.ts [--out dir] [--only manual,auto,doors,handover] [--board 1920x1080] [--phone 390x844] [--reduce] [--no-build]')
   process.exit(0)
 }
 
@@ -56,7 +57,7 @@ let n = 0
 type Phone = { name: string; page: Page; cut: () => void; restore: () => Promise<void> }
 
 try {
-  const board = await (await browser.newContext({ viewport: { width: boardW, height: boardH } })).newPage()
+  const board = await (await browser.newContext({ viewport: { width: boardW, height: boardH }, reducedMotion })).newPage()
   const desk = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage()
   const watch = (name: string, page: Page) => {
     page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
@@ -67,7 +68,7 @@ try {
 
   const host = await connect(url, 'host')
   const openPhone = async (name: string): Promise<Phone> => {
-    const ctx = await browser.newContext({ viewport: { width: phoneW, height: phoneH }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+    const ctx = await browser.newContext({ viewport: { width: phoneW, height: phoneH }, reducedMotion, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
     const page = await ctx.newPage()
     watch(name, page)
     let down = false
@@ -328,7 +329,7 @@ try {
     await shot('finale-settled', B, R, N, Z, H)
     await film('finale-recap-cards', 13000, 2000, B)
 
-    const keep = await (await browser.newContext({ viewport: { width: phoneW, height: phoneH }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage()
+    const keep = await (await browser.newContext({ viewport: { width: phoneW, height: phoneH }, reducedMotion, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage()
     await keep.goto(`${url}/recap`)
     await sleep(800)
     await keep.screenshot({ path: join(out, `${id('recap')}.keep.png`), fullPage: true })

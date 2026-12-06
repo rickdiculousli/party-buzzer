@@ -635,7 +635,13 @@ a scenario in the motion harness (`npm run motion`) to preview and tune it.
   entrance class once it has played. An exit leaves the element invisible but in place;
   unmount it on `animationend`.
 - Reduced motion is handled globally in `tokens.css`; `<Burst>` renders nothing
-  and `<CountUp>` shows its value at once.
+  and `<CountUp>` shows its value at once. The global rule sets every
+  animation and transition to 0 s, not 1 ms: a 1 ms one still paints its first
+  keyframe for a frame (a flash's bright start, an entrance's empty one), while
+  at 0 s the first frame is the end state. Delays still hold, so the order of
+  a moment's parts survives as cuts, and `animationend` still fires; a
+  transition with no delay fires no `transitionend`, so the rig also
+  re-measures on class changes under reduced motion.
 - Adding an effect: its rule under `FX`, its defaults in `anim:tunables`, its
   scenario in `client/anim/scenarios.tsx` (dial names written out in full,
   since `client/tunables.test.ts` scans that file for them), and its row below.
@@ -1336,8 +1342,11 @@ its move once the wall's rows have finished re-ordering in `climb` ("2nd ▲2"),
 Ada"). The gain does not count up on the phone: the count is the wall's. The dial is hidden and the bar holds the old total until the player's own gain has counted in, then shows the new one without animating, so
 one thing moves at a time. A team night shows the team's line.
 
-Reduced motion: rows do not travel or rise, scores and gains show their end
-values at once, and each step simply appears.
+Reduced motion: rows do not travel or rise (they come up together, so the
+beam never lands on a row not yet drawn) and each step simply appears, on
+the same clock and in the same order. In `count` each row still takes its turn
+from the lowest final score up, its chip and its new score cutting in at its
+slot with no count, and a phone's bar changes at its own row's slot.
 
 ### Spoken line — `.board__spoken`
 
@@ -1544,8 +1553,7 @@ the match ("Next up") is another layout, with the night's standings beside it
   `fx-flash`. It stays lit until
   the reveal step ends and rests with the others when the next drawer
   chooses. It has no sound of its own. Under reduced motion the row lights with
-  the totals, with no flash at all (the kit's 1 ms flash still paints one
-  bright frame, so the column turns it off).
+  the totals, with no flash at all.
 - **Win** (`.sketch-frame.is-win`, `.sketch-win`, `winLine`). The match ends
   on the same wall. The canvas's drawing is wiped, and its panel, edge and
   wash fade out together with the Sketch points and their heading (the same
@@ -3083,7 +3091,10 @@ nobody on it (a tie for 2nd leaves no 3rd) is skipped. A phone says "Final"
 with no place until the wall calls its tier; 4th and below are called with the
 winner. "Replay finale" on the host desk re-stamps the spend and plays it all
 again; a board or phone that mounts after the ceremony shows the settled
-finale, with the sidebar and the recap band in place at once. The sidebar's
+finale, with the sidebar and the recap band in place at once. Under reduced
+motion the build is the brass spot fading up and out at one size, with no
+white flash, and each step cuts in at its time: the place, then the name, then
+the score. The sidebar's
 code then points at `/recap` ("Scan to keep the night"), so a phone can keep
 the cards and the final standings.
 

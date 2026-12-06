@@ -255,7 +255,7 @@ function useAim(rig: RefObject<HTMLElement>) {
       if (!el.contains(t) || (e instanceof TransitionEvent && e.propertyName === '--rig-gather')) soon()
     }
     const marks = new MutationObserver(soon)
-    marks.observe(board, { attributes: true, attributeFilter: ['data-rig-target', 'data-rig-subject', 'data-beams', 'data-light', 'data-cut'], childList: true, characterData: true, subtree: true })
+    marks.observe(board, { attributes: true, attributeFilter: ['data-rig-target', 'data-rig-subject', 'data-beams', 'data-light', 'data-cut', ...(reduced() ? ['class'] : [])], childList: true, characterData: true, subtree: true })
     board.addEventListener('transitionend', ended)
     board.addEventListener('animationend', ended)
     measure()

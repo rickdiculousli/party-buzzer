@@ -82,7 +82,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
               slide={slideMs(rows.length, i)}
               slides={slides}
               joined={!watched}
-              arrive={rose ? Math.max(0, lead + (i % per) * BEAT.arrive - late) : null}
+              arrive={rose ? Math.max(0, lead + (i % per) * (reduced() ? 0 : BEAT.arrive) - late) : null}
               leave={called && leaving.current !== undefined ? leaveDelay(leaving.current, rows.length, i) : null}
             />
           )
@@ -92,14 +92,14 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
   )
 }
 
-export function useAfter(ms: number, on: boolean): boolean {
+export function useAfter(ms: number, on: boolean, cut = true): boolean {
   const [done, setDone] = useState(false)
   useEffect(() => {
     if (!on || done || ms <= 0) return
     const t = setTimeout(() => setDone(true), ms)
     return () => clearTimeout(t)
   }, [on])
-  return on && (done || ms <= 0 || reduced())
+  return on && (done || ms <= 0 || (cut && reduced()))
 }
 
 function BeatRow({ r, color, called, lit, quiet, aim, count, climbed, slide, slides, joined: late, arrive, leave }: {
@@ -120,8 +120,8 @@ function BeatRow({ r, color, called, lit, quiet, aim, count, climbed, slide, sli
   const [risen, setRisen] = useState(false)
   const joined = useRef(late || (!!count && count.delay < 0)).current
   const rising = arrive !== null && !risen && !climbed
-  const counting = useAfter(count?.delay ?? 0, !!count)
-  const settled = useAfter((count?.delay ?? 0) + (count?.ms ?? 0), !!count)
+  const counting = useAfter(count?.delay ?? 0, !!count, false)
+  const settled = useAfter((count?.delay ?? 0) + (count?.ms ?? 0), !!count, false)
   const landed = useAfter(slide, climbed && slides) || (climbed && !slides)
   const chip = (climbed && r.gain !== 0) || counting
   const place = (climbed ? r.placeAfter : r.placeBefore) ?? undefined
