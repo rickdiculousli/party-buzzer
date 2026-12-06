@@ -140,6 +140,7 @@ export type Wall = {
   clue: { whole?: string; shown: string; image?: string } | null
   nominations: 'solo' | 'teams' | null
   faceoff: [Cast, Cast] | null
+  pairLine: string | null
   prompt: 'buzz' | 'ready' | 'welcome' | null
   finale: Tier[] | null
   next: number | null
@@ -207,10 +208,11 @@ const EMPTY_MIDDLE = {
   clue: null,
   nominations: null,
   faceoff: null,
+  pairLine: null,
   prompt: null,
   finale: null,
   next: null,
-} satisfies Pick<Wall, 'hero' | 'clue' | 'nominations' | 'faceoff' | 'prompt' | 'finale' | 'next'>
+} satisfies Pick<Wall, 'hero' | 'clue' | 'nominations' | 'faceoff' | 'pairLine' | 'prompt' | 'finale' | 'next'>
 
 export type Tier = { place: 1 | 2 | 3; names: string[]; score: number }
 
@@ -310,14 +312,14 @@ function middleOf(state: State, m: Moment): Middle | null {
     case 'verdict:award':
       return or(scorer, clue)
     case 'verdict:unanswered':
-      return clue
+      return state.duel?.seated ? pair : clue
     case 'answer:locked':
     case 'buzz:collecting':
       return or(leader, clue, pair, { prompt: 'buzz' })
     case 'duel:nominating':
       return nominees(state).length ? { nominations: state.grouping === 'teams' ? 'teams' : 'solo' } : null
     case 'duel:dead':
-      return clue
+      return pair ?? clue
     case 'duel:faceoff':
       return or(clue, pair)
     case 'buzz:open':
@@ -353,35 +355,33 @@ const ENTRY_LINE: Record<string, string> = {
   none: 'The host picks two',
 }
 
+function mayBuzz(state: State, m: Moment, held: boolean, paired: boolean): string | undefined {
+  const r = state.round
+  const left = castOf(state, state.duel?.seated ?? []).filter((c) => !c.out)
+  if ((r.award && !isPenalty(r.award)) || left.length === 0 || (r.phase === 'IDLE' && r.questionId)) return undefined
+  if (left.length === 2) return 'Only they may buzz'
+  if (held || m === 'verdict:penalty' || m === 'verdict:hold') return paired ? undefined : 'Only they may buzz'
+  if (m === 'buzz:collecting' || isFamily(m, 'answer')) return 'Rebound'
+  return `Rebound: ${left[0].name} may buzz`
+}
+
 function billOf(state: State, m: Moment, held: boolean, named: boolean): Bill | null {
   const duel = state.duel
   if (!duel) return null
-  const r = state.round
-  const stake = `${r.value} pts`
+  const stake = `${state.round.value} pts`
   if (!duel.seated) {
     const entry = state.duelRules.find((x) => x.id === duel.rule)?.entry ?? 'none'
     return { title: 'Duel', stake, line: ENTRY_LINE[entry], ...(!nominees(state).length && { marquee: true }) }
   }
-  const cast = castOf(state, duel.seated)
-  const left = cast.filter((c) => !c.out)
-  const paid = !!r.award && !isPenalty(r.award)
-  const missing = m === 'verdict:penalty' || m === 'verdict:hold'
-  const line =
-    paid || left.length === 0 || (r.phase === 'IDLE' && r.questionId) ? undefined
-    : left.length === 2 || missing || held ? 'Only they may buzz'
-    : m === 'buzz:collecting' || isFamily(m, 'answer') ? 'Rebound'
-    : `Rebound: ${left[0].name} may buzz`
-  return { title: 'Duel', stake, ...(!named && { cast }), ...(line && { line }) }
+  const line = !named && mayBuzz(state, m, held, false)
+  return { title: 'Duel', stake, ...(!named && { cast: castOf(state, duel.seated) }), ...(line && { line }) }
 }
 
-function beamsOf(state: State, w: Pick<Wall, 'moment' | 'faceoff'>): Beams | null {
+function beamsOf(w: Pick<Wall, 'moment' | 'faceoff'>): Beams | null {
   const [l, r] = w.faceoff ?? []
-  if (l && r) return { left: { id: l.id, ...(l.out && { cut: true }) }, right: { id: r.id, ...(r.out && { cut: true }) } }
-  const seated = state.duel?.seated
-  if (seated && bothMissed(state) && (w.moment === 'duel:dead' || w.moment === 'verdict:unanswered')) {
-    return { left: { id: seated[0], cut: true }, right: { id: seated[1], cut: true } }
-  }
-  return null
+  if (!l || !r) return null
+  const dead = w.moment === 'duel:dead' || w.moment === 'verdict:unanswered'
+  return { left: { id: l.id, ...((l.out || dead) && { cut: true }) }, right: { id: r.id, ...((r.out || dead) && { cut: true }) } }
 }
 
 export function lastUp(state: State): boolean {
@@ -552,6 +552,7 @@ export function wallOf(state: State, local: Local): Wall {
     call: callOf(state, m),
     ...EMPTY_MIDDLE,
     ...middle,
+    pairLine: 'faceoff' in middle ? mayBuzz(state, m, !!local.reboundHeld, true) ?? null : null,
     transcript: r.spoken && m !== 'duel:nominating'
       ? { name: r.spoken.name, text: r.spoken.transcript, hit: r.spoken.hit }
       : null,
@@ -576,7 +577,7 @@ export function wallOf(state: State, local: Local): Wall {
     takeover: full && 'hero' in full && full.hero.tone === 'answering' && r.order.length > 0 ? r.attemptId : null,
     chip: chipOf(state, m, local),
   }
-  return { ...wall, beams: beamsOf(state, wall), light: lightOf(wall, local) }
+  return { ...wall, beams: beamsOf(wall), light: lightOf(wall, local) }
 }
 
 function callOf(state: State, m: Moment): Call | null {

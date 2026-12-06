@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { createPortal } from 'preact/compat'
-import type { RefObject } from 'preact'
+import { Fragment, type RefObject } from 'preact'
 import { useFinale, useOpen, useScores, useSocket, type SocketFixture } from './useSocket.ts'
 import { colorForPlayer, lockedNames, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
@@ -146,22 +146,24 @@ function Cannons() {
   )
 }
 
-export function FaceOff({ pair, colorOf }: { pair: [Cast, Cast]; colorOf: (id: string) => string | undefined }) {
-  const [back] = useState(pair.some((p) => p.out))
+export function FaceOff({ pair, line, dead, colorOf }: { pair: [Cast, Cast]; line?: string | null; dead?: boolean; colorOf: (id: string) => string | undefined }) {
+  const [back] = useState(dead || pair.some((p) => p.out))
+  const firstLine = useRef(line)
   return (
-    <p class={`board__faceoff${back ? ' is-back' : ''}`} data-review-id="board:faceoff" style={{ '--len': pair[0].name.length + pair[1].name.length }}>
-      <Charger key={pair[0].id} who={pair[0]} color={colorOf(pair[0].id)} from={-1} back={back} />
+    <p class={`board__faceoff${back ? ' is-back' : ''}${dead ? ' is-dead' : ''}`} data-review-id="board:faceoff" style={{ '--len': pair[0].name.length + pair[1].name.length }}>
+      <Charger key={pair[0].id} who={pair[0]} color={colorOf(pair[0].id)} from={-1} back={back} dark={dead} />
       <span class="board__vs fx-pop">vs</span>
-      <Charger key={pair[1].id} who={pair[1]} color={colorOf(pair[1].id)} from={1} back={back} />
+      <Charger key={pair[1].id} who={pair[1]} color={colorOf(pair[1].id)} from={1} back={back} dark={dead} />
+      {line && <span key={line} class={line === firstLine.current ? 'board__pair-line fx-fade' : 'board__pair-line fx-flip'} data-review-id="board:pair-line">{line}</span>}
     </p>
   )
 }
 
-function Charger({ who, color, from, back }: { who: Cast; color?: string; from: number; back: boolean }) {
+function Charger({ who, color, from, back, dark }: { who: Cast; color?: string; from: number; back: boolean; dark?: boolean }) {
   const [landed, setLanded] = useState(false)
   const [entered] = useState(!back)
   return (
-    <span class="board__seat" data-rig-target={who.out ? undefined : from < 0 ? 'left' : 'right'}>
+    <span class="board__seat" data-rig-target={who.out || dark ? undefined : from < 0 ? 'left' : 'right'}>
       <span
         class={`board__hero board__charger fx-anchor${entered ? ' fx-slide fx-slide--charge' : ' fx-fade'}${who.out ? ' is-out' : ''}`}
         style={{ '--fx-from': from, '--id': color }}
@@ -773,6 +775,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   }
   const late = !!dead?.headline && stampedAlone.current !== round.questionId
   const aside = !!dead?.headline && w.clue
+  const pairAside = !!dead?.headline && w.faceoff
   const revealAt = w.choices && w.call ? sooner(choiceTimes(w.choices.options.length - 1, w.call.names.length), behind.current.ms) : null
   const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby'
 
@@ -861,6 +864,16 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           ) : dead ? (
             <>
               {aside && <p class="board__question is-aside fx-fade" data-review-id="board:question">{aside.whole ?? aside.shown}</p>}
+              {pairAside && (
+                <p class="board__question is-aside board__pair-aside fx-fade" data-review-id="board:faceoff">
+                  {pairAside.map((who, i) => (
+                    <Fragment key={who.id}>
+                      {i === 1 && <span class="bill__vs">vs</span>}
+                      <span class={who.out ? 'is-out' : undefined}>{who.name}</span>
+                    </Fragment>
+                  ))}
+                </p>
+              )}
               {dead.stamp && <p key="dead" data-review-id="board:award" class="board__award fx-anchor is-none">{dead.stamp}</p>}
             </>
           ) : w.closest?.truth ? (
@@ -923,7 +936,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
             </div>
           )}
           {w.clue && !aside && <Question {...w.clue} reveal={w.reveal} now={now} />}
-          {w.faceoff && <FaceOff pair={w.faceoff} colorOf={colorOf} />}
+          {w.faceoff && !pairAside && <FaceOff pair={w.faceoff} line={w.pairLine} dead={!!dead} colorOf={colorOf} />}
           {w.prompt === 'welcome' ? (
             <p data-review-id="board:prompt" class="board__sign fx-neon">Party Buzzer</p>
           ) : w.prompt && (

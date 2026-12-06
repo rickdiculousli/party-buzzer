@@ -1343,7 +1343,32 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   transition: --rig-level var(--rig-level-dur, calc(var(--rig-settle-dur) * 0.35)) var(--ease);
 }
 .board__charger > .board__plate { animation-delay: var(--faceoff-slide-dur); }
-.board__charger.is-out { color: var(--dim); text-shadow: none; opacity: 0.35; transition: color var(--base) var(--ease), text-shadow var(--base) var(--ease); }
+.board__charger.is-out { color: var(--dim); text-shadow: none; opacity: 0.35; text-decoration: line-through 0.05em; transition: color var(--base) var(--ease), text-shadow var(--base) var(--ease); }
+.board__faceoff.is-dead .board__charger { color: var(--dim); text-shadow: none; }
+.board__faceoff.is-dead .board__charger:not(.is-out) { opacity: 0.6; }
+.board__faceoff.is-dead .board__plate { background: var(--dim); box-shadow: none; }
+.board__faceoff { position: relative; }
+.board__pair-line {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 0;
+  margin-top: var(--s5);
+  white-space: nowrap;
+  font-family: var(--display);
+  text-transform: uppercase;
+  font-size: calc(var(--t-xl) * 0.62);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  color: var(--chalk);
+}
+.board__pair-line.fx-fade { --fx-delay: var(--faceoff-slide-dur); }
+.board__faceoff.is-dead .board__vs { color: var(--dim); }
+.board__wall.is-dead:has(> .board__mid > .board__faceoff, > .board__above > .board__pair-aside) > .board__above { padding-bottom: var(--s7); }
+.board__pair-aside { text-transform: uppercase; letter-spacing: 0.04em; }
+.board__pair-aside .is-out { color: var(--dim); text-decoration: line-through 0.08em; }
+.board__pair-aside .bill__vs { font-size: 0.7em; }
 .board__faceoff.is-back { --faceoff-slide-dur: 0ms; }
 .board__faceoff.is-back .board__plate { animation: none; }
 .board__charger.fx-fade { --fx-dur: var(--fx-fade-dur); --fx-delay: var(--faceoff-slide-dur); }
@@ -1360,7 +1385,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .board__vs.fx-pop { animation-delay: var(--faceoff-slide-dur); }
 @media (prefers-reduced-motion: reduce) {
   .board__vs.fx-pop { animation-delay: 0s; }
-  .board__charger.fx-fade { --fx-delay: 0s; }
+  :is(.board__charger, .board__pair-line).fx-fade { --fx-delay: 0s; }
 }
 
 .board__noms { width: min(44rem, var(--wall-w, 80vw)); }

@@ -2569,10 +2569,14 @@ opening to ending, each step with one subject:
   `willSeat`, the host desk's prediction of what the close will seat, never
   simply the top two; in teams each side nominates in its own equal column,
   empty or not, because the seat takes the top of each.
-- Seated: the pair is the middle (`FaceOff`) and the strip keeps the title,
-  the stake and the line "Only they may buzz". A duel's strip casts the pair
-  only while no name stands in the middle (a clue, or the Both missed stamp),
-  so a frame never names the pair twice (section 1, "One fact, one home").
+- Seated: the pair is the middle (`FaceOff`) and the strip keeps the title
+  and the stake. Who may buzz is the pair's line (`Wall.pairLine`), one
+  chalk line in the strip line's type centred under the pair ("Only they may
+  buzz", "Rebound: Rick may buzz"), placed outside the pair's box so nothing
+  moves when it comes or goes; it shows only while someone may buzz and turns
+  over (`fx-flip`) when it changes. A duel's strip casts the pair, with that
+  line, only while no name stands in the middle (a clue up), so a frame never
+  names the pair twice (section 1, "One fact, one home").
   Each name is in chalk on its
   colour's plate and glow, sized so two eight-letter names fit, with a small
   chalk "vs" that pops in once both have landed. Each name charges in from
@@ -2598,9 +2602,9 @@ opening to ending, each step with one subject:
   dust, since the pair is already seated. The misser is dim and unlit with
   their beam cut (the misser's seat drops `data-rig-target`, so the rig aims
   at the survivor alone); the survivor stands at the seated level while the
-  red clears. `REBOUND_HOLD_MS` later (`client/useReveal.ts`)
-  the survivor's beam, pool and name rise to full as on an arm, and the
-  strip's line turns over to "Rebound: Rick may buzz". The server opens the
+  red clears, with no line under the pair. `REBOUND_HOLD_MS` later
+  (`client/useReveal.ts`) the survivor's beam, pool and name rise to full as
+  on an arm, and "Rebound: Rick may buzz" turns in under the pair. The server opens the
   rebound at once: the Open chip stays lit through the hold, and a press in
   it counts and takes the stage at once, cutting the miss's dwell short. The
   phone opens first and the wall holds the call for the room: a phone has no
@@ -2612,9 +2616,14 @@ opening to ending, each step with one subject:
   As on any award, the answer line between the stamp and the hero keeps a
   clear gap to each.
 - Both missed is a dead act: a tungsten "Both missed" stamp where a dead
-  question's "Nobody got it" stands, both beams cut, `standby`, no Open chip; once
-  the answer is shown it lands under the stamp as the headline, and the stamp
-  neither moves nor changes size. It stays Both missed when the host calls time.
+  question's "Nobody got it" stands, over the pair in its slots, both names
+  dim and struck; both beams cut, `standby`, no Open chip. Once the answer is
+  shown it lands under the stamp as the headline and the pair steps up above
+  the stamp as one small struck row (`.board__pair-aside`, the dead
+  question's aside), and the stamp neither moves nor changes size. It stays
+  Both missed when the host calls time. Time running out on a seated pair is
+  the same call with "Nobody got it": the pair stays in its slots, dim, the
+  one who missed struck.
 
 **Reactions** (`.board__pills`) float over the lower band: each is a pill in
 its sender's identity colour that rises from above the lockout chips
