@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { createPortal } from 'preact/compat'
 import { Fragment, type RefObject } from 'preact'
 import { useFinale, useOpen, useScores, useSocket, type SocketFixture } from './useSocket.ts'
-import { colorForPlayer, lockedNames, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
+import { colorForPlayer, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
 import { bedIntensity, markGap, onGesture, play, playSpaced, prime, setMix, startBed, stopBed } from './sound.ts'
 import { JOIN_GAP_MS, arrivals, finaleCue, joinRate, type FinaleSeen } from './board-cues.ts'
@@ -43,7 +43,12 @@ export function Hero({ name, tone, color, team }: NonNullable<Wall['hero']> & { 
       class={`board__hero board__hero--toned fx-anchor${tone === 'answering' ? '' : ` is-${tone}`}`}
       style={{ '--id': color }}
     >
-      {team && <span class="board__hero-team" data-review-id="board:hero-team" style={{ color }}>{team.name}</span>}
+      {team && (
+        <span class="board__hero-team" data-review-id="board:hero-team">
+          <span class="board__hero-pip" style={{ background: color }} aria-hidden="true" />
+          {team.name}
+        </span>
+      )}
       <span key={tone} class="board__hero-tone">
         {tone === 'penalised' ? <span class="board__hero-hit fx-shake">{name}</span> : name}
       </span>
@@ -258,11 +263,10 @@ function roomUnder(wall: HTMLElement): number | null {
 type Placed = { mode: 'high' | 'low'; under: number | null; cleared?: true }
 const RANK = { none: 0, low: 1, high: 2 }
 
-function Reactions({ state, reacted, rows, lockouts, now, frozen }: {
+function Reactions({ state, reacted, rows, now, frozen }: {
   state: State
   reacted: { pills: Pill[]; more: number }
   rows: number
-  lockouts: boolean
   now: number
   frozen: boolean
 }) {
@@ -275,14 +279,14 @@ function Reactions({ state, reacted, rows, lockouts, now, frozen }: {
     const measure = () => {
       const under = roomUnder(wall)
       const need = (name: string) => parseFloat(getComputedStyle(el).getPropertyValue(name))
-      const mode = under === null || under >= need('--pill-high') ? 'high' : !lockouts && under >= need('--pill-low') ? 'low' : 'none'
+      const mode = under === null || under >= need('--pill-high') ? 'high' : under >= need('--pill-low') ? 'low' : 'none'
       setRoom((r) => (r?.under === under && r.mode === mode ? r : { under, mode }))
     }
     measure()
     const watch = new ResizeObserver(measure)
     watch.observe(wall)
     return () => watch.disconnect()
-  }, [rows, lockouts])
+  }, [rows])
   const fate = useRef(new Map<number, Placed | 'count'>())
   const chipAt = useRef<number | undefined>(undefined)
   const empty = <div ref={layer} class="board__pills" />
@@ -799,7 +803,6 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const heroId = w.hero && (round.order.find((b) => b.name === w.hero!.name)?.playerId ?? state.players.find((p) => p.name === w.hero!.name)?.id)
   const heroColor = state.teams.find((t) => t.id === w.hero?.team?.id)?.color ?? (heroId ? colorForPlayer(state, heroId) : undefined)
   const total = state.players.length
-  const barred = lockedNames(state)
   const seating = willSeat(state)
   const setlistLabel = setlistPosition(state)
   const colorOf = (id: string) => colorForPlayer(state, id)
@@ -1012,16 +1015,12 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
 
         {w.title && <JoinCode small={!qrBig} />}
 
-        {!w.arrival && !w.title && barred.length > 0 && !state.duel && (
-          <div class="board__barred" data-review-id="board:lockouts">
-            {barred.map((n) => (
-              <span key={n} class="chip chip--barred">{n} out</span>
-            ))}
-          </div>
+        {w.out.length > 0 && (
+          <p key={w.out.join()} class="board__outs fx-rise" data-review-id="board:lockouts">{w.out.join(', ')} out</p>
         )}
 
         {!w.arrival && !w.title && (
-          <Reactions state={state} reacted={reacted} rows={w.timeline ? rowsOf(round.order) : 0} lockouts={barred.length > 0 && !state.duel} now={pillNow} frozen={!!preview} />
+          <Reactions state={state} reacted={reacted} rows={w.timeline ? rowsOf(round.order) : 0} now={pillNow} frozen={!!preview} />
         )}
       </section>
 

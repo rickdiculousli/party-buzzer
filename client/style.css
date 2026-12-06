@@ -598,7 +598,16 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   animation: board-plate var(--rig-plate-dur) var(--slam) backwards;
 }
 .board__hero.is-penalised > .board__plate { opacity: 0; }
+.board__hero-pip {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.45em;
+  vertical-align: 0.12em;
+  border-radius: 1px;
+}
 .board__hero-team {
+  color: color-mix(in oklab, var(--chalk) 60%, transparent);
   position: absolute;
   bottom: calc(100% + var(--s3));
   left: 50%;
@@ -699,17 +708,22 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   color: var(--chalk);
   opacity: 0.85;
 }
-.board__barred {
+.board__outs {
   position: absolute;
-  bottom: var(--s5);
-  left: var(--s6);
+  top: calc(var(--s5) + var(--t-chip-board) * 2.4);
   right: var(--s6);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-  justify-content: center;
+  margin: 0;
+  max-width: 40vw;
+  text-align: right;
+  font-family: var(--display);
+  font-size: calc(var(--t-xl) * 0.62);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--chalk);
 }
-.board__barred .chip { background: var(--panel); }
+.board__wall:has(> .board__outs) > .board__milestone { top: calc(var(--s5) + var(--t-chip-board) * 2.4 + var(--t-xl) * 0.62 * 1.15 + var(--s3)); }
 @property --pill-high { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --pill-low { syntax: '<length>'; inherits: false; initial-value: 0px; }
 .board__pills {

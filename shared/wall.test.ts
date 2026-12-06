@@ -598,11 +598,21 @@ test('the corner clears when a question is called, and keeps the stake through a
   const miss = wallOf(s, { ...LOCAL, open: true })
   assert.equal(miss.moment, 'verdict:penalty')
   assert.equal(miss.value, 200, 'a miss is not a call')
+  assert.deepEqual(miss.out, ['Ada'], 'who is out stands under the stake')
+  s.grouping = 'teams'
+  s.teams = [{ id: 'red', name: 'Red', color: '#f00' }, { id: 'blue', name: 'Blue', color: '#00f' }]
+  s.round.lockedOut = ['red', 'blue']
+  assert.deepEqual(wallOf(s, { ...LOCAL, open: true, retired: true }).out, ['Red', 'Blue'], 'a team is out by its name')
+  s.grouping = 'solo'
+  s.teams = []
 
   s.round = { ...s.round, phase: 'IDLE', lockedOut: [], order: [{ playerId: 'b', name: 'Bo', at: 1200, deltaMs: 0 }], award: { name: 'Bo', points: 200 } }
   const award = wallOf(s, LOCAL)
   assert.equal(award.moment, 'verdict:award')
   assert.equal(award.value, null, 'the stamp states the gain')
+  s.round.lockedOut = ['a']
+  assert.deepEqual(wallOf(s, LOCAL).out, [], 'who was out leaves the corner with the stake')
+  s.round.lockedOut = []
 
   s.round = { ...s.round, order: [] }
   delete s.round.award

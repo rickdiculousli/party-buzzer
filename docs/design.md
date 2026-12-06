@@ -2434,8 +2434,11 @@ screen's full height: the equal outer bands pin a middle lane one hero line
 tall at the exact centre whatever mounts above or below, and each outer band
 grows away from it. The band above holds three lanes (what was said, the
 stamp, the answer), each held open while another is up, so one arriving never
-pushes another along. Lockout chips are status and sit at the stage's foot, so
-a rebound's chips never move the timeline.
+pushes another along. Who is out is status and stands with the stake, top
+right: one chalk line in the strip line's type under the stakes chip ("Ada
+out", "Red, Blue out", `Wall.out`), so a rebound's lockouts never move the
+timeline and leave the foot to reactions. It goes with the stake at the call,
+and a duel never shows it, since its pair or its strip's cast marks who is out.
 
 States, in priority order:
 
@@ -2465,9 +2468,10 @@ Its glow rides an inner element keyed on the tone, so a verdict arrives already
 lit in brass or tally instead of the old glow cooling in the wrong colour. The
 arrival is the takeover described in section 4; the plate under the name stays
 in the leader's colour through an award and goes out on a miss. In teams the
-name wears an eyebrow, the team's name at `--t-xl` in the team's colour
-(`.board__hero-team`), hung above it without adding height to the middle lane;
-the band above sits that much higher while it is up.
+name wears an eyebrow, the team's name at `--t-xl` in dim chalk caps after a
+small square pip in the team's colour (`.board__hero-team`), never the team
+colour or the miss red as text, hung above it without adding height to the
+middle lane; the band above sits that much higher while it is up.
 
 **Verdicts are told by the light as well as the stamp.** An award turns the rig
 gold, throws stars off the stamp and one light volley of confetti from the
@@ -2606,7 +2610,7 @@ opening to ending, each step with one subject:
   Open chip. The level drops to its seated value at once and only its rise is
   eased, so a beam never shows at full on a name that is held back.
 - A duellist answering is the hero under today's spot; a miss is the red miss.
-  While a bill is up the lockout chips stand down, since the middle or the
+  The out line stands down for the whole duel, since the middle or the
   strip's cast already marks who is out.
 - The rebound comes in two steps, because a miss is a call and the rebound is
   play resuming. Once the miss has had its dwell the pair returns in place:
@@ -2638,14 +2642,14 @@ opening to ending, each step with one subject:
   one who missed struck.
 
 **Reactions** (`.board__pills`) float over the lower band: each is a pill in
-its sender's identity colour that rises from above the lockout chips
+its sender's identity colour that rises from above the foot row
 (`fx-rise`), holds, and fades (`fx-fade--out` on its slot) under the timeline,
 at most six up, one column each, with a `+N` chip at the band's foot for the
 rest, which never take a column. The type is chip type and a half because six
 "Too slow" must fit across the wall. A pill never rests over a timeline name
 or delta: the board measures the band under the lowest readout. Where it is too
-short for a pill above the foot row (a two-row timeline on a 720p board) and no
-lockout chip is up, the pills rest in the foot row, shrinking toward the
+short for a pill above the foot row (a two-row timeline on a 720p board), the
+pills rest in the foot row, shrinking toward the
 deltas' 1.2× type and leaving the count chip's lane free; shorter still, every
 reaction counts in the chip instead. A pill keeps the lane it was born in, and
 one whose band shrinks below that lane fades early where it is. They are never stage content: the hero,

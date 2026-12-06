@@ -160,6 +160,7 @@ export type Wall = {
   countdown: { until: number; early: boolean } | null
   takeover: string | null
   chip: 'open' | 'standby' | null
+  out: string[]
 }
 
 export type RevealWall = { from: number; until: number; heldAt?: number; live: boolean; sharp: boolean; opensAt: number }
@@ -541,6 +542,7 @@ export function wallOf(state: State, local: Local): Wall {
       countdown: null,
       takeover: null,
       chip: null,
+      out: [],
     }
   }
 
@@ -585,6 +587,7 @@ export function wallOf(state: State, local: Local): Wall {
     countdown: countdownOf(state, m, local),
     takeover: full && 'hero' in full && full.hero.tone === 'answering' && r.order.length > 0 ? r.attemptId : null,
     chip: chipOf(state, m, local),
+    out: called || state.duel ? [] : r.lockedOut.map((k) => state.teams.find((t) => t.id === k)?.name ?? state.players.find((p) => p.id === k)?.name ?? '?'),
   }
   return { ...wall, beams: beamsOf(wall), light: lightOf(wall, local) }
 }
@@ -1062,6 +1065,7 @@ function scoresWallOf(state: State, local: Local): Wall {
     call: null,
     beams: null,
     chip: null,
+    out: [],
   }
   return { ...wall, light: lightOf(wall, local) }
 }
