@@ -181,6 +181,8 @@ test('desk: a title card is named on a block at rest and in a waiting match, and
   assert.deepEqual(band(s), { label: 'Title card', sub: 'Tug of war' })
   assert.deepEqual([cast.column, cast.rows.map((r) => [r.key, r.score, r.tag?.text])], ['ready', [['a', null, 'not ready'], ['b', null, 'ready'], ['c', null, 'not ready']]], 'while the room readies the rows stand in join order with no score')
   assert.equal(nowOf(s).then, 'Starting now takes Ada and Cy in as they are.', 'in the rows\' order')
+  s.minigame.sides = [{ id: '0', name: 'Red', color: 'var(--id-2)', members: [{ id: 'a' }, { id: 'c' }] }, { id: '1', name: 'Blue', color: 'var(--id-3)', members: [{ id: 'b' }] }]
+  assert.deepEqual(deskCastOf(s, null).rows.map((r) => [r.key, r.side, r.sideColor]), [['a', 'Red', 'var(--id-2)'], ['b', 'Blue', 'var(--id-3)'], ['c', 'Red', 'var(--id-2)']], 'before the start each row names its side, still in join order')
   s.autoplay.on = false
   assert.deepEqual(deskCastOf(s, null).rows.map((r) => [r.key, r.score]), [['b', 200], ['c', 100], ['a', 0]], 'a waiting match that asks no Ready keeps the score order')
 })
@@ -379,6 +381,18 @@ test('desk cast: a team night stands one block per team, its head carrying the s
   delete s.minigame
   s.arrival = { kind: 'lobby', id: 'l', testedPlayerIds: ['c'] }
   assert.deepEqual(look(s).map((r) => r[2]), [undefined, 'tested', 'not tested', undefined, 'not tested'], 'an untested member shows beside a tested one')
+})
+
+test('desk cast: while the room readies, team blocks stand in team order, since their scores are hidden', () => {
+  const s = room()
+  teamNight(s)
+  s.scores = { sun: 100, moon: 300 }
+  assert.deepEqual(deskCastOf(s, null).rows.filter((r) => r.head).map((r) => r.key), ['moon', 'sun'])
+  s.autoplay.on = true
+  s.minigame = waiting('bow')
+  const c = deskCastOf(s, null)
+  assert.equal(c.column, 'ready')
+  assert.deepEqual(c.rows.filter((r) => r.head).map((r) => [r.key, r.score]), [['sun', null], ['moon', null]])
 })
 
 test('desk cast: on a team night a player with no team has a row after the blocks, and the count agrees', () => {

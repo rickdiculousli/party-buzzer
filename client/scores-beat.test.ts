@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { SCORES_SCHEDULE, scoresStart, scoresStep } from '../shared/wall.ts'
-import { BEAT, countOrder, countSlot, leaveDelay, reached, slideMs } from './scores-beat.ts'
+import { SCORES_SCHEDULE, scoresLead, scoresStart, scoresStep } from '../shared/wall.ts'
+import { BEAT, countInto, countOrder, countSlot, leaveDelay, reached, slideMs } from './scores-beat.ts'
 
 const paying = (gainers: number, still = false) => ({ gains: Object.fromEntries(Array.from({ length: gainers }, (_, i) => [`p${i}`, 100])), still })
 
@@ -61,4 +61,19 @@ test('gains count from the lowest final score up, so the row that ends highest c
     { name: 'Zed', gain: 100, after: 100 },
   ]
   assert.deepEqual(countOrder(rows).map((r) => r.name), ['Zed', 'Cy', 'Ada'])
+})
+
+test('a board that joins during the count takes up each row where the wall has it', () => {
+  for (const match of [false, true]) {
+    const beat = { ...paying(3), ...(match && { match: true as const }) }
+    const start = scoresStart(beat, 'count')
+    assert.equal(countInto(start - 1, scoresLead(beat)), 0, 'a board there before the count starts it from the top')
+    const into = countInto(start + 700, scoresLead(beat))
+    assert.equal(into, 700)
+    const slots = [0, 1, 2].map((i) => countSlot(3, i, into))
+    const ms = slots[0]!.ms
+    assert.ok(slots[0]!.delay + ms <= 0, 'the first row has counted')
+    assert.ok(slots[1]!.delay < 0 && slots[1]!.delay + ms > 0, 'the second is mid-count')
+    assert.equal(slots[2]!.delay, 2 * ms - 700, 'the third waits only what is left of its turn')
+  }
 })

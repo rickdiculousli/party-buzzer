@@ -33,7 +33,7 @@ export function TugReplay({ lead }: { lead: boolean }) {
       id: 'tug', role: 'board', matchId: 'replay', tick: world.tick, serverTime: performance.now(),
       sides: [{ ...world.sides[0] }, { ...world.sides[1] }],
       flag: world.flag, effort: [...world.effort] as [number, number], endsAt: startsAt + world.durationMs,
-      pulls: Object.fromEntries(Object.entries(world.pullers).map(([id, p]) => [id, p.taps])),
+      pulls: Object.fromEntries(Object.entries(world.pullers).map(([id, p]) => [id, p.pull])),
       ...(world.endedAtMs !== undefined ? { winner: world.winner ?? null } : {}),
     })
     let last: MinigameFrame | null = null

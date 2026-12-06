@@ -208,6 +208,29 @@ test('a jump or a clear while an introduction is pending cancels its timer', () 
   assert.equal(r.reads.length, 0)
 })
 
+test('the board goes from the introduction straight to the opened match, with no frame of the block at rest between', () => {
+  for (const by of ['host', 'timer'] as const) {
+    const r = room({ introSec: 2 })
+    const seen: { arrival: boolean; match: boolean; waits?: string }[] = []
+    r.hub.add({ id: 'board', role: 'board', send(msg) { if (msg.t === 'state') seen.push({ arrival: !!msg.state.arrival, match: !!msg.state.minigame, waits: titleCardOf(msg.state)?.waits }) } })
+    r.dispatch({ a: 'setSetlist', blocks: by === 'host' ? [BOW, QUIZ] : [QUIZ, BOW] })
+    if (by === 'timer') r.dispatch({ a: 'setlistJump', at: 1 })
+    seen.length = 0
+    if (by === 'host') r.go()
+    else tick(2_000)
+    assert.equal(r.state.minigame?.phase, 'ready', by)
+    assert.ok(seen.length > 0, by)
+    assert.deepEqual(seen.filter((f) => !f.arrival && !f.match), [], `${by}: every frame has the introduction or the match`)
+  }
+  const r = room({ introSec: 2 })
+  r.state.unplayable = { bow: 'ink-cards' }
+  r.dispatch({ a: 'setSetlist', blocks: [QUIZ, BOW] })
+  r.dispatch({ a: 'setlistJump', at: 1 })
+  tick(2_000)
+  assert.equal(r.state.minigame, undefined, 'a match whose pack is unusable is not opened')
+  assert.equal(titleCardOf(r.state)?.waits, 'Waiting for the host to open the match')
+})
+
 test('a minigame block opens itself, starts when everyone is ready, and closes after its results', () => {
   const r = room({ introSec: 2, nextSec: 3 })
   r.dispatch({ a: 'setSetlist', blocks: [BOW, QUIZ] })

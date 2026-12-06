@@ -13,7 +13,7 @@ const PAINTS = [
 ]
 const [RED, BLUE] = PAINTS
 
-export type Puller = { side: 0 | 1; fatigue: number; lastMs: number; pull: number; taps: number }
+export type Puller = { side: 0 | 1; fatigue: number; lastMs: number; pull: number }
 
 export type TugWorld = {
   tick: number
@@ -73,7 +73,7 @@ export function splitSides(participants: PlayerId[], room: MinigameRoom): [TugSi
 export function createTugWorld(input: { participants: PlayerId[]; room: MinigameRoom; durationSec: number; value: number }): TugWorld {
   const sides = splitSides(input.participants, input.room)
   const pullers: Record<PlayerId, Puller> = {}
-  sides.forEach((side, s) => { for (const id of side.members) pullers[id] = { side: s as 0 | 1, fatigue: 0, lastMs: -Infinity, pull: 0, taps: 0 } })
+  sides.forEach((side, s) => { for (const id of side.members) pullers[id] = { side: s as 0 | 1, fatigue: 0, lastMs: -Infinity, pull: 0 } })
   return {
     tick: 0, nowMs: 0, durationMs: input.durationSec * 1000, value: input.value,
     sides, pullers, connected: new Set(input.participants),
@@ -88,7 +88,6 @@ export function pull(world: TugWorld, playerId: PlayerId): boolean {
   puller.fatigue = fatigue
   puller.lastMs = world.nowMs
   puller.pull += worth
-  puller.taps++
   world.impulse[puller.side] += worth
   return true
 }

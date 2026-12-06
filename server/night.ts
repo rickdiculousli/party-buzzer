@@ -1,4 +1,5 @@
 import { isMinigameId, type MinigameId, type PlayerId, type State } from '../shared/protocol.ts'
+import { autoPrepares } from '../shared/arrival.ts'
 
 export const READY_FALLBACK_MS = 60_000
 export const READY_SHOWN_MS = 700
@@ -23,7 +24,7 @@ export function beginFor(state: State): Begin | null {
   if (!state.autoplay.on || !block) return null
   if (state.minigame) return null
   if (isMinigameId(block.game)) {
-    return block.game === 'poker' ? null : { do: 'prepare', id: block.game, options: block.options }
+    return autoPrepares(state, block) ? { do: 'prepare', id: block.game, options: block.options } : null
   }
   return block.pack ? { do: 'read' } : null
 }

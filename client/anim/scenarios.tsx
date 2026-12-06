@@ -279,8 +279,8 @@ function FinaleScene() {
   )
 }
 
-function BeatScene({ crowd = false }: { crowd?: boolean }) {
-  const [at] = useState(() => performance.now() + 400)
+function BeatScene({ crowd = false, late }: { crowd?: boolean; late?: number }) {
+  const [at] = useState(() => performance.now() + (late === undefined ? 400 : -late))
   const names = crowd ? ['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jun', 'Kit', 'Maximiliana'] : ['Rick', 'Ada', 'Bo', 'Cy', 'Nia', 'Zed']
   const before = crowd ? [900, 800, 700, 650, 600, 500, 400, 300, 200, 100, 100, 0] : [600, 400, 300, 100, 0, 0]
   const gains = crowd ? [0, 0, 400, 0, 0, 500, 0, 0, 1000, 0, 0, 400] : [0, 700, 0, 700, 700, 0]
@@ -289,7 +289,7 @@ function BeatScene({ crowd = false }: { crowd?: boolean }) {
     teams: [],
     players: names.map((name, i) => ({ id: name.toLowerCase(), name, hue: [7, 9, 8, 3, 6, 5][i % 6], connected: true })),
     scores: Object.fromEntries(names.map((name, i) => [name.toLowerCase(), before[i]! + gains[i]!])),
-    scoresBeat: { id: 'harness', at, game: crowd ? 'trivia' : 'tug', winners: crowd ? [] : ['Ada', 'Cy', 'Nia'].map((name) => ({ key: name.toLowerCase(), name })), gains: Object.fromEntries(names.flatMap((name, i) => (gains[i] ? [[name.toLowerCase(), gains[i]!]] : []))) },
+    scoresBeat: { id: 'harness', at, game: crowd ? 'trivia' : 'tug', winners: crowd ? [] : ['Ada', 'Cy', 'Nia'].map((name) => ({ key: name.toLowerCase(), name })), gains: Object.fromEntries(names.flatMap((name, i) => (gains[i] ? [[name.toLowerCase(), gains[i]!]] : []))), ...(late !== undefined && { match: true }) },
   } as unknown as State
   const now = () => performance.now()
   const step = useScores(room.scoresBeat, now, true)
@@ -297,7 +297,7 @@ function BeatScene({ crowd = false }: { crowd?: boolean }) {
   return (
     <section class="board__wall">
       {step !== 'over' && (
-        <ScoresBeat scores={scores} step={step} colorOf={(r) => `var(--id-${room.players.find((p) => p.id === r.key)!.hue})`} sound left={scoresLeft(room.scoresBeat, now())} />
+        <ScoresBeat scores={scores} step={step} colorOf={(r) => `var(--id-${room.players.find((p) => p.id === r.key)!.hue})`} sound left={scoresLeft(room.scoresBeat, now())} since={now() - at} />
       )}
     </section>
   )
@@ -966,6 +966,24 @@ export const SCENARIOS: Scenario[] = [
     subject: '.beat__row, .beat__call, .beat__chip, .beat__hero',
     dials: [],
     render: (lead) => (lead ? <section class="board__wall" /> : <BeatScene crowd />),
+  },
+  {
+    id: 'scores-beat-late-close',
+    label: 'The scores beat, the close arriving 600 ms late',
+    family: 'Quiz',
+    note: 'A board that gets a match\u2019s close 600 ms late waits the stage\u2019s rise from its own change, so its rows come up after the wall\u2019s count has begun. Every row rises in; none appears at the count.',
+    subject: '.beat__row',
+    dials: [],
+    render: (lead) => (lead ? <section class="board__wall" /> : <BeatScene late={600} />),
+  },
+  {
+    id: 'scores-beat-joined-count',
+    label: 'The scores beat, joined in the middle of the count',
+    family: 'Quiz',
+    note: 'A board that loads 700 ms into the count shows the first gain counted, the second partway, and the third still to come, then follows the wall to the climb.',
+    subject: '.beat__row, .beat__chip',
+    dials: [],
+    render: (lead) => (lead ? <section class="board__wall" /> : <BeatScene late={2100} />),
   },
   {
     id: 'faceoff',

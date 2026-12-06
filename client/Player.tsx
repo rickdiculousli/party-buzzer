@@ -373,7 +373,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   })
 
   const dial = !!shownState && moment !== 'block:scores'
-  const ranked = dial && !!key && standings(shownState).some((r) => r.key === key)
+  const ranked = dial && !dialHeld && !!key && standings(shownState).some((r) => r.key === key)
   const question = round?.fragments?.join(' ') || state?.typed
   const can = open && !barred && !pressed && !frozen && !spectator && !choice
   const dead = round?.buzzable?.length === 0

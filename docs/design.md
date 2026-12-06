@@ -1714,8 +1714,12 @@ old one as it fades. No light.
 Under reduced motion, and in a frozen review, both boundaries are cuts, and
 the scores beat's rows are there at the cut. The rows' wait runs from the
 board's own change, so a board that gets the close late still sees the stage
-rise first; a board that joins a beat after its rows were due (a reload) has
-no change to wait for and brings them up at once.
+rise first, and a row still rising when the count begins finishes its rise; a
+board that joins a beat after its rows were due (a reload) has no change to
+wait for and brings them up at once. A board that joins during the count
+takes each row up where the wall has it (counted, partway, or still to come,
+with no chip popping for a count already under way), and one that joins
+during the call shows the call already landed.
 
 ### Set dressing — props on the studio floor
 
@@ -3010,8 +3014,9 @@ eyebrow's mono capitals, "wins at the mark" or "wins on time"; a level pull
 reads "Draw" in chalk over "level at time". A low wash of the winner's
 colour falls off from their edge of the wall and is gone before their post,
 so the stretch under the call stays dark. The winner's plates kick together
-and stay lit while the losers' dim, and every plate shows its player's pull
-count as a plain number under the name, chalk on the winning side and
+and stay lit while the losers' dim, and every plate shows its player's pulls
+(each tap weighted by fatigue, the number the desk's rows show) as a plain
+number under the name, chalk on the winning side and
 `--chalk-rest` on the losing one; no count shows during play. The results
 phase keeps this picture when the board saw the match, since every name is
 already on it; a board that loads during results shows the verdict and each
@@ -3072,7 +3077,8 @@ About 2.5 s after the name appears, a recap band
 (`.board__recap`) hangs under it and cycles the night's recap cards, one every
 4 s, each rising in. Cards are only positive or neutral facts (no slowest, no
 most wrong): a recap that embarrasses a guest is not a keepsake. The sidebar stays off-screen until the winner is up, and
-the phone's dial is blank until then, so the standings never call a place first. A tie shares a step, and a step with
+the phone's dial is blank until then, so the standings never call a place first,
+while the bar keeps the player's own score. A tie shares a step, and a step with
 nobody on it (a tie for 2nd leaves no 3rd) is skipped. A phone says "Final"
 with no place until the wall calls its tier; 4th and below are called with the
 winner. "Replay finale" on the host desk re-stamps the spend and plays it all
@@ -3227,7 +3233,8 @@ that the box cannot start it yet while the start would be refused.
 (`Room · by score`, `Room · match`, `Room · votes`) and how many are here. The
 number column is headed by what it counts: the game's own unit during a match
 (`pulls`, `points`, `chips`), `score` outside one, `ready` while the room
-readies for a match (the rows then stand in join order with each row's ready
+readies for a match (the rows then stand in join order, a team night's blocks
+in team order, with each row's ready
 tag under the header in place of a number, so
 the line naming who is not ready lists them in the same order), and no
 header over a column with no number. Each row is a player: rank, lamp, name, tag, the last

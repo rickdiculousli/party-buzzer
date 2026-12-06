@@ -26,14 +26,14 @@ export function Letters({ text, class: cls = '' }: { text: string; class?: strin
   )
 }
 
-export function CountUp({ to, from = 0, ms = 600 }: { to: number; from?: number; ms?: number }) {
-  const [n, setN] = useState(() => (reduced() ? to : from))
+export function CountUp({ to, from = 0, ms = 600, skip = 0 }: { to: number; from?: number; ms?: number; skip?: number }) {
+  const [n, setN] = useState(() => (reduced() ? to : countAt(from, to, skip / ms)))
   useEffect(() => {
     if (reduced()) {
       setN(to)
       return
     }
-    const t0 = performance.now()
+    const t0 = performance.now() - skip
     let raf = 0
     const tick = (t: number) => {
       const k = (t - t0) / ms
