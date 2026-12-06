@@ -1542,7 +1542,10 @@ the match ("Next up") is another layout, with the night's standings beside it
   the step); then the column changes once, from the plates and the guesses to
   the Sketch points as they stood before the turn. From 3 s the totals count
   up to what the turn paid (`ScoreChange`) and the rows slide to their new
-  order (`useFlip`), at rest about a second before the step ends. The word
+  order (`useFlip`), at rest about a second before the step ends. A plate's
+  place ("1st") changes when its row arrives (`--rank-slide-dur`), as the
+  newly lit row does: a plate whose place changes shows none while it travels,
+  so no plate shows a place it is leaving or one it has not reached. The word
   stays on its band throughout, and hands the light over when the column
   changes: the band darkens (its stamp and edge to 45% brightness, the word to
   35%, kept opaque so the edge never shows through the stamp), the drawing goes
