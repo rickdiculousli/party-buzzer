@@ -1,4 +1,5 @@
-import type { InkChoice } from '../shared/ink.ts'
+import { voteTitle, type InkChoice } from '../shared/ink.ts'
+export { voteTitle }
 import type { InkBallotView, InkDecidedView, InkMissView, InkPoint, InkRoster, InkRowView, InkStepView, InkStrokeView, InkTeamName, MinigameTouch, PlayerId, State } from '../shared/protocol.ts'
 
 export const TOUCH_MS = 600
@@ -158,8 +159,6 @@ export function callLine(
   }
 }
 
-export const voteTitle = (options: InkChoice[]) =>
-  options.includes('ask') ? 'Ask or guess' : options.includes('redraw') ? 'Guess or redraw' : 'Vote to guess'
 
 const BALLOT_WORD: Record<InkChoice, string> = { ask: 'Ask', guess: 'Guess', redraw: 'Redraw' }
 

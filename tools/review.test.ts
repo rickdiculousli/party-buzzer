@@ -235,6 +235,8 @@ test('review scenarios cover the main board and phone moments', async () => {
     'ink-guess-decided-letter',
     'ink-miss-then-decided',
     'ink-choose-no-ask',
+    'ink-choose-redraw',
+    'ink-choose-forced',
     'ink-offer',
     'ink-offer-one',
     'ink-offer-differ',

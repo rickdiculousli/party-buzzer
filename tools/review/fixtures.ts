@@ -1106,6 +1106,15 @@ export function makeReviewScenarios(): ReviewScenario[] {
     ink('ink-choose-no-ask', 'Ink vote with one prompt left and the redraw spent: Guess alone', (game) => {
       game.chooseWord().spendHand()
     }),
+    ink('ink-choose-redraw', 'Ink vote with one prompt left and the redraw unspent: Guess or Redraw', (game) => {
+      game.chooseWord().spendHand(false)
+      game.vote('redraw', [game.guessers()[0]])
+    }),
+    inkDecided(ink('ink-choose-forced', 'Ink split vote, forced: the leading vote held', (game) => {
+      game.chooseWord()
+      game.vote('ask', [game.guessers()[0]]).vote('guess', [game.guessers()[1]])
+      game.play(game.guessers()[1], { kind: 'force', at: 0 })
+    })),
     ink('ink-offer', 'Ink prompt offer', (game) => {
       game.chooseWord().vote('ask')
     }),

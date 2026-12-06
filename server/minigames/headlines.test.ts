@@ -68,6 +68,11 @@ test('ink: whose turn it is and what the side is doing', () => {
   const teams = { sw: 'sun', s1: 'sun', mw: 'moon', m1: 'moon' } as const
   const { world } = ink.create(1, ['m1', 'mw', 's1', 'sw'], {}, { teams: { ...teams }, volunteers: ['sw', 'mw'], ready: [] })
   assert.equal(headline(ink.hostStatus!(world, clock)).text, 'Writers choosing their cards')
+  world.step = { at: 'choose' }
+  world.votes = [{ player: world.roster[world.turn].guessers[0], choice: 'ask', seq: 1 }]
+  assert.match(headline(ink.hostStatus!(world, clock)).text, /'s turn · ask or guess · 1 of 1 voted$/, 'the desk names what the vote is on, as the board does')
+  world.step = { at: 'offer' }
+  assert.match(headline(ink.hostStatus!(world, clock)).text, /'s turn · picking prompts · /)
   world.step = { at: 'guess', holder: null }
   assert.equal(headline(ink.hostStatus!(world, clock)).text, `${world.turn === 'sun' ? 'Sun' : 'Moon'}'s turn · guessing`)
   world.step = { at: 'over', winner: 'moon' }

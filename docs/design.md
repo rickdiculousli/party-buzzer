@@ -1890,7 +1890,9 @@ hold to take Ask" once all have voted and disagree, so a guesser is named
 once at a time: in the tube once voted, in the line while awaited. Prompts
 are the team's secret, so while they are picked the ballot shows no prompt:
 one plate per guesser, outlined and dim until that guesser has picked a
-pair and filled in the player's colour after; the line says each guesser
+pair and filled in the player's colour after. Up to four plates stand in
+one row; more stand in two rows, the second centred under the first (a
+grid of half-plate tracks, `.is-two-rows`). The line says each guesser
 picks two prompts, then "Different pairs: hold to take the leading pair".
 Each option fits its own names (`ballotNames`): they start at the size for
 the guesser count (`ballotStep`), step down to a floor while they are wider
@@ -1994,10 +1996,13 @@ a past guess's heavy letters drop to 55% so they never outweigh the lit set's
 thin clues. A discard column (`.ink-discard`) sets its slips and its label apart:
 beside a lit set the slips stand at 22% and the label at its own level,
 bright enough to read and still below the set's outline; beside an unlit set
-(`.is-dim`) both stand at 4%. Both change in the sets' fade, and every slip
-but the newest is darkened to 40% of the slips' level. Nothing in a column
-is brighter than the outline of the set it stands beside, and no slip is
-brighter than that set's row lines. The level is set by measuring a
+(`.is-dim`) they step down to about 60% of that (slips 13%, label 29%),
+so the other team's discards stay readable while their set is unlit. Both change in the sets' fade, and every slip
+but the newest is darkened to 40% of the slips' level. Beside a lit set
+nothing in a column is brighter than the set's outline and no slip is
+brighter than its row lines. Beside an unlit set a slip stands a little
+above that set's dim outline, since anything under it cannot be read, and
+well under the lit side's slips (on the 1920 frame: 31 against 46). The level is set by measuring a
 frame, the column's brightest pixel against the set's outline and row lines,
 and is measured again whenever either changes.
 
@@ -3346,7 +3351,8 @@ and a player outside the match has no edge colour and sits dim. Where a game
 says one side has the move (Phantom Ink between turns) that side stands
 first and both sides keep the same plain rows, since a block of lit rows
 makes the other side read as out; the headline names the side and the step
-(`Sun's turn · 3 of 6 voted`), a member who has voted carries a small
+and, during a vote, what is voted on in the board's words
+(`Sun's turn · ask or guess · 2 of 3 voted`, `voteTitle` in `shared/ink.ts`), a member who has voted carries a small
 `voted` tag and each side's writer, who casts no vote, a plain `writer`
 tag, so the bare rows are the votes still owed. No name dims for waiting its turn. A Tank battle
 crew is one row naming both members (`Kai & Rex`), edged in the tank's
@@ -3873,7 +3879,9 @@ disagree, the code is what gets renamed.
   one being written, spelled or added to; the monitor is the large tube at the
   top of the board that shows it; a set is one team's tube of eight rows. The
   now card is the phone's first line of every step ("Your move" or "Waiting",
-  then one sentence). A miss is a wrong letter in a guess; the hold is the
+  then one sentence). The ballot is the vote as the board shows it in the
+  monitor's place while a team chooses or picks prompts (`InkBallot`, the
+  frame's `ballot`); a vote is one guesser's choice in it. A miss is a wrong letter in a guess; the hold is the
   second the board keeps it.
 - **night / fact / milestone / recap card** — the night is the ledger of what
   happened since the room was last cleared; a fact is one entry in it; a
