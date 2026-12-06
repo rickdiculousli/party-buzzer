@@ -194,6 +194,7 @@ export type MinigameResult = { playerId: PlayerId; points: number; shots: number
 export type PokerStreet = 'preflop' | 'flop' | 'turn' | 'river'
 export const POKER_DEAL = { gapMs: 260, roundMs: 750 }
 export const POKER_SHOWDOWN_MS = 5000
+export const HEADS_UP_GLIDE_MS = 600
 export const pokerDealSpan = (seats: number) => (seats * 2 - 2) * POKER_DEAL.gapMs + POKER_DEAL.roundMs - POKER_DEAL.gapMs
 export type ReactKind = 'nice' | 'ouch' | 'bluff' | 'wow'
 export const REACT_LABEL: Record<ReactKind, string> = { nice: 'Nice hand', ouch: 'Ouch', bluff: 'Bluff?', wow: 'Wow' }

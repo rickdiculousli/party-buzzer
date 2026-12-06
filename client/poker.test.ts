@@ -144,12 +144,13 @@ test('dealTimes deals clockwise from left of the button, skipping busted seats, 
   assert.deepEqual(dealTimes([seat(false), seat(true), seat(false, true), seat(false)], 7), times)
 })
 
-test('a deal that waits for the heads-up glide pitches its last card within one dealer gap of the deal span', () => {
+test('a deal that waits for the heads-up glide is the usual deal shifted by the glide', () => {
   const seat = (button: boolean, busted = false) => ({ button, busted }) as PokerSeatView
   const seats = [seat(false, true), seat(true), seat(false), seat(false, true)]
   const all = [...dealTimes(seats, 31, HEADS_UP_GLIDE_MS).values()].flat()
   assert.equal(Math.min(...all), HEADS_UP_GLIDE_MS)
-  assert.ok(Math.max(...all) <= pokerDealSpan(2) + POKER_DEAL.gapMs + 1e-9)
+  assert.ok(Math.max(...all) <= HEADS_UP_GLIDE_MS + pokerDealSpan(2) + 1e-9)
+  assert.deepEqual(all, [...dealTimes(seats, 31).values()].flat().map((t) => t + HEADS_UP_GLIDE_MS))
   assert.deepEqual([...dealTimes(seats, 31, HEADS_UP_GLIDE_MS).keys()], [...dealTimes(seats, 31).keys()])
 })
 

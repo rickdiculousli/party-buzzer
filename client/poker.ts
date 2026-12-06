@@ -61,15 +61,14 @@ export const seedOf = (...parts: (string | number)[]) => {
   return h >>> 0
 }
 
-export const HEADS_UP_GLIDE_MS = 600
+export { HEADS_UP_GLIDE_MS } from '../shared/protocol.ts'
 
 export function dealTimes(seats: PokerSeatView[], handNo: number, after = 0): Map<number, [number, number]> {
   const buttonAt = seats.findIndex((seat) => seat.button)
   const live = seats.map((seat, i) => ({ seat, i })).filter(({ seat }) => !seat.busted)
   const start = Math.max(0, live.findIndex(({ i }) => i > buttonAt))
   const order = [...live.slice(start), ...live.slice(0, start)].map(({ i }) => i)
-  const window = after ? pokerDealSpan(order.length) + POKER_DEAL.gapMs - after : pokerDealSpan(order.length)
-  const schedule = dealSchedule(order.length, POKER_DEAL.gapMs, POKER_DEAL.roundMs, window, mulberry32(seedOf(handNo, 'deal'))).map((t) => t + after)
+  const schedule = dealSchedule(order.length, POKER_DEAL.gapMs, POKER_DEAL.roundMs, pokerDealSpan(order.length), mulberry32(seedOf(handNo, 'deal'))).map((t) => t + after)
   return new Map(order.map((i, at) => [i, [schedule[at], schedule[order.length + at]]]))
 }
 

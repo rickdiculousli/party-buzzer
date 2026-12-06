@@ -2234,11 +2234,11 @@ and its stamp.
 The hand after the bust that leaves two, the finalists glide to the ends and
 the out seats to the rail over `HEADS_UP_GLIDE_MS` (600 ms, placed at once
 under reduced motion); the bust stamp stays at the old seat until its hand
-ends. The blinds slide in and the deal goes out after the glide: `dealTimes`
-starts that hand's schedule at the glide's end and lets its last pitch run one
-dealer gap past the usual deal span, still inside the deal phase the server
-times, so the far seat's first card lies still before its second arrives; the
-board and the phone read the same schedule. In this layout a bet's chips sit
+ends. The blinds slide in and the deal goes out after the glide: the server's deal
+phase for that hand is longer by the glide, and `dealTimes` shifts the usual
+two-seat schedule to start at the glide's end, so the last card has the same
+time to land inside the phase as any deal; the board and the phone read the
+same schedule. In this layout a bet's chips sit
 under the seat's cards on the board's lower side, with the amount beneath
 them, and the dealer puck sits above the cards, so the lane from the puck to
 either pair crosses no chips, name or amount.

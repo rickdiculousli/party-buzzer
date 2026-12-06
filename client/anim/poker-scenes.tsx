@@ -118,7 +118,7 @@ const SCRIPTS: Record<string, Script> = {
         showdown: [{ winners: ['cy'], name: 'Pair of eights', five: ['8h', '8d', 'Ah', 'Kd', '9h'], amount: 1_580 }],
         feed: said(v, { player: 'cy', kind: 'call', amount: 790 }, { player: 'cy', kind: 'win', amount: 1_580, hand: 'Pair of eights' }) })],
       [300 + POKER_SHOWDOWN_MS, 'Eve is out: the next hand deals heads-up', (v, t0) => ({ ...v, handNo: 8, phase: 'deal', street: 'preflop', board: [], pots: [], runout: false, showdown: null, sb: 40, bb: 80,
-        phaseEnds: t0 + 300 + POKER_SHOWDOWN_MS + 1_400,
+        phaseEnds: t0 + 300 + POKER_SHOWDOWN_MS + 2_110,
         seats: seated(v, { eve: { busted: true, place: 3, allIn: false, cards: null }, bo: { folded: false, bet: 40, stack: 2_850, sb: true, button: true }, cy: { cards: null, bet: 80, stack: 2_950, bb: true, sb: false } })
           .map((s) => s.player === 'di' || s.player === 'eve' || s.player === 'fay' ? { ...s, button: false, sb: false, bb: false } : s),
         feed: said(v, { player: 'eve', kind: 'bust', amount: 3 }, { player: 'bo', kind: 'blind', amount: 40 }, { player: 'cy', kind: 'blind', amount: 80 }) })],
