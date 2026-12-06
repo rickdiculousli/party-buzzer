@@ -129,6 +129,7 @@ room for them. Validate microphone, playback, and multi-device behavior with
 - `docs/adr/`: decisions that are hard to reverse, surprising, and the result of a trade-off, one per file, indexed in its README. `/delete-comment` audits the comments the baseline still allows.
 - `tools/README.md`: each tool's usage.
 - `docs/question-styles/`: writing rules per question style, plus shared accepted-answer rules.
+- `docs/backlogs/`: per-mode backlogs and status (`core` vs `poc (deferred)`), indexed in its README. Leave `poc (deferred)` modes alone unless asked.
 
 Update the relevant guide when changing its contract. Avoid pinning test
 counts or duplicating long source-level API inventories in prose.
