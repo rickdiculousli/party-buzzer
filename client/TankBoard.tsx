@@ -217,9 +217,9 @@ function Ending({ state }: { state: State }) {
   return (
     <div class="tank-call">
       {top.length === 1 ? (
-        <p class="tank-call__head"><Names state={state} crew={top[0].crew} /> <span class="tank-call__verb">{solo ? 'wins' : 'win'}</span></p>
+        <p class="tank-call__head" data-handover-headline><Names state={state} crew={top[0].crew} /> <span class="tank-call__verb">{solo ? 'wins' : 'win'}</span></p>
       ) : (
-        <div class="tank-call__head">
+        <div class="tank-call__head" data-handover-headline>
           <p class="tank-call__verb">Draw</p>
           {top.map((row) => <p key={row.crew.id} class="tank-call__tied"><Names state={state} crew={row.crew} /></p>)}
         </div>

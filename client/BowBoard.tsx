@@ -141,7 +141,7 @@ function useCall(on: boolean, winners: string[]) {
 function Call({ stamp, name }: { stamp: string; name: string }) {
   return (
     <>
-      <text x={800} y={690} class="match-count bow-call__name fx-pop" style={{ fontSize: `${callSize(name)}px` }}>{name}</text>
+      <text x={800} y={690} class="match-count bow-call__name fx-pop" style={{ fontSize: `${callSize(name)}px` }} data-handover-headline>{name}</text>
       <text x={800} y={762} class="bow-call__stamp fx-rubber-stamp">{stamp}</text>
     </>
   )
@@ -372,7 +372,7 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
             <MatchCount session={session} now={now} x={800} y={750} />
             {out && !ended && <text x={800} y={712} class="match-count bow-gallery__call fx-pop">Time</text>}
             {call && <Call stamp={call.stamp} name={call.name} />}
-            {ended && scoreless(state) && <text x={800} y={712} class="match-count bow-gallery__call fx-pop">No hits</text>}
+            {ended && scoreless(state) && <text x={800} y={712} class="match-count bow-gallery__call fx-pop" data-handover-headline>No hits</text>}
           </svg>
           <div class="bow-gallery__over" data-overlap style={{ '--count': plates.length }}>
             {plates.map((plate) => (

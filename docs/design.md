@@ -1710,7 +1710,9 @@ that follows a match wait for the stage to rise (`scoresLead`).
 While a headline is held it is the only thing of its side still drawn.
 
 The headline a game's result is held on is its largest line of type, or the
-one element it marks `data-handover-headline`.
+one element it marks `data-handover-headline`. Bow, Tank battle, Tug of war and Sketch
+mark their call: the winner's name, or the line that stands for it ("No
+hits", "Draw").
 
 **Phone.** One dissolve of `HANDOVER.phone`: the next page is whole under the
 old one as it fades. No light.

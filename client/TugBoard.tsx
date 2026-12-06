@@ -246,7 +246,7 @@ export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
         <MatchCount session={session} now={now} x={CENTRE} y={COUNT_Y} />
         {call && (
           <g key={call.name}>
-            <text x={CENTRE} y={CALL_Y} class={`match-count tug-call__name ${called ? 'fx-tada' : 'fx-pop'}`} style={{ fill: call.color, fontSize: `${Math.min(110, Math.floor(1100 / call.name.length))}px` }}>
+            <text x={CENTRE} y={CALL_Y} class={`match-count tug-call__name ${called ? 'fx-tada' : 'fx-pop'}`} style={{ fill: call.color, fontSize: `${Math.min(110, Math.floor(1100 / call.name.length))}px` }} data-handover-headline>
               {call.name}
             </text>
             {call.how && <text x={CENTRE} y={HOW_Y} class="tug-call__how fx-fade">{call.how}</text>}
