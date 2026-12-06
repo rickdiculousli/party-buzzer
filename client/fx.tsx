@@ -1,6 +1,6 @@
 import { Fragment, type RefObject } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { BURST_COUNT, countAt, flashTimes, flipDeltas, glitchCut, particles, rankMoves, words, type Aim, type BurstKind, type Particle } from './fx.ts'
+import { BURST_COUNT, climbStack, countAt, flashTimes, flipDeltas, glitchCut, particles, rankMoves, words, type Aim, type BurstKind, type Particle } from './fx.ts'
 import { parseTune } from './sound.ts'
 
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -173,6 +173,7 @@ export function useFlip(list: RefObject<HTMLElement>, onClimb?: () => void) {
     scores.current = scored
     if (gains.size) climbed.current?.()
     if (reduced()) return
+    const stack = climbStack(moves)
     for (const r of rows) {
       const dy = moves.get(r.dataset.key ?? '') ?? 0
       const dx = slides.get(r.dataset.key ?? '') ?? 0
@@ -180,12 +181,14 @@ export function useFlip(list: RefObject<HTMLElement>, onClimb?: () => void) {
       const gain = gains.get(r.dataset.key ?? '') ?? 0
       r.style.transition = 'none'
       r.style.translate = `${dx}px ${dy}px`
-      r.style.zIndex = dy > 0 ? '1' : ''
+      r.style.zIndex = String(stack.get(r.dataset.key ?? '') ?? '')
       delete r.dataset.climb
+      delete r.dataset.sink
       void r.offsetWidth
       r.style.transition = 'translate var(--rank-slide-dur) var(--rate-even)'
       r.style.translate = ''
       if (gain > 0) r.dataset.climb = String(gain)
+      if (dy < 0) r.dataset.sink = ''
     }
   })
 }

@@ -155,6 +155,9 @@ export function flipDeltas(before: Map<string, number>, after: Map<string, numbe
   return out
 }
 
+export const climbStack = (moves: Map<string, number>): Map<string, number> =>
+  new Map([...moves].filter(([, dy]) => dy > 0).sort((a, b) => a[1] - b[1]).map(([key], i) => [key, i + 1]))
+
 export function rankMoves(before: readonly string[], after: readonly string[]): Map<string, number> {
   const was = before.filter((key) => after.includes(key))
   const out = new Map<string, number>()

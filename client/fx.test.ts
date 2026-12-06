@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BURST_COUNT, countAt, flashTimes, flipDeltas, glitchCut, graphemes, particles, rankMoves, words, type BurstKind } from './fx.ts'
+import { BURST_COUNT, climbStack, countAt, flashTimes, flipDeltas, glitchCut, graphemes, particles, rankMoves, words, type BurstKind } from './fx.ts'
 
 function seeded(seed = 1) {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -175,4 +175,9 @@ test('sparks fly every way from the name, in warm tones or its player colour', (
   const ps = particles('sparks', 60, seeded(7), undefined, { from: 'edge' })
   assert.ok(ps.some((p) => p.y < 0) && ps.some((p) => p.y > 0) && ps.some((p) => p.x < 0) && ps.some((p) => p.x > 0))
   for (const p of ps) assert.match(p.color, /^var\(--(hot|tungsten|id, var\(--tungsten\))\)$/)
+})
+
+test('climbStack draws the row that climbs furthest over every row it passes', () => {
+  const stack = climbStack(new Map([['ada', 120], ['cy', 40], ['rick', -80], ['bo', -80]]))
+  assert.deepEqual([...stack], [['cy', 1], ['ada', 2]])
 })
