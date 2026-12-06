@@ -3073,7 +3073,8 @@ About 2.5 s after the name appears, a recap band
 (`.board__recap`) hangs under it and cycles the night's recap cards, one every
 4 s, each rising in. Cards are only positive or neutral facts (no slowest, no
 most wrong): a recap that embarrasses a guest is not a keepsake. The sidebar stays off-screen until the winner is up, and
-the phone's dial is blank until then, so the standings never call a place first. A tie shares a step, and a step with
+the phone's dial is blank until then, so the standings never call a place first,
+while the bar keeps the player's own score. A tie shares a step, and a step with
 nobody on it (a tie for 2nd leaves no 3rd) is skipped. A phone says "Final"
 with no place until the wall calls its tier; 4th and below are called with the
 winner. "Replay finale" on the host desk re-stamps the spend and plays it all
