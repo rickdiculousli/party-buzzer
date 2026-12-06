@@ -635,7 +635,13 @@ a scenario in the motion harness (`npm run motion`) to preview and tune it.
   entrance class once it has played. An exit leaves the element invisible but in place;
   unmount it on `animationend`.
 - Reduced motion is handled globally in `tokens.css`; `<Burst>` renders nothing
-  and `<CountUp>` shows its value at once.
+  and `<CountUp>` shows its value at once. The global rule sets every
+  animation and transition to 0 s, not 1 ms: a 1 ms one still paints its first
+  keyframe for a frame (a flash's bright start, an entrance's empty one), while
+  at 0 s the first frame is the end state. Delays still hold, so the order of
+  a moment's parts survives as cuts, and `animationend` still fires; a
+  transition with no delay fires no `transitionend`, so the rig also
+  re-measures on class changes under reduced motion.
 - Adding an effect: its rule under `FX`, its defaults in `anim:tunables`, its
   scenario in `client/anim/scenarios.tsx` (dial names written out in full,
   since `client/tunables.test.ts` scans that file for them), and its row below.
@@ -1310,16 +1316,21 @@ one right edge.
 
 | Step | What shows |
 |---|---|
-| `rows` | "After Tug of war" small over the standings as they stood before the block; rows rise in top to bottom |
+| `rows` | "After Tug of war" small over the standings as they stood before the block; rows rise in top to bottom. After a match the first rows lit are the match winner's (several winners light together), so the result the room just saw lands on its rows before any gain counts; the leader's row lights at the climb |
 | `count` | One row at a time, from the lowest final score up, so the row that ends highest counts last and the eye is on it when the climb starts: its chip pops ("+700" brass, a loss tally) and its score counts up; its name and score are full chalk while it counts, and a counted row keeps a brass tint until the step ends. Each row counts for at least 0.3 s (`countSlotMs`), so the step lasts as long as its gainers need |
 | `climb` | Rows slide to their new places, the one landing highest landing last; a row wears its new place from the start of the climb, so the row travelling up already says "1st", and shows ▲n or ▼n as it lands; `climb` plays once. From the climb on only the chip marks a gain, so the top is the one lit plate. From the start of the climb the light is on the row that ends on top and rides up with it, so the eye travels with the riser; the row it overtakes gives up its brass as the climb starts. Only the row that ends on top lifts as it travels; every other row slides flat, so two columns never show two lifted plates at once. A block that changed no row's position skips this step (`still` on the beat) |
-| `call` | One call directly above the top row. The light swings to the call's place first and the call hits as it lands (`BEAT.swing`). A new sole leader: "New leader" over the name at hero scale in its colour, under the gold light, with a small confetti burst and `leader`. A tie at the top: "Tied at the top" over the names, gold, `leader` only when the tie is new. A climb of two or more ("Cy climbs to 2nd") or the plain state ("Ada leads by 400") is one `--t-xl` line under the show light, no cue. In a call, the names carry the colour and the joining words ("&", "climbs to 2nd") stand at 60%; a match winner's "won the match" is full chalk, because that line is the whole call. The gain chips of rows the call does not name dim |
+| `call` | One call directly above the top row. The call rises in as the light swings to it, so the beam never lands on empty wall, and the call hits (the name's slam, its cue and confetti) as it lands (`BEAT.swing`). A new sole leader: "New leader" over the name at hero scale in its colour, under the gold light, with a small confetti burst and `leader`. A tie at the top: "Tied at the top" over the names, gold, `leader` only when the tie is new. A climb of two or more ("Cy climbs to 2nd") or the plain state ("Ada leads by 400") is one `--t-xl` line under the show light, no cue. In a call, the names carry the colour and the joining words ("&", "climbs to 2nd") stand at 60%; a match winner's "won the match" is full chalk, because that line is the whole call. The gain chips of rows the call does not name dim |
 
 **Light** (§1, "The light lands on its object"). The beat marks its object for
-the rig (`data-rig-target`, §4 "The rig"): the top row until the call, then
-the call, so the beams end on whatever occupies the band under them and never
+the rig (`data-rig-target`, §4 "The rig"): after a match the whole table until
+the climb (a beam on a lower row ends on the rows above it, so it would read
+as theirs), otherwise the top row, then the call. The top row takes the beam only while it
+leads with a score above zero, so a wall where nobody is above zero has no beam
+and no brass. The beams end on whatever occupies the band under them and never
 on the empty band. A row's name and score are full chalk (`is-lit`) only on
-the top row before the call (every row tied at the top, and they share one lit face), on a row while its
+the match winner's rows until the climb, on the top row before the call (every
+row tied at the top, and they share one lit face; after a match, from the
+climb), on a row while its
 score counts, and on the rows the call names; every other row's stand at 60% (`--beat-unlit`). A row the call does not name is quiet and carries no frame; under a match winner's call the leader's row stays lit as the top, so a lit plate always means the lead, and the winner's row carries its name in the winner's colour, the same word in the same colour as in the call. The row that climbs to the top travels above every other row, and the call's small line stands over its confetti. The call
 takes the gold light as a soft bloom behind its words, with no panel edge, and
 "After Tug of war" fades as a leader or tie call lands directly under it.
@@ -1336,8 +1347,11 @@ its move once the wall's rows have finished re-ordering in `climb` ("2nd ▲2"),
 Ada"). The gain does not count up on the phone: the count is the wall's. The dial is hidden and the bar holds the old total until the player's own gain has counted in, then shows the new one without animating, so
 one thing moves at a time. A team night shows the team's line.
 
-Reduced motion: rows do not travel or rise, scores and gains show their end
-values at once, and each step simply appears.
+Reduced motion: rows do not travel or rise (they come up together, so the
+beam never lands on a row not yet drawn) and each step simply appears, on
+the same clock and in the same order. In `count` each row still takes its turn
+from the lowest final score up, its chip and its new score cutting in at its
+slot with no count, and a phone's bar changes at its own row's slot.
 
 ### Spoken line — `.board__spoken`
 
@@ -1528,7 +1542,10 @@ the match ("Next up") is another layout, with the night's standings beside it
   the step); then the column changes once, from the plates and the guesses to
   the Sketch points as they stood before the turn. From 3 s the totals count
   up to what the turn paid (`ScoreChange`) and the rows slide to their new
-  order (`useFlip`), at rest about a second before the step ends. The word
+  order (`useFlip`), at rest about a second before the step ends. A plate's
+  place ("1st") changes when its row arrives (`--rank-slide-dur`), as the
+  newly lit row does: a plate whose place changes shows none while it travels,
+  so no plate shows a place it is leaving or one it has not reached. The word
   stays on its band throughout, and hands the light over when the column
   changes: the band darkens (its stamp and edge to 45% brightness, the word to
   35%, kept opaque so the edge never shows through the stamp), the drawing goes
@@ -1544,8 +1561,7 @@ the match ("Next up") is another layout, with the night's standings beside it
   `fx-flash`. It stays lit until
   the reveal step ends and rests with the others when the next drawer
   chooses. It has no sound of its own. Under reduced motion the row lights with
-  the totals, with no flash at all (the kit's 1 ms flash still paints one
-  bright frame, so the column turns it off).
+  the totals, with no flash at all.
 - **Win** (`.sketch-frame.is-win`, `.sketch-win`, `winLine`). The match ends
   on the same wall. The canvas's drawing is wiped, and its panel, edge and
   wash fade out together with the Sketch points and their heading (the same
@@ -2388,7 +2404,11 @@ Grid: the wall (`.board__wall`) on the left, a `clamp(17rem, 23vw, 26rem)`
 sidebar on the right. The rig (section 4) shares the wall's cell and sits
 behind it; the wall has no fill, and the sidebar is an unlit panel. Type on the
 wall is `--t-xl` or larger, except the status chips, which sit top-left at
-`--t-chip-board` so the centre stays clear for the moment that matters.
+`--t-chip-board` so the centre stays clear for the moment that matters. On a
+board under 1440 px wide the chips wrap before the left lamp's glow (they end
+at least 4.5% of the wall short of `--rig-fixture-l`), and "Open" or
+"Standing by" comes last, under the player count and the block chip, so the
+chips already up never change line when it arrives.
 
 The wall is three bands (`minmax(0, 1fr) auto minmax(0, 1fr)`) at the
 screen's full height: the equal outer bands pin a middle lane one hero line
@@ -3089,7 +3109,10 @@ nobody on it (a tie for 2nd leaves no 3rd) is skipped. A phone says "Final"
 with no place until the wall calls its tier; 4th and below are called with the
 winner. "Replay finale" on the host desk re-stamps the spend and plays it all
 again; a board or phone that mounts after the ceremony shows the settled
-finale, with the sidebar and the recap band in place at once. The sidebar's
+finale, with the sidebar and the recap band in place at once. Under reduced
+motion the build is the brass spot fading up and out at one size, with no
+white flash, and each step cuts in at its time: the place, then the name, then
+the score. The sidebar's
 code then points at `/recap` ("Scan to keep the night"), so a phone can keep
 the cards and the final standings.
 

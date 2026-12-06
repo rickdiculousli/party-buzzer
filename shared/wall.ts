@@ -924,7 +924,7 @@ export type ScoresCall =
   | { kind: 'state'; text: string }
   | { kind: 'result'; winners: string[]; keys: string[] }
 
-export type ScoresWall = { id: string; at: number; lead: number; title: string; rows: ScoresRow[]; call: ScoresCall }
+export type ScoresWall = { id: string; at: number; lead: number; title: string; rows: ScoresRow[]; winners: string[]; call: ScoresCall }
 
 type ScoresClock = Pick<ScoresBeat, 'gains' | 'still' | 'match'>
 
@@ -994,7 +994,7 @@ export function scoresOf(state: State): ScoresWall | null {
       moved: placeBefore !== null && placeAfter !== null ? placeBefore - placeAfter : 0,
     }
   }).sort((a, b) => b.before - a.before)
-  return { id: beat.id, at: beat.at, lead: scoresLead(beat), title: `After ${introductionFor(beat.game).title}`, rows, call: scoresCallOf(beat, rows) }
+  return { id: beat.id, at: beat.at, lead: scoresLead(beat), title: `After ${introductionFor(beat.game).title}`, rows, winners: beat.winners.map((w) => w.key), call: scoresCallOf(beat, rows) }
 }
 
 function scoresCallOf(beat: ScoresBeat, rows: ScoresRow[]): ScoresCall {

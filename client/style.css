@@ -444,6 +444,13 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   88% { --finale-spot: color-mix(in srgb, var(--brass) 65%, transparent); --finale-spot-r: 66%; background-color: var(--hot); animation-timing-function: ease-out; }
   100% { --finale-spot: transparent; --finale-spot-r: 66%; background-color: transparent; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .board__finale-flash { animation-duration: var(--finale-build-dur) !important; }
+  @keyframes fx-finale-build {
+    0%, 100% { --finale-spot: transparent; --finale-spot-r: 60%; }
+    82% { --finale-spot: color-mix(in srgb, var(--brass) 45%, transparent); --finale-spot-r: 60%; }
+  }
+}
 
 @media (min-width: 40rem) {
   .board { --finale-side-dur: 700ms; }
@@ -547,6 +554,10 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   gap: var(--s2);
   flex-wrap: wrap;
   max-width: calc(100% - 7 * var(--t-chip-board) - 2 * var(--s6));
+}
+@media (max-width: 1439px) {
+  .board:not(.board--match) > .board__wall > .board__status { max-width: min(calc(100% - 7 * var(--t-chip-board) - 2 * var(--s6)), calc(var(--rig-fixture-l) * 1% - var(--s6) - 4.5%)); }
+  .board:not(.board--match) > .board__wall > .board__status > :is(.chip--open, .chip--armed) { order: 1; }
 }
 .board .chip { font-size: var(--t-chip-board); }
 .board .chip--setlist { font-size: calc(var(--t-chip-board) * 1.2); color: var(--chalk); }
@@ -3674,7 +3685,6 @@ html.phone :is(.player[data-mood], .join) { position: fixed; inset: 0 0 auto; }
 @media (prefers-reduced-motion: reduce) {
   .sketch-plate, .sketch-got__list { transition: none; }
   .sketch-frame .sketch-tally .sketch-plate.is-lit, .sketch-frame .sketch-tally .sketch-plate.is-lit::before, .sketch-frame .sketch-tally .sketch-plate.is-lit > * { transition-delay: 0s; animation-delay: 0s; }
-  .sketch-tally .fx-flash { animation: none; }
 }
 
 .sketch-chat {

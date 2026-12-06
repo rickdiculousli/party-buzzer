@@ -9,7 +9,7 @@ export function useCountedIn(scores: ScoresWall | null, scoreKey: string | null 
   const gainers = scores ? countOrder(scores.rows) : []
   const nth = gainers.findIndex((r) => r.key === scoreKey)
   const slot = nth < 0 ? { delay: 0, ms: 0 } : countSlot(gainers.length, nth)
-  const done = useAfter(slot.delay + slot.ms, step === 'count')
+  const done = useAfter(slot.delay + slot.ms, step === 'count', false)
   return step !== 'rows' && (step !== 'count' || done)
 }
 

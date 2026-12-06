@@ -2020,6 +2020,7 @@ tour covers the quiz's question moments; this covers what sits between blocks.
   npm run qa:night -- --only manual --out .qa/seams
   npm run qa:night -- --board 1280x720 --phone 360x640
   INK_SAMPLE=1 npm run qa:night -- --only doors      # Phantom Ink opens without a pack file
+  npm run qa:night -- --only manual,handover --reduce --out cache/reduced
 
 It empties `--out` before it shoots, so it refuses a folder outside `.qa/` and
 `cache/` that holds anything but an earlier capture of its own. Its temp build
@@ -2062,7 +2063,8 @@ Parts, for `--only`:
   more after the last kept one, so a gap under about 90 ms can be thinning;
   a longer one is a gap in what was painted. The phone is cut after the Tug of war and restored at the end.
 
-The lobby is always shot. Unlike the tour, `--only` chooses what plays. It
+`--reduce` opens the board and the phones with reduced motion, to see each
+seam as a cut or a fade. The lobby is always shot. Unlike the tour, `--only` chooses what plays. It
 exits 1 if any page logged an error. Like the tour, it shows order and rough
 length, not sound, haptics or a dropped frame.
 

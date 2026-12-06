@@ -4,7 +4,7 @@ import { MAX_STROKE_POINTS, quantizePoint, type InkPoint, type InkStrokeView } f
 import { DRAFT_MS, FORCE_MS, draftClear, draftStroke, draftUndo, liveDraft, strokePath, type InkDraft } from './ink.ts'
 import { HoldButton, PenIcon } from './InkParts.tsx'
 import { CHAT_SLIDE_MS, FEW_UP_TO, LAST_SECONDS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtTime, ordinal, plateStep, pushChat, secondsLeft, whoLine, wipeCut, wordSpans, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
-import { play } from './sound.ts'
+import { parseTune, play } from './sound.ts'
 import { haptic } from './haptics.ts'
 import { CountUp, ScoreChange, reduced, useFlip } from './fx.tsx'
 import type { SketchCorrect, SketchEnd, SketchMiss } from '../shared/protocol.ts'
@@ -67,11 +67,21 @@ export function SketchStandings({ rows, join }: { rows: SketchRow[]; join: boole
 export function SketchPoints({ rows, lit }: { rows: SketchRow[]; lit: string[] }) {
   const list = useRef<HTMLOListElement>(null)
   useFlip(list)
+  const ranked = placed(rows)
+  const labels = new Map(ranked.map((r) => [r.key, r.place && r.place <= 3 && r.score > 0 ? ordinal(r.place) : '']))
+  const sig = [...labels].join()
+  const [shown, setShown] = useState(labels)
+  useEffect(() => {
+    if (reduced() || !list.current) return setShown(labels)
+    const t = setTimeout(() => setShown(labels), parseTune(getComputedStyle(list.current).getPropertyValue('--rank-slide-dur'), 480))
+    return () => clearTimeout(t)
+  }, [sig])
+  const show = reduced() ? labels : shown
   return <div class={`sketch-got sketch-tally is-${plateStep(rows.length)}`} data-review-id="sketch:points">
     <p class="eyebrow">Sketch points</p>
     <ol class="sketch-got__list" ref={list}>
-      {placed(rows).map((r) => <li key={r.key} data-key={r.key} class={lit.includes(r.key) ? 'sketch-plate is-lit fx-flash' : 'sketch-plate'}>
-        <span class="sketch-plate__place">{r.place && r.place <= 3 && r.score > 0 ? ordinal(r.place) : ''}</span>
+      {ranked.map((r) => <li key={r.key} data-key={r.key} class={lit.includes(r.key) ? 'sketch-plate is-lit fx-flash' : 'sketch-plate'}>
+        <span class="sketch-plate__place">{show.get(r.key) === labels.get(r.key) || !show.has(r.key) ? labels.get(r.key) : ''}</span>
         <span class="sketch-plate__name sketch-name" style={{ '--id': r.color }}>{r.label}</span>
         <ScoreChange class="sketch-plate__pts readout" score={r.score} />
       </li>)}
