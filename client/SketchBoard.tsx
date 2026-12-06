@@ -51,7 +51,6 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   const place = setlistPosition(state) ?? 'Sketch'
   const seen = useRef({ turn: '', seq: 0 })
   const drawn = useRef({ turn: '', seq: 0 })
-  const signedTurn = useRef('')
 
   const totals = session.phase === 'results' ? Object.fromEntries((session.results ?? []).map((r) => [r.playerId, r.points]))
     : sketch?.step === 'over' ? sketch.scores : null
@@ -102,8 +101,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
   if (drawing) drawn.current = { turn: turnKey, seq: newest }
   const late = !!sketch.word && drawn.current.turn === turnKey && newest > drawn.current.seq
   const resting = drawing && sketch.endsAt - sketch.serverTime > drawMs / 3
-  if (!choosing && (strokes.length || sketch.live?.length)) signedTurn.current = turnKey
-  const signed = signedTurn.current === turnKey
+  const signed = sketch.inked
   const mood = sketch.word ? `is-${tone}${late ? ' is-late' : ''}${tally ? ' is-counted' : ''}` : choosing ? 'is-idle' : resting ? 'is-rest' : ''
 
   return <Wall

@@ -134,7 +134,8 @@ const AFTER = { ada: 98, cy: 190, fay: 175, eve: 120, bo: 80, di: 0 }
 const board = (now: number, endsIn: number, view: Partial<SketchShared>): MinigameFrame => ({
   id: 'sketch', role: 'board', matchId: 'anim-sketch', tick: 1, serverTime: now, endsAt: now + endsIn,
   step: 'drawing', drawer: 'eve', turn: 1, turns: 6, blanks: '', strokes: [], live: null,
-  misses: [], correct: [], end: null, drawerPoints: 0, scores: BEFORE, word: null, ...view,
+  misses: [], correct: [], end: null, drawerPoints: 0, scores: BEFORE, word: null,
+  inked: view.step !== 'choosing' && !!(view.strokes ?? []).length, ...view,
 } as MinigameFrame)
 const reveal = (now: number, into: number) =>
   board(now, REVEAL_MS - into, { step: 'reveal', strokes: HOUSE, correct: TURN, end: 'timeup', drawerPoints: 60, scores: AFTER, word: WORD, misses: MISSES })

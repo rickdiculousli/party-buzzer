@@ -6,7 +6,7 @@ import { allAbove, rightFrom, closeGuess, CHAT_SLIDE_MS, COMPLETES_MS, chatSlide
 
 const view = (over: Partial<SketchView> = {}): SketchView => ({
   matchId: 'm', tick: 10, serverTime: 10_000, step: 'drawing', drawer: 'd', turn: 0, turns: 3,
-  blanks: '______', live: null, endsAt: 60_000, misses: [], correct: [], end: null, drawerPoints: 0, scores: {}, word: null, ...over,
+  blanks: '______', live: null, inked: false, endsAt: 60_000, misses: [], correct: [], end: null, drawerPoints: 0, scores: {}, word: null, ...over,
 })
 const cues = (prev: SketchView | null, next: SketchView, who = 'board') => sketchCues(prev, next, who).map((c) => c.cue)
 

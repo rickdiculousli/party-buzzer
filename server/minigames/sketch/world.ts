@@ -37,6 +37,7 @@ export type SketchWorld = {
   sentVersion: number
   nextStrokesTick: number
   live: InkPoint[] | null
+  inked: boolean
   inkOps: Record<PlayerId, number>
   misses: SketchMiss[]
   correct: SketchCorrectEntry[]
@@ -65,7 +66,7 @@ export function createSketchWorld(input: {
     order: drawers > 0 ? order.slice(0, drawers) : order,
     deck: shuffle(rand, words),
     turn: 0, step: 'choosing', stepEnds: 0, drawStart: 0, choices: [], word: null, revealed: [], hintAt: [],
-    strokes: [], strokesVersion: 0, sentVersion: 0, nextStrokesTick: 0, live: null, inkOps: {},
+    strokes: [], strokesVersion: 0, sentVersion: 0, nextStrokesTick: 0, live: null, inked: false, inkOps: {},
     misses: [], correct: [], guessSeq: 0, close: {}, end: null, drawerPoints: 0,
     scores: Object.fromEntries(participants.map((id) => [id, 0])),
   }
@@ -79,6 +80,7 @@ function beginTurn(w: SketchWorld): void {
   w.strokes = []
   w.strokesVersion++
   w.live = null
+  w.inked = false
   w.misses = []
   w.correct = []
   w.close = {}
@@ -173,11 +175,13 @@ export function applySketch(w: SketchWorld, playerId: PlayerId, input: SketchInp
     case 'ink':
       if (!drawing || !validPoints(input.points)) return NO
       w.live = input.points.map(([x, y]) => quantizePoint(x, y))
+      w.inked = true
       return OK
     case 'stroke':
       if (!drawing || !validPoints(input.points)) return NO
       w.strokes.push({ points: input.points.map(([x, y]) => quantizePoint(x, y)), author: playerId })
       w.live = null
+      w.inked = true
       w.strokesVersion++
       return OK
     case 'undo':

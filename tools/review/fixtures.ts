@@ -1152,6 +1152,9 @@ export function makeReviewScenarios(): ReviewScenario[] {
     sketch('sketch-drawing-empty', 'Sketch drawing, before the first stroke', (game) => {
       game.pick().wait(1)
     }),
+    sketch('sketch-drawing-cleared', 'Sketch drawing, the canvas cleared after the first strokes', (game) => {
+      game.pick().draw().play(game.drawer, { kind: 'clear' }).wait(5)
+    }),
     sketch('sketch-drawing', 'Sketch drawing, guesses flying', (game) => {
       game.pick().wait(3).draw()
       game.misses(4).guess(game.guessers[2], game.word).wait(20)

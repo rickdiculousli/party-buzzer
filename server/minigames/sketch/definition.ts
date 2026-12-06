@@ -37,6 +37,7 @@ function shared(w: SketchWorld, clock: Clock): SketchShared {
     blanks: w.word ? blanks(w.word, w.revealed) : '',
     ...(sendsStrokes(w) ? { strokes: w.strokes } : {}),
     live: w.live,
+    inked: w.inked,
     endsAt: clock(w.stepEnds * STEP_MS),
     misses: w.misses,
     correct: correctView(w, clock),

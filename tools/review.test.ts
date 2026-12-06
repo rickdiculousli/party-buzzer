@@ -254,6 +254,7 @@ test('review scenarios cover the main board and phone moments', async () => {
     'sketch-lobby',
     'sketch-choosing',
     'sketch-drawing-empty',
+    'sketch-drawing-cleared',
     'sketch-drawing', 'sketch-drawing-long',
     'sketch-drawing-late',
     'sketch-drawing-last',

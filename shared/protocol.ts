@@ -356,6 +356,7 @@ export type SketchShared = {
   blanks: string
   strokes?: InkStrokeView[]
   live: InkPoint[] | null
+  inked: boolean
   endsAt: number
   misses: SketchMiss[]
   correct: SketchCorrect[]

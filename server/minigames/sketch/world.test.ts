@@ -133,6 +133,21 @@ test('strokes, undo and clear belong to the drawer and every one counts toward i
   assert.equal(w.inkOps[drawer], 5)
 })
 
+test('the turn remembers the drawer has inked after a clear, until the next turn', () => {
+  const w = drawing()
+  const drawer = drawerOf(w)!
+  assert.equal(w.inked, false)
+  act(w, drawer, { kind: 'ink', points: [[0.1, 0.1]] })
+  assert.equal(w.inked, true)
+  act(w, drawer, { kind: 'stroke', points: [[0.1, 0.1], [0.2, 0.2]] })
+  act(w, drawer, { kind: 'clear' })
+  assert.equal(w.inked, true, 'a board that loads after a clear still knows the drawer started')
+  act(w, drawer, { kind: 'pass' })
+  run(w, REVEAL_TICKS)
+  assert.equal(w.step, 'choosing')
+  assert.equal(w.inked, false)
+})
+
 test('the reveal hands over to the next drawer with fresh words, and the match ends after the last', () => {
   const w = drawing({ drawers: 2 })
   const firstDrawer = drawerOf(w)
