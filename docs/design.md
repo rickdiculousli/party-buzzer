@@ -578,7 +578,8 @@ How it moves:
 - The idle sweep (`house` and `show` only) is a second rotation whose reach
   eases to zero in the still lights (`--rig-settle-dur`), so a beam caught
   mid-sweep finishes exactly on the name. The two beams run on different
-  periods, both nine seconds or longer.
+  periods, both nine seconds or longer. While the scores beat is up the sweep
+  stands still, so both beams end on the beat's object.
 - The `open` light breathes by fading its key and floor (`--rig-breathe-dur`,
   `--rig-breathe-low`).
 

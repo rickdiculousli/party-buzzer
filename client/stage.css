@@ -123,6 +123,7 @@
   --rig-pool-h: 1.12;
   --rig-sweep: calc(var(--rig-sweep-amp) * 1.4);
 }
+.board[data-light]:has(.beat) > .rig { --rig-sweep: 0deg; }
 
 @supports (color: oklch(from red l c h)) {
   .board[data-light='spot'] > .rig { --rig-beam: oklch(from var(--rig-id, var(--tungsten)) calc(l + 0.05) c h / 0.62); }
