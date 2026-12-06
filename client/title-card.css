@@ -226,7 +226,7 @@
 .title-card.is-entering { --title-shift: calc(var(--title-lead, 0ms) - var(--title-early, 0ms)); }
 .title-card.is-entering :is(.title-running, .title-card__eyebrow) { animation-delay: var(--title-lead, 0ms); }
 .title-card.is-entering .title-card__name { animation-delay: calc(var(--title-name-at) + var(--title-shift)); }
-.title-card.is-entering .title-card__name.fx-flash { animation: fx-fade 1ms var(--title-lead, 0ms) both, fx-flash var(--_d) var(--ease) var(--title-lead, 0ms); }
+.title-card.is-entering.is-led .title-card__name { animation: fx-fade 1ms var(--title-lead, 0ms) both, fx-flash var(--_d) var(--ease) var(--title-lead, 0ms); }
 .title-card.is-entering .title-card__goal { animation-delay: calc(var(--title-name-at) + 320ms + var(--title-shift)); }
 .title-card.is-entering .title-card__stakes { animation-delay: calc(var(--title-name-at) + 400ms + var(--title-shift)); }
 .title-card.is-entering .title-card__part { animation-delay: calc(var(--title-name-at) + 460ms + var(--title-shift)); }

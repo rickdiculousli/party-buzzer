@@ -72,7 +72,7 @@ function Shown({ state, card, live, still, after }: { state: State; card: Card; 
   return (
     <div
       ref={root}
-      class={`title-card${entering ? ' is-entering' : ''}${order.length > 8 ? ' is-crowd' : ''}`}
+      class={`title-card${entering ? ' is-entering' : ''}${lead > 0 ? ' is-led' : ''}${order.length > 8 ? ' is-crowd' : ''}`}
       data-review-id="board:title"
       style={{ '--len': Math.max(6, card.title.length), '--cast-n': order.length, ...(early && { '--title-early': 'var(--title-name-at)' }), ...(lead > 0 && { '--title-lead': `${lead}ms` }) }}
     >
