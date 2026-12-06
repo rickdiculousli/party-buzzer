@@ -79,6 +79,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
               color={colorOf(r)}
               called={called}
               crowned={crowned}
+              won={call.kind === 'result' && called && call.keys.includes(r.key)}
               lit={lit}
               quiet={called && !lit && !(leads && !crowned) && rows.some((x) => (named ? named.includes(x.key) : x.placeAfter === 1 && x.after > 0))}
               first={i === 0}
@@ -116,11 +117,12 @@ export function useAfter(ms: number, on: boolean, cut = true): boolean {
   return on && (done || ms <= 0 || (cut && reduced()))
 }
 
-function BeatRow({ r, color, called, crowned, lit, quiet, first, winners, count, climbed, slide, slides, joined: late, arrive, leave }: {
+function BeatRow({ r, color, called, crowned, won, lit, quiet, first, winners, count, climbed, slide, slides, joined: late, arrive, leave }: {
   r: ScoresRow
   color: string
   called: boolean
   crowned: boolean
+  won: boolean
   lit: boolean
   quiet: boolean
   first: boolean
@@ -151,7 +153,7 @@ function BeatRow({ r, color, called, crowned, lit, quiet, first, winners, count,
       data-review-id={`board:beat:${r.key}`}
       data-rig-target={!called && early.aim ? '' : undefined}
       onAnimationEnd={(e) => { if (e.target === e.currentTarget && e.animationName === 'fx-rise') setRisen(true) }}
-      class={`row beat__row${(called ? lit : early.lit) || (counting && !settled) ? ' is-lit' : ''}${rising ? ' fx-rise' : ''}${leave !== null ? ' is-leaving' : ''}${quiet ? ' is-quiet' : ''}${chip && r.gain > 0 ? ' is-gain' : ''}${(called ? top && crowned : early.brass) ? ' is-top' : ''}`}
+      class={`row beat__row${(called ? lit : early.lit) || (counting && !settled) ? ' is-lit' : ''}${rising ? ' fx-rise' : ''}${leave !== null ? ' is-leaving' : ''}${quiet ? ' is-quiet' : ''}${won ? ' is-won' : ''}${chip && r.gain > 0 ? ' is-gain' : ''}${(called ? top && crowned : early.brass) ? ' is-top' : ''}`}
       style={{
         '--id': color,
         '--rank-slide-dur': `${slide}ms`,

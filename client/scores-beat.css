@@ -107,8 +107,9 @@
   transition: background var(--base) var(--ease);
 }
 .beat .row[data-climb]::after { content: none; }
-.beat .row[data-rig-target] { z-index: 2; }
+.beat .row[data-rig-target] { z-index: 99; }
 .beat .row[data-sink]:not(.is-leaving) { animation: beat-sink var(--rank-slide-dur) var(--rate-even); }
+.beat .row[data-sink][data-rig-leaving]:not(.is-leaving) { animation: beat-sink var(--rank-slide-dur) var(--rate-even), rig-leave calc(var(--rig-settle-dur) * 0.85) linear forwards; }
 @keyframes beat-sink { 30%, 70% { opacity: var(--beat-sink); } }
 .beat .row[data-climb]:not([data-rig-target], .is-leaving) { animation: none; }
 .beat .row[data-climb]:not([data-rig-target])::before { content: none; }
@@ -139,7 +140,7 @@
   transition: color var(--base) var(--ease);
 }
 .beat .row.is-lit :is(.beat__name, .beat__score) { color: var(--chalk); }
-.beat.is-result .row.is-lit:not(.is-top) .beat__name { color: var(--id); }
+.beat.is-result .row.is-won .beat__name { color: var(--id); }
 .beat__gain { flex: none; width: 5.6ch; font-size: 0.4em; text-align: right; }
 .beat__chip {
   display: inline-block;
