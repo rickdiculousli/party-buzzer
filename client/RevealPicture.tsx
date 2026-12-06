@@ -104,7 +104,7 @@ export function RevealPicture({ src, reveal, now }: { src: string; reveal: Revea
   )
 }
 
-export function RevealStakes({ value, reveal, now }: { value: number; reveal: RevealWall; now: () => number }) {
+export function RevealStakes({ value, reveal, now, leaving = false, onGone }: { value: number; reveal: RevealWall; now: () => number; leaving?: boolean; onGone?: () => void }) {
   const at = useShownAt(reveal, now)
   const t = reveal.heldAt ?? at ?? reveal.from
   const points = revealValue(value, reveal, t)
@@ -118,9 +118,10 @@ export function RevealStakes({ value, reveal, now }: { value: number; reveal: Re
   return (
     <span
       key={points}
-      class={`chip board__stakes${lit ? ' chip--armed is-lit' : ''}${dropped ? ' fx-flash fx-flash--tint' : ''}`}
+      class={`chip board__stakes${lit ? ' chip--armed is-lit' : ''}${leaving ? ' fx-fade fx-fade--out' : dropped ? ' fx-flash fx-flash--tint' : ''}`}
       style={{ '--fx-color': 'var(--tally)' }}
       data-review-id="board:stakes"
+      onAnimationEnd={(e) => leaving && e.target === e.currentTarget && onGone?.()}
     >
       {points} pts
     </span>

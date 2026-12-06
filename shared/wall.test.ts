@@ -267,6 +267,7 @@ test('one duellist answering takes the spot, a miss strikes them from the cast, 
   assert.equal(rebound.light, 'open')
   assert.deepEqual(rebound.beams, { left: { id: 'a', cut: true }, right: { id: 'b' } })
   assert.equal(rebound.pairLine, 'Rebound: Bo may buzz', 'under the pair, where the eye already is')
+  assert.deepEqual(rebound.out, [], 'the pair marks who is out, so the corner does not')
   assert.equal(rebound.bill?.line, undefined)
   assert.equal(rebound.bill?.cast, undefined)
 
@@ -894,6 +895,21 @@ test('a new leader is called on the rail for its question, not the next one, and
   s.setlist = { blocks: [{ game: 'trivia', options: {}, count: 1 }], at: 1, done: 0 }
   assert.equal(wallOf(s, LOCAL).moment, 'idle:finale')
   assert.deepEqual([wallOf(s, LOCAL).newTop, wallOf(s, LOCAL).milestone], [null, null])
+})
+
+test('when the lead changes hands twice in one question, the rail calls the last new leader', () => {
+  const s = room()
+  s.players.push({ id: 'c', name: 'Cy', hue: 1, connected: true })
+  s.round.questionId = 'q1'
+  s.scores = { a: 100, b: 250, c: 300 }
+  s.night = {
+    facts: [
+      { kind: 'standings', at: 1, order: [{ key: 'a', score: 300 }, { key: 'b', score: 250 }, { key: 'c', score: 100 }] },
+      { kind: 'standings', at: 2, questionId: 'q1', order: [{ key: 'b', score: 250 }, { key: 'a', score: 100 }, { key: 'c', score: 100 }] },
+      { kind: 'standings', at: 3, questionId: 'q1', order: [{ key: 'c', score: 300 }, { key: 'b', score: 250 }, { key: 'a', score: 100 }] },
+    ],
+  }
+  assert.equal(wallOf(s, LOCAL).newTop, 'c')
 })
 
 test('a leader call waits for a closest reveal to finish playing', () => {

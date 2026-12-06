@@ -793,6 +793,11 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
 
   const strip = useGone(wall?.bill && !wall.bill.marquee ? wall.bill : null, !wall)
   const stake = useGone(wall && wall.value !== null && !wall.bill?.stake && !wall.reveal ? wall.value : null, !wall)
+  const revealStake = useGone(wall && wall.value !== null && !wall.bill?.stake && wall.reveal ? { value: wall.value, reveal: wall.reveal } : null, !wall)
+  const outs = useGone(wall && wall.out.length > 0 ? wall.out.join(', ') : null, !wall)
+  const lastMilestone = useRef<string | null>(null)
+  const milestone = wall?.milestone && (wall.milestone === lastMilestone.current || (!strip.leaving && !stake.leaving && !revealStake.leaving)) ? wall.milestone : null
+  lastMilestone.current = milestone
 
   if (!state) return <main class="board"><p class="board__idle">Connecting</p></main>
   if (!wall) return <Handover side="match" id={state.minigame!.matchId} still={!!preview}><Match state={state} frame={minigameFrame} now={now} touches={minigameTouches} /></Handover>
@@ -998,7 +1003,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         </div>
         </>)}
 
-        {w.value !== null && !w.bill?.stake && w.reveal && <RevealStakes value={w.value} reveal={w.reveal} now={now} />}
+        {revealStake.shown && <RevealStakes value={revealStake.shown.value} reveal={revealStake.shown.reveal} now={now} leaving={revealStake.leaving} onGone={revealStake.gone} />}
         {stake.shown !== null && (
           <span
             class={stake.leaving ? 'chip board__stakes fx-fade fx-fade--out' : 'chip board__stakes'}
@@ -1009,14 +1014,21 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           </span>
         )}
 
-        {w.milestone && !strip.leaving && !stake.leaving && (
-          <span key={w.milestone} class="board__milestone fx-rise" data-review-id="board:milestone">{w.milestone}</span>
+        {milestone && (
+          <span key={milestone} class="board__milestone fx-rise" data-review-id="board:milestone">{milestone}</span>
         )}
 
         {w.title && <JoinCode small={!qrBig} />}
 
-        {w.out.length > 0 && (
-          <p key={w.out.join()} class="board__outs fx-rise" data-review-id="board:lockouts">{w.out.join(', ')} out</p>
+        {outs.shown !== null && (
+          <p
+            key={outs.shown}
+            class={outs.leaving ? 'board__outs fx-fade fx-fade--out' : 'board__outs fx-rise'}
+            data-review-id="board:lockouts"
+            onAnimationEnd={(e) => outs.leaving && e.target === e.currentTarget && outs.gone()}
+          >
+            {outs.shown} out
+          </p>
         )}
 
         {!w.arrival && !w.title && (

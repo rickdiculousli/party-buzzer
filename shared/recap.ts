@@ -172,10 +172,6 @@ export function milestonesAt(night: Night, roster: Roster, at: { questionId?: st
     .sort((a, b) => RANK[b.kind] - RANK[a.kind])
 }
 
-export function milestoneFor(night: Night, roster: Roster, at: { questionId?: string; matchId?: string }): string | null {
-  return milestonesAt(night, roster, at)[0]?.text ?? null
-}
-
 function currentOrder(roster: Roster): { key: ScoreKey; score: number }[] {
   const keys = roster.grouping === 'teams' ? roster.teams.map((t) => t.id) : roster.players.map((p) => p.id)
   return keys.map((key) => ({ key, score: roster.scores[key] ?? 0 })).sort((a, b) => b.score - a.score)

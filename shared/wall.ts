@@ -363,7 +363,6 @@ function mayBuzz(state: State, m: Moment, held: boolean, paired: boolean): strin
   if ((r.award && !isPenalty(r.award)) || left.length === 0 || (r.phase === 'IDLE' && r.questionId)) return undefined
   if (left.length === 2) return 'Only they may buzz'
   if (held || m === 'verdict:penalty' || m === 'verdict:hold') return paired ? undefined : 'Only they may buzz'
-  if (m === 'buzz:collecting' || isFamily(m, 'answer')) return 'Rebound'
   return `Rebound: ${left[0].name} may buzz`
 }
 
@@ -583,7 +582,7 @@ export function wallOf(state: State, local: Local): Wall {
     title: null,
     scores: null,
     milestone: here.find((x) => x.kind !== 'leader')?.text ?? null,
-    newTop: here.find((x) => x.kind === 'leader')?.key ?? null,
+    newTop: here.findLast((x) => x.kind === 'leader')?.key ?? null,
     countdown: countdownOf(state, m, local),
     takeover: full && 'hero' in full && full.hero.tone === 'answering' && r.order.length > 0 ? r.attemptId : null,
     chip: chipOf(state, m, local),

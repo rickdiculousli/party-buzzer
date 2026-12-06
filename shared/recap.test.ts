@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { blockGains, matchWinners, milestoneFor, milestones, nightKeepsake, nightStart, recapCards, setlistSpent, type RecapCard } from './recap.ts'
+import { blockGains, matchWinners, milestones, milestonesAt, nightKeepsake, nightStart, recapCards, setlistSpent, type RecapCard } from './recap.ts'
 import type { Night, NightFact, State } from './protocol.ts'
 import { newState } from '../server/state.ts'
 
@@ -161,7 +161,7 @@ test('a match nobody scored in gets no card, and a match card is titled with the
   assert.equal(card(recapCards(night(tug), roster()), 'minigame-t1')?.title, 'Tug of war')
 })
 
-test('milestoneFor says at most one thing per question, leader over streak, and none elsewhere', () => {
+test('milestonesAt ranks a question\'s milestones, leader over streak, and has none elsewhere', () => {
   const r = roster()
   const facts = night(
     verdict({ q: '1', key: 'a' }), standings(['a', 'b', 'c'], { questionId: '1' }),
@@ -169,12 +169,13 @@ test('milestoneFor says at most one thing per question, leader over streak, and 
     verdict({ q: '3', key: 'a' }), verdict({ q: '4', key: 'a' }),
     verdict({ q: '5', key: 'a' }), standings(['a', 'b', 'c'], { questionId: '5' }),
   )
-  assert.equal(milestoneFor(facts, r, { questionId: '1' }), 'First correct: Ada')
-  assert.equal(milestoneFor(facts, r, { questionId: '2' }), 'New leader: Bo')
-  assert.equal(milestoneFor(facts, r, { questionId: '4' }), null)
-  assert.equal(milestoneFor(facts, r, { questionId: '5' }), 'New leader: Ada', 'leader outranks the three in a row on the same question')
+  const top = (at: { questionId?: string }) => milestonesAt(facts, r, at)[0]?.text ?? null
+  assert.equal(top({ questionId: '1' }), 'First correct: Ada')
+  assert.equal(top({ questionId: '2' }), 'New leader: Bo')
+  assert.equal(top({ questionId: '4' }), null)
+  assert.equal(top({ questionId: '5' }), 'New leader: Ada', 'leader outranks the three in a row on the same question')
   assert.equal(milestones(facts, r).find((m) => m.kind === 'streak')?.text, 'Three in a row: Ada')
-  assert.equal(milestoneFor(facts, r, {}), null)
+  assert.equal(top({}), null)
 })
 
 test('a tie for first is not a new leader, and a leader returns only after a unique top changes', () => {
@@ -243,7 +244,7 @@ test('the first correct outranks the leader it makes in the same question', () =
     verdict({ q: 'q1', key: 'b', ms: 300 }),
     { kind: 'standings', at: 0, questionId: 'q1', order: [{ key: 'b', score: 100 }, { key: 'a', score: 0 }] },
   )
-  assert.equal(milestoneFor(facts, r, { questionId: 'q1' }), 'First correct: Bo')
+  assert.equal(milestonesAt(facts, r, { questionId: 'q1' })[0]?.text, 'First correct: Bo')
 })
 
 test('a player who left is still named from the facts, and a tie at nothing makes no closest finish', () => {

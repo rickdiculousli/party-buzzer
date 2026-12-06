@@ -2522,9 +2522,11 @@ act from a hand-built object and its own `colorOf`. The wall's middle word
   stamp, a dead call, a choice or closest reveal's call once it lands, a
   duel's win or both missed) the top right is empty: no strip and no stakes
   chip, since the stamp states the gain and a stake beside a dead question
-  invites a wrong link (`calledAt` in `shared/wall.ts`). Both fade out
+  invites a wrong link (`calledAt` in `shared/wall.ts`). The strip, the chip
+  (a picture reveal's too) and the out line under it fade out
   (`fx-fade--out`) as the call lands, a cut under reduced motion, and a
-  milestone rises in only once they have gone. A miss with a rebound to come
+  milestone new at the call rises in only once they have gone; one already
+  up stays. A miss with a rebound to come
   is not a call and keeps the stake.
 - The **bill marquee** (`.bill--marquee`) is the middle lane, which then
   sizes to its content with the outer bands at 0.8 to 1.2, as it does for a
