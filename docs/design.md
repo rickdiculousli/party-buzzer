@@ -1749,7 +1749,9 @@ one element it marks `data-handover-headline`. Bow, Tank battle, Tug of war, Ske
 mark their whole call, the winner's name first with the line that says what
 they did under or beside it ("Red / wins at the mark", "Cy / Wins Bow by 40",
 "Bo & Cy win", the champion's name with "Takes the table"), or the line that
-stands for it ("No hits", "Draw"), so a held name always carries its verb.
+stands for it ("No hits"), so a held name always carries its verb. A Tank
+draw holds "Draw" with the crews and their scores under it, so the lit word
+never stands alone and reads as an order to draw.
 
 **Phone.** One dissolve of `HANDOVER.phone`: the next page is whole under the
 old one as it fades. No light.
