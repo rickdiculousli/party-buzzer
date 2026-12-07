@@ -405,16 +405,14 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 }
 .board__wall .timeline__scale { font-size: var(--t-chip-board); }
 .board__wall .timeline__tag {
-  --_veil: color-mix(in srgb, var(--stage) 72%, transparent);
-  background: var(--_veil);
-  box-shadow: 0 0 0.4em 0.15em var(--_veil);
+  --_veil: color-mix(in srgb, var(--stage) 64%, transparent);
+  background: linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--stage) 28%, transparent) 22%, var(--_veil) 52%);
+  box-shadow: 0 0.12em 0.35em 0.04em var(--_veil);
 }
 .board__wall .timeline[data-crowd] .timeline__tag {
-  --_veil: color-mix(in srgb, var(--stage) 88%, transparent);
-  background: var(--_veil);
-  box-shadow:
-    0 -0.22em 0.35em 0.08em color-mix(in srgb, var(--stage) 95%, transparent),
-    0 0 0.4em 0.15em var(--_veil);
+  --_veil: color-mix(in srgb, var(--stage) 76%, transparent);
+  background: linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--stage) 22%, transparent) 26%, var(--_veil) 56%);
+  box-shadow: 0 0.14em 0.35em 0.04em var(--_veil);
 }
 
 .board {
