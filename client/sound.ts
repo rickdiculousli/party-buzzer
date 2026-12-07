@@ -112,6 +112,7 @@ export function unlock(): AudioContext {
     bus = wire(ctx)
     for (const g of GESTURES) document.addEventListener(g, wake, true)
     document.addEventListener('visibilitychange', wake)
+    for (const kind of SENDS) sendTo('sfx')(kind)
     for (const file of surface ? filesFor(surface) : []) void primeFile(file)
   }
   wake()
@@ -165,15 +166,34 @@ export function setSurface(next: Surface | null): void {
 }
 
 const files = new Map<string, AudioBuffer>()
+const raw = new Map<string, Promise<ArrayBuffer>>()
 const loading = new Map<string, Promise<void>>()
+
+export function prefetchAudio(on: Surface): void {
+  for (const url of filesFor(on)) {
+    if (files.has(url) || raw.has(url)) continue
+    const req = fetch(url)
+      .then((r) => r.arrayBuffer())
+      .catch(() => {
+        raw.delete(url)
+        return new ArrayBuffer(0)
+      })
+    raw.set(url, req)
+  }
+}
 
 export function primeFile(url: string): Promise<void> {
   const known = loading.get(url)
   if (known) return known
-  const load = fetch(url)
-    .then((r) => r.arrayBuffer())
+  const bytes = raw.get(url)
+    ? raw.get(url)!.then((b) => (b.byteLength > 0 ? b.slice(0) : fetch(url).then((r) => r.arrayBuffer())))
+    : fetch(url).then((r) => r.arrayBuffer())
+  const load = bytes
     .then((b) => unlock().decodeAudioData(b))
-    .then((buf) => void files.set(url, buf))
+    .then((buf) => {
+      files.set(url, buf)
+      raw.delete(url)
+    })
     .catch((err) => {
       loading.delete(url)
       console.warn(`band audio ${url} did not load`, err)

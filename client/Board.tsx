@@ -4,7 +4,7 @@ import { Fragment, type RefObject } from 'preact'
 import { useFinale, useOpen, useScores, useSocket, type SocketFixture } from './useSocket.ts'
 import { colorForPlayer, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
-import { bedIntensity, markGap, onGesture, play, playSpaced, prime, setMix, startBed, stopBed } from './sound.ts'
+import { bedIntensity, markGap, onGesture, play, playSpaced, prefetchAudio, prime, setMix, startBed, stopBed } from './sound.ts'
 import { JOIN_GAP_MS, arrivals, finaleCue, joinRate, type FinaleSeen } from './board-cues.ts'
 import { rigOf, Stage, useShake } from './Stage.tsx'
 import { Bill, Call } from './Act.tsx'
@@ -26,7 +26,7 @@ import { ScoresBeat } from './ScoresBeat.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { useLitTime, usePracticeTime } from './usePractice.ts'
 import { LIFTS, PILL_CAP, PILL_FADE_MS, PILL_MS, freshReactions, shownPills, type Pill } from './reactions.ts'
-import { Burst, Letters, ScoreChange, useDelta, useFlip } from './fx.tsx'
+import { Burst, Letters, ScoreChange, useDelta, useFlip, warmFonts } from './fx.tsx'
 import { Countdown } from './Countdown.tsx'
 import { ClosestLine, closestStamp, closestStampDelay } from './ClosestLine.tsx'
 import { allGuessed } from '../shared/closest.ts'
@@ -673,12 +673,8 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   heard.current = live
   useEffect(() => {
     if (preview) return
-    const fonts = document.fonts
-    if (fonts) {
-      for (const spec of ['800 96px "Big Shoulders"', '700 32px "Big Shoulders"', '400 16px "Plex Mono"', '600 16px "Plex Mono"']) {
-        void fonts.load(spec).catch(() => {})
-      }
-    }
+    warmFonts()
+    prefetchAudio('board')
     let a = 0
     let b = 0
     a = requestAnimationFrame(() => {

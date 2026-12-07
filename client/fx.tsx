@@ -5,6 +5,19 @@ import { parseTune } from './sound.ts'
 
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
+const WARM_FONTS = [
+  '800 96px "Big Shoulders"',
+  '700 32px "Big Shoulders"',
+  '400 16px "Plex Mono"',
+  '600 16px "Plex Mono"',
+]
+
+export function warmFonts() {
+  const fonts = document.fonts
+  if (!fonts) return
+  for (const spec of WARM_FONTS) void fonts.load(spec).catch(() => {})
+}
+
 export function Letters({ text, class: cls = '' }: { text: string; class?: string }) {
   let i = 0
   return (

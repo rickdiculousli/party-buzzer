@@ -120,6 +120,7 @@
     inset 0 calc(var(--d) * -0.06) calc(var(--d) * 0.11) rgb(0 0 0 / 0.28),
     inset 0 3px 3px rgb(255 255 255 / 0.22);
   transform: translateY(calc(var(--lift) * -1));
+  will-change: transform;
   transition:
     transform var(--plunger-rise) var(--plunger-spring),
     box-shadow var(--plunger-rise) var(--ease);
@@ -204,7 +205,6 @@
 .plunger:not([data-latched]) .plunger__ring--seek { translate: 0 calc(var(--lift) * -1); }
 
 .plunger__ripple {
-  --to: calc(3rem * var(--plunger-ripple-amp));
   position: absolute;
   left: var(--x, 50%);
   top: var(--y, 50%);
@@ -214,12 +214,13 @@
   border: 2px solid var(--hot);
   border-radius: 50%;
   opacity: 0;
+  will-change: transform, opacity;
   pointer-events: none;
 }
 .plunger__ripple[data-on] { animation: plunger-ripple var(--plunger-ripple-dur) var(--ease); }
 @keyframes plunger-ripple {
-  from { opacity: 0.6; }
-  to { width: var(--to); height: var(--to); opacity: 0; }
+  from { transform: scale(1); opacity: 0.6; }
+  to { transform: scale(var(--plunger-ripple-amp)); opacity: 0; }
 }
 
 .plunger[data-mood='open'] {

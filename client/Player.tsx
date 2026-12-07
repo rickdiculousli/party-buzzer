@@ -18,11 +18,11 @@ import { TitlePhone } from './TitlePhone.tsx'
 import { ScoresPhone, useCountedIn } from './ScoresPhone.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { usePracticeTime } from './usePractice.ts'
-import { ScoreChange, useFlip } from './fx.tsx'
+import { ScoreChange, useFlip, warmFonts } from './fx.tsx'
 import { Buzzer, lostWhy } from './Buzzer.tsx'
 import { LinkContext, Lamp } from './PlayerBar.tsx'
 import { haptic } from './haptics.ts'
-import { play, prime, setMix, unlock } from './sound.ts'
+import { play, prefetchAudio, prime, setMix, unlock } from './sound.ts'
 import { pressLag } from './link.ts'
 import { VERDICT_NOTE_MS } from './board-cues.ts'
 
@@ -190,6 +190,12 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     haptic('up')
     play('phone-up')
   }, [up, round?.attemptId, ready, preview])
+
+  useEffect(() => {
+    if (preview) return
+    warmFonts()
+    prefetchAudio('phone')
+  }, [preview])
 
   useEffect(() => {
     if (preview || !ready || !connected || playerId) return
