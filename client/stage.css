@@ -2,6 +2,8 @@
 
 .rig {
   position: relative;
+  isolation: isolate;
+  transform: translateZ(0);
   container-type: size;
   contain: strict;
   min-width: 0;
@@ -24,7 +26,7 @@
   --rig-level: 1;
   transition:
     --rig-sweep var(--rig-settle-dur) var(--ease),
-    translate var(--finale-side-dur, 700ms) var(--ease) var(--finale-side-wait, 0s);
+    translate var(--finale-side-dur, 900ms) var(--finale-side-ease, var(--ease));
 }
 @supports (rotate: atan2(1px, 1px)) {
   .rig {
@@ -101,14 +103,207 @@
   --rig-pool-h: 1.24;
 }
 .board[data-light='show'] > .rig {
-  --rig-key: color-mix(in oklab, var(--rig-gold) 28%, transparent);
-  --rig-beam: color-mix(in oklab, color-mix(in oklab, var(--hot) 75%, var(--tungsten)) 42%, transparent);
-  --rig-floor: color-mix(in oklab, var(--rig-gold) 24%, transparent);
-  --rig-splay: 8deg;
-  --rig-spread: 1.1;
-  --rig-pool-w: 1.24;
-  --rig-pool-h: 1.12;
-  --rig-sweep: calc(var(--rig-sweep-amp) * 1.4);
+  --rig-key: color-mix(in oklab, var(--rig-gold) 14%, transparent);
+  --rig-beam: color-mix(in oklab, color-mix(in oklab, var(--brass-lit) 72%, var(--hot)) 50%, transparent);
+  --rig-floor: color-mix(in oklab, var(--rig-gold) 22%, transparent);
+  --rig-splay: 3deg;
+  --rig-spread: 1.15;
+  --rig-pool-w: 0.78;
+  --rig-pool-h: 0.64;
+  --rig-sweep: calc(var(--rig-sweep-amp) * 1.55);
+  transition:
+    --rig-sweep 2.2s cubic-bezier(0.25, 0.1, 0.25, 1),
+    translate var(--finale-side-dur, 900ms) var(--finale-side-ease, var(--ease));
+}
+.board[data-light='show'][data-podium='1'] > .rig { --rig-sweep: 0deg; --rig-reach: 0.66; }
+.board[data-light='show'][data-podium='podium'] > .rig { --rig-reach: 0.66; }
+.board[data-light='show'][data-podium='1'] > .rig .rig__beam { animation: none; }
+.board[data-light='show'] > .rig > .rig__key,
+.board[data-light='show'] > .rig .rig__beam { transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1); }
+.board[data-light='show'] > .rig:is([data-aim], [data-pool]) > .rig__floor { transition: translate 1.2s cubic-bezier(0.22, 1, 0.36, 1), scale 1.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.board[data-light='show'][data-podium='build'] > .rig {
+  --rig-key: color-mix(in oklab, var(--tungsten) 5%, transparent);
+  --rig-beam: color-mix(in oklab, var(--tungsten) 4%, transparent);
+  --rig-floor: color-mix(in oklab, var(--tungsten) 4%, transparent);
+  --rig-splay: 36deg;
+  --rig-spread: 0.65;
+  --rig-pool-w: 0.72;
+  --rig-pool-h: 0.65;
+  --rig-sweep: 0deg;
+}
+.board[data-light='show'][data-podium='3'] > .rig {
+  --rig-key: color-mix(in oklab, var(--bronze) 34%, transparent);
+  --rig-beam: color-mix(in oklab, color-mix(in oklab, var(--bronze) 82%, var(--hot)) 56%, transparent);
+  --rig-floor: color-mix(in oklab, var(--bronze) 30%, transparent);
+  --rig-splay: 2deg;
+  --rig-spread: 0.92;
+  --rig-pool-w: 1.05;
+  --rig-pool-h: 0.96;
+  --rig-sweep: calc(var(--rig-sweep-amp) * 0.45);
+}
+.board[data-light='show'][data-podium='2'] > .rig {
+  --rig-key: color-mix(in oklab, var(--silver) 30%, transparent);
+  --rig-beam: color-mix(in oklab, color-mix(in oklab, var(--silver) 84%, var(--hot)) 54%, transparent);
+  --rig-floor: color-mix(in oklab, var(--silver) 26%, transparent);
+  --rig-splay: 3deg;
+  --rig-spread: 1.04;
+  --rig-pool-w: 1.14;
+  --rig-pool-h: 1.04;
+  --rig-sweep: calc(var(--rig-sweep-amp) * 0.75);
+}
+.rig[data-strike] > :is(.rig__key, .rig__floor, .rig__side),
+.rig[data-strike] > .rig__lamps > .rig__side {
+  will-change: opacity;
+  animation: rig-strike 460ms linear backwards;
+}
+.board[data-podium='1'] > .rig[data-strike] > :is(.rig__key, .rig__floor, .rig__side),
+.board[data-podium='1'] > .rig[data-strike] > .rig__lamps > .rig__side {
+  animation-name: rig-strike-gold;
+  animation-duration: 3400ms;
+  will-change: opacity;
+}
+.board[data-podium='1'] > .rig[data-strike] :is(.rig__beam, .rig__key, .rig__floor)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
+  animation: rig-overdrive 3400ms linear backwards;
+}
+.board[data-podium='1'] > .rig[data-strike] :is(.rig__key, .rig__floor)::before {
+  will-change: opacity, transform;
+  animation-name: rig-overdrive-pool;
+}
+.board[data-podium='1'] > .rig[data-strike] .rig__beam::before {
+  background: conic-gradient(
+    from 164deg at 50% 0,
+    transparent 0deg,
+    color-mix(in oklab, var(--brass-lit) 62%, transparent) 6deg,
+    color-mix(in oklab, var(--hot) 90%, var(--brass-lit)) 11deg,
+    var(--hot) 16deg,
+    color-mix(in oklab, var(--hot) 90%, var(--brass-lit)) 21deg,
+    color-mix(in oklab, var(--brass-lit) 62%, transparent) 26deg,
+    transparent 32deg,
+    transparent 360deg
+  );
+}
+.board[data-podium='1'] > .rig[data-strike] .rig__key::before {
+  background: radial-gradient(ellipse 56% 56% at 50% 50%, color-mix(in oklab, var(--hot) 36%, transparent), color-mix(in oklab, var(--brass-lit) 16%, transparent) 48%, transparent 82%);
+}
+.board[data-podium='1'] > .rig[data-strike] .rig__floor::before {
+  background: radial-gradient(ellipse 60% 58% at 50% 50%, color-mix(in oklab, var(--hot) 34%, transparent), transparent 78%);
+}
+.rig[data-strike] > .rig__side--r,
+.rig[data-strike] > .rig__lamps > .rig__lamp--r { animation-delay: 45ms; }
+.board[data-podium='1'] > .rig[data-strike] > .rig__side--r,
+.board[data-podium='1'] > .rig[data-strike] > .rig__lamps > .rig__lamp--r { animation-delay: 0ms; }
+@keyframes rig-strike {
+  0% { opacity: 0.06; }
+  12% { opacity: 0.08; }
+  22% { opacity: 0.64; }
+  30% { opacity: 0.14; }
+  42% { opacity: 0.88; }
+  49% { opacity: 0.28; }
+  56% { opacity: 1; }
+  100% { opacity: 1; }
+}
+@keyframes rig-strike-gold {
+  0%, 10% { opacity: 0.05; }
+  11.5% { opacity: 0.62; }
+  14.5% { opacity: 0.12; }
+  19% { opacity: 0.86; }
+  22.5% { opacity: 0.18; }
+  25.6%, 100% { opacity: 1; }
+}
+@keyframes rig-overdrive {
+  0%, 23% { opacity: 0; }
+  25.6% { opacity: 1; }
+  66% { opacity: 0.9; }
+  82% { opacity: 0.42; }
+  99%, 100% { opacity: 0; }
+}
+@keyframes rig-overdrive-pool {
+  0%, 23% { opacity: 0; transform: scale(0.92); }
+  25.6% { opacity: 1; transform: scale(1.34, 1.22); }
+  66% { opacity: 0.88; transform: scale(1.28, 1.18); }
+  82% { opacity: 0.4; transform: scale(1.12, 1.08); }
+  99%, 100% { opacity: 0; transform: scale(1); }
+}
+.board[data-light='show'][data-podium='podium'] > .rig :is(.rig__beam, .rig__key, .rig__floor, .rig__lamp--l, .rig__lamp--r)::before,
+.board[data-light='show'][data-podium='podium'] > .rig :is(.rig__beam, .rig__key, .rig__floor, .rig__lamp--l, .rig__lamp--r)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
+  animation: rig-prism-warm 12s linear infinite backwards;
+}
+.board[data-light='show'][data-podium='podium'] > .rig :is(.rig__beam, .rig__key, .rig__floor, .rig__lamp--l, .rig__lamp--r)::after {
+  animation-name: rig-prism-cool;
+}
+.board[data-light='show'][data-podium='podium'] > .rig .rig__beam::before {
+  background: conic-gradient(
+    from 168deg at 50% 0,
+    transparent 0deg,
+    color-mix(in oklab, var(--fx-8) 54%, transparent) 6.5deg,
+    color-mix(in oklab, var(--fx-7) 64%, transparent) 12deg,
+    color-mix(in oklab, var(--fx-6) 54%, transparent) 17.5deg,
+    transparent 24deg,
+    transparent 360deg
+  );
+}
+.board[data-light='show'][data-podium='podium'] > .rig .rig__beam::after {
+  background: conic-gradient(
+    from 168deg at 50% 0,
+    transparent 0deg,
+    color-mix(in oklab, var(--fx-4) 54%, transparent) 6.5deg,
+    color-mix(in oklab, var(--fx-5) 64%, transparent) 12deg,
+    color-mix(in oklab, var(--fx-6) 54%, transparent) 17.5deg,
+    transparent 24deg,
+    transparent 360deg
+  );
+}
+.board[data-light='show'][data-podium='podium'] > .rig .rig__key::before {
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, color-mix(in oklab, var(--fx-7) 14%, transparent), color-mix(in oklab, var(--fx-8) 6%, transparent) 45%, transparent 80%);
+}
+.board[data-light='show'][data-podium='podium'] > .rig .rig__key::after {
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, color-mix(in oklab, var(--fx-5) 14%, transparent), color-mix(in oklab, var(--fx-4) 6%, transparent) 45%, transparent 80%);
+}
+.board[data-light='show'][data-podium='podium'] > .rig .rig__floor::before {
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, color-mix(in oklab, var(--fx-7) 18%, transparent), transparent 75%);
+}
+.board[data-light='show'][data-podium='podium'] > .rig .rig__floor::after {
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, color-mix(in oklab, var(--fx-5) 18%, transparent), transparent 75%);
+}
+.board[data-light='show'][data-podium='podium'] > .rig .rig__lamp--l::before {
+  background: radial-gradient(circle 9cqmax at calc(var(--rig-fixture-l) * 1%) 0, color-mix(in oklab, var(--fx-7) 26%, transparent), transparent);
+}
+.board[data-light='show'][data-podium='podium'] > .rig .rig__lamp--l::after {
+  background: radial-gradient(circle 9cqmax at calc(var(--rig-fixture-l) * 1%) 0, color-mix(in oklab, var(--fx-5) 26%, transparent), transparent);
+}
+.board[data-light='show'][data-podium='podium'] > .rig .rig__lamp--r::before {
+  background: radial-gradient(circle 9cqmax at calc(var(--rig-fixture-r) * 1%) 0, color-mix(in oklab, var(--fx-7) 26%, transparent), transparent);
+}
+.board[data-light='show'][data-podium='podium'] > .rig .rig__lamp--r::after {
+  background: radial-gradient(circle 9cqmax at calc(var(--rig-fixture-r) * 1%) 0, color-mix(in oklab, var(--fx-5) 26%, transparent), transparent);
+}
+.board[data-light='show'][data-podium='podium'] > .rig :is(.rig__beam--l, .rig__lamp--l)::before { opacity: 0.84; animation-name: rig-prism-warm; animation-delay: 0s; }
+.board[data-light='show'][data-podium='podium'] > .rig :is(.rig__beam--l, .rig__lamp--l)::after { opacity: 0; animation-name: rig-prism-cool; animation-delay: 0s; }
+.board[data-light='show'][data-podium='podium'] > .rig :is(.rig__beam--r, .rig__lamp--r)::before { opacity: 0; animation-name: rig-prism-warm; animation-delay: 2.2s; }
+.board[data-light='show'][data-podium='podium'] > .rig :is(.rig__beam--r, .rig__lamp--r)::after { opacity: 0.84; animation-name: rig-prism-cool; animation-delay: 2.2s; }
+.board[data-light='show'][data-podium='podium'] > .rig :is(.rig__key, .rig__floor)::before { opacity: 0.42; animation-name: rig-prism-warm; animation-delay: 1.1s; }
+.board[data-light='show'][data-podium='podium'] > .rig :is(.rig__key, .rig__floor)::after { opacity: 0.42; animation-name: rig-prism-cool; animation-delay: 1.1s; }
+@keyframes rig-prism-warm {
+  0% { opacity: 0; animation-timing-function: ease-in-out; }
+  32% { opacity: 0.9; animation-timing-function: ease-in-out; }
+  66%, 100% { opacity: 0; }
+}
+@keyframes rig-prism-cool {
+  0%, 34% { opacity: 0; animation-timing-function: ease-in-out; }
+  66% { opacity: 0.9; animation-timing-function: ease-in-out; }
+  98%, 100% { opacity: 0; }
 }
 .board[data-light]:has(.beat) > .rig { --rig-sweep: 0deg; }
 
@@ -186,20 +381,33 @@
 }
 .rig .rig__beam--l {
   left: calc(var(--rig-fixture-l) * 1cqw - 25cqmax);
-  transform: rotate(calc(var(--rig-splay) + var(--rig-cut-splay, 0deg) - var(--rig-aim-l))) scaleX(var(--rig-spread));
+  transform: rotate(calc(var(--rig-splay) + var(--rig-cut-splay, 0deg) - var(--rig-aim-l))) scale(var(--rig-spread), var(--rig-reach, 1));
   --rig-lamp: var(--rig-beam-l);
 }
 .rig .rig__beam--r {
   left: calc(var(--rig-fixture-r) * 1cqw - 25cqmax);
-  transform: rotate(calc(var(--rig-aim-r) - var(--rig-splay) - var(--rig-cut-splay, 0deg))) scaleX(var(--rig-spread));
+  transform: rotate(calc(var(--rig-aim-r) - var(--rig-splay) - var(--rig-cut-splay, 0deg))) scale(var(--rig-spread), var(--rig-reach, 1));
   --rig-lamp: var(--rig-beam-r);
   animation-duration: calc(var(--rig-sweep-dur) * 1.3);
   animation-direction: alternate-reverse;
 }
 .board:is([data-light='house'], [data-light='show']) > .rig .rig__beam { animation-play-state: running; }
+.board[data-light='show'][data-podium='podium'] > .rig .rig__beam {
+  animation: rig-podium-sweep 10s linear infinite;
+}
+.board[data-light='show'][data-podium='podium'] > .rig .rig__beam--r {
+  animation-duration: 13s;
+  animation-direction: reverse;
+}
 @keyframes rig-sweep {
   from { rotate: calc(var(--rig-sweep) * -1); }
   to { rotate: var(--rig-sweep); }
+}
+@keyframes rig-podium-sweep {
+  0% { rotate: 0deg; animation-timing-function: cubic-bezier(0.33, 0.66, 0.66, 1); }
+  25% { rotate: var(--rig-sweep); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  75% { rotate: calc(var(--rig-sweep) * -1); animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33); }
+  100% { rotate: 0deg; }
 }
 
 .board[data-light='open'] > .rig > :is(.rig__key, .rig__floor) {
@@ -236,6 +444,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rig-flash { display: none; }
+  .rig[data-strike] > :is(.rig__key, .rig__floor, .rig__side),
+  .rig[data-strike] > .rig__lamps > .rig__side,
+  .board[data-podium='1'] > .rig[data-strike] :is(.rig__beam, .rig__key, .rig__floor)::before { animation: none; }
+  .board[data-light='show'][data-podium='podium'] > .rig .rig__beam { animation: none; }
+  .board[data-light='show'][data-podium='podium'] > .rig :is(.rig__beam, .rig__key, .rig__floor, .rig__lamp--l, .rig__lamp--r)::before,
+  .board[data-light='show'][data-podium='podium'] > .rig :is(.rig__beam, .rig__key, .rig__floor, .rig__lamp--l, .rig__lamp--r)::after { animation: none; opacity: 0; }
+  .board[data-light='show'][data-podium='podium'] > .rig :is(.rig__beam--l, .rig__lamp--l)::before,
+  .board[data-light='show'][data-podium='podium'] > .rig :is(.rig__beam--r, .rig__lamp--r)::after { opacity: 0.62; }
   :is(.board__wall, .ink-board)[data-shake] { animation: none; }
 }
 

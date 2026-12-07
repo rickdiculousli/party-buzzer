@@ -2,7 +2,7 @@ import './stage.css'
 import type { RefObject } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import { reduced } from './fx.tsx'
-import { FIXTURE, HEADER, HEADLINE, aimOf, inLight, restOf, type Box, type Fixture } from './rig.ts'
+import { FIXTURE, HEADER, HEADLINE, QUIET_TREE, aimOf, inLight, isRelevantMutation, restOf, type Box, type Fixture } from './rig.ts'
 import type { Light } from '../shared/wall.ts'
 
 export type RigBeam = { color?: string; cut?: boolean }
@@ -83,17 +83,8 @@ function header(board: Element, marks: (Element | null)[], at: DOMRect): Box[] {
   return boxes
 }
 
-const QUIET_TREE = '.timeline, .fx-burst, .board__pills, .board__cannons, .board__side, .board__warm'
-
 function setProp(el: HTMLElement, name: string, value: string) {
   if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value)
-}
-
-function relevant(records: MutationRecord[]) {
-  return records.some((r) => {
-    const t = r.target instanceof Element ? r.target : r.target.parentElement
-    return !t || !t.closest(QUIET_TREE)
-  })
 }
 
 function useAim(rig: RefObject<HTMLElement>) {
@@ -259,7 +250,7 @@ function useAim(rig: RefObject<HTMLElement>) {
       }
       if (!el.contains(t) && !t.closest(QUIET_TREE)) soon()
     }
-    const marks = new MutationObserver((records) => { if (relevant(records)) measure() })
+    const marks = new MutationObserver((records) => { if (isRelevantMutation(records)) measure() })
     marks.observe(board, { attributes: true, attributeFilter: ['data-rig-target', 'data-rig-subject', 'data-beams', 'data-light', 'data-cut', ...(reduced() ? ['class'] : [])], childList: true, characterData: true, subtree: true })
     board.addEventListener('transitionend', ended)
     board.addEventListener('animationend', ended)
@@ -274,10 +265,33 @@ function useAim(rig: RefObject<HTMLElement>) {
   }, [])
 }
 
-export function Stage({ flash = '', miss = '' }: { flash?: string; miss?: string }) {
+export function Stage({ flash = '', miss = '', podium = '' }: { flash?: string; miss?: string; podium?: string }) {
   const first = useRef({ flash, miss })
   const rig = useRef<HTMLDivElement>(null)
   useAim(rig)
+  const struck = useRef(podium)
+  useLayoutEffect(() => {
+    const el = rig.current
+    const was = struck.current
+    struck.current = podium
+    if (!el) return
+    if (!podium || podium === 'build' || podium === 'podium') {
+      delete el.dataset.strike
+      return
+    }
+    if (podium === was || reduced()) return
+    delete el.dataset.strike
+    void el.offsetWidth
+    el.dataset.strike = ''
+    const done = (e: AnimationEvent) => {
+      if ((e.animationName === 'rig-strike' || e.animationName === 'rig-strike-gold') && (e.target as Element)?.classList.contains('rig__side--r')) {
+        delete el.dataset.strike
+        el.removeEventListener('animationend', done)
+      }
+    }
+    el.addEventListener('animationend', done)
+    return () => el.removeEventListener('animationend', done)
+  }, [podium])
   return (
     <>
       <div ref={rig} class="rig" aria-hidden="true">

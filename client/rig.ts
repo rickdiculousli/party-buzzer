@@ -86,6 +86,33 @@ export function inLight(w: number, h: number, side: 'l' | 'r', s: Spot, boxes: B
   })
 }
 
+export const QUIET_TREE = '.timeline, .fx-burst, .board__pills, .board__cannons, .board__finale-bursts, .board__recap, .board__side, .board__warm'
+
+export type RigNode = {
+  closest?: (selector: string) => unknown
+  matches?: (selector: string) => boolean
+  parentElement?: RigNode | null
+}
+
+export type RigMutation = {
+  type: string
+  target: RigNode | null
+  addedNodes: Iterable<RigNode>
+  removedNodes: Iterable<RigNode>
+}
+
+export function isRelevantMutation(records: readonly RigMutation[]): boolean {
+  return records.some((r) => {
+    const t = r.target?.closest ? r.target : r.target?.parentElement
+    if (t?.closest?.(QUIET_TREE)) return false
+    if (r.type === 'childList') {
+      const nodes = [...r.addedNodes, ...r.removedNodes]
+      if (nodes.length > 0 && nodes.every((n) => !!n.matches?.(QUIET_TREE))) return false
+    }
+    return true
+  })
+}
+
 export function restOf(w: number, h: number, side: 'l' | 'r', tilt: number, b: Box, fixture = FIXTURE): Spot {
   const fx = fixture[side] * w
   const fy = fixture.y * h

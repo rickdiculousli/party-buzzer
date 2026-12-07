@@ -305,7 +305,7 @@ test('inkCues fires board and phone audio cues on transitions without firing on 
   const letter = inkCues(f({ step: { at: 'guess', holder: 'bo' }, letters: 2 }), f({ step: { at: 'guess', holder: 'bo' }, letters: 3 }), 'board')
   assert.equal(letter[0].cue, 'type')
   assert.ok((letter[0].rateScale ?? 1) > 1)
-  assert.deepEqual(inkCues(f({ step: { at: 'guess', holder: 'bo' }, letters: 2 }), f({ step: { at: 'choose', options: ['ask', 'guess'] }, turn: 'moon', miss: { team: 'sun', row: 0, holder: 'bo', at: 5000 } }), 'board').map((c) => c.cue), ['penalty'])
+  assert.deepEqual(inkCues(f({ step: { at: 'guess', holder: 'bo' }, letters: 2 }), f({ step: { at: 'choose', options: ['ask', 'guess'] }, turn: 'moon', miss: { team: 'sun', row: 0, holder: 'bo', at: 5000 } }), 'board').map((c) => c.cue), ['ink-miss'])
   assert.deepEqual(inkCues(f({ step: { at: 'guess', holder: 'bo' } }), f({ step: { at: 'over', winner: 'sun' } }), 'board').map((c) => c.cue), ['fanfare'])
   assert.deepEqual(inkCues(f({ step: { at: 'guess', holder: 'bo' } }), f({ step: { at: 'over', winner: null } }), 'board').map((c) => c.cue), ['time-up'])
   const me = { team: 'sun' as const, role: 'guesser' as const }

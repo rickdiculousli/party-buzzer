@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ACROSS, CONE, FIXTURE, POOL, SHAFT, aimOf, inLight, restOf, type Box, type Spot } from './rig.ts'
+import { ACROSS, CONE, FIXTURE, POOL, QUIET_TREE, SHAFT, aimOf, inLight, isRelevantMutation, restOf, type Box, type RigNode, type Spot } from './rig.ts'
 
 const W = 1920
 const H = 1080
@@ -129,4 +129,31 @@ test('an unaimed shaft is tested where it stands, as wide as its spread, and ris
   assert.deepEqual(inLight(W, H, 'l', s, [beside], 1.4), [beside])
   const tilted = restOf(W, H, 'r', Math.PI / 4, hero)
   assert.ok(tilted.x < FIXTURE.r * W && tilted.y > 0)
+})
+
+test('quiet subtrees and quiet burst/cannon child mutations never trigger rig re-measurement', () => {
+  const quietClasses = QUIET_TREE.split(',').map((s) => s.trim())
+  const el = (cls: string, parent: RigNode | null = null): RigNode => ({
+    parentElement: parent,
+    matches: (sel) => sel.split(',').map((s) => s.trim()).includes(cls),
+    closest(sel) {
+      for (let cur: RigNode | null | undefined = this; cur; cur = cur.parentElement) if (cur.matches?.(sel)) return cur
+      return null
+    },
+  })
+  const wall = el('.board__wall')
+  const recap = el('.board__recap', wall)
+  const card = el('.board__recap-card', recap)
+  const burst = el('.fx-burst', wall)
+  const cannons = el('.board__cannons', wall)
+  const hero = el('.board__hero', wall)
+
+  for (const cls of ['.fx-burst', '.board__cannons', '.board__finale-bursts', '.board__recap']) {
+    assert.ok(quietClasses.includes(cls), `${cls} belongs in QUIET_TREE`)
+  }
+  assert.equal(isRelevantMutation([{ type: 'childList', target: recap, addedNodes: [card], removedNodes: [] }]), false)
+  assert.equal(isRelevantMutation([{ type: 'childList', target: wall, addedNodes: [burst], removedNodes: [] }]), false)
+  assert.equal(isRelevantMutation([{ type: 'childList', target: wall, addedNodes: [], removedNodes: [burst, cannons] }]), false)
+  assert.equal(isRelevantMutation([{ type: 'childList', target: wall, addedNodes: [hero], removedNodes: [] }]), true)
+  assert.equal(isRelevantMutation([{ type: 'attributes', target: hero, addedNodes: [], removedNodes: [] }]), true)
 })

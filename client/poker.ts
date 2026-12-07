@@ -279,9 +279,19 @@ export function chanceWords(value: number, boardCount: number): string | null {
   return value >= 1 - 1e-9 ? '100%' : value > 1e-9 ? 'Split' : null
 }
 
+const CARD_RANKS = '23456789TJQKA'
+
 export function madeCards(five: string[]): { made: string[]; kickers: string[] } {
   const made = five.filter((card) => five.filter((other) => other[0] === card[0]).length > 1)
-  return made.length ? { made, kickers: five.filter((card) => !made.includes(card)) } : { made: [...five], kickers: [] }
+  if (made.length) return { made, kickers: five.filter((card) => !made.includes(card)) }
+  if (five.length === 5) {
+    const flush = new Set(five.map((card) => card[1])).size === 1
+    const sorted = five.map((card) => CARD_RANKS.indexOf(card[0])).sort((a, b) => b - a)
+    const straight = sorted[0] - sorted[4] === 4 || sorted.join() === '12,3,2,1,0'
+    if (flush || straight) return { made: [...five], kickers: [] }
+  }
+  const high = five.reduce<string | null>((best, card) => !best || CARD_RANKS.indexOf(card[0]) > CARD_RANKS.indexOf(best[0]) ? card : best, null)
+  return high ? { made: [high], kickers: five.filter((card) => card !== high) } : { made: [], kickers: [] }
 }
 
 export function showdownCallMs(view: PokerShared): number {

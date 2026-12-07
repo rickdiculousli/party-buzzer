@@ -25,10 +25,10 @@ export function simplifyFrames(frames: Frame[]): Frame[] {
       const f = frames[i], share = (f.t - a.t) / (b.t - a.t || 1)
       const lerp = (x: number, y: number) => x + (y - x) * share
       const error = Math.max(
-        Math.hypot(f.x - lerp(a.x, b.x), f.y - lerp(a.y, b.y)) / 0.3,
-        Math.abs(f.rot - lerp(a.rot, b.rot)) / 0.25,
-        Math.abs(f.lift - lerp(a.lift, b.lift)) / 0.0006,
-        Math.abs((f.turn ?? 0) - lerp(a.turn ?? 0, b.turn ?? 0)) / 0.25,
+        Math.hypot(f.x - lerp(a.x, b.x), f.y - lerp(a.y, b.y)) / 0.15,
+        Math.abs(f.rot - lerp(a.rot, b.rot)) / 0.12,
+        Math.abs(f.lift - lerp(a.lift, b.lift)) / 0.0004,
+        Math.abs((f.turn ?? 0) - lerp(a.turn ?? 0, b.turn ?? 0)) / 0.15,
       )
       if (error > worst) { worst = error; at = i }
     }
@@ -49,7 +49,7 @@ export const TOSS = {
   spin: 0,
   hand: 0,
   wobble: 0.03,
-  stepMs: 16,
+  stepMs: 8,
   minMs: 180,
 }
 

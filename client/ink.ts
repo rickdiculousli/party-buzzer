@@ -310,7 +310,7 @@ export function inkCues(prev: InkCueFrame | null, next: InkCueFrame, who: 'board
     out.push({ cue: next.step.at === 'over' && next.step.winner ? 'fanfare' : 'time-up' })
     return out
   }
-  if (missed) out.push({ cue: 'penalty' })
+  if (missed) out.push({ cue: 'ink-miss' })
   if (prev.step.at === 'clue' && !prev.step.stopped && next.step.at === 'clue' && next.step.stopped) out.push({ cue: 'stamp' })
   if (prev.step.at === 'choosing' && next.step.at !== 'choosing') out.push({ cue: 'open' })
   if (prev.step.at !== 'clue' && next.step.at === 'clue') out.push({ cue: 'sketch-go' })

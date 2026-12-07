@@ -159,7 +159,7 @@ export function Glitch({ text, class: cls = '' }: { text: string; class?: string
   )
 }
 
-export function useFlip(list: RefObject<HTMLElement>, onClimb?: () => void) {
+export function useFlip(list: RefObject<HTMLElement>, onClimb?: (moves: number) => void) {
   const last = useRef(new Map<string, number>())
   const lastX = useRef(new Map<string, number>())
   const order = useRef<string[]>([])
@@ -183,9 +183,10 @@ export function useFlip(list: RefObject<HTMLElement>, onClimb?: () => void) {
     const ranks = rankMoves(order.current, ranked)
     const moved = climbed.current ? ranks : new Map<string, number>()
     const gains = new Map([...moved].filter(([key, n]) => n > 0 && rose(key)))
+    const displaced = [...moved.values()].reduce((sum, n) => sum + (n > 0 ? n : 0), 0)
     order.current = ranked
     scores.current = scored
-    if (gains.size) climbed.current?.()
+    if (gains.size) climbed.current?.(Math.max(gains.size, displaced))
     if (reduced()) return
     const stack = climbStack(ranks, ranked)
     for (const r of rows) {

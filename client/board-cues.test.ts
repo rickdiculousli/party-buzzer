@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrivals, finaleCue, joinRate, nextTick, tickCue, VERDICT_NOTE_MS } from './board-cues.ts'
+import { arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, nextTick, shuffleCues, tickCue, VERDICT_NOTE_MS } from './board-cues.ts'
 import { bandFile } from './band/charts.ts'
 import { RECIPES } from './cues.ts'
 import type { Recipe } from './synth.ts'
@@ -48,4 +48,43 @@ test("a phone's verdict waits for the board's first verdict note: the bell of a 
   const band = (cue: string, chart: string) => (RECIPES as Record<string, Recipe>)[cue].find((l) => typeof l.source === 'object' && l.source.file === bandFile(chart))
   assert.equal(band('award', 'award')?.delay, VERDICT_NOTE_MS)
   assert.equal(band('penalty', 'penalty')?.delay, VERDICT_NOTE_MS)
+})
+
+test('choice reveal schedules poofs, right-answer chime, and award or time-up', () => {
+  const won = choiceRevealCues(3, 2)
+  assert.deepEqual(won.map((c) => c.cue), ['poker-poof', 'poker-poof', 'poker-poof', 'open', 'award'])
+  assert.ok((won[3].offsetMs ?? 0) > (won[2].offsetMs ?? 0))
+  assert.ok((won[4].offsetMs ?? 0) > (won[3].offsetMs ?? 0))
+  assert.equal(choiceRevealCues(3, 0).at(-1)?.cue, 'time-up')
+})
+
+test('closest reveal schedules rising drops at contact, truth chime, and award or time-up', () => {
+  const won = closestRevealCues(8, true)
+  assert.deepEqual(won.map((c) => c.cue), ['score-tick', 'score-tick', 'score-tick', 'score-tick', 'score-tick', 'score-tick', 'open', 'award'])
+  assert.ok((won[0].offsetMs ?? 0) >= 200)
+  for (let i = 1; i < 6; i++) assert.ok((won[i].rateScale ?? 1) > (won[i - 1].rateScale ?? 1))
+  assert.equal(closestRevealCues(2, false).at(-1)?.cue, 'time-up')
+})
+
+test('duel voting sounds on votes and seating without firing on unchanged state', () => {
+  const base = { rule: 'vote', pool: [{ playerId: 'a', votes: ['b'], in: false }], missed: [] }
+  const next = { rule: 'vote', pool: [{ playerId: 'a', votes: ['b', 'c'], in: false }], missed: [] }
+  assert.deepEqual(duelCues(undefined, base), [])
+  assert.deepEqual(duelCues(base, base), [])
+  assert.equal(duelCues(base, next)[0]?.cue, 'score-tick')
+  const seated = { ...next, seated: ['a', 'b'] as [string, string] }
+  assert.deepEqual(duelCues(next, seated), [{ cue: 'climb' }, { cue: 'stamp', offsetMs: 520 }])
+  assert.deepEqual(duelCues(seated, seated), [])
+})
+
+test('shuffleCues schedules a decelerating split-flap trickle scaled to row moves', () => {
+  assert.deepEqual(shuffleCues(0), [])
+  const small = shuffleCues(1, 160)
+  assert.equal(small.length, 3)
+  assert.equal(small[0].cue, 'flap')
+  assert.equal(small[0].offsetMs, 160)
+  assert.ok((small[2].offsetMs! - small[1].offsetMs!) > (small[1].offsetMs! - small[0].offsetMs!))
+  const big = shuffleCues(12)
+  assert.equal(big.length, 8)
+  assert.ok((big.at(-1)!.rateScale ?? 1) > (big[0].rateScale ?? 1))
 })

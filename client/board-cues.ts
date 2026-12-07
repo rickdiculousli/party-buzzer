@@ -1,4 +1,7 @@
-import type { Cue } from './sound.ts'
+import { choiceTimes } from '../shared/choice.ts'
+import { CLOSEST_REVEAL, closestTimes } from '../shared/closest.ts'
+import type { DuelState } from '../shared/protocol.ts'
+import type { Cue, PlayOpts } from './sound.ts'
 
 const PENTATONIC = [0, 2, 4, 7, 9, 12]
 const semitones = (n: number) => 2 ** (n / 12)
@@ -32,4 +35,57 @@ export type FinaleSeen = { key: number; step: 'build' | 3 | 2 | 1 } | null
 export function finaleCue(seen: FinaleSeen, key: number, step: 'build' | 3 | 2 | 1): { cue: Cue; rateScale: number } | null {
   if (!seen || seen.key !== key || seen.step === step || step === 'build') return null
   return step === 1 ? { cue: 'fanfare', rateScale: 1 } : { cue: 'podium', rateScale: PODIUM_RATE[step] }
+}
+
+export type ScheduledCue = { cue: Cue } & PlayOpts
+
+export function choiceRevealCues(wrongCount: number, winnerCount: number): ScheduledCue[] {
+  const t = choiceTimes(wrongCount, winnerCount)
+  return [
+    ...t.fallAt.map((offsetMs): ScheduledCue => ({ cue: 'poker-poof', offsetMs })),
+    { cue: 'open', offsetMs: t.litAt },
+    { cue: winnerCount > 0 ? 'award' : 'time-up', offsetMs: t.lightAt },
+  ]
+}
+
+export function closestRevealCues(guessCount: number, hasWinners: boolean): ScheduledCue[] {
+  const t = closestTimes(guessCount)
+  const drops = Math.min(guessCount, 6)
+  const impact = Math.round(CLOSEST_REVEAL.dropMs * 0.55)
+  return [
+    ...Array.from({ length: drops }, (_, i): ScheduledCue => ({
+      cue: 'score-tick',
+      offsetMs: i * CLOSEST_REVEAL.landStepMs + impact,
+      rateScale: joinRate(i),
+    })),
+    { cue: 'open', offsetMs: t.truthAt },
+    { cue: hasWinners ? 'award' : 'time-up', offsetMs: t.lightAt },
+  ]
+}
+
+const duelSig = (d: DuelState) =>
+  d.pool.map((e) => `${e.playerId}:${e.in ? 1 : 0}:${[...e.votes].sort().join(',')}`).sort().join('|')
+
+export function duelCues(prev: DuelState | undefined, next: DuelState | undefined): ScheduledCue[] {
+  if (!prev || !next) return []
+  if (!prev.seated && next.seated) return [{ cue: 'climb' }, { cue: 'stamp', offsetMs: 520 }]
+  if (next.seated) return []
+  if (duelSig(prev) === duelSig(next)) return []
+  const top = Math.max(1, ...next.pool.map((e) => e.votes.length + (e.in ? 1 : 0)))
+  return [{ cue: 'score-tick', rateScale: joinRate(top - 1) }]
+}
+
+export function shuffleCues(moves: number, offsetMs = 0): ScheduledCue[] {
+  if (moves <= 0) return []
+  const count = Math.min(8, Math.max(3, moves + 2))
+  let at = offsetMs
+  return Array.from({ length: count }, (_, i): ScheduledCue => {
+    const hit: ScheduledCue = {
+      cue: 'flap',
+      offsetMs: at,
+      rateScale: 0.92 + (i / Math.max(1, count - 1)) * 0.22,
+    }
+    at += 44 + i * 7
+    return hit
+  })
 }

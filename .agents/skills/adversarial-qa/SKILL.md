@@ -69,6 +69,11 @@ npm run loudness                        # every cue against the loudness standar
   clock advances (a podium revealing 3rd, 2nd, 1st). Give each such step its own
   scenario (`finale-third`, `finale-second`), and check the sequence in a `walk-*`
   run on a disposable room, not in the filmstrip.
+- For multi-phase board transitions (a reveal handing off into a sweep, a sidebar
+  slide, or timed bursts and cycling cards), sample live computed `transform`,
+  `rotate`, and bounding-box telemetry across phase boundaries and timed spawns
+  to catch net-angle reversals, delayed layout teleports, and unintended `Stage`
+  `useAim` re-measures that static filmstrips miss.
 - Sound is climbed in takes. Render one before the change and one after each
   round of fixes, from the commit that holds it (`--at <commit>`), each with a
   one-line rationale. `npm run bench -- ledger` shows the climb,

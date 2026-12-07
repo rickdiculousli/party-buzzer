@@ -6,7 +6,7 @@ import { impulse, onset, render, schedule, SENDS, type Recipe, type Send } from 
 export type { Bed }
 
 export type Cue = 'stamp' | 'leader' | 'type' | 'award' | 'penalty'
-  | 'join' | 'open' | 'tick' | 'tick-last' | 'time-up' | 'podium' | 'fanfare' | 'climb'
+  | 'join' | 'open' | 'tick' | 'tick-last' | 'time-up' | 'podium' | 'fanfare' | 'climb' | 'flap' | 'score-tick' | 'ink-miss'
   | 'phone-open' | 'phone-press' | 'phone-up' | 'phone-award' | 'phone-out' | 'phone-refuse'
   | 'sketch-turn' | 'sketch-yours' | 'sketch-go' | 'sketch-miss' | 'sketch-close' | 'sketch-got'
   | 'sketch-right' | 'sketch-hint' | 'sketch-tick' | 'sketch-all' | 'sketch-timeup' | 'sketch-pass' | 'sketch-over'

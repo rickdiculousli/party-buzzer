@@ -53,14 +53,17 @@ function CourtPortrait({ rank }: { rank: string }) {
   </svg>
 }
 
-export function PlayingCard({ card, up, hinge, peek, class: cls = '' }: { card: Card | null; up: boolean; hinge?: number; peek?: boolean; class?: string }) {
+export function PlayingCard({ card, up, hinge, peek, glow, class: cls = '' }: { card: Card | null; up: boolean; hinge?: number; peek?: boolean; glow?: string; class?: string }) {
   const suit = card?.[1] ?? 's'
   const rank = card ? RANK[card[0]] ?? card[0] : ''
   const red = suit === 'h' || suit === 'd'
   const showing = up && !!card
+  const style = hinge === undefined && !glow
+    ? undefined
+    : { ...(hinge === undefined ? {} : { '--hinge': hinge }), ...(glow ? { '--card-glow': glow } : {}) }
   return <span
     class={`poker-card ${showing ? 'poker-card--up' : ''} ${hinge === undefined ? '' : 'poker-card--hinged'} ${cls}`}
-    style={hinge === undefined ? undefined : { '--hinge': hinge }}
+    style={style}
     role="img"
     aria-label={showing ? cardName(card!) : 'face-down card'}
     data-overlap
@@ -70,6 +73,7 @@ export function PlayingCard({ card, up, hinge, peek, class: cls = '' }: { card: 
     <span class="poker-card__shadow poker-card__shadow--air" aria-hidden="true" />
     <span class="poker-card__turn">
       <span class={`poker-card__face ${red ? 'poker-card__face--red' : ''}`}>
+        <span class="poker-card__glow" aria-hidden="true" />
         {card && <>
           <span class="poker-card__index"><span class="poker-card__rank">{rank}</span><SuitPip suit={suit} /></span>
           <span class="poker-card__index poker-card__index--foot"><span class="poker-card__rank">{rank}</span><SuitPip suit={suit} /></span>
@@ -178,16 +182,12 @@ export function Piece({ pose, frames, delay = 0, done, sound, hiddenFirst, class
     const total = frames[frames.length - 1].t || 1
     const timing = { duration: total, delay, fill: 'backwards' as const, easing: 'linear' }
     const runs: Animation[] = []
+    let zRaf = 0
     const launch = (target: Element, keyframes: Keyframe[]) => {
       const run = target.animate(keyframes, timing)
       runs.push(run)
       return run
     }
-    const run = launch(node, samples.map((f) => ({ transform: transformOf(f, f.lift), offset: f.t / total })))
-    if (hiddenFirst && delay > 0) runs.push(node.animate({ opacity: [0, 0] }, { duration: delay }))
-    const levels = frames.filter((f, i) => f.z !== undefined && (i === 0 || f.z !== frames[i - 1].z))
-    if (levels.length) launch(node, [...levels.map((f) => ({ zIndex: f.z!, offset: f.t / total, easing: 'steps(1, end)' })),
-      { zIndex: levels.at(-1)!.z!, offset: 1 }])
     const light = getComputedStyle(node)
     const number = (style: CSSStyleDeclaration, name: string, fallback: number) => {
       const value = parseFloat(style.getPropertyValue(name))
@@ -196,17 +196,43 @@ export function Piece({ pose, frames, delay = 0, done, sound, hiddenFirst, class
     const lampX = parseFloat(light.getPropertyValue('--lamp-x'))
     const lampY = parseFloat(light.getPropertyValue('--lamp-y'))
     const reach = number(light, '--lamp-reach', 1000)
-    for (const card of node.querySelectorAll<HTMLElement>('.poker-card')) {
+    const cards = [...node.querySelectorAll<HTMLElement>('.poker-card')].map((card) => {
       const style = getComputedStyle(card)
-      const width = card.offsetWidth
-      const rest = number(style, '--card-shadow-rest', 0.055)
-      const drop = number(style, '--card-shadow-drop', 0.12)
-      const contact = number(style, '--card-shadow-contact', 0.45)
-      const ambient = number(style, '--card-shadow-ambient', 0.12)
-      const dark = number(style, '--card-shadow-dark', 0.18)
-      const spread = number(style, '--card-shadow-spread', 0.08)
-      const shade = number(style, '--card-turn-shade', 0.5)
-      const hinge = number(style, '--hinge', 0.5)
+      return {
+        card,
+        width: card.offsetWidth,
+        rest: number(style, '--card-shadow-rest', 0.055),
+        drop: number(style, '--card-shadow-drop', 0.12),
+        contact: number(style, '--card-shadow-contact', 0.45),
+        ambient: number(style, '--card-shadow-ambient', 0.12),
+        dark: number(style, '--card-shadow-dark', 0.18),
+        spread: number(style, '--card-shadow-spread', 0.08),
+        shade: number(style, '--card-turn-shade', 0.5),
+        hinge: number(style, '--hinge', 0.5),
+      }
+    })
+    node.dataset.moving = ''
+    const run = launch(node, samples.map((f) => ({ transform: transformOf(f, f.lift), offset: f.t / total })))
+    if (hiddenFirst && delay > 0) runs.push(node.animate({ opacity: [0, 0] }, { duration: delay }))
+    const levels = frames.filter((f, i) => f.z !== undefined && (i === 0 || f.z !== frames[i - 1].z))
+    if (levels.length) {
+      let curZ = levels[0].z!
+      node.style.zIndex = String(curZ)
+      if (levels.length > 1) {
+        const syncZ = () => {
+          const at = Number(run.currentTime ?? 0) - delay
+          let want = levels[0].z!
+          for (const f of levels) if (at >= f.t) want = f.z!
+          if (want !== curZ) {
+            curZ = want
+            node.style.zIndex = String(want)
+          }
+          if (run.playState !== 'finished' && run.playState !== 'idle') zRaf = requestAnimationFrame(syncZ)
+        }
+        zRaf = requestAnimationFrame(syncZ)
+      }
+    }
+    for (const { card, width, rest, drop, contact, ambient, dark, spread, shade, hinge } of cards) {
       const geometry = samples.map((f) => {
         const dx = Number.isFinite(lampX) ? f.x - lampX : 0
         const dy = Number.isFinite(lampY) ? f.y - lampY : 1000
@@ -232,10 +258,21 @@ export function Piece({ pose, frames, delay = 0, done, sound, hiddenFirst, class
           samples.map((f) => ({ opacity: Math.abs(Math.sin((f.turn ?? 0) * Math.PI / 180)) * shade, offset: f.t / total })))
       }
     }
+    const stops: (() => void)[] = []
     if (sound) for (const hit of soundPlan(sound, frames))
-      play(hit.cue, { offsetMs: delay + hit.at, rateScale: hit.airMs ? fitFlight(hit.cue, hit.airMs) : 1 })
-    run.onfinish = () => done?.()
-    return () => { for (const animation of runs) animation.cancel() }
+      stops.push(play(hit.cue, { offsetMs: delay + hit.at, rateScale: hit.airMs ? fitFlight(hit.cue, hit.airMs) : 1 }))
+    run.onfinish = () => {
+      cancelAnimationFrame(zRaf)
+      delete node.dataset.moving
+      if (levels.length) node.style.zIndex = String(levels.at(-1)!.z!)
+      done?.()
+    }
+    return () => {
+      cancelAnimationFrame(zRaf)
+      delete node.dataset.moving
+      for (const stop of stops) stop()
+      for (const animation of runs) animation.cancel()
+    }
   }, [])
   const z = frames?.[frames.length - 1]?.z
   return <div ref={el} class={`poker-piece ${cls}`} style={{ transform: transformOf(pose), '--piece-x': pose.x, '--piece-y': pose.y, '--piece-rot': pose.rot, zIndex: z }}>{children}</div>

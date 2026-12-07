@@ -602,7 +602,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const winners = new Set(called ? call?.winners.map((winner) => winner.player) : [])
   const top = call ? callLeaders(poker, call) : []
   const five = new Set(called ? poker.showdown?.find((pot) => pot.winners.includes(top[0]?.player))?.five ?? [] : [])
-  const plays = (card: string, hand = [...five]) => !hand.includes(card) ? 'poker-card--dim' : madeCards(hand).kickers.includes(card) ? 'poker-card--kicker' : 'poker-card--win'
+  const plays = (card: string, hand = [...five]) => madeCards(hand).made.includes(card) ? 'poker-card--win' : 'poker-card--dim'
   const handOf = (player: PlayerId) => poker.showdown?.find((pot) => pot.winners.includes(player))?.five ?? []
   const rest = call?.winners.filter((winner) => !top.includes(winner)) ?? []
   const turnedUp = (player: PlayerId) => moment?.at === 'runout' ? !runOrder.current.order.includes(player) || runOrder.current.order.indexOf(player) < tabled : moment?.at !== 'showdown' || moment.players.indexOf(player) < moment.turned
@@ -707,6 +707,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
           const card = turnedUp(seat.player) ? seat.cards?.[k] ?? null : null
           const side = travels.indexOf(seat.player)
           const mark = card && five.size ? (!won ? 'poker-card--lost' : side >= 0 ? plays(card, handOf(seat.player)) : '') : ''
+          const glow = won && five.size && side >= 0 ? colorForPlayer(state, seat.player) : undefined
           if (!card) {
             seenDown.current.cards.add(`${i}-${k}`)
             return <Piece key={`${poker.handNo}-${i}-${k}`} pose={holeOf(i, k)} frames={frames} delay={delay ?? 0} hiddenFirst sound={k ? DEALT_SECOND : DEALT} class={frames ? 'poker-piece--dealt' : ''}>
@@ -716,7 +717,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
           if (side >= 0) {
             const at = callSeen.current.at
             return <Piece key={`${poker.handNo}-${i}-${k}-call`} pose={calledAt(side, k)} frames={at === null ? null : travelOf(i, k, side)} delay={at === null ? 0 : Math.max(0, at + CALL.afterMs - performance.now())}>
-              <PlayingCard card={card} up class={mark} />
+              <PlayingCard card={card} up glow={glow} class={mark} />
             </Piece>
           }
           const shown = shownOf(i)[k]
@@ -747,7 +748,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         {ghosts.map((g) => {
           const gone = () => setGhosts((all) => all.filter((other) => other.key !== g.key))
           const hand = poker.handNo
-          const arrived = g.kind === 'fold' ? () => (play('poker-poof'), setGhosts((all) => all.map((other) => other.key === g.key ? { ...other, popping: true } : other))) : g.stay ? () => setPaid((seen) => ({ hand, seats: [...(seen.hand === hand ? seen.seats : []), g.seat!] })) : () => {
+          const arrived = g.kind === 'fold' ? () => (g.sound && play('poker-poof'), setGhosts((all) => all.map((other) => other.key === g.key ? { ...other, popping: true } : other))) : g.stay ? () => setPaid((seen) => ({ hand, seats: [...(seen.hand === hand ? seen.seats : []), g.seat!] })) : () => {
             pot.current.landing = pot.current.landing.filter((land) => land.key !== g.key)
             const sent = g.kind === 'bet' ? sendLandings(new Set(ghostsNow.current.filter((other) => other.kind === 'bet' && other.key !== g.key).map((other) => other.seat!))) : []
             const pushed = pot.current.landing.length || !payingNow.current ? [] : pushPot()

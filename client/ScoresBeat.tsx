@@ -6,6 +6,7 @@ import { few } from '../shared/recap.ts'
 import { ordinal, rankClass } from './ui.ts'
 import { Burst, CountUp, reduced, useFlip } from './fx.tsx'
 import { play } from './sound.ts'
+import { joinRate, shuffleCues } from './board-cues.ts'
 import { BEAT, countInto, countOrder, countSlot, leaveDelay, moveMark, reached, rowLight, signed, slideMs } from './scores-beat.ts'
 
 export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, still = false }: {
@@ -26,7 +27,10 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
   const list = useRef<HTMLOListElement>(null)
   const loud = useRef(sound)
   loud.current = sound
-  useFlip(list, () => { if (loud.current) play('climb') })
+  useFlip(list, (moves) => {
+    if (!loud.current) return
+    for (const hit of shuffleCues(moves)) play(hit.cue, hit)
+  })
   const { call } = scores
   const climbed = reached(step, 'climb')
   const called = step === 'call'
@@ -34,17 +38,31 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
   const heard = useRef(!called).current
   const swung = useAfter(still || !heard ? 0 : BEAT.swing, called)
   const hit = useRef(swung)
+  const gainers = countOrder(scores.rows)
+  const counted = useRef(false)
+  useEffect(() => {
+    if (step !== 'count' || counted.current || !loud.current) return
+    counted.current = true
+    const stops: (() => void)[] = []
+    gainers.forEach((_, idx) => {
+      const slot = countSlot(gainers.length, idx, into)
+      if (slot.delay < -40) return
+      stops.push(play('score-tick', { offsetMs: Math.max(0, slot.delay), rateScale: joinRate(Math.min(idx, 5)) }))
+    })
+    return () => { for (const stop of stops) stop() }
+  }, [step])
   useEffect(() => {
     const was = hit.current
     hit.current = swung
     if (!swung || was || !loud.current) return
-    if (call.kind === 'leader' || (call.kind === 'tie' && call.fresh)) play('leader')
+    if (call.kind === 'leader') play('leader')
+    else if (call.kind === 'tie' && call.fresh) play('open')
+    else if (call.kind === 'climb') play('climb', { rateScale: 1.122 })
   }, [swung])
   const leaving = useRef<number | undefined>(undefined)
   if (!called) leaving.current = undefined
   else if (leaving.current === undefined) leaving.current = left
 
-  const gainers = countOrder(scores.rows)
   const rows = climbed ? [...scores.rows].sort((a, b) => b.after - a.after) : scores.rows
   const slides = watched && rows.some((r, i) => r !== scores.rows[i])
   const wide = rows.length > 6

@@ -5,7 +5,7 @@ import { useFinale, useOpen, useScores, useSocket, type SocketFixture } from './
 import { colorForPlayer, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
 import { bedIntensity, markGap, onGesture, play, playSpaced, prefetchAudio, prime, setMix, startBed, stopBed } from './sound.ts'
-import { JOIN_GAP_MS, arrivals, finaleCue, joinRate, type FinaleSeen } from './board-cues.ts'
+import { JOIN_GAP_MS, arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, shuffleCues, type FinaleSeen } from './board-cues.ts'
 import { rigOf, Stage, useShake } from './Stage.tsx'
 import { Bill, Call } from './Act.tsx'
 import { Votes } from './Votes.tsx'
@@ -58,13 +58,13 @@ export function Hero({ name, tone, color, team }: NonNullable<Wall['hero']> & { 
   )
 }
 
-export function Finale({ tiers, step, elapsedMs, cards = [] }: { tiers: Tier[]; step: FinaleStep; elapsedMs: number; cards?: RecapCard[] }) {
+export function Finale({ tiers, step, elapsedMs, cards = [], onPodium }: { tiers: Tier[]; step: FinaleStep; elapsedMs: number; cards?: RecapCard[]; onPodium?: (open: boolean) => void }) {
   const [settled] = useState(step === 1)
   const [delay] = useState(-elapsedMs)
   if (step === 'build') return <span class="board__finale-flash" aria-hidden="true" style={{ animationDelay: `${delay}ms` }} />
   const tier = tiers.find((t) => t.place === step)
   if (step !== 1) return tier ? <Podium key={step} tier={tier} /> : null
-  return <FinaleShow names={tier?.names ?? []} cards={cards} settled={settled} />
+  return <FinaleShow tiers={tiers} cards={cards} settled={settled} onPodium={onPodium} />
 }
 
 function Podium({ tier }: { tier: Tier }) {
@@ -79,8 +79,11 @@ function Podium({ tier }: { tier: Tier }) {
   )
 }
 
-const RECAP_START_MS = 2500
+const BLARE_MS = 870
+const PODIUM_RISE_MS = 4300
+const RECAP_START_MS = 5500
 const RECAP_CARD_MS = 4000
+const ENCORE_MS = 4500
 
 function RecapBand({ cards, settled }: { cards: RecapCard[]; settled: boolean }) {
   const [started, setStarted] = useState(settled)
@@ -96,55 +99,128 @@ function RecapBand({ cards, settled }: { cards: RecapCard[]; settled: boolean })
     return () => clearInterval(t)
   }, [started, cards.length])
   const card = started ? cards[i % cards.length] : undefined
-  if (!card) return null
   return (
     <div class="board__recap" data-review-id="board:recap">
-      <div key={card.id} class="board__recap-card fx-rise">
-        <p class="board__recap-title">{card.title}</p>
-        <p class="board__recap-name">{card.name}</p>
-        {card.detail && <p class="board__recap-detail">{card.detail}</p>}
+      {cards.map((c) => (
+        <div key={`wait:${c.id}`} class="board__recap-card is-waiting" aria-hidden="true">
+          <p class="board__recap-title">{c.title}</p>
+          <p class="board__recap-name">{c.name}</p>
+          {c.detail && <p class="board__recap-detail">{c.detail}</p>}
+        </div>
+      ))}
+      {card && (
+        <div key={card.id} class="board__recap-card fx-rise">
+          <p class="board__recap-title">{card.title}</p>
+          <p class="board__recap-name">{card.name}</p>
+          {card.detail && <p class="board__recap-detail">{card.detail}</p>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PodiumSlot({ tier }: { tier: Tier }) {
+  const label = tier.names.join(' & ')
+  return (
+    <div class={`board__podium-slot board__podium-slot--${tier.place} rank--${tier.place}`}>
+      <span class="board__podium-who" style={{ '--tie': tier.names.length, '--chars': label.length }}>{label}</span>
+      <span class="board__podium-score readout">{tier.score}</span>
+      <div class="board__podium-block">
+        <span class="board__podium-num">{ordinal(tier.place)}</span>
       </div>
     </div>
   )
 }
 
-function FinaleShow({ names, cards, settled }: { names: string[]; cards: RecapCard[]; settled: boolean }) {
-  const [again, setAgain] = useState(false)
-  const name = useRef<HTMLParagraphElement>(null)
+function FinaleShow({ tiers, cards, settled, onPodium }: { tiers: Tier[]; cards: RecapCard[]; settled: boolean; onPodium?: (open: boolean) => void }) {
+  const [podium, setPodium] = useState(settled)
+  const [encore, setEncore] = useState(0)
+  const hero = useRef<HTMLDivElement>(null)
   const [wall, setWall] = useState<Element | null>(null)
+  const [soloY, setSoloY] = useState(0)
+  const first = tiers.find((t) => t.place === 1)
+  const second = tiers.find((t) => t.place === 2)
+  const third = tiers.find((t) => t.place === 3)
+  const names = first?.names ?? []
+  const label = names.join(' & ')
+  const hasFlanks = !!(second || third)
+  useLayoutEffect(() => {
+    onPodium?.(settled)
+    const el = hero.current
+    const host = el?.closest('.board__wall') ?? null
+    setWall(host)
+    if (!el || !host || settled) return
+    const hb = el.getBoundingClientRect()
+    const wb = host.getBoundingClientRect()
+    setSoloY(Math.round(wb.top + wb.height / 2 - (hb.top + hb.height / 2)))
+  }, [settled])
   useEffect(() => {
-    setWall(name.current?.closest('.board__wall') ?? null)
     if (settled) return
-    const t = setTimeout(() => setAgain(true), 1200)
-    return () => clearTimeout(t)
+    const quiet = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+    let loop: ReturnType<typeof setInterval> | 0 = 0
+    const rise = setTimeout(() => {
+      setPodium(true)
+      onPodium?.(true)
+      if (!quiet) loop = setInterval(() => setEncore((n) => Math.max(2, n) + 1), ENCORE_MS)
+    }, PODIUM_RISE_MS)
+    const firstVolley = quiet ? 0 : setTimeout(() => setEncore(1), BLARE_MS)
+    const secondVolley = quiet ? 0 : setTimeout(() => setEncore(2), BLARE_MS + 1100)
+    return () => {
+      clearTimeout(rise)
+      if (firstVolley) clearTimeout(firstVolley)
+      if (secondVolley) clearTimeout(secondVolley)
+      if (loop) clearInterval(loop)
+    }
   }, [])
   return (
-    <div class="board__finale-stack">
-      <p class="board__finale-label">{names.length > 1 ? 'Winners of the night' : 'Winner of the night'}</p>
-      <p ref={name} class={`board__hero board__finale fx-anchor${settled ? ' is-settled' : ''}`} data-review-id="board:finale" data-rig-target style={{ '--tie': names.length }}>
-        <Letters text={names.join(' & ')} class="fx-rainbow" />
-        {!settled && <Sides />}
-        {again && <Sides />}
-        {wall && !settled && createPortal(<Cannons />, wall)}
-      </p>
+    <div class={`board__finale-stack${podium ? ' has-podium' : ''}`}>
+      <div class={`board__podium${hasFlanks ? '' : ' is-solo'}`} data-review-id="board:podium-stage" data-rig-subject="">
+        {hasFlanks && (second ? <PodiumSlot tier={second} /> : <span class="board__podium-spacer" aria-hidden="true" />)}
+        <div class="board__podium-slot board__podium-slot--1 rank--1">
+          <div ref={hero} class="board__finale-hero" style={!podium && soloY ? { '--solo-y': `${soloY}px` } : undefined}>
+            <p class="board__finale-label">{names.length > 1 ? 'Winners of the night' : 'Winner of the night'}</p>
+            <div class="board__finale-wrap">
+              <p class={`board__hero board__finale${settled ? ' is-settled' : ''}`} data-review-id="board:finale" style={{ '--tie': names.length, '--chars': label.length }}>
+                <span class="board__podium-cheer">
+                  <Letters text={label} class="fx-rainbow" />
+                </span>
+              </p>
+              <span class="board__finale-bursts" aria-hidden="true">
+                {encore >= 1 && <Sides />}
+                {encore >= 2 && <Sides />}
+                {encore > 2 && <Sides key={encore} sparkle />}
+              </span>
+              {wall && !settled && createPortal(<Cannons active={encore > 0} />, wall)}
+            </div>
+          </div>
+          {hasFlanks && first && <span class="board__podium-score readout">{first.score}</span>}
+          {hasFlanks && (
+            <div class="board__podium-block">
+              <span class="board__podium-num">1st</span>
+            </div>
+          )}
+        </div>
+        {hasFlanks && (third ? <PodiumSlot tier={third} /> : <span class="board__podium-spacer" aria-hidden="true" />)}
+      </div>
       {cards.length > 0 && <RecapBand cards={cards} settled={settled} />}
     </div>
   )
 }
 
-const Sides = () => (
+const Sides = ({ sparkle = false }: { sparkle?: boolean }) => (
   <>
-    <Burst kind="confetti" from="left" angle={-160} spread={25} />
-    <Burst kind="confetti" from="right" angle={-20} spread={25} />
+    <Burst kind={sparkle ? 'sparkle' : 'confetti'} from="left" angle={-160} spread={25} />
+    <Burst kind={sparkle ? 'sparkle' : 'confetti'} from="right" angle={-20} spread={25} />
   </>
 )
 
-function Cannons() {
+function Cannons({ active }: { active: boolean }) {
   const [again, setAgain] = useState(false)
   useEffect(() => {
+    if (!active) return
     const t = setTimeout(() => setAgain(true), 1200)
     return () => clearTimeout(t)
-  }, [])
+  }, [active])
   const volley = (
     <>
       <Burst kind="confetti" count={30} from="left" angle={-50} spread={30} />
@@ -153,8 +229,8 @@ function Cannons() {
   )
   return (
     <span class="board__cannons" aria-hidden="true">
-      {volley}
-      {again && volley}
+      {active && volley}
+      {active && again && volley}
     </span>
   )
 }
@@ -426,13 +502,20 @@ function NomList({
   state,
   entries,
   seating,
+  live,
 }: {
   state: State
   entries: NonNullable<State['duel']>['pool']
   seating: string[] | null
+  live: boolean
 }) {
   const list = useRef<HTMLOListElement>(null)
-  useFlip(list)
+  const loud = useRef(live)
+  loud.current = live
+  useFlip(list, (moves) => {
+    if (!loud.current) return
+    for (const hit of shuffleCues(moves)) play(hit.cue, hit)
+  })
   const rank = [
     ...(seating ?? []).filter((id) => entries.some((e) => e.playerId === id)),
     ...entries
@@ -440,14 +523,15 @@ function NomList({
       .sort((a, b) => b.votes.length - a.votes.length)
       .map((e) => e.playerId),
   ]
+  const ordered = [...entries].sort((a, b) => rank.indexOf(a.playerId) - rank.indexOf(b.playerId))
   return (
     <ol class="board__pool" ref={list}>
-      {entries.map((e) => (
+      {ordered.map((e) => (
         <li
           key={e.playerId}
           data-key={e.playerId}
           class={seating?.includes(e.playerId) ? 'nom is-lead' : 'nom'}
-          style={{ order: rank.indexOf(e.playerId), '--id': colorForPlayer(state, e.playerId) }}
+          style={{ '--id': colorForPlayer(state, e.playerId) }}
         >
           <span class="nom__name">
             {state.players.find((p) => p.id === e.playerId)?.name ?? '?'}
@@ -686,7 +770,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     }
   }, [preview])
   useEffect(() => (preview ? undefined : onGesture(() => {
-    prime('open', 'leader', 'stamp', 'award', 'penalty', 'join', 'climb', 'tick', 'tick-last', 'time-up', 'podium', 'fanfare')
+    prime('open', 'leader', 'stamp', 'award', 'penalty', 'join', 'climb', 'flap', 'score-tick', 'ink-miss', 'poker-poof', 'tick', 'tick-last', 'time-up', 'podium', 'fanfare')
     setAudible(true)
   })), [preview])
 
@@ -765,7 +849,12 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   }, [practice])
 
   const standingsList = useRef<HTMLOListElement>(null)
-  useFlip(standingsList, () => { if (heard.current) play('climb') })
+  const awarding = useRef(false)
+  const scoresUp = useRef(false)
+  useFlip(standingsList, (moves) => {
+    if (!heard.current || scoresUp.current) return
+    for (const hit of shuffleCues(moves, awarding.current ? 160 : 0)) play(hit.cue, hit)
+  })
 
   const seen = useRef(0)
   useEffect(() => {
@@ -796,6 +885,12 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const closed = state?.round.closesAt !== undefined && spent === state?.round.closesAt
   const reboundHeld = useReboundHold(state, retired || !!state?.readingActive, !preview)
   const wall = state && (!state.minigame || state.minigame.phase === 'ready') ? wallOf(state, { open, settled, retired, revealing: holding, closed, reboundHeld, scoresStep }) : null
+  awarding.current = !!wall?.award
+  scoresUp.current = !!wall?.scores && scoresStep !== 'over'
+  const [podiumOpen, setPodiumOpen] = useState(false)
+  useEffect(() => {
+    if (!wall?.finale || finale.step !== 1) setPodiumOpen(false)
+  }, [!!wall?.finale, finale.step, state?.setlist?.spentAt])
 
   const goldKey = state && wall?.light === 'gold' ? `${state.round.questionId}:${wall.hero?.name ?? ''}` : ''
   const goldAtLoad = useRef<string | null>(null)
@@ -838,6 +933,62 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   useEffect(() => {
     if (lit && heard.current) play('open')
   }, [lit])
+
+  const choiceRevealKey = wall?.choices && state?.round.kind === 'choice' && state.round.correct !== undefined ? state.round.questionId : ''
+  const choiceSoundSeen = useRef<string | null>(null)
+  useEffect(() => {
+    if (!choiceRevealKey || !state?.round.choices || state.round.correct === undefined) {
+      choiceSoundSeen.current = null
+      return
+    }
+    if (!live || choiceSoundSeen.current === choiceRevealKey) return
+    choiceSoundSeen.current = choiceRevealKey
+    const lag = state.round.settledAt !== undefined ? Math.max(0, now() - state.round.settledAt) : behind.current.ms
+    const winners = Object.values(state.round.picks ?? {}).filter((p) => p === state.round.correct).length
+    const stops: (() => void)[] = []
+    for (const { cue, offsetMs = 0, rateScale } of choiceRevealCues(state.round.choices.length - 1, winners)) {
+      if (offsetMs - lag < -80) continue
+      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale }))
+    }
+    return () => { for (const stop of stops) stop() }
+  }, [choiceRevealKey, live])
+
+  const closestRevealKey = wall?.closest && state?.round.kind === 'closest' && state.round.truth !== undefined ? state.round.questionId : ''
+  const closestSoundSeen = useRef<string | null>(null)
+  useEffect(() => {
+    if (!closestRevealKey || state?.round.truth === undefined) {
+      closestSoundSeen.current = null
+      return
+    }
+    if (!live || closestSoundSeen.current === closestRevealKey) return
+    closestSoundSeen.current = closestRevealKey
+    const lag = state.round.settledAt !== undefined ? Math.max(0, now() - state.round.settledAt) : behind.current.ms
+    const guesses = Object.keys(state.round.guesses ?? {}).length
+    const hasWinners = Object.keys(state.round.paid ?? {}).length > 0
+    const stops: (() => void)[] = []
+    for (const { cue, offsetMs = 0, rateScale } of closestRevealCues(guesses, hasWinners)) {
+      if (offsetMs - lag < -80) continue
+      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale }))
+    }
+    return () => { for (const stop of stops) stop() }
+  }, [closestRevealKey, live])
+
+  const prevDuel = useRef<State['duel']>(undefined)
+  const duelPending = useRef<(() => void)[]>([])
+  useEffect(() => () => { for (const stop of duelPending.current) stop(); duelPending.current = [] }, [])
+  useEffect(() => {
+    const cues = duelCues(prevDuel.current, state?.duel)
+    prevDuel.current = state?.duel
+    if (!state?.duel || !state.duel.seated) {
+      for (const stop of duelPending.current) stop()
+      duelPending.current = []
+    }
+    if (!state?.duel || !live || !cues.length) return
+    for (const { cue, ...opts } of cues) {
+      const stop = play(cue, opts)
+      if (opts.offsetMs) duelPending.current.push(stop)
+    }
+  }, [state?.duel, live])
 
   const takeover = useRef('')
   const missed = useRef('')
@@ -885,9 +1036,11 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const revealAt = w.choices && w.call ? sooner(choiceTimes(w.choices.options.length - 1, w.call.names.length), behind.current.ms) : null
   const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby'
 
+  const podiumStep = w.finale ? (finale.step === 1 && (podiumOpen || !!preview) ? 'podium' : String(finale.step)) : undefined
+
   const stage = (
-    <main class="board" data-review-id="board:root" {...rigOf({ light: w.light, color: heroColor, beams: beams ?? undefined })}>
-      <Stage flash={takeover.current} miss={missed.current} />
+    <main class="board" data-review-id="board:root" data-podium={podiumStep} {...rigOf({ light: w.light, color: heroColor, beams: beams ?? undefined })}>
+      <Stage flash={takeover.current} miss={missed.current} podium={!preview && podiumStep ? podiumStep : ''} />
       <section
         ref={wallEl}
         class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') ? `board__wall is-choice${revealAt ? ' is-called' : ''}` : dead ? `board__wall is-dead${late ? ' has-late-answer' : ''}` : 'board__wall'}
@@ -999,7 +1152,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           {w.bill?.marquee && <Bill bill={w.bill} colorOf={colorOf} />}
           {w.call && !w.hero && !w.choices && (!dead || dead.headline) && <Call call={dead ? { ...dead, stamp: undefined } : w.call} colorOf={colorOf} />}
           {w.finale && (
-            <Finale key={state.setlist?.spentAt} tiers={w.finale} step={finale.step} elapsedMs={finale.elapsed} cards={state.night ? recapCards(state.night, state) : []} />
+            <Finale key={state.setlist?.spentAt} tiers={w.finale} step={finale.step} elapsedMs={finale.elapsed} cards={state.night ? recapCards(state.night, state) : []} onPodium={setPodiumOpen} />
           )}
           {w.next !== null && (
             <div class="board__next fx-rise" data-review-id="board:next">
@@ -1029,6 +1182,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
                       <NomList
                         state={state}
                         seating={seating}
+                        live={live && !state.duel?.seated}
                         entries={nominees(state).filter(
                           (e) =>
                             state.players.find((p) => p.id === e.playerId)?.teamId === team.id,
@@ -1038,7 +1192,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
                   ))}
                 </div>
               ) : (
-                <NomList state={state} seating={seating} entries={nominees(state)} />
+                <NomList state={state} seating={seating} live={live && !state.duel?.seated} entries={nominees(state)} />
               )}
             </div>
           )}

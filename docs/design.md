@@ -375,7 +375,7 @@ light from a moment; a new moment that needs its own light extends `lightOf`.
 | `gold` | Awarded, or a choice or closest reveal somebody won | Brass, wide | Brass, wide, on the name |
 | `red` | A miss | Tally, small | Cut away wide and almost out |
 | `clock` | A choice or closest countdown | Dim and very wide | Dim, down |
-| `show` | The finale | Brass | White-hot warmed with tungsten, sweeping |
+| `show` | The finale | Dim on build, bronze (3rd), silver (2nd), gold solo (1st), then rainbow-prismatic podium | Focused beams striking on per podium step in bronze, silver, and steady gold on the solo winner, then blooming into sweeping twin rainbow prism beams as the 2nd–1st–3rd Olympic podium rises |
 
 A closest reveal stays in `standby` until its line has played, then goes gold
 with the stamp, so the light never tells the room somebody won before the
@@ -490,7 +490,19 @@ aims exactly as above.
 The stage measures on mount, when a mark appears, moves or leaves, or the
 board's split changes (one `MutationObserver` on the board), when the board or
 a marked element resizes (`ResizeObserver`), and once after a transition or an
-animation inside the board ends, coalesced into one frame; it never polls. It
+animation inside the board ends, coalesced into one frame; it never polls.
+Decorative and cycling subtrees inside `.board` (`.fx-burst`, `.board__cannons`,
+`.board__finale-bursts`, `.board__recap`, `.board__pills`, `.timeline`,
+`.board__side`, `.board__warm`) live in `QUIET_TREE` (`client/rig.ts`), and
+`isRelevantMutation` ignores `childList` additions or removals consisting only
+of quiet nodes so bursts and timed card swaps never trigger a synchronous DOM
+walk. `.rig` stays isolated in its own compositor layer (`isolation: isolate;
+transform: translateZ(0)`), and beam flare/overdrive uses pure `opacity` on a
+wider `conic-gradient` layer rather than `transform: scale()` on a wrapper
+around a `mask-image` beam, preventing GPU tile tearing when bursts promote
+layers. Any timed card below a centered stage element (such as `.board__recap`
+under the podium) reserves the tallest card's height in a shared `grid-area: 1 / 1`
+cell so rotations never shift the stage or re-trigger the rig. It
 writes the measured centres, shaft lengths and pool scale as custom properties
 and `data-aim` on `.rig`, and the CSS turns them into beam angles with `atan2()`.
 The limits live in `aimOf` in `client/rig.ts`, with its tests beside it. The
@@ -2265,11 +2277,7 @@ and their stack counts up and takes a brass "+N" stamp when the chips land, not 
 frame arrives. A split pot names both winners; side pots name each winner
 with their amount at the stack's size, and under the main line ("Two pair
 +940") each other pot's winner reads in the same order, "Bo · Two pair +520":
-the name in the player's colour, a middle dot, the hand, the amount. Board cards that do not play dim
-hard; of the five that play, the cards whose rank repeats (a pair, two
-pair, trips, a full house, quads) lift highest with a gold rim and the
-kickers lift half as far with a thinner rim, and with no repeat (high card, a
-straight, a flush) all five lift alike (`madeCards`); hole cards that travelled
+the name in the player's colour, a middle dot, the hand, the amount. Only the cards that actually make the winning hand (the pair, two pair, trips, quads, single high card, or all five on a straight, flush, or full house, via `madeCards`) lift with a glowing rim and soft halo (neutral warm-white on community board cards, the winner's identity colour on their travelled hole cards); kickers and unused cards dim down. Hole cards that travelled
 to the centre follow the same rule for their own pot's five, and a winner
 whose cards stay at the seat shows them plain at the turned-up size, so only
 the centre carries win marks; a losing hand dims one step only, so the room can still read what it
@@ -3203,11 +3211,10 @@ over the name, the score under it, the hero's slam and glow) to a `podium`
 cue, the second a step higher, then the winner arrives to the `fanfare` with
 confetti thrown from both sides of the name, so it never crosses the brass line
 over it, under a brass line that says what they are ("Winner of the night",
-"Winners of the night" for a tie). The whole ceremony plays under the `show` light, its white-hot beams
-sweeping, and a board that loads mid-ceremony plays no cue for a step it did
-not watch. A tie for first shrinks the name so every winner fits the wall.
-About 2.5 s after the name appears, a recap band
-(`.board__recap`) hangs under it, a clear gap below the name, each card a
+"Winners of the night" for a tie). The whole ceremony plays under the `show` light—dim on build, striking on per step in bronze (3rd) and silver (2nd), and on 1st holding the same wide podium cone geometry (`1.15 × 0.66`), staying dim through the first half of the fanfare buildup, pacing two crisp gold flickers on the rising pickup notes (390 ms and 650 ms), then flaring past full brightness and width on a wider `32°` white-gold opacity overdrive cone through and past the 870 ms–2.25 s final blare as the winner slams in and confetti fires, before exhaling slowly back to steady gold by 3.4 s—and a board that loads mid-ceremony plays no cue for a step it did
+not watch. After holding the solo winner under steady gold until 4.3 s, the winner glides smoothly onto the rising gold `1st` pedestal in one unified move with the standings sidebar sliding in and `2nd` (silver left) and `3rd` (bronze right) rising into Olympic podium order, the steady gold spotlights melt seamlessly into chasing twin rainbow-prismatic beams on a continuous sine sweep, and a staggered celebratory bounce loop plus periodic sparkle/confetti encores begin (disabled under reduced motion). Long names and ties scale down cleanly to fit their column.
+About 5.5 s after the name appears, a recap band
+(`.board__recap`) sits cleanly under the podium, each card a
 small panel with its title tight over its own name at `--t-xl`, so a card never
 reads as a caption of the winner or its points as the winner's total, and cycles the night's recap cards, one every
 4 s, each rising in. Cards are only positive or neutral facts (no slowest, no

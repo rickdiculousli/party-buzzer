@@ -6,7 +6,7 @@ import type { MinigamePlayerProps } from './minigames.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { nextBowSequence } from './bow-control.ts'
 import { Chips, FeltArc, FeltMark, PlayingCard, ShotRing, cardName, fitFlight, reducedMotion, useMoment, usePokerCues } from './PokerParts.tsx'
-import { classifyGesture, dealTimes, feedLine, lastAction, lie, lostLine, oddsShown, peekTip, phonePlate, potInPlay, raiseStops, runoutLeaders, chanceWords, showsRight, stackShown, toAct, GESTURE, HEADS_UP_GLIDE_MS, ODDS_HOLD, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
+import { classifyGesture, dealTimes, feedLine, lastAction, lie, lostLine, madeCards, oddsShown, peekTip, phonePlate, potInPlay, raiseStops, runoutLeaders, chanceWords, showsRight, stackShown, toAct, GESTURE, HEADS_UP_GLIDE_MS, ODDS_HOLD, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
 import { contacts, pitch, simplifyFrames } from './toss.ts'
 import { play } from './sound.ts'
 import { PokerPeekRenderer } from './poker-peek-renderer.ts'
@@ -126,7 +126,8 @@ const SAID_MS = 1_200
 function RailView({ state, poker, moment, odds, cards, hand, seenStreet, place }: {
   state: State; poker: PokerShared; moment: PokerMoment; odds: Record<string, number> | null; cards: number; hand: number; seenStreet: number; place: number | null
 }) {
-  const five = new Set(moment.at === 'showdown' ? [] : poker.showdown?.[0]?.five ?? [])
+  const five = moment.at === 'showdown' ? [] : poker.showdown?.[0]?.five ?? []
+  const made = new Set(madeCards(five).made)
   const pot = potInPlay(poker)
   const last = lastAction(poker, moment)
   const chances = moment.at === 'runout' && odds ? Object.fromEntries(Object.entries(odds).filter(([, chance]) => chanceWords(chance, cards) !== null)) : null
@@ -156,7 +157,7 @@ function RailView({ state, poker, moment, odds, cards, hand, seenStreet, place }
       })}
     </ul>
     <div class="poker-phone__board">{poker.board.map((card, i) => <StreetCard key={`${hand}-${i}`} card={card} hand={hand} index={i} fresh={i >= seenStreet}
-      mark={five.size ? (five.has(card) ? 'poker-card--win' : 'poker-card--dim') : ''} />)}</div>
+      mark={five.length ? (made.has(card) ? 'poker-card--win' : 'poker-card--dim') : ''} />)}</div>
     <span key={pot} class="poker-bump"><FeltMark text={`Pot ${pot.toLocaleString()}`} class="poker-phone__small" /></span>
     {decision && settled === lastId
       ? <p key={`to-${lastId}`} class="poker-watch__said fx-fade"><span style={{ color: colorForPlayer(state, decision.player) }}>{playerName(state, decision.player)}</span> {decision.words}</p>

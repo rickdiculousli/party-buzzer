@@ -30,6 +30,11 @@ if it starts late, overlaps the next one, or makes the room wait.
   not visible as dead air.
 - **Total time**: how long the room waits per hand on animation alone. Every
   extra 200ms is paid on every hand of the night.
+- **Phase handoffs and timed spawns**: when a multi-step sequence hands off
+  between aim, layout, and continuous animation (or mounts timed bursts and
+  cycling cards), check that base transforms and additive animations move
+  together without fighting or reversing, and that decorative spawns never
+  shift layout or trigger `Stage`'s `useAim` re-measure.
 - **Interruptions**: what happens to in-flight motion and scheduled sounds when
   the hand ends, a player folds mid-deal, or the board resizes.
 - **Slow motion**: the harness can play at 0.1×. Check that nothing relies on

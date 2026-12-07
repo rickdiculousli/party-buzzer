@@ -219,7 +219,10 @@
     "tick-last": {"on": "both", "role": "tick", "tier": "signal", "over": "bed-tension-1", "centred": true},
     "stamp": {"role": "tap", "tier": "foley", "over": "bed-groove-1"},
     "type": {"role": "tick", "tier": "foley", "centred": true},
-    "climb": {"role": "whoosh", "tier": "foley"},
+    "climb": {"role": "positive-sting", "tier": "signal"},
+    "flap": {"role": "tap", "tier": "foley"},
+    "score-tick": {"role": "chime", "tier": "signal"},
+    "ink-miss": {"role": "negative-sting", "tier": "signal"},
     "phone-up": {"on": "phone", "role": "chime", "tier": "event", "trim": 5.5, "centred": true},
     "phone-award": {"on": "phone", "role": "positive-sting", "tier": "signal", "centred": true},
     "phone-open": {"on": "phone", "role": "chime", "tier": "signal", "centred": true},
@@ -290,7 +293,7 @@
     {"id": "leader>phone-up", "about": "The first buzz slams on the board; the winner's phone says you are up when the buzz window closes, a second later.", "members": [{"sound": "leader"}, {"sound": "phone-up", "at": 1000, "on": "phone"}]},
     {"id": "penalty+phone-out", "about": "A wrong answer: the board's verdict, and the player's phone played late so its first note lands on the board's first reed note.", "members": [{"sound": "penalty"}, {"sound": "phone-out", "at": 260, "on": "phone"}], "land": [["phone-out", "penalty"]]},
     {"id": "award+phone-award", "about": "A right answer: the board's verdict, and the player's phone played late so its first note lands on the board's first bell.", "members": [{"sound": "award"}, {"sound": "phone-award", "at": 260, "on": "phone"}], "land": [["phone-award", "award"]]},
-    {"id": "award+climb", "about": "A right answer that moves a row up the standings: the climb plays in the same frame as the award.", "members": [{"sound": "award"}, {"sound": "climb"}], "inside": [["climb", "award"]]},
+    {"id": "award+climb", "about": "An award followed by a climb flourish (such as a Sketch lead change or ScoresBeat rank climb), 500 ms in as the award's bells resolve.", "members": [{"sound": "award"}, {"sound": "climb", "at": 500}], "inside": [["climb", "award"]]},
     {"id": "leader+stamp", "about": "The first buzz slams and two late buzzers stamp after it: the first waits 300 ms until the slam has cleared, the next follows as the board spaces marks (100 ms apart at least).", "members": [{"sound": "leader"}, {"sound": "stamp", "at": 300}, {"sound": "stamp", "at": 400}]},
     {"id": "time-up", "about": "The countdown reaches zero: the tension bed's cycle restarts there and the bed stops as time-up plays.", "members": [{"sound": "bed-tension-1", "stopMs": 4000}, {"sound": "time-up", "at": 4000}]},
     {"id": "time-up+leader", "about": "A buzz the server accepted just before the countdown closed: time-up plays on the audio clock and the slam lands when the buzz arrives, about 170 ms later.", "members": [{"sound": "time-up"}, {"sound": "leader", "at": 170}]},
@@ -311,7 +314,7 @@
     {
       "id": "question",
       "about": "The board through one question: the buzzers open (the call), a player buzzes and the slam holds the suspense, the verdict answers. Right and wrong are a mirrored pair.",
-      "members": ["open", "leader", "stamp", "award", "penalty", "type", "climb"],
+      "members": ["open", "leader", "stamp", "award", "penalty", "type", "climb", "score-tick", "ink-miss"],
       "key": {"tonic": "C", "scale": "major"},
       "pairs": [
         {"call": "open", "response": "award", "kind": "positive"},
@@ -396,7 +399,7 @@
     {
       "id": "apart",
       "about": "Cues of different families that one room hears in a night and must tell apart: a question's, and the minigame cues that sound like them. A minigame cue that quotes a main cue means what it means, so the two are allowed to be alike. Only their likeness is judged here.",
-      "members": ["open", "phone-open", "phone-up", "phone-award", "award", "penalty", "phone-out", "join", "climb", "tick", "tick-last", "time-up", "sketch-turn", "sketch-yours", "sketch-go", "sketch-got", "sketch-right", "sketch-close", "sketch-hint", "sketch-tick", "sketch-timeup", "sketch-pass", "poker-bust", "poker-tick", "poker-nope", "poker-auto", "poker-react", "poker-level"],
+      "members": ["open", "phone-open", "phone-up", "phone-award", "award", "penalty", "phone-out", "join", "climb", "score-tick", "ink-miss", "tick", "tick-last", "time-up", "sketch-turn", "sketch-yours", "sketch-go", "sketch-got", "sketch-right", "sketch-close", "sketch-hint", "sketch-tick", "sketch-timeup", "sketch-pass", "poker-bust", "poker-tick", "poker-nope", "poker-auto", "poker-react", "poker-level"],
       "alike": [["award", "penalty"], ["open", "sketch-go"], ["phone-open", "sketch-turn"], ["phone-up", "sketch-yours"], ["award", "sketch-got"], ["award", "sketch-right"], ["phone-award", "sketch-right"], ["award", "sketch-all"], ["phone-award", "sketch-all"], ["sketch-right", "sketch-all"], ["phone-award", "sketch-got"], ["time-up", "sketch-timeup"], ["tick", "sketch-tick"], ["tick", "poker-tick"], ["sketch-tick", "poker-tick"], ["penalty", "poker-bust"], ["phone-out", "poker-bust"]],
       "steps": false
     }

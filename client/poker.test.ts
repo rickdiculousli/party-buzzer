@@ -395,11 +395,16 @@ test('the runout leader is the highest chance, a tie marks both, and no chances 
   assert.deepEqual(runoutLeaders({}), [])
 })
 
-test('the cards that make a hand are those whose rank repeats in the five; with no repeat all five make it', () => {
+test('madeCards lights only the cards that make the hand: repeats, all five for straights/flushes, or the single high card', () => {
+  assert.deepEqual(madeCards(['Qh', 'Qd', 'Jd', '9s', '6c']), { made: ['Qh', 'Qd'], kickers: ['Jd', '9s', '6c'] })
   assert.deepEqual(madeCards(['As', 'Ks', 'Ah', 'Kd', '9h']), { made: ['As', 'Ks', 'Ah', 'Kd'], kickers: ['9h'] })
   assert.deepEqual(madeCards(['8h', '8d', '8s', 'Ah', 'Kd']), { made: ['8h', '8d', '8s'], kickers: ['Ah', 'Kd'] })
-  assert.deepEqual(madeCards(['Ah', '9h', '7h', '4h', '2h']), { made: ['Ah', '9h', '7h', '4h', '2h'], kickers: [] })
+  assert.deepEqual(madeCards(['9h', '9d', '9s', '9c', 'Kd']), { made: ['9h', '9d', '9s', '9c'], kickers: ['Kd'] })
   assert.deepEqual(madeCards(['Qh', 'Qd', 'Qs', '6c', '6h']), { made: ['Qh', 'Qd', 'Qs', '6c', '6h'], kickers: [] })
+  assert.deepEqual(madeCards(['Ah', '9h', '7h', '4h', '2h']), { made: ['Ah', '9h', '7h', '4h', '2h'], kickers: [] })
+  assert.deepEqual(madeCards(['9h', '8d', '7s', '6c', '5h']), { made: ['9h', '8d', '7s', '6c', '5h'], kickers: [] })
+  assert.deepEqual(madeCards(['Ah', '5d', '4s', '3c', '2h']), { made: ['Ah', '5d', '4s', '3c', '2h'], kickers: [] })
+  assert.deepEqual(madeCards(['Ah', 'Kd', '9s', '6c', '2h']), { made: ['Ah'], kickers: ['Kd', '9s', '6c', '2h'] })
 })
 
 test('a chance reads as a percentage before the river, and at five cards as 100%, Split or nothing', () => {
