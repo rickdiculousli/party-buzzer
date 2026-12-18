@@ -2,4 +2,4 @@
 # recorded under HEAD's tree: `bmesh routine run verify`.
 mode = "inline"
 deterministic = true
-command = "npm test"
+command = "npm run test:changed"

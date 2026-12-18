@@ -1,0 +1,5 @@
+# Full unit test suite for L changes, run inline in the requester's worktree at
+# HEAD and recorded under HEAD's tree: `bmesh routine run verify-full`.
+mode = "inline"
+deterministic = true
+command = "npm test"

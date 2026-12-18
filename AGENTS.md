@@ -91,8 +91,9 @@ timing or stale-work cases where relevant. Skip tests for glue and UI.
 
 ```sh
 node --test server/resolve.test.ts                         # focused unit test
-npm test                                                   # all five unit test locations
-npm run typecheck
+npm run test:changed                                       # XS/S/M: affected unit tests via reverse import graph (`verify`)
+npm test                                                   # L: full unit test suite (`verify-full`)
+npm run typecheck                                          # incremental typecheck, seeded from shared baseline
 npm run build
 npm run test:review -- --grep @stage                       # bounded review check (one game/region)
 REVIEW_SURFACE=board npm run test:review -- --grep "@stage|@quiz"
@@ -100,12 +101,11 @@ npm run test:review -- --grep @core                        # all core modes and 
 npm run test:review                                        # every review scenario including deferred POCs
 ```
 
-`npm test` includes server, server/modes, client, shared, and tools tests, with a per-test timeout.
+XS, S, and M changes verify with `npm run test:changed` (the `verify` routine) and `npm run typecheck`. `npm run test:changed` walks the reverse static import graph from files changed against `origin/main`, includes `tools/comments.test.ts` on code/asset edits, and falls back to the full suite on config, pack, CSS, or non-TypeScript changes. L changes run the full suite (`verify-full` / `npm test`), which covers server, server/modes, server/minigames, client, shared, and tools tests with a per-test timeout.
 After a UI change, bound `npm run test:review` to the affected game or region (`@stage`, `@quiz`, `@duel`, `@choice`, `@closest`, `@night`, `@poker`, `@sketch`, `@ink`, `@workbench`, and `REVIEW_SURFACE=board|phone`). Use `--grep @core` when touching shared board/phone CSS or layout primitives, and the unfiltered `npm run test:review` only when changing deferred POCs (`@bow`, `@tank`, `@tug`, `@poc`) or the review harness.
 A server-only glob misses coverage. A fresh worktree has no `node_modules`; run
 `npm ci` first.
-The first `npm run typecheck` in a fresh worktree is a full check (slow) and writes
-`cache/tsbuildinfo`; later runs are incremental and take a few seconds.
+`npm run typecheck` writes `cache/tsbuildinfo` and seeds a fresh worktree from `<git-common-dir>/party-buzzer-tsbuildinfo` when present; clean runs on `main` (or before a baseline exists) publish the updated baseline atomically.
 
 Use injected speech, alignment, and transcription fakes for deterministic
 logic tests. Integration servers should use temporary persistence and
