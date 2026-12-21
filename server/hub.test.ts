@@ -496,6 +496,40 @@ test('a phone may not publish choices', () => {
   assert.equal(state.round.choices, undefined)
 })
 
+test('draftPick holds a highlighted option without locking it, updates on change, and auto-commits on close', () => {
+  const { state, hub, host, ada, bo } = pickRig()
+  hub.handle(host, { t: 'act', act: 'choices', data: ['Mars', 'Saturn', 'Venus'] })
+  hub.handle(ada, { t: 'act', act: 'draftPick', data: 0 })
+  hub.handle(ada, { t: 'act', act: 'draftPick', data: 1 })
+  hub.handle(bo, { t: 'act', act: 'draftPick', data: 2 })
+  assert.equal(state.round.picks, undefined, 'drafts do not publish or lock early')
+  hub.handle(bo, { t: 'act', act: 'pick', data: 0 })
+  assert.deepEqual(state.round.picks, { bo: 0 }, 'explicit lock overrides draft')
+  hub.handle(host, { t: 'act', act: 'closesAt', data: Date.now() - 1 })
+  hub.handle(ada, { t: 'act', act: 'draftPick', data: 2 })
+  assert.equal(hub.dispatch({ a: 'settleChoice', correct: 99 }).status, 'refused')
+  assert.deepEqual(state.round.picks, { bo: 0 }, 'refused settleChoice leaves drafts untouched')
+  assert.equal(hub.commitDraftPicks(), true)
+  assert.deepEqual(state.round.picks, { bo: 0, ada: 1 }, 'pre-close draft commits; post-close draft is ignored')
+  hub.dispatch({ a: 'arm', kind: 'choice', choiceCount: 2 })
+  hub.handle(host, { t: 'act', act: 'choices', data: ['A', 'B'] })
+  assert.equal(hub.commitDraftPicks(), false, 'drafts never leak to a new question')
+})
+
+test('viewFor exposes nextKind on idle rounds from the reader’s upcoming question', () => {
+  const { state, hub, host, ada } = pickRig()
+  hub.dispatch({ a: 'next' })
+  const board: Conn = { id: 'b', role: 'board', send() {} }
+  hub.setReader({
+    select: async () => {}, start() {}, carryOn() {}, pause() {}, resume() {}, stop() {}, rewind() {}, closeChoice() {}, announce() {},
+    deskQuestion: () => ({ pack: 'p.txt', index: 0, total: 1, fragments: ['Q?'], read: 0, now: false, answer: 'Mars', kind: 'choice', choices: ['Mars', 'Venus'], correct: 0 }),
+  })
+  assert.equal(hub.viewFor(board).round.nextKind, 'choice')
+  assert.equal(hub.viewFor(host).round.nextKind, 'choice')
+  assert.equal(hub.viewFor(ada).round.nextKind, 'choice')
+  assert.equal(state.round.nextKind, undefined, 'derived in viewFor, not mutated onto live state')
+})
+
 function guessRig() {
   const { state, hub, host, ada, bo } = pickRig()
   hub.dispatch({ a: 'arm', kind: 'closest' })

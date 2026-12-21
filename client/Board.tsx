@@ -1147,7 +1147,10 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           ) : null}
         </div>
 
-        <div class="board__mid">
+        <div
+          class="board__mid"
+          data-rig-subject={w.moment === 'choice:listening' || w.moment === 'choice:picking' || w.moment === 'closest:listening' || w.moment === 'closest:guessing' ? '' : undefined}
+        >
           {w.hero && <Hero {...w.hero} color={heroColor} />}
           {w.bill?.marquee && <Bill bill={w.bill} colorOf={colorOf} />}
           {w.call && !w.hero && !w.choices && (!dead || dead.headline) && <Call call={dead ? { ...dead, stamp: undefined } : w.call} colorOf={colorOf} />}
@@ -1160,11 +1163,13 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
                 <div class="fx-tada" style={{ animationDelay: 'var(--fx-rise-dur)' }}>
                   <p class="board__next-label">Last question</p>
                   <p class="board__next-value">{w.next} points</p>
+                  {w.nextKind && <p class="board__next-sub" data-review-id="board:next-kind">{w.nextKind}</p>}
                 </div>
               ) : (
                 <>
                   <p class="board__next-label">Next question</p>
                   <p class="board__next-value">{w.next} points</p>
+                  {w.nextKind && <p class="board__next-sub" data-review-id="board:next-kind">{w.nextKind}</p>}
                 </>
               )}
             </div>
@@ -1207,6 +1212,31 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
 
         <div class="board__below">
           {w.prompt === 'welcome' && <p class="board__lead fx-rise" data-review-id="board:lead">Scan to join · your phone is the buzzer</p>}
+          {w.waiting?.kind === 'choice' && (
+            <div class="board__choices is-waiting" data-review-id="board:choices-waiting">
+              <div class="board__status-row">
+                <p class="board__listen-note">Listen · choices after the question</p>
+              </div>
+              <ol class="board__grid">
+                {Array.from({ length: w.waiting.count }, (_, i) => (
+                  <li key={i} class="board__choice is-placeholder">
+                    <div class="choice__cell">
+                      <span class="choice__letter">{LETTERS[i]}</span>
+                      <span class="choice__option" aria-hidden="true">{'\u00a0'}</span>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+          {w.waiting?.kind === 'closest' && (
+            <div class="closest is-waiting" data-review-id="board:closest-waiting">
+              <div class="board__status-row" aria-hidden="true" />
+              <div class="closest__line">
+                <p class="closest__ask">Listen · guess after the question</p>
+              </div>
+            </div>
+          )}
           {w.choices && <Choices c={w.choices} call={w.call} times={revealAt} now={now} colorOf={colorOf} />}
           {w.closest && (
             <ClosestLine

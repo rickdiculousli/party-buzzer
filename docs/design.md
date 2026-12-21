@@ -2721,9 +2721,16 @@ the stamp and the timeline sit where they always do.
 
 A **choice question** keeps the three bands, but lifts the middle one
 (`.board__wall.is-choice`, a 0.55 : 1.45 split, the lane sized to the question)
-for the whole question so the grid has room. The question holds the middle from
-the arm, and the options rise in as a two-column grid of raised, lettered
-panels (`.board__choices`, `fx-rise`) in the band below once it has been read.
+for the whole question so the grid has room. Before the arm, the Next question
+card names the upcoming kind (`Multiple choice`, `.board__next-sub`, with the
+reader speaking `"Next question. Multiple choice."`) and the phone echoes it in
+its waiting sub-line. From `choice:listening` through `choice:picking`, the
+top-right bill strip names **Multiple choice** and the stake (with no sub-line
+change, clearing at the call), while the lower band holds a dimmed placeholder
+grid of lettered tiles (`A`, `B`, `C`, `D`, ...) under `Listen · choices after
+the question` until the question has been read. The options then rise in as a
+two-column grid of raised, lettered panels (`.board__choices`, `fx-rise`) in
+the same band.
 While picking, a row above the grid holds a pill bar (`.board__slots`)
 with a room-scale slot per player, filling in that player's colour when they pick, in pick
 order, so the room sees who is still out but never what anyone chose, and the
@@ -2797,7 +2804,10 @@ numeral changing on that same boundary, and the
 fades the rail, returns the numeral to its faint resting state and silences
 the ticks, the `time-up` and the bed.
 
-A **closest question** uses the same lifted split and the same slot bar, over
+A **closest question** uses the same lifted split, the same Next question kind
+label and cue (`Closest guess`), the same top-right **Closest guess** bill strip
+(clearing at the call), a dimmed cyan line over `Listen · guess after the
+question` while reading (`closest:listening`), and then the same slot bar over
 an empty cyan line (`.closest__line`: a scale, so it is cold) that says "Guess
 in steps". Nothing on the board shows a number while the room is guessing, and
 the bar warms to brass when everyone is in, as a choice question's does. At
@@ -3671,13 +3681,21 @@ barred dress and its stripes are kept for a player who is shut out or wrong, so
 watching a duel never wears the penalty's look. While a rebound is open that
 phone shows the miss and who may still buzz. When both
 missed, every phone, seated or not, shows Nobody in the waiting dress, as a
-dead question's phone does. On a choice or closest question the cells and the
-pad keys are the live control, so they carry the tally edge (and the cells lit
-letter tiles); the open cue and haptic fire when they appear, not at the arm,
-and the countdown's row is held before the countdown starts. The countdown's
-seconds are chalk, tally for the last three, and at zero they dim and the cells
-go dark with them: a cell that still looks lit after the clock has shut is a
-dead control. The nomination card prints that tapping your pick again
+dead question's phone does. On a choice or closest question the phone keeps the
+quiet `waiting` wash (no tally-red buzzer wash or red border) and does not play
+`phone-open` or the buzzer's `open` haptic when the controls appear, so a
+player watching the board does not reflex-tap for a buzz. On a choice question,
+picking is two-step (`.player__choice-panel`): a 100 ms mount guard ignores a
+stray tap as the options replace the Listen dome, a first tap highlights an
+option in tungsten (`.is-selected`, recorded as a draft pick) and lights the
+full-width **Lock in** button beneath the grid (`.btn--major`, unlit and labelled
+`Tap an option` with `aria-disabled` until an option is chosen so taps play the
+refuse cue instead of feeling dead), and tapping **Lock in** commits the pick.
+If time runs out or the host closes picking while an option is highlighted, the
+server commits that draft pick automatically. The countdown's row is held before
+the countdown starts; its seconds are chalk, tally for the last three, and at
+zero they dim and the unselected cells and Lock in button go dark with them
+while any highlighted choice stays marked and taps get the refuse cue. The nomination card prints that tapping your pick again
 takes the vote back: a gesture that is its own undo is one nobody guesses.
 
 "In" is the phone knowing something the room does not. It is purely local — the

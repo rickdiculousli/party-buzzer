@@ -340,10 +340,26 @@ export function makeReviewScenarios(): ReviewScenario[] {
   const second = base()
   second.setlist = { ...spent.setlist, spentAt: NOW - FINALE_SCHEDULE.build - FINALE_SCHEDULE.third - 500 }
 
+  const choiceNext = base()
+  choiceNext.players.push({ id: 'di', name: 'Di', hue: nextHue(choiceNext.players.map((p) => p.hue)), connected: true })
+  choiceNext.scores.di = 0
+  choiceNext.round.played = true
+  choiceNext.round.value = 400
+  choiceNext.round.nextKind = 'choice'
+
+  const choiceListening = question()
+  choiceListening.players.push({ id: 'di', name: 'Di', hue: nextHue(choiceListening.players.map((p) => p.hue)), connected: true })
+  choiceListening.scores.di = 0
+  choiceListening.round.kind = 'choice'
+  choiceListening.round.choiceCount = 4
+  choiceListening.round.fragments = ['Which planet has the most known moons?']
+  choiceListening.round.whole = 'Which planet has the most known moons?'
+
   const picking = question()
   picking.players.push({ id: 'di', name: 'Di', hue: nextHue(picking.players.map((p) => p.hue)), connected: true })
   picking.scores.di = 0
   picking.round.kind = 'choice'
+  picking.round.choiceCount = 4
   picking.round.fragments = ['Which planet has the most known moons?']
   picking.round.whole = 'Which planet has the most known moons?'
   picking.round.choices = ['Mars', 'Venus', 'Saturn', 'Jupiter']
@@ -384,6 +400,15 @@ export function makeReviewScenarios(): ReviewScenario[] {
   revealedNobody.round.correct = 2
   revealedNobody.round.paid = {}
   revealedNobody.round.phase = 'IDLE'
+
+  const closestListening = question()
+  for (const [id, name] of [['di', 'Di'], ['ed', 'Ed'], ['fen', 'Fen'], ['gus', 'Gus']]) {
+    closestListening.players.push({ id, name, hue: nextHue(closestListening.players.map((p) => p.hue)), connected: true })
+    closestListening.scores[id] = 0
+  }
+  closestListening.round.kind = 'closest'
+  closestListening.round.fragments = ['How many steps are in the Eiffel Tower to the top?']
+  closestListening.round.whole = 'How many steps are in the Eiffel Tower to the top?'
 
   const guessing = question()
   for (const [id, name] of [['di', 'Di'], ['ed', 'Ed'], ['fen', 'Fen'], ['gus', 'Gus']]) {
@@ -1069,13 +1094,20 @@ export function makeReviewScenarios(): ReviewScenario[] {
     build('setlist-complete', 'Setlist complete', spent, at()),
     build('finale-third', 'Finale, 3rd called', third, at()),
     build('finale-second', 'Finale, 2nd called', second, at()),
+    build('choice-next', 'Next question, multiple choice coming up', choiceNext, at()),
+    build('choice-listening', 'Choice question, reading before options appear', choiceListening, at()),
     build('choice-picking', 'Choice question, picking', picking, at({ open: true })),
+    (() => {
+      const s = build('choice-selected', 'Choice question, option highlighted before Lock in', picking, at({ open: true }))
+      return { ...s, phones: s.phones.map((p) => p.playerId === 'di' ? { ...p, selected: 2 } : p) }
+    })(),
     build('choice-closing', 'Choice question, last three seconds', closing, at({ open: true })),
     build('choice-reveal', 'Choice question, revealed, two right', revealed, at()),
     build('choice-reveal-one', 'Choice question, revealed, one right', revealedOne, at()),
     build('choice-reveal-seven', 'Choice question, revealed, seven right', revealedSeven, at()),
     build('choice-reveal-nobody', 'Choice question, revealed, nobody right, a long answer', revealedNobody, at()),
     build('choice-reveal-playing', 'Choice question, the reveal still playing', revealedOne, at({ revealing: 'dark' })),
+    build('closest-listening', 'Closest question, reading before guessing opens', closestListening, at()),
     build('closest-guessing', 'Closest question, guessing', guessing, at({ open: true })),
     build('closest-reveal', 'Closest question, revealed', lined, at()),
     build('closest-crowd', 'Closest question, a tied crowd', tied, at()),

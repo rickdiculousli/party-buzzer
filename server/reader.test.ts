@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Hub } from './hub.ts'
 import { newState } from './state.ts'
-import { Reader } from './reader.ts'
+import { NEXT_CUE, nextCueFor, Reader } from './reader.ts'
 import { buzz } from './e2e.ts'
 import type { Speech } from './speech.ts'
 import { ARM_DELAY_MS, COLLECT_MS } from '../shared/protocol.ts'
@@ -738,6 +738,47 @@ test('the host closing picking refuses a pick in the beat before the answer', as
   assert.equal(state.round.correct, undefined, 'still in the beat')
   hub.handle(ada, { t: 'act', act: 'pick', data: 0 })
   assert.equal(state.round.picks, undefined)
+  reader.stop()
+  await settled(reader)
+})
+
+test('a highlighted draft pick auto-commits when picking closes and earns points', async () => {
+  const { hub, state, reader } = rig(CHOICE)
+  hub.setReader(reader)
+  const [ada] = withPhones(hub, ['ada'])
+  await reader.select('one.txt')
+  reader.start()
+  while (!state.round.choices) await tick()
+  assert.equal(state.round.choiceCount, 3)
+  hub.handle(ada, { t: 'act', act: 'draftPick', data: 2 })
+  assert.equal(state.round.picks, undefined, 'still unlocked until close or Lock in')
+  hub.handle({ id: 'h', role: 'host', send: () => {} }, { t: 'act', act: 'closeChoice' })
+  while (state.round.correct === undefined) await tick()
+  assert.deepEqual(state.round.picks, { ada: 2 })
+  assert.equal(state.scores.ada, 200)
+  reader.stop()
+  await settled(reader)
+})
+
+test('nextCueFor names multiple choice and closest guess before arming', async () => {
+  assert.equal(nextCueFor(undefined, NEXT_CUE), 'Next question.')
+  assert.equal(nextCueFor('choice', NEXT_CUE), 'Next question. Multiple choice.')
+  assert.equal(nextCueFor('closest', NEXT_CUE), 'Next question. Closest guess.')
+  assert.equal(nextCueFor('choice', undefined), undefined)
+  const packDir = mkdtempSync(join(tmpdir(), 'pb-next-cue-'))
+  writeFileSync(join(packDir, 'one.txt'), `${CHOICE}\nK: closest\nHow many?\nA: 10\n`)
+  const state = newState()
+  const hub = new Hub(state)
+  const speech = fakeSpeech()
+  const reader = new Reader(hub, { packDir, cacheDir: join(packDir, '.cache'), speech, nextCue: NEXT_CUE })
+  hub.setOnChange((s) => reader.onStateChange(s))
+  hub.setReader(reader)
+  withPhones(hub, ['ada'])
+  state.choiceSec = 0.05
+  await reader.select('one.txt')
+  reader.start()
+  while (!state.round.choices) await tick()
+  assert.equal(speech.spoken[0], 'Next question. Multiple choice.')
   reader.stop()
   await settled(reader)
 })

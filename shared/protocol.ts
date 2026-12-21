@@ -71,6 +71,8 @@ export type Round = {
   answer?: string
   answerShown?: boolean
   kind?: QuestionKind
+  nextKind?: QuestionKind
+  choiceCount?: number
   choices?: string[]
   closesAt?: number
   picks?: Record<PlayerId, number>
@@ -646,7 +648,7 @@ export type DeskQuestion = {
 }
 
 export type HostAction =
-  | { a: 'arm'; kind?: QuestionKind }
+  | { a: 'arm'; kind?: QuestionKind; choiceCount?: number }
   | { a: 'settleChoice'; correct: number }
   | { a: 'settleClosest'; truth: number }
   | { a: 'setChoiceTime'; sec: number }

@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { resolveBuzzes, type RawBuzz, type Resolved } from './resolve.ts'
 import { applyHostAction, mergeSound } from './state.ts'
 import { buzzBlockReason, guessBlockReason, pickBlockReason, reactBlockReason } from './eligibility.ts'
+import { pickers } from '../shared/choice.ts'
 import { bump, lockedPlayerIds, scoreKey } from '../shared/scoring.ts'
 import { catalog, moduleFor } from './modes/index.ts'
 import { useItem } from './items.ts'
@@ -89,6 +90,7 @@ export class Hub {
   private practiceSeq = 0
   private reactSeq = 0
   private reactedAt = new Map<PlayerId, number>()
+  private draftPicks = { questionId: '', byPlayer: new Map<PlayerId, number>() }
   private night = new Map<'intro' | 'ready' | 'set' | 'results', { key: string; handle: NodeJS.Timeout; fired: boolean }>()
   private nightBusy = false
   private opening = false
@@ -254,6 +256,7 @@ export class Hub {
       }
     } else {
       before = gameSnapshot(this.state)
+      if (action.a === 'settleChoice' && !refuses(this.state, action)) this.commitDraftPicks(false)
       result = applyHostAction(this.state, action)
       if (result.status === 'applied') {
         if (action.a === 'kick') this.removed.add(action.playerId)
@@ -353,8 +356,20 @@ export class Hub {
       if (!conn.playerId || typeof data !== 'number' || !Number.isInteger(data)) return
       if (data < 0 || data >= (round.choices?.length ?? 0)) return
       if (pickBlockReason(this.state, conn.playerId)) return
+      if (this.draftPicks.questionId === round.questionId) this.draftPicks.byPlayer.delete(conn.playerId)
       round.picks = { ...round.picks, [conn.playerId]: data }
       this.changed('pick')
+      return
+    }
+    if (name === 'draftPick') {
+      const round = this.state.round
+      if (!conn.playerId || typeof data !== 'number' || !Number.isInteger(data)) return
+      if (data < 0 || data >= (round.choices?.length ?? 0)) return
+      if (pickBlockReason(this.state, conn.playerId)) return
+      if (this.draftPicks.questionId !== round.questionId) {
+        this.draftPicks = { questionId: round.questionId, byPlayer: new Map() }
+      }
+      this.draftPicks.byPlayer.set(conn.playerId, data)
       return
     }
     if (name === 'guess') {
@@ -657,6 +672,30 @@ export class Hub {
     this.pending = []
   }
 
+  commitDraftPicks(broadcast = true): boolean {
+    const round = this.state.round
+    if (round.kind !== 'choice' || !round.choices || round.correct !== undefined) {
+      this.draftPicks.byPlayer.clear()
+      return false
+    }
+    if (this.draftPicks.questionId !== round.questionId || this.draftPicks.byPlayer.size === 0) {
+      this.draftPicks.byPlayer.clear()
+      return false
+    }
+    const eligible = new Set(pickers(this.state))
+    let committed = false
+    for (const [playerId, pick] of this.draftPicks.byPlayer) {
+      if (!eligible.has(playerId)) continue
+      if (round.picks?.[playerId] !== undefined) continue
+      if (pick < 0 || pick >= round.choices.length) continue
+      round.picks = { ...round.picks, [playerId]: pick }
+      committed = true
+    }
+    this.draftPicks.byPlayer.clear()
+    if (committed && broadcast) this.changed('pick')
+    return committed
+  }
+
   viewFor(conn: Conn): State {
     const mod = moduleFor(this.state.game.id)
     let game = {
@@ -673,6 +712,11 @@ export class Hub {
     const minigame = session?.checkpoint
       ? { ...session, checkpoint: { version: session.checkpoint.version, label: session.checkpoint.label } }
       : session
+    const packReady = !this.state.setlist || !!this.state.setlist.blocks[this.state.setlist.at]?.pack
+    const peekedKind = !this.state.round.questionId && !this.state.round.nextKind && packReady
+      ? this.reader?.deskQuestion?.()?.kind
+      : undefined
+    const nextKind = peekedKind === 'choice' || peekedKind === 'closest' ? peekedKind : undefined
     if (conn.role !== 'player') {
       const question = conn.role === 'host' ? this.reader?.deskQuestion?.() : undefined
       const desk: DeskView | undefined = conn.role === 'host'
@@ -684,7 +728,13 @@ export class Hub {
             boards: [...this.conns].filter((c) => c.role === 'board').length,
           }
         : undefined
-      return { ...this.state, game, minigame, desk }
+      return {
+        ...this.state,
+        game,
+        ...(nextKind && { round: { ...this.state.round, nextKind } }),
+        minigame,
+        desk,
+      }
     }
     const round = this.state.round
     const mirror = this.state.mirrorFragments || !!round.kind
@@ -697,6 +747,7 @@ export class Hub {
       game,
       round: {
         ...round,
+        ...(nextKind && { nextKind }),
         order: round.order
           .filter((b) => b.playerId === conn.playerId)
           .map((b) => ({ ...b, leader: round.order[0]?.playerId === b.playerId })),

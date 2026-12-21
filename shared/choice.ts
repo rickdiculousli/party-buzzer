@@ -2,6 +2,12 @@ import type { PlayerId, State } from './protocol.ts'
 
 export const LETTERS = 'ABCDEF'
 
+export const CHOICE_GUARD_MS = 100
+
+export function pickGuarded(openedAt: number, now: number): boolean {
+  return now - openedAt < CHOICE_GUARD_MS
+}
+
 export function pickers(state: State): PlayerId[] {
   const r = state.round
   return state.players

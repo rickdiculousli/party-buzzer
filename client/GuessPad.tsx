@@ -1,5 +1,7 @@
 import { useState } from 'preact/hooks'
 import { formatNumber } from '../shared/closest.ts'
+import { haptic } from './haptics.ts'
+import { play } from './sound.ts'
 
 const KEYS = ['1', '2', '3', '⌫', '4', '5', '6', '.', '7', '8', '9', '0']
 const MAX_DIGITS = 12
@@ -32,7 +34,18 @@ export function GuessPad({ unit, plain = false, onGuess }: { unit?: string; plai
             {unit && <span class="pad__unit"> {unit}</span>}
           </span>
         </p>
-        <button class="btn btn--primary pad__go" disabled={!ready} onClick={() => ready && onGuess(value)}>
+        <button
+          class={ready ? 'btn btn--major btn--primary pad__go' : 'btn btn--major pad__go'}
+          aria-disabled={!ready}
+          onClick={() => {
+            if (!ready) {
+              haptic('refuse')
+              play('phone-refuse')
+              return
+            }
+            onGuess(value)
+          }}
+        >
           Lock in
         </button>
       </div>

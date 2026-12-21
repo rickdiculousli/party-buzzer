@@ -4,7 +4,7 @@ import { allPicked, choiceTimes, LETTERS, pickers } from './choice.ts'
 import { allGuessed, closestTimes, formatNumber, lineScale, placeOn } from './closest.ts'
 import { closestOff, placed, revealHeldAt, scoreKey, sharedPlace } from './scoring.ts'
 import { arrivalPresentation, blockCopy, blockStakes, introductionFor, titleWaits, type ArrivalPresentation, type IntroductionCopy } from './arrival.ts'
-import { isMinigameId, type Award, type Player, type Round, type ScoreKey, type ScoresBeat, type State } from './protocol.ts'
+import { isMinigameId, type Award, type Player, type QuestionKind, type Round, type ScoreKey, type ScoresBeat, type State } from './protocol.ts'
 import { readyAsked } from './legality.ts'
 
 export type Moment =
@@ -130,6 +130,13 @@ export type Call = {
 export type Beam = { id: string; cut?: boolean }
 export type Beams = { left: Beam; right: Beam }
 
+export const KIND_LABEL: Partial<Record<QuestionKind, string>> = {
+  choice: 'Multiple choice',
+  closest: 'Closest guess',
+}
+
+export type WaitingWall = { kind: 'choice'; count: number } | { kind: 'closest' }
+
 export type Wall = {
   moment: Moment
   light: Light
@@ -144,6 +151,7 @@ export type Wall = {
   prompt: 'buzz' | 'ready' | 'welcome' | null
   finale: Tier[] | null
   next: number | null
+  nextKind: string | null
 
   transcript: { name: string; text: string; hit: boolean } | null
   award: (Award & { answer?: string; scoreless?: true }) | null
@@ -151,6 +159,7 @@ export type Wall = {
   value: number | null
   choices: ChoiceWall | null
   closest: ClosestWall | null
+  waiting: WaitingWall | null
   arrival: ArrivalPresentation | null
   title: TitleCard | null
   scores: ScoresWall | null
@@ -375,12 +384,18 @@ function calledAt(m: Moment, local: Pick<Local, 'revealing'>): boolean {
 const entryLine = (state: State) => ENTRY_LINE[state.duelRules.find((x) => x.id === state.duel?.rule)?.entry ?? 'none']
 
 function billOf(state: State, m: Moment, held: boolean, named: boolean, called: boolean): Bill | null {
+  if (called) return null
   const duel = state.duel
-  if (!duel || called) return null
-  const stake = `${state.round.value} pts`
-  if (!duel.seated) return nominees(state).length ? { title: 'Duel', stake } : { title: 'Duel', stake, line: entryLine(state), marquee: true }
-  const line = !named && mayBuzz(state, m, held, false)
-  return { title: 'Duel', stake, ...(!named && { cast: castOf(state, duel.seated) }), ...(line && { line }) }
+  const stake = scorelessOf(state) ? undefined : `${state.round.value} pts`
+  if (duel) {
+    const duelStake = `${state.round.value} pts`
+    if (!duel.seated) return nominees(state).length ? { title: 'Duel', stake: duelStake } : { title: 'Duel', stake: duelStake, line: entryLine(state), marquee: true }
+    const line = !named && mayBuzz(state, m, held, false)
+    return { title: 'Duel', stake: duelStake, ...(!named && { cast: castOf(state, duel.seated) }), ...(line && { line }) }
+  }
+  if (isFamily(m, 'choice')) return { title: KIND_LABEL.choice!, ...(stake && { stake }) }
+  if (isFamily(m, 'closest')) return { title: KIND_LABEL.closest!, ...(stake && { stake }) }
+  return null
 }
 
 function beamsOf(w: Pick<Wall, 'moment' | 'faceoff'>): Beams | null {
@@ -526,12 +541,14 @@ export function wallOf(state: State, local: Local): Wall {
       call: null,
       beams: null,
       ...EMPTY_MIDDLE,
+      nextKind: null,
       transcript: null,
       award: null,
       timeline: false,
       value: null,
       choices: null,
       closest: null,
+      waiting: null,
       arrival: arrivalPresentation(state),
       title: titleFor(state, m),
       scores: null,
@@ -567,6 +584,7 @@ export function wallOf(state: State, local: Local): Wall {
     call: callOf(state, m),
     ...EMPTY_MIDDLE,
     ...middle,
+    nextKind: 'next' in middle && r.nextKind ? KIND_LABEL[r.nextKind] ?? null : null,
     pairLine: 'faceoff' in middle ? mayBuzz(state, m, !!local.reboundHeld, true) ?? null : null,
     transcript: r.spoken && m !== 'duel:nominating'
       ? { name: r.spoken.name, text: r.spoken.transcript, hit: r.spoken.hit }
@@ -577,6 +595,12 @@ export function wallOf(state: State, local: Local): Wall {
     value: 'next' in middle || scoreless || called ? null : r.phase !== 'IDLE' || isFamily(m, 'answer') || isFamily(m, 'verdict') || isFamily(m, 'choice') || isFamily(m, 'closest') ? r.value : null,
     choices: choiceWall(state, m),
     closest: closestWall(state, m),
+    waiting:
+      m === 'choice:listening'
+        ? { kind: 'choice' as const, count: Math.min(LETTERS.length, Math.max(2, r.choiceCount ?? 4)) }
+        : m === 'closest:listening'
+          ? { kind: 'closest' as const }
+          : null,
     reveal: revealWall(state),
     arrival: null,
     title: null,
@@ -640,6 +664,7 @@ export type Mine = {
   place?: number
   called?: boolean
   next?: number
+  nextKind?: QuestionKind
   last?: boolean
   pick?: number
   choices?: string[]
@@ -737,7 +762,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   if (m === 'choice:picking') {
     if (f.pick === undefined && f.closed) return { label: 'Time’s up', sub: 'Watch the board', mood: 'waiting', talk: false }
     return f.pick === undefined
-      ? { label: 'Pick', sub: '', mood: 'open', talk: false }
+      ? { label: 'Pick', sub: '', mood: 'waiting', talk: false }
       : { label: 'Locked', sub: `Your pick · ${f.choices?.[f.pick] ?? ''}`, mood: 'placed', talk: false }
   }
   if (m === 'choice:reveal') {
@@ -754,7 +779,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     if (f.guess !== undefined) return { label: 'Locked', sub: `Your guess · ${withUnit(f.guess, f.unit, f.plain)}`, mood: 'placed', talk: false }
     return f.closed
       ? { label: 'Time’s up', sub: 'Watch the board', mood: 'waiting', talk: false }
-      : { label: 'Guess', sub: '', mood: 'open', talk: false }
+      : { label: 'Guess', sub: '', mood: 'waiting', talk: false }
   }
   if (m === 'closest:reveal') {
     const truth = f.truth === undefined ? '' : withUnit(f.truth, f.unit, f.plain)
@@ -794,7 +819,13 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   if (f.open) return { label: 'Buzz', sub: '', mood: 'open', talk: false }
   if (f.armed) return { label: 'Wait', sub: 'Any moment', mood: 'waiting', talk: false }
   if (m === 'idle:ready' && f.next !== undefined) {
-    return { label: 'Wait', sub: `${f.last ? 'Last' : 'Next'} question · ${f.next} points`, mood: 'waiting', talk: false }
+    const kind = f.nextKind ? KIND_LABEL[f.nextKind] : undefined
+    const lead = `${f.last ? 'Last' : 'Next'} question`
+    const sub = [lead, kind, `${f.next} points`]
+      .filter((p): p is string => !!p)
+      .map((p) => (kind ? p.replace(/ /g, '\u00a0') : p))
+      .join(' · ')
+    return { label: 'Wait', sub, mood: 'waiting', talk: false }
   }
   return { label: 'Wait', sub: 'Waiting for host', mood: 'waiting', talk: false }
 }
@@ -1045,6 +1076,7 @@ function scoresWallOf(state: State, local: Local): Wall {
   const wall = {
     moment: 'block:scores' as const,
     ...EMPTY_MIDDLE,
+    nextKind: null,
     unanswered: null,
     transcript: null,
     award: null,
@@ -1052,6 +1084,7 @@ function scoresWallOf(state: State, local: Local): Wall {
     value: null,
     choices: null,
     closest: null,
+    waiting: null,
     reveal: null,
     arrival: null,
     title: null,

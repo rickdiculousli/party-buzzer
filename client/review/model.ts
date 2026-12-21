@@ -8,6 +8,7 @@ export type ReviewPhone = {
   label: string
   state: State
   pressed: boolean
+  selected?: number
   frame?: MinigameFrame
   connected?: boolean
   link?: Link

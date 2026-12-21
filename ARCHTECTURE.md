@@ -156,7 +156,7 @@ Not every message is a host action. The `act` route also handles player items,
 duel participation, reader controls, file operations, module operations, and
 runtime publications such as fragments, revealed answers, and judge windows.
 Those paths do not automatically inherit dispatch acknowledgments or undo.
-Items, duel entry, picks and guesses are the only acts a player may send; every
+Items, duel entry, picks (including pre-close `draftPick` highlights that auto-commit when picking closes) and guesses are the only acts a player may send; every
 other act is host-scoped (the Reader and Judge connect as host), so a phone can
 never reveal a fragment or close a window for itself. A phone's socket stays
 bound to its player id after a `kick`, so an undo of the removal restores a
@@ -482,6 +482,9 @@ without the ledger; every phone gets its own:
   A phone's round also carries `clued`, whether a typed line or read fragments
   are up: the one fact about them that moment selection needs when their text
   is withheld, so a phone leaves a title card or a scores beat when the board does.
+  When a round is idle with no question up, `viewFor` peeks `reader.deskQuestion()?.kind`
+  and attaches `round.nextKind` (`choice` or `closest`) to board, host, and phone
+  views so the Next question card names the upcoming kind.
   Their own entry marks whether it leads; a rounded `0 ms` margin can also
   belong to a later buzz.
   Reader progress and `round.whole` are always omitted, mirror or not:
@@ -905,16 +908,21 @@ cancellation prevents stopped/replaced sessions from driving later questions.
 
 Each question has a kind. `speakQuestion` reads read and shown questions the
 same way; a shown one publishes every fragment at the arm, and the mode still
-hears each fragment end as the voice passes it. `runChoice` publishes a choice
+hears each fragment end as the voice passes it. Before arming, `nextCueFor`
+names upcoming `choice` and `closest` questions in the next-question voiceline,
+and `arm` carries `choiceCount` so the board renders dimmed placeholder tiles
+while listening. `runChoice` publishes a choice
 question's options after the question is read, reads them, publishes
 `closesAt` when that clip ends, and waits for every eligible picker
-(`shared/choice.ts`), the deadline, or the host's `closeChoice`. It then
+(`shared/choice.ts`), the deadline, or the host's `closeChoice`. On close (or
+before `settleChoice`), `Hub.commitDraftPicks()` commits any eligible
+highlighted `draftPick` acts that players did not explicitly lock in, then
 dispatches `settleChoice`, which pays every right pick without calling the
 mode's scoring hooks and records what it paid (`paid`, as a closest question
 does), which a phone may see where it may not see the picks. The round stays `ARMED` while picking and never passes
-through `COLLECTING` or `LOCKED`. Phones submit a `pick` act; `viewFor` redacts
-`picks` to the viewer's own and sends shown and choice text regardless of the
-mirror.
+through `COLLECTING` or `LOCKED`. Phones submit `draftPick` while highlighting
+and `pick` on Lock in; `viewFor` redacts `picks` to the viewer's own and sends
+shown and choice text regardless of the mirror.
 
 `runClosest` is the same shape for a closest question, with nothing to read
 after the question: it publishes `round.guessing` (`unit`, `closesAt` after

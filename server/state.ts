@@ -109,6 +109,8 @@ function clearQuestion(round: State['round']): void {
   delete round.image
   delete round.answer
   delete round.kind
+  delete round.nextKind
+  delete round.choiceCount
   delete round.choices
   delete round.closesAt
   delete round.picks
@@ -166,6 +168,7 @@ function mutateHostAction(state: State, action: HostAction): void {
       round.total = 0
       clearQuestion(round)
       if (action.kind) round.kind = action.kind
+      if (action.choiceCount) round.choiceCount = action.choiceCount
       if (action.kind === 'reveal') {
         round.reveal = { from: round.armedAt, until: round.armedAt + state.revealSec * 1000 }
       }

@@ -100,6 +100,7 @@ async function start() {
         practiceNow: scenario.practiceNow,
         open: presentation.open,
         pressed: phone.pressed,
+        selected: phone.selected,
         revealing: presentation.revealing,
       }} />,
       document.getElementById('app')!,

@@ -6,7 +6,7 @@ import type { Question } from '../shared/pack.ts'
 import type { DeskQuestion, State } from '../shared/protocol.ts'
 import { allPicked, optionsText } from '../shared/choice.ts'
 import { allGuessed } from '../shared/closest.ts'
-import { revealTimes } from '../shared/wall.ts'
+import { KIND_LABEL, revealTimes } from '../shared/wall.ts'
 import type { Judge } from './judge.ts'
 import { Picker, type Pools, type Verdict } from './quips.ts'
 import { isPenalty } from '../shared/protocol.ts'
@@ -34,6 +34,12 @@ const REVEAL_LAG_MS = -80
 const LOCK_BEAT_MS = 1000
 
 export const NEXT_CUE = 'Next question.'
+
+export function nextCueFor(kind: Question['kind'], base?: string): string | undefined {
+  if (!base) return undefined
+  const label = kind ? KIND_LABEL[kind] : undefined
+  return label ? `${base} ${label}.` : base
+}
 
 export class Reader {
   private hub: Hub
@@ -153,7 +159,7 @@ export class Reader {
     if (!this.pack) this.pack = name
 
     const texts = [...new Set(questions.flatMap((q) => this.textsFor(q)))]
-    for (const text of [...texts, ...this.cueTexts(), ...this.poolTexts()]) {
+    for (const text of [...texts, ...this.cueTexts(questions), ...this.poolTexts()]) {
       if (this.ready.has(text)) continue
       this.ready.set(text, new Promise<void>((r) => this.resolvers.set(text, r)))
       this.queue.push(text)
@@ -222,11 +228,12 @@ export class Reader {
 
   textsOf(name: string): string[] {
     const { questions } = loadPack(this.opts.packDir, name)
-    return [...new Set([...questions.flatMap((q) => this.textsFor(q)), ...this.cueTexts(), ...this.poolTexts()])]
+    return [...new Set([...questions.flatMap((q) => this.textsFor(q)), ...this.cueTexts(questions), ...this.poolTexts()])]
   }
 
-  private cueTexts(): string[] {
-    return this.opts.nextCue ? [this.opts.nextCue] : []
+  private cueTexts(questions: Question[]): string[] {
+    const cues = questions.map((q) => nextCueFor(q.kind, this.opts.nextCue)).filter((t): t is string => !!t)
+    return [...new Set(cues)]
   }
 
   private poolTexts(): string[] {
@@ -427,10 +434,10 @@ export class Reader {
           this.hub.dispatch({ a: 'setValue', value: q.value })
         }
         await this.until((s) => refuses(s, { a: 'arm' }) !== 'duel-nominating', undefined, session.signal)
-        await Promise.all([this.cue(this.opts.nextCue), this.opts.nextCardMs && sleep(this.opts.nextCardMs, session.signal)])
+        await Promise.all([this.cue(nextCueFor(q.kind, this.opts.nextCue)), this.opts.nextCardMs && sleep(this.opts.nextCardMs, session.signal)])
         await this.until((s) => refuses(s, { a: 'arm' }) !== 'duel-nominating', undefined, session.signal)
         session.signal.throwIfAborted()
-        if (this.hub.dispatch({ a: 'arm', ...(q.kind && { kind: q.kind }) }).status !== 'applied') return
+        if (this.hub.dispatch({ a: 'arm', ...(q.kind && { kind: q.kind }), ...(q.choices && { choiceCount: q.choices.length }) }).status !== 'applied') return
         if (q.kind !== 'choice' && q.kind !== 'closest') this.opts.judge?.prime(q.answers)
         await this.until((s) => s.round.phase === 'ARMED', undefined, session.signal)
 
@@ -629,6 +636,7 @@ export class Reader {
       clearTimeout(timer)
     }
     if (this.closeNow && stillMine()) this.hub.send(this.conn, { t: 'act', act: 'closesAt', data: Date.now() })
+    if (stillMine()) this.hub.commitDraftPicks()
     this.playback?.stop()
     await options
     await sleep(LOCK_BEAT_MS, sig)

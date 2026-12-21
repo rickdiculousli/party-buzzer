@@ -1042,9 +1042,12 @@ function choiceRoom(): State {
 
 test('a choice question: listening, picking, reveal, with the clue in the middle throughout', () => {
   const s = choiceRoom()
+  s.round.choiceCount = 3
   assert.equal(momentOf(s, LOCAL), 'choice:listening')
   let w = wallOf(s, LOCAL)
   assert.equal(w.choices, null)
+  assert.deepEqual(w.bill, { title: 'Multiple choice', stake: '200 pts' })
+  assert.deepEqual(w.waiting, { kind: 'choice', count: 3 })
   assert.equal(w.clue?.shown, 'Which planet has the most moons?')
   assert.equal(w.hero, null)
 
@@ -1052,6 +1055,8 @@ test('a choice question: listening, picking, reveal, with the clue in the middle
   s.round.picks = { b: 1 }
   assert.equal(momentOf(s, LOCAL), 'choice:picking')
   w = wallOf(s, LOCAL)
+  assert.deepEqual(w.bill, { title: 'Multiple choice', stake: '200 pts' })
+  assert.equal(w.waiting, null)
   assert.deepEqual(w.choices, {
     options: ['Mars', 'Saturn'], points: 200, closesAt: undefined,
     pickers: [{ id: 'b', picked: true }, { id: 'a', picked: false }],
@@ -1068,7 +1073,9 @@ test('a choice question: listening, picking, reveal, with the clue in the middle
   assert.equal(w.award, null)
   assert.equal(w.hero, null)
   assert.ok(w.clue)
+  assert.equal(w.bill, null, 'the bill clears once the call has landed')
   assert.equal(w.value, null, 'the corner clears once the call has landed')
+  assert.deepEqual(wallOf(s, { ...LOCAL, revealing: 'dark' }).bill, { title: 'Multiple choice', stake: '200 pts' }, 'the bill holds while the reveal plays')
   assert.equal(wallOf(s, { ...LOCAL, revealing: 'dark' }).value, 200, 'the stake holds while the reveal plays')
 })
 
@@ -1093,12 +1100,17 @@ test('a closest question: listening, guessing with no numbers up, then the line 
   }
   s.readingActive = true
   assert.equal(momentOf(s, LOCAL), 'closest:listening')
-  assert.equal(wallOf(s, LOCAL).closest, null)
+  let w = wallOf(s, LOCAL)
+  assert.equal(w.closest, null)
+  assert.deepEqual(w.bill, { title: 'Closest guess', stake: '200 pts' })
+  assert.deepEqual(w.waiting, { kind: 'closest' })
 
   s.round.guessing = { unit: 'steps', closesAt: 99 }
   s.round.guesses = { b: 1200 }
   assert.equal(momentOf(s, LOCAL), 'closest:guessing')
-  let w = wallOf(s, LOCAL)
+  w = wallOf(s, LOCAL)
+  assert.deepEqual(w.bill, { title: 'Closest guess', stake: '200 pts' })
+  assert.equal(w.waiting, null)
   assert.deepEqual(w.closest, {
     unit: 'steps', points: 200, closesAt: 99,
     guessers: [{ id: 'b', guessed: true }, { id: 'a', guessed: false }, { id: 'c', guessed: false }],
@@ -1122,8 +1134,24 @@ test('a closest question: listening, guessing with no numbers up, then the line 
   assert.ok(at[0] < at[1] && at[1] < c.truth!.at && c.truth!.at < at[2], 'low to high along the line')
   assert.deepEqual(c.winners, [{ name: 'Ada', paid: 200, off: 35 }])
   assert.equal(w.award, null)
+  assert.equal(w.bill, null, 'the bill clears once the stamp has landed')
   assert.equal(w.value, null, 'the corner clears once the stamp has landed')
+  assert.deepEqual(wallOf(s, { ...LOCAL, revealing: 'dark' }).bill, { title: 'Closest guess', stake: '200 pts' }, 'the bill holds while the line plays')
   assert.equal(wallOf(s, { ...LOCAL, revealing: 'dark' }).value, 200, 'the stake holds while the line plays')
+})
+
+test('nextKind names multiple choice or closest guess on the next-question card and phone', () => {
+  const s = room()
+  s.round.played = true
+  s.round.nextKind = 'choice'
+  assert.equal(wallOf(s, LOCAL).nextKind, 'Multiple choice')
+  s.round.nextKind = 'closest'
+  assert.equal(wallOf(s, LOCAL).nextKind, 'Closest guess')
+  s.round.nextKind = 'shown'
+  assert.equal(wallOf(s, LOCAL).nextKind, null)
+  const base = { frozen: false, barred: false, spectator: false, dead: false, won: false, pressed: false, armed: false, open: false, judging: false, next: 300 }
+  assert.equal(phoneOf('idle:ready', { ...base, nextKind: 'choice' }).sub, 'Next\u00a0question · Multiple\u00a0choice · 300\u00a0points')
+  assert.equal(phoneOf('idle:ready', { ...base, nextKind: 'closest', last: true }).sub, 'Last\u00a0question · Closest\u00a0guess · 300\u00a0points')
 })
 
 test('a closest reveal ranks by distance, not by points', () => {

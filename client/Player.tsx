@@ -10,7 +10,7 @@ import { isPenalty, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type Award, type QuizRe
 import { scoreKey } from '../shared/scoring.ts'
 import { MINIGAMES } from './minigames.tsx'
 import { Handover } from './Handover.tsx'
-import { LETTERS } from '../shared/choice.ts'
+import { LETTERS, pickGuarded } from '../shared/choice.ts'
 import { GuessPad } from './GuessPad.tsx'
 import { useReboundHold, useRevealHold } from './useReveal.ts'
 import { ArrivalPhone } from './ArrivalPhone.tsx'
@@ -74,6 +74,7 @@ export type PlayerPreview = {
   open: boolean
   pressed: boolean
   revealing?: Revealing
+  selected?: number
 }
 
 function PickCountdown({ until, now }: { until: number; now: () => number }) {
@@ -275,12 +276,37 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
 
   const choice = round?.kind === 'choice' || round?.kind === 'closest'
   const myPick = playerId ? round?.picks?.[playerId] : undefined
-  const pick = (i: number) => {
+  const [picked, setPicked] = useState<{ q: string; index: number } | null>(null)
+  const choiceOpened = useRef<{ q: string; at: number }>({ q: '', at: -Infinity })
+  const selected = preview?.selected !== undefined
+    ? preview.selected
+    : picked && picked.q === round?.questionId
+      ? picked.index
+      : null
+  const selectOption = (i: number) => {
+    if (preview) return
+    if (pickGuarded(choiceOpened.current.at, performance.now())) return
+    const shut = round?.closesAt !== undefined && now() >= round.closesAt
+    if (shut) {
+      haptic('refuse')
+      play('phone-refuse')
+      return
+    }
+    setPicked({ q: round?.questionId ?? '', index: i })
+    haptic('pick')
+    send({ t: 'act', act: 'draftPick', data: i })
+  }
+  const lockPick = () => {
     if (preview) return
     const shut = round?.closesAt !== undefined && now() >= round.closesAt
-    haptic(shut ? 'refuse' : 'pick')
-    play(shut ? 'phone-refuse' : 'phone-press')
-    if (!shut) send({ t: 'act', act: 'pick', data: i })
+    if (selected === null || shut) {
+      haptic('refuse')
+      play('phone-refuse')
+      return
+    }
+    haptic('pick')
+    play('phone-press')
+    send({ t: 'act', act: 'pick', data: selected })
   }
   const myGuess = playerId ? round?.guesses?.[playerId] : undefined
   const guess = (n: number) => {
@@ -355,6 +381,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     place,
     called,
     next: round?.value,
+    nextKind: round?.nextKind,
     last: !!state && lastUp(state),
     pick: myPick,
     choices: round?.choices,
@@ -384,12 +411,13 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const can = open && !barred && !pressed && !frozen && !spectator && !choice
   const dead = round?.buzzable?.length === 0
   const racing = armed && !barred && !frozen && !spectator && !choice
-  const picking = (moment === 'choice:picking' || moment === 'closest:guessing') && !frozen && !spectator
-  useEffect(() => {
-    if (preview || !picking) return
-    haptic('open')
-    play('phone-open')
-  }, [picking, round?.questionId, preview])
+  const pickingChoice = moment === 'choice:picking' && myPick === undefined && !holding && !frozen && !spectator
+  if (pickingChoice && choiceOpened.current.q !== (round?.questionId ?? '')) {
+    choiceOpened.current = { q: round?.questionId ?? '', at: performance.now() }
+  }
+  if (!pickingChoice && choiceOpened.current.q) {
+    choiceOpened.current = { q: '', at: -Infinity }
+  }
   const nominating = moment === 'duel:nominating' && !!state && nominates(state)
   const look = mood === 'barred' && !barred && !frozen && !spectator && !dead && !choice ? 'waiting' : mood
   if (round?.phase === 'COLLECTING' && collecting.current.attemptId !== round.attemptId)
@@ -444,14 +472,29 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           <PickCountdown until={round.guessing.closesAt} now={now} />
         )}
 
-        {moment === 'choice:picking' && myPick === undefined && !holding && !frozen && !spectator ? (
-          <div class="player__choices" data-review-id="phone:choices">
-            {round!.choices!.map((c, i) => (
-              <button key={i} class="choice__cell player__choice" onClick={() => pick(i)}>
-                <span class="choice__letter">{LETTERS[i]}</span>
-                <span class="choice__option">{c}</span>
-              </button>
-            ))}
+        {pickingChoice ? (
+          <div class="player__choice-panel" data-review-id="phone:choices">
+            <div class="player__choices">
+              {round!.choices!.map((c, i) => (
+                <button
+                  key={i}
+                  class={selected === i ? 'choice__cell player__choice is-selected' : 'choice__cell player__choice'}
+                  aria-pressed={selected === i}
+                  onClick={() => selectOption(i)}
+                >
+                  <span class="choice__letter">{LETTERS[i]}</span>
+                  <span class="choice__option">{c}</span>
+                </button>
+              ))}
+            </div>
+            <button
+              class={selected === null ? 'btn btn--major player__lock' : 'btn btn--major btn--primary player__lock'}
+              data-review-id="phone:lock"
+              aria-disabled={selected === null}
+              onClick={lockPick}
+            >
+              {selected === null ? 'Tap an option' : `Lock in ${LETTERS[selected]}`}
+            </button>
           </div>
         ) : moment === 'closest:guessing' && myGuess === undefined && !guessingClosed && !frozen && !spectator ? (
           <GuessPad key={round?.questionId} unit={round?.guessing?.unit} plain={!!round?.guessing?.plain} onGuess={guess} />

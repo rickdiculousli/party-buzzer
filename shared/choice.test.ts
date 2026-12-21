@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CHOICE_REVEAL, choiceTimes } from './choice.ts'
+import { CHOICE_GUARD_MS, CHOICE_REVEAL, choiceTimes, pickGuarded } from './choice.ts'
 
 test('the wrong options fall one at a time, then the right one is lit, travels and lands the light', () => {
   const t = choiceTimes(3, 1)
@@ -38,4 +38,12 @@ test('fewer options mean fewer falls and an earlier landing', () => {
   assert.deepEqual(choiceTimes(1, 1).fallAt, [CHOICE_REVEAL.leadMs])
   assert.equal(choiceTimes(3, 1).headlineAt - choiceTimes(1, 1).headlineAt, 2 * CHOICE_REVEAL.fallStepMs)
   assert.equal(choiceTimes(0, 1).litAt, CHOICE_REVEAL.leadMs)
+})
+
+test('the pick guard ignores stray taps for at most 100 ms after options mount', () => {
+  assert.equal(CHOICE_GUARD_MS, 100)
+  assert.equal(pickGuarded(1000, 1000), true)
+  assert.equal(pickGuarded(1000, 1099), true)
+  assert.equal(pickGuarded(1000, 1100), false)
+  assert.equal(pickGuarded(-Infinity, 1000), false)
 })
