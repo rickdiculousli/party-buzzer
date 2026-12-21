@@ -83,7 +83,7 @@ export function HostGames({ state, act, fire, play }: { state: State; act: Act; 
             {packBlocked && howRefusal !== 'not-idle' && <p class="muted">{REFUSAL_TEXT['not-idle']}</p>}
           </section>
         )}
-        <Reading state={state} act={act} />
+        <Reading state={state} act={act} fire={fire} />
       </details>
 
       {!setlist && (Object.keys(MINIGAME_INFO) as MinigameId[]).map((id) => (
@@ -126,7 +126,7 @@ function Launcher({ state, id, act, play, said }: { state: State; id: MinigameId
   )
 }
 
-function Reading({ state, act }: { state: State; act: Act }) {
+function Reading({ state, act, fire }: { state: State; act: Act; fire: Fire }) {
   const autoplay = (patch: Partial<typeof state.autoplay>) => act({ ...state.autoplay, ...patch, a: 'setAutoplay' })
   return (
     <section>
@@ -213,6 +213,16 @@ function Reading({ state, act }: { state: State; act: Act }) {
           )}
         </>
       )}
+
+      <details class="host__manage">
+        <summary>Advanced</summary>
+        <ToggleField
+          label="Save wrong spoken audio"
+          hint="Writes missed answer WAVs and transcripts to debug/wrong-spoken/ (off on restart)"
+          checked={!!state.saveWrongSpoken}
+          onChange={(on) => fire('saveWrongSpoken', on)}
+        />
+      </details>
     </section>
   )
 }

@@ -13,7 +13,7 @@ import { loadState, saveState, flushSave } from './state.ts'
 import { flushNights, nightDate, saveNight } from './nights.ts'
 import { nightKeepsake, setlistSpent } from '../shared/recap.ts'
 import { Judge, type Transcribe } from './judge.ts'
-import { transcribePool, sttBinary, transcribe as sttTranscribe } from './stt.ts'
+import { parakeetWorker, transcribePool, sttBinary, transcribe as sttTranscribe, type ParakeetWorker } from './stt.ts'
 import { locate } from './align.ts'
 import type { Aligner } from './reader.ts'
 import { render as renderClip, play as playClip, type Speech } from './speech.ts'
@@ -159,18 +159,35 @@ export async function startServer(opts: {
   const minigameTimer = setInterval(() => minigame.pump(), 16)
   minigameTimer.unref?.()
 
+  const sttDir = join(ROOT, 'server/stt')
   let transcribe = opts.transcribe ?? undefined
+  let parakeet: ParakeetWorker | null = null
   let realStt = false
+  let appleStt = false
   if (opts.transcribe === undefined) {
-    const bin = await sttBinary(join(ROOT, 'server/stt'))
-    if (bin) {
-      transcribe = (wav) => sttTranscribe(bin, wav)
+    parakeet = await parakeetWorker(sttDir)
+    if (parakeet) {
+      const worker = parakeet
+      transcribe = (wav, hints) => worker.transcribe(wav, hints)
       realStt = true
+      console.log('[stt] parakeet (mlx)')
+    } else {
+      const bin = await sttBinary(sttDir)
+      if (bin) {
+        transcribe = (wav) => sttTranscribe(bin, wav)
+        realStt = true
+        appleStt = true
+        console.log('[stt] Apple Speech')
+      }
     }
   }
-  const judge = new Judge(hub, { transcribe })
+  if (realStt && process.env.SAVE_WRONG_SPOKEN === '1') state.saveWrongSpoken = true
+  const judge = new Judge(hub, {
+    transcribe,
+    log: realStt,
+    debugDir: realStt ? join(ROOT, 'debug', 'wrong-spoken') : undefined,
+  })
 
-  const sttDir = join(ROOT, 'server/stt')
   const alignBin = realStt ? await sttBinary(sttDir) : null
   const sttAlign: Aligner | undefined = alignBin
     ? async (joined, clip) => {
@@ -231,7 +248,7 @@ export async function startServer(opts: {
     judge.onStateChange()
   })
 
-  if (realStt && transcribe) {
+  if (appleStt && transcribe) {
     const hear = transcribe
     void renderClip(join(packDir, '.cache'), 'Warming up.').then((clip) => {
       if (clip.durationMs > 0) return hear(clip.path)
@@ -399,6 +416,7 @@ export async function startServer(opts: {
       packWatch?.close()
       clearInterval(heartbeat)
       minigame.stop()
+      parakeet?.close()
       for (const client of wss.clients) client.terminate()
       wss.close()
       http.closeAllConnections()

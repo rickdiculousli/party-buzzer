@@ -42,6 +42,7 @@ const lifetimes = {
   scoresBeat: { undo: 'yes', disk: 'no', phone: 'full' },
   autoMatch: { undo: 'no', disk: 'no', phone: 'full' },
   unplayable: { undo: 'live', disk: 'no', phone: 'full' },
+  saveWrongSpoken: { undo: 'live', disk: 'no', phone: 'none' },
 } satisfies Record<keyof State, Lifetime> as Record<keyof State, Lifetime>
 
 function everyField(): State {
@@ -86,6 +87,7 @@ function everyField(): State {
   state.arrival = { kind: 'introduction', id: 'arr', blockAt: 0, blockKey: 'k' }
   state.scoresBeat = { id: 'beat', at: 1, game: 'trivia', gains: { a: 100 }, winners: [] }
   state.autoMatch = 'm'
+  state.saveWrongSpoken = true
   state.night = {
     facts: [{
       kind: 'verdict', at: 1, questionId: 'q', playerId: 'a', key: 'a', name: 'Ada',

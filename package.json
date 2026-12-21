@@ -62,7 +62,8 @@
     "lint:gpu": "node tools/gpu-lint.ts",
     "typecheck": "node scripts/typecheck-seeded.ts",
     "fakes": "node tools/fakes.ts",
-    "demo-sounds": "node tools/demo-sounds.ts"
+    "demo-sounds": "node tools/demo-sounds.ts",
+    "stt:audition": "node tools/stt-audition.ts"
   },
   "dependencies": {
     "qrcode": "^1.5.4",

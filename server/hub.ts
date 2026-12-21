@@ -433,6 +433,10 @@ export class Hub {
       if (clueBlockReason(this.state) || text === (this.state.typed ?? '')) return
       if (text) this.state.typed = text
       else delete this.state.typed
+    } else if (name === 'saveWrongSpoken' && typeof data === 'boolean') {
+      if (data === !!this.state.saveWrongSpoken) return
+      if (data) this.state.saveWrongSpoken = true
+      else delete this.state.saveWrongSpoken
     } else if (name === 'read') {
       if (arrivalBlocksPlay(this.state)) return
       this.reader?.start()
@@ -766,6 +770,7 @@ export class Hub {
       typed: this.state.mirrorFragments ? this.state.typed : undefined,
       night: undefined,
       desk: undefined,
+      saveWrongSpoken: undefined,
       minigame,
     }
   }

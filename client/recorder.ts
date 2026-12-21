@@ -41,8 +41,9 @@ export class Recorder {
     source.connect(this.node)
   }
 
-  mark(): void {
-    this.markAt = this.buffered
+  mark(preRollMs = 500): void {
+    const pre = Math.round((this.rate * preRollMs) / 1000)
+    this.markAt = Math.max(0, this.buffered - pre)
   }
 
   cut(): { samples: Float32Array; rate: number } {

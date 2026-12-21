@@ -31,6 +31,81 @@ test('a different answer is rejected', () => {
   assert.equal(matchAnswer('green mountain', ['the Green Mountain State']), false)
 })
 
+test('split a-/an- words and phonetic mispronunciations of rare words match', () => {
+  for (const heard of [
+    'aglet',
+    'eaglet',
+    'ee glet',
+    'eglet',
+    'eglit',
+    'a glut',
+    'a glit',
+    'in a glut',
+    'I glit',
+    'an e-glet',
+    'iglet',
+    "Oh wait, I noticed one from Fitness Verb. It's a knee glit, right?",
+    'a naglet',
+  ]) {
+    assert.ok(matchAnswer(heard, ['Aglet', 'aglets']), `expected ${heard} to match Aglet`)
+  }
+  assert.ok(matchAnswer('tiddle', ['Tittle', 'tittles']))
+  assert.ok(matchAnswer('tital', ['Tittle']))
+  assert.ok(matchAnswer('faro', ['Pharaoh']))
+  assert.ok(matchAnswer('feenix', ['Phoenix']))
+  assert.ok(matchAnswer('eyeful tower', ['Eiffel Tower']))
+  assert.ok(matchAnswer('carry okey', ['Karaoke']))
+  assert.ok(matchAnswer('roobik', ['Rubik']))
+  assert.ok(matchAnswer('apitome', ['Epitome']))
+  assert.ok(matchAnswer('hyperbol', ['Hyperbole']))
+  assert.ok(matchAnswer('hyper bowl', ['Hyperbole']))
+  assert.ok(matchAnswer('kwin oh ah', ['Quinoa']))
+  for (const heard of ['Ari', 'Arie', 'Aurree', 'auri']) {
+    assert.ok(matchAnswer(heard, ['Awry']), `expected ${heard} to match Awry`)
+  }
+  for (const heard of ['nokie', 'no key', 'Knock key', 'nyoki', 'Gannochi', 'Ganoki', 'Genochi']) {
+    assert.ok(matchAnswer(heard, ['Gnocchi']), `expected ${heard} to match Gnocchi`)
+  }
+  assert.ok(matchAnswer('tuh sunami', ['Tsunami']))
+  assert.ok(matchAnswer('puh terodactyl', ['Pterodactyl']))
+})
+
+test('phonetic fuzzing still rejects close wrong words and short-word collisions', () => {
+  for (const wrong of [
+    'eagle',
+    'eagles',
+    'eyelet',
+    'eyelid',
+    'agate',
+    'outlet',
+    'amulet',
+    'goblet',
+    'omelet',
+    'anklet',
+    'a glove',
+    'a needle',
+    'a new eagle',
+    'magnet',
+    'gasket',
+    'apple',
+  ]) {
+    assert.equal(matchAnswer(wrong, ['Aglet', 'aglets']), false, `expected ${wrong} to miss Aglet`)
+  }
+  assert.equal(matchAnswer('little', ['Tittle']), false)
+  assert.equal(matchAnswer('block', ['Black']), false)
+  assert.equal(matchAnswer('cold', ['Gold']), false)
+  assert.equal(matchAnswer('cars', ['Mars']), false)
+  assert.equal(matchAnswer('pure', ['Peru']), false)
+  assert.equal(matchAnswer('coat', ['Cat']), false)
+  assert.equal(matchAnswer('knocking', ['Gnocchi']), false)
+  assert.equal(matchAnswer('sorry', ['Awry']), false)
+  assert.equal(matchAnswer('what are you doing', ['Awry']), false)
+  assert.equal(matchAnswer('I really thought I knew this area of trivia', ['Awry']), false)
+  assert.equal(matchAnswer('paper bowl', ['Hyperbole']), false)
+  assert.equal(matchAnswer('salami', ['Tsunami']), false)
+  assert.equal(matchAnswer('tactile', ['Pterodactyl']), false)
+})
+
 test('an empty transcript never matches', () => {
   assert.equal(matchAnswer('', ['Vermont']), false)
   assert.equal(matchAnswer('the a an', ['Vermont']), false)

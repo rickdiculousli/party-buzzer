@@ -1,4 +1,4 @@
-import { writeFileSync, rmSync } from 'node:fs'
+import { appendFileSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -6,17 +6,25 @@ import { matchAnswer } from './match.ts'
 import type { Hub, Conn } from './hub.ts'
 import type { PlayerId } from '../shared/protocol.ts'
 
-export type Transcribe = (wavPath: string) => Promise<string | null>
+export type Transcribe = (wavPath: string, hints?: string[]) => Promise<string | null>
 
 export type JudgeOpts = {
   transcribe?: Transcribe
+  debugDir?: string
+  log?: boolean
 }
 
 export type AnswerResult = { ok: true; hit: boolean; transcript: string } | { ok: false }
 
+function slug(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'unknown'
+}
+
 export class Judge {
   private hub: Hub
   private transcribe: Transcribe | undefined
+  private debugDir: string | undefined
+  private log: boolean
   private conn: Conn = { id: 'judge', role: 'host', send: () => {} }
   private primed: string[] | undefined
   private windowKey: string | undefined
@@ -26,6 +34,8 @@ export class Judge {
   constructor(hub: Hub, opts: JudgeOpts = {}) {
     this.hub = hub
     this.transcribe = opts.transcribe
+    this.debugDir = opts.debugDir
+    this.log = !!opts.log
   }
 
   prime(answers: string[]): void {
@@ -78,7 +88,7 @@ export class Judge {
     this.closeWindow()
     this.hub.send(this.conn, { t: 'act', act: 'judgeWindow', data: undefined })
 
-    const transcript = isText ? body.toString('utf8').trim() : await this.hear(body)
+    const transcript = isText ? body.toString('utf8').trim() : await this.hear(body, answers)
     if (
       this.hub.state.round.phase !== 'LOCKED' ||
       this.hub.state.round.order[0]?.playerId !== playerId ||
@@ -88,18 +98,42 @@ export class Judge {
       return { ok: false }
     }
     const hit = !!transcript && matchAnswer(transcript, answers)
+    if (!isText && (this.log || this.debugDir)) {
+      const saved = !hit && this.hub.state.saveWrongSpoken ? this.saveWrong(body, name, transcript, answers) : undefined
+      const tail = saved ? ` [saved ${saved}]` : ''
+      console.log(`[stt] ${name}: ${JSON.stringify(transcript)} -> ${hit ? 'hit' : 'miss'} (expected: ${answers.join(' | ')})${tail}`)
+    }
     this.hub.send(this.conn, { t: 'act', act: 'spoken', data: { name, transcript, hit } })
     this.hub.dispatch(hit ? { a: 'correct' } : { a: 'wrong', neg })
     return { ok: true, hit, transcript }
   }
 
-  private async hear(body: Buffer): Promise<string> {
+  private async hear(body: Buffer, answers: string[]): Promise<string> {
     const path = join(tmpdir(), `buzzer-answer-${randomUUID()}.wav`)
     try {
       writeFileSync(path, body)
-      return (await this.transcribe?.(path)) ?? ''
+      return (await this.transcribe?.(path, answers)) ?? ''
     } finally {
       rmSync(path, { force: true })
+    }
+  }
+
+  private saveWrong(body: Buffer, player: string, transcript: string, answers: string[]): string | undefined {
+    if (!this.debugDir) return undefined
+    try {
+      mkdirSync(this.debugDir, { recursive: true })
+      const at = new Date().toISOString()
+      const stamp = at.replace(/[:.]/g, '-')
+      const file = `${stamp}-${slug(player)}-${slug(answers[0] ?? 'answer')}.wav`
+      writeFileSync(join(this.debugDir, file), body)
+      appendFileSync(
+        join(this.debugDir, 'log.jsonl'),
+        `${JSON.stringify({ at, player, transcript, answers, file, bytes: body.length })}\n`,
+      )
+      return file
+    } catch (err) {
+      console.warn(`[stt] failed to save wrong spoken audio — ${(err as Error).message}`)
+      return undefined
     }
   }
 

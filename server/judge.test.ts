@@ -1,6 +1,6 @@
 import { test as nodeTest, mock } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -233,10 +233,12 @@ test('undo invalidates a transcript even when it restores the same locked leader
   assert.equal(state.scores[ada.playerId!], 0)
 })
 
-test('the audio path hands transcribe a wav file and cleans it up', async () => {
+test('the audio path hands transcribe a wav file and primed hints, and cleans up', async () => {
   let seen = ''
-  const peek: Transcribe = async (path) => {
+  let seenHints: string[] | undefined
+  const peek: Transcribe = async (path, hints) => {
     seen = path
+    seenHints = hints
     assert.ok(existsSync(path), 'the file exists while transcribe runs')
     return 'VT'
   }
@@ -246,8 +248,66 @@ test('the audio path hands transcribe a wav file and cleans it up', async () => 
   const res = await judge.submit(ada.playerId!, Buffer.from('RIFF….'), false)
   assert.equal(res.ok, true)
   assert.ok(seen.endsWith('.wav'))
+  assert.deepEqual(seenHints, ['Vermont', 'VT'])
   assert.equal(existsSync(seen), false, 'the temp file is gone afterwards')
   assert.equal(state.round.award?.points, 100)
+})
+
+test('wrong audio answers save only when saveWrongSpoken is enabled, while hits never do', async () => {
+  const debugDir = mkdtempSync(join(tmpdir(), 'pb-wrong-spoken-'))
+  try {
+    const state = newState()
+    state.answerWindowSec = 0
+    const hub = new Hub(state, { collectMs: 40, revealMs: 10 })
+    let reply = 'eagle'
+    const judge = new Judge(hub, { transcribe: async () => reply, debugDir })
+    hub.setOnChange(() => judge.onStateChange())
+    const ada: Conn = { id: 'a', role: 'player', send: () => {} }
+    hub.handle(ada, { t: 'hello', role: 'player', name: 'Ada' })
+
+    judge.prime(['Aglet', 'aglets'])
+    await lockIn(hub, ada)
+    const ignored = await judge.submit(ada.playerId!, Buffer.from('RIFF-OFF'), false)
+    assert.deepEqual(ignored, { ok: true, hit: false, transcript: 'eagle' })
+    assert.equal(readdirSync(debugDir).length, 0, 'off by default')
+
+    hub.handle(hostConn, { t: 'act', act: 'saveWrongSpoken', data: true })
+    assert.equal(state.saveWrongSpoken, true)
+    hub.handle(hostConn, { t: 'host', action: { a: 'next' } })
+    judge.prime(['Aglet', 'aglets'])
+    await lockIn(hub, ada)
+    const miss = await judge.submit(ada.playerId!, Buffer.from('RIFF-WRONG'), false)
+    assert.deepEqual(miss, { ok: true, hit: false, transcript: 'eagle' })
+
+    const files = readdirSync(debugDir)
+    const wavs = files.filter((f) => f.endsWith('.wav'))
+    assert.equal(wavs.length, 1)
+    assert.equal(readFileSync(join(debugDir, wavs[0]), 'utf8'), 'RIFF-WRONG')
+    const lines = readFileSync(join(debugDir, 'log.jsonl'), 'utf8').trim().split('\n')
+    assert.equal(lines.length, 1)
+    const entry = JSON.parse(lines[0]) as {
+      player: string
+      transcript: string
+      answers: string[]
+      file: string
+      bytes: number
+    }
+    assert.equal(entry.player, 'Ada')
+    assert.equal(entry.transcript, 'eagle')
+    assert.deepEqual(entry.answers, ['Aglet', 'aglets'])
+    assert.equal(entry.file, wavs[0])
+    assert.equal(entry.bytes, 'RIFF-WRONG'.length)
+
+    reply = 'eaglet'
+    hub.handle(hostConn, { t: 'host', action: { a: 'next' } })
+    judge.prime(['Aglet', 'aglets'])
+    await lockIn(hub, ada)
+    const hit = await judge.submit(ada.playerId!, Buffer.from('RIFF-RIGHT'), false)
+    assert.deepEqual(hit, { ok: true, hit: true, transcript: 'eaglet' })
+    assert.equal(readdirSync(debugDir).filter((f) => f.endsWith('.wav')).length, 1)
+  } finally {
+    rmSync(debugDir, { recursive: true, force: true })
+  }
 })
 
 test('a transcription slower than the rebound does not score the new leader', async () => {

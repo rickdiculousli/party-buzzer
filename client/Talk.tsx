@@ -5,6 +5,8 @@ import { encodeWav } from './wav.ts'
 import { Buzzer } from './Buzzer.tsx'
 
 const MAX_ANSWER_MS = 6000
+const MIN_HOLD_MS = 250
+const POST_ROLL_MS = 180
 
 function TalkCountdown({
   until,
@@ -48,7 +50,9 @@ export function Talk({
   const [cancelling, setCancelling] = useState(false)
   const [tooShort, setTooShort] = useState(false)
   const dragY = useRef(0)
+  const pressAt = useRef(0)
   const capTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const postTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
     if (!micOk || !ctx) return
@@ -67,6 +71,7 @@ export function Talk({
     return () => {
       dead = true
       clearTimeout(capTimer.current)
+      clearTimeout(postTimer.current)
       recorder.current = null
       rec.stop()
       for (const t of micStream.current?.getTracks() ?? []) t.stop()
@@ -74,9 +79,13 @@ export function Talk({
     }
   }, [])
 
-  const sendAnswer = () => {
+  const sendAnswer = (heldMs: number) => {
     const rec = recorder.current
     if (!rec) return
+    if (heldMs < MIN_HOLD_MS) {
+      setTooShort(true)
+      return
+    }
     const { samples, rate } = rec.cut()
     if (samples.length < rate * 0.25) {
       setTooShort(true)
@@ -91,7 +100,9 @@ export function Talk({
 
   const talkDown = (e?: JSX.TargetedPointerEvent<HTMLElement>) => {
     if (!e) return
+    clearTimeout(postTimer.current)
     dragY.current = e.clientY
+    pressAt.current = Date.now()
     recorder.current?.mark()
     setTalking(true)
     setCancelling(false)
@@ -100,7 +111,7 @@ export function Talk({
     capTimer.current = setTimeout(() => {
       setTalking(false)
       setCancelling(false)
-      sendAnswer()
+      sendAnswer(Date.now() - pressAt.current)
     }, MAX_ANSWER_MS)
   }
 
@@ -110,13 +121,19 @@ export function Talk({
 
   const talkUp = () => {
     if (!talking) return
+    const heldMs = Date.now() - pressAt.current
     setTalking(false)
     clearTimeout(capTimer.current)
     if (cancelling) {
       setCancelling(false)
       return
     }
-    sendAnswer()
+    if (heldMs < MIN_HOLD_MS) {
+      setTooShort(true)
+      return
+    }
+    clearTimeout(postTimer.current)
+    postTimer.current = setTimeout(() => sendAnswer(heldMs), POST_ROLL_MS)
   }
 
   const countdown = until ? <TalkCountdown until={until} capSec={capSec} now={now} /> : null
