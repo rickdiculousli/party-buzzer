@@ -1008,7 +1008,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   stroke-linecap: butt;
 }
 .board__next-needle {
-  transform-origin: 100px 98px;
+  transform-origin: 50% 87.5%;
   transform: rotate(var(--needle-deg));
   will-change: transform;
   animation: next-bill-needle var(--_dial-dur) var(--_spring) var(--next-dial-delay) both;

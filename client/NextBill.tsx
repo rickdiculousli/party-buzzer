@@ -73,13 +73,11 @@ function Meter() {
           </div>
         </div>
       </div>
-      <svg class="board__next-svg board__next-svg--needle" viewBox="0 14 200 96">
-        <g class="board__next-needle">
-          <polygon class="board__next-needle-halo" points="96.6,98 103.4,98 101.5,31 98.5,31" />
-          <polygon class="board__next-needle-core" points="97.8,98 102.2,98 100.7,31 99.3,31" />
-          <circle class="board__next-hub" cx={ARC_CX} cy={ARC_CY} r="8.5" />
-          <circle class="board__next-hub-pin" cx={ARC_CX} cy={ARC_CY} r="3" />
-        </g>
+      <svg class="board__next-svg board__next-svg--needle board__next-needle" viewBox="0 14 200 96">
+        <polygon class="board__next-needle-halo" points="96.6,98 103.4,98 101.5,31 98.5,31" />
+        <polygon class="board__next-needle-core" points="97.8,98 102.2,98 100.7,31 99.3,31" />
+        <circle class="board__next-hub" cx={ARC_CX} cy={ARC_CY} r="8.5" />
+        <circle class="board__next-hub-pin" cx={ARC_CX} cy={ARC_CY} r="3" />
       </svg>
     </div>
   )

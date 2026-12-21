@@ -2255,3 +2255,31 @@ rebuilding the phone.
 Limit: Chromium on loopback. Phone sleep, a real radio, iOS Safari and TLS
 are not covered; `docs/manual-checklist.md` has those.
 
+## tools/gpu-lint.ts
+
+Static GPU compositing coverage scorecard and ratchet across core `client/*.css`
+(skips deferred POC sheets).
+
+  npm run lint:gpu                   # full scorecard and ratcheted warnings
+  npm run lint:gpu -- --strict       # exit 1 on new non-composited keyframes or drifted transition budgets
+  npm run lint:gpu -- --summary      # coverage lines only
+
+`tools/gpu-lint.test.ts` enforces the same keyframe allowlist and per-file
+transition warning budgets during `npm test`, failing on regressions and on
+stale budgets that can be tightened.
+
+## tools/qa/perf.ts
+
+Deterministic UI performance check for finishing UI work (skip while tweaking
+and iterating).
+
+  npm run qa:perf                            # GPU coverage scorecard + all core motion scenes
+  npm run qa:perf -- --scene next-bill-peak  # single motion scenario
+  npm run qa:perf -- --json                  # machine-readable output
+
+Starts Vite on a spare port, opens each core motion scenario in headless
+Chromium, triggers a warm replay, and reads Chromium DevTools Protocol
+counters (`LayoutCount`, `RecalcStyleCount`, `Nodes`, `Paint` trace events)
+plus active animation counts and `pageerror`s. Exits non-zero on GPU ratchet
+drift, page errors, unmounted animations, or exceeded layout/paint ceilings.
+

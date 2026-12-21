@@ -497,7 +497,7 @@ Decorative and cycling subtrees inside `.board` (`.fx-burst`, `.fx-count`,
 `.rig-wash`, `.board__cannons`, `.board__finale-bursts`, `.board__recap`,
 `.board__pills`, `.timeline`, `.board__side`, `.board__warm`,
 `.board__countdown`, `.board__rail`, `.board__spoken`, `.board__reveal`,
-`.board__next-dial`) live in `QUIET_TREE` (`client/rig.ts`), and
+`.board__next`) live in `QUIET_TREE` (`client/rig.ts`), and
 `isRelevantMutation` ignores `childList` additions or removals consisting only
 of quiet nodes so bursts and timed card swaps never trigger a synchronous DOM
 walk. `.rig` stays isolated in its own compositor layer (`isolation: isolate;

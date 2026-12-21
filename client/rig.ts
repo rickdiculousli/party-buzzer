@@ -93,7 +93,7 @@ export function inLight(w: number, h: number, side: 'l' | 'r', s: Spot, boxes: B
   })
 }
 
-export const QUIET_TREE = '.timeline, .fx-burst, .fx-count, .rig-wash, .board__pills, .board__cannons, .board__finale-bursts, .board__recap, .board__side, .board__warm, .board__countdown, .board__rail, .board__spoken, .board__reveal, .board__next-dial'
+export const QUIET_TREE = '.timeline, .fx-burst, .fx-count, .rig-wash, .board__pills, .board__cannons, .board__finale-bursts, .board__recap, .board__side, .board__warm, .board__countdown, .board__rail, .board__spoken, .board__reveal, .board__next'
 
 export type RigNode = {
   closest?: (selector: string) => unknown

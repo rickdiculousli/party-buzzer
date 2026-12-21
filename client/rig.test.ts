@@ -148,7 +148,7 @@ test('quiet subtrees and quiet burst/cannon child mutations never trigger rig re
   const cannons = el('.board__cannons', wall)
   const hero = el('.board__hero', wall)
 
-  for (const cls of ['.fx-burst', '.fx-count', '.rig-wash', '.board__cannons', '.board__finale-bursts', '.board__recap', '.board__countdown', '.board__spoken', '.board__reveal', '.board__next-dial']) {
+  for (const cls of ['.fx-burst', '.fx-count', '.rig-wash', '.board__cannons', '.board__finale-bursts', '.board__recap', '.board__countdown', '.board__spoken', '.board__reveal', '.board__next']) {
     assert.ok(quietClasses.includes(cls), `${cls} belongs in QUIET_TREE`)
   }
   assert.equal(isRelevantMutation([{ type: 'childList', target: recap, addedNodes: [card], removedNodes: [] }]), false)
