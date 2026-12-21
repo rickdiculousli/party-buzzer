@@ -55,8 +55,16 @@ async function lockIn(hub: Hub, ada: Conn): Promise<void> {
 }
 
 test('a lock while primed opens the window; open-ended when the timeout is off', async () => {
-  const { state, hub, judge, ada } = rig()
+  let primedCalls = 0
+  const state = newState()
+  state.answerWindowSec = 0
+  const hub = new Hub(state, { collectMs: 40, revealMs: 10 })
+  const judge = new Judge(hub, { transcribe: async () => 'unused', onPrime: () => { primedCalls += 1 } })
+  hub.setOnChange(() => judge.onStateChange())
+  const ada: Conn = { id: 'a', role: 'player', send: () => {} }
+  hub.handle(ada, { t: 'hello', role: 'player', name: 'Ada' })
   judge.prime(['Vermont'])
+  assert.equal(primedCalls, 1)
   await lockIn(hub, ada)
   assert.deepEqual(state.round.judge, {})
 })

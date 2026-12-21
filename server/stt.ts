@@ -1,12 +1,137 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { isMinigameId, type State } from '../shared/protocol.ts'
 import type { Transcriber } from './align.ts'
 import { run } from './speech.ts'
 
 export type ParakeetWorker = {
   transcribe(wavPath: string, hints?: string[]): Promise<string | null>
   close(): void
+}
+
+export type ManagedParakeet = ParakeetWorker & {
+  warm(): void
+  cool(): void
+  unavailable(): boolean
+}
+
+export type SttDemand = 'warm' | 'cool' | 'idle'
+
+export function sttDemand(state: State): SttDemand {
+  if (state.minigame) return 'cool'
+  if (state.arrival?.kind === 'lobby') return 'cool'
+  if (state.arrival?.kind === 'introduction') {
+    const block = state.setlist?.blocks[state.arrival.blockAt]
+    if (!block) return 'idle'
+    if (isMinigameId(block.game)) return 'cool'
+    return block.pack ? 'warm' : 'idle'
+  }
+  if (state.readingActive) return 'warm'
+  if (state.reading?.pack && state.round.phase !== 'IDLE') return 'warm'
+  return 'idle'
+}
+
+const DEFAULT_IDLE_MS = 5 * 60_000
+
+export function lazyParakeet(
+  dir: string,
+  opts: {
+    idleMs?: number
+    create?: (dir: string) => Promise<ParakeetWorker | null>
+    onEvent?: (event: 'ready' | 'cool' | 'unavailable') => void
+  } = {},
+): ManagedParakeet {
+  const create = opts.create ?? parakeetWorker
+  const idleMs = opts.idleMs ?? DEFAULT_IDLE_MS
+  let live: ParakeetWorker | null = null
+  let starting: Promise<ParakeetWorker | null> | null = null
+  let idleTimer: NodeJS.Timeout | undefined
+  let inflight = 0
+  let epoch = 0
+  let closed = false
+  let dead = false
+
+  const clearIdle = () => {
+    clearTimeout(idleTimer)
+    idleTimer = undefined
+  }
+
+  const armIdle = () => {
+    clearIdle()
+    if (!live || closed || inflight > 0 || idleMs <= 0) return
+    idleTimer = setTimeout(() => cool(), idleMs)
+    idleTimer.unref?.()
+  }
+
+  const cool = () => {
+    clearIdle()
+    epoch += 1
+    starting = null
+    if (live) {
+      const w = live
+      live = null
+      w.close()
+      opts.onEvent?.('cool')
+    }
+  }
+
+  const ensure = (): Promise<ParakeetWorker | null> => {
+    if (closed || dead) return Promise.resolve(null)
+    if (live) return Promise.resolve(live)
+    if (starting) return starting
+    const myEpoch = epoch
+    const p = create(dir).then((worker) => {
+      if (starting === p) starting = null
+      if (!worker) {
+        if (!closed && myEpoch === epoch) {
+          dead = true
+          opts.onEvent?.('unavailable')
+        }
+        return null
+      }
+      if (closed || myEpoch !== epoch) {
+        worker.close()
+        return null
+      }
+      live = worker
+      opts.onEvent?.('ready')
+      armIdle()
+      return worker
+    })
+    starting = p
+    return p
+  }
+
+  return {
+    warm: () => {
+      if (closed || dead) return
+      if (live) {
+        armIdle()
+        return
+      }
+      void ensure()
+    },
+    cool,
+    unavailable: () => dead,
+    transcribe: async (wavPath, hints) => {
+      if (closed || dead) return null
+      inflight += 1
+      clearIdle()
+      try {
+        const w = await ensure()
+        if (!w) return null
+        return await w.transcribe(wavPath, hints)
+      } finally {
+        inflight -= 1
+        armIdle()
+      }
+    },
+    close: () => {
+      closed = true
+      cool()
+    },
+  }
 }
 
 const PARAKEET_BOOT_MS = 45_000

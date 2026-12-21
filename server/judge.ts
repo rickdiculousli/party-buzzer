@@ -12,6 +12,7 @@ export type JudgeOpts = {
   transcribe?: Transcribe
   debugDir?: string
   log?: boolean
+  onPrime?: () => void
 }
 
 export type AnswerResult = { ok: true; hit: boolean; transcript: string } | { ok: false }
@@ -25,6 +26,7 @@ export class Judge {
   private transcribe: Transcribe | undefined
   private debugDir: string | undefined
   private log: boolean
+  private onPrime: (() => void) | undefined
   private conn: Conn = { id: 'judge', role: 'host', send: () => {} }
   private primed: string[] | undefined
   private windowKey: string | undefined
@@ -36,10 +38,12 @@ export class Judge {
     this.transcribe = opts.transcribe
     this.debugDir = opts.debugDir
     this.log = !!opts.log
+    this.onPrime = opts.onPrime
   }
 
   prime(answers: string[]): void {
     this.primed = [...answers]
+    this.onPrime?.()
   }
 
   unprime(): void {

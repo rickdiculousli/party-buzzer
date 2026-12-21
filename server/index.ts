@@ -13,10 +13,10 @@ import { loadState, saveState, flushSave } from './state.ts'
 import { flushNights, nightDate, saveNight } from './nights.ts'
 import { nightKeepsake, setlistSpent } from '../shared/recap.ts'
 import { Judge, type Transcribe } from './judge.ts'
-import { parakeetWorker, transcribePool, sttBinary, transcribe as sttTranscribe, type ParakeetWorker } from './stt.ts'
+import { lazyParakeet, sttDemand, transcribePool, sttBinary, transcribe as sttTranscribe, type ManagedParakeet, type SttDemand } from './stt.ts'
 import { locate } from './align.ts'
 import type { Aligner } from './reader.ts'
-import { render as renderClip, play as playClip, type Speech } from './speech.ts'
+import { render as renderClip, play as playClip, prepare as prepareClip, type Speech } from './speech.ts'
 import { synthesize, timedFor, folds, takePath, HOUSE_VOICE } from './eleven.ts'
 import { parsePools } from './quips.ts'
 import { lanAddresses, pickAddress, banner, link, qrFor, qrSvg } from './net.ts'
@@ -161,18 +161,34 @@ export async function startServer(opts: {
 
   const sttDir = join(ROOT, 'server/stt')
   let transcribe = opts.transcribe ?? undefined
-  let parakeet: ParakeetWorker | null = null
+  let parakeet: ManagedParakeet | null = null
   let realStt = false
   let appleStt = false
   if (opts.transcribe === undefined) {
-    parakeet = await parakeetWorker(sttDir)
-    if (parakeet) {
-      const worker = parakeet
-      transcribe = (wav, hints) => worker.transcribe(wav, hints)
+    const hasParakeetScript = existsSync(join(sttDir, 'parakeet.py'))
+    let appleBin: Promise<string | null> | null = null
+    const fallbackApple = () => (appleBin ??= sttBinary(sttDir))
+    if (hasParakeetScript) {
+      const managed = lazyParakeet(sttDir, {
+        onEvent: (ev) => {
+          if (ev === 'ready') console.log('[stt] parakeet (mlx) warm')
+          else if (ev === 'cool') console.log('[stt] parakeet (mlx) unloaded')
+          else console.warn('[stt] parakeet unavailable — using Apple Speech')
+        },
+      })
+      parakeet = managed
+      transcribe = async (wav, hints) => {
+        if (!managed.unavailable()) {
+          const text = await managed.transcribe(wav, hints)
+          if (!managed.unavailable()) return text
+        }
+        const bin = await fallbackApple()
+        return bin ? sttTranscribe(bin, wav) : null
+      }
       realStt = true
-      console.log('[stt] parakeet (mlx)')
+      console.log('[stt] parakeet (mlx, on-demand)')
     } else {
-      const bin = await sttBinary(sttDir)
+      const bin = await fallbackApple()
       if (bin) {
         transcribe = (wav) => sttTranscribe(bin, wav)
         realStt = true
@@ -186,6 +202,7 @@ export async function startServer(opts: {
     transcribe,
     log: realStt,
     debugDir: realStt ? join(ROOT, 'debug', 'wrong-spoken') : undefined,
+    onPrime: () => parakeet?.warm(),
   })
 
   const alignBin = realStt ? await sttBinary(sttDir) : null
@@ -214,6 +231,7 @@ export async function startServer(opts: {
               return renderClip(dir, text.replace(/\[[^\]]*\]\s*/g, ''), voice)
             }),
           play: playClip,
+          prepare: prepareClip,
           cached: (dir, text) => existsSync(takePath(dir, text, elevenVoice)),
         }
       : undefined
@@ -241,11 +259,22 @@ export async function startServer(opts: {
   })
   hub.setReader(reader)
   reader.priceUp()
+  let lastSttDemand: SttDemand = 'idle'
+  const syncStt = (s: typeof state) => {
+    if (!parakeet) return
+    const next = sttDemand(s)
+    if (next === lastSttDemand) return
+    lastSttDemand = next
+    if (next === 'warm') parakeet.warm()
+    else if (next === 'cool') parakeet.cool()
+  }
+
   hub.setOnChange((s) => {
     saveState(statePath, s)
     if (setlistSpent(s)) saveNight(nightsDir, s)
     reader.onStateChange(s)
     judge.onStateChange()
+    syncStt(s)
   })
 
   if (appleStt && transcribe) {
