@@ -447,8 +447,9 @@ gathers: the shaft starts at a few percent at the fixture and rises smoothly
 to its strength at the object by about four fifths of the way, so the eye
 finds no start and travels down to the object, and its fixture glow steps down
 so header text sits on quiet ground (see §1, “The light lands on its object”).
-A side with nothing in its light keeps its full glow and shaft. Each side is
-decided on its own whenever the mark or the header text changes (`inLight` in
+When both beams are up and header text sits in either side's light, both sides
+gather together so the fixtures stay symmetrical; when neither side's light
+hits header text, both keep their full glow and shaft (`inLight` in
 `client/rig.ts`). The same rule holds
 for unaimed shafts whose board has a subject the light is for: the plain hero
 and the bill's marquee carry `data-rig-subject`, which asks for the gather
@@ -2554,9 +2555,9 @@ its call: the lights go down to `standby` and the tungsten stamp "Nobody
 got it" (`.board__award.is-none`) goes up in the band above the middle, where a
 verdict's award stamp sits, over the question while the reader's question is on
 the wall. Once the answer is shown it lands directly under the stamp as the
-call's headline in tungsten at hero scale, and the question steps up above the
-stamp, smaller and dim: question, stamp, answer, top to bottom. A question
-that gives way to its answer, here or in a choice reveal, steps back one way:
+call's headline in tungsten at hero scale, replacing the question cleanly:
+stamp, answer, top to bottom. In a choice reveal (or a dead duel pair above
+the stamp), the line that gives way steps back one way:
 chalk at 0.8 of its size and 0.7 opacity (`--aside-scale`, `--aside-opacity`
 on `.board__wall`). The stamp does
 not move when the answer lands, because the middle lane keeps its verdict

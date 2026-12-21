@@ -58,12 +58,12 @@ export function ClosestLine({ c, closed, late = 0, colorOf }: { c: ClosestWall; 
   let i = 0
   return (
     <div
-      class="closest fx-rise"
+      class="closest"
       data-review-id="board:closest"
       style={{ '--lanes': Math.max(3, ...lined.map((g) => g.lane + 1)), '--light-at': at(t.lightAt) }}
     >
       <div class={revealed ? 'board__status-row is-gone' : 'board__status-row'}>
-        <ol class={closed ? 'board__slots is-closed fx-ripple' : 'board__slots'} data-review-id="board:guessers">
+        <ol class={closed ? 'board__slots is-closed fx-ripple' : 'board__slots fx-fade'} data-review-id="board:guessers">
           {c.guessers.map((g, k) => (
             <li key={k} class="board__slot">
               {g.guessed && <span key={g.id} class="board__dot fx-pop" style={{ '--id': colorOf(g.id) }} />}
@@ -72,7 +72,7 @@ export function ClosestLine({ c, closed, late = 0, colorOf }: { c: ClosestWall; 
         </ol>
       </div>
       <div class="closest__line" data-review-id="board:line">
-        {!revealed && <p class="closest__ask">{c.unit ? `Guess in ${c.unit}` : 'Guess a number'}</p>}
+        {!revealed && <p class="closest__ask fx-fade">{c.unit ? `Guess in ${c.unit}` : 'Guess a number'}</p>}
         <ol class="closest__marks">
           {lined.map((g) => {
             const first = g.marks[0]

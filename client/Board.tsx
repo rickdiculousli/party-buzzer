@@ -614,7 +614,7 @@ export function Choices({ c, call, times, now, colorOf }: { c: ChoiceWall; call:
   return (
     <div
       ref={box}
-      class={revealed ? `board__choices fx-rise is-revealed${call.tone === 'won' ? ' is-won' : ''}` : 'board__choices fx-rise'}
+      class={revealed ? `board__choices is-revealed${call.tone === 'won' ? ' is-won' : ''}` : 'board__choices'}
       data-review-id="board:choices"
       style={revealed ? {
         '--lit-at': ms(times.litAt),
@@ -625,7 +625,7 @@ export function Choices({ c, call, times, now, colorOf }: { c: ChoiceWall; call:
       } : undefined}
     >
       <div class={revealed ? 'board__status-row is-gone' : 'board__status-row'}>
-        <ol class={closed ? 'board__slots is-closed fx-ripple' : 'board__slots'} data-review-id="board:pickers">
+        <ol class={closed ? 'board__slots is-closed fx-ripple' : 'board__slots fx-fade'} data-review-id="board:pickers">
           {c.pickers.map((p, i) => (
             <li key={i} class="board__slot">
               {p.picked && <span key={p.id} class="board__dot fx-pop" style={{ '--id': colorOf(p.id) }} />}
@@ -642,7 +642,7 @@ export function Choices({ c, call, times, now, colorOf }: { c: ChoiceWall; call:
           >
             <div class="choice__cell">
               <span class="choice__letter">{LETTERS[i]}</span>
-              <span class="choice__option" data-lit={o}><span>{o}</span></span>
+              <span class="choice__option" data-lit={o}><span class="fx-fade">{o}</span></span>
             </div>
           </li>
         ))}
@@ -1038,7 +1038,6 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     right: { color: colorOf(w.beams.right.id), cut: w.beams.right.cut },
   }
   const late = !!dead?.headline && stampedAlone.current !== round.questionId
-  const aside = !!dead?.headline && w.clue
   const pairAside = !!dead?.headline && w.faceoff
   const revealAt = w.choices && w.call ? sooner(choiceTimes(w.choices.options.length - 1, w.call.names.length), behind.current.ms) : null
   const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby'
@@ -1129,7 +1128,6 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
             </>
           ) : dead ? (
             <>
-              {aside && <p class="board__question is-aside fx-fade" data-review-id="board:question">{aside.whole ?? aside.shown}</p>}
               {pairAside && (
                 <p class="board__question is-aside board__pair-aside fx-fade" data-review-id="board:faceoff">
                   {pairAside.map((who, i) => (
@@ -1192,7 +1190,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
               )}
             </div>
           )}
-          {w.clue && !aside && <Question {...w.clue} reveal={w.reveal} now={now} />}
+          {w.clue && !dead?.headline && <Question {...w.clue} reveal={w.reveal} now={now} />}
           {w.faceoff && !pairAside && <FaceOff pair={w.faceoff} line={w.pairLine} dead={!!dead} colorOf={colorOf} />}
           {w.prompt === 'welcome' ? (
             <p data-review-id="board:prompt" class="board__sign fx-neon">Party Buzzer</p>

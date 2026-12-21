@@ -80,7 +80,7 @@ V: 300
 In Greek mythology, what winged horse sprang from the blood of Medusa?
 A: Pegasus
 
-V: 400
+V: 300
 K: reveal
 I: images/typewriter.jpg
 What is this?
@@ -106,7 +106,7 @@ C: Colombia | Vietnam | Ethiopia | Brazil
 Which country is the world's largest producer of coffee beans?
 A: Brazil
 
-V: 500
+V: 300
 K: reveal
 I: images/accordion.jpg
 What is this?
@@ -140,7 +140,7 @@ Located in the South Pacific more than 1,600 miles from the nearest land, its cl
 S: Located in the South Pacific more than 1,600 miles from the nearest land, its closest human neighbors are often astronauts aboard the International Space Station. Named after a Jules Verne submarine captain, what is this oceanic pole of inaccessibility called? [low, dry aside] Honestly? Sounds peaceful.
 A: Point Nemo | Nemo
 
-V: 600
+V: 300
 K: reveal
 I: images/metronome.jpg
 What is this?

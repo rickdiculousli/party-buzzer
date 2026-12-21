@@ -352,14 +352,14 @@ export const GRAMMAR_SCENARIOS: Scenario[] = [
     id: 'dead-read-answer',
     family: 'Dead question',
     label: 'A read question gives way to its answer',
-    note: 'The answer lands under the stamp as the call; 300 ms later the question fades up above the stamp, smaller and dim: question, stamp, answer, top to bottom.',
+    note: 'The answer lands under the stamp as the call and replaces the question cleanly.',
     subject: '.board__wall',
     dials: CALL_DIALS,
     render: (lead) => (
       <Wall
         dead
         light="standby"
-        above={<>{!lead && <p class="board__question is-aside fx-fade">{WESTPHALIA_Q}</p>}{NOBODY}</>}
+        above={NOBODY}
         mid={lead ? <p class="board__question">{WESTPHALIA_Q}</p> : ANSWER}
       />
     ),

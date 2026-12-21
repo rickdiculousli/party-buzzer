@@ -533,7 +533,9 @@ export class Reader {
         await this.until((s) => refuses(s, { a: 'arm' }) !== 'duel-nominating', undefined, session.signal)
         session.signal.throwIfAborted()
         if (this.hub.dispatch({ a: 'arm', ...(q.kind && { kind: q.kind }), ...(q.choices && { choiceCount: q.choices.length }) }).status !== 'applied') return
-        if (q.kind !== 'choice' && q.kind !== 'closest') this.opts.judge?.prime(q.answers)
+        const preset = q.kind === 'choice' || q.kind === 'closest'
+        if (preset) this.showQuestion(q, joinFragments(q.fragments))
+        else this.opts.judge?.prime(q.answers)
         await this.until((s) => s.round.phase === 'ARMED', undefined, session.signal)
 
         const stamp = this.hub.state.round.armedAt
@@ -546,7 +548,7 @@ export class Reader {
 
         await sleep(Math.max(0, stamp - Date.now()), sig)
 
-        await this.speakQuestion(q, questionId, stillMine, sig)
+        await this.speakQuestion(q, questionId, stillMine, sig, preset)
 
         if (q.kind === 'choice' || q.kind === 'closest') {
           if (q.kind === 'choice') await this.runChoice(q, stillMine, sig)
@@ -634,23 +636,28 @@ export class Reader {
     this.stop()
   }
 
+  private showQuestion(q: Question, j: Joined): void {
+    this.hub.send(this.conn, { t: 'act', act: 'whole', data: j.text })
+    if (q.image) {
+      this.hub.send(this.conn, { t: 'act', act: 'image', data: `/pack-media/${encodeURI(q.image)}` })
+    }
+    if (q.kind) {
+      for (const f of q.fragments) this.hub.send(this.conn, { t: 'act', act: 'fragment', data: f })
+      this.fragIndex = q.fragments.length
+      this.publish({})
+    }
+  }
+
   private async speakQuestion(
     q: Question,
     questionId: string,
     stillMine: () => boolean,
     sig: AbortSignal,
+    shownAlready = false,
   ): Promise<void> {
     const revealAll = !!q.kind
     const j = joinFragments(q.fragments)
-    this.hub.send(this.conn, { t: 'act', act: 'whole', data: j.text })
-    if (q.image) {
-      this.hub.send(this.conn, { t: 'act', act: 'image', data: `/pack-media/${encodeURI(q.image)}` })
-    }
-    if (revealAll) {
-      for (const f of q.fragments) this.hub.send(this.conn, { t: 'act', act: 'fragment', data: f })
-      this.fragIndex = q.fragments.length
-      this.publish({})
-    }
+    if (!shownAlready) this.showQuestion(q, j)
     const whole = this.aligned.get(this.spoken(q))
 
     if (whole) {

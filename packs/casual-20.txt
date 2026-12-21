@@ -68,7 +68,7 @@ In bowling, what do you call three strikes in a row?
 R: [rapid, deadpan] A turkey. The only time anyone in this room gets cheered for three in a row.
 A: Turkey
 
-V: 400
+V: 300
 K: reveal
 I: images/pretzel.jpg
 What is this?
@@ -93,7 +93,7 @@ C: Silver | Gold | Copper | Aluminum
 Which metal has the chemical symbol Au on the periodic table?
 A: Gold
 
-V: 400
+V: 300
 K: reveal
 I: images/eiffel-tower.jpg
 What is this?

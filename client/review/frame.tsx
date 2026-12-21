@@ -1,7 +1,17 @@
 import { render } from 'preact'
-import { Board } from '../Board.tsx'
+import { useEffect, useState } from 'preact/hooks'
+import { Board, type BoardPreview } from '../Board.tsx'
 import { Player } from '../Player.tsx'
 import type { ReviewScenario } from './model.ts'
+
+function LiveBoard({ initial }: { initial: BoardPreview }) {
+  const [preview, setPreview] = useState(initial)
+  useEffect(() => {
+    ;(window as unknown as { __setBoard?: (next: BoardPreview) => void }).__setBoard = setPreview
+    return () => { delete (window as unknown as { __setBoard?: (next: BoardPreview) => void }).__setBoard }
+  }, [])
+  return <Board preview={preview} />
+}
 
 function installPicker(selection: { scenarioId: string; surface: 'board' | 'phone'; playerId?: string }) {
   const highlight = document.createElement('div')
@@ -60,10 +70,33 @@ function installPicker(selection: { scenarioId: string; surface: 'board' | 'phon
 }
 
 async function start() {
+  const params = new URLSearchParams(location.search)
+  if (params.get('live') === '1') {
+    document.getElementById('review-still')?.remove()
+    const response = await fetch('/__review/scenarios')
+    if (!response.ok) throw new Error(`Could not load review scenarios (${response.status})`)
+    const { scenarios } = await response.json() as { scenarios: ReviewScenario[] }
+    const scenario = scenarios.find((item) => item.id === params.get('scenario')) ?? scenarios[0]
+    if (!scenario) throw new Error('No review scenarios are available')
+    const p = scenario.presentation
+    render(
+      <LiveBoard initial={{
+        socket: { state: scenario.board, connected: true, now: p.now, frame: scenario.boardFrame, practice: scenario.practice, reactions: scenario.reactions },
+        practiceNow: scenario.practiceNow,
+        open: p.open,
+        settled: p.settled,
+        retired: p.retired,
+        revealing: p.revealing,
+      }} />,
+      document.getElementById('app')!,
+    )
+    await document.fonts.ready
+    document.documentElement.dataset.reviewReady = 'true'
+    return
+  }
   const response = await fetch('/__review/scenarios')
   if (!response.ok) throw new Error(`Could not load review scenarios (${response.status})`)
   const { scenarios } = await response.json() as { scenarios: ReviewScenario[] }
-  const params = new URLSearchParams(location.search)
   const scenario = scenarios.find((item) => item.id === params.get('scenario')) ?? scenarios[0]
   if (!scenario) throw new Error('No review scenarios are available')
   const surface = params.get('surface') === 'phone' ? 'phone' : 'board'

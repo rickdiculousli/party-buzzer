@@ -222,7 +222,7 @@ function useAim(rig: RefObject<HTMLElement>) {
         setProp(el, `--rig-${side}-enter`, s.enter.toFixed(4))
         setProp(el, `--rig-${side}-narrow`, s.narrow.toFixed(4))
       }
-      if (gatherOn.length) el.setAttribute('data-gather', gatherOn.join(' '))
+      if (gatherOn.length) el.setAttribute('data-gather', aim.l && aim.r ? 'l r' : gatherOn.join(' '))
       else el.removeAttribute('data-gather')
       const out = [aim.l?.out && 'l', aim.r?.out && 'r'].filter(Boolean).join(' ')
       if (out) el.setAttribute('data-out', out)
@@ -254,19 +254,22 @@ function useAim(rig: RefObject<HTMLElement>) {
       const aims = { l: Math.atan2((0.5 - fx.l) * at.width, 0.58 * at.height), r: Math.atan2((fx.r - 0.5) * at.width, 0.58 * at.height) }
       const splay = (parseFloat(cs.getPropertyValue('--rig-splay')) * Math.PI) / 180
       const spread = parseFloat(cs.getPropertyValue('--rig-spread'))
-      const on: string[] = []
+      const spots: Partial<Record<'l' | 'r', ReturnType<typeof restOf>>> = {}
+      let anyHit = false
       for (const side of ['l', 'r'] as const) {
         const beam = el.querySelector(`.rig__beam--${side}`)
         const cut = beam ? (parseFloat(getComputedStyle(beam).getPropertyValue('--rig-cut-splay')) * Math.PI) / 180 || 0 : 0
         const s = b && restOf(at.width, at.height, side, side === 'l' ? splay + cut - aims.l : aims.r - splay - cut, b, fx)
-        const hit = s ? inLight(at.width, at.height, side, s, top, spread, fx) : []
-        if (hit.length) {
-          setProp(el, `--rig-${side}-enter`, s!.enter.toFixed(4))
-          on.push(side)
-        }
+        if (!s) continue
+        spots[side] = s
+        if (inLight(at.width, at.height, side, s, top, spread, fx).length) anyHit = true
       }
-      if (on.length) el.setAttribute('data-gather', on.join(' '))
-      else el.removeAttribute('data-gather')
+      if (anyHit) {
+        for (const side of ['l', 'r'] as const) {
+          if (spots[side]) setProp(el, `--rig-${side}-enter`, spots[side]!.enter.toFixed(4))
+        }
+        el.setAttribute('data-gather', 'l r')
+      } else el.removeAttribute('data-gather')
     }
     const soon = () => { frame ||= requestAnimationFrame(measure) }
     const ended = (e: Event) => {

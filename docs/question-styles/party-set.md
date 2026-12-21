@@ -44,9 +44,11 @@ questions sit back-to-back:
   flavor.
 - **Multiple choice (`C:`, ~30–35%):** Primary home of mid-to-high-tier
   derivable stumpers.
-- **Picture reveal (`K: reveal`, ~20%):** Visual palate cleansers starting at
-  the mid-clear tier (*guitar*, *flamingo*) up to trickier shapes
-  (*typewriter*, *accordion*, *metronome*); skip ultra-obvious silhouettes.
+- **Picture reveal (`K: reveal`, ~20%):** Visual palate cleansers capped at
+  **`300` base points** (`200–300`) so the `2×` early-buzz multiplier tops out
+  at `600` and counts down as the image sharpens (the blur *is* the difficulty
+  ramp). Pick recognizable mid-to-tricky silhouettes (*guitar*, *flamingo*,
+  *typewriter*, *accordion*, *metronome*); skip ultra-obvious silhouettes.
 - **Quizbowl-lite (~3–5 per 30 Qs):** Sprinkled in as highlights. Start with a
   surprising origin or backstory and funnel down to a **familiar everyday or
   pop-culture thing** (*Karaoke*, *Play-Doh*) — never dry historical biography

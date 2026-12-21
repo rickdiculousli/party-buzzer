@@ -19,6 +19,11 @@ A: a camel | dromedary
 
 - `K: reveal` needs an `I:` line, a path inside `packs/`. It takes no `C:` or
   `U:` line.
+- Keep `V:` at **`300` or below** (typically `200`–`300`). Because an early buzz
+  pays `2×` and ticks down to `1×`, a `300` base already starts at `600` and
+  ramps down to `300` — the blur *is* the difficulty curve. Higher base values
+  push the opening quarter past `1,000` points without a matching ramp in
+  question difficulty.
 - Choose a picture whose whole shape is the clue: an animal, a building, a
   vehicle, a landmark. The mosaic starts six cells across, so colour and
   silhouette carry the early guesses; a picture that is only recognisable

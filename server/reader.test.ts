@@ -1396,3 +1396,14 @@ test('reader publishes unique pack image URLs on reading state for client prewar
   await reader.select('one.txt')
   assert.deepEqual(state.reading?.images, ['/pack-media/a.jpg', '/pack-media/b%20c.jpg'])
 })
+
+test('choice and closest publish whole and fragments immediately on arm before armedAt', async () => {
+  const { state, reader } = rig(CHOICE)
+  await reader.select('one.txt')
+  reader.start()
+  while (state.round.phase !== 'ARMED') await tick()
+  assert.equal(state.round.whole, 'Which planet has the most moons?')
+  assert.deepEqual(state.round.fragments, ['Which planet has the most moons?'])
+  reader.stop()
+  await settled(reader)
+})
