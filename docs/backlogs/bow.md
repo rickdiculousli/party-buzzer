@@ -5,7 +5,7 @@ Focus: Proof-of-concept archery gallery minigame. Do not polish until promoted o
 
 ## Open decisions
 
-- Tune reload and draw cadence (`reloadMs: 100` currently allows ~10 arrows/sec spam instead of aimed shots).
+- Playtest reload cadence (`reloadMs: 450` default) on real touchscreens.
 
 ## Game feel & playtest
 

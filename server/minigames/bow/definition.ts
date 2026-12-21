@@ -5,8 +5,10 @@ import { BOW_HIT, bowResults, createBowWorld, releaseBow, sampleBowTrajectory, s
 
 const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n)
 
+const round = (n: number, scale: number) => Math.round(n * scale) / scale
+
 const projectPlayer = (player: BowPlayer, clock: Clock) => ({
-  id: player.id, origin: { ...player.origin }, aim: { ...player.aim }, score: player.score,
+  id: player.id, origin: { ...player.origin }, aim: { angle: round(player.aim.angle, 1000), tension: round(player.aim.tension, 1000) }, score: player.score,
   reloadUntilMs: clock(player.reloadUntilMs),
 })
 
@@ -35,14 +37,14 @@ export const bow: MinigameDefinition<BowWorld> = {
   tick: (world) => world.tick,
   boardFrame: (world, clock) => ({
     field: BOW_FIELD,
-    targets: world.targets.map((target) => ({ ...target, center: { ...target.center } })),
+    targets: world.targets.map((target) => ({ id: target.id, center: { x: round(target.center.x, 10), y: round(target.center.y, 10) }, radius: round(target.radius, 10) })),
     players: Object.values(world.players).map((player) => ({
       ...projectPlayer(player, clock),
       ...(player.aim.tension > 0 ? { arc: sampleBowTrajectory(world, player.id, 12, 2).map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })) } : {}),
     })),
     arrows: world.arrows.map((arrow) => ({
-      id: arrow.id, playerId: arrow.playerId, position: { ...arrow.position }, angle: arrow.angle,
-      state: arrow.state, tailKick: arrow.tailKick, knocks: arrow.knocks,
+      id: arrow.id, playerId: arrow.playerId, position: { x: round(arrow.position.x, 10), y: round(arrow.position.y, 10) }, angle: round(arrow.angle, 1000),
+      state: arrow.state, tailKick: round(arrow.tailKick, 100), knocks: arrow.knocks,
       ...(arrow.state === 'lodged-target' ? { hit: { target: arrow.targetId!, points: arrow.points! } } : {}),
     })),
   }),

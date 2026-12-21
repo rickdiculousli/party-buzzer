@@ -13,6 +13,7 @@ import { matchEyebrow, TitleSheet } from './TitlePhone.tsx'
 import { colorForPlayer } from './ui.ts'
 
 const AIM_HOLD_MS = 100
+const AIM_SEND_MS = 33
 
 type Point = { x: number; y: number }
 
@@ -50,6 +51,7 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
   const loosed = useRef(0)
   const landed = useRef(0)
   const eased = useRef({ angle: 0, tension: 1 })
+  const aimSentAt = useRef(0)
 
   useEffect(() => {
     if (ack?.matchId === session.matchId && ack.status === 'refused') haptic('refuse')
@@ -121,7 +123,14 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
     step()
   }
 
-  const update = (event: PointerEvent) => {
+  const sendAim = (next: { angle: number; tension: number }, force = false) => {
+    const t = performance.now()
+    if (!force && t - aimSentAt.current < AIM_SEND_MS) return
+    aimSentAt.current = t
+    send({ t: 'minigameInput', matchId: session.matchId, seq: 0, input: { kind: 'aim', ...next } })
+  }
+
+  const update = (event: PointerEvent, force = false) => {
     if (!start.current) return
     const dx = event.clientX - start.current.x
     const dy = Math.max(0, event.clientY - start.current.y)
@@ -135,7 +144,7 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
     sideLimit.current = side.armed
     if (draw.hit || side.hit) haptic('stop')
     setAim(next)
-    send({ t: 'minigameInput', matchId: session.matchId, seq: nextBowSequence(localStorage), input: { kind: 'aim', ...next } })
+    sendAim(next, force)
     return next
   }
 
@@ -144,14 +153,14 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
     const angle = blend(last)
     eased.current = { angle, tension: Math.max(last.tension, 0.001) }
     restAngle.current = 0
-    send({ t: 'minigameInput', matchId: session.matchId, seq: nextBowSequence(localStorage), input: { kind: 'aim', angle, tension: 0 } })
+    sendAim({ angle, tension: 0 }, true)
     setAim({ angle: 0, tension: 0 })
     settle(last.tension, false)
   }
 
   const release = (event: PointerEvent) => {
     if (!start.current) return
-    const shot = update(event)!
+    const shot = update(event, true)!
     const armed = canBowShoot(session.phase, session.endsAt, now(), !!mine) && now() >= mine!.player.reloadUntilMs
     if (!armed) return letGo(shot)
     if (!looses(shot.tension)) {
@@ -219,7 +228,7 @@ export function BowPlayer({ state, playerId, connected, frame, now, send, ack }:
             setRecoil(null)
             setSpent(0)
           }}
-          onPointerMove={update}
+          onPointerMove={(e) => update(e)}
           onPointerUp={release}
           onPointerCancel={() => { if (start.current) letGo(aim) }}
         >

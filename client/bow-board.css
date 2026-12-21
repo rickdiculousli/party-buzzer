@@ -1,34 +1,29 @@
 .bow-board:has(> .board__qr.is-small) { grid-template-columns: 6.5rem minmax(0, 1fr) 6.5rem; }
 .bow-board:has(> .board__qr.is-small) > .bow-board__field { grid-column: 2; }
 .bow-board__field { container-type: size; min-height: 0; display: grid; place-items: center; }
-.bow-gallery { position: relative; width: min(100cqw, 100cqh * 1600 / 1010); aspect-ratio: 1600 / 1010; container-type: inline-size; }
-.bow-gallery > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bow-gallery { position: relative; width: min(100cqw, 100cqh * 1600 / 1010); aspect-ratio: 1600 / 1010; container-type: inline-size; --bow-moment: 900ms; }
+.bow-gallery > svg, .bow-gallery__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bow-gallery__canvas, .bow-gallery__stage { pointer-events: none; }
 .bow-gallery__glow-top { stop-color: var(--tungsten); stop-opacity: .16; }
 .bow-gallery__glow-end { stop-color: var(--tungsten); stop-opacity: 0; }
 .bow-gallery__pulse-top { stop-color: var(--tungsten); stop-opacity: .5; }
 .bow-gallery__rail { stroke: var(--rule); stroke-width: 4; }
 .bow-gallery__wire { stroke: var(--dim); stroke-width: 1.5; opacity: .45; }
-.bow-gallery__halo { fill: currentColor; filter: blur(1.2cqw); opacity: 0; animation: bow-halo var(--bow-moment) var(--ease); }
-@keyframes bow-halo { 12% { opacity: calc(0.6 * var(--halo, 1)); } 60% { opacity: calc(0.35 * var(--halo, 1)); } }
+.bow-gallery__halos { position: absolute; inset: 0; pointer-events: none; overflow: hidden; contain: layout style; }
+.bow-hit__halo {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--id) 0%, color-mix(in oklab, var(--id) 65%, transparent) 42%, transparent 72%);
+  opacity: 0;
+  animation: bow-halo var(--bow-moment) var(--ease);
+}
+@keyframes bow-halo { 12% { opacity: calc(0.65 * var(--halo, 1)); } 60% { opacity: calc(0.35 * var(--halo, 1)); } }
 .bow-gallery.is-out { --halo: 0.5; }
-.bow-gallery__backing { fill: var(--panel); }
-.bow-gallery__ring { fill: var(--chalk); }
-.bow-gallery__inner { fill: var(--panel); stroke: var(--chalk); stroke-width: 2; }
-.bow-gallery__bull { fill: var(--brass-lit); }
-.bow-gallery__limbs { fill: none; stroke: currentColor; stroke-width: 10; stroke-linecap: round; }
-.bow-gallery__string { fill: none; stroke: currentColor; stroke-width: 3; }
-.bow-gallery__nocked { stroke: var(--chalk); stroke-width: 5; stroke-linecap: round; transition: opacity var(--base) var(--ease); }
-.bow-gallery__nocked.is-reloading { opacity: .25; }
-.bow-gallery__arc { fill: currentColor; }
-.bow-gallery__bows > g { transition: opacity var(--base) var(--ease); }
-.bow-gallery__bows.is-out > :not(.is-won) { opacity: 0.5; }
 .bow-gallery__call.match-count { font-size: 110px; }
 .bow-call__name.match-count { fill: var(--brass-lit); }
 .bow-call__stamp { fill: var(--brass); text-anchor: middle; font: 600 34px var(--mono); letter-spacing: var(--track-label); text-transform: uppercase; transform-box: fill-box; transform-origin: center; }
-.bow-gallery .is-spent { opacity: 0.4; transition: opacity var(--base) var(--ease); }
-.bow-gallery__arrow { stroke: currentColor; stroke-width: 8; stroke-linecap: round; }
-.bow-gallery__head { fill: var(--chalk); }
-.bow-gallery__over { position: absolute; inset: 0; pointer-events: none; }
+.bow-gallery__over { position: absolute; inset: 0; pointer-events: none; contain: layout style; }
 
 .bow-plate {
   --w: min(11cqw, 100cqw / (var(--count) + 1) - 0.8cqw);
@@ -45,6 +40,7 @@
   border-radius: var(--r-sm);
   background: color-mix(in oklab, var(--panel) 80%, transparent);
   isolation: isolate;
+  contain: layout style;
 }
 .bow-plate::after {
   content: '';
@@ -53,26 +49,36 @@
   z-index: -1;
   border: 0.2cqw solid var(--brass-lit);
   border-radius: var(--r-md);
+  box-shadow: 0 0 2.4cqw color-mix(in oklab, var(--id) 60%, transparent);
   opacity: 0;
+  transition: opacity var(--base) var(--ease);
 }
-.bow-plate.is-leader::after { opacity: 1; transition: opacity var(--base) var(--ease); }
+.bow-plate.is-leader::after { opacity: 1; }
 .bow-plate__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 min(1.9cqw, var(--w) * .18)/1 var(--display); text-transform: uppercase; color: var(--id); }
-.bow-plate.is-leader { background: color-mix(in oklab, var(--id) 60%, #000); box-shadow: 0 0 2.4cqw color-mix(in oklab, var(--id) 60%, transparent); transition: background var(--base) var(--ease), box-shadow var(--base) var(--ease); }
+.bow-plate.is-leader { background: color-mix(in oklab, var(--id) 60%, #000); }
 .bow-plate.is-leader :is(.bow-plate__name, .bow-plate__score) { color: var(--chalk); }
 .bow-plate__score { font: 800 min(3cqw, var(--w) * .28)/1 var(--display); color: var(--chalk-rest); font-variant-numeric: tabular-nums; }
 .bow-plate.is-gold { background: var(--brass); box-shadow: 0 0 2.4cqw color-mix(in oklab, var(--brass) 60%, transparent); }
 .bow-plate.is-gold :is(.bow-plate__name, .bow-plate__score) { color: var(--on-brass); }
 .bow-plate.is-gold .bow-plate__score { font-size: min(3.6cqw, var(--w) * .34); margin-block: calc((min(3cqw, var(--w) * .28) - min(3.6cqw, var(--w) * .34)) / 2); }
-.bow-plate__score.is-lit { animation: bow-plate-lit 500ms linear 250ms; }
+.bow-plate__score.is-lit { animation: bow-plate-lit 500ms var(--ease) 250ms; }
 .bow-plate.is-leader .bow-plate__score.is-lit { animation-delay: 0ms; }
-@keyframes bow-plate-lit { from, 60% { color: var(--brass-lit); } }
-.bow-streak { animation: bow-streak-out 220ms var(--ease) 430ms forwards; }
-.bow-streak__run { transform: scaleX(0); animation: bow-streak-run 280ms cubic-bezier(0.2, 0.7, 0.3, 1) 150ms forwards; }
+@keyframes bow-plate-lit { from { transform: scale(1.16); } 60% { transform: scale(1.06); } to { transform: none; } }
+
+.bow-streak-pos { position: absolute; width: 0; height: 0; transform-origin: 0 0; }
+.bow-streak { position: absolute; top: -1.1cqw; height: 2.2cqw; transform-origin: 100% 50%; animation: bow-streak-out 220ms var(--ease) 430ms forwards; }
+.bow-streak__run {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--id) 70%, transparent) 32%, var(--id) 50%, color-mix(in oklab, var(--id) 70%, transparent) 68%, transparent);
+  opacity: 0.78;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  animation: bow-streak-run 280ms cubic-bezier(0.2, 0.7, 0.3, 1) 150ms forwards;
+}
 @keyframes bow-streak-run { to { transform: none; } }
 @keyframes bow-streak-out { to { transform: scaleX(0); opacity: 0; } }
-.bow-streak__line { stroke: currentColor; stroke-width: 22; stroke-linecap: round; opacity: 0.7; filter: blur(7px); }
-.bow-gallery__face { transform-box: fill-box; transform-origin: center; --fx-amp: 6px; --fx-dur: 220ms; transition: opacity var(--base) var(--ease); }
-.bow-gallery.is-ended .bow-gallery__face { opacity: 0.5; }
 
 .bow-hit { position: absolute; width: 0; height: 0; }
 .bow-hit__stamp {

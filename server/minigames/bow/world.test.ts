@@ -98,7 +98,7 @@ test('release maps angle to 65 degrees from up and tension to configured speed',
     for (const tension of [0, 0.5, 1]) {
       const w = createBowWorld({ seed: 1, playerIds: ['ada'], targets: [], config: { minSpeed: 600, maxSpeed: 1200 } })
       setBowAim(w, 'ada', { angle, tension })
-      assert.deepEqual(releaseBow(w, 'ada'), { status: 'accepted', arrowId: 'arrow-0', reloadUntilMs: 100 })
+      assert.deepEqual(releaseBow(w, 'ada'), { status: 'accepted', arrowId: 'arrow-0', reloadUntilMs: 450 })
       const arrow = w.arrows[0]
       near(Math.hypot(arrow.velocity.x, arrow.velocity.y), 600 + 600 * tension)
       near(Math.atan2(arrow.velocity.x, -arrow.velocity.y), angle * 65 * Math.PI / 180)
@@ -594,4 +594,22 @@ test('the board frame carries a drawn bow\'s arc, every second step of its fligh
   const after = bow.boardFrame(w, (ms) => ms) as typeof frame
   assert.equal('arc' in after.players.find((p) => p.id === 'ada')!, false)
   assert.equal(after.arrows[0].knocks, 0)
+})
+
+test('broad-phase AABB keeps crowded multi-archer volleys fast while preserving collisions', () => {
+  const ids = Array.from({ length: 8 }, (_, i) => `p${i}`)
+  const w = createBowWorld({ seed: 42, playerIds: ids, config: { reloadMs: 100, entityCap: 256 } })
+  let knocks = 0
+  const t0 = performance.now()
+  for (let tick = 0; tick < 240; tick++) {
+    for (let i = 0; i < ids.length; i++) {
+      setBowAim(w, ids[i], { angle: Math.sin((tick + i * 17) * 0.09) * 0.85, tension: 0.8 })
+      if ((tick + i * 3) % 6 === 0) releaseBow(w, ids[i])
+    }
+    stepBow(w)
+    for (const a of w.arrows) knocks += a.knocks
+  }
+  const elapsedMs = performance.now() - t0
+  assert.ok(knocks > 0)
+  assert.ok(elapsedMs < 1500, `240 stress ticks took ${elapsedMs.toFixed(1)}ms`)
 })

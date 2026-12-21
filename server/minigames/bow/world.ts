@@ -8,13 +8,13 @@ import type {
 } from './types.ts'
 
 const DEFAULT_CONFIG: Readonly<BowConfig> = {
-  reloadMs: 100,
+  reloadMs: 450,
   gravity: BOW_GRAVITY,
   minSpeed: BOW_MIN_SPEED,
   maxSpeed: BOW_MAX_SPEED,
   flyingLifetimeMs: 6000,
-  lodgedLifetimeMs: 12000,
-  entityCap: 256,
+  lodgedLifetimeMs: 8000,
+  entityCap: 128,
 }
 
 export { mulberry32 }
@@ -129,7 +129,7 @@ function outsideField(point: Vec2): SurfaceHit | null {
   return null
 }
 
-function surfaceHit(world: BowWorld, start: Vec2, velocity: Vec2, seconds: number): SurfaceHit | null {
+function surfaceHit(targets: BowTarget[], start: Vec2, velocity: Vec2, seconds: number): SurfaceHit | null {
   const outside = outsideField(start)
   if (outside) return outside
   const end = { x: start.x + velocity.x * seconds, y: start.y + velocity.y * seconds }
@@ -154,7 +154,7 @@ function surfaceHit(world: BowWorld, start: Vec2, velocity: Vec2, seconds: numbe
     point[axis] = edge
     take({ t, point, bottom })
   }
-  for (const target of [...world.targets].sort((a, b) => lexical(a.id, b.id))) {
+  for (const target of targets) {
     const hit = segmentCircleHit(start, end, target.center, target.radius)
     if (hit) take({ t: hit.t, point: hit.point, target })
   }
@@ -244,6 +244,7 @@ export function stepBow(world: BowWorld): void {
     return kept
   })
   const arrows = [...world.arrows].sort((a, b) => lexical(a.id, b.id))
+  const targets = [...world.targets].sort((a, b) => lexical(a.id, b.id))
   for (const arrow of arrows) {
     if (arrow.state !== 'flying') {
       arrow.tailKick *= 0.85
@@ -255,28 +256,57 @@ export function stepBow(world: BowWorld): void {
   }
   const removed = new Set<BowArrow>()
   const paired = new Set<string>()
+  const tails: Vec2[] = new Array(arrows.length)
+  const deltas: Vec2[] = new Array(arrows.length)
+  const bounds = new Float64Array(arrows.length * 4)
   let remaining = dt
   while (true) {
     let first: Contact | null = null
-    for (const arrow of arrows) {
-      if (removed.has(arrow) || arrow.state !== 'flying') continue
-      const hit = surfaceHit(world, arrow.position, arrow.velocity, remaining)
+    for (let i = 0; i < arrows.length; i++) {
+      const arrow = arrows[i]
+      if (removed.has(arrow)) continue
+      const t = tail(arrow)
+      tails[i] = t
+      const flying = arrow.state === 'flying'
+      const dx = flying ? arrow.velocity.x * remaining : 0
+      const dy = flying ? arrow.velocity.y * remaining : 0
+      deltas[i] = { x: dx, y: dy }
+      const px = arrow.position.x
+      const py = arrow.position.y
+      const o = i * 4
+      bounds[o] = Math.min(px, px + dx, t.x, t.x + dx)
+      bounds[o + 1] = Math.max(px, px + dx, t.x, t.x + dx)
+      bounds[o + 2] = Math.min(py, py + dy, t.y, t.y + dy)
+      bounds[o + 3] = Math.max(py, py + dy, t.y, t.y + dy)
+      if (!flying) continue
+      const hit = surfaceHit(targets, arrow.position, arrow.velocity, remaining)
       if (hit && (!first || hit.t < first.t)) first = { t: hit.t, arrow, surface: hit }
     }
     for (let i = 0; i < arrows.length; i++) {
       const a = arrows[i]
       if (removed.has(a)) continue
+      const aFly = a.state === 'flying'
+      const ao = i * 4
+      const aMinX = bounds[ao]
+      const aMaxX = bounds[ao + 1]
+      const aMinY = bounds[ao + 2]
+      const aMaxY = bounds[ao + 3]
       for (let j = i + 1; j < arrows.length; j++) {
-        const b = arrows[j], key = `${i}:${j}`
-        if (removed.has(b) || paired.has(key) || (a.state !== 'flying' && b.state !== 'flying')) continue
-        if (a.state === 'flying' && b.state === 'flying') {
-          const hit = sweptSegmentHit(a.position, tail(a), scale(a.velocity, remaining),
-            b.position, tail(b), scale(b.velocity, remaining), PAIR_RADIUS)
+        const b = arrows[j]
+        const bFly = b.state === 'flying'
+        if (removed.has(b) || (!aFly && !bFly)) continue
+        const pad = aFly && bFly ? PAIR_RADIUS : TIP_RADIUS
+        const bo = j * 4
+        if (aMaxX + pad < bounds[bo] || bounds[bo + 1] + pad < aMinX || aMaxY + pad < bounds[bo + 2] || bounds[bo + 3] + pad < aMinY) continue
+        const key = `${i}:${j}`
+        if (paired.has(key)) continue
+        if (aFly && bFly) {
+          const hit = sweptSegmentHit(a.position, tails[i], deltas[i], b.position, tails[j], deltas[j], PAIR_RADIUS)
           if (hit && (!first || hit.t < first.t)) first = { ...hit, a, b, key }
           continue
         }
-        const [flyer, fixed] = a.state === 'flying' ? [a, b] : [b, a]
-        const hit = tipCapsuleHit(flyer.position, scale(flyer.velocity, remaining), fixed.position, tail(fixed), TIP_RADIUS)
+        const [flyer, fixed, fi, xi] = aFly ? [a, b, i, j] : [b, a, j, i]
+        const hit = tipCapsuleHit(flyer.position, deltas[fi], fixed.position, tails[xi], TIP_RADIUS)
         if (hit && (!first || hit.t < first.t)) first = { ...hit, a: flyer, b: fixed, key }
       }
     }
@@ -297,7 +327,7 @@ export function stepBow(world: BowWorld): void {
       for (const [arrow, sign] of [[first.a, 1], [first.b, -1]] as const) {
         if (arrow.state !== 'flying') continue
         const delta = scale(first.normal, sign * share)
-        const hit = surfaceHit(world, arrow.position, delta, 1)
+        const hit = surfaceHit(targets, arrow.position, delta, 1)
         if (hit?.bottom) fall(world, removed, arrow)
         else if (hit) lodge(world, arrow, hit)
         else arrow.position = add(arrow.position, delta)

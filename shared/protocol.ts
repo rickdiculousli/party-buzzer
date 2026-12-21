@@ -173,7 +173,7 @@ export type MinigameId = 'bow' | 'tank' | 'ink' | 'sketch' | 'poker' | 'tug'
 export const MINIGAME_OPTIONS: Record<MinigameId, Extract<OptionSpec, { kind: 'int' }>[]> = {
   bow: [
     { kind: 'int', key: 'durationSec', label: 'Time limit', hint: 'Seconds', default: 40, min: 5, max: 180 },
-    { kind: 'int', key: 'reloadMs', label: 'Reload', hint: 'Milliseconds between shots', default: 100, min: 0, max: 5_000 },
+    { kind: 'int', key: 'reloadMs', label: 'Reload', hint: 'Milliseconds between shots', default: 450, min: 0, max: 5_000 },
   ],
   tank: [{ kind: 'int', key: 'durationSec', label: 'Time limit', hint: 'Seconds', default: 40, min: 5, max: 180 }],
   ink: [],

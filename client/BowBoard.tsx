@@ -14,8 +14,11 @@ import { bowCall, bowEvents, bowLeaders, bowLit, callSize, settleSlots, stampSpo
 
 type BoardFrame = Extract<MinigameFrame, { role: 'board'; id: 'bow' }>
 
+const FIELD_W = 1600
+const FIELD_H = 1010
 const SHAFT = 48
 const MOMENT_MS = 900
+const NUDGE_MS = 220
 const MOMENTS_MAX = 12
 const STAMP_DROP_MS = 200
 const AWARD_GAP_MS = 600
@@ -27,11 +30,19 @@ const CALL_FROM = { x: 800, y: 800 }
 
 type Point = { x: number; y: number }
 type Hit = Extract<BowEvent, { kind: 'hit' }>
-type Moment = { id: number; event: Exclude<BowEvent, { kind: 'lead' }>; angle: number; slot: number; still: boolean }
+type Moment = { id: number; event: Exclude<BowEvent, { kind: 'lead' }>; angle: number; slot: number; still: boolean; born: number }
 type HitMoment = Moment & { event: Hit }
 const isHit = (m: Moment): m is HitMoment => m.event.kind === 'hit'
 type Streak = { id: number; playerId: string; from: Point; to: Point; skip: number; held: number }
 type Shown = { moments: Moment[]; leads: Record<string, number>; edge: string[]; streaks: Streak[]; scores: Record<string, number> }
+
+function sameScores(a: Record<string, number>, b: Record<string, number>): boolean {
+  const ka = Object.keys(a)
+  const kb = Object.keys(b)
+  if (ka.length !== kb.length) return false
+  for (const k of ka) if (a[k] !== b[k]) return false
+  return true
+}
 
 function useMoments(board: BoardFrame | null) {
   const [shown, setShown] = useState<Shown>({ moments: [], leads: {}, edge: [], streaks: [], scores: {} })
@@ -78,6 +89,7 @@ function useMoments(board: BoardFrame | null) {
     const leaders = bowLeaders(board.players)
     latest.current = board.players
     const still = reduced()
+    const born = performance.now()
     const hits: Omit<Moment, 'slot'>[] = []
     const streaks: Streak[] = []
     for (const event of events) {
@@ -88,12 +100,12 @@ function useMoments(board: BoardFrame | null) {
         continue
       }
       if (event.kind === 'clank') {
-        hits.push({ id: ++count.current, event, angle: 0, still })
+        hits.push({ id: ++count.current, event, angle: 0, still, born })
         continue
       }
       if (event.points === 30) cue('award', AWARD_GAP_MS)
       const angle = board.arrows.find((arrow) => arrow.id === event.arrowId)?.angle ?? -Math.PI / 2
-      hits.push({ id: ++count.current, event, angle, still })
+      hits.push({ id: ++count.current, event, angle, still, born })
     }
     const kept = streaks.length ? flying.current : flying.current.filter((f) => leaders.includes(f.playerId))
     const lost = kept.length < flying.current.length
@@ -102,7 +114,7 @@ function useMoments(board: BoardFrame | null) {
     const edge = lit()
     const shownScores = scores()
     setShown((s) => {
-      if (!hits.length && !streaks.length && !lost && edge.join() === s.edge.join() && JSON.stringify(shownScores) === JSON.stringify(s.scores)) return s
+      if (!hits.length && !streaks.length && !lost && edge.join() === s.edge.join() && sameScores(shownScores, s.scores)) return s
       const moments = [...s.moments]
       for (const hit of hits) {
         const target = hit.event.kind === 'hit' ? hit.event.target : null
@@ -167,58 +179,14 @@ function StreakLine({ streak, color, onLand, onEnd }: { streak: Streak; color: s
   const dx = to.x - from.x
   const dy = to.y - from.y
   const reach = Math.hypot(dx, dy)
+  const len = Math.max(0, reach - skip)
+  const deg = Math.atan2(dy, dx) * 180 / Math.PI
   return (
-    <g transform={`translate(${from.x} ${from.y}) rotate(${Math.atan2(dy, dx) * 180 / Math.PI})`} style={{ color }}>
-      <g class="bow-streak" style={{ transformOrigin: `${reach}px 0` }} onAnimationEnd={(e) => e.target === e.currentTarget && onEnd()}>
-        <g class="bow-streak__run" style={{ transformOrigin: `${skip}px 0` }} onAnimationEnd={onLand}>
-          <line x1={skip} y1={0} x2={reach} y2={0} class="bow-streak__line" />
-        </g>
-      </g>
-    </g>
-  )
-}
-
-function Arrow({ arrow, color, fresh }: { arrow: BoardFrame['arrows'][number]; color: string; fresh: boolean }) {
-  const { x, y } = arrow.position
-  const ux = Math.cos(arrow.angle)
-  const uy = Math.sin(arrow.angle)
-  const head = `${x + ux * 9},${y + uy * 9} ${x - ux * 5 - uy * 7},${y - uy * 5 + ux * 7} ${x - ux * 5 + uy * 7},${y - uy * 5 - ux * 7}`
-  return (
-    <g style={{ color }} class={arrow.state === 'flying' || fresh ? undefined : 'is-spent'} transform={arrow.tailKick ? `rotate(${arrow.tailKick * 14} ${x} ${y})` : undefined}>
-      <line x1={x - ux * SHAFT} y1={y - uy * SHAFT} x2={x} y2={y} class="bow-gallery__arrow" />
-      <polygon points={head} class="bow-gallery__head" />
-    </g>
-  )
-}
-
-function Arc({ player, color }: { player: BoardFrame['players'][number]; color: string }) {
-  const n = player.arc?.length ?? 0
-  const strength = 0.3 + 0.7 * player.aim.tension
-  return (
-    <g style={{ color }}>
-      {player.arc?.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r={9 - 5 * i / n} fill-opacity={strength * (1 - 0.8 * i / n)} class="bow-gallery__arc" />
-      ))}
-    </g>
-  )
-}
-
-function Target({ target, kick, color }: { target: BoardFrame['targets'][number]; kick?: HitMoment; color?: string }) {
-  const { center: { x, y }, radius: r } = target
-  const kicked = kick && !kick.still
-  return (
-    <g>
-      <line x1={x} y1={2} x2={x} y2={y - r - 5} class="bow-gallery__wire" />
-      {kick && <circle key={kick.id} cx={x} cy={y} r={r * (kick.event.points === 30 ? 2.1 : 1.7)} class="bow-gallery__halo" style={{ color }} />}
-      <g transform={kicked ? `rotate(${kick.angle * 180 / Math.PI - 90} ${x} ${y})` : undefined}>
-        <g key={kicked ? kick.id : 'still'} class={kicked ? 'bow-gallery__face fx-nudge' : 'bow-gallery__face'}>
-          <circle cx={x} cy={y} r={r + 5} class="bow-gallery__backing" />
-          <circle cx={x} cy={y} r={r} class="bow-gallery__ring" />
-          <circle cx={x} cy={y} r={r * 0.62} class="bow-gallery__inner" />
-          <circle cx={x} cy={y} r={r * 0.28} class="bow-gallery__bull" />
-        </g>
-      </g>
-    </g>
+    <div class="bow-streak-pos" style={{ left: `${from.x / 16}%`, top: `${from.y / 10.1}%`, transform: `rotate(${deg}deg)`, '--id': color }}>
+      <div class="bow-streak" style={{ left: `${skip / 16}cqw`, width: `${len / 16}cqw` }} onAnimationEnd={(e) => e.target === e.currentTarget && onEnd()}>
+        <div class="bow-streak__run" onAnimationEnd={onLand} />
+      </div>
+    </div>
   )
 }
 
@@ -265,10 +233,13 @@ function Plate({ name, score, color, x, edge, lead, gold = false }: { name: stri
   const plate = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = plate.current
-    if (!el || !lead) return
-    el.classList.remove('fx-squash')
-    void el.offsetWidth
-    el.classList.add('fx-squash')
+    if (!el || !lead || reduced()) return
+    el.animate([
+      { transform: 'scale(1)' },
+      { transform: 'scale(1.12, 0.88)', offset: 0.35 },
+      { transform: 'scale(0.96, 1.04)', offset: 0.7 },
+      { transform: 'scale(1)' },
+    ], { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
   }, [lead])
   return (
     <div ref={plate} class={`bow-plate${edge ? ' is-leader' : ''}${gold ? ' is-gold' : ''}`} style={{ left: `${x / 16}%`, '--id': color }}>
@@ -278,18 +249,166 @@ function Plate({ name, score, color, x, edge, lead, gold = false }: { name: stri
   )
 }
 
-function Bow({ player, color, reloading, won = false }: { player: BoardFrame['players'][number]; color: string; reloading: boolean; won?: boolean }) {
-  const shape = bowShape(player.origin, player.aim, 44, 36)
-  const dx = shape.head.x - shape.nock.x
-  const dy = shape.head.y - shape.nock.y
-  const k = SHAFT / Math.hypot(dx, dy)
-  return (
-    <g style={{ color }} class={won ? 'is-won' : undefined}>
-      <path d={shape.string} class="bow-gallery__string" />
-      <line x1={shape.nock.x} y1={shape.nock.y} x2={shape.nock.x + dx * k} y2={shape.nock.y + dy * k} class={`bow-gallery__nocked${reloading ? ' is-reloading' : ''}`} />
-      <path d={shape.body} class="bow-gallery__limbs" />
-    </g>
-  )
+type Palette = { panel: string; chalk: string; brassLit: string; colorOf: (css: string) => string }
+
+function makePalette(el: Element): Palette {
+  const style = getComputedStyle(el)
+  const cache = new Map<string, string>()
+  const colorOf = (css: string) => {
+    let resolved = cache.get(css)
+    if (resolved !== undefined) return resolved
+    const m = /^var\((--[\w-]+)\)$/.exec(css.trim())
+    resolved = m ? style.getPropertyValue(m[1]).trim() || '#fff' : css
+    cache.set(css, resolved)
+    return resolved
+  }
+  return {
+    panel: colorOf('var(--panel)'),
+    chalk: colorOf('var(--chalk)'),
+    brassLit: colorOf('var(--brass-lit)'),
+    colorOf,
+  }
+}
+
+function drawField(
+  ctx: CanvasRenderingContext2D,
+  palette: Palette,
+  board: BoardFrame | null,
+  kicks: Map<string, HitMoment>,
+  fresh: Set<string>,
+  wonIds: Set<string>,
+  colorOf: (playerId: string) => string,
+  out: boolean,
+  ended: boolean,
+  clock: number,
+  nowPerf: number,
+) {
+  ctx.clearRect(0, 0, FIELD_W, FIELD_H)
+  if (!board) return
+
+  ctx.save()
+  if (ended) ctx.globalAlpha = 0.5
+  for (const target of board.targets) {
+    let { x, y } = target.center
+    const r = target.radius
+    const kick = kicks.get(target.id)
+    if (kick && !kick.still) {
+      const p = (nowPerf - kick.born) / NUDGE_MS
+      if (p >= 0 && p < 1) {
+        const amp = 6 * Math.sin(p * Math.PI) * (1 - p)
+        x += Math.cos(kick.angle) * amp
+        y += Math.sin(kick.angle) * amp
+      }
+    }
+    ctx.beginPath()
+    ctx.arc(x, y, r + 5, 0, Math.PI * 2)
+    ctx.fillStyle = palette.panel
+    ctx.fill()
+
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.fillStyle = palette.chalk
+    ctx.fill()
+
+    ctx.beginPath()
+    ctx.arc(x, y, r * 0.62, 0, Math.PI * 2)
+    ctx.fillStyle = palette.panel
+    ctx.fill()
+    ctx.strokeStyle = palette.chalk
+    ctx.lineWidth = 2
+    ctx.stroke()
+
+    ctx.beginPath()
+    ctx.arc(x, y, r * 0.28, 0, Math.PI * 2)
+    ctx.fillStyle = palette.brassLit
+    ctx.fill()
+  }
+  ctx.restore()
+
+  if (!out) {
+    for (const player of board.players) {
+      const arc = player.arc
+      if (!arc?.length) continue
+      const n = arc.length
+      const strength = 0.3 + 0.7 * player.aim.tension
+      ctx.fillStyle = palette.colorOf(colorOf(player.id))
+      for (let i = 0; i < n; i++) {
+        const p = arc[i]
+        ctx.globalAlpha = strength * (1 - 0.8 * i / n)
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, 9 - 5 * i / n, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+    ctx.globalAlpha = 1
+  }
+
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  for (const player of board.players) {
+    const shape = bowShape(player.origin, player.aim, 44, 36)
+    const dx = shape.head.x - shape.nock.x
+    const dy = shape.head.y - shape.nock.y
+    const k = SHAFT / Math.hypot(dx, dy)
+    const alpha = out && !wonIds.has(player.id) ? 0.5 : 1
+    const reloading = !ended && player.reloadUntilMs > clock
+    const col = palette.colorOf(colorOf(player.id))
+
+    ctx.globalAlpha = alpha
+    ctx.strokeStyle = col
+    ctx.lineWidth = 3
+    ctx.beginPath()
+    ctx.moveTo(shape.tips[0].x, shape.tips[0].y)
+    ctx.lineTo(shape.nock.x, shape.nock.y)
+    ctx.lineTo(shape.tips[1].x, shape.tips[1].y)
+    ctx.stroke()
+
+    ctx.globalAlpha = alpha * (reloading ? 0.25 : 1)
+    ctx.strokeStyle = palette.chalk
+    ctx.lineWidth = 5
+    ctx.beginPath()
+    ctx.moveTo(shape.nock.x, shape.nock.y)
+    ctx.lineTo(shape.nock.x + dx * k, shape.nock.y + dy * k)
+    ctx.stroke()
+
+    ctx.globalAlpha = alpha
+    ctx.strokeStyle = col
+    ctx.lineWidth = 10
+    ctx.beginPath()
+    ctx.moveTo(shape.tips[0].x, shape.tips[0].y)
+    ctx.quadraticCurveTo(shape.pull.x, shape.pull.y, shape.tips[1].x, shape.tips[1].y)
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+
+  for (const arrow of board.arrows) {
+    if (ended && arrow.state !== 'lodged-target') continue
+    const { x, y } = arrow.position
+    const ux = Math.cos(arrow.angle)
+    const uy = Math.sin(arrow.angle)
+    ctx.save()
+    if (arrow.state !== 'flying' && !fresh.has(arrow.id)) ctx.globalAlpha = 0.4
+    if (arrow.tailKick) {
+      ctx.translate(x, y)
+      ctx.rotate(arrow.tailKick * 14 * Math.PI / 180)
+      ctx.translate(-x, -y)
+    }
+    ctx.strokeStyle = palette.colorOf(colorOf(arrow.playerId))
+    ctx.lineWidth = 8
+    ctx.beginPath()
+    ctx.moveTo(x - ux * SHAFT, y - uy * SHAFT)
+    ctx.lineTo(x, y)
+    ctx.stroke()
+
+    ctx.fillStyle = palette.chalk
+    ctx.beginPath()
+    ctx.moveTo(x + ux * 9, y + uy * 9)
+    ctx.lineTo(x - ux * 5 - uy * 7, y - uy * 5 + ux * 7)
+    ctx.lineTo(x - ux * 5 + uy * 7, y - uy * 5 - ux * 7)
+    ctx.closePath()
+    ctx.fill()
+    ctx.restore()
+  }
 }
 
 export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
@@ -304,6 +423,25 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
   const call = ended && !scoreless(state) ? bowCall(results, (id) => playerName(state, id)) : null
   const ending = useCall(!!call, call?.winners ?? [])
 
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const paletteRef = useRef<Palette | null>(null)
+  const [canvasSize, setCanvasSize] = useState({ w: FIELD_W, h: FIELD_H })
+
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const sync = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1)
+      const w = Math.max(1, Math.round((canvas.clientWidth || FIELD_W) * dpr))
+      const h = Math.max(1, Math.round((canvas.clientHeight || FIELD_H) * dpr))
+      setCanvasSize((prev) => prev.w === w && prev.h === h ? prev : { w, h })
+    }
+    sync()
+    const observer = new ResizeObserver(sync)
+    observer.observe(canvas)
+    return () => observer.disconnect()
+  }, [])
+
   const total = (id: string) => results.find((r) => r.playerId === id)?.points ?? 0
   const players = board?.players ?? []
   const plates = board
@@ -312,9 +450,23 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
   const hits = moments.filter(isHit)
   const kicks = new Map(hits.map((m) => [m.event.target, m]))
   const fresh = new Set(hits.map((m) => m.event.arrowId))
+  const wonIds = new Set(ending.gold)
   const clock = now()
   const out = ended || (session.phase === 'playing' && !!session.endsAt && clock >= session.endsAt)
   const pulse = lastSecond(session, now)
+
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    if (canvas.width !== canvasSize.w) canvas.width = canvasSize.w
+    if (canvas.height !== canvasSize.h) canvas.height = canvasSize.h
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    if (!paletteRef.current) paletteRef.current = makePalette(canvas)
+    ctx.setTransform(canvas.width / FIELD_W, 0, 0, canvas.height / FIELD_H, 0, 0)
+    drawField(ctx, paletteRef.current, board, kicks, fresh, wonIds, (id) => colorForPlayer(state, id), out, ended, clock, performance.now())
+  })
+
   return (
     <main class="bow-board">
       <header class="bow-board__header">
@@ -322,7 +474,7 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
         {ended ? <span class="match-clock is-last is-out" style={{ visibility: 'hidden' }} aria-hidden="true">0</span> : <MatchClock session={session} now={now} />}
       </header>
       <div class="bow-board__field">
-        <div class={`bow-gallery${out ? ' is-out' : ''}${ended ? ' is-ended' : ''}`} style={{ '--bow-moment': `${MOMENT_MS}ms` }}>
+        <div class={`bow-gallery${out ? ' is-out' : ''}${ended ? ' is-ended' : ''}`}>
           <svg viewBox="0 0 1600 1010" aria-label="Shared bow field">
             <defs>
               <linearGradient id="bow-gallery-glow" x1="0" y1="0" x2="0" y2="1">
@@ -340,8 +492,33 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
             <line x1="0" y1="900" x2="1600" y2="900" class="bow-gallery__rail" />
             <line x1="2" y1="2" x2="2" y2="900" class="bow-gallery__rail" />
             <line x1="1598" y1="2" x2="1598" y2="900" class="bow-gallery__rail" />
-            {board?.targets.map((target) => <Target key={target.id} target={target} kick={kicks.get(target.id)} color={kicks.has(target.id) ? colorForPlayer(state, kicks.get(target.id)!.event.playerId) : undefined} />)}
-            {!out && players.map((player) => player.arc && <Arc key={player.id} player={player} color={colorForPlayer(state, player.id)} />)}
+            {board?.targets.map((target) => (
+              <line key={target.id} x1={target.center.x} y1={2} x2={target.center.x} y2={target.center.y - target.radius - 5} class="bow-gallery__wire" />
+            ))}
+          </svg>
+          <div class="bow-gallery__halos" data-overlap>
+            {board?.targets.map((target) => {
+              const kick = kicks.get(target.id)
+              if (!kick) return null
+              const scale = kick.event.points === 30 ? 2.4 : 2.0
+              const d = (target.radius * scale * 2) / 16
+              return (
+                <div
+                  key={kick.id}
+                  class="bow-hit__halo"
+                  style={{ left: `${target.center.x / 16}%`, top: `${target.center.y / 10.1}%`, width: `${d}cqw`, height: `${d}cqw`, '--id': colorForPlayer(state, kick.event.playerId) }}
+                />
+              )
+            })}
+          </div>
+          <canvas ref={canvasRef} class="bow-gallery__canvas" data-overlap />
+          <svg class="bow-gallery__stage" viewBox="0 0 1600 1010" aria-hidden="true">
+            <MatchCount session={session} now={now} x={800} y={750} />
+            {out && !ended && <text x={800} y={712} class="match-count bow-gallery__call fx-pop">Time</text>}
+            {call && <Call stamp={call.stamp} name={call.name} />}
+            {ended && scoreless(state) && <text x={800} y={712} class="match-count bow-gallery__call fx-pop" data-handover-headline>No hits</text>}
+          </svg>
+          <div class="bow-gallery__over" data-overlap style={{ '--count': plates.length }}>
             {streaks.map((streak) => (
               <StreakLine
                 key={streak.id}
@@ -363,18 +540,6 @@ export function BowBoard({ state, frame, now, join }: MinigameBoardProps) {
                 />
               )
             })}
-            <g class={out ? 'bow-gallery__bows is-out' : 'bow-gallery__bows'}>
-              {players.map((player) => (
-                <Bow key={player.id} player={player} color={colorForPlayer(state, player.id)} reloading={!ended && player.reloadUntilMs > clock} won={ending.gold.includes(player.id)} />
-              ))}
-            </g>
-            {board?.arrows.map((arrow) => (!ended || arrow.state === 'lodged-target') && <Arrow key={arrow.id} arrow={arrow} color={colorForPlayer(state, arrow.playerId)} fresh={fresh.has(arrow.id)} />)}
-            <MatchCount session={session} now={now} x={800} y={750} />
-            {out && !ended && <text x={800} y={712} class="match-count bow-gallery__call fx-pop">Time</text>}
-            {call && <Call stamp={call.stamp} name={call.name} />}
-            {ended && scoreless(state) && <text x={800} y={712} class="match-count bow-gallery__call fx-pop" data-handover-headline>No hits</text>}
-          </svg>
-          <div class="bow-gallery__over" data-overlap style={{ '--count': plates.length }}>
             {plates.map((plate) => (
               <Plate
                 key={plate.id}

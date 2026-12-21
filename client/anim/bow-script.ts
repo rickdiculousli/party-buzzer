@@ -70,7 +70,7 @@ export const BOW_CLANK: BowScript = {
     { who: 0, at: 900, draw: 600, tension: 0.7, to: 0.4 },
     { who: 2, at: 900, draw: 600, tension: 0.7, to: -0.4 },
     { who: 1, at: 2200, draw: 500, tension: 0.8, to: off(CLANK_TARGETS[1], 0.2) },
-    { who: 1, at: 2600, draw: 300, tension: 0.8, to: off(CLANK_TARGETS[1], 0.2) },
+    { who: 1, at: 2700, draw: 300, tension: 0.8, to: off(CLANK_TARGETS[1], 0.2) },
   ],
 }
 

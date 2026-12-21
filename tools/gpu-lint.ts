@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const SKIP_STYLESHEETS = new Set(['bow-board.css', 'bow-phone.css', 'tank-board.css', 'tank-phone.css'])
+export const SKIP_STYLESHEETS = new Set(['tank-board.css', 'tank-phone.css'])
 
 const KEYFRAME_BAD = new Set([
   'box-shadow', 'text-shadow', 'filter', 'backdrop-filter',

@@ -27,6 +27,8 @@ const DEFAULT_SCENES: SceneSpec[] = [
   { id: 'ink-phone-turn', ms: 1000, maxLayouts: 6, maxPaints: 16 },
   { id: 'poker-flop', ms: 1200, maxLayouts: 6, maxPaints: 30 },
   { id: 'poker-phone-stress', ms: 1200, maxLayouts: 6, maxPaints: 22 },
+  { id: 'bow-volley', ms: 1200, maxLayouts: 14, maxPaints: 95 },
+  { id: 'bow-ending', ms: 1200, maxLayouts: 14, maxPaints: 70 },
   { id: 'host-desk', ms: 900, maxLayouts: 6, maxPaints: 14 },
 ]
 

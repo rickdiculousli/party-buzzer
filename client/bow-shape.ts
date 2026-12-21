@@ -2,7 +2,7 @@ import { BOW_TURN_DEG } from '../shared/bow.ts'
 
 type Point = { x: number; y: number }
 
-export type BowShape = { grip: Point; nock: Point; head: Point; tips: [Point, Point]; body: string; string: string }
+export type BowShape = { grip: Point; nock: Point; head: Point; pull: Point; tips: [Point, Point]; body: string; string: string }
 
 const at = (from: Point, along: Point, by: number): Point => ({ x: from.x + along.x * by, y: from.y + along.y * by })
 const xy = (p: Point) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`
@@ -22,6 +22,7 @@ export function bowShape(rest: Point, aim: { angle: number; tension: number }, s
     grip,
     nock,
     head: at(nock, up, draw + size * 0.67),
+    pull,
     tips,
     body: `M ${xy(tips[0])} Q ${xy(pull)} ${xy(tips[1])}`,
     string: `M ${xy(tips[0])} L ${xy(nock)} L ${xy(tips[1])}`,

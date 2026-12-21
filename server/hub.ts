@@ -23,7 +23,7 @@ import { scoresLeft } from '../shared/wall.ts'
 import { nextHue } from '../shared/hues.ts'
 import type { MinigameRuntime } from './minigames/runtime.ts'
 import type {
-  ClientMsg, DeskQuestion, DeskView, NightFact, PlayerId, Role, ServerMsg, State, ReadingUpdate, HostAction, ActionResult,
+  ClientMsg, DeskQuestion, DeskView, MinigameFrame, NightFact, PlayerId, Role, ServerMsg, State, ReadingUpdate, HostAction, ActionResult,
 } from '../shared/protocol.ts'
 
 export type Conn = {
@@ -96,6 +96,7 @@ export class Hub {
   private opening = false
   private nightDirty = false
   private ledgerSent = new WeakMap<Conn, { facts: NightFact[] | undefined; length: number | undefined }>()
+  private frameSent = new WeakMap<Conn, string>()
 
   constructor(state: State, opts: HubOpts = {}) {
     this.state = state
@@ -157,7 +158,7 @@ export class Hub {
         }
         if (this.minigame) {
           const frame = this.minigame.frameFor(msg.role, conn.playerId)
-          if (frame) conn.send({ t: 'minigameFrame', frame })
+          if (frame) this.sendMinigameFrame(conn, frame, false)
         }
         return
 
@@ -819,8 +820,18 @@ export class Hub {
     for (const conn of this.conns) {
       if (!conn.role) continue
       const frame = this.minigame.frameFor(conn.role, conn.playerId)
-      if (frame) conn.send({ t: 'minigameFrame', frame })
+      if (frame) this.sendMinigameFrame(conn, frame, true)
     }
+  }
+
+  private sendMinigameFrame(conn: Conn, frame: MinigameFrame, dedup: boolean): void {
+    if (conn.role !== 'board') {
+      const { tick: _t, serverTime: _s, ...body } = frame
+      const key = JSON.stringify(body)
+      if (dedup && this.frameSent.get(conn) === key) return
+      this.frameSent.set(conn, key)
+    }
+    conn.send({ t: 'minigameFrame', frame })
   }
 
   acknowledgeMinigame(playerId: PlayerId, ack: import('../shared/protocol.ts').MinigameInputAck): void {

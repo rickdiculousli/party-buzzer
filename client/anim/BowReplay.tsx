@@ -24,7 +24,7 @@ function room(n: number): State {
 }
 
 function session(round: number, n: number, t0: number, endsIn: number): Session {
-  return { id: 'bow', matchId: `replay-${round}`, phase: 'playing', options: { durationSec: endsIn / 1000, seed: 1, reloadMs: 100 }, participants: archers(n), startsAt: t0, endsAt: t0 + endsIn }
+  return { id: 'bow', matchId: `replay-${round}`, phase: 'playing', options: { durationSec: endsIn / 1000, seed: 1, reloadMs: 450 }, participants: archers(n), startsAt: t0, endsAt: t0 + endsIn }
 }
 
 type Project = (world: BowWorld, matchId: string, clock: (ms: number) => number) => MinigameFrame

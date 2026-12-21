@@ -1319,3 +1319,49 @@ test('undo after a removal brings back the player, the score and a lamp that mat
   assert.deepEqual(lamps, { Ada: false, Bea: true })
   assert.equal(state.scores[bea.playerId!], 300)
 })
+
+test('broadcastMinigame deduplicates unchanged host and phone frames while board frames still stream', () => {
+  let now = 1_000
+  const state = newState()
+  const hub = new Hub(state)
+  const runtime = new MinigameRuntime(state, {
+    now: () => now,
+    onState: (cause) => hub.minigameChanged(cause),
+    onFrame: () => hub.broadcastMinigame(),
+    onAck: (playerId, ack) => hub.acknowledgeMinigame(playerId, ack),
+    onComplete: (matchId, results) => hub.completeMinigame(matchId, results),
+  })
+  hub.setMinigameRuntime(runtime)
+  const { wire, open } = wired(hub)
+  const host = open('host')
+  const board = open('board')
+  const ada = open('ada')
+  const bo = open('bo')
+  hub.handle(host, { t: 'hello', role: 'host' })
+  hub.handle(board, { t: 'hello', role: 'board' })
+  joinAs(hub, ada, 'Ada')
+  joinAs(hub, bo, 'Bo')
+
+  hub.handle(host, { t: 'host', action: { a: 'prepareMinigame', id: 'bow', options: { durationSec: 10, seed: 7 } } })
+  hub.handle(host, { t: 'host', action: { a: 'startMinigame' } })
+  now = state.minigame!.startsAt!
+  runtime.pump()
+  const framesOf = (name: string) => wire[name].filter((m) => m.t === 'minigameFrame').length
+  const b0 = framesOf('board')
+  const h0 = framesOf('host')
+  const a0 = framesOf('ada')
+  const bo0 = framesOf('bo')
+  for (let i = 0; i < 10; i++) { now += 16; runtime.pump() }
+  assert.equal(framesOf('board'), b0 + 10)
+  assert.equal(framesOf('host'), h0)
+  assert.equal(framesOf('ada'), a0)
+  assert.equal(framesOf('bo'), bo0)
+
+  runtime.input(ada.playerId!, { t: 'minigameInput', matchId: state.minigame!.matchId, seq: 1, input: { kind: 'release', at: now } })
+  now += 17
+  runtime.pump()
+  assert.equal(framesOf('host'), h0 + 1)
+  assert.equal(framesOf('ada'), a0 + 1)
+  assert.equal(framesOf('bo'), bo0)
+  runtime.stop()
+})
