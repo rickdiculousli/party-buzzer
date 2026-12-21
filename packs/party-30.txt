@@ -1,0 +1,148 @@
+V: 100
+What fruit is famously said to keep the doctor away if you eat one a day?
+A: Apple | apples
+
+V: 100
+C: Batman | Superman | Spider-Man | Iron Man
+Which superhero is known as the "Friendly Neighborhood" hero of New York City?
+A: Spider-Man
+
+V: 100
+K: reveal
+I: images/banana.jpg
+What is this?
+A: Banana
+
+V: 100
+What black-and-white striped African animal is closely related to horses?
+A: Zebra | zebras
+
+V: 100
+C: Rook | Bishop | Knight | Queen
+In chess, which piece is the only one that can jump over other pieces?
+A: Knight
+
+V: 200
+What iconic 1994 Disney animated movie opens with the song "Circle of Life"?
+A: The Lion King | Lion King
+
+V: 200
+K: reveal
+I: images/guitar.jpg
+What is this?
+A: Guitar | acoustic guitar
+
+V: 200
+C: Vitamin A | Vitamin B12 | Vitamin C | Vitamin D
+Which vitamin do humans mainly get from sunlight on their skin?
+A: Vitamin D
+
+V: 200
+In "Harry Potter", what is the name of the magical school Harry attends?
+R: [quick, dry] Hogwarts. Still waiting on your letter, huh?
+A: Hogwarts
+
+V: 200
+What is the main ingredient in traditional guacamole?
+A: Avocado | avocados
+
+V: 200
+C: Venus | Mercury | Mars | Earth
+Which planet is closest to the Sun?
+A: Mercury
+
+V: 300
+K: reveal
+I: images/flamingo.jpg
+What is this?
+A: Flamingo
+
+V: 300
+Which country is home to the ancient Incan citadel of Machu Picchu?
+A: Peru
+
+V: 300
+C: AB positive | O positive | O negative | A negative
+Which blood type is known as the universal red-blood-cell donor?
+A: O negative
+
+V: 300
+Its name comes from the Japanese words for "empty" and "orchestra." / Name this bar pastime where brave singers read lyrics off a screen over instrumental backing tracks.
+R: [snickers] Karaoke. [deadpan, quick] Please do not sing right now.
+A: Karaoke
+
+V: 300
+C: Claude Monet | Vincent van Gogh | Pablo Picasso | Salvador Dali
+Which artist painted "The Starry Night" in 1889?
+A: Vincent van Gogh
+
+V: 300
+In Greek mythology, what winged horse sprang from the blood of Medusa?
+A: Pegasus
+
+V: 400
+K: reveal
+I: images/typewriter.jpg
+What is this?
+A: Typewriter
+
+V: 400
+C: Russia | Indonesia | Australia | Canada
+Which country has the longest coastline in the world?
+A: Canada
+
+V: 400
+Originally sold in 1955 as a wallpaper cleaner to scrub soot off walls, it was later rebranded as a children's toy. / Name this colorful, salty-smelling modeling compound sold in yellow tubs.
+S: Originally sold in 1955 as a wallpaper cleaner to scrub soot off walls, it was later rebranded as a children's toy. Name this colorful, salty-smelling modeling compound sold in yellow tubs. [quick, dry aside] And somehow every kid on Earth still took a bite.
+A: Play-Doh | Playdoh | Play dough
+
+V: 400
+What is the name of the tiny plastic or metal tip at the end of a shoelace?
+R: [mock amazed, quick] Aglet! Look who watched Phineas and Ferb instead of studying.
+A: Aglet | aglets
+
+V: 400
+C: Colombia | Vietnam | Ethiopia | Brazil
+Which country is the world's largest producer of coffee beans?
+A: Brazil
+
+V: 500
+K: reveal
+I: images/accordion.jpg
+What is this?
+A: Accordion
+
+V: 500
+Opened in 1897, the Tremont Street line made which U.S. city home to America's first subway system?
+A: Boston
+
+V: 500
+C: Pac-Man | Tetris | Pong | Space Invaders
+What was the first video game ever played in outer space, taken aboard the Mir space station in 1993?
+A: Tetris
+
+V: 500
+What is the dot over a lowercase letter "i" or "j" called?
+R: [snickering] Tittle. [mock serious] Yep, the tiny little thing sitting right on top. [stifling a laugh] Look, I didn't name it.
+A: Tittle | tittles
+
+V: 500
+Born in 1815 as the only legitimate child of the poet Lord Byron, she wrote what is widely considered the first published computer algorithm for Charles Babbage's Analytical Engine. / Name this 19th-century English mathematician.
+A: Ada Lovelace | Lovelace
+
+V: 600
+C: Russia | United States | France | United Kingdom
+Which country spans the most time zones when you include its overseas territories?
+A: France
+
+V: 600
+Located in the South Pacific more than 1,600 miles from the nearest land, its closest human neighbors are often astronauts aboard the International Space Station. / Named after a Jules Verne submarine captain, what is this oceanic pole of inaccessibility called?
+S: Located in the South Pacific more than 1,600 miles from the nearest land, its closest human neighbors are often astronauts aboard the International Space Station. Named after a Jules Verne submarine captain, what is this oceanic pole of inaccessibility called? [low, dry aside] Honestly? Sounds peaceful.
+A: Point Nemo | Nemo
+
+V: 600
+K: reveal
+I: images/metronome.jpg
+What is this?
+R: [clapping] [quick, sarcastic] Metronome! Six hundred points on the buzzer. Take a bow.
+A: Metronome

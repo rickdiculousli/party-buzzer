@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join as pathJoin } from 'node:path'
 import { join } from './align.ts'
-import { folds, synthesize, timedFor, type Timed } from './eleven.ts'
+import { folds, shrinkRatio, synthesize, timedFor, type Timed } from './eleven.ts'
 
 function timed(text: string): Timed {
   return { text, startMs: [...text].map((_, i) => i * 10), endMs: [...text].map((_, i) => i * 10 + 10) }
@@ -55,4 +55,11 @@ test('a stretched or stressed word still matches the plain word it performs', ()
   const script = 'Known as the REEED Priiiest, for *thirty* years.'
   const f = folds(join(['Known as the', 'Red Priest, for thirty years.']), timed(script))
   assert.equal(f[1].ms, script.indexOf('REEED') * 10)
+})
+
+test('shrinkRatio bounds local atempo tightening to borderline over-limit takes', () => {
+  assert.equal(shrinkRatio(2750), undefined)
+  assert.ok(Math.abs((shrinkRatio(2915) ?? 0) - 1.1) < 0.001)
+  assert.equal(shrinkRatio(3250), 1.2)
+  assert.equal(shrinkRatio(3400), undefined)
 })

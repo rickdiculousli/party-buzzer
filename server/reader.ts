@@ -1,7 +1,7 @@
 import { join as joinFragments, type Fold, type Joined } from './align.ts'
 import type { Hub, Conn } from './hub.ts'
 import { loadPack } from './packs.ts'
-import { render as realRender, play as realPlay, type Clip, type Playback, type Speech } from './speech.ts'
+import { render as realRender, play as realPlay, prepare as realPrepare, type Clip, type Playback, type Prepared, type Speech } from './speech.ts'
 import type { Question } from '../shared/pack.ts'
 import type { DeskQuestion, State } from '../shared/protocol.ts'
 import { allPicked, optionsText } from '../shared/choice.ts'
@@ -41,6 +41,12 @@ export function nextCueFor(kind: Question['kind'], base?: string): string | unde
   return label ? `${base} ${label}.` : base
 }
 
+export const WRONG_QUIP_MAX_MS = 2750
+
+export const CUTOFF_MAX_MS = 950
+
+export const CUTOFF_CHANCE = 0.2
+
 export class Reader {
   private hub: Hub
   private opts: ReaderOpts
@@ -50,6 +56,7 @@ export class Reader {
   private peeked = new Map<string, Question[]>()
   private pos = new Map<string, number>()
   private clips = new Map<string, string>()
+  private durations = new Map<string, number>()
   private aligned = new Map<string, { clip: Clip; folds: Fold[] }>()
   private ready = new Map<string, Promise<void>>()
   private resolvers = new Map<string, () => void>()
@@ -63,6 +70,8 @@ export class Reader {
   private closeNow = false
   private playback: Playback | undefined
   private quipback: Playback | undefined
+  private cutback: Playback | undefined
+  private warmCutoffs = new Map<string, Prepared>()
   private voiceEpoch = 0
   private picker = new Picker()
   private loop: Promise<void> = Promise.resolve()
@@ -74,12 +83,21 @@ export class Reader {
   constructor(hub: Hub, opts: ReaderOpts) {
     this.hub = hub
     this.opts = opts
-    this.speech = opts.speech ?? { render: realRender, play: realPlay }
+    this.speech = opts.speech ?? { render: realRender, play: realPlay, prepare: realPrepare }
     this.conn = { id: 'reader', role: 'host', send: () => {} }
   }
 
   onStateChange(state: State): void {
-    if (state.round.phase !== 'ARMED') this.playback?.stop()
+    if (state.round.phase !== 'ARMED') {
+      const cut = !!this.playback
+      this.playback?.stop()
+      if (state.round.phase === 'COLLECTING' && cut) {
+        this.cutoff()
+      } else if (state.round.phase !== 'COLLECTING') {
+        this.cutback?.stop()
+        this.cutback = undefined
+      }
+    }
     for (const w of [...this.waiters]) w()
   }
 
@@ -159,14 +177,15 @@ export class Reader {
     if (!this.pack) this.pack = name
 
     const texts = [...new Set(questions.flatMap((q) => this.textsFor(q)))]
-    for (const text of [...texts, ...this.cueTexts(questions), ...this.poolTexts()]) {
+    const cutoffs = this.cutoffTexts()
+    for (const text of [...cutoffs, ...texts, ...this.cueTexts(questions), ...this.poolTexts()]) {
       if (this.ready.has(text)) continue
       this.ready.set(text, new Promise<void>((r) => this.resolvers.set(text, r)))
       this.queue.push(text)
       this.renderTotal += 1
     }
     this.pump()
-    await this.ready.get(texts[0])
+    await Promise.all([this.ready.get(texts[0]), ...cutoffs.map((t) => this.ready.get(t))])
     sig?.throwIfAborted()
   }
 
@@ -190,6 +209,8 @@ export class Reader {
       try {
         const clip = await this.speech.render(this.opts.cacheDir, text, this.opts.voice)
         this.clips.set(text, clip.path)
+        this.durations.set(text, clip.durationMs)
+        if (this.isCutoff(text) && clip.durationMs <= CUTOFF_MAX_MS) this.warmCutoff(clip.path)
         if (this.opts.align) {
           const j = joinFragments(this.fragmentsFor(text))
           const folds = await this.opts.align(j, clip).catch((e) => {
@@ -241,6 +262,43 @@ export class Reader {
     return [q?.pools, q?.plain].flatMap((p) => Object.values(p ?? {})).flat().map((l) => l.text)
   }
 
+  private cutoffTexts(): string[] {
+    return this.opts.perform ? (this.opts.quips?.pools.cutoff ?? []).map((l) => l.text) : []
+  }
+
+  private isCutoff(text: string): boolean {
+    return this.opts.perform ? (this.opts.quips?.pools.cutoff ?? []).some((l) => l.text === text) : false
+  }
+
+  private warmCutoff(path: string): void {
+    if (!this.speech.prepare || this.warmCutoffs.has(path)) return
+    this.warmCutoffs.set(path, this.speech.prepare(path))
+  }
+
+  private disposeWarmCutoffs(): void {
+    for (const p of this.warmCutoffs.values()) p.dispose()
+    this.warmCutoffs.clear()
+  }
+
+  private cutoff(): void {
+    if (!this.opts.perform) return
+    const pool = this.opts.quips?.pools.cutoff ?? []
+    const eligible = pool.filter((l) => (this.durations.get(l.text) ?? 0) <= CUTOFF_MAX_MS)
+    const line = this.picker.pick('cutoff', eligible, [], CUTOFF_CHANCE)
+    if (!line) return
+    const path = this.clips.get(line.text)
+    if (!path) return
+    this.cutback?.stop()
+    const warm = this.warmCutoffs.get(path)
+    if (warm) this.warmCutoffs.delete(path)
+    const pb = warm ? warm.fire() : this.speech.play(path)
+    this.cutback = pb
+    void pb.done.finally(() => {
+      if (this.cutback === pb) this.cutback = undefined
+      if (this.running) this.warmCutoff(path)
+    })
+  }
+
   private async quip(v: Verdict, q?: Question): Promise<void> {
     if (!this.opts.perform) return
     let path: string | undefined
@@ -248,7 +306,11 @@ export class Reader {
       path = this.clips.get(q.reaction)
     } else {
       const quips = this.opts.quips
-      const line = this.picker.pick(v, quips?.pools[v] ?? [], quips?.plain?.[v])
+      const pool = quips?.pools[v] ?? []
+      const eligible = v === 'wrong'
+        ? pool.filter((l) => (this.durations.get(l.text) ?? 0) <= WRONG_QUIP_MAX_MS)
+        : pool
+      const line = this.picker.pick(v, eligible, quips?.plain?.[v])
       if (!line) return
       path = this.clips.get(line.text)
     }
@@ -326,6 +388,12 @@ export class Reader {
   private begin(): void {
     this.voiceEpoch += 1
     this.quipback?.stop()
+    this.cutback?.stop()
+    this.cutback = undefined
+    for (const text of this.cutoffTexts()) {
+      const path = this.clips.get(text)
+      if (path && (this.durations.get(text) ?? 0) <= CUTOFF_MAX_MS) this.warmCutoff(path)
+    }
     this.running = true
     this.played = false
     this.paused = false
@@ -342,6 +410,8 @@ export class Reader {
     this.voiceEpoch += 1
     this.playback?.stop()
     this.quipback?.stop()
+    this.cutback?.stop()
+    this.cutback = undefined
     this.publish({})
   }
 
@@ -362,7 +432,10 @@ export class Reader {
     this.paused = false
     this.playback?.stop()
     this.quipback?.stop()
+    this.cutback?.stop()
+    this.disposeWarmCutoffs()
     this.playback = undefined
+    this.cutback = undefined
     this.opts.judge?.unprime()
     this.hub.send(this.conn, { t: 'act', act: 'reading', data: undefined })
     this.wake()

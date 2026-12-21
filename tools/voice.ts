@@ -2,10 +2,10 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Hub } from '../server/hub.ts'
 import { newState } from '../server/state.ts'
-import { NEXT_CUE, Reader } from '../server/reader.ts'
+import { CUTOFF_MAX_MS, NEXT_CUE, Reader, WRONG_QUIP_MAX_MS } from '../server/reader.ts'
 import { parsePools } from '../server/quips.ts'
 import { loadPack } from '../server/packs.ts'
-import { HOUSE_VOICE, synthesize, takePath, timedFor } from '../server/eleven.ts'
+import { HOUSE_VOICE, clipDurationMs, shrinkTake, synthesize, takePath, timedFor } from '../server/eleven.ts'
 import { play } from '../server/speech.ts'
 
 const args = process.argv.slice(2)
@@ -41,6 +41,16 @@ const cached = (t: string) => existsSync(takePath(cacheDir, t, voice))
 const fresh = texts.filter((t) => !cached(t))
 const chars = fresh.reduce((n, t) => n + t.length, 0)
 
+const poolLines = new Set([...Object.values(quips.pools), ...Object.values(quips.plain)].flat().map((l) => l.text))
+const wrongPool = new Set(quips.pools.wrong.map((l) => l.text))
+const cutoffPool = new Set((quips.pools.cutoff ?? []).map((l) => l.text))
+const WRONG_TARGET_MS = 2650
+const CUTOFF_TARGET_MS = 880
+const capFor = (t: string) =>
+  wrongPool.has(t) ? { max: WRONG_QUIP_MAX_MS, target: WRONG_TARGET_MS }
+  : cutoffPool.has(t) ? { max: CUTOFF_MAX_MS, target: CUTOFF_TARGET_MS }
+  : undefined
+
 if (fresh.length && go) {
   if (!key) {
     console.error('ELEVENLABS_API_KEY is not set (cd into the repo so direnv loads it)')
@@ -53,15 +63,39 @@ if (fresh.length && go) {
   process.stdout.write('\n')
 }
 
-const poolLines = new Set([...Object.values(quips.pools), ...Object.values(quips.plain)].flat().map((l) => l.text))
+if (go) {
+  for (const t of texts) {
+    const cap = capFor(t)
+    if (!cap) continue
+    const path = takePath(cacheDir, t, voice)
+    if (!existsSync(path)) continue
+    const ms = await clipDurationMs(path)
+    const isCutoff = cutoffPool.has(t)
+    const maxBefore = isCutoff ? 1600 : cap.max * 1.2
+    if (!isCutoff && (ms <= cap.max || ms > maxBefore)) continue
+    if (isCutoff && ms > maxBefore) continue
+    try {
+      const clip = await shrinkTake(path, isCutoff ? Math.min(ms, cap.target) : cap.target)
+      if (clip.durationMs < ms) {
+        console.log(`tightened (${(ms / 1000).toFixed(2)}s -> ${(clip.durationMs / 1000).toFixed(2)}s)  ${short(t)}`)
+      }
+    } catch (e) {
+      console.error(`tighten failed: ${short(t)}\n  ${e}`)
+    }
+  }
+}
+
 const toPlay: string[] = []
 const s = (ms: number) => `${(ms / 1000).toFixed(1)}s`.padStart(6)
 
 for (const t of texts) {
   const path = takePath(cacheDir, t, voice)
   const timed = existsSync(path) ? timedFor(path) : undefined
+  const cap = capFor(t)
+  const ms = timed && cap ? await clipDurationMs(path) : (timed?.endMs.at(-1) ?? 0)
   const kind = poolLines.has(t) ? 'pool' : t.includes('[') ? 'line' : 'read'
-  console.log(`${timed ? s(timed.endMs.at(-1) ?? 0) : '   new'}  ${kind}  ${short(t)}`)
+  const over = timed && cap && ms > cap.max ? ` [over ${(cap.max / 1000).toFixed(2)}s]` : ''
+  console.log(`${timed ? s(ms) : '   new'}  ${kind}  ${short(t)}${over}`)
   if (timed && kind !== 'read') toPlay.push(t)
 }
 

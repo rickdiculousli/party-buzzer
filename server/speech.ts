@@ -9,9 +9,14 @@ export type Playback = {
   started: Promise<void>
   stop(): void
 }
+export type Prepared = {
+  fire(): Playback
+  dispose(): void
+}
 export type Speech = {
   render(cacheDir: string, text: string, voice?: string): Promise<Clip>
   play(path: string, fromMs?: number): Playback
+  prepare?(path: string): Prepared
   cached?(cacheDir: string, text: string): boolean
 }
 
@@ -78,6 +83,76 @@ export function playerBinary(): Promise<string | null> {
     })()
   }
   return player
+}
+
+export function prepare(path: string): Prepared {
+  let child: ReturnType<typeof spawn> | undefined
+  let ready = false
+  let wantFire = false
+  let disposed = false
+  let began = () => {}
+  let ended = () => {}
+  const started = new Promise<void>((r) => { began = r })
+  const done = new Promise<void>((r) => { ended = r })
+
+  const trigger = () => {
+    if (!child || disposed) return
+    try {
+      child.stdin?.write('\n')
+      child.stdin?.end()
+    } catch {
+      began()
+      ended()
+    }
+  }
+
+  void playerBinary().then((bin) => {
+    if (disposed || !bin) {
+      if (wantFire && !disposed) {
+        const fb = play(path)
+        void fb.started.then(began)
+        void fb.done.then(ended)
+      } else {
+        began()
+        ended()
+      }
+      return
+    }
+    const p = spawn(bin, ['--standby', path])
+    child = p
+    let buf = ''
+    p.stdout?.setEncoding('utf8')
+    p.stdout?.on('data', (d: string) => {
+      buf += d
+      if (!ready && buf.includes('ready\n')) {
+        ready = true
+        if (wantFire) trigger()
+      }
+      if (buf.includes('playing\n')) began()
+    })
+    p.on('close', () => { began(); ended() })
+    p.on('error', () => { began(); ended() })
+  })
+
+  const stop = () => {
+    disposed = true
+    began()
+    ended()
+    try {
+      child?.kill('SIGKILL')
+    } catch {
+    }
+  }
+
+  return {
+    fire: () => {
+      if (disposed) return { done: Promise.resolve(), started: Promise.resolve(), stop: () => {} }
+      wantFire = true
+      if (ready) trigger()
+      return { done, started, stop }
+    },
+    dispose: stop,
+  }
 }
 
 export function play(path: string, fromMs = 0): Playback {

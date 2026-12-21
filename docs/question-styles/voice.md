@@ -9,9 +9,33 @@ How to write for the paid voice (ElevenLabs v4). This applies only when
 
 The question is read straight. The personality comes from an occasional side
 quip, delivered with a different emotion and pace. Put quips on some questions,
-not every one. The quips are crass, rough and sarcastic, and only rarely
-sincere. If every question gets a performance, the room finds it annoying by
-the third one.
+not every one (~20–30% of a pack). If every question gets a performance, the
+room finds it annoying by the third one.
+
+### Humor SOP & limits
+
+- **Keep the game-show frame:** Sound like a sharp, cheeky pub-quiz or Jackbox
+  host busting friends' chops with a grin — never genuinely angry, disgusted,
+  bitter, or lecturing a player. Even on a groan or roast, the energy is
+  playful and amused.
+- **In bounds:**
+  - Crassness, cheeky innuendo, and immature-brain laughs — commit to the bit
+    instead of hedging or scolding the room.
+  - Casual profanity as comedy punctuation (`shit`, `ass`, `damn`,
+    `fuck outta here`) when light and playful, not aggressive.
+  - Dramatic Gen-Z / self-deprecating hyperbole (`"kill me"`, `"shoot my ass"`,
+    `"blink if you're alive"`), delivered mock-dramatically or deadpan.
+  - Playful roasting of the guess, group silence, nerd energy, or obvious
+    answers; rare sincerity (`★`, ~1 in 8) so genuine praise stands out.
+- **Out of bounds:**
+  - Genuine hostility, real frustration, or scolding delivery (`[disgusted]`,
+    angry `[frustrated]`).
+  - Slurs or punching down on identity or protected groups.
+  - Try-hard or dated meme-speak that sounds robotic read aloud.
+- **Don't repeat what the board already shows:** On `R:` lines, skip
+  `"Correct."` — the board already flashes green, chimes, and prints the
+  answer. Go straight from the answer (or straight into the punchline) into
+  the bit.
 
 ## The three places a quip goes
 
@@ -23,12 +47,16 @@ the third one.
 - **`R:`, on a right answer.** A quip about this particular answer. It plays
   every time the question is answered right, so write one only where it is
   worth hearing.
-- **Verdict pools.** `packs/quips/pools.txt` holds generic `# correct`,
-  `# wrong` and `# nobody` lines. About one verdict in two gets a quip, never
-  the same line twice running; the rest get a plain line from `# plain correct`,
-  `# plain wrong` or `# plain nobody`, taken in rotation. A line marked `★` is
-  sincere and plays a quarter as often. Each line renders as its own take, so
-  editing a line re-renders only that line.
+- **Verdict & cutoff pools.** `packs/quips/pools.txt` holds generic `# correct`,
+  `# wrong`, `# nobody` and `# cutoff` lines. About one verdict in two gets a
+  quip, never the same line twice running; the rest get a plain line from
+  `# plain correct`, `# plain wrong` or `# plain nobody`, taken in rotation.
+  A line marked `★` is sincere and plays a quarter as often. `# cutoff` holds
+  short clipped interjections (`[quick, clipped] Ope.`) fired on about one in
+  five (20%) mid-read buzz cutoffs during the 1 s collection window, capped at
+  0.95 s (`CUTOFF_MAX_MS`) and cut off at `LOCKED` so the host never talks over
+  the player's microphone. Each line renders as its own take, so editing a line
+  re-renders only that line.
 
 ## What works in v4
 
@@ -66,13 +94,22 @@ voice.
 - **Accents come from wording:** dialect spelling (`Sit yo ass down`) gives a
   light accent on its own. An accent tag such as `[strong AAVE accent]` takes
   over the whole mood, which here came out excitable, so leave it out.
+- **Keep non-verbal openers sparse:** don't stack standalone `[groans]` or
+  `[sighs]` across many pool lines — they eat ~0.7 s up front and feel
+  repetitive back to back. Bake playful exasperation into the first word with
+  a delivery tag and stretched vowel instead (`[amused, quick] Ohhh, come on!`,
+  `[incredulous, playful] Brooo, really?`).
 - **Keep a tag simple before a one-word closer:** `[clears throat, straight
   face] no.` said "no" twice; `[clears throat] no.` said it once.
 
 A new mood tag on every clause still makes the read disjointed.
 
 **Pace:** a quip has to land fast. A pool quip should run 2–3 seconds, and 3 is
-already a little slow. A question's own `R:` line can run longer when the bit
+already a little slow. Wrong quips (`# wrong`) are capped at 2.75 seconds so
+they never stretch rebound pacing; `Reader` skips any wrong quip rendered over
+that limit (`WRONG_QUIP_MAX_MS`), `npm run voice` flags them, and `--go`
+automatically tightens borderline takes (2.75–3.30 s) in place with
+`ffmpeg atempo` (up to 1.2×, since `eleven_v4` ignores `voice_settings.speed`). A question's own `R:` line can run longer when the bit
 earns it (Titanic's sung line runs about 7). Anything else at 6–8 seconds
 drags. Put a speed word in the tag that fits the joke
 (`[quick, dry aside]`, `[rapid, smug]`, `[fast, gossipy whisper]`). Keep

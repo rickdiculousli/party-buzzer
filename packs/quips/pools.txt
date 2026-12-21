@@ -57,11 +57,8 @@
 # wrong
 [sarcastic, quick] Bold. Wrong, but bold.
 [mocking, sweet] Oh, sweetie. No.
-[stifling a laugh] No. [composing himself, deadpan] Sit yo ass down.
 [trying not to laugh] That's... [clears throat] no.
 [snickers] Okay. [deadpan, quick] Absolutely not.
-[laughs harder] Confidently wrong. Love that for you.
-[strained groan] Jesus. What? Why?
 [scoffs] Fuck outta here.
 [blowing raspberry long] Nah.
 [mocking] Bzzzt. Nope.
@@ -69,7 +66,6 @@
 [quick, disgusted] Ew. No.
 [mock sympathy] Aww. Cute guess.
 [childish mocking] Oooh, pee pee poo poo.
-★ [sighs, sympathetic] Ugh, so close. Damn.
 [deadpan] Nope. Not even close.
 [laughs] No. God, no.
 [mock sympathy] Bless your heart.
@@ -92,17 +88,24 @@
 [game show host] Ohhh, so sorry!
 [deadpan] Respectfully? No.
 [scoffs] Pfft. No.
-[mock disappointment] Expected nothing. Still disappointed.
 [quick] Nope. Nope. Nope.
 [sarcastic] Swing big, miss big.
 [groans] Come on duude.
 [mocking, singing] Wrooong.
 [deadpan] That's a bold no.
-[stifling a laugh] No. [clears throat] Next.
 [flat] You tried. Barely.
 [mock concerned] Are you okay?
 [quick] Lol. No.
 [deadpan] Delete that answer.
+[playful groan] Come on, man!
+[amused, quick] Ohhh, come on!
+[mock exasperated, quick] Really? That's your guess?
+[teasing, quick] C'mooon, you knew that one!
+[incredulous, playful] Brooo, really?
+[teasing, warm] Awww, you almost had it!
+[mock exasperated] What was that?!
+[amused, quick] Nooo, not that one!
+[game show host, wry] Ohhh, tough break!
 ★ [gently] Good try. Close one.
 ★ [sympathetic] Ah, almost.
 
@@ -178,3 +181,6 @@ Nobody?
 Time's up.
 No takers.
 Moving on.
+
+# cutoff
+[quick, clipped] Ope.

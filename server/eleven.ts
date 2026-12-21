@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { candidates, norm, type Fold, type Joined } from './align.ts'
 import { run, parseDuration, type Clip } from './speech.ts'
@@ -19,6 +19,58 @@ export function timedFor(clipPath: string): Timed | undefined {
   const p = clipPath.replace(/\.mp3$/, '.json')
   if (p === clipPath || !existsSync(p)) return undefined
   return JSON.parse(readFileSync(p, 'utf8'))
+}
+
+export function shrinkRatio(durationMs: number, maxMs = 2750, targetMs = 2650, maxRatio = 1.2): number | undefined {
+  if (durationMs <= maxMs || durationMs > maxMs * maxRatio) return undefined
+  return Math.min(maxRatio, durationMs / targetMs)
+}
+
+export async function clipDurationMs(path: string): Promise<number> {
+  const { stdout } = await run('afinfo', [path])
+  return parseDuration(stdout)
+}
+
+export async function shrinkTake(path: string, targetMs: number, maxRatio = 1.2): Promise<Clip> {
+  const before = await clipDurationMs(path)
+  if (!before || before <= targetMs) return { path, durationMs: before }
+  const trimmed = `${path}.${randomUUID()}.trim.mp3`
+  const trimRes = await run('ffmpeg', [
+    '-y', '-loglevel', 'error', '-i', path,
+    '-af', 'silenceremove=start_periods=1:start_threshold=-40dB,areverse,silenceremove=start_periods=1:start_threshold=-40dB,areverse',
+    '-c:a', 'libmp3lame', '-b:a', '128k',
+    trimmed,
+  ])
+  const src = trimRes.ok ? trimmed : path
+  const afterTrim = trimRes.ok ? await clipDurationMs(trimmed) : before
+  if (trimRes.ok && afterTrim > 0 && afterTrim <= targetMs) {
+    renameSync(trimmed, path)
+    return { path, durationMs: afterTrim }
+  }
+  const base = afterTrim > 0 ? afterTrim : before
+  const ratio = Math.min(maxRatio, base / targetMs)
+  const tmp = `${path}.${randomUUID()}.mp3`
+  const { ok, stderr } = await run('ffmpeg', [
+    '-y', '-loglevel', 'error', '-i', src,
+    '-filter:a', `atempo=${ratio.toFixed(4)}`,
+    '-c:a', 'libmp3lame', '-b:a', '128k',
+    tmp,
+  ])
+  if (trimRes.ok) rmSync(trimmed, { force: true })
+  if (!ok) {
+    rmSync(tmp, { force: true })
+    throw new Error(`ffmpeg atempo failed: ${stderr.trim()}`)
+  }
+  renameSync(tmp, path)
+  const timed = timedFor(path)
+  if (timed) {
+    const scale = (ms: number) => Math.round(ms / ratio)
+    writeFileSync(
+      path.replace(/\.mp3$/, '.json'),
+      JSON.stringify({ text: timed.text, startMs: timed.startMs.map(scale), endMs: timed.endMs.map(scale) }),
+    )
+  }
+  return { path, durationMs: await clipDurationMs(path) }
 }
 
 export async function synthesize(
@@ -53,8 +105,7 @@ export async function synthesize(
     writeFileSync(tmp, Buffer.from(body.audio_base64, 'base64'))
     renameSync(tmp, path)
   }
-  const { stdout } = await run('afinfo', [path])
-  return { path, durationMs: parseDuration(stdout) }
+  return { path, durationMs: await clipDurationMs(path) }
 }
 
 function tokens(text: string): { word: string; at: number; end: number }[] {

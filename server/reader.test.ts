@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Hub } from './hub.ts'
 import { newState } from './state.ts'
-import { NEXT_CUE, nextCueFor, Reader } from './reader.ts'
+import { CUTOFF_MAX_MS, NEXT_CUE, nextCueFor, Reader, WRONG_QUIP_MAX_MS } from './reader.ts'
 import { buzz } from './e2e.ts'
 import type { Speech } from './speech.ts'
 import { ARM_DELAY_MS, COLLECT_MS } from '../shared/protocol.ts'
@@ -1167,4 +1167,210 @@ test('a picture reveal holds on a miss, resumes for the rebound, and pays by whe
   assert.equal(state.scores.bo, 300)
   reader.stop()
   await settled(reader)
+})
+
+test('wrong quips over the rebound cap are skipped and fall back to snappy or plain lines', {}, async (t) => {
+  t.mock.method(Math, 'random', () => 0)
+  const packDir = mkdtempSync(join(tmpdir(), 'pb-reader-wrong-cap-'))
+  writeFileSync(join(packDir, 'one.txt'), 'One.\nA: gold\n')
+  const state = newState()
+  const hub = new Hub(state)
+  const played: string[] = []
+  const durations: Record<string, number> = {
+    'Slow wrong.': WRONG_QUIP_MAX_MS + 100,
+    'Fast wrong.': WRONG_QUIP_MAX_MS,
+    'No.': 800,
+  }
+  const speech: Speech = {
+    render: async (_dir, text) => ({ path: `/fake/${text}`, durationMs: durations[text] ?? 10 }),
+    play: (path) => {
+      played.push(path.replace('/fake/', ''))
+      return { done: Promise.resolve(), started: Promise.resolve(), stop: () => {} }
+    },
+  }
+  const reader = new Reader(hub, {
+    packDir,
+    cacheDir: join(packDir, '.cache'),
+    speech,
+    perform: true,
+    quips: {
+      pools: {
+        correct: [],
+        wrong: [{ text: 'Slow wrong.', sincere: false }, { text: 'Fast wrong.', sincere: false }],
+        nobody: [],
+      },
+      plain: { correct: [], wrong: [{ text: 'No.', sincere: false }], nobody: [] },
+    },
+  })
+  hub.setOnChange((s) => reader.onStateChange(s))
+  hub.setReader(reader)
+  autoplay(hub, 5, 0.2)
+  const host = { id: 'h', role: 'host' as const, send: () => {} }
+  const [ada] = withPhones(hub, ['ada'])
+  await reader.select('one.txt')
+  reader.start()
+  while (state.round.phase !== 'ARMED') await wait(5)
+  await wait(ARM_DELAY_MS + 20)
+  buzz(hub, ada)
+  await wait(COLLECT_MS + 30)
+  hub.handle(host, { t: 'host', action: { a: 'wrong', neg: 0 } })
+  while (state.round.held) await wait(10)
+  assert.ok(played.includes('Fast wrong.'), 'snappy wrong quip within 2.75s plays')
+  assert.ok(!played.includes('Slow wrong.'), 'slow wrong quip over 2.75s is excluded')
+  reader.stop()
+  await settled(reader)
+
+  const played2: string[] = []
+  const hub2 = new Hub(newState())
+  const reader2 = new Reader(hub2, {
+    packDir,
+    cacheDir: join(packDir, '.cache'),
+    speech: {
+      render: async (_dir, text) => ({ path: `/fake/${text}`, durationMs: durations[text] ?? 10 }),
+      play: (path) => {
+        played2.push(path.replace('/fake/', ''))
+        return { done: Promise.resolve(), started: Promise.resolve(), stop: () => {} }
+      },
+    },
+    perform: true,
+    quips: {
+      pools: { correct: [], wrong: [{ text: 'Slow wrong.', sincere: false }], nobody: [] },
+      plain: { correct: [], wrong: [{ text: 'No.', sincere: false }], nobody: [] },
+    },
+  })
+  hub2.setOnChange((s) => reader2.onStateChange(s))
+  hub2.setReader(reader2)
+  autoplay(hub2, 5, 0.2)
+  const [bo] = withPhones(hub2, ['bo'])
+  await reader2.select('one.txt')
+  reader2.start()
+  while (hub2.state.round.phase !== 'ARMED') await wait(5)
+  await wait(ARM_DELAY_MS + 20)
+  buzz(hub2, bo)
+  await wait(COLLECT_MS + 30)
+  hub2.handle(host, { t: 'host', action: { a: 'wrong', neg: 0 } })
+  while (hub2.state.round.held) await wait(10)
+  assert.ok(played2.includes('No.'), 'falls back to plain wrong when every wrong quip exceeds 2.75s')
+  assert.ok(!played2.includes('Slow wrong.'))
+  reader2.stop()
+  await settled(reader2)
+})
+
+test('a mid-read buzz occasionally plays a short cutoff clip and stops it before LOCKED', {}, async (t) => {
+  t.mock.method(Math, 'random', () => 0)
+  const packDir = mkdtempSync(join(tmpdir(), 'pb-reader-cutoff-'))
+  writeFileSync(join(packDir, 'one.txt'), 'Long question text.\nA: gold\n')
+  const state = newState()
+  const hub = new Hub(state)
+  const played: string[] = []
+  let cutoffStopped = 0
+  const durations: Record<string, number> = {
+    'Too long.': CUTOFF_MAX_MS + 200,
+    'Ope.': 500,
+  }
+  const speech: Speech = {
+    render: async (_dir, text) => ({ path: `/fake/${text}`, durationMs: durations[text] ?? 10 }),
+    play: (path) => {
+      const name = path.replace('/fake/', '')
+      played.push(name)
+      let end = () => {}
+      const done = new Promise<void>((r) => { end = r })
+      return {
+        done,
+        started: Promise.resolve(),
+        stop: () => {
+          if (name === 'Ope.') cutoffStopped += 1
+          end()
+        },
+      }
+    },
+  }
+  const reader = new Reader(hub, {
+    packDir,
+    cacheDir: join(packDir, '.cache'),
+    speech,
+    perform: true,
+    quips: {
+      pools: {
+        correct: [],
+        wrong: [],
+        nobody: [],
+        cutoff: [{ text: 'Too long.', sincere: false }, { text: 'Ope.', sincere: false }],
+      },
+    },
+  })
+  hub.setOnChange((s) => reader.onStateChange(s))
+  hub.setReader(reader)
+  const [ada] = withPhones(hub, ['ada'])
+  await reader.select('one.txt')
+  reader.start()
+  while (played.length < 1) await wait(5)
+  await wait(ARM_DELAY_MS + 20)
+  buzz(hub, ada)
+  assert.equal(state.round.phase, 'COLLECTING')
+  assert.ok(played.includes('Ope.'), 'mid-read buzz triggers the snappy cutoff clip')
+  assert.ok(!played.includes('Too long.'), 'over-limit cutoff clip is excluded')
+  await wait(COLLECT_MS + 30)
+  assert.equal(state.round.phase, 'LOCKED')
+  assert.equal(cutoffStopped, 1, 'cutoff stops on LOCKED so it never overlaps the player mic')
+  reader.stop()
+  await settled(reader)
+})
+
+test('cutoff clips are pre-warmed via prepare() before Q1 and fired without spawning', {}, async (t) => {
+  t.mock.method(Math, 'random', () => 0)
+  const packDir = mkdtempSync(join(tmpdir(), 'pb-reader-warm-cutoff-'))
+  writeFileSync(join(packDir, 'one.txt'), 'Long question text.\nA: gold\n')
+  const state = newState()
+  const hub = new Hub(state)
+  let prepared = 0
+  let fired = 0
+  let disposed = 0
+  let fallbackPlays = 0
+  const speech: Speech = {
+    render: async (_dir, text) => ({ path: `/fake/${text}`, durationMs: text === 'Ope.' ? 230 : 10 }),
+    play: (path) => {
+      if (path.endsWith('Ope.')) fallbackPlays += 1
+      let end = () => {}
+      return { done: new Promise<void>((r) => { end = r }), started: Promise.resolve(), stop: end }
+    },
+    prepare: () => {
+      prepared += 1
+      let end = () => {}
+      const done = new Promise<void>((r) => { end = r })
+      return {
+        fire: () => {
+          fired += 1
+          return { done, started: Promise.resolve(), stop: end }
+        },
+        dispose: () => {
+          disposed += 1
+          end()
+        },
+      }
+    },
+  }
+  const reader = new Reader(hub, {
+    packDir,
+    cacheDir: join(packDir, '.cache'),
+    speech,
+    perform: true,
+    quips: { pools: { correct: [], wrong: [], nobody: [], cutoff: [{ text: 'Ope.', sincere: false }] } },
+  })
+  hub.setOnChange((s) => reader.onStateChange(s))
+  hub.setReader(reader)
+  const [ada] = withPhones(hub, ['ada'])
+  await reader.select('one.txt')
+  assert.equal(prepared, 1, 'cutoff pre-warmed as soon as pack is selected')
+  reader.start()
+  while (state.round.phase !== 'ARMED') await wait(5)
+  await wait(ARM_DELAY_MS + 20)
+  buzz(hub, ada)
+  assert.equal(fired, 1, 'fired synchronously through pre-warmed handle')
+  assert.equal(fallbackPlays, 0, 'did not fall back to cold play()')
+  await wait(COLLECT_MS + 30)
+  assert.equal(prepared, 2, 're-warmed after firing')
+  reader.stop()
+  await settled(reader)
+  assert.ok(disposed >= 1, 'disposed standby handle on stop')
 })

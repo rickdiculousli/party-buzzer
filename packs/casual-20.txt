@@ -1,0 +1,101 @@
+V: 200
+What spicy green paste is traditionally served alongside sushi?
+A: Wasabi
+
+V: 200
+C: Clownfish | Angelfish | Blue Tang | Goldfish
+In Pixar's "Finding Nemo", what kind of fish is Nemo?
+A: Clownfish
+
+V: 200
+In Mario Kart, what color shell flies straight to the player in first place and blows them up?
+R: [quick, dry] Blue shell. And just like that, nobody here is friends anymore.
+A: Blue shell | blue | spiny shell
+
+V: 200
+K: reveal
+I: images/pineapple.jpg
+What is this?
+A: Pineapple
+
+V: 200
+What is the tallest living land animal on Earth?
+A: Giraffe
+
+V: 200
+C: Vanilla | Cardamom | Saffron | Cinnamon
+Which spice is the most expensive in the world by weight?
+A: Saffron
+
+V: 200
+Which pop star released the record-breaking 2023 concert film "The Eras Tour"?
+A: Taylor Swift | Swift
+
+V: 300
+K: reveal
+I: images/penguin.jpg
+What is this?
+R: [deadpan, brisk] Penguin. Dressed for a wedding, lives on ice, zero regrets.
+A: Penguin
+
+V: 300
+It takes 243 Earth days to spin once on its axis, longer than its 225-day trip around the Sun. / Trapped under a thick layer of clouds, it is the hottest planet in our solar system.
+A: Venus
+
+V: 300
+C: Canberra | Cairo | Istanbul | Bangkok
+Which of these famous cities is NOT the capital of its country?
+A: Istanbul
+
+V: 300
+In the American sitcom "The Office", what is the name of the paper company where the characters work?
+R: [quick, sarcastic] Dunder Mifflin. Look at you, still quoting a sitcom from 2005.
+A: Dunder Mifflin | Mifflin
+
+V: 300
+K: reveal
+I: images/umbrella.jpg
+What is this?
+A: Umbrella | parasol
+
+V: 300
+C: Pink | Black | Gray | Pale blue
+What color is a polar bear's skin underneath its translucent white fur?
+A: Black
+
+V: 300
+In bowling, what do you call three strikes in a row?
+R: [rapid, deadpan] A turkey. The only time anyone in this room gets cheered for three in a row.
+A: Turkey
+
+V: 400
+K: reveal
+I: images/pretzel.jpg
+What is this?
+A: Pretzel
+
+V: 400
+It was invented in 1974 by a Hungarian architecture professor to help his students think in three dimensions. / Name this colorful twisty puzzle with six faces and 43 quintillion possible combinations.
+S: It was invented in 1974 by a Hungarian architecture professor to help his students think in three dimensions. Name this colorful twisty puzzle with six faces and 43 quintillion possible combinations. [quick, dry aside] And yet you still just peeled the stickers off.
+A: Rubik's Cube | Rubik | Rubiks | Rubix
+
+V: 400
+C: Toy Story | Shrek | Spirited Away | The Incredibles
+Which movie won the very first Academy Award for Best Animated Feature in 2002?
+A: Shrek
+
+V: 400
+What Italian city is famous for its grand canal, gondolas, and St. Mark's Square?
+A: Venice | Venezia
+
+V: 400
+C: Silver | Gold | Copper | Aluminum
+Which metal has the chemical symbol Au on the periodic table?
+A: Gold
+
+V: 400
+K: reveal
+I: images/eiffel-tower.jpg
+What is this?
+R: [mock amazed, quick] The Eiffel Tower! Look at that, someone actually finished the pack.
+A: Eiffel Tower | Eiffel
