@@ -31,6 +31,7 @@ export type Conn = {
   role?: Role
   playerId?: PlayerId
   send: (msg: ServerMsg, json?: string) => void
+  sendBinary?: (data: Uint8Array) => void
 }
 
 type Encoded = [ServerMsg, string]
@@ -157,6 +158,13 @@ export class Hub {
           this.sendState(msg.role === 'board' ? [...this.conns].filter((c) => c === conn || c.role === 'host') : [conn])
         }
         if (this.minigame) {
+          if (msg.role === 'board' && conn.sendBinary) {
+            const bin = this.minigame.boardBinaryFrame()
+            if (bin) {
+              conn.sendBinary(bin)
+              return
+            }
+          }
           const frame = this.minigame.frameFor(msg.role, conn.playerId)
           if (frame) this.sendMinigameFrame(conn, frame, false)
         }
@@ -815,10 +823,18 @@ export class Hub {
     this.changed(cause)
   }
 
-  broadcastMinigame(): void {
+  broadcastMinigame(boardDue = true): void {
     if (!this.minigame) return
+    const bin = boardDue ? this.minigame.boardBinaryFrame() : null
     for (const conn of this.conns) {
       if (!conn.role) continue
+      if (conn.role === 'board') {
+        if (!boardDue) continue
+        if (bin && conn.sendBinary) {
+          conn.sendBinary(bin)
+          continue
+        }
+      }
       const frame = this.minigame.frameFor(conn.role, conn.playerId)
       if (frame) this.sendMinigameFrame(conn, frame, true)
     }

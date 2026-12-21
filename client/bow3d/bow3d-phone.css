@@ -1,0 +1,269 @@
+.bow3d-phone {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  min-height: 0;
+  padding: 0.4rem 0.6rem 0.5rem;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--stage);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.bow3d-phone.sideways--cw,
+.bow3d-phone.sideways--ccw {
+  width: 100dvh;
+  height: 100dvw;
+}
+.bow3d-phone__head {
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  min-width: 0;
+}
+.bow3d-phone__head .player__bar {
+  width: 100%;
+  min-width: 0;
+}
+.bow3d-phone__wrap {
+  min-height: 0;
+  display: grid;
+  place-items: stretch;
+}
+.bow3d-deck {
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 0.5rem;
+  touch-action: none;
+}
+.bow3d-trackpad {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  border-radius: var(--r-md);
+  border: 2px solid color-mix(in oklab, var(--bow-color) 42%, var(--rule));
+  background:
+    radial-gradient(ellipse 80% 62% at 50% 48%, color-mix(in oklab, var(--tungsten) 10%, transparent), transparent 72%),
+    linear-gradient(180deg, var(--panel) 0%, var(--stage) 72%, var(--panel) 100%);
+  overflow: hidden;
+  touch-action: none;
+  cursor: crosshair;
+  box-shadow: inset 0 0 28px rgb(0 0 0 / 0.65);
+}
+.bow3d-trackpad.is-edge-left { border-left-color: var(--tungsten); }
+.bow3d-trackpad.is-edge-right { border-right-color: var(--tungsten); }
+.bow3d-trackpad.is-edge-top { border-top-color: var(--tungsten); }
+.bow3d-trackpad.is-edge-bottom { border-bottom-color: var(--tungsten); }
+.bow3d-trackpad__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.bow3d-trackpad__inner {
+  fill: none;
+  stroke: rgb(255 240 218 / 0.1);
+  stroke-width: 1.5;
+  stroke-dasharray: 8 10;
+}
+.bow3d-pad__axis {
+  stroke: rgb(255 240 218 / 0.12);
+  stroke-width: 1.5;
+}
+.bow3d-pad__reticle-outer {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2px solid var(--bow-color);
+  opacity: 0.72;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.bow3d-pad__reticle-outer.is-drawing {
+  border-color: var(--tungsten);
+  opacity: 0.95;
+}
+.bow3d-pad__reticle-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--chalk);
+  opacity: 0.85;
+}
+.bow3d-chevrons {
+  position: absolute;
+  width: 52px;
+  height: 34px;
+  overflow: visible;
+  pointer-events: none;
+}
+.bow3d-chev {
+  fill: none;
+  stroke: var(--tungsten);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: bow3d-chev-pulse 520ms linear infinite;
+}
+.bow3d-chev--1 { animation-delay: 0ms; }
+.bow3d-chev--2 { animation-delay: 135ms; }
+.bow3d-chev--3 { animation-delay: 270ms; }
+@keyframes bow3d-chev-pulse {
+  0% { opacity: 0.28; transform: translateX(-3px); }
+  45% { opacity: 1; transform: translateX(3px); }
+  100% { opacity: 0.28; transform: translateX(-3px); }
+}
+.bow3d-trigger {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  border-radius: var(--r-md);
+  border: 2px solid color-mix(in oklab, var(--bow-color) 62%, var(--rule));
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in oklab, var(--bow-color) 20%, transparent), transparent 68%),
+    linear-gradient(180deg, color-mix(in oklab, var(--panel) 88%, var(--bow-color)) 0%, var(--stage) 100%);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  padding: 0.45rem 0.4rem;
+  gap: 0.35rem;
+  overflow: hidden;
+  touch-action: none;
+  cursor: pointer;
+}
+.bow3d-trigger.is-drawing {
+  border-color: var(--tungsten);
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in oklab, var(--tungsten) 24%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in oklab, var(--panel) 78%, var(--tungsten)) 0%, var(--stage) 100%);
+}
+.bow3d-trigger__svg {
+  grid-area: 1 / 1;
+  width: min(86%, 10rem);
+  height: min(86%, 10rem);
+  pointer-events: none;
+}
+.bow3d-trigger__track {
+  fill: color-mix(in oklab, var(--stage) 55%, transparent);
+  stroke: color-mix(in oklab, var(--bow-color) 42%, transparent);
+  stroke-width: 8;
+}
+.bow3d-trigger__arc {
+  fill: none;
+  stroke: var(--tungsten);
+  stroke-width: 11;
+  stroke-linecap: round;
+}
+.bow3d-trigger__copy {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  pointer-events: none;
+}
+.bow3d-trigger__label {
+  font: 800 1.25rem/1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--chalk);
+}
+.bow3d-trigger__sub {
+  font: 600 0.68rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.bow3d-trigger.is-drawing .bow3d-trigger__sub {
+  color: var(--tungsten);
+}
+.bow3d-trigger__lanes {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.2rem;
+  pointer-events: none;
+}
+.bow3d-pad__ripple {
+  fill: none;
+  stroke: var(--bow-color);
+  stroke-width: 6;
+  animation: bow3d-ripple 380ms ease-out forwards;
+}
+@keyframes bow3d-ripple {
+  from { opacity: 0.95; transform: scale(0.5); }
+  to { opacity: 0; transform: scale(2.1); }
+}
+.bow3d-pad__step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.08rem;
+  padding: 0.2rem 0.15rem;
+  border-radius: 0.25rem;
+  background: color-mix(in oklab, var(--stage) 72%, transparent);
+  border: 1px solid var(--rule);
+  font: 600 0.6rem/1.05 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.bow3d-pad__step strong {
+  color: var(--chalk-rest);
+  font-size: 0.72rem;
+}
+.bow3d-pad__step.is-lit {
+  background: color-mix(in oklab, var(--tungsten) 24%, var(--panel));
+  border-color: color-mix(in oklab, var(--tungsten) 55%, var(--rule));
+  color: var(--chalk);
+}
+.bow3d-pad__step.is-lit strong {
+  color: var(--tungsten);
+}
+.bow3d-pad__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 0.55rem;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.22rem 0.65rem;
+  border-radius: var(--r-sm);
+  background: color-mix(in oklab, var(--stage) 76%, transparent);
+  font: 600 0.72rem/1.2 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--chalk-rest);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.bow3d-pad__hint strong {
+  color: var(--bow-color);
+}
+.bow3d-pad__verdict {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.55rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--r-sm);
+  background: color-mix(in oklab, var(--stage) 88%, transparent);
+  border: 1px solid var(--brass-lit);
+  font: 800 1.15rem/1 var(--display);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--brass-lit);
+  pointer-events: none;
+}
+.bow3d-pad__verdict.is-miss {
+  border-color: var(--rule);
+  color: var(--dim);
+}

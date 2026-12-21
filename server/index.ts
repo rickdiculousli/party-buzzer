@@ -136,7 +136,7 @@ export async function startServer(opts: {
   })
   const minigame = new MinigameRuntime(state, {
     onState: (cause) => hub.minigameChanged(cause),
-    onFrame: () => hub.broadcastMinigame(),
+    onFrame: (boardDue) => hub.broadcastMinigame(boardDue),
     onAck: (playerId, ack) => hub.acknowledgeMinigame(playerId, ack),
     onComplete: (matchId, results) => hub.completeMinigame(matchId, results),
   })
@@ -410,12 +410,16 @@ export async function startServer(opts: {
       send: (msg, json) => {
         if (socket.readyState === socket.OPEN) socket.send(json ?? JSON.stringify(msg))
       },
+      sendBinary: (data) => {
+        if (socket.readyState === socket.OPEN) socket.send(data, { binary: true })
+      },
     }
     hub.add(conn)
     const entry = build()
     if (entry) conn.send({ t: 'build', entry })
 
-    socket.on('message', (raw) => {
+    socket.on('message', (raw, isBinary) => {
+      if (isBinary) return
       let msg: ClientMsg
       try {
         msg = JSON.parse(String(raw)) as ClientMsg

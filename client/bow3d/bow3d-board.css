@@ -1,0 +1,175 @@
+.bow3d-board {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  padding: clamp(0.65rem, 1.6vmin, 1.35rem);
+  gap: clamp(0.45rem, 1.1vmin, 0.85rem);
+  box-sizing: border-box;
+  background: var(--stage);
+}
+.bow3d-board:has(> .board__qr.is-small) {
+  grid-template-columns: 7.5rem minmax(0, 1fr) 7.5rem;
+}
+.bow3d-board:has(> .board__qr.is-small) > .bow3d-board__header {
+  grid-column: 1 / -1;
+}
+.bow3d-board:has(> .board__qr.is-small) > .bow3d-board__stage {
+  grid-column: 2;
+}
+.bow3d-board:has(> .board__qr.is-small) > .bow3d-plates {
+  grid-column: 2;
+}
+.bow3d-board > .board__qr.is-small {
+  grid-column: 3;
+  grid-row: 2 / 4;
+  align-self: end;
+  justify-self: end;
+}
+.bow3d-board__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  z-index: 2;
+}
+.bow3d-board__title {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+.bow3d-board__title > strong {
+  font: 800 clamp(1.3rem, 2.5vmin, 2rem)/1 var(--display);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--chalk);
+}
+.bow3d-lanes {
+  display: flex;
+  gap: 0.55rem;
+}
+.bow3d-lane-tag {
+  padding: 0.22rem 0.6rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--rule);
+  background: var(--panel);
+  font: 600 clamp(0.85rem, 1.25vw, 1.25rem)/1.15 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--chalk-rest);
+}
+.bow3d-lane-tag strong {
+  color: var(--tungsten);
+  margin-left: 0.35rem;
+}
+.bow3d-board__stage {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.bow3d-viewport {
+  position: relative;
+  width: min(100cqw, 100cqh * 16 / 9);
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  border: 2px solid var(--rule);
+  background: var(--stage);
+  box-shadow: 0 1.2cqw 3.5cqw rgb(0 0 0 / 0.55);
+}
+.bow3d-viewport__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.bow3d-viewport__hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bow3d-plates {
+  display: flex;
+  justify-content: center;
+  gap: clamp(0.45rem, 1vw, 0.9rem);
+  flex-wrap: nowrap;
+  z-index: 2;
+}
+.bow3d-plate {
+  min-width: min(8.5rem, 100% / var(--count, 4) - 0.6rem);
+  max-width: 11.5rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.12rem;
+  padding: 0.35rem 0.7rem;
+  border-top: 0.25rem solid var(--id);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  box-shadow: 0 0.25rem 0.9rem rgb(0 0 0 / 0.45);
+  transition: transform var(--base) var(--ease);
+}
+.bow3d-plate.is-leader {
+  border-top-color: var(--brass-lit);
+  background: color-mix(in oklab, var(--id) 30%, var(--panel));
+  box-shadow: 0 0 1.2rem color-mix(in oklab, var(--brass-lit) 30%, transparent);
+}
+.bow3d-plate__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 800 clamp(0.95rem, 1.8vw, 1.45rem)/1 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--id);
+}
+.bow3d-plate.is-leader .bow3d-plate__name {
+  color: var(--chalk);
+}
+.bow3d-plate__score {
+  font: 600 clamp(0.95rem, 1.75vw, 1.4rem)/1 var(--mono);
+  color: var(--chalk-rest);
+}
+.bow3d-plate.is-leader .bow3d-plate__score {
+  color: var(--brass-lit);
+}
+.bow3d-count {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.bow3d-time-call.match-count {
+  font-size: 110px;
+}
+.bow3d-call {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.6cqw;
+  background: radial-gradient(circle at 50% 48%, color-mix(in oklab, var(--stage) 88%, transparent), color-mix(in oklab, var(--stage) 60%, transparent));
+}
+.bow3d-call__name {
+  margin: 0;
+  font: 800 clamp(2.4rem, 7.5cqw, 6rem)/0.95 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--brass-lit);
+  text-shadow: 0 0.4cqw 1.8cqw rgb(0 0 0 / 0.85);
+}
+.bow3d-call__stamp {
+  margin: 0;
+  font: 600 clamp(1rem, 2.2cqw, 1.65rem)/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brass-lit);
+  text-shadow: 0 0.2cqw 0.9cqw rgb(0 0 0 / 0.9);
+}

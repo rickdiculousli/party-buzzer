@@ -1,4 +1,4 @@
-const MINIGAMES = ['poker', 'sketch', 'ink', 'bow', 'tank', 'tug'] as const
+const MINIGAMES = ['poker', 'sketch', 'ink', 'bow3d', 'bow', 'tank', 'tug'] as const
 const POC = new Set<string>(['bow', 'tank', 'tug'])
 
 export type ReviewSurface = 'board' | 'phone'

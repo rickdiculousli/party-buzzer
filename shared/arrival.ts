@@ -30,6 +30,11 @@ const INTRODUCTIONS: Record<string, IntroductionCopy> = {
     goal: 'Hit targets to earn points',
     phone: 'Drag down and release when the match starts.',
   },
+  bow3d: {
+    title: 'Bow 3D',
+    goal: 'Hit targets across near, mid, and far lanes',
+    phone: 'Turn sideways — slide left pad to aim, hold right trigger to draw and release.',
+  },
   tank: {
     title: 'Tank battle',
     goal: 'Work with your crew to earn points',

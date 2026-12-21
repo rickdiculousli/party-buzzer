@@ -293,6 +293,9 @@ test('review scenarios cover the main board and phone moments', async () => {
     'bow-results-12',
     'bow-results-bare',
     'bow-results-none',
+    'bow3d-ready',
+    'bow3d-play',
+    'bow3d-results',
     'tank-ready',
     'tank-play',
     'tank-last5',
@@ -507,7 +510,7 @@ test('reviewTags classifies every review scenario into bounded game/region and t
   const { makeReviewScenarios } = await import('./review/fixtures.ts')
   const { reviewTags, reviewSurface } = await import('./review/scope.ts')
   const scenarios = makeReviewScenarios()
-  const known = new Set(['@quiz', '@duel', '@choice', '@closest', '@night', '@poker', '@sketch', '@ink', '@bow', '@tank', '@tug'])
+  const known = new Set(['@quiz', '@duel', '@choice', '@closest', '@night', '@poker', '@sketch', '@ink', '@bow', '@bow3d', '@tank', '@tug'])
   for (const s of scenarios) {
     const tags = reviewTags(s.id, 'board')
     assert.ok(tags.includes('@board'), `${s.id} carries surface tag`)

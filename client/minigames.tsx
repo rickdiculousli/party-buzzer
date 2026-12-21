@@ -6,6 +6,8 @@ import type { TimedTouch } from './ink.ts'
 import { MINIGAME_INFO } from './minigame-info.ts'
 import { BowBoard } from './BowBoard.tsx'
 import { BowPlayer } from './BowPlayer.tsx'
+import { Bow3dBoard } from './bow3d/Bow3dBoard.tsx'
+import { Bow3dPlayer } from './bow3d/Bow3dPlayer.tsx'
 import { TankBoard } from './TankBoard.tsx'
 import { TankPlayer } from './TankPlayer.tsx'
 import { InkBoard } from './InkBoard.tsx'
@@ -34,6 +36,7 @@ export type MinigamePlayerProps = {
 export type MinigameBoardProps = {
   state: State
   frame: MinigameFrame | null
+  onBinaryFrame?: (fn: (buf: ArrayBuffer) => void) => () => void
   now: () => number
   touches: TimedTouch[]
   join: boolean
@@ -67,6 +70,7 @@ export type MinigameEntry = {
 
 export const MINIGAMES: Record<MinigameId, MinigameEntry> = {
   bow: { ...MINIGAME_INFO.bow, player: BowPlayer, board: BowBoard },
+  bow3d: { ...MINIGAME_INFO.bow3d, player: Bow3dPlayer, board: Bow3dBoard },
   tank: { ...MINIGAME_INFO.tank, player: TankPlayer, board: TankBoard },
   ink: { ...MINIGAME_INFO.ink, player: InkPlayer, board: InkBoard, title: { phone: InkLobby } },
   sketch: { ...MINIGAME_INFO.sketch, player: SketchPlayer, board: SketchBoard },

@@ -14,6 +14,7 @@
     "sim": "node tools/sim.ts",
     "voice": "node tools/voice.ts",
     "sim-bow": "node tools/sim-bow.ts",
+    "sim-bow3d": "node tools/sim-bow3d.ts",
     "sim-tank": "node tools/sim-tank.ts",
     "sim-ink": "node tools/sim-ink.ts",
     "sim-sketch": "node tools/sim-sketch.ts",
@@ -37,6 +38,7 @@
     "qa:around": "node tools/qa/around.ts",
     "qa:rig": "node tools/qa/rig.ts",
     "qa:perf": "node tools/qa/perf.ts",
+    "qa:playtest": "node tools/qa/playtest.ts",
     "qa:poker": "node tools/qa/poker-tour.ts",
     "bench": "node tools/qa/bench.ts",
     "band": "node tools/band/band.ts",
@@ -68,6 +70,7 @@
   },
   "dependencies": {
     "qrcode": "^1.5.4",
+    "three": "^0.188.0",
     "ws": "^8.18.0"
   },
   "devDependencies": {
@@ -81,6 +84,7 @@
     "@strudel/webaudio": "1.3.0",
     "@types/node": "^24.0.0",
     "@types/qrcode": "^1.5.5",
+    "@types/three": "^0.188.0",
     "@types/ws": "^8.5.13",
     "preact": "^10.26.0",
     "superdough": "1.3.0",

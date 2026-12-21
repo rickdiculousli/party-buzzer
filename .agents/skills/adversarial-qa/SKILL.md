@@ -1,6 +1,6 @@
 ---
 name: adversarial-qa
-description: Adversarial review of party-buzzer motion, visuals and sound before calling them done. Gathers real evidence (kinematics from the actual path code, filmstrip contact sheets of the motion harness, the sound bench's scorecard and pictures for every cue), then sends fresh critic agents per module (physics, aesthetics, sound, readability, timing, consistency) to find what a demanding player would notice, verifies their findings, fixes the confirmed ones and attacks again. Use this whenever you have changed an animation, a trajectory, CSS that moves or lights things, a card/chip/table visual, a sound cue or its timing, and before telling Rick it is finished, and whenever Rick asks to QA, critique, review, sanity-check or "be adversarial" about how something looks, moves or sounds, even if he does not name this skill.
+description: Adversarial review of party-buzzer motion, visuals, sound and live gameplay feel before calling them done. Gathers real evidence (kinematics, filmstrips, sound bench, live persona playtests), sends fresh critic and blind playtester agents per module to find what a demanding player would notice, verifies findings, fixes confirmed ones and attacks again. Use whenever you change animations, visuals, sound, phone controls or minigame gameplay, or when Rick asks to QA, critique, playtest or pressure-test how something looks, moves, sounds or feels.
 ---
 
 # Adversarial QA
@@ -40,6 +40,7 @@ pot"). Pick modules by what the change touches:
 | A cue recipe, when a cue plays, loudness | sound (one critic per lens for a new cue family or a re-level), timing |
 | A new effect or component | consistency, plus whatever it moves or sounds like |
 | Board-facing text or state changes | readability |
+| Phone controls, gestures, minigame play or round flow | playtest |
 
 Each module's brief is in `references/<module>.md`. Read `references/rulings.md`
 yourself before anything else: it lists decisions Rick has already made, which
@@ -56,12 +57,12 @@ npm run bench -- look cue:poker-deal   # one cue through the real engine: metric
 npm run bench -- take <slug> --why "<what a listener will notice>"   # every cue, bed and scene, families and overlaps, kept as a take
 npm run qa:film -- --list              # motion-harness scenario ids
 npm run qa:film -- poker-flop --frames 12 --out .qa/flop   # sheet.png + timing.json
+npm run qa:playtest -- --game bow3d --out .qa/playtest/run --steps "down:0.5:0.5, wait:300, shot:hold, up"
 npm run loudness                        # every cue against the loudness standard
 ```
 
-- The filmstrip drives a headless browser over the motion harness only. That is
-  allowed here even though Rick otherwise tests UI himself: it captures frames
-  and does not try to test gestures or feel.
+- The filmstrip captures CSS frames from the motion harness only; use `playtest`
+  for live pointer gestures, transitions and interactive feel.
 - If a changed moment has no harness scenario or kinematics preset, add one
   (a scenario in `client/anim/scenarios.tsx`, a preset in
   `tools/qa/kinematics.ts`) rather than reviewing it blind. Say that you did.
@@ -109,7 +110,15 @@ turn: write the critique from the brief and the evidence alone, before you
 reopen the implementation, and keep it written down so you cannot quietly
 soften it later. It is weaker than fresh eyes, so say in the report that this happened.
 
-Use this brief, filled in:
+If `playtest` is selected, spawn 2–4 persona agents in parallel (from
+`references/playtest.md`: eager player, fidgety re-aimer, blind first-timer,
+chaotic couch). Give each persona only `references/playtest.md`,
+`references/rulings.md`, the game name, a one-sentence player-facing goal, and
+its persona name. Do **not** give playtesters source file paths, diffs, or
+implementation details — they play live through `npm run qa:playtest` and
+inspect their own screenshots and step logs.
+
+For all other modules, use this brief, filled in:
 
 ```
 You are the <module> critic in an adversarial QA pass on party-buzzer, a party game

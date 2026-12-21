@@ -1,3 +1,4 @@
+import type { Bow3dSnapshot } from './bow3d.ts'
 import type { InkChoice } from './ink.ts'
 import type { Refusal } from './legality.ts'
 
@@ -168,12 +169,16 @@ export type ReadingUpdate = { progress: ReadingState; active: boolean }
 
 export type TankCrew = { id: string; driver: PlayerId; gunner: PlayerId }
 
-export type MinigameId = 'bow' | 'tank' | 'ink' | 'sketch' | 'poker' | 'tug'
+export type MinigameId = 'bow' | 'bow3d' | 'tank' | 'ink' | 'sketch' | 'poker' | 'tug'
 
 export const MINIGAME_OPTIONS: Record<MinigameId, Extract<OptionSpec, { kind: 'int' }>[]> = {
   bow: [
     { kind: 'int', key: 'durationSec', label: 'Time limit', hint: 'Seconds', default: 40, min: 5, max: 180 },
     { kind: 'int', key: 'reloadMs', label: 'Reload', hint: 'Milliseconds between shots', default: 450, min: 0, max: 5_000 },
+  ],
+  bow3d: [
+    { kind: 'int', key: 'durationSec', label: 'Time limit', hint: 'Seconds', default: 40, min: 5, max: 180 },
+    { kind: 'int', key: 'reloadMs', label: 'Draw delay', hint: 'Milliseconds before next draw begins (touch still senses immediately)', default: 250, min: 0, max: 2_000 },
   ],
   tank: [{ kind: 'int', key: 'durationSec', label: 'Time limit', hint: 'Seconds', default: 40, min: 5, max: 180 }],
   ink: [],
@@ -388,11 +393,24 @@ export type SketchInput =
   | { kind: 'pass'; at: number }
   | { kind: 'guess'; text: string; at: number }
 
+export type Bow3dInput =
+  | { kind: 'aim'; u: number; v: number; holding: boolean }
+  | { kind: 'release'; u: number; v: number; charge?: number; at: number }
+
+export type Bow3dFramePlayer = {
+  id: PlayerId
+  score: number
+  hits: number
+  misses: number
+  shots: number
+  reloadUntilMs: number
+}
+
 export type MinigameInputMsg = {
   t: 'minigameInput'
   matchId: string
   seq: number
-  input: BowInput | TankInput | InkInput | SketchInput | PokerInput | TugInput
+  input: BowInput | Bow3dInput | TankInput | InkInput | SketchInput | PokerInput | TugInput
 }
 
 export type MinigameInputAck = {
@@ -462,6 +480,8 @@ export type MinigameFrame =
       arrows: BowFrameArrow[]
     })
   | (FrameBase<'bow'> & { role: 'player'; player: BowFramePlayer & { hits: number; misses: number } })
+  | (FrameBase<'bow3d'> & { role: 'board'; snapshot: Bow3dSnapshot })
+  | (FrameBase<'bow3d'> & { role: 'player'; player: Bow3dFramePlayer })
   | (FrameBase<'tank'> & {
       role: 'board'
       field: { width: number; height: number }

@@ -146,6 +146,13 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
   const samples = useRef<Sync[]>([])
   const held = useRef<Buzz | null>(null)
   const night = useRef<Night | undefined>(undefined)
+  const binaryListeners = useRef(new Set<(buf: ArrayBuffer) => void>())
+  const lastBinary = useRef<ArrayBuffer | null>(null)
+  const onBinaryFrame = useRef((fn: (buf: ArrayBuffer) => void) => {
+    binaryListeners.current.add(fn)
+    if (lastBinary.current) fn(lastBinary.current)
+    return () => { binaryListeners.current.delete(fn) }
+  }).current
 
   const send = (msg: ClientMsg): boolean => {
     if (fixture) return false
@@ -210,6 +217,7 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
       if (closed) return
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
       const ws = new WebSocket(`${proto}//${location.host}/ws`)
+      ws.binaryType = 'arraybuffer'
       socket.current = ws
       heard = mark()
 
@@ -234,13 +242,21 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
 
       ws.onmessage = (ev) => {
         heard = mark()
+        if (ev.data instanceof ArrayBuffer) {
+          lastBinary.current = ev.data
+          for (const fn of binaryListeners.current) fn(ev.data)
+          return
+        }
         const msg = JSON.parse(ev.data as string) as ServerMsg
         if (msg.t === 'night') night.current = msg.night
         else if (msg.t === 'state') {
           held.current = heldBuzz(held.current, msg.state.round.attemptId)
           setState({ ...msg.state, night: night.current })
           setCurrent(true)
-          if (!msg.state.minigame) setMinigameFrame(null)
+          if (!msg.state.minigame) {
+            setMinigameFrame(null)
+            lastBinary.current = null
+          }
           lobbyId.current = practiceLobbyId(msg.state)
           questionId.current = msg.state.round.questionId
           const ids = msg.state.players.map((p) => p.id)
@@ -333,6 +349,7 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
     actionMessage,
     actionResult,
     minigameFrame,
+    onBinaryFrame,
     minigameAck,
     minigameTouches,
     practice,

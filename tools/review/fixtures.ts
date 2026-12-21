@@ -15,6 +15,9 @@ import type { ReviewScenario } from '../../client/review/model.ts'
 import { bow } from '../../server/minigames/bow/definition.ts'
 import { BOW_STEP_MS } from '../../server/minigames/bow/types.ts'
 import { releaseBow, setBowAim } from '../../server/minigames/bow/world.ts'
+import { bow3d } from '../../server/minigames/bow3d/definition.ts'
+import { BOW3D_STEP_MS } from '../../shared/bow3d.ts'
+import { releaseBow3d, setBow3dAim } from '../../server/minigames/bow3d/world.ts'
 import { tug } from '../../server/minigames/tug/definition.ts'
 import { pull, tugFinished } from '../../server/minigames/tug/world.ts'
 import { tank } from '../../server/minigames/tank/definition.ts'
@@ -546,7 +549,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
 
   const EIGHT = ['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Fay', 'Gus', 'Hana'].map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[i], connected: true }))
   const LATE = { id: 'ivo', name: 'Ivo', hue: HUE_ORDER[8], connected: true }
-  const matchState = (id: 'bow' | 'tank' | 'tug' | 'poker', phase: 'ready' | 'playing' | 'results') => {
+  const matchState = (id: 'bow' | 'bow3d' | 'tank' | 'tug' | 'poker', phase: 'ready' | 'playing' | 'results') => {
     const state = base()
     state.players = [...structuredClone(EIGHT), ...(phase === 'ready' || id === 'poker' ? [] : [LATE])]
     const results = EIGHT.map((p, i) => ({
@@ -619,6 +622,62 @@ export function makeReviewScenarios(): ReviewScenario[] {
       ...(over ? withPhones(build(id, label, state, at()), over.none ? { ada: 'Ada, no hits' } : { [session.results![0].playerId]: 'Winner', [session.results!.at(-1)!.playerId]: 'Fewest points', ivo: 'Ivo, watching' })
         : withPhones(build(id, label, state, at()), { bo: 'Bo, at rest', ivo: 'Ivo, joined late' }, { bo: phoneFrame('bo'), ivo: phoneFrame('ivo') })),
       boardFrame: { ...frame, role: 'board', ...bow.boardFrame(world, clock) } as MinigameFrame,
+    }
+  }
+  const BOW3D_SHOTS: [number, string, number, number, number][] = [
+    [0, 'ada', 0.42, 0.56, 0.25],
+    [16, 'bo', 0.58, 0.42, 0.58],
+    [32, 'cy', 0.5, 0.3, 0.92],
+    [48, 'di', 0.35, 0.5, 0.35],
+    [64, 'eve', 0.64, 0.34, 0.85],
+    [74, 'fay', 0.48, 0.46, 0.6],
+    [82, 'gus', 0.3, 0.54, 0.22],
+  ]
+  const BOW3D_SCRIPT_TICKS = 95
+  const bow3dPlay = (id: string, label: string, leftMs: number, resultsMode = false) => {
+    const state = matchState('bow3d', resultsMode ? 'results' : 'playing')
+    const session = state.minigame!
+    const { world } = bow3d.create(session.options.seed, session.participants, session.options, session.lobby!)
+    const end = Math.round((session.options.durationSec * 1000 - leftMs) / BOW3D_STEP_MS)
+    while (world.tick < end) {
+      for (const [atTick, playerId, u, v, charge] of BOW3D_SHOTS) {
+        if (world.tick !== end - BOW3D_SCRIPT_TICKS + atTick) continue
+        setBow3dAim(world, playerId, u, v, true)
+        releaseBow3d(world, playerId, u, v, charge)
+      }
+      bow3d.step(world)
+    }
+    if (!resultsMode) {
+      setBow3dAim(world, 'cy', 0.36, 0.56, true)
+      world.players.cy.charge = 0.24
+      setBow3dAim(world, 'fay', 0.52, 0.43, true)
+      world.players.fay.charge = 0.58
+      setBow3dAim(world, 'hana', 0.68, 0.31, true)
+      world.players.hana.charge = 0.94
+      world.players.ada.score = 135
+      world.players.eve.score = 185
+      world.players.bo.score = 90
+    } else {
+      world.players.eve.score = 260
+      world.players.ada.score = 195
+      world.players.bo.score = 140
+      world.players.cy.score = 90
+      session.results = Object.values(world.players).map((p) => ({ playerId: p.id, points: p.score, shots: p.shots })).sort((a, b) => b.points - a.points)
+      state.scores = Object.fromEntries(state.players.map((p) => [p.id, session.results!.find((r) => r.playerId === p.id)?.points ?? 0]))
+    }
+    session.startsAt = NOW - world.nowMs
+    session.endsAt = session.startsAt + session.options.durationSec * 1000
+    const clock = (ms: number) => session.startsAt! + ms
+    const frame = { id: 'bow3d' as const, matchId: session.matchId, tick: world.tick, serverTime: NOW }
+    const phoneFrame = (playerId: string): MinigameFrame => {
+      const player = bow3d.playerFrame(world, playerId, clock)
+      return (player ? { ...frame, role: 'player', ...player } : { ...frame, role: 'spectator' }) as MinigameFrame
+    }
+    return {
+      ...(resultsMode
+        ? withPhones(build(id, label, state, at()), { eve: 'Eve, winner', hana: 'Hana, no points', ivo: 'Ivo, watching' })
+        : withPhones(build(id, label, state, at()), { bo: 'Bo, aiming pad', ivo: 'Ivo, watching' }, { bo: phoneFrame('bo'), ivo: phoneFrame('ivo') })),
+      boardFrame: { ...frame, role: 'board', ...bow3d.boardFrame(world, clock) } as MinigameFrame,
     }
   }
   const TUG_TWELVE = [...EIGHT, ...['Ivo', 'Jun', 'Kai', 'Lux'].map((name, i) => ({ id: name.toLowerCase(), name, hue: HUE_ORDER[(8 + i) % HUE_ORDER.length], connected: true }))]
@@ -728,11 +787,14 @@ export function makeReviewScenarios(): ReviewScenario[] {
     return Object.fromEntries(session.participants.map((playerId) => [playerId, { ...frame, role: 'player', ...tug.playerFrame(world, playerId, clock) } as MinigameFrame]))
   }
   const RESULT_PHONES = { ada: 'Ada, winner', hana: 'Hana, no points', ivo: 'Ivo, watching' }
-  const matchScenarios = (['bow', 'tank', 'tug', 'poker'] as const).flatMap((id) => {
+  const matchScenarios = (['bow', 'bow3d', 'tank', 'tug', 'poker'] as const).flatMap((id) => {
     const results = matchState(id, 'results')
     const resultsScenario = build(`${id}-results`, `${MINIGAME_INFO[id].name} results, eight players`, results, at())
     return [
       { ...build(`${id}-ready`, `${MINIGAME_INFO[id].name} ready`, matchState(id, 'ready'), at()), phones: [] },
+      ...(id === 'bow3d' ? [
+        bow3dPlay('bow3d-play', 'Bow 3D mid-match, eight archers, near/mid/far lanes', 20_400, false),
+      ] : []),
       ...(id === 'bow' ? [
         bowPlay('bow-play', 'Bow mid-match, eight archers, three bows drawn', 20_400),
         bowPlay('bow-last5', 'Bow mid-match, five seconds left', 4_400),
@@ -765,6 +827,7 @@ export function makeReviewScenarios(): ReviewScenario[] {
       ] : [
         id === 'poker' ? { ...resultsScenario, phones: [] }
           : id === 'bow' ? bowPlay('bow-results', 'Bow results, eight archers, a clear winner', -150, [], [], { lead: 'eve' })
+          : id === 'bow3d' ? bow3dPlay('bow3d-results', 'Bow 3D results, eight archers, clear winner', -150, true)
           : id === 'tug' ? withPhones(resultsScenario, { ada: 'Ada, winning side', bo: 'Bo, losing side', ivo: 'Ivo, watching' }, tugEnd(results))
           : withPhones(resultsScenario, RESULT_PHONES),
       ]),

@@ -20,7 +20,7 @@ type RuntimeAction = Extract<HostAction,
 type Hooks = {
   now?: () => number
   onState: (cause: string) => void
-  onFrame: () => void
+  onFrame: (boardDue?: boolean) => void
   onAck: (playerId: string, ack: MinigameInputAck) => void
   onComplete: (matchId: string, results: MinigameResult[]) => void
 }
@@ -36,6 +36,7 @@ export class MinigameRuntime {
   private accumulator = 0
   private skippedMs = 0
   private lastFrame = 0
+  private lastBoardTick = -1
   private pending: Pending[] = []
   private dispositions = new Map<string, MinigameInputAck>()
   private completed = false
@@ -105,6 +106,7 @@ export class MinigameRuntime {
       else delete session.crews
       this.lastPump = startsAt
       this.lastFrame = 0
+      this.lastBoardTick = -1
       this.skippedMs = 0
       this.completed = false
       return { status: 'applied' }
@@ -229,6 +231,14 @@ export class MinigameRuntime {
     return { ...base, role: 'player', ...player } as MinigameFrame
   }
 
+  boardBinaryFrame(): Uint8Array | null {
+    const session = this.state.minigame
+    const definition = this.definition()
+    const world = this.world
+    if (!session || !definition?.boardBinaryFrame || !world) return null
+    return definition.boardBinaryFrame(world, this.clock(session), session.matchId, this.now())
+  }
+
   finish(matchId: string, results: MinigameResult[]): boolean {
     const session = this.state.minigame
     if (!session || session.matchId !== matchId || session.phase !== 'playing') return false
@@ -306,8 +316,12 @@ export class MinigameRuntime {
       this.published = { key, phase, skippedMs: this.skippedMs }
     }
     if (this.state.minigame!.phase === 'playing') this.saveProgress(definition)
-    this.hooks.onFrame()
-    definition.afterFrame?.(this.world)
+    const tick = definition.tick(this.world)
+    const every = definition.boardFrameEveryTicks ?? 1
+    const boardDue = every <= 1 || this.state.minigame!.phase !== 'playing' || this.lastBoardTick < 0 || tick - this.lastBoardTick >= every
+    if (boardDue) this.lastBoardTick = tick
+    this.hooks.onFrame(boardDue)
+    if (boardDue) definition.afterFrame?.(this.world)
   }
 
   private resetTransient(clearCompleted = true): void {
@@ -316,6 +330,7 @@ export class MinigameRuntime {
     this.dispositions.clear()
     this.accumulator = 0
     this.published = null
+    this.lastBoardTick = -1
     this.skippedMs = 0
     if (clearCompleted) this.completed = false
   }

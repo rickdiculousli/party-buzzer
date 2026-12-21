@@ -2,6 +2,7 @@ import { MINIGAME_OPTIONS, type GameInfo, type MinigameFrame, type MinigameId, t
 
 export const MINIGAME_INFO: Record<MinigameId, { name: string; timed: boolean; picksTeams: boolean }> = {
   bow: { name: 'Bow', timed: true, picksTeams: false },
+  bow3d: { name: 'Bow 3D', timed: true, picksTeams: false },
   tank: { name: 'Tank battle', timed: true, picksTeams: false },
   ink: { name: 'Phantom Ink', timed: false, picksTeams: true },
   sketch: { name: 'Sketch', timed: false, picksTeams: false },

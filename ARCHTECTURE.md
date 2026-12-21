@@ -43,7 +43,7 @@ are objects in the same process as `Hub`. The composition root is
 | Startup and transport | `server/index.ts` | Load state, construct services, HTTP(S), WebSocket, spoken uploads, shutdown flush |
 | Room coordination | `server/hub.ts` | Connections, dispatch, undo history, collection timers, role views, change notification |
 | Game transitions | `server/state.ts` | Apply host actions, distinguish outcomes, coordinate rule modules, load/save state |
-| Minigame runtime | `server/minigames/runtime.ts`, `server/minigames/registry.ts`, `server/minigames/bow/`, `server/minigames/tank/`, `server/minigames/ink/`, `server/minigames/sketch/`, `server/minigames/poker/`, `server/minigames/tug/` | Match lifecycle, fixed-step simulation, queued inputs, role frames, ready lobby, touch relay and checkpoints; bow, tank, ink, sketch, poker and tug rules behind registry definitions |
+| Minigame runtime | `server/minigames/runtime.ts`, `server/minigames/registry.ts`, `server/minigames/bow/`, `server/minigames/bow3d/`, `server/minigames/tank/`, `server/minigames/ink/`, `server/minigames/sketch/`, `server/minigames/poker/`, `server/minigames/tug/` | Match lifecycle, fixed-step simulation, queued inputs, JSON and binary board frames, ready lobby, touch relay and checkpoints; bow, bow3d, tank, ink, sketch, poker and tug rules behind registry definitions |
 | Buzz ranking | `server/resolve.ts` | Clamp and sort timestamps, deduplicate players, exclude lockouts |
 | Gameplay framework | `server/items.ts`, `duel.ts`, `setlist.ts`, `eligibility.ts` | Inventories/effects, seating, block progression, effect and mode eligibility |
 | Mode rules | `server/modes/` | Static registry, options, mode memory, scoring hooks and host status |
@@ -198,7 +198,14 @@ definition names and never stored.
 
 Simulation cadence and publication are separate. Definitions may supply a cheap
 semantic `frameKey`; unchanged keys suppress broadcasts while fixed steps and
-input acknowledgements continue. Poker uses this for actions, streets, presence,
+input acknowledgements continue. Real-time 3D/2.5D minigames (`bow3d`) may also
+supply `boardFrameEveryTicks` (e.g. `2` for 30 Hz board snapshots while stepping
+at 60 Hz) and `boardBinaryFrame`, which `Hub.broadcastMinigame` sends over the
+existing `/ws` socket as a binary `ArrayBuffer` (`Conn.sendBinary`) while
+`useSocket.onBinaryFrame` delivers it directly to the board's imperative
+Three.js scene (`client/stage3d/`) without triggering Preact `setState`. Three.js
+is lazy-loaded only on `/board`; phones stay on lightweight DOM/SVG controllers
+and receive deduplicated JSON frames only on score/hit/reload changes. Poker uses `frameKey` for actions, streets, presence,
 reactions and level/turn deadlines. Dropped catch-up time also forces a frame to
 rebase browser deadlines. Every hello receives its current role frame, including
 private phone data only for that player. A secret rides only the frames of a

@@ -2283,3 +2283,16 @@ counters (`LayoutCount`, `RecalcStyleCount`, `Nodes`, `Paint` trace events)
 plus active animation counts and `pageerror`s. Exits non-zero on GPU ratchet
 drift, page errors, unmounted animations, or exceeded layout/paint ceilings.
 
+## tools/qa/playtest.ts
+
+Live phone-and-board driver for human-persona QA (`adversarial-qa` `playtest`
+module).
+
+  npm run qa:playtest -- --game bow3d --out .qa/playtest/run --steps "down:0.5:0.5, wait:300, shot:hold, up"
+
+Starts a disposable server serving `dist/`, opens a real `/board` (`1280x720`)
+and a mobile `/` phone (`390x844`, touch enabled), joins players, and runs a
+sequence of real pointer gestures, clicks, reloads, and phase actions while
+recording paired phone/board screenshots, DOM/reticle state, acks, and errors
+into `<out>/report.json`.
+

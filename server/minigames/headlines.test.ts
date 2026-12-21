@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mulberry32 } from './bow/world.ts'
 import { bow } from './bow/definition.ts'
+import { bow3d } from './bow3d/definition.ts'
 import { tank } from './tank/definition.ts'
 import { tug } from './tug/definition.ts'
 import { poker } from './poker/definition.ts'
@@ -38,6 +39,15 @@ test('bow: who is ahead and on what, or level', () => {
   assert.deepEqual(headline(bow.hostStatus!(world, clock)), { text: 'ahead · 3 points', players: ['b'], role: 'headline' })
   world.players.a.score = 3
   assert.deepEqual(headline(bow.hostStatus!(world, clock)), { text: 'Tied at 3 points', role: 'headline' })
+})
+
+test('bow3d: who is ahead and on what, or level', () => {
+  const { world } = bow3d.create(1, ['a', 'b'], { durationSec: 40, reloadMs: 400 }, lobby())
+  assert.equal(headline(bow3d.hostStatus!(world, clock)).text, 'No hits yet')
+  world.players.b.score = 75
+  assert.deepEqual(headline(bow3d.hostStatus!(world, clock)), { text: 'ahead · 75 points', players: ['b'], role: 'headline' })
+  world.players.a.score = 75
+  assert.deepEqual(headline(bow3d.hostStatus!(world, clock)), { text: 'Tied at 75 points', role: 'headline' })
 })
 
 test('tank: which crew is ahead and the score', () => {

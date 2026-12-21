@@ -679,7 +679,7 @@ export type BoardPreview = {
   revealing?: Revealing
 }
 
-function Match({ state, frame, now, touches }: Omit<MinigameBoardProps, 'join'>) {
+function Match({ state, frame, onBinaryFrame, now, touches }: Omit<MinigameBoardProps, 'join'>) {
   const session = state.minigame!
   const { board: Surface, light } = MINIGAMES[session.id]
   const lit = light?.(state, frame?.matchId === session.matchId ? frame : null, now())
@@ -690,7 +690,7 @@ function Match({ state, frame, now, touches }: Omit<MinigameBoardProps, 'join'>)
     const timer = setTimeout(() => again((n) => n + 1), Math.max(0, until - now()) + 20)
     return () => clearTimeout(timer)
   }, [until])
-  const surface = <Surface key={session.matchId} state={state} frame={frame} now={now} touches={touches} join={joinShown(session.id, session.phase)} />
+  const surface = <Surface key={session.matchId} state={state} frame={frame} onBinaryFrame={onBinaryFrame} now={now} touches={touches} join={joinShown(session.id, session.phase)} />
   if (!lit) return surface
   return (
     <div class="board board--match" {...rigOf(lit)}>
@@ -746,7 +746,7 @@ export function Standings({ rows, list, joins, newTop }: { rows: Standing[]; lis
 }
 
 export function Board({ preview }: { preview?: BoardPreview } = {}) {
-  const { state, now, link, send, minigameFrame, minigameTouches, practice, reactions } = useSocket('board', preview?.socket)
+  const { state, now, link, send, minigameFrame, onBinaryFrame, minigameTouches, practice, reactions } = useSocket('board', preview?.socket)
   const pulseNow = usePracticeTime(practice, practiceLobbyId(state), preview?.practiceNow)
   const pillNow = useLitTime(freshReactions(reactions, preview?.practiceNow ?? performance.now()).length > 0, preview?.practiceNow)
   const reacted = shownPills(reactions, state?.round.questionId, pillNow)
@@ -1022,7 +1022,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   lastMilestone.current = milestone
 
   if (!state) return <main class="board"><p class="board__idle">Connecting</p></main>
-  if (!wall) return <Handover side="match" id={state.minigame!.matchId} still={!!preview}><Match state={state} frame={minigameFrame} now={now} touches={minigameTouches} /></Handover>
+  if (!wall) return <Handover side="match" id={state.minigame!.matchId} still={!!preview}><Match state={state} frame={minigameFrame} onBinaryFrame={preview ? undefined : onBinaryFrame} now={now} touches={minigameTouches} /></Handover>
 
   const { round } = state
   const w = wall!

@@ -27,7 +27,9 @@ export type MinigameDefinition<W> = {
   afterFrame?(world: W): void
   tick(world: W): number
   frameKey?(world: W): string | number
+  boardFrameEveryTicks?: number
   boardFrame(world: W, clock: Clock): object
+  boardBinaryFrame?(world: W, clock: Clock, matchId: string, serverTime: number): Uint8Array
   playerFrame(world: W, playerId: string, clock: Clock): object | null
   results(world: W): MinigameResult[]
   checkpoint?(world: W): MinigameCheckpoint | null

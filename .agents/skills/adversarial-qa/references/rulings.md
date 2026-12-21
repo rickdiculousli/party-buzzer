@@ -77,5 +77,15 @@ a review, add it here, dated, with the reason he gave.
   of the game, not simulation for its own sake.
 - **Motion is verified by pure maths and seeded simulation**, not repeated
   live runs. The filmstrip is a capture for critics, not a test harness.
-- **Rick tests gestures and feel on his phone himself.** Critics can flag a
-  feel risk, but leave confirming it to him.
+- **Final tactile feel on a real phone is Rick's call.** Playtest personas
+  catch behavioral and control defects in live browser sessions; physical
+  thumb feel and haptics stay his to confirm.
+- **Never lock out phone touch or hide the player's cursor after an action.**
+  Dropping `pointerdown` during a reload/cooldown or forcing a lift-and-retap
+  once a cooldown ends makes a game feel unresponsive and broken. A player's
+  sight and touch capture must respond immediately; if a game needs firing
+  cadence, use continuous mechanics (charge ramp, soft nock while already
+  aiming, weak uncharged shot) instead of hard input lockouts. (2026-12-21)
+- **Hold means charge; moving aim while holding never resets charge.** Resetting
+  progress when a player tracks or re-aims is jarring. Keep charge ramping
+  smoothly for as long as the finger stays down. (2026-12-21)
