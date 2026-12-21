@@ -30,7 +30,7 @@ export const ALLOWED_KEYFRAMES: Record<string, string[]> = {
 
 export const MAX_TRANSITION_WARNS: Record<string, number> = {
   'stage.css': 2,
-  'style.css': 17,
+  'style.css': 16,
 }
 
 export type GpuFinding = {

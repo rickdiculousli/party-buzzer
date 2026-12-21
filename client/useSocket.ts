@@ -45,11 +45,16 @@ function reloadIfStale(serving: string): void {
 
 export function useSecondsLeft(until: number, now: () => number): number {
   const [, tick] = useState(0)
+  const left = Math.max(0, Math.ceil((until - now()) / 1000))
   useEffect(() => {
-    const id = setInterval(() => tick((n) => n + 1), 250)
-    return () => clearInterval(id)
-  }, [until])
-  return Math.max(0, Math.ceil((until - now()) / 1000))
+    if (left <= 0) return
+    const rem = until - now()
+    if (rem <= 0) return
+    const wait = Math.max(16, rem - (left - 1) * 1000 + 5)
+    const id = setTimeout(() => tick((n) => n + 1), wait)
+    return () => clearTimeout(id)
+  }, [until, left])
+  return left
 }
 
 export function useFinale(
@@ -320,7 +325,7 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
   }, [role, fixture])
 
   return {
-    state,
+    state: fixture ? fixture.state : state,
     playerId,
     connected: link === 'online',
     link,

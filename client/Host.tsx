@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { useOpen, useScores, useSocket } from './useSocket.ts'
+import { useFinale, useOpen, useScores, useSocket, type SocketFixture } from './useSocket.ts'
 import { REFUSAL_TEXT } from './ui.ts'
 import { HostGames, HostPlayers } from './HostSetup.tsx'
 import type { HostAction, State } from '../shared/protocol.ts'
-import { goOf, type GoSend, type Moves } from '../shared/go.ts'
+import { STALL_MS, goOf, stalled, type GoSend, type Moves } from '../shared/go.ts'
 import { deskBoardOf, deskCastOf, deskNowOf } from '../shared/desk.ts'
 import { setMix } from './sound.ts'
 import { ASLEEP_MS, keyHit, shiftAlone, stepFor, type KeyContext, type Panel } from './hostKeys.ts'
@@ -25,15 +25,15 @@ function useTick(ms: number, on: boolean) {
   }, [on, ms])
 }
 
-export function Host() {
-  const { state, link, current, send, now, actionMessage, actionResult, minigameFrame } = useSocket('host')
+export function Host({ preview }: { preview?: SocketFixture } = {}) {
+  const { state, link, current, send, now, actionMessage, actionResult, minigameFrame } = useSocket('host', preview)
   const act = (action: HostAction) => send({ t: 'host', action })
   const fire = (a: string, data?: unknown) => send({ t: 'act', act: a, data })
-  const { open } = useOpen(state?.round, now)
-  const [panel, setPanelState] = useState<Panel | null>(panelFromHash)
+  const { open } = useOpen(state?.round, now, undefined, !preview)
+  const [panel, setPanelState] = useState<Panel | null>(() => (preview ? null : panelFromHash()))
   const setPanel = (p: Panel | null) => {
     setPanelState(p)
-    history.replaceState(null, '', p ? `#${p}` : location.pathname + location.search)
+    if (!preview) history.replaceState(null, '', p ? `#${p}` : location.pathname + location.search)
   }
   const [flash, setFlash] = useState<string | null>(null)
   const [said, setSaid] = useState<{ text: string | null; n: number } | null>(null)
@@ -46,24 +46,35 @@ export function Host() {
   if (!offline) lostAt.current = 0
   else if (!lostAt.current) lostAt.current = Date.now()
 
-  useScores(state?.scoresBeat, now, true)
-  const moves: Moves = state ? goOf(state, { open, now: now(), pick }) : { also: [], unready: [] }
+  useScores(state?.scoresBeat, now, !preview)
+  useFinale(state, now, !preview)
+  const nowMs = now()
+  const moves: Moves = state ? goOf(state, { open, now: nowMs, pick }) : { also: [], unready: [] }
   const wake = `${moves.primary?.id ?? ''}|${state?.round.order[0]?.playerId ?? ''}`
   const woke = useRef({ key: '', at: 0 })
   if (woke.current.key !== wake) woke.current = { key: wake, at: performance.now() }
   const [, rouse] = useState(0)
   useEffect(() => {
+    if (preview) return
     const t = setTimeout(() => rouse((n) => n + 1), ASLEEP_MS)
     return () => clearTimeout(t)
-  }, [wake])
-  const asleep = () => performance.now() - woke.current.at < ASLEEP_MS
+  }, [wake, preview])
+  const asleep = () => !preview && performance.now() - woke.current.at < ASLEEP_MS
 
-  useTick(1000, offline || state?.round.phase === 'ARMED' || !!state?.setlist?.spentAt)
+  const canStall = !preview && !!state && state.round.phase === 'ARMED' && !state.readingActive && state.round.order.length === 0 && state.round.closesAt === undefined
+  const isStalled = canStall && stalled(state, nowMs)
+  useEffect(() => {
+    if (!canStall || isStalled) return
+    const wait = Math.max(0, state!.round.armedAt + STALL_MS - now())
+    const t = setTimeout(() => rouse((n) => n + 1), wait + 10)
+    return () => clearTimeout(t)
+  }, [canStall, isStalled, state?.round.armedAt])
+  useTick(1000, !preview && (offline || isStalled))
 
   const sound = state?.sound
   useEffect(() => {
-    if (sound) setMix(sound)
-  }, [sound?.volume, sound?.music, sound?.muted])
+    if (!preview && sound) setMix(sound)
+  }, [sound?.volume, sound?.music, sound?.muted, preview])
 
   useEffect(() => {
     if (!state?.duel || state.duel.seated) setPick([])
@@ -122,6 +133,7 @@ export function Host() {
   }
 
   useEffect(() => {
+    if (preview) return
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
       const typing = !!el && (el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || el.isContentEditable || (el.tagName === 'INPUT' && !['range', 'checkbox'].includes((el as HTMLInputElement).type)))
@@ -155,7 +167,7 @@ export function Host() {
       window.removeEventListener('pointerdown', drop)
       window.removeEventListener('blur', drop)
     }
-  }, [])
+  }, [preview])
 
   if (!state) return <main class="desk"><p class="muted">Connecting…</p></main>
 

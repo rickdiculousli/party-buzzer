@@ -9,6 +9,7 @@ import { Votes } from '../Votes.tsx'
 import { Spoken } from '../Spoken.tsx'
 import { Burst, CountUp, Glitch, Letters } from '../fx.tsx'
 import { FaceOff, Finale } from '../Board.tsx'
+import { Host } from '../Host.tsx'
 import { ClosestLine, closestStamp, closestStampDelay } from '../ClosestLine.tsx'
 import { formatNumber, lineScale, placeOn } from '../../shared/closest.ts'
 import { closestAwards } from '../../shared/scoring.ts'
@@ -289,6 +290,65 @@ function FinaleScene() {
       ]}
     />
   )
+}
+
+function HostDeskScene({ lead }: { lead: boolean }) {
+  const [at] = useState(() => Date.now())
+  const names = ['Ada', 'Bo', 'Cy', 'Dee', 'Eve', 'Fay']
+  const state: State = {
+    grouping: 'solo',
+    teams: [],
+    players: names.map((name, i) => ({ id: name.toLowerCase(), name, hue: [1, 3, 5, 7, 8, 9][i]!, connected: true })),
+    scores: { ada: 800, bo: 600, cy: 400, dee: 400, eve: 200, fay: 0 },
+    game: { id: 'trivia', options: {}, moduleState: {} },
+    games: [{ id: 'trivia', name: 'Trivia', options: [] }],
+    duelRules: [],
+    items: {},
+    effects: [],
+    packs: ['party-30.txt'],
+    packSizes: { 'party-30.txt': 30 },
+    packCost: {},
+    setlists: [],
+    readingActive: false,
+    autoplay: { on: true, nextSec: 4, buzzSec: 12, reboundSec: 4, introSec: 10 },
+    answerWindowSec: 8,
+    revealSec: 12,
+    choiceSec: 15,
+    mirrorFragments: false,
+    sound: { volume: 1, music: true, muted: false },
+    round: {
+      questionId: 'q-host',
+      attemptId: 'a-host',
+      phase: lead ? 'ARMED' : 'LOCKED',
+      armedAt: at - 2000,
+      value: 400,
+      order: lead ? [] : [
+        { playerId: 'ada', name: 'Ada', at: at - 500, deltaMs: 0 },
+        { playerId: 'bo', name: 'Bo', at: at - 360, deltaMs: 140 },
+      ],
+      total: lead ? 0 : 2,
+      lockedOut: [],
+      played: true,
+      fragments: ['Which country produces the most coffee in the world?'],
+      spoken: lead ? undefined : { name: 'Ada', transcript: 'Brazil', hit: true },
+    },
+    desk: {
+      boards: 1,
+      undoId: lead ? 1 : 2,
+      undo: lead ? ['Arm'] : ['Buzz · Ada', 'Arm'],
+      question: {
+        pack: 'party-30.txt',
+        index: 4,
+        total: 30,
+        fragments: ['Which country produces the most coffee in the world?'],
+        read: 1,
+        now: true,
+        answer: 'Brazil',
+        value: 400,
+      },
+    },
+  }
+  return <Host preview={{ state, connected: true, link: 'online', now: at }} />
 }
 
 function BeatScene({ crowd = false, late }: { crowd?: boolean; late?: number }) {
@@ -1075,6 +1135,9 @@ export const SCENARIOS: Scenario[] = [
   cueScenario('cue-phone-award', 'phone-award', 'Phone: you are right', 'The award\'s bell, small. The phone plays it on the board\'s bells.'),
   cueScenario('cue-phone-out', 'phone-out', 'Phone: locked out', 'Low and long against the others.'),
   cueScenario('cue-phone-refuse', 'phone-refuse', 'Phone: buzzer not open', 'A tiny dull tick.'),
+  { id: 'host-desk', label: 'Host desk: armed to judging', family: 'Quiz', subject: '.desk', dials: [],
+    note: 'The host desk moves from an armed question to judging a buzz. Only the updated columns paint, with no filter flashes or 1 Hz idle ticks.',
+    render: (lead) => <HostDeskScene lead={lead} /> },
   { id: 'bed-groove', family: 'Sound', label: 'Groove bed', subject: '.board__hero', dials: [],
     note: 'The lobby groove. Intensity is how full the room is; a change lands on the next bar line.',
     render: (lead) => <BedDesk bed="groove" lead={lead} /> },

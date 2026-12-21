@@ -25,8 +25,10 @@ function Meter({ meter }: { meter: HostMeter }) {
       <span class={!level && lean < 0 ? 'desk-meter__side is-ahead' : 'desk-meter__side'}><i style={{ background: l.color }} />{l.label}</span>
       <span class="desk-meter__bar">
         <u />
-        {level ? <em>Level</em> : <b style={{ left: `${50 + Math.min(0, lean) * 50}%`, width: `${Math.abs(lean) * 50}%`, background: lean > 0 ? r.color : l.color }} />}
-        <span class="desk-meter__flag" style={{ left: `${50 + (level ? 0 : lean) * 50}%` }} />
+        {level ? <em>Level</em> : <b style={{ transform: `scaleX(${lean})`, background: lean > 0 ? r.color : l.color }} />}
+        <span class="desk-meter__track" style={{ transform: `translateX(${(level ? 0 : lean) * 50}%)` }}>
+          <span class="desk-meter__flag" />
+        </span>
       </span>
       <span class={!level && lean > 0 ? 'desk-meter__side is-ahead' : 'desk-meter__side'}><i style={{ background: r.color }} />{r.label}</span>
     </div>
@@ -135,7 +137,7 @@ export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostF
           <b>{offline ? 'Controls paused' : 'Stand by'}</b>
           {offline ? <span>Controls return once reconnected.</span>
             : counting ? <Countdown clock={clock} now={now} />
-            : <span key={said?.n ?? 0} class={said ? (said.text ? 'desk-said fx-flash' : 'fx-flash') : undefined} role={said ? 'status' : undefined}>
+            : <span key={said?.n ?? 0} class={said ? (said.text ? 'desk-said fx-fade' : 'fx-fade') : undefined} role={said ? 'status' : undefined}>
               {said?.text ?? (card.plate || (refusal ? REFUSAL_TEXT[refusal] : ''))}
             </span>}
         </div>
@@ -154,7 +156,7 @@ export function DeskGo({ moves, card, clock, meter, send, asleep, offline, lostF
           </div>
         </>
       )}
-      <p key={shout?.n} class={shout ? 'desk-then desk-said fx-flash' : 'desk-then'} role={shout ? 'status' : undefined} data-desk="then">{line}</p>
+      <p key={shout?.n} class={shout ? 'desk-then desk-said fx-fade' : 'desk-then'} role={shout ? 'status' : undefined} data-desk="then">{line}</p>
     </section>
   )
 }
