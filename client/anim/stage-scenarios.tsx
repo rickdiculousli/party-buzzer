@@ -6,9 +6,10 @@ import { Countdown } from '../Countdown.tsx'
 import { Burst } from '../fx.tsx'
 import { rigOf, Stage, useShake, type Rig } from '../Stage.tsx'
 import { TitleCard } from '../TitleCard.tsx'
+import { NextBill } from '../NextBill.tsx'
 import type { MatchLight } from '../minigames.tsx'
 import type { State } from '../../shared/protocol.ts'
-import type { Cast, Light, TitleCard as Card } from '../../shared/wall.ts'
+import { stakeHeat, type Cast, type Light, type TitleCard as Card } from '../../shared/wall.ts'
 import type { Dial, Scenario } from './scenarios.tsx'
 
 const ms = (name: string, label: string, max: number): Dial => ({ var: name, label, min: 0, max, step: 10, unit: 'ms' })
@@ -587,5 +588,41 @@ export const STAGE_SCENARIOS: Scenario[] = [
     dials: [ms('--fx-pop-dur', 'Pop', 1200)],
     sound: 'stamp',
     render: (lead) => <Lit light="house" whole={<TitleCard state={ROOM} card={tug(lead ? 3 : 4)} live={false} still />} />,
+  },
+  {
+    id: 'next-bill-base',
+    family: 'Stage',
+    label: 'Next question — baseline (200)',
+    note: 'Baseline stakes in a 200–500 pack: the needle settles calmly low on the left and the numeral stays warm tungsten with no wave.',
+    subject: '.board',
+    dials: [ms('--next-dial-delay', 'Dial delay', 600)],
+    render: (lead) => <Lit light="standby" mid={lead ? <div class="harness__ghost" /> : <NextBill next={{ value: 200, heat: stakeHeat(200, { min: 200, max: 500 })! }} />} />,
+  },
+  {
+    id: 'next-bill-high',
+    family: 'Stage',
+    label: 'Next question — tricky (400)',
+    note: 'High stakes in a 200–500 pack: the needle kicks past center with a damped spring while a feathered white-hot crest washes the numeral from tungsten to hot amber.',
+    subject: '.board',
+    dials: [ms('--next-dial-delay', 'Dial delay', 600), ms('--next-wave-delay', 'Wave delay', 800), ms('--next-wave-dur', 'Wave', 900)],
+    render: (lead) => <Lit light="standby" mid={lead ? <div class="harness__ghost" /> : <NextBill next={{ value: 400, kind: 'Multiple choice', heat: stakeHeat(400, { min: 200, max: 500 })! }} />} />,
+  },
+  {
+    id: 'next-bill-peak',
+    family: 'Stage',
+    label: 'Next question — peak (500)',
+    note: 'Peak stakes in a 200–500 pack: the needle whips into the ember-red zone on a continuous damped spring while a feathered white-hot wave washes 500 POINTS into ember-red.',
+    subject: '.board',
+    dials: [ms('--next-dial-delay', 'Dial delay', 600), ms('--next-wave-delay', 'Wave delay', 800), ms('--next-wave-dur', 'Wave', 900)],
+    render: (lead) => <Lit light="standby" mid={lead ? <div class="harness__ghost" /> : <NextBill next={{ value: 500, kind: 'Multiple choice', heat: stakeHeat(500, { min: 200, max: 500 })! }} />} />,
+  },
+  {
+    id: 'next-bill-last',
+    family: 'Stage',
+    label: 'Last question — peak (500)',
+    note: 'Final question with peak stakes: the label gets the tada flourish while the dial and wave run undisturbed.',
+    subject: '.board',
+    dials: [ms('--next-dial-delay', 'Dial delay', 600), ms('--next-wave-delay', 'Wave delay', 800), ms('--next-wave-dur', 'Wave', 900)],
+    render: (lead) => <Lit light="standby" mid={lead ? <div class="harness__ghost" /> : <NextBill next={{ value: 500, kind: 'Multiple choice', heat: stakeHeat(500, { min: 200, max: 500 })! }} last />} />,
   },
 ]

@@ -4,7 +4,7 @@ import { allPicked, choiceTimes, LETTERS, pickers } from './choice.ts'
 import { allGuessed, closestTimes, formatNumber, lineScale, placeOn } from './closest.ts'
 import { closestOff, placed, revealHeldAt, scoreKey, sharedPlace } from './scoring.ts'
 import { arrivalPresentation, blockCopy, blockStakes, introductionFor, titleWaits, type ArrivalPresentation, type IntroductionCopy } from './arrival.ts'
-import { isMinigameId, type Award, type Player, type QuestionKind, type Round, type ScoreKey, type ScoresBeat, type State } from './protocol.ts'
+import { isMinigameId, type Award, type Player, type QuestionKind, type Round, type ScoreKey, type ScoresBeat, type State, type ValueRange } from './protocol.ts'
 import { readyAsked } from './legality.ts'
 
 export type Moment =
@@ -137,6 +137,18 @@ export const KIND_LABEL: Partial<Record<QuestionKind, string>> = {
 
 export type WaitingWall = { kind: 'choice'; count: number } | { kind: 'closest' }
 
+export type StakeBand = 'base' | 'mid' | 'high' | 'peak'
+export type StakeHeat = { at: number; band: StakeBand }
+export type NextBill = { value: number; kind?: string; heat?: StakeHeat }
+
+export function stakeHeat(value: number, range?: ValueRange): StakeHeat | null {
+  if (!range || range.max <= range.min) return null
+  const raw = Math.min(1, Math.max(0, (value - range.min) / (range.max - range.min)))
+  const at = 0.1 + raw * 0.84
+  const band: StakeBand = raw >= 0.85 ? 'peak' : raw >= 0.58 ? 'high' : raw >= 0.25 ? 'mid' : 'base'
+  return { at, band }
+}
+
 export type Wall = {
   moment: Moment
   light: Light
@@ -150,8 +162,7 @@ export type Wall = {
   pairLine: string | null
   prompt: 'buzz' | 'ready' | 'welcome' | null
   finale: Tier[] | null
-  next: number | null
-  nextKind: string | null
+  next: NextBill | null
 
   transcript: { name: string; text: string; hit: boolean } | null
   award: (Award & { answer?: string; scoreless?: true }) | null
@@ -212,7 +223,7 @@ type Middle =
   | { faceoff: NonNullable<Wall['faceoff']> }
   | { prompt: NonNullable<Wall['prompt']> }
   | { finale: NonNullable<Wall['finale']> }
-  | { next: number }
+  | { next: NextBill }
 
 const EMPTY_MIDDLE = {
   hero: null,
@@ -336,16 +347,23 @@ function middleOf(state: State, m: Moment): Middle | null {
     case 'buzz:open':
       return or(clue, { prompt: 'buzz' })
     case 'buzz:arming':
-      return or(clue, isPenalty(r.award) ? scorer : null, { next: r.value })
+      return or(clue, isPenalty(r.award) ? scorer : null, { next: nextBillOf(state) })
     case 'idle:finale': {
       const tiers = finaleTiers(state)
       return tiers.length ? { finale: tiers } : { prompt: 'ready' }
     }
     case 'idle:ready':
-      return or(r.fragments?.length || state.typed ? clue : null, { next: r.value })
+      return or(r.fragments?.length || state.typed ? clue : null, { next: nextBillOf(state) })
     case 'idle:welcome':
       return or(clue, { prompt: 'welcome' })
   }
+}
+
+function nextBillOf(state: State): NextBill {
+  const r = state.round
+  const kind = r.nextKind ? KIND_LABEL[r.nextKind] : undefined
+  const heat = stakeHeat(r.value, state.reading?.valueRange)
+  return { value: r.value, ...(kind && { kind }), ...(heat && { heat }) }
 }
 
 export function nominees(state: State): NonNullable<State['duel']>['pool'] {
@@ -541,7 +559,6 @@ export function wallOf(state: State, local: Local): Wall {
       call: null,
       beams: null,
       ...EMPTY_MIDDLE,
-      nextKind: null,
       transcript: null,
       award: null,
       timeline: false,
@@ -584,7 +601,6 @@ export function wallOf(state: State, local: Local): Wall {
     call: callOf(state, m),
     ...EMPTY_MIDDLE,
     ...middle,
-    nextKind: 'next' in middle && r.nextKind ? KIND_LABEL[r.nextKind] ?? null : null,
     pairLine: 'faceoff' in middle ? mayBuzz(state, m, !!local.reboundHeld, true) ?? null : null,
     transcript: r.spoken && m !== 'duel:nominating'
       ? { name: r.spoken.name, text: r.spoken.transcript, hit: r.spoken.hit }
@@ -1076,7 +1092,6 @@ function scoresWallOf(state: State, local: Local): Wall {
   const wall = {
     moment: 'block:scores' as const,
     ...EMPTY_MIDDLE,
-    nextKind: null,
     unanswered: null,
     transcript: null,
     award: null,

@@ -530,6 +530,22 @@ test('viewFor exposes nextKind on idle rounds from the reader’s upcoming quest
   assert.equal(state.round.nextKind, undefined, 'derived in viewFor, not mutated onto live state')
 })
 
+test('viewFor peeks upcoming question value while reading is active so NextBill never flashes stale stakes', () => {
+  const { state, hub, ada } = pickRig()
+  hub.dispatch({ a: 'next' })
+  state.readingActive = true
+  const board: Conn = { id: 'b', role: 'board', send() {} }
+  hub.setReader({
+    select: async () => {}, start() {}, carryOn() {}, pause() {}, resume() {}, stop() {}, rewind() {}, closeChoice() {}, announce() {},
+    deskQuestion: () => ({ pack: 'p.txt', index: 1, total: 2, fragments: ['Q2?'], read: 0, now: false, answer: 'Canada', value: 500, kind: 'choice' }),
+  })
+  assert.equal(hub.viewFor(board).round.value, 500)
+  assert.equal(hub.viewFor(ada).round.value, 500)
+  assert.equal(state.round.value, 100, 'derived in viewFor without mutating live state')
+  state.readingActive = false
+  assert.equal(hub.viewFor(board).round.value, 100, 'manual direct play keeps host-chosen value')
+})
+
 function guessRig() {
   const { state, hub, host, ada, bo } = pickRig()
   hub.dispatch({ a: 'arm', kind: 'closest' })

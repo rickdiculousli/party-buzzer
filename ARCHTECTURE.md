@@ -482,9 +482,12 @@ without the ledger; every phone gets its own:
   A phone's round also carries `clued`, whether a typed line or read fragments
   are up: the one fact about them that moment selection needs when their text
   is withheld, so a phone leaves a title card or a scores beat when the board does.
-  When a round is idle with no question up, `viewFor` peeks `reader.deskQuestion()?.kind`
-  and attaches `round.nextKind` (`choice` or `closest`) to board, host, and phone
-  views so the Next question card names the upcoming kind.
+  When a round is idle with no question up, `viewFor` peeks `reader.deskQuestion()`
+  to attach `round.nextKind` (`choice` or `closest`) and, while `readingActive`,
+  the upcoming `round.value`, so the Next question card names the upcoming kind
+  and stakes on the very first idle frame. `Reader` also publishes `reading.valueRange`
+  (min/max `V:` when a pack varies stakes) and `reading.images` (unique `/pack-media/...`
+  URLs so the board can fetch and decode reveal/image assets ahead of time) to host and board views only.
   Their own entry marks whether it leads; a rounded `0 ms` margin can also
   belong to a later buzz.
   Reader progress and `round.whole` are always omitted, mirror or not:

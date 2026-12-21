@@ -189,21 +189,26 @@ export function useFlip(list: RefObject<HTMLElement>, onClimb?: (moves: number) 
     if (gains.size) climbed.current?.(Math.max(gains.size, displaced))
     if (reduced()) return
     const stack = climbStack(ranks, ranked)
+    const active: { r: HTMLElement; gain: number; sank: boolean }[] = []
     for (const r of rows) {
-      const dy = moves.get(r.dataset.key ?? '') ?? 0
-      const dx = slides.get(r.dataset.key ?? '') ?? 0
+      const key = r.dataset.key ?? ''
+      const dy = moves.get(key) ?? 0
+      const dx = slides.get(key) ?? 0
       if (!dy && !dx) continue
-      const gain = gains.get(r.dataset.key ?? '') ?? 0
       r.style.transition = 'none'
       r.style.translate = `${dx}px ${dy}px`
-      r.style.zIndex = String(stack.get(r.dataset.key ?? '') ?? '')
+      r.style.zIndex = String(stack.get(key) ?? '')
       delete r.dataset.climb
       delete r.dataset.sink
-      void r.offsetWidth
+      active.push({ r, gain: gains.get(key) ?? 0, sank: (ranks.get(key) ?? 0) < 0 })
+    }
+    if (!active.length) return
+    void el.offsetWidth
+    for (const { r, gain, sank } of active) {
       r.style.transition = 'translate var(--rank-slide-dur) var(--rate-even)'
       r.style.translate = ''
       if (gain > 0) r.dataset.climb = String(gain)
-      if ((ranks.get(r.dataset.key ?? '') ?? 0) < 0) r.dataset.sink = ''
+      if (sank) r.dataset.sink = ''
     }
   })
 }

@@ -213,6 +213,8 @@ opaque block of `--stage`.
 | Token | Hex | Means |
 |---|---|---|
 | `--tungsten` | `#ffb454` | Armed, charging, the primary action, the question's value, a name that has buzzed and is not yet judged. |
+| `--stake-high` | `#ff8c3e` | Elevated stakes on the Next question bill (`high` band in a varied-value pack). |
+| `--stake-peak` | `#ff6347` | Peak stakes on the Next question bill (`peak` band in a varied-value pack); warmer and lighter than `--tally` so standby bills stay distinct from open/miss. |
 | `--tally` | `#ff3b2f` | Open. The buzzers are taking presses, or something is destructive. |
 | `--brass` | `#c9a227` | First place, correct, awarded, connected. On the board hero, only ever a result. |
 | `--brass-lit` | `#f2cd5c` | Brass at the same hue and chroma, lighter. Brass type standing on the board's gold-lit wall: the awarded name, the answer, a right spoken line. |
@@ -491,9 +493,11 @@ The stage measures on mount, when a mark appears, moves or leaves, or the
 board's split changes (one `MutationObserver` on the board), when the board or
 a marked element resizes (`ResizeObserver`), and once after a transition or an
 animation inside the board ends, coalesced into one frame; it never polls.
-Decorative and cycling subtrees inside `.board` (`.fx-burst`, `.board__cannons`,
-`.board__finale-bursts`, `.board__recap`, `.board__pills`, `.timeline`,
-`.board__side`, `.board__warm`) live in `QUIET_TREE` (`client/rig.ts`), and
+Decorative and cycling subtrees inside `.board` (`.fx-burst`, `.fx-count`,
+`.rig-wash`, `.board__cannons`, `.board__finale-bursts`, `.board__recap`,
+`.board__pills`, `.timeline`, `.board__side`, `.board__warm`,
+`.board__countdown`, `.board__rail`, `.board__spoken`, `.board__reveal`,
+`.board__next-dial`) live in `QUIET_TREE` (`client/rig.ts`), and
 `isRelevantMutation` ignores `childList` additions or removals consisting only
 of quiet nodes so bursts and timed card swaps never trigger a synchronous DOM
 walk. `.rig` stays isolated in its own compositor layer (`isolation: isolate;
@@ -2724,7 +2728,11 @@ A **choice question** keeps the three bands, but lifts the middle one
 for the whole question so the grid has room. Before the arm, the Next question
 card names the upcoming kind (`Multiple choice`, `.board__next-sub`, with the
 reader speaking `"Next question. Multiple choice."`) and the phone echoes it in
-its waiting sub-line. From `choice:listening` through `choice:picking`, the
+its waiting sub-line. When a loaded pack has varied `V:` point values, `NextBill`
+places a clean, tickless Studio Warm semicircle gauge above the stake value;
+on `high` and `peak` bands, a feathered white-hot wave washes the numeral from
+`--tungsten` into `--stake-high` or `--stake-peak` as the needle settles. Flat
+packs and manual direct play stay plain. From `choice:listening` through `choice:picking`, the
 top-right bill strip names **Multiple choice** and the stake (with no sub-line
 change, clearing at the call), while the lower band holds a dimmed placeholder
 grid of lettered tiles (`A`, `B`, `C`, `D`, ...) under `Listen · choices after

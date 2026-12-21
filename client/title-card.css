@@ -157,6 +157,7 @@
 .title-cast__row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35em; min-width: 0; }
 .title-cast__seat { display: inline-flex; min-width: 0; }
 .title-cast__plate {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.3em;
@@ -172,13 +173,23 @@
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--id);
-  transition: background var(--base) var(--ease), color var(--base) var(--ease), box-shadow var(--base) var(--ease);
+  transition: background-color var(--base) var(--ease), color var(--base) var(--ease);
+}
+.title-cast__plate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0.6em color-mix(in oklab, var(--id) 50%, transparent);
+  opacity: 0;
+  transition: opacity var(--base) var(--ease);
 }
 .title-cast__plate.is-ready {
   background: var(--id);
   color: var(--stage);
-  box-shadow: 0 0 0.6em color-mix(in oklab, var(--id) 50%, transparent);
 }
+.title-cast__plate.is-ready::after { opacity: 1; }
 .title-cast__plate.is-away { border-color: color-mix(in oklab, var(--id) 50%, transparent); background: none; }
 .title-cast__plate.is-away > :not(.chip--away) { opacity: 0.5; }
 .title-cast__name { min-width: 0; max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

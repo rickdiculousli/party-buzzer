@@ -67,14 +67,20 @@ export function Call({ call, colorOf }: { call: CallData; colorOf: ColorOf }) {
   return (
     <div class={`call is-${call.tone}${headline ? ' has-headline' : ''}`} style={{ '--n': Math.max(1, n) }} data-review-id="board:call">
       {headline && (
-        <p class="call__headline fx-hero-slam-glow" data-rig-target style={{ '--len': headline.text.length }}>
+        <p class="call__headline" data-rig-target data-text={headline.tag ? undefined : headline.text} style={{ '--len': headline.text.length }}>
           {headline.tag && <span class="call__tag">{headline.tag}</span>}
           {headline.text}
+          {headline.tag && (
+            <span class="call__flare" aria-hidden="true">
+              <span class="call__tag is-ghost">{headline.tag}</span>
+              {headline.text}
+            </span>
+          )}
         </p>
       )}
       <div class="call__names">
         {call.names.map((who, i) => (
-          <span key={who.id} class="call__name fx-hero-slam-glow" style={{ '--id': colorOf(who.id), '--call-at': nameAt(i) }}>
+          <span key={who.id} class="call__name" data-text={who.name} style={{ '--id': colorOf(who.id), '--call-at': nameAt(i) }}>
             {who.name}
             <span class="board__plate" aria-hidden="true" />
           </span>

@@ -5,6 +5,7 @@ documented in `shared/pack.ts`.
 
 | Style | Guide |
 | --- | --- |
+| Party sets (taste & wave pacing) | [party-set.md](party-set.md) |
 | Quizbowl-lite | [quizbowl-lite.md](quizbowl-lite.md) |
 | Multiple choice | [choice.md](choice.md) |
 | Closest guess | [closest.md](closest.md) |

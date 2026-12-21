@@ -9,6 +9,7 @@ const KEYFRAME_BAD = new Set([
   'background', 'background-color', 'background-image', 'background-size', 'background-position',
   'width', 'height', 'top', 'left', 'right', 'bottom',
   'margin', 'padding', 'font-size', 'mask-image', '-webkit-mask-image', 'clip-path',
+  'stroke-dashoffset',
 ])
 
 const TRANSITION_WARN = new Set([
@@ -19,11 +20,11 @@ const TRANSITION_WARN = new Set([
 ])
 
 export const ALLOWED_KEYFRAMES: Record<string, string[]> = {
-  'stage.css': ['rig-land', 'rig-leave', 'rig-travel'],
+  'buzzer.css': ['plunger-count'],
   'style.css': [
     'closest-lit', 'fx-hero-glow', 'fx-flash', 'fx-flash-tint', 'fx-shine',
     'fx-glitch-flash', 'fx-glitch-a', 'fx-glitch-b', 'fx-glitch-c', 'fx-glitch-hole',
-    'fx-neon', 'poker-bump',
+    'poker-bump',
   ],
 }
 

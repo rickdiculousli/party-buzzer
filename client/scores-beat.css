@@ -45,7 +45,8 @@
   display: grid;
   place-items: center;
 }
-.beat__call > [data-rig-target] { box-shadow: none; background: radial-gradient(closest-side, color-mix(in oklab, var(--rig-on) var(--rig-lit), transparent), transparent); }
+.beat__call > [data-rig-target] > .rig-wash::before { box-shadow: none; background: radial-gradient(closest-side, var(--rig-on), transparent); }
+.beat__call > [data-rig-target] > .rig-wash::after { display: none; }
 .beat__aim { display: grid; justify-items: center; min-width: 0; max-width: 100%; }
 .beat__crown { display: grid; justify-items: center; min-width: 0; max-width: 100%; }
 .beat__eyebrow {
@@ -113,7 +114,6 @@
 .beat .row[data-climb]::after { content: none; }
 .beat .row[data-rig-target] { z-index: 99; }
 .beat .row[data-sink]:not(.is-leaving) { animation: beat-sink var(--rank-slide-dur) var(--rate-even); }
-.beat .row[data-sink][data-rig-leaving]:not(.is-leaving) { animation: beat-sink var(--rank-slide-dur) var(--rate-even), rig-leave calc(var(--rig-settle-dur) * 0.85) linear forwards; }
 @keyframes beat-sink { 30%, 70% { opacity: var(--beat-sink); } }
 .beat .row[data-climb]:not([data-rig-target], .is-leaving) { animation: none; }
 .beat .row[data-climb]:not([data-rig-target])::before { content: none; }

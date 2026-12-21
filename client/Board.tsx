@@ -30,7 +30,8 @@ import { Burst, Letters, ScoreChange, useDelta, useFlip, warmFonts } from './fx.
 import { Countdown } from './Countdown.tsx'
 import { ClosestLine, closestStamp, closestStampDelay } from './ClosestLine.tsx'
 import { allGuessed } from '../shared/closest.ts'
-import { RevealPicture, RevealStakes } from './RevealPicture.tsx'
+import { RevealPicture, RevealStakes, warmImage } from './RevealPicture.tsx'
+import { NextBill } from './NextBill.tsx'
 
 type Mark = BuzzEntry & { lane: number; shift: number }
 
@@ -258,7 +259,7 @@ function Charger({ who, color, from, back, dark }: { who: Cast; color?: string; 
         style={{ '--fx-from': from, '--id': color }}
         onAnimationEnd={(e) => e.target === e.currentTarget && setLanded(true)}
       >
-        {who.name}
+        <span class="board__charger-name" data-text={who.name}>{who.name}</span>
         <span class="board__plate" aria-hidden="true" />
         {landed && entered && <Burst kind="dust" count={16} from="bottom" />}
       </span>
@@ -774,6 +775,12 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     setAudible(true)
   })), [preview])
 
+  const packImages = state?.reading?.images?.join('|') ?? ''
+  useEffect(() => {
+    if (preview || !packImages) return
+    for (const url of packImages.split('|')) void warmImage(url)
+  }, [packImages, preview])
+
   const sound = state?.sound
   useEffect(() => {
     if (!preview && sound) setMix(sound)
@@ -1157,23 +1164,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           {w.finale && (
             <Finale key={state.setlist?.spentAt} tiers={w.finale} step={finale.step} elapsedMs={finale.elapsed} cards={state.night ? recapCards(state.night, state) : []} onPodium={setPodiumOpen} />
           )}
-          {w.next !== null && (
-            <div class="board__next fx-rise" data-review-id="board:next">
-              {lastUp(state) ? (
-                <div class="fx-tada" style={{ animationDelay: 'var(--fx-rise-dur)' }}>
-                  <p class="board__next-label">Last question</p>
-                  <p class="board__next-value">{w.next} points</p>
-                  {w.nextKind && <p class="board__next-sub" data-review-id="board:next-kind">{w.nextKind}</p>}
-                </div>
-              ) : (
-                <>
-                  <p class="board__next-label">Next question</p>
-                  <p class="board__next-value">{w.next} points</p>
-                  {w.nextKind && <p class="board__next-sub" data-review-id="board:next-kind">{w.nextKind}</p>}
-                </>
-              )}
-            </div>
-          )}
+          {w.next !== null && <NextBill next={w.next} last={lastUp(state)} />}
           {w.nominations && (
             <div class="board__noms" data-review-id="board:nominations" data-rig-target>
               <p class="board__noms-head">{w.nominations.line}</p>
@@ -1286,8 +1277,10 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <div class="board__warm" aria-hidden="true">
             <span class="rig-flash" />
             <span class="board__hero board__hero--toned"><span class="board__hero-tone" data-text="W">W</span></span>
+            <span class="board__award">W</span>
             <span class="timeline__pin" />
             <span class="timeline__name" data-text="W">W</span>
+            <NextBill next={{ value: 500, heat: { at: 0.94, band: 'peak' } }} />
           </div>
         )}
       </section>

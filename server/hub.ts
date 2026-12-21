@@ -717,10 +717,11 @@ export class Hub {
       ? { ...session, checkpoint: { version: session.checkpoint.version, label: session.checkpoint.label } }
       : session
     const packReady = !this.state.setlist || !!this.state.setlist.blocks[this.state.setlist.at]?.pack
-    const peekedKind = !this.state.round.questionId && !this.state.round.nextKind && packReady
-      ? this.reader?.deskQuestion?.()?.kind
-      : undefined
+    const peeked = !this.state.round.questionId && packReady ? this.reader?.deskQuestion?.() : undefined
+    const peekedKind = !this.state.round.nextKind ? peeked?.kind : undefined
     const nextKind = peekedKind === 'choice' || peekedKind === 'closest' ? peekedKind : undefined
+    const nextValue = this.state.readingActive && peeked?.value !== undefined ? peeked.value : undefined
+    const roundPatch = nextKind || nextValue !== undefined ? { ...(nextKind && { nextKind }), ...(nextValue !== undefined && { value: nextValue }) } : undefined
     if (conn.role !== 'player') {
       const question = conn.role === 'host' ? this.reader?.deskQuestion?.() : undefined
       const desk: DeskView | undefined = conn.role === 'host'
@@ -735,7 +736,7 @@ export class Hub {
       return {
         ...this.state,
         game,
-        ...(nextKind && { round: { ...this.state.round, nextKind } }),
+        ...(roundPatch && { round: { ...this.state.round, ...roundPatch } }),
         minigame,
         desk,
       }
@@ -751,7 +752,7 @@ export class Hub {
       game,
       round: {
         ...round,
-        ...(nextKind && { nextKind }),
+        ...roundPatch,
         order: round.order
           .filter((b) => b.playerId === conn.playerId)
           .map((b) => ({ ...b, leader: round.order[0]?.playerId === b.playerId })),

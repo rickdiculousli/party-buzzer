@@ -101,7 +101,19 @@
   background: radial-gradient(circle, #050403 61%, #1c1813 63.5%, #2e2720 69%, #15110d 70.5%);
   box-shadow: inset 0 6px 14px rgb(0 0 0 / 0.9), 0 1px 0 rgb(255 255 255 / 0.06);
 }
+.plunger__well::before {
+  content: '';
+  grid-area: 1 / 1;
+  width: var(--d);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--c-deep);
+  box-shadow:
+    0 8px 18px rgb(0 0 0 / 0.7),
+    0 0 var(--glow) color-mix(in oklab, var(--c) 70%, transparent);
+}
 .plunger__dome {
+  grid-area: 1 / 1;
   position: relative;
   width: var(--d);
   aspect-ratio: 1;
@@ -114,23 +126,15 @@
     radial-gradient(ellipse 62% 34% at 50% 14%, rgb(255 255 255 / var(--gloss)), transparent 70%),
     radial-gradient(circle at 50% 38%, var(--c-hi), var(--c) 58%, var(--c-lo));
   box-shadow:
-    0 var(--lift) 0 var(--c-deep),
-    0 calc(var(--lift) + 8px) 18px rgb(0 0 0 / 0.7),
-    0 0 var(--glow) color-mix(in oklab, var(--c) 70%, transparent),
     inset 0 calc(var(--d) * -0.06) calc(var(--d) * 0.11) rgb(0 0 0 / 0.28),
     inset 0 3px 3px rgb(255 255 255 / 0.22);
   transform: translateY(calc(var(--lift) * -1));
   will-change: transform;
-  transition:
-    transform var(--plunger-rise) var(--plunger-spring),
-    box-shadow var(--plunger-rise) var(--ease);
+  transition: transform var(--plunger-rise) var(--plunger-spring);
 }
 .plunger:is([data-down], [data-latched]) .plunger__dome {
   transform: translateY(calc(var(--lift) * -0.12));
   box-shadow:
-    0 calc(var(--lift) * 0.12) 0 var(--c-deep),
-    0 calc(var(--lift) * 0.3) 6px rgb(0 0 0 / 0.7),
-    0 0 var(--glow) color-mix(in oklab, var(--c) 70%, transparent),
     inset 0 calc(var(--d) * -0.03) calc(var(--d) * 0.08) rgb(0 0 0 / 0.42),
     inset 0 2px 2px rgb(255 255 255 / 0.12);
   transition-duration: 0ms;
@@ -279,6 +283,7 @@
 }
 .plunger[data-mood='verdict'][data-tone='awarded'] { --ink: var(--brass); }
 .plunger[data-mood='verdict'][data-tone='penalised'] { --ink: var(--tally); }
+.plunger[data-mood='verdict'] .plunger__well::before { opacity: 0; }
 .plunger[data-mood='verdict'] .plunger__dome {
   align-content: center;
   gap: calc(var(--d) * 0.04);

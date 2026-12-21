@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { COUNT_IN_MS, FINALE_SCHEDULE, HANDOVER, countIn, matchCardOf, SCORES_SCHEDULE, countSlotMs, finaleCalled, finalePlace, finaleStep, finaleTiers, groovesAt, heldMoment, lastUp, mine, momentOf, phoneOf, revealTimes, scoresBeforeReveal, scoresLead, scoresLeft, scoresOf, scoresStep, scoresStepAt, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
+import { COUNT_IN_MS, FINALE_SCHEDULE, HANDOVER, countIn, matchCardOf, SCORES_SCHEDULE, countSlotMs, finaleCalled, finalePlace, finaleStep, finaleTiers, groovesAt, heldMoment, lastUp, mine, momentOf, phoneOf, revealTimes, scoresBeforeReveal, scoresLead, scoresLeft, scoresOf, scoresStep, scoresStepAt, stakeHeat, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
 import { choiceTimes } from './choice.ts'
 import { closestTimes } from './closest.ts'
 import type { State } from './protocol.ts'
@@ -55,7 +55,7 @@ test('a question end to end, one occupant the whole way', () => {
   s.round.phase = 'ARMED'
   s.round.armedAt = 1000
   assert.equal(at().moment, 'buzz:arming')
-  assert.equal(at().next, 200, 'the card holds through the lead')
+  assert.deepEqual(at().next, { value: 200 }, 'the card holds through the lead')
   assert.equal(at().value, null, 'without the chip repeating it')
   assert.equal(at({ open: true }).moment, 'buzz:open')
   assert.equal(at({ open: true }).prompt, 'buzz')
@@ -995,7 +995,7 @@ test('between questions the stage names the next one and what it is worth', () =
   const ready = wallOf(s, LOCAL)
   oneOf(ready, 'ready')
   assert.equal(ready.moment, 'idle:ready')
-  assert.equal(ready.next, 200)
+  assert.deepEqual(ready.next, { value: 200 })
   assert.equal(ready.value, null, 'the card says it; no chip as well')
   s.setlist = { blocks: [{ game: 'trivia', options: {}, count: 1 }], at: 1, done: 0 }
   assert.equal(wallOf(s, LOCAL).next, null)
@@ -1013,7 +1013,7 @@ test('the next-question card holds the stage while the reader waits to arm', () 
   s.readingActive = true
   const w = wallOf(s, LOCAL)
   oneOf(w, 'reader between questions')
-  assert.equal(w.next, 200)
+  assert.deepEqual(w.next, { value: 200 })
 })
 
 test('the last question is the final block on its final count', () => {
@@ -1144,14 +1144,34 @@ test('nextKind names multiple choice or closest guess on the next-question card 
   const s = room()
   s.round.played = true
   s.round.nextKind = 'choice'
-  assert.equal(wallOf(s, LOCAL).nextKind, 'Multiple choice')
+  assert.equal(wallOf(s, LOCAL).next?.kind, 'Multiple choice')
   s.round.nextKind = 'closest'
-  assert.equal(wallOf(s, LOCAL).nextKind, 'Closest guess')
+  assert.equal(wallOf(s, LOCAL).next?.kind, 'Closest guess')
   s.round.nextKind = 'shown'
-  assert.equal(wallOf(s, LOCAL).nextKind, null)
+  assert.equal(wallOf(s, LOCAL).next?.kind, undefined)
   const base = { frozen: false, barred: false, spectator: false, dead: false, won: false, pressed: false, armed: false, open: false, judging: false, next: 300 }
   assert.equal(phoneOf('idle:ready', { ...base, nextKind: 'choice' }).sub, 'Next\u00a0question · Multiple\u00a0choice · 300\u00a0points')
   assert.equal(phoneOf('idle:ready', { ...base, nextKind: 'closest', last: true }).sub, 'Last\u00a0question · Closest\u00a0guess · 300\u00a0points')
+})
+
+test('stakeHeat scales point values only when a varied pack range is loaded', () => {
+  assert.equal(stakeHeat(200), null)
+  assert.equal(stakeHeat(200, { min: 200, max: 200 }), null)
+  const range = { min: 200, max: 500 }
+  assert.equal(stakeHeat(200, range)?.band, 'base')
+  assert.equal(stakeHeat(300, range)?.band, 'mid')
+  assert.equal(stakeHeat(400, range)?.band, 'high')
+  assert.equal(stakeHeat(500, range)?.band, 'peak')
+  assert.ok((stakeHeat(200, range)?.at ?? 0) > 0 && (stakeHeat(500, range)?.at ?? 1) < 1)
+
+  const s = room()
+  s.round.played = true
+  s.round.value = 500
+  assert.equal(wallOf(s, LOCAL).next?.heat, undefined, 'no dial in direct play without a pack range')
+  s.reading = { pack: 'flat.txt', qIndex: 0, qTotal: 4, fragIndex: 0, fragTotal: 1, paused: false }
+  assert.equal(wallOf(s, LOCAL).next?.heat, undefined, 'no dial on a flat-value pack')
+  s.reading = { ...s.reading, pack: 'party.txt', valueRange: range }
+  assert.deepEqual(wallOf(s, LOCAL).next, { value: 500, heat: stakeHeat(500, range)! })
 })
 
 test('a closest reveal ranks by distance, not by points', () => {

@@ -2,7 +2,7 @@ import './stage.css'
 import type { RefObject } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import { reduced } from './fx.tsx'
-import { FIXTURE, HEADER, HEADLINE, QUIET_TREE, aimOf, inLight, isRelevantMutation, restOf, type Box, type Fixture } from './rig.ts'
+import { FIXTURE, HEADER, HEADLINE, QUIET_TREE, aimOf, inLight, isRelevantMutation, needsHeadlines, restOf, type Box, type Fixture } from './rig.ts'
 import type { Light } from '../shared/wall.ts'
 
 export type RigBeam = { color?: string; cut?: boolean }
@@ -45,7 +45,26 @@ function marked(board: HTMLElement) {
 
 const ON = ['--rig-on', '--rig-on-shade', '--rig-on-spill']
 const WAS = ['--rig-was', '--rig-was-shade', '--rig-was-spill']
-const FROM = ['lit', 'flare', 'ink']
+
+function washOn(t: HTMLElement): HTMLElement | null {
+  for (const c of t.children) if (c.classList.contains('rig-wash')) return c as HTMLElement
+  return null
+}
+
+function ensureWash(t: HTMLElement): HTMLElement {
+  const hit = washOn(t)
+  if (hit) return hit
+  const w = document.createElement('span')
+  w.className = 'rig-wash'
+  w.setAttribute('aria-hidden', 'true')
+  t.appendChild(w)
+  return w
+}
+
+function hasWash(face: string[]): boolean {
+  const c = face[0]?.trim()
+  return !!c && c !== 'transparent' && c !== 'rgba(0, 0, 0, 0)'
+}
 
 function headlines(board: Element, marks: (Element | null)[], at: DOMRect): Box[] {
   const blocks: Box[] = []
@@ -126,7 +145,7 @@ function useAim(rig: RefObject<HTMLElement>) {
     const measure = () => {
       if (frame) cancelAnimationFrame(frame)
       frame = 0
-      requestAnimationFrame(() => (painted = true))
+      if (!painted) requestAnimationFrame(() => (painted = true))
       const from = beams().map(turn)
       const [l, r] = marked(board)
       const subject = l || r || board.classList.contains('board--match') ? null : board.querySelector('[data-rig-subject]')
@@ -139,30 +158,37 @@ function useAim(rig: RefObject<HTMLElement>) {
       const now = new Set([l, r].filter((t): t is HTMLElement => t instanceof HTMLElement))
       for (const [t, face] of lit) {
         if (now.has(t) || !t.isConnected) continue
-        const cs = getComputedStyle(t)
-        for (const p of FROM) t.style.setProperty(`--rig-from-${p}`, cs.getPropertyValue(`--rig-${p}`))
-        WAS.forEach((p, i) => t.style.setProperty(p, face[i]))
+        const w = washOn(t)
         t.removeAttribute('data-rig-lit')
-        t.setAttribute('data-rig-leaving', '')
+        if (w) {
+          w.style.setProperty('--rig-from-lit', getComputedStyle(w, '::before').opacity)
+          w.style.setProperty('--rig-from-flare', getComputedStyle(w, '::after').opacity)
+          WAS.forEach((p, i) => t.style.setProperty(p, face[i]))
+          t.setAttribute('data-rig-leaving', '')
+        }
       }
       for (const t of now) {
         if (lit.has(t)) continue
-        if (t.hasAttribute('data-rig-leaving')) t.style.setProperty('--rig-from-lit', getComputedStyle(t).getPropertyValue('--rig-lit'))
-        else t.style.removeProperty('--rig-from-lit')
+        const w = washOn(t)
+        if (w && t.hasAttribute('data-rig-leaving')) w.style.setProperty('--rig-from-lit', getComputedStyle(w, '::before').opacity)
+        else w?.style.removeProperty('--rig-from-lit')
+        w?.style.removeProperty('--rig-from-flare')
         t.removeAttribute('data-rig-leaving')
         t.setAttribute('data-rig-lit', '')
       }
       const armed = light === 'standby' && board.dataset.light === 'open' && board.dataset.beams === 'split'
       light = board.dataset.light
       if (armed && !reduced()) {
-        for (const t of now) if (lit.has(t)) for (const a of t.getAnimations()) if (a instanceof CSSAnimation && a.animationName === 'rig-land') {
+        for (const t of now) if (lit.has(t)) for (const a of t.getAnimations({ subtree: true })) if (a instanceof CSSAnimation && (a.animationName === 'rig-wash-land' || a.animationName === 'rig-wash-flare')) {
           const timing = a.effect!.getComputedTiming()
           a.currentTime = Number(timing.delay) + Number(timing.duration) * 0.08
         }
       }
       lit = new Map([...now].map((t) => {
         const cs = getComputedStyle(t)
-        return [t, ON.map((p) => cs.getPropertyValue(p))]
+        const face = ON.map((p) => cs.getPropertyValue(p))
+        if (hasWash(face)) ensureWash(t)
+        return [t, face]
       }))
       const at = el.getBoundingClientRect()
       const box = (t: Element | null): Box | null => {
@@ -178,7 +204,9 @@ function useAim(rig: RefObject<HTMLElement>) {
       el.removeAttribute('data-gather')
       el.removeAttribute('data-pool')
       const fx = fixture()
-      const aim = aimOf(at.width, at.height, box(l), box(r), headlines(board, [l, r], at), fx)
+      const lb = box(l)
+      const rb = box(r)
+      const aim = aimOf(at.width, at.height, lb, rb, needsHeadlines(at.width, lb, rb, fx) ? headlines(board, [l, r], at) : [], fx)
       if (!aim) return el.removeAttribute('data-aim')
       const px = (n: number) => `${n.toFixed(1)}px`
       const top = header(board, [l, r], at)
@@ -243,10 +271,13 @@ function useAim(rig: RefObject<HTMLElement>) {
     const soon = () => { frame ||= requestAnimationFrame(measure) }
     const ended = (e: Event) => {
       const t = e.target as HTMLElement
-      if (e instanceof AnimationEvent && e.animationName === 'rig-leave') {
-        t.removeAttribute('data-rig-leaving')
-        for (const p of WAS) t.style.removeProperty(p)
-        for (const p of FROM) t.style.removeProperty(`--rig-from-${p}`)
+      if (e instanceof AnimationEvent && e.animationName === 'rig-wash-leave') {
+        const host = t.classList.contains('rig-wash') ? t.parentElement : t
+        if (host) {
+          host.removeAttribute('data-rig-leaving')
+          for (const p of WAS) host.style.removeProperty(p)
+        }
+        if (t.classList.contains('rig-wash')) t.remove()
       }
       if (!el.contains(t) && !t.closest(QUIET_TREE)) soon()
     }
@@ -261,6 +292,7 @@ function useAim(rig: RefObject<HTMLElement>) {
       sizes.disconnect()
       board.removeEventListener('transitionend', ended)
       board.removeEventListener('animationend', ended)
+      for (const w of board.querySelectorAll('.rig-wash')) w.remove()
     }
   }, [])
 }

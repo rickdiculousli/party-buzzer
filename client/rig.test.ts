@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ACROSS, CONE, FIXTURE, POOL, QUIET_TREE, SHAFT, aimOf, inLight, isRelevantMutation, restOf, type Box, type RigNode, type Spot } from './rig.ts'
+import { ACROSS, CONE, FIXTURE, POOL, QUIET_TREE, SHAFT, aimOf, inLight, isRelevantMutation, needsHeadlines, restOf, type Box, type RigNode, type Spot } from './rig.ts'
 
 const W = 1920
 const H = 1080
@@ -148,7 +148,7 @@ test('quiet subtrees and quiet burst/cannon child mutations never trigger rig re
   const cannons = el('.board__cannons', wall)
   const hero = el('.board__hero', wall)
 
-  for (const cls of ['.fx-burst', '.board__cannons', '.board__finale-bursts', '.board__recap']) {
+  for (const cls of ['.fx-burst', '.fx-count', '.rig-wash', '.board__cannons', '.board__finale-bursts', '.board__recap', '.board__countdown', '.board__spoken', '.board__reveal', '.board__next-dial']) {
     assert.ok(quietClasses.includes(cls), `${cls} belongs in QUIET_TREE`)
   }
   assert.equal(isRelevantMutation([{ type: 'childList', target: recap, addedNodes: [card], removedNodes: [] }]), false)
@@ -156,4 +156,12 @@ test('quiet subtrees and quiet burst/cannon child mutations never trigger rig re
   assert.equal(isRelevantMutation([{ type: 'childList', target: wall, addedNodes: [], removedNodes: [burst, cannons] }]), false)
   assert.equal(isRelevantMutation([{ type: 'childList', target: wall, addedNodes: [hero], removedNodes: [] }]), true)
   assert.equal(isRelevantMutation([{ type: 'attributes', target: hero, addedNodes: [], removedNodes: [] }]), true)
+})
+
+test('needsHeadlines only requests a DOM scan when a beam crosses past ACROSS of the wall', () => {
+  const center: Box = { x: 760, y: 400, w: 400, h: 120 }
+  const farRight: Box = { x: 1573, y: 906, w: 270, h: 66 }
+  assert.equal(needsHeadlines(W, center, center), false)
+  assert.equal(needsHeadlines(W, farRight, farRight), true)
+  assert.equal(needsHeadlines(W, null, null), false)
 })

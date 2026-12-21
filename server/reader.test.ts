@@ -1374,3 +1374,25 @@ test('cutoff clips are pre-warmed via prepare() before Q1 and fired without spaw
   await settled(reader)
   assert.ok(disposed >= 1, 'disposed standby handle on stop')
 })
+
+test('reader publishes valueRange only for packs with varied point values', async () => {
+  const varied = rig('V: 200\nOne.\nA: a\n\nV: 500\nTwo.\nA: b\n')
+  await varied.reader.select('one.txt')
+  assert.deepEqual(varied.state.reading?.valueRange, { min: 200, max: 500 })
+
+  const flat = rig('V: 200\nOne.\nA: a\n\nV: 200\nTwo.\nA: b\n')
+  await flat.reader.select('one.txt')
+  assert.equal(flat.state.reading?.valueRange, undefined)
+})
+
+test('reader publishes unique pack image URLs on reading state for client prewarming', async () => {
+  const packDir = mkdtempSync(join(tmpdir(), 'pb-reader-img-'))
+  writeFileSync(join(packDir, 'a.jpg'), 'x')
+  writeFileSync(join(packDir, 'b c.jpg'), 'x')
+  writeFileSync(join(packDir, 'one.txt'), 'I: a.jpg\nOne.\nA: a\n\nI: b c.jpg\nTwo.\nA: b\n\nI: a.jpg\nThree.\nA: c\n')
+  const state = newState()
+  const hub = new Hub(state)
+  const reader = new Reader(hub, { packDir, cacheDir: join(packDir, '.cache'), speech: fakeSpeech() })
+  await reader.select('one.txt')
+  assert.deepEqual(state.reading?.images, ['/pack-media/a.jpg', '/pack-media/b%20c.jpg'])
+})

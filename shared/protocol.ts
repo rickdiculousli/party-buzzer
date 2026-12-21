@@ -150,6 +150,8 @@ export type SetlistState = {
   spentAt?: number
 }
 
+export type ValueRange = { min: number; max: number }
+
 export type ReadingState = {
   pack: string
   qIndex: number
@@ -158,6 +160,8 @@ export type ReadingState = {
   fragTotal: number
   paused: boolean
   rendering?: { done: number; total: number }
+  valueRange?: ValueRange
+  images?: string[]
 }
 
 export type ReadingUpdate = { progress: ReadingState; active: boolean }
@@ -641,6 +645,7 @@ export type DeskQuestion = {
   read: number
   now: boolean
   answer: string
+  value?: number
   kind?: QuestionKind
   choices?: string[]
   correct?: number

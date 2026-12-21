@@ -6,6 +6,33 @@ import { REVEAL_WHOLE_GRACE_MS, nextRevealStep, revealCells, revealDrawnAt, reve
 const LONG_SIDE = 1600
 
 const decoded = new Map<string, HTMLImageElement>()
+const warming = new Map<string, Promise<HTMLImageElement | undefined>>()
+
+export function warmImage(src: string): Promise<HTMLImageElement | undefined> {
+  const hit = decoded.get(src)
+  if (hit) return Promise.resolve(hit)
+  const pending = warming.get(src)
+  if (pending) return pending
+  const req = new Promise<HTMLImageElement | undefined>((resolve) => {
+    const img = new Image()
+    const finish = () => {
+      decoded.set(src, img)
+      warming.delete(src)
+      resolve(img)
+    }
+    img.onload = () => {
+      if (typeof img.decode === 'function') void img.decode().catch(() => {}).then(finish)
+      else finish()
+    }
+    img.onerror = () => {
+      warming.delete(src)
+      resolve(undefined)
+    }
+    img.src = src
+  })
+  warming.set(src, req)
+  return req
+}
 
 function useShownAt(r: RevealWall, now: () => number): number | undefined {
   const [, tick] = useState(0)
@@ -41,15 +68,14 @@ export function RevealPicture({ src, reveal, now }: { src: string; reveal: Revea
   }, [reveal.until, reveal.live])
 
   useEffect(() => {
-    if (decoded.get(src)) return setImage(decoded.get(src))
-    const img = new Image()
-    img.onload = () => {
-      decoded.set(src, img)
-      setImage(img)
-    }
-    img.src = src
+    const hit = decoded.get(src)
+    if (hit) return setImage(hit)
+    let active = true
+    void warmImage(src).then((img) => {
+      if (active && img) setImage(img)
+    })
     return () => {
-      img.onload = null
+      active = false
     }
   }, [src])
 

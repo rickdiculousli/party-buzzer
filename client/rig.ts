@@ -46,6 +46,13 @@ function spot(b: Box, w: number, h: number, side: 'l' | 'r', blocks: Box[], fixt
   }
 }
 
+export function needsHeadlines(w: number, left: Box | null, right: Box | null, fixture = FIXTURE): boolean {
+  if (!w) return false
+  const far = (b: Box | null, side: 'l' | 'r') =>
+    !!b && Math.abs(clamp(b.x + b.w / 2, 0, w) - fixture[side] * w) > ACROSS * w
+  return far(left, 'l') || far(right, 'r')
+}
+
 export function aimOf(w: number, h: number, left: Box | null, right: Box | null, blocks: Box[] = [], fixture = FIXTURE): Aim | null {
   const boxes = [left, right].filter((b): b is Box => !!b)
   if (!boxes.length || !w || !h) return null
@@ -86,7 +93,7 @@ export function inLight(w: number, h: number, side: 'l' | 'r', s: Spot, boxes: B
   })
 }
 
-export const QUIET_TREE = '.timeline, .fx-burst, .board__pills, .board__cannons, .board__finale-bursts, .board__recap, .board__side, .board__warm'
+export const QUIET_TREE = '.timeline, .fx-burst, .fx-count, .rig-wash, .board__pills, .board__cannons, .board__finale-bursts, .board__recap, .board__side, .board__warm, .board__countdown, .board__rail, .board__spoken, .board__reveal, .board__next-dial'
 
 export type RigNode = {
   closest?: (selector: string) => unknown

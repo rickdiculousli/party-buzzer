@@ -47,6 +47,22 @@ export const CUTOFF_MAX_MS = 950
 
 export const CUTOFF_CHANCE = 0.2
 
+function valueRangeOf(questions: readonly Question[]): { min: number; max: number } | undefined {
+  let min = Infinity
+  let max = -Infinity
+  for (const q of questions) {
+    if (q.value === undefined) continue
+    if (q.value < min) min = q.value
+    if (q.value > max) max = q.value
+  }
+  return Number.isFinite(min) && min < max ? { min, max } : undefined
+}
+
+function imagesOf(questions: readonly Question[]): string[] | undefined {
+  const urls = [...new Set(questions.flatMap((q) => (q.image ? [`/pack-media/${encodeURI(q.image)}`] : [])))]
+  return urls.length ? urls : undefined
+}
+
 export class Reader {
   private hub: Hub
   private opts: ReaderOpts
@@ -126,6 +142,7 @@ export class Reader {
     if (!q) return undefined
     return {
       pack, index, total: questions!.length, fragments: q.fragments, read: now ? this.fragIndex : 0, now, answer: q.answer,
+      ...(q.value !== undefined && { value: q.value }),
       ...(q.kind && { kind: q.kind }),
       ...(q.choices && { choices: q.choices, correct: q.correct }),
       ...(q.truth !== undefined && { truth: q.truth }),
@@ -459,6 +476,8 @@ export class Reader {
 
   private publish(patch: { rendering?: { done: number; total: number } | undefined }): void {
     const q = this.questions[this.qIndex]
+    const valueRange = valueRangeOf(this.questions)
+    const images = imagesOf(this.questions)
     const reading = {
       pack: this.pack,
       qIndex: this.qIndex,
@@ -467,6 +486,8 @@ export class Reader {
       fragTotal: q?.fragments.length ?? 0,
       paused: this.paused,
       rendering: 'rendering' in patch ? patch.rendering : this.hub.state.reading?.rendering,
+      ...(valueRange && { valueRange }),
+      ...(images && { images }),
     }
     this.hub.send(this.conn, { t: 'act', act: 'reading', data: { progress: reading, active: this.running } })
   }
@@ -495,6 +516,7 @@ export class Reader {
         if (want !== this.pack) {
           await this.ensure(want, session.signal)
           this.pack = want
+          this.publish({})
         }
         const q = this.questions[this.qIndex]
         if (!q) {

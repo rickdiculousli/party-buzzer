@@ -521,12 +521,43 @@
 .board[data-beams='split'] > .rig[data-aim='l'] { --rig-beam-r: color-mix(in oklab, var(--tungsten) 2%, transparent); }
 .board[data-beams='split'] > .rig[data-aim='r'] { --rig-beam-l: color-mix(in oklab, var(--tungsten) 2%, transparent); }
 
-@property --rig-flare { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
-@property --rig-lit { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
-@property --rig-ink { syntax: '<number>'; inherits: true; initial-value: 1; }
 .board:is([data-light='spot'], [data-light='gold'], [data-light='red'], [data-beams='split']):has(> .rig[data-aim]) { --rig-ink: 0.6; }
-:where([data-rig-lit], [data-rig-leaving]) {
-  --rig-on-step: color-mix(in oklab, var(--rig-on-shade) calc(var(--rig-lit) * 0.3), transparent);
+:where([data-rig-lit], [data-rig-leaving]):has(> .rig-wash) {
+  position: relative;
+  isolation: isolate;
+}
+:where([data-rig-target]) {
+  --rig-on: var(--rig-face, transparent);
+  --rig-on-shade: var(--rig-shade, transparent);
+  --rig-on-spill: var(--rig-spill, transparent);
+}
+:where([data-rig-lit]) { --rig-ink: 1; }
+:where([data-rig-target='left']) { --rig-on: var(--rig-face-l, transparent); --rig-on-shade: var(--rig-shade-l, transparent); --rig-on-spill: var(--rig-spill-l, transparent); }
+:where([data-rig-target='right']) { --rig-on: var(--rig-face-r, transparent); --rig-on-shade: var(--rig-shade-r, transparent); --rig-on-spill: var(--rig-spill-r, transparent); }
+:where([data-rig-leaving]) {
+  --rig-on: var(--rig-was);
+  --rig-on-shade: var(--rig-was-shade);
+  --rig-on-spill: var(--rig-was-spill);
+  --rig-ink: 0.6;
+}
+.rig-wash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.rig-wash::before,
+.rig-wash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  will-change: opacity;
+}
+.rig-wash::before {
+  --rig-on-step: color-mix(in oklab, var(--rig-on-shade) 30%, transparent);
   --rig-fall: min(calc(var(--rig-h, 0px) * 0.2), 8vh);
   box-shadow:
     inset 0 calc(var(--rig-h, 0px) * -0.5 - var(--rig-fall)) var(--rig-fall) calc(var(--rig-fall) * -1) var(--rig-on-step),
@@ -535,52 +566,48 @@
     inset 0 calc(var(--rig-h, 0px) * -0.11 - var(--rig-fall)) var(--rig-fall) calc(var(--rig-fall) * -1) var(--rig-on-step),
     inset 0 calc(var(--rig-h, 0px) * 0.4 + var(--rig-fall)) var(--rig-fall) calc(var(--rig-fall) * -1) var(--rig-on-step),
     inset 0 calc(var(--rig-h, 0px) * 0.2 + var(--rig-fall)) var(--rig-fall) calc(var(--rig-fall) * -1) var(--rig-on-step),
-    inset 0 0 0 100vmax color-mix(in oklab, var(--rig-on) var(--rig-flare), transparent),
-    inset 0 0 0 100vmax color-mix(in oklab, var(--rig-on) var(--rig-lit), transparent),
-    0 0 var(--s3) color-mix(in oklab, var(--rig-on-spill) var(--rig-lit), transparent);
+    inset 0 0 0 100vmax var(--rig-on),
+    0 0 var(--s3) var(--rig-on-spill);
 }
-:where([data-rig-target]) {
-  --rig-on: var(--rig-face, transparent);
-  --rig-on-shade: var(--rig-shade, transparent);
-  --rig-on-spill: var(--rig-spill, transparent);
+.rig-wash::after {
+  opacity: 0;
+  box-shadow: inset 0 0 0 100vmax color-mix(in oklab, var(--rig-on) 66%, transparent);
 }
-:where([data-rig-lit]) {
-  --rig-ink: 1;
-  transition: --rig-ink calc(var(--rig-settle-dur) * 0.29) var(--ease) calc(var(--rig-settle-dur) * 0.18);
-  animation: rig-land calc(var(--rig-settle-dur) * 0.82) linear calc(var(--rig-settle-dur) * 0.18) both;
+:where([data-rig-lit]) > .rig-wash::before {
+  animation: rig-wash-land calc(var(--rig-settle-dur) * 0.82) linear calc(var(--rig-settle-dur) * 0.18) both;
 }
-:where([data-rig-target='left']) { --rig-on: var(--rig-face-l, transparent); --rig-on-shade: var(--rig-shade-l, transparent); --rig-on-spill: var(--rig-spill-l, transparent); }
-:where([data-rig-target='right']) { --rig-on: var(--rig-face-r, transparent); --rig-on-shade: var(--rig-shade-r, transparent); --rig-on-spill: var(--rig-spill-r, transparent); }
-@keyframes rig-land {
-  0% { --rig-lit: var(--rig-from-lit, 0%); --rig-flare: 0%; animation-timing-function: ease-out; }
-  27% { --rig-flare: 0%; animation-timing-function: ease-in; }
-  35% { --rig-lit: 100%; --rig-flare: 66%; }
-  38% { --rig-flare: 66%; animation-timing-function: ease-out; }
-  58%, 100% { --rig-lit: 100%; --rig-flare: 0%; }
+:where([data-rig-lit]) > .rig-wash::after {
+  animation: rig-wash-flare calc(var(--rig-settle-dur) * 0.82) linear calc(var(--rig-settle-dur) * 0.18) both;
 }
-:where([data-rig-leaving]) {
-  --rig-on: var(--rig-was);
-  --rig-on-shade: var(--rig-was-shade);
-  --rig-on-spill: var(--rig-was-spill);
-  animation: rig-leave calc(var(--rig-settle-dur) * 0.85) linear forwards;
+:where([data-rig-leaving]) > .rig-wash::before {
+  animation: rig-wash-leave calc(var(--rig-settle-dur) * 0.85) linear forwards;
 }
-@keyframes rig-leave {
-  from { --rig-lit: var(--rig-from-lit, 100%); --rig-flare: var(--rig-from-flare, 0%); --rig-ink: var(--rig-from-ink, 1); }
-  to { --rig-lit: 0%; --rig-flare: 0%; --rig-ink: 0.6; }
+:where([data-rig-leaving]) > .rig-wash::after {
+  animation: rig-wash-flare-leave calc(var(--rig-settle-dur) * 0.85) linear forwards;
+}
+@keyframes rig-wash-land {
+  0% { opacity: var(--rig-from-lit, 0); animation-timing-function: ease-out; }
+  35%, 100% { opacity: 1; }
+}
+@keyframes rig-wash-flare {
+  0%, 27% { opacity: 0; animation-timing-function: ease-in; }
+  35%, 38% { opacity: 1; animation-timing-function: ease-out; }
+  58%, 100% { opacity: 0; }
+}
+@keyframes rig-wash-leave {
+  from { opacity: var(--rig-from-lit, 1); }
+  to { opacity: 0; }
+}
+@keyframes rig-wash-flare-leave {
+  from { opacity: var(--rig-from-flare, 0); }
+  to { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  :where([data-rig-lit]) { transition-delay: 0s; animation-delay: 0s; }
+  :where([data-rig-lit]) > .rig-wash::before,
+  :where([data-rig-lit]) > .rig-wash::after { animation-delay: 0s; }
 }
 .board > .rig[data-out~='l'] .rig__side--l,
 .board > .rig[data-out~='r'] .rig__side--r { opacity: 0.05; }
-
-@property --rig-travel { syntax: '<number>'; inherits: true; initial-value: 1; }
-.rig[data-travel] { animation: rig-travel var(--rig-settle-dur) linear; }
-@keyframes rig-travel {
-  0% { --rig-travel: 1; }
-  5%, 30% { --rig-travel: 0.35; }
-  40%, 100% { --rig-travel: 1; }
-}
 
 .board.board--match > .rig .rig__beam {
   opacity: 0.4;
@@ -590,16 +617,26 @@
 .board.board--match > .rig > .rig__lamps { opacity: 0.15; }
 .board.board--match > .rig > .rig__floor { opacity: 0.35; }
 .board.board--match > .rig[data-aim] .rig__beam {
-  opacity: calc(0.26 * var(--rig-travel));
+  opacity: 0.26;
   --rig-hot: radial-gradient(circle 118cqmax at 50% 0, rgb(0 0 0 / 0.1) 0, rgb(0 0 0 / 0.3) calc(var(--rig-enter, 0.5) * 60%), #000 calc((1 + var(--rig-enter, 0.5)) * 37%), #000 72%, transparent 74%);
   -webkit-mask-image: var(--rig-hot);
   mask-image: var(--rig-hot);
 }
+.board.board--match > .rig[data-travel][data-aim] .rig__beam { animation: rig-travel-beam var(--rig-settle-dur) linear; }
+.board.board--match > .rig[data-travel][data-aim] > .rig__key { will-change: transform, opacity; animation: rig-travel-key var(--rig-settle-dur) linear; }
+@keyframes rig-travel-beam {
+  0%, 40%, 100% { opacity: 0.26; }
+  5%, 30% { opacity: 0.091; }
+}
+@keyframes rig-travel-key {
+  0%, 40%, 100% { opacity: 1; }
+  5%, 30% { opacity: 0.35; }
+}
 .board.board--match > .rig[data-aim~='l'] .rig__beam--l { --rig-enter: var(--rig-l-enter); }
 .board.board--match > .rig[data-aim~='r'] .rig__beam--r { --rig-enter: var(--rig-r-enter); }
-.board.board--match:is([data-light='spot'], [data-light='gold'], [data-light='red']) > .rig[data-aim] { --rig-key: color-mix(in oklab, var(--rig-c) calc(11% * var(--rig-travel)), transparent); }
-.board.board--match[data-beams='split'] > .rig[data-aim='l'] { --rig-key: color-mix(in oklab, var(--rig-c-l) calc(11% * var(--rig-travel)), transparent); }
-.board.board--match[data-beams='split'] > .rig[data-aim='r'] { --rig-key: color-mix(in oklab, var(--rig-c-r) calc(11% * var(--rig-travel)), transparent); }
+.board.board--match:is([data-light='spot'], [data-light='gold'], [data-light='red']) > .rig[data-aim] { --rig-key: color-mix(in oklab, var(--rig-c) 11%, transparent); }
+.board.board--match[data-beams='split'] > .rig[data-aim='l'] { --rig-key: color-mix(in oklab, var(--rig-c-l) 11%, transparent); }
+.board.board--match[data-beams='split'] > .rig[data-aim='r'] { --rig-key: color-mix(in oklab, var(--rig-c-r) 11%, transparent); }
 .board.board--match[data-light='spot']:not([data-beams]) > .rig:not([data-aim]) {
   --rig-key: color-mix(in oklab, var(--tungsten) 13%, transparent);
   --rig-beam: color-mix(in oklab, var(--tungsten) 11%, transparent);
