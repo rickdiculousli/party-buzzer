@@ -1,6 +1,6 @@
 ---
 name: adversarial-qa
-description: Adversarial review of party-buzzer motion, visuals, sound, state machines, intent flows and live gameplay feel before calling them done. Gathers real evidence and sends fresh critic and blind reader agents per module, verifies findings, fixes confirmed ones and attacks again. Use after changing animations, visuals, sound, phone or host controls, round/timer lifecycles, or minigame gameplay, or when asked to QA or pressure-test them.
+description: Adversarial review of party-buzzer motion, visuals, sound, state machines, intent flows and live gameplay feel before calling them done. Gathers real evidence and sends fresh critic and blind reader agents per module, verifies findings, fixes confirmed ones and attacks again. Use after changing animations, visuals, sound, phone or host controls, round/timer lifecycles, or minigame gameplay, or when asked to QA or pressure-test them. Not for mid-development look direction or dressing an unfinished game; use art-direction.
 ---
 
 # Adversarial QA
