@@ -72,8 +72,7 @@ export function landslideCues(wall: LandslideWall): ScheduledCue[] {
   }
   if (wall.rocks !== undefined) {
     const rose = wall.climbers.some((c) => c.ledge > c.from)
-    const summit = wall.climbers.some((c) => c.ledge > c.from && c.ledge >= LANDSLIDE.summit)
-    return [{ cue: 'rockfall', rateScale: 0.92 + (wall.at % 5) * 0.04 }, { cue: 'stamp', offsetMs: LANDSLIDE_MS.rocks }, ...(rose ? [{ cue: summit ? 'podium' : 'climb', offsetMs: LANDSLIDE_MS.rocks } as ScheduledCue] : [])]
+    return [{ cue: 'rockfall', rateScale: 0.92 + (wall.at % 5) * 0.04 }, { cue: 'stamp', offsetMs: LANDSLIDE_MS.rocks }, ...(rose ? [{ cue: 'climb', offsetMs: LANDSLIDE_MS.rocks } as ScheduledCue] : [])]
   }
   if (wall.closesAt === undefined) return []
   const warn = wall.closesAt - wall.at - LANDSLIDE_MS.warn

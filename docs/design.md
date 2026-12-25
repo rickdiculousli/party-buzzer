@@ -942,7 +942,7 @@ ear. The buzz-in slam sits at the top of the hero tier.
 | `award` | A right answer is scored: a thud onto a low C with a tick of air, then a glockenspiel rising G to C with a vibraphone blooming under it, over a low C | hero |
 | `penalty` | A wrong answer is scored: the same thud onto a low A, then distorted trombones stepping down E to A, each note buzzing against a trombone a semitone above it, a quiet C over the A | hero |
 | `fanfare` | The winner is named: a brass call up the C chord to C on top, the last chord hit and ringing down into its hall over a timpani note, a cymbal and a wash of air | hero |
-| `podium` | A finale step (3rd, then 2nd), or a climber reaching a landslide's summit: two pickup notes on C, then a kick and a brass stab with F on top that falls from its strike | event |
+| `podium` | A finale step (3rd, then 2nd): two pickup notes on C, then a kick and a brass stab with F on top that falls from its strike | event |
 | `time-up` | A countdown reaches zero: two marimba bars, C then A, over two low thumps falling E to A | event |
 | `join` | A player joins the room: one mallet note on C | signal |
 | `open` | The buzzers open: two quick mallet notes, C to G, the second left ringing | signal |

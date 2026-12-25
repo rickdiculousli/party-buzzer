@@ -20,6 +20,10 @@ const noise = (n: number) => {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453
   return v - Math.floor(v)
 }
+const grain = (at: number, seed: number) => {
+  const i = Math.floor(at)
+  return (noise(i + seed) * (1 - at + i) + noise(i + 1 + seed) * (at - i)) * 2 - 1
+}
 const between = (a: number, b: number) => a + Math.random() * (b - a)
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 
@@ -34,7 +38,7 @@ const halfWidth = (k: number) => (k >= TOP ? 25 : 73 - k * 6.2)
 
 function place(v: View, c: Climber, ledge: number, slot: number, count: number, top: number, tops: number): Point {
   if (ledge >= TOP) return [MID + (top - (tops - 1) / 2) * Math.min(9, 44 / Math.max(1, tops)), ledgeY(v, TOP)]
-  return [MID + (c.side ? 1 : -1) * (13 + ((halfWidth(ledge) - 15) * (slot + 0.5)) / count), ledgeY(v, ledge)]
+  return [MID + (c.side ? 1 : -1) * (15 + ((halfWidth(ledge) - 17) * (slot + 0.5)) / count), ledgeY(v, ledge)]
 }
 
 const RUSH = 230
@@ -119,8 +123,8 @@ export function poseOf(v: View, wall: LandslideWall, slot: number, hops: Hops, t
 }
 
 const DEPTH = [0, 0.78, 0.52]
-const CHASM = '#160b12'
-const FORKS = [[0, 2, 13, -3], [0, 7, 17, 6], [0, 11, 12, 9], [1, 3, 15, 5], [1, 8, 13, -4], [1, 12, 14, 8]] as const
+const WALLS = [['#4a2c33', '#8a5646'], ['#37202a', '#643c3b'], ['#261520', '#452833'], ['#180d15', '#2b1822'], ['#0e070c', '#170c13'], ['#060306', '#080407']] as const
+const FORKS = [[0, 6, 13, -3], [0, 23, 17, 6], [0, 36, 12, 9], [1, 10, 15, 5], [1, 26, 13, -4], [1, 40, 14, 8]] as const
 const CRACK_TEXT = [[], ['LAST', 'QUESTION'], ['TWO MORE', 'QUESTIONS']]
 
 export function crackOf(wall: LandslideWall, t: number, still: boolean): { depth: number; left: number } {
@@ -141,27 +145,37 @@ function crack(g: CanvasRenderingContext2D, v: View, { depth, left }: { depth: n
   if (!depth) return
   const top = ledgeY(v, TOP) + 2.4
   const long = depth * (92 - top)
-  const steps = 18
+  const steps = 60
   const open = Math.min(1, depth / DEPTH[2])
-  const edge = (s: number) => Array.from({ length: steps + 1 }, (_, i): Point => {
+  const edge = (s: number, layer: number) => Array.from({ length: steps + 1 }, (_, i): Point => {
     const y = top + (long * i) / steps
     const deep = (y - top) / v.pitch
-    const wide = deep < 0.3 ? 9 + deep * 15 : deep < 1.35 ? 13.5 : Math.max(2.4, 13.5 - (deep - 1.35) * 8.5)
-    const end = Math.min(1, ((1 - i / steps) * long) / 7)
-    const jag = ((i % 2 ? 1 : -1) * (0.5 + noise(i * 3 + s * 11))) * Math.min(1.5, wide * 0.3)
-    return [MID + s * (wide + jag) * end * open, y]
+    const wide = deep < 0.4 ? 10.5 + deep * 11 : deep < 1.35 ? 15 : Math.max(2.6, 15 - (deep - 1.35) * 9)
+    const seed = layer * 37 + (s + 1) * 211
+    const rough = grain(y * 0.42, seed) * 1.7 + grain(y * 1.3, seed + 70) * 0.9 + grain(y * 3.7, seed + 140) * 0.45
+    const end = Math.min(1, ((1 - i / steps) * long) / 9)
+    const drift = grain(y * 0.13, 7) * 3.4 * clamp(deep - 1.35)
+    return [MID + drift + s * Math.max(0, wide * (1 - layer * 0.048) - layer * 0.35 + rough * Math.min(1, wide / 7)) * end * open, Math.min(y + layer * 0.55, top + long)]
   })
-  const sides = [edge(-1), edge(1)]
-  const rim = (points: Point[], s: number): Point[] => points.map(([x, y]) => [x + s * 0.7, y])
+  const sides = [edge(-1, 0), edge(1, 0)]
   for (const [side, at, dx, dy] of FORKS) {
     const [x, y] = sides[side][at]
     const s = side ? 1 : -1
     const reach = open * (0.6 + depth * 0.6)
-    const bend: Point = [x + s * dx * 0.45 * reach, y + dy * 0.15 * reach]
-    poly(g, [[x - s * 2, y - 1.5], [bend[0], bend[1] - 0.7], [x + s * dx * reach, y + dy * reach], [bend[0], bend[1] + 0.8], [x - s * 2, y + 1.7]], CHASM)
+    const spine = Array.from({ length: 9 }, (_, i): Point => [x + s * (dx * (i / 8) * reach - 1), y + dy * (i / 8) ** 1.4 * reach + (i % 8 ? grain(i * 1.7, at * 9 + side) * 1.1 : 0)])
+    const half = (i: number) => 1.5 * open * (1 - i / 8) * (0.7 + noise(i + at) * 0.6)
+    poly(g, [...spine.map(([px, py], i): Point => [px, py - half(i)]), ...spine.map(([px, py], i): Point => [px, py + half(i)]).reverse()], '#1b0f18')
   }
-  poly(g, [...rim(sides[0], -1), ...rim(sides[1], 1).reverse()], '#a85a34')
-  poly(g, [...sides[0], ...sides[1].reverse()], CHASM)
+  for (const [layer, [shade, lit]] of WALLS.entries()) {
+    const light = g.createLinearGradient(MID - 16, 0, MID + 16, 0)
+    light.addColorStop(0, shade)
+    light.addColorStop(1, lit)
+    poly(g, [...edge(-1, layer), ...edge(1, layer).reverse()], light)
+  }
+  for (const [side, s] of [[0, -1], [1, 1]]) {
+    const lip = sides[side].map(([x, y]): Point => [x + s * Math.max(0, grain(y * 0.8, 400 + side * 50) + 0.25) * 0.9, y])
+    poly(g, [...sides[side], ...lip.reverse()], s < 0 ? '#c98a63' : '#9a5f49')
+  }
   const [first, second] = CRACK_TEXT[left]
   if (!first) return
   const mid = top + v.pitch * 0.62
@@ -169,7 +183,7 @@ function crack(g: CanvasRenderingContext2D, v: View, { depth, left }: { depth: n
   text(g, second, MID, mid + 7, left === 1 ? 5.1 : 4.7, '#ffd75e')
 }
 
-function poly(g: CanvasRenderingContext2D, points: Point[], fill: string): void {
+function poly(g: CanvasRenderingContext2D, points: Point[], fill: string | CanvasGradient): void {
   g.beginPath()
   points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
   g.closePath()
