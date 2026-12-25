@@ -146,6 +146,7 @@ export class MinigameRuntime {
       this.hooks.onAck(playerId, ack)
     }
     if (!session || msg.matchId !== session.matchId || !this.world) return refuse('stale-match')
+    if (this.state.pausedAt !== undefined) return refuse('not-playing')
     if (!session.participants.includes(playerId)) return refuse('not-participant')
     if (!Number.isSafeInteger(msg.seq) || msg.seq < 0) return refuse('invalid')
     if (!kind) return
@@ -165,6 +166,7 @@ export class MinigameRuntime {
   }
 
   pump(): void {
+    if (this.state.pausedAt !== undefined) return
     const session = this.state.minigame
     const definition = this.definition()
     if (!session || !definition || !this.world || !session.startsAt) return
@@ -287,6 +289,27 @@ export class MinigameRuntime {
   }
 
   stop(): void { this.resetTransient() }
+
+  resume(deltaMs: number): void {
+    const session = this.state.minigame
+    const definition = this.definition()
+    if (!session || !definition || deltaMs <= 0) return
+    if (session.phase === 'countdown' && session.startsAt !== undefined) {
+      session.startsAt += deltaMs
+      if (session.endsAt !== undefined) session.endsAt += deltaMs
+      this.lastPump = session.startsAt
+      this.published = null
+      if (this.world) this.broadcast(definition)
+      return
+    }
+    if (session.phase === 'playing') {
+      this.skippedMs += deltaMs
+      if (session.endsAt !== undefined) session.endsAt += deltaMs
+      this.lastPump = this.now()
+      this.published = null
+      if (this.world) this.broadcast(definition)
+    }
+  }
 
   checkPacks(): boolean {
     const found = unplayable()

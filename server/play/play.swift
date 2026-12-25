@@ -1,4 +1,5 @@
 import AVFoundation
+import Dispatch
 import Foundation
 
 let args = CommandLine.arguments
@@ -12,6 +13,7 @@ guard let player = try? AVAudioPlayer(contentsOf: URL(fileURLWithPath: path)) el
     FileHandle.standardError.write("cannot open \(path)\n".data(using: .utf8)!)
     exit(1)
 }
+player.enableRate = true
 player.prepareToPlay()
 if !standby, args.count > 2, let from = Double(args[2]) {
     player.currentTime = min(max(0, from), player.duration)
@@ -25,9 +27,27 @@ guard player.play() else {
     exit(1)
 }
 
+var windingDown = false
+signal(SIGTERM, SIG_IGN)
+let termSource = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+termSource.setEventHandler {
+    guard !windingDown else { return }
+    windingDown = true
+    let steps = 21
+    for i in 1...steps {
+        let t = Float(i) / Float(steps)
+        player.rate = max(0.5, 1.0 - 0.5 * t)
+        player.volume = max(0.0, 1.0 - t)
+        Thread.sleep(forTimeInterval: 0.02)
+    }
+    player.stop()
+    exit(0)
+}
+termSource.resume()
+
 FileHandle.standardOutput.write("playing\n".data(using: .utf8)!)
 
-while player.isPlaying {
+while player.isPlaying && !windingDown {
     RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.02))
 }
 exit(0)

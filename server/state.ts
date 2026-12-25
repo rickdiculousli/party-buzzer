@@ -245,6 +245,11 @@ function mutateHostAction(state: State, action: HostAction): void {
     }
 
     case 'undo':
+    case 'undoTo':
+    case 'overrideCorrect':
+    case 'pause':
+    case 'resume':
+    case 'rewindQuestion':
       return
 
     case 'prepareMinigame':

@@ -182,7 +182,7 @@ export function Host({ preview }: { preview?: SocketFixture } = {}) {
 
   return (
     <main class={['desk', panel && 'has-drawer', offline && 'is-offline'].filter(Boolean).join(' ')}>
-      <DeskTop state={state} moment={board.moment} offline={offline} panel={panel} setPanel={setPanel} />
+      <DeskTop state={state} moment={board.moment} offline={offline} panel={panel} setPanel={setPanel} act={act} />
       <DeskWall state={state} board={board} card={card} act={act} fire={fire} boards={boards} panel={!!panel} openGames={() => setPanel('games')} />
       <DeskGo moves={moves} card={card} clock={board.clock} meter={state.minigame?.phase === 'playing' ? hostFrame?.meter : undefined} send={sendStep}
         asleep={asleep()} offline={offline} lostFor={Math.round((Date.now() - lostAt.current) / 1000)}

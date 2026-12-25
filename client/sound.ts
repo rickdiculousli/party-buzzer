@@ -341,11 +341,11 @@ export function playSpaced(cue: Cue | Cue[], scope?: Element): void {
 
 let wanted: Bed | null = null
 let ends: number | null = null
-let bed: { name: Bed; stop: () => void } | null = null
+let bed: { name: Bed; stop: (slow?: boolean) => void } | null = null
 let intensity: Ramp = { from: 0, to: 0, t0: 0, t1: 0 }
 
-function halt(): void {
-  bed?.stop()
+function halt(slow = false): void {
+  bed?.stop(slow)
   bed = null
 }
 
@@ -366,10 +366,39 @@ export function startBed(name: Bed, offsetMs = 0, endsInMs?: number): void {
   bed = { name, stop: playBed(ac, bus!.music, name, (t) => rampAt(intensity, t), origin, fade, sendTo('music'), first, files) }
 }
 
-export function stopBed(): void {
+export function stopBed(slow = false): void {
   wanted = null
   ends = null
-  halt()
+  halt(slow)
+}
+
+export function timeStopCue(entering: boolean): void {
+  const ch = openChannel(entering ? 0.065 : 0.045)
+  if (!ch) return
+  const { ac, out } = ch
+  const t0 = ac.currentTime
+  const dur = entering ? 0.44 : 0.24
+  const osc = ac.createOscillator()
+  const lp = ac.createBiquadFilter()
+  const env = ac.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(entering ? 215 : 132, t0)
+  osc.frequency.exponentialRampToValueAtTime(entering ? 104 : 215, t0 + dur)
+  lp.type = 'lowpass'
+  lp.frequency.setValueAtTime(entering ? 420 : 180, t0)
+  lp.frequency.exponentialRampToValueAtTime(entering ? 140 : 460, t0 + dur)
+  env.gain.setValueAtTime(0.0001, t0)
+  env.gain.exponentialRampToValueAtTime(1, t0 + 0.03)
+  env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+  osc.connect(lp).connect(env).connect(out)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.02)
+  osc.onended = () => {
+    osc.disconnect()
+    lp.disconnect()
+    env.disconnect()
+    out.disconnect()
+  }
 }
 
 export function bedIntensity(x: number, overMs = 500): void {

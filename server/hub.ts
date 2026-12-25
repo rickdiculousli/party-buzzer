@@ -1,10 +1,10 @@
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { resolveBuzzes, type RawBuzz, type Resolved } from './resolve.ts'
 import { applyHostAction, mergeSound } from './state.ts'
 import { buzzBlockReason, guessBlockReason, pickBlockReason, reactBlockReason } from './eligibility.ts'
 import { pickers } from '../shared/choice.ts'
-import { bump, lockedPlayerIds, scoreKey } from '../shared/scoring.ts'
+import { bump, leaderValue, lockedPlayerIds, scoreKey } from '../shared/scoring.ts'
 import { catalog, moduleFor } from './modes/index.ts'
 import { useItem } from './items.ts'
 import { duelAct, duelCatalog } from './duel.ts'
@@ -16,7 +16,8 @@ import { READY_FALLBACK_MS, READY_SHOWN_MS, beginFor, everyoneReady } from './ni
 import { COLLECT_MS, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type QuizReactKind } from '../shared/protocol.ts'
 import { makeTracer, type Tracer } from './trace.ts'
 import { gameSnapshot, restoreGame, type GameSnapshot } from './snapshot.ts'
-import { mergeKey, undoLabel, type UndoEntry, type UndoStep } from './undo.ts'
+import { mergeKey, undoLabel, type ReaderSnapshot, type UndoEntry, type UndoStep } from './undo.ts'
+import { goOf } from '../shared/go.ts'
 import { nightFacts } from './ledger.ts'
 import { closeBlock } from './setlist.ts'
 import { scoresLeft } from '../shared/wall.ts'
@@ -24,13 +25,14 @@ import { nextHue } from '../shared/hues.ts'
 import { MINIGAMES } from './minigames/registry.ts'
 import type { MinigameRuntime } from './minigames/runtime.ts'
 import type {
-  ClientMsg, DeskQuestion, DeskView, MinigameFrame, NightFact, PlayerId, Role, ServerMsg, State, ReadingUpdate, HostAction, ActionResult,
+  ClientMsg, DeskQuestion, DeskView, HostPanelView, MinigameFrame, NightFact, PlayerId, RecentWrong, Role, ServerMsg, State, ReadingUpdate, HostAction, ActionResult,
 } from '../shared/protocol.ts'
 
 export type Conn = {
   id: string
   role?: Role
   playerId?: PlayerId
+  canHost?: boolean
   send: (msg: ServerMsg, json?: string) => void
   sendBinary?: (data: Uint8Array) => void
 }
@@ -55,6 +57,16 @@ export type ReaderControls = {
   closeChoice(): void
   announce(text: string): void
   deskQuestion?(): DeskQuestion | undefined
+  snapshot?(): ReaderSnapshot
+  restore?(snap: ReaderSnapshot): void
+  advanceFromOverride?(): void
+  canRewindQuestion?(): boolean
+  rewindQuestion?(): boolean
+}
+
+export type JudgeControls = {
+  pause(): void
+  resume(): void
 }
 
 export type HubOpts = {
@@ -66,10 +78,12 @@ export type HubOpts = {
   reader?: ReaderControls
   tracePath?: string
   tracer?: Tracer
+  hostPin?: string
 }
 
 export class Hub {
   readonly state: State
+  readonly hostPin: string
   private conns = new Set<Conn>()
   private pending: RawBuzz[] = []
   private history: UndoEntry[] = []
@@ -79,12 +93,29 @@ export class Hub {
   private removed = new Set<PlayerId>()
   private timer: NodeJS.Timeout | undefined
   private revealTimer: NodeJS.Timeout | undefined
+  private revealDueAt: number | undefined
+  private settleDueAt: number | undefined
+  private pausedRevealMs: number | undefined
+  private pausedSettleMs: number | undefined
+  private pausedDeadlines: {
+    armedAt?: number
+    closesAt?: number
+    guessingClosesAt?: number
+    revealFrom?: number
+    revealUntil?: number
+    revealHeldAt?: number
+    judgeUntil?: number
+    scoresBeatAt?: number
+    spentAt?: number
+  } | undefined
+  private resumeReader = false
   private announceTimer: NodeJS.Timeout | undefined
   private revealed = false
   private revealMs: number
   private collectMs: number
   private onChange: (state: State) => void
   private reader: ReaderControls | undefined
+  private judge: JudgeControls | undefined
   private setlistDir: string | undefined
   private trace: Tracer
   private restoring = false
@@ -93,7 +124,7 @@ export class Hub {
   private reactSeq = 0
   private reactedAt = new Map<PlayerId, number>()
   private draftPicks = { questionId: '', byPlayer: new Map<PlayerId, number>() }
-  private night = new Map<'intro' | 'ready' | 'set' | 'results', { key: string; handle: NodeJS.Timeout; fired: boolean }>()
+  private night = new Map<'intro' | 'ready' | 'set' | 'results', { key: string; handle?: NodeJS.Timeout; fired: boolean; dueAt: number; remainingMs?: number; fire: (key: string) => void }>()
   private nightBusy = false
   private opening = false
   private nightDirty = false
@@ -102,6 +133,7 @@ export class Hub {
 
   constructor(state: State, opts: HubOpts = {}) {
     this.state = state
+    this.hostPin = opts.hostPin ?? String(randomInt(1000, 10000))
     this.state.games = catalog()
     this.state.duelRules = duelCatalog()
     this.state.packs = opts.packDir ? listPacks(opts.packDir) : []
@@ -138,6 +170,10 @@ export class Hub {
     this.reader = reader
   }
 
+  setJudge(judge: JudgeControls): void {
+    this.judge = judge
+  }
+
   setMinigameRuntime(runtime: MinigameRuntime): void {
     this.minigame = runtime
   }
@@ -152,11 +188,17 @@ export class Hub {
       case 'hello':
         if (msg.role !== 'player' && msg.role !== 'host' && msg.role !== 'board') return
         conn.role = msg.role
-        if (msg.role === 'player') this.join(conn, msg.playerId, msg.name, msg.rejoin)
-        else {
+        if (msg.role === 'player') {
+          if (typeof msg.pin === 'string') {
+            const ok = msg.pin.trim() === this.hostPin
+            conn.canHost = ok
+            conn.send({ t: 'hostAuth', ok })
+          }
+          this.join(conn, msg.playerId, msg.name, msg.rejoin)
+        } else {
           this.ledgerSent.delete(conn)
           if (msg.role === 'host' && this.minigame?.checkPacks()) this.changed('packs')
-          this.sendState(msg.role === 'board' ? [...this.conns].filter((c) => c === conn || c.role === 'host') : [conn])
+          this.sendState(msg.role === 'board' ? [...this.conns].filter((c) => c === conn || c.role === 'host' || c.canHost) : [conn])
         }
         if (this.minigame) {
           if (msg.role === 'board' && conn.sendBinary) {
@@ -175,6 +217,22 @@ export class Hub {
         }
         return
 
+      case 'unlockHost': {
+        if (conn.role !== 'player') return
+        const ok = typeof msg.pin === 'string' && msg.pin.trim() === this.hostPin
+        if (ok) conn.canHost = true
+        conn.send({ t: 'hostAuth', ok })
+        if (ok) this.sendState([conn])
+        return
+      }
+
+      case 'lockHost':
+        if (conn.role !== 'player') return
+        conn.canHost = false
+        conn.send({ t: 'hostAuth', ok: false })
+        this.sendState([conn])
+        return
+
       case 'ping':
         conn.send({ t: 'pong', t0: msg.t0, serverTime: Date.now() })
         return
@@ -184,7 +242,7 @@ export class Hub {
         return
 
       case 'host':
-        if (conn.role !== 'host') return
+        if (conn.role !== 'host' && !conn.canHost) return
         conn.send({ t: 'actionResult', action: msg.action.a, result: this.dispatch(msg.action) })
         return
 
@@ -231,6 +289,15 @@ export class Hub {
     if (action.a === 'openLobby' || (action.a === 'closeArrival' && this.state.arrival?.kind === 'lobby')) {
       return this.lobby(action)
     }
+    if (action.a === 'pause') return this.pauseRoom()
+    if (action.a === 'resume') return this.resumeRoom()
+    if (action.a === 'undoTo') return this.undoTo(action.id)
+    if (action.a === 'overrideCorrect') return this.overrideCorrect(action.undoId)
+    if (action.a === 'rewindQuestion') return this.rewindQuestion()
+    if (this.state.pausedAt !== undefined && (action.a === 'arm' || action.a === 'rebound' || action.a === 'startMinigame')) {
+      this.resumeRoom()
+    }
+    const wasReading = this.state.readingActive
     let result: ActionResult
     let before: GameSnapshot | undefined
     let dismissedIntro = false
@@ -287,11 +354,18 @@ export class Hub {
       if (action.a === 'undo' || action.a === 'clearSetlist' || action.a === 'setlistJump') this.nightClear(action.a !== 'undo')
       if (RESETS.has(action.a)) this.clearWindow()
       if (dismissedIntro && beginFor(this.state)?.do === 'prepare') this.nightBegin()
+      if ((action.a === 'correct' || (action.a === 'next' && before?.round.questionId)) && !wasReading) {
+        this.reader?.advanceFromOverride?.()
+      }
       this.changed(`host:${action.a}`)
       if (action.a === 'startMinigame') this.broadcastMinigame()
       const shown = this.state.autoplay.on && raisedIntro ? arrivalPresentation(this.state) : null
-      if (shown?.kind === 'introduction') this.announceAfterScores(introductionLine(shown), this.state.arrival?.id)
+      if (shown?.kind === 'introduction' && this.state.pausedAt === undefined) this.announceAfterScores(introductionLine(shown), this.state.arrival?.id)
       if (dismissedIntro) this.nightBegin()
+      if ((action.a === 'correct' || action.a === 'next') && this.state.autoplay.on && !this.state.readingActive && !this.state.minigame && !arrivalBlocksPlay(this.state)) {
+        if (this.state.pausedAt !== undefined) this.resumeReader = true
+        else this.reader?.carryOn()
+      }
     }
     return result
   }
@@ -315,7 +389,7 @@ export class Hub {
     this.announceTimer = undefined
   }
 
-  private remember(step: UndoStep, before: GameSnapshot): void {
+  private remember(step: UndoStep, before: GameSnapshot, readerOverride?: ReaderSnapshot): void {
     const merge = mergeKey(step)
     const top = this.history.at(-1)
     const untouched = this.changes === this.mergeAt
@@ -324,7 +398,27 @@ export class Hub {
       top.label = undoLabel(step, top.snapshot, this.state)
       return
     }
-    this.history.push({ id: ++this.steps, snapshot: before, label: undoLabel(step, before, this.state), step: step.a, merge })
+    const leader = step.a === 'wrong' ? before.round.order[0] : undefined
+    const wrongMeta = leader && step.a === 'wrong'
+      ? {
+          questionId: before.round.questionId,
+          playerId: leader.playerId,
+          name: leader.name,
+          ...(before.round.spoken?.transcript && { transcript: before.round.spoken.transcript }),
+          points: leaderValue(before.round),
+          neg: step.neg,
+        }
+      : undefined
+    const reader = readerOverride ?? this.reader?.snapshot?.()
+    this.history.push({
+      id: ++this.steps,
+      snapshot: before,
+      label: undoLabel(step, before, this.state),
+      step: step.a,
+      merge,
+      ...(reader && { reader }),
+      ...(wrongMeta && { wrongMeta }),
+    })
     if (this.history.length > UNDO_DEPTH) this.history.shift()
   }
 
@@ -345,7 +439,7 @@ export class Hub {
 
   private act(conn: Conn, name: string, data: unknown): void {
     if (name === 'useItem') {
-      if (!conn.playerId) return
+      if (!conn.playerId || this.state.pausedAt !== undefined) return
       if (useItem(this.state, conn.playerId, data)) {
         const used = (data ?? {}) as Record<string, unknown>
         this.state.night?.facts.push(...nightFacts(this.state, this.state, {
@@ -361,13 +455,13 @@ export class Hub {
       return
     }
     if (name.startsWith('duel')) {
-      if (!conn.playerId || arrivalBlocksPlay(this.state)) return
+      if (!conn.playerId || this.state.pausedAt !== undefined || arrivalBlocksPlay(this.state)) return
       if (duelAct(this.state, conn.playerId, name, data)) this.changed('duel')
       return
     }
     if (name === 'pick') {
       const round = this.state.round
-      if (!conn.playerId || typeof data !== 'number' || !Number.isInteger(data)) return
+      if (!conn.playerId || this.state.pausedAt !== undefined || typeof data !== 'number' || !Number.isInteger(data)) return
       if (data < 0 || data >= (round.choices?.length ?? 0)) return
       if (pickBlockReason(this.state, conn.playerId)) return
       if (this.draftPicks.questionId === round.questionId) this.draftPicks.byPlayer.delete(conn.playerId)
@@ -377,7 +471,7 @@ export class Hub {
     }
     if (name === 'draftPick') {
       const round = this.state.round
-      if (!conn.playerId || typeof data !== 'number' || !Number.isInteger(data)) return
+      if (!conn.playerId || this.state.pausedAt !== undefined || typeof data !== 'number' || !Number.isInteger(data)) return
       if (data < 0 || data >= (round.choices?.length ?? 0)) return
       if (pickBlockReason(this.state, conn.playerId)) return
       if (this.draftPicks.questionId !== round.questionId) {
@@ -387,17 +481,30 @@ export class Hub {
       return
     }
     if (name === 'guess') {
-      if (!conn.playerId || guessBlockReason(this.state, conn.playerId, data)) return
+      if (!conn.playerId || this.state.pausedAt !== undefined || guessBlockReason(this.state, conn.playerId, data)) return
       this.state.round.guesses = { ...this.state.round.guesses, [conn.playerId]: data as number }
       this.changed('guess')
       return
     }
     if (name === 'sound') {
-      if (conn.role !== 'host' && conn.role !== 'board') return
+      if (conn.role !== 'host' && conn.role !== 'board' && !conn.canHost) return
       const sound = mergeSound(this.state.sound, data)
       if (isDeepStrictEqual(sound, this.state.sound)) return
       this.state.sound = sound
       this.changed('act:sound')
+      return
+    }
+    if (conn.canHost && ['closeChoice', 'read', 'pauseRead', 'resumeRead', 'stopRead', 'rewindRead'].includes(name)) {
+      if (name === 'closeChoice') this.reader?.closeChoice()
+      else if (name === 'read') {
+        if (arrivalBlocksPlay(this.state)) return
+        if (this.state.pausedAt !== undefined) this.resumeRoom()
+        this.reader?.start()
+      } else if (name === 'pauseRead') this.reader?.pause()
+      else if (name === 'resumeRead') this.reader?.resume()
+      else if (name === 'stopRead') this.reader?.stop()
+      else if (name === 'rewindRead') this.reader?.rewind()
+      this.changed(`act:${name}`)
       return
     }
     if (conn.role !== 'host') return
@@ -453,6 +560,7 @@ export class Hub {
       else delete this.state.saveWrongSpoken
     } else if (name === 'read') {
       if (arrivalBlocksPlay(this.state)) return
+      if (this.state.pausedAt !== undefined) this.resumeRoom()
       this.reader?.start()
     } else if (name === 'pauseRead') {
       this.reader?.pause()
@@ -575,7 +683,7 @@ export class Hub {
 
   private buzz(conn: Conn, at: number, attemptId: string): void {
     const round = this.state.round
-    if (!conn.playerId) return
+    if (!conn.playerId || this.state.pausedAt !== undefined) return
     if (round.phase !== 'ARMED' && round.phase !== 'COLLECTING') return
     if (attemptId !== round.attemptId) return
 
@@ -593,8 +701,10 @@ export class Hub {
     if (round.phase === 'ARMED') {
       round.phase = 'COLLECTING'
       delete round.spoken
+      this.revealDueAt = arrivedAt + this.revealMs
       this.revealTimer = setTimeout(() => this.reveal(), this.revealMs)
       this.revealTimer.unref?.()
+      this.settleDueAt = arrivedAt + this.collectMs
       this.timer = setTimeout(() => this.settle(), this.collectMs)
       this.timer.unref?.()
     }
@@ -657,28 +767,218 @@ export class Hub {
     this.changed('settle')
   }
 
-  private undo(): boolean {
-    const prev = this.history.pop()
-    if (!prev) return false
+  private restoreEntry(entry: UndoEntry): void {
     this.restoring = true
     try {
       this.reader?.stop()
       this.minigame?.stop()
-      restoreGame(this.state, prev.snapshot)
+      restoreGame(this.state, entry.snapshot)
+      if (entry.reader) this.reader?.restore?.(entry.reader)
       for (const player of this.state.players) player.connected = this.online(player.id)
     } finally {
       this.restoring = false
     }
+  }
+
+  private undo(): boolean {
+    const prev = this.history.pop()
+    if (!prev) return false
+    this.restoreEntry(prev)
     return true
   }
 
-  private stopReaderQuietly(): void {
+  private undoTo(id: number): ActionResult {
+    const idx = this.history.findIndex((entry) => entry.id === id)
+    if (idx === -1) return { status: 'refused', reason: 'no-undo-step' }
+    const target = this.history[idx]
+    this.history.length = idx
+    this.restoreEntry(target)
+    this.clearWindow()
+    this.nightClear(false)
+    this.changed('host:undoTo')
+    return { status: 'applied' }
+  }
+
+  private overrideCorrect(undoId: number): ActionResult {
+    const idx = this.history.findIndex((entry) => entry.id === undoId && entry.step === 'wrong')
+    if (idx === -1) return { status: 'refused', reason: 'no-undo-step' }
+    const target = this.history[idx]
+    const wasAutoplay = this.state.autoplay.on
+    const wasPaused = this.state.pausedAt !== undefined
+    this.history.length = idx
+    this.restoreEntry(target)
+    delete this.state.round.spoken
+    this.clearWindow()
+    this.nightClear(false)
+    const answer = this.reader?.deskQuestion?.()?.answer
+    const result = this.dispatch({ a: 'correct' })
+    if (result.status !== 'applied') return result
+    if (answer && !this.state.round.answer) {
+      this.state.round.answer = answer
+      this.broadcast()
+    }
+    this.reader?.advanceFromOverride?.()
+    if (wasPaused) {
+      if (wasAutoplay) this.resumeReader = true
+    } else if (wasAutoplay && !this.state.minigame && !arrivalBlocksPlay(this.state)) {
+      this.reader?.carryOn()
+    }
+    return result
+  }
+
+  private rewindQuestion(): ActionResult {
+    if (this.state.minigame) return { status: 'refused', reason: 'minigame-active' }
+    if (arrivalBlocksPlay(this.state)) return { status: 'refused', reason: 'introduction-active' }
+    if (!this.reader?.canRewindQuestion?.()) return { status: 'refused', reason: 'no-pack' }
+    const before = gameSnapshot(this.state)
+    const readerSnap = this.reader.snapshot?.()
+    const qid = this.state.round.questionId
+    let ok = false
     this.restoring = true
     try {
-      this.reader?.stop()
+      ok = !!this.reader.rewindQuestion?.()
+      if (!ok) return { status: 'refused', reason: 'no-pack' }
+      if (qid) {
+        const armIdx = this.history.findLastIndex((entry) => entry.step === 'arm' && entry.snapshot.round.questionId !== qid)
+        if (armIdx !== -1 && (this.state.round.award || this.state.round.lockedOut.length > 0)) {
+          const armSnap = this.history[armIdx]
+          restoreGame(this.state, armSnap.snapshot)
+          for (const player of this.state.players) player.connected = this.online(player.id)
+        }
+      }
     } finally {
       this.restoring = false
     }
+    applyHostAction(this.state, { a: 'resetRound' })
+    this.remember({ a: 'rewindQuestion' }, before, readerSnap)
+    this.clearWindow()
+    this.nightClear(false)
+    this.changed('host:rewindQuestion')
+    if (this.state.pausedAt !== undefined) {
+      this.resumeReader = true
+    } else {
+      this.reader.carryOn()
+    }
+    return { status: 'applied' }
+  }
+
+  private pauseRoom(): ActionResult {
+    if (this.state.pausedAt !== undefined) return { status: 'unchanged' }
+    const at = Date.now()
+    this.state.pausedAt = at
+    const r = this.state.round
+    this.pausedDeadlines = {
+      armedAt: (r.phase === 'ARMED' || r.phase === 'COLLECTING') && r.armedAt > at ? r.armedAt : undefined,
+      closesAt: r.closesAt,
+      guessingClosesAt: r.guessing?.closesAt,
+      revealFrom: r.reveal?.from,
+      revealUntil: r.reveal?.until,
+      revealHeldAt: r.reveal?.heldAt,
+      judgeUntil: r.judge?.until,
+      scoresBeatAt: this.state.scoresBeat?.at,
+      spentAt: this.state.setlist?.spentAt,
+    }
+    this.resumeReader = this.state.readingActive
+    if (this.revealTimer && this.revealDueAt !== undefined) {
+      this.pausedRevealMs = Math.max(0, this.revealDueAt - at)
+      clearTimeout(this.revealTimer)
+      this.revealTimer = undefined
+      this.revealDueAt = undefined
+    }
+    if (this.timer && this.settleDueAt !== undefined) {
+      this.pausedSettleMs = Math.max(0, this.settleDueAt - at)
+      clearTimeout(this.timer)
+      this.timer = undefined
+      this.settleDueAt = undefined
+    }
+    for (const entry of this.night.values()) {
+      if (entry.handle) {
+        clearTimeout(entry.handle)
+        entry.handle = undefined
+        entry.remainingMs = Math.max(0, entry.dueAt - at)
+      }
+    }
+    this.announceClear()
+    this.reader?.pause()
+    this.judge?.pause()
+    this.changed('host:pause')
+    return { status: 'applied' }
+  }
+
+  private resumeRoom(): ActionResult {
+    if (this.state.pausedAt === undefined) return { status: 'unchanged' }
+    const pausedAt = this.state.pausedAt
+    const saved = this.pausedDeadlines
+    this.pausedDeadlines = undefined
+    const now = Date.now()
+    const delta = Math.max(0, now - pausedAt)
+    delete this.state.pausedAt
+    const r = this.state.round
+    if ((r.phase === 'ARMED' || r.phase === 'COLLECTING') && r.armedAt > pausedAt) {
+      r.armedAt = saved?.armedAt === r.armedAt ? r.armedAt + delta : now + 300
+    }
+    if (r.closesAt !== undefined && saved?.closesAt === r.closesAt) r.closesAt += delta
+    if (r.guessing && saved?.guessingClosesAt === r.guessing.closesAt) {
+      r.guessing = { ...r.guessing, closesAt: r.guessing.closesAt + delta }
+    }
+    if (r.reveal && saved?.revealUntil === r.reveal.until) {
+      r.reveal = {
+        from: r.reveal.from + delta,
+        until: r.reveal.until + delta,
+        ...(r.reveal.heldAt !== undefined && { heldAt: r.reveal.heldAt + delta }),
+      }
+    }
+    if (r.judge?.until !== undefined && saved?.judgeUntil === r.judge.until) r.judge = { until: r.judge.until + delta }
+    if (this.state.scoresBeat && saved?.scoresBeatAt === this.state.scoresBeat.at) {
+      this.state.scoresBeat = { ...this.state.scoresBeat, at: this.state.scoresBeat.at + delta }
+    }
+    if (this.state.setlist?.spentAt !== undefined && saved?.spentAt === this.state.setlist.spentAt) {
+      this.state.setlist.spentAt += delta
+    }
+    this.minigame?.resume(delta)
+    if (r.phase === 'COLLECTING') {
+      if (this.pausedRevealMs !== undefined) {
+        const ms = this.pausedRevealMs
+        this.pausedRevealMs = undefined
+        this.revealDueAt = now + ms
+        this.revealTimer = setTimeout(() => this.reveal(), ms)
+        this.revealTimer.unref?.()
+      }
+      if (this.pausedSettleMs !== undefined) {
+        const ms = this.pausedSettleMs
+        this.pausedSettleMs = undefined
+        this.settleDueAt = now + ms
+        this.timer = setTimeout(() => this.settle(), ms)
+        this.timer.unref?.()
+      }
+    } else {
+      this.pausedRevealMs = undefined
+      this.pausedSettleMs = undefined
+    }
+    for (const [slot, entry] of this.night) {
+      if (entry.remainingMs === undefined || entry.fired) continue
+      const ms = entry.remainingMs
+      entry.remainingMs = undefined
+      entry.dueAt = now + ms
+      const handle = setTimeout(() => {
+        const cur = this.night.get(slot)
+        if (!cur || cur.key !== entry.key) return
+        cur.fired = true
+        cur.handle = undefined
+        cur.fire(entry.key)
+      }, ms)
+      handle.unref?.()
+      entry.handle = handle
+    }
+    this.judge?.resume()
+    this.reader?.resume()
+    const shouldResumeRead = this.resumeReader &&
+      !this.state.readingActive && !this.state.minigame && !arrivalBlocksPlay(this.state) &&
+      r.phase === 'IDLE'
+    this.resumeReader = false
+    if (shouldResumeRead) this.reader?.carryOn()
+    this.changed('host:resume')
+    return { status: 'applied' }
   }
 
   private clearWindow(): void {
@@ -686,6 +986,10 @@ export class Hub {
     clearTimeout(this.revealTimer)
     this.timer = undefined
     this.revealTimer = undefined
+    this.revealDueAt = undefined
+    this.settleDueAt = undefined
+    this.pausedRevealMs = undefined
+    this.pausedSettleMs = undefined
     this.revealed = false
     this.pending = []
   }
@@ -712,6 +1016,48 @@ export class Hub {
     this.draftPicks.byPlayer.clear()
     if (committed && broadcast) this.changed('pick')
     return committed
+  }
+
+  private stopReaderQuietly(): void {
+    this.restoring = true
+    try {
+      this.reader?.stop()
+    } finally {
+      this.restoring = false
+    }
+  }
+
+  private recentWrong(): (RecentWrong & { questionId: string }) | undefined {
+    if (this.state.minigame) return undefined
+    const stopAt = new Set(['correct', 'settleChoice', 'settleClosest', 'results', 'clearNight', 'setlistJump', 'prepareMinigame', 'startMinigame'])
+    for (let i = this.history.length - 1, scanned = 0; i >= 0 && scanned < 12; i--, scanned++) {
+      const entry = this.history[i]
+      if (stopAt.has(entry.step)) return undefined
+      if (entry.step === 'wrong' && entry.wrongMeta) {
+        return { undoId: entry.id, ...entry.wrongMeta }
+      }
+    }
+    return undefined
+  }
+
+  private hostPanelFor(): HostPanelView {
+    const leader = this.state.round.phase === 'LOCKED' ? this.state.round.order[0] : undefined
+    const moves = goOf(this.state, { open: true, now: this.state.pausedAt ?? Date.now() })
+    const go = moves.primary && !moves.primary.refusal && moves.primary.id !== 'correct'
+      ? { label: moves.primary.label, action: moves.primary.action }
+      : undefined
+    const foundWrong = this.recentWrong()
+    const recentWrong = foundWrong && (!leader || foundWrong.questionId === this.state.round.questionId)
+      ? { undoId: foundWrong.undoId, playerId: foundWrong.playerId, name: foundWrong.name, ...(foundWrong.transcript && { transcript: foundWrong.transcript }), points: foundWrong.points, neg: foundWrong.neg }
+      : undefined
+    return {
+      undo: this.history.slice(-12).reverse().map((entry) => ({ id: entry.id, label: entry.label, step: entry.step })),
+      canRewindQuestion: !this.state.minigame && !!this.reader?.canRewindQuestion?.(),
+      ...(leader && { leader: { playerId: leader.playerId, name: leader.name } }),
+      ...(recentWrong && { recentWrong }),
+      ...(go && { go }),
+      boards: [...this.conns].filter((c) => c.role === 'board').length,
+    }
   }
 
   viewFor(conn: Conn): State {
@@ -745,6 +1091,7 @@ export class Hub {
             undoId: this.history.at(-1)?.id,
             ...(question && { question }),
             boards: [...this.conns].filter((c) => c.role === 'board').length,
+            hostPin: this.hostPin,
           }
         : undefined
       return {
@@ -753,6 +1100,7 @@ export class Hub {
         ...(roundPatch && { round: { ...this.state.round, ...roundPatch } }),
         minigame,
         desk,
+        hostPanel: undefined,
       }
     }
     const round = this.state.round
@@ -785,6 +1133,7 @@ export class Hub {
       typed: this.state.mirrorFragments ? this.state.typed : undefined,
       night: undefined,
       desk: undefined,
+      hostPanel: conn.canHost ? this.hostPanelFor() : undefined,
       saveWrongSpoken: undefined,
       minigame,
     }
@@ -902,6 +1251,7 @@ export class Hub {
 
   private nightStep(): void {
     const s = this.state
+    if (s.pausedAt !== undefined) return
     if (!s.autoplay.on) {
       this.nightClear(false)
       return
@@ -932,21 +1282,23 @@ export class Hub {
   private nightTimer(slot: 'intro' | 'ready' | 'set' | 'results', key: string | undefined, ms: number, fire: (key: string) => void): void {
     const held = this.night.get(slot)
     if (held && held.key === key) return
-    if (held) clearTimeout(held.handle)
+    if (held?.handle) clearTimeout(held.handle)
     this.night.delete(slot)
     if (key === undefined) return
+    const wait = Math.max(0, ms)
     const handle = setTimeout(() => {
       const entry = this.night.get(slot)
       if (!entry || entry.key !== key) return
       entry.fired = true
+      entry.handle = undefined
       fire(key)
-    }, ms)
+    }, wait)
     handle.unref?.()
-    this.night.set(slot, { key, handle, fired: false })
+    this.night.set(slot, { key, handle, fired: false, dueAt: Date.now() + wait, fire })
   }
 
   private nightClear(forgetMatch: boolean): void {
-    for (const entry of this.night.values()) clearTimeout(entry.handle)
+    for (const entry of this.night.values()) if (entry.handle) clearTimeout(entry.handle)
     this.night.clear()
     this.announceClear()
     if (forgetMatch) delete this.state.autoMatch
@@ -955,7 +1307,8 @@ export class Hub {
   private nightBegin(): void {
     const begin = beginFor(this.state)
     if (begin?.do === 'read') {
-      this.reader?.carryOn()
+      if (this.state.pausedAt !== undefined) this.resumeReader = true
+      else this.reader?.carryOn()
     } else if (begin?.do === 'prepare') {
       this.opening = true
       try {

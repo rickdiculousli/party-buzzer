@@ -13,10 +13,30 @@ npm run build
 npm start
 ```
 
-The terminal prints the join URL and QR code, and opens the host and board.
+The terminal prints the join URL, QR code, and a 4-digit **Host PIN** (override with `HOST_PIN=1234 npm start`; also shown in the `/host` top bar), and opens the host and board.
 Use `NO_OPEN=1 npm start` to suppress opening tabs. On macOS, Ctrl-C also tries
 to close Chrome tabs pointing at this server; that requires permission to
 control Chrome.
+
+**Playing as host on a phone.** To play along on your phone without seeing
+upcoming answers, enter the 4-digit Host PIN on the join screen (**Host
+controls (PIN)**) or tap **Host** in the top-right corner while playing. A
+tap-only twin lip appears at the top-right of the phone across both quiz rounds
+and minigames (avoiding OS edge-swipe gestures): tap the **Pause / Play**
+button for an immediate 1-tap room pause/resume without opening the panel, or
+tap **Host ▾** to open the spoiler-free control shade. While a game or question
+is actively running, the lip lights up (**Host · pauses ▾**) to show that
+opening it auto-pauses the room and auto-resumes when you close it (with a
+**Keep paused** toggle inside); between games (lobby, title cards, scores) the
+lip stays quiet and opens without pausing. Pausing enters a gradual time-stop:
+active speech and music beds slow down and fade out while the board dims and
+glides in the **Paused** plaque. Inside the shade, **Pause / Resume** freezes
+speech, autoplay/choice/reveal/judge timers, night transitions, and active
+minigame clocks; **Rewind Q** re-reads the current question or steps back one
+question; **Undo** and **Jump back** rewind to any recent step while restoring
+the reader's pack cursor; a one-tap **Award** button overrides a misheard
+speech-to-text call and keeps autoplay moving; **Scores** adjusts any player's
+or team's points inline. Tap **Lock** to remove host controls from that phone.
 
 Players and the server must be able to reach each other on the network.
 Override the selected LAN address with `HOST_IP=192.168.1.42 npm start`, or the

@@ -103,7 +103,7 @@ export function rampAt(r: Ramp, t: number): number {
   return t <= r.t0 ? r.from : r.from + ((r.to - r.from) * (t - r.t0)) / (r.t1 - r.t0)
 }
 
-type Faders = { amp: GainNode; tap?: (kind: string) => AudioNode; stop: () => void }
+type Faders = { amp: GainNode; tap?: (kind: string) => AudioNode; stop: (fadeSec?: number) => void }
 
 function faders(ac: AudioContext, out: AudioNode, fade: boolean, send?: (kind: string) => AudioNode, level = 1): Faders {
   const amp = ac.createGain()
@@ -121,11 +121,11 @@ function faders(ac: AudioContext, out: AudioNode, fade: boolean, send?: (kind: s
     }
     return sends[kind]
   })
-  const stop = () => {
+  const stop = (fadeSec = FADE) => {
     for (const g of [amp, ...Object.values(sends)]) {
       g.gain.cancelScheduledValues(ac.currentTime)
-      g.gain.setTargetAtTime(0, ac.currentTime, FADE / 3)
-      setTimeout(() => g.disconnect(), FADE * 3000)
+      g.gain.setTargetAtTime(0, ac.currentTime, fadeSec / 3)
+      setTimeout(() => g.disconnect(), fadeSec * 3000)
     }
   }
   return { amp, tap, stop }
@@ -141,7 +141,7 @@ export function playBed(
   send?: (kind: string) => AudioNode,
   first = 0,
   buffers?: Map<string, AudioBuffer>,
-): () => void {
+): (slow?: boolean) => void {
   const len = sixteenthOf(bed)
   const { amp, tap, stop } = faders(ac, out, fade, send)
   let next = 0
@@ -155,9 +155,9 @@ export function playBed(
   }
   tick()
   const timer = setInterval(tick, EVERY_MS)
-  return () => {
+  return (slow = false) => {
     clearInterval(timer)
-    stop()
+    stop(slow ? 0.45 : FADE)
   }
 }
 
@@ -194,7 +194,7 @@ export function playLoops(
   buffers: Map<string, AudioBuffer> = new Map(),
   send?: (kind: string) => AudioNode,
   room = ROOM,
-): () => void {
+): (slow?: boolean) => void {
   const { amp, tap, stop } = faders(ac, out, fade, send, BEDS.groove.level)
   const first = sizeOf(intensity(origin))
   const on: Record<string, boolean> = {}
@@ -245,8 +245,27 @@ export function playLoops(
   }
   tick()
   const timer = setInterval(tick, EVERY_MS)
-  return () => {
+  return (slow = false) => {
     clearInterval(timer)
+    if (slow) {
+      const t0 = ac.currentTime
+      for (const l of layers) {
+        if (!l.source) continue
+        l.source.playbackRate.cancelScheduledValues(t0)
+        l.source.playbackRate.setValueAtTime(1, t0)
+        l.source.playbackRate.exponentialRampToValueAtTime(0.45, t0 + 0.48)
+      }
+      stop(0.52)
+      setTimeout(() => {
+        for (const l of layers) {
+          try {
+            l.source?.stop()
+          } catch {}
+          l.gate.disconnect()
+        }
+      }, 750)
+      return
+    }
     stop()
     setTimeout(() => {
       for (const l of layers) {

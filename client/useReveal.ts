@@ -70,6 +70,34 @@ export function useRevealHold(round: State['round'] | undefined, now: () => numb
 }
 
 export const REBOUND_HOLD_MS = 600
+const PAUSE_EXIT_MS = 320
+
+export function usePauseVeil(paused: boolean, instant: boolean): { shown: boolean; open: boolean } {
+  const [shown, setShown] = useState(paused)
+  const [open, setOpen] = useState(paused && instant)
+  useEffect(() => {
+    if (instant) {
+      setShown(paused)
+      setOpen(paused)
+      return
+    }
+    if (paused) {
+      setShown(true)
+      let raf2 = 0
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => setOpen(true))
+      })
+      return () => {
+        cancelAnimationFrame(raf1)
+        if (raf2) cancelAnimationFrame(raf2)
+      }
+    }
+    setOpen(false)
+    const t = setTimeout(() => setShown(false), PAUSE_EXIT_MS)
+    return () => clearTimeout(t)
+  }, [paused, instant])
+  return { shown, open }
+}
 
 export function useReboundHold(state: State | null | undefined, shown: boolean, active: boolean): boolean {
   const r = state?.round

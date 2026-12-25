@@ -33,7 +33,7 @@ export function link(url: string): string {
   return process.stdout.isTTY ? `\x1b]8;;${url}\x1b\\${url}\x1b]8;;\x1b\\` : url
 }
 
-export function banner(url: string, qr: string): string {
+export function banner(url: string, qr: string, hostPin?: string): string {
   return [
     '',
     '  ┌─────────────────────────────────────────┐',
@@ -45,6 +45,7 @@ export function banner(url: string, qr: string): string {
     qr,
     `  Host panel:   ${link(`${url}/host`)}`,
     `  Big screen:   ${link(`${url}/board`)}`,
+    ...(hostPin ? [`  Host PIN:     ${hostPin}  (unlock host controls on a player phone)`] : []),
     '',
     '  Ctrl-C to stop.',
     '',

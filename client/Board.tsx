@@ -4,7 +4,7 @@ import { Fragment, type RefObject } from 'preact'
 import { useFinale, useOpen, useScores, useSocket, type SocketFixture } from './useSocket.ts'
 import { colorForPlayer, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
-import { bedIntensity, markGap, onGesture, play, playSpaced, prefetchAudio, prime, setMix, startBed, stopBed } from './sound.ts'
+import { bedIntensity, markGap, onGesture, play, playSpaced, prefetchAudio, prime, setMix, startBed, stopBed, timeStopCue } from './sound.ts'
 import { JOIN_GAP_MS, arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, shuffleCues, type FinaleSeen } from './board-cues.ts'
 import { rigOf, Stage, useShake } from './Stage.tsx'
 import { Bill, Call } from './Act.tsx'
@@ -14,7 +14,7 @@ import { groovesAt, lastUp, nominees, scoresBeforeReveal, scoresLeft, wallOf, ty
 import { CHOICE_REVEAL, choiceTimes, LETTERS, type ChoiceTimes } from '../shared/choice.ts'
 import { recapCards, type RecapCard } from '../shared/recap.ts'
 import { isPenalty } from '../shared/protocol.ts'
-import { useReboundHold, useReveal, useRevealHold } from './useReveal.ts'
+import { usePauseVeil, useReboundHold, useReveal, useRevealHold } from './useReveal.ts'
 import { COLLECT_MS, QUIZ_REACT_LABEL, type BuzzEntry, type MinigameState, type State } from '../shared/protocol.ts'
 import { MINIGAMES, type MinigameBoardProps } from './minigames.tsx'
 import { joinShown } from './minigame-info.ts'
@@ -800,7 +800,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     return () => document.removeEventListener('keydown', onKey)
   }, [preview])
 
-  const opening = useOpen(state?.round, now, undefined, !preview)
+  const paused = state?.pausedAt !== undefined
+  const clock = () => state?.pausedAt ?? now()
+  const opening = useOpen(state?.round, clock, undefined, !preview && !paused)
   const open = preview?.open ?? opening.open
 
   const enter = useRef(new Map<string, number>())
@@ -878,21 +880,21 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const settled = preview?.settled ?? reveal.settled
   const retired = preview?.retired ?? reveal.retired
   const onSettled = preview ? undefined : reveal.onSettled
-  const hold = useRevealHold(state?.round, now, !preview)
+  const hold = useRevealHold(state?.round, clock, !preview && !paused)
   const holding = preview ? preview.revealing : hold
   const settledAt = state?.round.settledAt
   const behind = useRef<{ at?: number; ms: number }>({ ms: 0 })
-  if (behind.current.at !== settledAt) behind.current = { at: settledAt, ms: settledAt === undefined || preview ? 0 : Math.max(0, now() - settledAt) }
+  if (behind.current.at !== settledAt) behind.current = { at: settledAt, ms: settledAt === undefined || preview ? 0 : Math.max(0, clock() - settledAt) }
   const scoresNow = state ? (holding ? scoresBeforeReveal(state) : state.scores) : {}
   const judged = useRef<State['scores'] | null>(null)
   if (settled || !judged.current) judged.current = scoresNow
   const scoresShown = judged.current
-  const finale = useFinale(state, now, !preview)
-  const scoresStep = useScores(state?.scoresBeat, now, !preview)
+  const finale = useFinale(state, clock, !preview && !paused)
+  const scoresStep = useScores(state?.scoresBeat, clock, !preview && !paused)
 
   const [spent, setSpent] = useState(0)
   const closed = state?.round.closesAt !== undefined && spent === state?.round.closesAt
-  const reboundHeld = useReboundHold(state, retired || !!state?.readingActive, !preview)
+  const reboundHeld = useReboundHold(state, retired || !!state?.readingActive, !preview && !paused)
   const wall = state && (!state.minigame || state.minigame.phase === 'ready') ? wallOf(state, { open, settled, retired, revealing: holding, closed, reboundHeld, scoresStep }) : null
   awarding.current = !!wall?.award
   scoresUp.current = !!wall?.scores && scoresStep !== 'over'
@@ -908,14 +910,14 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     goldAtLoad.current = preview || landed.light !== 'gold' ? '' : `${state.round.questionId}:${landed.hero?.name ?? ''}`
   }
   const here = state?.players.filter((p) => p.connected).length ?? 0
-  const grooving = !!state && (state.minigame ? state.minigame.phase === 'ready' && !MINIGAMES[state.minigame.id].lobbyOnBoard : groovesAt(wall!.moment))
+  const grooving = !paused && !!state && (state.minigame ? state.minigame.phase === 'ready' && !MINIGAMES[state.minigame.id].lobbyOnBoard : groovesAt(wall!.moment))
   const countdown = wall?.countdown ?? null
-  const counting = !!countdown && !countdown.early && spent !== countdown.until
+  const counting = !paused && !!countdown && !countdown.early && spent !== countdown.until
   const bed = counting ? `tension:${countdown.until}` : grooving ? 'groove' : ''
   useEffect(() => {
     if (!live) return
     if (counting) {
-      const left = Math.max(0, countdown.until - now())
+      const left = Math.max(0, countdown.until - clock())
       stopBed()
       bedIntensity(0, 0)
       startBed('tension', left % 1000, left)
@@ -923,8 +925,19 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     } else if (grooving) {
       bedIntensity(Math.min(1, here / GROOVE_FULL))
       startBed('groove')
-    } else stopBed()
-  }, [bed, live])
+    } else stopBed(paused)
+  }, [bed, live, paused])
+  const prevPaused = useRef<boolean | null>(null)
+  useEffect(() => {
+    if (prevPaused.current === null) {
+      prevPaused.current = paused
+      return
+    }
+    if (prevPaused.current !== paused) {
+      prevPaused.current = paused
+      if (live) timeStopCue(paused)
+    }
+  }, [paused, live])
   useEffect(() => {
     if (live && bed === 'groove') bedIntensity(Math.min(1, here / GROOVE_FULL))
   }, [here])
@@ -1023,8 +1036,28 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const milestone = wall?.milestone && (wall.milestone === lastMilestone.current || (!strip.leaving && !stake.leaving && !revealStake.leaving)) ? wall.milestone : null
   lastMilestone.current = milestone
 
+  const pauseVeil = usePauseVeil(paused, !!preview)
+  const pausedOverlay = pauseVeil.shown ? (
+    <div
+      class={pauseVeil.open ? (preview ? 'board__paused is-open is-instant' : 'board__paused is-open') : 'board__paused'}
+      data-overlap
+      data-review-id="board:paused"
+      role="status"
+      aria-hidden={!paused}
+    >
+      <div class="board__paused-card">
+        <span class="eyebrow">Break</span>
+        <p class="board__paused-title">Paused</p>
+        <p class="board__paused-sub">Waiting for host to resume</p>
+      </div>
+    </div>
+  ) : null
+
   if (!state) return <main class="board"><p class="board__idle">Connecting</p></main>
-  if (!wall || (wall.title && state.minigame && MINIGAMES[state.minigame.id].lobbyOnBoard)) return <Handover side="match" id={boardKey(state.minigame!)} still={!!preview}><Match state={state} frame={minigameFrame} onBinaryFrame={preview ? undefined : onBinaryFrame} now={now} touches={minigameTouches} audible={audible} /></Handover>
+  if (!wall || (wall.title && state.minigame && MINIGAMES[state.minigame.id].lobbyOnBoard)) return <>
+    <Handover side="match" id={boardKey(state.minigame!)} still={!!preview}><Match state={state} frame={minigameFrame} onBinaryFrame={preview ? undefined : onBinaryFrame} now={clock} touches={minigameTouches} audible={audible} /></Handover>
+    {pausedOverlay}
+  </>
 
   const { round } = state
   const w = wall!
@@ -1047,7 +1080,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const podiumStep = w.finale ? (finale.step === 1 && (podiumOpen || !!preview) ? 'podium' : String(finale.step)) : undefined
 
   const stage = (
-    <main class="board" data-review-id="board:root" data-podium={podiumStep} {...rigOf({ light: w.light, color: heroColor, beams: beams ?? undefined })}>
+    <main class="board" data-review-id="board:root" data-paused={paused ? 'true' : undefined} data-podium={podiumStep} {...rigOf({ light: w.light, color: heroColor, beams: beams ?? undefined })}>
       <Stage flash={takeover.current} miss={missed.current} podium={!preview && podiumStep ? podiumStep : ''} />
       <section
         ref={wallEl}
@@ -1057,10 +1090,10 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         {w.countdown && (
           <Countdown
             until={w.countdown.until}
-            now={now}
+            now={clock}
             tense
-            frozen={!!preview}
-            sound={live}
+            frozen={!!preview || paused}
+            sound={live && !paused}
             early={w.countdown.early}
             onZero={() => setSpent(w.countdown!.until)}
           />
@@ -1192,7 +1225,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
               )}
             </div>
           )}
-          {w.clue && !dead?.headline && <Question {...w.clue} reveal={w.reveal} now={now} />}
+          {w.clue && !dead?.headline && <Question {...w.clue} reveal={w.reveal} now={clock} />}
           {w.faceoff && !pairAside && <FaceOff pair={w.faceoff} line={w.pairLine} dead={!!dead} colorOf={colorOf} />}
           {w.prompt === 'welcome' ? (
             <p data-review-id="board:prompt" class="board__sign fx-neon">Party Buzzer</p>
@@ -1228,13 +1261,13 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
               </div>
             </div>
           )}
-          {w.choices && <Choices c={w.choices} call={w.call} times={revealAt} now={now} colorOf={colorOf} />}
+          {w.choices && <Choices c={w.choices} call={w.call} times={revealAt} now={clock} colorOf={colorOf} />}
           {w.closest && (
             <ClosestLine
               key={round.questionId}
               c={w.closest}
               late={behind.current.ms}
-              closed={w.closest.truth === undefined && (allGuessed(state) || (w.closest.closesAt !== undefined && now() >= w.closest.closesAt))}
+              closed={w.closest.truth === undefined && (allGuessed(state) || (w.closest.closesAt !== undefined && clock() >= w.closest.closesAt))}
               colorOf={colorOf}
             />
           )}
@@ -1242,7 +1275,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         </div>
         </>)}
 
-        {revealStake.shown && <RevealStakes value={revealStake.shown.value} reveal={revealStake.shown.reveal} now={now} leaving={revealStake.leaving} onGone={revealStake.gone} />}
+        {revealStake.shown && <RevealStakes value={revealStake.shown.value} reveal={revealStake.shown.reveal} now={clock} leaving={revealStake.leaving} onGone={revealStake.gone} />}
         {stake.shown !== null && (
           <span
             class={stake.leaving ? 'chip board__stakes fx-fade fx-fade--out' : 'chip board__stakes'}
@@ -1305,5 +1338,5 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
       </aside>
     </main>
   )
-  return <Handover side="stage" still={!!preview}>{stage}</Handover>
+  return <><Handover side="stage" still={!!preview}>{stage}</Handover>{pausedOverlay}</>
 }

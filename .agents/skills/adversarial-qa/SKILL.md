@@ -1,6 +1,6 @@
 ---
 name: adversarial-qa
-description: Adversarial review of party-buzzer motion, visuals, sound and live gameplay feel before calling them done. Gathers real evidence (kinematics, filmstrips, sound bench, live persona playtests), sends fresh critic and blind playtester agents per module to find what a demanding player would notice, verifies findings, fixes confirmed ones and attacks again. Use whenever you change animations, visuals, sound, phone controls or minigame gameplay, or when Rick asks to QA, critique, playtest or pressure-test how something looks, moves, sounds or feels.
+description: Adversarial review of party-buzzer motion, visuals, sound, state machines, intent flows and live gameplay feel before calling them done. Gathers real evidence and sends fresh critic and blind reader agents per module, verifies findings, fixes confirmed ones and attacks again. Use after changing animations, visuals, sound, phone or host controls, round/timer lifecycles, or minigame gameplay, or when asked to QA or pressure-test them.
 ---
 
 # Adversarial QA
@@ -41,6 +41,8 @@ pot"). Pick modules by what the change touches:
 | A new effect or component | consistency, plus whatever it moves or sounds like |
 | Board-facing text or state changes | readability |
 | Phone controls, gestures, minigame play or round flow | playtest |
+| Timers, pause/resume, undo, async reader/judge work, or role views | state-machine |
+| Host/player control flows, overlays, PIN/auth, or recovery journeys | intent-flow |
 
 Each module's brief is in `references/<module>.md`. Read `references/rulings.md`
 yourself before anything else: it lists decisions Rick has already made, which

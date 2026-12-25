@@ -664,10 +664,32 @@ export type State = {
   autoMatch?: string
   unplayable?: Partial<Record<MinigameId, Refusal>>
   saveWrongSpoken?: boolean
+  pausedAt?: number
   desk?: DeskView
+  hostPanel?: HostPanelView
 }
 
-export type DeskView = { undo: string[]; undoStep?: HostAction['a'] | 'results'; undoId?: number; question?: DeskQuestion; boards: number }
+export type DeskView = { undo: string[]; undoStep?: HostAction['a'] | 'results'; undoId?: number; question?: DeskQuestion; boards: number; hostPin?: string }
+
+export type UndoSummary = { id: number; label: string; step: HostAction['a'] | 'results' }
+
+export type RecentWrong = {
+  undoId: number
+  playerId: PlayerId
+  name: string
+  transcript?: string
+  points: number
+  neg: number
+}
+
+export type HostPanelView = {
+  undo: UndoSummary[]
+  canRewindQuestion: boolean
+  leader?: { playerId: PlayerId; name: string }
+  recentWrong?: RecentWrong
+  go?: { label: string; action: Extract<ClientMsg, { t: 'host' } | { t: 'act' }> }
+  boards: number
+}
 
 export type DeskQuestion = {
   pack: string
@@ -698,6 +720,11 @@ export type HostAction =
   | { a: 'next' }
   | { a: 'resetRound' }
   | { a: 'undo' }
+  | { a: 'undoTo'; id: number }
+  | { a: 'overrideCorrect'; undoId: number }
+  | { a: 'pause' }
+  | { a: 'resume' }
+  | { a: 'rewindQuestion' }
   | { a: 'setValue'; value: number }
   | { a: 'setAnswerWindow'; sec: number }
   | { a: 'setScore'; key: ScoreKey; score: number }
@@ -724,7 +751,9 @@ export type HostAction =
   | { a: 'clearNight' }
 
 export type ClientMsg =
-  | { t: 'hello'; role: Role; playerId?: PlayerId; name?: string; rejoin?: boolean }
+  | { t: 'hello'; role: Role; playerId?: PlayerId; name?: string; rejoin?: boolean; pin?: string }
+  | { t: 'unlockHost'; pin: string }
+  | { t: 'lockHost' }
   | { t: 'ping'; t0: number }
   | { t: 'buzz'; at: number; attemptId: string }
   | { t: 'host'; action: HostAction }
@@ -737,6 +766,7 @@ export type ClientMsg =
 
 export type ServerMsg =
   | { t: 'welcome'; playerId: PlayerId; serverTime: number }
+  | { t: 'hostAuth'; ok: boolean }
   | { t: 'pong'; t0: number; serverTime: number }
   | { t: 'beat'; now: number }
   | { t: 'build'; entry: string }

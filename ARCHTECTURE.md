@@ -488,7 +488,8 @@ without the ledger; every phone gets its own:
   receives computed `game.status` from the current mode's `hostStatus` hook,
   and `desk`, the host-only `DeskView` built in one place in `viewFor`: the
   newest three undo labels, newest first, `boards`, how many board
-  connections are open, and `question`, the pack question
+  connections are open, `hostPin`, the per-session 4-digit PIN (or `HOST_PIN`),
+  and `question`, the pack question
   the Reader is reading or judging (`now`), or else the next one in the pack it
   would read: its fragments, how many the reader has started (`read`), the
   answer, and a choice question's options and right one or a closest
@@ -496,6 +497,26 @@ without the ledger; every phone gets its own:
   it parses a pack the Reader has not loaded yet without rendering it. `desk`
   is never in `State` itself, undo snapshots or `state.json`, and the board's
   view carries no answer before the reveal (`server/desk.test.ts`).
+- A player socket may unlock spoiler-free host controls (`conn.canHost`) with
+  `unlockHost` (or `pin` on `hello`) matching `hub.hostPin`, and revoke them
+  with `lockHost`; the server answers `hostAuth`. `conn.role` stays `'player'`,
+  so `viewFor` keeps full player redaction (`round.whole`, `reading`, `desk`,
+  unrevealed answers, and other players' private frames never reach that
+  socket) and attaches only `hostPanel` (`HostPanelView`: recent undo entries,
+  locked leader name, recent wrong-call summary for one-tap `overrideCorrect`,
+  spoiler-free next `go`, and `canRewindQuestion`). `hostPanel` is never in
+  `State`, undo snapshots, disk saves, or unauthenticated player views
+  (`server/host-combine.test.ts`).
+- Room-wide pause (`State.pausedAt`, runtime-only, sent to every role, kept
+  across undo, never saved to disk) freezes `Reader` playback and all
+  pause-aware `until`/`pausableDelay` waits, `Hub` collection and `night`
+  automation timers, `Judge` answer windows, player input, and
+  `MinigameRuntime.pump()`. `resume` shifts every active deadline (`armedAt`,
+  `closesAt`, `guessing.closesAt`, `reveal`, `judge.until`, `scoresBeat.at`,
+  `setlist.spentAt`, and `MinigameRuntime` `startsAt`/`endsAt`/`skippedMs`) by
+  the paused span so clocks resume cleanly with zero drift. Undo entries also
+  record `ReaderSnapshot` (`pack`, `pos`, `played`), so `undo`, `undoTo`, and
+  `overrideCorrect` keep the pack cursor aligned with the restored round.
 - Phones receive only their own order entries, plus the total buzz count.
   A phone's round also carries `clued`, whether a typed line or read fragments
   are up: the one fact about them that moment selection needs when their text

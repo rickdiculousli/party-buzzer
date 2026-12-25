@@ -4,6 +4,7 @@ import { loadPack } from './packs.ts'
 import { render as realRender, play as realPlay, prepare as realPrepare, type Clip, type Playback, type Prepared, type Speech } from './speech.ts'
 import type { Question } from '../shared/pack.ts'
 import type { DeskQuestion, State } from '../shared/protocol.ts'
+import type { ReaderSnapshot } from './undo.ts'
 import { allPicked, optionsText } from '../shared/choice.ts'
 import { allGuessed } from '../shared/closest.ts'
 import { KIND_LABEL, revealTimes } from '../shared/wall.ts'
@@ -163,6 +164,50 @@ export class Reader {
 
   rewind(): void {
     this.pos.clear()
+  }
+
+  snapshot(): ReaderSnapshot {
+    return { pack: this.pack, pos: [...this.pos.entries()], played: this.played }
+  }
+
+  restore(snap: ReaderSnapshot): void {
+    this.pack = snap.pack
+    this.pos = new Map(snap.pos)
+    this.played = snap.played
+  }
+
+  advanceFromOverride(): void {
+    if (this.pack && this.played) {
+      this.qIndex = this.qIndex + 1
+      this.played = false
+    }
+  }
+
+  canRewindQuestion(): boolean {
+    if (arrivalBlocksPlay(this.hub.state)) return false
+    const pack = this.nextPack() ?? this.pack
+    if (!pack) return false
+    return this.played || (this.pos.get(pack) ?? 0) > 0
+  }
+
+  rewindQuestion(): boolean {
+    if (arrivalBlocksPlay(this.hub.state)) return false
+    const pack = this.nextPack() ?? this.pack
+    if (!pack) return false
+    const wasPlayed = this.played
+    this.stop()
+    if (!this.pack) this.pack = pack
+    if (!wasPlayed) {
+      const cur = this.pos.get(pack) ?? 0
+      if (cur <= 0) return false
+      this.pos.set(pack, cur - 1)
+      if (this.hub.state.setlist && this.hub.state.setlist.done > 0) {
+        this.hub.state.setlist.done -= 1
+      }
+    }
+    this.played = false
+    this.fragIndex = 0
+    return true
   }
 
   async select(name: string): Promise<void> {
@@ -413,7 +458,7 @@ export class Reader {
     }
     this.running = true
     this.played = false
-    this.paused = false
+    this.paused = this.hub.state.pausedAt !== undefined
     this.session = new AbortController()
     this.publish({})
     const session = this.session
@@ -425,11 +470,12 @@ export class Reader {
   pause(): void {
     this.paused = true
     this.voiceEpoch += 1
-    this.playback?.stop()
-    this.quipback?.stop()
-    this.cutback?.stop()
+    this.playback?.stop('slow')
+    this.quipback?.stop('slow')
+    this.cutback?.stop('slow')
     this.cutback = undefined
     this.publish({})
+    this.wake()
   }
 
   closeChoice(): void {
@@ -440,6 +486,7 @@ export class Reader {
   resume(): void {
     this.paused = false
     this.publish({})
+    this.wake()
   }
 
   stop(): void {
@@ -505,6 +552,19 @@ export class Reader {
     }
 
     let spent = false
+    const initial = this.hub.state.round
+    if (initial.phase === 'IDLE' && initial.questionId && (initial.award || initial.armedAt > 0)) {
+      try {
+        const qid = initial.questionId
+        await this.until((s) => s.round.questionId !== qid, this.dwellMs(), session.signal)
+        if (this.hub.state.round.questionId === qid && this.hub.state.round.phase === 'IDLE') {
+          this.hub.dispatch({ a: 'next' })
+        }
+      } catch (e) {
+        if (!(e instanceof DOMException && e.name === 'AbortError')) throw e
+        return
+      }
+    }
     while (this.running) {
       let mine = true
       try {
@@ -529,8 +589,9 @@ export class Reader {
           this.hub.dispatch({ a: 'setValue', value: q.value })
         }
         await this.until((s) => refuses(s, { a: 'arm' }) !== 'duel-nominating', undefined, session.signal)
-        await Promise.all([this.cue(nextCueFor(q.kind, this.opts.nextCue)), this.opts.nextCardMs && sleep(this.opts.nextCardMs, session.signal)])
+        await Promise.all([this.cue(nextCueFor(q.kind, this.opts.nextCue)), this.opts.nextCardMs && this.pausableDelay(this.opts.nextCardMs, session.signal)])
         await this.until((s) => refuses(s, { a: 'arm' }) !== 'duel-nominating', undefined, session.signal)
+        await this.until(() => !this.paused, undefined, session.signal)
         session.signal.throwIfAborted()
         if (this.hub.dispatch({ a: 'arm', ...(q.kind && { kind: q.kind }), ...(q.choices && { choiceCount: q.choices.length }) }).status !== 'applied') return
         const preset = q.kind === 'choice' || q.kind === 'closest'
@@ -546,7 +607,7 @@ export class Reader {
 
         const sig = AbortSignal.any([session.signal, this.watch(() => mine && stillMine())])
 
-        await sleep(Math.max(0, stamp - Date.now()), sig)
+        await this.pausableDelay(Math.max(0, stamp - Date.now()), sig)
 
         await this.speakQuestion(q, questionId, stillMine, sig, preset)
 
@@ -576,12 +637,13 @@ export class Reader {
             await this.waitOutBuzz(session.signal)
             continue
           }
+          const attemptId = this.hub.state.round.attemptId
           const sharpAt = this.hub.state.round.reveal?.until
           const beat = this.dwellMs('buzzSec')
           const dwell = beat === undefined ? undefined : beat + Math.max(0, (sharpAt ?? 0) - Date.now())
           this.hub.send(this.conn, { t: 'act', act: 'closesAt', data: dwell === undefined ? undefined : Date.now() + dwell })
           await this.until(
-            (s) => resolved(s) || !stillMine() || !!s.round.held || s.round.reveal?.until !== sharpAt,
+            (s) => resolved(s) || !stillMine() || !!s.round.held || s.round.attemptId !== attemptId,
             dwell,
             session.signal,
           )
@@ -589,7 +651,7 @@ export class Reader {
             if (this.hub.state.round.questionId) throw new DOMException('Question replaced', 'AbortError')
             break
           }
-          if (this.hub.state.round.held || this.hub.state.round.reveal?.until !== sharpAt) continue
+          if (this.hub.state.round.held || this.hub.state.round.attemptId !== attemptId) continue
           const r = this.hub.state.round
           if (!resolved(this.hub.state) && r.phase === 'ARMED' && r.order.length === 0) {
             deadAir = true
@@ -713,17 +775,20 @@ export class Reader {
     this.hub.send(this.conn, { t: 'act', act: 'choices', data: choices })
     let done = false
     let expired = false
-    let timer: NodeJS.Timeout | undefined
+    const timerAbort = new AbortController()
+    const timerSig = AbortSignal.any([sig, timerAbort.signal])
     const options = this.speak(optionsText(choices), sig).then(
       () => {
         if (done || sig.aborted || !stillMine()) return
         const ms = this.hub.state.choiceSec * 1000
         this.hub.send(this.conn, { t: 'act', act: 'closesAt', data: Date.now() + ms })
-        timer = setTimeout(() => {
-          expired = true
-          this.wake()
-        }, ms)
-        timer.unref?.()
+        void this.pausableDelay(ms, timerSig).then(
+          () => {
+            expired = true
+            this.wake()
+          },
+          () => {},
+        )
       },
       () => {},
     )
@@ -735,13 +800,13 @@ export class Reader {
       )
     } finally {
       done = true
-      clearTimeout(timer)
+      timerAbort.abort()
     }
     if (this.closeNow && stillMine()) this.hub.send(this.conn, { t: 'act', act: 'closesAt', data: Date.now() })
     if (stillMine()) this.hub.commitDraftPicks()
     this.playback?.stop()
     await options
-    await sleep(LOCK_BEAT_MS, sig)
+    await this.pausableDelay(LOCK_BEAT_MS, sig)
     if (stillMine()) this.hub.dispatch({ a: 'settleChoice', correct: q.correct! })
   }
 
@@ -750,21 +815,11 @@ export class Reader {
     const ms = this.hub.state.choiceSec * 1000
     const data = { ...(q.unit && { unit: q.unit }), ...(q.plain && { plain: true }), closesAt: Date.now() + ms }
     this.hub.send(this.conn, { t: 'act', act: 'guessing', data })
-    let expired = false
-    const timer = setTimeout(() => {
-      expired = true
-      this.wake()
-    }, ms)
-    timer.unref?.()
-    try {
-      await this.until((s) => this.closeNow || expired || allGuessed(s), undefined, sig)
-    } finally {
-      clearTimeout(timer)
-    }
+    await this.until((s) => this.closeNow || allGuessed(s), ms, sig)
     if (this.closeNow && stillMine()) {
       this.hub.send(this.conn, { t: 'act', act: 'guessing', data: { ...data, closesAt: Date.now() } })
     }
-    await sleep(LOCK_BEAT_MS, sig)
+    await this.pausableDelay(LOCK_BEAT_MS, sig)
     if (stillMine()) this.hub.dispatch({ a: 'settleClosest', truth: q.truth! })
   }
 
@@ -800,7 +855,7 @@ export class Reader {
         .map((s) => {
           const t = setTimeout(
             () => {
-              if (ok()) revealTo(s.at)
+              if (ok() && !this.paused) revealTo(s.at)
             },
             Math.max(0, s.ms - from) + REVEAL_LAG_MS,
           )
@@ -877,44 +932,50 @@ export class Reader {
     return auto.on ? auto[beat] * 1000 : undefined
   }
 
+  private async pausableDelay(ms: number, sig?: AbortSignal): Promise<void> {
+    if (ms <= 0) {
+      sig?.throwIfAborted()
+      return
+    }
+    await this.until(() => false, ms, sig)
+  }
+
   private async until(ok: (s: State) => boolean, dwellMs?: number, sig?: AbortSignal): Promise<void> {
     sig?.throwIfAborted()
     if (this.running && !ok(this.hub.state)) {
       await new Promise<void>((resolve) => {
         let timer: NodeJS.Timeout | undefined
+        let remaining = dwellMs !== undefined ? Math.max(0, dwellMs) : undefined
+        let startedAt = 0
+        const freeze = () => {
+          if (!timer || remaining === undefined) return
+          clearTimeout(timer)
+          timer = undefined
+          remaining = Math.max(0, remaining - (Date.now() - startedAt))
+        }
+        const arm = () => {
+          if (timer || remaining === undefined || this.paused) return
+          startedAt = Date.now()
+          timer = setTimeout(done, remaining)
+          timer.unref?.()
+        }
         const done = () => {
           this.waiters.delete(check)
           sig?.removeEventListener('abort', done)
           if (timer) clearTimeout(timer)
+          timer = undefined
           resolve()
         }
         const check = () => {
-          if (this.running && !ok(this.hub.state)) return
-          done()
+          if (!this.running || ok(this.hub.state)) return done()
+          if (this.paused) freeze()
+          else arm()
         }
         this.waiters.add(check)
         sig?.addEventListener('abort', done, { once: true })
-        if (dwellMs !== undefined) {
-          timer = setTimeout(done, dwellMs)
-          timer.unref?.()
-        }
+        arm()
       })
     }
     sig?.throwIfAborted()
   }
-}
-
-const sleep = (ms: number, sig?: AbortSignal): Promise<void> => {
-  sig?.throwIfAborted()
-  return new Promise<void>((resolve, reject) => {
-    const onAbort = () => {
-      clearTimeout(timer)
-      reject(sig?.reason)
-    }
-    const timer = setTimeout(() => {
-      sig?.removeEventListener('abort', onAbort)
-      resolve()
-    }, ms)
-    sig?.addEventListener('abort', onAbort, { once: true })
-  })
 }

@@ -28,6 +28,8 @@ export type Refusal =
   | 'reading-active'
   | 'duel-active'
   | 'duel-nominating'
+  | 'no-undo-step'
+  | 'no-pack'
 
 export function teamMembers(lobby: MinigameLobby, connected: PlayerId[], team: InkTeamName): PlayerId[] {
   return connected.filter((id) => lobby.teams[id] === team)
@@ -69,7 +71,8 @@ export function refuses(s: State, a: HostAction): Refusal | null {
   const r = s.round
 
   if (s.minigame && ![
-    'undo', 'setScore', 'rename', 'kick', 'assign', 'addTeam',
+    'undo', 'undoTo', 'overrideCorrect', 'pause', 'resume',
+    'setScore', 'rename', 'kick', 'assign', 'addTeam',
     'prepareMinigame', 'startMinigame', 'cancelMinigame', 'closeMinigame',
   ].includes(a.a)) return 'minigame-active'
 
@@ -130,6 +133,11 @@ export function refuses(s: State, a: HostAction): Refusal | null {
       return idle ?? (s.setlist ? null : 'no-setlist')
 
     case 'undo':
+    case 'undoTo':
+    case 'overrideCorrect':
+    case 'pause':
+    case 'resume':
+    case 'rewindQuestion':
       return null
 
     case 'prepareMinigame':
@@ -183,4 +191,19 @@ export function clueBlockReason(s: State): Refusal | null {
   if (arrivalBlocksPlay(s)) return 'introduction-active'
   if (s.readingActive) return 'reading-active'
   return null
+}
+
+export function isMidGame(s: State): boolean {
+  if (s.minigame) {
+    return s.minigame.phase === 'countdown' || s.minigame.phase === 'playing'
+  }
+  if (s.arrival || s.scoresBeat || s.setlist?.spentAt !== undefined) return false
+  const r = s.round
+  return (
+    s.readingActive ||
+    r.phase !== 'IDLE' ||
+    !!r.held ||
+    !!r.guessing ||
+    r.closesAt !== undefined
+  )
 }

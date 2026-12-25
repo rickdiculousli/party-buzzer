@@ -1,5 +1,5 @@
 import { gameName } from '../shared/desk.ts'
-import { isMinigameId, type State } from '../shared/protocol.ts'
+import { isMinigameId, type HostAction, type State } from '../shared/protocol.ts'
 import type { Moment } from '../shared/wall.ts'
 import type { Panel } from './hostKeys.ts'
 import { HostSound } from './HostSound.tsx'
@@ -46,14 +46,17 @@ function Rail({ state, moment }: { state: State; moment: Moment }) {
   )
 }
 
-export function DeskTop({ state, moment, offline, panel, setPanel }: {
+export function DeskTop({ state, moment, offline, panel, setPanel, act }: {
   moment: Moment
   state: State
   offline: boolean
   panel: Panel | null
   setPanel: (p: Panel | null) => void
+  act: (a: HostAction) => void
 }) {
   const boards = state.desk?.boards
+  const pin = state.desk?.hostPin
+  const paused = state.pausedAt !== undefined
   return (
     <header class="desk-top">
       <span class="desk-top__title">Host</span>
@@ -62,6 +65,19 @@ export function DeskTop({ state, moment, offline, panel, setPanel }: {
         <span class="lamp"><span class={boards ? 'lamp-dot is-on' : 'lamp-dot is-off'} />{boards ? 'Board' : 'No board open'}</span>
       )}
       <Rail state={state} moment={moment} />
+      {pin && !offline && (
+        <span class="desk-top__pin" title="Enter this PIN on a player phone to unlock spoiler-free host controls">
+          <span>PIN</span><b>{pin}</b>
+        </span>
+      )}
+      <button
+        class={paused ? 'btn btn--primary' : 'btn btn--ghost'}
+        aria-pressed={paused}
+        disabled={offline}
+        onClick={() => act({ a: paused ? 'resume' : 'pause' })}
+      >
+        {paused ? 'Resume' : 'Pause'}
+      </button>
       <button class="btn btn--ghost" aria-pressed={panel === 'games'} onClick={() => setPanel(panel === 'games' ? null : 'games')}>Games<span class="key">G</span></button>
       <button class="btn btn--ghost" aria-pressed={panel === 'players'} onClick={() => setPanel(panel === 'players' ? null : 'players')}>Players<span class="key">L</span></button>
     </header>

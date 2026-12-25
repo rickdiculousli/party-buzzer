@@ -30,8 +30,13 @@ export class Judge {
   private conn: Conn = { id: 'judge', role: 'host', send: () => {} }
   private primed: string[] | undefined
   private windowKey: string | undefined
+  private windowUntil: number | undefined
   private submittedFor: string | undefined
   private timer: NodeJS.Timeout | undefined
+  private paused = false
+  private pausedKey: string | undefined
+  private pausedRemainingMs: number | undefined
+  private pendingVerdict: { key: string; playerId: PlayerId; name: string; transcript: string; hit: boolean; neg: number; answers: string[] } | undefined
 
   constructor(hub: Hub, opts: JudgeOpts = {}) {
     this.hub = hub
@@ -48,9 +53,51 @@ export class Judge {
 
   unprime(): void {
     this.primed = undefined
+    this.pendingVerdict = undefined
     if (!this.windowKey) return
     this.closeWindow()
     this.hub.send(this.conn, { t: 'act', act: 'judgeWindow', data: undefined })
+  }
+
+  pause(): void {
+    this.paused = true
+    if (this.timer && this.windowKey && this.windowUntil !== undefined) {
+      this.pausedRemainingMs = Math.max(0, this.windowUntil - Date.now())
+      this.pausedKey = this.windowKey
+      clearTimeout(this.timer)
+      this.timer = undefined
+    }
+  }
+
+  resume(): void {
+    this.paused = false
+    const pending = this.pendingVerdict
+    this.pendingVerdict = undefined
+    if (pending) {
+      if (
+        this.hub.state.round.phase === 'LOCKED' &&
+        this.hub.state.round.order[0]?.playerId === pending.playerId &&
+        `${this.hub.state.round.attemptId}:${pending.playerId}` === pending.key &&
+        this.primed === pending.answers
+      ) {
+        this.hub.send(this.conn, { t: 'act', act: 'spoken', data: { name: pending.name, transcript: pending.transcript, hit: pending.hit } })
+        this.hub.dispatch(pending.hit ? { a: 'correct' } : { a: 'wrong', neg: pending.neg })
+        return
+      }
+    }
+    if (this.pausedKey && this.pausedKey === this.windowKey && this.pausedRemainingMs !== undefined) {
+      const rem = this.pausedRemainingMs
+      const key = this.pausedKey
+      this.pausedRemainingMs = undefined
+      this.pausedKey = undefined
+      this.windowUntil = Date.now() + rem
+      this.timer = setTimeout(() => this.lapse(key), rem)
+      this.timer.unref?.()
+      return
+    }
+    this.pausedRemainingMs = undefined
+    this.pausedKey = undefined
+    this.onStateChange()
   }
 
   onStateChange(): void {
@@ -60,12 +107,14 @@ export class Judge {
       if (this.windowKey && state.round.phase !== 'LOCKED') this.closeWindow()
       return
     }
+    if (this.paused) return
     const key = `${state.round.attemptId}:${leader.playerId}`
     if (key === this.windowKey || key === this.submittedFor) return
     this.closeWindow()
     this.windowKey = key
     const sec = state.answerWindowSec
     const until = sec > 0 ? Date.now() + sec * 1000 : undefined
+    this.windowUntil = until
     this.hub.send(this.conn, { t: 'act', act: 'judgeWindow', data: until ? { until } : {} })
     if (until) {
       this.timer = setTimeout(() => this.lapse(key), sec * 1000)
@@ -74,6 +123,7 @@ export class Judge {
   }
 
   async submit(playerId: PlayerId, body: Buffer, isText: boolean): Promise<AnswerResult> {
+    if (this.paused) return { ok: false }
     const state = this.hub.state
     const leader = state.round.order[0]
     if (
@@ -106,6 +156,10 @@ export class Judge {
       const saved = !hit && this.hub.state.saveWrongSpoken ? this.saveWrong(body, name, transcript, answers) : undefined
       const tail = saved ? ` [saved ${saved}]` : ''
       console.log(`[stt] ${name}: ${JSON.stringify(transcript)} -> ${hit ? 'hit' : 'miss'} (expected: ${answers.join(' | ')})${tail}`)
+    }
+    if (this.paused) {
+      this.pendingVerdict = { key, playerId, name, transcript, hit, neg, answers }
+      return { ok: true, hit, transcript }
     }
     this.hub.send(this.conn, { t: 'act', act: 'spoken', data: { name, transcript, hit } })
     this.hub.dispatch(hit ? { a: 'correct' } : { a: 'wrong', neg })
@@ -162,5 +216,8 @@ export class Judge {
     clearTimeout(this.timer)
     this.timer = undefined
     this.windowKey = undefined
+    this.windowUntil = undefined
+    this.pausedKey = undefined
+    this.pausedRemainingMs = undefined
   }
 }

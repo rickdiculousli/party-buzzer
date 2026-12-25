@@ -3746,6 +3746,28 @@ long-press menu, no pull-to-refresh or rubber-banding, and the quiz phone and
 the join screen are fixed to the viewport. The host desk and the board are not
 touched.
 
+**Playing host lip and shade.** A player who unlocks the session PIN (`Host
+controls (PIN)` on the join screen or the quiet `Host` button in the top-right
+corner) gets a tap-only twin lip (`.host-lip`) tucked into the top-right of the
+status bar across both quiz and minigame surfaces, avoiding OS edge-swipe
+zones. Its left button is a 1-tap instant **Pause / Play** toggle (filled
+tungsten `Play` when paused), and its right button opens a compact spoiler-free
+control shade (`.host-shade`, `transform: translateY`) over a dimmed backdrop.
+Between games (lobby, title cards, scores, idle) the lip stays quiet (`Host ▾`)
+and opens without pausing; during active play (`isMidGame`), the lip lights up
+with a tungsten rim, softly pulsing pip (or brass dot when a speech miss or
+locked floor waits), and `Host · pauses ▾` label to show that opening the shade
+auto-pauses the room and closes to auto-resume (with a `Keep paused` hold
+button inside). Inside the shade sit Pause/Resume, Rewind Q, Undo, a live
+context box (judge the locked leader, one-tap Award on a recent wrong speech
+call, or the next spoiler-free go), earlier undo steps for Jump back, an
+expandable Scores stepper, Mute, Next question and Lock. When the room pauses
+(`State.pausedAt`), active speech and groove beds wind down in pitch and gain
+while the board smoothly eases back and dims (`.board[data-paused="true"]`),
+gliding in the translucent **Paused** plaque (`.board__paused`) on a slight
+stagger, and phones mirror the gentle dim veil (`.phone-paused`) underneath the
+host shade.
+
 Minigame phones keep the bar: name, link lamp and, where the game scores,
 the score (Poker carries name and lamp in its felt header). Sideways controls (the Tank controller, the Ink writer, the Sketch drawer)
 hold the phone with its left edge down whatever autorotate does, so the field

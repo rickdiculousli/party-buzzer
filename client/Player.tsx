@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { readStoredPlayer, slotParams, useFinale, useOpen, useScores, useSecondsLeft, useSocket, writeStoredPlayerName, type SocketFixture } from './useSocket.ts'
+import { readStoredHostPin, readStoredPlayer, slotParams, useFinale, useOpen, useScores, useSecondsLeft, useSocket, writeStoredHostPin, writeStoredPlayerName, type SocketFixture } from './useSocket.ts'
 import { Talk } from './Talk.tsx'
+import { HostPinSheet, HostShade } from './HostShade.tsx'
 import { colorForPlayer, placeLabel, rankClass, standings, windowAround } from './ui.ts'
 import { settleMs } from './Spoken.tsx'
 import { Nominate, nominates, PlayerDuel } from './PlayerDuel.tsx'
@@ -12,7 +13,7 @@ import { MINIGAMES } from './minigames.tsx'
 import { Handover } from './Handover.tsx'
 import { LETTERS, pickGuarded } from '../shared/choice.ts'
 import { GuessPad } from './GuessPad.tsx'
-import { useReboundHold, useRevealHold } from './useReveal.ts'
+import { usePauseVeil, useReboundHold, useRevealHold } from './useReveal.ts'
 import { ArrivalPhone } from './ArrivalPhone.tsx'
 import { TitlePhone } from './TitlePhone.tsx'
 import { ScoresPhone, useCountedIn } from './ScoresPhone.tsx'
@@ -77,17 +78,28 @@ export type PlayerPreview = {
   selected?: number
 }
 
-function PickCountdown({ until, now }: { until: number; now: () => number }) {
-  const left = useSecondsLeft(until, now)
+function PickCountdown({ until, now, frozen }: { until: number; now: () => number; frozen?: boolean }) {
+  const left = useSecondsLeft(until, now, frozen)
   return <p class="player__countdown" data-review-id="phone:countdown" data-left={Math.min(left, 4)} aria-label={`${left} seconds`}>{left}</p>
 }
 
 export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const params = useRef(preview ? { slot: '', name: '', team: '' as const, station: '' } : slotParams()).current
-  const { state, playerId, connected, link, now, send, minigameFrame, onBinaryFrame, minigameAck, minigameTouches, practice } = useSocket('player', preview?.socket)
+  const { state, playerId, hostAuth, unlockHost, lockHost, clearHostAuth, actionMessage, connected, link, now, send, minigameFrame, onBinaryFrame, minigameAck, minigameTouches, practice } = useSocket('player', preview?.socket)
   const pulseNow = usePracticeTime(practice, practiceLobbyId(state), preview?.practiceNow)
   const [name, setName] = useState(() => params.name || readStoredPlayer(params.slot).name || '')
+  const [joinPin, setJoinPin] = useState(() => (preview ? '' : readStoredHostPin(params.slot) ?? ''))
+  const [showJoinPin, setShowJoinPin] = useState(() => !preview && !!readStoredHostPin(params.slot))
+  const [pinSheetOpen, setPinSheetOpen] = useState(false)
   const [ready, setReady] = useState(() => !!preview || (!!params.slot && !!params.name))
+  const paused = state?.pausedAt !== undefined
+  const clock = () => state?.pausedAt ?? now()
+
+  useEffect(() => {
+    if (preview || hostAuth !== 'bad') return
+    setJoinPin('')
+    if (ready) setPinSheetOpen(true)
+  }, [hostAuth, ready, preview])
   const returning = !!readStoredPlayer(params.slot).id
   const audio = useRef<AudioContext | null>(null)
   const wakeLock = useRef<WakeLockSentinel | null>(null)
@@ -143,7 +155,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const pairNames = state?.duel?.seated?.map(nameOf)
   const rival = state?.duel?.seated?.includes(playerId ?? '') ? state.duel.seated.find((id) => id !== playerId) : undefined
 
-  const hold = useRevealHold(round, now, !preview)
+  const hold = useRevealHold(round, clock, !preview && !paused)
   const holding = preview ? preview.revealing : hold
   const told = useTold(round, !!preview)
   const before = useRef<State['scores']>()
@@ -153,12 +165,12 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const armed = round?.phase === 'ARMED' || round?.phase === 'COLLECTING'
   const pressed = !!round && pressedFor === round.attemptId && !!round.attemptId
 
-  const opening = useOpen(round, now, () => {
-    if (preview || !ready) return
+  const opening = useOpen(round, clock, () => {
+    if (preview || !ready || paused) return
     if (barred || frozen || spectator || round?.kind === 'choice' || round?.kind === 'closest') return
     haptic('open')
     play('phone-open')
-  }, !preview)
+  }, !preview && !paused)
   const open = preview?.open ?? opening.open
 
   const ownMiss = useRef(preview ? '' : (sessionStorage.getItem('ownMiss') ?? ''))
@@ -201,13 +213,16 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
 
   useEffect(() => {
     if (preview || !ready || !connected || playerId) return
-    send({ t: 'hello', role: 'player', name: name.trim() })
+    const savedPin = readStoredHostPin(params.slot)
+    send({ t: 'hello', role: 'player', name: name.trim(), ...(savedPin ? { pin: savedPin } : {}) })
   }, [ready, connected, playerId, preview])
 
   const join = () => {
     const trimmed = name.trim()
     if (!trimmed) return
     writeStoredPlayerName(params.slot, trimmed)
+    const pin = showJoinPin ? joinPin.trim() : ''
+    if (pin) writeStoredHostPin(params.slot, pin)
     audio.current = unlock()
     prime('phone-open', 'phone-press', 'phone-up', 'phone-award', 'phone-out', 'phone-refuse')
     play('phone-press')
@@ -219,7 +234,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
         for (const t of s.getTracks()) t.stop()
       })
       .catch(() => {})
-    if (returning) send({ t: 'hello', role: 'player', playerId: playerId ?? undefined, name: trimmed, rejoin: removed })
+    if (returning) send({ t: 'hello', role: 'player', playerId: playerId ?? undefined, name: trimmed, rejoin: removed, ...(pin ? { pin } : {}) })
     setReady(true)
   }
 
@@ -290,15 +305,82 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           quiet
           submit
         />
+        {!preview && (
+          <div class="join__host">
+            {showJoinPin ? (
+              <div class="join__pin-row">
+                <input
+                  class="input join__pin"
+                  type="password"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={6}
+                  placeholder="Host PIN"
+                  aria-label="Host PIN"
+                  value={joinPin}
+                  onInput={(e) => setJoinPin((e.target as HTMLInputElement).value.replace(/\s+/g, ''))}
+                />
+                <button class="btn btn--ghost" type="button" onClick={() => { setShowJoinPin(false); setJoinPin(''); clearHostAuth(); writeStoredHostPin(params.slot, null) }}>Cancel</button>
+              </div>
+            ) : (
+              <button class="join__host-toggle" type="button" onClick={() => { clearHostAuth(); setShowJoinPin(true) }}>
+                Host controls (PIN)
+              </button>
+            )}
+            {hostAuth === 'bad' && <p class="host-pin__err" role="alert">Wrong PIN. Check /host or the terminal.</p>}
+          </div>
+        )}
       </form>
     )
   }
 
+  const pauseVeil = usePauseVeil(paused, !!preview)
+  const pausedOverlay = pauseVeil.shown ? (
+    <div
+      class={pauseVeil.open ? (preview ? 'phone-paused is-open is-instant' : 'phone-paused is-open') : 'phone-paused'}
+      data-overlap
+      role="status"
+      aria-hidden={!paused}
+    >
+      <div class="phone-paused__card">
+        <span class="eyebrow">Break</span>
+        <p class="phone-paused__title">Paused</p>
+        <p class="phone-paused__sub">{state?.hostPanel ? 'Tap Play above to resume' : 'Waiting for host to resume'}</p>
+      </div>
+    </div>
+  ) : null
+
+  const hostOverlay = (
+    <>
+      {state?.hostPanel && (
+        <HostShade state={state} send={send} actionMessage={actionMessage} onLock={lockHost} />
+      )}
+      {!preview && !state?.hostPanel && (
+        <button type="button" class="player__host-fab" data-overlap onClick={() => setPinSheetOpen(true)}>
+          Host
+        </button>
+      )}
+      {!preview && (
+        <HostPinSheet
+          open={pinSheetOpen}
+          auth={hostAuth}
+          onSubmit={unlockHost}
+          onClose={() => setPinSheetOpen(false)}
+          onClear={clearHostAuth}
+        />
+      )}
+    </>
+  )
+
   if (state?.minigame && state.minigame.phase !== 'ready') {
     const Surface = MINIGAMES[state.minigame.id].player
-    return <Handover side="match" id={state.minigame.matchId} phone still={!!preview}><LinkContext.Provider value={link}>
-      <Surface key={state.minigame.matchId} state={state} playerId={playerId} connected={connected} frame={minigameFrame} now={now} send={send} ack={minigameAck} touches={minigameTouches} pressed={preview?.pressed} onBinaryFrame={preview ? undefined : onBinaryFrame} />
-    </LinkContext.Provider></Handover>
+    return <>
+      <Handover side="match" id={state.minigame.matchId} phone still={!!preview}><LinkContext.Provider value={link}>
+        <Surface key={state.minigame.matchId} state={state} playerId={playerId} connected={connected} frame={minigameFrame} now={clock} send={send} ack={minigameAck} touches={minigameTouches} pressed={preview?.pressed} onBinaryFrame={preview ? undefined : onBinaryFrame} />
+      </LinkContext.Provider></Handover>
+      {pausedOverlay}
+      {hostOverlay}
+    </>
   }
 
   const choice = round?.kind === 'choice' || round?.kind === 'closest'
@@ -311,9 +393,9 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
       ? picked.index
       : null
   const selectOption = (i: number) => {
-    if (preview) return
+    if (preview || paused) return
     if (pickGuarded(choiceOpened.current.at, performance.now())) return
-    const shut = round?.closesAt !== undefined && now() >= round.closesAt
+    const shut = round?.closesAt !== undefined && clock() >= round.closesAt
     if (shut) {
       haptic('refuse')
       play('phone-refuse')
@@ -324,8 +406,8 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     send({ t: 'act', act: 'draftPick', data: i })
   }
   const lockPick = () => {
-    if (preview) return
-    const shut = round?.closesAt !== undefined && now() >= round.closesAt
+    if (preview || paused) return
+    const shut = round?.closesAt !== undefined && clock() >= round.closesAt
     if (selected === null || shut) {
       haptic('refuse')
       play('phone-refuse')
@@ -337,7 +419,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   }
   const myGuess = playerId ? round?.guesses?.[playerId] : undefined
   const guess = (n: number) => {
-    if (preview) return
+    if (preview || paused) return
     send({ t: 'act', act: 'guess', data: n })
     haptic('pick')
     play('phone-press')
@@ -345,7 +427,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
 
   const practiceBuzz = () => {
     const lobbyId = practiceLobbyId(state)
-    if (preview || !connected || lobbyId === undefined) return
+    if (preview || paused || !connected || lobbyId === undefined) return
     send({ t: 'practiceBuzz', lobbyId })
     haptic('press')
     play('phone-press')
@@ -359,14 +441,14 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     return () => clearTimeout(id)
   }, [coolingUntil])
   const reactWith = (kind: QuizReactKind) => {
-    if (preview || !connected || cooling) return
+    if (preview || paused || !connected || cooling) return
     send({ t: 'react', kind })
     setCoolingUntil(now() + REACT_COOLDOWN_MS + 250)
     haptic('pick')
   }
 
   const buzz = (e?: { timeStamp: number }) => {
-    if (preview) return
+    if (preview || paused) return
     if (!open || barred || pressed || frozen || spectator || choice) return
     const lag = pressLag(performance.now(), e?.timeStamp)
     if (!send({ t: 'buzz', at: now() - lag, attemptId: round?.attemptId ?? '' })) return
@@ -376,15 +458,15 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     play('phone-press')
   }
 
-  const scoresStep = useScores(state?.scoresBeat, now, !preview)
+  const scoresStep = useScores(state?.scoresBeat, clock, !preview && !paused)
   const reached = state
     ? momentOf(state, { open, settled: true, retired: true, scoresStep })
     : ('idle:welcome' as const)
   const moment = heldMoment(reached, holding)
-  const missHeld = useReboundHold(state, true, !preview) && !pressed
-  const guessingClosed = !!holding || round?.truth !== undefined || (!!round?.guessing && now() >= round.guessing.closesAt)
+  const missHeld = useReboundHold(state, true, !preview && !paused) && !pressed
+  const guessingClosed = !!holding || round?.truth !== undefined || (!!round?.guessing && clock() >= round.guessing.closesAt)
   const place = shownState && key ? finalePlace(shownState, key) : undefined
-  const finale = useFinale(state, now, !preview).step
+  const finale = useFinale(state, clock, !preview && !paused).step
   const beat = state ? scoresOf(state) : null
   const countedIn = useCountedIn(beat, key, scoresStep)
   const called = place !== undefined && finaleCalled(finale, place)
@@ -452,12 +534,20 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const counted = collecting.current.attemptId === round?.attemptId ? collecting.current.at : Infinity
   const since = !pressed || !armed ? undefined : Math.min(pressedAt.current, counted)
   const LobbyPhone = state?.minigame && MINIGAMES[state.minigame.id].lobbyPhone
-  if (title && state && LobbyPhone) return <Handover side="stage" phone still={!!preview}><LinkContext.Provider value={link}><LobbyPhone state={state} card={title} playerId={playerId} link={link} send={send} /></LinkContext.Provider></Handover>
-  if (title && state) return <Handover side="stage" phone still={!!preview}><LinkContext.Provider value={link}><TitlePhone state={state} card={title} playerId={playerId} link={link} score={score} still={!!preview} send={send} /></LinkContext.Provider></Handover>
+  if (title && state && LobbyPhone) return <>
+    <Handover side="stage" phone still={!!preview}><LinkContext.Provider value={link}><LobbyPhone state={state} card={title} playerId={playerId} link={link} send={send} /></LinkContext.Provider></Handover>
+    {pausedOverlay}
+    {hostOverlay}
+  </>
+  if (title && state) return <>
+    <Handover side="stage" phone still={!!preview}><LinkContext.Provider value={link}><TitlePhone state={state} card={title} playerId={playerId} link={link} score={score} still={!!preview} send={send} /></LinkContext.Provider></Handover>
+    {pausedOverlay}
+    {hostOverlay}
+  </>
 
   const stage = (
     <LinkContext.Provider value={link}>
-    <main class="player" data-review-id="phone:root" data-mood={look} data-tone={tone} data-link={link}>
+    <main class="player" data-review-id="phone:root" data-paused={paused ? 'true' : undefined} data-mood={paused ? 'waiting' : look} data-tone={paused ? undefined : tone} data-link={link}>
       <div class="player__bar" data-review-id="phone:identity">
         <span
           class="player__name"
@@ -495,10 +585,10 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
         {state && <PlayerDuel state={state} playerId={playerId} />}
 
         {moment === 'choice:picking' && (round?.closesAt !== undefined && !holding
-          ? <PickCountdown until={round.closesAt} now={now} />
+          ? <PickCountdown until={round.closesAt} now={clock} frozen={!!preview || paused} />
           : <p class="player__countdown is-stowed" aria-hidden="true">0</p>)}
         {moment === 'closest:guessing' && round?.guessing && (
-          <PickCountdown until={round.guessing.closesAt} now={now} />
+          <PickCountdown until={round.guessing.closesAt} now={clock} frozen={!!preview || paused} />
         )}
 
         {pickingChoice ? (
@@ -529,12 +619,12 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           <GuessPad key={round?.questionId} unit={round?.guessing?.unit} plain={!!round?.guessing?.plain} onGuess={guess} />
         ) : nominating ? (
           <Nominate state={state} playerId={playerId} send={send} />
-        ) : talk ? (
+        ) : talk && !paused ? (
           <Talk
             playerId={playerId}
             until={round?.judge?.until}
             capSec={state?.answerWindowSec ?? 0}
-            now={now}
+            now={clock}
             ctx={audio.current}
             micOk={micOk.current}
             lost={lostWhy(link)}
@@ -547,19 +637,19 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
             label={label}
             sub={sub}
             lost={lostWhy(link, pressed)}
-            live={can}
+            live={can && !paused}
             latched={pressed && armed}
             since={since}
             wobble={frozen}
-            still={!!preview}
+            still={!!preview || paused}
             onPress={buzz}
           />
         )}
 
         {(!choice || react) && !nominating && (
-          <div class={react && !racing ? 'react-row' : 'react-row is-stowed'} data-review-id="phone:reactions">
+          <div class={!paused && react && !racing ? 'react-row' : 'react-row is-stowed'} data-review-id="phone:reactions">
             {(Object.keys(QUIZ_REACT_LABEL) as QuizReactKind[]).map((kind) => (
-              <button key={kind} class="btn" disabled={cooling} onClick={() => reactWith(kind)}>
+              <button key={kind} class="btn" disabled={cooling || paused} onClick={() => reactWith(kind)}>
                 {QUIZ_REACT_LABEL[kind]}
               </button>
             ))}
@@ -568,11 +658,11 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
 
         {mood === 'verdict' && !preview && <VerdictTap key={`${label}:${sub}`} />}
 
-        {state && <PlayerItems state={state} playerId={playerId} send={send} />}
+        {state && !paused && <PlayerItems state={state} playerId={playerId} send={send} />}
         </>
       )}
     </main>
     </LinkContext.Provider>
   )
-  return <Handover side="stage" phone still={!!preview}>{stage}</Handover>
+  return <><Handover side="stage" phone still={!!preview}>{stage}</Handover>{pausedOverlay}{hostOverlay}</>
 }

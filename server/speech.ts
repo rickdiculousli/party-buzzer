@@ -1,13 +1,56 @@
-import { spawn } from 'node:child_process'
+import { spawn, type ChildProcess } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 export type Clip = { path: string; durationMs: number }
+export type StopMode = 'instant' | 'slow'
 export type Playback = {
   done: Promise<void>
   started: Promise<void>
-  stop(): void
+  stop(mode?: StopMode): void
+}
+
+const windingDown = new Set<ChildProcess>()
+
+function killWindingDown(): void {
+  for (const p of windingDown) {
+    try {
+      p.kill('SIGKILL')
+    } catch {
+    }
+  }
+  windingDown.clear()
+}
+
+function stopChild(child: ChildProcess | undefined, mode: StopMode, canSlow: boolean): void {
+  if (!child) return
+  if (mode === 'slow' && canSlow) {
+    windingDown.add(child)
+    const fallback = setTimeout(() => {
+      windingDown.delete(child)
+      try {
+        child.kill('SIGKILL')
+      } catch {
+      }
+    }, 650)
+    fallback.unref?.()
+    child.once('close', () => {
+      clearTimeout(fallback)
+      windingDown.delete(child)
+    })
+    try {
+      child.kill('SIGTERM')
+    } catch {
+      clearTimeout(fallback)
+      windingDown.delete(child)
+    }
+    return
+  }
+  try {
+    child.kill('SIGKILL')
+  } catch {
+  }
 }
 export type Prepared = {
   fire(): Playback
@@ -97,6 +140,7 @@ export function prepare(path: string): Prepared {
 
   const trigger = () => {
     if (!child || disposed) return
+    killWindingDown()
     try {
       child.stdin?.write('\n')
       child.stdin?.end()
@@ -134,14 +178,12 @@ export function prepare(path: string): Prepared {
     p.on('error', () => { began(); ended() })
   })
 
-  const stop = () => {
+  const stop = (mode: StopMode = 'instant') => {
+    if (disposed) return
     disposed = true
     began()
     ended()
-    try {
-      child?.kill('SIGKILL')
-    } catch {
-    }
+    stopChild(child, mode, wantFire)
   }
 
   return {
@@ -151,21 +193,32 @@ export function prepare(path: string): Prepared {
       if (ready) trigger()
       return { done, started, stop }
     },
-    dispose: stop,
+    dispose: () => stop('instant'),
   }
 }
 
 export function play(path: string, fromMs = 0): Playback {
+  killWindingDown()
   let began = () => {}
+  let ended = () => {}
   const started = new Promise<void>((resolve) => {
     began = resolve
   })
-  let child: ReturnType<typeof spawn> | undefined
+  const done = new Promise<void>((resolve) => {
+    ended = resolve
+  })
+  let child: ChildProcess | undefined
+  let usingPlayBin = false
   let killed = false
 
-  const done = (async () => {
+  void (async () => {
     const bin = await playerBinary()
-    if (killed) return began()
+    if (killed) {
+      began()
+      ended()
+      return
+    }
+    usingPlayBin = !!bin
     const p = bin ? spawn(bin, [path, String(fromMs / 1000)]) : spawn('afplay', [path])
     child = p
     if (bin) {
@@ -178,18 +231,18 @@ export function play(path: string, fromMs = 0): Playback {
       p.on('error', () => resolve())
     })
     began()
+    ended()
   })()
 
   return {
     done,
     started,
-    stop: () => {
+    stop: (mode: StopMode = 'instant') => {
+      if (killed) return
       killed = true
       began()
-      try {
-        child?.kill('SIGKILL')
-      } catch {
-      }
+      ended()
+      stopChild(child, mode, usingPlayBin)
     },
   }
 }

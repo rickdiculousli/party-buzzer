@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { useSecondsLeft } from './useSocket.ts'
 import { nextTick, tickCue } from './board-cues.ts'
 import { play } from './sound.ts'
@@ -14,10 +14,16 @@ export function Countdown({ until, now, tense = false, frozen = false, sound = f
   early?: boolean
   onZero?: () => void
 }) {
-  const polled = useSecondsLeft(until, now)
+  const polled = useSecondsLeft(until, now, frozen)
   const [struck, setStruck] = useState({ until, second: Infinity })
   const left = struck.until === until ? Math.min(polled, struck.second) : polled
-  const from = useMemo(() => Math.max(0, until - now()), [until])
+  const prev = useRef({ until, frozen })
+  const rail = useRef({ key: until, from: Math.max(0, until - now()) })
+  if (until !== prev.current.until) {
+    const resumed = prev.current.frozen && !frozen
+    if (!resumed) rail.current = { key: until, from: Math.max(0, until - now()) }
+  }
+  prev.current = { until, frozen }
   const quiet = useRef(early)
   quiet.current = early
   const zero = useRef(onZero)
@@ -59,10 +65,10 @@ export function Countdown({ until, now, tense = false, frozen = false, sound = f
         <span key={left} class="board__countdown-n">{left}</span>
       </p>
       <span
-        key={until}
-        class={left === 0 || early ? 'board__rail is-over' : 'board__rail'}
+        key={rail.current.key}
+        class={left === 0 || early ? 'board__rail is-over' : frozen ? 'board__rail is-frozen' : 'board__rail'}
         aria-hidden="true"
-        style={{ '--left': `${from}ms` }}
+        style={{ '--left': `${rail.current.from}ms` }}
       />
     </>
   )

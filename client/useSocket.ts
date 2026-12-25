@@ -43,17 +43,17 @@ function reloadIfStale(serving: string): void {
   location.reload()
 }
 
-export function useSecondsLeft(until: number, now: () => number): number {
+export function useSecondsLeft(until: number, now: () => number, frozen = false): number {
   const [, tick] = useState(0)
   const left = Math.max(0, Math.ceil((until - now()) / 1000))
   useEffect(() => {
-    if (left <= 0) return
+    if (frozen || left <= 0) return
     const rem = until - now()
     if (rem <= 0) return
     const wait = Math.max(16, rem - (left - 1) * 1000 + 5)
     const id = setTimeout(() => tick((n) => n + 1), wait)
     return () => clearTimeout(id)
-  }, [until, left])
+  }, [until, left, frozen])
   return left
 }
 
@@ -152,12 +152,28 @@ export function writeStoredPlayerName(slot: string, name: string): void {
   else sessionStorage.setItem(`slot:${slot}:playerName`, name)
 }
 
+export function readStoredHostPin(slot: string): string | null {
+  if (typeof localStorage === 'undefined') return null
+  return slot ? sessionStorage.getItem(`slot:${slot}:hostPin`) : localStorage.getItem('hostPin')
+}
+
+export function writeStoredHostPin(slot: string, pin: string | null): void {
+  if (typeof localStorage === 'undefined') return
+  const store = slot ? sessionStorage : localStorage
+  const key = slot ? `slot:${slot}:hostPin` : 'hostPin'
+  if (pin) store.setItem(key, pin)
+  else store.removeItem(key)
+}
+
+export type HostAuth = 'locked' | 'unlocked' | 'bad'
+
 export function useSocket(role: Role, fixture?: SocketFixture) {
   const params = useRef(fixture ? { slot: '', name: '', team: '' as const, station: '' } : slotParams()).current
   const [state, setState] = useState<State | null>(fixture?.state ?? null)
   const [playerId, setPlayerId] = useState<string | null>(
     () => fixture?.playerId ?? readStoredPlayer(params.slot).id,
   )
+  const [hostAuth, setHostAuth] = useState<HostAuth>(() => (fixture?.state.hostPanel ? 'unlocked' : 'locked'))
   const [link, setLink] = useState<Link>(fixture?.link ?? (fixture?.connected ? 'online' : 'connecting'))
   const [current, setCurrent] = useState(!!fixture?.state)
   const [actionMessage, setActionMessage] = useState<string | null>(null)
@@ -265,6 +281,7 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
         wasOnline = true
         setLink('online')
         const stored = readStoredPlayer(params.slot)
+        const storedPin = role === 'player' ? readStoredHostPin(params.slot) : null
         const joinName = params.name || stored.name
         if (role !== 'player' || stored.id || (params.slot && joinName)) {
           send({
@@ -273,6 +290,7 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
             playerId: stored.id ?? undefined,
             name: joinName ?? undefined,
             rejoin: params.slot ? true : undefined,
+            ...(storedPin ? { pin: storedPin } : {}),
           })
           if (held.current) send(held.current)
         }
@@ -323,6 +341,14 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
         else if (msg.t === 'welcome') {
           writeStoredPlayerId(params.slot, msg.playerId)
           setPlayerId(msg.playerId)
+        } else if (msg.t === 'hostAuth') {
+          if (msg.ok) {
+            setHostAuth('unlocked')
+          } else {
+            const hadPin = !!readStoredHostPin(params.slot)
+            writeStoredHostPin(params.slot, null)
+            setHostAuth(hadPin ? 'bad' : 'locked')
+          }
         } else if (msg.t === 'pong') {
           const t1 = performance.now()
           samples.current.push({
@@ -380,9 +406,29 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
     }
   }, [role, fixture])
 
+  const unlockHost = (pin: string) => {
+    const clean = pin.trim()
+    if (!clean) return
+    writeStoredHostPin(params.slot, clean)
+    setHostAuth('locked')
+    send({ t: 'unlockHost', pin: clean })
+  }
+
+  const lockHost = () => {
+    writeStoredHostPin(params.slot, null)
+    setHostAuth('locked')
+    send({ t: 'lockHost' })
+  }
+
+  const clearHostAuth = () => setHostAuth((cur) => (cur === 'bad' ? 'locked' : cur))
+
   return {
     state: fixture ? fixture.state : state,
     playerId,
+    hostAuth,
+    unlockHost,
+    lockHost,
+    clearHostAuth,
     connected: link === 'online',
     link,
     current,

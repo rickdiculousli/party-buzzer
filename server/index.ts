@@ -117,9 +117,11 @@ export async function startServer(opts: {
   tls?: boolean
   nightsDir?: string
   distDir?: string
+  hostPin?: string
 } = {}) {
   const port = opts.port ?? Number(process.env.PORT ?? 8080)
   const statePath = opts.statePath ?? join(ROOT, 'state.json')
+  const hostPin = opts.hostPin ?? (process.env.HOST_PIN?.trim() || undefined)
 
   const packDir = opts.packDir ?? join(ROOT, 'packs')
   const setlistDir = opts.setlistDir ?? join(ROOT, 'setlists')
@@ -131,6 +133,7 @@ export async function startServer(opts: {
     collectMs: opts.collectMs,
     packDir,
     setlistDir,
+    hostPin,
     tracePath: process.env.TRACE ? 'trace.jsonl' : undefined,
     onChange: (s) => saveState(statePath, s),
   })
@@ -204,6 +207,7 @@ export async function startServer(opts: {
     debugDir: realStt ? join(ROOT, 'debug', 'wrong-spoken') : undefined,
     onPrime: () => parakeet?.warm(),
   })
+  hub.setJudge(judge)
 
   const alignBin = realStt ? await sttBinary(sttDir) : null
   const sttAlign: Aligner | undefined = alignBin
@@ -443,6 +447,7 @@ export async function startServer(opts: {
     fallbackUrl: `http${tls ? 's' : ''}://${host}:${actualPort}`,
     tls: !!tls,
     port: actualPort,
+    hostPin: hub.hostPin,
     hub,
     close: async () => {
       clearInterval(minigameTimer)
@@ -492,7 +497,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`  Multiple networks found: ${candidates.join(', ')}`)
     console.log(`  Using ${link(server.url)}. Override with HOST_IP=<addr> npm start\n`)
   }
-  console.log(banner(server.url, await qrFor(server.url)))
+  console.log(banner(server.url, await qrFor(server.url), server.hostPin))
 
   if (server.tls) {
     console.log(`  Phones need this name, not the IP — it is what the certificate covers.`)

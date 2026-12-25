@@ -31,6 +31,8 @@ export const REFUSAL_TEXT: Record<Refusal, string> = {
   'reading-active': 'Stop the reader first.',
   'duel-active': 'Finish or cancel the active duel first.',
   'duel-nominating': 'Seat two duelists or cancel the duel first.',
+  'no-undo-step': 'That step is no longer in history.',
+  'no-pack': 'No pack loaded to rewind.',
 }
 
 export function actionFeedback(action: HostAction['a'] | 'loadSetlist', result: ActionResult): string | null {

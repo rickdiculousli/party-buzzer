@@ -1,11 +1,30 @@
 import { introductionFor } from '../shared/arrival.ts'
 import { scoreKey } from '../shared/scoring.ts'
-import type { HostAction, State } from '../shared/protocol.ts'
+import type { HostAction, PlayerId, State } from '../shared/protocol.ts'
 import type { GameSnapshot } from './snapshot.ts'
+
+export type ReaderSnapshot = { pack: string; pos: [string, number][]; played: boolean }
+
+export type WrongMeta = {
+  questionId: string
+  playerId: PlayerId
+  name: string
+  transcript?: string
+  points: number
+  neg: number
+}
 
 export type UndoStep = HostAction | { a: 'results'; id: string }
 
-export type UndoEntry = { id: number; snapshot: GameSnapshot; label: string; step: UndoStep['a']; merge?: string }
+export type UndoEntry = {
+  id: number
+  snapshot: GameSnapshot
+  label: string
+  step: UndoStep['a']
+  merge?: string
+  reader?: ReaderSnapshot
+  wrongMeta?: WrongMeta
+}
 
 const signed = (n: number) => (n > 0 ? ` +${n}` : n < 0 ? ` −${-n}` : '')
 const onOff = (on: boolean) => (on ? 'on' : 'off')
@@ -98,6 +117,11 @@ export function undoLabel(step: UndoStep, before: GameSnapshot, after: State): s
     case 'closeArrival': return 'Continued'
     case 'openLobby': return 'Opened the lobby'
     case 'clearNight': return 'Cleared night'
-    case 'undo': return 'Undo'
+    case 'undo':
+    case 'undoTo': return 'Undo'
+    case 'overrideCorrect': return 'Awarded correct'
+    case 'pause': return 'Paused'
+    case 'resume': return 'Resumed'
+    case 'rewindQuestion': return 'Rewound question'
   }
 }
