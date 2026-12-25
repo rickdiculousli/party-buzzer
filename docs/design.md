@@ -2868,6 +2868,26 @@ two pads, True and False, under the climber's ledge and running total, with the
 same statement and the same stamp. Reduced motion keeps the count, the stamp and
 the ledges, and drops the rocks, the shake and the tumbling.
 
+An **in order** question (`K: order`) uses the lifted choice split and keeps
+the direction prompt (`Oldest first`) up through all three moments
+(`order:listening`, `order:ordering`, `order:reveal`). While reading, four
+textured dark card backs sit quietly below the prompt. When the 25-second
+window opens, the four items drop in as a 2×2 grid in one shared shuffled order
+that is never the true one, under the room's lock-in slot bar and behind the
+countdown. On the phone, four stacked tactile cards stamp `1` to `4` on tap
+(tapping a stamped card takes its number back without moving the rest, and the
+next tap fills the lowest gap); every tap saves as a draft so a part-finished
+order counts at close, and **Lock in** locks all four early. At the reveal, the
+wall shows places `1` to `4` face-down above the players' name plates and turns
+places over starting with the one most people got right (the last two turn
+together; when nobody is perfect, starting with the most missed and turning the
+rest at once if the last perfect name falls). Each revealed card carries its
+fact in `--cyan` Plex Mono, with the newly turned card lit in warm brass, while
+missed players drop out of the survivor plates below. Perfect lists light the
+rig `gold` with double value; partial hits pay a quarter value per right place.
+The phone keeps the player's stamped cards visible read-only while the reveal
+holds, then shows its verdict.
+
 A **picture reveal** keeps the ordinary buzz layout, with the picture above
 the question in the middle band, drawn as a mosaic (`.board__reveal`, a canvas
 inside the `.board__image` limits, its box the picture's from the first frame).
@@ -3933,8 +3953,8 @@ disagree, the code is what gets renamed.
 - **mix / bus / duck** — the mix is the room's volume, music switch and mute;
   a bus is where cues (sfx) or beds (music) sum; a duck is the music dipping
   under a hero or event cue. A sting is such a cue, in prose only.
-- **reveal** — a choice or closest question's reveal is its answer going up
-  (`choice:reveal`, `closest:reveal`), and a landslide's is the sweep and who
+- **reveal** — a choice, closest or in-order question's reveal is its answer going up
+  (`choice:reveal`, `closest:reveal`, `order:reveal`), and a landslide's is the sweep and who
   is left on the summit (`landslide:reveal`); a picture reveal is the `K: reveal`
   question, whose clock is `round.reveal`. The picture is held, never paused
   or frozen: frozen is the item effect.

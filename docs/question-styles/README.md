@@ -10,14 +10,15 @@ documented in `shared/pack.ts`.
 | Multiple choice | [choice.md](choice.md) |
 | Closest guess | [closest.md](closest.md) |
 | Landslide (true or false) | [landslide.md](landslide.md) |
+| In order (four items) | [order.md](order.md) |
 | Picture reveal | [reveal.md](reveal.md) |
 | Voice performance (`S:`, `R:`, quip pools) | [voice.md](voice.md) |
 
 ## Accepted answers (`A:` line), all styles
 
-Multiple-choice and closest questions have no spoken answer to match, so these
+Multiple-choice, closest, landslide and order questions have no spoken answer to match, so these
 rules do not apply to them: a choice question's `A:` names the right choice,
-a closest question's is the number, and a landslide question has no `A:`.
+a closest question's is the number, and landslide and order questions have no `A:`.
 
 The first entry is what the board shows. `server/match.ts` counts a guess as
 correct when every word of any accepted answer appears in what the player said.

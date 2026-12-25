@@ -1,6 +1,7 @@
 import { choiceTimes } from '../shared/choice.ts'
 import { CLOSEST_REVEAL, closestTimes } from '../shared/closest.ts'
 import { LANDSLIDE, LANDSLIDE_MS } from '../shared/landslide.ts'
+import { ORDER_MS, orderRevealTimes } from '../shared/order.ts'
 import type { LandslideWall } from '../shared/wall.ts'
 import type { DuelState } from '../shared/protocol.ts'
 import type { Cue, PlayOpts } from './sound.ts'
@@ -74,6 +75,31 @@ export function landslideCues(wall: LandslideWall): ScheduledCue[] {
   if (wall.closesAt === undefined) return []
   const warn = wall.closesAt - wall.at - LANDSLIDE_MS.warn
   return [{ cue: 'rumble', offsetMs: warn }, ...[0, 1000, 2000].map((ms): ScheduledCue => ({ cue: 'tick-last', offsetMs: warn + ms }))]
+}
+
+export function orderRevealCues(
+  steps: readonly (readonly number[])[],
+  survivorsAfter: readonly number[],
+  hasPerfect: boolean,
+  hasPartial: boolean,
+): ScheduledCue[] {
+  const t = orderRevealTimes(steps)
+  const cues: ScheduledCue[] = []
+  steps.forEach((step, idx) => {
+    const base = t.turnAt[idx]!
+    step.forEach((_, j) => {
+      cues.push({ cue: 'flap', offsetMs: base + j * ORDER_MS.pairGap, rateScale: 0.94 + idx * 0.08 + j * 0.04 })
+    })
+    if (idx < steps.length - 1) {
+      const alive = (survivorsAfter[idx] ?? 0) > 0
+      cues.push({ cue: alive ? 'score-tick' : 'poker-poof', offsetMs: base + ORDER_MS.mid, rateScale: joinRate(idx) })
+    }
+  })
+  cues.push({
+    cue: hasPerfect ? 'award' : hasPartial ? 'climb' : 'time-up',
+    offsetMs: t.lightAt,
+  })
+  return cues
 }
 
 const duelSig = (d: DuelState) =>

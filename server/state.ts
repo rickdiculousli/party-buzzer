@@ -119,6 +119,7 @@ function clearQuestion(round: State['round']): void {
   delete round.plain
   delete round.answers
   delete round.climb
+  delete round.ordering
   delete round.settledAt
   delete round.truth
   delete round.paid
@@ -295,6 +296,7 @@ function mutateHostAction(state: State, action: HostAction): void {
       const rule = ANSWERS[round.kind]
       const paid = rule.pays(round, action.truth)
       for (const [playerId, points] of Object.entries(paid)) bump(state, scoreKey(state, playerId), points)
+      if (round.ordering && action.facts) round.ordering = { ...round.ordering, facts: action.facts }
       Object.assign(round, { truth: action.truth, paid, ...rule.facts?.(round, action.truth) })
       round.settledAt = Date.now()
       round.phase = 'IDLE'

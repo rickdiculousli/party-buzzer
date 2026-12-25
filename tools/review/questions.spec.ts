@@ -526,4 +526,54 @@ if (SURFACE !== 'phone') {
       }
     })
   }
+
+  test('in order transitions and fit', { tag: ['@board', '@core', '@order', '@quiz', '@questions'] }, async ({ page }) => {
+    await openLive(page)
+    const items = ['Sliced bread', 'Nintendo', 'Chocolate chip cookies', 'Betty White']
+    const facts = ['1928', '1889', '1938', '1922']
+    const truth = 3 + 1 * 5 + 4 * 25 + 2 * 125
+    for (const size of SIZES) {
+      const at = `order@${size.width}x${size.height}`
+      await page.setViewportSize(size)
+      const qid = `ord-${size.width}`
+
+      await setBoard(page, baseState({
+        questionId: qid,
+        kind: 'order',
+        value: 200,
+        whole: 'Oldest first',
+        fragments: ['Oldest first'],
+      }))
+      await assertFits(page, `${at} listening`)
+
+      await setBoard(page, baseState({
+        questionId: qid,
+        kind: 'order',
+        value: 200,
+        whole: 'Oldest first',
+        fragments: ['Oldest first'],
+        window: 0,
+        ordering: { items },
+        closesAt: NOW + 25_000,
+        answers: { ada: truth },
+      }))
+      await assertFits(page, `${at} ordering`)
+
+      await setBoard(page, baseState({
+        questionId: qid,
+        kind: 'order',
+        value: 200,
+        phase: 'IDLE',
+        whole: 'Oldest first',
+        fragments: ['Oldest first'],
+        window: 0,
+        ordering: { items, facts, steps: [[3], [2], [0, 1]] },
+        answers: { ada: truth, bo: 3 + 2 * 5 + 4 * 25 + 1 * 125, cy: truth },
+        truth,
+        paid: { ada: 400, bo: 100, cy: 400 },
+        settledAt: NOW - 10_000,
+      }))
+      await assertFits(page, `${at} reveal`, true)
+    }
+  })
 }

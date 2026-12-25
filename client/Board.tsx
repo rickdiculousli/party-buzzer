@@ -5,7 +5,7 @@ import { useFinale, useOpen, useScores, useSocket, type SocketFixture } from './
 import { colorForPlayer, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
 import { bedIntensity, markGap, onGesture, play, playSpaced, prefetchAudio, prime, setMix, startBed, stopBed, timeStopCue } from './sound.ts'
-import { JOIN_GAP_MS, arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, shuffleCues, type FinaleSeen } from './board-cues.ts'
+import { JOIN_GAP_MS, arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, orderRevealCues, shuffleCues, type FinaleSeen } from './board-cues.ts'
 import { rigOf, Stage, useShake } from './Stage.tsx'
 import { Bill, Call } from './Act.tsx'
 import { Votes } from './Votes.tsx'
@@ -32,6 +32,7 @@ import { ClosestLine, closestStamp, closestStampDelay } from './ClosestLine.tsx'
 import { allAnswered } from '../shared/answers.ts'
 import { RevealPicture, RevealStakes, warmImage } from './RevealPicture.tsx'
 import { LandslideBoard } from './LandslideBoard.tsx'
+import { OrderBoard, OrderWaiting } from './OrderBoard.tsx'
 import { NextBill } from './NextBill.tsx'
 
 type Mark = BuzzEntry & { lane: number; shift: number }
@@ -881,7 +882,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const settled = preview?.settled ?? reveal.settled
   const retired = preview?.retired ?? reveal.retired
   const onSettled = preview ? undefined : reveal.onSettled
-  const hold = useRevealHold(state?.round, clock, !preview && !paused)
+  const hold = useRevealHold(state?.round, clock, !preview, paused)
   const holding = preview ? preview.revealing : hold
   const settledAt = state?.round.settledAt
   const behind = useRef<{ at?: number; ms: number }>({ ms: 0 })
@@ -996,6 +997,32 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     return () => { for (const stop of stops) stop() }
   }, [closestRevealKey, live])
 
+  const orderRevealKey = wall?.ordering?.reveal && state?.round.kind === 'order' ? `${state.round.questionId}:${state.round.settledAt ?? 0}` : ''
+  const orderSoundSeen = useRef<string | null>(null)
+  useEffect(() => {
+    if (!orderRevealKey || !wall?.ordering?.reveal) {
+      orderSoundSeen.current = null
+      return
+    }
+    if (!live || paused || orderSoundSeen.current === orderRevealKey) return
+    orderSoundSeen.current = orderRevealKey
+    const rev = wall.ordering.reveal
+    const lag = rev.at > 0 ? Math.max(0, clock() - rev.at) : behind.current.ms
+    const hasPerfect = rev.entries.some((e) => e.perfect)
+    const hasPartial = rev.entries.some((e) => e.paid > 0)
+    const checked: number[] = []
+    const survivorsAfter = rev.steps.map((step) => {
+      checked.push(...step)
+      return rev.entries.filter((e) => checked.every((p) => e.got[p])).length
+    })
+    const stops: (() => void)[] = []
+    for (const { cue, offsetMs = 0, rateScale } of orderRevealCues(rev.steps, survivorsAfter, hasPerfect, hasPartial)) {
+      if (offsetMs - lag < -80) continue
+      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale }))
+    }
+    return () => { for (const stop of stops) stop() }
+  }, [orderRevealKey, live, paused])
+
   const prevDuel = useRef<State['duel']>(undefined)
   const duelPending = useRef<(() => void)[]>([])
   useEffect(() => () => { for (const stop of duelPending.current) stop(); duelPending.current = [] }, [])
@@ -1085,7 +1112,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
       <Stage flash={takeover.current} miss={missed.current} podium={!preview && podiumStep ? podiumStep : ''} />
       <section
         ref={wallEl}
-        class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') ? `board__wall is-choice${revealAt ? ' is-called' : ''}` : dead ? `board__wall is-dead${late ? ' has-late-answer' : ''}` : 'board__wall'}
+        class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') || w.moment.startsWith('order:') ? `board__wall is-choice${revealAt || (w.moment === 'order:reveal' && holding !== 'dark') ? ' is-called' : ''}` : dead ? `board__wall is-dead${late ? ' has-late-answer' : ''}` : 'board__wall'}
         style={revealAt ? { '--headline-at': `${revealAt.headlineAt}ms`, '--travel-dur': `${CHOICE_REVEAL.travelMs}ms` } : undefined}
       >
         {w.landslide && <LandslideBoard key={round.questionId} wall={w.landslide} now={clock} still={!!preview} sound={live && !paused} colorOf={colorOf} />}
@@ -1191,7 +1218,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
 
         <div
           class="board__mid"
-          data-rig-subject={w.moment === 'choice:listening' || w.moment === 'choice:picking' || w.moment === 'closest:listening' || w.moment === 'closest:guessing' ? '' : undefined}
+          data-rig-subject={w.moment === 'choice:listening' || w.moment === 'choice:picking' || w.moment === 'closest:listening' || w.moment === 'closest:guessing' || w.moment === 'order:listening' || w.moment === 'order:ordering' ? '' : undefined}
         >
           {w.hero && <Hero {...w.hero} color={heroColor} />}
           {w.bill?.marquee && <Bill bill={w.bill} colorOf={colorOf} />}
@@ -1263,7 +1290,19 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
               </div>
             </div>
           )}
+          {w.waiting?.kind === 'order' && <OrderWaiting />}
           {w.choices && <Choices c={w.choices} call={w.call} times={revealAt} now={clock} colorOf={colorOf} />}
+          {w.ordering && (
+            <OrderBoard
+              key={round.questionId}
+              o={w.ordering}
+              closed={!w.ordering.reveal && (allAnswered(state) || (w.ordering.closesAt !== undefined && clock() >= w.ordering.closesAt))}
+              now={clock}
+              paused={paused}
+              still={!!preview}
+              colorOf={colorOf}
+            />
+          )}
           {w.closest && (
             <ClosestLine
               key={round.questionId}

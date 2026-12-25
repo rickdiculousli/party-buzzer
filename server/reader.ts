@@ -5,6 +5,7 @@ import { render as realRender, play as realPlay, prepare as realPrepare, type Cl
 import type { Question } from '../shared/pack.ts'
 import type { DeskQuestion, State } from '../shared/protocol.ts'
 import { FALSE_SIDE, LANDSLIDE_MS, TRUE_SIDE } from '../shared/landslide.ts'
+import { ORDER_MS, prepareOrder } from '../shared/order.ts'
 import { optionsText } from '../shared/choice.ts'
 import { allAnswered, everyoneAnswers, type AnswerOpen } from '../shared/answers.ts'
 import type { ReaderSnapshot } from './undo.ts'
@@ -482,6 +483,7 @@ export class Reader {
   }
 
   closeChoice(): void {
+    if (this.paused) return
     this.closeNow = true
     this.wake()
   }
@@ -686,6 +688,12 @@ export class Reader {
         this.publish({})
       } catch (e) {
         if (!(e instanceof DOMException && e.name === 'AbortError')) throw e
+        if (!session.signal.aborted && !this.hub.state.round.questionId && this.played) {
+          this.qIndex += 1
+          this.played = false
+          this.publish({})
+          continue
+        }
         return
       } finally {
         mine = false
@@ -772,6 +780,13 @@ export class Reader {
   }
 
   private async runAnswers(q: Question, stillMine: () => boolean, sig: AbortSignal): Promise<void> {
+    if (q.orderItems) {
+      const prep = prepareOrder(q.orderItems, this.hub.state.round.questionId)
+      await this.answerWindow({ window: 0, ordering: { items: prep.items } }, ORDER_MS.window, stillMine, sig)
+      await this.pausableDelay(LOCK_BEAT_MS, sig)
+      if (stillMine()) this.hub.dispatch({ a: 'settleAnswers', truth: prep.truth, facts: prep.facts })
+      return
+    }
     const { choices, unit, plain } = q
     const spoken = choices && this.speak(optionsText(choices), sig)
     await this.answerWindow({ window: 0, choices, unit, plain }, this.hub.state.choiceSec * 1000, stillMine, sig, spoken)
@@ -826,12 +841,12 @@ export class Reader {
       () => {},
     )
     try {
-      await this.until((s) => this.closeNow || expired || allAnswered(s), undefined, sig)
+      await this.until((s) => !this.paused && (this.closeNow || expired || allAnswered(s)), undefined, sig)
     } finally {
       done = true
       timer.abort()
     }
-    if (this.closeNow && stillMine()) this.hub.send(this.conn, { t: 'act', act: 'closesAt', data: Date.now() })
+    if (!expired && stillMine()) this.hub.send(this.conn, { t: 'act', act: 'closesAt', data: Date.now() })
     if (stillMine()) this.hub.commitDrafts()
     this.playback?.stop()
     await read

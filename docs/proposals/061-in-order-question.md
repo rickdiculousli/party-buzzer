@@ -4,7 +4,7 @@ title: In order: put four things in order
 kind: feature
 size: M
 judge: neon
-status: proposed
+status: done
 lens: eng
 proposed_by: question-format-variety
 proposed_on: 2026-12-25
@@ -37,8 +37,21 @@ Four cards, tapped 1 to 4 on the phone. "Chocolate chip cookies, 1938" turns fir
 `npm run test:changed`, `npm run typecheck`, `npm run build`. Pure tests: pay for none, some and all right, part-finished orders, the reveal order with and without a perfect list, stamps after taking one back, the shuffle never being the answer. The review workbench for board and phone, `npm run qa:perf`, then the `adversarial-qa` skill.
 
 ## Shown
+- Four shuffled cards tapped 1 to 4 on the phone with gap-filling unstamp and early Lock in: `shared/order.test.ts` (`tapOrder stamps next number, unstamps without shifting others, and fills lowest gap`), `client/OrderPad.tsx`, live 3- and 8-player disposable-room Playwright playtest (`[3p] PASS scores` Ada 400 / Bo 100 / Cy 0; `[8p] PASS paid` Ada 400 / Di 400 / 5 partial 100).
+- Reveal turns most-right place first with fact in cyan and survivor plates thinning out, last two turning together, and perfect winners taking 400: `shared/order.test.ts` (`orderRevealSteps with a perfect player turns most-right first and last two together`), `client/OrderBoard.tsx`, live 8-player run (`steps: [[0], [3], [1, 2]]`) and `.qa/eye/order-board-r2/f02.png`–`f04.png`.
+- Nobody-perfect reveal turns most-missed first and turns the rest at once when the last perfect name falls: `shared/order.test.ts` (`orderRevealSteps with nobody perfect starts with most-missed and turns rest at once when last perfect falls`), live 8-player run (`[8p nobody-perfect] steps: [[0], [1, 2, 3]]`).
+- Pure tests for pay (none, some, all, part-finished), shuffle never identity, tie rejection, and pack of 12: `node --test shared/order.test.ts shared/pack.test.ts server/order.test.ts` -> all 10 integration tests + 9 order tests + pack tests pass (`packs/order.txt` loads 12 valid questions, 0 errors).
+- Edge cases (undo, kick, late joiner, phone refresh, early close, Stop before window opens, room pause/resume during window and reveal, rewindQuestion, skip with next): `server/order.test.ts` (all 10 tests pass).
+- Review workbench for board and phone: `npm run test:review -- --grep @order` -> `54 passed (1.6m)` across 7 `order-*` scenarios at 2 board and 3 phone sizes plus transitions.
+- Performance and GPU compositing: `npm run qa:perf` -> `keyframes: 114/126 composited (90.5%), 0 new issues`, `transitions: 100/118 composited (84.7%)`, all 16 CDP perf benchmarks `[PASS]`.
+- Adversarial QA (2 critic rounds + 2 blind-reader rounds): confirmed and fixed 21 Round 1 findings and 2 Round 2 findings; blind-reader reports at `.qa/eye/order-board-r2/report.md` and `.qa/eye/order-phone-r2/report.md`.
+- Sound moment check: `npm run bench -- moment order-reveal` -> all 6 checks PASS (peak 83.5 phon, sharp 1.65 acum, crowd 0 ms, onsets 2, smear 0, buried none).
+- Cut note: 4-card stamps are encoded as a base-5 integer (`1..624`) so `round.answers` stays `Record<PlayerId, number>` without widening shared types; every tap saves a draft so part-finished orders count at close while `Lock in` locks all four early.
+- Easy to miss: a part-finished 3-card order with 3 right pays `3/4` of value (`150` at `200`), never the `2×` all-four bonus (`shared/order.test.ts` `orderPays` test).
 
 ## Risks and the alternative considered
 It is the quietest of the new formats, so keep it to one or two a night. The alternative reveal, first place to last, empties the wall at the first card whenever that card is the surprise.
 
 ## Needs from the operator
+- Audition bespoke sounds for `In order` when ready (shipped on quiet existing cues: `flap`, `score-tick`, `poker-poof`, `award`, `climb`, `time-up`, `phone-press`, `phone-refuse`). Moments that want a sound of their own: (1) phone card stamp 1–4 and unstamp pop, (2) board card reveal flip, (3) survivor plate drop / last perfect name falling, (4) partial-credit-only finish (distinct from 4/4 win).
+- Spot-check phone thumb feel and 4-metre TV readability on real devices during a party night.

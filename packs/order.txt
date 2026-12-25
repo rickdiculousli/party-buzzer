@@ -1,0 +1,95 @@
+V: 200
+K: order
+Oldest first
+O: Nintendo = 1889
+O: Betty White = 1922
+O: Sliced bread = 1928
+O: Chocolate chip cookies = 1938
+
+V: 200
+K: order
+Oldest first
+O: Teaching at Oxford = 1096
+O: The Aztec capital = 1325
+O: Machu Picchu = about 1450
+O: Mona Lisa = about 1503
+
+V: 200
+K: order
+Oldest first
+O: The fax machine = 1843
+O: The Brooklyn Bridge = 1883
+O: The Eiffel Tower = 1889
+O: The zipper = 1913
+
+V: 200
+K: order
+Oldest first
+O: The lighter = 1823
+O: The friction match = 1826
+O: The can opener = 1858
+O: Coca-Cola = 1886
+
+V: 200
+K: order
+Oldest first
+O: The London Underground = 1863
+O: The telephone = 1876
+O: The modern Olympics = 1896
+O: The teddy bear = 1902
+
+V: 200
+K: order
+Oldest first
+O: Sharks = about 450 million years ago
+O: Trees = about 385 million years ago
+O: Dinosaurs = about 230 million years ago
+O: Flowering plants = about 130 million years ago
+
+V: 200
+K: order
+Smallest to largest
+O: Vatican City = 0.49 km²
+O: Monaco = 2.0 km²
+O: Central Park = 3.4 km²
+O: Gibraltar = 6.8 km²
+
+V: 200
+K: order
+Shortest to longest
+O: A marathon = 42.2 km
+O: The Channel Tunnel = 50.5 km
+O: The Panama Canal = 82 km
+O: The Suez Canal = 193 km
+
+V: 200
+K: order
+Fastest first
+O: A badminton shuttlecock = 565 km/h
+O: A diving peregrine falcon = 389 km/h
+O: A pro tennis serve = 263 km/h
+O: A sprinting cheetah = 120 km/h
+
+V: 200
+K: order
+Oldest first
+O: The first webcam = 1991
+O: The first text message = 1992
+O: Netflix = 1997
+O: Google = 1998
+
+V: 200
+K: order
+North to south
+O: London = 51.5° N
+O: Venice = 45.4° N
+O: New York City = 40.7° N
+O: Los Angeles = 34.1° N
+
+V: 200
+K: order
+Oldest first
+O: Sparkling Champagne = 1662
+O: The sandwich = 1762
+O: Pizza Margherita = 1889
+O: Tiramisu = about 1970

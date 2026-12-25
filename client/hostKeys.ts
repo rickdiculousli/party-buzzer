@@ -7,7 +7,7 @@ type Command = 'go' | 'pause' | 'games' | 'players' | 'close' | 'undo' | 'mute'
 
 export const KEYS: Record<string, Command | GoId[]> = {
   ' ': 'go',
-  n: ['timeUp', 'closePicking', 'closeGuessing', 'dropRocks', 'skip', 'next'],
+  n: ['timeUp', 'closePicking', 'closeGuessing', 'closeOrdering', 'dropRocks', 'skip', 'next'],
   r: ['rebound', 'redo', 'revive', 'again', 'replayFinale'],
   a: ['arm'],
   c: ['correct'],

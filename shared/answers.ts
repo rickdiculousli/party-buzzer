@@ -1,10 +1,11 @@
 import type { PlayerId, Round, State } from './protocol.ts'
 import { closestAwards, closestOff } from './scoring.ts'
 import { atSummit, climbPays, nextStatement, seated, type Statement } from './landslide.ts'
+import { isValidOrder, orderPays, orderRevealSteps, type Ordering } from './order.ts'
 
-export type AnswerKind = 'choice' | 'closest' | 'landslide'
+export type AnswerKind = 'choice' | 'closest' | 'landslide' | 'order'
 
-export type AnswerOpen = Pick<Round, 'window' | 'choices' | 'unit' | 'plain' | 'closesAt'> & { statement?: Statement }
+export type AnswerOpen = Pick<Round, 'window' | 'choices' | 'unit' | 'plain' | 'closesAt'> & { statement?: Statement; ordering?: Ordering }
 
 type AnswerRule = {
   valid: (r: Round, value: number) => boolean
@@ -40,6 +41,14 @@ export const ANSWERS: Record<AnswerKind, AnswerRule> = {
     pays: (r) => (r.climb ? climbPays(r.climb) : {}),
     hit: (r, id) => atSummit(r.climb, id),
     open: (r, { statement }, who, at) => (statement ? { climb: nextStatement(r.climb, statement, who, at), answers: seated(r.answers, who) } : {}),
+  },
+  order: {
+    valid: (_r, value) => isValidOrder(value),
+    done: locked,
+    pays: (r, truth) => orderPays(r.answers ?? {}, truth, r.value),
+    hit: (r, id) => r.truth !== undefined && r.answers?.[id] === r.truth,
+    facts: (r, truth) => (r.ordering ? { ordering: { ...r.ordering, steps: orderRevealSteps(truth, r.answers ?? {}) } } : {}),
+    open: (_r, { ordering }) => (ordering ? { ordering } : {}),
   },
 }
 

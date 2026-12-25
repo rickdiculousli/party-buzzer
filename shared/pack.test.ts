@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { parsePack } from './pack.ts'
 
 test('a full pack: values, fragments, continuations, answers', () => {
@@ -141,7 +142,7 @@ A: a
   assert.match(errors[1], /2 to 6/)
   assert.match(errors[2], /2 to 6/)
   assert.match(errors[3], /K: shown/)
-  assert.match(errors[4], /K: must be read, shown, closest, landslide or reveal/)
+  assert.match(errors[4], /K: must be read, shown, closest, landslide, order or reveal/)
 })
 
 test('S: lines are one performed script, kept beside the fragments', () => {
@@ -242,4 +243,41 @@ test('a landslide question is six to ten true or false lines and nothing else', 
     assert.equal(parsePack(bad).errors.length, 1, bad)
     assert.equal(parsePack(bad).questions.length, 0, bad)
   }
+})
+
+test('K: order parses prompt and four O: items and refuses wrong counts, ties, or bad lines', () => {
+  const { questions, errors } = parsePack(`V: 200
+K: order
+Oldest first
+O: Nintendo = 1889
+O: Betty White = 1922
+O: Sliced bread = 1928
+O: Chocolate chip cookies = 1938
+`)
+  assert.deepEqual(errors, [])
+  assert.equal(questions.length, 1)
+  assert.equal(questions[0].kind, 'order')
+  assert.equal(questions[0].value, 200)
+  assert.deepEqual(questions[0].fragments, ['Oldest first'])
+  assert.equal(questions[0].orderItems?.length, 4)
+  assert.deepEqual(questions[0].orderItems?.[0], { text: 'Nintendo', fact: '1889' })
+
+  for (const bad of [
+    `K: order\nOldest first\nO: A = 1\nO: B = 2\nO: C = 3`,
+    `K: order\nOldest first\nO: A = 1\nO: B = 2\nO: C = 3\nO: D = 4\nO: E = 5`,
+    `K: order\nO: A = 1\nO: B = 2\nO: C = 3\nO: D = 4`,
+    `K: order\nOldest first\nO: A = 1920\nO: B = about 1920\nO: C = 1930\nO: D = 1940`,
+    `K: order\nOldest first\nO: A = 1\nO: B = 2\nO: C = 3\nO: D`,
+    `K: order\nOldest first\nO: A = 1\nO: B = 2\nO: C = 3\nO: D = 4\nA: A`,
+    `Oldest first\nO: A = 1\nA: A`,
+  ]) {
+    const res = parsePack(bad)
+    assert.equal(res.questions.length, 0, bad)
+    assert.ok(res.errors.length >= 1, bad)
+  }
+
+  const starter = parsePack(readFileSync('packs/order.txt', 'utf8'))
+  assert.deepEqual(starter.errors, [])
+  assert.equal(starter.questions.length, 12)
+  assert.ok(starter.questions.every((q) => q.kind === 'order' && q.orderItems?.length === 4))
 })

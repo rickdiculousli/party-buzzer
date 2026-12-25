@@ -1612,7 +1612,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   opacity: var(--aside-opacity);
   scale: var(--aside-scale);
   color: var(--chalk);
-  transition: opacity var(--fx-fade-dur) var(--ease) var(--headline-at), scale var(--travel-dur) var(--rate-even) var(--headline-at), color var(--fx-fade-dur) var(--ease) var(--headline-at);
+  transition: opacity var(--fx-fade-dur) var(--ease) var(--headline-at, 0ms), scale var(--travel-dur, var(--fx-fade-dur)) var(--rate-even) var(--headline-at, 0ms), color var(--fx-fade-dur) var(--ease) var(--headline-at, 0ms);
 }
 @media (prefers-reduced-motion: reduce) {
   .board__choices.is-revealed :is(.board__grid, .call .call__headline, .call .call__tag, .is-right .choice__letter, .is-right .choice__option),

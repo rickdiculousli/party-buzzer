@@ -1,4 +1,5 @@
 import { LANDSLIDE, LANDSLIDE_INTRO } from './landslide.ts'
+import { ORDER_COUNT, orderFactTie, type OrderItem } from './order.ts'
 
 export type Question = {
   value?: number
@@ -6,13 +7,14 @@ export type Question = {
   answer: string
   answers: string[]
   image?: string
-  kind?: 'shown' | 'choice' | 'closest' | 'landslide' | 'reveal'
+  kind?: 'shown' | 'choice' | 'closest' | 'landslide' | 'order' | 'reveal'
   truth?: number
   unit?: string
   plain?: true
   choices?: string[]
   correct?: number
   statements?: { text: string; truth: boolean }[]
+  orderItems?: OrderItem[]
   script?: string
   reaction?: string
 }
@@ -26,8 +28,10 @@ export function parsePack(text: string): PackResult {
   let answer = ''
   let variants: string[] = []
   let image: string | undefined
-  let kind: 'shown' | 'closest' | 'landslide' | 'reveal' | undefined
+  let kind: 'shown' | 'closest' | 'landslide' | 'order' | 'reveal' | undefined
   let statements: { text: string; truth: boolean }[] = []
+  let orderItems: OrderItem[] = []
+  let orderError: string | undefined
   let unit: string | undefined
   let choices: string[] | undefined
   let kindError: string | undefined
@@ -36,11 +40,15 @@ export function parsePack(text: string): PackResult {
   let startLine = 0
 
   const flush = () => {
-    if (value === undefined && fragments.length === 0 && !answer && !image && !kind && !unit && !choices && !statements.length && !kindError && !script && !reaction) return
+    if (value === undefined && fragments.length === 0 && !answer && !image && !kind && !unit && !choices && !statements.length && !orderItems.length && !orderError && !kindError && !script && !reaction) return
     if (kindError) {
       errors.push(kindError)
+    } else if (orderError) {
+      errors.push(orderError)
     } else if (statements.length > 0 && kind !== 'landslide') {
       errors.push(`line ${startLine}: T: and F: lines belong to a K: landslide question`)
+    } else if (orderItems.length > 0 && kind !== 'order') {
+      errors.push(`line ${startLine}: O: lines belong to a K: order question`)
     } else if (kind === 'landslide') {
       if (value !== undefined || fragments.length || answer || image || unit || choices || script || reaction) {
         errors.push(`line ${startLine}: a landslide question has only T: and F: lines`)
@@ -48,6 +56,20 @@ export function parsePack(text: string): PackResult {
         errors.push(`line ${startLine}: a landslide question needs ${LANDSLIDE.summit} to ${LANDSLIDE.statements} T: and F: lines`)
       } else {
         questions.push({ fragments: [LANDSLIDE_INTRO], answer: `${statements.length} statements`, answers: [], kind, statements })
+      }
+    } else if (kind === 'order') {
+      const tie = orderItems.length === ORDER_COUNT ? orderFactTie(orderItems) : null
+      if (answer || choices || unit || statements.length) {
+        errors.push(`line ${startLine}: an order question has only a prompt and four O: lines`)
+      } else if (fragments.length === 0) {
+        errors.push(`line ${startLine}: an order question needs a prompt line naming the direction`)
+      } else if (orderItems.length !== ORDER_COUNT) {
+        errors.push(`line ${startLine}: an order question needs exactly ${ORDER_COUNT} O: lines`)
+      } else if (tie) {
+        errors.push(`line ${startLine}: an order question cannot have ${tie}`)
+      } else {
+        const summary = orderItems.map((item) => `${item.text} (${item.fact})`).join(' → ')
+        questions.push({ value, fragments, answer: summary, answers: [], kind, orderItems, ...(image && { image }), ...(script && { script }), ...(reaction && { reaction }) })
       }
     } else if (fragments.length === 0 || !answer) {
       errors.push(`line ${startLine}: a question needs at least one fragment and an A: line`)
@@ -88,6 +110,8 @@ export function parsePack(text: string): PackResult {
     unit = undefined
     choices = undefined
     statements = []
+    orderItems = []
+    orderError = undefined
     kindError = undefined
     script = undefined
     reaction = undefined
@@ -117,9 +141,19 @@ export function parsePack(text: string): PackResult {
     }
     if (line.startsWith('K:')) {
       const k = line.slice(2).trim()
-      if (k === 'shown' || k === 'closest' || k === 'landslide' || k === 'reveal') kind = k
-      else if (k !== 'read') kindError = `line ${n}: K: must be read, shown, closest, landslide or reveal; a C: line makes a choice question`
+      if (k === 'shown' || k === 'closest' || k === 'landslide' || k === 'order' || k === 'reveal') kind = k
+      else if (k !== 'read') kindError = `line ${n}: K: must be read, shown, closest, landslide, order or reveal; a C: line makes a choice question`
       if (fragments.length === 0) startLine = n
+      return
+    }
+    if (line.startsWith('O:')) {
+      const body = line.slice(2).trim()
+      const eq = body.indexOf('=')
+      const itemText = eq >= 0 ? body.slice(0, eq).trim() : ''
+      const fact = eq >= 0 ? body.slice(eq + 1).trim() : ''
+      if (!itemText || !fact) orderError ??= `line ${n}: an O: line must be "Item = fact"`
+      else orderItems.push({ text: itemText, fact })
+      if (fragments.length === 0 && orderItems.length === 1 && !kind) startLine = n
       return
     }
     if (/^[TF]:/.test(line)) {

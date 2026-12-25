@@ -4,6 +4,7 @@ import { stakesOf } from '../../server/minigames/registry.ts'
 import type { Conn } from '../../server/hub.ts'
 import type { State } from '../../shared/protocol.ts'
 import { climbPays, dropRocks, LANDSLIDE_INTRO, LANDSLIDE_MS, nextStatement } from '../../shared/landslide.ts'
+import { encodeOrder, orderPays, orderRevealSteps } from '../../shared/order.ts'
 import { closestAwards } from '../../shared/scoring.ts'
 import { HUE_ORDER, nextHue } from '../../shared/hues.ts'
 import { FINALE_SCHEDULE, scoresLead, scoresStart, scoresStill, type ScoresStep } from '../../shared/wall.ts'
@@ -505,6 +506,84 @@ export function makeReviewScenarios(): ReviewScenario[] {
   climbLost.round.climb = { ...climbOver.round.climb, ledges: climbLooking.round.climb!.ledges, waves: {} }
   climbLost.round.paid = climbPays(climbLost.round.climb!)
   climbLost.scores = { ...climbListening.scores, ...climbLost.round.paid }
+
+  const orderItems = ['Sliced bread', 'Nintendo', 'Chocolate chip cookies', 'Betty White']
+  const orderFacts = ['1928', '1889', '1938', '1922']
+  const orderTruth = encodeOrder([3, 1, 4, 2])
+  const orderListening = question()
+  for (const [id, name] of [['di', 'Di'], ['ed', 'Ed'], ['fen', 'Fen']]) {
+    orderListening.players.push({ id, name, hue: nextHue(orderListening.players.map((p) => p.hue)), connected: true })
+    orderListening.scores[id] = 0
+  }
+  orderListening.round.kind = 'order'
+  orderListening.round.value = 200
+  orderListening.round.fragments = ['Oldest first']
+  orderListening.round.whole = 'Oldest first'
+
+  const orderOrdering = structuredClone(orderListening)
+  orderOrdering.round.window = 0
+  orderOrdering.round.ordering = { items: orderItems }
+  orderOrdering.round.closesAt = NOW + 16_000
+  orderOrdering.round.answers = { ada: orderTruth, bo: encodeOrder([3, 2, 4, 1]) }
+
+  const orderAnswersPerfect = {
+    ada: orderTruth,
+    bo: encodeOrder([3, 2, 4, 1]),
+    cy: orderTruth,
+    di: encodeOrder([3, 4, 2, 1]),
+    ed: encodeOrder([4, 2, 3, 1]),
+    fen: encodeOrder([3, 1, 4, 0]),
+  }
+  const orderRevealTurn1 = structuredClone(orderOrdering)
+  orderRevealTurn1.round.answers = orderAnswersPerfect
+  orderRevealTurn1.round.truth = orderTruth
+  orderRevealTurn1.round.paid = orderPays(orderAnswersPerfect, orderTruth, 200)
+  orderRevealTurn1.round.ordering = { items: orderItems, facts: orderFacts, steps: orderRevealSteps(orderTruth, orderAnswersPerfect) }
+  orderRevealTurn1.round.settledAt = NOW - 1_100
+  orderRevealTurn1.round.phase = 'IDLE'
+
+  const orderRevealPerfect = structuredClone(orderRevealTurn1)
+  orderRevealPerfect.round.settledAt = NOW - 10_000
+  orderRevealPerfect.scores = Object.fromEntries(orderRevealPerfect.players.map((p) => [p.id, (orderRevealPerfect.scores[p.id] ?? 0) + (orderRevealPerfect.round.paid?.[p.id] ?? 0)]))
+
+  const orderAnswersPartial = {
+    ada: encodeOrder([3, 2, 4, 1]),
+    bo: encodeOrder([3, 4, 1, 2]),
+    cy: encodeOrder([1, 2, 3, 4]),
+    di: encodeOrder([0, 1, 0, 2]),
+  }
+  const orderRevealPartial = structuredClone(orderOrdering)
+  orderRevealPartial.round.answers = orderAnswersPartial
+  orderRevealPartial.round.truth = orderTruth
+  orderRevealPartial.round.paid = orderPays(orderAnswersPartial, orderTruth, 200)
+  orderRevealPartial.round.ordering = { items: orderItems, facts: orderFacts, steps: orderRevealSteps(orderTruth, orderAnswersPartial) }
+  orderRevealPartial.round.settledAt = NOW - 10_000
+  orderRevealPartial.round.phase = 'IDLE'
+  orderRevealPartial.scores = Object.fromEntries(orderRevealPartial.players.map((p) => [p.id, (orderRevealPartial.scores[p.id] ?? 0) + (orderRevealPartial.round.paid?.[p.id] ?? 0)]))
+
+  const orderRevealNone = structuredClone(orderOrdering)
+  orderRevealNone.round.answers = { ada: encodeOrder([1, 2, 3, 4]), bo: encodeOrder([2, 3, 1, 4]) }
+  orderRevealNone.round.truth = orderTruth
+  orderRevealNone.round.paid = {}
+  orderRevealNone.round.ordering = { items: orderItems, facts: orderFacts, steps: orderRevealSteps(orderTruth, orderRevealNone.round.answers) }
+  orderRevealNone.round.settledAt = NOW - 10_000
+  orderRevealNone.round.phase = 'IDLE'
+
+  const orderCrowd = structuredClone(orderRevealPerfect)
+  for (const [id, name] of [['gus', 'Gus'], ['hana', 'Hana'], ['ivo', 'Maximiliana'], ['jo', 'Jo']]) {
+    orderCrowd.players.push({ id, name, hue: nextHue(orderCrowd.players.map((p) => p.hue)), connected: true })
+    orderCrowd.scores[id] = 200
+  }
+  const orderCrowdAnswers = {
+    ...orderAnswersPerfect,
+    gus: orderTruth,
+    hana: encodeOrder([3, 2, 4, 1]),
+    ivo: encodeOrder([3, 1, 2, 4]),
+    jo: orderTruth,
+  }
+  orderCrowd.round.answers = orderCrowdAnswers
+  orderCrowd.round.paid = orderPays(orderCrowdAnswers, orderTruth, 200)
+  orderCrowd.round.ordering = { items: orderItems, facts: orderFacts, steps: orderRevealSteps(orderTruth, orderCrowdAnswers) }
 
   const withStakes = (session: MinigameState): MinigameState => {
     const stakes = stakesOf(session.id, session.options)
@@ -1235,6 +1314,13 @@ export function makeReviewScenarios(): ReviewScenario[] {
     build('landslide-called', 'Landslide, the first climber up and two more questions', climbCalled, at({ open: true })),
     build('landslide-over', 'Landslide, swept, with two waves up', climbOver, at()),
     build('landslide-nobody', 'Landslide, nobody up', climbLost, at()),
+    build('order-listening', 'In order, prompt read before the four cards drop', orderListening, at()),
+    build('order-ordering', 'In order, four shuffled cards up and phones stamping', orderOrdering, at({ open: true })),
+    build('order-reveal-turn1', 'In order reveal, first place turned and survivors lit', orderRevealTurn1, at({ revealing: 'dark' })),
+    build('order-reveal-perfect', 'In order reveal, perfect winners and partial credit', orderRevealPerfect, at()),
+    build('order-reveal-partial', 'In order reveal, nobody perfect, partial credit only', orderRevealPartial, at()),
+    build('order-reveal-none', 'In order reveal, nobody scored', orderRevealNone, at()),
+    build('order-reveal-crowd', 'In order reveal, ten players including a long name', orderCrowd, at()),
     build('ink-lobby', 'Ink teams forming', inkState('ready'), at()),
     ink('ink-choosing', 'Ink word choice', (game) => {
       game.play('di', { kind: 'pickWord', index: 2, at: 0 })

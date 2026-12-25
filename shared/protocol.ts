@@ -2,6 +2,7 @@ import { EXTENSION_GAMES, type ExtensionGame } from './extensions.ts'
 import type { Bow3dSnapshot } from './bow3d.ts'
 import type { InkChoice } from './ink.ts'
 import type { Climb } from './landslide.ts'
+import type { Ordering } from './order.ts'
 import type { Refusal } from './legality.ts'
 
 export type PlayerId = string
@@ -83,6 +84,7 @@ export type Round = {
   plain?: true
   answers?: Record<PlayerId, number>
   climb?: Climb
+  ordering?: Ordering
   truth?: number
   settledAt?: number
   paid?: Record<PlayerId, number>
@@ -93,7 +95,7 @@ export type Round = {
 
 export type Reveal = { from: number; until: number; heldAt?: number }
 
-export type QuestionKind = 'shown' | 'choice' | 'closest' | 'landslide' | 'reveal'
+export type QuestionKind = 'shown' | 'choice' | 'closest' | 'landslide' | 'order' | 'reveal'
 
 export type GameState = {
   id: string
@@ -618,7 +620,7 @@ export type NightFact =
       playerId: PlayerId; key: ScoreKey; name: string
       points: number; hit: boolean
       reactionMs?: number; marginMs?: number
-      source: 'buzz' | 'choice' | 'closest' | 'landslide'
+      source: 'buzz' | 'choice' | 'closest' | 'landslide' | 'order'
     }
   | { kind: 'standings'; at: number; questionId?: string; matchId?: string; order: { key: ScoreKey; score: number }[] }
   | {
@@ -711,7 +713,7 @@ export type DeskQuestion = {
 
 export type HostAction =
   | { a: 'arm'; kind?: QuestionKind; choiceCount?: number }
-  | { a: 'settleAnswers'; truth: number }
+  | { a: 'settleAnswers'; truth: number; facts?: string[] }
   | { a: 'setChoiceTime'; sec: number }
   | { a: 'setRevealTime'; sec: number }
   | { a: 'correct' }

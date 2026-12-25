@@ -102,6 +102,7 @@ export class Hub {
     armedAt?: number
     closesAt?: number
     climbAt?: number
+    settledAt?: number
     revealFrom?: number
     revealUntil?: number
     revealHeldAt?: number
@@ -833,7 +834,7 @@ export class Hub {
       if (!ok) return { status: 'refused', reason: 'no-pack' }
       if (qid) {
         const armIdx = this.history.findLastIndex((entry) => entry.step === 'arm' && entry.snapshot.round.questionId !== qid)
-        if (armIdx !== -1 && (this.state.round.award || this.state.round.lockedOut.length > 0)) {
+        if (armIdx !== -1 && (this.state.round.award || this.state.round.lockedOut.length > 0 || this.state.round.truth !== undefined)) {
           const armSnap = this.history[armIdx]
           restoreGame(this.state, armSnap.snapshot)
           for (const player of this.state.players) player.connected = this.online(player.id)
@@ -864,6 +865,7 @@ export class Hub {
       armedAt: (r.phase === 'ARMED' || r.phase === 'COLLECTING') && r.armedAt > at ? r.armedAt : undefined,
       closesAt: r.closesAt,
       climbAt: r.climb?.at,
+      settledAt: r.settledAt,
       revealFrom: r.reveal?.from,
       revealUntil: r.reveal?.until,
       revealHeldAt: r.reveal?.heldAt,
@@ -912,6 +914,7 @@ export class Hub {
     }
     if (r.closesAt !== undefined && saved?.closesAt === r.closesAt) r.closesAt += delta
     if (r.climb && saved?.climbAt === r.climb.at) r.climb = { ...r.climb, at: r.climb.at + delta }
+    if (r.settledAt !== undefined && saved?.settledAt === r.settledAt) r.settledAt += delta
     if (r.reveal && saved?.revealUntil === r.reveal.until) {
       r.reveal = {
         from: r.reveal.from + delta,
