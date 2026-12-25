@@ -14,6 +14,7 @@ import { groovesAt, lastUp, nominees, scoresBeforeReveal, scoresLeft, wallOf, ty
 import { CHOICE_REVEAL, choiceTimes, LETTERS, type ChoiceTimes } from '../shared/choice.ts'
 import { recapCards, type RecapCard } from '../shared/recap.ts'
 import { isPenalty } from '../shared/protocol.ts'
+import { nextRevealBehind, type RevealBehind } from '../shared/reveal-hold.ts'
 import { usePauseVeil, useReboundHold, useReveal, useRevealHold } from './useReveal.ts'
 import { COLLECT_MS, QUIZ_REACT_LABEL, type BuzzEntry, type MinigameState, type State } from '../shared/protocol.ts'
 import { MINIGAMES, type MinigameBoardProps } from './minigames.tsx'
@@ -885,8 +886,8 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const hold = useRevealHold(state?.round, clock, !preview, paused)
   const holding = preview ? preview.revealing : hold
   const settledAt = state?.round.settledAt
-  const behind = useRef<{ at?: number; ms: number }>({ ms: 0 })
-  if (behind.current.at !== settledAt) behind.current = { at: settledAt, ms: settledAt === undefined || preview ? 0 : Math.max(0, clock() - settledAt) }
+  const behind = useRef<RevealBehind>({ ms: 0, paused: false })
+  behind.current = nextRevealBehind(behind.current, state?.round.questionId, settledAt, clock(), paused, !!preview)
   const scoresNow = state ? (holding ? scoresBeforeReveal(state) : state.scores) : {}
   const judged = useRef<State['scores'] | null>(null)
   if (settled || !judged.current) judged.current = scoresNow

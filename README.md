@@ -351,7 +351,7 @@ verdict dwell, rebound pauses, and advancing through questions. With spoken
 answer recognition available, the judge can also apply verdicts automatically.
 The host can still judge manually.
 
-A question can also be **shown**, **multiple choice**, **closest** a
+A question can also be **shown**, **multiple choice**, **closest**, **in order**, a
 **landslide** or a **picture reveal**; one pack can mix them all. `K: shown` puts the whole question on the board at the arm while the
 voice still reads it, and buzzing works as usual. A `C: Mars | Venus | Saturn`
 line makes a multiple-choice question: the voice reads the question, the
@@ -372,6 +372,19 @@ the nearest: it takes the round value, doubled for an exact hit, and players
 tied share it. With six or more guessers the next-nearest takes half. Nobody
 sees another player's number until the reveal. See
 [game-night.txt](packs/game-night.txt).
+
+`K: order` with four `O: item = fact` lines in their true order (and a prompt
+naming the direction, like “Oldest first”) makes an in-order question: every
+surface shows the four cards in one shuffled order that is never the true one.
+Once the voice has read it, players have 25 seconds to tap the cards 1 to 4 on
+their phone; tapping a stamped card takes its number back and the next tap fills
+the lowest gap. A part-finished order still counts at close, and players with
+all four stamped can tap **Lock in** early (the host can also press **Close
+ordering**). Each item in its right place pays a quarter of the round value, and
+all four right pay double the value instead. The board turns places over with
+each card's fact while the players still perfect thin out, turning the last two
+together. See [order.txt](packs/order.txt) and
+[docs/question-styles/order.md](docs/question-styles/order.md).
 
 `K: landslide` with six to ten `T:` and `F:` lines makes a landslide: a climb
 over true or false statements. Each statement is up for eight seconds, and

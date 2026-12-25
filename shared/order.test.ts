@@ -62,11 +62,20 @@ test('tapOrder stamps next number, unstamps without shifting others, and fills l
   assert.deepEqual(s, [4, 2, 1, 3])
 })
 
-test('shuffleOrder never returns the true order across 200 seeds', () => {
-  for (let i = 0; i < 200; i++) {
+test('shuffleOrder reaches all 23 non-identity orders without bias across 1000 seeds', () => {
+  const seen = new Set<string>()
+  const firstCounts = [0, 0, 0, 0]
+  for (let i = 0; i < 1000; i++) {
     const perm = shuffleOrder(`seed-${i}`)
     assert.deepEqual([...perm].sort(), [0, 1, 2, 3])
     assert.notDeepEqual(perm, [0, 1, 2, 3])
+    seen.add(perm.join(','))
+    firstCounts[perm[0]!]! += 1
+  }
+  assert.equal(seen.size, 23)
+  assert.ok(seen.has('3,2,1,0'))
+  for (const count of firstCounts) {
+    assert.ok(count >= 180 && count <= 320, `unexpected first-card distribution: ${firstCounts.join(', ')}`)
   }
 })
 
@@ -163,11 +172,33 @@ test('orderRevealTimes schedules monotonically increasing beats and lightAt befo
 
 test('orderFactTie refuses equal numeric facts and accepts distinct values or different units', () => {
   assert.deepEqual(numericFactKey('about 1450'), { value: 1450, unit: '' })
+  assert.deepEqual(numericFactKey('around 1450'), { value: 1450, unit: '' })
+  assert.deepEqual(numericFactKey('$5 million'), { value: 5_000_000, unit: '$' })
+  assert.deepEqual(numericFactKey('$5,000,000'), { value: 5_000_000, unit: '$' })
+  assert.deepEqual(numericFactKey('£5 million'), { value: 5_000_000, unit: '£' })
   assert.deepEqual(numericFactKey('500 BC'), { value: -500, unit: '' })
   assert.deepEqual(numericFactKey('1.5 million'), { value: 1_500_000, unit: '' })
   assert.deepEqual(numericFactKey('51.5° N'), { value: 51.5, unit: '° n' })
   assert.deepEqual(numericFactKey('50%'), { value: 50, unit: '%' })
   assert.deepEqual(numericFactKey('100 cents'), { value: 100, unit: 'cents' })
+  assert.ok(orderFactTie([
+    { text: 'A', fact: '$5 million' },
+    { text: 'B', fact: '$5,000,000' },
+    { text: 'C', fact: '$8 million' },
+    { text: 'D', fact: '$12 million' },
+  ]))
+  assert.ok(orderFactTie([
+    { text: 'A', fact: '1450' },
+    { text: 'B', fact: 'around 1450' },
+    { text: 'C', fact: '1503' },
+    { text: 'D', fact: '1600' },
+  ]))
+  assert.equal(orderFactTie([
+    { text: 'A', fact: '$5 million' },
+    { text: 'B', fact: '£5 million' },
+    { text: 'C', fact: '€5 million' },
+    { text: 'D', fact: '5 million' },
+  ]), null)
   assert.ok(orderFactTie([
     { text: 'A', fact: '51.5° N' },
     { text: 'B', fact: 'about 51.50° N' },

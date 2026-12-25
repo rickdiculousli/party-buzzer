@@ -98,7 +98,7 @@ export function shuffleOrder(seed: string): [number, number, number, number] {
   let s = hashSeed(seed) || 1
   const next = () => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0
-    return s
+    return s >>> 16
   }
   for (let i = perm.length - 1; i > 0; i--) {
     const j = next() % (i + 1)
@@ -235,15 +235,18 @@ const SCALE: Record<string, number> = {
 
 export function numericFactKey(fact: string): { value: number; unit: string } | null {
   const cleaned = fact.trim().replace(/−/g, '-')
-  const match = cleaned.match(/^(?:about\s+|approx\.?\s+|c\.\s*|circa\s+|~\s*)?(-?\d[\d,]*(?:\.\d+)?)(?:\s*(thousand|million|billion|bc|bce|ad|ce)\b)?(?:\s*([^\d\s][^\d]*))?$/i)
+  const match = cleaned.match(/^(?:(?:about|around|approx\.?|circa)\s+|(?:c\.|~)\s*)?(-)?([$£€¥])?\s*(-?\d[\d,]*(?:\.\d+)?)(?:\s*(thousand|million|billion|bc|bce|ad|ce)\b)?(?:\s*([^\d\s][^\d]*))?$/i)
   if (!match) return null
-  const raw = Number(match[1]!.replace(/,/g, ''))
+  if (match[1] && match[3]!.startsWith('-')) return null
+  const raw = Number(`${match[1] ?? ''}${match[3]!.replace(/,/g, '')}`)
   if (!Number.isFinite(raw)) return null
-  const mod = match[2]?.toLowerCase() ?? ''
+  const mod = match[4]?.toLowerCase() ?? ''
   let value = raw
   if (mod === 'bc' || mod === 'bce') value = -Math.abs(raw)
   else if (mod in SCALE) value = raw * SCALE[mod]!
-  const unit = (match[3] ?? '').trim().toLowerCase().replace(/\.$/, '')
+  const currency = match[2] ?? ''
+  const tail = (match[5] ?? '').trim().toLowerCase().replace(/\.$/, '')
+  const unit = currency ? (tail ? `${currency} ${tail}` : currency) : tail
   return { value, unit }
 }
 

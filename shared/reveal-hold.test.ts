@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { holdStep } from './reveal-hold.ts'
+import { holdStep, nextRevealBehind, type RevealBehind } from './reveal-hold.ts'
 import { revealTimes } from './wall.ts'
 import type { Round } from './protocol.ts'
 
@@ -46,4 +46,40 @@ test('a surface that joins between the light and the end is lit until the end, a
 test('a closest reveal goes from dark to done with no lit frame between', () => {
   assert.equal(closest.lightAt, closest.doneAt)
   assert.ok(!steps(closest, 0, 0, closest.doneAt + 100).includes('lit'))
+})
+
+test('nextRevealBehind keeps animation offset across pause and resume when settledAt shifts', () => {
+  let b: RevealBehind = { ms: 0, paused: false }
+  b = nextRevealBehind(b, 'q1', 10_000, 10_020, false, false)
+  assert.equal(b.ms, 20)
+
+  b = nextRevealBehind(b, 'q1', 10_000, 11_000, true, false)
+  assert.equal(b.ms, 20)
+  assert.equal(b.paused, true)
+
+  b = nextRevealBehind(b, 'q1', 15_000, 16_000, false, false)
+  assert.equal(b.at, 15_000)
+  assert.equal(b.ms, 20)
+  assert.equal(b.paused, false)
+
+  b = nextRevealBehind(b, 'q1', 15_000, 16_500, true, false)
+  b = nextRevealBehind(b, 'q1', 19_000, 20_500, false, false)
+  assert.equal(b.at, 19_000)
+  assert.equal(b.ms, 20)
+})
+
+test('nextRevealBehind catches up when mounting while paused, and resets on undo or next question', () => {
+  let b: RevealBehind = { ms: 0, paused: false }
+  b = nextRevealBehind(b, 'q1', 10_000, 11_000, true, false)
+  assert.equal(b.ms, 1000)
+  b = nextRevealBehind(b, 'q1', 15_000, 16_000, false, false)
+  assert.equal(b.ms, 1000)
+
+  b = nextRevealBehind(b, 'q1', undefined, 17_000, false, false)
+  assert.equal(b.ms, 0)
+  b = nextRevealBehind(b, 'q1', 18_000, 18_050, false, false)
+  assert.equal(b.ms, 50)
+
+  b = nextRevealBehind(b, 'q2', 20_000, 20_400, false, false)
+  assert.equal(b.ms, 400)
 })
