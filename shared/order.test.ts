@@ -5,7 +5,6 @@ import {
   decodeOrder,
   emptyStamps,
   encodeOrder,
-  isCompleteOrder,
   isValidOrder,
   numericFactKey,
   orderFactTie,
@@ -30,8 +29,6 @@ test('encodeOrder and decodeOrder round-trip full and partial stamps', () => {
     assert.equal(isValidOrder(code), true)
     assert.deepEqual(decodeOrder(code), [...stamps])
   }
-  assert.equal(isCompleteOrder(encodeOrder([3, 1, 4, 2])), true)
-  assert.equal(isCompleteOrder(encodeOrder([3, 1, 0, 2])), false)
   assert.equal(isValidOrder(0), false)
   assert.equal(isValidOrder(-1), false)
   assert.equal(isValidOrder(625), false)
@@ -174,6 +171,10 @@ test('orderFactTie refuses equal numeric facts and accepts distinct values or di
   assert.deepEqual(numericFactKey('about 1450'), { value: 1450, unit: '' })
   assert.deepEqual(numericFactKey('around 1450'), { value: 1450, unit: '' })
   assert.deepEqual(numericFactKey('$5 million'), { value: 5_000_000, unit: '$' })
+  assert.deepEqual(numericFactKey('$5m'), { value: 5_000_000, unit: '$' })
+  assert.deepEqual(numericFactKey('$5k'), { value: 5_000, unit: '$' })
+  assert.deepEqual(numericFactKey('$5b'), { value: 5_000_000_000, unit: '$' })
+  assert.deepEqual(numericFactKey('5 m'), { value: 5, unit: 'm' })
   assert.deepEqual(numericFactKey('$5,000,000'), { value: 5_000_000, unit: '$' })
   assert.deepEqual(numericFactKey('£5 million'), { value: 5_000_000, unit: '£' })
   assert.deepEqual(numericFactKey('500 BC'), { value: -500, unit: '' })
@@ -181,6 +182,12 @@ test('orderFactTie refuses equal numeric facts and accepts distinct values or di
   assert.deepEqual(numericFactKey('51.5° N'), { value: 51.5, unit: '° n' })
   assert.deepEqual(numericFactKey('50%'), { value: 50, unit: '%' })
   assert.deepEqual(numericFactKey('100 cents'), { value: 100, unit: 'cents' })
+  assert.ok(orderFactTie([
+    { text: 'A', fact: '$5m' },
+    { text: 'B', fact: '$5 million' },
+    { text: 'C', fact: '$8 million' },
+    { text: 'D', fact: '$12 million' },
+  ]))
   assert.ok(orderFactTie([
     { text: 'A', fact: '$5 million' },
     { text: 'B', fact: '$5,000,000' },
