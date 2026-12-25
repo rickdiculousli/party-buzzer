@@ -9,7 +9,8 @@ import { advanceSetlist, applySetup, enterBlock, introduceBlock, sanitizeBlocks 
 import { refuses } from '../shared/legality.ts'
 import { persistedSnapshot } from './snapshot.ts'
 import { stakesOf } from './minigames/registry.ts'
-import { bump, closestAwards, closestOff, leaderValue, resumeReveal, scoreKey } from '../shared/scoring.ts'
+import { ANSWERS, everyoneAnswers } from '../shared/answers.ts'
+import { bump, leaderValue, resumeReveal, scoreKey } from '../shared/scoring.ts'
 import { arrivalBlocksPlay, endLobby } from '../shared/arrival.ts'
 import { HUE_ORDER, nextHue } from '../shared/hues.ts'
 
@@ -113,11 +114,12 @@ function clearQuestion(round: State['round']): void {
   delete round.choiceCount
   delete round.choices
   delete round.closesAt
-  delete round.picks
-  delete round.correct
+  delete round.window
+  delete round.unit
+  delete round.plain
+  delete round.answers
+  delete round.climb
   delete round.settledAt
-  delete round.guessing
-  delete round.guesses
   delete round.truth
   delete round.paid
   delete round.nearest
@@ -288,28 +290,12 @@ function mutateHostAction(state: State, action: HostAction): void {
       round.value = action.value
       return
 
-    case 'settleChoice': {
-      const paid: Record<string, number> = {}
-      for (const [playerId, pick] of Object.entries(round.picks ?? {})) {
-        if (pick !== action.correct) continue
-        bump(state, scoreKey(state, playerId), round.value)
-        paid[playerId] = round.value
-      }
-      round.paid = paid
-      round.correct = action.correct
-      round.settledAt = Date.now()
-      round.phase = 'IDLE'
-      return
-    }
-
-    case 'settleClosest': {
-      const paid = closestAwards(round.guesses ?? {}, action.truth, round.value)
+    case 'settleAnswers': {
+      if (!everyoneAnswers(round.kind)) return
+      const rule = ANSWERS[round.kind]
+      const paid = rule.pays(round, action.truth)
       for (const [playerId, points] of Object.entries(paid)) bump(state, scoreKey(state, playerId), points)
-      round.truth = action.truth
-      round.paid = paid
-      const offs = Object.values(round.guesses ?? {}).map((g) => closestOff(g, action.truth))
-      if (offs.length) round.nearest = Math.min(...offs)
-      round.guessed = offs.length
+      Object.assign(round, { truth: action.truth, paid, ...rule.facts?.(round, action.truth) })
       round.settledAt = Date.now()
       round.phase = 'IDLE'
       return
@@ -345,6 +331,7 @@ function mutateHostAction(state: State, action: HostAction): void {
     case 'kick':
       state.players = state.players.filter((p) => p.id !== action.playerId)
       delete state.scores[action.playerId]
+      for (const record of [state.round.answers, state.round.climb?.ledges]) delete record?.[action.playerId]
       if (state.arrival?.kind === 'lobby') {
         state.arrival.testedPlayerIds = state.arrival.testedPlayerIds.filter((id) => id !== action.playerId)
       }

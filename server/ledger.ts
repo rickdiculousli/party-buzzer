@@ -1,7 +1,8 @@
 import type {
   HostAction, MinigameId, MinigameResult, NightFact, PlayerId, ScoreKey, State,
 } from '../shared/protocol.ts'
-import { closestOff, scoreKey } from '../shared/scoring.ts'
+import { ANSWERS, everyoneAnswers } from '../shared/answers.ts'
+import { scoreKey } from '../shared/scoring.ts'
 
 export type LedgerBefore = Pick<State, 'round' | 'setlist' | 'teams' | 'grouping' | 'scores' | 'night'> & {
   players: Pick<State['players'][number], 'id' | 'name' | 'teamId'>[]
@@ -48,22 +49,12 @@ export function nightFacts(before: LedgerBefore, after: State, cause: Cause, now
           source: 'buzz',
         })
       }
-    } else if (action.a === 'settleChoice') {
-      for (const [playerId, pick] of Object.entries(round.picks ?? {})) {
-        if (pick !== action.correct) continue
-        facts.push({
-          kind: 'verdict', at: now, questionId, block,
-          playerId, key: scoreKey(after, playerId), name: name(playerId),
-          points: round.value, hit: true, source: 'choice',
-        })
-      }
-    } else if (action.a === 'settleClosest') {
+    } else if (action.a === 'settleAnswers' && everyoneAnswers(round.kind)) {
       for (const [playerId, points] of Object.entries(after.round.paid ?? {})) {
-        const guess = round.guesses?.[playerId]
         facts.push({
           kind: 'verdict', at: now, questionId, block,
           playerId, key: scoreKey(after, playerId), name: name(playerId),
-          points, hit: guess !== undefined && closestOff(guess, action.truth) === after.round.nearest, source: 'closest',
+          points, hit: ANSWERS[round.kind].hit(after.round, playerId), source: round.kind,
         })
       }
     }
@@ -89,7 +80,7 @@ export function nightFacts(before: LedgerBefore, after: State, cause: Cause, now
     last.order.some((o, i) => o.key !== order[i]!.key) || heldOutright(last.order) !== heldOutright(order)
   if (order.length > 0 && changed) {
     const play = 'results' in cause ||
-      ('action' in cause && (cause.action.a === 'correct' || cause.action.a === 'wrong' || cause.action.a === 'settleChoice' || cause.action.a === 'settleClosest'))
+      ('action' in cause && (cause.action.a === 'correct' || cause.action.a === 'wrong' || cause.action.a === 'settleAnswers'))
     facts.push({
       kind: 'standings', at: now, order,
       ...(!play ? {} : 'results' in cause ? { matchId: cause.matchId } : round.questionId ? { questionId: round.questionId } : {}),

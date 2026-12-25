@@ -11,7 +11,10 @@ import { isPenalty, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type Award, type QuizRe
 import { scoreKey } from '../shared/scoring.ts'
 import { MINIGAMES } from './minigames.tsx'
 import { Handover } from './Handover.tsx'
+import { answerAct, everyoneAnswers } from '../shared/answers.ts'
 import { LETTERS, pickGuarded } from '../shared/choice.ts'
+import { atSummit } from '../shared/landslide.ts'
+import { ClimbPad } from './ClimbPad.tsx'
 import { GuessPad } from './GuessPad.tsx'
 import { usePauseVeil, useReboundHold, useRevealHold } from './useReveal.ts'
 import { ArrivalPhone } from './ArrivalPhone.tsx'
@@ -167,7 +170,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
 
   const opening = useOpen(round, clock, () => {
     if (preview || !ready || paused) return
-    if (barred || frozen || spectator || round?.kind === 'choice' || round?.kind === 'closest') return
+    if (barred || frozen || spectator || everyoneAnswers(round?.kind)) return
     haptic('open')
     play('phone-open')
   }, !preview && !paused)
@@ -383,8 +386,9 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     </>
   }
 
-  const choice = round?.kind === 'choice' || round?.kind === 'closest'
-  const myPick = playerId ? round?.picks?.[playerId] : undefined
+  const choice = everyoneAnswers(round?.kind)
+  const myAnswer = playerId ? round?.answers?.[playerId] : undefined
+  const answer = (value: number | null, draft?: true) => send(answerAct(round, value, draft))
   const [picked, setPicked] = useState<{ q: string; index: number } | null>(null)
   const choiceOpened = useRef<{ q: string; at: number }>({ q: '', at: -Infinity })
   const selected = preview?.selected !== undefined
@@ -403,7 +407,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     }
     setPicked({ q: round?.questionId ?? '', index: i })
     haptic('pick')
-    send({ t: 'act', act: 'draftPick', data: i })
+    answer(i, true)
   }
   const lockPick = () => {
     if (preview || paused) return
@@ -415,12 +419,11 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     }
     haptic('pick')
     play('phone-press')
-    send({ t: 'act', act: 'pick', data: selected })
+    answer(selected)
   }
-  const myGuess = playerId ? round?.guesses?.[playerId] : undefined
   const guess = (n: number) => {
     if (preview || paused) return
-    send({ t: 'act', act: 'guess', data: n })
+    answer(n)
     haptic('pick')
     play('phone-press')
   }
@@ -464,7 +467,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     : ('idle:welcome' as const)
   const moment = heldMoment(reached, holding)
   const missHeld = useReboundHold(state, true, !preview && !paused) && !pressed
-  const guessingClosed = !!holding || round?.truth !== undefined || (!!round?.guessing && clock() >= round.guessing.closesAt)
+  const guessingClosed = !!holding || round?.truth !== undefined || (round?.window !== undefined && round.closesAt !== undefined && clock() >= round.closesAt)
   const place = shownState && key ? finalePlace(shownState, key) : undefined
   const finale = useFinale(state, clock, !preview && !paused).step
   const beat = state ? scoresOf(state) : null
@@ -492,12 +495,11 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     next: round?.value,
     nextKind: round?.nextKind,
     last: !!state && lastUp(state),
-    pick: myPick,
+    answer: myAnswer,
+    summit: !!playerId && atSummit(round?.climb, playerId),
     choices: round?.choices,
-    correct: round?.correct,
-    guess: myGuess,
-    unit: round?.guessing?.unit,
-    plain: !!round?.guessing?.plain,
+    unit: round?.unit,
+    plain: !!round?.plain,
     closed: guessingClosed,
     truth: round?.truth,
     paid: playerId ? round?.paid?.[playerId] : undefined,
@@ -516,11 +518,12 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
 
   const dial = !!shownState && moment !== 'block:scores'
   const ranked = dial && !dialHeld && !!key && standings(shownState).some((r) => r.key === key)
-  const question = round?.fragments?.join(' ') || state?.typed
+  const climbing = moment === 'landslide:climbing' && !!round?.climb && !!playerId && !frozen && !spectator
+  const question = climbing ? undefined : round?.fragments?.join(' ') || state?.typed
   const can = open && !barred && !pressed && !frozen && !spectator && !choice
   const dead = round?.buzzable?.length === 0
   const racing = armed && !barred && !frozen && !spectator && !choice
-  const pickingChoice = moment === 'choice:picking' && myPick === undefined && !holding && !frozen && !spectator
+  const pickingChoice = moment === 'choice:picking' && myAnswer === undefined && !holding && !frozen && !spectator
   if (pickingChoice && choiceOpened.current.q !== (round?.questionId ?? '')) {
     choiceOpened.current = { q: round?.questionId ?? '', at: performance.now() }
   }
@@ -578,7 +581,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
       ) : (
         <>
         {round?.image && <img class="player__image" data-review-id="phone:image" src={round.image} alt="" />}
-        {(state?.mirrorFragments || question) && (
+        {!climbing && (state?.mirrorFragments || question) && (
           <p class="player__question" data-review-id="phone:question"><span>{question}</span></p>
         )}
 
@@ -587,8 +590,8 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
         {moment === 'choice:picking' && (round?.closesAt !== undefined && !holding
           ? <PickCountdown until={round.closesAt} now={clock} frozen={!!preview || paused} />
           : <p class="player__countdown is-stowed" aria-hidden="true">0</p>)}
-        {moment === 'closest:guessing' && round?.guessing && (
-          <PickCountdown until={round.guessing.closesAt} now={clock} frozen={!!preview || paused} />
+        {moment === 'closest:guessing' && round?.closesAt !== undefined && (
+          <PickCountdown until={round.closesAt} now={clock} frozen={!!preview || paused} />
         )}
 
         {pickingChoice ? (
@@ -615,8 +618,10 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
               {selected === null ? 'Tap an option' : `Lock in ${LETTERS[selected]}`}
             </button>
           </div>
-        ) : moment === 'closest:guessing' && myGuess === undefined && !guessingClosed && !frozen && !spectator ? (
-          <GuessPad key={round?.questionId} unit={round?.guessing?.unit} plain={!!round?.guessing?.plain} onGuess={guess} />
+        ) : moment === 'closest:guessing' && myAnswer === undefined && !guessingClosed && !frozen && !spectator ? (
+          <GuessPad key={round?.questionId} unit={round?.unit} plain={!!round?.plain} onDraft={(n) => !preview && answer(n, true)} onGuess={guess} />
+        ) : climbing ? (
+          <ClimbPad key={round!.questionId} round={round!} playerId={playerId!} now={clock} onSide={(side) => { if (!preview && !paused) answer(side) }} />
         ) : nominating ? (
           <Nominate state={state} playerId={playerId} send={send} />
         ) : talk && !paused ? (

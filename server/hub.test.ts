@@ -7,6 +7,7 @@ import { MinigameRuntime } from './minigames/runtime.ts'
 import { ARM_DELAY_MS, COLLECT_MS, type Role, type ServerMsg, type State } from '../shared/protocol.ts'
 import { momentOf, wallOf, type Local } from '../shared/wall.ts'
 import { arrivalPresentation, introductionFor } from '../shared/arrival.ts'
+import { answerAct } from '../shared/answers.ts'
 
 function rig() {
   const state = newState()
@@ -462,58 +463,78 @@ function pickRig() {
 
 test('a pick is taken once, only while picking is open, and a buzz is refused', () => {
   const { state, hub, host, ada, bo } = pickRig()
-  hub.handle(ada, { t: 'act', act: 'pick', data: 0 })
-  assert.equal(state.round.picks, undefined, 'no pick before the choices are up')
-  hub.handle(host, { t: 'act', act: 'choices', data: ['Mars', 'Saturn'] })
-  hub.handle(ada, { t: 'act', act: 'pick', data: 1 })
-  hub.handle(ada, { t: 'act', act: 'pick', data: 0 })
-  hub.handle(bo, { t: 'act', act: 'pick', data: 7 })
-  assert.deepEqual(state.round.picks, { ada: 1 }, 'locked in; out of range ignored')
+  hub.handle(ada, answerAct(state.round, 0))
+  assert.equal(state.round.answers, undefined, 'no pick before the choices are up')
+  hub.handle(host, { t: 'act', act: 'openAnswers', data: { window: 0, choices: ['Mars', 'Saturn'] } })
+  hub.handle(ada, answerAct(state.round, 1))
+  hub.handle(ada, answerAct(state.round, 0))
+  hub.handle(bo, answerAct(state.round, 7))
+  assert.deepEqual(state.round.answers, { ada: 1 }, 'locked in; out of range ignored')
   buzz(hub, bo)
   assert.equal(state.round.phase, 'ARMED', 'nobody buzzes a choice question')
   hub.handle(host, { t: 'act', act: 'closesAt', data: Date.now() - 1 })
-  hub.handle(bo, { t: 'act', act: 'pick', data: 0 })
-  assert.deepEqual(state.round.picks, { ada: 1 }, 'late pick ignored')
+  hub.handle(bo, answerAct(state.round, 0))
+  assert.deepEqual(state.round.answers, { ada: 1 }, 'late pick ignored')
 })
 
 test('a phone sees only its own pick, and the text of a choice question without the mirror', () => {
   const { state, hub, host, ada, bo } = pickRig()
   hub.handle(host, { t: 'act', act: 'fragment', data: 'Which planet?' })
-  hub.handle(host, { t: 'act', act: 'choices', data: ['Mars', 'Saturn'] })
-  hub.handle(ada, { t: 'act', act: 'pick', data: 1 })
-  hub.handle(bo, { t: 'act', act: 'pick', data: 0 })
+  hub.handle(host, { t: 'act', act: 'openAnswers', data: { window: 0, choices: ['Mars', 'Saturn'] } })
+  hub.handle(ada, answerAct(state.round, 1))
+  hub.handle(bo, answerAct(state.round, 0))
   assert.equal(state.mirrorFragments, false)
   const view = hub.viewFor(ada)
-  assert.deepEqual(view.round.picks, { ada: 1 })
+  assert.deepEqual(view.round.answers, { ada: 1 })
   assert.deepEqual(view.round.fragments, ['Which planet?'])
   assert.deepEqual(view.round.choices, ['Mars', 'Saturn'])
-  assert.deepEqual(hub.viewFor(host).round.picks, { ada: 1, bo: 0 })
+  assert.deepEqual(hub.viewFor(host).round.answers, { ada: 1, bo: 0 })
 })
 
 test('a phone may not publish choices', () => {
   const { state, hub, ada } = pickRig()
-  hub.handle(ada, { t: 'act', act: 'choices', data: ['x', 'y'] })
+  hub.handle(ada, { t: 'act', act: 'openAnswers', data: { window: 0, choices: ['x', 'y'] } })
   assert.equal(state.round.choices, undefined)
 })
 
-test('draftPick holds a highlighted option without locking it, updates on change, and auto-commits on close', () => {
+test('a draft holds a highlighted option without locking it, updates on change, and auto-commits on close', () => {
   const { state, hub, host, ada, bo } = pickRig()
-  hub.handle(host, { t: 'act', act: 'choices', data: ['Mars', 'Saturn', 'Venus'] })
-  hub.handle(ada, { t: 'act', act: 'draftPick', data: 0 })
-  hub.handle(ada, { t: 'act', act: 'draftPick', data: 1 })
-  hub.handle(bo, { t: 'act', act: 'draftPick', data: 2 })
-  assert.equal(state.round.picks, undefined, 'drafts do not publish or lock early')
-  hub.handle(bo, { t: 'act', act: 'pick', data: 0 })
-  assert.deepEqual(state.round.picks, { bo: 0 }, 'explicit lock overrides draft')
+  hub.handle(host, { t: 'act', act: 'openAnswers', data: { window: 0, choices: ['Mars', 'Saturn', 'Venus'] } })
+  hub.handle(ada, answerAct(state.round, 0, true))
+  hub.handle(ada, answerAct(state.round, 1, true))
+  hub.handle(bo, answerAct(state.round, 2, true))
+  assert.equal(state.round.answers, undefined, 'drafts do not publish or lock early')
+  hub.handle(bo, answerAct(state.round, 0))
+  assert.deepEqual(state.round.answers, { bo: 0 }, 'explicit lock overrides draft')
   hub.handle(host, { t: 'act', act: 'closesAt', data: Date.now() - 1 })
-  hub.handle(ada, { t: 'act', act: 'draftPick', data: 2 })
-  assert.equal(hub.dispatch({ a: 'settleChoice', correct: 99 }).status, 'refused')
-  assert.deepEqual(state.round.picks, { bo: 0 }, 'refused settleChoice leaves drafts untouched')
-  assert.equal(hub.commitDraftPicks(), true)
-  assert.deepEqual(state.round.picks, { bo: 0, ada: 1 }, 'pre-close draft commits; post-close draft is ignored')
+  hub.handle(ada, answerAct(state.round, 2, true))
+  assert.equal(hub.dispatch({ a: 'settleAnswers', truth: 99 }).status, 'refused')
+  assert.deepEqual(state.round.answers, { bo: 0 }, 'refused settleAnswers leaves drafts untouched')
+  hub.commitDrafts()
+  assert.deepEqual(state.round.answers, { bo: 0, ada: 1 }, 'pre-close draft commits; post-close draft is ignored')
   hub.dispatch({ a: 'arm', kind: 'choice', choiceCount: 2 })
-  hub.handle(host, { t: 'act', act: 'choices', data: ['A', 'B'] })
-  assert.equal(hub.commitDraftPicks(), false, 'drafts never leak to a new question')
+  hub.handle(host, { t: 'act', act: 'openAnswers', data: { window: 0, choices: ['A', 'B'] } })
+  hub.handle(ada, answerAct(state.round, 1, true))
+  hub.dispatch({ a: 'arm', kind: 'choice', choiceCount: 2 })
+  hub.handle(host, { t: 'act', act: 'openAnswers', data: { window: 0, choices: ['A', 'B'] } })
+  hub.commitDrafts()
+  assert.equal(state.round.answers, undefined, 'drafts never leak to a new question')
+})
+
+test('an answer meant for an earlier question or window is refused', () => {
+  const { state, hub, host, ada } = pickRig()
+  const open = (window: number) => hub.handle(host, { t: 'act', act: 'openAnswers', data: { window, choices: ['Mars', 'Saturn'] } })
+  open(0)
+  const first = { ...state.round }
+  open(1)
+  hub.handle(ada, answerAct(first, 1))
+  assert.equal(state.round.answers, undefined, 'earlier window')
+  hub.dispatch({ a: 'arm', kind: 'choice', choiceCount: 2 })
+  open(1)
+  hub.handle(ada, answerAct({ ...first, window: 1 }, 1))
+  assert.equal(state.round.answers, undefined, 'earlier question')
+  hub.handle(ada, answerAct(state.round, 1))
+  assert.deepEqual(state.round.answers, { ada: 1 })
 })
 
 test('viewFor exposes nextKind on idle rounds from the reader’s upcoming question', () => {
@@ -555,40 +576,40 @@ function guessRig() {
 
 test('a guess is a number, taken once, only while guessing is open, and a buzz is refused', () => {
   const { state, hub, host, ada, bo } = guessRig()
-  hub.handle(ada, { t: 'act', act: 'guess', data: 1700 })
-  assert.equal(state.round.guesses, undefined, 'no guess before guessing opens')
-  hub.handle(host, { t: 'act', act: 'guessing', data: { unit: 'steps', closesAt: Date.now() + 60_000 } })
-  for (const junk of ['1700', null, Number.NaN, Infinity, { n: 1 }]) hub.handle(bo, { t: 'act', act: 'guess', data: junk })
-  assert.equal(state.round.guesses, undefined, 'a guess that is not a number is refused')
-  hub.handle(ada, { t: 'act', act: 'guess', data: 1700 })
-  hub.handle(ada, { t: 'act', act: 'guess', data: 1665 })
-  assert.deepEqual(state.round.guesses, { ada: 1700 }, 'locked in')
+  hub.handle(ada, answerAct(state.round, 1700))
+  assert.equal(state.round.answers, undefined, 'no guess before guessing opens')
+  hub.handle(host, { t: 'act', act: 'openAnswers', data: { window: 0, unit: 'steps', closesAt: Date.now() + 60_000 } })
+  for (const junk of ['1700', null, Number.NaN, Infinity, { n: 1 }]) hub.handle(bo, answerAct(state.round, junk as number))
+  assert.equal(state.round.answers, undefined, 'a guess that is not a number is refused')
+  hub.handle(ada, answerAct(state.round, 1700))
+  hub.handle(ada, answerAct(state.round, 1665))
+  assert.deepEqual(state.round.answers, { ada: 1700 }, 'locked in')
   buzz(hub, bo)
   assert.equal(state.round.phase, 'ARMED', 'nobody buzzes a closest question')
-  hub.handle(host, { t: 'act', act: 'guessing', data: { closesAt: Date.now() - 1 } })
-  hub.handle(bo, { t: 'act', act: 'guess', data: 1200 })
-  assert.deepEqual(state.round.guesses, { ada: 1700 }, 'late guess ignored')
+  hub.handle(host, { t: 'act', act: 'openAnswers', data: { window: 0, closesAt: Date.now() - 1 } })
+  hub.handle(bo, answerAct(state.round, 1200))
+  assert.deepEqual(state.round.answers, { ada: 1700 }, 'late guess ignored')
 })
 
 test('a phone sees only its own guess, and the result once it is up', () => {
   const { state, hub, host, ada, bo } = guessRig()
-  hub.handle(host, { t: 'act', act: 'guessing', data: { closesAt: Date.now() + 60_000 } })
-  hub.handle(ada, { t: 'act', act: 'guess', data: 1700 })
-  hub.handle(bo, { t: 'act', act: 'guess', data: 1200 })
-  assert.deepEqual(hub.viewFor(ada).round.guesses, { ada: 1700 })
-  assert.deepEqual(hub.viewFor(host).round.guesses, { ada: 1700, bo: 1200 })
+  hub.handle(host, { t: 'act', act: 'openAnswers', data: { window: 0, closesAt: Date.now() + 60_000 } })
+  hub.handle(ada, answerAct(state.round, 1700))
+  hub.handle(bo, answerAct(state.round, 1200))
+  assert.deepEqual(hub.viewFor(ada).round.answers, { ada: 1700 })
+  assert.deepEqual(hub.viewFor(host).round.answers, { ada: 1700, bo: 1200 })
   state.round.value = 200
-  hub.dispatch({ a: 'settleClosest', truth: 1665 })
+  hub.dispatch({ a: 'settleAnswers', truth: 1665 })
   assert.deepEqual(hub.viewFor(bo).round.paid, { ada: 200 }, 'the result is on the wall for everyone')
-  assert.deepEqual(hub.viewFor(bo).round.guesses, { bo: 1200 })
+  assert.deepEqual(hub.viewFor(bo).round.answers, { bo: 1200 })
   assert.equal(hub.viewFor(bo).round.truth, 1665, 'the answer is public once it is up')
   assert.equal(state.scores.ada, 200)
 })
 
 test('a phone may not open guessing', () => {
   const { state, hub, ada } = guessRig()
-  hub.handle(ada, { t: 'act', act: 'guessing', data: { closesAt: Date.now() + 60_000 } })
-  assert.equal(state.round.guessing, undefined)
+  hub.handle(ada, { t: 'act', act: 'openAnswers', data: { window: 0, closesAt: Date.now() + 60_000 } })
+  assert.equal(state.round.window, undefined)
 })
 
 test('closing the minigame a setlist block names moves to the next block in one undo step', () => {
@@ -723,7 +744,7 @@ test('a fresh setlist over a retained verdict or choice reveal shows only the in
       spoken: { name: 'Ada', transcript: 'old guess', hit: true },
       ...(leftover === 'verdict'
         ? { award: { name: 'Ada', points: 100 } }
-        : { kind: 'choice', choices: ['Old A', 'Old B'], correct: 0, picks: { [ada.playerId!]: 0 } }),
+        : { kind: 'choice', choices: ['Old A', 'Old B'], truth: 0, answers: { [ada.playerId!]: 0 } }),
     })
     hub.dispatch({ a: 'setSetlist', blocks: [{ game: 'quizbowl', options: {}, count: 2 }] })
 

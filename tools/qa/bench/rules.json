@@ -212,6 +212,8 @@
     "fanfare": {"role": "fanfare", "tier": "hero"},
     "time-up": {"role": "negative-sting", "tier": "event", "over": "bed-tension-1", "duckDb": -4},
     "podium": {"role": "positive-sting", "tier": "event"},
+    "rumble": {"role": "impact"},
+    "rockfall": {"role": "impact", "tier": "event"},
     "podium-2nd": {"role": "positive-sting", "tier": "event"},
     "join": {"role": "chime", "tier": "signal", "over": "bed-groove-0.5"},
     "open": {"role": "chime", "tier": "signal", "over": "bed-tension-0"},

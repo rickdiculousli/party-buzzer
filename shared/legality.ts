@@ -1,5 +1,6 @@
 import { isPenalty, ofExtensions } from './protocol.ts'
 import { arrivalBlocksPlay } from './arrival.ts'
+import { ANSWERS, everyoneAnswers } from './answers.ts'
 import type { HostAction, InkTeamName, MinigameId, MinigameLobby, PlayerId, State } from './protocol.ts'
 
 export type Refusal =
@@ -20,8 +21,7 @@ export type Refusal =
   | 'ink-cards'
   | 'too-few-players'
   | 'sketch-words'
-  | 'no-choice'
-  | 'no-guessing'
+  | 'no-answers'
   | 'not-open'
   | 'arrival-changed'
   | 'introduction-active'
@@ -89,18 +89,12 @@ export function refuses(s: State, a: HostAction): Refusal | null {
       return r.award && !isPenalty(r.award) ? 'already-scored' : null
 
     case 'timeUp':
-      return r.phase === 'ARMED' && r.kind !== 'choice' && r.kind !== 'closest' && r.order.length === 0 ? null : 'not-open'
+      return r.phase === 'ARMED' && !everyoneAnswers(r.kind) && r.order.length === 0 ? null : 'not-open'
 
-    case 'settleChoice':
-      return r.kind === 'choice' && r.choices && r.correct === undefined &&
-        Number.isInteger(a.correct) && a.correct >= 0 && a.correct < r.choices.length
+    case 'settleAnswers':
+      return everyoneAnswers(r.kind) && r.window !== undefined && r.truth === undefined && ANSWERS[r.kind].valid(r, a.truth)
         ? null
-        : 'no-choice'
-
-    case 'settleClosest':
-      return r.kind === 'closest' && r.guessing && r.truth === undefined && Number.isFinite(a.truth)
-        ? null
-        : 'no-guessing'
+        : 'no-answers'
 
     case 'rebound':
       return r.held ? null : 'nothing-held'
@@ -203,7 +197,6 @@ export function isMidGame(s: State): boolean {
     s.readingActive ||
     r.phase !== 'IDLE' ||
     !!r.held ||
-    !!r.guessing ||
     r.closesAt !== undefined
   )
 }

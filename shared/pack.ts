@@ -1,15 +1,18 @@
+import { LANDSLIDE, LANDSLIDE_INTRO } from './landslide.ts'
+
 export type Question = {
   value?: number
   fragments: string[]
   answer: string
   answers: string[]
   image?: string
-  kind?: 'shown' | 'choice' | 'closest' | 'reveal'
+  kind?: 'shown' | 'choice' | 'closest' | 'landslide' | 'reveal'
   truth?: number
   unit?: string
   plain?: true
   choices?: string[]
   correct?: number
+  statements?: { text: string; truth: boolean }[]
   script?: string
   reaction?: string
 }
@@ -23,7 +26,8 @@ export function parsePack(text: string): PackResult {
   let answer = ''
   let variants: string[] = []
   let image: string | undefined
-  let kind: 'shown' | 'closest' | 'reveal' | undefined
+  let kind: 'shown' | 'closest' | 'landslide' | 'reveal' | undefined
+  let statements: { text: string; truth: boolean }[] = []
   let unit: string | undefined
   let choices: string[] | undefined
   let kindError: string | undefined
@@ -32,9 +36,19 @@ export function parsePack(text: string): PackResult {
   let startLine = 0
 
   const flush = () => {
-    if (value === undefined && fragments.length === 0 && !answer && !image && !kind && !unit && !choices && !kindError && !script && !reaction) return
+    if (value === undefined && fragments.length === 0 && !answer && !image && !kind && !unit && !choices && !statements.length && !kindError && !script && !reaction) return
     if (kindError) {
       errors.push(kindError)
+    } else if (statements.length > 0 && kind !== 'landslide') {
+      errors.push(`line ${startLine}: T: and F: lines belong to a K: landslide question`)
+    } else if (kind === 'landslide') {
+      if (value !== undefined || fragments.length || answer || image || unit || choices || script || reaction) {
+        errors.push(`line ${startLine}: a landslide question has only T: and F: lines`)
+      } else if (statements.length < LANDSLIDE.summit || statements.length > LANDSLIDE.statements) {
+        errors.push(`line ${startLine}: a landslide question needs ${LANDSLIDE.summit} to ${LANDSLIDE.statements} T: and F: lines`)
+      } else {
+        questions.push({ fragments: [LANDSLIDE_INTRO], answer: `${statements.length} statements`, answers: [], kind, statements })
+      }
     } else if (fragments.length === 0 || !answer) {
       errors.push(`line ${startLine}: a question needs at least one fragment and an A: line`)
     } else if (unit !== undefined && kind !== 'closest') {
@@ -73,6 +87,7 @@ export function parsePack(text: string): PackResult {
     kind = undefined
     unit = undefined
     choices = undefined
+    statements = []
     kindError = undefined
     script = undefined
     reaction = undefined
@@ -102,9 +117,15 @@ export function parsePack(text: string): PackResult {
     }
     if (line.startsWith('K:')) {
       const k = line.slice(2).trim()
-      if (k === 'shown' || k === 'closest' || k === 'reveal') kind = k
-      else if (k !== 'read') kindError = `line ${n}: K: must be read, shown, closest or reveal; a C: line makes a choice question`
+      if (k === 'shown' || k === 'closest' || k === 'landslide' || k === 'reveal') kind = k
+      else if (k !== 'read') kindError = `line ${n}: K: must be read, shown, closest, landslide or reveal; a C: line makes a choice question`
       if (fragments.length === 0) startLine = n
+      return
+    }
+    if (/^[TF]:/.test(line)) {
+      const text = line.slice(2).trim()
+      if (text) statements.push({ text, truth: line[0] === 'T' })
+      if (fragments.length === 0 && statements.length === 1 && !kind) startLine = n
       return
     }
     if (line.startsWith('S:')) {

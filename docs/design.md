@@ -942,12 +942,14 @@ ear. The buzz-in slam sits at the top of the hero tier.
 | `award` | A right answer is scored: a thud onto a low C with a tick of air, then a glockenspiel rising G to C with a vibraphone blooming under it, over a low C | hero |
 | `penalty` | A wrong answer is scored: the same thud onto a low A, then distorted trombones stepping down E to A, each note buzzing against a trombone a semitone above it, a quiet C over the A | hero |
 | `fanfare` | The winner is named: a brass call up the C chord to C on top, the last chord hit and ringing down into its hall over a timpani note, a cymbal and a wash of air | hero |
-| `podium` | A finale step (3rd, then 2nd): two pickup notes on C, then a kick and a brass stab with F on top that falls from its strike | event |
+| `podium` | A finale step (3rd, then 2nd), or a climber reaching a landslide's summit: two pickup notes on C, then a kick and a brass stab with F on top that falls from its strike | event |
 | `time-up` | A countdown reaches zero: two marimba bars, C then A, over two low thumps falling E to A | event |
 | `join` | A player joins the room: one mallet note on C | signal |
 | `open` | The buzzers open: two quick mallet notes, C to G, the second left ringing | signal |
 | `tick-last` | Seconds 3, 2 and 1 of a countdown: the tick, a third higher, falling E to A, with weight | signal |
-| `stamp` | A mark lands on the timeline: a dry key click with a small thud under it, falling G to C | foley |
+| `rumble` | The mountain shakes before a landslide's rocks fall, and before the sweep: low noise swelling over the last three seconds | exempt |
+| `rockfall` | A landslide's rocks come down: one long rush of noise with separate thuds in it, left and right | event |
+| `stamp` | A mark lands on the timeline, or TRUE or FALSE on a landslide's statement: a dry key click with a small thud under it, falling G to C | foley |
 | `type` | The spoken line types a chunk | foley |
 | `tick` | Seconds 10 to 4 of a countdown: a wood tick | foley |
 | `climb` | A standings row overtakes another, on the sidebar or in the scores beat: a swish into the award's first bell and a mallet note on the E of its second strike | foley |
@@ -2841,6 +2843,28 @@ value large with its unit and **Lock in** beside it, then four columns of keys
 in three rows. Its verdict is **Nearest** (brass), **Exact**, **Second**
 (placed), or how far off it was.
 
+A **landslide** fills the wall with one painted scene (`LandslideScene`, a
+canvas), and its moments are `landslide:listening`, `landslide:climbing` and
+`landslide:reveal`. The mountain has a True face on the left and a False face
+on the right, and the climbers wear their players' colours. The scene says what
+is going on and words don't: the only text over it is the statement, its number
+and the 3, 2, 1, what the crack says, then who reached the summit. The statement never leaves for
+its answer. When the rocks have landed, an ink stamp (`.ink-stamp`, worn like
+Poker's) lands on it, green TRUE or red FALSE. Its box darkens the words behind it just enough for
+the stamp to read first, and they still show through. The word on that face
+lights brass. Nothing moves before the last three seconds;
+then the mountain shakes, with pebbles, on the board's one clock. The rocks rush down
+and brake over the bottom ledges, where they pile up. They reach a climber's
+ledge at the moment the climber is knocked off it, and the climber lands flat and
+bounces three times, each lower than the last. Once somebody is on the summit, the
+mountain cracks open under the snow and the crack reads “Two more questions”,
+then, deeper, “Last question”. It splits to the foot as the sweep takes both
+faces, everyone below the summit tumbling from ledge to ledge, and the standings
+hold until it has passed. The phone is
+two pads, True and False, under the climber's ledge and running total, with the
+same statement and the same stamp. Reduced motion keeps the count, the stamp and
+the ledges, and drops the rocks, the shake and the tumbling.
+
 A **picture reveal** keeps the ordinary buzz layout, with the picture above
 the question in the middle band, drawn as a mosaic (`.board__reveal`, a canvas
 inside the `.board__image` limits, its box the picture's from the first frame).
@@ -3872,7 +3896,7 @@ disagree, the code is what gets renamed.
 - **value / points / score** — `round.value` is what is at stake,
   `award.points` is what was awarded, `state.scores` is what has accumulated.
 - **pick / buzz** — a pick is a player's answer on a choice question
-  (`round.picks`); a buzz is a press for the floor. A choice question has no
+  (`round.answers`); a buzz is a press for the floor. A choice question has no
   buzz and no leader.
 - **order / standings** — `round.order` is the buzz order. The score ranking
   is the standings, never "the order".
@@ -3907,9 +3931,14 @@ disagree, the code is what gets renamed.
   a bus is where cues (sfx) or beds (music) sum; a duck is the music dipping
   under a hero or event cue. A sting is such a cue, in prose only.
 - **reveal** — a choice or closest question's reveal is its answer going up
-  (`choice:reveal`, `closest:reveal`); a picture reveal is the `K: reveal`
+  (`choice:reveal`, `closest:reveal`), and a landslide's is the sweep and who
+  is left on the summit (`landslide:reveal`); a picture reveal is the `K: reveal`
   question, whose clock is `round.reveal`. The picture is held, never paused
   or frozen: frozen is the item effect.
+- **ledge / summit / wave / sweep** — a landslide's words. A ledge is one step
+  of the climb, the summit is the sixth; the first wave is everyone who gets
+  there on the statement that first puts somebody up, the second everyone
+  after; the sweep takes whoever is left below.
 - **hold / sustain** — the hold is the beat a miss holds the wall before its
   rebound opens (`round.held`); sustain is an envelope segment. The envelope
   never holds and the verdict never sustains.
@@ -3958,7 +3987,7 @@ disagree, the code is what gets renamed.
   below; a bare "call" in Poker is the bet, so the table naming a winner is
   always "the winner's call".
 - **guess / drawer** — a guess is a typed answer in Sketch or Phantom Ink, or
-  a player's number on a closest question (`round.guesses`), never a pick or a
+  a player's number on a closest question (`round.answers`), never a pick or a
   buzz; the drawer is the player drawing this Sketch turn.
   A Sketch turn is not a round.
 - **plate / got-it rail / holdout** — a plate is one right Sketch guess on

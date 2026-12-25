@@ -4,15 +4,18 @@ import { loadPack } from './packs.ts'
 import { render as realRender, play as realPlay, prepare as realPrepare, type Clip, type Playback, type Prepared, type Speech } from './speech.ts'
 import type { Question } from '../shared/pack.ts'
 import type { DeskQuestion, State } from '../shared/protocol.ts'
+import { FALSE_SIDE, LANDSLIDE_MS, TRUE_SIDE } from '../shared/landslide.ts'
+import { optionsText } from '../shared/choice.ts'
+import { allAnswered, everyoneAnswers, type AnswerOpen } from '../shared/answers.ts'
 import type { ReaderSnapshot } from './undo.ts'
-import { allPicked, optionsText } from '../shared/choice.ts'
-import { allGuessed } from '../shared/closest.ts'
 import { KIND_LABEL, revealTimes } from '../shared/wall.ts'
 import type { Judge } from './judge.ts'
 import { Picker, type Pools, type Verdict } from './quips.ts'
 import { isPenalty } from '../shared/protocol.ts'
 import { arrivalBlocksPlay } from '../shared/arrival.ts'
 import { refuses } from '../shared/legality.ts'
+
+type Statements = NonNullable<Question['statements']>
 
 export type Aligner = (joined: Joined, clip: Clip) => Promise<Fold[]>
 
@@ -222,7 +225,7 @@ export class Reader {
   private textsFor(q: Question): string[] {
     const question = this.opts.align ? [this.spoken(q)] : q.fragments
     const reaction = this.opts.perform && q.reaction ? [q.reaction] : []
-    return [...question, ...(q.choices ? [optionsText(q.choices)] : []), ...reaction]
+    return [...question, ...(q.choices ? [optionsText(q.choices)] : []), ...(q.statements ?? []).map((s) => s.text), ...reaction]
   }
 
   private async ensure(name: string, sig?: AbortSignal): Promise<void> {
@@ -594,7 +597,7 @@ export class Reader {
         await this.until(() => !this.paused, undefined, session.signal)
         session.signal.throwIfAborted()
         if (this.hub.dispatch({ a: 'arm', ...(q.kind && { kind: q.kind }), ...(q.choices && { choiceCount: q.choices.length }) }).status !== 'applied') return
-        const preset = q.kind === 'choice' || q.kind === 'closest'
+        const preset = everyoneAnswers(q.kind)
         if (preset) this.showQuestion(q, joinFragments(q.fragments))
         else this.opts.judge?.prime(q.answers)
         await this.until((s) => s.round.phase === 'ARMED', undefined, session.signal)
@@ -611,9 +614,8 @@ export class Reader {
 
         await this.speakQuestion(q, questionId, stillMine, sig, preset)
 
-        if (q.kind === 'choice' || q.kind === 'closest') {
-          if (q.kind === 'choice') await this.runChoice(q, stillMine, sig)
-          else await this.runClosest(q, stillMine, sig)
+        if (preset) {
+          await (q.statements ? this.runLandslide(q.statements, stillMine, sig) : this.runAnswers(q, stillMine, sig))
           const dwell = this.dwellMs()
           const reveal = revealTimes(this.hub.state.round)?.doneAt ?? 0
           await this.until(() => !stillMine(), dwell === undefined ? undefined : dwell + reveal, session.signal)
@@ -769,58 +771,70 @@ export class Reader {
     }
   }
 
-  private async runChoice(q: Question, stillMine: () => boolean, sig: AbortSignal): Promise<void> {
-    const choices = q.choices!
+  private async runAnswers(q: Question, stillMine: () => boolean, sig: AbortSignal): Promise<void> {
+    const { choices, unit, plain } = q
+    const spoken = choices && this.speak(optionsText(choices), sig)
+    await this.answerWindow({ window: 0, choices, unit, plain }, this.hub.state.choiceSec * 1000, stillMine, sig, spoken)
+    await this.pausableDelay(LOCK_BEAT_MS, sig)
+    if (stillMine()) this.hub.dispatch({ a: 'settleAnswers', truth: (q.correct ?? q.truth)! })
+  }
+
+  private async runLandslide(statements: Statements, stillMine: () => boolean, sig: AbortSignal): Promise<void> {
+    let truth = TRUE_SIDE
+    for (const [i, statement] of statements.entries()) {
+      await this.until(() => !this.paused, undefined, sig)
+      const closed = new AbortController()
+      this.speak(statement.text, AbortSignal.any([sig, closed.signal])).catch(() => {})
+      await this.answerWindow(
+        { window: i, statement: { text: statement.text, no: i + 1, total: statements.length } },
+        LANDSLIDE_MS.look, stillMine, sig,
+      ).finally(() => closed.abort())
+      truth = statement.truth ? TRUE_SIDE : FALSE_SIDE
+      this.hub.send(this.conn, { t: 'act', act: 'rocks', data: truth })
+      const climb = this.hub.state.round.climb
+      if (!climb) return
+      await this.pausableDelay(LANDSLIDE_MS.rocks + LANDSLIDE_MS.rise, sig)
+      if (climb.left === 0) break
+    }
+    if (stillMine()) this.hub.dispatch({ a: 'settleAnswers', truth })
+  }
+
+  private async answerWindow(
+    open: AnswerOpen,
+    ms: number,
+    stillMine: () => boolean,
+    sig: AbortSignal,
+    first?: Promise<unknown>,
+  ): Promise<void> {
     this.closeNow = false
-    this.hub.send(this.conn, { t: 'act', act: 'choices', data: choices })
     let done = false
     let expired = false
-    const timerAbort = new AbortController()
-    const timerSig = AbortSignal.any([sig, timerAbort.signal])
-    const options = this.speak(optionsText(choices), sig).then(
+    const timer = new AbortController()
+    const startClock = () => {
+      void this.pausableDelay(ms, AbortSignal.any([sig, timer.signal])).then(() => {
+        expired = true
+        this.wake()
+      }, () => {})
+      return Date.now() + ms
+    }
+    this.hub.send(this.conn, { t: 'act', act: 'openAnswers', data: { ...open, closesAt: first ? undefined : startClock() } })
+    const read = first?.then(
       () => {
         if (done || sig.aborted || !stillMine()) return
-        const ms = this.hub.state.choiceSec * 1000
-        this.hub.send(this.conn, { t: 'act', act: 'closesAt', data: Date.now() + ms })
-        void this.pausableDelay(ms, timerSig).then(
-          () => {
-            expired = true
-            this.wake()
-          },
-          () => {},
-        )
+        this.hub.send(this.conn, { t: 'act', act: 'closesAt', data: startClock() })
       },
       () => {},
     )
     try {
-      await this.until(
-        (s) => this.closeNow || expired || allPicked(s),
-        undefined,
-        sig,
-      )
+      await this.until((s) => this.closeNow || expired || allAnswered(s), undefined, sig)
     } finally {
       done = true
-      timerAbort.abort()
+      timer.abort()
     }
     if (this.closeNow && stillMine()) this.hub.send(this.conn, { t: 'act', act: 'closesAt', data: Date.now() })
-    if (stillMine()) this.hub.commitDraftPicks()
+    if (stillMine()) this.hub.commitDrafts()
     this.playback?.stop()
-    await options
-    await this.pausableDelay(LOCK_BEAT_MS, sig)
-    if (stillMine()) this.hub.dispatch({ a: 'settleChoice', correct: q.correct! })
-  }
-
-  private async runClosest(q: Question, stillMine: () => boolean, sig: AbortSignal): Promise<void> {
-    this.closeNow = false
-    const ms = this.hub.state.choiceSec * 1000
-    const data = { ...(q.unit && { unit: q.unit }), ...(q.plain && { plain: true }), closesAt: Date.now() + ms }
-    this.hub.send(this.conn, { t: 'act', act: 'guessing', data })
-    await this.until((s) => this.closeNow || allGuessed(s), ms, sig)
-    if (this.closeNow && stillMine()) {
-      this.hub.send(this.conn, { t: 'act', act: 'guessing', data: { ...data, closesAt: Date.now() } })
-    }
-    await this.pausableDelay(LOCK_BEAT_MS, sig)
-    if (stillMine()) this.hub.dispatch({ a: 'settleClosest', truth: q.truth! })
+    await read
   }
 
   private async speakWhole(

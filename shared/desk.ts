@@ -5,7 +5,8 @@ import { eligibleForDuel, readyAsked, refuses } from './legality.ts'
 import { ordinal, setlistSpent } from './recap.ts'
 import { placed } from './scoring.ts'
 import { stalled, willSeat, type Moves } from './go.ts'
-import { pickers } from './choice.ts'
+import { answerers } from './answers.ts'
+import { atSummit } from './landslide.ts'
 import { formatNumber } from './closest.ts'
 
 export type DeskClock = { until: number; label: string }
@@ -39,7 +40,7 @@ function words(state: State, m: Moment): [string, string] {
   const r = state.round
   const pts = (n: number) => (n > 0 ? `+${n}` : `${n}`)
   const count = (got: Record<string, number> | undefined, verb: string) => {
-    const who = pickers(state)
+    const who = answerers(state)
     return `${who.filter((id) => got?.[id] !== undefined).length} of ${who.length} ${verb}`
   }
   switch (m) {
@@ -51,11 +52,14 @@ function words(state: State, m: Moment): [string, string] {
     case 'block:title': return ['Title card', titleFor(state, m)?.title ?? '']
     case 'block:scores': return ['Scores', scoresOf(state)?.title ?? '']
     case 'choice:listening':
+    case 'landslide:listening':
     case 'closest:listening': return ['Question', 'Listening']
-    case 'choice:picking': return ['Picking', count(r.picks, 'picked')]
-    case 'choice:reveal': return ['Reveal', r.choices?.[r.correct ?? -1] ?? '']
-    case 'closest:guessing': return ['Guessing', count(r.guesses, 'guessed')]
-    case 'closest:reveal': return ['Reveal', r.truth === undefined ? '' : formatNumber(r.truth, r.guessing?.plain)]
+    case 'choice:picking': return ['Picking', count(r.answers, 'picked')]
+    case 'choice:reveal': return ['Reveal', r.choices?.[r.truth ?? -1] ?? '']
+    case 'closest:guessing': return ['Guessing', count(r.answers, 'guessed')]
+    case 'closest:reveal': return ['Reveal', r.truth === undefined ? '' : formatNumber(r.truth, r.plain)]
+    case 'landslide:climbing': return ['Climbing', `Statement ${r.climb!.no} of ${r.climb!.total}`]
+    case 'landslide:reveal': return ['Reveal', wallOf(state, { open: false, settled: true, retired: true }).landslide?.result ?? '']
     case 'answer:judging': return [r.spoken?.name ?? r.order[0]?.name ?? 'Answering', 'Answering']
     case 'answer:locked': return r.order[0] ? [r.order[0].name, 'Answering'] : ['Answering', 'No buzz']
     case 'verdict:hold': return ['Hold', `${r.award?.name ?? 'Miss'} · rebound next`]
@@ -110,7 +114,7 @@ function questionOf(state: State): DeskBoard['question'] {
   const shown = q.now ? r.fragments ?? [] : []
   const n = shown.reduce((sum, part, i) => sum + (i ? 1 : 0) + Math.min(part.length, q.fragments[i]?.length ?? 0), 0)
   const answer = q.kind === 'closest' && q.unit ? `${q.answer} ${q.unit}` : q.answer
-  const onBoard = q.now && (r.answer !== undefined || r.correct !== undefined || r.truth !== undefined)
+  const onBoard = q.now && (r.answer !== undefined || r.truth !== undefined)
   const block = state.setlist?.blocks[state.setlist.at]
   return {
     read: text.slice(0, n),
@@ -332,6 +336,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
       return { ...base, eyebrow: 'Time up', headline: 'No winner', facts: answer }
     case 'choice:reveal':
     case 'closest:reveal':
+    case 'landslide:reveal':
       return { ...base, eyebrow: 'Reveal', headline: board.sub || board.label }
     case 'choice:picking':
     case 'closest:guessing': {
@@ -342,6 +347,9 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
         plate: `Closes once everyone ${picking ? 'picks' : 'guesses'}.`,
       }
     }
+    case 'landslide:climbing':
+      return { ...base, eyebrow: 'Climbing', headline: board.sub, plate: state.round.climb?.text ?? '' }
+    case 'landslide:listening':
     case 'choice:listening':
     case 'closest:listening':
       return { ...base, eyebrow: 'Reading question', headline: 'Reading', plate: 'Phones unlock once reading finishes.' }
@@ -494,13 +502,15 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
     const who = awardee(state)
     if (who) set(who, isPenalty(r.award) ? 'out' : 'correct', isPenalty(r.award) ? 'out' : 'gold')
   }
-  if (r.correct !== undefined) for (const [id, pick] of Object.entries(r.picks ?? {})) if (pick === r.correct) set(id, 'correct', 'gold')
+  if (r.kind === 'choice' && r.truth !== undefined) for (const [id, pick] of Object.entries(r.answers ?? {})) if (pick === r.truth) set(id, 'correct', 'gold')
   if (r.phase !== 'IDLE') r.order.forEach((b, i) => set(b.playerId, i === 0 ? 'answering' : `buzzed +${b.deltaMs} ms`, i === 0 ? 'floor' : 'cold'))
   for (const p of state.players) if (r.lockedOut.includes(p.id) || duel?.missed.includes(p.id)) set(p.id, 'out', 'out')
-  if (r.phase === 'ARMED' && (r.kind === 'choice' || r.closesAt !== undefined || r.guessing) && (r.choices || r.guessing)) {
-    const picking = !!r.choices && !r.guessing
-    for (const id of pickers(state)) {
-      const got = picking ? r.picks?.[id] : r.guesses?.[id]
+  if (r.climb) {
+    for (const [id, ledge] of Object.entries(r.climb.ledges)) set(id, atSummit(r.climb, id) ? 'summit' : `ledge ${ledge}`, atSummit(r.climb, id) ? 'gold' : 'done')
+  } else if (r.phase === 'ARMED' && r.window !== undefined) {
+    const picking = r.kind === 'choice'
+    for (const id of answerers(state)) {
+      const got = r.answers?.[id]
       if (got === undefined) set(id, picking ? 'no pick yet' : 'no guess yet', 'wait')
       else set(id, picking ? 'picked' : `guess ${got}`, 'done')
     }

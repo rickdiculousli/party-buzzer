@@ -9,6 +9,7 @@ import { Reader } from './reader.ts'
 import { buzz } from './e2e.ts'
 import { persistedSnapshot } from './snapshot.ts'
 import { ARM_DELAY_MS, COLLECT_MS, type ServerMsg, type State } from '../shared/protocol.ts'
+import { answerAct } from '../shared/answers.ts'
 
 const ANSWER = 'Zanzibarquux-7'
 const UNSAID = 'Quorvexa-3'
@@ -150,25 +151,25 @@ for (const mirror of [false, true]) {
     await until(() => !!state.round.choices)
     assert.equal(desk()?.kind, 'choice')
     assert.equal(desk()?.correct, 1, 'picking: the desk knows the right option')
-    assert.equal(board.last().round.correct, undefined)
+    assert.equal(board.last().round.truth, undefined)
     unseen('"correct"', q3, 'choice picking')
     unseen('"answer":"Brimwexil"', q3, 'choice picking')
 
-    hub.handle(phone.conn, { t: 'act', act: 'pick', data: 0 })
-    hub.handle(second.conn, { t: 'act', act: 'pick', data: 1 })
-    await until(() => board.last().round.correct === 1)
+    hub.handle(phone.conn, answerAct(state.round, 0))
+    hub.handle(second.conn, answerAct(state.round, 1))
+    await until(() => board.last().round.truth === 1)
 
     hub.dispatch({ a: 'next' })
     const q4 = mark()
-    await until(() => !!state.round.guessing)
+    await until(() => state.round.window !== undefined)
     assert.equal(desk()?.truth, TRUTH, 'guessing: the desk knows the true number')
     unseen(String(TRUTH), q4, 'closest guessing')
 
     assert.equal(state.desk, undefined, 'desk is never written into State')
     assert.ok(!JSON.stringify(persistedSnapshot(state)).includes(String(TRUTH)), 'nor saved')
 
-    hub.handle(phone.conn, { t: 'act', act: 'guess', data: 7000 })
-    hub.handle(second.conn, { t: 'act', act: 'guess', data: 7400 })
+    hub.handle(phone.conn, answerAct(state.round, 7000))
+    hub.handle(second.conn, answerAct(state.round, 7400))
     await until(() => board.last().round.truth === TRUTH)
     assert.equal(board.last().round.truth, TRUTH, 'the board gets the true number at the reveal')
     for (const p of [phone, second]) {

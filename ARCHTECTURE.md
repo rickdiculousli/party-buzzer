@@ -157,7 +157,7 @@ Not every message is a host action. The `act` route also handles player items,
 duel participation, reader controls, file operations, module operations, and
 runtime publications such as fragments, revealed answers, and judge windows.
 Those paths do not automatically inherit dispatch acknowledgments or undo.
-Items, duel entry, picks (including pre-close `draftPick` highlights that auto-commit when picking closes) and guesses are the only acts a player may send; every
+Items, duel entry and answers are the only acts a player may send; every
 other act is host-scoped (the Reader and Judge connect as host), so a phone can
 never reveal a fragment or close a window for itself. A phone's socket stays
 bound to its player id after a `kick`, so an undo of the removal restores a
@@ -451,8 +451,8 @@ Several `Round` fields mean something by their presence. `judge` is
 push-to-talk live for the locked leader (no `until`: the host ends a stall by
 hand). `held` is a miss on the wall whose rebound waits for the Reader: the
 phase stays `LOCKED` and `order` is emptied, so nobody may buzz and the Judge
-has no leader to offer a window to. `correct` (choice) and `truth` (closest)
-are what "revealed" means.
+has no leader to offer a window to. `truth` on a question every phone answers
+is what "revealed" means.
 
 The Hub drops a buzz that names any attempt but the current one, so a packet
 that outlives its attempt cannot open the next, and counts a stamp that is not
@@ -512,7 +512,7 @@ without the ledger; every phone gets its own:
   pause-aware `until`/`pausableDelay` waits, `Hub` collection and `night`
   automation timers, `Judge` answer windows, player input, and
   `MinigameRuntime.pump()`. `resume` shifts every active deadline (`armedAt`,
-  `closesAt`, `guessing.closesAt`, `reveal`, `judge.until`, `scoresBeat.at`,
+  `closesAt`, `climb.at`, `reveal`, `judge.until`, `scoresBeat.at`,
   `setlist.spentAt`, and `MinigameRuntime` `startsAt`/`endsAt`/`skippedMs`) by
   the paused span so clocks resume cleanly with zero drift. Undo entries also
   record `ReaderSnapshot` (`pack`, `pos`, `played`), so `undo`, `undoTo`, and
@@ -522,7 +522,7 @@ without the ledger; every phone gets its own:
   are up: the one fact about them that moment selection needs when their text
   is withheld, so a phone leaves a title card or a scores beat when the board does.
   When a round is idle with no question up, `viewFor` peeks `reader.deskQuestion()`
-  to attach `round.nextKind` (`choice` or `closest`) and, while `readingActive`,
+  to attach `round.nextKind` (`choice`, `closest` or `landslide`) and, while `readingActive`,
   the upcoming `round.value`, so the Next question card names the upcoming kind
   and stakes on the very first idle frame. `Reader` also publishes `reading.valueRange`
   (min/max `V:` when a pack varies stakes) and `reading.images` (unique `/pack-media/...`
@@ -951,36 +951,49 @@ cancellation prevents stopped/replaced sessions from driving later questions.
 Each question has a kind. `speakQuestion` reads read and shown questions the
 same way; a shown one publishes every fragment at the arm, and the mode still
 hears each fragment end as the voice passes it. Before arming, `nextCueFor`
-names upcoming `choice` and `closest` questions in the next-question voiceline,
+names an upcoming `choice`, `closest` or `landslide` question in the next-question voiceline,
 and `arm` carries `choiceCount` so the board renders dimmed placeholder tiles
-while listening. `runChoice` publishes a choice
-question's options after the question is read, reads them, publishes
-`closesAt` when that clip ends, and waits for every eligible picker
-(`shared/choice.ts`), the deadline, or the host's `closeChoice`. On close (or
-before `settleChoice`), `Hub.commitDraftPicks()` commits any eligible
-highlighted `draftPick` acts that players did not explicitly lock in, then
-dispatches `settleChoice`, which pays every right pick without calling the
-mode's scoring hooks and records what it paid (`paid`, as a closest question
-does), which a phone may see where it may not see the picks. The round stays `ARMED` while picking and never passes
-through `COLLECTING` or `LOCKED`. Phones submit `draftPick` while highlighting
-and `pick` on Lock in; `viewFor` redacts `picks` to the viewer's own and sends
-shown and choice text regardless of the mirror.
+while listening.
 
-`runClosest` is the same shape for a closest question, with nothing to read
-after the question: it publishes `round.guessing` (`unit`, `closesAt` after
-`choiceSec`) at once and waits for every picker to guess, the deadline, or the
-host's Close (the same `closeChoice` act). `settleClosest` carries the pack's
-number; `closestAwards` in `shared/scoring.ts` pays it and the transition
-records `truth` and `paid`. Phones submit a `guess` act with a finite number,
-checked by `guessBlockReason`; `viewFor` redacts `guesses` to the viewer's
-own. The result (`truth`, `paid`, `nearest`, `guessed`) is public once settled.
+Every question that all the phones answer takes one path, whatever its kind.
+`shared/answers.ts` holds one row per kind in `ANSWERS`: which answers are
+valid, what each one earns, which count as right, and any facts the reveal
+needs. A row holds functions, never a flag for the shared step to branch on.
+`runAnswers` in the Reader opens an `answerWindow`, which publishes
+`openAnswers` (the window's number, any choices or unit, and `closesAt` when
+there is nothing more to read), then waits for every connected player who may
+answer (`allAnswered`), the deadline, or the host's `closeChoice`. A choice
+question's options are read first and its clock starts when that clip ends.
+Moving `closesAt` moves the deadline phones and board show. Pausing
+the voice while a window is open pauses the room.
+
+A landslide question is up to ten of these windows. `runLandslide` opens one per
+statement, and each opening replaces `round.climb` through the row's `open`,
+while `answers` carries over, since standing still is a call. When a window
+closes the Reader sends `rocks` with the statement's truth, and `dropRocks` in
+`shared/landslide.ts` moves the climbers. `climb` keeps each climber's ledge
+before and after the rocks, so every surface times its own fall from
+`climb.at`; `climb.left` counts the statements to come once somebody is up,
+and 0 ends the climb. Scores move once, at `settleAnswers`, so undo takes back
+the whole climb.
+
+A phone sends one act, `answer`, with the `questionId` and `window` it is
+for, so an answer from an earlier question or window is refused by
+`answerBlockReason`. A highlighted option or a typed number goes as a `draft`:
+the hub holds it privately and `commitDrafts` counts it when the window
+closes. The round keeps one record, `answers`, which `viewFor` cuts to the
+viewer's own. `settleAnswers` carries the right answer, pays without calling
+the mode's scoring hooks, and records `truth` and `paid`, plus `nearest` and
+`guessed` on a closest question; all of that is public once settled. The
+round stays `ARMED` until then and never passes through `COLLECTING` or
+`LOCKED`. Shown and choice text reaches phones regardless of the mirror.
 The board plays the reveal on the `closestTimes` schedule, a choice reveal on
 `choiceTimes`; `revealTimes` in `shared/wall.ts` gives either reveal's light
 and end from the round, the phones and the board's standings hold the
 pre-settle picture until it is done (`useRevealHold` in `client/useReveal.ts`,
 feeding `Local.revealing` and `heldMoment`; under reduced motion it holds no
 choice reveal, on every surface), and under autoplay the reader adds
-that time to the dwell. Both settles stamp `round.settledAt`, and the hold
+that time to the dwell. A settle stamps `round.settledAt`, and the hold
 belongs to that stamp, not to the question: a settle after an undo carries a
 new stamp and plays its own hold from dark. `holdStep` in
 `shared/reveal-hold.ts` turns the time since the stamp, on the synced clock,

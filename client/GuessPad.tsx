@@ -20,11 +20,16 @@ function shown(text: string, plain: boolean): string {
   return frac === undefined ? w : `${w}.${frac}`
 }
 
-export function GuessPad({ unit, plain = false, onGuess }: { unit?: string; plain?: boolean; onGuess: (n: number) => void }) {
+export function GuessPad({ unit, plain = false, onDraft, onGuess }: { unit?: string; plain?: boolean; onDraft: (n: number | null) => void; onGuess: (n: number) => void }) {
   const [text, setText] = useState('')
   const value = Number(text)
   const ready = text !== '' && Number.isFinite(value)
   const typed = shown(text, plain)
+  const type = (key: string) => {
+    const next = press(text, key)
+    setText(next)
+    onDraft(next === '' ? null : Number(next))
+  }
   return (
     <div class="pad" data-review-id="phone:pad">
       <div class="pad__top">
@@ -51,7 +56,7 @@ export function GuessPad({ unit, plain = false, onGuess }: { unit?: string; plai
       </div>
       <div class="pad__keys">
         {KEYS.map((k) => (
-          <button key={k} class="pad__key" onClick={() => setText((t) => press(t, k))} aria-label={k === '⌫' ? 'Delete' : k}>
+          <button key={k} class="pad__key" onClick={() => type(k)} aria-label={k === '⌫' ? 'Delete' : k}>
             {k === '⌫' ? (
               <svg class="pad__erase" viewBox="0 0 24 16" aria-hidden="true">
                 <path d="M7 1 H22 V15 H7 L1 8 Z M11 5 L17 11 M17 5 L11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />

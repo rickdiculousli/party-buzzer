@@ -1,5 +1,7 @@
 import { choiceTimes } from '../shared/choice.ts'
 import { CLOSEST_REVEAL, closestTimes } from '../shared/closest.ts'
+import { LANDSLIDE, LANDSLIDE_MS } from '../shared/landslide.ts'
+import type { LandslideWall } from '../shared/wall.ts'
 import type { DuelState } from '../shared/protocol.ts'
 import type { Cue, PlayOpts } from './sound.ts'
 
@@ -61,6 +63,21 @@ export function closestRevealCues(guessCount: number, hasWinners: boolean): Sche
     { cue: 'open', offsetMs: t.truthAt },
     { cue: hasWinners ? 'award' : 'time-up', offsetMs: t.lightAt },
   ]
+}
+
+export function landslideCues(wall: LandslideWall): ScheduledCue[] {
+  if (wall.result !== undefined) {
+    const end: ScheduledCue = { cue: wall.climbers.some((c) => c.wave) ? 'award' : 'time-up', offsetMs: wall.swept ? LANDSLIDE_MS.sweep : 0 }
+    return wall.swept ? [{ cue: 'rumble', rateScale: 1.3 }, { cue: 'rockfall', offsetMs: 500 }, { cue: 'rockfall', offsetMs: 1100, rateScale: 0.8 }, end] : [end]
+  }
+  if (wall.rocks !== undefined) {
+    const rose = wall.climbers.some((c) => c.ledge > c.from)
+    const summit = wall.climbers.some((c) => c.ledge > c.from && c.ledge >= LANDSLIDE.summit)
+    return [{ cue: 'rockfall', rateScale: 0.92 + (wall.at % 5) * 0.04 }, { cue: 'stamp', offsetMs: LANDSLIDE_MS.rocks }, ...(rose ? [{ cue: summit ? 'podium' : 'climb', offsetMs: LANDSLIDE_MS.rocks } as ScheduledCue] : [])]
+  }
+  if (wall.closesAt === undefined) return []
+  const warn = wall.closesAt - wall.at - LANDSLIDE_MS.warn
+  return [{ cue: 'rumble', offsetMs: warn }, ...[0, 1000, 2000].map((ms): ScheduledCue => ({ cue: 'tick-last', offsetMs: warn + ms }))]
 }
 
 const duelSig = (d: DuelState) =>

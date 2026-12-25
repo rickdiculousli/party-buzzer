@@ -3,10 +3,16 @@ import assert from 'node:assert/strict'
 import { goOf } from './go.ts'
 import { scoresLeft } from './wall.ts'
 import { room } from './fixtures.ts'
+import { nextStatement } from './landslide.ts'
 import type { State } from './protocol.ts'
 
 const armed = (s: State) => {
   s.round = { ...s.round, questionId: 'q', attemptId: 't', phase: 'ARMED', armedAt: 5000, played: true }
+}
+const climbing = (s: State) => {
+  armed(s)
+  s.readingActive = true
+  Object.assign(s.round, { kind: 'landslide', window: 0, closesAt: 9000, climb: nextStatement(undefined, { text: 'x', no: 1, total: 10 }, ['a'], 1000) })
 }
 const locked = (s: State) => {
   armed(s)
@@ -74,8 +80,13 @@ const ROWS: [string, (s: State) => void, Want][] = [
     s.round.lockedOut = ['a']
     s.round.award = { name: 'Ada', points: -200, penalty: true }
   }, { wait: true, also: ['timeUp'] }],
-  ['choice picking', (s) => { armed(s); s.round.kind = 'choice'; s.round.choices = ['x', 'y'] }, { wait: true, also: ['closePicking'] }],
-  ['closest guessing', (s) => { armed(s); s.round.kind = 'closest'; s.round.guessing = { closesAt: 9000 } }, { wait: true, also: ['closeGuessing'] }],
+  ['choice picking', (s) => { armed(s); s.round.kind = 'choice'; s.round.choices = ['x', 'y']; s.round.window = 0; s.readingActive = true }, { wait: true, also: ['closePicking'] }],
+  ['choice picking, its reader stopped or undone', (s) => { armed(s); s.round.kind = 'choice'; s.round.choices = ['x', 'y']; s.round.window = 0 }, { primary: 'next', wait: false, also: [] }],
+  ['closest guessing', (s) => { armed(s); s.round.kind = 'closest'; Object.assign(s.round, { window: 0, closesAt: 9000 }); s.readingActive = true }, { wait: true, also: ['closeGuessing'] }],
+  ['landslide stopped before its first statement', (s) => { armed(s); s.round.kind = 'landslide' }, { primary: 'next', wait: false, also: [] }],
+  ['landslide climbing', (s) => { climbing(s) }, { wait: true, also: ['dropRocks'] }],
+  ['landslide, rocks falling', (s) => { climbing(s); s.round.climb!.truth = 0 }, { wait: true, also: [] }],
+  ['landslide undone after the sweep', (s) => { climbing(s); s.round.climb!.truth = 0; s.readingActive = false }, { primary: 'next', wait: false, also: [] }],
   ['duel nominating, no pair', voteDuel, { primary: 'arm', wait: false, also: ['cancelDuel'], refusal: 'duel-nominating' }],
   ['duel nominating, a pair leads', (s) => {
     voteDuel(s)

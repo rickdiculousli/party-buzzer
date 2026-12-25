@@ -91,7 +91,7 @@ test('arrival presentation is the same from full and redacted state and carries 
   full.arrival = { kind: 'introduction', id: 'i', blockAt: 0, blockKey: '0:trivia' }
   full.round = {
     ...full.round, phase: 'IDLE', questionId: 'q', fragments: ['Secret clue'], whole: 'Secret clue whole',
-    answer: 'Secret answer', choices: ['A', 'B'], correct: 1, award: { name: 'Ada', points: 100 },
+    answer: 'Secret answer', choices: ['A', 'B'], truth: 1, award: { name: 'Ada', points: 100 },
   }
   full.reading = { pack: 'secret.txt', qIndex: 2, qTotal: 3, fragIndex: 1, fragTotal: 2, paused: false }
   const redacted: State = {

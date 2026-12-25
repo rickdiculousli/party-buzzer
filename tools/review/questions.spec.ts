@@ -259,8 +259,9 @@ if (SURFACE !== 'phone') {
             whole: v.question,
             fragments: [v.question],
             choices: v.choices,
+            window: 0,
             closesAt: NOW + 15_000,
-            picks: { ada: v.correct, bo: 0 },
+            answers: { ada: v.correct, bo: 0 },
           }),
         })
         const frames = await sampleFrames(page, ['.board__question', '.board__choices', '.board__grid'], 8)
@@ -279,8 +280,9 @@ if (SURFACE !== 'phone') {
           whole: v.question,
           fragments: [v.question],
           choices: v.choices,
-          picks: { ada: v.correct, bo: 0, cy: v.correct, di: 0 },
-          correct: v.correct,
+          window: 0,
+          answers: { ada: v.correct, bo: 0, cy: v.correct, di: 0 },
+          truth: v.correct,
           settledAt: NOW - 10_000,
           award: { name: 'Ada', points: 400 },
         }))
@@ -346,8 +348,8 @@ if (SURFACE !== 'phone') {
             kind: 'closest',
             whole: v.question,
             fragments: [v.question],
-            guessing: { ...(v.unit && { unit: v.unit }), ...(v.plain && { plain: v.plain }), closesAt: NOW + 15_000 },
-            guesses: { ada: v.guesses.ada },
+            window: 0, ...(v.unit && { unit: v.unit }), ...(v.plain && { plain: v.plain }), closesAt: NOW + 15_000,
+            answers: { ada: v.guesses.ada },
           }),
         })
         const frames = await sampleFrames(page, ['.board__question', '.closest', '.closest__line'], 8)
@@ -364,8 +366,8 @@ if (SURFACE !== 'phone') {
           kind: 'closest',
           whole: v.question,
           fragments: [v.question],
-          guessing: { ...(v.unit && { unit: v.unit }), ...(v.plain && { plain: v.plain }), closesAt: NOW - 10_000 },
-          guesses: v.guesses,
+          window: 0, ...(v.unit && { unit: v.unit }), ...(v.plain && { plain: v.plain }), closesAt: NOW - 10_000,
+          answers: v.guesses,
           truth: v.truth,
           paid: v.paid,
           nearest: v.nearest,

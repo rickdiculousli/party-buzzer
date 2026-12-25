@@ -77,8 +77,7 @@ export function undoLabel(step: UndoStep, before: GameSnapshot, after: State): s
     case 'timeUp': return 'Time up'
     case 'rebound': return 'Reopened'
     case 'resetRound': return 'Reset the round'
-    case 'settleChoice':
-    case 'settleClosest': return 'Settled the question'
+    case 'settleAnswers': return 'Settled the question'
     case 'setValue': return `Value ${after.round.value}`
     case 'setScore': return `Score · ${keyName(step.key)} ${after.scores[step.key] ?? 0}`
     case 'rename': {

@@ -8,6 +8,7 @@ import { chromium, type Page } from '@playwright/test'
 import { startServer } from '../../server/index.ts'
 import { connect, type Conn } from '../conn.ts'
 import type { HostAction, State } from '../../shared/protocol.ts'
+import { answerAct } from '../../shared/answers.ts'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const args = process.argv.slice(2)
@@ -232,18 +233,18 @@ try {
   act({ a: 'arm', kind: 'choice' })
   await opened()
   host.send({ t: 'act', act: 'fragment', data: 'Which planet has the shortest day?' })
-  host.send({ t: 'act', act: 'choices', data: ['Mercury', 'Jupiter', 'Saturn', 'Neptune'] })
+  host.send({ t: 'act', act: 'openAnswers', data: { window: 0, choices: ['Mercury', 'Jupiter', 'Saturn', 'Neptune'] } })
   host.send({ t: 'act', act: 'closesAt', data: Math.round(host.now()) + 6500 })
   await sleep(900)
   if (want('choice')) await shot('choice-open')
-  bots.get('Ada')!.send({ t: 'act', act: 'pick', data: 1 })
-  bots.get('Bo')!.send({ t: 'act', act: 'pick', data: 0 })
+  bots.get('Ada')!.send(answerAct(host.state()!.round, 1))
+  bots.get('Bo')!.send(answerAct(host.state()!.round, 0))
   await sleep(2200)
   if (want('choice')) {
     await film('choice-last-seconds', board, 3300, 160)
     await shot('choice-closing')
   } else await sleep(3300)
-  act({ a: 'settleChoice', correct: 1 })
+  act({ a: 'settleAnswers', truth: 1 })
   await sleep(1600)
   if (want('choice')) await shot('choice-reveal')
 

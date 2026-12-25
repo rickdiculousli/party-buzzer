@@ -93,7 +93,7 @@ test('each undo step is named past tense, object, amount', () => {
   assert.equal(named({ a: 'closeMinigame' }), 'Ended block 1 · Trivia', 'and so is the close of a match that ended its block')
   assert.equal(named({ a: 'timeUp' }), 'Time up')
   assert.equal(named({ a: 'rebound' }), 'Reopened')
-  assert.equal(named({ a: 'settleChoice', correct: 0 }), 'Settled the question')
+  assert.equal(named({ a: 'settleAnswers', truth: 0 }), 'Settled the question')
 })
 
 function rig() {

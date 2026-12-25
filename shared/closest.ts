@@ -1,11 +1,3 @@
-import type { State } from './protocol.ts'
-import { pickers } from './choice.ts'
-
-export function allGuessed(state: State): boolean {
-  const who = pickers(state)
-  return who.length > 0 && who.every((id) => state.round.guesses?.[id] !== undefined)
-}
-
 export function formatNumber(n: number, plain = false): string {
   return n.toLocaleString('en-US', { maximumFractionDigits: 6, useGrouping: !plain })
 }

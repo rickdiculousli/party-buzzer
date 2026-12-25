@@ -142,51 +142,53 @@ function choiceRoom() {
   applyHostAction(state, { a: 'arm', kind: 'choice' })
   state.round.value = 300
   state.round.choices = ['Mars', 'Saturn', 'Venus']
-  state.round.picks = { ada: 1, bo: 1, cy: 0 }
+  state.round.window = 0
+  state.round.answers = { ada: 1, bo: 1, cy: 0 }
   return state
 }
 
-test('settleChoice pays each right pick the value and costs a wrong pick nothing', () => {
+test('settleAnswers pays each right pick the value and costs a wrong pick nothing', () => {
   const state = choiceRoom()
-  assert.deepEqual(applyHostAction(state, { a: 'settleChoice', correct: 1 }), { status: 'applied' })
+  assert.deepEqual(applyHostAction(state, { a: 'settleAnswers', truth: 1 }), { status: 'applied' })
   assert.equal(state.scores.ada, 300)
   assert.equal(state.scores.bo, 300)
   assert.equal(state.scores.cy ?? 0, 0)
-  assert.equal(state.round.correct, 1)
+  assert.equal(state.round.truth, 1)
   assert.deepEqual(state.round.paid, { ada: 300, bo: 300 }, 'what the reveal paid, for a phone that holds it')
   assert.equal(state.round.phase, 'IDLE')
   assert.equal(state.round.award, undefined, 'no hero, no stamp')
-  assert.deepEqual(applyHostAction(state, { a: 'settleChoice', correct: 1 }), { status: 'refused', reason: 'no-choice' })
+  assert.deepEqual(applyHostAction(state, { a: 'settleAnswers', truth: 1 }), { status: 'refused', reason: 'no-answers' })
 })
 
-test('settleChoice pays a team once per right member', () => {
+test('settleAnswers pays a team once per right member', () => {
   const state = choiceRoom()
   state.grouping = 'teams'
   state.teams = [{ id: 'red', name: 'Red', color: '#f00' }, { id: 'blue', name: 'Blue', color: '#00f' }]
   state.players[0].teamId = 'red'
   state.players[1].teamId = 'red'
   state.players[2].teamId = 'blue'
-  applyHostAction(state, { a: 'settleChoice', correct: 1 })
+  applyHostAction(state, { a: 'settleAnswers', truth: 1 })
   assert.equal(state.scores.red, 600)
   assert.equal(state.scores.blue ?? 0, 0)
 })
 
-test('settleChoice is refused on a buzz question, before choices, and out of range', () => {
+test('settleAnswers is refused on a buzz question, before choices, and out of range', () => {
   const state = newState()
   applyHostAction(state, { a: 'arm' })
-  assert.deepEqual(applyHostAction(state, { a: 'settleChoice', correct: 0 }), { status: 'refused', reason: 'no-choice' })
+  assert.deepEqual(applyHostAction(state, { a: 'settleAnswers', truth: 0 }), { status: 'refused', reason: 'no-answers' })
   applyHostAction(state, { a: 'arm', kind: 'choice' })
-  assert.deepEqual(applyHostAction(state, { a: 'settleChoice', correct: 0 }), { status: 'refused', reason: 'no-choice' })
+  assert.deepEqual(applyHostAction(state, { a: 'settleAnswers', truth: 0 }), { status: 'refused', reason: 'no-answers' })
   state.round.choices = ['a', 'b']
-  assert.deepEqual(applyHostAction(state, { a: 'settleChoice', correct: 2 }), { status: 'refused', reason: 'no-choice' })
+  state.round.window = 0
+  assert.deepEqual(applyHostAction(state, { a: 'settleAnswers', truth: 2 }), { status: 'refused', reason: 'no-answers' })
 })
 
 test('arm and next sweep the choice fields', () => {
   const state = choiceRoom()
   state.round.closesAt = 5
-  applyHostAction(state, { a: 'settleChoice', correct: 1 })
+  applyHostAction(state, { a: 'settleAnswers', truth: 1 })
   applyHostAction(state, { a: 'next' })
-  for (const k of ['kind', 'choices', 'picks', 'closesAt', 'correct'] as const) {
+  for (const k of ['kind', 'window', 'choices', 'answers', 'closesAt', 'truth'] as const) {
     assert.equal(state.round[k], undefined, k)
   }
   applyHostAction(state, { a: 'arm', kind: 'shown' })
@@ -198,12 +200,12 @@ test('arm and next sweep the choice fields', () => {
 test('undo takes back a settled choice question', () => {
   const { state, hub } = rig()
   Object.assign(state, choiceRoom())
-  hub.dispatch({ a: 'settleChoice', correct: 1 })
+  hub.dispatch({ a: 'settleAnswers', truth: 1 })
   assert.equal(state.scores.ada, 300)
   hub.dispatch({ a: 'undo' })
   assert.equal(state.scores.ada ?? 0, 0)
-  assert.equal(state.round.correct, undefined)
-  assert.deepEqual(state.round.picks, { ada: 1, bo: 1, cy: 0 })
+  assert.equal(state.round.truth, undefined)
+  assert.deepEqual(state.round.answers, { ada: 1, bo: 1, cy: 0 })
 })
 
 function closestRoom() {
@@ -215,44 +217,44 @@ function closestRoom() {
   ]
   applyHostAction(state, { a: 'arm', kind: 'closest' })
   state.round.value = 200
-  state.round.guessing = { unit: 'steps', closesAt: 1 }
-  state.round.guesses = { ada: 1700, bo: 1200, cy: 1500 }
+  Object.assign(state.round, { window: 0, unit: 'steps', closesAt: 1 })
+  state.round.answers = { ada: 1700, bo: 1200, cy: 1500 }
   return state
 }
 
-test('settleClosest pays the nearest without a hero, and only once', () => {
+test('settleAnswers pays the nearest without a hero, and only once', () => {
   const state = closestRoom()
-  assert.deepEqual(applyHostAction(state, { a: 'settleClosest', truth: 1665 }), { status: 'applied' })
+  assert.deepEqual(applyHostAction(state, { a: 'settleAnswers', truth: 1665 }), { status: 'applied' })
   assert.deepEqual(state.scores, { ada: 200 })
   assert.deepEqual(state.round.paid, { ada: 200 })
   assert.equal(state.round.truth, 1665)
   assert.equal(state.round.nearest, 35)
   assert.equal(state.round.phase, 'IDLE')
   assert.equal(state.round.award, undefined)
-  assert.deepEqual(applyHostAction(state, { a: 'settleClosest', truth: 1665 }), { status: 'refused', reason: 'no-guessing' })
+  assert.deepEqual(applyHostAction(state, { a: 'settleAnswers', truth: 1665 }), { status: 'refused', reason: 'no-answers' })
 })
 
-test('settleClosest is refused on a buzz question, before guessing opens, and without a number', () => {
+test('settleAnswers is refused on a buzz question, before guessing opens, and without a number', () => {
   const state = newState()
   applyHostAction(state, { a: 'arm' })
-  assert.deepEqual(applyHostAction(state, { a: 'settleClosest', truth: 1 }), { status: 'refused', reason: 'no-guessing' })
+  assert.deepEqual(applyHostAction(state, { a: 'settleAnswers', truth: 1 }), { status: 'refused', reason: 'no-answers' })
   applyHostAction(state, { a: 'arm', kind: 'closest' })
-  assert.deepEqual(applyHostAction(state, { a: 'settleClosest', truth: 1 }), { status: 'refused', reason: 'no-guessing' })
-  state.round.guessing = { closesAt: 1 }
-  assert.deepEqual(applyHostAction(state, { a: 'settleClosest', truth: Number.NaN }), { status: 'refused', reason: 'no-guessing' })
+  assert.deepEqual(applyHostAction(state, { a: 'settleAnswers', truth: 1 }), { status: 'refused', reason: 'no-answers' })
+  Object.assign(state.round, { window: 0, closesAt: 1 })
+  assert.deepEqual(applyHostAction(state, { a: 'settleAnswers', truth: Number.NaN }), { status: 'refused', reason: 'no-answers' })
 })
 
 test('arm and next sweep the closest fields, and undo takes back a settled one', () => {
   const { state, hub } = rig()
   Object.assign(state, closestRoom())
-  hub.dispatch({ a: 'settleClosest', truth: 1665 })
+  hub.dispatch({ a: 'settleAnswers', truth: 1665 })
   hub.dispatch({ a: 'undo' })
   assert.equal(state.scores.ada ?? 0, 0)
   assert.equal(state.round.truth, undefined)
-  assert.deepEqual(state.round.guesses, { ada: 1700, bo: 1200, cy: 1500 })
-  hub.dispatch({ a: 'settleClosest', truth: 1665 })
+  assert.deepEqual(state.round.answers, { ada: 1700, bo: 1200, cy: 1500 })
+  hub.dispatch({ a: 'settleAnswers', truth: 1665 })
   hub.dispatch({ a: 'next' })
-  for (const k of ['kind', 'guessing', 'guesses', 'truth', 'paid', 'nearest'] as const) {
+  for (const k of ['kind', 'window', 'unit', 'answers', 'truth', 'paid', 'nearest'] as const) {
     assert.equal(state.round[k], undefined, k)
   }
 })

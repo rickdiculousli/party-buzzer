@@ -1,0 +1,90 @@
+.landslide { position: absolute; inset: 0; z-index: 0; overflow: hidden; container-type: size; }
+.landslide__scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #2a1f3a; }
+.landslide__line {
+  position: absolute;
+  inset: calc(var(--s5) + var(--t-chip-board) * 2.6) 6cqw auto;
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: min(5.2cqw, 8cqh);
+  line-height: 1.05;
+  color: var(--chalk);
+  text-shadow: 0 0.06em 0.24em #120c14, 0 0 0.12em #120c14;
+}
+.ink-stamp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  rotate: -7deg;
+  border-radius: 0.14em;
+  background: rgb(18 12 20 / 0.6);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.7em;
+  line-height: 1.05;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: none;
+  white-space: nowrap;
+}
+.ink-stamp__ink {
+  display: block;
+  padding: 0.02em 0.32em 0;
+  border: 0.09em solid currentColor;
+  border-radius: 0.14em;
+  -webkit-mask: var(--stamp-wear) 0 0 / 160px 160px;
+  mask: var(--stamp-wear) 0 0 / 160px 160px;
+}
+.ink-stamp.is-true { color: #2fd06f; }
+.ink-stamp.is-false { color: #ff3d2e; }
+.landslide__tag {
+  position: absolute;
+  top: var(--s5);
+  right: var(--s6);
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: min(var(--t-xl), calc(var(--t-chip-board) * 2.2));
+  line-height: 1;
+  color: var(--chalk);
+}
+.landslide__count {
+  position: absolute;
+  inset: auto 0 calc(12 * min(100cqw / 160, 100cqh / 90));
+  margin: 0;
+  text-align: center;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: min(17cqw, 28cqh);
+  line-height: 1;
+  color: var(--chalk);
+  text-shadow: 0 0.03em 0.1em #120c14, 0 0 0.06em #120c14;
+}
+
+.climb { flex: 1; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: var(--s3); }
+.climb__top { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; }
+.climb__ledge { margin: 0; font-family: var(--display); font-weight: 700; font-size: 1.5rem; color: var(--paper); }
+.climb__count { margin: 0; font-family: var(--display); font-weight: 800; font-size: 3rem; line-height: 1; color: var(--tally); }
+.climb__news { position: relative; margin: 0; min-height: 3lh; font-size: 1.125rem; line-height: 1.35; color: var(--chalk); text-wrap: balance; }
+.climb__pads { min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+.climb__pad {
+  min-width: 0;
+  border: 2px solid var(--rule);
+  border-radius: 1rem;
+  background: var(--raise);
+  color: var(--paper);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(2rem, 11vw, 3.25rem);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+.climb__pad.is-mine { background: var(--tungsten); border-color: var(--tungsten); color: var(--stage); }
+.climb__pad[aria-disabled='true'] { opacity: 0.75; cursor: default; }
+.climb__news .ink-stamp { font-size: 2.5em; }
+.climb__news .ink-stamp__ink { -webkit-mask-size: 90px 90px; mask-size: 90px 90px; }

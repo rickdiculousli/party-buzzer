@@ -7,6 +7,26 @@ How many players does a soccer team have on the field at once?
 A: 11 | eleven
 
 V: 200
+K: closest
+U: steps
+How many steps are in the Eiffel Tower to the top?
+A: 1,665
+
+V: 300
+What is the hardest natural substance on Earth?
+A: Diamond | diamonds
+
+V: 200
+K: reveal
+I: images/camel.svg
+What is this?
+A: a camel | dromedary
+
+V: 400
+What is the only mammal capable of true flight?
+A: Bat | bats
+
+V: 200
 What is the largest ocean on Earth?
 A: Pacific
 
@@ -14,6 +34,25 @@ V: 200
 What prank tricks you into opening a link to Rick Astley's "Never Gonna Give You Up"?
 R: [singing badly, quick] Never gonna give you up! [deadpan] Sorry. Had to.
 A: Rickroll | Rick roll | Rickrolled | Rickrolling
+
+V: 200
+K: closest
+In what year did the Berlin Wall fall?
+A: 1989
+
+V: 300
+Which country is home to the city of Marrakech?
+A: Morocco
+
+V: 200
+K: closest
+U: bones
+How many bones are in an adult human body?
+A: 206
+
+V: 400
+What is the longest bone in the human body?
+A: Femur | thigh
 
 V: 200
 In the classic American Monopoly board, what is the most expensive property?
@@ -24,6 +63,27 @@ What is the name of Sega's fast blue hedgehog?
 A: Sonic
 
 V: 200
+K: closest
+U: keys
+How many keys are on a standard piano?
+A: 88
+
+V: 300
+What meme shows a cartoon dog calmly sipping coffee while the room around him is on fire?
+R: [dry, quick] This is fine. Honestly? Basically the vibe of this room right now.
+A: This is fine | fine
+
+V: 200
+K: reveal
+I: images/lighthouse.svg
+What is this?
+A: a lighthouse
+
+V: 400
+Who was the first woman to fly solo across the Atlantic Ocean?
+A: Amelia Earhart | Earhart | Amelia
+
+V: 200
 What is the capital of Japan?
 A: Tokyo
 
@@ -32,12 +92,50 @@ What 2014 viral challenge had people dumping cold water on their heads to raise 
 A: Ice Bucket Challenge | ice bucket
 
 V: 200
+K: closest
+In what year did the first iPhone go on sale?
+A: 2007
+
+V: 300
+In what year did the Titanic sink?
+A: 1912 | nineteen twelve
+
+V: 200
+K: closest
+In what year was the Eiffel Tower completed?
+A: 1889
+
+V: 400
+What is the capital of Canada?
+A: Ottawa
+
+V: 200
 How many sides does a hexagon have?
 A: 6 | six
 
 V: 200
 Which NBA star is nicknamed "King James"?
 A: LeBron James | LeBron
+
+V: 300
+K: closest
+U: metres
+How tall is Mount Everest, in metres above sea level?
+A: 8,849
+
+V: 300
+Which band sang "Mr. Brightside"?
+A: The Killers | Killers
+
+V: 200
+K: reveal
+I: images/balloon.svg
+What is this?
+A: a hot-air balloon | balloon
+
+V: 400
+Before joining the Yankees, Babe Ruth played for which team?
+A: Boston Red Sox | Red Sox
 
 V: 200
 What gas do plants take in from the air to make their food?
@@ -48,43 +146,48 @@ What meme features a Shiba Inu dog surrounded by captions like "such wow" and "m
 R: [mock amazed, quick] Doge. Such trivia. Very points. Wow.
 A: Doge | Dogecoin | Shiba
 
-V: 200
-Which Disney movie features a talking snowman named Olaf?
-A: Frozen
-
 V: 300
-What is the hardest natural substance on Earth?
-A: Diamond | diamonds
-
-V: 300
-Which country is home to the city of Marrakech?
-A: Morocco
-
-V: 300
-What meme shows a cartoon dog calmly sipping coffee while the room around him is on fire?
-R: [dry, quick] This is fine. Honestly? Basically the vibe of this room right now.
-A: This is fine | fine
-
-V: 300
-In what year did the Titanic sink?
-A: 1912 | nineteen twelve
-
-V: 300
-Which band sang "Mr. Brightside"?
-A: The Killers | Killers
+K: closest
+U: metres
+How long is the main span of San Francisco's Golden Gate Bridge, in metres?
+A: 1,280
 
 V: 300
 In which sport would you score a birdie or a bogey?
 A: Golf
 
 V: 300
+K: closest
+U: countries
+How many countries are members of the United Nations?
+A: 193
+
+V: 400
+Which studio created the original Halo game?
+A: Bungie
+
+V: 200
+Which Disney movie features a talking snowman named Olaf?
+A: Frozen
+
+V: 300
 In 2015, the internet argued over whether a dress was blue and black or which other two colors?
 R: [mock exasperated, playful] White and gold! Ten years later and it was still blue and black, fight me.
 A: White and gold | white gold
 
+V: 400
+K: closest
+U: km
+On average, how far is the Moon from the Earth, in kilometres?
+A: 384,400
+
 V: 300
 In the Legend of Zelda games, what is the name of the hero you play as?
 A: Link
+
+V: 400
+Which language has the most native speakers in the world?
+A: Mandarin | Chinese
 
 V: 300
 Who painted the ceiling of the Sistine Chapel?
@@ -99,6 +202,11 @@ In what stock-photo meme does a man turn to check out another woman while his gi
 R: [snickers] Distracted Boyfriend. [deadpan, quick] Nobody make eye contact with their partner right now.
 A: Distracted Boyfriend | distracted
 
+V: 400
+What slang word for charm or flirting skill was Oxford's Word of the Year for 2023?
+R: [sarcastic, quick] Rizz. Something nobody buzzing into a trivia app has ever had.
+A: Rizz
+
 V: 300
 What trophy goes to the NHL champion each year?
 A: Stanley Cup | Stanley
@@ -107,52 +215,19 @@ V: 300
 What video game console did Sony first release in 1994?
 A: PlayStation | PS1
 
-V: 400
-What is the only mammal capable of true flight?
-A: Bat | bats
-
 V: 300
 What YouTube series features singing human heads popping out of toilets?
 R: [deadpan] Skibidi Toilet. [sighs] Kill me. Just end the show.
 A: Skibidi Toilet | Skibidi
 
 V: 400
-What is the longest bone in the human body?
-A: Femur | thigh
-
-V: 400
-Who was the first woman to fly solo across the Atlantic Ocean?
-A: Amelia Earhart | Earhart | Amelia
-
-V: 400
-What is the capital of Canada?
-A: Ottawa
+What is the most common gas in Earth's atmosphere?
+A: Nitrogen
 
 V: 300
 What two-number meme, shouted by kids everywhere in 2025, was named Dictionary.com's word of the year?
 R: [amused, quick] Six seven! [deadpan] The fact that you knew that is deeply concerning.
 A: 67 | six seven | 6 7 | sixty seven
-
-V: 400
-Before joining the Yankees, Babe Ruth played for which team?
-A: Boston Red Sox | Red Sox
-
-V: 400
-Which studio created the original Halo game?
-A: Bungie
-
-V: 400
-Which language has the most native speakers in the world?
-A: Mandarin | Chinese
-
-V: 400
-What slang word for charm or flirting skill was Oxford's Word of the Year for 2023?
-R: [sarcastic, quick] Rizz. Something nobody buzzing into a trivia app has ever had.
-A: Rizz
-
-V: 400
-What is the most common gas in Earth's atmosphere?
-A: Nitrogen
 
 V: 400
 Which Pokémon is number one in the Pokédex?
@@ -171,78 +246,3 @@ A: Grimace Shake | Grimace
 V: 400
 In DiEM Archive's viral cat cartoons, Giggle hits 17 black at roulette and shouts what three-word phrase?
 A: Let it ride
-
-V: 200
-K: closest
-U: steps
-How many steps are in the Eiffel Tower to the top?
-A: 1,665
-
-V: 300
-K: closest
-U: metres
-How tall is Mount Everest, in metres above sea level?
-A: 8,849
-
-V: 200
-K: closest
-In what year did the Berlin Wall fall?
-A: 1989
-
-V: 200
-K: closest
-U: bones
-How many bones are in an adult human body?
-A: 206
-
-V: 200
-K: closest
-U: keys
-How many keys are on a standard piano?
-A: 88
-
-V: 200
-K: closest
-In what year did the first iPhone go on sale?
-A: 2007
-
-V: 400
-K: closest
-U: km
-On average, how far is the Moon from the Earth, in kilometres?
-A: 384,400
-
-V: 300
-K: closest
-U: metres
-How long is the main span of San Francisco's Golden Gate Bridge, in metres?
-A: 1,280
-
-V: 300
-K: closest
-U: countries
-How many countries are members of the United Nations?
-A: 193
-
-V: 200
-K: closest
-In what year was the Eiffel Tower completed?
-A: 1889
-
-V: 200
-K: reveal
-I: images/camel.svg
-What is this?
-A: a camel | dromedary
-
-V: 200
-K: reveal
-I: images/lighthouse.svg
-What is this?
-A: a lighthouse
-
-V: 200
-K: reveal
-I: images/balloon.svg
-What is this?
-A: a hot-air balloon | balloon

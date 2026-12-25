@@ -1,28 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { allGuessed, CLOSEST_REVEAL, closestTimes, formatNumber, lineScale, placeOn } from './closest.ts'
+import { CLOSEST_REVEAL, closestTimes, formatNumber, lineScale, placeOn } from './closest.ts'
 import type { State } from './protocol.ts'
-
-function room(): State {
-  return {
-    players: [
-      { id: 'ada', name: 'Ada', connected: true },
-      { id: 'bo', name: 'Bo', connected: true },
-    ],
-    effects: [],
-    round: { questionId: 'q', attemptId: 'a', armedAt: 0, value: 200, phase: 'ARMED', order: [], total: 0, lockedOut: [], kind: 'closest' },
-  } as unknown as State
-}
-
-test('everyone has guessed once every connected picker has, and a dropped phone does not hold it open', () => {
-  const s = room()
-  s.round.guesses = { ada: 10 }
-  assert.equal(allGuessed(s), false)
-  s.players[1].connected = false
-  assert.equal(allGuessed(s), true, 'Bo left; Ada was the last one in')
-  s.players[0].connected = false
-  assert.equal(allGuessed(s), false, 'an empty room waits for the timer')
-})
 
 test('the line covers the answer and the guesses, with a margin', () => {
   const scale = lineScale([1700, 1200, 1500], 1665)

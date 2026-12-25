@@ -9,6 +9,7 @@ documented in `shared/pack.ts`.
 | Quizbowl-lite | [quizbowl-lite.md](quizbowl-lite.md) |
 | Multiple choice | [choice.md](choice.md) |
 | Closest guess | [closest.md](closest.md) |
+| Landslide (true or false) | [landslide.md](landslide.md) |
 | Picture reveal | [reveal.md](reveal.md) |
 | Voice performance (`S:`, `R:`, quip pools) | [voice.md](voice.md) |
 
@@ -16,7 +17,7 @@ documented in `shared/pack.ts`.
 
 Multiple-choice and closest questions have no spoken answer to match, so these
 rules do not apply to them: a choice question's `A:` names the right choice,
-and a closest question's is the number.
+a closest question's is the number, and a landslide question has no `A:`.
 
 The first entry is what the board shows. `server/match.ts` counts a guess as
 correct when every word of any accepted answer appears in what the player said.

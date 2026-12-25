@@ -29,8 +29,9 @@ import { LIFTS, PILL_CAP, PILL_FADE_MS, PILL_MS, freshReactions, shownPills, typ
 import { Burst, Letters, ScoreChange, useDelta, useFlip, warmFonts } from './fx.tsx'
 import { Countdown } from './Countdown.tsx'
 import { ClosestLine, closestStamp, closestStampDelay } from './ClosestLine.tsx'
-import { allGuessed } from '../shared/closest.ts'
+import { allAnswered } from '../shared/answers.ts'
 import { RevealPicture, RevealStakes, warmImage } from './RevealPicture.tsx'
+import { LandslideBoard } from './LandslideBoard.tsx'
 import { NextBill } from './NextBill.tsx'
 
 type Mark = BuzzEntry & { lane: number; shift: number }
@@ -956,17 +957,17 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     if (lit && heard.current) play('open')
   }, [lit])
 
-  const choiceRevealKey = wall?.choices && state?.round.kind === 'choice' && state.round.correct !== undefined ? state.round.questionId : ''
+  const choiceRevealKey = wall?.choices && state?.round.kind === 'choice' && state.round.truth !== undefined ? state.round.questionId : ''
   const choiceSoundSeen = useRef<string | null>(null)
   useEffect(() => {
-    if (!choiceRevealKey || !state?.round.choices || state.round.correct === undefined) {
+    if (!choiceRevealKey || !state?.round.choices || state.round.truth === undefined) {
       choiceSoundSeen.current = null
       return
     }
     if (!live || choiceSoundSeen.current === choiceRevealKey) return
     choiceSoundSeen.current = choiceRevealKey
     const lag = state.round.settledAt !== undefined ? Math.max(0, now() - state.round.settledAt) : behind.current.ms
-    const winners = Object.values(state.round.picks ?? {}).filter((p) => p === state.round.correct).length
+    const winners = Object.values(state.round.answers ?? {}).filter((p) => p === state.round.truth).length
     const stops: (() => void)[] = []
     for (const { cue, offsetMs = 0, rateScale } of choiceRevealCues(state.round.choices.length - 1, winners)) {
       if (offsetMs - lag < -80) continue
@@ -985,7 +986,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     if (!live || closestSoundSeen.current === closestRevealKey) return
     closestSoundSeen.current = closestRevealKey
     const lag = state.round.settledAt !== undefined ? Math.max(0, now() - state.round.settledAt) : behind.current.ms
-    const guesses = Object.keys(state.round.guesses ?? {}).length
+    const guesses = Object.keys(state.round.answers ?? {}).length
     const hasWinners = Object.keys(state.round.paid ?? {}).length > 0
     const stops: (() => void)[] = []
     for (const { cue, offsetMs = 0, rateScale } of closestRevealCues(guesses, hasWinners)) {
@@ -1087,6 +1088,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') ? `board__wall is-choice${revealAt ? ' is-called' : ''}` : dead ? `board__wall is-dead${late ? ' has-late-answer' : ''}` : 'board__wall'}
         style={revealAt ? { '--headline-at': `${revealAt.headlineAt}ms`, '--travel-dur': `${CHOICE_REVEAL.travelMs}ms` } : undefined}
       >
+        {w.landslide && <LandslideBoard key={round.questionId} wall={w.landslide} now={clock} still={!!preview} sound={live && !paused} colorOf={colorOf} />}
         {w.countdown && (
           <Countdown
             until={w.countdown.until}
@@ -1128,7 +1130,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <ArrivalBoard state={state} feedback={practice} pulseNow={pulseNow} joins={joins} />
         ) : w.scores && scoresStep !== 'over' ? (
           <ScoresBeat key={w.scores.id} scores={w.scores} step={scoresStep} colorOf={(r) => r.color ?? colorForPlayer(state, r.key)} sound={live} left={preview ? undefined : scoresLeft(state.scoresBeat, now())} since={preview ? 0 : now() - state.scoresBeat!.at} still={!!preview} />
-        ) : (<>
+        ) : w.landslide ? null : (<>
         <div class="board__above">
           {(w.transcript || w.award) ? (
             <>
@@ -1267,7 +1269,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
               key={round.questionId}
               c={w.closest}
               late={behind.current.ms}
-              closed={w.closest.truth === undefined && (allGuessed(state) || (w.closest.closesAt !== undefined && clock() >= w.closest.closesAt))}
+              closed={w.closest.truth === undefined && (allAnswered(state) || (w.closest.closesAt !== undefined && clock() >= w.closest.closesAt))}
               colorOf={colorOf}
             />
           )}

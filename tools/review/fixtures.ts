@@ -3,6 +3,7 @@ import { newState } from '../../server/state.ts'
 import { stakesOf } from '../../server/minigames/registry.ts'
 import type { Conn } from '../../server/hub.ts'
 import type { State } from '../../shared/protocol.ts'
+import { climbPays, dropRocks, LANDSLIDE_INTRO, LANDSLIDE_MS, nextStatement } from '../../shared/landslide.ts'
 import { closestAwards } from '../../shared/scoring.ts'
 import { HUE_ORDER, nextHue } from '../../shared/hues.ts'
 import { FINALE_SCHEDULE, scoresLead, scoresStart, scoresStill, type ScoresStep } from '../../shared/wall.ts'
@@ -382,21 +383,22 @@ export function makeReviewScenarios(): ReviewScenario[] {
   picking.round.fragments = ['Which planet has the most known moons?']
   picking.round.whole = 'Which planet has the most known moons?'
   picking.round.choices = ['Mars', 'Venus', 'Saturn', 'Jupiter']
-  picking.round.picks = { ada: 2, cy: 2, bo: 3 }
+  picking.round.window = 0
+  picking.round.answers = { ada: 2, cy: 2, bo: 3 }
   picking.round.closesAt = NOW + 12_000
 
   const closing = structuredClone(picking)
   closing.round.closesAt = NOW + 2_400
 
   const revealed = structuredClone(picking)
-  revealed.round.correct = 2
+  revealed.round.truth = 2
   revealed.round.paid = { ada: 400, cy: 400 }
   revealed.round.phase = 'IDLE'
   revealed.scores = { ada: 1000, bo: 400, cy: 600, di: 0 }
 
   const revealedOne = structuredClone(picking)
-  revealedOne.round.picks = { ada: 2, bo: 3, cy: 0 }
-  revealedOne.round.correct = 2
+  revealedOne.round.answers = { ada: 2, bo: 3, cy: 0 }
+  revealedOne.round.truth = 2
   revealedOne.round.paid = { ada: 400 }
   revealedOne.round.phase = 'IDLE'
   revealedOne.scores = { ada: 1000, bo: 400, cy: 200, di: 0 }
@@ -405,8 +407,8 @@ export function makeReviewScenarios(): ReviewScenario[] {
   for (const [id, name] of [['ed', 'Ed'], ['fen', 'Fen'], ['gus', 'Gus']]) {
     revealedSeven.players.push({ id, name, hue: nextHue(revealedSeven.players.map((p) => p.hue)), connected: true })
   }
-  revealedSeven.round.picks = Object.fromEntries(revealedSeven.players.map((p) => [p.id, 2]))
-  revealedSeven.round.correct = 2
+  revealedSeven.round.answers = Object.fromEntries(revealedSeven.players.map((p) => [p.id, 2]))
+  revealedSeven.round.truth = 2
   revealedSeven.round.paid = Object.fromEntries(revealedSeven.players.map((p) => [p.id, 400]))
   revealedSeven.round.phase = 'IDLE'
   revealedSeven.scores = Object.fromEntries(revealedSeven.players.map((p) => [p.id, (picking.scores[p.id] ?? 0) + 400]))
@@ -415,8 +417,9 @@ export function makeReviewScenarios(): ReviewScenario[] {
   revealedNobody.round.fragments = ['Which of these elements is a noble gas?']
   revealedNobody.round.whole = 'Which of these elements is a noble gas?'
   revealedNobody.round.choices = ['Nitrogen', 'Chlorine', 'Krypton, the hidden one from the right-hand column', 'Oxygen']
-  revealedNobody.round.picks = { ada: 0, bo: 0, cy: 1 }
-  revealedNobody.round.correct = 2
+  revealedNobody.round.window = 0
+  revealedNobody.round.answers = { ada: 0, bo: 0, cy: 1 }
+  revealedNobody.round.truth = 2
   revealedNobody.round.paid = {}
   revealedNobody.round.phase = 'IDLE'
 
@@ -437,11 +440,11 @@ export function makeReviewScenarios(): ReviewScenario[] {
   guessing.round.kind = 'closest'
   guessing.round.fragments = ['How many steps are in the Eiffel Tower to the top?']
   guessing.round.whole = 'How many steps are in the Eiffel Tower to the top?'
-  guessing.round.guessing = { unit: 'steps', closesAt: NOW + 12_000 }
-  guessing.round.guesses = { ada: 1700, cy: 1500, bo: 1200, di: 1720 }
+  Object.assign(guessing.round, { window: 0, unit: 'steps', closesAt: NOW + 12_000 })
+  guessing.round.answers = { ada: 1700, cy: 1500, bo: 1200, di: 1720 }
 
   const lined = structuredClone(guessing)
-  lined.round.guesses = { ada: 1700, cy: 1500, bo: 1200, di: 1720, ed: 1650, fen: 900, gus: 25000 }
+  lined.round.answers = { ada: 1700, cy: 1500, bo: 1200, di: 1720, ed: 1650, fen: 900, gus: 25000 }
   lined.round.truth = 1665
   lined.round.paid = { ed: 200, ada: 100 }
   lined.round.nearest = 15
@@ -458,14 +461,50 @@ export function makeReviewScenarios(): ReviewScenario[] {
   tied.round.kind = 'closest'
   tied.round.fragments = ['How many keys are on a standard piano?']
   tied.round.whole = 'How many keys are on a standard piano?'
-  tied.round.guessing = { unit: 'keys', closesAt: NOW - 1 }
-  tied.round.guesses = Object.fromEntries(CROWD.map(([id, , g]) => [id, g]))
+  Object.assign(tied.round, { window: 0, unit: 'keys', closesAt: NOW - 1 })
+  tied.round.answers = Object.fromEntries(CROWD.map(([id, , g]) => [id, g]))
   tied.round.truth = 88
-  tied.round.paid = closestAwards(tied.round.guesses, 88, tied.round.value)
+  tied.round.paid = closestAwards(tied.round.answers, 88, tied.round.value)
   tied.round.nearest = 0
   tied.round.guessed = CROWD.length
   tied.round.phase = 'IDLE'
   tied.scores = Object.fromEntries(CROWD.map(([id]) => [id, tied.round.paid?.[id] ?? 0]))
+
+  const climbListening = question()
+  for (const [id, name] of [['di', 'Di'], ['ed', 'Ed'], ['fen', 'Fen']]) {
+    climbListening.players.push({ id, name, hue: nextHue(climbListening.players.map((p) => p.hue)), connected: true })
+    climbListening.scores[id] = 0
+  }
+  climbListening.round.kind = 'landslide'
+  climbListening.round.fragments = [LANDSLIDE_INTRO]
+  climbListening.round.whole = LANDSLIDE_INTRO
+  const climbRoom = climbListening.players.map((p) => p.id)
+
+  const climbLooking = structuredClone(climbListening)
+  const climbSides = { ada: 0, bo: 1, cy: 0, di: 1, ed: 0, fen: 1 }
+  Object.assign(climbLooking.round, { window: 5, answers: climbSides, closesAt: NOW + 6000 })
+  climbLooking.round.climb = {
+    ...nextStatement(undefined, { text: 'Cleopatra lived closer to the Moon landing than to the building of the Great Pyramid', no: 6, total: 10 }, climbRoom, NOW - 2000),
+    ledges: { ada: 5, bo: 3, cy: 4, di: 2, ed: 1, fen: 0 }, from: { ada: 5, bo: 3, cy: 4, di: 2, ed: 1, fen: 0 }, knocks: { bo: 1, di: 1, ed: 2 },
+  }
+
+  const climbWarning = structuredClone(climbLooking)
+  climbWarning.round.closesAt = NOW + 2600
+
+  const climbCalled = structuredClone(climbLooking)
+  climbCalled.round.closesAt = NOW - 3600
+  climbCalled.round.climb = dropRocks(climbLooking.round.climb!, climbSides, climbRoom, 0, NOW - 3600)
+
+  const climbOver = structuredClone(climbCalled)
+  Object.assign(climbOver.round, { truth: 0, phase: 'IDLE', settledAt: NOW - LANDSLIDE_MS.sweep - 1000 })
+  climbOver.round.climb = { ...climbCalled.round.climb!, left: 0, ledges: { ...climbCalled.round.climb!.ledges, cy: 6 }, waves: { ada: 75, cy: 50 } }
+  climbOver.round.paid = climbPays(climbOver.round.climb)
+  climbOver.scores = { ...climbOver.scores, ...climbOver.round.paid }
+
+  const climbLost = structuredClone(climbOver)
+  climbLost.round.climb = { ...climbOver.round.climb, ledges: climbLooking.round.climb!.ledges, waves: {} }
+  climbLost.round.paid = climbPays(climbLost.round.climb!)
+  climbLost.scores = { ...climbListening.scores, ...climbLost.round.paid }
 
   const withStakes = (session: MinigameState): MinigameState => {
     const stakes = stakesOf(session.id, session.options)
@@ -1190,6 +1229,12 @@ export function makeReviewScenarios(): ReviewScenario[] {
     build('closest-guessing', 'Closest question, guessing', guessing, at({ open: true })),
     build('closest-reveal', 'Closest question, revealed', lined, at()),
     build('closest-crowd', 'Closest question, a tied crowd', tied, at()),
+    build('landslide-listening', 'Landslide, the rule read out', climbListening, at()),
+    build('landslide-statement', 'Landslide, a statement up', climbLooking, at({ open: true })),
+    build('landslide-warning', 'Landslide, the last three seconds', climbWarning, at({ open: true })),
+    build('landslide-called', 'Landslide, the first climber up and two more questions', climbCalled, at({ open: true })),
+    build('landslide-over', 'Landslide, swept, with two waves up', climbOver, at()),
+    build('landslide-nobody', 'Landslide, nobody up', climbLost, at()),
     build('ink-lobby', 'Ink teams forming', inkState('ready'), at()),
     ink('ink-choosing', 'Ink word choice', (game) => {
       game.play('di', { kind: 'pickWord', index: 2, at: 0 })

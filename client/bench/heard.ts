@@ -57,6 +57,8 @@ export const WHEN: Record<string, string> = {
   'poker-win': 'a hand is won',
   'poker-bust': 'a player is knocked out',
   'poker-level': 'the blinds rise',
+  rumble: 'the mountain wobbles before the rocks fall',
+  rockfall: 'the rocks come down one side',
   'poker-tick': 'the shot clock ticks',
   'poker-auto': 'the clock acts for you',
   'poker-puft': 'a peeked card drops back',

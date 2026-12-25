@@ -209,10 +209,10 @@ test('a duel opened over a finished question goes to nomination on the board and
   nominating(s, 'a duel question that died, under a new duel')
   delete s.round.buzzable
 
-  s.round = { ...s.round, kind: 'choice', choices: ['Mars', 'Jupiter'], picks: { a: 1 }, correct: 1, paid: { a: 400 } }
+  s.round = { ...s.round, kind: 'choice', window: 0, choices: ['Mars', 'Jupiter'], answers: { a: 1 }, truth: 1, paid: { a: 400 } }
   nominating(s, 'a choice question settled')
 
-  s.round = { ...s.round, kind: 'closest', choices: undefined, correct: undefined, guessing: { closesAt: 1 }, guesses: { a: 10 }, truth: 12, paid: { a: 400 } }
+  s.round = { ...s.round, kind: 'closest', choices: undefined, window: 0, closesAt: 1, answers: { a: 10 }, truth: 12, paid: { a: 400 } }
   nominating(s, 'a closest question settled')
 })
 
@@ -914,7 +914,7 @@ test('when the lead changes hands twice in one question, the rail calls the last
 
 test('a leader call waits for a closest reveal to finish playing', () => {
   const s = room()
-  s.round = { ...s.round, questionId: 'q1', attemptId: 'a1', phase: 'IDLE', kind: 'closest', guessing: { closesAt: 1 }, truth: 10, guesses: { a: 9 }, paid: { a: 200 } }
+  s.round = { ...s.round, questionId: 'q1', attemptId: 'a1', phase: 'IDLE', kind: 'closest', window: 0, closesAt: 1, truth: 10, answers: { a: 9 }, paid: { a: 200 } }
   s.scores = { a: 200, b: 0 }
   s.night = {
     facts: [
@@ -1052,7 +1052,9 @@ test('a choice question: listening, picking, reveal, with the clue in the middle
   assert.equal(w.hero, null)
 
   s.round.choices = ['Mars', 'Saturn']
-  s.round.picks = { b: 1 }
+
+  s.round.window = 0
+  s.round.answers = { b: 1 }
   assert.equal(momentOf(s, LOCAL), 'choice:picking')
   w = wallOf(s, LOCAL)
   assert.deepEqual(w.bill, { title: 'Multiple choice', stake: '200 pts' })
@@ -1063,8 +1065,8 @@ test('a choice question: listening, picking, reveal, with the clue in the middle
   })
   assert.ok(w.clue)
 
-  s.round.picks = { a: 1, b: 0 }
-  s.round.correct = 1
+  s.round.answers = { a: 1, b: 0 }
+  s.round.truth = 1
   s.round.phase = 'IDLE'
   assert.equal(momentOf(s, LOCAL), 'choice:reveal')
   w = wallOf(s, LOCAL)
@@ -1083,12 +1085,12 @@ test('the phone during a choice question', () => {
   const base = { frozen: false, barred: false, spectator: false, dead: false, won: false, pressed: false, armed: true, open: true, judging: false }
   assert.equal(phoneOf('choice:listening', base).label, 'Listen')
   assert.equal(phoneOf('choice:picking', base).label, 'Pick')
-  assert.equal(phoneOf('choice:picking', { ...base, pick: 1, choices: ['Mars', 'Saturn'] }).sub, 'Your pick · Saturn')
-  const right = phoneOf('choice:reveal', { ...base, armed: false, pick: 1, correct: 1, choices: ['Mars', 'Saturn'], value: 200 })
+  assert.equal(phoneOf('choice:picking', { ...base, answer: 1, choices: ['Mars', 'Saturn'] }).sub, 'Your pick · Saturn')
+  const right = phoneOf('choice:reveal', { ...base, armed: false, answer: 1, truth: 1, choices: ['Mars', 'Saturn'], value: 200 })
   assert.deepEqual([right.label, right.sub, right.mood], ['Right', '+200', 'first'])
-  const wrong = phoneOf('choice:reveal', { ...base, armed: false, pick: 0, correct: 1, choices: ['Mars', 'Saturn'], value: 200 })
+  const wrong = phoneOf('choice:reveal', { ...base, armed: false, answer: 0, truth: 1, choices: ['Mars', 'Saturn'], value: 200 })
   assert.deepEqual([wrong.label, wrong.sub], ['Wrong', 'It was Saturn'])
-  assert.equal(phoneOf('choice:reveal', { ...base, armed: false, correct: 1, choices: ['Mars', 'Saturn'] }).label, 'No pick')
+  assert.equal(phoneOf('choice:reveal', { ...base, armed: false, truth: 1, choices: ['Mars', 'Saturn'] }).label, 'No pick')
 })
 
 test('a closest question: listening, guessing with no numbers up, then the line at the reveal', () => {
@@ -1105,8 +1107,8 @@ test('a closest question: listening, guessing with no numbers up, then the line 
   assert.deepEqual(w.bill, { title: 'Closest guess', stake: '200 pts' })
   assert.deepEqual(w.waiting, { kind: 'closest' })
 
-  s.round.guessing = { unit: 'steps', closesAt: 99 }
-  s.round.guesses = { b: 1200 }
+  Object.assign(s.round, { window: 0, unit: 'steps', closesAt: 99 })
+  s.round.answers = { b: 1200 }
   assert.equal(momentOf(s, LOCAL), 'closest:guessing')
   w = wallOf(s, LOCAL)
   assert.deepEqual(w.bill, { title: 'Closest guess', stake: '200 pts' })
@@ -1119,7 +1121,7 @@ test('a closest question: listening, guessing with no numbers up, then the line 
   assert.ok(w.clue)
   assert.equal(w.hero, null)
 
-  s.round.guesses = { b: 1200, a: 1700, c: 1500 }
+  s.round.answers = { b: 1200, a: 1700, c: 1500 }
   s.round.truth = 1665
   s.round.paid = { a: 200 }
   s.round.phase = 'IDLE'
@@ -1138,6 +1140,29 @@ test('a closest question: listening, guessing with no numbers up, then the line 
   assert.equal(w.value, null, 'the corner clears once the stamp has landed')
   assert.deepEqual(wallOf(s, { ...LOCAL, revealing: 'dark' }).bill, { title: 'Closest guess', stake: '200 pts' }, 'the bill holds while the line plays')
   assert.equal(wallOf(s, { ...LOCAL, revealing: 'dark' }).value, 200, 'the stake holds while the line plays')
+})
+
+test('a landslide: the statement with its place, how many are left once someone is up, then who made it', () => {
+  const s = room()
+  s.night = { facts: [{ kind: 'verdict', at: 1, questionId: 'q', playerId: 'a', key: 'a', name: 'Ada', points: 135, hit: true, source: 'landslide' }] }
+  s.round = { ...s.round, questionId: 'q', attemptId: 't', phase: 'ARMED', armedAt: 1, kind: 'landslide' }
+  const listening = wallOf(s, LOCAL)
+  assert.equal(listening.moment, 'landslide:listening')
+  assert.deepEqual(listening.landslide!.climbers.map((c) => c.side), [0, 1], 'the room starts split between the sides')
+  const at = (no: number, left: number | undefined, ledges: Record<string, number>, truth?: number, from = ledges, was?: number) => {
+    s.round.answers = { a: 0, b: 1 }
+    s.round.climb = { text: `Statement ${no}`, no, total: 10, at: 1000, ledges, from, knocks: {}, waves: ledges.a === 6 ? { a: 75 } : {}, ...(left !== undefined && { left }), ...(truth !== undefined && was !== undefined && { leftBefore: was }), ...(truth !== undefined && { truth }) }
+    return wallOf(s, LOCAL)
+  }
+  const first = at(1, undefined, { a: 0, b: 0 })
+  assert.deepEqual([first.moment, first.value, first.landslide!.tag, first.landslide!.statement], ['landslide:climbing', null, 'No. 1', 'Statement 1'])
+  const a6 = { a: 6, b: 3 }
+  const left = [first, at(6, 2, a6, 0, { a: 5, b: 3 }), at(7, 2, a6), at(7, 1, a6, 0, a6, 2), at(8, 1, a6), at(8, 0, a6, 0, a6, 1)].map((w) => [w.landslide!.leftBefore, w.landslide!.left])
+  assert.deepEqual(left, [[undefined, 0], [0, 2], [undefined, 2], [2, 1], [undefined, 1], [1, 0]])
+  Object.assign(s.round, { truth: 0, settledAt: 9000, phase: 'IDLE' })
+  const over = wallOf(s, LOCAL)
+  assert.deepEqual([over.moment, over.landslide!.result, over.landslide!.swept, over.milestone], ['landslide:reveal', 'Ada +75', true, null])
+  assert.equal(at(10, 0, { a: 2, b: 1 }, 0).landslide!.result, 'Nobody reached the summit')
 })
 
 test('nextKind names multiple choice or closest guess on the next-question card and phone', () => {
@@ -1176,8 +1201,8 @@ test('stakeHeat scales point values only when a varied pack range is loaded', ()
 
 test('a closest reveal ranks by distance, not by points', () => {
   const s = room()
-  s.round = { ...s.round, questionId: 'q', attemptId: 'a1', phase: 'IDLE', kind: 'closest', guessing: { closesAt: 1 }, truth: 10 }
-  s.round.guesses = { a: 11, b: 9, c: 11, d: 13 }
+  s.round = { ...s.round, questionId: 'q', attemptId: 'a1', phase: 'IDLE', kind: 'closest', window: 0, closesAt: 1, truth: 10 }
+  s.round.answers = { a: 11, b: 9, c: 11, d: 13 }
   s.round.paid = { a: 67, b: 67, c: 67, d: 100 }
   const marks = wallOf(s, LOCAL).closest!.marks!
   assert.deepEqual(Object.fromEntries(marks.map((m) => [m.id, m.place])), { a: 1, b: 1, c: 1, d: 2 })
@@ -1188,15 +1213,15 @@ test('the phone during a closest question', () => {
   assert.equal(phoneOf('closest:listening', base).label, 'Listen')
   assert.equal(phoneOf('closest:guessing', base).label, 'Guess')
   assert.equal(phoneOf('closest:guessing', { ...base, closed: true }).label, 'Time’s up')
-  assert.equal(phoneOf('closest:guessing', { ...base, guess: 1700, unit: 'steps' }).sub, 'Your guess · 1,700 steps')
+  assert.equal(phoneOf('closest:guessing', { ...base, answer: 1700, unit: 'steps' }).sub, 'Your guess · 1,700 steps')
   const done = { ...base, armed: false, unit: 'steps', truth: 1665, nearest: 35 }
-  const won = phoneOf('closest:reveal', { ...done, guess: 1700, paid: 200 })
+  const won = phoneOf('closest:reveal', { ...done, answer: 1700, paid: 200 })
   assert.deepEqual([won.label, won.sub, won.mood], ['Nearest', '+200 · 35 off', 'first'])
-  const second = phoneOf('closest:reveal', { ...done, guess: 1500, paid: 100 })
+  const second = phoneOf('closest:reveal', { ...done, answer: 1500, paid: 100 })
   assert.deepEqual([second.label, second.sub, second.mood], ['Second', '+100 · 165 off', 'placed'])
-  assert.equal(phoneOf('closest:reveal', { ...done, unit: undefined, plain: true, truth: 1989, guess: 1980 }).sub, 'It was 1989')
-  assert.equal(phoneOf('closest:reveal', { ...done, nearest: 0, guess: 1665, paid: 400 }).label, 'Exact')
-  const lost = phoneOf('closest:reveal', { ...done, guess: 1200 })
+  assert.equal(phoneOf('closest:reveal', { ...done, unit: undefined, plain: true, truth: 1989, answer: 1980 }).sub, 'It was 1989')
+  assert.equal(phoneOf('closest:reveal', { ...done, nearest: 0, answer: 1665, paid: 400 }).label, 'Exact')
+  const lost = phoneOf('closest:reveal', { ...done, answer: 1200 })
   assert.deepEqual([lost.label, lost.sub, lost.mood], ['465 off', 'It was 1,665 steps', 'barred'])
   assert.equal(phoneOf('closest:reveal', done).label, 'No guess')
 })
@@ -1287,20 +1312,21 @@ test('a choice question lights the clock, then gold only when someone was right'
   s.round = { ...s.round, questionId: 'q', attemptId: 'a1', phase: 'ARMED', armedAt: 1000, kind: 'choice' }
   assert.equal(light(), 'standby', 'listening')
   s.round.choices = ['Mercury', 'Jupiter']
+  s.round.window = 0
   assert.equal(light(), 'clock')
-  s.round.picks = { a: 0 }
-  s.round.correct = 1
+  s.round.answers = { a: 0 }
+  s.round.truth = 1
   assert.equal(light(), 'standby', 'nobody right')
-  s.round.picks = { a: 1 }
+  s.round.answers = { a: 1 }
   assert.equal(light(), 'gold')
 })
 
 test('a closest reveal keeps the lights down until it has played, then gold for a winner', () => {
   const s = room()
-  s.round = { ...s.round, questionId: 'q', attemptId: 'a1', phase: 'IDLE', kind: 'closest', guessing: { closesAt: 1 }, truth: 10, guesses: { a: 9 }, paid: { a: 200 } }
+  s.round = { ...s.round, questionId: 'q', attemptId: 'a1', phase: 'IDLE', kind: 'closest', window: 0, closesAt: 1, truth: 10, answers: { a: 9 }, paid: { a: 200 } }
   assert.equal(wallOf(s, { ...LOCAL, revealing: 'dark' }).light, 'standby', 'the line is still playing')
   assert.equal(wallOf(s, LOCAL).light, 'gold')
-  s.round.guesses = {}
+  s.round.answers = {}
   s.round.paid = {}
   assert.equal(wallOf(s, LOCAL).light, 'standby', 'nobody guessed')
 })
@@ -1315,16 +1341,17 @@ test('a countdown is up for picking, guessing and a timed buzz window, and knows
   s.round.kind = 'choice'
   assert.equal(up({ open: true }), null, 'listening')
   s.round.choices = ['Mercury', 'Jupiter']
-  s.round.picks = { a: 0 }
+  s.round.window = 0
+  s.round.answers = { a: 0 }
   assert.deepEqual(up(), { until: 9000, early: false })
-  s.round.picks = { a: 0, b: 1 }
+  s.round.answers = { a: 0, b: 1 }
   assert.deepEqual(up(), { until: 9000, early: true })
-  s.round.correct = 1
+  s.round.truth = 1
   assert.equal(up(), null, 'revealed')
 
-  s.round = { ...s.round, kind: 'closest', choices: undefined, picks: undefined, correct: undefined, closesAt: undefined, guessing: { closesAt: 7000 }, guesses: { a: 3 } }
+  s.round = { ...s.round, kind: 'closest', choices: undefined, truth: undefined, window: 0, closesAt: 7000, answers: { a: 3 } }
   assert.deepEqual(up(), { until: 7000, early: false })
-  s.round.guesses = { a: 3, b: 4 }
+  s.round.answers = { a: 3, b: 4 }
   assert.deepEqual(up(), { until: 7000, early: true })
 })
 
@@ -1426,7 +1453,7 @@ function revealed(picks: Record<string, number>, players: [string, string][] = [
   s.players = players.map(([id, name], i) => ({ id, name, hue: i, connected: true }))
   s.scores = Object.fromEntries(players.map(([id]) => [id, 0]))
   const paid = Object.fromEntries(Object.entries(picks).filter(([, p]) => p === 1).map(([id]) => [id, 400]))
-  s.round = { ...s.round, phase: 'IDLE', value: 400, choices: PLANETS, picks, correct: 1, paid }
+  s.round = { ...s.round, phase: 'IDLE', value: 400, choices: PLANETS, window: 0, answers: picks, truth: 1, paid }
   return s
 }
 
@@ -1465,7 +1492,7 @@ test('nobody right lands the right option in tungsten with the Nobody got it sta
 
 test('a choice question picking has no call yet', () => {
   const s = revealed({ a: 1 })
-  s.round.correct = undefined
+  s.round.truth = undefined
   s.round.phase = 'ARMED'
   assert.equal(wallOf(s, LOCAL).call, null)
 })
@@ -1502,10 +1529,10 @@ test('the reveal hold keeps the milestone, the gold light and the phone verdict 
   assert.equal(heldMoment('choice:reveal', 'lit'), 'choice:picking')
   assert.equal(heldMoment('choice:reveal'), 'choice:reveal')
   assert.equal(heldMoment('closest:reveal', 'dark'), 'closest:guessing')
-  const base = { frozen: false, barred: false, spectator: false, dead: false, won: false, pressed: false, armed: false, open: false, judging: false, choices: PLANETS, correct: 1, value: 400, closed: true }
-  assert.deepEqual(Object.values(phoneOf(heldMoment('choice:reveal', 'lit'), { ...base, pick: 1 })).slice(0, 2), ['Locked', 'Your pick · Jupiter'], 'a right pick is not told yet')
+  const base = { frozen: false, barred: false, spectator: false, dead: false, won: false, pressed: false, armed: false, open: false, judging: false, choices: PLANETS, truth: 1, value: 400, closed: true }
+  assert.deepEqual(Object.values(phoneOf(heldMoment('choice:reveal', 'lit'), { ...base, answer: 1 })).slice(0, 2), ['Locked', 'Your pick · Jupiter'], 'a right pick is not told yet')
   assert.deepEqual(Object.values(phoneOf(heldMoment('choice:reveal', 'dark'), base)).slice(0, 3), ['Time’s up', 'Watch the board', 'waiting'])
-  assert.equal(phoneOf(heldMoment('choice:reveal'), { ...base, pick: 1 }).label, 'Right')
+  assert.equal(phoneOf(heldMoment('choice:reveal'), { ...base, answer: 1 }).label, 'Right')
 })
 
 test('the reveal hold runs to the schedule of the question on the wall', () => {
@@ -1513,9 +1540,9 @@ test('the reveal hold runs to the schedule of the question on the wall', () => {
   assert.deepEqual(revealTimes(s.round), { lightAt: choiceTimes(3, 1).lightAt, doneAt: choiceTimes(3, 1).doneAt })
   s.round.paid = Object.fromEntries('abcdefg'.split('').map((id) => [id, 200]))
   assert.equal(revealTimes(s.round)?.doneAt, choiceTimes(3, 7).doneAt, 'a phone counts the room’s right picks, not its own')
-  s.round.correct = undefined
+  s.round.truth = undefined
   assert.equal(revealTimes(s.round), null)
-  s.round = { ...s.round, kind: 'closest', guessing: { closesAt: 1 }, truth: 10, guessed: 4 }
+  s.round = { ...s.round, kind: 'closest', window: 0, closesAt: 1, truth: 10, guessed: 4 }
   assert.deepEqual(revealTimes(s.round), { lightAt: closestTimes(4).doneAt, doneAt: closestTimes(4).doneAt })
 })
 
@@ -1531,7 +1558,7 @@ test('the scores before a closest question paid', () => {
 test('a phone holding a choice reveal takes back what the room was paid, not only its own pick', () => {
   const s = revealed({ a: 1, b: 1 })
   s.scores = { a: 400, b: 400 }
-  s.round.picks = { b: 1 }
+  s.round.answers = { b: 1 }
   assert.deepEqual(scoresBeforeReveal(s), { a: 0, b: 0 })
 })
 

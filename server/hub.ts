@@ -2,8 +2,9 @@ import { randomInt, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { resolveBuzzes, type RawBuzz, type Resolved } from './resolve.ts'
 import { applyHostAction, mergeSound } from './state.ts'
-import { buzzBlockReason, guessBlockReason, pickBlockReason, reactBlockReason } from './eligibility.ts'
-import { pickers } from '../shared/choice.ts'
+import { buzzBlockReason, reactBlockReason } from './eligibility.ts'
+import { ANSWERS, answerBlockReason, answerers, everyoneAnswers, type AnswerMsg, type AnswerOpen } from '../shared/answers.ts'
+import { dropRocks } from '../shared/landslide.ts'
 import { bump, leaderValue, lockedPlayerIds, scoreKey } from '../shared/scoring.ts'
 import { catalog, moduleFor } from './modes/index.ts'
 import { useItem } from './items.ts'
@@ -100,7 +101,7 @@ export class Hub {
   private pausedDeadlines: {
     armedAt?: number
     closesAt?: number
-    guessingClosesAt?: number
+    climbAt?: number
     revealFrom?: number
     revealUntil?: number
     revealHeldAt?: number
@@ -123,7 +124,7 @@ export class Hub {
   private practiceSeq = 0
   private reactSeq = 0
   private reactedAt = new Map<PlayerId, number>()
-  private draftPicks = { questionId: '', byPlayer: new Map<PlayerId, number>() }
+  private drafts = new Map<PlayerId, AnswerMsg>()
   private night = new Map<'intro' | 'ready' | 'set' | 'results', { key: string; handle?: NodeJS.Timeout; fired: boolean; dueAt: number; remainingMs?: number; fire: (key: string) => void }>()
   private nightBusy = false
   private opening = false
@@ -337,7 +338,7 @@ export class Hub {
       }
     } else {
       before = gameSnapshot(this.state)
-      if (action.a === 'settleChoice' && !refuses(this.state, action)) this.commitDraftPicks(false)
+      if (action.a === 'settleAnswers' && !refuses(this.state, action)) this.commitDrafts(false)
       result = applyHostAction(this.state, action)
       if (result.status === 'applied') {
         if (action.a === 'kick') this.removed.add(action.playerId)
@@ -459,31 +460,18 @@ export class Hub {
       if (duelAct(this.state, conn.playerId, name, data)) this.changed('duel')
       return
     }
-    if (name === 'pick') {
+    if (name === 'answer') {
       const round = this.state.round
-      if (!conn.playerId || this.state.pausedAt !== undefined || typeof data !== 'number' || !Number.isInteger(data)) return
-      if (data < 0 || data >= (round.choices?.length ?? 0)) return
-      if (pickBlockReason(this.state, conn.playerId)) return
-      if (this.draftPicks.questionId === round.questionId) this.draftPicks.byPlayer.delete(conn.playerId)
-      round.picks = { ...round.picks, [conn.playerId]: data }
-      this.changed('pick')
-      return
-    }
-    if (name === 'draftPick') {
-      const round = this.state.round
-      if (!conn.playerId || this.state.pausedAt !== undefined || typeof data !== 'number' || !Number.isInteger(data)) return
-      if (data < 0 || data >= (round.choices?.length ?? 0)) return
-      if (pickBlockReason(this.state, conn.playerId)) return
-      if (this.draftPicks.questionId !== round.questionId) {
-        this.draftPicks = { questionId: round.questionId, byPlayer: new Map() }
+      const msg = data as AnswerMsg | null
+      if (!conn.playerId || this.state.pausedAt !== undefined || !msg || answerBlockReason(this.state, conn.playerId, msg)) return
+      this.drafts.delete(conn.playerId)
+      if (msg.value === null) return
+      if (msg.draft) {
+        this.drafts.set(conn.playerId, msg)
+        return
       }
-      this.draftPicks.byPlayer.set(conn.playerId, data)
-      return
-    }
-    if (name === 'guess') {
-      if (!conn.playerId || this.state.pausedAt !== undefined || guessBlockReason(this.state, conn.playerId, data)) return
-      this.state.round.guesses = { ...this.state.round.guesses, [conn.playerId]: data as number }
-      this.changed('guess')
+      round.answers = { ...round.answers, [conn.playerId]: msg.value }
+      this.changed('answer')
       return
     }
     if (name === 'sound') {
@@ -520,11 +508,14 @@ export class Hub {
       round.whole = data
     } else if (name === 'image' && typeof data === 'string') {
       round.image = data
-    } else if (name === 'choices' && Array.isArray(data)) {
-      round.choices = data.filter((c): c is string => typeof c === 'string')
-    } else if (name === 'guessing') {
-      const d = data as State['round']['guessing']
-      if (round.kind === 'closest' && d && typeof d.closesAt === 'number') round.guessing = d
+    } else if (name === 'openAnswers' && everyoneAnswers(round.kind)) {
+      const opening = data as AnswerOpen
+      const { window, choices, unit, plain, closesAt } = opening
+      Object.assign(round, { window, ...(choices && { choices }), ...(unit && { unit }), ...(plain && { plain }), ...(closesAt !== undefined && { closesAt }) }, ANSWERS[round.kind].open?.(round, opening, answerers(this.state), Date.now()))
+    } else if (name === 'rocks' && typeof data === 'number') {
+      if (!round.climb) return
+      round.closesAt = Math.min(round.closesAt ?? Infinity, Date.now())
+      round.climb = dropRocks(round.climb, round.answers ?? {}, answerers(this.state), data, Date.now())
     } else if (name === 'closesAt') {
       if (typeof data === 'number') round.closesAt = data
       else delete round.closesAt
@@ -563,9 +554,11 @@ export class Hub {
       if (this.state.pausedAt !== undefined) this.resumeRoom()
       this.reader?.start()
     } else if (name === 'pauseRead') {
-      this.reader?.pause()
+      if (round.window === undefined) this.reader?.pause()
+      else this.pauseRoom()
     } else if (name === 'resumeRead') {
-      this.reader?.resume()
+      if (this.state.pausedAt === undefined) this.reader?.resume()
+      else this.resumeRoom()
     } else if (name === 'stopRead') {
       this.reader?.stop()
     } else if (name === 'rewindRead') {
@@ -870,7 +863,7 @@ export class Hub {
     this.pausedDeadlines = {
       armedAt: (r.phase === 'ARMED' || r.phase === 'COLLECTING') && r.armedAt > at ? r.armedAt : undefined,
       closesAt: r.closesAt,
-      guessingClosesAt: r.guessing?.closesAt,
+      climbAt: r.climb?.at,
       revealFrom: r.reveal?.from,
       revealUntil: r.reveal?.until,
       revealHeldAt: r.reveal?.heldAt,
@@ -918,9 +911,7 @@ export class Hub {
       r.armedAt = saved?.armedAt === r.armedAt ? r.armedAt + delta : now + 300
     }
     if (r.closesAt !== undefined && saved?.closesAt === r.closesAt) r.closesAt += delta
-    if (r.guessing && saved?.guessingClosesAt === r.guessing.closesAt) {
-      r.guessing = { ...r.guessing, closesAt: r.guessing.closesAt + delta }
-    }
+    if (r.climb && saved?.climbAt === r.climb.at) r.climb = { ...r.climb, at: r.climb.at + delta }
     if (r.reveal && saved?.revealUntil === r.reveal.until) {
       r.reveal = {
         from: r.reveal.from + delta,
@@ -994,28 +985,16 @@ export class Hub {
     this.pending = []
   }
 
-  commitDraftPicks(broadcast = true): boolean {
+  commitDrafts(broadcast = true): void {
     const round = this.state.round
-    if (round.kind !== 'choice' || !round.choices || round.correct !== undefined) {
-      this.draftPicks.byPlayer.clear()
-      return false
-    }
-    if (this.draftPicks.questionId !== round.questionId || this.draftPicks.byPlayer.size === 0) {
-      this.draftPicks.byPlayer.clear()
-      return false
-    }
-    const eligible = new Set(pickers(this.state))
     let committed = false
-    for (const [playerId, pick] of this.draftPicks.byPlayer) {
-      if (!eligible.has(playerId)) continue
-      if (round.picks?.[playerId] !== undefined) continue
-      if (pick < 0 || pick >= round.choices.length) continue
-      round.picks = { ...round.picks, [playerId]: pick }
+    for (const [playerId, msg] of this.drafts) {
+      if (msg.value === null || answerBlockReason(this.state, playerId, msg, -Infinity)) continue
+      round.answers = { ...round.answers, [playerId]: msg.value }
       committed = true
     }
-    this.draftPicks.byPlayer.clear()
-    if (committed && broadcast) this.changed('pick')
-    return committed
+    this.drafts.clear()
+    if (committed && broadcast) this.changed('answer')
   }
 
   private stopReaderQuietly(): void {
@@ -1029,7 +1008,7 @@ export class Hub {
 
   private recentWrong(): (RecentWrong & { questionId: string }) | undefined {
     if (this.state.minigame) return undefined
-    const stopAt = new Set(['correct', 'settleChoice', 'settleClosest', 'results', 'clearNight', 'setlistJump', 'prepareMinigame', 'startMinigame'])
+    const stopAt = new Set(['correct', 'settleAnswers', 'results', 'clearNight', 'setlistJump', 'prepareMinigame', 'startMinigame'])
     for (let i = this.history.length - 1, scanned = 0; i >= 0 && scanned < 12; i--, scanned++) {
       const entry = this.history[i]
       if (stopAt.has(entry.step)) return undefined
@@ -1079,7 +1058,7 @@ export class Hub {
     const packReady = !this.state.setlist || !!this.state.setlist.blocks[this.state.setlist.at]?.pack
     const peeked = !this.state.round.questionId && packReady ? this.reader?.deskQuestion?.() : undefined
     const peekedKind = !this.state.round.nextKind ? peeked?.kind : undefined
-    const nextKind = peekedKind === 'choice' || peekedKind === 'closest' ? peekedKind : undefined
+    const nextKind = everyoneAnswers(peekedKind) ? peekedKind : undefined
     const nextValue = this.state.readingActive && peeked?.value !== undefined ? peeked.value : undefined
     const roundPatch = nextKind || nextValue !== undefined ? { ...(nextKind && { nextKind }), ...(nextValue !== undefined && { value: nextValue }) } : undefined
     if (conn.role !== 'player') {
@@ -1126,8 +1105,7 @@ export class Hub {
           : mirror ? round.image : undefined,
         answer: this.state.mirrorFragments ? round.answer : undefined,
         answerShown: round.answer !== undefined,
-        picks: own(round.picks),
-        guesses: own(round.guesses),
+        answers: own(round.answers),
       },
       reading: undefined,
       typed: this.state.mirrorFragments ? this.state.typed : undefined,

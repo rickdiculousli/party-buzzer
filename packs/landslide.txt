@@ -1,0 +1,95 @@
+K: landslide
+F: Lightning never strikes the same place twice
+F: The hamburger is named after ham
+T: Wombat droppings are cube-shaped
+F: Under the fur, a polar bear’s skin is white
+T: The Eiffel Tower is taller in summer than in winter
+T: Scotland’s national animal is the unicorn
+F: Bulls are enraged by the colour red
+T: Cleopatra lived closer to the Moon landing than to the building of the Great Pyramid
+F: Botanically, a strawberry is a berry
+T: Venus takes longer to spin once than to circle the Sun
+
+K: landslide
+F: The Great Wall of China can be seen from the Moon
+T: A group of flamingos can be called a flamboyance
+F: Vikings wore horned helmets in battle
+F: A goldfish’s memory lasts three seconds
+T: A bolt of lightning is hotter than the surface of the Sun
+F: Botanically, a peanut is a nut
+T: There was teaching at Oxford before the Aztecs founded their capital
+T: Sharks have been around longer than trees
+F: Chameleons change colour mainly to match their background
+T: Earth has more trees than the Milky Way has stars
+
+K: landslide
+F: Sydney is the capital of Australia
+T: An octopus has three hearts
+F: Bats are blind
+F: Humans use only ten percent of their brains
+T: Russia has eleven time zones
+T: Bananas are slightly radioactive
+F: Napoleon was unusually short for his time
+T: The shortest war in history lasted less than an hour
+F: The far side of the Moon never gets sunlight
+T: Part of Alaska lies in the Eastern Hemisphere
+
+K: landslide
+F: Wild penguins live at the North Pole
+T: Light travels faster than sound
+T: The Statue of Liberty was a gift from France
+F: Ostriches bury their heads in the sand when scared
+T: Koalas have fingerprints
+F: Albert Einstein failed maths at school
+F: Mount Kilimanjaro is in Kenya
+T: The first computer mouse had a wooden case
+F: Sinks always drain the opposite way south of the equator
+T: Some of the Pringles can designer’s ashes were buried in a Pringles can
+
+K: landslide
+F: The Sun goes round the Earth
+T: Ottawa is the capital of Canada
+F: Dogs see only in black and white
+T: Flamingos get their pink colour from their food
+F: Mozart composed Für Elise
+T: Water boils at a lower temperature up a high mountain
+F: Mercury is the hottest planet
+T: Antarctica is the largest desert on Earth
+T: Saudi Arabia has no permanent rivers
+F: Thomas Edison made the first electric light
+
+K: landslide
+F: Dolphins are fish
+T: The Pacific is the largest ocean
+T: Babies have more bones than adults
+F: Rio de Janeiro is the capital of Brazil
+F: In the novel, Frankenstein is the monster’s name
+T: Tigers have striped skin as well as striped fur
+F: Adding salt makes water boil at a lower temperature
+T: The Moon is slowly moving away from Earth
+F: Fortune cookies were invented in China
+T: Woolly mammoths were still alive when the Great Pyramid was built
+
+K: landslide
+T: Diamonds are made of carbon
+F: Africa is a country
+T: A group of crows is called a murder
+F: Camels store water in their humps
+T: Istanbul lies on two continents
+F: The Titanic sank on its second voyage
+T: Jupiter has the shortest day of any planet in the Solar System
+F: The word sushi means raw fish
+F: Old windows are thicker at the bottom because glass flows
+T: The first farmed carrots were purple or yellow
+
+K: landslide
+F: People walked on Mars in 1969
+T: Snakes use their tongues to smell
+F: Cracking your knuckles gives you arthritis
+T: Sound travels faster in water than in air
+F: The Amazon rainforest lies entirely in Brazil
+T: Monaco is smaller than New York’s Central Park
+F: Humans evolved from chimpanzees
+T: The Olympics once gave medals for painting
+F: Julius Caesar was the first Roman emperor
+T: Nintendo was founded while the Ottoman Empire still stood

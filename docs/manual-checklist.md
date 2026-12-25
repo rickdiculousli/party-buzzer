@@ -255,6 +255,16 @@ ever opens — the run stops on "no answer window for Ada" rather than hanging.
       Different numbers with the same words spoken means STT drifted, and the
       transcripts on the board say which one
 
+### A landslide
+
+Pick `landslide.txt`, press **Read**, and climb with two or more real phones.
+
+- [ ] The voice finishes each statement before the count starts
+- [ ] A tap hops your climber at once, right up to the end of the count
+- [ ] The rumble and the rocks can be heard over the room without hurting
+- [ ] From the couch, you can find your own climber and tell who is where
+- [ ] A phone that sleeps and wakes mid-climb is back on its own ledge
+
 ### Reading plain trivia — `npm run walk-read-trivia`
 
 Shown trivia, one multiple-choice question and one closest question

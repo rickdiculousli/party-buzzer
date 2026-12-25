@@ -1,3 +1,4 @@
+import { answerAct } from '../shared/answers.ts'
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -184,16 +185,16 @@ for (const mirror of [false, true]) {
 
     const q3 = mark()
     await until(() => !!state.round.choices)
-    noLeak('"correct":', q3, 'choice picking')
+    noLeak('"truth":', q3, 'choice picking')
     noLeak('"answer":"Brimwexil"', q3, 'choice picking')
-    assert.equal(rick.last().round.correct, undefined)
-    hub.handle(rick.conn, { t: 'act', act: 'pick', data: 0 })
-    hub.handle(bea.conn, { t: 'act', act: 'pick', data: 1 })
-    await until(() => state.round.correct === 1)
+    assert.equal(rick.last().round.truth, undefined)
+    hub.handle(rick.conn, answerAct(state.round, 0))
+    hub.handle(bea.conn, answerAct(state.round, 1))
+    await until(() => state.round.truth === 1)
 
     hub.handle(rick.conn, { t: 'host', action: { a: 'next' } })
     const q4 = mark()
-    await until(() => !!state.round.guessing)
+    await until(() => state.round.kind === 'closest' && state.round.window !== undefined)
     noLeak(String(TRUTH), q4, 'closest guessing')
   }))
 }

@@ -64,24 +64,28 @@ test('wrong: a missed verdict that costs the penalty', () => {
   assert.deepEqual([v.hit, v.points, v.reactionMs], [false, -100, 240])
 })
 
-test('settleChoice: one choice verdict per right pick, with no buzz timing', () => {
+test('settleAnswers: one choice verdict per right pick, with no buzz timing', () => {
   const state = room()
-  state.round.picks = { a: 2, b: 1, c: 2 }
+  state.round.kind = 'choice'
+  state.round.answers = { a: 2, b: 1, c: 2 }
   const was = before(state)
+  state.round.paid = { a: 200, c: 200 }
   state.scores = { a: 200, b: 0, c: 200 }
-  const facts = nightFacts(was, state, { action: { a: 'settleChoice', correct: 2 } }, 9)
+  const facts = nightFacts(was, state, { action: { a: 'settleAnswers', truth: 2 } }, 9)
   const verdicts = facts.filter((f) => f.kind === 'verdict') as Extract<NightFact, { kind: 'verdict' }>[]
   assert.deepEqual(verdicts.map((v) => [v.playerId, v.source, v.points, v.reactionMs]), [['a', 'choice', 200, undefined], ['c', 'choice', 200, undefined]])
 })
 
-test('settleClosest: one closest verdict per player it paid, and the standings it moved', () => {
+test('settleAnswers: one closest verdict per player it paid, and the standings it moved', () => {
   const state = room()
-  state.round.guesses = { a: 1650, b: 900, c: 1500 }
+  state.round.kind = 'closest'
+  state.round.answers = { a: 1650, b: 900, c: 1500 }
   const was = before(state)
+  state.round.truth = 1665
   state.round.paid = { a: 200, c: 100 }
   state.round.nearest = 15
   state.scores = { a: 200, b: 0, c: 100 }
-  const facts = nightFacts(was, state, { action: { a: 'settleClosest', truth: 1665 } }, 9)
+  const facts = nightFacts(was, state, { action: { a: 'settleAnswers', truth: 1665 } }, 9)
   const verdicts = facts.filter((f) => f.kind === 'verdict') as Extract<NightFact, { kind: 'verdict' }>[]
   assert.deepEqual(verdicts.map((v) => [v.playerId, v.source, v.points, v.hit]), [['a', 'closest', 200, true], ['c', 'closest', 100, false]], 'second place is paid, not right')
   const standings = facts.find((f) => f.kind === 'standings')

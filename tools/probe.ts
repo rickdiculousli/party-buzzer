@@ -7,6 +7,7 @@ import { connect, reachable, type Conn } from './conn.ts'
 import { link } from '../server/net.ts'
 import { clipPath, run } from '../server/speech.ts'
 import { ARM_DELAY_MS, COLLECT_MS, type MinigameId, type QuizReactKind } from '../shared/protocol.ts'
+import { answerAct } from '../shared/answers.ts'
 
 const args = process.argv.slice(2)
 const URL = await reachable(process.env.URL)
@@ -124,7 +125,7 @@ async function main() {
         }
 
         case 'pick': {
-          await host.waitFor((s) => !!s.round.choices, 60_000)
+          await host.waitFor((s) => s.round.window !== undefined, 60_000)
           const up = Date.now()
           for (const spec of arg.split(',').filter(Boolean)) {
             const [who, offset = '0'] = spec.split('@')
@@ -133,15 +134,15 @@ async function main() {
             if (!name || letter.length !== 1 || index < 0) throw new Error(`pick needs Name=Letter, got "${spec}"`)
             const conn = player(name)
             void sleep(Math.max(0, up + Number(offset) - Date.now())).then(() =>
-              conn.send({ t: 'act', act: 'pick', data: index }),
+              conn.send(answerAct(conn.state()?.round, index)),
             )
           }
-          await host.waitFor((s) => s.round.correct !== undefined, 180_000)
+          await host.waitFor((s) => s.round.truth !== undefined, 180_000)
           break
         }
 
         case 'guess': {
-          await host.waitFor((s) => !!s.round.guessing, 60_000)
+          await host.waitFor((s) => s.round.window !== undefined, 60_000)
           const up = Date.now()
           for (const spec of arg.split(',').filter(Boolean)) {
             const [who, offset = '0'] = spec.split('@')
@@ -150,7 +151,7 @@ async function main() {
             if (!name || number === '' || !Number.isFinite(n)) throw new Error(`guess needs Name=Number, got "${spec}"`)
             const conn = player(name)
             void sleep(Math.max(0, up + Number(offset) - Date.now())).then(() =>
-              conn.send({ t: 'act', act: 'guess', data: n }),
+              conn.send(answerAct(conn.state()?.round, n)),
             )
           }
           await host.waitFor((s) => s.round.truth !== undefined, 180_000)

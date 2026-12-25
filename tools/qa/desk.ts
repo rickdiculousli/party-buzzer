@@ -10,6 +10,7 @@ import { connect, type Conn } from '../conn.ts'
 import type { HostAction, State } from '../../shared/protocol.ts'
 import { ASLEEP_MS } from '../../client/hostKeys.ts'
 import { CAPTURE_MARK, emptiable } from './out.ts'
+import { answerAct } from '../../shared/answers.ts'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const args = process.argv.slice(2)
@@ -306,13 +307,13 @@ try {
     act({ a: 'arm', kind: 'choice' })
     await opened()
     host.send({ t: 'act', act: 'fragment', data: 'Which planet has the shortest day?' })
-    host.send({ t: 'act', act: 'choices', data: ['Mercury', 'Jupiter', 'Saturn', 'Neptune'] })
+    host.send({ t: 'act', act: 'openAnswers', data: { window: 0, choices: ['Mercury', 'Jupiter', 'Saturn', 'Neptune'] } })
     host.send({ t: 'act', act: 'closesAt', data: Math.round(host.now()) + 9000 })
-    bots.get('Ruth')!.send({ t: 'act', act: 'pick', data: 1 })
-    bots.get('Quinn')!.send({ t: 'act', act: 'pick', data: 0 })
+    bots.get('Ruth')!.send(answerAct(host.state()!.round, 1))
+    bots.get('Quinn')!.send(answerAct(host.state()!.round, 0))
     await sleep(1200)
     await shot('choice-picking', 'Choice question: picking, 2 of 5 in')
-    act({ a: 'settleChoice', correct: 1 })
+    act({ a: 'settleAnswers', truth: 1 })
     await sleep(1500)
     await shot('choice-reveal', 'Choice question: reveal')
     await key('n')

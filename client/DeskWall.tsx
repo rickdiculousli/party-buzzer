@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact'
 import type { DeskBoard, DeskNow } from '../shared/desk.ts'
 import { asking, deskBandOf, gameName } from '../shared/desk.ts'
 import { clueBlockReason } from '../shared/legality.ts'
+import { everyoneAnswers } from '../shared/answers.ts'
 import { LETTERS } from '../shared/choice.ts'
 import type { HostAction, State } from '../shared/protocol.ts'
 import { colorForPlayer, credits } from './ui.ts'
@@ -85,7 +86,7 @@ export function DeskWall({ state, board: b, card, act, fire, boards, panel, open
   const blank = boards === 0 && !state.players.length
   const { label, sub } = deskBandOf(state, b, blank, card)
   const scoreless = !!state.games.find((g) => g.id === state.game.id)?.scoreless
-  const picks = (i: number) => Object.values(r.picks ?? {}).filter((p) => p === i).length
+  const picks = (i: number) => Object.values(r.answers ?? {}).filter((p) => p === i).length
   return (
     <section class="desk-wall" data-desk="wall">
       <div class={label.length > 14 ? 'desk-band is-long' : 'desk-band'} data-light={panel ? 'house' : blank ? 'standby' : b.light}
@@ -95,7 +96,7 @@ export function DeskWall({ state, board: b, card, act, fire, boards, panel, open
         {sub && <span class="desk-band__sub">{sub}</span>}
       </div>
       {asking(state) && <div class="desk-bill">
-        <span>{q ? [q.position, q.kind === 'choice' || q.kind === 'closest' ? q.kind : ''].filter(Boolean).join(' · ') : scoreless ? '' : 'Points for this question'}</span>
+        <span>{q ? [q.position, everyoneAnswers(q.kind) ? q.kind : ''].filter(Boolean).join(' · ') : scoreless ? '' : 'Points for this question'}</span>
         {state.game.status && <span class={state.game.status.tone === 'inactive' ? 'chip chip--barred' : 'chip chip--data'}>{state.game.status.label}</span>}
         {!scoreless && (
           <span class="stepper">

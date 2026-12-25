@@ -11,6 +11,8 @@ import { buzz } from './e2e.ts'
 import type { Speech } from './speech.ts'
 import { ARM_DELAY_MS, COLLECT_MS } from '../shared/protocol.ts'
 import { momentOf, phoneOf, wallOf } from '../shared/wall.ts'
+import { answerAct } from '../shared/answers.ts'
+import { LANDSLIDE_MS } from '../shared/landslide.ts'
 
 const STEP_MS = 5
 
@@ -689,12 +691,12 @@ test('choices go up after the question, the options are read, and it settles whe
   while (!state.round.choices) await tick()
   assert.equal(state.round.kind, 'choice')
   assert.equal(speech.spoken[0], 'Which planet has the most moons?', 'choices wait for the question')
-  hub.handle(ada, { t: 'act', act: 'pick', data: 2 })
+  hub.handle(ada, answerAct(state.round, 2))
   const lastPick = Date.now()
-  hub.handle(bo, { t: 'act', act: 'pick', data: 0 })
-  while (state.round.correct === undefined) await tick()
+  hub.handle(bo, answerAct(state.round, 0))
+  while (state.round.truth === undefined) await tick()
   assert.ok(Date.now() - lastPick >= 900, 'the room sees the bar full first')
-  assert.equal(state.round.correct, 2)
+  assert.equal(state.round.truth, 2)
   assert.equal(state.scores.ada, 200)
   assert.equal(state.scores.bo ?? 0, 0)
   assert.ok(speech.spoken.includes('A, Mars. B, Venus. C, Saturn.'))
@@ -708,7 +710,7 @@ test('a choice question settles when the timer runs out after the options are re
   state.choiceSec = 0.05
   await reader.select('one.txt')
   reader.start()
-  while (state.round.correct === undefined) await tick()
+  while (state.round.truth === undefined) await tick()
   assert.ok(state.round.closesAt, 'the countdown was published')
   reader.stop()
   await settled(reader)
@@ -722,7 +724,7 @@ test('the host closes picking early', async () => {
   reader.start()
   while (!state.round.choices) await tick()
   hub.handle({ id: 'h', role: 'host', send: () => {} }, { t: 'act', act: 'closeChoice' })
-  while (state.round.correct === undefined) await tick()
+  while (state.round.truth === undefined) await tick()
   reader.stop()
   await settled(reader)
 })
@@ -735,9 +737,9 @@ test('the host closing picking refuses a pick in the beat before the answer', as
   while (!state.round.choices) await tick()
   hub.handle({ id: 'h', role: 'host', send: () => {} }, { t: 'act', act: 'closeChoice' })
   await wait(20)
-  assert.equal(state.round.correct, undefined, 'still in the beat')
-  hub.handle(ada, { t: 'act', act: 'pick', data: 0 })
-  assert.equal(state.round.picks, undefined)
+  assert.equal(state.round.truth, undefined, 'still in the beat')
+  hub.handle(ada, answerAct(state.round, 0))
+  assert.equal(state.round.answers, undefined)
   reader.stop()
   await settled(reader)
 })
@@ -750,11 +752,11 @@ test('a highlighted draft pick auto-commits when picking closes and earns points
   reader.start()
   while (!state.round.choices) await tick()
   assert.equal(state.round.choiceCount, 3)
-  hub.handle(ada, { t: 'act', act: 'draftPick', data: 2 })
-  assert.equal(state.round.picks, undefined, 'still unlocked until close or Lock in')
+  hub.handle(ada, answerAct(state.round, 2, true))
+  assert.equal(state.round.answers, undefined, 'still unlocked until close or Lock in')
   hub.handle({ id: 'h', role: 'host', send: () => {} }, { t: 'act', act: 'closeChoice' })
-  while (state.round.correct === undefined) await tick()
-  assert.deepEqual(state.round.picks, { ada: 2 })
+  while (state.round.truth === undefined) await tick()
+  assert.deepEqual(state.round.answers, { ada: 2 })
   assert.equal(state.scores.ada, 200)
   reader.stop()
   await settled(reader)
@@ -881,7 +883,7 @@ test('autoplay moves on from a settled choice question', async () => {
   await reader.select('one.txt')
   reader.start()
   while (!state.round.choices) await tick()
-  hub.handle(ada, { t: 'act', act: 'pick', data: 2 })
+  hub.handle(ada, answerAct(state.round, 2))
   while (!speech.spoken.includes('Next.')) await tick()
   reader.stop()
   await settled(reader)
@@ -894,14 +896,14 @@ test('guessing opens once the question is read and settles when everyone has gue
   const [ada, bo] = withPhones(hub, ['ada', 'bo'])
   await reader.select('one.txt')
   reader.start()
-  while (!state.round.guessing) await tick()
+  while (state.round.window === undefined) await tick()
   assert.equal(state.round.kind, 'closest')
-  assert.equal(state.round.guessing.unit, 'steps')
-  assert.ok(state.round.guessing.closesAt > Date.now(), 'the countdown starts with guessing')
+  assert.equal(state.round.unit, 'steps')
+  assert.ok(state.round.closesAt! > Date.now(), 'the countdown starts with guessing')
   assert.deepEqual(speech.spoken, ['How many steps are in the Eiffel Tower?'])
-  hub.handle(ada, { t: 'act', act: 'guess', data: 1700 })
+  hub.handle(ada, answerAct(state.round, 1700))
   const last = Date.now()
-  hub.handle(bo, { t: 'act', act: 'guess', data: 1200 })
+  hub.handle(bo, answerAct(state.round, 1200))
   while (state.round.truth === undefined) await tick()
   assert.ok(Date.now() - last >= 900, 'the room sees the slots full first')
   assert.equal(state.round.truth, 1665)
@@ -916,11 +918,28 @@ test('a disconnected phone does not hold guessing open', async () => {
   const [ada, bo] = withPhones(hub, ['ada', 'bo'])
   await reader.select('one.txt')
   reader.start()
-  while (!state.round.guessing) await tick()
-  hub.handle(ada, { t: 'act', act: 'guess', data: 1600 })
+  while (state.round.window === undefined) await tick()
+  hub.handle(ada, answerAct(state.round, 1600))
   hub.remove(bo)
   while (state.round.truth === undefined) await tick()
   assert.equal(state.scores.ada, 200)
+  reader.stop()
+  await settled(reader)
+})
+
+test('a number typed but not locked counts when guessing closes', async () => {
+  const { hub, state, reader } = rig(CLOSEST)
+  const [ada, bo] = withPhones(hub, ['ada', 'bo'])
+  state.choiceSec = 0.1
+  await reader.select('one.txt')
+  reader.start()
+  while (state.round.window === undefined) await tick()
+  hub.handle(ada, answerAct(state.round, 1600, true))
+  hub.handle(bo, answerAct(state.round, 1660, true))
+  hub.handle(bo, answerAct(state.round, null, true))
+  assert.equal(state.round.answers, undefined, 'still unlocked until close or Lock in')
+  while (state.round.truth === undefined) await tick()
+  assert.deepEqual(state.round.answers, { ada: 1600 }, 'an emptied box is no guess')
   reader.stop()
   await settled(reader)
 })
@@ -933,12 +952,72 @@ test('a closest question settles when the timer runs out, or on the host\'s Clos
     state.choiceSec = close ? 60 : 0.05
     await reader.select('one.txt')
     reader.start()
-    while (!state.round.guessing) await tick()
+    while (state.round.window === undefined) await tick()
     if (close) hub.handle({ id: 'h', role: 'host', send: () => {} }, { t: 'act', act: 'closeChoice' })
     while (state.round.truth === undefined) await tick()
     assert.deepEqual(state.round.paid, {}, 'nobody guessed, nobody paid')
     reader.stop()
     await settled(reader)
+  }
+})
+
+test('pausing the room mid-climb holds the statement, and resuming gives back what was left', { timeout: 8000 }, async () => {
+  const real = { ...LANDSLIDE_MS }
+  Object.assign(LANDSLIDE_MS, { look: 200, rocks: 4, rise: 4 })
+  try {
+    const { hub, state, reader } = rig(`K: landslide\n${Array.from({ length: 6 }, (_, i) => `T: Number ${i}`).join('\n')}\n`)
+    hub.setReader(reader)
+    const [ada] = withPhones(hub, ['ada'])
+    await reader.select('one.txt')
+    reader.start()
+    while (!state.round.climb) await tick()
+    const { closesAt, climb } = state.round
+    hub.handle({ id: 'h', role: 'host', send: () => {} }, { t: 'act', act: 'pauseRead' })
+    hub.handle(ada, answerAct(state.round, 1))
+    await wait(300)
+    assert.deepEqual([state.round.climb!.truth, state.round.answers?.ada], [undefined, 0], 'no rocks and no hops while paused')
+    hub.dispatch({ a: 'resume' })
+    const held = state.round.closesAt! - closesAt!
+    assert.ok(held >= 290, `${held} ms held`)
+    assert.equal(state.round.climb!.at - climb.at, held, 'the scene moves with the clock')
+    while (state.round.climb!.truth === undefined) await tick()
+    assert.ok(Date.now() >= state.round.closesAt! - 20)
+    reader.stop()
+    await settled(reader)
+  } finally {
+    Object.assign(LANDSLIDE_MS, real)
+  }
+})
+
+test('a landslide runs statement by statement, refuses a hop meant for an earlier one, ends when everyone is up, and undo takes it back', { timeout: 8000 }, async () => {
+  const real = { ...LANDSLIDE_MS }
+  Object.assign(LANDSLIDE_MS, { rocks: 4, rise: 4 })
+  try {
+    const { hub, state, reader } = rig(`K: landslide\n${Array.from({ length: 10 }, (_, i) => `${i % 2 ? 'F' : 'T'}: Number ${i}`).join('\n')}\n`)
+    hub.setReader(reader)
+    const phones = withPhones(hub, ['ada', 'bo'])
+    const host = { id: 'h', role: 'host' as const, send: () => {} }
+    await reader.select('one.txt')
+    reader.start()
+    let earlier: ReturnType<typeof answerAct> | undefined
+    for (let no = 1; no <= 6; no++) {
+      while (state.round.climb?.no !== no || state.round.climb.truth !== undefined) await tick()
+      const truth = no % 2 ? 0 : 1
+      const right = answerAct(state.round, truth)
+      for (const phone of phones) hub.handle(phone, right)
+      if (earlier) hub.handle(phones[0], earlier)
+      assert.deepEqual(state.round.answers, { ada: truth, bo: truth }, `statement ${no}`)
+      earlier = right
+      hub.handle(host, { t: 'act', act: 'closeChoice' })
+    }
+    while (state.round.truth === undefined) await tick()
+    assert.deepEqual(state.scores, { ada: 135, bo: 135 })
+    hub.handle(host, { t: 'host', action: { a: 'undo' } })
+    assert.deepEqual([state.scores.ada ?? 0, state.round.truth, state.readingActive], [0, undefined, false])
+    reader.stop()
+    await settled(reader)
+  } finally {
+    Object.assign(LANDSLIDE_MS, real)
   }
 })
 

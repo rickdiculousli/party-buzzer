@@ -42,13 +42,14 @@ const ROWS: [string, (s: State) => void, boolean, { label: string; light: string
     armed(s)
     s.round.kind = 'choice'
     s.round.choices = ['x', 'y']
+    s.round.window = 0
     s.round.closesAt = 9000
-    s.round.picks = { a: 1 }
+    s.round.answers = { a: 1 }
   }, false, { label: 'Picking', light: 'clock', clock: 'Picking closes', sub: '1 of 1 picked' }],
   ['closest guessing', (s) => {
     armed(s)
     s.round.kind = 'closest'
-    s.round.guessing = { closesAt: 9500 }
+    Object.assign(s.round, { window: 0, closesAt: 9500 })
   }, false, { label: 'Guessing', light: 'clock', clock: 'Guessing closes', sub: '0 of 1 guessed' }],
   ['duel vote', (s) => { s.duel = { rule: 'vote', pool: [], missed: [] } }, false, { label: 'Duel vote', light: 'house' }],
   ['match playing', (s) => {
@@ -281,8 +282,9 @@ test('desk now: a choice question counts picks, and only the rows say who has no
   armed(s)
   s.round.kind = 'choice'
   s.round.choices = ['x', 'y']
+  s.round.window = 0
   s.round.closesAt = 9000
-  s.round.picks = { a: 1 }
+  s.round.answers = { a: 1 }
   const n = nowOf(s)
   assert.equal(n.headline, '1 of 2 picked')
   assert.equal(n.sub, '')
@@ -485,7 +487,7 @@ test('desk cast: places are the shared places the wall and phones show, and nobo
 
 test('desk cast: after a choice reveal the players who picked the right option are marked', () => {
   const s = room()
-  s.round = { ...s.round, kind: 'choice', choices: ['Mars', 'Jupiter'], picks: { a: 1, b: 0 }, correct: 1 }
+  s.round = { ...s.round, kind: 'choice', window: 0, choices: ['Mars', 'Jupiter'], answers: { a: 1, b: 0 }, truth: 1 }
   const tags = Object.fromEntries(deskCastOf(s, null).rows.map((r) => [r.key, r.tag]))
   assert.deepEqual(tags, { a: { text: 'correct', kind: 'gold' }, b: undefined })
 })

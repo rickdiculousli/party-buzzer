@@ -141,7 +141,7 @@ A: a
   assert.match(errors[1], /2 to 6/)
   assert.match(errors[2], /2 to 6/)
   assert.match(errors[3], /K: shown/)
-  assert.match(errors[4], /K: must be read, shown, closest or reveal/)
+  assert.match(errors[4], /K: must be read, shown, closest, landslide or reveal/)
 })
 
 test('S: lines are one performed script, kept beside the fragments', () => {
@@ -230,4 +230,16 @@ A: camel
   assert.equal(errors.length, 2)
   assert.match(errors[0], /a reveal question needs an I: line/)
   assert.match(errors[1], /no C: line/)
+})
+
+test('a landslide question is six to ten true or false lines and nothing else', () => {
+  const lines = (n: number) => Array.from({ length: n }, (_, i) => `${i % 2 ? 'F' : 'T'}: Statement ${i}`).join('\n')
+  const { questions, errors } = parsePack(`K: landslide\n${lines(6)}`)
+  assert.deepEqual(errors, [])
+  assert.equal(questions[0].kind, 'landslide')
+  assert.deepEqual(questions[0].statements!.slice(0, 2), [{ text: 'Statement 0', truth: true }, { text: 'Statement 1', truth: false }])
+  for (const bad of [`K: landslide\n${lines(5)}`, `K: landslide\n${lines(11)}`, `K: landslide\nV: 200\n${lines(6)}`, `Q?\nT: x\nA: y`]) {
+    assert.equal(parsePack(bad).errors.length, 1, bad)
+    assert.equal(parsePack(bad).questions.length, 0, bad)
+  }
 })

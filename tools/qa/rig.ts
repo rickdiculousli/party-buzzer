@@ -8,6 +8,7 @@ import { build, type Plugin } from 'vite'
 import { startServer } from '../../server/index.ts'
 import { connect, type Conn } from '../conn.ts'
 import type { HostAction, State } from '../../shared/protocol.ts'
+import { answerAct } from '../../shared/answers.ts'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const STAGE = join(ROOT, 'client', 'Stage.tsx')
@@ -121,13 +122,13 @@ try {
   act({ a: 'arm', kind: 'choice' })
   await opened()
   say('whole', 'Which planet has the shortest day?')
-  say('choices', ['Mercury', 'Jupiter', 'Saturn', 'Neptune'])
+  say('openAnswers', { window: 0, choices: ['Mercury', 'Jupiter', 'Saturn', 'Neptune'] })
   say('closesAt', Math.round(h.now()) + 6000)
   await sleep(500)
-  for (const [i, name] of names.entries()) { bots.get(name)!.send({ t: 'act', act: 'pick', data: i % 4 }); await sleep(150) }
+  for (const [i, name] of names.entries()) { bots.get(name)!.send(answerAct(h.state()!.round, i % 4)); await sleep(150) }
   await sleep(4200)
   await take('choice countdown, 12 picks')
-  act({ a: 'settleChoice', correct: 1 })
+  act({ a: 'settleAnswers', truth: 1 })
   await sleep(4500)
   await take('choice reveal')
   act({ a: 'next' })

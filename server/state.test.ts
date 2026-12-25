@@ -7,6 +7,7 @@ import { applyHostAction, buzzBlockReason, loadState, newState } from './state.t
 import { duelCatalog } from './duel.ts'
 import { persistedSnapshot } from './snapshot.ts'
 import { catalog } from './modes/index.ts'
+import { nextStatement } from '../shared/landslide.ts'
 import { refuses } from '../shared/legality.ts'
 import { momentOf, type Local } from '../shared/wall.ts'
 import type { HostAction, SetlistBlock, State } from '../shared/protocol.ts'
@@ -649,4 +650,12 @@ test('a jump to the end drops the question on the wall, so the finale is up when
   assert.ok(stamped > 0)
   applyHostAction(state, { a: 'next' })
   assert.equal(state.setlist!.spentAt, stamped)
+})
+
+test('kicking a climber takes them off the mountain', () => {
+  const s = newState()
+  s.players = ['ada', 'bo'].map((id) => ({ id, name: id, connected: true, hue: 0 }))
+  Object.assign(s.round, { kind: 'landslide', answers: { ada: 0, bo: 1 }, climb: nextStatement(undefined, { text: 's', no: 1, total: 10 }, ['ada', 'bo'], 0) })
+  applyHostAction(s, { a: 'kick', playerId: 'bo' })
+  assert.deepEqual([s.round.answers, s.round.climb!.ledges], [{ ada: 0 }, { ada: 0 }])
 })

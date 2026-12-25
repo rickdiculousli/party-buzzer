@@ -142,7 +142,8 @@ it as it would a read question, phones get it when the mirror is on, arming
 keeps it and Next clears it. Typed questions are not saved, and undo leaves them be.
 
 Two starter setlists ship in `setlists/`. **quick-night** is about twenty
-minutes: eight spoken trivia questions from `game-night.txt`, a Tug of war match, and
+minutes: eight trivia questions from `game-night.txt` (spoken, closest guess and
+picture reveal, mixed), a Tug of war match, and
 four quizbowl questions from `quizbowl-lite.txt` with the room voting two
 players into a duel before each. **full-night** is about forty-five minutes: a
 three-question warm-up from `mixed.txt` that shows the shown and multiple-choice
@@ -350,8 +351,8 @@ verdict dwell, rebound pauses, and advancing through questions. With spoken
 answer recognition available, the judge can also apply verdicts automatically.
 The host can still judge manually.
 
-A question can also be **shown**, **multiple choice**, **closest** or a
-**picture reveal**; one pack can mix all five. `K: shown` puts the whole question on the board at the arm while the
+A question can also be **shown**, **multiple choice**, **closest** a
+**landslide** or a **picture reveal**; one pack can mix them all. `K: shown` puts the whole question on the board at the arm while the
 voice still reads it, and buzzing works as usual. A `C: Mars | Venus | Saturn`
 line makes a multiple-choice question: the voice reads the question, the
 choices appear on the board and phones, the voice reads them, and every
@@ -364,12 +365,25 @@ phones whatever the mirror setting. See [the mixed pack](packs/mixed.txt).
 `K: closest` with a number on the `A:` line (and an optional `U: metres` unit)
 makes a closest question: once the voice has read it, every phone gets a
 number pad and every player types one guess. Guessing closes when everyone has
-guessed, **Choice time** runs out, or the host presses **Close guessing**. The
+guessed, **Choice time** runs out, or the host presses **Close guessing**; a
+number typed but not locked in still counts. The
 board drops the guesses onto a number line, slides the answer in, and lights
 the nearest: it takes the round value, doubled for an exact hit, and players
 tied share it. With six or more guessers the next-nearest takes half. Nobody
 sees another player's number until the reveal. See
 [game-night.txt](packs/game-night.txt).
+
+`K: landslide` with six to ten `T:` and `F:` lines makes a landslide: a climb
+over true or false statements. Each statement is up for eight seconds, and
+players tap True or False on their phone to hop their climber to that side of
+the mountain, as often as they like. The last three seconds are counted, then
+rocks fall down the wrong side. A right call climbs a ledge and a wrong one
+drops a ledge; nobody is out. Six ledges up is the summit, and it is safe. Once
+somebody is up, a crack opens in the mountain reading “Two more questions”, then
+“Last question”. Then it all comes down and everyone below is swept off. Each ledge held pays 10, the
+first wave to the summit gets 75 more, anyone after them 50 more, and each
+ledge lost to the rocks costs 5. The host can press **Drop the rocks** to end a
+statement early. See [landslide.txt](packs/landslide.txt).
 
 `K: reveal` with an `I:` picture makes a picture reveal: the board draws the
 picture as a coarse mosaic that sharpens to the whole image over **Reveal

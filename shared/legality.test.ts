@@ -71,20 +71,14 @@ const LEGAL: Record<HostAction['a'], [State, HostAction]> = {
   setAnswerWindow: [locked(room()), { a: 'setAnswerWindow', sec: 10 }],
   setChoiceTime: [locked(room()), { a: 'setChoiceTime', sec: 20 }],
   setRevealTime: [locked(room()), { a: 'setRevealTime', sec: 10 }],
-  settleChoice: [(() => {
+  settleAnswers: [(() => {
     const s = room()
     s.round.phase = 'ARMED'
     s.round.kind = 'choice'
     s.round.choices = ['a', 'b']
+    s.round.window = 0
     return s
-  })(), { a: 'settleChoice', correct: 1 }],
-  settleClosest: [(() => {
-    const s = room()
-    s.round.phase = 'ARMED'
-    s.round.kind = 'closest'
-    s.round.guessing = { closesAt: 1 }
-    return s
-  })(), { a: 'settleClosest', truth: 1665 }],
+  })(), { a: 'settleAnswers', truth: 1 }],
   setScore: [locked(room()), { a: 'setScore', key: 'a', score: 300 }],
   rename: [locked(room()), { a: 'rename', playerId: 'a', name: 'Ada L' }],
   kick: [locked(room()), { a: 'kick', playerId: 'b' }],
@@ -128,8 +122,8 @@ test('every action kind has a shape it is legal in', () => {
 })
 
 const REFUSED: [Refusal, State, HostAction][] = [
-  ['no-choice', locked(room()), { a: 'settleChoice', correct: 0 }],
-  ['no-guessing', locked(room()), { a: 'settleClosest', truth: 10 }],
+  ['no-answers', locked(room()), { a: 'settleAnswers', truth: 0 }],
+  ['no-answers', locked(room()), { a: 'settleAnswers', truth: 10 }],
   ['not-open', locked(room()), { a: 'timeUp' }],
   ['not-idle', locked(room()), { a: 'setMode', id: 'trivia', options: {} }],
   ['not-idle', locked(room()), { a: 'openDuel', rule: 'vote' }],
