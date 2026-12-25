@@ -3,17 +3,27 @@ import { closestAwards, closestOff } from './scoring.ts'
 import { atSummit, climbPays, nextStatement, seated, type Statement } from './landslide.ts'
 import { isValidOrder, orderPays, orderRevealSteps, type Ordering } from './order.ts'
 import { nameCleared, nameCount, namePays } from './name.ts'
+import { LINK, linkPays, openLink, recordLinkLock, settleLinkFacts } from './link.ts'
 
-export type AnswerKind = 'choice' | 'closest' | 'landslide' | 'order' | 'name'
+export type AnswerKind = 'choice' | 'closest' | 'landslide' | 'order' | 'name' | 'link'
 
-export type AnswerOpen = Pick<Round, 'window' | 'choices' | 'unit' | 'plain' | 'closesAt' | 'named'> & { statement?: Statement; ordering?: Ordering }
+export type AnswerValue = number | string
+
+export type AnswerOpen = Pick<Round, 'window' | 'choices' | 'unit' | 'plain' | 'closesAt' | 'named'> & {
+  statement?: Statement
+  ordering?: Ordering
+  cards?: string[]
+  nextAt?: number
+}
 
 type AnswerRule = {
-  valid: (r: Round, value: number) => boolean
+  valid: (r: Round, value: AnswerValue) => boolean
+  validTruth?: (r: Round, truth: number) => boolean
   done: (r: Round, playerId: PlayerId) => boolean
-  pays: (r: Round, truth: number) => Record<PlayerId, number>
+  pays: (r: Round, truth: number, accepted?: string[]) => Record<PlayerId, number>
   hit: (r: Round, playerId: PlayerId) => boolean
-  facts?: (r: Round, truth: number) => Partial<Round>
+  record?: (r: Round, playerId: PlayerId, value: AnswerValue, at: number) => Partial<Round>
+  facts?: (r: Round, truth: number, accepted?: string[], answer?: string) => Partial<Round>
   open?: (r: Round, opening: AnswerOpen, who: PlayerId[], at: number) => Partial<Round>
 }
 
@@ -21,13 +31,13 @@ const locked = (r: Round, id: PlayerId) => r.answers?.[id] !== undefined
 
 export const ANSWERS: Record<AnswerKind, AnswerRule> = {
   choice: {
-    valid: (r, value) => Number.isInteger(value) && value >= 0 && value < (r.choices?.length ?? 0),
+    valid: (r, value) => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < (r.choices?.length ?? 0),
     done: locked,
     pays: (r, truth) => Object.fromEntries(Object.entries(r.answers ?? {}).filter(([, a]) => a === truth).map(([id]) => [id, r.value])),
     hit: () => true,
   },
   closest: {
-    valid: (_r, value) => Number.isFinite(value),
+    valid: (_r, value) => typeof value === 'number' && Number.isFinite(value),
     done: locked,
     pays: (r, truth) => closestAwards(r.answers ?? {}, truth, r.value),
     hit: (r, id) => closestOff(r.answers?.[id] ?? NaN, r.truth ?? NaN) === r.nearest,
@@ -44,7 +54,7 @@ export const ANSWERS: Record<AnswerKind, AnswerRule> = {
     open: (r, { statement }, who, at) => (statement ? { climb: nextStatement(r.climb, statement, who, at), answers: seated(r.answers, who) } : {}),
   },
   order: {
-    valid: (_r, value) => isValidOrder(value),
+    valid: (_r, value) => typeof value === 'number' && isValidOrder(value),
     done: locked,
     pays: (r, truth) => orderPays(r.answers ?? {}, truth, r.value),
     hit: (r, id) => r.truth !== undefined && r.answers?.[id] === r.truth,
@@ -52,10 +62,20 @@ export const ANSWERS: Record<AnswerKind, AnswerRule> = {
     open: (_r, { ordering }) => (ordering ? { ordering } : {}),
   },
   name: {
-    valid: (_r, value) => Number.isInteger(value) && value >= 0,
+    valid: (_r, value) => typeof value === 'number' && Number.isInteger(value) && value >= 0,
     done: (r) => nameCleared(r.named),
     pays: (r) => (r.named ? namePays(r.named.claims, r.value) : {}),
     hit: (r, id) => nameCount(r.named, id) > 0,
+  },
+  link: {
+    valid: (_r, value) => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= LINK.maxChars,
+    validTruth: (r, truth) => !!r.link && truth === 1,
+    done: locked,
+    record: (r, id, value, at) => recordLinkLock(r, id, String(value), at),
+    pays: (r, _truth, accepted) => (r.link ? linkPays(r.link, r.value, accepted ?? []) : {}),
+    hit: (r, id) => !!r.link?.hits?.[id],
+    facts: (r, _truth, accepted, answer) => (r.link ? settleLinkFacts(r.link, accepted ?? [], answer ?? '') : {}),
+    open: (_r, { cards, nextAt }, _who, at) => (cards ? { link: openLink(cards, at, nextAt) } : {}),
   },
 }
 
@@ -80,9 +100,9 @@ export function allAnswered(state: State): boolean {
   return who.length > 0 && who.every((id) => done(r, id))
 }
 
-export type AnswerMsg = { questionId: string; window: number; value: number | null; draft?: true; text?: string; seq?: number }
+export type AnswerMsg = { questionId: string; window: number; value: AnswerValue | null; draft?: true; text?: string; seq?: number }
 
-export const answerAct = (r: Pick<Round, 'questionId' | 'window'> | undefined, value: number | null, draft?: true) => ({
+export const answerAct = (r: Pick<Round, 'questionId' | 'window'> | undefined, value: AnswerValue | null, draft?: true) => ({
   t: 'act' as const,
   act: 'answer',
   data: { questionId: r?.questionId ?? '', window: r?.window ?? 0, value, ...(draft && { draft }) } satisfies AnswerMsg,

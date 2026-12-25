@@ -12,6 +12,7 @@ documented in `shared/pack.ts`.
 | Landslide (true or false) | [landslide.md](landslide.md) |
 | In order (four items) | [order.md](order.md) |
 | Not said yet (race to name) | [name.md](name.md) |
+| Missing link (five cards) | [link.md](link.md) |
 | Picture reveal | [reveal.md](reveal.md) |
 | Voice performance (`S:`, `R:`, quip pools) | [voice.md](voice.md) |
 

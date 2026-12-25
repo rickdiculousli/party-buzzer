@@ -35,6 +35,7 @@ import { RevealPicture, RevealStakes, warmImage } from './RevealPicture.tsx'
 import { LandslideBoard } from './LandslideBoard.tsx'
 import { OrderBoard, OrderWaiting } from './OrderBoard.tsx'
 import { NameBoard } from './NameBoard.tsx'
+import { LinkBoard } from './LinkBoard.tsx'
 import { NextBill } from './NextBill.tsx'
 
 type Mark = BuzzEntry & { lane: number; shift: number }
@@ -777,7 +778,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     }
   }, [preview])
   useEffect(() => (preview ? undefined : onGesture(() => {
-    prime('open', 'leader', 'stamp', 'award', 'penalty', 'join', 'climb', 'flap', 'score-tick', 'ink-miss', 'poker-poof', 'tick', 'tick-last', 'time-up', 'podium', 'fanfare')
+    prime('open', 'leader', 'stamp', 'award', 'penalty', 'join', 'climb', 'flap', 'score-tick', 'ink-miss', 'poker-poof', 'poker-flip', 'tick', 'tick-last', 'time-up', 'podium', 'fanfare')
     setAudible(true)
   })), [preview])
 
@@ -1119,6 +1120,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
       >
         {w.landslide && <LandslideBoard key={round.questionId} wall={w.landslide} now={clock} still={!!preview} sound={live && !paused} colorOf={colorOf} />}
         {w.named && <NameBoard key={round.questionId} wall={w.named} now={clock} still={!!preview} sound={live && !paused} colorOf={colorOf} />}
+        {w.link && <LinkBoard key={round.questionId} wall={w.link} now={clock} still={!!preview} sound={live && !paused} paused={paused} late={behind.current.ms} colorOf={colorOf} />}
         {w.countdown && (
           <Countdown
             until={w.countdown.until}
@@ -1160,7 +1162,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <ArrivalBoard state={state} feedback={practice} pulseNow={pulseNow} joins={joins} />
         ) : w.scores && scoresStep !== 'over' ? (
           <ScoresBeat key={w.scores.id} scores={w.scores} step={scoresStep} colorOf={(r) => r.color ?? colorForPlayer(state, r.key)} sound={live} left={preview ? undefined : scoresLeft(state.scoresBeat, now())} since={preview ? 0 : now() - state.scoresBeat!.at} still={!!preview} />
-        ) : w.landslide || w.named ? null : (<>
+        ) : w.landslide || w.named || w.link ? null : (<>
         <div class="board__above">
           {(w.transcript || w.award) ? (
             <>

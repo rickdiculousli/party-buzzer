@@ -8,6 +8,7 @@ import { stalled, willSeat, type Moves } from './go.ts'
 import { answerers } from './answers.ts'
 import { atSummit } from './landslide.ts'
 import { nameCount } from './name.ts'
+import { linkPay } from './link.ts'
 import { formatNumber } from './closest.ts'
 
 export type DeskClock = { until: number; label: string }
@@ -56,7 +57,8 @@ function words(state: State, m: Moment): [string, string] {
     case 'landslide:listening':
     case 'closest:listening':
     case 'order:listening':
-    case 'name:listening': return ['Question', 'Listening']
+    case 'name:listening':
+    case 'link:listening': return ['Question', 'Listening']
     case 'choice:picking': return ['Picking', count(r.answers, 'picked')]
     case 'choice:reveal': return ['Reveal', r.choices?.[r.truth ?? -1] ?? '']
     case 'closest:guessing': return ['Guessing', count(r.answers, 'guessed')]
@@ -70,6 +72,8 @@ function words(state: State, m: Moment): [string, string] {
     }
     case 'name:naming': return ['Naming', `${r.named?.claims.length ?? 0} of ${r.named?.total ?? 0} named`]
     case 'name:reveal': return ['Reveal', `${r.named?.claims.length ?? 0} of ${r.named?.total ?? 0} named`]
+    case 'link:playing': return ['Missing link', count(r.answers, 'locked')]
+    case 'link:reveal': return ['Reveal', r.answer ?? r.link?.answer ?? '']
     case 'answer:judging': return [r.spoken?.name ?? r.order[0]?.name ?? 'Answering', 'Answering']
     case 'answer:locked': return r.order[0] ? [r.order[0].name, 'Answering'] : ['Answering', 'No buzz']
     case 'verdict:hold': return ['Hold', `${r.award?.name ?? 'Miss'} · rebound next`]
@@ -112,7 +116,7 @@ function clockOf(state: State, m: Moment, wall: ReturnType<typeof wallOf>): Desk
   if (r.judge?.until !== undefined) return { until: r.judge.until, label: 'Auto-wrong' }
   if (m === 'buzz:arming') return { until: r.armedAt, label: 'Buzzers open' }
   if (!wall.countdown) return null
-  const label = m === 'choice:picking' ? 'Picking closes' : m === 'closest:guessing' ? 'Guessing closes' : m === 'order:ordering' ? 'Ordering closes' : m === 'name:naming' ? 'Naming closes' : 'Buzzers close'
+  const label = m === 'choice:picking' ? 'Picking closes' : m === 'closest:guessing' ? 'Guessing closes' : m === 'order:ordering' ? 'Ordering closes' : m === 'name:naming' ? 'Naming closes' : m === 'link:playing' ? 'Cards close' : 'Buzzers close'
   return { until: wall.countdown.until, label }
 }
 
@@ -121,14 +125,26 @@ function questionOf(state: State): DeskBoard['question'] {
   if (!q) return null
   const r = state.round
   const text = q.fragments.join(' ')
-  const shown = q.now ? r.fragments ?? [] : []
-  const n = shown.reduce((sum, part, i) => sum + (i ? 1 : 0) + Math.min(part.length, q.fragments[i]?.length ?? 0), 0)
+  let read = ''
+  let unread = text
+  if (q.kind === 'link') {
+    const cards = text.split(' · ')
+    const up = q.now ? (r.truth !== undefined ? cards.length : r.link?.cards.length ?? 0) : 0
+    read = cards.slice(0, up).join(' · ')
+    const rest = cards.slice(up).join(' · ')
+    unread = read && rest ? ` · ${rest}` : rest
+  } else {
+    const shown = q.now ? r.fragments ?? [] : []
+    const n = shown.reduce((sum, part, i) => sum + (i ? 1 : 0) + Math.min(part.length, q.fragments[i]?.length ?? 0), 0)
+    read = text.slice(0, n)
+    unread = text.slice(n)
+  }
   const answer = q.kind === 'closest' && q.unit ? `${q.answer} ${q.unit}` : q.answer
   const onBoard = q.now && (r.answer !== undefined || r.truth !== undefined)
   const block = state.setlist?.blocks[state.setlist.at]
   return {
-    read: text.slice(0, n),
-    unread: text.slice(n),
+    read,
+    unread,
     now: q.now,
     answer,
     onBoard,
@@ -349,6 +365,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     case 'landslide:reveal':
     case 'order:reveal':
     case 'name:reveal':
+    case 'link:reveal':
       return { ...base, eyebrow: 'Reveal', headline: board.sub || board.label }
     case 'choice:picking':
     case 'closest:guessing':
@@ -365,11 +382,20 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
       return { ...base, eyebrow: 'Climbing', headline: board.sub, plate: state.round.climb?.text ?? '' }
     case 'name:naming':
       return { ...base, eyebrow: 'Naming', headline: board.sub, plate: 'Closes when the list is cleared or time runs out.' }
+    case 'link:playing':
+      return {
+        ...base,
+        eyebrow: 'Missing link',
+        headline: board.sub,
+        facts: answer,
+        plate: 'Closes once everyone locks.',
+      }
     case 'landslide:listening':
     case 'choice:listening':
     case 'closest:listening':
     case 'order:listening':
     case 'name:listening':
+    case 'link:listening':
       return { ...base, eyebrow: 'Reading question', headline: 'Reading', plate: 'Phones unlock once reading finishes.' }
     case 'duel:nominating': {
       const rule = state.duelRules.find((x) => x.id === state.duel?.rule)
@@ -529,6 +555,19 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
     for (const id of answerers(state)) {
       const n = nameCount(r.named, id)
       set(id, `${n} named`, n > 0 ? 'done' : 'wait')
+    }
+  } else if (r.link) {
+    if (r.truth !== undefined) {
+      for (const [id, lock] of Object.entries(r.link.locks)) {
+        if (r.link.hits?.[id]) set(id, `right +${linkPay(r.value, lock.shown)}`, 'gold')
+        else set(id, lock.text ? `“${lock.text}”` : 'missed', 'out')
+      }
+    } else {
+      for (const id of answerers(state)) {
+        const lock = r.link.locks[id]
+        if (!lock) set(id, 'no lock yet', 'wait')
+        else set(id, `locked · ${linkPay(r.value, lock.shown)}`, 'done')
+      }
     }
   } else if (r.phase === 'ARMED' && r.window !== undefined) {
     const picking = r.kind === 'choice'

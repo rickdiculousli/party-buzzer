@@ -142,7 +142,7 @@ A: a
   assert.match(errors[1], /2 to 6/)
   assert.match(errors[2], /2 to 6/)
   assert.match(errors[3], /K: shown/)
-  assert.match(errors[4], /K: must be read, shown, closest, landslide, order, name or reveal/)
+  assert.match(errors[4], /K: must be read, shown, closest, landslide, order, name, link or reveal/)
 })
 
 test('S: lines are one performed script, kept beside the fragments', () => {
@@ -297,6 +297,29 @@ test('a name question needs a prompt and at least two distinct A: items with opt
     `K: name\nDup.\nA: Texas\nA: texas`,
     `K: name\nClash.\nA: DR Congo | Congo\nA: Congo`,
     `K: name\nU: m\nDup.\nA: One\nA: Two`,
+  ]) {
+    assert.equal(parsePack(bad).errors.length, 1, bad)
+    assert.equal(parsePack(bad).questions.length, 0, bad)
+  }
+})
+
+test('K: link takes five cards on one line and an A: line', () => {
+  const { questions, errors } = parsePack(`V: 200
+K: link
+Crow | Eagles | Swift | Queen | Prince
+A: Music acts | musicians | singers
+`)
+  assert.deepEqual(errors, [])
+  assert.equal(questions.length, 1)
+  assert.equal(questions[0].kind, 'link')
+  assert.deepEqual(questions[0].cards, ['Crow', 'Eagles', 'Swift', 'Queen', 'Prince'])
+  assert.equal(questions[0].answer, 'Music acts')
+  assert.deepEqual(questions[0].answers, ['Music acts', 'musicians', 'singers'])
+
+  for (const bad of [
+    'K: link\nCrow | Eagles | Swift | Queen\nA: Music acts\n',
+    'K: link\nCrow | Eagles | Swift | Queen | Prince\n',
+    'K: link\nU: pts\nCrow | Eagles | Swift | Queen | Prince\nA: Music acts\n',
   ]) {
     assert.equal(parsePack(bad).errors.length, 1, bad)
     assert.equal(parsePack(bad).questions.length, 0, bad)

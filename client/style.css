@@ -2303,6 +2303,11 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .desk-opt em { font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .desk-opt.is-right { border-color: var(--brass); }
 .desk-opt.is-right b { color: var(--brass-lit); }
+.desk-link-list { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s2); }
+.desk-link-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: var(--s1) var(--s2); border-radius: var(--r-md); background: var(--raise); border: 1px solid var(--rule); }
+.desk-link-row.is-right { border-color: color-mix(in oklab, var(--brass) 50%, var(--rule)); }
+.desk-link-row__who { display: flex; align-items: baseline; gap: var(--s2); min-width: 0; flex: 1; }
+.desk-link-row__text { font-family: var(--mono); font-size: var(--t-sm); color: var(--paper); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .desk-checks div { display: flex; gap: var(--s3); align-items: center; font-size: var(--t-sm); }
 .desk-checks .btn { margin-left: auto; padding: var(--s1) var(--s3); white-space: nowrap; }
 .desk-wall__empty { margin: 0; color: color-mix(in oklab, var(--chalk) 60%, transparent); font-size: var(--t-sm); }

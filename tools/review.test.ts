@@ -249,6 +249,10 @@ test('review scenarios cover the main board and phone moments', async () => {
     'name-naming',
     'name-reveal',
     'name-crowd',
+    'link-early',
+    'link-hold',
+    'link-reveal',
+    'link-crowd',
     'ink-lobby',
     'ink-choosing',
     'ink-choose-open',
@@ -531,7 +535,7 @@ test('reviewTags classifies every review scenario into bounded game/region and t
   const { reviewTags, reviewSurface } = await import('./review/scope.ts')
   const { EXTENSION_GAMES } = await import('../shared/extensions.ts')
   const scenarios = makeReviewScenarios()
-  const known = new Set([...Object.keys(EXTENSION_GAMES).map((id) => `@${id}`), '@quiz', '@duel', '@choice', '@closest', '@landslide', '@order', '@night', '@poker', '@sketch', '@ink', '@bow', '@bow3d', '@tank', '@tug'])
+  const known = new Set([...Object.keys(EXTENSION_GAMES).map((id) => `@${id}`), '@quiz', '@duel', '@choice', '@closest', '@landslide', '@order', '@name', '@link', '@night', '@poker', '@sketch', '@ink', '@bow', '@bow3d', '@tank', '@tug'])
   for (const s of scenarios) {
     const tags = reviewTags(s.id, 'board')
     assert.ok(tags.includes('@board'), `${s.id} carries surface tag`)

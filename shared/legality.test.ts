@@ -79,6 +79,14 @@ const LEGAL: Record<HostAction['a'], [State, HostAction]> = {
     s.round.window = 0
     return s
   })(), { a: 'settleAnswers', truth: 1 }],
+  countLink: [(() => {
+    const s = room()
+    s.round.phase = 'IDLE'
+    s.round.kind = 'link'
+    s.round.truth = 1
+    s.round.link = { cards: ['a', 'b', 'c', 'd', 'e'], total: 5, at: 1000, locks: { a: { shown: 2, at: 1100, text: 'birds' } }, hits: { a: false }, answer: 'Music acts' }
+    return s
+  })(), { a: 'countLink', playerId: 'a' }],
   setScore: [locked(room()), { a: 'setScore', key: 'a', score: 300 }],
   rename: [locked(room()), { a: 'rename', playerId: 'a', name: 'Ada L' }],
   kick: [locked(room()), { a: 'kick', playerId: 'b' }],

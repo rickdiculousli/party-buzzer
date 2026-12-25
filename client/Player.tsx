@@ -11,15 +11,17 @@ import { isPenalty, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type Award, type QuizRe
 import { scoreKey } from '../shared/scoring.ts'
 import { MINIGAMES } from './minigames.tsx'
 import { Handover } from './Handover.tsx'
-import { answerAct, everyoneAnswers } from '../shared/answers.ts'
+import { answerAct, everyoneAnswers, type AnswerValue } from '../shared/answers.ts'
 import { LETTERS, pickGuarded } from '../shared/choice.ts'
 import { atSummit } from '../shared/landslide.ts'
 import { countRight } from '../shared/order.ts'
 import { nameCount, namePeekAct, nameSayAct } from '../shared/name.ts'
+import { linkPay } from '../shared/link.ts'
 import { ClimbPad } from './ClimbPad.tsx'
 import { GuessPad } from './GuessPad.tsx'
 import { OrderPad } from './OrderPad.tsx'
 import { NamePad, type NamePadPreview } from './NamePad.tsx'
+import { LinkLocked, LinkPad } from './LinkPad.tsx'
 import { usePauseVeil, useReboundHold, useRevealHold } from './useReveal.ts'
 import { ArrivalPhone } from './ArrivalPhone.tsx'
 import { TitlePhone } from './TitlePhone.tsx'
@@ -393,7 +395,8 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
 
   const choice = everyoneAnswers(round?.kind)
   const myAnswer = playerId ? round?.answers?.[playerId] : undefined
-  const answer = (value: number | null, draft?: true) => send(answerAct(round, value, draft))
+  const myLink = playerId ? round?.link?.locks[playerId] : undefined
+  const answer = (value: AnswerValue | null, draft?: true) => send(answerAct(round, value, draft))
   const [picked, setPicked] = useState<{ q: string; index: number } | null>(null)
   const choiceOpened = useRef<{ q: string; at: number }>({ q: '', at: -Infinity })
   const selected = preview?.selected !== undefined
@@ -504,6 +507,10 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     orderRight: round?.kind === 'order' && round.truth !== undefined ? countRight(myAnswer, round.truth) : undefined,
     summit: !!playerId && atSummit(round?.climb, playerId),
     named: playerId ? nameCount(round?.named, playerId) : undefined,
+    linkText: myLink?.text,
+    linkPay: myLink && round ? linkPay(round.value, myLink.shown) : undefined,
+    linkAnswer: round?.answer ?? round?.link?.answer,
+    linkHit: !!playerId && !!round?.link?.hits?.[playerId],
     choices: round?.choices,
     unit: round?.unit,
     plain: !!round?.plain,
@@ -527,7 +534,8 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const dial = !!shownState && moment !== 'block:scores' && !naming
   const ranked = dial && !dialHeld && !!key && standings(shownState).some((r) => r.key === key)
   const climbing = moment === 'landslide:climbing' && !!round?.climb && !!playerId && !frozen && !spectator
-  const question = climbing || naming ? undefined : round?.fragments?.join(' ') || state?.typed
+  const linking = moment === 'link:playing' && !!round?.link && !!playerId && !frozen && !spectator
+  const question = climbing || naming || linking ? undefined : round?.fragments?.join(' ') || state?.typed
   const can = open && !barred && !pressed && !frozen && !spectator && !choice
   const dead = round?.buzzable?.length === 0
   const racing = armed && !barred && !frozen && !spectator && !choice
@@ -589,7 +597,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
       ) : (
         <>
         {round?.image && <img class="player__image" data-review-id="phone:image" src={round.image} alt="" />}
-        {!climbing && !naming && (state?.mirrorFragments || question) && (
+        {!climbing && !naming && !linking && (state?.mirrorFragments || question) && (
           <p class="player__question" data-review-id="phone:question"><span>{question}</span></p>
         )}
 
@@ -660,6 +668,20 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
             preview={preview?.namePreview}
             onPeek={(seq, text) => { if (!preview && !paused) send(namePeekAct(round, seq, text)) }}
             onSay={(seq, text) => (!preview && !paused ? send(nameSayAct(round, seq, text)) : false)}
+          />
+        ) : linking && myLink ? (
+          <LinkLocked text={myLink.text ?? ''} pay={linkPay(round!.value, myLink.shown)} />
+        ) : linking ? (
+          <LinkPad
+            key={round!.questionId}
+            link={round!.link!}
+            value={round!.value}
+            closesAt={round!.closesAt}
+            now={clock}
+            paused={paused}
+            preview={!!preview}
+            onDraft={(text) => { if (!preview && !paused) answer(text, true) }}
+            onLock={(text) => { if (!preview && !paused) answer(text) }}
           />
         ) : nominating ? (
           <Nominate state={state} playerId={playerId} send={send} />

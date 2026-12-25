@@ -78,6 +78,10 @@ export function undoLabel(step: UndoStep, before: GameSnapshot, after: State): s
     case 'rebound': return 'Reopened'
     case 'resetRound': return 'Reset the round'
     case 'settleAnswers': return 'Settled the question'
+    case 'countLink': {
+      const key = scoreKey(after, step.playerId)
+      return `Counted ${name(step.playerId)}${signed((after.scores[key] ?? 0) - (before.scores[key] ?? 0))}`
+    }
     case 'setValue': return `Value ${after.round.value}`
     case 'setScore': return `Score · ${keyName(step.key)} ${after.scores[step.key] ?? 0}`
     case 'rename': {

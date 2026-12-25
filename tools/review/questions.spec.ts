@@ -647,4 +647,89 @@ if (SURFACE !== 'phone') {
       }
     })
   }
+
+  test('missing link cards stay pinned from open through reveal and fit 8 players', { tag: ['@board', '@core', '@link', '@quiz', '@questions'] }, async ({ page }) => {
+    await openLive(page)
+    for (const size of SIZES) {
+      const at = `link@${size.width}x${size.height}`
+      await page.setViewportSize(size)
+      const qid = `link-${size.width}`
+
+      await setBoard(page, baseState({
+        questionId: qid,
+        kind: 'link',
+        value: 200,
+        window: 0,
+        closesAt: NOW + 28_000,
+        answers: { bo: 2 },
+        link: {
+          cards: ['Crow', 'Eagles'],
+          total: 5,
+          at: NOW - 4000,
+          nextAt: NOW + 8000,
+          locks: { bo: { shown: 2, at: NOW - 2000 } },
+        },
+      }))
+      const before = (await sampleFrames(page, ['[data-review-id="board:link-cards"]'], 2))[1]
+      expect(before['[data-review-id="board:link-cards"]'].rect, `${at}: cards mounted`).not.toBeNull()
+      await assertFits(page, `${at} early`, true)
+
+      await setBoard(page, baseState({
+        questionId: qid,
+        kind: 'link',
+        value: 200,
+        window: 0,
+        closesAt: NOW + 16_000,
+        answers: { bo: 2, di: 3 },
+        link: {
+          cards: ['Crow', 'Eagles', 'Swift'],
+          total: 5,
+          at: NOW - 6400,
+          nextAt: NOW + 600,
+          locks: { bo: { shown: 2, at: NOW - 10_000 }, di: { shown: 3, at: NOW - 2000 } },
+        },
+      }))
+      const mid = (await sampleFrames(page, ['[data-review-id="board:link-cards"]'], 2))[1]
+      expect(Math.abs(mid['[data-review-id="board:link-cards"]'].rect!.top - before['[data-review-id="board:link-cards"]'].rect!.top), `${at}: cards top shifted on turn`).toBeLessThanOrEqual(1)
+      await assertFits(page, `${at} hold`, true)
+
+      const crowdState = baseState({
+        questionId: qid,
+        kind: 'link',
+        value: 200,
+        phase: 'IDLE',
+        window: 0,
+        truth: 1,
+        answer: 'Music acts',
+        settledAt: NOW - 4000,
+        answers: { ada: 2, bo: 2, cy: 2, di: 2, ed: 3, fen: 4, gus: 5, hal: 5 },
+        paid: { cy: 500, ed: 400, fen: 300, hal: 200 },
+        link: {
+          cards: ['Crow', 'Eagles', 'Swift', 'Queen', 'Prince'],
+          total: 5,
+          at: NOW - 4000,
+          answer: 'Music acts',
+          locks: {
+            ada: { shown: 2, at: NOW - 9000, text: 'birds' },
+            bo: { shown: 2, at: NOW - 8800, text: 'birds' },
+            cy: { shown: 2, at: NOW - 8500, text: 'music acts' },
+            di: { shown: 2, at: NOW - 8200, text: 'eagles' },
+            ed: { shown: 3, at: NOW - 6000, text: 'singers' },
+            fen: { shown: 4, at: NOW - 4500, text: 'bands' },
+            gus: { shown: 5, at: NOW - 2000, text: 'royalty' },
+            hal: { shown: 5, at: NOW - 1500, text: 'musicians' },
+          },
+          hits: { ada: false, bo: false, cy: true, di: false, ed: true, fen: true, gus: false, hal: true },
+        },
+      })
+      crowdState.players.push(
+        { id: 'gus', name: 'Gus', hue: 1, connected: true },
+        { id: 'hal', name: 'Hal', hue: 3, connected: true },
+      )
+      await setBoard(page, crowdState)
+      const after = (await sampleFrames(page, ['[data-review-id="board:link-cards"]'], 2))[1]
+      expect(Math.abs(after['[data-review-id="board:link-cards"]'].rect!.top - before['[data-review-id="board:link-cards"]'].rect!.top), `${at}: cards top shifted on reveal`).toBeLessThanOrEqual(1)
+      await assertFits(page, `${at} reveal-8p`, true)
+    }
+  })
 }

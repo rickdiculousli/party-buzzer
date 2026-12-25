@@ -57,6 +57,13 @@ export function nightFacts(before: LedgerBefore, after: State, cause: Cause, now
           points, hit: ANSWERS[round.kind].hit(after.round, playerId), source: round.kind,
         })
       }
+    } else if (action.a === 'countLink') {
+      const points = after.round.paid?.[action.playerId] ?? 0
+      facts.push({
+        kind: 'verdict', at: now, questionId, block,
+        playerId: action.playerId, key: scoreKey(after, action.playerId), name: name(action.playerId),
+        points, hit: true, source: 'link',
+      })
     }
   } else if ('results' in cause) {
     facts.push({
@@ -80,7 +87,7 @@ export function nightFacts(before: LedgerBefore, after: State, cause: Cause, now
     last.order.some((o, i) => o.key !== order[i]!.key) || heldOutright(last.order) !== heldOutright(order)
   if (order.length > 0 && changed) {
     const play = 'results' in cause ||
-      ('action' in cause && (cause.action.a === 'correct' || cause.action.a === 'wrong' || cause.action.a === 'settleAnswers'))
+      ('action' in cause && (cause.action.a === 'correct' || cause.action.a === 'wrong' || cause.action.a === 'settleAnswers' || cause.action.a === 'countLink'))
     facts.push({
       kind: 'standings', at: now, order,
       ...(!play ? {} : 'results' in cause ? { matchId: cause.matchId } : round.questionId ? { questionId: round.questionId } : {}),

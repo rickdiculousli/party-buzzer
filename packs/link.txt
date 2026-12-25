@@ -1,0 +1,74 @@
+V: 200
+K: link
+Crow | Eagles | Swift | Queen | Prince
+A: Music acts | musicians | singers | bands | artists | musical artists
+
+V: 200
+K: link
+Life | Operation | Risk | Sorry | Monopoly
+A: Board games | games | Hasbro | Hasbro games | tabletop games
+
+V: 200
+K: link
+Mars | Milky Way | Starburst | Nerds | Kisses
+A: Candy | sweets | chocolate | chocolates | candy bars | lollies
+
+V: 200
+K: link
+Romeo | Juliet | Charlie | Delta | Bravo
+A: NATO alphabet | phonetic alphabet | NATO phonetic alphabet | NATO | military alphabet | radio alphabet
+
+V: 200
+K: link
+Apple | Blackberry | Orange | Nokia | Samsung
+A: Phone brands | phones | mobile phones | cell phones | smartphones | phone companies
+
+V: 200
+K: link
+Cheddar | Brie | Gouda | Swiss | Parmesan
+A: Cheeses | cheese | types of cheese
+
+V: 200
+K: link
+Jaguar | Ram | Bronco | Civic | Camry
+A: Cars | car models | car names | vehicles | automobiles | car brands
+
+V: 200
+K: link
+Gold | Silver | Copper | Oxygen | Helium
+A: Chemical elements | elements | periodic table | periodic table elements
+
+V: 200
+K: link
+Violin | Cello | Harp | Guitar | Banjo
+A: String instruments | stringed instruments | strings | musical instruments | instruments
+
+V: 200
+K: link
+Heat | Magic | Thunder | Lakers | Celtics
+A: NBA teams | basketball teams | NBA | basketball | pro basketball teams
+
+V: 200
+K: link
+Time | People | Life | Vogue | Forbes
+A: Magazines | magazine titles | publications | print magazines
+
+V: 200
+K: link
+Tokyo | Paris | Cairo | Lima | Ottawa
+A: Capital cities | capitals | world capitals | national capitals
+
+V: 200
+K: link
+Scarlet | Green | White | Mustard | Peacock
+A: Clue characters | Clue | Cluedo | Cluedo characters | Clue suspects | suspects
+
+V: 200
+K: link
+Impact | Courier | Times | Arial | Helvetica
+A: Fonts | typefaces | font names | computer fonts
+
+V: 200
+K: link
+Aries | Taurus | Gemini | Leo | Scorpio
+A: Zodiac signs | zodiac | star signs | astrological signs | astrology | horoscopes

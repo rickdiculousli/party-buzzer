@@ -3,9 +3,10 @@ import { isDeepStrictEqual } from 'node:util'
 import { resolveBuzzes, type RawBuzz, type Resolved } from './resolve.ts'
 import { applyHostAction, mergeSound } from './state.ts'
 import { buzzBlockReason, reactBlockReason } from './eligibility.ts'
-import { ANSWERS, answerBlockReason, answerers, everyoneAnswers, type AnswerMsg, type AnswerOpen } from '../shared/answers.ts'
+import { ANSWERS, answerBlockReason, answerers, everyoneAnswers, type AnswerMsg, type AnswerOpen, type AnswerValue } from '../shared/answers.ts'
 import { dropRocks } from '../shared/landslide.ts'
 import { indexOf, lookupName, nameCount, type NameHint, type NameIndex, type NameItem, type NamePeekMsg } from '../shared/name.ts'
+import { redactLink, turnLink } from '../shared/link.ts'
 import { bump, leaderValue, lockedPlayerIds, scoreKey } from '../shared/scoring.ts'
 import { catalog, moduleFor } from './modes/index.ts'
 import { useItem } from './items.ts'
@@ -104,6 +105,8 @@ export class Hub {
     closesAt?: number
     climbAt?: number
     settledAt?: number
+    linkAt?: number
+    linkNextAt?: number
     revealFrom?: number
     revealUntil?: number
     revealHeldAt?: number
@@ -344,7 +347,10 @@ export class Hub {
       if (action.a === 'settleAnswers' && !refuses(this.state, action)) this.commitDrafts(false)
       result = applyHostAction(this.state, action)
       if (result.status === 'applied') {
-        if (action.a === 'kick') this.removed.add(action.playerId)
+        if (action.a === 'kick') {
+          this.removed.add(action.playerId)
+          this.drafts.delete(action.playerId)
+        }
         this.remember(action, before)
         if (this.introRaised(before)) {
           raisedIntro = true
@@ -509,7 +515,7 @@ export class Hub {
         this.drafts.set(conn.playerId, msg)
         return
       }
-      round.answers = { ...round.answers, [conn.playerId]: msg.value }
+      this.recordAnswer(conn.playerId, msg.value)
       this.changed('answer')
       return
     }
@@ -529,9 +535,13 @@ export class Hub {
         if (arrivalBlocksPlay(this.state)) return
         if (this.state.pausedAt !== undefined) this.resumeRoom()
         this.reader?.start()
-      } else if (name === 'pauseRead') this.reader?.pause()
-      else if (name === 'resumeRead') this.reader?.resume()
-      else if (name === 'stopRead') this.reader?.stop()
+      } else if (name === 'pauseRead') {
+        if (this.state.round.window === undefined) this.reader?.pause()
+        else this.pauseRoom()
+      } else if (name === 'resumeRead') {
+        if (this.state.pausedAt === undefined) this.reader?.resume()
+        else this.resumeRoom()
+      } else if (name === 'stopRead') this.reader?.stop()
       else if (name === 'rewindRead') this.reader?.rewind()
       this.changed(`act:${name}`)
       return
@@ -561,6 +571,9 @@ export class Hub {
       if (!round.climb) return
       round.closesAt = Math.min(round.closesAt ?? Infinity, Date.now())
       round.climb = dropRocks(round.climb, round.answers ?? {}, answerers(this.state), data, Date.now())
+    } else if (name === 'turnLink' && round.link) {
+      const d = data as { cards?: string[]; nextAt?: number; fast?: true } | undefined
+      if (d?.cards) round.link = turnLink(round.link, d.cards, Date.now(), d.nextAt, d.fast)
     } else if (name === 'closesAt') {
       if (typeof data === 'number') round.closesAt = data
       else delete round.closesAt
@@ -911,6 +924,8 @@ export class Hub {
       closesAt: r.closesAt,
       climbAt: r.climb?.at,
       settledAt: r.settledAt,
+      linkAt: r.link?.at,
+      linkNextAt: r.link?.nextAt,
       revealFrom: r.reveal?.from,
       revealUntil: r.reveal?.until,
       revealHeldAt: r.reveal?.heldAt,
@@ -960,6 +975,13 @@ export class Hub {
     if (r.closesAt !== undefined && saved?.closesAt === r.closesAt) r.closesAt += delta
     if (r.climb && saved?.climbAt === r.climb.at) r.climb = { ...r.climb, at: r.climb.at + delta }
     if (r.settledAt !== undefined && saved?.settledAt === r.settledAt) r.settledAt += delta
+    if (r.link) {
+      const shiftAt = saved?.linkAt === r.link.at ? r.link.at + delta : r.link.at
+      const shiftNext = r.link.nextAt !== undefined && saved?.linkNextAt === r.link.nextAt ? r.link.nextAt + delta : r.link.nextAt
+      if (shiftAt !== r.link.at || shiftNext !== r.link.nextAt) {
+        r.link = { ...r.link, at: shiftAt, ...(shiftNext !== undefined && { nextAt: shiftNext }) }
+      }
+    }
     if (r.reveal && saved?.revealUntil === r.reveal.until) {
       r.reveal = {
         from: r.reveal.from + delta,
@@ -1033,12 +1055,19 @@ export class Hub {
     this.pending = []
   }
 
-  commitDrafts(broadcast = true): void {
+  private recordAnswer(playerId: PlayerId, value: AnswerValue): void {
     const round = this.state.round
+    if (!everyoneAnswers(round.kind)) return
+    const patch = ANSWERS[round.kind].record?.(round, playerId, value, Date.now())
+    if (patch) Object.assign(round, patch)
+    else if (typeof value === 'number') round.answers = { ...round.answers, [playerId]: value }
+  }
+
+  commitDrafts(broadcast = true): void {
     let committed = false
     for (const [playerId, msg] of this.drafts) {
       if (msg.value === null || answerBlockReason(this.state, playerId, msg, -Infinity)) continue
-      round.answers = { ...round.answers, [playerId]: msg.value }
+      this.recordAnswer(playerId, msg.value)
       committed = true
     }
     this.drafts.clear()
@@ -1122,10 +1151,14 @@ export class Hub {
             hostPin: this.hostPin,
           }
         : undefined
+      const link = redactLink(this.state.round.link, this.state.round.truth !== undefined, conn.role === 'host' ? 'host' : 'board')
+      const roundView = roundPatch || link !== this.state.round.link
+        ? { ...this.state.round, ...roundPatch, ...(link !== this.state.round.link && { link }) }
+        : this.state.round
       return {
         ...this.state,
         game,
-        ...(roundPatch && { round: { ...this.state.round, ...roundPatch } }),
+        round: roundView,
         minigame,
         desk,
         hostPanel: undefined,
@@ -1156,6 +1189,7 @@ export class Hub {
         answerShown: round.answer !== undefined,
         answers: own(round.answers),
         named: round.named ? { total: round.named.total, claims: round.named.claims } : undefined,
+        link: redactLink(round.link, round.truth !== undefined, conn.playerId ?? ''),
       },
       reading: undefined,
       typed: this.state.mirrorFragments ? this.state.typed : undefined,

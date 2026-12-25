@@ -7,6 +7,7 @@ import type { DeskQuestion, State } from '../shared/protocol.ts'
 import { FALSE_SIDE, LANDSLIDE_MS, TRUE_SIDE } from '../shared/landslide.ts'
 import { ORDER_MS, prepareOrder } from '../shared/order.ts'
 import { NAME_MS } from '../shared/name.ts'
+import { LINK, LINK_MS, linkTotalMs } from '../shared/link.ts'
 import { optionsText } from '../shared/choice.ts'
 import { allAnswered, everyoneAnswers, type AnswerOpen } from '../shared/answers.ts'
 import type { ReaderSnapshot } from './undo.ts'
@@ -225,8 +226,11 @@ export class Reader {
   }
 
   private textsFor(q: Question): string[] {
-    const question = this.opts.align ? [this.spoken(q)] : q.fragments
     const reaction = this.opts.perform && q.reaction ? [q.reaction] : []
+    if (q.kind === 'link' && q.cards) {
+      return [`${q.cards[0]}. ${q.cards[1]}.`, ...q.cards.slice(2), ...reaction]
+    }
+    const question = this.opts.align ? [this.spoken(q)] : q.fragments
     return [...question, ...(q.choices ? [optionsText(q.choices)] : []), ...(q.statements ?? []).map((s) => s.text), ...reaction]
   }
 
@@ -602,8 +606,8 @@ export class Reader {
         const count = q.choices?.length ?? q.items?.length
         if (this.hub.dispatch({ a: 'arm', ...(q.kind && { kind: q.kind }), ...(count && { choiceCount: count }) }).status !== 'applied') return
         const preset = everyoneAnswers(q.kind)
-        if (preset) this.showQuestion(q, joinFragments(q.fragments))
-        else this.opts.judge?.prime(q.answers)
+        if (preset && q.kind !== 'link') this.showQuestion(q, joinFragments(q.fragments))
+        else if (!preset) this.opts.judge?.prime(q.answers)
         await this.until((s) => s.round.phase === 'ARMED', undefined, session.signal)
 
         const stamp = this.hub.state.round.armedAt
@@ -616,10 +620,10 @@ export class Reader {
 
         await this.pausableDelay(Math.max(0, stamp - Date.now()), sig)
 
-        await this.speakQuestion(q, questionId, stillMine, sig, preset)
+        if (q.kind !== 'link') await this.speakQuestion(q, questionId, stillMine, sig, preset)
 
         if (preset) {
-          await (q.statements ? this.runLandslide(q.statements, stillMine, sig) : this.runAnswers(q, stillMine, sig))
+          await (q.statements ? this.runLandslide(q.statements, stillMine, sig) : q.cards ? this.runLink(q, stillMine, sig) : this.runAnswers(q, stillMine, sig))
           const dwell = this.dwellMs()
           const reveal = revealTimes(this.hub.state.round)?.doneAt ?? 0
           await this.until(() => !stillMine(), dwell === undefined ? undefined : dwell + reveal, session.signal)
@@ -827,6 +831,79 @@ export class Reader {
     if (stillMine()) this.hub.dispatch({ a: 'settleAnswers', truth })
   }
 
+  private async runLink(q: Question, stillMine: () => boolean, sig: AbortSignal): Promise<void> {
+    const cards = q.cards!
+    this.closeNow = false
+    await this.until(() => !this.paused, undefined, sig)
+    const openAt = Date.now()
+    const closesAt = openAt + linkTotalMs()
+    let shown: number = LINK.start
+    this.hub.send(this.conn, {
+      t: 'act',
+      act: 'openAnswers',
+      data: { window: 0, closesAt, cards: cards.slice(0, shown), nextAt: openAt + LINK_MS.turns[0] },
+    })
+    let spoken = new AbortController()
+    const sayCard = (text: string) => {
+      spoken.abort()
+      spoken = new AbortController()
+      this.speak(text, AbortSignal.any([sig, spoken.signal])).catch(() => {})
+    }
+    sayCard(`${cards[0]}. ${cards[1]}.`)
+    try {
+      let early = false
+      for (let step = 0; step < LINK_MS.turns.length; step++) {
+        await this.until((s) => !this.paused && (this.closeNow || allAnswered(s)), LINK_MS.turns[step]!, sig)
+        if (!stillMine()) return
+        if (this.closeNow || allAnswered(this.hub.state)) {
+          early = true
+          break
+        }
+        if (shown < cards.length) {
+          shown += 1
+          const nextDur = LINK_MS.turns[step + 1]
+          const nextAt = shown < cards.length && nextDur !== undefined ? Date.now() + nextDur : undefined
+          this.hub.send(this.conn, {
+            t: 'act',
+            act: 'turnLink',
+            data: { cards: cards.slice(0, shown), nextAt },
+          })
+          sayCard(cards[shown - 1]!)
+        }
+      }
+      if (!stillMine()) return
+      this.hub.send(this.conn, { t: 'act', act: 'closesAt', data: Date.now() })
+      this.hub.commitDrafts()
+      if (early && shown < cards.length) {
+        const firstWait = shown + 1 === 4 ? LINK_MS.fast4 : LINK_MS.fast
+        this.hub.send(this.conn, {
+          t: 'act',
+          act: 'turnLink',
+          data: { cards: cards.slice(0, shown), fast: true, nextAt: Date.now() + firstWait },
+        })
+        while (shown < cards.length) {
+          const next = shown + 1
+          await this.pausableDelay(next === 4 ? LINK_MS.fast4 : LINK_MS.fast, sig)
+          if (!stillMine()) return
+          shown = next
+          const nextWait = shown + 1 === 4 ? LINK_MS.fast4 : LINK_MS.fast
+          this.hub.send(this.conn, {
+            t: 'act',
+            act: 'turnLink',
+            data: { cards: cards.slice(0, shown), fast: true, ...(shown < cards.length && { nextAt: Date.now() + nextWait }) },
+          })
+          sayCard(cards[shown - 1]!)
+        }
+      }
+      await this.pausableDelay(LINK_MS.settle, sig)
+      if (stillMine()) {
+        this.hub.dispatch({ a: 'settleAnswers', truth: 1, accepted: q.answers, answer: q.answer })
+      }
+    } finally {
+      spoken.abort()
+    }
+  }
+
   private async answerWindow(
     open: AnswerOpen,
     ms: number,
@@ -933,8 +1010,14 @@ export class Reader {
       const pb = this.speech.play(path)
       this.opts.onClip?.({ path, durationMs: 0 }, Date.now())
       this.playback = pb
-      await pb.done
-      this.playback = undefined
+      const onAbort = () => pb.stop()
+      sig.addEventListener('abort', onAbort, { once: true })
+      try {
+        await pb.done
+      } finally {
+        sig.removeEventListener('abort', onAbort)
+        if (this.playback === pb) this.playback = undefined
+      }
       sig.throwIfAborted()
       if (!this.paused && !this.buzzed()) return true
     }

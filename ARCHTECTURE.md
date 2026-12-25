@@ -512,7 +512,7 @@ without the ledger; every phone gets its own:
   pause-aware `until`/`pausableDelay` waits, `Hub` collection and `night`
   automation timers, `Judge` answer windows, player input, and
   `MinigameRuntime.pump()`. `resume` shifts every active deadline (`armedAt`,
-  `closesAt`, `climb.at`, `settledAt`, `reveal`, `judge.until`, `scoresBeat.at`,
+  `closesAt`, `climb.at`, `link.at`, `link.nextAt`, `settledAt`, `reveal`, `judge.until`, `scoresBeat.at`,
   `setlist.spentAt`, and `MinigameRuntime` `startsAt`/`endsAt`/`skippedMs`) by
   the paused span so clocks resume cleanly with zero drift. Undo entries also
   record `ReaderSnapshot` (`pack`, `pos`, `played`), so `undo`, `undoTo`, and
@@ -522,7 +522,7 @@ without the ledger; every phone gets its own:
   are up: the one fact about them that moment selection needs when their text
   is withheld, so a phone leaves a title card or a scores beat when the board does.
   When a round is idle with no question up, `viewFor` peeks `reader.deskQuestion()`
-  to attach `round.nextKind` (`choice`, `closest`, `landslide`, `order` or `name`) and, while `readingActive`,
+  to attach `round.nextKind` (`choice`, `closest`, `landslide`, `order`, `name` or `link`) and, while `readingActive`,
   the upcoming `round.value`, so the Next question card names the upcoming kind
   and stakes on the very first idle frame. `Reader` also publishes `reading.valueRange`
   (min/max `V:` when a pack varies stakes) and `reading.images` (unique `/pack-media/...`
@@ -568,7 +568,7 @@ pack's own text, which holds its answers, never leaves the server that way.
 
 `shared/wall.ts` chooses a semantic moment from public gameplay facts plus local
 presentation inputs (`open`, `settled`, `retired`, `revealing` while a closest
-reveal is still playing out, and `scoresStep`). Its 25 moments belong to nine
+reveal is still playing out, and `scoresStep`). Its moments belong to ten
 families; the `arrival` family (lobby, introduction) ranks above everything and, while
 it is up, empties every other wall lane so retained verdicts and choices cannot show through;
 `block:title` is derived and non-blocking: `titleCardOf` raises it for a setlist

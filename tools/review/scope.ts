@@ -45,6 +45,10 @@ export function reviewTags(id: string, surface: ReviewSurface): string[] {
     tags.add('@name')
     tags.add('@quiz')
   }
+  if (id.startsWith('link-')) {
+    tags.add('@link')
+    tags.add('@quiz')
+  }
   if (!game && !/^(lobby|intro|title|scores)-/.test(id)) tags.add('@quiz')
 
   return [...tags]

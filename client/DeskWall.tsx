@@ -2,9 +2,10 @@ import { useEffect, useState } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
 import type { DeskBoard, DeskNow } from '../shared/desk.ts'
 import { asking, deskBandOf, gameName } from '../shared/desk.ts'
-import { clueBlockReason } from '../shared/legality.ts'
+import { clueBlockReason, refuses } from '../shared/legality.ts'
 import { everyoneAnswers } from '../shared/answers.ts'
 import { LETTERS } from '../shared/choice.ts'
+import { linkPay } from '../shared/link.ts'
 import type { HostAction, State } from '../shared/protocol.ts'
 import { colorForPlayer, credits } from './ui.ts'
 
@@ -121,6 +122,31 @@ export function DeskWall({ state, board: b, card, act, fire, boards, panel, open
               <b>{LETTERS[i]}</b><span>{c}{i === q.correct && <span class="desk-tiny"> right</span>}</span><em>{picks(i)} {picks(i) === 1 ? 'pick' : 'picks'}</em>
             </div>)}
           </div>}
+        </div>
+      )}
+      {r.kind === 'link' && r.truth !== undefined && r.link && Object.keys(r.link.locks).length > 0 && (
+        <div class="desk-card" data-desk="link-judge">
+          <span class="desk-tiny">Locked answers · count a refused answer</span>
+          <div class="desk-link-list">
+            {Object.entries(r.link.locks).map(([id, lock]) => {
+              const name = state.players.find((p) => p.id === id)?.name ?? '?'
+              const right = !!r.link!.hits?.[id]
+              const pay = linkPay(r.value, lock.shown)
+              return (
+                <div key={id} class={right ? 'desk-link-row is-right' : 'desk-link-row'}>
+                  <span class="desk-link-row__who">
+                    <b>{name}</b>
+                    <span class="desk-link-row__text">“{lock.text ?? ''}”</span>
+                  </span>
+                  {right ? (
+                    <span class="chip chip--won">+{pay}</span>
+                  ) : !refuses(state, { a: 'countLink', playerId: id }) ? (
+                    <button class="btn" onClick={() => act({ a: 'countLink', playerId: id })}>Count +{pay}</button>
+                  ) : null}
+                </div>
+              )
+            })}
+          </div>
         </div>
       )}
       {!q && asking(state) && !scoreless && state.players.length > 0 && <p class="desk-wall__empty">No pack loaded. Pick a pack or type a question below.</p>}

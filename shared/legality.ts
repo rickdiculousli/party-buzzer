@@ -92,9 +92,14 @@ export function refuses(s: State, a: HostAction): Refusal | null {
       return r.phase === 'ARMED' && !everyoneAnswers(r.kind) && r.order.length === 0 ? null : 'not-open'
 
     case 'settleAnswers':
-      return everyoneAnswers(r.kind) && r.window !== undefined && r.truth === undefined && ANSWERS[r.kind].valid(r, a.truth)
+      return everyoneAnswers(r.kind) && r.window !== undefined && r.truth === undefined && (ANSWERS[r.kind].validTruth ?? ANSWERS[r.kind].valid)(r, a.truth)
         ? null
         : 'no-answers'
+
+    case 'countLink':
+      if (r.kind !== 'link' || r.truth === undefined || !r.link?.locks[a.playerId]) return 'no-answers'
+      if (r.link.hits?.[a.playerId]) return 'already-scored'
+      return s.players.some((p) => p.id === a.playerId) ? null : 'no-answers'
 
     case 'rebound':
       return r.held ? null : 'nothing-held'

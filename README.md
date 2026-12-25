@@ -351,8 +351,8 @@ verdict dwell, rebound pauses, and advancing through questions. With spoken
 answer recognition available, the judge can also apply verdicts automatically.
 The host can still judge manually.
 
-A question can also be **shown**, **multiple choice**, **closest**, **in order**, a
-**landslide** or a **picture reveal**; one pack can mix them all. `K: shown` puts the whole question on the board at the arm while the
+A question can also be **shown**, **multiple choice**, **closest**, **in order**,
+**missing link**, a **landslide** or a **picture reveal**; one pack can mix them all. `K: shown` puts the whole question on the board at the arm while the
 voice still reads it, and buzzing works as usual. A `C: Mars | Venus | Saturn`
 line makes a multiple-choice question: the voice reads the question, the
 choices appear on the board and phones, the voice reads them, and every
@@ -385,6 +385,19 @@ all four right pay double the value instead. The board turns places over with
 each card's fact while the players still perfect thin out, turning the last two
 together. See [order.txt](packs/order.txt) and
 [docs/question-styles/order.md](docs/question-styles/order.md).
+
+`K: link` with five cards on one line separated by `|` (for example
+`Crow | Eagles | Swift | Queen | Prince`) and the connection on `A:` makes a
+missing-link question. Two cards open face-up at 2.5× the round value, then
+cards 3, 4 (after a held anticipation beat) and 5 turn at 12 s, 19 s and 26 s
+for 2×, 1.5× and 1× until close at 34 s (turning rapidly once every connected
+player has locked). Each phone types one answer and locks it once; text left in
+the box at close counts at the price then showing, and a wrong answer costs
+nothing. Typed answers stay hidden from the board and other phones until the
+reveal, which shows the link, lights right names in gold with their pay, and
+shows wrong names with their typed words in quotes; the host desk can count a
+refused answer during the reveal. See [link.txt](packs/link.txt) and
+[docs/question-styles/link.md](docs/question-styles/link.md).
 
 `K: landslide` with six to ten `T:` and `F:` lines makes a landslide: a climb
 over true or false statements. Each statement is up for eight seconds, and

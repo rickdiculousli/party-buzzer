@@ -34,6 +34,7 @@ import { TANK_SCENARIOS } from './tank-scenarios.tsx'
 import { TUG_SCENARIOS } from './tug-scenarios.tsx'
 import { GRAMMAR_SCENARIOS } from './grammar-scenarios.tsx'
 import { SKETCH_SCENARIOS } from './sketch-scenarios.tsx'
+import { LINK_SCENARIOS } from './link-scenarios.tsx'
 
 export type Dial =
   | { var: string; label: string; min: number; max: number; step: number; unit: string }
@@ -1118,6 +1119,7 @@ export const SCENARIOS: Scenario[] = [
   ...BOW_SCENARIOS,
   ...TANK_SCENARIOS,
   ...TUG_SCENARIOS,
+  ...LINK_SCENARIOS,
   foldScenario('poker-fold-hard', 'Fold, hard flick, one card gets away', { dx: 0.2, dy: -0.98, speed: 1 }, 1),
   foldScenario('poker-fold-soft', 'Fold, soft flick', { dx: -0.3, dy: -0.95, speed: 0.2 }),
   foldScenario('poker-fold-timeout', 'Fold, timed out', null),

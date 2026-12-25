@@ -1,4 +1,4 @@
-import { choiceRevealCues, closestRevealCues, JOIN_GAP_MS, joinRate, landslideCues, nameRevealCues, orderRevealCues, type ScheduledCue, shuffleCues } from '../../../client/board-cues.ts'
+import { choiceRevealCues, closestRevealCues, JOIN_GAP_MS, joinRate, landslideCues, linkRevealCues, nameRevealCues, orderRevealCues, type ScheduledCue, shuffleCues } from '../../../client/board-cues.ts'
 import { LANDSLIDE_MS } from '../../../shared/landslide.ts'
 import type { LandslideWall } from '../../../shared/wall.ts'
 import type { Action } from './engine.ts'
@@ -27,6 +27,7 @@ export const MOMENTS: Record<string, MomentScript> = {
   'closest-reveal': { about: 'Eight guesses drop on the line, the truth lands, the winner is paid.', actions: placed(closestRevealCues(CROWD, true)) },
   'order-reveal': { about: 'Cards turn one by one, the last two turn together, and the perfect lists are paid.', actions: placed(orderRevealCues([[3], [2], [0, 1]], [5, 2, 2], true, true)) },
   'name-reveal': { about: 'Ten missed answers flip over on the wall at the end of a round, then the round closes.', actions: placed(nameRevealCues(10, true, false)) },
+  'link-reveal': { about: 'The link lands above the five cards and right names light up in gold.', actions: placed(linkRevealCues(4, 4)) },
   'standings-shuffle': { about: 'Eight rows change places at once.', actions: placed(shuffleCues(CROWD)) },
   'lobby-rush': { about: 'Eight players join together.', actions: placed(Array.from({ length: CROWD }, (_, i) => ({ cue: 'join', offsetMs: i * JOIN_GAP_MS, rateScale: joinRate(i) }))) },
 }

@@ -10,6 +10,7 @@ import { refuses } from '../shared/legality.ts'
 import { persistedSnapshot } from './snapshot.ts'
 import { stakesOf } from './minigames/registry.ts'
 import { ANSWERS, everyoneAnswers } from '../shared/answers.ts'
+import { linkPay } from '../shared/link.ts'
 import { bump, leaderValue, resumeReveal, scoreKey } from '../shared/scoring.ts'
 import { arrivalBlocksPlay, endLobby } from '../shared/arrival.ts'
 import { HUE_ORDER, nextHue } from '../shared/hues.ts'
@@ -121,6 +122,7 @@ function clearQuestion(round: State['round']): void {
   delete round.climb
   delete round.ordering
   delete round.named
+  delete round.link
   delete round.settledAt
   delete round.truth
   delete round.paid
@@ -295,13 +297,28 @@ function mutateHostAction(state: State, action: HostAction): void {
     case 'settleAnswers': {
       if (!everyoneAnswers(round.kind)) return
       const rule = ANSWERS[round.kind]
-      const paid = rule.pays(round, action.truth)
+      const paid = rule.pays(round, action.truth, action.accepted)
       for (const [playerId, points] of Object.entries(paid)) bump(state, scoreKey(state, playerId), points)
       if (round.ordering && action.facts) round.ordering = { ...round.ordering, facts: action.facts }
-      Object.assign(round, { truth: action.truth, paid, ...rule.facts?.(round, action.truth) })
+      Object.assign(round, { truth: action.truth, paid, ...rule.facts?.(round, action.truth, action.accepted, action.answer) })
       if (action.missed && round.named) round.named = { ...round.named, missed: action.missed }
       round.settledAt = Date.now()
       round.phase = 'IDLE'
+      return
+    }
+
+    case 'countLink': {
+      const link = round.link
+      const lock = link?.locks[action.playerId]
+      if (!link || !lock) return
+      const points = linkPay(round.value, lock.shown)
+      bump(state, scoreKey(state, action.playerId), points)
+      round.link = {
+        ...link,
+        hits: { ...link.hits, [action.playerId]: true },
+        overridden: { ...link.overridden, [action.playerId]: true },
+      }
+      round.paid = { ...round.paid, [action.playerId]: points }
       return
     }
 
@@ -335,7 +352,7 @@ function mutateHostAction(state: State, action: HostAction): void {
     case 'kick':
       state.players = state.players.filter((p) => p.id !== action.playerId)
       delete state.scores[action.playerId]
-      for (const record of [state.round.answers, state.round.climb?.ledges]) delete record?.[action.playerId]
+      for (const record of [state.round.answers, state.round.climb?.ledges, state.round.link?.locks]) delete record?.[action.playerId]
       if (state.round.named) {
         state.round.named = { ...state.round.named, claims: state.round.named.claims.filter((c) => c.by !== action.playerId) }
       }

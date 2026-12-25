@@ -4,7 +4,7 @@ title: Missing link: five cards, one hidden connection
 kind: feature
 size: M
 judge: neon
-status: proposed
+status: done
 lens: eng
 proposed_by: question-format-variety
 proposed_on: 2026-12-25
@@ -48,8 +48,16 @@ Judge: neon, because the turn, the lock and the reveal are the feature and need 
 `npm run test:changed`, `npm run typecheck`, `npm run build`. Pure tests: the price at a lock on each side of a turn, draft text at close, a second lock refused, no other phone's or the board's view holding typed text before the reveal, and the typed check on "candy or space", "board game", "musician" and a one-letter typo. The review workbench for the three board states and the locked phone, then `npm run qa:perf`, then the `adversarial-qa` skill.
 
 ## Shown
+- Cards turn 2 → 3 → 4 (held beat) → 5 with falling lock pay (500, 400, 300, 200 at 200), reveal slams the link above all five cards, right names turn gold with their pay, wrong names show quoted words, and locked phone shows only its word and price: live 3-player and 8-player rooms played in Chromium (`3P_RESULT` Ada 200 draft at card 5, Bo 0 `"birds"` at card 2, Dee 400 `"musicians"` at card 3; `3P_AFTER_COUNT` Bo 500 after host desk `Count +500`; `8P_RESULT` `"Board games"` paid Dee 500, Ed/Fen 400, Gus/Hal 300), plus `npm run test:review -- --grep @link` -> `31 passed`.
+- Pure unit & server tests for price on each side of a turn, draft text at close price, second lock refused, board/other-phone redaction before reveal, typed matcher (`candy or space`, `board game`, `musician`, one-letter typo, exact-beats-typo, tie refused), host `countLink` override + undo, room pause/resume, undo, kick, late joiner, phone refresh, early finish, Stop before window, and `rewindQuestion`: `shared/link.test.ts` and `server/link.test.ts`.
+- Performance, sound-moment check, and adversarial QA: `npm run qa:perf` -> `0 new issues`, `16/16 [PASS]`; `npm run bench -- moment link-reveal` -> `6/6 PASS` (`83.5 phon`, `0` smear); two critic rounds (aesthetics, readability, state-machine, consistency) + two fresh blind-reader sets on re-shot board and phone frames (all subjects and eye paths matched).
+- Easy to miss: text left in the phone box without tapping Lock counts at the price showing when the round closes (not when typing started), and no other phone or board view receives any typed text before reveal: verified in `server/link.test.ts` (`link question turns cards, scales pay by turn, commits draft at close price, refuses second lock, and redacts text before reveal`) and `shared/link.test.ts`.
+- Implementation note: kept `round.answers` as `Record<PlayerId, number>` (storing the card count `shown` = 2..5) to keep sibling rebases minimal, widened `AnswerMsg.value` to `number | string | null` with `AnswerRule.record` / `validTruth`, and stored Missing Link's cards/locks/hits in `round.link` redacted in `Hub.viewFor`.
+- Not shown: physical iOS/Android phone keyboard feel and 65-inch TV viewing at 3–4 metres (requires live hardware check by Rick).
 
 ## Risks and the alternative considered
 Someone shouts the answer. The room deals with that. The alternative was a buzzer race with falling value: every early wrong guess stops the round for about ten seconds, and one person plays while the rest watch.
 
 ## Needs from the operator
+- Audition candidate custom sounds for Missing link moments when ready (ships with quiet existing cues: `poker-flip` on card turn, `tick-last` on card-4 held beat, `stamp` on player lock, `open` on reveal headline, `award` / `time-up` on verdict; moments that want bespoke sounds: card turn, card-4 suspense beat, early lock stamp, wrong-quote pop).
+- Check mobile keyboard ergonomics on a real phone and card/quote legibility on a TV at sofa distance.

@@ -6,6 +6,7 @@ import type { State } from '../../shared/protocol.ts'
 import { climbPays, dropRocks, LANDSLIDE_INTRO, LANDSLIDE_MS, nextStatement } from '../../shared/landslide.ts'
 import { encodeOrder, orderPays, orderRevealSteps } from '../../shared/order.ts'
 import { namePays, type NamedClaim } from '../../shared/name.ts'
+import { linkPays, openLink, recordLinkLock, settleLinkFacts, turnLink } from '../../shared/link.ts'
 import { closestAwards } from '../../shared/scoring.ts'
 import { HUE_ORDER, nextHue } from '../../shared/hues.ts'
 import { FINALE_SCHEDULE, scoresLead, scoresStart, scoresStill, type ScoresStep } from '../../shared/wall.ts'
@@ -691,6 +692,60 @@ export function makeReviewScenarios(): ReviewScenario[] {
     choiceCount: 54,
     named: { total: 54, claims: africaClaims, missed: africaMissed },
     paid: namePays(africaClaims, 200),
+  })
+
+  const linkEarly = question()
+  for (const [id, name] of [['di', 'Di'], ['ed', 'Ed'], ['fen', 'Fen']]) {
+    linkEarly.players.push({ id, name, hue: nextHue(linkEarly.players.map((p) => p.hue)), connected: true })
+    linkEarly.scores[id] = 200
+  }
+  linkEarly.round.kind = 'link'
+  linkEarly.round.value = 200
+  linkEarly.round.window = 0
+  linkEarly.round.closesAt = NOW + 28_000
+  linkEarly.round.link = openLink(['Crow', 'Eagles'], NOW - 6000, NOW + 6000)
+  Object.assign(linkEarly.round, recordLinkLock(linkEarly.round, 'bo', 'birds', NOW - 2000))
+
+  const linkHold = structuredClone(linkEarly)
+  linkHold.round.closesAt = NOW + 16_000
+  linkHold.round.link = turnLink(linkHold.round.link!, ['Crow', 'Eagles', 'Swift'], NOW - 6400, NOW + 600)
+  Object.assign(linkHold.round, recordLinkLock(linkHold.round, 'di', 'musicians', NOW - 2500))
+
+  const linkReveal = structuredClone(linkHold)
+  linkReveal.round.link = turnLink(linkReveal.round.link!, ['Crow', 'Eagles', 'Swift', 'Queen', 'Prince'], NOW - 4000)
+  Object.assign(linkReveal.round, recordLinkLock(linkReveal.round, 'cy', 'singers', NOW - 3500))
+  Object.assign(linkReveal.round, recordLinkLock(linkReveal.round, 'ed', 'royalty', NOW - 3000))
+  const linkAccepted = ['Music acts', 'musicians', 'singers', 'bands', 'artists']
+  Object.assign(linkReveal.round, {
+    truth: 1,
+    phase: 'IDLE',
+    settledAt: NOW - 4000,
+    paid: linkPays(linkReveal.round.link!, 200, linkAccepted),
+    ...settleLinkFacts(linkReveal.round.link!, linkAccepted, 'Music acts'),
+  })
+  for (const [id, pts] of Object.entries(linkReveal.round.paid ?? {})) linkReveal.scores[id] = (linkReveal.scores[id] ?? 0) + pts
+
+  const linkCrowd = structuredClone(linkReveal)
+  for (const [id, name] of [['gus', 'Gus'], ['hal', 'Hal']]) {
+    linkCrowd.players.push({ id, name, hue: nextHue(linkCrowd.players.map((p) => p.hue)), connected: true })
+    linkCrowd.scores[id] = 0
+  }
+  linkCrowd.round.link = {
+    ...linkReveal.round.link!,
+    locks: {
+      ada: { shown: 2, at: NOW - 9000, text: 'birds' },
+      bo: { shown: 2, at: NOW - 8800, text: 'birds' },
+      cy: { shown: 2, at: NOW - 8500, text: 'music acts' },
+      di: { shown: 2, at: NOW - 8200, text: 'eagles' },
+      ed: { shown: 3, at: NOW - 6000, text: 'singers' },
+      fen: { shown: 4, at: NOW - 4500, text: 'bands' },
+      gus: { shown: 5, at: NOW - 2000, text: 'royalty' },
+      hal: { shown: 5, at: NOW - 1500, text: 'musicians' },
+    },
+  }
+  Object.assign(linkCrowd.round, {
+    paid: linkPays(linkCrowd.round.link, 200, linkAccepted),
+    ...settleLinkFacts(linkCrowd.round.link, linkAccepted, 'Music acts'),
   })
 
   const withStakes = (session: MinigameState): MinigameState => {
@@ -1433,6 +1488,10 @@ export function makeReviewScenarios(): ReviewScenario[] {
     nameNamingScenario,
     build('name-reveal', 'Not said yet, time up with six missed', nameReveal, at()),
     build('name-crowd', 'Not said yet, eight players on Africa (54 items)', nameCrowd, at()),
+    build('link-early', 'Missing link, two cards up and one early lock', linkEarly, at({ open: true })),
+    build('link-hold', 'Missing link, three cards up and fourth card holding', linkHold, at({ open: true })),
+    build('link-reveal', 'Missing link, revealed with right pay and wrong quotes', linkReveal, at()),
+    build('link-crowd', 'Missing link, eight players revealed', linkCrowd, at()),
     build('ink-lobby', 'Ink teams forming', inkState('ready'), at()),
     ink('ink-choosing', 'Ink word choice', (game) => {
       game.play('di', { kind: 'pickWord', index: 2, at: 0 })

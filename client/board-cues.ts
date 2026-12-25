@@ -3,6 +3,7 @@ import { CLOSEST_REVEAL, closestTimes } from '../shared/closest.ts'
 import { LANDSLIDE, LANDSLIDE_MS } from '../shared/landslide.ts'
 import { ORDER_MS, orderRevealTimes } from '../shared/order.ts'
 import { NAME_MS } from '../shared/name.ts'
+import { linkTimes } from '../shared/link.ts'
 import type { LandslideWall } from '../shared/wall.ts'
 import type { DuelState } from '../shared/protocol.ts'
 import type { Cue, PlayOpts } from './sound.ts'
@@ -64,6 +65,14 @@ export function closestRevealCues(guessCount: number, hasWinners: boolean): Sche
     })),
     { cue: 'open', offsetMs: t.truthAt },
     { cue: hasWinners ? 'award' : 'time-up', offsetMs: t.lightAt },
+  ]
+}
+
+export function linkRevealCues(rightCount: number, wrongCount: number): ScheduledCue[] {
+  const t = linkTimes(rightCount, wrongCount)
+  return [
+    { cue: 'open', offsetMs: t.linkAt },
+    { cue: rightCount > 0 ? 'award' : 'time-up', offsetMs: t.lightAt },
   ]
 }
 

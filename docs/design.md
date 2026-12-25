@@ -3954,8 +3954,10 @@ disagree, the code is what gets renamed.
   a bus is where cues (sfx) or beds (music) sum; a duck is the music dipping
   under a hero or event cue. A sting is such a cue, in prose only.
 - **reveal** — a choice, closest or in-order question's reveal is its answer going up
-  (`choice:reveal`, `closest:reveal`, `order:reveal`), and a landslide's is the sweep and who
-  is left on the summit (`landslide:reveal`); a picture reveal is the `K: reveal`
+  (`choice:reveal`, `closest:reveal`, `order:reveal`), a landslide's is the sweep and who
+  is left on the summit (`landslide:reveal`), and a Missing link's is the link
+  landing above its five cards with gold winners and quoted misses
+  (`link:reveal`); a picture reveal is the `K: reveal`
   question, whose clock is `round.reveal`. The picture is held, never paused
   or frozen: frozen is the item effect.
 - **ledge / summit / wave / sweep** — a landslide's words. A ledge is one step
