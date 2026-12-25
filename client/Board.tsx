@@ -34,6 +34,7 @@ import { allAnswered } from '../shared/answers.ts'
 import { RevealPicture, RevealStakes, warmImage } from './RevealPicture.tsx'
 import { LandslideBoard } from './LandslideBoard.tsx'
 import { OrderBoard, OrderWaiting } from './OrderBoard.tsx'
+import { NameBoard } from './NameBoard.tsx'
 import { NextBill } from './NextBill.tsx'
 
 type Mark = BuzzEntry & { lane: number; shift: number }
@@ -1117,6 +1118,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         style={revealAt ? { '--headline-at': `${revealAt.headlineAt}ms`, '--travel-dur': `${CHOICE_REVEAL.travelMs}ms` } : undefined}
       >
         {w.landslide && <LandslideBoard key={round.questionId} wall={w.landslide} now={clock} still={!!preview} sound={live && !paused} colorOf={colorOf} />}
+        {w.named && <NameBoard key={round.questionId} wall={w.named} now={clock} still={!!preview} sound={live && !paused} colorOf={colorOf} />}
         {w.countdown && (
           <Countdown
             until={w.countdown.until}
@@ -1128,7 +1130,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
             onZero={() => setSpent(w.countdown!.until)}
           />
         )}
-        {goldKey && goldKey !== goldAtLoad.current && !w.scores && (
+        {goldKey && goldKey !== goldAtLoad.current && !w.scores && !(w.named && !w.named.cleared) && (
           <span key={goldKey} class="board__cannons board__cannons--award" aria-hidden="true">
             <Burst kind="confetti" count={22} from="left" angle={-62} spread={30} />
             <Burst kind="confetti" count={22} from="right" angle={-118} spread={30} />
@@ -1158,7 +1160,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
           <ArrivalBoard state={state} feedback={practice} pulseNow={pulseNow} joins={joins} />
         ) : w.scores && scoresStep !== 'over' ? (
           <ScoresBeat key={w.scores.id} scores={w.scores} step={scoresStep} colorOf={(r) => r.color ?? colorForPlayer(state, r.key)} sound={live} left={preview ? undefined : scoresLeft(state.scoresBeat, now())} since={preview ? 0 : now() - state.scoresBeat!.at} still={!!preview} />
-        ) : w.landslide ? null : (<>
+        ) : w.landslide || w.named ? null : (<>
         <div class="board__above">
           {(w.transcript || w.award) ? (
             <>

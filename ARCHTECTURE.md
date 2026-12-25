@@ -522,7 +522,7 @@ without the ledger; every phone gets its own:
   are up: the one fact about them that moment selection needs when their text
   is withheld, so a phone leaves a title card or a scores beat when the board does.
   When a round is idle with no question up, `viewFor` peeks `reader.deskQuestion()`
-  to attach `round.nextKind` (`choice`, `closest`, `landslide` or `order`) and, while `readingActive`,
+  to attach `round.nextKind` (`choice`, `closest`, `landslide`, `order` or `name`) and, while `readingActive`,
   the upcoming `round.value`, so the Next question card names the upcoming kind
   and stakes on the very first idle frame. `Reader` also publishes `reading.valueRange`
   (min/max `V:` when a pack varies stakes) and `reading.images` (unique `/pack-media/...`
@@ -951,7 +951,7 @@ cancellation prevents stopped/replaced sessions from driving later questions.
 Each question has a kind. `speakQuestion` reads read and shown questions the
 same way; a shown one publishes every fragment at the arm, and the mode still
 hears each fragment end as the voice passes it. Before arming, `nextCueFor`
-names an upcoming `choice`, `closest`, `landslide` or `order` question in the next-question voiceline,
+names an upcoming `choice`, `closest`, `landslide`, `order` or `name` question in the next-question voiceline,
 and `arm` carries `choiceCount` so the board renders dimmed placeholder tiles
 while listening.
 
@@ -976,6 +976,16 @@ before and after the rocks, so every surface times its own fall from
 `climb.at`; `climb.left` counts the statements to come once somebody is up,
 and 0 ends the climb. Scores move once, at `settleAnswers`, so undo takes back
 the whole climb.
+
+A `K: name` question ("Not said yet") opens one 45-second window and accepts
+many claims per phone. `Reader` sends the item list to `Hub` via private
+`nameList` memory (never put on `State` or disk), and each phone's keystrokes
+hit `namePeek`, which `Hub` answers privately with `nameHint` using `lookupName`
+in `shared/name.ts` without broadcasting `State`. Claims arrive via `act: answer`
+(first arrival only), append to `round.named.claims`, and end the window early
+when `nameCleared(round.named)` makes `allAnswered` true. `settleAnswers`
+attaches `round.named.missed` for the board reveal, while `viewFor` omits
+`missed` from every phone view so the full list never leaves the server.
 
 A phone sends one act, `answer`, with the `questionId` and `window` it is
 for, so an answer from an earlier question or window is refused by

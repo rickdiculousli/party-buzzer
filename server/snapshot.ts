@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { State } from '../shared/protocol.ts'
+import { everyoneAnswers } from '../shared/answers.ts'
 import { resumeReveal, revealHeldAt } from '../shared/scoring.ts'
 import { nextHue } from '../shared/hues.ts'
 
@@ -43,6 +44,9 @@ export function restoreGame(state: State, snapshot: GameSnapshot): void {
   }
   delete state.round.held
   delete state.round.judge
+  if (everyoneAnswers(state.round.kind) && state.round.window !== undefined && state.round.truth === undefined) {
+    state.round.closesAt = Date.now()
+  }
   if (state.arrival) state.arrival = { ...state.arrival, id: randomUUID() }
   if (state.round.questionId) {
     state.round.attemptId = randomUUID()

@@ -3,6 +3,7 @@ import { ARM_DELAY_MS, BEAT_MISSES, BEAT_MS } from '../shared/protocol.ts'
 import { finaleStep, finaleTiers, scoresStep, type FinaleStep, type ScoresStep } from '../shared/wall.ts'
 import { setlistSpent } from '../shared/recap.ts'
 import type { MinigameInputAck, ClientMsg, MinigameFrame, Night, Role, ScoresBeat, ServerMsg, State } from '../shared/protocol.ts'
+import type { NameHint } from '../shared/name.ts'
 import { actionFeedback } from './ui.ts'
 import { freshTouches, type TimedTouch } from './ink.ts'
 import { emptyPractice, practiceLobbyId, prunePractice, recordPractice, type PracticeFeedback } from './arrival-feedback.ts'
@@ -184,6 +185,11 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
   const [practice, setPractice] = useState<PracticeFeedback>(() => fixture?.practice ?? emptyPractice())
   const lobbyId = useRef<string | undefined>(undefined)
   const [reactions, setReactions] = useState<TimedReaction[]>(() => fixture?.reactions ?? [])
+  const nameHintListeners = useRef(new Set<(hint: NameHint) => void>())
+  const onNameHint = useRef((fn: (hint: NameHint) => void) => {
+    nameHintListeners.current.add(fn)
+    return () => { nameHintListeners.current.delete(fn) }
+  }).current
   const questionId = useRef<string | undefined>(undefined)
 
   const socket = useRef<WebSocket | null>(null)
@@ -328,6 +334,9 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
           const at = performance.now()
           setReactions((list) => recordReaction(list, msg.receipt, questionId.current, at))
         }
+        else if (msg.t === 'nameHint') {
+          for (const fn of nameHintListeners.current) fn(msg.hint)
+        }
         else if (msg.t === 'actionResult') {
           setActionMessage(actionFeedback(msg.action, msg.result))
           setActionResult(msg)
@@ -440,6 +449,7 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
     minigameTouches,
     practice,
     reactions,
+    onNameHint,
     now: () => fixture?.now ?? now(),
     send,
   }

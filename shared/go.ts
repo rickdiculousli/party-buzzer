@@ -7,7 +7,7 @@ import { autoPrepares } from './arrival.ts'
 export type GoId =
   | 'openLobby' | 'closeLobby' | 'continue' | 'read' | 'arm' | 'timeUp'
   | 'correct' | 'wrong' | 'wrongFree' | 'skip' | 'next' | 'redo' | 'rebound'
-  | 'closePicking' | 'closeGuessing' | 'closeOrdering' | 'dropRocks' | 'seat' | 'cancelDuel' | 'revive'
+  | 'closePicking' | 'closeGuessing' | 'closeOrdering' | 'dropRocks' | 'closeNaming' | 'seat' | 'cancelDuel' | 'revive'
   | 'openMatch' | 'start' | 'closeMatch' | 'cancelMatch' | 'scores' | 'again'
   | 'newNight' | 'keepPlaying' | 'replayFinale'
   | 'openDuel' | 'drawTwo' | 'seatPick' | 'skipBlock'
@@ -131,7 +131,7 @@ function stepsOf(state: State, local: { open?: boolean; now?: number }): Moves {
     ? moves(act('read', 'Read', 'read'), [s('arm', 'Arm', { a: 'arm' })])
     : moves(s('arm', 'Arm', { a: 'arm' }))
 
-  const answering = ['choice:listening', 'choice:picking', 'closest:listening', 'closest:guessing', 'landslide:listening', 'landslide:climbing', 'order:listening', 'order:ordering'].includes(m)
+  const answering = ['choice:listening', 'choice:picking', 'closest:listening', 'closest:guessing', 'landslide:listening', 'landslide:climbing', 'order:listening', 'order:ordering', 'name:listening', 'name:naming'].includes(m)
   if (answering && !state.readingActive) return moves(nextQ)
 
   switch (m) {
@@ -139,6 +139,7 @@ function stepsOf(state: State, local: { open?: boolean; now?: number }): Moves {
     case 'closest:listening':
     case 'landslide:listening':
     case 'order:listening':
+    case 'name:listening':
       return waiting('Reading', 'Listening')
     case 'choice:picking':
       return waiting('Picking', 'Players are picking', [act('closePicking', 'Close picking', 'closeChoice')])
@@ -148,11 +149,15 @@ function stepsOf(state: State, local: { open?: boolean; now?: number }): Moves {
       return waiting('Ordering', 'Players are ordering', [act('closeOrdering', 'Close ordering', 'closeChoice')])
     case 'landslide:climbing':
       return waiting('Climbing', 'Players are climbing', r.climb?.truth === undefined ? [act('dropRocks', 'Drop the rocks', 'closeChoice')] : [])
+    case 'name:naming':
+      return waiting('Naming', 'Players are naming', [act('closeNaming', 'Close naming', 'closeChoice')])
     case 'choice:reveal':
     case 'closest:reveal':
     case 'landslide:reveal':
     case 'order:reveal':
       return moves(nextQ, [redo])
+    case 'name:reveal':
+      return moves(nextQ, [s('redo', 'Redo this question', { a: 'rewindQuestion' })])
     case 'answer:judging':
     case 'answer:locked':
       if (!refuses(state, { a: 'correct' })) {

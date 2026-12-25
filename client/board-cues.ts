@@ -2,6 +2,7 @@ import { choiceTimes } from '../shared/choice.ts'
 import { CLOSEST_REVEAL, closestTimes } from '../shared/closest.ts'
 import { LANDSLIDE, LANDSLIDE_MS } from '../shared/landslide.ts'
 import { ORDER_MS, orderRevealTimes } from '../shared/order.ts'
+import { NAME_MS } from '../shared/name.ts'
 import type { LandslideWall } from '../shared/wall.ts'
 import type { DuelState } from '../shared/protocol.ts'
 import type { Cue, PlayOpts } from './sound.ts'
@@ -100,6 +101,25 @@ export function orderRevealCues(
     offsetMs: t.lightAt,
   })
   return cues
+}
+
+export function nameClaimCue(totalClaims: number): { cue: Cue; rateScale: number } {
+  return { cue: 'score-tick', rateScale: joinRate(Math.max(0, totalClaims - 1)) }
+}
+
+export function nameRevealCues(missedCount: number, hasClaims: boolean, cleared: boolean): ScheduledCue[] {
+  const flips = Math.min(6, missedCount)
+  const step = flips > 1 ? Math.round(Math.min(NAME_MS.revealCap, missedCount * NAME_MS.revealStep) / flips) : 0
+  const endAt = missedCount > 0 ? Math.min(NAME_MS.revealCap, missedCount * NAME_MS.revealStep) + NAME_MS.revealBase : 0
+  const endCue: Cue = !hasClaims ? 'time-up' : cleared ? 'climb' : 'open'
+  return [
+    ...Array.from({ length: flips }, (_, i): ScheduledCue => ({
+      cue: 'flap',
+      offsetMs: i * step,
+      rateScale: 0.94 + i * 0.04,
+    })),
+    { cue: endCue, offsetMs: endAt },
+  ]
 }
 
 const duelSig = (d: DuelState) =>

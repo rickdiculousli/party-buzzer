@@ -5,6 +5,7 @@ import { applyHostAction, mergeSound } from './state.ts'
 import { buzzBlockReason, reactBlockReason } from './eligibility.ts'
 import { ANSWERS, answerBlockReason, answerers, everyoneAnswers, type AnswerMsg, type AnswerOpen } from '../shared/answers.ts'
 import { dropRocks } from '../shared/landslide.ts'
+import { indexOf, lookupName, nameCount, type NameHint, type NameIndex, type NameItem, type NamePeekMsg } from '../shared/name.ts'
 import { bump, leaderValue, lockedPlayerIds, scoreKey } from '../shared/scoring.ts'
 import { catalog, moduleFor } from './modes/index.ts'
 import { useItem } from './items.ts'
@@ -126,6 +127,7 @@ export class Hub {
   private reactSeq = 0
   private reactedAt = new Map<PlayerId, number>()
   private drafts = new Map<PlayerId, AnswerMsg>()
+  private nameList: { questionId: string; items: NameItem[]; index: NameIndex } | undefined
   private night = new Map<'intro' | 'ready' | 'set' | 'results', { key: string; handle?: NodeJS.Timeout; fired: boolean; dueAt: number; remainingMs?: number; fire: (key: string) => void }>()
   private nightBusy = false
   private opening = false
@@ -461,10 +463,46 @@ export class Hub {
       if (duelAct(this.state, conn.playerId, name, data)) this.changed('duel')
       return
     }
+    if (name === 'namePeek') {
+      const round = this.state.round
+      const msg = data as NamePeekMsg | null
+      if (!conn.playerId || this.state.pausedAt !== undefined || !this.state.readingActive || !msg) return
+      if (round.kind !== 'name' || round.window === undefined || round.truth !== undefined) return
+      if (msg.questionId !== round.questionId || msg.window !== round.window) return
+      if (typeof msg.seq !== 'number' || typeof msg.text !== 'string') return
+      if (round.closesAt !== undefined && Date.now() >= round.closesAt) return
+      if (!answerers(this.state).includes(conn.playerId) || this.nameList?.questionId !== round.questionId) return
+      const res = lookupName(msg.text, this.nameList.index, round.named?.claims ?? [], false)
+      const hint: NameHint = {
+        questionId: round.questionId,
+        window: round.window,
+        seq: msg.seq,
+        ...(res.kind === 'offer' ? { match: res.item, ...(res.longer && { longer: true as const }) } : {}),
+        ...(res.kind === 'taken' ? { taken: { item: res.item, by: res.by } } : {}),
+      }
+      conn.send({ t: 'nameHint', hint })
+      return
+    }
     if (name === 'answer') {
       const round = this.state.round
       const msg = data as AnswerMsg | null
       if (!conn.playerId || this.state.pausedAt !== undefined || !msg || answerBlockReason(this.state, conn.playerId, msg)) return
+      if (round.kind === 'name') {
+        if (!this.state.readingActive || typeof msg.text !== 'string' || !round.named || this.nameList?.questionId !== round.questionId) return
+        const seq = typeof msg.seq === 'number' ? msg.seq : 0
+        const res = lookupName(msg.text, this.nameList.index, round.named.claims, true)
+        if (res.kind === 'offer') {
+          round.named = { ...round.named, claims: [...round.named.claims, { item: res.item, by: conn.playerId }] }
+          round.answers = { ...round.answers, [conn.playerId]: nameCount(round.named, conn.playerId) }
+          conn.send({ t: 'nameHint', hint: { questionId: round.questionId, window: round.window!, seq, claimed: res.item } })
+          this.changed('answer')
+        } else if (res.kind === 'taken') {
+          conn.send({ t: 'nameHint', hint: { questionId: round.questionId, window: round.window!, seq, taken: { item: res.item, by: res.by } } })
+        } else {
+          conn.send({ t: 'nameHint', hint: { questionId: round.questionId, window: round.window!, seq } })
+        }
+        return
+      }
       this.drafts.delete(conn.playerId)
       if (msg.value === null) return
       if (msg.draft) {
@@ -484,8 +522,10 @@ export class Hub {
       return
     }
     if (conn.canHost && ['closeChoice', 'read', 'pauseRead', 'resumeRead', 'stopRead', 'rewindRead'].includes(name)) {
-      if (name === 'closeChoice') this.reader?.closeChoice()
-      else if (name === 'read') {
+      if (name === 'closeChoice') {
+        if (this.state.pausedAt !== undefined) this.resumeRoom()
+        this.reader?.closeChoice()
+      } else if (name === 'read') {
         if (arrivalBlocksPlay(this.state)) return
         if (this.state.pausedAt !== undefined) this.resumeRoom()
         this.reader?.start()
@@ -509,10 +549,14 @@ export class Hub {
       round.whole = data
     } else if (name === 'image' && typeof data === 'string') {
       round.image = data
+    } else if (name === 'nameList' && Array.isArray(data)) {
+      const items = data as NameItem[]
+      this.nameList = { questionId: round.questionId, items, index: indexOf(items) }
+      return
     } else if (name === 'openAnswers' && everyoneAnswers(round.kind)) {
       const opening = data as AnswerOpen
-      const { window, choices, unit, plain, closesAt } = opening
-      Object.assign(round, { window, ...(choices && { choices }), ...(unit && { unit }), ...(plain && { plain }), ...(closesAt !== undefined && { closesAt }) }, ANSWERS[round.kind].open?.(round, opening, answerers(this.state), Date.now()))
+      const { window, choices, unit, plain, closesAt, named } = opening
+      Object.assign(round, { window, ...(choices && { choices }), ...(unit && { unit }), ...(plain && { plain }), ...(closesAt !== undefined && { closesAt }), ...(named && { named }) }, ANSWERS[round.kind].open?.(round, opening, answerers(this.state), Date.now()))
     } else if (name === 'rocks' && typeof data === 'number') {
       if (!round.climb) return
       round.closesAt = Math.min(round.closesAt ?? Infinity, Date.now())
@@ -521,6 +565,7 @@ export class Hub {
       if (typeof data === 'number') round.closesAt = data
       else delete round.closesAt
     } else if (name === 'closeChoice') {
+      if (this.state.pausedAt !== undefined) this.resumeRoom()
       this.reader?.closeChoice()
     } else if (name === 'revealAnswer' && typeof data === 'string') {
       round.answer = data
@@ -1025,9 +1070,10 @@ export class Hub {
   private hostPanelFor(): HostPanelView {
     const leader = this.state.round.phase === 'LOCKED' ? this.state.round.order[0] : undefined
     const moves = goOf(this.state, { open: true, now: this.state.pausedAt ?? Date.now() })
-    const go = moves.primary && !moves.primary.refusal && moves.primary.id !== 'correct'
-      ? { label: moves.primary.label, action: moves.primary.action }
-      : undefined
+    const primaryGo = moves.primary && !moves.primary.refusal && moves.primary.id !== 'correct'
+      ? moves.primary
+      : moves.also.find((step) => !step.refusal && ['closeNaming', 'closePicking', 'closeGuessing', 'closeOrdering', 'dropRocks'].includes(step.id))
+    const go = primaryGo ? { label: primaryGo.label, action: primaryGo.action } : undefined
     const foundWrong = this.recentWrong()
     const recentWrong = foundWrong && (!leader || foundWrong.questionId === this.state.round.questionId)
       ? { undoId: foundWrong.undoId, playerId: foundWrong.playerId, name: foundWrong.name, ...(foundWrong.transcript && { transcript: foundWrong.transcript }), points: foundWrong.points, neg: foundWrong.neg }
@@ -1109,6 +1155,7 @@ export class Hub {
         answer: this.state.mirrorFragments ? round.answer : undefined,
         answerShown: round.answer !== undefined,
         answers: own(round.answers),
+        named: round.named ? { total: round.named.total, claims: round.named.claims } : undefined,
       },
       reading: undefined,
       typed: this.state.mirrorFragments ? this.state.typed : undefined,

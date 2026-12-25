@@ -5,6 +5,7 @@ import type { Conn } from '../../server/hub.ts'
 import type { State } from '../../shared/protocol.ts'
 import { climbPays, dropRocks, LANDSLIDE_INTRO, LANDSLIDE_MS, nextStatement } from '../../shared/landslide.ts'
 import { encodeOrder, orderPays, orderRevealSteps } from '../../shared/order.ts'
+import { namePays, type NamedClaim } from '../../shared/name.ts'
 import { closestAwards } from '../../shared/scoring.ts'
 import { HUE_ORDER, nextHue } from '../../shared/hues.ts'
 import { FINALE_SCHEDULE, scoresLead, scoresStart, scoresStill, type ScoresStep } from '../../shared/wall.ts'
@@ -584,6 +585,113 @@ export function makeReviewScenarios(): ReviewScenario[] {
   orderCrowd.round.answers = orderCrowdAnswers
   orderCrowd.round.paid = orderPays(orderCrowdAnswers, orderTruth, 200)
   orderCrowd.round.ordering = { items: orderItems, facts: orderFacts, steps: orderRevealSteps(orderTruth, orderCrowdAnswers) }
+
+  const nameListening = question()
+  nameListening.round.kind = 'name'
+  nameListening.round.value = 200
+  nameListening.round.choiceCount = 50
+  nameListening.round.fragments = ['Name a US state.']
+  nameListening.round.whole = 'Name a US state.'
+
+  const usClaimed: NamedClaim[] = [
+    { item: 'California', by: 'cy' },
+    { item: 'Texas', by: 'ada' },
+    { item: 'New York', by: 'bo' },
+    { item: 'Florida', by: 'ada' },
+    { item: 'Ohio', by: 'cy' },
+    { item: 'Maine', by: 'bo' },
+    { item: 'Alaska', by: 'ada' },
+    { item: 'Hawaii', by: 'cy' },
+    { item: 'Oregon', by: 'bo' },
+    { item: 'Nevada', by: 'ada' },
+    { item: 'Utah', by: 'cy' },
+    { item: 'Colorado', by: 'ada' },
+    { item: 'Arizona', by: 'bo' },
+    { item: 'Georgia', by: 'cy' },
+    { item: 'Virginia', by: 'ada' },
+    { item: 'Michigan', by: 'bo' },
+    { item: 'Illinois', by: 'cy' },
+    { item: 'Washington', by: 'ada' },
+    { item: 'Montana', by: 'bo' },
+    { item: 'Idaho', by: 'cy' },
+    { item: 'Vermont', by: 'ada' },
+    { item: 'Kansas', by: 'bo' },
+  ]
+  const nameNaming = structuredClone(nameListening)
+  Object.assign(nameNaming.round, {
+    window: 0,
+    closesAt: NOW + 24_000,
+    named: { total: 50, claims: usClaimed },
+    answers: { ada: 8, bo: 7, cy: 7 },
+  })
+  const nameNamingScenario = build('name-naming', 'Not said yet, mid-race with bubble and taken phones', nameNaming, at({ open: true }))
+  nameNamingScenario.phones[0]!.namePreview = { text: 'mas', offer: 'Massachusetts' }
+  nameNamingScenario.phones[1]!.namePreview = { text: 'cal', taken: { item: 'California', by: 'cy' } }
+
+  const usRest: NamedClaim[] = [
+    ...usClaimed,
+    { item: 'Massachusetts', by: 'ada' },
+    { item: 'Pennsylvania', by: 'bo' },
+    { item: 'North Carolina', by: 'cy' },
+    { item: 'South Carolina', by: 'ada' },
+    { item: 'New Jersey', by: 'bo' },
+    { item: 'New Mexico', by: 'cy' },
+    { item: 'New Hampshire', by: 'ada' },
+    { item: 'Connecticut', by: 'bo' },
+    { item: 'Rhode Island', by: 'cy' },
+    { item: 'Delaware', by: 'ada' },
+    { item: 'Maryland', by: 'bo' },
+    { item: 'Minnesota', by: 'cy' },
+    { item: 'Wisconsin', by: 'ada' },
+    { item: 'Iowa', by: 'bo' },
+    { item: 'Missouri', by: 'cy' },
+    { item: 'Indiana', by: 'ada' },
+    { item: 'Kentucky', by: 'bo' },
+    { item: 'Tennessee', by: 'cy' },
+    { item: 'Alabama', by: 'ada' },
+    { item: 'Louisiana', by: 'bo' },
+    { item: 'Oklahoma', by: 'cy' },
+    { item: 'Nebraska', by: 'ada' },
+  ]
+  const usMissed = ['Arkansas', 'Mississippi', 'North Dakota', 'South Dakota', 'West Virginia', 'Wyoming']
+  const nameReveal = structuredClone(nameListening)
+  Object.assign(nameReveal.round, {
+    window: 0,
+    phase: 'IDLE' as const,
+    truth: usRest.length,
+    settledAt: NOW - 5000,
+    named: { total: 50, claims: usRest, missed: usMissed },
+    paid: namePays(usRest, 200),
+  })
+  for (const [id, pts] of Object.entries(nameReveal.round.paid!)) nameReveal.scores[id] = (nameReveal.scores[id] ?? 0) + pts
+
+  const nameCrowd = structuredClone(nameListening)
+  for (const [id, name] of [['di', 'Di'], ['ed', 'Ed'], ['fen', 'Fen'], ['gus', 'Gus'], ['hal', 'Hal']]) {
+    nameCrowd.players.push({ id, name, hue: nextHue(nameCrowd.players.map((p) => p.hue)), connected: true })
+    nameCrowd.scores[id] = 200
+  }
+  const crowdIds = nameCrowd.players.map((p) => p.id)
+  const africaItems = [
+    'Algeria', 'Angola', 'Benin', 'Botswana', 'Burkina Faso', 'Burundi', 'Cabo Verde', 'Cameroon',
+    'Central African Republic', 'Chad', 'Comoros', "Côte d'Ivoire", 'DR Congo',
+    'Djibouti', 'Egypt', 'Equatorial Guinea', 'Eritrea', 'Eswatini', 'Ethiopia', 'Gabon', 'Gambia',
+    'Ghana', 'Guinea', 'Guinea-Bissau', 'Kenya', 'Lesotho', 'Liberia', 'Libya', 'Madagascar', 'Malawi',
+    'Mali', 'Mauritania', 'Mauritius', 'Morocco', 'Mozambique', 'Namibia', 'Niger', 'Nigeria',
+    'Republic of the Congo', 'Rwanda', 'São Tomé and Príncipe', 'Senegal', 'Seychelles', 'Sierra Leone',
+  ]
+  const africaMissed = ['Somalia', 'South Africa', 'South Sudan', 'Sudan', 'Tanzania', 'Togo', 'Tunisia', 'Uganda', 'Zambia', 'Zimbabwe']
+  const africaClaims: NamedClaim[] = africaItems.map((item, i) => ({ item, by: crowdIds[i % crowdIds.length]! }))
+  nameCrowd.round.fragments = ['Name a country in Africa.']
+  nameCrowd.round.whole = 'Name a country in Africa.'
+  Object.assign(nameCrowd.round, {
+    window: 0,
+    phase: 'IDLE' as const,
+    truth: africaClaims.length,
+    settledAt: NOW - 5000,
+    choiceCount: 54,
+    named: { total: 54, claims: africaClaims, missed: africaMissed },
+    paid: namePays(africaClaims, 200),
+  })
 
   const withStakes = (session: MinigameState): MinigameState => {
     const stakes = stakesOf(session.id, session.options)
@@ -1321,6 +1429,10 @@ export function makeReviewScenarios(): ReviewScenario[] {
     build('order-reveal-partial', 'In order reveal, nobody perfect, partial credit only', orderRevealPartial, at()),
     build('order-reveal-none', 'In order reveal, nobody scored', orderRevealNone, at()),
     build('order-reveal-crowd', 'In order reveal, ten players including a long name', orderCrowd, at()),
+    build('name-listening', 'Not said yet, the category read out', nameListening, at()),
+    nameNamingScenario,
+    build('name-reveal', 'Not said yet, time up with six missed', nameReveal, at()),
+    build('name-crowd', 'Not said yet, eight players on Africa (54 items)', nameCrowd, at()),
     build('ink-lobby', 'Ink teams forming', inkState('ready'), at()),
     ink('ink-choosing', 'Ink word choice', (game) => {
       game.play('di', { kind: 'pickWord', index: 2, at: 0 })

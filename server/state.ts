@@ -120,6 +120,7 @@ function clearQuestion(round: State['round']): void {
   delete round.answers
   delete round.climb
   delete round.ordering
+  delete round.named
   delete round.settledAt
   delete round.truth
   delete round.paid
@@ -298,6 +299,7 @@ function mutateHostAction(state: State, action: HostAction): void {
       for (const [playerId, points] of Object.entries(paid)) bump(state, scoreKey(state, playerId), points)
       if (round.ordering && action.facts) round.ordering = { ...round.ordering, facts: action.facts }
       Object.assign(round, { truth: action.truth, paid, ...rule.facts?.(round, action.truth) })
+      if (action.missed && round.named) round.named = { ...round.named, missed: action.missed }
       round.settledAt = Date.now()
       round.phase = 'IDLE'
       return
@@ -334,6 +336,9 @@ function mutateHostAction(state: State, action: HostAction): void {
       state.players = state.players.filter((p) => p.id !== action.playerId)
       delete state.scores[action.playerId]
       for (const record of [state.round.answers, state.round.climb?.ledges]) delete record?.[action.playerId]
+      if (state.round.named) {
+        state.round.named = { ...state.round.named, claims: state.round.named.claims.filter((c) => c.by !== action.playerId) }
+      }
       if (state.arrival?.kind === 'lobby') {
         state.arrival.testedPlayerIds = state.arrival.testedPlayerIds.filter((id) => id !== action.playerId)
       }

@@ -142,7 +142,7 @@ A: a
   assert.match(errors[1], /2 to 6/)
   assert.match(errors[2], /2 to 6/)
   assert.match(errors[3], /K: shown/)
-  assert.match(errors[4], /K: must be read, shown, closest, landslide, order or reveal/)
+  assert.match(errors[4], /K: must be read, shown, closest, landslide, order, name or reveal/)
 })
 
 test('S: lines are one performed script, kept beside the fragments', () => {
@@ -280,4 +280,25 @@ O: Chocolate chip cookies = 1938
   assert.deepEqual(starter.errors, [])
   assert.equal(starter.questions.length, 12)
   assert.ok(starter.questions.every((q) => q.kind === 'order' && q.orderItems?.length === 4))
+})
+
+test('a name question needs a prompt and at least two distinct A: items with optional aliases', () => {
+  const { questions, errors } = parsePack(`V: 200\nK: name\nName a state.\nA: California | Cali\nA: Texas\n`)
+  assert.deepEqual(errors, [])
+  assert.equal(questions[0].kind, 'name')
+  assert.equal(questions[0].value, 200)
+  assert.deepEqual(questions[0].items, [
+    { name: 'California', aliases: ['Cali'] },
+    { name: 'Texas', aliases: [] },
+  ])
+  for (const bad of [
+    `K: name\nName one.\nA: Only`,
+    `K: name\nA: One\nA: Two`,
+    `K: name\nDup.\nA: Texas\nA: texas`,
+    `K: name\nClash.\nA: DR Congo | Congo\nA: Congo`,
+    `K: name\nU: m\nDup.\nA: One\nA: Two`,
+  ]) {
+    assert.equal(parsePack(bad).errors.length, 1, bad)
+    assert.equal(parsePack(bad).questions.length, 0, bad)
+  }
 })

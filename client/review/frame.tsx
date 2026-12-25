@@ -134,6 +134,7 @@ async function start() {
         open: presentation.open,
         pressed: phone.pressed,
         selected: phone.selected,
+        namePreview: phone.namePreview,
         revealing: presentation.revealing,
       }} />,
       document.getElementById('app')!,
