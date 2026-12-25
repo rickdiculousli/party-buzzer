@@ -59,7 +59,13 @@ export function Talk({
     let dead = false
     const rec = new Recorder()
     recorder.current = rec
-    void navigator.mediaDevices.getUserMedia({ audio: true }).then(async (stream) => {
+    void navigator.mediaDevices.getUserMedia({
+      audio: {
+        autoGainControl: false,
+        noiseSuppression: true,
+        echoCancellation: true,
+      },
+    }).then(async (stream) => {
       if (dead) {
         for (const t of stream.getTracks()) t.stop()
         return

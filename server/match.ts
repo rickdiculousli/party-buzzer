@@ -51,9 +51,9 @@ function encodePhonetic(s: string, keepPrefix: boolean, softCch: boolean): Phone
         .replace(/^pn/, 'n')
         .replace(/^pt/, 't')
         .replace(/^ts/, 's')
-        .replace(/^wh/, 'w')
         .replace(/^x/, 'z')
   p = p
+    .replace(/wh/g, 'w')
     .replace(/ough/g, 'o')
     .replace(/augh/g, 'o')
     .replace(/eigh/g, 'a')
@@ -83,6 +83,9 @@ function encodePhonetic(s: string, keepPrefix: boolean, softCch: boolean): Phone
     .replace(/y/g, 'i')
   if (p.length >= 3 && p.endsWith('e') && !p.endsWith('ee') && !p.endsWith('le')) p = p.slice(0, -1)
   else if (p.length > 3 && p.endsWith('le') && !/[aeiou]/.test(p[p.length - 3])) p = p.slice(0, -2) + 'Vl'
+  p = p.replace(/(.)\1+/g, '$1')
+  if (/[aeiou].*[pkfsSC]ed$/.test(p)) p = p.slice(0, -2) + 't'
+  else if (/[aeiou].*[^aeiouytd]ed$/.test(p)) p = p.slice(0, -2) + 'd'
   p = p.replace(/(.)\1+/g, '$1')
   const code = p.replace(/[aeiou]+/g, 'V').replace(/V+/g, 'V')
   const vowels = (code.match(/V/g) ?? []).length
@@ -169,6 +172,16 @@ function within(a: string, b: string): boolean {
   return edits(a, b) <= (minLen >= 8 ? 2 : 1)
 }
 
+function phraseClose(a: string, b: string): boolean {
+  if (!/^[a-z]{7,}$/.test(a) || !/^[a-z]{7,}$/.test(b) || !sameStart(a, b)) return false
+  const fa = phoneticForms(a)
+  const fb = phoneticForms(b)
+  return fa.some((pa) =>
+    pa.vowels >= 3 && pa.consonants >= 6 &&
+    fb.some((pb) => pb.vowels >= 3 && pb.consonants >= 6 && phoneticCost(pa.code, pb.code) <= 1),
+  )
+}
+
 export function matchAnswer(transcript: string, answers: string[]): boolean {
   const heardRaw = rawTokens(transcript)
   const heard = contentTokens(heardRaw)
@@ -176,7 +189,7 @@ export function matchAnswer(transcript: string, answers: string[]): boolean {
   return answers.some((variant) => {
     const want = contentTokens(rawTokens(variant))
     if (want.length === 0) return false
-    return want.every((w) =>
+    if (want.every((w) =>
       heard.some((h) => within(w, h)) ||
       heardRaw.some((h, i) =>
         (i + 1 < heardRaw.length && within(w, h + heardRaw[i + 1])) ||
@@ -186,6 +199,17 @@ export function matchAnswer(transcript: string, answers: string[]): boolean {
           (i + 1 < heardRaw.length && junctureClose(w, h + heardRaw[i + 1]))
         )),
       ),
-    )
+    )) return true
+    if (want.length < 2 || !want.every((w) => /^[a-z]+$/.test(w))) return false
+    const joined = want.join('')
+    const maxSpan = want.length + 1
+    for (let i = 0; i < heardRaw.length; i++) {
+      let span = heardRaw[i]
+      for (let len = 2; len <= maxSpan && i + len <= heardRaw.length; len++) {
+        span += heardRaw[i + len - 1]
+        if (phraseClose(joined, span)) return true
+      }
+    }
+    return false
   })
 }

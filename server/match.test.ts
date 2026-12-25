@@ -68,6 +68,8 @@ test('split a-/an- words and phonetic mispronunciations of rare words match', ()
   }
   assert.ok(matchAnswer('tuh sunami', ['Tsunami']))
   assert.ok(matchAnswer('puh terodactyl', ['Pterodactyl']))
+  assert.ok(matchAnswer("Taylor's whipped.", ['Taylor Swift', 'Swift']))
+  assert.ok(matchAnswer('uh, Taylors whipped', ['Taylor Swift', 'Swift']))
 })
 
 test('phonetic fuzzing still rejects close wrong words and short-word collisions', () => {
@@ -104,6 +106,10 @@ test('phonetic fuzzing still rejects close wrong words and short-word collisions
   assert.equal(matchAnswer('paper bowl', ['Hyperbole']), false)
   assert.equal(matchAnswer('salami', ['Tsunami']), false)
   assert.equal(matchAnswer('tactile', ['Pterodactyl']), false)
+  assert.equal(matchAnswer('Taylor Smith', ['Taylor Swift', 'Swift']), false)
+  assert.equal(matchAnswer('East Virginia', ['West Virginia']), false)
+  assert.equal(matchAnswer('Michael Jackson', ['Michael Jordan']), false)
+  assert.equal(matchAnswer('Apollo 13', ['Apollo 11']), false)
 })
 
 test('an empty transcript never matches', () => {

@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -7,6 +7,7 @@ import { run } from './speech.ts'
 import { transcribeSession, sttBinary, parakeetWorker, lazyParakeet, sttDemand, type ParakeetWorker } from './stt.ts'
 import { matchAnswer } from './match.ts'
 import { newState } from './state.ts'
+import { encodeWav } from '../client/wav.ts'
 
 const SPOKEN = 'This clip keeps the native helper open while its line protocol is tested.'
 
@@ -77,6 +78,50 @@ test('parakeet worker transcribes primed rare answers and mispronunciations offl
     assert.ok(heardAglet && matchAnswer(heardAglet, hints), `aglet -> ${heardAglet}`)
     assert.ok(heardEeGlet && matchAnswer(heardEeGlet, hints), `ee glet -> ${heardEeGlet}`)
     assert.equal(matchAnswer(heardEagle ?? '', hints), false, `eagle -> ${heardEagle}`)
+
+    const silence = join(dir, 'silence.wav')
+    writeFileSync(silence, Buffer.from(encodeWav(new Float32Array(16000 * 2), 16000)))
+    assert.equal(await worker.transcribe(silence, ['Penguin']), null)
+    const phoneUp = join(import.meta.dirname, '..', 'client', 'public', 'sounds', 'band', 'phone-up.wav')
+    assert.equal(await worker.transcribe(phoneUp, ['Penguin']), null)
+
+    const bgPath = join(dir, 'bg.wav')
+    const mainPath = join(dir, 'main.wav')
+    if (
+      (await run('say', ['-o', bgPath, '--data-format=LEI16@16000', 'Too bad'])).ok &&
+      (await run('say', ['-o', mainPath, '--data-format=LEI16@16000', 'Penguin'])).ok
+    ) {
+      const pcm = (file: string) => {
+        const buf = readFileSync(file)
+        const dataAt = buf.indexOf('data')
+        const start = dataAt >= 0 ? dataAt + 8 : 44
+        const count = Math.floor((buf.length - start) / 2)
+        const out = new Float32Array(count)
+        let sq = 0
+        for (let i = 0; i < count; i++) {
+          const v = buf.readInt16LE(start + i * 2) / 0x8000
+          out[i] = v
+          sq += v * v
+        }
+        const scale = 0.15 / (Math.sqrt(sq / Math.max(1, count)) + 1e-9)
+        for (let i = 0; i < count; i++) out[i] = Math.max(-1, Math.min(1, out[i] * scale))
+        return out
+      }
+      const bg = pcm(bgPath)
+      const main = pcm(mainPath)
+      const click = new Float32Array(3200)
+      for (let i = 1000; i < 1240; i++) click[i] = 0.9
+      const gap = new Float32Array(5600)
+      const mix = new Float32Array(click.length + bg.length + gap.length + main.length)
+      mix.set(click, 0)
+      for (let i = 0; i < bg.length; i++) mix[click.length + i] = bg[i] * 0.1
+      mix.set(main, click.length + bg.length + gap.length)
+      const mixPath = join(dir, 'bleed.wav')
+      writeFileSync(mixPath, Buffer.from(encodeWav(mix, 16000)))
+      const heardMix = await worker.transcribe(mixPath, ['Penguin'])
+      assert.ok(heardMix && matchAnswer(heardMix, ['Penguin']), `bleed mix -> ${heardMix}`)
+      assert.equal(/too\s*bad/i.test(heardMix), false, `bleed should be gated out: ${heardMix}`)
+    }
   } finally {
     worker.close()
     rmSync(dir, { recursive: true, force: true })
