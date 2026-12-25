@@ -59,11 +59,6 @@ export function isValidOrder(value: number): boolean {
   return decodeOrder(value) !== null
 }
 
-export function isCompleteOrder(value: number): boolean {
-  const s = decodeOrder(value)
-  return !!s && s.every((d) => d >= 1)
-}
-
 export function emptyStamps(): OrderStamps {
   return [0, 0, 0, 0]
 }
@@ -225,12 +220,15 @@ export function orderRevealTimes(steps: readonly (readonly number[])[]): OrderRe
 }
 
 const SCALE: Record<string, number> = {
-  k: 1e3,
   thousand: 1e3,
-  m: 1e6,
   million: 1e6,
-  b: 1e9,
   billion: 1e9,
+}
+
+const SHORT_SCALE: Record<string, number> = {
+  k: 1e3,
+  m: 1e6,
+  b: 1e9,
 }
 
 export function numericFactKey(fact: string): { value: number; unit: string } | null {
@@ -241,11 +239,15 @@ export function numericFactKey(fact: string): { value: number; unit: string } | 
   const raw = Number(`${match[1] ?? ''}${match[3]!.replace(/,/g, '')}`)
   if (!Number.isFinite(raw)) return null
   const mod = match[4]?.toLowerCase() ?? ''
+  const currency = match[2] ?? ''
+  let tail = (match[5] ?? '').trim().toLowerCase().replace(/\.$/, '')
   let value = raw
   if (mod === 'bc' || mod === 'bce') value = -Math.abs(raw)
   else if (mod in SCALE) value = raw * SCALE[mod]!
-  const currency = match[2] ?? ''
-  const tail = (match[5] ?? '').trim().toLowerCase().replace(/\.$/, '')
+  else if (!mod && currency && tail in SHORT_SCALE) {
+    value = raw * SHORT_SCALE[tail]!
+    tail = ''
+  }
   const unit = currency ? (tail ? `${currency} ${tail}` : currency) : tail
   return { value, unit }
 }
