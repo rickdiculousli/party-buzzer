@@ -37,14 +37,18 @@ export function useOnChange<T>(value: T, fire: (value: T) => void, mounted: T = 
   }, [value])
 }
 
-export function MatchCount({ session, now, x, y }: { session: MinigameState; now: () => number; x: number; y: number }) {
+export function useCount(session: MinigameState, now: () => number): number {
   const [, bump] = useState(0)
   useEffect(() => {
     if (session.phase !== 'countdown' || !session.startsAt) return
     const timer = window.setInterval(() => bump((n) => n + 1), 80)
     return () => window.clearInterval(timer)
   }, [session.phase, session.startsAt])
-  const count = session.phase === 'countdown' ? countIn(session.startsAt, now()) : 0
+  return session.phase === 'countdown' ? countIn(session.startsAt, now()) : 0
+}
+
+export function MatchCount({ session, now, x, y }: { session: MinigameState; now: () => number; x: number; y: number }) {
+  const count = useCount(session, now)
   if (!count) return null
   return <text key={count} x={x} y={y} class="match-count fx-pop">{count}</text>
 }

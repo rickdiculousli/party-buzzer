@@ -44,6 +44,7 @@ are objects in the same process as `Hub`. The composition root is
 | Room coordination | `server/hub.ts` | Connections, dispatch, undo history, collection timers, role views, change notification |
 | Game transitions | `server/state.ts` | Apply host actions, distinguish outcomes, coordinate rule modules, load/save state |
 | Minigame runtime | `server/minigames/runtime.ts`, `server/minigames/registry.ts`, `server/minigames/bow/`, `server/minigames/bow3d/`, `server/minigames/tank/`, `server/minigames/ink/`, `server/minigames/sketch/`, `server/minigames/poker/`, `server/minigames/tug/` | Match lifecycle, fixed-step simulation, queued inputs, JSON and binary board frames, ready lobby, touch relay and checkpoints; bow, bow3d, tank, ink, sketch, poker and tug rules behind registry definitions |
+| Extension games | `extensions/`, `server/extensions.ts`, `shared/extensions.ts`, `vite.extensions.ts` | Games from other repos, cloned into a git-ignored folder and built in ([how to add one](extensions/README.md), [why](docs/adr/0027-extension-games-are-folders-in-the-build.md)) |
 | Buzz ranking | `server/resolve.ts` | Clamp and sort timestamps, deduplicate players, exclude lockouts |
 | Gameplay framework | `server/items.ts`, `duel.ts`, `setlist.ts`, `eligibility.ts` | Inventories/effects, seating, block progression, effect and mode eligibility |
 | Mode rules | `server/modes/` | Static registry, options, mode memory, scoring hooks and host status |
@@ -204,7 +205,7 @@ at 60 Hz) and `boardBinaryFrame`, which `Hub.broadcastMinigame` sends over the
 existing `/ws` socket as a binary `ArrayBuffer` (`Conn.sendBinary`) while
 `useSocket.onBinaryFrame` delivers it directly to the board's imperative
 Three.js scene (`client/stage3d/`) without triggering Preact `setState`. Three.js
-is lazy-loaded only on `/board`; phones stay on lightweight DOM/SVG controllers
+is lazy-loaded only on `/board`; the built-in games' phones stay on lightweight DOM/SVG controllers
 and receive deduplicated JSON frames only on score/hit/reload changes. Poker uses `frameKey` for actions, streets, presence,
 reactions and level/turn deadlines. Dropped catch-up time also forces a frame to
 rebase browser deadlines. Every hello receives its current role frame, including
@@ -229,6 +230,11 @@ and final-second tick cues run locally between pushes; they never rerender the
 table to advance time. Moving cards and chips sound from their own frames: `Piece`
 takes a cue per contact (`soundPlan` over `contacts` in `toss.ts`: start, air, tap, flip,
 stop), so `pokerCues` keeps only moments with no motion of their own. Definitions without a key retain continuous frames.
+A definition's `boardBinaryTo` names the players who get the board's binary buffer
+beside their JSON frame, for a phone that draws the scene itself. The runtime stamps
+`endedAt` (server time) on a session as it enters results; a new match drops it, and
+a surface that joins late reads its place in an ending from it. The board always gets
+the frame that finishes a match, even between its regular ones.
 
 `client/poker.ts` owns the hand's moment: `pokerMoment` names it from the
 shared frame and the clock (the frame's `phaseEnds` times the showdown's
@@ -324,7 +330,8 @@ still-playing announcement. The match it opened is remembered by `matchId` in `s
 every connected player tapping Ready (`MinigameLobby.ready`) or a 60 s fallback
 dispatches `startMinigame` (a fallback refused when it fires stays fired, so
 the first change that makes the start legal starts the match), and `nextSec`
-after results the Hub dispatches
+after results, plus the definition's `finaleMs` when the board plays an ending
+first, the Hub dispatches
 `closeMinigame`, which advances the setlist and raises the next introduction.
 Every step goes through `Hub.dispatch`, is re-derived from state after each
 `changed()` and undo, and accepts a refusal silently. A host cancel mints a new
@@ -350,6 +357,10 @@ match, at results of a timed one), and each board places
 `<JoinCode small />` (`client/JoinCode.tsx`) inside its own layout, so a guest
 can scan in mid-match. A new board places it too and adds results review
 scenarios, so the fit check sees where it went.
+A row with `lobbyOnBoard` draws its own lobby instead of the title card: its board
+stays mounted from lobby to results, and `lobbyPhone` replaces the phone's title. A
+game whose teams have seats lists them as `stations`, and a phone picks one with
+the `station` lobby change.
 
 Bow, Tank battle and Tug of war share their match pieces. `client/MatchClock.tsx`
 owns the board's count (`MatchCount`) and clock (`MatchClock`, with its play

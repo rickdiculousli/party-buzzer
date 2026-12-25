@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { useFinale, useOpen, useScores, useSecondsLeft, useSocket, type SocketFixture } from './useSocket.ts'
+import { readStoredPlayer, slotParams, useFinale, useOpen, useScores, useSecondsLeft, useSocket, writeStoredPlayerName, type SocketFixture } from './useSocket.ts'
 import { Talk } from './Talk.tsx'
 import { colorForPlayer, placeLabel, rankClass, standings, windowAround } from './ui.ts'
 import { settleMs } from './Spoken.tsx'
@@ -83,11 +83,12 @@ function PickCountdown({ until, now }: { until: number; now: () => number }) {
 }
 
 export function Player({ preview }: { preview?: PlayerPreview } = {}) {
-  const { state, playerId, connected, link, now, send, minigameFrame, minigameAck, minigameTouches, practice } = useSocket('player', preview?.socket)
+  const params = useRef(preview ? { slot: '', name: '', team: '' as const, station: '' } : slotParams()).current
+  const { state, playerId, connected, link, now, send, minigameFrame, onBinaryFrame, minigameAck, minigameTouches, practice } = useSocket('player', preview?.socket)
   const pulseNow = usePracticeTime(practice, practiceLobbyId(state), preview?.practiceNow)
-  const [name, setName] = useState(() => localStorage.getItem('playerName') ?? '')
-  const [ready, setReady] = useState(!!preview)
-  const returning = !!localStorage.getItem('playerId')
+  const [name, setName] = useState(() => params.name || readStoredPlayer(params.slot).name || '')
+  const [ready, setReady] = useState(() => !!preview || (!!params.slot && !!params.name))
+  const returning = !!readStoredPlayer(params.slot).id
   const audio = useRef<AudioContext | null>(null)
   const wakeLock = useRef<WakeLockSentinel | null>(null)
   const micOk = useRef(false)
@@ -206,7 +207,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const join = () => {
     const trimmed = name.trim()
     if (!trimmed) return
-    localStorage.setItem('playerName', trimmed)
+    writeStoredPlayerName(params.slot, trimmed)
     audio.current = unlock()
     prime('phone-open', 'phone-press', 'phone-up', 'phone-award', 'phone-out', 'phone-refuse')
     play('phone-press')
@@ -223,7 +224,33 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   }
 
   const removed = !preview && !!state && !!playerId && !state.players.some((p) => p.id === playerId)
-  const joining = !ready || removed
+  const joining = !ready || (removed && !params.slot)
+
+  useEffect(() => {
+    if (preview || !params.slot || !connected || !removed) return
+    send({ t: 'hello', role: 'player', playerId: playerId ?? undefined, name: params.name || name.trim(), rejoin: true })
+  }, [preview, params.slot, params.name, connected, removed, playerId, name])
+
+  useEffect(() => {
+    if (preview || !params.slot || !playerId) return
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'seat-ready', slot: params.slot, playerId }, location.origin)
+    }
+  }, [preview, params.slot, playerId])
+
+  useEffect(() => {
+    if (preview || !params.slot || !params.team || !playerId || !connected) return
+    const mg = state?.minigame
+    if (!mg || !MINIGAMES[mg.id].picksTeams || mg.phase !== 'ready') return
+    const lobby = mg.lobby
+    if (lobby?.teams[playerId] !== params.team) {
+      send({ t: 'minigameLobby', change: { do: 'join', team: params.team } })
+      return
+    }
+    if (params.station && lobby?.stations?.[playerId] !== params.station) {
+      send({ t: 'minigameLobby', change: { do: 'station', station: params.station } })
+    }
+  }, [preview, params.slot, params.team, params.station, playerId, connected, state?.minigame])
 
   const sheet = useRef<HTMLFormElement>(null)
   useEffect(() => {
@@ -270,7 +297,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   if (state?.minigame && state.minigame.phase !== 'ready') {
     const Surface = MINIGAMES[state.minigame.id].player
     return <Handover side="match" id={state.minigame.matchId} phone still={!!preview}><LinkContext.Provider value={link}>
-      <Surface key={state.minigame.matchId} state={state} playerId={playerId} connected={connected} frame={minigameFrame} now={now} send={send} ack={minigameAck} touches={minigameTouches} pressed={preview?.pressed} />
+      <Surface key={state.minigame.matchId} state={state} playerId={playerId} connected={connected} frame={minigameFrame} now={now} send={send} ack={minigameAck} touches={minigameTouches} pressed={preview?.pressed} onBinaryFrame={preview ? undefined : onBinaryFrame} />
     </LinkContext.Provider></Handover>
   }
 
@@ -424,6 +451,8 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     collecting.current = { attemptId: round.attemptId, at: performance.now() }
   const counted = collecting.current.attemptId === round?.attemptId ? collecting.current.at : Infinity
   const since = !pressed || !armed ? undefined : Math.min(pressedAt.current, counted)
+  const LobbyPhone = state?.minigame && MINIGAMES[state.minigame.id].lobbyPhone
+  if (title && state && LobbyPhone) return <Handover side="stage" phone still={!!preview}><LinkContext.Provider value={link}><LobbyPhone state={state} card={title} playerId={playerId} link={link} send={send} /></LinkContext.Provider></Handover>
   if (title && state) return <Handover side="stage" phone still={!!preview}><LinkContext.Provider value={link}><TitlePhone state={state} card={title} playerId={playerId} link={link} score={score} still={!!preview} send={send} /></LinkContext.Provider></Handover>
 
   const stage = (

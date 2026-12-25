@@ -7,6 +7,7 @@ import { MINIGAME_OPTIONS } from '../../shared/protocol.ts'
 import { COUNT_IN_MS } from '../../shared/wall.ts'
 import { numberOption, type MinigameDefinition, type TouchAudience } from './definition.ts'
 import { applyLobby } from './lobby.ts'
+import { EXTENSION_GAMES } from '../../shared/extensions.ts'
 import { MINIGAMES, unplayable } from './registry.ts'
 
 const LANDING_GRACE_MS = 3_000
@@ -89,7 +90,7 @@ export class MinigameRuntime {
       const lobby: MinigameLobby = session.lobby ?? { teams: {}, volunteers: [], ready: [] }
       const startRefusal = definition.prepare?.() ?? definition.startable?.(lobby, participants)
       if (startRefusal) return { status: 'refused', reason: startRefusal }
-      const startsAt = this.now() + COUNT_IN_MS
+      const startsAt = this.now() + (definition.countInMs ?? COUNT_IN_MS)
       session.matchId = randomUUID()
       session.phase = 'countdown'
       session.participants = participants
@@ -97,6 +98,7 @@ export class MinigameRuntime {
       session.startsAt = startsAt
       session.endsAt = definition.untimed ? undefined : startsAt + session.options.durationSec * 1_000
       delete session.results
+      delete session.endedAt
       delete session.sides
       const resumed = session.checkpoint && definition.resume ? definition.resume(session.checkpoint.data, session.options) : null
       const created = resumed ?? definition.create(session.options.seed, participants, session.options, lobby, this.state)
@@ -118,7 +120,7 @@ export class MinigameRuntime {
       this.state.minigame = {
         ...session, matchId: randomUUID(), phase: 'ready', participants: [],
         options: { ...session.options, seed: (session.options.seed + 1) % 2_147_483_647 },
-        startsAt: undefined, endsAt: undefined, results: undefined, crews: undefined, status: undefined,
+        startsAt: undefined, endsAt: undefined, endedAt: undefined, results: undefined, crews: undefined, status: undefined,
       }
       return { status: 'applied' }
     }
@@ -206,8 +208,8 @@ export class MinigameRuntime {
       this.skippedMs += this.accumulator - remainder
       this.accumulator = remainder
     }
-    this.broadcast(definition)
     const over = definition.finished?.(this.world) === true || (!definition.untimed && now >= session.endsAt! + LANDING_GRACE_MS)
+    this.broadcast(definition, over)
     if (!this.completed && over) {
       this.completed = true
       this.hooks.onComplete(session.matchId, definition.results(this.world))
@@ -239,10 +241,15 @@ export class MinigameRuntime {
     return definition.boardBinaryFrame(world, this.clock(session), session.matchId, this.now())
   }
 
+  boardBinaryTo(playerId?: string): boolean {
+    return !!playerId && !!this.world && this.definition()?.boardBinaryTo?.(this.world, playerId) === true
+  }
+
   finish(matchId: string, results: MinigameResult[]): boolean {
     const session = this.state.minigame
     if (!session || session.matchId !== matchId || session.phase !== 'playing') return false
     session.phase = 'results'
+    session.endedAt = this.now()
     session.results = results
     delete session.checkpoint
     delete session.status
@@ -265,7 +272,7 @@ export class MinigameRuntime {
     const session = this.state.minigame
     if (!session?.lobby || session.phase !== 'ready') return false
     if (!this.state.players.some((player) => player.id === playerId)) return false
-    return applyLobby(session.lobby, playerId, change)
+    return applyLobby(session.lobby, playerId, change, EXTENSION_GAMES[session.id]?.stations)
   }
 
   touch(playerId: string, msg: { matchId: string; target: string; x: number; y: number }): TouchAudience | null {
@@ -308,7 +315,7 @@ export class MinigameRuntime {
     return (worldMs: number) => session.startsAt! + this.skippedMs + worldMs
   }
 
-  private broadcast(definition: MinigameDefinition<unknown>): void {
+  private broadcast(definition: MinigameDefinition<unknown>, over = false): void {
     const key = definition.frameKey?.(this.world)
     if (key !== undefined) {
       const phase = this.state.minigame!.phase
@@ -318,7 +325,7 @@ export class MinigameRuntime {
     if (this.state.minigame!.phase === 'playing') this.saveProgress(definition)
     const tick = definition.tick(this.world)
     const every = definition.boardFrameEveryTicks ?? 1
-    const boardDue = every <= 1 || this.state.minigame!.phase !== 'playing' || this.lastBoardTick < 0 || tick - this.lastBoardTick >= every
+    const boardDue = every <= 1 || this.state.minigame!.phase !== 'playing' || this.lastBoardTick < 0 || tick - this.lastBoardTick >= every || over
     if (boardDue) this.lastBoardTick = tick
     this.hooks.onFrame(boardDue)
     if (boardDue) definition.afterFrame?.(this.world)

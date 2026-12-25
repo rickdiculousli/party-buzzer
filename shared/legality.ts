@@ -1,4 +1,4 @@
-import { isPenalty } from './protocol.ts'
+import { isPenalty, ofExtensions } from './protocol.ts'
 import { arrivalBlocksPlay } from './arrival.ts'
 import type { HostAction, InkTeamName, MinigameId, MinigameLobby, PlayerId, State } from './protocol.ts'
 
@@ -51,6 +51,7 @@ export const START_RULES: Partial<Record<MinigameId, (lobby: MinigameLobby, conn
   sketch: twoOrMore,
   poker: twoOrMore,
   tug: twoOrMore,
+  ...ofExtensions((game) => (game.picksTeams ? lobbyStartable : undefined)),
 }
 
 export function eligibleForDuel(state: State) {

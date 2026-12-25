@@ -25,6 +25,7 @@ const GESTURES = ['pointerdown', 'keydown', 'touchend'] as const
 let ctx: AudioContext | null = null
 let bus: { sfx: GainNode; music: GainNode; master: GainNode } | null = null
 let mix: Mix = { volume: 1, music: true, muted: false }
+let hushed = false
 
 export function limiterTrim({ threshold, ratio }: { threshold: number; ratio: number } = LIMITER): number {
   return 10 ** ((0.6 * threshold * (1 - 1 / ratio)) / 20)
@@ -46,7 +47,7 @@ function wire(ac: AudioContext): NonNullable<typeof bus> {
   limiter.attack.value = LIMITER.attack
   limiter.release.value = LIMITER.release
   const master = ac.createGain()
-  master.gain.value = masterGain(mix)
+  master.gain.value = hushed ? 0 : masterGain(mix)
   limiter.connect(master).connect(ac.destination)
   const sfx = ac.createGain()
   const music = ac.createGain()
@@ -132,11 +133,16 @@ export function onGesture(fn: () => void): () => void {
   return off
 }
 
+export function hush(on: boolean): void {
+  hushed = on
+  if (ctx && bus) bus.master.gain.setTargetAtTime(on ? 0 : masterGain(mix), ctx.currentTime, GLIDE)
+}
+
 export function setMix(next: Mix): void {
   mix = { ...next }
   if (ctx && bus) {
     bus.master.gain.cancelScheduledValues(ctx.currentTime)
-    bus.master.gain.setTargetAtTime(masterGain(mix), ctx.currentTime, GLIDE)
+    bus.master.gain.setTargetAtTime(hushed ? 0 : masterGain(mix), ctx.currentTime, GLIDE)
   }
   if (!mix.music) halt()
   else if (wanted) {
@@ -278,6 +284,21 @@ export function play(cue: Cue, { rateScale = 1, offsetMs = 0, recipe }: PlayOpts
   const from = unlock().currentTime + Math.max(0, offsetMs) / 1000
   duck(depth, from, from + span(r) / 1000 / Math.max(0.05, rateScale))
   return stop
+}
+
+export function playOnce(recipe: Recipe): () => void {
+  return cold() ? () => {} : playRecipe(recipe)
+}
+
+export function openChannel(gain: number, pan = 0): { ac: AudioContext; out: GainNode } | null {
+  if (cold()) return null
+  const ac = unlock()
+  const out = ac.createGain()
+  const panner = ac.createStereoPanner()
+  out.gain.value = gain * surfaceGain
+  panner.pan.value = pan
+  out.connect(panner).connect(bus!.sfx)
+  return { ac, out }
 }
 
 export function markGap(scope?: Element): number {

@@ -164,7 +164,10 @@ test('review scenarios include active trivia and quizbowl-lite setlist positions
 
 test('review scenarios cover the main board and phone moments', async () => {
   const { makeReviewScenarios } = await import('./review/fixtures.ts')
-  assert.deepEqual(makeReviewScenarios().map((scenario) => scenario.id), [
+  const { EXTENSION_GAMES } = await import('../shared/extensions.ts')
+  const { reviewTags } = await import('./review/scope.ts')
+  const core = makeReviewScenarios().filter(({ id }) => !reviewTags(id, 'board').some((tag) => tag.slice(1) in EXTENSION_GAMES))
+  assert.deepEqual(core.map((scenario) => scenario.id), [
     'welcome',
     'welcome-empty',
     'waiting',
@@ -509,8 +512,9 @@ test('reportBatch acknowledges and completes only the named saved batch', async 
 test('reviewTags classifies every review scenario into bounded game/region and tier tags', async () => {
   const { makeReviewScenarios } = await import('./review/fixtures.ts')
   const { reviewTags, reviewSurface } = await import('./review/scope.ts')
+  const { EXTENSION_GAMES } = await import('../shared/extensions.ts')
   const scenarios = makeReviewScenarios()
-  const known = new Set(['@quiz', '@duel', '@choice', '@closest', '@night', '@poker', '@sketch', '@ink', '@bow', '@bow3d', '@tank', '@tug'])
+  const known = new Set([...Object.keys(EXTENSION_GAMES).map((id) => `@${id}`), '@quiz', '@duel', '@choice', '@closest', '@night', '@poker', '@sketch', '@ink', '@bow', '@bow3d', '@tank', '@tug'])
   for (const s of scenarios) {
     const tags = reviewTags(s.id, 'board')
     assert.ok(tags.includes('@board'), `${s.id} carries surface tag`)

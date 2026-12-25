@@ -1,3 +1,4 @@
+import { EXTENSION_GAMES, type ExtensionGame } from './extensions.ts'
 import type { Bow3dSnapshot } from './bow3d.ts'
 import type { InkChoice } from './ink.ts'
 import type { Refusal } from './legality.ts'
@@ -169,7 +170,13 @@ export type ReadingUpdate = { progress: ReadingState; active: boolean }
 
 export type TankCrew = { id: string; driver: PlayerId; gunner: PlayerId }
 
-export type MinigameId = 'bow' | 'bow3d' | 'tank' | 'ink' | 'sketch' | 'poker' | 'tug'
+export interface ExtensionGames {}
+export type ExtensionId = keyof ExtensionGames
+type ExtensionPart<Part extends string> = { [Id in ExtensionId]: ExtensionGames[Id] extends Record<Part, infer T> ? T : never }
+export const ofExtensions = <T>(pick: (game: ExtensionGame) => T) =>
+  Object.fromEntries(Object.entries(EXTENSION_GAMES).map(([id, game]) => [id, pick(game)])) as Record<ExtensionId, T>
+
+export type MinigameId = 'bow' | 'bow3d' | 'tank' | 'ink' | 'sketch' | 'poker' | 'tug' | ExtensionId
 
 export const MINIGAME_OPTIONS: Record<MinigameId, Extract<OptionSpec, { kind: 'int' }>[]> = {
   bow: [
@@ -196,6 +203,7 @@ export const MINIGAME_OPTIONS: Record<MinigameId, Extract<OptionSpec, { kind: 'i
     { kind: 'int', key: 'durationSec', label: 'Time limit', hint: 'Seconds', default: 30, min: 10, max: 120 },
     { kind: 'int', key: 'value', label: 'Points per winner', hint: 'Everyone on the winning side gains this', default: 100, min: 0, max: 1_000 },
   ],
+  ...ofExtensions((game) => game.options),
 }
 
 export const isMinigameId = (id: string): id is MinigameId => Object.hasOwn(MINIGAME_OPTIONS, id)
@@ -293,6 +301,7 @@ export type MinigameLobby = {
   teams: Record<PlayerId, InkTeamName>
   volunteers: PlayerId[]
   ready: PlayerId[]
+  stations?: Record<PlayerId, string>
 }
 
 export type LobbyChange =
@@ -300,6 +309,7 @@ export type LobbyChange =
   | { do: 'leave' }
   | { do: 'volunteer'; on: boolean }
   | { do: 'ready'; on: boolean }
+  | { do: 'station'; station: string | null }
 
 export type MinigameSide = { id: string; name: string; color?: string; members: { id: PlayerId; role?: string }[] }
 
@@ -313,6 +323,7 @@ export type MinigameState = {
   participants: PlayerId[]
   startsAt?: number
   endsAt?: number
+  endedAt?: number
   results?: MinigameResult[]
   crews?: TankCrew[]
   sides?: MinigameSide[]
@@ -410,7 +421,7 @@ export type MinigameInputMsg = {
   t: 'minigameInput'
   matchId: string
   seq: number
-  input: BowInput | Bow3dInput | TankInput | InkInput | SketchInput | PokerInput | TugInput
+  input: BowInput | Bow3dInput | TankInput | InkInput | SketchInput | PokerInput | TugInput | ExtensionPart<'input'>[ExtensionId]
 }
 
 export type MinigameInputAck = {
@@ -506,6 +517,7 @@ export type MinigameFrame =
   | (FrameBase<'poker'> & { role: 'player' } & PokerShared & PokerPrivate)
   | (FrameBase<'tug'> & { role: 'board' } & TugShared & { pulls: Record<PlayerId, number> })
   | (FrameBase<'tug'> & { role: 'player' } & TugShared & { side: 0 | 1; pull: number })
+  | { [Id in ExtensionId]: FrameBase<Id> & (({ role: 'board' } & ExtensionPart<'board'>[Id]) | ({ role: 'player' } & ExtensionPart<'player'>[Id])) }[ExtensionId]
   | (FrameBase<MinigameId> & { role: 'host'; rows: HostRow[]; meter?: HostMeter; unit?: string })
   | (FrameBase<MinigameId> & { role: 'spectator' })
 

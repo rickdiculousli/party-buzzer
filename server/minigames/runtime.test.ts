@@ -15,20 +15,22 @@ function rig() {
   ]
   const changes: string[] = []
   const frames: MinigameFrame[] = []
+  const boardFrames: MinigameFrame[] = []
   const acks: MinigameInputAck[] = []
   const completions: unknown[] = []
   const runtime = new MinigameRuntime(state, {
     now: () => now,
     onState: (cause) => changes.push(cause),
-    onFrame: () => {
+    onFrame: (boardDue) => {
       const frame = runtime.frameFor('board')
       if (frame) frames.push(frame)
+      if (frame && boardDue) boardFrames.push(frame)
     },
     onAck: (_playerId, ack) => acks.push(ack),
     onComplete: (matchId, results) => completions.push({ matchId, results }),
   })
   return {
-    state, runtime, changes, frames, acks, completions,
+    state, runtime, changes, frames, boardFrames, acks, completions,
     setNow(value: number) { now = value },
     advance(ms: number) { now += ms; runtime.pump() },
   }
@@ -259,6 +261,46 @@ test('an untimed match runs past any duration and completes when finished', () =
     r.runtime.input('ada', { t: 'minigameInput', matchId, seq: 1, input: { kind: 'finish', at: r.state.minigame!.startsAt! } as never })
     r.advance(60)
     assert.equal(r.completions.length, 1)
+  })
+})
+
+test('the board gets the finishing frame even between its regular frames', () => {
+  withToy((toy) => {
+    toy.boardFrameEveryTicks = 1_000
+    toy.boardFrame = (world) => ({ done: world.done })
+    const r = rig()
+    prepareToy(r)
+    r.runtime.lobby('ada', { do: 'join', team: 'sun' })
+    r.runtime.lobby('bo', { do: 'join', team: 'moon' })
+    r.runtime.host({ a: 'startMinigame' })
+    r.setNow(r.state.minigame!.startsAt!)
+    r.runtime.pump()
+    r.advance(100)
+    const { matchId, startsAt } = r.state.minigame!
+    r.runtime.input('ada', { t: 'minigameInput', matchId, seq: 1, input: { kind: 'finish', at: startsAt! } as never })
+    r.advance(60)
+    assert.equal(r.completions.length, 1)
+    assert.equal((r.boardFrames.at(-1) as unknown as { done: boolean }).done, true)
+  })
+})
+
+test('the board gets the last frame of a match the clock ends', () => {
+  withToy((toy) => {
+    delete toy.untimed
+    toy.boardFrameEveryTicks = 1_000_000
+    toy.boardFrame = () => ({})
+    const r = rig()
+    prepareToy(r)
+    r.runtime.lobby('ada', { do: 'join', team: 'sun' })
+    r.runtime.lobby('bo', { do: 'join', team: 'moon' })
+    r.runtime.host({ a: 'startMinigame' })
+    r.setNow(r.state.minigame!.startsAt!)
+    r.runtime.pump()
+    const before = r.boardFrames.length
+    r.setNow(r.state.minigame!.endsAt! + 10_000)
+    r.runtime.pump()
+    assert.equal(r.completions.length, 1)
+    assert.equal(r.boardFrames.length, before + 1)
   })
 })
 

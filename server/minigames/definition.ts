@@ -17,7 +17,9 @@ export type MinigameDefinition<W> = {
   stakes?(options: Record<string, number>): string | null
   sides?(seed: number, participants: PlayerId[], options: Record<string, number>, lobby: MinigameLobby, room: MinigameRoom): MinigameSide[]
   untimed?: true
+  countInMs?: number
   finished?(world: W): boolean
+  finaleMs?: number
   prepare?(): Refusal | null
   startable?(lobby: MinigameLobby, connected: PlayerId[]): Refusal | null
   touchAudience?(world: W, playerId: PlayerId, target: string): TouchAudience | null
@@ -30,6 +32,7 @@ export type MinigameDefinition<W> = {
   boardFrameEveryTicks?: number
   boardFrame(world: W, clock: Clock): object
   boardBinaryFrame?(world: W, clock: Clock, matchId: string, serverTime: number): Uint8Array
+  boardBinaryTo?(world: W, playerId: PlayerId): boolean
   playerFrame(world: W, playerId: string, clock: Clock): object | null
   results(world: W): MinigameResult[]
   checkpoint?(world: W): MinigameCheckpoint | null

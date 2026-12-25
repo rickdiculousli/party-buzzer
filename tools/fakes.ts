@@ -27,7 +27,8 @@ async function connect(hello: ClientMsg & { t: 'hello' }): Promise<Sock> {
   })
   let state: State | null = null
   ws.onmessage = (ev) => {
-    const msg = JSON.parse(ev.data as string) as ServerMsg
+    if (typeof ev.data !== 'string') return
+    const msg = JSON.parse(ev.data) as ServerMsg
     if (msg.t === 'state') state = msg.state
   }
   ws.send(JSON.stringify(hello))

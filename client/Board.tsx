@@ -15,7 +15,7 @@ import { CHOICE_REVEAL, choiceTimes, LETTERS, type ChoiceTimes } from '../shared
 import { recapCards, type RecapCard } from '../shared/recap.ts'
 import { isPenalty } from '../shared/protocol.ts'
 import { useReboundHold, useReveal, useRevealHold } from './useReveal.ts'
-import { COLLECT_MS, QUIZ_REACT_LABEL, type BuzzEntry, type State } from '../shared/protocol.ts'
+import { COLLECT_MS, QUIZ_REACT_LABEL, type BuzzEntry, type MinigameState, type State } from '../shared/protocol.ts'
 import { MINIGAMES, type MinigameBoardProps } from './minigames.tsx'
 import { joinShown } from './minigame-info.ts'
 import { Handover } from './Handover.tsx'
@@ -679,7 +679,9 @@ export type BoardPreview = {
   revealing?: Revealing
 }
 
-function Match({ state, frame, onBinaryFrame, now, touches }: Omit<MinigameBoardProps, 'join'>) {
+const boardKey = (session: MinigameState) => (MINIGAMES[session.id].lobbyOnBoard ? session.id : session.matchId)
+
+function Match({ state, frame, onBinaryFrame, now, touches, audible }: Omit<MinigameBoardProps, 'join'>) {
   const session = state.minigame!
   const { board: Surface, light } = MINIGAMES[session.id]
   const lit = light?.(state, frame?.matchId === session.matchId ? frame : null, now())
@@ -690,7 +692,7 @@ function Match({ state, frame, onBinaryFrame, now, touches }: Omit<MinigameBoard
     const timer = setTimeout(() => again((n) => n + 1), Math.max(0, until - now()) + 20)
     return () => clearTimeout(timer)
   }, [until])
-  const surface = <Surface key={session.matchId} state={state} frame={frame} onBinaryFrame={onBinaryFrame} now={now} touches={touches} join={joinShown(session.id, session.phase)} />
+  const surface = <Surface key={boardKey(session)} state={state} frame={frame} onBinaryFrame={onBinaryFrame} now={now} touches={touches} audible={audible} join={joinShown(session.id, session.phase)} />
   if (!lit) return surface
   return (
     <div class="board board--match" {...rigOf(lit)}>
@@ -906,7 +908,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     goldAtLoad.current = preview || landed.light !== 'gold' ? '' : `${state.round.questionId}:${landed.hero?.name ?? ''}`
   }
   const here = state?.players.filter((p) => p.connected).length ?? 0
-  const grooving = !!state && (state.minigame ? state.minigame.phase === 'ready' : groovesAt(wall!.moment))
+  const grooving = !!state && (state.minigame ? state.minigame.phase === 'ready' && !MINIGAMES[state.minigame.id].lobbyOnBoard : groovesAt(wall!.moment))
   const countdown = wall?.countdown ?? null
   const counting = !!countdown && !countdown.early && spent !== countdown.until
   const bed = counting ? `tension:${countdown.until}` : grooving ? 'groove' : ''
@@ -1022,7 +1024,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   lastMilestone.current = milestone
 
   if (!state) return <main class="board"><p class="board__idle">Connecting</p></main>
-  if (!wall) return <Handover side="match" id={state.minigame!.matchId} still={!!preview}><Match state={state} frame={minigameFrame} onBinaryFrame={preview ? undefined : onBinaryFrame} now={now} touches={minigameTouches} /></Handover>
+  if (!wall || (wall.title && state.minigame && MINIGAMES[state.minigame.id].lobbyOnBoard)) return <Handover side="match" id={boardKey(state.minigame!)} still={!!preview}><Match state={state} frame={minigameFrame} onBinaryFrame={preview ? undefined : onBinaryFrame} now={now} touches={minigameTouches} audible={audible} /></Handover>
 
   const { round } = state
   const w = wall!

@@ -21,6 +21,7 @@ import { nightFacts } from './ledger.ts'
 import { closeBlock } from './setlist.ts'
 import { scoresLeft } from '../shared/wall.ts'
 import { nextHue } from '../shared/hues.ts'
+import { MINIGAMES } from './minigames/registry.ts'
 import type { MinigameRuntime } from './minigames/runtime.ts'
 import type {
   ClientMsg, DeskQuestion, DeskView, MinigameFrame, NightFact, PlayerId, Role, ServerMsg, State, ReadingUpdate, HostAction, ActionResult,
@@ -164,6 +165,10 @@ export class Hub {
               conn.sendBinary(bin)
               return
             }
+          }
+          if (msg.role === 'player' && this.minigame.boardBinaryTo(conn.playerId)) {
+            const bin = this.minigame.boardBinaryFrame()
+            if (bin) conn.sendBinary?.(bin)
           }
           const frame = this.minigame.frameFor(msg.role, conn.playerId)
           if (frame) this.sendMinigameFrame(conn, frame, false)
@@ -834,7 +839,7 @@ export class Hub {
           conn.sendBinary(bin)
           continue
         }
-      }
+      } else if (bin && conn.role === 'player' && this.minigame.boardBinaryTo(conn.playerId)) conn.sendBinary?.(bin)
       const frame = this.minigame.frameFor(conn.role, conn.playerId)
       if (frame) this.sendMinigameFrame(conn, frame, true)
     }
@@ -914,7 +919,7 @@ export class Hub {
     if (waiting && this.night.get('ready')?.fired) this.nightStart()
 
     const done = mine && mg.phase === 'results' ? mg.matchId : undefined
-    this.nightTimer('results', done, s.autoplay.nextSec * 1000, (key) => {
+    this.nightTimer('results', done, s.autoplay.nextSec * 1000 + (mg ? MINIGAMES[mg.id].finaleMs ?? 0 : 0), (key) => {
       if (this.state.minigame?.matchId === key) this.dispatch({ a: 'closeMinigame' })
     })
   }

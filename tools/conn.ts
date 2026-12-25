@@ -53,7 +53,8 @@ export async function connect(
   const waiters: { pred: (s: State) => boolean; resolve: (s: State) => void }[] = []
 
   ws.onmessage = (ev) => {
-    const msg = JSON.parse(ev.data as string) as ServerMsg
+    if (typeof ev.data !== 'string') return
+    const msg = JSON.parse(ev.data) as ServerMsg
     if (msg.t === 'welcome') playerId = msg.playerId
     else if (msg.t === 'pong') {
       const t1 = performance.now()

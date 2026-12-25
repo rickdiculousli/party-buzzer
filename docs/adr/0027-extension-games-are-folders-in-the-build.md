@@ -1,0 +1,7 @@
+# Extension games are folders built in from their own repos
+
+Some games stay out of this public repo. An extension repo is cloned into `extensions/`, which git ignores, and each game folder in it describes itself in `game.ts`, `server.ts` and `client.tsx`. The server imports whatever it finds at start and Vite builds the same files into the one bundle, so an extension game has the same types, frames, lobby and tests as a built-in one. The alternatives were plugins loaded into a running room, which would need a stable public interface, a second bundle and rules about trust for one household's games, and a private fork, which would meet a merge conflict in every shared table each time either side added a game.
+
+The costs: an extension follows this repo's `main` with no version between them, so a change to the minigame contract can break a game that isn't checked out; the folder has to be cloned into each worktree; and `shared/extensions.ts` has two bodies, a disk search for Node and an `import.meta.glob` that `vite.extensions.ts` puts in its place for the browser. The clone sits inside this repo rather than behind a symlink because Node resolves a symlink to its real path, where neither `#core/` nor `node_modules` would be found.
+
+Where: `server/extensions.ts` (`loadExtensions`), `shared/extensions.ts` (`EXTENSION_GAMES`), `vite.extensions.ts`, `shared/protocol.ts` (`ExtensionGames`, `ofExtensions`), `server/minigames/registry.ts`, `client/minigames.tsx`, `extensions/README.md`

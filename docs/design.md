@@ -3178,7 +3178,8 @@ scores beat.
 
 The `groove` bed plays from the board while the room is gathering: on the
 welcome screen, in the lobby and over an introduction (`groovesAt`), and while
-a minigame sits ready. It is as full as the room, reaching the whole pattern at
+a minigame sits ready, unless that game draws its own lobby on the board
+(`lobbyOnBoard`). It is as full as the room, reaching the whole pattern at
 six connected players. Ordinary play between questions has no bed: keyed on an
 idle round it would swell back between every pair of questions.
 

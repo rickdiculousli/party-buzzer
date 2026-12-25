@@ -510,7 +510,11 @@ export function loadState(path: string): State {
       }
     }
     if (loaded.minigame?.lobby) loaded.minigame.lobby.ready ??= []
-    if (loaded.minigame && isMinigameId(loaded.minigame.id)) {
+    if (loaded.minigame && !isMinigameId(loaded.minigame.id)) {
+      console.error(`[state] minigame "${loaded.minigame.id}" is not registered — closing it`)
+      delete loaded.minigame
+    }
+    if (loaded.minigame) {
       const stakes = stakesOf(loaded.minigame.id, loaded.minigame.options ?? {})
       if (stakes) loaded.minigame.stakes = stakes
       else delete loaded.minigame.stakes

@@ -285,6 +285,11 @@ against your phone: join first, then one bot takes the other seat at the default
 options and bets and raises often, from half the pot to two and a half pots, so overbets
 come up; `npm run sim-poker -- solo 3000` slows it down.
 
+### More games
+
+Games from other repos plug in as folders: clone one into `extensions/` and build
+again. See [extensions/README.md](extensions/README.md).
+
 ## Question packs and spoken play
 
 Put `.txt` files in `packs/`, select one, and press **Read**. For example:

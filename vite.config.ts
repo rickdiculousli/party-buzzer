@@ -7,6 +7,7 @@ import { promisify } from 'node:util'
 import { hostname } from 'node:os'
 import { defineConfig, type Connect, type Plugin, type ViteDevServer } from 'vite'
 import preact from '@preact/preset-vite'
+import { extensionGames } from './vite.extensions.ts'
 import { ffmpegArgs, creditsRow, safeOut, safeRaw } from './tools/sndlib.ts'
 import { setConstant } from './tools/tunables.ts'
 import { Busy, guarded, hostAllowed } from './tools/devroutes.ts'
@@ -457,7 +458,7 @@ function benchTakes(): Plugin {
 
 export default defineConfig({
   root: 'client',
-  plugins: [localOnly(), preact(), animSave(), sndLibrary(), benchTakes()],
+  plugins: [localOnly(), preact(), extensionGames(), animSave(), sndLibrary(), benchTakes()],
   build: {
     outDir: '../dist',
     emptyOutDir: true,

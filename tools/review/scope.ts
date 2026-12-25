@@ -1,4 +1,6 @@
-const MINIGAMES = ['poker', 'sketch', 'ink', 'bow3d', 'bow', 'tank', 'tug'] as const
+import { EXTENSION_GAMES } from '../../shared/extensions.ts'
+
+const MINIGAMES = ['poker', 'sketch', 'ink', 'bow3d', 'bow', 'tank', 'tug', ...Object.keys(EXTENSION_GAMES)]
 const POC = new Set<string>(['bow', 'tank', 'tug'])
 
 export type ReviewSurface = 'board' | 'phone'

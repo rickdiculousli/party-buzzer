@@ -48,9 +48,11 @@ test('extractImports captures static imports, re-exports, side-effect imports, a
     "export { d } from './d.ts'",
     "import './side.ts'",
     "const mod = await import('./dyn.ts')",
+    "import type { E } from '#core/shared/e.ts'",
     "import pkg from 'node:fs'",
   ].join('\n')
   assert.deepEqual(extractImports(src).sort(), [
+    '#core/shared/e.ts',
     '../shared/b.ts',
     './a.ts',
     './c.ts',
@@ -67,8 +69,12 @@ test('selectTests walks reverse import graph transitively and includes comments 
     'shared/leaf.ts': 'export const x = 1\n',
     'shared/reexport.ts': "export { x } from './leaf.ts'\n",
     'server/mid.ts': "import { x } from '../shared/reexport.ts'\nexport const y = x + 1\n",
-    'server/mid.test.ts': "import { y } from './mid.ts'\nexport const ok = y\n",
+    'server/mid.test.ts': "import { y } from './mid.ts'\nimport { games } from './minigames/registry.ts'\nexport const ok = [y, games]\n",
     'server/dyn.test.ts': "export const load = () => import('../shared/leaf.ts')\n",
+    'extensions/mine/chess/shared/move.test.ts': "import { x } from '#core/shared/leaf.ts'\nexport const ok = x\n",
+    'extensions/mine/chess/shared/move.ts': 'export const m = 1\n',
+    'extensions/mine/chess/server.ts': "export { m as default } from './shared/move.ts'\n",
+    'server/minigames/registry.ts': 'export const games = {}\n',
     'client/other.ts': 'export const z = 2\n',
     'client/other.test.ts': "import { z } from './other.ts'\nexport const ok = z\n",
     'tools/comments.test.ts': 'export const ok = true\n',
@@ -77,10 +83,14 @@ test('selectTests walks reverse import graph transitively and includes comments 
   const res = selectTests(dir, { files: ['shared/leaf.ts'] })
   assert.equal(res.mode, 'incremental')
   assert.deepEqual(res.tests, [
+    'extensions/mine/chess/shared/move.test.ts',
     'server/dyn.test.ts',
     'server/mid.test.ts',
     'tools/comments.test.ts',
   ])
+
+  const rules = selectTests(dir, { files: ['extensions/mine/chess/shared/move.ts'] })
+  assert.deepEqual(rules.tests, ['server/mid.test.ts', 'tools/comments.test.ts'], 'a game reaches whatever loads it')
 
   const clientOnly = selectTests(dir, { files: ['client/other.ts'] })
   assert.equal(clientOnly.mode, 'incremental')

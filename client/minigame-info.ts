@@ -1,6 +1,8 @@
-import { MINIGAME_OPTIONS, type GameInfo, type MinigameFrame, type MinigameId, type MinigamePhase } from '../shared/protocol.ts'
+import { MINIGAME_OPTIONS, ofExtensions, type GameInfo, type MinigameFrame, type MinigameId, type MinigamePhase } from '../shared/protocol.ts'
 
-export const MINIGAME_INFO: Record<MinigameId, { name: string; timed: boolean; picksTeams: boolean }> = {
+export type MinigameInfo = { name: string; timed: boolean; picksTeams: boolean }
+
+export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   bow: { name: 'Bow', timed: true, picksTeams: false },
   bow3d: { name: 'Bow 3D', timed: true, picksTeams: false },
   tank: { name: 'Tank battle', timed: true, picksTeams: false },
@@ -8,6 +10,7 @@ export const MINIGAME_INFO: Record<MinigameId, { name: string; timed: boolean; p
   sketch: { name: 'Sketch', timed: false, picksTeams: false },
   poker: { name: 'Poker', timed: false, picksTeams: false },
   tug: { name: 'Tug of war', timed: true, picksTeams: false },
+  ...ofExtensions(({ name, timed, picksTeams = false }) => ({ name, timed, picksTeams })),
 }
 
 export const joinShown = (id: MinigameId, phase: MinigamePhase): boolean =>

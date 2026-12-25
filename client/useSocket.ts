@@ -115,10 +115,48 @@ export function useOpen(
   return { open: armed && openedFor === attemptId }
 }
 
+export type SlotParams = {
+  slot: string
+  name: string
+  team: 'sun' | 'moon' | ''
+  station: string
+}
+
+export function slotParams(): SlotParams {
+  if (typeof location === 'undefined') return { slot: '', name: '', team: '', station: '' }
+  const p = new URLSearchParams(location.search)
+  const team = p.get('team')
+  return {
+    slot: p.get('slot')?.trim() || '',
+    name: p.get('name')?.trim() || '',
+    team: team === 'sun' || team === 'moon' ? team : '',
+    station: p.get('station')?.trim() || '',
+  }
+}
+
+export function readStoredPlayer(slot: string): { id: string | null; name: string | null } {
+  if (!slot) return { id: localStorage.getItem('playerId'), name: localStorage.getItem('playerName') }
+  return {
+    id: new URLSearchParams(location.search).get('id') ?? sessionStorage.getItem(`slot:${slot}:playerId`),
+    name: sessionStorage.getItem(`slot:${slot}:playerName`),
+  }
+}
+
+export function writeStoredPlayerId(slot: string, id: string): void {
+  if (!slot) localStorage.setItem('playerId', id)
+  else sessionStorage.setItem(`slot:${slot}:playerId`, id)
+}
+
+export function writeStoredPlayerName(slot: string, name: string): void {
+  if (!slot) localStorage.setItem('playerName', name)
+  else sessionStorage.setItem(`slot:${slot}:playerName`, name)
+}
+
 export function useSocket(role: Role, fixture?: SocketFixture) {
+  const params = useRef(fixture ? { slot: '', name: '', team: '' as const, station: '' } : slotParams()).current
   const [state, setState] = useState<State | null>(fixture?.state ?? null)
   const [playerId, setPlayerId] = useState<string | null>(
-    () => fixture?.playerId ?? localStorage.getItem('playerId'),
+    () => fixture?.playerId ?? readStoredPlayer(params.slot).id,
   )
   const [link, setLink] = useState<Link>(fixture?.link ?? (fixture?.connected ? 'online' : 'connecting'))
   const [current, setCurrent] = useState(!!fixture?.state)
@@ -226,13 +264,15 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
         attempt = 0
         wasOnline = true
         setLink('online')
-        const stored = localStorage.getItem('playerId')
-        if (role !== 'player' || stored) {
+        const stored = readStoredPlayer(params.slot)
+        const joinName = params.name || stored.name
+        if (role !== 'player' || stored.id || (params.slot && joinName)) {
           send({
             t: 'hello',
             role,
-            playerId: stored ?? undefined,
-            name: localStorage.getItem('playerName') ?? undefined,
+            playerId: stored.id ?? undefined,
+            name: joinName ?? undefined,
+            rejoin: params.slot ? true : undefined,
           })
           if (held.current) send(held.current)
         }
@@ -281,7 +321,7 @@ export function useSocket(role: Role, fixture?: SocketFixture) {
           setMinigameTouches((list) => [...freshTouches(list, at), { ...msg.touch, at }])
         }
         else if (msg.t === 'welcome') {
-          localStorage.setItem('playerId', msg.playerId)
+          writeStoredPlayerId(params.slot, msg.playerId)
           setPlayerId(msg.playerId)
         } else if (msg.t === 'pong') {
           const t1 = performance.now()

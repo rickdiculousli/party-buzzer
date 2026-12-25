@@ -308,7 +308,7 @@ export async function startServer(opts: {
       return
     }
     if ((req.url ?? '').startsWith('/qr.svg')) {
-      qrSvg(joinUrl).then(
+      qrSvg(joinUrl + (new URL(req.url ?? '/', 'http://localhost').searchParams.get('go') ?? '')).then(
         (svg) => res.writeHead(200, { 'content-type': 'image/svg+xml' }).end(svg),
         () => res.writeHead(500).end('qr failed'),
       )

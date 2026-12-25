@@ -120,6 +120,17 @@ test('a restart drops a playing minigame\'s host lines', (t) => {
   assert.equal(loadState(file).minigame?.status, undefined)
 })
 
+test('a restart closes a match of a game that is no longer installed', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'buzzer-snapshot-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const state = newState()
+  state.minigame = { id: 'chess' as never, matchId: 'm', phase: 'ready', options: { durationSec: 40, seed: 1 }, participants: [] }
+  const file = join(dir, 'state.json')
+  saveState(file, state)
+  flushSave()
+  assert.equal(loadState(file).minigame, undefined)
+})
+
 test('undo keeps an introduction under a fresh id and never a lobby', () => {
   const state = newState()
   const hub = new Hub(state)

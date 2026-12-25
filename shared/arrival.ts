@@ -1,3 +1,4 @@
+import { EXTENSION_GAMES } from './extensions.ts'
 import { isMinigameId, type PlayerId, type SetlistBlock, type State } from './protocol.ts'
 
 export const PRACTICE_PULSE_MS = 600
@@ -65,6 +66,7 @@ const INTRODUCTIONS: Record<string, IntroductionCopy> = {
     goal: 'Win every stack at the table',
     phone: 'Your cards and bets appear when the host starts the match.',
   },
+  ...Object.fromEntries(Object.entries(EXTENSION_GAMES).map(([id, { name, goal, phone }]) => [id, { title: name, goal, phone }])),
 }
 
 export function practiceAllowed(state: State, playerId: PlayerId, lobbyId: string): boolean {

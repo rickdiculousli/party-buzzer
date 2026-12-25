@@ -60,3 +60,16 @@ test('ready is a per-player flag that toggles and reports only real changes', ()
   assert.equal(applyLobby(old, 'cy', { do: 'ready', on: true }), true)
   assert.deepEqual(old.ready, ['cy'])
 })
+
+test('a seat is one the game offers, needs a team, and goes when the team changes', () => {
+  const lobby: MinigameLobby = { teams: {}, volunteers: [], ready: [] }
+  const seats = ['north', 'south']
+  assert.equal(applyLobby(lobby, 'ada', { do: 'station', station: 'north' }, seats), false)
+  applyLobby(lobby, 'ada', { do: 'join', team: 'sun' })
+  assert.equal(applyLobby(lobby, 'ada', { do: 'station', station: 'north' }), false)
+  assert.equal(applyLobby(lobby, 'ada', { do: 'station', station: 'attic' }, seats), false)
+  assert.equal(applyLobby(lobby, 'ada', { do: 'station', station: 'north' }, seats), true)
+  assert.deepEqual(lobby.stations, { ada: 'north' })
+  applyLobby(lobby, 'ada', { do: 'join', team: 'moon' }, seats)
+  assert.deepEqual(lobby.stations, {})
+})

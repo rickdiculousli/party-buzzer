@@ -26,8 +26,24 @@ import { createTankWorld } from '../../server/minigames/tank/world.ts'
 import { carve } from '../../server/minigames/tank/cover.ts'
 import { INK_CROWD, INK_LONG_NAMES, INK_PLAYERS, InkGame, inkSession } from './ink.ts'
 import { SKETCH_CROWD, SKETCH_PLAYERS, SketchGame, sketchSession } from './sketch.ts'
+import { loadExtensions } from '../../server/extensions.ts'
 
 const NOW = 1_800_000_000_000
+
+type Cast = State['players']
+export type ReviewKit = {
+  NOW: number
+  EIGHT: Cast
+  LATE: Cast[number]
+  base: () => State
+  build: (id: string, label: string, state: State, presentation: ReviewScenario['presentation']) => ReviewScenario
+  at: (overrides?: Partial<ReviewScenario['presentation']>) => ReviewScenario['presentation']
+  withStakes: (session: MinigameState) => MinigameState
+  withPhones: (scenario: ReviewScenario, labels: Record<string, string>, frames?: Record<string, MinigameFrame>) => ReviewScenario
+}
+export type ExtensionReview = (kit: ReviewKit) => ReviewScenario[]
+
+const extensionReviews = await loadExtensions<ExtensionReview>('review.ts')
 
 function project(state: State, role: Conn['role'], playerId?: string): State {
   const hub = new Hub(structuredClone(state))
@@ -1430,5 +1446,6 @@ export function makeReviewScenarios(): ReviewScenario[] {
     beatAt('scores-sketch', 'Scores beat after Sketch, every player paid', sketchBeat, 'call', true),
     beatAt('scores-state', 'Scores beat, the leader holds', stateBeat, 'call'),
     beatAt('scores-team', 'Scores beat on a team night', teamBeat, 'call', true),
+    ...Object.values(extensionReviews).flatMap((review) => review({ NOW, EIGHT, LATE, base, build, at, withStakes, withPhones })),
   ]
 }

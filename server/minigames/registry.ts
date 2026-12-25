@@ -1,4 +1,4 @@
-import { MINIGAME_OPTIONS, type MinigameId } from '../../shared/protocol.ts'
+import { MINIGAME_OPTIONS, type ExtensionId, type MinigameId } from '../../shared/protocol.ts'
 import type { MinigameDefinition } from './definition.ts'
 import type { Refusal } from '../../shared/legality.ts'
 import { bow } from './bow/definition.ts'
@@ -8,8 +8,18 @@ import { ink } from './ink/definition.ts'
 import { sketch } from './sketch/definition.ts'
 import { poker } from './poker/definition.ts'
 import { tug } from './tug/definition.ts'
+import { loadExtensions } from '../extensions.ts'
+import { EXTENSION_GAMES } from '../../shared/extensions.ts'
 
-export const MINIGAMES: Record<MinigameId, MinigameDefinition<any>> = { bow, bow3d, tank, ink, sketch, poker, tug }
+const extensions = await loadExtensions<MinigameDefinition<any>>('server.ts') as Record<ExtensionId, MinigameDefinition<any>>
+
+const core = { bow, bow3d, tank, ink, sketch, poker, tug }
+for (const id of new Set([...Object.keys(EXTENSION_GAMES), ...Object.keys(extensions)])) {
+  if (id in core) throw new Error(`extensions: ${id} is already a game here`)
+  if (!(id in EXTENSION_GAMES && id in extensions)) throw new Error(`extensions: ${id} needs both game.ts and server.ts`)
+}
+
+export const MINIGAMES: Record<MinigameId, MinigameDefinition<any>> = { ...core, ...extensions }
 
 export function stakesOf(id: MinigameId, options: Record<string, unknown>): string | null {
   const numbers = Object.fromEntries(MINIGAME_OPTIONS[id].map((spec) => {

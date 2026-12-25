@@ -3,7 +3,7 @@ import { Player } from './Player.tsx'
 import { Host } from './Host.tsx'
 import { Board } from './Board.tsx'
 import { Recap } from './Recap.tsx'
-import { setSurface, setSurfaceGain } from './sound.ts'
+import { hush, setSurface, setSurfaceGain } from './sound.ts'
 
 function harden() {
   document.documentElement.classList.add('phone')
@@ -27,4 +27,7 @@ function App() {
 }
 
 if (!['/host', '/board', '/recap'].includes(location.pathname)) harden()
+if (window.parent !== window) window.addEventListener('message', (e) => {
+  if (e.origin === location.origin && e.data?.type === 'seat-mute') hush(!!e.data.on)
+})
 render(<App />, document.getElementById('app')!)

@@ -1,15 +1,17 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { globSync, readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
+import { extensionRepos } from '../server/extensions.ts'
 
 export const TEST_GLOBS = [
   'server/*.test.ts',
   'server/modes/*.test.ts',
   'server/minigames/**/*.test.ts',
-  'client/*.test.ts',
-  'shared/*.test.ts',
+  'client/**/*.test.ts',
+  'shared/**/*.test.ts',
   'tools/*.test.ts',
   'tools/qa/*.test.ts',
+  'extensions/**/*.test.ts',
 ]
 
 const SOURCE_GLOBS = [
@@ -22,6 +24,8 @@ const SOURCE_GLOBS = [
   'tools/**/*.ts',
   'tools/**/*.tsx',
   'scripts/**/*.ts',
+  'extensions/**/*.ts',
+  'extensions/**/*.tsx',
 ]
 
 const BLIND_SPOT_FILES = new Set([
@@ -30,6 +34,7 @@ const BLIND_SPOT_FILES = new Set([
   'tsconfig.json',
   'vite.config.ts',
   'vite.review.config.ts',
+  'vite.extensions.ts',
   'playwright.review.config.ts',
   'client/style.css',
   'tools/comments.baseline.json',
@@ -43,13 +48,20 @@ const BLIND_SPOT_PREFIXES = [
   'client/public/',
 ]
 
-const CODE_DIRS = /^(?:server|client|shared|tools)\//
+const CODE_DIRS = /^(?:server|client|shared|tools|extensions)\//
+const EXTENSION_ENTRY = /^extensions\/[^/]+\/[^/]+\/(\w+\.tsx?)$/
+const EXTENSION_LOADERS: Record<string, string> = {
+  'game.ts': 'shared/extensions.ts',
+  'server.ts': 'server/minigames/registry.ts',
+  'client.tsx': 'client/minigames.tsx',
+  'review.ts': 'tools/review/fixtures.ts',
+}
 const COMMENT_CHECKED_EXT = /\.(?:ts|tsx|css|html|swift)$/
 const COMMENTS_TEST = 'tools/comments.test.ts'
 
-const IMPORT_FROM = /\b(?:import|export)\s+(?:type\s+)?(?:\*(?:\s+as\s+[\w$]+)?|\{[^}]*\}|[\w$]+(?:\s*,\s*(?:\*\s+as\s+[\w$]+|\{[^}]*\}))?)\s+from\s+(['"])(\.[^'"]+)\1/g
-const IMPORT_SIDE = /\bimport\s+(['"])(\.[^'"]+)\1/g
-const IMPORT_DYN = /\bimport\s*\(\s*(['"])(\.[^'"]+)\1/g
+const IMPORT_FROM = /\b(?:import|export)\s+(?:type\s+)?(?:\*(?:\s+as\s+[\w$]+)?|\{[^}]*\}|[\w$]+(?:\s*,\s*(?:\*\s+as\s+[\w$]+|\{[^}]*\}))?)\s+from\s+(['"])((?:\.|#core\/)[^'"]+)\1/g
+const IMPORT_SIDE = /\bimport\s+(['"])((?:\.|#core\/)[^'"]+)\1/g
+const IMPORT_DYN = /\bimport\s*\(\s*(['"])((?:\.|#core\/)[^'"]+)\1/g
 
 export type Selection = {
   mode: 'full' | 'incremental' | 'skip'
@@ -76,7 +88,7 @@ export function extractImports(src: string): string[] {
 }
 
 export function resolveRelativeImport(fromFile: string, spec: string, allFiles: Set<string>): string | null {
-  const base = posix.normalize(posix.join(posix.dirname(fromFile), spec))
+  const base = spec.startsWith('#core/') ? spec.slice('#core/'.length) : posix.normalize(posix.join(posix.dirname(fromFile), spec))
   if (base.startsWith('..')) return null
   const cands = [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`]
   if (base.endsWith('.js')) cands.push(`${base.slice(0, -3)}.ts`, `${base.slice(0, -3)}.tsx`)
@@ -107,6 +119,10 @@ export function discoverSourceFiles(root: string): string[] {
 export function buildReverseGraph(root: string, sourceFiles: string[]): Map<string, Set<string>> {
   const all = new Set(sourceFiles)
   const rev = new Map<string, Set<string>>()
+  for (const file of sourceFiles) {
+    const loader = EXTENSION_LOADERS[EXTENSION_ENTRY.exec(file)?.[1] ?? '']
+    if (loader) rev.set(file, new Set([loader]))
+  }
   for (const file of sourceFiles) {
     const src = readFileSync(join(root, file), 'utf8')
     for (const spec of extractImports(src)) {
@@ -168,7 +184,12 @@ export function selectTests(root: string, options: { files?: string[] } = {}): S
     if (!git.baseRef) {
       return { mode: 'full', reason: 'no base ref (origin/main or main)', changed: [], tests: allTests }
     }
-    changed = git.files
+    changed = [...git.files]
+    for (const repo of extensionRepos(root)) {
+      const own = gitChangedFiles(join(root, repo))
+      if (!own.baseRef) return { mode: 'full', reason: `no base ref in ${repo}`, changed: [], tests: allTests }
+      changed.push(...own.files.map((file) => `${repo}/${file}`))
+    }
   }
 
   if (changed.length === 0) {

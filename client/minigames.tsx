@@ -1,9 +1,10 @@
 import type { ComponentType, JSX } from 'preact'
-import type { ClientMsg, MinigameFrame, MinigameId, MinigameInputAck, State } from '../shared/protocol.ts'
+import type { ClientMsg, ExtensionId, MinigameFrame, MinigameId, MinigameInputAck, State } from '../shared/protocol.ts'
 import type { Rig } from './Stage.tsx'
 import type { CastMember, Light, TitleCard } from '../shared/wall.ts'
 import type { TimedTouch } from './ink.ts'
-import { MINIGAME_INFO } from './minigame-info.ts'
+import type { Link } from './link.ts'
+import { MINIGAME_INFO, type MinigameInfo } from './minigame-info.ts'
 import { BowBoard } from './BowBoard.tsx'
 import { BowPlayer } from './BowPlayer.tsx'
 import { Bow3dBoard } from './bow3d/Bow3dBoard.tsx'
@@ -31,6 +32,7 @@ export type MinigamePlayerProps = {
   ack?: MinigameInputAck | null
   touches: TimedTouch[]
   pressed?: boolean
+  onBinaryFrame?: (fn: (buf: ArrayBuffer) => void) => () => void
 }
 
 export type MinigameBoardProps = {
@@ -40,6 +42,7 @@ export type MinigameBoardProps = {
   now: () => number
   touches: TimedTouch[]
   join: boolean
+  audible?: boolean
 }
 
 export type MatchLight = Rig & { until?: number }
@@ -58,6 +61,16 @@ export type TitleParts = {
   phone?: ComponentType<TitlePartProps>
 }
 
+export type LobbyPhoneProps = {
+  state: State
+  card: TitleCard
+  playerId: string | null
+  link: Link
+  send: (message: ClientMsg) => void
+}
+
+export type ExtensionClient = Omit<MinigameEntry, 'name' | 'timed' | 'picksTeams'>
+
 export type MinigameEntry = {
   name: string
   timed: boolean
@@ -66,7 +79,15 @@ export type MinigameEntry = {
   board: ComponentType<MinigameBoardProps>
   light?: (state: State, frame: MinigameFrame | null, now: number) => MatchLight
   title?: TitleParts
+  lobbyPhone?: ComponentType<LobbyPhoneProps>
+  lobbyOnBoard?: true
 }
+
+const found = import.meta.glob<ExtensionClient>('../extensions/*/*/client.tsx', { eager: true, import: 'default' })
+const extensions = Object.fromEntries(Object.entries(found).map(([path, entry]) => {
+  const id = path.split('/').at(-2)!
+  return [id, { ...(MINIGAME_INFO as Record<string, MinigameInfo>)[id], ...entry }]
+})) as Record<ExtensionId, MinigameEntry>
 
 export const MINIGAMES: Record<MinigameId, MinigameEntry> = {
   bow: { ...MINIGAME_INFO.bow, player: BowPlayer, board: BowBoard },
@@ -76,4 +97,5 @@ export const MINIGAMES: Record<MinigameId, MinigameEntry> = {
   sketch: { ...MINIGAME_INFO.sketch, player: SketchPlayer, board: SketchBoard },
   poker: { ...MINIGAME_INFO.poker, player: PokerPlayer, board: PokerBoard, title: { under: PokerGestures, cast: PokerTable } },
   tug: { ...MINIGAME_INFO.tug, player: TugPlayer, board: TugBoard },
+  ...extensions,
 }

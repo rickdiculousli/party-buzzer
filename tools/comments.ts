@@ -1,6 +1,7 @@
 import ts from 'typescript'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { extensionRepos } from '../server/extensions.ts'
 
 export type Comment = { start: number; end: number; line: number; text: string }
 
@@ -76,9 +77,12 @@ export function strip(file: string, src: string): string {
   return kept.join('\n')
 }
 
+const tracked = (cwd: string) =>
+  execFileSync('git', ['ls-files', '-co', '--exclude-standard', ...EXTENSIONS.map((e) => `*.${e}`)], { cwd, encoding: 'utf8' }).split('\n').filter(Boolean)
+
 export function files(): string[] {
-  const out = execFileSync('git', ['ls-files', '-co', '--exclude-standard', ...EXTENSIONS.map((e) => `*.${e}`)], { encoding: 'utf8' })
-  return out.split('\n').filter((f) => f && !f.startsWith('node_modules/') && existsSync(f))
+  const all = [...tracked('.'), ...extensionRepos('.').flatMap((repo) => tracked(repo).map((f) => `${repo}/${f}`))]
+  return all.filter((f) => !f.startsWith('node_modules/') && existsSync(f))
 }
 
 export function counts(list = files()): Record<string, number> {

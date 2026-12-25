@@ -48,6 +48,9 @@ packs/phantom-ink.txt
 # Adversarial QA evidence: filmstrips and timing dumps, regenerated per run.
 .qa/
 
+# Extension repos: each is its own git repo, cloned in here. See extensions/README.md.
+/extensions/*/
+
 # Per-worktree scratch and caches (e.g. the incremental typecheck build info).
 /cache/
 
