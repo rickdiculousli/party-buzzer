@@ -290,6 +290,19 @@
     "bed": {"fadeMs": 300, "aheadMs": 150}
   },
 
+  "momentRules": {
+    "stepMs": 10,
+    "roomPhon": 45,
+    "frontPhon": 10,
+    "crowd": {"voices": 2, "ms": {"pass": 150, "warn": 300}},
+    "onsets": {"windowMs": 1000, "count": {"pass": 6, "warn": 9}},
+    "smear": {"fromMs": 35, "toMs": 100, "count": {"pass": 1, "warn": 3}},
+    "swell": {"minMs": 400, "risePhon": 20, "nearPhon": 3, "payoffMs": 700, "under": {"pass": 10, "warn": 6}},
+    "sharp": {"acum": {"pass": 1.9, "warn": 2.4}},
+    "peak": {"phon": {"pass": 86.5, "warn": 88}},
+    "held": {"withinPhon": 10}
+  },
+
   "overlaps": [
     {"id": "open+phone-open", "about": "The buzzers open: the board's call and every phone's at once.", "members": [{"sound": "open"}, {"sound": "phone-open", "on": "phone"}]},
     {"id": "leader>phone-up", "about": "The first buzz slams on the board; the winner's phone says you are up when the buzz window closes, a second later.", "members": [{"sound": "leader"}, {"sound": "phone-up", "at": 1000, "on": "phone"}]},

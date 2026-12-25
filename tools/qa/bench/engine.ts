@@ -21,6 +21,7 @@ export type Action = {
   rateScale?: number
   offsetMs?: number
   spaced?: boolean
+  cutAt?: number
   bed?: string
   endsInMs?: number
   intensity?: number
@@ -185,6 +186,7 @@ export async function open(ref?: string, prepare?: (root: string) => void): Prom
           if (typeof pb.sound[name] !== 'function') throw new Error(`this engine has no sound.${name}`)
           return pb.sound[name]
         }
+        const cuts: { at: number; stop: () => void }[] = []
         const run = (a: Action) => {
           if (a.surfaceGain !== undefined) need('setSurfaceGain')(a.surfaceGain)
           if (a.mix) need('setMix')(a.mix)
@@ -196,13 +198,17 @@ export async function open(ref?: string, prepare?: (root: string) => void): Prom
           if (a.recipe && a.cue) need('play')(a.cue, { ...opts, recipe: a.recipe })
           else if (a.recipe) need('playRecipe')(a.recipe, opts.rateScale, opts.offsetMs)
           else if (a.cue && a.spaced) need('playSpaced')(a.cue)
-          else if (a.cue) need('play')(a.cue, opts)
+          else if (a.cue) {
+            const stop = need('play')(a.cue, opts)
+            if (a.cutAt !== undefined) cuts.push({ at: a.cutAt, stop })
+          }
         }
         let reduction = 0
         const settle = 2.5
         const tick = (t: number) => {
           now = t
           while (actions.length && actions[0].at <= t + 1e-6) run(actions.shift()!)
+          for (const c of cuts.splice(0)) if (c.at <= t + 1e-6) c.stop(); else cuts.push(c)
           for (const [id, timer] of [...timers]) {
             if (timer.due > t + 1e-6) continue
             if (timer.every) timer.due = Math.max(timer.due + timer.every, t)

@@ -63,6 +63,13 @@ a review, add it here, dated, with the reason he gave.
   The sound-alike figures (how a note speaks and wavers, how tonal or rough
   it is, the shape of its fall) were for shaping synthesizers to sound like
   instruments. Band audio is instruments. (2026-11-29)
+- **A build-up must not grate.** A rumble that swelled for seconds before a
+  rockslide was "gratingly loud", by its level or its sound profile. (2026-12-25)
+- **Sounds are tuned in the scene, not only alone.** Falls, climbs, a stamp and
+  a crack that each had a sound made "a symphony of mess". What can land together
+  is worked out first, then mixed as one moment. (2026-12-25)
+- **Finale brass is for the finale.** A mini win inside a game gets its own small
+  sound, never the podium or the fanfare. (2026-12-25)
 
 ## Look and motion
 

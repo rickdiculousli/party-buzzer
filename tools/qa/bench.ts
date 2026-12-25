@@ -11,6 +11,8 @@ import { encodeWav, load, trim } from './bench/audio.ts'
 import { arrivals, type Band, bandOf, readAt } from './bench/band.ts'
 import { type Pcm, db10, mid, midiOf, noteOf, percentile } from './bench/dsp.ts'
 import { cut, open, ROOT } from './bench/engine.ts'
+import { judgeMoment, readMoment, type Stem } from './bench/moment.ts'
+import { type MomentScript, MOMENTS } from './bench/moments.ts'
 import { picture } from './bench/picture.ts'
 import { png } from './bench/png.ts'
 import { type Entry, type Verdict, bandPlayed, entryFor, judge, judged, lineOf, loadRules, metricsOf, playedOf, rulesOf } from './bench/rules.ts'
@@ -44,6 +46,12 @@ const USAGE = `sound bench: render through the real engine, measure, picture, ju
   calibrate [<dir>] [--role <role>] [--metric <path,path>]
       measure a folder of reference sounds (roles in its index.json) and print each rule metric's spread per role,
       and the spread of any other metric named
+  moment <name | scene:<name> | file.json> ... [--rows] [--out <dir>]
+      sounds that play close together, judged as one: how many compete in front, starts too close to follow,
+      build-ups too loud for what they lead to, sharpness, how long it stays loud, sounds nobody hears.
+      A name is a worst case in bench/moments.ts, read from the game's own schedule; a file is
+      {"about", "actions": [{"at": <s>, "cue" | "file": "<audio file>", "rateScale", "offsetMs", "gainDb", "cutAt": <s>}]}
+      or a playtest's report.json, whose cues are what a live game fired
   scenes                          list the scenes and beds a take renders
   level <take>                    each tiered cue's loudness in phon against its tier's target,
       and the gain in dB that would put it there; into <take>/level.json
@@ -212,6 +220,48 @@ async function target(word: string, s: Sessions): Promise<Target> {
   throw new Error(`cannot read target ${word}`)
 }
 
+function momentOf(word: string): MomentScript {
+  const program = loadProgram()
+  if (word.startsWith('scene:') && program.scenes[word.slice(6)]) return program.scenes[word.slice(6)]
+  if (MOMENTS[word]) return MOMENTS[word]
+  if (!existsSync(word)) throw new Error(`no moment ${word}; moments: ${[...Object.keys(MOMENTS), ...Object.keys(program.scenes).map((s) => `scene:${s}`)].join(', ')}`)
+  const read = JSON.parse(readFileSync(word, 'utf8')) as Partial<MomentScript> & { cues?: MomentScript['actions'] }
+  const actions = read.actions ?? read.cues
+  if (!actions?.length) throw new Error(`${word} holds no actions or cues`)
+  const from = Math.min(...actions.map((a) => a.at))
+  return { about: read.about ?? word, actions: read.actions ? actions : actions.map((a) => ({ ...a, at: a.at - from + LEAD })) }
+}
+
+async function renderMoment({ actions }: MomentScript, s: Sessions): Promise<{ stems: Stem[]; whole: Pcm; limiterDb: number | null }> {
+  const played = new Map<string, Pcm>(), stems: Stem[] = []
+  for (const a of actions) {
+    if (!a.cue && !a.file) continue
+    const rateScale = a.rateScale ?? 1, cutAt = a.cutAt === undefined ? undefined : LEAD + a.cutAt - a.at - (a.offsetMs ?? 0) / 1000, key = `${a.file ?? a.cue}x${rateScale}x${cutAt ?? ''}`
+    if (!played.has(key)) played.set(key, a.file ? load(a.file) : trim(cut((await (await s.engine()).render({ actions: [{ at: LEAD, cue: a.cue, rateScale, cutAt }] })).pcm, LEAD - PRE)))
+    const pcm = played.get(key)!, gain = 10 ** ((a.gainDb ?? 0) / 20)
+    const scaled = gain === 1 ? pcm : { rate: pcm.rate, left: pcm.left.map((v) => v * gain), right: pcm.right.map((v) => v * gain) }
+    stems.push({ sound: a.file ? basename(a.file, extname(a.file)) : a.cue!, atMs: a.at * 1000 + (a.offsetMs ?? 0), pcm: scaled, leadMs: a.file ? 0 : PRE * 1000 })
+  }
+  if (!stems.length) throw new Error('a moment needs at least one cue or file')
+  const seconds = Math.max(...stems.map((x) => (x.atMs - x.leadMs) / 1000 + x.pcm.left.length / x.pcm.rate)) + 0.2
+  const files = actions.some((a) => a.file)
+  if (!files) {
+    const session = await s.engine()
+    const beds = actions.filter((a) => !a.cue)
+    if (beds.some((a) => a.bed)) stems.push({ sound: 'bed', atMs: 0, leadMs: 0, bed: true, pcm: (await session.render({ seconds, actions: beds })).pcm })
+    const r = await session.render({ seconds, actions })
+    return { stems, whole: r.pcm, limiterDb: r.limiterDb }
+  }
+  const rate = stems[0].pcm.rate, n = Math.ceil(seconds * rate)
+  const whole: Pcm = { rate, left: new Float32Array(n), right: new Float32Array(n) }
+  for (const x of stems) {
+    if (x.pcm.rate !== rate) throw new Error(`${x.sound} is at ${x.pcm.rate} Hz and ${stems[0].sound} at ${rate}: give every file one rate`)
+    const from = Math.round(((x.atMs - x.leadMs) / 1000) * rate)
+    for (let i = Math.max(0, -from); i < x.pcm.left.length; i++) { whole.left[from + i] += x.pcm.left[i]; whole.right[from + i] += x.pcm.right[i] }
+  }
+  return { stems, whole, limiterDb: null }
+}
+
 async function targeted<T>(run: (s: Sessions) => Promise<T>): Promise<T> {
   const s = sessions()
   try {
@@ -324,11 +374,36 @@ try {
         console.log(`  ${r.name.padEnd(18)} ${r.on.padEnd(6)} ${r.phon.toFixed(1).padStart(6)} phon  ${`${r.offPhon > 0 ? '+' : ''}${r.offPhon.toFixed(1)}`.padStart(6)}  gain ${`${r.gainDb > 0 ? '+' : ''}${r.gainDb.toFixed(1)}`.padStart(6)} dB  true peak after ${r.peakAfterDb.toFixed(1)} dBTP${r.peakAfterDb > most ? '  (over the peak rule)' : ''}`)
     }
     console.log(`  ${join(TAKES, take.id, 'level.json')}`)
+  } else if (command === 'moment') {
+    if (!rest[0]) throw new Error('usage: moment <name | scene:<name> | file.json> ... [--rows] [--out <dir>]')
+    const rules = loadRules().momentRules!
+    const out = resolve(flag('out') ?? join(ROOT, '.qa', 'sound', 'moment'))
+    mkdirSync(out, { recursive: true })
+    await targeted(async (s) => {
+      for (const word of rest) {
+        const script = momentOf(word), { stems, whole, limiterDb } = await renderMoment(script, s)
+        const first = Math.min(...stems.filter((x) => !x.bed).map((x) => x.atMs))
+        const m = readMoment(rules, stems.map((x) => ({ ...x, atMs: x.atMs - first })), whole, -first), name = basename(word.replace(':', '-'), '.json')
+        writeFileSync(join(out, `${name}.wav`), encodeWav(whole))
+        console.log(`${name}: ${script.about}\n  ${stems.length} sounds, times from the first (${Math.round(first)} ms into the file); loudest ${m.peakPhon} phon at ${m.peakAtMs} ms, within 10 phon of that for ${m.heldMs} ms, limiter ${limiterDb ?? 'not run'}${limiterDb === null ? '' : ' dB'}`)
+        for (const r of judgeMoment(rules, m)) console.log(`    ${r.status.toUpperCase().padEnd(4)} ${r.text}`)
+        if (has('rows')) {
+          let was = ''
+          for (const r of m.rows) {
+            const who = r.front.join(' + ')
+            if (who !== was) console.log(`    ${String(r.atMs).padStart(6)} ms ${r.phon.toFixed(1).padStart(6)} phon  ${who || '-'}`)
+            was = who
+          }
+        }
+        console.log(`  ${join(out, `${name}.wav`)}`)
+      }
+    })
   } else if (command === 'scenes') {
     const program = loadProgram()
     for (const b of program.beds) console.log(`bed ${b.bed}: ${b.bars} bars at intensity ${b.intensities.join(', ')}`)
     for (const [name, v] of Object.entries(program.variants ?? {})) console.log(`variant ${name}: ${v.cue} at rate ${v.rateScale}`)
     for (const [name, s] of Object.entries(program.scenes)) console.log(`scene ${name} (${s.seconds} s): ${s.about}`)
+    for (const [name, m] of Object.entries(MOMENTS)) console.log(`moment ${name}: ${m.about}`)
   } else if (command === 'look') {
     if (!rest[0]) throw new Error('usage: look <file | chart.strudel | cue:name | recipe:file.json | bed:name@intensity | scene:name> ...')
     const rules = loadRules()

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { iso226, loudness, MODEL } from './loudness-model.ts'
+import { iso226, loudness, MODEL, shortTerm } from './loudness-model.ts'
 
 const RATE = 48000
 
@@ -89,4 +89,15 @@ test('a stereo pair reads as its channels averaged in power, and silence reads n
   const both = loudness(x, x, RATE).sone, one = loudness(x, quiet, RATE).sone
   assert.ok(Math.abs(one - loudness(tone([1000], 60 - 3.01, 300), tone([1000], 60 - 3.01, 300), RATE).sone) < 0.05 * both)
   assert.equal(loudness(quiet, quiet, RATE).sone, 0)
+})
+
+test('sharpness reads near 1 acum at 1 kHz and rises with the centre frequency', () => {
+  const read = (hz: number) => {
+    const x = Float32Array.from({ length: 24000 }, (_, i) => 0.063 * Math.sin((2 * Math.PI * hz * i) / 48000))
+    const { sone, acum } = shortTerm(x, x, 48000)
+    return acum[sone.length >> 1]
+  }
+  const [low, one, high] = [250, 1000, 6000].map(read)
+  assert.ok(Math.abs(one - 1) < 0.15, `1 kHz reads ${one}`)
+  assert.ok(low < 0.6 && high > 2, `250 Hz ${low}, 6 kHz ${high}`)
 })

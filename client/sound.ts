@@ -280,6 +280,7 @@ export function play(cue: Cue, { rateScale = 1, offsetMs = 0, recipe }: PlayOpts
   const r = recipe ?? dialled?.[cue] ?? recipeFor(cue)
   if (!r || cold()) return () => {}
   const stop = playRecipe(r, rateScale, offsetMs)
+  globalThis.dispatchEvent?.(new CustomEvent('cue', { detail: { cue, rateScale, offsetMs } }))
   const depth = duckOf(cue)
   if (depth === 1) return stop
   const from = unlock().currentTime + Math.max(0, offsetMs) / 1000

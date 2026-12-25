@@ -11,6 +11,7 @@ import { type Pcm, biquad, lowpass, mono, noteOf, truePeak } from './bench/dsp.t
 import { picture, thumb } from './bench/picture.ts'
 import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
 import { type Bases, type Rules, bandCues, check, playedOf, describe, entryFor, judge, judgeFamily, lineOf, loadRules, motif, rulesFor, scoreOf, takeScore } from './bench/rules.ts'
+import { judgeMoment, readMoment, type Stem } from './bench/moment.ts'
 import { atRate, judgeOverlap } from './bench/overlaps.ts'
 import { takeFile, toneFile, twins } from './bench/serve.ts'
 import { recipeIn } from './bench/takes.ts'
@@ -712,4 +713,40 @@ test('a recipe file\'s look is named for the file and the recipe, and judged as 
   assert.equal(recipeIn('cache/try/b.json', { leader: layers }).name, 'b-leader', 'two files with one key do not share a name')
   assert.deepEqual(recipeIn('x/leader.json', layers), { recipe: layers, cue: 'leader', name: 'leader' })
   assert.equal(recipeIn('t/recipes.json', { recipes: { podium: layers }, standard: {} }, 'podium').cue, 'podium')
+})
+
+const momentRules = loadRules().momentRules!
+const summed = (stems: Stem[], seconds: number): Pcm => {
+  const x = new Float32Array(seconds * RATE)
+  for (const s of stems) s.pcm.left.forEach((v, i) => { x[Math.round((s.atMs / 1000) * RATE) + i] += v })
+  return mono(x, RATE)
+}
+const moment = (stems: Stem[], seconds: number) => {
+  const m = readMoment(momentRules, stems, summed(stems, seconds))
+  return { m, status: Object.fromEntries(judgeMoment(momentRules, m).map((r) => [r.id, r.status])) }
+}
+const stem = (sound: string, atMs: number, x: Float32Array): Stem => ({ sound, atMs, pcm: mono(x, RATE), leadMs: 0 })
+
+test('a moment counts different sounds in front together, and a run of one sound as one', () => {
+  const tones = [300, 700, 1500, 3000].map((hz, i) => stem(`t${hz}`, 200 + i * 60, sine(hz, 0.1, 0.6)))
+  const mess = moment(tones, 2)
+  assert.equal(mess.m.most, 4)
+  assert.equal(mess.status.crowd, 'fail')
+  assert.equal(mess.m.smears.length, 3)
+  const run = moment(Array.from({ length: 6 }, (_, i) => stem('flap', 200 + i * 60, sine(700, 0.1, 0.2))), 2)
+  assert.equal(run.m.most, 1)
+  assert.deepEqual([run.status.crowd, run.status.onsets, run.status.smear], ['pass', 'pass', 'pass'])
+})
+
+test('a build-up wants a payoff twice as loud, and one that is the loudest thing is the payoff', () => {
+  const swell = (amp: number) => stem('swell', 200, make(1.5, (t) => amp * (t / 1.5) ** 3 * Math.sin(TAU * 500 * t)))
+  const hit = stem('hit', 1700, sine(500, 0.2, 0.4))
+  assert.equal(moment([swell(0.03), hit], 3).status['swell swell'], 'pass')
+  assert.equal(moment([swell(0.15), hit], 3).status['swell swell'], 'fail')
+  assert.equal(moment([swell(0.4), hit], 3).status['swell swell'], undefined)
+})
+
+test('a sound far under another is reported as one nobody hears', () => {
+  const { m } = moment([stem('loud', 200, sine(1000, 0.3, 1)), stem('faint', 500, sine(1200, 0.002, 0.2))], 2)
+  assert.deepEqual(m.buried, ['faint@500'])
 })

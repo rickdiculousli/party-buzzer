@@ -179,7 +179,9 @@ function decimated(x: Float32Array, rate: number, factor: number): Float32Array 
   return out
 }
 
-function specific(p: Plan, internal: Float64Array): number {
+const sharpWeight = (z: number) => (z < 15.8 ? 1 : 0.15 * Math.exp(0.42 * (z - 15.8)) + 0.85)
+
+function specific(p: Plan, internal: Float64Array, sharp?: Float64Array): number {
   const nb = p.bands, step = MODEL.barkStep
   const band = new Float64Array(nb)
   for (let j = 0; j < nb; j++) {
@@ -203,14 +205,18 @@ function specific(p: Plan, internal: Float64Array): number {
       excitation[j] += v
     }
   }
-  let total = 0
+  let total = 0, high = 0
   const t = THRESHOLD_1K, a = MODEL.exponent, base = t ** a
   for (let j = 0; j < nb; j++) {
     const e = excitation[j]
     if (e <= 0) continue
     const n = base * ((0.5 + (0.5 * e) / t) ** a - 1)
-    if (n > 0) total += n * step
+    if (n <= 0) continue
+    const z = (j + 0.5) * step
+    total += n * step
+    high += n * step * sharpWeight(z) * z
   }
+  if (sharp) sharp[0] = total > 0 ? (0.11 * high) / total : 0
   return total
 }
 
@@ -225,7 +231,7 @@ export function phonOf(sone: number, rate = 48000): number {
 
 export type Loudness = { phon: number; sone: number; atMs: number; heldPhon: number }
 
-export function shortTerm(left: Float32Array, right: Float32Array, rate: number): { hopMs: number; sone: Float64Array } {
+export function shortTerm(left: Float32Array, right: Float32Array, rate: number): { hopMs: number; leadMs: number; sone: Float64Array; acum: Float64Array } {
   const p = planFor(rate)
   const { hop, high, low } = p
   const stereo = left !== right
@@ -239,22 +245,24 @@ export function shortTerm(left: Float32Array, right: Float32Array, rate: number)
   const band = new Float64Array(p.bands)
   const hopMs = (hop / rate) * 1000
   const attack = 1 - Math.exp(-hopMs / MODEL.tauAttackMs), release = 1 - Math.exp(-hopMs / MODEL.tauReleaseMs)
-  const out = new Float64Array(frames)
+  const out = new Float64Array(frames), acum = new Float64Array(frames), sharp = new Float64Array(1)
   let held = 0
   for (let f = 0; f < frames; f++) {
     const centre = f * hop - reach
     const lo = Math.min(left.length, Math.max(0, centre - reach)), hi = Math.min(left.length, Math.max(0, centre + reach))
     let now = 0
+    sharp[0] = 0
     if (cum[hi] - cum[lo] > quiet) {
       band.fill(0)
       addFrame(high, left, right, centre, big, band)
       addFrame(low, lowLeft, lowRight, centre / low.factor, small, band)
-      now = specific(p, band) * p.calibration
+      now = specific(p, band, sharp) * p.calibration
     }
     held += (now - held) * (now > held ? attack : release)
     out[f] = held
+    acum[f] = sharp[0]
   }
-  return { hopMs, sone: out }
+  return { hopMs, leadMs: (reach / rate) * 1000, sone: out, acum }
 }
 
 export function loudness(left: Float32Array, right: Float32Array, rate: number): Loudness {

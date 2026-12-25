@@ -62,6 +62,10 @@ under `.qa/sound/takes/`:
 - `npm run bench -- look recipe:<file>.json#<cue>`: test a fix without editing
   the game. Write the candidate recipe under `cache/` and report the numbers
   it gave.
+- `npm run bench -- moment <name> --rows`: sounds that land together, judged as
+  one: how many compete in front, starts too close to follow, build-ups too loud
+  for their payoff. The mix lens starts here, with the busiest moment the change
+  touches.
 - `npm run loudness`: every cue against its tier.
 - `client/cues.ts`: recipes and tiers. `client/synth.ts`: the synth. For
   lowpass and highpass, WebAudio's Q is in dB; for bandpass it is a ratio.
@@ -124,6 +128,10 @@ recipe element by element:
   milliseconds sounds quieter than a held note.
 - **Collision**: cues that fire in one frame clash, mask each other or sum
   over the limiter, such as a phone's bell a tone from the board's.
+- **A mess of good cues**: each passes alone, and in play four or five are in
+  front at once, so no event can be named. `crowd` and `onsets` read it.
+- **A build-up as loud as its hit**: seconds of rising noise that grate and
+  leave the payoff nothing. `swell` reads it.
 - **Inaudible on the device**: a low-only cue played on a phone.
 - **Annoying repetition**: a turn chime on every turn.
 - **Clipping**: a true peak at or above 0dBFS, alone or summed with what it

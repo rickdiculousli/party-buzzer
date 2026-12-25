@@ -683,7 +683,9 @@ is made of and climb it from take to take.
   npm run bench -- look cache/try/*.strudel --as <voice>                # read each chart as that voice of charts.ts
   npm run bench -- look some/file.wav --slots 350                       # any target cut into slots of that length
   npm run bench -- calibrate [dir] [--role impact] [--metric shape.cliff.db,anatomy.tailMs]   # reference sounds' metrics per role, beside today's thresholds
-  npm run bench -- scenes                               # what a take renders besides the cues
+  npm run bench -- moment landslide-fall [--rows]       # sounds that play close together, judged as one (below)
+  npm run bench -- moment some/moment.json              # the same for candidate audio files, or a playtest's report.json
+  npm run bench -- scenes                               # what a take renders besides the cues, and the named moments
   npm run bench -- level 10                             # each cue in phon against its tier, and the gain that puts it there
   npm run bench:audition                                # the audition page, at /bench.html on the dev server
 
@@ -969,6 +971,40 @@ are blurred in time by their window: about 40 ms either side under 110 Hz, 20
 under 250 Hz, 10 under 2 kHz and 5 above, so a low layer appears to start
 before the onset marker; trust the waveform for when, the spectrogram for
 where. `compare` stacks the two takes of a sound on one time axis.
+
+**Moments.** `moment` judges what a listener hears when several sounds land
+together. It renders each sound alone and the whole through the mixer (candidate
+files are summed, with no limiter), reads both through the loudness model every
+10 ms, and calls a sound *in front* when it is within 10 phon of the loudest one
+playing and over 45 phon, about where talk in the room covers it. `--rows` lists
+who is in front, each time that changes. It writes the mix to
+`.qa/sound/moment/`. The limits are `momentRules` in `bench/rules.json`:
+
+- `peak`: the loudest instant, in phon.
+- `sharp`: Zwicker's sharpness in acum, over the loud part. 1 kHz reads 1, and a
+  brighter sound more.
+- `crowd`: how long more than two different sounds are in front. A run of one
+  cue counts once.
+- `onsets`: starts in the busiest second, counting a run of one cue once.
+- `smear`: pairs of different sounds that start 35 to 100 ms apart.
+- `swell`: for a sound that builds for 400 ms or more, how far its peak sits
+  under what follows it. A sound that is the loudest of its moment is a payoff,
+  not a build-up, and is not judged.
+- `buried`: sounds never in front.
+
+A named moment lives in `bench/moments.ts` and is built by calling the game's own
+schedule function with the busiest room, so it follows the code. A file is
+`{ "about", "actions": [{ "at": 0.5, "file": "yelp.wav", "gainDb": -6 }] }`, or
+with `cue` in place of `file`; every audio file in it shares one sample rate, and
+`cutAt` (seconds) stops a cue early, as a surface does when its moment moves on.
+Times in the report count from the first sound. A
+`qa:playtest` report holds `cues`, what the board played and when, from the `cue`
+event `client/sound.ts` sends on each play.
+
+Limits: a queued buzz (`spaced`) is placed where it was asked for, not where the
+queue puts it. A bed's own reading is taken without ducking. Roughness of a noise
+is not read, so a grainy hiss can pass. The limits were set so that moments Rick
+approved pass and a mix he rejected fails; they are not a standard.
 
 **The loudness model** (`tools/loudness-model.ts`, pure, imported by the
 bench and free for the game's gate) computes time-varying loudness after
