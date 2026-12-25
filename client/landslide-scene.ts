@@ -53,6 +53,9 @@ const hitAt = (v: View, ledge: number) => {
   const braked = -Math.log(slowed(v, ledgeY(v, ledge))) * ((BRAKE * v.pitch) / (1 - CRAWL))
   return ((rush + braked) / RUSH) * 1000
 }
+const JUMP_MS = 380
+const PAY_MS = 350
+const paidAt = (wall: LandslideWall) => (wall.swept ? LANDSLIDE_MS.sweep : 0)
 const sweptAt = (v: View, ledge: number) => SWEEP_AT + hitAt(v, ledge)
 
 export type Hops = Map<string, { side: number; at: number }>
@@ -70,7 +73,12 @@ export function poseOf(v: View, wall: LandslideWall, slot: number, hops: Hops, t
   const cheer = { reach: -3.4 + sway * 3, won: true }
 
   if (wall.result !== undefined) {
-    if (c.ledge >= TOP) return at(spot(c.ledge), cheer)
+    if (c.ledge >= TOP) {
+      const [x, y] = spot(c.ledge)
+      const ms = since - paidAt(wall)
+      const jump = still || ms < 0 || ms > JUMP_MS * 4 ? 0 : Math.abs(Math.sin((ms / JUMP_MS + slot * 0.3) * Math.PI)) * 3.2 * (1 - ms / (JUMP_MS * 4))
+      return at([x, y - jump], cheer)
+    }
     const [x, y] = spot(c.ledge)
     const gone = (since - sweptAt(v, c.ledge)) / TUMBLE_MS
     if (gone < 0 || still) return at([x, y], { fear: 1, ...(still && since >= LANDSLIDE_MS.sweep && { y: 200 }) })
@@ -432,7 +440,7 @@ export class LandslideScene {
     crack(g, v, crackOf(wall, t, still))
     const shown = wall.rocks !== undefined && since >= LANDSLIDE_MS.rocks ? wall.rocks : undefined
     for (const [side, word] of [[0, 'TRUE'], [1, 'FALSE']] as const) {
-      g.globalAlpha = shown === side ? 0.95 : shown === undefined ? 0.3 : 0.08
+      g.globalAlpha = wall.result !== undefined ? 0 : shown === side ? 0.95 : shown === undefined ? 0.3 : 0.08
       text(g, word, MID + (side ? 37 : -37), ledgeY(v, 2) - 2.6, 14, shown === side ? '#f2cd5c' : SNOW)
     }
     g.globalAlpha = 1
@@ -467,6 +475,7 @@ export class LandslideScene {
       g.restore()
     })
     const size = wall.climbers.length > 6 ? 2.6 : 3
+    const paid = wall.result === undefined ? 0 : still ? Number(since >= paidAt(wall)) : clamp((since - paidAt(wall)) / PAY_MS)
     const level: Point[] = []
     wall.climbers.forEach((c, i) => {
       const pose = poses[i]
@@ -474,7 +483,12 @@ export class LandslideScene {
       const y = pose.y - (pose.reach < -0.7 ? 9.4 : 8.2)
       const beside = level.some(([lx, ly]) => Math.abs(lx - pose.x) < 7.5 && Math.abs(ly - y) < 2)
       if (!beside) level.push([pose.x, y])
-      text(g, c.name, pose.x, y - (beside ? 2.4 : 0), size, colourOf(c.id), 0.9)
+      const line = y - (beside ? (paid ? 5.6 : 2.4) : 0)
+      text(g, c.name, pose.x, line, size, colourOf(c.id), 0.9)
+      if (!paid || !c.wave) return
+      g.globalAlpha = paid
+      text(g, `+${c.wave}`, pose.x, line - 2.8 + (1 - paid) * 3, size * 1.15, '#f2cd5c', 0.9)
+      g.globalAlpha = 1
     })
     for (const r of this.rocks) boulder(g, r.x, r.y, r.r, r.turn, r.seed)
     this.cloud ??= cloud()

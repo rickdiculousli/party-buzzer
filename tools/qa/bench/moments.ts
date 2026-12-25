@@ -19,10 +19,10 @@ export const MOMENTS: Record<string, MomentScript> = {
     about: 'The last three seconds of a statement, the rocks, half the room knocked down and half climbing.',
     actions: [
       ...placed(landslideCues({ at: 0, climbers: climbers(4), closesAt: LANDSLIDE_MS.warn }), 0, LANDSLIDE_MS.warn),
-      ...placed(landslideCues({ at: 0, climbers: climbers(4), rocks: LANDSLIDE_MS.warn, truth: 0 }), LANDSLIDE_MS.warn),
+      ...placed(landslideCues({ at: 0, climbers: climbers(4), rocks: LANDSLIDE_MS.warn }), LANDSLIDE_MS.warn),
     ],
   },
-  'landslide-sweep': { about: 'The mountain comes down and the climbers who reached the top are paid.', actions: placed(landslideCues({ at: 0, climbers: climbers(3, 1), result: 'over', swept: true })) },
+  'landslide-sweep': { about: 'The mountain comes down and everyone below the summit falls.', actions: placed(landslideCues({ at: 0, climbers: climbers(3, 1), result: 'over', swept: true })) },
   'choice-reveal': { about: 'Three wrong options fall, the right one lights, eight winners are paid.', actions: placed(choiceRevealCues(3, CROWD)) },
   'closest-reveal': { about: 'Eight guesses drop on the line, the truth lands, the winner is paid.', actions: placed(closestRevealCues(CROWD, true)) },
   'standings-shuffle': { about: 'Eight rows change places at once.', actions: placed(shuffleCues(CROWD)) },

@@ -66,10 +66,7 @@ export function closestRevealCues(guessCount: number, hasWinners: boolean): Sche
 }
 
 export function landslideCues(wall: LandslideWall): ScheduledCue[] {
-  if (wall.result !== undefined) {
-    const end: ScheduledCue = { cue: wall.climbers.some((c) => c.wave) ? 'award' : 'time-up', offsetMs: wall.swept ? LANDSLIDE_MS.sweep : 0 }
-    return wall.swept ? [{ cue: 'rumble', rateScale: 1.3 }, { cue: 'rockfall', offsetMs: 500 }, { cue: 'rockfall', offsetMs: 1100, rateScale: 0.8 }, end] : [end]
-  }
+  if (wall.result !== undefined) return wall.swept ? [{ cue: 'rumble', rateScale: 1.3 }, { cue: 'rockfall', offsetMs: 500 }, { cue: 'rockfall', offsetMs: 1100, rateScale: 0.8 }] : []
   if (wall.rocks !== undefined) {
     const rose = wall.climbers.some((c) => c.ledge > c.from)
     return [{ cue: 'rockfall', rateScale: 0.92 + (wall.at % 5) * 0.04 }, { cue: 'stamp', offsetMs: LANDSLIDE_MS.rocks }, ...(rose ? [{ cue: 'climb', offsetMs: LANDSLIDE_MS.rocks } as ScheduledCue] : [])]

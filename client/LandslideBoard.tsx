@@ -65,7 +65,6 @@ export function LandslideBoard({ wall, now, still, sound, colorOf }: {
   }, [])
 
   const landed = useSecondsLeft(wall.rocks === undefined ? 0 : wall.at + LANDSLIDE_MS.rocks, now) === 0
-  const swept = useSecondsLeft(wall.swept ? wall.at + LANDSLIDE_MS.sweep : 0, now) === 0
   const count = useSecondsLeft(wall.closesAt ?? 0, now)
 
   const cueKey = `${wall.at}:${wall.closesAt ?? ''}:${wall.rocks ?? ''}:${wall.result ?? ''}`
@@ -79,16 +78,16 @@ export function LandslideBoard({ wall, now, still, sound, colorOf }: {
     return () => { for (const stop of stops) stop() }
   }, [cueKey, sound])
 
-  const over = wall.result !== undefined && swept
-  const truth = over ? undefined : wall.result !== undefined ? wall.truth : landed ? wall.rocks : undefined
   return (
     <div class="landslide">
       <canvas ref={canvas} class="landslide__scene" data-review-id="board:landslide" aria-hidden="true" />
       {wall.tag && <p class="landslide__tag" data-review-id="board:landslide-tag">{wall.tag}</p>}
-      <p class="landslide__line" data-review-id="board:landslide-line" role="status">
-        {over ? wall.result : wall.statement ?? 'Left is true, right is false'}
-        <InkStamp key={wall.statement} truth={truth} />
-      </p>
+      {wall.result !== undefined ? <p class="fx-sr" role="status">{wall.result}</p> : (
+        <p class="landslide__line" data-review-id="board:landslide-line" role="status">
+          {wall.statement ?? 'Left is true, right is false'}
+          <InkStamp key={wall.statement} truth={landed ? wall.rocks : undefined} />
+        </p>
+      )}
       {wall.closesAt !== undefined && count > 0 && count <= LANDSLIDE_MS.warn / 1000 && (
         <p key={count} class="landslide__count fx-pop" data-review-id="board:landslide-count">{count}</p>
       )}

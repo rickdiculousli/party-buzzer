@@ -100,3 +100,6 @@ a review, add it here, dated, with the reason he gave.
 - **Hold means charge; moving aim while holding never resets charge.** Resetting
   progress when a player tracks or re-aims is jarring. Keep charge ramping
   smoothly for as long as the finger stays down. (2026-12-21)
+- **A minigame's ending is its own, not a right answer in the quiz.** Landslide
+  ends on the mountain: no question, stamp, confetti, gold light, headline or
+  award sound once the sweep starts. Don't report their absence. (2026-12-25)

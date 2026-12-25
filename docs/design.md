@@ -2848,7 +2848,7 @@ canvas), and its moments are `landslide:listening`, `landslide:climbing` and
 `landslide:reveal`. The mountain has a True face on the left and a False face
 on the right, and the climbers wear their players' colours. The scene says what
 is going on and words don't: the only text over it is the statement, its number
-and the 3, 2, 1, what the crack says, then who reached the summit. The statement never leaves for
+and the 3, 2, 1, and what the crack says. The statement never leaves for
 its answer. When the rocks have landed, an ink stamp (`.ink-stamp`, worn like
 Poker's) lands on it, green TRUE or red FALSE. Its box darkens the words behind it just enough for
 the stamp to read first, and they still show through. The word on that face
@@ -2860,7 +2860,10 @@ bounces three times, each lower than the last. Once somebody is on the summit, t
 mountain cracks open under the snow and the crack reads “Two more questions”,
 then, deeper, “Last question”. It splits to the foot as the sweep takes both
 faces, everyone below the summit tumbling from ledge to ledge, and the standings
-hold until it has passed. The phone is
+hold until it has passed. The ending belongs to the mountain, not to the quiz: the
+statement, the stamp and both words go as the sweep starts, and there is no
+confetti, gold light, headline or award sound. Whoever is left on the summit jumps, and what
+the summit paid them rises over their name. The phone is
 two pads, True and False, under the climber's ledge and running total, with the
 same statement and the same stamp. Reduced motion keeps the count, the stamp and
 the ledges, and drops the rocks, the shake and the tumbling.

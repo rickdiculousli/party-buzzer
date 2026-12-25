@@ -101,7 +101,7 @@ export type HeroTone = 'answering' | 'awarded' | 'penalised'
 export type Light = 'house' | 'standby' | 'open' | 'spot' | 'gold' | 'red' | 'clock' | 'show'
 
 export function lightOf(
-  w: Pick<Wall, 'moment' | 'hero' | 'call' | 'closest' | 'landslide' | 'bill' | 'scores'>,
+  w: Pick<Wall, 'moment' | 'hero' | 'call' | 'closest' | 'bill' | 'scores'>,
   local: Pick<Local, 'open' | 'retired' | 'revealing' | 'reboundHeld' | 'scoresStep'>,
 ): Light {
   const m = w.moment
@@ -113,7 +113,6 @@ export function lightOf(
   if (m === 'choice:picking' || m === 'closest:guessing') return 'clock'
   if (m === 'choice:reveal') return local.revealing !== 'dark' && w.call?.tone === 'won' ? 'gold' : 'standby'
   if (m === 'closest:reveal') return !local.revealing && w.closest?.winners?.length ? 'gold' : 'standby'
-  if (m === 'landslide:reveal') return !local.revealing && w.landslide?.climbers.some((c) => c.wave) ? 'gold' : 'standby'
   if (w.hero) return w.hero.tone === 'awarded' ? 'gold' : w.hero.tone === 'penalised' ? 'red' : 'spot'
   if (m === 'verdict:award') return 'gold'
   if (m === 'verdict:penalty' || m === 'verdict:hold') return 'red'
@@ -217,7 +216,6 @@ export type LandslideWall = {
   rocks?: number
   left?: number
   leftBefore?: number
-  truth?: number
   result?: string
   swept?: true
 }
@@ -521,7 +519,7 @@ function landslideWall(state: State, m: Moment): LandslideWall | null {
     const up = climbers.filter((c) => c.wave === wave)
     return up.length ? [`${up.length > 3 ? `${up.length} climbers` : up.map((c) => c.name).join(', ')} +${wave}`] : []
   })
-  return { ...wall, at: r.settledAt ?? climb.at, tag: undefined, leftBefore: climb.leftBefore, truth: r.truth, result: waves.join(' · ') || 'Nobody reached the summit', ...(swept(climb) && { swept: true as const }) }
+  return { ...wall, at: r.settledAt ?? climb.at, tag: undefined, leftBefore: climb.leftBefore, result: waves.join(' · ') || 'Nobody reached the summit', ...(swept(climb) && { swept: true as const }) }
 }
 
 export function revealTimes(r: Round): { lightAt: number; doneAt: number } | null {
