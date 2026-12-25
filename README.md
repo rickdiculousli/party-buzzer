@@ -290,6 +290,9 @@ come up; `npm run sim-poker -- solo 3000` slows it down.
 Games from other repos plug in as folders: clone one into `extensions/` and build
 again. See [extensions/README.md](extensions/README.md).
 
+`npm run update` pulls party-buzzer and every repo in `extensions/`, installs packages
+and builds. It stops at a repo it can't fast-forward; sort that one out and run it again.
+
 ## Question packs and spoken play
 
 Put `.txt` files in `packs/`, select one, and press **Read**. For example:

@@ -14,6 +14,7 @@
     "kill": "sh -c 'pid=$(lsof -tiTCP:8080 -sTCP:LISTEN); test -z \"$pid\" || kill $pid'",
     "dev": "vite",
     "build": "vite build",
+    "update": "git pull --ff-only && for d in extensions/*/; do test ! -e \"$d.git\" || { echo \"$d\"; git -C \"$d\" pull --ff-only || exit 1; }; done && npm ci && npm run build",
     "sim": "node tools/sim.ts",
     "voice": "node tools/voice.ts",
     "sim-bow": "node tools/sim-bow.ts",

@@ -49,6 +49,18 @@ Prefer a small explicit function or static registry over new abstractions
 (no event bus, container, or framework) and treat new dependencies as a project
 decision.
 
+## Extension games
+
+Each folder in `extensions/` is a separate git repo that this one ignores
+([extensions/README.md](extensions/README.md)).
+
+- Before changing a game there, run `git pull --ff-only` inside its repo, and
+  commit the change inside it. Leave those repos alone in work that doesn't touch them.
+- A new worktree has none. If the task needs a game, clone its repo in; the main
+  checkout's copy has the remote.
+- This repo is public and some extension repos are private. Never name a private
+  repo's games in code, docs, commits or branches here.
+
 ## Runtime and UI conventions
 
 Node is pinned in `mise.toml`. Server TypeScript runs through Node's type
