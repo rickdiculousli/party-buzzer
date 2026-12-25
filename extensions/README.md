@@ -38,4 +38,18 @@ name is its id:
 `npm test`, `npm run test:changed`, `npm run typecheck` and the comment check cover
 the games that are here. An extension can't add npm packages.
 
-A new worktree starts with no extensions, so clone the repo into it as well.
+## Worktrees
+
+To work on a game in a separate checkout, put a worktree of its repo inside a worktree
+of party-buzzer:
+
+```sh
+git worktree add /full/path/to/wt -b my-change
+git -C extensions/<name> worktree add /full/path/to/wt/extensions/<name> -b my-change
+```
+
+Then run `npm ci` in the new worktree. Its commits are kept in the main checkout's copy of
+the repo, so they outlast the folder; uncommitted changes don't.
+
+If you use T3 Code, it does this for you: it finds the repos in `extensions/` and gives
+each new worktree thread its own worktree of them.

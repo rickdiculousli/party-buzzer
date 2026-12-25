@@ -56,8 +56,12 @@ Each folder in `extensions/` is a separate git repo that this one ignores
 
 - Before changing a game there, run `git pull --ff-only` inside its repo, and
   commit the change inside it. Leave those repos alone in work that doesn't touch them.
-- A new worktree has none. If the task needs a game, clone its repo in; the main
-  checkout's copy has the remote.
+- Rick uses T3 Code, which gives a new worktree its own worktree of each extension
+  repo, on a branch of the same name. In a worktree made any other way, add them as
+  [Worktrees](extensions/README.md#worktrees) shows; don't clone.
+- Commit game work before you finish: removing a party-buzzer worktree deletes
+  uncommitted changes in `extensions/` without a warning.
+- When a game needs an engine change, land the engine change first.
 - This repo is public and some extension repos are private. Never name a private
   repo's games in code, docs, commits or branches here.
 
