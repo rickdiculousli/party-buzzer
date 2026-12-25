@@ -1,5 +1,6 @@
 import { LANDSLIDE, LANDSLIDE_INTRO } from './landslide.ts'
 import { ORDER_COUNT, orderFactTie, type OrderItem } from './order.ts'
+import { norm, type NameItem } from './name.ts'
 
 export type Question = {
   value?: number
@@ -7,7 +8,7 @@ export type Question = {
   answer: string
   answers: string[]
   image?: string
-  kind?: 'shown' | 'choice' | 'closest' | 'landslide' | 'order' | 'reveal'
+  kind?: 'shown' | 'choice' | 'closest' | 'landslide' | 'order' | 'name' | 'reveal'
   truth?: number
   unit?: string
   plain?: true
@@ -15,6 +16,7 @@ export type Question = {
   correct?: number
   statements?: { text: string; truth: boolean }[]
   orderItems?: OrderItem[]
+  items?: NameItem[]
   script?: string
   reaction?: string
 }
@@ -28,10 +30,11 @@ export function parsePack(text: string): PackResult {
   let answer = ''
   let variants: string[] = []
   let image: string | undefined
-  let kind: 'shown' | 'closest' | 'landslide' | 'order' | 'reveal' | undefined
+  let kind: 'shown' | 'closest' | 'landslide' | 'order' | 'name' | 'reveal' | undefined
   let statements: { text: string; truth: boolean }[] = []
   let orderItems: OrderItem[] = []
   let orderError: string | undefined
+  let items: NameItem[] = []
   let unit: string | undefined
   let choices: string[] | undefined
   let kindError: string | undefined
@@ -59,7 +62,7 @@ export function parsePack(text: string): PackResult {
       }
     } else if (kind === 'order') {
       const tie = orderItems.length === ORDER_COUNT ? orderFactTie(orderItems) : null
-      if (answer || choices || unit || statements.length) {
+      if (answer || choices || unit || statements.length || items.length) {
         errors.push(`line ${startLine}: an order question has only a prompt and four O: lines`)
       } else if (fragments.length === 0) {
         errors.push(`line ${startLine}: an order question needs a prompt line naming the direction`)
@@ -70,6 +73,23 @@ export function parsePack(text: string): PackResult {
       } else {
         const summary = orderItems.map((item) => `${item.text} (${item.fact})`).join(' → ')
         questions.push({ value, fragments, answer: summary, answers: [], kind, orderItems, ...(image && { image }), ...(script && { script }), ...(reaction && { reaction }) })
+      }
+    } else if (kind === 'name') {
+      const names = new Set(items.map((it) => norm(it.name)))
+      const aliasClash = items.some((it) => it.aliases.some((a) => {
+        const k = norm(a)
+        return k !== norm(it.name) && names.has(k)
+      }))
+      if (choices || unit !== undefined || orderItems.length) {
+        errors.push(`line ${startLine}: a name question has no C:, U: or O: line`)
+      } else if (fragments.length === 0 || items.length < 2) {
+        errors.push(`line ${startLine}: a name question needs a prompt and at least 2 A: items`)
+      } else if (names.size !== items.length) {
+        errors.push(`line ${startLine}: a name question cannot repeat items`)
+      } else if (aliasClash) {
+        errors.push(`line ${startLine}: a name alias cannot match another item's name`)
+      } else {
+        questions.push({ value, fragments, answer: `${items.length} items`, answers: [], kind, items, ...(image && { image }), ...(script && { script }), ...(reaction && { reaction }) })
       }
     } else if (fragments.length === 0 || !answer) {
       errors.push(`line ${startLine}: a question needs at least one fragment and an A: line`)
@@ -112,6 +132,7 @@ export function parsePack(text: string): PackResult {
     statements = []
     orderItems = []
     orderError = undefined
+    items = []
     kindError = undefined
     script = undefined
     reaction = undefined
@@ -137,12 +158,13 @@ export function parsePack(text: string): PackResult {
     if (line.startsWith('A:')) {
       variants = line.slice(2).split(' | ').map((s) => s.trim()).filter(Boolean)
       answer = variants[0] ?? ''
+      if (answer) items.push({ name: answer, aliases: variants.slice(1) })
       return
     }
     if (line.startsWith('K:')) {
       const k = line.slice(2).trim()
-      if (k === 'shown' || k === 'closest' || k === 'landslide' || k === 'order' || k === 'reveal') kind = k
-      else if (k !== 'read') kindError = `line ${n}: K: must be read, shown, closest, landslide, order or reveal; a C: line makes a choice question`
+      if (k === 'shown' || k === 'closest' || k === 'landslide' || k === 'order' || k === 'name' || k === 'reveal') kind = k
+      else if (k !== 'read') kindError = `line ${n}: K: must be read, shown, closest, landslide, order, name or reveal; a C: line makes a choice question`
       if (fragments.length === 0) startLine = n
       return
     }

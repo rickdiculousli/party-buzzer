@@ -130,7 +130,7 @@ function comebacks(night: Night): Comeback[] {
 function ranked(night: Night, roster: Roster): { at: number; m: Milestone }[] {
   const out: { at: number; m: Milestone }[] = []
   const labelFor = (r: Roster, key: ScoreKey) => labelOf(r, key, night)
-  const firstHit = night.facts.findIndex((f) => f.kind === 'verdict' && f.hit && f.source !== 'landslide')
+  const firstHit = night.facts.findIndex((f) => f.kind === 'verdict' && f.hit && f.source !== 'landslide' && f.source !== 'name')
   if (firstHit >= 0) {
     const f = night.facts[firstHit] as Verdict
     out.push({ at: firstHit, m: { kind: 'first-correct', text: `First correct: ${labelFor(roster, f.key)}`, questionId: f.questionId } })

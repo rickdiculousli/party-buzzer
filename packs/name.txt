@@ -1,0 +1,146 @@
+V: 200
+K: name
+Name a US state.
+A: Alabama
+A: Alaska
+A: Arizona
+A: Arkansas
+A: California | Cali
+A: Colorado
+A: Connecticut
+A: Delaware
+A: Florida
+A: Georgia
+A: Hawaii
+A: Idaho
+A: Illinois
+A: Indiana
+A: Iowa
+A: Kansas
+A: Kentucky
+A: Louisiana
+A: Maine
+A: Maryland
+A: Massachusetts | Mass
+A: Michigan
+A: Minnesota
+A: Mississippi
+A: Missouri
+A: Montana
+A: Nebraska
+A: Nevada
+A: New Hampshire
+A: New Jersey
+A: New Mexico
+A: New York
+A: North Carolina
+A: North Dakota
+A: Ohio
+A: Oklahoma
+A: Oregon
+A: Pennsylvania | Penn
+A: Rhode Island
+A: South Carolina
+A: South Dakota
+A: Tennessee
+A: Texas
+A: Utah
+A: Vermont
+A: Virginia
+A: Washington
+A: West Virginia
+A: Wisconsin
+A: Wyoming
+
+V: 200
+K: name
+Name a country in Africa.
+A: Algeria
+A: Angola
+A: Benin
+A: Botswana
+A: Burkina Faso
+A: Burundi
+A: Cabo Verde | Cape Verde
+A: Cameroon
+A: Central African Republic | CAR
+A: Chad
+A: Comoros
+A: Côte d'Ivoire | Ivory Coast | Cote d'Ivoire
+A: DR Congo | Democratic Republic of the Congo | DRC | Congo-Kinshasa
+A: Djibouti
+A: Egypt
+A: Equatorial Guinea
+A: Eritrea
+A: Eswatini | Swaziland
+A: Ethiopia
+A: Gabon
+A: Gambia | The Gambia
+A: Ghana
+A: Guinea
+A: Guinea-Bissau
+A: Kenya
+A: Lesotho
+A: Liberia
+A: Libya
+A: Madagascar
+A: Malawi
+A: Mali
+A: Mauritania
+A: Mauritius
+A: Morocco
+A: Mozambique
+A: Namibia
+A: Niger
+A: Nigeria
+A: Republic of the Congo | Congo | Congo-Brazzaville
+A: Rwanda
+A: São Tomé and Príncipe | Sao Tome | Sao Tome and Principe
+A: Senegal
+A: Seychelles
+A: Sierra Leone
+A: Somalia
+A: South Africa
+A: South Sudan
+A: Sudan
+A: Tanzania
+A: Togo
+A: Tunisia
+A: Uganda
+A: Zambia
+A: Zimbabwe
+
+V: 200
+K: name
+Name a Pixar film.
+A: Toy Story
+A: A Bug's Life | Bug's Life
+A: Toy Story 2
+A: Monsters, Inc. | Monsters Inc
+A: Finding Nemo
+A: The Incredibles | Incredibles
+A: Cars
+A: Ratatouille
+A: WALL-E | Wall E
+A: Up
+A: Toy Story 3
+A: Cars 2
+A: Brave
+A: Monsters University
+A: Inside Out
+A: The Good Dinosaur | Good Dinosaur
+A: Finding Dory
+A: Cars 3
+A: Coco
+A: Incredibles 2 | The Incredibles 2
+A: Toy Story 4
+A: Onward
+A: Soul
+A: Luca
+A: Turning Red
+A: Lightyear
+A: Elemental
+A: Inside Out 2
+A: Elio
+A: Hoppers
+A: Toy Story 5

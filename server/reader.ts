@@ -6,6 +6,7 @@ import type { Question } from '../shared/pack.ts'
 import type { DeskQuestion, State } from '../shared/protocol.ts'
 import { FALSE_SIDE, LANDSLIDE_MS, TRUE_SIDE } from '../shared/landslide.ts'
 import { ORDER_MS, prepareOrder } from '../shared/order.ts'
+import { NAME_MS } from '../shared/name.ts'
 import { optionsText } from '../shared/choice.ts'
 import { allAnswered, everyoneAnswers, type AnswerOpen } from '../shared/answers.ts'
 import type { ReaderSnapshot } from './undo.ts'
@@ -598,7 +599,8 @@ export class Reader {
         await this.until((s) => refuses(s, { a: 'arm' }) !== 'duel-nominating', undefined, session.signal)
         await this.until(() => !this.paused, undefined, session.signal)
         session.signal.throwIfAborted()
-        if (this.hub.dispatch({ a: 'arm', ...(q.kind && { kind: q.kind }), ...(q.choices && { choiceCount: q.choices.length }) }).status !== 'applied') return
+        const count = q.choices?.length ?? q.items?.length
+        if (this.hub.dispatch({ a: 'arm', ...(q.kind && { kind: q.kind }), ...(count && { choiceCount: count }) }).status !== 'applied') return
         const preset = everyoneAnswers(q.kind)
         if (preset) this.showQuestion(q, joinFragments(q.fragments))
         else this.opts.judge?.prime(q.answers)
@@ -785,6 +787,17 @@ export class Reader {
       await this.answerWindow({ window: 0, ordering: { items: prep.items } }, ORDER_MS.window, stillMine, sig)
       await this.pausableDelay(LOCK_BEAT_MS, sig)
       if (stillMine()) this.hub.dispatch({ a: 'settleAnswers', truth: prep.truth, facts: prep.facts })
+      return
+    }
+    if (q.items) {
+      this.hub.send(this.conn, { t: 'act', act: 'nameList', data: q.items })
+      await this.answerWindow({ window: 0, named: { total: q.items.length, claims: [] } }, NAME_MS.window, stillMine, sig)
+      await this.pausableDelay(400, sig)
+      if (stillMine()) {
+        const said = new Set((this.hub.state.round.named?.claims ?? []).map((c) => c.item))
+        const missed = q.items.map((it) => it.name).filter((name) => !said.has(name))
+        this.hub.dispatch({ a: 'settleAnswers', truth: said.size, missed })
+      }
       return
     }
     const { choices, unit, plain } = q

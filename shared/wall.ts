@@ -5,6 +5,7 @@ import { closestTimes, formatNumber, lineScale, placeOn } from './closest.ts'
 import { allAnswered, answerers } from './answers.ts'
 import { LANDSLIDE, LANDSLIDE_MS, LANDSLIDE_TOP, seated, swept } from './landslide.ts'
 import { countRight, decodeOrder, ORDER_COUNT, orderRevealSteps, orderRevealTimes, placeCardIndex, playerGotPlace } from './order.ts'
+import { itemPay, nameCleared, nameCount, nameRevealMs, type NamedClaim } from './name.ts'
 import { closestOff, placed, revealHeldAt, scoreKey, sharedPlace } from './scoring.ts'
 import { arrivalPresentation, blockCopy, blockStakes, introductionFor, titleWaits, type ArrivalPresentation, type IntroductionCopy } from './arrival.ts'
 import { isMinigameId, type Award, type Player, type QuestionKind, type Round, type ScoreKey, type ScoresBeat, type State, type ValueRange } from './protocol.ts'
@@ -25,6 +26,9 @@ export type Moment =
   | 'order:listening'
   | 'order:ordering'
   | 'order:reveal'
+  | 'name:listening'
+  | 'name:naming'
+  | 'name:reveal'
   | 'answer:judging'
   | 'verdict:hold'
   | 'answer:locked'
@@ -46,7 +50,7 @@ export type Moment =
 export type Revealing = 'dark' | 'lit'
 export type Local = { open: boolean; settled: boolean; retired: boolean; revealing?: Revealing; closed?: boolean; reboundHeld?: boolean; scoresStep?: ScoresStep | 'over' }
 
-export type Family = 'arrival' | 'choice' | 'closest' | 'landslide' | 'order' | 'answer' | 'verdict' | 'duel' | 'buzz' | 'idle' | 'block'
+export type Family = 'arrival' | 'choice' | 'closest' | 'landslide' | 'order' | 'name' | 'answer' | 'verdict' | 'duel' | 'buzz' | 'idle' | 'block'
 export function isFamily<F extends Family>(m: Moment, f: F): m is Extract<Moment, `${F}:${string}`> {
   return m.startsWith(`${f}:`)
 }
@@ -77,6 +81,10 @@ export function momentOf(state: State, local: Local): Moment {
   if (r.kind === 'order' && r.questionId) {
     if (r.truth !== undefined) return 'order:reveal'
     return r.window !== undefined && r.ordering ? 'order:ordering' : 'order:listening'
+  }
+  if (r.kind === 'name' && r.questionId) {
+    if (r.truth !== undefined) return 'name:reveal'
+    return r.window !== undefined ? 'name:naming' : 'name:listening'
   }
 
   if (r.spoken && !local.settled) return 'answer:judging'
@@ -109,7 +117,7 @@ export type HeroTone = 'answering' | 'awarded' | 'penalised'
 export type Light = 'house' | 'standby' | 'open' | 'spot' | 'gold' | 'red' | 'clock' | 'show'
 
 export function lightOf(
-  w: Pick<Wall, 'moment' | 'hero' | 'call' | 'closest' | 'ordering' | 'bill' | 'scores'>,
+  w: Pick<Wall, 'moment' | 'hero' | 'call' | 'closest' | 'ordering' | 'named' | 'bill' | 'scores'>,
   local: Pick<Local, 'open' | 'retired' | 'revealing' | 'reboundHeld' | 'scoresStep'>,
 ): Light {
   const m = w.moment
@@ -118,10 +126,11 @@ export function lightOf(
   if (reopened(m, local)) return 'open'
   if (m === 'duel:nominating') return w.bill && !w.bill.marquee ? 'standby' : 'house'
   if (isFamily(m, 'arrival') || m === 'idle:welcome') return 'house'
-  if (m === 'choice:picking' || m === 'closest:guessing' || m === 'order:ordering') return 'clock'
+  if (m === 'choice:picking' || m === 'closest:guessing' || m === 'order:ordering' || m === 'name:naming') return 'clock'
   if (m === 'choice:reveal') return local.revealing !== 'dark' && w.call?.tone === 'won' ? 'gold' : 'standby'
   if (m === 'closest:reveal') return !local.revealing && w.closest?.winners?.length ? 'gold' : 'standby'
   if (m === 'order:reveal') return local.revealing !== 'dark' && w.ordering?.reveal?.entries.some((e) => e.perfect) ? 'gold' : 'standby'
+  if (m === 'name:reveal') return !local.revealing && (w.named?.claims.length ?? 0) > 0 ? 'gold' : 'standby'
   if (w.hero) return w.hero.tone === 'awarded' ? 'gold' : w.hero.tone === 'penalised' ? 'red' : 'spot'
   if (m === 'verdict:award') return 'gold'
   if (m === 'verdict:penalty' || m === 'verdict:hold') return 'red'
@@ -154,6 +163,7 @@ export const KIND_LABEL: Partial<Record<QuestionKind, string>> = {
   closest: 'Closest guess',
   landslide: 'Landslide',
   order: 'In order',
+  name: 'Not said yet',
 }
 
 export type WaitingWall = { kind: 'choice'; count: number } | { kind: 'closest' } | { kind: 'order' }
@@ -193,6 +203,7 @@ export type Wall = {
   closest: ClosestWall | null
   landslide: LandslideWall | null
   ordering: OrderWall | null
+  named: NameWall | null
   waiting: WaitingWall | null
   arrival: ArrivalPresentation | null
   title: TitleCard | null
@@ -258,6 +269,19 @@ export type OrderWall = {
     entries: OrderEntry[]
     at: number
   }
+}
+
+export type NameWall = {
+  prompt: string
+  each: number
+  total: number
+  claims: NamedClaim[]
+  missed?: string[]
+  counts: { id: string; name: string; count: number; paid?: number }[]
+  closesAt?: number
+  cleared: boolean
+  revealed: boolean
+  settledAt?: number
 }
 
 export type ClosestWall = {
@@ -399,6 +423,9 @@ function middleOf(state: State, m: Moment): Middle | null {
     case 'landslide:listening':
     case 'landslide:climbing':
     case 'landslide:reveal':
+    case 'name:listening':
+    case 'name:naming':
+    case 'name:reveal':
       return null
     case 'answer:judging':
       return or(spoken, leader, clue)
@@ -470,7 +497,7 @@ function mayBuzz(state: State, m: Moment, held: boolean, paired: boolean): strin
 
 function calledAt(m: Moment, local: Pick<Local, 'revealing'>): boolean {
   if (m === 'choice:reveal' || m === 'order:reveal') return local.revealing !== 'dark'
-  if (m === 'closest:reveal' || m === 'landslide:reveal') return !local.revealing
+  if (m === 'closest:reveal' || m === 'landslide:reveal' || m === 'name:reveal') return !local.revealing
   return m === 'verdict:award' || m === 'verdict:unanswered' || m === 'duel:dead'
 }
 
@@ -619,6 +646,35 @@ function orderWall(state: State, m: Moment): OrderWall | null {
   }
 }
 
+function nameWall(state: State, m: Moment): NameWall | null {
+  if (!isFamily(m, 'name')) return null
+  const r = state.round
+  const claims = r.named?.claims ?? []
+  const total = r.named?.total ?? r.choiceCount ?? 0
+  const revealed = m === 'name:reveal'
+  const each = itemPay(r.value)
+  const counts = state.players
+    .filter((p) => p.connected || nameCount(r.named, p.id) > 0)
+    .map((p) => {
+      const count = nameCount(r.named, p.id)
+      const paid = revealed ? (r.paid?.[p.id] ?? 0) : undefined
+      return { id: p.id, name: p.name, count, ...(paid !== undefined && { paid }) }
+    })
+    .sort((a, b) => b.count - a.count)
+  return {
+    prompt: r.whole ?? r.fragments?.join(' ') ?? '',
+    each,
+    total,
+    claims,
+    ...(revealed && r.named?.missed && { missed: r.named.missed }),
+    counts,
+    ...(m === 'name:naming' && r.closesAt !== undefined && { closesAt: r.closesAt }),
+    cleared: nameCleared(r.named),
+    revealed,
+    ...(r.settledAt !== undefined && { settledAt: r.settledAt }),
+  }
+}
+
 export function revealTimes(r: Round): { lightAt: number; doneAt: number } | null {
   if (r.kind === 'choice' && r.choices && r.truth !== undefined) {
     const right = Object.keys(r.paid ?? {}).length
@@ -637,6 +693,10 @@ export function revealTimes(r: Round): { lightAt: number; doneAt: number } | nul
     const steps = r.ordering?.steps ?? orderRevealSteps(r.truth, r.answers ?? {})
     const { lightAt, doneAt } = orderRevealTimes(steps)
     return { lightAt, doneAt }
+  }
+  if (r.kind === 'name' && r.truth !== undefined && r.named) {
+    const doneAt = nameRevealMs(r.named.missed?.length ?? 0)
+    return { lightAt: doneAt, doneAt }
   }
   return null
 }
@@ -730,6 +790,7 @@ export function wallOf(state: State, local: Local): Wall {
       closest: null,
       landslide: null,
       ordering: null,
+      named: null,
       waiting: null,
       arrival: arrivalPresentation(state),
       title: titleFor(state, m),
@@ -773,11 +834,12 @@ export function wallOf(state: State, local: Local): Wall {
     award:
       showAward && r.award ? { ...r.award, answer: r.answer, ...(scoreless && { scoreless: true as const }) } : null,
     timeline: !!leader && r.order.length > 1,
-    value: 'next' in middle || scoreless || called || isFamily(m, 'landslide') ? null : r.phase !== 'IDLE' || isFamily(m, 'answer') || isFamily(m, 'verdict') || isFamily(m, 'choice') || isFamily(m, 'closest') || isFamily(m, 'order') ? r.value : null,
+    value: 'next' in middle || scoreless || called || isFamily(m, 'landslide') || isFamily(m, 'name') ? null : r.phase !== 'IDLE' || isFamily(m, 'answer') || isFamily(m, 'verdict') || isFamily(m, 'choice') || isFamily(m, 'closest') || isFamily(m, 'order') ? r.value : null,
     choices: choiceWall(state, m),
     closest: closestWall(state, m),
     landslide: landslideWall(state, m),
     ordering: orderWall(state, m),
+    named: nameWall(state, m),
     waiting:
       m === 'choice:listening'
         ? { kind: 'choice' as const, count: Math.min(LETTERS.length, Math.max(2, r.choiceCount ?? 4)) }
@@ -816,7 +878,7 @@ function callOf(state: State, m: Moment): Call | null {
 function chipOf(state: State, m: Moment, local: Local): Wall['chip'] {
   const r = state.round
   if (r.phase !== 'ARMED' && r.phase !== 'COLLECTING') return null
-  if (isFamily(m, 'choice') || isFamily(m, 'closest') || isFamily(m, 'landslide') || isFamily(m, 'order') || r.buzzable?.length === 0) return null
+  if (isFamily(m, 'choice') || isFamily(m, 'closest') || isFamily(m, 'landslide') || isFamily(m, 'order') || isFamily(m, 'name') || r.buzzable?.length === 0) return null
   if (!local.open) return 'standby'
   return local.closed ? null : 'open'
 }
@@ -824,7 +886,7 @@ function chipOf(state: State, m: Moment, local: Local): Wall['chip'] {
 function countdownOf(state: State, m: Moment, local: Local): Wall['countdown'] {
   const r = state.round
   if (r.closesAt === undefined) return null
-  if (m === 'choice:picking' || m === 'closest:guessing' || m === 'order:ordering') return { until: r.closesAt, early: allAnswered(state) }
+  if (m === 'choice:picking' || m === 'closest:guessing' || m === 'order:ordering' || m === 'name:naming') return { until: r.closesAt, early: allAnswered(state) }
   const waiting = m === 'buzz:open' || (m === 'duel:faceoff' && local.open && isPenalty(r.award)) || reopened(m, local) || (m === 'buzz:collecting' && r.order.length === 0)
   return waiting ? { until: r.closesAt, early: false } : null
 }
@@ -853,6 +915,7 @@ export type Mine = {
   answer?: number
   orderRight?: number
   summit?: boolean
+  named?: number
   choices?: string[]
   unit?: string
   plain?: boolean
@@ -872,7 +935,7 @@ export type Mine = {
   gain?: number
 }
 
-const BEFORE_REVEAL: Partial<Record<Moment, Moment>> = { 'choice:reveal': 'choice:picking', 'closest:reveal': 'closest:guessing', 'landslide:reveal': 'landslide:climbing', 'order:reveal': 'order:ordering' }
+const BEFORE_REVEAL: Partial<Record<Moment, Moment>> = { 'choice:reveal': 'choice:picking', 'closest:reveal': 'closest:guessing', 'landslide:reveal': 'landslide:climbing', 'order:reveal': 'order:ordering', 'name:reveal': 'name:naming' }
 
 export function heldMoment(m: Moment, revealing?: Revealing): Moment {
   return (revealing && BEFORE_REVEAL[m]) || m
@@ -1001,6 +1064,15 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     if (right === ORDER_COUNT) return { label: '4 of 4', sub: `+${f.paid ?? 0}`, mood: 'first', talk: false }
     if (right > 0) return { label: `${right} of 4`, sub: `+${f.paid ?? 0}`, mood: 'placed', talk: false }
     return { label: '0 of 4', sub: '0', mood: 'barred', talk: false }
+  }
+  if (m === 'name:listening') {
+    return { label: 'Listen', sub: 'Get ready to name', mood: 'waiting', talk: false }
+  }
+  if (m === 'name:naming') return { label: 'Naming', sub: 'Watch the board', mood: 'waiting', talk: false }
+  if (m === 'name:reveal') {
+    const count = f.named ?? 0
+    if (count > 0) return { label: `${count} named`, sub: f.paid ? signed(f.paid) : 'Watch the board', mood: 'first', talk: false }
+    return { label: '0 named', sub: 'Watch the board', mood: 'barred', talk: false }
   }
   if ((m === 'verdict:award' || m === 'idle:ready') && f.won && f.awardPoints !== undefined) {
     return { label: 'Right', sub: `+${f.awardPoints}${f.duel ? ' · you win the duel' : ''}`, mood: 'first', talk: false }
@@ -1293,6 +1365,7 @@ function scoresWallOf(state: State, local: Local): Wall {
     value: null,
     landslide: null,
     ordering: null,
+    named: null,
     choices: null,
     closest: null,
     waiting: null,

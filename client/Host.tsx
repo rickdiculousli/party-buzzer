@@ -171,8 +171,9 @@ export function Host({ preview }: { preview?: SocketFixture } = {}) {
 
   if (!state) return <main class="desk"><p class="muted">Connecting…</p></main>
 
-  const board = deskBoardOf(state, open, now())
-  const card = deskNowOf(state, moves, board, now())
+  const clock = () => state.pausedAt ?? now()
+  const board = deskBoardOf(state, open, clock())
+  const card = deskNowOf(state, moves, board, clock())
   const hostFrame = minigameFrame?.role === 'host' && minigameFrame.matchId === state.minigame?.matchId ? minigameFrame : null
   const cast = deskCastOf(state, hostFrame?.rows ?? null, hostFrame?.unit)
   const boards = state.desk?.boards ?? 1
@@ -186,7 +187,7 @@ export function Host({ preview }: { preview?: SocketFixture } = {}) {
       <DeskWall state={state} board={board} card={card} act={act} fire={fire} boards={boards} panel={!!panel} openGames={() => setPanel('games')} />
       <DeskGo moves={moves} card={card} clock={board.clock} meter={state.minigame?.phase === 'playing' ? hostFrame?.meter : undefined} send={sendStep}
         asleep={asleep()} offline={offline} lostFor={Math.round((Date.now() - lostAt.current) / 1000)}
-        noBoard={boards === 0 && !state.players.length} said={said} refuse={say} now={now} />
+        noBoard={boards === 0 && !state.players.length} said={said} refuse={say} now={clock} />
       <DeskRoom state={state} cast={cast} pick={pick} onPick={nominating ? togglePick : null} />
       <DeskTape state={state} offline={offline} undoOff={!!undoOff} flash={flash} undo={undo} fire={fire} />
       {panel && (

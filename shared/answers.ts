@@ -2,10 +2,11 @@ import type { PlayerId, Round, State } from './protocol.ts'
 import { closestAwards, closestOff } from './scoring.ts'
 import { atSummit, climbPays, nextStatement, seated, type Statement } from './landslide.ts'
 import { isValidOrder, orderPays, orderRevealSteps, type Ordering } from './order.ts'
+import { nameCleared, nameCount, namePays } from './name.ts'
 
-export type AnswerKind = 'choice' | 'closest' | 'landslide' | 'order'
+export type AnswerKind = 'choice' | 'closest' | 'landslide' | 'order' | 'name'
 
-export type AnswerOpen = Pick<Round, 'window' | 'choices' | 'unit' | 'plain' | 'closesAt'> & { statement?: Statement; ordering?: Ordering }
+export type AnswerOpen = Pick<Round, 'window' | 'choices' | 'unit' | 'plain' | 'closesAt' | 'named'> & { statement?: Statement; ordering?: Ordering }
 
 type AnswerRule = {
   valid: (r: Round, value: number) => boolean
@@ -50,6 +51,12 @@ export const ANSWERS: Record<AnswerKind, AnswerRule> = {
     facts: (r, truth) => (r.ordering ? { ordering: { ...r.ordering, steps: orderRevealSteps(truth, r.answers ?? {}) } } : {}),
     open: (_r, { ordering }) => (ordering ? { ordering } : {}),
   },
+  name: {
+    valid: (_r, value) => Number.isInteger(value) && value >= 0,
+    done: (r) => nameCleared(r.named),
+    pays: (r) => (r.named ? namePays(r.named.claims, r.value) : {}),
+    hit: (r, id) => nameCount(r.named, id) > 0,
+  },
 }
 
 export function everyoneAnswers(kind: string | undefined): kind is AnswerKind {
@@ -73,7 +80,7 @@ export function allAnswered(state: State): boolean {
   return who.length > 0 && who.every((id) => done(r, id))
 }
 
-export type AnswerMsg = { questionId: string; window: number; value: number | null; draft?: true }
+export type AnswerMsg = { questionId: string; window: number; value: number | null; draft?: true; text?: string; seq?: number }
 
 export const answerAct = (r: Pick<Round, 'questionId' | 'window'> | undefined, value: number | null, draft?: true) => ({
   t: 'act' as const,

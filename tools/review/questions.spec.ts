@@ -576,4 +576,75 @@ if (SURFACE !== 'phone') {
       await assertFits(page, `${at} reveal`, true)
     }
   })
+
+  const NAME_VARIANTS = [
+    {
+      name: 'us-states-50',
+      prompt: 'Name a US state.',
+      total: 50,
+      claims: Array.from({ length: 44 }, (_, i) => ({ item: i === 0 ? 'Massachusetts' : i === 1 ? 'North Carolina' : `State ${i + 1}`, by: ['ada', 'bo', 'cy', 'di', 'ed', 'fen'][i % 6]! })),
+      missed: ['Arkansas', 'Mississippi', 'North Dakota', 'South Dakota', 'West Virginia', 'Wyoming'],
+    },
+    {
+      name: 'africa-54-long-names',
+      prompt: 'Name a country in Africa.',
+      total: 54,
+      claims: Array.from({ length: 48 }, (_, i) => ({ item: i === 0 ? 'Democratic Republic of the Congo' : i === 1 ? 'Central African Republic' : i === 2 ? 'São Tomé and Príncipe' : `Country ${i + 1}`, by: ['ada', 'bo', 'cy', 'di', 'ed', 'fen'][i % 6]! })),
+      missed: ['South Sudan', 'Equatorial Guinea', 'Guinea-Bissau', 'Burkina Faso', 'Sierra Leone', 'Cabo Verde'],
+    },
+  ]
+
+  for (const v of NAME_VARIANTS) {
+    test(`name board stays pinned and fits across phases: ${v.name}`, { tag: ['@board', '@core', '@name', '@quiz', '@questions'] }, async ({ page }) => {
+      await openLive(page)
+      for (const size of SIZES) {
+        const at = `${v.name}@${size.width}x${size.height}`
+        await page.setViewportSize(size)
+        const qid = `nm-${v.name}-${size.width}`
+
+        await setBoard(page, baseState({
+          questionId: qid,
+          kind: 'name',
+          value: 200,
+          choiceCount: v.total,
+          whole: v.prompt,
+          fragments: [v.prompt],
+        }))
+        const before = (await sampleFrames(page, ['.name-board__head', '.name-board__grid'], 2))[1]
+        expect(before['.name-board__head'].rect, `${at}: prompt mounted`).not.toBeNull()
+        await assertFits(page, `${at} listening`)
+
+        await setBoard(page, baseState({
+          questionId: qid,
+          kind: 'name',
+          value: 200,
+          window: 0,
+          closesAt: NOW + 30_000,
+          whole: v.prompt,
+          fragments: [v.prompt],
+          named: { total: v.total, claims: v.claims.slice(0, 12) },
+        }))
+        const mid = (await sampleFrames(page, ['.name-board__head', '.name-board__grid'], 2))[1]
+        expect(Math.abs(mid['.name-board__head'].rect!.top - before['.name-board__head'].rect!.top), `${at}: prompt shifted`).toBeLessThanOrEqual(1)
+        await assertFits(page, `${at} naming`)
+
+        await setBoard(page, baseState({
+          questionId: qid,
+          kind: 'name',
+          value: 200,
+          phase: 'IDLE',
+          window: 0,
+          truth: v.claims.length,
+          settledAt: NOW - 5000,
+          whole: v.prompt,
+          fragments: [v.prompt],
+          named: { total: v.total, claims: v.claims, missed: v.missed },
+          paid: { ada: 400, bo: 400, cy: 350, di: 350, ed: 350, fen: 350 },
+        }))
+        const end = (await sampleFrames(page, ['.name-board__head'], 2))[1]
+        expect(Math.abs(end['.name-board__head'].rect!.top - before['.name-board__head'].rect!.top), `${at}: prompt shifted at reveal`).toBeLessThanOrEqual(1)
+        await assertFits(page, `${at} reveal`, true)
+      }
+    })
+  }
 }

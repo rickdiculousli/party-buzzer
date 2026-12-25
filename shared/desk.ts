@@ -7,6 +7,7 @@ import { placed } from './scoring.ts'
 import { stalled, willSeat, type Moves } from './go.ts'
 import { answerers } from './answers.ts'
 import { atSummit } from './landslide.ts'
+import { nameCount } from './name.ts'
 import { formatNumber } from './closest.ts'
 
 export type DeskClock = { until: number; label: string }
@@ -54,7 +55,8 @@ function words(state: State, m: Moment): [string, string] {
     case 'choice:listening':
     case 'landslide:listening':
     case 'closest:listening':
-    case 'order:listening': return ['Question', 'Listening']
+    case 'order:listening':
+    case 'name:listening': return ['Question', 'Listening']
     case 'choice:picking': return ['Picking', count(r.answers, 'picked')]
     case 'choice:reveal': return ['Reveal', r.choices?.[r.truth ?? -1] ?? '']
     case 'closest:guessing': return ['Guessing', count(r.answers, 'guessed')]
@@ -66,6 +68,8 @@ function words(state: State, m: Moment): [string, string] {
       const places = wallOf(state, { open: false, settled: true, retired: true }).ordering?.reveal?.places
       return ['Reveal', places?.map((p) => p.text).join(' → ') || 'In order']
     }
+    case 'name:naming': return ['Naming', `${r.named?.claims.length ?? 0} of ${r.named?.total ?? 0} named`]
+    case 'name:reveal': return ['Reveal', `${r.named?.claims.length ?? 0} of ${r.named?.total ?? 0} named`]
     case 'answer:judging': return [r.spoken?.name ?? r.order[0]?.name ?? 'Answering', 'Answering']
     case 'answer:locked': return r.order[0] ? [r.order[0].name, 'Answering'] : ['Answering', 'No buzz']
     case 'verdict:hold': return ['Hold', `${r.award?.name ?? 'Miss'} · rebound next`]
@@ -108,7 +112,7 @@ function clockOf(state: State, m: Moment, wall: ReturnType<typeof wallOf>): Desk
   if (r.judge?.until !== undefined) return { until: r.judge.until, label: 'Auto-wrong' }
   if (m === 'buzz:arming') return { until: r.armedAt, label: 'Buzzers open' }
   if (!wall.countdown) return null
-  const label = m === 'choice:picking' ? 'Picking closes' : m === 'closest:guessing' ? 'Guessing closes' : m === 'order:ordering' ? 'Ordering closes' : 'Buzzers close'
+  const label = m === 'choice:picking' ? 'Picking closes' : m === 'closest:guessing' ? 'Guessing closes' : m === 'order:ordering' ? 'Ordering closes' : m === 'name:naming' ? 'Naming closes' : 'Buzzers close'
   return { until: wall.countdown.until, label }
 }
 
@@ -344,6 +348,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     case 'closest:reveal':
     case 'landslide:reveal':
     case 'order:reveal':
+    case 'name:reveal':
       return { ...base, eyebrow: 'Reveal', headline: board.sub || board.label }
     case 'choice:picking':
     case 'closest:guessing':
@@ -358,10 +363,13 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     }
     case 'landslide:climbing':
       return { ...base, eyebrow: 'Climbing', headline: board.sub, plate: state.round.climb?.text ?? '' }
+    case 'name:naming':
+      return { ...base, eyebrow: 'Naming', headline: board.sub, plate: 'Closes when the list is cleared or time runs out.' }
     case 'landslide:listening':
     case 'choice:listening':
     case 'closest:listening':
     case 'order:listening':
+    case 'name:listening':
       return { ...base, eyebrow: 'Reading question', headline: 'Reading', plate: 'Phones unlock once reading finishes.' }
     case 'duel:nominating': {
       const rule = state.duelRules.find((x) => x.id === state.duel?.rule)
@@ -517,6 +525,11 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
   for (const p of state.players) if (r.lockedOut.includes(p.id) || duel?.missed.includes(p.id)) set(p.id, 'out', 'out')
   if (r.climb) {
     for (const [id, ledge] of Object.entries(r.climb.ledges)) set(id, atSummit(r.climb, id) ? 'summit' : `ledge ${ledge}`, atSummit(r.climb, id) ? 'gold' : 'done')
+  } else if (r.named) {
+    for (const id of answerers(state)) {
+      const n = nameCount(r.named, id)
+      set(id, `${n} named`, n > 0 ? 'done' : 'wait')
+    }
   } else if (r.phase === 'ARMED' && r.window !== undefined) {
     const picking = r.kind === 'choice'
     const ordering = r.kind === 'order'

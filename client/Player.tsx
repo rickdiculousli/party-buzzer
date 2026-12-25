@@ -15,9 +15,11 @@ import { answerAct, everyoneAnswers } from '../shared/answers.ts'
 import { LETTERS, pickGuarded } from '../shared/choice.ts'
 import { atSummit } from '../shared/landslide.ts'
 import { countRight } from '../shared/order.ts'
+import { nameCount, namePeekAct, nameSayAct } from '../shared/name.ts'
 import { ClimbPad } from './ClimbPad.tsx'
 import { GuessPad } from './GuessPad.tsx'
 import { OrderPad } from './OrderPad.tsx'
+import { NamePad, type NamePadPreview } from './NamePad.tsx'
 import { usePauseVeil, useReboundHold, useRevealHold } from './useReveal.ts'
 import { ArrivalPhone } from './ArrivalPhone.tsx'
 import { TitlePhone } from './TitlePhone.tsx'
@@ -81,6 +83,7 @@ export type PlayerPreview = {
   pressed: boolean
   revealing?: Revealing
   selected?: number
+  namePreview?: NamePadPreview
 }
 
 function PickCountdown({ until, now, frozen }: { until: number; now: () => number; frozen?: boolean }) {
@@ -90,7 +93,7 @@ function PickCountdown({ until, now, frozen }: { until: number; now: () => numbe
 
 export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const params = useRef(preview ? { slot: '', name: '', team: '' as const, station: '' } : slotParams()).current
-  const { state, playerId, hostAuth, unlockHost, lockHost, clearHostAuth, actionMessage, connected, link, now, send, minigameFrame, onBinaryFrame, minigameAck, minigameTouches, practice } = useSocket('player', preview?.socket)
+  const { state, playerId, hostAuth, unlockHost, lockHost, clearHostAuth, actionMessage, connected, link, now, send, minigameFrame, onBinaryFrame, minigameAck, minigameTouches, practice, onNameHint } = useSocket('player', preview?.socket)
   const pulseNow = usePracticeTime(practice, practiceLobbyId(state), preview?.practiceNow)
   const [name, setName] = useState(() => params.name || readStoredPlayer(params.slot).name || '')
   const [joinPin, setJoinPin] = useState(() => (preview ? '' : readStoredHostPin(params.slot) ?? ''))
@@ -500,6 +503,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     answer: myAnswer,
     orderRight: round?.kind === 'order' && round.truth !== undefined ? countRight(myAnswer, round.truth) : undefined,
     summit: !!playerId && atSummit(round?.climb, playerId),
+    named: playerId ? nameCount(round?.named, playerId) : undefined,
     choices: round?.choices,
     unit: round?.unit,
     plain: !!round?.plain,
@@ -519,10 +523,11 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     gain: beat && key ? myScores(beat, key)?.gain : undefined,
   })
 
-  const dial = !!shownState && moment !== 'block:scores'
+  const naming = moment === 'name:naming' && !!state?.readingActive && !!round?.named && !!playerId && !frozen && !spectator && !guessingClosed
+  const dial = !!shownState && moment !== 'block:scores' && !naming
   const ranked = dial && !dialHeld && !!key && standings(shownState).some((r) => r.key === key)
   const climbing = moment === 'landslide:climbing' && !!round?.climb && !!playerId && !frozen && !spectator
-  const question = climbing ? undefined : round?.fragments?.join(' ') || state?.typed
+  const question = climbing || naming ? undefined : round?.fragments?.join(' ') || state?.typed
   const can = open && !barred && !pressed && !frozen && !spectator && !choice
   const dead = round?.buzzable?.length === 0
   const racing = armed && !barred && !frozen && !spectator && !choice
@@ -562,7 +567,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           {me?.name ?? name.trim()}
         </span>
         <Lamp />
-        {!ranked && (moment === 'block:scores' && beat && key
+        {!ranked && !naming && (moment === 'block:scores' && beat && key
           ? <span class="player__score readout">{countedIn ? score : score - (myScores(beat, key)?.gain ?? 0)}</span>
           : <ScoreChange class="player__score readout" score={score} />)}
       </div>
@@ -584,7 +589,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
       ) : (
         <>
         {round?.image && <img class="player__image" data-review-id="phone:image" src={round.image} alt="" />}
-        {!climbing && (state?.mirrorFragments || question) && (
+        {!climbing && !naming && (state?.mirrorFragments || question) && (
           <p class="player__question" data-review-id="phone:question"><span>{question}</span></p>
         )}
 
@@ -640,6 +645,22 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           />
         ) : climbing ? (
           <ClimbPad key={round!.questionId} round={round!} playerId={playerId!} now={clock} onSide={(side) => { if (!preview && !paused) answer(side) }} />
+        ) : naming && state ? (
+          <NamePad
+            key={round!.questionId}
+            round={round!}
+            players={state.players}
+            playerId={playerId!}
+            colorOf={(id) => colorForPlayer(state, id)}
+            now={clock}
+            paused={paused}
+            still={!!preview}
+            connected={connected}
+            onNameHint={onNameHint}
+            preview={preview?.namePreview}
+            onPeek={(seq, text) => { if (!preview && !paused) send(namePeekAct(round, seq, text)) }}
+            onSay={(seq, text) => (!preview && !paused ? send(nameSayAct(round, seq, text)) : false)}
+          />
         ) : nominating ? (
           <Nominate state={state} playerId={playerId} send={send} />
         ) : talk && !paused ? (
