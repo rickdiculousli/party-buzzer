@@ -15,13 +15,16 @@ seconds of noise tire the ear before the hit arrives.
 - **Grow in something other than level**: density, pitch, pace, brightness or
   width can rise while loudness hardly moves. Pebbles that come faster say
   "rockslide" better than a rumble turned up.
-- **Stop before the hit**: leave 80-200 ms of near silence between the build-up
-  and its payoff. The gap is the tension.
+- **Waves under a count**: when numbers are on screen, the build-up swells into
+  each one and sinks between them to a floor that stays audible, then runs
+  straight into the hit. It never drops to silence: gaps make it sound like
+  separate events. Without a count, a short silence before the hit can carry the
+  tension instead.
 
 ## High
 
-- **Made of events, not a wall**: separate small sounds with air between them
-  keep a build-up readable. Filtered noise held for seconds is the usual cause of
+- **Made of events, not a wall**: many small real sounds, overlapping, give a
+  steady texture that still has grain. Filtered noise held for seconds is the usual cause of
   "grating", whatever its level.
 - **One tension at a time**: ticks, a rumble and a music bed all say "hurry".
   Choose the one that carries it and drop or thin the others.

@@ -65,6 +65,10 @@ a review, add it here, dated, with the reason he gave.
   instruments. Band audio is instruments. (2026-11-29)
 - **A build-up must not grate.** A rumble that swelled for seconds before a
   rockslide was "gratingly loud", by its level or its sound profile. (2026-12-25)
+- **A countdown's build-up is one sound in waves.** It swells into each number
+  and never fades to nothing between them: "a consistent rumble with waves during
+  the numbers". Separate clacks with silence between them were not enough. For
+  Landslide he picked real stone over a toy version. (2026-12-25)
 - **Sounds are tuned in the scene, not only alone.** Falls, climbs, a stamp and
   a crack that each had a sound made "a symphony of mess". What can land together
   is worked out first, then mixed as one moment. (2026-12-25)

@@ -738,12 +738,13 @@ test('a moment counts different sounds in front together, and a run of one sound
   assert.deepEqual([run.status.crowd, run.status.onsets, run.status.smear], ['pass', 'pass', 'pass'])
 })
 
-test('a build-up wants a payoff twice as loud, and one that is the loudest thing is the payoff', () => {
+test('a build-up wants a payoff twice as loud, and one that ends its moment is the payoff', () => {
   const swell = (amp: number) => stem('swell', 200, make(1.5, (t) => amp * (t / 1.5) ** 3 * Math.sin(TAU * 500 * t)))
   const hit = stem('hit', 1700, sine(500, 0.2, 0.4))
   assert.equal(moment([swell(0.03), hit], 3).status['swell swell'], 'pass')
   assert.equal(moment([swell(0.15), hit], 3).status['swell swell'], 'fail')
-  assert.equal(moment([swell(0.4), hit], 3).status['swell swell'], undefined)
+  assert.equal(moment([swell(0.4), hit], 3).status['swell swell'], 'fail')
+  assert.equal(moment([swell(0.4)], 3).status['swell swell'], undefined)
 })
 
 test('a sound far under another is reported as one nobody hears', () => {

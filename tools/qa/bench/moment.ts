@@ -89,10 +89,11 @@ export function readMoment(rules: MomentRules, stems: Stem[], whole: Pcm, wholeA
     while (foot > 0 && c.phon[foot - 1] >= c.phon[top] - rules.swell.risePhon) foot--
     const ms = (near - foot) * stepMs
     if (ms < rules.swell.minMs) return []
-    if (c.phon[top] >= Math.max(...curves.flatMap((o) => (o === c ? [] : [o.phon.reduce((x, v) => Math.max(x, v), 0)])))) return []
     const start = c.from + near, end = c.from + c.phon.findLastIndex((v) => v >= c.phon[top] - rules.swell.nearPhon) + Math.round(rules.swell.payoffMs / stepMs)
     let payoff = 0
     for (let i = start; i <= end; i++) for (let k = 0; k < stems.length; k++) if (stems[k] !== s) payoff = Math.max(payoff, at(curves[k], i))
+    const loudest = curves.every((o) => o === c || o.phon.every((v) => v <= c.phon[top]))
+    if (loudest && payoff < rules.roomPhon) return []
     return [{ sound: s.sound, atMs: (c.from + foot) * stepMs, ms, phon: round(c.phon[top], 1), payoffPhon: round(payoff, 1), underPhon: round(payoff - c.phon[top], 1) }]
   })
   const loud = Array.from(total.acum).filter((_, i) => total.phon[i] >= Math.max(rules.roomPhon, peak.phon - rules.frontPhon))

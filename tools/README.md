@@ -988,8 +988,8 @@ who is in front, each time that changes. It writes the mix to
 - `onsets`: starts in the busiest second, counting a run of one cue once.
 - `smear`: pairs of different sounds that start 35 to 100 ms apart.
 - `swell`: for a sound that builds for 400 ms or more, how far its peak sits
-  under what follows it. A sound that is the loudest of its moment is a payoff,
-  not a build-up, and is not judged.
+  under what follows it. The loudest sound of a moment, with nothing after
+  it, is a payoff, not a build-up, and is not judged.
 - `buried`: sounds never in front.
 
 A named moment lives in `bench/moments.ts` and is built by calling the game's own
