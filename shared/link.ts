@@ -1,4 +1,5 @@
 import type { PlayerId, Round } from './protocol.ts'
+import { RULES, slips } from './name.ts'
 
 export const LINK = { cards: 5, start: 2, maxChars: 64 } as const
 
@@ -143,28 +144,13 @@ export function linkTimes(rightCount: number, wrongCount: number): LinkTimes {
   return { linkAt, rightAt, stepMs, wrongStepMs, wrongAt, lightAt: rightAt, doneAt }
 }
 
-const ROWS: [string, number][] = [['qwertyuiop', 0], ['asdfghjkl', 0.5], ['zxcvbnm', 1.5]]
-const KEY_AT: Record<string, [number, number]> = {}
-ROWS.forEach(([row, dx], y) => {
-  ;[...row].forEach((c, x) => {
-    KEY_AT[c] = [x + dx, y]
-  })
-})
-
-const closeKey = (a: string, b: string): boolean =>
-  !!KEY_AT[a] && !!KEY_AT[b] && Math.hypot(KEY_AT[a][0] - KEY_AT[b][0], KEY_AT[a][1] - KEY_AT[b][1]) < 1.6
-
-const VOWELS = 'aeiouy'
 const ARTICLES = new Set(['a', 'an', 'the'])
-
-const swapCost = (a: string, b: string): number =>
-  a === b ? 0 : closeKey(a, b) ? 0.5 : VOWELS.includes(a) && VOWELS.includes(b) ? 0.7 : 1
 
 function singularForms(word: string): string[] {
   if (word.length < 4) return [word]
   if (/[^aeiou]ies$/.test(word)) return [word.slice(0, -3) + 'y', word.slice(0, -1)]
   if (/(?:ch|sh|x|z|ss)es$/.test(word) && word.length >= 5) return [word.slice(0, -2)]
-  if (/[^aeiou]oes$/.test(word) && word.length >= 5) return [word.slice(0, -2), word.slice(0, -1)]
+  if (/(?:ses|[^aeiou]oes)$/.test(word) && word.length >= 5) return [word.slice(0, -2), word.slice(0, -1)]
   if (word.endsWith('s') && !/(?:ss|us|is)$/.test(word)) return [word.slice(0, -1)]
   return [word]
 }
@@ -195,69 +181,28 @@ export function linkNormForms(raw: string): string[] {
   return [...new Set(acc)]
 }
 
-function slipDistance(t: string, w: string): number {
-  const d = Array.from({ length: t.length + 1 }, () => new Float64Array(w.length + 1))
-  for (let j = 1; j <= w.length; j++) d[0]![j] = j
-  for (let i = 1; i <= t.length; i++) {
-    d[i]![0] = i
-    for (let j = 1; j <= w.length; j++) {
-      const ti = t[i - 1]!
-      const wj = w[j - 1]!
-      const extra = ti === t[i - 2] || closeKey(ti, wj) ? 0.5 : 1
-      const missed = wj === w[j - 2] ? 0.5 : 1
-      let c = Math.min(d[i - 1]![j]! + extra, d[i]![j - 1]! + missed, d[i - 1]![j - 1]! + swapCost(ti, wj))
-      if (i > 1 && j > 1 && ti === w[j - 2] && t[i - 2] === wj) {
-        c = Math.min(c, d[i - 2]![j - 2]! + 0.5)
-      }
-      d[i]![j] = c
-    }
-  }
-  return d[t.length]![w.length]!
-}
-
 function pairCost(t: string, w: string): number {
   if (t === w) return 0
+  if (t.replace(/\D/g, '') !== w.replace(/\D/g, '')) return Infinity
   const minLen = Math.min(t.length, w.length)
   if (minLen < 5) return Infinity
-  const budget = minLen < 8 ? 1 : minLen < 11 ? 1.5 : 2
+  const budget = RULES.budget(minLen)
   if (Math.abs(t.length - w.length) > Math.ceil(budget)) return Infinity
-  if (t[0] !== w[0] && !(closeKey(t[0]!, w[0]!) || (t[0] === w[1] && t[1] === w[0]))) return Infinity
-  const cost = slipDistance(t, w)
+  if (t[0] !== w[0] && !(slips(t[0]!, w[0]!, true) <= 0.5 || (t[0] === w[1] && t[1] === w[0]))) return Infinity
+  const cost = slips(t, w, true)
   return cost <= budget ? cost : Infinity
-}
-
-function bestVariantCost(typedForms: string[], variants: readonly string[]): number {
-  let best = Infinity
-  for (const variant of variants) {
-    const targetForms = linkNormForms(variant)
-    for (const t of typedForms) {
-      for (const w of targetForms) {
-        if (t === w) return 0
-        const cost = pairCost(t, w)
-        if (cost < best) best = cost
-      }
-    }
-  }
-  return best
-}
-
-export function pickTypedMatch<T>(typed: string, candidates: readonly { id: T; variants: readonly string[] }[]): T | null {
-  const typedForms = linkNormForms(typed)
-  if (typedForms.length === 0) return null
-  const scored: { id: T; cost: number }[] = []
-  for (const c of candidates) {
-    const cost = bestVariantCost(typedForms, c.variants)
-    if (cost === 0) return c.id
-    if (Number.isFinite(cost)) scored.push({ id: c.id, cost })
-  }
-  if (scored.length === 0) return null
-  scored.sort((a, b) => a.cost - b.cost)
-  if (scored.length > 1 && Math.abs(scored[1]!.cost - scored[0]!.cost) < 1e-9) return null
-  return scored[0]!.id
 }
 
 export function matchLink(typed: string, accepted: readonly string[]): boolean {
   const typedForms = linkNormForms(typed)
   if (typedForms.length === 0) return false
-  return Number.isFinite(bestVariantCost(typedForms, accepted))
+  for (const variant of accepted) {
+    const targetForms = linkNormForms(variant)
+    for (const t of typedForms) {
+      for (const w of targetForms) {
+        if (t === w || Number.isFinite(pairCost(t, w))) return true
+      }
+    }
+  }
+  return false
 }

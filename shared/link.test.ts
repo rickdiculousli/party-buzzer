@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { linkPay, linkPays, linkTimes, matchLink, openLink, pickTypedMatch, recordLinkLock, redactLink, settleLinkFacts, turnLink } from './link.ts'
+import { linkPay, linkPays, linkTimes, matchLink, openLink, recordLinkLock, redactLink, settleLinkFacts, turnLink } from './link.ts'
 import { revealTimes } from './wall.ts'
 import { parsePack } from './pack.ts'
 import { newState } from '../server/state.ts'
@@ -27,26 +27,17 @@ test('typed matcher rejects substring hedging, handles plurals, punctuation, spa
   assert.equal(matchLink('musican', ['music acts', 'musicians', 'singers', 'bands', 'artists']), true)
   assert.equal(matchLink('baord games', ['board games', 'games', 'Hasbro']), true)
   assert.equal(matchLink('candies', ['candy', 'sweets']), true)
+  assert.equal(matchLink('bus', ['buses']), true)
+  assert.equal(matchLink('lens', ['lenses']), true)
+  assert.equal(matchLink('gas', ['gases']), true)
+  assert.equal(matchLink('horse', ['horses']), true)
+  assert.equal(matchLink('1980s', ['1990s', '1990s movies']), false)
+  assert.equal(matchLink('1980s movies', ['1990s', '1990s movies']), false)
+  assert.equal(matchLink('1990s movis', ['1990s', '1990s movies']), true)
   assert.equal(matchLink('the musicians', ['music acts', 'musicians']), true)
   assert.equal(matchLink('birds', ['music acts', 'musicians', 'singers', 'bands', 'artists']), false)
   assert.equal(matchLink('car', ['cat']), false)
   assert.equal(matchLink('   ', ['candy']), false)
-})
-
-test('pickTypedMatch prefers exact match over typo and refuses equal-distance ties', () => {
-  const pair = [
-    { id: 'plaster', variants: ['plaster'] },
-    { id: 'blaster', variants: ['blaster'] },
-  ]
-  assert.equal(pickTypedMatch('plaster', pair), 'plaster')
-  assert.equal(pickTypedMatch('blaster', pair), 'blaster')
-
-  const tiePair = [
-    { id: 'batter', variants: ['batter'] },
-    { id: 'banter', variants: ['banter'] },
-  ]
-  assert.equal(pickTypedMatch('baster', tiePair), null)
-  assert.equal(pickTypedMatch('batter', tiePair), 'batter')
 })
 
 test('price on each side of a card turn uses the cards currently shown', () => {
