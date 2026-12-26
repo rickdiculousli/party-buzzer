@@ -8,8 +8,8 @@ export type Hit = { part: Part; layers: Recipe }
 export type Note = Hit & { t: number }
 
 export const BEDS = {
-  groove: { bpm: 90, bars: 16, level: 0.9843 },
-  tension: { bpm: 120, bars: 2, level: 0.324 },
+  groove: { bpm: 90, bars: 16, level: 0.8 },
+  tension: { bpm: 120, bars: 2, level: 0.26 },
 } as const
 
 export const GROOVE = { bass: 0.2, drums: 0.5, full: 0.8 }
@@ -49,10 +49,10 @@ function tension(n: number, i: number): Hit[] {
     const e = s / 2
     const accent = e % 4 === 0 ? 1 : e % 2 === 0 ? 0.8 : 0.62
     const cutoff = TENSION.dark * (TENSION.bright / TENSION.dark) ** i
-    const swell = 0.7 + 0.2 * i * i
+    const swell = 0.7 - 0.24 * i
     out.push(pulse(OSTINATO[e], 0.3 * accent * swell, cutoff))
     if (i >= TENSION.octave && e % 2 === 1) out.push(pulse(OSTINATO[e] + 12, 0.16 * swell, cutoff, e % 4 === 1 ? -0.35 : 0.35))
-    if (i > TENSION.riser) out.push(riser((i - TENSION.riser) / (1 - TENSION.riser), 0.11, eighth))
+    if (i > TENSION.riser) out.push(riser((i - TENSION.riser) / (1 - TENSION.riser), 0.05, eighth))
   }
   if (s % 8 === 4 || (i >= TENSION.double && s % 4 === 2)) out.push(tic(0.9, s % 8 === 4 ? 0.3 : -0.3))
   return out

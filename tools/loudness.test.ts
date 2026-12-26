@@ -5,18 +5,24 @@ import { HEARD_ON, RECIPES, filesOf } from '../client/cues.ts'
 import { flatten, type Bed } from '../client/music.ts'
 import { LIMITER } from '../client/sound.ts'
 import { NOISE, SPACE, noiseTable, shaper, type Layer, type Recipe } from '../client/synth.ts'
-import { BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, TRIM, bandScale, drawn, fileAudio, rescaled, targetOf, truePeak, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
+import { AIR_SLACK, BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, TRIM, TRIM_MOST, TWICE_AS_LOUD, drawn, fileAudio, phonOf, rescaled, scaleTo, slackOf, targetOf, truePeak, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
 import { live, soundingText } from './qa/sound.ts'
 
 const LEVELS = Object.fromEntries(Object.entries(RECIPES as Record<string, Recipe>).map(([cue, recipe]) => [cue, level(recipe)]))
 
-test('every cue sits on its loudness tier, as the ear sums it', () => {
-  for (const [cue, { lufs }] of Object.entries(LEVELS)) {
+test('every cue is as loud as its tier to a listener, not only on a meter', () => {
+  for (const [cue, { phon }] of Object.entries(LEVELS)) {
     const tier = STANDARD[cue]
     assert.ok(tier, `${cue} has no tier in client/cues.ts`)
     if (tier === 'exempt') continue
-    assert.ok(Math.abs(lufs - targetOf(cue)!) <= SLACK, `${cue} is ${lufs.toFixed(1)} LUFS, its ${tier} tier${TRIM[cue] ? ' and trim' : ''} put it at ${targetOf(cue)}: npm run loudness -- --apply`)
+    assert.ok(Math.abs(phon - targetOf(cue)!) <= slackOf(cue), `${cue} is ${phon.toFixed(1)} phon, its ${tier} tier${TRIM[cue] ? ' and trim' : ''} put it at ${targetOf(cue)}: npm run loudness -- --apply`)
   }
+})
+
+test('the loudest cue is at most twice as loud as one that repeats, and a trim only turns a cue down', () => {
+  assert.ok(TIERS.hero > TIERS.event && TIERS.event > TIERS.signal && TIERS.signal > TIERS.foley && TIERS.foley > TIERS.air)
+  assert.ok(TIERS.hero - TIERS.foley <= TWICE_AS_LOUD, `hero is ${TIERS.hero - TIERS.foley} phon over foley`)
+  for (const [cue, trim] of Object.entries(TRIM)) assert.ok(trim < 0 && trim >= -TRIM_MOST, `${cue} is trimmed by ${trim}`)
 })
 
 test('the bench judges by the gate\'s standard: its tier levels and each cue\'s tier are the gate\'s', () => {
@@ -45,7 +51,7 @@ test('a card in flight is one low, soft whoosh: noise through a lowpass under 40
     assert.equal(l.filter?.type, 'lowpass', cue)
     assert.ok(Math.max(l.filter?.freq ?? Infinity, l.filter?.freqTo ?? 0) <= 400, `${cue} opens its lowpass over 400 Hz`)
     assert.ok(!l.sustain && !l.level, `${cue} holds a level`)
-    assert.ok(LEVELS[cue].lufs <= TIERS.air + SLACK, `${cue} is ${LEVELS[cue].lufs.toFixed(1)} LUFS, over the air tier`)
+    assert.ok(LEVELS[cue].phon <= TIERS.air + AIR_SLACK, `${cue} is ${LEVELS[cue].phon.toFixed(1)} phon, over the air tier`)
   }
 })
 
@@ -81,14 +87,13 @@ test('the level counts a short burst as quieter than a held tone, as the ear doe
   assert.ok(Math.abs(measure(tone(100)).lufs - held - -2) < 0.3, 'a 100 ms burst reads 2 dB under')
 })
 
-test('each bed holds its level, empty and full, at or under the foley tier, with few voices at once', () => {
+test('each bed reaches its level, empty and full, at or under the foley tier, with few voices at once', () => {
   for (const [bed, levels] of Object.entries(BED_LEVELS) as [Bed, number[]][])
     levels.forEach((target, intensity) => {
       const samples = renderBedStereo(bed, intensity, 8)
-      const held = sustained(samples)
-      assert.ok(Math.abs(held - target) <= SLACK, `${bed} at ${intensity} holds ${held.toFixed(1)} LUFS, its level is ${target}`)
-      const { lufs } = measure(samples)
-      assert.ok(lufs <= BED_CEILING, `${bed} at ${intensity} reaches ${lufs.toFixed(1)} LUFS, over the foley cues that play on it`)
+      const phon = phonOf(samples)
+      assert.ok(Math.abs(phon - target) <= SLACK, `${bed} at ${intensity} reaches ${phon.toFixed(1)} phon, its level is ${target}`)
+      assert.ok(phon <= BED_CEILING, `${bed} at ${intensity} reaches ${phon.toFixed(1)} phon, over the foley cues that play on it`)
       if (bed === 'groove') return
       const most = live(flatten(bed, 8, intensity))
       assert.ok(most.voices <= 14, `${bed} at ${intensity} sounds ${soundingText(most)}`)
@@ -272,11 +277,11 @@ test('a cue is put on its tier by its band layers alone: the file layers move an
     { source: { file: '/sounds/poker/poker-drumroll.wav' }, level: 1, sustain: 200, release: 60, gain: 0.1 },
     { source: 'sine', freq: 660, attack: 2, decay: 200, release: 50, gain: 0.02 },
   ]
-  const by = bandScale(cue, -26)!
+  const by = scaleTo(cue, 60, true)!
   const moved: Recipe = [{ ...cue[0], gain: Number((0.1 * by).toPrecision(3)) }, cue[1]]
-  assert.ok(Math.abs(level(moved).lufs + 26) < 0.1, `reads ${level(moved).lufs.toFixed(2)} LUFS`)
-  assert.equal(bandScale([cue[1]], -26), null)
-  assert.equal(bandScale([cue[0], { ...cue[1], gain: 0.9 }], -40), null)
+  assert.ok(Math.abs(level(moved).phon - 60) < 0.1, `reads ${level(moved).phon.toFixed(2)} phon`)
+  assert.equal(scaleTo([cue[1]], 60, true), null)
+  assert.equal(scaleTo([cue[0], { ...cue[1], gain: 0.9 }], 40, true), null)
   const text = '  "a": [{"source": {"file": "/x.wav"}, "gain": 0.5},{"source": "sine", "gain": 0.25}],\n'
   assert.equal(rescaled(text, 'a', 2, true), text.replace('0.5', '1'))
   assert.equal(rescaled(text, 'a', 2), text.replace('0.5', '1').replace('0.25', '0.5'))

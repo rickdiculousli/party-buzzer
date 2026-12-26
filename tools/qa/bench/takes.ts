@@ -271,7 +271,7 @@ export function levels(word: string): { take: Take; rows: Level[] } {
   const rows: Level[] = []
   for (const row of take.sounds) {
     const entry = entryFor(rules, row.name)
-    const target = entry.tier === undefined ? undefined : rules.phonTiers[entry.tier]
+    const target = entry.tier === undefined ? undefined : rules.tiers[entry.tier] + (entry.trim ?? 0)
     if (row.kind !== 'cue' || target === undefined) continue
     const pcm = wavOf(take, row.name)
     const at = (gainDb: number) => phonOf(pcm, gainDb).phon

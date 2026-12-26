@@ -5,7 +5,12 @@ import { encodeWav, load } from '../qa/bench/audio.ts'
 import type { Pcm } from '../qa/bench/dsp.ts'
 import { type Action, cut, open, RATE } from '../qa/bench/engine.ts'
 import { loudness } from '../loudness-model.ts'
-import { PHON, SCORES, type Score } from './scores.ts'
+import { RECIPES } from '../../client/cues.ts'
+import type { Cue } from '../../client/sound.ts'
+import { renderStereo } from '../loudness.ts'
+import { runsOf, spreadOf, type Stem } from '../qa/bench/moment.ts'
+import { loadRules } from '../qa/bench/rules.ts'
+import { kitTarget, SCORES, type Score } from './scores.ts'
 
 type Logged = { at: number; what: string; detail?: { cue: string; offsetMs: number; rateScale: number; gain?: number } }
 type Sound = { atMs: number; name: string; rate: number; gain?: number }
@@ -31,8 +36,7 @@ const levelled = new Map<string, Pcm>()
 function kitSound(name: string, rate: number): Pcm {
   const known = levelled.get(name)
   if (known) return faster(known, rate)
-  const target = Object.entries(PHON).filter(([key]) => name.startsWith(key)).sort((a, b) => b[0].length - a[0].length)[0]?.[1]
-  if (!target) throw new Error(`no level for ${name}`)
+  const target = kitTarget(name)
   const raw = load(join(work, 'kits', `${name}.flac`))
   let gain = 0.1
   for (let i = 0; i < 6; i++) gain *= 10 ** ((target - phonOf(scaled(raw, gain))) / 20)
@@ -47,6 +51,24 @@ const lay = (onto: Pcm, sound: Pcm, atMs: number) => {
     onto.left[from + i] += sound.left[i]
     onto.right[from + i] += sound.right[i]
   }
+}
+
+const gameSounds = new Map<string, Pcm>()
+function gameSound(cue: string): Pcm {
+  if (!gameSounds.has(cue)) gameSounds.set(cue, { rate: RATE, ...renderStereo(RECIPES[cue as Cue]) })
+  return gameSounds.get(cue)!
+}
+
+const rules = loadRules().momentRules!
+let broken = 0
+function judgeCut(label: string, sounds: Sound[], fromKit: Set<Sound>): void {
+  const stems = sounds.map((s): Stem => ({ sound: s.name, atMs: s.atMs, leadMs: 0, gain: s.gain ?? 1, pcm: scaled(fromKit.has(s) ? kitSound(s.name, s.rate) : faster(gameSound(s.name), s.rate), s.gain ?? 1) }))
+  const spread = spreadOf(rules, stems)
+  if (!spread) return
+  const runs = runsOf(rules, stems).filter((r) => r.overPhon > rules.run.over.pass)
+  const bad = spread.apartPhon > rules.spread.pass || runs.length > 0
+  if (bad) broken++
+  console.log(`${bad ? '✗' : ' '} ${label}: ${sounds.map((s, i) => `${s.name} ${phonOf(stems[i].pcm).toFixed(0)}`).join(', ')}; loudest ${spread.loudest} ${spread.loudestPhon}, quietest ${spread.quietest} ${spread.quietestPhon}, ${spread.apartPhon} apart (most ${rules.spread.pass})${runs.map((r) => `; ${r.count} ${r.sound} together are ${r.overPhon} over one`).join('')}`)
 }
 
 const session = await open()
@@ -70,7 +92,7 @@ for (const name of wanted.length ? wanted : Object.keys(SCORES)) {
       const i = nth[c.name] = (nth[c.name] ?? -1) + 1
       const to = swap === null ? null : Array.isArray(swap) ? swap[Math.min(i, swap.length - 1)] : swap
       if (to === '=') kept.push(c)
-      else if (to) added.push({ atMs: c.atMs + (score.shift?.[to] ?? 0), name: to, rate: score.rates?.[to]?.[i] ?? (score.keepRate ? c.rate : 1), gain: score.gains?.[to] ?? 1 })
+      else if (to) added.push({ atMs: c.atMs + (score.shift?.[to] ?? 0), name: to, rate: score.rates?.[to]?.[i] ?? (score.keepRate ? c.rate : 1), gain: [score.gains?.[to] ?? 1].flat()[i] ?? [score.gains?.[to] ?? 1].flat().at(-1) })
     }
   }
   const film = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', join(dir, 'silent.mp4')], { encoding: 'utf8' })
@@ -104,6 +126,7 @@ for (const name of wanted.length ? wanted : Object.keys(SCORES)) {
   }
   const near = [...added, ...kept].sort((a, b) => a.atMs - b.atMs).filter((s) => score.cuts.some(([a, b]) => s.atMs >= a && s.atMs < b))
   writeFileSync(join(work, 'samples', `${name}.txt`), near.map((s) => `${Math.round(s.atMs)} ${s.name}`).join('\n') + '\n')
+  score.cuts.forEach(([a, b], i) => judgeCut(`${name} ${i + 1}`, near.filter((s) => s.atMs >= a && s.atMs < b), new Set(added)))
   const parts = join(work, 'samples', 'parts')
   mkdirSync(parts, { recursive: true })
   const placed = score.cuts.flatMap(([from, to], i) => {
@@ -119,3 +142,7 @@ for (const name of wanted.length ? wanted : Object.keys(SCORES)) {
   writeFileSync(join(work, 'samples', `${name}.json`), JSON.stringify({ about: score.about, actions: placed }, null, 1))
 }
 await session.close()
+if (broken) {
+  console.log(`${broken} cuts break a loudness rule: move a sound's tier in KIT_TIERS or its gain in SCORES`)
+  process.exitCode = 1
+}

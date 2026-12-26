@@ -17,7 +17,7 @@ export type Rule = {
   warn?: Range
   in?: string[]
   warnIn?: string[]
-  relativeTo?: 'tier' | 'phonTier' | 'bed'
+  relativeTo?: 'tier' | 'bed'
   on?: 'board' | 'phone'
   when?: { metric: string; atLeast?: number; atMost?: number }
   band?: boolean
@@ -41,7 +41,6 @@ export type Family = {
   pairs?: Pair[]
   alike?: [string, string][]
   rough?: string[]
-  steps?: boolean
 }
 
 export type FamilyRules = {
@@ -55,13 +54,11 @@ export type FamilyRules = {
   register: { maxOct: number; weight: number }
   rough: { atLeast: number; warnAtLeast: number; apart: number; weight: number }
   distinct: { warnAt: number; failAt: number; weight: number }
-  tierStep: { metric: string; pass: Range; warn: Range; weight: number }
 }
 
 export type Rules = {
   about?: string
   tiers: Record<string, number>
-  phonTiers: Record<string, number>
   phoneGainDb: number
   credit: { pass: number; warn: number; fail: number }
   take: { sounds: number; families: number }
@@ -127,7 +124,7 @@ const fill = (template: string, value: string, target: string) => template.repla
 
 const WORSE: Status[] = ['skip', 'pass', 'warn', 'fail']
 
-export type Bases = { tier: number | null; phonTier: number | null; bed?: number | null }
+export type Bases = { tier: number | null; bed?: number | null }
 
 export function check(rule: Rule, metrics: unknown, bases: Bases): Result {
   const own = verdictOf(rule, metrics, bases)
@@ -205,7 +202,7 @@ export function rulesFor(rules: Rules, entry: Entry, role: string | null): Rule[
 export function judge(rules: Rules, entry: Entry, metrics: Metrics): Verdict {
   const role = entry.role && rules.roles[entry.role] ? entry.role : null
   const tier = entry.tier !== undefined && entry.tier in rules.tiers ? entry.tier : null
-  const bases: Bases = { tier: tier === null ? null : rules.tiers[tier] + (entry.trim ?? 0), phonTier: tier === null ? null : rules.phonTiers?.[tier] ?? null, bed: entry.level ?? null }
+  const bases: Bases = { tier: tier === null ? null : rules.tiers[tier] + (entry.trim ?? 0), bed: entry.level ?? null }
   const read = judged(rules, metrics, entry)
   const results = rulesFor(rules, entry, role).map((rule) => check(rule, read, bases))
   return { role, tier: entry.tier ?? null, score: scoreOf(results, rules.credit), results }
@@ -386,7 +383,7 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
       quote('a mirrored pair keeps the rhythm and turns the interval over')
       const body = (m: Metrics) => Math.max(0, m.anatomy.bodyEndMs - m.anatomy.onsetMs)
       const length = round(body(resp) / Math.max(1, body(call)), 2)
-      const over = (name: string) => all[name].loudness.phon - (rules.phonTiers[entryFor(rules, name).tier ?? ''] ?? 0)
+      const over = (name: string) => all[name].loudness.phon - (rules.tiers[entryFor(rules, name).tier ?? ''] ?? 0) - (entryFor(rules, name).trim ?? 0)
       const level = round(over(p.response) - over(p.call), 1)
       const ok = inside(length, fr.twin.length) && Math.abs(level) <= fr.twin.levelPhon
       add(`twin ${tag}`, ok ? 'pass' : 'warn', length, `${describe(fr.twin.length, 'x')} as long, within ${fr.twin.levelPhon} phon`, fr.twin.weight,
@@ -479,20 +476,6 @@ export function judgeFamily(rules: Rules, family: Family, all: Record<string, Me
     add(`distinct ${a}|${b}`, sim >= fr.distinct.failAt ? 'fail' : 'warn', sim, `under ${fr.distinct.warnAt}`, fr.distinct.weight, `${a} and ${b} are ${Math.round(sim * 100)}% alike in spectrum over time; two cues that mean different things must not be confusable`)
   }
   if (members.length > 1 && !clashes) add('distinct', 'pass', null, `under ${fr.distinct.warnAt}`, fr.distinct.weight, `no two of its ${members.length} cues are confusable`)
-
-  const order = Object.entries(rules.tiers).sort((a, b) => b[1] - a[1]).map(([tier]) => tier)
-  const levels = order.map((tier) => {
-    const vs = members.filter((name) => entryFor(rules, name).tier === tier).map((name) => [lookup(all[name], fr.tierStep.metric), entryFor(rules, name).trim ?? 0] as const)
-      .flatMap(([v, trim]) => (typeof v === 'number' ? [v - trim] : []))
-    return { tier, level: vs.length ? percentile(vs, 0.5) : null }
-  }).filter((t): t is { tier: string; level: number } => t.level !== null)
-  for (let i = 1; family.steps !== false && i < levels.length; i++) {
-    const tiersApart = order.indexOf(levels[i].tier) - order.indexOf(levels[i - 1].tier)
-    const step = round((levels[i - 1].level - levels[i].level) / tiersApart, 1)
-    const status: Status = inside(step, fr.tierStep.pass) ? 'pass' : inside(step, fr.tierStep.warn) ? 'warn' : 'fail'
-    add(`step ${levels[i - 1].tier}>${levels[i].tier}`, status, step, describe(fr.tierStep.pass, 'dB'), fr.tierStep.weight,
-      `${levels[i - 1].tier} sits ${step} dB over ${levels[i].tier}${tiersApart > 1 ? ' per tier' : ''} (${fr.tierStep.metric}); a tier step wants ${describe(fr.tierStep.pass, 'dB')}`)
-  }
   return { id: family.id, score: scoreOf(results, rules.credit), results }
 }
 

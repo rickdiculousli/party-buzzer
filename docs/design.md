@@ -918,28 +918,21 @@ the penalty's growl is its file's own distortion. A struck note has an FM strike
 ratio 4, index 1.1, gone in 55 ms; bells at ratio 3.5, index 0.8, gone in 150
 to 170 ms.
 
-Loudness is a tier, not a taste: hero for the three moments a question turns on
-and the winner, event for a result, signal for information, foley for anything
-that repeats, air for cards in flight. A cue that fires on every question is
-plainer and quieter than one that fires once a night. A tier is a level as a
-listener hears it, not as a meter's window reads it: the ear sums about a
-tenth of a second, so a tick needs more level than a chord to sound as loud,
-and every cue of a tier is set to sound about as loud as the others: the aim
-is a band, not a point, and a slight difference is not a fault. A broad noise
-sounds louder than its energy and a bare tone quieter, so the few cues a
-loudness model hears far from their tier carry a trim part of the way back
-(the chip sweep, push and chips, the phone's wrong answer and Sketch's right
-one down; the blinds' strikes and the phone's "you are up" up). The tiers step
-5 dB from hero down to foley. The top is as high as a hero's peak allows under
-the limiter, and foley is as low as a cue can go over the music and still be
-heard. Air sits apart, 11 dB under foley, where the card cues were tuned by
-ear. The buzz-in slam sits at the top of the hero tier.
+Loudness is a tier, not a taste: hero for the buzz-in and the winner, event for
+a result, signal for information, foley for anything that repeats, air for
+cards in flight. A tier is a level as a listener hears it (phon, where 10 more
+is twice as loud), not as a signal meter reads it. Hero is 74, event 71, signal
+68, foley 64: the loudest cue is at most twice as loud as one that repeats, and
+in any one moment the payoff stays closer than that to the steps that lead to
+it. A few clicks are too short to reach their tier under the limiter and carry
+a trim down. Air sits apart at 49, where the card cues were tuned by ear. Tests
+hold all of this, for each cue and for each named moment.
 
 | Cue | Plays when | Tier |
 |---|---|---|
 | `leader` | A player buzzes in first, or the scores beat calls a new leader or a new tie at the top: a crack, a kick with a sub under it, and a brass stab on a clean suspended chord, trumpets on F and C over horns and a tuba on G | hero |
-| `award` | A right answer is scored: a thud onto a low C with a tick of air, then a glockenspiel rising G to C with a vibraphone blooming under it, over a low C | hero |
-| `penalty` | A wrong answer is scored: the same thud onto a low A, then distorted trombones stepping down E to A, each note buzzing against a trombone a semitone above it, a quiet C over the A | hero |
+| `award` | A right answer is scored: a thud onto a low C with a tick of air, then a glockenspiel rising G to C with a vibraphone blooming under it, over a low C | event |
+| `penalty` | A wrong answer is scored: the same thud onto a low A, then distorted trombones stepping down E to A, each note buzzing against a trombone a semitone above it, a quiet C over the A | event |
 | `fanfare` | The winner is named: a brass call up the C chord to C on top, the last chord hit and ringing down into its hall over a timpani note, a cymbal and a wash of air | hero |
 | `podium` | A finale step (3rd, then 2nd): two pickup notes on C, then a kick and a brass stab with F on top that falls from its strike | event |
 | `time-up` | A countdown reaches zero: two marimba bars, C then A, over two low thumps falling E to A | event |
@@ -1049,7 +1042,7 @@ head, the shaker and a busier melody, then the whole pattern with its pushes,
 ghost notes, fills and click, changing only at a bar line. `tension` is a
 countdown: a pulse at 120 BPM with a clock tic on the backbeat, three seconds
 on A and a fourth walking F, F, G, G back to it, and
-its intensity is time running out: the pulse swells and its filter opens the
+its intensity is time running out: the pulse's filter opens the
 whole way down, an octave joins the off-beats from a quarter in, the tic
 doubles, and a riser climbs the A minor pentatonic over the last tenth. The
 pulse sits on the A below middle C, not an octave lower, because a television
@@ -1060,10 +1053,8 @@ alternates sides, and the bass and beat head are centred, the bass lightly
 driven. In the countdown the pulse is centred and its octave, the tics and the
 riser move either side of it. The chords, melody, shaker, click, pulse and tics
 share the cues' small room, and the ting and the riser have the hall. Music is
-levelled by what it holds, not by its loudest hit (the median of its 400ms
-windows): the full groove holds about -35 LUFS, under the foley tier so
-it sits under speech, and a countdown climbs from about -38 to -34, most of it
-in its last quarter. A bed's
+levelled by its loudest moment as heard: the groove reaches 61 to 63.5 phon and
+a countdown climbs from about 57 to 63, mostly by getting brighter. A bed's
 loudest moment stays at or under the foley tier, so a tick, a stamp or a join
 over it is heard, and the riser is a quiet wash, because the last three ticks
 play through it. A hero or event cue ducks it for its

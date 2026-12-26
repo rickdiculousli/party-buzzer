@@ -9,10 +9,14 @@ import { impulse, noiseTable, schedule, shape, shaper, GAIN_FLOOR, NOISE, SENDS,
 import { mulberry32 } from '../shared/random.ts'
 import { load } from './qa/bench/audio.ts'
 import type { Pcm } from './qa/bench/dsp.ts'
+import { loudness } from './loudness-model.ts'
 
-export const TIERS = { hero: -16, event: -21, signal: -26, foley: -31, air: -42 } as const
+export const TIERS = { hero: 74, event: 71, signal: 68, foley: 64, air: 49 } as const
 export { STANDARD }
-export const SLACK = 0.75
+export const SLACK = 1
+export const AIR_SLACK = 3
+export const TWICE_AS_LOUD = 10
+export const TRIM_MOST = 7
 export const TRIM: Record<string, number> = Object.fromEntries(
   Object.entries((JSON.parse(readFileSync(new URL('./qa/bench/rules.json', import.meta.url), 'utf8')) as { sounds: Record<string, { trim?: number }> }).sounds).flatMap(([cue, e]) => (e.trim ? [[cue, e.trim]] : [])),
 )
@@ -20,7 +24,8 @@ export function targetOf(cue: string): number | null {
   const tier = STANDARD[cue]
   return tier && tier !== 'exempt' ? TIERS[tier] + (TRIM[cue] ?? 0) : null
 }
-export const BED_LEVELS: Record<Bed, [empty: number, full: number]> = { groove: [-39.5, -35], tension: [-38, -34] }
+export const slackOf = (cue: string) => (STANDARD[cue] === 'air' ? AIR_SLACK : SLACK)
+export const BED_LEVELS: Record<Bed, [empty: number, full: number]> = { groove: [61, 63.5], tension: [57.5, 63] }
 export const BED_CEILING = TIERS.foley
 
 export const RATE = 48_000
@@ -324,21 +329,26 @@ export function sustained(samples: Float32Array | Stereo, seconds = 0.4): number
 export const DRAWS = 24
 export const drawn = (recipe: Recipe) => recipe.some((l) => l.source === 'noise' && l.head === undefined)
 
-export function level(recipe: Recipe): { lufs: number; peak: number } {
-  const takes = (drawn(recipe) ? Array.from({ length: DRAWS }, (_, i) => i + 1) : [1]).map((seed) => measure(renderStereo(recipe, seed)))
-  const lufs = takes.map((t) => t.lufs).sort((a, b) => a - b)[takes.length >> 1]
-  return { lufs, peak: Math.max(...takes.map((t) => t.peak)) }
+export const phonOf = ({ left, right }: Stereo): number => loudness(left, right, RATE).phon
+
+export function level(recipe: Recipe): { phon: number; peak: number } {
+  const takes = (drawn(recipe) ? Array.from({ length: DRAWS }, (_, i) => i + 1) : [1]).map((seed) => renderStereo(recipe, seed))
+  const phon = takes.map(phonOf).sort((a, b) => a - b)[takes.length >> 1]
+  return { phon, peak: Math.max(...takes.map((t) => measure(t).peak)) }
 }
 
 const played = (l: Recipe[number]) => typeof l.source === 'object'
 
-export function bandScale(recipe: Recipe, target: number): number | null {
-  const scaled = (by: number): Recipe => recipe.map((l) => (played(l) ? { ...l, gain: Number(((l.gain ?? 1) * by).toPrecision(3)) } : l))
+const louder = (recipe: Recipe, by: number, bandOnly: boolean): Recipe =>
+  recipe.map((l) => (bandOnly && !played(l) ? l : { ...l, gain: Number(((l.gain ?? 1) * by).toPrecision(3)) }))
+
+export function scaleTo(recipe: Recipe, target: number, bandOnly = false): number | null {
+  const at = (by: number) => level(louder(recipe, by, bandOnly)).phon
   let lo = 0.02, hi = 50
-  if (!recipe.some(played) || level(scaled(lo)).lufs > target || level(scaled(hi)).lufs < target) return null
-  for (let i = 0; i < 22; i++) {
+  if ((bandOnly && !recipe.some(played)) || at(lo) > target || at(hi) < target) return null
+  for (let i = 0; i < 14; i++) {
     const mid = Math.sqrt(lo * hi)
-    if (level(scaled(mid)).lufs < target) lo = mid
+    if (at(mid) < target) lo = mid
     else hi = mid
   }
   return Math.sqrt(lo * hi)
@@ -351,7 +361,7 @@ function rewritten(source: string, cue: string, edit: (recipe: Recipe) => Recipe
 }
 
 export const rescaled = (source: string, cue: string, scale: number, bandOnly = false) =>
-  rewritten(source, cue, (recipe) => recipe.map((l) => (bandOnly && !played(l) ? l : { ...l, gain: Number(((l.gain ?? 1) * scale).toPrecision(3)) })))
+  rewritten(source, cue, (recipe) => louder(recipe, scale, bandOnly))
 
 export const INTEGRATION = 0.1
 
@@ -408,16 +418,16 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
   let source = readFileSync(CUES, 'utf8')
   let off = 0
   for (const [cue, recipe] of Object.entries(RECIPES as Record<string, Recipe>)) {
-    const { lufs, peak } = level(recipe)
+    const { phon, peak } = level(recipe)
     const tier = STANDARD[cue]
     const target = targetOf(cue)
-    const delta = target === null ? 0 : target - lufs
-    const bad = !tier || Math.abs(delta) > SLACK
+    const delta = target === null ? 0 : target - phon
+    const bad = !tier || Math.abs(delta) > slackOf(cue)
     if (bad) off++
-    console.log(`${bad ? '✗' : ' '} ${cue.padEnd(16)} ${(tier ?? 'no tier').padEnd(7)} ${lufs.toFixed(1).padStart(6)} LUFS  ${target === null ? '' : `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} dB`.padEnd(9)} peak ${peak.toFixed(1)} dBTP`)
-    if (!apply || target === null || !(bad || (band && named.includes(cue)))) continue
-    const scale = band ? bandScale(recipe, target) : 10 ** (delta / 20)
-    if (scale === null) { console.log(`  cannot put ${cue} on its tier by its band layers alone${recipe.some(played) ? '' : ': it has none'}`); continue }
+    console.log(`${bad ? '✗' : ' '} ${cue.padEnd(16)} ${(tier ?? 'no tier').padEnd(7)} ${phon.toFixed(1).padStart(6)} phon  ${target === null ? '' : `${delta >= 0 ? '+' : ''}${delta.toFixed(1)}`.padEnd(6)} peak ${peak.toFixed(1)} dBTP`)
+    if (!apply || target === null || !(bad || named.includes(cue))) continue
+    const scale = scaleTo(recipe, target, band)
+    if (scale === null) { console.log(`  cannot put ${cue} on its tier${band ? ' by its band layers alone' : ''}`); continue }
     const next = rescaled(source, cue, scale, band)
     if (next === null) { console.log(`  cannot rescale ${cue}: not a one-line recipe`); continue }
     if (band) console.log(`  ${cue}: band layers times ${scale.toPrecision(3)}, the other layers kept`)
@@ -425,12 +435,11 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
   }
   for (const [bed, levels] of Object.entries(BED_LEVELS) as [Bed, number[]][]) levels.forEach((target, intensity) => {
     const samples = renderBedStereo(bed, intensity)
-    const { lufs, peak } = measure(samples)
-    const held = sustained(samples)
-    const delta = target - held
-    const bad = Math.abs(delta) > SLACK || lufs > BED_CEILING
+    const phon = phonOf(samples), { peak } = measure(samples)
+    const delta = target - phon
+    const bad = Math.abs(delta) > SLACK || phon > BED_CEILING
     if (bad) off++
-    console.log(`${bad ? '✗' : ' '} ${`bed:${bed}@${intensity}`.padEnd(16)} ${'bed'.padEnd(7)} ${held.toFixed(1).padStart(6)} LUFS  ${`${delta >= 0 ? '+' : ''}${delta.toFixed(1)} dB`.padEnd(9)} peak ${peak.toFixed(1)} dBTP, sustained (median 400ms); loudest moment ${lufs.toFixed(1)}`)
+    console.log(`${bad ? '✗' : ' '} ${`bed:${bed}@${intensity}`.padEnd(16)} ${'bed'.padEnd(7)} ${phon.toFixed(1).padStart(6)} phon  ${`${delta >= 0 ? '+' : ''}${delta.toFixed(1)}`.padEnd(6)} peak ${peak.toFixed(1)} dBTP, at its loudest`)
   })
   if (apply) writeFileSync(CUES, source)
   else if (off) { console.log(`${off} off the standard`); process.exitCode = 1 }

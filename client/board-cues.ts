@@ -47,7 +47,7 @@ export type ScheduledCue = { cue: Cue } & PlayOpts
 
 const RUN_GAIN = { flap: 0.33, 'score-tick': 0.62, join: 0.74 }
 
-export const runGain = (cue: keyof typeof RUN_GAIN, count: number): number => (count > 2 ? RUN_GAIN[cue] : count === 2 ? Math.sqrt(RUN_GAIN[cue]) : 1)
+export const runGain = (cue: keyof typeof RUN_GAIN, count: number): number => (count > 2 ? RUN_GAIN[cue] : count === 2 ? RUN_GAIN[cue] ** 0.4 : 1)
 
 export function choiceRevealCues(wrongCount: number, winnerCount: number): ScheduledCue[] {
   const t = choiceTimes(wrongCount, winnerCount)

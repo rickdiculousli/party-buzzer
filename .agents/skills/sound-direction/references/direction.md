@@ -20,6 +20,9 @@ texture and detail**.
 - **One lead per beat**: at any instant a player should be able to identify the
   primary sound. Everything else sits at least 10 phon below it (half as loud),
   or waits for another beat.
+- **Steps and payoff stay close**: from one beat to the next, the loudest is at
+  most 8 phon over the quietest (`spread`; ten is twice as loud). A payoff wins
+  by its timing, pitch and length, not by level.
 - **Contrast before gain**: if a hit feels weak, lower what precedes it (see
   `build-ups.md` for the gap) before raising the hit.
 - **Loudness matches priority**: rank the moment's cues by what the player

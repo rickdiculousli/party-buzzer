@@ -16,12 +16,14 @@ export type MomentRules = {
   peak: { phon: Range }
   held: { withinPhon: number }
   run: { gapMs: number; over: Range }
+  spread: Range
 }
 
 export type Stem = { sound: string; atMs: number; pcm: Pcm; leadMs: number; gain?: number; bed?: true }
 type Curve = { phon: Float64Array; from: number }
 export type Swell = { sound: string; atMs: number; ms: number; phon: number; payoffPhon: number; underPhon: number }
 export type Run = { sound: string; atMs: number; count: number; onePhon: number; phon: number; overPhon: number }
+export type Spread = { loudest: string; loudestPhon: number; quietest: string; quietestPhon: number; quietestAtMs: number; apartPhon: number }
 export type Moment = {
   peakPhon: number; peakAtMs: number; heldMs: number; acum: number
   crowdMs: number; most: number; mostAtMs: number; mostWho: string[]
@@ -30,6 +32,7 @@ export type Moment = {
   swells: Swell[]
   buried: string[]
   runs: Run[]
+  spread: Spread | null
   rows: { atMs: number; phon: number; front: string[] }[]
 }
 
@@ -46,27 +49,53 @@ function curveOf(p: Pcm, startMs: number, stepMs: number): Curve & { acum: Float
   return { phon, acum, from }
 }
 
-export function runsOf(rules: MomentRules, stems: Stem[]): Run[] {
+type Laid = { stems: Stem[]; pcm: Pcm }
+
+function mixed(stems: Stem[]): Pcm {
+  const rate = stems[0].pcm.rate, from = Math.min(...stems.map((s) => s.atMs - s.leadMs))
+  const place = (s: Stem) => Math.round(((s.atMs - s.leadMs - from) / 1000) * rate)
+  const n = Math.max(...stems.map((s) => place(s) + s.pcm.left.length))
+  const left = new Float32Array(n), right = new Float32Array(n)
+  for (const s of stems) for (let i = 0, o = place(s); i < s.pcm.left.length; i++) { left[o + i] += s.pcm.left[i]; right[o + i] += s.pcm.right[i] }
+  return { rate, left, right }
+}
+
+const nameOf = (s: Stem) => s.sound.replace(/@.*/, '')
+const phonOfPcm = (p: Pcm) => loudness(p.left, p.right, p.rate).phon
+
+function groupsOf(stems: Stem[], apart: (a: Stem, b: Stem) => boolean): Laid[] {
+  const groups: Stem[][] = []
+  for (const s of [...stems].sort((a, b) => a.atMs - b.atMs)) {
+    const last = groups.at(-1)
+    if (last && !apart(last.at(-1)!, s)) last.push(s)
+    else groups.push([s])
+  }
+  return groups.map((g) => ({ stems: g, pcm: mixed(g) }))
+}
+
+function repeats(rules: MomentRules, stems: Stem[]): Laid[] {
   const kinds = new Map<string, Stem[]>()
-  for (const s of stems) if (!s.bed) kinds.set(s.sound.replace(/@.*/, ''), [...(kinds.get(s.sound.replace(/@.*/, '')) ?? []), s])
-  return [...kinds].flatMap(([sound, all]) => {
-    const groups: Stem[][] = []
-    for (const s of [...all].sort((a, b) => a.atMs - b.atMs)) {
-      const run = groups.at(-1)
-      if (run && s.atMs - run.at(-1)!.atMs <= rules.run.gapMs) run.push(s)
-      else groups.push([s])
-    }
-    return groups.filter((g) => g.length > 1).map((g): Run => {
-      const rate = g[0].pcm.rate, from = Math.min(...g.map((s) => s.atMs - s.leadMs))
-      const place = (s: Stem) => Math.round(((s.atMs - s.leadMs - from) / 1000) * rate)
-      const n = Math.max(...g.map((s) => place(s) + s.pcm.left.length))
-      const left = new Float32Array(n), right = new Float32Array(n)
-      for (const s of g) for (let i = 0, o = place(s); i < s.pcm.left.length; i++) { left[o + i] += s.pcm.left[i]; right[o + i] += s.pcm.right[i] }
-      const one = Math.max(...g.map((s) => loudness(s.pcm.left.map((v) => v / (s.gain ?? 1)), s.pcm.right.map((v) => v / (s.gain ?? 1)), rate).phon))
-      const phon = loudness(left, right, rate).phon
-      return { sound, atMs: Math.round(g[0].atMs), count: g.length, onePhon: round(one, 1), phon: round(phon, 1), overPhon: round(phon - one, 1) }
-    })
+  for (const s of stems) if (!s.bed) kinds.set(nameOf(s), [...(kinds.get(nameOf(s)) ?? []), s])
+  return [...kinds.values()].flatMap((all) => groupsOf(all, (a, b) => b.atMs - a.atMs > rules.run.gapMs))
+}
+
+export function runsOf(rules: MomentRules, stems: Stem[]): Run[] {
+  return repeats(rules, stems).filter((g) => g.stems.length > 1).map(({ stems: g, pcm }): Run => {
+    const one = Math.max(...g.map((s) => phonOfPcm({ rate: s.pcm.rate, left: s.pcm.left.map((v) => v / (s.gain ?? 1)), right: s.pcm.right.map((v) => v / (s.gain ?? 1)) })))
+    const phon = phonOfPcm(pcm)
+    return { sound: nameOf(g[0]), atMs: Math.round(g[0].atMs), count: g.length, onePhon: round(one, 1), phon: round(phon, 1), overPhon: round(phon - one, 1) }
   })
+}
+
+export const TOGETHER_MS = 100
+
+export function spreadOf(rules: MomentRules, stems: Stem[]): Spread | null {
+  const alone = repeats(rules, stems).map((g) => ({ who: nameOf(g.stems[0]), atMs: g.stems[0].atMs, phon: phonOfPcm(g.pcm) }))
+  if (!alone.length) return null
+  const beats = groupsOf(stems.filter((s) => !s.bed), (a, b) => b.atMs - a.atMs > TOGETHER_MS)
+    .map((g) => ({ who: [...new Set(g.stems.map(nameOf))].join(' with '), atMs: g.stems[0].atMs, phon: phonOfPcm(g.pcm) }))
+  const loud = [...alone, ...beats].reduce((a, b) => (b.phon > a.phon ? b : a)), quiet = alone.reduce((a, b) => (b.phon < a.phon ? b : a))
+  return { loudest: loud.who, loudestPhon: round(loud.phon, 1), quietest: quiet.who, quietestPhon: round(quiet.phon, 1), quietestAtMs: Math.round(quiet.atMs), apartPhon: round(loud.phon - quiet.phon, 1) }
 }
 
 const at = (c: Curve, i: number) => c.phon[i - c.from] ?? 0
@@ -132,6 +161,7 @@ export function readMoment(rules: MomentRules, stems: Stem[], whole: Pcm, wholeA
     onsets, onsetsAtMs, smears, swells,
     buried: stems.filter((s) => !front.has(s)).map((s) => `${s.sound}@${Math.round(s.atMs)}`),
     runs: runsOf(rules, stems),
+    spread: spreadOf(rules, stems),
     rows,
   }
 }
@@ -150,6 +180,7 @@ export function judgeMoment(rules: MomentRules, m: Moment): Result[] {
       s.underPhon > 0 ? `builds for ${s.ms} ms to ${s.phon} phon, ${s.underPhon} under what it leads to (${s.payoffPhon}); wants ${rules.swell.under.pass} or more, half as loud`
         : `builds for ${s.ms} ms to ${s.phon} phon and nothing louder follows within ${rules.swell.payoffMs} ms: its payoff came before it peaked, or never comes`)),
     ...m.runs.map((r) => say(`run ${r.sound}`, least(r.overPhon, rules.run.over), r.overPhon, `${rules.run.over.pass} phon over one`, `${r.count} together from ${r.atMs} ms are ${r.phon} phon, ${r.overPhon} over one of them (${r.onePhon}); wants ${rules.run.over.pass} or less, so a run is as loud as one sound`)),
+    ...(m.spread ? [say('spread', least(m.spread.apartPhon, rules.spread), m.spread.apartPhon, `${rules.spread.pass} phon`, `its loudest beat, ${m.spread.loudest} (${m.spread.loudestPhon} phon), is ${m.spread.apartPhon} over its quietest, ${m.spread.quietest} at ${m.spread.quietestAtMs} ms (${m.spread.quietestPhon}); wants ${rules.spread.pass} or less; ten is twice as loud`)] : []),
     say('buried', m.buried.length ? 'warn' : 'pass', m.buried.length, '0', m.buried.length ? `never in front, so cut it, move it or give it a band of its own: ${m.buried.join(', ')}` : 'every sound is in front at some point'),
   ]
 }

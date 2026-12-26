@@ -18,8 +18,13 @@ a review, add it here, dated, with the reason he gave.
   was tuned by ear. (2026-10-01)
 - **No "your turn" sound on the phone.** It was annoying. The shot clock's last
   ticks stay. (2026-10-01)
-- **Loudness follows the tiers in `tools/loudness.ts`**, set for the board;
-  the phone plays everything 6dB down. (2026-10-01)
+- **Loudness follows the tiers in `tools/loudness.ts`**, set for the board as a
+  listener hears it (phon); the phone plays everything 6dB down. (2026-10-01)
+- **A payoff is not multiples louder than the steps before it.** He heard the
+  right-answer ding as "multiples of times louder" than the wrong choices
+  fading out. `npm test` holds every cue to its tier and every named moment to
+  `spread` in `rules.json`. No sound is exempt because it was there first.
+  (2026-12-25)
 - **Levels aim for a band, not a point.** Not all sounds normalize together:
   a card's whoosh is expected to be quieter than the rest. Slight differences
   between cues are not a problem; fix the ones a listener would notice.

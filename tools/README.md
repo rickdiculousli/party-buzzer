@@ -291,9 +291,8 @@ K-weights it as BS.1770 does and reports its level as the ear sums it: the
 K-weighted power through a leaky integrator with a 100ms time constant, at its
 highest, in LUFS. A sound level meter's "fast" reading works the same way.
 A held sound reads its LUFS; a 100ms sound reads 2dB under what it would held,
-and a 20ms tick about 7.5dB under, which is roughly what a listener loses, so
-two cues on one tier sound as loud as each other whether one is a tick and
-the other a chord. The loudest 100ms window flatters a hit over a sound that
+and a 20ms tick about 7.5dB under, which is roughly what a listener loses;
+that figure is what `measure` returns. The tiers are not set by it. The loudest 100ms window flatters a hit over a sound that
 rings: two cues level by it can sit 2dB apart to a listener, the hit the
 quieter. The measure knows no spectral summation and
 no masking. The bench reports the same figure as `loudness.perceived`.
@@ -319,27 +318,23 @@ sits, and a room's return counts where it lands inside the integrator's
 peak is the larger channel's, which is what the linked limiter follows: a
 hard pan peaks 3dB higher than the same layer centred. A cue's tier is in
 `STANDARD` in `client/cues.ts`, where the mixer reads it too; the tier levels
-and each bed's level, empty and full, are here (`TIERS`, `BED_LEVELS`). Tiers
-step 5dB from hero at -16 to foley at -31, with air at -42, where the card
-cues sat when they were tuned by ear: the top is set by
-headroom (a hero's peak stays under the limiter) and the bottom by the
-room, where a cue under the music's level is lost, so the ladder is as wide
-as those two allow. A cue sits within `SLACK` (0.75dB) of its tier, so two
-cues of one tier are at most 1.5dB apart. `TRIM` moves a few cues off their
-tier on purpose, read from each cue's `trim` in `tools/qa/bench/rules.json`,
-which is the only place the number is written: the bench's loudness model (`loudness.phon`) hears a broad
-noise well over its energy and a bare tone under it, and a cue it reads 7
-phon or more from its tier's median is moved about six tenths of the way.
-The rest of the way is left, because the model describes a quiet room and
-slight differences are not faults. Music
-is levelled by what it holds: a bed's level is the median of its 400ms
-windows over 16 bars at intensity 0 and 1 (the groove from its loops, as the
-game plays them, `renderGroove`), because the loudest moment of a bed
-is one downbeat and reads 3dB over the music; that loudest moment only
-has to stay at or under the foley tier (`BED_CEILING`). The peak column is what
-the master limiter would see: the test beside this file keeps every cue a
-quarter decibel under its threshold, and the bench's `peak` rule reads the
-browser's render of each cue. A cue with a noise layer
+and each bed's level, empty and full, are here (`TIERS`, `BED_LEVELS`), in
+phon: loudness as a listener hears it (`tools/loudness-model.ts`), where 10
+more is twice as loud. A signal meter can't set them, because a ringing chord
+and a click with the same reading differ by 25 phon. Hero is 74, event 71,
+signal 68, foley 64, and air 49, where the card cues sat when they were tuned
+by ear. Hero to foley may never exceed `TWICE_AS_LOUD` (10), and a cue sits
+within `SLACK` (1) of its tier, an air cue within `AIR_SLACK` (3). `TRIM`
+turns down a click too short to reach its tier under the limiter, by at most
+`TRIM_MOST` (7) and never up, read from each cue's `trim` in
+`tools/qa/bench/rules.json`, which is the only place the number is written.
+`npm run loudness -- --apply` rescales every cue that is off; name a cue to
+rescale it inside the slack too. A bed's level is its loudest moment over 16
+bars at intensity 0 and 1 (the groove from its loops, as the game plays them,
+`renderGroove`), and it stays at or under the foley tier (`BED_CEILING`). The
+peak column is what the master limiter would see: the test beside this file
+keeps every cue a quarter decibel under its threshold, and the bench's `peak`
+rule reads the browser's render of each cue. A cue with a noise layer
 that has no `head` is a different draw on every play: its level is the median
 and its peak the highest of `DRAWS` renders, and the test holds every noise
 layer of a hero or event cue to a `head`, so those cues are one render and
@@ -471,8 +466,9 @@ sound library in `~/audio-library` (`designers-choice` and `vsco2`, both CC0).
   `room` and `mix`. `INSTRUMENTS` records how far each sample set sounds above
   the note in its file name.
 - `kits.py` has one function per sound and one block per game.
-- `scores.ts` says which game cue each sound replaces and how loud it is, in
-  phon. `<score>-new` is the clip with the new sounds and `<score>-now` the same
+- `scores.ts` says which game cue each sound replaces and its loudness tier
+  (`KIT_TIERS`). `score.ts` prints each sound's loudness and exits 1 when a clip
+  breaks `run` or `spread`. `<score>-new` is the clip with the new sounds and `<score>-now` the same
   clip with the game's own.
 - `sonniss/` in the library is licensed for the finished game only. A sound that
   uses it renders to a git-ignored `local/` beside a free version; never commit
@@ -541,9 +537,9 @@ whose tier or role in the rules disagrees with the engine) and `why.txt`.
 `take`, `rescore` and `reanalyse` print each overlap's score and its
 findings; `compare` prints each family and overlap row with the results that
 changed, and a `WARN` for a bed whose held loudness as heard (`heldPhon`)
-moves by more than 3 phon between the two takes: beds are levelled in LUFS
-(`BED_LEVELS` in `tools/loudness.ts`), which can hold still while the music
-is heard 6 phon louder.
+moves by more than 3 phon between the two takes: `BED_LEVELS` in
+`tools/loudness.ts` holds a bed's loudest moment, and what it holds between
+those can still move.
 
 **Metrics.** `bench/analysis.ts` takes PCM and knows no party-buzzer code, so
 the same numbers judge a reference file or another project's sound. Paths
@@ -773,6 +769,9 @@ who is in front, each time that changes. It writes the mix to
 - `run`: how much louder a run of one sound is than one of it, for starts within
   200 ms of each other. `runGain` in `client/board-cues.ts` turns each hit of a
   run down; `npm test` holds every named moment to this one.
+- `spread`: how far the loudest beat sits over the quietest sound, a run counting
+  as one and sounds within 100 ms of each other as one beat. `npm test` holds
+  every named moment to this one too, and `tools/foley/score.ts` every clip.
 - `buried`: sounds never in front.
 
 A named moment lives in `bench/moments.ts` and is built by calling the game's own
@@ -812,18 +811,13 @@ cue takes about 25 ms.
 
 **Rules** are data, in `bench/rules.json`:
 
-- `tiers`: the level of each tier in LUFS, as `perceived` reads it;
-  `phonTiers`: each tier's loudness in phon, the median `phon` of its cues,
-  so the tiers' average level stays where the LUFS standard put it and only
-  the spread inside a tier is judged. The air tier's is the card cues', which
-  were tuned by ear. `phoneGainDb` is the gain a phone plays its cues at (the
+- `tiers`: the loudness of each tier in phon, the same numbers as `TIERS` in
+  `tools/loudness.ts`. `phoneGainDb` is the gain a phone plays its cues at (the
   phone's surface gain): the tiers are set for the board and a phone plays
-  the whole ladder that much lower, so both rules judge a cue as rendered,
+  the whole ladder that much lower, so the rule judges a cue as rendered,
   and `played` is there to read.
-- `every`: rules for every sound (level against its tier in LUFS, within
-  1.5 dB; loudness against it in phon, within a wide band, 4 phon to pass
-  and 8 to warn, because slight differences are not faults and the model
-  describes a quiet room; true peak, at most the limiter's -2 dBFS
+- `every`: rules for every sound (loudness against its tier in phon, 1.5 to
+  pass and 3 to warn; true peak, at most the limiter's -2 dBFS
   threshold to pass and -0.5 to warn; mono fold-down; clearance over its
   bed). `npm run bench -- level <take>` prints each tiered cue's `phon`, how
   far it sits from its tier, and the gain in dB that would put it there
@@ -843,7 +837,7 @@ cue takes about 25 ms.
   `metric`, a `pass` range and a wider `warn` range (`null` leaves an end
   open), a `weight`, and the advice to print when the value is `low` or
   `high`; `relativeTo: "tier"` shifts the ranges by the sound's tier level
-  (`"phonTier"` by its `phonTiers` loudness), `on: "phone"` or `"board"`
+  and trim, `on: "phone"` or `"board"`
   judges the rule only for cues that device plays (a phone speaker's loss for
   what a phone plays, the TV's and the laptop's for what the board plays),
   `in`/`warnIn` judge a word, `when` skips the rule when a gate metric is out
@@ -903,7 +897,7 @@ cue takes about 25 ms.
   note the call ended on. A mirrored
   pair, such as right and wrong, must turn the interval over in one rhythm
   and match in length (`span.bodyMs`) and in loudness as heard against their
-  tiers (`phon` against `phonTiers`, within `levelPhon`), and one must not land
+  tiers (`phon` against `tiers`, within `levelPhon`), and one must not land
   its last strike on a floor the other lacks (`shape.underDb` at -43 dB or
   more against under -53, the positive sting's weight thresholds). An `echo`
   is a cue that quotes another, which may sit in another family (a minigame
@@ -924,9 +918,7 @@ cue takes about 25 ms.
   plays. Its key, mirror weight, floor and echo level are judged. Notes join into one across at most
   `joinOctaves` octaves (a partial the tracker flips to), so a thud and a
   stab three octaves up stay two notes. No two members may be
-  confusable (the fingerprints' cosine), and each tier must sit a step above
-  the next (the median `perceived` of its members, each less its `trim`,
-  which moves a cue off its tier on purpose); a family with `steps: false` skips the tier steps. A family may
+  confusable (the fingerprints' cosine). A family may
   list members alone: `apart` holds cues of different families that one room
   hears in one question, and judges only that they cannot be confused.
 - `overlaps` and `overlapRules`: sounds that play at the same moment in a

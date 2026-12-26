@@ -11,7 +11,7 @@ import { type Pcm, biquad, lowpass, mono, noteOf, truePeak } from './bench/dsp.t
 import { picture, thumb } from './bench/picture.ts'
 import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
 import { type Bases, type Rules, bandCues, check, playedOf, describe, entryFor, judge, judgeFamily, lineOf, loadRules, motif, rulesFor, scoreOf, takeScore } from './bench/rules.ts'
-import { judgeMoment, readMoment, runsOf, type Stem } from './bench/moment.ts'
+import { judgeMoment, readMoment, runsOf, spreadOf, type Stem } from './bench/moment.ts'
 import { atRate, judgeOverlap } from './bench/overlaps.ts'
 import { takeFile } from './bench/serve.ts'
 import { recipeIn } from './bench/takes.ts'
@@ -289,8 +289,8 @@ test('band audio skips the rules for sounding like an instrument and is judged o
   const [empty, full] = BED_LEVELS.groove
   near(entryFor(loadRules(), 'bed-groove-0.5').level!, (empty + full) / 2, 1e-9, 'a bed is levelled against its own level at its intensity')
   const holds = loadRules().roles.bed.rules.find((r) => r.id === 'holds')!
-  assert.equal(check(holds, { loudness: { integrated: empty - 1 } }, { tier: null, phonTier: null, bed: empty }).status, 'pass')
-  assert.equal(check(holds, { loudness: { integrated: empty - 6 } }, { tier: null, phonTier: null, bed: empty }).status, 'fail')
+  assert.equal(check(holds, { loudness: { phon: empty - 1 } }, { tier: null, bed: empty }).status, 'pass')
+  assert.equal(check(holds, { loudness: { phon: empty - 6 } }, { tier: null, bed: empty }).status, 'fail')
 })
 
 test('the fingerprint tells a low thud from a high tick and matches a sound with itself', () => {
@@ -344,11 +344,10 @@ const fixture = (over: Record<string, unknown> = {}): Metrics => {
   return { ...base, ...over } as Metrics
 }
 
-const bases = (tier: number | null): Bases => ({ tier, phonTier: null })
+const bases = (tier: number | null): Bases => ({ tier })
 
 const RULES: Rules = {
   tiers: { hero: -14, signal: -26 },
-  phonTiers: { hero: 80, signal: 64 },
   phoneGainDb: -6,
   credit: { pass: 1, warn: 0.5, fail: 0 },
   take: { sounds: 0.75, families: 0.25 },
@@ -373,7 +372,6 @@ const RULES: Rules = {
     register: { maxOct: 1.5, weight: 1 },
     rough: { atLeast: 0.026, warnAtLeast: 0.0135, apart: 2, weight: 1 },
     distinct: { warnAt: 0.9, failAt: 0.96, weight: 2 },
-    tierStep: { metric: 'loudness.perceived', pass: [4, 8], warn: [2.5, 10], weight: 1 },
   },
   families: [],
 }
@@ -424,7 +422,7 @@ test('a sound is scored by weight over the rules that applied', () => {
   assert.equal(takeScore(RULES, [80, 60], [40]), 62.5)
 })
 
-test('a family is judged on key, call and answer, motif, register, distinctness and tier steps', () => {
+test('a family is judged on key, call and answer, motif, register and distinctness', () => {
   const tune = (notes: [hz: number, at: number][], amp = 0.3) => {
     const x = new Float32Array(RATE)
     for (const [hz, at] of notes) x.set(make(0.2, (t) => amp * Math.sin(TAU * hz * t) * Math.exp(-t / 0.05)), Math.round(at * RATE) + 2400)
@@ -481,13 +479,7 @@ test('a family is judged on key, call and answer, motif, register, distinctness 
   assert.equal(judgeFamily(rules, family, { ...sounds, home: floor(home, -20), down: floor(down, -12) }).results.find((r) => r.id === 'floor home>down')?.status, 'pass', 'both land on a floor')
   assert.equal(judgeFamily(rules, family, { ...sounds, home: floor(home, -60), down: floor(down, -12) }).results.find((r) => r.id === 'floor home>down')?.status, 'warn', 'one lands on a floor the other lacks')
   assert.equal(status('call home'), undefined)
-  assert.ok(verdict.results.some((r) => r.id.startsWith('step hero>signal')), 'the tier step is judged')
   assert.ok(verdict.score > 0 && verdict.score < 100)
-  assert.ok(!judgeFamily(rules, { ...family, steps: false }, sounds).results.some((r) => r.id.startsWith('step')), 'a family can leave its tier steps unjudged')
-  const at = (m: Metrics, perceived: number) => ({ ...m, loudness: { ...m.loudness, perceived } })
-  const trimmed = { ...RULES, sounds: { call: { tier: 'hero', trim: 5.5 }, home: { tier: 'signal' } } }
-  const step = judgeFamily(trimmed, { id: 's', members: ['call', 'home'] }, { call: at(call, -14.5), home: at(home, -26) }).results.find((r) => r.id === 'step hero>signal')
-  assert.deepEqual([step?.value, step?.status], [6, 'pass'], 'a trim moves a cue off its tier on purpose and does not count in the step')
   const twins = judgeFamily(rules, { id: 't', members: ['call', 'again'] }, { call, again: call })
   assert.equal(twins.results.find((r) => r.id === 'distinct call|again')?.status, 'fail')
 
@@ -680,7 +672,8 @@ test('a moment counts different sounds in front together, and a run of one sound
   assert.deepEqual([run.status.crowd, run.status.onsets, run.status.smear], ['pass', 'pass', 'pass'])
 })
 
-test('a run of one sound in a game moment, however long, is about as loud as one of it', () => {
+const inGame = new Map<string, Stem[]>()
+{
   const rendered = new Map<string, Pcm>()
   const played = (cue: Cue, rate: number): Pcm => {
     const key = `${cue}@${rate}`
@@ -692,14 +685,30 @@ test('a run of one sound in a game moment, however long, is about as loud as one
     return rendered.get(key)!
   }
   const shuffles = [1, 2, 4].map((rows) => [`shuffle of ${rows}`, { actions: shuffleCues(rows).map((c) => ({ ...c, at: (c.offsetMs ?? 0) / 1000 })) }] as const)
-  for (const [name, m] of [...Object.entries(MOMENTS), ...shuffles]) {
-    const stems = m.actions.map((a): Stem => {
-      const pcm = played(a.cue as Cue, a.rateScale ?? 1), gain = a.gain ?? 1
-      return { sound: a.cue!, atMs: a.at * 1000, leadMs: 0, gain, pcm: { rate: RATE, left: pcm.left.map((v) => v * gain), right: pcm.right.map((v) => v * gain) } }
-    })
-    for (const r of runsOf(momentRules, stems))
-      assert.ok(r.overPhon <= momentRules.run.over.pass, `${name}: ${r.count} ${r.sound} together are ${r.phon} phon, ${r.overPhon} over one of them; turn them down with runGain`)
+  for (const [name, m] of [...Object.entries(MOMENTS), ...shuffles]) inGame.set(name, m.actions.map((a): Stem => {
+    const pcm = played(a.cue as Cue, a.rateScale ?? 1), gain = a.gain ?? 1
+    return { sound: a.cue!, atMs: a.at * 1000, leadMs: 0, gain, pcm: { rate: RATE, left: pcm.left.map((v) => v * gain), right: pcm.right.map((v) => v * gain) } }
+  }))
+}
+
+test('a run of one sound in a game moment, however long, is about as loud as one of it', () => {
+  for (const [name, stems] of inGame) for (const r of runsOf(momentRules, stems))
+    assert.ok(r.overPhon <= momentRules.run.over.pass, `${name}: ${r.count} ${r.sound} together are ${r.phon} phon, ${r.overPhon} over one of them; turn them down with runGain`)
+})
+
+test('in every game moment the loudest beat stays under twice as loud as the quietest', () => {
+  for (const [name, stems] of inGame) {
+    const s = spreadOf(momentRules, stems)!
+    assert.ok(s.apartPhon <= momentRules.spread.pass, `${name}: ${s.loudest} is ${s.loudestPhon} phon, ${s.apartPhon} over ${s.quietest} (${s.quietestPhon})`)
   }
+})
+
+test('the spread of a moment hears a payoff that drowns its steps, and sounds stacked into one beat', () => {
+  const steps = [200, 700, 1200].map((at) => stem('step', at, sine(700, 0.02, 0.3)))
+  assert.equal(moment([...steps, stem('payoff', 1700, sine(700, 0.03, 0.3))], 3).status.spread, 'pass')
+  assert.equal(moment([...steps, stem('payoff', 1700, sine(700, 0.2, 0.3))], 3).status.spread, 'fail')
+  const pile = [500, 900, 1500, 2600].map((hz) => stem(`p${hz}`, 1700, sine(hz, 0.03, 0.3)))
+  assert.notEqual(moment([...steps, ...pile], 3).status.spread, 'pass')
 })
 
 test('a build-up wants a payoff twice as loud, and one that ends its moment is the payoff', () => {
