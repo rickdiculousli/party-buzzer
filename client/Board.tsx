@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { createPortal } from 'preact/compat'
 import { Fragment, type RefObject } from 'preact'
-import { useFinale, useOpen, useScores, useSocket, type SocketFixture } from './useSocket.ts'
+import { useFinale, useOpen, useRoomClock, useScores, useSocket, type SocketFixture } from './useSocket.ts'
 import { colorForPlayer, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
 import { bedIntensity, markGap, onGesture, play, playSpaced, prefetchAudio, prime, setMix, startBed, stopBed, timeStopCue } from './sound.ts'
@@ -806,7 +806,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   }, [preview])
 
   const paused = state?.pausedAt !== undefined
-  const clock = () => state?.pausedAt ?? now()
+  const clock = useRoomClock(state?.pausedAt, now)
   const opening = useOpen(state?.round, clock, undefined, !preview && !paused)
   const open = preview?.open ?? opening.open
 

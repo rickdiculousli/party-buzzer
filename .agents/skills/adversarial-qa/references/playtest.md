@@ -48,6 +48,11 @@ reworked game):
   the first intuitive gesture (quick taps, dragging like a slingshot, tapping
   visible text or labels) and checks whether the UI responds cleanly and
   teaches the mechanic without outside explanation.
+- **Playing host**: plays to win and runs the room from the same phone
+  (`--hosting`). Answers, then pauses for the doorbell in the worst second
+  (`click:Pause game`), looks at the frozen board, resumes, and carries on;
+  opens and closes the host sheet mid-question; reloads while paused. Expects
+  the room to stand still and their own answer to be where they left it.
 - **Chaotic couch**: disrupts the session like a real living room — reloads
   the phone mid-round (`reload`), tests crowded play with 4–6 players
   (`--players`), double-taps, and checks phase boundaries (start, end,

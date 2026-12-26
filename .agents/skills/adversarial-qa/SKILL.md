@@ -41,7 +41,7 @@ pot"). Pick modules by what the change touches:
 | A new effect or component | consistency, plus whatever it moves or sounds like |
 | Board-facing text or state changes | readability |
 | Phone controls, gestures, minigame play or round flow | playtest |
-| Timers, pause/resume, undo, async reader/judge work, or role views | state-machine |
+| A new question format or minigame, anything on a clock, pause/resume, undo, async reader/judge work, or role views | state-machine |
 | Host/player control flows, overlays, PIN/auth, or recovery journeys | intent-flow |
 
 Each module's brief is in `references/<module>.md`. Read `references/rulings.md`
@@ -60,6 +60,7 @@ npm run bench -- take <slug> --why "<what a listener will notice>"   # every cue
 npm run qa:film -- --list              # motion-harness scenario ids
 npm run qa:film -- poker-flop --frames 12 --out .qa/flop   # sheet.png + timing.json
 npm run qa:playtest -- --game bow3d --out .qa/playtest/run --steps "down:0.5:0.5, wait:300, shot:hold, up"
+npm run qa:playtest -- --game quiz --pack landslide.txt --hosting --steps "click:Pause game, wait:3000, shot:held, click:Resume game"   # the phone's player also hosts
 npm run loudness                        # every cue against the loudness standard
 ```
 
@@ -114,7 +115,7 @@ soften it later. It is weaker than fresh eyes, so say in the report that this ha
 
 If `playtest` is selected, spawn 2–4 persona agents in parallel (from
 `references/playtest.md`: eager player, fidgety re-aimer, blind first-timer,
-chaotic couch). Give each persona only `references/playtest.md`,
+playing host, chaotic couch), the playing host always among them. Give each persona only `references/playtest.md`,
 `references/rulings.md`, the game name, a one-sentence player-facing goal, and
 its persona name. Do **not** give playtesters source file paths, diffs, or
 implementation details — they play live through `npm run qa:playtest` and

@@ -86,7 +86,7 @@ export function everyoneAnswers(kind: string | undefined): kind is AnswerKind {
 export function answerers(state: State): PlayerId[] {
   const r = state.round
   return state.players
-    .filter((p) => p.connected)
+    .filter((p) => p.connected || (r.kind === 'landslide' && r.answers?.[p.id] !== undefined))
     .filter((p) => !r.buzzable || r.buzzable.includes(p.id))
     .filter((p) => !state.effects.some((e) => e.kind === 'frozen' && e.playerId === p.id && e.attemptId === r.attemptId))
     .map((p) => p.id)

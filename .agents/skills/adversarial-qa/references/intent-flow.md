@@ -9,7 +9,8 @@ Read the changed UI and socket files (`client/Player.tsx`,
 ## What to attack
 
 - **Tap budget under pressure**: trace every urgent intent end to end and count
-  taps/swipes — emergency pause mid-question or mid-minigame, fixing a misheard
+  taps/swipes — a host who is also playing pausing and getting their thumb back
+  on the answer, emergency pause mid-question or mid-minigame, fixing a misheard
   speech call (immediately, after a rebound buzz, or a question later),
   re-reading a missed question, jumping back to an earlier step, and tweaking an
   older score. Flag overlays that stay open over live controls after resuming

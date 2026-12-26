@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { readStoredHostPin, readStoredPlayer, slotParams, useFinale, useOpen, useScores, useSecondsLeft, useSocket, writeStoredHostPin, writeStoredPlayerName, type SocketFixture } from './useSocket.ts'
+import { readStoredHostPin, readStoredPlayer, slotParams, useFinale, useOpen, useRoomClock, useScores, useSecondsLeft, useSocket, writeStoredHostPin, writeStoredPlayerName, type SocketFixture } from './useSocket.ts'
 import { Talk } from './Talk.tsx'
 import { HostPinSheet, HostShade } from './HostShade.tsx'
 import { colorForPlayer, placeLabel, rankClass, standings, windowAround } from './ui.ts'
@@ -103,7 +103,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const [pinSheetOpen, setPinSheetOpen] = useState(false)
   const [ready, setReady] = useState(() => !!preview || (!!params.slot && !!params.name))
   const paused = state?.pausedAt !== undefined
-  const clock = () => state?.pausedAt ?? now()
+  const clock = useRoomClock(state?.pausedAt, now)
 
   useEffect(() => {
     if (preview || hostAuth !== 'bad') return
@@ -396,7 +396,17 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const choice = everyoneAnswers(round?.kind)
   const myAnswer = playerId ? round?.answers?.[playerId] : undefined
   const myLink = playerId ? round?.link?.locks[playerId] : undefined
-  const answer = (value: AnswerValue | null, draft?: true) => send(answerAct(round, value, draft))
+  const sent = useRef<{ window: string; value: AnswerValue | null; draft?: true }>()
+  const windowKey = `${round?.questionId}:${round?.window}`
+  const answer = (value: AnswerValue | null, draft?: true) => {
+    sent.current = { window: windowKey, value, draft }
+    return send(answerAct(round, value, draft))
+  }
+  useEffect(() => {
+    const last = sent.current
+    const missing = round?.kind === 'link' ? !myLink : last?.value !== myAnswer
+    if (!paused && connected && last?.window === windowKey && missing) answer(last.value, last.draft)
+  }, [paused, connected])
   const [picked, setPicked] = useState<{ q: string; index: number } | null>(null)
   const choiceOpened = useRef<{ q: string; at: number }>({ q: '', at: -Infinity })
   const selected = preview?.selected !== undefined

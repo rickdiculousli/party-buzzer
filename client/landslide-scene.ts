@@ -361,8 +361,9 @@ export class LandslideScene {
     const since = t - wall.at
     const shake = this.shake(wall, t)
     const top = 90 - v.h
-    if (wall.rocks !== undefined && since < 1500 && this.fallen !== `${wall.at}`) {
-      this.fallen = `${wall.at}`
+    const drop = wall.tag ?? `${wall.at}`
+    if (wall.rocks !== undefined && since < 1500 && this.fallen !== drop) {
+      this.fallen = drop
       this.struck.clear()
       const s = wall.rocks ? -1 : 1
       for (let i = 0; i < 34; i++) {
@@ -425,7 +426,7 @@ export class LandslideScene {
       const was = this.hops.get(c.id)
       if (was?.side !== c.side) this.hops.set(c.id, { side: c.side, at: was ? t : -Infinity })
     }
-    if (!still) this.step(v, wall, t, dt)
+    if (!still && dt > 0) this.step(v, wall, t, dt)
 
     const { back, front } = this.backdrop(v, width, height)
     const since = t - wall.at

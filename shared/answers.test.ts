@@ -23,3 +23,10 @@ test('everyone has answered once every connected picker has, and a dropped phone
   s.players[0].connected = false
   assert.equal(allAnswered(s), false, 'an empty room waits for the timer')
 })
+
+test('a climber whose phone drops off is still climbing', () => {
+  const s = room()
+  Object.assign(s.round, { kind: 'landslide', answers: { ada: 0, bo: 1 }, climb: { ledges: { ada: 6, bo: 2 } } })
+  s.players[1].connected = false
+  assert.equal(allAnswered(s), false, 'Ada is on the summit, Bo is only reloading')
+})

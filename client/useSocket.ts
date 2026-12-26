@@ -44,6 +44,12 @@ function reloadIfStale(serving: string): void {
   location.reload()
 }
 
+export function useRoomClock(pausedAt: number | undefined, now: () => number): () => number {
+  const held = useRef(pausedAt)
+  held.current = pausedAt
+  return () => held.current ?? now()
+}
+
 export function useSecondsLeft(until: number, now: () => number, frozen = false): number {
   const [, tick] = useState(0)
   const left = Math.max(0, Math.ceil((until - now()) / 1000))

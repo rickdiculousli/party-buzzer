@@ -2332,3 +2332,9 @@ sequence of real pointer gestures, clicks, reloads, and phase actions while
 recording paired phone/board screenshots, DOM/reticle state, acks, and errors
 into `<out>/report.json`.
 
+`--pack <file>` with `--game quiz` autoplays a pack and starts at its first
+question. `--hosting` unlocks the host controls on the player's phone, so
+`click:Pause game`, `click:Resume game` and `click:Open host controls` act as a
+host who is also playing. Each step's `clock` holds whether the room is paused
+and the time left, and a `click` that something covers is logged as `BLOCKED`.
+

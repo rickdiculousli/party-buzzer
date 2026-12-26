@@ -514,7 +514,13 @@ without the ledger; every phone gets its own:
   `MinigameRuntime.pump()`. `resume` shifts every active deadline (`armedAt`,
   `closesAt`, `climb.at`, `link.at`, `link.nextAt`, `settledAt`, `reveal`, `judge.until`, `scoresBeat.at`,
   `setlist.spentAt`, and `MinigameRuntime` `startsAt`/`endsAt`/`skippedMs`) by
-  the paused span so clocks resume cleanly with zero drift. Undo entries also
+  the paused span so clocks resume cleanly with zero drift. On the board and the
+  phone every surface gets its `now` from `useRoomClock`, which stands still
+  while the room is paused, so a drawing loop may hold on to it. The server drops
+  an answer that crosses a pause on the network; `Player`'s `answer` keeps the
+  last one and sends it again on resume and on reconnect if the server doesn't
+  have it. A landslide keeps a player whose phone dropped off: `answerers` counts
+  whoever holds a side. Undo entries also
   record `ReaderSnapshot` (`pack`, `pos`, `played`), so `undo`, `undoTo`, and
   `overrideCorrect` keep the pack cursor aligned with the restored round.
 - Phones receive only their own order entries, plus the total buzz count.

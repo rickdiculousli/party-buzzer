@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium, type Page } from '@playwright/test'
 import { startServer } from '../../server/index.ts'
+import { everyoneAnswers } from '../../shared/answers.ts'
 import type { HostAction, MinigameFrame, MinigameId, ServerMsg, State } from '../../shared/protocol.ts'
 import { connect, type Conn } from '../conn.ts'
 
@@ -22,6 +23,7 @@ export type PlaytestStep =
   | { kind: 'shot'; label: string }
 
 const MINIGAME_IDS = new Set<string>(['bow', 'bow3d', 'tank', 'ink', 'sketch', 'poker', 'tug'])
+const HOST_PIN = '4242'
 const DEFAULT_PAD = '.bow3d-deck, .bow3d-pad, .bow-pad, .tank-pad, .ink-pad, .sketch-pad, [aria-label*="aim" i], [aria-label*="pad" i], canvas, .buzzer, main'
 
 function num(raw: string | undefined, label: string): number {
@@ -110,6 +112,7 @@ async function readPhoneSurface(page: Page) {
     const buttons = Array.from(document.querySelectorAll('button')).map((b) => ({
       text: (b.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40),
       disabled: b.disabled,
+      ...(b.getAttribute('aria-pressed') === 'true' && { pressed: true }),
     })).filter((b) => b.text)
     return { text, reticle, drawing, autoscroll, scrollAngle, chargeDash, litStep, buttons }
   })
@@ -138,6 +141,17 @@ function summarizePlayerFrame(frame: MinigameFrame | null) {
   return null
 }
 
+export function clockOf(s: State | null | undefined, now: number) {
+  if (!s) return null
+  const at = s.pausedAt ?? now
+  return {
+    paused: s.pausedAt !== undefined,
+    closesInMs: s.round.closesAt === undefined ? null : s.round.closesAt - at,
+    matchEndsInMs: s.minigame?.endsAt === undefined ? null : s.minigame.endsAt - at,
+    scores: s.scores,
+  }
+}
+
 async function main() {
   const args = process.argv.slice(2)
   const flag = (name: string) => {
@@ -148,6 +162,9 @@ async function main() {
     console.log(`usage: npm run qa:playtest -- --game <id> --steps "<step>, ..." [options]
   --game <id>          bow3d | bow | tank | ink | sketch | poker | tug | quiz
   --out <dir>          directory for screenshots and report.json (default .qa/playtest/<game>-<ts>)
+  --pack <file>        with --game quiz: autoplay this pack from packs/ and start at its first question
+  --hosting            the phone's player also hosts: unlocks the host controls with the PIN, so
+                       click:Pause game | click:Resume game | click:Open host controls work
   --players <A,B,...>  comma-separated players; first uses mobile Chromium, others live sockets (default Ada,Bo)
   --from <stage>       ready | countdown | play (default play)
   --duration <sec>     minigame duration in seconds (default 25)
@@ -157,7 +174,7 @@ async function main() {
   --steps "<list>"     comma-separated actions:
                        wait:<ms> | down:<u:v> | move:<u:v[:steps]> | up[:u:v] |
                        tap:<u:v[:ms]> | hold:<u:v:ms> | cancel | click:<text> |
-                       reload | host:<start|close|arm|next> | shot:<label>`)
+                       reload | host:<start|close|arm|next|pause|resume|undo|drop> | shot:<label>`)
     process.exit(args.includes('--help') ? 0 : 1)
   }
 
@@ -175,6 +192,8 @@ async function main() {
   const names = (flag('players') ?? 'Ada,Bo').split(',').map((s) => s.trim()).filter(Boolean)
   const [phoneW, phoneH] = (flag('viewport') ?? '390x844').split('x').map(Number)
   const padSelector = flag('pad') ?? DEFAULT_PAD
+  const pack = flag('pack')
+  const hosting = args.includes('--hosting')
   const steps = parsePlaytestSteps(flag('steps') ?? 'wait:300, shot:start')
   const outDir = resolve(root, flag('out') ?? join('.qa', 'playtest', `${game}-${Date.now()}`))
   mkdirSync(outDir, { recursive: true })
@@ -187,6 +206,7 @@ async function main() {
     port: 0,
     tls: false,
     transcribe: null,
+    hostPin: HOST_PIN,
     distDir,
     statePath: join(stateDir, 'state.json'),
     setlistDir: join(stateDir, 'setlists'),
@@ -254,6 +274,12 @@ async function main() {
     }
     await until((s) => s.players.length >= names.length)
 
+    if (hosting) {
+      await phone.locator('.player__host-fab').click()
+      await phone.locator('input[aria-label="Host PIN"]').fill(HOST_PIN)
+      await phone.locator('.host-lip').waitFor()
+    }
+
     if (isMinigame) {
       act({ a: 'prepareMinigame', id: game as MinigameId, options: { durationSec, seed: 42, ...extraOptions } })
       await until((s) => s.minigame?.id === game && s.minigame.phase === 'ready')
@@ -265,6 +291,11 @@ async function main() {
         await until((s) => s.minigame?.phase === 'playing')
         await sleep(180)
       }
+    } else if (pack) {
+      host.send({ t: 'act', act: 'selectPack', data: pack })
+      await until((s) => s.reading?.pack === pack)
+      host.send({ t: 'act', act: 'read' })
+      await until((s) => (everyoneAnswers(s.round.kind) ? s.round.window !== undefined : s.round.phase === 'ARMED'), 30000)
     } else if (from === 'play') {
       act({ a: 'arm' })
       await until((s) => s.round.phase === 'ARMED')
@@ -333,18 +364,18 @@ async function main() {
       } else if (step.kind === 'click') {
         const btn = phone.getByRole('button', { name: new RegExp(step.text, 'i') }).first()
         const visible = await btn.isVisible().catch(() => false)
-        entry.clicked = visible
-        if (visible) await btn.click()
+        entry.clicked = visible && await btn.click({ timeout: 600 }).then(() => true, () => false)
         await sleep(60)
       } else if (step.kind === 'reload') {
         await phone.reload()
         await phone.waitForFunction(() => !/Connecting/.test(document.body.innerText), undefined, { timeout: 6000 }).catch(() => {})
         await sleep(250)
       } else if (step.kind === 'host') {
-        if (step.action === 'start') act({ a: 'startMinigame' })
+        if (step.action === 'drop') host.send({ t: 'act', act: 'closeChoice' })
+        else if (step.action === 'start') act({ a: 'startMinigame' })
         else if (step.action === 'close') act({ a: 'closeMinigame' })
         else if (step.action === 'arm') act({ a: 'arm' })
-        else if (step.action === 'next') act({ a: 'next' })
+        else if (step.action === 'next' || step.action === 'pause' || step.action === 'resume' || step.action === 'undo') act({ a: step.action })
         else throw new Error(`unknown host action: ${step.action}`)
         await sleep(100)
       } else if (step.kind === 'shot') {
@@ -362,6 +393,7 @@ async function main() {
         entry.phone = await readPhoneSurface(phone)
         if (step.kind === 'shot') entry.board = await readBoardSurface(board)
         entry.phase = host.state()?.minigame?.phase ?? host.state()?.round.phase ?? 'unknown'
+        entry.clock = clockOf(host.state(), Date.now())
         entry.playerStats = summarizePlayerFrame(latestFrame)
         entry.acks = acks.slice(ackCursor)
         entry.errors = errors.slice(errCursor)
@@ -393,12 +425,17 @@ async function main() {
       if (s.kind === 'wait') continue
       const phoneInfo = e.phone as { reticle?: boolean; drawing?: boolean; autoscroll?: boolean; scrollAngle?: string | null; litStep?: string | null } | undefined
       const pt = e.point as PadPoint | undefined
+      const clock = e.clock as ReturnType<typeof clockOf>
       const stats = e.playerStats as { score?: unknown; shots?: unknown; hits?: unknown; misses?: unknown } | null | undefined
       const stepAcks = (e.acks as { status: string; reason?: string }[] | undefined) ?? []
       const parts = [
         `t+${String(e.tMs).padStart(4)}ms`,
         s.kind.padEnd(6),
+        s.kind === 'click' ? `"${s.text}"${e.clicked ? '' : ' BLOCKED'}` : '',
         `phase=${String(e.phase ?? '')}`,
+        clock?.paused ? 'PAUSED' : '',
+        clock?.closesInMs != null ? `closes=${clock.closesInMs}ms` : '',
+        clock?.matchEndsInMs != null ? `ends=${clock.matchEndsInMs}ms` : '',
         pt ? `hit=${pt.hitTag}${pt.inBounds ? '' : '(OOB)'}` : '',
         phoneInfo ? `reticle=${phoneInfo.reticle ? 'on' : 'off'}${phoneInfo.drawing ? '(draw)' : ''}${phoneInfo.litStep ? `(${phoneInfo.litStep})` : ''}${phoneInfo.autoscroll ? ` scroll=${phoneInfo.scrollAngle}deg` : ''}` : '',
         stats ? `shots=${stats.shots} score=${stats.score} h=${stats.hits} m=${stats.misses}` : '',
