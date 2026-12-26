@@ -20,12 +20,17 @@ export const KIT_TIERS: Record<string, keyof typeof TIERS> = {
   'order-turn': 'foley', 'order-place': 'signal', 'order-row': 'event',
   'link-card': 'signal', 'link-lands': 'event',
   'name-claim': 'signal', 'name-missed': 'foley',
-  'pin-drop': 'signal', 'pin-truth': 'event', 'pin-catch': 'signal',
   'ink-warm': 'signal', 'ink-key': 'foley', 'ink-stop': 'signal', 'ink-channel': 'signal', 'ink-brownout': 'event', 'ink-win': 'event',
   'duel-lights': 'signal', 'duel-versus': 'event',
 }
 
+export const BY_EAR: Record<string, number> = { 'pin-drop': 57, 'pin-truth': 56, 'pin-catch': 57 }
+
+export const byEar = (name: string) => Object.keys(BY_EAR).find((k) => name.startsWith(k))
+
 export function kitTarget(name: string): number {
+  const set = byEar(name)
+  if (set) return BY_EAR[set]
   const key = Object.keys(KIT_TIERS).filter((k) => name.startsWith(k)).sort((a, b) => b.length - a.length)[0]
   if (!key) throw new Error(`${name} has no tier in KIT_TIERS`)
   return TIERS[KIT_TIERS[key]]

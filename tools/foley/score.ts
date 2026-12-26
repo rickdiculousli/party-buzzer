@@ -10,7 +10,7 @@ import type { Cue } from '../../client/sound.ts'
 import { renderStereo } from '../loudness.ts'
 import { runsOf, spreadOf, type Stem } from '../qa/bench/moment.ts'
 import { loadRules } from '../qa/bench/rules.ts'
-import { kitTarget, SCORES, type Score } from './scores.ts'
+import { byEar, kitTarget, SCORES, type Score } from './scores.ts'
 
 type Logged = { at: number; what: string; detail?: { cue: string; offsetMs: number; rateScale: number; gain?: number } }
 type Sound = { atMs: number; name: string; rate: number; gain?: number }
@@ -63,12 +63,12 @@ const rules = loadRules().momentRules!
 let broken = 0
 function judgeCut(label: string, sounds: Sound[], fromKit: Set<Sound>): void {
   const stems = sounds.map((s): Stem => ({ sound: s.name, atMs: s.atMs, leadMs: 0, gain: s.gain ?? 1, pcm: scaled(fromKit.has(s) ? kitSound(s.name, s.rate) : faster(gameSound(s.name), s.rate), s.gain ?? 1) }))
-  const spread = spreadOf(rules, stems)
+  const spread = spreadOf(rules, stems.filter((s) => !byEar(s.sound)))
   if (!spread) return
   const runs = runsOf(rules, stems).filter((r) => r.overPhon > rules.run.over.pass)
   const bad = spread.apartPhon > rules.spread.pass || runs.length > 0
   if (bad) broken++
-  console.log(`${bad ? '✗' : ' '} ${label}: ${sounds.map((s, i) => `${s.name} ${phonOf(stems[i].pcm).toFixed(0)}`).join(', ')}; loudest ${spread.loudest} ${spread.loudestPhon}, quietest ${spread.quietest} ${spread.quietestPhon}, ${spread.apartPhon} apart (most ${rules.spread.pass})${runs.map((r) => `; ${r.count} ${r.sound} together are ${r.overPhon} over one`).join('')}`)
+  console.log(`${bad ? '✗' : ' '} ${label}: ${sounds.map((s, i) => `${s.name} ${phonOf(stems[i].pcm).toFixed(0)}`).join(', ')}; loudest ${spread.loudest} ${spread.loudestPhon}, quietest ${spread.quietest} ${spread.quietestPhon}, ${spread.apartPhon} apart (most ${rules.spread.pass}, sounds in BY_EAR left out)${runs.map((r) => `; ${r.count} ${r.sound} together are ${r.overPhon} over one`).join('')}`)
 }
 
 const session = await open()

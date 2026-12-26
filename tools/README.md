@@ -468,7 +468,8 @@ CC0, and `freesound`, whose `SOURCES.txt` has each file's licence and credit).
   the note in its file name.
 - `kits.py` has one function per sound and one block per game.
 - `scores.ts` says which game cue each sound replaces and its loudness tier
-  (`KIT_TIERS`). `score.ts` prints each sound's loudness and exits 1 when a clip
+  (`KIT_TIERS`), or its loudness in phon where Rick set it by ear (`BY_EAR`),
+  which `spread` leaves out. `score.ts` prints each sound's loudness and exits 1 when a clip
   breaks `run` or `spread`. `<score>-new` is the clip with the new sounds and `<score>-now` the same
   clip with the game's own.
 - `sonniss/` in the library is licensed for the finished game only. A sound that
