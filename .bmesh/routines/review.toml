@@ -1,8 +1,8 @@
-# One reviewer per change that carries risk verify can't catch, on Opus in a
-# fresh session (eight single reviewers of either family each caught a six-defect
-# fixture whole); a rote change is done on verify alone.
+# One reviewer per change that carries risk verify can't catch, on Gemini 4 Neon
+# in a fresh session (eight single reviewers of either family each caught a
+# six-defect fixture whole); a rote change is done on verify alone.
 mode = "pooled"
-models = ["claude-opus-5-6"]
+models = ["gemini-4-neon"]
 allow = ["Bash(git diff:*)", "Bash(git log:*)"]
 prompt = """
 Review the change at this commit as the engineer who is paged when it breaks.
