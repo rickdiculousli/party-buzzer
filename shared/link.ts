@@ -156,7 +156,7 @@ function singularForms(word: string): string[] {
   return [word]
 }
 
-export function linkNormForms(raw: string): string[] {
+function normWords(raw: string): string[] {
   const clean = raw
     .toLowerCase()
     .normalize('NFD')
@@ -165,9 +165,19 @@ export function linkNormForms(raw: string): string[] {
     .trim()
   if (!clean) return []
   const words = clean.split(' ')
-  const trimmed = words.length > 1 && ARTICLES.has(words[0]!) ? words.slice(1) : words
+  return words.length > 1 && ARTICLES.has(words[0]!) ? words.slice(1) : words
+}
+
+function wordForms(word: string): string[] {
+  const forms = singularForms(word)
+  return forms.includes(word) ? forms : [...forms, word]
+}
+
+export function linkNormForms(raw: string): string[] {
+  const words = normWords(raw)
+  if (words.length === 0) return []
   let acc = ['']
-  for (const w of trimmed) {
+  for (const w of words) {
     const forms = singularForms(w)
     const next: string[] = []
     for (const prefix of acc) {
@@ -177,7 +187,7 @@ export function linkNormForms(raw: string): string[] {
     }
     acc = next
   }
-  const plain = trimmed.join('')
+  const plain = words.join('')
   if (!acc.includes(plain)) acc.push(plain)
   return [...new Set(acc)]
 }
@@ -194,16 +204,30 @@ function pairCost(t: string, w: string): number {
   return cost <= budget ? cost : Infinity
 }
 
-export function matchLink(typed: string, accepted: readonly string[]): boolean {
-  const typedForms = linkNormForms(typed)
-  if (typedForms.length === 0) return false
-  for (const variant of accepted) {
-    const targetForms = linkNormForms(variant)
-    for (const t of typedForms) {
-      for (const w of targetForms) {
-        if (t === w || Number.isFinite(pairCost(t, w))) return true
-      }
+function wordsMatch(typedWord: string, targetWord: string): boolean {
+  const tf = wordForms(typedWord)
+  const wf = wordForms(targetWord)
+  for (const t of tf) {
+    for (const w of wf) {
+      if (t === w || Number.isFinite(pairCost(t, w))) return true
     }
+  }
+  return false
+}
+
+export function matchLink(typed: string, accepted: readonly string[]): boolean {
+  const typedWords = normWords(typed)
+  if (typedWords.length === 0) return false
+  const typedJoined = linkNormForms(typed)
+  for (const variant of accepted) {
+    const targetWords = normWords(variant)
+    if (targetWords.length === 0) continue
+    if (typedWords.length === targetWords.length) {
+      if (typedWords.every((tw, i) => wordsMatch(tw, targetWords[i]!))) return true
+      continue
+    }
+    const targetJoined = linkNormForms(variant)
+    if (typedJoined.some((t) => targetJoined.includes(t))) return true
   }
   return false
 }

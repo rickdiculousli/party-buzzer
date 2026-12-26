@@ -26,8 +26,8 @@ export function LinkBoard({ wall, now, still, sound, paused, late = 0, colorOf }
   const [tick, setTick] = useState(0)
   const prevShown = useRef(shown)
   const prevCount = useRef(wall.entries.length)
-  const holdHeard = useRef<number | null>(null)
-  const revealHeard = useRef<string | null>(null)
+  const holdHeard = useRef(false)
+  const revealHeard = useRef(false)
 
   const leftMs = !revealed && wall.nextAt !== undefined ? Math.max(0, wall.nextAt - now()) : null
   const holdWindow = wall.fast ? LINK_MS.fast4 : LINK_MS.hold4
@@ -61,11 +61,14 @@ export function LinkBoard({ wall, now, still, sound, paused, late = 0, colorOf }
   }, [wall.entries.length, sound, still, revealed])
 
   useEffect(() => {
-    if (!holding4 || !sound || still) return
-    if (holdHeard.current === wall.nextAt) return
-    holdHeard.current = wall.nextAt ?? null
+    if (shown < 3) {
+      holdHeard.current = false
+      return
+    }
+    if (!holding4 || !sound || still || holdHeard.current) return
+    holdHeard.current = true
     play('tick-last')
-  }, [holding4, wall.nextAt, sound, still])
+  }, [holding4, shown, sound, still])
 
   const rightEntries = wall.entries.filter((e) => e.hit)
   const wrongEntries = wall.entries.filter((e) => !e.hit)
@@ -73,19 +76,19 @@ export function LinkBoard({ wall, now, still, sound, paused, late = 0, colorOf }
 
   useEffect(() => {
     if (!revealed || !times) {
-      revealHeard.current = null
+      revealHeard.current = false
       return
     }
-    const key = `${wall.answer}:${wall.settledAt ?? 0}`
-    if (!sound || still || revealHeard.current === key) return
-    revealHeard.current = key
+    if (!sound || still || revealHeard.current) return
+    revealHeard.current = true
+    const lag = wall.settledAt !== undefined ? Math.max(late, now() - wall.settledAt) : late
     const stops: (() => void)[] = []
     for (const { cue, offsetMs = 0, rateScale } of linkRevealCues(rightEntries.length, wrongEntries.length)) {
-      if (offsetMs - late < -80) continue
-      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - late), rateScale }))
+      if (offsetMs - lag < -80) continue
+      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale }))
     }
     return () => { for (const stop of stops) stop() }
-  }, [revealed, wall.answer, wall.settledAt, sound, still])
+  }, [revealed, sound, still])
 
   const spanMs = turnDuration(shown, !!wall.fast)
   const leftFrac = leftMs !== null && spanMs > 0 ? Math.min(1, Math.max(0, leftMs / spanMs)) : 0
