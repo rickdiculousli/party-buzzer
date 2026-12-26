@@ -58,6 +58,12 @@ def home(length):
     return mix(length, (0, 1.0, bwang(36, length)), (0, 0.42, keys((48, 55, 60, 64), length, 4, 0.008)))
 
 
+def sigh(voice):
+    """A sad ending that stays home: `voice(note)` falls A flat, F, D over an F minor chord and lands on a low, soft C. (second, gain, sound) parts for `mix`."""
+    fall = [(sec, 0.6, voice(m)) for sec, m in ((0, 68), (0.3, 65), (0.62, 62))]
+    return [*fall, (0, 0.32, keys((53, 56, 60), 1.05, 2)), (1.02, 0.55, voice(60)), (1.02, 0.6, keys((48, 55, 60), 1.8, 2, 0.02)), (1.02, 0.7, play("bass", 36, 1.8, "p", 1, off=1.0))]
+
+
 def tape(x, wet=0.1):
     """Their shared sound: one small room, a little warmth, the top rolled off."""
     return room(drive(band(x, 45, 7500), 1.3), 0.7, wet, 4200, 0.35)

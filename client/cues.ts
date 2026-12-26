@@ -119,12 +119,12 @@ export const RECIPES = {
   "order-row": [{"source": {"file": "/sounds/order/order-row.flac"}, "level": 1, "sustain": 2290, "release": 10, "gain": 0.108}],
   "order-near": [{"source": {"file": "/sounds/order/order-near.flac"}, "level": 1, "sustain": 1940, "release": 10, "gain": 0.085}],
   "order-lost": [{"source": {"file": "/sounds/order/order-lost.flac"}, "level": 1, "sustain": 1490, "release": 10, "gain": 0.101}],
-  "order-none": [{"source": {"file": "/sounds/order/order-none.flac"}, "level": 1, "sustain": 2540, "release": 10, "gain": 0.119}],
+  "order-none": [{"source": {"file": "/sounds/order/order-none.flac"}, "level": 1, "sustain": 4340, "release": 10, "gain": 0.143}],
   "link-card-3": [{"source": {"file": "/sounds/link/link-card-3.flac"}, "level": 1, "sustain": 1690, "release": 10, "gain": 0.125}],
   "link-card-4": [{"source": {"file": "/sounds/link/link-card-4.flac"}, "level": 1, "sustain": 1690, "release": 10, "gain": 0.0899}],
   "link-card-5": [{"source": {"file": "/sounds/link/link-card-5.flac"}, "level": 1, "sustain": 1690, "release": 10, "gain": 0.0671}],
   "link-lands": [{"source": {"file": "/sounds/link/link-lands.flac"}, "level": 1, "sustain": 2640, "release": 10, "gain": 0.108}],
-  "link-none": [{"source": {"file": "/sounds/link/link-none.flac"}, "level": 1, "sustain": 2340, "release": 10, "gain": 0.0972}],
+  "link-none": [{"source": {"file": "/sounds/link/link-none.flac"}, "level": 1, "sustain": 3240, "release": 10, "gain": 0.0752}],
   "name-claim-1": [{"source": {"file": "/sounds/name/name-claim-1.flac"}, "level": 1, "sustain": 690, "release": 10, "gain": 0.16}],
   "name-claim-2": [{"source": {"file": "/sounds/name/name-claim-2.flac"}, "level": 1, "sustain": 690, "release": 10, "gain": 0.196}],
   "name-claim-3": [{"source": {"file": "/sounds/name/name-claim-3.flac"}, "level": 1, "sustain": 690, "release": 10, "gain": 0.173}],
@@ -142,7 +142,7 @@ export const RECIPES = {
   "ink-brownout": [{"source": {"file": "/sounds/ink/ink-brownout.flac"}, "level": 1, "sustain": 1090, "release": 10, "gain": 0.145}],
   "ink-win": [{"source": {"file": "/sounds/ink/ink-win.flac"}, "level": 1, "sustain": 3290, "release": 10, "gain": 0.128}],
   "poker-final": [{"source": {"file": "/sounds/poker/poker-final.flac"}, "level": 1, "sustain": 3490, "release": 10, "gain": 0.155}],
-  "link-bare": [{"source": {"file": "/sounds/link/link-bare.flac"}, "level": 1, "sustain": 1340, "release": 10, "gain": 0.0854}],
+  "link-bare": [{"source": {"file": "/sounds/link/link-bare.flac"}, "level": 1, "sustain": 1740, "release": 10, "gain": 0.0855}],
 } satisfies Partial<Record<Cue, Recipe>>
 /* /cue:recipes */
 

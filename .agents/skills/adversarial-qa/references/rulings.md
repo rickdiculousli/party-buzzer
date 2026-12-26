@@ -63,6 +63,11 @@ a review, add it here, dated, with the reason he gave.
   the winners' names left the answer feeling unfinished. Home arrives the
   moment the correct answer is shown; any flair comes after it, as an encore.
   (2026-12-26)
+- **A round nobody won still ends at home.** Falling away to another key after
+  the answer had landed sounded like "oh, wait, it's not concluded". The sad
+  part is a conclusion too, and it waits until the answer has had its own
+  beat. The answer is not rushed: each last tile or card gets its own beat
+  before it. (2026-12-26)
 - **Points pour beans, heavier for a bigger gain.** He chose weight over
   longer or denser pours. (2026-12-26)
 - **A sound must match what the picture is doing.** A clunk per points drop

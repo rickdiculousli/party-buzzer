@@ -177,7 +177,7 @@ export function OrderBoard({ o, closed, now, paused, still, colorOf }: {
             </ul>
           </div>
         ) : (
-          <strong class="order__none fx-rubber-stamp">No points</strong>
+          <strong class="order__none fx-rubber-stamp" style={{ animationDelay: instant ? '0ms' : `${ORDER_MS.nobodyAfter}ms`, animationFillMode: 'backwards' }}>No points</strong>
         )}
       </div>
     </div>

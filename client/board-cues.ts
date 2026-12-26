@@ -137,9 +137,9 @@ export function orderRevealCues(
   const cues: ScheduledCue[] = []
   steps.forEach((step, idx) => {
     const base = t.turnAt[idx]!
-    step.forEach((_, j) => cues.push({ cue: 'order-turn', offsetMs: base + j * ORDER_MS.pairGap, rateScale: 0.94 + idx * 0.05 + j * 0.06, gain: step.length > 1 ? 0.7 : 1 }))
+    step.forEach((place, j) => cues.push({ cue: 'order-turn', offsetMs: t.cardAt[place]!, rateScale: 0.94 + idx * 0.05 + j * 0.06, gain: step.length > 1 ? 0.7 : 1 }))
     if (idx === steps.length - 1) {
-      step.forEach((place, j) => cues.push({ cue: ORDER_PLACES[place] ?? ORDER_PLACES[0], offsetMs: base + j * ORDER_MS.pairGap + ORDER_MS.mid, gain: step.length > 1 ? 0.7 : 1 }))
+      step.forEach((place, j) => cues.push({ cue: ORDER_PLACES[place] ?? ORDER_PLACES[0], offsetMs: t.cardAt[place]! + ORDER_MS.mid, gain: step.length > 1 ? 0.7 : 1 }))
       return
     }
     const lost = (survivorsAfter[idx] ?? 0) === 0 && (idx === 0 || survivorsAfter[idx - 1]! > 0)

@@ -8,7 +8,7 @@ import sys
 
 import numpy as np
 
-from band import home, keys, play, tape
+from band import home, keys, play, sigh, tape
 from bench import SR, band, faust, mix, n, note, recording, render, room, shape
 
 TOGGLE = "Breville Electric Juicer, Toggle Switch"
@@ -130,10 +130,9 @@ def tile_lost():
 
 
 def tile_none():
-    """Nobody had any of it: home as the row is finished, then the tiles topple down onto the countdown's A minor."""
-    fall = [(0.62 + 0.13 * i, 0.45, mix(1.0, (0, 0.5, tile_knock(-3 - 2 * i)), (0, 0.7, note("marimba", m, 0.9, 0.3)))) for i, m in enumerate((64, 60, 57))]
-    last = [(1.01, 0.55, play("bass", 45, 1.1, "f", 3, off=0.6)), (1.01, 0.32, keys((45, 48, 52), 1.1, 2)), (1.01, 0.5, tile_knock(-9))]
-    return tape(mix(2.2, (0, 0.8, play("bass", 36, 0.7, "f", 3, off=0.2)), (0, 0.6, keys((48, 55, 60, 64), 0.8, 3, 0.008)), *fall, *last))
+    """Nobody had any of it: home as the row is finished, left to sit, then the bars fall and settle on it."""
+    bar = lambda m: mix(1.4, (0, 0.8, note("marimba", m, 1.3, 0.4)), (0, 0.3, tile_knock(-6)))
+    return tape(mix(4.0, (0, 1, play("bass", 36, 1.2, "f", 3, off=0.4)), (0, 0.8, keys((48, 55, 60, 64), 1.3, 3, 0.008)), (1.14, 0.62, mix(2.86, *sigh(bar)))))
 
 
 # Missing link: cards that each add a note to a chord that won't sit still, G9. The link is the C chord it was asking for.
@@ -147,18 +146,17 @@ def card_turn(i):
 
 
 def link_none():
-    """Nobody got it: the hand closes and the chord folds back down onto the countdown's A minor."""
+    """Nobody got it: the hand closes, and the harp falls and settles on home."""
     paper = band(recording(FLIP, 0.825, 0.3, -5), 200, 3000)
-    fold = [(0.03 + 0.11 * i, 0.7 - 0.05 * i, note("harp", m, 1.3, 0.45)) for i, m in enumerate((72, 67, 64, 60))]
-    return tape(mix(2.0, (0, 0.35, paper), *fold, (0.47, 0.8, play("bass", 45, 1.4, "f", 3, off=0.7)), (0.47, 0.45, keys((45, 48, 52, 57), 1.4, 2))))
+    return tape(mix(2.9, (0, 0.2, paper), *sigh(lambda m: note("harp", m, 1.6, 0.6))))
 
 
 def link_lands(got=True):
     """The latch, and home, the chord the cards were asking for. The harp climbs as the right names light. Nobody right: only home."""
     latch = band(recording("Jewerly Box, Unlatch, Latch", 8.54, 0.25, -4), 160, 5500)
     climb = [(0.56 + 0.11 * i, 0.4, note("harp", m, 1.6, 0.7), (i / 5 - 0.5) * 0.7) for i, m in enumerate((60, 64, 67, 72, 76, 79))] if got else []
-    held = home(2.0 if got else 0.9)
-    return tape(mix(2.3 if got else 1.0, (0, 0.6, latch), (0.01, 1, held), *climb))
+    held = home(2.0 if got else 1.3)
+    return tape(mix(2.3 if got else 1.4, (0, 0.6, latch), (0.01, 1, held), *climb))
 
 
 # Not said yet: a wall of tiles. Every player has a note of their own, so the race is heard.

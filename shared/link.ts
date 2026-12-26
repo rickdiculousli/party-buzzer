@@ -16,8 +16,9 @@ export const LINK_MS = {
 export const linkTotalMs = (): number => LINK_MS.turns.reduce((sum, n) => sum + n, 0)
 
 export const LINK_REVEAL = {
-  linkAt: 160,
-  rightAt: 720,
+  linkAt: 700,
+  rightAt: 1260,
+  nobodyAt: 1840,
   stepMs: 110,
   wrongStepMs: 70,
   wrongGap: 360,
@@ -138,7 +139,8 @@ export type LinkTimes = {
 }
 
 export function linkTimes(rightCount: number, wrongCount: number): LinkTimes {
-  const { linkAt, rightAt, stepMs, wrongStepMs, wrongGap, doneGap } = LINK_REVEAL
+  const { linkAt, stepMs, wrongStepMs, wrongGap, doneGap } = LINK_REVEAL
+  const rightAt = rightCount > 0 ? LINK_REVEAL.rightAt : LINK_REVEAL.nobodyAt
   const rightEnd = rightAt + Math.max(0, rightCount - 1) * stepMs
   const wrongAt = rightCount > 0 ? rightEnd + wrongGap : rightAt
   const doneAt = (wrongCount > 0 ? wrongAt + Math.max(0, wrongCount - 1) * wrongStepMs : rightEnd) + doneGap

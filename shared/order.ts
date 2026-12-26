@@ -10,9 +10,11 @@ export const ORDER_MS = {
   turn: 420,
   mid: 210,
   pairGap: 140,
+  restGap: 420,
   hold: 1050,
   summary: 480,
   settle: 700,
+  nobodyAfter: 1140,
 }
 
 export type OrderItem = { text: string; fact: string }
@@ -202,6 +204,8 @@ export type OrderRevealTimes = {
   doneAt: number
 }
 
+const gapIn = (step: readonly number[]): number => (step.length > 2 ? ORDER_MS.restGap : ORDER_MS.pairGap)
+
 export function orderRevealTimes(steps: readonly (readonly number[])[]): OrderRevealTimes {
   const m = ORDER_MS
   const turnAt: number[] = []
@@ -210,9 +214,9 @@ export function orderRevealTimes(steps: readonly (readonly number[])[]): OrderRe
   steps.forEach((step, idx) => {
     turnAt.push(t)
     step.forEach((place, j) => {
-      if (place >= 0 && place < ORDER_COUNT) cardAt[place] = t + j * m.pairGap
+      if (place >= 0 && place < ORDER_COUNT) cardAt[place] = t + j * gapIn(step)
     })
-    const span = m.turn + Math.max(0, step.length - 1) * m.pairGap
+    const span = m.turn + Math.max(0, step.length - 1) * gapIn(step)
     t += span + (idx < steps.length - 1 ? m.hold : m.summary)
   })
   const lightAt = t
