@@ -120,23 +120,15 @@ def missed():
     return ring(room(mix(0.95, *parts, (0, 0.25, paper)), 0.8, 0.12, 3000, 0.2))
 
 
-# Pin it: an atlas on a dartboard. Guesses are a handful of darts; the truth is a brass one that rings.
-THROWS = ((1.017, 1.0), (3.727, 0.98), (6.417, 0.71))  # where each throw starts, and its peak in the file against the first
-
-
-def dart(throw):
-    """One of the recording's three throws, as loud against the others as in the file. CC BY 4.0: credit doline.h wherever this ships."""
-    start, peak = THROWS[throw]
-    return peak * shape(recording("766373 doline.h", start - 0.004, 0.3), (0, 1), (0.2, 1), (0.3, 0))
-
-
-def darts():
-    return mix(0.55, (0, 1, dart(2)), (0.105, 1, dart(1)), (0.23, 1, dart(0)))
+# Pin it: an atlas on a dartboard. The guesses land as one dart; the truth is a brass one that rings.
+def dart():
+    """The recording's first throw. CC BY 4.0: credit doline.h wherever this ships."""
+    return shape(recording("766373 doline.h", 1.013, 0.3), (0, 1), (0.2, 1), (0.3, 0))
 
 
 def brass_dart():
     head = mix(1.4, (0, 0.4, note("glock", 84, 1.3, 0.3)), (0, 0.6, note("harp", 72, 1.3, 0.5)), (0, 0.7, note("felt", 48, 1.3, 0.35)))
-    return ring(mix(1.4, (0, 1, dart(0)), (0.05, 0.45, room(head, 0.7, 0.1, 4200, 0.3))), 0.2)
+    return ring(mix(1.4, (0, 1, dart()), (0.05, 0.45, room(head, 0.7, 0.1, 4200, 0.3))), 0.2)
 
 
 def catch(i):
@@ -218,7 +210,7 @@ SOUNDS = {
     "link-lands": link_lands,
     **{f"name-claim-{i + 1}": functools.partial(claim, i) for i in range(6)},
     "name-missed": missed,
-    "pin-drop": darts,
+    "pin-drop": dart,
     "pin-truth": brass_dart,
     **{f"pin-catch-{i + 1}": functools.partial(catch, i) for i in range(3)},
     "duel-lights": spotlights,
