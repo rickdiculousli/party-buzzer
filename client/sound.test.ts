@@ -242,8 +242,13 @@ test('a bed starts once, follows the music switch, and stops doing work when it 
 
 test('a sound joined partway plays what is left of it', () => {
   const whole = [{ source: { file: 'a' }, level: 1, sustain: 2000, release: 10, gain: 0.2 }]
-  assert.deepEqual(restOf(whole, 600), [{ ...whole[0], head: 600, attack: 20, sustain: 1380 }])
+  assert.deepEqual(restOf(whole, 600), [{ ...whole[0], delay: 0, head: 600, attack: 20, sustain: 1380 }])
   assert.deepEqual(restOf(whole, 1990), [])
+  const later = [{ ...whole[0]!, delay: 260 }]
+  assert.deepEqual(restOf(later, 0), later)
+  assert.deepEqual(restOf(later, 100), [{ ...later[0], delay: 160 }], 'a part still to come keeps its place')
+  assert.deepEqual(restOf(later, 860), [{ ...later[0], delay: 0, head: 600, attack: 20, sustain: 1380 }])
+  assert.deepEqual(restOf(later, 300, 80), [{ ...later[0], delay: 0 }], 'a part just due still gets its attack')
 })
 
 test('a cue whose file is still loading waits for it, and joins late only when it may', async () => {
@@ -253,9 +258,9 @@ test('a cue whose file is still loading waits for it, and joins late only when i
   globalThis.fetch = (() => new Promise((done) => { arrive = () => done({ arrayBuffer: async () => new ArrayBuffer(8) }) })) as never
   ac.decodeAudioData = async () => ({ numberOfChannels: 2 })
   const sources = () => ac.nodes.filter((n) => n instanceof FakeSource).length
-  const loads = async (file: string, lateS: number, offsetMs: number, intoMs?: number) => {
+  const loads = async (file: string, lateS: number, offsetMs: number, intoMs?: number, delay = 0) => {
     const before = sources()
-    playRecipe([{ source: { file }, level: 1, sustain: 2000, release: 10 }], 1, offsetMs, 1, intoMs)
+    playRecipe([{ source: { file }, level: 1, sustain: 2000, release: 10, delay }], 1, offsetMs, 1, intoMs)
     assert.equal(sources(), before)
     ac.currentTime += lateS
     arrive()
@@ -264,6 +269,7 @@ test('a cue whose file is still loading waits for it, and joins late only when i
   }
   assert.equal(await loads('/on-time', 0.3, 1000), 1)
   assert.equal(await loads('/too-late', 0.3, 0), 0, 'a tap 300 ms late is worse than none')
+  assert.equal(await loads('/bell', 0.2, 0, undefined, 260), 1, 'a bell due after its thud is not late yet')
   assert.equal(await loads('/joined', 0.3, 0, 0), 1, 'a reveal joins its home chord partway')
   const oscillators = ac.nodes.length
   playRecipe([{ source: { file: '/slow' }, level: 1, sustain: 2000, release: 10 }, { source: 'sine', freq: 100, level: 1, sustain: 50 }])

@@ -1019,16 +1019,22 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const stampedAlone = useRef<string | null>(null)
   if (state && dead && !dead.headline) stampedAlone.current = state.round.questionId
   const late = !!dead?.headline && stampedAlone.current !== asked!.questionId
-  const deadIn = Math.max(0, tune('--dead-answer-at') - behind.current.ms)
   const deadAnswer = dead?.headline ? asked!.questionId : ''
-  const deadAtLoad = useRef<string | null>(null)
-  if (state && deadAtLoad.current === null) {
-    const landed = wall && !retired ? wallOf(state, { open, settled: true, retired: true, revealing: holding, closed, reboundHeld, scoresStep }) : wall
-    const showsBy = (isPenalty(asked!.award) ? tune('--penalty-dwell') : 0) + tune('--dead-answer-at')
-    deadAtLoad.current = landed?.call?.tone === 'none' && landed.call.headline && clock() - (asked!.settledAt ?? 0) > showsBy ? asked!.questionId : ''
+  const answeredAtLoad = useRef<string | null>(null)
+  if (state && !state.round.answer) answeredAtLoad.current = ''
+  else if (state) answeredAtLoad.current ??= state.round.questionId
+  const deadLands = useRef<{ q: string; afterMs: number; inMs: number }>()
+  if (!deadAnswer) deadLands.current = undefined
+  else if (deadLands.current?.q !== deadAnswer) {
+    const sinceMs = Math.max(0, (state!.pausedAt ?? clock()) - (settledAt ?? clock()))
+    const dwellMs = !isPenalty(asked!.award) ? 0 : answeredAtLoad.current === deadAnswer ? tune('--penalty-dwell') : sinceMs
+    const afterMs = dwellMs + (late && !reduced() ? tune('--dead-answer-at') : 0)
+    deadLands.current = { q: deadAnswer, afterMs, inMs: Math.max(0, afterMs - sinceMs) }
   }
-  if (state && !state.round.answer && !state.round.award) deadAtLoad.current = ''
-  useRevealCues(deadAnswer === deadAtLoad.current ? '' : deadAnswer, soundsReveal, () => ({ cues: deadAnswerCues(late && !reduced() ? deadIn : 0) }))
+  useRevealCues(deadAnswer && `${deadAnswer}:${settledAt ?? 0}`, soundsReveal, () => ({
+    lag: settledAt === undefined ? undefined : Math.max(0, clock() - settledAt),
+    cues: deadAnswerCues(deadLands.current!.afterMs),
+  }))
   const beatWasUp = useRef(false)
   const fromBeat = beatWasUp.current
   beatWasUp.current = !!wall?.scores && scoresStep !== 'over'
@@ -1092,7 +1098,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
       <section
         ref={wallEl}
         class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') || w.moment.startsWith('order:') || w.moment.startsWith('pin:') ? `board__wall is-choice${revealAt || ((w.moment === 'order:reveal' || w.moment === 'pin:reveal') && holding !== 'dark') ? ' is-called' : ''}` : dead ? `board__wall is-dead${late ? ' has-late-answer' : ''}` : 'board__wall'}
-        style={revealAt ? { '--headline-at': `${revealAt.headlineAt}ms`, '--travel-dur': `${CHOICE_REVEAL.travelMs}ms` } : late ? { '--dead-answer-at': `${deadIn}ms` } : undefined}
+        style={revealAt ? { '--headline-at': `${revealAt.headlineAt}ms`, '--travel-dur': `${CHOICE_REVEAL.travelMs}ms` } : late ? { '--dead-answer-at': `${deadLands.current!.inMs}ms` } : undefined}
       >
         {w.landslide && <LandslideBoard key={round.questionId} wall={w.landslide} now={clock} still={!!preview} sound={live && !paused} colorOf={colorOf} />}
         {w.named && <NameBoard key={round.questionId} wall={w.named} now={clock} still={!!preview} sound={live && !paused} late={behind.current.ms} colorOf={colorOf} />}

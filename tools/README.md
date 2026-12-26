@@ -490,7 +490,7 @@ the board, and judges it by the stories' rules (below). It needs a build.
 
 Runs cover each question format won and lost, the scores, a pause in the middle of
 a reveal and a reload in the middle of one. A reload run whose board returns after
-the answer fails, since it proved nothing. A sound cut off by a pause or a reload picks
+the answer fails unless the board picks up the answer's sound in its place. A sound cut off by a pause or a reload picks
 up where it was, so home is never lost. Recordings land in `.qa/listen/`. It exits
 with an error when a run fails. Beside the story checks, it reads:
 

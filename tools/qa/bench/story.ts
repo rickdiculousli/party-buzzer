@@ -278,7 +278,7 @@ export function readStory(rules: StoryRules, mixRules: MomentRules, story: Story
     homePhon: round(told(answerAt - 20, answerAt + 450), 1),
     stepPhon: round(leads.length ? told(leads[0]!.atMs, answerAt - 60) : 0, 1),
     faintPhon: steps.length ? round(Math.min(...steps.map((c) => told(c.atMs, c.atMs + 300))), 1) : null,
-    clearMs: pours.length ? Math.round(Math.min(...tale.filter((c) => c.atMs >= answerAt - 50).map((c) => (pours[0]!.atMs < c.atMs ? c.atMs - pours[0]!.atMs : pours[0]!.atMs - c.atMs - (story.tuneless ? 0 : lastNoteOf(c)))), Infinity)) : null,
+    clearMs: pours.length ? Math.round(Math.min(...tale.filter((c) => c.atMs >= answerAt - 50).map((c) => pours[0]!.atMs - c.atMs - (story.tuneless ? 0 : lastNoteOf(c))), Infinity)) : null,
     settledMs: Number.isFinite(zeroAt) ? Math.round(firstAt - zeroAt) : null,
     offKey: [...tops, ...encores].filter(({ chord: n }) => !IN_KEY.includes(n.pitch)).map(({ c, chord: n }) => `${c.cue} (${NAMES[n.pitch]})`),
     crowdMs: layers.crowdMs,

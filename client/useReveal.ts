@@ -125,7 +125,6 @@ export function useRevealCues(key: string, sounding: boolean, plan: () => { lag?
     if (!key || !sounding) return
     const { lag: since, cues } = plan()
     if (heard.current !== key) ranMs.current = 0
-    else if (since !== undefined) return
     heard.current = key
     const lag = since ?? ranMs.current, began = performance.now(), graceMs = cut.current ? 0 : 80
     const stops = cues

@@ -54,6 +54,7 @@ const BROKEN: [fault: string, check: Check, story: Story][] = [
   ['time up lands on the first step', 'breath', tuned(won, only('time-up', later(1000)))],
   ['a contest people played is told as a loss', 'fits', { ...STORIES.name.few!, cues: STORIES.name.few!.cues.map(only('name-won', played('answer-home'))).flatMap((c) => c ?? []) }],
   ['the points pour before the encore is done', 'paid', tuned(won, (c) => (/^points/.test(c.cue) ? later(won.cues.find((d) => d.cue === 'choice-won')!.offsetMs! + 260 - won.doneAt)(c) : c))],
+  ['the points pour between the answer and its encore', 'paid', tuned(won, only(/^points/, later(won.answerAt + 200 - won.doneAt)))],
   ['a contest is won and no sound says so', 'fits', tuned(STORIES.name.some!, only('name-won', () => null))],
   ['a contest somebody won stumbles', 'fits', also(STORIES.name.some!, { cue: 'order-lost', offsetMs: 300 })],
   ['nobody had it and the winners\' tune plays', 'fits', also(nobody, { cue: 'choice-won', offsetMs: nobody.answerAt + 3000 })],

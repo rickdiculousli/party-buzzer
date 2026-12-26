@@ -261,20 +261,25 @@ export type PlayOpts = {
 
 const STALE_MS = 80
 const REJOIN_MS = 20
-export const restOf = (recipe: Recipe, intoMs: number): Recipe =>
-  recipe.flatMap((l) => (typeof l.source === 'object' && (l.sustain ?? 0) > intoMs + REJOIN_MS ? [{ ...l, head: (l.head ?? 0) + intoMs, attack: REJOIN_MS, sustain: l.sustain! - intoMs - REJOIN_MS }] : []))
+export const restOf = (recipe: Recipe, intoMs: number, graceMs = 0): Recipe =>
+  recipe.flatMap((l) => {
+    const past = intoMs - (l.delay ?? 0)
+    if (past <= graceMs) return [intoMs ? { ...l, delay: Math.max(0, -past) } : l]
+    return typeof l.source === 'object' && (l.sustain ?? 0) > past + REJOIN_MS ? [{ ...l, delay: 0, head: (l.head ?? 0) + past, attack: REJOIN_MS, sustain: l.sustain! - past - REJOIN_MS }] : []
+  })
 
 export function playRecipe(recipe: Recipe, rateScale = 1, offsetMs = 0, gain = 1, intoMs?: number): () => void {
   const ac = unlock(), rate = Math.max(0.05, rateScale), t0 = ac.currentTime + Math.max(0, offsetMs) / 1000
   const start = (layers: Recipe) => {
-    const lateMs = (ac.currentTime - t0) * 1000, into = (intoMs ?? 0) + (lateMs > STALE_MS ? lateMs : 0)
-    return render(ac, schedule(into ? restOf(layers, into * rate) : layers, rate), Math.max(ac.currentTime, t0), surfaceGain * gain, files, bus!.sfx, sendTo('sfx'))
+    const lateMs = Math.max(0, (ac.currentTime - t0) * 1000)
+    return render(ac, schedule(restOf(layers, ((intoMs ?? 0) + lateMs) * rate, intoMs ? 0 : STALE_MS * rate), rate), Math.max(ac.currentTime, t0), surfaceGain * gain, files, bus!.sfx, sendTo('sfx'))
   }
   const loads = (l: Layer) => typeof l.source === 'object' && !files.has(l.source.file)
   const waiting = recipe.filter(loads), stops = [start(recipe.filter((l) => !loads(l)))]
   let stopped = false
   if (waiting.length) void Promise.all(filesOf(waiting).map(primeFile)).then(() => {
-    if (!stopped && (intoMs !== undefined || (ac.currentTime - t0) * 1000 < STALE_MS)) stops.push(start(waiting))
+    const lateMs = (ac.currentTime - t0) * 1000 * rate
+    if (!stopped) stops.push(start(intoMs === undefined ? waiting.filter((l) => lateMs - (l.delay ?? 0) < STALE_MS * rate) : waiting))
   })
   return () => {
     stopped = true
