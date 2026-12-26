@@ -16,7 +16,7 @@ import { atRate, judgeOverlap } from './bench/overlaps.ts'
 import { takeFile } from './bench/serve.ts'
 import { recipeIn } from './bench/takes.ts'
 import { MOMENTS } from './bench/moments.ts'
-import { BED_LEVELS, renderStereo } from '../loudness.ts'
+import { BED_LEVELS, BY_EAR, renderStereo } from '../loudness.ts'
 import { shuffleCues } from '../../client/board-cues.ts'
 import { RECIPES } from '../../client/cues.ts'
 import type { Cue } from '../../client/sound.ts'
@@ -685,7 +685,7 @@ const inGame = new Map<string, Stem[]>()
     return rendered.get(key)!
   }
   const shuffles = [1, 2, 4].map((rows) => [`shuffle of ${rows}`, { actions: shuffleCues(rows).map((c) => ({ ...c, at: (c.offsetMs ?? 0) / 1000 })) }] as const)
-  for (const [name, m] of [...Object.entries(MOMENTS), ...shuffles]) inGame.set(name, m.actions.map((a): Stem => {
+  for (const [name, m] of [...Object.entries(MOMENTS), ...shuffles]) inGame.set(name, m.actions.filter((a) => !(a.cue! in BY_EAR)).map((a): Stem => {
     const pcm = played(a.cue as Cue, a.rateScale ?? 1), gain = a.gain ?? 1
     return { sound: a.cue!, atMs: a.at * 1000, leadMs: 0, gain, pcm: { rate: RATE, left: pcm.left.map((v) => v * gain), right: pcm.right.map((v) => v * gain) } }
   }))
@@ -698,7 +698,8 @@ test('a run of one sound in a game moment, however long, is about as loud as one
 
 test('in every game moment the loudest beat stays under twice as loud as the quietest', () => {
   for (const [name, stems] of inGame) {
-    const s = spreadOf(momentRules, stems)!
+    const s = spreadOf(momentRules, stems)
+    if (!s) continue
     assert.ok(s.apartPhon <= momentRules.spread.pass, `${name}: ${s.loudest} is ${s.loudestPhon} phon, ${s.apartPhon} over ${s.quietest} (${s.quietestPhon})`)
   }
 })

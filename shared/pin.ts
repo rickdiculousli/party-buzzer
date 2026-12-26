@@ -11,6 +11,10 @@ export const PIN_GLIDE = { windowMs: 90, tauMs: 650, stopDegPerMs: 0.00035, maxS
 export const PIN_MS = {
   window: PIN_SEC * 1000,
   drop: 450,
+  flight: 210,
+  splatter: 700,
+  stick: 170,
+  truthFlight: 270,
   hold: 2000,
   zoom: 1000,
   plant: 300,
@@ -138,8 +142,24 @@ export function pinRingKm(distances: readonly number[]): number {
   return Math.max(PIN_RING_KM, Math.min(...distances))
 }
 
+const DROP_GAPS = [65, 37, 81, 43, 91]
+
+export function pinDropsAt(count: number): number[] {
+  const after = Array.from({ length: count }, (_, i) => Array.from({ length: i }, (_, k) => DROP_GAPS[k % DROP_GAPS.length]!).reduce((a, b) => a + b, 0))
+  const squeeze = Math.min(1, PIN_MS.splatter / Math.max(1, after.at(-1) ?? 0))
+  return after.map((ms) => PIN_MS.flight + Math.round(ms * squeeze))
+}
+
+export function pinDropOrder(ids: readonly string[]): number[] {
+  const mixed = (id: string) => [...id].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261)
+  const turn = ids.map((id, i) => ({ i, id, key: mixed(id) })).sort((a, b) => a.key - b.key || a.id.localeCompare(b.id))
+  const order = new Array<number>(ids.length)
+  turn.forEach(({ i }, n) => { order[i] = n })
+  return order
+}
+
 export type PinRevealTimes = {
-  dropAt: number
+  dropsAt: number[]
   holdAt: number
   zoomAt: number
   truthAt: number
@@ -153,8 +173,8 @@ export type PinRevealTimes = {
 
 export function pinRevealTimes(distances: readonly number[]): PinRevealTimes {
   const ringKm = pinRingKm(distances)
-  const dropAt = 0
-  const holdAt = PIN_MS.drop
+  const dropsAt = pinDropsAt(distances.length)
+  const holdAt = Math.max(PIN_MS.drop, (dropsAt.at(-1) ?? 0) + PIN_MS.stick)
   const zoomAt = holdAt + PIN_MS.hold
   const truthAt = zoomAt + PIN_MS.zoom
   const ringAt = truthAt + PIN_MS.plant
@@ -163,7 +183,7 @@ export function pinRevealTimes(distances: readonly number[]): PinRevealTimes {
   const ringEndAt = ringAt + ringMs
   const lightAt = ringEndAt + PIN_MS.callLead
   const doneAt = lightAt + PIN_MS.settle
-  return { dropAt, holdAt, zoomAt, truthAt, ringAt, ringMs, ringEndAt, ringKm, lightAt, doneAt }
+  return { dropsAt, holdAt, zoomAt, truthAt, ringAt, ringMs, ringEndAt, ringKm, lightAt, doneAt }
 }
 
 export function pinRingRadiusAt(elapsedMs: number, times: PinRevealTimes): number {

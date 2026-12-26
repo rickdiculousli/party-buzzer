@@ -267,7 +267,12 @@
     "poker-deal": {"on": "both", "role": "card", "tier": "air", "centred": true},
     "poker-fold": {"on": "both", "role": "card", "tier": "air", "centred": true},
     "poker-flip": {"on": "both", "role": "card", "tier": "air", "centred": true},
-    "poker-puft": {"on": "phone", "role": "card", "centred": true}
+    "poker-puft": {"on": "phone", "role": "card", "centred": true},
+    "pin-drop": {"role": "tap"},
+    "pin-truth": {"role": "impact"},
+    "pin-catch-1": {"role": "chime"},
+    "pin-catch-2": {"role": "chime"},
+    "pin-catch-3": {"role": "chime"}
   },
 
   "familyRules": {

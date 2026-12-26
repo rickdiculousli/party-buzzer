@@ -405,7 +405,7 @@ prompt, players have 25 seconds to spin a border-only globe under a fixed
 centre pin (pinch zooms 1× to 9×, north stays up, poles stop at 85°). A globe
 that was moved counts at time-up; an untouched globe does not. While phones
 aim, the board shows only who has locked on a Natural Earth world atlas, never
-where. At the reveal, every pin drops together at world scale and holds for two
+where. At the reveal, the pins land one by one at world scale and hold for two
 seconds; the wall then zooms into the true spot, country names appear, and a
 great-circle distance ring expands from it. The nearest pin pays 2.5× the round
 value (500 at 200), everyone else within 1,000 km pays half of that, and if

@@ -69,6 +69,11 @@ export const RECIPES = {
   "poker-detent": [{"source": "noise", "attack": 1, "decay": 3.09, "level": 0, "sustain": 0, "release": 3.91, "gain": 1.14, "filter": {"type": "bandpass", "freq": 4800, "q": 1}, "head": 605},{"source": "sine", "freq": 3135.96, "attack": 1, "decay": 4.57, "level": 0, "sustain": 0, "release": 3.43, "gain": 0.286}],
   "poker-react": [{"source": "sine", "freq": 783.99, "freqTo": 1567.98, "glide": "exp", "attack": 1, "decay": 27.59, "level": 0, "sustain": 0, "release": 12.41, "gain": 0.451},{"source": "sine", "level": 0, "sustain": 0, "freq": 1567.98, "attack": 2, "decay": 166.13, "release": 53.87, "gain": 0.438, "fm": {"ratio": 4, "index": 1.1, "decay": 55}, "delay": 20, "room": 0.06},{"source": "sine", "level": 0.002801, "sustain": 0, "freq": 6272, "attack": 1, "decay": 30, "release": 10, "gain": 0.0879, "delay": 20, "room": 0.06}],
   "poker-puck": [{"source": "noise", "attack": 10, "decay": 276.89, "level": 0, "sustain": 0, "release": 63.11, "gain": 0.219, "filter": {"type": "bandpass", "freq": 2400, "q": 0.8}, "room": 0.15},{"source": "sine", "freq": 1046.5, "attack": 1, "decay": 33.04, "level": 0, "sustain": 0, "release": 26.96, "gain": 0.525, "delay": 380, "room": 0.15},{"source": "noise", "attack": 1, "decay": 12.89, "level": 0, "sustain": 0, "release": 10.11, "gain": 0.379, "delay": 380, "filter": {"type": "bandpass", "freq": 2800, "q": 1}, "room": 0.15}],
+  "pin-drop": [{"source": {"file": "/sounds/pin/pin-drop.flac"}, "level": 1, "sustain": 300, "release": 10, "gain": 0.1}],
+  "pin-truth": [{"source": {"file": "/sounds/pin/pin-truth.flac"}, "level": 1, "sustain": 1390, "release": 10, "gain": 0.1}],
+  "pin-catch-1": [{"source": {"file": "/sounds/pin/pin-catch-1.flac"}, "level": 1, "sustain": 1000, "release": 10, "gain": 0.0563}],
+  "pin-catch-2": [{"source": {"file": "/sounds/pin/pin-catch-2.flac"}, "level": 1, "sustain": 1000, "release": 10, "gain": 0.0567}],
+  "pin-catch-3": [{"source": {"file": "/sounds/pin/pin-catch-3.flac"}, "level": 1, "sustain": 1000, "release": 10, "gain": 0.0441}],
 } satisfies Partial<Record<Cue, Recipe>>
 /* /cue:recipes */
 
@@ -76,6 +81,7 @@ export type Tier = 'hero' | 'event' | 'signal' | 'foley' | 'air'
 
 export const STANDARD: Record<string, Tier | 'exempt'> = {
   'poker-puft': 'exempt', rumble: 'exempt',
+  'pin-drop': 'exempt', 'pin-truth': 'exempt', 'pin-catch-1': 'exempt', 'pin-catch-2': 'exempt', 'pin-catch-3': 'exempt',
   leader: 'hero', fanfare: 'hero',
   award: 'event', penalty: 'event', 'time-up': 'event', podium: 'event', rockfall: 'event', 'landslide-slide': 'event', 'phone-up': 'event',
   'sketch-over': 'event', 'sketch-all': 'event', 'sketch-timeup': 'event',

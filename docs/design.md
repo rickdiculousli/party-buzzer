@@ -925,7 +925,9 @@ is twice as loud), not as a signal meter reads it. Hero is 74, event 71, signal
 68, foley 64: the loudest cue is at most twice as loud as one that repeats, and
 in any one moment the payoff stays closer than that to the steps that lead to
 it. A few clicks are too short to reach their tier under the limiter and carry
-a trim down. Air sits apart at 49, where the card cues were tuned by ear. Tests
+a trim down. Air sits apart at 49, where the card cues were tuned by ear. A recording he
+supplied plays at its own level, and its game's cues are set around it
+(`BY_EAR` in `tools/loudness.ts`). Tests
 hold all of this, for each cue and for each named moment.
 
 | Cue | Plays when | Tier |
@@ -943,6 +945,9 @@ hold all of this, for each cue and for each named moment.
 | `rockfall` | A landslide's rocks come down: one long rush of noise with separate thuds in it, left and right | event |
 | `stamp` | A mark lands on the timeline, or TRUE or FALSE on a landslide's statement: a dry key click with a small thud under it, falling G to C | foley |
 | `type` | The spoken line types a chunk | foley |
+| `pin-drop` | A guess lands in Pin it: one recorded dart, once per pin | by ear |
+| `pin-truth` | The brass pin lands on the true spot: the same dart over a glockenspiel, harp and piano C | by ear |
+| `pin-catch-1` to `pin-catch-3` | Pin it's ring catches a guess, nearest first: a soft piano and glockenspiel note, falling G, E, C, the third repeating | by ear |
 | `tick` | Seconds 10 to 4 of a countdown: a wood tick | foley |
 | `climb` | A standings row overtakes another, on the sidebar or in the scores beat: a swish into the award's first bell and a mallet note on the E of its second strike | foley |
 | `phone-up` | Your phone, when you won the buzz and the round locks: the board's call an octave up on a vibraphone, two notes, C to G | event |
@@ -2888,9 +2893,11 @@ centre pin: the point under the finger stays under it, a flick glides from the
 last 90 ms with a 650 ms decay constant, a touch stops it dead, pinch zooms
 1× to 9× with north up and poles stopping at 85°, and no aim help or snapping
 intervenes. A moved globe saves drafts and counts at time-up; an untouched
-globe does not. At the reveal, every pin drops together at world scale and holds
-for two seconds, then the atlas zooms to the true spot as country names appear
-and a true spherical distance ring in `--cyan` expands to catch pins with their
+globe does not. At the reveal, the pins are thrown in at world scale and land
+one by one in a quick splatter, each stopping dead on its own hit and quivering;
+the order is shuffled so it never gives away who is near. Names appear once
+their pin has landed. The map holds for two seconds, then the atlas zooms to the
+true spot as country names appear, a larger brass pin lands there, and a true spherical distance ring in `--cyan` expands to catch pins with their
 distance in Plex Mono and points in `--brass-lit`. Natural Earth 110m and 50m
 data load only for packs containing a pin question.
 

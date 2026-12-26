@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -48,6 +48,40 @@ export const SCENES: Record<string, Scene> = {
   sketch: { drive: { tool: 'tools/sim-sketch.ts', args: ['700'] }, forMs: 110000 },
 }
 
+const STAMP = { bits: 24, px: 8 }
+
+const stampClock = ({ bits, px }: typeof STAMP) => {
+  const strip = document.createElement('canvas')
+  strip.width = bits * px
+  strip.height = px
+  strip.style.cssText = `position:fixed;left:0;bottom:0;width:${bits * px}px;height:${px}px;z-index:2147483647;pointer-events:none`
+  const ctx = strip.getContext('2d')!
+  const tick = () => {
+    if (!strip.isConnected && document.body) document.body.append(strip)
+    const now = Date.now() % 2 ** bits
+    for (let i = 0; i < bits; i++) {
+      ctx.fillStyle = Math.floor(now / 2 ** i) % 2 ? '#fff' : '#000'
+      ctx.fillRect(i * px, 0, px, px)
+    }
+    requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}
+
+function readStamps(dir: string, frames: { t: number; file: string }[]): void {
+  const { bits, px } = STAMP
+  const raw = spawnSync('ffmpeg', ['-v', 'error', '-i', 'frames/%05d.jpg', '-vf', `crop=${bits * px}:${px}:0:ih-${px},scale=${bits}:1:flags=area,format=gray`, '-f', 'rawvideo', '-'], { cwd: dir, maxBuffer: 1 << 28 }).stdout
+  if (raw.length !== frames.length * bits) throw new Error(`read ${raw.length / bits} stamps from ${frames.length} frames`)
+  const span = 2 ** bits
+  for (const [i, f] of frames.entries()) {
+    let stamp = 0
+    for (let b = 0; b < bits; b++) if (raw[i * bits + b]! > 127) stamp += 2 ** b
+    const late = (((f.t - stamp) % span) + span) % span
+    if (late < 2000) f.t -= late
+    if (i > 0) f.t = Math.max(f.t, frames[i - 1]!.t)
+  }
+}
+
 type Log = { at: number; what: string; detail?: unknown }
 
 async function film(name: string, out: string): Promise<void> {
@@ -76,6 +110,7 @@ async function film(name: string, out: string): Promise<void> {
     page.on('pageerror', (e) => log.push({ at: Date.now(), what: 'error', detail: e.message }))
     await page.exposeFunction('heardCue', (c: { at: number }) => log.push({ at: c.at, what: 'cue', detail: c }))
     await page.addInitScript(() => addEventListener('cue', (e) => (window as unknown as { heardCue(c: object): void }).heardCue({ ...(e as CustomEvent).detail, at: Date.now() })))
+    await page.addInitScript(stampClock, STAMP)
     await page.goto(`${url}/board`)
     await page.waitForFunction(() => !/Connecting/.test(document.body.innerText))
     await page.mouse.click(640, 360)
@@ -88,7 +123,7 @@ async function film(name: string, out: string): Promise<void> {
       frames.push({ t: (metadata.timestamp ?? Date.now() / 1000) * 1000, file })
       cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {})
     })
-    const roll = () => cdp.send('Page.startScreencast', { format: 'jpeg', quality: 82, maxWidth: 1280, maxHeight: 720, everyNthFrame: 2 })
+    const roll = () => cdp.send('Page.startScreencast', { format: 'jpeg', quality: 82, maxWidth: 1280, maxHeight: 720, everyNthFrame: 1 })
     let start = Date.now()
     let zero = start
     if (scene.pack) {
@@ -134,11 +169,12 @@ async function film(name: string, out: string): Promise<void> {
     }
     await cdp.send('Page.stopScreencast')
     const end = Date.now()
+    readStamps(dir, frames)
     const kept = frames.filter((f, i) => f.t <= end && (frames[i + 1]?.t ?? end) >= start)
     const list = kept.flatMap((f, i) => [`file '${f.file}'`, `duration ${(((kept[i + 1]?.t ?? end) - Math.max(f.t, start)) / 1000).toFixed(4)}`])
     writeFileSync(join(dir, 'frames.txt'), `${list.join('\n')}\n`)
     writeFileSync(join(dir, 'events.json'), JSON.stringify({ zeroMs: Math.round(zero - start), lengthMs: end - start, events: log.filter((e) => e.at >= start - 50).map((e) => ({ ...e, at: Math.round(e.at - start) })) }, null, 1))
-    await new Promise<void>((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-i', 'frames.txt', '-r', '30', '-c:v', 'libx264', '-crf', '20', '-preset', 'fast', '-pix_fmt', 'yuv420p', 'silent.mp4'], { cwd: dir, stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`ffmpeg ${c}`)) : ok())))
+    await new Promise<void>((ok, no) => spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-i', 'frames.txt', '-vf', `crop=iw:ih-${STAMP.px}:0:0`, '-r', '60', '-c:v', 'libx264', '-crf', '20', '-preset', 'fast', '-pix_fmt', 'yuv420p', 'silent.mp4'], { cwd: dir, stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`ffmpeg ${c}`)) : ok())))
     rmSync(join(dir, 'frames'), { recursive: true })
     console.log(`${name}: ${kept.length} frames over ${((end - start) / 1000).toFixed(1)} s -> ${join(dir, 'silent.mp4')}`)
   } finally {

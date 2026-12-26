@@ -26,7 +26,7 @@ Two layers of sound:
 | In order | wooden tiles | each tile turned, its place's note, the finished row, nobody perfect | dropped names |
 | Missing link | cards on a harp chord | each clue card, the link, nobody got it | cards landing |
 | Not said yet | a wall of tiles | each claim in that player's note, missed tiles as one riffle | a repeated answer, the wall closing |
-| Pin it | an atlas on a cork desk | the handful of pins, the brass pin, each catch | aiming, the zoom, the ring, the call |
+| Pin it | darts in a board | each pin as it lands, the brass pin, each catch | aiming, the zoom, the ring, the call |
 | Picture reveal | none: the show's buzz-in and verdict | | the picture sharpening, which never stops, and the points falling |
 | Duel | two spotlights | the lights, the names meeting | votes keep the show's tick |
 | Phantom Ink | two old televisions | warm-up, key, stop, channel, brown-out, its own win | phosphor glow |
@@ -36,7 +36,7 @@ Two layers of sound:
 
 In: the kits above, the studio in `tools/foley/`, Strudel's removal, and two timing fixes so a sound isn't covered (the pin's ring starts after the brass pin, catches are at least 150 ms apart). Out: phone sounds, new music.
 
-Hard constraints: a reveal has one payoff, in its kit's own material, with no second flourish behind it. A run of one sound is about as loud as one of it. Rick picks each kit by ear from a clip before it is wired in. No win inside a game uses the finale's brass. Committed files come from CC0 sources and are credited.
+Hard constraints: a reveal has one payoff, in its kit's own material, with no second flourish behind it. A run of one sound is about as loud as one of it. Rick picks each kit by ear from a clip before it is wired in. No win inside a game uses the finale's brass. Committed files come from CC0 or CC BY sources and are credited.
 
 Judge: neon, because it changes the sound of every mode.
 

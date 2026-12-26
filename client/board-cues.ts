@@ -162,29 +162,23 @@ export function nameRevealCues(missedCount: number, hasClaims: boolean, cleared:
   ]
 }
 
+const DART_GAINS = [1, 0.8, 0.9, 0.75, 1, 0.85]
+const CATCHES = ['pin-catch-1', 'pin-catch-2', 'pin-catch-3'] as const
+
 export function pinRevealCues(distances: readonly number[]): ScheduledCue[] {
   const t = pinRevealTimes(distances)
-  const cues: ScheduledCue[] = []
-  if (distances.length > 0) {
-    cues.push({ cue: 'stamp', offsetMs: 140 })
-  }
-  cues.push({ cue: 'open', offsetMs: t.truthAt })
+  const cues: ScheduledCue[] = t.dropsAt.map((offsetMs, i) => ({ cue: 'pin-drop', offsetMs, gain: DART_GAINS[i % DART_GAINS.length] }))
+  cues.push({ cue: 'pin-truth', offsetMs: t.truthAt })
   const caught = distances
     .map((km) => pinCatchAt(km, t))
     .filter((ms): ms is number => ms !== null)
     .sort((a, b) => a - b)
   let lastMs = -Infinity
-  let idx = 0
-  for (const ms of caught) {
-    const at = Math.max(ms, lastMs + 150)
-    cues.push({ cue: 'score-tick', offsetMs: at, rateScale: joinRate(idx) })
-    lastMs = at
-    idx += 1
-  }
-  cues.push({
-    cue: distances.length > 0 ? 'climb' : 'time-up',
-    offsetMs: t.lightAt,
+  caught.forEach((ms, i) => {
+    lastMs = Math.max(ms, lastMs + 150)
+    cues.push({ cue: CATCHES[Math.min(i, CATCHES.length - 1)]!, offsetMs: lastMs })
   })
+  if (distances.length === 0) cues.push({ cue: 'time-up', offsetMs: t.lightAt })
   return cues
 }
 

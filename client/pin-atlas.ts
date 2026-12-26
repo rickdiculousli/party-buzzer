@@ -3,7 +3,9 @@ import {
   geodesicRing,
   NE_MAX_X,
   NE_MAX_Y,
+  PIN_MS,
   pinCatchAt,
+  pinDropOrder,
   pinRevealTimes,
   pinRingRadiusAt,
   projectNaturalEarth,
@@ -288,28 +290,35 @@ function drawPinTack(
   x: number,
   y: number,
   color: string,
-  opts: { scale?: number; dropPx?: number; alpha?: number; glow?: string },
+  opts: { scale?: number; dropPx?: number; alpha?: number; glow?: string; air?: boolean; lean?: number; sway?: number; sunk?: number },
 ): void {
   const s = opts.scale ?? 1
+  const lean = opts.lean ?? 0
+  const swing = lean + (opts.sway ?? 0)
+  const shaft = 18 - (opts.sunk ?? 0)
   const drop = opts.dropPx ?? 0
   const alpha = opts.alpha ?? 1
   ctx.save()
   ctx.globalAlpha = alpha
 
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)'
-  ctx.beginPath()
-  ctx.ellipse(x + 2 * s, y + 1 * s, 6.5 * s * (1 - Math.min(0.45, drop / 120)), 2.8 * s, 0, 0, Math.PI * 2)
-  ctx.fill()
+  if (!opts.air) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)'
+    ctx.beginPath()
+    ctx.ellipse(x + 2 * s, y + 1 * s, 6.5 * s * (1 - Math.min(0.45, drop / 120)), 2.8 * s, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
 
   const py = y - drop
+  const hx = x + Math.sin(swing) * shaft * s
+  const hy = py - Math.cos(swing) * shaft * s
 
   if (opts.glow) {
-    const g = ctx.createRadialGradient(x, py - 18 * s, 2 * s, x, py - 18 * s, 20 * s)
+    const g = ctx.createRadialGradient(hx, hy, 2 * s, hx, hy, 20 * s)
     g.addColorStop(0, opts.glow)
     g.addColorStop(1, 'rgba(255, 246, 232, 0)')
     ctx.fillStyle = g
     ctx.beginPath()
-    ctx.arc(x, py - 18 * s, 20 * s, 0, Math.PI * 2)
+    ctx.arc(hx, hy, 20 * s, 0, Math.PI * 2)
     ctx.fill()
   }
 
@@ -318,11 +327,11 @@ function drawPinTack(
   ctx.lineCap = 'round'
   ctx.beginPath()
   ctx.moveTo(x, py)
-  ctx.lineTo(x, py - 14 * s)
+  ctx.quadraticCurveTo(x + Math.sin(lean) * shaft * 0.55 * s, py - Math.cos(lean) * shaft * 0.55 * s, hx, hy)
   ctx.stroke()
 
   ctx.beginPath()
-  ctx.arc(x, py - 18 * s, 7.6 * s, 0, Math.PI * 2)
+  ctx.arc(hx, hy, 7.6 * s, 0, Math.PI * 2)
   ctx.fillStyle = color
   ctx.fill()
   ctx.lineWidth = 1.6 * s
@@ -330,11 +339,65 @@ function drawPinTack(
   ctx.stroke()
 
   ctx.beginPath()
-  ctx.arc(x - 2.3 * s, py - 20.5 * s, 2.3 * s, 0, Math.PI * 2)
+  ctx.arc(hx - 2.3 * s, hy - 2.5 * s, 2.3 * s, 0, Math.PI * 2)
   ctx.fillStyle = 'rgba(255, 250, 240, 0.55)'
   ctx.fill()
 
   ctx.restore()
+}
+
+const THROW = { near: 4.2, side: 80, above: 120, lean: 0.13, sway: 0.3, swayHz: 14, swayMs: 105, sunk: 3, blur: [0.24, 0.12] }
+
+function drawThrownPin(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  color: string,
+  throwOf: { sinceMs: number; flightMs: number; side: number },
+  opts: { scale: number; dpr: number; alpha?: number; glow?: string },
+): void {
+  const { sinceMs, flightMs, side } = throwOf
+  const { dpr } = opts
+  if (sinceMs < -flightMs) return
+  const lean = THROW.lean * side
+  if (sinceMs >= 0) {
+    const sway = THROW.sway * -side * Math.exp(-sinceMs / THROW.swayMs) * Math.sin((2 * Math.PI * THROW.swayHz * sinceMs) / 1000)
+    if (sinceMs < 180) {
+      const age = sinceMs / 180
+      ctx.save()
+      ctx.globalAlpha = (1 - age) * 0.55
+      ctx.strokeStyle = '#fff6e8'
+      ctx.lineWidth = 1.6 * dpr * (1 - age * 0.6)
+      ctx.beginPath()
+      ctx.ellipse(x, y, (4 + 13 * age) * opts.scale, (2.4 + 8 * age) * opts.scale, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.restore()
+    }
+    drawPinTack(ctx, x, y, color, { ...opts, lean, sway: Math.abs(sway) > 0.002 ? sway : 0, sunk: THROW.sunk })
+    return
+  }
+  const u = 1 + sinceMs / flightMs
+  const at = (part: number) => {
+    const size = 1 / (1 - (1 - 1 / THROW.near) * (1 - Math.max(0, part)))
+    const away = (size - 1) / (THROW.near - 1)
+    return { size, px: x + side * THROW.side * dpr * away, py: y - THROW.above * dpr * away }
+  }
+  const now = at(u)
+  const away = (now.size - 1) / (THROW.near - 1)
+  ctx.save()
+  ctx.globalAlpha = 0.4 * u
+  ctx.fillStyle = '#000'
+  ctx.beginPath()
+  ctx.ellipse(x + side * 26 * dpr * away, y + 34 * dpr * away, (4 + 9 * away) * dpr, (2.4 + 5 * away) * dpr, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+  const tilt = Math.atan2(side * THROW.side, THROW.above)
+  for (const [k, back] of [...THROW.blur, 0].entries()) {
+    if (u - back < 0) continue
+    const p = at(u - back)
+    const headroom = Math.min(1, Math.max(0, (p.py - 28 * opts.scale * p.size) / (24 * dpr)))
+    drawPinTack(ctx, p.px, p.py, color, { scale: opts.scale * p.size, alpha: headroom * (back ? 0.16 + 0.14 * k : Math.min(1, 0.35 + u)), lean: tilt + (lean - tilt) * u, air: true })
+  }
 }
 
 type LabelBox = { x: number; y: number; w: number; h: number }
@@ -350,6 +413,21 @@ export type BoardAtlasInput = {
   elapsedMs: number
   dim?: boolean
   paintOf: (id: string) => string
+}
+
+const grounds = new WeakMap<HTMLCanvasElement, { key: string; canvas: HTMLCanvasElement }>()
+
+function keptGround(board: HTMLCanvasElement, key: string, draw: (ctx: CanvasRenderingContext2D) => void): HTMLCanvasElement | null {
+  const kept = grounds.get(board)
+  if (kept?.key === key) return kept.canvas
+  const canvas = kept?.canvas ?? document.createElement('canvas')
+  canvas.width = board.width
+  canvas.height = board.height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  draw(ctx)
+  grounds.set(board, { key, canvas })
+  return canvas
 }
 
 export function drawBoardAtlas(
@@ -399,133 +477,151 @@ export function drawBoardAtlas(
 
   const atlas = zoom > 1.6 && input.atlas50 ? input.atlas50 : (input.atlas110 ?? input.atlas50)
 
-  ctx.save()
-  if (framed) {
-    ctx.beginPath()
-    ctx.roundRect(padX, padY, availW, availH, frameR)
-    ctx.fillStyle = '#091724'
-    ctx.fill()
-    ctx.clip()
-  }
-
-  traceNaturalEarthOutline(ctx, sx, sy)
-  ctx.save()
-  if (!framed) {
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)'
-    ctx.shadowBlur = 24 * dpr
-    ctx.shadowOffsetY = 8 * dpr
-  }
-  const oceanGrad = ctx.createRadialGradient(
-    baseMidX - availW * 0.14,
-    baseMidY - availH * 0.18,
-    availW * 0.08,
-    baseMidX,
-    baseMidY,
-    availW * 0.78,
-  )
-  oceanGrad.addColorStop(0, '#16354d')
-  oceanGrad.addColorStop(0.55, '#10263a')
-  oceanGrad.addColorStop(1, '#091724')
-  ctx.fillStyle = oceanGrad
-  ctx.fill()
-  ctx.restore()
-
-  ctx.clip()
-
   const viewMinX = camX - (width / 2) / scale - 0.1
   const viewMaxX = camX + (width / 2) / scale + 0.1
   const viewMinY = camY - (height / 2) / scale - 0.1
   const viewMaxY = camY + (height / 2) / scale + 0.1
 
-  const drawGrid = (step: number, strokeStyle: string, lineWidth: number) => {
-    ctx.strokeStyle = strokeStyle
-    ctx.lineWidth = lineWidth
-    ctx.beginPath()
-    for (let lon = -180 + step; lon < 180; lon += step) {
-      for (let lat = -85; lat <= 85; lat += 5) {
-        const p = projectNaturalEarth(lat, lon)
-        if (lat === -85) ctx.moveTo(sx(p.x), sy(p.y))
-        else ctx.lineTo(sx(p.x), sy(p.y))
-      }
-    }
-    for (let lat = -60; lat <= 60; lat += step) {
-      for (let lon = -180; lon <= 180; lon += 6) {
-        const p = projectNaturalEarth(lat, lon)
-        if (lon === -180) ctx.moveTo(sx(p.x), sy(p.y))
-        else ctx.lineTo(sx(p.x), sy(p.y))
-      }
-    }
-    ctx.stroke()
-  }
-
-  drawGrid(30, GRATICULE_COLOR, 0.9 * dpr)
-  if (zoom > 2.1) {
+  const drawGround = (ctx: CanvasRenderingContext2D) => {
     ctx.save()
-    ctx.globalAlpha = Math.min(1, (zoom - 2.1) / 1.4)
-    drawGrid(10, GRATICULE_FINE, 0.75 * dpr)
-    ctx.restore()
-  }
-
-  if (atlas) {
-    ctx.lineJoin = 'round'
-    ctx.lineCap = 'round'
-
-    ctx.save()
-    ctx.strokeStyle = COAST_GLOW
-    ctx.lineWidth = Math.max(1.8, 2.8 / Math.sqrt(zoom)) * dpr
-    for (const country of atlas.countries) {
-      for (const poly of country.polys) {
-        const [bMinX, bMinY, bMaxX, bMaxY] = poly.neBbox
-        if (bMaxX < viewMinX || bMinX > viewMaxX || bMaxY < viewMinY || bMinY > viewMaxY) continue
-        ctx.beginPath()
-        for (const ring of poly.neRings) {
-          for (let i = 0; i < ring.length; i += 2) {
-            const px = sx(ring[i]!)
-            const py = sy(ring[i + 1]!)
-            if (i === 0) ctx.moveTo(px, py)
-            else ctx.lineTo(px, py)
-          }
-          ctx.closePath()
-        }
-        ctx.stroke()
-      }
+    if (framed) {
+      ctx.beginPath()
+      ctx.roundRect(padX, padY, availW, availH, frameR)
+      ctx.fillStyle = '#091724'
+      ctx.fill()
+      ctx.clip()
     }
+
+    traceNaturalEarthOutline(ctx, sx, sy)
+    ctx.save()
+    if (!framed) {
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.55)'
+      ctx.shadowBlur = 24 * dpr
+      ctx.shadowOffsetY = 8 * dpr
+    }
+    const oceanGrad = ctx.createRadialGradient(
+      baseMidX - availW * 0.14,
+      baseMidY - availH * 0.18,
+      availW * 0.08,
+      baseMidX,
+      baseMidY,
+      availW * 0.78,
+    )
+    oceanGrad.addColorStop(0, '#16354d')
+    oceanGrad.addColorStop(0.55, '#10263a')
+    oceanGrad.addColorStop(1, '#091724')
+    ctx.fillStyle = oceanGrad
+    ctx.fill()
     ctx.restore()
 
-    ctx.strokeStyle = LAND_STROKE
-    ctx.lineWidth = Math.max(0.75, 1.05 / Math.pow(zoom, 0.35)) * dpr
-    for (const country of atlas.countries) {
-      ctx.fillStyle = LAND_FILLS[country.colorIdx]!
-      for (const poly of country.polys) {
-        const [bMinX, bMinY, bMaxX, bMaxY] = poly.neBbox
-        if (bMaxX < viewMinX || bMinX > viewMaxX || bMaxY < viewMinY || bMinY > viewMaxY) continue
-        ctx.beginPath()
-        for (const ring of poly.neRings) {
-          for (let i = 0; i < ring.length; i += 2) {
-            const px = sx(ring[i]!)
-            const py = sy(ring[i + 1]!)
-            if (i === 0) ctx.moveTo(px, py)
-            else ctx.lineTo(px, py)
-          }
-          ctx.closePath()
+    ctx.clip()
+
+    const drawGrid = (step: number, strokeStyle: string, lineWidth: number) => {
+      ctx.strokeStyle = strokeStyle
+      ctx.lineWidth = lineWidth
+      ctx.beginPath()
+      for (let lon = -180 + step; lon < 180; lon += step) {
+        for (let lat = -85; lat <= 85; lat += 5) {
+          const p = projectNaturalEarth(lat, lon)
+          if (lat === -85) ctx.moveTo(sx(p.x), sy(p.y))
+          else ctx.lineTo(sx(p.x), sy(p.y))
         }
-        ctx.fill('evenodd')
-        ctx.stroke()
+      }
+      for (let lat = -60; lat <= 60; lat += step) {
+        for (let lon = -180; lon <= 180; lon += 6) {
+          const p = projectNaturalEarth(lat, lon)
+          if (lon === -180) ctx.moveTo(sx(p.x), sy(p.y))
+          else ctx.lineTo(sx(p.x), sy(p.y))
+        }
+      }
+      ctx.stroke()
+    }
+
+    drawGrid(30, GRATICULE_COLOR, 0.9 * dpr)
+    if (zoom > 2.1) {
+      ctx.save()
+      ctx.globalAlpha = Math.min(1, (zoom - 2.1) / 1.4)
+      drawGrid(10, GRATICULE_FINE, 0.75 * dpr)
+      ctx.restore()
+    }
+
+    if (atlas) {
+      ctx.lineJoin = 'round'
+      ctx.lineCap = 'round'
+
+      ctx.save()
+      ctx.strokeStyle = COAST_GLOW
+      ctx.lineWidth = Math.max(1.8, 2.8 / Math.sqrt(zoom)) * dpr
+      for (const country of atlas.countries) {
+        for (const poly of country.polys) {
+          const [bMinX, bMinY, bMaxX, bMaxY] = poly.neBbox
+          if (bMaxX < viewMinX || bMinX > viewMaxX || bMaxY < viewMinY || bMinY > viewMaxY) continue
+          ctx.beginPath()
+          for (const ring of poly.neRings) {
+            for (let i = 0; i < ring.length; i += 2) {
+              const px = sx(ring[i]!)
+              const py = sy(ring[i + 1]!)
+              if (i === 0) ctx.moveTo(px, py)
+              else ctx.lineTo(px, py)
+            }
+            ctx.closePath()
+          }
+          ctx.stroke()
+        }
+      }
+      ctx.restore()
+
+      ctx.strokeStyle = LAND_STROKE
+      ctx.lineWidth = Math.max(0.75, 1.05 / Math.pow(zoom, 0.35)) * dpr
+      for (const country of atlas.countries) {
+        ctx.fillStyle = LAND_FILLS[country.colorIdx]!
+        for (const poly of country.polys) {
+          const [bMinX, bMinY, bMaxX, bMaxY] = poly.neBbox
+          if (bMaxX < viewMinX || bMinX > viewMaxX || bMaxY < viewMinY || bMinY > viewMaxY) continue
+          ctx.beginPath()
+          for (const ring of poly.neRings) {
+            for (let i = 0; i < ring.length; i += 2) {
+              const px = sx(ring[i]!)
+              const py = sy(ring[i + 1]!)
+              if (i === 0) ctx.moveTo(px, py)
+              else ctx.lineTo(px, py)
+            }
+            ctx.closePath()
+          }
+          ctx.fill('evenodd')
+          ctx.stroke()
+        }
+      }
+
+      const grain = getGrainPattern(ctx)
+      if (grain) {
+        ctx.fillStyle = grain
+        ctx.fillRect(0, 0, width, height)
       }
     }
 
-    const grain = getGrainPattern(ctx)
-    if (grain) {
-      ctx.fillStyle = grain
+    if (input.dim) {
+      ctx.fillStyle = 'rgba(11, 10, 8, 0.28)'
       ctx.fillRect(0, 0, width, height)
     }
+    ctx.restore()
   }
 
-  if (input.dim) {
-    ctx.fillStyle = 'rgba(11, 10, 8, 0.28)'
-    ctx.fillRect(0, 0, width, height)
-  }
+  const groundKey = [width, height, dpr, zoom, camX, camY, atlas?.detail, input.dim].join()
+  const ground = keptGround(ctx.canvas, groundKey, drawGround)
+  if (ground) ctx.drawImage(ground, 0, 0)
+  else drawGround(ctx)
 
+  ctx.save()
+  if (framed) {
+    ctx.beginPath()
+    ctx.roundRect(padX, padY, availW, availH, frameR)
+    ctx.clip()
+  }
+  traceNaturalEarthOutline(ctx, sx, sy)
+  ctx.clip()
+
+  const flying: (() => void)[] = []
   if (rev && times) {
     const minBoundX = padX + (framed ? 8 : 18) * dpr
     const maxBoundX = width - padX - (framed ? 8 : 18) * dpr
@@ -535,20 +631,19 @@ export function drawBoardAtlas(
     const truthPt = projectNaturalEarth(rev.truth.lat, rev.truth.lon)
     const truthX = sx(truthPt.x)
     const truthY = sy(truthPt.y)
-    const dropFrac = Math.min(1, Math.max(0, elapsed / Math.max(1, times.holdAt)))
-    const dropPx = (1 - easeOutBack(dropFrac)) * 56 * dpr
+    const turns = pinDropOrder(rev.pins.map((mark) => mark.id))
     const ringDone = elapsed >= times.ringEndAt
     const callLit = elapsed >= times.lightAt
-    const truthPop = elapsed >= times.truthAt - 180 ? Math.min(1, (elapsed - (times.truthAt - 180)) / 240) : 0
+    const truthPop = elapsed >= times.truthAt ? Math.min(1, (elapsed - times.truthAt) / 240) : 0
 
-    const pinItems = rev.pins.map((mark) => {
+    const pinItems = rev.pins.map((mark, i) => {
       const p = projectNaturalEarth(mark.lat, mark.lon)
       const px = sx(p.x)
       const py = sy(p.y)
       const catchAt = pinCatchAt(mark.km, times)
       const caught = catchAt !== null && elapsed >= catchAt
       const catchAge = catchAt !== null && caught ? Math.min(1, (elapsed - catchAt) / 260) : 0
-      return { mark, px, py, caught, catchAge }
+      return { mark, px, py, caught, catchAge, sinceMs: elapsed - times.dropsAt[turns[i]!]!, side: turns[i]! % 2 ? 1 : -1 }
     })
 
     const occupied: LabelBox[] = []
@@ -564,9 +659,9 @@ export function drawBoardAtlas(
     if (truthPop > 0) {
       occupied.push({
         x: truthX - 16 * dpr,
-        y: truthY - 16 * dpr,
+        y: truthY - 40 * dpr,
         w: 32 * dpr,
-        h: 32 * dpr,
+        h: 56 * dpr,
       })
     }
 
@@ -578,7 +673,7 @@ export function drawBoardAtlas(
       const bw = tw + 20 * dpr
       const bh = fs + 10 * dpr
       const candidates: [number, number][] = [
-        [0, -bh / 2 - 26 * dpr],
+        [0, -bh / 2 - 48 * dpr],
         [0, bh / 2 + 24 * dpr],
         [bw / 2 + 24 * dpr, 0],
         [-bw / 2 - 24 * dpr, 0],
@@ -615,7 +710,7 @@ export function drawBoardAtlas(
       wName: number
     }> = []
 
-    if (dropFrac >= 0.65) {
+    {
       const offsets: [number, number][] = [
         [0, -38],
         [0, 22],
@@ -818,9 +913,14 @@ export function drawBoardAtlas(
       const color = input.paintOf(item.mark.id)
       const dimmed = ringDone && !item.caught && rev.winners.length > 0
       const boost = item.caught ? 1 + Math.sin(item.catchAge * Math.PI) * 0.28 + (item.mark.nearest ? 0.14 : 0.06) : 1
-      drawPinTack(ctx, item.px, item.py, color, {
+      const thrown = { sinceMs: item.sinceMs, flightMs: PIN_MS.flight, side: item.side }
+      if (item.sinceMs < 0) {
+        flying.push(() => drawThrownPin(ctx, item.px, item.py, color, thrown, { scale: dpr, dpr }))
+        continue
+      }
+      drawThrownPin(ctx, item.px, item.py, color, thrown, {
         scale: dpr * boost,
-        dropPx: Math.max(0, dropPx),
+        dpr,
         alpha: dimmed ? 0.42 : 1,
         glow: item.caught && item.mark.paid > 0 ? 'rgba(242, 205, 92, 0.6)' : undefined,
       })
@@ -864,10 +964,16 @@ export function drawBoardAtlas(
       }
     }
 
+    const brass = { sinceMs: elapsed - times.truthAt, flightMs: PIN_MS.truthFlight, side: 1 }
+    const drawBrass = () => drawThrownPin(ctx, truthX, truthY, '#f2cd5c', brass, { scale: 1.45 * dpr, dpr, glow: brass.sinceMs >= 0 ? 'rgba(242, 205, 92, 0.45)' : undefined })
+    if (brass.sinceMs < 0) flying.push(drawBrass)
+    else drawBrass()
+
     if (placedPins.length > 0) {
-      const tagAlpha = Math.min(1, (dropFrac - 0.65) / 0.35)
       for (const p of placedPins) {
         const { item, box, displaced, nameText, kmText, wName } = p
+        const tagAlpha = Math.min(1, Math.max(0, item.sinceMs - 40) / 130)
+        if (tagAlpha === 0) continue
         const dimmed = ringDone && !item.caught && rev.winners.length > 0
         const color = input.paintOf(item.mark.id)
         ctx.save()
@@ -945,6 +1051,7 @@ export function drawBoardAtlas(
   }
   ctx.restore()
 
+  for (const drawFlight of flying) drawFlight()
   ctx.restore()
 }
 

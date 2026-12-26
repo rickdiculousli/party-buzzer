@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, landslideCues, nextTick, shuffleCues, tickCue, VERDICT_NOTE_MS } from './board-cues.ts'
+import { arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, landslideCues, nextTick, pinRevealCues, shuffleCues, tickCue, VERDICT_NOTE_MS } from './board-cues.ts'
 import { RECIPES } from './cues.ts'
 import type { Recipe } from './synth.ts'
+import { pinRevealTimes } from '../shared/pin.ts'
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.002, `${a} is not ${b}`)
 
@@ -105,4 +106,17 @@ test('landslideCues schedules countdown waves, fall yelps or chorus, stamp then 
 
   const sweep = landslideCues({ at: 0, climbers: climbers([[0, 6, 6], [1, 2, 2]]), result: 'P0 +75', swept: true })
   assert.deepEqual(sweep.map((c) => c.cue), ['landslide-split', 'landslide-slide', 'landslide-chorus', 'landslide-whoop'])
+})
+
+test('every pin lands on its own dart, the brass pin on its own, and catches stay apart', () => {
+  const km = [120, 130, 140, 900, 5200]
+  const times = pinRevealTimes(km)
+  const cues = pinRevealCues(km)
+  const at = (name: RegExp) => cues.filter((c) => name.test(c.cue)).map((c) => c.offsetMs ?? 0)
+  assert.deepEqual(at(/^pin-drop$/), times.dropsAt)
+  assert.deepEqual(at(/^pin-truth$/), [times.truthAt])
+  const catches = at(/^pin-catch/)
+  assert.equal(catches.length, 4)
+  assert.ok(catches.every((ms, i) => i === 0 || ms - catches[i - 1]! >= 150))
+  assert.deepEqual(pinRevealCues([]).filter((c) => c.cue === 'pin-drop'), [])
 })

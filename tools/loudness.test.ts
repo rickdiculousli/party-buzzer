@@ -14,7 +14,7 @@ test('every cue is as loud as its tier to a listener, not only on a meter', () =
   for (const [cue, { phon }] of Object.entries(LEVELS)) {
     const tier = STANDARD[cue]
     assert.ok(tier, `${cue} has no tier in client/cues.ts`)
-    if (tier === 'exempt') continue
+    if (targetOf(cue) === null) continue
     assert.ok(Math.abs(phon - targetOf(cue)!) <= slackOf(cue), `${cue} is ${phon.toFixed(1)} phon, its ${tier} tier${TRIM[cue] ? ' and trim' : ''} put it at ${targetOf(cue)}: npm run loudness -- --apply`)
   }
 })

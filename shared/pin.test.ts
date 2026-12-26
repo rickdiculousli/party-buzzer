@@ -19,6 +19,8 @@ import {
   pinCatchAt,
   pinDistanceKm,
   pinPays,
+  pinDropOrder,
+  pinDropsAt,
   pinRevealTimes,
   pinRingKm,
   pinRingRadiusAt,
@@ -195,4 +197,19 @@ test('reveal timing holds two seconds at world scale and ring catch matches radi
   assert.equal(formatKm(570.4), '570 km')
   assert.equal(formatKm(1240), '1,240 km')
   assert.equal(geodesicRing({ lat: 16.7666, lon: -3.0026 }, 1000, 32).length, 33)
+})
+
+test('pins land one by one, all down before the hold, in an order that ignores distance', () => {
+  for (const count of [1, 6, 12, 40]) {
+    const drops = pinDropsAt(count)
+    assert.equal(drops.length, count)
+    assert.equal(drops[0], PIN_MS.flight)
+    assert.ok(drops.every((ms, i) => i === 0 || ms > drops[i - 1]!), `${count} pins never land together`)
+    assert.ok(drops.at(-1)! <= PIN_MS.flight + PIN_MS.splatter)
+    assert.ok(pinRevealTimes(drops.map(() => 500)).holdAt >= drops.at(-1)! + PIN_MS.stick)
+  }
+  const ids = ['ada', 'bo', 'cy', 'di', 'ed', 'fen']
+  const turnOf = (list: string[]) => Object.fromEntries(pinDropOrder(list).map((turn, i) => [list[i], turn]))
+  assert.deepEqual([...pinDropOrder(ids)].sort(), [0, 1, 2, 3, 4, 5])
+  assert.deepEqual(turnOf(ids), turnOf([...ids].reverse()), 'nearest-first sorting does not change who lands when')
 })
