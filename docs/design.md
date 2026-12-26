@@ -946,7 +946,7 @@ hold all of this, for each cue and for each named moment.
 | `stamp` | A mark lands on the timeline, or TRUE or FALSE on a landslide's statement: a dry key click with a small thud under it, falling G to C | foley |
 | `type` | The spoken line types a chunk | foley |
 | `pin-drop` | A guess lands in Pin it: one recorded dart, once per pin | by ear |
-| `points-pour-1` to `points-pour-3` | A player's points count up, on the sidebar, in the scores beat or on Sketch's wall: beans poured into a sack for as long as the number climbs, one pour per player who scored. However many score at once, the pours together stay as loud as three (`pourCues`) | by ear |
+| `points-pour-1` to `points-pour-3` | A player's points count up on the sidebar or on Sketch's wall: beans poured into a sack for as long as the number climbs, one pour per player who scored. However many score at once, the pours together stay as loud as three (`pourCues`) | by ear |
 | `pin-truth` | The brass pin lands on the true spot: the same dart over a glockenspiel, harp and piano C | by ear |
 | `pin-catch-1` to `pin-catch-3` | Pin it's ring catches a guess, nearest first: a soft piano and glockenspiel note, falling G, E, C, the third repeating | by ear |
 | `tick` | Seconds 10 to 4 of a countdown: a wood tick, 12 dB down at 10 and firmer each second, so the clock grows out of the music | foley |

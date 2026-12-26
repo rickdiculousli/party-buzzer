@@ -6,7 +6,7 @@ import { few } from '../shared/recap.ts'
 import { ordinal, rankClass } from './ui.ts'
 import { Burst, CountUp, reduced, useFlip } from './fx.tsx'
 import { play } from './sound.ts'
-import { pourCue } from './board-cues.ts'
+import { countNote } from './board-cues.ts'
 import { BEAT, countInto, countOrder, countSlot, leaveDelay, moveMark, reached, rowLight, signed, slideMs } from './scores-beat.ts'
 
 export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, still = false }: {
@@ -41,11 +41,11 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
     if (step !== 'count' || counted.current || !loud.current) return
     counted.current = true
     const stops: (() => void)[] = []
-    gainers.forEach((row, idx) => {
+    gainers.forEach((_, idx) => {
       const slot = countSlot(gainers.length, idx, into)
-      if (slot.delay < -40 || row.gain < 0) return
-      const pour = pourCue(idx, Math.max(0, slot.delay))
-      stops.push(play(pour.cue, pour))
+      if (slot.delay < -40) return
+      const note = countNote(idx, Math.max(0, slot.delay))
+      stops.push(play(note.cue, note))
     })
     return () => { for (const stop of stops) stop() }
   }, [step])

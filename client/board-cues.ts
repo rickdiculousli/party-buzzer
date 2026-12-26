@@ -205,7 +205,9 @@ const POUR_GAP_MS = 48
 const POUR_SPREAD_MS = 250
 const POUR_RATES = [1, 0.94, 1.06, 0.88]
 
-export function pourCue(nth: number, offsetMs = 0): ScheduledCue {
+export const countNote = (nth: number, offsetMs = 0): ScheduledCue => ({ cue: 'score-tick', offsetMs, rateScale: joinRate(Math.min(nth, 5)), gain: 0.4 })
+
+function pourCue(nth: number, offsetMs = 0): ScheduledCue {
   return { cue: POURS[nth % POURS.length], offsetMs, rateScale: POUR_RATES[Math.floor(nth / POURS.length) % POUR_RATES.length] }
 }
 
