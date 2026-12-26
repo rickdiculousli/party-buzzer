@@ -1211,7 +1211,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
                   {w.hero && w.call
                     ? w.call.stamp
                     : w.award.scoreless
-                      ? (isPenalty(w.award) ? 'Wrong!' : 'Correct!')
+                      ? (isPenalty(w.award) ? 'Wrong' : 'Correct')
                       : `${w.award.points > 0 ? '+' : ''}${w.award.points}`}
                   <Burst kind={isPenalty(w.award) ? 'dust' : 'stars'} from={['left', 'bottom', 'right']} />
                 </p>

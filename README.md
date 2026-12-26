@@ -495,6 +495,7 @@ separate from snapshot version support.
 ```sh
 npm run typecheck
 npm test
+npm run boundaries     # architectural, asset, UI copy, private-extension, and doc-link checks
 npm run build
 npm run motion         # standalone visual/audio workbench at /anim.html
 npm run poker:prints   # regenerate peek prints after card art/token/font changes (Chromium + cwebp)

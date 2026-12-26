@@ -138,17 +138,22 @@ test('selectTests falls back to full suite on blind-spot files and empty diff', 
   assert.equal(empty.tests.length, 3)
 })
 
-test('selectTests skips test execution on docs-only changes', (t) => {
+test('selectTests runs boundaries test on active docs and skips unrelated docs', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'pb-test-changed-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   writeFixture(dir, {
     'server/a.test.ts': 'export const a = 1\n',
     'tools/comments.test.ts': 'export const c = 1\n',
+    'tools/boundaries.test.ts': 'export const b = 1\n',
   })
 
-  const docsOnly = selectTests(dir, { files: ['README.md', 'AGENTS.md'] })
-  assert.equal(docsOnly.mode, 'skip')
-  assert.deepEqual(docsOnly.tests, [])
+  const activeDoc = selectTests(dir, { files: ['README.md', 'AGENTS.md'] })
+  assert.equal(activeDoc.mode, 'incremental')
+  assert.deepEqual(activeDoc.tests, ['tools/boundaries.test.ts'])
+
+  const unrelatedDoc = selectTests(dir, { files: ['docs/proposals/001-example.md'] })
+  assert.equal(unrelatedDoc.mode, 'skip')
+  assert.deepEqual(unrelatedDoc.tests, [])
 })
 
 test('gitChangedFiles tracks branch, staged, unstaged, and untracked changes against main', (t) => {

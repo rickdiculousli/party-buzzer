@@ -131,7 +131,14 @@ export class PokerPeekRenderer {
   private corners: Point[] = []
   private readonly count = (BANDS + 2) * 6
 
-  private constructor(private canvas: HTMLCanvasElement, private gl: WebGLRenderingContext, private unavailable: () => void) {
+  private canvas: HTMLCanvasElement
+  private gl: WebGLRenderingContext
+  private unavailable: () => void
+
+  private constructor(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, unavailable: () => void) {
+    this.canvas = canvas
+    this.gl = gl
+    this.unavailable = unavailable
     canvas.addEventListener('webglcontextlost', this.lost)
     canvas.addEventListener('webglcontextrestored', this.restored)
   }

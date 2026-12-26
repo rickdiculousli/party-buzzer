@@ -2291,6 +2291,17 @@ rebuilding the phone.
 Limit: Chromium on loopback. Phone sleep, a real radio, iOS Safari and TLS
 are not covered; `docs/manual-checklist.md` has those.
 
+## tools/boundaries.ts
+
+Checks architectural boundaries, browser-asset locality, UI copy rules,
+design-token parity, private extension isolation, skill structure, and active
+documentation links/paths/scripts. Also runs in `npm test` and `npm run test:changed`
+via `tools/boundaries.test.ts`.
+
+```sh
+npm run boundaries
+```
+
 ## tools/gpu-lint.ts
 
 Static GPU compositing coverage scorecard and ratchet across core `client/*.css`

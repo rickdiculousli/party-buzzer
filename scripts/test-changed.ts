@@ -58,6 +58,8 @@ const EXTENSION_LOADERS: Record<string, string> = {
 }
 const COMMENT_CHECKED_EXT = /\.(?:ts|tsx|css|html|swift)$/
 const COMMENTS_TEST = 'tools/comments.test.ts'
+const BOUNDARIES_TEST = 'tools/boundaries.test.ts'
+const BOUNDARY_DOC = /^(?:AGENTS\.md|ARCHTECTURE\.md|README\.md|PRODUCT\.md|docs\/(?:design\.md|adr\/|backlogs\/|question-styles\/)|extensions\/README\.md|tools\/README\.md|\.agents\/skills\/)/
 
 const IMPORT_FROM = /\b(?:import|export)\s+(?:type\s+)?(?:\*(?:\s+as\s+[\w$]+)?|\{[^}]*\}|[\w$]+(?:\s*,\s*(?:\*\s+as\s+[\w$]+|\{[^}]*\}))?)\s+from\s+(['"])((?:\.|#core\/)[^'"]+)\1/g
 const IMPORT_SIDE = /\bimport\s+(['"])((?:\.|#core\/)[^'"]+)\1/g
@@ -230,6 +232,9 @@ export function selectTests(root: string, options: { files?: string[] } = {}): S
   }
   if (testSet.has(COMMENTS_TEST) && changed.some((f) => COMMENT_CHECKED_EXT.test(f))) {
     affected.add(COMMENTS_TEST)
+  }
+  if (testSet.has(BOUNDARIES_TEST) && changed.some((f) => COMMENT_CHECKED_EXT.test(f) || BOUNDARY_DOC.test(f))) {
+    affected.add(BOUNDARIES_TEST)
   }
 
   const tests = [...affected].sort()

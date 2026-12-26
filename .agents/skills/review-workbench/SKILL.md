@@ -44,7 +44,7 @@ batch is reviewable even when delivery fails. Delivery depends on
 `CODEX_THREAD_ID`:
 
 - **Set:** the workbench runs `codex queue --thread <uuid>`, which appends the
-  message to that exact conversation. Verified with `codex-cli 0.154.0`.
+  message to that exact conversation.
 - **Unset:** the workbench copies `Review batch <uuid>. Read <path>.` to the
   clipboard and shows it in the status area. The user pastes it into this
   conversation. This is the Claude Code path, because no `claude` command can

@@ -66,6 +66,7 @@
     "test": "node --test --test-timeout=30000 'server/*.test.ts' 'server/modes/*.test.ts' 'server/minigames/**/*.test.ts' 'client/**/*.test.ts' 'shared/**/*.test.ts' 'extensions/**/*.test.ts' 'tools/*.test.ts' 'tools/qa/*.test.ts'",
     "test:changed": "node scripts/test-changed.ts",
     "comments": "node tools/comments.ts",
+    "boundaries": "node tools/boundaries.ts",
     "lint:gpu": "node tools/gpu-lint.ts",
     "typecheck": "node scripts/typecheck-seeded.ts",
     "fakes": "node tools/fakes.ts",

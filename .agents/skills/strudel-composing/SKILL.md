@@ -22,16 +22,9 @@ wrong: a guessed function fails the render, or renders something else.
   render refuses and warns of, where the renderer differs from strudel.cc),
   "tools/qa/sound.ts" and "tools/qa/bench.ts" (each command below, and what
   each metric and rule means).
-- `.agents/skills/adversarial-qa/references/rulings.md`: the owner's calls.
-  Beats and melodies stay. Brass plays the big multi-note moments. Both beds
-  keep the character of their minimal synthesized versions: a part of a bed
-  moves to a recorded instrument only where the instrument's own envelope
-  matches the part's. The short chimes are synthesized: a chime is a click
-  and a buttery tone, and not every sound needs an instrument. An instrument
-  replaces a synthesized sound only where the owner has heard both and
-  approved it. The
-  synthesizer also keeps ticks and foley driven by the game, whooshes, and
-  the subs, thuds, clicks and instant transients under a band hit.
+- `.agents/skills/adversarial-qa/references/rulings.md` (Sound section): the
+  owner's calls on brass vs. synthesized chimes, beds, and foley — read before
+  replacing any synthesized layer with an instrument.
 
 ## Questions for every chart
 
