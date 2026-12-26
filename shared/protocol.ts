@@ -41,6 +41,7 @@ export type BuzzEntry = {
 }
 
 export const COLLECT_MS = 1000
+export const MID_ATTEMPT_GRACE_MS = 1000
 
 export const BEAT_MS = 2000
 export const BEAT_MISSES = 3
@@ -67,7 +68,7 @@ export type Round = {
   lockedOut: ScoreKey[]
   buzzable?: PlayerId[]
   award?: Award
-  judge?: { until?: number }
+  judge?: { until?: number; checking?: true; final?: true }
   spoken?: { name: string; transcript: string; hit: boolean }
   held?: boolean
   fragments?: string[]
@@ -771,6 +772,7 @@ export type ClientMsg =
   | { t: 'minigameTouch'; matchId: string; target: string; x: number; y: number }
   | { t: 'practiceBuzz'; lobbyId: string }
   | { t: 'react'; kind: QuizReactKind }
+  | { t: 'talking'; active: boolean }
 
 export type ServerMsg =
   | { t: 'welcome'; playerId: PlayerId; serverTime: number }

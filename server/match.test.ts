@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { matchAnswer } from './match.ts'
+import { matchAnswer, retryableReason } from './match.ts'
 import { parsePack } from '../shared/pack.ts'
 
 test('an exact answer matches, any variant does', () => {
@@ -115,6 +115,151 @@ test('phonetic fuzzing still rejects close wrong words and short-word collisions
 test('an empty transcript never matches', () => {
   assert.equal(matchAnswer('', ['Vermont']), false)
   assert.equal(matchAnswer('the a an', ['Vermont']), false)
+})
+
+test('retryableReason catches silence, elongated fillers, and fuzzy accidental-press phrases', () => {
+  for (const empty of ['', '   ', '...', '?!', '—']) {
+    assert.equal(retryableReason(empty), 'empty', `expected empty for ${JSON.stringify(empty)}`)
+  }
+  for (const falseStart of [
+    'uh',
+    'uhhhh',
+    'ummm',
+    'uhm',
+    'hmmm',
+    'hmph',
+    'mmhmm',
+    'errrr',
+    'aaah',
+    'oooh',
+    'huuuh',
+    'the',
+    'a',
+    'I uh',
+    'its um',
+    'wait',
+    'waaaait',
+    'wate',
+    'weit',
+    'wat',
+    'oops',
+    'ooops',
+    'opps',
+    'oop',
+    'whoops',
+    'woops',
+    'whops',
+    'whoopsie',
+    'woopsy',
+    'sorry',
+    'sory',
+    'sorri',
+    'sarry',
+    'srry',
+    'soorry',
+    'accident',
+    'acident',
+    'axident',
+    'accidently',
+    'acidentally',
+    'cancel',
+    'kansel',
+    'cancl',
+    'nevermind',
+    'nevrmind',
+    'hello',
+    'helo',
+    'hallo',
+    'testing',
+    'testng',
+    'hold on',
+    'hol on',
+    'hld on',
+    'hang on',
+    'wait a second',
+    'wate a secnd',
+    'just a sec',
+    'one moment',
+    'give me a second',
+    'my bad',
+    'by accident',
+    'on accident',
+    'that was an accident',
+    "I didn't mean to press that",
+    'didnt meen to hit it',
+    'wrong button',
+    'hit the wrong buton',
+    'my finger slipped',
+    'fnger sliped',
+    'I let go too early',
+    'mic check',
+    'is this on',
+    'can you hear me',
+    'uh oops sorry wait a second',
+    'oh wait, my bad, hold on',
+    'ah shoot, try again',
+    'oh no, scratch that',
+    "I don't know",
+    'dont kno',
+    'I dunno',
+    'dunno',
+    'no idea',
+    'not sure',
+    "uh, I don't know, wait",
+  ]) {
+    assert.equal(retryableReason(falseStart), 'false-start', `expected false-start for ${JSON.stringify(falseStart)}`)
+  }
+})
+
+test('retryableReason does not treat real answers or near-collision words as false starts', () => {
+  for (const answer of [
+    'Vermont',
+    'New Hampshire',
+    'Mars',
+    'eagle',
+    '5',
+    'B',
+    'no',
+    'yes',
+    'red',
+    'crab',
+    'crop',
+    'dark',
+    'dart',
+    'dawn',
+    'dam',
+    'ship',
+    'shot',
+    'shut',
+    'short',
+    'shout',
+    'sign',
+    'watt',
+    'want',
+    'couch',
+    'story',
+    'second',
+    'minute',
+    'moment',
+    'button',
+    'stop',
+    'hold',
+    'gold',
+    'cold',
+    'cat',
+    'Ur',
+    'hell',
+    'step',
+    'pass',
+    'oops, Paris',
+    'uh, New Hampshire',
+    "I don't know, New Hampshire",
+    'wait, is it Mars?',
+    'Taylor Smith',
+    'Apollo 13',
+  ]) {
+    assert.equal(retryableReason(answer), null, `expected notable answer for ${JSON.stringify(answer)}`)
+  }
 })
 
 test('walk-read-quizbowl: the pack takes the answers the walkthrough speaks, and refuses the miss', () => {

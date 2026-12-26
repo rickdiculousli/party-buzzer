@@ -6,11 +6,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Hub, type Conn } from './hub.ts'
 import { newState } from './state.ts'
-import { Judge, type Transcribe } from './judge.ts'
+import { Judge, MID_ATTEMPT_UPLOAD_SLACK_MS, PAUSE_TALKING_FLOOR_MS, RETRY_GRACE_FLOOR_MS, type Transcribe } from './judge.ts'
 import { Reader } from './reader.ts'
 import { buzz } from './e2e.ts'
 import type { Speech } from './speech.ts'
-import { ARM_DELAY_MS } from '../shared/protocol.ts'
+import { ARM_DELAY_MS, MID_ATTEMPT_GRACE_MS } from '../shared/protocol.ts'
 
 const STEP_MS = 5
 
@@ -214,17 +214,19 @@ test('a transcript cannot score a later question led by the same player', async 
   assert.ok(state.round.judge, 'the new attempt still offers its answer window')
 })
 
-test('submitting consumes the window through reentrant broadcasts and later changes', async () => {
+test('submitting locks the window while transcribing through reentrant broadcasts and later changes', async () => {
   let release!: (text: string) => void
   const { state, hub, judge, ada } = rig(() => new Promise((r) => { release = r }))
+  state.answerWindowSec = 10
   judge.prime(['Vermont'])
   await lockIn(hub, ada)
   const pending = judge.submit(ada.playerId!, Buffer.from('audio'), false)
   hub.handle(hostConn, { t: 'host', action: { a: 'setValue', value: 200 } })
-  assert.equal(state.round.judge, undefined, 'transcribing does not reopen push-to-talk')
+  assert.deepEqual(state.round.judge, { checking: true }, 'transcribing pauses the deadline while keeping Talk mounted and marked checking')
   assert.deepEqual(await judge.submit(ada.playerId!, Buffer.from('Vermont'), true), { ok: false })
   release('Vermont')
   assert.equal((await pending).ok, true)
+  assert.equal(state.round.judge, undefined, 'verdict closes the window')
 })
 
 test('undo invalidates a transcript even when it restores the same locked leader', async () => {
@@ -376,9 +378,342 @@ test('the reader primes at arm and unprimes at stop — the full loop in-process
 
   const res = await judge.submit(ada.playerId!, Buffer.from('the gold one'), true)
   assert.equal(res.ok, true)
-  if (res.ok) assert.equal(res.hit, true)
+  if (res.ok && 'hit' in res) assert.equal(res.hit, true)
 
   reader.stop()
   await reader.settled()
   assert.equal(state.round.judge, undefined, 'stop unprimed and closed')
+})
+
+test('empty and false-start transcripts retry, pause the countdown during STT, and allow unlimited retries while time remains', async () => {
+  let release!: (t: string | null) => void
+  const { state, hub, judge, ada } = rig(() => new Promise((r) => { release = r }))
+  state.answerWindowSec = 10
+  judge.prime(['Vermont'])
+  await lockIn(hub, ada)
+
+  await sleep(2000)
+  const first = judge.submit(ada.playerId!, Buffer.from('RIFF'), false)
+  assert.deepEqual(state.round.judge, { checking: true }, 'countdown paused during STT')
+  await sleep(1500)
+  release('')
+  assert.deepEqual(await first, { ok: true, retry: true, reason: 'empty', transcript: '', finalTry: false })
+  assert.equal(state.round.phase, 'LOCKED')
+  assert.equal(state.round.spoken, undefined)
+  assert.equal(state.scores[ada.playerId!], 0)
+  const resumedLeft = (state.round.judge?.until ?? 0) - Date.now()
+  assert.ok(resumedLeft >= 7900 && resumedLeft <= 8100, `expected ~8000ms left after pausing STT, got ${resumedLeft}`)
+
+  await sleep(1000)
+  const second = judge.submit(ada.playerId!, Buffer.from('RIFF'), false)
+  release('uhh wate a secnd, sorry')
+  assert.deepEqual(await second, {
+    ok: true,
+    retry: true,
+    reason: 'false-start',
+    transcript: 'uhh wate a secnd, sorry',
+    finalTry: false,
+  })
+  assert.equal(state.round.phase, 'LOCKED')
+
+  const third = judge.submit(ada.playerId!, Buffer.from('RIFF'), false)
+  release('oops my finger slipped')
+  assert.deepEqual(await third, {
+    ok: true,
+    retry: true,
+    reason: 'false-start',
+    transcript: 'oops my finger slipped',
+    finalTry: false,
+  })
+
+  const fourth = judge.submit(ada.playerId!, Buffer.from('RIFF'), false)
+  release('Vermont')
+  assert.deepEqual(await fourth, { ok: true, hit: true, transcript: 'Vermont' })
+  assert.equal(state.round.phase, 'IDLE')
+  assert.equal(state.scores[ada.playerId!], 100)
+})
+
+test('a matching answer still wins immediately even when the answer is a false-start word or preceded by filler', async () => {
+  const { state, hub, judge, ada } = rig()
+  state.answerWindowSec = 10
+  judge.prime(['Sorry'])
+  await lockIn(hub, ada)
+  const res = await judge.submit(ada.playerId!, Buffer.from('sorry'), true)
+  assert.deepEqual(res, { ok: true, hit: true, transcript: 'sorry' })
+  assert.equal(state.round.phase, 'IDLE')
+  assert.equal(state.scores[ada.playerId!], 100)
+
+  hub.handle(hostConn, { t: 'host', action: { a: 'next' } })
+  judge.prime(['Vermont'])
+  await lockIn(hub, ada)
+  const withFiller = await judge.submit(ada.playerId!, Buffer.from("I don't know, Vermont?"), true)
+  assert.deepEqual(withFiller, { ok: true, hit: true, transcript: "I don't know, Vermont?" })
+  assert.equal(state.round.phase, 'IDLE')
+  assert.equal(state.scores[ada.playerId!], 200)
+
+  hub.handle(hostConn, { t: 'host', action: { a: 'next' } })
+  judge.prime(['Vermont'])
+  await lockIn(hub, ada)
+  const wrongAfterFiller = await judge.submit(ada.playerId!, Buffer.from("I don't know, New Hampshire"), true)
+  assert.deepEqual(wrongAfterFiller, { ok: true, hit: false, transcript: "I don't know, New Hampshire" })
+  assert.equal(state.round.phase, 'ARMED', 'a real wrong guess after filler still scores wrong')
+  assert.equal(state.scores[ada.playerId!], 100)
+})
+
+test('a retry with less than the grace floor bumps the clock once and makes the next attempt final', async () => {
+  const { state, hub, judge, ada } = rig()
+  state.answerWindowSec = 10
+  judge.prime(['Vermont'])
+  await lockIn(hub, ada)
+
+  await sleep(9200)
+  const first = await judge.submit(ada.playerId!, Buffer.from('uh'), true)
+  assert.deepEqual(first, { ok: true, retry: true, reason: 'false-start', transcript: 'uh', finalTry: true })
+  const left = (state.round.judge?.until ?? 0) - Date.now()
+  assert.ok(left >= RETRY_GRACE_FLOOR_MS - 50 && left <= RETRY_GRACE_FLOOR_MS + 50, `left=${left}`)
+  assert.equal(state.round.phase, 'LOCKED')
+
+  const second = await judge.submit(ada.playerId!, Buffer.from('oops'), true)
+  assert.deepEqual(second, { ok: true, hit: false, transcript: 'oops' })
+  assert.equal(state.round.phase, 'ARMED', 'grace-triggered retry made this the final try')
+  assert.equal(state.scores[ada.playerId!], -100)
+})
+
+test('mid-attempt talking gets a 1-second grace past timeout, and counts as final try', async () => {
+  const { state, hub, judge, ada } = rig()
+  hub.setJudge(judge)
+  state.answerWindowSec = 5
+  judge.prime(['Vermont'])
+  await lockIn(hub, ada)
+
+  await sleep(4600)
+  hub.handle(ada, { t: 'talking', active: true })
+  await sleep(900)
+  assert.equal(state.round.phase, 'LOCKED', 'still open 500 ms into mid-attempt grace')
+  hub.handle(ada, { t: 'talking', active: false })
+  await sleep(200)
+  const res = await judge.submit(ada.playerId!, Buffer.from('Vermont'), true)
+  assert.deepEqual(res, { ok: true, hit: true, transcript: 'Vermont' })
+  assert.equal(state.scores[ada.playerId!], 100)
+})
+
+test('an empty or false-start submission from mid-attempt grace scores wrong with no second grace', async () => {
+  const { state, hub, judge, ada } = rig()
+  hub.setJudge(judge)
+  state.answerWindowSec = 5
+  judge.prime(['Vermont'])
+  await lockIn(hub, ada)
+
+  await sleep(4800)
+  hub.handle(ada, { t: 'talking', active: true })
+  await sleep(500)
+  assert.equal(state.round.phase, 'LOCKED')
+  const res = await judge.submit(ada.playerId!, Buffer.from('uh'), true)
+  assert.deepEqual(res, { ok: true, hit: false, transcript: 'uh' })
+  assert.equal(state.round.phase, 'ARMED', 'mid-attempt grace is already final try')
+  assert.equal(state.scores[ada.playerId!], -100)
+})
+
+test('releasing during mid-attempt grace without uploading lapses promptly after upload slack', async () => {
+  const { state, hub, judge, ada } = rig()
+  hub.setJudge(judge)
+  state.answerWindowSec = 5
+  judge.prime(['Vermont'])
+  await lockIn(hub, ada)
+
+  await sleep(4900)
+  hub.handle(ada, { t: 'talking', active: true })
+  await sleep(200)
+  assert.equal(state.round.phase, 'LOCKED')
+  hub.handle(ada, { t: 'talking', active: false })
+  await sleep(MID_ATTEMPT_UPLOAD_SLACK_MS + 50)
+  assert.equal(state.round.phase, 'ARMED', 'lapsed after upload slack')
+  assert.equal(state.scores[ada.playerId!], -100)
+})
+
+test('holding past the full 1-second mid-attempt grace and slack lapses', async () => {
+  const { state, hub, judge, ada } = rig()
+  hub.setJudge(judge)
+  state.answerWindowSec = 5
+  judge.prime(['Vermont'])
+  await lockIn(hub, ada)
+
+  await sleep(4900)
+  hub.handle(ada, { t: 'talking', active: true })
+  await sleep(100 + MID_ATTEMPT_GRACE_MS + MID_ATTEMPT_UPLOAD_SLACK_MS + 50)
+  assert.equal(state.round.phase, 'ARMED')
+  assert.equal(state.scores[ada.playerId!], -100)
+})
+
+test('pausing mid-STT on a retry resumes the window cleanly instead of stashing a verdict', async () => {
+  let release!: (t: string | null) => void
+  const { state, hub, judge, ada } = rig(() => new Promise((r) => { release = r }))
+  hub.setJudge(judge)
+  state.answerWindowSec = 10
+  judge.prime(['Vermont'])
+  await lockIn(hub, ada)
+
+  await sleep(9200)
+  const pending = judge.submit(ada.playerId!, Buffer.from('RIFF'), false)
+  hub.handle(hostConn, { t: 'host', action: { a: 'pause' } })
+  release('oops')
+  assert.deepEqual(await pending, { ok: true, retry: true, reason: 'false-start', transcript: 'oops', finalTry: true })
+  assert.equal(state.round.phase, 'LOCKED')
+
+  await sleep(5000)
+  assert.equal(state.round.phase, 'LOCKED', 'still paused, did not lapse')
+
+  hub.handle(hostConn, { t: 'host', action: { a: 'resume' } })
+  const left = (state.round.judge?.until ?? 0) - Date.now()
+  assert.ok(left >= RETRY_GRACE_FLOOR_MS - 50 && left <= RETRY_GRACE_FLOOR_MS + 50, `resumed with grace floor, left=${left}`)
+  const final = await judge.submit(ada.playerId!, Buffer.from('uh'), true)
+  assert.deepEqual(final, { ok: true, hit: false, transcript: 'uh' })
+  assert.equal(state.round.phase, 'ARMED', 'graceTriggered survived pause/resume')
+})
+
+test('untimed answer windows retry without triggering a grace floor', async () => {
+  const { state, hub, judge, ada } = rig()
+  state.answerWindowSec = 0
+  judge.prime(['Vermont'])
+  await lockIn(hub, ada)
+
+  const first = await judge.submit(ada.playerId!, Buffer.from(''), true)
+  assert.deepEqual(first, { ok: true, retry: true, reason: 'empty', transcript: '', finalTry: false })
+  const second = await judge.submit(ada.playerId!, Buffer.from('hold on'), true)
+  assert.deepEqual(second, { ok: true, retry: true, reason: 'false-start', transcript: 'hold on', finalTry: false })
+  const third = await judge.submit(ada.playerId!, Buffer.from('Vermont'), true)
+  assert.deepEqual(third, { ok: true, hit: true, transcript: 'Vermont' })
+  assert.equal(state.scores[ada.playerId!], 100)
+})
+
+test('pausing during mid-attempt grace resumes as a pressable final try with fresh until', async () => {
+  const { state, hub, judge, ada } = rig()
+  hub.setJudge(judge)
+  state.answerWindowSec = 5
+  judge.prime(['Vermont'])
+  await lockIn(hub, ada)
+
+  await sleep(4600)
+  hub.handle(ada, { t: 'talking', active: true })
+  await sleep(700)
+  assert.equal(state.round.phase, 'LOCKED', 'in mid-attempt grace')
+
+  hub.handle(hostConn, { t: 'host', action: { a: 'pause' } })
+  await sleep(10_000)
+  assert.equal(state.round.phase, 'LOCKED', 'did not lapse while paused')
+
+  hub.handle(hostConn, { t: 'host', action: { a: 'resume' } })
+  assert.equal(state.round.judge?.final, true, 'marked as final try on resume')
+  const left = (state.round.judge?.until ?? 0) - Date.now()
+  assert.ok(left >= RETRY_GRACE_FLOOR_MS - 50 && left <= RETRY_GRACE_FLOOR_MS + 50, `fresh pressable window, left=${left}`)
+
+  const miss = await judge.submit(ada.playerId!, Buffer.from('uh'), true)
+  assert.deepEqual(miss, { ok: true, hit: false, transcript: 'uh' })
+  assert.equal(state.round.phase, 'ARMED', 'final try does not grant another retry')
+})
+
+test('pausing while actively talking near timeout gives time to reopen the mic on resume without stripping retries', async () => {
+  const { state, hub, judge, ada } = rig()
+  hub.setJudge(judge)
+  state.answerWindowSec = 10
+  judge.prime(['Vermont'])
+  await lockIn(hub, ada)
+
+  await sleep(9700)
+  hub.handle(ada, { t: 'talking', active: true })
+  hub.handle(hostConn, { t: 'host', action: { a: 'pause' } })
+  await sleep(5000)
+  hub.handle(hostConn, { t: 'host', action: { a: 'resume' } })
+
+  const left = (state.round.judge?.until ?? 0) - Date.now()
+  assert.ok(left >= PAUSE_TALKING_FLOOR_MS - 50 && left <= PAUSE_TALKING_FLOOR_MS + 50, `left=${left}`)
+  assert.equal(state.round.judge?.final, undefined, 'host pause did not strip retry rights')
+
+  const retry = await judge.submit(ada.playerId!, Buffer.from('oops'), true)
+  assert.deepEqual(retry, { ok: true, retry: true, reason: 'false-start', transcript: 'oops', finalTry: true })
+})
+
+test('pausing and resuming before STT finishes keeps checking true and delivers retry cleanly', async () => {
+  let release!: (t: string | null) => void
+  const { state, hub, judge, ada } = rig(() => new Promise((r) => { release = r }))
+  hub.setJudge(judge)
+  state.answerWindowSec = 10
+  judge.prime(['Vermont'])
+  await lockIn(hub, ada)
+
+  await sleep(9200)
+  const pending = judge.submit(ada.playerId!, Buffer.from('RIFF'), false)
+  assert.deepEqual(state.round.judge, { checking: true })
+
+  hub.handle(hostConn, { t: 'host', action: { a: 'pause' } })
+  await sleep(2000)
+  hub.handle(hostConn, { t: 'host', action: { a: 'resume' } })
+  assert.deepEqual(state.round.judge, { checking: true }, 'phone remounts still in Checking while STT runs')
+  assert.deepEqual(await judge.submit(ada.playerId!, Buffer.from('Vermont'), true), { ok: false })
+
+  release('uh')
+  assert.deepEqual(await pending, { ok: true, retry: true, reason: 'false-start', transcript: 'uh', finalTry: true })
+  assert.equal(state.round.judge?.checking, undefined)
+  assert.equal(state.round.judge?.final, true)
+  const left = (state.round.judge?.until ?? 0) - Date.now()
+  assert.ok(left >= RETRY_GRACE_FLOOR_MS - 50 && left <= RETRY_GRACE_FLOOR_MS + 50, `left=${left}`)
+})
+
+test('pausing during final-try grace preserves final flag and shifts until on resume', async () => {
+  const { state, hub, judge, ada } = rig()
+  hub.setJudge(judge)
+  state.answerWindowSec = 10
+  judge.prime(['Vermont'])
+  await lockIn(hub, ada)
+
+  await sleep(9200)
+  await judge.submit(ada.playerId!, Buffer.from('uh'), true)
+  assert.equal(state.round.judge?.final, true)
+
+  await sleep(500)
+  hub.handle(hostConn, { t: 'host', action: { a: 'pause' } })
+  await sleep(4000)
+  hub.handle(hostConn, { t: 'host', action: { a: 'resume' } })
+
+  assert.equal(state.round.judge?.final, true, 'final flag survives pause/resume')
+  const left = (state.round.judge?.until ?? 0) - Date.now()
+  assert.ok(left >= 2400 && left <= 2600, `left=${left}`)
+})
+
+test('pausing mid-STT when STT finishes with a verdict dispatches the verdict on resume', async () => {
+  let release!: (t: string | null) => void
+  const { state, hub, judge, ada } = rig(() => new Promise((r) => { release = r }))
+  hub.setJudge(judge)
+  state.answerWindowSec = 10
+  judge.prime(['Vermont'])
+  await lockIn(hub, ada)
+
+  const pending = judge.submit(ada.playerId!, Buffer.from('RIFF'), false)
+  hub.handle(hostConn, { t: 'host', action: { a: 'pause' } })
+  release('Vermont')
+  assert.deepEqual(await pending, { ok: true, hit: true, transcript: 'Vermont' })
+  assert.equal(state.round.phase, 'LOCKED', 'verdict held while paused')
+  assert.equal(state.round.judge, undefined)
+
+  hub.handle(hostConn, { t: 'host', action: { a: 'resume' } })
+  assert.equal(state.round.phase, 'IDLE')
+  assert.equal(state.scores[ada.playerId!], 100)
+})
+
+test('host scoring wrong into autoplay hold closes the active judge window and timer', async () => {
+  const { state, hub, judge, ada } = rig()
+  hub.setJudge(judge)
+  state.autoplay = { on: true, nextSec: 5, buzzSec: 5, reboundSec: 4, introSec: 12 }
+  state.readingActive = true
+  state.reading = { pack: 'p.txt', qIndex: 0, qTotal: 1, fragIndex: 0, fragTotal: 1, paused: false }
+  state.answerWindowSec = 5
+  judge.prime(['Vermont'])
+  await lockIn(hub, ada)
+
+  hub.handle(hostConn, { t: 'host', action: { a: 'wrong', neg: 100 } })
+  assert.equal(state.round.held, true)
+  assert.equal(state.round.phase, 'LOCKED')
+  assert.equal(state.round.order.length, 0)
+  await sleep(6000)
+  assert.equal(state.scores[ada.playerId!], -100, 'no stale lapse fired after held wrong')
 })

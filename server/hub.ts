@@ -70,6 +70,7 @@ export type ReaderControls = {
 export type JudgeControls = {
   pause(): void
   resume(): void
+  setTalking?(playerId: PlayerId, active: boolean): void
 }
 
 export type HubOpts = {
@@ -263,6 +264,10 @@ export class Hub {
 
       case 'react':
         this.react(conn, msg.kind)
+        return
+
+      case 'talking':
+        if (conn.role === 'player' && conn.playerId) this.judge?.setTalking?.(conn.playerId, !!msg.active)
         return
 
       case 'minigameInput':
@@ -583,9 +588,16 @@ export class Hub {
     } else if (name === 'revealAnswer' && typeof data === 'string') {
       round.answer = data
     } else if (name === 'judgeWindow') {
-      const d = data as { until?: number } | undefined
-      if (d) round.judge = typeof d.until === 'number' ? { until: d.until } : {}
-      else delete round.judge
+      const d = data as { until?: number; checking?: boolean; final?: boolean } | undefined
+      if (d) {
+        round.judge = {
+          ...(typeof d.until === 'number' && { until: d.until }),
+          ...(d.checking && { checking: true as const }),
+          ...(d.final && { final: true as const }),
+        }
+      } else {
+        delete round.judge
+      }
     } else if (name === 'spoken') {
       round.spoken = (data ?? undefined) as State['round']['spoken']
     } else if (name === 'reading') {
@@ -989,7 +1001,9 @@ export class Hub {
         ...(r.reveal.heldAt !== undefined && { heldAt: r.reveal.heldAt + delta }),
       }
     }
-    if (r.judge?.until !== undefined && saved?.judgeUntil === r.judge.until) r.judge = { until: r.judge.until + delta }
+    if (r.judge?.until !== undefined && saved?.judgeUntil === r.judge.until) {
+      r.judge = { ...r.judge, until: r.judge.until + delta }
+    }
     if (this.state.scoresBeat && saved?.scoresBeatAt === this.state.scoresBeat.at) {
       this.state.scoresBeat = { ...this.state.scoresBeat, at: this.state.scoresBeat.at + delta }
     }

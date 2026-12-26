@@ -1068,7 +1068,16 @@ mirror on.
 
 The Reader primes the Judge with private accepted answers. The Judge offers an
 answer window for the current locked leader, accepts a submission, transcribes
-when necessary, matches it, and sends the verdict through `Hub.dispatch`.
+when necessary, matches it, and sends the verdict through `Hub.dispatch`. While
+transcribing, the Judge pauses the window's deadline (leaving `round.judge` up
+so the phone keeps its mic warm) and rejects concurrent uploads. Silent or
+false-start transcripts (`retryableReason` in `server/match.ts`, checked only
+after `matchAnswer` misses) reopen the remaining window rather than scoring
+wrong, bumping a near-empty clock once to a short grace floor that marks the
+next try final; a player still holding `Talk` when the clock expires gets a
+one-second mid-attempt grace via the `talking` signal, also as their final try.
+`Talk` also checks held-only PCM energy (`hasVoiceEnergy` in `client/wav.ts`,
+excluding the 500 ms pre-roll) so silent accidental presses stay local.
 Submitted-attempt tracking prevents reentrant state publications from opening
 another submission for the same opportunity. Late results after re-prime,
 rebound, undo, or another question are discarded.

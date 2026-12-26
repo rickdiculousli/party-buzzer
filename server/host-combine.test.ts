@@ -239,7 +239,7 @@ test('room pause freezes autoplay reader timers, choice timers, night timers, ju
   hub.handle(rick.conn, { t: 'host', action: { a: 'resume' } })
   const accepted = await judge.submit(bea.conn.playerId!, Buffer.from(ANSWER_1), true)
   assert.equal(accepted.ok, true)
-  assert.equal(accepted.hit, true)
+  assert.equal('hit' in accepted && accepted.hit, true)
   assert.equal(state.scores[bea.conn.playerId!], 100)
 
   hub.dispatch({ a: 'next' })
@@ -281,7 +281,7 @@ test('STT misheard override rewinds cleanly, awards the player, and keeps autopl
 
   const verdict = await judge.submit(bea.conn.playerId!, Buffer.from('Harris'), true)
   assert.equal(verdict.ok, true)
-  assert.equal(verdict.hit, false)
+  assert.equal('hit' in verdict && verdict.hit, false)
   assert.equal(state.scores[bea.conn.playerId!], -100)
 
   await until(() => state.reading?.qIndex === 1 && state.round.phase === 'ARMED')

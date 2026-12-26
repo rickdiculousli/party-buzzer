@@ -694,6 +694,9 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
             ctx={audio.current}
             micOk={micOk.current}
             lost={lostWhy(link)}
+            serverChecking={!!round?.judge?.checking}
+            serverFinal={!!round?.judge?.final}
+            onTalking={(active) => { if (!preview && !paused) send({ t: 'talking', active }) }}
           />
         ) : (
           <Buzzer

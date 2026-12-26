@@ -13,6 +13,7 @@ export class Recorder {
   private chunks: Float32Array[] = []
   private buffered = 0
   private markAt = 0
+  private pressAt = 0
   private rate = 48000
 
   async start(stream: MediaStream, ctx: AudioContext): Promise<void> {
@@ -28,6 +29,7 @@ export class Recorder {
     this.chunks = []
     this.buffered = 0
     this.markAt = 0
+    this.pressAt = 0
     this.node.port.onmessage = (e) => {
       const chunk = e.data as Float32Array
       this.chunks.push(chunk)
@@ -36,6 +38,7 @@ export class Recorder {
         const dropped = this.chunks.shift()!
         this.buffered -= dropped.length
         this.markAt = Math.max(0, this.markAt - dropped.length)
+        this.pressAt = Math.max(0, this.pressAt - dropped.length)
       }
     }
     source.connect(this.node)
@@ -44,16 +47,21 @@ export class Recorder {
   mark(preRollMs = 500): void {
     const pre = Math.round((this.rate * preRollMs) / 1000)
     this.markAt = Math.max(0, this.buffered - pre)
+    this.pressAt = this.buffered
   }
 
-  cut(): { samples: Float32Array; rate: number } {
+  cut(): { samples: Float32Array; rate: number; pressOffset: number } {
     const all = new Float32Array(this.buffered)
     let off = 0
     for (const c of this.chunks) {
       all.set(c, off)
       off += c.length
     }
-    return { samples: all.slice(this.markAt), rate: this.rate }
+    return {
+      samples: all.slice(this.markAt),
+      rate: this.rate,
+      pressOffset: Math.max(0, this.pressAt - this.markAt),
+    }
   }
 
   stop(): void {
