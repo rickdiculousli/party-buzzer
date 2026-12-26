@@ -2879,8 +2879,8 @@ then, deeper, “Last question”. It splits to the foot as the sweep takes both
 faces, everyone below the summit tumbling from ledge to ledge, and the standings
 hold until it has passed. The ending belongs to the mountain, not to the quiz: the
 statement, the stamp and both words go as the sweep starts, and there is no
-confetti, gold light, headline or award sound. Whoever is left on the summit jumps, and what
-the summit paid them rises over their name. The phone is
+confetti, gold light, headline or award sound. Whoever is left on the summit jumps, and once
+their whoop has landed (`LANDSLIDE_MS.payAfter`) what the summit paid them rises over their name. The phone is
 two pads, True and False, under the climber's ledge and running total, with the
 same statement and the same stamp. Reduced motion keeps the count, the stamp and
 the ledges, and drops the rocks, the shake and the tumbling.
