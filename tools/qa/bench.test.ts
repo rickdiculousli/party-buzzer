@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { crc32, inflateSync } from 'node:zlib'
@@ -273,6 +273,7 @@ test('a recording is cut when its gate closes while it still sounds', () => {
   const read = () => Buffer.from(encodeWav(pcm))
   assert.ok(bandOf([{ source: 'sine' }, { source: { file: '/sounds/show/test.wav' }, sustain: 60 }], read)!.cutDb > -10)
   assert.equal(bandOf([{ source: 'sine' }, { source: { file: '/sounds/landslide/test.wav' }, sustain: 60 }], read), undefined)
+  assert.doesNotThrow(() => { for (const recipe of Object.values(RECIPES)) bandOf(recipe, (path) => readFileSync(path)) }, 'every cue in the game can be read')
 })
 
 test('band audio skips the rules for sounding like an instrument and is judged on how it is played', () => {

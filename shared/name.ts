@@ -1,6 +1,6 @@
 import type { PlayerId } from './protocol.ts'
 
-export const NAME_MS = { window: 45_000, revealStep: 28, revealCap: 700, revealBase: 260, landMs: 1100 }
+export const NAME_MS = { window: 45_000, revealStep: 28, revealCap: 700, landMs: 1100 }
 
 export type NameItem = { name: string; aliases: string[] }
 export type NameIndex = [string, string][]
@@ -140,10 +140,6 @@ export function nameCount(named: NamedRound | undefined, playerId: PlayerId): nu
 
 export const nameCleared = (named: NamedRound | undefined): boolean =>
   !!named && named.total > 0 && named.claims.length >= named.total
-
-export function nameRevealMs(missedCount: number): number {
-  return Math.max(NAME_MS.landMs, Math.min(NAME_MS.revealCap, missedCount * NAME_MS.revealStep) + NAME_MS.revealBase)
-}
 
 export function gridCols(total: number): number {
   if (total <= 8) return 2

@@ -26,6 +26,8 @@ import {
   pinRingRadiusAt,
   stepGlide,
 } from './pin.ts'
+import type { Round } from './protocol.ts'
+import { revealTimes } from './wall.ts'
 
 test('encodePin and decodePin round-trip across quadrants, poles, and date line', () => {
   const cases = [
@@ -212,4 +214,12 @@ test('pins land one by one, all down before the hold, in an order that ignores d
   const turnOf = (list: string[]) => Object.fromEntries(pinDropOrder(list).map((turn, i) => [list[i], turn]))
   assert.deepEqual([...pinDropOrder(ids)].sort(), [0, 1, 2, 3, 4, 5])
   assert.deepEqual(turnOf(ids), turnOf([...ids].reverse()), 'nearest-first sorting does not change who lands when')
+})
+
+test('the lights, phones and points wait for the whole ring however many pins landed', () => {
+  for (const pins of [1, 2, 3, 6, 12, 20]) {
+    const distances = Array.from({ length: pins }, (_, i) => 500 + i * 100)
+    const { lightAt, doneAt } = pinRevealTimes(distances)
+    assert.deepEqual(revealTimes({ kind: 'pin', truth: 1, guessed: pins, nearest: 500 } as Round), { lightAt, doneAt })
+  }
 })

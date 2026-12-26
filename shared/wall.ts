@@ -5,7 +5,7 @@ import { closestTimes, formatNumber, lineScale, placeOn } from './closest.ts'
 import { allAnswered, answerers } from './answers.ts'
 import { LANDSLIDE, LANDSLIDE_MS, LANDSLIDE_TOP, seated, swept } from './landslide.ts'
 import { countRight, decodeOrder, ORDER_COUNT, ORDER_MS, orderRevealSteps, orderRevealTimes, placeCardIndex, playerGotPlace } from './order.ts'
-import { itemPay, nameCleared, nameCount, nameRevealMs, type NamedClaim } from './name.ts'
+import { itemPay, nameCleared, NAME_MS, nameCount, type NamedClaim } from './name.ts'
 import { LINK, linkPay, linkTimes } from './link.ts'
 import { decodePin, formatKm, PIN_TOP_MULT, pinDistanceCodes, pinDistanceKm, pinRevealTimes, pinRingKm } from './pin.ts'
 import { closestOff, placed, revealHeldAt, scoreKey, sharedPlace } from './scoring.ts'
@@ -863,7 +863,7 @@ export function revealTimes(r: Round): { lightAt: number; doneAt: number } | nul
     return { lightAt, doneAt: paid ? doneAt : lightAt + ORDER_MS.nobodyAfter + ORDER_MS.stamp }
   }
   if (r.kind === 'name' && r.truth !== undefined && r.named) {
-    const doneAt = nameRevealMs(r.named.missed?.length ?? 0)
+    const doneAt = NAME_MS.landMs
     return { lightAt: nameCleared(r.named) ? 0 : doneAt, doneAt }
   }
   if (r.kind === 'link' && r.truth !== undefined && r.link) {
@@ -874,7 +874,7 @@ export function revealTimes(r: Round): { lightAt: number; doneAt: number } | nul
   }
   if (r.kind === 'pin' && r.truth !== undefined) {
     const dists = r.nearest !== undefined
-      ? [r.nearest]
+      ? Array<number>(Math.max(1, r.guessed ?? 1)).fill(r.nearest)
       : Object.values(r.answers ?? {})
           .map((c) => pinDistanceCodes(c, r.truth!))
           .filter((d): d is number => d !== null)

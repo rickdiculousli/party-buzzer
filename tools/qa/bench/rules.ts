@@ -80,7 +80,7 @@ export const loadRules = (path = RULES_PATH): Rules => JSON.parse(readFileSync(p
 export type Result = { id: string; status: Status; value: number | string | null; target: string; weight: number; text: string }
 export type Verdict = { role: string | null; tier: string | null; score: number; results: Result[] }
 
-const BAND = /^\/sounds\/(show|lobby|poker|sketch|band)\//
+const BAND = /^\/sounds\/(show|lobby|poker|sketch|band)\/.*\.wav$/
 
 export function bandFileOf(l: { source?: unknown }): string | null {
   const file = typeof l.source === 'object' && l.source !== null ? String((l.source as { file?: unknown }).file) : ''
