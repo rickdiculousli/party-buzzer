@@ -101,7 +101,7 @@ for (const name of wanted.length ? wanted : Object.keys(SCORES)) {
     const actions: Action[] = list.filter((c) => c.atMs + zeroMs >= 0).map((c) => ({ at: (c.atMs + zeroMs) / 1000, cue: c.name, rateScale: c.rate, gain: c.gain }))
     if (score.bed) {
       const [from, to] = score.bed, heardFrom = Math.max(from, -zeroMs), at = (heardFrom + zeroMs) / 1000, left = to - heardFrom
-      actions.push({ at, bed: 'tension', intensity: (heardFrom - from) / (to - from), offsetMs: left % 1000, endsInMs: left }, { at, intensity: 1, overMs: left }, { at: (to + zeroMs) / 1000, stopBed: true })
+      actions.push({ at, bed: 'tension', intensity: (heardFrom - from) / (to - from), offsetMs: left % 1000, endsInMs: left }, { at, intensity: 1, overMs: left }, { at: ((score.bedStops ?? to) + zeroMs) / 1000, stopBed: true })
     }
     const made = actions.length ? (await session.render({ actions, seconds: whole + 0.1 })).pcm : { rate: RATE, left: new Float32Array(whole * RATE), right: new Float32Array(whole * RATE) }
     const pcm = { rate: RATE, left: made.left.slice(), right: made.right.slice() }

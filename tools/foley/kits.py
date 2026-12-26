@@ -8,6 +8,7 @@ import sys
 
 import numpy as np
 
+from band import bwang, keys, play, tape
 from bench import SR, band, faust, mix, n, note, recording, render, room, shape
 
 TOGGLE = "Breville Electric Juicer, Toggle Switch"
@@ -27,29 +28,36 @@ def chord(instrument, notes, length, gap=0.0, damp=None):
     return mix(length, *((i * gap, 1, note(instrument, m, length - i * gap, damp)) for i, m in enumerate(notes)))
 
 
-# Multiple choice: a rack of stage lamps and its breaker panel. The wrong ones are switched off in turn; the right one is thrown on.
+# Multiple choice: a rack of stage lamps and its breaker panel, with a bass and an electric piano.
 def lamp_out(k):
-    """Counted back from the last lamp to go, so every rack ends on the same low clunk whatever its size."""
-    pitch, take, down = ((52, 13.645, -6), (55, 9.565, -5), (57, 5.545, -4), (60, 9.565, -2), (62, 5.545, -1))[k]
-    clunk = band(recording(TOGGLE, take, 0.16, down), 140, 5000)
-    die = faust(f"process = os.osc(118-26*min(1,at/0.3))*0.7+os.triangle(236-52*min(1,at/0.3))*0.3 : *(env(0.004,0.09));", 0.45)
-    return ring(room(mix(0.75, (0, 0.8, clunk), (0, 0.35, die), (0.006, 0.4, note("marimba", pitch, 0.7, 0.26)), (0.006, 0.35, note("marimba", pitch + 12, 0.7, 0.2))), 0.8, 0.12, 3500, 0.25))
+    """Counted back from the last lamp to go, so every rack walks the countdown's own A, F, G up to home."""
+    pitch, take = ((43, 13.645), (41, 9.565), (45, 5.545), (48, 9.565), (50, 5.545))[k]
+    clunk = band(recording(TOGGLE, take, 0.14, -5), 140, 4500)
+    return tape(mix(0.42, (0, 0.6, clunk), (0.004, 0.8, play("bass", pitch, 0.27, "f", 1 + k % 4, off=0.12))))
 
 
 def lamp_lit():
-    """The breaker, then the lamp's own glow under the chord until the names are up, 2.6 s in."""
-    throw = mix(0.5, (0, 1, band(recording(WALL, 1.4, 0.2, -7), 90, 5500)), (0.012, 0.8, band(recording(TOGGLE, 13.645, 0.2, -10), 70, 3000)))
-    warm = band(chord("harp", (60, 64, 67, 72, 76), 2.4, 0.035, 0.9), 100, 4000)
-    low = note("piano", 48, 2.4, 0.8)
-    bloom = ((0, 0), (0.3, 1), (1.3, 0.8), (2.4, 0))
-    glow = [(0.02, 0.3, bow(who, m, 2.4, *bloom)) for who, m in (("cello", 48), ("cello", 55), ("viola", 64), ("viola", 67))]
-    return ring(room(mix(2.6, (0, 0.8, throw), (0.012, 0.35, warm), (0.012, 0.55, low), *glow), 1.3, 0.16, 3800, 0.3), 0.4)
+    """Home: the breaker, a C in the bass and a full C chord, ringing until the names light 1.14 s in."""
+    throw = band(recording(WALL, 1.4, 0.2, -7), 90, 4500)
+    return tape(mix(1.7, (0, 0.4, throw), (0.006, 1.0, bwang(36, 1.35)), (0.006, 0.42, keys((48, 55, 60, 64), 1.35, 4, 0.008))))
+
+
+def lamp_won():
+    """The encore, as the names light: E, G, A, C in low octaves over home, F and home, fading under the beans."""
+    beat = 0.21
+    tune = [(beat * i, g, keys((m - 12, m), sec, v)) for i, m, sec, g, v in ((0, 64, 0.24, 0.75, 4), (1, 67, 0.22, 0.65, 3), (2, 69, 0.42, 0.8, 4), (4, 72, 2.4, 1.0, 4))]
+    chords = [(0, 0.6, keys((48, 55, 60), 0.4, 4)), (2 * beat, 0.55, keys((48, 53, 57), 0.4)), (4 * beat, 0.85, keys((48, 55, 64, 67), 2.4, 4, 0.012))]
+    low = [(beat * i, g, play("bass", m, sec, "f", r, off=off)) for i, m, sec, g, r, off in ((0, 36, 0.38, 0.8, 3, 0.06), (2, 41, 0.2, 0.65, 1, 0.06), (3, 43, 0.2, 0.65, 2, 0.06), (4, 36, 2.0, 0.9, 4, 1.0))]
+    return tape(shape(mix(3.2, *tune, *chords, *low), (0, 1), (1.3, 0.95), (2.3, 0.35), (3.2, 0)))
 
 
 def lamp_none():
-    """Nobody was right: the rack's mains sag and go off."""
-    sag = shape(hum(1.1, (0, 1.1), (0.15, 1), (0.9, 0.35)), (0, 0), (0.02, 1), (0.4, 0.9), (1.1, 0))
-    return ring(room(mix(1.3, (0, 0.5, sag), (0, 0.6, band(recording(TOGGLE, 13.645, 0.2, -8), 100, 3000)), (0.02, 0.6, note("marimba", 57, 1.1, 0.3)), (0.24, 0.6, note("marimba", 53, 1.0, 0.35)), (0.24, 0.4, note("felt", 41, 1.0, 0.5))), 1.0, 0.14, 2800, 0.3), 0.3)
+    """Nobody was right: the encore's notes come back down, C, A, G, E, onto the countdown's A minor."""
+    beat = 0.26
+    tune = [(beat * i, g, keys((m - 12, m), sec, 2)) for i, m, sec, g in ((0, 60, 0.3, 0.7), (1, 57, 0.28, 0.65), (2, 55, 0.5, 0.6), (4, 52, 1.5, 0.75))]
+    sag = play("bass", 45, 1.5, "f", 3, ((0, 0), (0.55, 0), (1.3, -1.6)), 0.8)
+    low = [(0, 0.7, play("bass", 41, 0.5, "f", 1, off=0.15)), (4 * beat, 0.85, sag)]
+    return tape(mix(2.7, *tune, *low, (4 * beat, 0.4, keys((45, 48), 1.4, 2))))
 
 
 # Closest: a measuring wire. A guess is a pluck at its place on the wire; the truth is wound up to the mark and stops against steel.
@@ -369,6 +377,7 @@ def table_won():
 SOUNDS = {
     **{f"choice-out-{i + 1}": functools.partial(lamp_out, i) for i in range(5)},
     "choice-lit": lamp_lit,
+    "choice-won": lamp_won,
     "choice-none": lamp_none,
     "closest-guess": wire_pluck,
     "closest-truth": wire_truth,

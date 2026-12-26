@@ -453,7 +453,8 @@ For the real engine's output, pictures and rules, use the sound bench below.
 The sound studio: makes a game's own sounds and lays them over a real game, so
 they can be judged before anything is wired in. Needs `uv`, `ffmpeg` and the
 sound library in `~/audio-library` (`designers-choice`, `vsco2` and `kenney-casino`, all
-CC0, and `freesound`, whose `SOURCES.txt` has each file's licence and credit).
+CC0; `freesound`, whose `SOURCES.txt` has each file's licence and credit; and
+`band`, a CC0 bass and a CC BY 4.0 electric piano).
 
   node tools/foley/film.ts .qa/foley/film [scene ...]   # plays a scene with bots, films the board, logs every cue
   uv run tools/foley/kits.py .qa/foley/kits [name ...]  # renders the sounds
@@ -466,6 +467,8 @@ CC0, and `freesound`, whose `SOURCES.txt` has each file's licence and credit).
   like tape), `note` (a sampled instrument at any pitch), `faust`, `surge`,
   `room` and `mix`. `INSTRUMENTS` records how far each sample set sounds above
   the note in its file name.
+- `band.py` holds the two players in the reveals: `play` (bass or electric
+  piano, with bends), `keys` (a chord), `bwang` and `tape`.
 - `kits.py` has one function per sound and one block per game.
 - `scores.ts` says which parts of a film to keep and, for a sound still on
   trial, which game cue it replaces (`swap`). Loudness comes from the cue's tier

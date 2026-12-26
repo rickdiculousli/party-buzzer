@@ -55,8 +55,8 @@ test("a phone's verdict waits for the board's first verdict note: the bell of a 
 
 const cueNames = (cues: { cue: string }[]) => cues.map((c) => c.cue)
 
-test('a choice reveal puts the wrong lamps out down to the same last one, then throws the right one on', () => {
-  assert.deepEqual(cueNames(choiceRevealCues(3, 2)), ['choice-out-3', 'choice-out-2', 'choice-out-1', 'choice-lit'])
+test('a choice reveal puts the wrong lamps out down to the same last one, throws the right one on, and answers it', () => {
+  assert.deepEqual(cueNames(choiceRevealCues(3, 2)), ['choice-out-3', 'choice-out-2', 'choice-out-1', 'choice-lit', 'choice-won'])
   assert.deepEqual(cueNames(choiceRevealCues(1, 0)), ['choice-out-1', 'choice-lit', 'choice-none'])
   assert.deepEqual(cueNames(choiceRevealCues(5, 1)).slice(0, 2), ['choice-out-5', 'choice-out-4'])
 })

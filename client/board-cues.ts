@@ -63,7 +63,7 @@ export function choiceRevealCues(wrongCount: number, winnerCount: number): Sched
   const t = choiceTimes(wrongCount, winnerCount)
   const cues = t.fallAt.map((offsetMs, i): ScheduledCue => ({ cue: CHOICE_OUTS[Math.min(t.fallAt.length - 1 - i, CHOICE_OUTS.length - 1)]!, offsetMs }))
   cues.push({ cue: 'choice-lit', offsetMs: t.litAt })
-  if (winnerCount === 0) cues.push({ cue: 'choice-none', offsetMs: t.lightAt })
+  cues.push({ cue: winnerCount ? 'choice-won' : 'choice-none', offsetMs: t.lightAt })
   return cues
 }
 
@@ -227,7 +227,7 @@ export function scoresCues({ lead, rows, call }: Pick<ScoresWall, 'lead' | 'rows
 }
 
 export const KIT_CUES: Cue[] = [
-  ...CHOICE_OUTS, 'choice-lit', 'choice-none', 'closest-guess', 'closest-truth', 'closest-none',
+  ...CHOICE_OUTS, 'choice-lit', 'choice-won', 'choice-none', 'closest-guess', 'closest-truth', 'closest-none',
   'order-turn', ...ORDER_PLACES, 'order-row', 'order-near', 'order-lost', 'order-none',
   'link-card-3', 'link-card-4', 'link-card-5', 'link-lands', 'link-bare', 'link-none', ...NAME_VOICES, 'name-missed', 'name-full',
   'duel-lights', 'duel-versus', 'ink-warm', 'ink-key', 'ink-stop', 'ink-channel', 'ink-brownout', 'ink-win', 'poker-final',

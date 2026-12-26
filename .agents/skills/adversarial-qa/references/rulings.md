@@ -54,6 +54,15 @@ a review, add it here, dated, with the reason he gave.
 - **No dead air and no monotone run inside a moment.** A sequence carries
   through its gaps and its harmony moves; the same note stepping up is boring.
   (2026-12-26)
+- **A reveal is judged from the sound before it to the sound after it, never
+  alone.** A full band over Multiple choice was "too many instruments jammed
+  in": it jumped in energy out of a quiet countdown, and he could no longer
+  feel each wrong answer going away. Few instruments, and each thing removed
+  is its own beat with space after it. (2026-12-26)
+- **The right answer lands on the home note.** Holding the harmony open until
+  the winners' names left the answer feeling unfinished. Home arrives the
+  moment the correct answer is shown; any flair comes after it, as an encore.
+  (2026-12-26)
 - **Points pour beans, heavier for a bigger gain.** He chose weight over
   longer or denser pours. (2026-12-26)
 - **A sound must match what the picture is doing.** A clunk per points drop

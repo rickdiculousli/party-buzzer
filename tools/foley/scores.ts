@@ -12,6 +12,7 @@ export type Score = {
   rates?: Record<string, number[]>
   mute?: [cue: string, atMs: number][]
   bed?: [fromMs: number, toMs: number]
+  bedStops?: number
   builds?: boolean
 }
 
@@ -24,12 +25,12 @@ export function kitTarget(name: string): number {
 }
 
 export const SCORES: Record<string, Score> = {
-  choice: { about: 'Three wrong lamps are switched off, the right one is thrown on.', cuts: [[-900, 5200]], swap: {} },
+  choice: { about: 'The clock runs out, the wrong lamps go off, the right one is home and the winners get the encore.', cuts: [[14300, 28800]], swap: {}, bed: [304, 20304], builds: true },
   closest: { about: 'Six guesses are plucked along the wire, the truth is wound up to its mark.', cuts: [[-900, 4600]], swap: {} },
   order: { about: 'Wooden tiles turn, each place sounds its bar, and the finished row plays all four.', cuts: [[-700, 6600]], swap: {} },
   link: { about: 'Each clue adds a note to an open chord; the link closes it.', cuts: [[11300, 14100], [18300, 21000], [25600, 27800], [31000, 37500]], swap: {}, bed: [0, 33300] },
   name: { about: 'Every player has a note, and the unclaimed tiles riffle over.', cuts: [[1100, 12800], [43000, 48500]], swap: {}, bed: [0, 45300] },
-  'choice-none': { about: 'Every answer was wrong: the lamps go out, the right one is thrown on, and the mains sag.', cuts: [[-600, 4600]], swap: {} },
+  'choice-none': { about: 'The last answer ends the countdown and nobody was right: home on the answer, then a small letdown.', cuts: [[8400, 18900]], swap: {}, bed: [300, 20300], bedStops: 12400, builds: true },
   'closest-none': { about: 'Nobody guessed: the truth is wound up and the wire goes slack.', cuts: [[-600, 3600]], swap: {} },
   'order-none': { about: 'Nobody had a place right: the last perfect row falls on the first tile and the tiles topple.', cuts: [[-300, 6400]], swap: {} },
   'link-none': { about: 'Nobody had the link: the chord lands alone and folds back down.', cuts: [[-900, 3600]], swap: {} },
