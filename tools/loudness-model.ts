@@ -1,3 +1,5 @@
+import { fft, realFft } from './fft.ts'
+
 export const ISO226 = {
   hz: [20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500],
   alpha: [0.532, 0.506, 0.48, 0.455, 0.432, 0.409, 0.387, 0.367, 0.349, 0.33, 0.315, 0.301, 0.288, 0.276, 0.267, 0.259, 0.253, 0.25, 0.246, 0.244, 0.243, 0.243, 0.243, 0.242, 0.242, 0.245, 0.254, 0.271, 0.301],
@@ -51,7 +53,6 @@ const BUTTER8 = [0.5098, 0.6013, 0.9, 2.5629]
 
 type View = {
   n: number; factor: number; w: Float64Array; unit: number
-  cos: Float64Array; sin: Float64Array; rev: Uint32Array
   from: number; to: number; bandOf: Int16Array; gain: Float64Array
 }
 
@@ -70,13 +71,6 @@ function viewOf(rate: number, ms: number, factor: number, loHz: number, hiHz: nu
   const w = new Float64Array(n)
   let sum2 = 0
   for (let i = 0; i < n; i++) { w[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * (i + 0.5)) / n); sum2 += w[i] * w[i] }
-  const cos = new Float64Array(n / 2), sin = new Float64Array(n / 2), rev = new Uint32Array(n)
-  for (let i = 0; i < n / 2; i++) { cos[i] = Math.cos((-2 * Math.PI * i) / n); sin[i] = Math.sin((-2 * Math.PI * i) / n) }
-  for (let i = 0, bits = Math.log2(n); i < n; i++) {
-    let v = 0
-    for (let b = 0; b < bits; b++) v |= ((i >> b) & 1) << (bits - 1 - b)
-    rev[i] = v
-  }
   const from = Math.max(1, Math.ceil((loHz * n) / r)), to = Math.min(n / 2, Math.ceil((hiHz * n) / r))
   const bandOf = new Int16Array(n / 2).fill(-1), gain = new Float64Array(n / 2)
   for (let k = from; k < to; k++) {
@@ -84,7 +78,7 @@ function viewOf(rate: number, ms: number, factor: number, loHz: number, hiHz: nu
     bandOf[k] = Math.min(bands - 1, Math.floor(bark(hz) / MODEL.barkStep))
     gain[k] = 10 ** (transferDb(hz) / 10)
   }
-  return { n, factor, w, unit: (2 / (n * sum2)) * 2 * 10 ** (MODEL.fullScaleSpl / 10), cos, sin, rev, from, to, bandOf, gain }
+  return { n, factor, w, unit: (2 / (n * sum2)) * 2 * 10 ** (MODEL.fullScaleSpl / 10), from, to, bandOf, gain }
 }
 
 function planFor(rate: number): Plan {
@@ -122,23 +116,6 @@ function planFor(rate: number): Plan {
   return plan
 }
 
-function fft(v: View, re: Float64Array, im: Float64Array): void {
-  const { n, cos, sin, rev } = v
-  for (let i = 1; i < n; i++) {
-    const j = rev[i]
-    if (i < j) { const r = re[i]; re[i] = re[j]; re[j] = r; const m = im[i]; im[i] = im[j]; im[j] = m }
-  }
-  for (let len = 2; len <= n; len <<= 1) {
-    const half = len >> 1, step = n / len
-    for (let i = 0; i < n; i += len) for (let k = 0, t = 0; k < half; k++, t += step) {
-      const a = i + k, b = a + half
-      const tr = re[b] * cos[t] - im[b] * sin[t], ti = re[b] * sin[t] + im[b] * cos[t]
-      re[b] = re[a] - tr; im[b] = im[a] - ti
-      re[a] += tr; im[a] += ti
-    }
-  }
-}
-
 function addFrame(v: View, left: Float32Array, right: Float32Array, centre: number, work: { re: Float64Array; im: Float64Array }, out: Float64Array): void {
   const { n, w } = v, { re, im } = work
   const stereo = left !== right, from = centre - (n >> 1)
@@ -148,7 +125,8 @@ function addFrame(v: View, left: Float32Array, right: Float32Array, centre: numb
     re[i] = inside ? left[j] * w[i] : 0
     im[i] = inside && stereo ? right[j] * w[i] : 0
   }
-  fft(v, re, im)
+  if (stereo) fft(re, im)
+  else realFft(re, im)
   const unit = stereo ? v.unit / 4 : v.unit
   for (let k = v.from; k < v.to; k++) {
     const m = n - k

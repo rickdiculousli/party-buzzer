@@ -7,8 +7,9 @@ import { BEDS, barOf, flatten, gameTap, sizeOf, type Bed } from '../client/music
 import { LOOPS, loopFile } from '../client/groove-loops.ts'
 import { impulse, noiseTable, schedule, shape, shaper, GAIN_FLOOR, NOISE, SENDS, SPACE, type Recipe, type Send, type Step } from '../client/synth.ts'
 import { mulberry32 } from '../shared/random.ts'
-import { load } from './qa/bench/audio.ts'
+import { loadKept } from './qa/bench/audio.ts'
 import type { Pcm } from './qa/bench/dsp.ts'
+import { fft } from './fft.ts'
 import { loudness } from './loudness-model.ts'
 
 export const TIERS = { hero: 74, event: 71, signal: 68, foley: 64, air: 49 } as const
@@ -63,33 +64,6 @@ function coefficients(type: BiquadFilterType, freq: number, q: number): Biquad {
 
 export type Stereo = { left: Float32Array; right: Float32Array }
 
-export function fft(re: Float64Array, im: Float64Array, inverse = false): void {
-  const n = re.length
-  for (let i = 1, j = 0; i < n; i++) {
-    let bit = n >> 1
-    for (; j & bit; bit >>= 1) j ^= bit
-    j ^= bit
-    if (i < j) {
-      const r = re[i], m = im[i]
-      re[i] = re[j]; im[i] = im[j]; re[j] = r; im[j] = m
-    }
-  }
-  for (let len = 2; len <= n; len <<= 1) {
-    const half = len >> 1
-    const turn = ((inverse ? 2 : -2) * Math.PI) / len
-    for (let k = 0; k < half; k++) {
-      const cr = Math.cos(turn * k), ci = Math.sin(turn * k)
-      for (let a = k; a < n; a += len) {
-        const b = a + half
-        const xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr
-        re[b] = re[a] - xr; im[b] = im[a] - xi
-        re[a] += xr; im[a] += xi
-      }
-    }
-  }
-  if (inverse) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n }
-}
-
 const above = (n: number) => 2 ** Math.ceil(Math.log2(n))
 const spectra = new Map<string, [Float64Array, Float64Array][]>()
 const impulses: Partial<Record<Send, Float32Array[]>> = {}
@@ -131,12 +105,13 @@ function reverb(send: Stereo, kind: Send, into: Stereo): void {
 }
 
 const PUBLIC = fileURLToPath(new URL('../client/public', import.meta.url))
+const DECODED = fileURLToPath(new URL('../cache/decoded', import.meta.url))
 const decoded = new Map<string, Pcm>()
 
 export function fileAudio(url: string): Pcm {
   const known = decoded.get(url)
   if (known) return known
-  const pcm = load(join(PUBLIC, url))
+  const pcm = loadKept(join(PUBLIC, url), DECODED)
   decoded.set(url, pcm)
   return pcm
 }

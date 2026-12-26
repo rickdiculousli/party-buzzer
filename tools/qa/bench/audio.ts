@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { Pcm } from './dsp.ts'
 
 export function encodeWav(p: Pcm, channels: 1 | 2 = 2): Buffer {
@@ -79,6 +81,21 @@ export function load(path: string): Pcm {
     } catch {}
   }
   return decodeWith('ffmpeg', path)
+}
+
+export function loadKept(path: string, dir: string): Pcm {
+  if (/\.wav$/i.test(path)) return load(path)
+  const rate = 48_000, kept = join(dir, `${createHash('sha256').update(readFileSync(path)).digest('hex')}.f32`)
+  try {
+    const b = readFileSync(kept), [channels] = new Float32Array(b.buffer, b.byteOffset, 1), all = new Float32Array(b.buffer.slice(b.byteOffset + 4, b.byteOffset + b.length))
+    const left = channels === 1 ? all : all.slice(0, all.length / 2)
+    return { rate, left, right: channels === 1 ? left : all.slice(all.length / 2) }
+  } catch {}
+  const pcm = decodeWith('ffmpeg', path, rate), part = `${kept}.${process.pid}`
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(part, Buffer.concat([Float32Array.of(pcm.left === pcm.right ? 1 : 2), pcm.left, ...(pcm.left === pcm.right ? [] : [pcm.right])].map((x) => Buffer.from(x.buffer, x.byteOffset, x.byteLength))))
+  renameSync(part, kept)
+  return pcm
 }
 
 export function trim(p: Pcm, floor = 1e-4, padMs = 50): Pcm {

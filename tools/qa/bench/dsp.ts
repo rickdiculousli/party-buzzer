@@ -1,3 +1,5 @@
+import { realFft } from '../../fft.ts'
+
 export type Pcm = { rate: number; left: Float32Array; right: Float32Array }
 
 export const mono = (samples: Float32Array, rate: number): Pcm => ({ rate, left: samples, right: samples })
@@ -27,52 +29,6 @@ export function pow2(n: number): number {
   return p
 }
 
-type Plan = { cos: Float64Array; sin: Float64Array; rev: Uint32Array }
-const plans = new Map<number, Plan>()
-
-function plan(n: number): Plan {
-  let p = plans.get(n)
-  if (p) return p
-  const cos = new Float64Array(n / 2), sin = new Float64Array(n / 2), rev = new Uint32Array(n)
-  for (let i = 0; i < n / 2; i++) {
-    cos[i] = Math.cos((-2 * Math.PI * i) / n)
-    sin[i] = Math.sin((-2 * Math.PI * i) / n)
-  }
-  for (let i = 1, j = 0; i < n; i++) {
-    let bit = n >> 1
-    for (; j & bit; bit >>= 1) j ^= bit
-    j ^= bit
-    rev[i] = j
-  }
-  p = { cos, sin, rev }
-  plans.set(n, p)
-  return p
-}
-
-export function fft(re: Float64Array, im: Float64Array): void {
-  const n = re.length
-  const { cos, sin, rev } = plan(n)
-  for (let i = 1; i < n; i++) {
-    const j = rev[i]
-    if (i < j) {
-      const r = re[i]; re[i] = re[j]; re[j] = r
-      const m = im[i]; im[i] = im[j]; im[j] = m
-    }
-  }
-  for (let len = 2; len <= n; len <<= 1) {
-    const half = len >> 1, step = n / len
-    for (let i = 0; i < n; i += len) {
-      for (let k = 0, t = 0; k < half; k++, t += step) {
-        const p = i + k, q = p + half
-        const tr = re[q] * cos[t] - im[q] * sin[t]
-        const ti = re[q] * sin[t] + im[q] * cos[t]
-        re[q] = re[p] - tr; im[q] = im[p] - ti
-        re[p] += tr; im[p] += ti
-      }
-    }
-  }
-}
-
 const windows = new Map<number, { w: Float64Array; sum2: number }>()
 
 export function hann(n: number): { w: Float64Array; sum2: number } {
@@ -89,17 +45,21 @@ export function hann(n: number): { w: Float64Array; sum2: number } {
   return h
 }
 
-export function framePower(x: Float32Array, centre: number, n: number, re: Float64Array, im: Float64Array): void {
+export function framePower(x: Float32Array, centre: number, n: number, re: Float64Array, im: Float64Array, bins = n / 2): void {
   const { w, sum2 } = hann(n)
-  const from = centre - (n >> 1)
-  for (let i = 0; i < n; i++) {
-    const j = from + i
-    re[i] = j >= 0 && j < x.length ? x[j] * w[i] : 0
-    im[i] = 0
+  const from = centre - (n >> 1), start = Math.min(n, Math.max(0, -from)), end = Math.max(start, Math.min(n, x.length - from))
+  let sounds = false
+  for (let i = start; i < end; i++) {
+    const v = x[from + i]
+    if (v !== 0) sounds = true
+    re[i] = v * w[i]
   }
-  fft(re, im)
+  if (!sounds) { re.fill(0); return }
+  re.fill(0, 0, start)
+  re.fill(0, end)
+  realFft(re, im, bins)
   const scale = 2 / (n * sum2)
-  for (let k = 0; k < n / 2; k++) re[k] = (re[k] * re[k] + im[k] * im[k]) * scale
+  for (let k = 0; k < bins; k++) re[k] = (re[k] * re[k] + im[k] * im[k]) * scale
   re[0] /= 2
 }
 
@@ -108,7 +68,7 @@ export function energySpectrum(x: Float32Array, rate: number): { power: Float64A
   if (whole <= 1 << 17) {
     const re = new Float64Array(whole), im = new Float64Array(whole)
     re.set(x)
-    fft(re, im)
+    realFft(re, im)
     const power = new Float64Array(whole / 2)
     for (let k = 0; k < whole / 2; k++) power[k] = re[k] * re[k] + im[k] * im[k]
     return { power, hz: rate / whole }

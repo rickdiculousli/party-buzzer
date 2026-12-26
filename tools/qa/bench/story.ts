@@ -4,9 +4,10 @@ import { barOf } from '../../../client/music.ts'
 import type { Cue } from '../../../client/sound.ts'
 import type { WonBy } from '../../../shared/protocol.ts'
 import { renderBedStereo, renderStereo, type Stereo } from '../../loudness.ts'
+import { realFft } from '../../fft.ts'
 import { phonOf, shortTerm } from '../../loudness-model.ts'
 import { masking, SPEAKERS, startsOf } from './analysis.ts'
-import { chain, db10, db20, fft, highpass4, midiOf, round } from './dsp.ts'
+import { chain, db10, db20, highpass4, midiOf, round } from './dsp.ts'
 import { layersOf, type MomentRules, type Stem } from './moment.ts'
 import { type Result, type Status } from './rules.ts'
 
@@ -131,7 +132,7 @@ const rootOf = (power: number[]) => {
 function chordOf(x: Float32Array, from: number, count: number, lowHz = 125): Chord {
   const size = 1 << 16, re = new Float64Array(size), im = new Float64Array(size), power = new Array<number>(12).fill(0)
   for (let i = 0; i < Math.min(count, size); i++) re[i] = (x[from + i] ?? 0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / count))
-  fft(re, im)
+  realFft(re, im)
   const best = new Map<number, number>()
   for (let k = Math.ceil((lowHz * size) / RATE); k < (2100 * size) / RATE; k++) {
     const note = midiOf((k * RATE) / size), near = Math.round(note)
@@ -155,8 +156,7 @@ function homeRisesAt(x: Float32Array, fromMs: number, answerAt: number): number 
   for (let t = lo; t <= answerAt + RISE.afterMs; t += hopMs) {
     const at = Math.round(((t - fromMs) / 1000) * RATE) - size / 2
     for (let i = 0; i < size; i++) re[i] = (x[at + i] ?? 0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / size))
-    im.fill(0)
-    fft(re, im)
+    realFft(re, im)
     const of = (bins: number[]) => bins.reduce((sum, k) => sum + re[k]! ** 2 + im[k]! ** 2, 0)
     power.push(Math.min(of(rootBins), of(overBins)))
   }

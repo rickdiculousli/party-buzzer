@@ -1,7 +1,8 @@
 import { loudness as phonLoudness } from '../../loudness-model.ts'
+import { realFft } from '../../fft.ts'
 import type { Band } from './band.ts'
 import {
-  type Pcm, chain, db10, db20, energySpectrum, fft, framePower, hann, highpass4, kWeight, lowpass, mid, midiOf, noteOf,
+  type Pcm, chain, db10, db20, energySpectrum, framePower, hann, highpass4, kWeight, lowpass, mid, midiOf, noteOf,
   percentile, pow2, round, side, truePeak,
 } from './dsp.ts'
 
@@ -48,9 +49,9 @@ export function stft(x: Float32Array, rate: number, bands: Layout, hop = 0.005):
       }
       return { i: b.i, bins, weights }
     })
-    const re = new Float64Array(n), im = new Float64Array(n)
+    const re = new Float64Array(n), im = new Float64Array(n), bins = Math.max(...taps.map((t) => t.bins.at(-1)! + 1))
     for (let f = 0; f < frames; f++) {
-      framePower(x, Math.round(f * hop * rate), n, re, im)
+      framePower(x, Math.round(f * hop * rate), n, re, im, bins)
       for (const t of taps) {
         let sum = 0
         for (let j = 0; j < t.bins.length; j++) sum += re[t.bins[j]] * t.weights[j]
@@ -397,9 +398,8 @@ function agreement(x: Float32Array, n: number): number {
     for (let i = 0; i < n; i++) {
       const j = c - n / 2 + i
       re[i] = j >= 0 && j < x.length ? x[j] * w[i] : 0
-      im[i] = 0
     }
-    fft(re, im)
+    realFft(re, im)
     if (!first) {
       const at = (k: number) => {
         let d = Math.atan2(im[k], re[k]) - Math.atan2(pim[k], pre[k]) - turn * k
