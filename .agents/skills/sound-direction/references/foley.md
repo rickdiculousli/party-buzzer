@@ -6,14 +6,16 @@ Load for physical events and characters. Check each sound's make-up against the
 
 ## Critical
 
-- **Source from real recordings**: define what touches what, how big it is, and
-  how fast it moves, then shape a recording of that material or a close match.
-  Synthesized stand-ins for physical materials are the usual source of "cheap".
-  On k16, `~/audio-library` holds recordings: `designers-choice/` and `vsco2/`
-  are CC0; `sonniss/` must not be committed to this public repo, even edited.
+- **Name the contact first**: define what touches what, how big it is, and how
+  fast it moves, then find a recording of it (`sourcing.md`). Synthesized
+  stand-ins for physical materials are the usual source of "cheap".
+- **Match how the picture changes**: count what changes and note how it moves.
+  A number that glides needs a pour or a riffle; clacks need things that flip
+  one at a time. One player's gain is one sound, heavier for a bigger gain.
 - **Frame-accurate impact alignment**: align the transient peak with the visual
-  contact frame. Trim leading silence and slow attacks from source recordings
-  first.
+  contact frame.
+- **Things land one at a time**: when several objects land, give each its own
+  hit and film them landing apart.
 - **Selective motion coverage**: leave later bounces, dust, settling, and small
   slides silent, or let the tail of the main impact cover them.
 
@@ -36,5 +38,3 @@ Load for physical events and characters. Check each sound's make-up against the
   rather than relying on one take.
 - **Consistent cast pitch range**: shift every voice into the same
   small-creature range so different recordings read as one cast.
-- **Log licences at trial time**: record the pack, author, and licence when a
-  recording is first tried rather than reconstructing credits when shipping.

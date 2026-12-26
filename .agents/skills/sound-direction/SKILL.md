@@ -1,29 +1,49 @@
 ---
 name: sound-direction
-description: "Directs how a party-buzzer game or moment should sound: sets a target, picks each beat's lead, and fixes harsh, crowded mixes. Use before making or changing sounds, or when they feel loud or messy. Not for QA; use adversarial-qa."
+description: "Directs how a party-buzzer game or moment should sound, from picking recordings to the story a reveal tells. Use before making or changing sounds or music, or when they feel loud, messy or flat. Not for QA; use adversarial-qa."
 ---
 
 # Sound Direction
 
-Cues built one at a time can pass single-cue checks and still stack into a
-crowded mix: events overlap in the same bands, build-ups rival the hit, and no
-single sound leads. This skill sets what a moment should sound like first,
-mixes the moment as one sequence, and puts a clip in front of Rick before
-wiring cues into the game.
+Cues built one at a time can each pass their checks and still add up to a
+crowded mix or a story that never lands, so direct the whole moment and put a
+clip in front of Rick before wiring anything into the game.
 
 ## When it runs
 
 - Before making sounds for a new game, or adding a sound to a busy moment.
-- When Rick says a sound is loud, grating, jarring, cheap, or a mess.
+- When Rick says a sound is loud, grating, jarring, cheap, flat, or a mess.
 
 It is not a release gate. Once Rick approves the sound and it is in the game,
 hand off to `adversarial-qa`.
+
+## Own the whole pass
+
+Rick should judge taste. He should never be the one who finds a level fault, a
+silent screen or a missing ending.
+
+- **List before you build**: every screen from the question to the scores and
+  the final result, and every outcome of each (some right, nobody right,
+  everyone early, time out, paused, reloaded). Mark each one done, silent on
+  purpose, or to do, and work through the list without being asked.
+- **One complaint, the whole moment**: fix the moment around the sound he
+  named, then look for the same fault in every other game. If a number would
+  have caught it, add the check to `tools/qa/bench/`.
+- **What he hands you is final**: play a recording he supplies at its own
+  loudness, use the exact take he names, and copy his settings unrounded.
+- **Flair means one more player**: when he asks for soul or energy, add one
+  instrument or one phrase to what works. More layers bury the beats.
+- **His ear outranks the bench**: leave a sound he approved alone, and tell him
+  what a check says about it.
+- **Controls go in the chat**: when he wants to try values, give him knobs
+  inline with `html_render`.
 
 ## What the room and the engine give you
 
 - The board plays through a TV (little output below ~120 Hz); phones have
   little output below ~450 Hz and sit about 6 dB quieter. Players talk and
-  shout over both.
+  shout over both. A TV plays a deep note as its overtones, so a low C can read
+  as G; see `references/story.md` for the check.
 - The mixer ducks only the music bed under hero and event cues. It does not
   duck one cue under another, cap concurrent voices, or drop lower-priority
   cues. Enforce priority in the moment's cue schedule (`client/board-cues.ts`)
@@ -40,7 +60,8 @@ Write these four lines for the moment, or confirm the ones it has:
 1. **Place and material**: what is physically there and what it is made of
    (e.g. "loose rock on a cold mountain, heard from across a valley").
 2. **Shape**: the moment's loudness over time in one line (e.g. "near silence,
-   a low stir, one hard hit, quiet").
+   a low stir, one hard hit, quiet"), starting with the sound that plays before
+   it and ending with the one after.
 3. **Lead per beat**: for each beat, the one sound a player should be able to
    name afterwards, and what may sit under it.
 4. **Silent on purpose**: what moves on screen with no sound (always list at
@@ -56,6 +77,8 @@ to clips.
 | File | Load when |
 |---|---|
 | `references/direction.md` | Always |
+| `references/story.md` | Any reveal, verdict, result or ending, and any music |
+| `references/sourcing.md` | Choosing, cutting or shaping a recording or instrument |
 | `references/moments.md` | Two or more sounds land within about a second |
 | `references/build-ups.md` | Anything that grows or holds: rumbles, risers, countdowns, beds |
 | `references/foley.md` | Impacts, falls, footsteps, creatures, voices |
@@ -67,7 +90,7 @@ decision Rick has already made.
 ## 3. Map the moment
 
 Use the busiest state the game can produce (max players, mixed right and wrong
-outcomes, clock expiring). If Rick flagged a specific version, locate what he
+outcomes, clock expiring), and again for the round nobody won. If Rick flagged a specific version, locate what he
 actually heard (it may be a rendered clip rather than the current code). List
 two aligned timelines with start times: on-screen events from the scene code
 (hits, landings, arrivals, including events with no sound yet) and the cues
@@ -83,6 +106,8 @@ npm run bench -- look .qa/sound/moment/<name>.wav   # visual plot; ignore the si
 - If the moment is not registered yet, add it in `tools/qa/bench/moments.ts` by
   calling the schedule function directly so it stays in sync with timing
   changes.
+- Lay the sound before and the sound after around the moment, then read `--rows`
+  as one line: where the level jumps, sags or goes quiet.
 - For player-driven timing (buzzes, taps, joins) that is not in a static
   schedule, capture a run with `npm run qa:playtest` and pass its `report.json`
   (which records fired cues and timestamps) to `moment`.
@@ -126,11 +151,14 @@ Where its moves and your plan disagree, take the version with fewer sounds.
 ## 5. One clip, then the rest
 
 1. Build the accepted moves for **one** moment as audio files, outside the
-   game, in `tools/foley/kits.py`.
+   game, in `tools/foley/kits.py`. When the sounds are one of a kind (a music
+   style, a scoring sound), one moment stands for all of them until he likes it.
 2. Run `moment` on it and fix any issues it flags.
-3. Film the moment with `tools/foley/film.ts` and lay the sounds over it with
+3. Film the moment with `tools/foley/film.ts`, from before the clock runs out
+   until the points have settled, and lay the sounds over it with
    `tools/foley/score.ts` (`tools/README.md`, `tools/foley`), then send Rick the
-   clip so he can judge cues against the visuals. Offer at most three versions that differ
+   clip as soon as it renders, ahead of any critic, so he can judge cues against
+   the visuals. Offer at most three versions that differ
    in sound concept rather than volume alone.
 4. Wire it into the game only after he picks. Record any ruling he makes in
    `rulings.md`, add recording credits in `client/public/sounds/`, and re-run

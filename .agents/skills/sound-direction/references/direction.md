@@ -13,6 +13,14 @@ texture and detail**.
 | "tense in a bad way" | looming sound: rising level reads as something approaching | `swell` |
 | "a mess", "mush" | masking and density: too many foreground sounds in the same frequency bands | `crowd`, `onsets`, `smear` |
 | "tiring", "annoying" | listener fatigue: repetition, no quiet, no variation | how often it fires in a night |
+| "boring", "monotone" | no harmonic movement: steps on one note, or steps that lead nowhere | `story.md`, the steps |
+| "dead air" | a hole the picture does not explain | the quiet stretches in `--rows`; `story.md` |
+| "it didn't arrive", "it isn't concluded" | no cadence: the answer landed off the home note, or the ending left it | `story.md`, home |
+| "rushed" | the picture and its sound share too short a beat | the step gap in the game's `shared/` timings |
+| "I can't feel each one" | steps masked by music, or fused | thin the music under them; widen the gap |
+| "too clean", "too clear" | too few overlapping grains, and all of them alike | more, smaller, varied events |
+| "clacky" | high-frequency contact on a hard surface | cut the click, keep the thud; `sourcing.md` |
+| "too much", "over-engineered" | arrangement density | remove players until the object sounds lead |
 | "cheap", "slop" | ungrounded source: stock or synthetic material that matches no on-screen object | `foley.md` |
 
 ## Critical
