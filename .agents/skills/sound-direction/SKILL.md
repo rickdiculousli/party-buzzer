@@ -27,8 +27,8 @@ silent screen or a missing ending.
   everyone early, time out, paused, reloaded). Mark each one done, silent on
   purpose, or to do, and work through the list without being asked.
 - **One complaint, the whole moment**: fix the moment around the sound he
-  named, then look for the same fault in every other game. If a number would
-  have caught it, add the check to `tools/qa/bench/`.
+  named. Once he approves it, fix the same fault in every other game. If a
+  number would have caught it, add the check to `tools/qa/bench/`.
 - **What he hands you is final**: play a recording he supplies at its own
   loudness, use the exact take he names, and copy his settings unrounded.
 - **Flair means one more player**: when he asks for soul or energy, add one
@@ -52,6 +52,14 @@ silent screen or a missing ending.
   measurements. Keep any cue that can play during reading clear of 1-4 kHz.
 - Single-cue tiers and target levels are in `docs/design.md` ("Sound"); they
   govern one cue in isolation, not simultaneous cues.
+
+- Each format's cues are in the Sound table of `docs/design.md`. Formats
+  everyone answers schedule their reveal in `client/board-cues.ts`. Buzz formats
+  have no schedule: `leader`, `open` and the point pours play from
+  `client/Board.tsx`, `award` and `penalty` from `client/useReveal.ts`, and
+  `time-up` from `client/Countdown.tsx`.
+- With autoplay on, a question ends itself on a clock and shows the answer.
+  Run by a host, it may have neither. A spoken quip can play over a result.
 
 ## 1. Set the target sound
 
@@ -79,8 +87,8 @@ to clips.
 | `references/direction.md` | Always |
 | `references/story.md` | Any reveal, verdict, result or ending, and any music |
 | `references/sourcing.md` | Choosing, cutting or shaping a recording or instrument |
-| `references/moments.md` | Two or more sounds land within about a second |
-| `references/build-ups.md` | Anything that grows or holds: rumbles, risers, countdowns, beds |
+| `references/moments.md` | Two or more sounds overlap, or many players act at once |
+| `references/build-ups.md` | You are changing something that grows or holds: rumbles, risers, countdowns, beds |
 | `references/foley.md` | Impacts, falls, footsteps, creatures, voices |
 
 Also check the Sound section of
@@ -90,7 +98,8 @@ decision Rick has already made.
 ## 3. Map the moment
 
 Use the busiest state the game can produce (max players, mixed right and wrong
-outcomes, clock expiring), and again for the round nobody won. If Rick flagged a specific version, locate what he
+outcomes, clock expiring), and again for the round nobody won. In a buzz format,
+use right, wrong then right, all wrong, time out and ended by the host. If Rick flagged a specific version, locate what he
 actually heard (it may be a rendered clip rather than the current code). List
 two aligned timelines with start times: on-screen events from the scene code
 (hits, landings, arrivals, including events with no sound yet) and the cues
@@ -103,11 +112,13 @@ npm run bench -- scenes                             # registered moment names
 npm run bench -- look .qa/sound/moment/<name>.wav   # visual plot; ignore the single-cue score
 ```
 
-- If the moment is not registered yet, add it in `tools/qa/bench/moments.ts` by
+- For a scheduled moment that is not registered yet, add it in `tools/qa/bench/moments.ts` by
   calling the schedule function directly so it stays in sync with timing
   changes.
 - Lay the sound before and the sound after around the moment, then read `--rows`
   as one line: where the level jumps, sags or goes quiet.
+- In the JSON file an action takes `cue` in place of `file`, which is how to
+  measure a buzz format.
 - For player-driven timing (buzzes, taps, joins) that is not in a static
   schedule, capture a run with `npm run qa:playtest` and pass its `report.json`
   (which records fired cues and timestamps) to `moment`.
@@ -119,7 +130,9 @@ only, not ugly or cheap sound, poor world fit, or grainy noise texture.
 ## 4. Plan the beats, then run a fresh review
 
 Draft the new timeline first: one lead per beat, what sits under it, what stays
-silent, and how the mix scales with player count. Then, unless the change is
+silent, and how the mix scales with player count. When a beat needs a picture
+change as well (a later stamp, an image kept on screen), put it in the plan and
+name it to Rick. Then, unless the change is
 one small sound, spawn one fresh, read-only subagent with this brief. Pass the
 target sound, but withhold your draft timeline so the review stays independent:
 
@@ -154,7 +167,8 @@ Where its moves and your plan disagree, take the version with fewer sounds.
    game, in `tools/foley/kits.py`. When the sounds are one of a kind (a music
    style, a scoring sound), one moment stands for all of them until he likes it.
 2. Run `moment` on it and fix any issues it flags.
-3. Film the moment with `tools/foley/film.ts`, from before the clock runs out
+3. Film the moment with `tools/foley/film.ts` (add a scene when none shows this
+   outcome; `tools/qa/around.ts` has bots that buzz right, wrong and late), from before the clock runs out
    until the points have settled, and lay the sounds over it with
    `tools/foley/score.ts` (`tools/README.md`, `tools/foley`), then send Rick the
    clip as soon as it renders, ahead of any critic, so he can judge cues against

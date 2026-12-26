@@ -1,6 +1,6 @@
 # When Things Happen Together
 
-Load when two or more sounds land within about a second.
+Load when two or more sounds overlap, or many players act at once.
 
 ## Find them
 
@@ -45,4 +45,3 @@ Load when two or more sounds land within about a second.
 - **Pulse over random scatter**: placing repeated small cues on a steady
   rhythmic pulse groups them into one gesture; the same count at irregular gaps
   reads as clutter.
-- **Remove buried cues**: delete any cue listeners cannot hear (`buried`).

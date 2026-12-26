@@ -10,7 +10,8 @@ oppressive and tire the ear before the hit arrives.
 ## Critical
 
 - **Headroom below the payoff**: cap the build-up peak at least 10 phon below
-  the hit it leads into (`swell`, at most half as loud).
+  the hit it leads into (`swell`, at most half as loud). The shared question
+  countdown is approved as it is.
 - **Build with parameters other than level**: increase density, pitch, pace,
   brightness, or width while keeping loudness nearly flat (for example,
   accelerating pebble hits read as a rockslide better than raising rumble
