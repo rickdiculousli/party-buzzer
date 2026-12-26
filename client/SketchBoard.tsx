@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchPoints, SketchStandings, useSketchCues, useSketchStrokes, type SketchRow } from './SketchParts.tsx'
 import { SKETCH_RULES, inkShift, justPicked, leadChange, leaders, revealBeat, revealTone, secondsLeft, turnBefore, winLine } from './sketch.ts'
 import { play } from './sound.ts'
-import { joinRate, shuffleCues } from './board-cues.ts'
+import { joinRate, runGain, shuffleCues } from './board-cues.ts'
 import { JoinCode } from './JoinCode.tsx'
 import { colorForPlayer, playerName, setlistPosition, standings } from './ui.ts'
 
@@ -92,7 +92,7 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
     if (!gained) return
     const stops: (() => void)[] = []
     const pips = Math.min(gained, 3)
-    for (let i = 0; i < pips; i++) stops.push(play('score-tick', { offsetMs: i * 110, rateScale: joinRate(i) }))
+    for (let i = 0; i < pips; i++) stops.push(play('score-tick', { offsetMs: i * 110, rateScale: joinRate(i), gain: runGain('score-tick', pips) }))
     const lead = leadChange(before, sketch.scores).length > 0
     const beforeOrder = rowsOf(before).map((r) => r.key)
     const afterOrder = rowsOf(sketch.scores).map((r) => r.key)

@@ -1,6 +1,6 @@
-import { choiceRevealCues, closestRevealCues, JOIN_GAP_MS, joinRate, landslideCues, linkRevealCues, nameRevealCues, orderRevealCues, pinRevealCues, type ScheduledCue, shuffleCues } from '../../../client/board-cues.ts'
+import { choiceRevealCues, closestRevealCues, JOIN_GAP_MS, joinRate, landslideCues, linkRevealCues, nameRevealCues, orderRevealCues, pinRevealCues, runGain, type ScheduledCue, shuffleCues } from '../../../client/board-cues.ts'
 import { LANDSLIDE_MS } from '../../../shared/landslide.ts'
-import type { LandslideWall } from '../../../shared/wall.ts'
+import { countSlotMs, type LandslideWall } from '../../../shared/wall.ts'
 import type { Action } from './engine.ts'
 
 export type MomentAction = Action & { file?: string; gainDb?: number }
@@ -8,7 +8,7 @@ export type MomentScript = { about: string; actions: MomentAction[] }
 
 const LEAD_S = 0.5
 const placed = (cues: ScheduledCue[], fromMs = 0, cutMs?: number): MomentAction[] =>
-  cues.map(({ cue, rateScale, offsetMs = 0 }) => ({ at: LEAD_S + (fromMs + offsetMs) / 1000, cue, rateScale, ...(cutMs !== undefined && { cutAt: LEAD_S + cutMs / 1000 }) }))
+  cues.map(({ cue, rateScale, gain, offsetMs = 0 }) => ({ at: LEAD_S + (fromMs + offsetMs) / 1000, cue, rateScale, ...(gain !== undefined && { gain }), ...(cutMs !== undefined && { cutAt: LEAD_S + cutMs / 1000 }) }))
 
 const CROWD = 8
 const climbers = (rose: number, wave?: number): LandslideWall['climbers'] =>
@@ -36,6 +36,7 @@ export const MOMENTS: Record<string, MomentScript> = {
   'name-reveal': { about: 'Ten missed answers flip over on the wall at the end of a round, then the round closes.', actions: placed(nameRevealCues(10, true, false)) },
   'link-reveal': { about: 'The link lands above the five cards and right names light up in gold.', actions: placed(linkRevealCues(4, 4)) },
   'pin-reveal': { about: 'Pins drop on the atlas, the wall zooms in, and the ring catches the nearest pins.', actions: placed(pinRevealCues([240, 570, 880, 1950])) },
+  'points-shuffle': { about: 'Eight rows count their points up, then all change places.', actions: placed([...Array.from({ length: CROWD }, (_, i) => ({ cue: 'score-tick' as const, offsetMs: i * countSlotMs(CROWD), rateScale: joinRate(Math.min(i, 5)) })), ...shuffleCues(CROWD, CROWD * countSlotMs(CROWD))]) },
   'standings-shuffle': { about: 'Eight rows change places at once.', actions: placed(shuffleCues(CROWD)) },
-  'lobby-rush': { about: 'Eight players join together.', actions: placed(Array.from({ length: CROWD }, (_, i) => ({ cue: 'join', offsetMs: i * JOIN_GAP_MS, rateScale: joinRate(i) }))) },
+  'lobby-rush': { about: 'Eight players join together.', actions: placed(Array.from({ length: CROWD }, (_, i) => ({ cue: 'join', offsetMs: i * JOIN_GAP_MS, rateScale: joinRate(i), gain: runGain('join', CROWD) }))) },
 }

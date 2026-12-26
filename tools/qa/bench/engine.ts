@@ -19,6 +19,7 @@ export type Action = {
   cue?: string
   recipe?: Layers
   rateScale?: number
+  gain?: number
   offsetMs?: number
   spaced?: boolean
   cutAt?: number
@@ -194,7 +195,7 @@ export async function open(ref?: string, prepare?: (root: string) => void): Prom
           if (a.intensity !== undefined && a.bed) need('bedIntensity')(a.intensity, 0)
           if (a.bed) need('startBed')(a.bed, a.offsetMs ?? 0, a.endsInMs)
           if (a.intensity !== undefined && !a.bed) need('bedIntensity')(a.intensity, a.overMs ?? 500)
-          const opts = { rateScale: a.rateScale ?? 1, offsetMs: a.bed ? 0 : a.offsetMs ?? 0 }
+          const opts = { rateScale: a.rateScale ?? 1, offsetMs: a.bed ? 0 : a.offsetMs ?? 0, gain: a.gain ?? 1 }
           if (a.recipe && a.cue) need('play')(a.cue, { ...opts, recipe: a.recipe })
           else if (a.recipe) need('playRecipe')(a.recipe, opts.rateScale, opts.offsetMs)
           else if (a.cue && a.spaced) need('playSpaced')(a.cue)

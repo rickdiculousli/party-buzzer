@@ -240,14 +240,15 @@ export function parseTune(raw: string, fallback: number): number {
 
 export type PlayOpts = {
   rateScale?: number
+  gain?: number
   offsetMs?: number
   recipe?: Recipe
 }
 
-export function playRecipe(recipe: Recipe, rateScale = 1, offsetMs = 0): () => void {
+export function playRecipe(recipe: Recipe, rateScale = 1, offsetMs = 0, gain = 1): () => void {
   const ac = unlock()
   const t0 = Math.max(ac.currentTime, ac.currentTime + offsetMs / 1000)
-  const stop = render(ac, schedule(recipe, Math.max(0.05, rateScale)), t0, surfaceGain, files, bus!.sfx, sendTo('sfx'))
+  const stop = render(ac, schedule(recipe, Math.max(0.05, rateScale)), t0, surfaceGain * gain, files, bus!.sfx, sendTo('sfx'))
   for (const file of filesOf(recipe)) void primeFile(file)
   return stop
 }
@@ -274,11 +275,11 @@ function duck(depth: number, from: number, to: number): void {
   gain.setTargetAtTime(1, ducked, DUCK_BACK)
 }
 
-export function play(cue: Cue, { rateScale = 1, offsetMs = 0, recipe }: PlayOpts = {}): () => void {
+export function play(cue: Cue, { rateScale = 1, offsetMs = 0, gain = 1, recipe }: PlayOpts = {}): () => void {
   const r = recipe ?? dialled?.[cue] ?? recipeFor(cue)
   if (!r || cold()) return () => {}
-  const stop = playRecipe(r, rateScale, offsetMs)
-  globalThis.dispatchEvent?.(new CustomEvent('cue', { detail: { cue, rateScale, offsetMs } }))
+  const stop = playRecipe(r, rateScale, offsetMs, gain)
+  globalThis.dispatchEvent?.(new CustomEvent('cue', { detail: { cue, rateScale, offsetMs, gain } }))
   const depth = duckOf(cue)
   if (depth === 1) return stop
   const from = unlock().currentTime + Math.max(0, offsetMs) / 1000

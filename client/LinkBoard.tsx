@@ -83,9 +83,9 @@ export function LinkBoard({ wall, now, still, sound, paused, late = 0, colorOf }
     revealHeard.current = true
     const lag = wall.settledAt !== undefined ? Math.max(late, now() - wall.settledAt) : late
     const stops: (() => void)[] = []
-    for (const { cue, offsetMs = 0, rateScale } of linkRevealCues(rightEntries.length, wrongEntries.length)) {
+    for (const { cue, offsetMs = 0, rateScale, gain } of linkRevealCues(rightEntries.length, wrongEntries.length)) {
       if (offsetMs - lag < -80) continue
-      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale }))
+      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale, gain }))
     }
     return () => { for (const stop of stops) stop() }
   }, [revealed, sound, still])

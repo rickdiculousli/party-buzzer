@@ -39,6 +39,14 @@ a review, add it here, dated, with the reason he gave.
   oscillator tone there reads as chiptune and distracts from the
   stage-and-light look. The quiz's wrong answer (`penalty`) is a few
   distorted trombones. (2026-11-29)
+- **One payoff per reveal.** `award` plays only when a person's answer is
+  judged right. A format whose own sound already lands the answer gets no
+  second flourish behind it. (2026-12-25)
+- **Points and place changes stay quiet however many rows move.** Overlapping
+  flaps had stacked far above one flap. (2026-12-25)
+- **A sound must match what the picture is doing.** A clunk per points drop
+  over a picture that sharpens the whole time read as wrong; it stays silent.
+  (2026-12-25)
 - **New sounds are layered in the studio, not sequenced.** He retired Strudel
   once recordings layered with sampled instruments had passed it.
   (2026-12-25)

@@ -11,11 +11,15 @@ import { type Pcm, biquad, lowpass, mono, noteOf, truePeak } from './bench/dsp.t
 import { picture, thumb } from './bench/picture.ts'
 import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
 import { type Bases, type Rules, bandCues, check, playedOf, describe, entryFor, judge, judgeFamily, lineOf, loadRules, motif, rulesFor, scoreOf, takeScore } from './bench/rules.ts'
-import { judgeMoment, readMoment, type Stem } from './bench/moment.ts'
+import { judgeMoment, readMoment, runsOf, type Stem } from './bench/moment.ts'
 import { atRate, judgeOverlap } from './bench/overlaps.ts'
 import { takeFile } from './bench/serve.ts'
 import { recipeIn } from './bench/takes.ts'
-import { BED_LEVELS } from '../loudness.ts'
+import { MOMENTS } from './bench/moments.ts'
+import { BED_LEVELS, renderStereo } from '../loudness.ts'
+import { shuffleCues } from '../../client/board-cues.ts'
+import { RECIPES } from '../../client/cues.ts'
+import type { Cue } from '../../client/sound.ts'
 
 const RATE = 48_000
 const TAU = 2 * Math.PI
@@ -674,6 +678,28 @@ test('a moment counts different sounds in front together, and a run of one sound
   const run = moment(Array.from({ length: 6 }, (_, i) => stem('flap', 200 + i * 60, sine(700, 0.1, 0.2))), 2)
   assert.equal(run.m.most, 1)
   assert.deepEqual([run.status.crowd, run.status.onsets, run.status.smear], ['pass', 'pass', 'pass'])
+})
+
+test('a run of one sound in a game moment, however long, is about as loud as one of it', () => {
+  const rendered = new Map<string, Pcm>()
+  const played = (cue: Cue, rate: number): Pcm => {
+    const key = `${cue}@${rate}`
+    if (!rendered.has(key)) {
+      const { left, right } = renderStereo(RECIPES[cue])
+      const read = (x: Float32Array) => Float32Array.from({ length: Math.floor(x.length / rate) }, (_, i) => x[Math.floor(i * rate)])
+      rendered.set(key, { rate: RATE, left: read(left), right: read(right) })
+    }
+    return rendered.get(key)!
+  }
+  const shuffles = [1, 2, 4].map((rows) => [`shuffle of ${rows}`, { actions: shuffleCues(rows).map((c) => ({ ...c, at: (c.offsetMs ?? 0) / 1000 })) }] as const)
+  for (const [name, m] of [...Object.entries(MOMENTS), ...shuffles]) {
+    const stems = m.actions.map((a): Stem => {
+      const pcm = played(a.cue as Cue, a.rateScale ?? 1), gain = a.gain ?? 1
+      return { sound: a.cue!, atMs: a.at * 1000, leadMs: 0, gain, pcm: { rate: RATE, left: pcm.left.map((v) => v * gain), right: pcm.right.map((v) => v * gain) } }
+    })
+    for (const r of runsOf(momentRules, stems))
+      assert.ok(r.overPhon <= momentRules.run.over.pass, `${name}: ${r.count} ${r.sound} together are ${r.phon} phon, ${r.overPhon} over one of them; turn them down with runGain`)
+  }
 })
 
 test('a build-up wants a payoff twice as loud, and one that ends its moment is the payoff', () => {

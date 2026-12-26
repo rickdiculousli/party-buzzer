@@ -41,7 +41,7 @@ const USAGE = `sound bench: render through the real engine, measure, picture, ju
       sounds that play close together, judged as one: how many compete in front, starts too close to follow,
       build-ups too loud for what they lead to, sharpness, how long it stays loud, sounds nobody hears.
       A name is a worst case in bench/moments.ts, read from the game's own schedule; a file is
-      {"about", "actions": [{"at": <s>, "cue" | "file": "<audio file>", "rateScale", "offsetMs", "gainDb", "cutAt": <s>}]}
+      {"about", "actions": [{"at": <s>, "cue" | "file": "<audio file>", "rateScale", "offsetMs", "gain", "gainDb", "cutAt": <s>}]}
       or a playtest's report.json, whose cues are what a live game fired
   scenes                          list the scenes and beds a take renders
   level <take>                    each tiered cue's loudness in phon against its tier's target,
@@ -197,9 +197,9 @@ async function renderMoment({ actions }: MomentScript, engine: Engine): Promise<
     if (!a.cue && !a.file) continue
     const rateScale = a.rateScale ?? 1, cutAt = a.cutAt === undefined ? undefined : LEAD + a.cutAt - a.at - (a.offsetMs ?? 0) / 1000, key = `${a.file ?? a.cue}x${rateScale}x${cutAt ?? ''}`
     if (!played.has(key)) played.set(key, a.file ? load(a.file) : trim(cut((await (await engine()).render({ actions: [{ at: LEAD, cue: a.cue, rateScale, cutAt }] })).pcm, LEAD - PRE)))
-    const pcm = played.get(key)!, gain = 10 ** ((a.gainDb ?? 0) / 20)
+    const pcm = played.get(key)!, gain = (a.gain ?? 1) * 10 ** ((a.gainDb ?? 0) / 20)
     const scaled = gain === 1 ? pcm : { rate: pcm.rate, left: pcm.left.map((v) => v * gain), right: pcm.right.map((v) => v * gain) }
-    stems.push({ sound: a.file ? basename(a.file, extname(a.file)) : a.cue!, atMs: a.at * 1000 + (a.offsetMs ?? 0), pcm: scaled, leadMs: a.file ? 0 : PRE * 1000 })
+    stems.push({ sound: a.file ? basename(a.file, extname(a.file)) : a.cue!, atMs: a.at * 1000 + (a.offsetMs ?? 0), pcm: scaled, leadMs: a.file ? 0 : PRE * 1000, gain: a.gain })
   }
   if (!stems.length) throw new Error('a moment needs at least one cue or file')
   const seconds = Math.max(...stems.map((x) => (x.atMs - x.leadMs) / 1000 + x.pcm.left.length / x.pcm.rate)) + 0.2

@@ -7,8 +7,8 @@ import { type Action, cut, open, RATE } from '../qa/bench/engine.ts'
 import { loudness } from '../loudness-model.ts'
 import { PHON, SCORES, type Score } from './scores.ts'
 
-type Logged = { at: number; what: string; detail?: { cue: string; offsetMs: number; rateScale: number } }
-type Sound = { atMs: number; name: string; rate: number }
+type Logged = { at: number; what: string; detail?: { cue: string; offsetMs: number; rateScale: number; gain?: number } }
+type Sound = { atMs: number; name: string; rate: number; gain?: number }
 
 const [work, ...wanted] = process.argv.slice(2)
 if (!work) {
@@ -59,28 +59,28 @@ for (const name of wanted.length ? wanted : Object.keys(SCORES)) {
     continue
   }
   const { zeroMs, events } = JSON.parse(readFileSync(join(dir, 'events.json'), 'utf8')) as { zeroMs: number; events: Logged[] }
-  const cues = events.filter((e) => e.what === 'cue').map((e) => ({ atMs: e.at + e.detail!.offsetMs - zeroMs, name: e.detail!.cue, rate: e.detail!.rateScale })).sort((a, b) => a.atMs - b.atMs)
+  const cues = events.filter((e) => e.what === 'cue').map((e) => ({ atMs: e.at + e.detail!.offsetMs - zeroMs, name: e.detail!.cue, rate: e.detail!.rateScale, gain: e.detail!.gain ?? 1 })).sort((a, b) => a.atMs - b.atMs)
   const nth: Record<string, number> = {}
   const kept: Sound[] = [], added: Sound[] = [...(score.add ?? []).map(([atMs, sound]) => ({ atMs, name: sound, rate: 1 }))]
   for (const c of cues) {
     const swap = score.swap[c.name]
-    if (score.mute?.some((at) => Math.abs(at - c.atMs) < 8)) continue
+    if (score.mute?.some(([cue, at]) => cue === c.name && Math.abs(at - c.atMs) < 60)) continue
     if (swap === undefined) kept.push(c)
     else {
       const i = nth[c.name] = (nth[c.name] ?? -1) + 1
       const to = swap === null ? null : Array.isArray(swap) ? swap[Math.min(i, swap.length - 1)] : swap
       if (to === '=') kept.push(c)
-      else if (to) added.push({ atMs: c.atMs + (score.shift?.[to] ?? 0), name: to, rate: score.rates?.[to]?.[i] ?? (score.keepRate ? c.rate : 1) })
+      else if (to) added.push({ atMs: c.atMs + (score.shift?.[to] ?? 0), name: to, rate: score.rates?.[to]?.[i] ?? (score.keepRate ? c.rate : 1), gain: score.gains?.[to] ?? 1 })
     }
   }
   const film = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', join(dir, 'silent.mp4')], { encoding: 'utf8' })
   const whole = Number(film.stdout)
   const mix = async (list: Sound[], extra: Sound[]): Promise<Pcm> => {
-    const actions: Action[] = list.filter((c) => c.atMs + zeroMs >= 0).map((c) => ({ at: (c.atMs + zeroMs) / 1000, cue: c.name, rateScale: c.rate }))
+    const actions: Action[] = list.filter((c) => c.atMs + zeroMs >= 0).map((c) => ({ at: (c.atMs + zeroMs) / 1000, cue: c.name, rateScale: c.rate, gain: c.gain }))
     if (score.bed) actions.push({ at: Math.max(0, (score.bed[0] + zeroMs) / 1000), bed: 'tension', intensity: score.bed[2] ?? 0.4, endsInMs: score.bed[1] - Math.max(score.bed[0], -zeroMs) }, { at: (score.bed[1] + zeroMs) / 1000, stopBed: true })
     const made = actions.length ? (await session.render({ actions, seconds: whole + 0.1 })).pcm : { rate: RATE, left: new Float32Array(whole * RATE), right: new Float32Array(whole * RATE) }
     const pcm = { rate: RATE, left: made.left.slice(), right: made.right.slice() }
-    for (const s of extra) lay(pcm, kitSound(s.name, s.rate), s.atMs + zeroMs)
+    for (const s of extra) lay(pcm, scaled(kitSound(s.name, s.rate), s.gain ?? 1), s.atMs + zeroMs)
     return pcm
   }
   mkdirSync(join(work, 'samples'), { recursive: true })
@@ -110,10 +110,10 @@ for (const name of wanted.length ? wanted : Object.keys(SCORES)) {
     const before = score.cuts.slice(0, i).reduce((sum, [a, b]) => sum + b - a, 0)
     return near.filter((s) => s.atMs >= from && s.atMs < to).map((s) => {
       const at = (before + s.atMs - from) / 1000
-      if (kept.includes(s)) return { at, cue: s.name, rateScale: s.rate }
+      if (kept.includes(s)) return { at, cue: s.name, rateScale: s.rate, gain: s.gain }
       const file = resolve(parts, `${s.name}${s.rate === 1 ? '' : `@${s.rate.toFixed(3)}`}.wav`)
       writeFileSync(file, encodeWav(kitSound(s.name, s.rate)))
-      return { at, file }
+      return { at, file, gain: s.gain }
     })
   })
   writeFileSync(join(work, 'samples', `${name}.json`), JSON.stringify({ about: score.about, actions: placed }, null, 1))

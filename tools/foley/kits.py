@@ -120,10 +120,6 @@ def missed():
     return ring(room(mix(0.95, *parts, (0, 0.25, paper)), 0.8, 0.12, 3000, 0.2))
 
 
-def wall_close():
-    return ring(room(mix(1.2, (0, 0.7, note("marimba", 60, 1.1, 0.4)), (0, 0.6, note("marimba", 67, 1.1, 0.4)), (0, 0.4, note("piano", 48, 1.1, 0.4)), (0, 0.6, tile_knock(-4))), 1.0, 0.14, 3500, 0.3))
-
-
 # Pin it: an atlas on a cork-backed desk. Guesses are a handful of pins; the truth is a brass one.
 def pin(semis=0.0):
     return mix(0.2, (0, 0.8, band(recording(STAB, 0.015, 0.09, semis), 250, 7000)), (0, 0.6, recording(WOOD + "0_ppp_3", 0.0, 0.18, 3 + semis)))
@@ -143,21 +139,6 @@ def brass_pin():
 def catch(i):
     m = (79, 76, 72)[i]
     return ring(room(mix(0.8, (0, 0.4, band(note("glock", m, 0.7, 0.14), 200, 3500)), (0, 0.8, note("marimba", m, 0.7, 0.25)), (0, 0.25, pin(5))), 0.8, 0.12, 4200, 0.2))
-
-
-def pin_call():
-    return ring(room(mix(1.2, (0, 0.6, note("harp", 67, 1.1, 0.4)), (0.1, 0.8, note("harp", 72, 1.0, 0.5)), (0.1, 0.5, note("glock", 84, 1.0, 0.25)), (0.1, 0.35, note("piano", 60, 1.0, 0.4))), 1.0, 0.14, 4000, 0.3))
-
-
-# Picture reveal: a slide projector that is brought into focus one click at a time.
-def carousel(i):
-    clunk = mix(0.4, (0, 0.6, band(recording(TOGGLE, 9.565, 0.12, -6), 160, 3500)), (0.085, 0.9, band(recording(WALL, 7.31, 0.14, -5 + i), 140, 4000)))
-    return ring(room(clunk, 0.6, 0.08, 3000, 0.1))
-
-
-def in_focus():
-    """The last click seats the slide: the same clunk, heavier, and no note, since nobody has answered."""
-    return ring(room(mix(0.6, (0, 0.8, carousel(0)), (0.085, 0.7, band(recording(TOGGLE, 13.645, 0.2, -7), 100, 3500))), 0.7, 0.1, 3000, 0.15))
 
 
 # Duel: two spotlights thrown on two people with one switch, and one low hit between them.
@@ -234,13 +215,9 @@ SOUNDS = {
     "link-lands": link_lands,
     **{f"name-claim-{i + 1}": functools.partial(claim, i) for i in range(6)},
     "name-missed": missed,
-    "name-close": wall_close,
     "pin-drop": pins,
     "pin-truth": brass_pin,
     **{f"pin-catch-{i + 1}": functools.partial(catch, i) for i in range(3)},
-    "pin-call": pin_call,
-    **{f"reveal-step-{i + 1}": functools.partial(carousel, i) for i in range(3)},
-    "reveal-whole": in_focus,
     "duel-lights": spotlights,
     "duel-versus": versus,
     "ink-warm": ink_warm,

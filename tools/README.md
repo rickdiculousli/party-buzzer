@@ -770,6 +770,9 @@ who is in front, each time that changes. It writes the mix to
 - `swell`: for a sound that builds for 400 ms or more, how far its peak sits
   under what follows it. The loudest sound of a moment, with nothing after
   it, is a payoff, not a build-up, and is not judged.
+- `run`: how much louder a run of one sound is than one of it, for starts within
+  200 ms of each other. `runGain` in `client/board-cues.ts` turns each hit of a
+  run down; `npm test` holds every named moment to this one.
 - `buried`: sounds never in front.
 
 A named moment lives in `bench/moments.ts` and is built by calling the game's own

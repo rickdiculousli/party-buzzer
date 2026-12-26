@@ -45,6 +45,10 @@ export function finaleCue(seen: FinaleSeen, key: number, step: 'build' | 3 | 2 |
 
 export type ScheduledCue = { cue: Cue } & PlayOpts
 
+const RUN_GAIN = { flap: 0.33, 'score-tick': 0.62, join: 0.74 }
+
+export const runGain = (cue: keyof typeof RUN_GAIN, count: number): number => (count > 2 ? RUN_GAIN[cue] : count === 2 ? Math.sqrt(RUN_GAIN[cue]) : 1)
+
 export function choiceRevealCues(wrongCount: number, winnerCount: number): ScheduledCue[] {
   const t = choiceTimes(wrongCount, winnerCount)
   return [
@@ -63,6 +67,7 @@ export function closestRevealCues(guessCount: number, hasWinners: boolean): Sche
       cue: 'score-tick',
       offsetMs: i * CLOSEST_REVEAL.landStepMs + impact,
       rateScale: joinRate(i),
+      gain: runGain('score-tick', drops),
     })),
     { cue: 'open', offsetMs: t.truthAt },
     { cue: hasWinners ? 'award' : 'time-up', offsetMs: t.lightAt },
@@ -123,7 +128,7 @@ export function orderRevealCues(
   steps.forEach((step, idx) => {
     const base = t.turnAt[idx]!
     step.forEach((_, j) => {
-      cues.push({ cue: 'flap', offsetMs: base + j * ORDER_MS.pairGap, rateScale: 0.94 + idx * 0.08 + j * 0.04 })
+      cues.push({ cue: 'flap', offsetMs: base + j * ORDER_MS.pairGap, rateScale: 0.94 + idx * 0.08 + j * 0.04, gain: runGain('flap', step.length) })
     })
     if (idx < steps.length - 1) {
       const alive = (survivorsAfter[idx] ?? 0) > 0
@@ -151,6 +156,7 @@ export function nameRevealCues(missedCount: number, hasClaims: boolean, cleared:
       cue: 'flap',
       offsetMs: i * step,
       rateScale: 0.94 + i * 0.04,
+      gain: runGain('flap', flips),
     })),
     { cue: endCue, offsetMs: endAt },
   ]
@@ -203,6 +209,7 @@ export function shuffleCues(moves: number, offsetMs = 0): ScheduledCue[] {
       cue: 'flap',
       offsetMs: at,
       rateScale: 0.92 + (i / Math.max(1, count - 1)) * 0.22,
+      gain: runGain('flap', count),
     }
     at += 44 + i * 7
     return hit

@@ -35,9 +35,9 @@ export function NameBoard({ wall, now, still, sound, colorOf }: {
     if (!sound || still || !wall.revealed || was) return
     const lag = wall.settledAt !== undefined ? Math.max(0, now() - wall.settledAt) : 0
     const missed = wall.missed?.length ?? 0
-    const stops = nameRevealCues(missed, wall.claims.length > 0, wall.cleared).flatMap(({ cue, offsetMs = 0, rateScale }) => {
+    const stops = nameRevealCues(missed, wall.claims.length > 0, wall.cleared).flatMap(({ cue, offsetMs = 0, rateScale, gain }) => {
       const wait = offsetMs - lag
-      return wait < -80 ? [] : [play(cue, { offsetMs: Math.max(0, wait), rateScale })]
+      return wait < -80 ? [] : [play(cue, { offsetMs: Math.max(0, wait), rateScale, gain })]
     })
     return () => { for (const stop of stops) stop() }
   }, [wall.revealed, sound, still])

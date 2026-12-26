@@ -5,7 +5,7 @@ import { useFinale, useOpen, useRoomClock, useScores, useSocket, type SocketFixt
 import { colorForPlayer, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
 import { bedIntensity, markGap, onGesture, play, playSpaced, prefetchAudio, prime, setMix, startBed, stopBed, timeStopCue } from './sound.ts'
-import { JOIN_GAP_MS, arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, orderRevealCues, pinRevealCues, shuffleCues, type FinaleSeen } from './board-cues.ts'
+import { JOIN_GAP_MS, arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, orderRevealCues, pinRevealCues, runGain, shuffleCues, type FinaleSeen } from './board-cues.ts'
 import { rigOf, Stage, useShake } from './Stage.tsx'
 import { Bill, Call } from './Act.tsx'
 import { Votes } from './Votes.tsx'
@@ -855,7 +855,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     if (!live || !state) return
     ids.forEach((id, i) => {
       const already = Math.max(0, state.players.findIndex((p) => p.id === id))
-      play('join', { rateScale: joinRate(already), offsetMs: i * JOIN_GAP_MS })
+      play('join', { rateScale: joinRate(already), offsetMs: i * JOIN_GAP_MS, gain: runGain('join', ids.length) })
     })
   })
 
@@ -976,9 +976,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     const lag = state.round.settledAt !== undefined ? Math.max(0, now() - state.round.settledAt) : behind.current.ms
     const winners = Object.values(state.round.answers ?? {}).filter((p) => p === state.round.truth).length
     const stops: (() => void)[] = []
-    for (const { cue, offsetMs = 0, rateScale } of choiceRevealCues(state.round.choices.length - 1, winners)) {
+    for (const { cue, offsetMs = 0, rateScale, gain } of choiceRevealCues(state.round.choices.length - 1, winners)) {
       if (offsetMs - lag < -80) continue
-      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale }))
+      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale, gain }))
     }
     return () => { for (const stop of stops) stop() }
   }, [choiceRevealKey, live])
@@ -996,9 +996,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     const guesses = Object.keys(state.round.answers ?? {}).length
     const hasWinners = Object.keys(state.round.paid ?? {}).length > 0
     const stops: (() => void)[] = []
-    for (const { cue, offsetMs = 0, rateScale } of closestRevealCues(guesses, hasWinners)) {
+    for (const { cue, offsetMs = 0, rateScale, gain } of closestRevealCues(guesses, hasWinners)) {
       if (offsetMs - lag < -80) continue
-      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale }))
+      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale, gain }))
     }
     return () => { for (const stop of stops) stop() }
   }, [closestRevealKey, live])
@@ -1022,9 +1022,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
       return rev.entries.filter((e) => checked.every((p) => e.got[p])).length
     })
     const stops: (() => void)[] = []
-    for (const { cue, offsetMs = 0, rateScale } of orderRevealCues(rev.steps, survivorsAfter, hasPerfect, hasPartial)) {
+    for (const { cue, offsetMs = 0, rateScale, gain } of orderRevealCues(rev.steps, survivorsAfter, hasPerfect, hasPartial)) {
       if (offsetMs - lag < -80) continue
-      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale }))
+      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale, gain }))
     }
     return () => { for (const stop of stops) stop() }
   }, [orderRevealKey, live, paused])
@@ -1048,9 +1048,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     const rev = wall.pin.reveal
     const lag = rev.at > 0 ? Math.max(0, clock() - rev.at) : behind.current.ms
     const stops: (() => void)[] = []
-    for (const { cue, offsetMs = 0, rateScale } of pinRevealCues(rev.pins.map((m) => m.km))) {
+    for (const { cue, offsetMs = 0, rateScale, gain } of pinRevealCues(rev.pins.map((m) => m.km))) {
       if (offsetMs - lag < -80) continue
-      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale }))
+      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale, gain }))
     }
     return () => { for (const stop of stops) stop() }
   }, [pinRevealKey, live, paused])

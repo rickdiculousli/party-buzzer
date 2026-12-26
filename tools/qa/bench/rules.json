@@ -305,7 +305,8 @@
     "swell": {"minMs": 400, "risePhon": 20, "nearPhon": 3, "payoffMs": 700, "under": {"pass": 10, "warn": 6}},
     "sharp": {"acum": {"pass": 1.9, "warn": 2.4}},
     "peak": {"phon": {"pass": 86.5, "warn": 88}},
-    "held": {"withinPhon": 10}
+    "held": {"withinPhon": 10},
+    "run": {"gapMs": 200, "over": {"pass": 3, "warn": 5}}
   },
 
   "overlaps": [

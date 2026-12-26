@@ -220,8 +220,8 @@ async function main() {
   try {
     const boardCtx = await browser.newContext({ viewport: { width: 1280, height: 720 } })
     const board = await boardCtx.newPage()
-    const cues: { at: number; cue: string; rateScale: number; offsetMs: number }[] = []
-    await board.exposeFunction('heardCue', (c: Omit<(typeof cues)[number], 'at'> & { ms: number }) => cues.push({ at: Math.round(c.ms) / 1000, cue: c.cue, rateScale: c.rateScale, offsetMs: c.offsetMs }))
+    const cues: { at: number; cue: string; rateScale: number; offsetMs: number; gain?: number }[] = []
+    await board.exposeFunction('heardCue', (c: Omit<(typeof cues)[number], 'at'> & { ms: number }) => cues.push({ at: Math.round(c.ms) / 1000, cue: c.cue, rateScale: c.rateScale, offsetMs: c.offsetMs, gain: c.gain }))
     await board.addInitScript(() => addEventListener('cue', (e) => (window as unknown as { heardCue(c: object): void }).heardCue({ ...(e as CustomEvent).detail, ms: performance.now() })))
     const phoneCtx = await browser.newContext({ viewport: { width: phoneW, height: phoneH }, hasTouch: true, isMobile: true })
     const phone = await phoneCtx.newPage()
