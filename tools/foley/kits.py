@@ -120,25 +120,52 @@ def missed():
     return ring(room(mix(0.95, *parts, (0, 0.25, paper)), 0.8, 0.12, 3000, 0.2))
 
 
-# Pin it: an atlas on a cork-backed desk. Guesses are a handful of pins; the truth is a brass one.
-def pin(semis=0.0):
-    return mix(0.2, (0, 0.8, band(recording(STAB, 0.015, 0.09, semis), 250, 7000)), (0, 0.6, recording(WOOD + "0_ppp_3", 0.0, 0.18, 3 + semis)))
+# Pin it: an atlas on a rubber-backed dartboard. Guesses are a handful of darts; the truth is a brass one that rings.
+PUNCHES = "Swish, Impact, Fight"
+THUDS = (10.15, 8.585, 14.78)
 
 
-def pins(count=6):
+def dart(semis=0.0, take=0, deep=0.0):
+    """A dart into felt over rubber: a padded thud with a soft front and a damped body that sinks in pitch. No click, no wood."""
+    top = 1000 - 400 * deep
+    soft = lambda x: shape(x, (0, 0), (0.005, 1), (0.05, 1), (0.11, 0.4), (0.19, 0))
+    felt = soft(band(recording(PUNCHES, THUDS[take % 3] - 0.004, 0.19, 1 + semis - 2 * deep), 130, top))
+    felt = felt / np.abs(felt).max()
+    body = soft(band(recording("CU_Glove Slap", 0.018, 0.12, -9 + semis), 250, top))
+    body = body / np.abs(body).max()
+    hz = 165 * 2 ** ((semis - 3 * deep) / 12)
+    rubber = faust(f"f = {hz}*(1+0.45*exp(0-at/0.018)); process = os.osc(f)*env(0.005,{0.04 + 0.015 * deep}) <: _,_;", 0.2)
+    return mix(0.22, (0, 0.8, felt), (0, 0.4, body), (0, 0.22, rubber))
+
+
+def sook(length):
+    """The last of a dart's flight: air sucked in, rising and closing from bright to dark, shut off by the hit that follows it."""
+    air = recording("Straw Whooshes, Multiple Takes", 7.885 - length, length)
+    closing = faust(f"t = min(1, at/{length}); f = 2600*pow(0.3, t*t); process = _,_ : par(i,2, fi.resonlp(f, 1.6, 1) : fi.highpass(2, 250));", length, air)
+    rise = np.linspace(0, 1, closing.shape[1], dtype=np.float32) ** 1.5
+    out = shape(closing * rise, (0, 1), (length - 0.008, 1), (length, 0))
+    return out / np.abs(out).max()
+
+
+FLIGHT, LAST_FLIGHT = 0.165, 0.27
+SUCK = 0.15
+
+
+def darts(deep=0.0):
     rng = np.random.default_rng(9)
-    parts = [(0.052 * i + rng.uniform(0, 0.02), rng.uniform(0.55, 0.9), pin(rng.uniform(-3, 4)), rng.uniform(-0.5, 0.5)) for i in range(count)]
-    return ring(room(mix(0.65, *parts), 0.6, 0.08, 4000, 0.1))
+    hits = ((0, 0.75), (0.085, 0.6), (0.16, 0.85), (0.265, 1.0))
+    parts = [(at, gain, dart(rng.uniform(-2, 2), i, deep), rng.uniform(-0.4, 0.4)) for i, (at, gain) in enumerate(hits)]
+    return ring(mix(0.55 + FLIGHT, (0, SUCK, sook(FLIGHT)), *((at + FLIGHT, *rest) for at, *rest in parts)))
 
 
-def brass_pin():
-    head = mix(1.4, (0, 0.55, note("glock", 84, 1.3, 0.3)), (0, 0.6, note("harp", 72, 1.3, 0.5)), (0, 0.6, note("piano", 48, 1.3, 0.35)))
-    return ring(room(mix(1.4, (0, 0.9, pin(-7)), (0, 0.6, tile_knock(-6)), (0.006, 0.65, head)), 0.9, 0.13, 4200, 0.3), 0.2)
+def brass_dart(deep=0.0):
+    head = mix(1.4, (0, 0.4, note("glock", 84, 1.3, 0.3)), (0, 0.6, note("harp", 72, 1.3, 0.5)), (0, 0.7, note("felt", 48, 1.3, 0.35)))
+    return ring(mix(1.4 + LAST_FLIGHT, (0, SUCK, sook(LAST_FLIGHT)), (LAST_FLIGHT, 1, dart(-2, 0, deep)), (LAST_FLIGHT + 0.05, 0.3, room(head, 0.7, 0.1, 4200, 0.3))), 0.2)
 
 
 def catch(i):
     m = (79, 76, 72)[i]
-    return ring(room(mix(0.8, (0, 0.4, band(note("glock", m, 0.7, 0.14), 200, 3500)), (0, 0.8, note("marimba", m, 0.7, 0.25)), (0, 0.25, pin(5))), 0.8, 0.12, 4200, 0.2))
+    return ring(room(mix(0.8, (0, 0.35, band(note("glock", m, 0.7, 0.14), 200, 3500)), (0, 0.8, note("felt", m, 0.7, 0.25))), 0.8, 0.12, 4200, 0.2))
 
 
 # Duel: two spotlights thrown on two people with one switch, and one low hit between them.
@@ -215,8 +242,10 @@ SOUNDS = {
     "link-lands": link_lands,
     **{f"name-claim-{i + 1}": functools.partial(claim, i) for i in range(6)},
     "name-missed": missed,
-    "pin-drop": pins,
-    "pin-truth": brass_pin,
+    "pin-drop": darts,
+    "pin-truth": brass_dart,
+    "pin-drop-deep": functools.partial(darts, 1.0),
+    "pin-truth-deep": functools.partial(brass_dart, 1.0),
     **{f"pin-catch-{i + 1}": functools.partial(catch, i) for i in range(3)},
     "duel-lights": spotlights,
     "duel-versus": versus,
