@@ -99,7 +99,7 @@ export const RECIPES = {
   "scores-rise": [{"source": {"file": "/sounds/scores/scores-rise.flac"}, "level": 1, "sustain": 1990, "release": 10, "gain": 0.0275}],
   "scores-lift": [{"source": {"file": "/sounds/scores/scores-lift.flac"}, "level": 1, "sustain": 1090, "release": 10, "gain": 0.0361}],
   "scores-leader": [{"source": {"file": "/sounds/scores/scores-leader.flac"}, "level": 1, "sustain": 2990, "release": 10, "gain": 0.0827}],
-  "scores-tie": [{"source": {"file": "/sounds/scores/scores-tie.flac"}, "level": 1, "sustain": 2990, "release": 10, "gain": 0.0876}],
+  "scores-tie": [{"source": {"file": "/sounds/scores/scores-tie.flac"}, "level": 1, "sustain": 2990, "release": 10, "gain": 0.0785}],
   "scores-settle": [{"source": {"file": "/sounds/scores/scores-settle.flac"}, "level": 1, "sustain": 2290, "release": 10, "gain": 0.11}],
 } satisfies Partial<Record<Cue, Recipe>>
 /* /cue:recipes */
