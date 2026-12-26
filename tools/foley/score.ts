@@ -63,9 +63,9 @@ const rules = loadRules().momentRules!
 let broken = 0
 function judgeCut(label: string, sounds: Sound[], fromKit: Set<Sound>): void {
   const stems = sounds.map((s): Stem => ({ sound: s.name, atMs: s.atMs, leadMs: 0, gain: s.gain ?? 1, pcm: scaled(fromKit.has(s) ? kitSound(s.name, s.rate) : faster(gameSound(s.name), s.rate), s.gain ?? 1) }))
-  const spread = spreadOf(rules, stems.filter((s) => !byEar(s.sound)))
+  const judged = stems.filter((s) => !byEar(s.sound)), spread = spreadOf(rules, judged)
   if (!spread) return
-  const runs = runsOf(rules, stems).filter((r) => r.overPhon > rules.run.over.pass)
+  const runs = runsOf(rules, judged).filter((r) => r.overPhon > rules.run.over.pass)
   const bad = spread.apartPhon > rules.spread.pass || runs.length > 0
   if (bad) broken++
   console.log(`${bad ? '✗' : ' '} ${label}: ${sounds.map((s, i) => `${s.name} ${phonOf(stems[i].pcm).toFixed(0)}`).join(', ')}; loudest ${spread.loudest} ${spread.loudestPhon}, quietest ${spread.quietest} ${spread.quietestPhon}, ${spread.apartPhon} apart (most ${rules.spread.pass}, sounds in BY_EAR left out)${runs.map((r) => `; ${r.count} ${r.sound} together are ${r.overPhon} over one`).join('')}`)
