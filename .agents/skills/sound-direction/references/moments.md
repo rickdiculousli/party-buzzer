@@ -1,45 +1,48 @@
 # When Things Happen Together
 
-Load when two or more sounds land within about a second. The unit of work is the
-moment, not the cue.
+Load when two or more sounds land within about a second.
 
 ## Find them
 
-1. List every event in the moment with its time, including those that repeat per
-   player. Multiply by the largest group: three falls are fine, eight are not.
-2. Mark events the schedule puts together (**always** collide) and events people
-   can bring together (**may** collide: a buzz as the clock ends, two joins, a
-   late answer).
-3. Fix the first kind in the schedule. For the second, pick which one wins and
-   check the worst gap, not the typical one.
+1. List every event in the moment with its timestamp, including per-player
+   events, scaled to the largest player group (for example, eight simultaneous
+   falls rather than three).
+2. Separate scheduled collisions (**always** collide) from player-triggered
+   collisions (**may** collide: a buzz as the clock ends, two joins, a late
+   answer).
+3. Fix scheduled collisions in the cue schedule. For player-triggered
+   collisions, decide which cue wins and test the worst-case overlap gap rather
+   than the typical gap.
 
 ## Critical
 
-- **Two and a half sounds**: Walter Murch's mixing limit. An ear follows two
-  things of a kind and half-follows a third; past that it hears a wash. Aim for a
-  lead, one support, and at most one background texture.
-- **A crowd is one sound**: many players doing the same thing make one composed
-  group sound, or one or two featured players and the rest silent. Never one
-  cue per player. The group may change with its size: one yelp for one faller,
-  two for a few, a short chorus for many.
-- **Fuse or separate**: starts under about 30 ms apart are heard as one hit, so
-  layer them on purpose. Starts about 35-100 ms apart smear. Give separate
-  events 150 ms or more, and more for anything the player must understand.
+- **Two-and-a-half-sound limit** (Walter Murch's mixing limit): listeners track
+  two foreground elements of a kind and half-track a third before the mix turns
+  into a wash. Aim for one lead, one support, and at most one background
+  texture.
+- **Aggregate crowd actions**: when many players do the same thing, play one
+  composed group sound (or score one or two featured players and mute the
+  rest), never one cue per player. Scale the cue with group size (one yelp for
+  one faller, two for a few, a short chorus for many).
+- **Onset spacing (fuse or separate)**: starts under ~30 ms apart fuse into one
+  hit, so layer them intentionally. Starts ~35-100 ms apart smear. Give separate
+  events at least 150 ms, and wider gaps for cues players must interpret.
 
 ## High
 
-- **Bad news and good news take turns**: a loss and a win in the same instant
-  cancel. Play the one that belongs to most of the room, or play them in order.
-- **The verdict has clear air**: whatever tells players right or wrong gets a gap
-  before it and nothing in its band during it.
-- **Support follows the lead**: a second sound starts once the lead's first hit
-  has been heard, and in a different band.
-- **Cut before ducking, duck before equalizing**: ask first whether the sound is
-  needed, then whether it can move, then whether it can be quieter. Filtering
-  comes last.
+- **Separate opposing outcomes**: simultaneous loss and win cues cancel each
+  other. Play the outcome matching most of the room, or sequence them in order.
+- **Clear space around verdicts**: leave a gap before right/wrong verdict cues
+  and keep other cues out of their frequency band while they sound.
+- **Stagger supporting cues**: start a supporting sound after the lead's
+  initial transient has been heard, and place it in a different frequency band.
+- **Fix order (cut → move → duck → EQ)**: resolve clutter in order: first
+  remove unneeded cues, then shift timing, then lower level, and use EQ
+  filtering last.
 
 ## Medium
 
-- **Rhythm organizes density**: several small sounds on a steady pulse are heard
-  as one gesture; the same number at random gaps is clutter.
-- **A sound nobody hears** (`buried`) goes, even when it is good.
+- **Pulse over random scatter**: placing repeated small cues on a steady
+  rhythmic pulse groups them into one gesture; the same count at irregular gaps
+  reads as clutter.
+- **Remove buried cues**: delete any cue listeners cannot hear (`buried`).

@@ -3,38 +3,38 @@
 Load for anything that grows or stays: rumbles, risers, countdowns, drones,
 ambience.
 
-People tend to hear a sound that grows as approaching, and to overrate how much
-it has grown. A rise that looks modest on a meter can feel oppressive, and
-seconds of noise tire the ear before the hit arrives.
+Listeners perceive rising loudness as approaching and overestimate how much it
+has grown, so a modest meter rise or seconds of continuous noise quickly feel
+oppressive and tire the ear before the hit arrives.
 
 ## Critical
 
-- **At most half as loud as its payoff**: the build-up peaks 10 phon or more
-  under the hit it leads to (`swell`). The build-up is a question; it must not
-  shout the answer.
-- **Grow in something other than level**: density, pitch, pace, brightness or
-  width can rise while loudness hardly moves. Pebbles that come faster say
-  "rockslide" better than a rumble turned up.
-- **Waves under a count**: when numbers are on screen, the build-up swells into
-  each one and sinks between them to a floor that stays audible, then runs
-  straight into the hit. It never drops to silence: gaps make it sound like
-  separate events. Without a count, a short silence before the hit can carry the
-  tension instead.
+- **Headroom below the payoff**: cap the build-up peak at least 10 phon below
+  the hit it leads into (`swell`, at most half as loud).
+- **Build with parameters other than level**: increase density, pitch, pace,
+  brightness, or width while keeping loudness nearly flat (for example,
+  accelerating pebble hits read as a rockslide better than raising rumble
+  gain).
+- **Pulsed swells under a countdown**: when numbers are on screen, swell into
+  each count and dip between counts to an audible floor rather than silence
+  (gaps break continuity into separate events), then run straight into the hit.
+  Without a visible count, a short silence before the hit can hold the tension
+  instead.
 
 ## High
 
-- **Made of events, not a wall**: many small real sounds, overlapping, give a
-  steady texture that still has grain. Filtered noise held for seconds is the usual cause of
-  "grating", whatever its level.
-- **One tension at a time**: ticks, a rumble and a music bed all say "hurry".
-  Choose the one that carries it and drop or thin the others.
-- **Learnable, then ignorable**: a build-up heard every question must survive the
-  tenth hearing. Shorter and quieter wins.
+- **Layered real events over held noise**: build continuous texture from
+  overlapping small recordings so it retains natural grain. Filtered noise held
+  for seconds is the usual cause of "grating", regardless of level.
+- **One urgency cue at a time**: ticks, rumbles, and music beds all signal
+  urgency; pick one to carry it and drop or thin the others.
+- **Fade into the background on repeat**: a build-up heard every question must
+  stay unobtrusive by the tenth hearing; keep it short and quiet.
 
 ## Medium
 
-- **Lows are felt on a big speaker and missing on a TV**: carry the rumble's
-  identity in its middle (roughly 150-500 Hz), softly, and treat the sub as a
-  bonus.
-- **Under talk**: people discuss the answer while the clock runs. Keep a held
-  sound out of 1-4 kHz.
+- **Mid-bass rumble body for TV speakers**: carry the rumble's character softly
+  in the 150-500 Hz range so it still reads on TVs that drop sub-bass, treating
+  sub frequencies as a bonus.
+- **Clear of room speech**: players discuss the answer while the clock runs.
+  Keep held sounds out of 1-4 kHz.

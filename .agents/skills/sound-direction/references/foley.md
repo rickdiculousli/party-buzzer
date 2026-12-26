@@ -6,33 +6,35 @@ Load for physical events and characters. Check each sound's make-up against the
 
 ## Critical
 
-- **Name the object, then find it**: say what touches what, how big and how
-  fast. Start from a recording of that, or a close relative, and shape it. A
-  synthesized stand-in for a real material is the usual source of "cheap". On
-  k16 `~/audio-library` holds recordings: `designers-choice/` and `vsco2/` are
-  CC0; `sonniss/` may not be committed to this public repo, even edited.
-- **The hit is on the frame**: the loud part of the sound meets the contact on
-  screen. Trim silence and slow attacks from recordings first.
-- **Not everything that moves is heard**: later bounces, dust, settling and
-  small slides are silent, or carried by the tail of the main hit.
+- **Source from real recordings**: define what touches what, how big it is, and
+  how fast it moves, then shape a recording of that material or a close match.
+  Synthesized stand-ins for physical materials are the usual source of "cheap".
+  On k16, `~/audio-library` holds recordings: `designers-choice/` and `vsco2/`
+  are CC0; `sonniss/` must not be committed to this public repo, even edited.
+- **Frame-accurate impact alignment**: align the transient peak with the visual
+  contact frame. Trim leading silence and slow attacks from source recordings
+  first.
+- **Selective motion coverage**: leave later bounces, dust, settling, and small
+  slides silent, or let the tail of the main impact cover them.
 
 ## High
 
-- **A hit has a front, a body and a tail**: the front says when, the body says
-  what and how big, the tail says where. One layer each is plenty.
-- **A fall is one phrase**: a yelp, then a landing. Pick the bounce that is
-  funniest to look at and give that one a sound.
-- **Voices win every fight**: people attend to a human voice before anything
-  else. Use one at a time, short, and keep it away from the verdict.
-- **Comic, never hurt**: surprise, not pain. Short, pitched up a little, falling
-  away as the character does. Screams with rasp or a long tail turn a party game
-  into something else.
+- **Three-part impact anatomy**: build an impact from at most one layer each
+  for front (timing), body (material and size), and tail (space).
+- **Single-phrase falls**: treat a fall as one yelp followed by one landing;
+  when there are multiple bounces, score only the visually funniest bounce.
+- **Human voices dominate attention**: listeners prioritize a human voice over
+  every other cue. Play one brief voice at a time and keep it separated from
+  the verdict.
+- **Comic vocal tone**: aim for surprise rather than pain. Keep it short, slightly
+  pitched up, and falling away with the character. Avoid raspy or drawn-out
+  screams.
 
 ## Medium
 
-- **A few good takes**: four to six yelps, chosen so that no two in a row match,
-  outlast one perfect yelp.
-- **Characters share a size**: shift every voice into the same small-creature
-  range, so different recordings read as one cast.
-- **Licence before use**: note the pack, author and licence when a recording is
-  first tried, not when it ships.
+- **Small vocal rotation pool**: prepare 4-6 yelps with no consecutive repeats
+  rather than relying on one take.
+- **Consistent cast pitch range**: shift every voice into the same
+  small-creature range so different recordings read as one cast.
+- **Log licences at trial time**: record the pack, author, and licence when a
+  recording is first tried rather than reconstructing credits when shipping.
