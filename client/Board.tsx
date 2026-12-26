@@ -5,7 +5,7 @@ import { useFinale, useOpen, useRoomClock, useScores, useSocket, type SocketFixt
 import { colorForPlayer, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
 import { bedIntensity, markGap, onGesture, play, playSpaced, prefetchAudio, prime, setMix, startBed, stopBed, timeStopCue } from './sound.ts'
-import { JOIN_GAP_MS, arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, orderRevealCues, pinRevealCues, pourCues, runGain, shuffleCues, type FinaleSeen } from './board-cues.ts'
+import { JOIN_GAP_MS, arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, orderRevealCues, pinRevealCues, POUR_CUES, pourCues, runGain, SCORES_CUES, shuffleCues, type FinaleSeen } from './board-cues.ts'
 import { rigOf, Stage, useShake } from './Stage.tsx'
 import { Bill, Call } from './Act.tsx'
 import { Votes } from './Votes.tsx'
@@ -781,7 +781,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     }
   }, [preview])
   useEffect(() => (preview ? undefined : onGesture(() => {
-    prime('points-pour-1', 'points-pour-2', 'points-pour-3', 'open', 'leader', 'stamp', 'award', 'penalty', 'join', 'climb', 'flap', 'score-tick', 'ink-miss', 'poker-poof', 'poker-flip', 'tick', 'tick-last', 'time-up', 'podium', 'fanfare')
+    prime(...SCORES_CUES, ...POUR_CUES, 'open', 'leader', 'stamp', 'award', 'penalty', 'join', 'climb', 'flap', 'score-tick', 'ink-miss', 'poker-poof', 'poker-flip', 'tick', 'tick-last', 'time-up', 'podium', 'fanfare')
     setAudible(true)
   })), [preview])
 
@@ -870,9 +870,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const standingsList = useRef<HTMLOListElement>(null)
   const awarding = useRef(false)
   const scoresUp = useRef(false)
-  useFlip(standingsList, (_, scorers) => {
+  useFlip(standingsList, (_, gains) => {
     if (!heard.current || scoresUp.current) return
-    for (const hit of pourCues(scorers, awarding.current ? 160 : 0)) play(hit.cue, hit)
+    for (const hit of pourCues(gains, awarding.current ? 160 : 0)) play(hit.cue, hit)
   })
 
   const seen = useRef(0)
@@ -1193,7 +1193,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
         ) : w.arrival ? (
           <ArrivalBoard state={state} feedback={practice} pulseNow={pulseNow} joins={joins} />
         ) : w.scores && scoresStep !== 'over' ? (
-          <ScoresBeat key={w.scores.id} scores={w.scores} step={scoresStep} colorOf={(r) => r.color ?? colorForPlayer(state, r.key)} sound={live} left={preview ? undefined : scoresLeft(state.scoresBeat, now())} since={preview ? 0 : now() - state.scoresBeat!.at} still={!!preview} />
+          <ScoresBeat key={w.scores.id} scores={w.scores} step={scoresStep} colorOf={(r) => r.color ?? colorForPlayer(state, r.key)} sound={live && !paused} left={preview ? undefined : scoresLeft(state.scoresBeat, now())} since={preview ? 0 : clock() - state.scoresBeat!.at} still={!!preview} />
         ) : w.landslide || w.named || w.link ? null : (<>
         <div class="board__above">
           {(w.transcript || w.award) ? (

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, landslideCues, nextTick, pinRevealCues, pourCues, shuffleCues, tickCue, tickGain, VERDICT_NOTE_MS } from './board-cues.ts'
+import { arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, landslideCues, nextTick, pinRevealCues, pourCues, scoresCues, shuffleCues, tickCue, tickGain, VERDICT_NOTE_MS } from './board-cues.ts'
 import { RECIPES } from './cues.ts'
 import type { Recipe } from './synth.ts'
 import { pinRevealTimes } from '../shared/pin.ts'
@@ -81,12 +81,27 @@ test('duel voting sounds on votes and seating without firing on unchanged state'
 })
 
 test('pourCues pours once per scorer inside one count, a different take each', () => {
-  assert.deepEqual(pourCues(0), [])
-  assert.deepEqual(pourCues(1, 160), [{ cue: 'points-pour-1', offsetMs: 160, rateScale: 1, gain: 1 }])
-  assert.deepEqual(pourCues(3).map((c) => [c.cue, c.offsetMs, c.gain]), [['points-pour-1', 0, 1], ['points-pour-2', 48, 1], ['points-pour-3', 96, 1]])
-  const crowd = pourCues(12)
+  assert.deepEqual(pourCues([0, -50]), [])
+  assert.deepEqual(pourCues([200], 160), [{ cue: 'points-pour-1', offsetMs: 160, rateScale: 1, gain: 1 }])
+  assert.deepEqual(pourCues([200, 200, 200]).map((c) => [c.cue, c.offsetMs, c.gain]), [['points-pour-1', 0, 1], ['points-pour-2', 48, 1], ['points-pour-3', 96, 1]])
+  assert.deepEqual(pourCues([800, 300, 100]).map((c) => c.cue), ['points-pour-heavy-1', 'points-pour-2', 'points-pour-light-3'])
+  const crowd = pourCues(Array(12).fill(100))
   assert.equal(new Set(crowd.map((c) => `${c.cue}@${c.rateScale}`)).size, 12)
   assert.ok(crowd.at(-1)!.offsetMs! <= 251)
+})
+
+test('scoresCues plays one phrase: a chord per player counted, a run while rows climb, and a landing with the name', () => {
+  const rows = (pairs: [before: number, after: number][]) => pairs.map(([before, after], i) => ({ key: `p${i}`, name: `P${i}`, before, after, gain: after - before, placeBefore: 1, placeAfter: 1, moved: 0 }))
+  const leader = { kind: 'leader' as const, names: ['P1'], keys: ['p1'] }
+  const at = (cues: ReturnType<typeof scoresCues>) => cues.filter((c) => !c.cue.startsWith('points-')).map((c) => [c.cue, c.offsetMs])
+  assert.deepEqual(at(scoresCues({ lead: 0, rows: rows([[600, 600], [400, 1100], [100, 800], [0, 700]]), call: leader }, 300)), [['scores-open', 0], ['scores-step-3', 700], ['scores-step-2', 1200], ['scores-step-1', 1700], ['scores-rise', 2600], ['scores-leader', 4200]])
+  assert.deepEqual(at(scoresCues({ lead: 700, rows: rows([[600, 900]]), call: { kind: 'state', text: '' } }, 300)), [['scores-open', 700], ['scores-step-1', 1400], ['scores-lift', 2200], ['scores-settle', 2900]])
+  assert.deepEqual(at(scoresCues({ lead: 700, rows: rows([[600, 600]]), call: { kind: 'result', winners: [], keys: [] } }, 300)), [['scores-open', 700], ['scores-lift', 1000], ['scores-settle', 1700]])
+  const lost = scoresCues({ lead: 0, rows: rows([[600, 500], [100, 400]]), call: leader }, 300)
+  assert.deepEqual(lost.filter((c) => /pour/.test(c.cue)).length, 1)
+  assert.deepEqual(lost.filter((c) => /step/.test(c.cue)).map((c) => c.rateScale ?? 1), [1, 0.5])
+  const gaps = (cues: ReturnType<typeof scoresCues>) => Math.max(...at(cues).slice(1).map(([, t], i) => (t as number) - (at(cues)[i][1] as number)))
+  assert.ok(gaps(scoresCues({ lead: 0, rows: rows(Array.from({ length: 12 }, (_, i) => [0, 1200 - i * 100])), call: leader }, 300)) <= 1600)
 })
 
 test('shuffleCues schedules a decelerating split-flap trickle scaled to row moves', () => {

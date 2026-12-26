@@ -49,6 +49,13 @@ a review, add it here, dated, with the reason he gave.
   second flourish behind it. (2026-12-25)
 - **Points and place changes stay quiet however many rows move.** Overlapping
   flaps had stacked far above one flap. (2026-12-25)
+- **The buzz-in (`leader`) is only for a buzz.** As the scores screen's new
+  leader it was "too jarring, too sudden". A result lands warm. (2026-12-26)
+- **No dead air and no monotone run inside a moment.** A sequence carries
+  through its gaps and its harmony moves; the same note stepping up is boring.
+  (2026-12-26)
+- **Points pour beans, heavier for a bigger gain.** He chose weight over
+  longer or denser pours. (2026-12-26)
 - **A sound must match what the picture is doing.** A clunk per points drop
   over a picture that sharpens the whole time read as wrong; it stays silent.
   (2026-12-25)

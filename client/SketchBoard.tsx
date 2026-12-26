@@ -88,12 +88,12 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
     countSound.current = countTurnKey
     if (was === null || !countTurnKey || countTurnKey === was || !sketch) return
     const before = turnBefore(sketch)
-    const gained = Object.entries(sketch.scores).filter(([k, v]) => v > (before[k] ?? 0)).length
-    if (!gained) return
+    const gains = Object.entries(sketch.scores).map(([k, v]) => v - (before[k] ?? 0)).filter((g) => g > 0)
+    if (!gains.length) return
     const stops: (() => void)[] = []
-    for (const hit of pourCues(gained)) stops.push(play(hit.cue, hit))
+    for (const hit of pourCues(gains)) stops.push(play(hit.cue, hit))
     const orderOf = (scores: Record<string, number>) => rowsOf(scores).map((r) => r.key).join()
-    if (orderOf(before) === orderOf(sketch.scores) && leadChange(before, sketch.scores).length > 0) stops.push(play('climb', { offsetMs: Math.min(gained, 3) * 110 + 90, rateScale: 1.122 }))
+    if (orderOf(before) === orderOf(sketch.scores) && leadChange(before, sketch.scores).length > 0) stops.push(play('climb', { offsetMs: Math.min(gains.length, 3) * 110 + 90, rateScale: 1.122 }))
     return () => { for (const stop of stops) stop() }
   }, [countTurnKey])
 

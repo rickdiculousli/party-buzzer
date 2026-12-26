@@ -55,6 +55,10 @@ INSTRUMENTS = {
     "pizz": ("Strings/Cello Section/pizzT/pizzT_*_v2_RR1.wav", 12),
     "piano": ("Keys/Upright Nr1/UR1_*_mf_RR2.wav", 12),
     "felt": ("Keys/Upright Nr1/UR1_*_pp_RR1.wav", 12),
+    "cello": ("Strings/Cello Section/susvib/susvib_[A-G][0-9]_v1_1.wav", 12),
+    "viola": ("Strings/Viola Section/susvib/ViolaEns_susvib_[A-G][0-9]_v1_1.wav", 12),
+    "violin": ("Strings/Violin Section/susVib/VlnEns_susVib_[A-G][0-9]_v1.wav", 12),
+    "tremolo": ("Strings/Violin Section/Trem/VlnEns_Trem_[A-G][0-9]_v1.wav", 12),
 }
 
 

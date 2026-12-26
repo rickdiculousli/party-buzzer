@@ -5,9 +5,13 @@ import { ORDER_MS, orderRevealTimes } from '../shared/order.ts'
 import { NAME_MS } from '../shared/name.ts'
 import { linkTimes } from '../shared/link.ts'
 import { pinCatchAt, pinRevealTimes } from '../shared/pin.ts'
-import type { LandslideWall } from '../shared/wall.ts'
+import { countSlotMs, SCORES_SCHEDULE, type LandslideWall, type ScoresWall } from '../shared/wall.ts'
+import { countOrder } from './scores-beat.ts'
 import type { DuelState } from '../shared/protocol.ts'
 import type { Cue, PlayOpts } from './sound.ts'
+
+const SCORES_STEPS = ['scores-step-1', 'scores-step-2', 'scores-step-3', 'scores-step-4', 'scores-step-5', 'scores-step-6', 'scores-step-7', 'scores-step-8', 'scores-step-9', 'scores-step-10', 'scores-step-11', 'scores-step-12'] as const
+export const SCORES_CUES: Cue[] = ['scores-open', ...SCORES_STEPS, 'scores-rise', 'scores-lift', 'scores-leader', 'scores-tie', 'scores-settle']
 
 const PENTATONIC = [0, 2, 4, 7, 9, 12]
 const semitones = (n: number) => 2 ** (n / 12)
@@ -200,20 +204,37 @@ export function duelCues(prev: DuelState | undefined, next: DuelState | undefine
   return [{ cue: 'score-tick', rateScale: joinRate(top - 1) }]
 }
 
-const POURS = ['points-pour-1', 'points-pour-2', 'points-pour-3'] as const
+export const POUR_CUES: Cue[] = ['points-pour-1', 'points-pour-2', 'points-pour-3', 'points-pour-light-1', 'points-pour-light-2', 'points-pour-light-3', 'points-pour-heavy-1', 'points-pour-heavy-2', 'points-pour-heavy-3']
 const POUR_GAP_MS = 48
 const POUR_SPREAD_MS = 250
 const POUR_RATES = [1, 0.94, 1.06, 0.88]
 
-export const countNote = (nth: number, offsetMs = 0): ScheduledCue => ({ cue: 'score-tick', offsetMs, rateScale: joinRate(Math.min(nth, 5)), gain: 0.4 })
-
-function pourCue(nth: number, offsetMs = 0): ScheduledCue {
-  return { cue: POURS[nth % POURS.length], offsetMs, rateScale: POUR_RATES[Math.floor(nth / POURS.length) % POUR_RATES.length] }
+export function pourCues(gains: number[], offsetMs = 0): ScheduledCue[] {
+  const paid = gains.filter((g) => g > 0), most = Math.max(...paid), even = paid.every((g) => g === most)
+  const gap = Math.min(POUR_GAP_MS, POUR_SPREAD_MS / Math.max(1, paid.length - 1)), gain = Math.min(1, Math.sqrt(3 / Math.max(1, paid.length)))
+  return paid.map((g, i) => {
+    const take = ((i % 3) + 1) as 1 | 2 | 3
+    const cue: Cue = even || (g <= most * 0.7 && g >= most * 0.35) ? `points-pour-${take}` : g > most * 0.7 ? `points-pour-heavy-${take}` : `points-pour-light-${take}`
+    return { cue, offsetMs: offsetMs + i * gap, rateScale: POUR_RATES[Math.floor(i / 3) % POUR_RATES.length], gain }
+  })
 }
 
-export function pourCues(scorers: number, offsetMs = 0): ScheduledCue[] {
-  const gap = Math.min(POUR_GAP_MS, POUR_SPREAD_MS / Math.max(1, scorers - 1)), gain = Math.min(1, Math.sqrt(3 / Math.max(1, scorers)))
-  return Array.from({ length: scorers }, (_, i) => ({ ...pourCue(i, offsetMs + i * gap), gain }))
+const SCORES_LIFT_MS = 700
+const SCORES_POUR_GAIN = 1.3
+
+export function scoresCues({ lead, rows, call }: Pick<ScoresWall, 'lead' | 'rows' | 'call'>, swingMs: number): ScheduledCue[] {
+  const counted = countOrder(rows), slot = countSlotMs(counted.length)
+  const count = lead + SCORES_SCHEDULE.rows, counts = counted.length > 0, climb = count + (counts ? counted.length * slot + SCORES_SCHEDULE.count : 0)
+  const climbs = counts && rows.some((r, i) => i > 0 && rows[i - 1].after < r.after)
+  const hit = climb + (climbs ? SCORES_SCHEDULE.climb : 0) + swingMs
+  const pours = pourCues(counted.map((r) => r.gain))
+  return [
+    { cue: 'scores-open', offsetMs: lead },
+    ...counted.map((r, i): ScheduledCue => ({ cue: SCORES_STEPS[Math.min(SCORES_STEPS.length, counted.length - i) - 1], offsetMs: count + i * slot, ...(r.gain < 0 && { rateScale: 0.5, gain: 1.7 }) })),
+    ...counted.filter((r) => r.gain > 0).map((r, i): ScheduledCue => ({ ...pours[i], offsetMs: count + counted.indexOf(r) * slot, gain: SCORES_POUR_GAIN })),
+    climbs && swingMs > 0 ? { cue: 'scores-rise', offsetMs: climb } : { cue: 'scores-lift', offsetMs: hit - SCORES_LIFT_MS },
+    { cue: call.kind === 'leader' ? 'scores-leader' : call.kind === 'tie' && call.fresh ? 'scores-tie' : 'scores-settle', offsetMs: hit },
+  ]
 }
 
 export function shuffleCues(moves: number, offsetMs = 0): ScheduledCue[] {

@@ -699,7 +699,7 @@ test('a run of one sound in a game moment, however long, is about as loud as one
 test('the points pours together sit where Rick set three of them, however many players score', () => {
   for (const scorers of [3, 4, 6, 8, 12]) {
     const mix = { left: new Float32Array(RATE * 2), right: new Float32Array(RATE * 2) }
-    for (const { cue, offsetMs, rateScale, gain } of pourCues(scorers)) {
+    for (const { cue, offsetMs, rateScale, gain } of pourCues(Array(scorers).fill(100))) {
       const one = renderStereo(RECIPES[cue]), from = Math.round((offsetMs! / 1000) * RATE)
       for (const side of ['left', 'right'] as const) for (let i = 0; i * rateScale! < one[side].length; i++) mix[side][from + i] += one[side][Math.floor(i * rateScale!)] * gain!
     }
