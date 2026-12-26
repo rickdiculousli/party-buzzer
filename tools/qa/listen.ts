@@ -1,5 +1,6 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { fork } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { constants, setPriority, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
@@ -27,10 +28,11 @@ const RATE = 48_000
 const ANSWER_FROM_MS = 1500, ANSWER_STEP_MS = 120
 const TAIL_MS = 3500, MUSIC_BACK_MS = 2000
 const LEAD_MS = 3500
-const AT_ONCE = 3
+const AT_ONCE = 8
+const GPU = existsSync('/dev/dri/renderD128') && !process.argv.includes('--no-gpu')
+const TAP_FRAMES = 4096
 const WAKE_MS = 300, LOADED_MS = 1000
 const SAME_CUE_MS = 1000
-const temps: string[] = []
 NAME_MS.window = 9000
 LANDSLIDE_MS.look = 3500
 const LEVEL = { pass: 2, warn: 4 }
@@ -48,6 +50,7 @@ type Run = {
   play: (room: Room) => Promise<void>
   during?: (room: Room) => Promise<void>
   only?: Check[]
+  waitsOut?: true
 }
 
 const CHOICE = (options: string[], right: string) => `V: 200\nC: ${options.join(' | ')}\nWhich one is it?\nA: ${right}\n`
@@ -120,22 +123,24 @@ const scored = (s: State) => counted('One is counted and takes the lead', wallOf
 const hold = (afterMs: number, forMs: number) => async (room: Room) => {
   await sleep(afterMs)
   act(room, { a: 'pause' })
-  await room.host.waitFor((s) => s.pausedAt !== undefined)
-  const from = await clockOf(room.board)
+  const from = (await room.host.waitFor((s) => s.pausedAt !== undefined)).pausedAt!
   await sleep(forMs)
   act(room, { a: 'resume' })
   await room.host.waitFor((s) => s.pausedAt === undefined)
-  room.pauses.push([from, await clockOf(room.board)])
+  room.pauses.push([from, Date.now()])
+}
+const wake = async (board: Page) => {
+  await board.waitForFunction(() => !/Connecting/.test(document.body.innerText))
+  do await board.mouse.click(640, 360)
+  while (!(await board.evaluate(() => !!(window as unknown as { tape: { ac?: AudioContext } }).tape.ac)))
 }
 const reload = (afterMs: number) => async (room: Room) => {
   await sleep(afterMs)
   room.before = await tapeOf(room.board)
   await room.board.reload()
-  await room.board.waitForFunction(() => !/Connecting/.test(document.body.innerText))
-  await room.board.mouse.click(640, 360)
+  await wake(room.board)
   room.backAt = Date.now() + WAKE_MS
 }
-const clockOf = (board: Page): Promise<number> => board.evaluate(() => (window as unknown as { tape: { ac: AudioContext } }).tape.ac.currentTime * 1000)
 
 const lit: Sight = { on: 'start', of: '.board__choice.is-right' }
 const stopped: Sight = { on: 'end', of: '.closest__truth' }
@@ -170,7 +175,7 @@ const RUNS: Record<string, Run> = {
   'name-some': { story: (s) => name('Ten answers went unsaid', 2, 10, paidIn(s)), pack: NAME(WORDS), players: 2, sight: won, play: saying(WORDS.slice(0, 2)) },
   'name-all': { story: (s) => name('Every answer was said', 3, 0, paidIn(s)), pack: NAME(WORDS.slice(0, 3)), players: 3, sight: won, play: saying(WORDS.slice(0, 3)) },
   'pin-won': { story: pinTold, pack: PIN, players: 4, sight: planted, play: answering(() => [encodePin(17.4, -2.4), encodePin(12.6, -8), encodePin(15, 2), encodePin(34, -8)]) },
-  'pin-nobody': { story: () => STORIES.pin.nobody!, pack: PIN, players: 2, sight: planted, play: async (room) => { await open(room) } },
+  'pin-nobody': { story: () => STORIES.pin.nobody!, pack: PIN, players: 2, sight: planted, play: async (room) => { await open(room) }, waitsOut: true },
   'shown-won': { story: () => STORIES.shown.won!, pack: BUZZ, players: 2, sight: { on: 'start', of: '.board__award', plusMs: VERDICT_NOTE_MS }, play: buzzing('correct'), only: AFTER_PAUSE },
   'shown-late': { story: () => STORIES.shown.late!, pack: BUZZ, players: 2, sight: headline, play: buzzing(null) },
   'choice-won-paused': { story: () => STORIES.choice.won!, pack: CHOICE(['Mars', 'Venus', 'Saturn', 'Jupiter'], 'Saturn'), players: 4, sight: lit, play: answering(() => [2, 0, 2, 2]), during: hold(500, 2500), only: AFTER_PAUSE },
@@ -184,11 +189,11 @@ const RUNS: Record<string, Run> = {
   'shown-late-reloaded': { story: () => STORIES.shown.late!, pack: BUZZ, players: 2, sight: headline, play: buzzing(null), during: reload(850) },
   'choice-won-reloaded': { story: () => STORIES.choice.won!, pack: CHOICE(['Mars', 'Venus', 'Saturn', 'Jupiter'], 'Saturn'), players: 4, sight: lit, play: answering(() => [2, 0, 2, 2]), during: reload(100), only: AFTER_PAUSE },
   'name-nobody': { story: (s) => name('Nobody said one', 0, 12, paidIn(s)), pack: NAME(WORDS), players: 2, sight: { on: 'start', of: '.name-board__none', plusMs: -NAME_MS.nobodyAfter }, play: async (room) => { await open(room) } },
-  'landslide-swept': { story: () => STORIES.landslide['swept-paid']!, pack: `K: landslide\n${statements.map((side, i) => `${side ? 'F' : 'T'}: Statement ${i}\n`).join('')}`, players: 4, play: climbing },
+  'landslide-swept': { story: () => STORIES.landslide['swept-paid']!, pack: `K: landslide\n${statements.map((side, i) => `${side ? 'F' : 'T'}: Statement ${i}\n`).join('')}`, players: 4, play: climbing, waitsOut: true },
   'reveal-won': { story: () => STORIES.reveal.won!, pack: PICTURE, players: 2, sight: { on: 'start', of: '.board__award', plusMs: VERDICT_NOTE_MS }, play: buzzing('correct'), only: AFTER_PAUSE },
   'reveal-late': { story: () => STORIES.reveal.late!, pack: PICTURE, players: 2, sight: headline, play: buzzing(null) },
   'scores-leader': { story: scored, pack: BUZZ, players: 2, sight: { on: 'there', of: '.fx-burst' }, enter: nextBlock, play: scoring },
-  'shown-all-missed': { story: () => STORIES.shown.late!, pack: BUZZ, players: 2, sight: headline, play: buzzing('wrong') },
+  'shown-all-missed': { story: () => STORIES.shown.late!, pack: BUZZ, players: 2, sight: headline, play: buzzing('wrong'), waitsOut: true },
 }
 
 type Heard = { cue: Cue; at: number; asked: number; gain: number; rateScale: number; intoMs?: number }
@@ -196,9 +201,17 @@ type Seen = { on: Sight['on']; cls: string; at: number }
 type Tape = { heard: Heard[]; seen: Seen[]; clock: [wall: number, audio: number]; from: number; left: Float32Array; right: Float32Array }
 
 const TAP = `registerProcessor('tap', class extends AudioWorkletProcessor {
+  constructor() { super(); this.at = 0; this.left = new Float32Array(${TAP_FRAMES}); this.right = new Float32Array(${TAP_FRAMES}) }
   process([input]) {
-    const left = input[0] ?? new Float32Array(128)
-    this.port.postMessage({ frame: currentFrame, left: left.slice(), right: (input[1] ?? left).slice() })
+    if (!this.at) this.frame = currentFrame
+    if (input[0]) { this.left.set(input[0], this.at); this.right.set(input[1] ?? input[0], this.at) }
+    this.at += 128
+    if (this.at === ${TAP_FRAMES}) {
+      this.port.postMessage({ frame: this.frame, left: this.left, right: this.right })
+      this.at = 0
+      this.left.fill(0)
+      this.right.fill(0)
+    }
     return true
   }
 })`
@@ -242,7 +255,7 @@ async function tapeOf(board: Page): Promise<Tape> {
   const got = await board.evaluate(() => {
     const { blocks, heard, seen, ac } = (window as unknown as { tape: { blocks: { frame: number; left: Float32Array; right: Float32Array }[]; heard: object[]; seen: object[]; ac?: AudioContext } }).tape
     if (!ac || !blocks.length) return { heard, seen, clock: [Date.now(), ac ? ac.currentTime * 1000 : 0], rate: 0, from: 0, left: '', right: '' }
-    const first = blocks[0]!.frame, n = blocks.at(-1)!.frame + 128 - first
+    const first = blocks[0]!.frame, n = blocks.at(-1)!.frame + blocks[0]!.left.length - first
     const pack = (side: 'left' | 'right') => {
       const pcm = new Float32Array(n)
       for (const b of blocks) pcm.set(b[side], b.frame - first)
@@ -261,21 +274,19 @@ async function tapeOf(board: Page): Promise<Tape> {
   return { ...got, left: pcm(got.left), right: pcm(got.right) } as unknown as Tape
 }
 
-async function perform(run: Run): Promise<{ tape: Tape; room: Room }> {
-  const temp = mkdtempSync(join(tmpdir(), 'listen-'))
-  mkdirSync(join(temp, 'packs'))
+async function perform(run: Run, temp: string): Promise<{ tape: Tape; room: Room }> {
+  mkdirSync(join(temp, 'packs'), { recursive: true })
   writeFileSync(join(temp, 'packs/one.txt'), run.pack)
   symlinkSync(join(ROOT, 'packs/images'), join(temp, 'packs/images'))
   const server = await startServer({ port: 0, tls: false, transcribe: null, statePath: join(temp, 'state.json'), setlistDir: join(temp, 'setlists'), nightsDir: join(temp, 'nights'), packDir: join(temp, 'packs'), distDir: join(ROOT, 'dist') })
   const url = `http://127.0.0.1:${server.port}`
-  const browser = await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required'] })
+  const browser = await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required', ...(GPU ? ['--enable-gpu', '--use-angle=gl-egl', '--ignore-gpu-blocklist'] : [])] })
   const conns: Conn[] = []
   try {
     const board = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage()
     await board.addInitScript(record, { tap: TAP, rate: RATE })
     await board.goto(`${url}/board`)
-    await board.waitForFunction(() => !/Connecting/.test(document.body.innerText))
-    await board.mouse.click(640, 360)
+    await wake(board)
     const host = await connect(url, 'host')
     conns.push(host)
     const players: Conn[] = []
@@ -300,7 +311,6 @@ async function perform(run: Run): Promise<{ tape: Tape; room: Room }> {
     for (const c of conns) c.close()
     await browser.close()
     await server.close()
-    temps.push(temp)
   }
 }
 
@@ -332,15 +342,16 @@ function levels(real: Story, recorded: Mix, stopped: [number, number][], fromMs:
   ]
 }
 
-function judge(run: Run, tape: Tape, { pauses, before, backAt = 0, over }: Room): Result[] {
+function judge(run: Run, tape: Tape, { pauses: onTheWall, before, backAt = 0, over }: Room): Result[] {
   const story = run.story(over!), { sight } = run, leadMs = run.enter ? LATE.pass : LEAD_MS, tailMs = run.enter ? MUSIC_BACK_MS : TAIL_MS
   const due = story.cues.map((c) => ({ ...c, at: c.offsetMs ?? 0 })).filter((c) => !COUNTDOWN.test(c.cue) || c.at > LATE.pass).sort((a, b) => a.at - b.at)
+  const onTape = (wall: number) => wall - tape.clock[0] + tape.clock[1], pauses = onTheWall.map(([from, to]) => [onTape(from), onTape(to)] as const)
   const cut = (h: Heard) => pauses.some(([from]) => h.asked < from && h.at > from)
   const settledAt = over!.scoresBeat?.at ?? over!.round.settledAt, start = before ?? tape
   const lead = story.cues.filter((c) => (c.offsetMs ?? 0) >= 0).sort((a, b) => (a.offsetMs ?? 0) - (b.offsetMs ?? 0))[0]!
   const first = settledAt === undefined ? start.heard.find((h) => h.cue === lead.cue && h.at > (lead.cue === 'time-up' ? 0 : LEAD_MS)) : undefined
   if (settledAt === undefined && !first) return [told('played', 'fail', 0, 'every cue', `${lead.cue} never plays`)]
-  const wall = settledAt ?? first!.at - (lead.offsetMs ?? 0) - start.clock[1] + start.clock[0], zero = wall - tape.clock[0] + tape.clock[1]
+  const wall = settledAt ?? first!.at - (lead.offsetMs ?? 0) - start.clock[1] + start.clock[0], zero = onTape(wall)
   const held = (ms: number) => pauses.reduce((t, [from, to]) => (t > from ? t + to - from : t), zero + ms)
   const heard = tape.heard.filter((h) => !cut(h) && !h.intoMs && h.at >= zero - leadMs).sort((a, b) => a.at - b.at), rejoined = tape.heard.filter((h) => h.intoMs), left = heard.filter((h) => h.at >= zero - LATE.pass && (!COUNTDOWN.test(h.cue) || h.at > zero + LATE.pass))
   const lost: string[] = [], late: { cue: string; by: number }[] = []
@@ -370,22 +381,53 @@ function judge(run: Run, tape: Tape, { pauses, before, backAt = 0, over }: Room)
   return [...played, ...(before || !sight ? [] : [told('shown', off(shownAt - planned), Math.round(shownAt - planned), `within ${LATE.pass} ms`, `the answer shows at ${Math.round(shownAt)} ms, planned for ${Math.round(planned)}`)]), ...levels(real, recorded, pauses.map(([from, to]) => [from - zero, to - zero]), Math.max(recorded.fromMs, 0, before ? backMs + LOADED_MS : 0, ...pauses.map(([, to]) => to - zero))), ...results]
 }
 
-const argv = process.argv.slice(2), asked = argv.filter((a) => !a.startsWith('--')), rows = argv.includes('--rows')
-const wanted = Object.entries(RUNS).filter(([name]) => !asked.length || asked.some((n) => name === n || name.startsWith(`${n}-`)))
-if (!wanted.length) throw new Error(`no run ${asked.join(', ')}; runs: ${Object.keys(RUNS).join(', ')}`)
-const rules = loadRules().storyRules!, mixRules = loadRules().momentRules!
-mkdirSync(OUT, { recursive: true })
-let failed = 0
-await Promise.all(Array.from({ length: AT_ONCE }, async () => {
-  for (let next = wanted.shift(); next; next = wanted.shift()) {
-    const [name, run] = next
-    const { tape, room } = await perform(run)
-    writeFileSync(join(OUT, `${name}.wav`), encodeWav({ rate: RATE, left: tape.left, right: tape.right }))
-    const results = judge(run, tape, room), bad = results.filter((r) => r.status !== 'pass'), fails = bad.some((r) => r.status === 'fail')
-    if (fails) failed++
-    console.log([`${fails ? 'FAIL' : bad.length ? 'WARN' : 'PASS'} ${name}: ${run.story(room.over!).about}`, ...(rows ? results : bad).map((r) => `    ${r.status.toUpperCase().padEnd(4)} ${r.text}`)].join('\n'))
+type Verdict = { fails: boolean; text: string }
+
+async function work(name: string, temp: string, rows: boolean): Promise<void> {
+  const run = RUNS[name]!, { tape, room } = await perform(run, join(temp, name))
+  setPriority(constants.priority.PRIORITY_LOW)
+  process.send!('recorded')
+  writeFileSync(join(OUT, `${name}.wav`), encodeWav({ rate: RATE, left: tape.left, right: tape.right }))
+  const results = judge(run, tape, room), bad = results.filter((r) => r.status !== 'pass'), fails = bad.some((r) => r.status === 'fail')
+  const verdict: Verdict = { fails, text: [`${fails ? 'FAIL' : bad.length ? 'WARN' : 'PASS'} ${name}: ${run.story(room.over!).about}`, ...(rows ? results : bad).map((r) => `    ${r.status.toUpperCase().padEnd(4)} ${r.text}`)].join('\n') }
+  process.send!(verdict, () => process.exit())
+}
+
+const inItsOwnProcess = (name: string, temp: string, recorded: () => void) => new Promise<Verdict>((resolve, reject) => {
+  const child = fork(fileURLToPath(import.meta.url), [name, ...process.argv.filter((a) => a.startsWith('--'))], { env: { ...process.env, LISTEN_TEMP: temp }, stdio: ['ignore', 'ignore', 'pipe', 'ipc'] })
+  let said = ''
+  child.stderr!.on('data', (text) => { said += text })
+  child.on('message', (told: 'recorded' | Verdict) => (told === 'recorded' ? recorded() : resolve(told))).once('error', reject).once('close', () => reject(new Error(`${name} ended without a verdict\n${said}`)))
+})
+
+async function main(): Promise<void> {
+  const argv = process.argv.slice(2), asked = argv.filter((a) => !a.startsWith('--'))
+  const wanted = Object.entries(RUNS).filter(([name]) => !asked.length || asked.some((n) => name === n || name.startsWith(`${n}-`)))
+    .sort(([, a], [, b]) => Number(!!b.waitsOut) - Number(!!a.waitsOut)).map(([name]) => name)
+  if (!wanted.length) throw new Error(`no run ${asked.join(', ')}; runs: ${Object.keys(RUNS).join(', ')}`)
+  mkdirSync(OUT, { recursive: true })
+  const temp = mkdtempSync(join(tmpdir(), 'listen-'))
+  let failed = 0
+  try {
+    const verdicts: Promise<void>[] = []
+    await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+      for (let name = wanted.shift(); name; name = wanted.shift()) await new Promise<void>((recorded, reject) => {
+        const verdict = inItsOwnProcess(name!, temp, recorded).then(({ fails, text }) => {
+          if (fails) failed++
+          console.log(text)
+        })
+        verdict.catch(reject)
+        verdicts.push(verdict)
+      })
+    }))
+    await Promise.all(verdicts)
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
   }
-}))
-for (const temp of temps) rmSync(temp, { recursive: true, force: true })
-console.log(`${failed} failed; recordings in ${OUT}`)
-process.exit(failed ? 1 : 0)
+  console.log(`${failed} failed; recordings in ${OUT}`)
+  process.exit(failed ? 1 : 0)
+}
+
+const rules = loadRules().storyRules!, mixRules = loadRules().momentRules!
+const temp = process.env.LISTEN_TEMP
+await (temp ? work(process.argv[2]!, temp, process.argv.includes('--rows')) : main())

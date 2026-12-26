@@ -485,8 +485,13 @@ CC0; `freesound`, whose `SOURCES.txt` has each file's licence and credit; and
 Plays question endings on a real server and board, records the sound that leaves
 the board, and judges it by the stories' rules (below). It needs a build.
 
-  npm run qa:listen                          # every run, three at a time
+  npm run qa:listen                          # every run, eight at a time
   npm run qa:listen -- pin order-won --rows  # some of them, with every check
+  npm run qa:listen -- --no-gpu              # draw the boards in software
+
+Each run has its own process, server and browser. The boards draw on the GPU when
+`/dev/dri/renderD128` exists. Without it each board costs about twice the CPU and
+eight at a time run late, so lower `AT_ONCE` in `tools/qa/listen.ts` on such a box.
 
 Runs cover each question format won and lost, the scores, a pause in the middle of
 a reveal and a reload in the middle of one. A reload run whose board returns after
