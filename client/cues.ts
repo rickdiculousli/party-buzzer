@@ -102,7 +102,7 @@ export const RECIPES = {
   "choice-out-1": [{"source": {"file": "/sounds/choice/choice-out-1.flac"}, "level": 1, "sustain": 760, "release": 10, "gain": 0.0767}],
   "choice-out-2": [{"source": {"file": "/sounds/choice/choice-out-2.flac"}, "level": 1, "sustain": 760, "release": 10, "gain": 0.0859}],
   "choice-out-3": [{"source": {"file": "/sounds/choice/choice-out-3.flac"}, "level": 1, "sustain": 760, "release": 10, "gain": 0.0846}],
-  "choice-out-4": [{"source": {"file": "/sounds/choice/choice-out-4.flac"}, "level": 1, "sustain": 760, "release": 10, "gain": 0.0948}],
+  "choice-out-4": [{"source": {"file": "/sounds/choice/choice-out-4.flac"}, "level": 1, "sustain": 760, "release": 10, "gain": 0.0843}],
   "choice-out-5": [{"source": {"file": "/sounds/choice/choice-out-5.flac"}, "level": 1, "sustain": 760, "release": 10, "gain": 0.0936}],
   "choice-lit": [{"source": {"file": "/sounds/choice/choice-lit.flac"}, "level": 1, "sustain": 2040, "release": 10, "gain": 0.125}],
   "choice-won": [{"source": {"file": "/sounds/choice/choice-won.flac"}, "level": 1, "sustain": 3540, "release": 10, "gain": 0.119}],

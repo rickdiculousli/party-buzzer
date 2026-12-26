@@ -15,6 +15,7 @@ export const ORDER_MS = {
   summary: 480,
   settle: 700,
   nobodyAfter: 1140,
+  stamp: 260,
 }
 
 export type OrderItem = { text: string; fact: string }
@@ -190,7 +191,7 @@ export function orderRevealSteps(truth: number, answers: Record<PlayerId, number
     remaining = remaining.slice(1)
     alive = alive.filter((e) => playerGotPlace(e.stamps, truthStamps, next))
     if (alive.length === 0) {
-      steps.push(remaining)
+      steps.push(remaining.sort((a, b) => a - b))
       break
     }
   }

@@ -29,12 +29,13 @@ function stepCheckpoints(steps: readonly (readonly number[])[]): number[] {
   return [...points].sort((a, b) => a - b)
 }
 
-export function OrderBoard({ o, closed, now, paused, still, colorOf }: {
+export function OrderBoard({ o, closed, now, paused, still, late = 0, colorOf }: {
   o: OrderWall
   closed: boolean
   now: () => number
   paused?: boolean
   still?: boolean
+  late?: number
   colorOf: (id: string) => string
 }) {
   const rev = o.reveal
@@ -177,7 +178,7 @@ export function OrderBoard({ o, closed, now, paused, still, colorOf }: {
             </ul>
           </div>
         ) : (
-          <strong class="order__none fx-rubber-stamp" style={{ animationDelay: instant ? '0ms' : `${ORDER_MS.nobodyAfter}ms`, animationFillMode: 'backwards' }}>No points</strong>
+          <strong class="order__none fx-rubber-stamp" style={{ animationDelay: instant ? '0ms' : `${ORDER_MS.nobodyAfter - Math.max(0, late - times.lightAt)}ms`, animationFillMode: 'backwards' }}>No points</strong>
         )}
       </div>
     </div>

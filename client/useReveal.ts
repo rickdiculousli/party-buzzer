@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import type { ScheduledCue } from './board-cues.ts'
 import { play, tune } from './sound.ts'
 import { isPenalty } from '../shared/protocol.ts'
 import type { State } from '../shared/protocol.ts'
@@ -110,4 +111,18 @@ export function useReboundHold(state: State | null | undefined, shown: boolean, 
     return () => clearTimeout(t)
   }, [key])
   return !!key && upKey !== key
+}
+
+export function useRevealCues(key: string, sounding: boolean, plan: () => { lag: number; cues: ScheduledCue[] }): void {
+  const heard = useRef('')
+  useEffect(() => {
+    if (!key) heard.current = ''
+    if (!key || !sounding || heard.current === key) return
+    heard.current = key
+    const { lag, cues } = plan()
+    const stops = cues
+      .filter(({ offsetMs = 0 }) => offsetMs - lag >= -80)
+      .map(({ cue, offsetMs = 0, rateScale, gain }) => play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale, gain }))
+    return () => { for (const stop of stops) stop() }
+  }, [key, sounding])
 }

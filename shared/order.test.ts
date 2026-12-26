@@ -7,6 +7,7 @@ import {
   encodeOrder,
   isValidOrder,
   numericFactKey,
+  ORDER_MS,
   orderFactTie,
   orderPayFor,
   orderPays,
@@ -143,6 +144,7 @@ test('orderRevealSteps with nobody perfect starts with most-missed and turns res
   })
   assert.equal(fallFirst.length, 2)
   assert.equal(fallFirst[0]!.length, 1)
+  assert.deepEqual(fallFirst[1], [...fallFirst[1]!].sort(), 'the rest turn up the row')
   assert.equal(fallFirst[1]!.length, 3)
 
   const fallSecond = orderRevealSteps(truth, {
@@ -165,6 +167,8 @@ test('orderRevealTimes schedules monotonically increasing beats and lightAt befo
   assert.ok(t.cardAt[0] < t.cardAt[1])
   assert.ok(t.cardAt[1] < t.lightAt)
   assert.ok(t.lightAt < t.doneAt)
+  const rest = orderRevealTimes([[0], [1, 2, 3]])
+  assert.equal(rest.cardAt[2] - rest.cardAt[1], ORDER_MS.restGap, 'three left turn a beat apart')
 })
 
 test('orderFactTie refuses equal numeric facts and accepts distinct values or different units', () => {

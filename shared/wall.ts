@@ -4,7 +4,7 @@ import { choiceTimes, LETTERS } from './choice.ts'
 import { closestTimes, formatNumber, lineScale, placeOn } from './closest.ts'
 import { allAnswered, answerers } from './answers.ts'
 import { LANDSLIDE, LANDSLIDE_MS, LANDSLIDE_TOP, seated, swept } from './landslide.ts'
-import { countRight, decodeOrder, ORDER_COUNT, orderRevealSteps, orderRevealTimes, placeCardIndex, playerGotPlace } from './order.ts'
+import { countRight, decodeOrder, ORDER_COUNT, ORDER_MS, orderRevealSteps, orderRevealTimes, placeCardIndex, playerGotPlace } from './order.ts'
 import { itemPay, nameCleared, nameCount, nameRevealMs, type NamedClaim } from './name.ts'
 import { LINK, linkPay, linkTimes } from './link.ts'
 import { decodePin, formatKm, PIN_TOP_MULT, pinDistanceCodes, pinDistanceKm, pinRevealTimes, pinRingKm } from './pin.ts'
@@ -147,7 +147,7 @@ export function lightOf(
   if (m === 'choice:reveal') return local.revealing !== 'dark' && w.call?.tone === 'won' ? 'gold' : 'standby'
   if (m === 'closest:reveal') return !local.revealing && w.closest?.winners?.length ? 'gold' : 'standby'
   if (m === 'order:reveal') return local.revealing !== 'dark' && w.ordering?.reveal?.entries.some((e) => e.perfect) ? 'gold' : 'standby'
-  if (m === 'name:reveal') return !local.revealing && (w.named?.claims.length ?? 0) > 0 ? 'gold' : 'standby'
+  if (m === 'name:reveal') return local.revealing !== 'dark' && (w.named?.claims.length ?? 0) > 0 ? 'gold' : 'standby'
   if (m === 'link:reveal') return !local.revealing && w.link?.entries.some((e) => e.hit) ? 'gold' : 'standby'
   if (m === 'pin:reveal') return local.revealing !== 'dark' && !!w.pin?.reveal?.winners.length ? 'gold' : 'standby'
   if (w.hero) return w.hero.tone === 'awarded' ? 'gold' : w.hero.tone === 'penalised' ? 'red' : 'spot'
@@ -574,8 +574,8 @@ function mayBuzz(state: State, m: Moment, held: boolean, paired: boolean): strin
 }
 
 function calledAt(m: Moment, local: Pick<Local, 'revealing'>): boolean {
-  if (m === 'choice:reveal' || m === 'order:reveal' || m === 'pin:reveal') return local.revealing !== 'dark'
-  if (m === 'closest:reveal' || m === 'landslide:reveal' || m === 'name:reveal' || m === 'link:reveal') return !local.revealing
+  if (m === 'choice:reveal' || m === 'order:reveal' || m === 'pin:reveal' || m === 'name:reveal') return local.revealing !== 'dark'
+  if (m === 'closest:reveal' || m === 'landslide:reveal' || m === 'link:reveal') return !local.revealing
   return m === 'verdict:award' || m === 'verdict:unanswered' || m === 'duel:dead'
 }
 
@@ -859,11 +859,12 @@ export function revealTimes(r: Round): { lightAt: number; doneAt: number } | nul
   if (r.kind === 'order' && r.truth !== undefined) {
     const steps = r.ordering?.steps ?? orderRevealSteps(r.truth, r.answers ?? {})
     const { lightAt, doneAt } = orderRevealTimes(steps)
-    return { lightAt, doneAt }
+    const paid = Object.values(r.paid ?? {}).some((points) => points > 0)
+    return { lightAt, doneAt: paid ? doneAt : lightAt + ORDER_MS.nobodyAfter + ORDER_MS.stamp }
   }
   if (r.kind === 'name' && r.truth !== undefined && r.named) {
     const doneAt = nameRevealMs(r.named.missed?.length ?? 0)
-    return { lightAt: doneAt, doneAt }
+    return { lightAt: nameCleared(r.named) ? 0 : doneAt, doneAt }
   }
   if (r.kind === 'link' && r.truth !== undefined && r.link) {
     const right = Object.keys(r.paid ?? {}).length

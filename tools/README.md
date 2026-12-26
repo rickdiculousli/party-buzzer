@@ -771,7 +771,8 @@ who is in front, each time that changes. It writes the mix to
 - `smear`: pairs of different sounds that start 35 to 100 ms apart.
 - `swell`: for a sound that builds for 400 ms or more, how far its peak sits
   under what follows it. The loudest sound of a moment, with nothing after
-  it, is a payoff, not a build-up, and is not judged.
+  it, is a payoff, not a build-up, and is not judged. Nor is a sound listed in
+  `lands`: a phrase whose last note is its own payoff.
 - `run`: how much louder a run of one sound is than one of it, for starts within
   200 ms of each other. `runGain` in `client/board-cues.ts` turns each hit of a
   run down; `npm test` holds every named moment to this one.

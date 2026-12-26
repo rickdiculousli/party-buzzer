@@ -26,8 +26,8 @@ def ring(x, sec=0.06):
 
 # Multiple choice: a rack of stage lamps and its breaker panel, with a bass and an electric piano.
 def lamp_out(k):
-    """Counted back from the last lamp to go, so every rack walks the countdown's own A, F, G up to home."""
-    pitch, take = ((43, 13.645), (41, 9.565), (45, 5.545), (48, 9.565), (50, 5.545))[k]
+    """Counted back from the last lamp to go, so every rack ends on the countdown's own A, F, G and none sounds home early."""
+    pitch, take = ((43, 13.645), (41, 9.565), (45, 5.545), (47, 9.565), (50, 5.545))[k]
     clunk = band(recording(TOGGLE, take, 0.14, -5), 140, 4500)
     return tape(mix(0.42, (0, 0.6, clunk), (0.004, 0.8, play("bass", pitch, 0.27, "f", 1 + k % 4, off=0.12))))
 

@@ -373,7 +373,7 @@
     "crowd": {"voices": 2, "ms": {"pass": 150, "warn": 300}},
     "onsets": {"windowMs": 1000, "count": {"pass": 6, "warn": 9}},
     "smear": {"fromMs": 35, "toMs": 100, "count": {"pass": 1, "warn": 3}},
-    "swell": {"minMs": 400, "risePhon": 20, "nearPhon": 3, "payoffMs": 700, "under": {"pass": 10, "warn": 6}},
+    "swell": {"minMs": 400, "risePhon": 20, "nearPhon": 3, "payoffMs": 700, "under": {"pass": 10, "warn": 6}, "lands": ["choice-won", "choice-none", "closest-truth", "closest-none", "link-none"]},
     "sharp": {"acum": {"pass": 1.9, "warn": 2.4}},
     "peak": {"phon": {"pass": 86.5, "warn": 88}},
     "held": {"withinPhon": 10},

@@ -4,7 +4,7 @@ title: A sound kit for every game, and Strudel retired
 kind: feature
 size: L
 judge: neon
-status: proposed
+status: done
 lens: ux
 proposed_by: comprehensive-audio-sound-pass
 proposed_on: 2026-12-25

@@ -15,7 +15,7 @@ import { CHOICE_REVEAL, choiceTimes, LETTERS, type ChoiceTimes } from '../shared
 import { recapCards, type RecapCard } from '../shared/recap.ts'
 import { isPenalty } from '../shared/protocol.ts'
 import { nextRevealBehind, type RevealBehind } from '../shared/reveal-hold.ts'
-import { usePauseVeil, useReboundHold, useReveal, useRevealHold } from './useReveal.ts'
+import { usePauseVeil, useReboundHold, useReveal, useRevealCues, useRevealHold } from './useReveal.ts'
 import { COLLECT_MS, QUIZ_REACT_LABEL, type BuzzEntry, type MinigameState, type State } from '../shared/protocol.ts'
 import { MINIGAMES, type MinigameBoardProps } from './minigames.tsx'
 import { joinShown } from './minigame-info.ts'
@@ -960,70 +960,30 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     if (lit && heard.current) play('open')
   }, [lit])
 
-  const choiceRevealKey = wall?.choices && state?.round.kind === 'choice' && state.round.truth !== undefined ? state.round.questionId : ''
-  const choiceSoundSeen = useRef<string | null>(null)
-  useEffect(() => {
-    if (!choiceRevealKey || !state?.round.choices || state.round.truth === undefined) {
-      choiceSoundSeen.current = null
-      return
-    }
-    if (!live || choiceSoundSeen.current === choiceRevealKey) return
-    choiceSoundSeen.current = choiceRevealKey
-    const lag = state.round.settledAt !== undefined ? Math.max(0, now() - state.round.settledAt) : behind.current.ms
-    const winners = Object.values(state.round.answers ?? {}).filter((p) => p === state.round.truth).length
-    const stops: (() => void)[] = []
-    for (const { cue, offsetMs = 0, rateScale, gain } of choiceRevealCues(state.round.choices.length - 1, winners)) {
-      if (offsetMs - lag < -80) continue
-      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale, gain }))
-    }
-    return () => { for (const stop of stops) stop() }
-  }, [choiceRevealKey, live])
-
-  const closestRevealKey = wall?.closest && state?.round.kind === 'closest' && state.round.truth !== undefined ? state.round.questionId : ''
-  const closestSoundSeen = useRef<string | null>(null)
-  useEffect(() => {
-    if (!closestRevealKey || state?.round.truth === undefined) {
-      closestSoundSeen.current = null
-      return
-    }
-    if (!live || closestSoundSeen.current === closestRevealKey) return
-    closestSoundSeen.current = closestRevealKey
-    const lag = state.round.settledAt !== undefined ? Math.max(0, now() - state.round.settledAt) : behind.current.ms
-    const guesses = Object.keys(state.round.answers ?? {}).length
-    const hasWinners = Object.keys(state.round.paid ?? {}).length > 0
-    const stops: (() => void)[] = []
-    for (const { cue, offsetMs = 0, rateScale, gain } of closestRevealCues(guesses, hasWinners)) {
-      if (offsetMs - lag < -80) continue
-      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale, gain }))
-    }
-    return () => { for (const stop of stops) stop() }
-  }, [closestRevealKey, live])
-
-  const orderRevealKey = wall?.ordering?.reveal && state?.round.kind === 'order' ? `${state.round.questionId}:${state.round.settledAt ?? 0}` : ''
-  const orderSoundSeen = useRef<string | null>(null)
-  useEffect(() => {
-    if (!orderRevealKey || !wall?.ordering?.reveal) {
-      orderSoundSeen.current = null
-      return
-    }
-    if (!live || paused || orderSoundSeen.current === orderRevealKey) return
-    orderSoundSeen.current = orderRevealKey
-    const rev = wall.ordering.reveal
-    const lag = rev.at > 0 ? Math.max(0, clock() - rev.at) : behind.current.ms
-    const hasPerfect = rev.entries.some((e) => e.perfect)
-    const hasPartial = rev.entries.some((e) => e.paid > 0)
+  const asked = state?.round
+  const soundsReveal = live && !paused
+  const revealLag = (at: number | undefined): number => (at ? Math.max(0, clock() - at) : behind.current.ms)
+  const settledKey = `${asked?.questionId}:${asked?.settledAt ?? 0}`
+  useRevealCues(wall?.choices && asked?.kind === 'choice' && asked.truth !== undefined ? settledKey : '', soundsReveal, () => ({
+    lag: revealLag(asked!.settledAt),
+    cues: choiceRevealCues(asked!.choices!.length - 1, Object.values(asked!.answers ?? {}).filter((p) => p === asked!.truth).length),
+  }))
+  useRevealCues(wall?.closest && asked?.kind === 'closest' && asked.truth !== undefined ? settledKey : '', soundsReveal, () => ({
+    lag: revealLag(asked!.settledAt),
+    cues: closestRevealCues(Object.keys(asked!.answers ?? {}).length, Object.keys(asked!.paid ?? {}).length > 0),
+  }))
+  const orderReveal = asked?.kind === 'order' ? wall?.ordering?.reveal : undefined
+  useRevealCues(orderReveal ? settledKey : '', soundsReveal, () => {
+    const { at, entries, steps } = orderReveal!
     const checked: number[] = []
-    const survivorsAfter = rev.steps.map((step) => {
+    const survivorsAfter = steps.map((step) => {
       checked.push(...step)
-      return rev.entries.filter((e) => checked.every((p) => e.got[p])).length
+      return entries.filter((e) => checked.every((p) => e.got[p])).length
     })
-    const stops: (() => void)[] = []
-    for (const { cue, offsetMs = 0, rateScale, gain } of orderRevealCues(rev.steps, survivorsAfter, hasPerfect, hasPartial)) {
-      if (offsetMs - lag < -80) continue
-      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale, gain }))
-    }
-    return () => { for (const stop of stops) stop() }
-  }, [orderRevealKey, live, paused])
+    return { lag: revealLag(at), cues: orderRevealCues(steps, survivorsAfter, entries.some((e) => e.perfect), entries.some((e) => e.paid > 0)) }
+  })
+  const pinReveal = asked?.kind === 'pin' ? wall?.pin?.reveal : undefined
+  useRevealCues(pinReveal ? settledKey : '', soundsReveal, () => ({ lag: revealLag(pinReveal!.at), cues: pinRevealCues(pinReveal!.pins.map((m) => m.km)) }))
 
   const wantsPinMap = state?.round.kind === 'pin' || state?.round.nextKind === 'pin'
   useEffect(() => {
@@ -1031,25 +991,6 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     prefetchAtlas('110m')
     prefetchAtlas('50m')
   }, [wantsPinMap])
-
-  const pinRevealKey = wall?.pin?.reveal && state?.round.kind === 'pin' ? `${state.round.questionId}:${state.round.settledAt ?? 0}` : ''
-  const pinSoundSeen = useRef<string | null>(null)
-  useEffect(() => {
-    if (!pinRevealKey || !wall?.pin?.reveal) {
-      pinSoundSeen.current = null
-      return
-    }
-    if (!live || paused || pinSoundSeen.current === pinRevealKey) return
-    pinSoundSeen.current = pinRevealKey
-    const rev = wall.pin.reveal
-    const lag = rev.at > 0 ? Math.max(0, clock() - rev.at) : behind.current.ms
-    const stops: (() => void)[] = []
-    for (const { cue, offsetMs = 0, rateScale, gain } of pinRevealCues(rev.pins.map((m) => m.km))) {
-      if (offsetMs - lag < -80) continue
-      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale, gain }))
-    }
-    return () => { for (const stop of stops) stop() }
-  }, [pinRevealKey, live, paused])
 
   const prevDuel = useRef<State['duel']>(undefined)
   const duelPending = useRef<(() => void)[]>([])
@@ -1330,6 +1271,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
               now={clock}
               paused={paused}
               still={!!preview}
+              late={behind.current.ms}
               colorOf={colorOf}
             />
           )}

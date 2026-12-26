@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { COUNT_IN_MS, FINALE_SCHEDULE, HANDOVER, countIn, matchCardOf, SCORES_SCHEDULE, countSlotMs, finaleCalled, finalePlace, finaleStep, finaleTiers, groovesAt, heldMoment, lastUp, mine, momentOf, phoneOf, revealTimes, scoresBeforeReveal, scoresLead, scoresLeft, scoresOf, scoresStep, scoresStepAt, stakeHeat, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
 import { choiceTimes } from './choice.ts'
 import { closestTimes } from './closest.ts'
+import { NAME_MS } from './name.ts'
+import { ORDER_MS, orderRevealTimes } from './order.ts'
 import type { State } from './protocol.ts'
 
 const LOCAL: Local = { open: false, settled: true, retired: false }
@@ -1544,6 +1546,13 @@ test('the reveal hold runs to the schedule of the question on the wall', () => {
   assert.equal(revealTimes(s.round), null)
   s.round = { ...s.round, kind: 'closest', window: 0, closesAt: 1, truth: 10, guessed: 4 }
   assert.deepEqual(revealTimes(s.round), { lightAt: closestTimes(4).doneAt, doneAt: closestTimes(4).doneAt })
+  const steps = [[0], [1, 2, 3]], none = orderRevealTimes(steps)
+  s.round = { ...s.round, kind: 'order', truth: 1, ordering: { items: [], steps }, paid: { a: 0 } }
+  assert.ok(revealTimes(s.round)!.doneAt > none.lightAt + ORDER_MS.nobodyAfter, 'phones wait for the No points stamp')
+  s.round.paid = { a: 100 }
+  assert.equal(revealTimes(s.round)!.doneAt, none.doneAt)
+  s.round = { ...s.round, kind: 'name', ordering: undefined, named: { total: 1, claims: [{ i: 0, by: 'a', at: 0 }] } as never }
+  assert.deepEqual(revealTimes(s.round), { lightAt: 0, doneAt: NAME_MS.landMs }, 'a wall named in full lights at once and pays after it lands')
 })
 
 test('the scores before a closest question paid', () => {

@@ -5,6 +5,7 @@ import type { LinkWall } from '../shared/wall.ts'
 import { linkRevealCues } from './board-cues.ts'
 import { Burst, reduced } from './fx.tsx'
 import { play } from './sound.ts'
+import { useRevealCues } from './useReveal.ts'
 
 function turnDuration(shown: number, fast: boolean): number {
   if (fast) return shown === 3 ? LINK_MS.fast4 : LINK_MS.fast
@@ -27,7 +28,6 @@ export function LinkBoard({ wall, now, still, sound, paused, late = 0, colorOf }
   const prevShown = useRef(shown)
   const prevCount = useRef(wall.entries.length)
   const holdHeard = useRef(false)
-  const revealHeard = useRef(false)
 
   const leftMs = !revealed && wall.nextAt !== undefined ? Math.max(0, wall.nextAt - now()) : null
   const holdWindow = wall.fast ? LINK_MS.fast4 : LINK_MS.hold4
@@ -74,21 +74,10 @@ export function LinkBoard({ wall, now, still, sound, paused, late = 0, colorOf }
   const wrongEntries = wall.entries.filter((e) => !e.hit)
   const times = revealed ? linkTimes(rightEntries.length, wrongEntries.length) : null
 
-  useEffect(() => {
-    if (!revealed || !times) {
-      revealHeard.current = false
-      return
-    }
-    if (!sound || still || revealHeard.current) return
-    revealHeard.current = true
-    const lag = wall.settledAt !== undefined ? Math.max(late, now() - wall.settledAt) : late
-    const stops: (() => void)[] = []
-    for (const { cue, offsetMs = 0, rateScale, gain } of linkRevealCues(rightEntries.length, wrongEntries.length)) {
-      if (offsetMs - lag < -80) continue
-      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale, gain }))
-    }
-    return () => { for (const stop of stops) stop() }
-  }, [revealed, sound, still])
+  useRevealCues(revealed ? `${wall.settledAt ?? 0}` : '', sound && !still, () => ({
+    lag: wall.settledAt !== undefined ? Math.max(late, now() - wall.settledAt) : late,
+    cues: linkRevealCues(rightEntries.length, wrongEntries.length),
+  }))
 
   const spanMs = turnDuration(shown, !!wall.fast)
   const leftFrac = leftMs !== null && spanMs > 0 ? Math.min(1, Math.max(0, leftMs / spanMs)) : 0

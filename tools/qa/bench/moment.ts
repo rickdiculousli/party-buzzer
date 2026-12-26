@@ -11,7 +11,7 @@ export type MomentRules = {
   crowd: { voices: number; ms: Range }
   onsets: { windowMs: number; count: Range }
   smear: { fromMs: number; toMs: number; count: Range }
-  swell: { minMs: number; risePhon: number; nearPhon: number; payoffMs: number; under: Range }
+  swell: { minMs: number; risePhon: number; nearPhon: number; payoffMs: number; under: Range; lands: string[] }
   sharp: { acum: Range }
   peak: { phon: Range }
   held: { withinPhon: number }
@@ -135,7 +135,7 @@ export function readMoment(rules: MomentRules, stems: Stem[], whole: Pcm, wholeA
       ? [{ atMs: Math.round(a.atMs), apartMs: Math.round(apart), who: [a.who.sound, b.who.sound] as [string, string] }] : []
   })
   const swells = heard.flatMap((s): Swell[] => {
-    if (s.bed) return []
+    if (s.bed || rules.swell.lands.includes(s.sound)) return []
     const c = curves[stems.indexOf(s)]
     let top = 0
     c.phon.forEach((v, i) => { if (v > c.phon[top]) top = i })

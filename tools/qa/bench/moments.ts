@@ -44,7 +44,7 @@ export const MOMENTS: Record<string, MomentScript> = {
   'closest-nobody': { about: 'Nobody guessed: the truth is wound up and the wire is let go.', actions: placed(closestRevealCues(0, false)) },
   'order-reveal': { about: 'Tiles turn one by one, the last two together, and the finished row plays.', actions: placed(orderRevealCues([[3], [2], [0, 1]], [5, 2, 2], true, true)) },
   'order-near': { about: 'The last perfect row falls on the second tile, and some places still pay.', actions: placed(orderRevealCues([[3], [2], [0, 1]], [2, 0, 0], false, true)) },
-  'order-nobody': { about: 'Every row falls on the first tile and nobody is paid.', actions: placed(orderRevealCues([[0], [1], [2, 3]], [0, 0, 0], false, false)) },
+  'order-nobody': { about: 'Every row falls on the first tile and nobody is paid.', actions: placed(orderRevealCues([[0], [1, 2, 3]], [0, 0], false, false)) },
   'name-race': { about: 'Three players take turns naming, one on a streak of three.', actions: placed(['a', 'b', 'c', 'a', 'a', 'a', 'b'].map((_, i, by) => ({ cue: nameClaimCue(by.slice(0, i + 1)), offsetMs: i * 900 }))) },
   'name-reveal': { about: 'The missed answers riffle over at the end of a round.', actions: placed(nameRevealCues(10, false)) },
   'name-full': { about: 'Every answer was named.', actions: placed(nameRevealCues(0, true)) },
