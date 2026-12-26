@@ -136,49 +136,18 @@ def catch(i):
     return ring(room(mix(0.8, (0, 0.35, band(note("glock", m, 0.7, 0.14), 200, 3500)), (0, 0.8, note("felt", m, 0.7, 0.25))), 0.8, 0.12, 4200, 0.2))
 
 
-# Standings: a split-flap departure board. Several rows of plates start together, thin out and settle.
-def hushed(x, noise, keep=0.12):
-    """Takes a steady background out of a recording, learnt from `noise`, a stretch with only the background in it."""
-    size, hop = 256, 64
-    window = np.hanning(size)
-    spectra = lambda y: np.stack([np.fft.rfft(y[i:i + size] * window) for i in range(0, len(y) - size, hop)])
-    out = []
-    for side, quiet in zip(x, noise):
-        padded = np.pad(side, size)
-        floor = np.sqrt((np.abs(spectra(quiet)) ** 2).mean(0))
-        frames = spectra(padded)
-        loud = np.abs(frames)
-        frames *= np.maximum(keep, 1 - 1.3 * floor / np.maximum(loud, 1e-9)).clip(0, 1)
-        made = np.zeros(len(padded))
-        for k, frame in enumerate(frames):
-            made[k * hop:k * hop + size] += np.fft.irfft(frame, size) * window
-        out.append(made[size:size + len(side)] / 1.5)
-    return np.stack(out)
+# Points: a book thumbed through, one riffle for each player who scored, for as long as their number climbs.
+BOOKS = {"paperback": ("79142 Razzvio", (4.7, 0.62, 8.38), 250), "crisp": ("232167 Hephaestus", (42.56, 17.22, 76.18), 350)}
 
 
-BOARDS = {
-    "philly": ("23025 mab", (1.6, 1.1), 900, (17.45, 17.578, 17.692, 17.818, 17.931, 10.217, 10.33, 10.466, 25.588, 25.704, 3.11, 3.356), (21.791, 21.926)),
-    "madeira": ("96408 amabok", (24.5, 1.2), 1000, (17.378, 17.498, 17.618, 17.738, 17.858, 26.34, 26.457, 26.577, 26.698, 9.287, 9.407, 9.526), (31.27, 31.391)),
-}
-ROWS = ((0, 0.121, 0.243, 0.363), (0.036, 0.16, 0.279, 0.402, 0.523), (0.083, 0.2, 0.324))
-SETTLE = (0.47, 0.615)
-
-
-def flutter(board):
-    """Three rows turn over at a board's own pace, one plate every 0.12 s, out of step; then two last plates drop."""
-    name, (quiet, spell), low, hits, last = BOARDS[board]
-    whole = recording(name)
-    background = whole[:, n(quiet):n(quiet + spell)]
-
-    def plate(at, length=0.115):
-        x = band(hushed(whole[:, n(at - 0.05):n(at + length + 0.05)], background), low, 13000)[:, n(0.045):n(0.05 + length)]
-        x = shape(x, (0, 0), (0.003, 1), (length * 0.55, 0.8), (length, 0))
-        return x / np.abs(x).max()
-
-    turn = iter(hits)
-    parts = [(at, (0.8, 0.62, 0.7)[row] * (1 - 0.5 * at), plate(next(turn)), (-0.3, 0.3, 0)[row]) for row, times in enumerate(ROWS) for at in times]
-    parts += [(at, gain, plate(hit, 0.13), 0.1) for at, gain, hit in zip(SETTLE, (0.6, 0.75), last)]
-    return ring(mix(0.8, *parts), 0.05)
+def riffle(book, take):
+    """Steadies a real thumb-through so no single page sticks out, then lets it ease off as the count does (`countAt`, 600 ms)."""
+    name, starts, low = BOOKS[book]
+    x = band(recording(name, starts[take] - 0.1, 0.86), low, 11000)
+    width = n(0.09)
+    level = np.sqrt(np.convolve((x ** 2).mean(0), np.hanning(width) / np.hanning(width).sum(), "same")) + 1e-3
+    x = (x / level ** 0.75)[:, n(0.1):n(0.76)]
+    return shape(x / np.abs(x).max(), (0, 0), (0.012, 1), (0.2, 0.9), (0.45, 0.5), (0.6, 0.22), (0.66, 0))
 
 
 # Duel: two spotlights thrown on two people with one switch, and one low hit between them.
@@ -258,7 +227,7 @@ SOUNDS = {
     "pin-drop": dart,
     "pin-truth": brass_dart,
     **{f"pin-catch-{i + 1}": functools.partial(catch, i) for i in range(3)},
-    **{f"board-{name}": functools.partial(flutter, name) for name in BOARDS},
+    **{f"riffle-{book}-{i + 1}": functools.partial(riffle, book, i) for book in BOOKS for i in range(3)},
     "duel-lights": spotlights,
     "duel-versus": versus,
     "ink-warm": ink_warm,
