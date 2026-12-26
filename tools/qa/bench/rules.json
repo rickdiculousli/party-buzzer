@@ -388,13 +388,14 @@
     "landed": {"offMs": {"pass": 120, "warn": 200}},
     "early": {"share": 0.8, "rootDb": -3},
     "loudest": {"underPhon": {"pass": 0, "warn": -2}},
+    "jumpPhon": {"pass": 10, "warn": 14},
     "points": {"underPhon": {"pass": 8, "warn": 5}, "afterMs": 100},
     "ending": {"share": {"pass": 0.75, "warn": 0.65}, "rootDb": {"pass": -6, "warn": -10}},
     "breathMs": {"pass": 1500, "warn": 1800},
     "quietMs": {"pass": 700, "warn": 1000},
     "rushedMs": {"pass": 300, "warn": 250},
     "sameNote": {"pass": 2, "warn": 3},
-    "buriedDb": 0,
+    "buriedDb": -6,
     "peakDb": {"pass": -2, "warn": 0}
   },
 

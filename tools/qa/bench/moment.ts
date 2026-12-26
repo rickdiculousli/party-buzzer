@@ -1,5 +1,5 @@
 import { loudness, phonOf, shortTerm } from '../../loudness-model.ts'
-import { analyze } from './analysis.ts'
+import { startsOf } from './analysis.ts'
 import { type Pcm, percentile, round } from './dsp.ts'
 import { type Result, type Status } from './rules.ts'
 
@@ -100,40 +100,59 @@ export function spreadOf(rules: MomentRules, stems: Stem[]): Spread | null {
 
 const at = (c: Curve, i: number) => c.phon[i - c.from] ?? 0
 
-export function readMoment(rules: MomentRules, stems: Stem[], whole: Pcm, wholeAtMs = 0): Moment {
+type Alone = { curve: ReturnType<typeof curveOf>; eventsMs: number[] }
+const alone = new WeakMap<Float32Array, Alone>()
+function aloneOf(s: Stem, stepMs: number): Alone {
+  const known = alone.get(s.pcm.left)
+  if (known) return known
+  const made = { curve: curveOf(s.pcm, 0, stepMs), eventsMs: startsOf(s.pcm, s.leadMs) }
+  alone.set(s.pcm.left, made)
+  return made
+}
+
+export function layersOf(rules: MomentRules, stems: Stem[]) {
   const { stepMs } = rules
-  const total = curveOf(whole, wholeAtMs, stepMs)
-  const curves = stems.map((s) => curveOf(s.pcm, s.atMs - s.leadMs, stepMs))
-  const last = total.from + total.phon.length
-  const rows: Moment['rows'] = []
+  const curves = stems.map((s): Curve => {
+    const { curve } = aloneOf(s, stepMs)
+    return { phon: curve.phon, from: curve.from + Math.round((s.atMs - s.leadMs) / stepMs) }
+  })
+  const last = Math.max(0, ...curves.map((c) => c.from + c.phon.length))
+  const rows: { atMs: number; front: string[] }[] = []
   const front = new Map<Stem, number>()
   for (let i = 0; i < last; i++) {
     const loudest = Math.max(0, ...curves.map((c) => at(c, i)))
     const who = stems.filter((_, k) => at(curves[k], i) >= Math.max(rules.roomPhon, loudest - rules.frontPhon))
     for (const s of who) front.set(s, (front.get(s) ?? 0) + stepMs)
-    rows.push({ atMs: i * stepMs, phon: round(at(total, i), 1), front: [...new Set(who.map((s) => s.sound))] })
+    rows.push({ atMs: i * stepMs, front: [...new Set(who.map((s) => s.sound))] })
   }
-  const peak = rows.reduce((a, b) => (b.phon > a.phon ? b : a), rows[0])
   const most = rows.reduce((a, b) => (b.front.length > a.front.length ? b : a), rows[0])
   const heard = stems.filter((s) => front.has(s))
   const starts = heard.filter((s) => !s.bed).flatMap((s) => {
-    const a = analyze(s.pcm, s.leadMs).metrics.anatomy
-    return (a.eventsMs.length ? a.eventsMs : [a.onsetMs]).map((ms) => ({ who: s, atMs: s.atMs - s.leadMs + ms }))
+    return aloneOf(s, stepMs).eventsMs.map((ms) => ({ who: s, atMs: s.atMs - s.leadMs + ms }))
   }).filter((e) => {
     const row = rows[Math.min(rows.length - 1, Math.max(0, Math.round(e.atMs / stepMs) + 3))]
     return row.front.includes(e.who.sound)
   }).sort((a, b) => a.atMs - b.atMs)
+  const smears = starts.slice(1).flatMap((b, i) => {
+    const a = starts[i], apart = b.atMs - a.atMs
+    return a.who.sound !== b.who.sound && apart >= rules.smear.fromMs && apart < rules.smear.toMs
+      ? [{ atMs: Math.round(a.atMs), apartMs: Math.round(apart), who: [a.who.sound, b.who.sound] as [string, string] }] : []
+  })
+  return { curves, rows, front, heard, starts, smears, most, crowdMs: rows.filter((r) => r.front.length > rules.crowd.voices).length * stepMs }
+}
+
+export function readMoment(rules: MomentRules, stems: Stem[], whole: Pcm, wholeAtMs = 0): Moment {
+  const { stepMs } = rules
+  const total = curveOf(whole, wholeAtMs, stepMs)
+  const { curves, front, heard, starts, smears, most, crowdMs, rows: fronts } = layersOf(rules, stems)
+  const rows: Moment['rows'] = Array.from({ length: Math.max(0, total.from + total.phon.length) }, (_, i) => ({ atMs: i * stepMs, phon: round(at(total, i), 1), front: fronts[i]?.front ?? [] }))
+  const peak = rows.reduce((a, b) => (b.phon > a.phon ? b : a), rows[0])
   let onsets = 0, onsetsAtMs = 0
   for (const a of starts) {
     const near = starts.filter((b) => b.atMs >= a.atMs && b.atMs < a.atMs + rules.onsets.windowMs)
     const n = near.filter((b, i) => i === 0 || b.who.sound !== near[i - 1].who.sound).length
     if (n > onsets) { onsets = n; onsetsAtMs = Math.round(a.atMs) }
   }
-  const smears = starts.slice(1).flatMap((b, i) => {
-    const a = starts[i], apart = b.atMs - a.atMs
-    return a.who.sound !== b.who.sound && apart >= rules.smear.fromMs && apart < rules.smear.toMs
-      ? [{ atMs: Math.round(a.atMs), apartMs: Math.round(apart), who: [a.who.sound, b.who.sound] as [string, string] }] : []
-  })
   const swells = heard.flatMap((s): Swell[] => {
     if (s.bed || rules.swell.lands.includes(s.sound)) return []
     const c = curves[stems.indexOf(s)]
@@ -156,7 +175,7 @@ export function readMoment(rules: MomentRules, stems: Stem[], whole: Pcm, wholeA
     peakPhon: peak.phon, peakAtMs: peak.atMs,
     heldMs: rows.filter((r) => r.phon >= peak.phon - rules.held.withinPhon).length * stepMs,
     acum: round(loud.length ? percentile(loud, 0.95) : 0, 2),
-    crowdMs: rows.filter((r) => r.front.length > rules.crowd.voices).length * stepMs,
+    crowdMs,
     most: most.front.length, mostAtMs: most.atMs, mostWho: most.front,
     onsets, onsetsAtMs, smears, swells,
     buried: stems.filter((s) => !front.has(s)).map((s) => `${s.sound}@${Math.round(s.atMs)}`),

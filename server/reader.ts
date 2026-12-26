@@ -6,7 +6,7 @@ import type { Question } from '../shared/pack.ts'
 import type { DeskQuestion, State } from '../shared/protocol.ts'
 import { FALSE_SIDE, LANDSLIDE_MS, TRUE_SIDE } from '../shared/landslide.ts'
 import { ORDER_MS, prepareOrder } from '../shared/order.ts'
-import { NAME_MS } from '../shared/name.ts'
+import { nameCleared, NAME_MS } from '../shared/name.ts'
 import { LINK, LINK_MS, linkTotalMs } from '../shared/link.ts'
 import { PIN_MS } from '../shared/pin.ts'
 import { optionsText } from '../shared/choice.ts'
@@ -797,7 +797,8 @@ export class Reader {
     if (q.items) {
       this.hub.send(this.conn, { t: 'act', act: 'nameList', data: q.items })
       await this.answerWindow({ window: 0, named: { total: q.items.length, claims: [] } }, NAME_MS.window, stillMine, sig)
-      await this.pausableDelay(400, sig)
+      const cleared = nameCleared(this.hub.state.round.named)
+      await this.pausableDelay(cleared ? NAME_MS.clearedBeat : LOCK_BEAT_MS, sig)
       if (stillMine()) {
         const said = new Set((this.hub.state.round.named?.claims ?? []).map((c) => c.item))
         const missed = q.items.map((it) => it.name).filter((name) => !said.has(name))

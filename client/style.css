@@ -5293,13 +5293,17 @@ html.phone :is(.player[data-mood], .poker-phone, .match-phone, .join) { position
   opacity: 0.65;
   transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.board[data-paused='true'] * {
+.board[data-paused='true'] *,
+.board[data-paused='true'] *::before,
+.board[data-paused='true'] *::after {
   animation-play-state: paused !important;
 }
 .player[data-paused='true'] {
   pointer-events: none;
 }
-.player[data-paused='true'] * {
+.player[data-paused='true'] *,
+.player[data-paused='true'] *::before,
+.player[data-paused='true'] *::after {
   animation-play-state: paused !important;
 }
 

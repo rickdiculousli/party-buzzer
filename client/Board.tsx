@@ -27,7 +27,7 @@ import { ScoresBeat } from './ScoresBeat.tsx'
 import { practiceLobbyId } from './arrival-feedback.ts'
 import { useLitTime, usePracticeTime } from './usePractice.ts'
 import { LIFTS, PILL_CAP, PILL_FADE_MS, PILL_MS, freshReactions, shownPills, type Pill } from './reactions.ts'
-import { Burst, Letters, ScoreChange, useDelta, useFlip, warmFonts } from './fx.tsx'
+import { Burst, Letters, reduced, ScoreChange, useDelta, useFlip, warmFonts } from './fx.tsx'
 import { Countdown } from './Countdown.tsx'
 import { ClosestLine, closestStamp, closestStampDelay } from './ClosestLine.tsx'
 import { allAnswered } from '../shared/answers.ts'
@@ -1021,8 +1021,12 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const late = !!dead?.headline && stampedAlone.current !== asked!.questionId
   const deadAnswer = dead?.headline ? asked!.questionId : ''
   const deadAtLoad = useRef<string | null>(null)
-  if (state && deadAtLoad.current === null) deadAtLoad.current = deadAnswer
-  useRevealCues(deadAnswer === deadAtLoad.current ? '' : deadAnswer, soundsReveal, () => ({ lag: 0, cues: deadAnswerCues(late ? tune('--dead-answer-at') : 0) }))
+  if (state && deadAtLoad.current === null) {
+    const landed = wall && !retired ? wallOf(state, { open, settled: true, retired: true, revealing: holding, closed, reboundHeld, scoresStep }) : wall
+    deadAtLoad.current = landed?.call?.tone === 'none' && landed.call.headline ? asked!.questionId : ''
+  }
+  if (state && !state.round.answer && !state.round.award) deadAtLoad.current = ''
+  useRevealCues(deadAnswer === deadAtLoad.current ? '' : deadAnswer, soundsReveal, () => ({ cues: deadAnswerCues(late && !reduced() ? tune('--dead-answer-at') : 0) }))
   const beatWasUp = useRef(false)
   const fromBeat = beatWasUp.current
   beatWasUp.current = !!wall?.scores && scoresStep !== 'over'

@@ -2,7 +2,7 @@ import type { PlayerId } from './protocol.ts'
 
 export const LANDSLIDE = { summit: 6, statements: 10, ledge: 10, knock: 5, first: 75, second: 50, after: 2 }
 
-export const LANDSLIDE_MS = { look: 8000, warn: 3000, rocks: 1300, rise: 2300, sweep: 3200 }
+export const LANDSLIDE_MS = { look: 8000, warn: 3000, rocks: 1300, rise: 2300, sweep: 3200, payAfter: 600 }
 
 export const LANDSLIDE_INTRO = 'Left is true, right is false.'
 

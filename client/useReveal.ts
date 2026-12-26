@@ -113,16 +113,23 @@ export function useReboundHold(state: State | null | undefined, shown: boolean, 
   return !!key && upKey !== key
 }
 
-export function useRevealCues(key: string, sounding: boolean, plan: () => { lag: number; cues: ScheduledCue[] }): void {
+export function useRevealCues(key: string, sounding: boolean, plan: () => { lag?: number; cues: ScheduledCue[] }): void {
   const heard = useRef('')
+  const ranMs = useRef(0)
   useEffect(() => {
     if (!key) heard.current = ''
-    if (!key || !sounding || heard.current === key) return
+    if (!key || !sounding) return
+    const { lag: since, cues } = plan()
+    if (heard.current !== key) ranMs.current = 0
+    else if (since !== undefined) return
     heard.current = key
-    const { lag, cues } = plan()
+    const lag = since ?? ranMs.current, began = performance.now()
     const stops = cues
       .filter(({ offsetMs = 0 }) => offsetMs - lag >= -80)
       .map(({ cue, offsetMs = 0, rateScale, gain }) => play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale, gain }))
-    return () => { for (const stop of stops) stop() }
+    return () => {
+      ranMs.current += performance.now() - began
+      for (const stop of stops) stop()
+    }
   }, [key, sounding])
 }

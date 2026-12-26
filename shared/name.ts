@@ -1,6 +1,6 @@
 import type { PlayerId } from './protocol.ts'
 
-export const NAME_MS = { window: 45_000, revealStep: 28, revealCap: 700, fewAt: 120, homeAt: 780, landMs: 1700 }
+export const NAME_MS = { window: 45_000, clearedBeat: 400, revealStep: 28, revealCap: 700, fewAt: 120, homeAt: 780, landMs: 1700 }
 export const NAME_FEW = 3
 export const missDelay = (i: number, missed: number): number => (missed > NAME_FEW ? Math.round((i * NAME_MS.revealCap) / (missed - 1)) : i * NAME_MS.revealStep)
 

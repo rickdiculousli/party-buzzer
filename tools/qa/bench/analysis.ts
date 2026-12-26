@@ -781,7 +781,7 @@ export function translation(p: Pcm): Record<Speaker, Translated> {
   })) as Record<Speaker, Translated>
 }
 
-export type Masking = { marginDb: Record<BandName, number>; realBands: number; audibleBands: number; bestDb: number; worstDb: number; main: BandName; mainDb: number }
+export type Masking = { marginDb: Record<BandName, number>; realBands: number; audibleBands: number; bestDb: number; realDb: number; worstDb: number; main: BandName; mainDb: number }
 
 export const REAL_SHARE = 0.05
 
@@ -825,6 +825,7 @@ export function masking(cue: Pcm, bed: Pcm, duckDb = 0, together = false, before
     realBands: real.length,
     audibleBands: real.filter((v) => v >= 6).length,
     bestDb: round(Math.max(...heard), 1),
+    realDb: round(Math.max(...real, -60), 1),
     worstDb: round(Math.min(...main), 1),
   }
 }
@@ -1096,6 +1097,12 @@ export type Metrics = {
 }
 
 export type Analysis = { metrics: Metrics; onsets: Onset[] }
+
+export function startsOf(p: Pcm, triggerMs = 0): number[] {
+  const m = mid(p), all = stft(m, p.rate, [...THIRDS, ...BANDS])
+  const { onsetMs, eventsMs } = anatomy(m, p.rate, slice(all, THIRDS.length, BANDS.length), onsets(slice(all, 0, THIRDS.length)), triggerMs)
+  return eventsMs.length ? eventsMs : [onsetMs]
+}
 
 export function analyze(p: Pcm, triggerMs = 0): Analysis {
   const m = mid(p)

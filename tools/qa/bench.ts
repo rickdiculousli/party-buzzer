@@ -342,12 +342,12 @@ try {
       }
     })
   } else if (command === 'story') {
-    const rules = loadRules().storyRules!
+    const rules = loadRules().storyRules!, mixRules = loadRules().momentRules!
     const all = Object.entries(STORIES).flatMap(([kind, ends]) => Object.entries(ends).map(([end, story]): [string, Story] => [`${kind}-${end}`, story]))
     const wanted = rest.length ? all.filter(([name]) => rest.some((w) => name === w || name.startsWith(`${w}-`))) : all
     if (!wanted.length) throw new Error(`no story ${rest.join(', ')}; stories: ${all.map(([name]) => name).join(', ')}`)
     for (const [name, story] of wanted) {
-      const told = readStory(rules, story), results = judgeStory(rules, story, told), bad = results.filter((r) => r.status !== 'pass')
+      const told = readStory(rules, mixRules, story), results = judgeStory(rules, mixRules, story, told), bad = results.filter((r) => r.status !== 'pass')
       console.log(`${bad.some((r) => r.status === 'fail') ? 'FAIL' : bad.length ? 'WARN' : 'PASS'} ${name}: ${story.about}; answer at ${story.answerAt} ms, done at ${story.doneAt}`)
       for (const r of has('rows') ? results : bad) console.log(`    ${r.status.toUpperCase().padEnd(4)} ${r.text}`)
       if (has('rows')) console.log(`    phon every 100 ms from ${told.levels[0]!.atMs} ms: ${told.levels.map((l) => l.phon).join(' ')}`)

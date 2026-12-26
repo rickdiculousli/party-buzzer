@@ -42,6 +42,7 @@
     "qa:around": "node tools/qa/around.ts",
     "qa:rig": "node tools/qa/rig.ts",
     "qa:perf": "node tools/qa/perf.ts",
+    "qa:listen": "node tools/qa/listen.ts",
     "qa:playtest": "node tools/qa/playtest.ts",
     "qa:poker": "node tools/qa/poker-tour.ts",
     "bench": "node tools/qa/bench.ts",

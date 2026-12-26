@@ -1,0 +1,328 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
+import { chromium, type Page } from '@playwright/test'
+import { startServer } from '../../server/index.ts'
+import { answerAct, type AnswerValue } from '../../shared/answers.ts'
+import { nameSayAct, NAME_MS } from '../../shared/name.ts'
+import { decodeOrder, encodeOrder, orderRevealSteps, playerGotPlace } from '../../shared/order.ts'
+import { decodePin, encodePin, pinDistanceKm, pinRevealTimes } from '../../shared/pin.ts'
+import { type HostAction, isPenalty, type State } from '../../shared/protocol.ts'
+import { VERDICT_NOTE_MS } from '../../client/board-cues.ts'
+import type { Cue } from '../../client/sound.ts'
+import { connect, type Conn } from '../conn.ts'
+import { encodeWav } from './bench/audio.ts'
+import { loadRules, type Result, type Status } from './bench/rules.ts'
+import { closest, name, order, pin, STORIES } from './bench/stories.ts'
+import { type Check, judgeStory, type Mix, readStory, type Story } from './bench/story.ts'
+
+const ROOT = fileURLToPath(new URL('../..', import.meta.url))
+const OUT = join(ROOT, '.qa/listen')
+const RATE = 48_000
+const ANSWER_FROM_MS = 1500, ANSWER_STEP_MS = 120
+const TAIL_MS = 3500
+const LEAD_MS = 3500
+const AT_ONCE = 3
+const WAKE_MS = 300
+const SAME_CUE_MS = 1000
+const temps: string[] = []
+const LEVEL = { pass: 2, warn: 4 }
+const LATE = { pass: 120, warn: 200 }
+
+type Sight = { on: 'start' | 'end' | 'there'; of: string; plusMs?: number; last?: true }
+type Room = { host: Conn; players: Conn[]; board: Page; pauses: [from: number, to: number][]; before?: Tape; backAt?: number; over?: State }
+type Run = {
+  story: (s: State) => Story
+  pack: string
+  players: number
+  sight: Sight | ((s: State) => Sight)
+  play: (room: Room) => Promise<void>
+  during?: (room: Room) => Promise<void>
+  only?: Check[]
+}
+
+const CHOICE = (options: string[], right: string) => `V: 200\nC: ${options.join(' | ')}\nWhich one is it?\nA: ${right}\n`
+const CLOSEST = 'V: 200\nK: closest\nHow many steps are there?\nA: 1665\n'
+const ROW = ['Nintendo', 'Betty White', 'Sliced bread', 'Chocolate chip cookies']
+const ORDER = `V: 200\nK: order\nOldest first\n${ROW.map((item, i) => `O: ${item} = ${1900 + i}\n`).join('')}`
+const LINK = 'V: 200\nK: link\nCrow | Eagles | Swift | Queen | Prince\nA: Music acts | musicians | singers | bands | artists\n'
+const NAME = (items: string[]) => `V: 200\nK: name\nName one of them.\n${items.map((item) => `A: ${item}\n`).join('')}`
+const PIN = 'V: 200\nK: pin\nWhere is Timbuktu?\nA: 16.7666, -3.0026 | Timbuktu, Mali\n'
+const BUZZ = 'V: 200\nWhat is the capital of France?\nA: Paris\n'
+const WORDS = ['Mercury', 'Venus', 'Earth', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Ceres', 'Eris', 'Haumea', 'Sedna']
+
+const act = (room: Room, action: HostAction) => room.host.send({ t: 'host', action })
+const open = (room: Room) => room.host.waitFor((s) => s.round.window !== undefined, 40_000)
+const answering = (values: (s: State) => AnswerValue[]) => async (room: Room) => {
+  const state = await open(room)
+  await sleep(ANSWER_FROM_MS)
+  for (const [i, value] of values(state).entries()) {
+    room.players[i]!.send(answerAct(room.players[i]!.state()?.round, value))
+    await sleep(ANSWER_STEP_MS)
+  }
+}
+const saying = (words: string[]) => async (room: Room) => {
+  await open(room)
+  await sleep(ANSWER_FROM_MS)
+  for (const [i, word] of words.entries()) {
+    const who = room.players[i % room.players.length]!
+    who.send(nameSayAct(who.state()?.round, i + 1, word))
+    await sleep(450)
+  }
+}
+const arranged = (rows: number[][]) => (s: State) => rows.map((row) => {
+  const at = s.round.ordering!.items.map((item) => ROW.indexOf(item))
+  return encodeOrder(at.map((place) => row.indexOf(place) + 1))
+})
+const buzzing = (verdict: 'correct' | 'wrong' | null) => async (room: Room) => {
+  await room.host.waitFor((q) => q.round.phase === 'ARMED', 40_000)
+  if (!verdict) return
+  for (const player of verdict === 'correct' ? room.players.slice(0, 1) : room.players) {
+    const armed = await room.host.waitFor((q) => q.round.phase === 'ARMED', 10_000)
+    await sleep(1200)
+    player.send({ t: 'buzz', at: player.now(), attemptId: armed.round.attemptId! })
+    await room.host.waitFor((q) => q.round.phase === 'LOCKED')
+    await sleep(1800)
+    act(room, verdict === 'correct' ? { a: 'correct' } : { a: 'wrong', neg: 200 })
+  }
+}
+const hold = (afterMs: number, forMs: number) => async (room: Room) => {
+  await sleep(afterMs)
+  act(room, { a: 'pause' })
+  await room.host.waitFor((s) => s.pausedAt !== undefined)
+  const from = await clockOf(room.board)
+  await sleep(forMs)
+  act(room, { a: 'resume' })
+  await room.host.waitFor((s) => s.pausedAt === undefined)
+  room.pauses.push([from, await clockOf(room.board)])
+}
+const reload = (afterMs: number) => async (room: Room) => {
+  await sleep(afterMs)
+  room.before = await tapeOf(room.board)
+  await room.board.reload()
+  await room.board.waitForFunction(() => !/Connecting/.test(document.body.innerText))
+  await room.board.mouse.click(640, 360)
+  room.backAt = Date.now() + WAKE_MS
+}
+const clockOf = (board: Page): Promise<number> => board.evaluate(() => (window as unknown as { tape: { ac: AudioContext } }).tape.ac.currentTime * 1000)
+
+const lit: Sight = { on: 'start', of: '.board__choice.is-right' }
+const stopped: Sight = { on: 'end', of: '.closest__truth' }
+const row: Sight = { on: 'there', of: '.order.is-done' }
+const linked: Sight = { on: 'start', of: '.link-board__answer' }
+const headline: Sight = { on: 'start', of: '.call__headline' }
+const paidIn = (s: State) => Object.values(s.round.paid ?? {}).sort((a, b) => b - a)
+const kmIn = (s: State) => Object.values(s.round.answers ?? {}).map((at) => pinDistanceKm(decodePin(at)!, decodePin(s.round.truth!)!)).sort((a, b) => a - b)
+const pinTold = (s: State) => pin(kmIn(s), paidIn(s))
+const orderTold = (s: State) => {
+  const { answers = {}, ordering } = s.round, truth = s.round.truth!, steps = ordering!.steps ?? orderRevealSteps(truth, answers)
+  const left = steps.map((_, i) => Object.values(answers).filter((a) => steps.slice(0, i + 1).flat().every((p) => playerGotPlace(decodeOrder(a)!, decodeOrder(truth)!, p))).length)
+  return order('Two had the row', steps, left, left.at(-1)! > 0, paidIn(s))
+}
+const planted = (s: State): Sight => {
+  const km = kmIn(s), t = pinRevealTimes(km)
+  return { on: 'there', of: km.length ? '.pin__stamp' : '.pin__none', plusMs: t.truthAt - t.lightAt }
+}
+const [A, B, C, D] = [0, 1, 2, 3]
+
+const AFTER_PAUSE: Check[] = ['home', 'landed', 'loudest', 'ending', 'peak']
+
+const RUNS: Record<string, Run> = {
+  'choice-won': { story: () => STORIES.choice.won!, pack: CHOICE(['Mars', 'Venus', 'Saturn', 'Jupiter'], 'Saturn'), players: 4, sight: lit, play: answering(() => [2, 0, 2, 2]) },
+  'choice-one': { story: () => STORIES.choice.one!, pack: CHOICE(['True', 'False'], 'True'), players: 2, sight: lit, play: answering(() => [0, 1]) },
+  'choice-nobody': { story: () => STORIES.choice.nobody!, pack: CHOICE(['Mars', 'Venus', 'Saturn', 'Jupiter'], 'Saturn'), players: 3, sight: lit, play: answering(() => [0, 1, 3]) },
+  'closest-won': { story: (s) => closest(6, paidIn(s)), pack: CLOSEST, players: 6, sight: stopped, play: answering(() => [1700, 1200, 1500, 2100, 1650, 900]) },
+  'closest-nobody': { story: () => STORIES.closest.nobody!, pack: CLOSEST, players: 2, sight: stopped, play: async (room) => { await open(room) } },
+  'order-won': { story: orderTold, pack: ORDER, players: 4, sight: row, play: answering(arranged([[A, B, C, D], [A, B, C, D], [A, B, D, C], [B, A, C, D]])) },
+  'order-nobody': { story: () => STORIES.order.nobody!, pack: ORDER, players: 2, sight: row, play: answering(arranged([[D, C, B, A], [B, C, D, A]])) },
+  'link-won': { story: () => STORIES.link.won!, pack: LINK, players: 6, sight: linked, play: answering(() => ['bands', 'birds', 'singers', 'birds', 'artists', 'birds']) },
+  'link-nobody': { story: () => STORIES.link.nobody!, pack: LINK, players: 6, sight: linked, play: answering(() => Array<string>(6).fill('birds')) },
+  'name-few': { story: (s) => name('Two answers went unsaid', 2, paidIn(s)), pack: NAME(WORDS.slice(0, 5)), players: 3, sight: { on: 'start', of: '.name-tile.is-missed', plusMs: NAME_MS.fewAt }, play: saying(WORDS.slice(0, 3)) },
+  'name-some': { story: (s) => name('Ten answers went unsaid', 10, paidIn(s)), pack: NAME(WORDS), players: 2, sight: { on: 'start', of: '.name-tile.is-missed', last: true, plusMs: NAME_MS.homeAt - NAME_MS.revealCap }, play: saying(WORDS.slice(0, 2)) },
+  'name-all': { story: (s) => name('Every answer was said', 0, paidIn(s)), pack: NAME(WORDS.slice(0, 3)), players: 3, sight: { on: 'there', of: '.name-foot__item.is-winner' }, play: saying(WORDS.slice(0, 3)) },
+  'pin-won': { story: pinTold, pack: PIN, players: 4, sight: planted, play: answering(() => [encodePin(17.4, -2.4), encodePin(12.6, -8), encodePin(15, 2), encodePin(34, -8)]) },
+  'pin-nobody': { story: () => STORIES.pin.nobody!, pack: PIN, players: 2, sight: planted, play: async (room) => { await open(room) } },
+  'shown-won': { story: () => STORIES.shown.won!, pack: BUZZ, players: 2, sight: { on: 'start', of: '.board__award', plusMs: VERDICT_NOTE_MS }, play: buzzing('correct'), only: AFTER_PAUSE },
+  'shown-late': { story: () => STORIES.shown.late!, pack: BUZZ, players: 2, sight: headline, play: buzzing(null) },
+  'choice-won-paused': { story: () => STORIES.choice.won!, pack: CHOICE(['Mars', 'Venus', 'Saturn', 'Jupiter'], 'Saturn'), players: 4, sight: lit, play: answering(() => [2, 0, 2, 2]), during: hold(500, 2500), only: AFTER_PAUSE },
+  'order-won-paused': { story: orderTold, pack: ORDER, players: 4, sight: row, play: answering(arranged([[A, B, C, D], [A, B, C, D], [A, B, D, C], [B, A, C, D]])), during: hold(1700, 2500), only: AFTER_PAUSE },
+  'link-nobody-paused': { story: () => STORIES.link.nobody!, pack: LINK, players: 6, sight: linked, play: answering(() => Array<string>(6).fill('birds')), during: hold(300, 2500), only: AFTER_PAUSE },
+  'shown-late-paused': { story: () => STORIES.shown.late!, pack: BUZZ, players: 2, sight: headline, play: buzzing(null), during: hold(200, 2500), only: AFTER_PAUSE },
+  'order-won-reloaded': { story: orderTold, pack: ORDER, players: 4, sight: row, play: answering(arranged([[A, B, C, D], [A, B, C, D], [A, B, D, C], [B, A, C, D]])), during: reload(1700), only: [] },
+  'closest-won-reloaded': { story: (s) => closest(6, paidIn(s)), pack: CLOSEST, players: 6, sight: stopped, play: answering(() => [1700, 1200, 1500, 2100, 1650, 900]), during: reload(3500), only: [] },
+  'shown-late-reloaded': { story: () => STORIES.shown.late!, pack: BUZZ, players: 2, sight: headline, play: buzzing(null), during: reload(2500), only: [] },
+  'shown-all-missed': { story: () => STORIES.shown.late!, pack: BUZZ, players: 2, sight: headline, play: buzzing('wrong') },
+}
+
+type Heard = { cue: Cue; at: number; asked: number; gain: number; rateScale: number }
+type Seen = { on: Sight['on']; cls: string; at: number }
+type Tape = { heard: Heard[]; seen: Seen[]; clock: [wall: number, audio: number]; from: number; left: Float32Array; right: Float32Array }
+
+const TAP = `registerProcessor('tap', class extends AudioWorkletProcessor {
+  process([input]) {
+    const left = input[0] ?? new Float32Array(128)
+    this.port.postMessage({ frame: currentFrame, left: left.slice(), right: (input[1] ?? left).slice() })
+    return true
+  }
+})`
+
+function record({ tap, rate }: { tap: string; rate: number }) {
+  type Block = { frame: number; left: Float32Array; right: Float32Array }
+  const w = window as unknown as { tape: { blocks: Block[]; heard: object[]; seen: object[]; ac?: BaseAudioContext } }
+  const tape: typeof w.tape = (w.tape = { blocks: [], heard: [], seen: [] })
+  const now = () => (tape.ac ? tape.ac.currentTime * 1000 : 0)
+  const Context = window.AudioContext
+  window.AudioContext = class extends Context { constructor() { super({ sampleRate: rate }) } }
+  const connect = AudioNode.prototype.connect as (this: AudioNode, to: AudioNode, ...rest: number[]) => AudioNode
+  AudioNode.prototype.connect = function (this: AudioNode, to: AudioNode, ...rest: number[]) {
+    if (to instanceof AudioDestinationNode && this.context instanceof AudioContext) {
+      const ac = this.context, from = this
+      tape.ac = ac
+      void ac.audioWorklet.addModule(URL.createObjectURL(new Blob([tap], { type: 'text/javascript' }))).then(() => {
+        const node = new AudioWorkletNode(ac, 'tap', { numberOfOutputs: 0 })
+        node.port.onmessage = (e) => tape.blocks.push(e.data as Block)
+        connect.call(from, node)
+      })
+    }
+    return connect.call(this, to, ...rest)
+  } as typeof AudioNode.prototype.connect
+  addEventListener('cue', (e) => {
+    const { cue, offsetMs = 0, gain = 1, rateScale = 1 } = (e as CustomEvent).detail
+    tape.heard.push({ cue, at: now() + offsetMs, asked: now(), gain, rateScale })
+  })
+  const note = (on: string, el: Element) => tape.seen.push({ on, cls: `.${[...el.classList].join('.')}`, at: now() })
+  addEventListener('animationstart', (e) => e.pseudoElement || note('start', e.target as Element), true)
+  addEventListener('animationend', (e) => e.pseudoElement || note('end', e.target as Element), true)
+  new MutationObserver((changes) => {
+    for (const c of changes) {
+      if (c.type === 'attributes') note('there', c.target as Element)
+      for (const n of c.addedNodes) if (n instanceof Element) for (const el of [n, ...n.querySelectorAll('[class]')]) note('there', el)
+    }
+  }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] })
+}
+
+async function tapeOf(board: Page): Promise<Tape> {
+  const got = await board.evaluate(() => {
+    const { blocks, heard, seen, ac } = (window as unknown as { tape: { blocks: { frame: number; left: Float32Array; right: Float32Array }[]; heard: object[]; seen: object[]; ac?: AudioContext } }).tape
+    if (!ac || !blocks.length) return { heard, seen, clock: [Date.now(), ac ? ac.currentTime * 1000 : 0], rate: 0, from: 0, left: '', right: '' }
+    const first = blocks[0]!.frame, n = blocks.at(-1)!.frame + 128 - first
+    const pack = (side: 'left' | 'right') => {
+      const pcm = new Float32Array(n)
+      for (const b of blocks) pcm.set(b[side], b.frame - first)
+      const bytes = new Uint8Array(pcm.buffer)
+      let text = ''
+      for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768))
+      return btoa(text)
+    }
+    return { heard, seen, clock: [Date.now(), ac.currentTime * 1000], rate: ac.sampleRate, from: (first / ac.sampleRate) * 1000, left: pack('left'), right: pack('right') }
+  })
+  if (got.rate && got.rate !== RATE) throw new Error(`the board played at ${got.rate} Hz, not ${RATE}`)
+  const pcm = (text: string) => {
+    const b = Buffer.from(text, 'base64')
+    return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))
+  }
+  return { ...got, left: pcm(got.left), right: pcm(got.right) } as unknown as Tape
+}
+
+async function perform(run: Run): Promise<{ tape: Tape; room: Room }> {
+  const temp = mkdtempSync(join(tmpdir(), 'listen-'))
+  mkdirSync(join(temp, 'packs'))
+  writeFileSync(join(temp, 'packs/one.txt'), run.pack)
+  const server = await startServer({ port: 0, tls: false, transcribe: null, statePath: join(temp, 'state.json'), setlistDir: join(temp, 'setlists'), nightsDir: join(temp, 'nights'), packDir: join(temp, 'packs'), distDir: join(ROOT, 'dist') })
+  const url = `http://127.0.0.1:${server.port}`
+  const browser = await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required'] })
+  const conns: Conn[] = []
+  try {
+    const board = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage()
+    await board.addInitScript(record, { tap: TAP, rate: RATE })
+    await board.goto(`${url}/board`)
+    await board.waitForFunction(() => !/Connecting/.test(document.body.innerText))
+    await board.mouse.click(640, 360)
+    const host = await connect(url, 'host')
+    conns.push(host)
+    const players: Conn[] = []
+    for (let i = 0; i < run.players; i++) players.push(await connect(url, 'player', `P${i + 1}`))
+    conns.push(...players)
+    await host.waitFor((s) => s.players.length >= run.players)
+    const room: Room = { host, players, board, pauses: [] }
+    host.send({ t: 'host', action: { a: 'setChoiceTime', sec: 5 } })
+    host.send({ t: 'host', action: { a: 'setAutoplay', on: true, nextSec: 15, buzzSec: 5, reboundSec: 2, introSec: 5 } })
+    host.send({ t: 'act', act: 'selectPack', data: 'one.txt' })
+    await host.waitFor((s) => s.reading?.pack === 'one.txt', 15_000)
+    host.send({ t: 'act', act: 'read' })
+    await run.play(room)
+    const over = room.over = await host.waitFor((s) => s.round.settledAt !== undefined || (!!s.round.award && !isPenalty(s.round.award)) || s.round.answer !== undefined, 60_000)
+    await run.during?.(room)
+    await sleep(run.story(over).doneAt + TAIL_MS)
+    return { tape: await tapeOf(board), room }
+  } finally {
+    for (const c of conns) c.close()
+    await browser.close()
+    await server.close()
+    temps.push(temp)
+  }
+}
+
+const COUNTDOWN = /^(tick|time-up|join|open|name-claim|link-card|stamp|leader|type|turn|deal)/
+const names = (sight: string, cls: string) => sight.slice(1).split('.').every((c) => cls.split('.').includes(c))
+const told = (id: string, status: Status, value: number, target: string, text: string): Result => ({ id, status, value, target, weight: 1, text: `${id}: ${text}` })
+const off = (ms: number): Status => (Math.abs(ms) <= LATE.pass ? 'pass' : Math.abs(ms) <= LATE.warn ? 'warn' : 'fail')
+
+function judge(run: Run, tape: Tape, { pauses, before, backAt = 0, over }: Room): Result[] {
+  const story = run.story(over!), sight = typeof run.sight === 'function' ? run.sight(over!) : run.sight
+  const due = story.cues.map((c) => ({ ...c, at: c.offsetMs ?? 0 })).filter((c) => !COUNTDOWN.test(c.cue)).sort((a, b) => a.at - b.at)
+  const cut = (h: Heard) => pauses.some(([from]) => h.asked < from && h.at > from)
+  const sounded = (t: Tape) => t.heard.filter((h) => !cut(h)).sort((a, b) => a.at - b.at)
+  const { settledAt } = over!.round, start = before ?? tape
+  const lead = story.cues.filter((c) => (c.offsetMs ?? 0) >= 0).sort((a, b) => (a.offsetMs ?? 0) - (b.offsetMs ?? 0))[0]!
+  const first = settledAt === undefined ? start.heard.find((h) => h.cue === lead.cue && h.at > (lead.cue === 'time-up' ? 0 : LEAD_MS)) : undefined
+  if (settledAt === undefined && !first) return [told('played', 'fail', 0, 'every cue', `${lead.cue} never plays`)]
+  const wall = settledAt ?? first!.at - (lead.offsetMs ?? 0) - start.clock[1] + start.clock[0], zero = wall - tape.clock[0] + tape.clock[1]
+  const held = (ms: number) => pauses.reduce((t, [from, to]) => (t > from ? t + to - from : t), zero + ms)
+  const heard = sounded(tape).filter((h) => h.at >= zero - LEAD_MS), left = heard.filter((h) => !COUNTDOWN.test(h.cue) && h.at >= zero - LATE.pass)
+  const lost: string[] = [], late: { cue: string; by: number }[] = []
+  for (const d of due) {
+    const at = held(d.at), i = left.reduce((best, h, k) => (h.cue === d.cue && Math.abs(h.at - at) < SAME_CUE_MS && (best < 0 || Math.abs(h.at - at) < Math.abs(left[best]!.at - at)) ? k : best), -1)
+    if (i < 0 && wall + d.at < backAt) continue
+    if (i < 0) lost.push(`${d.cue} at ${Math.round(d.at)} ms`)
+    else late.push({ cue: d.cue, by: Math.round(left.splice(i, 1)[0]!.at - at) })
+  }
+  const worst = late.reduce((a, b) => (Math.abs(b.by) > Math.abs(a.by) ? b : a), { cue: '', by: 0 })
+  const extra = left.map((h) => `${h.cue} at ${Math.round(h.at - zero)} ms`)
+  const played = [
+    told('played', extra.length || lost.length ? 'fail' : 'pass', lost.length + extra.length, '0', [lost.length ? `never heard: ${lost.join(', ')}` : '', extra.length ? `not in the story: ${extra.join(', ')}` : ''].filter(Boolean).join('; ') || 'the board plays the story, cue for cue'),
+    told('on-time', off(worst.by), worst.by, `within ${LATE.pass} ms`, worst.cue ? `${worst.cue} is the furthest out, by ${worst.by} ms` : 'nothing was left to play'),
+  ]
+  if (before) return played
+  const sights = tape.seen.filter((s) => s.on === sight.on && names(sight.of, s.cls) && s.at > zero - 500), saw = sight.last ? sights.at(-1) : sights[0]
+  if (!saw) return [...played, told('shown', 'fail', 0, 'seen', `the answer (${sight.of}) never shows`)]
+  const shownAt = saw.at + (sight.plusMs ?? 0) - zero, planned = held(story.answerAt) - zero
+  const cutAt = Math.max(0, Math.round(((zero - LEAD_MS - tape.from) / 1000) * RATE)), end = Math.round(((held(story.doneAt) + TAIL_MS - 200 - tape.from) / 1000) * RATE)
+  const recorded: Mix = { left: tape.left.slice(cutAt, end), right: tape.right.slice(cutAt, end), fromMs: tape.from + (cutAt / RATE) * 1000 - zero }
+  const real: Story = { ...story, cues: heard.map((h) => ({ cue: h.cue, offsetMs: h.at - zero, gain: h.gain, rateScale: h.rateScale })), answerAt: Math.round(Math.abs(shownAt - planned) <= LATE.pass ? planned : shownAt), doneAt: held(story.doneAt) - zero }
+  const live = readStory(rules, mixRules, real, recorded), made = readStory(rules, mixRules, real), apart = Math.round((live.homePhon - made.homePhon) * 10) / 10
+  const results = judgeStory(rules, mixRules, real, live).filter((r) => !run.only || run.only.includes(r.id as Check))
+  return [...played, told('shown', off(shownAt - planned), Math.round(shownAt - planned), `within ${LATE.pass} ms`, `the answer shows at ${Math.round(shownAt)} ms, planned for ${Math.round(planned)}`), told('level', Math.abs(apart) <= LEVEL.pass ? 'pass' : Math.abs(apart) <= LEVEL.warn ? 'warn' : 'fail', apart, `within ${LEVEL.pass} phon`, `the answer plays at ${live.homePhon} phon, ${apart} from its own sounds alone`), ...results]
+}
+
+const argv = process.argv.slice(2), asked = argv.filter((a) => !a.startsWith('--')), rows = argv.includes('--rows')
+const wanted = Object.entries(RUNS).filter(([name]) => !asked.length || asked.some((n) => name === n || name.startsWith(`${n}-`)))
+if (!wanted.length) throw new Error(`no run ${asked.join(', ')}; runs: ${Object.keys(RUNS).join(', ')}`)
+const rules = loadRules().storyRules!, mixRules = loadRules().momentRules!
+mkdirSync(OUT, { recursive: true })
+let failed = 0
+await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+  for (let next = wanted.shift(); next; next = wanted.shift()) {
+    const [name, run] = next
+    const { tape, room } = await perform(run)
+    writeFileSync(join(OUT, `${name}.wav`), encodeWav({ rate: RATE, left: tape.left, right: tape.right }))
+    const results = judge(run, tape, room), bad = results.filter((r) => r.status !== 'pass'), fails = bad.some((r) => r.status === 'fail')
+    if (fails) failed++
+    console.log([`${fails ? 'FAIL' : bad.length ? 'WARN' : 'PASS'} ${name}: ${run.story(room.over!).about}`, ...(rows ? results : bad).map((r) => `    ${r.status.toUpperCase().padEnd(4)} ${r.text}`)].join('\n'))
+  }
+}))
+for (const temp of temps) rmSync(temp, { recursive: true, force: true })
+console.log(`${failed} failed; recordings in ${OUT}`)
+process.exit(failed ? 1 : 0)

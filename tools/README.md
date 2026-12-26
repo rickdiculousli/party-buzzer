@@ -480,6 +480,27 @@ CC0; `freesound`, whose `SOURCES.txt` has each file's licence and credit; and
   uses it renders to a git-ignored `local/` beside a free version; never commit
   it.
 
+## tools/qa/listen.ts
+
+Plays question endings on a real server and board, records the sound that leaves
+the board, and judges it by the stories' rules (below). It needs a build.
+
+  npm run qa:listen                          # every run, three at a time
+  npm run qa:listen -- pin order-won --rows  # some of them, with every check
+
+Runs cover each question format won and lost, a pause in the middle of a reveal
+and a reload in the middle of one. Recordings land in `.qa/listen/`. It exits
+with an error when a run fails. Beside the story checks, it reads:
+
+- `played`: the board plays every cue of the story and no other.
+- `on-time`: each cue plays when the story has it.
+- `shown`: the answer shows on the board when the story has it, by the
+  animation or element named in the run's `sight`.
+- `level`: the answer is as loud in the recording as its own sounds alone.
+
+What sounds after the points start is judged from the cues heard, since the pour
+covers it in the recording. Speakers, the room and a slow TV are outside it.
+
 ## tools/qa/bench.ts
 
 The sound bench: every cue, bed and scene rendered through the real engine,
@@ -801,29 +822,36 @@ the countdown to the points. `bench/stories.ts` holds every ending of every
 question format and of the scores, built from the game's own schedule functions
 with the time the answer shows and the time the picture is done. A question kind
 with no story fails the typecheck. Each is heard as a TV plays it, its lows cut.
-`npm test` allows no `fail`, and `tools/qa/story.test.ts` breaks good stories one
+`npm test` allows no `fail`, and `tools/qa/story-faults.test.ts` breaks good stories one
 fault at a time to prove each check fires. Limits are `storyRules` in
 `bench/rules.json`:
 
 - `home`: the answer sounds the C chord, with C itself heard.
 - `landed`: that chord starts as the answer shows, not beside it.
-- `early`: nothing sounds home before the answer.
+- `early`: no step before the answer sounds the C chord.
 - `loudest`: the answer is the loudest thing until the round is over.
-- `points`: the pour can be heard, and starts after the answer.
+- `jump`: the answer is not many times louder than the steps that lead to it.
+- `points`: the pour can be heard, under the answer.
+- `paid`: the pour starts after the answer.
 - `ending`: the last thing heard is still home.
 - `breath`: the pause between the countdown and the reveal is not dead air.
 - `quiet`: no gap inside the reveal is dead air.
-- `rushed`: the answer has a moment to itself before the next beat.
+- `rushed`: the answer has a moment to itself after the last step.
 - `same-note`: the steps move; no pitch repeats in a row.
-- `buried`: every sound is heard over the others at least once.
+- `key`: every step belongs to C major.
+- `crowd`: no more than two kinds of sound are in front at once.
+- `smear`: sounds fuse or follow, and do not land just apart.
+- `buried`: no sound is lost under the others.
 - `peak`: the sum stays under full scale.
 
-A story lists what Rick heard and kept in `heard`, by check, with the reason; it
-turns that `fail` into a `warn`. `tuneless` drops the pitch checks from a story
-told in noise. `lands` names the cue that is home when another would be guessed.
+A story lists what Rick heard and kept in `heard`, by check, with the reason and
+how far he heard it (`upTo`). That far, a `fail` reads as a `warn`; past it, it
+fails again. `tuneless` drops the pitch checks from a story told in noise. `lands`
+names the cue that is home when it starts before the answer. A sound of the
+`foley` tier is not a step.
 
-Limits: it cannot hear cheap, ugly or out of place. Playing the schedule is not
-playing the game: a cue the board never asks for is not missed.
+Limits: it cannot hear cheap, ugly or out of place, and it plays the schedule,
+not the game.
 
 **The loudness model** (`tools/loudness-model.ts`, pure, imported by the
 bench and free for the game's gate) computes time-varying loudness after

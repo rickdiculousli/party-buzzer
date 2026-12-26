@@ -4,6 +4,7 @@ import { gridCols, missDelay } from '../shared/name.ts'
 import type { NameWall } from '../shared/wall.ts'
 import { nameClaimCue, nameRevealCues } from './board-cues.ts'
 import { useFlip } from './fx.tsx'
+import { useRevealCues } from './useReveal.ts'
 import { play } from './sound.ts'
 import { useSecondsLeft } from './useSocket.ts'
 
@@ -27,19 +28,10 @@ export function NameBoard({ wall, now, still, sound, colorOf }: {
     play(nameClaimCue(wall.claims.map((c) => c.by)))
   }, [wall.claims.length, sound, still])
 
-  const revealSeen = useRef(wall.revealed)
-  useEffect(() => {
-    const was = revealSeen.current
-    revealSeen.current = wall.revealed
-    if (!sound || still || !wall.revealed || was) return
-    const lag = wall.settledAt !== undefined ? Math.max(0, now() - wall.settledAt) : 0
-    const missed = wall.missed?.length ?? 0
-    const stops = nameRevealCues(missed, wall.cleared).flatMap(({ cue, offsetMs = 0 }) => {
-      const wait = offsetMs - lag
-      return wait < -80 ? [] : [play(cue, { offsetMs: Math.max(0, wait) })]
-    })
-    return () => { for (const stop of stops) stop() }
-  }, [wall.revealed, sound, still])
+  useRevealCues(wall.revealed ? `${wall.settledAt ?? 0}` : '', sound && !still, () => ({
+    lag: wall.settledAt === undefined ? 0 : Math.max(0, now() - wall.settledAt),
+    cues: nameRevealCues(wall.missed?.length ?? 0, wall.cleared),
+  }))
 
   const cols = gridCols(Math.max(1, wall.total))
   const rows = Math.max(1, Math.ceil(wall.total / cols))

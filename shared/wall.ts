@@ -853,8 +853,8 @@ export function revealTimes(r: Round): { lightAt: number; doneAt: number } | nul
     return { lightAt: doneAt, doneAt }
   }
   if (r.kind === 'landslide' && r.truth !== undefined && r.climb) {
-    const doneAt = swept(r.climb) ? LANDSLIDE_MS.sweep : 0
-    return { lightAt: doneAt, doneAt }
+    const lightAt = swept(r.climb) ? LANDSLIDE_MS.sweep : 0
+    return { lightAt, doneAt: lightAt + (Object.keys(r.paid ?? {}).length ? LANDSLIDE_MS.payAfter : 0) }
   }
   if (r.kind === 'order' && r.truth !== undefined) {
     const steps = r.ordering?.steps ?? orderRevealSteps(r.truth, r.answers ?? {})

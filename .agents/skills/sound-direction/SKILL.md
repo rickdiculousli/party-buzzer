@@ -121,6 +121,9 @@ npm run bench -- look .qa/sound/moment/<name>.wav   # visual plot; ignore the si
   for level jumps, drops, or silences.
 - In the JSON file an action takes `cue` in place of `file`, which is how to
   measure a buzz format.
+- `npm run qa:listen -- <run>` records the board playing an ending for real and
+  judges it the same way. Run it after wiring a reveal, with a pause and a reload
+  run for any new timing.
 - For player-driven timing (buzzes, taps, joins) that is not in a static
   schedule, capture a run with `npm run qa:playtest` and pass its `report.json`
   (which records fired cues and timestamps) to `moment`.
