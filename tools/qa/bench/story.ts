@@ -50,6 +50,7 @@ const STEP_MS = 10
 const COUNTDOWN = new Set<Cue>(['tick', 'tick-last', 'time-up'])
 const POURS = new Set<Cue>(POUR_CUES)
 const LOST = /-none$|^answer-home$/, FALLS = /-none$/, STUMBLES = /^order-lost$|^link-bare$/, ENCORES = /-won$|-full$|^link-lands$|^order-row$|^order-near$/, CROWNS = /-won$|-full$|^pin-truth$/
+const CARDS = /^link-card/
 const HOME = [0, 4, 7]
 const TUNED = new Set(['home', 'landed', 'early', 'loudest', 'jump', 'ending', 'same-note', 'key', 'smear'])
 const IN_KEY = [0, 2, 4, 5, 7, 9, 11]
@@ -240,7 +241,7 @@ export function readStory(rules: StoryRules, mixRules: MomentRules, story: Story
   }
 
   const encores = tale.filter((c) => c.atMs > answerAt + 50 && !COUNTDOWN.has(c.cue) && !FALLS.test(c.cue) && STANDARD[c.cue] !== 'foley').map((c) => ({ c, chord: noteOf(c) })).filter(({ chord: n }) => n.topShare >= PITCHED || n.share >= rules.early.share)
-  const zeroAt = Math.max(...laid.filter((c) => COUNTDOWN.has(c.cue)).map((c) => c.atMs)), firstAt = laid.find((c) => c.atMs >= zeroAt && !COUNTDOWN.has(c.cue))?.atMs ?? answerAt
+  const zeroAt = Math.max(...laid.filter((c) => COUNTDOWN.has(c.cue)).map((c) => c.atMs)), firstAt = laid.find((c) => c.atMs >= zeroAt && !COUNTDOWN.has(c.cue) && !CARDS.test(c.cue))?.atMs ?? answerAt
 
   const lastMs = Math.max(...tale.map((c) => c.atMs), answerAt)
   let endAtMs = toMs - 200
