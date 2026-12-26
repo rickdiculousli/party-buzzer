@@ -77,14 +77,38 @@ export function linkRevealCues(rightCount: number, wrongCount: number): Schedule
 }
 
 export function landslideCues(wall: LandslideWall): ScheduledCue[] {
-  if (wall.result !== undefined) return wall.swept ? [{ cue: 'rumble', rateScale: 1.3 }, { cue: 'rockfall', offsetMs: 500 }, { cue: 'rockfall', offsetMs: 1100, rateScale: 0.8 }] : []
+  if (wall.result !== undefined) {
+    const summit = wall.climbers.some((c) => c.ledge >= LANDSLIDE.summit)
+    if (!wall.swept) return summit ? [{ cue: 'landslide-whoop' }] : []
+    return [
+      { cue: 'landslide-split' },
+      { cue: 'landslide-slide', offsetMs: 450 },
+      { cue: 'landslide-chorus', offsetMs: 930 },
+      ...(summit ? [{ cue: 'landslide-whoop', offsetMs: LANDSLIDE_MS.sweep } as ScheduledCue] : []),
+    ]
+  }
   if (wall.rocks !== undefined) {
+    const fell = wall.climbers.filter((c) => c.side !== wall.rocks && c.from < LANDSLIDE.summit).length
     const rose = wall.climbers.some((c) => c.ledge > c.from)
-    return [{ cue: 'rockfall', rateScale: 0.92 + (wall.at % 5) * 0.04 }, { cue: 'stamp', offsetMs: LANDSLIDE_MS.rocks }, ...(rose ? [{ cue: 'climb', offsetMs: LANDSLIDE_MS.rocks } as ScheduledCue] : [])]
+    const summited = wall.climbers.some((c) => c.ledge >= LANDSLIDE.summit && c.from < LANDSLIDE.summit)
+    const cues: ScheduledCue[] = [{ cue: 'rockfall', rateScale: 0.96 + (wall.at % 3) * 0.04 }]
+    if (fell >= 4) cues.push({ cue: 'landslide-chorus', offsetMs: 450 })
+    else if (fell > 0) cues.push({ cue: wall.at % 2 === 0 ? 'landslide-yelp-1' : 'landslide-yelp-2', offsetMs: 450 })
+    cues.push({ cue: 'landslide-stamp', offsetMs: LANDSLIDE_MS.rocks })
+    if (wall.left) {
+      const splitAt = LANDSLIDE_MS.rocks + (wall.leftBefore ? 250 : 720)
+      cues.push({ cue: 'landslide-split', offsetMs: splitAt })
+      if (summited) cues.push({ cue: 'landslide-whoop', offsetMs: splitAt + 550 })
+    } else if (summited) {
+      cues.push({ cue: 'landslide-whoop', offsetMs: LANDSLIDE_MS.rocks + 250 })
+    } else if (rose) {
+      cues.push({ cue: 'landslide-scramble', offsetMs: LANDSLIDE_MS.rocks + 250 })
+    }
+    return cues
   }
   if (wall.closesAt === undefined) return []
   const warn = wall.closesAt - wall.at - LANDSLIDE_MS.warn
-  return [{ cue: 'rumble', offsetMs: warn }, ...[0, 1000, 2000].map((ms): ScheduledCue => ({ cue: 'tick-last', offsetMs: warn + ms }))]
+  return [{ cue: 'rumble', offsetMs: warn }]
 }
 
 export function orderRevealCues(

@@ -88,3 +88,44 @@
 .climb__pad[aria-disabled='true'] { opacity: 0.75; cursor: default; }
 .climb__news .ink-stamp { font-size: 2.5em; }
 .climb__news .ink-stamp__ink { -webkit-mask-size: 90px 90px; mask-size: 90px 90px; }
+
+.climb-end {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+  padding: var(--s5);
+  border: 2px solid var(--rule);
+  border-radius: 1.25rem;
+  background: var(--raise);
+  text-align: center;
+}
+.climb-end.is-summit { border-color: var(--tungsten); }
+.climb-end__state {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(2rem, 11vw, 3.25rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--chalk);
+}
+.climb-end.is-summit .climb-end__state { color: var(--tally); }
+.climb-end__score {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(2.5rem, 13vw, 4rem);
+  line-height: 1;
+  color: var(--paper);
+}
+.climb-end__detail {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--chalk);
+  opacity: 0.82;
+}

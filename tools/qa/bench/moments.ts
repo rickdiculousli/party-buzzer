@@ -19,10 +19,17 @@ export const MOMENTS: Record<string, MomentScript> = {
     about: 'The last three seconds of a statement, the rocks, half the room knocked down and half climbing.',
     actions: [
       ...placed(landslideCues({ at: 0, climbers: climbers(4), closesAt: LANDSLIDE_MS.warn }), 0, LANDSLIDE_MS.warn),
-      ...placed(landslideCues({ at: 0, climbers: climbers(4), rocks: LANDSLIDE_MS.warn }), LANDSLIDE_MS.warn),
+      ...placed(landslideCues({ at: 0, climbers: climbers(4), rocks: 0 }), LANDSLIDE_MS.warn),
     ],
   },
-  'landslide-sweep': { about: 'The mountain comes down and everyone below the summit falls.', actions: placed(landslideCues({ at: 0, climbers: climbers(3, 1), result: 'over', swept: true })) },
+  'landslide-summit': {
+    about: 'The last three seconds of a statement, rocks drop, a climber reaches the summit and cracks the mountain.',
+    actions: [
+      ...placed(landslideCues({ at: 0, climbers: climbers(2).map((c, i) => (i === 0 ? { ...c, from: 5, ledge: 6 } : c)), closesAt: LANDSLIDE_MS.warn }), 0, LANDSLIDE_MS.warn),
+      ...placed(landslideCues({ at: 0, climbers: climbers(2).map((c, i) => (i === 0 ? { ...c, from: 5, ledge: 6 } : c)), rocks: 0, left: 2 }), LANDSLIDE_MS.warn),
+    ],
+  },
+  'landslide-sweep': { about: 'The mountain comes down and everyone below the summit falls.', actions: placed(landslideCues({ at: 0, climbers: climbers(3, 1).map((c, i) => (i < 3 ? { ...c, ledge: 6 } : c)), result: 'over', swept: true })) },
   'choice-reveal': { about: 'Three wrong options fall, the right one lights, eight winners are paid.', actions: placed(choiceRevealCues(3, CROWD)) },
   'closest-reveal': { about: 'Eight guesses drop on the line, the truth lands, the winner is paid.', actions: placed(closestRevealCues(CROWD, true)) },
   'order-reveal': { about: 'Cards turn one by one, the last two turn together, and the perfect lists are paid.', actions: placed(orderRevealCues([[3], [2], [0, 1]], [5, 2, 2], true, true)) },

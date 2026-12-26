@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { bandFile, CHARTS, isLoops, loopFile, VOICE_FILES, type Chart } from './band/charts.ts'
 import { GROOVE_FILES } from './music.ts'
 import { addLayer, clampField, filesOf, getPath, HEARD_ON, playsOn, RECIPES, removeLayer, setPath, span } from './cues.ts'
@@ -22,11 +22,17 @@ test('every shipped recipe is non-empty', () => {
   for (const [cue, r] of Object.entries(RECIPES)) assert.ok(r.length > 0, `${cue} is empty`)
 })
 
-test('every file a recipe or a bed voice plays is band audio in client/public', () => {
+test('every file a recipe or a bed voice plays is band audio or a credited clip in client/public', () => {
   assert.ok(FILES.length > 0)
+  const credits = readFileSync(new URL('./public/sounds/CREDITS.md', import.meta.url), 'utf8')
   for (const file of FILES) {
     assert.ok(existsSync(new URL(`./public${file}`, import.meta.url)), `${file} is missing`)
-    assert.ok(Object.entries(CHARTS as Record<string, Chart>).some(([name, chart]) => (isLoops(chart) ? chart.loops.some((l) => loopFile(name, l.name) === file) : bandFile(name) === file)), `${file} is not band audio: it has no chart in charts.ts`)
+    if (file.startsWith('/sounds/band/')) {
+      assert.ok(Object.entries(CHARTS as Record<string, Chart>).some(([name, chart]) => (isLoops(chart) ? chart.loops.some((l) => loopFile(name, l.name) === file) : bandFile(name) === file)), `${file} is not band audio: it has no chart in charts.ts`)
+    } else {
+      const base = file.replace(/^\/sounds\//, '')
+      assert.ok(credits.includes(`| \`${base}\` |`), `${file} is not credited in client/public/sounds/CREDITS.md`)
+    }
   }
 })
 

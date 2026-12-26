@@ -8,6 +8,24 @@ import { InkStamp } from './LandslideBoard.tsx'
 import { useSecondsLeft } from './useSocket.ts'
 
 const minus = (n: number) => (n < 0 ? `−${-n}` : `${n}`)
+const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
+
+export function ClimbFinish({ round, playerId }: { round: Round; playerId: string }) {
+  const climb = round.climb!
+  const me = standing(climb, playerId, true)
+  const up = me.ledge >= LANDSLIDE.summit
+  const paid = round.paid?.[playerId] ?? me.points
+  const wave = climb.waves[playerId]
+  return (
+    <div class={`climb-end ${up ? 'is-summit' : 'is-swept'}`} data-review-id="phone:climb-end">
+      <p class="climb-end__state">{up ? 'Summit' : 'Swept off'}</p>
+      <p class="climb-end__score">{signed(paid)}</p>
+      <p class="climb-end__detail">
+        {wave ? `Includes +${wave} summit bonus` : `Reached ledge ${me.ledge} of ${LANDSLIDE.summit}`}
+      </p>
+    </div>
+  )
+}
 
 export function ClimbPad({ round, playerId, now, onSide }: {
   round: Round

@@ -17,7 +17,7 @@ import { atSummit } from '../shared/landslide.ts'
 import { countRight } from '../shared/order.ts'
 import { nameCount, namePeekAct, nameSayAct } from '../shared/name.ts'
 import { linkPay } from '../shared/link.ts'
-import { ClimbPad } from './ClimbPad.tsx'
+import { ClimbFinish, ClimbPad } from './ClimbPad.tsx'
 import { GuessPad } from './GuessPad.tsx'
 import { OrderPad } from './OrderPad.tsx'
 import { NamePad, type NamePadPreview } from './NamePad.tsx'
@@ -544,8 +544,9 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const dial = !!shownState && moment !== 'block:scores' && !naming
   const ranked = dial && !dialHeld && !!key && standings(shownState).some((r) => r.key === key)
   const climbing = moment === 'landslide:climbing' && !!round?.climb && !!playerId && !frozen && !spectator
+  const climbOver = moment === 'landslide:reveal' && !!round?.climb && !!playerId && !frozen && !spectator
   const linking = moment === 'link:playing' && !!round?.link && !!playerId && !frozen && !spectator
-  const question = climbing || naming || linking ? undefined : round?.fragments?.join(' ') || state?.typed
+  const question = climbing || climbOver || naming || linking ? undefined : round?.fragments?.join(' ') || state?.typed
   const can = open && !barred && !pressed && !frozen && !spectator && !choice
   const dead = round?.buzzable?.length === 0
   const racing = armed && !barred && !frozen && !spectator && !choice
@@ -607,7 +608,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
       ) : (
         <>
         {round?.image && <img class="player__image" data-review-id="phone:image" src={round.image} alt="" />}
-        {!climbing && !naming && !linking && (state?.mirrorFragments || question) && (
+        {!climbing && !climbOver && !naming && !linking && (state?.mirrorFragments || question) && (
           <p class="player__question" data-review-id="phone:question"><span>{question}</span></p>
         )}
 
@@ -663,6 +664,8 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           />
         ) : climbing ? (
           <ClimbPad key={round!.questionId} round={round!} playerId={playerId!} now={clock} onSide={(side) => { if (!preview && !paused) answer(side) }} />
+        ) : climbOver ? (
+          <ClimbFinish round={round!} playerId={playerId!} />
         ) : naming && state ? (
           <NamePad
             key={round!.questionId}

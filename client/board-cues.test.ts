@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, nextTick, shuffleCues, tickCue, VERDICT_NOTE_MS } from './board-cues.ts'
+import { arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, landslideCues, nextTick, shuffleCues, tickCue, VERDICT_NOTE_MS } from './board-cues.ts'
 import { bandFile } from './band/charts.ts'
 import { RECIPES } from './cues.ts'
 import type { Recipe } from './synth.ts'
@@ -87,4 +87,23 @@ test('shuffleCues schedules a decelerating split-flap trickle scaled to row move
   const big = shuffleCues(12)
   assert.equal(big.length, 8)
   assert.ok((big.at(-1)!.rateScale ?? 1) > (big[0].rateScale ?? 1))
+})
+
+test('landslideCues schedules countdown waves, fall yelps or chorus, stamp then climb or summit crack, and collapse', () => {
+  const climbers = (sides: [side: number, from: number, ledge: number][]) =>
+    sides.map(([side, from, ledge], i) => ({ id: `p${i}`, name: `P${i}`, side, from, ledge }))
+
+  assert.deepEqual(landslideCues({ at: 0, climbers: climbers([[0, 0, 0]]), closesAt: 8000 }), [{ cue: 'rumble', offsetMs: 5000 }])
+
+  const small = landslideCues({ at: 2, climbers: climbers([[0, 1, 2], [1, 1, 0]]), rocks: 0 })
+  assert.deepEqual(small.map((c) => c.cue), ['rockfall', 'landslide-yelp-1', 'landslide-stamp', 'landslide-scramble'])
+
+  const crowd = landslideCues({ at: 3, climbers: climbers([[0, 1, 2], [1, 1, 0], [1, 2, 1], [1, 1, 0], [1, 0, 0]]), rocks: 0 })
+  assert.deepEqual(crowd.map((c) => c.cue), ['rockfall', 'landslide-chorus', 'landslide-stamp', 'landslide-scramble'])
+
+  const summit = landslideCues({ at: 3, climbers: climbers([[0, 5, 6], [1, 2, 1]]), rocks: 0, left: 2 })
+  assert.deepEqual(summit.map((c) => c.cue), ['rockfall', 'landslide-yelp-2', 'landslide-stamp', 'landslide-split', 'landslide-whoop'])
+
+  const sweep = landslideCues({ at: 0, climbers: climbers([[0, 6, 6], [1, 2, 2]]), result: 'P0 +75', swept: true })
+  assert.deepEqual(sweep.map((c) => c.cue), ['landslide-split', 'landslide-slide', 'landslide-chorus', 'landslide-whoop'])
 })

@@ -38,3 +38,13 @@ appends to it.
 
 | File | Role | Source and pass |
 | --- | --- | --- |
+| `landslide-countdown.wav` | Landslide 3-2-1 stone roll countdown | `stones_01..04.ogg` from OpenGameArt `80 CC0 RPG SFX` by rubberduck (CC0-1.0); granular roll with 3-2-1 swells and loose pebbles (`pcm_s16le`, 48 kHz stereo) |
+| `landslide-rockfall.wav` | Landslide wrong-answer rockslide | `stones_01..03.ogg` from OpenGameArt `80 CC0 RPG SFX` by rubberduck (CC0-1.0) and `sfx100v2_wood_hit_02.ogg` from OpenGameArt `100 CC0 SFX 2` by rubberduck (CC0-1.0); layered stone roll with low weight and impact/landing thuds (`pcm_s16le`, 48 kHz stereo) |
+| `landslide-yelp-1.wav` | Landslide single/small faller yelp (take 1) | `1yell4.wav` from OpenGameArt `Male Grunt/Yelling sounds` by HaelDB (CC0-1.0); pitch-glided 1.55x to 1.25x with short room tail (`pcm_s16le`, 48 kHz stereo) |
+| `landslide-yelp-2.wav` | Landslide single/small faller yelp (take 2) | `3yell4.wav` from OpenGameArt `Male Grunt/Yelling sounds` by HaelDB (CC0-1.0); pitch-glided 1.75x to 1.30x with short room tail (`pcm_s16le`, 48 kHz stereo) |
+| `landslide-chorus.wav` | Landslide group yelp (4+ fallers and final collapse) | `3yell4.wav`, `1yell4.wav`, `1yell1.wav` from OpenGameArt `Male Grunt/Yelling sounds` by HaelDB (CC0-1.0); three staggered pitch-glided voices (`pcm_s16le`, 48 kHz stereo) |
+| `landslide-split.wav` | Landslide summit crack and collapse split | `stones_04.ogg` from OpenGameArt `80 CC0 RPG SFX` by rubberduck (CC0-1.0), `sfx100v2_wood_hit_02.ogg` from OpenGameArt `100 CC0 SFX 2` by rubberduck (CC0-1.0), and `brick_scrape.wav` from Versilian Community Sample Library (CC0-1.0) (`pcm_s16le`, 48 kHz stereo) |
+| `landslide-slide.wav` | Landslide final collapse rockslide | `stones_01..03.ogg` from OpenGameArt `80 CC0 RPG SFX` by rubberduck (CC0-1.0) and `sfx100v2_wood_hit_02.ogg` from OpenGameArt `100 CC0 SFX 2` by rubberduck (CC0-1.0); full-mountain stone roll (`pcm_s16le`, 48 kHz stereo) |
+| `landslide-stamp.wav` | Landslide statement verdict wooden stamp | `sfx100v2_wood_hit_01.ogg`, `sfx100v2_wood_hit_03.ogg` from OpenGameArt `100 CC0 SFX 2` by rubberduck (CC0-1.0) (`pcm_s16le`, 48 kHz stereo) |
+| `landslide-scramble.wav` | Landslide climb footsteps and effort grunt | `stones_01..04.ogg` from OpenGameArt `80 CC0 RPG SFX` by rubberduck (CC0-1.0) and `3grunt4.wav` from OpenGameArt `Male Grunt/Yelling sounds` by HaelDB (CC0-1.0) (`pcm_s16le`, 48 kHz stereo) |
+| `landslide-whoop.wav` | Landslide summit cheer | `1yell10.wav` from OpenGameArt `Male Grunt/Yelling sounds` by HaelDB (CC0-1.0) and `sfx100v2_footstep_01.ogg` from OpenGameArt `100 CC0 SFX 2` by rubberduck (CC0-1.0) (`pcm_s16le`, 48 kHz stereo) |
