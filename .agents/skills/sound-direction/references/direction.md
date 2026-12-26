@@ -14,13 +14,13 @@ texture and detail**.
 | "a mess", "mush" | masking and density: too many foreground sounds in the same frequency bands | `crowd`, `onsets`, `smear` |
 | "tiring", "annoying" | listener fatigue: repetition, no quiet, no variation | how often it fires in a night |
 | "boring", "monotone", "flat" | no harmonic movement: steps on one note, or steps that lead nowhere | `story.md`, the steps |
-| "dead air" | a hole the picture does not explain | the quiet stretches in `--rows`; `story.md` |
-| "weird", "it didn't arrive", "it isn't concluded" | no cadence: the answer landed off the home note, or the ending left it | `story.md`, home |
+| "dead air" | unexplained silence while the screen waits | the quiet stretches in `--rows`; `story.md` |
+| "weird", "it didn't arrive", "it isn't concluded" | no cadence: the answer came off the home note, or the ending moved away from it | `story.md`, home |
 | "rushed" | the picture and its sound share too short a beat | the step gap in the game's `shared/` timings |
 | "I can't feel each one" | steps masked by music, or fused | thin the music under them; widen the gap |
 | "too clean", "too clear" | too few overlapping grains, and all of them alike | more, smaller, varied events |
 | "clacky" | high-frequency contact on a hard surface | cut the click, keep the thud; `sourcing.md` |
-| "too much", "over-engineered" | arrangement density | remove players until the object sounds lead |
+| "too much", "over-engineered" | arrangement density | remove instruments until the object sounds lead |
 | "cheap", "slop" | ungrounded source: stock or synthetic material that matches no on-screen object | `foley.md` |
 
 ## Critical
@@ -28,24 +28,21 @@ texture and detail**.
 - **One lead per beat**: at any instant a player should be able to identify the
   primary sound. Anything sounding with it sits at least 10 phon below it (half
   as loud), or waits for another beat.
-- **Steps and payoff stay close**: between beats heard in turn, the loudest is at
-  most 8 phon over the quietest (`spread`; ten is twice as loud). A payoff wins
-  by its timing, pitch and length, not by level.
+- **Steps and payoff stay close**: keep the hits of a moment within 8 phon of
+  each other (`spread`; ten is twice as loud). Set the payoff apart mainly with
+  timing, pitch, and length.
 - **Contrast before gain**: if a hit feels weak, lower what precedes it (see
   `build-ups.md` for the gap) before raising the hit.
-- **Keep high-frequency noise brief**: bright noise above ~2 kHz works only as
-  a transient; held beyond a fraction of a second, it reads as TV static.
-- **TV playback and room level**: the moment must still read clearly at
-  living-room volume after rolling off lows a TV speaker cannot reproduce.
+- **Keep high-frequency noise brief**: bright noise above ~2 kHz works only as a
+  transient; held beyond a fraction of a second, it reads as TV static.
 
 ## High
 
 - **Cohesive room and material**: the moment's sounds share one physical space
-  and material palette. Mixing a dry cartoon boing beside a reverberant
-  rockfall breaks cohesion.
-- **Frequency separation**: assign lows to mass, mids to voices, and highs to
-  detail. Overlapping cues take separate bands; cues in the same band take
-  turns.
+  and material palette. Mixing a dry cartoon boing beside a reverberant rockfall
+  breaks cohesion.
+- **Frequency separation**: put overlapping cues in different bands (lows for
+  mass, mids for voices, highs for detail), or stagger cues that share a band.
 - **Scale restraint to repetition**: a sound heard every question should be
   quieter, shorter, and simpler than one heard once a game.
 
