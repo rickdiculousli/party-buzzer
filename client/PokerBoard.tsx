@@ -8,7 +8,7 @@ import { JoinCode } from './JoinCode.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { Burst } from './fx.tsx'
 import { Chips, ChipStack, Corral, DealerPuck, LevelClock, FeltMark, PaintPile, Piece, PlayingCard, SeatClock, reducedMotion, useMoment, usePokerCues, useSize, type PieceSound } from './PokerParts.tsx'
-import { ELLIPSE, POKER_BEATS, allInThisHand, callLeaders, dealTimes, feedLine, handCall, handFeed, holeRest, newestShove, lie, oddsShown, potInPlay, seatPlaces, seedOf, headsUpCalled, HEADS_UP_GLIDE_MS, RAIL, toAct, FANFARE_AFTER_BUST_MS, POKER_RULES, runoutOrder, turnGap, runoutLeaders, madeCards, chanceWords, type OddsSeen } from './poker.ts'
+import { ELLIPSE, POKER_BEATS, allInThisHand, callLeaders, dealTimes, feedLine, handCall, handFeed, holeRest, newestShove, lie, oddsShown, potInPlay, seatPlaces, seedOf, headsUpCalled, HEADS_UP_GLIDE_MS, RAIL, toAct, FINAL_AFTER_BUST_MS, POKER_RULES, runoutOrder, turnGap, runoutLeaders, madeCards, chanceWords, type OddsSeen } from './poker.ts'
 import { bowAround, chain, chipStack, gather, potOf, CHIP_FACE, flop, turnUp, pitch, SHOW, receive, scatter, slide, street, sweep, toss, wildCard, RECEIVE, type Box, type Frame, type Pose, type PotStack } from './toss.ts'
 import { colorForPlayer, ordinal, playerName, setlistPosition } from './ui.ts'
 
@@ -68,7 +68,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
   const moment = useMoment(poker, now)
   const shownPhase = useRef(session.phase)
   useEffect(() => {
-    if (session.phase === 'results' && shownPhase.current !== 'results') play('fanfare', { offsetMs: FANFARE_AFTER_BUST_MS })
+    if (session.phase === 'results' && shownPhase.current !== 'results') play('poker-final', { offsetMs: FINAL_AFTER_BUST_MS })
     shownPhase.current = session.phase
   }, [session.phase])
   const nameOf = (id: PlayerId) => playerName(state, id)

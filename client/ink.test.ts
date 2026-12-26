@@ -291,7 +291,7 @@ test('inkCues fires board and phone audio cues on transitions without firing on 
   })
   assert.deepEqual(inkCues(null, f(), 'board'), [])
   assert.deepEqual(inkCues(f(), f({ matchId: 'm2', step: { at: 'over', winner: 'sun' } }), 'board'), [])
-  assert.deepEqual(inkCues(f(), f({ step: { at: 'choose', options: ['ask', 'guess'] } }), 'board').map((c) => c.cue), ['open'])
+  assert.deepEqual(inkCues(f(), f({ step: { at: 'choose', options: ['ask', 'guess'] } }), 'board').map((c) => c.cue), ['ink-channel'])
   assert.deepEqual(
     inkCues(
       f({ step: { at: 'choose', options: ['ask', 'guess'] }, ballot: { votes: [{ player: 'bo', choice: 'ask' }], leading: 'ask' } }),
@@ -300,13 +300,13 @@ test('inkCues fires board and phone audio cues on transitions without firing on 
     ).map((c) => c.cue),
     ['tick'],
   )
-  assert.deepEqual(inkCues(f({ step: { at: 'keep' } }), f({ step: { at: 'clue', stopped: false } }), 'board').map((c) => c.cue), ['sketch-go'])
-  assert.deepEqual(inkCues(f({ step: { at: 'clue', stopped: false } }), f({ step: { at: 'clue', stopped: true } }), 'board').map((c) => c.cue), ['stamp'])
+  assert.deepEqual(inkCues(f({ step: { at: 'keep' } }), f({ step: { at: 'clue', stopped: false } }), 'board').map((c) => c.cue), ['ink-warm'])
+  assert.deepEqual(inkCues(f({ step: { at: 'clue', stopped: false } }), f({ step: { at: 'clue', stopped: true } }), 'board').map((c) => c.cue), ['ink-stop'])
   const letter = inkCues(f({ step: { at: 'guess', holder: 'bo' }, letters: 2 }), f({ step: { at: 'guess', holder: 'bo' }, letters: 3 }), 'board')
-  assert.equal(letter[0].cue, 'type')
+  assert.equal(letter[0].cue, 'ink-key')
   assert.ok((letter[0].rateScale ?? 1) > 1)
-  assert.deepEqual(inkCues(f({ step: { at: 'guess', holder: 'bo' }, letters: 2 }), f({ step: { at: 'choose', options: ['ask', 'guess'] }, turn: 'moon', miss: { team: 'sun', row: 0, holder: 'bo', at: 5000 } }), 'board').map((c) => c.cue), ['ink-miss'])
-  assert.deepEqual(inkCues(f({ step: { at: 'guess', holder: 'bo' } }), f({ step: { at: 'over', winner: 'sun' } }), 'board').map((c) => c.cue), ['fanfare'])
+  assert.deepEqual(inkCues(f({ step: { at: 'guess', holder: 'bo' }, letters: 2 }), f({ step: { at: 'choose', options: ['ask', 'guess'] }, turn: 'moon', miss: { team: 'sun', row: 0, holder: 'bo', at: 5000 } }), 'board').map((c) => c.cue), ['ink-brownout'])
+  assert.deepEqual(inkCues(f({ step: { at: 'guess', holder: 'bo' } }), f({ step: { at: 'over', winner: 'sun' } }), 'board').map((c) => c.cue), ['ink-win'])
   assert.deepEqual(inkCues(f({ step: { at: 'guess', holder: 'bo' } }), f({ step: { at: 'over', winner: null } }), 'board').map((c) => c.cue), ['time-up'])
   const me = { team: 'sun' as const, role: 'guesser' as const }
   assert.deepEqual(inkCues(f({ me }), f({ me, step: { at: 'choose', options: ['ask', 'guess'] } }), 'bo').map((c) => c.cue), ['phone-up'])

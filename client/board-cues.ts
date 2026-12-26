@@ -55,41 +55,39 @@ export function finaleCue(seen: FinaleSeen, key: number, step: 'build' | 3 | 2 |
 
 export type ScheduledCue = { cue: Cue } & PlayOpts
 
-const RUN_GAIN = { flap: 0.33, 'score-tick': 0.62, join: 0.74 }
+export const joinGain = (count: number): number => (count > 2 ? 0.74 : count === 2 ? 0.74 ** 0.4 : 1)
 
-export const runGain = (cue: keyof typeof RUN_GAIN, count: number): number => (count > 2 ? RUN_GAIN[cue] : count === 2 ? RUN_GAIN[cue] ** 0.4 : 1)
+const CHOICE_OUTS = ['choice-out-1', 'choice-out-2', 'choice-out-3', 'choice-out-4', 'choice-out-5'] as const
 
 export function choiceRevealCues(wrongCount: number, winnerCount: number): ScheduledCue[] {
   const t = choiceTimes(wrongCount, winnerCount)
-  return [
-    ...t.fallAt.map((offsetMs): ScheduledCue => ({ cue: 'poker-poof', offsetMs })),
-    { cue: 'open', offsetMs: t.litAt },
-    { cue: winnerCount > 0 ? 'award' : 'time-up', offsetMs: t.lightAt },
-  ]
+  const cues = t.fallAt.map((offsetMs, i): ScheduledCue => ({ cue: CHOICE_OUTS[Math.min(t.fallAt.length - 1 - i, CHOICE_OUTS.length - 1)]!, offsetMs }))
+  cues.push({ cue: 'choice-lit', offsetMs: t.litAt })
+  if (winnerCount === 0) cues.push({ cue: 'choice-none', offsetMs: t.lightAt })
+  return cues
 }
+
+const PLUCKS = 12
 
 export function closestRevealCues(guessCount: number, hasWinners: boolean): ScheduledCue[] {
   const t = closestTimes(guessCount)
-  const drops = Math.min(guessCount, 6)
+  const plucks = Math.min(guessCount, PLUCKS), gain = Math.min(1, Math.sqrt(2 / Math.max(1, plucks)))
   const impact = Math.round(CLOSEST_REVEAL.dropMs * 0.55)
-  return [
-    ...Array.from({ length: drops }, (_, i): ScheduledCue => ({
-      cue: 'score-tick',
-      offsetMs: i * CLOSEST_REVEAL.landStepMs + impact,
-      rateScale: joinRate(i),
-      gain: runGain('score-tick', drops),
-    })),
-    { cue: 'open', offsetMs: t.truthAt },
-    { cue: hasWinners ? 'award' : 'time-up', offsetMs: t.lightAt },
-  ]
+  const cues = Array.from({ length: plucks }, (_, i): ScheduledCue => ({
+    cue: 'closest-guess',
+    offsetMs: Math.round((i * (guessCount - 1) * CLOSEST_REVEAL.landStepMs) / Math.max(1, plucks - 1)) + impact,
+    rateScale: joinRate(Math.floor((i * PENTATONIC.length) / plucks)),
+    gain,
+  }))
+  cues.push({ cue: 'closest-truth', offsetMs: t.truthAt })
+  if (!hasWinners) cues.push({ cue: 'closest-none', offsetMs: t.stampAt + 300 })
+  return cues
 }
 
 export function linkRevealCues(rightCount: number, wrongCount: number): ScheduledCue[] {
   const t = linkTimes(rightCount, wrongCount)
-  return [
-    { cue: 'open', offsetMs: t.linkAt },
-    { cue: rightCount > 0 ? 'award' : 'time-up', offsetMs: t.lightAt },
-  ]
+  if (rightCount > 0) return [{ cue: 'link-lands', offsetMs: t.linkAt }]
+  return [{ cue: 'link-bare', offsetMs: t.linkAt }, { cue: 'link-none', offsetMs: t.lightAt }]
 }
 
 export function landslideCues(wall: LandslideWall): ScheduledCue[] {
@@ -127,6 +125,8 @@ export function landslideCues(wall: LandslideWall): ScheduledCue[] {
   return [{ cue: 'rumble', offsetMs: warn }]
 }
 
+const ORDER_PLACES = ['order-place-1', 'order-place-2', 'order-place-3', 'order-place-4'] as const
+
 export function orderRevealCues(
   steps: readonly (readonly number[])[],
   survivorsAfter: readonly number[],
@@ -137,39 +137,28 @@ export function orderRevealCues(
   const cues: ScheduledCue[] = []
   steps.forEach((step, idx) => {
     const base = t.turnAt[idx]!
-    step.forEach((_, j) => {
-      cues.push({ cue: 'flap', offsetMs: base + j * ORDER_MS.pairGap, rateScale: 0.94 + idx * 0.08 + j * 0.04, gain: runGain('flap', step.length) })
-    })
-    if (idx < steps.length - 1) {
-      const alive = (survivorsAfter[idx] ?? 0) > 0
-      cues.push({ cue: alive ? 'score-tick' : 'poker-poof', offsetMs: base + ORDER_MS.mid, rateScale: joinRate(idx) })
+    step.forEach((_, j) => cues.push({ cue: 'order-turn', offsetMs: base + j * ORDER_MS.pairGap, rateScale: 0.94 + idx * 0.05 + j * 0.06, gain: step.length > 1 ? 0.7 : 1 }))
+    if (idx === steps.length - 1) {
+      step.forEach((place, j) => cues.push({ cue: ORDER_PLACES[place] ?? ORDER_PLACES[0], offsetMs: base + j * ORDER_MS.pairGap + ORDER_MS.mid, gain: step.length > 1 ? 0.7 : 1 }))
+      return
     }
+    const lost = (survivorsAfter[idx] ?? 0) === 0 && (idx === 0 || survivorsAfter[idx - 1]! > 0)
+    cues.push({ cue: lost ? 'order-lost' : ORDER_PLACES[step[0]!] ?? ORDER_PLACES[0], offsetMs: base + ORDER_MS.mid })
   })
-  cues.push({
-    cue: hasPerfect ? 'award' : hasPartial ? 'climb' : 'time-up',
-    offsetMs: t.lightAt,
-  })
+  cues.push({ cue: hasPerfect ? 'order-row' : hasPartial ? 'order-near' : 'order-none', offsetMs: t.lightAt })
   return cues
 }
 
-export function nameClaimCue(totalClaims: number): { cue: Cue; rateScale: number } {
-  return { cue: 'score-tick', rateScale: joinRate(Math.max(0, totalClaims - 1)) }
+const NAME_VOICES = ['name-claim-1', 'name-claim-2', 'name-claim-3', 'name-claim-4', 'name-claim-5', 'name-claim-6'] as const
+
+export function nameClaimCue(by: readonly string[]): Cue {
+  const last = by.at(-1)!
+  const streak = by.length - 1 - by.findLastIndex((id) => id !== last)
+  return NAME_VOICES[([...new Set(by)].indexOf(last) + streak - 1) % NAME_VOICES.length]!
 }
 
-export function nameRevealCues(missedCount: number, hasClaims: boolean, cleared: boolean): ScheduledCue[] {
-  const flips = Math.min(6, missedCount)
-  const step = flips > 1 ? Math.round(Math.min(NAME_MS.revealCap, missedCount * NAME_MS.revealStep) / flips) : 0
-  const endAt = missedCount > 0 ? Math.min(NAME_MS.revealCap, missedCount * NAME_MS.revealStep) + NAME_MS.revealBase : 0
-  const endCue: Cue = !hasClaims ? 'time-up' : cleared ? 'climb' : 'open'
-  return [
-    ...Array.from({ length: flips }, (_, i): ScheduledCue => ({
-      cue: 'flap',
-      offsetMs: i * step,
-      rateScale: 0.94 + i * 0.04,
-      gain: runGain('flap', flips),
-    })),
-    { cue: endCue, offsetMs: endAt },
-  ]
+export function nameRevealCues(missedCount: number, cleared: boolean): ScheduledCue[] {
+  return missedCount > 0 ? [{ cue: 'name-missed' }] : cleared ? [{ cue: 'name-full' }] : []
 }
 
 const DART_GAINS = [1, 0.8, 0.9, 0.75, 1, 0.85]
@@ -197,7 +186,7 @@ const duelSig = (d: DuelState) =>
 
 export function duelCues(prev: DuelState | undefined, next: DuelState | undefined): ScheduledCue[] {
   if (!prev || !next) return []
-  if (!prev.seated && next.seated) return [{ cue: 'climb' }, { cue: 'stamp', offsetMs: 520 }]
+  if (!prev.seated && next.seated) return [{ cue: 'duel-lights' }, { cue: 'duel-versus', offsetMs: 520 }]
   if (next.seated) return []
   if (duelSig(prev) === duelSig(next)) return []
   const top = Math.max(1, ...next.pool.map((e) => e.votes.length + (e.in ? 1 : 0)))
@@ -237,18 +226,10 @@ export function scoresCues({ lead, rows, call }: Pick<ScoresWall, 'lead' | 'rows
   ]
 }
 
-export function shuffleCues(moves: number, offsetMs = 0): ScheduledCue[] {
-  if (moves <= 0) return []
-  const count = Math.min(8, Math.max(3, moves + 2))
-  let at = offsetMs
-  return Array.from({ length: count }, (_, i): ScheduledCue => {
-    const hit: ScheduledCue = {
-      cue: 'flap',
-      offsetMs: at,
-      rateScale: 0.92 + (i / Math.max(1, count - 1)) * 0.22,
-      gain: runGain('flap', count),
-    }
-    at += 44 + i * 7
-    return hit
-  })
-}
+export const KIT_CUES: Cue[] = [
+  ...CHOICE_OUTS, 'choice-lit', 'choice-none', 'closest-guess', 'closest-truth', 'closest-none',
+  'order-turn', ...ORDER_PLACES, 'order-row', 'order-near', 'order-lost', 'order-none',
+  'link-card-3', 'link-card-4', 'link-card-5', 'link-lands', 'link-bare', 'link-none', ...NAME_VOICES, 'name-missed', 'name-full',
+  'duel-lights', 'duel-versus', 'ink-warm', 'ink-key', 'ink-stop', 'ink-channel', 'ink-brownout', 'ink-win', 'poker-final',
+  'pin-drop', 'pin-truth', ...CATCHES,
+]

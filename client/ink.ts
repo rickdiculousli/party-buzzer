@@ -292,6 +292,8 @@ function inkActing(f: InkCueFrame): boolean {
   return f.turn === me.team && (s.at === 'choose' || s.at === 'offer' || s.at === 'guess' || s.at === 'peekPick')
 }
 
+const KEY_RATES = [1, 1.122, 1.26, 1.335, 1.498]
+
 export function inkCues(prev: InkCueFrame | null, next: InkCueFrame, who: 'board' | string): InkCue[] {
   if (!prev || prev.matchId !== next.matchId) return []
   const missed = !!next.miss && next.miss.at !== prev.miss?.at
@@ -307,16 +309,16 @@ export function inkCues(prev: InkCueFrame | null, next: InkCueFrame, who: 'board
   }
   const out: InkCue[] = []
   if (ended) {
-    out.push({ cue: next.step.at === 'over' && next.step.winner ? 'fanfare' : 'time-up' })
+    out.push({ cue: next.step.at === 'over' && next.step.winner ? 'ink-win' : 'time-up' })
     return out
   }
-  if (missed) out.push({ cue: 'ink-miss' })
-  if (prev.step.at === 'clue' && !prev.step.stopped && next.step.at === 'clue' && next.step.stopped) out.push({ cue: 'stamp' })
-  if (prev.step.at === 'choosing' && next.step.at !== 'choosing') out.push({ cue: 'open' })
-  if (prev.step.at !== 'clue' && next.step.at === 'clue') out.push({ cue: 'sketch-go' })
+  if (missed) out.push({ cue: 'ink-brownout' })
+  if (prev.step.at === 'clue' && !prev.step.stopped && next.step.at === 'clue' && next.step.stopped) out.push({ cue: 'ink-stop' })
+  if (prev.step.at === 'choosing' && next.step.at !== 'choosing') out.push({ cue: 'ink-channel' })
+  if (prev.step.at !== 'clue' && next.step.at === 'clue') out.push({ cue: 'ink-warm' })
   if (!missed && next.step.at === 'guess') {
     const had = prev.step.at === 'guess' && prev.turn === next.turn && prev.row === next.row ? prev.letters : 0
-    if (next.letters > had) out.push({ cue: 'type', rateScale: Math.min(1.5, 1 + 0.05 * (next.letters - 1)) })
+    if (next.letters > had) out.push({ cue: 'ink-key', rateScale: KEY_RATES[Math.min(next.letters, KEY_RATES.length) - 1] })
   }
   if ((next.step.at === 'choose' || next.step.at === 'offer') && prev.step.at === next.step.at && prev.turn === next.turn) {
     if (ballotCount(next.ballot) > ballotCount(prev.ballot)) out.push({ cue: 'tick' })

@@ -146,6 +146,6 @@ for (const name of wanted.length ? wanted : Object.keys(SCORES)) {
 }
 await session.close()
 if (broken) {
-  console.log(`${broken} cuts break a loudness rule: move a sound's tier in KIT_TIERS or its gain in SCORES`)
+  console.log(`${broken} cuts break a loudness rule: move a sound's tier in client/cues.ts, its trim in rules.json or its gain in SCORES`)
   process.exitCode = 1
 }

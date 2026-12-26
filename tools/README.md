@@ -452,7 +452,7 @@ For the real engine's output, pictures and rules, use the sound bench below.
 
 The sound studio: makes a game's own sounds and lays them over a real game, so
 they can be judged before anything is wired in. Needs `uv`, `ffmpeg` and the
-sound library in `~/audio-library` (`designers-choice` and `vsco2`, both
+sound library in `~/audio-library` (`designers-choice`, `vsco2` and `kenney-casino`, all
 CC0, and `freesound`, whose `SOURCES.txt` has each file's licence and credit).
 
   node tools/foley/film.ts .qa/foley/film [scene ...]   # plays a scene with bots, films the board, logs every cue
@@ -467,9 +467,10 @@ CC0, and `freesound`, whose `SOURCES.txt` has each file's licence and credit).
   `room` and `mix`. `INSTRUMENTS` records how far each sample set sounds above
   the note in its file name.
 - `kits.py` has one function per sound and one block per game.
-- `scores.ts` says which game cue each sound replaces and its loudness tier
-  (`KIT_TIERS`), or its loudness in phon where Rick set it by ear (`BY_EAR`),
-  which `spread` and `run` leave out. `score.ts` prints each sound's loudness and exits 1 when a clip
+- `scores.ts` says which parts of a film to keep and, for a sound still on
+  trial, which game cue it replaces (`swap`). Loudness comes from the cue's tier
+  in `client/cues.ts`, or from `BY_EAR` where Rick set it, which `spread` and
+  `run` leave out. `score.ts` prints each sound's loudness and exits 1 when a clip
   breaks `run` or `spread`. `<score>-new` is the clip with the new sounds and `<score>-now` the same
   clip with the game's own.
 - `sonniss/` in the library is licensed for the finished game only. A sound that

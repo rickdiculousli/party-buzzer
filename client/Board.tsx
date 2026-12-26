@@ -5,7 +5,7 @@ import { useFinale, useOpen, useRoomClock, useScores, useSocket, type SocketFixt
 import { colorForPlayer, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
 import { bedIntensity, markGap, onGesture, play, playSpaced, prefetchAudio, prime, setMix, startBed, stopBed, timeStopCue } from './sound.ts'
-import { JOIN_GAP_MS, arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, orderRevealCues, pinRevealCues, POUR_CUES, pourCues, runGain, SCORES_CUES, shuffleCues, type FinaleSeen } from './board-cues.ts'
+import { JOIN_GAP_MS, arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinGain, joinRate, KIT_CUES, orderRevealCues, pinRevealCues, POUR_CUES, pourCues, SCORES_CUES, type FinaleSeen } from './board-cues.ts'
 import { rigOf, Stage, useShake } from './Stage.tsx'
 import { Bill, Call } from './Act.tsx'
 import { Votes } from './Votes.tsx'
@@ -510,20 +510,13 @@ function NomList({
   state,
   entries,
   seating,
-  live,
 }: {
   state: State
   entries: NonNullable<State['duel']>['pool']
   seating: string[] | null
-  live: boolean
 }) {
   const list = useRef<HTMLOListElement>(null)
-  const loud = useRef(live)
-  loud.current = live
-  useFlip(list, (moves) => {
-    if (!loud.current) return
-    for (const hit of shuffleCues(moves)) play(hit.cue, hit)
-  })
+  useFlip(list, () => {})
   const rank = [
     ...(seating ?? []).filter((id) => entries.some((e) => e.playerId === id)),
     ...entries
@@ -781,7 +774,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     }
   }, [preview])
   useEffect(() => (preview ? undefined : onGesture(() => {
-    prime(...SCORES_CUES, ...POUR_CUES, 'open', 'leader', 'stamp', 'award', 'penalty', 'join', 'climb', 'flap', 'score-tick', 'ink-miss', 'poker-poof', 'poker-flip', 'tick', 'tick-last', 'time-up', 'podium', 'fanfare')
+    prime(...SCORES_CUES, ...POUR_CUES, ...KIT_CUES, 'open', 'leader', 'stamp', 'award', 'penalty', 'join', 'climb', 'score-tick', 'poker-poof', 'poker-flip', 'tick', 'tick-last', 'time-up', 'podium', 'fanfare')
     setAudible(true)
   })), [preview])
 
@@ -855,7 +848,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     if (!live || !state) return
     ids.forEach((id, i) => {
       const already = Math.max(0, state.players.findIndex((p) => p.id === id))
-      play('join', { rateScale: joinRate(already), offsetMs: i * JOIN_GAP_MS, gain: runGain('join', ids.length) })
+      play('join', { rateScale: joinRate(already), offsetMs: i * JOIN_GAP_MS, gain: joinGain(ids.length) })
     })
   })
 
@@ -1277,7 +1270,6 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
                       <NomList
                         state={state}
                         seating={seating}
-                        live={live && !state.duel?.seated}
                         entries={nominees(state).filter(
                           (e) =>
                             state.players.find((p) => p.id === e.playerId)?.teamId === team.id,
@@ -1287,7 +1279,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
                   ))}
                 </div>
               ) : (
-                <NomList state={state} seating={seating} live={live && !state.duel?.seated} entries={nominees(state)} />
+                <NomList state={state} seating={seating} entries={nominees(state)} />
               )}
             </div>
           )}

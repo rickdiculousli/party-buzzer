@@ -28,25 +28,34 @@ def chord(instrument, notes, length, gap=0.0, damp=None):
 
 
 # Multiple choice: a rack of stage lamps and its breaker panel. The wrong ones are switched off in turn; the right one is thrown on.
-def lamp_out(step):
-    pitch = (57, 55, 52)[step]
-    clunk = band(recording(TOGGLE, (5.545, 9.565, 13.645)[step], 0.16, -4 - step), 140, 5000)
+def lamp_out(k):
+    """Counted back from the last lamp to go, so every rack ends on the same low clunk whatever its size."""
+    pitch, take, down = ((52, 13.645, -6), (55, 9.565, -5), (57, 5.545, -4), (60, 9.565, -2), (62, 5.545, -1))[k]
+    clunk = band(recording(TOGGLE, take, 0.16, down), 140, 5000)
     die = faust(f"process = os.osc(118-26*min(1,at/0.3))*0.7+os.triangle(236-52*min(1,at/0.3))*0.3 : *(env(0.004,0.09));", 0.45)
     return ring(room(mix(0.75, (0, 0.8, clunk), (0, 0.35, die), (0.006, 0.4, note("marimba", pitch, 0.7, 0.26)), (0.006, 0.35, note("marimba", pitch + 12, 0.7, 0.2))), 0.8, 0.12, 3500, 0.25))
 
 
 def lamp_lit():
+    """The breaker, then the lamp's own glow under the chord until the names are up, 2.6 s in."""
     throw = mix(0.5, (0, 1, band(recording(WALL, 1.4, 0.2, -7), 90, 5500)), (0.012, 0.8, band(recording(TOGGLE, 13.645, 0.2, -10), 70, 3000)))
-    warm = shape(band(chord("harp", (60, 64, 67, 72), 1.5, 0.0, 0.55), 100, 4000), (0, 1), (1.5, 1))
-    low = note("piano", 48, 1.5, 0.5)
-    glow = faust("process = (os.triangle(130.8)+os.triangle(196)*0.7+os.triangle(261.6)*0.5)*0.3 : fi.lowpass(1,700) : *(min(1,at/0.16)*exp(0-max(0,at-0.16)/0.4));", 1.5)
-    return ring(room(mix(1.5, (0, 0.8, throw), (0.012, 0.6, warm), (0.012, 0.55, low), (0.02, 0.4, glow)), 1.3, 0.16, 3800, 0.5), 0.3)
+    warm = band(chord("harp", (60, 64, 67, 72, 76), 2.4, 0.035, 0.9), 100, 4000)
+    low = note("piano", 48, 2.4, 0.8)
+    bloom = ((0, 0), (0.3, 1), (1.3, 0.8), (2.4, 0))
+    glow = [(0.02, 0.3, bow(who, m, 2.4, *bloom)) for who, m in (("cello", 48), ("cello", 55), ("viola", 64), ("viola", 67))]
+    return ring(room(mix(2.6, (0, 0.8, throw), (0.012, 0.35, warm), (0.012, 0.55, low), *glow), 1.3, 0.16, 3800, 0.3), 0.4)
+
+
+def lamp_none():
+    """Nobody was right: the rack's mains sag and go off."""
+    sag = shape(hum(1.1, (0, 1.1), (0.15, 1), (0.9, 0.35)), (0, 0), (0.02, 1), (0.4, 0.9), (1.1, 0))
+    return ring(room(mix(1.3, (0, 0.5, sag), (0, 0.6, band(recording(TOGGLE, 13.645, 0.2, -8), 100, 3000)), (0.02, 0.6, note("marimba", 57, 1.1, 0.3)), (0.24, 0.6, note("marimba", 53, 1.0, 0.35)), (0.24, 0.4, note("felt", 41, 1.0, 0.5))), 1.0, 0.14, 2800, 0.3), 0.3)
 
 
 # Closest: a measuring wire. A guess is a pluck at its place on the wire; the truth is wound up to the mark and stops against steel.
 def wire_pluck():
     nick = band(recording("claves_pp1", 0.0, 0.05), 900, 6000)
-    return ring(room(mix(0.4, (0, 0.7, note("pizz", 60, 0.35, 0.07)), (0.002, 0.65, note("harp", 72, 0.35, 0.08)), (0, 0.08, nick)), 0.7, 0.1, 4500, 0.2))
+    return ring(room(mix(0.9, (0, 0.7, note("pizz", 60, 0.8, 0.16)), (0.002, 0.65, note("harp", 72, 0.85, 0.24)), (0, 0.08, nick)), 0.9, 0.12, 4500, 0.2), 0.2)
 
 
 def wire_truth():
@@ -54,10 +63,20 @@ def wire_truth():
     clicks, at, gap = [], 0.0, 0.028
     tooth = lambda k, up: band(recording("Music Box, Single Wind", (0.025, 0.12, 0.21)[k % 3], 0.03, up), 350, 6500)
     while at < 0.55:
-        clicks.append((at, 0.2 + 0.35 * at, tooth(len(clicks), 7 * at / 0.55)))
+        clicks.append((at, 0.75 + 0.6 * at, tooth(len(clicks), 7 * at / 0.55)))
         at, gap = at + gap, gap * 1.13
-    steel = mix(1.6, (0, 0.9, note("glock", 84, 1.5, 0.3)), (0, 0.55, note("piano", 60, 1.5, 0.4)), (0, 0.5, note("harp", 72, 1.5, 0.5)), (0, 0.5, band(recording("wood_click_f.wav", 0, 0.15), 200, 5000)), (0, 0.3, band(recording("agogoBell_mf1", 0.012, 0.5), 300, 5000)))
-    return ring(mix(2.3, *clicks, (0.6, 0.9, room(steel, 1.0, 0.14, 4500, 0.1))), 0.3)
+    steel = mix(2.0, (0, 0.7, note("glock", 84, 1.9, 0.45)), (0, 0.6, note("piano", 48, 1.9, 0.7)), (0, 0.55, note("piano", 60, 1.9, 0.6)), *((0.02 * i, 0.4, note("harp", m, 1.9, 0.8)) for i, m in enumerate((60, 67, 72, 76))), (0, 0.5, band(recording("wood_click_f.wav", 0, 0.15), 200, 5000)), (0, 0.3, band(recording("agogoBell_mf1", 0.012, 0.5), 300, 5000)))
+    strain = ((0, 0), (0.12, 0.6), (0.55, 1), (0.62, 0))
+    pull = [(0, g, bow(who, m, 0.62, *strain)) for who, m, g in (("tremolo", 67, 0.45), ("tremolo", 74, 0.35), ("cello", 43, 0.4))]
+    return ring(mix(2.8, *clicks, *pull, (0.6, 0.9, room(steel, 1.3, 0.16, 4500, 0.2))), 0.4)
+
+
+def wire_none():
+    """Nobody guessed: the wire is let go and sags."""
+    x = recording("pizzT_C3_v2_RR1", 0, 1.6)
+    fall = np.cumsum(2 ** (np.interp(np.arange(n(1.0)) / SR, (0, 0.15, 0.8), (0, 0, -7)) / 12))
+    slack = np.stack([np.interp(fall, np.arange(x.shape[1]), ch, right=0) for ch in x]).astype(np.float32)
+    return ring(room(mix(1.2, (0, 0.8, shape(slack, (0, 1), (1.0, 0))), (0.5, 0.5, note("felt", 41, 0.7, 0.3))), 1.0, 0.14, 3000, 0.2), 0.3)
 
 
 # In order: four wooden tiles. Each place has its bar, and the finished row plays all four.
@@ -74,12 +93,34 @@ def tile_turn():
 
 
 def tile_place(i):
-    return ring(room(mix(0.95, (0, 0.85, note("marimba", PLACES[i], 0.9, 0.35)), (0, 0.55, note("marimba", PLACES[i] - 12, 0.9, 0.3)), (0, 0.25, tile_knock(2 * i))), 0.9, 0.14, 4000, 0.2))
+    """The bar, and a soft string on its note that keeps the row waiting until the next tile turns, 1.25 s later."""
+    waits = ((0, 0), (0.25, 0.7), (0.8, 1), (1.2, 0.3), (1.35, 0))
+    return ring(room(mix(1.35, (0, 0.85, note("marimba", PLACES[i], 1.2, 0.4)), (0, 0.55, note("marimba", PLACES[i] - 12, 1.2, 0.35)), (0, 0.25, tile_knock(2 * i)), (0, 0.2, bow("viola", PLACES[i] - 12, 1.35, *waits)), (0, 0.16, bow("cello", 55, 1.35, *waits))), 0.9, 0.14, 4000, 0.15), 0.2)
 
 
 def tile_row():
-    parts = [(0.09 * i, 0.7 + 0.1 * i, mix(0.8, (0, 0.8, note("marimba", m, 0.7, 0.3)), (0, 0.4, note("xylo", m, 0.7, 0.12)))) for i, m in enumerate(PLACES)]
-    return ring(room(mix(1.2, *parts), 0.9, 0.14, 4200, 0.2))
+    """All four bars up the row, then the row rings."""
+    parts = [(0.1 * i, 0.7 + 0.1 * i, mix(1.6, (0, 0.8, note("marimba", m, 1.5, 0.45)), (0, 0.35, note("xylo", m, 0.7, 0.12)), (0, 0.4, note("harp", m, 1.5, 0.7)))) for i, m in enumerate(PLACES)]
+    under = [(0.3, 0.45, note("piano", 48, 1.6, 0.6)), (0.3, 0.45, note("marimba", 60, 1.6, 0.5)), (0.3, 0.4, note("marimba", 67, 1.6, 0.5))]
+    return ring(room(mix(1.9, *parts, *under), 1.1, 0.15, 4200, 0.2), 0.35)
+
+
+def tile_near():
+    """Nobody had the whole row: it stops a bar short of the top."""
+    parts = [(0.1 * i, 0.7, mix(1.2, (0, 0.8, note("marimba", m, 1.1, 0.35)), (0, 0.35, note("harp", m, 1.1, 0.5)))) for i, m in enumerate(PLACES[:3])]
+    return ring(room(mix(1.4, *parts, (0.2, 0.45, note("marimba", 57, 1.1, 0.4))), 1.0, 0.14, 3800, 0.2), 0.3)
+
+
+def tile_lost():
+    """The last perfect row is gone: two tiles knocked over, low."""
+    held = ((0, 0), (0.3, 1), (0.9, 0.8), (1.3, 0))
+    return ring(room(mix(1.35, (0, 0.8, tile_knock(-5)), (0.13, 0.9, tile_knock(-9)), (0.13, 0.5, note("marimba", 53, 0.5, 0.15)), (0.1, 0.3, bow("cello", 41, 1.2, *held)), (0.1, 0.2, bow("cello", 48, 1.2, *held))), 0.8, 0.12, 2800, 0.15), 0.25)
+
+
+def tile_none():
+    """Nobody had any of it: the tiles topple back down."""
+    fall = [(0.11 * i, 0.8 - 0.08 * i, mix(1.0, (0, 0.6, tile_knock(-3 - 2 * i)), (0, 0.6, note("marimba", m, 0.9, 0.25)))) for i, m in enumerate((67, 64, 60, 53))]
+    return ring(room(mix(1.3, *fall, (0.33, 0.4, note("felt", 41, 0.9, 0.4))), 1.0, 0.14, 3000, 0.2), 0.3)
 
 
 # Missing link: cards that each add a note to a chord that won't sit still, G9. The link is the C chord it was asking for.
@@ -92,10 +133,18 @@ def card_turn(i):
     return ring(room(mix(1.4, (0, 0.45, paper), *((0.05 + s, g, x) for s, g, x in before), (0.05 + 0.028 * i, 0.8, note("harp", CARDS[i], 1.2, 0.5))), 1.1, 0.15, 4000, 0.3), 0.25)
 
 
-def link_lands():
+def link_none():
+    """Nobody got it: the hand closes and the chord folds back down."""
+    paper = band(recording(FLIP, 0.825, 0.3, -5), 200, 3000)
+    return ring(room(mix(1.5, (0, 0.35, paper), *((0.03 + 0.09 * i, 0.7 - 0.06 * i, note("harp", m, 1.3, 0.45)) for i, m in enumerate((69, 65, 60, 57, 53))), (0.39, 0.45, note("felt", 41, 1.0, 0.5))), 1.2, 0.15, 3000, 0.2), 0.3)
+
+
+def link_lands(got=True):
+    """The latch and the chord it was asking for, then the harp climbs as the right names light. Nobody right: only the chord."""
     latch = band(recording("Jewerly Box, Unlatch, Latch", 8.54, 0.25, -4), 160, 5500)
-    strum = chord("harp", (48, 55, 60, 64, 67, 72, 76, 79, 84), 2.0, 0.016, 0.9)
-    return ring(room(mix(2.0, (0, 0.7, latch), (0.01, 0.6, note("piano", 48, 1.9, 0.6)), (0.01, 0.75, strum / np.abs(strum).max())), 1.4, 0.18, 4200, 0.4), 0.3)
+    strum = chord("harp", (48, 55, 60, 64, 67, 72, 76, 79, 84), 2.4, 0.016, 1.1)
+    answer = [(0.56 + 0.11 * i, 0.42, note("harp", m, 1.6, 0.7), (i / 5 - 0.5) * 0.7) for i, m in enumerate((67, 72, 76, 79, 84, 88))] if got else []
+    return ring(room(mix(2.4, (0, 0.7, latch), (0.01, 0.6, note("piano", 48, 2.3, 0.8)), (0.01, 0.75, strum / np.abs(strum).max()), *answer), 1.4, 0.18, 4200, 0.4), 0.3)
 
 
 # Not said yet: a wall of tiles. Every player has a note of their own, so the race is heard.
@@ -108,7 +157,7 @@ def claim(i):
 
 
 def missed():
-    """The unclaimed tiles turn over down the wall as one riffle, 0.75 s."""
+    """The unclaimed tiles turn over down the wall as one riffle, 0.75 s, and the last one stops it."""
     rng = np.random.default_rng(4)
     parts, at = [], 0.0
     clicks = [band(recording(f"wood_click{s}.wav", 0, 0.1), 220, 3500) for s in ("2_mp", "3", "_mp")]
@@ -117,7 +166,15 @@ def missed():
         parts.append((at, (0.75 - 0.45 * k) * rng.uniform(0.7, 1), clicks[len(parts) % 3], rng.uniform(-0.3, 0.3)))
         at += rng.uniform(0.042, 0.062)
     paper = shape(band(recording(FLIP, 0.545, 0.7, -5), 200, 2500), (0, 0.6), (0.3, 1), (0.7, 0))
-    return ring(room(mix(0.95, *parts, (0, 0.25, paper)), 0.8, 0.12, 3000, 0.2))
+    stop = mix(0.6, (0, 0.9, tile_knock(-6)), (0, 0.6, note("marimba", 48, 0.6, 0.25)))
+    return ring(room(mix(1.4, *parts, (0, 0.25, paper), (0.78, 0.9, stop)), 0.9, 0.13, 3000, 0.2), 0.25)
+
+
+def wall_full():
+    """Every name was said: the players' notes run up the wall together and it rings."""
+    run = [(0.075 * i, 0.7, mix(1.8, (0, 0.8, band(note("xylo", m, 0.6, 0.15), 200, 4000)), (0, 0.5, note("marimba", m, 1.6, 0.5)), (0, 0.35, note("harp", m, 1.7, 0.8))), (i / 5 - 0.5) * 0.7) for i, m in enumerate(sorted(VOICES))]
+    under = [(0.375, 0.5, note(who, m, 1.8, 0.7)) for who, m in (("piano", 48), ("marimba", 60), ("marimba", 64), ("marimba", 67))]
+    return ring(room(mix(2.3, *run, *under), 1.2, 0.16, 4000, 0.2), 0.4)
 
 
 # Pin it: an atlas on a dartboard. The guesses land as one dart; the truth is a brass one that rings.
@@ -246,7 +303,9 @@ def spotlights():
 
 
 def versus():
-    return ring(room(mix(1.8, (0, 0.6, drum(1.7)), (0, 0.8, note("piano", 36, 1.7, 0.6)), (0, 0.7, note("piano", 48, 1.7, 0.5)), (0, 0.5, note("piano", 55, 1.7, 0.5)), (0, 0.35, note("harp", 60, 1.6, 0.5))), 1.5, 0.18, 3000, 0.4), 0.3)
+    """The hit, and a low string that holds the stand-off after it."""
+    held = ((0, 0), (0.4, 1), (1.6, 0.8), (3.0, 0))
+    return ring(room(mix(3.0, (0, 0.6, drum(1.7)), (0, 0.8, note("piano", 36, 2.6, 0.9)), (0, 0.7, note("piano", 48, 2.6, 0.7)), (0, 0.5, note("piano", 55, 2.4, 0.7)), (0, 0.35, note("harp", 60, 1.6, 0.5)), (0, 0.4, bow("cello", 36, 3.0, *held), -0.3), (0, 0.35, bow("cello", 43, 3.0, *held), 0.3)), 1.5, 0.18, 3000, 0.4), 0.5)
 
 
 # Phantom Ink: two old television sets that type. Keys strike, the tube zaps, a relay stops it, a wrong letter browns the mains out.
@@ -296,18 +355,37 @@ def ink_win():
     return ring(room(mix(2.9, (0, 0.5, relay), (word, 0.45, band(organ, 120, 3500)), (word, 0.8, struck), (0, 0.22, glow)), 1.2, 0.16, 3500, 0.4), 0.3)
 
 
+# Poker: the winner rakes in the last chips, a small bar piano lands under the name, and one chip is set on top.
+def table_won():
+    """The chips slide home for 0.6 s; the chord lands then."""
+    rake = [(at, g, band(recording(f"chips-{take}", 0, None, down), 180, 5500), pan) for at, g, take, down, pan in ((0, 0.45, "handle-1", -3, -0.4), (0.12, 0.5, "collide-1", -4, 0.35), (0.26, 0.6, "handle-4", -4, -0.15), (0.38, 0.7, "collide-3", -5, 0.2), (0.54, 0.9, "stack-3", -4, 0))]
+    piano = [(0.6 + 0.018 * i, g, note("piano", m, 2.4, 0.9)) for i, (m, g) in enumerate(((36, 0.7), (48, 0.6), (55, 0.5), (64, 0.5), (69, 0.45), (74, 0.45), (79, 0.4)))]
+    answer = [(0.98 + 0.16 * i, 0.42, note("piano", m, 2.0, 0.7)) for i, m in enumerate((76, 79, 84))]
+    bass = [(0.6, 0.6, note("pizz", 48, 1.4, 0.5)), (1.3, 0.45, note("pizz", 48, 1.2, 0.5))]
+    last = band(recording("chip-lay-1", 0, None, -2), 200, 5000)
+    return ring(room(mix(3.2, *rake, *piano, *answer, *bass, (1.62, 0.5, last, 0.1)), 1.2, 0.15, 3600, 0.3), 0.6)
+
+
 SOUNDS = {
-    **{f"choice-out-{i + 1}": functools.partial(lamp_out, i) for i in range(3)},
+    **{f"choice-out-{i + 1}": functools.partial(lamp_out, i) for i in range(5)},
     "choice-lit": lamp_lit,
+    "choice-none": lamp_none,
     "closest-guess": wire_pluck,
     "closest-truth": wire_truth,
+    "closest-none": wire_none,
     "order-turn": tile_turn,
     **{f"order-place-{i + 1}": functools.partial(tile_place, i) for i in range(4)},
     "order-row": tile_row,
-    **{f"link-card-{i + 1}": functools.partial(card_turn, i) for i in range(5)},
+    "order-near": tile_near,
+    "order-lost": tile_lost,
+    "order-none": tile_none,
+    **{f"link-card-{i + 1}": functools.partial(card_turn, i) for i in range(2, 5)},
     "link-lands": link_lands,
+    "link-bare": functools.partial(link_lands, False),
+    "link-none": link_none,
     **{f"name-claim-{i + 1}": functools.partial(claim, i) for i in range(6)},
     "name-missed": missed,
+    "name-full": wall_full,
     "pin-drop": dart,
     "pin-truth": brass_dart,
     **{f"pin-catch-{i + 1}": functools.partial(catch, i) for i in range(3)},
@@ -327,6 +405,7 @@ SOUNDS = {
     "ink-channel": ink_channel,
     "ink-brownout": ink_brownout,
     "ink-win": ink_win,
+    "poker-final": table_won,
 }
 
 def narrow(make, width=0.5):

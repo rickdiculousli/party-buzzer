@@ -811,8 +811,8 @@ falls G to C. A late buzz's knock waits 300 ms after the slam, until its crack
 and kick have cleared, and later knocks keep the timeline's stagger. Where two of
 the board's band phrases would speak over each other, the later one waits
 until the first has landed.
-Tug of war's award waits 800 ms behind the winning side's stab, Poker's
-fanfare 900 ms behind the final bust, and the blinds' bell 700 ms behind a bust. The finale is a second phrase, F, G, then the
+Tug of war's award waits 800 ms behind the winning side's stab, the chord that
+ends a Poker match 900 ms behind the final bust, and the blinds' bell 700 ms behind a bust. The finale is a second phrase, F, G, then the
 fanfare's C with C as its top note, and each podium step opens in the fanfare's
 pickup rhythm, two short notes 130 ms apart, then the stab. No cue is a bare square blip.
 
@@ -932,7 +932,7 @@ hold all of this, for each cue and for each named moment.
 
 | Cue | Plays when | Tier |
 |---|---|---|
-| `leader` | A player buzzes in first, or the scores beat calls a new leader or a new tie at the top: a crack, a kick with a sub under it, and a brass stab on a clean suspended chord, trumpets on F and C over horns and a tuba on G | hero |
+| `leader` | A player buzzes in first, and nothing else: a crack, a kick with a sub under it, and a brass stab on a clean suspended chord, trumpets on F and C over horns and a tuba on G | hero |
 | `award` | A right answer is scored: a thud onto a low C with a tick of air, then a glockenspiel rising G to C with a vibraphone blooming under it, over a low C | event |
 | `penalty` | A wrong answer is scored: the same thud onto a low A, then distorted trombones stepping down E to A, each note buzzing against a trombone a semitone above it, a quiet C over the A | event |
 | `fanfare` | The winner is named: a brass call up the C chord to C on top, the last chord hit and ringing down into its hall over a timpani note, a cymbal and a wash of air | hero |
@@ -945,13 +945,21 @@ hold all of this, for each cue and for each named moment.
 | `rockfall` | A landslide's rocks come down: one long rush of noise with separate thuds in it, left and right | event |
 | `stamp` | A mark lands on the timeline, or TRUE or FALSE on a landslide's statement: a dry key click with a small thud under it, falling G to C | foley |
 | `type` | The spoken line types a chunk | foley |
+| `choice-out-1` to `-5`, `choice-lit`, `choice-none` | Multiple choice, a rack of stage lamps: each wrong lamp is switched off on a falling note, numbered back from the last so every rack ends on the same one; the breaker throws the right one on and it glows until the names are up; nobody right, the mains sag | signal, `choice-lit` event |
+| `closest-guess`, `closest-truth`, `closest-none` | Closest guess, a measuring wire: a pluck per guess, higher along the line, a crowd as loud as one; the truth is wound up as it slides and rings when it stops; nobody guessed, the wire goes slack | signal, `closest-truth` event |
+| `order-turn`, `order-place-1` to `-4`, `order-lost`, `order-row`, `order-near`, `order-none` | In order, wooden tiles: a tile turns, then its place's bar, held until the next; two tiles knocked over where the last perfect row falls, once; the whole row plays up, or stops a bar short when nobody had it all, or topples when nobody is paid | signal, turns and `order-lost` foley, `order-row` event |
+| `link-card-3` to `-5`, `link-lands`, `link-bare`, `link-none` | Missing link, cards on a harp: each clue adds a note to an open G9; the link closes it to C and the harp climbs as the right names light; nobody had it, the chord alone, folded back down | signal, `link-lands` event |
+| `name-claim-1` to `-6`, `name-missed`, `name-full` | Not said yet, a wall of tiles: a note per player, climbing when one of them is on a streak; the missed tiles riffle over and stop; every one named, the notes run up the wall | signal, `name-missed` foley, `name-full` event |
+| `duel-lights`, `duel-versus` | A Duel seats its players: two spotlights on one switch, then a low hit as the names meet, held by the cellos | signal, `duel-versus` event |
+| `ink-channel`, `ink-warm`, `ink-key`, `ink-stop`, `ink-brownout`, `ink-win` | Phantom Ink, two old televisions: the pair is picked, a set warms up for a clue, a key per letter, a relay stops it, a wrong letter browns the mains out, and the win is an organ chord that rises with the word | signal, `ink-key` foley, `ink-brownout` and `ink-win` event |
+| `poker-final` | A Poker match is won: the last chips slide home, a bar piano chord lands 900 ms after the bust, and one chip is set on top | event |
 | `pin-drop` | A guess lands in Pin it: one recorded dart, once per pin | by ear |
 | `points-pour-1` to `points-pour-3`, and `-light-` and `-heavy-` | A player's points count up: beans poured into a sack for as long as the number climbs, one pour per player who scored. When players gain different amounts, more than 70% of the biggest gain pours heavy beans and under 35% light ones. However many score at once, the pours together stay as loud as three (`pourCues`) | by ear |
 | `scores-open`, `scores-step-1` to `-12`, `scores-rise`, `scores-lift`, `scores-leader`, `scores-tie`, `scores-settle` | The scores beat as one phrase in C (`scoresCues`), for harp, mallets, soft strings and low bells: home as the rows rise; a new chord and a higher note for each player counted, numbered back from the last so the final one always leads on; the dominant as a harp run while the rows climb, or a short lift when none do; home again as the call lands, wide for a new leader, with no third and two answering bells for a new tie, small when the lead stands. A loss is its note an octave down with no beans. Leaving rows are silent under the ring | foley, the leader and tie signal |
 | `pin-truth` | The brass pin lands on the true spot: the same dart over a glockenspiel, harp and piano C | by ear |
 | `pin-catch-1` to `pin-catch-3` | Pin it's ring catches a guess, nearest first: a soft piano and glockenspiel note, falling G, E, C, the third repeating | by ear |
 | `tick` | Seconds 10 to 4 of a countdown: a wood tick, 12 dB down at 10 and firmer each second, so the clock grows out of the music | foley |
-| `climb` | A Duel seats its players, or Sketch's lead changes: a swish into the award's first bell and a mallet note on the E of its second strike | foley |
+| `climb` | Sketch's lead changes: a swish into the award's first bell and a mallet note on the E of its second strike | foley |
 | `phone-up` | Your phone, when you won the buzz and the round locks: the board's call an octave up on a vibraphone, two notes, C to G | event |
 | `phone-award` | Your phone, when your answer is told right: the award's glockenspiel and vibraphone, small, G to C | signal |
 | `phone-open` | Your phone, when the buzzers open: one mallet note on C, where `phone-up` is two | signal |

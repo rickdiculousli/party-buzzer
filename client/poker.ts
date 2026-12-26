@@ -112,7 +112,7 @@ export function seatPlaces(seats: Placed[]): SeatPlace[] {
 const TICK_FROM = 5
 const LAST_FROM = 3
 export const LEVEL_AFTER_BUST_MS = 700
-export const FANFARE_AFTER_BUST_MS = 900
+export const FINAL_AFTER_BUST_MS = 300
 export const pokerClockCue = (before: number | null, after: number): Cue | null =>
   before !== null && after < before && after >= 1 && after <= TICK_FROM ? (after <= LAST_FROM ? 'tick-last' : 'poker-tick') : null
 

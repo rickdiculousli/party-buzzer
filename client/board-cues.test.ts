@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, landslideCues, nextTick, pinRevealCues, pourCues, scoresCues, shuffleCues, tickCue, tickGain, VERDICT_NOTE_MS } from './board-cues.ts'
+import { arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, landslideCues, linkRevealCues, nameClaimCue, nameRevealCues, nextTick, orderRevealCues, pinRevealCues, pourCues, scoresCues, tickCue, tickGain, VERDICT_NOTE_MS } from './board-cues.ts'
 import { RECIPES } from './cues.ts'
 import type { Recipe } from './synth.ts'
 import { pinRevealTimes } from '../shared/pin.ts'
@@ -53,20 +53,42 @@ test("a phone's verdict waits for the board's first verdict note: the bell of a 
   assert.equal(band('penalty')?.delay, VERDICT_NOTE_MS)
 })
 
-test('choice reveal schedules poofs, right-answer chime, and award or time-up', () => {
-  const won = choiceRevealCues(3, 2)
-  assert.deepEqual(won.map((c) => c.cue), ['poker-poof', 'poker-poof', 'poker-poof', 'open', 'award'])
-  assert.ok((won[3].offsetMs ?? 0) > (won[2].offsetMs ?? 0))
-  assert.ok((won[4].offsetMs ?? 0) > (won[3].offsetMs ?? 0))
-  assert.equal(choiceRevealCues(3, 0).at(-1)?.cue, 'time-up')
+const cueNames = (cues: { cue: string }[]) => cues.map((c) => c.cue)
+
+test('a choice reveal puts the wrong lamps out down to the same last one, then throws the right one on', () => {
+  assert.deepEqual(cueNames(choiceRevealCues(3, 2)), ['choice-out-3', 'choice-out-2', 'choice-out-1', 'choice-lit'])
+  assert.deepEqual(cueNames(choiceRevealCues(1, 0)), ['choice-out-1', 'choice-lit', 'choice-none'])
+  assert.deepEqual(cueNames(choiceRevealCues(5, 1)).slice(0, 2), ['choice-out-5', 'choice-out-4'])
 })
 
-test('closest reveal schedules rising drops at contact, truth chime, and award or time-up', () => {
+test('a closest reveal plucks every guess up the wire, no louder for a crowd, and winds the truth up to its mark', () => {
   const won = closestRevealCues(8, true)
-  assert.deepEqual(won.map((c) => c.cue), ['score-tick', 'score-tick', 'score-tick', 'score-tick', 'score-tick', 'score-tick', 'open', 'award'])
-  assert.ok((won[0].offsetMs ?? 0) >= 200)
-  for (let i = 1; i < 6; i++) assert.ok((won[i].rateScale ?? 1) > (won[i - 1].rateScale ?? 1))
-  assert.equal(closestRevealCues(2, false).at(-1)?.cue, 'time-up')
+  assert.deepEqual(cueNames(won), [...Array(8).fill('closest-guess'), 'closest-truth'])
+  assert.equal(won[0].offsetMs, 231)
+  for (let i = 1; i < 8; i++) assert.ok(won[i].rateScale! >= won[i - 1].rateScale!)
+  const crowd = closestRevealCues(20, true).filter((c) => c.cue === 'closest-guess')
+  assert.equal(crowd.length, 12)
+  assert.equal(crowd.at(-1)!.offsetMs, 19 * 90 + 231)
+  assert.deepEqual(cueNames(closestRevealCues(0, false)), ['closest-truth', 'closest-none'])
+})
+
+test("an order reveal sounds each tile's place, knocks over the last perfect row once, and ends on the row", () => {
+  const steps = [[3], [2], [0, 1]]
+  assert.deepEqual(cueNames(orderRevealCues(steps, [5, 2, 2], true, true)), ['order-turn', 'order-place-4', 'order-turn', 'order-place-3', 'order-turn', 'order-turn', 'order-place-1', 'order-place-2', 'order-row'])
+  const near = cueNames(orderRevealCues(steps, [2, 0, 0], false, true))
+  assert.deepEqual([near.filter((c) => c === 'order-lost').length, near[3], near.at(-1)], [1, 'order-lost', 'order-near'])
+  assert.equal(cueNames(orderRevealCues(steps, [0, 0, 0], false, false)).at(-1), 'order-none')
+})
+
+test('a link reveal lands the chord, and folds it again when nobody had it', () => {
+  assert.deepEqual(cueNames(linkRevealCues(2, 1)), ['link-lands'])
+  assert.deepEqual(cueNames(linkRevealCues(0, 3)), ['link-bare', 'link-none'])
+})
+
+test('each player names in a voice of their own, and a streak climbs from it', () => {
+  const said = ['a', 'b', 'a', 'a', 'a', 'b']
+  assert.deepEqual(said.map((_, i) => nameClaimCue(said.slice(0, i + 1)).at(-1)), ['1', '2', '1', '2', '3', '2'])
+  assert.deepEqual([nameRevealCues(3, false), nameRevealCues(0, true), nameRevealCues(0, false)].map(cueNames), [['name-missed'], ['name-full'], []])
 })
 
 test('duel voting sounds on votes and seating without firing on unchanged state', () => {
@@ -76,7 +98,7 @@ test('duel voting sounds on votes and seating without firing on unchanged state'
   assert.deepEqual(duelCues(base, base), [])
   assert.equal(duelCues(base, next)[0]?.cue, 'score-tick')
   const seated = { ...next, seated: ['a', 'b'] as [string, string] }
-  assert.deepEqual(duelCues(next, seated), [{ cue: 'climb' }, { cue: 'stamp', offsetMs: 520 }])
+  assert.deepEqual(duelCues(next, seated), [{ cue: 'duel-lights' }, { cue: 'duel-versus', offsetMs: 520 }])
   assert.deepEqual(duelCues(seated, seated), [])
 })
 
@@ -102,18 +124,6 @@ test('scoresCues plays one phrase: a chord per player counted, a run while rows 
   assert.deepEqual(lost.filter((c) => /step/.test(c.cue)).map((c) => c.rateScale ?? 1), [1, 0.5])
   const gaps = (cues: ReturnType<typeof scoresCues>) => Math.max(...at(cues).slice(1).map(([, t], i) => (t as number) - (at(cues)[i][1] as number)))
   assert.ok(gaps(scoresCues({ lead: 0, rows: rows(Array.from({ length: 12 }, (_, i) => [0, 1200 - i * 100])), call: leader }, 300)) <= 1600)
-})
-
-test('shuffleCues schedules a decelerating split-flap trickle scaled to row moves', () => {
-  assert.deepEqual(shuffleCues(0), [])
-  const small = shuffleCues(1, 160)
-  assert.equal(small.length, 3)
-  assert.equal(small[0].cue, 'flap')
-  assert.equal(small[0].offsetMs, 160)
-  assert.ok((small[2].offsetMs! - small[1].offsetMs!) > (small[1].offsetMs! - small[0].offsetMs!))
-  const big = shuffleCues(12)
-  assert.equal(big.length, 8)
-  assert.ok((big.at(-1)!.rateScale ?? 1) > (big[0].rateScale ?? 1))
 })
 
 test('landslideCues schedules countdown waves, fall yelps or chorus, stamp then climb or summit crack, and collapse', () => {

@@ -24,8 +24,7 @@ export function NameBoard({ wall, now, still, sound, colorOf }: {
     const prev = seenClaims.current
     seenClaims.current = wall.claims.length
     if (!sound || still || wall.claims.length <= prev) return
-    const cue = nameClaimCue(wall.claims.length)
-    play(cue.cue, { rateScale: cue.rateScale })
+    play(nameClaimCue(wall.claims.map((c) => c.by)))
   }, [wall.claims.length, sound, still])
 
   const revealSeen = useRef(wall.revealed)
@@ -35,9 +34,9 @@ export function NameBoard({ wall, now, still, sound, colorOf }: {
     if (!sound || still || !wall.revealed || was) return
     const lag = wall.settledAt !== undefined ? Math.max(0, now() - wall.settledAt) : 0
     const missed = wall.missed?.length ?? 0
-    const stops = nameRevealCues(missed, wall.claims.length > 0, wall.cleared).flatMap(({ cue, offsetMs = 0, rateScale, gain }) => {
+    const stops = nameRevealCues(missed, wall.cleared).flatMap(({ cue, offsetMs = 0 }) => {
       const wait = offsetMs - lag
-      return wait < -80 ? [] : [play(cue, { offsetMs: Math.max(0, wait), rateScale, gain })]
+      return wait < -80 ? [] : [play(cue, { offsetMs: Math.max(0, wait) })]
     })
     return () => { for (const stop of stops) stop() }
   }, [wall.revealed, sound, still])

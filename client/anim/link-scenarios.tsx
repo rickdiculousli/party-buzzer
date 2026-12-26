@@ -54,7 +54,7 @@ export const LINK_SCENARIOS: Scenario[] = [
     note: 'Card 4 holds a beat while three cards are up, then snaps over to break the trap.',
     subject: '.link-board',
     dials: [],
-    tune: ['poker-flip'],
+    tune: ['link-card-3', 'link-card-4', 'link-card-5'],
     render: (lead) => (
       <section class="board__wall">
         <LinkBoard wall={lead ? BASE : TURN_FOUR} now={() => 0} still={false} sound={!lead} paused={false} colorOf={colorOf} />
@@ -68,7 +68,7 @@ export const LINK_SCENARIOS: Scenario[] = [
     note: 'The link slams above the five cards, right names turn gold with their pay, and wrong names stamp their quoted guesses.',
     subject: '.link-board',
     dials: [],
-    tune: ['open', 'award'],
+    tune: ['link-lands', 'link-none'],
     render: (lead) => (
       <section class="board__wall">
         <LinkBoard wall={lead ? TURN_FOUR : REVEALED} now={() => 0} still={false} sound={!lead} paused={false} colorOf={colorOf} />

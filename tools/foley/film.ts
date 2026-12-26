@@ -23,7 +23,7 @@ type Scene = {
   says?: string[]
   leadMs?: number
   forMs: number
-  from?: 'settled' | 'window'
+  from?: 'settled' | 'window' | 'results'
 }
 
 const NAMED = ['Texas', 'Ohio', 'Maine', 'Utah', 'Iowa', 'Nevada', 'Oregon', 'Florida', 'Texas', 'Alaska', 'Kansas', 'Idaho', 'Georgia', 'Vermont', 'Hawaii', 'Montana', 'Arizona', 'Virginia', 'Indiana', 'New York', 'Colorado', 'Delaware', 'Michigan', 'Illinois']
@@ -46,6 +46,7 @@ export const SCENES: Record<string, Scene> = {
   reveal: { pack: 'V: 200\nK: reveal\nI: images/penguin.jpg\nWhat is this?\nA: Penguin\n', from: 'window', forMs: 12000 },
   duel: { drive: { tool: 'tools/probe.ts', args: ['join:Bo,Cy,Dee,Eve,Fen,Gus', 'wait:1500', 'duel:vote', 'wait:1500', 'vote:Cy=Bo,Dee=Bo', 'wait:900', 'vote:Gus=Fen', 'wait:900', 'vote:Eve=Fen', 'wait:1200', 'seat', 'wait:3000', 'arm', 'buzz:Fen@700', 'wait:2500', 'correct', 'wait:3500'] }, forMs: 19000 },
   ink: { drive: { tool: 'tools/sim-ink.ts', args: ['1100'], env: { INK_SAMPLE: '1' } }, forMs: 170000 },
+  poker: { drive: { tool: 'tools/sim-poker.ts', args: ['120'] }, from: 'results', leadMs: 4500, forMs: 5500 },
   sketch: { drive: { tool: 'tools/sim-sketch.ts', args: ['700'] }, forMs: 110000 },
 }
 
@@ -166,6 +167,11 @@ async function film(name: string, out: string): Promise<void> {
       start = zero = Date.now()
       child = spawn(process.execPath, [scene.drive.tool, ...scene.drive.args, ...(scene.drive.tool.includes('probe') ? [] : [url])], { cwd: ROOT, env: { ...process.env, URL: url }, stdio: ['ignore', 'pipe', 'pipe'] })
       for (const pipe of [child.stdout!, child.stderr!]) pipe.on('data', (d) => log.push({ at: Date.now(), what: 'drive', detail: String(d).trim() }))
+      if (scene.from === 'results') {
+        await host.waitFor((q) => q.minigame?.phase === 'results', 600_000)
+        zero = Date.now()
+        start = zero - (scene.leadMs ?? 0)
+      }
       await sleep(scene.forMs)
     }
     await cdp.send('Page.stopScreencast')

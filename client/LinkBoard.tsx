@@ -48,7 +48,7 @@ export function LinkBoard({ wall, now, still, sound, paused, late = 0, colorOf }
     const was = prevShown.current
     prevShown.current = shown
     if (sound && !still && shown > was && shown > LINK.start) {
-      play('poker-flip')
+      play(shown >= 5 ? 'link-card-5' : shown === 4 ? 'link-card-4' : 'link-card-3')
     }
   }, [shown, sound, still])
 
