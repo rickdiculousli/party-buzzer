@@ -83,7 +83,7 @@ for (const name of wanted.length ? wanted : Object.keys(SCORES)) {
   const { zeroMs, events } = JSON.parse(readFileSync(join(dir, 'events.json'), 'utf8')) as { zeroMs: number; events: Logged[] }
   const cues = events.filter((e) => e.what === 'cue').map((e) => ({ atMs: e.at + e.detail!.offsetMs - zeroMs, name: e.detail!.cue, rate: e.detail!.rateScale, gain: e.detail!.gain ?? 1 })).sort((a, b) => a.atMs - b.atMs)
   const nth: Record<string, number> = {}
-  const kept: Sound[] = [], added: Sound[] = [...(score.add ?? []).map(([atMs, sound]) => ({ atMs, name: sound, rate: 1 }))]
+  const kept: Sound[] = [], added: Sound[] = [...(score.add ?? []).map(([atMs, sound, gain]) => ({ atMs, name: sound, rate: 1, gain }))]
   for (const c of cues) {
     const swap = score.swap[c.name]
     if (score.mute?.some(([cue, at]) => cue === c.name && Math.abs(at - c.atMs) < 60)) continue
