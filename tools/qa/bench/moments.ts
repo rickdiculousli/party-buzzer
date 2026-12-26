@@ -1,4 +1,4 @@
-import { choiceRevealCues, closestRevealCues, JOIN_GAP_MS, joinRate, landslideCues, linkRevealCues, nameRevealCues, orderRevealCues, pinRevealCues, runGain, type ScheduledCue, shuffleCues } from '../../../client/board-cues.ts'
+import { choiceRevealCues, closestRevealCues, JOIN_GAP_MS, joinRate, landslideCues, linkRevealCues, nameRevealCues, orderRevealCues, pinRevealCues, pourCue, pourCues, runGain, type ScheduledCue, shuffleCues } from '../../../client/board-cues.ts'
 import { LANDSLIDE_MS } from '../../../shared/landslide.ts'
 import { countSlotMs, type LandslideWall } from '../../../shared/wall.ts'
 import type { Action } from './engine.ts'
@@ -36,7 +36,8 @@ export const MOMENTS: Record<string, MomentScript> = {
   'name-reveal': { about: 'Ten missed answers flip over on the wall at the end of a round, then the round closes.', actions: placed(nameRevealCues(10, true, false)) },
   'link-reveal': { about: 'The link lands above the five cards and right names light up in gold.', actions: placed(linkRevealCues(4, 4)) },
   'pin-reveal': { about: 'Pins drop on the atlas, the wall zooms in, and the ring catches the nearest pins.', actions: placed(pinRevealCues([240, 570, 880, 1950])) },
-  'points-shuffle': { about: 'Eight rows count their points up, then all change places.', actions: placed([...Array.from({ length: CROWD }, (_, i) => ({ cue: 'score-tick' as const, offsetMs: i * countSlotMs(CROWD), rateScale: joinRate(Math.min(i, 5)) })), ...shuffleCues(CROWD, CROWD * countSlotMs(CROWD))]) },
-  'standings-shuffle': { about: 'Eight rows change places at once.', actions: placed(shuffleCues(CROWD)) },
+  'points-count': { about: 'Eight rows count their points up one after another in the scores beat.', actions: placed(Array.from({ length: CROWD }, (_, i) => pourCue(i, i * countSlotMs(CROWD)))) },
+  'standings-paid': { about: 'Eight players score at once.', actions: placed(pourCues(CROWD)) },
+  'votes-shuffle': { about: 'Eight nominees change places at once.', actions: placed(shuffleCues(CROWD)) },
   'lobby-rush': { about: 'Eight players join together.', actions: placed(Array.from({ length: CROWD }, (_, i) => ({ cue: 'join', offsetMs: i * JOIN_GAP_MS, rateScale: joinRate(i), gain: runGain('join', CROWD) }))) },
 }

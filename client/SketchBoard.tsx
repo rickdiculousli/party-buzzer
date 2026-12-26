@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchPoints, SketchStandings, useSketchCues, useSketchStrokes, type SketchRow } from './SketchParts.tsx'
 import { SKETCH_RULES, inkShift, justPicked, leadChange, leaders, revealBeat, revealTone, secondsLeft, turnBefore, winLine } from './sketch.ts'
 import { play } from './sound.ts'
-import { joinRate, runGain, shuffleCues } from './board-cues.ts'
+import { pourCues } from './board-cues.ts'
 import { JoinCode } from './JoinCode.tsx'
 import { colorForPlayer, playerName, setlistPosition, standings } from './ui.ts'
 
@@ -91,17 +91,9 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
     const gained = Object.entries(sketch.scores).filter(([k, v]) => v > (before[k] ?? 0)).length
     if (!gained) return
     const stops: (() => void)[] = []
-    const pips = Math.min(gained, 3)
-    for (let i = 0; i < pips; i++) stops.push(play('score-tick', { offsetMs: i * 110, rateScale: joinRate(i), gain: runGain('score-tick', pips) }))
-    const lead = leadChange(before, sketch.scores).length > 0
-    const beforeOrder = rowsOf(before).map((r) => r.key)
-    const afterOrder = rowsOf(sketch.scores).map((r) => r.key)
-    const moved = afterOrder.reduce((sum, k, i) => {
-      const was = beforeOrder.indexOf(k)
-      return sum + (was > i ? was - i : 0)
-    }, 0)
-    if (moved > 0) for (const hit of shuffleCues(moved, pips * 110 + 60)) stops.push(play(hit.cue, hit))
-    else if (lead) stops.push(play('climb', { offsetMs: pips * 110 + 90, rateScale: 1.122 }))
+    for (const hit of pourCues(gained)) stops.push(play(hit.cue, hit))
+    const orderOf = (scores: Record<string, number>) => rowsOf(scores).map((r) => r.key).join()
+    if (orderOf(before) === orderOf(sketch.scores) && leadChange(before, sketch.scores).length > 0) stops.push(play('climb', { offsetMs: Math.min(gained, 3) * 110 + 90, rateScale: 1.122 }))
     return () => { for (const stop of stops) stop() }
   }, [countTurnKey])
 

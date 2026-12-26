@@ -272,7 +272,10 @@
     "pin-truth": {"role": "impact"},
     "pin-catch-1": {"role": "chime"},
     "pin-catch-2": {"role": "chime"},
-    "pin-catch-3": {"role": "chime"}
+    "pin-catch-3": {"role": "chime"},
+    "points-pour-1": {"role": "tap"},
+    "points-pour-2": {"role": "tap"},
+    "points-pour-3": {"role": "tap"}
   },
 
   "familyRules": {

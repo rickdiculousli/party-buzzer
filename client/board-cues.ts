@@ -200,6 +200,20 @@ export function duelCues(prev: DuelState | undefined, next: DuelState | undefine
   return [{ cue: 'score-tick', rateScale: joinRate(top - 1) }]
 }
 
+const POURS = ['points-pour-1', 'points-pour-2', 'points-pour-3'] as const
+const POUR_GAP_MS = 48
+const POUR_SPREAD_MS = 250
+const POUR_RATES = [1, 0.94, 1.06, 0.88]
+
+export function pourCue(nth: number, offsetMs = 0): ScheduledCue {
+  return { cue: POURS[nth % POURS.length], offsetMs, rateScale: POUR_RATES[Math.floor(nth / POURS.length) % POUR_RATES.length] }
+}
+
+export function pourCues(scorers: number, offsetMs = 0): ScheduledCue[] {
+  const gap = Math.min(POUR_GAP_MS, POUR_SPREAD_MS / Math.max(1, scorers - 1)), gain = Math.min(1, Math.sqrt(3 / Math.max(1, scorers)))
+  return Array.from({ length: scorers }, (_, i) => ({ ...pourCue(i, offsetMs + i * gap), gain }))
+}
+
 export function shuffleCues(moves: number, offsetMs = 0): ScheduledCue[] {
   if (moves <= 0) return []
   const count = Math.min(8, Math.max(3, moves + 2))

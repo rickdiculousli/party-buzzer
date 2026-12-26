@@ -7,6 +7,7 @@ export type { Bed }
 export type Cue = 'stamp' | 'leader' | 'type' | 'award' | 'penalty'
   | 'join' | 'open' | 'tick' | 'tick-last' | 'time-up' | 'podium' | 'fanfare' | 'climb' | 'flap' | 'score-tick' | 'ink-miss'
   | 'rumble' | 'rockfall' | 'landslide-yelp-1' | 'landslide-yelp-2' | 'landslide-chorus' | 'landslide-split' | 'landslide-slide' | 'landslide-stamp' | 'landslide-scramble' | 'landslide-whoop'
+  | 'points-pour-1' | 'points-pour-2' | 'points-pour-3'
   | 'pin-drop' | 'pin-truth' | 'pin-catch-1' | 'pin-catch-2' | 'pin-catch-3'
   | 'phone-open' | 'phone-press' | 'phone-up' | 'phone-award' | 'phone-out' | 'phone-refuse'
   | 'sketch-turn' | 'sketch-yours' | 'sketch-go' | 'sketch-miss' | 'sketch-close' | 'sketch-got'

@@ -74,6 +74,9 @@ export const RECIPES = {
   "pin-catch-1": [{"source": {"file": "/sounds/pin/pin-catch-1.flac"}, "level": 1, "sustain": 1000, "release": 10, "gain": 0.0563}],
   "pin-catch-2": [{"source": {"file": "/sounds/pin/pin-catch-2.flac"}, "level": 1, "sustain": 1000, "release": 10, "gain": 0.0567}],
   "pin-catch-3": [{"source": {"file": "/sounds/pin/pin-catch-3.flac"}, "level": 1, "sustain": 1000, "release": 10, "gain": 0.0441}],
+  "points-pour-1": [{"source": {"file": "/sounds/points/points-pour-1.flac"}, "level": 1, "sustain": 790, "release": 10, "gain": 0.0492}],
+  "points-pour-2": [{"source": {"file": "/sounds/points/points-pour-2.flac"}, "level": 1, "sustain": 790, "release": 10, "gain": 0.0344}],
+  "points-pour-3": [{"source": {"file": "/sounds/points/points-pour-3.flac"}, "level": 1, "sustain": 790, "release": 10, "gain": 0.0373}],
 } satisfies Partial<Record<Cue, Recipe>>
 /* /cue:recipes */
 
@@ -82,6 +85,7 @@ export type Tier = 'hero' | 'event' | 'signal' | 'foley' | 'air'
 export const STANDARD: Record<string, Tier | 'exempt'> = {
   'poker-puft': 'exempt', rumble: 'exempt',
   'pin-drop': 'exempt', 'pin-truth': 'exempt', 'pin-catch-1': 'exempt', 'pin-catch-2': 'exempt', 'pin-catch-3': 'exempt',
+  'points-pour-1': 'exempt', 'points-pour-2': 'exempt', 'points-pour-3': 'exempt',
   leader: 'hero', fanfare: 'hero',
   award: 'event', penalty: 'event', 'time-up': 'event', podium: 'event', rockfall: 'event', 'landslide-slide': 'event', 'phone-up': 'event',
   'sketch-over': 'event', 'sketch-all': 'event', 'sketch-timeup': 'event',

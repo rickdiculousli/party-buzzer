@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, landslideCues, nextTick, pinRevealCues, shuffleCues, tickCue, tickGain, VERDICT_NOTE_MS } from './board-cues.ts'
+import { arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, landslideCues, nextTick, pinRevealCues, pourCues, shuffleCues, tickCue, tickGain, VERDICT_NOTE_MS } from './board-cues.ts'
 import { RECIPES } from './cues.ts'
 import type { Recipe } from './synth.ts'
 import { pinRevealTimes } from '../shared/pin.ts'
@@ -78,6 +78,15 @@ test('duel voting sounds on votes and seating without firing on unchanged state'
   const seated = { ...next, seated: ['a', 'b'] as [string, string] }
   assert.deepEqual(duelCues(next, seated), [{ cue: 'climb' }, { cue: 'stamp', offsetMs: 520 }])
   assert.deepEqual(duelCues(seated, seated), [])
+})
+
+test('pourCues pours once per scorer inside one count, a different take each', () => {
+  assert.deepEqual(pourCues(0), [])
+  assert.deepEqual(pourCues(1, 160), [{ cue: 'points-pour-1', offsetMs: 160, rateScale: 1, gain: 1 }])
+  assert.deepEqual(pourCues(3).map((c) => [c.cue, c.offsetMs, c.gain]), [['points-pour-1', 0, 1], ['points-pour-2', 48, 1], ['points-pour-3', 96, 1]])
+  const crowd = pourCues(12)
+  assert.equal(new Set(crowd.map((c) => `${c.cue}@${c.rateScale}`)).size, 12)
+  assert.ok(crowd.at(-1)!.offsetMs! <= 251)
 })
 
 test('shuffleCues schedules a decelerating split-flap trickle scaled to row moves', () => {

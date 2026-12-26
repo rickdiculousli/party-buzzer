@@ -20,7 +20,7 @@ export const TRIM_MOST = 7
 export const TRIM: Record<string, number> = Object.fromEntries(
   Object.entries((JSON.parse(readFileSync(new URL('./qa/bench/rules.json', import.meta.url), 'utf8')) as { sounds: Record<string, { trim?: number }> }).sounds).flatMap(([cue, e]) => (e.trim ? [[cue, e.trim]] : [])),
 )
-export const BY_EAR: Record<string, number> = { 'pin-drop': 49.4, 'pin-truth': 56, 'pin-catch-1': 57, 'pin-catch-2': 57, 'pin-catch-3': 57 }
+export const BY_EAR: Record<string, number> = { 'pin-drop': 49.4, 'pin-truth': 56, 'pin-catch-1': 57, 'pin-catch-2': 57, 'pin-catch-3': 57, 'points-pour-1': 56.6, 'points-pour-2': 54.5, 'points-pour-3': 54.3 }
 export function targetOf(cue: string): number | null {
   if (BY_EAR[cue] !== undefined) return BY_EAR[cue]
   const tier = STANDARD[cue]

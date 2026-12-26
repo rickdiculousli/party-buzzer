@@ -16,8 +16,8 @@ import { atRate, judgeOverlap } from './bench/overlaps.ts'
 import { takeFile } from './bench/serve.ts'
 import { recipeIn } from './bench/takes.ts'
 import { MOMENTS } from './bench/moments.ts'
-import { BED_LEVELS, BY_EAR, renderStereo } from '../loudness.ts'
-import { shuffleCues } from '../../client/board-cues.ts'
+import { BED_LEVELS, BY_EAR, phonOf, renderStereo } from '../loudness.ts'
+import { pourCues, shuffleCues } from '../../client/board-cues.ts'
 import { RECIPES } from '../../client/cues.ts'
 import type { Cue } from '../../client/sound.ts'
 
@@ -694,6 +694,18 @@ const inGame = new Map<string, Stem[]>()
 test('a run of one sound in a game moment, however long, is about as loud as one of it', () => {
   for (const [name, stems] of inGame) for (const r of runsOf(momentRules, stems))
     assert.ok(r.overPhon <= momentRules.run.over.pass, `${name}: ${r.count} ${r.sound} together are ${r.phon} phon, ${r.overPhon} over one of them; turn them down with runGain`)
+})
+
+test('the points pours together sit where Rick set three of them, however many players score', () => {
+  for (const scorers of [3, 4, 6, 8, 12]) {
+    const mix = { left: new Float32Array(RATE * 2), right: new Float32Array(RATE * 2) }
+    for (const { cue, offsetMs, rateScale, gain } of pourCues(scorers)) {
+      const one = renderStereo(RECIPES[cue]), from = Math.round((offsetMs! / 1000) * RATE)
+      for (const side of ['left', 'right'] as const) for (let i = 0; i * rateScale! < one[side].length; i++) mix[side][from + i] += one[side][Math.floor(i * rateScale!)] * gain!
+    }
+    const phon = phonOf(mix)
+    assert.ok(Math.abs(phon - 61) <= 1, `${scorers} pours are ${phon} phon`)
+  }
 })
 
 test('in every game moment the loudest beat stays under twice as loud as the quietest', () => {

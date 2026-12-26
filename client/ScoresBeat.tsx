@@ -6,7 +6,7 @@ import { few } from '../shared/recap.ts'
 import { ordinal, rankClass } from './ui.ts'
 import { Burst, CountUp, reduced, useFlip } from './fx.tsx'
 import { play } from './sound.ts'
-import { joinRate, shuffleCues } from './board-cues.ts'
+import { pourCue } from './board-cues.ts'
 import { BEAT, countInto, countOrder, countSlot, leaveDelay, moveMark, reached, rowLight, signed, slideMs } from './scores-beat.ts'
 
 export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, still = false }: {
@@ -27,10 +27,7 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
   const list = useRef<HTMLOListElement>(null)
   const loud = useRef(sound)
   loud.current = sound
-  useFlip(list, (moves) => {
-    if (!loud.current) return
-    for (const hit of shuffleCues(moves)) play(hit.cue, hit)
-  })
+  useFlip(list, () => {})
   const { call } = scores
   const climbed = reached(step, 'climb')
   const called = step === 'call'
@@ -44,10 +41,11 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
     if (step !== 'count' || counted.current || !loud.current) return
     counted.current = true
     const stops: (() => void)[] = []
-    gainers.forEach((_, idx) => {
+    gainers.forEach((row, idx) => {
       const slot = countSlot(gainers.length, idx, into)
-      if (slot.delay < -40) return
-      stops.push(play('score-tick', { offsetMs: Math.max(0, slot.delay), rateScale: joinRate(Math.min(idx, 5)) }))
+      if (slot.delay < -40 || row.gain < 0) return
+      const pour = pourCue(idx, Math.max(0, slot.delay))
+      stops.push(play(pour.cue, pour))
     })
     return () => { for (const stop of stops) stop() }
   }, [step])

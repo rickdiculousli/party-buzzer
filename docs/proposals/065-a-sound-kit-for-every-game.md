@@ -16,7 +16,7 @@ The newer question formats borrow each other's sounds. `open` means buzzers open
 ## Proposal
 Two layers of sound:
 
-- **The show** keeps its approved sounds, and each means one thing in every game: buzz-in, right, wrong, time up, ticks, standings, podium. `award` plays only when a person's answer is judged right.
+- **The show** keeps its approved sounds, and each means one thing in every game: buzz-in, right, wrong, time up, ticks, standings, podium. `award` plays only when a person's answer is judged right. Points going up are one pour of beans per player who scored, on the sidebar, in the scores beat and on Sketch's wall.
 - **A kit** per game: one material in one place, with its own files in `client/public/sounds/<kit>/` and cue names that start with the kit's name.
 
 | Game | Kit | Beats that get a sound | Silent on purpose |
