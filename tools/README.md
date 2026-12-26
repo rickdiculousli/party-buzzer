@@ -508,6 +508,7 @@ is made of and climb it from take to take.
   npm run bench -- calibrate [dir] [--role impact] [--metric shape.cliff.db,anatomy.tailMs]   # reference sounds' metrics per role, beside today's thresholds
   npm run bench -- moment landslide-fall [--rows]       # sounds that play close together, judged as one (below)
   npm run bench -- moment some/moment.json              # the same for candidate audio files, or a playtest's report.json
+  npm run bench -- story [choice-won choice] [--rows]   # every ending of every question format, countdown to points, judged as a story (below)
   npm run bench -- scenes                               # what a take renders besides the cues, and the named moments
   npm run bench -- level 10                             # each cue in phon against its tier, and the gain that puts it there
   npm run bench:audition                                # the audition page, at /bench.html on the dev server
@@ -794,6 +795,35 @@ Limits: a queued buzz (`spaced`) is placed where it was asked for, not where the
 queue puts it. A bed's own reading is taken without ducking. Roughness of a noise
 is not read, so a grainy hiss can pass. The limits were set so that moments Rick
 approved pass and a mix he rejected fails; they are not a standard.
+
+**Stories.** `moment` judges a mix; `story` judges what the sounds tell, from
+the countdown to the points. `bench/stories.ts` holds every ending of every
+question format and of the scores, built from the game's own schedule functions
+with the time the answer shows and the time the picture is done. A question kind
+with no story fails the typecheck. Each is heard as a TV plays it, its lows cut.
+`npm test` allows no `fail`, and `tools/qa/story.test.ts` breaks good stories one
+fault at a time to prove each check fires. Limits are `storyRules` in
+`bench/rules.json`:
+
+- `home`: the answer sounds the C chord, with C itself heard.
+- `landed`: that chord starts as the answer shows, not beside it.
+- `early`: nothing sounds home before the answer.
+- `loudest`: the answer is the loudest thing until the round is over.
+- `points`: the pour can be heard, and starts after the answer.
+- `ending`: the last thing heard is still home.
+- `breath`: the pause between the countdown and the reveal is not dead air.
+- `quiet`: no gap inside the reveal is dead air.
+- `rushed`: the answer has a moment to itself before the next beat.
+- `same-note`: the steps move; no pitch repeats in a row.
+- `buried`: every sound is heard over the others at least once.
+- `peak`: the sum stays under full scale.
+
+A story lists what Rick heard and kept in `heard`, by check, with the reason; it
+turns that `fail` into a `warn`. `tuneless` drops the pitch checks from a story
+told in noise. `lands` names the cue that is home when another would be guessed.
+
+Limits: it cannot hear cheap, ugly or out of place. Playing the schedule is not
+playing the game: a cue the board never asks for is not missed.
 
 **The loudness model** (`tools/loudness-model.ts`, pure, imported by the
 bench and free for the game's gate) computes time-varying loudness after

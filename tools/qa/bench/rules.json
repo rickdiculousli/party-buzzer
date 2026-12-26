@@ -298,7 +298,8 @@
     "name-claim-4": {"role": "chime", "tier": "signal", "trim": -2.5},
     "name-claim-5": {"role": "chime", "tier": "signal", "trim": -2.5},
     "name-claim-6": {"role": "chime", "tier": "signal", "trim": -2.5},
-    "name-missed": {"role": "tap", "tier": "foley"},
+    "answer-home": {"role": "chime", "tier": "signal"},
+    "name-missed": {"role": "chime", "tier": "signal"},
     "name-full": {"role": "positive-sting", "tier": "event", "trim": -3},
     "duel-lights": {"role": "impact", "tier": "signal", "trim": -2.5},
     "duel-versus": {"role": "impact", "tier": "event", "trim": -3},
@@ -379,6 +380,22 @@
     "held": {"withinPhon": 10},
     "run": {"gapMs": 200, "over": {"pass": 3, "warn": 5}},
     "spread": {"pass": 8, "warn": 10}
+  },
+
+  "storyRules": {
+    "quietPhon": 45,
+    "home": {"windowMs": 600, "share": {"pass": 0.9, "warn": 0.8}, "rootDb": {"pass": -6, "warn": -10}},
+    "landed": {"offMs": {"pass": 120, "warn": 200}},
+    "early": {"share": 0.8, "rootDb": -3},
+    "loudest": {"underPhon": {"pass": 0, "warn": -2}},
+    "points": {"underPhon": {"pass": 8, "warn": 5}, "afterMs": 100},
+    "ending": {"share": {"pass": 0.75, "warn": 0.65}, "rootDb": {"pass": -6, "warn": -10}},
+    "breathMs": {"pass": 1500, "warn": 1800},
+    "quietMs": {"pass": 700, "warn": 1000},
+    "rushedMs": {"pass": 300, "warn": 250},
+    "sameNote": {"pass": 2, "warn": 3},
+    "buriedDb": 0,
+    "peakDb": {"pass": -2, "warn": 0}
   },
 
   "overlaps": [

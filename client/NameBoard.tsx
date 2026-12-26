@@ -1,6 +1,6 @@
 import './name.css'
 import { useEffect, useRef } from 'preact/hooks'
-import { gridCols, NAME_MS } from '../shared/name.ts'
+import { gridCols, missDelay } from '../shared/name.ts'
 import type { NameWall } from '../shared/wall.ts'
 import { nameClaimCue, nameRevealCues } from './board-cues.ts'
 import { useFlip } from './fx.tsx'
@@ -84,7 +84,7 @@ export function NameBoard({ wall, now, still, sound, colorOf }: {
             const missIdx = i - wall.claims.length
             const miss = missed[missIdx]
             if (miss !== undefined) {
-              const delay = Math.min(NAME_MS.revealCap, missIdx * NAME_MS.revealStep)
+              const delay = missDelay(missIdx, missed.length)
               return (
                 <li
                   key={`m:${miss}`}

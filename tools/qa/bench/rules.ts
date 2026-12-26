@@ -5,6 +5,7 @@ import { heard, lookup, type Metrics, similarity } from './analysis.ts'
 import { type Pcm, noteOf, percentile, pitchClass, round } from './dsp.ts'
 import type { Overlap, OverlapRules } from './overlaps.ts'
 import type { MomentRules } from './moment.ts'
+import type { StoryRules } from './story.ts'
 
 export type Range = [number | null, number | null]
 export type Status = 'pass' | 'warn' | 'fail' | 'skip'
@@ -71,6 +72,7 @@ export type Rules = {
   families: Family[]
   overlapRules?: OverlapRules
   momentRules?: MomentRules
+  storyRules?: StoryRules
   overlaps?: Overlap[]
 }
 

@@ -13,7 +13,7 @@ export type Cue = 'stamp' | 'leader' | 'type' | 'award' | 'penalty'
   | 'choice-out-1' | 'choice-out-2' | 'choice-out-3' | 'choice-out-4' | 'choice-out-5' | 'choice-lit' | 'choice-won' | 'choice-none'
   | 'closest-guess' | 'closest-truth' | 'closest-won' | 'closest-none'
   | 'order-turn' | 'order-place-1' | 'order-place-2' | 'order-place-3' | 'order-place-4' | 'order-row' | 'order-near' | 'order-lost' | 'order-none'
-  | 'link-card-3' | 'link-card-4' | 'link-card-5' | 'link-lands' | 'link-bare' | 'link-none'
+  | 'link-card-3' | 'link-card-4' | 'link-card-5' | 'link-lands' | 'link-bare' | 'link-none' | 'answer-home'
   | 'name-claim-1' | 'name-claim-2' | 'name-claim-3' | 'name-claim-4' | 'name-claim-5' | 'name-claim-6' | 'name-missed' | 'name-full'
   | 'duel-lights' | 'duel-versus'
   | 'ink-warm' | 'ink-key' | 'ink-stop' | 'ink-channel' | 'ink-brownout' | 'ink-win'
@@ -232,6 +232,7 @@ export const TUNE = {
   '--type-chunk': 120,
   '--verdict-hold': 500,
   '--penalty-dwell': 2200,
+  '--dead-answer-at': 800,
 } as const
 
 export type Tunable = keyof typeof TUNE

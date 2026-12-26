@@ -4,8 +4,8 @@ import { Fragment, type RefObject } from 'preact'
 import { useFinale, useOpen, useRoomClock, useScores, useSocket, type SocketFixture } from './useSocket.ts'
 import { colorForPlayer, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
-import { bedIntensity, markGap, onGesture, play, playSpaced, prefetchAudio, prime, setMix, startBed, stopBed, timeStopCue } from './sound.ts'
-import { JOIN_GAP_MS, arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinGain, joinRate, KIT_CUES, orderRevealCues, pinRevealCues, POUR_CUES, pourCues, SCORES_CUES, type FinaleSeen } from './board-cues.ts'
+import { bedIntensity, markGap, onGesture, play, playSpaced, prefetchAudio, prime, setMix, startBed, stopBed, timeStopCue, tune } from './sound.ts'
+import { AWARD_POURS_MS, JOIN_GAP_MS, arrivals, choiceRevealCues, closestRevealCues, deadAnswerCues, duelCues, finaleCue, joinGain, joinRate, KIT_CUES, orderRevealCues, pinRevealCues, POUR_CUES, pourCues, SCORES_CUES, type FinaleSeen } from './board-cues.ts'
 import { rigOf, Stage, useShake } from './Stage.tsx'
 import { Bill, Call } from './Act.tsx'
 import { Votes } from './Votes.tsx'
@@ -865,7 +865,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const scoresUp = useRef(false)
   useFlip(standingsList, (_, gains) => {
     if (!heard.current || scoresUp.current) return
-    for (const hit of pourCues(gains, awarding.current ? 160 : 0)) play(hit.cue, hit)
+    for (const hit of pourCues(gains, awarding.current ? AWARD_POURS_MS : 0)) play(hit.cue, hit)
   })
 
   const seen = useRef(0)
@@ -1018,6 +1018,11 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const dead = wall && !wall.hero && !wall.choices && wall.call?.tone === 'none' && !wall.call.names.length ? wall.call : null
   const stampedAlone = useRef<string | null>(null)
   if (state && dead && !dead.headline) stampedAlone.current = state.round.questionId
+  const late = !!dead?.headline && stampedAlone.current !== asked!.questionId
+  const deadAnswer = dead?.headline ? asked!.questionId : ''
+  const deadAtLoad = useRef<string | null>(null)
+  if (state && deadAtLoad.current === null) deadAtLoad.current = deadAnswer
+  useRevealCues(deadAnswer === deadAtLoad.current ? '' : deadAnswer, soundsReveal, () => ({ lag: 0, cues: deadAnswerCues(late ? tune('--dead-answer-at') : 0) }))
   const beatWasUp = useRef(false)
   const fromBeat = beatWasUp.current
   beatWasUp.current = !!wall?.scores && scoresStep !== 'over'
@@ -1069,7 +1074,6 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     left: { color: colorOf(w.beams.left.id), cut: w.beams.left.cut },
     right: { color: colorOf(w.beams.right.id), cut: w.beams.right.cut },
   }
-  const late = !!dead?.headline && stampedAlone.current !== round.questionId
   const pairAside = !!dead?.headline && w.faceoff
   const revealAt = w.choices && w.call ? sooner(choiceTimes(w.choices.options.length - 1, w.call.names.length), behind.current.ms) : null
   const qrBig = state.players.length === 0 || state.arrival?.kind === 'lobby'

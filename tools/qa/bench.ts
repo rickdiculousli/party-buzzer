@@ -7,6 +7,8 @@ import { type Pcm, db10, mid, noteOf, percentile } from './bench/dsp.ts'
 import { cut, open, ROOT } from './bench/engine.ts'
 import { judgeMoment, readMoment, type Stem } from './bench/moment.ts'
 import { type MomentScript, MOMENTS } from './bench/moments.ts'
+import { judgeStory, readStory, type Story } from './bench/story.ts'
+import { STORIES } from './bench/stories.ts'
 import { picture } from './bench/picture.ts'
 import { png } from './bench/png.ts'
 import { type Entry, type Verdict, bandPlayed, entryFor, judge, judged, lineOf, loadRules, metricsOf, playedOf, rulesOf } from './bench/rules.ts'
@@ -339,6 +341,17 @@ try {
         console.log(`  ${join(out, `${name}.wav`)}`)
       }
     })
+  } else if (command === 'story') {
+    const rules = loadRules().storyRules!
+    const all = Object.entries(STORIES).flatMap(([kind, ends]) => Object.entries(ends).map(([end, story]): [string, Story] => [`${kind}-${end}`, story]))
+    const wanted = rest.length ? all.filter(([name]) => rest.some((w) => name === w || name.startsWith(`${w}-`))) : all
+    if (!wanted.length) throw new Error(`no story ${rest.join(', ')}; stories: ${all.map(([name]) => name).join(', ')}`)
+    for (const [name, story] of wanted) {
+      const told = readStory(rules, story), results = judgeStory(rules, story, told), bad = results.filter((r) => r.status !== 'pass')
+      console.log(`${bad.some((r) => r.status === 'fail') ? 'FAIL' : bad.length ? 'WARN' : 'PASS'} ${name}: ${story.about}; answer at ${story.answerAt} ms, done at ${story.doneAt}`)
+      for (const r of has('rows') ? results : bad) console.log(`    ${r.status.toUpperCase().padEnd(4)} ${r.text}`)
+      if (has('rows')) console.log(`    phon every 100 ms from ${told.levels[0]!.atMs} ms: ${told.levels.map((l) => l.phon).join(' ')}`)
+    }
   } else if (command === 'scenes') {
     const program = loadProgram()
     for (const b of program.beds) console.log(`bed ${b.bed}: ${b.bars} bars at intensity ${b.intensities.join(', ')}`)

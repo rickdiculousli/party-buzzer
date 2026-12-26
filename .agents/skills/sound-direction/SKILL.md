@@ -107,10 +107,13 @@ with no sound yet) and the cues that fire. Then measure the sum:
 ```sh
 npm run bench -- moment <name> --rows               # worst-case mix from the game's cue schedule
 npm run bench -- moment <file.json> --rows          # candidate audio files at scheduled start times
+npm run bench -- story <name> --rows                # countdown to points: home on time, dead air, loudest, points heard
 npm run bench -- scenes                             # registered moment names
 npm run bench -- look .qa/sound/moment/<name>.wav   # visual plot; ignore the single-cue score
 ```
 
+- A question format's endings live in `tools/qa/bench/stories.ts`. Add one for
+  each ending the format has. Only Rick's ear adds a `heard` exemption.
 - For a scheduled moment that is not registered yet, add it in
   `tools/qa/bench/moments.ts` by calling the schedule function directly so it
   stays in sync with timing changes.

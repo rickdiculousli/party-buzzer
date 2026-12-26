@@ -2,7 +2,7 @@ import { choiceTimes } from '../shared/choice.ts'
 import { CLOSEST_REVEAL, closestTimes } from '../shared/closest.ts'
 import { LANDSLIDE, LANDSLIDE_MS } from '../shared/landslide.ts'
 import { ORDER_MS, orderRevealTimes } from '../shared/order.ts'
-import { NAME_MS } from '../shared/name.ts'
+import { NAME_FEW, NAME_MS } from '../shared/name.ts'
 import { linkTimes } from '../shared/link.ts'
 import { pinCatchAt, pinRevealTimes } from '../shared/pin.ts'
 import { countSlotMs, SCORES_SCHEDULE, type LandslideWall, type ScoresWall } from '../shared/wall.ts'
@@ -28,6 +28,7 @@ export function arrivals(known: ReadonlySet<string> | null, ids: readonly string
 }
 
 export const VERDICT_NOTE_MS = 260
+export const AWARD_POURS_MS = 400
 
 export const TICKS_FROM = 10
 
@@ -158,8 +159,12 @@ export function nameClaimCue(by: readonly string[]): Cue {
 }
 
 export function nameRevealCues(missedCount: number, cleared: boolean): ScheduledCue[] {
-  return missedCount > 0 ? [{ cue: 'name-missed' }] : cleared ? [{ cue: 'name-full' }] : []
+  if (missedCount > NAME_FEW) return [{ cue: 'name-missed' }]
+  if (missedCount > 0) return [{ cue: 'answer-home', offsetMs: NAME_MS.fewAt }]
+  return cleared ? [{ cue: 'name-full' }] : []
 }
+
+export const deadAnswerCues = (lateMs: number): ScheduledCue[] => [{ cue: 'answer-home', offsetMs: lateMs }]
 
 const DART_GAINS = [1, 0.8, 0.9, 0.75, 1, 0.85]
 const CATCHES = ['pin-catch-1', 'pin-catch-2', 'pin-catch-3'] as const
@@ -175,9 +180,9 @@ export function pinRevealCues(distances: readonly number[]): ScheduledCue[] {
   let lastMs = -Infinity
   caught.forEach((ms, i) => {
     lastMs = Math.max(ms, lastMs + 150)
-    cues.push({ cue: CATCHES[Math.min(i, CATCHES.length - 1)]!, offsetMs: lastMs })
+    cues.push({ cue: CATCHES[Math.min(Math.max(0, CATCHES.length - caught.length) + i, CATCHES.length - 1)]!, offsetMs: lastMs })
   })
-  if (distances.length === 0) cues.push({ cue: 'time-up', offsetMs: t.lightAt })
+  if (distances.length === 0) cues.push({ cue: 'answer-home', offsetMs: t.truthAt }, { cue: 'choice-none', offsetMs: t.lightAt })
   return cues
 }
 
@@ -229,7 +234,7 @@ export function scoresCues({ lead, rows, call }: Pick<ScoresWall, 'lead' | 'rows
 export const KIT_CUES: Cue[] = [
   ...CHOICE_OUTS, 'choice-lit', 'choice-won', 'choice-none', 'closest-guess', 'closest-truth', 'closest-won', 'closest-none',
   'order-turn', ...ORDER_PLACES, 'order-row', 'order-near', 'order-lost', 'order-none',
-  'link-card-3', 'link-card-4', 'link-card-5', 'link-lands', 'link-bare', 'link-none', ...NAME_VOICES, 'name-missed', 'name-full',
+  'link-card-3', 'link-card-4', 'link-card-5', 'link-lands', 'link-bare', 'link-none', 'answer-home', ...NAME_VOICES, 'name-missed', 'name-full',
   'duel-lights', 'duel-versus', 'ink-warm', 'ink-key', 'ink-stop', 'ink-channel', 'ink-brownout', 'ink-win', 'poker-final',
   'pin-drop', 'pin-truth', ...CATCHES,
 ]

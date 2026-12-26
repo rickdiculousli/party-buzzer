@@ -114,7 +114,7 @@ def tile_row():
 def tile_near():
     """Nobody had the whole row: home, quietly, and the bars stop one short of the top."""
     bars = [(0.24 + 0.1 * i, 0.5, note("marimba", m - 12, 1.0, 0.35)) for i, m in enumerate(ROW[:3])]
-    return tape(mix(1.6, (0, 0.8, play("bass", 36, 1.3, "f", 3, off=0.6)), (0, 0.6, keys((48, 55, 60, 64), 1.5, 3, 0.008)), *bars))
+    return tape(mix(1.6, (0, 1, home(1.5)), *bars))
 
 
 def tile_lost():
@@ -153,6 +153,11 @@ def link_lands(got=True):
     return tape(mix(2.3 if got else 1.4, (0, 0.6, latch), (0.01, 1, held), *climb))
 
 
+# A question nobody got, or a wall with a few answers left: the answer shows on its own.
+def answer_home():
+    return tape(home(1.7))
+
+
 # Not said yet: a wall of tiles. Every player has a note of their own, so the race is heard.
 VOICES = (72, 79, 84, 76, 81, 74)
 
@@ -163,7 +168,7 @@ def claim(i):
 
 
 def missed():
-    """The unclaimed tiles turn over down the wall as one riffle, 0.75 s, and the last one stops it."""
+    """The unclaimed tiles turn over down the wall as one riffle, 0.75 s, and the last one lands it home."""
     rng = np.random.default_rng(4)
     parts, at = [], 0.0
     clicks = [band(recording(f"wood_click{s}.wav", 0, 0.1), 220, 3500) for s in ("2_mp", "3", "_mp")]
@@ -172,8 +177,8 @@ def missed():
         parts.append((at, (0.75 - 0.45 * k) * rng.uniform(0.7, 1), clicks[len(parts) % 3], rng.uniform(-0.3, 0.3)))
         at += rng.uniform(0.042, 0.062)
     paper = shape(band(recording(FLIP, 0.545, 0.7, -5), 200, 2500), (0, 0.6), (0.3, 1), (0.7, 0))
-    stop = mix(0.8, (0, 0.8, tile_knock(-6)), (0, 0.8, play("bass", 36, 0.75, "f", 2, off=0.35)))
-    return ring(room(mix(1.4, *parts, (0, 0.25, paper), (0.78, 0.9, stop)), 0.9, 0.13, 3000, 0.2), 0.25)
+    riffle = room(mix(1.4, *parts, (0, 0.25, paper), (0.78, 0.7, tile_knock(-6))), 0.9, 0.13, 3000, 0.2)
+    return tape(mix(2.6, (0, 0.55, riffle), (0.78, 1, home(1.8))))
 
 
 def wall_full():
@@ -391,6 +396,7 @@ SOUNDS = {
     "link-bare": functools.partial(link_lands, False),
     "link-none": link_none,
     **{f"name-claim-{i + 1}": functools.partial(claim, i) for i in range(6)},
+    "answer-home": answer_home,
     "name-missed": missed,
     "name-full": wall_full,
     "pin-drop": dart,
