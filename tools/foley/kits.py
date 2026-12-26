@@ -150,6 +150,44 @@ def riffle(book, take):
     return shape(x / np.abs(x).max(), (0, 0), (0.012, 1), (0.2, 0.9), (0.45, 0.5), (0.6, 0.22), (0.66, 0))
 
 
+# Points, as things added to a pile: dozens of single hits fall thick at first and thin out as the count settles.
+CHIPS = [f"chips-{kind}.ogg" for kind in ("collide-1", "collide-2", "collide-3", "collide-4", "stack-2", "stack-4", "stack-5", "stack-6")]
+PILES = {
+    # hits, semitones each is slowed by, top (Hz), hits in the pour, seconds a hit lasts, the thud under each: (Hz, decay s, gain)
+    "chips": (CHIPS, -17, 1500, 20, 0.05, (230, 0.014, 0.8)),
+    "balls": (["claves_mp.wav", "claves_mf_2.wav", "claves_mf_3.wav", "claves_pp1"], -21, 1100, 32, 0.03, (330, 0.012, 0.7)),
+    "dice": (["dice-throw-1.ogg", "dice-throw-2.ogg", "dice-throw-3.ogg", "chip-lay-3.ogg"], -4, 1000, 11, 0.07, (225, 0.018, 0.8)),
+    "beans": (["maraca1.wav", "maraca2.wav", "maraca3.wav", "maraca4.wav"], -17, 900, 46, 0.03, (190, 0.009, 0.6)),
+}
+
+
+def struck(name, semis, sec):
+    """The recording from its loudest strike on, slowed like tape."""
+    x = recording(name, 0, None, semis)
+    level = np.abs(x).max(0)
+    at = max(0, int(np.argmax(level > 0.5 * level.max())) - n(0.002))
+    x = x[:, at:at + n(sec)]
+    x = np.pad(x, ((0, 0), (0, max(0, n(sec) - x.shape[1]))))
+    return shape(x, (0, 0), (0.002, 1), (sec * 0.4, 0.7), (sec, 0))
+
+
+def pour(pile, take):
+    names, semis, top, count, sec, (hz, decay, weight) = PILES[pile]
+    chance = np.random.default_rng(100 + take)
+    parts = []
+    t = np.arange(n(0.09)) / SR
+    for k in range(count):
+        at = 0.6 * (1 - (1 - (k + chance.uniform(0.1, 0.8)) / count) ** 0.5)
+        size = chance.uniform(0.35, 1) * (1 - 0.4 * at / 0.6)
+        pitch = hz * 2 ** chance.uniform(-0.45, 0.45)
+        thud = np.sin(2 * np.pi * pitch * (t + 0.004 * np.exp(-t / 0.006))) * np.exp(-t / decay) * np.minimum(1, t / 0.0015)
+        knock = struck(names[chance.integers(len(names))], semis + chance.uniform(-3, 3), sec)
+        for _ in range(3):
+            knock = band(knock, 150, top)
+        parts.append((at, size, mix(0.09, (0, 1, knock / np.abs(knock).max()), (0, weight, np.stack([thud, thud]))), chance.uniform(-0.3, 0.3)))
+    return ring(room(mix(0.75, *parts), 0.4, 0.08, 1500, 0.05), 0.1)
+
+
 # Duel: two spotlights thrown on two people with one switch, and one low hit between them.
 def drum(length):
     """A timpani, kept under the piano that gives the hit its pitch."""
@@ -228,6 +266,7 @@ SOUNDS = {
     "pin-truth": brass_dart,
     **{f"pin-catch-{i + 1}": functools.partial(catch, i) for i in range(3)},
     **{f"riffle-{book}-{i + 1}": functools.partial(riffle, book, i) for book in BOOKS for i in range(3)},
+    **{f"pour-{pile}-{i + 1}": functools.partial(pour, pile, i) for pile in PILES for i in range(3)},
     "duel-lights": spotlights,
     "duel-versus": versus,
     "ink-warm": ink_warm,
