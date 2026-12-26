@@ -204,6 +204,18 @@
   100% { opacity: 1; transform: perspective(360px) rotateX(0deg) scale(1); }
 }
 
+.name-board__none {
+  justify-self: center;
+  align-self: center;
+  text-align: center;
+  font-family: var(--display);
+  font-size: clamp(1.85rem, 3.4vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
 .name-board__foot {
   display: flex;
   flex-wrap: wrap;

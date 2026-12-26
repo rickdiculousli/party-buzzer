@@ -17,7 +17,7 @@ import { listSetlists, readSetlist, writeSetlist } from './setlists.ts'
 import { clueBlockReason, refuses } from '../shared/legality.ts'
 import { arrivalBlocksPlay, arrivalPresentation, endLobby, introductionLine, practiceAllowed } from '../shared/arrival.ts'
 import { READY_FALLBACK_MS, READY_SHOWN_MS, beginFor, everyoneReady } from './night.ts'
-import { COLLECT_MS, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type QuizReactKind } from '../shared/protocol.ts'
+import { isPenalty, COLLECT_MS, QUIZ_REACT_LABEL, REACT_COOLDOWN_MS, type QuizReactKind } from '../shared/protocol.ts'
 import { makeTracer, type Tracer } from './trace.ts'
 import { gameSnapshot, restoreGame, type GameSnapshot } from './snapshot.ts'
 import { mergeKey, undoLabel, type ReaderSnapshot, type UndoEntry, type UndoStep } from './undo.ts'
@@ -588,6 +588,7 @@ export class Hub {
       this.reader?.closeChoice()
     } else if (name === 'revealAnswer' && typeof data === 'string') {
       round.answer = data
+      if (!round.award || isPenalty(round.award)) round.settledAt ??= Date.now()
     } else if (name === 'judgeWindow') {
       const d = data as { until?: number; checking?: boolean; final?: boolean } | undefined
       if (d) {

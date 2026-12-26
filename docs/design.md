@@ -3633,7 +3633,7 @@ shrink for wide letters), so any name fits at any housing height.
 | open | Lit tally, `--hot` ink, a breathing halo | Tally wash; chevrons on the plate when no reason is printed |
 | placed, pressed | Latched down, tungsten ink | A tungsten ring fills over the collection second (`COLLECT_MS`) |
 | first | Brass, dark ink, turning rays | Brass wash |
-| barred | Dark oxblood, hatched housing | The label shakes once on arrival. Only for being out of the question: Out, Frozen, sitting out a duel, a wrong pick or guess |
+| barred | Dark oxblood, hatched housing | The label shakes once on arrival. Only for being out of the question: Out, Frozen, sitting out a duel, or a wrong answer in a test (`WON_BY`); in a contest nobody is wrong, so a guess that did not win rests in waiting |
 | verdict | A display, not a key: a flat, recessed dark disc with no lift, gloss or halo, the name in brass or tally and the reason under it inside the disc, so the line stands with the name; the plate is left blank | A faint wash in the verdict's tone, so right and wrong differ by light as well as hue |
 | lost (`data-lost`) | Unlit, tungsten ink, a turning broken arc (never the solid count ring) | Dashed tungsten housing, no wash |
 | primary | Lit tungsten | The lobby's Test buzzer and the join control: tungsten is the primary action, red stays for the real open. A confirmed test pulses brass without rays, which stay for You're up |

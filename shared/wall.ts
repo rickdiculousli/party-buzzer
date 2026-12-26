@@ -1234,14 +1234,14 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   }
   if (m === 'closest:reveal') {
     const truth = f.truth === undefined ? '' : withUnit(f.truth, f.unit, f.plain)
-    if (f.answer === undefined) return { label: 'No guess', sub: `It was ${truth}`, mood: 'barred', talk: false }
+    if (f.answer === undefined) return { label: 'No guess', sub: `It was ${truth}`, mood: 'waiting', talk: false }
     const off = closestOff(f.answer, f.truth ?? f.answer)
     if (f.paid) {
       const sub = `+${f.paid} · ${off === 0 ? 'spot on' : `${formatNumber(off, f.plain)} off`}`
       if (off === f.nearest) return { label: off === 0 ? 'Exact' : 'Nearest', sub, mood: 'first', talk: false }
       return { label: 'Second', sub, mood: 'placed', talk: false }
     }
-    return { label: `${formatNumber(off, f.plain)} off`, sub: `It was ${truth}`, mood: 'barred', talk: false }
+    return { label: `${formatNumber(off, f.plain)} off`, sub: `It was ${truth}`, mood: 'waiting', talk: false }
   }
   if (m === 'landslide:listening') {
     return { label: 'Listen', sub: 'Left is true, right is false', mood: 'waiting', talk: false }
@@ -1276,7 +1276,7 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
   if (m === 'name:reveal') {
     const count = f.named ?? 0
     if (count > 0) return { label: `${count} named`, sub: f.paid ? signed(f.paid) : 'Watch the board', mood: 'first', talk: false }
-    return { label: '0 named', sub: 'Watch the board', mood: 'barred', talk: false }
+    return { label: '0 named', sub: 'Watch the board', mood: 'waiting', talk: false }
   }
   if (m === 'link:listening') {
     return { label: 'Listen', sub: 'Cards turning next', mood: 'waiting', talk: false }
@@ -1305,14 +1305,14 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
       : { label: 'Pin', sub: '', mood: 'waiting', talk: false }
   }
   if (m === 'pin:reveal') {
-    if (f.answer === undefined) return { label: 'No pin', sub: f.pinLabel ?? '', mood: 'barred', talk: false }
+    if (f.answer === undefined) return { label: 'No pin', sub: f.pinLabel ?? '', mood: 'waiting', talk: false }
     const km = f.pinKm ?? 0
     if (f.paid) {
       const sub = `+${f.paid} · ${formatKm(km)}`
       if (f.nearest !== undefined && km === f.nearest) return { label: 'Nearest', sub, mood: 'first', talk: false }
       return { label: 'Inside', sub, mood: 'placed', talk: false }
     }
-    return { label: formatKm(km), sub: f.pinLabel ?? '', mood: 'barred', talk: false }
+    return { label: formatKm(km), sub: f.pinLabel ?? '', mood: 'waiting', talk: false }
   }
   if ((m === 'verdict:award' || m === 'idle:ready') && f.won && f.awardPoints !== undefined) {
     return { label: 'Right', sub: `+${f.awardPoints}${f.duel ? ' · you win the duel' : ''}`, mood: 'first', talk: false }

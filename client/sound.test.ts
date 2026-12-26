@@ -265,5 +265,9 @@ test('a cue whose file is still loading waits for it, and joins late only when i
   assert.equal(await loads('/on-time', 0.3, 1000), 1)
   assert.equal(await loads('/too-late', 0.3, 0), 0, 'a tap 300 ms late is worse than none')
   assert.equal(await loads('/joined', 0.3, 0, 0), 1, 'a reveal joins its home chord partway')
+  const oscillators = ac.nodes.length
+  playRecipe([{ source: { file: '/slow' }, level: 1, sustain: 2000, release: 10 }, { source: 'sine', freq: 100, level: 1, sustain: 50 }])
+  assert.ok(ac.nodes.slice(oscillators).some((n) => n.started), 'a buzz sounds at once without the part still loading')
+  arrive()
   globalThis.fetch = real
 })

@@ -1019,14 +1019,16 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const stampedAlone = useRef<string | null>(null)
   if (state && dead && !dead.headline) stampedAlone.current = state.round.questionId
   const late = !!dead?.headline && stampedAlone.current !== asked!.questionId
+  const deadIn = Math.max(0, tune('--dead-answer-at') - behind.current.ms)
   const deadAnswer = dead?.headline ? asked!.questionId : ''
   const deadAtLoad = useRef<string | null>(null)
   if (state && deadAtLoad.current === null) {
     const landed = wall && !retired ? wallOf(state, { open, settled: true, retired: true, revealing: holding, closed, reboundHeld, scoresStep }) : wall
-    deadAtLoad.current = landed?.call?.tone === 'none' && landed.call.headline ? asked!.questionId : ''
+    const showsBy = (isPenalty(asked!.award) ? tune('--penalty-dwell') : 0) + tune('--dead-answer-at')
+    deadAtLoad.current = landed?.call?.tone === 'none' && landed.call.headline && clock() - (asked!.settledAt ?? 0) > showsBy ? asked!.questionId : ''
   }
   if (state && !state.round.answer && !state.round.award) deadAtLoad.current = ''
-  useRevealCues(deadAnswer === deadAtLoad.current ? '' : deadAnswer, soundsReveal, () => ({ cues: deadAnswerCues(late && !reduced() ? tune('--dead-answer-at') : 0) }))
+  useRevealCues(deadAnswer === deadAtLoad.current ? '' : deadAnswer, soundsReveal, () => ({ cues: deadAnswerCues(late && !reduced() ? deadIn : 0) }))
   const beatWasUp = useRef(false)
   const fromBeat = beatWasUp.current
   beatWasUp.current = !!wall?.scores && scoresStep !== 'over'
@@ -1090,10 +1092,10 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
       <section
         ref={wallEl}
         class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') || w.moment.startsWith('order:') || w.moment.startsWith('pin:') ? `board__wall is-choice${revealAt || ((w.moment === 'order:reveal' || w.moment === 'pin:reveal') && holding !== 'dark') ? ' is-called' : ''}` : dead ? `board__wall is-dead${late ? ' has-late-answer' : ''}` : 'board__wall'}
-        style={revealAt ? { '--headline-at': `${revealAt.headlineAt}ms`, '--travel-dur': `${CHOICE_REVEAL.travelMs}ms` } : undefined}
+        style={revealAt ? { '--headline-at': `${revealAt.headlineAt}ms`, '--travel-dur': `${CHOICE_REVEAL.travelMs}ms` } : late ? { '--dead-answer-at': `${deadIn}ms` } : undefined}
       >
         {w.landslide && <LandslideBoard key={round.questionId} wall={w.landslide} now={clock} still={!!preview} sound={live && !paused} colorOf={colorOf} />}
-        {w.named && <NameBoard key={round.questionId} wall={w.named} now={clock} still={!!preview} sound={live && !paused} colorOf={colorOf} />}
+        {w.named && <NameBoard key={round.questionId} wall={w.named} now={clock} still={!!preview} sound={live && !paused} late={behind.current.ms} colorOf={colorOf} />}
         {w.link && <LinkBoard key={round.questionId} wall={w.link} now={clock} still={!!preview} sound={live && !paused} paused={paused} late={behind.current.ms} colorOf={colorOf} />}
         {w.countdown && (
           <Countdown

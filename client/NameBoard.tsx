@@ -1,6 +1,6 @@
 import './name.css'
 import { useEffect, useRef } from 'preact/hooks'
-import { gridCols, missDelay, nameWinAt } from '../shared/name.ts'
+import { gridCols, missDelay, NAME_MS, nameWinAt } from '../shared/name.ts'
 import type { NameWall } from '../shared/wall.ts'
 import { nameClaimCue, nameRevealCues } from './board-cues.ts'
 import { useFlip } from './fx.tsx'
@@ -8,11 +8,12 @@ import { useRevealCues } from './useReveal.ts'
 import { play } from './sound.ts'
 import { useSecondsLeft } from './useSocket.ts'
 
-export function NameBoard({ wall, now, still, sound, colorOf }: {
+export function NameBoard({ wall, now, still, sound, late = 0, colorOf }: {
   wall: NameWall
   now: () => number
   still: boolean
   sound: boolean
+  late?: number
   colorOf: (id: string) => string
 }) {
   const footRef = useRef<HTMLOListElement>(null)
@@ -28,14 +29,8 @@ export function NameBoard({ wall, now, still, sound, colorOf }: {
     play(nameClaimCue(wall.claims.map((c) => c.by)))
   }, [wall.claims.length, sound, still])
 
-  const lagOf = () => (wall.settledAt === undefined ? 0 : Math.max(0, now() - wall.settledAt))
-  const joinedAt = useRef<number>()
-  if (wall.revealed) joinedAt.current ??= lagOf()
-  else joinedAt.current = undefined
-  const late = joinedAt.current ?? 0
-
   useRevealCues(wall.revealed ? `${wall.settledAt ?? 0}` : '', sound && !still, () => ({
-    lag: lagOf(),
+    lag: wall.settledAt === undefined ? late : Math.max(0, now() - wall.settledAt),
     cues: nameRevealCues(wall.claims.length, wall.total - wall.claims.length),
   }))
 
@@ -101,22 +96,26 @@ export function NameBoard({ wall, now, still, sound, colorOf }: {
           <p key={left} class="name-board__count fx-pop" data-left={left} data-overlap aria-hidden="true">{left}</p>
         )}
       </div>
-      <ol ref={footRef} class="name-board__foot" data-review-id="board:name-foot">
-        {wall.counts.map((c) => {
-          const winner = wall.revealed && topCount > 0 && c.count === topCount
-          return (
-            <li
-              key={c.id}
-              data-key={c.id}
-              class={winner ? (still ? 'name-foot__item is-winner' : 'name-foot__item is-winner is-live') : c.count === 0 ? 'name-foot__item is-zero' : 'name-foot__item'}
-              style={{ '--id': colorOf(c.id), '--win-at': `${winAt}ms` }}
-            >
-              <span class="name-foot__name">{c.name}</span>
-              <span key={c.count} class={still || c.count === 0 ? 'name-foot__count' : 'name-foot__count fx-pop'}>{c.count}</span>
-            </li>
-          )
-        })}
-      </ol>
+      {wall.revealed && !wall.claims.length ? (
+        <strong class={still ? 'name-board__none' : 'name-board__none fx-rubber-stamp'} style={{ animationDelay: `${winAt + NAME_MS.nobodyAfter}ms`, animationFillMode: 'backwards' }}>No names</strong>
+      ) : (
+        <ol ref={footRef} class="name-board__foot" data-review-id="board:name-foot">
+          {wall.counts.map((c) => {
+            const winner = wall.revealed && topCount > 0 && c.count === topCount
+            return (
+              <li
+                key={c.id}
+                data-key={c.id}
+                class={winner ? (still ? 'name-foot__item is-winner' : 'name-foot__item is-winner is-live') : c.count === 0 ? 'name-foot__item is-zero' : 'name-foot__item'}
+                style={{ '--id': colorOf(c.id), '--win-at': `${winAt}ms` }}
+              >
+                <span class="name-foot__name">{c.name}</span>
+                <span key={c.count} class={still || c.count === 0 ? 'name-foot__count' : 'name-foot__count fx-pop'}>{c.count}</span>
+              </li>
+            )
+          })}
+        </ol>
+      )}
     </div>
   )
 }

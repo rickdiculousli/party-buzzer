@@ -488,8 +488,9 @@ the board, and judges it by the stories' rules (below). It needs a build.
   npm run qa:listen                          # every run, three at a time
   npm run qa:listen -- pin order-won --rows  # some of them, with every check
 
-Runs cover each question format won and lost, a pause in the middle of a reveal
-and a reload in the middle of one. A sound cut off by a pause or a reload picks
+Runs cover each question format won and lost, the scores, a pause in the middle of
+a reveal and a reload in the middle of one. A reload run whose board returns after
+the answer fails, since it proved nothing. A sound cut off by a pause or a reload picks
 up where it was, so home is never lost. Recordings land in `.qa/listen/`. It exits
 with an error when a run fails. Beside the story checks, it reads:
 
@@ -835,7 +836,8 @@ fault at a time to prove each check fires. Limits are `storyRules` in
 - `loudest`: the answer is the loudest thing until the round is over.
 - `jump`: the answer is not many times louder than the faintest step before it.
 - `points`: the pour can be heard, under the answer.
-- `paid`: the pour starts after the answer and clear of every other sound.
+- `paid`: the pour starts after the answer, once the encore has struck its last
+  note, and clear of every other sound.
 - `ending`: the last thing heard is still home.
 - `breath`: the reveal waits for the countdown to finish, without dead air.
 - `quiet`: no gap inside the reveal is dead air.

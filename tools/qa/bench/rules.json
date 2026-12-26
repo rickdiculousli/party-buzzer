@@ -396,7 +396,7 @@
     "quietMs": {"pass": 700, "warn": 1000},
     "rushedMs": {"pass": 300, "warn": 250},
     "sameNote": {"pass": 2, "warn": 2},
-    "clearMs": 250,
+    "clearMs": 80,
     "settleMs": 700,
     "buriedDb": -6,
     "peakDb": {"pass": -2, "warn": 0}

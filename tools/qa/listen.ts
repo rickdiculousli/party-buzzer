@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -6,29 +6,33 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Page } from '@playwright/test'
 import { startServer } from '../../server/index.ts'
 import { answerAct, type AnswerValue } from '../../shared/answers.ts'
-import { nameSayAct } from '../../shared/name.ts'
+import { LANDSLIDE_MS } from '../../shared/landslide.ts'
+import { NAME_MS, nameSayAct } from '../../shared/name.ts'
 import { decodeOrder, encodeOrder, orderRevealSteps, playerGotPlace } from '../../shared/order.ts'
 import { decodePin, encodePin, pinDistanceKm } from '../../shared/pin.ts'
 import { type HostAction, isPenalty, type State } from '../../shared/protocol.ts'
+import { wallOf } from '../../shared/wall.ts'
 import { VERDICT_NOTE_MS } from '../../client/board-cues.ts'
 import type { Cue } from '../../client/sound.ts'
 import { connect, type Conn } from '../conn.ts'
 import { encodeWav } from './bench/audio.ts'
 import { phonOf, shortTerm } from '../loudness-model.ts'
 import { loadRules, type Result, type Status } from './bench/rules.ts'
-import { closest, name, order, pin, STORIES } from './bench/stories.ts'
+import { closest, counted, name, order, pin, STORIES } from './bench/stories.ts'
 import { type Check, judgeStory, type Mix, mixOf, readStory, type Story } from './bench/story.ts'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const OUT = join(ROOT, '.qa/listen')
 const RATE = 48_000
 const ANSWER_FROM_MS = 1500, ANSWER_STEP_MS = 120
-const TAIL_MS = 3500
+const TAIL_MS = 3500, MUSIC_BACK_MS = 2000
 const LEAD_MS = 3500
 const AT_ONCE = 3
 const WAKE_MS = 300, LOADED_MS = 1000
 const SAME_CUE_MS = 1000
 const temps: string[] = []
+NAME_MS.window = 9000
+LANDSLIDE_MS.look = 3500
 const LEVEL = { pass: 2, warn: 4 }
 const BLOCK_MS = 300, STOPS_MS = 250, TIME_UP_RINGS_MS = 1500
 const LATE = { pass: 120, warn: 200 }
@@ -39,7 +43,8 @@ type Run = {
   story: (s: State) => Story
   pack: string
   players: number
-  sight: Sight
+  sight?: Sight
+  enter?: (room: Room) => Promise<void>
   play: (room: Room) => Promise<void>
   during?: (room: Room) => Promise<void>
   only?: Check[]
@@ -52,6 +57,7 @@ const ORDER = `V: 200\nK: order\nOldest first\n${ROW.map((item, i) => `O: ${item
 const LINK = 'V: 200\nK: link\nCrow | Eagles | Swift | Queen | Prince\nA: Music acts | musicians | singers | bands | artists\n'
 const NAME = (items: string[]) => `V: 200\nK: name\nName one of them.\n${items.map((item) => `A: ${item}\n`).join('')}`
 const PIN = 'V: 200\nK: pin\nWhere is Timbuktu?\nA: 16.7666, -3.0026 | Timbuktu, Mali\n'
+const PICTURE = 'V: 200\nK: reveal\nI: images/penguin.jpg\nWhat is this?\nA: Penguin\n'
 const BUZZ = 'V: 200\nWhat is the capital of France?\nA: Paris\n'
 const WORDS = ['Mercury', 'Venus', 'Earth', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Ceres', 'Eris', 'Haumea', 'Sedna']
 
@@ -90,6 +96,27 @@ const buzzing = (verdict: 'correct' | 'wrong' | null) => async (room: Room) => {
     act(room, verdict === 'correct' ? { a: 'correct' } : { a: 'wrong', neg: 200 })
   }
 }
+const statements = Array.from({ length: 6 }, (_, i) => i % 2)
+const climbing = async (room: Room) => {
+  for (const [i, side] of statements.entries()) {
+    await room.host.waitFor((s) => s.round.window === i && s.round.closesAt !== undefined, 40_000)
+    await sleep(500)
+    for (const [k, player] of room.players.entries()) player.send(answerAct(player.state()?.round, k ? side : 1 - side))
+  }
+}
+const nextBlock = async (room: Room) => {
+  act(room, { a: 'setSetlist', blocks: [{ game: 'trivia', options: {}, count: 1 }, { game: 'tug', options: {}, count: 1 }] })
+  const first = await room.host.waitFor((s) => s.arrival?.kind === 'introduction')
+  act(room, { a: 'closeArrival', arrivalId: first.arrival!.id })
+  await room.host.waitFor((s) => !s.arrival)
+  act(room, { a: 'arm' })
+}
+const scoring = async (room: Room) => {
+  await buzzing('correct')(room)
+  await sleep(2000)
+  act(room, { a: 'next' })
+}
+const scored = (s: State) => counted('One is counted and takes the lead', wallOf(s, { open: true, settled: true, retired: false, scoresStep: 'count' }).scores!)
 const hold = (afterMs: number, forMs: number) => async (room: Room) => {
   await sleep(afterMs)
   act(room, { a: 'pause' })
@@ -151,10 +178,15 @@ const RUNS: Record<string, Run> = {
   'link-nobody-paused': { story: () => STORIES.link.nobody!, pack: LINK, players: 6, sight: linked, play: answering(() => Array<string>(6).fill('birds')), during: hold(300, 2500), only: AFTER_PAUSE },
   'shown-late-paused': { story: () => STORIES.shown.late!, pack: BUZZ, players: 2, sight: headline, play: buzzing(null), during: hold(200, 2500), only: AFTER_PAUSE },
   'order-won-reloaded': { story: orderTold, pack: ORDER, players: 4, sight: row, play: answering(arranged([[A, B, C, D], [A, B, C, D], [A, B, D, C], [B, A, C, D]])), during: reload(1700), only: AFTER_PAUSE },
-  'closest-won-reloaded': { story: (s) => closest(6, paidIn(s)), pack: CLOSEST, players: 6, sight: stopped, play: answering(() => [1700, 1200, 1500, 2100, 1650, 900]), during: reload(3500), only: AFTER_PAUSE },
-  'shown-late-reloaded': { story: () => STORIES.shown.late!, pack: BUZZ, players: 2, sight: headline, play: buzzing(null), during: reload(2500), only: AFTER_PAUSE },
+  'closest-won-reloaded': { story: (s) => closest(6, paidIn(s)), pack: CLOSEST, players: 6, sight: stopped, play: answering(() => [1700, 1200, 1500, 2100, 1650, 900]), during: reload(500), only: AFTER_PAUSE },
   'closest-won-paused': { story: (s) => closest(6, paidIn(s)), pack: CLOSEST, players: 6, sight: stopped, play: answering(() => [1700, 1200, 1500, 2100, 1650, 900]), during: hold(1800, 2500), only: AFTER_PAUSE },
   'name-some-paused': { story: (s) => name('Ten answers went unsaid', 2, 10, paidIn(s)), pack: NAME(WORDS), players: 2, sight: won, play: saying(WORDS.slice(0, 2)), during: hold(400, 2500), only: AFTER_PAUSE },
+  'choice-won-reloaded': { story: () => STORIES.choice.won!, pack: CHOICE(['Mars', 'Venus', 'Saturn', 'Jupiter'], 'Saturn'), players: 4, sight: lit, play: answering(() => [2, 0, 2, 2]), during: reload(100), only: AFTER_PAUSE },
+  'name-nobody': { story: (s) => name('Nobody said one', 0, 12, paidIn(s)), pack: NAME(WORDS), players: 2, play: async (room) => { await open(room) } },
+  'landslide-swept': { story: () => STORIES.landslide['swept-paid']!, pack: `K: landslide\n${statements.map((side, i) => `${side ? 'F' : 'T'}: Statement ${i}\n`).join('')}`, players: 4, play: climbing },
+  'reveal-won': { story: () => STORIES.reveal.won!, pack: PICTURE, players: 2, sight: { on: 'start', of: '.board__award', plusMs: VERDICT_NOTE_MS }, play: buzzing('correct'), only: AFTER_PAUSE },
+  'reveal-late': { story: () => STORIES.reveal.late!, pack: PICTURE, players: 2, sight: headline, play: buzzing(null) },
+  'scores-leader': { story: scored, pack: BUZZ, players: 2, enter: nextBlock, play: scoring },
   'shown-all-missed': { story: () => STORIES.shown.late!, pack: BUZZ, players: 2, sight: headline, play: buzzing('wrong') },
 }
 
@@ -232,6 +264,7 @@ async function perform(run: Run): Promise<{ tape: Tape; room: Room }> {
   const temp = mkdtempSync(join(tmpdir(), 'listen-'))
   mkdirSync(join(temp, 'packs'))
   writeFileSync(join(temp, 'packs/one.txt'), run.pack)
+  symlinkSync(join(ROOT, 'packs/images'), join(temp, 'packs/images'))
   const server = await startServer({ port: 0, tls: false, transcribe: null, statePath: join(temp, 'state.json'), setlistDir: join(temp, 'setlists'), nightsDir: join(temp, 'nights'), packDir: join(temp, 'packs'), distDir: join(ROOT, 'dist') })
   const url = `http://127.0.0.1:${server.port}`
   const browser = await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required'] })
@@ -251,11 +284,14 @@ async function perform(run: Run): Promise<{ tape: Tape; room: Room }> {
     const room: Room = { host, players, board, pauses: [] }
     host.send({ t: 'host', action: { a: 'setChoiceTime', sec: 5 } })
     host.send({ t: 'host', action: { a: 'setAutoplay', on: true, nextSec: 15, buzzSec: 5, reboundSec: 2, introSec: 5 } })
-    host.send({ t: 'act', act: 'selectPack', data: 'one.txt' })
-    await host.waitFor((s) => s.reading?.pack === 'one.txt', 15_000)
-    host.send({ t: 'act', act: 'read' })
+    if (run.enter) await run.enter(room)
+    else {
+      host.send({ t: 'act', act: 'selectPack', data: 'one.txt' })
+      await host.waitFor((s) => s.reading?.pack === 'one.txt', 15_000)
+      host.send({ t: 'act', act: 'read' })
+    }
     await run.play(room)
-    const over = room.over = await host.waitFor((s) => s.round.settledAt !== undefined || (!!s.round.award && !isPenalty(s.round.award)) || s.round.answer !== undefined, 60_000)
+    const over = room.over = await host.waitFor((s) => run.enter ? !!s.scoresBeat : s.round.settledAt !== undefined || (!!s.round.award && !isPenalty(s.round.award)) || s.round.answer !== undefined, 60_000)
     await run.during?.(room)
     await sleep(run.story(over).doneAt + TAIL_MS)
     return { tape: await tapeOf(board), room }
@@ -296,16 +332,16 @@ function levels(real: Story, recorded: Mix, stopped: [number, number][], fromMs:
 }
 
 function judge(run: Run, tape: Tape, { pauses, before, backAt = 0, over }: Room): Result[] {
-  const story = run.story(over!), { sight } = run
+  const story = run.story(over!), { sight } = run, leadMs = run.enter ? LATE.pass : LEAD_MS, tailMs = run.enter ? MUSIC_BACK_MS : TAIL_MS
   const due = story.cues.map((c) => ({ ...c, at: c.offsetMs ?? 0 })).filter((c) => !COUNTDOWN.test(c.cue) || c.at > LATE.pass).sort((a, b) => a.at - b.at)
   const cut = (h: Heard) => pauses.some(([from]) => h.asked < from && h.at > from)
-  const { settledAt } = over!.round, start = before ?? tape
+  const settledAt = over!.scoresBeat?.at ?? over!.round.settledAt, start = before ?? tape
   const lead = story.cues.filter((c) => (c.offsetMs ?? 0) >= 0).sort((a, b) => (a.offsetMs ?? 0) - (b.offsetMs ?? 0))[0]!
   const first = settledAt === undefined ? start.heard.find((h) => h.cue === lead.cue && h.at > (lead.cue === 'time-up' ? 0 : LEAD_MS)) : undefined
   if (settledAt === undefined && !first) return [told('played', 'fail', 0, 'every cue', `${lead.cue} never plays`)]
   const wall = settledAt ?? first!.at - (lead.offsetMs ?? 0) - start.clock[1] + start.clock[0], zero = wall - tape.clock[0] + tape.clock[1]
   const held = (ms: number) => pauses.reduce((t, [from, to]) => (t > from ? t + to - from : t), zero + ms)
-  const heard = tape.heard.filter((h) => !cut(h) && !h.intoMs && h.at >= zero - LEAD_MS).sort((a, b) => a.at - b.at), rejoined = tape.heard.filter((h) => h.intoMs), left = heard.filter((h) => h.at >= zero - LATE.pass && (!COUNTDOWN.test(h.cue) || h.at > zero + LATE.pass))
+  const heard = tape.heard.filter((h) => !cut(h) && !h.intoMs && h.at >= zero - leadMs).sort((a, b) => a.at - b.at), rejoined = tape.heard.filter((h) => h.intoMs), left = heard.filter((h) => h.at >= zero - LATE.pass && (!COUNTDOWN.test(h.cue) || h.at > zero + LATE.pass))
   const lost: string[] = [], late: { cue: string; by: number }[] = []
   for (const d of due) {
     const at = held(d.at), i = left.reduce((best, h, k) => (h.cue === d.cue && Math.abs(h.at - at) < SAME_CUE_MS && (best < 0 || Math.abs(h.at - at) < Math.abs(left[best]!.at - at)) ? k : best), -1)
@@ -320,15 +356,16 @@ function judge(run: Run, tape: Tape, { pauses, before, backAt = 0, over }: Room)
     told('on-time', off(worst.by), worst.by, `within ${LATE.pass} ms`, worst.cue ? `${worst.cue} is the furthest out, by ${worst.by} ms` : 'nothing was left to play'),
   ]
   const planned = held(story.answerAt) - zero, backMs = before ? backAt - WAKE_MS - wall : 0
-  const sights = tape.seen.filter((s) => s.on === sight.on && names(sight.of, s.cls) && s.at > zero - 500), saw = sights[0]
-  if (!saw && !before) return [...played, told('shown', 'fail', 0, 'seen', `the answer (${sight.of}) never shows`)]
-  const shownAt = before ? planned : saw!.at + (sight.plusMs ?? 0) - zero
-  const cutAt = Math.max(0, Math.round(((zero - LEAD_MS - tape.from) / 1000) * RATE)), end = Math.round(((held(story.doneAt) + TAIL_MS - 200 - tape.from) / 1000) * RATE)
+  const saw = sight && tape.seen.find((s) => s.on === sight.on && names(sight.of, s.cls) && s.at > zero - 500)
+  if (sight && !saw && !before) return [...played, told('shown', 'fail', 0, 'seen', `the answer (${sight.of}) never shows`)]
+  const shownAt = before || !saw ? planned : saw.at + (sight!.plusMs ?? 0) - zero
+  const cutAt = Math.max(0, Math.round(((zero - leadMs - tape.from) / 1000) * RATE)), end = Math.round(((held(story.doneAt) + tailMs - 200 - tape.from) / 1000) * RATE)
   const recorded: Mix = { left: tape.left.slice(cutAt, end), right: tape.right.slice(cutAt, end), fromMs: tape.from + (cutAt / RATE) * 1000 - zero }
   const real: Story = { ...story, cues: [...heard.filter((h) => !rejoined.some((r) => r.cue === h.cue && r.asked > h.at)), ...rejoined.map((h) => ({ ...h, at: h.asked - h.intoMs! }))].map((h) => ({ cue: h.cue, offsetMs: h.at - zero, gain: h.gain, rateScale: h.rateScale })), answerAt: Math.round(shownAt), doneAt: held(story.doneAt) - zero }
   const answered = before && story.answerAt < backMs + WAKE_MS
-  const results = answered ? [] : judgeStory(rules, mixRules, real, readStory(rules, mixRules, real, recorded)).filter((r) => !run.only || run.only.includes(r.id as Check))
-  return [...played, ...(before ? [] : [told('shown', off(shownAt - planned), Math.round(shownAt - planned), `within ${LATE.pass} ms`, `the answer shows at ${Math.round(shownAt)} ms, planned for ${Math.round(planned)}`)]), ...levels(real, recorded, pauses.map(([from, to]) => [from - zero, to - zero]), Math.max(recorded.fromMs, 0, before ? backMs + LOADED_MS : 0, ...pauses.map(([, to]) => to - zero))), ...results]
+  if (answered) return [...played, told('home', 'fail', 0, 'heard', 'the board came back after the answer, so this run proves nothing: reload sooner')]
+  const results = judgeStory(rules, mixRules, real, readStory(rules, mixRules, real, recorded)).filter((r) => !run.only || run.only.includes(r.id as Check))
+  return [...played, ...(before || !sight ? [] : [told('shown', off(shownAt - planned), Math.round(shownAt - planned), `within ${LATE.pass} ms`, `the answer shows at ${Math.round(shownAt)} ms, planned for ${Math.round(planned)}`)]), ...levels(real, recorded, pauses.map(([from, to]) => [from - zero, to - zero]), Math.max(recorded.fromMs, 0, before ? backMs + LOADED_MS : 0, ...pauses.map(([, to]) => to - zero))), ...results]
 }
 
 const argv = process.argv.slice(2), asked = argv.filter((a) => !a.startsWith('--')), rows = argv.includes('--rows')

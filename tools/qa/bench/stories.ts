@@ -55,24 +55,27 @@ export const pin = (km: number[], gains: number[]) => {
 }
 
 const ledges = (rose: number, top = 3): LandslideWall['climbers'] => Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, side: i % 2, ledge: i < rose ? top : 1, from: 2 }))
-const slide = (about: string, cues: ScheduledCue[], answerAt: number, doneAt: number): Story => ({ about, cues, answerAt, doneAt, tuneless: true })
+const slide = (about: string, cues: ScheduledCue[], answerAt: number, doneAt: number): Story => ({ wonBy: WON_BY.landslide, about, cues, answerAt, doneAt, tuneless: true })
 
+export const counted = (about: string, wall: Pick<ScoresWall, 'lead' | 'rows' | 'call'>, heard: Story['heard'] = {}): Story => {
+  const cues = scoresCues(wall, BEAT.swing), hit = cues.at(-1)!.offsetMs!
+  return { about, cues, answerAt: hit, doneAt: hit, lands: 'scores-lift', heard: { crowd: { upTo: 380, why: 'each step, its beans and the ring of the last' }, paid: { upTo: -4000, why: 'the count is the step, and the call comes after it' }, ...heard } }
+}
 const beat = (about: string, scores: [before: number, after: number][], kind: 'leader' | 'tie' | 'state', heard: Story['heard'] = {}): Story => {
   const wall: Pick<ScoresWall, 'lead' | 'rows' | 'call'> = {
     lead: 0,
     rows: scores.map(([before, after], i) => ({ key: `p${i}`, name: `P${i}`, before, after, gain: after - before, placeBefore: 1, placeAfter: 1, moved: 0 })),
     call: kind === 'state' ? { kind, text: '' } : { kind, names: ['P1'], keys: ['p1'], fresh: true },
   }
-  const cues = scoresCues(wall, BEAT.swing), hit = cues.at(-1)!.offsetMs!
-  return { about, cues, answerAt: hit, doneAt: hit, lands: 'scores-lift', heard: { crowd: { upTo: 350, why: 'each step, its beans and the ring of the last' }, paid: { upTo: -4000, why: 'the count is the step, and the call comes after it' }, ...heard } }
+  return counted(about, wall, heard)
 }
 
 const race = (story: Omit<Story, 'wonBy' | 'played'>): Story => ({ ...story, wonBy: 'race', played: 1 })
 const BUZZED: Record<string, Story> = {
   won: race({ about: 'The first buzz is right', cues: [{ cue: 'award' }, ...paid([200], AWARD_POURS_MS)], answerAt: VERDICT_NOTE_MS, doneAt: AWARD_POURS_MS, lands: 'award' }),
-  late: race({ about: 'Nobody buzzed and the answer follows the clock', cues: [...clock(0), ...deadAnswerCues(TUNE['--dead-answer-at'])], bed: [-HEARD_FROM_S * 1000 - 500, 0], answerAt: TUNE['--dead-answer-at'], doneAt: TUNE['--dead-answer-at'] }),
-  missed: race({ about: 'The last player to buzz is wrong', cues: [{ cue: 'penalty', offsetMs: -TUNE['--penalty-dwell'] }, ...deadAnswerCues(TUNE['--dead-answer-at'])], answerAt: TUNE['--dead-answer-at'], doneAt: TUNE['--dead-answer-at'] }),
-  shown: race({ about: 'The host shows the answer to a question nobody got', cues: deadAnswerCues(0), answerAt: 0, doneAt: 0 }),
+  late: race({ about: 'Nobody buzzed and the answer follows the clock', cues: [...clock(0), ...deadAnswerCues(TUNE['--dead-answer-at'])], bed: [-HEARD_FROM_S * 1000 - 500, 0], answerAt: TUNE['--dead-answer-at'], doneAt: TUNE['--dead-answer-at'], lands: 'answer-home' }),
+  missed: race({ about: 'The last player to buzz is wrong', cues: [{ cue: 'penalty', offsetMs: -TUNE['--penalty-dwell'] }, ...deadAnswerCues(TUNE['--dead-answer-at'])], answerAt: TUNE['--dead-answer-at'], doneAt: TUNE['--dead-answer-at'], lands: 'answer-home' }),
+  shown: race({ about: 'The host shows the answer to a question nobody got', cues: deadAnswerCues(0), answerAt: 0, doneAt: 0, lands: 'answer-home' }),
 }
 
 export const STORIES: Record<QuestionKind | 'scores', Record<string, Story>> = {

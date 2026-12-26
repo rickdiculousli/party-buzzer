@@ -1,6 +1,6 @@
 import { filesOf, playsOn, recipeFor, RECIPES, span, STANDARD, type Surface } from './cues.ts'
 import { firstStep, playBed, playLoops, rampAt, GROOVE_FILES, type Bed, type Ramp } from './music.ts'
-import { impulse, onset, render, schedule, SENDS, type Recipe, type Send } from './synth.ts'
+import { impulse, type Layer, onset, render, schedule, SENDS, type Recipe, type Send } from './synth.ts'
 
 export type { Bed }
 
@@ -266,19 +266,19 @@ export const restOf = (recipe: Recipe, intoMs: number): Recipe =>
 
 export function playRecipe(recipe: Recipe, rateScale = 1, offsetMs = 0, gain = 1, intoMs?: number): () => void {
   const ac = unlock(), rate = Math.max(0.05, rateScale), t0 = ac.currentTime + Math.max(0, offsetMs) / 1000
-  const start = () => {
+  const start = (layers: Recipe) => {
     const lateMs = (ac.currentTime - t0) * 1000, into = (intoMs ?? 0) + (lateMs > STALE_MS ? lateMs : 0)
-    return render(ac, schedule(into ? restOf(recipe, into * rate) : recipe, rate), Math.max(ac.currentTime, t0), surfaceGain * gain, files, bus!.sfx, sendTo('sfx'))
+    return render(ac, schedule(into ? restOf(layers, into * rate) : layers, rate), Math.max(ac.currentTime, t0), surfaceGain * gain, files, bus!.sfx, sendTo('sfx'))
   }
-  const missing = filesOf(recipe).filter((file) => !files.has(file))
-  if (!missing.length) return start()
-  let stop = () => {}, stopped = false
-  void Promise.all(missing.map(primeFile)).then(() => {
-    if (!stopped && (intoMs !== undefined || (ac.currentTime - t0) * 1000 < STALE_MS)) stop = start()
+  const loads = (l: Layer) => typeof l.source === 'object' && !files.has(l.source.file)
+  const waiting = recipe.filter(loads), stops = [start(recipe.filter((l) => !loads(l)))]
+  let stopped = false
+  if (waiting.length) void Promise.all(filesOf(waiting).map(primeFile)).then(() => {
+    if (!stopped && (intoMs !== undefined || (ac.currentTime - t0) * 1000 < STALE_MS)) stops.push(start(waiting))
   })
   return () => {
     stopped = true
-    stop()
+    for (const stop of stops) stop()
   }
 }
 

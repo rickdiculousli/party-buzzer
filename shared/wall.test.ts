@@ -1224,7 +1224,7 @@ test('the phone during a closest question', () => {
   assert.equal(phoneOf('closest:reveal', { ...done, unit: undefined, plain: true, truth: 1989, answer: 1980 }).sub, 'It was 1989')
   assert.equal(phoneOf('closest:reveal', { ...done, nearest: 0, answer: 1665, paid: 400 }).label, 'Exact')
   const lost = phoneOf('closest:reveal', { ...done, answer: 1200 })
-  assert.deepEqual([lost.label, lost.sub, lost.mood], ['465 off', 'It was 1,665 steps', 'barred'])
+  assert.deepEqual([lost.label, lost.sub, lost.mood], ['465 off', 'It was 1,665 steps', 'waiting'])
   assert.equal(phoneOf('closest:reveal', done).label, 'No guess')
 })
 

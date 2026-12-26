@@ -22,6 +22,7 @@ Each folder in `extensions/` is a separate git-ignored repo ([extensions/README.
 
 - Reuse design tokens (`client/tokens.css`), existing components, and `fx-*` interest-kit classes (`client/fx.tsx`) before writing new `@keyframes`.
 - Tune motion/sound in `npm run motion`; finish UI work with `npm run qa:perf` (skip while iterating).
+- Before landing a change to a question's reveal, the scores or any of their sounds, run `npm run build && npm run qa:listen` and get 0 failed (skip while iterating).
 - Before calling motion, visuals, sound, phone/host controls, round/timer lifecycles, or minigame gameplay done, run the `adversarial-qa` skill (evidence from `tools/qa/`, fresh critics, blind eye read for visuals).
 - For frozen board/phone inspection or annotation batches, use the `review-workbench` skill.
 
@@ -36,6 +37,7 @@ npm run boundaries                                 # architectural, asset, copy,
 npm test                                           # L verify-full (all unit tests)
 npm run build                                      # required before testing on npm start
 npm run qa:perf                                    # end of UI work
+npm run qa:listen                                  # end of reveal or sound work: endings played on a real board
 npm run test:review -- --grep @stage               # bounded review (@core for shared board/phone CSS)
 ```
 
