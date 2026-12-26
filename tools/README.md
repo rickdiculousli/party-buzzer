@@ -276,198 +276,6 @@ Limit: five raw files and two adopted, hard-coded. A generator with
 parameters would be a synthesizer, and there is one of those in the browser
 already.
 
-## tools/band
-
-The band: Strudel charts rendered to the WAVs the game plays.
-
-  npm run band                  # render every chart whose WAV is stale
-  npm run band -- fanfare       # render these charts, stale or not
-  npm run band -- --all         # render every chart
-  npm run band -- --check       # list what is stale; render nothing
-  npm run band -- groove --loops beat_head,beat_head_full   # render only these loops of the groove; the others are kept when unchanged
-  npm run band -- --wire leader --drop 0,1,3   # put leader.wav into the leader recipe, dropping those layers
-  npm run band -- --wire poker-bust=wrong      # a cue that plays another chart's WAV
-  npm run bench -- look client/band/fanfare.strudel   # render one chart and score it, writing nothing into the game
-  npm run bench -- look cache/try/*.strudel --as <voice>   # candidates for a voice of charts.ts, a row per slot each
-
-[Strudel](https://codeberg.org/uzu/strudel) is the studio and is not a runtime
-dependency. Its packages are devDependencies pinned to exact versions, the
-renderer runs them in headless Chromium, and the game ships only the rendered
-audio. The files under `tools/band/` link Strudel and are therefore offered
-under AGPL-3.0-or-later; nothing under `client/` imports it, and `npm run
-build` output holds no Strudel code.
-
-**A chart** is `client/band/<name>.strudel`: plain Strudel code, exactly as it
-would be typed into strudel.cc (double-quoted mini-notation, `setcpm`, `$:`
-lines, `note("...").s("gm_trumpet")`). Pasting a chart into strudel.cc plays
-the same notes on the same instruments. The renderer evaluates it with
-Strudel's own REPL and transpiler and plays it through superdough, Strudel's
-audio engine, into an offline context at 48 kHz.
-
-**`client/band/charts.ts`** is the one table of charts, read by the renderer,
-by `client/music.ts` and by the tests. It holds what Strudel code cannot say:
-
-| Kind | Entry | Renders |
-| --- | --- | --- |
-| phrase | `{ channels, cycles, tail }` | the first `cycles` cycles of the chart, then `tail` seconds for the last notes to ring out |
-| voice | `{ channels, slotMs, slots }` | one cycle per slot; slot `i` holds `slots[i]`, a pitch (a MIDI number) or a name (a string, for a sound with no pitch), and starts `i * slotMs` into the file |
-| loops | `{ channels, cycles, tail, loops }` | each layer in `loops` alone, its `cycles` cycles with the tail folded onto the start, cut to the layer's `bars` cycles: `<name>.<layer>.flac`, mono (its constant pan left to the game) unless its `pan` is `stereo` |
-| impulse | `{ channels, cycles, tail, impulse }` | the reverb a `const` of `shared.strudel` declares (`impulse` names it: `room` takes `tuneRoom`), as Strudel's own reverb makes it: a click through superdough's `createReverb` with that `roomsize`, `roomfade`, `roomlp` and `roomdim`, scaled by its `amount`, to `<name>.wav`, 32-bit float |
-
-**`client/band/shared.strudel`** is put ahead of every chart before it is
-rendered, because Strudel code has no imports: each `const` in it, separated
-by a blank line, is in scope in every chart (`msAt(bpm)` gives a tune its
-`ms`; `tuneRoom` is the groove's room). A chart's record hashes the chart and
-the shared definitions it names, so an edit to one definition makes stale only
-the charts that use it: editing `tuneRoom` re-renders `room.wav` alone, in about
-a second (`tools/band/impulse.ts`, its own renderer fingerprint). A loops
-chart's record hashes its layers' names, lengths and pans, not their room
-amounts, which the game applies.
-
-`channels` is 1 for mono (the mean of Strudel's two channels) or 2. A phrase is
-one layer of a cue's recipe in `client/cues.ts`: `{"source": {"file":
-"/sounds/band/<name>.wav"}, ...}`, with the level, the envelope and the room
-and hall sends set in the recipe. A voice is an instrument for a bed:
-`slotOf(name, midi)` in `charts.ts` gives a bed's note the file and its `head`,
-and the layer's envelope gates how long it sounds. The chart of a voice plays
-each pitch once, at the start of its own cycle, and is silent before the cycle
-ends: `note("<40 41 43>")` with a `clip` under 1.
-
-A voice with no pitches, such as a drum kit, names its slots: `slots:
-['kick', 'hat', 'rim']` beside `s("<jazz:0 hihat:6 snare_modern:43>")`, and
-`slotOf('kit', 'kick')` in the bed. A named slot takes whatever the chart
-plays in its cycle; the render checks only that a sound starts with the slot,
-that the slot is not silent and that it has died away by its end. One voice may
-mix pitches and names.
-
-**A render is refused**, and nothing is written, when: its true peak is above
--1 dBFS or it is silent; a phrase is still above -40 dBFS where the file ends;
-a voice's cycle is not `slotMs` long, a pitched slot plays another pitch than
-its entry gives, a note starts after its slot does, a slot is silent, or a slot is
-still above -60 dBFS at its end; the chart uses a sound outside Strudel's
-default sounds or asks for anything on the network; a note has no recording
-(a soundfont with no zone at that pitch) or its recording does not decode,
-named with the sound and the MIDI note, at once instead of waiting on
-Strudel's loader, which never settles on a failed decode; or two renders of the
-chart differ. Every chart is rendered twice and the two must be the same
-bytes. A phrase or voice file ends on a 10 ms fade to zero and is 16-bit PCM;
-a loop is 16-bit FLAC, encoded bit-exact by ffmpeg, and loops seamlessly. The
-groove is the one loops chart: its layers come from `client/band/groove.ts`,
-which `npm run groove -- tune` writes with the tune, and `rendered.json` pins
-each loop file by sha256 and records the instruments each loop used. With
-`--loops`, a loop not named keeps its file when its file still matches that
-record, so a keep from the tone shaper renders only the sound it changed.
-
-**Wiring a phrase into a cue.** `--wire <cue>[=<chart>]` rewrites the cue's
-one-line recipe in `client/cues.ts`: it drops the layers numbered in `--drop`
-(`node tools/qa/sound.ts <cue> --notes` numbers them) and appends a file layer
-that plays the chart's WAV whole, as a flat gate (`level: 1`, a `sustain` to
-40 ms before the file's end, a 40 ms `release`) at gain 1 with no delay or
-sends. On a first wire, add the layer's `delay`, `room`, `hall` and `pan` to
-its object in that line by hand; `npm run loudness -- --apply --band <cue>`
-then sets its gain. Wiring again, after a render that changed the WAV's
-length, keeps the one layer that plays that WAV, with its gain, delay, sends
-and release, and moves only its `sustain`; a second layer of the same WAV is
-dropped. It renders nothing: render the chart first.
-
-**A voice's slots are read after its render** (`tools/band/slots.ts`), and
-`npm run band` prints the range: each slot's peak, the pitched slots' level
-(as `tools/loudness.ts` reads it) and their tuning. A slot's tuning is how far
-its partials sit from its pitch, in cents: from 60 ms into the slot, over up
-to 600 ms, the spectral peaks within 60 cents of each of the first eight
-harmonics are read to a fraction of a bin; a harmonic's reading is the mean of
-its peaks by power (twin partials either side of the pitch read between
-them), and the slot's is the median harmonic by power. It reads a drum by its
-partials. An autocorrelation over whole-sample lags is no check on it: at A5
-the nearest lag reads 17 cents sharp.
-Every `npm run band`, `--check` included, prints `WARN` for a slot more than
-15 cents off its pitch and for pitched slots more than 6 dB apart in level,
-and neither refuses the render. By this reading the fonts dropped for their
-tuning sit 19 to 33 cents sharp and one drum that was kept 20, so no line
-parts them; and a sprite of two instruments, or one over a wide range, is
-uneven in level by design. The warning is there to be read each time.
-
-**Determinism.** `Math.random` is seeded in the page and, per processor, in the
-audio worklet, so Strudel's reverb impulse, its noise and its supersaw phases
-are the same on every render. Every connection into a node passes through a
-chain of two-input gains, because Chromium sums a node's inputs in an order
-that changes from run to run and three floats do not add up the same in every
-order. The seed is fixed, so `rand`, `degradeBy` and the like give one take.
-
-**Instruments.** A chart may use Strudel's default sounds, the set strudel.cc
-loads before any `samples()` call: superdough's synths and ZZFX, every `gm_`
-soundfont and its variants (`n`), and the sample maps for VCSL,
-tidal-drum-machines (with `bank()` and its aliases), uzu-drumkit,
-uzu-wavetables, piano, mridangam and the Dirt-Samples subset. Any other sound
-fails the render by name. `tools/band/instruments.json` is the manifest: each
-source's URL (pinned to a commit), its licence exactly as the source states it
-("none stated" where it states none) and its credit line, and, per file, the
-sha256 a chart's first use pinned. A file a chart needs and the manifest does
-not hold is fetched, hashed and recorded before the render; from then on the
-hash is binding, and a download that does not match it fails. Only `npm run
-band` pins, and after its renders it drops every pin no rendered chart uses,
-so the manifest holds what `rendered.json` names. It writes the manifest in
-one order, its sources as they stand and each source's files sorted by name,
-so a new pin is one added line; `npm test` fails on a manifest out of that
-order (a hand merge), and `npm run band` puts it back. The bench's `look` and
-`trace` render a chart without writing to the manifest. Files are cached
-by hash in the gitignored `cache/band/instruments/`, with the hash of every
-file ever fetched in `cache/band/seen.json`, so a file is downloaded once
-whoever asks for it. The render page is served
-from that cache alone, and a request to any other address fails the render.
-`npm run band` writes the band table of `client/public/sounds/CREDITS.md`: a
-row for each source a committed WAV uses, in the manifest's order, naming
-those WAVs and the source's credit and licence from the manifest. `npm test`
-fails when the table is not the one `rendered.json` and the manifest give;
-after a merge, `npm run band` rewrites it.
-
-**Staleness.** `client/band/rendered.json` records, for each WAV, the sha256
-of its chart, of its entry in `charts.ts`, of each instrument file and sample
-map it was rendered with, of the WAV, and of the renderer (the page and render
-code, the instrument fetcher, the WAV writer, the pinned Strudel versions and
-the Playwright version). `npm run band`
-renders what no longer matches, and `npm test` fails on a mismatch, a chart
-with no entry, an entry with no chart or a WAV with no chart. It compares
-hashes and starts no browser.
-
-**The Strudel reference.** `npm test` also checks every `strudel` and
-`strudel each` block in `.agents/skills/strudel-composing/references/strudel.md`
-against the pinned packages, in Node, with the network disabled: each example
-is transpiled, evaluated with Strudel's REPL and queried for its first four
-cycles, and fails when it throws, logs a Strudel warning, yields no haps,
-yields a value that is not a control object or an invalid note, or names an
-unregistered sound. Sample names are checked when every sample map in
-`instruments.json` is in `cache/band/instruments/` (a render fetches them) and
-are skipped otherwise; the test's name says which. `node tools/band/reference.ts
-[file.md]` runs the check alone and prints each failing example with its line.
-
-**Where the renderer differs from strudel.cc.** strudel.cc runs Strudel's main
-branch; the renderer runs the published packages (`@strudel/core`, `mini`,
-`tonal` and `transpiler` 1.2.6, `@strudel/webaudio`, `@strudel/soundfonts` and
-`superdough` 1.3.0). What a chart author must know:
-
-- Only those packages are in scope. Drawing (`.pianoroll()`, `.punchcard()`),
-  MIDI, OSC, `xen`, `csound`, `hydra` and the site's own `.piano()` helper are
-  absent, and a function added to Strudel after the release fails here by name.
-- Several `gm_` sounds default to a variant that differs in character:
-  `gm_acoustic_bass` is the JCLive font unless `.n(1)` asks for FluidR3, and
-  `gm_brass_section` is FluidR3 at `.n(3)`. Name `n` in a chart instead of
-  leaning on the default.
-- The published soundfont list misspells two file names
-  (`gm_electric_bass_finger` at `n` 1 and `gm_slap_bass_2` at `n` 2) and ends
-  `gm_gunshot`'s list with an empty name; the renderer corrects all three, as
-  the main branch does.
-- A soundfont note is a hard gate at a fixed peak of 0.3 unless the chart
-  shapes it (`attack`, `decay`, `sustain`, `release`), and `clip` or `legato`
-  shortens it. A chart is usually rendered dry: reverb comes from the recipe's
-  `room` and `hall`, so the phrase sits in the game's room.
-- A string in double quotes is mini-notation everywhere, so a URL or a name
-  passed to a function takes single quotes.
-
-Limit: determinism is proven per Chromium build, by the double render. A
-Playwright upgrade marks every WAV stale and the next `npm run band` may
-write different bytes.
-
 ## tools/loudness.ts
 
 How loud each cue and bed is, measured rather than guessed.
@@ -596,9 +404,9 @@ What a cue or a bed sounds like, as numbers, for a critic who cannot hear it.
   node tools/qa/sound.ts bed:groove      # one bed at 0, 0.5 and 1
   node tools/qa/sound.ts bed:tension@0.8 # one bed at one intensity
   node tools/qa/sound.ts leader --detail # add partials and an envelope strip
-  node tools/qa/sound.ts podium --notes  # what the recipe plays: each layer as a note, and its steady tones as a chart
+  node tools/qa/sound.ts podium --notes  # what the recipe plays: each layer as a note
   node tools/qa/sound.ts bed:groove@1 --notes   # which of the groove's loops play at that intensity
-  node tools/qa/sound.ts bed:tension@1 --notes  # what the tension plays: each part's player, slots and longest note, then its loop
+  node tools/qa/sound.ts bed:tension@1 --notes  # what the tension plays: each part's player, pitches and longest note, then its loop
   node tools/qa/sound.ts bed:tension --parts    # each part's level and loudness as heard, and each instrument file's inside it
   node tools/qa/sound.ts leader bed:groove@1 --wav       # also write WAVs to .qa/sound/
   node tools/qa/sound.ts leader --wav=some/dir           # or to a directory you name
@@ -633,18 +441,11 @@ others.
 
 `--notes` reads what is written and renders nothing. For a cue it prints the
 recipe a layer to a row: whether the layer is a tone, noise or a file, its
-pitch as a note name with cents (`C3>C2` for a glide; a band voice's slot for
-a file layer), its onset and length in milliseconds, its envelope, gain,
-filter and sends. Under the table it prints the steady tones as a chart
-skeleton, the way `client/band/fanfare.strudel` keeps a recipe's timing:
-`setcpm` makes one cycle the cue's length, each `@` weight is the gap to the
-next onset in milliseconds (divided by what they share), a `~` holds the time
-before the first tone, tones starting within 15 ms of each other are one
-chord, and `clip` is each note's length against its gap. Gliding tones (a
-drum's drop), noise and files are in the table only. For the groove it names
+pitch as a note name with cents (`C3>C2` for a glide), its onset and length in milliseconds, its envelope, gain,
+filter and sends. For the groove it names
 the loops that play at that intensity; for the tension it prints, over
-16 bars, each part and what plays it, the slots or pitches it uses and its
-longest note (a voice's slot list and the floor of its slot length), then the
+16 bars, each part and what plays it, the pitches it uses and its longest
+note, then the
 first loop as a score: each part's notes by sixteenth, bar by bar. `--wav` writes every sound it reported as a 48kHz mono WAV named for it
 (`leader.wav`, `bed-groove-1.wav`), so a cue can be auditioned without a game.
 
@@ -667,7 +468,7 @@ is made of and climb it from take to take.
   npm run bench -- compare 00 latest [--only leader]    # deltas per sound; side-by-sides into .qa/sound/compare/
   npm run bench -- compare 00 latest --trace leader [--bands] [--step 25]   # one sound's level over time in both takes, side by side
   npm run bench -- trace latest leader [--bands] [--step 25]   # one sound's level over time as a table, under its shape figures
-  npm run bench -- trace client/band/fanfare.strudel --step 10 --from 800 --to 1000   # the same for any target of look, between two times
+  npm run bench -- trace cue:leader --step 10 --from 800 --to 1000   # the same for any target of look, between two times
   npm run bench -- card latest [--only fanfare,bed-tension]     # a take's sounds, a row of values each, with what warns or fails
   npm run bench -- rescore 00                           # judge a take's stored metrics against today's rules.json and redraw it
   npm run bench -- reanalyse 00                         # measure a take's stored WAVs again, then judge and redraw it
@@ -676,12 +477,7 @@ is made of and climb it from take to take.
   npm run bench -- look bed:groove@0.5 --bars 8         # a bed at an intensity
   npm run bench -- look scene:question                  # a scene
   npm run bench -- look some/file.mp3 --role impact --tier hero   # any audio file (WAV read directly, the rest through ffmpeg)
-  npm run bench -- look client/band/fanfare.strudel [--cycles 2 --tail 1 --mono]   # a Strudel chart, rendered by tools/band and scored on its own
   npm run bench -- look cue:leader cue:podium bed:tension@1 --brief   # several targets, or --brief: one row each
-  npm run bench -- look cache/try/*.strudel --cycles 2 --mono --out cache/try/out   # a shoot-out: every candidate in one browser, the WAVs kept
-  npm run bench -- look client/band/<voice>.strudel [--partials]       # a voice: one row per slot, with its sounding pitch
-  npm run bench -- look cache/try/*.strudel --as <voice>                # read each chart as that voice of charts.ts
-  npm run bench -- look some/file.wav --slots 350                       # any target cut into slots of that length
   npm run bench -- calibrate [dir] [--role impact] [--metric shape.cliff.db,anatomy.tailMs]   # reference sounds' metrics per role, beside today's thresholds
   npm run bench -- moment landslide-fall [--rows]       # sounds that play close together, judged as one (below)
   npm run bench -- moment some/moment.json              # the same for candidate audio files, or a playtest's report.json
@@ -716,10 +512,7 @@ each sound's level over time, a list of numbers to a line),
 `recipes.json` (the recipes, tiers and bed tempos that were rendered),
 `rules.json` (the rules it was judged by), `take.json` (the commit, the
 rationale, the scores, the family and overlap scores, and a note for each cue
-whose tier or role in the rules disagrees with the engine), `why.txt` and
-`tune.json` (its tune sheet, written as the take's last step; a take whose
-tune fails says so and is kept, and `npm run tunes -- <take>` writes it
-again).
+whose tier or role in the rules disagrees with the engine) and `why.txt`.
 `take`, `rescore` and `reanalyse` print each overlap's score and its
 findings; `compare` prints each family and overlap row with the results that
 changed, and a `WARN` for a bed whose held loudness as heard (`heldPhon`)
@@ -876,32 +669,11 @@ below are the ones a rule names.
     far the level falls between its peak and the next one's, under the
     quieter of the two) and `fallDbPer100` (its own decay, over its first
     10 dB or until the next event). `shape.dipDb` is the median dip.
-- `band`, for a cue with a layer playing a file from
-  `client/public/sounds/band/` (band audio): each such layer read against its
-  chart, the score. Its notes' onsets come from evaluating the chart in Node
-  (`writtenNotes` in `tools/band/reference.ts`); notes struck together count
-  as one. `arriveMs` is the longest any of them takes from where the chart
-  writes it to within 6 dB of the loudest point before the next one (or
-  300 ms), read on the recording; `behindMs` is how far after the
-  synthesized head that starts with it (a layer with an attack of 10 ms or
-  less starting within 60 ms) a note reaches that level, counted from where
-  the chart writes the note when that is after the head, so a written flam
-  is not lateness; `cutDb` is the
-  recording's level, against its peak, where the layer's gate begins to
-  close or 40 ms before the file ends, whichever is louder; `repeat` is one
-  recording struck again and again, read on the recording at the chart's
-  onsets: for each pair of successive notes under 300 ms apart, the level
-  curves in dB (5 ms steps, over the shorter gap or 200 ms) of the whole
-  sound and of each band holding a twentieth or more of its energy are
-  correlated; `strikes` is the longest run of
-  notes whose curves correlate 0.99 or more in one of them, `atMs` where it
-  starts and `band` where it was read. Correlation ignores gain, so the same
-  sample at another strength still counts. `layers` holds
-  each layer's figures, with `notes`, each written note's start in the chart
-  and its time to that level, which `look` prints in its `band` line
-  (`0:+10 130:+15`). A take reads the charts and recordings of its own
-  commit (`git show`), so a take keeps its reading after the charts move on.
-  A cue at a rate (a variant) has its times scaled.
+- `band.cutDb`, for a cue with a layer playing a file from
+  `client/public/sounds/` in `show/`, `lobby/`, `poker/` or `sketch/` (band
+  audio: recorded instruments): the recording's level, against its peak, where
+  the layer's gate begins to close or 40 ms before the file ends, whichever is
+  louder. A take reads the recordings of its own commit (`git show`).
 
 `trace` prints a sound's series as a table, one row a step, with `--bands`
 for the six bands, `--step` for another step in milliseconds and `--from` and
@@ -909,7 +681,7 @@ for the six bands, `--step` for another step in milliseconds and `--from` and
 sound's shape figures; `compare --trace` prints two takes' series side by
 side with the change. Both read the take's WAV, so they work on any take and
 at any step. With one word instead of a take and a sound, `trace` takes any
-target of `look`: a WAV, a chart, a cue, a bed.
+target of `look`: a WAV, a cue, a bed.
 
 **Short forms.** `look` prints its full report for one target. With `--brief`,
 or several targets, it prints one row a sound and under it only the rules
@@ -918,7 +690,7 @@ its stored scorecard, with the family and overlap findings (all of them, or
 with `--only` those that name a shown sound). The row is: the score, when the
 sound has a role; `perc`, `phon` and `peak` (`loudness.perceived`, `phon`,
 `truePeakDb`) and `integrated` for material long enough, with `held` for a bed;
-for band audio `beat`, `behind`, `cut` and `repeat` (`band.*`); the six bands' shares in percent; `cen`,
+for band audio `cut` (`band.cutDb`); the six bands' shares in percent; `cen`,
 `ton`, `rough`, `mud`, `harsh`, `weight` (below 120 Hz), `width`; the `tv` and
 `phone` loss; `rise`, `punch`, `body`, `t60` and `len`; the shape of the last
 strike (`in6`, the time within 6 dB of its peak; `falls`, its first and second
@@ -927,31 +699,14 @@ before it, near the top and 20 to 40 dB down; `under`, the lows under it);
 `events`, the onsets; `line`, the notes a listener follows with their times;
 and, in a take, the clearance over its bed and a scene's limiter. `--partials`
 adds each sound's strongest partials.
-Chart targets share one browser, engine targets another, and a target that
-fails is reported and the rest go on. A chart is any `.strudel` file (the
-`strudel:` prefix is optional), rendered as its entry in `charts.ts` says
-when its name has one, as `--as <chart>` says (which also judges it by that
-name's rules, so candidates for a cue are scored as the cue's chart), or as
-one cycle with `--cycles`, `--tail` and `--mono`. A chart is judged as band audio and read
-against itself for `band.*`, with no head to trail; a cue or a recipe is band audio when a
-layer plays a band file. A bed or a scene is judged by its entry in `rules.json`. `recipe:` also reads a take's `recipes.json`
+Every target shares one browser, and a target that fails is reported and the
+rest go on. A cue or a recipe is band audio when a layer plays a band file.
+A bed or a scene is judged by its entry in `rules.json`. `recipe:` also reads a take's `recipes.json`
 (`look recipe:.qa/sound/takes/13-proof/recipes.json#leader`). A recipe is
 judged as the cue its key names (a bare array, as the cue its file names),
 and its WAV and picture are named for the file and the key
 (`recipes-leader.wav`); a key that names no cue in `rules.json` says so on
 stderr, and `--role` and `--tier` give it what to be judged as.
-
-**Slots.** A voice (a chart or a WAV named for a voice in `charts.ts`, or any
-chart under `--as`) is one sound per slot, so `look` prints a row per slot
-instead of measuring the sprite as one: the short row, then `pitch`, the
-slot's note and how far its partials sit from it in cents (`tools/band`
-explains the reading), then `arrives`, the time from the slot's start to
-within 6 dB of its loudest point (5 ms steps, the `arriveMs` reading), and under the rows the voice's ranges and warnings as
-`npm run band` prints them. `--slots <ms>` cuts any other target the same
-way, and `--slots` alone cuts a chart by its cycle; with no slot list the
-pitch is read against the nearest note to the slot's fundamental, which is a
-guess on a drum or a chord, so name the voice with `--as` when the pitches
-are known.
 
 **A picture** (1500 px wide) reads top to bottom. The header carries the
 score and the main numbers. Its last line is the shape: the time within 6 dB
@@ -1081,9 +836,8 @@ cue takes about 25 ms.
   sting's and a fanfare's `tail` and the impact tail's bare-tone need), a
   positive sting's `attack`, the bad news `low` rule, a whoosh's `swell` and
   `moves`, and the melody rules `rises` and `falls`. A recording's rise, fall
-  and timbre are the instrument's own; its lateness, cut-offs and repeats are
-  read against its chart by the `every` rules `on-beat`, `with-head`, `cut`
-  and `repeat` (`band: true`). Level, loudness as heard, true peak, mono,
+  and timbre are the instrument's own; its cut-offs are read by the `every`
+  rule `cut` (`band: true`). Level, loudness as heard, true peak, mono,
   masking, the speakers, `snap` (a step 20 to 40 dB down), onsets
   (`gesture`, `notes`), length, layers and an impact's synthesized head stay
   judged for both.
@@ -1138,8 +892,8 @@ cue takes about 25 ms.
   stored before the metric skips the rule until it is reanalysed. A pair with
   a band member skips the rules that read its line (call, answer, link,
   register and motif; a call by a synthesized cue is still judged): the line
-  tracker follows a recording's strongest partial, not the note its chart
-  wrote. Its key, mirror weight, floor and echo level are judged. Notes join into one across at most
+  tracker follows a recording's strongest partial, not the note it
+  plays. Its key, mirror weight, floor and echo level are judged. Notes join into one across at most
   `joinOctaves` octaves (a partial the tracker flips to), so a thud and a
   stab three octaves up stay two notes. No two members may be
   confusable (the fingerprints' cosine), and each tier must sit a step above
@@ -1209,473 +963,14 @@ down move between sounds, space replays, escape stops, `p` shows the
 picture. `npm run bench:audition` serves it on every interface and allows
 this machine's hostname, so another machine opens `http://<host>:5173/bench.html`.
 
-**The tune sheet** (`client/tunes.html`, the same dev server, linked from the
-audition page) is where the owner reviews tempo and tune before anyone
-optimizes a sound. `npm run bench -- take` writes `tune.json` into the take
-as its last step, and `npm run tunes -- 12 15` writes it again into each named
-take (no name: every take): every cue and bed as notes with a pitch, a start
-and a length in milliseconds and what plays them. An oscillator layer is read
-from its frequency, a band layer from the notes its chart wrote (each as long
-as it is held plus its release), a bed from its first four bars at the commit
-the take was made at, with the seed the bench plays a bed with (the first
-number of its seeded `Math.random`), so the sheet shows the melody and fills
-the take's WAV plays. A groove played from loops has no notes on the sheet. A take made with uncommitted changes in `client/` or
-`shared/` is read from the working tree, by the tune sheet and by `rescore`
-and `reanalyse`: commit before a take that is to be kept. The page draws each
-sound of the "now" take as notes over time with its tempo in words, plays it
-from the "before" and the "now" take, shows the "before" sheet faintly where
-the notes differ, and keeps a verdict and a note per sound in the browser,
-gathered in a box at the top to copy into the chat. The notes belong to the
-"now" take, so a new take starts with none, and "Clear notes" empties them.
-A scene is listed too, to be played and marked; no notes are drawn for it.
-A sound carries a green tick when its two recordings are the same sound:
-what is left of one after the other is taken from it lies 60 dB or more
-under the louder of them (`twins` in `bench/serve.ts`; a sound that did not
-change reads under -75, one whose ending alone moved about -30). Without
-the tick the page says what the sheets show: the notes differ, or the same
-notes on different instruments, or the same notes and instruments played
-differently.
-
-**The tone shaper** (`client/tones.html`, the same dev server, linked from
-the tune sheet) is where the owner assembles a bed's sound part by part:
-he hears a part's tone alone and in the tune, flips between its versions
-while the bed loops, switches the tune's other sounds on and off, talks an
-agent toward the next version and makes one current. A tone set is one bed
-of the game at one commit, in a folder `.qa/sound/tones/<set>/` (gitignored)
-of recordings and a `tones.json`: `why`, `ref` and `commit`, `bed`, `bars`
-and `loopMs`, `tunes` (named intensities the bed is heard at), `band` (each
-sound of the bed as the game plays it: `part`, `name`, and per tune its
-recording, or null where it does not play at that intensity), then `parts`.
-A part is a part of the bed, played either by a band voice of that commit
-(`client/band/charts.ts`) or, with `synth` (its `release`), by the game's
-own synthesizer in `client/music.ts`: `part`, `about`, `voice` (the band
-voice, or for a synthesized part the name its sheet is played under),
-`slots` (pitches, or
-names of hits such as the cajon's `beat` and `beat-2`), `slotMs`, `hold`
-(ms each slot's note is held), `note` (the slot heard alone), `gain`
-(how the game scales a note of it, for the page's single note), `volume`
-(how loud the part sits in the tune, in dB over the game's mix, -12 to +6
-in steps of 0.5; absent reads as 0), `current` (the row in the tune) and
-`rows`. A row is an instrument: `key`, `name`,
-`about`, `sound`, `transpose`, `notes` (what it plays, one per slot: a
-pitch, or with `control` `n` the variant of its sound for that hit),
-`current` (the version the row puts in the tune), `versions`, `chat`,
-`pending` and `session`. A version has `id`, `label`, `how`, `voice` (the
-Strudel chain), `from`, `at`, `sprite` (the part's sprite played with that
-voice, a 32-bit float WAV so a levelled spiky sound does not clip), `stems` (per tune, the part's line in the bed, a FLAC),
-`shape` (its note's level over its window, in dB), and `hold` and `slotMs`
-(how long each note is held, and the window each note has in the sheet;
-the part's `hold` and `slotMs` when absent), `gains` (each slot's gain in
-its chart, as levelled) and, on a synthesized part, `lineGain` (what every
-note's own gain in the music is multiplied by). Versions are only ever
-added. The first row of a part, `game`, is the voice's own sprite at the
-commit; on a synthesized part it has no sheet, and its recordings are the
-band's. `band` lists each sound of the bed: `part`, `name`, `stems` (per
-tune, that sound alone, a FLAC) and `gaps` (per tune, how far apart its
-notes start in ms, `shortest` and `usual`, read from the commit's
-`client/music.ts`); `version` prints the part's gaps against the new
-ring, which is what the agent may say about notes ringing into each other.
-A set costs about 2 MB a version and 8 MB for its band.
-
-  npm run tones -- new groove --ref a053f16 --bed groove --tunes "bass@0.3 drums@0.6 full@1"
-  npm run tones -- part groove mallet --voice balafon --note E5 --about "the melody"
-  npm run tones -- part groove kick --voice cajon --about "the beat head"     # named hits: the first slot is heard alone
-  npm run tones -- part groove keys --synth --about "the chords"            # a part the game synthesizes; --hit click for one named hit
-  npm run tones -- row <set> <part> <sound> [--n <variant>]                # a row, its first version the recording as made
-  npm run tones -- row groove kick conga --n 20,21 --name "conga, low"     # for named hits, a variant per slot; --name is what the page calls the row
-  npm run tones -- version <set> <part> <row> --from <id> --voice '.s("balafon_soft").lpf(1300).lpq(.707).release(.1)' --label "a bit felt" --how "<words>" [--hold <ms>]
-  npm run tones -- volume <set> <part> <dB>                                # the part's volume in the tune, absolute; prints the old and the new
-  npm run tones -- refresh <set>                                           # render the band and every version's line again, stored as FLAC
-  npm run tones -- sounds                                                  # the sounds a row can use, as JSON
-  npm run tones -- sounds cajon                                            # one sound's recordings by --n number with their file names, or the names and recordings containing the word
-
-A version is made the way `npm run band` makes a voice: the row's notes,
-one per slot cycle, each held its hold (`--hold`, the from version's by
-default), with the voice (`tones/render.ts` `spriteChart`, rendered by
-`tools/band`). A sample in Strudel sounds for its hold and then its
-`release` (with none of `clip`, `loop` or `release` it plays to its own
-end), so the ring is the voice's: the sheet is rendered with six seconds a
-note, each note's window ends where its ring falls 60 dB below its loudest
-(`ringMs`), plus a 10 ms fade, and the sheet is cut to the longest of them
-(`cutSlots`); a ring still sounding at six seconds is cut there, and the
-command says so. In the game each note is its own buffer source, so notes
-overlap freely; only the window stops a ring. Each slot is then levelled to
-the same slot of the game's sprite in loudness as heard, over the game's
-own window from the note's start, within 0.2 phon, so loudness does not
-decide and a longer ring does not move the strike; a slot the instrument barely
-plays (needing over 20 dB more than its other notes) keeps their gain, with
-a warning. Every recording of the tune is rendered through the game's own
-engine at the set's commit (`bench/engine.ts`), one sound at a time: the
-copy of the commit gets its `client/music.ts` `sixteenth` wrapped so a
-render keeps only the parts named in the page global `benchParts`
-(`onlyParts`; the bed's own code is unchanged and plays every part when
-none is named). A version's stems are its part alone with its sprite in the
-voice's place; the band is each part alone with the commit's own sprites.
-A version with its own window is rendered by a second copy of the commit
-whose `client/band/charts.ts` lets the page global `benchSlots` give a
-voice another `slotMs` (`onlySlots`), with the tail lengthened by as much
-as that window outgrows the game's; every other render uses a copy with
-the charts as they are.
-Each such render has the same render with no parts taken from it (the
-limiter chain's warm-up offset), and its tail is folded onto its start so
-it loops on the bar. Renders repeat to about 1e-8, so a rendered again
-recording can differ from the last by one 16-bit step in a few dozen
-samples, and the limiter stays idle at bed level (a render where it acts is
-refused), so the band's sounds add
-back to the engine's own render of the bed to within 16-bit storage (62 to
-63.5 dB below the mix on the groove at `a053f16`, at every level): in the
-tune is what the game plays, with the same level, pan and room. Stems are
-stored as FLAC through `ffmpeg` (lossless: the page decodes them to the
-WAV's samples exactly), about an eighth of the WAV. `row` finds the octave
-a sound speaks in from a first render. `version` prints its measures on
-the part's note beside the version it came from (`tones/measure.ts`:
-loudness as heard, rise, the falls of 10 and 20 dB, energy centre, partials
-over the fundamental in the strike and over the note, cents, level and
-pitch wobble). A write takes the set's lock (`.lock`, a file holding its
-owner's token, taken over after a minute without a change, and put back if
-a slow waiter took a fresh one), renders before it, picks the next id no
-file holds and renames `tones.json` into place, so an interrupted or
-repeated command leaves the set readable and loses no version. The command
-waits up to 30 s for the lock; a page route waits 1.5 s and answers busy. A
-part whose making fails is taken out again, so a retry works, and a stopped
-or failed command removes its temporary files and its copy of the commit
-under `$TMPDIR`. A set cannot be named `row`, `say` or `current` (the
-page's routes), and a set with no `commit` is refused before anything is
-staged. A part is read from its voice's chart at the commit: `note("<n
-...>")` and its controls for pitches, or `s("<sound:n ...>")` (or one sound
-for every slot) and its controls for named hits; a sheet is written the
-same way with the row's `control` (`note` or `n`) carrying one value per
-slot (`chart.ts`). A hit has no pitch, so `version` prints only the
-measures that need none, and a new instrument for it is not tuned to an
-octave. A synthesized part's slots are the pitches its line plays over the
-set's bars, at the set's tunes and at every intensity from 0 to 1 in steps
-of 0.005 (a countdown ramps through all of them; the tension's riser climbs
-six pitches above 0.9), across many seeds (`line` in `tones/render.ts`), or
-one named hit; its `hold` is its longest note (the longest layer's delay,
-attack, decay and sustain) and its window that plus the game's release. A
-row of it plays the line through the copied commit's `client/music.ts`,
-whose `sixteenth` is wrapped (page global `benchStand`) to replace each of
-the part's notes with one layer of the sheet: the slot for its pitch, held
-as long as the game holds that note and let go over the game's release, at
-its own gain times the version's `lineGain`, with its own pan and room, and
-with its own filter where the line moves it (`tone`: the filter changes
-from note to note or with the bed's level, as the tension's pulse opens from
-600 to 3600 Hz; a fixed filter or a drive belongs to the synthesizer's own
-voice and stays behind, as do every layer after the first, such as the
-riser's noise swell); the
-sheet's voice is added to the charts for that render (`benchVoices`, which
-also gives a band voice another window). Each slot of such a sheet is
-levelled to the others (the median, over its first second), and
-`lineGain` is set so the line's loudness as heard, averaged over the half
-bars where the game's line sounds, matches the game's across the tunes; the
-command prints what is left per tune and per half bar. `--hold` is refused
-there: the music holds each note. The tension set is made by the same
-commands on its own bed:
-
-  npm run tones -- new tension --ref a053f16 --bed tension --tunes "calm@0.1 octave@0.5 rising@0.95 full@1"
-  npm run tones -- part tension tic --voice brush --about "the brush tap"
-  npm run tones -- part tension pulse --synth --about "the pulse"
-  npm run tones -- part tension riser --synth --about "the riser"
-
-
-The page opens on the set last chosen in this browser, else the first. It plays one recording per sound of the tune, for the chosen level,
-as looping buffers started on one clock (`client/bench/mixer.ts`): a swap
-starts the new buffer at the loop's position and crossfades over 12 ms, and
-the old one plays until the new one is decoded, so the music never stops or
-loses its place. Each shaped part sounds its current version, except the
-part being looked at, which sounds the version picked. A click on any
-version picks it and plays it in the tune, starting the tune if it was
-stopped. The page fetches the compressed recordings of the whole set ahead,
-those sounding and the row being looked at first, and keeps the row and its
-neighbours decoded; a picked version is heard about 50 to 60 ms after the
-click (a decode at most, then the 40 ms the mixer schedules ahead). On a
-cold page every recording of a level is in hand about 4 s after opening at
-50 Mbit/s; a click before that waits for its file. Until the swap the card
-reads loading; then it is lit and reads preview when it is not what the
-tune plays, and the top of its part says what is previewing and that Enter
-makes it current. Above the lanes, an index has a line per shaped sound
-(what plays in the tune, how many instruments and versions, whether the
-shaper is working); only the lane of the sound being shaped is open, below
-it, and a line, the open button beside a sound's toggle, or moving with up
-and down into another sound opens that one. A lane has a row per
-instrument with its versions in a strip, oldest first; the version in the tune is marked in brass, each
-row's `current`. Above them, with the transport, is a toggle per sound
-of the tune (the shaped parts first): a click or its number key switches
-it, shift with either hears it alone, Solo or S hears the part being looked
-at alone, and All or A brings every sound back. A sound that does not play
-at the chosen level is shown crossed out and cannot be switched. The
-toggles are kept in the browser per set (`localStorage`), not in the set.
-The shapes on a part's cards share one time axis (its longest window),
-with a line at each whole second and, under two seconds, fainter ticks
-every 100 ms, so a longer ring reads as a longer shape; each card names how
-long its note rings before it is 40 dB down. The panel beside the lanes is
-about the picked version: what it is, how long each note is held, rings and
-has in the sheet, its note's shape with the seconds named, Make current (which also puts its row in the tune), the
-single note (its whole window), a flip with the row's current, then the row's chat and a box whose words
-shape the version being heard: selecting a version is enough, and the label
-says which one (`Your words shape v2, the one you are hearing`). `POST
-/__bench/tone/say` stores them, marks the row pending
-and queues the row's agent (one run at a time per set); a pending card
-holds the place at the end of the strip until the reply lands, and another
-message to that row is refused until then, the draft kept. The agent sets
-the sound's volume when his words are about how loud it sits in the tune,
-makes one version when they ask for a change in the sound (both when they
-ask both); when they only
-ask a question (which approach, what a control does), it answers in the chat
-and makes none, and the row's conversation carries on from there. Make
-current is `POST /__bench/tone/current`. Each message to the agent names
-the version he is hearing, the one a new version is made from, and the
-board: every sound with its picked instrument (row name and Strudel sound),
-that row's version, label and voice chain (cut at 240 characters), its
-volume and, on a tune set, whether the game plays that now (`boardOf` in
-`tones/set.ts`).
-
-The box at the foot of a lane adds instruments (`POST /__bench/tone/row`).
-A sound name from the list, with a variant number if wanted, is added
-directly as a row. Anything else is a description ("a thocky kick",
-"something that rings longer"): the button reads Find instruments, and the
-route starts a finding run of the agent with `tools/qa/tones/shaper-add.md`,
-which may run only `npm run tones -- row *` and `npm run tones -- sounds`.
-Its prompt names the sound, whether it is pitched (its MIDI range) or named
-hits (one `--n` recording per hit), the lane's rows and the board; it picks
-two to four sounds that fit, reads the recordings' file names to choose
-single hits, and adds each with `row` and a plain `--name`. A row that
-cannot be made fails in seconds with the reason (a soundfont with no
-recording at the sound's notes, a recording that does not decode) and the
-agent goes on to its next choice. While it works the part holds `adding`
-(the words, the start, the process) and the lane shows the words, a timer
-and a moving bar; when it ends the part holds `added` (its sentence, the
-rows it added, and whether it added any) and the lane shows that, ruled in
-red when it added none. A direct add clears that note. One finding run
-per sound at a time, in line with the set's other runs; it stops after ten
-minutes, and a dev server that restarts mid-run stops it and says so in the
-lane. The open lane's head carries its sound's volume: minus
-and plus step it by 1 dB, To the game's puts it back to 0, and each change
-is `POST /__bench/tone/volume`. The page plays each sound of the tune at
-its volume by ramping that sound's gain in the mixer, so the tune keeps
-playing; the single note ignores it. A sound whose volume is not 0 shows
-it on the corner of its toggle and on its line in the index. Hear the
-game's mix (G) plays every sound at 0 while it is on, to compare. The
-range stops at +6 because the page lifts the bed by `LIFT` (12 dB): at
-full, +6 on the loudest sound peaks near -1.6 dBFS, while +12 would clip. Keys: Space plays and stops, `[` and `]` step the level,
-1 to 9 switch the sounds (shift for alone), `-` and `=` step the open
-lane's volume and 0 resets it, G compares with the game's mix, S and A as above, left and right
-step versions, up and down step instruments (each starts the tune with what
-it picks), X flips with the row's current, Enter makes current, N plays the single
-note, T types, Escape stops or leaves the box. The page asks for the sets
-every 2 s while a row is pending and every 10 s otherwise, and at once
-when a message is sent, so a volume or version the agent makes shows
-within about 2 s; one set by the command by hand shows within 10 s. Hand over gives
-the lead each part's pick with its hold, window and sprite, and the chart
-that makes its sheet (tempo from the window, a value per slot, the voice and
-the levelled gains; for the game's own row, the game's chart), and for a
-synthesized part what adopting it takes: a new voice in
-`client/band/charts.ts` and `client/music.ts` playing each note as its
-slot at the note's gain times the line gain, and a line per sound whose
-volume is not 0: the dB and its factor, for that part's gain in the bed's
-music, not its voice's chart; the same choices are
-each part's `current` and its row's `current` in `tones.json`.
-
-**A tune set** shapes the sounds of a tune instead of a bed's sheets: the
-groove is `client/band/groove.strudel`, and each of its sounds is declared
-once (`const <sound> = sound((x) => x<voice>, { slots, transpose, even,
-level, volume })`) and played by its layers, one per band size, each on its
-own orbit. Its `tones.json` has `kind: "tune"`, `name`, `tune` (`groove`),
-`from` (the sheet set it was moved from), `why`, `bars`, `loopMs`, `parts`,
-`keeping` and `keptSaid`. A part is a sound of the tune: `part`, `sound`
-(its name in the tune), `about`, `hits`, `slots`, `note` (the slot heard
-alone), `heldMs` (how long the tune holds that note), `volume`, `current`,
-`rows` and `kept` (the row, version and volume the game plays). A row has
-`key`, `name`, `about`, `sound`, `map` (the declaration's `slots` and
-`transpose`), `versions`, `current`, `chat`, `pending` and `session`. A
-version has `id`, `label`, `how`, `voice`, `from`, `at`, `files` (each
-layer's loop, a FLAC), `note` (the note alone), `stereo` (the layers that
-came out stereo), `level` and `even` (the declaration's overall level and
-per-slot levels), `shape`, `spanMs`, `ringMs` and `madeIn` (seconds to
-make it), and `making` while a move has yet to make it.
-
-`version` on a tune set writes the sound's declaration with the new voice
-into a copy of the tune and renders every layer of the sound over the
-tune's bars through Strudel (`tools/band`), so whatever Strudel does to a
-sound (reverb, echo timed by `delaysync` to the tune's bars, drive, filters,
-a `.layer` of several sounds) is in the version as the tune plays it, tails
-carried round the loop's seam. It is then levelled note by note against the
-loop the game ships, with that sound's volume taken off: each note's heard
-power (K-weighted, L²+R² for a stereo layer, the square of a mono one, so a
-centred stereo version comes out about 3 dB under a mono loop through the
-game's equal-power pan) over its held length, at most a second and up to the
-next note. The median gap sets `level` and each slot's own gap sets `even`,
-repeated up to three renders until every slot is within 0.5 dB. A voice
-with a reverb or an echo is levelled with them off and rendered with them
-on, so a tail does not pull the strike down. The note alone is the slot
-`note` held for `heldMs`. The command prints the render time, the levelling
-gap and spread, how the note rings against the from version, for a voice
-with an echo the spacing of its repeats against the beat, and each layer's
-seam. Refused: `--hold` (the tune holds each note; `release` rings it
-longer), `gain` and `postgain` (levelled; how loud it sits is the volume),
-`orbit` (each sound keeps its own room and echo), and a voice that does not
-start with `.s(`, `.sound(` or `.layer(`. A volume on a tune set is over the
-levelled sound, 0 being the sound as levelled.
-
-  npm run tones -- move groove                        # the sheet set groove into groove-tune; a second run adds only what is missing
-  npm run tones -- version groove-tune kick game --from 1 --voice '.s("cajon").release(.05).room(.35).roomsize(1.5)' --label "with a room" --how "<words>"
-  npm run tones -- keep groove-tune                   # the set's picks and volumes into the game
-
-`move` copies a sheet set's parts (named as the tune names its sounds),
-rows, versions with their labels, `how`, `from` and `at`, chats, picks and
-volumes into `<set>-tune`, then makes every version as a sound of the tune,
-three at a time, and prints what it compared: sounds, rows, versions,
-labels (the old game's row is named "from the old game" and its first
-version "the old game's"; a synthesized sound's is its synth written in
-Strudel), chat
-messages word for word, picks and volumes, and any loss. It reads the sheet
-set and never writes it; a run stopped partway leaves versions marked
-`making`, which the next run makes. Conversations are not carried: a
-session started under the sheet set's instructions goes on refusing what a
-tune set allows, so each moved row starts a new one on its next message,
-and its chat stays on the page for the shaper to read. Sheet sets that a
-tune set was moved from are hidden from the page's index.
-
-The page on a tune set plays the shipped loops of the other sounds and each
-sound's sounding version at the four band sizes (quiet, bass, drums,
-full; `[` and `]`), through the Room panel shared with the groove page.
-A sound plays the version picked in its open lane while it is ready, else
-its row's current, else what is kept; G plays what is kept. A version a
-move has yet to make shows as being made and cannot be picked. Keep for the
-game lists each sound whose pick or volume differs from what is kept, with
-Keep and Back to what is kept (`POST /__bench/tone/back`, which puts every
-pick and volume back to `kept`). Keep (`POST /__bench/tone/keep`) runs
-`node tools/qa/tones.ts keep <set>` with a ten-minute limit and does what
-the command does: it writes each changed declaration into the tune, sets a
-layer's pan to stereo in `client/band/groove.ts` when the version made it
-stereo, renders only the changed sound's loops (`npm run band -- groove
---loops`), measures the groove as `npm run loudness` does, and when the
-loudest moment is over its ceiling turns `BEDS.groove.level` in
-`client/music.ts` down by that. It says how long the render took, any
-turn-down, and any band size left outside its loudness band, which it does
-not fix (turning the whole groove up or down to fix one size moves the
-other). Its progress (`keeping`, with the process) and its last result
-(`keptSaid`) live in the set, because writing `groove.ts` restarts the dev
-server and reloads the page; a keep whose process is gone is marked
-stopped on the next read. A failed keep puts the tune, `groove.ts`,
-`rendered.json`, `music.ts` and the loops back as they were. The agent on a
-tune set reads `tools/qa/tones/shaper-tune.md` instead of `shaper.md`.
-
-**A cue set** is a tune set for one sound the game plays once: one per
-phrase chart (a chart that plays once, `playsOnce` in `tones/tune.ts`),
-named after the chart (`award`, `fanfare`, `phone-up`), and one per group
-of synthesized cues with the same recipe, named after the first (`open`
-for open and sketch-go). `cues` in the set lists the cues it covers. Each
-sound of a phrase is declared once, as in the groove, and every `$:` line
-ends in `.apply(<sound>)`; a sound's line keeps the notes, timing and
-dynamics, so a version changes only the tone. `cues` makes every set, its
-first row per sound the instrument the game plays, and prints, with every
-pick kept, how far the page's playback lies from the game's cue (the null
-test, `pageMatches`): a sound alone is the chart with the other sounds'
-lines muted (`_$:`). A version's `files` holds one stem, the sound alone
-over the phrase, its `note`; `lengthMs` is the stem's length: the chart's
-written length for the game's own sound, otherwise up to where it falls
-under -40 dBFS, at most 3 s past the end. Notes are levelled against the
-kept sound rendered alone (cached in `cache/tones/refs/`).
-
-  npm run tones -- cues                               # a set for every cue; a second run makes or adds only what is missing
-  npm run tones -- cues award open                    # just these
-
-The cue's oscillator and noise layers are **the synth lane**, part
-`synth` (so a chart sound may not take that name). Its first row is the
-game's synth (`kind: 'synth'`), and each of its versions is a list of
-layers (`layers`) as `client/synth.ts` plays them; v1 is the game's.
-`version <set> synth synth --layers '<JSON>'` checks each layer against
-the layer type and its ranges (`checkLayers` in `tones/synth.ts`, the
-fields listed once in `FIELDS`), levels the version to its parent's
-loudness by turning every gain alike, and prints both versions' length,
-fall, brightness and loudness. An instrument row on the synth lane plays
-the sound's notes, read from the game's layers (`playedOf`, `linesOf`): a
-steady-pitch layer is a note at its pitch, start and length, a partial
-above a note that starts with it belongs to that note, and a sound with no
-steady pitch is hits at its onsets. It renders from its own chart,
-`client/band/<set>-synth.strudel`, so it starts at its first note however
-the band chart is timed. The cues sketch-got, sketch-right and sketch-all
-are tuned to each guesser's place from their layers (`client/sketch.ts`),
-so their synth lane takes no instrument and a version that breaks that
-tuning is refused (`drivenErrors`). A cue whose cues play different synth
-layers (time-up and sketch-timeup) has no synth lane; the page plays its
-layers as the game does.
-
-Every cue set has **the whole cue's volume** (`volume` on the set, dB from
--12 to +6), set with `volume <set> cue <dB>`. The page plays the cue at
-it, and a keep writes it as the cue's `trim` against its loudness tier in
-`tools/qa/bench/rules.json`, which `npm run loudness` reads; the resulting
-trim stays from -12 to +6 dB.
-
-The page on a cue set plays the cue once through the game's cue engine
-(`client/sound.ts`): the recipe from `client/cues.ts` with its band layer
-split into one layer per sound's stem and its synth layers replaced by the
-synth lane's pick (`cueRecipe`, `stemsHeard` and `synthHeard` in
-`tones/cue.ts`), each stem held at least to the cue's length, every layer
-left out when its sound is switched off. `[` and `]` switch between the
-cue groups of the set; a phone cue plays at the phone's level. The head
-says how long the cue runs and how far a version rings past its end. Keep
-for the game on a cue set (`keepCue`) writes the changed declarations into
-the chart, sets the chart's `tail` in `client/band/charts.ts` to where the
-kept versions stop ringing, from the set's own `tail` up to 3 s past it,
-and renders the chart (`node tools/band/band.ts <chart>`). A synth version
-picked goes into `client/cues.ts` for every cue of the set. An instrument
-picked on the synth lane writes its chart, the chart's entry in
-`charts.ts` (mono for a cue heard only on phones), its WAV, records,
-credits and pins, and a file layer in each cue in place of the synth
-layers; picking the synth row again removes them. The keep then moves each
-whole cue back to the loudness it had before the keep, plus the whole
-cue's volume. The game's gains carry the factor of earlier keeps' level
-moves, and a keep carries it on between rows of one kind, so keeping an
-instrument and then the synth again puts every gain back as it was. A
-failed keep puts the charts, their WAVs, `charts.ts`, `cues.ts`,
-`rendered.json`, the credits, the pins and the trims back as they were.
-The agent on a cue set reads `shaper-tune.md` and then `shaper-cue.md`,
-and on the synth row `shaper-synth.md`.
-
-The page's sound picker is an index of every sound in the game
-(`client/bench/heard.ts`, `sounds.tsx`), grouped as beds, board, phone,
-sketch and poker, each line saying when the game plays it; cues with the
-same recipe share a line. Each line plays the sound as the game does, marks
-a set whose picks or volumes the game does not play (not kept) or whose
-agent is working, and opens its set with Shape; a cue with no set says so.
-
-**The agent is started from the LAN**: anyone who can reach the dev server
-can start it. It is the `claude` CLI (`TONES_AGENT`, else `claude` on
-`PATH`, else `~/.local/bin/claude`), without a shell, as
-`claude -p <prompt> --model opus --effort medium --output-format json
---session-id|--resume <row's session> --tools Read,Grep,Glob,Bash
---allowedTools "Bash(npm run tones -- version *)" "Bash(npm run tones -- volume *)" --permission-prompts none
---setting-sources project --strict-mcp-config --append-system-prompt
-<tools/qa/tones/shaper.md>` (`shaper-tune.md` on a tune set, with `shaper-cue.md` after it on a cue set, and `shaper-synth.md` on a synth row), in the repo, stopped by its process group
-after five minutes. It reads only inside the repo and runs only those two
-commands; anything else would need a prompt and is refused. The finding run
-is the same command with a new session each time, `--allowedTools "Bash(npm
-run tones -- row *)" "Bash(npm run tones -- sounds)" "Bash(npm run tones --
-sounds *)"` and `shaper-add.md`, stopped after ten minutes. Names match
-`[a-z0-9][a-z0-9-]*`, his text is at most 2000 characters and travels as
-one argument, a body is at most 8192 bytes, and a post is taken only as
-JSON from the page's own origin (`tones/set.ts`). Every route this config
-adds (the tone shaper's, the bench's, and the animation and sound saves)
-first checks the request's Host: localhost, an IP address, this machine's
-name (`os.hostname()`) or a host Vite is told to allow
+Every route `vite.config.ts` adds (the bench's, and the animation and sound
+saves) first checks the request's Host: localhost, an IP address, this
+machine's name (`os.hostname()`) or a host Vite is told to allow
 (`__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`, `server.allowedHosts`); anything
-else gets 403 (`tools/devroutes.ts`). Vite runs these routes before its
-own host check, so without this a site that points its own name at this
-machine could post as the page and read the replies. A route that throws
-answers 500 with a sentence and the server stays up. A command
-substitution, a second command chained onto the allowed one, an output
-redirection to a file, and any read outside the repo are refused by the
-CLI; a pipe into a read-only command (`grep`, `tail`) and two allowed
-commands chained are run. Its reply, or a sentence saying it failed or timed out, lands in the
-row's chat, crediting every version the run made; a resumed conversation
-that ends without a reply is forgotten, so the next message starts a new
-one. A run's process group is kept in the row's `pending`; a dev server
-that restarts keeps its runs (they live on the process, not the module),
-and a new server that finds a pending row it does not own stops that group
-first and says the message was lost only once the group is gone. The last
-run's JSON is kept in `cache/tones/<set>/agent.<part>.<row>.json`.
+else gets 403 (`tools/devroutes.ts`). Vite runs these routes before its own
+host check, so without this a site that points its own name at this machine
+could post as the page and read the replies. A route that throws answers 500
+with a sentence and the server stays up.
 
 Limits:
 
@@ -1690,10 +985,8 @@ Limits:
   pitch, so a key or contour finding on such a cue is a lead to check in the
   picture. Glides are judged by where they start. On band audio the line
   rules (call, answer, motif, link, register) are skipped, so a band cue's
-  call and answer are not tested; the tune sheet shows its written notes. A
-  recording's pitch against its chart is read per slot by `look` on a voice,
-  and not yet per note of a phrase. `clash` reads a band member as it reads
-  any other, by its strongest partial, not by the notes its chart writes.
+  call and answer are not tested. `clash` reads a band member as it reads any
+  other, by its strongest partial.
 - Roughness needs a steady stretch: a note much shorter than its 340 ms
   window spreads into side lobes that can read as partners a few hertz away,
   and partners under 8 Hz apart (a slow wobble, not a buzz) count as one. A
@@ -1736,92 +1029,10 @@ Limits:
 - A bar struck again while it still rings can read as one event:
   `poker-level`'s second G is heard as a strike, a rise between 2 and 6 kHz,
   yet its events are one, so `notes` and `gesture` do not see it.
-  No rule checks that each note a band chart writes is heard as its own
-  strike; `on-beat` reads when each note arrives, not that it stands out of
-  what rings before it.
 - `loudness.phon`, and the `twin` rule that weighs a mirrored pair by it,
   describe a quiet room: no room noise and no music under the cue.
 - Overlap rows carry no roughness reading: two members that beat against
   each other are not judged for it.
-
-## tools/qa/groove.ts
-
-The groove the game plays: `client/band/groove.strudel`, written from the
-sequencer that played it before it was a tune (`client/music.ts` `bar()` at a
-tone set's commit, at the seed that sequencer's engine really played, the
-first draw of `Math.random` seeded with 1: `BED_SEED` in `tones/render.ts`),
-16 bars, with the picks and volumes of a tone set. One cycle is one bar
-(`setcpm(90 / 4)`). Each sound is a set of named layers by band size: the four
-sizes are the room's intensity under 0.2 (`quiet`), from 0.2 (`bass`), from
-0.5 (`drums`) and from 0.8 (`full`). Where the notes of a smaller size are
-all in the next one, what a bigger size adds is its own layer; where they are
-not (the melody), each distinct set is a layer for the sizes that play it.
-The steps that repeat every bar are a layer of their own (`_beat`), one bar
-long. Lengths are `.duration(ms(n))`, never `clip` (below 1, Strudel applies
-`clip` twice to a synth's length); the swing is `.swingBy(0.2, 8)` and a
-recorded hit the sequencer started early keeps that with `.early(ms(n))`,
-after the swing. A recorded sound uses its pick's voice, with each pitch's
-level from what the sheet's levelling applied (the version's `gains`, or the
-sheet rendered again the tone shaper's way and divided out); a synthesized
-one the sequencer's recipe control for control: a layer's level in `gain`, its
-drive as `distort("<ln(drive / 0.3)>:1:soft")`, each note's level after the
-drive in `postgain`, a glide as a pitch envelope, and each curved fall as a
-straight one of the same energy. The tune carries no reverb: the game adds a
-room to each layer at the amount `client/band/groove.ts` gives (`send`). With
-`ROOM` `game` that is its own room or hall, tapped before the pan, a panned
-mono layer's tap scaled by 1/√2 to match the sequencer's send from its
-centred note (`gameTap`); with `ROOM` `tune` it is the tune's room
-(`room.wav`), tapped after the pan as Strudel feeds its reverb.
-
-  npm run groove -- tune --set <tone set folder>     # write groove.strudel and groove.ts from the sequencer and the set's picks
-  npm run groove -- check --set <tone set folder>    # its notes against bar() at every size, then each sound's tone against the old game's
-  npm run groove -- check --set <folder> --use melody_full=<file.flac>   # the tone check with another file for a layer
-  npm run groove -- render --set <tone set folder>   # the old game's sounds and each layer as the game plays it, into .qa/sound/groove/
-  npm run band -- groove                             # the shipped loops, from the tune as it stands
-
-`check` needs the renders (the tune's levels come from them) and says so when
-they are missing. Its notes part compares every event of the tune with the
-sequencer's at each size: onset to 0.5 ms, pitch or hit, length, level and
-pan. Its tone part compares each sound at each size, the sum of its layers
-there, with the old game's sound there, with the set's volume on the old
-game's: each note's level over its first 60 ms (or up to the next note), and
-each third-octave band within 35 dB of the old game's loudest over the whole
-loop. A sound is `same` when every note is within 1 dB and every band within
-2 dB, and `OFF` otherwise; the command exits non-zero when any is off. A band
-gap on a sound made of short noise bursts (the click) is partly chance.
-
-`render` renders, once, each sound of the old game over the same 16 bars at
-the four sizes through that commit's engine with the set's picks in place, 6
-ms earlier than it comes out (`LIMITER_MS`, the look-ahead of the game's
-limiter), then each layer alone through the band renderer and through the
-game's player as `played` in `groove.ts` copies it (pan, send, room), and
-levels each sound by its median note gap at the full size to within 0.1 dB
-(`levels.json`). It rewrites the tune and `groove.ts` with those levels and
-writes `tune.json` for the page. The shipped loops come from `npm run band --
-groove` after it; the game plays them at `BEDS.groove.level` in
-`client/music.ts`, the one level that holds the groove at its `BED_LEVELS` in
-`tools/loudness.ts`. Delete `.qa/sound/groove/` to render the old game's
-sounds again.
-
-**The groove page** (`client/groove.html`, the dev server) plays the two side
-by side, One Strudel tune from the shipped dry loops through the room chosen in
-its Room panel: the game's room, or the tune's room with its five dials (how
-long it rings, how slowly it swells, brightness, brightness at the end,
-amount). Each turn asks the dev server for the impulse (`POST
-/__bench/groove-room/hear`, rendered by a warm Strudel page in a few hundred
-milliseconds) and swaps it under every sound while the tune plays; Keep
-(`POST /__bench/groove-room/keep`) writes `tuneRoom` in `shared.strudel` and
-`ROOM` in `client/band/groove.ts` and renders `room.wav`, and `GET
-/__bench/groove-room` reads what is kept. Recordings in `.qa/sound/groove/`
-from an older version of the page are named stale with the command that makes
-them again. Its transport: Play (Space), the band size (`[` `]`), The game, live or One Strudel
-tune (X, which keeps the loop's position), a toggle per sound (1 to 7, shift
-for alone, A for all), Escape to stop. Each sound's line says "matches the
-game's" only when its tone check passed at the full size, and otherwise where
-it differs. It reads `/__bench/groove/<file>`, which serves only `tune.json`
-and the FLACs. The mixer it shares with the tone shaper starts a gain change
-no earlier than the end of a sound's fade-in, so a toggle right after a switch
-holds.
 
 ## tools/qa/filmstrip.ts
 

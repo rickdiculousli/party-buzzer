@@ -1,15 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, resolve } from 'node:path'
-import { bandFile, isVoice, type Slot, type Voice } from '../../client/band/charts.ts'
-import { scratch } from '../band/manifest.ts'
-import { chartOf } from '../band/record.ts'
-import { withShared } from '../band/shared.ts'
-import { open as openBand } from '../band/render.ts'
-import { readSlots, slotPcm, slotSummary, slotWarnings, tuning } from '../band/slots.ts'
 import { analyze, BANDS, lookup, type Metrics, series, type Series, type Shape, storedStep, TELEMETRY_FLOOR } from './bench/analysis.ts'
 import { encodeWav, load, trim } from './bench/audio.ts'
-import { arrivals, type Band, bandOf, readAt } from './bench/band.ts'
-import { type Pcm, db10, mid, midiOf, noteOf, percentile } from './bench/dsp.ts'
+import { type Band, bandOf, readAt } from './bench/band.ts'
+import { type Pcm, db10, mid, noteOf, percentile } from './bench/dsp.ts'
 import { cut, open, ROOT } from './bench/engine.ts'
 import { judgeMoment, readMoment, type Stem } from './bench/moment.ts'
 import { type MomentScript, MOMENTS } from './bench/moments.ts'
@@ -21,7 +15,7 @@ import { card, compare, find, LEAD, levels, list, loadProgram, make, PRE, recipe
 const USAGE = `sound bench: render through the real engine, measure, picture, judge, and keep takes.
 
   take <slug> --why "<rationale>" [--at <git-ref>] [--recipes <file.json>] [--only <word,word>] [--number <n>] [--replace]
-      render every cue, each bed and every scene into .qa/sound/takes/<nn>-<slug>/, then its tune sheet (tune.json)
+      render every cue, each bed and every scene into .qa/sound/takes/<nn>-<slug>/
   ledger                          list the takes with their scores
   compare <take> <take> [--only <word,word>]
       metric and score deltas per sound; side-by-sides into .qa/sound/compare/
@@ -30,19 +24,16 @@ const USAGE = `sound bench: render through the real engine, measure, picture, ju
   trace <take> <sound> [--bands] [--step <ms>] [--from <ms>] [--to <ms>]
       one sound's level over time as a table, with its shape figures
   trace <target> [--bands] [--step <ms>] [--from <ms>] [--to <ms>]
-      the same for any target of look: a WAV, a chart, a cue, a bed
+      the same for any target of look: a WAV, a cue, a bed
   card <take> [--only <word,word>]
       a take's sounds as one row of values each, with the rules that warn or fail,
       and the family and overlap findings that name them
   rescore <take>                  judge a take's stored metrics against today's rules.json and redraw it
   reanalyse <take>                measure a take's stored WAVs again with today's analysis, then judge and redraw it
-  look <target> ... [--brief] [--partials] [--slots [<ms>]] [--as <chart>] [--role <role>] [--tier <tier>] [--at <git-ref>] [--rate <x>] [--bars <n>] [--out <dir>] [--json]
+  look <target> ... [--brief] [--partials] [--role <role>] [--tier <tier>] [--at <git-ref>] [--rate <x>] [--bars <n>] [--out <dir>] [--json]
       one sound: metrics, verdict, a WAV and a picture. A target is an audio file,
-      cue:<name>, recipe:<file.json>[#<name>], bed:<bed>@<intensity>, scene:<name>
-      or a chart file (<file>.strudel) [--cycles <n>] [--tail <seconds>] [--mono], rendered by tools/band.
-      Several targets, or --brief, give one row each, charts in one browser.
-      A voice chart, or --slots, gives one row per slot with its sounding pitch and the ms it takes to come within 6 dB of its level;
-      --as <chart> reads and judges every chart file as that entry of charts.ts.
+      cue:<name>, recipe:<file.json>[#<name>], bed:<bed>@<intensity> or scene:<name>.
+      Several targets, or --brief, give one row each.
   calibrate [<dir>] [--role <role>] [--metric <path,path>]
       measure a folder of reference sounds (roles in its index.json) and print each rule metric's spread per role,
       and the spread of any other metric named
@@ -61,9 +52,8 @@ A take is named by its id (00-baseline), its slug, its number, or "latest".`
 const args = process.argv.slice(2)
 const flag = (name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined }
 const has = (name: string) => args.includes(`--${name}`)
-const VALUED = new Set(['as', 'why', 'at', 'recipes', 'only', 'number', 'role', 'tier', 'rate', 'bars', 'out', 'metric', 'step', 'trace', 'cycles', 'tail', 'from', 'to'])
-const slotsMs = Number(flag('slots'))
-const words = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1]?.startsWith('--') && VALUED.has(args[i - 1].slice(2))) && !(args[i - 1] === '--slots' && Number.isFinite(slotsMs)))
+const VALUED = new Set(['why', 'at', 'recipes', 'only', 'number', 'role', 'tier', 'rate', 'bars', 'out', 'metric', 'step', 'trace', 'from', 'to'])
+const words = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1]?.startsWith('--') && VALUED.has(args[i - 1].slice(2))))
 const only = flag('only')?.split(',').filter(Boolean)
 
 function shapeLines(s: Shape): string[] {
@@ -109,7 +99,7 @@ function report(name: string, m: Metrics, bed = false): string[] {
     `  stereo     width ${m.stereo.widthDb} dB (side against mid) | correlation ${m.stereo.correlation} | mono fold-down ${m.stereo.monoLossDb} dB | balance ${m.stereo.balanceDb} dB`,
     `  speakers   ${(['phone', 'laptop', 'tv'] as const).map((k) => `${k} ${t[k].lostDb} dB, weight ${t[k].weight}${t[k].impliedDb === null ? '' : ` (harmonics ${t[k].impliedDb} dB)`}`).join(' | ')}`,
     ...shapeLines(m.shape),
-    ...(m.band ? [`  band       ${m.band.layers.map((b) => `${b.chart}: its notes reach their level ${b.arriveMs ?? '-'} ms after the chart writes them at worst (${b.notes?.map(([at, late]) => `${at}:+${late}`).join(' ') ?? 'per note after npm run bench -- reanalyse'}), ${b.behindMs ?? '-'} ms behind the head they start with | ${b.cutDb} dB against its peak where its gate closes or its file ends | ${b.repeat.strikes} identical strikes in a row`).join(' || ')}`] : []),
+    ...(m.band ? [`  band       ${m.band.cutDb} dB against its peak where its gate closes or its file ends`] : []),
     ...(m.masking ? [`  over bed   ${m.masking.over}: ${Object.entries(m.masking.marginDb).map(([k, v]) => `${k} ${v}`).join(' ')} dB | ${m.masking.audibleBands} of the ${m.masking.realBands} bands that carry it clear the bed by 6 dB | main band ${m.masking.worstDb} dB`] : []),
     ...(m.mixer ? [`  mixer      limiter ${m.mixer.limiterDb ?? '-'} dB`] : []),
   ]
@@ -117,19 +107,19 @@ function report(name: string, m: Metrics, bed = false): string[] {
 
 const nameOf = (midi: number) => noteOf(440 * 2 ** ((midi - 69) / 12)).note
 
-function brief(name: string, m: Metrics, verdict?: Verdict, heard = true): string {
+function brief(name: string, m: Metrics, verdict: Verdict): string {
   const l = m.loudness, a = m.anatomy, s = m.spectrum
   const n = (x: number | null | undefined) => x ?? '-'
-  const line = heard ? lineOf(m, loadRules().familyRules.line) : { midi: [], ms: [] }
-  const bed = verdict?.role === 'bed'
+  const line = lineOf(m, loadRules().familyRules.line)
+  const bed = verdict.role === 'bed'
   return [
-    `${name.padEnd(18)}${verdict?.role ? ` score ${verdict.score}` : ''} perc ${l.perceived} phon ${l.phon}${bed && l.heldPhon != null ? ` held ${l.heldPhon}` : ''} peak ${l.truePeakDb}${l.integrated === null ? '' : ` integrated ${l.integrated}`}`,
-    ...(m.band ? [`beat ${n(m.band.arriveMs)} behind ${n(m.band.behindMs)} cut ${m.band.cutDb} repeat ${m.band.repeat.strikes}`] : []),
+    `${name.padEnd(18)}${verdict.role ? ` score ${verdict.score}` : ''} perc ${l.perceived} phon ${l.phon}${bed && l.heldPhon != null ? ` held ${l.heldPhon}` : ''} peak ${l.truePeakDb}${l.integrated === null ? '' : ` integrated ${l.integrated}`}`,
+    ...(m.band ? [`cut ${m.band.cutDb}`] : []),
     BANDS.map((b) => `${b.name.slice(0, 3)} ${Math.round(s.share[b.name] * 100)}`).join(' '),
     `cen ${s.centroidHz} ton ${s.tonality} rough ${n(m.roughness?.value)} mud ${s.mudDb} harsh ${s.harshDb} weight ${s.weightDb} width ${m.stereo.widthDb}`,
     `tv ${m.translation.tv.lostDb} phone ${m.translation.phone.lostDb}`,
     `rise ${a.riseMs} punch ${a.punchDb} body ${a.bodyMs} t60 ${n(a.t60Ms)} len ${a.durationMs}`,
-    ...(heard ? [`in6 ${m.shape.within6Ms} falls ${n(m.shape.decay.earlyDbPer100)} then ${n(m.shape.decay.lateDbPer100)} cliff ${m.shape.cliff.overDb} late ${n(m.shape.late?.overDb)} under ${m.shape.underDb}`] : []),
+    `in6 ${m.shape.within6Ms} falls ${n(m.shape.decay.earlyDbPer100)} then ${n(m.shape.decay.lateDbPer100)} cliff ${m.shape.cliff.overDb} late ${n(m.shape.late?.overDb)} under ${m.shape.underDb}`,
     `events ${a.eventsMs.slice(0, 12).join(' ')}${a.eventsMs.length > 12 ? ` (+${a.eventsMs.length - 12})` : ''}`,
     ...(line.midi.length ? [`line ${line.midi.slice(0, 12).map((midi, i) => `${nameOf(Math.round(midi))}@${line.ms[i]}`).join(' ')}`] : []),
     ...(m.masking ? [`over ${m.masking.over} ${m.masking.audibleBands}/${m.masking.realBands} bands clear, main ${m.masking.worstDb}`] : []),
@@ -140,57 +130,26 @@ function brief(name: string, m: Metrics, verdict?: Verdict, heard = true): strin
 const partialsLine = (m: Metrics) => `    partials ${m.spectrum.partials.map((p) => `${p.note}${p.cents >= 0 ? '+' : ''}${p.cents}c ${p.db}dB`).join(', ')}`
 const findings = (verdict: { results: Verdict['results'] }) => verdict.results.filter((r) => r.status === 'warn' || r.status === 'fail').map((r) => `    ${r.status.toUpperCase().padEnd(4)} ${r.text}`)
 
-type Sessions = { band(): ReturnType<typeof openBand>; engine(): ReturnType<typeof open>; close(): Promise<void> }
+type Session = ReturnType<typeof open>
+type Engine = () => Session
 
-function sessions(): Sessions {
-  let band: ReturnType<typeof openBand> | undefined, engine: ReturnType<typeof open> | undefined
-  return {
-    band: () => (band ??= (scratch(), openBand())),
-    engine: () => (engine ??= open(flag('at'))),
-    async close() {
-      for (const s of [band, engine]) await s?.then((x) => x.close(), () => {})
-    },
-  }
-}
+type Target = { name: string; pcm: Pcm; triggerMs: number; entry: Entry; limiterDb?: number | null; band?: Band }
 
-type Target = { name: string; pcm: Pcm; triggerMs: number; entry: Entry; limiterDb?: number | null; voice?: Voice; cycleMs?: number; band?: Band }
-
-const voiceOf = (name: string): Voice | undefined => {
-  const chart = chartOf(name)
-  return chart && isVoice(chart) ? chart : undefined
-}
-
-async function target(word: string, s: Sessions): Promise<Target> {
+async function target(word: string, engine: Engine): Promise<Target> {
   const rules = loadRules()
   const [kind, ...restParts] = word.split(':')
   const rest = restParts.join(':')
-  const chartPath = kind === 'strudel' && rest ? rest : word.endsWith('.strudel') ? word : null
-  if (chartPath) {
-    if (!existsSync(chartPath)) throw new Error(`no chart ${chartPath}`)
-    const name = basename(chartPath, extname(chartPath))
-    const like = flag('as') ?? name
-    if (flag('as') && !chartOf(like)) throw new Error(`no chart ${like} in charts.ts to read ${chartPath} as`)
-    const chart = flag('cycles') || flag('tail') || has('mono') || !chartOf(like)
-      ? { channels: has('mono') ? 1 as const : 2 as const, cycles: Number(flag('cycles') ?? 1), tail: Number(flag('tail') ?? 0.5) }
-      : chartOf(like)!
-    const r = await (await s.band()).render(withShared(readFileSync(chartPath, 'utf8')), chart)
-    const voice = isVoice(chart) ? chart : undefined
-    for (const problem of r.problems) console.log(`  npm run band would refuse this render: ${problem}`)
-    const rendered = (path: string) => (path.endsWith('.wav') ? encodeWav(r.pcm) : readFileSync(chartPath))
-    const band = voice ? undefined : await bandOf([{ source: { file: bandFile(like) }, sustain: (r.pcm.left.length / r.pcm.rate) * 1000 }], rendered)
-    return { name, pcm: r.pcm, triggerMs: 0, entry: { ...entryFor(rules, like), band: true }, voice, cycleMs: 1000 / r.cps, band }
-  }
   if (!rest || existsSync(word)) {
     if (!existsSync(word)) throw new Error(`no file ${word}`)
     const name = basename(word, extname(word))
-    return { name, pcm: load(word), triggerMs: 0, entry: {}, voice: voiceOf(name) }
+    return { name, pcm: load(word), triggerMs: 0, entry: {} }
   }
-  const session = await s.engine()
+  const session = await engine()
   const rateScale = Number(flag('rate') ?? 1)
   if (kind === 'cue') {
     const r = await session.render({ actions: [{ at: LEAD, cue: rest, rateScale }] })
     const recipe = (await session.describe()).recipes[rest]
-    const band = await bandOf(recipe, readAt(flag('at') ? session.commit : null), rateScale)
+    const band = bandOf(recipe, readAt(flag('at') ? session.commit : null))
     return { name: rest, pcm: trim(cut(r.pcm, LEAD - PRE)), triggerMs: PRE * 1000, entry: { ...entryFor(rules, rest), band: bandPlayed(recipe) }, band }
   }
   if (kind === 'recipe') {
@@ -201,14 +160,14 @@ async function target(word: string, s: Sessions): Promise<Target> {
     if (!(entry.role ?? flag('role')) || !(entry.tier ?? flag('tier')))
       console.error(`${cue} is not a cue in rules.json, so it is judged with no role or tier: give them with --role <${Object.keys(rules.roles).join('|')}> --tier <${Object.keys(rules.tiers).join('|')}>`)
     const r = await session.render({ actions: [{ at: LEAD, recipe, rateScale }] })
-    return { name, pcm: trim(cut(r.pcm, LEAD - PRE)), triggerMs: PRE * 1000, entry: { ...entry, band: bandPlayed(recipe) }, band: await bandOf(recipe, readAt(), rateScale) }
+    return { name, pcm: trim(cut(r.pcm, LEAD - PRE)), triggerMs: PRE * 1000, entry: { ...entry, band: bandPlayed(recipe) }, band: bandOf(recipe, readAt()) }
   }
   if (kind === 'bed') {
     const [bed, level = '1'] = rest.split('@')
-    const engine = await session.describe()
-    if (!engine.beds[bed]) throw new Error(`no bed ${bed}; beds: ${Object.keys(engine.beds).join(', ')}`)
+    const { beds } = await session.describe()
+    if (!beds[bed]) throw new Error(`no bed ${bed}; beds: ${Object.keys(beds).join(', ')}`)
     const bars = Number(flag('bars') ?? 4)
-    const r = await session.render({ seconds: (bars * 240) / engine.beds[bed].bpm, actions: [{ at: 0, bed, intensity: Number(level) }] })
+    const r = await session.render({ seconds: (bars * 240) / beds[bed].bpm, actions: [{ at: 0, bed, intensity: Number(level) }] })
     return { name: `bed-${bed}-${Number(level)}`, pcm: r.pcm, triggerMs: 0, entry: entryFor(rules, `bed-${bed}-${Number(level)}`) }
   }
   if (kind === 'scene') {
@@ -232,12 +191,12 @@ function momentOf(word: string): MomentScript {
   return { about: read.about ?? word, actions: read.actions ? actions : actions.map((a) => ({ ...a, at: a.at - from + LEAD })) }
 }
 
-async function renderMoment({ actions }: MomentScript, s: Sessions): Promise<{ stems: Stem[]; whole: Pcm; limiterDb: number | null }> {
+async function renderMoment({ actions }: MomentScript, engine: Engine): Promise<{ stems: Stem[]; whole: Pcm; limiterDb: number | null }> {
   const played = new Map<string, Pcm>(), stems: Stem[] = []
   for (const a of actions) {
     if (!a.cue && !a.file) continue
     const rateScale = a.rateScale ?? 1, cutAt = a.cutAt === undefined ? undefined : LEAD + a.cutAt - a.at - (a.offsetMs ?? 0) / 1000, key = `${a.file ?? a.cue}x${rateScale}x${cutAt ?? ''}`
-    if (!played.has(key)) played.set(key, a.file ? load(a.file) : trim(cut((await (await s.engine()).render({ actions: [{ at: LEAD, cue: a.cue, rateScale, cutAt }] })).pcm, LEAD - PRE)))
+    if (!played.has(key)) played.set(key, a.file ? load(a.file) : trim(cut((await (await engine()).render({ actions: [{ at: LEAD, cue: a.cue, rateScale, cutAt }] })).pcm, LEAD - PRE)))
     const pcm = played.get(key)!, gain = 10 ** ((a.gainDb ?? 0) / 20)
     const scaled = gain === 1 ? pcm : { rate: pcm.rate, left: pcm.left.map((v) => v * gain), right: pcm.right.map((v) => v * gain) }
     stems.push({ sound: a.file ? basename(a.file, extname(a.file)) : a.cue!, atMs: a.at * 1000 + (a.offsetMs ?? 0), pcm: scaled, leadMs: a.file ? 0 : PRE * 1000 })
@@ -246,7 +205,7 @@ async function renderMoment({ actions }: MomentScript, s: Sessions): Promise<{ s
   const seconds = Math.max(...stems.map((x) => (x.atMs - x.leadMs) / 1000 + x.pcm.left.length / x.pcm.rate)) + 0.2
   const files = actions.some((a) => a.file)
   if (!files) {
-    const session = await s.engine()
+    const session = await engine()
     const beds = actions.filter((a) => !a.cue)
     if (beds.some((a) => a.bed)) stems.push({ sound: 'bed', atMs: 0, leadMs: 0, bed: true, pcm: (await session.render({ seconds, actions: beds })).pcm })
     const r = await session.render({ seconds, actions })
@@ -262,26 +221,13 @@ async function renderMoment({ actions }: MomentScript, s: Sessions): Promise<{ s
   return { stems, whole, limiterDb: null }
 }
 
-async function targeted<T>(run: (s: Sessions) => Promise<T>): Promise<T> {
-  const s = sessions()
+async function targeted<T>(run: (engine: Engine) => Promise<T>): Promise<T> {
+  let session: Session | undefined
   try {
-    return await run(s)
+    return await run(() => (session ??= open(flag('at'))))
   } finally {
-    await s.close()
+    await session?.then((x) => x.close(), () => {})
   }
-}
-
-function slotRows(t: Target, ms: number, ids?: readonly Slot[]): string[] {
-  const count = ids?.length ?? Math.floor((t.pcm.left.length / t.pcm.rate) * 1000 / ms + 1e-6)
-  const reach = arrivals(t.pcm, Array.from({ length: count }, (_, i) => i * ms))
-  return Array.from({ length: count }, (_, i) => {
-    const part = slotPcm(t.pcm, ms, i), m = analyze(part).metrics, id = ids?.[i]
-    const near = typeof id === 'number' ? id : id === undefined && m.spectrum.fundamentalHz ? Math.round(midiOf(m.spectrum.fundamentalHz)) : null
-    const cents = near === null ? null : tuning(part.left, part.rate, near)
-    const note = near === null ? '' : nameOf(near)
-    const pitch = cents === null ? '-' : `${note} ${cents > 0 ? '+' : ''}${Math.round(cents)}c`
-    return `${brief(`${id ?? i}${typeof id === 'number' ? ` ${note}` : ''}`, m, undefined, false)} | pitch ${pitch} | arrives ${reach[i]} ms${has('partials') ? `\n${partialsLine(m)}` : ''}`
-  })
 }
 
 type Ref = { file: string; role: string }
@@ -313,11 +259,6 @@ try {
     console.log(`\ntake ${take.id}: score ${take.score} (cues ${take.scores.cues}, beds ${take.scores.beds}, scenes ${take.scores.scenes}, families ${take.scores.families}, overlaps ${take.scores.overlaps ?? '-'}) at ${take.commit.slice(0, 7)}${take.dirty ? ' with uncommitted engine changes' : ''}`)
     for (const note of take.notes) console.log(`  note: ${note}`)
     console.log(`  ${join(TAKES, take.id)}`)
-    try {
-      console.log(`  tune sheet: ${await (await import('./tunes.ts')).writeTune(take.id)}`)
-    } catch (err) {
-      console.log(`  no tune sheet for this take: ${(err as Error).message.split('\n')[0]}; try again with npm run tunes -- ${take.id}`)
-    }
   } else if (command === 'ledger') {
     const takes = list()
     if (!takes.length) console.log('no takes yet')
@@ -342,7 +283,7 @@ try {
     console.log(`take ${take.id}: score ${take.score} (cues ${take.scores.cues}, beds ${take.scores.beds}, scenes ${take.scores.scenes}, families ${take.scores.families}, overlaps ${take.scores.overlaps ?? '-'})`)
   } else if (command === 'trace') {
     if (!rest.length) throw new Error('usage: trace <take> <sound> | trace <target> [--bands] [--step <ms>] [--from <ms>] [--to <ms>]')
-    const t = rest.length > 1 ? traced(rest[0], rest[1]) : tracedOf('', (await targeted((s) => target(rest[0], s))).pcm)
+    const t = rest.length > 1 ? traced(rest[0], rest[1]) : tracedOf('', (await targeted((engine) => target(rest[0], engine))).pcm)
     const top = Math.max(...Array.from(t.series.level, (v) => dbOf(v)!))
     const from = Number(flag('from') ?? 0), to = Number(flag('to') ?? Infinity)
     console.log(`${rest.length > 1 ? `${rest[1]} in take ${t.id}` : rest[0]}: ${Math.round((t.pcm.left.length / t.pcm.rate) * 1000)} ms, level every ${t.series.stepMs} ms in dBFS, peak ${cell(top)}`)
@@ -379,9 +320,9 @@ try {
     const rules = loadRules().momentRules!
     const out = resolve(flag('out') ?? join(ROOT, '.qa', 'sound', 'moment'))
     mkdirSync(out, { recursive: true })
-    await targeted(async (s) => {
+    await targeted(async (engine) => {
       for (const word of rest) {
-        const script = momentOf(word), { stems, whole, limiterDb } = await renderMoment(script, s)
+        const script = momentOf(word), { stems, whole, limiterDb } = await renderMoment(script, engine)
         const first = Math.min(...stems.filter((x) => !x.bed).map((x) => x.atMs))
         const m = readMoment(rules, stems.map((x) => ({ ...x, atMs: x.atMs - first })), whole, -first), name = basename(word.replace(':', '-'), '.json')
         writeFileSync(join(out, `${name}.wav`), encodeWav(whole))
@@ -405,17 +346,17 @@ try {
     for (const [name, s] of Object.entries(program.scenes)) console.log(`scene ${name} (${s.seconds} s): ${s.about}`)
     for (const [name, m] of Object.entries(MOMENTS)) console.log(`moment ${name}: ${m.about}`)
   } else if (command === 'look') {
-    if (!rest[0]) throw new Error('usage: look <file | chart.strudel | cue:name | recipe:file.json | bed:name@intensity | scene:name> ...')
+    if (!rest[0]) throw new Error('usage: look <file | cue:name | recipe:file.json | bed:name@intensity | scene:name> ...')
     const rules = loadRules()
     const out = resolve(flag('out') ?? join(ROOT, '.qa', 'sound', 'look'))
     const short = has('brief') || rest.length > 1
     mkdirSync(out, { recursive: true })
     const json: unknown[] = []
-    await targeted(async (s) => {
+    await targeted(async (engine) => {
       for (const word of rest) {
         let t: Target
         try {
-          t = await target(word, s)
+          t = await target(word, engine)
         } catch (err) {
           if (rest.length === 1) throw err
           console.log(`${word} FAILED: ${(err as Error).message}`)
@@ -430,17 +371,8 @@ try {
         const verdict = judge(rules, entry, metrics)
         writeFileSync(join(out, `${t.name}.wav`), encodeWav(t.pcm))
         writeFileSync(join(out, `${t.name}.png`), png(picture(shownOf('look', { name: t.name, kind: 'cue', pcm: t.pcm, metrics }, verdict, flag('at') ?? 'working tree'))))
-        const slots = has('slots') ? { ms: Number.isFinite(slotsMs) ? slotsMs : t.voice?.slotMs ?? t.cycleMs, ids: Number.isFinite(slotsMs) ? undefined : t.voice?.slots } : t.voice ? { ms: t.voice.slotMs, ids: t.voice.slots } : null
-        if (slots && !slots.ms) throw new Error(`--slots needs a slot length in milliseconds for ${word}`)
         if (has('json')) json.push({ name: t.name, verdict, metrics })
-        else if (slots) {
-          console.log(`${t.name}: a row for each ${slots.ms} ms slot`)
-          console.log(slotRows(t, slots.ms!, slots.ids).join('\n'))
-          if (t.voice && slots.ids) {
-            const read = readSlots(t.pcm, t.voice)
-            console.log([`  ${slotSummary(read)}`, ...slotWarnings(read).map((w) => `    WARN ${w}`)].join('\n'))
-          }
-        } else if (short) {
+        else if (short) {
           console.log([brief(t.name, metrics, verdict), ...(has('partials') ? [partialsLine(metrics)] : []), ...findings(verdict)].join('\n'))
         } else {
           console.log(report(t.name, metrics, verdict.role === 'bed').join('\n'))

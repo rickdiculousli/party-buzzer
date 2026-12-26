@@ -357,7 +357,7 @@ export function checkMarkdownLinks(root: string, file: string, src: string): Vio
 export function checkDocPaths(root: string, file: string, src: string): Violation[] {
   const violations: Violation[] = []
   const stripped = src.replace(/```[\s\S]*?```/g, '')
-  for (const m of stripped.matchAll(/`((?:server|client|shared|tools|scripts|docs|\.agents|extensions)\/[A-Za-z0-9._/-]+\.(?:ts|tsx|css|html|md|json|sh|strudel))`/g)) {
+  for (const m of stripped.matchAll(/`((?:server|client|shared|tools|scripts|docs|\.agents|extensions)\/[A-Za-z0-9._/-]+\.(?:ts|tsx|css|html|md|json|sh))`/g)) {
     const p = m[1]
     if (p.includes('*') || p.includes('<') || p.includes('>') || p.includes('NNN') || p.includes('...')) continue
     if (!existsSync(join(root, p))) {

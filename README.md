@@ -112,8 +112,8 @@ reconnect if the same attempt is still open. Name, score and place survive the
 drop. When the server restarts onto a new build, every open page reloads once.
 
 **Sound.** Cues and both music beds are synthesized in the browser, with band
-phrases and instruments (brass, bells, mallets, drums) rendered ahead of time from Strudel
-charts into WAVs that ship with the build. The board is the room's speaker. A browser plays no sound
+phrases and instruments (brass, bells, mallets, drums) rendered ahead of time
+into audio files that ship with the build. The board is the room's speaker. A browser plays no sound
 before the page's first key press or click, so the board asks for one and stays
 silent until it gets it. The host desk's top bar has **Mute** (or the M key),
 **Volume** and **Music**: Mute silences the board and every phone, Volume and

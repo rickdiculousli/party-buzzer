@@ -1,10 +1,6 @@
 import { isIP } from 'node:net'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
-export class Busy extends Error {
-  name = 'Busy'
-}
-
 export function hostAllowed(header: string | undefined, allowed: true | readonly string[], machine: string): boolean {
   if (allowed === true) return true
   if (!header) return false
@@ -27,12 +23,11 @@ export function guarded(fn: Handler): Handler {
     void Promise.resolve()
       .then(() => fn(req, res, next))
       .catch((e: Error) => {
-        const busy = e instanceof Busy
         if (!res.headersSent) {
-          res.statusCode = busy ? 503 : 500
+          res.statusCode = 500
           res.setHeader('content-type', 'application/json')
         }
-        if (!res.writableEnded) res.end(JSON.stringify({ error: busy ? 'busy with another change; try again in a moment' : `the dev server failed: ${e.message}` }))
+        if (!res.writableEnded) res.end(JSON.stringify({ error: `the dev server failed: ${e.message}` }))
       })
   }
 }

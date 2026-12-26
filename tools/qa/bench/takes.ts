@@ -199,7 +199,7 @@ export async function make(o: TakeOptions): Promise<Take> {
       const r = await session.render({ actions: [{ at: LEAD, cue, rateScale }], recipes: dialled })
       const pcm = trim(cut(r.pcm, LEAD - PRE))
       const metrics = analyze(pcm, PRE * 1000).metrics
-      metrics.band = await bandOf({ ...engine.recipes, ...dialled }[cue], readAt(o.ref ? session.commit : null), rateScale)
+      metrics.band = bandOf({ ...engine.recipes, ...dialled }[cue], readAt(o.ref ? session.commit : null))
       sounds.push({ name, kind: 'cue', about, pcm, metrics })
       log(`rendered ${name}`)
     }
@@ -256,8 +256,7 @@ export async function rescore(word: string, log: (line: string) => void = () => 
     const { masking: _dropped, played: _played, ...kept } = old.sounds[row.name].metrics
     const pcm = wavOf(take, row.name)
     const metrics = fresh ? { ...analyze(pcm, row.kind === 'cue' ? PRE * 1000 : 0).metrics, ...(kept.mixer ? { mixer: kept.mixer } : {}) } : filled(kept, pcm)
-    const v = variants[row.name]
-    if (row.kind === 'cue' && (fresh || !('band' in kept))) metrics.band = await bandOf(recipes[v?.cue ?? row.name], readAt(take.dirty ? null : take.commit), v?.rateScale ?? 1)
+    if (row.kind === 'cue' && (fresh || !('band' in kept))) metrics.band = bandOf(recipes[variants[row.name]?.cue ?? row.name], readAt(take.dirty ? null : take.commit))
     else if (!fresh) metrics.band = kept.band
     sounds.push({ name: row.name, kind: row.kind, about: row.about, pcm, metrics })
   }

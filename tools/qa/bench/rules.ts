@@ -83,10 +83,14 @@ export const loadRules = (path = RULES_PATH): Rules => JSON.parse(readFileSync(p
 export type Result = { id: string; status: Status; value: number | string | null; target: string; weight: number; text: string }
 export type Verdict = { role: string | null; tier: string | null; score: number; results: Result[] }
 
-export const BAND_DIR = '/sounds/band/'
+const BAND = /^\/sounds\/(show|lobby|poker|sketch|band)\//
 
-export const bandPlayed = (layers: readonly { source?: unknown }[] = []): boolean =>
-  layers.some((l) => typeof l.source === 'object' && l.source !== null && String((l.source as { file?: unknown }).file).startsWith(BAND_DIR))
+export function bandFileOf(l: { source?: unknown }): string | null {
+  const file = typeof l.source === 'object' && l.source !== null ? String((l.source as { file?: unknown }).file) : ''
+  return BAND.test(file) ? file : null
+}
+
+export const bandPlayed = (layers: readonly { source?: unknown }[] = []): boolean => layers.some((l) => bandFileOf(l))
 
 export function bandCues(recipes: Record<string, readonly { source?: unknown }[]>, variants: Record<string, { cue: string }> = {}): Set<string> {
   const cues = Object.keys(recipes).filter((cue) => bandPlayed(recipes[cue]))
@@ -312,7 +316,7 @@ export type FamilyVerdict = { id: string; score: number; results: Result[] }
 
 const untracked = (p: Pair, band: ReadonlySet<string>) => {
   const played = [p.call, p.response].filter((name) => band.has(name))
-  return `not judged: ${played.join(' and ')} ${played.length > 1 ? 'are' : 'is'} band audio, and the line tracker follows a recording's strongest partial, not the note its chart wrote`
+  return `not judged: ${played.join(' and ')} ${played.length > 1 ? 'are' : 'is'} band audio, and the line tracker follows a recording's strongest partial, not the note it plays`
 }
 
 export function judgeFamily(rules: Rules, family: Family, all: Record<string, Metrics>, band: ReadonlySet<string> = new Set()): FamilyVerdict {

@@ -1,8 +1,7 @@
 export type Size = 'quiet' | 'bass' | 'drums' | 'full'
 export type Loop = { name: string; sound: string; sizes: Size[]; bars: number; pan: number | null | 'stereo'; send: { kind: 'room' | 'hall'; amount: number } | null }
-export type Room = 'game' | 'tune'
 
-export const ROOM: Room = 'game'
+export const loopFile = (name: string) => `/sounds/lobby/groove.${name}.flac`
 
 export const LOOPS: Loop[] = [
   {

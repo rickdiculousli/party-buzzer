@@ -1,9 +1,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { CHARTS, isVoice, type Chart, type Slot } from '../../client/band/charts.ts'
 import { RECIPES, STANDARD, span } from '../../client/cues.ts'
 import { BEDS, bar, flatten, sixteenthOf, sizeOf, type Bed, type Sequenced } from '../../client/music.ts'
-import { LOOPS } from '../../client/band/groove.ts'
+import { LOOPS } from '../../client/groove-loops.ts'
 import { schedule, type Layer, type Recipe } from '../../client/synth.ts'
 import { encodeWav } from '../../client/wav.ts'
 import { BED_LEVELS, RATE, TIERS, highpass, kWeight, measure, render, renderBed, renderStereo, sustained } from '../loudness.ts'
@@ -121,7 +120,7 @@ export function curve(samples: Float32Array, columns = 40): { ms: number; db: nu
   return { ms: (win * 1000) / RATE, db }
 }
 
-export const sourceOf = (l: { source: Layer['source'] }): string => (typeof l.source === 'object' ? l.source.file.split('/').pop()!.replace(/\.wav$/, '') : l.source)
+const sourceOf = (l: { source: Layer['source'] }): string => (typeof l.source === 'object' ? l.source.file.split('/').pop()!.replace(/\.wav$/, '') : l.source)
 
 export function live(recipe: Recipe): { voices: number; nodes: number; atMs: number; sounding: Record<string, number> } {
   const edges = schedule(recipe).flatMap((v) => [[v.start, 1, v.filter ? 3 : 2, sourceOf(v)], [v.stop, -1, v.filter ? -3 : -2, sourceOf(v)]] as const).sort((a, b) => a[0] - b[0] || a[1] - b[1])
@@ -139,52 +138,16 @@ export function live(recipe: Recipe): { voices: number; nodes: number; atMs: num
 export const soundingText = (most: ReturnType<typeof live>): string =>
   `${most.voices} voices at ${most.atMs} ms (${Object.entries(most.sounding).map(([source, count]) => `${source} x${count}`).join(', ')})`
 
-export function slotOf(l: Layer): Slot | undefined {
-  const chart: Chart | undefined = (CHARTS as Record<string, Chart>)[sourceOf(l)]
-  return typeof l.source === 'object' && chart && isVoice(chart) ? chart.slots[Math.round((l.head ?? 0) / chart.slotMs)] : undefined
-}
-
-const nameOf = (midi: number) => noteOf(440 * 2 ** ((midi - 69) / 12)).note
 const lengthOf = (l: Layer) => (l.attack ?? 0) + (l.decay ?? 0) + (l.sustain ?? 0) + (l.release ?? 0)
 const tidy = (v: number) => String(Math.round(v * 100) / 100)
 
 export function pitchOf(l: Layer): string {
-  const slot = slotOf(l)
-  if (slot !== undefined) return typeof slot === 'number' ? nameOf(slot) : slot
   if (l.freq === undefined || l.source === 'noise' || typeof l.source === 'object') return ''
   const at = (hz: number) => {
     const n = noteOf(hz)
     return `${n.note}${n.cents ? `${n.cents > 0 ? '+' : ''}${n.cents}c` : ''}`
   }
   return `${at(l.freq)}${l.freqTo ? `>${at(l.freqTo)}` : ''}`
-}
-
-const STRUM_MS = 15
-
-export function weights(onsetsMs: number[], totalMs: number): number[] {
-  const gaps = [...onsetsMs, totalMs].map((t, i, all) => Math.round(t) - Math.round(i ? all[i - 1] : 0)).filter((gap, i) => i > 0 || gap > 0)
-  const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
-  const unit = gaps.reduce(gcd)
-  return gaps.map((gap) => gap / unit)
-}
-
-export function strudelOf(recipe: Recipe): string | null {
-  const tones = recipe.filter((l) => typeof l.source === 'string' && l.source !== 'noise' && l.freq !== undefined && !l.freqTo)
-  if (!tones.length) return null
-  const starts = tones.map((l) => Math.round(l.delay ?? 0)).sort((a, b) => a - b)
-  const onsets = starts.filter((t, i) => !i || t - starts[i - 1] > STRUM_MS)
-  const total = Math.ceil(span(recipe))
-  const steps = weights(onsets, total)
-  const rest = steps.length > onsets.length ? [`~@${steps[0]}`] : []
-  const held = steps.slice(rest.length)
-  const unit = (total - onsets.at(-1)!) / held.at(-1)!
-  const chords = onsets.map((t, i) => tones.filter((l) => Math.round(l.delay ?? 0) >= t && Math.round(l.delay ?? 0) < (onsets[i + 1] ?? Infinity)))
-  const notes = chords.map((chord, i) => {
-    const names = [...new Set(chord.map((l) => noteOf(l.freq!).note.toLowerCase()))]
-    return `${names.length > 1 ? `[${names.join(',')}]` : names[0]}@${held[i]}`
-  })
-  const clips = chords.map((chord, i) => `${tidy(Math.max(...chord.map(lengthOf)) / (held[i] * unit))}@${held[i]}`)
-  return `setcpm(60/${tidy(total / 1000)})\n\nnote("${[...rest, ...notes].join(' ')}")\n  .clip("${[...rest.map((r) => r.replace('~', '1')), ...clips].join(' ')}")`
 }
 
 export function sheet(recipe: Recipe): string[] {
@@ -202,20 +165,18 @@ export function sheet(recipe: Recipe): string[] {
 }
 
 export function players(bed: Sequenced, intensity: number, bars = 16): string[] {
-  const by = new Map<string, { hits: number; pitches: Set<string>; slots: Set<Slot>; longest: number }>()
+  const by = new Map<string, { hits: number; pitches: Set<string>; longest: number }>()
   for (let b = 0; b < bars; b++) for (const n of bar(bed, b, intensity)) for (const l of n.layers) {
-    const key = `${n.part} ${sourceOf(l)}`, slot = slotOf(l)
-    const row = by.get(key) ?? { hits: 0, pitches: new Set(), slots: new Set(), longest: 0 }
+    const key = `${n.part} ${sourceOf(l)}`
+    const row = by.get(key) ?? { hits: 0, pitches: new Set<string>(), longest: 0 }
     row.hits++
-    if (slot !== undefined) row.slots.add(slot)
-    else if (pitchOf(l)) row.pitches.add(pitchOf(l))
+    if (pitchOf(l)) row.pitches.add(pitchOf(l))
     row.longest = Math.max(row.longest, lengthOf(l))
     by.set(key, row)
   }
   return [...by].map(([key, row]) => {
     const [part, source] = key.split(' ')
-    const slots = [...row.slots].sort((a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b : 0))
-    return `    ${part.padEnd(7)} ${source.padEnd(16)} ${String(row.hits).padStart(4)} notes, longest ${Math.round(row.longest)} ms | ${slots.length ? `slots ${slots.join(' ')}` : [...row.pitches].join(' ') || 'no pitch'}`
+    return `    ${part.padEnd(7)} ${source.padEnd(16)} ${String(row.hits).padStart(4)} notes, longest ${Math.round(row.longest)} ms | ${[...row.pitches].join(' ') || 'no pitch'}`
   })
 }
 
@@ -237,8 +198,7 @@ export function score(bed: Sequenced, index: number, intensity: number): string[
   const len = sixteenthOf(bed)
   const lines = new Map<string, string[]>()
   for (const n of bar(bed, index, intensity)) {
-    const slot = slotOf(n.layers[0])
-    const f = n.layers[0].freq, midi = typeof slot === 'number' ? slot : f === undefined ? NaN : Math.round(69 + 12 * Math.log2(f / 440))
+    const f = n.layers[0].freq, midi = f === undefined ? NaN : Math.round(69 + 12 * Math.log2(f / 440))
     const pitched = n.part !== 'tic' && Number.isFinite(midi)
     const name = pitched ? `${NAMES[midi % 12]}${Math.floor(midi / 12) - 1}` : ''
     lines.set(n.part, [...(lines.get(n.part) ?? []), `${name}@${Math.floor(n.t / len + 1e-6)}`])
@@ -273,7 +233,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (words.length && !words.some((w) => cue.includes(w))) continue
     const tier = STANDARD[cue] ?? 'no tier'
     const target = tier in TIERS ? TIERS[tier as keyof typeof TIERS] : null
-    if (notes) console.log([`${cue}: ${recipe.length} layers over ${Math.ceil(span(recipe))} ms`, ...sheet(recipe), ...(strudelOf(recipe) ? ['  its steady tones as a chart:', strudelOf(recipe)!.replace(/^/gm, '    ')] : [])].join('\n'))
+    if (notes) console.log([`${cue}: ${recipe.length} layers over ${Math.ceil(span(recipe))} ms`, ...sheet(recipe)].join('\n'))
     else report(cue, render(recipe), `${tier}${target === null ? '' : ` ${target}`}`)
   }
 
@@ -286,7 +246,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         const [empty, full] = BED_LEVELS[bed]
         if (bed === 'groove') {
           const loops = LOOPS.filter((l) => l.sizes.includes(sizeOf(intensity)))
-          if (notes) console.log(`bed:groove@${intensity}: the ${sizeOf(intensity)} band plays the loops of client/band/groove.strudel: ${loops.map((l) => `${l.name} (${l.bars} ${l.bars === 1 ? 'bar' : 'bars'})`).join(', ')}`)
+          if (notes) console.log(`bed:groove@${intensity}: the ${sizeOf(intensity)} band plays the loops of client/groove-loops.ts: ${loops.map((l) => `${l.name} (${l.bars} ${l.bars === 1 ? 'bar' : 'bars'})`).join(', ')}`)
           else report(`bed:groove@${intensity}`, renderBed(bed, intensity), 'loudest 100ms', ` | sustained ${sustained(renderBed(bed, intensity)).toFixed(1)} LUFS (median 400ms${intensity === 0 ? `; its level is ${empty}` : intensity === 1 ? `; its level is ${full}` : ''}) | ${loops.length} loops at the ${sizeOf(intensity)} size`)
           continue
         }

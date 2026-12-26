@@ -81,7 +81,6 @@ function App() {
     <div class={`bench${picture && at ? ' has-picture' : ''}`}>
       <header class="bench__head">
         <h1 class="bench__title">Sound bench</h1>
-        <a class="btn btn--ghost" href="./tunes.html">Tune sheet</a>
         <span class="bench__keys">
           take <kbd class="key">←</kbd><kbd class="key">→</kbd> sound <kbd class="key">↑</kbd><kbd class="key">↓</kbd> replay <kbd class="key">space</kbd> stop <kbd class="key">esc</kbd> picture <kbd class="key">p</kbd>
         </span>

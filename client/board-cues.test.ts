@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, landslideCues, nextTick, shuffleCues, tickCue, VERDICT_NOTE_MS } from './board-cues.ts'
-import { bandFile } from './band/charts.ts'
 import { RECIPES } from './cues.ts'
 import type { Recipe } from './synth.ts'
 
@@ -45,9 +44,9 @@ test('the finale sounds a step only when the board watched it change', () => {
 })
 
 test("a phone's verdict waits for the board's first verdict note: the bell of a right answer, the band of a wrong one", () => {
-  const band = (cue: string, chart: string) => (RECIPES as Record<string, Recipe>)[cue].find((l) => typeof l.source === 'object' && l.source.file === bandFile(chart))
-  assert.equal(band('award', 'award')?.delay, VERDICT_NOTE_MS)
-  assert.equal(band('penalty', 'penalty')?.delay, VERDICT_NOTE_MS)
+  const band = (cue: string) => (RECIPES as Record<string, Recipe>)[cue].find((l) => typeof l.source === 'object' && l.source.file === `/sounds/show/${cue}.wav`)
+  assert.equal(band('award')?.delay, VERDICT_NOTE_MS)
+  assert.equal(band('penalty')?.delay, VERDICT_NOTE_MS)
 })
 
 test('choice reveal schedules poofs, right-answer chime, and award or time-up', () => {

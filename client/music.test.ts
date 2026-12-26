@@ -1,8 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bandFile, CHARTS, isVoice, loopFile, type Chart, type Voice } from './band/charts.ts'
-import { LOOPS, ROOM } from './band/groove.ts'
-import { bar, barOf, due, firstStep, flatten, rampAt, sixteenth, sixteenthOf, sizeOf, switches, gameTap, BEDS, EARLY, GROOVE, GROOVE_FILES, TENSION, TUNE_ROOM, type Note } from './music.ts'
+import { LOOPS, loopFile } from './groove-loops.ts'
+import { bar, barOf, due, firstStep, flatten, rampAt, sixteenth, sixteenthOf, sizeOf, switches, gameTap, BEDS, EARLY, GROOVE, GROOVE_FILES, TENSION, type Note } from './music.ts'
 
 const of = (notes: Note[], part: string) => notes.filter((n) => n.part === part)
 const pitch = (n: Note) => Math.round(69 + 12 * Math.log2(n.layers[0].freq! / 440))
@@ -31,7 +30,7 @@ test('the groove comes in as the room fills: chords, ting and melody, then bass,
 test('every loop of the groove lasts a whole number of bars that divides the tune, and its file is a band loop', () => {
   for (const l of LOOPS) {
     assert.ok(BEDS.groove.bars % l.bars === 0, `${l.name} lasts ${l.bars} bars`)
-    assert.equal(GROOVE_FILES.filter((f) => f === loopFile('groove', l.name)).length, 1)
+    assert.equal(GROOVE_FILES.filter((f) => f === loopFile(l.name)).length, 1)
   }
 })
 
@@ -150,29 +149,9 @@ test('a countdown bed starts on the step that ends its pattern at zero, so the l
   }
 })
 
-const VOICES = Object.entries(CHARTS as Record<string, Chart>).filter(([, chart]) => isVoice(chart))
-const voiceOf = (file: string) => VOICES.find(([name]) => bandFile(name) === file)![1] as Voice
-
-test('a tension note played from a band voice reads one whole slot: it has a slot, and it ends before the next starts', { skip: !VOICES.length && 'charts.ts has no voice chart' }, () => {
-  let heard = 0
-  for (const bed of ['tension'] as const)
-    for (let b = 0; b < 16; b++)
-        for (const n of bar(bed, b, 1))
-          for (const l of n.layers) {
-            if (typeof l.source !== 'object') continue
-            heard++
-            const voice = voiceOf(l.source.file)
-            assert.ok(voice.slots[l.head! / voice.slotMs] !== undefined, `${bed} ${n.part}, bar ${b}: no slot at ${l.head} ms`)
-            const length = (l.attack ?? 0) + (l.decay ?? 0) + (l.sustain ?? 0) + (l.release ?? 0)
-            assert.ok(length <= voice.slotMs, `${bed} ${n.part}, bar ${b}: sounds for ${length} ms, past its ${voice.slotMs} ms slot`)
-          }
-  assert.ok(heard > 0)
-})
-
-test('the game\'s room is fed from the centred note, and the tune\'s room is fetched only when the game plays it', () => {
+test('the room is fed from the centred note', () => {
   const panned = LOOPS.find((l) => typeof l.pan === 'number' && l.send)!, wide = LOOPS.find((l) => l.pan === 'stereo' && l.send)!
   assert.ok(Math.abs(gameTap(panned) - panned.send!.amount * Math.SQRT1_2) < 1e-12)
   assert.equal(gameTap(wide), wide.send!.amount)
   assert.equal(gameTap({ ...wide, send: null }), 0)
-  assert.equal(GROOVE_FILES.includes(TUNE_ROOM), ROOM === 'tune')
 })

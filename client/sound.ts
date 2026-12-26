@@ -1,4 +1,3 @@
-import { VOICE_FILES } from './band/charts.ts'
 import { filesOf, playsOn, recipeFor, RECIPES, span, STANDARD, type Surface } from './cues.ts'
 import { firstStep, playBed, playLoops, rampAt, GROOVE_FILES, type Bed, type Ramp } from './music.ts'
 import { impulse, onset, render, schedule, SENDS, type Recipe, type Send } from './synth.ts'
@@ -88,8 +87,7 @@ function sendTo(name: 'sfx' | 'music'): (kind: string) => AudioNode {
     if (!spaces[key]) {
       const space = ac.createConvolver()
       space.normalize = false
-      if ((SENDS as string[]).includes(kind)) space.buffer = generated(kind as Send, ac)
-      else void primeFile(kind).then(() => { if (files.has(kind)) space.buffer = files.get(kind)! })
+      space.buffer = generated(kind as Send, ac)
       space.connect(bus![name])
       spaces[key] = space
     }
@@ -160,11 +158,11 @@ export function prime(...cues: Cue[]): void {
     }
 }
 
-export const FILES = [...new Set([...Object.values(RECIPES as Record<string, Recipe>).flatMap(filesOf), ...VOICE_FILES, ...GROOVE_FILES])]
+export const FILES = [...new Set([...Object.values(RECIPES as Record<string, Recipe>).flatMap(filesOf), ...GROOVE_FILES])]
 
 export function filesFor(on: Surface): string[] {
   const cues = Object.entries(RECIPES as Record<string, Recipe>).filter(([cue]) => playsOn(cue, on))
-  return [...new Set([...cues.flatMap(([, recipe]) => filesOf(recipe)), ...(on === 'board' ? [...VOICE_FILES, ...GROOVE_FILES] : [])])]
+  return [...new Set([...cues.flatMap(([, recipe]) => filesOf(recipe)), ...(on === 'board' ? GROOVE_FILES : [])])]
 }
 
 let surface: Surface | null = 'board'
@@ -358,7 +356,7 @@ export function startBed(name: Bed, offsetMs = 0, endsInMs?: number): void {
   const fade = !!bed
   halt()
   const ac = unlock()
-  for (const file of [...VOICE_FILES, ...GROOVE_FILES]) void primeFile(file)
+  for (const file of GROOVE_FILES) void primeFile(file)
   const origin = ac.currentTime + Math.max(0, offsetMs) / 1000
   if (name === 'groove') {
     bed = { name, stop: playLoops(ac, bus!.music, () => intensity.to, origin, fade, files, sendTo('music')) }

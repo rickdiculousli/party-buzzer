@@ -1,12 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { HEARD_ON, RECIPES } from '../client/cues.ts'
+import { HEARD_ON, RECIPES, filesOf } from '../client/cues.ts'
 import { flatten, type Bed } from '../client/music.ts'
 import { LIMITER } from '../client/sound.ts'
-import { bandFile, CHARTS, isLoops, isVoice, type Chart } from '../client/band/charts.ts'
 import { NOISE, SPACE, noiseTable, shaper, type Layer, type Recipe } from '../client/synth.ts'
-import { BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, TRIM, bandScale, drawn, fileAudio, rescaled, targetOf, wired, truePeak, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
+import { BED_CEILING, BED_LEVELS, GOLDEN, RATE, SLACK, STANDARD, TIERS, TRIM, bandScale, drawn, fileAudio, rescaled, targetOf, truePeak, fingerprint, level, measure, render, renderBedStereo, renderStereo, sustained } from './loudness.ts'
 import { live, soundingText } from './qa/sound.ts'
 
 const LEVELS = Object.fromEntries(Object.entries(RECIPES as Record<string, Recipe>).map(([cue, recipe]) => [cue, level(recipe)]))
@@ -243,13 +242,11 @@ test('fm is for a sine carrier: on any other source the layer renders as if it h
 })
 
 test('a file layer at rate 1 under a flat envelope comes back as the file itself, and from its head when it has one', () => {
-  for (const [name, chart] of Object.entries(CHARTS as Record<string, Chart>)) {
-    if (isLoops(chart)) continue
-    const file = bandFile(name), pcm = fileAudio(file)
+  for (const name of new Set(Object.values(RECIPES as Record<string, Recipe>).flatMap(filesOf))) {
+    const pcm = fileAudio(name)
     assert.equal(pcm.rate, RATE)
-    assert.equal(pcm.left !== pcm.right, chart.channels === 2, `${name} is not the ${chart.channels} channels its chart asks for`)
-    const fileMs = (pcm.left.length / RATE) * 1000, headMs = isVoice(chart) ? chart.slotMs : Math.min(100, Math.floor(fileMs / 4)), ms = Math.min(400, Math.floor(fileMs - headMs))
-    const { left, right } = renderStereo([{ source: { file }, level: 1, sustain: ms, release: 0, gain: 1, head: headMs }])
+    const fileMs = (pcm.left.length / RATE) * 1000, headMs = Math.min(100, Math.floor(fileMs / 4)), ms = Math.min(400, Math.floor(fileMs - headMs))
+    const { left, right } = renderStereo([{ source: { file: name }, level: 1, sustain: ms, release: 0, gain: 1, head: headMs }])
     const from = Math.round((headMs / 1000) * RATE)
     let off = 0, energy = 0
     for (let i = 0; i < (ms / 1000) * RATE; i++) {
@@ -262,7 +259,7 @@ test('a file layer at rate 1 under a flat envelope comes back as the file itself
 })
 
 test('a stereo file layer pans as a stereo source: hard left folds both channels into one, without the lift a mono layer gets', () => {
-  const file = bandFile('fanfare'), pcm = fileAudio(file)
+  const file = '/sounds/show/fanfare.wav', pcm = fileAudio(file)
   const hard = renderStereo([{ source: { file }, level: 1, sustain: 400, release: 0, gain: 1, pan: -1 }])
   for (const i of [9600, 14400]) {
     assert.ok(Math.abs(hard.left[i] - (pcm.left[i] + pcm.right[i])) < 1e-6)
@@ -272,7 +269,7 @@ test('a stereo file layer pans as a stereo source: hard left folds both channels
 
 test('a cue is put on its tier by its band layers alone: the file layers move and the synthesized ones stay', () => {
   const cue: Recipe = [
-    { source: { file: bandFile('poker-drumroll') }, level: 1, sustain: 200, release: 60, gain: 0.1 },
+    { source: { file: '/sounds/poker/poker-drumroll.wav' }, level: 1, sustain: 200, release: 60, gain: 0.1 },
     { source: 'sine', freq: 660, attack: 2, decay: 200, release: 50, gain: 0.02 },
   ]
   const by = bandScale(cue, -26)!
@@ -284,9 +281,4 @@ test('a cue is put on its tier by its band layers alone: the file layers move an
   assert.equal(rescaled(text, 'a', 2, true), text.replace('0.5', '1'))
   assert.equal(rescaled(text, 'a', 2), text.replace('0.5', '1').replace('0.25', '0.5'))
   assert.equal(rescaled(text, 'b', 2), null)
-  assert.equal(wired(text, 'a', '/y.wav', 600, [1]), '  "a": [{"source": {"file": "/x.wav"}, "gain": 0.5},{"source": {"file": "/y.wav"}, "level": 1, "sustain": 560, "release": 40}],\n')
-  assert.equal(wired(text, 'b', '/y.wav', 600), null)
-  const twice = '  "a": [{"source": "sine", "gain": 0.25},{"source": {"file": "/y.wav"}, "level": 1, "sustain": 400, "release": 60, "delay": 20, "room": 0.2, "pan": -0.3, "gain": 1.3},{"source": {"file": "/y.wav"}, "level": 1, "sustain": 560, "release": 40}],\n'
-  assert.equal(wired(twice, 'a', '/y.wav', 900, [1]), '  "a": [{"source": "sine", "gain": 0.25},{"source": {"file": "/y.wav"}, "level": 1, "sustain": 860, "release": 40}],\n')
-  assert.equal(wired(twice, 'a', '/y.wav', 900), '  "a": [{"source": "sine", "gain": 0.25},{"source": {"file": "/y.wav"}, "level": 1, "sustain": 840, "release": 60, "delay": 20, "room": 0.2, "pan": -0.3, "gain": 1.3}],\n')
 })

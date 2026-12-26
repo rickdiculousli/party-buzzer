@@ -1,5 +1,4 @@
-import { bandFile, loopFile } from './band/charts.ts'
-import { LOOPS, ROOM, type Loop, type Size } from './band/groove.ts'
+import { LOOPS, loopFile, type Loop, type Size } from './groove-loops.ts'
 import { render, schedule, type Recipe, type Send } from './synth.ts'
 
 export type Bed = 'groove' | 'tension'
@@ -19,7 +18,7 @@ export const TENSION = { octave: 0.25, double: 0.75, riser: 0.9, dark: 600, brig
 const AHEAD = 0.15
 const GRACE = 0.06
 const EVERY_MS = 25
-export const FADE = 0.9
+const FADE = 0.9
 export const SWITCH = 0.01
 export const EARLY = 0.01
 
@@ -165,8 +164,7 @@ export function sizeOf(intensity: number): Size {
   return intensity >= GROOVE.full ? 'full' : intensity >= GROOVE.drums ? 'drums' : intensity >= GROOVE.bass ? 'bass' : 'quiet'
 }
 
-export const TUNE_ROOM = bandFile('room')
-export const GROOVE_FILES = [...LOOPS.map((l) => loopFile('groove', l.name)), ...(ROOM === 'tune' ? [TUNE_ROOM] : [])]
+export const GROOVE_FILES = LOOPS.map((l) => loopFile(l.name))
 
 export const gameTap = (loop: Loop) => (loop.send ? loop.send.amount * (typeof loop.pan === 'number' ? Math.SQRT1_2 : 1) : 0)
 
@@ -193,7 +191,6 @@ export function playLoops(
   fade = false,
   buffers: Map<string, AudioBuffer> = new Map(),
   send?: (kind: string) => AudioNode,
-  room = ROOM,
 ): (slow?: boolean) => void {
   const { amp, tap, stop } = faders(ac, out, fade, send, BEDS.groove.level)
   const first = sizeOf(intensity(origin))
@@ -211,17 +208,12 @@ export function playLoops(
     heard.connect(amp)
     if (loop.send && tap) {
       const s = ac.createGain()
-      if (room === 'tune') {
-        s.gain.value = loop.send.amount
-        heard.connect(s).connect(tap(TUNE_ROOM))
-      } else {
-        s.channelCount = 1
-        s.channelCountMode = 'explicit'
-        s.gain.value = gameTap(loop)
-        gate.connect(s).connect(tap(loop.send.kind))
-      }
+      s.channelCount = 1
+      s.channelCountMode = 'explicit'
+      s.gain.value = gameTap(loop)
+      gate.connect(s).connect(tap(loop.send.kind))
     }
-    return { loop, url: loopFile('groove', loop.name), gate, source: null as AudioBufferSourceNode | null }
+    return { loop, url: loopFile(loop.name), gate, source: null as AudioBufferSourceNode | null }
   })
   let next = 1
   const tick = () => {

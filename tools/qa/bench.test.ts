@@ -4,8 +4,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { crc32, inflateSync } from 'node:zlib'
-import { analyze, implied, levels, loudness, masking, oneLine, repeatsIn, roughness, similarity, stereo, storedStep, tonality, translation, type Metrics } from './bench/analysis.ts'
-import { arrivals, bandLayer, cutDb } from './bench/band.ts'
+import { analyze, implied, levels, loudness, masking, oneLine, roughness, similarity, stereo, storedStep, tonality, translation, type Metrics } from './bench/analysis.ts'
+import { bandOf, cutDb } from './bench/band.ts'
 import { decodeWav, encodeWav, trim } from './bench/audio.ts'
 import { type Pcm, biquad, lowpass, mono, noteOf, truePeak } from './bench/dsp.ts'
 import { picture, thumb } from './bench/picture.ts'
@@ -13,7 +13,7 @@ import { canvas, chunksOf, encodePng, png, text } from './bench/png.ts'
 import { type Bases, type Rules, bandCues, check, playedOf, describe, entryFor, judge, judgeFamily, lineOf, loadRules, motif, rulesFor, scoreOf, takeScore } from './bench/rules.ts'
 import { judgeMoment, readMoment, type Stem } from './bench/moment.ts'
 import { atRate, judgeOverlap } from './bench/overlaps.ts'
-import { takeFile, toneFile, twins } from './bench/serve.ts'
+import { takeFile } from './bench/serve.ts'
 import { recipeIn } from './bench/takes.ts'
 import { BED_LEVELS } from '../loudness.ts'
 
@@ -262,43 +262,13 @@ test('two strikes give a dip between them and a decay each; the last one is the 
   near(strikes(0.3, 0.02).eventMs, 50, 15, 'a strike 12 dB or more under the loudest is not the last')
 })
 
-test('one recording struck again and again reads as a machine; strikes that vary do not', () => {
-  const r = noise(9)
-  const hit = Float32Array.from({ length: 0.2 * RATE }, (_, i) => r() * Math.exp(-i / (0.03 * RATE)))
-  const roll = (decays: number[]) => {
-    const x = new Float32Array(RATE * 1.5)
-    decays.forEach((d, k) => { for (let i = 0; i < hit.length; i++) x[k * 0.25 * RATE + i + 2400] += hit[i] * Math.exp(-i / (d * RATE)) * 0.3 })
-    return x
-  }
-  const at = [50, 300, 550, 800, 1050]
-  assert.equal(repeatsIn(roll([1, 1, 1, 1, 1]), RATE, at).strikes, 5)
-  assert.ok(repeatsIn(roll([1, 0.02, 0.2, 0.01, 0.08]), RATE, at).strikes <= 2, 'strikes that ring differently')
-  assert.equal(repeatsIn(roll([1, 1, 1, 1, 1]), RATE, at.map((ms, i) => ms + i * 400)).strikes, 1, 'the same strike, but not at a fast rate')
-  const bells = (sub: number) => {
-    const x = new Float32Array(RATE * 1.5)
-    ;[1, 0.02, 0.2, 0.01, 0.08].forEach((d, k) => { for (let i = 0; i < hit.length; i++) x[k * 0.25 * RATE + i + 2400] += 0.3 * Math.sin((TAU * 3000 * i) / RATE) * Math.exp(-i / (d * RATE)) + sub * Math.sin((TAU * 40 * i) / RATE) * Math.exp(-i / (0.05 * RATE)) })
-    return x
-  }
-  assert.equal(repeatsIn(bells(0), RATE, at).strikes, 1, 'a band that holds almost none of the sound is not read')
-  assert.equal(repeatsIn(bells(0.3), RATE, at).strikes, 5, 'one sub struck again under bells that vary')
-})
-
-test('a band layer is read against its chart: when its notes arrive, how far behind their head, and whether its gate cuts it', async () => {
-  const swell = (t: number) => Math.min(1, t / 0.05)
-  const x = make(1, (t) => 0.2 * Math.sin(TAU * 261.63 * t) * (t < 0.5 ? Math.exp(-t / 0.1) : swell(t - 0.5) * Math.exp(-(t - 0.5) / 0.15)))
-  const pcm = mono(x, RATE)
-  const [first, second] = arrivals(pcm, [0, 500])
-  assert.ok(first <= 5, `a note struck at once arrives in ${first} ms`)
-  near(second, 20, 8, 'a note that swells 50 ms reaches 6 dB under its peak')
-  assert.ok(cutDb(pcm, 520) > -10, 'a gate that closes on a loud note cuts it')
+test('a recording is cut when its gate closes while it still sounds', () => {
+  const pcm = mono(make(1, (t) => 0.2 * Math.sin(TAU * 261.63 * t) * Math.exp(-t / 0.15)), RATE)
+  assert.ok(cutDb(pcm, 60) > -10, 'a gate that closes on a loud note cuts it')
   assert.ok(cutDb(pcm, 950) < -20, 'one that closes as the note dies does not')
-  const read = (path: string) => (path.endsWith('.wav') ? Buffer.from(encodeWav(pcm)) : Buffer.from('setcpm(60)\nnote("c4 c4").s("piano")'))
-  const layer = await bandLayer({ source: { file: '/sounds/band/test.wav' }, sustain: 900 }, [{ source: 'sine', attack: 1, delay: 500 }], read)
-  assert.ok(layer, 'a phrase chart is read')
-  near(layer.arriveMs!, 20, 8, 'its latest note')
-  near(layer.behindMs!, 20, 8, 'the swelling note against the synthesized head that starts with it')
-  const flam = await bandLayer({ source: { file: '/sounds/band/test.wav' }, sustain: 900 }, [{ source: 'sine', attack: 1, delay: 479 }], read)
-  near(flam!.behindMs!, 20, 8, 'a note its chart writes 20 ms after the head is read from where it is written')
+  const read = () => Buffer.from(encodeWav(pcm))
+  assert.ok(bandOf([{ source: 'sine' }, { source: { file: '/sounds/show/test.wav' }, sustain: 60 }], read)!.cutDb > -10)
+  assert.equal(bandOf([{ source: 'sine' }, { source: { file: '/sounds/landslide/test.wav' }, sustain: 60 }], read), undefined)
 })
 
 test('band audio skips the rules for sounding like an instrument and is judged on how it is played', () => {
@@ -310,7 +280,7 @@ test('band audio skips the rules for sounding like an instrument and is judged o
   const ids = (band: boolean) => rulesFor(rules, { role: 'sting', band }, 'sting').map((r) => `${r.id}${r.needs ? '+' : ''}`)
   assert.deepEqual(ids(false), ['pitched', 'tail+'])
   assert.deepEqual(ids(true), ['cut', 'tail'])
-  const recipes = { bell: [{ source: 'sine' }], horn: [{ source: 'sine' }, { source: { file: '/sounds/band/horn.wav' } }], other: [{ source: { file: '/sounds/other.wav' } }] }
+  const recipes = { bell: [{ source: 'sine' }], horn: [{ source: 'sine' }, { source: { file: '/sounds/show/horn.wav' } }], other: [{ source: { file: '/sounds/other.wav' } }] }
   assert.deepEqual([...bandCues(recipes, { 'horn-2nd': { cue: 'horn' }, 'bell-2nd': { cue: 'bell' } })], ['horn', 'horn-2nd'])
   const [empty, full] = BED_LEVELS.groove
   near(entryFor(loadRules(), 'bed-groove-0.5').level!, (empty + full) / 2, 1e-9, 'a bed is levelled against its own level at its intensity')
@@ -666,38 +636,6 @@ test('the audition server only serves files inside a take', () => {
   assert.equal(takeFile('/00-baseline/take.json')?.type, 'application/json')
   for (const bad of ['/../takes/00-baseline/take.json', '/00-baseline/wav/../../x.wav', '/00-baseline/wav/..%2f..%2fx.wav', '/00-baseline/wav/a..wav', '/00-baseline/notes.txt', '/00-baseline/wav/x.mp3'])
     assert.equal(takeFile(bad), null, bad)
-})
-
-test('the tone page only serves a set\'s recordings and its tones.json', () => {
-  assert.deepEqual(toneFile('/01-groove-melody/mallet.marimba.1.wav'), { set: '01-groove-melody', path: 'mallet.marimba.1.wav', type: 'audio/wav' })
-  assert.equal(toneFile('/01-groove-melody/tones.json?x=1')?.type, 'application/json')
-  assert.equal(toneFile('/groove/band.keys.full.flac')?.type, 'audio/flac')
-  for (const bad of ['/../takes/00-baseline/take.json', '/01-a/../02-b/x.wav', '/01-a/..%2fx.wav', '/01-a/a..wav', '/01-a/sub/x.wav', '/01-a/notes.txt', '/01-a/x.mp3', '/01-a/other.json', '/01-a/', '/x.wav'])
-    assert.equal(toneFile(bad), null, bad)
-})
-
-test('a sound is the same in two takes when its recordings match to 60 dB, and not when its ending moved', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'twins-'))
-  const tone = (ring: number, level = 0.5): Pcm => {
-    const left = Float32Array.from({ length: RATE / 2 }, (_, i) => level * Math.sin((TAU * 440 * i) / RATE) * Math.exp(-i / (ring * RATE)))
-    return { rate: RATE, left, right: left }
-  }
-  const put = (take: string, name: string, p: Pcm) => {
-    mkdirSync(join(dir, take, 'wav'), { recursive: true })
-    writeFileSync(join(dir, take, 'wav', `${name}.wav`), encodeWav(p))
-  }
-  for (const [name, now] of [['same', tone(0.1)], ['near', tone(0.1, 0.5002)], ['tail', tone(0.12)]] as const) {
-    put('01-a', name, tone(0.1))
-    put('02-b', name, now)
-  }
-  put('02-b', 'new', tone(0.1))
-  try {
-    assert.deepEqual(twins(dir, '01-a', '02-b').sort(), ['near', 'same'])
-    assert.deepEqual(twins(dir, '../01-a', '02-b'), [])
-    assert.deepEqual(twins(dir, '03-none', '02-b'), [])
-  } finally {
-    rmSync(dir, { recursive: true })
-  }
 })
 
 test('a role\'s rule with the id of a shared rule is read in its place', () => {

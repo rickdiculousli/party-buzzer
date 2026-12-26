@@ -898,43 +898,6 @@ export function series(x: Float32Array, rate: number, stepMs = STEP_MS, named: S
   return { stepMs, level, bands }
 }
 
-export const REPEAT = { stepMs: 5, withinMs: 300, windowMs: 200, same: 0.99 }
-export type Repeat = { strikes: number; atMs: number | null; band: string | null }
-
-const correlation = (a: number[], b: number[]) => {
-  const n = Math.min(a.length, b.length)
-  if (n < 3) return 0
-  let ma = 0, mb = 0
-  for (let i = 0; i < n; i++) { ma += a[i] / n; mb += b[i] / n }
-  let ab = 0, aa = 0, bb = 0
-  for (let i = 0; i < n; i++) { ab += (a[i] - ma) * (b[i] - mb); aa += (a[i] - ma) ** 2; bb += (b[i] - mb) ** 2 }
-  return aa > 0 && bb > 0 ? ab / Math.sqrt(aa * bb) : 0
-}
-
-export function repeats(curves: { name: string; db: number[] }[], strikesMs: number[], stepMs = REPEAT.stepMs): Repeat {
-  const at = [...new Set(strikesMs.map((ms) => Math.round(ms / stepMs)))].sort((a, b) => a - b)
-  let best: Repeat = { strikes: 1, atMs: null, band: null }
-  for (const { name, db } of curves) {
-    let run = 1
-    for (let i = 1; i < at.length; i++) {
-      const gap = at[i] - at[i - 1], next = i + 1 < at.length ? at[i + 1] - at[i] : gap
-      const n = Math.round(Math.min(gap, next, REPEAT.windowMs / stepMs))
-      const same = gap * stepMs <= REPEAT.withinMs && correlation(db.slice(at[i - 1], at[i - 1] + n), db.slice(at[i], at[i] + n)) >= REPEAT.same
-      run = same ? run + 1 : 1
-      if (run > best.strikes) best = { strikes: run, atMs: at[i - run + 1] * stepMs, band: name }
-    }
-  }
-  return best
-}
-
-export function repeatsIn(x: Float32Array, rate: number, strikesMs: number[], named: Stft = stft(x, rate, BANDS)): Repeat {
-  const s = series(x, rate, REPEAT.stepMs, named)
-  const curve = (v: Float64Array) => Array.from(v, (p) => Math.max(TELEMETRY_FLOOR, db10(p)))
-  const energy = s.bands.map((v) => v.reduce((sum, p) => sum + p, 0)), whole = energy.reduce((sum, e) => sum + e, 0)
-  const real = BANDS.flatMap((b, i) => (whole > 0 && energy[i] >= whole * REAL_SHARE ? [{ name: b.name, db: curve(s.bands[i]) }] : []))
-  return repeats([{ name: 'level', db: curve(s.level) }, ...real], strikesMs)
-}
-
 export type Telemetry = { stepMs: number; db: number[]; bands: Record<BandName, number[]> }
 
 export const TELEMETRY_FLOOR = -90

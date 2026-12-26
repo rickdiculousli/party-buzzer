@@ -2,10 +2,9 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { RECIPES, STANDARD, addLayer } from '../client/cues.ts'
-import { BEDS, TUNE_ROOM, barOf, flatten, gameTap, sizeOf, type Bed } from '../client/music.ts'
-import { loopFile } from '../client/band/charts.ts'
-import { LOOPS, ROOM, type Room } from '../client/band/groove.ts'
+import { RECIPES, STANDARD } from '../client/cues.ts'
+import { BEDS, barOf, flatten, gameTap, sizeOf, type Bed } from '../client/music.ts'
+import { LOOPS, loopFile } from '../client/groove-loops.ts'
 import { impulse, noiseTable, schedule, shape, shaper, GAIN_FLOOR, NOISE, SENDS, SPACE, type Recipe, type Send, type Step } from '../client/synth.ts'
 import { mulberry32 } from '../shared/random.ts'
 import { load } from './qa/bench/audio.ts'
@@ -88,7 +87,8 @@ const above = (n: number) => 2 ** Math.ceil(Math.log2(n))
 const spectra = new Map<string, [Float64Array, Float64Array][]>()
 const impulses: Partial<Record<Send, Float32Array[]>> = {}
 
-export function reverb(send: Stereo, kind: Send | string, into: Stereo, sides: Float32Array[] = (impulses[kind as Send] ??= impulse(kind as Send, RATE))): void {
+function reverb(send: Stereo, kind: Send, into: Stereo): void {
+  const sides = (impulses[kind] ??= impulse(kind, RATE))
   const ins = send.left === send.right ? [send.left] : [send.left, send.right]
   const block = Math.min(ins[0].length, above(sides[0].length))
   const size = above(block + sides[0].length - 1)
@@ -265,31 +265,24 @@ export function fingerprint(samples: Float32Array): string {
   return createHash('sha256').update(new Uint8Array(Int16Array.from(samples, (x) => Math.round(x * 32767)).buffer)).digest('hex')
 }
 
-export function renderGroove(intensity: number, bars = 16, room: Room = ROOM): Stereo {
+export function renderGroove(intensity: number, bars = 16): Stereo {
   const size = sizeOf(Math.min(1, Math.max(0, intensity))), n = Math.round(bars * barOf('groove') * RATE)
   const left = new Float32Array(n), right = new Float32Array(n)
-  const sends: Partial<Record<string, Stereo>> = {}
+  const sends: Partial<Record<Send, Float32Array>> = {}
   for (const loop of LOOPS.filter((l) => l.sizes.includes(size))) {
-    const pcm = fileAudio(loopFile('groove', loop.name)), len = pcm.left.length
+    const pcm = fileAudio(loopFile(loop.name)), len = pcm.left.length
     const mono = loop.pan === 'stereo' ? null : pcm.left
     const th = typeof loop.pan === 'number' ? (loop.pan * Math.PI) / 2 : null
     const k = BEDS.groove.level, [gl, gr] = th === null ? [k, k] : [k * Math.cos(th), k * Math.sin(th)]
-    const kind = room === 'tune' ? TUNE_ROOM : loop.send?.kind
-    const tap = kind ? (sends[kind] ??= { left: new Float32Array(n), right: new Float32Array(n) }) : null
+    const tap = loop.send ? (sends[loop.send.kind] ??= new Float32Array(n)) : null
     for (let i = 0; i < n; i++) {
       const l = mono ? mono[i % len] : pcm.left[i % len], r = mono ? l : pcm.right[i % len]
       left[i] += l * gl
       right[i] += r * gr
-      if (!tap) continue
-      if (room === 'tune') {
-        tap.left[i] += l * gl * loop.send!.amount
-        tap.right[i] += r * gr * loop.send!.amount
-      } else tap.left[i] += ((l + r) / 2) * gameTap(loop) * k
+      if (tap) tap[i] += ((l + r) / 2) * gameTap(loop) * k
     }
   }
-  for (const kind of SENDS) if (sends[kind]) reverb({ left: sends[kind]!.left, right: sends[kind]!.left }, kind, { left, right })
-  const tune = sends[TUNE_ROOM]
-  if (tune) { const ir = fileAudio(TUNE_ROOM); reverb(tune, TUNE_ROOM, { left, right }, [ir.left, ir.right]) }
+  for (const kind of SENDS) if (sends[kind]) reverb({ left: sends[kind], right: sends[kind] }, kind, { left, right })
   return { left, right }
 }
 
@@ -351,7 +344,7 @@ export function bandScale(recipe: Recipe, target: number): number | null {
   return Math.sqrt(lo * hi)
 }
 
-export function rewritten(source: string, cue: string, edit: (recipe: Recipe) => Recipe): string | null {
+function rewritten(source: string, cue: string, edit: (recipe: Recipe) => Recipe): string | null {
   const line = new RegExp(`^  "${cue}": (\\[.*\\]),$`, 'm')
   const m = source.match(line)
   return m && source.replace(line, `  "${cue}": ${JSON.stringify(edit(JSON.parse(m[1]) as Recipe)).replace(/,"/g, ', "').replace(/":/g, '": ')},`)
@@ -359,18 +352,6 @@ export function rewritten(source: string, cue: string, edit: (recipe: Recipe) =>
 
 export const rescaled = (source: string, cue: string, scale: number, bandOnly = false) =>
   rewritten(source, cue, (recipe) => recipe.map((l) => (bandOnly && !played(l) ? l : { ...l, gain: Number(((l.gain ?? 1) * scale).toPrecision(3)) })))
-
-const RELEASE = 40
-
-const plays = (l: Recipe[number], file: string) => typeof l.source === 'object' && l.source.file === file
-
-export const wired = (source: string, cue: string, file: string, ms: number, drop: number[] = []) =>
-  rewritten(source, cue, (recipe) => {
-    const first = recipe.find((l, i) => plays(l, file) && !drop.includes(i))
-    const kept = recipe.filter((l, i) => !drop.includes(i) && (!plays(l, file) || l === first))
-    const held = kept.findIndex((l) => plays(l, file))
-    return held < 0 ? addLayer(kept, { file }, ms - RELEASE) : kept.map((l, i) => (i === held ? { ...l, sustain: Math.round(ms - (l.release ?? RELEASE)) } : l))
-  })
 
 export const INTEGRATION = 0.1
 
