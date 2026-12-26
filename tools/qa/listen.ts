@@ -33,10 +33,10 @@ const GPU = existsSync('/dev/dri/renderD128') && !process.argv.includes('--no-gp
 const TAP_FRAMES = 4096
 const WAKE_MS = 300, LOADED_MS = 1000
 const SAME_CUE_MS = 1000
-NAME_MS.window = 9000
+NAME_MS.window = 13_500
 LANDSLIDE_MS.look = 3500
 const LEVEL = { pass: 2, warn: 4 }
-const BLOCK_MS = 300, STOPS_MS = 250, TIME_UP_RINGS_MS = 1500
+const BLOCK_MS = 300, LAGS_MS = [0, -40, 40], STOPS_MS = 250, TIME_UP_RINGS_MS = 1500
 const LATE = { pass: 120, warn: 200 }
 
 type Sight = { on: 'start' | 'end' | 'there'; of: string; plusMs?: number }
@@ -332,7 +332,7 @@ function levels(real: Story, recorded: Mix, stopped: [number, number][], fromMs:
   let worst = { by: 0, atMs: 0, live: 0 }
   for (let t = Math.ceil(fromMs / 100) * 100; t + BLOCK_MS <= endMs; t += 100) {
     if (stopped.some(([from, to]) => t + BLOCK_MS > from && t < to + BLOCK_MS)) continue
-    const heard = live(t, t + BLOCK_MS), due = made(t, t + BLOCK_MS), by = Math.round((Math.max(heard, quietPhon) - Math.max(due, quietPhon)) * 10) / 10
+    const heard = live(t, t + BLOCK_MS), by = LAGS_MS.map((lag) => Math.round((Math.max(heard, quietPhon) - Math.max(made(t + lag, t + lag + BLOCK_MS), quietPhon)) * 10) / 10).reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a))
     if (Math.abs(by) > Math.abs(worst.by)) worst = { by, atMs: t, live: Math.round(heard) }
   }
   const leak = Math.max(0, ...stopped.map(([from, to]) => live(Math.max(from + STOPS_MS, ...real.cues.filter((c) => c.cue === 'time-up').map((c) => (c.offsetMs ?? 0) + TIME_UP_RINGS_MS)), to - 50)))

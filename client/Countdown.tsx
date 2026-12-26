@@ -3,7 +3,7 @@ import { useSecondsLeft } from './useSocket.ts'
 import { nextTick, tickCue, tickGain } from './board-cues.ts'
 import { play } from './sound.ts'
 
-const AHEAD_MS = 40
+const AHEAD_MS = 150
 
 export function Countdown({ until, now, tense = false, frozen = false, sound = false, early = false, onZero }: {
   until: number
