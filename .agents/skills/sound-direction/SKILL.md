@@ -1,6 +1,6 @@
 ---
 name: sound-direction
-description: "Directs how a party-buzzer game or moment should sound: sets a target, picks each beat's lead, and fixes harsh, crowded mixes. Use before making or changing sounds, or when they feel loud or messy. Not for QA; use adversarial-qa. Not for charts; use strudel-composing."
+description: "Directs how a party-buzzer game or moment should sound: sets a target, picks each beat's lead, and fixes harsh, crowded mixes. Use before making or changing sounds, or when they feel loud or messy. Not for QA; use adversarial-qa."
 ---
 
 # Sound Direction
@@ -125,11 +125,12 @@ Where its moves and your plan disagree, take the version with fewer sounds.
 
 ## 5. One clip, then the rest
 
-1. Build the accepted moves for **one** moment as audio files, outside the game.
+1. Build the accepted moves for **one** moment as audio files, outside the
+   game, in `tools/foley/kits.py`.
 2. Run `moment` on it and fix any issues it flags.
-3. Combine the audio with board footage of that moment at game speed (record
-   the board with Playwright, mux with `ffmpeg`) and send Rick the clip so he
-   can judge cues against the visuals. Offer at most three versions that differ
+3. Film the moment with `tools/foley/film.ts` and lay the sounds over it with
+   `tools/foley/score.ts` (`tools/README.md`, `tools/foley`), then send Rick the
+   clip so he can judge cues against the visuals. Offer at most three versions that differ
    in sound concept rather than volume alone.
 4. Wire it into the game only after he picks. Record any ruling he makes in
    `rulings.md`, add recording credits in `client/public/sounds/`, and re-run

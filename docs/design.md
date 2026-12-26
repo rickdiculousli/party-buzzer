@@ -822,18 +822,17 @@ phrase a band would play (the fanfare, the podium steps, the slam's stab, the
 wrong answer's falling fifth, the all-in, the end of a Sketch match, the poker
 drumroll) and the struck bells and bars (the award and the phone's, the
 phone's buzz-in chime, the poker level and the poker win's landing, time up) are band audio: a
-Strudel chart in `client/band/`, written as it would be typed into strudel.cc, rendered by
-`npm run band` to a WAV and played as one file layer of the cue's recipe. The
-chart carries the notes, the instruments, their articulation and where each
-sits between the speakers; the recipe keeps the layers that are ours (the
-crack, the kick, the sub, the thud, the air), the level and the room and hall sends, so a band phrase
-sits in the same room as every other cue. A short chime (the join, the
+rendered file played as one layer of the cue's recipe. The file carries the
+notes, the instruments, their articulation and where each sits between the
+speakers; the recipe keeps the layers that are ours (the crack, the kick, the
+sub, the thud, the air), the level and the room and hall sends, so a band phrase
+sits in the same room as every other cue. New files are made in the sound
+studio, `tools/foley/`, from recordings, sampled orchestra instruments and
+synthesis ([tools/README.md](../tools/README.md#toolsfoley)). A short chime (the join, the
 buzzers opening, the phone's open, the sketch and poker signals) stays a
 synthesized tone, a click at its front and a buttery body; not every sound
-needs an instrument. The tension is synthesized and can play a voice chart for
-a part: one pitch or hit per slot, picked by `music.ts`, which keeps the beat.
-The groove is one Strudel tune played from loops. A chart renders dry, with no
-reverb of its own, and its sounds are Strudel's default sounds.
+needs an instrument. The tension is synthesized by `music.ts`, which keeps the
+beat. The groove is one tune played from loops.
 
 A hero is built in layers, each in its own band with its own envelope, so the
 ear hears a sequence and not one block: a crack above 2 kHz that is gone in
@@ -875,7 +874,7 @@ the bells, so neither answer opens with a falling pitch. The sub is a fixed note
 a television, which plays little under 100 Hz, loses nothing it needs: the
 weight a small speaker hears is the octave above it. Bad news stays rough but keeps
 its energy above 150 Hz, where a television speaker can play it, so wrong
-sounds as loud as right on any speaker. The chart writes the roughness: each
+sounds as loud as right on any speaker. The roughness is in the file: each
 note of the penalty is a distorted trombone against a second trombone a
 semitone above it, nearly as loud, over a third an octave under it; the
 phone's wrong answer and the poker bust are muted trumpets against a trumpet
@@ -915,7 +914,7 @@ Drive is for the low hits: the slam's and the podium's kicks, the thud under
 speaker plays their third harmonic where it cannot play the note. A driven
 layer stays near its peak for longer, so the slam's kick rises more slowly
 than an undriven one to stay clear of the crack. A band layer is not driven;
-the penalty's growl is its chart's own distortion. A struck note has an FM strike where a bare sine would be: mallets at
+the penalty's growl is its file's own distortion. A struck note has an FM strike where a bare sine would be: mallets at
 ratio 4, index 1.1, gone in 55 ms; bells at ratio 3.5, index 0.8, gone in 150
 to 170 ms.
 
@@ -1040,7 +1039,7 @@ check, chips and cards) is centred and nearly dry; the board's cues follow the
 stereo and room conventions above.
 
 Two beds, and both follow the room. `groove` is the lobby: 90 BPM, a 16-bar
-Strudel tune of ninth chords in C on a phased electric piano, a handchime ting
+tune of ninth chords in C on a phased electric piano, a handchime ting
 ringing into a long room, a felted marimba melody with a hook that comes back
 every four bars, a fingered electric bass, a drum-machine kick as the beat
 head, a soft shaker with a little swing and a click on the backbeat, played
@@ -3956,12 +3955,12 @@ disagree, the code is what gets renamed.
   loop; a clip is a rendered file. A "sample" is just a file-sourced layer.
 - **go** — the desk's one lit step: the action that moves the night forward
   now (`goOf` in `shared/go.ts`).
-- **band / chart / phrase / voice / slot / loop** — band audio is what Strudel's
-  instruments play, rendered to a file. A chart is the Strudel code of one
-  file, or of one file per layer. A phrase is a chart that is a whole one-shot
-  moment, one layer of a cue. A voice is a chart that is one instrument of a
-  bed, one pitch to a slot; a slot is where one pitch starts in the voice's
-  file. A loop is one layer of a tune rendered to repeat, as the groove's are.
+- **band / loop** — band audio is what instruments play, rendered to a file. A
+  loop is one layer of a tune rendered to repeat, as the groove's are.
+- **the show / kit** — the show's sounds mean the same thing in every game (buzz
+  in, right, wrong, time up, ticks, standings). A kit is one game's own sounds,
+  made of one material in one place; its files live in
+  `client/public/sounds/<kit>/`.
 - **part / note / intensity** — a part is one instrument's line in a bed; a
   note is one part's recipe at a time; intensity, 0 to 1, is how full a bed
   plays. Beds count in sixteenths and bars, never steps: a step is the

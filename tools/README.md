@@ -453,6 +453,31 @@ Limit: the render is the offline meter's, not a browser's (see
 `tools/loudness.ts`), and a bed's WAV is one seed of a loop that varies.
 For the real engine's output, pictures and rules, use the sound bench below.
 
+## tools/foley
+
+The sound studio: makes a game's own sounds and lays them over a real game, so
+they can be judged before anything is wired in. Needs `uv`, `ffmpeg` and the
+sound library in `~/audio-library` (`designers-choice` and `vsco2`, both CC0).
+
+  node tools/foley/film.ts .qa/foley/film [scene ...]   # plays a scene with bots, films the board, logs every cue
+  uv run tools/foley/kits.py .qa/foley/kits [name ...]  # renders the sounds
+  node tools/foley/score.ts .qa/foley [score ...]       # mixes both versions over the film, into .qa/foley/samples/
+  npm run bench -- moment .qa/foley/samples/<score>.json --rows   # judges the mix, sound by sound
+
+- `film.ts` films `dist/`, so run `npm run build` first. `events.json` holds
+  each cue's time; a cue sounds at `at + detail.offsetMs`.
+- `bench.py` holds the instruments: `recording` (a slice of one file, re-pitched
+  like tape), `note` (a sampled instrument at any pitch), `faust`, `surge`,
+  `room` and `mix`. `INSTRUMENTS` records how far each sample set sounds above
+  the note in its file name.
+- `kits.py` has one function per sound and one block per game.
+- `scores.ts` says which game cue each sound replaces and how loud it is, in
+  phon. `<score>-new` is the clip with the new sounds and `<score>-now` the same
+  clip with the game's own.
+- `sonniss/` in the library is licensed for the finished game only. A sound that
+  uses it renders to a git-ignored `local/` beside a free version; never commit
+  it.
+
 ## tools/qa/bench.ts
 
 The sound bench: every cue, bed and scene rendered through the real engine,

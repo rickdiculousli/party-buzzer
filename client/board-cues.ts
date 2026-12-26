@@ -162,7 +162,7 @@ export function pinRevealCues(distances: readonly number[]): ScheduledCue[] {
   if (distances.length > 0) {
     cues.push({ cue: 'stamp', offsetMs: 140 })
   }
-  cues.push({ cue: 'open', offsetMs: t.ringAt })
+  cues.push({ cue: 'open', offsetMs: t.truthAt })
   const caught = distances
     .map((km) => pinCatchAt(km, t))
     .filter((ms): ms is number => ms !== null)
@@ -170,7 +170,7 @@ export function pinRevealCues(distances: readonly number[]): ScheduledCue[] {
   let lastMs = -Infinity
   let idx = 0
   for (const ms of caught) {
-    const at = Math.max(ms, lastMs + 75)
+    const at = Math.max(ms, lastMs + 150)
     cues.push({ cue: 'score-tick', offsetMs: at, rateScale: joinRate(idx) })
     lastMs = at
     idx += 1

@@ -25,7 +25,7 @@ a review, add it here, dated, with the reason he gave.
   between cues are not a problem; fix the ones a listener would notice.
   (2026-11-29)
 - **The sound engine has no runtime dependency; the countdown is a
-  procedural bed and the groove is a Strudel tune the board plays from
+  procedural bed and the groove is one tune the board plays from
   loops.** Rick asked for a zero-dependency sound and music engine, and chose
   the groove as one tune after hearing it beside the sequenced one: "switch,
   it sounds the same." Every cue sits on a tier and nothing peaks over full
@@ -38,8 +38,10 @@ a review, add it here, dated, with the reason he gave.
   the sketch round's end, the phone's wrong answer and the poker bust. A raw
   oscillator tone there reads as chiptune and distracts from the
   stage-and-light look. The quiz's wrong answer (`penalty`) is a few
-  distorted trombones. He asked for Strudel and the instruments inside it.
-  (2026-11-29)
+  distorted trombones. (2026-11-29)
+- **New sounds are layered in the studio, not sequenced.** He retired Strudel
+  once recordings layered with sampled instruments had passed it.
+  (2026-12-25)
 - **Both beds keep the character of the minimal synthesized ones.** He heard
   them arranged for a band and chose the synthesizer's version. The groove
   keeps its flute-like melody with no vibrato, its staccato shaker beats and

@@ -56,3 +56,4 @@ packs/phantom-ink.txt
 
 # Captured wrong-answer audio clips and debug logs from live spoken judging.
 debug/
+__pycache__/

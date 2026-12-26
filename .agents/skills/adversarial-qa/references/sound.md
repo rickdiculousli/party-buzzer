@@ -28,8 +28,8 @@ The builder names yours. A small change gets one critic with all three.
 
 ## Band audio
 
-A cue layer or bed part played from a recording in
-`client/public/sounds/band/` is an instrument already, whatever it plays: a
+A cue layer or bed part played from a file in `show/`, `lobby/`, `poker/` or
+`sketch/` under `client/public/sounds/` is an instrument already, whatever it plays: a
 horn, a bell, a drum. Do not judge whether it sounds like one: tonality,
 roughness and the shape of a note's fall say how close an oscillator came, and
 a real instrument can fail them. The bench skips those rules for band audio
@@ -118,11 +118,8 @@ recipe element by element:
   `sawtooth` or `triangle` source under the notes of a brass moment; the fix
   is a band recording. A short chime and the beds are synthesized by ruling.
 - **A recording played like an oscillator**: a band layer under a ramp or a
-  decay written for a synth lands late or loses its own shape, and a chart
-  that cuts its notes short leaves a hole. It shows in `band.arriveMs`,
-  `band.behindMs` (the note against the synthesized head it starts with),
-  `band.cutDb`, and `band.repeat.strikes` for one recording struck again and
-  again.
+  decay written for a synth lands late or loses its own shape. A layer cut
+  short shows in `band.cutDb`.
 - **Level by the meter only**: two cues at one reading that differ as heard.
   Pure low sines sound quieter than a broadband reed; a click of a few
   milliseconds sounds quieter than a held note.

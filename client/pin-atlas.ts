@@ -381,7 +381,7 @@ export function drawBoardAtlas(
   let zoomFrac = 0
 
   if (rev && times && elapsed > times.zoomAt) {
-    const raw = Math.min(1, Math.max(0, (elapsed - times.zoomAt) / (times.ringAt - times.zoomAt)))
+    const raw = Math.min(1, Math.max(0, (elapsed - times.zoomAt) / (times.truthAt - times.zoomAt)))
     zoomFrac = easeInOutCubic(raw)
     const caught = rev.pins.filter((p) => p.km <= rev.ringKm)
     const tgt = targetCamera(rev.truth, rev.ringKm, caught)
@@ -539,7 +539,7 @@ export function drawBoardAtlas(
     const dropPx = (1 - easeOutBack(dropFrac)) * 56 * dpr
     const ringDone = elapsed >= times.ringEndAt
     const callLit = elapsed >= times.lightAt
-    const truthPop = elapsed >= times.ringAt - 180 ? Math.min(1, (elapsed - (times.ringAt - 180)) / 240) : 0
+    const truthPop = elapsed >= times.truthAt - 180 ? Math.min(1, (elapsed - (times.truthAt - 180)) / 240) : 0
 
     const pinItems = rev.pins.map((mark) => {
       const p = projectNaturalEarth(mark.lat, mark.lon)

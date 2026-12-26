@@ -2,12 +2,12 @@ export function formatNumber(n: number, plain = false): string {
   return n.toLocaleString('en-US', { maximumFractionDigits: 6, useGrouping: !plain })
 }
 
-export const CLOSEST_REVEAL = { landStepMs: 90, dropMs: 420, holdMs: 600, slideMs: 600, tadaMs: 800, stampMs: 260 }
+export const CLOSEST_REVEAL = { landStepMs: 90, dropMs: 420, holdMs: 600, slideMs: 600, restMs: 350, tadaMs: 800, stampMs: 260 }
 
 export function closestTimes(guesses: number): { truthAt: number; lightAt: number; stampAt: number; doneAt: number } {
   const r = CLOSEST_REVEAL
   const truthAt = Math.max(0, guesses - 1) * r.landStepMs + r.dropMs + r.holdMs
-  const lightAt = truthAt + r.slideMs
+  const lightAt = truthAt + r.slideMs + r.restMs
   const stampAt = lightAt + r.tadaMs / 2
   return { truthAt, lightAt, stampAt, doneAt: stampAt + r.stampMs }
 }

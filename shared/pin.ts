@@ -13,6 +13,7 @@ export const PIN_MS = {
   drop: 450,
   hold: 2000,
   zoom: 1000,
+  plant: 300,
   ring: 1400,
   callLead: 250,
   settle: 700,
@@ -141,6 +142,7 @@ export type PinRevealTimes = {
   dropAt: number
   holdAt: number
   zoomAt: number
+  truthAt: number
   ringAt: number
   ringMs: number
   ringEndAt: number
@@ -154,13 +156,14 @@ export function pinRevealTimes(distances: readonly number[]): PinRevealTimes {
   const dropAt = 0
   const holdAt = PIN_MS.drop
   const zoomAt = holdAt + PIN_MS.hold
-  const ringAt = zoomAt + PIN_MS.zoom
+  const truthAt = zoomAt + PIN_MS.zoom
+  const ringAt = truthAt + PIN_MS.plant
   const extra = ringKm > PIN_RING_KM ? Math.min(600, Math.round(((ringKm - PIN_RING_KM) / 4000) * 600)) : 0
   const ringMs = PIN_MS.ring + extra
   const ringEndAt = ringAt + ringMs
   const lightAt = ringEndAt + PIN_MS.callLead
   const doneAt = lightAt + PIN_MS.settle
-  return { dropAt, holdAt, zoomAt, ringAt, ringMs, ringEndAt, ringKm, lightAt, doneAt }
+  return { dropAt, holdAt, zoomAt, truthAt, ringAt, ringMs, ringEndAt, ringKm, lightAt, doneAt }
 }
 
 export function pinRingRadiusAt(elapsedMs: number, times: PinRevealTimes): number {
