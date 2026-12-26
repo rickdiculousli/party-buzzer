@@ -114,6 +114,11 @@ a review, add it here, dated, with the reason he gave.
   had the sound of a missed answer: "It's not a failure that people didn't get
   the rest. We're competing against each other." How a question is won (`WON_BY`
   in `shared/protocol.ts`) sets how its reveal may sound. (2026-12-26)
+- **Not said yet's ending is settled.** Unsaid tiles rattle over with no note,
+  three or fewer in silence, then home and a short climb land on whoever named
+  the most. (2026-12-26)
+- **Pin it stays silent while the map holds and zooms.** The three seconds or so
+  before the true spot lands are meant; don't fill or shorten them. (2026-12-26)
 
 ## Look and motion
 
