@@ -60,6 +60,7 @@ test('tension tightens with intensity: brighter, an octave, double-time ticks, t
   assert.equal(tics(0), 2)
   assert.equal(tics(TENSION.double - 0.01), 2)
   assert.equal(tics(TENSION.double), 6)
+  assert.deepEqual([TENSION.octave, TENSION.wide, TENSION.double, TENSION.riser], [0.2, 0.4, 0.6, 0.8], 'a layer joins at every fifth')
   const climb = [0.5, 1, 2, 3, 4, 5].map((k) => pitch(of(bar('tension', 0, TENSION.riser + ((1 - TENSION.riser) * k) / 6), 'riser')[0]))
   assert.deepEqual(climb, [69, 72, 74, 76, 79, 81], 'the riser skips or repeats a step of its scale')
 

@@ -27,7 +27,7 @@ export function targetOf(cue: string): number | null {
   return tier && tier !== 'exempt' ? TIERS[tier] + (TRIM[cue] ?? 0) : null
 }
 export const slackOf = (cue: string) => (STANDARD[cue] === 'air' ? AIR_SLACK : SLACK)
-export const BED_LEVELS: Record<Bed, [empty: number, full: number]> = { groove: [61, 63.5], tension: [57.5, 63] }
+export const BED_LEVELS: Record<Bed, [empty: number, full: number]> = { groove: [61, 63.5], tension: [52, 63.5] }
 export const BED_CEILING = TIERS.foley
 
 export const RATE = 48_000

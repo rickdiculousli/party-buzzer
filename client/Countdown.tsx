@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { useSecondsLeft } from './useSocket.ts'
-import { nextTick, tickCue } from './board-cues.ts'
+import { nextTick, tickCue, tickGain } from './board-cues.ts'
 import { play } from './sound.ts'
 
 const AHEAD_MS = 40
@@ -39,7 +39,7 @@ export function Countdown({ until, now, tense = false, frozen = false, sound = f
       timer = setTimeout(() => {
         const offsetMs = Math.max(0, until - second * 1000 - now())
         const cue = tickCue(second)
-        if (sound && cue && !quiet.current) play(cue, { offsetMs })
+        if (sound && cue && !quiet.current) play(cue, { offsetMs, gain: tickGain(second) })
         last = second
         timer = setTimeout(() => {
           setStruck({ until, second })

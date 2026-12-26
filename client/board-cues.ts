@@ -32,6 +32,12 @@ export function tickCue(second: number): Cue | null {
   return second === 0 ? 'time-up' : second <= 3 ? 'tick-last' : 'tick'
 }
 
+const TICK_FADE_DB = 12
+
+export function tickGain(second: number): number {
+  return 10 ** ((-TICK_FADE_DB * Math.max(0, second - 3)) / (TICKS_FROM - 3) / 20)
+}
+
 export function nextTick(leftMs: number): number {
   return leftMs < 0 ? -1 : Math.floor(leftMs / 1000)
 }

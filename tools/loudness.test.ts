@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { tickCue, tickGain } from '../client/board-cues.ts'
 import { HEARD_ON, RECIPES, filesOf } from '../client/cues.ts'
 import { flatten, type Bed } from '../client/music.ts'
 import { LIMITER } from '../client/sound.ts'
@@ -98,6 +99,27 @@ test('each bed reaches its level, empty and full, at or under the foley tier, wi
       const most = live(flatten(bed, 8, intensity))
       assert.ok(most.voices <= 14, `${bed} at ${intensity} sounds ${soundingText(most)}`)
     })
+})
+
+test('a countdown grows by the same amount in every fifth of its time', () => {
+  const [from, to] = BED_LEVELS.tension
+  const heard = Array.from({ length: 11 }, (_, k) => phonOf(renderBedStereo('tension', k / 10, 2)))
+  heard.forEach((phon, k) => {
+    const straight = from + ((to - from) * k) / 10
+    assert.ok(Math.abs(phon - straight) <= SLACK, `${k * 10}% in it reaches ${phon.toFixed(1)} phon, an even build is at ${straight.toFixed(1)}`)
+  })
+  assert.ok(to - from >= TWICE_AS_LOUD, 'it ends at least twice as loud as it starts')
+})
+
+test('the ticks grow into a countdown: no second of it jumps', () => {
+  for (const seconds of [15, 25, 45]) {
+    const heard = Array.from({ length: seconds - 1 }, (_, k) => {
+      const left = seconds - 1 - k, cue = tickCue(left)
+      const tick = cue ? RECIPES[cue].map((l) => ({ ...l, gain: (l.gain ?? 1) * tickGain(left) })) : []
+      return phonOf(renderStereo([...flatten('tension', 1, k / seconds), ...tick]))
+    })
+    heard.forEach((phon, k) => assert.ok(k === 0 || phon - heard[k - 1]! <= 4.5, `${seconds - 1 - k} s left of ${seconds}: up ${(phon - heard[k - 1]!).toFixed(1)} phon in one second`))
+  }
 })
 
 const HELD_RENDERS = JSON.parse(readFileSync(GOLDEN, 'utf8')) as Record<string, { recipe: Recipe; sha: string }>

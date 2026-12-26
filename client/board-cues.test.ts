@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, landslideCues, nextTick, pinRevealCues, shuffleCues, tickCue, VERDICT_NOTE_MS } from './board-cues.ts'
+import { arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, landslideCues, nextTick, pinRevealCues, shuffleCues, tickCue, tickGain, VERDICT_NOTE_MS } from './board-cues.ts'
 import { RECIPES } from './cues.ts'
 import type { Recipe } from './synth.ts'
 import { pinRevealTimes } from '../shared/pin.ts'
@@ -24,6 +24,9 @@ test('a countdown ticks from ten, weights the last three and ends on time-up', (
   assert.deepEqual([10, 4].map(tickCue), ['tick', 'tick'])
   assert.deepEqual([3, 2, 1].map(tickCue), ['tick-last', 'tick-last', 'tick-last'])
   assert.equal(tickCue(0), 'time-up')
+  const gains = [10, 9, 8, 7, 6, 5, 4, 3].map(tickGain)
+  assert.ok(gains.every((g, i) => i === 0 || g > gains[i - 1]!), 'each tick is firmer than the one before')
+  assert.deepEqual([3, 2, 1, 0].map(tickGain), [1, 1, 1, 1])
 })
 
 test('the next tick is the next whole second still ahead', () => {

@@ -948,7 +948,7 @@ hold all of this, for each cue and for each named moment.
 | `pin-drop` | A guess lands in Pin it: one recorded dart, once per pin | by ear |
 | `pin-truth` | The brass pin lands on the true spot: the same dart over a glockenspiel, harp and piano C | by ear |
 | `pin-catch-1` to `pin-catch-3` | Pin it's ring catches a guess, nearest first: a soft piano and glockenspiel note, falling G, E, C, the third repeating | by ear |
-| `tick` | Seconds 10 to 4 of a countdown: a wood tick | foley |
+| `tick` | Seconds 10 to 4 of a countdown: a wood tick, 12 dB down at 10 and firmer each second, so the clock grows out of the music | foley |
 | `climb` | A standings row overtakes another, on the sidebar or in the scores beat: a swish into the award's first bell and a mallet note on the E of its second strike | foley |
 | `phone-up` | Your phone, when you won the buzz and the round locks: the board's call an octave up on a vibraphone, two notes, C to G | event |
 | `phone-award` | Your phone, when your answer is told right: the award's glockenspiel and vibraphone, small, G to C | signal |
@@ -1047,9 +1047,11 @@ head, the shaker and a busier melody, then the whole pattern with its pushes,
 ghost notes, fills and click, changing only at a bar line. `tension` is a
 countdown: a pulse at 120 BPM with a clock tic on the backbeat, three seconds
 on A and a fourth walking F, F, G, G back to it, and
-its intensity is time running out: the pulse's filter opens the
-whole way down, an octave joins the off-beats from a quarter in, the tic
-doubles, and a riser climbs the A minor pentatonic over the last tenth. The
+its intensity is time running out, spread evenly over however long it lasts: the
+pulse's filter opens the whole way down and something joins at every fifth, each
+fading in over the fifth it starts. An octave joins half the off-beats, then the
+other half, then the tic doubles, then a riser climbs the A minor pentatonic to
+zero. The
 pulse sits on the A below middle C, not an octave lower, because a television
 speaker plays little under 150 Hz and the rise has to be heard on one. Both
 beds are spread around a centred low end. In the groove the three chord tones
@@ -1059,7 +1061,7 @@ driven. In the countdown the pulse is centred and its octave, the tics and the
 riser move either side of it. The chords, melody, shaker, click, pulse and tics
 share the cues' small room, and the ting and the riser have the hall. Music is
 levelled by its loudest moment as heard: the groove reaches 61 to 63.5 phon and
-a countdown climbs from about 57 to 63, mostly by getting brighter. A bed's
+a countdown climbs from 52 to 63.5 in a straight line, mostly by getting brighter. A bed's
 loudest moment stays at or under the foley tier, so a tick, a stamp or a join
 over it is heard, and the riser is a quiet wash, because the last three ticks
 play through it. A hero or event cue ducks it for its

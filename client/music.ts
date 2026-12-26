@@ -13,7 +13,7 @@ export const BEDS = {
 } as const
 
 export const GROOVE = { bass: 0.2, drums: 0.5, full: 0.8 }
-export const TENSION = { octave: 0.25, double: 0.75, riser: 0.9, dark: 600, bright: 3600 }
+export const TENSION = { octave: 0.2, wide: 0.4, double: 0.6, riser: 0.8, dark: 600, bright: 3600, swellDb: [-7.5, -7.6, -7.7, -7.2, -6.3, -6.2] }
 
 const AHEAD = 0.15
 const GRACE = 0.06
@@ -41,20 +41,29 @@ const riser = (r: number, gain: number, ms: number): Hit => ({ part: 'riser', la
 
 const OSTINATO = [57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 53, 53, 55, 55]
 
+const joining = (i: number, at: number) => (i < at ? 0 : Math.min(1, 0.4 + (0.6 * (i - at)) / 0.2))
+
+function swellAt(i: number): number {
+  const steps = TENSION.swellDb.length - 1, k = Math.min(steps - 1, Math.floor(i * steps))
+  return 10 ** ((TENSION.swellDb[k] + (TENSION.swellDb[k + 1] - TENSION.swellDb[k]) * (i * steps - k)) / 20)
+}
+
 function tension(n: number, i: number): Hit[] {
   const s = n % 32
   const out: Hit[] = []
+  const swell = swellAt(i)
   const eighth = sixteenthOf('tension') * 2000
   if (s % 2 === 0) {
     const e = s / 2
     const accent = e % 4 === 0 ? 1 : e % 2 === 0 ? 0.8 : 0.62
     const cutoff = TENSION.dark * (TENSION.bright / TENSION.dark) ** i
-    const swell = 0.7 - 0.24 * i
     out.push(pulse(OSTINATO[e], 0.3 * accent * swell, cutoff))
-    if (i >= TENSION.octave && e % 2 === 1) out.push(pulse(OSTINATO[e] + 12, 0.16 * swell, cutoff, e % 4 === 1 ? -0.35 : 0.35))
-    if (i > TENSION.riser) out.push(riser((i - TENSION.riser) / (1 - TENSION.riser), 0.05, eighth))
+    const octave = e % 4 === 3 ? joining(i, TENSION.octave) : e % 4 === 1 ? joining(i, TENSION.wide) : 0
+    if (octave) out.push(pulse(OSTINATO[e] + 12, 0.16 * octave * swell, cutoff, e % 4 === 1 ? -0.35 : 0.35))
+    if (i > TENSION.riser) out.push(riser((i - TENSION.riser) / (1 - TENSION.riser), 0.11 * swell, eighth))
   }
-  if (s % 8 === 4 || (i >= TENSION.double && s % 4 === 2)) out.push(tic(0.9, s % 8 === 4 ? 0.3 : -0.3))
+  const tick = s % 8 === 4 ? 1 : s % 4 === 2 ? joining(i, TENSION.double) : 0
+  if (tick) out.push(tic(1.3 * tick * swell, s % 8 === 4 ? 0.3 : -0.3))
   return out
 }
 

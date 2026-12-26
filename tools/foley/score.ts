@@ -99,7 +99,10 @@ for (const name of wanted.length ? wanted : Object.keys(SCORES)) {
   const whole = Number(film.stdout)
   const mix = async (list: Sound[], extra: Sound[]): Promise<Pcm> => {
     const actions: Action[] = list.filter((c) => c.atMs + zeroMs >= 0).map((c) => ({ at: (c.atMs + zeroMs) / 1000, cue: c.name, rateScale: c.rate, gain: c.gain }))
-    if (score.bed) actions.push({ at: Math.max(0, (score.bed[0] + zeroMs) / 1000), bed: 'tension', intensity: score.bed[2] ?? 0.4, endsInMs: score.bed[1] - Math.max(score.bed[0], -zeroMs) }, { at: (score.bed[1] + zeroMs) / 1000, stopBed: true })
+    if (score.bed) {
+      const [from, to] = score.bed, heardFrom = Math.max(from, -zeroMs), at = (heardFrom + zeroMs) / 1000, left = to - heardFrom
+      actions.push({ at, bed: 'tension', intensity: (heardFrom - from) / (to - from), offsetMs: left % 1000, endsInMs: left }, { at, intensity: 1, overMs: left }, { at: (to + zeroMs) / 1000, stopBed: true })
+    }
     const made = actions.length ? (await session.render({ actions, seconds: whole + 0.1 })).pcm : { rate: RATE, left: new Float32Array(whole * RATE), right: new Float32Array(whole * RATE) }
     const pcm = { rate: RATE, left: made.left.slice(), right: made.right.slice() }
     for (const s of extra) lay(pcm, scaled(kitSound(s.name, s.rate), s.gain ?? 1), s.atMs + zeroMs)
@@ -126,7 +129,7 @@ for (const name of wanted.length ? wanted : Object.keys(SCORES)) {
   }
   const near = [...added, ...kept].sort((a, b) => a.atMs - b.atMs).filter((s) => score.cuts.some(([a, b]) => s.atMs >= a && s.atMs < b))
   writeFileSync(join(work, 'samples', `${name}.txt`), near.map((s) => `${Math.round(s.atMs)} ${s.name}`).join('\n') + '\n')
-  score.cuts.forEach(([a, b], i) => judgeCut(`${name} ${i + 1}`, near.filter((s) => s.atMs >= a && s.atMs < b), new Set(added)))
+  if (!score.builds) score.cuts.forEach(([a, b], i) => judgeCut(`${name} ${i + 1}`, near.filter((s) => s.atMs >= a && s.atMs < b), new Set(added)))
   const parts = join(work, 'samples', 'parts')
   mkdirSync(parts, { recursive: true })
   const placed = score.cuts.flatMap(([from, to], i) => {

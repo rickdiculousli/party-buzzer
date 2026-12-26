@@ -922,12 +922,15 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const countdown = wall?.countdown ?? null
   const counting = !paused && !!countdown && !countdown.early && spent !== countdown.until
   const bed = counting ? `tension:${countdown.until}` : grooving ? 'groove' : ''
+  const buildMs = useRef(0)
   useEffect(() => {
     if (!live) return
+    if (!counting && !paused) buildMs.current = 0
     if (counting) {
       const left = Math.max(0, countdown.until - clock())
+      buildMs.current = Math.max(buildMs.current, left)
       stopBed()
-      bedIntensity(0, 0)
+      bedIntensity(buildMs.current ? 1 - left / buildMs.current : 1, 0)
       startBed('tension', left % 1000, left)
       bedIntensity(1, left)
     } else if (grooving) {
