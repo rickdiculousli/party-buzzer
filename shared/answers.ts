@@ -74,7 +74,7 @@ export const ANSWERS: Record<AnswerKind, AnswerRule> = {
     record: (r, id, value, at) => recordLinkLock(r, id, String(value), at),
     pays: (r, _truth, accepted) => (r.link ? linkPays(r.link, r.value, accepted ?? []) : {}),
     hit: (r, id) => !!r.link?.hits?.[id],
-    facts: (r, _truth, accepted, answer) => (r.link ? settleLinkFacts(r.link, accepted ?? [], answer ?? '') : {}),
+    facts: (r, _truth, accepted, answer) => (r.link ? settleLinkFacts(r.link, accepted ?? [], answer ?? '', r.value) : {}),
     open: (_r, { cards, nextAt }, _who, at) => (cards ? { link: openLink(cards, at, nextAt) } : {}),
   },
 }

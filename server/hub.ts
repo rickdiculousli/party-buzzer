@@ -1101,7 +1101,7 @@ export class Hub {
     const moves = goOf(this.state, { open: true, now: this.state.pausedAt ?? Date.now() })
     const primaryGo = moves.primary && !moves.primary.refusal && moves.primary.id !== 'correct'
       ? moves.primary
-      : moves.also.find((step) => !step.refusal && ['closeNaming', 'closePicking', 'closeGuessing', 'closeOrdering', 'dropRocks'].includes(step.id))
+      : moves.also.find((step) => !step.refusal && ['closeNaming', 'closePicking', 'closeGuessing', 'closeOrdering', 'dropRocks', 'closeLink'].includes(step.id))
     const go = primaryGo ? { label: primaryGo.label, action: primaryGo.action } : undefined
     const foundWrong = this.recentWrong()
     const recentWrong = foundWrong && (!leader || foundWrong.questionId === this.state.round.questionId)

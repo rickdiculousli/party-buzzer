@@ -718,15 +718,16 @@ function nameWall(state: State, m: Moment): NameWall | null {
 function linkWall(state: State, m: Moment): LinkWall | null {
   const r = state.round
   if (!isFamily(m, 'link')) return null
-  const tiers: [number, number, number, number] = [
-    linkPay(r.value, 2),
-    linkPay(r.value, 3),
-    linkPay(r.value, 4),
-    linkPay(r.value, 5),
-  ]
   const l = r.link
+  const val = l?.value ?? r.value
+  const tiers: [number, number, number, number] = [
+    linkPay(val, 2),
+    linkPay(val, 3),
+    linkPay(val, 4),
+    linkPay(val, 5),
+  ]
   if (!l) {
-    return { cards: [], total: LINK.cards, at: 0, value: r.value, tiers, entries: [] }
+    return { cards: [], total: LINK.cards, at: 0, value: val, tiers, entries: [] }
   }
   const revealed = r.truth !== undefined
   const nameOf = (id: string) => state.players.find((p) => p.id === id)?.name ?? '?'
@@ -736,7 +737,7 @@ function linkWall(state: State, m: Moment): LinkWall | null {
       name: nameOf(id),
       shown: lock.shown,
       at: lock.at,
-      pay: linkPay(r.value, lock.shown),
+      pay: linkPay(val, lock.shown),
       ...(revealed && lock.text !== undefined && { text: lock.text }),
       ...(revealed && { hit: !!l.hits?.[id] }),
       ...(revealed && l.overridden?.[id] && { overridden: true as const }),
@@ -748,7 +749,7 @@ function linkWall(state: State, m: Moment): LinkWall | null {
     at: l.at,
     ...(l.nextAt !== undefined && { nextAt: l.nextAt }),
     ...(l.fast && { fast: true as const }),
-    value: r.value,
+    value: val,
     tiers,
     entries,
     ...(revealed && { answer: r.answer ?? l.answer ?? '', settledAt: r.settledAt }),

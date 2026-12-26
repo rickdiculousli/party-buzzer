@@ -131,7 +131,7 @@ export function DeskWall({ state, board: b, card, act, fire, boards, panel, open
             {Object.entries(r.link.locks).map(([id, lock]) => {
               const name = state.players.find((p) => p.id === id)?.name ?? '?'
               const right = !!r.link!.hits?.[id]
-              const pay = linkPay(r.value, lock.shown)
+              const pay = linkPay(r.link!.value ?? r.value, lock.shown)
               return (
                 <div key={id} class={right ? 'desk-link-row is-right' : 'desk-link-row'}>
                   <span class="desk-link-row__who">

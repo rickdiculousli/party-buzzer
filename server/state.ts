@@ -311,7 +311,7 @@ function mutateHostAction(state: State, action: HostAction): void {
       const link = round.link
       const lock = link?.locks[action.playerId]
       if (!link || !lock) return
-      const points = linkPay(round.value, lock.shown)
+      const points = linkPay(link.value ?? round.value, lock.shown)
       bump(state, scoreKey(state, action.playerId), points)
       round.link = {
         ...link,

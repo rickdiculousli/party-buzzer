@@ -10,7 +10,7 @@ import type { Speech } from './speech.ts'
 import { answerAct } from '../shared/answers.ts'
 import { LINK_MS } from '../shared/link.ts'
 import { goOf } from '../shared/go.ts'
-import { momentOf } from '../shared/wall.ts'
+import { momentOf, wallOf } from '../shared/wall.ts'
 
 const PACK = `V: 200
 K: link
@@ -104,9 +104,14 @@ test('link question turns cards, scales pay by turn, commits draft at close pric
     assert.equal(boardAfter.round.link?.locks.bo.text, 'birds', 'board receives typed text at reveal')
     assert.equal(boardAfter.round.answer, 'Music acts')
 
+    assert.equal(hub.dispatch({ a: 'setValue', value: 300 }).status, 'applied')
+    const wallAfterBump = wallOf(state, { open: false, settled: true, retired: false })
+    assert.equal(wallAfterBump.link?.entries.find((e) => e.id === 'ada')?.pay, 500, 'reveal keeps settled pay after value bump')
+    assert.equal(wallAfterBump.link?.entries.find((e) => e.id === 'bo')?.pay, 400)
+
     const counted = hub.dispatch({ a: 'countLink', playerId: 'bo' })
     assert.equal(counted.status, 'applied')
-    assert.equal(state.scores.bo, 400, 'host desk can count a refused answer at its lock price')
+    assert.equal(state.scores.bo, 400, 'host desk counts a refused answer at its frozen lock price')
     assert.equal(state.round.link.hits?.bo, true)
 
     assert.equal(hub.dispatch({ a: 'undo' }).status, 'applied')
@@ -237,6 +242,9 @@ test('link question: rewindQuestion reverts settled scores, and pause blocks ear
     reader.start()
 
     while (!state.round.link) await tick()
+    ada.canHost = true
+    assert.equal(hub.viewFor(ada).hostPanel?.go?.label, 'Close early', 'host phone exposes Close early during link:playing')
+
     hub.handle(ada, answerAct(state.round, 'musicians'))
     hub.handle(bo, answerAct(state.round, 'birds', true))
     hub.dispatch({ a: 'pause' })
@@ -249,8 +257,14 @@ test('link question: rewindQuestion reverts settled scores, and pause blocks ear
     hub.dispatch({ a: 'resume' })
     while (state.round.truth === undefined) await tick()
     assert.equal(state.scores.ada, 500)
-    assert.equal(state.scores.bo, 0, 'disconnected player draft was cleared on disconnect')
+    assert.equal(state.scores.bo, 0, 'disconnected player draft is skipped on settle')
 
+    hub.dispatch({ a: 'setValue', value: 300 })
+    assert.equal(state.round.link.value, 200, 'settled link freezes the question value')
+    assert.equal(hub.viewFor(ada).round.link?.value, 200)
+
+    const redo = goOf(state).also.find((step) => step.id === 'redo')
+    assert.deepEqual(redo?.action, { t: 'host', action: { a: 'rewindQuestion' } }, 'Redo on link:reveal dispatches rewindQuestion')
     assert.equal(hub.dispatch({ a: 'rewindQuestion' }).status, 'applied')
     assert.equal(state.scores.ada, 0, 'rewindQuestion rolls back settled link points')
     reader.stop()

@@ -158,9 +158,9 @@ function stepsOf(state: State, local: { open?: boolean; now?: number }): Moves {
     case 'closest:reveal':
     case 'landslide:reveal':
     case 'order:reveal':
-    case 'link:reveal':
       return moves(nextQ, [redo])
     case 'name:reveal':
+    case 'link:reveal':
       return moves(nextQ, [s('redo', 'Redo this question', { a: 'rewindQuestion' })])
     case 'answer:judging':
     case 'answer:locked':

@@ -558,8 +558,9 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
     }
   } else if (r.link) {
     if (r.truth !== undefined) {
+      const val = r.link.value ?? r.value
       for (const [id, lock] of Object.entries(r.link.locks)) {
-        if (r.link.hits?.[id]) set(id, `right +${linkPay(r.value, lock.shown)}`, 'gold')
+        if (r.link.hits?.[id]) set(id, `right +${linkPay(val, lock.shown)}`, 'gold')
         else set(id, lock.text ? `“${lock.text}”` : 'missed', 'out')
       }
     } else {

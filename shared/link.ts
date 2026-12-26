@@ -36,6 +36,7 @@ export type LinkState = {
   hits?: Record<PlayerId, boolean>
   overridden?: Record<PlayerId, true>
   answer?: string
+  value?: number
 }
 
 export function linkPay(value: number, shown: number): number {
@@ -96,9 +97,9 @@ export function linkPays(link: LinkState, value: number, accepted: readonly stri
   return out
 }
 
-export function settleLinkFacts(link: LinkState, accepted: readonly string[], answer: string): Partial<Round> {
+export function settleLinkFacts(link: LinkState, accepted: readonly string[], answer: string, value?: number): Partial<Round> {
   const hits = linkHits(link, accepted)
-  const next: LinkState = { ...link, hits, answer }
+  const next: LinkState = { ...link, hits, answer, ...(value !== undefined && { value }) }
   delete next.nextAt
   return { answer, guessed: Object.keys(link.locks).length, link: next }
 }
