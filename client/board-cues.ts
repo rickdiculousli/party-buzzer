@@ -80,7 +80,7 @@ export function closestRevealCues(guessCount: number, hasWinners: boolean): Sche
     gain,
   }))
   cues.push({ cue: 'closest-truth', offsetMs: t.truthAt })
-  cues.push(hasWinners ? { cue: 'closest-won', offsetMs: t.lightAt + 280 } : { cue: 'closest-none', offsetMs: t.stampAt + 300 })
+  cues.push(hasWinners ? { cue: 'closest-won', offsetMs: t.lightAt + 280 } : { cue: 'closest-none', offsetMs: t.lightAt + CLOSEST_REVEAL.nobodyAfter })
   return cues
 }
 

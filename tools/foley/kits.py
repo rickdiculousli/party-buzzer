@@ -48,12 +48,8 @@ def lamp_won():
 
 
 def lamp_none():
-    """Nobody was right: the encore's notes come back down, C, A, G, E, onto the countdown's A minor."""
-    beat = 0.26
-    tune = [(beat * i, g, keys((m - 12, m), sec, 2)) for i, m, sec, g in ((0, 60, 0.3, 0.7), (1, 57, 0.28, 0.65), (2, 55, 0.5, 0.6), (4, 52, 1.5, 0.75))]
-    sag = play("bass", 45, 1.5, "f", 3, ((0, 0), (0.55, 0), (1.3, -1.6)), 0.8)
-    low = [(0, 0.7, play("bass", 41, 0.5, "f", 1, off=0.15)), (4 * beat, 0.85, sag)]
-    return tape(mix(2.7, *tune, *low, (4 * beat, 0.4, keys((45, 48), 1.4, 2))))
+    """Nobody was right: the encore's low octaves fall and settle on home."""
+    return tape(mix(2.9, *sigh(lambda m: keys((m - 12, m), 1.6 if m == 60 else 0.36, 3))))
 
 
 # Closest: a measuring wire. A guess is a pluck at its place on the wire; the truth is wound up to the mark and stops against steel.
@@ -84,11 +80,9 @@ def wire_won():
 
 
 def wire_none():
-    """Nobody guessed: the wire is let go and sags off home onto the countdown's A."""
-    x = recording("pizzT_C3_v2_RR1", 0, 1.6)
-    fall = np.cumsum(2 ** (np.interp(np.arange(n(1.0)) / SR, (0, 0.15, 0.5), (0, 0, -3)) / 12))
-    slack = np.stack([np.interp(fall, np.arange(x.shape[1]), ch, right=0) for ch in x]).astype(np.float32)
-    return ring(room(mix(1.2, (0, 0.8, shape(slack, (0, 1), (1.0, 0))), (0.45, 0.8, play("bass", 45, 0.75, "f", 3, off=0.4)), (0.45, 0.45, keys((45, 48, 52), 0.75, 2))), 1.0, 0.14, 3000, 0.2), 0.3)
+    """Nobody guessed: the wire is plucked slack, falls and settles on home."""
+    slack = lambda m: mix(1.4, (0, 0.8, play("bass", m - 12, 0.9, "f", 2, ((0, 0), (0.25, 0), (0.9, -0.4)), 0.6)), (0.002, 0.5, note("harp", m, 1.3, 0.4)))
+    return tape(mix(2.9, *sigh(slack)))
 
 
 # In order: four wooden tiles. Each place is a step up toward home, and the finished row is home.

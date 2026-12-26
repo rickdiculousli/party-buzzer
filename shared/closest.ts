@@ -2,13 +2,13 @@ export function formatNumber(n: number, plain = false): string {
   return n.toLocaleString('en-US', { maximumFractionDigits: 6, useGrouping: !plain })
 }
 
-export const CLOSEST_REVEAL = { landStepMs: 90, dropMs: 420, holdMs: 600, slideMs: 600, tadaMs: 800, stampMs: 260 }
+export const CLOSEST_REVEAL = { landStepMs: 90, dropMs: 420, holdMs: 600, slideMs: 600, tadaMs: 800, stampMs: 260, nobodyAfter: 1140 }
 
 export function closestTimes(guesses: number): { truthAt: number; lightAt: number; stampAt: number; doneAt: number } {
   const r = CLOSEST_REVEAL
   const truthAt = (guesses ? (guesses - 1) * r.landStepMs + r.dropMs : 0) + r.holdMs
   const lightAt = truthAt + r.slideMs
-  const stampAt = lightAt + r.tadaMs / 2
+  const stampAt = lightAt + (guesses ? r.tadaMs / 2 : r.nobodyAfter)
   return { truthAt, lightAt, stampAt, doneAt: stampAt + r.stampMs }
 }
 

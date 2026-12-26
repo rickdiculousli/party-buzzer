@@ -36,7 +36,9 @@ Two layers of sound:
 
 In: the kits above, the studio in `tools/foley/`, Strudel's removal, and two timing fixes so a sound isn't covered (the pin's ring starts after the brass pin, catches are at least 150 ms apart). Out: phone sounds, new music.
 
-Hard constraints: a reveal has one payoff, in its kit's own material, with no second flourish behind it. A run of one sound is about as loud as one of it. Rick hears every kit in the game's own picture, and vetoes from there, before it lands. No win inside a game uses the finale's brass. Committed files come from CC0 or CC BY sources and are credited.
+Every question's reveal is one phrase, from its countdown to its points: the kit's sounds lead up beat by beat, the answer lands home on a C chord (an electric piano and a bass, the same in every format), a short encore follows for the winners, and a round nobody won ends on home too, sadly. Missing link takes a breath before its answer and In order's last tiles turn one at a time, so no answer is rushed.
+
+Hard constraints: a reveal has one payoff, home, with only a quieter encore behind it. A run of one sound is about as loud as one of it. Rick hears every kit in the game's own picture, and vetoes from there, before it lands. No win inside a game uses the finale's brass. Committed files come from CC0 or CC BY sources and are credited.
 
 Judge: neon, because it changes the sound of every mode.
 
