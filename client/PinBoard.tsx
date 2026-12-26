@@ -129,6 +129,7 @@ export function PinBoard({ p, closed, now, paused, still, colorOf }: {
         elapsedMs: elMs,
         paintOf,
       })
+      el.classList.toggle('is-planted', !!t && elMs >= t.truthAt)
       return !r || !t || elMs < t.doneAt + 120
     }
 

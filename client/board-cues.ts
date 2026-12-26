@@ -2,7 +2,7 @@ import { choiceTimes } from '../shared/choice.ts'
 import { CLOSEST_REVEAL, closestTimes } from '../shared/closest.ts'
 import { LANDSLIDE, LANDSLIDE_MS } from '../shared/landslide.ts'
 import { ORDER_MS, orderRevealTimes } from '../shared/order.ts'
-import { NAME_FEW, NAME_MS } from '../shared/name.ts'
+import { NAME_FEW, NAME_MS, nameWinAt } from '../shared/name.ts'
 import { linkTimes } from '../shared/link.ts'
 import { pinCatchAt, pinRevealTimes } from '../shared/pin.ts'
 import { countSlotMs, SCORES_SCHEDULE, type LandslideWall, type ScoresWall } from '../shared/wall.ts'
@@ -158,10 +158,11 @@ export function nameClaimCue(by: readonly string[]): Cue {
   return NAME_VOICES[([...new Set(by)].indexOf(last) + streak - 1) % NAME_VOICES.length]!
 }
 
-export function nameRevealCues(missedCount: number, cleared: boolean): ScheduledCue[] {
-  if (missedCount > NAME_FEW) return [{ cue: 'name-missed' }]
-  if (missedCount > 0) return [{ cue: 'answer-home', offsetMs: NAME_MS.fewAt }]
-  return cleared ? [{ cue: 'name-full' }] : []
+export function nameRevealCues(said: number, missed: number): ScheduledCue[] {
+  const winAt = nameWinAt(missed)
+  const riffle: ScheduledCue[] = missed > NAME_FEW ? [{ cue: 'name-missed' }] : []
+  if (!said) return [...riffle, { cue: 'answer-home', offsetMs: winAt }, { cue: 'choice-none', offsetMs: winAt + NAME_MS.nobodyAfter }]
+  return [...riffle, { cue: missed ? 'name-won' : 'name-full', offsetMs: winAt }]
 }
 
 export const deadAnswerCues = (lateMs: number): ScheduledCue[] => [{ cue: 'answer-home', offsetMs: lateMs }]
@@ -234,7 +235,7 @@ export function scoresCues({ lead, rows, call }: Pick<ScoresWall, 'lead' | 'rows
 export const KIT_CUES: Cue[] = [
   ...CHOICE_OUTS, 'choice-lit', 'choice-won', 'choice-none', 'closest-guess', 'closest-truth', 'closest-won', 'closest-none',
   'order-turn', ...ORDER_PLACES, 'order-row', 'order-near', 'order-lost', 'order-none',
-  'link-card-3', 'link-card-4', 'link-card-5', 'link-lands', 'link-bare', 'link-none', 'answer-home', ...NAME_VOICES, 'name-missed', 'name-full',
+  'link-card-3', 'link-card-4', 'link-card-5', 'link-lands', 'link-bare', 'link-none', 'answer-home', ...NAME_VOICES, 'name-missed', 'name-won', 'name-full',
   'duel-lights', 'duel-versus', 'ink-warm', 'ink-key', 'ink-stop', 'ink-channel', 'ink-brownout', 'ink-win', 'poker-final',
   'pin-drop', 'pin-truth', ...CATCHES,
 ]

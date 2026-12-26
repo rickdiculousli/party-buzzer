@@ -2,6 +2,7 @@ import { RECIPES, STANDARD } from '../../../client/cues.ts'
 import { POUR_CUES, type ScheduledCue } from '../../../client/board-cues.ts'
 import { barOf } from '../../../client/music.ts'
 import type { Cue } from '../../../client/sound.ts'
+import type { WonBy } from '../../../shared/protocol.ts'
 import { renderBedStereo, renderStereo, type Stereo } from '../../loudness.ts'
 import { phonOf, shortTerm } from '../../loudness-model.ts'
 import { masking, SPEAKERS } from './analysis.ts'
@@ -23,11 +24,13 @@ export type StoryRules = {
   quietMs: Limit
   rushedMs: Limit
   sameNote: Limit
+  clearMs: number
+  settleMs: number
   buriedDb: number
   peakDb: Limit
 }
 
-export type Check = 'home' | 'landed' | 'early' | 'loudest' | 'jump' | 'points' | 'paid' | 'ending' | 'breath' | 'quiet' | 'rushed' | 'same-note' | 'key' | 'crowd' | 'smear' | 'buried' | 'peak'
+export type Check = 'home' | 'landed' | 'early' | 'loudest' | 'jump' | 'points' | 'paid' | 'ending' | 'breath' | 'quiet' | 'rushed' | 'same-note' | 'key' | 'crowd' | 'smear' | 'buried' | 'peak' | 'fits'
 export type Story = {
   about: string
   cues: ScheduledCue[]
@@ -36,6 +39,8 @@ export type Story = {
   doneAt: number
   lands?: Cue
   tuneless?: true
+  wonBy?: WonBy
+  played?: number
   heard?: Partial<Record<Check, { upTo: number; why: string }>>
 }
 
@@ -43,6 +48,7 @@ const RATE = 48_000
 const STEP_MS = 10
 const COUNTDOWN = new Set<Cue>(['tick', 'tick-last', 'time-up'])
 const POURS = new Set<Cue>(POUR_CUES)
+const LOST = /-none$|^answer-home$/, FALLS = /-none$/, ENCORES = /-won$|-full$|^link-lands$|^order-row$/
 const HOME = [0, 4, 7]
 const TUNED = new Set(['home', 'landed', 'early', 'loudest', 'jump', 'ending', 'same-note', 'key', 'smear'])
 const IN_KEY = [0, 2, 4, 5, 7, 9, 11]
@@ -96,6 +102,8 @@ function lay(laid: Laid[], bed: Story['bed'], fromMs: number, toMs: number): Mix
   if (bed) put(bedFor((bed[1] - bed[0]) / 1000), bed[0], 1, Math.round(((bed[1] - bed[0]) / 1000) * RATE))
   return { left, right, fromMs }
 }
+
+export const mixOf = (story: Story, fromMs: number, toMs: number): Mix => lay(story.cues.map((c) => ({ ...c, atMs: c.offsetMs ?? 0 })), story.bed, fromMs, toMs)
 
 const spliced = (recorded: Mix | undefined, made: Mix, atMs: number): Mix => {
   if (!recorded) return made
@@ -173,6 +181,9 @@ export type Told = {
   homePhon: number
   stepPhon: number
   leadPhon: number | null
+  faintPhon: number | null
+  clearMs: number | null
+  settledMs: number | null
   offKey: string[]
   crowdMs: number
   crowd: string[]
@@ -211,14 +222,17 @@ export function readStory(rules: StoryRules, mixRules: MomentRules, story: Story
   const chord = (ms: number, forMs: number) => chordOf(tv, frame(ms), Math.round((forMs / 1000) * RATE))
   const { answerAt } = story, { windowMs } = rules.home
 
-  const leads = tale.filter((c) => !COUNTDOWN.has(c.cue) && c.atMs >= 0 && c.atMs < answerAt - 50), steps = leads.filter((c) => c.cue !== story.lands)
+  const leads = tale.filter((c) => !COUNTDOWN.has(c.cue) && c.atMs >= 0 && c.atMs < answerAt - 50), home = tale.findLast((c) => c.cue === story.lands && c.atMs <= answerAt + 50), steps = leads.filter((c) => c !== home)
   const tops = steps.filter((c) => STANDARD[c.cue] !== 'foley').map((c) => ({ c, chord: noteOf(c) })).filter(({ chord: n }) => n.topShare >= PITCHED || n.share >= rules.early.share)
   let sameNote = tops.length ? 1 : 0, run = 1
   for (let i = 1; i < tops.length; i++) {
     if (tops[i]!.c.atMs - tops[i - 1]!.c.atMs < HEARD_AS_ONE_MS) continue
-    run = tops[i]!.chord.pitch === tops[i - 1]!.chord.pitch && tops[i]!.c.rateScale === tops[i - 1]!.c.rateScale && tops[i]!.c.cue === tops[i - 1]!.c.cue ? run + 1 : 1
+    run = tops[i]!.chord.pitch === tops[i - 1]!.chord.pitch ? run + 1 : 1
     sameNote = Math.max(sameNote, run)
   }
+
+  const encores = tale.filter((c) => c.atMs > answerAt + 50 && !COUNTDOWN.has(c.cue) && !FALLS.test(c.cue) && STANDARD[c.cue] !== 'foley').map((c) => ({ c, chord: noteOf(c) })).filter(({ chord: n }) => n.topShare >= PITCHED || n.share >= rules.early.share)
+  const zeroAt = Math.max(...laid.filter((c) => COUNTDOWN.has(c.cue)).map((c) => c.atMs)), firstAt = laid.find((c) => c.atMs >= zeroAt && !COUNTDOWN.has(c.cue))?.atMs ?? answerAt
 
   const lastMs = Math.max(...tale.map((c) => c.atMs), answerAt)
   let endAtMs = toMs - 200
@@ -255,8 +269,11 @@ export function readStory(rules: StoryRules, mixRules: MomentRules, story: Story
     homeAtMs: homeRisesAt(tv, fromMs, answerAt),
     homePhon: round(told(answerAt - 20, answerAt + 450), 1),
     stepPhon: round(leads.length ? told(leads[0]!.atMs, answerAt - 60) : 0, 1),
+    faintPhon: steps.length ? round(Math.min(...steps.map((c) => told(c.atMs, c.atMs + 300))), 1) : null,
+    clearMs: pours.length ? Math.round(Math.min(...tale.filter((c) => c.atMs >= answerAt - 50).map((c) => Math.abs(pours[0]!.atMs - c.atMs)), Infinity)) : null,
+    settledMs: Number.isFinite(zeroAt) ? Math.round(firstAt - zeroAt) : null,
     leadPhon: steps.length ? round(told(steps[0]!.atMs, answerAt - 60), 1) : null,
-    offKey: tops.filter(({ chord: n }) => !IN_KEY.includes(n.pitch)).map(({ c, chord: n }) => `${c.cue} (${NAMES[n.pitch]})`),
+    offKey: [...tops, ...encores].filter(({ chord: n }) => !IN_KEY.includes(n.pitch)).map(({ c, chord: n }) => `${c.cue} (${NAMES[n.pitch]})`),
     crowdMs: layers.crowdMs,
     crowd: layers.most.front,
     smears: layers.smears.filter((s) => !s.who.includes('points')).map((s) => `${s.who.join(' then ')} (${s.apartMs} ms, at ${s.atMs})`),
@@ -282,6 +299,16 @@ const worse = (a: Status, b: Status): Status => (a === 'fail' || b === 'fail' ? 
 
 const HIGHER_IS_BETTER = new Set<Check>(['home', 'loudest', 'points', 'paid', 'ending', 'rushed'])
 
+export function misfit({ wonBy, played = 0, cues }: Story): string | null {
+  if (!wonBy) return null
+  const found = (kind: RegExp) => cues.find((c) => kind.test(c.cue))?.cue, paid = cues.some((c) => POURS.has(c.cue))
+  const lost = found(LOST), fall = found(FALLS), encore = found(ENCORES)
+  if (wonBy === 'race') return fall || encore ? `${fall ?? encore} plays after a buzz: the award is the whole win, and an answer nobody buzzed only needs home` : paid && lost ? `${lost} plays though a player took it` : null
+  if (paid && lost) return `${lost} plays though players scored`
+  if (wonBy === 'contest' && played && lost) return `${lost} says nobody got it, but this is a contest: whoever did best won`
+  return !paid && !fall && !(wonBy === 'contest' && played) ? 'nobody scored and nothing says so' : null
+}
+
 export function judgeStory(rules: StoryRules, mixRules: MomentRules, story: Story, t: Told): Result[] {
   const say = (id: Check, status: Status, value: number, target: string, text: string): Result => {
     const kept = story.heard?.[id], within = kept && (HIGHER_IS_BETTER.has(id) ? value >= kept.upTo : value <= kept.upTo)
@@ -291,20 +318,22 @@ export function judgeStory(rules: StoryRules, mixRules: MomentRules, story: Stor
   }
   const { answerAt } = story, off = t.homeAtMs - answerAt
   const under = round(t.homePhon - Math.max(t.stepPhon, t.afterPhon), 1), points = t.pointsPhon === null ? 99 : round(t.homePhon - t.pointsPhon, 1)
+  const wrong = misfit(story)
   const all = [
+    say('fits', wrong ? 'fail' : 'pass', wrong ? 1 : 0, '0', wrong ?? 'the ending suits how the question is won'),
     say('home', worse(least(t.home.share, rules.home.share), least(t.home.rootDb, rules.home.rootDb)), t.home.share, `${rules.home.share.pass}`, `as the answer shows a TV plays ${t.home.notes}: ${Math.round(t.home.share * 100)}% of it is the C chord and its C sits ${-t.home.rootDb} dB under the strongest note`),
     say('landed', most(Math.abs(off), rules.landed.offMs), off, `within ${rules.landed.offMs.pass} ms`, `home sounds ${Math.abs(off)} ms ${off < 0 ? 'before' : 'after'} the answer shows`),
     say('early', t.early.length ? 'fail' : 'pass', t.early.length, '0', t.early.length ? `sounds home before the answer: ${t.early.map((e) => `${e.cue} at ${e.atMs} ms (${e.notes})`).join(', ')}` : 'no step sounds home before the answer'),
     say('loudest', least(under, rules.loudest.underPhon), under, `${rules.loudest.underPhon.pass} phon`, `the answer is ${t.homePhon} phon, the steps before it ${t.stepPhon} and what follows ${t.afterPhon}`),
-    say('jump', t.leadPhon === null ? 'pass' : most(t.homePhon - t.leadPhon, rules.jumpPhon), t.leadPhon === null ? 0 : round(t.homePhon - t.leadPhon, 1), `within ${rules.jumpPhon.pass} phon`, t.leadPhon === null ? 'nothing leads up to the answer' : `the answer is ${round(t.homePhon - t.leadPhon, 1)} phon over the steps before it; ten is twice as loud`),
+    say('jump', t.faintPhon === null ? 'pass' : most(t.homePhon - t.faintPhon, rules.jumpPhon), t.faintPhon === null ? 0 : round(t.homePhon - t.faintPhon, 1), `within ${rules.jumpPhon.pass} phon`, t.faintPhon === null ? 'nothing leads up to the answer' : `the answer is ${round(t.homePhon - t.faintPhon, 1)} phon over the faintest step before it; ten is twice as loud`),
     say('points', t.pointsPhon !== null && t.pointsPhon < rules.quietPhon ? 'fail' : least(points, rules.points.underPhon), points, `${rules.points.underPhon.pass} phon under`, t.pointsPhon === null ? 'nobody is paid' : `the points are ${t.pointsPhon} phon, ${points} under the answer`),
-    say('paid', (t.pointsAtMs ?? Infinity) >= answerAt + rules.points.afterMs ? 'pass' : 'fail', t.pointsAtMs === null ? 0 : t.pointsAtMs - answerAt, `${rules.points.afterMs} ms after`, t.pointsAtMs === null ? 'nobody is paid' : `the points start ${Math.round(t.pointsAtMs - answerAt)} ms after the answer`),
+    say('paid', t.pointsAtMs === null || (t.pointsAtMs >= answerAt + rules.points.afterMs && t.clearMs! >= rules.clearMs) ? 'pass' : 'fail', t.pointsAtMs === null ? 0 : t.pointsAtMs - answerAt, `${rules.points.afterMs} ms after the answer, ${rules.clearMs} from any other sound`, t.pointsAtMs === null ? 'nobody is paid' : `the points start ${Math.round(t.pointsAtMs - answerAt)} ms after the answer and ${t.clearMs} from the nearest other sound`),
     say('ending', worse(least(t.end.share, rules.ending.share), least(t.end.rootDb, rules.ending.rootDb)), t.end.share, `${rules.ending.share.pass}`, `the last thing heard, up to ${Math.round(t.endAtMs)} ms, is ${t.end.notes}: ${Math.round(t.end.share * 100)}% of it is the C chord, its C ${-t.end.rootDb} dB under the strongest`),
-    say('breath', most(t.breathMs, rules.breathMs), t.breathMs, `${rules.breathMs.pass} ms`, `${t.breathMs} ms of quiet between the countdown and the reveal`),
+    say('breath', t.settledMs !== null && t.settledMs < rules.settleMs ? 'fail' : most(t.breathMs, rules.breathMs), t.breathMs, `${rules.breathMs.pass} ms`, `${t.settledMs === null ? 'no countdown leads in' : `the reveal starts ${t.settledMs} ms after the countdown`}, with ${t.breathMs} ms of quiet`),
     say('quiet', most(t.quiet?.ms ?? 0, rules.quietMs), t.quiet?.ms ?? 0, `${rules.quietMs.pass} ms`, t.quiet ? `dead air for ${t.quiet.ms} ms from ${Math.round(t.quiet.atMs)} ms` : 'no dead air inside the reveal'),
     say('rushed', t.rushedMs === null ? 'pass' : least(t.rushedMs, rules.rushedMs), t.rushedMs ?? 0, `${rules.rushedMs.pass} ms`, t.rushedMs === null ? 'nothing leads up to the answer' : `the answer comes ${t.rushedMs} ms after the last step`),
     say('same-note', most(t.sameNote, rules.sameNote), t.sameNote, `${rules.sameNote.pass}`, `${t.sameNote} steps in a row on one note`),
-    say('key', t.offKey.length ? 'fail' : 'pass', t.offKey.length, '0', t.offKey.length ? `out of the key of C: ${t.offKey.join(', ')}` : 'every step is in key'),
+    say('key', t.offKey.length ? 'fail' : 'pass', t.offKey.length, '0', t.offKey.length ? `out of the key of C: ${t.offKey.join(', ')}` : 'every step and encore is in key'),
     say('crowd', most(t.crowdMs, mixRules.crowd.ms), t.crowdMs, `${mixRules.crowd.ms.pass} ms`, `more than ${mixRules.crowd.voices} different sounds in front for ${t.crowdMs} ms${t.crowdMs ? `: ${t.crowd.join(', ')}` : ''}`),
     say('smear', most(t.smears.length, mixRules.smear.count), t.smears.length, `${mixRules.smear.count.pass}`, `${t.smears.length} pairs of sounds start too far apart to fuse and too close to follow${t.smears.length ? `: ${t.smears.slice(0, 4).join('; ')}` : ''}`),
     say('buried', t.buried.length ? 'fail' : 'pass', t.buried.length, '0', t.buried.length ? `never heard under the rest: ${t.buried.join(', ')}` : 'every sound is heard'),

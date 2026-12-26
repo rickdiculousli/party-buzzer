@@ -63,7 +63,7 @@ test('a moment arriving into a quiet room does not wait', () => {
   assert.equal(p.free, 5100)
 })
 
-import { bedIntensity, duckOf, limiterTrim, masterGain, onGesture, play, playSpaced, setMix, startBed, stopBed, unlock, LIMITER } from './sound.ts'
+import { bedIntensity, duckOf, limiterTrim, masterGain, onGesture, play, playRecipe, playSpaced, restOf, setMix, startBed, stopBed, unlock, LIMITER } from './sound.ts'
 
 test('the master gain is the volume, zero when muted, and never above full', () => {
   const trim = limiterTrim()
@@ -238,4 +238,32 @@ test('a bed starts once, follows the music switch, and stops doing work when it 
     assert.equal(beds().length, before + 3, 'a stopped bed came back')
     done()
   }, 60))
+})
+
+test('a sound joined partway plays what is left of it', () => {
+  const whole = [{ source: { file: 'a' }, level: 1, sustain: 2000, release: 10, gain: 0.2 }]
+  assert.deepEqual(restOf(whole, 600), [{ ...whole[0], head: 600, attack: 20, sustain: 1380 }])
+  assert.deepEqual(restOf(whole, 1990), [])
+})
+
+test('a cue whose file is still loading waits for it, and joins late only when it may', async () => {
+  const ac = unlock() as unknown as FakeContext & { decodeAudioData?: unknown }
+  const real = globalThis.fetch
+  let arrive = () => {}
+  globalThis.fetch = (() => new Promise((done) => { arrive = () => done({ arrayBuffer: async () => new ArrayBuffer(8) }) })) as never
+  ac.decodeAudioData = async () => ({ numberOfChannels: 2 })
+  const sources = () => ac.nodes.filter((n) => n instanceof FakeSource).length
+  const loads = async (file: string, lateS: number, offsetMs: number, intoMs?: number) => {
+    const before = sources()
+    playRecipe([{ source: { file }, level: 1, sustain: 2000, release: 10 }], 1, offsetMs, 1, intoMs)
+    assert.equal(sources(), before)
+    ac.currentTime += lateS
+    arrive()
+    await new Promise((done) => setTimeout(done, 5))
+    return sources() - before
+  }
+  assert.equal(await loads('/on-time', 0.3, 1000), 1)
+  assert.equal(await loads('/too-late', 0.3, 0), 0, 'a tap 300 ms late is worse than none')
+  assert.equal(await loads('/joined', 0.3, 0, 0), 1, 'a reveal joins its home chord partway')
+  globalThis.fetch = real
 })

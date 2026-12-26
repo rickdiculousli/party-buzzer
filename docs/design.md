@@ -958,7 +958,7 @@ a conclusion.
 | `closest-guess`, `closest-truth`, `closest-won`, `closest-none` | Closest guess, a measuring wire: a pluck per guess, climbing from G, a crowd as loud as one; the truth is wound up as it slides and is home when it stops; three notes climb over it for the nearest guess, or, when nobody guessed, the slack wire falls sadly onto home again | signal, `closest-truth` event |
 | `order-turn`, `order-place-1` to `-4`, `order-lost`, `order-row`, `order-near`, `order-none` | In order, wooden tiles: a tile turns, then its place's bar, F, G, A, B, held until the next; two tiles knocked over where the last perfect row falls, once; the finished row is home and its bars run up, or settle on the home chord when nobody had it all, or, when nobody is paid, sit a beat and fall sadly onto home | signal, turns and `order-lost` foley, `order-row` event |
 | `link-card-3` to `-5`, `link-lands`, `link-bare`, `link-none` | Missing link, cards on a harp: each clue adds a note to an open G9; the link closes it home to C and the harp climbs as the right names light; nobody had it, home alone, then the harp falls sadly onto home again | signal, `link-lands` event |
-| `name-claim-1` to `-6`, `name-missed`, `name-full` | Not said yet, a wall of tiles: a note per player, climbing when one of them is on a streak; the missed tiles riffle over and the last one is home; three or fewer turn over to `answer-home` alone; every one named, home, and the notes run up the wall | signal, `name-full` event |
+| `name-claim-1` to `-6`, `name-missed`, `name-won`, `name-full` | Not said yet, a wall of tiles: a note per player, climbing when one of them is on a streak; the tiles nobody said riffle over with no note, three or fewer in silence; then home and a short climb as whoever named the most lights up; every one named, home, and the notes run up the wall | signal, `name-missed` foley, `name-won` and `name-full` event |
 | `answer-home` | The answer to a question nobody got, in a format with no home of its own: the home chord on an electric piano over a low C, as the answer shows | signal |
 | `duel-lights`, `duel-versus` | A Duel seats its players: two spotlights on one switch, then a low hit as the names meet, held by the cellos | signal, `duel-versus` event |
 | `ink-channel`, `ink-warm`, `ink-key`, `ink-stop`, `ink-brownout`, `ink-win` | Phantom Ink, two old televisions: the pair is picked, a set warms up for a clue, a key per letter, a relay stops it, a wrong letter browns the mains out, and the win is an organ chord that rises with the word | signal, `ink-key` foley, `ink-brownout` and `ink-win` event |
@@ -3996,6 +3996,10 @@ disagree, the code is what gets renamed.
   (`link:reveal`); a picture reveal is the `K: reveal`
   question, whose clock is `round.reveal`. The picture is held, never paused
   or frozen: frozen is the item effect.
+- **race / test / contest** — how a question is won (`WON_BY`). A race goes to
+  the first right buzz, a test marks each player right or wrong, and a contest
+  goes to whoever did best. In a contest nobody is wrong, so nothing on the wall
+  or in the sound says they were.
 - **ledge / summit / wave / sweep** — a landslide's words. A ledge is one step
   of the climb, the summit is the sixth; the first wave is everyone who gets
   there on the statement that first puts somebody up, the second everyone

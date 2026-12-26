@@ -104,6 +104,13 @@ export type Reveal = { from: number; until: number; heldAt?: number }
 
 export type QuestionKind = 'shown' | 'choice' | 'closest' | 'landslide' | 'order' | 'name' | 'link' | 'pin' | 'reveal'
 
+export type WonBy = 'race' | 'test' | 'contest'
+export const WON_BY: Record<QuestionKind, WonBy> = {
+  shown: 'race', reveal: 'race',
+  choice: 'test', order: 'test', link: 'test', landslide: 'test',
+  closest: 'contest', name: 'contest', pin: 'contest',
+}
+
 export type GameState = {
   id: string
   options: Record<string, unknown>

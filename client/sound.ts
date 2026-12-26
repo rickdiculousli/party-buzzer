@@ -14,7 +14,7 @@ export type Cue = 'stamp' | 'leader' | 'type' | 'award' | 'penalty'
   | 'closest-guess' | 'closest-truth' | 'closest-won' | 'closest-none'
   | 'order-turn' | 'order-place-1' | 'order-place-2' | 'order-place-3' | 'order-place-4' | 'order-row' | 'order-near' | 'order-lost' | 'order-none'
   | 'link-card-3' | 'link-card-4' | 'link-card-5' | 'link-lands' | 'link-bare' | 'link-none' | 'answer-home'
-  | 'name-claim-1' | 'name-claim-2' | 'name-claim-3' | 'name-claim-4' | 'name-claim-5' | 'name-claim-6' | 'name-missed' | 'name-full'
+  | 'name-claim-1' | 'name-claim-2' | 'name-claim-3' | 'name-claim-4' | 'name-claim-5' | 'name-claim-6' | 'name-missed' | 'name-won' | 'name-full'
   | 'duel-lights' | 'duel-versus'
   | 'ink-warm' | 'ink-key' | 'ink-stop' | 'ink-channel' | 'ink-brownout' | 'ink-win'
   | 'poker-final'
@@ -255,15 +255,31 @@ export type PlayOpts = {
   rateScale?: number
   gain?: number
   offsetMs?: number
+  intoMs?: number
   recipe?: Recipe
 }
 
-export function playRecipe(recipe: Recipe, rateScale = 1, offsetMs = 0, gain = 1): () => void {
-  const ac = unlock()
-  const t0 = Math.max(ac.currentTime, ac.currentTime + offsetMs / 1000)
-  const stop = render(ac, schedule(recipe, Math.max(0.05, rateScale)), t0, surfaceGain * gain, files, bus!.sfx, sendTo('sfx'))
-  for (const file of filesOf(recipe)) void primeFile(file)
-  return stop
+const STALE_MS = 80
+const REJOIN_MS = 20
+export const restOf = (recipe: Recipe, intoMs: number): Recipe =>
+  recipe.flatMap((l) => (typeof l.source === 'object' && (l.sustain ?? 0) > intoMs + REJOIN_MS ? [{ ...l, head: (l.head ?? 0) + intoMs, attack: REJOIN_MS, sustain: l.sustain! - intoMs - REJOIN_MS }] : []))
+
+export function playRecipe(recipe: Recipe, rateScale = 1, offsetMs = 0, gain = 1, intoMs?: number): () => void {
+  const ac = unlock(), rate = Math.max(0.05, rateScale), t0 = ac.currentTime + Math.max(0, offsetMs) / 1000
+  const start = () => {
+    const lateMs = (ac.currentTime - t0) * 1000, into = (intoMs ?? 0) + (lateMs > STALE_MS ? lateMs : 0)
+    return render(ac, schedule(into ? restOf(recipe, into * rate) : recipe, rate), Math.max(ac.currentTime, t0), surfaceGain * gain, files, bus!.sfx, sendTo('sfx'))
+  }
+  const missing = filesOf(recipe).filter((file) => !files.has(file))
+  if (!missing.length) return start()
+  let stop = () => {}, stopped = false
+  void Promise.all(missing.map(primeFile)).then(() => {
+    if (!stopped && (intoMs !== undefined || (ac.currentTime - t0) * 1000 < STALE_MS)) stop = start()
+  })
+  return () => {
+    stopped = true
+    stop()
+  }
 }
 
 let surfaceGain = 1
@@ -288,11 +304,11 @@ function duck(depth: number, from: number, to: number): void {
   gain.setTargetAtTime(1, ducked, DUCK_BACK)
 }
 
-export function play(cue: Cue, { rateScale = 1, offsetMs = 0, gain = 1, recipe }: PlayOpts = {}): () => void {
+export function play(cue: Cue, { rateScale = 1, offsetMs = 0, gain = 1, intoMs, recipe }: PlayOpts = {}): () => void {
   const r = recipe ?? dialled?.[cue] ?? recipeFor(cue)
-  if (!r || cold()) return () => {}
-  const stop = playRecipe(r, rateScale, offsetMs, gain)
-  globalThis.dispatchEvent?.(new CustomEvent('cue', { detail: { cue, rateScale, offsetMs, gain } }))
+  if (!r || cold() || (intoMs && intoMs * rateScale >= span(r))) return () => {}
+  const stop = playRecipe(r, rateScale, offsetMs, gain, intoMs)
+  globalThis.dispatchEvent?.(new CustomEvent('cue', { detail: { cue, rateScale, offsetMs, gain, ...(intoMs && { intoMs }) } }))
   const depth = duckOf(cue)
   if (depth === 1) return stop
   const from = unlock().currentTime + Math.max(0, offsetMs) / 1000

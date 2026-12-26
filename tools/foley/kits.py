@@ -168,7 +168,7 @@ def claim(i):
 
 
 def missed():
-    """The unclaimed tiles turn over down the wall as one riffle, 0.75 s, and the last one lands it home."""
+    """The tiles nobody said turn over down the wall as one riffle, 0.75 s: a step to the winner, with no note of its own."""
     rng = np.random.default_rng(4)
     parts, at = [], 0.0
     clicks = [band(recording(f"wood_click{s}.wav", 0, 0.1), 220, 3500) for s in ("2_mp", "3", "_mp")]
@@ -177,8 +177,13 @@ def missed():
         parts.append((at, (0.75 - 0.45 * k) * rng.uniform(0.7, 1), clicks[len(parts) % 3], rng.uniform(-0.3, 0.3)))
         at += rng.uniform(0.042, 0.062)
     paper = shape(band(recording(FLIP, 0.545, 0.7, -5), 200, 2500), (0, 0.6), (0.3, 1), (0.7, 0))
-    riffle = room(mix(1.4, *parts, (0, 0.25, paper), (0.78, 0.7, tile_knock(-6))), 0.9, 0.13, 3000, 0.2)
-    return tape(mix(2.6, (0, 0.55, riffle), (0.78, 1, home(1.8))))
+    return room(mix(1.0, *parts, (0, 0.25, paper)), 0.9, 0.13, 3000, 0.1)
+
+
+def wall_won():
+    """Whoever named the most lights up: home, and three notes on the wall's own bars climb to it."""
+    climb = [(at, g, mix(1.5, (0, 0.5, band(note("xylo", m, 0.6, 0.15), 200, 3500)), (0, 0.8, note("marimba", m - 12, 1.4, 0.5)))) for at, m, g in ((0.26, 79, 0.4), (0.4, 81, 0.45), (0.54, 84, 0.6))]
+    return tape(mix(2.1, (0, 1, shape(home(1.9), (0, 1), (0.9, 0.8), (1.9, 0))), *climb))
 
 
 def wall_full():
@@ -398,6 +403,7 @@ SOUNDS = {
     **{f"name-claim-{i + 1}": functools.partial(claim, i) for i in range(6)},
     "answer-home": answer_home,
     "name-missed": missed,
+    "name-won": wall_won,
     "name-full": wall_full,
     "pin-drop": dart,
     "pin-truth": brass_dart,

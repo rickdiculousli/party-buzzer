@@ -110,6 +110,10 @@ a review, add it here, dated, with the reason he gave.
   is worked out first, then mixed as one moment. (2026-12-25)
 - **Finale brass is for the finale.** A mini win inside a game gets its own small
   sound, never the podium or the fanfare. (2026-12-25)
+- **In a contest, what nobody got is not a failure.** Not said yet's unsaid tiles
+  had the sound of a missed answer: "It's not a failure that people didn't get
+  the rest. We're competing against each other." How a question is won (`WON_BY`
+  in `shared/protocol.ts`) sets how its reveal may sound. (2026-12-26)
 
 ## Look and motion
 

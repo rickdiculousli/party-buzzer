@@ -233,12 +233,42 @@
 }
 
 .name-foot__item.is-winner {
+  position: relative;
+  isolation: isolate;
   border-color: var(--brass);
+}
+
+.name-foot__item.is-winner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
   background: linear-gradient(180deg, color-mix(in oklab, var(--brass) 28%, var(--panel)) 0%, color-mix(in oklab, var(--id) 18%, var(--panel)) 100%);
 }
 
 .name-foot__item.is-winner .name-foot__count {
   color: var(--brass-lit);
+}
+
+.name-foot__item.is-winner.is-live {
+  animation: name-foot-waits 1ms step-end var(--win-at) backwards, fx-tada var(--fx-tada-dur) ease-in-out var(--win-at);
+}
+
+.name-foot__item.is-winner.is-live::before {
+  animation: fx-fade 1ms step-end var(--win-at) backwards;
+}
+
+.name-foot__item.is-winner.is-live .name-foot__count {
+  animation: name-count-waits 1ms step-end var(--win-at) backwards;
+}
+
+@keyframes name-foot-waits {
+  0%, 100% { border-color: color-mix(in oklab, var(--id) 52%, var(--rule)); }
+}
+
+@keyframes name-count-waits {
+  0%, 100% { color: var(--chalk-rest); }
 }
 
 .name-foot__item.is-zero {

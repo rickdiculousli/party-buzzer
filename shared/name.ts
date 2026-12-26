@@ -1,8 +1,10 @@
 import type { PlayerId } from './protocol.ts'
 
-export const NAME_MS = { window: 45_000, clearedBeat: 400, revealStep: 28, revealCap: 700, fewAt: 120, homeAt: 780, landMs: 1700 }
+export const NAME_MS = { window: 45_000, clearedBeat: 400, revealStep: 28, revealCap: 700, fewWinAt: 400, winAt: 780, nobodyAfter: 1140, landMs: 1700 }
 export const NAME_FEW = 3
 export const missDelay = (i: number, missed: number): number => (missed > NAME_FEW ? Math.round((i * NAME_MS.revealCap) / (missed - 1)) : i * NAME_MS.revealStep)
+
+export const nameWinAt = (missed: number): number => (missed > NAME_FEW ? NAME_MS.winAt : missed ? NAME_MS.fewWinAt : 0)
 
 export type NameItem = { name: string; aliases: string[] }
 export type NameIndex = [string, string][]

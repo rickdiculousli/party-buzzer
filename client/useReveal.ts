@@ -125,8 +125,7 @@ export function useRevealCues(key: string, sounding: boolean, plan: () => { lag?
     heard.current = key
     const lag = since ?? ranMs.current, began = performance.now()
     const stops = cues
-      .filter(({ offsetMs = 0 }) => offsetMs - lag >= -80)
-      .map(({ cue, offsetMs = 0, rateScale, gain }) => play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale, gain }))
+      .map(({ cue, offsetMs = 0, rateScale, gain }) => play(cue, { offsetMs: Math.max(0, offsetMs - lag), intoMs: offsetMs - lag < -80 ? lag - offsetMs : 0, rateScale, gain }))
     return () => {
       ranMs.current += performance.now() - began
       for (const stop of stops) stop()

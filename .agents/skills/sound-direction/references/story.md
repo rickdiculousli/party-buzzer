@@ -24,6 +24,21 @@ already lands on C, so it is the home of a won round: no chord or encore on top.
 After `time-up` or a last wrong answer, the round still needs its home when the
 answer appears. A wrong answer with others left to buzz is a step.
 
+## Who the ending belongs to
+
+`WON_BY` in `shared/protocol.ts` says how each kind of question is won. Look it
+up before choosing an ending; `bench story` and `qa:listen` fail one that does
+not fit.
+
+| Won by | What the reveal tells | Home lands on | Nobody got it |
+|---|---|---|---|
+| `race` | who buzzed first and was right | `award` | home alone as the answer shows |
+| `test` | the answer, then who had it | the answer | the letdown |
+| `contest` | who did best | the winner lighting up, or the truth they are measured against | the letdown, only if nobody played |
+
+In a contest, what players left behind (tiles nobody said, far guesses) is not a
+failure: it moves quietly, with no chord and no fall.
+
 ## The small beats
 
 Each action has up to three parts: lead-in, contact, and settle. Only the

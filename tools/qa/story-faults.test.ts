@@ -47,6 +47,15 @@ const BROKEN: [fault: string, check: Check, story: Story][] = [
   ['three sounds talk over each other', 'crowd', also(won, { cue: 'order-row', offsetMs: won.answerAt + 1140 }, { cue: 'closest-won', offsetMs: won.answerAt + 1140 })],
   ['the last sound is quiet and in another key', 'ending', tuned(nobody, only('choice-none', (c) => ({ ...c, rateScale: FOURTH, gain: 0.2 })))],
   ['an approved exception grows past what was approved', 'quiet', { ...STORIES.pin.won!, answerAt: STORIES.pin.won!.answerAt + 1000, doneAt: STORIES.pin.won!.doneAt + 1000, cues: STORIES.pin.won!.cues.map((c) => ((c.offsetMs ?? 0) >= STORIES.pin.won!.answerAt - 10 ? later(1000)(c) : c)) }],
+  ['one step is a whisper between two others', 'jump', tuned(won, only('choice-out-2', louder(0.05)))],
+  ['two different sounds hold one note', 'same-note', { ...STORIES.choice.crowd!, cues: STORIES.choice.crowd!.cues.map((c, i) => (/^choice-out/.test(c.cue) ? { ...c, cue: i % 2 ? 'choice-out-1' : 'order-place-2' } : c)) }],
+  ['the encore is out of key', 'key', tuned(won, only('choice-won', (c) => ({ ...c, rateScale: TRITONE })))],
+  ['the points pour over the encore', 'paid', tuned(won, (c) => (/^points/.test(c.cue) ? later(won.cues.find((d) => d.cue === 'choice-won')!.offsetMs! - won.doneAt)(c) : c))],
+  ['time up lands on the first step', 'breath', tuned(won, only('time-up', later(1000)))],
+  ['a contest people played is told as a loss', 'fits', { ...STORIES.name.few!, cues: STORIES.name.few!.cues.map(only('name-won', played('answer-home'))).flatMap((c) => c ?? []) }],
+  ['a contest with a winner ends on the sad fall', 'fits', also(STORIES.pin.far!, { cue: 'choice-none', offsetMs: STORIES.pin.far!.doneAt })],
+  ['nobody had it and nothing says so', 'fits', tuned(nobody, only('choice-none', () => null))],
+  ['a buzz gets a second win', 'fits', also(STORIES.shown.won!, { cue: 'choice-won', offsetMs: 900 })],
   ['everything is too loud at once', 'peak', tuned(won, louder(4))],
 ]
 

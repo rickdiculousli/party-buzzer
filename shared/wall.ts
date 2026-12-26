@@ -5,7 +5,7 @@ import { closestTimes, formatNumber, lineScale, placeOn } from './closest.ts'
 import { allAnswered, answerers } from './answers.ts'
 import { LANDSLIDE, LANDSLIDE_MS, LANDSLIDE_TOP, seated, swept } from './landslide.ts'
 import { countRight, decodeOrder, ORDER_COUNT, ORDER_MS, orderRevealSteps, orderRevealTimes, placeCardIndex, playerGotPlace } from './order.ts'
-import { itemPay, nameCleared, NAME_MS, nameCount, type NamedClaim } from './name.ts'
+import { itemPay, nameCleared, NAME_MS, nameCount, nameWinAt, type NamedClaim } from './name.ts'
 import { LINK, linkPay, linkTimes } from './link.ts'
 import { decodePin, formatKm, PIN_TOP_MULT, pinDistanceCodes, pinDistanceKm, pinRevealTimes, pinRingKm } from './pin.ts'
 import { closestOff, placed, revealHeldAt, scoreKey, sharedPlace } from './scoring.ts'
@@ -863,8 +863,8 @@ export function revealTimes(r: Round): { lightAt: number; doneAt: number } | nul
     return { lightAt, doneAt: paid ? doneAt : lightAt + ORDER_MS.nobodyAfter + ORDER_MS.stamp }
   }
   if (r.kind === 'name' && r.truth !== undefined && r.named) {
-    const doneAt = NAME_MS.landMs
-    return { lightAt: nameCleared(r.named) ? 0 : doneAt, doneAt }
+    const lightAt = nameWinAt(r.named.total - r.named.claims.length)
+    return { lightAt, doneAt: r.named.claims.length ? NAME_MS.landMs : lightAt + NAME_MS.nobodyAfter }
   }
   if (r.kind === 'link' && r.truth !== undefined && r.link) {
     const right = Object.keys(r.paid ?? {}).length

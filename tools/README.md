@@ -489,14 +489,17 @@ the board, and judges it by the stories' rules (below). It needs a build.
   npm run qa:listen -- pin order-won --rows  # some of them, with every check
 
 Runs cover each question format won and lost, a pause in the middle of a reveal
-and a reload in the middle of one. Recordings land in `.qa/listen/`. It exits
+and a reload in the middle of one. A sound cut off by a pause or a reload picks
+up where it was, so home is never lost. Recordings land in `.qa/listen/`. It exits
 with an error when a run fails. Beside the story checks, it reads:
 
 - `played`: the board plays every cue of the story and no other.
 - `on-time`: each cue plays when the story has it.
 - `shown`: the answer shows on the board when the story has it, by the
   animation or element named in the run's `sight`.
-- `level`: the answer is as loud in the recording as its own sounds alone.
+- `level`: every 100 ms the recording is as loud as the sounds the board asked
+  for, so one that never reaches the speakers fails.
+- `held`: nothing plays on through a pause.
 
 What sounds after the points start is judged from the cues heard, since the pour
 covers it in the recording. Speakers, the room and a slow TV are outside it.
@@ -830,15 +833,18 @@ fault at a time to prove each check fires. Limits are `storyRules` in
 - `landed`: that chord starts as the answer shows, not beside it.
 - `early`: no step before the answer sounds the C chord.
 - `loudest`: the answer is the loudest thing until the round is over.
-- `jump`: the answer is not many times louder than the steps that lead to it.
+- `jump`: the answer is not many times louder than the faintest step before it.
 - `points`: the pour can be heard, under the answer.
-- `paid`: the pour starts after the answer.
+- `paid`: the pour starts after the answer and clear of every other sound.
 - `ending`: the last thing heard is still home.
-- `breath`: the pause between the countdown and the reveal is not dead air.
+- `breath`: the reveal waits for the countdown to finish, without dead air.
 - `quiet`: no gap inside the reveal is dead air.
 - `rushed`: the answer has a moment to itself after the last step.
-- `same-note`: the steps move; no pitch repeats in a row.
-- `key`: every step belongs to C major.
+- `same-note`: the steps move; no pitch plays three times in a row.
+- `key`: every step and encore belongs to C major.
+- `fits`: the ending suits how the question is won (`WON_BY` in
+  `shared/protocol.ts`): a contest people played has no losing sound, a win has no
+  sad fall, and a question nobody scored on says so.
 - `crowd`: no more than two kinds of sound are in front at once.
 - `smear`: sounds fuse or follow, and do not land just apart.
 - `buried`: no sound is lost under the others.

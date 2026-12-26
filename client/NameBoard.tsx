@@ -1,6 +1,6 @@
 import './name.css'
 import { useEffect, useRef } from 'preact/hooks'
-import { gridCols, missDelay } from '../shared/name.ts'
+import { gridCols, missDelay, nameWinAt } from '../shared/name.ts'
 import type { NameWall } from '../shared/wall.ts'
 import { nameClaimCue, nameRevealCues } from './board-cues.ts'
 import { useFlip } from './fx.tsx'
@@ -28,14 +28,21 @@ export function NameBoard({ wall, now, still, sound, colorOf }: {
     play(nameClaimCue(wall.claims.map((c) => c.by)))
   }, [wall.claims.length, sound, still])
 
+  const lagOf = () => (wall.settledAt === undefined ? 0 : Math.max(0, now() - wall.settledAt))
+  const joinedAt = useRef<number>()
+  if (wall.revealed) joinedAt.current ??= lagOf()
+  else joinedAt.current = undefined
+  const late = joinedAt.current ?? 0
+
   useRevealCues(wall.revealed ? `${wall.settledAt ?? 0}` : '', sound && !still, () => ({
-    lag: wall.settledAt === undefined ? 0 : Math.max(0, now() - wall.settledAt),
-    cues: nameRevealCues(wall.missed?.length ?? 0, wall.cleared),
+    lag: lagOf(),
+    cues: nameRevealCues(wall.claims.length, wall.total - wall.claims.length),
   }))
 
   const cols = gridCols(Math.max(1, wall.total))
   const rows = Math.max(1, Math.ceil(wall.total / cols))
   const missed = wall.revealed ? (wall.missed ?? []) : []
+  const winAt = nameWinAt(wall.total - wall.claims.length) - late
   const topCount = Math.max(0, ...wall.counts.map((c) => c.count))
 
   return (
@@ -76,7 +83,7 @@ export function NameBoard({ wall, now, still, sound, colorOf }: {
             const missIdx = i - wall.claims.length
             const miss = missed[missIdx]
             if (miss !== undefined) {
-              const delay = missDelay(missIdx, missed.length)
+              const delay = missDelay(missIdx, missed.length) - late
               return (
                 <li
                   key={`m:${miss}`}
@@ -101,8 +108,8 @@ export function NameBoard({ wall, now, still, sound, colorOf }: {
             <li
               key={c.id}
               data-key={c.id}
-              class={winner ? 'name-foot__item is-winner' : c.count === 0 ? 'name-foot__item is-zero' : 'name-foot__item'}
-              style={{ '--id': colorOf(c.id) }}
+              class={winner ? (still ? 'name-foot__item is-winner' : 'name-foot__item is-winner is-live') : c.count === 0 ? 'name-foot__item is-zero' : 'name-foot__item'}
+              style={{ '--id': colorOf(c.id), '--win-at': `${winAt}ms` }}
             >
               <span class="name-foot__name">{c.name}</span>
               <span key={c.count} class={still || c.count === 0 ? 'name-foot__count' : 'name-foot__count fx-pop'}>{c.count}</span>

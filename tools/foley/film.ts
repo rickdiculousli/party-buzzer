@@ -163,7 +163,7 @@ async function film(name: string, out: string): Promise<void> {
         log.push({ at: Date.now(), what: 'answer', detail: { who, value } })
       })
       scene.says?.forEach((text, i) => void sleep(1500 + i * 1500 + (i * 7919 % 5) * 130).then(() => {
-        const bot = bots.get(NAMES[i % 3])!
+        const bot = bots.get(NAMES[[0, 1, 0, 2, 0, 1][i % 6]!])!
         bot.send(nameSayAct(bot.state()?.round, i + 1, text))
         log.push({ at: Date.now(), what: 'say', detail: text })
       }))

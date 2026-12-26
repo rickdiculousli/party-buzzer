@@ -88,7 +88,7 @@ test('a link reveal lands the chord, and folds it again when nobody had it', () 
 test('each player names in a voice of their own, and a streak climbs from it', () => {
   const said = ['a', 'b', 'a', 'a', 'a', 'b']
   assert.deepEqual(said.map((_, i) => nameClaimCue(said.slice(0, i + 1)).at(-1)), ['1', '2', '1', '2', '3', '2'])
-  assert.deepEqual([nameRevealCues(4, false), nameRevealCues(3, false), nameRevealCues(0, true), nameRevealCues(0, false)].map(cueNames), [['name-missed'], ['answer-home'], ['name-full'], []], 'three tiles or fewer are too few for a riffle')
+  assert.deepEqual([nameRevealCues(3, 4), nameRevealCues(3, 3), nameRevealCues(3, 0), nameRevealCues(0, 9)].map(cueNames), [['name-missed', 'name-won'], ['name-won'], ['name-full'], ['name-missed', 'answer-home', 'choice-none']], 'whoever named the most wins on home, however many went unsaid')
 })
 
 test('duel voting sounds on votes and seating without firing on unchanged state', () => {

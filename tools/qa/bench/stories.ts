@@ -5,10 +5,10 @@ import { choiceTimes } from '../../../shared/choice.ts'
 import { closestTimes } from '../../../shared/closest.ts'
 import { LANDSLIDE, LANDSLIDE_MS } from '../../../shared/landslide.ts'
 import { LINK_MS, linkTimes } from '../../../shared/link.ts'
-import { NAME_FEW, NAME_MS } from '../../../shared/name.ts'
+import { NAME_MS, nameWinAt } from '../../../shared/name.ts'
 import { ORDER_MS, orderRevealTimes } from '../../../shared/order.ts'
 import { pinRevealTimes } from '../../../shared/pin.ts'
-import type { QuestionKind } from '../../../shared/protocol.ts'
+import { type QuestionKind, WON_BY } from '../../../shared/protocol.ts'
 import type { LandslideWall, ScoresWall } from '../../../shared/wall.ts'
 import type { Story } from './story.ts'
 
@@ -18,29 +18,29 @@ const HEARD_FROM_S = 2
 const clock = (beatMs: number): ScheduledCue[] => Array.from({ length: HEARD_FROM_S + 1 }, (_, s) => ({ cue: tickCue(s)!, offsetMs: -beatMs - s * 1000, gain: tickGain(s) }))
 const paid = (gains: number[], at: number): ScheduledCue[] => pourCues(gains, at)
 
-function round(about: string, times: Pick<Story, 'answerAt' | 'doneAt' | 'lands'>, cues: ScheduledCue[], gains: number[] = [], heard?: Story['heard'], beatMs = LOCK_BEAT_MS): Story {
-  return { about, cues: [...clock(beatMs), ...cues, ...paid(gains, times.doneAt)], bed: [-beatMs - HEARD_FROM_S * 1000 - 500, -beatMs], ...times, heard }
+function round(about: string, kind: QuestionKind, played: number, times: Pick<Story, 'answerAt' | 'doneAt' | 'lands'>, cues: ScheduledCue[], gains: number[] = [], heard?: Story['heard'], beatMs = LOCK_BEAT_MS): Story {
+  return { about, cues: [...clock(beatMs), ...cues, ...paid(gains, times.doneAt)], bed: [-beatMs - HEARD_FROM_S * 1000 - 500, -beatMs], ...times, heard, wonBy: WON_BY[kind], played }
 }
 
 const choice = (wrong: number, right: number) => {
   const t = choiceTimes(wrong, right)
-  return round(right ? `${right} had it` : 'Nobody had it', { answerAt: t.litAt, doneAt: t.doneAt }, choiceRevealCues(wrong, right), Array(right).fill(200))
+  return round(right ? `${right} had it` : 'Nobody had it', 'choice', wrong + right, { answerAt: t.litAt, doneAt: t.doneAt, lands: 'choice-lit' }, choiceRevealCues(wrong, right), Array(right).fill(200))
 }
 export const closest = (guesses: number, gains: number[]) => {
   const t = closestTimes(guesses)
-  return round(guesses ? `${guesses} guesses` : 'Nobody guessed', { answerAt: t.lightAt, doneAt: t.doneAt, lands: 'closest-truth' }, closestRevealCues(guesses, gains.length > 0), gains)
+  return round(guesses ? `${guesses} guesses` : 'Nobody guessed', 'closest', guesses, { answerAt: t.lightAt, doneAt: t.doneAt, lands: 'closest-truth' }, closestRevealCues(guesses, gains.length > 0), gains)
 }
 export const order = (about: string, steps: number[][], left: number[], perfect: boolean, gains: number[]) => {
   const t = orderRevealTimes(steps)
-  return round(about, { answerAt: t.lightAt, doneAt: gains.length ? t.doneAt : t.lightAt + ORDER_MS.nobodyAfter + ORDER_MS.stamp }, orderRevealCues(steps, left, perfect, gains.length > 0), gains)
+  return round(about, 'order', left[0] ?? 0, { answerAt: t.lightAt, doneAt: gains.length ? t.doneAt : t.lightAt + ORDER_MS.nobodyAfter + ORDER_MS.stamp, lands: perfect ? 'order-row' : gains.length ? 'order-near' : 'order-none' }, orderRevealCues(steps, left, perfect, gains.length > 0), gains)
 }
 const link = (right: number, wrong: number) => {
   const t = linkTimes(right, wrong)
-  return round(right ? `${right} had the link` : 'Nobody had the link', { answerAt: t.linkAt, doneAt: t.doneAt }, linkRevealCues(right, wrong), Array(right).fill(200), undefined, LINK_MS.settle)
+  return round(right ? `${right} had the link` : 'Nobody had the link', 'link', right + wrong, { answerAt: t.linkAt, doneAt: t.doneAt, lands: right ? 'link-lands' : 'link-bare' }, linkRevealCues(right, wrong), Array(right).fill(200), undefined, LINK_MS.settle)
 }
-export const name = (about: string, missed: number, gains: number[]) => {
-  const answerAt = missed > NAME_FEW ? NAME_MS.homeAt : missed ? NAME_MS.fewAt : 0
-  const told = round(about, { answerAt, doneAt: NAME_MS.landMs, lands: missed > NAME_FEW ? 'name-missed' : 'answer-home' }, nameRevealCues(missed, !missed), gains)
+export const name = (about: string, said: number, missed: number, gains: number[]) => {
+  const answerAt = nameWinAt(missed)
+  const told = round(about, 'name', said, { answerAt, doneAt: said ? NAME_MS.landMs : answerAt + NAME_MS.nobodyAfter, lands: !said ? 'answer-home' : missed ? 'name-won' : 'name-full' }, nameRevealCues(said, missed), gains)
   const cleared: Story = { ...told, cues: told.cues.filter((c) => c.offsetMs === undefined || c.offsetMs >= 0), bed: [-NAME_MS.clearedBeat - 2000, -NAME_MS.clearedBeat] }
   return missed ? told : cleared
 }
@@ -51,7 +51,7 @@ const PIN_HEARD: Story['heard'] = {
 }
 export const pin = (km: number[], gains: number[]) => {
   const t = pinRevealTimes(km)
-  return round(km.length ? `${km.length} pins` : 'Nobody pinned', { answerAt: t.truthAt, doneAt: t.doneAt }, pinRevealCues(km), gains, km.length ? PIN_HEARD : undefined)
+  return round(km.length ? `${km.length} pins` : 'Nobody pinned', 'pin', km.length, { answerAt: t.truthAt, doneAt: t.doneAt, lands: km.length ? 'pin-truth' : 'answer-home' }, pinRevealCues(km), gains, km.length ? PIN_HEARD : undefined)
 }
 
 const ledges = (rose: number, top = 3): LandslideWall['climbers'] => Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, side: i % 2, ledge: i < rose ? top : 1, from: 2 }))
@@ -67,11 +67,12 @@ const beat = (about: string, scores: [before: number, after: number][], kind: 'l
   return { about, cues, answerAt: hit, doneAt: hit, lands: 'scores-lift', heard: { crowd: { upTo: 350, why: 'each step, its beans and the ring of the last' }, paid: { upTo: -4000, why: 'the count is the step, and the call comes after it' }, ...heard } }
 }
 
+const race = (story: Omit<Story, 'wonBy' | 'played'>): Story => ({ ...story, wonBy: 'race', played: 1 })
 const BUZZED: Record<string, Story> = {
-  won: { about: 'The first buzz is right', cues: [{ cue: 'award' }, ...paid([200], AWARD_POURS_MS)], answerAt: VERDICT_NOTE_MS, doneAt: AWARD_POURS_MS, lands: 'award' },
-  late: { about: 'Nobody buzzed and the answer follows the clock', cues: [...clock(0), ...deadAnswerCues(TUNE['--dead-answer-at'])], bed: [-HEARD_FROM_S * 1000 - 500, 0], answerAt: TUNE['--dead-answer-at'], doneAt: TUNE['--dead-answer-at'] },
-  missed: { about: 'The last player to buzz is wrong', cues: [{ cue: 'penalty', offsetMs: -TUNE['--penalty-dwell'] }, ...deadAnswerCues(TUNE['--dead-answer-at'])], answerAt: TUNE['--dead-answer-at'], doneAt: TUNE['--dead-answer-at'] },
-  shown: { about: 'The host shows the answer to a question nobody got', cues: deadAnswerCues(0), answerAt: 0, doneAt: 0 },
+  won: race({ about: 'The first buzz is right', cues: [{ cue: 'award' }, ...paid([200], AWARD_POURS_MS)], answerAt: VERDICT_NOTE_MS, doneAt: AWARD_POURS_MS, lands: 'award' }),
+  late: race({ about: 'Nobody buzzed and the answer follows the clock', cues: [...clock(0), ...deadAnswerCues(TUNE['--dead-answer-at'])], bed: [-HEARD_FROM_S * 1000 - 500, 0], answerAt: TUNE['--dead-answer-at'], doneAt: TUNE['--dead-answer-at'] }),
+  missed: race({ about: 'The last player to buzz is wrong', cues: [{ cue: 'penalty', offsetMs: -TUNE['--penalty-dwell'] }, ...deadAnswerCues(TUNE['--dead-answer-at'])], answerAt: TUNE['--dead-answer-at'], doneAt: TUNE['--dead-answer-at'] }),
+  shown: race({ about: 'The host shows the answer to a question nobody got', cues: deadAnswerCues(0), answerAt: 0, doneAt: 0 }),
 }
 
 export const STORIES: Record<QuestionKind | 'scores', Record<string, Story>> = {
@@ -85,10 +86,10 @@ export const STORIES: Record<QuestionKind | 'scores', Record<string, Story>> = {
   },
   link: { won: link(3, 3), crowd: link(8, 4), nobody: link(0, 6) },
   name: {
-    few: name('Two answers went unsaid', 2, [200, 100, 100]),
-    some: name('Ten answers went unsaid', 10, [200, 100, 100]),
-    all: name('Every answer was said', 0, [200, 100, 100]),
-    nobody: name('Nobody said one', 10, []),
+    few: name('Two answers went unsaid', 8, 2, [200, 100, 100]),
+    some: name('Ten answers went unsaid', 6, 10, [200, 100, 100]),
+    all: name('Every answer was said', 8, 0, [200, 100, 100]),
+    nobody: name('Nobody said one', 0, 10, []),
   },
   shown: BUZZED,
   reveal: BUZZED,
