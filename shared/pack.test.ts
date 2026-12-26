@@ -142,7 +142,7 @@ A: a
   assert.match(errors[1], /2 to 6/)
   assert.match(errors[2], /2 to 6/)
   assert.match(errors[3], /K: shown/)
-  assert.match(errors[4], /K: must be read, shown, closest, landslide, order, name, link or reveal/)
+  assert.match(errors[4], /K: must be read, shown, closest, landslide, order, name, link, pin or reveal/)
 })
 
 test('S: lines are one performed script, kept beside the fragments', () => {
@@ -324,4 +324,55 @@ A: Music acts | musicians | singers
     assert.equal(parsePack(bad).errors.length, 1, bad)
     assert.equal(parsePack(bad).questions.length, 0, bad)
   }
+})
+
+test('parsePack parses K: pin questions, accepts skyline/landmark images with or without text, validates coordinates, and checks packs/pin.txt', () => {
+  const { questions, errors } = parsePack(`V: 200
+K: pin
+Where is Timbuktu?
+A: 16.7666, -3.0026 | Timbuktu, Mali
+
+V: 200
+K: pin
+I: images/eiffel-tower.jpg
+Where is this landmark?
+A: 48.8584, 2.2945 | Eiffel Tower, Paris
+
+V: 200
+K: pin
+I: images/eiffel-tower.jpg
+A: 48.8584, 2.2945 | Eiffel Tower, Paris
+`)
+  assert.deepEqual(errors, [])
+  assert.equal(questions.length, 3)
+  assert.equal(questions[0].kind, 'pin')
+  assert.equal(questions[0].value, 200)
+  assert.equal(questions[0].answer, 'Timbuktu, Mali')
+  assert.ok(typeof questions[0].truth === 'number' && questions[0].truth >= 1)
+  assert.equal(questions[1].kind, 'pin')
+  assert.equal(questions[1].image, 'images/eiffel-tower.jpg')
+  assert.deepEqual(questions[1].fragments, ['Where is this landmark?'])
+  assert.equal(questions[2].kind, 'pin')
+  assert.equal(questions[2].image, 'images/eiffel-tower.jpg')
+  assert.deepEqual(questions[2].fragments, [])
+  assert.equal(questions[2].answer, 'Eiffel Tower, Paris')
+
+  for (const bad of [
+    `K: pin\nA: 16.7, -3.0 | Timbuktu`,
+    `K: pin\nWhere is Timbuktu?\nA: Timbuktu, Mali`,
+    `K: pin\nWhere is Timbuktu?\nA: 95.0, -3.0 | Timbuktu`,
+    `K: pin\nWhere is Timbuktu?\nA: 16.7, 190.0 | Timbuktu`,
+    `K: pin\nWhere is Timbuktu?\nA: 16.7, -3.0`,
+    `K: pin\nWhere is Timbuktu?\nC: A | B\nA: 16.7, -3.0 | Timbuktu`,
+    `K: pin\nWhere is Timbuktu?\nU: km\nA: 16.7, -3.0 | Timbuktu`,
+  ]) {
+    const res = parsePack(bad)
+    assert.equal(res.questions.length, 0, bad)
+    assert.ok(res.errors.length >= 1, bad)
+  }
+
+  const starter = parsePack(readFileSync('packs/pin.txt', 'utf8'))
+  assert.deepEqual(starter.errors, [])
+  assert.equal(starter.questions.length, 12)
+  assert.ok(starter.questions.every((q) => q.kind === 'pin' && typeof q.truth === 'number' && q.answer.length > 0))
 })

@@ -13,14 +13,15 @@ documented in `shared/pack.ts`.
 | In order (four items) | [order.md](order.md) |
 | Not said yet (race to name) | [name.md](name.md) |
 | Missing link (five cards) | [link.md](link.md) |
+| Pin it (place on a globe) | [pin.md](pin.md) |
 | Picture reveal | [reveal.md](reveal.md) |
 | Voice performance (`S:`, `R:`, quip pools) | [voice.md](voice.md) |
 
 ## Accepted answers (`A:` line), all styles
 
-Multiple-choice, closest, landslide and order questions have no spoken answer to match, so these
+Multiple-choice, closest, landslide, order and pin questions have no spoken answer to match, so these
 rules do not apply to them: a choice question's `A:` names the right choice,
-a closest question's is the number, and landslide and order questions have no `A:`.
+a closest question's is the number, a pin question's is `lat, lon | Name`, and landslide and order questions have no `A:`.
 
 The first entry is what the board shows. `server/match.ts` counts a guess as
 correct when every word of any accepted answer appears in what the player said.

@@ -2888,6 +2888,22 @@ rig `gold` with double value; partial hits pay a quarter value per right place.
 The phone keeps the player's stamped cards visible read-only while the reveal
 holds, then shows its verdict.
 
+A **pin it** question (`K: pin`) keeps the question up through all three
+moments (`pin:listening`, `pin:pinning`, `pin:reveal`). Below the prompt sits a
+coloured Natural Earth world atlas in muted cartographic tones with subtle paper
+grain and coastal depth. While phones aim, the board shows only who has locked
+in the slot strip above the atlas, never where. On the phone, an orthographic
+globe in the atlas's colours with borders and no names spins under a stationary
+centre pin: the point under the finger stays under it, a flick glides from the
+last 90 ms with a 650 ms decay constant, a touch stops it dead, pinch zooms
+1× to 9× with north up and poles stopping at 85°, and no aim help or snapping
+intervenes. A moved globe saves drafts and counts at time-up; an untouched
+globe does not. At the reveal, every pin drops together at world scale and holds
+for two seconds, then the atlas zooms to the true spot as country names appear
+and a true spherical distance ring in `--cyan` expands to catch pins with their
+distance in Plex Mono and points in `--brass-lit`. Natural Earth 110m and 50m
+data load only for packs containing a pin question.
+
 A **picture reveal** keeps the ordinary buzz layout, with the picture above
 the question in the middle band, drawn as a mosaic (`.board__reveal`, a canvas
 inside the `.board__image` limits, its box the picture's from the first frame).
@@ -3953,8 +3969,8 @@ disagree, the code is what gets renamed.
 - **mix / bus / duck** — the mix is the room's volume, music switch and mute;
   a bus is where cues (sfx) or beds (music) sum; a duck is the music dipping
   under a hero or event cue. A sting is such a cue, in prose only.
-- **reveal** — a choice, closest or in-order question's reveal is its answer going up
-  (`choice:reveal`, `closest:reveal`, `order:reveal`), a landslide's is the sweep and who
+- **reveal** — a choice, closest, in-order or pin-it question's reveal is its answer going up
+  (`choice:reveal`, `closest:reveal`, `order:reveal`, `pin:reveal`), a landslide's is the sweep and who
   is left on the summit (`landslide:reveal`), and a Missing link's is the link
   landing above its five cards with gold winners and quoted misses
   (`link:reveal`); a picture reveal is the `K: reveal`

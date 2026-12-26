@@ -17,11 +17,14 @@ import { atSummit } from '../shared/landslide.ts'
 import { countRight } from '../shared/order.ts'
 import { nameCount, namePeekAct, nameSayAct } from '../shared/name.ts'
 import { linkPay } from '../shared/link.ts'
+import { pinDistanceCodes } from '../shared/pin.ts'
 import { ClimbFinish, ClimbPad } from './ClimbPad.tsx'
 import { GuessPad } from './GuessPad.tsx'
 import { OrderPad } from './OrderPad.tsx'
 import { NamePad, type NamePadPreview } from './NamePad.tsx'
 import { LinkLocked, LinkPad } from './LinkPad.tsx'
+import { PinGlobe } from './PinGlobe.tsx'
+import { prefetchAtlas } from './pin-atlas.ts'
 import { usePauseVeil, useReboundHold, useRevealHold } from './useReveal.ts'
 import { ArrivalPhone } from './ArrivalPhone.tsx'
 import { TitlePhone } from './TitlePhone.tsx'
@@ -220,6 +223,13 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     warmFonts()
     prefetchAudio('phone')
   }, [preview])
+
+  const wantsPinMap = round?.kind === 'pin' || round?.nextKind === 'pin'
+  useEffect(() => {
+    if (!wantsPinMap) return
+    prefetchAtlas('110m')
+    prefetchAtlas('50m')
+  }, [wantsPinMap])
 
   useEffect(() => {
     if (preview || !ready || !connected || playerId) return
@@ -515,6 +525,8 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     last: !!state && lastUp(state),
     answer: myAnswer,
     orderRight: round?.kind === 'order' && round.truth !== undefined ? countRight(myAnswer, round.truth) : undefined,
+    pinKm: round?.kind === 'pin' && round.truth !== undefined && myAnswer !== undefined ? (pinDistanceCodes(myAnswer, round.truth) ?? undefined) : undefined,
+    pinLabel: round?.pin?.label,
     summit: !!playerId && atSummit(round?.climb, playerId),
     named: playerId ? nameCount(round?.named, playerId) : undefined,
     linkText: myLink?.text,
@@ -608,7 +620,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
       ) : (
         <>
         {round?.image && <img class="player__image" data-review-id="phone:image" src={round.image} alt="" />}
-        {!climbing && !climbOver && !naming && !linking && (state?.mirrorFragments || question) && (
+        {!climbing && !climbOver && !naming && !linking && (question || (state?.mirrorFragments && !round?.image)) && (
           <p class="player__question" data-review-id="phone:question"><span>{question}</span></p>
         )}
 
@@ -621,6 +633,9 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
           <PickCountdown until={round.closesAt} now={clock} frozen={!!preview || paused} />
         )}
         {moment === 'order:ordering' && (round?.closesAt !== undefined && !holding && myAnswer === undefined
+          ? <PickCountdown until={round.closesAt} now={clock} frozen={!!preview || paused} />
+          : <p class="player__countdown is-stowed" aria-hidden="true">0</p>)}
+        {moment === 'pin:pinning' && (round?.closesAt !== undefined && !holding && myAnswer === undefined
           ? <PickCountdown until={round.closesAt} now={clock} frozen={!!preview || paused} />
           : <p class="player__countdown is-stowed" aria-hidden="true">0</p>)}
 
@@ -656,6 +671,20 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
             round={round}
             playerId={playerId}
             now={clock}
+            paused={paused}
+            closed={guessingClosed}
+            still={!!preview}
+            onDraft={(v) => { if (!preview && !paused) answer(v, true) }}
+            onLock={(v) => { if (!preview && !paused) answer(v) }}
+          />
+        ) : moment === 'pin:pinning' && !!round && !!playerId && !frozen && !spectator ? (
+          <PinGlobe
+            key={round.questionId}
+            round={round}
+            playerId={playerId}
+            color={state ? colorForPlayer(state, playerId) : 'var(--tungsten)'}
+            now={clock}
+            connected={connected}
             paused={paused}
             closed={guessingClosed}
             still={!!preview}

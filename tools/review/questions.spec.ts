@@ -732,4 +732,92 @@ if (SURFACE !== 'phone') {
       await assertFits(page, `${at} reveal-8p`, true)
     }
   })
+
+  test('pin it transitions and fit (text and landmark image)', { tag: ['@board', '@core', '@pin', '@quiz', '@questions'] }, async ({ page }) => {
+    await openLive(page)
+    const truth = 1 + Math.round((16.7666 + 90) * 10_000) * 4_000_000 + Math.round((-3.0026 + 180) * 10_000)
+    const ada = 1 + Math.round((17.4 + 90) * 10_000) * 4_000_000 + Math.round((-2.5 + 180) * 10_000)
+    const bo = 1 + Math.round((-25.3 + 90) * 10_000) * 4_000_000 + Math.round((131.0 + 180) * 10_000)
+    const cy = 1 + Math.round((12.6 + 90) * 10_000) * 4_000_000 + Math.round((-8.0 + 180) * 10_000)
+    const landmark = svgImage(800, 420, '#273a57')
+    for (const size of SIZES) {
+      const at = `pin@${size.width}x${size.height}`
+      await page.setViewportSize(size)
+      const qid = `pin-${size.width}`
+
+      await setBoard(page, baseState({
+        questionId: qid,
+        kind: 'pin',
+        value: 200,
+        whole: 'Where is Timbuktu?',
+        fragments: ['Where is Timbuktu?'],
+      }))
+      await page.locator('[data-map-ready="true"]').waitFor({ state: 'attached' })
+      await assertFits(page, `${at} listening`)
+
+      await setBoard(page, baseState({
+        questionId: qid,
+        kind: 'pin',
+        value: 200,
+        whole: 'Where is Timbuktu?',
+        fragments: ['Where is Timbuktu?'],
+        window: 0,
+        closesAt: NOW + 25_000,
+        answers: { ada: 0, bo: 0 },
+      }))
+      await page.locator('[data-map-ready="true"]').waitFor({ state: 'attached' })
+      await assertFits(page, `${at} pinning`)
+
+      await setBoard(page, baseState({
+        questionId: qid,
+        kind: 'pin',
+        value: 200,
+        phase: 'IDLE',
+        whole: 'Where is Timbuktu?',
+        fragments: ['Where is Timbuktu?'],
+        window: 0,
+        answers: { ada, bo, cy },
+        truth,
+        pin: { label: 'Timbuktu, Mali' },
+        paid: { ada: 500, cy: 250 },
+        nearest: 88,
+        guessed: 3,
+        settledAt: NOW - 10_000,
+      }))
+      await page.locator('[data-map-ready="true"]').waitFor({ state: 'attached' })
+      await assertFits(page, `${at} reveal`, true)
+
+      await setBoard(page, baseState({
+        questionId: `${qid}-img`,
+        kind: 'pin',
+        value: 200,
+        image: landmark,
+        whole: 'Where is this skyline?',
+        fragments: ['Where is this skyline?'],
+        window: 0,
+        closesAt: NOW + 25_000,
+        answers: { ada: 0 },
+      }))
+      await page.locator('[data-map-ready="true"]').waitFor({ state: 'attached' })
+      await assertFits(page, `${at} image-pinning`)
+
+      await setBoard(page, baseState({
+        questionId: `${qid}-img`,
+        kind: 'pin',
+        value: 200,
+        phase: 'IDLE',
+        image: landmark,
+        window: 0,
+        answers: { ada, bo, cy },
+        truth,
+        pin: { label: 'Eiffel Tower, Paris' },
+        paid: { ada: 500, cy: 250 },
+        nearest: 88,
+        guessed: 3,
+        settledAt: NOW - 10_000,
+      }))
+      await page.locator('[data-map-ready="true"]').waitFor({ state: 'attached' })
+      await assertFits(page, `${at} image-only-reveal`, true)
+    }
+  })
 }

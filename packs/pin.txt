@@ -1,0 +1,59 @@
+V: 200
+K: pin
+Where is Timbuktu?
+A: 16.7666, -3.0026 | Timbuktu, Mali
+
+V: 200
+K: pin
+Where is Machu Picchu?
+A: -13.1631, -72.5450 | Machu Picchu, Peru
+
+V: 200
+K: pin
+Where did the Titanic sink?
+A: 41.7325, -49.9469 | RMS Titanic, North Atlantic
+
+V: 200
+K: pin
+Where is Easter Island?
+A: -27.1127, -109.3497 | Easter Island, Chile
+
+V: 200
+K: pin
+Where is Bran Castle, linked to Dracula?
+A: 45.5150, 25.3672 | Bran Castle, Romania
+
+V: 200
+K: pin
+Where is Zanzibar?
+A: -6.1659, 39.2026 | Zanzibar, Tanzania
+
+V: 200
+K: pin
+Where is the ancient rock city of Petra?
+A: 30.3285, 35.4444 | Petra, Jordan
+
+V: 200
+K: pin
+Where is Angkor Wat?
+A: 13.4125, 103.8670 | Angkor Wat, Cambodia
+
+V: 200
+K: pin
+Where is Mount Fuji?
+A: 35.3606, 138.7274 | Mount Fuji, Japan
+
+V: 200
+K: pin
+Where is Uluru?
+A: -25.3444, 131.0369 | Uluru, Australia
+
+V: 200
+K: pin
+Where is Reykjavik?
+A: 64.1466, -21.9426 | Reykjavík, Iceland
+
+V: 200
+K: pin
+Where is the Global Seed Vault on Svalbard?
+A: 78.2357, 15.4914 | Svalbard Seed Vault, Norway

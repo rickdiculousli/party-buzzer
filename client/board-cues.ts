@@ -4,6 +4,7 @@ import { LANDSLIDE, LANDSLIDE_MS } from '../shared/landslide.ts'
 import { ORDER_MS, orderRevealTimes } from '../shared/order.ts'
 import { NAME_MS } from '../shared/name.ts'
 import { linkTimes } from '../shared/link.ts'
+import { pinCatchAt, pinRevealTimes } from '../shared/pin.ts'
 import type { LandslideWall } from '../shared/wall.ts'
 import type { DuelState } from '../shared/protocol.ts'
 import type { Cue, PlayOpts } from './sound.ts'
@@ -153,6 +154,32 @@ export function nameRevealCues(missedCount: number, hasClaims: boolean, cleared:
     })),
     { cue: endCue, offsetMs: endAt },
   ]
+}
+
+export function pinRevealCues(distances: readonly number[]): ScheduledCue[] {
+  const t = pinRevealTimes(distances)
+  const cues: ScheduledCue[] = []
+  if (distances.length > 0) {
+    cues.push({ cue: 'stamp', offsetMs: 140 })
+  }
+  cues.push({ cue: 'open', offsetMs: t.ringAt })
+  const caught = distances
+    .map((km) => pinCatchAt(km, t))
+    .filter((ms): ms is number => ms !== null)
+    .sort((a, b) => a - b)
+  let lastMs = -Infinity
+  let idx = 0
+  for (const ms of caught) {
+    const at = Math.max(ms, lastMs + 75)
+    cues.push({ cue: 'score-tick', offsetMs: at, rateScale: joinRate(idx) })
+    lastMs = at
+    idx += 1
+  }
+  cues.push({
+    cue: distances.length > 0 ? 'climb' : 'time-up',
+    offsetMs: t.lightAt,
+  })
+  return cues
 }
 
 const duelSig = (d: DuelState) =>
