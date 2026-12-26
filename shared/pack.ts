@@ -2,6 +2,7 @@ import { LANDSLIDE, LANDSLIDE_INTRO } from './landslide.ts'
 import { ORDER_COUNT, orderFactTie, type OrderItem } from './order.ts'
 import { norm, type NameItem } from './name.ts'
 import { LINK } from './link.ts'
+import { parsePinAnswer } from './pin.ts'
 
 export type Question = {
   value?: number
@@ -9,7 +10,7 @@ export type Question = {
   answer: string
   answers: string[]
   image?: string
-  kind?: 'shown' | 'choice' | 'closest' | 'landslide' | 'order' | 'name' | 'link' | 'reveal'
+  kind?: 'shown' | 'choice' | 'closest' | 'landslide' | 'order' | 'name' | 'link' | 'pin' | 'reveal'
   truth?: number
   unit?: string
   plain?: true
@@ -32,7 +33,7 @@ export function parsePack(text: string): PackResult {
   let answer = ''
   let variants: string[] = []
   let image: string | undefined
-  let kind: 'shown' | 'closest' | 'landslide' | 'order' | 'name' | 'link' | 'reveal' | undefined
+  let kind: 'shown' | 'closest' | 'landslide' | 'order' | 'name' | 'link' | 'pin' | 'reveal' | undefined
   let statements: { text: string; truth: boolean }[] = []
   let orderItems: OrderItem[] = []
   let orderError: string | undefined
@@ -103,6 +104,19 @@ export function parsePack(text: string): PackResult {
         errors.push(`line ${startLine}: a question needs at least one fragment and an A: line`)
       } else {
         questions.push({ value, fragments: [cards.join(' · ')], answer, answers: variants, kind, cards, ...(script && { script }), ...(reaction && { reaction }) })
+      }
+    } else if (kind === 'pin') {
+      const parsed = parsePinAnswer(variants)
+      if (choices) {
+        errors.push(`line ${startLine}: a pin question has no C: line`)
+      } else if (unit !== undefined) {
+        errors.push(`line ${startLine}: a U: line belongs to a K: closest question`)
+      } else if (fragments.length === 0 && !image) {
+        errors.push(`line ${startLine}: a pin question needs a prompt or an I: image`)
+      } else if (!parsed) {
+        errors.push(`line ${startLine}: a pin question's A: must be "lat, lon | Name"`)
+      } else {
+        questions.push({ value, fragments, answer: parsed.label, answers: [], kind, truth: parsed.truth, ...(image && { image }), ...(script && { script }), ...(reaction && { reaction }) })
       }
     } else if (fragments.length === 0 || !answer) {
       errors.push(`line ${startLine}: a question needs at least one fragment and an A: line`)
@@ -176,8 +190,8 @@ export function parsePack(text: string): PackResult {
     }
     if (line.startsWith('K:')) {
       const k = line.slice(2).trim()
-      if (k === 'shown' || k === 'closest' || k === 'landslide' || k === 'order' || k === 'name' || k === 'link' || k === 'reveal') kind = k
-      else if (k !== 'read') kindError = `line ${n}: K: must be read, shown, closest, landslide, order, name, link or reveal; a C: line makes a choice question`
+      if (k === 'shown' || k === 'closest' || k === 'landslide' || k === 'order' || k === 'name' || k === 'link' || k === 'pin' || k === 'reveal') kind = k
+      else if (k !== 'read') kindError = `line ${n}: K: must be read, shown, closest, landslide, order, name, link, pin or reveal; a C: line makes a choice question`
       if (fragments.length === 0) startLine = n
       return
     }
@@ -224,6 +238,7 @@ export function parsePack(text: string): PackResult {
         return
       }
       image = path
+      if (fragments.length === 0 && !startLine) startLine = n
       return
     }
     if (fragments.length === 0) startLine = n

@@ -7,6 +7,7 @@ import { climbPays, dropRocks, LANDSLIDE_INTRO, LANDSLIDE_MS, nextStatement } fr
 import { encodeOrder, orderPays, orderRevealSteps } from '../../shared/order.ts'
 import { namePays, type NamedClaim } from '../../shared/name.ts'
 import { linkPays, openLink, recordLinkLock, settleLinkFacts, turnLink } from '../../shared/link.ts'
+import { encodePin, pinDistanceCodes, pinPays } from '../../shared/pin.ts'
 import { closestAwards } from '../../shared/scoring.ts'
 import { HUE_ORDER, nextHue } from '../../shared/hues.ts'
 import { FINALE_SCHEDULE, scoresLead, scoresStart, scoresStill, type ScoresStep } from '../../shared/wall.ts'
@@ -747,6 +748,74 @@ export function makeReviewScenarios(): ReviewScenario[] {
     paid: linkPays(linkCrowd.round.link, 200, linkAccepted),
     ...settleLinkFacts(linkCrowd.round.link, linkAccepted, 'Music acts'),
   })
+
+  const pinTruth = encodePin(16.7666, -3.0026)
+  const pinListening = question()
+  for (const [id, name] of [['di', 'Di'], ['ed', 'Ed'], ['fen', 'Fen']]) {
+    pinListening.players.push({ id, name, hue: nextHue(pinListening.players.map((p) => p.hue)), connected: true })
+    pinListening.scores[id] = 0
+  }
+  pinListening.round.kind = 'pin'
+  pinListening.round.value = 200
+  pinListening.round.fragments = ['Where is Timbuktu?']
+  pinListening.round.whole = 'Where is Timbuktu?'
+
+  const pinPinning = structuredClone(pinListening)
+  pinPinning.round.window = 0
+  pinPinning.round.closesAt = NOW + 18_000
+  pinPinning.round.answers = { ada: encodePin(17.4, -2.5), bo: encodePin(-25.3, 131.0) }
+
+  const pinSkylineSvg = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2b44"/><stop offset="1" stop-color="#c97d4b"/></linearGradient></defs><rect width="800" height="420" fill="url(#g)"/><path d="M0 320 H800 V420 H0 Z" fill="#13161f"/><path d="M90 320 V220 H130 V320 M160 320 V175 H215 V320 M240 320 V240 H285 V320 M370 320 L392 92 L408 92 L430 320 M382 225 H418 M388 165 H412 M470 320 V195 H525 V320 M555 320 V230 H610 V320 M640 320 V185 H690 V320" fill="#181c28"/></svg>')}`
+  const pinImage = structuredClone(pinPinning)
+  pinImage.round.fragments = ['Where is this skyline?']
+  pinImage.round.whole = 'Where is this skyline?'
+  pinImage.round.image = pinSkylineSvg
+
+  const pinAnswers = {
+    ada: encodePin(17.4, -2.5),
+    bo: encodePin(-25.3, 131.0),
+    cy: encodePin(12.6, -8.0),
+    di: encodePin(15.2, 1.5),
+    ed: encodePin(35.6, -5.8),
+  }
+  const pinRevealWorld = structuredClone(pinPinning)
+  pinRevealWorld.round.answers = pinAnswers
+  pinRevealWorld.round.truth = pinTruth
+  pinRevealWorld.round.pin = { label: 'Timbuktu, Mali' }
+  pinRevealWorld.round.paid = pinPays(pinAnswers, pinTruth, 200)
+  pinRevealWorld.round.nearest = Math.min(...Object.values(pinAnswers).map((c) => pinDistanceCodes(c, pinTruth)!))
+  pinRevealWorld.round.guessed = Object.keys(pinAnswers).length
+  pinRevealWorld.round.settledAt = NOW - 1_200
+  pinRevealWorld.round.phase = 'IDLE'
+
+  const pinRevealWinners = structuredClone(pinRevealWorld)
+  pinRevealWinners.round.settledAt = NOW - 10_000
+  pinRevealWinners.scores = Object.fromEntries(pinRevealWinners.players.map((p) => [p.id, (pinRevealWinners.scores[p.id] ?? 0) + (pinRevealWinners.round.paid?.[p.id] ?? 0)]))
+
+  const pinRevealNone = structuredClone(pinPinning)
+  pinRevealNone.round.answers = {}
+  pinRevealNone.round.truth = pinTruth
+  pinRevealNone.round.pin = { label: 'Timbuktu, Mali' }
+  pinRevealNone.round.paid = {}
+  pinRevealNone.round.guessed = 0
+  pinRevealNone.round.settledAt = NOW - 10_000
+  pinRevealNone.round.phase = 'IDLE'
+
+  const pinRevealCrowd = structuredClone(pinRevealWinners)
+  for (const [id, name] of [['gus', 'Gus'], ['hana', 'Hana']]) {
+    pinRevealCrowd.players.push({ id, name, hue: nextHue(pinRevealCrowd.players.map((p) => p.hue)), connected: true })
+    pinRevealCrowd.scores[id] = 200
+  }
+  const pinCrowdAnswers = {
+    ...pinAnswers,
+    fen: encodePin(18.1, -6.5),
+    gus: encodePin(14.5, -1.2),
+    hana: encodePin(48.8, 2.3),
+  }
+  pinRevealCrowd.round.answers = pinCrowdAnswers
+  pinRevealCrowd.round.paid = pinPays(pinCrowdAnswers, pinTruth, 200)
+  pinRevealCrowd.round.nearest = Math.min(...Object.values(pinCrowdAnswers).map((c) => pinDistanceCodes(c, pinTruth)!))
+  pinRevealCrowd.round.guessed = Object.keys(pinCrowdAnswers).length
 
   const withStakes = (session: MinigameState): MinigameState => {
     const stakes = stakesOf(session.id, session.options)
@@ -1492,6 +1561,13 @@ export function makeReviewScenarios(): ReviewScenario[] {
     build('link-hold', 'Missing link, three cards up and fourth card holding', linkHold, at({ open: true })),
     build('link-reveal', 'Missing link, revealed with right pay and wrong quotes', linkReveal, at()),
     build('link-crowd', 'Missing link, eight players revealed', linkCrowd, at()),
+    build('pin-listening', 'Pin it, question read before globes open', pinListening, at()),
+    build('pin-pinning', 'Pin it, globes spinning and two players locked', pinPinning, at({ open: true })),
+    build('pin-image', 'Pin it, skyline landmark photo with globe and atlas', pinImage, at({ open: true })),
+    build('pin-reveal-world', 'Pin it reveal, pins dropped at world scale during two-second hold', pinRevealWorld, at({ revealing: 'dark' })),
+    build('pin-reveal-winners', 'Pin it reveal, zoomed into Mali with ring and winners', pinRevealWinners, at()),
+    build('pin-reveal-none', 'Pin it reveal, nobody placed a pin', pinRevealNone, at()),
+    build('pin-reveal-crowd', 'Pin it reveal, eight players on the atlas', pinRevealCrowd, at()),
     build('ink-lobby', 'Ink teams forming', inkState('ready'), at()),
     ink('ink-choosing', 'Ink word choice', (game) => {
       game.play('di', { kind: 'pickWord', index: 2, at: 0 })

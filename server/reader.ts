@@ -8,6 +8,7 @@ import { FALSE_SIDE, LANDSLIDE_MS, TRUE_SIDE } from '../shared/landslide.ts'
 import { ORDER_MS, prepareOrder } from '../shared/order.ts'
 import { NAME_MS } from '../shared/name.ts'
 import { LINK, LINK_MS, linkTotalMs } from '../shared/link.ts'
+import { PIN_MS } from '../shared/pin.ts'
 import { optionsText } from '../shared/choice.ts'
 import { allAnswered, everyoneAnswers, type AnswerOpen } from '../shared/answers.ts'
 import type { ReaderSnapshot } from './undo.ts'
@@ -230,7 +231,7 @@ export class Reader {
     if (q.kind === 'link' && q.cards) {
       return [`${q.cards[0]}. ${q.cards[1]}.`, ...q.cards.slice(2), ...reaction]
     }
-    const question = this.opts.align ? [this.spoken(q)] : q.fragments
+    const question = this.opts.align ? [this.spoken(q)].filter(Boolean) : q.fragments
     return [...question, ...(q.choices ? [optionsText(q.choices)] : []), ...(q.statements ?? []).map((s) => s.text), ...reaction]
   }
 
@@ -256,7 +257,7 @@ export class Reader {
       this.renderTotal += 1
     }
     this.pump()
-    await Promise.all([this.ready.get(texts[0]), ...cutoffs.map((t) => this.ready.get(t))])
+    await Promise.all([...(texts[0] !== undefined ? [this.ready.get(texts[0])] : []), ...cutoffs.map((t) => this.ready.get(t))])
     sig?.throwIfAborted()
   }
 
@@ -715,7 +716,7 @@ export class Reader {
   }
 
   private showQuestion(q: Question, j: Joined): void {
-    this.hub.send(this.conn, { t: 'act', act: 'whole', data: j.text })
+    if (j.text) this.hub.send(this.conn, { t: 'act', act: 'whole', data: j.text })
     if (q.image) {
       this.hub.send(this.conn, { t: 'act', act: 'image', data: `/pack-media/${encodeURI(q.image)}` })
     }
@@ -802,6 +803,12 @@ export class Reader {
         const missed = q.items.map((it) => it.name).filter((name) => !said.has(name))
         this.hub.dispatch({ a: 'settleAnswers', truth: said.size, missed })
       }
+      return
+    }
+    if (q.kind === 'pin') {
+      await this.answerWindow({ window: 0 }, PIN_MS.window, stillMine, sig)
+      await this.pausableDelay(LOCK_BEAT_MS, sig)
+      if (stillMine()) this.hub.dispatch({ a: 'settleAnswers', truth: q.truth!, label: q.answer })
       return
     }
     const { choices, unit, plain } = q

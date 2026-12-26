@@ -123,6 +123,7 @@ function clearQuestion(round: State['round']): void {
   delete round.ordering
   delete round.named
   delete round.link
+  delete round.pin
   delete round.settledAt
   delete round.truth
   delete round.paid
@@ -300,6 +301,7 @@ function mutateHostAction(state: State, action: HostAction): void {
       const paid = rule.pays(round, action.truth, action.accepted)
       for (const [playerId, points] of Object.entries(paid)) bump(state, scoreKey(state, playerId), points)
       if (round.ordering && action.facts) round.ordering = { ...round.ordering, facts: action.facts }
+      if (round.kind === 'pin' && action.label) round.pin = { label: action.label }
       Object.assign(round, { truth: action.truth, paid, ...rule.facts?.(round, action.truth, action.accepted, action.answer) })
       if (action.missed && round.named) round.named = { ...round.named, missed: action.missed }
       round.settledAt = Date.now()

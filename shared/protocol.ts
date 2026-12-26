@@ -5,6 +5,7 @@ import type { Climb } from './landslide.ts'
 import type { Ordering } from './order.ts'
 import type { NameHint, NamedRound } from './name.ts'
 import type { LinkState } from './link.ts'
+import type { PinMeta } from './pin.ts'
 import type { Refusal } from './legality.ts'
 
 export type PlayerId = string
@@ -90,6 +91,7 @@ export type Round = {
   ordering?: Ordering
   named?: NamedRound
   link?: LinkState
+  pin?: PinMeta
   truth?: number
   settledAt?: number
   paid?: Record<PlayerId, number>
@@ -100,7 +102,7 @@ export type Round = {
 
 export type Reveal = { from: number; until: number; heldAt?: number }
 
-export type QuestionKind = 'shown' | 'choice' | 'closest' | 'landslide' | 'order' | 'name' | 'link' | 'reveal'
+export type QuestionKind = 'shown' | 'choice' | 'closest' | 'landslide' | 'order' | 'name' | 'link' | 'pin' | 'reveal'
 
 export type GameState = {
   id: string
@@ -625,7 +627,7 @@ export type NightFact =
       playerId: PlayerId; key: ScoreKey; name: string
       points: number; hit: boolean
       reactionMs?: number; marginMs?: number
-      source: 'buzz' | 'choice' | 'closest' | 'landslide' | 'order' | 'name' | 'link'
+      source: 'buzz' | 'choice' | 'closest' | 'landslide' | 'order' | 'name' | 'link' | 'pin'
     }
   | { kind: 'standings'; at: number; questionId?: string; matchId?: string; order: { key: ScoreKey; score: number }[] }
   | {
@@ -718,7 +720,7 @@ export type DeskQuestion = {
 
 export type HostAction =
   | { a: 'arm'; kind?: QuestionKind; choiceCount?: number }
-  | { a: 'settleAnswers'; truth: number; facts?: string[]; missed?: string[]; accepted?: string[]; answer?: string }
+  | { a: 'settleAnswers'; truth: number; facts?: string[]; missed?: string[]; accepted?: string[]; answer?: string; label?: string }
   | { a: 'countLink'; playerId: PlayerId }
   | { a: 'setChoiceTime'; sec: number }
   | { a: 'setRevealTime'; sec: number }

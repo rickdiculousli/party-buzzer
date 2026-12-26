@@ -4,6 +4,7 @@ import { resolveBuzzes, type RawBuzz, type Resolved } from './resolve.ts'
 import { applyHostAction, mergeSound } from './state.ts'
 import { buzzBlockReason, reactBlockReason } from './eligibility.ts'
 import { ANSWERS, answerBlockReason, answerers, everyoneAnswers, type AnswerMsg, type AnswerOpen, type AnswerValue } from '../shared/answers.ts'
+import { PIN_REDACTED } from '../shared/pin.ts'
 import { dropRocks } from '../shared/landslide.ts'
 import { indexOf, lookupName, nameCount, type NameHint, type NameIndex, type NameItem, type NamePeekMsg } from '../shared/name.ts'
 import { redactLink, turnLink } from '../shared/link.ts'
@@ -738,6 +739,9 @@ export class Hub {
     } else {
       player.connected = true
       if (name?.trim()) player.name = name.trim()
+      if (this.state.round.kind === 'pin' && this.state.round.answers?.[player.id] === undefined) {
+        this.drafts.delete(player.id)
+      }
     }
 
     conn.playerId = player.id
@@ -1067,6 +1071,7 @@ export class Hub {
     this.pausedSettleMs = undefined
     this.revealed = false
     this.pending = []
+    this.drafts.clear()
   }
 
   private recordAnswer(playerId: PlayerId, value: AnswerValue): void {
@@ -1115,7 +1120,7 @@ export class Hub {
     const moves = goOf(this.state, { open: true, now: this.state.pausedAt ?? Date.now() })
     const primaryGo = moves.primary && !moves.primary.refusal && moves.primary.id !== 'correct'
       ? moves.primary
-      : moves.also.find((step) => !step.refusal && ['closeNaming', 'closePicking', 'closeGuessing', 'closeOrdering', 'dropRocks', 'closeLink'].includes(step.id))
+      : moves.also.find((step) => !step.refusal && ['closeNaming', 'closePicking', 'closeGuessing', 'closeOrdering', 'closePinning', 'dropRocks', 'closeLink'].includes(step.id))
     const go = primaryGo ? { label: primaryGo.label, action: primaryGo.action } : undefined
     const foundWrong = this.recentWrong()
     const recentWrong = foundWrong && (!leader || foundWrong.questionId === this.state.round.questionId)
@@ -1166,8 +1171,17 @@ export class Hub {
           }
         : undefined
       const link = redactLink(this.state.round.link, this.state.round.truth !== undefined, conn.role === 'host' ? 'host' : 'board')
-      const roundView = roundPatch || link !== this.state.round.link
-        ? { ...this.state.round, ...roundPatch, ...(link !== this.state.round.link && { link }) }
+      const hidePins = this.state.round.kind === 'pin' && this.state.round.truth === undefined && !!this.state.round.answers
+      const redactedAnswers = hidePins
+        ? Object.fromEntries(Object.keys(this.state.round.answers!).map((id) => [id, PIN_REDACTED]))
+        : undefined
+      const roundView = roundPatch || link !== this.state.round.link || redactedAnswers
+        ? {
+            ...this.state.round,
+            ...roundPatch,
+            ...(link !== this.state.round.link && { link }),
+            ...(redactedAnswers && { answers: redactedAnswers }),
+          }
         : this.state.round
       return {
         ...this.state,
@@ -1194,7 +1208,7 @@ export class Hub {
           .filter((b) => b.playerId === conn.playerId)
           .map((b) => ({ ...b, leader: round.order[0]?.playerId === b.playerId })),
         fragments: mirror ? round.fragments : undefined,
-        clued: !!round.fragments?.length || !!this.state.typed,
+        clued: !!round.fragments?.length || !!round.image || !!this.state.typed,
         whole: undefined,
         image: round.kind === 'reveal'
           ? (this.state.mirrorFragments && round.phase === 'IDLE' ? round.image : undefined)

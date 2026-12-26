@@ -528,11 +528,14 @@ without the ledger; every phone gets its own:
   are up: the one fact about them that moment selection needs when their text
   is withheld, so a phone leaves a title card or a scores beat when the board does.
   When a round is idle with no question up, `viewFor` peeks `reader.deskQuestion()`
-  to attach `round.nextKind` (`choice`, `closest`, `landslide`, `order`, `name` or `link`) and, while `readingActive`,
+  to attach `round.nextKind` (`choice`, `closest`, `landslide`, `order`, `name`, `link` or `pin`) and, while `readingActive`,
   the upcoming `round.value`, so the Next question card names the upcoming kind
   and stakes on the very first idle frame. `Reader` also publishes `reading.valueRange`
   (min/max `V:` when a pack varies stakes) and `reading.images` (unique `/pack-media/...`
   URLs so the board can fetch and decode reveal/image assets ahead of time) to host and board views only.
+  While a `pin` question is still open (`round.truth === undefined`), `viewFor`
+  redacts `round.answers` values to `0` (`PIN_REDACTED`) for host and board views
+  so no view outside a player's own phone holds their pin coordinates before the reveal.
   Their own entry marks whether it leads; a rounded `0 ms` margin can also
   belong to a later buzz.
   Reader progress and `round.whole` are always omitted, mirror or not:
@@ -957,7 +960,7 @@ cancellation prevents stopped/replaced sessions from driving later questions.
 Each question has a kind. `speakQuestion` reads read and shown questions the
 same way; a shown one publishes every fragment at the arm, and the mode still
 hears each fragment end as the voice passes it. Before arming, `nextCueFor`
-names an upcoming `choice`, `closest`, `landslide`, `order` or `name` question in the next-question voiceline,
+names an upcoming `choice`, `closest`, `landslide`, `order`, `name`, `link` or `pin` question in the next-question voiceline,
 and `arm` carries `choiceCount` so the board renders dimmed placeholder tiles
 while listening.
 
@@ -1004,11 +1007,12 @@ the mode's scoring hooks, and records `truth` and `paid`, plus `nearest` and
 round stays `ARMED` until then and never passes through `COLLECTING` or
 `LOCKED`. Shown and choice text reaches phones regardless of the mirror.
 The board plays the reveal on the `closestTimes` schedule, a choice reveal on
-`choiceTimes`, and an in-order reveal on `orderRevealTimes`; `revealTimes` in `shared/wall.ts` gives each reveal's light
+`choiceTimes`, an in-order reveal on `orderRevealTimes`, and a pin-it reveal on
+`pinRevealTimes`; `revealTimes` in `shared/wall.ts` gives each reveal's light
 and end from the round, the phones and the board's standings hold the
 pre-settle picture until it is done (`useRevealHold` in `client/useReveal.ts`,
 feeding `Local.revealing` and `heldMoment`; under reduced motion it holds no
-choice or order reveal, on every surface), and under autoplay the reader adds
+choice, order or pin reveal, on every surface), and under autoplay the reader adds
 that time to the dwell. A settle stamps `round.settledAt`, and the hold
 belongs to that stamp, not to the question: a settle after an undo carries a
 new stamp and plays its own hold from dark. `holdStep` in

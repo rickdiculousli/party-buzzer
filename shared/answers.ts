@@ -4,8 +4,9 @@ import { atSummit, climbPays, nextStatement, seated, type Statement } from './la
 import { isValidOrder, orderPays, orderRevealSteps, type Ordering } from './order.ts'
 import { nameCleared, nameCount, namePays } from './name.ts'
 import { LINK, linkPays, openLink, recordLinkLock, settleLinkFacts } from './link.ts'
+import { isValidPin, pinDistanceCodes, pinPays } from './pin.ts'
 
-export type AnswerKind = 'choice' | 'closest' | 'landslide' | 'order' | 'name' | 'link'
+export type AnswerKind = 'choice' | 'closest' | 'landslide' | 'order' | 'name' | 'link' | 'pin'
 
 export type AnswerValue = number | string
 
@@ -76,6 +77,22 @@ export const ANSWERS: Record<AnswerKind, AnswerRule> = {
     hit: (r, id) => !!r.link?.hits?.[id],
     facts: (r, _truth, accepted, answer) => (r.link ? settleLinkFacts(r.link, accepted ?? [], answer ?? '', r.value) : {}),
     open: (_r, { cards, nextAt }, _who, at) => (cards ? { link: openLink(cards, at, nextAt) } : {}),
+  },
+  pin: {
+    valid: (_r, value) => typeof value === 'number' && isValidPin(value),
+    done: locked,
+    pays: (r, truth) => pinPays(r.answers ?? {}, truth, r.value),
+    hit: (r, id) => {
+      if (r.truth === undefined || r.nearest === undefined) return false
+      const d = r.answers?.[id] !== undefined ? pinDistanceCodes(r.answers[id]!, r.truth) : null
+      return d !== null && d === r.nearest
+    },
+    facts: (r, truth) => {
+      const dists = Object.values(r.answers ?? {})
+        .map((c) => pinDistanceCodes(c, truth))
+        .filter((d): d is number => d !== null)
+      return { guessed: dists.length, ...(dists.length && { nearest: Math.min(...dists) }) }
+    },
   },
 }
 

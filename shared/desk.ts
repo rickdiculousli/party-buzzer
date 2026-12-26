@@ -58,7 +58,8 @@ function words(state: State, m: Moment): [string, string] {
     case 'closest:listening':
     case 'order:listening':
     case 'name:listening':
-    case 'link:listening': return ['Question', 'Listening']
+    case 'link:listening':
+    case 'pin:listening': return ['Question', 'Listening']
     case 'choice:picking': return ['Picking', count(r.answers, 'picked')]
     case 'choice:reveal': return ['Reveal', r.choices?.[r.truth ?? -1] ?? '']
     case 'closest:guessing': return ['Guessing', count(r.answers, 'guessed')]
@@ -74,6 +75,8 @@ function words(state: State, m: Moment): [string, string] {
     case 'name:reveal': return ['Reveal', `${r.named?.claims.length ?? 0} of ${r.named?.total ?? 0} named`]
     case 'link:playing': return ['Missing link', count(r.answers, 'locked')]
     case 'link:reveal': return ['Reveal', r.answer ?? r.link?.answer ?? '']
+    case 'pin:pinning': return ['Pinning', count(r.answers, 'locked')]
+    case 'pin:reveal': return ['Reveal', r.pin?.label || 'Pin it']
     case 'answer:judging': return [r.spoken?.name ?? r.order[0]?.name ?? 'Answering', 'Answering']
     case 'answer:locked': return r.order[0] ? [r.order[0].name, 'Answering'] : ['Answering', 'No buzz']
     case 'verdict:hold': return ['Hold', `${r.award?.name ?? 'Miss'} · rebound next`]
@@ -116,7 +119,7 @@ function clockOf(state: State, m: Moment, wall: ReturnType<typeof wallOf>): Desk
   if (r.judge?.until !== undefined) return { until: r.judge.until, label: 'Auto-wrong' }
   if (m === 'buzz:arming') return { until: r.armedAt, label: 'Buzzers open' }
   if (!wall.countdown) return null
-  const label = m === 'choice:picking' ? 'Picking closes' : m === 'closest:guessing' ? 'Guessing closes' : m === 'order:ordering' ? 'Ordering closes' : m === 'name:naming' ? 'Naming closes' : m === 'link:playing' ? 'Cards close' : 'Buzzers close'
+  const label = m === 'choice:picking' ? 'Picking closes' : m === 'closest:guessing' ? 'Guessing closes' : m === 'order:ordering' ? 'Ordering closes' : m === 'name:naming' ? 'Naming closes' : m === 'link:playing' ? 'Cards close' : m === 'pin:pinning' ? 'Pinning closes' : 'Buzzers close'
   return { until: wall.countdown.until, label }
 }
 
@@ -366,16 +369,19 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     case 'order:reveal':
     case 'name:reveal':
     case 'link:reveal':
+    case 'pin:reveal':
       return { ...base, eyebrow: 'Reveal', headline: board.sub || board.label }
     case 'choice:picking':
     case 'closest:guessing':
-    case 'order:ordering': {
+    case 'order:ordering':
+    case 'pin:pinning': {
       const picking = board.moment === 'choice:picking'
       const ordering = board.moment === 'order:ordering'
+      const pinning = board.moment === 'pin:pinning'
       return {
-        ...base, eyebrow: ordering ? 'Ordering' : picking ? 'Picking' : 'Guessing', headline: board.sub,
+        ...base, eyebrow: pinning ? 'Pinning' : ordering ? 'Ordering' : picking ? 'Picking' : 'Guessing', headline: board.sub,
         facts: picking ? [] : answer,
-        plate: `Closes once everyone ${ordering ? 'locks in' : picking ? 'picks' : 'guesses'}.`,
+        plate: `Closes once everyone ${pinning || ordering ? 'locks in' : picking ? 'picks' : 'guesses'}.`,
       }
     }
     case 'landslide:climbing':
@@ -396,6 +402,7 @@ export function deskNowOf(state: State, moves: Moves, board: DeskBoard, now: num
     case 'order:listening':
     case 'name:listening':
     case 'link:listening':
+    case 'pin:listening':
       return { ...base, eyebrow: 'Reading question', headline: 'Reading', plate: 'Phones unlock once reading finishes.' }
     case 'duel:nominating': {
       const rule = state.duelRules.find((x) => x.id === state.duel?.rule)
@@ -573,10 +580,11 @@ function tagsOf(state: State, hostRows: HostRow[] | null): Map<string, CastTag> 
   } else if (r.phase === 'ARMED' && r.window !== undefined) {
     const picking = r.kind === 'choice'
     const ordering = r.kind === 'order'
+    const pinning = r.kind === 'pin'
     for (const id of answerers(state)) {
       const got = r.answers?.[id]
-      if (got === undefined) set(id, ordering ? 'ordering' : picking ? 'no pick yet' : 'no guess yet', 'wait')
-      else set(id, ordering ? 'locked' : picking ? 'picked' : `guess ${got}`, 'done')
+      if (got === undefined) set(id, pinning ? 'pinning' : ordering ? 'ordering' : picking ? 'no pick yet' : 'no guess yet', 'wait')
+      else set(id, pinning || ordering ? 'locked' : picking ? 'picked' : `guess ${got}`, 'done')
     }
   }
   if (duel?.seated) for (const p of here) set(p.id, duel.seated.includes(p.id) ? 'seated' : 'watching', duel.seated.includes(p.id) ? 'floor' : 'quiet')

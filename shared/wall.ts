@@ -7,6 +7,7 @@ import { LANDSLIDE, LANDSLIDE_MS, LANDSLIDE_TOP, seated, swept } from './landsli
 import { countRight, decodeOrder, ORDER_COUNT, orderRevealSteps, orderRevealTimes, placeCardIndex, playerGotPlace } from './order.ts'
 import { itemPay, nameCleared, nameCount, nameRevealMs, type NamedClaim } from './name.ts'
 import { LINK, linkPay, linkTimes } from './link.ts'
+import { decodePin, formatKm, PIN_TOP_MULT, pinDistanceCodes, pinDistanceKm, pinRevealTimes, pinRingKm } from './pin.ts'
 import { closestOff, placed, revealHeldAt, scoreKey, sharedPlace } from './scoring.ts'
 import { arrivalPresentation, blockCopy, blockStakes, introductionFor, titleWaits, type ArrivalPresentation, type IntroductionCopy } from './arrival.ts'
 import { isMinigameId, type Award, type Player, type QuestionKind, type Round, type ScoreKey, type ScoresBeat, type State, type ValueRange } from './protocol.ts'
@@ -33,6 +34,9 @@ export type Moment =
   | 'link:listening'
   | 'link:playing'
   | 'link:reveal'
+  | 'pin:listening'
+  | 'pin:pinning'
+  | 'pin:reveal'
   | 'answer:judging'
   | 'verdict:hold'
   | 'answer:locked'
@@ -54,7 +58,7 @@ export type Moment =
 export type Revealing = 'dark' | 'lit'
 export type Local = { open: boolean; settled: boolean; retired: boolean; revealing?: Revealing; closed?: boolean; reboundHeld?: boolean; scoresStep?: ScoresStep | 'over' }
 
-export type Family = 'arrival' | 'choice' | 'closest' | 'landslide' | 'order' | 'name' | 'link' | 'answer' | 'verdict' | 'duel' | 'buzz' | 'idle' | 'block'
+export type Family = 'arrival' | 'choice' | 'closest' | 'landslide' | 'order' | 'name' | 'link' | 'pin' | 'answer' | 'verdict' | 'duel' | 'buzz' | 'idle' | 'block'
 export function isFamily<F extends Family>(m: Moment, f: F): m is Extract<Moment, `${F}:${string}`> {
   return m.startsWith(`${f}:`)
 }
@@ -95,6 +99,10 @@ export function momentOf(state: State, local: Local): Moment {
     if (r.truth !== undefined) return 'link:reveal'
     return r.link ? 'link:playing' : 'link:listening'
   }
+  if (r.kind === 'pin' && r.questionId) {
+    if (r.truth !== undefined) return 'pin:reveal'
+    return r.window !== undefined ? 'pin:pinning' : 'pin:listening'
+  }
 
   if (r.spoken && !local.settled) return 'answer:judging'
   if (r.held) return 'verdict:hold'
@@ -126,7 +134,7 @@ export type HeroTone = 'answering' | 'awarded' | 'penalised'
 export type Light = 'house' | 'standby' | 'open' | 'spot' | 'gold' | 'red' | 'clock' | 'show'
 
 export function lightOf(
-  w: Pick<Wall, 'moment' | 'hero' | 'call' | 'closest' | 'ordering' | 'named' | 'link' | 'bill' | 'scores'>,
+  w: Pick<Wall, 'moment' | 'hero' | 'call' | 'closest' | 'ordering' | 'named' | 'link' | 'pin' | 'bill' | 'scores'>,
   local: Pick<Local, 'open' | 'retired' | 'revealing' | 'reboundHeld' | 'scoresStep'>,
 ): Light {
   const m = w.moment
@@ -135,12 +143,13 @@ export function lightOf(
   if (reopened(m, local)) return 'open'
   if (m === 'duel:nominating') return w.bill && !w.bill.marquee ? 'standby' : 'house'
   if (isFamily(m, 'arrival') || m === 'idle:welcome') return 'house'
-  if (m === 'choice:picking' || m === 'closest:guessing' || m === 'order:ordering' || m === 'name:naming' || m === 'link:playing') return 'clock'
+  if (m === 'choice:picking' || m === 'closest:guessing' || m === 'order:ordering' || m === 'name:naming' || m === 'link:playing' || m === 'pin:pinning') return 'clock'
   if (m === 'choice:reveal') return local.revealing !== 'dark' && w.call?.tone === 'won' ? 'gold' : 'standby'
   if (m === 'closest:reveal') return !local.revealing && w.closest?.winners?.length ? 'gold' : 'standby'
   if (m === 'order:reveal') return local.revealing !== 'dark' && w.ordering?.reveal?.entries.some((e) => e.perfect) ? 'gold' : 'standby'
   if (m === 'name:reveal') return !local.revealing && (w.named?.claims.length ?? 0) > 0 ? 'gold' : 'standby'
   if (m === 'link:reveal') return !local.revealing && w.link?.entries.some((e) => e.hit) ? 'gold' : 'standby'
+  if (m === 'pin:reveal') return local.revealing !== 'dark' && !!w.pin?.reveal?.winners.length ? 'gold' : 'standby'
   if (w.hero) return w.hero.tone === 'awarded' ? 'gold' : w.hero.tone === 'penalised' ? 'red' : 'spot'
   if (m === 'verdict:award') return 'gold'
   if (m === 'verdict:penalty' || m === 'verdict:hold') return 'red'
@@ -175,9 +184,10 @@ export const KIND_LABEL: Partial<Record<QuestionKind, string>> = {
   order: 'In order',
   name: 'Not said yet',
   link: 'Missing link',
+  pin: 'Pin it',
 }
 
-export type WaitingWall = { kind: 'choice'; count: number } | { kind: 'closest' } | { kind: 'order' }
+export type WaitingWall = { kind: 'choice'; count: number } | { kind: 'closest' } | { kind: 'order' } | { kind: 'pin' }
 
 export type StakeBand = 'base' | 'mid' | 'high' | 'peak'
 export type StakeHeat = { at: number; band: StakeBand }
@@ -216,6 +226,7 @@ export type Wall = {
   ordering: OrderWall | null
   named: NameWall | null
   link: LinkWall | null
+  pin: PinWall | null
   waiting: WaitingWall | null
   arrival: ArrivalPresentation | null
   title: TitleCard | null
@@ -318,6 +329,29 @@ export type LinkWall = {
   entries: LinkPlayer[]
   answer?: string
   settledAt?: number
+}
+
+export type PinMark = {
+  id: string
+  name: string
+  lat: number
+  lon: number
+  km: number
+  paid: number
+  nearest: boolean
+}
+
+export type PinWall = {
+  points: number
+  lockers: { id: string; locked: boolean }[]
+  closesAt?: number
+  reveal?: {
+    truth: { lat: number; lon: number; label: string }
+    pins: PinMark[]
+    winners: PinMark[]
+    ringKm: number
+    at: number
+  }
 }
 
 export type ClosestWall = {
@@ -429,7 +463,7 @@ function middleOf(state: State, m: Moment): Middle | null {
     xs.find((x) => x != null) ?? { prompt: 'ready' }
 
   const clue: Middle | null =
-    state.readingActive || r.fragments?.length
+    state.readingActive || r.fragments?.length || r.image
       ? { clue: { whole: r.whole, shown: r.fragments?.join(' ') ?? '', ...(r.image && { image: r.image }) } }
       : state.typed ? { clue: { shown: state.typed } } : null
 
@@ -455,6 +489,9 @@ function middleOf(state: State, m: Moment): Middle | null {
     case 'order:listening':
     case 'order:ordering':
     case 'order:reveal':
+    case 'pin:listening':
+    case 'pin:pinning':
+    case 'pin:reveal':
       return or(clue)
     case 'landslide:listening':
     case 'landslide:climbing':
@@ -504,6 +541,7 @@ function nextBillOf(state: State): NextBill {
   const kind = r.nextKind ? KIND_LABEL[r.nextKind] : undefined
   if (r.nextKind === 'landslide') return { value: LANDSLIDE_TOP, kind }
   if (r.nextKind === 'link') return { value: linkPay(r.value, LINK.start), kind }
+  if (r.nextKind === 'pin') return { value: Math.round(r.value * PIN_TOP_MULT), kind }
   const heat = stakeHeat(r.value, state.reading?.valueRange)
   return { value: r.value, ...(kind && { kind }), ...(heat && { heat }) }
 }
@@ -536,7 +574,7 @@ function mayBuzz(state: State, m: Moment, held: boolean, paired: boolean): strin
 }
 
 function calledAt(m: Moment, local: Pick<Local, 'revealing'>): boolean {
-  if (m === 'choice:reveal' || m === 'order:reveal') return local.revealing !== 'dark'
+  if (m === 'choice:reveal' || m === 'order:reveal' || m === 'pin:reveal') return local.revealing !== 'dark'
   if (m === 'closest:reveal' || m === 'landslide:reveal' || m === 'name:reveal' || m === 'link:reveal') return !local.revealing
   return m === 'verdict:award' || m === 'verdict:unanswered' || m === 'duel:dead'
 }
@@ -556,6 +594,10 @@ function billOf(state: State, m: Moment, held: boolean, named: boolean, called: 
   if (isFamily(m, 'choice')) return { title: KIND_LABEL.choice!, ...(stake && { stake }) }
   if (isFamily(m, 'closest')) return { title: KIND_LABEL.closest!, ...(stake && { stake }) }
   if (isFamily(m, 'order')) return { title: KIND_LABEL.order!, ...(stake && { stake }) }
+  if (isFamily(m, 'pin')) {
+    const pinStake = scorelessOf(state) ? undefined : `up to ${Math.round(state.round.value * PIN_TOP_MULT)} pts`
+    return { title: KIND_LABEL.pin!, ...(pinStake && { stake: pinStake }) }
+  }
   return null
 }
 
@@ -756,6 +798,50 @@ function linkWall(state: State, m: Moment): LinkWall | null {
   }
 }
 
+function pinWall(state: State, m: Moment): PinWall | null {
+  const r = state.round
+  if (!isFamily(m, 'pin') || r.window === undefined) return null
+  const answers = r.answers ?? {}
+  const locked = Object.keys(answers)
+  const nameOf = (id: string) => state.players.find((p) => p.id === id)?.name ?? '?'
+  const wall: PinWall = {
+    points: r.value,
+    lockers: [
+      ...locked.map((id) => ({ id, locked: true })),
+      ...answerers(state).filter((id) => answers[id] === undefined).map((id) => ({ id, locked: false })),
+    ],
+    closesAt: r.closesAt,
+  }
+  if (r.truth === undefined) return wall
+  const truthCoord = decodePin(r.truth)
+  if (!truthCoord) return wall
+  const roster = state.players.map((p) => p.id)
+  const entryIds = [
+    ...roster.filter((id) => answers[id] !== undefined),
+    ...Object.keys(answers).filter((id) => !roster.includes(id)),
+  ]
+  const raw = entryIds.flatMap((id) => {
+    const coord = decodePin(answers[id]!)
+    if (!coord) return []
+    return [{ id, name: nameOf(id), lat: coord.lat, lon: coord.lon, km: pinDistanceKm(coord, truthCoord), paid: r.paid?.[id] ?? 0 }]
+  })
+  const nearest = raw.length ? Math.min(...raw.map((e) => e.km)) : Infinity
+  const pins: PinMark[] = raw
+    .map((e) => ({ ...e, nearest: e.km === nearest }))
+    .sort((a, b) => a.km - b.km || a.name.localeCompare(b.name))
+  const winners = pins.filter((p) => p.paid > 0)
+  return {
+    ...wall,
+    reveal: {
+      truth: { lat: truthCoord.lat, lon: truthCoord.lon, label: r.pin?.label ?? '' },
+      pins,
+      winners,
+      ringKm: pinRingKm(pins.map((p) => p.km)),
+      at: r.settledAt ?? 0,
+    },
+  }
+}
+
 export function revealTimes(r: Round): { lightAt: number; doneAt: number } | null {
   if (r.kind === 'choice' && r.choices && r.truth !== undefined) {
     const right = Object.keys(r.paid ?? {}).length
@@ -784,6 +870,15 @@ export function revealTimes(r: Round): { lightAt: number; doneAt: number } | nul
     const total = r.guessed ?? Object.keys(r.link.locks).length
     const t = linkTimes(right, Math.max(0, total - right))
     return { lightAt: t.lightAt, doneAt: t.doneAt }
+  }
+  if (r.kind === 'pin' && r.truth !== undefined) {
+    const dists = r.nearest !== undefined
+      ? [r.nearest]
+      : Object.values(r.answers ?? {})
+          .map((c) => pinDistanceCodes(c, r.truth!))
+          .filter((d): d is number => d !== null)
+    const { lightAt, doneAt } = pinRevealTimes(dists)
+    return { lightAt, doneAt }
   }
   return null
 }
@@ -879,6 +974,7 @@ export function wallOf(state: State, local: Local): Wall {
       ordering: null,
       named: null,
       link: null,
+      pin: null,
       waiting: null,
       arrival: arrivalPresentation(state),
       title: titleFor(state, m),
@@ -922,13 +1018,14 @@ export function wallOf(state: State, local: Local): Wall {
     award:
       showAward && r.award ? { ...r.award, answer: r.answer, ...(scoreless && { scoreless: true as const }) } : null,
     timeline: !!leader && r.order.length > 1,
-    value: 'next' in middle || scoreless || called || isFamily(m, 'landslide') || isFamily(m, 'name') || isFamily(m, 'link') ? null : r.phase !== 'IDLE' || isFamily(m, 'answer') || isFamily(m, 'verdict') || isFamily(m, 'choice') || isFamily(m, 'closest') || isFamily(m, 'order') ? r.value : null,
+    value: 'next' in middle || scoreless || called || isFamily(m, 'landslide') || isFamily(m, 'name') || isFamily(m, 'link') ? null : r.phase !== 'IDLE' || isFamily(m, 'answer') || isFamily(m, 'verdict') || isFamily(m, 'choice') || isFamily(m, 'closest') || isFamily(m, 'order') || isFamily(m, 'pin') ? r.value : null,
     choices: choiceWall(state, m),
     closest: closestWall(state, m),
     landslide: landslideWall(state, m),
     ordering: orderWall(state, m),
     named: nameWall(state, m),
     link: linkWall(state, m),
+    pin: pinWall(state, m),
     waiting:
       m === 'choice:listening'
         ? { kind: 'choice' as const, count: Math.min(LETTERS.length, Math.max(2, r.choiceCount ?? 4)) }
@@ -936,7 +1033,9 @@ export function wallOf(state: State, local: Local): Wall {
           ? { kind: 'closest' as const }
           : m === 'order:listening'
             ? { kind: 'order' as const }
-            : null,
+            : m === 'pin:listening'
+              ? { kind: 'pin' as const }
+              : null,
     reveal: revealWall(state),
     arrival: null,
     title: null,
@@ -967,7 +1066,7 @@ function callOf(state: State, m: Moment): Call | null {
 function chipOf(state: State, m: Moment, local: Local): Wall['chip'] {
   const r = state.round
   if (r.phase !== 'ARMED' && r.phase !== 'COLLECTING') return null
-  if (isFamily(m, 'choice') || isFamily(m, 'closest') || isFamily(m, 'landslide') || isFamily(m, 'order') || isFamily(m, 'name') || isFamily(m, 'link') || r.buzzable?.length === 0) return null
+  if (isFamily(m, 'choice') || isFamily(m, 'closest') || isFamily(m, 'landslide') || isFamily(m, 'order') || isFamily(m, 'name') || isFamily(m, 'link') || isFamily(m, 'pin') || r.buzzable?.length === 0) return null
   if (!local.open) return 'standby'
   return local.closed ? null : 'open'
 }
@@ -975,7 +1074,7 @@ function chipOf(state: State, m: Moment, local: Local): Wall['chip'] {
 function countdownOf(state: State, m: Moment, local: Local): Wall['countdown'] {
   const r = state.round
   if (r.closesAt === undefined) return null
-  if (m === 'choice:picking' || m === 'closest:guessing' || m === 'order:ordering' || m === 'name:naming') return { until: r.closesAt, early: allAnswered(state) }
+  if (m === 'choice:picking' || m === 'closest:guessing' || m === 'order:ordering' || m === 'name:naming' || m === 'pin:pinning') return { until: r.closesAt, early: allAnswered(state) }
   if (m === 'link:playing') return { until: r.closesAt, early: !!r.link?.fast || allAnswered(state) }
   const waiting = m === 'buzz:open' || (m === 'duel:faceoff' && local.open && isPenalty(r.award)) || reopened(m, local) || (m === 'buzz:collecting' && r.order.length === 0)
   return waiting ? { until: r.closesAt, early: false } : null
@@ -1004,6 +1103,8 @@ export type Mine = {
   last?: boolean
   answer?: number
   orderRight?: number
+  pinKm?: number
+  pinLabel?: string
   summit?: boolean
   named?: number
   linkText?: string
@@ -1036,6 +1137,7 @@ const BEFORE_REVEAL: Partial<Record<Moment, Moment>> = {
   'order:reveal': 'order:ordering',
   'name:reveal': 'name:naming',
   'link:reveal': 'link:playing',
+  'pin:reveal': 'pin:pinning',
 }
 
 export function heldMoment(m: Moment, revealing?: Revealing): Moment {
@@ -1192,6 +1294,25 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
     if (f.linkHit) return { label: 'Right', sub: ans ? `+${f.paid ?? 0} · ${ans}` : `+${f.paid ?? 0}`, mood: 'first', talk: false }
     return { label: 'Wrong', sub: ans ? `It was ${ans}` : '', mood: 'barred', talk: false }
   }
+  if (m === 'pin:listening') {
+    return { label: 'Listen', sub: 'Pin it', mood: 'waiting', talk: false }
+  }
+  if (m === 'pin:pinning') {
+    if (f.answer !== undefined) return { label: 'Locked', sub: 'Watch the board', mood: 'placed', talk: false }
+    return f.closed
+      ? { label: 'Time’s up', sub: 'Watch the board', mood: 'waiting', talk: false }
+      : { label: 'Pin', sub: '', mood: 'waiting', talk: false }
+  }
+  if (m === 'pin:reveal') {
+    if (f.answer === undefined) return { label: 'No pin', sub: f.pinLabel ?? '', mood: 'barred', talk: false }
+    const km = f.pinKm ?? 0
+    if (f.paid) {
+      const sub = `+${f.paid} · ${formatKm(km)}`
+      if (f.nearest !== undefined && km === f.nearest) return { label: 'Nearest', sub, mood: 'first', talk: false }
+      return { label: 'Inside', sub, mood: 'placed', talk: false }
+    }
+    return { label: formatKm(km), sub: f.pinLabel ?? '', mood: 'barred', talk: false }
+  }
   if ((m === 'verdict:award' || m === 'idle:ready') && f.won && f.awardPoints !== undefined) {
     return { label: 'Right', sub: `+${f.awardPoints}${f.duel ? ' · you win the duel' : ''}`, mood: 'first', talk: false }
   }
@@ -1228,7 +1349,9 @@ function card(m: Moment, f: Mine): Omit<Phone, 'react'> {
         ? `up to ${LANDSLIDE_TOP} points`
         : f.nextKind === 'link'
           ? `up to ${linkPay(f.next, LINK.start)} points`
-          : `${f.next} points`,
+          : f.nextKind === 'pin'
+            ? `up to ${Math.round(f.next * PIN_TOP_MULT)} points`
+            : `${f.next} points`,
     ]
       .filter((p): p is string => !!p)
       .map((p) => (kind ? p.replace(/ /g, '\u00a0') : p))
@@ -1271,7 +1394,7 @@ function blockMoment(state: State, local: Local): Moment | null {
   return state.minigame?.phase === 'ready' ? 'block:title' : null
 }
 
-const clued = (state: State) => state.round.clued ?? (!!state.round.fragments?.length || !!state.typed)
+const clued = (state: State) => state.round.clued ?? (!!state.round.fragments?.length || !!state.round.image || !!state.typed)
 
 function atRest(state: State): boolean {
   const r = state.round
@@ -1493,6 +1616,7 @@ function scoresWallOf(state: State, local: Local): Wall {
     ordering: null,
     named: null,
     link: null,
+    pin: null,
     choices: null,
     closest: null,
     waiting: null,

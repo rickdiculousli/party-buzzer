@@ -5,7 +5,7 @@ import { useFinale, useOpen, useRoomClock, useScores, useSocket, type SocketFixt
 import { colorForPlayer, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
 import { bedIntensity, markGap, onGesture, play, playSpaced, prefetchAudio, prime, setMix, startBed, stopBed, timeStopCue } from './sound.ts'
-import { JOIN_GAP_MS, arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, orderRevealCues, shuffleCues, type FinaleSeen } from './board-cues.ts'
+import { JOIN_GAP_MS, arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, orderRevealCues, pinRevealCues, shuffleCues, type FinaleSeen } from './board-cues.ts'
 import { rigOf, Stage, useShake } from './Stage.tsx'
 import { Bill, Call } from './Act.tsx'
 import { Votes } from './Votes.tsx'
@@ -36,6 +36,8 @@ import { LandslideBoard } from './LandslideBoard.tsx'
 import { OrderBoard, OrderWaiting } from './OrderBoard.tsx'
 import { NameBoard } from './NameBoard.tsx'
 import { LinkBoard } from './LinkBoard.tsx'
+import { PinBoard, PinWaiting } from './PinBoard.tsx'
+import { prefetchAtlas } from './pin-atlas.ts'
 import { NextBill } from './NextBill.tsx'
 
 type Mark = BuzzEntry & { lane: number; shift: number }
@@ -658,7 +660,8 @@ export function Choices({ c, call, times, now, colorOf }: { c: ChoiceWall; call:
 }
 
 function Question({ whole, shown, image, reveal, now }: { whole?: string; shown: string; image?: string; reveal: RevealWall | null; now: () => number }) {
-  const text = !whole ? (
+  const hasText = !!(whole || shown)
+  const text = !hasText ? null : !whole ? (
     <p class="board__question" data-review-id="board:question"><Said text={shown} /></p>
   ) : (
     <p class="board__question" data-review-id="board:question">
@@ -669,7 +672,7 @@ function Question({ whole, shown, image, reveal, now }: { whole?: string; shown:
   if (!image) return text
   return (
     <>
-      {reveal ? <RevealPicture src={image} reveal={reveal} now={now} /> : <img class="board__image" src={image} alt="" />}
+      {reveal ? <RevealPicture src={image} reveal={reveal} now={now} /> : <img class="board__image" data-review-id="board:image" src={image} alt="" />}
       {text}
     </>
   )
@@ -1026,6 +1029,32 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     return () => { for (const stop of stops) stop() }
   }, [orderRevealKey, live, paused])
 
+  const wantsPinMap = state?.round.kind === 'pin' || state?.round.nextKind === 'pin'
+  useEffect(() => {
+    if (!wantsPinMap) return
+    prefetchAtlas('110m')
+    prefetchAtlas('50m')
+  }, [wantsPinMap])
+
+  const pinRevealKey = wall?.pin?.reveal && state?.round.kind === 'pin' ? `${state.round.questionId}:${state.round.settledAt ?? 0}` : ''
+  const pinSoundSeen = useRef<string | null>(null)
+  useEffect(() => {
+    if (!pinRevealKey || !wall?.pin?.reveal) {
+      pinSoundSeen.current = null
+      return
+    }
+    if (!live || paused || pinSoundSeen.current === pinRevealKey) return
+    pinSoundSeen.current = pinRevealKey
+    const rev = wall.pin.reveal
+    const lag = rev.at > 0 ? Math.max(0, clock() - rev.at) : behind.current.ms
+    const stops: (() => void)[] = []
+    for (const { cue, offsetMs = 0, rateScale } of pinRevealCues(rev.pins.map((m) => m.km))) {
+      if (offsetMs - lag < -80) continue
+      stops.push(play(cue, { offsetMs: Math.max(0, offsetMs - lag), rateScale }))
+    }
+    return () => { for (const stop of stops) stop() }
+  }, [pinRevealKey, live, paused])
+
   const prevDuel = useRef<State['duel']>(undefined)
   const duelPending = useRef<(() => void)[]>([])
   useEffect(() => () => { for (const stop of duelPending.current) stop(); duelPending.current = [] }, [])
@@ -1115,7 +1144,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
       <Stage flash={takeover.current} miss={missed.current} podium={!preview && podiumStep ? podiumStep : ''} />
       <section
         ref={wallEl}
-        class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') || w.moment.startsWith('order:') ? `board__wall is-choice${revealAt || (w.moment === 'order:reveal' && holding !== 'dark') ? ' is-called' : ''}` : dead ? `board__wall is-dead${late ? ' has-late-answer' : ''}` : 'board__wall'}
+        class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') || w.moment.startsWith('order:') || w.moment.startsWith('pin:') ? `board__wall is-choice${revealAt || ((w.moment === 'order:reveal' || w.moment === 'pin:reveal') && holding !== 'dark') ? ' is-called' : ''}` : dead ? `board__wall is-dead${late ? ' has-late-answer' : ''}` : 'board__wall'}
         style={revealAt ? { '--headline-at': `${revealAt.headlineAt}ms`, '--travel-dur': `${CHOICE_REVEAL.travelMs}ms` } : undefined}
       >
         {w.landslide && <LandslideBoard key={round.questionId} wall={w.landslide} now={clock} still={!!preview} sound={live && !paused} colorOf={colorOf} />}
@@ -1223,7 +1252,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
 
         <div
           class="board__mid"
-          data-rig-subject={w.moment === 'choice:listening' || w.moment === 'choice:picking' || w.moment === 'closest:listening' || w.moment === 'closest:guessing' || w.moment === 'order:listening' || w.moment === 'order:ordering' ? '' : undefined}
+          data-rig-subject={w.moment === 'choice:listening' || w.moment === 'choice:picking' || w.moment === 'closest:listening' || w.moment === 'closest:guessing' || w.moment === 'order:listening' || w.moment === 'order:ordering' || w.moment === 'pin:listening' || w.moment === 'pin:pinning' ? '' : undefined}
         >
           {w.hero && <Hero {...w.hero} color={heroColor} />}
           {w.bill?.marquee && <Bill bill={w.bill} colorOf={colorOf} />}
@@ -1296,12 +1325,24 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
             </div>
           )}
           {w.waiting?.kind === 'order' && <OrderWaiting />}
+          {w.waiting?.kind === 'pin' && <PinWaiting />}
           {w.choices && <Choices c={w.choices} call={w.call} times={revealAt} now={clock} colorOf={colorOf} />}
           {w.ordering && (
             <OrderBoard
               key={round.questionId}
               o={w.ordering}
               closed={!w.ordering.reveal && (allAnswered(state) || (w.ordering.closesAt !== undefined && clock() >= w.ordering.closesAt))}
+              now={clock}
+              paused={paused}
+              still={!!preview}
+              colorOf={colorOf}
+            />
+          )}
+          {w.pin && (
+            <PinBoard
+              key={round.questionId}
+              p={w.pin}
+              closed={!w.pin.reveal && (allAnswered(state) || (w.pin.closesAt !== undefined && clock() >= w.pin.closesAt))}
               now={clock}
               paused={paused}
               still={!!preview}

@@ -352,7 +352,7 @@ answer recognition available, the judge can also apply verdicts automatically.
 The host can still judge manually.
 
 A question can also be **shown**, **multiple choice**, **closest**, **in order**,
-**missing link**, a **landslide** or a **picture reveal**; one pack can mix them all. `K: shown` puts the whole question on the board at the arm while the
+**missing link**, **pin it**, a **landslide** or a **picture reveal**; one pack can mix them all. `K: shown` puts the whole question on the board at the arm while the
 voice still reads it, and buzzing works as usual. A `C: Mars | Venus | Saturn`
 line makes a multiple-choice question: the voice reads the question, the
 choices appear on the board and phones, the voice reads them, and every
@@ -398,6 +398,20 @@ reveal, which shows the link, lights right names in gold with their pay, and
 shows wrong names with their typed words in quotes; the host desk can count a
 refused answer during the reveal. See [link.txt](packs/link.txt) and
 [docs/question-styles/link.md](docs/question-styles/link.md).
+
+`K: pin` with `A: lat, lon | Place name` makes a pin-it question (with a text
+prompt, an `I:` skyline/landmark image, or both): once the voice reads any
+prompt, players have 25 seconds to spin a border-only globe under a fixed
+centre pin (pinch zooms 1× to 9×, north stays up, poles stop at 85°). A globe
+that was moved counts at time-up; an untouched globe does not. While phones
+aim, the board shows only who has locked on a Natural Earth world atlas, never
+where. At the reveal, every pin drops together at world scale and holds for two
+seconds; the wall then zooms into the true spot, country names appear, and a
+great-circle distance ring expands from it. The nearest pin pays 2.5× the round
+value (500 at 200), everyone else within 1,000 km pays half of that, and if
+nobody lands inside 1,000 km the ring keeps growing until it catches the nearest
+pin; ties share. See [pin.txt](packs/pin.txt) and
+[docs/question-styles/pin.md](docs/question-styles/pin.md).
 
 `K: landslide` with six to ten `T:` and `F:` lines makes a landslide: a climb
 over true or false statements. Each statement is up for eight seconds, and

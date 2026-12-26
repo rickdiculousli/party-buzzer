@@ -4,7 +4,7 @@ title: Pin it: find the place on a globe
 kind: feature
 size: M
 judge: neon
-status: proposed
+status: done
 lens: eng
 proposed_by: question-format-variety
 proposed_on: 2026-12-25
@@ -42,8 +42,17 @@ Judge: neon, because the globe's feel and the reveal's timing are the feature.
 `npm run test:changed`, `npm run typecheck`, `npm run build`. Pure tests: distance across the date line and near a pole, the pays with none, one and several inside, a tie, an untouched globe. In a browser: the globe glides after release, stops under a touch and stays stopped; no other view holds a pin's place before the reveal. Pinch, glide and frame rate on a real iPhone and a mid-range Android. `npm run qa:perf`, then the `adversarial-qa` skill.
 
 ## Shown
+- World-scale pin drop, 2-second hold, Mali zoom, country names, expanding geodesic distance ring, and optional `I:` skyline/landmark image questions (with or without a text prompt): live 3-player, 8-player, and landmark-image disposable-room Chromium playthroughs (`PIN_VERIFY_OK: non-pin=0 maps, glide+stop+zoom[1..9]+pole85+draft+untouched+redaction+3p+8p all passed`) and `npm run test:review -- --grep @pin` -> `52 passed`.
+- Pure distance across the date line and near poles, pays (none, one, several inside, nobody within 1,000 km, ties, untouched globe), globe anchor drag, 90 ms flick velocity, 650 ms monotonic glide decay, image-only `K: pin` Reader/Hub playback, and playing-host redaction + `closePinning`: `node --test shared/pin.test.ts server/pin.test.ts shared/pack.test.ts` -> `pass 33` (`shared/pin.test.ts`, `server/pin.test.ts`, `shared/pack.test.ts`).
+- Playing-host pause/resume across pinning, host-shade auto-pause/resume, and mid-reveal (verifying zero clock drift, frozen board behind the pause plaque, no leaked answers/pins in the host shade, and surviving pin lock): `npm run qa:playtest -- --game quiz --pack pin.txt --hosting --out .qa/playtest/pin-hosting-pinning` -> `errors=0`, `closes=23885ms` held across 2.8 s pause, mid-reveal world-scale atlas frozen behind pause card, and reveal resumed cleanly.
+- Browser globe glide after release, dead stop on touch, 1×–9× zoom clamp, 85° pole clamp, 50m draw speed (`PIN_50M_DRAW_MS: avg=1ms max=1.6ms`), lazy map loading only for packs with a pin question, and zero coordinate leakage in any other view before reveal: verified in Chromium against a live disposable server (`PIN_VERIFY_OK`) and in `server/pin.test.ts` (`redaction before reveal, draft counts at time-up, untouched globe excluded, and scoring`).
+- Performance and adversarial QA: `npm run qa:perf` -> `0 new issues`, all 16/16 Chromium CDP scenarios `[PASS]`; fresh Aesthetics/Readability and State-Machine/Physics critics (all 15 confirmed findings fixed and re-tested) followed by blind eye reads (`.qa/eye/pin-phone/report.md`, `.qa/eye/pin-board-r2/report.md`).
+- Easy to miss: untouched globes do not count at time-up (nor after kick/phone refresh), while moved globes count via drafts and no non-owner view holds coordinates before reveal (`server/pin.test.ts` `redaction before reveal, draft counts at time-up, untouched globe excluded, and scoring` and `stale unlocked drafts are cleared on kick and on fresh phone refresh`).
+- Not shown: pinch, glide and frame rate on a real iPhone and a mid-range Android: requires physical devices on the LAN; headless Chromium verified mouse/touch drag, glide, stop-on-touch, zoom clamp, and 1.0 ms avg 50m canvas draw time.
 
 ## Risks and the alternative considered
 Drawing the 50m outline every frame may be too slow on an older phone. Measure first; if it is, draw the coarse outline while moving and the fine one at rest. The alternative, a flat map with a tapped pin, was drawn and dropped: a thumb covers half of Europe, and spinning a globe is more fun.
 
 ## Needs from the operator
+- Test pinch zoom, flick glide, stop-on-touch, and frame rate on a real iPhone and a mid-range Android against `packs/pin.txt`.
+- Audition and approve dedicated sounds if wanted for the Pin it reveal moments (pin drop onto the atlas, zoom/target land, geodesic ring catch tick, and nearest-pin win chime; currently using quiet existing `stamp`, `open`, `score-tick`, `climb`, and `time-up` cues).

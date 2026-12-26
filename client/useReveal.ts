@@ -57,7 +57,7 @@ export function useReveal(round?: State['round'], active = true): Reveal {
 }
 
 export function useRevealHold(round: State['round'] | undefined, now: () => number, active: boolean, frozen = false): Revealing | undefined {
-  const times = active && round && !((round.kind === 'choice' || round.kind === 'order') && reduced()) ? revealTimes(round) : null
+  const times = active && round && !((round.kind === 'choice' || round.kind === 'order' || round.kind === 'pin') && reduced()) ? revealTimes(round) : null
   const at = times ? round!.settledAt : undefined
   const [ticks, tick] = useState(0)
   const { step, until } = times && at !== undefined ? holdStep(times, now() - at) : { step: undefined, until: Infinity }
