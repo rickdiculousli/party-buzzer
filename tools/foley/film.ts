@@ -27,6 +27,7 @@ type Scene = {
 }
 
 const NAMED = ['Texas', 'Ohio', 'Maine', 'Utah', 'Iowa', 'Nevada', 'Oregon', 'Florida', 'Texas', 'Alaska', 'Kansas', 'Idaho', 'Georgia', 'Vermont', 'Hawaii', 'Montana', 'Arizona', 'Virginia', 'Indiana', 'New York', 'Colorado', 'Delaware', 'Michigan', 'Illinois']
+const PLANETS = ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune']
 const swapped = (code: number, a: number, b: number) => {
   const stamps = [...decodeOrder(code)!]
   const i = stamps.indexOf(a), j = stamps.indexOf(b)
@@ -41,6 +42,11 @@ export const SCENES: Record<string, Scene> = {
   order: { pack: 'V: 200\nK: order\nOldest first\nO: Nintendo = 1889\nO: Betty White = 1922\nO: Sliced bread = 1928\nO: Chocolate chip cookies = 1938\n', forMs: 8500, leadMs: 1000 },
   link: { pack: 'V: 200\nK: link\nCrow | Eagles | Swift | Queen | Prince\nA: Music acts | musicians | singers | bands | artists\n', from: 'window', forMs: 40000, answers: () => [['Bo', 4500, 'birds'], ['Di', 14500, 'bands'], ['Ada', 23500, 'singers'], ['Ed', 31500, 'royalty'], ['Cy', 32200, 'music acts'], ['Fen', 33000, 'artists']] },
   name: { pack: '@name.txt', from: 'window', forMs: 50500, says: NAMED },
+  'choice-none': { pack: 'V: 300\nC: Mars | Venus | Saturn | Jupiter\nWhich planet has the most known moons?\nA: Saturn\n', forMs: 5500, leadMs: 1200, answers: () => NAMES.map((who, i): [string, number, AnswerValue] => [who, 900 + i * 300, [0, 1, 3][i % 3]!]) },
+  'closest-none': { pack: 'V: 200\nK: closest\nU: steps\nHow many steps are in the Eiffel Tower to the top?\nA: 1665\n', forMs: 4500, leadMs: 1200 },
+  'order-none': { pack: 'V: 200\nK: order\nOldest first\nO: Nintendo = 1889\nO: Betty White = 1922\nO: Sliced bread = 1928\nO: Chocolate chip cookies = 1938\n', forMs: 7500, leadMs: 1000 },
+  'link-none': { pack: 'V: 200\nK: link\nCrow | Eagles | Swift | Queen | Prince\nA: Music acts | musicians | singers | bands | artists\n', forMs: 4500, leadMs: 1200, answers: () => NAMES.map((who, i): [string, number, AnswerValue] => [who, 2000 + i * 400, 'birds']) },
+  'name-full': { pack: `V: 200\nK: name\nName a planet in the Solar System.\n${PLANETS.map((p) => `A: ${p}\n`).join('')}`, forMs: 4500, leadMs: 4500, says: PLANETS },
   pin: { pack: 'V: 200\nK: pin\nWhere is Timbuktu?\nA: 16.7666, -3.0026 | Timbuktu, Mali\n', forMs: 8000, leadMs: 1200, answers: () => [['Ada', 900, encodePin(17.4, -2.4)], ['Bo', 1300, encodePin(-25, 134)], ['Cy', 1700, encodePin(12.6, -8)], ['Di', 2200, encodePin(15, 2)], ['Ed', 2600, encodePin(40.4, -3.7)], ['Fen', 3100, encodePin(9, 7)]] },
   countdown: { pack: 'V: 200\nK: pin\nWhere is Timbuktu?\nA: 16.7666, -3.0026 | Timbuktu, Mali\n', from: 'window', forMs: 26500, answers: () => [['Ada', 5200, encodePin(17.4, -2.4)], ['Bo', 9300, encodePin(-25, 134)], ['Cy', 13700, encodePin(12.6, -8)], ['Di', 17200, encodePin(15, 2)]] },
   reveal: { pack: 'V: 200\nK: reveal\nI: images/penguin.jpg\nWhat is this?\nA: Penguin\n', from: 'window', forMs: 12000 },
@@ -139,11 +145,12 @@ async function film(name: string, out: string): Promise<void> {
       const s = await host.waitFor((q) => q.round.window !== undefined || q.round.phase === 'ARMED', 40000)
       const opened = Date.now()
       log.push({ at: opened, what: 'window' })
-      if (name === 'order') {
+      if (name.startsWith('order')) {
         const dealt = await host.waitFor((q) => !!q.round.ordering, 20000)
         const by = ['Nintendo', 'Betty White', 'Sliced bread', 'Chocolate chip cookies']
         const right = encodeOrder(dealt.round.ordering!.items.map((i) => by.indexOf(i) + 1))
-        scene.answers = () => [['Ada', 900, right], ['Bo', 1500, swapped(right, 1, 2)], ['Cy', 2000, swapped(right, 1, 4)], ['Di', 2500, right], ['Ed', 3000, swapped(right, 2, 3)], ['Fen', 3500, swapped(right, 3, 4)]]
+        const none = encodeOrder([...decodeOrder(right)!].map((stamp) => 5 - stamp))
+        scene.answers = name === 'order-none' ? () => NAMES.map((who, i): [string, number, AnswerValue] => [who, 900 + i * 300, none]) : () => [['Ada', 900, right], ['Bo', 1500, swapped(right, 1, 2)], ['Cy', 2000, swapped(right, 1, 4)], ['Di', 2500, right], ['Ed', 3000, swapped(right, 2, 3)], ['Fen', 3500, swapped(right, 3, 4)]]
       }
       for (const [who, ms, value] of scene.answers?.(s) ?? []) void sleep(ms).then(() => {
         bots.get(who)!.send(answerAct(bots.get(who)!.state()?.round, value))
