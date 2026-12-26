@@ -158,8 +158,8 @@ def pour(take):
         thud = np.sin(2 * np.pi * pitch * (t + 0.004 * np.exp(-t / 0.006))) * np.exp(-t / 0.009) * np.minimum(1, t / 0.0015)
         knock = struck(f"maraca{chance.integers(4) + 1}.wav", -17 + chance.uniform(-3, 3), 0.03)
         for _ in range(3):
-            knock = band(knock, 150, 5500)
-        parts.append((at, size, mix(0.09, (0, 1, knock / np.abs(knock).max()), (0, 1.2, np.stack([thud, thud]))), chance.uniform(-0.3, 0.3)))
+            knock = band(knock, 150, 8000)
+        parts.append((at, size, mix(0.09, (0, 1, knock / np.abs(knock).max()), (0, 0.7, np.stack([thud, thud]))), chance.uniform(-0.3, 0.3)))
     return ring(room(mix(0.75, *parts), 0.4, 0.08, 1500, 0.05), 0.1)
 
 

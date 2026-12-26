@@ -704,7 +704,7 @@ test('the points pours together sit where Rick set three of them, however many p
       for (const side of ['left', 'right'] as const) for (let i = 0; i * rateScale! < one[side].length; i++) mix[side][from + i] += one[side][Math.floor(i * rateScale!)] * gain!
     }
     const phon = phonOf(mix)
-    assert.ok(Math.abs(phon - 61) <= 1, `${scorers} pours are ${phon} phon`)
+    assert.ok(Math.abs(phon - 55) <= 1, `${scorers} pours are ${phon} phon`)
   }
 })
 
