@@ -53,6 +53,11 @@ def bwang(midi, length):
     return mix(length, (0, 1.0, band(raw, 40, 380)), (0, 1.5, mouth))
 
 
+def home(length):
+    """Where every right answer lands: a C in the bass, pulled hard, under a full C chord."""
+    return mix(length, (0, 1.0, bwang(36, length)), (0, 0.42, keys((48, 55, 60, 64), length, 4, 0.008)))
+
+
 def tape(x, wet=0.1):
     """Their shared sound: one small room, a little warmth, the top rolled off."""
     return room(drive(band(x, 45, 7500), 1.3), 0.7, wet, 4200, 0.35)

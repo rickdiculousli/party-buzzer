@@ -930,6 +930,14 @@ supplied plays at its own level, and its game's cues are set around it
 (`BY_EAR` in `tools/loudness.ts`). Tests
 hold all of this, for each cue and for each named moment.
 
+A question's reveal is one phrase from its countdown to its points. The
+countdown is in A minor. The game's own objects lead away from it one beat at a
+time, with space between them, and never sound home early. The right answer is
+home: a C chord on an electric piano over one bass string (`home` in
+`tools/foley/band.py`), the loudest thing in the reveal. A short encore over
+home follows for the winners; when nobody was right, a quieter fall back to
+A minor.
+
 | Cue | Plays when | Tier |
 |---|---|---|
 | `leader` | A player buzzes in first, and nothing else: a crack, a kick with a sub under it, and a brass stab on a clean suspended chord, trumpets on F and C over horns and a tuba on G | hero |
@@ -946,10 +954,10 @@ hold all of this, for each cue and for each named moment.
 | `stamp` | A mark lands on the timeline, or TRUE or FALSE on a landslide's statement: a dry key click with a small thud under it, falling G to C | foley |
 | `type` | The spoken line types a chunk | foley |
 | `choice-out-1` to `-5`, `choice-lit`, `choice-won`, `choice-none` | Multiple choice, a rack of stage lamps with a bass and an electric piano: each wrong lamp is a switch and one bass note, numbered back from the last so every rack walks the countdown's own A, F, G; the right one is home, a C chord over a bass string pulled hard; as the names light, a climbing tune over home for the encore, or the same notes falling back to A minor when nobody was right | signal, `choice-lit` event |
-| `closest-guess`, `closest-truth`, `closest-none` | Closest guess, a measuring wire: a pluck per guess, higher along the line, a crowd as loud as one; the truth is wound up as it slides and rings when it stops; nobody guessed, the wire goes slack | signal, `closest-truth` event |
-| `order-turn`, `order-place-1` to `-4`, `order-lost`, `order-row`, `order-near`, `order-none` | In order, wooden tiles: a tile turns, then its place's bar, held until the next; two tiles knocked over where the last perfect row falls, once; the whole row plays up, or stops a bar short when nobody had it all, or topples when nobody is paid | signal, turns and `order-lost` foley, `order-row` event |
-| `link-card-3` to `-5`, `link-lands`, `link-bare`, `link-none` | Missing link, cards on a harp: each clue adds a note to an open G9; the link closes it to C and the harp climbs as the right names light; nobody had it, the chord alone, folded back down | signal, `link-lands` event |
-| `name-claim-1` to `-6`, `name-missed`, `name-full` | Not said yet, a wall of tiles: a note per player, climbing when one of them is on a streak; the missed tiles riffle over and stop; every one named, the notes run up the wall | signal, `name-missed` foley, `name-full` event |
+| `closest-guess`, `closest-truth`, `closest-won`, `closest-none` | Closest guess, a measuring wire: a pluck per guess, climbing from G, a crowd as loud as one; the truth is wound up as it slides and is home when it stops; three notes climb over it for the nearest guess, or the wire sags to A minor when nobody guessed | signal, `closest-truth` event |
+| `order-turn`, `order-place-1` to `-4`, `order-lost`, `order-row`, `order-near`, `order-none` | In order, wooden tiles: a tile turns, then its place's bar, F, G, A, B, held until the next; two tiles knocked over where the last perfect row falls, once; the finished row is home and its bars run up, stop a bar short when nobody had it all, or topple to A minor when nobody is paid | signal, turns and `order-lost` foley, `order-row` event |
+| `link-card-3` to `-5`, `link-lands`, `link-bare`, `link-none` | Missing link, cards on a harp: each clue adds a note to an open G9; the link closes it home to C and the harp climbs as the right names light; nobody had it, home alone, folded back down to A minor | signal, `link-lands` event |
+| `name-claim-1` to `-6`, `name-missed`, `name-full` | Not said yet, a wall of tiles: a note per player, climbing when one of them is on a streak; the missed tiles riffle over and stop on a low C; every one named, home, and the notes run up the wall | signal, `name-missed` foley, `name-full` event |
 | `duel-lights`, `duel-versus` | A Duel seats its players: two spotlights on one switch, then a low hit as the names meet, held by the cellos | signal, `duel-versus` event |
 | `ink-channel`, `ink-warm`, `ink-key`, `ink-stop`, `ink-brownout`, `ink-win` | Phantom Ink, two old televisions: the pair is picked, a set warms up for a clue, a key per letter, a relay stops it, a wrong letter browns the mains out, and the win is an organ chord that rises with the word | signal, `ink-key` foley, `ink-brownout` and `ink-win` event |
 | `poker-final` | A Poker match is won: the last chips slide home, a bar piano chord lands 900 ms after the bust, and one chip is set on top | event |

@@ -38,13 +38,13 @@ const swapped = (code: number, a: number, b: number) => {
 
 export const SCENES: Record<string, Scene> = {
   choice: { pack: 'V: 300\nC: Mars | Venus | Saturn | Jupiter\nWhich planet has the most known moons?\nA: Saturn\n', from: 'window', forMs: 29500, answers: () => [['Ada', 4200, 2], ['Bo', 7400, 3], ['Cy', 9100, 0], ['Di', 12600, 2], ['Fen', 16400, 2]] },
-  closest: { pack: 'V: 200\nK: closest\nU: steps\nHow many steps are in the Eiffel Tower to the top?\nA: 1665\n', forMs: 5500, leadMs: 1200, answers: () => [['Ada', 900, 1700], ['Bo', 1300, 1200], ['Cy', 1700, 1500], ['Di', 2200, 2100], ['Ed', 2600, 1650], ['Fen', 3100, 900]] },
-  order: { pack: 'V: 200\nK: order\nOldest first\nO: Nintendo = 1889\nO: Betty White = 1922\nO: Sliced bread = 1928\nO: Chocolate chip cookies = 1938\n', forMs: 8500, leadMs: 1000 },
+  closest: { pack: 'V: 200\nK: closest\nU: steps\nHow many steps are in the Eiffel Tower to the top?\nA: 1665\n', from: 'window', forMs: 24500, answers: () => [['Ada', 4900, 1700], ['Bo', 6300, 1200], ['Cy', 9700, 1500], ['Di', 11200, 2100], ['Ed', 13600, 1650], ['Fen', 15400, 900]] },
+  order: { pack: 'V: 200\nK: order\nOldest first\nO: Nintendo = 1889\nO: Betty White = 1922\nO: Sliced bread = 1928\nO: Chocolate chip cookies = 1938\n', from: 'window', forMs: 28500 },
   link: { pack: 'V: 200\nK: link\nCrow | Eagles | Swift | Queen | Prince\nA: Music acts | musicians | singers | bands | artists\n', from: 'window', forMs: 40000, answers: () => [['Bo', 4500, 'birds'], ['Di', 14500, 'bands'], ['Ada', 23500, 'singers'], ['Ed', 31500, 'royalty'], ['Cy', 32200, 'music acts'], ['Fen', 33000, 'artists']] },
   name: { pack: '@name.txt', from: 'window', forMs: 50500, says: NAMED },
   'choice-none': { pack: 'V: 300\nC: Mars | Venus | Saturn | Jupiter\nWhich planet has the most known moons?\nA: Saturn\n', from: 'window', forMs: 19500, answers: () => [['Ada', 4200, 0], ['Bo', 5400, 3], ['Cy', 7100, 0], ['Di', 8600, 3], ['Ed', 10400, 1], ['Fen', 12400, 1]] },
-  'closest-none': { pack: 'V: 200\nK: closest\nU: steps\nHow many steps are in the Eiffel Tower to the top?\nA: 1665\n', forMs: 4500, leadMs: 1200 },
-  'order-none': { pack: 'V: 200\nK: order\nOldest first\nO: Nintendo = 1889\nO: Betty White = 1922\nO: Sliced bread = 1928\nO: Chocolate chip cookies = 1938\n', forMs: 7500, leadMs: 1000 },
+  'closest-none': { pack: 'V: 200\nK: closest\nU: steps\nHow many steps are in the Eiffel Tower to the top?\nA: 1665\n', from: 'window', forMs: 33000 },
+  'order-none': { pack: 'V: 200\nK: order\nOldest first\nO: Nintendo = 1889\nO: Betty White = 1922\nO: Sliced bread = 1928\nO: Chocolate chip cookies = 1938\n', from: 'window', forMs: 24500 },
   'link-none': { pack: 'V: 200\nK: link\nCrow | Eagles | Swift | Queen | Prince\nA: Music acts | musicians | singers | bands | artists\n', forMs: 4500, leadMs: 1200, answers: () => NAMES.map((who, i): [string, number, AnswerValue] => [who, 2000 + i * 400, 'birds']) },
   'name-full': { pack: `V: 200\nK: name\nName a planet in the Solar System.\n${PLANETS.map((p) => `A: ${p}\n`).join('')}`, forMs: 4500, leadMs: 4500, says: PLANETS },
   pin: { pack: 'V: 200\nK: pin\nWhere is Timbuktu?\nA: 16.7666, -3.0026 | Timbuktu, Mali\n', forMs: 8000, leadMs: 1200, answers: () => [['Ada', 900, encodePin(17.4, -2.4)], ['Bo', 1300, encodePin(-25, 134)], ['Cy', 1700, encodePin(12.6, -8)], ['Di', 2200, encodePin(15, 2)], ['Ed', 2600, encodePin(40.4, -3.7)], ['Fen', 3100, encodePin(9, 7)]] },
@@ -150,7 +150,7 @@ async function film(name: string, out: string): Promise<void> {
         const by = ['Nintendo', 'Betty White', 'Sliced bread', 'Chocolate chip cookies']
         const right = encodeOrder(dealt.round.ordering!.items.map((i) => by.indexOf(i) + 1))
         const none = encodeOrder([...decodeOrder(right)!].map((stamp) => 5 - stamp))
-        scene.answers = name === 'order-none' ? () => NAMES.map((who, i): [string, number, AnswerValue] => [who, 900 + i * 300, none]) : () => [['Ada', 900, right], ['Bo', 1500, swapped(right, 1, 2)], ['Cy', 2000, swapped(right, 1, 4)], ['Di', 2500, right], ['Ed', 3000, swapped(right, 2, 3)], ['Fen', 3500, swapped(right, 3, 4)]]
+        scene.answers = name === 'order-none' ? () => NAMES.map((who, i): [string, number, AnswerValue] => [who, 8000 + i * 900, none]) : () => [['Ada', 6900, right], ['Bo', 8500, swapped(right, 1, 2)], ['Cy', 10000, swapped(right, 1, 4)], ['Di', 12500, right], ['Ed', 14000, swapped(right, 2, 3)], ['Fen', 15500, swapped(right, 3, 4)]]
       }
       for (const [who, ms, value] of scene.answers?.(s) ?? []) void sleep(ms).then(() => {
         bots.get(who)!.send(answerAct(bots.get(who)!.state()?.round, value))

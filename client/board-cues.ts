@@ -80,7 +80,7 @@ export function closestRevealCues(guessCount: number, hasWinners: boolean): Sche
     gain,
   }))
   cues.push({ cue: 'closest-truth', offsetMs: t.truthAt })
-  if (!hasWinners) cues.push({ cue: 'closest-none', offsetMs: t.stampAt + 300 })
+  cues.push(hasWinners ? { cue: 'closest-won', offsetMs: t.lightAt + 280 } : { cue: 'closest-none', offsetMs: t.stampAt + 300 })
   return cues
 }
 
@@ -227,7 +227,7 @@ export function scoresCues({ lead, rows, call }: Pick<ScoresWall, 'lead' | 'rows
 }
 
 export const KIT_CUES: Cue[] = [
-  ...CHOICE_OUTS, 'choice-lit', 'choice-won', 'choice-none', 'closest-guess', 'closest-truth', 'closest-none',
+  ...CHOICE_OUTS, 'choice-lit', 'choice-won', 'choice-none', 'closest-guess', 'closest-truth', 'closest-won', 'closest-none',
   'order-turn', ...ORDER_PLACES, 'order-row', 'order-near', 'order-lost', 'order-none',
   'link-card-3', 'link-card-4', 'link-card-5', 'link-lands', 'link-bare', 'link-none', ...NAME_VOICES, 'name-missed', 'name-full',
   'duel-lights', 'duel-versus', 'ink-warm', 'ink-key', 'ink-stop', 'ink-channel', 'ink-brownout', 'ink-win', 'poker-final',

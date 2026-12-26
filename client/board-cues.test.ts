@@ -63,7 +63,7 @@ test('a choice reveal puts the wrong lamps out down to the same last one, throws
 
 test('a closest reveal plucks every guess up the wire, no louder for a crowd, and winds the truth up to its mark', () => {
   const won = closestRevealCues(8, true)
-  assert.deepEqual(cueNames(won), [...Array(8).fill('closest-guess'), 'closest-truth'])
+  assert.deepEqual(cueNames(won), [...Array(8).fill('closest-guess'), 'closest-truth', 'closest-won'])
   assert.equal(won[0].offsetMs, 231)
   for (let i = 1; i < 8; i++) assert.ok(won[i].rateScale! >= won[i - 1].rateScale!)
   const crowd = closestRevealCues(20, true).filter((c) => c.cue === 'closest-guess')
