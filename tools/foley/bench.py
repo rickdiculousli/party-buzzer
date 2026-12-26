@@ -12,7 +12,7 @@ import pedalboard
 SR = 48000
 LIBRARY = Path.home() / "audio-library"
 VENDOR = LIBRARY / "sonniss"  # licensed for the finished game only: never committed, not even edited
-FREE = (("designers-choice", "*.flac"), ("vsco2", "*.wav"))  # both CC0
+FREE = (("designers-choice", "*.flac"), ("vsco2", "*.wav"), ("freesound", "*.wav"))  # CC0, except freesound: freesound/SOURCES.txt has each licence and credit
 vendor = {"on": False, "used": False}
 SURGE = str(Path.home() / ".vst3/Surge XT.vst3")
 PRESETS = Path.home() / ".local/share/surge-xt"

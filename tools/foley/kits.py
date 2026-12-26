@@ -120,47 +120,19 @@ def missed():
     return ring(room(mix(0.95, *parts, (0, 0.25, paper)), 0.8, 0.12, 3000, 0.2))
 
 
-# Pin it: an atlas on a rubber-backed dartboard. Guesses are a handful of darts; the truth is a brass one that rings.
-PUNCHES = "Swish, Impact, Fight"
-THUDS = (10.15, 8.585, 14.78)
+# Pin it: an atlas on a dartboard. Guesses are a handful of darts; the truth is a brass one that rings.
+def dart(throw):
+    """One of the recording's three throws, as recorded. CC BY 4.0: credit doline.h wherever this ships."""
+    return shape(recording("766373 doline.h", (1.017, 3.727, 6.417)[throw] - 0.004, 0.3), (0, 1), (0.2, 1), (0.3, 0))
 
 
-def dart(semis=0.0, take=0, deep=0.0):
-    """A dart into felt over rubber: a padded thud with a soft front and a damped body that sinks in pitch. No click, no wood."""
-    top = 1000 - 400 * deep
-    soft = lambda x: shape(x, (0, 0), (0.005, 1), (0.05, 1), (0.11, 0.4), (0.19, 0))
-    felt = soft(band(recording(PUNCHES, THUDS[take % 3] - 0.004, 0.19, 1 + semis - 2 * deep), 130, top))
-    felt = felt / np.abs(felt).max()
-    body = soft(band(recording("CU_Glove Slap", 0.018, 0.12, -9 + semis), 250, top))
-    body = body / np.abs(body).max()
-    hz = 165 * 2 ** ((semis - 3 * deep) / 12)
-    rubber = faust(f"f = {hz}*(1+0.45*exp(0-at/0.018)); process = os.osc(f)*env(0.005,{0.04 + 0.015 * deep}) <: _,_;", 0.2)
-    return mix(0.22, (0, 0.8, felt), (0, 0.4, body), (0, 0.22, rubber))
+def darts():
+    return ring(mix(0.55, (0, 0.8, dart(2), -0.3), (0.105, 0.7, dart(1), 0.3), (0.23, 1, dart(0))))
 
 
-def sook(length):
-    """The last of a dart's flight: air sucked in, rising and closing from bright to dark, shut off by the hit that follows it."""
-    air = recording("Straw Whooshes, Multiple Takes", 7.885 - length, length)
-    closing = faust(f"t = min(1, at/{length}); f = 2600*pow(0.3, t*t); process = _,_ : par(i,2, fi.resonlp(f, 1.6, 1) : fi.highpass(2, 250));", length, air)
-    rise = np.linspace(0, 1, closing.shape[1], dtype=np.float32) ** 1.5
-    out = shape(closing * rise, (0, 1), (length - 0.008, 1), (length, 0))
-    return out / np.abs(out).max()
-
-
-FLIGHT, LAST_FLIGHT = 0.165, 0.27
-SUCK = 0.15
-
-
-def darts(deep=0.0):
-    rng = np.random.default_rng(9)
-    hits = ((0, 0.75), (0.085, 0.6), (0.16, 0.85), (0.265, 1.0))
-    parts = [(at, gain, dart(rng.uniform(-2, 2), i, deep), rng.uniform(-0.4, 0.4)) for i, (at, gain) in enumerate(hits)]
-    return ring(mix(0.55 + FLIGHT, (0, SUCK, sook(FLIGHT)), *((at + FLIGHT, *rest) for at, *rest in parts)))
-
-
-def brass_dart(deep=0.0):
+def brass_dart():
     head = mix(1.4, (0, 0.4, note("glock", 84, 1.3, 0.3)), (0, 0.6, note("harp", 72, 1.3, 0.5)), (0, 0.7, note("felt", 48, 1.3, 0.35)))
-    return ring(mix(1.4 + LAST_FLIGHT, (0, SUCK, sook(LAST_FLIGHT)), (LAST_FLIGHT, 1, dart(-2, 0, deep)), (LAST_FLIGHT + 0.05, 0.3, room(head, 0.7, 0.1, 4200, 0.3))), 0.2)
+    return ring(mix(1.4, (0, 1, dart(0)), (0.05, 0.2, room(head, 0.7, 0.1, 4200, 0.3))), 0.2)
 
 
 def catch(i):
@@ -244,8 +216,6 @@ SOUNDS = {
     "name-missed": missed,
     "pin-drop": darts,
     "pin-truth": brass_dart,
-    "pin-drop-deep": functools.partial(darts, 1.0),
-    "pin-truth-deep": functools.partial(brass_dart, 1.0),
     **{f"pin-catch-{i + 1}": functools.partial(catch, i) for i in range(3)},
     "duel-lights": spotlights,
     "duel-versus": versus,

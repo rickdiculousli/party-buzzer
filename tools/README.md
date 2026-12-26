@@ -452,7 +452,8 @@ For the real engine's output, pictures and rules, use the sound bench below.
 
 The sound studio: makes a game's own sounds and lays them over a real game, so
 they can be judged before anything is wired in. Needs `uv`, `ffmpeg` and the
-sound library in `~/audio-library` (`designers-choice` and `vsco2`, both CC0).
+sound library in `~/audio-library` (`designers-choice` and `vsco2`, both
+CC0, and `freesound`, whose `SOURCES.txt` has each file's licence and credit).
 
   node tools/foley/film.ts .qa/foley/film [scene ...]   # plays a scene with bots, films the board, logs every cue
   uv run tools/foley/kits.py .qa/foley/kits [name ...]  # renders the sounds
