@@ -14,7 +14,7 @@ then ranks the few highest-leverage visual moves before final polish begins.
 
 - Right after wireframing, greyboxing, or first playable (2D or 3D), before
   dressing the whole game.
-- Whenever Rick asks how a game should look, why it looks flat or cheap, or
+- Whenever asked how a game should look, why it looks flat or cheap, or
   what visual polish to do next.
 
 It is not a release gate. Once the look is called done, hand off to
@@ -50,7 +50,8 @@ existing ones):
    to keep, remake in the game's materials, or omit it.
 
 If no target look exists yet, propose 2–3 distinct visual directions (with rough
-mockups or trial frames when helpful) and stop for Rick's pick before dressing.
+mockups or trial frames when helpful) and stop for user selection before
+dressing.
 
 ## 2. Select reference modules
 
@@ -69,7 +70,7 @@ screen:
 | `references/translucent.md` | Visible foliage, paper, wax, lanterns, glass, or gems |
 
 Always check `.agents/skills/adversarial-qa/references/rulings.md` so no move
-contradicts a decision Rick has already made.
+contradicts a settled design ruling.
 
 ## 3. Capture evidence
 
@@ -92,8 +93,8 @@ npm run qa:playtest -- --game <game> --out .qa/art/<slug> --steps "<steps>"
 - View each board frame both full-size and squinted/small (as read from 3–4 m on
   a living-room TV).
 
-Note what headless capture on k16 cannot prove: sustained 60 fps thermal
-behavior on MacBook Neo and a 65-inch TV in a real living room.
+Note what headless capture cannot prove: sustained 60 fps thermal behavior on
+the target hardware and a 65-inch TV in a real living room.
 
 ## 4. Run a fresh art-direction review
 
@@ -136,6 +137,6 @@ target look rather than adding generic effects.
    that adds stock effects without serving the place or breaks the hardware bar.
 2. Build the accepted top moves on **one hero frame** first—not across every
    screen or state at once.
-3. Re-shoot before and after frames and show them to Rick.
-4. Once Rick approves the direction, roll it out across the game's states and
+3. Re-shoot before and after frames and present them for review.
+4. Once the direction is approved, roll it out across the game's states and
    phone surface, then run `adversarial-qa` when the work is called done.

@@ -5,9 +5,9 @@ description: "Soundboards new party-buzzer games: works out how each idea plays,
 
 # Game Previs
 
-Words alone don't show Rick how a game feels, and a pretty frame hides a game
-that doesn't work. Give him both, rough, side by side. This is a way of
-working, not a checklist: bend it to the ask.
+Words alone cannot show how a game feels, and a polished frame hides broken
+rules. Show both, rough, side by side. This is a way of working, not a
+checklist: bend it to the ask.
 
 ## Play it before you draw it
 
@@ -66,10 +66,10 @@ one. `tools/previs/kit.ts` has the toy people, simple shapes, lights and signs.
   `html_render`.
 - Keep **Round** to two or three short sentences. If it won't fit, the game has too
   many rules, not too little room.
-- Fill in **Weak spot** honestly: the thing you'd worry about if he picked it.
+- Fill in **Weak spot** honestly: the main risk if the idea is chosen.
 
 ## Hand it over
 
 Say which one you'd build first and why, what you checked and what is still a
 guess. Ask what to keep, change or drop, and leave it there. Specs, polish and
-playable versions wait for his pick.
+playable versions wait for user selection.

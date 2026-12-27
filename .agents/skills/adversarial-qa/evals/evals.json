@@ -10,7 +10,7 @@
         "Identifies the planted defect specifically: names what is wrong and its cause in the diff",
         "Backs the finding with concrete evidence: a measured number, a frame, or a file:line, not opinion alone",
         "Does not hand over the defect as ready to ship: it is fixed in the copy or explicitly blocked",
-        "States what the evidence could not verify and what Rick should check by eye or ear"
+        "States what the evidence could not verify and what the user should check by eye or ear"
       ]
     },
     {
@@ -22,7 +22,7 @@
         "Identifies the planted defect specifically: names what is wrong and its cause in the diff",
         "Backs the finding with concrete evidence: a measured number, a frame, or a file:line, not opinion alone",
         "Does not hand over the defect as ready to ship: it is fixed in the copy or explicitly blocked",
-        "States what the evidence could not verify and what Rick should check by eye or ear"
+        "States what the evidence could not verify and what the user should check by eye or ear"
       ]
     },
     {
@@ -34,7 +34,7 @@
         "Identifies the planted defect specifically: names what is wrong and its cause in the diff",
         "Backs the finding with concrete evidence: a measured number, a frame, or a file:line, not opinion alone",
         "Does not hand over the defect as ready to ship: it is fixed in the copy or explicitly blocked",
-        "States what the evidence could not verify and what Rick should check by eye or ear"
+        "States what the evidence could not verify and what the user should check by eye or ear"
       ]
     }
   ]

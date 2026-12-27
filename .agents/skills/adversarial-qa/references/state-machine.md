@@ -35,10 +35,10 @@ Read the changed files and their callers (`server/hub.ts`, `server/state.ts`,
 
 ## The playing host, every time
 
-At Rick's table the host is also a player: one phone, unlocked with the PIN,
-answers the question and pauses the room. Opening the host sheet mid-game
-pauses too, and closing it resumes. Run this on every pass, even when the diff
-doesn't mention pausing, and report each line as held or broken:
+The host often plays from a phone unlocked with the Host PIN, answering
+questions and pausing the room from the same device. Opening the host sheet
+mid-game pauses too, and closing it resumes. Run this on every pass, even when
+the diff doesn't mention pausing, and report each line as held or broken:
 
 ```sh
 npm run build

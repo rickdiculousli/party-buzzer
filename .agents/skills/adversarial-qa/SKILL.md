@@ -5,24 +5,16 @@ description: Adversarial review of party-buzzer motion, visuals, sound, state ma
 
 # Adversarial QA
 
-Rick has repeatedly been told an animation or sound was good when it had
-glaring problems: whooshes that sounded like TV static, a thud like a wooden
-ruler, sounds on events that make no sound in reality, shadows that bent wrong.
-Those calls were made by the same agent that built the thing, from reading its
-own code. The builder sees what they meant. A critic who did not build it, and
-who has to argue from evidence, sees what is there.
-
-So this skill does three things the builder cannot do alone: it turns motion
-and sound into evidence a model can inspect, it hands that evidence to fresh
-critics whose only job is to find faults, and it makes you verify their
-findings instead of defending your work.
+Builders judge code from what they meant to build; this skill captures objective
+evidence, sends fresh critics against it, and verifies findings before calling
+work done.
 
 ## When it runs
 
 - **As a gate**: after you change motion, visuals or sound in this repo, run
   it before you say the work is done. Report its surviving findings in the
   same handover.
-- **On request**: when Rick asks to QA, critique or pressure-test something.
+- **On request**: when asked to QA, critique or pressure-test something.
 
 Scale it to the change. A one-number tweak of a tuned value needs one critic
 and one round; a new move or a new cue family needs every module it touches.
@@ -45,8 +37,8 @@ pot"). Pick modules by what the change touches:
 | Host/player control flows, overlays, PIN/auth, or recovery journeys | intent-flow |
 
 Each module's brief is in `references/<module>.md`. Read `references/rulings.md`
-yourself before anything else: it lists decisions Rick has already made, which
-no critic may overturn.
+yourself before anything else: it lists settled design rulings that no critic
+may overturn.
 
 ## 2. Evidence
 
@@ -85,12 +77,12 @@ npm run qa:playtest -- --game quiz --pack landslide.txt --hosting --steps "click
   and `moment`), and the real-board capture (`npm run build && npm run qa:listen`),
   saving stdout reports into `.qa/` for critics alongside `.qa/listen/*.wav`.
   Only render fresh A/B MP4s (`node tools/audio/runner.ts --film` + `mux`) if
-  QA fixes alter a Rick-approved sound.
+  QA fixes alter an approved sound.
 - Whoever builds a sound fix gets `references/rulings.md`, as the critics do.
-  A ruling Rick made by ear outranks any automated metric or critic fix:
-  nobody in the loop can hear.
-- Rebuild `dist/` after changes (`npm run build`). Rick has been served a stale
-  build before.
+  A settled ear ruling outranks any automated metric or critic fix: nobody in
+  the loop can hear.
+- Rebuild `dist/` after changes (`npm run build`) before capturing evidence or
+  handing off.
 
 Note what the evidence cannot show: real speakers, the room's acoustics, touch
 feel, a 65-inch TV at three metres, multiple devices. Critics must say so instead of guessing.
@@ -99,7 +91,7 @@ feel, a 65-inch TV at three metres, multiple devices. Critics must say so instea
 
 Spawn one critic per selected module **in the same turn**, so they run in
 parallel and cannot anchor on each other. Use general-purpose subagents with
-a fresh context (in Claude Code, the Agent tool with `general-purpose`). Each gets:
+a fresh context. Each gets:
 
 - the module brief path (`.agents/skills/adversarial-qa/references/<module>.md`)
   and `references/rulings.md`;
@@ -153,12 +145,11 @@ You are the judge now, not the defence. For each finding:
 - **Confirmed**: the evidence shows it. Reproduce it yourself (look at the
   frame, rerun the number, read the line).
 - **Plausible**: consistent with the evidence but not proven by it. Keep it,
-  and say what would prove it (often: "Rick should look at X on the phone").
+  and say what would prove it (for example: "check X on a physical phone").
 - **Rejected**: contradicts a ruling, misreads the evidence, or is a matter of
   taste the design guide does not settle. Write down why in one line.
 
-The failure this skill exists to prevent is the builder waving findings away.
-Rejecting a finding needs a reason that points at evidence or a ruling, not
+Reject a finding only with a reason that points at evidence or a ruling, never
 "it's intended" from memory.
 
 ## 5. Fix, then attack again
@@ -176,7 +167,7 @@ A sound critic also reports missing or overly permissive checks in
 to prove it catches the regression.
 
 Stop when a round returns nothing above nit, after three rounds, or when what
-remains is taste that only Rick can decide. Out-of-scope problems the critics
+remains is taste that only the user can decide. Out-of-scope problems the critics
 found go in the report, unfixed.
 
 ## 6. The blind read, last
@@ -202,7 +193,7 @@ the intent nor that there is a goal. Run it after the final round of fixes.
    first landing differs from yours is a confirmed finding: the picture is
    wrong, not the reader. Fix it and add it to the fixed list. A finding that
    contradicts `references/rulings.md` is rejected, as in step 4 of this
-   skill. Any other finding you dispute goes to Rick with the frame; do not
+   skill. Any other finding you dispute goes to the user with the frame; do not
    overrule the reader alone.
 5. After fixes, use a new reader on re-shot frames. A reader that saw the
    earlier frames is no longer blind.
@@ -213,18 +204,18 @@ read by the builder is not a substitute.
 
 ## 7. Report
 
-In the handover to Rick, briefly:
+In the handover, briefly:
 
 - rounds run and modules covered;
 - fixed: each confirmed finding, one line, with the evidence it came from;
-- still open: plausible findings and taste calls, as questions for Rick;
-- rejected: one line each, so he can overrule;
+- still open: plausible findings and taste calls, as questions for the user;
+- rejected: one line each, so the user can overrule;
 - the blind read: the report paths, and each frame where the reader's subject
   or first landing differed from the intent, with what was done;
 - for sound: asset/story/live-listen check results, and any A/B clip paths for
-  him to audition;
-- what the evidence could not cover, and what he should check by eye or ear
-  (once; do not repeat a list he has already seen).
+  auditioning;
+- what the evidence could not cover, and what to check by eye or ear on real
+  hardware (once; do not repeat a list already given).
 
-When Rick then overrules something or makes a new call, add it to
-`references/rulings.md` so the next critics respect it.
+When the user overrules a finding or makes a new design call, add it to
+`references/rulings.md` so later critics respect it.

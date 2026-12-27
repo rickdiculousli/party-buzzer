@@ -60,7 +60,7 @@ everything sit at one level?
 
 ## Report
 
-Per frame: the seven answers, short, then a verdict: **reads** (the eye lands
+Per frame: the eight answers, short, then a verdict: **reads** (the eye lands
 on a clear subject and travels well), **reads with a flaw**, or **misreads**
 (the eye lands elsewhere, or there is no subject).
 

@@ -4,7 +4,7 @@ Load when choosing, cutting or shaping a recording or an instrument.
 
 ## Where to look
 
-`~/audio-library` on k16:
+`~/audio-library`:
 
 | Folder | Use |
 |---|---|
@@ -13,21 +13,22 @@ Load when choosing, cutting or shaping a recording or an instrument.
 | `band/` | bass, electric piano, drums, guitar, sax; read each folder's licence |
 | `sonniss/` | trials only: never commit it to this public repo, even edited; renders go in the git-ignored `local/` with a free version committed beside them |
 
-Freesound blocks automated search and download, so give Rick a link or a search
-phrase and let him fetch the file. Write the pack, author and licence in
+Freesound blocks automated search and download, so give the user a link or
+search phrase to fetch the file. Write the pack, author and licence in
 `client/public/sounds/CREDITS.md` when a sound is first tried; a CC BY source
 cannot ship without its row.
 
 ## Critical
 
-- **Pick by material, then by take**: say what it is made of in his words ("felt
-  on rubber, no wood"), list the takes in the file, and offer the closest. One
-  good take repeated with small changes beats several mismatched ones.
+- **Pick by material, then by take**: describe what it is made of in plain
+  material terms ("felt on rubber, no wood"), list the takes in the file, and
+  offer the closest. One good take repeated with small changes beats several
+  mismatched ones.
 - **Stop layering after two misses**: if two layered attempts miss the target
   sound, find a single recording instead.
 - **Preserve the source sound**: undo shaping if it no longer sounds like the
-  untouched recording (have Rick compare both if unsure). If levelling a quiet
-  recording up to a tier caused it, give the cue its own level
+  untouched recording (offer both for A/B comparison if unsure). If levelling a
+  quiet recording up to a tier caused it, give the cue its own level
   (`level: { ownPhon: <n> }` in its `CueSpec` under `client/audio/kits/`) and
   fit other sounds around it.
 

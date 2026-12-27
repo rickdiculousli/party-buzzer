@@ -94,7 +94,7 @@ Before judging a cue, write down what the real sound is made of. Then check the
 | Sync | Does it fire on the frame of the contact or visual milestone it belongs to? |
 | Fatigue | How often does it fire in a game? A cue that fires every turn must be quieter and plainer than one that fires once a match. |
 
-## Known failure shapes (all happened)
+## Failure shapes to check
 
 - **Grating static**: white noise with a bright band (2 kHz+) and a held level
   on a cue that should be soft.

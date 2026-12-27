@@ -5,7 +5,7 @@ texture and detail**.
 
 ## What a complaint usually means
 
-| Rick says | Industry term | Look at |
+| Feedback | Industry term | Look at |
 |---|---|---|
 | "loud", but the meter is fine | perceived loudness vs. level (wideband or held sounds read louder than their LUFS) | `peak` in phon, time near the peak |
 | "grating", "harsh" | sharpness (acum), 2-5 kHz build-up, roughness (fast flutter in noise or a beating pair) | `sharp`; spectral harshness in `tools/audio/dsp.ts`; long held noise |

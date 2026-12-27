@@ -6,37 +6,38 @@ description: "Directs how a party-buzzer game or moment should sound, from picki
 # Sound Direction
 
 Cues that pass individually can still crowd the mix or fail to read together, so
-direct the whole moment and send Rick a clip before wiring anything into the
-game.
+direct the whole moment and render an A/B clip for auditioning before wiring
+anything into the game.
 
 ## When it runs
 
 - Before making sounds for a new game, or adding a sound to a busy moment.
-- When Rick says a sound is loud, grating, jarring, cheap, flat, or a mess.
+- When feedback reports a sound is loud, grating, jarring, cheap, flat, or messy.
 
-It is not a release gate. Once Rick approves the sound and it is in the game,
+It is not a release gate. Once the sound is approved and wired into the game,
 hand off to `adversarial-qa`.
 
 ## Own the whole pass
 
-Fix level faults, silent screens, and missing endings before sending clips to
-Rick.
+Fix level faults, silent screens, and missing endings before sending clips for
+auditioning.
 
 - **List before you build**: every screen from the question to the scores and
   the final result, and every outcome of each (some right, nobody right,
   everyone early, time out, paused, reloaded). Mark each one done, silent on
   purpose, or to do, and work through the list without being asked.
-- **One complaint, the whole moment**: fix the moment around the sound he named.
-  Once he approves it, fix the same fault in every other game. If a number would
-  have caught it, add the check to `tools/audio/story.ts` or `tools/audio/asset.test.ts`.
-- **What he hands you is final**: play a recording he supplies at its own
-  loudness (`{ ownPhon }` in `CueSpec`), use the exact take he names, and copy
-  his settings unrounded.
-- **Add one part for energy**: when he asks for soul or energy, add one
+- **One complaint, the whole moment**: fix the moment around the flagged sound.
+  Once approved, apply the same fix across every other game. If a metric would
+  have caught it, add the check to `tools/audio/story.ts` or
+  `tools/audio/asset.test.ts`.
+- **Supplied recordings are final**: play a user-supplied recording at its own
+  loudness (`{ ownPhon }` in `CueSpec`), use the exact take named, and copy
+  chosen settings unrounded.
+- **Add one part for energy**: when asked for more soul or energy, add one
   instrument or phrase to what works instead of stacking layers.
-- **Keep Rick-approved sounds**: do not change an approved sound; report any
-  check warnings to him.
-- **Controls go in the chat**: when he wants to try values, give him knobs
+- **Keep approved sounds**: do not alter an already-approved sound; report any
+  check warnings instead.
+- **Controls go in the chat**: when the user wants to try values, provide knobs
   inline with `html_render`.
 
 ## What the room and the engine give you
@@ -81,8 +82,8 @@ Write these four lines for the moment, or confirm the ones it has:
 
 If no target sound exists yet, write 2-3 distinct options, proceed with the one
 that best fits the game's look, and keep the others as candidate clips for step
-5. Do not pause for approval on text descriptions; Rick picks by listening to
-clips.
+5. Do not pause for approval on text descriptions; let the user pick by
+listening to clips.
 
 ## 2. Load the references that match
 
@@ -97,14 +98,14 @@ clips.
 
 Also check the Sound section of
 `.agents/skills/adversarial-qa/references/rulings.md` so no move contradicts a
-decision Rick has already made.
+settled design ruling.
 
 ## 3. Map the moment
 
 Use the busiest state the game can produce (max players, mixed right and wrong
 outcomes, clock expiring), and again for the round nobody won. In a buzz format,
 use right, wrong then right, all wrong, time out, pause/override, and ended by
-the host. If Rick flagged a specific version, locate what he actually heard (it
+the host. If a specific version was flagged, locate what was actually heard (it
 may be a rendered clip rather than the current code). List two aligned timelines
 with start times: on-screen events from the scene code (hits, landings, arrivals,
 including events with no sound yet) and the cues that fire. Then measure the sum:
@@ -119,7 +120,7 @@ node tools/audio/runner.ts --list                    # registered listen runs, f
 
 - A question format's endings and named moments live in `tools/audio/stories.ts`,
   driven directly from `planMoment()`. Add one for each ending the format has. A
-  check has no exceptions: when Rick approves something it fails, extend the
+  check has no exceptions: when an approved choice fails a check, extend the
   model with the kind of telling it is (`holds`, `counts`, `open`, `ownPhon`)
   and give that kind its own rule.
 - Include the preceding and following cues in the moment, then check `--rows`
@@ -143,7 +144,7 @@ world fit, or grainy noise texture.
 Draft the new timeline first: one lead per beat, what sits under it, what stays
 silent, and how the mix scales with player count. When a beat needs a picture
 change as well (a later stamp, an image kept on screen), put it in the plan and
-name it to Rick. Then, unless the change is one small sound, spawn one fresh,
+call it out clearly. Then, unless the change is one small sound, spawn one fresh,
 read-only subagent with this brief. Pass the target sound, but withhold your
 draft timeline so the review stays independent:
 
@@ -190,11 +191,11 @@ Where its moves and your plan disagree, take the version with fewer sounds.
    any `<cue>.flac` present in `.qa/foley/kits/`, or pass `--swap <cue>=<candidate>`
    for 2-3 alternate concepts), check the mix with
    `npm run audio:story -- moment .qa/foley/samples/<score>.json --rows`, fix
-   any issues it flags, and send Rick the `*-now.mp4` / `*-new.mp4` clip as soon
-   as it renders, ahead of any critic, so he can judge cues against the visuals.
+   any issues it flags, and share the `*-now.mp4` / `*-new.mp4` clip as soon
+   as it renders, ahead of any critic, so cues can be judged against visuals.
    Offer at most three versions that differ in sound concept rather than volume
    alone.
-4. Wire it into the game only after he picks:
+4. Wire it into the game only after selection:
    - Place the peak-normalized `.flac` files under `client/public/sounds/<kit>/`
      and add or update their `CREDITS.md` rows (even when replacing an existing
      filename).
@@ -202,6 +203,6 @@ Where its moves and your plan disagree, take the version with fewer sounds.
      `client/audio/kits/` and run `npm run audio:ingest` to solve `gainDb` and
      update `catalog.generated.json`.
    - Update `shared/choreography.ts` if timing changed, update `docs/design.md`
-     if the cue's description changed, record any ruling Rick made in
+     if the cue's description changed, record any new design ruling in
      `.agents/skills/adversarial-qa/references/rulings.md`, and run
      `npm test`, `npm run build`, and `npm run qa:listen`.
