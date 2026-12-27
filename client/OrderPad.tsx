@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { decodeOrder, emptyStamps, encodeOrder, ORDER_COUNT, tapOrder, type OrderStamps } from '../shared/order.ts'
 import type { Round } from '../shared/protocol.ts'
 import { haptic } from './haptics.ts'
-import { play } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 import { useSecondsLeft } from './useSocket.ts'
 
 export function OrderPad({ round, playerId, now, paused, closed, still, onDraft, onLock }: {
@@ -16,6 +16,7 @@ export function OrderPad({ round, playerId, now, paused, closed, still, onDraft,
   onDraft: (value: number | null) => void
   onLock: (value: number) => void
 }) {
+  const audio = useAudio()
   const items = round.ordering?.items ?? []
   const mine = round.answers?.[playerId]
   const locked = mine !== undefined
@@ -35,7 +36,7 @@ export function OrderPad({ round, playerId, now, paused, closed, still, onDraft,
     if (still || frozen || (round.closesAt !== undefined && now() >= round.closesAt)) {
       if (!still) {
         haptic('refuse')
-        play('phone-refuse')
+        audio.play('phone-refuse')
       }
       return
     }
@@ -44,7 +45,7 @@ export function OrderPad({ round, playerId, now, paused, closed, still, onDraft,
     setStamps(next)
     const code = encodeOrder(next)
     haptic('pick')
-    play('phone-press', { rateScale: had ? 0.78 : 0.94 + next[index]! * 0.05 })
+    audio.play('phone-press', { rateScale: had ? 0.78 : 0.94 + next[index]! * 0.05 })
     onDraft(code > 0 ? code : null)
   }
 
@@ -52,12 +53,12 @@ export function OrderPad({ round, playerId, now, paused, closed, still, onDraft,
     if (still || frozen || !complete || (round.closesAt !== undefined && now() >= round.closesAt)) {
       if (!still) {
         haptic('refuse')
-        play('phone-refuse')
+        audio.play('phone-refuse')
       }
       return
     }
     haptic('pick')
-    play('phone-press')
+    audio.play('phone-press')
     onLock(encodeOrder(stamps))
   }
 

@@ -6,7 +6,7 @@ import type { Mood } from '../shared/wall.ts'
 import type { Link } from './link.ts'
 import { face, refusable } from './dome.ts'
 import { haptic } from './haptics.ts'
-import { play } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 
 export type Look = Mood | 'primary'
 type Press = JSX.TargetedPointerEvent<HTMLElement>
@@ -64,6 +64,7 @@ export function Buzzer({
   onMove?: (e: Press) => void
   onRelease?: (e: Press) => void
 }) {
+  const audio = useAudio()
   const ripple = useRef<HTMLSpanElement>(null)
   const refused = useRef(-Infinity)
   const finger = useRef<number | null>(null)
@@ -109,7 +110,7 @@ export function Buzzer({
     void node.offsetWidth
     node.setAttribute('data-refuse', '')
     haptic('refuse')
-    if (!quiet) play('phone-refuse')
+    if (!quiet) audio.play('phone-refuse')
   }
 
   const down = (e: Press) => {

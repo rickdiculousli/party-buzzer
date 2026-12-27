@@ -23,9 +23,9 @@ test('checkSharedPurity rejects server/client/node imports, browser globals, and
 test('checkClientBoundaries rejects server imports, extra AudioContexts, mode branches, CDNs, and exclamation marks', () => {
   assert.equal(checkClientBoundaries('client/Host.tsx', "import { Hub } from '../server/hub.ts'\nexport const x = Hub\n").length, 1)
   assert.equal(checkClientBoundaries('client/Board.tsx', 'export const a = new AudioContext()\n').length, 1)
-  assert.equal(checkClientBoundaries('client/sound.ts', 'export const a = new AudioContext()\n').length, 0)
-  assert.equal(checkClientBoundaries('client/sound.ts', 'export const v = getComputedStyle(document.documentElement)\n').length, 1)
-  assert.equal(checkClientBoundaries('client/sound.ts', 'export const v = (s?: Element) => getComputedStyle(s ?? document.documentElement)\n').length, 0)
+  assert.equal(checkClientBoundaries('client/audio/engine.ts', 'export const a = new AudioContext()\n').length, 0)
+  assert.equal(checkClientBoundaries('client/css-tune.ts', 'export const v = getComputedStyle(document.documentElement)\n').length, 1)
+  assert.equal(checkClientBoundaries('client/css-tune.ts', 'export const v = (s?: Element) => getComputedStyle(s ?? document.documentElement)\n').length, 0)
   assert.equal(checkClientBoundaries('client/Host.tsx', "export const f = (id: string) => id === 'quizbowl'\n").length, 1)
   assert.equal(checkClientBoundaries('client/Board.tsx', 'export const C = () => <p>Correct!</p>\n').length, 1)
   assert.equal(checkClientBoundaries('client/Board.tsx', 'export const C = () => <p>Correct</p>\n').length, 0)

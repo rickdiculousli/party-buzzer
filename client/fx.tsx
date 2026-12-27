@@ -1,7 +1,7 @@
 import { Fragment, type RefObject } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { BURST_COUNT, climbStack, countAt, flashTimes, flipDeltas, glitchCut, particles, rankMoves, words, type Aim, type BurstKind, type Particle } from './fx.ts'
-import { parseTune } from './sound.ts'
+import { parseTune } from './css-tune.ts'
 
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 

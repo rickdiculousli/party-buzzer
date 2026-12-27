@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { useSecondsLeft } from './useSocket.ts'
-import { nextTick, tickCue, tickGain } from './board-cues.ts'
-import { play } from './sound.ts'
-
-const AHEAD_MS = 150
+import { startCountdownTicks } from './audio/bed.ts'
+import { useAudio } from './audio/context.tsx'
 
 export function Countdown({ until, now, tense = false, frozen = false, sound = false, early = false, onZero }: {
   until: number
@@ -14,6 +12,7 @@ export function Countdown({ until, now, tense = false, frozen = false, sound = f
   early?: boolean
   onZero?: () => void
 }) {
+  const audio = useAudio()
   const polled = useSecondsLeft(until, now, frozen)
   const [struck, setStruck] = useState({ until, second: Infinity })
   const left = struck.until === until ? Math.min(polled, struck.second) : polled
@@ -31,26 +30,16 @@ export function Countdown({ until, now, tense = false, frozen = false, sound = f
 
   useEffect(() => {
     if (frozen || (!sound && !zero.current)) return
-    let timer: ReturnType<typeof setTimeout>
-    let last = Infinity
-    const arm = () => {
-      const second = Math.min(nextTick(until - now()), last - 1)
-      if (second < 0) return
-      timer = setTimeout(() => {
-        const offsetMs = Math.max(0, until - second * 1000 - now())
-        const cue = tickCue(second)
-        if (sound && cue && !quiet.current) play(cue, { offsetMs, gain: tickGain(second) })
-        last = second
-        timer = setTimeout(() => {
-          setStruck({ until, second })
-          if (second === 0) zero.current?.()
-          arm()
-        }, offsetMs)
-      }, Math.max(0, until - second * 1000 - now() - AHEAD_MS))
-    }
-    arm()
-    return () => clearTimeout(timer)
-  }, [until, sound, frozen])
+    return startCountdownTicks({
+      until,
+      now,
+      audio,
+      sound,
+      early: () => quiet.current,
+      onStruck: (second) => setStruck({ until, second }),
+      onZero: () => zero.current?.(),
+    })
+  }, [until, sound, frozen, audio])
 
   if (!tense) {
     return (

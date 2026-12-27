@@ -1,61 +1,72 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import type { ScheduledCue } from './board-cues.ts'
-import { play, tune } from './sound.ts'
-import { isPenalty } from '../shared/protocol.ts'
-import type { State } from '../shared/protocol.ts'
+import { isPenalty, type State } from '../shared/protocol.ts'
 import type { Revealing } from '../shared/wall.ts'
 import { revealTimes } from '../shared/choreography.ts'
 import { holdStep } from '../shared/reveal-hold.ts'
+import { spokenSettleMs } from '../shared/tunables.ts'
+import { readTunables, tune } from './css-tune.ts'
 import { reduced } from './fx.tsx'
 
-export type Reveal = {
+export type BuzzStage = {
   settled: boolean
   retired: boolean
-  onSettled: () => void
 }
 
-export function useReveal(round?: State['round'], active = true): Reveal {
+export function useBuzzStage(
+  round: State['round'] | undefined,
+  now: () => number,
+  active = true,
+  paused = false,
+): BuzzStage {
   const spoken = round?.spoken
-  const spokenKey = spoken ? `${round.questionId}:${spoken.name}:${spoken.hit}:${spoken.transcript}` : ''
-  const [settledKey, setSettledKey] = useState('')
-  const settled = !spokenKey || settledKey === spokenKey
-  useEffect(() => {
-    if (!spokenKey) setSettledKey('')
-  }, [spokenKey])
-
   const award = round?.award
-  const awardKey = award ? `${award.name}:${award.points}:${isPenalty(award) ? 'p' : 'a'}` : ''
-  const thudded = useRef('')
-  useEffect(() => {
-    if (!active) return
-    if (!settled) return
-    if (!awardKey) {
-      thudded.current = ''
-      return
-    }
-    if (awardKey === thudded.current) return
-    thudded.current = awardKey
-    play(isPenalty(award) ? 'penalty' : 'award')
-  }, [awardKey, settled, active])
+  const originMs = spoken
+    ? (isPenalty(award) ? round?.penaltyAt : round?.settledAt)
+    : (isPenalty(award) ? round?.penaltyAt : undefined)
+  const spokenKey = spoken ? `${round?.questionId}:${spoken.name}:${spoken.hit}:${spoken.transcript}` : ''
+  const awardKey = award ? `${round?.questionId}:${round?.attemptId}:${award.name}:${award.points}:${isPenalty(award) ? 'p' : 'a'}` : ''
 
-  const [retiredKey, setRetiredKey] = useState('')
-  useEffect(() => {
-    if (!active) return
-    if (!settled) return
-    if (!isPenalty(award)) {
-      setRetiredKey('')
-      return
+  const [, tick] = useState(0)
+  const localOrigin = useRef<{ key: string; at: number; elapsed: number }>({ key: '', at: 0, elapsed: 0 })
+  const stageKey = spokenKey || awardKey
+  const nowMs = now()
+  if (originMs === undefined) {
+    if (localOrigin.current.key !== stageKey) {
+      localOrigin.current = { key: stageKey, at: nowMs, elapsed: 0 }
+    } else if (!paused) {
+      localOrigin.current.elapsed += Math.max(0, nowMs - localOrigin.current.at)
+      localOrigin.current.at = nowMs
+    } else {
+      localOrigin.current.at = nowMs
     }
-    const dwell = tune('--penalty-dwell')
-    const t = setTimeout(() => setRetiredKey(awardKey), dwell)
-    return () => clearTimeout(t)
-  }, [awardKey, settled, active])
-
-  return {
-    settled,
-    retired: !!awardKey && retiredKey === awardKey,
-    onSettled: () => setSettledKey(spokenKey),
+  } else {
+    localOrigin.current = { key: '', at: 0, elapsed: 0 }
   }
+
+  const tunables = readTunables()
+  const spokenMs = spoken ? spokenSettleMs(spoken.transcript, tunables) : 0
+  const dwellMs = isPenalty(award) ? tune('--penalty-dwell') : 0
+  const elapsed = originMs !== undefined ? Math.max(0, nowMs - originMs) : localOrigin.current.elapsed
+
+  const settled = !active || !spoken || elapsed >= spokenMs
+  const retired = active && isPenalty(award) && settled && elapsed >= spokenMs + dwellMs
+
+  const nextAt = !active || paused
+    ? Infinity
+    : !settled
+      ? spokenMs
+      : isPenalty(award) && !retired
+        ? spokenMs + dwellMs
+        : Infinity
+
+  useEffect(() => {
+    if (nextAt === Infinity) return
+    const wait = Math.max(0, nextAt - elapsed)
+    const t = setTimeout(() => tick((n) => n + 1), wait)
+    return () => clearTimeout(t)
+  }, [stageKey, originMs, nextAt, paused, active])
+
+  return { settled, retired }
 }
 
 export function useRevealHold(round: State['round'] | undefined, now: () => number, active: boolean, frozen = false): Revealing | undefined {
@@ -112,28 +123,4 @@ export function useReboundHold(state: State | null | undefined, shown: boolean, 
     return () => clearTimeout(t)
   }, [key])
   return !!key && upKey !== key
-}
-
-export function useRevealCues(key: string, sounding: boolean, plan: () => { lag?: number; cues: ScheduledCue[] }): void {
-  const heard = useRef('')
-  const ranMs = useRef(0)
-  const cut = useRef(false)
-  useEffect(() => {
-    if (!key) {
-      heard.current = ''
-      cut.current = false
-    }
-    if (!key || !sounding) return
-    const { lag: since, cues } = plan()
-    if (heard.current !== key) ranMs.current = 0
-    heard.current = key
-    const lag = since ?? ranMs.current, began = performance.now(), graceMs = cut.current ? 0 : 80
-    const stops = cues
-      .map(({ cue, offsetMs = 0, rateScale, gain }) => play(cue, { offsetMs: Math.max(0, offsetMs - lag), intoMs: lag - offsetMs > graceMs ? lag - offsetMs : 0, rateScale, gain }))
-    return () => {
-      ranMs.current += performance.now() - began
-      cut.current = true
-      for (const stop of stops) stop()
-    }
-  }, [key, sounding])
 }

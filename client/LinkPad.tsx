@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks'
 import { LINK, linkPay } from '../shared/link.ts'
 import type { LinkState } from '../shared/link.ts'
 import { haptic } from './haptics.ts'
-import { play } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 import { useSecondsLeft } from './useSocket.ts'
 
 export function LinkLocked({ text, pay }: { text: string; pay: number }) {
@@ -26,6 +26,7 @@ export function LinkPad({ link, value, closesAt, now, paused, preview, onDraft, 
   onDraft: (text: string | null) => void
   onLock: (text: string) => void
 }) {
+  const audio = useAudio()
   const [text, setText] = useState('')
   const left = useSecondsLeft(closesAt ?? 0, now, !!preview || paused)
   const shown = Math.max(LINK.start, link.cards.length)
@@ -37,11 +38,11 @@ export function LinkPad({ link, value, closesAt, now, paused, preview, onDraft, 
   const submit = () => {
     if (!ready) {
       haptic('refuse')
-      play('phone-refuse')
+      audio.play('phone-refuse')
       return
     }
     haptic('pick')
-    play('phone-press')
+    audio.play('phone-press')
     onLock(trimmed)
   }
 

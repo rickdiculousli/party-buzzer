@@ -5,15 +5,13 @@ import { HANDOVER, type ScoresCall, type ScoresRow, type ScoresStep, type Scores
 import { few } from '../shared/recap.ts'
 import { ordinal, rankClass } from './ui.ts'
 import { Burst, CountUp, reduced, useFlip } from './fx.tsx'
-import { play } from './sound.ts'
-import { scoresCues } from './board-cues.ts'
 import { BEAT, countInto, countOrder, countSlot, leaveDelay, moveMark, reached, rowLight, signed, slideMs } from './scores-beat.ts'
 
-export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, still = false }: {
+export function ScoresBeat({ scores, step, colorOf, left, since = 0, still = false }: {
   scores: ScoresWall
   step: ScoresStep
   colorOf: (row: ScoresRow) => string
-  sound: boolean
+  sound?: boolean
   left?: number
   since?: number
   still?: boolean
@@ -33,11 +31,6 @@ export function ScoresBeat({ scores, step, colorOf, sound, left, since = 0, stil
   const heard = useRef(!called).current
   const swung = useAfter(still || !heard ? 0 : BEAT.swing, called)
   const gainers = countOrder(scores.rows)
-  useEffect(() => {
-    if (!sound) return
-    const stops = scoresCues(scores, reduced() ? 0 : BEAT.swing).filter((c) => c.offsetMs! - since > -40).map((c) => play(c.cue, { ...c, offsetMs: Math.max(0, c.offsetMs! - since) }))
-    return () => { for (const stop of stops) stop() }
-  }, [sound])
   const leaving = useRef<number | undefined>(undefined)
   if (!called) leaving.current = undefined
   else if (leaving.current === undefined) leaving.current = left

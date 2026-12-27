@@ -6,13 +6,15 @@ import { matchFrame } from './minigame-info.ts'
 import { MISS_HOLD_MS, TEAM_LABEL, VOTE_HOLD_MS, callLine, heldMiss, heldPad, heldVote, inkCues, liveRow, queueVote, type InkCueFrame } from './ink.ts'
 import { DiscardSlip, InkBallot, InkDefs, InkLobby, InkMonitor, InkPad, InkWin, useInkPad, type SetLight } from './InkParts.tsx'
 import { useShake } from './Stage.tsx'
-import { play } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 import { playerName, setlistPosition } from './ui.ts'
 
 const other = (team: InkTeamName): InkTeamName => team === 'sun' ? 'moon' : 'sun'
 const lights = (on: InkTeamName, light: SetLight = 'on') => ({ [on]: light, [other(on)]: 'dim' }) as Record<InkTeamName, SetLight>
 
-export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProps) {
+export function InkBoard({ state, frame, now, touches, join, audio: audioProp }: MinigameBoardProps) {
+  const ctxAudio = useAudio()
+  const audio = audioProp ?? ctxAudio
   const session = state.minigame!
   const ink = matchFrame(frame, 'ink', 'board', session.matchId)
   const latest = useInkPad(ink)
@@ -39,9 +41,9 @@ export function InkBoard({ state, frame, now, touches, join }: MinigameBoardProp
     : null
   useEffect(() => {
     if (!cueFrame) return
-    for (const { cue, ...opts } of inkCues(prevCue.current, cueFrame, 'board')) play(cue, opts)
+    for (const { cue, ...opts } of inkCues(prevCue.current, cueFrame, 'board')) audio.play(cue, opts)
     prevCue.current = cueFrame
-  }, [ink, latest])
+  }, [ink, latest, audio])
   const shakeKey = !ink ? '' : held ? `miss:${held.at}` : ink.step.at === 'clue' && ink.step.stopped ? `stop:${ink.turn}:${ink.row}` : ''
   useShake(boardRef, shakeKey, !!ink)
 

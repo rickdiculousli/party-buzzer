@@ -4,6 +4,7 @@ import type { Rig } from './Stage.tsx'
 import type { CastMember, Light, TitleCard } from '../shared/wall.ts'
 import type { TimedTouch } from './ink.ts'
 import type { Link } from './link.ts'
+import type { AudioPort } from './audio/engine.ts'
 import { MINIGAME_INFO, type MinigameInfo } from './minigame-info.ts'
 import { BowBoard } from './BowBoard.tsx'
 import { BowPlayer } from './BowPlayer.tsx'
@@ -33,6 +34,7 @@ export type MinigamePlayerProps = {
   touches: TimedTouch[]
   pressed?: boolean
   onBinaryFrame?: (fn: (buf: ArrayBuffer) => void) => () => void
+  audio?: AudioPort
 }
 
 export type MinigameBoardProps = {
@@ -43,6 +45,7 @@ export type MinigameBoardProps = {
   touches: TimedTouch[]
   join: boolean
   audible?: boolean
+  audio?: AudioPort
 }
 
 export type MatchLight = Rig & { until?: number }

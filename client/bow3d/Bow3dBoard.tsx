@@ -8,11 +8,15 @@ import { scoreless } from '../match-words.ts'
 import { matchFrame } from '../minigame-info.ts'
 import { colorForPlayer, playerName } from '../ui.ts'
 import { reduced } from '../fx.tsx'
-import { play } from '../sound.ts'
+import { useAudio } from '../audio/context.tsx'
 import { bow3dLeaders } from './control.ts'
 import type { Bow3dScene } from './scene.ts'
 
-export function Bow3dBoard({ state, frame, onBinaryFrame, now, join }: MinigameBoardProps) {
+export function Bow3dBoard({ state, frame, onBinaryFrame, now, join, audio: audioProp }: MinigameBoardProps) {
+  const ctxAudio = useAudio()
+  const audio = audioProp ?? ctxAudio
+  const audioRef = useRef(audio)
+  audioRef.current = audio
   const session = state.minigame!
   const participants = session.participants
   const ended = session.phase === 'results'
@@ -67,7 +71,7 @@ export function Bow3dBoard({ state, frame, onBinaryFrame, now, join }: MinigameB
           const nowMs = performance.now()
           if (update.bullseye && nowMs - heardAward.current >= 500) {
             heardAward.current = nowMs
-            play('award')
+            audioRef.current.play('award')
           }
         },
       })

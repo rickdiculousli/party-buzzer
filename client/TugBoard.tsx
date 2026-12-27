@@ -5,7 +5,7 @@ import { JoinCode } from './JoinCode.tsx'
 import { MatchClock, MatchCount, lastSecond, useOnChange } from './MatchClock.tsx'
 import { matchFrame } from './minigame-info.ts'
 import { tugVerdict } from './match-words.ts'
-import { play } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 import { reduced } from './fx.tsx'
 import {
   CENTRE, CORD, FIELD_H, FIELD_W, MARK_DISTANCE, NO_CROSSING, POST_FOOT, POST_TOP, PULSE_MS, RIBBON, ROPE_Y,
@@ -136,19 +136,21 @@ function Plates({ side, s, state, marks, t, lit, knotX, pulls }: {
   )
 }
 
-export function TugBoard({ state, frame, now, join }: MinigameBoardProps) {
+export function TugBoard({ state, frame, now, join, audio: audioProp }: MinigameBoardProps) {
+  const ctxAudio = useAudio()
+  const audio = audioProp ?? ctxAudio
   const session = state.minigame!
   const live = matchFrame(frame, 'tug', 'board', session.matchId)
   const seen = useRef<BoardFrame | null>(null)
   if (live) seen.current = live
   const board = live ?? (seen.current?.matchId === session.matchId ? seen.current : null)
-  const { rope, lean: hang, tense, arrived, t, decidedAt, marks } = useDrawn(board, () => play('stamp', { rateScale: 1.335 }))
+  const { rope, lean: hang, tense, arrived, t, decidedAt, marks } = useDrawn(board, () => audio.play('stamp', { rateScale: 1.335 }))
   const winner = arrived ? board?.winner : undefined
 
   useOnChange(session.phase, (phase) => {
-    if (phase === 'results' && session.results?.some((r) => r.points > 0)) play('award', { offsetMs: AWARD_AFTER_WIN_MS })
+    if (phase === 'results' && session.results?.some((r) => r.points > 0)) audio.play('award', { offsetMs: AWARD_AFTER_WIN_MS })
   })
-  useOnChange(winner, (w) => { if (w === 0 || w === 1) play('podium') }, board?.winner)
+  useOnChange(winner, (w) => { if (w === 0 || w === 1) audio.play('podium') }, board?.winner)
 
   if (session.phase === 'results' && !board) {
     const results = session.results ?? []

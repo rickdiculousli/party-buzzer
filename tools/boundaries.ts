@@ -233,14 +233,14 @@ export function checkClientBoundaries(file: string, src: string): Violation[] {
   }
 
   const visit = (node: ts.Node) => {
-    if (!isDevHarness && file !== 'client/sound.ts' && ts.isNewExpression(node)) {
+    if (!isDevHarness && file !== 'client/audio/engine.ts' && ts.isNewExpression(node)) {
       const expr = node.expression.getText(sf)
       if (expr === 'AudioContext' || expr === 'webkitAudioContext') {
-        violations.push({ rule: 'single-audio-context', file, detail: `line ${lineOf(sf, node.getStart(sf))}: construct AudioContext only in client/sound.ts unlock()` })
+        violations.push({ rule: 'single-audio-context', file, detail: `line ${lineOf(sf, node.getStart(sf))}: construct AudioContext only in client/audio/engine.ts unlock()` })
       }
     }
 
-    if (file === 'client/sound.ts' && ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'getComputedStyle') {
+    if (file === 'client/css-tune.ts' && ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'getComputedStyle') {
       const arg = node.arguments[0]?.getText(sf)
       if (arg === 'document.documentElement') {
         violations.push({ rule: 'scoped-audio-tunables', file, detail: `line ${lineOf(sf, node.getStart(sf))}: getComputedStyle must read scene scope, not bare document.documentElement` })

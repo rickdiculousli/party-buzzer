@@ -228,13 +228,16 @@ export function noiseTable(): Float32Array<ArrayBuffer> {
   return table
 }
 
-let noise: AudioBuffer | null = null
+const noiseBuffers = new WeakMap<AudioContext, AudioBuffer>()
 
 function noiseBuffer(ctx: AudioContext): AudioBuffer {
-  if (noise) return noise
-  noise = ctx.createBuffer(1, NOISE.rate, NOISE.rate)
-  noise.copyToChannel(noiseTable(), 0)
-  return noise
+  let buf = noiseBuffers.get(ctx)
+  if (!buf) {
+    buf = ctx.createBuffer(1, NOISE.rate, NOISE.rate)
+    buf.copyToChannel(noiseTable(), 0)
+    noiseBuffers.set(ctx, buf)
+  }
+  return buf
 }
 
 function apply(param: AudioParam, steps: Step[], t0: number): void {

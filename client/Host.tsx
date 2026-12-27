@@ -5,7 +5,7 @@ import { HostGames, HostPlayers } from './HostSetup.tsx'
 import type { HostAction, State } from '../shared/protocol.ts'
 import { STALL_MS, goOf, stalled, type GoSend, type Moves } from '../shared/go.ts'
 import { deskBoardOf, deskCastOf, deskNowOf } from '../shared/desk.ts'
-import { setMix } from './sound.ts'
+import { useAudioEngine } from './audio/context.tsx'
 import { ASLEEP_MS, keyHit, shiftAlone, stepFor, type KeyContext, type Panel } from './hostKeys.ts'
 import { DeskWall } from './DeskWall.tsx'
 import { DeskGo } from './DeskGo.tsx'
@@ -26,6 +26,7 @@ function useTick(ms: number, on: boolean) {
 }
 
 export function Host({ preview }: { preview?: SocketFixture } = {}) {
+  const audio = useAudioEngine()
   const { state, link, current, send, now, actionMessage, actionResult, minigameFrame } = useSocket('host', preview)
   const act = (action: HostAction) => send({ t: 'host', action })
   const fire = (a: string, data?: unknown) => send({ t: 'act', act: a, data })
@@ -73,8 +74,8 @@ export function Host({ preview }: { preview?: SocketFixture } = {}) {
 
   const sound = state?.sound
   useEffect(() => {
-    if (!preview && sound) setMix(sound)
-  }, [sound?.volume, sound?.music, sound?.muted, preview])
+    if (!preview && sound) audio.setMix(sound)
+  }, [sound?.volume, sound?.music, sound?.muted, preview, audio])
 
   useEffect(() => {
     if (!state?.duel || state.duel.seated) setPick([])

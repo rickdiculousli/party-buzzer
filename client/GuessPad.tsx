@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import { formatNumber } from '../shared/closest.ts'
 import { haptic } from './haptics.ts'
-import { play } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 
 const KEYS = ['1', '2', '3', '⌫', '4', '5', '6', '.', '7', '8', '9', '0']
 const MAX_DIGITS = 12
@@ -21,6 +21,7 @@ function shown(text: string, plain: boolean): string {
 }
 
 export function GuessPad({ unit, plain = false, onDraft, onGuess }: { unit?: string; plain?: boolean; onDraft: (n: number | null) => void; onGuess: (n: number) => void }) {
+  const audio = useAudio()
   const [text, setText] = useState('')
   const value = Number(text)
   const ready = text !== '' && Number.isFinite(value)
@@ -45,7 +46,7 @@ export function GuessPad({ unit, plain = false, onDraft, onGuess }: { unit?: str
           onClick={() => {
             if (!ready) {
               haptic('refuse')
-              play('phone-refuse')
+              audio.play('phone-refuse')
               return
             }
             onGuess(value)

@@ -354,7 +354,7 @@ function judge(run: Run, tape: Tape, { pauses: onTheWall, before, backAt = 0, ov
   if (settledAt === undefined && !first) return [told('played', 'fail', 0, 'every cue', `${lead.cue} never plays`)]
   const wall = settledAt ?? first!.at - (lead.offsetMs ?? 0) - start.clock[1] + start.clock[0], zero = onTape(wall)
   const held = (ms: number) => pauses.reduce((t, [from, to]) => (t > from ? t + to - from : t), zero + ms)
-  const heard = tape.heard.filter((h) => !cut(h) && !h.intoMs && h.at >= zero - leadMs).sort((a, b) => a.at - b.at), rejoined = tape.heard.filter((h) => h.intoMs), left = heard.filter((h) => h.at >= zero - LATE.pass && (!COUNTDOWN.test(h.cue) || h.at > zero + LATE.pass))
+  const heard = tape.heard.filter((h) => !cut(h) && !h.intoMs && !h.cue.startsWith('pause-') && h.at >= zero - leadMs).sort((a, b) => a.at - b.at), rejoined = tape.heard.filter((h) => h.intoMs && !h.cue.startsWith('pause-')), left = heard.filter((h) => h.at >= zero - LATE.pass && (!COUNTDOWN.test(h.cue) || h.at > zero + LATE.pass))
   const lost: string[] = [], late: { cue: string; by: number }[] = []
   for (const d of due) {
     const at = held(d.at), i = left.reduce((best, h, k) => (h.cue === d.cue && Math.abs(h.at - at) < SAME_CUE_MS && (best < 0 || Math.abs(h.at - at) < Math.abs(left[best]!.at - at)) ? k : best), -1)

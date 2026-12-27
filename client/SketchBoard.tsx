@@ -4,8 +4,8 @@ import { matchFrame } from './minigame-info.ts'
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 import { Blanks, SketchChat, SketchClock, SketchGot, SketchInk, SketchPoints, SketchStandings, useSketchCues, useSketchStrokes, type SketchRow } from './SketchParts.tsx'
 import { SKETCH_RULES, inkShift, justPicked, leadChange, leaders, revealBeat, revealTone, secondsLeft, turnBefore, winLine } from './sketch.ts'
-import { play } from './sound.ts'
-import { pourCues } from './board-cues.ts'
+import { useAudio } from './audio/context.tsx'
+import { pourCues } from '../shared/choreography.ts'
 import { JoinCode } from './JoinCode.tsx'
 import { colorForPlayer, playerName, setlistPosition, standings } from './ui.ts'
 
@@ -66,7 +66,9 @@ function WinName({ rows }: { rows: SketchRow[] }) {
   </p>
 }
 
-export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
+export function SketchBoard({ state, frame, join, audio: audioProp }: MinigameBoardProps) {
+  const ctxAudio = useAudio()
+  const audio = audioProp ?? ctxAudio
   const session = state.minigame!
   const sketch = matchFrame(frame, 'sketch', 'board', session.matchId)
   const strokes = useSketchStrokes(sketch)
@@ -91,11 +93,11 @@ export function SketchBoard({ state, frame, join }: MinigameBoardProps) {
     const gains = Object.entries(sketch.scores).map(([k, v]) => v - (before[k] ?? 0)).filter((g) => g > 0)
     if (!gains.length) return
     const stops: (() => void)[] = []
-    for (const hit of pourCues(gains)) stops.push(play(hit.cue, hit))
+    for (const hit of pourCues(gains)) stops.push(audio.play(hit.cue, hit))
     const orderOf = (scores: Record<string, number>) => rowsOf(scores).map((r) => r.key).join()
-    if (orderOf(before) === orderOf(sketch.scores) && leadChange(before, sketch.scores).length > 0) stops.push(play('climb', { offsetMs: Math.min(gains.length, 3) * 110 + 90, rateScale: 1.122 }))
+    if (orderOf(before) === orderOf(sketch.scores) && leadChange(before, sketch.scores).length > 0) stops.push(audio.play('climb', { offsetMs: Math.min(gains.length, 3) * 110 + 90, rateScale: 1.122 }))
     return () => { for (const stop of stops) stop() }
-  }, [countTurnKey])
+  }, [countTurnKey, audio])
 
   const totals = session.phase === 'results' ? Object.fromEntries((session.results ?? []).map((r) => [r.playerId, r.points]))
     : sketch?.step === 'over' ? sketch.scores : null

@@ -2,10 +2,8 @@ import './link.css'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { LINK, LINK_MS, linkTimes } from '../shared/link.ts'
 import type { LinkWall } from '../shared/wall.ts'
-import { linkRevealCues } from './board-cues.ts'
 import { Burst, reduced } from './fx.tsx'
-import { play } from './sound.ts'
-import { useRevealCues } from './useReveal.ts'
+import { useAudio } from './audio/context.tsx'
 
 function turnDuration(shown: number, fast: boolean): number {
   if (fast) return shown === 3 ? LINK_MS.fast4 : LINK_MS.fast
@@ -21,6 +19,7 @@ export function LinkBoard({ wall, now, still, sound, paused, late = 0, colorOf }
   late?: number
   colorOf: (id: string) => string
 }) {
+  const audio = useAudio()
   const revealed = wall.answer !== undefined
   const shown = wall.cards.length
   const quiet = still || reduced()
@@ -48,17 +47,17 @@ export function LinkBoard({ wall, now, still, sound, paused, late = 0, colorOf }
     const was = prevShown.current
     prevShown.current = shown
     if (sound && !still && shown > was && shown > LINK.start) {
-      play(shown >= 5 ? 'link-card-5' : shown === 4 ? 'link-card-4' : 'link-card-3')
+      audio.play(shown >= 5 ? 'link-card-5' : shown === 4 ? 'link-card-4' : 'link-card-3')
     }
-  }, [shown, sound, still])
+  }, [shown, sound, still, audio])
 
   useEffect(() => {
     const was = prevCount.current
     prevCount.current = wall.entries.length
     if (sound && !still && !revealed && wall.entries.length > was) {
-      play('stamp')
+      audio.play('stamp')
     }
-  }, [wall.entries.length, sound, still, revealed])
+  }, [wall.entries.length, sound, still, revealed, audio])
 
   useEffect(() => {
     if (shown < 3) {
@@ -67,17 +66,12 @@ export function LinkBoard({ wall, now, still, sound, paused, late = 0, colorOf }
     }
     if (!holding4 || !sound || still || holdHeard.current) return
     holdHeard.current = true
-    play('tick-last')
-  }, [holding4, shown, sound, still])
+    audio.play('tick-last')
+  }, [holding4, shown, sound, still, audio])
 
   const rightEntries = wall.entries.filter((e) => e.hit)
   const wrongEntries = wall.entries.filter((e) => !e.hit)
   const times = revealed ? linkTimes(rightEntries.length, wrongEntries.length) : null
-
-  useRevealCues(revealed ? `${wall.settledAt ?? 0}` : '', sound && !still, () => ({
-    lag: wall.settledAt !== undefined ? Math.max(late, now() - wall.settledAt) : late,
-    cues: linkRevealCues(rightEntries.length, wrongEntries.length),
-  }))
 
   const spanMs = turnDuration(shown, !!wall.fast)
   const leftFrac = leftMs !== null && spanMs > 0 ? Math.min(1, Math.max(0, leftMs / spanMs)) : 0

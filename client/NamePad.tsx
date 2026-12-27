@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { NameHint } from '../shared/name.ts'
 import type { Player, PlayerId, Round } from '../shared/protocol.ts'
 import { haptic } from './haptics.ts'
-import { play } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 import { useSecondsLeft } from './useSocket.ts'
 
 export type NamePadPreview = {
@@ -31,6 +31,7 @@ export function NamePad({ round, players, playerId, colorOf, now, paused, still,
   onPeek: (seq: number, text: string) => void
   onSay: (seq: number, text: string) => boolean
 }) {
+  const audio = useAudio()
   const [text, setText] = useState(preview?.text ?? '')
   const [shake, setShake] = useState(0)
   const [bubble, setBubble] = useState<Bubble>(() =>
@@ -101,7 +102,7 @@ export function NamePad({ round, players, playerId, colorOf, now, paused, still,
         pendingSayRef.current = null
         if (hint.claimed) {
           haptic('pick')
-          play('phone-press')
+          audio.play('phone-press')
           const current = textRef.current
           if (current.length > pending.submittedText.length && current.startsWith(pending.submittedText)) {
             const rest = current.slice(pending.submittedText.length)
@@ -119,20 +120,20 @@ export function NamePad({ round, players, playerId, colorOf, now, paused, still,
         }
         if (hint.taken) {
           haptic('refuse')
-          play('phone-refuse')
+          audio.play('phone-refuse')
           lockedTextRef.current = textRef.current
           setBubble({ kind: 'taken', item: hint.taken.item, by: hint.taken.by })
           return
         }
         haptic('refuse')
-        play('phone-refuse')
+        audio.play('phone-refuse')
         setShake((n) => n + 1)
         return
       }
       if (hint.seq !== seqRef.current) return
       if (hint.taken) {
         haptic('refuse')
-        play('phone-refuse')
+        audio.play('phone-refuse')
         lockedTextRef.current = textRef.current
         setBubble({ kind: 'taken', item: hint.taken.item, by: hint.taken.by })
         return
@@ -143,17 +144,17 @@ export function NamePad({ round, players, playerId, colorOf, now, paused, still,
       }
       setBubble({ kind: 'empty' })
     })
-  }, [onNameHint, preview])
+  }, [onNameHint, preview, audio])
 
   useEffect(() => {
     if (preview || bubble.kind !== 'offer' || bubble.longer || bubble.forText !== textRef.current) return
     const holder = claims.find((c) => c.item === bubble.item && c.by !== playerId)
     if (!holder) return
     haptic('refuse')
-    play('phone-refuse')
+    audio.play('phone-refuse')
     lockedTextRef.current = textRef.current
     setBubble({ kind: 'taken', item: bubble.item, by: holder.by })
-  }, [claims, bubble, playerId, preview])
+  }, [claims, bubble, playerId, preview, audio])
 
   const submitCurrent = () => {
     if (preview || paused || still || closed) return

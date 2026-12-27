@@ -2,10 +2,9 @@ import './name.css'
 import { useEffect, useRef } from 'preact/hooks'
 import { gridCols, missDelay, NAME_MS, nameWinAt } from '../shared/name.ts'
 import type { NameWall } from '../shared/wall.ts'
-import { nameClaimCue, nameRevealCues } from './board-cues.ts'
+import { nameClaimCue } from '../shared/choreography.ts'
 import { useFlip } from './fx.tsx'
-import { useRevealCues } from './useReveal.ts'
-import { play } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 import { useSecondsLeft } from './useSocket.ts'
 
 export function NameBoard({ wall, now, still, sound, late = 0, colorOf }: {
@@ -16,6 +15,7 @@ export function NameBoard({ wall, now, still, sound, late = 0, colorOf }: {
   late?: number
   colorOf: (id: string) => string
 }) {
+  const audio = useAudio()
   const footRef = useRef<HTMLOListElement>(null)
   useFlip(footRef)
 
@@ -26,13 +26,8 @@ export function NameBoard({ wall, now, still, sound, late = 0, colorOf }: {
     const prev = seenClaims.current
     seenClaims.current = wall.claims.length
     if (!sound || still || wall.claims.length <= prev) return
-    play(nameClaimCue(wall.claims.map((c) => c.by)))
-  }, [wall.claims.length, sound, still])
-
-  useRevealCues(wall.revealed ? `${wall.settledAt ?? 0}` : '', sound && !still, () => ({
-    lag: wall.settledAt === undefined ? late : Math.max(0, now() - wall.settledAt),
-    cues: nameRevealCues(wall.claims.length, wall.total - wall.claims.length),
-  }))
+    audio.play(nameClaimCue(wall.claims.map((c) => c.by)))
+  }, [wall.claims.length, sound, still, audio])
 
   const cols = gridCols(Math.max(1, wall.total))
   const rows = Math.max(1, Math.ceil(wall.total / cols))

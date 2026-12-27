@@ -24,3 +24,16 @@ export function spokenSettleMs(transcript: string, tunables?: Partial<Record<Tun
   const holdMs = tunables?.['--verdict-hold'] ?? TUNE['--verdict-hold']
   return chunks(transcript || 'no answer').length * chunkMs + holdMs
 }
+
+export function spokenProgress(
+  elapsedMs: number,
+  partCount: number,
+  chunkMs: number,
+  holdMs: number,
+): { shown: number; settled: boolean; nextAtMs: number } {
+  const shown = Math.min(partCount, Math.max(0, Math.floor(elapsedMs / chunkMs)))
+  const totalMs = partCount * chunkMs + holdMs
+  const settled = elapsedMs >= totalMs
+  const nextAtMs = settled ? Infinity : shown < partCount ? (shown + 1) * chunkMs : totalMs
+  return { shown, settled, nextAtMs }
+}

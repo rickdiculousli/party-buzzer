@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { parseTune, TUNE } from './sound.ts'
+import { parseTune, TUNE } from './css-tune.ts'
 import { FINALE_SCHEDULE } from '../shared/wall.ts'
 
 const css = readFileSync(new URL('./style.css', import.meta.url), 'utf8')

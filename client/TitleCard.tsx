@@ -6,7 +6,7 @@ import { HANDOVER, type CastGroup, type CastMember, type RunningEntry, type Titl
 import { MINIGAMES, type TitleParts } from './minigames.tsx'
 import { reduced } from './fx.tsx'
 import { colorForPlayer } from './ui.ts'
-import { playSpaced } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 
 const RUNNING_SHOWN = 7
 const ENTER_MS = 2600
@@ -27,6 +27,7 @@ export function TitleCard({ state, card, live, still = false, after }: { state: 
 }
 
 function useLights(card: Card, live: boolean): Map<string, number> {
+  const audio = useAudio()
   const seen = useRef<Set<string> | null>(null)
   const pops = useRef(new Map<string, number>())
   const due = useRef(0)
@@ -42,7 +43,7 @@ function useLights(card: Card, live: boolean): Map<string, number> {
   useEffect(() => {
     const n = due.current
     due.current = 0
-    if (live) for (let i = 0; i < n; i++) playSpaced('stamp')
+    if (live) for (let i = 0; i < n; i++) audio.playSpaced('stamp')
   })
   return pops.current
 }

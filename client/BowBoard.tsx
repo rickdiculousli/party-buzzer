@@ -8,7 +8,7 @@ import { matchFrame } from './minigame-info.ts'
 import { colorForPlayer, playerName } from './ui.ts'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Burst, reduced, useDelta } from './fx.tsx'
-import { play } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 import { bowShape } from './bow-shape.ts'
 import { bowCall, bowEvents, bowLeaders, bowLit, callSize, settleSlots, stampSpots, type BowEvent } from './bow-board.ts'
 
@@ -45,6 +45,7 @@ function sameScores(a: Record<string, number>, b: Record<string, number>): boole
 }
 
 function useMoments(board: BoardFrame | null) {
+  const audio = useAudio()
   const [shown, setShown] = useState<Shown>({ moments: [], leads: {}, edge: [], streaks: [], scores: {} })
   const prev = useRef<BoardFrame | null>(null)
   const count = useRef(0)
@@ -60,7 +61,7 @@ function useMoments(board: BoardFrame | null) {
     const t = performance.now()
     if (t - heard.current[name] < gap) return
     heard.current[name] = t
-    play(name)
+    audio.play(name)
   }
   const lit = () => bowLit(latest.current, flying.current)
   const scores = () => Object.fromEntries(latest.current.map((p) => [p.id, flying.current.find((f) => f.playerId === p.id)?.held ?? p.score]))

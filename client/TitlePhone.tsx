@@ -7,7 +7,7 @@ import { Buzzer, lostWhy, type Look } from './Buzzer.tsx'
 import { PlayerBar } from './PlayerBar.tsx'
 import { Clauses, eyebrowOf, partsOf } from './TitleCard.tsx'
 import { haptic } from './haptics.ts'
-import { play } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 
 export const and = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
 
@@ -58,6 +58,7 @@ export function TitlePhone({ state, card, playerId, link, score, still, send }: 
   still: boolean
   send: (message: ClientMsg) => void
 }) {
+  const audio = useAudio()
   const on = !!playerId && !!state.minigame?.lobby?.ready.includes(playerId)
   const ready = card.ready
   const unpicked = !!ready && !on && unpickedIn(card.cast, playerId)
@@ -69,7 +70,7 @@ export function TitlePhone({ state, card, playerId, link, score, still, send }: 
     if (still || !ready || unpicked) return
     send({ t: 'minigameLobby', change: { do: 'ready', on: !on } })
     haptic('press')
-    play('phone-press')
+    audio.play('phone-press')
   }
   return (
     <main class="player title-phone" data-review-id="phone:root" data-mood={look} data-link={link} data-unpicked={unpicked ? '' : undefined}>

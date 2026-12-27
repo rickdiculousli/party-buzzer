@@ -145,13 +145,15 @@ export const RECIPES = {
   "poker-final": [{"source": {"file": "/sounds/poker/poker-final.flac"}, "level": 1, "sustain": 3490, "release": 10, "gain": 0.155}],
   "answer-home": [{"source": {"file": "/sounds/show/answer-home.flac"}, "level": 1, "sustain": 2039, "release": 10, "gain": 0.114}],
   "link-bare": [{"source": {"file": "/sounds/link/link-bare.flac"}, "level": 1, "sustain": 1740, "release": 10, "gain": 0.0855}],
+  "pause-in": [{"source": "triangle", "freq": 215, "freqTo": 104, "glide": "exp", "attack": 30, "decay": 260, "level": 0, "sustain": 0, "release": 20, "gain": 0.065, "filter": {"type": "lowpass", "freq": 420, "freqTo": 140, "q": 1}}],
+  "pause-out": [{"source": "triangle", "freq": 132, "freqTo": 215, "glide": "exp", "attack": 30, "decay": 160, "level": 0, "sustain": 0, "release": 20, "gain": 0.045, "filter": {"type": "lowpass", "freq": 180, "freqTo": 460, "q": 1}}],
 } satisfies Partial<Record<Cue, Recipe>>
 /* /cue:recipes */
 
 export type Tier = 'hero' | 'event' | 'signal' | 'foley' | 'air'
 
 export const STANDARD: Record<string, Tier | number> = {
-  'poker-puft': 36.9, rumble: 65.8,
+  'poker-puft': 36.9, rumble: 65.8, 'pause-in': 40.5, 'pause-out': 28.9,
   'pin-drop': 49.4, 'pin-truth': 56, 'pin-catch-1': 57, 'pin-catch-2': 57, 'pin-catch-3': 57,
   'points-pour-1': 50.4, 'points-pour-2': 48.4, 'points-pour-3': 48.1,
   'points-pour-light-1': 48.4, 'points-pour-light-2': 46, 'points-pour-light-3': 45.3, 'points-pour-heavy-1': 52.1, 'points-pour-heavy-2': 49.1, 'points-pour-heavy-3': 48.6,

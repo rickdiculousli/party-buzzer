@@ -62,7 +62,7 @@ test('check runs every rule and returns every violation', () => {
 
 import { cueWindows, noOverlap, type Window } from './rules.ts'
 import { RECIPES, span } from '../client/cues.ts'
-import { TUNE } from '../client/sound.ts'
+import { TUNE } from '../shared/tunables.ts'
 
 test('cueWindows: order growth is leader then stamps, one window per new entry', () => {
   const frames = [

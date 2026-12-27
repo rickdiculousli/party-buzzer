@@ -3,7 +3,10 @@ import { Player } from './Player.tsx'
 import { Host } from './Host.tsx'
 import { Board } from './Board.tsx'
 import { Recap } from './Recap.tsx'
-import { hush, setSurface, setSurfaceGain } from './sound.ts'
+import { createCoreCatalog, type Surface } from './audio/catalog.ts'
+import { createAudioEngine, dispatchCueEvent } from './audio/engine.ts'
+import { AudioProvider } from './audio/context.tsx'
+import { bindActiveEngine } from './sound.ts'
 
 function harden() {
   document.documentElement.classList.add('phone')
@@ -21,21 +24,20 @@ function harden() {
   document.addEventListener('contextmenu', (e) => { if (!typing(e)) e.preventDefault() })
 }
 
+const path = location.pathname
+const surface: Surface | null = path === '/host' || path === '/recap' ? null : path === '/board' ? 'board' : 'phone'
+const engine = createAudioEngine(createCoreCatalog(), { surface, onCue: dispatchCueEvent })
+bindActiveEngine(engine)
+
 function App() {
-  const path = location.pathname
-  if (path === '/host') {
-    setSurface(null)
-    return <Host />
-  }
+  if (path === '/host') return <Host />
   if (path === '/board') return <Board />
   if (path === '/recap') return <Recap />
-  setSurface('phone')
-  setSurfaceGain(0.5)
   return <Player />
 }
 
-if (!['/host', '/board', '/recap'].includes(location.pathname)) harden()
+if (!['/host', '/board', '/recap'].includes(path)) harden()
 if (window.parent !== window) window.addEventListener('message', (e) => {
-  if (e.origin === location.origin && e.data?.type === 'seat-mute') hush(!!e.data.on)
+  if (e.origin === location.origin && e.data?.type === 'seat-mute') engine.setHushed(!!e.data.on)
 })
-render(<App />, document.getElementById('app')!)
+render(<AudioProvider engine={engine}><App /></AudioProvider>, document.getElementById('app')!)

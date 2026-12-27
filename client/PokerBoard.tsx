@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { play } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 import type { PlayerId, PokerSeatView } from '../shared/protocol.ts'
 import { REACT_LABEL } from '../shared/protocol.ts'
 import { mulberry32 } from '../shared/random.ts'
@@ -61,16 +61,18 @@ function useFresh<T extends { id: number }>(list: T[] | undefined, matchId: stri
 
 type Ghost = { key: string; pose: Pose; frames: Frame[]; sound?: PieceSound; kind: 'fold' | 'chips' | 'bet'; amount?: number; chips?: number[]; corral?: { x: number; y: number; chips: number[] }[]; held?: number; pending?: number; seat?: number; delay?: number; popping?: boolean; stay?: boolean }
 
-export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
+export function PokerBoard({ state, frame, now, join, audio: audioProp }: MinigameBoardProps) {
+  const ctxAudio = useAudio()
+  const audio = audioProp ?? ctxAudio
   const session = state.minigame!
   const poker = matchFrame(frame, 'poker', 'board', session.matchId)
   usePokerCues(poker, 'board')
   const moment = useMoment(poker, now)
   const shownPhase = useRef(session.phase)
   useEffect(() => {
-    if (session.phase === 'results' && shownPhase.current !== 'results') play('poker-final', { offsetMs: FINAL_AFTER_BUST_MS })
+    if (session.phase === 'results' && shownPhase.current !== 'results') audio.play('poker-final', { offsetMs: FINAL_AFTER_BUST_MS })
     shownPhase.current = session.phase
-  }, [session.phase])
+  }, [session.phase, audio])
   const nameOf = (id: PlayerId) => playerName(state, id)
   const place = setlistPosition(state) ?? 'Poker'
   const [tableRef, { w, h }] = useSize<HTMLDivElement>()
@@ -748,7 +750,7 @@ export function PokerBoard({ state, frame, now, join }: MinigameBoardProps) {
         {ghosts.map((g) => {
           const gone = () => setGhosts((all) => all.filter((other) => other.key !== g.key))
           const hand = poker.handNo
-          const arrived = g.kind === 'fold' ? () => (g.sound && play('poker-poof'), setGhosts((all) => all.map((other) => other.key === g.key ? { ...other, popping: true } : other))) : g.stay ? () => setPaid((seen) => ({ hand, seats: [...(seen.hand === hand ? seen.seats : []), g.seat!] })) : () => {
+          const arrived = g.kind === 'fold' ? () => (g.sound && audio.play('poker-poof'), setGhosts((all) => all.map((other) => other.key === g.key ? { ...other, popping: true } : other))) : g.stay ? () => setPaid((seen) => ({ hand, seats: [...(seen.hand === hand ? seen.seats : []), g.seat!] })) : () => {
             pot.current.landing = pot.current.landing.filter((land) => land.key !== g.key)
             const sent = g.kind === 'bet' ? sendLandings(new Set(ghostsNow.current.filter((other) => other.kind === 'bet' && other.key !== g.key).map((other) => other.seat!))) : []
             const pushed = pot.current.landing.length || !payingNow.current ? [] : pushPot()

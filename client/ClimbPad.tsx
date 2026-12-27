@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks'
 import type { Round } from '../shared/protocol.ts'
 import { FALSE_SIDE, LANDSLIDE, LANDSLIDE_MS, standing, TRUE_SIDE } from '../shared/landslide.ts'
 import { haptic } from './haptics.ts'
-import { play } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 import { InkStamp } from './LandslideBoard.tsx'
 import { useSecondsLeft } from './useSocket.ts'
 
@@ -11,6 +11,7 @@ const minus = (n: number) => (n < 0 ? `−${-n}` : `${n}`)
 const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`)
 
 export function ClimbFinish({ round, playerId }: { round: Round; playerId: string }) {
+  const audio = useAudio()
   const climb = round.climb!
   const me = standing(climb, playerId, true)
   const up = me.ledge >= LANDSLIDE.summit
@@ -33,6 +34,7 @@ export function ClimbPad({ round, playerId, now, onSide }: {
   now: () => number
   onSide: (side: number) => void
 }) {
+  const audio = useAudio()
   const climb = round.climb!
   const mine = round.answers?.[playerId]
   const [side, setSide] = useState(mine)
@@ -51,13 +53,13 @@ export function ClimbPad({ round, playerId, now, onSide }: {
   const tap = (to: number) => {
     if (!looking || up || (round.closesAt !== undefined && now() >= round.closesAt)) {
       haptic('refuse')
-      play('phone-refuse')
+      audio.play('phone-refuse')
       return
     }
     if (to === side) return
     setSide(to)
     haptic('pick')
-    play('phone-press')
+    audio.play('phone-press')
     onSide(to)
   }
 

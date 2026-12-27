@@ -13,12 +13,14 @@ import { and, matchEyebrow, SideWords, TitleSheet } from './TitlePhone.tsx'
 import { matchCardOf } from '../shared/wall.ts'
 import { scoreKey } from '../shared/scoring.ts'
 import { haptic } from './haptics.ts'
-import { play } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 import { HoldButton, InkCanvas, InkDefs, InkLobby, InkRowCell, InkScreen, LetterEntry, NowCard, Touchable, VotePips, VoteRow, useInkPad } from './InkParts.tsx'
 
 const CHOICES: Record<InkChoice, string> = { ask: 'Ask', guess: 'Guess', redraw: 'Redraw hand' }
 
-export function InkPlayer({ state, playerId, connected = true, frame, now, send, touches }: MinigamePlayerProps) {
+export function InkPlayer({ state, playerId, connected = true, frame, now, send, touches, audio: audioProp }: MinigamePlayerProps) {
+  const ctxAudio = useAudio()
+  const audio = audioProp ?? ctxAudio
   const session = state.minigame!
   const ink = matchFrame(frame, 'ink', 'player', session.matchId)
   const pad = useInkPad(ink)
@@ -31,9 +33,9 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
   useEffect(() => {
     if (!ink || !playerId) return
     const next: InkCueFrame = { matchId: session.matchId, turn: ink.turn, row: ink.row, step: ink.step, miss: ink.miss, letters: 0, me: ink.me }
-    for (const { cue, ...opts } of inkCues(prevCue.current, next, playerId)) play(cue, opts)
+    for (const { cue, ...opts } of inkCues(prevCue.current, next, playerId)) audio.play(cue, opts)
     prevCue.current = next
-  }, [ink, playerId, session.matchId])
+  }, [ink, playerId, session.matchId, audio])
   const felt = useRef<{ miss: string; over: boolean } | null>(null)
   useEffect(() => {
     if (!ink) return
@@ -167,7 +169,7 @@ export function InkPlayer({ state, playerId, connected = true, frame, now, send,
       return <>
         {kept}
         {turnRow}
-        <button class="btn btn--major btn--no ink-stop" disabled={s.stopped} onClick={() => { haptic('press'); play('phone-press'); input({ kind: 'stop' }) }}>{s.stopped ? 'Stopped' : 'Stop'}</button>
+        <button class="btn btn--major btn--no ink-stop" disabled={s.stopped} onClick={() => { haptic('press'); audio.play('phone-press'); input({ kind: 'stop' }) }}>{s.stopped ? 'Stopped' : 'Stop'}</button>
         <p class="ink-stop__why">The fewer letters on the pad, the less {other} learns.</p>
       </>
     }

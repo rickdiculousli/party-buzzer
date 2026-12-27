@@ -3,7 +3,6 @@ import { readStoredHostPin, readStoredPlayer, slotParams, useFinale, useOpen, us
 import { Talk } from './Talk.tsx'
 import { HostPinSheet, HostShade } from './HostShade.tsx'
 import { colorForPlayer, placeLabel, rankClass, standings, windowAround } from './ui.ts'
-import { settleMs } from './Spoken.tsx'
 import { Nominate, nominates, PlayerDuel } from './PlayerDuel.tsx'
 import { PlayerItems } from './PlayerItems.tsx'
 import { finaleCalled, finalePlace, heldMoment, lastUp, mine as myScores, momentOf, phoneOf, scoresBeforeReveal, scoresOf, titleFor, type Revealing } from '../shared/wall.ts'
@@ -25,7 +24,7 @@ import { NamePad, type NamePadPreview } from './NamePad.tsx'
 import { LinkLocked, LinkPad } from './LinkPad.tsx'
 import { PinGlobe } from './PinGlobe.tsx'
 import { prefetchAtlas } from './pin-atlas.ts'
-import { usePauseVeil, useReboundHold, useRevealHold } from './useReveal.ts'
+import { useBuzzStage, usePauseVeil, useReboundHold, useRevealHold } from './useReveal.ts'
 import { ArrivalPhone } from './ArrivalPhone.tsx'
 import { TitlePhone } from './TitlePhone.tsx'
 import { ScoresPhone, useCountedIn } from './ScoresPhone.tsx'
@@ -35,23 +34,11 @@ import { ScoreChange, useFlip, warmFonts } from './fx.tsx'
 import { Buzzer, lostWhy } from './Buzzer.tsx'
 import { LinkContext, Lamp } from './PlayerBar.tsx'
 import { haptic } from './haptics.ts'
-import { play, prefetchAudio, prime, setMix, unlock } from './sound.ts'
+import { useAudioEngine } from './audio/context.tsx'
 import { pressLag } from './link.ts'
-import { VERDICT_NOTE_MS } from './board-cues.ts'
+import { VERDICT_NOTE_MS } from '../shared/choreography.ts'
 
 const SHORT_PX = 420
-
-function useTold(round: State['round'] | undefined, instant: boolean): Award | undefined {
-  const spoken = round?.spoken
-  const spokenKey = spoken ? `${spoken.name}:${spoken.hit}:${spoken.transcript}` : ''
-  const [toldKey, setToldKey] = useState('')
-  useEffect(() => {
-    if (!spokenKey || instant) return
-    const t = setTimeout(() => setToldKey(spokenKey), settleMs(spoken!.transcript))
-    return () => clearTimeout(t)
-  }, [spokenKey, instant])
-  return !spokenKey || instant || toldKey === spokenKey ? round?.award : undefined
-}
 
 export function StandingsDial({ state, playerId, held = false }: { state: State; playerId?: string | null; held?: boolean }) {
   const all = standings(state)
@@ -97,6 +84,7 @@ function PickCountdown({ until, now, frozen }: { until: number; now: () => numbe
 }
 
 export function Player({ preview }: { preview?: PlayerPreview } = {}) {
+  const engine = useAudioEngine()
   const params = useRef(preview ? { slot: '', name: '', team: '' as const, station: '' } : slotParams()).current
   const { state, playerId, hostAuth, unlockHost, lockHost, clearHostAuth, actionMessage, connected, link, now, send, minigameFrame, onBinaryFrame, minigameAck, minigameTouches, practice, onNameHint } = useSocket('player', preview?.socket)
   const pulseNow = usePracticeTime(practice, practiceLobbyId(state), preview?.practiceNow)
@@ -121,8 +109,8 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
   const collecting = useRef({ attemptId: '', at: 0 })
   const muted = !!state?.sound.muted
   useEffect(() => {
-    if (!preview) setMix({ volume: 1, music: false, muted })
-  }, [muted, preview])
+    if (!preview) engine.setMix({ volume: 1, music: false, muted })
+  }, [muted, preview, engine])
 
   useEffect(() => {
     if (preview) return
@@ -137,14 +125,14 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
       void acquire()
-      unlock()
+      engine.unlock()
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       document.removeEventListener('visibilitychange', onVisible)
       void wakeLock.current?.release()
     }
-  }, [ready, preview])
+  }, [ready, preview, engine])
 
   const round = state?.round
   const mine = round?.order.find((b) => b.playerId === playerId)
@@ -170,7 +158,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
 
   const hold = useRevealHold(round, clock, !preview, paused)
   const holding = preview ? preview.revealing : hold
-  const told = useTold(round, !!preview)
+  const told = useBuzzStage(round, clock, !preview, paused).settled ? round?.award : undefined
   const before = useRef<State['scores']>()
   if (state && !holding) before.current = state.scores
   const shownState = state && holding ? { ...state, scores: before.current ?? scoresBeforeReveal(state) } : state
@@ -182,7 +170,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     if (preview || !ready || paused) return
     if (barred || frozen || spectator || everyoneAnswers(round?.kind)) return
     haptic('open')
-    play('phone-open')
+    engine.play('phone-open')
   }, !preview && !paused)
   const open = preview?.open ?? opening.open
 
@@ -201,28 +189,28 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     if (preview || !ready || !out || outHeard.current) return
     outHeard.current = true
     haptic('out')
-    play('phone-out', { offsetMs: VERDICT_NOTE_MS })
-  }, [barred, out, ready, preview])
+    engine.play('phone-out', { offsetMs: VERDICT_NOTE_MS })
+  }, [barred, out, ready, preview, engine])
 
   const won = mine?.leader === true
   const right = won && !!told && !isPenalty(told)
   useEffect(() => {
     if (preview || !ready || !right) return
     haptic('award')
-    play('phone-award', { offsetMs: VERDICT_NOTE_MS })
-  }, [right, ready, preview])
+    engine.play('phone-award', { offsetMs: VERDICT_NOTE_MS })
+  }, [right, ready, preview, engine])
   const up = won && round?.phase === 'LOCKED'
   useEffect(() => {
     if (preview || !ready || !up) return
     haptic('up')
-    play('phone-up')
-  }, [up, round?.attemptId, ready, preview])
+    engine.play('phone-up')
+  }, [up, round?.attemptId, ready, preview, engine])
 
   useEffect(() => {
     if (preview) return
     warmFonts()
-    prefetchAudio('phone')
-  }, [preview])
+    engine.prefetch()
+  }, [preview, engine])
 
   const wantsPinMap = round?.kind === 'pin' || round?.nextKind === 'pin'
   useEffect(() => {
@@ -243,9 +231,8 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     writeStoredPlayerName(params.slot, trimmed)
     const pin = showJoinPin ? joinPin.trim() : ''
     if (pin) writeStoredHostPin(params.slot, pin)
-    audio.current = unlock()
-    prime('phone-open', 'phone-press', 'phone-up', 'phone-award', 'phone-out', 'phone-refuse')
-    play('phone-press')
+    audio.current = engine.unlock()
+    engine.play('phone-press')
     haptic('press')
     void navigator.mediaDevices
       ?.getUserMedia({ audio: true })
@@ -396,7 +383,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     const Surface = MINIGAMES[state.minigame.id].player
     return <>
       <Handover side="match" id={state.minigame.matchId} phone still={!!preview}><LinkContext.Provider value={link}>
-        <Surface key={state.minigame.matchId} state={state} playerId={playerId} connected={connected} frame={minigameFrame} now={clock} send={send} ack={minigameAck} touches={minigameTouches} pressed={preview?.pressed} onBinaryFrame={preview ? undefined : onBinaryFrame} />
+        <Surface key={state.minigame.matchId} state={state} playerId={playerId} connected={connected} frame={minigameFrame} now={clock} send={send} ack={minigameAck} touches={minigameTouches} pressed={preview?.pressed} onBinaryFrame={preview ? undefined : onBinaryFrame} audio={engine} />
       </LinkContext.Provider></Handover>
       {pausedOverlay}
       {hostOverlay}
@@ -430,7 +417,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     const shut = round?.closesAt !== undefined && clock() >= round.closesAt
     if (shut) {
       haptic('refuse')
-      play('phone-refuse')
+      engine.play('phone-refuse')
       return
     }
     setPicked({ q: round?.questionId ?? '', index: i })
@@ -442,18 +429,18 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     const shut = round?.closesAt !== undefined && clock() >= round.closesAt
     if (selected === null || shut) {
       haptic('refuse')
-      play('phone-refuse')
+      engine.play('phone-refuse')
       return
     }
     haptic('pick')
-    play('phone-press')
+    engine.play('phone-press')
     answer(selected)
   }
   const guess = (n: number) => {
     if (preview || paused) return
     answer(n)
     haptic('pick')
-    play('phone-press')
+    engine.play('phone-press')
   }
 
   const practiceBuzz = () => {
@@ -461,7 +448,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     if (preview || paused || !connected || lobbyId === undefined) return
     send({ t: 'practiceBuzz', lobbyId })
     haptic('press')
-    play('phone-press')
+    engine.play('phone-press')
   }
 
   const [coolingUntil, setCoolingUntil] = useState(0)
@@ -486,7 +473,7 @@ export function Player({ preview }: { preview?: PlayerPreview } = {}) {
     pressedAt.current = performance.now() - lag
     setPressedFor(round?.attemptId ?? '')
     haptic('press')
-    play('phone-press')
+    engine.play('phone-press')
   }
 
   const scoresStep = useScores(state?.scoresBeat, clock, !preview && !paused)

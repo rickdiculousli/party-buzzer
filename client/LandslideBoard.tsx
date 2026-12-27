@@ -1,11 +1,9 @@
 import './landslide.css'
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
+import { useLayoutEffect, useRef } from 'preact/hooks'
 import { LANDSLIDE_MS, TRUE_SIDE } from '../shared/landslide.ts'
 import type { LandslideWall } from '../shared/wall.ts'
-import { landslideCues } from './board-cues.ts'
 import { reduced } from './fx.tsx'
 import { LandslideScene } from './landslide-scene.ts'
-import { play } from './sound.ts'
 import { useSecondsLeft } from './useSocket.ts'
 
 export function InkStamp({ truth }: { truth?: number }) {
@@ -17,11 +15,11 @@ export function InkStamp({ truth }: { truth?: number }) {
   )
 }
 
-export function LandslideBoard({ wall, now, still, sound, colorOf }: {
+export function LandslideBoard({ wall, now, still, colorOf }: {
   wall: LandslideWall
   now: () => number
   still: boolean
-  sound: boolean
+  sound?: boolean
   colorOf: (id: string) => string
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -66,17 +64,6 @@ export function LandslideBoard({ wall, now, still, sound, colorOf }: {
 
   const landed = useSecondsLeft(wall.rocks === undefined ? 0 : wall.at + LANDSLIDE_MS.rocks, now) === 0
   const count = useSecondsLeft(wall.closesAt ?? 0, now)
-
-  const cueKey = `${wall.at}:${wall.closesAt ?? ''}:${wall.rocks ?? ''}:${wall.result ?? ''}`
-  useEffect(() => {
-    if (!sound) return
-    const t = now()
-    const stops = landslideCues(wall).flatMap(({ cue, offsetMs = 0, rateScale }) => {
-      const wait = wall.at + offsetMs - t
-      return wait < -80 ? [] : [play(cue, { offsetMs: Math.max(0, wait), rateScale })]
-    })
-    return () => { for (const stop of stops) stop() }
-  }, [cueKey, sound])
 
   return (
     <div class="landslide">

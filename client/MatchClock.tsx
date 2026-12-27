@@ -2,7 +2,7 @@ import './match.css'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { MinigameState } from '../shared/protocol.ts'
 import { countIn } from '../shared/wall.ts'
-import { play } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 
 const LAST = 5
 const LATE = 10
@@ -64,13 +64,14 @@ export function MatchClock({ session, now, endsAt = session.endsAt, hidden = fal
   endsAt?: number
   hidden?: boolean
 }) {
+  const audio = useAudio()
   const shown = session.phase === 'playing' && !hidden
   useSecondTick(shown, endsAt, now)
   const left = Math.max(0, Math.ceil(((endsAt ?? 0) - now()) / 1000))
   const last = shown && left <= LAST
   const counting = last && left >= 1
-  useOnChange(session.phase, (phase) => { if (phase === 'playing') play('stamp') })
-  useOnChange(counting ? left : null, (second) => { if (second) play('tick') })
+  useOnChange(session.phase, (phase) => { if (phase === 'playing') audio.play('stamp') })
+  useOnChange(counting ? left : null, (second) => { if (second) audio.play('tick') })
   return (
     <span
       key={counting ? left : 'clock'}

@@ -4,8 +4,11 @@ import { Fragment, type RefObject } from 'preact'
 import { useFinale, useOpen, useRoomClock, useScores, useSocket, type SocketFixture } from './useSocket.ts'
 import { colorForPlayer, ordinal, placeLabel, rankClass, setlistPosition, standings, type Standing } from './ui.ts'
 import { willSeat } from '../shared/go.ts'
-import { bedIntensity, markGap, onGesture, play, playSpaced, prefetchAudio, prime, setMix, startBed, stopBed, timeStopCue, tune } from './sound.ts'
-import { AWARD_POURS_MS, JOIN_GAP_MS, arrivals, choiceRevealCues, closestRevealCues, deadAnswerCues, duelCues, finaleCue, joinGain, joinRate, KIT_CUES, orderRevealCues, pinRevealCues, POUR_CUES, pourCues, SCORES_CUES, type FinaleSeen } from './board-cues.ts'
+import { markGap, readTunables } from './css-tune.ts'
+import { useAudioBed, useAudioEngine, useAudioTimeline } from './audio/context.tsx'
+import { isRevealOwnedScoreChange, type RevealOwnership } from './audio/timeline.ts'
+import type { BedSpec } from './audio/bed.ts'
+import { JOIN_GAP_MS, LATE_ANSWER_WINDOW_MS, arrivals, countdownSpanMs, duelCues, joinGain, joinRate, planMoment, pourCues } from '../shared/choreography.ts'
 import { rigOf, Stage, useShake } from './Stage.tsx'
 import { Bill, Call } from './Act.tsx'
 import { Votes } from './Votes.tsx'
@@ -15,7 +18,7 @@ import { CHOICE_REVEAL, choiceTimes, LETTERS, type ChoiceTimes } from '../shared
 import { recapCards, type RecapCard } from '../shared/recap.ts'
 import { isPenalty } from '../shared/protocol.ts'
 import { nextRevealBehind, type RevealBehind } from '../shared/reveal-hold.ts'
-import { usePauseVeil, useReboundHold, useReveal, useRevealCues, useRevealHold } from './useReveal.ts'
+import { useBuzzStage, usePauseVeil, useReboundHold, useRevealHold } from './useReveal.ts'
 import { COLLECT_MS, QUIZ_REACT_LABEL, type BuzzEntry, type MinigameState, type State } from '../shared/protocol.ts'
 import { MINIGAMES, type MinigameBoardProps } from './minigames.tsx'
 import { joinShown } from './minigame-info.ts'
@@ -682,7 +685,7 @@ export type BoardPreview = {
 
 const boardKey = (session: MinigameState) => (MINIGAMES[session.id].lobbyOnBoard ? session.id : session.matchId)
 
-function Match({ state, frame, onBinaryFrame, now, touches, audible }: Omit<MinigameBoardProps, 'join'>) {
+function Match({ state, frame, onBinaryFrame, now, touches, audible, audio }: Omit<MinigameBoardProps, 'join'>) {
   const session = state.minigame!
   const { board: Surface, light } = MINIGAMES[session.id]
   const lit = light?.(state, frame?.matchId === session.matchId ? frame : null, now())
@@ -693,7 +696,7 @@ function Match({ state, frame, onBinaryFrame, now, touches, audible }: Omit<Mini
     const timer = setTimeout(() => again((n) => n + 1), Math.max(0, until - now()) + 20)
     return () => clearTimeout(timer)
   }, [until])
-  const surface = <Surface key={boardKey(session)} state={state} frame={frame} onBinaryFrame={onBinaryFrame} now={now} touches={touches} audible={audible} join={joinShown(session.id, session.phase)} />
+  const surface = <Surface key={boardKey(session)} state={state} frame={frame} onBinaryFrame={onBinaryFrame} now={now} touches={touches} audible={audible} audio={audio} join={joinShown(session.id, session.phase)} />
   if (!lit) return surface
   return (
     <div class="board board--match" {...rigOf(lit)}>
@@ -749,6 +752,7 @@ export function Standings({ rows, list, joins, newTop }: { rows: Standing[]; lis
 }
 
 export function Board({ preview }: { preview?: BoardPreview } = {}) {
+  const audio = useAudioEngine()
   const { state, now, link, send, minigameFrame, onBinaryFrame, minigameTouches, practice, reactions } = useSocket('board', preview?.socket)
   const pulseNow = usePracticeTime(practice, practiceLobbyId(state), preview?.practiceNow)
   const pillNow = useLitTime(freshReactions(reactions, preview?.practiceNow ?? performance.now()).length > 0, preview?.practiceNow)
@@ -762,7 +766,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   useEffect(() => {
     if (preview) return
     warmFonts()
-    prefetchAudio('board')
+    audio.prefetch()
     let a = 0
     let b = 0
     a = requestAnimationFrame(() => {
@@ -772,11 +776,8 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
       cancelAnimationFrame(a)
       cancelAnimationFrame(b)
     }
-  }, [preview])
-  useEffect(() => (preview ? undefined : onGesture(() => {
-    prime(...SCORES_CUES, ...POUR_CUES, ...KIT_CUES, 'open', 'leader', 'stamp', 'award', 'penalty', 'join', 'climb', 'score-tick', 'poker-poof', 'poker-flip', 'tick', 'tick-last', 'time-up', 'podium', 'fanfare')
-    setAudible(true)
-  })), [preview])
+  }, [preview, audio])
+  useEffect(() => (preview ? undefined : audio.onGesture(() => setAudible(true))), [preview, audio])
 
   const packImages = state?.reading?.images?.join('|') ?? ''
   useEffect(() => {
@@ -786,8 +787,8 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
 
   const sound = state?.sound
   useEffect(() => {
-    if (!preview && sound) setMix(sound)
-  }, [sound?.volume, sound?.music, sound?.muted, preview])
+    if (!preview && sound) audio.setMix(sound)
+  }, [sound?.volume, sound?.music, sound?.muted, preview, audio])
   const toggleMute = useRef(() => {})
   toggleMute.current = () => void send({ t: 'act', act: 'sound', data: { muted: !sound?.muted } })
   useEffect(() => {
@@ -848,7 +849,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     if (!live || !state) return
     ids.forEach((id, i) => {
       const already = Math.max(0, state.players.findIndex((p) => p.id === id))
-      play('join', { rateScale: joinRate(already), offsetMs: i * JOIN_GAP_MS, gain: joinGain(ids.length) })
+      audio.play('join', { rateScale: joinRate(already), offsetMs: i * JOIN_GAP_MS, gain: joinGain(ids.length) })
     })
   })
 
@@ -857,15 +858,14 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     const was = pressed.current
     pressed.current = Object.fromEntries(Object.entries(practice.pulses).map(([id, p]) => [id, p.seq]))
     if (!live) return
-    for (const [id, seq] of Object.entries(pressed.current)) if (seq > (was[id] ?? 0)) playSpaced('stamp')
-  }, [practice])
+    for (const [id, seq] of Object.entries(pressed.current)) if (seq > (was[id] ?? 0)) audio.playSpaced('stamp')
+  }, [practice, live, audio])
 
   const standingsList = useRef<HTMLOListElement>(null)
-  const awarding = useRef(false)
-  const scoresUp = useRef(false)
+  const revealOwned = useRef(false)
   useFlip(standingsList, (_, gains) => {
-    if (!heard.current || scoresUp.current) return
-    for (const hit of pourCues(gains, awarding.current ? AWARD_POURS_MS : 0)) play(hit.cue, hit)
+    if (!heard.current || revealOwned.current) return
+    for (const hit of pourCues(gains)) audio.play(hit.cue, hit)
   })
 
   const seen = useRef(0)
@@ -874,22 +874,19 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     seen.current = buzzes
     if (!live || buzzes <= was) return
     for (let i = was; i < buzzes; i++)
-      playSpaced(i === 0 ? 'leader' : 'stamp')
-  }, [buzzes, live])
+      audio.playSpaced(i === 0 ? 'leader' : 'stamp')
+  }, [buzzes, live, audio])
 
-  const reveal = useReveal(state?.round, !preview)
-  const settled = preview?.settled ?? reveal.settled
-  const retired = preview?.retired ?? reveal.retired
-  const onSettled = preview ? undefined : reveal.onSettled
+  const wallEl = useRef<HTMLElement>(null)
+  const buzzStage = useBuzzStage(state?.round, clock, !preview, paused)
+  const settled = preview?.settled ?? buzzStage.settled
+  const retired = preview?.retired ?? buzzStage.retired
   const hold = useRevealHold(state?.round, clock, !preview, paused)
   const holding = preview ? preview.revealing : hold
   const settledAt = state?.round.settledAt
   const behind = useRef<RevealBehind>({ ms: 0, paused: false })
   behind.current = nextRevealBehind(behind.current, state?.round.questionId, settledAt, clock(), paused, !!preview)
-  const scoresNow = state ? (holding ? scoresBeforeReveal(state) : state.scores) : {}
-  const judged = useRef<State['scores'] | null>(null)
-  if (settled || !judged.current) judged.current = scoresNow
-  const scoresShown = judged.current
+  const scoresShown = state ? ((holding || !settled) ? scoresBeforeReveal(state) : state.scores) : {}
   const finale = useFinale(state, clock, !preview && !paused)
   const scoresStep = useScores(state?.scoresBeat, clock, !preview && !paused)
 
@@ -897,8 +894,19 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const closed = state?.round.closesAt !== undefined && spent === state?.round.closesAt
   const reboundHeld = useReboundHold(state, retired || !!state?.readingActive, !preview && !paused)
   const wall = state && (!state.minigame || state.minigame.phase === 'ready') ? wallOf(state, { open, settled, retired, revealing: holding, closed, reboundHeld, scoresStep }) : null
-  awarding.current = !!wall?.award
-  scoresUp.current = !!wall?.scores && scoresStep !== 'over'
+  const scoresUpNow = !!wall?.scores && scoresStep !== 'over'
+  const awardKey = state?.round.award && !isPenalty(state.round.award) ? `${state.round.questionId}:${state.round.attemptId}` : ''
+  const settledKey = state?.round.truth !== undefined ? `${state.round.questionId}:${state.round.settledAt ?? 0}` : ''
+  const prevReveal = useRef<RevealOwnership>({ holding: undefined, settled: true, awardKey: '', settledKey: '' })
+  const nextReveal: RevealOwnership = { holding, settled, awardKey, settledKey }
+  revealOwned.current = isRevealOwnedScoreChange(prevReveal.current, nextReveal, scoresUpNow)
+  prevReveal.current = nextReveal
+
+  const plan = state && (!state.scoresBeat || scoresStep !== 'over')
+    ? planMoment(state, { reduced: reduced(), tunables: readTunables(wallEl.current ?? undefined) })
+    : null
+  useAudioTimeline(plan, { now: clock, paused, active: !preview })
+
   const [podiumOpen, setPodiumOpen] = useState(false)
   useEffect(() => {
     if (!wall?.finale || finale.step !== 1) setPodiumOpen(false)
@@ -914,23 +922,18 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const grooving = !paused && !!state && (state.minigame ? state.minigame.phase === 'ready' && !MINIGAMES[state.minigame.id].lobbyOnBoard : groovesAt(wall!.moment))
   const countdown = wall?.countdown ?? null
   const counting = !paused && !!countdown && !countdown.early && spent !== countdown.until
-  const bed = counting ? `tension:${countdown.until}` : grooving ? 'groove' : ''
-  const buildMs = useRef(0)
-  useEffect(() => {
-    if (!live) return
-    if (!counting && !paused) buildMs.current = 0
-    if (counting) {
-      const left = Math.max(0, countdown.until - clock())
-      buildMs.current = Math.max(buildMs.current, left)
-      stopBed()
-      bedIntensity(buildMs.current ? 1 - left / buildMs.current : 1, 0)
-      startBed('tension', left % 1000, left)
-      bedIntensity(1, left)
-    } else if (grooving) {
-      bedIntensity(Math.min(1, here / GROOVE_FULL))
-      startBed('groove')
-    } else stopBed(paused)
-  }, [bed, live, paused])
+  const bedSpec: BedSpec = counting && state
+    ? {
+        kind: 'tension',
+        id: `${state.round.questionId}:${state.round.attemptId}:${state.round.window ?? 'buzz'}:${state.round.climb?.no ?? ''}`,
+        untilMs: countdown.until,
+        totalMs: countdownSpanMs(state),
+      }
+    : grooving
+      ? { kind: 'groove', intensity: Math.min(1, here / GROOVE_FULL) }
+      : { kind: 'none', slow: paused }
+  useAudioBed(bedSpec, { now: clock, paused, active: !preview })
+
   const prevPaused = useRef<boolean | null>(null)
   useEffect(() => {
     if (prevPaused.current === null) {
@@ -939,52 +942,16 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     }
     if (prevPaused.current !== paused) {
       prevPaused.current = paused
-      if (live) timeStopCue(paused)
+      if (live) audio.play(paused ? 'pause-in' : 'pause-out')
     }
-  }, [paused, live])
-  useEffect(() => {
-    if (live && bed === 'groove') bedIntensity(Math.min(1, here / GROOVE_FULL))
-  }, [here])
-
-  const called = useRef<FinaleSeen>(null)
-  const spentAt = wall?.finale ? state?.setlist?.spentAt : undefined
-  useEffect(() => {
-    if (spentAt === undefined) return void (called.current = null)
-    const cue = finaleCue(called.current, spentAt, finale.step)
-    called.current = { key: spentAt, step: finale.step }
-    if (cue && live) play(cue.cue, { rateScale: cue.rateScale })
-  }, [spentAt, finale.step])
+  }, [paused, live, audio])
 
   const lit = wall?.light === 'open'
   useEffect(() => {
-    if (lit && heard.current) play('open')
-  }, [lit])
+    if (lit && heard.current) audio.play('open')
+  }, [lit, audio])
 
   const asked = state?.round
-  const soundsReveal = live && !paused
-  const revealLag = (at: number | undefined): number => (at ? Math.max(0, clock() - at) : behind.current.ms)
-  const settledKey = `${asked?.questionId}:${asked?.settledAt ?? 0}`
-  useRevealCues(wall?.choices && asked?.kind === 'choice' && asked.truth !== undefined ? settledKey : '', soundsReveal, () => ({
-    lag: revealLag(asked!.settledAt),
-    cues: choiceRevealCues(asked!.choices!.length - 1, Object.values(asked!.answers ?? {}).filter((p) => p === asked!.truth).length),
-  }))
-  useRevealCues(wall?.closest && asked?.kind === 'closest' && asked.truth !== undefined ? settledKey : '', soundsReveal, () => ({
-    lag: revealLag(asked!.settledAt),
-    cues: closestRevealCues(Object.keys(asked!.answers ?? {}).length, Object.keys(asked!.paid ?? {}).length > 0),
-  }))
-  const orderReveal = asked?.kind === 'order' ? wall?.ordering?.reveal : undefined
-  useRevealCues(orderReveal ? settledKey : '', soundsReveal, () => {
-    const { at, entries, steps } = orderReveal!
-    const checked: number[] = []
-    const survivorsAfter = steps.map((step) => {
-      checked.push(...step)
-      return entries.filter((e) => checked.every((p) => e.got[p])).length
-    })
-    return { lag: revealLag(at), cues: orderRevealCues(steps, survivorsAfter, entries.some((e) => e.perfect), entries.some((e) => e.paid > 0)) }
-  })
-  const pinReveal = asked?.kind === 'pin' ? wall?.pin?.reveal : undefined
-  useRevealCues(pinReveal ? settledKey : '', soundsReveal, () => ({ lag: revealLag(pinReveal!.at), cues: pinRevealCues(pinReveal!.pins.map((m) => m.km)) }))
-
   const wantsPinMap = state?.round.kind === 'pin' || state?.round.nextKind === 'pin'
   useEffect(() => {
     if (!wantsPinMap) return
@@ -1004,37 +971,26 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     }
     if (!state?.duel || !live || !cues.length) return
     for (const { cue, ...opts } of cues) {
-      const stop = play(cue, opts)
+      const stop = audio.play(cue, opts)
       if (opts.offsetMs) duelPending.current.push(stop)
     }
-  }, [state?.duel, live])
+  }, [state?.duel, live, audio])
 
   const takeover = useRef('')
   const missed = useRef('')
   if (wall?.takeover) takeover.current = wall.takeover
   if (state && wall?.hero?.tone === 'penalised') missed.current = `${state.round.questionId}:${wall.hero.name}`
-  const wallEl = useRef<HTMLElement>(null)
   useShake(wallEl, takeover.current, !!state)
   const dead = wall && !wall.hero && !wall.choices && wall.call?.tone === 'none' && !wall.call.names.length ? wall.call : null
-  const stampedAlone = useRef<string | null>(null)
-  if (state && dead && !dead.headline) stampedAlone.current = state.round.questionId
-  const late = !!dead?.headline && stampedAlone.current !== asked!.questionId
-  const deadAnswer = dead?.headline ? asked!.questionId : ''
-  const answeredAtLoad = useRef<string | null>(null)
-  if (state && !state.round.answer) answeredAtLoad.current = ''
-  else if (state) answeredAtLoad.current ??= state.round.questionId
-  const deadLands = useRef<{ q: string; afterMs: number; inMs: number }>()
-  if (!deadAnswer) deadLands.current = undefined
-  else if (deadLands.current?.q !== deadAnswer) {
-    const sinceMs = Math.max(0, (state!.pausedAt ?? clock()) - (settledAt ?? clock()))
-    const dwellMs = !isPenalty(asked!.award) ? 0 : answeredAtLoad.current === deadAnswer ? tune('--penalty-dwell') : sinceMs
-    const afterMs = dwellMs + (late && !reduced() ? tune('--dead-answer-at') : 0)
-    deadLands.current = { q: deadAnswer, afterMs, inMs: Math.max(0, afterMs - sinceMs) }
+  const late = !!dead?.headline && asked?.settledAt !== undefined && asked?.answerAt !== undefined && Math.abs(asked.answerAt - asked.settledAt) <= LATE_ANSWER_WINDOW_MS
+  const deadKey = late ? `${asked!.questionId}` : ''
+  const deadLatch = useRef<{ key: string; inMs: number }>({ key: '', inMs: 0 })
+  if (deadKey !== deadLatch.current.key) {
+    const inMs = late && plan && plan.lands === 'answer-home'
+      ? Math.max(0, plan.originMs + plan.milestones.answerAtMs - (state!.pausedAt ?? clock()))
+      : 0
+    deadLatch.current = { key: deadKey, inMs }
   }
-  useRevealCues(deadAnswer && `${deadAnswer}:${settledAt ?? 0}`, soundsReveal, () => ({
-    lag: settledAt === undefined ? undefined : Math.max(0, clock() - settledAt),
-    cues: deadAnswerCues(deadLands.current!.afterMs),
-  }))
   const beatWasUp = useRef(false)
   const fromBeat = beatWasUp.current
   beatWasUp.current = !!wall?.scores && scoresStep !== 'over'
@@ -1069,7 +1025,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
 
   if (!state) return <main class="board"><p class="board__idle">Connecting</p></main>
   if (!wall || (wall.title && state.minigame && MINIGAMES[state.minigame.id].lobbyOnBoard)) return <>
-    <Handover side="match" id={boardKey(state.minigame!)} still={!!preview}><Match state={state} frame={minigameFrame} onBinaryFrame={preview ? undefined : onBinaryFrame} now={clock} touches={minigameTouches} audible={audible} /></Handover>
+    <Handover side="match" id={boardKey(state.minigame!)} still={!!preview}><Match state={state} frame={minigameFrame} onBinaryFrame={preview ? undefined : onBinaryFrame} now={clock} touches={minigameTouches} audible={audible} audio={audio} /></Handover>
     {pausedOverlay}
   </>
 
@@ -1098,7 +1054,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
       <section
         ref={wallEl}
         class={w.moment.startsWith('choice:') || w.moment.startsWith('closest:') || w.moment.startsWith('order:') || w.moment.startsWith('pin:') ? `board__wall is-choice${revealAt || ((w.moment === 'order:reveal' || w.moment === 'pin:reveal') && holding !== 'dark') ? ' is-called' : ''}` : dead ? `board__wall is-dead${late ? ' has-late-answer' : ''}` : 'board__wall'}
-        style={revealAt ? { '--headline-at': `${revealAt.headlineAt}ms`, '--travel-dur': `${CHOICE_REVEAL.travelMs}ms` } : late ? { '--dead-answer-at': `${deadLands.current!.inMs}ms` } : undefined}
+        style={revealAt ? { '--headline-at': `${revealAt.headlineAt}ms`, '--travel-dur': `${CHOICE_REVEAL.travelMs}ms` } : late ? { '--call-headline-at': `${deadLatch.current.inMs}ms` } : undefined}
       >
         {w.landslide && <LandslideBoard key={round.questionId} wall={w.landslide} now={clock} still={!!preview} sound={live && !paused} colorOf={colorOf} />}
         {w.named && <NameBoard key={round.questionId} wall={w.named} now={clock} still={!!preview} sound={live && !paused} late={behind.current.ms} colorOf={colorOf} />}
@@ -1153,7 +1109,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
                   prefix="board"
                   transcript={w.transcript.text}
                   hit={w.transcript.hit}
-                  onSettled={onSettled}
+                  originMs={isPenalty(round.award) ? round.penaltyAt : round.settledAt}
+                  now={clock}
+                  paused={paused}
                   instant={!!preview}
                 />
               ) : (

@@ -3,8 +3,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { Card, PokerShared } from '../shared/protocol.ts'
 import { pokerClockCue, pokerCues, pokerMoment, type PokerMoment, type PokerView } from './poker.ts'
 import { useSecondsLeft } from './useSocket.ts'
-import { play, type Cue } from './sound.ts'
-import { recipeFor, span } from './cues.ts'
+import type { Cue } from '../shared/choreography.ts'
+import { useAudio } from './audio/context.tsx'
+import { createCoreCatalog } from './audio/catalog.ts'
 import { chipStack, soundPlan, simplifyFrames, type PieceSound, topShades, type Frame, type Pose } from './toss.ts'
 
 const PIP: Record<string, string> = {
@@ -165,15 +166,17 @@ export function PaintPile({ id }: { id: string }) {
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 export type { PieceSound }
 
-export const fitFlight = (cue: Cue, airMs: number) => {
-  const recipe = recipeFor(cue)
-  return recipe && airMs > 0 ? Math.min(1.2, Math.max(0.85, span(recipe) / airMs)) : 1
+const catalog = createCoreCatalog()
+export const fitFlight = (cue: Cue, airMs: number, durationMs?: number) => {
+  const dur = durationMs ?? catalog.get(cue)?.durationMs ?? 0
+  return dur > 0 && airMs > 0 ? Math.min(1.2, Math.max(0.85, dur / airMs)) : 1
 }
 const transformOf = (p: Pose, lift = 0) => `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) rotate(${p.rot}deg) scale(${1 + lift})`
 
 export function Piece({ pose, frames, delay = 0, done, sound, hiddenFirst, class: cls = '', children }: {
   pose: Pose; frames?: Frame[] | null; delay?: number; done?: () => void; sound?: PieceSound; hiddenFirst?: boolean; class?: string; children: ComponentChildren
 }) {
+  const audio = useAudio()
   const el = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const node = el.current
@@ -260,7 +263,7 @@ export function Piece({ pose, frames, delay = 0, done, sound, hiddenFirst, class
     }
     const stops: (() => void)[] = []
     if (sound) for (const hit of soundPlan(sound, frames))
-      stops.push(play(hit.cue, { offsetMs: delay + hit.at, rateScale: hit.airMs ? fitFlight(hit.cue, hit.airMs) : 1 }))
+      stops.push(audio.play(hit.cue, { offsetMs: delay + hit.at, rateScale: hit.airMs ? fitFlight(hit.cue, hit.airMs, audio.durationMs(hit.cue)) : 1 }))
     run.onfinish = () => {
       cancelAnimationFrame(zRaf)
       delete node.dataset.moving
@@ -296,17 +299,18 @@ export function useSize<T extends HTMLElement>(): [(node: T | null) => void, { w
 }
 
 export function usePokerCues(frame: PokerView | null, who: string | null) {
+  const audio = useAudio()
   const prev = useRef<PokerView | null>(null)
   const later = useRef<(() => void)[]>([])
   useEffect(() => () => { later.current.forEach((stop) => stop()); later.current = [] }, [frame?.matchId])
   useEffect(() => {
     if (!frame || !who) return
     for (const { cue, offsetMs } of pokerCues(prev.current, frame, who)) {
-      const stop = play(cue, { offsetMs })
+      const stop = audio.play(cue, { offsetMs })
       if (offsetMs) later.current.push(stop)
     }
     prev.current = frame
-  }, [frame, who])
+  }, [frame, who, audio])
 }
 
 export function Chips({ amount, from = amount, ms = 500 }: { amount: number; from?: number; ms?: number }) {
@@ -370,14 +374,15 @@ export function ShotRing({ until, total, now, class: cls = '' }: { until: number
 }
 
 export function SeatClock({ until, total, now, quiet = false, side }: { until: number; total: number; now: () => number; quiet?: boolean; side: 'left' | 'right' }) {
+  const audio = useAudio()
   const seconds = useSecondsLeft(until, now)
   const last = !quiet && seconds > 0 && seconds <= 5
   const previous = useRef<{ until: number; seconds: number } | null>(null)
   useEffect(() => {
     const cue = pokerClockCue(previous.current?.until === until ? previous.current.seconds : null, seconds)
     previous.current = { until, seconds }
-    if (!quiet && cue) play(cue)
-  }, [until, seconds, quiet])
+    if (!quiet && cue) audio.play(cue)
+  }, [until, seconds, quiet, audio])
   return <span class={`poker-clock poker-clock--${side} ${last ? 'poker-clock--last' : ''}`}>
     <ShotRing until={until} total={total} now={now} />
     {last && <b class="poker-clock__secs" data-overlap>{seconds}</b>}

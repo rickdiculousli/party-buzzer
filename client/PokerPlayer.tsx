@@ -8,7 +8,7 @@ import { nextBowSequence } from './bow-control.ts'
 import { Chips, FeltArc, FeltMark, PlayingCard, ShotRing, cardName, fitFlight, reducedMotion, useMoment, usePokerCues } from './PokerParts.tsx'
 import { classifyGesture, dealTimes, feedLine, lastAction, lie, lostLine, madeCards, oddsShown, peekTip, phonePlate, potInPlay, raiseStops, runoutLeaders, chanceWords, showsRight, stackShown, toAct, GESTURE, HEADS_UP_GLIDE_MS, ODDS_HOLD, PEEK, type OddsSeen, type PhonePlate, type PokerMoment, type Point, type TracePoint } from './poker.ts'
 import { contacts, pitch, simplifyFrames } from './toss.ts'
-import { play } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 import { PokerPeekRenderer } from './poker-peek-renderer.ts'
 import { bendProfile } from './poker-bend.ts'
 import { Lamp } from './PlayerBar.tsx'
@@ -204,6 +204,7 @@ const screenPoint = (g: CardGeometry, p: Point): Point => {
 function DealtCard({ card, up, turned, squared, index, delay, seed }: {
   card: string; up: boolean; turned: boolean; squared: boolean; index: 0 | 1; delay: number | null; seed: number
 }) {
+  const audio = useAudio()
   const el = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
     const node = el.current
@@ -214,7 +215,7 @@ function DealtCard({ card, up, turned, squared, index, delay, seed }: {
     const flight = pitch(from, { x: 0, y: 0, rot: REST[index] }, mulberry32(seed))
     const frames = simplifyFrames(flight)
     const total = frames[frames.length - 1].t
-    play('poker-deal', { offsetMs: delay, rateScale: fitFlight('poker-deal', contacts(flight).air) })
+    audio.play('poker-deal', { offsetMs: delay, rateScale: fitFlight('poker-deal', contacts(flight).air, audio.durationMs('poker-deal')) })
     const run = node.animate(
       frames.map((f) => ({ transform: `translate(${f.x}px, ${f.y}px) rotate(${f.rot}deg) scale(${1 + f.lift})`, offset: f.t / total })),
       { duration: total, delay, fill: 'backwards', easing: 'linear' },
@@ -226,7 +227,9 @@ function DealtCard({ card, up, turned, squared, index, delay, seed }: {
   </span>
 }
 
-export function PokerPlayer({ state, playerId, connected, frame, now, send, ack }: MinigamePlayerProps) {
+export function PokerPlayer({ state, playerId, connected, frame, now, send, ack, audio: audioProp }: MinigamePlayerProps) {
+  const ctxAudio = useAudio()
+  const audio = audioProp ?? ctxAudio
   const session = state.minigame!
   const poker = matchFrame(frame, 'poker', 'player', session.matchId)
   const me = playerId ?? ''
@@ -400,8 +403,8 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   useEffect(() => { if (!poker?.legal) setPending(null) }, [poker?.legal])
   useEffect(() => { if (ack?.seq === pending && ack.status === 'refused') setPending(null) }, [ack])
   useEffect(() => {
-    if (ack && ack.seq === reactSeq.current && ack.status === 'refused') { play('poker-nope'); setReactRefused((n) => n + 1) }
-  }, [ack])
+    if (ack && ack.seq === reactSeq.current && ack.status === 'refused') { audio.play('poker-nope'); setReactRefused((n) => n + 1) }
+  }, [ack, audio])
   useEffect(() => {
     if (!poker) return
     const primed = seenFeed.current > 0
@@ -447,7 +450,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const pot = potInPlay(poker)
   const stack = stackShown(poker, moment!, me)
   const reactions = <div key={reactRefused} class={`poker-tokens ${reactRefused ? 'fx-shake' : ''}`}>
-    {REACTS.map((kind) => <button key={kind} class="poker-token" onClick={() => { play('poker-react'); reactSeq.current = input({ kind: 'react', react: kind }) }}>{REACT_LABEL[kind]}</button>)}
+    {REACTS.map((kind) => <button key={kind} class="poker-token" onClick={() => { audio.play('poker-react'); reactSeq.current = input({ kind: 'react', react: kind }) }}>{REACT_LABEL[kind]}</button>)}
   </div>
   const top = <header class="poker-phone__top">
     {name}
@@ -575,7 +578,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
     clearTimeout(peekTimer.current)
     if (peel.current && !peel.current.dropping) {
       Object.assign(peel.current, { dropping: true, at: performance.now() })
-      play('poker-puft', { offsetMs: reducedMotion() ? 0 : PEEK.dropMs })
+      audio.play('poker-puft', { offsetMs: reducedMotion() ? 0 : PEEK.dropMs })
       peel.current.wake()
       trace.current = []
       return
@@ -590,13 +593,13 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
     if (gesture.kind === 'flick' && onCards.current && !onCorners.current && inHand) {
       if (!legal || !connected) {
         const node = hole.current
-        play('poker-nope')
+        audio.play('poker-nope')
         node?.classList.remove('fx-shake')
         void node?.offsetWidth
         node?.classList.add('fx-shake')
         return
       }
-      play('poker-fold', { rateScale: 0.9 + 0.2 * gesture.flick!.speed })
+      audio.play('poker-fold', { rateScale: 0.9 + 0.2 * gesture.flick!.speed })
       setThrown(hand)
       foldSeq.current = input({ kind: 'fold', flick: gesture.flick })
       if (node && !reducedMotion()) {
@@ -607,7 +610,7 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
     } else if (gesture.kind === 'doubleTap') {
       lastTap.current = null
       if (legal) {
-        play(legal.canCheck ? 'poker-check' : 'poker-chips')
+        audio.play(legal.canCheck ? 'poker-check' : 'poker-chips')
         input({ kind: legal.canCheck ? 'check' : 'call' })
       }
     } else if (gesture.kind === 'tap') {
@@ -627,11 +630,11 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
   const facing = legal && !legal.canCheck && legal.call > 0 ? legal.call : 0
   const stop = Math.max(0, stops.findIndex((s) => s.to === raiseTo))
   const landmark = (label: string) => { const i = stops.findIndex((s) => s.label === label); return i < 0 ? -99 : i }
-  const toStop = (i: number) => { if (stops[i] && stops[i].to !== raiseTo) { tick(8); play('poker-detent'); setRaiseTo(stops[i].to) } }
+  const toStop = (i: number) => { if (stops[i] && stops[i].to !== raiseTo) { tick(8); audio.play('poker-detent'); setRaiseTo(stops[i].to) } }
   const openSheet = () => { if (legal) { setRaiseTo(legal.minTo); setSheet(true) } }
   const confirmRaise = () => {
     if (!legal) return
-    play('poker-chips')
+    audio.play('poker-chips')
     setPending(input(raiseTo >= legal.maxTo ? { kind: 'allIn' } : { kind: 'raise', to: raiseTo }))
     setSheet(false)
   }
@@ -702,8 +705,8 @@ export function PokerPlayer({ state, playerId, connected, frame, now, send, ack 
       {hint > 0 && <p key={hint} class="poker-rail__hint fx-fade" role="status">Hold to go all in</p>}
       <div class="poker-rail__row poker-rail__row--three" inert={pending !== null}>
         <button class="poker-plaque" disabled={!legal?.canRaise} onClick={openSheet}>{highBet > 0 ? 'Raise' : 'Bet'}</button>
-        <HoldPlaque disabled={!legal?.canAllIn} onHold={() => { play('poker-chips'); input({ kind: 'allIn' }) }} onTap={() => setHint((n) => n + 1)} />
-        {poker.canShow ? <button class="poker-plaque poker-plaque--go fx-pop" onClick={() => { play('poker-flip'); input({ kind: 'show' }) }}>Show</button> : <span aria-hidden="true" />}
+        <HoldPlaque disabled={!legal?.canAllIn} onHold={() => { audio.play('poker-chips'); input({ kind: 'allIn' }) }} onTap={() => setHint((n) => n + 1)} />
+        {poker.canShow ? <button class="poker-plaque poker-plaque--go fx-pop" onClick={() => { audio.play('poker-flip'); input({ kind: 'show' }) }}>Show</button> : <span aria-hidden="true" />}
       </div>
     </div>}
   </main>

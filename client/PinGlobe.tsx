@@ -18,7 +18,7 @@ import {
 } from '../shared/pin.ts'
 import type { Round } from '../shared/protocol.ts'
 import { haptic } from './haptics.ts'
-import { play } from './sound.ts'
+import { useAudio } from './audio/context.tsx'
 import { useSecondsLeft } from './useSocket.ts'
 import { cachedAtlas, drawPhoneGlobe, loadAtlas, type AtlasData } from './pin-atlas.ts'
 
@@ -41,6 +41,7 @@ export function PinGlobe({ round, playerId, color, now, connected = true, paused
   onDraft: (value: number) => void
   onLock: (value: number) => void
 }) {
+  const audio = useAudio()
   const canvas = useRef<HTMLCanvasElement>(null)
   const mine = round.answers?.[playerId]
   const locked = mine !== undefined
@@ -464,7 +465,7 @@ export function PinGlobe({ round, playerId, color, now, connected = true, paused
     if (still || frozen || !st.moved || (round.closesAt !== undefined && now() >= round.closesAt)) {
       if (!still) {
         haptic('refuse')
-        play('phone-refuse')
+        audio.play('phone-refuse')
       }
       return
     }
@@ -473,7 +474,7 @@ export function PinGlobe({ round, playerId, color, now, connected = true, paused
     st.gliding = false
     const code = encodePin(st.lat, st.lon)
     haptic('pick')
-    play('phone-press')
+    audio.play('phone-press')
     onLock(code)
   }
 

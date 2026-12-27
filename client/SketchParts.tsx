@@ -4,7 +4,8 @@ import { MAX_STROKE_POINTS, quantizePoint, type InkPoint, type InkStrokeView } f
 import { DRAFT_MS, FORCE_MS, draftClear, draftStroke, draftUndo, liveDraft, strokePath, type InkDraft } from './ink.ts'
 import { HoldButton, PenIcon } from './InkParts.tsx'
 import { CHAT_SLIDE_MS, FEW_UP_TO, LAST_SECONDS, MISS_GAP_MS, chatSlideMs, chatStarts, fmtTime, ordinal, plateStep, pushChat, secondsLeft, whoLine, wipeCut, wordSpans, sketchCues, type ChatLine, type SketchView } from './sketch.ts'
-import { parseTune, play } from './sound.ts'
+import { parseTune } from './css-tune.ts'
+import { useAudio } from './audio/context.tsx'
 import { haptic } from './haptics.ts'
 import { CountUp, ScoreChange, reduced, useFlip } from './fx.tsx'
 import type { SketchCorrect, SketchEnd, SketchMiss } from '../shared/protocol.ts'
@@ -27,6 +28,7 @@ export function useSketchStrokes(frame: { matchId: string; strokes?: InkStrokeVi
 }
 
 export function useSketchCues(frame: SketchView | null, who: string | null) {
+  const audio = useAudio()
   const prev = useRef<SketchView | null>(null)
   const lastMiss = useRef(0)
   useEffect(() => {
@@ -38,10 +40,10 @@ export function useSketchCues(frame: SketchView | null, who: string | null) {
         lastMiss.current = now
       }
       if (cue === 'sketch-right') haptic('award')
-      play(cue, opts)
+      audio.play(cue, opts)
     }
     prev.current = frame
-  }, [frame, who])
+  }, [frame, who, audio])
 }
 
 export function Blanks({ text, class: cls = '' }: { text: string; class?: string }) {

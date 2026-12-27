@@ -1,17 +1,17 @@
 import { choiceTimes } from './choice.ts'
 import { CLOSEST_REVEAL, closestTimes } from './closest.ts'
 import { LANDSLIDE, LANDSLIDE_MS, swept } from './landslide.ts'
-import { linkTimes } from './link.ts'
+import { linkTimes, linkTotalMs } from './link.ts'
 import { NAME_FEW, NAME_MS, nameWinAt } from './name.ts'
 import { countRight, decodeOrder, ORDER_COUNT, ORDER_MS, orderRevealSteps, orderRevealTimes, playerGotPlace } from './order.ts'
-import { pinDistanceCodes, pinRevealTimes } from './pin.ts'
+import { PIN_MS, pinDistanceCodes, pinRevealTimes } from './pin.ts'
 import { isPenalty, WON_BY, type DuelState, type QuestionKind, type Round, type State, type WonBy } from './protocol.ts'
 import { setlistSpent } from './recap.ts'
 import { scoreKey } from './scoring.ts'
 import { chunks, TUNE, type Tunable } from './tunables.ts'
 import { countOrder, countSlotMs, FINALE_SCHEDULE, finaleTiers, SCORES_SCHEDULE, scoresOf, type LandslideWall, type ScoresWall } from './wall.ts'
 
-export type Cue = 'stamp' | 'leader' | 'type' | 'award' | 'penalty'
+export type Cue = 'stamp' | 'leader' | 'type' | 'award' | 'penalty' | 'pause-in' | 'pause-out'
   | 'join' | 'open' | 'tick' | 'tick-last' | 'time-up' | 'podium' | 'fanfare' | 'climb' | 'score-tick'
   | 'rumble' | 'rockfall' | 'landslide-yelp-1' | 'landslide-yelp-2' | 'landslide-chorus' | 'landslide-split' | 'landslide-slide' | 'landslide-stamp' | 'landslide-scramble' | 'landslide-whoop'
   | 'points-pour-1' | 'points-pour-2' | 'points-pour-3'
@@ -52,6 +52,8 @@ export const CUE_SEMANTIC: Record<Cue, CueSemantic> = {
   type: 'foley',
   award: 'home-won',
   penalty: 'stumble',
+  'pause-in': 'foley',
+  'pause-out': 'foley',
   join: 'ambient',
   open: 'ambient',
   tick: 'countdown',
@@ -537,6 +539,17 @@ function spokenPlan(transcript: string, tunables?: Partial<Record<Tunable, numbe
     cues: parts.map((_, i) => toPlanned({ cue: 'type', offsetMs: (i + 1) * chunkMs })),
     spokenMs: parts.length * chunkMs + holdMs,
   }
+}
+
+export function countdownSpanMs(state: State): number {
+  const r = state.round
+  if (r.kind === 'order') return ORDER_MS.window
+  if (r.kind === 'name') return NAME_MS.window
+  if (r.kind === 'pin') return PIN_MS.window
+  if (r.kind === 'link') return linkTotalMs()
+  if (r.kind === 'choice' || r.kind === 'closest') return state.choiceSec * 1000
+  const revealSpan = r.reveal ? Math.max(0, r.reveal.until - r.reveal.from) : 0
+  return state.autoplay.buzzSec * 1000 + revealSpan
 }
 
 export function planMoment(state: State, opts: PlanOpts = {}): MomentPlan | null {
