@@ -94,6 +94,8 @@ export type Round = {
   pin?: PinMeta
   truth?: number
   settledAt?: number
+  penaltyAt?: number
+  answerAt?: number
   paid?: Record<PlayerId, number>
   nearest?: number
   guessed?: number

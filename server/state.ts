@@ -28,6 +28,8 @@ const knownGame = (id: string) => knownModule(id) || isMinigameId(id)
 const secs = (n: number, fallback: number): number =>
   Number.isFinite(n) ? Math.min(60, Math.max(0, Math.round(n * 10) / 10)) : fallback
 
+const stampAt = (state: State): number => state.pausedAt ?? Date.now()
+
 export function mergeSound(current: SoundSettings, change: unknown): SoundSettings {
   const c = (change && typeof change === 'object' ? change : {}) as Record<string, unknown>
   return {
@@ -125,6 +127,8 @@ function clearQuestion(round: State['round']): void {
   delete round.link
   delete round.pin
   delete round.settledAt
+  delete round.penaltyAt
+  delete round.answerAt
   delete round.truth
   delete round.paid
   delete round.nearest
@@ -203,6 +207,8 @@ function mutateHostAction(state: State, action: HostAction): void {
       }
       round.phase = 'IDLE'
       round.lockedOut = []
+      round.settledAt = stampAt(state)
+      delete round.penaltyAt
       delete round.judge
       if (mod.grants) executeGrants(state, mod.grants(state))
       return
@@ -221,6 +227,8 @@ function mutateHostAction(state: State, action: HostAction): void {
         if (!round.lockedOut.includes(key)) round.lockedOut.push(key)
         round.award = { ...awardTo(leader, key, -action.neg), penalty: true }
       }
+      round.penaltyAt = stampAt(state)
+      delete round.settledAt
       delete round.judge
       round.order = []
       round.total = 0
@@ -234,10 +242,13 @@ function mutateHostAction(state: State, action: HostAction): void {
     case 'timeUp':
       round.phase = 'IDLE'
       round.lockedOut = []
+      round.settledAt ??= stampAt(state)
       return
 
     case 'rebound':
       delete round.spoken
+      delete round.penaltyAt
+      delete round.settledAt
       openRebound(state)
       return
 
@@ -305,7 +316,7 @@ function mutateHostAction(state: State, action: HostAction): void {
       if (round.kind === 'pin' && action.label) round.pin = { label: action.label }
       Object.assign(round, { truth: action.truth, paid, ...rule.facts?.(round, action.truth, action.accepted, action.answer) })
       if (action.missed && round.named) round.named = { ...round.named, missed: action.missed }
-      round.settledAt = Date.now()
+      round.settledAt = stampAt(state)
       round.phase = 'IDLE'
       return
     }

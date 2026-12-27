@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { linkPay, linkPays, linkTimes, matchLink, openLink, recordLinkLock, redactLink, settleLinkFacts, turnLink } from './link.ts'
-import { revealTimes } from './wall.ts'
+import { revealTimes } from './choreography.ts'
 import { parsePack } from './pack.ts'
 import { newState } from '../server/state.ts'
 

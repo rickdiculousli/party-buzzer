@@ -27,6 +27,8 @@ const SERVER_CLOCK_FIELDS = new Set([
   'endsAt',
   'startsAt',
   'settledAt',
+  'penaltyAt',
+  'answerAt',
   'actBy',
   'phaseEnds',
   'spentAt',

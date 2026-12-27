@@ -3,14 +3,14 @@ import { milestonesAt, ordinal, setlistSpent } from './recap.ts'
 import { choiceTimes, LETTERS } from './choice.ts'
 import { closestTimes, formatNumber, lineScale, placeOn } from './closest.ts'
 import { allAnswered, answerers } from './answers.ts'
-import { LANDSLIDE, LANDSLIDE_MS, LANDSLIDE_TOP, seated, swept } from './landslide.ts'
-import { countRight, decodeOrder, ORDER_COUNT, ORDER_MS, orderRevealSteps, orderRevealTimes, placeCardIndex, playerGotPlace } from './order.ts'
-import { itemPay, nameCleared, NAME_MS, nameCount, nameWinAt, type NamedClaim } from './name.ts'
-import { LINK, linkPay, linkTimes } from './link.ts'
-import { decodePin, formatKm, PIN_TOP_MULT, pinDistanceCodes, pinDistanceKm, pinRevealTimes, pinRingKm } from './pin.ts'
+import { LANDSLIDE, LANDSLIDE_TOP, seated, swept } from './landslide.ts'
+import { countRight, decodeOrder, ORDER_COUNT, orderRevealSteps, placeCardIndex, playerGotPlace } from './order.ts'
+import { itemPay, nameCleared, nameCount, type NamedClaim } from './name.ts'
+import { LINK, linkPay } from './link.ts'
+import { decodePin, formatKm, PIN_TOP_MULT, pinDistanceKm, pinRingKm } from './pin.ts'
 import { closestOff, placed, revealHeldAt, scoreKey, sharedPlace } from './scoring.ts'
 import { arrivalPresentation, blockCopy, blockStakes, introductionFor, titleWaits, type ArrivalPresentation, type IntroductionCopy } from './arrival.ts'
-import { isMinigameId, type Award, type Player, type QuestionKind, type Round, type ScoreKey, type ScoresBeat, type State, type ValueRange } from './protocol.ts'
+import { isMinigameId, type Award, type Player, type QuestionKind, type ScoreKey, type ScoresBeat, type State, type ValueRange } from './protocol.ts'
 import { readyAsked } from './legality.ts'
 
 export type Moment =
@@ -842,54 +842,17 @@ function pinWall(state: State, m: Moment): PinWall | null {
   }
 }
 
-export function revealTimes(r: Round): { lightAt: number; doneAt: number } | null {
-  if (r.kind === 'choice' && r.choices && r.truth !== undefined) {
-    const right = Object.keys(r.paid ?? {}).length
-    const t = choiceTimes(r.choices.length - 1, right)
-    return { lightAt: t.lightAt, doneAt: t.doneAt }
-  }
-  if (r.kind === 'closest' && r.truth !== undefined) {
-    const { doneAt } = closestTimes(r.guessed ?? 0)
-    return { lightAt: doneAt, doneAt }
-  }
-  if (r.kind === 'landslide' && r.truth !== undefined && r.climb) {
-    const lightAt = swept(r.climb) ? LANDSLIDE_MS.sweep : 0
-    return { lightAt, doneAt: lightAt + (Object.keys(r.paid ?? {}).length ? LANDSLIDE_MS.payAfter : 0) }
-  }
-  if (r.kind === 'order' && r.truth !== undefined) {
-    const steps = r.ordering?.steps ?? orderRevealSteps(r.truth, r.answers ?? {})
-    const { lightAt, doneAt } = orderRevealTimes(steps)
-    const paid = Object.values(r.paid ?? {}).some((points) => points > 0)
-    return { lightAt, doneAt: paid ? doneAt : lightAt + ORDER_MS.nobodyAfter + ORDER_MS.stamp }
-  }
-  if (r.kind === 'name' && r.truth !== undefined && r.named) {
-    const lightAt = nameWinAt(r.named.total - r.named.claims.length)
-    return { lightAt, doneAt: r.named.claims.length ? NAME_MS.landMs : lightAt + NAME_MS.nobodyAfter }
-  }
-  if (r.kind === 'link' && r.truth !== undefined && r.link) {
-    const right = Object.keys(r.paid ?? {}).length
-    const total = r.guessed ?? Object.keys(r.link.locks).length
-    const t = linkTimes(right, Math.max(0, total - right))
-    return { lightAt: t.lightAt, doneAt: t.doneAt }
-  }
-  if (r.kind === 'pin' && r.truth !== undefined) {
-    const dists = r.nearest !== undefined
-      ? Array.from({ length: Math.max(1, r.guessed ?? 1) }, (_, i) => (r.caught ?? [r.nearest!])[i] ?? Infinity)
-      : Object.values(r.answers ?? {})
-          .map((c) => pinDistanceCodes(c, r.truth!))
-          .filter((d): d is number => d !== null)
-    const { lightAt, doneAt } = pinRevealTimes(dists)
-    return { lightAt, doneAt }
-  }
-  return null
-}
-
 export function scoresBeforeReveal(state: State): Record<ScoreKey, number> {
   const r = state.round
   const scores = { ...state.scores }
   for (const [id, points] of Object.entries(r.paid ?? {})) {
     const key = scoreKey(state, id)
     scores[key] = (scores[key] ?? 0) - points
+  }
+  if (r.award && r.award.points !== 0) {
+    const pid = r.award.playerId ?? state.players.find((p) => p.name === r.award!.name)?.id
+    const key = r.award.teamId ?? (pid ? scoreKey(state, pid) : undefined)
+    if (key) scores[key] = (scores[key] ?? 0) - r.award.points
   }
   return scores
 }
@@ -1507,6 +1470,9 @@ export const scoresLead = (beat: { match?: true }): number => (beat.match ? HAND
 
 export const countSlotMs = (gainers: number) =>
   Math.round(Math.min(SCORES_COUNT.max, Math.max(SCORES_COUNT.min, SCORES_COUNT.span / Math.max(1, gainers))))
+
+export const countOrder = <T extends { gain: number; after: number }>(rows: T[]): T[] =>
+  rows.filter((r) => r.gain !== 0).sort((a, b) => a.after - b.after)
 
 const gainersOf = (beat: ScoresClock) => Object.values(beat.gains).filter((g) => g !== 0).length
 

@@ -1,28 +1,11 @@
 import { filesOf, playsOn, recipeFor, RECIPES, span, STANDARD, type Surface } from './cues.ts'
 import { firstStep, playBed, playLoops, rampAt, GROOVE_FILES, type Bed, type Ramp } from './music.ts'
 import { impulse, type Layer, onset, render, schedule, SENDS, type Recipe, type Send } from './synth.ts'
+import { TUNE, type Tunable } from '../shared/tunables.ts'
+import type { Cue } from '../shared/choreography.ts'
 
-export type { Bed }
-
-export type Cue = 'stamp' | 'leader' | 'type' | 'award' | 'penalty'
-  | 'join' | 'open' | 'tick' | 'tick-last' | 'time-up' | 'podium' | 'fanfare' | 'climb' | 'score-tick'
-  | 'rumble' | 'rockfall' | 'landslide-yelp-1' | 'landslide-yelp-2' | 'landslide-chorus' | 'landslide-split' | 'landslide-slide' | 'landslide-stamp' | 'landslide-scramble' | 'landslide-whoop'
-  | 'points-pour-1' | 'points-pour-2' | 'points-pour-3'
-  | 'points-pour-light-1' | 'points-pour-light-2' | 'points-pour-light-3' | 'points-pour-heavy-1' | 'points-pour-heavy-2' | 'points-pour-heavy-3'
-  | 'scores-open' | 'scores-step-1' | 'scores-step-2' | 'scores-step-3' | 'scores-step-4' | 'scores-step-5' | 'scores-step-6' | 'scores-step-7' | 'scores-step-8' | 'scores-step-9' | 'scores-step-10' | 'scores-step-11' | 'scores-step-12' | 'scores-rise' | 'scores-lift' | 'scores-leader' | 'scores-tie' | 'scores-settle'
-  | 'choice-out-1' | 'choice-out-2' | 'choice-out-3' | 'choice-out-4' | 'choice-out-5' | 'choice-lit' | 'choice-won' | 'choice-none'
-  | 'closest-guess' | 'closest-truth' | 'closest-won' | 'closest-none'
-  | 'order-turn' | 'order-place-1' | 'order-place-2' | 'order-place-3' | 'order-place-4' | 'order-row' | 'order-near' | 'order-lost' | 'order-none'
-  | 'link-card-3' | 'link-card-4' | 'link-card-5' | 'link-lands' | 'link-bare' | 'link-none' | 'answer-home'
-  | 'name-claim-1' | 'name-claim-2' | 'name-claim-3' | 'name-claim-4' | 'name-claim-5' | 'name-claim-6' | 'name-missed' | 'name-won' | 'name-full'
-  | 'duel-lights' | 'duel-versus'
-  | 'ink-warm' | 'ink-key' | 'ink-stop' | 'ink-channel' | 'ink-brownout' | 'ink-win'
-  | 'poker-final'
-  | 'pin-drop' | 'pin-truth' | 'pin-catch-1' | 'pin-catch-2' | 'pin-catch-3'
-  | 'phone-open' | 'phone-press' | 'phone-up' | 'phone-award' | 'phone-out' | 'phone-refuse'
-  | 'sketch-turn' | 'sketch-yours' | 'sketch-go' | 'sketch-miss' | 'sketch-close' | 'sketch-got'
-  | 'sketch-right' | 'sketch-hint' | 'sketch-tick' | 'sketch-all' | 'sketch-timeup' | 'sketch-pass' | 'sketch-over'
-  | 'poker-deal' | 'poker-tap' | 'poker-flip' | 'poker-chips' | 'poker-sweep' | 'poker-push' | 'poker-fold' | 'poker-poof' | 'poker-puft' | 'poker-check' | 'poker-allin' | 'poker-drumroll' | 'poker-win' | 'poker-bust' | 'poker-level' | 'poker-tick' | 'poker-auto' | 'poker-nope' | 'poker-detent' | 'poker-react' | 'poker-puck'
+export type { Bed, Cue, Tunable }
+export { TUNE }
 
 export type Mix = { volume: number; music: boolean; muted: boolean }
 
@@ -226,16 +209,6 @@ export function primed(urls: string[] = surface ? filesFor(surface) : []): Promi
 export function bufferFor(url: string): AudioBuffer | undefined {
   return files.get(url)
 }
-
-export const TUNE = {
-  '--mark-stagger': 100,
-  '--type-chunk': 120,
-  '--verdict-hold': 500,
-  '--penalty-dwell': 2200,
-  '--dead-answer-at': 800,
-} as const
-
-export type Tunable = keyof typeof TUNE
 
 export function tune(name: Tunable, scope?: Element): number {
   return parseTune(

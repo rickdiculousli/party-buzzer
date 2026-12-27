@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { holdStep, nextRevealBehind, type RevealBehind } from './reveal-hold.ts'
-import { revealTimes } from './wall.ts'
+import { revealTimes } from './choreography.ts'
 import type { Round } from './protocol.ts'
 
 const choice = revealTimes({ kind: 'choice', choices: ['Mercury', 'Jupiter', 'Saturn', 'Neptune'], truth: 1, paid: { a: 200, b: 200 } } as Partial<Round> as Round)!

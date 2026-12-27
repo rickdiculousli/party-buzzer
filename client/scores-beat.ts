@@ -1,4 +1,5 @@
-import { countSlotMs, SCORES_SCHEDULE, type ScoresStep } from '../shared/wall.ts'
+import { countOrder, countSlotMs, SCORES_SCHEDULE, type ScoresStep } from '../shared/wall.ts'
+export { countOrder }
 
 const STEPS: ScoresStep[] = ['rows', 'count', 'climb', 'call']
 export const reached = (step: ScoresStep, at: ScoresStep) => STEPS.indexOf(step) >= STEPS.indexOf(at)
@@ -9,9 +10,6 @@ export const signed = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`
 export const moveMark = (n: number) => `${n > 0 ? '▲' : '▼'}${Math.abs(n)}`
 
 export const BEAT = { arrive: 55, slide: 600, slideSpread: 500, swing: 300, leave: 1300, leaveGap: 70 }
-
-export const countOrder = <T extends { gain: number; after: number }>(rows: T[]): T[] =>
-  rows.filter((r) => r.gain !== 0).sort((a, b) => a.after - b.after)
 
 export function countSlot(gainers: number, nth: number, into = 0): { delay: number; ms: number } {
   const ms = countSlotMs(gainers)

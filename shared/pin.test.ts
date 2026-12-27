@@ -28,7 +28,7 @@ import {
   stepGlide,
 } from './pin.ts'
 import type { Round } from './protocol.ts'
-import { revealTimes } from './wall.ts'
+import { revealTimes } from './choreography.ts'
 
 test('encodePin and decodePin round-trip across quadrants, poles, and date line', () => {
   const cases = [

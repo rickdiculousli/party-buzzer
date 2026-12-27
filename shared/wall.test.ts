@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { COUNT_IN_MS, FINALE_SCHEDULE, HANDOVER, countIn, matchCardOf, SCORES_SCHEDULE, countSlotMs, finaleCalled, finalePlace, finaleStep, finaleTiers, groovesAt, heldMoment, lastUp, mine, momentOf, phoneOf, revealTimes, scoresBeforeReveal, scoresLead, scoresLeft, scoresOf, scoresStep, scoresStepAt, stakeHeat, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
+import { COUNT_IN_MS, FINALE_SCHEDULE, HANDOVER, countIn, matchCardOf, SCORES_SCHEDULE, countSlotMs, finaleCalled, finalePlace, finaleStep, finaleTiers, groovesAt, heldMoment, lastUp, mine, momentOf, phoneOf, scoresBeforeReveal, scoresLead, scoresLeft, scoresOf, scoresStep, scoresStepAt, stakeHeat, titleCardOf, wallOf, type Local, type Wall } from './wall.ts'
+import { revealTimes } from './choreography.ts'
 import { choiceTimes } from './choice.ts'
 import { closestTimes } from './closest.ts'
 import { NAME_MS } from './name.ts'

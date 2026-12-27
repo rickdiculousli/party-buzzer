@@ -10,7 +10,8 @@ import type { Speech } from './speech.ts'
 import { answerAct } from '../shared/answers.ts'
 import { encodePin, PIN_MS, PIN_REDACTED } from '../shared/pin.ts'
 import { goOf } from '../shared/go.ts'
-import { momentOf, revealTimes, wallOf } from '../shared/wall.ts'
+import { momentOf, wallOf } from '../shared/wall.ts'
+import { revealTimes } from '../shared/choreography.ts'
 
 const STEP_MS = 10
 

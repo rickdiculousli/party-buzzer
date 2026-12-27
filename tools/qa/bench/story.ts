@@ -1,7 +1,6 @@
 import { RECIPES, STANDARD } from '../../../client/cues.ts'
-import { POUR_CUES, type ScheduledCue } from '../../../client/board-cues.ts'
+import { semanticOf, type Cue, type ScheduledCue } from '../../../shared/choreography.ts'
 import { barOf } from '../../../client/music.ts'
-import type { Cue } from '../../../client/sound.ts'
 import type { WonBy } from '../../../shared/protocol.ts'
 import { renderBedStereo, renderStereo, type Stereo } from '../../loudness.ts'
 import { realFft } from '../../fft.ts'
@@ -51,10 +50,13 @@ export type Story = {
 
 const RATE = 48_000
 const STEP_MS = 10
-const COUNTDOWN = new Set<Cue>(['tick', 'tick-last', 'time-up'])
-const POURS = new Set<Cue>(POUR_CUES)
-const LOST = /-none$|^answer-home$/, FALLS = /-none$/, STUMBLES = /^order-lost$|^link-bare$/, ENCORES = /-won$|-full$|^link-lands$|^order-row$|^order-near$/, CROWNS = /-won$|-full$|^pin-truth$/
-const CARDS = /^link-card/, COUNTED = /-step-\d+$/
+const isCountdown = (cue: Cue) => semanticOf(cue) === 'countdown'
+const isPour = (cue: Cue) => semanticOf(cue) === 'points'
+const isFall = (cue: Cue) => {
+  const s = semanticOf(cue)
+  return s === 'loss' || s === 'home-loss'
+}
+const isLost = (cue: Cue) => isFall(cue) || semanticOf(cue) === 'home-bare'
 const HOME = [0, 4, 7]
 const TUNED = new Set(['home', 'landed', 'early', 'loudest', 'jump', 'ending', 'same-note', 'key', 'smear'])
 const IN_KEY = [0, 2, 4, 5, 7, 9, 11]
@@ -187,7 +189,7 @@ function noteOf(c: ScheduledCue): Note {
   return note
 }
 
-const family = (cue: Cue) => (POURS.has(cue) ? 'points' : cue.replace(/-\d+$/, ''))
+const family = (cue: Cue) => (isPour(cue) ? 'points' : cue.replace(/-\d+$/, ''))
 
 export type Told = {
   home: Chord
@@ -224,7 +226,7 @@ export function readStory(rules: StoryRules, mixRules: MomentRules, story: Story
   const fromMs = recorded?.fromMs ?? Math.min(story.bed?.[0] ?? 0, laid[0]?.atMs ?? 0, 0) - 200
   const toMs = recorded ? fromMs + (recorded.left.length / RATE) * 1000 : Math.max(story.doneAt, ...laid.map((c) => c.atMs + (sound(c.cue, c.rateScale).left.length / RATE) * 1000)) + 400
   const mixed = lay(laid, story.bed, fromMs, toMs), whole = recorded ?? mixed
-  const tale = laid.filter((c) => !POURS.has(c.cue)), pours = laid.filter((c) => POURS.has(c.cue))
+  const tale = laid.filter((c) => !isPour(c.cue)), pours = laid.filter((c) => isPour(c.cue))
   const unpaid = pours.length && !story.counts ? spliced(recorded, lay(tale, story.bed, fromMs, toMs), pours[0]!.atMs) : whole
   const phons = (m: Stereo) => {
     const s = shortTerm(m.left, m.right, RATE)
@@ -238,7 +240,7 @@ export function readStory(rules: StoryRules, mixRules: MomentRules, story: Story
   const chord = (ms: number, forMs: number) => chordOf(tv, frame(ms), Math.round((forMs / 1000) * RATE))
   const { answerAt } = story, { windowMs } = rules.home
 
-  const leads = tale.filter((c) => !COUNTDOWN.has(c.cue) && c.atMs >= 0 && c.atMs < answerAt - 50), home = tale.findLast((c) => c.cue === story.lands && c.atMs <= answerAt + 50), steps = leads.filter((c) => c !== home)
+  const leads = tale.filter((c) => !isCountdown(c.cue) && c.atMs >= 0 && c.atMs < answerAt - 50), home = tale.findLast((c) => c.cue === story.lands && c.atMs <= answerAt + 50), steps = leads.filter((c) => c !== home)
   const tops = steps.filter((c) => STANDARD[c.cue] !== 'foley').map((c) => ({ c, chord: noteOf(c) })).filter(({ chord: n }) => n.topShare >= PITCHED || n.share >= rules.early.share)
   let sameNote = tops.length ? 1 : 0, run = 1
   for (let i = 1; i < tops.length; i++) {
@@ -247,15 +249,15 @@ export function readStory(rules: StoryRules, mixRules: MomentRules, story: Story
     sameNote = Math.max(sameNote, run)
   }
 
-  const encores = tale.filter((c) => c.atMs > answerAt + 50 && !COUNTDOWN.has(c.cue) && !FALLS.test(c.cue) && STANDARD[c.cue] !== 'foley').map((c) => ({ c, chord: noteOf(c) })).filter(({ chord: n }) => n.topShare >= PITCHED || n.share >= rules.early.share)
-  const zeroAt = Math.max(...laid.filter((c) => COUNTDOWN.has(c.cue)).map((c) => c.atMs)), firstAt = laid.find((c) => c.atMs >= zeroAt && !COUNTDOWN.has(c.cue) && !CARDS.test(c.cue))?.atMs ?? answerAt
+  const encores = tale.filter((c) => c.atMs > answerAt + 50 && !isCountdown(c.cue) && !isFall(c.cue) && STANDARD[c.cue] !== 'foley').map((c) => ({ c, chord: noteOf(c) })).filter(({ chord: n }) => n.topShare >= PITCHED || n.share >= rules.early.share)
+  const zeroAt = Math.max(...laid.filter((c) => isCountdown(c.cue)).map((c) => c.atMs)), firstAt = laid.find((c) => c.atMs >= zeroAt && !isCountdown(c.cue) && semanticOf(c.cue) !== 'ambient')?.atMs ?? answerAt
 
   const lastMs = Math.max(...tale.map((c) => c.atMs), answerAt)
   let endAtMs = toMs - 200
   while (endAtMs > lastMs && told(endAtMs, endAtMs + STEP_MS) < rules.quietPhon) endAtMs -= STEP_MS
 
   const gaps: { atMs: number; ms: number }[] = []
-  const opens = laid.find((c) => c.atMs >= 0 && !COUNTDOWN.has(c.cue))?.atMs ?? answerAt
+  const opens = laid.find((c) => c.atMs >= 0 && !isCountdown(c.cue))?.atMs ?? answerAt
   const stop = Math.max(story.doneAt, answerAt)
   let hush = 0
   for (let t = fromMs + 300; t <= stop; t += STEP_MS) {
@@ -272,9 +274,9 @@ export function readStory(rules: StoryRules, mixRules: MomentRules, story: Story
     const brokenBy = inside ? `${inside.cue} plays in it` : loud(from + rules.hold.ringMs, to - rules.landed.offMs.pass) >= rules.quietPhon ? 'something still sounds in it' : loud(to, to + rules.landed.offMs.warn) < rules.quietPhon ? 'nothing lands at the end of it' : null
     return { ms: Math.round(to - from), brokenBy }
   })
-  const stepOf = (c: Laid) => tale.find((s) => COUNTED.test(s.cue) && Math.abs(s.atMs - c.atMs) < HEARD_AS_ONE_MS)
+  const stepOf = (c: Laid) => tale.find((s) => semanticOf(s.cue) === 'step' && Math.abs(s.atMs - c.atMs) < HEARD_AS_ONE_MS)
 
-  const parts = [...tale.filter((c) => !COUNTDOWN.has(c.cue)).map((c) => ({ name: c.cue as string, atMs: c.atMs, cues: [c] })), ...(pours.length ? [{ name: 'the points', atMs: pours[0]!.atMs, cues: pours }] : [])]
+  const parts = [...tale.filter((c) => !isCountdown(c.cue)).map((c) => ({ name: c.cue as string, atMs: c.atMs, cues: [c] })), ...(pours.length ? [{ name: 'the points', atMs: pours[0]!.atMs, cues: pours }] : [])]
   const buried = parts.flatMap(({ name, atMs, cues }) => {
     const lengthMs = Math.max(...cues.map((c) => c.atMs - atMs + (sound(c.cue, c.rateScale).left.length / RATE) * 1000))
     const mine = lay(cues, undefined, atMs, atMs + lengthMs), at = frame(atMs)
@@ -282,8 +284,8 @@ export function readStory(rules: StoryRules, mixRules: MomentRules, story: Story
     const over = masking({ rate: RATE, left: mine.left, right: mine.right }, rest, 0, true).realDb
     return over < rules.buriedDb ? [`${name} at ${Math.round(atMs)} ms, ${-over} dB under`] : []
   })
-  const stems = laid.filter((c) => !COUNTDOWN.has(c.cue)).map((c): Stem => {
-    return { sound: family((story.counts && POURS.has(c.cue) && stepOf(c)?.cue) || c.cue), atMs: c.atMs, leadMs: 0, pcm: { rate: RATE, ...playedAt(c) } }
+  const stems = laid.filter((c) => !isCountdown(c.cue)).map((c): Stem => {
+    return { sound: family((story.counts && isPour(c.cue) && stepOf(c)?.cue) || c.cue), atMs: c.atMs, leadMs: 0, pcm: { rate: RATE, ...playedAt(c) } }
   })
   const layers = layersOf(mixRules, stems)
 
@@ -324,14 +326,19 @@ const worse = (a: Status, b: Status): Status => (a === 'fail' || b === 'fail' ? 
 
 export function misfit({ wonBy, tuneless, played = 0, cues }: Story): string | null {
   if (!wonBy || tuneless) return null
-  const found = (kind: RegExp) => cues.find((c) => kind.test(c.cue))?.cue, paid = cues.some((c) => POURS.has(c.cue))
-  const lost = found(LOST), fall = found(FALLS), encore = found(ENCORES), won = encore ?? found(/^award$/)
+  const paid = cues.some((c) => isPour(c.cue))
+  const lost = cues.find((c) => isLost(c.cue))?.cue
+  const fall = cues.find((c) => isFall(c.cue))?.cue
+  const stumble = cues.find((c) => semanticOf(c.cue) === 'stumble')?.cue
+  const encore = cues.find((c) => semanticOf(c.cue) === 'encore')?.cue
+  const homeWins = cues.filter((c) => semanticOf(c.cue) === 'home-won')
+  const won = encore ?? homeWins[0]?.cue
   if (!paid && won) return `${won} celebrates and nobody scored`
   if (paid && lost) return `${lost} plays though players scored`
-  if (wonBy === 'race') return fall || encore ? `${fall ?? encore} plays after a race: the award is the whole win, and an answer nobody got only needs home` : null
+  if (wonBy === 'race') return fall || encore || homeWins.length > 1 ? `${fall ?? encore ?? homeWins[1]?.cue} plays after a race: the award is the whole win, and an answer nobody got only needs home` : null
   if (wonBy === 'contest' && played) {
-    const loss = lost ?? found(STUMBLES)
-    return loss ? `${loss} says nobody got it, but this is a contest: whoever did best won` : found(CROWNS) ? null : 'whoever did best won, and no sound says so'
+    const bad = lost ?? stumble
+    return bad ? `${bad} says nobody got it, but this is a contest: whoever did best won` : won ? null : 'whoever did best won, and no sound says so'
   }
   return !paid && !fall ? 'nobody scored and nothing says so' : null
 }

@@ -1,61 +1,205 @@
-import { TUNE } from '../../../client/sound.ts'
-import { BEAT } from '../../../client/scores-beat.ts'
-import { AWARD_POURS_MS, choiceRevealCues, closestRevealCues, deadAnswerCues, landslideCues, linkRevealCues, nameRevealCues, orderRevealCues, pinRevealCues, pourCues, scoresCues, tickCue, tickGain, type ScheduledCue, VERDICT_NOTE_MS } from '../../../client/board-cues.ts'
-import { choiceTimes } from '../../../shared/choice.ts'
-import { closestTimes } from '../../../shared/closest.ts'
-import { LANDSLIDE, LANDSLIDE_MS } from '../../../shared/landslide.ts'
-import { LINK_MS, linkTimes } from '../../../shared/link.ts'
-import { NAME_MS, nameWinAt } from '../../../shared/name.ts'
-import { ORDER_MS, orderRevealTimes } from '../../../shared/order.ts'
-import { pinRevealTimes } from '../../../shared/pin.ts'
-import { type QuestionKind, WON_BY } from '../../../shared/protocol.ts'
-import type { LandslideWall, ScoresWall } from '../../../shared/wall.ts'
+import { newState } from '../../../server/state.ts'
+import { planMoment, tickCue, tickGain, type MomentPlan, type ScheduledCue } from '../../../shared/choreography.ts'
+import { LANDSLIDE } from '../../../shared/landslide.ts'
+import { LINK_MS } from '../../../shared/link.ts'
+import { NAME_MS } from '../../../shared/name.ts'
+import { encodeOrder } from '../../../shared/order.ts'
+import { encodePin, pinCaughtKms } from '../../../shared/pin.ts'
+import type { Player, QuestionKind, Round, State } from '../../../shared/protocol.ts'
+import type { ScoresWall } from '../../../shared/wall.ts'
 import type { Story } from './story.ts'
 
 const LOCK_BEAT_MS = 1000
 const HEARD_FROM_S = 2
 
-const clock = (beatMs: number): ScheduledCue[] => Array.from({ length: HEARD_FROM_S + 1 }, (_, s) => ({ cue: tickCue(s)!, offsetMs: -beatMs - s * 1000, gain: tickGain(s) }))
-const paid = (gains: number[], at: number): ScheduledCue[] => pourCues(gains, at)
+const clock = (beatMs: number): ScheduledCue[] =>
+  Array.from({ length: HEARD_FROM_S + 1 }, (_, s) => ({ cue: tickCue(s)!, offsetMs: -beatMs - s * 1000, gain: tickGain(s) }))
 
-function round(about: string, kind: QuestionKind, played: number, times: Pick<Story, 'answerAt' | 'doneAt' | 'lands'>, cues: ScheduledCue[], gains: number[] = [], beatMs = LOCK_BEAT_MS): Story {
-  return { about, cues: [...clock(beatMs), ...cues, ...paid(gains, times.doneAt)], bed: [-beatMs - HEARD_FROM_S * 1000 - 500, -beatMs], ...times, wonBy: WON_BY[kind], played }
-}
-
-const choice = (wrong: number, right: number) => {
-  const t = choiceTimes(wrong, right)
-  return round(right ? `${right} had it` : 'Nobody had it', 'choice', wrong + right, { answerAt: t.litAt, doneAt: t.doneAt, lands: 'choice-lit' }, choiceRevealCues(wrong, right), Array(right).fill(200))
-}
-export const closest = (guesses: number, gains: number[]) => {
-  const t = closestTimes(guesses)
-  return round(guesses ? `${guesses} guesses` : 'Nobody guessed', 'closest', guesses, { answerAt: t.lightAt, doneAt: t.doneAt, lands: 'closest-truth' }, closestRevealCues(guesses, gains.length > 0), gains)
-}
-export const order = (about: string, steps: number[][], left: number[], perfect: boolean, gains: number[]) => {
-  const t = orderRevealTimes(steps)
-  return round(about, 'order', left[0] ?? 0, { answerAt: t.lightAt, doneAt: gains.length ? t.doneAt : t.lightAt + ORDER_MS.nobodyAfter + ORDER_MS.stamp, lands: perfect ? 'order-row' : gains.length ? 'order-near' : 'order-none' }, orderRevealCues(steps, left, perfect, gains.length > 0), gains)
-}
-const link = (right: number, wrong: number) => {
-  const t = linkTimes(right, wrong)
-  return round(right ? `${right} had the link` : 'Nobody had the link', 'link', right + wrong, { answerAt: t.linkAt, doneAt: t.doneAt, lands: right ? 'link-lands' : 'link-bare' }, linkRevealCues(right, wrong), Array(right).fill(200), LINK_MS.settle)
-}
-export const name = (about: string, said: number, missed: number, gains: number[]) => {
-  const answerAt = nameWinAt(missed)
-  const told = round(about, 'name', said, { answerAt, doneAt: said ? NAME_MS.landMs : answerAt + NAME_MS.nobodyAfter, lands: !said ? 'answer-home' : missed ? 'name-won' : 'name-full' }, nameRevealCues(said, missed), gains)
-  const cleared: Story = { ...told, cues: told.cues.filter((c) => c.offsetMs === undefined || c.offsetMs >= 0), bed: [-NAME_MS.clearedBeat - 2000, -NAME_MS.clearedBeat] }
-  return missed ? told : cleared
-}
-export const pin = (km: number[], gains: number[]) => {
-  const t = pinRevealTimes(km)
-  return { ...round(km.length ? `${km.length} pins` : 'Nobody pinned', 'pin', km.length, { answerAt: t.truthAt, doneAt: t.doneAt, lands: km.length ? 'pin-truth' : 'answer-home' }, pinRevealCues(km), gains), holds: t.holds }
+export function storyOf(
+  plan: MomentPlan,
+  { about, countdownBeatMs, bed }: { about: string; countdownBeatMs?: number; bed?: [number, number] },
+): Story {
+  const shift = plan.storyOriginMs ?? 0
+  const prefix = countdownBeatMs !== undefined ? clock(countdownBeatMs) : []
+  const bedSpan: [number, number] | undefined =
+    bed ?? (countdownBeatMs !== undefined ? [-countdownBeatMs - HEARD_FROM_S * 1000 - 500, -countdownBeatMs] : undefined)
+  return {
+    about,
+    cues: [...prefix, ...plan.cues.map((c): ScheduledCue => ({ ...c, offsetMs: c.offsetMs - shift }))],
+    ...(bedSpan && { bed: bedSpan }),
+    answerAt: plan.milestones.answerAtMs - shift,
+    doneAt: plan.milestones.doneAtMs - shift,
+    ...(plan.lands && { lands: plan.lands }),
+    ...(plan.tuneless && { tuneless: true as const }),
+    ...(plan.wonBy && { wonBy: plan.wonBy }),
+    played: plan.played,
+    ...(plan.holds.length > 0 && { holds: plan.holds.map(([a, b]): [number, number] => [a - shift, b - shift]) }),
+    ...(plan.counts && { counts: true as const }),
+    ...(plan.open && { open: true as const }),
+  }
 }
 
-const ledges = (rose: number, top = 3): LandslideWall['climbers'] => Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, side: i % 2, ledge: i < rose ? top : 1, from: 2 }))
-const slide = (about: string, cues: ScheduledCue[], answerAt: number, doneAt: number): Story => ({ wonBy: WON_BY.landslide, about, cues, answerAt, doneAt, tuneless: true })
+function players(count: number): Player[] {
+  return Array.from({ length: count }, (_, i) => ({ id: `p${i}`, name: `P${i}`, hue: i % 8, connected: true }))
+}
+
+function room(count: number, round: Partial<Round>): State {
+  const s = newState()
+  s.players = players(count)
+  Object.assign(s.round, { questionId: 'q1', attemptId: 'a1', settledAt: 10_000, phase: 'IDLE' as const, ...round })
+  return s
+}
+
+function paidMap(gains: number[]): Record<string, number> {
+  return Object.fromEntries(gains.map((g, i) => [`p${i}`, g]))
+}
+
+const choice = (wrong: number, right: number): Story => {
+  const choices = Array.from({ length: wrong + 1 }, (_, i) => `Opt ${i}`)
+  const answers: Record<string, number> = {}
+  for (let i = 0; i < right; i++) answers[`p${i}`] = 0
+  for (let i = 0; i < wrong; i++) answers[`p${right + i}`] = 1
+  const s = room(wrong + right, { kind: 'choice', choices, truth: 0, answers, paid: paidMap(Array(right).fill(200)) })
+  return storyOf(planMoment(s)!, { about: right ? `${right} had it` : 'Nobody had it', countdownBeatMs: LOCK_BEAT_MS })
+}
+
+export const closest = (guesses: number, gains: number[]): Story => {
+  const answers = Object.fromEntries(Array.from({ length: guesses }, (_, i) => [`p${i}`, 100 + i * 10]))
+  const s = room(Math.max(guesses, gains.length), { kind: 'closest', truth: 100, guessed: guesses, answers, paid: paidMap(gains) })
+  return storyOf(planMoment(s)!, { about: guesses ? `${guesses} guesses` : 'Nobody guessed', countdownBeatMs: LOCK_BEAT_MS })
+}
+
+function orderPerm(keep: Set<number>): number {
+  const perm = [0, 0, 0, 0]
+  const miss = [0, 1, 2, 3].filter((p) => !keep.has(p))
+  for (const p of keep) perm[p] = p + 1
+  if (miss.length === 1) {
+    perm[miss[0]!] = 0
+    return encodeOrder(perm)
+  }
+  miss.forEach((p, i) => {
+    perm[p] = miss[(i + 1) % miss.length]! + 1
+  })
+  return encodeOrder(perm)
+}
+
+export const order = (about: string, steps: number[][], left: number[], perfect: boolean, gains: number[]): Story => {
+  const total = Math.max(left[0] ?? 0, gains.length, steps.length > 1 && (left[0] ?? 0) === 0 ? 1 : 0)
+  const answers: Record<string, number> = {}
+  for (let i = 0; i < total; i++) {
+    const keep = new Set<number>()
+    let reached = -1
+    for (let k = 0; k < steps.length; k++) {
+      if (i < (left[k] ?? 0)) reached = k
+      else break
+    }
+    if (perfect && reached === steps.length - 1) {
+      for (const p of [0, 1, 2, 3]) keep.add(p)
+    } else if (reached >= 0) {
+      for (let k = 0; k <= reached; k++) for (const p of steps[k]!) keep.add(p)
+    }
+    answers[`p${i}`] = orderPerm(keep)
+  }
+  const s = room(total, {
+    kind: 'order',
+    truth: encodeOrder([1, 2, 3, 4]),
+    ordering: { items: ['A', 'B', 'C', 'D'], steps },
+    answers,
+    paid: paidMap(gains),
+  })
+  return storyOf(planMoment(s)!, { about, countdownBeatMs: LOCK_BEAT_MS })
+}
+
+const link = (right: number, wrong: number): Story => {
+  const total = right + wrong
+  const locks = Object.fromEntries(Array.from({ length: total }, (_, i) => [`p${i}`, { shown: 3, at: 1000 + i, text: i < right ? 'hit' : 'miss' }]))
+  const hits = Object.fromEntries(Array.from({ length: total }, (_, i) => [`p${i}`, i < right]))
+  const s = room(total, {
+    kind: 'link',
+    truth: 1,
+    guessed: total,
+    answer: 'Link',
+    paid: paidMap(Array(right).fill(200)),
+    link: { cards: ['A', 'B', 'C', 'D', 'E'], total: 5, at: 0, locks, hits, answer: 'Link' },
+  })
+  return storyOf(planMoment(s)!, { about: right ? `${right} had the link` : 'Nobody had the link', countdownBeatMs: LINK_MS.settle })
+}
+
+export const name = (about: string, said: number, missed: number, gains: number[]): Story => {
+  const count = Math.max(gains.length, said > 0 ? 1 : 0)
+  const claims = Array.from({ length: said }, (_, i) => ({ item: `Item ${i}`, by: `p${i % Math.max(1, count)}` }))
+  const s = room(count, {
+    kind: 'name',
+    truth: said,
+    named: { total: said + missed, claims, missed: Array.from({ length: missed }, (_, i) => `Miss ${i}`) },
+    paid: paidMap(gains),
+  })
+  return storyOf(
+    planMoment(s)!,
+    missed
+      ? { about, countdownBeatMs: LOCK_BEAT_MS }
+      : { about, bed: [-NAME_MS.clearedBeat - 2000, -NAME_MS.clearedBeat] },
+  )
+}
+
+export const pin = (km: number[], gains: number[]): Story => {
+  const s = room(Math.max(km.length, gains.length), {
+    kind: 'pin',
+    truth: encodePin(0, 0),
+    guessed: km.length,
+    ...(km.length > 0 && { nearest: Math.min(...km), caught: pinCaughtKms(km) }),
+    paid: paidMap(gains),
+  })
+  return storyOf(planMoment(s)!, { about: km.length ? `${km.length} pins` : 'Nobody pinned', countdownBeatMs: LOCK_BEAT_MS })
+}
+
+function landslideStory(about: string, mode: 'fell' | 'summit' | 'swept-paid' | 'swept'): Story {
+  const n = 8
+  const sides = Object.fromEntries(Array.from({ length: n }, (_, i) => [`p${i}`, i % 2]))
+  if (mode === 'fell') {
+    const ledges = Object.fromEntries(Array.from({ length: n }, (_, i) => [`p${i}`, i < 4 ? 3 : 1]))
+    const from = Object.fromEntries(Array.from({ length: n }, (_, i) => [`p${i}`, 2]))
+    const s = room(n, {
+      kind: 'landslide',
+      answers: sides,
+      settledAt: undefined,
+      climb: { text: 'Stmt', no: 1, total: 6, at: 10_000, ledges, from, knocks: {}, waves: {}, truth: 0 },
+    })
+    return storyOf(planMoment(s)!, { about })
+  }
+  const rose = mode === 'summit' ? 8 : mode === 'swept-paid' ? 3 : 0
+  const ledges = Object.fromEntries(Array.from({ length: n }, (_, i) => [`p${i}`, i < rose ? LANDSLIDE.summit : 1]))
+  const from = Object.fromEntries(Array.from({ length: n }, (_, i) => [`p${i}`, 2]))
+  const gains = mode === 'summit' ? [200, 200, 200, 200] : mode === 'swept-paid' ? [200, 200, 200] : []
+  const s = room(n, {
+    kind: 'landslide',
+    truth: 0,
+    answers: sides,
+    paid: paidMap(gains),
+    climb: { text: 'Stmt', no: 6, total: 6, at: 10_000, ledges, from, knocks: {}, waves: {} },
+  })
+  return storyOf(planMoment(s)!, { about })
+}
 
 export const counted = (about: string, wall: Pick<ScoresWall, 'lead' | 'rows' | 'call'>): Story => {
-  const cues = scoresCues(wall, BEAT.swing), hit = cues.at(-1)!.offsetMs!
-  return { about, cues, answerAt: hit, doneAt: hit, lands: 'scores-lift', counts: true, ...(wall.call.kind === 'tie' && wall.call.fresh && { open: true }) }
+  const s = newState()
+  s.players = wall.rows.map((r, i) => ({ id: r.key, name: r.name, hue: i % 8, connected: true }))
+  s.scores = Object.fromEntries(wall.rows.map((r) => [r.key, r.after]))
+  const gains = Object.fromEntries(wall.rows.filter((r) => r.gain !== 0).map((r) => [r.key, r.gain]))
+  const still = wall.rows.every((r, i) => i === 0 || wall.rows[i - 1]!.after >= r.after)
+  const call = wall.call
+  s.scoresBeat = {
+    id: 'beat-1',
+    at: 10_000,
+    game: 'trivia',
+    gains,
+    winners: call.kind === 'leader' || call.kind === 'tie' ? call.keys.map((k, i) => ({ key: k, name: call.names[i]! })) : [],
+    still,
+    ...(wall.lead > 0 && { match: true as const }),
+  }
+  return storyOf(planMoment(s)!, { about })
 }
+
 const beat = (about: string, scores: [before: number, after: number][], kind: 'leader' | 'tie' | 'state'): Story => {
   const wall: Pick<ScoresWall, 'lead' | 'rows' | 'call'> = {
     lead: 0,
@@ -65,12 +209,30 @@ const beat = (about: string, scores: [before: number, after: number][], kind: 'l
   return counted(about, wall)
 }
 
-const race = (story: Omit<Story, 'wonBy' | 'played'>): Story => ({ ...story, wonBy: 'race', played: 1 })
 const BUZZED: Record<string, Story> = {
-  won: race({ about: 'The first buzz is right', cues: [{ cue: 'award' }, ...paid([200], AWARD_POURS_MS)], answerAt: VERDICT_NOTE_MS, doneAt: AWARD_POURS_MS, lands: 'award' }),
-  late: race({ about: 'Nobody buzzed and the answer follows the clock', cues: [...clock(0), ...deadAnswerCues(TUNE['--dead-answer-at'])], bed: [-HEARD_FROM_S * 1000 - 500, 0], answerAt: TUNE['--dead-answer-at'], doneAt: TUNE['--dead-answer-at'], lands: 'answer-home' }),
-  missed: race({ about: 'The last player to buzz is wrong', cues: [{ cue: 'penalty', offsetMs: -TUNE['--penalty-dwell'] }, ...deadAnswerCues(TUNE['--dead-answer-at'])], answerAt: TUNE['--dead-answer-at'], doneAt: TUNE['--dead-answer-at'], lands: 'answer-home' }),
-  shown: race({ about: 'The host shows the answer to a question nobody got', cues: deadAnswerCues(0), answerAt: 0, doneAt: 0, lands: 'answer-home' }),
+  won: storyOf(
+    planMoment(room(2, { kind: 'shown', award: { name: 'P0', playerId: 'p0', points: 200 }, settledAt: 10_000 }))!,
+    { about: 'The first buzz is right' },
+  ),
+  late: storyOf(
+    planMoment(room(2, { kind: 'shown', answer: 'Paris', settledAt: 10_000, answerAt: 10_000 }))!,
+    { about: 'Nobody buzzed and the answer follows the clock', countdownBeatMs: 0 },
+  ),
+  missed: storyOf(
+    planMoment(room(2, {
+      kind: 'shown',
+      award: { name: 'P0', playerId: 'p0', points: -200, penalty: true },
+      answer: 'Paris',
+      penaltyAt: 10_000,
+      settledAt: 10_000,
+      answerAt: 10_000,
+    }))!,
+    { about: 'The last player to buzz is wrong' },
+  ),
+  shown: storyOf(
+    planMoment(room(2, { kind: 'shown', answer: 'Paris', settledAt: 10_000, answerAt: 15_000 }))!,
+    { about: 'The host shows the answer to a question nobody got' },
+  ),
 }
 
 export const STORIES: Record<QuestionKind | 'scores', Record<string, Story>> = {
@@ -93,10 +255,10 @@ export const STORIES: Record<QuestionKind | 'scores', Record<string, Story>> = {
   reveal: BUZZED,
   pin: { won: pin([240, 570, 880, 1950], [200, 100]), one: pin([100], [200]), close: pin([60, 70, 80, 90, 100, 110, 120, 130], [200, 100, 100, 100]), edge: pin([100, 950, 2900], [200, 100]), far: pin([4200, 6100, 9000], [200, 100]), nobody: pin([], []) },
   landslide: {
-    fell: slide('Half the room is knocked down', landslideCues({ at: 0, climbers: ledges(4), rocks: 0 }), LANDSLIDE_MS.rocks, LANDSLIDE_MS.rocks),
-    summit: slide('The last climbers reach the top', [...landslideCues({ at: 0, climbers: ledges(4, LANDSLIDE.summit), result: 'over' }), ...paid([200, 200, 200, 200], LANDSLIDE_MS.payAfter)], 0, LANDSLIDE_MS.payAfter),
-    'swept-paid': slide('The mountain comes down past the climbers at the top', [...landslideCues({ at: 0, climbers: ledges(3, LANDSLIDE.summit), result: 'over', swept: true }), ...paid([200, 200, 200], LANDSLIDE_MS.sweep + LANDSLIDE_MS.payAfter)], LANDSLIDE_MS.sweep, LANDSLIDE_MS.sweep + LANDSLIDE_MS.payAfter),
-    swept: slide('The mountain comes down', landslideCues({ at: 0, climbers: ledges(0), result: 'over', swept: true }), LANDSLIDE_MS.sweep, LANDSLIDE_MS.sweep),
+    fell: landslideStory('Half the room is knocked down', 'fell'),
+    summit: landslideStory('The last climbers reach the top', 'summit'),
+    'swept-paid': landslideStory('The mountain comes down past the climbers at the top', 'swept-paid'),
+    swept: landslideStory('The mountain comes down', 'swept'),
   },
   scores: {
     leader: beat('Three are counted and the lead changes', [[600, 600], [400, 1100], [100, 800], [0, 700]], 'leader'),

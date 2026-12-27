@@ -4,6 +4,7 @@ import type { Refusal } from '../shared/legality.ts'
 import { MINIGAME_INFO } from './minigame-info.ts'
 import { placed } from '../shared/scoring.ts'
 import { ordinal } from '../shared/recap.ts'
+export { chunks } from '../shared/tunables.ts'
 
 export const REFUSAL_TEXT: Record<Refusal, string> = {
   'not-idle': 'Finish the current round first.',
@@ -42,17 +43,6 @@ export function actionFeedback(action: HostAction['a'] | 'loadSetlist', result: 
 }
 
 export const hueColor = (hue: number) => `var(--id-${hue})`
-
-export function chunks(text: string): string[] {
-  const words = text.split(/\s+/).filter(Boolean)
-  const out: string[] = []
-  for (let i = 0; i < words.length; ) {
-    const n = out.length % 3 === 0 ? 1 : 2
-    out.push(words.slice(i, i + n).join(' '))
-    i += n
-  }
-  return out
-}
 
 export type Standing = { key: ScoreKey; label: string; color: string; score: number; away?: boolean; place?: number }
 

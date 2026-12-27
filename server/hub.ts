@@ -107,6 +107,8 @@ export class Hub {
     closesAt?: number
     climbAt?: number
     settledAt?: number
+    penaltyAt?: number
+    answerAt?: number
     linkAt?: number
     linkNextAt?: number
     revealFrom?: number
@@ -587,8 +589,10 @@ export class Hub {
       if (this.state.pausedAt !== undefined) this.resumeRoom()
       this.reader?.closeChoice()
     } else if (name === 'revealAnswer' && typeof data === 'string') {
+      const at = this.state.pausedAt ?? Date.now()
       round.answer = data
-      if (!round.award || isPenalty(round.award)) round.settledAt ??= Date.now()
+      round.answerAt ??= at
+      if (!round.award || isPenalty(round.award)) round.settledAt ??= at
     } else if (name === 'judgeWindow') {
       const d = data as { until?: number; checking?: boolean; final?: boolean } | undefined
       if (d) {
@@ -884,6 +888,7 @@ export class Hub {
     if (result.status !== 'applied') return result
     if (answer && !this.state.round.answer) {
       this.state.round.answer = answer
+      this.state.round.answerAt ??= this.state.pausedAt ?? Date.now()
       this.broadcast()
     }
     this.reader?.advanceFromOverride?.()
@@ -941,6 +946,8 @@ export class Hub {
       closesAt: r.closesAt,
       climbAt: r.climb?.at,
       settledAt: r.settledAt,
+      penaltyAt: r.penaltyAt,
+      answerAt: r.answerAt,
       linkAt: r.link?.at,
       linkNextAt: r.link?.nextAt,
       revealFrom: r.reveal?.from,
@@ -991,7 +998,9 @@ export class Hub {
     }
     if (r.closesAt !== undefined && saved?.closesAt === r.closesAt) r.closesAt += delta
     if (r.climb && saved?.climbAt === r.climb.at) r.climb = { ...r.climb, at: r.climb.at + delta }
-    if (r.settledAt !== undefined && saved?.settledAt === r.settledAt) r.settledAt += delta
+    if (r.settledAt !== undefined && (saved?.settledAt === r.settledAt || r.settledAt === pausedAt)) r.settledAt += delta
+    if (r.penaltyAt !== undefined && (saved?.penaltyAt === r.penaltyAt || r.penaltyAt === pausedAt)) r.penaltyAt += delta
+    if (r.answerAt !== undefined && (saved?.answerAt === r.answerAt || r.answerAt === pausedAt)) r.answerAt += delta
     if (r.link) {
       const shiftAt = saved?.linkAt === r.link.at ? r.link.at + delta : r.link.at
       const shiftNext = r.link.nextAt !== undefined && saved?.linkNextAt === r.link.nextAt ? r.link.nextAt + delta : r.link.nextAt
