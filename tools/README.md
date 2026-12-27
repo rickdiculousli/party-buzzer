@@ -472,7 +472,9 @@ CC0; `freesound`, whose `SOURCES.txt` has each file's licence and credit; and
 - `kits.py` has one function per sound and one block per game.
 - `scores.ts` says which parts of a film to keep and, for a sound still on
   trial, which game cue it replaces (`swap`). Loudness comes from the cue's tier
-  in `client/cues.ts`, or its own level there, which `spread` and `run` leave out. `score.ts` prints each sound's loudness and exits 1 when a clip
+  in `client/cues.ts`, or its own level there. `run` reads only sounds with a tier, because an own
+  level is set for the group as it plays; `spread` leaves out the points, which
+  play under everything. `score.ts` prints each sound's loudness and exits 1 when a clip
   breaks `run` or `spread`. `<score>-new` is the clip with the new sounds and `<score>-now` the same
   clip with the game's own.
 - `sonniss/` in the library is licensed for the finished game only. A sound that
@@ -495,8 +497,9 @@ eight at a time run late, so lower `AT_ONCE` in `tools/qa/listen.ts` on such a b
 Runs cover each question format won and lost, the scores, a pause in the middle of
 a reveal and a reload in the middle of one. A reload run whose board returns after
 the answer fails unless the board picks up the answer's sound in its place. A sound cut off by a pause or a reload picks
-up where it was, so home is never lost. Recordings land in `.qa/listen/`. It exits
-with an error when a run fails. Beside the story checks, it reads:
+up where it was, so home is never lost. Recordings land in `.qa/listen/`. A run that
+fails is played again alone, since a busy machine draws late, and it exits with an
+error when one fails twice. Beside the story checks, it reads:
 
 - `played`: the board plays every cue of the story and no other.
 - `on-time`: each cue plays when the story has it.
@@ -838,9 +841,9 @@ fault at a time to prove each check fires. Limits are `storyRules` in
 - `landed`: that chord starts as the answer shows, not beside it.
 - `early`: no step before the answer sounds the C chord.
 - `loudest`: the answer is the loudest thing until the round is over. Out of a
-  held silence it stands out without being loud, so what follows may be a little louder.
+  held silence it stands out without being loud, so the rest may be a little louder.
 - `jump`: the answer is not many times louder than the faintest step before it.
-- `points`: the pour can be heard, under the answer; only just under, out of a held silence.
+- `points`: the pour can be heard, under the answer; about level with it, out of a held silence.
 - `paid`: the pour starts after the answer, once the encore has struck its last
   note, and clear of every other sound. In a count, every pour goes with a step.
 - `ending`: the last thing heard is still home.

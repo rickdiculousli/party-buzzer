@@ -23,7 +23,7 @@ import {
   pinDropsAt,
   pinRevealTimes,
   pinRingKm,
-  pinReachKm,
+  pinCaughtKms,
   pinRingRadiusAt,
   stepGlide,
 } from './pin.ts'
@@ -221,7 +221,13 @@ test('the lights, phones and points wait for the last pin the ring catches, howe
   for (const pins of [1, 2, 3, 6, 12, 20]) {
     const distances = Array.from({ length: pins }, (_, i) => 500 + i * 100)
     const { lightAt, doneAt } = pinRevealTimes(distances)
-    assert.deepEqual(revealTimes({ kind: 'pin', truth: 1, guessed: pins, nearest: 500, reach: pinReachKm(distances) } as Round), { lightAt, doneAt })
+    assert.deepEqual(revealTimes({ kind: 'pin', truth: 1, guessed: pins, nearest: 500, caught: pinCaughtKms(distances) } as Round), { lightAt, doneAt })
+  }
+  for (const distances of [[100, 100, 100, 100], Array(20).fill(100), [100, 100, 950], [980, 990, 1000], [100, 1000.001], [4200, 9000]]) {
+    const t = pinRevealTimes(distances)
+    assert.ok(t.chimesAt.at(-1)! <= t.ringEndAt && t.ringEndAt < t.lightAt, `${distances}: the winner lights after the last chime`)
+    assert.ok(t.holds.every(([from, to]) => !t.chimesAt.some((at) => at > from && at < to)), `${distances}: no chime plays in a hold`)
+    assert.equal(distances.filter((km) => pinCatchAt(km, t) !== null).length, t.chimesAt.length)
   }
   const alone = pinRevealTimes([100]), edge = pinRevealTimes([100, 950, 2900])
   assert.ok(alone.doneAt < edge.doneAt, 'the ring does not keep the room once it has caught them all')

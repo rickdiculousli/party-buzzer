@@ -4,7 +4,7 @@ import { atSummit, climbPays, nextStatement, seated, type Statement } from './la
 import { isValidOrder, orderPays, orderRevealSteps, type Ordering } from './order.ts'
 import { nameCleared, nameCount, namePays } from './name.ts'
 import { LINK, linkPays, openLink, recordLinkLock, settleLinkFacts } from './link.ts'
-import { isValidPin, pinDistanceCodes, pinPays, pinReachKm } from './pin.ts'
+import { isValidPin, pinDistanceCodes, pinCaughtKms, pinPays } from './pin.ts'
 
 export type AnswerKind = 'choice' | 'closest' | 'landslide' | 'order' | 'name' | 'link' | 'pin'
 
@@ -91,7 +91,7 @@ export const ANSWERS: Record<AnswerKind, AnswerRule> = {
       const dists = Object.values(r.answers ?? {})
         .map((c) => pinDistanceCodes(c, truth))
         .filter((d): d is number => d !== null)
-      return { guessed: dists.length, ...(dists.length && { nearest: Math.min(...dists), reach: pinReachKm(dists) }) }
+      return { guessed: dists.length, ...(dists.length && { nearest: Math.min(...dists), caught: pinCaughtKms(dists) }) }
     },
   },
 }

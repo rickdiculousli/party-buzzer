@@ -91,7 +91,7 @@ export const STORIES: Record<QuestionKind | 'scores', Record<string, Story>> = {
   },
   shown: BUZZED,
   reveal: BUZZED,
-  pin: { won: pin([240, 570, 880, 1950], [200, 100]), one: pin([100], [200]), edge: pin([100, 950, 2900], [200, 100]), far: pin([4200, 6100, 9000], [200, 100]), nobody: pin([], []) },
+  pin: { won: pin([240, 570, 880, 1950], [200, 100]), one: pin([100], [200]), close: pin([60, 70, 80, 90, 100, 110, 120, 130], [200, 100, 100, 100]), edge: pin([100, 950, 2900], [200, 100]), far: pin([4200, 6100, 9000], [200, 100]), nobody: pin([], []) },
   landslide: {
     fell: slide('Half the room is knocked down', landslideCues({ at: 0, climbers: ledges(4), rocks: 0 }), LANDSLIDE_MS.rocks, LANDSLIDE_MS.rocks),
     summit: slide('The last climbers reach the top', [...landslideCues({ at: 0, climbers: ledges(4, LANDSLIDE.summit), result: 'over' }), ...paid([200, 200, 200, 200], LANDSLIDE_MS.payAfter)], 0, LANDSLIDE_MS.payAfter),

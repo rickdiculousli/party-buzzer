@@ -49,6 +49,8 @@ const BROKEN: [fault: string, check: Check, story: Story][] = [
   ['a held silence runs on past its time', 'hold', { ...pinned, answerAt: pinned.answerAt + 1000, doneAt: pinned.doneAt + 1000, holds: pinned.holds!.map(([from, to]) => [from, to + 1000]), cues: pinned.cues.map((c) => ((c.offsetMs ?? 0) >= pinned.answerAt - 10 ? later(1000)(c) : c)) }],
   ['a sound plays in a held silence', 'hold', also(pinned, { cue: 'pin-drop', offsetMs: pinned.answerAt - 1200 })],
   ['a held silence ends on nothing', 'hold', tuned(pinned, only('pin-truth', later(600)))],
+  ['the catches shout over an answer out of silence', 'loudest', tuned(pinned, only(/^pin-catch/, louder(2.5)))],
+  ['the points shout over an answer out of silence', 'points', tuned(pinned, only(/^points/, louder(2)))],
   ['the same silence is not held', 'quiet', { ...pinned, holds: undefined }],
   ['a player is paid with no step of the count', 'paid', tuned(leader, only('scores-step-2', () => null))],
   ['a tie rests on home as if it were won', 'home', tuned(STORIES.scores.tie!, only('scores-tie', played('scores-leader')))],

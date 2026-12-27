@@ -129,7 +129,7 @@ function clearQuestion(round: State['round']): void {
   delete round.paid
   delete round.nearest
   delete round.guessed
-  delete round.reach
+  delete round.caught
   delete round.reveal
 }
 

@@ -4,7 +4,7 @@ import { LANDSLIDE, LANDSLIDE_MS } from '../shared/landslide.ts'
 import { ORDER_MS, orderRevealTimes } from '../shared/order.ts'
 import { NAME_FEW, NAME_MS, nameWinAt } from '../shared/name.ts'
 import { linkTimes } from '../shared/link.ts'
-import { pinCatchAt, pinRevealTimes } from '../shared/pin.ts'
+import { pinRevealTimes } from '../shared/pin.ts'
 import { countSlotMs, SCORES_SCHEDULE, type LandslideWall, type ScoresWall } from '../shared/wall.ts'
 import { countOrder } from './scores-beat.ts'
 import type { DuelState } from '../shared/protocol.ts'
@@ -174,15 +174,8 @@ export function pinRevealCues(distances: readonly number[]): ScheduledCue[] {
   const t = pinRevealTimes(distances)
   const cues: ScheduledCue[] = t.dropsAt.map((offsetMs, i) => ({ cue: 'pin-drop', offsetMs, gain: DART_GAINS[i % DART_GAINS.length] }))
   cues.push({ cue: 'pin-truth', offsetMs: t.truthAt })
-  const caught = distances
-    .map((km) => pinCatchAt(km, t))
-    .filter((ms): ms is number => ms !== null)
-    .sort((a, b) => a - b)
-  let lastMs = -Infinity
-  caught.forEach((ms, i) => {
-    lastMs = Math.max(ms, lastMs + 150)
-    cues.push({ cue: CATCHES[Math.min(Math.max(0, CATCHES.length - caught.length) + i, CATCHES.length - 1)]!, offsetMs: lastMs })
-  })
+  const first = Math.max(0, CATCHES.length - t.chimesAt.length)
+  t.chimesAt.forEach((offsetMs, i) => cues.push({ cue: CATCHES[Math.min(first + i, CATCHES.length - 1)]!, offsetMs }))
   if (distances.length === 0) cues.push({ cue: 'answer-home', offsetMs: t.truthAt }, { cue: 'choice-none', offsetMs: t.lightAt })
   return cues
 }

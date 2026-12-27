@@ -6,6 +6,7 @@ import type { Pcm } from '../qa/bench/dsp.ts'
 import { type Action, cut, open, RATE } from '../qa/bench/engine.ts'
 import { loudness } from '../loudness-model.ts'
 import { RECIPES } from '../../client/cues.ts'
+import { POUR_CUES } from '../../client/board-cues.ts'
 import type { Cue } from '../../client/sound.ts'
 import { ownLevel, renderStereo } from '../loudness.ts'
 import { runsOf, spreadOf, type Stem } from '../qa/bench/moment.ts'
@@ -63,12 +64,12 @@ const rules = loadRules().momentRules!
 let broken = 0
 function judgeCut(label: string, sounds: Sound[], fromKit: Set<Sound>): void {
   const stems = sounds.map((s): Stem => ({ sound: s.name, atMs: s.atMs, leadMs: 0, gain: s.gain ?? 1, pcm: scaled(fromKit.has(s) ? kitSound(s.name, s.rate) : faster(gameSound(s.name), s.rate), s.gain ?? 1) }))
-  const judged = stems.filter((s) => !ownLevel(s.sound)), spread = spreadOf(rules, judged)
+  const spread = spreadOf(rules, stems.filter((s) => !(POUR_CUES as string[]).includes(s.sound)))
   if (!spread) return
-  const runs = runsOf(rules, judged).filter((r) => r.overPhon > rules.run.over.pass)
+  const runs = runsOf(rules, stems.filter((s) => !ownLevel(s.sound))).filter((r) => r.overPhon > rules.run.over.pass)
   const bad = spread.apartPhon > rules.spread.pass || runs.length > 0
   if (bad) broken++
-  console.log(`${bad ? '✗' : ' '} ${label}: ${sounds.map((s, i) => `${s.name} ${phonOf(stems[i].pcm).toFixed(0)}`).join(', ')}; loudest ${spread.loudest} ${spread.loudestPhon}, quietest ${spread.quietest} ${spread.quietestPhon}, ${spread.apartPhon} apart (most ${rules.spread.pass}, sounds with their own level left out)${runs.map((r) => `; ${r.count} ${r.sound} together are ${r.overPhon} over one`).join('')}`)
+  console.log(`${bad ? '✗' : ' '} ${label}: ${sounds.map((s, i) => `${s.name} ${phonOf(stems[i].pcm).toFixed(0)}`).join(', ')}; loudest ${spread.loudest} ${spread.loudestPhon}, quietest ${spread.quietest} ${spread.quietestPhon}, ${spread.apartPhon} apart (most ${rules.spread.pass}, the points left out)${runs.map((r) => `; ${r.count} ${r.sound} together are ${r.overPhon} over one`).join('')}`)
 }
 
 const session = await open()

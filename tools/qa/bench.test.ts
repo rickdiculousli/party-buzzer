@@ -17,7 +17,7 @@ import { takeFile } from './bench/serve.ts'
 import { recipeIn } from './bench/takes.ts'
 import { MOMENTS } from './bench/moments.ts'
 import { BED_LEVELS, ownLevel, phonOf, renderStereo } from '../loudness.ts'
-import { pourCues } from '../../client/board-cues.ts'
+import { POUR_CUES, pourCues } from '../../client/board-cues.ts'
 import { RECIPES } from '../../client/cues.ts'
 import type { Cue } from '../../client/sound.ts'
 
@@ -685,14 +685,14 @@ const inGame = new Map<string, Stem[]>()
     }
     return rendered.get(key)!
   }
-  for (const [name, m] of Object.entries(MOMENTS)) inGame.set(name, m.actions.filter((a) => !ownLevel(a.cue!)).map((a): Stem => {
+  for (const [name, m] of Object.entries(MOMENTS)) inGame.set(name, m.actions.map((a): Stem => {
     const pcm = played(a.cue as Cue, a.rateScale ?? 1), gain = a.gain ?? 1
     return { sound: a.cue!, atMs: a.at * 1000, leadMs: 0, gain, pcm: { rate: RATE, left: pcm.left.map((v) => v * gain), right: pcm.right.map((v) => v * gain) } }
   }))
 }
 
 test('a run of one sound in a game moment, however long, is about as loud as one of it', () => {
-  for (const [name, stems] of inGame) for (const r of runsOf(momentRules, stems))
+  for (const [name, stems] of inGame) for (const r of runsOf(momentRules, stems.filter((s) => !ownLevel(s.sound))))
     assert.ok(r.overPhon <= momentRules.run.over.pass, `${name}: ${r.count} ${r.sound} together are ${r.phon} phon, ${r.overPhon} over one of them; turn each of them down`)
 })
 
@@ -710,7 +710,7 @@ test('the points pours together sit where Rick set three of them, however many p
 
 test('in every game moment the loudest beat stays under twice as loud as the quietest', () => {
   for (const [name, stems] of inGame) {
-    const s = spreadOf(momentRules, stems)
+    const s = spreadOf(momentRules, stems.filter((s) => !(POUR_CUES as string[]).includes(s.sound)))
     if (!s) continue
     assert.ok(s.apartPhon <= momentRules.spread.pass, `${name}: ${s.loudest} is ${s.loudestPhon} phon, ${s.apartPhon} over ${s.quietest} (${s.quietestPhon})`)
   }

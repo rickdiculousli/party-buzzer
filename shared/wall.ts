@@ -874,7 +874,7 @@ export function revealTimes(r: Round): { lightAt: number; doneAt: number } | nul
   }
   if (r.kind === 'pin' && r.truth !== undefined) {
     const dists = r.nearest !== undefined
-      ? [...Array<number>(Math.max(1, r.guessed ?? 1) - 1).fill(r.nearest), r.reach ?? r.nearest]
+      ? Array.from({ length: Math.max(1, r.guessed ?? 1) }, (_, i) => (r.caught ?? [r.nearest!])[i] ?? Infinity)
       : Object.values(r.answers ?? {})
           .map((c) => pinDistanceCodes(c, r.truth!))
           .filter((d): d is number => d !== null)

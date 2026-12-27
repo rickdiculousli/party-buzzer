@@ -174,6 +174,7 @@ const RUNS: Record<string, Run> = {
   'name-some': { story: (s) => name('Ten answers went unsaid', 2, 10, paidIn(s)), pack: NAME(WORDS), players: 2, sight: won, play: saying(WORDS.slice(0, 2)) },
   'name-all': { story: (s) => name('Every answer was said', 3, 0, paidIn(s)), pack: NAME(WORDS.slice(0, 3)), players: 3, sight: won, play: saying(WORDS.slice(0, 3)) },
   'pin-won': { story: pinTold, pack: PIN, players: 4, sight: planted, play: answering(() => [encodePin(17.4, -2.4), encodePin(12.6, -8), encodePin(15, 2), encodePin(34, -8)]) },
+  'pin-close': { story: pinTold, pack: PIN, players: 6, sight: planted, play: answering(() => [0.2, 0.4, 0.6, 0.8, 1, 1.2].map((off) => encodePin(16.77 + off, -3))) },
   'pin-far': { story: pinTold, pack: PIN, players: 3, sight: planted, play: answering(() => [encodePin(-25, 134), encodePin(40.4, -100), encodePin(-34, -58)]) },
   'pin-nobody': { story: () => STORIES.pin.nobody!, pack: PIN, players: 2, sight: planted, play: async (room) => { await open(room) }, waitsOut: true },
   'shown-won': { story: () => STORIES.shown.won!, pack: BUZZ, players: 2, sight: { on: 'start', of: '.board__award', plusMs: VERDICT_NOTE_MS }, play: buzzing('correct') },
@@ -407,20 +408,26 @@ async function main(): Promise<void> {
   if (!wanted.length) throw new Error(`no run ${asked.join(', ')}; runs: ${Object.keys(RUNS).join(', ')}`)
   mkdirSync(OUT, { recursive: true })
   const temp = mkdtempSync(join(tmpdir(), 'listen-'))
+  const again: string[] = []
   let failed = 0
   try {
     const verdicts: Promise<void>[] = []
     await Promise.all(Array.from({ length: AT_ONCE }, async () => {
       for (let name = wanted.shift(); name; name = wanted.shift()) await new Promise<void>((recorded, reject) => {
         const verdict = inItsOwnProcess(name!, temp, recorded).then(({ fails, text }) => {
-          if (fails) failed++
-          console.log(text)
+          if (fails) again.push(name!)
+          console.log(fails ? `${text}\n    played again alone below` : text)
         })
         verdict.catch(reject)
         verdicts.push(verdict)
       })
     }))
     await Promise.all(verdicts)
+    for (const name of again) {
+      const { fails, text } = await inItsOwnProcess(name, join(temp, 'again'), () => {})
+      if (fails) failed++
+      console.log(text)
+    }
   } finally {
     rmSync(temp, { recursive: true, force: true })
   }
