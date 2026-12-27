@@ -54,6 +54,8 @@ one. `tools/previs/kit.ts` has the toy people, simple shapes, lights and signs.
 
 - Pick the funniest second of the round, mid-action: someone falling, someone
   about to.
+- Set `number` when a round carries on from an earlier one, so "number 8" keeps
+  meaning one game.
 - Keep everyone the same blocky toys. The frame sells the idea, not the art.
 - `over` lays an SVG on the frame (`viewBox="0 0 960 540"`), for a viewfinder or
   a marker. Make it a function to get `spot(x, y, z)`, which says where a point

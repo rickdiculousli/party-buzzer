@@ -10,14 +10,15 @@ const stroke = (d: string, color: string, width: number) => `<path d="${d}" fill
 const LEAN = stroke('M-64 6Q-70 26-54 38l-9-1M-54 38l1-9M64-6Q70-26 54-38l9 1M54-38l-1 9', 'currentColor', 4)
 const POINT = stroke('M-14-38l-22-12M0-40V-50M14-38l22-12', 'currentColor', 4)
 const SLIDE = stroke('M-38 0H38M-38 0l9-8M-38 0l9 8M38 0l-9-8M38 0l-9 8', INK, 5)
+const AIM = stroke('M0-22V22M0-22l-6 6M0-22l6 6M0 22l-6-6M0 22l6-6M-26 0H26M-26 0l6-6M-26 0l6 6M26 0l-6-6M26 0l-6 6', INK, 4)
 const SWIPE = stroke('M0 26V-32l-9 10M0-32l9 10', INK, 5)
 
 function thumbOf(thumb: Pad['thumb'], upright: boolean): string {
   if (!thumb) return ''
-  const [x, y] = thumb === 'swipe' ? [0, 28] : thumb === 'slide' ? [0, 0] : upright ? [0, 14] : [28, 4]
+  const [x, y] = thumb === 'swipe' ? [0, 28] : thumb === 'slide' || thumb === 'aim' ? [0, 0] : upright ? [0, 14] : [28, 4]
   const around = thumb === 'hold' || thumb === 'tap'
     ? `<circle cx="${x}" cy="${y}" r="19" fill="none" stroke="${INK}" stroke-width="3"${thumb === 'hold' ? ' stroke-dasharray="5 5"' : ''}/>`
-    : thumb === 'slide' ? SLIDE : SWIPE
+    : { slide: SLIDE, aim: AIM, swipe: SWIPE }[thumb]
   return `${around}<circle cx="${x}" cy="${y}" r="11" fill="${INK}"/>`
 }
 
@@ -39,7 +40,7 @@ dl{grid-column:1/-1;display:grid;grid-template-columns:1.5fr 1fr 1.2fr;gap:18px;
 
 const fact = (name: string, text: string) => `<div><dt>${name}</dt><dd>${text}</dd></div>`
 const cardHtml = (card: Card, number: number) => `<article><div class="tv"><img src="${card.image}" alt="Rough frame of ${card.name} on the TV">${card.over ?? ''}</div>
-<div><h3><span>${number}</span>${card.name}${card.pick ? '<em>My pick</em>' : ''}</h3><p class="line">${card.line}</p><div class="pad">${padSvg(card.pad, TINTS[(number - 1) % TINTS.length])}<b>${card.control}</b></div></div>
+<div><h3><span>${card.number ?? number}</span>${card.name}${card.pick ? '<em>My pick</em>' : ''}</h3><p class="line">${card.line}</p><div class="pad">${padSvg(card.pad, TINTS[(number - 1) % TINTS.length])}<b>${card.control}</b></div></div>
 <dl>${fact('Round', card.round)}${fact('Pays', card.pays)}${fact('Weak spot', card.weak)}</dl></article>`
 
 export function deckHtml(deck: Deck): string {

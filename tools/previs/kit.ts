@@ -2,9 +2,10 @@ import * as THREE from 'three'
 
 export { THREE }
 
-export type Pad = { lean?: boolean; point?: boolean; thumb?: 'hold' | 'slide' | 'swipe' | 'tap'; upright?: boolean }
+export type Pad = { lean?: boolean; point?: boolean; thumb?: 'hold' | 'aim' | 'slide' | 'swipe' | 'tap'; upright?: boolean }
 export type Spot = (x: number, y: number, z: number) => [left: number, top: number]
 export type Idea = {
+  number?: string
   name: string
   line: string
   control: string
