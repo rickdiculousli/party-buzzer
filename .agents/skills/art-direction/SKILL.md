@@ -1,6 +1,6 @@
 ---
 name: art-direction
-description: "Directs the visual look of a party-buzzer game (2D or 3D): sets a target look and ranks the highest-leverage framing, light, material and colour moves. Use after greyboxing or when asking how a game should look or why it looks flat. Not for sound; use sound-direction. Not for finished-work QA, bugs or timing; use adversarial-qa."
+description: "Directs the visual look of a party-buzzer game (2D or 3D): sets a target look and ranks the highest-leverage framing, light, material and colour moves. Use after greyboxing or when asking how a game should look or why it looks flat. Not for sound; use sound-direction. Not for rigging, kinematics, or multi-frame motion; use motion-direction. Not for finished-work QA, bugs or timing; use adversarial-qa."
 ---
 
 # Art Direction
@@ -86,6 +86,7 @@ npm run qa:playtest -- --game <game> --out .qa/art/<slug> --steps "<steps>"
 
 - Existing 2D game captures also work (`qa:poker`, `qa:drawn`, `qa:tour`,
   `qa:around`).
+- Extension games document their own capture and bench tools beside their kit.
 - Frozen 3D states (`qa:states`) omit live particles, score pops, and camera
   kick; pair with `qa:playtest` when judging action feedback.
 - `--css` and `--js` flags on `qa:states` allow cheap what-if trials on a frozen
