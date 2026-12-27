@@ -6,11 +6,11 @@ description: Adversarial review of party-buzzer motion, visuals, sound, state ma
 # Adversarial QA
 
 Rick has repeatedly been told an animation or sound was good when it had
-glaring problems: whooshes that sounded like TV static, a thud like a wooden ruler, sounds on
-events that make no sound in reality, shadows that bent wrong. Those calls
-were made by the same agent that built the thing, from reading its own code. The
-builder sees what they meant. A critic who did not build it, and who has to
-argue from evidence, sees what is there.
+glaring problems: whooshes that sounded like TV static, a thud like a wooden
+ruler, sounds on events that make no sound in reality, shadows that bent wrong.
+Those calls were made by the same agent that built the thing, from reading its
+own code. The builder sees what they meant. A critic who did not build it, and
+who has to argue from evidence, sees what is there.
 
 So this skill does three things the builder cannot do alone: it turns motion
 and sound into evidence a model can inspect, it hands that evidence to fresh
@@ -37,7 +37,7 @@ pot"). Pick modules by what the change touches:
 |---|---|
 | Path code (`client/toss.ts`, frame lists, `Piece`), keyframes, transforms | physics, timing, aesthetics |
 | Lighting, shadows, materials, colours, type, layout | aesthetics, readability, consistency |
-| A cue recipe, when a cue plays, loudness | sound (one critic per lens for a new cue family or a re-level), timing |
+| A `CueSpec`, audio file, choreography plan, or loudness | sound (one critic per lens for a new cue family or re-level), timing |
 | A new effect or component | consistency, plus whatever it moves or sounds like |
 | Board-facing text or state changes | readability |
 | Phone controls, gestures, minigame play or round flow | playtest |
@@ -54,14 +54,16 @@ Critics are only as good as what they can see. Generate evidence for every
 changed moment into `.qa/` (ignored by git):
 
 ```sh
-npm run qa:motion -- deal fold         # speeds, spin, air time, contacts, physics flags (card widths, seconds)
-npm run bench -- look cue:poker-deal   # one cue through the real engine: metrics, rule verdicts, a WAV and a picture
-npm run bench -- take <slug> --why "<what a listener will notice>"   # every cue, bed and scene, families and overlaps, kept as a take
-npm run qa:film -- --list              # motion-harness scenario ids
-npm run qa:film -- poker-flop --frames 12 --out .qa/flop   # sheet.png + timing.json
+npm run qa:motion -- deal fold                                  # speeds, spin, air time, contacts, physics flags (card widths, seconds)
+npm run audio:ingest -- --check                                 # asset gate: phon targets, true peak, mono fold-down, credits (writes tvLostDb/phoneLostDb/tailCutDb)
+node --test tools/audio/asset.test.ts tools/audio/story.test.ts # catalog/bed/overlap + whole-round story unit gates
+npm run audio:story -- story <name> --rows                      # whole-round story gate from planMoment()
+npm run audio:story -- moment <name|file.json> --rows           # mix check on named moment, candidate JSON, or qa:playtest report.json
+npm run qa:listen -- <run> --rows                               # live board AudioWorklet recording judged against story + pause/reload/unlock
+npm run qa:film -- --list                                       # motion-harness scenario ids
+npm run qa:film -- poker-flop --frames 12 --out .qa/flop        # sheet.png + timing.json
 npm run qa:playtest -- --game bow3d --out .qa/playtest/run --steps "down:0.5:0.5, wait:300, shot:hold, up"
-npm run qa:playtest -- --game quiz --pack landslide.txt --hosting --steps "click:Pause game, wait:3000, shot:held, click:Resume game"   # the phone's player also hosts
-npm run loudness                        # every cue against the loudness standard
+npm run qa:playtest -- --game quiz --pack landslide.txt --hosting --steps "click:Pause game, wait:3000, shot:held, click:Resume game"
 ```
 
 - The filmstrip captures CSS frames from the motion harness only; use `playtest`
@@ -78,15 +80,14 @@ npm run loudness                        # every cue against the loudness standar
   `rotate`, and bounding-box telemetry across phase boundaries and timed spawns
   to catch net-angle reversals, delayed layout teleports, and unintended `Stage`
   `useAim` re-measures that static filmstrips miss.
-- Sound is climbed in takes. Render one before the change and one after each
-  round of fixes, from the commit that holds it (`--at <commit>`), each with a
-  one-line rationale. `npm run bench -- ledger` shows the climb,
-  `compare` what moved, and Rick auditions every take side by side at
-  `/bench.html` (`npm run bench:audition`). Keep the takes: they are how he
-  checks the reasoning by ear. `tools/README.md`, section "tools/qa/bench.ts",
-  is the manual.
+- For sound, run the asset gate (`npm run audio:ingest -- --check` and
+  `node --test tools/audio/asset.test.ts`), the story gate (`npm run audio:story -- story`
+  and `moment`), and the real-board capture (`npm run build && npm run qa:listen`),
+  saving stdout reports into `.qa/` for critics alongside `.qa/listen/*.wav`.
+  Only render fresh A/B MP4s (`node tools/audio/runner.ts --film` + `mux`) if
+  QA fixes alter a Rick-approved sound.
 - Whoever builds a sound fix gets `references/rulings.md`, as the critics do.
-  A ruling Rick made by ear outranks the bench's score and a critic's fix:
+  A ruling Rick made by ear outranks any automated metric or critic fix:
   nobody in the loop can hear.
 - Rebuild `dist/` after changes (`npm run build`). Rick has been served a stale
   build before.
@@ -108,18 +109,19 @@ a fresh context (in Claude Code, the Agent tool with `general-purpose`). Each ge
   is finished.
 
 If you cannot spawn agents (you are yourself a subagent, or your harness has
-no subagents), play each critic in
-turn: write the critique from the brief and the evidence alone, before you
-reopen the implementation, and keep it written down so you cannot quietly
-soften it later. It is weaker than fresh eyes, so say in the report that this happened.
+no subagents), play each critic in turn: write the critique from the brief and
+the evidence alone, before you reopen the implementation, and keep it written
+down so you cannot quietly soften it later. It is weaker than fresh eyes, so
+say in the report that this happened.
 
 If `playtest` is selected, spawn 2–4 persona agents in parallel (from
 `references/playtest.md`: eager player, fidgety re-aimer, blind first-timer,
-playing host, chaotic couch), the playing host always among them. Give each persona only `references/playtest.md`,
-`references/rulings.md`, the game name, a one-sentence player-facing goal, and
-its persona name. Do **not** give playtesters source file paths, diffs, or
-implementation details — they play live through `npm run qa:playtest` and
-inspect their own screenshots and step logs.
+playing host, chaotic couch), the playing host always among them. Give each
+persona only `references/playtest.md`, `references/rulings.md`, the game name,
+a one-sentence player-facing goal, and its persona name. Do **not** give
+playtesters source file paths, diffs, or implementation details — they play
+live through `npm run qa:playtest` and inspect their own screenshots and step
+logs.
 
 For all other modules, use this brief, filled in:
 
@@ -127,7 +129,7 @@ For all other modules, use this brief, filled in:
 You are the <module> critic in an adversarial QA pass on party-buzzer, a party game
 played on a TV board and phones. The builder believes the change below is finished.
 Your job is to find what a demanding player would notice, and to prove it.
-Work read-only: do not edit files. You may run the evidence tools in tools/qa/.
+Work read-only: do not edit files. You may run the evidence tools in tools/qa/ and tools/audio/.
 
 Read first: <brief path>, .agents/skills/adversarial-qa/references/rulings.md
 Changed moments: <list>
@@ -162,16 +164,16 @@ Rejecting a finding needs a reason that points at evidence or a ruling, not
 ## 5. Fix, then attack again
 
 Fix confirmed findings that are within the change's scope, using the repo's
-own rules (tunables in their homes, recipes in `client/cues.ts`, the interest
+own rules (tunables in their homes, `CueSpec` kits in `client/audio/kits/` plus
+`npm run audio:ingest`, choreography in `shared/choreography.ts`, the interest
 kit before a new keyframe). Regenerate the evidence, rebuild, and send **new**
 critics (fresh agents, not the previous ones resumed) at the result, with the
 previous round's confirmed findings listed so they can check the fixes held.
 
-A sound critic also reports bench rules that passed a fault or are missing.
-Check each against the reference sounds (`calibrate`), change
-`tools/qa/bench/rules.json` or the bench, and judge the stored takes again
-(`rescore`, or `reanalyse` for a new metric), so the next round's score means
-more than this one's.
+A sound critic also reports missing or overly permissive checks in
+`tools/audio/asset.test.ts`, `tools/audio/story.ts`, or
+`tools/audio/story-faults.test.ts`. Tighten the rule and add a planted fault
+to prove it catches the regression.
 
 Stop when a round returns nothing above nit, after three rounds, or when what
 remains is taste that only Rick can decide. Out-of-scope problems the critics
@@ -219,8 +221,8 @@ In the handover to Rick, briefly:
 - rejected: one line each, so he can overrule;
 - the blind read: the report paths, and each frame where the reader's subject
   or first landing differed from the intent, with what was done;
-- for sound: the ledger of takes with each one's rationale, and where to
-  audition them;
+- for sound: asset/story/live-listen check results, and any A/B clip paths for
+  him to audition;
 - what the evidence could not cover, and what he should check by eye or ear
   (once; do not repeat a list he has already seen).
 

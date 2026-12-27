@@ -28,7 +28,8 @@ cannot ship without its row.
 - **Preserve the source sound**: undo shaping if it no longer sounds like the
   untouched recording (have Rick compare both if unsure). If levelling a quiet
   recording up to a tier caused it, give the cue its own level
-  (a number in `STANDARD`, `client/cues.ts`) and fit other sounds around it.
+  (`level: { ownPhon: <n> }` in its `CueSpec` under `client/audio/kits/`) and
+  fit other sounds around it.
 
 ## Cleanup, in order
 
@@ -39,8 +40,9 @@ cannot ship without its row.
 3. **Filter** problem bands: low-pass "clacky" or "sharp" sounds, low-cut
    "muddy" ones, and roll off highs on sounds heard every question.
 4. **Vary** repeats by take, pitch and start time.
-5. **Level** last, to its tier with `npm run loudness -- --apply <cue>`, then
-   judge it inside its moment.
+5. **Level** last, by declaring its tier or `ownPhon` in `client/audio/kits/`
+   and running `npm run audio:ingest`, then judge it inside its moment with
+   `npm run audio:story`.
 
 ## Instruments
 

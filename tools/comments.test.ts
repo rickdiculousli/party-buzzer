@@ -33,7 +33,7 @@ test('CSS, HTML and Swift comments are found outside strings; markers and pragma
   assert.deepEqual(comments('x.css', 'a { content: "/* no */"; } /* yes */').map((c) => c.text), ['/* yes */'])
   assert.deepEqual(comments('x.html', '<p>a</p><!-- yes -->').map((c) => c.text), ['<!-- yes -->'])
   assert.deepEqual(comments('x.swift', 'let s = "// no" // yes\n').map((c) => c.text), ['// yes'])
-  assert.ok(isPragma('/* anim:tunables */') && isPragma('/* /cue:recipes */') && isPragma('/// <reference types="vite/client" />'))
+  assert.ok(isPragma('/* anim:tunables */') && isPragma('/* /anim:tunables */') && isPragma('/// <reference types="vite/client" />'))
   assert.ok(!isPragma('/* anim:tunables — a label */') && !isPragma('// why'))
   assert.equal(strip('x.css', '/* anim:tunables */\n/* why */\na {}\n'), '/* anim:tunables */\na {}\n')
 })

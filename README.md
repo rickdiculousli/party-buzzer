@@ -497,15 +497,14 @@ npm run typecheck
 npm test
 npm run boundaries     # architectural, asset, UI copy, private-extension, and doc-link checks
 npm run build
-npm run motion         # standalone visual/audio workbench at /anim.html
+npm run motion         # standalone motion workbench at /anim.html
 npm run poker:prints   # regenerate peek prints after card art/token/font changes (Chromium + cwebp)
 npm run review         # frozen board/phone review workbench at /review.html
 npm run review:serve   # same workbench on 127.0.0.1:4174, without opening a browser
-npm run loudness       # every cue against the loudness tiers; -- --apply rescales off-tier cues
+npm run audio:ingest   # solve cue gains and update client/audio/catalog.generated.json (-- --check verifies)
+npm run audio:story    # judge whole-round reveal stories and named mixes from planMoment()
+npm run qa:listen      # play question endings and scores on a real board and judge the live audio
 npm run qa:motion      # Poker moves as numbers (card widths/s, spin, air time) with physics flags
-npm run qa:sound       # each cue's loudness, envelope, spectrum and phone-speaker share
-npm run bench -- take <slug> --why "…"   # the sound bench: every cue, bed and scene through the real engine, as WAVs, pictures and a scorecard in .qa/sound/takes/
-npm run bench:audition # audition the takes side by side at /bench.html on the dev server
 npm run qa:film -- poker-flop   # motion-harness scenario as a contact sheet in .qa/ (--list for ids)
 npm run qa:tour        # a scripted night on the real board, phone and host, shot at every key state into .qa/tour/
 npm run qa:link        # the phone's and board's connection, cut and restored in a real browser

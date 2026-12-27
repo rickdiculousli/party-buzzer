@@ -31,9 +31,7 @@
     "poker:prints": "node tools/poker-prints.ts",
     "audio:ingest": "node tools/audio/ingest.ts",
     "audio:story": "node tools/audio/story.ts",
-    "loudness": "node tools/loudness.ts",
     "qa:motion": "node tools/qa/kinematics.ts",
-    "qa:sound": "node tools/qa/sound.ts",
     "qa:film": "node tools/qa/filmstrip.ts",
     "qa:strip": "node tools/qa/strip.ts",
     "qa:scene": "node tools/qa/scene-film.ts",
@@ -48,8 +46,6 @@
     "qa:listen": "node tools/audio/runner.ts --listen",
     "qa:playtest": "node tools/qa/playtest.ts",
     "qa:poker": "node tools/qa/poker-tour.ts",
-    "bench": "node tools/qa/bench.ts",
-    "bench:audition": "__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=$(hostname) vite --host",
     "review": "BROWSER='Google Chrome.app' vite --config vite.review.config.ts --open /review.html",
     "review:serve": "vite --config vite.review.config.ts --host 127.0.0.1 --port 4174",
     "test:review": "playwright test --config playwright.review.config.ts",
@@ -70,7 +66,6 @@
     "lint:gpu": "node tools/gpu-lint.ts",
     "typecheck": "node scripts/typecheck-seeded.ts",
     "fakes": "node tools/fakes.ts",
-    "demo-sounds": "node tools/demo-sounds.ts",
     "stt:audition": "node tools/stt-audition.ts"
   },
   "dependencies": {

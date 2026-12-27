@@ -1,9 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CORE_CATALOG } from '../../client/audio/catalog.ts'
 import { barOf } from '../../client/music.ts'
-import { semanticOf, type Cue, type ScheduledCue } from '../../shared/choreography.ts'
+import { POUR_CUES, semanticOf, type Cue, type ScheduledCue } from '../../shared/choreography.ts'
 import type { WonBy } from '../../shared/protocol.ts'
 import {
   MOMENT_RULES,
@@ -28,6 +28,7 @@ import {
   resample,
   round,
   shortTerm,
+  spreadOf,
   startsOf,
   type MomentRules,
   type Pcm,
@@ -722,12 +723,15 @@ export function judgeStory(
 export type MomentAction = {
   at: number
   cue?: Cue
+  as?: Cue
   file?: string
   rateScale?: number
   gain?: number
   gainDb?: number
   cutAt?: number
 }
+
+const POUR_SET = new Set<string>(POUR_CUES)
 
 export function evaluateMoment(actions: readonly MomentAction[]): { stems: Stem[]; whole: Pcm; results: Result[]; rows: { atMs: number; phon: number; front: string[] }[] } {
   const stems: Stem[] = actions.map((a) => {
@@ -741,7 +745,8 @@ export function evaluateMoment(actions: readonly MomentAction[]): { stems: Stem[
       cutLen < scaled.left.length
         ? { rate: scaled.rate, left: scaled.left.subarray(0, cutLen), right: scaled.right.subarray(0, cutLen) }
         : scaled
-    return { sound: a.cue ?? a.file ?? 'clip', atMs: a.at * 1000, leadMs: 0, gain, pcm }
+    const label = a.as ?? a.cue ?? (a.file ? basename(a.file).replace(/\.[^.]+$/, '') : 'clip')
+    return { sound: label, atMs: a.at * 1000, leadMs: 0, gain, pcm }
   })
   const endMs = Math.max(100, ...stems.map((s) => s.atMs + (s.pcm.left.length / s.pcm.rate) * 1000))
   const whole = mixStems(
@@ -751,7 +756,9 @@ export function evaluateMoment(actions: readonly MomentAction[]): { stems: Stem[
     RATE,
   )
   const m = readMoment(MOMENT_RULES, stems, whole)
-  return { stems, whole, results: judgeMoment(MOMENT_RULES, m), rows: m.rows }
+  const nonPour = stems.filter((s) => !POUR_SET.has(s.sound))
+  const adjusted = { ...m, spread: spreadOf(MOMENT_RULES, nonPour) }
+  return { stems, whole, results: judgeMoment(MOMENT_RULES, adjusted), rows: adjusted.rows }
 }
 
 async function runCli(): Promise<void> {

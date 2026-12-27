@@ -11,7 +11,7 @@ and runtime conventions.
 The diff and the code around it. Search before claiming something has no
 existing equivalent: `client/fx.tsx`, `fx-*` classes in `client/style.css`,
 `client/tokens.css`, `client/PokerParts.tsx`, `client/toss.ts`,
-`client/cues.ts`, `client/sound.ts`, `tools/loudness.ts`.
+`client/audio/kits/`, `client/audio/engine.ts`, `shared/choreography.ts`.
 
 ## What to attack
 
@@ -22,9 +22,10 @@ existing equivalent: `client/fx.tsx`, `fx-*` classes in `client/style.css`,
 - **One home per number**: a CSS tunable and a JS default that disagree, a
   recipe value restated in a component, or a duration that must match another
   but is typed twice.
-- **Sound plumbing**: cues defined in `client/cues.ts` with a tier in
-  `tools/loudness.ts`; motion sounds through `Piece`'s `sound` prop and
-  `contacts`, not ad hoc timers; harness scenarios `tune` the cues they play.
+- **Sound plumbing**: cues declared once as `CueSpec` entries in
+  `client/audio/kits/` (ingested via `npm run audio:ingest`); reveals planned
+  in `shared/choreography.ts` and played through `TimelinePlayer`; motion
+  sounds through `Piece`'s `sound` prop and `contacts`, not ad hoc timers.
 - **Shared rules stay pure**: no DOM, clocks or audio in `shared/` or the pure
   motion maths; game legality not reproduced in a component.
 - **Vocabulary**: §9 canon words in names and on-screen text.

@@ -8,7 +8,7 @@ texture and detail**.
 | Rick says | Industry term | Look at |
 |---|---|---|
 | "loud", but the meter is fine | perceived loudness vs. level (wideband or held sounds read louder than their LUFS) | `peak` in phon, time near the peak |
-| "grating", "harsh" | sharpness (acum), 2-5 kHz build-up, roughness (fast flutter in noise or a beating pair) | `sharp`; `harsh` in `bench look`; long held noise |
+| "grating", "harsh" | sharpness (acum), 2-5 kHz build-up, roughness (fast flutter in noise or a beating pair) | `sharp`; spectral harshness in `tools/audio/dsp.ts`; long held noise |
 | "jarring" | startle: a fast onset far above what preceded it | the jump in `--rows`, unprepared hits |
 | "tense in a bad way" | looming sound: rising level reads as something approaching | `swell` |
 | "a mess", "mush" | masking and density: too many foreground sounds in the same frequency bands | `crowd`, `onsets`, `smear` |

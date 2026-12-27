@@ -709,7 +709,7 @@ async function filmScene(name: string, out: string): Promise<void> {
 }
 
 type LoggedEvent = { at: number; what: string; detail?: { cue: string; offsetMs: number; rateScale: number; gain?: number } }
-type MuxSound = { atMs: number; name: string; rate: number; gain?: number }
+type MuxSound = { atMs: number; name: string; target?: string; rate: number; gain?: number }
 
 function renderTensionRamp(fromMs: number, toMs: number, stopMs: number): Pcm {
   const barMs = barOf('tension') * 1000
@@ -723,17 +723,18 @@ function renderTensionRamp(fromMs: number, toMs: number, stopMs: number): Pcm {
   return mixStems(entries, 0, Math.max(barMs, stopMs - fromMs + 400), RATE)
 }
 
-function runMux(work: string, wanted: string[]): void {
+function runMux(work: string, wanted: string[], cliSwaps: Record<string, string> = {}): void {
   const levelled = new Map<string, Pcm>()
-  const kitSound = (name: string, rate: number): Pcm => {
-    let base = levelled.get(name)
+  const kitSound = (name: string, rate: number, targetName = name): Pcm => {
+    const key = `${name}=>${targetName}`
+    let base = levelled.get(key)
     if (!base) {
-      const target = kitTarget(name)
+      const target = kitTarget(targetName)
       const raw = load(join(work, 'kits', `${name}.flac`))
       let gain = 0.1
       for (let i = 0; i < 6; i++) gain *= 10 ** ((target - phonOf(scalePcm(raw, gain))) / 20)
       base = scalePcm(raw, gain)
-      levelled.set(name, base)
+      levelled.set(key, base)
     }
     return rate === 1 ? base : { rate: base.rate, ...resample(base, rate) }
   }
@@ -754,11 +755,11 @@ function runMux(work: string, wanted: string[]): void {
   const judgeCut = (label: string, sounds: MuxSound[], fromKit: Set<MuxSound>): void => {
     const stems = sounds.map(
       (s): Stem => ({
-        sound: s.name,
+        sound: s.target ?? s.name,
         atMs: s.atMs,
         leadMs: 0,
         gain: s.gain ?? 1,
-        pcm: scalePcm(fromKit.has(s) ? kitSound(s.name, s.rate) : gameSound(s.name, s.rate), s.gain ?? 1),
+        pcm: scalePcm(fromKit.has(s) ? kitSound(s.name, s.rate, s.target ?? s.name) : gameSound(s.name, s.rate), s.gain ?? 1),
       }),
     )
     const spread = spreadOf(MOMENT_RULES, stems.filter((s) => !pourSet.has(s.sound)))
@@ -794,7 +795,14 @@ function runMux(work: string, wanted: string[]): void {
     const kept: MuxSound[] = []
     const added: MuxSound[] = [...(score.add ?? []).map(([atMs, sound, gain]) => ({ atMs, name: sound, rate: 1, gain }))]
     for (const c of cues) {
-      const swap = score.swap[c.name]
+      const override = cliSwaps[c.name]
+      const swap = override !== undefined
+        ? override
+        : score.swap[c.name] !== undefined
+          ? score.swap[c.name]
+          : existsSync(join(work, 'kits', `${c.name}.flac`))
+            ? c.name
+            : undefined
       if (score.mute?.some(([cue, at]) => cue === c.name && Math.abs(at - c.atMs) < 60)) continue
       if (swap === undefined) kept.push(c)
       else {
@@ -805,6 +813,7 @@ function runMux(work: string, wanted: string[]): void {
           added.push({
             atMs: c.atMs + (score.shift?.[to] ?? 0),
             name: to,
+            target: c.name,
             rate: score.rates?.[to]?.[i] ?? (score.keepRate ? c.rate : 1),
             gain: [score.gains?.[to] ?? 1].flat()[i] ?? [score.gains?.[to] ?? 1].flat().at(-1),
           })
@@ -829,7 +838,7 @@ function runMux(work: string, wanted: string[]): void {
         entries.push({ pcm: gameSound(c.name, c.rate), atMs: c.atMs + zeroMs, gain: c.gain ?? 1 })
       }
       for (const s of extra) {
-        entries.push({ pcm: kitSound(s.name, s.rate), atMs: s.atMs + zeroMs, gain: s.gain ?? 1 })
+        entries.push({ pcm: kitSound(s.name, s.rate, s.target ?? s.name), atMs: s.atMs + zeroMs, gain: s.gain ?? 1 })
       }
       return mixStems(entries, 0, wholeMs, RATE)
     }
@@ -893,8 +902,8 @@ function runMux(work: string, wanted: string[]): void {
           const at = (before + s.atMs - from) / 1000
           if (kept.includes(s)) return { at, cue: s.name, rateScale: s.rate, gain: s.gain }
           const file = resolve(partsDir, `${s.name}${s.rate === 1 ? '' : `@${s.rate.toFixed(3)}`}.wav`)
-          writeFileSync(file, encodeWav(kitSound(s.name, s.rate)))
-          return { at, file, gain: s.gain }
+          writeFileSync(file, encodeWav(kitSound(s.name, s.rate, s.target ?? s.name)))
+          return { at, file, as: s.target ?? s.name, gain: s.gain }
         })
     })
     writeFileSync(join(work, 'samples', `${name}.json`), JSON.stringify({ about: score.about, actions: placed }, null, 1))
@@ -926,16 +935,36 @@ async function main(): Promise<void> {
     for (const name of names.length ? names : Object.keys(FILM_SCENES)) await filmScene(name, out)
     process.exit(0)
   }
-  if (argv[0] === 'mux') {
-    const [work, ...scores] = argv.slice(1)
-    if (!work) {
-      console.log(`usage: node tools/audio/runner.ts mux <work dir> [score ...]\nscores: ${Object.keys(MUX_SCORES).join(' ')}`)
-      process.exit(1)
-    }
-    runMux(work, scores)
+  if (argv[0] === '--list') {
+    console.log(`listen:\n  ${Object.keys(LISTEN_RUNS).join(', ')}`)
+    console.log(`film:\n  ${Object.keys(FILM_SCENES).join(', ')}`)
+    console.log(`mux:\n  ${Object.keys(MUX_SCORES).join(', ')}`)
     return
   }
-  console.log('usage:\n  node tools/audio/runner.ts --listen [run ...] [--rows] [--no-gpu]\n  node tools/audio/runner.ts --film <out dir> [scene ...]\n  node tools/audio/runner.ts mux <work dir> [score ...]')
+  if (argv[0] === 'mux') {
+    const rest = argv.slice(1)
+    const cliSwaps: Record<string, string> = {}
+    const pos: string[] = []
+    for (let i = 0; i < rest.length; i++) {
+      if (rest[i] === '--swap' && rest[i + 1]) {
+        const [cue, cand] = rest[++i]!.split('=')
+        if (cue && cand) cliSwaps[cue] = cand
+      } else if (rest[i]!.startsWith('--swap=')) {
+        const [cue, cand] = rest[i]!.slice(7).split('=')
+        if (cue && cand) cliSwaps[cue] = cand
+      } else {
+        pos.push(rest[i]!)
+      }
+    }
+    const [work, ...scores] = pos
+    if (!work) {
+      console.log(`usage: node tools/audio/runner.ts mux <work dir> [score ...] [--swap cue=candidate]\nscores: ${Object.keys(MUX_SCORES).join(' ')}`)
+      process.exit(1)
+    }
+    runMux(work, scores, cliSwaps)
+    return
+  }
+  console.log('usage:\n  node tools/audio/runner.ts --list\n  node tools/audio/runner.ts --listen [run ...] [--rows] [--no-gpu]\n  node tools/audio/runner.ts --film <out dir> [scene ...]\n  node tools/audio/runner.ts mux <work dir> [score ...] [--swap cue=candidate]')
   process.exit(1)
 }
 

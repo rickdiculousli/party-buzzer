@@ -6,7 +6,7 @@ import { Recap } from './Recap.tsx'
 import { createCoreCatalog, type Surface } from './audio/catalog.ts'
 import { createAudioEngine, dispatchCueEvent } from './audio/engine.ts'
 import { AudioProvider } from './audio/context.tsx'
-import { bindActiveEngine } from './sound.ts'
+import { bindActiveEngine } from './audio/active.ts'
 
 function harden() {
   document.documentElement.classList.add('phone')

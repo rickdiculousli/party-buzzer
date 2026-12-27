@@ -1,36 +1,19 @@
-import { createReadStream, existsSync } from 'node:fs'
-import { readFile, readdir, stat, writeFile, appendFile } from 'node:fs/promises'
-import { basename, resolve } from 'node:path'
+import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
 import { hostname } from 'node:os'
 import { defineConfig, type Connect, type Plugin, type ViteDevServer } from 'vite'
 import preact from '@preact/preset-vite'
 import { extensionGames } from './vite.extensions.ts'
-import { ffmpegArgs, creditsRow, safeOut, safeRaw } from './tools/sndlib.ts'
 import { setConstant } from './tools/tunables.ts'
 import { guarded, hostAllowed } from './tools/devroutes.ts'
-import { takeFile } from './tools/qa/bench/serve.ts'
-
-const run = promisify(execFile)
 
 const STYLE = fileURLToPath(new URL('./client/style.css', import.meta.url))
 const OPEN = '/* anim:tunables'
 const CLOSE = '/* /anim:tunables */'
-
-const CUES = fileURLToPath(new URL('./client/cues.ts', import.meta.url))
-const R_OPEN = '/* cue:recipes'
-const R_CLOSE = '/* /cue:recipes */'
-
 const MOTION = fileURLToPath(new URL('./client/toss.ts', import.meta.url))
 
-const RAW = fileURLToPath(new URL('./sounds/raw', import.meta.url))
-const OUT = fileURLToPath(new URL('./client/public/sounds', import.meta.url))
-const CREDITS = fileURLToPath(new URL('./client/public/sounds/CREDITS.md', import.meta.url))
-const TAKES = fileURLToPath(new URL('./.qa/sound/takes', import.meta.url))
-
-const routes = (server: ViteDevServer) => (path: string, fn: Parameters<typeof guarded>[0]) => server.middlewares.use(path, guarded(fn) as Connect.NextHandleFunction)
+const routes = (server: ViteDevServer) => (path: string, fn: Parameters<typeof guarded>[0]) =>
+  server.middlewares.use(path, guarded(fn) as Connect.NextHandleFunction)
 
 function localOnly(): Plugin {
   return {
@@ -68,9 +51,9 @@ function animSave(): Plugin {
         try {
           const chunks: Buffer[] = []
           for await (const c of req) chunks.push(c as Buffer)
-          const { css: values = {}, recipes, motion = {} } = JSON.parse(
+          const { css: values = {}, motion = {} } = JSON.parse(
             Buffer.concat(chunks).toString(),
-          ) as { css?: Record<string, string>; recipes?: unknown; motion?: Record<string, string> }
+          ) as { css?: Record<string, string>; motion?: Record<string, string> }
 
           const css = await readFile(STYLE, 'utf8')
           const start = css.indexOf(OPEN)
@@ -92,12 +75,6 @@ function animSave(): Plugin {
           const unknown = Object.keys(values).filter((k) => !block.includes(`${k}:`))
           if (unknown.length) return reply(400, { error: `not in the block: ${unknown.join(', ')}` })
 
-          const rec = recipes && typeof recipes === 'object' ? recipes : null
-          const src = rec ? await readFile(CUES, 'utf8') : ''
-          const rs = src.indexOf(R_OPEN)
-          const re = src.indexOf(R_CLOSE)
-          if (rec && (rs === -1 || re === -1)) return reply(500, { error: 'cue markers missing' })
-
           const moves = Object.entries(motion)
           let toss = moves.length ? await readFile(MOTION, 'utf8') : ''
           for (const [key, value] of moves) {
@@ -109,17 +86,7 @@ function animSave(): Plugin {
           await writeFile(STYLE, css.slice(0, start) + patched + css.slice(end))
           if (moves.length) await writeFile(MOTION, toss)
 
-          let cues = 0
-          if (rec) {
-            const head = src.slice(0, rs)
-            const marker = src.slice(rs, src.indexOf('*/', rs) + 2)
-            const body =
-              `\nexport const RECIPES = ${JSON.stringify(rec, null, 2)}` +
-              ` satisfies Partial<Record<Cue, Recipe>>\n`
-            await writeFile(CUES, head + marker + body + src.slice(re))
-            cues = Object.keys(rec).length
-          }
-          reply(200, { written, cues, motion: moves.length })
+          reply(200, { written, motion: moves.length })
         } catch (err) {
           reply(500, { error: (err as Error).message })
         }
@@ -128,155 +95,9 @@ function animSave(): Plugin {
   }
 }
 
-function sndLibrary(): Plugin {
-  return {
-    name: 'snd-library',
-    apply: 'serve',
-    configureServer(server) {
-      const use = routes(server)
-      use('/__snd/library', async (_req, res) => {
-        res.setHeader('content-type', 'application/json')
-        try {
-          const names = await readdir(RAW)
-          const files = []
-          for (const name of names) {
-            if (!safeRaw(RAW, name)) continue
-            const s = await stat(resolve(RAW, name))
-            files.push({ name, size: s.size, mtime: s.mtimeMs })
-          }
-          files.sort((a, b) => b.mtime - a.mtime)
-          res.end(JSON.stringify({ files }))
-        } catch {
-          res.end(JSON.stringify({ files: [] }))
-        }
-      })
-
-      use('/__snd/adopted', async (_req, res) => {
-        res.setHeader('content-type', 'application/json')
-        try {
-          const names = await readdir(OUT, { recursive: true })
-          const files = []
-          for (const name of names) {
-            if (!safeOut(basename(name))) continue
-            const s = await stat(resolve(OUT, name))
-            files.push({ name, size: s.size })
-          }
-          files.sort((a, b) => a.name.localeCompare(b.name))
-          res.end(JSON.stringify({ files }))
-        } catch {
-          res.end(JSON.stringify({ files: [] }))
-        }
-      })
-
-      use('/__snd/raw', (req, res) => {
-        let name = ''
-        try {
-          name = decodeURIComponent((req.url ?? '').split('?')[0].slice(1))
-        } catch {}
-        const full = safeRaw(RAW, name)
-        if (!full) {
-          res.statusCode = 400
-          return res.end('bad name')
-        }
-        createReadStream(full)
-          .on('error', () => {
-            res.statusCode = 404
-            res.end('not found')
-          })
-          .pipe(res)
-      })
-
-      use('/__snd/adopt', async (req, res) => {
-        const reply = (code: number, body: unknown) => {
-          res.statusCode = code
-          res.setHeader('content-type', 'application/json')
-          res.end(JSON.stringify(body))
-        }
-        if (req.method !== 'POST') return reply(405, { error: 'POST only' })
-        try {
-          const chunks: Buffer[] = []
-          for await (const c of req) chunks.push(c as Buffer)
-          const b = JSON.parse(Buffer.concat(chunks).toString())
-
-          const input = safeRaw(RAW, String(b.name ?? ''))
-          const out = safeOut(String(b.out ?? ''))
-          if (!input) return reply(400, { error: 'no such raw file' })
-          if (!out) return reply(400, { error: 'output must match [a-z0-9-]+.(wav|ogg)' })
-          if (!b.replace && existsSync(resolve(OUT, out)))
-            return reply(409, { error: `${out} already exists — pick another name or delete it` })
-
-          const args = ffmpegArgs({
-            preset: b.preset === 'bed' ? 'bed' : 'one-shot',
-            input,
-            output: resolve(OUT, out),
-            headMs: Number(b.headMs) || 0,
-            cutMs: Number(b.cutMs) || 0,
-            rate: Number(b.rate) || 1,
-          })
-          await run('ffmpeg', args, { timeout: 60_000 })
-
-          const command = `ffmpeg ${args.join(' ')}`
-          await appendFile(
-            CREDITS,
-            creditsRow({
-              out,
-              role: String(b.role ?? 'TODO — say what this is for'),
-              source: basename(input),
-              command,
-            }),
-          )
-          reply(200, { command, out })
-        } catch (err) {
-          const msg = (err as NodeJS.ErrnoException).code === 'ENOENT'
-            ? 'ffmpeg is not on PATH'
-            : (err as Error).message
-          reply(500, { error: msg })
-        }
-      })
-    },
-  }
-}
-
-function benchTakes(): Plugin {
-  return {
-    name: 'bench-takes',
-    apply: 'serve',
-    configureServer(server) {
-      const use = routes(server)
-      use('/__bench/takes', async (_req, res) => {
-        res.setHeader('content-type', 'application/json')
-        res.setHeader('cache-control', 'no-cache')
-        const takes: unknown[] = []
-        for (const dir of (await readdir(TAKES).catch(() => [] as string[])).sort()) {
-          try {
-            takes.push(JSON.parse(await readFile(resolve(TAKES, dir, 'take.json'), 'utf8')))
-          } catch {}
-        }
-        res.end(JSON.stringify({ takes }))
-      })
-
-      use('/__bench/file', (req, res) => {
-        const file = takeFile(req.url ?? '')
-        if (!file) {
-          res.statusCode = 400
-          return res.end('bad path')
-        }
-        res.setHeader('content-type', file.type)
-        res.setHeader('cache-control', 'no-cache')
-        createReadStream(resolve(TAKES, file.take, file.path))
-          .on('error', () => {
-            res.statusCode = 404
-            res.end('not found')
-          })
-          .pipe(res)
-      })
-    },
-  }
-}
-
 export default defineConfig({
   root: 'client',
-  plugins: [localOnly(), preact(), extensionGames(), animSave(), sndLibrary(), benchTakes()],
+  plugins: [localOnly(), preact(), extensionGames(), animSave()],
   build: {
     outDir: '../dist',
     emptyOutDir: true,

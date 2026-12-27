@@ -3,7 +3,7 @@ import { BowPhoneReplay, BowReplay, type Gesture } from './BowReplay.tsx'
 import { BOW_ARCS, BOW_BULLSEYE, BOW_CLANK, BOW_DOUBLE, BOW_ENDING, BOW_HIT, BOW_LEAD, BOW_TIE, BOW_VOLLEY, PHONE_HIT, PHONE_MISS, type BowScript } from './bow-script.ts'
 
 const board = (id: string, label: string, script: BowScript, note: string): Scenario => ({
-  id, label, note, family: 'Bow', subject: '.harness-bow', dials: [], tune: ['award', 'climb', 'tick'],
+  id, label, note, family: 'Bow', subject: '.harness-bow', dials: [],
   render: (lead) => <BowReplay lead={lead} script={script} />,
 })
 

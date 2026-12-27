@@ -5,7 +5,7 @@ import { extensionRepos } from '../server/extensions.ts'
 
 export type Comment = { start: number; end: number; line: number; text: string }
 
-const PRAGMA = /^(\/\/\/\s*<reference|\/[/*]\s*(@ts-(expect-error|ignore|nocheck)|@vite-ignore|#__PURE__|@jsx|\/?(anim:tunables|cue:recipes) \*\/$))/
+const PRAGMA = /^(\/\/\/\s*<reference|\/[/*]\s*(@ts-(expect-error|ignore|nocheck)|@vite-ignore|#__PURE__|@jsx|\/?anim:tunables \*\/$))/
 const BASELINE = 'tools/comments.baseline.json'
 const EXTENSIONS = ['ts', 'tsx', 'css', 'html', 'swift']
 

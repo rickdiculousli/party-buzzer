@@ -3,8 +3,9 @@ import { PokerStress } from './PokerStress.tsx'
 import { POKER_SCENES } from './poker-scenes.tsx'
 import { TugReplay } from './TugReplay.tsx'
 import { COLLECT_MS, QUIZ_REACT_LABEL } from '../../shared/protocol.ts'
-import { bedIntensity, startBed, stopBed, type Bed, type Cue } from '../sound.ts'
-import { FM, NUMERIC, PRODUCED, type Field } from '../cues.ts'
+import type { Cue } from '../../shared/choreography.ts'
+import type { Bed } from '../music.ts'
+import { useAudioEngine } from '../audio/context.tsx'
 import { Votes } from '../Votes.tsx'
 import { Spoken } from '../Spoken.tsx'
 import { Burst, CountUp, Glitch, Letters } from '../fx.tsx'
@@ -22,7 +23,6 @@ import { ChipStack, Corral, Piece, PlayingCard } from '../PokerParts.tsx'
 import { chain, flop, gather, pitch, receive, scatter, street, sweep, toss, turnUp, CHIP_FACE, FOLD, RECEIVE, REVEAL, SHOW, TOSS } from '../toss.ts'
 import { mulberry32 } from '../../shared/random.ts'
 import type { BurstFrom } from '../fx.ts'
-import { RANGE, type Recipe } from '../synth.ts'
 import { RevealPicture, RevealStakes } from '../RevealPicture.tsx'
 import type { RevealWall } from '../../shared/wall.ts'
 import { LIFTS, PILL_CAP } from '../reactions.ts'
@@ -39,10 +39,9 @@ import { LINK_SCENARIOS } from './link-scenarios.tsx'
 export type Dial =
   | { var: string; label: string; min: number; max: number; step: number; unit: string }
   | { var: string; label: string; text: true }
-  | { recipe: string; label: string; min: number; max: number; step: number; unit: string }
   | { motion: string; label: string; min: number; max: number; step: number; unit: string }
 
-export const dialKey = (d: Dial) => ('var' in d ? d.var : 'recipe' in d ? d.recipe : d.motion)
+export const dialKey = (d: Dial) => ('var' in d ? d.var : d.motion)
 
 type Constants = Record<string, Record<string, unknown>>
 const MOTION = { TOSS, RECEIVE, REVEAL, FOLD } as unknown as Constants
@@ -79,44 +78,7 @@ export type Scenario = {
   subject: string
   dials: Dial[]
   sound?: Cue | Cue[]
-  tune?: Cue | Cue[]
   render: (lead: boolean) => preact.JSX.Element
-}
-
-const FIELD: Record<Field, { min?: number; max: number; step: number; unit: string }> = {
-  freq: { max: 4000, step: 10, unit: 'Hz' },
-  freqTo: { max: 4000, step: 10, unit: 'Hz' },
-  attack: { max: 400, step: 1, unit: 'ms' },
-  decay: { max: 2000, step: 5, unit: 'ms' },
-  level: { max: 1, step: 0.05, unit: '' },
-  sustain: { max: 4000, step: 20, unit: 'ms' },
-  release: { max: 2000, step: 5, unit: 'ms' },
-  gain: { max: 1.5, step: 0.05, unit: '' },
-  delay: { max: 600, step: 5, unit: 'ms' },
-  head: { max: 1000, step: 5, unit: 'ms' },
-  drive: { max: RANGE.drive[1], step: 0.25, unit: '' },
-  pan: { min: RANGE.pan[0], max: RANGE.pan[1], step: 0.05, unit: '' },
-  room: { max: RANGE.room[1], step: 0.01, unit: '' },
-  hall: { max: RANGE.hall[1], step: 0.01, unit: '' },
-  'fm.ratio': { min: RANGE.ratio[0], max: RANGE.ratio[1], step: 0.25, unit: '×' },
-  'fm.index': { max: RANGE.index[1], step: 0.1, unit: '' },
-  'fm.decay': { max: 2000, step: 5, unit: 'ms' },
-}
-
-export function recipeDials(cue: string, recipe: Recipe): Dial[] {
-  return recipe.flatMap((layer, i) => {
-    const synth = typeof layer.source === 'string'
-    const fields: Field[] = [
-      ...NUMERIC.filter((f) => typeof layer[f] === 'number' || (synth && PRODUCED.some((p) => p === f))),
-      ...(layer.source === 'sine' ? FM.map((f) => `fm.${f}` as const) : []),
-    ]
-    return fields.map((f) => ({
-      recipe: `${cue}.${i}.${f}`,
-      label: `${cue} L${i + 1} ${f.replace('.', ' ')}`,
-      min: 0,
-      ...FIELD[f],
-    }))
-  })
 }
 
 const STAMP: Dial[] = [
@@ -648,7 +610,6 @@ function foldScenario(id: string, label: string, flick: { dx: number; dy: number
     note: `${label}: thrown with friction and spin, left to lie for a beat, then popped away. Tune FOLD and TOSS in client/toss.ts.`,
     subject: '.poker-piece',
     dials: FOLD_DIALS,
-    tune: ['poker-fold'],
     render: (lead) => pokerStage(([0, 1] as const).map((k) => {
       const held = { ...from, x: from.x + (k ? 16 : -16) }
       const thrown = toss(held, aim, flick, mulberry32(k + 3), 0, k === wild)
@@ -665,7 +626,6 @@ const dealScenario: Scenario = {
   family: 'Poker',
   note: 'Two cards pitched from the dealer land loose; the player gathers the pair and taps it square. Tune TOSS and RECEIVE in client/toss.ts.',
   subject: '.poker-piece',
-  tune: ['poker-deal', 'poker-tap'],
   dials: [
     { motion: 'RECEIVE.scatter', label: 'Lands off its place', min: 0, max: 1, step: 0.01, unit: '' },
     { motion: 'RECEIVE.scatterRot', label: 'Lands off square', min: 0, max: 45, step: 1, unit: '°' },
@@ -696,7 +656,6 @@ const flopScenario: Scenario = {
   family: 'Poker',
   note: 'The flop lands as one face-down stack, is turned over, and spread left to right with one push. Tune REVEAL in client/toss.ts.',
   subject: '.poker-piece',
-  tune: ['poker-deal', 'poker-flip'],
   dials: [
     ...range('REVEAL.stackIn', 'Stack lands right of slot 1', 0, 0.8, 0.01),
     ...range('REVEAL.stackRot', 'Stack lands off square', 0, 20, 0.5, '°'),
@@ -724,7 +683,6 @@ const streetScenario: Scenario = {
   family: 'Poker',
   note: 'A turn or river card lands face down off its slot, is turned over, and drawn into line. Tune REVEAL in client/toss.ts.',
   subject: '.poker-piece',
-  tune: ['poker-deal', 'poker-flip'],
   dials: [
     ...range('REVEAL.offSlot', 'Lands off its slot', 0, 0.8, 0.01),
     ...range('REVEAL.offRot', 'Lands off square', 0, 25, 0.5, '°'),
@@ -748,7 +706,6 @@ const showdownScenario: Scenario = {
   note: 'A player shows their pair: it turns over as one on the edge nearer the middle, comes down mirrored there, then spreads a quarter larger so both faces show. Tune REVEAL and SHOW in client/toss.ts.',
   subject: '.poker-piece',
   dials: [...TURN, ...SHADOW],
-  tune: 'poker-flip',
   render: (lead) => {
     const middle = { x: PATCH.w / 2, y: PATCH.h / 2 }
     const pair = ([0, 1] as const).map((k) => ({ x: PATCH.w * 0.2 + (k ? 8 : -8), y: PATCH.h * 0.5 + (k ? 2 : 0), rot: 8 + (k ? 3 : -2) }))
@@ -762,14 +719,15 @@ const showdownScenario: Scenario = {
 }
 
 function BedDesk({ bed, lead }: { bed: Bed; lead: boolean }) {
+  const audio = useAudioEngine()
   const [intensity, setIntensity] = useState(bed === 'groove' ? 1 : 0)
   useEffect(() => {
     if (lead) return
-    bedIntensity(intensity, 0)
-    startBed(bed)
-    return stopBed
-  }, [bed, lead])
-  useEffect(() => bedIntensity(intensity), [intensity])
+    audio.bedIntensity(intensity, 0)
+    audio.startBed(bed)
+    return () => audio.stopBed()
+  }, [bed, lead, audio])
+  useEffect(() => audio.bedIntensity(intensity), [intensity, audio])
   return (
     <Stage
       mid={<p class="board__hero">{bed}</p>}
@@ -961,7 +919,6 @@ export const SCENARIOS: Scenario[] = [
       { var: '--type-chunk', label: 'Chunk pace', min: 60, max: 600, step: 10, unit: 'ms' },
       { var: '--verdict-hold', label: 'Verdict hold', min: 0, max: 1500, step: 50, unit: 'ms' },
     ],
-    tune: 'type',
     render: (lead) => (
       <Stage
         above={
@@ -1113,7 +1070,7 @@ export const SCENARIOS: Scenario[] = [
     note: 'Real phone: peek, flick and countdown. Synthetic frames only; the room is untouched.',
     render: (lead) => <PokerStress lead={lead} surface="phone" /> },
   ...POKER_SCENES,
-  { id: 'tug-rope', label: 'Tug of war rope', family: 'Minigames', subject: '.tug-board', dials: [], tune: ['stamp', 'leader', 'award'],
+  { id: 'tug-rope', label: 'Tug of war rope', family: 'Minigames', subject: '.tug-board', dials: [],
     note: 'A scripted match on the real board and world: even, Blue surges, Red claws back, Blue drags it past the mark. The board fires its own cues. Retrigger to replay.',
     render: (lead) => <TugReplay lead={lead} /> },
   ...BOW_SCENARIOS,

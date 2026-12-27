@@ -1,7 +1,7 @@
 import type { PlayerId, PokerFeedEntry, PokerFlick, PokerSeatView, PokerShared } from '../shared/protocol.ts'
 import { POKER_DEAL, POKER_SHOWDOWN_MS, pokerDealSpan } from '../shared/protocol.ts'
 import { mulberry32 } from '../shared/random.ts'
-import type { Cue } from './sound.ts'
+import type { Cue } from '../shared/choreography.ts'
 import { dealSchedule } from './toss.ts'
 import { ordinal } from './ui.ts'
 

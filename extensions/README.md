@@ -20,6 +20,7 @@ name is its id:
 | `server.ts` | `MinigameDefinition`: the rules | The server |
 | `client.tsx` | `ExtensionClient`: the phone and board, and its own lobby if it has one | The browser build |
 | `review.ts` (optional) | `ExtensionReview`: frozen screens for `npm run test:review` | The review workbench |
+| `sound-kit.ts` (optional) | `SoundKit`: `{ specs, manifest }` pre-ingested with `npm run audio:ingest -- --ext extensions/<repo>/<game>` | `AudioCatalog` via `vite.extensions.ts` |
 | `public/` (optional) | Files served from `/`. Put them in a subfolder with the game's name | The build |
 | `pages/` (optional) | Test pages, opened by name on the dev server only | `npm run dev` |
 

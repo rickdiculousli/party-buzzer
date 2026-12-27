@@ -74,7 +74,7 @@ const TIME: Script = {
 }
 
 const scene = (id: string, label: string, script: Script, note: string): Scenario => ({
-  id, label, note, family: 'Minigames', subject: '.harness-tug', dials: [], tune: ['stamp', 'podium', 'award'],
+  id, label, note, family: 'Minigames', subject: '.harness-tug', dials: [],
   render: (lead) => <TugScript lead={lead} script={script} />,
 })
 

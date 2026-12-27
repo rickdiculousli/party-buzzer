@@ -28,8 +28,8 @@ answer appears. A wrong answer with others left to buzz is a step.
 ## Who the ending belongs to
 
 `WON_BY` in `shared/protocol.ts` says how each kind of question is won. Look it
-up before choosing an ending; `bench story` and `qa:listen` fail one that does
-not fit.
+up before choosing an ending; `npm run audio:story` and `npm run qa:listen` fail
+one that does not fit.
 
 | Won by | What the reveal tells | Home lands on | Nobody got it |
 |---|---|---|---|
@@ -54,9 +54,10 @@ if it overlaps the next step.
 - **Shared timings for picture and sound**: both read beat times from `shared/`
   (`ORDER_MS`, `LINK_REVEAL`), so change a beat there and the picture moves too.
   A stamp, light or burst of confetti plays on the same frame as its sound.
-- **The answer gets its own beat**: give each step long enough to be read, 400
-  ms or more, and hold a breath before the answer. The last step is the one most
-  often rushed.
+- **The answer gets its own beat**: aim for 400 ms or more per step (the
+  automated `rushed` floor is 300 ms), hold a breath before the answer, and
+  keep an encore's last note onset at least 80 ms before `points-pour` starts
+  (`STORY_RULES.clearMs`). The last step is the one most often rushed.
 - **Home is the loudest beat of the reveal**, by a few phon: encore, letdown and
   points sit under it. Shorten earlier notes so they do not ring over the
   landing chord.
@@ -73,9 +74,9 @@ if it overlaps the next step.
   not during steps, so object sounds play alone.
 - **Advance step pitch**: move repeated steps toward the target note instead of
   repeating one note.
-- **Check the note a TV plays**: measure the strongest partials above about 150
-  Hz. If the chord's root is not among them, raise the bass an octave or revoice
-  the piano.
+- **Check the note a TV plays**: measure the strongest partials above 125 Hz
+  (`chordOf` in `tools/audio/story.ts`). If the chord's root is not among them,
+  raise the bass an octave or revoice the piano.
 - **Do not reuse signature cues**: keep the buzz-in, finale brass, and
   right-answer award exclusive to their events, and play one payoff per verdict.
 - **Pause, resume and reload**: each one mid-reveal must neither repeat a sound

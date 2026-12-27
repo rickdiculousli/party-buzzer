@@ -1729,7 +1729,7 @@ export const MOMENT_RULES: MomentRules = {
     nearPhon: 3,
     payoffMs: 700,
     under: { pass: 10, warn: 6 },
-    lands: ['choice-won', 'choice-none', 'closest-truth', 'closest-none', 'link-none'],
+    lands: ['choice-won', 'choice-none', 'closest-truth', 'closest-won', 'closest-none', 'link-none'],
   },
   sharp: { acum: { pass: 1.9, warn: 2.4 } },
   peak: { phon: { pass: 86.5, warn: 88 } },

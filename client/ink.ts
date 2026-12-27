@@ -1,7 +1,8 @@
 import { voteTitle, type InkChoice } from '../shared/ink.ts'
 export { voteTitle }
 import type { InkBallotView, InkDecidedView, InkMissView, InkPoint, InkRoster, InkRowView, InkStepView, InkStrokeView, InkTeamName, MinigameTouch, PlayerId, State } from '../shared/protocol.ts'
-import type { Cue, PlayOpts } from './sound.ts'
+import type { Cue } from '../shared/choreography.ts'
+import type { PlayOpts } from './audio/engine.ts'
 
 export const TOUCH_MS = 600
 export const FORCE_MS = 2_000

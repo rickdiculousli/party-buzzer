@@ -222,7 +222,7 @@ export function checkSharedPurity(file: string, src: string): Violation[] {
 export function checkClientBoundaries(file: string, src: string): Violation[] {
   const violations: Violation[] = []
   const sf = parse(file, src)
-  const isDevHarness = /^client\/(anim|bench|review)\//.test(file)
+  const isDevHarness = /^client\/(anim|review)\//.test(file)
 
   if (!isDevHarness) {
     for (const imp of importSpecifiers(sf)) {
@@ -516,7 +516,7 @@ export function checkRepo(root = process.cwd()): Violation[] {
   }
 
   for (const file of globSync('client/*.{css,html}', { cwd: root }).sort()) {
-    if (file === 'client/bench.html' || file === 'client/review.html' || file === 'client/anim.html') continue
+    if (file === 'client/review.html' || file === 'client/anim.html') continue
     violations.push(...checkLocalAssetsStatic(file, readFileSync(join(root, file), 'utf8')))
   }
 

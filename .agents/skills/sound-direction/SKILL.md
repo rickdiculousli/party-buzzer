@@ -28,9 +28,10 @@ Rick.
   purpose, or to do, and work through the list without being asked.
 - **One complaint, the whole moment**: fix the moment around the sound he named.
   Once he approves it, fix the same fault in every other game. If a number would
-  have caught it, add the check to `tools/qa/bench/`.
+  have caught it, add the check to `tools/audio/story.ts` or `tools/audio/asset.test.ts`.
 - **What he hands you is final**: play a recording he supplies at its own
-  loudness, use the exact take he names, and copy his settings unrounded.
+  loudness (`{ ownPhon }` in `CueSpec`), use the exact take he names, and copy
+  his settings unrounded.
 - **Add one part for energy**: when he asks for soul or energy, add one
   instrument or phrase to what works instead of stacking layers.
 - **Keep Rick-approved sounds**: do not change an approved sound; report any
@@ -41,22 +42,26 @@ Rick.
 ## What the room and the engine give you
 
 - The board plays through a TV (little output below ~120 Hz); phones have little
-  output below ~450 Hz and sit about 6 dB quieter. Players talk and shout over
-  both. A TV plays a deep note as its overtones, so a low C can read as G; see
-  `references/story.md` for the check.
-- The mixer ducks only the music bed under hero and event cues. It does not duck
-  one cue under another, cap concurrent voices, or drop lower-priority cues.
-  Enforce priority in the moment's cue schedule (`client/board-cues.ts`) by
+  output below ~450 Hz and play at `PHONE_GAIN` (-6 dB). Players talk and shout
+  over both. A TV plays a deep note as its overtones, so a low C can read as G;
+  see `references/story.md` for the check.
+- `AudioEngine` (`client/audio/engine.ts`) ducks only the music bed under cues
+  that explicitly declare `duck: 'hero' | 'event'` on their `CueSpec`. It does
+  not duck one cue under another, cap concurrent voices, or drop lower-priority
+  cues. Enforce priority in the moment's plan (`shared/choreography.ts`) by
   omitting, shifting, or lowering competing cues.
 - Question narration plays over board cues and is not included in `moment`
   measurements. Keep any cue that can play during reading clear of 1-4 kHz.
-- Single-cue tiers and target levels are in `docs/design.md` ("Sound"); they
-  govern one cue in isolation, not simultaneous cues.
-- Each format's cues are in the Sound table of `docs/design.md`. Formats
-  everyone answers schedule their reveal in `client/board-cues.ts`. Buzz formats
-  have no schedule: `leader`, `open` and the point pours play from
-  `client/Board.tsx`, `award` and `penalty` from `client/useReveal.ts`, and
-  `time-up` from `client/Countdown.tsx`.
+- Cue metadata, tiers, surface routing, semantic roles, and recipes live once in
+  `CueSpec` kits under `client/audio/kits/` (`client/audio/spec.ts`); run
+  `npm run audio:ingest` to solve `gainDb` and regenerate `client/audio/catalog.generated.json`.
+  Single-cue tiers and target levels are documented in `docs/design.md` ("Sound").
+- Every reveal, verdict, dead answer, scores beat, and finale is planned by
+  `planMoment()` in `shared/choreography.ts` and played by `TimelinePlayer`
+  (`client/audio/timeline.ts`). Countdown beds and ticks run through
+  `BedController` (`client/audio/bed.ts`). Live mid-round actions (buzzes,
+  joins, card turns, name claims, duel votes) fire through `audio.play()` /
+  `audio.playSpaced()`.
 - With autoplay on, a question ends itself on a clock and shows the answer. Run
   by a host, it may have neither. A spoken quip can play over a result.
 
@@ -98,41 +103,40 @@ decision Rick has already made.
 
 Use the busiest state the game can produce (max players, mixed right and wrong
 outcomes, clock expiring), and again for the round nobody won. In a buzz format,
-use right, wrong then right, all wrong, time out and ended by the host. If Rick
-flagged a specific version, locate what he actually heard (it may be a rendered
-clip rather than the current code). List two aligned timelines with start times:
-on-screen events from the scene code (hits, landings, arrivals, including events
-with no sound yet) and the cues that fire. Then measure the sum:
+use right, wrong then right, all wrong, time out, pause/override, and ended by
+the host. If Rick flagged a specific version, locate what he actually heard (it
+may be a rendered clip rather than the current code). List two aligned timelines
+with start times: on-screen events from the scene code (hits, landings, arrivals,
+including events with no sound yet) and the cues that fire. Then measure the sum:
 
 ```sh
-npm run bench -- moment <name> --rows               # worst-case mix from the game's cue schedule
-npm run bench -- moment <file.json> --rows          # candidate audio files at scheduled start times
-npm run bench -- story <name> --rows                # countdown to points: home on time, dead air, loudest, points heard
-npm run bench -- scenes                             # registered moment names
-npm run bench -- look .qa/sound/moment/<name>.wav   # visual plot; ignore the single-cue score
+npm run audio:story -- moment <name> --rows          # worst-case mix from planMoment()
+npm run audio:story -- moment <file.json> --rows     # candidate audio files or qa:playtest report.json
+npm run audio:story -- story <name> --rows           # countdown to points: home on time, dead air, loudest, points heard
+npm run audio:story -- list                          # registered story and moment names
+node tools/audio/runner.ts --list                    # registered listen runs, film scenes, and mux scores
 ```
 
-- A question format's endings live in `tools/qa/bench/stories.ts`. Add one for
-  each ending the format has. A check has no exceptions: when Rick approves
-  something it fails, extend the model with the kind of telling it is (`holds`,
-  `counts`, `open`) and give that kind its own rule.
-- For a scheduled moment that is not registered yet, add it in
-  `tools/qa/bench/moments.ts` by calling the schedule function directly so it
-  stays in sync with timing changes.
+- A question format's endings and named moments live in `tools/audio/stories.ts`,
+  driven directly from `planMoment()`. Add one for each ending the format has. A
+  check has no exceptions: when Rick approves something it fails, extend the
+  model with the kind of telling it is (`holds`, `counts`, `open`, `ownPhon`)
+  and give that kind its own rule.
 - Include the preceding and following cues in the moment, then check `--rows`
   for level jumps, drops, or silences.
-- In the JSON file an action takes `cue` in place of `file`, which is how to
-  measure a buzz format.
-- `npm run qa:listen -- <run>` records the board playing an ending for real and
-  judges it the same way. Run it after wiring a reveal, with a pause and a reload
-  run for any new timing.
-- For player-driven timing (buzzes, taps, joins) that is not in a static
-  schedule, capture a run with `npm run qa:playtest` and pass its `report.json`
-  (which records fired cues and timestamps) to `moment`.
-- See `tools/README.md` (`tools/qa/bench.ts`) for metric definitions.
+- In a candidate JSON file, an action takes `cue` in place of `file`, which is
+  how to mix game cues beside candidate recordings.
+- `npm run qa:listen -- <run> --rows` plays the ending on a real server and TV
+  board, records what leaves the board, and judges it against the same story
+  rules. Run it after wiring a reveal, with pause, reload, and cold-unlock runs
+  for any new timing.
+- For player-driven timing (buzzes, taps, joins) outside `planMoment()`, capture
+  a run with `npm run qa:playtest` and pass its `report.json` (which logs fired
+  `cue` events) to `npm run audio:story -- moment <report.json> --rows`.
+- See `tools/README.md` (`tools/audio`) for metric definitions.
 
-Note what `bench` cannot catch: a passing result rules out measurable defects
-only, not ugly or cheap sound, poor world fit, or grainy noise texture.
+A passing check rules out measurable defects only, not ugly or cheap sound, poor
+world fit, or grainy noise texture.
 
 ## 4. Plan the beats, then run a fresh review
 
@@ -151,9 +155,9 @@ that requires hearing.
 Target sound: <the lines from step 1>
 Read first: <selected references/*.md>, the Sound section of
 .agents/skills/adversarial-qa/references/rulings.md
-Current moment: <output of bench moment --rows>, <bench look plot>
+Current moment: <output of npm run audio:story -- moment <name> --rows and story <name> --rows>
 Visual timeline: <on-screen events and start times>
-Files: <schedule function, recipes or source files>
+Files: <shared/choreography.ts, client/audio/kits/*, or component files>
 
 Walk the moment beat by beat. For each beat name the leading sound, what
 competes with it, and whether a player who looked away could tell what happened.
@@ -171,17 +175,33 @@ Where its moves and your plan disagree, take the version with fewer sounds.
 ## 5. One clip, then the rest
 
 1. Build the accepted moves for **one** moment as audio files, outside the game,
-   in `tools/foley/kits.py`. For a shared sound type (a music style or scoring
-   sound), get approval on one moment before making the rest.
-2. Run `moment` on it and fix any issues it flags.
-3. Film the moment with `tools/foley/film.ts` (add a scene when none shows this
-   outcome; `tools/qa/around.ts` has bots that buzz right, wrong and late), from
-   before the clock runs out until the points have settled, and lay the sounds
-   over it with `tools/foley/score.ts` (`tools/README.md`, `tools/foley`), then
-   send Rick the clip as soon as it renders, ahead of any critic, so he can
-   judge cues against the visuals. Offer at most three versions that differ in
-   sound concept rather than volume alone.
-4. Wire it into the game only after he picks. Record any ruling he makes in
-   `rulings.md`, check each recording has its credits row, and re-run `moment`
-   on the game's own cues, since the game's render can differ from the candidate
-   mix.
+   in its kit module under `tools/foley/kits/` and render with
+   `uv run tools/foley/kits/render.py .qa/foley/kits <names>` (or convert a
+   standalone studio recording to 48 kHz stereo 16-bit FLAC, peak ~0.89 / -1 dBFS,
+   with a 20 ms end fade so `tailCutDb <= -30 dB`). For a shared sound type (a
+   music style or scoring sound), get approval on one moment before making the
+   rest.
+2. Film the moment once with `node tools/audio/runner.ts --film .qa/foley/film <scene>`
+   (after `npm run build`; add a scene in `tools/audio/scenarios.ts` when none
+   shows this outcome), from before the clock runs out until the points have
+   settled.
+3. Mix both versions offline over that film with
+   `node tools/audio/runner.ts mux .qa/foley <score>` (`mux` automatically swaps
+   any `<cue>.flac` present in `.qa/foley/kits/`, or pass `--swap <cue>=<candidate>`
+   for 2-3 alternate concepts), check the mix with
+   `npm run audio:story -- moment .qa/foley/samples/<score>.json --rows`, fix
+   any issues it flags, and send Rick the `*-now.mp4` / `*-new.mp4` clip as soon
+   as it renders, ahead of any critic, so he can judge cues against the visuals.
+   Offer at most three versions that differ in sound concept rather than volume
+   alone.
+4. Wire it into the game only after he picks:
+   - Place the peak-normalized `.flac` files under `client/public/sounds/<kit>/`
+     and add or update their `CREDITS.md` rows (even when replacing an existing
+     filename).
+   - Declare or update `CueSpec` entries (including `credit` and `level`) in
+     `client/audio/kits/` and run `npm run audio:ingest` to solve `gainDb` and
+     update `catalog.generated.json`.
+   - Update `shared/choreography.ts` if timing changed, update `docs/design.md`
+     if the cue's description changed, record any ruling Rick made in
+     `.agents/skills/adversarial-qa/references/rulings.md`, and run
+     `npm test`, `npm run build`, and `npm run qa:listen`.

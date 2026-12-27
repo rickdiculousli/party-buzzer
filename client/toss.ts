@@ -1,5 +1,5 @@
 import type { PokerFlick } from '../shared/protocol.ts'
-import type { Cue } from './sound.ts'
+import type { Cue } from '../shared/choreography.ts'
 
 export type Pose = { x: number; y: number; rot: number }
 export type Frame = Pose & { t: number; lift: number; turn?: number; z?: number }

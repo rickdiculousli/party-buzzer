@@ -254,119 +254,6 @@ smallest difference an eye picks out side by side) and its contrast on
 
 The read half of the trace: diff the frames, print what moved.
 
-## tools/demo-sounds.ts
-
-Fills the sound library with something to actually pick from.
-
-  npm run demo-sounds          # generate
-  npm run demo-sounds clean    # take them all back out
-
-The Library panel and the `+ layer` picker are both lists, and an empty list
-teaches nothing: you cannot tell what auditioning is *for* until there are
-six candidates and five of them are wrong. So this drops a believable holding
-ground into `sounds/raw/` — deliberately messy names, the shape a real
-afternoon of downloading leaves behind — plus two already-adopted files so
-the picker has entries that are not the three anchor cues.
-
-Everything is synthesized by ffmpeg from `lavfi` sources. Nothing is
-downloaded, nothing is vendored, and no file here is a candidate for the real
-board — they are shapes to look at in the editor and drag the ends of.
-
-Limit: five raw files and two adopted, hard-coded. A generator with
-parameters would be a synthesizer, and there is one of those in the browser
-already.
-
-## tools/loudness.ts
-
-How loud each cue and bed is, measured rather than guessed.
-
-  npm run loudness           # every cue and bed against the standard; fails if one is off
-  npm run loudness -- --apply   # scale each off-standard cue's gains onto it
-  npm run loudness -- --apply --band [cue ...]   # the same by the cue's file layers alone; also for the cues named
-  npm run loudness -- --golden  # rehash the held plain-layer renders (see below)
-
-Renders each recipe offline the way `synth.ts` plays it (source → envelope →
-biquad, WebAudio's own filter formulas → drive → gain → sends and pan), then
-K-weights it as BS.1770 does and reports its level as the ear sums it: the
-K-weighted power through a leaky integrator with a 100ms time constant, at its
-highest, in LUFS. A sound level meter's "fast" reading works the same way.
-A held sound reads its LUFS; a 100ms sound reads 2dB under what it would held,
-and a 20ms tick about 7.5dB under, which is roughly what a listener loses;
-that figure is what `measure` returns. The tiers are not set by it. The loudest 100ms window flatters a hit over a sound that
-rings: two cues level by it can sit 2dB apart to a listener, the hit the
-quieter. The measure knows no spectral summation and
-no masking. The bench reports the same figure as `loudness.perceived`.
-The model covers every layer field: `fm` by phase accumulation, `drive`
-through the same curve the browser's shaper is given, with its linear
-interpolation, `pan` by the browser's equal-power law, `room` and `hall`
-by FFT convolution with the impulse responses `synth.ts` generates for the
-browser, and noise from the table `synth.ts` gives the browser, read from a
-layer's `head` or, without one, from a place drawn by the render's seed.
-A file layer is read from its WAV under `client/public/`, from its `head`, at
-its rate by linear interpolation, in both channels when the file is stereo; a
-stereo file pans by the browser's stereo law and sends each channel to its own
-side of the reverb.
-`renderStereo` returns both channels (one array, twice, when no
-layer pans or sends); `render` is its mono fold-down, half the sum, which is
-the same samples for a cue with no pan or send and reads a hard-panned layer
-3dB low, so the gate measures the stereo render. BS.1770 sums the channels'
-powers; the tiers were set on a mono render that plays in both speakers, so
-the gate reads the mean of the two channel powers (the sum, less 3dB): a
-centred cue reads as it always has, a panned layer reads the same wherever it
-sits, and a room's return counts where it lands inside the integrator's
-100ms; a hall's tail is spread past it and hardly moves the reading. The
-peak is the larger channel's, which is what the linked limiter follows: a
-hard pan peaks 3dB higher than the same layer centred. A cue's tier is in
-`STANDARD` in `client/cues.ts`, where the mixer reads it too; the tier levels
-and each bed's level, empty and full, are here (`TIERS`, `BED_LEVELS`), in
-phon: loudness as a listener hears it (`tools/loudness-model.ts`), where 10
-more is twice as loud. A signal meter can't set them, because a ringing chord
-and a click with the same reading differ by 25 phon. Hero is 74, event 71,
-signal 68, foley 64, and air 49, where the card cues sat when they were tuned
-by ear. Hero to foley may never exceed `TWICE_AS_LOUD` (10), and a cue sits
-within `SLACK` (1) of its tier, an air cue within `AIR_SLACK` (3). `TRIM`
-turns down a click too short to reach its tier under the limiter, by at most
-`TRIM_MOST` (7) and never up, read from each cue's `trim` in
-`tools/qa/bench/rules.json`, which is the only place the number is written.
-`npm run loudness -- --apply` rescales every cue that is off; name a cue to
-rescale it inside the slack too. A bed's level is its loudest moment over 16
-bars at intensity 0 and 1 (the groove from its loops, as the game plays them,
-`renderGroove`), and it stays at or under the foley tier (`BED_CEILING`). The
-peak column is what the master limiter would see: the test beside this file
-keeps every cue a quarter decibel under its threshold, and the bench's `peak`
-rule reads the browser's render of each cue. A cue with a noise layer
-that has no `head` is a different draw on every play: its level is the median
-and its peak the highest of `DRAWS` renders, and the test holds every noise
-layer of a hero or event cue to a `head`, so those cues are one render and
-the gate sees exactly the samples the engine plays.
-
-Limit: oscillators are naive (not band-limited) and filters update once
-per 128-sample block like WebAudio's k-rate path. Saw and square are scaled
-by 0.848, as Chromium and Safari normalize their wavetables, so they read
-1.4dB quieter than a full-scale wave; a browser that does not normalize plays
-them that much louder. Against Chromium's own render the loudness agrees to
-about half a decibel and a peak to about one; a cue with an unheaded noise
-layer varies a decibel or two in level, and several in peak, from play to play. With
-no saw, square or noise in the recipe, a cue using drive, pan, sends or fm
-agrees with Chromium to a few hundredths of a decibel in level and in each
-band, and to a tenth in peak. The shaper is not oversampled on either side, and a frequency swung
-past half the sample rate is clamped as the browser clamps it. A `{ file }`
-layer plays its WAV from `client/public/`, by linear interpolation where the
-browser resamples. Not a mastering meter. `--apply` rescales a cue only when
-its recipe is one line; every layer's `gain` is a plain level after its drive
-and ahead of its sends, so the rescale is exact. With `--band` it leaves the
-synthesized layers as they are and searches for the one factor on the file
-layers' gains that puts the whole cue on its tier, for each off-standard cue
-and each cue named; it says so when no factor can (the cue has no file layer,
-or its other layers alone are over the tier).
-
-`tools/loudness.golden.json` holds a fixed set of plain recipes (no drive,
-pan, send or fm) with a hash of each render; the test renders them again, so
-an engine change that moves a plain layer fails. The hash is of the samples
-rounded to 16 bits, so it holds across machines whose maths differ in the last
-bit: `--golden` rehashes it, only for a deliberate change to how a plain
-layer renders.
-
 ## tools/poker-prints.ts
 
 Regenerate local peek textures from PlayingCard, its stylesheet and local font.
@@ -402,758 +289,101 @@ verdict: a hand may legitimately push, and a clamp may be intended.
 Limit: presets cover Poker's moves only. Add a preset when another game
 builds motion from frame lists.
 
-## tools/qa/sound.ts
+## tools/audio
 
-What a cue or a bed sounds like, as numbers, for a critic who cannot hear it.
+Single audio toolchain covering catalog ingest, Zwicker phon DSP, whole-round
+story and moment checks, live board listening, and studio filming/muxing.
 
-  node tools/qa/sound.ts                 # every cue
-  node tools/qa/sound.ts poker-deal      # cues whose name contains a word
-  node tools/qa/sound.ts bed             # both beds at intensity 0, 0.5 and 1
-  node tools/qa/sound.ts bed:groove      # one bed at 0, 0.5 and 1
-  node tools/qa/sound.ts bed:tension@0.8 # one bed at one intensity
-  node tools/qa/sound.ts leader --detail # add partials and an envelope strip
-  node tools/qa/sound.ts podium --notes  # what the recipe plays: each layer as a note
-  node tools/qa/sound.ts bed:groove@1 --notes   # which of the groove's loops play at that intensity
-  node tools/qa/sound.ts bed:tension@1 --notes  # what the tension plays: each part's player, pitches and longest note, then its loop
-  node tools/qa/sound.ts bed:tension --parts    # each part's level and loudness as heard, and each instrument file's inside it
-  node tools/qa/sound.ts leader bed:groove@1 --wav       # also write WAVs to .qa/sound/
-  node tools/qa/sound.ts leader --wav=some/dir           # or to a directory you name
+### Catalog ingest (`tools/audio/ingest.ts`)
 
-Renders each recipe with `tools/loudness.ts` and reports:
-- loudness against its tier in the standard;
-- shape: onset, attack (to 90% of the envelope's peak), how long it lasts
-  down to -60dB (`length`) and within 20dB of its peak (`audible`: a layer
-  that decays to level 0 is 20dB down after a third of its written decay),
-  and how much of its length it spends within 10dB of its peak (`held`: a
-  short hit is near 0; a held, steady noise is the TV-static shape);
-- spectrum: energy share per band, centroid, and flatness (1 is white
-  noise, near 0 a pure tone);
-- `phone`: the share of energy above 400Hz, which is roughly what a phone
-  speaker can play at all. Below about 30% a cue is mostly inaudible there.
+  npm run audio:ingest                                  # solve cue gains and write client/audio/catalog.generated.json
+  npm run audio:ingest -- --check                       # fail if manifest is stale, off-target, clipping, or missing credits
+  npm run audio:ingest -- --ext extensions/<repo>/<game> # ingest an extension game's sound-specs.ts into its own manifest
 
-`--detail` adds the loudness a TV keeps (a 120Hz highpass) and a phone keeps
-(400Hz), the share between 600Hz and 4kHz (where a phone speaker is flat),
-the strongest partials, the K-weighted loudness of each 50ms in turn (where a
-hole or a swell shows that the envelope strip's 6dB steps hide), and the
-envelope as a strip of blocks. A bed renders 16 bars and adds the level it
-holds (the median of its 400ms windows) and the most voices sounding at once,
-with when and which sources (`14 voices at 21333 ms (triangle x6, sine x6,
-...)`;
-the gate's test holds a bed to 14) and the audio nodes they take.
-`--parts` adds a row for the whole bed, one for each part of it, and under a
-part played by more than one source a row for each: the level it holds, its
-loudest moment and its peak, then its loudness as heard in phon by the bench's
-model (`loudness.phon`, at its loudest, and `heldPhon`, the median after its
-first two seconds). A part is levelled by how loud it is heard against the
-others.
+Reads declarative `CueSpec` kits in `client/audio/kits/` (`client/audio/spec.ts`),
+decodes `.flac`/`.wav` assets, measures `durationMs`, solves `gainDb` in Zwicker
+phon while holding true peak at or below `LIMITER.threshold - 0.25 dB`
+(`-2.25 dBTP`), checks mono fold-down, TV/phone speaker loss, clean tails, and
+`client/public/sounds/CREDITS.md` coverage, and emits `catalog.generated.json`.
+`tools/audio/asset.test.ts` verifies every catalog cue, both music beds,
+countdown ticks, DSP invariants, and cross-surface cue overlaps during `npm test`.
 
-`--notes` reads what is written and renders nothing. For a cue it prints the
-recipe a layer to a row: whether the layer is a tone, noise or a file, its
-pitch as a note name with cents (`C3>C2` for a glide), its onset and length in milliseconds, its envelope, gain,
-filter and sends. For the groove it names
-the loops that play at that intensity; for the tension it prints, over
-16 bars, each part and what plays it, the pitches it uses and its longest
-note, then the
-first loop as a score: each part's notes by sixteenth, bar by bar. `--wav` writes every sound it reported as a 48kHz mono WAV named for it
-(`leader.wav`, `bed-groove-1.wav`), so a cue can be auditioned without a game.
+### Unified DSP (`tools/audio/dsp.ts`)
 
-Limit: the render is the offline meter's, not a browser's (see
-`tools/loudness.ts`), and a bed's WAV is one seed of a loop that varies.
-For the real engine's output, pictures and rules, use the sound bench below.
+Pure Node DSP library shared by `ingest.ts`, `story.ts`, `runner.ts`, and
+extension tooling: radix-2/4 FFT, ISO 226 / Zwicker short-term loudness (`phon`,
+`sone`, `acum`), BS.1770 K-weighted loudness and 4x oversampled true peak, WAV
+and ffmpeg FLAC/OGG decoding with `cache/decoded/` float32 caching, linear
+resampling and stem mixing, speaker highpass models (`tv` 120 Hz, `laptop` 180
+Hz, `phone` 450 Hz), masking, stereo width, compact JS synth and bed rendering,
+and moment/overlap judges (`MOMENT_RULES`, `OVERLAP_RULES`). `tools/audio/dsp.test.ts`
+pins FFT accuracy and ISO 226 loudness invariants.
+
+### Whole-round stories and mixes (`tools/audio/story.ts`, `tools/audio/stories.ts`)
+
+  npm run audio:story -- list                           # registered stories and named moments
+  npm run audio:story -- story [choice-won choice] [--rows]   # countdown to points from planMoment()
+  npm run audio:story -- moment <name|file.json> [--rows]     # worst-case mix, candidate JSON, or qa:playtest report.json
+
+`stories.ts` drives every ending of every `QuestionKind` and `scores` directly
+through `planMoment()` in `shared/choreography.ts` and judges the mix through a
+TV speaker model (`STORY_RULES`):
+
+- `home` / `landed` / `early` / `ending`: the answer lands on C as it appears,
+  no earlier step sounds home, and the ending stays home (or stays open on a tie).
+- `loudest` / `jump` / `points` / `paid`: the answer leads until the round ends,
+  steps stay near it, and point pours are heard after the answer (or with each
+  step in a `counts` reveal).
+- `breath` / `quiet` / `hold` / `rushed`: countdown hand-off, no dead air outside
+  declared `holds`, and space before the answer.
+- `same-note` / `key` / `fits`: step pitch movement in C major and endings that
+  match `WON_BY` in `shared/protocol.ts`.
+- `crowd` / `smear` / `buried` / `peak`: concurrent layer limits and headroom.
+
+A story has no exception list: deliberate drama silences live in `holds`,
+scoreboard counts in `counts`, unsettled ties in `open`, noise-driven formats in
+`tuneless`, and ear-tuned assets in `{ ownPhon }`. `tools/audio/story.test.ts`
+and `tools/audio/story-faults.test.ts` (48 planted faults) run in `npm test`.
+
+### Live listening, filming, and offline mux (`tools/audio/runner.ts`, `tools/audio/scenarios.ts`)
+
+  node tools/audio/runner.ts --list                     # list all listen runs, film scenes, and mux scores
+  npm run qa:listen                                     # play every ending on a real server + board, 8 at a time
+  npm run qa:listen -- pin order-won --rows             # selected runs with every check printed
+  npm run qa:listen -- --no-gpu                         # draw boards in software
+  node tools/audio/runner.ts --film .qa/foley/film [scene ...]   # film the built board with 24-bit clock stamps -> silent.mp4 + events.json
+  node tools/audio/runner.ts mux .qa/foley [score ...] [--swap cue=candidate]   # mix game cues vs candidate kits offline -> samples/*-{now,new}.mp4
+
+- `--listen` starts a disposable server serving `dist/` (`npm run build` first)
+  and a headless Chromium `/board` tapped with an `AudioWorklet`, recording into
+  `.qa/listen/`. Each run covers a format won/lost, scores, mid-reveal pause,
+  mid-reveal reload, `overrideCorrect` while paused, cold mid-reveal unlock, or
+  spoken-verdict pause. Beside the story checks, it verifies `played`, `on-time`,
+  `shown` (DOM/animation timing), `level`, `held` (pause silence), and `rejoined`.
+  Any run that fails under parallel load replays alone once before counting.
+- `--film` captures the real board via CDP screencast and writes `silent.mp4` +
+  `events.json` (every fired `cue` event with timestamps).
+- `mux` mixes both `*-now.mp4` (shipped catalog) and `*-new.mp4` (candidate
+  `.flac` files in `<work>/kits/`) offline via `tools/audio/dsp.ts` and `ffmpeg`,
+  checking `spread` and `run` limits without re-running Chromium.
 
 ## tools/foley
 
-The sound studio: makes a game's own sounds and lays them over a real game, so
-they can be judged before anything is wired in. Needs `uv`, `ffmpeg` and the
-sound library in `~/audio-library` (`designers-choice`, `vsco2` and `kenney-casino`, all
-CC0; `freesound`, whose `SOURCES.txt` has each file's licence and credit; and
-`band`, a CC0 bass and a CC BY 4.0 electric piano).
+The Python sound studio: builds per-kit `.flac` assets outside the game so they
+can be auditioned over filmed gameplay via `runner.ts mux` before wiring into
+`client/audio/kits/`. Needs `uv`, `ffmpeg`, and `~/audio-library`.
 
-  node tools/foley/film.ts .qa/foley/film [scene ...]   # plays a scene with bots, films the board, logs every cue
-  uv run tools/foley/kits.py .qa/foley/kits [name ...]  # renders the sounds
-  node tools/foley/score.ts .qa/foley [score ...]       # mixes both versions over the film, into .qa/foley/samples/
-  npm run bench -- moment .qa/foley/samples/<score>.json --rows   # judges the mix, sound by sound
+  uv run tools/foley/kits/render.py .qa/foley/kits [name ...]
 
-- `film.ts` films `dist/`, so run `npm run build` first. `events.json` holds
-  each cue's time; a cue sounds at `at + detail.offsetMs`.
-- `bench.py` holds the instruments: `recording` (a slice of one file, re-pitched
-  like tape), `note` (a sampled instrument at any pitch), `faust`, `surge`,
-  `room` and `mix`. `INSTRUMENTS` records how far each sample set sounds above
-  the note in its file name.
-- `band.py` holds the two players in the reveals: `play` (bass or electric
-  piano, with bends), `keys` (a chord), `bwang` and `tape`.
-- `kits.py` has one function per sound and one block per game.
-- `scores.ts` says which parts of a film to keep and, for a sound still on
-  trial, which game cue it replaces (`swap`). Loudness comes from the cue's tier
-  in `client/cues.ts`, or its own level there. `run` reads only sounds with a tier, because an own
-  level is set for the group as it plays; `spread` leaves out the points, which
-  play under everything. `score.ts` prints each sound's loudness and exits 1 when a clip
-  breaks `run` or `spread`. `<score>-new` is the clip with the new sounds and `<score>-now` the same
-  clip with the game's own.
-- `sonniss/` in the library is licensed for the finished game only. A sound that
-  uses it renders to a git-ignored `local/` beside a free version; never commit
-  it.
-
-## tools/qa/listen.ts
-
-Plays question endings on a real server and board, records the sound that leaves
-the board, and judges it by the stories' rules (below). It needs a build.
-
-  npm run qa:listen                          # every run, eight at a time
-  npm run qa:listen -- pin order-won --rows  # some of them, with every check
-  npm run qa:listen -- --no-gpu              # draw the boards in software
-
-Each run has its own process, server and browser. The boards draw on the GPU when
-`/dev/dri/renderD128` exists. Without it each board costs about twice the CPU and
-eight at a time run late, so lower `AT_ONCE` in `tools/qa/listen.ts` on such a box.
-
-Runs cover each question format won and lost, the scores, a pause in the middle of
-a reveal and a reload in the middle of one. A reload run whose board returns after
-the answer fails unless the board picks up the answer's sound in its place. A sound cut off by a pause or a reload picks
-up where it was, so home is never lost. Recordings land in `.qa/listen/`. A run that
-fails is played again alone, since a busy machine draws late, and it exits with an
-error when one fails twice. Beside the story checks, it reads:
-
-- `played`: the board plays every cue of the story and no other.
-- `on-time`: each cue plays when the story has it.
-- `shown`: the answer shows on the board when the story has it, by the
-  animation or element named in the run's `sight`.
-- `level`: every 100 ms the recording is as loud as the sounds the board asked
-  for, so one that never reaches the speakers fails.
-- `held`: nothing plays on through a pause.
-
-What sounds after the points start is judged from the cues heard, since the pour
-covers it in the recording. Speakers, the room and a slow TV are outside it.
-
-## tools/qa/bench.ts
-
-The sound bench: every cue, bed and scene rendered through the real engine,
-measured, drawn and judged, so someone who cannot hear can see what a sound
-is made of and climb it from take to take.
-
-  npm run bench -- take <slug> --why "<rationale>"      # every cue, each bed, every scene, into .qa/sound/takes/<nn>-<slug>/
-  npm run bench -- take <slug> --why "…" --at <git-ref>  # the same, from that commit's engine and recipes
-  npm run bench -- take <slug> --why "…" --recipes candidate.json   # with these recipes over the engine's
-  npm run bench -- take <slug> --why "…" --only leader,award        # only sounds whose name contains a word
-  npm run bench -- take <slug> --why "…" --number 3 --replace       # render over take 03
-  npm run bench -- ledger                               # the takes and their scores
-  npm run bench -- compare 00 latest [--only leader]    # deltas per sound; side-by-sides into .qa/sound/compare/
-  npm run bench -- compare 00 latest --trace leader [--bands] [--step 25]   # one sound's level over time in both takes, side by side
-  npm run bench -- trace latest leader [--bands] [--step 25]   # one sound's level over time as a table, under its shape figures
-  npm run bench -- trace cue:leader --step 10 --from 800 --to 1000   # the same for any target of look, between two times
-  npm run bench -- card latest [--only fanfare,bed-tension]     # a take's sounds, a row of values each, with what warns or fails
-  npm run bench -- rescore 00                           # judge a take's stored metrics against today's rules.json and redraw it
-  npm run bench -- reanalyse 00                         # measure a take's stored WAVs again, then judge and redraw it
-  npm run bench -- look cue:leader [--rate 1.122]       # one sound: metrics, verdict, a WAV and a picture in .qa/sound/look/
-  npm run bench -- look recipe:candidate.json#leader    # a recipe from a JSON file (an array of layers, or a map of them)
-  npm run bench -- look bed:groove@0.5 --bars 8         # a bed at an intensity
-  npm run bench -- look scene:question                  # a scene
-  npm run bench -- look some/file.mp3 --role impact --tier hero   # any audio file (WAV read directly, the rest through ffmpeg)
-  npm run bench -- look cue:leader cue:podium bed:tension@1 --brief   # several targets, or --brief: one row each
-  npm run bench -- calibrate [dir] [--role impact] [--metric shape.cliff.db,anatomy.tailMs]   # reference sounds' metrics per role, beside today's thresholds
-  npm run bench -- moment landslide-fall [--rows]       # sounds that play close together, judged as one (below)
-  npm run bench -- moment some/moment.json              # the same for candidate audio files, or a playtest's report.json
-  npm run bench -- story [choice-won choice] [--rows]   # every ending of every question format, countdown to points, judged as a story (below)
-  npm run bench -- scenes                               # what a take renders besides the cues, and the named moments
-  npm run bench -- level 10                             # each cue in phon against its tier, and the gain that puts it there
-  npm run bench:audition                                # the audition page, at /bench.html on the dev server
-
-A take is named by its id (`00-baseline`), its slug, its number or `latest`.
-`--at` works on `take` and `look`: it exports that commit's `client/` and
-`shared/` into a temp directory and bundles the engine from there, so any past
-commit can be re-rendered beside today's.
-
-**Rendering.** `bench/engine.ts` bundles `client/sound.ts`, `music.ts` and
-`cues.ts` with esbuild and runs them in headless Chromium against an
-`OfflineAudioContext`: the real `play`, `playSpaced`, `startBed` and
-`bedIntensity`, the real limiter, ducking and master trim, in stereo at 48 kHz,
-faster than real time. `Math.random` is seeded and the engine's timers run on
-the audio clock, so a bed plays the same notes every time. The page serves
-`client/public/` and waits until every file the engine primes, and every file
-a played recipe names, is decoded; a file that is missing or does not decode
-fails the render. A cue starts half a
-second into its render and the WAV keeps 20 ms before it. Beds, variants and
-scenes are listed in `bench/program.json`: a variant is a cue at another rate,
-rendered and judged as a sound of its own (`podium-2nd` is the podium as
-second place plays it); a scene is a timed script of cue plays, bed
-starts, intensity ramps and mix changes, written the way the board calls them.
-
-**A take** holds, under `.qa/sound/takes/<nn>-<slug>/`: `wav/` (16-bit
-stereo), `png/` (a picture per sound), `thumb/`, `sheet-<n>.png` (contact
-sheets, 24 sounds each), `scorecard.json` (every metric and rule result, and
-each sound's level over time, a list of numbers to a line),
-`recipes.json` (the recipes, tiers and bed tempos that were rendered),
-`rules.json` (the rules it was judged by), `take.json` (the commit, the
-rationale, the scores, the family and overlap scores, and a note for each cue
-whose tier or role in the rules disagrees with the engine) and `why.txt`.
-`take`, `rescore` and `reanalyse` print each overlap's score and its
-findings; `compare` prints each family and overlap row with the results that
-changed, and a `WARN` for a bed whose held loudness as heard (`heldPhon`)
-moves by more than 3 phon between the two takes: `BED_LEVELS` in
-`tools/loudness.ts` holds a bed's loudest moment, and what it holds between
-those can still move.
-
-**Metrics.** `bench/analysis.ts` takes PCM and knows no party-buzzer code, so
-the same numbers judge a reference file or another project's sound. Paths
-below are the ones a rule names.
-
-- `loudness`: `lufs100`, the loudest 100 ms, K-weighted as BS.1770;
-  `momentary`, the loudest 400 ms; `integrated`, gated as BS.1770, for
-  material of 400 ms or more; `perceived` (the tier standard, and the number
-  `tools/loudness.ts` prints); `exposure`, the whole sound's K-weighted energy against
-  one second; `peakDb`; `truePeakDb`, four times oversampled; `crestDb`;
-  `phon`, `sone` and `phonAtMs`, the loudness model's reading (below);
-  `heldPhon`, the model's median moment in phon, for material of 2 s or
-  more: a bed's loudness as heard beside its LUFS.
-  Channel powers are averaged, so a centred mono cue reads what the mono meter
-  reads; a stereo file reads 3.01 dB under ffmpeg's `ebur128`.
-- `loudness.perceived` is the duration-aware level: the peak of the
-  K-weighted power through a leaky integrator with a 100 ms time constant. A
-  held sound reads its LUFS. A burst much shorter than 100 ms loses about
-  10 dB for each tenfold cut in length, and less as it nears 100 ms: a 20 ms
-  tick reads about 7 dB under a held tone at the same level, a 5 ms one 13 dB,
-  and 20 ms reads 6.8 dB under 200 ms, where the ear puts 5 ms against 200 ms
-  18 to 19 dB apart at about 60 dB SPL. It is a level estimate, not a loudness
-  model: it knows no spectral summation and credits 100 to 250 Hz in full.
-- `loudness.phon` is the loudness as heard, from `tools/loudness-model.ts`:
-  the highest short-term loudness, in phon, with spectral summation, at the
-  model's playback level (a full-scale 1 kHz sine at 84 dB SPL, so the foley
-  tier's -31 LUFS plays at about 56 dB SPL). Two sine bells and a broadband
-  reed at the same `perceived` can read 8 phon apart. `played`, which the
-  bench adds when it judges a cue, is `perceived` and `phon` as the cue's
-  device plays it: a phone cue at `phoneGainDb` (rules.json), a board cue as
-  rendered.
-- `anatomy`: `onsetMs` (first point within 40 dB of the peak) and `preRollMs`
-  (onset after the play call); `riseMs` (10% to 90% of the first peak);
-  `punchDb` (the peak of the first 20 ms over the level of the next 100 ms);
-  `headHfShare` (the share of the first 15 ms above 2 kHz) and `burstDb` (that
-  share against the rest); `bodyMs` (time within 10 dB of the peak);
-  `tailMs`, `decay20Ms`, `decay40Ms` and `t60Ms` (Schroeder integration from
-  the end of the body, fitted from -5 to -25 dB); `events` and `eventsMs`
-  (onsets: a band-energy rise of 6 dB or more, 40 ms apart at least), which
-  tell a single gesture from a composite one.
-- `spectrum`: `share` and `db` per band (sub 20-60 Hz, bass 60-250, lowMid
-  250-500, mid 500-2k, presence 2k-6k, air 6k+); `weightDb` (energy below
-  120 Hz against the whole); `occupied` (bands within 18 dB of the strongest);
-  `tiltDbPerOct` (third-octave levels: pink noise reads 0, white +3);
-  `centroidHz` and its movement (`centroidStartHz`, `centroidEndHz`,
-  `centroidMoveOct`, `centroidRangeOct`); `harshDb` (the strongest
-  third-octave between 2 and 5 kHz over the bands either side); `mudDb`
-  (200-500 Hz per octave over the bass and mid around it); `tonality` (the
-  share of energy whose phase advances like a sinusoid's, the best of six
-  window lengths: a tone reads near 1, noise near 0.1, and a blip shorter
-  than about 30 ms reads low whatever it is); `flatness`; `partials` (the
-  eight strongest, as note names with cents); `fundamentalHz`,
-  `harmonicShare` and `inharmonicity` (a chord reads inharmonic).
-- `roughness`: `value`, how much a sound's steady partials beat, by Plomp
-  and Levelt's curve as Sethares fitted it. Each 340 ms window (a 40 ms hop,
-  fine enough to part partials 8 Hz apart) keeps its partials: spectral peaks
-  15 dB over the median within a tenth of their frequency, within 40 dB of
-  the strongest, between 40 Hz and 6 kHz. A window counts only when such
-  partials hold half its energy and it is within 20 dB of the loudest window,
-  so noise, a click and a fast glide have no steady stretch and read `null`.
-  Every pair more than 8 Hz apart adds the curve's value times their
-  A-weighted amplitudes, times Vassilakis' term for how deeply a pair
-  beats (`(2·quieter/(both))^3.11`, so a faint partner beats shallowly), over
-  the window's A-weighted power; `value` is the windows' mean, weighted by
-  energy. Two equal tones 15 Hz apart at A4 read about 0.08, a tone apart
-  0.06, a fifth 0.0004. Reference buzzers read a median of 0.10, chimes
-  0.004, fanfares 0.01. `steadyMs` is how long was judged and `worst` the
-  roughest pair as two notes. A train of clicks at a buzzing rate is a line
-  spectrum and reads rough.
-- `melody`: `notes` (runs of the strongest partial, with start and end
-  pitch), `intervals`, `ioisMs`, `contour` (last note's end minus first
-  note's start, in semitones) and `lastGlide`.
-- `stereo`: `widthDb` (side against mid; -80 is mono), `correlation`,
-  `monoLossDb` (loudness lost folding to mono), `balanceDb`.
-- `translation.phone|laptop|tv`: the sound through a speaker model (a
-  fourth-order highpass at 450, 180 and 120 Hz; a television plays little
-  under 100 to 150 Hz): `lostDb` (perceived loudness
-  lost), `lowShare` (energy under the cutoff), `impliedDb` (harmonics of the
-  strongest low partial the speaker loses, against that partial) and
-  `weight`: `none` (no lows to lose), `kept`, `implied` or `lost`. A harmonic
-  is a spectral peak within about 10 cents of a multiple of that partial, and
-  the multiples found must share no factor: a lone harmonic, or one and its
-  octave, implies some other note.
-- `masking`, for a cue the rules place over a bed: `marginDb` per band (the
-  cue's loudest 100 ms over the bed's 90th-percentile 100 ms, the bed ducked
-  as the mixer ducks it, because a cue can land anywhere in a bed), `realBands` (the bands holding a twentieth or more
-  of the cue's energy), `audibleBands` (how many of those clear the bed by
-  6 dB) and `worstDb`.
-- `mixer.limiterDb`, for a scene: the limiter's deepest gain reduction.
-- `fingerprint`: third-octave levels in eight time slots, for telling two
-  cues apart.
-- `telemetry`: level over time as numbers. `db` is the whole sound and
-  `bands` each of the six, in whole dBFS from -90, one value every `stepMs`
-  from the start of the file. The step is 10 ms, doubled for a longer sound
-  until the series fits 300 points: every cue reads at 10 ms, an 8 s bed at
-  40, a 21 s bed at 80. The level is the mean square through a smoother that
-  looks 5 ms each way, averaged over the step, which shows a 20 ms transient
-  and a 100 ms cliff. The band levels are the picture's strips.
-- `shape`: figures read from that series at 10 ms. They describe the sound's
-  last strike: the last event whose peak is within 12 dB of the loudest
-  (`eventMs`; in a single gesture, the whole sound). `peakMs`, `cliff.atMs`,
-  `tail.fromMs` and the band times are positions, in milliseconds from the
-  start of the file, the axis of `trace` and of the picture; the others are
-  lengths.
-  - `within3Ms` and `within6Ms`: the plateau, from the first point within 3
-    (or 6) dB of the strike's peak to the last.
-  - `decay`: the fall through the strike's top 20 dB. `first10Ms` runs from
-    the first point within 3 dB of the peak to the last point within 10 dB,
-    `next10Ms` from there to the last point within 20 dB, and `to20Ms` is
-    both. `earlyDbPer100` and `lateDbPer100` are the same two as slopes, and
-    `ratio` is late over early: 1 for an even decay, under 1 for a hit that
-    drops and then rings, far over 1 for a sound that holds and is then let
-    go. All are null for a sound that ends before it has fallen 20 dB.
-  - `cliff`: the steepest 100 ms of that fall. `db` is the drop (levels are
-    held at 20 dB under the peak, so 20 is the most), `atMs` the latest start
-    that gives it, `fromDb` the level there against the peak, and `overDb`
-    the drop less the drop over the 100 ms before it: a gate after a held
-    level reads high, an even decay near 0. A step that starts within 100 ms
-    of the top is the fall itself and reads 0.
-  - `bands`: per band, `peakMs` and `downMs` (its last point within 20 dB of
-    its own peak), null where the band's peak is more than 24 dB under the
-    strongest band's. `alike` says whether the bands move as one block or in
-    turn: over the bands holding a twentieth or more of the energy, the mean
-    over pairs of the shorter time from the onset to `downMs` against the
-    longer. A block reads near 1, a transient over a long low layer near 0;
-    null with fewer than two such bands.
-  - `late`: the same reading from 20 to 40 dB under the peak, levels held at
-    50 dB under it: `db`, the steepest 100 ms that starts in that stretch,
-    `atMs`, `fromDb` and `overDb`, its drop less the drop over the 100 ms
-    before. A note that dies evenly and then snaps off when its release ends
-    reads high (a short `release` on a loud layer); an even fall reads near 0.
-    Null for a sound that never falls 20 dB.
-  - `tail`: the stretch between 30 and 50 dB under the strike's peak:
-    `fromMs`, `lengthMs`, and what it is made of, measured on that stretch
-    alone: `tonality`, `flatness` and `widthDb`. A bare sine release reads a
-    tonality near 1 at a width of -80; a room reads a low tonality, or a real
-    width. Null where the stretch is under 30 ms.
-  - `underDb`: energy below 250 Hz against the whole, over the strike's top
-    10 dB: the weight under the notes.
-  - `body`: a head that stands 6 dB or more over what follows it hides a
-    held body from `decay` and `cliff`. The body's level is the median from
-    30 to 130 ms after the peak; `db` is that level against the peak,
-    `within6Ms` how long after the peak the level stays within 6 dB of the
-    body, `ratio` the body's own fall (its second 10 dB against its first,
-    as `decay.ratio`), and `cliffDb` its steepest 100 ms, levels held at 20
-    dB under the body. Null without such a head.
-  - `events`: for each event, `peakDb` (against the loudest), `dipDb` (how
-    far the level falls between its peak and the next one's, under the
-    quieter of the two) and `fallDbPer100` (its own decay, over its first
-    10 dB or until the next event). `shape.dipDb` is the median dip.
-- `band.cutDb`, for a cue with a layer playing a file from
-  `client/public/sounds/` in `show/`, `lobby/`, `poker/` or `sketch/` (band
-  audio: recorded instruments): the recording's level, against its peak, where
-  the layer's gate begins to close or 40 ms before the file ends, whichever is
-  louder. A take reads the recordings of its own commit (`git show`).
-
-`trace` prints a sound's series as a table, one row a step, with `--bands`
-for the six bands, `--step` for another step in milliseconds and `--from` and
-`--to` for a stretch of it, under the
-sound's shape figures; `compare --trace` prints two takes' series side by
-side with the change. Both read the take's WAV, so they work on any take and
-at any step. With one word instead of a take and a sound, `trace` takes any
-target of `look`: a WAV, a cue, a bed.
-
-**Short forms.** `look` prints its full report for one target. With `--brief`,
-or several targets, it prints one row a sound and under it only the rules
-that warn or fail; `card` prints the same row for the sounds of a take from
-its stored scorecard, with the family and overlap findings (all of them, or
-with `--only` those that name a shown sound). The row is: the score, when the
-sound has a role; `perc`, `phon` and `peak` (`loudness.perceived`, `phon`,
-`truePeakDb`) and `integrated` for material long enough, with `held` for a bed;
-for band audio `cut` (`band.cutDb`); the six bands' shares in percent; `cen`,
-`ton`, `rough`, `mud`, `harsh`, `weight` (below 120 Hz), `width`; the `tv` and
-`phone` loss; `rise`, `punch`, `body`, `t60` and `len`; the shape of the last
-strike (`in6`, the time within 6 dB of its peak; `falls`, its first and second
-10 dB in dB per 100 ms; `cliff` and `late`, the steepest step over the 100 ms
-before it, near the top and 20 to 40 dB down; `under`, the lows under it);
-`events`, the onsets; `line`, the notes a listener follows with their times;
-and, in a take, the clearance over its bed and a scene's limiter. `--partials`
-adds each sound's strongest partials.
-Every target shares one browser, and a target that fails is reported and the
-rest go on. A cue or a recipe is band audio when a layer plays a band file.
-A bed or a scene is judged by its entry in `rules.json`. `recipe:` also reads a take's `recipes.json`
-(`look recipe:.qa/sound/takes/13-proof/recipes.json#leader`). A recipe is
-judged as the cue its key names (a bare array, as the cue its file names),
-and its WAV and picture are named for the file and the key
-(`recipes-leader.wav`); a key that names no cue in `rules.json` says so on
-stderr, and `--role` and `--tier` give it what to be judged as.
-
-**A picture** (1500 px wide) reads top to bottom. The header carries the
-score and the main numbers. Its last line is the shape: the time within 6 dB
-of the peak, the fall's early and late slope and their ratio, the steepest
-step with where it starts and how far it stands over the 100 ms before, how
-alike the bands are, the tail's tonality and the lows under the last strike.
-The waveform is scaled to its own peak (the
-factor is at its left), with markers for the onset, the last point within
-10 dB of the peak, the -20 and -40 dB decay points and the -60 dB end; white
-ticks under it are the events. The spectrogram runs 20 Hz to 20 kHz on a log
-axis, twelve rows to the octave, on a fixed colour scale from -90 to -10 dBFS
-(the legend is at its right), so two takes compare by colour; the faint lines
-are the band boundaries. The six strips are each band's level over time on
-the same scale, with its share of the energy at the right. The time axis is
-in milliseconds. Failing and warning rules are printed underneath. Low rows
-are blurred in time by their window: about 40 ms either side under 110 Hz, 20
-under 250 Hz, 10 under 2 kHz and 5 above, so a low layer appears to start
-before the onset marker; trust the waveform for when, the spectrogram for
-where. `compare` stacks the two takes of a sound on one time axis.
-
-**Moments.** `moment` judges what a listener hears when several sounds land
-together. It renders each sound alone and the whole through the mixer (candidate
-files are summed, with no limiter), reads both through the loudness model every
-10 ms, and calls a sound *in front* when it is within 10 phon of the loudest one
-playing and over 45 phon, about where talk in the room covers it. `--rows` lists
-who is in front, each time that changes. It writes the mix to
-`.qa/sound/moment/`. The limits are `momentRules` in `bench/rules.json`:
-
-- `peak`: the loudest instant, in phon.
-- `sharp`: Zwicker's sharpness in acum, over the loud part. 1 kHz reads 1, and a
-  brighter sound more.
-- `crowd`: how long more than two different sounds are in front. A run of one
-  cue counts once.
-- `onsets`: starts in the busiest second, counting a run of one cue once.
-- `smear`: pairs of different sounds that start 35 to 100 ms apart.
-- `swell`: for a sound that builds for 400 ms or more, how far its peak sits
-  under what follows it. The loudest sound of a moment, with nothing after
-  it, is a payoff, not a build-up, and is not judged. Nor is a sound listed in
-  `lands`: a phrase whose last note is its own payoff.
-- `run`: how much louder a run of one sound is than one of it, for starts within
-  200 ms of each other. `runGain` in `client/board-cues.ts` turns each hit of a
-  run down; `npm test` holds every named moment to this one.
-- `spread`: how far the loudest beat sits over the quietest sound, a run counting
-  as one and sounds within 100 ms of each other as one beat. `npm test` holds
-  every named moment to this one too, and `tools/foley/score.ts` every clip.
-- `buried`: sounds never in front.
-
-A named moment lives in `bench/moments.ts` and is built by calling the game's own
-schedule function with the busiest room, so it follows the code. A file is
-`{ "about", "actions": [{ "at": 0.5, "file": "yelp.wav", "gainDb": -6 }] }`, or
-with `cue` in place of `file`; every audio file in it shares one sample rate, and
-`cutAt` (seconds) stops a cue early, as a surface does when its moment moves on.
-Times in the report count from the first sound. A
-`qa:playtest` report holds `cues`, what the board played and when, from the `cue`
-event `client/sound.ts` sends on each play.
-
-Limits: a queued buzz (`spaced`) is placed where it was asked for, not where the
-queue puts it. A bed's own reading is taken without ducking. Roughness of a noise
-is not read, so a grainy hiss can pass. The limits were set so that moments Rick
-approved pass and a mix he rejected fails; they are not a standard.
-
-**Stories.** `moment` judges a mix; `story` judges what the sounds tell, from
-the countdown to the points. `bench/stories.ts` holds every ending of every
-question format and of the scores, built from the game's own schedule functions
-with the time the answer shows and the time the picture is done. A question kind
-with no story fails the typecheck. Each is heard as a TV plays it, its lows cut.
-`npm test` allows no `fail`, and `tools/qa/story-faults.test.ts` breaks good stories one
-fault at a time to prove each check fires. Limits are `storyRules` in
-`bench/rules.json`:
-
-- `home`: the answer sounds the C chord, with C itself heard.
-- `landed`: that chord starts as the answer shows, not beside it.
-- `early`: no step before the answer sounds the C chord.
-- `loudest`: the answer is the loudest thing until the round is over. Out of a
-  held silence it stands out without being loud, so the rest may be a little louder.
-- `jump`: the answer is not many times louder than the faintest step before it.
-- `points`: the pour can be heard, under the answer; about level with it, out of a held silence.
-- `paid`: the pour starts after the answer, once the encore has struck its last
-  note, and clear of every other sound. In a count, every pour goes with a step.
-- `ending`: the last thing heard is still home.
-- `breath`: the reveal waits for the countdown to finish, without dead air. A buzz
-  answered aloud has none: the verdict follows the player.
-- `quiet`: no gap inside the reveal is dead air, its holds aside.
-- `hold`: a held silence is silent, ends on a sound, and lasts one to three seconds or so.
-- `rushed`: the answer has a moment to itself after the last step.
-- `same-note`: the steps move; no pitch plays three times in a row.
-- `key`: every step and encore belongs to C major.
-- `fits`: the ending suits how the question is won (`WON_BY` in
-  `shared/protocol.ts`): a contest people played has no losing sound, a win has no
-  sad fall, and a question nobody scored on says so.
-- `crowd`: no more than two kinds of sound are in front at once.
-- `smear`: sounds fuse or follow, and do not land just apart.
-- `buried`: no sound is lost under the others.
-- `peak`: the sum stays under full scale.
-
-A story has no exceptions. What sets one apart is a kind of telling with rules of its own:
-
-- `holds`: silences kept for drama, from the game's own timings (`holds` in
-  `shared/pin.ts`), so the picture and the check share them.
-- `counts`: the points are the steps, one pour a step, and the call comes after (the scores).
-- `open`: nothing is settled, so `home` and `ending` fail if it rests on C (a tie).
-- `tuneless`: told in noise, with no pitch checks (the landslide).
-
-`lands` names the cue that is home when it starts before the answer. A sound of the
-`foley` tier is not a step.
-
-Limits: it cannot hear cheap, ugly or out of place, and it plays the schedule,
-not the game.
-
-**The loudness model** (`tools/loudness-model.ts`, pure, imported by the
-bench and free for the game's gate) computes time-varying loudness after
-Zwicker. Each 4 ms it takes a short spectrum (a 21 ms window, 43 ms under
-500 Hz from the signal decimated 8 times), weights it through the outer and
-middle ear and maps each half-Bark band onto its 1 kHz equivalent by ISO
-226:2003's own transfer, threshold and exponent, which is how the
-equal-loudness contours flatten with level. It spreads each band's
-excitation 27 dB per Bark downward and 24 dB less 0.2 dB per dB of level
-upward, turns excitation into specific loudness by Zwicker's power law
-(exponent 0.215 against the 1 kHz threshold), sums the bands, and smooths
-the sum with a 55 ms attack and a 126 ms release (Moore and Glasberg's ratio).
-The reading is the highest smoothed loudness in sone, and in phon by the
-model's own 1 kHz curve. Its tests hold it to: 1 kHz at 40 dB SPL is 40 phon
-and 1 sone, doubling for each 10 dB above (2.0 to 2.2 times); ISO 226 at
-100 Hz and 3.15 to 4 kHz within 2.5 phon from 30 to 90 phon; white and pink
-noise at 60 dB SPL 16 and 17 phon over the tone at that level; two tones more
-than a critical band apart about 4.5 phon over two inside one; a 5 ms burst
-needing 18.6 dB more than a 200 ms tone at 60 dB SPL (the 55 ms attack is
-fitted to that), 15.6 dB at 30 dB SPL, 5 dB for 50 ms. A one-second stereo
-cue takes about 25 ms.
-
-**Rules** are data, in `bench/rules.json`:
-
-- `tiers`: the loudness of each tier in phon, the same numbers as `TIERS` in
-  `tools/loudness.ts`. `phoneGainDb` is the gain a phone plays its cues at (the
-  phone's surface gain): the tiers are set for the board and a phone plays
-  the whole ladder that much lower, so the rule judges a cue as rendered,
-  and `played` is there to read.
-- `every`: rules for every sound (loudness against its tier in phon, 1.5 to
-  pass and 3 to warn; true peak, at most the limiter's -2 dBFS
-  threshold to pass and -0.5 to warn; mono fold-down; clearance over its
-  bed). `npm run bench -- level <take>` prints each tiered cue's `phon`, how
-  far it sits from its tier, and the gain in dB that would put it there
-  (into the take's `level.json`). A cue far outside the band is moved part
-  of the way by a `trim` on its entry in `sounds`, which the gate in
-  `tools/loudness.ts` reads as its `TRIM`: its level is then judged against
-  its tier plus the trim, by both.
-- `roles`: the rules for an impact, a positive or negative sting, a chime, a
-  tick, a tap, a buzzer, a fanfare, a whoosh, a card, a bed and a scene. A
-  card is a card in flight as it was tuned by ear: a low swell with no bright
-  band and no held level, which the whoosh rules would call a rumble. A bed
-  holds its own level (`holds`: `loudness.integrated` within 2.5 dB of its
-  bed's `BED_LEVELS` in `tools/loudness.ts`, empty to full by intensity,
-  `relativeTo: "bed"`). A role's rule with the id of a rule in `every` is
-  read in its place: a scene is the limiter's output, so its `peak` asks
-  what the limiter let through, not whether a cue reaches it. A rule names a
-  `metric`, a `pass` range and a wider `warn` range (`null` leaves an end
-  open), a `weight`, and the advice to print when the value is `low` or
-  `high`; `relativeTo: "tier"` shifts the ranges by the sound's tier level
-  and trim, `on: "phone"` or `"board"`
-  judges the rule only for cues that device plays (a phone speaker's loss for
-  what a phone plays, the TV's and the laptop's for what the board plays),
-  `in`/`warnIn` judge a word, `when` skips the rule when a gate metric is out
-  of range, `band: false` skips the rule for band audio and `band: true`
-  judges it only for band audio, and `needs` holds a second metric with
-  ranges and advice of its own, which may carry a `when` or a `band`: the rule takes the worse of the two verdicts
-  (an impact's tail must ring long enough, and must not be a bare tone; the
-  tone is judged only when the tail is narrower than -24 dB of side against
-  mid, because a chord ringing in a hall is tonal and wide, and is a room. A
-  tail made wide by a hard-panned bare tone passes unjudged).
-- Band audio is judged on how it is played and where it sits, not on how
-  close it comes to an instrument: the rules that read that likeness carry
-  `band: false`. They are every role's tonality (`pitched`), roughness as a
-  verdict (the buzzer's `rough`), the shape of a note's rise and fall as a
-  likeness (`decays`, `body-decays`, `hold`, an impact's and a sting's
-  `gate`, an impact's `body` (a written held chord reads as a long one), a fanfare's
-  `arrival` and `release`, a chime's `strike`, `partials` and `ring`, a
-  sting's and a fanfare's `tail` and the impact tail's bare-tone need), a
-  positive sting's `attack`, the bad news `low` rule, a whoosh's `swell` and
-  `moves`, and the melody rules `rises` and `falls`. A recording's rise, fall
-  and timbre are the instrument's own; its cut-offs are read by the `every`
-  rule `cut` (`band: true`). Level, loudness as heard, true peak, mono,
-  masking, the speakers, `snap` (a step 20 to 40 dB down), onsets
-  (`gesture`, `notes`), length, layers and an impact's synthesized head stay
-  judged for both.
-- `sounds`: each cue's `role`, `tier`, the device it plays `on` (`board`
-  unless said, `phone`, or `both`; a cue on `both` is judged at the board's
-  level) and the bed it plays `over` (with
-  `duckDb`). A name ending in `*` matches by prefix (`bed-*`, `scene-*`). A
-  cue marked `centred` is centred and dry by design (a phone has one
-  speaker; a tail on a tick reads as a longer tick): the `centred` rules
-  replace any of its rules that read the same metric, so it is judged for
-  staying under -24 dB of side against mid instead of for width.
-- `familyRules` and `families`: relations across cues. A family has
-  `members`, a `key`, `pairs` and the pairs allowed to be `alike`; `home`
-  names the note the calls and answers are heard against when it is not the
-  key's tonic (the countdown runs over an A minor bed, and the room's home is
-  still C). Each
-  member's pitched energy is checked against the key, above `minHz` (a sub
-  is felt, not heard as a note); a member the family lists as `rough` is not
-  (a buzzer's clashing partners are off the key on purpose). A cue's phrase is its
-  line: the steady notes a listener follows. A drum's drop or a glide shorter
-  than `glideMs` (60 ms) and a partial the tracker flips to in the middle of a
-  note are left out; a longer glide is heard and counts, at the pitch the
-  tracker gives it; a note struck again counts again. A role rule reads it as
-  `line.contour` and `line.notes`, and reads `span.bodyMs` for how long after
-  its onset a sound stays within 10 dB of its peak (`anatomy.bodyMs` counts
-  only the frames above that line, so a sound riding the line reads short).
-  A pair is `positive`,
-  `negative`, `mirror` or `echo`. A call must end off the tonic, however it moves; a
-  positive answer must hold or rise, end on the tonic or its third and touch
-  the note the call ended on; a negative one must fall and land off the
-  tonic (bad news does not come home); an answer must quote
-  the call's intervals and rhythm somewhere in its line (a negative answer
-  turns the intervals over, and an interval four semitones out counts as
-  another interval); an answer must start within an octave and a half of the
-  note the call ended on. A mirrored
-  pair, such as right and wrong, must turn the interval over in one rhythm
-  and match in length (`span.bodyMs`) and in loudness as heard against their
-  tiers (`phon` against `tiers`, within `levelPhon`), and one must not land
-  its last strike on a floor the other lacks (`shape.underDb` at -43 dB or
-  more against under -53, the positive sting's weight thresholds). An `echo`
-  is a cue that quotes another, which may sit in another family (a minigame
-  cue quoting a main one): it must play the same intervals in the same rhythm,
-  or, where either holds one note, a note of the other's, and be smaller,
-  in no higher a tier and at most `echo.overDb` over it in perceived level. A family
-  that lists `rough` members judges `roughness.value`: each of them must read
-  at least 0.026 (the reference buzzers' 10th percentile; 0.0135, the chimes'
-  90th, warns), and every other member must read under half the least rough
-  of them. A member between half and all of it warns, and one as rough or
-  rougher fails: the reference buzzers sit four times over the chimes, so a
-  cue that matches the bad news is rough. A band member is not judged for
-  roughness, as a member that must beat or as one that must not. A take
-  stored before the metric skips the rule until it is reanalysed. A pair with
-  a band member skips the rules that read its line (call, answer, link,
-  register and motif; a call by a synthesized cue is still judged): the line
-  tracker follows a recording's strongest partial, not the note it
-  plays. Its key, mirror weight, floor and echo level are judged. Notes join into one across at most
-  `joinOctaves` octaves (a partial the tracker flips to), so a thud and a
-  stab three octaves up stay two notes. No two members may be
-  confusable (the fingerprints' cosine). A family may
-  list members alone: `apart` holds cues of different families that one room
-  hears in one question, and judges only that they cannot be confused.
-- `overlaps` and `overlapRules`: sounds that play at the same moment in a
-  game, each a `members` list of a `sound` with `at` (milliseconds after the
-  first), `on` (the device, `board` unless said; a phone and the board do not
-  mix electrically), `rate` (the cue at another rate, as a place in Sketch
-  plays its bell: the stored WAV resampled, its notes and times scaled with
-  it) and, for a bed, `stopMs` (when it stops: it fades with
-  the engine's 300 ms constant, and only notes it scheduled up to 150 ms
-  ahead still sound), plus `land` pairs whose first note should strike with a
-  note of the other and `inside` pairs whose first must not sound its first
-  note before the other's first note. Each is judged from the take's stored
-  WAVs and metrics, with no rendering: `clash` (the longest overlap between
-  steady notes of two members a semitone, a tritone or a major seventh apart,
-  or a whole tone where both notes ring 200 ms or more, in any octave, each
-  within 15 dB of its member's loudest note: under 40 ms passes, under 100
-  warns), `land` (the first event of one against the nearest event of the
-  other: 15 ms passes, 30 warns), `inside` (15 ms early passes, 30 warns), and
-  for each device with two or more members `peak` (the true peak of the
-  stored audio mixed at the offsets, a bed ducked as its cue ducks it, before
-  the limiter: the limiter's threshold, -2 dBTP, passes, -0.5 warns; a sum over the limiter's
-  threshold in the take's `recipes.json` says it needs an engine render, a
-  scene, since rows do not go through the mixer) and `heard` (for each
-  overlapping pair, the quieter, or the cue over a bed, against the other, by
-  the masking measure taken at one moment: in each band, the quieter's
-  loudest 100 ms against the other's level over that 100 ms and the
-  `beforeMs` (50) before it, since a hit masks what follows it for a while.
-  It passes when the quieter's main band, the one holding most of its energy,
-  sits within 5 dB of the other in that band and one band carrying a
-  twentieth of its energy clears by 6 dB; a main band within 10 dB warns.
-  Those two thresholds are set so that a stamp 100 ms into the slam is
-  buried and one 300 ms in is heard. A note that lands in a gap of the louder
-  sound is heard, and one that lands on the louder sound's hit is not; the
-  result is only as good as the row's offsets).
-- A sound's score is the weighted share of its rules that pass (a warn counts
-  half), out of 100. A take's score weighs the mean sound score against the
-  mean of the family and overlap scores together (`take`).
-
-`calibrate` reads a folder of reference sounds whose `index.json` gives each
-file a `role` (`.qa/sound/refs/` by default) and prints, per role, the 10th,
-25th, 50th, 75th and 90th percentile of every metric that role's rules read,
-beside the pass range; `--metric` adds any other metric to the table, to see
-a figure's spread before a rule reads it. Role thresholds were set from that
-table: pass from about the 25th percentile and warn from about the 10th for a
-floor, the 75th and the 90th for a ceiling. Change a threshold in
-`rules.json`, then `rescore` a take to see what it does without rendering.
-`rescore` judges the metrics a take stored, measuring `heldPhon` from the
-WAVs, and `band` from the take's commit, for a take
-stored without them. A take made before another metric
-existed, or before one changed, gets it from `reanalyse`, which measures the
-take's WAVs again (about a minute and a half) and then judges and redraws;
-neither renders.
-
-**The audition page** (`client/bench.html`, dev server only) lists
-`.qa/sound/takes/*` through a middleware in `vite.config.ts`. Rows are sounds,
-grouped by family, then beds and scenes; columns are takes, oldest first,
-each headed by its score and the start of its rationale; the strip above
-the table carries the whole rationale of the take being played, or of a take
-whose name is clicked. A cell plays that take's WAV as rendered and says how
-many of the bench's rules the sound fails or nearly fails in that take. Left and right switch take for the same sound and replay, up and
-down move between sounds, space replays, escape stops, `p` shows the
-picture. `npm run bench:audition` serves it on every interface and allows
-this machine's hostname, so another machine opens `http://<host>:5173/bench.html`.
-
-Every route `vite.config.ts` adds (the bench's, and the animation and sound
-saves) first checks the request's Host: localhost, an IP address, this
-machine's name (`os.hostname()`) or a host Vite is told to allow
-(`__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`, `server.allowedHosts`); anything
-else gets 403 (`tools/devroutes.ts`). Vite runs these routes before its own
-host check, so without this a site that points its own name at this machine
-could post as the page and read the replies. A route that throws answers 500
-with a sentence and the server stays up.
-
-Limits:
-
-- Renders repeat to about 1e-7: Chromium does not fix the order it sums a
-  node's inputs in. Metrics agree to the digits printed; a 16-bit WAV can
-  differ by one step on some samples.
-- The limiter's meter reads a false reduction for the first two seconds of a
-  context, so `mixer.limiterDb` covers a scene from 2.5 s on and a single cue
-  has none; a cue near the limiter shows in `truePeakDb`.
-- The pitch tracker follows the strongest partial. On a chord, a detuned
-  pair, a filtered saw or a fast drop it can name a harmonic or a passing
-  pitch, so a key or contour finding on such a cue is a lead to check in the
-  picture. Glides are judged by where they start. On band audio the line
-  rules (call, answer, motif, link, register) are skipped, so a band cue's
-  call and answer are not tested. `clash` reads a band member as it reads any
-  other, by its strongest partial.
-- Roughness needs a steady stretch: a note much shorter than its 340 ms
-  window spreads into side lobes that can read as partners a few hertz away,
-  and partners under 8 Hz apart (a slow wobble, not a buzz) count as one. A
-  chord of saws reads its harmonics' seconds as rough, as the curve says
-  they are. `clash` follows each member's strongest partial, so a bed's inner
-  voices are not judged, and a clash between a cue's harmonic and another's
-  note is not one.
-- `impliedDb` needs a steady low note; a fast pitch drop reads as having no
-  harmonics.
-- `phon` assumes one playback level for every device: a phone at arm's
-  length and a television across the room both play a full-scale 1 kHz sine
-  at 84 dB SPL. On take 10-master, ten decibels either way moves a cue's
-  distance from its tier's median by 0.4 phon at the median and 1.7 at most,
-  and no cue more than two places in its tier's order.
-- `clash` follows each member's strongest partial: a bell that rings on under
-  a louder later note reads only as long as it stays the strongest, so its
-  clash with another member's note can go unseen.
-- A member at a `rate` is its WAV resampled. The engine scales a recipe's
-  times and pitches together, so this matches except a send's tail, which
-  runs that much faster.
-- The speaker models are highpass filters, not measurements of a phone or a
-  television.
-- Reference packs are normalized near full scale, so calibration is not
-  evidence about a tier's level; tier levels stay the loudness standard's.
-- The level smoother reads a fall faster than about 87 dB per 100 ms as 87,
-  and shows a hard onset as a rise over the 20 ms before it. A tick's shape
-  figures sit near that floor: its `to20Ms` reads about 25 ms however short
-  it is.
-- Band levels carry the blur of their windows, as the picture's strips do: a
-  low band's `peakMs` and `downMs` are good to about 40 ms under 110 Hz and
-  20 ms under 250 Hz, so a sound of 50 ms reads as layers ending in turn.
-- Shape figures are read against the strike's peak, so a held body under a
-  head shows in `shape.body`, not in `decay` or `cliff`. Its `cliffDb` does
-  not tell a gate from a fast decay: reference impacts read a median of 16.
-- `reanalyse` measures 16-bit WAVs. A figure that reads a sound's quietest
-  part, such as the `burstDb` of a 30 ms tick, can differ from the render's.
-- `harsh` reads the strongest third-octave between 2 and 5 kHz against its
-  neighbours, so a bell whose own note lies there reads harsh, as
-  `phone-award`'s C7 does.
-- A bar struck again while it still rings can read as one event:
-  `poker-level`'s second G is heard as a strike, a rise between 2 and 6 kHz,
-  yet its events are one, so `notes` and `gesture` do not see it.
-- `loudness.phon`, and the `twin` rule that weighs a mirrored pair by it,
-  describe a quiet room: no room noise and no music under the cue.
-- Overlap rows carry no roughness reading: two members that beat against
-  each other are not judged for it.
+- `bench.py`: instruments and mixing primitives (`recording`, `note`, `faust`,
+  `surge`, `room`, `mix`, `INSTRUMENTS` octave offsets).
+- `band.py`: shared reveal band players (`play`, `keys`, `home`, `sigh`, `bwang`, `tape`).
+- `kits/`: per-kit generator modules (`choice.py`, `closest.py`, `order.py`,
+  `link.py`, `name.py`, `pin.py`, `points.py`, `scores.py`, `duel.py`, `ink.py`,
+  `poker.py`), shared helpers (`_common.py`), registry (`__init__.py`), and PEP
+  723 CLI entrypoint (`render.py`).
+- `sonniss/` in the library is licensed for the finished game only; trial renders
+  stay in git-ignored `local/` beside a free version and are never committed.
 
 ## tools/qa/filmstrip.ts
 
