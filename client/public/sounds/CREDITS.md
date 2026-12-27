@@ -17,12 +17,12 @@ it.
 
 | Files | Instrument source | Licence as stated |
 | --- | --- | --- |
-| `show/fanfare.wav`, `lobby/groove.*.flac`, `show/leader.wav`, `show/phone-out.wav`, `show/podium.wav`, `poker/poker-allin.wav`, `sketch/sketch-over.wav`, `poker/wrong.wav` | Fluid (R3) General MIDI SoundFont by Frank Wen, converted for the web by WebAudioFont (Sergey Surikov) | MIT |
-| `show/fanfare.wav`, `show/leader.wav`, `show/penalty.wav`, `show/podium.wav`, `poker/poker-allin.wav`, `sketch/sketch-over.wav` | GeneralUser GS by S. Christian Collins, converted for the web by WebAudioFont (Sergey Surikov) | GeneralUser GS License v2.0: use without restriction, private or commercial |
-| `show/fanfare.wav`, `show/podium.wav`, `sketch/sketch-over.wav` | Aspirin soundfont, converted for the web by WebAudioFont (Sergey Surikov) | none stated |
-| `show/fanfare.wav` | Chaos soundfont, converted for the web by WebAudioFont (Sergey Surikov) | none stated |
-| `show/award.wav`, `lobby/groove.*.flac`, `show/phone-award.wav`, `poker/poker-win.wav`, `show/time-up-chime.wav` | JCLive soundfont, converted for the web by WebAudioFont (Sergey Surikov) | none stated |
-| `show/award.wav`, `show/fanfare.wav`, `lobby/groove.*.flac`, `show/phone-award.wav`, `show/phone-up.wav`, `poker/poker-drumroll.wav`, `poker/poker-level.wav`, `poker/poker-win.wav` | Versilian Community Sample Library by Versilian Studios | CC0-1.0 |
+| `show/fanfare.flac`, `lobby/groove.*.flac`, `show/leader.flac`, `show/phone-out.wav`, `show/podium.flac`, `poker/poker-allin.flac`, `sketch/sketch-over.flac`, `poker/wrong.wav` | Fluid (R3) General MIDI SoundFont by Frank Wen, converted for the web by WebAudioFont (Sergey Surikov) | MIT |
+| `show/fanfare.flac`, `show/leader.flac`, `show/penalty.flac`, `show/podium.flac`, `poker/poker-allin.flac`, `sketch/sketch-over.flac` | GeneralUser GS by S. Christian Collins, converted for the web by WebAudioFont (Sergey Surikov) | GeneralUser GS License v2.0: use without restriction, private or commercial |
+| `show/fanfare.flac`, `show/podium.flac`, `sketch/sketch-over.flac` | Aspirin soundfont, converted for the web by WebAudioFont (Sergey Surikov) | none stated |
+| `show/fanfare.flac` | Chaos soundfont, converted for the web by WebAudioFont (Sergey Surikov) | none stated |
+| `show/award.flac`, `lobby/groove.*.flac`, `show/phone-award.wav`, `poker/poker-win.flac`, `show/time-up.flac` | JCLive soundfont, converted for the web by WebAudioFont (Sergey Surikov) | none stated |
+| `show/award.flac`, `show/fanfare.flac`, `lobby/groove.*.flac`, `show/phone-award.wav`, `show/phone-up.wav`, `poker/poker-drumroll.wav`, `poker/poker-level.wav`, `poker/poker-win.flac` | Versilian Community Sample Library by Versilian Studios | CC0-1.0 |
 | `lobby/groove.*.flac` | tidal-drum-machines, collected by ritchse | none stated |
 | `lobby/groove.*.flac` | uzu-drumkit by the Tidal Cycles and Strudel community | Unlicense |
 

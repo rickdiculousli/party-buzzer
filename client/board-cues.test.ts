@@ -1,8 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { arrivals, choiceRevealCues, closestRevealCues, duelCues, finaleCue, joinRate, landslideCues, linkRevealCues, nameClaimCue, nameRevealCues, nextTick, orderRevealCues, pinRevealCues, pourCues, scoresCues, tickCue, tickGain, VERDICT_NOTE_MS } from './board-cues.ts'
-import { RECIPES } from './cues.ts'
-import type { Recipe } from './synth.ts'
+import { CORE_CATALOG } from './audio/catalog.ts'
 import { pinRevealTimes } from '../shared/pin.ts'
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.002, `${a} is not ${b}`)
@@ -48,9 +47,8 @@ test('the finale sounds a step only when the board watched it change', () => {
 })
 
 test("a phone's verdict waits for the board's first verdict note: the bell of a right answer, the band of a wrong one", () => {
-  const band = (cue: string) => (RECIPES as Record<string, Recipe>)[cue].find((l) => typeof l.source === 'object' && l.source.file === `/sounds/show/${cue}.wav`)
-  assert.equal(band('award')?.delay, VERDICT_NOTE_MS)
-  assert.equal(band('penalty')?.delay, VERDICT_NOTE_MS)
+  assert.equal(CORE_CATALOG.get('award')?.anchorMs, VERDICT_NOTE_MS)
+  assert.equal(CORE_CATALOG.get('penalty')?.anchorMs, VERDICT_NOTE_MS)
 })
 
 const cueNames = (cues: { cue: string }[]) => cues.map((c) => c.cue)

@@ -85,7 +85,7 @@ export function scoresMoved(prev: Frame, f: Frame): boolean {
   )
 }
 
-import { RECIPES, span } from '../client/cues.ts'
+import { CORE_CATALOG } from '../client/audio/catalog.ts'
 
 export function cueWindows(frames: Frame[]): Window[] {
   const out: Window[] = []
@@ -96,13 +96,13 @@ export function cueWindows(frames: Frame[]): Window[] {
     const after = f.state.round.order.length
     for (let j = before; j < after; j++) {
       const cue = j === 0 ? 'leader' : 'stamp'
-      out.push({ kind: 'cue', cue, start: f.t, end: f.t + span(RECIPES[cue]!) })
+      out.push({ kind: 'cue', cue, start: f.t, end: f.t + CORE_CATALOG.get(cue)!.durationMs })
     }
     const had = prev?.state.round.award
     const now = f.state.round.award
     if (now && (!had || JSON.stringify(had) !== JSON.stringify(now))) {
       const cue = now.points < 0 ? 'penalty' : 'award'
-      out.push({ kind: 'cue', cue, start: f.t, end: f.t + span(RECIPES[cue]!) })
+      out.push({ kind: 'cue', cue, start: f.t, end: f.t + CORE_CATALOG.get(cue)!.durationMs })
     }
   }
   return out

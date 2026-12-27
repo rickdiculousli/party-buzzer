@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createCoreCatalog, PHONE_GAIN } from './catalog.ts'
+import { CORE_CATALOG, createCoreCatalog, PHONE_GAIN } from './catalog.ts'
 import { createAudioEngine, restOf } from './engine.ts'
 import { spokenProgress } from '../../shared/tunables.ts'
 import { startCountdownTicks } from './bed.ts'
+import { spanOfRecipe } from './spec.ts'
 import { isRevealOwnedScoreChange, type RevealOwnership } from './timeline.ts'
-import { RECIPES, span } from '../cues.ts'
 import type { Recipe } from '../synth.ts'
 
 class Param {
@@ -130,8 +130,8 @@ test('restOf rejoins multi-layer synth recipes with remaining envelope and inter
 
 test('durationMs reports exact recipe span across core cues', () => {
   const engine = createAudioEngine(createCoreCatalog(), { surface: 'board', isCold: () => true })
-  assert.equal(engine.durationMs('poker-deal'), span(RECIPES['poker-deal']))
-  assert.equal(engine.durationMs('award'), span(RECIPES.award))
+  assert.equal(engine.durationMs('poker-deal'), spanOfRecipe(CORE_CATALOG.get('poker-deal')!.recipe))
+  assert.equal(engine.durationMs('award'), spanOfRecipe(CORE_CATALOG.get('award')!.recipe))
   engine.dispose()
 })
 

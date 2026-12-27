@@ -2,9 +2,9 @@ import type { Cue, MomentPlan } from '../../shared/choreography.ts'
 import { markGap } from '../css-tune.ts'
 import { firstStep, GROOVE_FILES, playBed, playLoops, rampAt, type Bed, type Ramp } from '../music.ts'
 import { FALL_DB, impulse, onset, render, schedule, SENDS, type Layer, type Recipe, type Send } from '../synth.ts'
-import { span } from '../cues.ts'
 import { BedController, type BedSpec } from './bed.ts'
 import { PHONE_GAIN, type AudioCatalog, type Surface } from './catalog.ts'
+import { spanOfRecipe } from './spec.ts'
 import { TimelinePlayer } from './timeline.ts'
 
 export type { Bed, BedSpec, Surface }
@@ -475,7 +475,7 @@ export function createAudioEngine(catalog: AudioCatalog, opts: EngineOpts): Audi
   function play(cue: Cue, { rateScale = 1, offsetMs = 0, gain = 1, intoMs, recipe }: PlayOpts = {}): () => void {
     const entry = catalog.get(cue)
     const r = recipe ?? entry?.recipe
-    const dur = recipe ? span(recipe) : (entry?.durationMs ?? 0)
+    const dur = recipe ? spanOfRecipe(recipe) : (entry?.durationMs ?? 0)
     if (!r || isCold() || (intoMs && intoMs * rateScale >= dur)) return () => {}
     const stop = playRecipe(r, rateScale, offsetMs, gain, intoMs)
     onCue?.({ cue, rateScale, offsetMs, gain, ...(intoMs && { intoMs }) })

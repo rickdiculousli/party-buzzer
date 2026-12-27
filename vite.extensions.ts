@@ -5,6 +5,7 @@ import type { Plugin } from 'vite'
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url))
 const GAMES = join(ROOT, 'shared/extensions.ts')
+const SOUND_KITS = join(ROOT, 'client/audio/extensions.ts')
 const folders = (name: 'public' | 'pages') => globSync(`extensions/*/*/${name}`, { cwd: ROOT }).map((path) => join(ROOT, path))
 
 export function extensionGames(): Plugin {
@@ -13,9 +14,14 @@ export function extensionGames(): Plugin {
     name: 'extension-games',
     configResolved(config) { out = resolve(config.root, config.build.outDir) },
     load(id) {
-      if (id !== GAMES) return
-      return `const found = import.meta.glob('../extensions/*/*/game.ts', { eager: true, import: 'default' })
+      if (id === GAMES) {
+        return `const found = import.meta.glob('../extensions/*/*/game.ts', { eager: true, import: 'default' })
 export const EXTENSION_GAMES = Object.fromEntries(Object.entries(found).map(([path, game]) => [path.split('/').at(-2), game]))`
+      }
+      if (id === SOUND_KITS) {
+        return `const found = import.meta.glob('../../extensions/*/*/sound-kit.ts', { eager: true, import: 'default' })
+export const EXTENSION_SOUND_KITS = Object.values(found)`
+      }
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {

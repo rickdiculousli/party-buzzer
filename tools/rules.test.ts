@@ -61,7 +61,7 @@ test('check runs every rule and returns every violation', () => {
 })
 
 import { cueWindows, noOverlap, type Window } from './rules.ts'
-import { RECIPES, span } from '../client/cues.ts'
+import { CORE_CATALOG } from '../client/audio/catalog.ts'
 import { TUNE } from '../shared/tunables.ts'
 
 test('cueWindows: order growth is leader then stamps, one window per new entry', () => {
@@ -73,8 +73,8 @@ test('cueWindows: order growth is leader then stamps, one window per new entry',
   ]
   const w = cueWindows(frames)
   assert.equal(w.length, 2)
-  assert.deepEqual(w[0], { kind: 'cue', cue: 'leader', start: frames[1].t, end: frames[1].t + span(RECIPES.leader!) })
-  assert.deepEqual(w[1], { kind: 'cue', cue: 'stamp', start: frames[2].t, end: frames[2].t + span(RECIPES.stamp!) })
+  assert.deepEqual(w[0], { kind: 'cue', cue: 'leader', start: frames[1].t, end: frames[1].t + CORE_CATALOG.get('leader')!.durationMs })
+  assert.deepEqual(w[1], { kind: 'cue', cue: 'stamp', start: frames[2].t, end: frames[2].t + CORE_CATALOG.get('stamp')!.durationMs })
   assert.equal(TUNE['--mark-stagger'], 100)
 })
 

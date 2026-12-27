@@ -10,7 +10,7 @@ const CUE: Recipe = [
   { source: 'sawtooth', freq: 349.23, delay: 260, attack: 5, decay: 400, release: 115 },
   { source: 'sawtooth', freq: 440, delay: 267, attack: 5, decay: 400, release: 115 },
   { source: 'sine', freq: 130.81, freqTo: 65.41, delay: 260, attack: 1, decay: 40, release: 20 },
-  { source: { file: '/sounds/show/fanfare.wav' }, delay: 260, level: 1, sustain: 300, release: 40 },
+  { source: { file: '/sounds/show/fanfare.flac' }, delay: 260, level: 1, sustain: 300, release: 40 },
 ]
 
 test('a recipe reads as notes: a layer\'s pitch from its frequency', () => {

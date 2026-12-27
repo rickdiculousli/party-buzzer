@@ -10,6 +10,7 @@ export const TEST_GLOBS = [
   'client/**/*.test.ts',
   'shared/**/*.test.ts',
   'tools/*.test.ts',
+  'tools/audio/*.test.ts',
   'tools/qa/*.test.ts',
   'extensions/**/*.test.ts',
 ]
@@ -49,12 +50,13 @@ const BLIND_SPOT_PREFIXES = [
 ]
 
 const CODE_DIRS = /^(?:server|client|shared|tools|extensions)\//
-const EXTENSION_ENTRY = /^extensions\/[^/]+\/[^/]+\/(\w+\.tsx?)$/
+const EXTENSION_ENTRY = /^extensions\/[^/]+\/[^/]+\/([\w-]+\.tsx?)$/
 const EXTENSION_LOADERS: Record<string, string> = {
   'game.ts': 'shared/extensions.ts',
   'server.ts': 'server/minigames/registry.ts',
   'client.tsx': 'client/minigames.tsx',
   'review.ts': 'tools/review/fixtures.ts',
+  'sound-kit.ts': 'client/audio/extensions.ts',
 }
 const COMMENT_CHECKED_EXT = /\.(?:ts|tsx|css|html|swift)$/
 const COMMENTS_TEST = 'tools/comments.test.ts'

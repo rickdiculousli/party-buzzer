@@ -1,6 +1,7 @@
+import type { Cue } from '../shared/choreography.ts'
 import type { SketchEnd, SketchShared } from '../shared/protocol.ts'
-import { recipeFor } from './cues.ts'
-import type { Cue, PlayOpts } from './sound.ts'
+import { CORE_CATALOG } from './audio/catalog.ts'
+import type { PlayOpts } from './audio/engine.ts'
 import type { Layer, Recipe } from './synth.ts'
 import { ordinal } from './ui.ts'
 
@@ -21,7 +22,7 @@ export const SKETCH_RULES = 'One player draws and everyone else types guesses. F
 
 export type SketchCue = { cue: Cue } & PlayOpts
 
-const bellOf = (place: number) => recipeFor('sketch-got')![0].freq! * PLACE_RATES[Math.min(Math.max(0, place), PLACE_RATES.length - 1)]
+const bellOf = (place: number) => CORE_CATALOG.get('sketch-got')!.recipe[0].freq! * PLACE_RATES[Math.min(Math.max(0, place), PLACE_RATES.length - 1)]
 
 const tuned = (l: Layer, k: number): Layer => ({
   ...l,
@@ -30,14 +31,14 @@ const tuned = (l: Layer, k: number): Layer => ({
   ...(l.filter && { filter: { ...l.filter, freq: l.filter.freq * k, ...(l.filter.freqTo !== undefined && { freqTo: l.filter.freqTo * k }) } }),
 })
 
-export function rightFrom(bell: number, recipe = recipeFor('sketch-right')!): Recipe {
+export function rightFrom(bell: number, recipe = CORE_CATALOG.get('sketch-right')!.recipe): Recipe {
   const from = recipe[0].freq!
   const land = recipe.find((l) => (l.delay ?? 0) > 0)!.freq!
   const up = 2 ** Math.max(0, Math.floor(Math.log2((bell * NEAR) / land)) + 1)
   return recipe.map((l) => tuned(l, (l.delay ?? 0) > 0 ? up : bell / from))
 }
 
-export function allAbove(bell: number, recipe = recipeFor('sketch-all')!): Recipe {
+export function allAbove(bell: number, recipe = CORE_CATALOG.get('sketch-all')!.recipe): Recipe {
   const tones = recipe.filter((l) => l.fm).map((l) => ({ at: l.delay ?? 0, freq: l.freq! }))
   const first = tones.find((t) => t.freq > bell * NEAR) ?? tones[tones.length - 1]
   const toneOf = (l: Layer) => Math.max(...tones.filter((t) => t.at <= (l.delay ?? 0)).map((t) => t.at))

@@ -285,7 +285,7 @@ test('a file layer at rate 1 under a flat envelope comes back as the file itself
 })
 
 test('a stereo file layer pans as a stereo source: hard left folds both channels into one, without the lift a mono layer gets', () => {
-  const file = '/sounds/show/fanfare.wav', pcm = fileAudio(file)
+  const file = '/sounds/show/fanfare.flac', pcm = fileAudio(file)
   const hard = renderStereo([{ source: { file }, level: 1, sustain: 400, release: 0, gain: 1, pan: -1 }])
   for (const i of [9600, 14400]) {
     assert.ok(Math.abs(hard.left[i] - (pcm.left[i] + pcm.right[i])) < 1e-6)

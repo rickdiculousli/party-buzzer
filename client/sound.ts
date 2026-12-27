@@ -1,9 +1,9 @@
 import type { Cue } from '../shared/choreography.ts'
 import { TUNE, markGap, parseTune, tune, type Tunable } from './css-tune.ts'
-import { STANDARD, type Surface } from './cues.ts'
+import { createCoreCatalog } from './audio/catalog.ts'
+import type { Surface } from './audio/spec.ts'
 import type { Bed } from './music.ts'
 import type { Recipe } from './synth.ts'
-import { createCoreCatalog, duckForTier } from './audio/catalog.ts'
 import {
   CLEARS,
   LIMITER,
@@ -23,7 +23,7 @@ export type { Bed, Cue, Mix, PlayOpts, Tunable }
 export { CLEARS, LIMITER, TUNE, gapAfter, limiterTrim, markGap, masterGain, parseTune, restOf, spacedPlan, tune }
 
 export function duckOf(cue: string): number {
-  return duckForTier(STANDARD[cue])
+  return catalog.get(cue)?.duck ?? 1
 }
 
 let dialled: Record<string, Recipe> | null = null
@@ -35,6 +35,8 @@ const dynamicCatalog = {
     if (!custom) return base
     return base ? { ...base, recipe: custom } : undefined
   },
+  list: () => catalog.list(),
+  specs: () => catalog.specs(),
   filesFor: (s: Surface) => catalog.filesFor(s),
   allFiles: () => catalog.allFiles(),
 }

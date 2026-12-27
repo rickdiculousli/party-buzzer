@@ -1,0 +1,1414 @@
+{
+  "version": 1,
+  "cues": {
+    "stamp": {
+      "durationMs": 66,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 64,
+      "truePeakDb": -7.5,
+      "monoLossDb": -0.02,
+      "tvLostDb": -0.1
+    },
+    "leader": {
+      "durationMs": 1196,
+      "gainDb": -14.519,
+      "onsetMs": 0,
+      "phon": 74,
+      "truePeakDb": -14.9,
+      "monoLossDb": -0.23,
+      "tvLostDb": -0.5,
+      "tailCutDb": -77.7
+    },
+    "type": {
+      "durationMs": 39,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 62.5,
+      "truePeakDb": -2.77,
+      "monoLossDb": 0,
+      "tvLostDb": -0.1
+    },
+    "award": {
+      "durationMs": 2910,
+      "gainDb": -18.5,
+      "onsetMs": 0,
+      "phon": 71,
+      "truePeakDb": -18.63,
+      "monoLossDb": -0.63,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "penalty": {
+      "durationMs": 1710,
+      "gainDb": -18.093,
+      "onsetMs": 0,
+      "phon": 71,
+      "truePeakDb": -18.72,
+      "monoLossDb": -0.29,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "pause-in": {
+      "durationMs": 310,
+      "gainDb": 0,
+      "onsetMs": 30,
+      "phon": 40.5,
+      "truePeakDb": -23.95,
+      "monoLossDb": 0,
+      "tvLostDb": -0.1
+    },
+    "pause-out": {
+      "durationMs": 210,
+      "gainDb": 0,
+      "onsetMs": 30,
+      "phon": 28.9,
+      "truePeakDb": -27.08,
+      "monoLossDb": 0,
+      "tvLostDb": -1
+    },
+    "join": {
+      "durationMs": 602,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 68,
+      "truePeakDb": -10.6,
+      "monoLossDb": -0.25,
+      "tvLostDb": 0
+    },
+    "open": {
+      "durationMs": 302,
+      "gainDb": 0,
+      "onsetMs": 2,
+      "phon": 67.1,
+      "truePeakDb": -10.77,
+      "monoLossDb": -0.26,
+      "tvLostDb": 0
+    },
+    "tick": {
+      "durationMs": 43,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 64,
+      "truePeakDb": -3.56,
+      "monoLossDb": 0,
+      "tvLostDb": 0
+    },
+    "tick-last": {
+      "durationMs": 76,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 65,
+      "truePeakDb": -3.47,
+      "monoLossDb": 0,
+      "tvLostDb": 0,
+      "phoneLostDb": -1.3
+    },
+    "time-up": {
+      "durationMs": 1250,
+      "gainDb": -9.426,
+      "onsetMs": 0,
+      "phon": 71,
+      "truePeakDb": -9.64,
+      "monoLossDb": -0.13,
+      "tvLostDb": -0.3,
+      "tailCutDb": -120
+    },
+    "podium": {
+      "durationMs": 1490,
+      "gainDb": -17.934,
+      "onsetMs": 0,
+      "phon": 71,
+      "truePeakDb": -18.56,
+      "monoLossDb": -0.28,
+      "tvLostDb": -0.3,
+      "tailCutDb": -120
+    },
+    "fanfare": {
+      "durationMs": 2890,
+      "gainDb": -17.18,
+      "onsetMs": 0,
+      "phon": 74,
+      "truePeakDb": -17.35,
+      "monoLossDb": -0.32,
+      "tvLostDb": -0.2,
+      "tailCutDb": -120
+    },
+    "climb": {
+      "durationMs": 407,
+      "gainDb": 0,
+      "onsetMs": 2,
+      "phon": 68.5,
+      "truePeakDb": -12.72,
+      "monoLossDb": -0.17,
+      "tvLostDb": 0
+    },
+    "score-tick": {
+      "durationMs": 171,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 68,
+      "truePeakDb": -6.48,
+      "monoLossDb": -0.04,
+      "tvLostDb": 0
+    },
+    "points-pour-1": {
+      "durationMs": 800,
+      "gainDb": -32.962,
+      "onsetMs": 0,
+      "phon": 50.4,
+      "truePeakDb": -33.95,
+      "monoLossDb": -0.59,
+      "tvLostDb": -0.6,
+      "tailCutDb": -84.8
+    },
+    "points-pour-2": {
+      "durationMs": 800,
+      "gainDb": -36.332,
+      "onsetMs": 0,
+      "phon": 48.4,
+      "truePeakDb": -37.35,
+      "monoLossDb": -0.57,
+      "tvLostDb": -0.6,
+      "tailCutDb": -88.3
+    },
+    "points-pour-3": {
+      "durationMs": 800,
+      "gainDb": -34.921,
+      "onsetMs": 0,
+      "phon": 48.1,
+      "truePeakDb": -35.93,
+      "monoLossDb": -0.56,
+      "tvLostDb": -0.5,
+      "tailCutDb": -84.1
+    },
+    "points-pour-light-1": {
+      "durationMs": 800,
+      "gainDb": -36.264,
+      "onsetMs": 0,
+      "phon": 48.4,
+      "truePeakDb": -37.28,
+      "monoLossDb": -0.91,
+      "tvLostDb": -0.1,
+      "tailCutDb": -83.7
+    },
+    "points-pour-light-2": {
+      "durationMs": 800,
+      "gainDb": -36.68,
+      "onsetMs": 0,
+      "phon": 46,
+      "truePeakDb": -37.69,
+      "monoLossDb": -0.85,
+      "tvLostDb": -0.1,
+      "tailCutDb": -81.2
+    },
+    "points-pour-light-3": {
+      "durationMs": 800,
+      "gainDb": -37.352,
+      "onsetMs": 0,
+      "phon": 45.3,
+      "truePeakDb": -38.24,
+      "monoLossDb": -0.88,
+      "tvLostDb": -0.1,
+      "tailCutDb": -81.7
+    },
+    "points-pour-heavy-1": {
+      "durationMs": 800,
+      "gainDb": -30.981,
+      "onsetMs": 0,
+      "phon": 52.1,
+      "truePeakDb": -31.98,
+      "monoLossDb": -0.28,
+      "tvLostDb": -2.8,
+      "tailCutDb": -84.5
+    },
+    "points-pour-heavy-2": {
+      "durationMs": 800,
+      "gainDb": -31.589,
+      "onsetMs": 0,
+      "phon": 49.1,
+      "truePeakDb": -32.57,
+      "monoLossDb": -0.31,
+      "tvLostDb": -2.9,
+      "tailCutDb": -85
+    },
+    "points-pour-heavy-3": {
+      "durationMs": 800,
+      "gainDb": -32.874,
+      "onsetMs": 0,
+      "phon": 48.6,
+      "truePeakDb": -33.89,
+      "monoLossDb": -0.26,
+      "tvLostDb": -3.3,
+      "tailCutDb": -79
+    },
+    "scores-open": {
+      "durationMs": 1500,
+      "gainDb": -22.657,
+      "onsetMs": 0,
+      "phon": 60,
+      "truePeakDb": -23.66,
+      "monoLossDb": -0.18,
+      "tvLostDb": -0.1,
+      "tailCutDb": -82.1
+    },
+    "scores-step-1": {
+      "durationMs": 2150,
+      "gainDb": -25.579,
+      "onsetMs": 0,
+      "phon": 59.5,
+      "truePeakDb": -26.58,
+      "monoLossDb": -0.22,
+      "tvLostDb": 0,
+      "tailCutDb": -76.3
+    },
+    "scores-step-2": {
+      "durationMs": 1300,
+      "gainDb": -25.117,
+      "onsetMs": 0,
+      "phon": 59.5,
+      "truePeakDb": -26.13,
+      "monoLossDb": -0.29,
+      "tvLostDb": 0,
+      "tailCutDb": -79.2
+    },
+    "scores-step-3": {
+      "durationMs": 1300,
+      "gainDb": -22.829,
+      "onsetMs": 0,
+      "phon": 59.5,
+      "truePeakDb": -23.82,
+      "monoLossDb": -0.72,
+      "tvLostDb": -0.1,
+      "tailCutDb": -77.7
+    },
+    "scores-step-4": {
+      "durationMs": 1300,
+      "gainDb": -25.496,
+      "onsetMs": 0,
+      "phon": 59.5,
+      "truePeakDb": -26.5,
+      "monoLossDb": -1.14,
+      "tvLostDb": 0,
+      "tailCutDb": -77.5
+    },
+    "scores-step-5": {
+      "durationMs": 1300,
+      "gainDb": -24.81,
+      "onsetMs": 0,
+      "phon": 59.5,
+      "truePeakDb": -25.82,
+      "monoLossDb": -0.33,
+      "tvLostDb": -0.1,
+      "tailCutDb": -75.9
+    },
+    "scores-step-6": {
+      "durationMs": 1300,
+      "gainDb": -23.945,
+      "onsetMs": 0,
+      "phon": 59.5,
+      "truePeakDb": -24.95,
+      "monoLossDb": -0.18,
+      "tvLostDb": 0,
+      "tailCutDb": -82.2
+    },
+    "scores-step-7": {
+      "durationMs": 1300,
+      "gainDb": -24.683,
+      "onsetMs": 0,
+      "phon": 59.5,
+      "truePeakDb": -25.69,
+      "monoLossDb": -0.24,
+      "tvLostDb": -0.1,
+      "tailCutDb": -82.8
+    },
+    "scores-step-8": {
+      "durationMs": 1300,
+      "gainDb": -26.672,
+      "onsetMs": 0,
+      "phon": 59.5,
+      "truePeakDb": -27.68,
+      "monoLossDb": -0.45,
+      "tvLostDb": -0.2,
+      "tailCutDb": -80.9
+    },
+    "scores-step-9": {
+      "durationMs": 1300,
+      "gainDb": -23.951,
+      "onsetMs": 0,
+      "phon": 59.5,
+      "truePeakDb": -24.96,
+      "monoLossDb": -0.26,
+      "tvLostDb": 0,
+      "tailCutDb": -85.5
+    },
+    "scores-step-10": {
+      "durationMs": 1300,
+      "gainDb": -25.101,
+      "onsetMs": 0,
+      "phon": 59.5,
+      "truePeakDb": -26.11,
+      "monoLossDb": -0.55,
+      "tvLostDb": 0,
+      "tailCutDb": -72.6
+    },
+    "scores-step-11": {
+      "durationMs": 1300,
+      "gainDb": -24.853,
+      "onsetMs": 0,
+      "phon": 59.5,
+      "truePeakDb": -25.86,
+      "monoLossDb": -0.19,
+      "tvLostDb": 0,
+      "tailCutDb": -80.8
+    },
+    "scores-step-12": {
+      "durationMs": 1300,
+      "gainDb": -27.165,
+      "onsetMs": 0,
+      "phon": 59.5,
+      "truePeakDb": -28.17,
+      "monoLossDb": -0.33,
+      "tvLostDb": -0.1,
+      "tailCutDb": -82.6
+    },
+    "scores-rise": {
+      "durationMs": 2000,
+      "gainDb": -31.864,
+      "onsetMs": 0,
+      "phon": 58,
+      "truePeakDb": -32.87,
+      "monoLossDb": -0.43,
+      "tvLostDb": -0.5,
+      "tailCutDb": -39.8
+    },
+    "scores-lift": {
+      "durationMs": 1100,
+      "gainDb": -28.849,
+      "onsetMs": 0,
+      "phon": 58,
+      "truePeakDb": -29.86,
+      "monoLossDb": -0.4,
+      "tvLostDb": -0.6,
+      "tailCutDb": -37.3
+    },
+    "scores-leader": {
+      "durationMs": 3000,
+      "gainDb": -21.646,
+      "onsetMs": 0,
+      "phon": 66,
+      "truePeakDb": -22.66,
+      "monoLossDb": -0.57,
+      "tvLostDb": -0.1,
+      "tailCutDb": -87.9
+    },
+    "scores-tie": {
+      "durationMs": 3000,
+      "gainDb": -22.092,
+      "onsetMs": 0,
+      "phon": 65.5,
+      "truePeakDb": -23.09,
+      "monoLossDb": -0.56,
+      "tvLostDb": 0,
+      "tailCutDb": -82
+    },
+    "scores-settle": {
+      "durationMs": 2300,
+      "gainDb": -19.152,
+      "onsetMs": 0,
+      "phon": 63,
+      "truePeakDb": -20.15,
+      "monoLossDb": -0.24,
+      "tvLostDb": -0.1,
+      "tailCutDb": -88
+    },
+    "answer-home": {
+      "durationMs": 2050,
+      "gainDb": -18.866,
+      "onsetMs": 0,
+      "phon": 68,
+      "truePeakDb": -19.87,
+      "monoLossDb": -0.02,
+      "tvLostDb": -0.2,
+      "tailCutDb": -69.6
+    },
+    "duel-lights": {
+      "durationMs": 1200,
+      "gainDb": -19.376,
+      "onsetMs": 0,
+      "phon": 65.5,
+      "truePeakDb": -20.39,
+      "monoLossDb": -1.16,
+      "tvLostDb": -0.1,
+      "tailCutDb": -120
+    },
+    "duel-versus": {
+      "durationMs": 3400,
+      "gainDb": -14.561,
+      "onsetMs": 0,
+      "phon": 68,
+      "truePeakDb": -15.57,
+      "monoLossDb": -0.44,
+      "tvLostDb": -0.3,
+      "tailCutDb": -120
+    },
+    "phone-open": {
+      "durationMs": 302,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 68,
+      "truePeakDb": -6.93,
+      "monoLossDb": -0.01,
+      "phoneLostDb": -0.1
+    },
+    "phone-press": {
+      "durationMs": 151,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 63.5,
+      "truePeakDb": -3.78,
+      "monoLossDb": 0,
+      "phoneLostDb": -0.2
+    },
+    "phone-up": {
+      "durationMs": 1050,
+      "gainDb": 2.141,
+      "onsetMs": 0,
+      "phon": 71,
+      "truePeakDb": -14.79,
+      "monoLossDb": -0.01,
+      "phoneLostDb": 0,
+      "tailCutDb": -120
+    },
+    "phone-award": {
+      "durationMs": 2250,
+      "gainDb": -0.446,
+      "onsetMs": 0,
+      "phon": 68,
+      "truePeakDb": -10.31,
+      "monoLossDb": -0.01,
+      "phoneLostDb": -0.5,
+      "tailCutDb": -120
+    },
+    "phone-out": {
+      "durationMs": 950,
+      "gainDb": -15.333,
+      "onsetMs": 0,
+      "phon": 68,
+      "truePeakDb": -23.17,
+      "monoLossDb": -0.01,
+      "phoneLostDb": -0.6,
+      "tailCutDb": -120
+    },
+    "phone-refuse": {
+      "durationMs": 31,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 60.5,
+      "truePeakDb": -2.48,
+      "monoLossDb": 0,
+      "phoneLostDb": -0.2
+    },
+    "rumble": {
+      "durationMs": 3120,
+      "gainDb": -3.82,
+      "onsetMs": 0,
+      "phon": 65.8,
+      "truePeakDb": -19.88,
+      "monoLossDb": -0.19,
+      "tvLostDb": 0,
+      "tailCutDb": -31.1
+    },
+    "rockfall": {
+      "durationMs": 1350,
+      "gainDb": -11.127,
+      "onsetMs": 0,
+      "phon": 71,
+      "truePeakDb": -13.38,
+      "monoLossDb": -0.14,
+      "tvLostDb": -0.5,
+      "tailCutDb": -36.7
+    },
+    "landslide-yelp-1": {
+      "durationMs": 840,
+      "gainDb": -7.969,
+      "onsetMs": 0,
+      "phon": 68,
+      "truePeakDb": -20.47,
+      "monoLossDb": 0,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "landslide-yelp-2": {
+      "durationMs": 671,
+      "gainDb": -7.156,
+      "onsetMs": 0,
+      "phon": 68,
+      "truePeakDb": -19.81,
+      "monoLossDb": 0,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "landslide-chorus": {
+      "durationMs": 1300,
+      "gainDb": -8.098,
+      "onsetMs": 0,
+      "phon": 68,
+      "truePeakDb": -18.67,
+      "monoLossDb": -0.23,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "landslide-split": {
+      "durationMs": 1200,
+      "gainDb": -9.647,
+      "onsetMs": 0,
+      "phon": 64,
+      "truePeakDb": -18.8,
+      "monoLossDb": -0.01,
+      "tvLostDb": -0.9,
+      "tailCutDb": -18.4
+    },
+    "landslide-slide": {
+      "durationMs": 2600,
+      "gainDb": -12.951,
+      "onsetMs": 0,
+      "phon": 71,
+      "truePeakDb": -14.09,
+      "monoLossDb": -0.15,
+      "tvLostDb": -0.3,
+      "tailCutDb": -48.2
+    },
+    "landslide-stamp": {
+      "durationMs": 600,
+      "gainDb": -8.296,
+      "onsetMs": 0,
+      "phon": 64,
+      "truePeakDb": -20.06,
+      "monoLossDb": 0,
+      "tvLostDb": -0.9,
+      "tailCutDb": -120
+    },
+    "landslide-scramble": {
+      "durationMs": 1000,
+      "gainDb": -5.484,
+      "onsetMs": 0,
+      "phon": 64,
+      "truePeakDb": -23.76,
+      "monoLossDb": -0.01,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "landslide-whoop": {
+      "durationMs": 1800,
+      "gainDb": -10.11,
+      "onsetMs": 0,
+      "phon": 68,
+      "truePeakDb": -21.85,
+      "monoLossDb": -0.04,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "choice-out-1": {
+      "durationMs": 770,
+      "gainDb": -22.304,
+      "onsetMs": 0,
+      "phon": 62,
+      "truePeakDb": -23.3,
+      "monoLossDb": -0.09,
+      "tvLostDb": -0.1,
+      "tailCutDb": -76.1
+    },
+    "choice-out-2": {
+      "durationMs": 770,
+      "gainDb": -21.317,
+      "onsetMs": 0,
+      "phon": 62,
+      "truePeakDb": -22.33,
+      "monoLossDb": -0.11,
+      "tvLostDb": -0.1,
+      "tailCutDb": -81.1
+    },
+    "choice-out-3": {
+      "durationMs": 770,
+      "gainDb": -21.461,
+      "onsetMs": 0,
+      "phon": 62,
+      "truePeakDb": -22.46,
+      "monoLossDb": -0.08,
+      "tvLostDb": -0.1,
+      "tailCutDb": -78.1
+    },
+    "choice-out-4": {
+      "durationMs": 770,
+      "gainDb": -21.481,
+      "onsetMs": 0,
+      "phon": 62,
+      "truePeakDb": -22.48,
+      "monoLossDb": -0.09,
+      "tvLostDb": -0.1,
+      "tailCutDb": -78.4
+    },
+    "choice-out-5": {
+      "durationMs": 770,
+      "gainDb": -20.583,
+      "onsetMs": 0,
+      "phon": 62,
+      "truePeakDb": -21.59,
+      "monoLossDb": -0.1,
+      "tvLostDb": -0.1,
+      "tailCutDb": -81
+    },
+    "choice-lit": {
+      "durationMs": 2050,
+      "gainDb": -18.044,
+      "onsetMs": 0,
+      "phon": 69,
+      "truePeakDb": -19.05,
+      "monoLossDb": -0.03,
+      "tvLostDb": -0.2,
+      "tailCutDb": -95.2
+    },
+    "choice-won": {
+      "durationMs": 3550,
+      "gainDb": -18.507,
+      "onsetMs": 0,
+      "phon": 66,
+      "truePeakDb": -19.51,
+      "monoLossDb": -0.03,
+      "tvLostDb": 0,
+      "tailCutDb": -89.2
+    },
+    "choice-none": {
+      "durationMs": 3250,
+      "gainDb": -22.117,
+      "onsetMs": 0,
+      "phon": 64,
+      "truePeakDb": -23.12,
+      "monoLossDb": -0.03,
+      "tvLostDb": -0.1,
+      "tailCutDb": -76.7
+    },
+    "closest-guess": {
+      "durationMs": 1100,
+      "gainDb": -16.395,
+      "onsetMs": 0,
+      "phon": 63,
+      "truePeakDb": -17.4,
+      "monoLossDb": -0.2,
+      "tvLostDb": -0.3,
+      "tailCutDb": -120
+    },
+    "closest-truth": {
+      "durationMs": 2800,
+      "gainDb": -20.084,
+      "onsetMs": 0,
+      "phon": 68,
+      "truePeakDb": -21.08,
+      "monoLossDb": -0.08,
+      "tvLostDb": -0.3,
+      "tailCutDb": -120
+    },
+    "closest-won": {
+      "durationMs": 2150,
+      "gainDb": -21.734,
+      "onsetMs": 0,
+      "phon": 64,
+      "truePeakDb": -22.74,
+      "monoLossDb": -0.02,
+      "tvLostDb": 0,
+      "tailCutDb": -81
+    },
+    "closest-none": {
+      "durationMs": 3250,
+      "gainDb": -23.452,
+      "onsetMs": 0,
+      "phon": 64,
+      "truePeakDb": -24.46,
+      "monoLossDb": -0.04,
+      "tvLostDb": -0.3,
+      "tailCutDb": -73.5
+    },
+    "order-turn": {
+      "durationMs": 650,
+      "gainDb": -18.406,
+      "onsetMs": 0,
+      "phon": 62,
+      "truePeakDb": -19.42,
+      "monoLossDb": -0.61,
+      "tvLostDb": -0.1,
+      "tailCutDb": -84.5
+    },
+    "order-place-1": {
+      "durationMs": 1500,
+      "gainDb": -19.4,
+      "onsetMs": 0,
+      "phon": 64,
+      "truePeakDb": -20.38,
+      "monoLossDb": -0.44,
+      "tvLostDb": 0,
+      "tailCutDb": -82.6
+    },
+    "order-place-2": {
+      "durationMs": 1500,
+      "gainDb": -19.773,
+      "onsetMs": 0,
+      "phon": 64,
+      "truePeakDb": -20.76,
+      "monoLossDb": -0.41,
+      "tvLostDb": 0,
+      "tailCutDb": -84.7
+    },
+    "order-place-3": {
+      "durationMs": 1500,
+      "gainDb": -17.559,
+      "onsetMs": 0,
+      "phon": 64,
+      "truePeakDb": -18.56,
+      "monoLossDb": -0.92,
+      "tvLostDb": 0,
+      "tailCutDb": -81.1
+    },
+    "order-place-4": {
+      "durationMs": 1500,
+      "gainDb": -19.547,
+      "onsetMs": 0,
+      "phon": 64,
+      "truePeakDb": -20.54,
+      "monoLossDb": -1.58,
+      "tvLostDb": 0,
+      "tailCutDb": -81.8
+    },
+    "order-row": {
+      "durationMs": 2300,
+      "gainDb": -19.384,
+      "onsetMs": 0,
+      "phon": 68,
+      "truePeakDb": -20.39,
+      "monoLossDb": -0.16,
+      "tvLostDb": -0.2,
+      "tailCutDb": -120
+    },
+    "order-near": {
+      "durationMs": 1950,
+      "gainDb": -20.87,
+      "onsetMs": 0,
+      "phon": 66,
+      "truePeakDb": -21.87,
+      "monoLossDb": -0.12,
+      "tvLostDb": -0.1,
+      "tailCutDb": -76.1
+    },
+    "order-lost": {
+      "durationMs": 1500,
+      "gainDb": -19.952,
+      "onsetMs": 0,
+      "phon": 62,
+      "truePeakDb": -20.94,
+      "monoLossDb": -0.65,
+      "tvLostDb": -0.3,
+      "tailCutDb": -86.1
+    },
+    "order-none": {
+      "durationMs": 4350,
+      "gainDb": -16.854,
+      "onsetMs": 0,
+      "phon": 66,
+      "truePeakDb": -17.86,
+      "monoLossDb": -0.05,
+      "tvLostDb": -0.1,
+      "tailCutDb": -78.3
+    },
+    "link-card-3": {
+      "durationMs": 1700,
+      "gainDb": -18.1,
+      "onsetMs": 0,
+      "phon": 65.5,
+      "truePeakDb": -19.11,
+      "monoLossDb": -1.76,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "link-card-4": {
+      "durationMs": 1700,
+      "gainDb": -20.933,
+      "onsetMs": 0,
+      "phon": 65.5,
+      "truePeakDb": -21.94,
+      "monoLossDb": -0.21,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "link-card-5": {
+      "durationMs": 1700,
+      "gainDb": -23.469,
+      "onsetMs": 0,
+      "phon": 65.5,
+      "truePeakDb": -24.47,
+      "monoLossDb": -0.27,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "link-lands": {
+      "durationMs": 2650,
+      "gainDb": -19.376,
+      "onsetMs": 0,
+      "phon": 68,
+      "truePeakDb": -20.38,
+      "monoLossDb": -0.08,
+      "tvLostDb": -0.2,
+      "tailCutDb": -89.2
+    },
+    "link-bare": {
+      "durationMs": 1750,
+      "gainDb": -21.365,
+      "onsetMs": 0,
+      "phon": 66,
+      "truePeakDb": -22.37,
+      "monoLossDb": -0.02,
+      "tvLostDb": -0.2,
+      "tailCutDb": -76.1
+    },
+    "link-none": {
+      "durationMs": 3250,
+      "gainDb": -22.482,
+      "onsetMs": 0,
+      "phon": 64,
+      "truePeakDb": -23.49,
+      "monoLossDb": -0.07,
+      "tvLostDb": -0.2,
+      "tailCutDb": -75.1
+    },
+    "name-claim-1": {
+      "durationMs": 700,
+      "gainDb": -15.926,
+      "onsetMs": 0,
+      "phon": 65.5,
+      "truePeakDb": -16.93,
+      "monoLossDb": -0.42,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "name-claim-2": {
+      "durationMs": 700,
+      "gainDb": -14.166,
+      "onsetMs": 0,
+      "phon": 65.5,
+      "truePeakDb": -15.16,
+      "monoLossDb": -0.6,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "name-claim-3": {
+      "durationMs": 700,
+      "gainDb": -15.247,
+      "onsetMs": 0,
+      "phon": 65.5,
+      "truePeakDb": -16.26,
+      "monoLossDb": -0.23,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "name-claim-4": {
+      "durationMs": 700,
+      "gainDb": -14.811,
+      "onsetMs": 0,
+      "phon": 65.5,
+      "truePeakDb": -15.82,
+      "monoLossDb": -0.98,
+      "tvLostDb": 0,
+      "tailCutDb": -92.5
+    },
+    "name-claim-5": {
+      "durationMs": 700,
+      "gainDb": -13.729,
+      "onsetMs": 0,
+      "phon": 65.5,
+      "truePeakDb": -14.71,
+      "monoLossDb": -0.69,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "name-claim-6": {
+      "durationMs": 700,
+      "gainDb": -14.98,
+      "onsetMs": 0,
+      "phon": 65.5,
+      "truePeakDb": -15.98,
+      "monoLossDb": -0.48,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "name-missed": {
+      "durationMs": 1100,
+      "gainDb": -20.046,
+      "onsetMs": 0,
+      "phon": 63,
+      "truePeakDb": -21.03,
+      "monoLossDb": -1.23,
+      "tvLostDb": 0,
+      "tailCutDb": -57.8
+    },
+    "name-won": {
+      "durationMs": 2150,
+      "gainDb": -18.912,
+      "onsetMs": 0,
+      "phon": 68,
+      "truePeakDb": -19.92,
+      "monoLossDb": -0.15,
+      "tvLostDb": -0.2,
+      "tailCutDb": -80.5
+    },
+    "name-full": {
+      "durationMs": 2750,
+      "gainDb": -18.904,
+      "onsetMs": 0,
+      "phon": 68,
+      "truePeakDb": -19.91,
+      "monoLossDb": -0.13,
+      "tvLostDb": -0.2,
+      "tailCutDb": -120
+    },
+    "pin-drop": {
+      "durationMs": 300,
+      "gainDb": -19.49,
+      "onsetMs": 0,
+      "phon": 49.4,
+      "truePeakDb": -20.49,
+      "monoLossDb": 0,
+      "tvLostDb": 0,
+      "tailCutDb": -71.2
+    },
+    "pin-truth": {
+      "durationMs": 1400,
+      "gainDb": -20.034,
+      "onsetMs": 0,
+      "phon": 56,
+      "truePeakDb": -21.03,
+      "monoLossDb": -0.22,
+      "tvLostDb": -0.1,
+      "tailCutDb": -120
+    },
+    "pin-catch-1": {
+      "durationMs": 1000,
+      "gainDb": -24.986,
+      "onsetMs": 0,
+      "phon": 57,
+      "truePeakDb": -25.98,
+      "monoLossDb": -3.65,
+      "tvLostDb": 0,
+      "tailCutDb": -87
+    },
+    "pin-catch-2": {
+      "durationMs": 1000,
+      "gainDb": -24.922,
+      "onsetMs": 0,
+      "phon": 57,
+      "truePeakDb": -25.92,
+      "monoLossDb": -2.94,
+      "tvLostDb": 0,
+      "tailCutDb": -86.5
+    },
+    "pin-catch-3": {
+      "durationMs": 1000,
+      "gainDb": -27.118,
+      "onsetMs": 0,
+      "phon": 57,
+      "truePeakDb": -28.11,
+      "monoLossDb": -0.25,
+      "tvLostDb": 0,
+      "tailCutDb": -82.9
+    },
+    "ink-warm": {
+      "durationMs": 1400,
+      "gainDb": -15.716,
+      "onsetMs": 0,
+      "phon": 65.5,
+      "truePeakDb": -16.63,
+      "monoLossDb": -0.74,
+      "tvLostDb": 0,
+      "tailCutDb": -86.1
+    },
+    "ink-key": {
+      "durationMs": 450,
+      "gainDb": -13.583,
+      "onsetMs": 0,
+      "phon": 64,
+      "truePeakDb": -14.57,
+      "monoLossDb": -0.33,
+      "tvLostDb": 0,
+      "tailCutDb": -94.9
+    },
+    "ink-stop": {
+      "durationMs": 650,
+      "gainDb": -12.06,
+      "onsetMs": 0,
+      "phon": 65.5,
+      "truePeakDb": -13.07,
+      "monoLossDb": -1.02,
+      "tvLostDb": -0.1,
+      "tailCutDb": -91.6
+    },
+    "ink-channel": {
+      "durationMs": 850,
+      "gainDb": -19.457,
+      "onsetMs": 0,
+      "phon": 65.5,
+      "truePeakDb": -20.46,
+      "monoLossDb": -0.96,
+      "tvLostDb": 0,
+      "tailCutDb": -87.3
+    },
+    "ink-brownout": {
+      "durationMs": 1100,
+      "gainDb": -16.782,
+      "onsetMs": 0,
+      "phon": 68,
+      "truePeakDb": -17.8,
+      "monoLossDb": -0.45,
+      "tvLostDb": -0.2,
+      "tailCutDb": -84.3
+    },
+    "ink-win": {
+      "durationMs": 3300,
+      "gainDb": -18.873,
+      "onsetMs": 0,
+      "phon": 69,
+      "truePeakDb": -19.87,
+      "monoLossDb": -0.69,
+      "tvLostDb": 0,
+      "tailCutDb": -94.2
+    },
+    "poker-final": {
+      "durationMs": 3500,
+      "gainDb": -16.14,
+      "onsetMs": 0,
+      "phon": 71,
+      "truePeakDb": -17.15,
+      "monoLossDb": -0.71,
+      "tvLostDb": -0.4,
+      "tailCutDb": -120
+    },
+    "sketch-turn": {
+      "durationMs": 302,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 68,
+      "truePeakDb": -7.63,
+      "monoLossDb": -0.06,
+      "tvLostDb": 0
+    },
+    "sketch-yours": {
+      "durationMs": 1050,
+      "gainDb": -0.942,
+      "onsetMs": 0,
+      "phon": 68,
+      "truePeakDb": -17.88,
+      "monoLossDb": -0.01,
+      "phoneLostDb": 0,
+      "tailCutDb": -120
+    },
+    "sketch-go": {
+      "durationMs": 302,
+      "gainDb": 0,
+      "onsetMs": 2,
+      "phon": 67.1,
+      "truePeakDb": -10.77,
+      "monoLossDb": -0.26,
+      "tvLostDb": 0
+    },
+    "sketch-miss": {
+      "durationMs": 76,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 64,
+      "truePeakDb": -2.93,
+      "monoLossDb": 0,
+      "tvLostDb": -0.2
+    },
+    "sketch-close": {
+      "durationMs": 302,
+      "gainDb": 0,
+      "onsetMs": 2,
+      "phon": 68,
+      "truePeakDb": -10.01,
+      "monoLossDb": -0.01,
+      "phoneLostDb": -0.1
+    },
+    "sketch-got": {
+      "durationMs": 859,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 67.7,
+      "truePeakDb": -13.76,
+      "monoLossDb": -0.01,
+      "tvLostDb": 0,
+      "phoneLostDb": -0.1
+    },
+    "sketch-right": {
+      "durationMs": 1492,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 68,
+      "truePeakDb": -18.55,
+      "monoLossDb": -0.01,
+      "phoneLostDb": -0.1
+    },
+    "sketch-hint": {
+      "durationMs": 232,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 68,
+      "truePeakDb": -6.58,
+      "monoLossDb": -0.13,
+      "tvLostDb": 0
+    },
+    "sketch-tick": {
+      "durationMs": 43,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 64,
+      "truePeakDb": -3.56,
+      "monoLossDb": 0,
+      "tvLostDb": 0
+    },
+    "sketch-all": {
+      "durationMs": 1544,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 71,
+      "truePeakDb": -16.3,
+      "monoLossDb": -0.18,
+      "tvLostDb": -0.1
+    },
+    "sketch-timeup": {
+      "durationMs": 1250,
+      "gainDb": -9.253,
+      "onsetMs": 0,
+      "phon": 71,
+      "truePeakDb": -9.6,
+      "monoLossDb": -0.12,
+      "tvLostDb": -0.3,
+      "tailCutDb": -120
+    },
+    "sketch-pass": {
+      "durationMs": 492,
+      "gainDb": 0,
+      "onsetMs": 2,
+      "phon": 67.7,
+      "truePeakDb": -10.93,
+      "monoLossDb": -0.23,
+      "tvLostDb": 0
+    },
+    "sketch-over": {
+      "durationMs": 2290,
+      "gainDb": -19.79,
+      "onsetMs": 0,
+      "phon": 71,
+      "truePeakDb": -20.25,
+      "monoLossDb": -0.39,
+      "tvLostDb": -0.1,
+      "tailCutDb": -120
+    },
+    "poker-deal": {
+      "durationMs": 280,
+      "gainDb": 0,
+      "onsetMs": 90,
+      "phon": 49.4,
+      "truePeakDb": -25.99,
+      "monoLossDb": 0,
+      "tvLostDb": -0.8,
+      "phoneLostDb": -8.8
+    },
+    "poker-tap": {
+      "durationMs": 57,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 57,
+      "truePeakDb": -2.57,
+      "monoLossDb": 0,
+      "tvLostDb": -3.3
+    },
+    "poker-flip": {
+      "durationMs": 380,
+      "gainDb": 0,
+      "onsetMs": 180,
+      "phon": 51.2,
+      "truePeakDb": -25.93,
+      "monoLossDb": 0,
+      "tvLostDb": -1,
+      "phoneLostDb": -10.1
+    },
+    "poker-chips": {
+      "durationMs": 107,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 64,
+      "truePeakDb": -9.92,
+      "monoLossDb": 0,
+      "tvLostDb": 0,
+      "phoneLostDb": -0.4
+    },
+    "poker-sweep": {
+      "durationMs": 320,
+      "gainDb": 0,
+      "onsetMs": 40,
+      "phon": 63.4,
+      "truePeakDb": -23.76,
+      "monoLossDb": -0.03,
+      "tvLostDb": -0.1
+    },
+    "poker-push": {
+      "durationMs": 141,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 64,
+      "truePeakDb": -15.39,
+      "monoLossDb": 0,
+      "tvLostDb": 0
+    },
+    "poker-fold": {
+      "durationMs": 150,
+      "gainDb": 0,
+      "onsetMs": 40,
+      "phon": 46.4,
+      "truePeakDb": -23.6,
+      "monoLossDb": 0,
+      "tvLostDb": -0.3,
+      "phoneLostDb": -11
+    },
+    "poker-poof": {
+      "durationMs": 71,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 64,
+      "truePeakDb": -3.19,
+      "monoLossDb": -0.05,
+      "tvLostDb": -0.3
+    },
+    "poker-puft": {
+      "durationMs": 162,
+      "gainDb": 0,
+      "onsetMs": 12,
+      "phon": 36.9,
+      "truePeakDb": -28.39,
+      "monoLossDb": 0,
+      "phoneLostDb": -8.3
+    },
+    "poker-check": {
+      "durationMs": 176,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 64.5,
+      "truePeakDb": -2.72,
+      "monoLossDb": 0,
+      "tvLostDb": -1.5,
+      "phoneLostDb": -4.9
+    },
+    "poker-allin": {
+      "durationMs": 1190,
+      "gainDb": -13.797,
+      "onsetMs": 0,
+      "phon": 71,
+      "truePeakDb": -14.21,
+      "monoLossDb": -0.08,
+      "tvLostDb": -1,
+      "tailCutDb": -120
+    },
+    "poker-drumroll": {
+      "durationMs": 1850,
+      "gainDb": -26.548,
+      "onsetMs": 0,
+      "phon": 61,
+      "truePeakDb": -28.99,
+      "monoLossDb": -0.05,
+      "tvLostDb": 0,
+      "tailCutDb": -46.1
+    },
+    "poker-win": {
+      "durationMs": 2650,
+      "gainDb": -10.482,
+      "onsetMs": 0,
+      "phon": 71,
+      "truePeakDb": -10.96,
+      "monoLossDb": -1.46,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "poker-bust": {
+      "durationMs": 1200,
+      "gainDb": -12.507,
+      "onsetMs": 0,
+      "phon": 71,
+      "truePeakDb": -22.28,
+      "monoLossDb": -0.27,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "poker-level": {
+      "durationMs": 1150,
+      "gainDb": -1.067,
+      "onsetMs": 0,
+      "phon": 71,
+      "truePeakDb": -8.51,
+      "monoLossDb": -1.53,
+      "tvLostDb": 0,
+      "tailCutDb": -120
+    },
+    "poker-tick": {
+      "durationMs": 43,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 64,
+      "truePeakDb": -3.56,
+      "monoLossDb": 0,
+      "phoneLostDb": -0.1
+    },
+    "poker-auto": {
+      "durationMs": 392,
+      "gainDb": 0,
+      "onsetMs": 2,
+      "phon": 68,
+      "truePeakDb": -9.27,
+      "monoLossDb": -0.01,
+      "phoneLostDb": -2.5
+    },
+    "poker-nope": {
+      "durationMs": 141,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 64,
+      "truePeakDb": -3.17,
+      "monoLossDb": 0,
+      "phoneLostDb": -0.4
+    },
+    "poker-detent": {
+      "durationMs": 9,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 57.3,
+      "truePeakDb": -3.34,
+      "monoLossDb": 0,
+      "phoneLostDb": -1.1
+    },
+    "poker-react": {
+      "durationMs": 242,
+      "gainDb": 0,
+      "onsetMs": 1,
+      "phon": 68,
+      "truePeakDb": -6.21,
+      "monoLossDb": -0.01,
+      "tvLostDb": 0,
+      "phoneLostDb": -0.2
+    },
+    "poker-puck": {
+      "durationMs": 441,
+      "gainDb": 0,
+      "onsetMs": 10,
+      "phon": 68,
+      "truePeakDb": -3.4,
+      "monoLossDb": -0.04,
+      "tvLostDb": 0
+    }
+  }
+}
