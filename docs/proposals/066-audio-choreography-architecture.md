@@ -70,15 +70,23 @@ Reorganize the audio, reveal choreography, and verification stack into four deep
 - Split `tools/foley/kits.py` into per-kit files under `tools/foley/kits/`.
 - Retire `tools/qa/bench/engine.ts`, `takes.ts`, `client/bench/`, `tools/qa/sound.ts`, `tools/sndlib.ts`, `tools/demo-sounds.ts`, `client/anim/`'s recipe editor panels (`Layers.tsx`, `Track.tsx`, `SoundList.tsx`), and `vite.config.ts`'s `/* cue:recipes */` + `/__snd/*` + `/__bench/*` endpoints (keep `/__anim/save` for `client/style.css` + `client/toss.ts`). Repoint `tools/rules.ts` to catalog `durationMs` and shared `TUNE`.
 
+### 5. Skills & agent guidance (`.agents/skills/`, shaped with `skill-shaper`)
+
+The two audio-touching skills teach the retired architecture in detail—not just file paths, but workflows that stop existing:
+
+- **`.agents/skills/sound-direction/`** (`SKILL.md`, `references/story.md`): replace the claim that buzz formats have no schedule (`Board.tsx`/`useReveal.ts`/`Countdown.tsx`), replace `client/board-cues.ts`, `tools/qa/bench/{moments,stories}.ts`, `tools/foley/{kits.py,film.ts,score.ts}`, and `npm run bench -- moment|story|scenes|look` with `AudioCatalog` + `npm run audio:ingest`, `shared/choreography/` (`planMoment`), `tools/foley/kits/<kit>.py`, and the unified `ScenarioRunner` + offline `mux` workflow.
+- **`.agents/skills/adversarial-qa/`** (`SKILL.md`, `references/sound.md`, `references/rulings.md`, `evals/evals.json`): replace the synth-bench take-climbing workflow (`bench -- take|ledger|compare|trace|calibrate|rescore|reanalyse`, `/bench.html`, `bench:audition`, `.qa/sound/takes/`, `client/cues.ts` recipes, `tools/qa/bench/rules.json` `"band": false` rules) with the catalog/ingest asset gate, `MomentPlan` story gate, `qa:listen` live capture, and studio offline `mux` A/B clips; update `rulings.md` tool paths and `evals/evals.json` cue references.
+- Update `AGENTS.md`, `ARCHTECTURE.md`, `README.md`, and `tools/README.md` in lockstep, and reshape edited skills with `skill-shaper` (including its cold newcomer test on a real sound ask).
+
 ### Suggested incremental delivery order
 
 1. Server buzz timestamps (`settledAt`, `penaltyAt`, `answerAt`, pause-stamp fix) + `shared/choreography/` (`planMoment`, `<Spoken>` timing) + `story.test.ts` cutover.
 2. Instanced `AudioEngine`, `TimelinePlayer`, `BedAndCountdown`, `client/css-tune.ts`, and thin `Board`/`Player`/component adapters.
 3. Single-source `AudioCatalog`, `audio:ingest`, dry hybrid baking + `name-won.flac` trim, and extension `SoundKit` seam.
 4. Unified `tools/audio/dsp.ts`, merged Playwright `ScenarioRunner` + offline `mux`, and per-kit `tools/foley/kits/`.
-5. Prune retired bench/recipe-editor tooling and update `tools/boundaries.ts`, `tools/comments.ts`, docs, and skills in lockstep.
+5. Prune retired bench/recipe-editor tooling, update `tools/boundaries.ts` and `tools/comments.ts`, and reshape `.agents/skills/{sound-direction,adversarial-qa}` plus repo docs with `skill-shaper`.
 
-In: the four areas and seams above (`AudioCatalog` with extension kit discovery, `MomentPlan` with server buzz timestamps, instanced `AudioEngine`/`AudioPort` with thin surface adapters, and unified `tools/audio/` verification with `ScenarioRunner`), plus retirement of duplicate tooling.
+In: the four areas and seams above (`AudioCatalog` with extension kit discovery, `MomentPlan` with server buzz timestamps, instanced `AudioEngine`/`AudioPort` with thin surface adapters, and unified `tools/audio/` verification with `ScenarioRunner`), retirement of duplicate tooling, and reshaping `.agents/skills/{sound-direction,adversarial-qa}` plus repo docs to match.
 Out: changing how any approved cue or moment sounds or looks, new game kits, new music beds, phone sound redesign, or changing the `bmesh` verify command row.
 
 Judge: neon, because this reshapes shared state contracts, client audio lifecycle, Vite extension bundling, and the entire audio verification stack.
@@ -90,6 +98,7 @@ Judge: neon, because this reshapes shared state contracts, client audio lifecycl
 - Extension games can ship self-contained sound kits under `extensions/` without modifying core files or leaking private names.
 - Static story tests run directly against the same `planMoment()` function the board executes, and `qa:listen` + studio filming share one Playwright scenario runner.
 - Total audio + audio-QA code footprint drops roughly in half (~10,600 lines to ~4,500 lines) with no redundant renderers, mixers, or bench-take archives.
+- `.agents/skills/sound-direction/` and `.agents/skills/adversarial-qa/` (plus their references and evals) steer agents straight onto `AudioCatalog`, `planMoment()`, `audio:ingest`, `qa:listen`, and offline `mux` instead of retired takes, `rules.json`, or `client/cues.ts` recipes.
 
 ## Verification
 
@@ -104,6 +113,7 @@ Judge: neon, because this reshapes shared state contracts, client audio lifecycl
   - `AudioEngine` phone `-6.02 dB` gain parity, out-of-band `setScore`/`countLink` pour fallback, and `Countdown` `onZero` firing while `cold()`.
   - Extension `SoundKit` merge in `vite.extensions.ts` with `checkPrivateExtensionLeaks` passing.
   - All 45+ planted-fault tests in `story-faults.test.ts` still catching their exact faults through `planMoment()`.
+- Cold `skill-shaper` pass on `.agents/skills/sound-direction/` and `.agents/skills/adversarial-qa/` confirming zero references to retired tools (`bench -- take`, `bench:audition`, `rules.json`, `client/cues.ts`, `board-cues.ts`) and that a fresh agent navigates the new catalog/choreography/verification workflow cleanly.
 
 ## Shown
 
