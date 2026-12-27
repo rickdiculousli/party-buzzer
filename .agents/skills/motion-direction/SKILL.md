@@ -48,10 +48,15 @@ one-line pitch to the rules owner instead of inventing a client-side timer.
 
 Target hardware is the **MacBook Neo** (Apple A18 Pro, 60 Hz TV):
 
-- Skip per-frame geometry rebuilds when expression inputs are unchanged.
+- Skip per-frame geometry rebuilds when expression inputs are unchanged, and
+  keep per-frame vector/matrix allocations out of the render loop.
 - Do not spend detailed facial geometry or leg IK on wide-shot casts whose
   heads sit under ~60 px at 1080p; read wide casts through body silhouette and
   arm targets instead.
+- Simplify rig meshes to screen size (8–12 radial segments on joints, limbs,
+  and small props; shared unit geometries; `castShadow = false` on FX and tiny
+  parts) and verify before/after draw calls, triangles, and JS frame time at
+  maximum player count.
 
 ## 4. Verify in motion, not stills
 

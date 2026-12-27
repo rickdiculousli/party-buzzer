@@ -14,6 +14,29 @@ Load for every Three.js / WebGL 3D game, paired with **one** of
 - **Lights & overdraw**: 1 shadow-casting key light (1024px default, 2048px when
   close-up shadow edges demand it); keep large stacked transparent layers few.
 
+## Geometry, draw calls & frame-impact budget
+
+- **Screen-size-matched mesh simplification**: match sphere, cylinder, and tube
+  segment counts to on-screen pixel size from the gameplay camera. Use 8–12
+  radial segments for small limbs, joints, and background props, reserving
+  16–24 for close-up hero silhouettes. Share one unit `BufferGeometry` across
+  clones instead of rebuilding geometry per object.
+- **Instancing & draw-call batching**: batch repeated props, spectators, ropes,
+  and particles into `InstancedMesh` or merged static geometry. Always compact
+  `InstancedMesh.count` to live items only—never leave zero-scaled dead
+  instances inside the draw call.
+- **Shadow-caster diet**: set `castShadow = true` only on hero silhouettes and
+  large world props. Keep `castShadow = false` on particles, sparks, puffs,
+  ropes, water, decals, and tiny props, since every shadow caster pays its
+  triangle cost twice.
+- **Shader & per-frame hygiene**: bound fragment-shader loops to active item
+  counts and avoid per-frame allocations (`Vector3`, `Matrix4`, geometry, or
+  textures inside the frame loop).
+- **Measure before/after at max cast**: check draw calls, triangles, rendered
+  megapixels, and JS frame time at maximum player count before and after adding
+  meshes, rigs, or shaders, and simplify any mesh whose cost is invisible from
+  TV distance.
+
 Order by leverage: **camera → albedo & colour → tone curve → light & shadows →
 AO & atmosphere → glow & post**.
 
