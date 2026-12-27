@@ -6,7 +6,7 @@
       "gainDb": 0,
       "onsetMs": 1,
       "phon": 64,
-      "truePeakDb": -7.5,
+      "truePeakDb": -7.51,
       "monoLossDb": -0.02,
       "tvLostDb": -0.1
     },
@@ -25,7 +25,7 @@
       "gainDb": 0,
       "onsetMs": 1,
       "phon": 62.5,
-      "truePeakDb": -2.77,
+      "truePeakDb": -2.74,
       "monoLossDb": 0,
       "tvLostDb": -0.1
     },
@@ -34,7 +34,7 @@
       "gainDb": -18.5,
       "onsetMs": 0,
       "phon": 71,
-      "truePeakDb": -18.63,
+      "truePeakDb": -18.64,
       "monoLossDb": -0.63,
       "tvLostDb": 0,
       "tailCutDb": -120
@@ -54,7 +54,7 @@
       "gainDb": 0,
       "onsetMs": 30,
       "phon": 40.5,
-      "truePeakDb": -23.95,
+      "truePeakDb": -23.96,
       "monoLossDb": 0,
       "tvLostDb": -0.1
     },
@@ -63,7 +63,7 @@
       "gainDb": 0,
       "onsetMs": 30,
       "phon": 28.9,
-      "truePeakDb": -27.08,
+      "truePeakDb": -27.09,
       "monoLossDb": 0,
       "tvLostDb": -1
     },
@@ -90,7 +90,7 @@
       "gainDb": 0,
       "onsetMs": 1,
       "phon": 64,
-      "truePeakDb": -3.56,
+      "truePeakDb": -3.57,
       "monoLossDb": 0,
       "tvLostDb": 0
     },
@@ -129,7 +129,7 @@
       "gainDb": -17.18,
       "onsetMs": 0,
       "phon": 74,
-      "truePeakDb": -17.35,
+      "truePeakDb": -17.34,
       "monoLossDb": -0.32,
       "tvLostDb": -0.2,
       "tailCutDb": -120
@@ -139,7 +139,7 @@
       "gainDb": 0,
       "onsetMs": 2,
       "phon": 68.5,
-      "truePeakDb": -12.72,
+      "truePeakDb": -12.73,
       "monoLossDb": -0.17,
       "tvLostDb": 0
     },
@@ -207,7 +207,7 @@
       "gainDb": -37.352,
       "onsetMs": 0,
       "phon": 45.3,
-      "truePeakDb": -38.24,
+      "truePeakDb": -38.25,
       "monoLossDb": -0.88,
       "tvLostDb": -0.1,
       "tailCutDb": -81.7
@@ -227,7 +227,7 @@
       "gainDb": -31.589,
       "onsetMs": 0,
       "phon": 49.1,
-      "truePeakDb": -32.57,
+      "truePeakDb": -32.58,
       "monoLossDb": -0.31,
       "tvLostDb": -2.9,
       "tailCutDb": -85
@@ -247,7 +247,7 @@
       "gainDb": -22.657,
       "onsetMs": 0,
       "phon": 60,
-      "truePeakDb": -23.66,
+      "truePeakDb": -23.67,
       "monoLossDb": -0.18,
       "tvLostDb": -0.1,
       "tailCutDb": -82.1
@@ -257,7 +257,7 @@
       "gainDb": -25.579,
       "onsetMs": 0,
       "phon": 59.5,
-      "truePeakDb": -26.58,
+      "truePeakDb": -26.59,
       "monoLossDb": -0.22,
       "tvLostDb": 0,
       "tailCutDb": -76.3
@@ -277,7 +277,7 @@
       "gainDb": -22.829,
       "onsetMs": 0,
       "phon": 59.5,
-      "truePeakDb": -23.82,
+      "truePeakDb": -23.83,
       "monoLossDb": -0.72,
       "tvLostDb": -0.1,
       "tailCutDb": -77.7
@@ -287,7 +287,7 @@
       "gainDb": -25.496,
       "onsetMs": 0,
       "phon": 59.5,
-      "truePeakDb": -26.5,
+      "truePeakDb": -26.51,
       "monoLossDb": -1.14,
       "tvLostDb": 0,
       "tailCutDb": -77.5
@@ -357,7 +357,7 @@
       "gainDb": -24.853,
       "onsetMs": 0,
       "phon": 59.5,
-      "truePeakDb": -25.86,
+      "truePeakDb": -25.87,
       "monoLossDb": -0.19,
       "tvLostDb": 0,
       "tailCutDb": -80.8
@@ -367,7 +367,7 @@
       "gainDb": -27.165,
       "onsetMs": 0,
       "phon": 59.5,
-      "truePeakDb": -28.17,
+      "truePeakDb": -28.18,
       "monoLossDb": -0.33,
       "tvLostDb": -0.1,
       "tailCutDb": -82.6
@@ -417,7 +417,7 @@
       "gainDb": -19.152,
       "onsetMs": 0,
       "phon": 63,
-      "truePeakDb": -20.15,
+      "truePeakDb": -20.16,
       "monoLossDb": -0.24,
       "tvLostDb": -0.1,
       "tailCutDb": -88
@@ -427,7 +427,7 @@
       "gainDb": -18.866,
       "onsetMs": 0,
       "phon": 68,
-      "truePeakDb": -19.87,
+      "truePeakDb": -19.88,
       "monoLossDb": -0.02,
       "tvLostDb": -0.2,
       "tailCutDb": -69.6
@@ -447,7 +447,7 @@
       "gainDb": -14.561,
       "onsetMs": 0,
       "phon": 68,
-      "truePeakDb": -15.57,
+      "truePeakDb": -15.58,
       "monoLossDb": -0.44,
       "tvLostDb": -0.3,
       "tailCutDb": -120
@@ -485,7 +485,7 @@
       "gainDb": -0.446,
       "onsetMs": 0,
       "phon": 68,
-      "truePeakDb": -10.31,
+      "truePeakDb": -10.35,
       "monoLossDb": -0.01,
       "phoneLostDb": -0.5,
       "tailCutDb": -120
@@ -505,7 +505,7 @@
       "gainDb": 0,
       "onsetMs": 1,
       "phon": 60.5,
-      "truePeakDb": -2.48,
+      "truePeakDb": -2.49,
       "monoLossDb": 0,
       "phoneLostDb": -0.2
     },
@@ -524,7 +524,7 @@
       "gainDb": -11.127,
       "onsetMs": 0,
       "phon": 71,
-      "truePeakDb": -13.38,
+      "truePeakDb": -13.39,
       "monoLossDb": -0.14,
       "tvLostDb": -0.5,
       "tailCutDb": -36.7
@@ -544,7 +544,7 @@
       "gainDb": -7.156,
       "onsetMs": 0,
       "phon": 68,
-      "truePeakDb": -19.81,
+      "truePeakDb": -19.8,
       "monoLossDb": 0,
       "tvLostDb": 0,
       "tailCutDb": -120
@@ -584,7 +584,7 @@
       "gainDb": -8.296,
       "onsetMs": 0,
       "phon": 64,
-      "truePeakDb": -20.06,
+      "truePeakDb": -20.07,
       "monoLossDb": 0,
       "tvLostDb": -0.9,
       "tailCutDb": -120
@@ -614,7 +614,7 @@
       "gainDb": -22.304,
       "onsetMs": 0,
       "phon": 62,
-      "truePeakDb": -23.3,
+      "truePeakDb": -23.31,
       "monoLossDb": -0.09,
       "tvLostDb": -0.1,
       "tailCutDb": -76.1
@@ -644,7 +644,7 @@
       "gainDb": -21.481,
       "onsetMs": 0,
       "phon": 62,
-      "truePeakDb": -22.48,
+      "truePeakDb": -22.49,
       "monoLossDb": -0.09,
       "tvLostDb": -0.1,
       "tailCutDb": -78.4
@@ -684,7 +684,7 @@
       "gainDb": -22.117,
       "onsetMs": 0,
       "phon": 64,
-      "truePeakDb": -23.12,
+      "truePeakDb": -23.13,
       "monoLossDb": -0.03,
       "tvLostDb": -0.1,
       "tailCutDb": -76.7
@@ -694,7 +694,7 @@
       "gainDb": -16.395,
       "onsetMs": 0,
       "phon": 63,
-      "truePeakDb": -17.4,
+      "truePeakDb": -17.41,
       "monoLossDb": -0.2,
       "tvLostDb": -0.3,
       "tailCutDb": -120
@@ -704,7 +704,7 @@
       "gainDb": -20.084,
       "onsetMs": 0,
       "phon": 68,
-      "truePeakDb": -21.08,
+      "truePeakDb": -21.09,
       "monoLossDb": -0.08,
       "tvLostDb": -0.3,
       "tailCutDb": -120
@@ -714,7 +714,7 @@
       "gainDb": -21.734,
       "onsetMs": 0,
       "phon": 64,
-      "truePeakDb": -22.74,
+      "truePeakDb": -22.75,
       "monoLossDb": -0.02,
       "tvLostDb": 0,
       "tailCutDb": -81
@@ -754,7 +754,7 @@
       "gainDb": -19.773,
       "onsetMs": 0,
       "phon": 64,
-      "truePeakDb": -20.76,
+      "truePeakDb": -20.77,
       "monoLossDb": -0.41,
       "tvLostDb": 0,
       "tailCutDb": -84.7
@@ -774,7 +774,7 @@
       "gainDb": -19.547,
       "onsetMs": 0,
       "phon": 64,
-      "truePeakDb": -20.54,
+      "truePeakDb": -20.55,
       "monoLossDb": -1.58,
       "tvLostDb": 0,
       "tailCutDb": -81.8
@@ -784,7 +784,7 @@
       "gainDb": -19.384,
       "onsetMs": 0,
       "phon": 68,
-      "truePeakDb": -20.39,
+      "truePeakDb": -20.4,
       "monoLossDb": -0.16,
       "tvLostDb": -0.2,
       "tailCutDb": -120
@@ -794,7 +794,7 @@
       "gainDb": -20.87,
       "onsetMs": 0,
       "phon": 66,
-      "truePeakDb": -21.87,
+      "truePeakDb": -21.88,
       "monoLossDb": -0.12,
       "tvLostDb": -0.1,
       "tailCutDb": -76.1
@@ -804,7 +804,7 @@
       "gainDb": -19.952,
       "onsetMs": 0,
       "phon": 62,
-      "truePeakDb": -20.94,
+      "truePeakDb": -20.95,
       "monoLossDb": -0.65,
       "tvLostDb": -0.3,
       "tailCutDb": -86.1
@@ -814,7 +814,7 @@
       "gainDb": -16.854,
       "onsetMs": 0,
       "phon": 66,
-      "truePeakDb": -17.86,
+      "truePeakDb": -17.87,
       "monoLossDb": -0.05,
       "tvLostDb": -0.1,
       "tailCutDb": -78.3
@@ -854,7 +854,7 @@
       "gainDb": -19.376,
       "onsetMs": 0,
       "phon": 68,
-      "truePeakDb": -20.38,
+      "truePeakDb": -20.39,
       "monoLossDb": -0.08,
       "tvLostDb": -0.2,
       "tailCutDb": -89.2
@@ -894,7 +894,7 @@
       "gainDb": -14.166,
       "onsetMs": 0,
       "phon": 65.5,
-      "truePeakDb": -15.16,
+      "truePeakDb": -15.17,
       "monoLossDb": -0.6,
       "tvLostDb": 0,
       "tailCutDb": -120
@@ -924,7 +924,7 @@
       "gainDb": -13.729,
       "onsetMs": 0,
       "phon": 65.5,
-      "truePeakDb": -14.71,
+      "truePeakDb": -14.72,
       "monoLossDb": -0.69,
       "tvLostDb": 0,
       "tailCutDb": -120
@@ -934,7 +934,7 @@
       "gainDb": -14.98,
       "onsetMs": 0,
       "phon": 65.5,
-      "truePeakDb": -15.98,
+      "truePeakDb": -15.99,
       "monoLossDb": -0.48,
       "tvLostDb": 0,
       "tailCutDb": -120
@@ -944,7 +944,7 @@
       "gainDb": -20.046,
       "onsetMs": 0,
       "phon": 63,
-      "truePeakDb": -21.03,
+      "truePeakDb": -21.04,
       "monoLossDb": -1.23,
       "tvLostDb": 0,
       "tailCutDb": -57.8
@@ -964,7 +964,7 @@
       "gainDb": -18.904,
       "onsetMs": 0,
       "phon": 68,
-      "truePeakDb": -19.91,
+      "truePeakDb": -19.92,
       "monoLossDb": -0.13,
       "tvLostDb": -0.2,
       "tailCutDb": -120
@@ -974,7 +974,7 @@
       "gainDb": -19.49,
       "onsetMs": 0,
       "phon": 49.4,
-      "truePeakDb": -20.49,
+      "truePeakDb": -20.5,
       "monoLossDb": 0,
       "tvLostDb": 0,
       "tailCutDb": -71.2
@@ -984,7 +984,7 @@
       "gainDb": -20.034,
       "onsetMs": 0,
       "phon": 56,
-      "truePeakDb": -21.03,
+      "truePeakDb": -21.04,
       "monoLossDb": -0.22,
       "tvLostDb": -0.1,
       "tailCutDb": -120
@@ -994,7 +994,7 @@
       "gainDb": -24.986,
       "onsetMs": 0,
       "phon": 57,
-      "truePeakDb": -25.98,
+      "truePeakDb": -25.99,
       "monoLossDb": -3.65,
       "tvLostDb": 0,
       "tailCutDb": -87
@@ -1004,7 +1004,7 @@
       "gainDb": -24.922,
       "onsetMs": 0,
       "phon": 57,
-      "truePeakDb": -25.92,
+      "truePeakDb": -25.93,
       "monoLossDb": -2.94,
       "tvLostDb": 0,
       "tailCutDb": -86.5
@@ -1014,7 +1014,7 @@
       "gainDb": -27.118,
       "onsetMs": 0,
       "phon": 57,
-      "truePeakDb": -28.11,
+      "truePeakDb": -28.12,
       "monoLossDb": -0.25,
       "tvLostDb": 0,
       "tailCutDb": -82.9
@@ -1054,7 +1054,7 @@
       "gainDb": -19.457,
       "onsetMs": 0,
       "phon": 65.5,
-      "truePeakDb": -20.46,
+      "truePeakDb": -20.47,
       "monoLossDb": -0.96,
       "tvLostDb": 0,
       "tailCutDb": -87.3
@@ -1122,7 +1122,7 @@
       "gainDb": 0,
       "onsetMs": 1,
       "phon": 64,
-      "truePeakDb": -2.93,
+      "truePeakDb": -2.94,
       "monoLossDb": 0,
       "tvLostDb": -0.2
     },
@@ -1140,7 +1140,7 @@
       "gainDb": 0,
       "onsetMs": 1,
       "phon": 67.7,
-      "truePeakDb": -13.76,
+      "truePeakDb": -13.75,
       "monoLossDb": -0.01,
       "tvLostDb": 0,
       "phoneLostDb": -0.1
@@ -1150,7 +1150,7 @@
       "gainDb": 0,
       "onsetMs": 1,
       "phon": 68,
-      "truePeakDb": -18.55,
+      "truePeakDb": -18.54,
       "monoLossDb": -0.01,
       "phoneLostDb": -0.1
     },
@@ -1168,7 +1168,7 @@
       "gainDb": 0,
       "onsetMs": 1,
       "phon": 64,
-      "truePeakDb": -3.56,
+      "truePeakDb": -3.57,
       "monoLossDb": 0,
       "tvLostDb": 0
     },
@@ -1196,7 +1196,7 @@
       "gainDb": 0,
       "onsetMs": 2,
       "phon": 67.7,
-      "truePeakDb": -10.93,
+      "truePeakDb": -10.94,
       "monoLossDb": -0.23,
       "tvLostDb": 0
     },
@@ -1205,7 +1205,7 @@
       "gainDb": -19.79,
       "onsetMs": 0,
       "phon": 71,
-      "truePeakDb": -20.25,
+      "truePeakDb": -20.26,
       "monoLossDb": -0.39,
       "tvLostDb": -0.1,
       "tailCutDb": -120
@@ -1225,7 +1225,7 @@
       "gainDb": 0,
       "onsetMs": 1,
       "phon": 57,
-      "truePeakDb": -2.57,
+      "truePeakDb": -2.58,
       "monoLossDb": 0,
       "tvLostDb": -3.3
     },
@@ -1234,7 +1234,7 @@
       "gainDb": 0,
       "onsetMs": 180,
       "phon": 51.2,
-      "truePeakDb": -25.93,
+      "truePeakDb": -25.94,
       "monoLossDb": 0,
       "tvLostDb": -1,
       "phoneLostDb": -10.1
@@ -1244,7 +1244,7 @@
       "gainDb": 0,
       "onsetMs": 1,
       "phon": 64,
-      "truePeakDb": -9.92,
+      "truePeakDb": -9.9,
       "monoLossDb": 0,
       "tvLostDb": 0,
       "phoneLostDb": -0.4
@@ -1254,7 +1254,7 @@
       "gainDb": 0,
       "onsetMs": 40,
       "phon": 63.4,
-      "truePeakDb": -23.76,
+      "truePeakDb": -23.78,
       "monoLossDb": -0.03,
       "tvLostDb": -0.1
     },
@@ -1272,7 +1272,7 @@
       "gainDb": 0,
       "onsetMs": 40,
       "phon": 46.4,
-      "truePeakDb": -23.6,
+      "truePeakDb": -23.61,
       "monoLossDb": 0,
       "tvLostDb": -0.3,
       "phoneLostDb": -11
@@ -1310,7 +1310,7 @@
       "gainDb": -13.797,
       "onsetMs": 0,
       "phon": 71,
-      "truePeakDb": -14.21,
+      "truePeakDb": -14.18,
       "monoLossDb": -0.08,
       "tvLostDb": -1,
       "tailCutDb": -120
@@ -1320,7 +1320,7 @@
       "gainDb": -26.548,
       "onsetMs": 0,
       "phon": 61,
-      "truePeakDb": -28.99,
+      "truePeakDb": -29,
       "monoLossDb": -0.05,
       "tvLostDb": 0,
       "tailCutDb": -46.1
@@ -1360,7 +1360,7 @@
       "gainDb": 0,
       "onsetMs": 1,
       "phon": 64,
-      "truePeakDb": -3.56,
+      "truePeakDb": -3.57,
       "monoLossDb": 0,
       "phoneLostDb": -0.1
     },
@@ -1406,7 +1406,7 @@
       "gainDb": 0,
       "onsetMs": 10,
       "phon": 68,
-      "truePeakDb": -3.4,
+      "truePeakDb": -3.39,
       "monoLossDb": -0.04,
       "tvLostDb": 0
     }

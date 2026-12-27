@@ -309,7 +309,7 @@ function Said({ text }: { text: string }) {
 }
 
 function Held({ class: cls }: { class: string }) {
-  return <p class={cls} style={{ visibility: 'hidden' }} aria-hidden="true">{'\u00a0'}</p>
+  return <p class={cls} style={{ visibility: 'hidden', animation: 'none' }} aria-hidden="true">{'\u00a0'}</p>
 }
 
 const PROMPT_TEXT: Record<Exclude<NonNullable<Wall['prompt']>, 'welcome'>, string> = {
@@ -869,13 +869,14 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   })
 
   const seen = useRef(0)
+  const buzzingPhase = state?.round.phase === 'COLLECTING' || state?.round.phase === 'LOCKED'
   useEffect(() => {
     const was = seen.current
     seen.current = buzzes
-    if (!live || buzzes <= was) return
+    if (!live || paused || !buzzingPhase || buzzes <= was) return
     for (let i = was; i < buzzes; i++)
       audio.playSpaced(i === 0 ? 'leader' : 'stamp')
-  }, [buzzes, live, audio])
+  }, [buzzes, live, paused, buzzingPhase, audio])
 
   const wallEl = useRef<HTMLElement>(null)
   const buzzStage = useBuzzStage(state?.round, clock, !preview, paused)
@@ -886,7 +887,9 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const settledAt = state?.round.settledAt
   const behind = useRef<RevealBehind>({ ms: 0, paused: false })
   behind.current = nextRevealBehind(behind.current, state?.round.questionId, settledAt, clock(), paused, !!preview)
-  const scoresShown = state ? ((holding || !settled) ? scoresBeforeReveal(state) : state.scores) : {}
+  const pendingAward = !preview && paused && !!state?.round.award && !isPenalty(state.round.award)
+    && state.round.settledAt !== undefined && clock() <= state.round.settledAt
+  const scoresShown = state ? ((holding || !settled || pendingAward) ? scoresBeforeReveal(state) : state.scores) : {}
   const finale = useFinale(state, clock, !preview && !paused)
   const scoresStep = useScores(state?.scoresBeat, clock, !preview && !paused)
 
@@ -898,7 +901,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
   const awardKey = state?.round.award && !isPenalty(state.round.award) ? `${state.round.questionId}:${state.round.attemptId}` : ''
   const settledKey = state?.round.truth !== undefined ? `${state.round.questionId}:${state.round.settledAt ?? 0}` : ''
   const prevReveal = useRef<RevealOwnership>({ holding: undefined, settled: true, awardKey: '', settledKey: '' })
-  const nextReveal: RevealOwnership = { holding, settled, awardKey, settledKey }
+  const nextReveal: RevealOwnership = { holding, settled: settled && !pendingAward, awardKey, settledKey }
   revealOwned.current = isRevealOwnedScoreChange(prevReveal.current, nextReveal, scoresUpNow)
   prevReveal.current = nextReveal
 
@@ -912,7 +915,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
     if (!wall?.finale || finale.step !== 1) setPodiumOpen(false)
   }, [!!wall?.finale, finale.step, state?.setlist?.spentAt])
 
-  const goldKey = state && wall?.light === 'gold' ? `${state.round.questionId}:${wall.hero?.name ?? ''}` : ''
+  const goldKey = !pendingAward && state && wall?.light === 'gold' ? `${state.round.questionId}:${wall.hero?.name ?? ''}` : ''
   const goldAtLoad = useRef<string | null>(null)
   if (state && wall && goldAtLoad.current === null) {
     const landed = settled ? wall : wallOf(state, { open, settled: true, retired, revealing: holding, closed, reboundHeld, scoresStep })
@@ -1117,8 +1120,12 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
               ) : (
                 <Held class="board__spoken" />
               )}
-              {w.award ? (
-                <p data-review-id="board:award" class={isPenalty(w.award) ? 'board__award fx-anchor is-neg' : 'board__award fx-anchor'}>
+              {w.award && !pendingAward ? (
+                <p
+                  key={`${round.questionId}:${round.attemptId}:${w.award.points}:${isPenalty(w.award) ? 'neg' : 'pos'}`}
+                  data-review-id="board:award"
+                  class={isPenalty(w.award) ? 'board__award fx-anchor is-neg' : 'board__award fx-anchor'}
+                >
                   {w.hero && w.call
                     ? w.call.stamp
                     : w.award.scoreless
@@ -1129,7 +1136,7 @@ export function Board({ preview }: { preview?: BoardPreview } = {}) {
               ) : (
                 <Held class="board__award" />
               )}
-              {w.award?.answer ? (
+              {w.award?.answer && !pendingAward ? (
                 <p class="board__answer fx-rise" data-review-id="board:answer">{w.award.answer}</p>
               ) : (
                 <Held class="board__answer" />

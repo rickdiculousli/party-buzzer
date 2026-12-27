@@ -7,7 +7,7 @@ import { CORE_SPECS } from '../../client/audio/kits/index.ts'
 import { CORE_MANIFEST } from '../../client/audio/catalog.ts'
 import { LIMITER } from '../../client/audio/engine.ts'
 import type { CueSpec } from '../../client/audio/spec.ts'
-import { encodeWav } from '../qa/bench/audio.ts'
+import { encodeWav } from './dsp.ts'
 import { ingestSpecs } from './ingest.ts'
 
 test('ingestSpecs derives durationMs and solves gainDb within target phon and peak ceiling', () => {

@@ -14,10 +14,22 @@ import {
   type CueSpec,
   type IngestedCue,
 } from '../../client/audio/spec.ts'
-import { DRAWS, RATE, drawn, measure, phonOf, renderStereo, type Stereo } from '../loudness.ts'
-import { loadKept } from '../qa/bench/audio.ts'
-import { stereo, translation } from '../qa/bench/analysis.ts'
-import { db20, mid, round, type Pcm } from '../qa/bench/dsp.ts'
+import {
+  DRAWS,
+  RATE,
+  db20,
+  drawn,
+  loadKept,
+  measure,
+  mid,
+  phonOf,
+  renderStereo,
+  round,
+  stereo,
+  translation,
+  type Pcm,
+  type Stereo,
+} from './dsp.ts'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const PUBLIC = join(ROOT, 'client/public')
