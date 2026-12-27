@@ -140,6 +140,23 @@ test('board and redacted phone views produce identical planMoment milestones and
     hub.dispatch({ a: 'timeUp' })
     assertBoardPhoneParity(hub, board, [ada, bo, cy], 'buzz dead answer')
   }
+
+  {
+    const { hub, board, ada, bo, cy } = makeRoom()
+    hub.dispatch({ a: 'arm' })
+    hub.state.round.phase = 'LOCKED'
+    hub.state.round.order = [{ playerId: ada.playerId!, name: 'Ada', at: Date.now(), deltaMs: 0 }]
+    hub.state.round.total = 1
+    assert.equal(hub.dispatch({ a: 'wrong', neg: 200 }).status, 'applied')
+    assertBoardPhoneParity(hub, board, [ada, bo, cy], 'buzz rebound armed')
+    hub.state.round.phase = 'LOCKED'
+    hub.state.round.order = [{ playerId: bo.playerId!, name: 'Bo', at: Date.now(), deltaMs: 0 }]
+    hub.state.round.total = 1
+    assert.equal(planMoment(hub.viewFor(board)), null, 'rebound lock clears penalty plan on board')
+    for (const p of [ada, bo, cy]) {
+      assert.equal(planMoment(hub.viewFor(p)), null, `rebound lock clears penalty plan on phone ${p.playerId}`)
+    }
+  }
 })
 
 test('spoken verdicts emit type cues, delay award and pours by spokenMs, and subtract award in scoresBeforeReveal', () => {

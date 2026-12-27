@@ -4,7 +4,7 @@ title: One audio catalog, unified reveal choreography, and instanced audio engin
 kind: maintenance
 size: L
 judge: neon
-status: proposed
+status: done
 lens: eng
 proposed_by: comprehensive-audio-sound-pass
 proposed_on: 2026-12-26
@@ -117,9 +117,22 @@ Judge: neon, because this reshapes shared state contracts, client audio lifecycl
 
 ## Shown
 
+- **Single-source catalog & ingest**: 144 core `CueSpec` entries across `client/audio/kits/{show,formats,minigames,index}.ts` ingest cleanly into `client/audio/catalog.generated.json` via `npm run audio:ingest` (0 errors, 1 pre-existing tail warning on `landslide-split`), with 9 dry pre-baked hybrid `.flac` assets, `name-won.flac` trimmed to `2150 ms`, and an extension `SoundKit` virtual-module seam in `vite.extensions.ts` + `audio:ingest -- --ext <dir>` (tested with `checkPrivateExtensionLeaks` passing).
+- **Server buzz timestamps & unified choreography**: `settledAt`, `penaltyAt`, and `answerAt` are stamped pause-safely (`pausedDeadlines`) in `server/state.ts` and `server/hub.ts`; `planMoment()` in `shared/choreography.ts` drives every reveal, verdict, dead answer, scores beat, and finale with verified board/phone milestone parity (including rebound buzz lock), pause-aware `<Spoken>` timing, and `scoresBeforeReveal` subtraction.
+- **Instanced audio runtime**: `createAudioEngine`, `TimelinePlayer`, `BedController`, `AudioProvider`, and `client/css-tune.ts` replace the global `client/sound.ts` / `client/cues.ts` / `client/board-cues.ts` singletons, applying immutable `PHONE_GAIN = 0.5`, fresh `graceMs = 80` vs resume/reload/unlock `graceMs = 0`, multi-layer synth+asset `restOf()` rejoin, and cold-safe `Countdown` completion. A narrow `client/audio/active.ts` bridge remains solely for external extension code that still imports `openChannel`/`playOnce` until migrated to `AudioPort` + `SoundKit`.
+- **Unified tools, studio kits & skills**: `tools/audio/{dsp,ingest,story,stories,runner,scenarios}.ts` and 14 per-kit `tools/foley/kits/*.py` modules replace 50+ retired bench/loudness/recipe-editor files (`client/bench/`, `tools/qa/bench/`, `tools/loudness*.ts`, `tools/sndlib.ts`, `client/anim/{Layers,Track,SoundList}.tsx`, `tools/foley/{kits.py,film.ts,score.ts,scores.ts}`), cutting ~2,800 net lines excluding generated manifest JSON. `.agents/skills/{sound-direction,adversarial-qa}` and repo docs (`AGENTS.md`, `ARCHTECTURE.md`, `README.md`, `tools/README.md`, `extensions/README.md`) were reshaped and cold-tested with a fresh newcomer agent.
+- **Verification**:
+  - `npm run test:changed`, `npm run typecheck`, `npm run boundaries` (0 violations), `npm run comments` (0 issues), `npm run audio:ingest -- --check` (0 errors), `npm test` (1,728 passed, 0 failed, 4 skipped — including all 48 planted-fault tests in `tools/audio/story-faults.test.ts`), `npm run build`
+  - `npm run qa:listen`: 37/37 live board AudioWorklet rounds passing with 0 failures (34 existing + `override-paused`, `choice-cold-unlock`, `spoken-paused`)
+  - `npm run qa:perf`: 16/16 Chromium CDP motion scenes passing
+  - `npm run test:review -- --grep @stage`: 7/7 passed
+  - Independent high-effort Gemini 4 Neon review completed against this spec; all Must-fix and Should-fix findings (`<Spoken>` / `useBuzzStage` `ticks` dependency, rebound-locked `round.total` parity, cold-to-warm `sync()` `graceMs = 0`, `--ext` `sound-kit.ts` fallback + test) were fixed and re-verified.
+
 ## Risks and the alternative considered
 
 - **Risk**: Pre-baking the 10 hybrid cues or unifying `TimelinePlayer` could subtly shift a level or onset on an approved moment. Mitigated by running `npm test` and `npm run qa:listen` after every phase and keeping loudness golden + live AudioWorklet comparisons strict (`±1 phon`, `±120 ms`).
 - **Alternative considered**: Patching each pain point in place (keeping `RECIPES`/`rules.json`, adding another ref guard for `overrideCorrect` while paused, and leaving `stories.ts` / `listen.ts` / `film.ts` separate). Rejected because every new question format or extension game would continue duplicating metadata across six files and re-introducing pause/reload/redaction drift.
 
 ## Needs from the operator
+
+- None to land; optional manual listening check on physical TV speakers and real phones during the next game night. Follow-up cleanup: migrate remaining external extension audio drivers onto `AudioPort` + `SoundKit` so `client/audio/active.ts` (`openChannel`/`playOnce`) can be retired.

@@ -111,8 +111,8 @@ export class TimelinePlayer {
       return
     }
 
-    const resuming = this.state.phase === 'paused' && this.state.id === plan.id && this.state.wasPlaying
-    this.startPlan(plan, nowMs, resuming ? 0 : FRESH_GRACE_MS)
+    const rejoin = this.state.phase === 'paused' && this.state.id === plan.id && (this.state.wasPlaying || !this.state.roomPaused)
+    this.startPlan(plan, nowMs, rejoin ? 0 : FRESH_GRACE_MS)
   }
 
   onUnlock(clockMs = this.nowClock()): void {

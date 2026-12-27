@@ -795,7 +795,7 @@ export function planMoment(state: State, opts: PlanOpts = {}): MomentPlan | null
       }
     }
 
-    if (isPenalty(r.award) && r.penaltyAt !== undefined && r.phase !== 'COLLECTING' && !(r.phase === 'LOCKED' && r.order.length > 0)) {
+    if (isPenalty(r.award) && r.penaltyAt !== undefined && r.phase !== 'COLLECTING' && !(r.phase === 'LOCKED' && r.total > 0)) {
       const { cues: typeCues, spokenMs } = r.spoken ? spokenPlan(r.spoken.transcript, opts.tunables) : { cues: [], spokenMs: 0 }
       const penaltyEndOffset = spokenMs + penaltyDwell
       const cues: PlannedCue[] = [...typeCues, toPlanned({ cue: 'penalty', offsetMs: spokenMs })]

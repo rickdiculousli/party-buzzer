@@ -235,7 +235,7 @@ async function performListen(run: ListenRun, temp: string): Promise<{ tape: Tape
 const isBackgroundCue = (cue: Cue) => {
   if (cue === 'type') return false
   const s = semanticOf(cue)
-  return s === 'countdown' || s === 'ambient' || s === 'foley' || cue.startsWith('name-claim-') || cue.startsWith('link-card-')
+  return s === 'countdown' || s === 'ambient' || s === 'foley'
 }
 const namesClass = (sight: string, cls: string) => sight.slice(1).split('.').every((c) => cls.split('.').includes(c))
 const told = (id: string, status: Status, value: number, target: string, text: string): Result => ({

@@ -187,8 +187,9 @@ async function main(): Promise<void> {
 
   if (extIdx !== -1) {
     const dir = resolve(ROOT, args[extIdx + 1] ?? '')
-    const mod = await import(pathToFileURL(join(dir, 'sound-specs.ts')).href) as { specs?: CueSpec[]; default?: CueSpec[] }
-    specs = mod.specs ?? mod.default ?? []
+    const specsFile = existsSync(join(dir, 'sound-specs.ts')) ? join(dir, 'sound-specs.ts') : join(dir, 'sound-kit.ts')
+    const mod = await import(pathToFileURL(specsFile).href) as { specs?: CueSpec[]; default?: CueSpec[] | { specs?: CueSpec[] } }
+    specs = mod.specs ?? (Array.isArray(mod.default) ? mod.default : mod.default?.specs) ?? []
     publicDir = join(dir, 'public')
     outPath = join(dir, 'catalog.generated.json')
     creditsPath = existsSync(join(publicDir, 'sounds/CREDITS.md')) ? join(publicDir, 'sounds/CREDITS.md') : undefined

@@ -111,6 +111,15 @@ test('cold unlock joins mid-reveal at graceMs 0 when unpaused, and stays silent 
   assert.equal(calls.length, 2)
   assert.equal(calls[0]!.opts.intoMs, 100, 'elapsed wall time since sync advances rejoin offset')
   assert.equal(calls[1]!.opts.offsetMs, 900)
+
+  const late = makePort(true)
+  const latePlayer = new TimelinePlayer(late.port, () => 0)
+  latePlayer.sync(plan, { nowMs: 1020, paused: false, clockMs: 0 })
+  assert.equal(late.calls.length, 0)
+  late.setCold(false)
+  latePlayer.sync(plan, { nowMs: 1050, paused: false, clockMs: 30 })
+  assert.equal(late.calls.length, 2)
+  assert.equal(late.calls[0]!.opts.intoMs, 50, 'cold-to-warm sync before onUnlock rejoins at graceMs 0')
 })
 
 test('overrideCorrect arriving while paused starts fresh with graceMs 80 when resumed', () => {

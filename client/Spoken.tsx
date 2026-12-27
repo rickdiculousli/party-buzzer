@@ -34,7 +34,7 @@ export function Spoken({
   fire.current = onSettled
   const firedFor = useRef('')
 
-  const [, tick] = useState(0)
+  const [ticks, tick] = useState(0)
   const local = useRef({ transcript: '', elapsed: 0, resumedAt: 0, paused: false })
   if (originMs === undefined) {
     const perf = performance.now()
@@ -64,7 +64,7 @@ export function Spoken({
     if (instant || paused || nextAtMs === Infinity) return
     const t = setTimeout(() => tick((n) => n + 1), Math.max(0, nextAtMs - elapsedMs))
     return () => clearTimeout(t)
-  }, [transcript, originMs, paused, instant, nextAtMs, shown, settled])
+  }, [transcript, originMs, paused, instant, nextAtMs, shown, settled, ticks])
 
   useEffect(() => {
     const key = `${transcript}:${originMs ?? ''}`

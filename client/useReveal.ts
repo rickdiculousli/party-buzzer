@@ -26,7 +26,7 @@ export function useBuzzStage(
   const spokenKey = spoken ? `${round?.questionId}:${spoken.name}:${spoken.hit}:${spoken.transcript}` : ''
   const awardKey = award ? `${round?.questionId}:${round?.attemptId}:${award.name}:${award.points}:${isPenalty(award) ? 'p' : 'a'}` : ''
 
-  const [, tick] = useState(0)
+  const [ticks, tick] = useState(0)
   const localOrigin = useRef<{ key: string; at: number; elapsed: number }>({ key: '', at: 0, elapsed: 0 })
   const stageKey = spokenKey || awardKey
   const nowMs = now()
@@ -64,7 +64,7 @@ export function useBuzzStage(
     const wait = Math.max(0, nextAt - elapsed)
     const t = setTimeout(() => tick((n) => n + 1), wait)
     return () => clearTimeout(t)
-  }, [stageKey, originMs, nextAt, paused, active])
+  }, [stageKey, originMs, nextAt, paused, active, ticks])
 
   return { settled, retired }
 }
