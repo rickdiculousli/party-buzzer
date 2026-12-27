@@ -926,8 +926,7 @@ is twice as loud), not as a signal meter reads it. Hero is 74, event 71, signal
 in any one moment the payoff stays closer than that to the steps that lead to
 it. A few clicks are too short to reach their tier under the limiter and carry
 a trim down. Air sits apart at 49, where the card cues were tuned by ear. A recording he
-supplied plays at its own level, and its game's cues are set around it
-(`BY_EAR` in `tools/loudness.ts`). Tests
+supplied plays at its own level, a number in place of a tier, and its game's cues are set around it. Tests
 hold all of this, for each cue and for each named moment.
 
 A question's reveal is one phrase from its countdown to its points. The
@@ -938,6 +937,12 @@ home: a C chord on an electric piano over one bass string (`home` in
 home follows for the winners. When nobody was right, home sits for about a
 second and a quieter falling phrase ends on it again (`sigh`): sad, and still
 a conclusion.
+
+Silence is a beat too. A hold is a second or more of true silence while the
+picture moves toward something, and a sound ends it. Pin it holds on the map
+before the true spot lands, and again while the ring hunts for the next pin. A
+reveal lists its holds with its timings, nothing plays in them, and an answer that
+breaks one stands out without being loud. Any other long quiet is dead air.
 
 | Cue | Plays when | Tier |
 |---|---|---|
@@ -950,7 +955,7 @@ a conclusion.
 | `join` | A player joins the room: one mallet note on C | signal |
 | `open` | The buzzers open: two quick mallet notes, C to G, the second left ringing | signal |
 | `tick-last` | Seconds 3, 2 and 1 of a countdown: the tick, a third higher, falling E to A, with weight | signal |
-| `rumble` | The mountain shakes before a landslide's rocks fall, and before the sweep: low noise swelling over the last three seconds | exempt |
+| `rumble` | The mountain shakes before a landslide's rocks fall, and before the sweep: low noise swelling over the last three seconds | own level |
 | `rockfall` | A landslide's rocks come down: one long rush of noise with separate thuds in it, left and right | event |
 | `stamp` | A mark lands on the timeline, or TRUE or FALSE on a landslide's statement: a dry key click with a small thud under it, falling G to C | foley |
 | `type` | The spoken line types a chunk | foley |
@@ -963,11 +968,11 @@ a conclusion.
 | `duel-lights`, `duel-versus` | A Duel seats its players: two spotlights on one switch, then a low hit as the names meet, held by the cellos | signal, `duel-versus` event |
 | `ink-channel`, `ink-warm`, `ink-key`, `ink-stop`, `ink-brownout`, `ink-win` | Phantom Ink, two old televisions: the pair is picked, a set warms up for a clue, a key per letter, a relay stops it, a wrong letter browns the mains out, and the win is an organ chord that rises with the word | signal, `ink-key` foley, `ink-brownout` and `ink-win` event |
 | `poker-final` | A Poker match is won: the last chips slide home, a bar piano chord lands 900 ms after the bust, and one chip is set on top | event |
-| `pin-drop` | A guess lands in Pin it: one recorded dart, once per pin | by ear |
-| `points-pour-1` to `points-pour-3`, and `-light-` and `-heavy-` | A player's points count up: beans poured into a sack for as long as the number climbs, one pour per player who scored. When players gain different amounts, more than 70% of the biggest gain pours heavy beans and under 35% light ones. However many score at once, the pours together stay as loud as three (`pourCues`) | by ear |
+| `pin-drop` | A guess lands in Pin it: one recorded dart, once per pin | own level |
+| `points-pour-1` to `points-pour-3`, and `-light-` and `-heavy-` | A player's points count up: beans poured into a sack for as long as the number climbs, one pour per player who scored. When players gain different amounts, more than 70% of the biggest gain pours heavy beans and under 35% light ones. However many score at once, the pours together stay as loud as three (`pourCues`) | own level |
 | `scores-open`, `scores-step-1` to `-12`, `scores-rise`, `scores-lift`, `scores-leader`, `scores-tie`, `scores-settle` | The scores beat as one phrase in C (`scoresCues`), for harp, mallets, soft strings and low bells: home as the rows rise; a new chord and a higher note for each player counted, numbered back from the last so the final one always leads on; the dominant as a harp run while the rows climb, or a short lift when none do; home again as the call lands, wide for a new leader, with no third and two answering bells for a new tie, small when the lead stands. A loss is its note an octave down with no beans. Leaving rows are silent under the ring | foley, the leader and tie signal |
-| `pin-truth` | The brass pin lands on the true spot: the same dart over a glockenspiel, harp and piano C | by ear |
-| `pin-catch-1` to `pin-catch-3` | Pin it's ring catches a guess, nearest first: a soft piano and glockenspiel note, falling G, E, C, the third repeating | by ear |
+| `pin-truth` | The brass pin lands on the true spot: the same dart over a glockenspiel, harp and piano C | own level |
+| `pin-catch-1` to `pin-catch-3` | Pin it's ring catches a guess, nearest first: a soft piano and glockenspiel note, falling G, E, C, the third repeating | own level |
 | `tick` | Seconds 10 to 4 of a countdown: a wood tick, 12 dB down at 10 and firmer each second, so the clock grows out of the music | foley |
 | `climb` | Sketch's lead changes: a swish into the award's first bell and a mallet note on the E of its second strike | foley |
 | `phone-up` | Your phone, when you won the buzz and the round locks: the board's call an octave up on a vibraphone, two notes, C to G | event |
@@ -1049,8 +1054,8 @@ the table fits it to the flight. A card in flight is one low, soft whoosh: noise
 under 400 Hz that swells and dies, with no bright layer and no held level,
 because a bright band or a steady floor reads as static. The dealt card, the
 fold and the turned card sit on the air tier, which is set where they were
-tuned by ear, and the puft of a peeked card dropping back is exempt from the
-tiers for the same reason; a test holds the four to that shape. Tug of war's
+tuned by ear, and the puft of a peeked card dropping back has its own level
+for the same reason; a test holds the four to that shape. Tug of war's
 knock is `stamp` a fourth up, C to F. Everything that plays on a phone (Sketch's
 turn, guess and near-guess cues; Poker's tick, clock, refusal, reaction,
 check, chips and cards) is centred and nearly dry; the board's cues follow the

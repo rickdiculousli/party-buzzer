@@ -54,6 +54,7 @@ export const SCENES: Record<string, Scene> = {
   'buzz-late': { pack: 'V: 200\nWhat is the capital of Australia?\nA: Canberra\n', from: 'window', forMs: 11000, buzzSec: 6 },
   'pin-none': { pack: 'V: 200\nK: pin\nWhere is Timbuktu?\nA: 16.7666, -3.0026 | Timbuktu, Mali\n', forMs: 6500, leadMs: 5000 },
   pin: { pack: 'V: 200\nK: pin\nWhere is Timbuktu?\nA: 16.7666, -3.0026 | Timbuktu, Mali\n', forMs: 8000, leadMs: 1200, answers: () => [['Ada', 900, encodePin(17.4, -2.4)], ['Bo', 1300, encodePin(-25, 134)], ['Cy', 1700, encodePin(12.6, -8)], ['Di', 2200, encodePin(15, 2)], ['Ed', 2600, encodePin(40.4, -3.7)], ['Fen', 3100, encodePin(9, 7)]] },
+  'pin-one': { pack: 'V: 200\nK: pin\nWhere is Timbuktu?\nA: 16.7666, -3.0026 | Timbuktu, Mali\n', forMs: 8000, leadMs: 1200, answers: () => [['Ada', 900, encodePin(17.4, -2.4)]] },
   countdown: { pack: 'V: 200\nK: pin\nWhere is Timbuktu?\nA: 16.7666, -3.0026 | Timbuktu, Mali\n', from: 'window', forMs: 26500, answers: () => [['Ada', 5200, encodePin(17.4, -2.4)], ['Bo', 9300, encodePin(-25, 134)], ['Cy', 13700, encodePin(12.6, -8)], ['Di', 17200, encodePin(15, 2)]] },
   reveal: { pack: 'V: 200\nK: reveal\nI: images/penguin.jpg\nWhat is this?\nA: Penguin\n', from: 'window', forMs: 12000 },
   duel: { drive: { tool: 'tools/probe.ts', args: ['join:Bo,Cy,Dee,Eve,Fen,Gus', 'wait:1500', 'duel:vote', 'wait:1500', 'vote:Cy=Bo,Dee=Bo', 'wait:900', 'vote:Gus=Fen', 'wait:900', 'vote:Eve=Fen', 'wait:1200', 'seat', 'wait:3000', 'arm', 'buzz:Fen@700', 'wait:2500', 'correct', 'wait:3500'] }, forMs: 19000 },

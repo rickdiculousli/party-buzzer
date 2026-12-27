@@ -14,8 +14,8 @@ a review, add it here, dated, with the reason he gave.
   flight. Its level is the air tier, which is set where he tuned it; it is not
   made brighter or louder so that a phone plays it. (2026-10-01)
 - **Peeking makes no sound while the card bends.** Letting go makes one low,
-  dull, barely audible puft. It is exempt from the loudness tiers because it
-  was tuned by ear. (2026-10-01)
+  dull, barely audible puft. It keeps its own level, because it was tuned by
+  ear. (2026-10-01)
 - **No "your turn" sound on the phone.** It was annoying. The shot clock's last
   ticks stay. (2026-10-01)
 - **Loudness follows the tiers in `tools/loudness.ts`**, set for the board as a
@@ -119,6 +119,9 @@ a review, add it here, dated, with the reason he gave.
   the most. (2026-12-26)
 - **Pin it stays silent while the map holds and zooms.** The three seconds or so
   before the true spot lands are meant; don't fill or shorten them. (2026-12-26)
+- **Silence is part of the model, never an exception.** "Please don't leave
+  anything custom." A drama silence is a hold the reveal lists with its timings,
+  and no check has a list of approved failures. (2026-12-26)
 
 ## Look and motion
 

@@ -472,8 +472,7 @@ CC0; `freesound`, whose `SOURCES.txt` has each file's licence and credit; and
 - `kits.py` has one function per sound and one block per game.
 - `scores.ts` says which parts of a film to keep and, for a sound still on
   trial, which game cue it replaces (`swap`). Loudness comes from the cue's tier
-  in `client/cues.ts`, or from `BY_EAR` where Rick set it, which `spread` and
-  `run` leave out. `score.ts` prints each sound's loudness and exits 1 when a clip
+  in `client/cues.ts`, or its own level there, which `spread` and `run` leave out. `score.ts` prints each sound's loudness and exits 1 when a clip
   breaks `run` or `spread`. `<score>-new` is the clip with the new sounds and `<score>-now` the same
   clip with the game's own.
 - `sonniss/` in the library is licensed for the finished game only. A sound that
@@ -838,14 +837,17 @@ fault at a time to prove each check fires. Limits are `storyRules` in
 - `home`: the answer sounds the C chord, with C itself heard.
 - `landed`: that chord starts as the answer shows, not beside it.
 - `early`: no step before the answer sounds the C chord.
-- `loudest`: the answer is the loudest thing until the round is over.
+- `loudest`: the answer is the loudest thing until the round is over. Out of a
+  held silence it stands out without being loud, so what follows may be a little louder.
 - `jump`: the answer is not many times louder than the faintest step before it.
-- `points`: the pour can be heard, under the answer.
+- `points`: the pour can be heard, under the answer; only just under, out of a held silence.
 - `paid`: the pour starts after the answer, once the encore has struck its last
-  note, and clear of every other sound.
+  note, and clear of every other sound. In a count, every pour goes with a step.
 - `ending`: the last thing heard is still home.
-- `breath`: the reveal waits for the countdown to finish, without dead air.
-- `quiet`: no gap inside the reveal is dead air.
+- `breath`: the reveal waits for the countdown to finish, without dead air. A buzz
+  answered aloud has none: the verdict follows the player.
+- `quiet`: no gap inside the reveal is dead air, its holds aside.
+- `hold`: a held silence is silent, ends on a sound, and lasts one to three seconds or so.
 - `rushed`: the answer has a moment to itself after the last step.
 - `same-note`: the steps move; no pitch plays three times in a row.
 - `key`: every step and encore belongs to C major.
@@ -857,10 +859,15 @@ fault at a time to prove each check fires. Limits are `storyRules` in
 - `buried`: no sound is lost under the others.
 - `peak`: the sum stays under full scale.
 
-A story lists what Rick heard and kept in `heard`, by check, with the reason and
-how far he heard it (`upTo`). That far, a `fail` reads as a `warn`; past it, it
-fails again. `tuneless` drops the pitch checks from a story told in noise. `lands`
-names the cue that is home when it starts before the answer. A sound of the
+A story has no exceptions. What sets one apart is a kind of telling with rules of its own:
+
+- `holds`: silences kept for drama, from the game's own timings (`holds` in
+  `shared/pin.ts`), so the picture and the check share them.
+- `counts`: the points are the steps, one pour a step, and the call comes after (the scores).
+- `open`: nothing is settled, so `home` and `ending` fail if it rests on C (a tie).
+- `tuneless`: told in noise, with no pitch checks (the landslide).
+
+`lands` names the cue that is home when it starts before the answer. A sound of the
 `foley` tier is not a step.
 
 Limits: it cannot hear cheap, ugly or out of place, and it plays the schedule,

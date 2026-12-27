@@ -97,6 +97,7 @@ export type Round = {
   paid?: Record<PlayerId, number>
   nearest?: number
   guessed?: number
+  reach?: number
   reveal?: Reveal
 }
 

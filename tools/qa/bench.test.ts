@@ -16,7 +16,7 @@ import { atRate, judgeOverlap } from './bench/overlaps.ts'
 import { takeFile } from './bench/serve.ts'
 import { recipeIn } from './bench/takes.ts'
 import { MOMENTS } from './bench/moments.ts'
-import { BED_LEVELS, BY_EAR, phonOf, renderStereo } from '../loudness.ts'
+import { BED_LEVELS, ownLevel, phonOf, renderStereo } from '../loudness.ts'
 import { pourCues } from '../../client/board-cues.ts'
 import { RECIPES } from '../../client/cues.ts'
 import type { Cue } from '../../client/sound.ts'
@@ -685,7 +685,7 @@ const inGame = new Map<string, Stem[]>()
     }
     return rendered.get(key)!
   }
-  for (const [name, m] of Object.entries(MOMENTS)) inGame.set(name, m.actions.filter((a) => !(a.cue! in BY_EAR)).map((a): Stem => {
+  for (const [name, m] of Object.entries(MOMENTS)) inGame.set(name, m.actions.filter((a) => !ownLevel(a.cue!)).map((a): Stem => {
     const pcm = played(a.cue as Cue, a.rateScale ?? 1), gain = a.gain ?? 1
     return { sound: a.cue!, atMs: a.at * 1000, leadMs: 0, gain, pcm: { rate: RATE, left: pcm.left.map((v) => v * gain), right: pcm.right.map((v) => v * gain) } }
   }))

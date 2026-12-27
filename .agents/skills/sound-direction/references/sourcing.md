@@ -27,8 +27,8 @@ cannot ship without its row.
   sound, find a single recording instead.
 - **Preserve the source sound**: undo shaping if it no longer sounds like the
   untouched recording (have Rick compare both if unsure). If levelling a quiet
-  recording up to a tier caused it, list the cue in `BY_EAR`
-  (`tools/loudness.ts`) and fit other sounds around it.
+  recording up to a tier caused it, give the cue its own level
+  (a number in `STANDARD`, `client/cues.ts`) and fit other sounds around it.
 
 ## Cleanup, in order
 

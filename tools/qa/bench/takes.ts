@@ -192,7 +192,7 @@ export async function make(o: TakeOptions): Promise<Take> {
       const entry = entryFor(rules, cue)
       if (!entry.role) notes.push(`${cue} has no role in rules.json`)
       const tier = engine.standard[cue]
-      if (tier && tier !== 'exempt' && entry.tier !== tier) notes.push(`${cue} is ${tier} in the engine's STANDARD and ${entry.tier ?? 'untiered'} in rules.json`)
+      if (typeof tier === 'string' && entry.tier !== tier) notes.push(`${cue} is ${tier} in the engine's STANDARD and ${entry.tier ?? 'untiered'} in rules.json`)
     }
     const variants = Object.entries(program.variants ?? {}).filter(([, v]) => cues.includes(v.cue)).map(([name, v]) => ({ name, ...v }))
     for (const { name, cue, rateScale, about } of [...cues.map((cue) => ({ name: cue, cue, rateScale: 1, about: undefined })), ...variants].filter((s) => wanted(s.name))) {

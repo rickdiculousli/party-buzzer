@@ -9,6 +9,7 @@ Load for any reveal, verdict, result, ending, or music.
 | Build | raise tension | the countdown bed, in A minor, growing evenly to zero | it peaks early, or all its layers enter together |
 | Breath | pause before the next beat | under a second of quiet, or the last sound ringing out | something fills it, or it runs long enough to feel broken |
 | Steps | build toward the answer | the game's own objects, one per beat, on notes that lead toward C (F G A B, or A F G) | a step plays C early, or music hides it |
+| Hold | make the room lean in | a second or more of true silence while the picture moves toward something, listed in the reveal's `holds`; Pin it's map holds and zooms, and its ring hunts for the next pin | a sound plays in it, or it ends on nothing |
 | Twist | break the pattern once | a longer hold before the last step, or two objects moving where one did | every step has one |
 | Home | mark the answer | a C chord (`home` in `tools/foley/band.py`) on the frame that shows the answer | it waits for the winners, or an encore is louder |
 | Encore | celebrate the winners | a short rising phrase over home, ending on high C, as their names light | it starts a new idea or competes with home |
@@ -62,7 +63,8 @@ if it overlaps the next step.
 - **One cue per outcome**: schedule separate cues for some, everyone, and nobody
   right. A cue shared by several outcomes stays neutral.
 - **Avoid dead air**: leave gaps before answers and between steps, not ~1 s
-  silences while the screen holds. Let the last chord ring across or move the
+  silences while the screen waits. A silence with something moving toward its end
+  is a hold: list it in `holds` and leave it empty. Let the last chord ring across or move the
   next event earlier before adding a filler sound.
 
 ## High

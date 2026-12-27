@@ -113,7 +113,9 @@ npm run bench -- look .qa/sound/moment/<name>.wav   # visual plot; ignore the si
 ```
 
 - A question format's endings live in `tools/qa/bench/stories.ts`. Add one for
-  each ending the format has. Only Rick's ear adds a `heard` exemption.
+  each ending the format has. A check has no exceptions: when Rick approves
+  something it fails, extend the model with the kind of telling it is (`holds`,
+  `counts`, `open`) and give that kind its own rule.
 - For a scheduled moment that is not registered yet, add it in
   `tools/qa/bench/moments.ts` by calling the schedule function directly so it
   stays in sync with timing changes.

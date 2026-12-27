@@ -45,7 +45,7 @@ export type Rendered = { pcm: Pcm; limiterDb: number | null }
 
 export type Engine = {
   recipes: Record<string, Layers>
-  standard: Record<string, string>
+  standard: Record<string, string | number>
   spans: Record<string, number>
   beds: Record<string, { bpm: number; bars: number }>
   limiter: Record<string, number>
@@ -118,7 +118,7 @@ export async function open(ref?: string, prepare?: (root: string) => void): Prom
         const recipes = pb.cues.RECIPES as Record<string, Record<string, unknown>[]>
         return {
           recipes,
-          standard: { ...(pb.cues.STANDARD ?? {}) } as Record<string, string>,
+          standard: { ...(pb.cues.STANDARD ?? {}) } as Record<string, string | number>,
           spans: Object.fromEntries(Object.entries(recipes).map(([cue, r]) => [cue, pb.cues.span(r) as number])),
           beds: Object.fromEntries(Object.entries(pb.music.BEDS as Record<string, { bpm: number; bars: number }>).map(([bed, b]) => [bed, { bpm: b.bpm, bars: b.bars }])),
           limiter: { ...(pb.sound.LIMITER ?? {}) } as Record<string, number>,

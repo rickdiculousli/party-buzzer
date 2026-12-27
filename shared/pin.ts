@@ -20,6 +20,8 @@ export const PIN_MS = {
   plant: 300,
   ring: 1400,
   emptyRing: 500,
+  ringOut: 130,
+  leastHold: 1000,
   callLead: 250,
   settle: 700,
 }
@@ -143,6 +145,8 @@ export function pinRingKm(distances: readonly number[]): number {
   return Math.max(PIN_RING_KM, Math.min(...distances))
 }
 
+export const pinReachKm = (distances: readonly number[]): number => Math.max(...distances.filter((km) => km <= pinRingKm(distances)))
+
 const DROP_GAPS = [65, 37, 81, 43, 91]
 
 export function pinDropsAt(count: number): number[] {
@@ -166,10 +170,13 @@ export type PinRevealTimes = {
   truthAt: number
   ringAt: number
   ringMs: number
+  caughtAt: number
+  caughtKm: number
   ringEndAt: number
   ringKm: number
   lightAt: number
   doneAt: number
+  holds: [fromMs: number, toMs: number][]
 }
 
 export function pinRevealTimes(distances: readonly number[]): PinRevealTimes {
@@ -181,15 +188,20 @@ export function pinRevealTimes(distances: readonly number[]): PinRevealTimes {
   const ringAt = truthAt + PIN_MS.plant
   const extra = ringKm > PIN_RING_KM ? Math.min(600, Math.round(((ringKm - PIN_RING_KM) / 4000) * 600)) : 0
   const ringMs = dropsAt.length ? PIN_MS.ring + extra : PIN_MS.emptyRing
-  const ringEndAt = ringAt + ringMs
+  const caught = distances.filter((km) => km <= ringKm).sort((a, b) => a - b), caughtKm = caught.at(-1) ?? ringKm
+  const catchesAt = caught.map((km) => Math.round(ringAt + (km / ringKm) * ringMs)), caughtAt = catchesAt.at(-1) ?? ringAt + ringMs
+  const ringEndAt = Math.min(ringAt + ringMs, caughtAt + PIN_MS.ringOut)
   const lightAt = ringEndAt + PIN_MS.callLead
   const doneAt = lightAt + PIN_MS.settle
-  return { dropsAt, holdAt, zoomAt, truthAt, ringAt, ringMs, ringEndAt, ringKm, lightAt, doneAt }
+  const waits = catchesAt.map((at, i): [number, number] => [i ? catchesAt[i - 1]! : ringAt, at]).filter(([from, to]) => to - from >= PIN_MS.leastHold)
+  const holds: PinRevealTimes['holds'] = dropsAt.length ? [[holdAt, truthAt], ...waits] : []
+  return { dropsAt, holdAt, zoomAt, truthAt, ringAt, ringMs, caughtAt, caughtKm, ringEndAt, ringKm, lightAt, doneAt, holds }
 }
 
 export function pinRingRadiusAt(elapsedMs: number, times: PinRevealTimes): number {
   if (elapsedMs <= times.ringAt) return 0
   if (elapsedMs >= times.ringEndAt) return times.ringKm
+  if (elapsedMs > times.caughtAt) return times.caughtKm + ((elapsedMs - times.caughtAt) / (times.ringEndAt - times.caughtAt)) * (times.ringKm - times.caughtKm)
   return ((elapsedMs - times.ringAt) / times.ringMs) * times.ringKm
 }
 

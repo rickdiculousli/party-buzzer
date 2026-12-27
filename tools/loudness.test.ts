@@ -14,9 +14,8 @@ const LEVELS = Object.fromEntries(Object.entries(RECIPES as Record<string, Recip
 test('every cue is as loud as its tier to a listener, not only on a meter', () => {
   for (const [cue, { phon }] of Object.entries(LEVELS)) {
     const tier = STANDARD[cue]
-    assert.ok(tier, `${cue} has no tier in client/cues.ts`)
-    if (targetOf(cue) === null) continue
-    assert.ok(Math.abs(phon - targetOf(cue)!) <= slackOf(cue), `${cue} is ${phon.toFixed(1)} phon, its ${tier} tier${TRIM[cue] ? ' and trim' : ''} put it at ${targetOf(cue)}: npm run loudness -- --apply`)
+    assert.ok(tier, `${cue} has no level in client/cues.ts`)
+    assert.ok(Math.abs(phon - targetOf(cue)!) <= slackOf(cue), `${cue} is ${phon.toFixed(1)} phon, its ${typeof tier === 'number' ? 'own level' : `${tier} tier`}${TRIM[cue] ? ' and trim' : ''} put it at ${targetOf(cue)}: npm run loudness -- --apply`)
   }
 })
 
@@ -29,8 +28,8 @@ test('the loudest cue is at most twice as loud as one that repeats, and a trim o
 test('the bench judges by the gate\'s standard: its tier levels and each cue\'s tier are the gate\'s', () => {
   const rules = JSON.parse(readFileSync(new URL('./qa/bench/rules.json', import.meta.url), 'utf8')) as { tiers: Record<string, number>; sounds: Record<string, { tier?: string }> }
   assert.deepEqual(rules.tiers, TIERS)
-  for (const [cue, tier] of Object.entries(STANDARD)) assert.equal(rules.sounds[cue]?.tier, tier === 'exempt' ? undefined : tier, `${cue}'s tier in rules.json`)
-  for (const cue of Object.keys(TRIM)) assert.ok(STANDARD[cue] && STANDARD[cue] !== 'exempt', `${cue} has a trim and no tier`)
+  for (const [cue, tier] of Object.entries(STANDARD)) assert.equal(rules.sounds[cue]?.tier, typeof tier === 'number' ? undefined : tier, `${cue}'s tier in rules.json`)
+  for (const cue of Object.keys(TRIM)) assert.ok(typeof STANDARD[cue] === 'string', `${cue} has a trim and no tier`)
 })
 
 test('the bench and the game agree on which surface plays each cue', () => {

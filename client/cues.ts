@@ -150,11 +150,11 @@ export const RECIPES = {
 
 export type Tier = 'hero' | 'event' | 'signal' | 'foley' | 'air'
 
-export const STANDARD: Record<string, Tier | 'exempt'> = {
-  'poker-puft': 'exempt', rumble: 'exempt',
-  'pin-drop': 'exempt', 'pin-truth': 'exempt', 'pin-catch-1': 'exempt', 'pin-catch-2': 'exempt', 'pin-catch-3': 'exempt',
-  'points-pour-1': 'exempt', 'points-pour-2': 'exempt', 'points-pour-3': 'exempt',
-  'points-pour-light-1': 'exempt', 'points-pour-light-2': 'exempt', 'points-pour-light-3': 'exempt', 'points-pour-heavy-1': 'exempt', 'points-pour-heavy-2': 'exempt', 'points-pour-heavy-3': 'exempt',
+export const STANDARD: Record<string, Tier | number> = {
+  'poker-puft': 36.9, rumble: 65.8,
+  'pin-drop': 49.4, 'pin-truth': 56, 'pin-catch-1': 57, 'pin-catch-2': 57, 'pin-catch-3': 57,
+  'points-pour-1': 50.4, 'points-pour-2': 48.4, 'points-pour-3': 48.1,
+  'points-pour-light-1': 48.4, 'points-pour-light-2': 46, 'points-pour-light-3': 45.3, 'points-pour-heavy-1': 52.1, 'points-pour-heavy-2': 49.1, 'points-pour-heavy-3': 48.6,
   'scores-open': 'foley', 'scores-step-1': 'foley', 'scores-step-2': 'foley', 'scores-step-3': 'foley', 'scores-step-4': 'foley', 'scores-step-5': 'foley', 'scores-step-6': 'foley', 'scores-step-7': 'foley', 'scores-step-8': 'foley', 'scores-step-9': 'foley', 'scores-step-10': 'foley', 'scores-step-11': 'foley', 'scores-step-12': 'foley', 'scores-rise': 'foley', 'scores-lift': 'foley', 'scores-leader': 'signal', 'scores-tie': 'signal', 'scores-settle': 'foley',
   'choice-out-1': 'signal', 'choice-out-2': 'signal', 'choice-out-3': 'signal', 'choice-out-4': 'signal', 'choice-out-5': 'signal', 'choice-lit': 'event', 'choice-won': 'signal', 'choice-none': 'signal',
   'closest-guess': 'signal', 'closest-truth': 'event', 'closest-won': 'signal', 'closest-none': 'signal',

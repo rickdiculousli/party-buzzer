@@ -231,10 +231,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 
   for (const [cue, recipe] of Object.entries(RECIPES as Record<string, Recipe>)) {
     if (words.length && !words.some((w) => cue.includes(w))) continue
-    const tier = STANDARD[cue] ?? 'no tier'
-    const target = tier in TIERS ? TIERS[tier as keyof typeof TIERS] : null
+    const set = STANDARD[cue], tier = typeof set === 'number' ? 'own level' : set
+    const target = typeof set === 'number' ? set : TIERS[set as keyof typeof TIERS]
     if (notes) console.log([`${cue}: ${recipe.length} layers over ${Math.ceil(span(recipe))} ms`, ...sheet(recipe)].join('\n'))
-    else report(cue, render(recipe), `${tier}${target === null ? '' : ` ${target}`}`)
+    else report(cue, render(recipe), `${tier} ${target}`)
   }
 
   for (const word of words) {

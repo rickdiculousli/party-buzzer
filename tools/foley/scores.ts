@@ -1,4 +1,4 @@
-import { BY_EAR, targetOf } from '../loudness.ts'
+import { targetOf } from '../loudness.ts'
 
 export type Score = {
   about: string
@@ -16,11 +16,9 @@ export type Score = {
   builds?: boolean
 }
 
-export const byEar = (name: string) => name in BY_EAR
-
 export function kitTarget(name: string): number {
   const target = targetOf(name)
-  if (target === null) throw new Error(`${name} has no tier: list it in STANDARD in client/cues.ts`)
+  if (target === null) throw new Error(`${name} has no level: list it in STANDARD in client/cues.ts`)
   return target
 }
 
@@ -40,6 +38,7 @@ export const SCORES: Record<string, Score> = {
   'buzz-late': { about: 'Nobody buzzes, the clock runs out and the answer comes home.', cuts: [[1500, 10000]], swap: {}, bed: [0, 6000], builds: true },
   'pin-none': { about: 'Nobody pinned: the atlas goes straight to the true spot, home as it lands, then a falling phrase.', cuts: [[-4400, 6000]], swap: {}, bed: [-26000, -1000], builds: true },
   countdown: { about: 'A whole countdown: the music gains a layer every fifth and climbs evenly to time up.', cuts: [[0, 26400]], swap: {}, bed: [309, 25309], builds: true },
+  'pin-one': { about: 'One near guess: the ring catches it, runs out and the points follow.', cuts: [[-700, 7600]], swap: {} },
   pin: { about: 'As the game plays it: a dart for each guess in a splatter, the brass one, and the ring finding the nearest.', cuts: [[-700, 7600]], swap: {} },
   duel: { about: 'Two spotlights and the low hit between them.', cuts: [[9000, 13600]], swap: {} },
   poker: { about: 'The last player busts, the chips slide home and the winner takes the table.', cuts: [[-1500, 5300]], swap: { 'poker-deal': null, 'poker-tap': null } },

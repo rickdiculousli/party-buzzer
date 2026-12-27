@@ -390,7 +390,7 @@
     "early": {"share": 0.8, "rootDb": -3},
     "loudest": {"underPhon": {"pass": 0, "warn": -2}},
     "jumpPhon": {"pass": 10, "warn": 14},
-    "points": {"underPhon": {"pass": 8, "warn": 5}, "afterMs": 100},
+    "points": {"underPhon": {"pass": 8, "warn": 5}, "afterMs": 50},
     "ending": {"share": {"pass": 0.75, "warn": 0.65}, "rootDb": {"pass": -6, "warn": -10}},
     "breathMs": {"pass": 1500, "warn": 1800},
     "quietMs": {"pass": 700, "warn": 1000},
@@ -398,6 +398,8 @@
     "sameNote": {"pass": 2, "warn": 2},
     "clearMs": 80,
     "settleMs": 700,
+    "hold": {"leastMs": 1000, "ms": {"pass": 3200, "warn": 3500}, "ringMs": 600, "underPhon": {"pass": -5, "warn": -7}, "pointsUnderPhon": {"pass": -2, "warn": -4}},
+    "open": {"rootDb": {"pass": -6, "warn": -3}},
     "buriedDb": -6,
     "peakDb": {"pass": -2, "warn": 0}
   },

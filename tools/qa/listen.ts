@@ -49,7 +49,6 @@ type Run = {
   enter?: (room: Room) => Promise<void>
   play: (room: Room) => Promise<void>
   during?: (room: Room) => Promise<void>
-  only?: Check[]
   waitsOut?: true
 }
 
@@ -159,7 +158,7 @@ const orderTold = (s: State) => {
 const planted: Sight = { on: 'there', of: '.pin__canvas.is-planted' }
 const [A, B, C, D] = [0, 1, 2, 3]
 
-const AFTER_PAUSE: Check[] = ['home', 'landed', 'loudest', 'ending', 'peak']
+const INTERRUPTED: Check[] = ['home', 'landed', 'loudest', 'ending', 'peak']
 
 const RUNS: Record<string, Run> = {
   'choice-won': { story: () => STORIES.choice.won!, pack: CHOICE(['Mars', 'Venus', 'Saturn', 'Jupiter'], 'Saturn'), players: 4, sight: lit, play: answering(() => [2, 0, 2, 2]) },
@@ -175,22 +174,23 @@ const RUNS: Record<string, Run> = {
   'name-some': { story: (s) => name('Ten answers went unsaid', 2, 10, paidIn(s)), pack: NAME(WORDS), players: 2, sight: won, play: saying(WORDS.slice(0, 2)) },
   'name-all': { story: (s) => name('Every answer was said', 3, 0, paidIn(s)), pack: NAME(WORDS.slice(0, 3)), players: 3, sight: won, play: saying(WORDS.slice(0, 3)) },
   'pin-won': { story: pinTold, pack: PIN, players: 4, sight: planted, play: answering(() => [encodePin(17.4, -2.4), encodePin(12.6, -8), encodePin(15, 2), encodePin(34, -8)]) },
+  'pin-far': { story: pinTold, pack: PIN, players: 3, sight: planted, play: answering(() => [encodePin(-25, 134), encodePin(40.4, -100), encodePin(-34, -58)]) },
   'pin-nobody': { story: () => STORIES.pin.nobody!, pack: PIN, players: 2, sight: planted, play: async (room) => { await open(room) }, waitsOut: true },
-  'shown-won': { story: () => STORIES.shown.won!, pack: BUZZ, players: 2, sight: { on: 'start', of: '.board__award', plusMs: VERDICT_NOTE_MS }, play: buzzing('correct'), only: AFTER_PAUSE },
+  'shown-won': { story: () => STORIES.shown.won!, pack: BUZZ, players: 2, sight: { on: 'start', of: '.board__award', plusMs: VERDICT_NOTE_MS }, play: buzzing('correct') },
   'shown-late': { story: () => STORIES.shown.late!, pack: BUZZ, players: 2, sight: headline, play: buzzing(null) },
-  'choice-won-paused': { story: () => STORIES.choice.won!, pack: CHOICE(['Mars', 'Venus', 'Saturn', 'Jupiter'], 'Saturn'), players: 4, sight: lit, play: answering(() => [2, 0, 2, 2]), during: hold(500, 2500), only: AFTER_PAUSE },
-  'order-won-paused': { story: orderTold, pack: ORDER, players: 4, sight: row, play: answering(arranged([[A, B, C, D], [A, B, C, D], [A, B, D, C], [B, A, C, D]])), during: hold(1700, 2500), only: AFTER_PAUSE },
-  'link-nobody-paused': { story: () => STORIES.link.nobody!, pack: LINK, players: 6, sight: linked, play: answering(() => Array<string>(6).fill('birds')), during: hold(300, 2500), only: AFTER_PAUSE },
-  'shown-late-paused': { story: () => STORIES.shown.late!, pack: BUZZ, players: 2, sight: headline, play: buzzing(null), during: hold(200, 2500), only: AFTER_PAUSE },
-  'order-won-reloaded': { story: orderTold, pack: ORDER, players: 4, sight: row, play: answering(arranged([[A, B, C, D], [A, B, C, D], [A, B, D, C], [B, A, C, D]])), during: reload(1700), only: AFTER_PAUSE },
-  'closest-won-reloaded': { story: (s) => closest(6, paidIn(s)), pack: CLOSEST, players: 6, sight: stopped, play: answering(() => [1700, 1200, 1500, 2100, 1650, 900]), during: reload(500), only: AFTER_PAUSE },
-  'closest-won-paused': { story: (s) => closest(6, paidIn(s)), pack: CLOSEST, players: 6, sight: stopped, play: answering(() => [1700, 1200, 1500, 2100, 1650, 900]), during: hold(1800, 2500), only: AFTER_PAUSE },
-  'name-some-paused': { story: (s) => name('Ten answers went unsaid', 2, 10, paidIn(s)), pack: NAME(WORDS), players: 2, sight: won, play: saying(WORDS.slice(0, 2)), during: hold(400, 2500), only: AFTER_PAUSE },
+  'choice-won-paused': { story: () => STORIES.choice.won!, pack: CHOICE(['Mars', 'Venus', 'Saturn', 'Jupiter'], 'Saturn'), players: 4, sight: lit, play: answering(() => [2, 0, 2, 2]), during: hold(500, 2500) },
+  'order-won-paused': { story: orderTold, pack: ORDER, players: 4, sight: row, play: answering(arranged([[A, B, C, D], [A, B, C, D], [A, B, D, C], [B, A, C, D]])), during: hold(1700, 2500) },
+  'link-nobody-paused': { story: () => STORIES.link.nobody!, pack: LINK, players: 6, sight: linked, play: answering(() => Array<string>(6).fill('birds')), during: hold(300, 2500) },
+  'shown-late-paused': { story: () => STORIES.shown.late!, pack: BUZZ, players: 2, sight: headline, play: buzzing(null), during: hold(200, 2500) },
+  'order-won-reloaded': { story: orderTold, pack: ORDER, players: 4, sight: row, play: answering(arranged([[A, B, C, D], [A, B, C, D], [A, B, D, C], [B, A, C, D]])), during: reload(1700) },
+  'closest-won-reloaded': { story: (s) => closest(6, paidIn(s)), pack: CLOSEST, players: 6, sight: stopped, play: answering(() => [1700, 1200, 1500, 2100, 1650, 900]), during: reload(500) },
+  'closest-won-paused': { story: (s) => closest(6, paidIn(s)), pack: CLOSEST, players: 6, sight: stopped, play: answering(() => [1700, 1200, 1500, 2100, 1650, 900]), during: hold(1800, 2500) },
+  'name-some-paused': { story: (s) => name('Ten answers went unsaid', 2, 10, paidIn(s)), pack: NAME(WORDS), players: 2, sight: won, play: saying(WORDS.slice(0, 2)), during: hold(400, 2500) },
   'shown-late-reloaded': { story: () => STORIES.shown.late!, pack: BUZZ, players: 2, sight: headline, play: buzzing(null), during: reload(850) },
-  'choice-won-reloaded': { story: () => STORIES.choice.won!, pack: CHOICE(['Mars', 'Venus', 'Saturn', 'Jupiter'], 'Saturn'), players: 4, sight: lit, play: answering(() => [2, 0, 2, 2]), during: reload(100), only: AFTER_PAUSE },
+  'choice-won-reloaded': { story: () => STORIES.choice.won!, pack: CHOICE(['Mars', 'Venus', 'Saturn', 'Jupiter'], 'Saturn'), players: 4, sight: lit, play: answering(() => [2, 0, 2, 2]), during: reload(100) },
   'name-nobody': { story: (s) => name('Nobody said one', 0, 12, paidIn(s)), pack: NAME(WORDS), players: 2, sight: { on: 'start', of: '.name-board__none', plusMs: -NAME_MS.nobodyAfter }, play: async (room) => { await open(room) } },
   'landslide-swept': { story: () => STORIES.landslide['swept-paid']!, pack: `K: landslide\n${statements.map((side, i) => `${side ? 'F' : 'T'}: Statement ${i}\n`).join('')}`, players: 4, play: climbing, waitsOut: true },
-  'reveal-won': { story: () => STORIES.reveal.won!, pack: PICTURE, players: 2, sight: { on: 'start', of: '.board__award', plusMs: VERDICT_NOTE_MS }, play: buzzing('correct'), only: AFTER_PAUSE },
+  'reveal-won': { story: () => STORIES.reveal.won!, pack: PICTURE, players: 2, sight: { on: 'start', of: '.board__award', plusMs: VERDICT_NOTE_MS }, play: buzzing('correct') },
   'reveal-late': { story: () => STORIES.reveal.late!, pack: PICTURE, players: 2, sight: headline, play: buzzing(null) },
   'scores-leader': { story: scored, pack: BUZZ, players: 2, sight: { on: 'there', of: '.fx-burst' }, enter: nextBlock, play: scoring },
   'shown-all-missed': { story: () => STORIES.shown.late!, pack: BUZZ, players: 2, sight: headline, play: buzzing('wrong'), waitsOut: true },
@@ -373,11 +373,11 @@ function judge(run: Run, tape: Tape, { pauses: onTheWall, before, backAt = 0, ov
   const shownAt = before || !saw ? planned : saw.at + (sight!.plusMs ?? 0) - zero
   const cutAt = Math.max(0, Math.round(((zero - leadMs - tape.from) / 1000) * RATE)), end = Math.round(((held(story.doneAt) + tailMs - 200 - tape.from) / 1000) * RATE)
   const recorded: Mix = { left: tape.left.slice(cutAt, end), right: tape.right.slice(cutAt, end), fromMs: tape.from + (cutAt / RATE) * 1000 - zero }
-  const real: Story = { ...story, cues: [...heard.filter((h) => !rejoined.some((r) => r.cue === h.cue && r.asked > h.at)), ...rejoined.map((h) => ({ ...h, at: h.asked - h.intoMs! }))].map((h) => ({ cue: h.cue, offsetMs: h.at - zero, gain: h.gain, rateScale: h.rateScale })), answerAt: Math.round(shownAt), doneAt: held(story.doneAt) - zero }
+  const real: Story = { ...story, cues: [...heard.filter((h) => !rejoined.some((r) => r.cue === h.cue && r.asked > h.at)), ...rejoined.map((h) => ({ ...h, at: h.asked - h.intoMs! }))].map((h) => ({ cue: h.cue, offsetMs: h.at - zero, gain: h.gain, rateScale: h.rateScale })), answerAt: Math.round(shownAt), doneAt: held(story.doneAt) - zero, holds: story.holds?.map(([from, to]) => [held(from) - zero, held(to) - zero]) }
   const answered = before && story.answerAt < backMs + WAKE_MS
   const joinedBy = rejoined.map((h) => Math.round(h.asked - h.intoMs! - zero - story.answerAt)).find((by) => Math.abs(by) <= LATE.warn)
   if (answered && joinedBy === undefined) return [...played, told('rejoined', 'fail', 0, 'heard', 'the board came back after the answer and its sound was not picked up: reload sooner')]
-  const results = answered ? [told('rejoined', off(joinedBy!), joinedBy!, `within ${LATE.pass} ms`, `the answer's sound rejoins ${joinedBy} ms from its place`)] : judgeStory(rules, mixRules, real, readStory(rules, mixRules, real, recorded)).filter((r) => !run.only || run.only.includes(r.id as Check))
+  const results = answered ? [told('rejoined', off(joinedBy!), joinedBy!, `within ${LATE.pass} ms`, `the answer's sound rejoins ${joinedBy} ms from its place`)] : judgeStory(rules, mixRules, real, readStory(rules, mixRules, real, recorded)).filter((r) => !(before || pauses.length) || INTERRUPTED.includes(r.id as Check))
   return [...played, ...(before || !sight ? [] : [told('shown', off(shownAt - planned), Math.round(shownAt - planned), `within ${LATE.pass} ms`, `the answer shows at ${Math.round(shownAt)} ms, planned for ${Math.round(planned)}`)]), ...levels(real, recorded, pauses.map(([from, to]) => [from - zero, to - zero]), Math.max(recorded.fromMs, 0, before ? backMs + LOADED_MS : 0, ...pauses.map(([, to]) => to - zero))), ...results]
 }
 

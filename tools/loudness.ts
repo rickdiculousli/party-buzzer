@@ -21,12 +21,11 @@ export const TRIM_MOST = 7
 export const TRIM: Record<string, number> = Object.fromEntries(
   Object.entries((JSON.parse(readFileSync(new URL('./qa/bench/rules.json', import.meta.url), 'utf8')) as { sounds: Record<string, { trim?: number }> }).sounds).flatMap(([cue, e]) => (e.trim ? [[cue, e.trim]] : [])),
 )
-export const BY_EAR: Record<string, number> = { 'pin-drop': 49.4, 'pin-truth': 56, 'pin-catch-1': 57, 'pin-catch-2': 57, 'pin-catch-3': 57, 'points-pour-1': 50.4, 'points-pour-2': 48.4, 'points-pour-3': 48.1, 'points-pour-light-1': 48.4, 'points-pour-light-2': 46.0, 'points-pour-light-3': 45.3, 'points-pour-heavy-1': 52.1, 'points-pour-heavy-2': 49.1, 'points-pour-heavy-3': 48.6 }
 export function targetOf(cue: string): number | null {
-  if (BY_EAR[cue] !== undefined) return BY_EAR[cue]
-  const tier = STANDARD[cue]
-  return tier && tier !== 'exempt' ? TIERS[tier] + (TRIM[cue] ?? 0) : null
+  const level = STANDARD[cue]
+  return level === undefined ? null : typeof level === 'number' ? level : TIERS[level] + (TRIM[cue] ?? 0)
 }
+export const ownLevel = (cue: string) => typeof STANDARD[cue] === 'number'
 export const slackOf = (cue: string) => (STANDARD[cue] === 'air' ? AIR_SLACK : SLACK)
 export const BED_LEVELS: Record<Bed, [empty: number, full: number]> = { groove: [61, 63.5], tension: [52, 63.5] }
 export const BED_CEILING = TIERS.foley
@@ -401,7 +400,7 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
     const delta = target === null ? 0 : target - phon
     const bad = !tier || Math.abs(delta) > slackOf(cue)
     if (bad) off++
-    console.log(`${bad ? '✗' : ' '} ${cue.padEnd(16)} ${(tier ?? 'no tier').padEnd(7)} ${phon.toFixed(1).padStart(6)} phon  ${target === null ? '' : `${delta >= 0 ? '+' : ''}${delta.toFixed(1)}`.padEnd(6)} peak ${peak.toFixed(1)} dBTP`)
+    console.log(`${bad ? '✗' : ' '} ${cue.padEnd(16)} ${(typeof tier === 'number' ? 'own' : tier ?? 'none').padEnd(7)} ${phon.toFixed(1).padStart(6)} phon  ${target === null ? '' : `${delta >= 0 ? '+' : ''}${delta.toFixed(1)}`.padEnd(6)} peak ${peak.toFixed(1)} dBTP`)
     if (!apply || target === null || !(bad || named.includes(cue))) continue
     const scale = scaleTo(recipe, target, band)
     if (scale === null) { console.log(`  cannot put ${cue} on its tier${band ? ' by its band layers alone' : ''}`); continue }

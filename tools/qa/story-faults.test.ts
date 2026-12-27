@@ -9,7 +9,7 @@ import type { Cue } from '../../client/sound.ts'
 const rules = loadRules().storyRules!, mixRules = loadRules().momentRules!
 const failing = (story: Story) => judgeStory(rules, mixRules, story, readStory(rules, mixRules, story)).filter((r) => r.status === 'fail')
 
-const won = STORIES.choice.won!, nobody = STORIES.choice.nobody!
+const won = STORIES.choice.won!, nobody = STORIES.choice.nobody!, pinned = STORIES.pin.won!, leader = STORIES.scores.leader!
 const tuned = (story: Story, change: (c: ScheduledCue) => ScheduledCue | null): Story => ({ ...story, cues: story.cues.flatMap((c) => change(c) ?? []) })
 const only = (cue: Cue | RegExp, change: (c: ScheduledCue) => ScheduledCue | null) => (c: ScheduledCue) => ((typeof cue === 'string' ? c.cue === cue : cue.test(c.cue)) ? change(c) : c)
 const later = (ms: number) => (c: ScheduledCue): ScheduledCue => ({ ...c, offsetMs: (c.offsetMs ?? 0) + ms })
@@ -46,7 +46,12 @@ const BROKEN: [fault: string, check: Check, story: Story][] = [
   ['a string of sounds lands too close to tell apart', 'smear', also(won, ...[0, 1, 2, 3, 4, 5].map((i): ScheduledCue => ({ cue: i % 2 ? 'choice-out-3' : 'order-place-1', offsetMs: won.doneAt + 3500 + i * 60 })))],
   ['three sounds talk over each other', 'crowd', also(won, { cue: 'order-row', offsetMs: won.answerAt + 1140 }, { cue: 'closest-won', offsetMs: won.answerAt + 1140 })],
   ['the last sound is quiet and in another key', 'ending', tuned(nobody, only('choice-none', (c) => ({ ...c, rateScale: FOURTH, gain: 0.2 })))],
-  ['an approved exception grows past what was approved', 'quiet', { ...STORIES.pin.won!, answerAt: STORIES.pin.won!.answerAt + 1000, doneAt: STORIES.pin.won!.doneAt + 1000, cues: STORIES.pin.won!.cues.map((c) => ((c.offsetMs ?? 0) >= STORIES.pin.won!.answerAt - 10 ? later(1000)(c) : c)) }],
+  ['a held silence runs on past its time', 'hold', { ...pinned, answerAt: pinned.answerAt + 1000, doneAt: pinned.doneAt + 1000, holds: pinned.holds!.map(([from, to]) => [from, to + 1000]), cues: pinned.cues.map((c) => ((c.offsetMs ?? 0) >= pinned.answerAt - 10 ? later(1000)(c) : c)) }],
+  ['a sound plays in a held silence', 'hold', also(pinned, { cue: 'pin-drop', offsetMs: pinned.answerAt - 1200 })],
+  ['a held silence ends on nothing', 'hold', tuned(pinned, only('pin-truth', later(600)))],
+  ['the same silence is not held', 'quiet', { ...pinned, holds: undefined }],
+  ['a player is paid with no step of the count', 'paid', tuned(leader, only('scores-step-2', () => null))],
+  ['a tie rests on home as if it were won', 'home', tuned(STORIES.scores.tie!, only('scores-tie', played('scores-leader')))],
   ['one step is a whisper between two others', 'jump', tuned(won, only('choice-out-2', louder(0.05)))],
   ['two different sounds hold one note', 'same-note', { ...STORIES.choice.crowd!, cues: STORIES.choice.crowd!.cues.map((c, i) => (/^choice-out/.test(c.cue) ? { ...c, cue: i % 2 ? 'choice-out-1' : 'order-place-2' } : c)) }],
   ['the encore is out of key', 'key', tuned(won, only('choice-won', (c) => ({ ...c, rateScale: TRITONE })))],
