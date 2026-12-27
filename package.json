@@ -26,6 +26,7 @@
     "sim-tug": "node tools/sim-tug.ts",
     "probe": "node tools/probe.ts",
     "trace": "node tools/trace.ts",
+    "previs": "node tools/previs/shoot.ts",
     "motion": "BROWSER=open vite --open /anim.html",
     "poker:prints": "node tools/poker-prints.ts",
     "loudness": "node tools/loudness.ts",

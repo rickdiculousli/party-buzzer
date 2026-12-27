@@ -373,6 +373,19 @@ Regenerate local peek textures from PlayingCard, its stylesheet and local font.
 Run `npm run poker:prints` after changing the artwork or card tokens.
 The development-only print page is never a production build entry.
 
+## tools/previs
+
+Draws one rough 3D frame per game idea and lays them out beside their phone controls,
+for pitching games before any of them exist. The `game-previs` skill says when and how.
+
+```sh
+mkdir -p .qa/previs/round-1 && cp tools/previs/example.ts .qa/previs/round-1/ideas.ts
+npm run previs -- .qa/previs/round-1
+```
+
+It writes `frames/<name>.jpg` for each idea and a `page.html` made for `html_render`.
+`kit.ts` holds the toy people, shapes, lights and signs an `ideas.ts` builds its scenes from.
+
 ## tools/qa/kinematics.ts
 
 Motion as numbers, for a critic who cannot watch it.
