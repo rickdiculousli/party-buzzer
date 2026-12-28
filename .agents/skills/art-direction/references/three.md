@@ -18,13 +18,22 @@ Load for every Three.js / WebGL 3D game, paired with **one** of
   16–24 for close-up hero silhouettes. Share one unit `BufferGeometry` across
   clones instead of rebuilding geometry per object.
 - **Instancing & draw-call batching**: batch repeated props, spectators, ropes,
-  and particles into `InstancedMesh` or merged static geometry. Always compact
+  particles, and multi-part casts (ships, vehicles, creatures, or characters)
+  into `InstancedMesh` or merged static geometry. For articulated casts, keep
+  lightweight headless `Object3D` hierarchies for transforms/IK and write their
+  `matrixWorld` into shared per-part `InstancedMesh`es (`setColorAt` for player
+  colours). Own shared geometries per stage rather than module scope so
+  `stage.dispose()` cannot evict a sibling stage's GPU buffers. Always compact
   `InstancedMesh.count` to live items only—never leave zero-scaled dead
   instances inside the draw call.
 - **Shadow-caster diet**: set `castShadow = true` only on hero silhouettes and
   props whose shadows land on the play area. Keep `castShadow = false` on
   particles, sparks, puffs, ropes, water, decals, outer stands/walls, and tiny
-  props, since every shadow caster pays its triangle cost twice.
+  props, since every shadow caster pays its triangle cost twice. On detailed
+  hero props or pickups with 3D micro-relief, split the simple base body
+  (`castShadow = true`) and high-detail relief (`castShadow = false`) into two
+  single-material `InstancedMesh`es sharing transforms so you keep the ground
+  shadow without rendering invisible detail into the shadow map.
 - **Shader & per-frame hygiene**: bound fragment-shader loops to active item
   counts and avoid per-frame allocations (`Vector3`, `Matrix4`, geometry, or
   textures inside the frame loop).

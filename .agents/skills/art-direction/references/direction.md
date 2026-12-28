@@ -40,6 +40,9 @@ colour → crowd state → cohesion across surfaces and states**.
 - **Scene and DOM as one picture**: HUD typography, plates, borders, and canvas
   edges belong to the game's world. Verify exact loaded font family names (no
   silent fallback to Impact or system sans on canvas/SVG textures).
+- **Honest risk vs. locked-in UI**: visually distinguish at-risk progress from
+  banked score live (e.g. pale vs. solid) and animate only what locks in, rather
+  than moving full value into a banked pile and revoking part of it.
 - **Phone-to-board visual kinship**: built-in phone screens stay lightweight
   DOM/SVG, yet should echo the board's world—its materials, shapes, accent
   colour, and finish—rather than looking like generic controls.
