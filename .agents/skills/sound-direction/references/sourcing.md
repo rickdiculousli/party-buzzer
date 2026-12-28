@@ -25,7 +25,8 @@ cannot ship without its row.
   offer the closest. One good take repeated with small changes beats several
   mismatched ones.
 - **Stop layering after two misses**: if two layered attempts miss the target
-  sound, find a single recording instead.
+  sound, find a single recording instead. If single literal recordings miss too,
+  offer a short pitched motif in the moment's key beside the best take.
 - **Preserve the source sound**: undo shaping if it no longer sounds like the
   untouched recording (offer both for A/B comparison if unsure). If levelling a
   quiet recording up to a tier caused it, give the cue its own level

@@ -28,6 +28,13 @@ Load for every Three.js / WebGL 3D game, paired with **one** of
 - **Shader & per-frame hygiene**: bound fragment-shader loops to active item
   counts and avoid per-frame allocations (`Vector3`, `Matrix4`, geometry, or
   textures inside the frame loop).
+- **No mid-game shader compiles**: call `renderer.compile(scene, camera)` once
+  after building the scene (it walks hidden meshes, though not hidden lights or
+  offscreen render-target passes). Pre-allocate `InstancedMesh` colour buffers
+  (`setColorAt`) before compiling, keep one undisposed material alive for any
+  repeating dynamic effect so WebGL program refcount never drops to 0, and pause
+  shadows dynamically with `shadow.intensity = 0` and
+  `renderer.shadowMap.autoUpdate = false` instead of toggling `castShadow`.
 - **Measure before/after at max cast**: check draw calls and triangles summed
   across every pass (main, shadow, reflection), rendered megapixels, and JS
   frame time at maximum player count before and after adding meshes, rigs, or

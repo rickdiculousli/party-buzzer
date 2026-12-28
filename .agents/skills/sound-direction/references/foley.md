@@ -9,6 +9,9 @@ Load for physical events and characters. Check each sound's make-up against the
 - **Name the contact first**: define what touches what, how big it is, and how
   fast it moves, then find a recording of it (`sourcing.md`). Synthesized
   stand-ins for physical materials are the usual source of "cheap".
+- **Match attack shape to the action**: continuous or tactile actions (grips,
+  squeezes, stretches, drags) build from soft onset, friction, or small ticks—a
+  sharp transient attack always reads as a hit.
 - **Match how the picture changes**: count what changes and note how it moves. A
   number that glides needs a pour or a riffle; clacks need things that flip one
   at a time. One player's gain is one sound, heavier for a bigger gain.

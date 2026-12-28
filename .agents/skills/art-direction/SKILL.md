@@ -49,9 +49,10 @@ existing ones):
    any house element (scores, timer, player colours, light cues), state whether
    to keep, remake in the game's materials, or omit it.
 
-If no target look exists yet, propose 2–3 distinct visual directions (with rough
-mockups or trial frames when helpful) and stop for user selection before
-dressing.
+If no target look exists yet, or the request is to overhaul or enrich an
+existing one, propose 2–3 distinct visual directions (with rough mockups or
+trial frames when helpful) and stop for user selection before dressing. If a
+request would clash with the game's finish, say so and show it in the trial.
 
 ## 2. Select reference modules
 
@@ -137,7 +138,8 @@ target look rather than adding generic effects.
 1. Judge each move against the target look and `rulings.md`. Reject anything
    that adds stock effects without serving the place or breaks the hardware bar.
 2. Build the accepted top moves on **one hero frame** first—not across every
-   screen or state at once.
+   screen or state at once—recolouring and relighting existing shapes before
+   adding or reshaping any.
 3. Re-shoot before and after frames and present them for review.
 4. Once the direction is approved, roll it out across the game's states and
    phone surface, then run `adversarial-qa` when the work is called done.
