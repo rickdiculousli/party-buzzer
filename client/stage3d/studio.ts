@@ -83,6 +83,14 @@ export function createStudioStage(canvas: HTMLCanvasElement, opts: StudioOptions
 
   const dispose = () => {
     disposeObject(scene)
+    if (scene.background instanceof THREE.Texture) {
+      scene.background.dispose()
+      scene.background = null
+    }
+    if (scene.environment instanceof THREE.Texture) {
+      scene.environment.dispose()
+      scene.environment = null
+    }
     renderer.dispose()
     renderer.forceContextLoss()
   }
@@ -126,6 +134,11 @@ export function disposeObject(root: THREE.Object3D): void {
       for (const mat of mats) {
         for (const value of Object.values(mat)) {
           if (value instanceof THREE.Texture) value.dispose()
+        }
+        if (mat instanceof THREE.ShaderMaterial) {
+          for (const uniform of Object.values(mat.uniforms)) {
+            if (uniform?.value instanceof THREE.Texture) uniform.value.dispose()
+          }
         }
         mat.dispose()
       }

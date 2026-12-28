@@ -80,6 +80,12 @@ test('phone engine applies immutable -6.02 dB surface gain on play and openChann
   assert.equal((bCh.out as unknown as FakeNode).gain.value, 0.8)
   assert.equal((pCh.out as unknown as FakeNode).gain.value, 0.8 * PHONE_GAIN)
   assert.notEqual(bCh.ac, pCh.ac, 'two instances never share an AudioContext')
+  const bOut = bCh.out as unknown as FakeNode
+  const bPanner = bOut.to[0]
+  assert.ok(bPanner && bPanner.to.length > 0)
+  bCh.close()
+  assert.equal(bOut.to.length, 0)
+  assert.equal(bPanner.to.length, 0)
 
   const simple: Recipe = [{ source: 'sine', freq: 440, attack: 10, sustain: 100, release: 20, level: 1, gain: 0.6 }]
   const bStart = boardCtx.nodes.length

@@ -49,7 +49,7 @@ export type AudioEngine = AudioPort & {
   bufferFor(url: string): AudioBuffer | undefined
   playRecipe(recipe: Recipe, rateScale?: number, offsetMs?: number, gain?: number, intoMs?: number): () => void
   playOnce(recipe: Recipe): () => void
-  openChannel(gain: number, pan?: number): { ac: AudioContext; out: GainNode } | null
+  openChannel(gain: number, pan?: number): { ac: AudioContext; out: GainNode; close: () => void } | null
   startBed(name: Bed, offsetMs?: number, endsInMs?: number): void
   stopBed(slow?: boolean): void
   bedIntensity(x: number, overMs?: number): void
@@ -509,7 +509,7 @@ export function createAudioEngine(catalog: AudioCatalog, opts: EngineOpts): Audi
     return isCold() ? () => {} : playRecipe(recipe)
   }
 
-  function openChannel(gain: number, pan = 0): { ac: AudioContext; out: GainNode } | null {
+  function openChannel(gain: number, pan = 0): { ac: AudioContext; out: GainNode; close: () => void } | null {
     if (isCold()) return null
     const ac = ensureContext()
     wake()
@@ -518,7 +518,11 @@ export function createAudioEngine(catalog: AudioCatalog, opts: EngineOpts): Audi
     out.gain.value = gain * surfaceGain
     panner.pan.value = pan
     out.connect(panner).connect(bus!.sfx)
-    return { ac, out }
+    const close = () => {
+      out.disconnect()
+      panner.disconnect()
+    }
+    return { ac, out, close }
   }
 
   const timeline = new TimelinePlayer({ play, isCold })

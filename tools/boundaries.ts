@@ -502,6 +502,33 @@ export function checkPrivateExtensionLeaks(root: string): Violation[] {
   return violations
 }
 
+export function checkNoModuleMaterialSingletons(file: string, src: string): Violation[] {
+  const violations: Violation[] = []
+  const sf = parse(file, src)
+  const scanExpr = (node: ts.Node) => {
+    if (ts.isFunctionLike(node) || ts.isClassLike(node)) return
+    if (ts.isNewExpression(node)) {
+      const name = node.expression.getText(sf)
+      if (/^(?:THREE\.)?[A-Z]\w*Material$/.test(name)) {
+        violations.push({
+          rule: 'no-module-material-singleton',
+          file,
+          detail: `line ${lineOf(sf, node.getStart(sf))}: module-level "${name}" is disposed on unmount and breaks the next match; create per stage`,
+        })
+      }
+    }
+    ts.forEachChild(node, scanExpr)
+  }
+  for (const st of sf.statements) {
+    if (ts.isVariableStatement(st)) {
+      for (const decl of st.declarationList.declarations) {
+        if (decl.initializer) scanExpr(decl.initializer)
+      }
+    }
+  }
+  return violations
+}
+
 export function checkRepo(root = process.cwd()): Violation[] {
   const violations: Violation[] = []
 
@@ -512,7 +539,16 @@ export function checkRepo(root = process.cwd()): Violation[] {
 
   for (const file of globSync('client/**/*.{ts,tsx}', { cwd: root }).sort()) {
     if (file.endsWith('.test.ts') || file.endsWith('.test.tsx')) continue
-    violations.push(...checkClientBoundaries(file, readFileSync(join(root, file), 'utf8')))
+    const src = readFileSync(join(root, file), 'utf8')
+    violations.push(...checkClientBoundaries(file, src))
+    if (!/^client\/(anim|review)\//.test(file)) {
+      violations.push(...checkNoModuleMaterialSingletons(file, src))
+    }
+  }
+
+  for (const file of globSync('extensions/*/*/client/**/*.{ts,tsx}', { cwd: root }).sort()) {
+    if (file.endsWith('.test.ts') || file.endsWith('.test.tsx') || /\/lab\//.test(file)) continue
+    violations.push(...checkNoModuleMaterialSingletons(file, readFileSync(join(root, file), 'utf8')))
   }
 
   for (const file of globSync('client/*.{css,html}', { cwd: root }).sort()) {

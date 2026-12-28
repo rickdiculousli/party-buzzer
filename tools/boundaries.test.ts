@@ -5,6 +5,7 @@ import {
   checkDesignTokensParity,
   checkDocScripts,
   checkLocalAssetsStatic,
+  checkNoModuleMaterialSingletons,
   checkRepo,
   checkRuleFrameworkImports,
   checkSharedPurity,
@@ -43,6 +44,11 @@ test('checkRuleFrameworkImports, checkDesignTokensParity, and checkDocScripts ca
   assert.equal(checkDesignTokensParity('| `--stage` | `#0b0a08` |', ':root { --stage: #0b0a08; }').length, 0)
   assert.equal(checkDocScripts('AGENTS.md', 'Run `npm run nope`.', { test: 'node --test' }).length, 1)
   assert.equal(checkDocScripts('AGENTS.md', 'Run `npm run test`.', { test: 'node --test' }).length, 0)
+})
+
+test('checkNoModuleMaterialSingletons rejects top-level THREE materials but allows factories', () => {
+  assert.equal(checkNoModuleMaterialSingletons('client/x.ts', 'const M = new THREE.MeshStandardMaterial({ color: 0xffffff })\n').length, 1)
+  assert.equal(checkNoModuleMaterialSingletons('client/x.ts', 'const make = () => new THREE.MeshStandardMaterial({ color: 0xffffff })\n').length, 0)
 })
 
 test('the repository holds every codified architectural, asset, copy, and doc boundary', () => {
