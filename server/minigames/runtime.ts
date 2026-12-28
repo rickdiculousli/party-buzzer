@@ -5,7 +5,7 @@ import type {
 } from '../../shared/protocol.ts'
 import { MINIGAME_OPTIONS } from '../../shared/protocol.ts'
 import { COUNT_IN_MS } from '../../shared/wall.ts'
-import { numberOption, type MinigameDefinition, type TouchAudience } from './definition.ts'
+import { boolOption, numberOption, type MinigameDefinition, type TouchAudience } from './definition.ts'
 import { applyLobby } from './lobby.ts'
 import { EXTENSION_GAMES } from '../../shared/extensions.ts'
 import { MINIGAMES, unplayable } from './registry.ts'
@@ -16,7 +16,7 @@ const FRAME_MS = 50
 const MAX_STEPS_PER_PUMP = 8
 
 type RuntimeAction = Extract<HostAction,
-  { a: 'prepareMinigame' | 'startMinigame' | 'cancelMinigame' | 'closeMinigame' }>
+  { a: 'prepareMinigame' | 'startMinigame' | 'skipMinigameIntro' | 'cancelMinigame' | 'closeMinigame' }>
 
 type Hooks = {
   now?: () => number
@@ -64,8 +64,10 @@ export class MinigameRuntime {
       if (refusal) return { status: 'refused', reason: refusal }
       const options = {
         durationSec: 40,
-        ...Object.fromEntries((MINIGAME_OPTIONS[action.id] ?? []).map((spec) =>
-          [spec.key, numberOption(action.options[spec.key], spec.default, spec.min, spec.max)])),
+        ...Object.fromEntries((MINIGAME_OPTIONS[action.id] ?? []).map((spec) => [
+          spec.key,
+          spec.kind === 'bool' ? boolOption(action.options[spec.key], spec.default) : numberOption(action.options[spec.key], spec.default, spec.min, spec.max),
+        ])),
         seed: numberOption(action.options.seed, Math.floor(this.now()), 0, 2_147_483_647),
       }
       this.resetTransient()
@@ -106,11 +108,23 @@ export class MinigameRuntime {
       this.world = created.world
       if ('crews' in created && created.crews) session.crews = created.crews
       else delete session.crews
+      if (definition.canSkip?.(this.world)) session.canSkip = true
+      else delete session.canSkip
       this.lastPump = startsAt
       this.lastFrame = 0
       this.lastBoardTick = -1
       this.skippedMs = 0
       this.completed = false
+      return { status: 'applied' }
+    }
+
+    if (action.a === 'skipMinigameIntro') {
+      if ((session.phase !== 'countdown' && session.phase !== 'playing') || !this.world) return { status: 'unchanged' }
+      const skipped = definition.skip?.(this.world) === true
+      if (!skipped) return { status: 'unchanged' }
+      if (definition.canSkip?.(this.world)) session.canSkip = true
+      else delete session.canSkip
+      this.published = null
       return { status: 'applied' }
     }
 
@@ -120,7 +134,7 @@ export class MinigameRuntime {
       this.state.minigame = {
         ...session, matchId: randomUUID(), phase: 'ready', participants: [],
         options: { ...session.options, seed: (session.options.seed + 1) % 2_147_483_647 },
-        startsAt: undefined, endsAt: undefined, endedAt: undefined, results: undefined, crews: undefined, status: undefined,
+        startsAt: undefined, endsAt: undefined, endedAt: undefined, results: undefined, crews: undefined, status: undefined, canSkip: undefined,
       }
       return { status: 'applied' }
     }
@@ -210,6 +224,12 @@ export class MinigameRuntime {
       this.skippedMs += this.accumulator - remainder
       this.accumulator = remainder
     }
+    const canSkip = definition.canSkip?.(this.world) === true
+    if (canSkip !== (session.canSkip === true)) {
+      if (canSkip) session.canSkip = true
+      else delete session.canSkip
+      this.hooks.onState('minigame:skip')
+    }
     const over = definition.finished?.(this.world) === true || (!definition.untimed && now >= session.endsAt! + LANDING_GRACE_MS)
     this.broadcast(definition, over)
     if (!this.completed && over) {
@@ -255,6 +275,7 @@ export class MinigameRuntime {
     session.results = results
     delete session.checkpoint
     delete session.status
+    delete session.canSkip
     this.resetTransient(false)
     return true
   }

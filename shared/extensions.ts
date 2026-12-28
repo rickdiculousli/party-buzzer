@@ -6,7 +6,7 @@ export type ExtensionGame = {
   goal: string
   phone: string
   timed: boolean
-  options: Extract<OptionSpec, { kind: 'int' }>[]
+  options: Extract<OptionSpec, { kind: 'int' | 'bool' }>[]
   picksTeams?: true
   stations?: readonly string[]
 }

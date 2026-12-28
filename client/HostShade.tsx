@@ -126,6 +126,7 @@ export function HostShade({ state, send, actionMessage, onLock }: {
   const [customStep, setCustomStep] = useState<number | null>(null)
   const paused = state.pausedAt !== undefined
   const autoPaused = autoPause !== 'idle'
+  const canSkip = state.minigame?.canSkip === true
   const inGame = isMidGame(state)
   const willAutoPause = !!panel && inGame && !paused
 
@@ -133,13 +134,15 @@ export function HostShade({ state, send, actionMessage, onLock }: {
     const active = !!panel
     document.documentElement.classList.toggle('has-host-lip', active)
     document.documentElement.classList.toggle('has-host-lip-live', willAutoPause)
+    document.documentElement.classList.toggle('has-host-lip-skip', active && canSkip)
     document.documentElement.classList.toggle('has-host-shade-open', active && open)
     return () => {
       document.documentElement.classList.remove('has-host-lip')
       document.documentElement.classList.remove('has-host-lip-live')
+      document.documentElement.classList.remove('has-host-lip-skip')
       document.documentElement.classList.remove('has-host-shade-open')
     }
-  }, [!!panel, willAutoPause, open])
+  }, [!!panel, willAutoPause, canSkip, open])
 
   useEffect(() => {
     if (autoPause === 'pending' && paused) setAutoPause('active')
@@ -208,6 +211,16 @@ export function HostShade({ state, send, actionMessage, onLock }: {
     <>
       {!open && (
         <div class={willAutoPause ? 'host-lip is-live' : paused ? 'host-lip is-paused' : 'host-lip'} data-overlap role="group" aria-label="Host quick controls">
+          {canSkip && (
+            <button
+              type="button"
+              class="host-lip__btn host-lip__skip"
+              aria-label="Skip tutorial"
+              onClick={() => send({ t: 'host', action: { a: 'skipMinigameIntro' } })}
+            >
+              <span>Skip</span>
+            </button>
+          )}
           <button
             type="button"
             class={paused ? 'host-lip__btn host-lip__pause is-paused' : 'host-lip__btn host-lip__pause'}

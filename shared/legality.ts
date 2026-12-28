@@ -73,7 +73,7 @@ export function refuses(s: State, a: HostAction): Refusal | null {
   if (s.minigame && ![
     'undo', 'undoTo', 'overrideCorrect', 'pause', 'resume',
     'setScore', 'rename', 'kick', 'assign', 'addTeam',
-    'prepareMinigame', 'startMinigame', 'cancelMinigame', 'closeMinigame',
+    'prepareMinigame', 'startMinigame', 'skipMinigameIntro', 'cancelMinigame', 'closeMinigame',
   ].includes(a.a)) return 'minigame-active'
 
   const idle: Refusal | null = r.phase === 'IDLE' ? null : 'not-idle'
@@ -150,6 +150,7 @@ export function refuses(s: State, a: HostAction): Refusal | null {
       const mg = s.minigame
       return mg?.phase === 'ready' ? START_RULES[mg.id]?.(mg.lobby ?? { teams: {}, volunteers: [], ready: [] }, connected) ?? null : null
     }
+    case 'skipMinigameIntro':
     case 'cancelMinigame':
     case 'closeMinigame':
       return null

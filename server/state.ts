@@ -273,6 +273,7 @@ function mutateHostAction(state: State, action: HostAction): void {
 
     case 'prepareMinigame':
     case 'startMinigame':
+    case 'skipMinigameIntro':
     case 'cancelMinigame':
     case 'closeMinigame':
       return

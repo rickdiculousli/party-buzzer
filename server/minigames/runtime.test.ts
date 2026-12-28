@@ -494,3 +494,39 @@ test('a tug meter rides only the host frame', () => {
     assert.ok(frame && !('meter' in frame) && !('rows' in frame), `${frame?.role} gets no host fields`)
   }
 })
+
+test('a skippable intro exposes canSkip and clears it when the host skips or the intro finishes', () => {
+  const saved = (MINIGAMES as Record<string, MinigameDefinition<unknown>>).bow
+  let skipped = 0
+  ;(MINIGAMES as Record<string, MinigameDefinition<unknown>>).bow = {
+    ...saved,
+    create: (seed, participants, options, lobby, room) => ({
+      world: { inner: saved.create(seed, participants, options, lobby, room).world, intro: true },
+    }),
+    canSkip: (w: unknown) => (w as { intro: boolean }).intro,
+    skip: (w: unknown) => {
+      const box = w as { intro: boolean }
+      if (!box.intro) return false
+      box.intro = false
+      skipped += 1
+      return true
+    },
+    step: (w: unknown) => saved.step((w as { inner: unknown }).inner),
+    tick: (w: unknown) => saved.tick((w as { inner: unknown }).inner),
+    boardFrame: (w: unknown, clock) => saved.boardFrame((w as { inner: unknown }).inner, clock),
+    playerFrame: (w: unknown, id, clock) => saved.playerFrame((w as { inner: unknown }).inner, id, clock),
+    results: (w: unknown) => saved.results((w as { inner: unknown }).inner),
+  }
+  try {
+    const r = rig()
+    r.runtime.host({ a: 'prepareMinigame', id: 'bow', options: { seed: 7 } })
+    r.runtime.host({ a: 'startMinigame' })
+    assert.equal(r.state.minigame?.canSkip, true)
+    assert.deepEqual(r.runtime.host({ a: 'skipMinigameIntro' }), { status: 'applied' })
+    assert.equal(skipped, 1)
+    assert.equal(r.state.minigame?.canSkip, undefined)
+    assert.deepEqual(r.runtime.host({ a: 'skipMinigameIntro' }), { status: 'unchanged' })
+  } finally {
+    ;(MINIGAMES as Record<string, MinigameDefinition<unknown>>).bow = saved
+  }
+})

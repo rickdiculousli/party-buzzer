@@ -117,6 +117,7 @@ const LEGAL: Record<HostAction['a'], [State, HostAction]> = {
     s.players = [{ id: 'a', name: 'Ada', hue: 1, connected: true }]
     return s
   })(), { a: 'startMinigame' }],
+  skipMinigameIntro: [room(), { a: 'skipMinigameIntro' }],
   cancelMinigame: [room(), { a: 'cancelMinigame' }],
   closeMinigame: [room(), { a: 'closeMinigame' }],
   openLobby: [room(), { a: 'openLobby' }],

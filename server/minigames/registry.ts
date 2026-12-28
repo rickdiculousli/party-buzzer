@@ -1,5 +1,5 @@
 import { MINIGAME_OPTIONS, type ExtensionId, type MinigameId } from '../../shared/protocol.ts'
-import type { MinigameDefinition } from './definition.ts'
+import { boolOption, numberOption, type MinigameDefinition } from './definition.ts'
 import type { Refusal } from '../../shared/legality.ts'
 import { bow } from './bow/definition.ts'
 import { bow3d } from './bow3d/definition.ts'
@@ -24,7 +24,7 @@ export const MINIGAMES: Record<MinigameId, MinigameDefinition<any>> = { ...core,
 export function stakesOf(id: MinigameId, options: Record<string, unknown>): string | null {
   const numbers = Object.fromEntries(MINIGAME_OPTIONS[id].map((spec) => {
     const value = options[spec.key]
-    return [spec.key, typeof value === 'number' && Number.isFinite(value) ? Math.min(spec.max, Math.max(spec.min, Math.round(value))) : spec.default]
+    return [spec.key, spec.kind === 'bool' ? boolOption(value, spec.default) : numberOption(value, spec.default, spec.min, spec.max)]
   }))
   return MINIGAMES[id].stakes?.(numbers) ?? null
 }

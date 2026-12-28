@@ -18,6 +18,8 @@ export type MinigameDefinition<W> = {
   sides?(seed: number, participants: PlayerId[], options: Record<string, number>, lobby: MinigameLobby, room: MinigameRoom): MinigameSide[]
   untimed?: true
   countInMs?: number
+  canSkip?(world: W): boolean
+  skip?(world: W): boolean
   finished?(world: W): boolean
   finaleMs?: number
   prepare?(): Refusal | null
@@ -48,4 +50,10 @@ export function numberOption(value: unknown, fallback: number, min: number, max:
   return typeof value === 'number' && Number.isFinite(value)
     ? Math.min(max, Math.max(min, Math.round(value)))
     : fallback
+}
+
+export function boolOption(value: unknown, fallback: boolean): number {
+  if (typeof value === 'boolean') return value ? 1 : 0
+  if (typeof value === 'number' && Number.isFinite(value)) return value ? 1 : 0
+  return fallback ? 1 : 0
 }

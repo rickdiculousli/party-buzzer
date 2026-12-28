@@ -8,7 +8,7 @@ export type GoId =
   | 'openLobby' | 'closeLobby' | 'continue' | 'read' | 'arm' | 'timeUp'
   | 'correct' | 'wrong' | 'wrongFree' | 'skip' | 'next' | 'redo' | 'rebound'
   | 'closePicking' | 'closeGuessing' | 'closeOrdering' | 'closePinning' | 'dropRocks' | 'closeNaming' | 'closeLink' | 'seat' | 'cancelDuel' | 'revive'
-  | 'openMatch' | 'start' | 'closeMatch' | 'cancelMatch' | 'scores' | 'again'
+  | 'openMatch' | 'start' | 'skipIntro' | 'closeMatch' | 'cancelMatch' | 'scores' | 'again'
   | 'newNight' | 'keepPlaying' | 'replayFinale'
   | 'openDuel' | 'drawTwo' | 'seatPick' | 'skipBlock'
 
@@ -100,6 +100,9 @@ function stepsOf(state: State, local: { open?: boolean; now?: number }): Moves {
     }
     if (mg.phase === 'results') {
       return moves(s('scores', 'Show scores', { a: 'closeMinigame' }), [s('again', 'Play again', { a: 'cancelMinigame' })])
+    }
+    if (mg.canSkip) {
+      return moves(s('skipIntro', 'Skip tutorial', { a: 'skipMinigameIntro' }), [s('cancelMatch', 'Cancel match', { a: 'cancelMinigame' })])
     }
     return waiting(mg.phase === 'countdown' ? 'Starting' : 'Match live', 'Match in progress', [s('cancelMatch', 'Cancel match', { a: 'cancelMinigame' })])
   }

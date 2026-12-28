@@ -5492,6 +5492,9 @@ html.has-host-lip .player__bar {
 html.has-host-lip-live .player__bar {
   padding-right: 13rem;
 }
+html.has-host-lip-skip .player__bar {
+  padding-right: 16.25rem;
+}
 
 .host-lip {
   position: fixed;
@@ -5540,11 +5543,23 @@ html.has-host-lip-live .player__bar {
 .host-lip__btn:active {
   transform: scale(0.95);
 }
+.host-lip__skip {
+  background: color-mix(in oklab, var(--tungsten) 24%, var(--panel));
+  color: var(--tungsten);
+  font-weight: 700;
+  padding-inline: var(--s2);
+}
 .host-lip__pause {
   min-width: 2.25rem;
   color: var(--dim);
 }
-.host-lip.is-live .host-lip__pause {
+.host-lip.is-live .host-lip__skip {
+  background: color-mix(in oklab, var(--tungsten) 24%, var(--panel));
+  color: var(--tungsten);
+  font-weight: 700;
+  padding-inline: var(--s2);
+}
+.host-lip__pause {
   color: var(--tungsten);
 }
 .host-lip__pause.is-paused {

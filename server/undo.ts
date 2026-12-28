@@ -114,6 +114,7 @@ export function undoLabel(step: UndoStep, before: GameSnapshot, after: State): s
     }
     case 'prepareMinigame': return `Opened ${minigame(step.id)}`
     case 'startMinigame': return `Started ${minigame(before.minigame?.id)}`
+    case 'skipMinigameIntro': return `Skipped ${minigame(before.minigame?.id)} tutorial`
     case 'cancelMinigame': return `Cancelled ${minigame(before.minigame?.id)}`
     case 'closeMinigame': return endedBlock(before, after) ?? `Closed ${minigame(before.minigame?.id)}`
     case 'results': return `${minigame(step.id)} results`

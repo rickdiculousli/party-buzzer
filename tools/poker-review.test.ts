@@ -6,7 +6,7 @@ import { pokerMoment } from '../client/poker.ts'
 import { makeReviewScenarios } from './review/fixtures.ts'
 
 type Table = Extract<MinigameFrame, { id: 'poker' }>
-const STACK = MINIGAME_OPTIONS.poker.find((option) => option.key === 'stack')!.default
+const STACK = Number(MINIGAME_OPTIONS.poker.find((option) => option.key === 'stack')!.default)
 const scenarios = makeReviewScenarios().filter((scenario) => scenario.boardFrame?.id === 'poker')
 const states = scenarios.map((scenario) => ({ id: scenario.id, frames: [scenario.boardFrame as Table, ...scenario.phones.map((phone) => phone.frame as Table)] }))
 

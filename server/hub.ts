@@ -321,7 +321,7 @@ export class Hub {
       result = { status: this.undo() ? 'applied' : 'unchanged' }
     } else if (
       action.a === 'prepareMinigame' || action.a === 'startMinigame' ||
-      action.a === 'cancelMinigame' || action.a === 'closeMinigame'
+      action.a === 'skipMinigameIntro' || action.a === 'cancelMinigame' || action.a === 'closeMinigame'
     ) {
       before = gameSnapshot(this.state)
       const reason = refuses(this.state, action)
@@ -348,7 +348,7 @@ export class Hub {
         }
         if (action.a === 'closeMinigame') delete this.state.autoMatch
         if (this.opening) this.state.autoMatch = this.state.minigame?.matchId
-        else this.remember(action, before)
+        else if (action.a !== 'skipMinigameIntro') this.remember(action, before)
       }
     } else {
       before = gameSnapshot(this.state)
@@ -376,7 +376,7 @@ export class Hub {
         this.reader?.advanceFromOverride?.()
       }
       this.changed(`host:${action.a}`)
-      if (action.a === 'startMinigame') this.broadcastMinigame()
+      if (action.a === 'startMinigame' || action.a === 'skipMinigameIntro') this.broadcastMinigame()
       const shown = this.state.autoplay.on && raisedIntro ? arrivalPresentation(this.state) : null
       if (shown?.kind === 'introduction' && this.state.pausedAt === undefined) this.announceAfterScores(introductionLine(shown), this.state.arrival?.id)
       if (dismissedIntro) this.nightBegin()

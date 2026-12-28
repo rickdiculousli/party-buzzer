@@ -102,6 +102,7 @@ const ROWS: [string, (s: State) => void, Want][] = [
   ['Phantom Ink ready, a player on no side', match('ready', 'ink'), { primary: 'start', wait: false, also: ['closeMatch'], refusal: 'unpicked' }],
   ['countdown', match('countdown'), { wait: true, also: ['cancelMatch'] }],
   ['playing', match('playing'), { wait: true, also: ['cancelMatch'] }],
+  ['playing with skippable tutorial', (s) => { match('playing')(s); s.minigame!.canSkip = true }, { primary: 'skipIntro', wait: false, also: ['cancelMatch'] }],
   ['results', match('results'), { primary: 'scores', wait: false, also: ['again'] }],
   ['night complete', (s) => { s.setlist = { blocks: [block('trivia')], at: 1, done: 0, spentAt: 0 } }, { wait: false, also: ['keepPlaying', 'replayFinale', 'newNight'] }],
 ]

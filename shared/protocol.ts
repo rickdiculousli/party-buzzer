@@ -199,7 +199,7 @@ export const ofExtensions = <T>(pick: (game: ExtensionGame) => T) =>
 
 export type MinigameId = 'bow' | 'bow3d' | 'tank' | 'ink' | 'sketch' | 'poker' | 'tug' | ExtensionId
 
-export const MINIGAME_OPTIONS: Record<MinigameId, Extract<OptionSpec, { kind: 'int' }>[]> = {
+export const MINIGAME_OPTIONS: Record<MinigameId, Extract<OptionSpec, { kind: 'int' | 'bool' }>[]> = {
   bow: [
     { kind: 'int', key: 'durationSec', label: 'Time limit', hint: 'Seconds', default: 40, min: 5, max: 180 },
     { kind: 'int', key: 'reloadMs', label: 'Reload', hint: 'Milliseconds between shots', default: 450, min: 0, max: 5_000 },
@@ -352,6 +352,7 @@ export type MinigameState = {
   lobby?: MinigameLobby
   checkpoint?: MinigameCheckpoint
   status?: HostStatusLine[]
+  canSkip?: boolean
 }
 
 export type HostStatusLine = { text: string; until?: number; role?: 'headline' | 'clock'; players?: PlayerId[] }
@@ -765,6 +766,7 @@ export type HostAction =
   | { a: 'clearSetlist' }
   | { a: 'prepareMinigame'; id: MinigameId; options: Record<string, unknown> }
   | { a: 'startMinigame' }
+  | { a: 'skipMinigameIntro' }
   | { a: 'cancelMinigame' }
   | { a: 'closeMinigame' }
   | { a: 'openLobby' }
