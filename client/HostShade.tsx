@@ -126,7 +126,7 @@ export function HostShade({ state, send, actionMessage, onLock }: {
   const [customStep, setCustomStep] = useState<number | null>(null)
   const paused = state.pausedAt !== undefined
   const autoPaused = autoPause !== 'idle'
-  const canSkip = state.minigame?.canSkip === true
+  const canSkip = state.minigame?.canSkip === true && (state.minigame.phase === 'countdown' || state.minigame.phase === 'playing')
   const inGame = isMidGame(state)
   const willAutoPause = !!panel && inGame && !paused
 

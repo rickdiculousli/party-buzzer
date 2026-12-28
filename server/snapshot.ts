@@ -66,6 +66,7 @@ export function restoreGame(state: State, snapshot: GameSnapshot): void {
       results: undefined,
       crews: undefined,
       status: undefined,
+      canSkip: undefined,
     }
   }
   if (state.minigame?.matchId !== state.autoMatch) delete state.autoMatch
@@ -92,9 +93,9 @@ export function persistedSnapshot(state: State) {
       autoplay: state.autoplay,
       sound: state.sound,
       minigame: state.minigame && (state.minigame.phase === 'ready' || state.minigame.phase === 'results')
-        ? state.minigame
+        ? { ...state.minigame, canSkip: undefined }
         : state.minigame
-          ? { ...state.minigame, matchId: randomUUID(), phase: 'ready' as const, participants: [], startsAt: undefined, endsAt: undefined, endedAt: undefined, results: undefined, crews: undefined, status: undefined }
+          ? { ...state.minigame, matchId: randomUUID(), phase: 'ready' as const, participants: [], startsAt: undefined, endsAt: undefined, endedAt: undefined, results: undefined, crews: undefined, status: undefined, canSkip: undefined }
           : undefined,
     },
   }
