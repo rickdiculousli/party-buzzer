@@ -1,6 +1,6 @@
 ---
 name: art-direction
-description: "Directs the visual look of a party-buzzer game (2D or 3D): sets a target look and ranks the highest-leverage framing, light, material and colour moves. Use after greyboxing or when asking how a game should look or why it looks flat. Not for sound; use sound-direction. Not for rigging, kinematics, or multi-frame motion; use motion-direction. Not for finished-work QA, bugs or timing; use adversarial-qa."
+description: "Directs the 2D/3D look of a party-buzzer game: sets a target look and ranks light, material, and framing moves. Use after greyboxing or when visuals look flat. Not for sound (sound-direction), motion (motion-direction), or QA (adversarial-qa)."
 ---
 
 # Art Direction

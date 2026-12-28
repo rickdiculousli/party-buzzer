@@ -19,6 +19,10 @@ Load for physical events and characters. Check each sound's make-up against the
   sound (`moments.md`).
 - **Selective motion coverage**: leave later bounces, dust, settling, and small
   slides silent, or let the tail of the main impact cover them.
+- **Vary only what the real surface varies**: on continuous motion loops, do
+  not sweep pitch with speed unless the physical object changes pitch; gliding
+  or scraping surfaces vary level and grain texture at steady pitch, blooming
+  out of strikes and fading cleanly as motion slows.
 
 ## High
 

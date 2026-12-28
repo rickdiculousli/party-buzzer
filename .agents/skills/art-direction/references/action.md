@@ -29,7 +29,8 @@ timing precision, and hitboxes to `adversarial-qa`.
   a character's head.
 - **Diegetic world cues**: express charge, aiming rungs, active lanes, and hit
   confirmations through in-world lights, markings, and material shifts before
-  adding floating HUD boxes.
+  adding floating HUD boxes. Verify legibility from every actor heading at TV
+  distance and isolate colour-coded cues against every `--id-*` player colour.
 - **Ambient aliveness**: quiet beats still feel inhabited (slow drifting dust,
   subtle fixture pulse, gentle sway) without pulling focus from active targets.
 

@@ -24,11 +24,15 @@ visible in the scene.
   `Reflector` only on a flat hero water, ice, or polished studio floor where
   sharp reflections carry the scene's identity. It counts as the game's **one**
   budgeted extra render pass on MacBook Neo; otherwise stick to Fresnel +
-  envMap.
+  envMap. Blurred or frosted reflections can render well below half-res and
+  skip tiny accessories via layers.
 
 ## Medium
 
 - **Puddle contrast on wet ground**: mix smooth low-roughness puddles with
   darker damp borders and matte dry ground rather than glazing the whole floor.
+- **Traffic-driven surface wear**: scuff glossy floors or ice with soft broad
+  frosting and sparse faint marks concentrated in high-traffic zones, keeping
+  edges cleaner and painted markings legible underneath.
 - **Surface wakes and splash rings**: expanding ripple rings where objects enter
   or cross the surface anchor action in the water.

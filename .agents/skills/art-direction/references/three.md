@@ -3,16 +3,12 @@
 Load for every Three.js / WebGL 3D game, paired with **one** of
 `finish-stylized.md` or `finish-semireal.md`.
 
-## MacBook Neo (A18 Pro) budget
+## Three.js budget (MacBook Neo A18 Pro)
 
-- **Pixel cap**: cap total drawing-buffer area around 1080p–1440p (~2–3.7M px).
-  A DPR cap alone (`<= 2`) fails on 4K TVs (`3840x2160` at DPR 1 is 8.3M px).
-- **Passes**: default to **one forward pass** with native canvas MSAA. Budget
-  at most **one** extra half-res pass per game (selective bloom, planar
-  reflection, or hero transmission) only when it defines the look—never stack
-  them.
 - **Lights & overdraw**: 1 shadow-casting key light (1024px default, 2048px when
-  close-up shadow edges demand it); keep large stacked transparent layers few.
+  close-up shadow edges demand it); default to one forward pass with native
+  MSAA and keep large stacked transparent layers few (see `SKILL.md` for pixel
+  and extra-pass caps).
 
 ## Geometry, draw calls & frame-impact budget
 
@@ -26,16 +22,16 @@ Load for every Three.js / WebGL 3D game, paired with **one** of
   `InstancedMesh.count` to live items only—never leave zero-scaled dead
   instances inside the draw call.
 - **Shadow-caster diet**: set `castShadow = true` only on hero silhouettes and
-  large world props. Keep `castShadow = false` on particles, sparks, puffs,
-  ropes, water, decals, and tiny props, since every shadow caster pays its
-  triangle cost twice.
+  props whose shadows land on the play area. Keep `castShadow = false` on
+  particles, sparks, puffs, ropes, water, decals, outer stands/walls, and tiny
+  props, since every shadow caster pays its triangle cost twice.
 - **Shader & per-frame hygiene**: bound fragment-shader loops to active item
   counts and avoid per-frame allocations (`Vector3`, `Matrix4`, geometry, or
   textures inside the frame loop).
-- **Measure before/after at max cast**: check draw calls, triangles, rendered
-  megapixels, and JS frame time at maximum player count before and after adding
-  meshes, rigs, or shaders, and simplify any mesh whose cost is invisible from
-  TV distance.
+- **Measure before/after at max cast**: check draw calls and triangles summed
+  across every pass (main, shadow, reflection), rendered megapixels, and JS
+  frame time at maximum player count before and after adding meshes, rigs, or
+  shaders, and simplify any mesh whose cost is invisible from TV distance.
 
 Order by leverage: **camera → albedo & colour → tone curve → light & shadows →
 AO & atmosphere → glow & post**.

@@ -20,6 +20,7 @@ Each folder in `extensions/` is a separate git-ignored repo ([extensions/README.
 
 ## Workflow gates
 
+- Write no new code comments (decisions go in `docs/adr/`); `npm run comments -- strip <files>` removes them.
 - Reuse design tokens (`client/tokens.css`), existing components, and `fx-*` interest-kit classes (`client/fx.tsx`) before writing new `@keyframes`.
 - Tune motion in `npm run motion`; declare audio cues in `client/audio/kits/` and run `npm run audio:ingest`; finish UI work with `npm run qa:perf` (skip while iterating).
 - Before landing a change to a question's reveal, the scores or any of their sounds, run `npm run build && npm run qa:listen` and get 0 failed (skip while iterating).

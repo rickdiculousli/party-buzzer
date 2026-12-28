@@ -39,7 +39,9 @@ texture and detail**.
 ## High
 
 - **Cohesive room and material**: the moment's sounds share one physical space
-  and material palette. Mixing a dry cartoon boing beside a reverberant rockfall
+  and material palette. Size room reflections and crowd to the scale of what is
+  pictured (a miniature or tabletop world needs a small room and short decay,
+  not stadium reverb). Mixing a dry cartoon boing beside a reverberant rockfall
   breaks cohesion.
 - **Frequency separation**: put overlapping cues in different bands (lows for
   mass, mids for voices, highs for detail), or stagger cues that share a band.

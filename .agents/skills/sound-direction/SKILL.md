@@ -194,7 +194,8 @@ Where its moves and your plan disagree, take the version with fewer sounds.
    any issues it flags, and share the `*-now.mp4` / `*-new.mp4` clip as soon
    as it renders, ahead of any critic, so cues can be judged against visuals.
    Offer at most three versions that differ in sound concept rather than volume
-   alone.
+   alone. When sharing an isolated texture clip boosted above in-game mix level,
+   state the boost and pair it with an in-match mix.
 4. Wire it into the game only after selection:
    - Place the peak-normalized `.flac` files under `client/public/sounds/<kit>/`
      and add or update their `CREDITS.md` rows (even when replacing an existing
