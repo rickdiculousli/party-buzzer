@@ -8,9 +8,11 @@ hulls/platforms.
 - **Distinct attacker and victim roles**: keep hitter and target reactions
   asymmetric (the hitter compresses and dips; the victim takes delayed whiplash
   and high-threshold flail).
-- **Continuous escalation**: scale lean angle, cycle count, anticipation,
-  particles, and recovery beat continuously with `0..1` impact force so light
-  grazes stay crisp and small while heavy slams escalate into full comedy.
+- **Continuous escalation**: scale lean, anticipation, particles, and recovery
+  continuously with `0..1` impact force so light grazes stay crisp while heavy
+  slams escalate into comedy; reserve camera shake for heavy hits or
+  eliminations, and damp postural balance return without character sine-wave
+  jitter.
 - **Bounded rim launches**: clamp extreme upward launch velocity on rising
   tilting edges so flung actors stay legible in frame and complete their full
   fall and recovery phases.

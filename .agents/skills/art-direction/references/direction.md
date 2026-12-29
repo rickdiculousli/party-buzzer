@@ -40,12 +40,15 @@ colour → crowd state → cohesion across surfaces and states**.
 - **Scene and DOM as one picture**: HUD typography, plates, borders, and canvas
   edges belong to the game's world. Verify exact loaded font family names (no
   silent fallback to Impact or system sans on canvas/SVG textures).
-- **Honest risk vs. locked-in UI**: visually distinguish at-risk progress from
-  banked score live (e.g. pale vs. solid) and animate only what locks in, rather
-  than moving full value into a banked pile and revoking part of it.
-- **Phone-to-board visual kinship**: built-in phone screens stay lightweight
-  DOM/SVG, yet should echo the board's world—its materials, shapes, accent
-  colour, and finish—rather than looking like generic controls.
+- **Honest, single-meaning HUD**: keep every gauge or bar doing its one job
+  across states rather than morphing it into a new mechanic (introduce a
+  distinct secondary cue when a new state begins), and separate at-risk progress
+  from locked-in score live rather than animating unbanked value into a banked
+  pile and revoking it.
+- **Phone-to-board kinship & verb parity**: keep phone screens lightweight
+  DOM/SVG, yet echo the board's materials, shapes, and accent colour; align
+  directional pads with TV-screen direction and use the exact same action verb
+  across phone labels, TV prompts, and title copy.
 - **Lighting beats across game states**: ready, active play, final seconds, and
   result/call each need a clear visual shift aligned with §1's light language.
 - **Temperature contrast (house-safe)**: warm/cool light-vs-shadow contrast adds

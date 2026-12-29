@@ -505,11 +505,26 @@ export function checkPrivateExtensionLeaks(root: string): Violation[] {
 export function checkNoModuleMaterialSingletons(file: string, src: string): Violation[] {
   const violations: Violation[] = []
   const sf = parse(file, src)
+  const isImmediateFn = (node: ts.Node): boolean => {
+    const parent = node.parent
+    if (!parent) return false
+    if (ts.isCallExpression(parent)) {
+      if (parent.expression === node) return true
+      if (ts.isPropertyAccessExpression(parent.expression) && /^(?:map|flatMap|from|reduce)$/.test(parent.expression.name.text)) {
+        return true
+      }
+    }
+    if (ts.isParenthesizedExpression(parent) && parent.parent && ts.isCallExpression(parent.parent) && parent.parent.expression === parent) {
+      return true
+    }
+    return false
+  }
   const scanExpr = (node: ts.Node) => {
-    if (ts.isFunctionLike(node) || ts.isClassLike(node)) return
+    if (ts.isClassLike(node)) return
+    if (ts.isFunctionLike(node) && !isImmediateFn(node)) return
     if (ts.isNewExpression(node)) {
       const name = node.expression.getText(sf)
-      if (/^(?:THREE\.)?[A-Z]\w*Material$/.test(name)) {
+      if (/^(?:THREE\.)?[A-Z]\w*(?:Material|Geometry)$/.test(name)) {
         violations.push({
           rule: 'no-module-material-singleton',
           file,

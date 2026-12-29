@@ -11,7 +11,9 @@ Load when a game has articulated characters, limbs, or 3D faces.
   sparks strictly from whether a planted limb is physically sliding across the
   surface, never from body speed alone.
 - **Two-bone limb IK**: use 2-bone IK wherever hands or feet must stay planted
-  on edges, grips, or tilted floors, with explicit outward/forward joint poles.
+  on edges, grips, or tilted floors, with explicit joint poles and shared
+  world- or surface-space targets clamped inside `1.0×` limb reach so limbs
+  never float off grips or stretch.
 
 ## Postures, braking, and expression
 
@@ -34,5 +36,7 @@ Load when a game has articulated characters, limbs, or 3D faces.
 - **Wide-shot rig diet**: do not spend detailed facial geometry or leg IK on
   wide-shot casts whose heads sit under ~60 px at 1080p; read wide casts through
   body silhouette and arm targets instead.
-- **Turnaround verification**: inspect a multi-angle turnaround sheet (front,
-  3/4, profile, above, below) whenever changing facial rigs or head proportions.
+- **Pose & turnaround sheets**: verify distinct TV-distance silhouettes across
+  every playable state (idle, windup, action, defense, danger/recovery) in a
+  side-by-side pose strip before polishing details, and inspect a multi-angle
+  turnaround sheet whenever changing head or facial rigs.

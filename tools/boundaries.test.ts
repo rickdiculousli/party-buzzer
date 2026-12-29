@@ -48,7 +48,11 @@ test('checkRuleFrameworkImports, checkDesignTokensParity, and checkDocScripts ca
 
 test('checkNoModuleMaterialSingletons rejects top-level THREE materials but allows factories', () => {
   assert.equal(checkNoModuleMaterialSingletons('client/x.ts', 'const M = new THREE.MeshStandardMaterial({ color: 0xffffff })\n').length, 1)
+  assert.equal(checkNoModuleMaterialSingletons('client/x.ts', 'const G = new THREE.BoxGeometry(1, 1, 1)\n').length, 1)
+  assert.equal(checkNoModuleMaterialSingletons('client/x.ts', 'const GS = [-1, 1].map(() => new THREE.CylinderGeometry(1, 1, 1))\n').length, 1)
+  assert.equal(checkNoModuleMaterialSingletons('client/x.ts', 'const G2 = (() => new THREE.SphereGeometry(1))()\n').length, 1)
   assert.equal(checkNoModuleMaterialSingletons('client/x.ts', 'const make = () => new THREE.MeshStandardMaterial({ color: 0xffffff })\n').length, 0)
+  assert.equal(checkNoModuleMaterialSingletons('client/x.ts', 'const makeGeo = () => new THREE.BoxGeometry(1, 1, 1)\n').length, 0)
 })
 
 test('the repository holds every codified architectural, asset, copy, and doc boundary', () => {
